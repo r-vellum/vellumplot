@@ -426,10 +426,14 @@ area <- function(t, l, b = t, r = l) {
 #'   composition), so it can be found with [vellum::node_names()].
 #'
 #'   An interactive inset's mark keys start with its scope,
-#'   `"cell-<n>:inset-<k>:"`, where `cell-<n>` is the composition's first cell
-#'   (the base plot's, for an inset over one plot), so they stay unique when
-#'   several cells carry insets. Its marks also carry the unprefixed key as
-#'   their cross-view `join`, as composition cells do.
+#'   `"cell-<n>:inset-<j>:"`, where `cell-<n>` is the composition's first cell
+#'   (the base plot's, for an inset over one plot) and `<j>` counts the insets
+#'   scoped to that cell, so the keys stay unique when several cells carry
+#'   insets. `<j>` usually matches the viewport index `<k>`, except when an
+#'   enclosing composition with the same first cell numbered its insets first
+#'   (as in `inset(hconcat(inset(a, x), b), y)`, where `y` is `inset-1` and
+#'   `x` `inset-2`). Its marks also carry the unprefixed key as their
+#'   cross-view `join`, as composition cells do.
 #' @return A `PlotComposition`.
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

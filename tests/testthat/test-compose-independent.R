@@ -281,7 +281,8 @@ test_that("the collected legend sits as far from the cells in both layouts (VP-1
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   pc2 <- pc |> facet_wrap(~am)
   # the gap between cell 1's panel (the same plot in both layouts) and the
-  # nearest legend element on `side`
+  # nearest legend element on `side`. Below, the x axis sits between them,
+  # so compare the bottom cell's panel edge (the same plot, on the same page)
   gap <- function(x, side) {
     s <- vellum::scene_model(vellum::as_vellum_scene(
       x |> theme(legend.position = side)
@@ -293,12 +294,22 @@ test_that("the collected legend sits as far from the cells in both layouts (VP-1
       side,
       top = min(p$py0) - max(e$y1[e$y1 <= min(pn$py0) + 1e-6]),
       left = min(p$px0) - max(e$x1[e$x1 <= min(pn$px0) + 1e-6]),
-      right = min(e$x0[e$x0 >= max(pn$px1) - 1e-6]) - max(p$px1)
+      right = min(e$x0[e$x0 >= max(pn$px1) - 1e-6]) - max(p$px1),
+      bottom = -max(pn$py1[startsWith(pn$name, "cell-2")])
     )
   }
-  for (side in c("top", "left", "right")) {
-    aligned <- concat(p1, pc, ncol = 1)
-    indep <- concat(p1, pc2, ncol = 1)
+  for (side in c("top", "bottom", "left", "right")) {
+    # below, p1 is the bottom cell, next to the legend
+    aligned <- if (side == "bottom") {
+      concat(pc, p1, ncol = 1)
+    } else {
+      concat(p1, pc, ncol = 1)
+    }
+    indep <- if (side == "bottom") {
+      concat(pc2, p1, ncol = 1)
+    } else {
+      concat(p1, pc2, ncol = 1)
+    }
     expect_false(vellumplot:::.comp_alignable(indep))
     expect_equal(gap(indep, side), gap(aligned, side), tolerance = 1e-6)
   }
