@@ -80,9 +80,9 @@
   that fit stay on one line (before, a label wider than the panel width
   over the tick count wrapped, though it fitted, so a date axis wrapped
   "Jan 2021" but not "Jul 2021"). Each label wider than its room then wraps
-  to the distance to its nearest neighbour less a 1.5 mm gap, so wrapped
-  labels no longer touch, and with uneven breaks only the crowded labels
-  wrap. Labels that cannot break (numbers, short single words) no longer go
+  to it: its share of the distance to each neighbour less a 1.5 mm gap (half,
+  or more beside a narrower neighbour), so wrapped labels no longer touch,
+  and with uneven breaks only the crowded labels wrap. Labels that cannot break (numbers, short single words) no longer go
   through the wrapping, which did nothing for them. A secondary x axis
   (`sec.axis`) wraps its labels as the primary axis does; before they ran
   into each other. The cells of an aligned composition (`hconcat()`,

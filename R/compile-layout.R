@@ -432,15 +432,17 @@ NULL
 # that fit keep their exact single-line layout. Then every label wider than
 # its budget wraps to it (alike, so similar labels wrap alike): the distance
 # to its nearest neighbour less `.TICK_WRAP_GAP_MM`, so wrapped labels do not
-# touch (VP-188).
+# touch (VP-188), or more beside a narrower neighbour.
 # `natural_mm` is the widest label's width (labels no wider than the closest
 # breaks cannot collide, so that check is cheap), `widths()` gives every
 # label's width (`.tick_widths_mm()`), measured only when needed. Labels
 # that cannot break (numbers, single short words: no space and no word long
 # enough to hyphenate) do not wrap; a panel too small for them thins them
 # instead (`.axis_keep()`, VP-189). A word wider than its budget still takes
-# a line of its own and can touch its neighbour.
-.x_wrap_budget <- function(sc, panel_mm, natural_mm, widths) {
+# a line of its own and can touch its neighbour. `engaged = TRUE` skips the
+# collision test (wrapping already engaged at another width while the end
+# spacers were solved), so the solve sees one consistent rule.
+.x_wrap_budget <- function(sc, panel_mm, natural_mm, widths, engaged = FALSE) {
   b <- suppressWarnings(as.numeric(sc$breaks))
   n <- length(b)
   if (
@@ -462,15 +464,24 @@ NULL
   idx <- ok[o]
   pos <- pos[o]
   d <- diff(pos)
-  if (!isTRUE(natural_mm > min(d))) {
+  if (!engaged && !isTRUE(natural_mm > min(d))) {
     return(NA_real_)
   }
   w <- widths()[idx]
   hit <- d < (w[-1L] + w[-length(w)]) / 2
-  if (!any(hit)) {
+  if (!engaged && !any(hit)) {
     return(NA_real_)
   }
-  budget <- pmin(c(Inf, d), c(d, Inf)) - .TICK_WRAP_GAP_MM
+  # Each pair of neighbours shares the distance between their centres less
+  # the gap: each label gets half of it, or what its neighbour leaves when
+  # that one is narrower. A label's budget is twice its smallest share, so
+  # no pair can overlap, and the budget grows smoothly with the panel.
+  g <- .TICK_WRAP_GAP_MM
+  m <- length(w)
+  share <- function(dd, wn) pmax(dd / 2 - g / 2, dd - g - wn / 2)
+  left <- c(Inf, share(d, w[-m]))
+  right <- c(share(d, w[-1L]), Inf)
+  budget <- 2 * pmin(left, right)
   wrap <- w > budget & budget > 0
   if (!any(wrap)) {
     return(NA_real_)
@@ -864,6 +875,11 @@ NULL
     length(hsc$breaks) > 0L &&
     !.is_blank(rt[["axis.text.x"]])
   natural_x <- x_widths <- NULL
+  # Once the labels wrap at one panel width they keep wrapping while the end
+  # spacers are solved (a wider spacer narrows the panel and makes the labels
+  # collide; switching back and forth gave the solve no consistent need, and
+  # it over-reserved the spacer).
+  x_engaged <- x2_engaged <- FALSE
   # The x wrap budgets for a panel column `per_mm` wide (NA: single-line).
   x_wrap <- function(per_mm) {
     # Any track that does not resolve to a plain mm (a null width slipping
@@ -876,9 +892,17 @@ NULL
     # (measured through the same grob the drawer builds).
     el_x <- rt[["axis.text.x"]]
     natural_x <<- natural_x %||% .tick_natural_mm(h_labs, el_x)
-    .x_wrap_budget(hsc, per_mm, natural_x, function() {
-      x_widths <<- x_widths %||% .tick_widths_mm(hsc$labels, el_x)
-    })
+    out <- .x_wrap_budget(
+      hsc,
+      per_mm,
+      natural_x,
+      function() {
+        x_widths <<- x_widths %||% .tick_widths_mm(hsc$labels, el_x)
+      },
+      engaged = x_engaged
+    )
+    x_engaged <<- x_engaged || .any_wrap(out)
+    out
   }
   # The x tick-label row height for wrap budgets (one per break).
   x_track <- function(wrap_mm) {
@@ -912,9 +936,17 @@ NULL
     }
     el_x <- rt[["axis.text.x"]]
     natural_x2 <<- natural_x2 %||% .tick_natural_mm(x_sec$labels, el_x)
-    .x_wrap_budget(x_sec, per_mm, natural_x2, function() {
-      x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
-    })
+    out <- .x_wrap_budget(
+      x_sec,
+      per_mm,
+      natural_x2,
+      function() {
+        x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
+      },
+      engaged = x2_engaged
+    )
+    x2_engaged <<- x2_engaged || .any_wrap(out)
+    out
   }
   x2wrap_mm <- x2_wrap(per_panel_mm)
   if (.any_wrap(x2wrap_mm)) {
