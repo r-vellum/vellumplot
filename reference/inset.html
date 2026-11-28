@@ -141,6 +141,15 @@ right edge, one in the top half its top edge), so its background and
 border hug the panel rather than framing empty bands.</p>
 <p>Each inset's viewport is named <code>"inset-&lt;k&gt;"</code> (the k-th inset of the
 composition), so it can be found with <code><a href="https://r-vellum.github.io/vellum/reference/node_names.html" class="external-link">vellum::node_names()</a></code>.</p>
+<p>An interactive inset's mark keys start with its scope,
+<code>"cell-&lt;n&gt;:inset-&lt;j&gt;:"</code>, where <code>cell-&lt;n&gt;</code> is the composition's first cell
+(the base plot's, for an inset over one plot) and <code>&lt;j&gt;</code> counts the insets
+scoped to that cell, so the keys stay unique when several cells carry
+insets. <code>&lt;j&gt;</code> usually matches the viewport index <code>&lt;k&gt;</code>, except when an
+enclosing composition with the same first cell numbered its insets first
+(as in <code>inset(hconcat(inset(a, x), b), y)</code>, where <code>y</code> is <code>inset-1</code> and
+<code>x</code> <code>inset-2</code>). Its marks also carry the unprefixed key as their
+cross-view <code>join</code>, as composition cells do.</p>
     </div>
 
     <div class="section level2">

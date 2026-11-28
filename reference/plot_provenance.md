@@ -49,7 +49,9 @@ Each record is a plain, serializable list:
 
 - `panel`:
 
-  facet panel key (`"panel-r-c"`), or `NA` for a single panel.
+  facet panel key (`"panel-r-c"`), or `NA` for a single panel. In a
+  composition, the cell's id: `"cell-<k>"` for an aligned cell,
+  `"cell-<k>-panel-r-c"` for a cell laid out on its own.
 
 - `channels`:
 

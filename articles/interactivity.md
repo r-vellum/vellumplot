@@ -259,6 +259,20 @@ vplot(df) |>
   select_point("series")
 ```
 
+An [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
+plot is not a cell, so its keys take a scope of their own after the
+first cell of its composition: `"cell-1:inset-1:p1-1:l1:7"` is row 7 in
+the first inset over cell 1. Like a cell’s marks, an inset’s marks carry
+the key without that prefix as their cross-view identity.
+
+Legend swatches are keyed by the series they stand for,
+`"legend:<aesthetic>:<value>"` (`"legend:color:4"`), not by where they
+are drawn. Two legends showing the same series (each cell keeping its
+own legend, or two nested compositions each collecting one) draw
+swatches with the same key, on purpose: a host treats them as one, so
+hovering or clicking either highlights or selects that series in every
+cell.
+
 ## What a host does with it
 
 `vellumplot` compiles once and carries the interaction declarations plus
