@@ -57,9 +57,13 @@
   strip's edge. Wrap and column strips wrap; rotated row strips do not. An
   overlong word is hyphenated as a wrapped tick label's is. It needs the
   plot's width (as tick-label wrapping does); without one, and with
-  `theme(strip.clip = "off")`, the label stays on one line. Strips whose
-  labels fit are unchanged. `label_wrap_gen()` still wraps by character
-  count (VP-177).
+  `theme(strip.clip = "off")`, the label stays on one line. So it does
+  when the wrapped strips would take more than a quarter of the plot's
+  height between them, rather than squeeze the panels. Under free y scales
+  the wrap width leaves out each panel's own y axis labels (as does the x
+  tick-label wrap budget, which counted only one). Strips whose labels fit
+  are unchanged. `label_wrap_gen()` still wraps by character count
+  (VP-177).
 
 * `plot_alt()` and the SVG description name a guide's own title,
   `guides(colour = guide_legend(title = ))` or a scale's `guide =`, as the
