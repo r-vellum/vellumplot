@@ -51,6 +51,24 @@ test_that("identical guides still merge into one legend", {
   )
 })
 
+test_that("a guide's position does not keep identical guides apart", {
+  # the collected legend sits on the composition's side either way
+  bottom <- vplot(mtcars) |>
+    mark_point(x = wt, y = qsec, color = factor(cyl)) |>
+    guides(color = guide_legend(position = "bottom"))
+  expect_identical(
+    gk_n(hconcat(gk_default, bottom, guides = "collect"), "factor(cyl)"),
+    1L
+  )
+  expect_identical(
+    gk_n(
+      hconcat(gk_default |> facet_wrap(~am), bottom, guides = "collect"),
+      "factor(cyl)"
+    ),
+    1L
+  )
+})
+
 test_that("the guide key ignores closures but not palettes or glyphs", {
   plan <- function(p) {
     lay <- vellumplot:::.plan_plot(p)$lay

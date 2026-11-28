@@ -21,7 +21,10 @@
 * A composition's collected legend (`guides = "collect"`) now merges only
   guides that are identical, as patchwork does: the same aesthetic, title,
   levels or breaks, labels, palette (colours, sizes, shapes ...), NA key and
-  key glyph. Before, guides with the same title and levels merged whatever
+  key glyph. A guide's `position` does not count, since the collected legend
+  sits on the composition's side. Continuous legends (colour bars, size,
+  alpha) merge only when their limits match too; give the scales the same
+  `limits =` to share one legend. Before, guides with the same title and levels merged whatever
   they drew, so `hconcat(a, b)` with `scale_color_manual()` in `a` and the
   default palette in `b` showed one legend in `a`'s colours, and a point
   colour legend swallowed a bar fill legend of the same variable. Both now
