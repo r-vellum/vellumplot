@@ -424,6 +424,16 @@ area <- function(t, l, b = t, r = l) {
 #'
 #'   Each inset's viewport is named `"inset-<k>"` (the k-th inset of the
 #'   composition), so it can be found with [vellum::node_names()].
+#'
+#'   An interactive inset's mark keys start with its scope,
+#'   `"cell-<n>:inset-<j>:"`, where `cell-<n>` is the composition's first cell
+#'   (the base plot's, for an inset over one plot) and `<j>` counts the insets
+#'   scoped to that cell, so the keys stay unique when several cells carry
+#'   insets. `<j>` usually matches the viewport index `<k>`, except when an
+#'   enclosing composition with the same first cell numbered its insets first
+#'   (as in `inset(hconcat(inset(a, x), b), y)`, where `y` is `inset-1` and
+#'   `x` `inset-2`). Its marks also carry the unprefixed key as their
+#'   cross-view `join`, as composition cells do.
 #' @return A `PlotComposition`.
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -696,6 +706,42 @@ compose_annotation <- function(
   .comp_cell_ctx$n <- 0L
   .comp_cell_ctx$current <- NULL
   .comp_cell_ctx$shared_cond_tags <- NULL
+  .comp_cell_ctx$inset_used <- NULL
+  .comp_cell_ctx$inset_scope <- NULL
+}
+
+# --- inset key scopes (VP-182) ---------------------------------------------
+# An inset plot is not a cell, so its panels are named like a lone plot's and
+# its mark keys ("p1-1:l1:3") repeated from inset to inset: two cells each
+# carrying an inset gave the same keys twice, and a host matching keys on
+# `cell-` missed them. So each inset gets a scope that prefixes its mark keys,
+# "<cell>:inset-<j>" ("cell-2:inset-1"): <cell> is the first cell of the
+# composition the inset belongs to (its base plot's, for an `inset()` of one
+# plot), <j> counts the insets scoped to that cell, in the composition's
+# order -- so it matches the inset's viewport name ("inset-<j>") unless an
+# enclosing composition sharing that first cell numbered some first. Set on
+# the composition as attribute `vp_inset_scopes`, one per inset.
+.comp_inset_scopes <- function(comp) {
+  n <- length(comp@insets)
+  if (!n) {
+    return(comp)
+  }
+  first <- .comp_cell_id((.comp_cell_ctx$n %||% 0L) + 1L)
+  used <- .comp_cell_ctx$inset_used %||% integer(0)
+  j0 <- if (first %in% names(used)) used[[first]] else 0L
+  used[[first]] <- j0 + n
+  .comp_cell_ctx$inset_used <- used
+  attr(comp, "vp_inset_scopes") <- paste0(first, ":inset-", j0 + seq_len(n))
+  comp
+}
+
+# Claim the pending inset scope (NULL unless an inset is being drawn), as
+# `.comp_cell_take()` claims a cell: a plot drawn inside the inset's marks
+# is not mistaken for it.
+.comp_inset_take <- function() {
+  cur <- .comp_cell_ctx$inset_scope
+  .comp_cell_ctx$inset_scope <- NULL
+  cur
 }
 
 # A panel viewport's name inside cell `cell` ("cell-2-panel-1-1"); unchanged
@@ -753,6 +799,7 @@ compose_annotation <- function(
 # path's own helpers; before, this layout dropped them all (VP-152). A
 # composition with none of them draws exactly as before.
 .compile_composition_independent <- function(scene, comp, box_mm = NULL) {
+  comp <- .comp_inset_scopes(comp)
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
   col <- .comp_collect_independent(comp, rt0)
   comp <- col$comp
@@ -769,28 +816,45 @@ compose_annotation <- function(
   trim <- attr(comp, "vp_band_trim")
   trim_top <- isTRUE(trim[["top"]])
   trim_bottom <- isTRUE(trim[["bottom"]])
+  trim_left <- isTRUE(trim[["left"]])
+  trim_right <- isTRUE(trim[["right"]])
   if (
     !has(lab$title) &&
       !has(lab$subtitle) &&
       !has(lab$caption) &&
       !length(figguides)
   ) {
-    comp <- .comp_trim_band_margins(comp, trim_top, trim_bottom)
+    comp <- .comp_trim_band_margins(
+      comp,
+      trim_top,
+      trim_bottom,
+      trim_left,
+      trim_right
+    )
     return(.comp_independent_cells(scene, comp, box_mm, rt0))
   }
   m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), comp)
-  # columns: margin, [left legend], cells, [right legend], margin. The cells
-  # also cover the margin columns (each cell keeps its own plot margin), the
-  # title bands sit inside them.
+  # The collected legend sits `panel.spacing` from the cells, as in the
+  # aligned path; the cells drop their own plot margin on its side (VP-183).
+  # Before, a top / bottom legend touched the cells and a left / right one
+  # sat a cell's whole plot margin away.
+  gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
+  leg_left <- length(figguides) && side == "left"
+  leg_right <- length(figguides) && side == "right"
+  # columns: margin, [left legend, gap], cells, [gap, right legend], margin.
+  # The cells also cover the margin columns (each cell keeps its own plot
+  # margin), the title bands sit inside them.
   W <- .tracks()
   H <- .tracks()
   .tk_add(W, vellum::vl_unit(m[4], "mm"))
   leg_col <- leg_row <- NA_integer_
-  if (length(figguides) && side == "left") {
+  if (leg_left) {
     leg_col <- .tk_add(W, .legend_width(figguides, rt0))
+    .tk_add(W, gap)
   }
   cells_col <- .tk_add(W, vellum::vl_unit(1, "null"))
-  if (length(figguides) && side == "right") {
+  if (leg_right) {
+    .tk_add(W, gap)
     leg_col <- .tk_add(W, .legend_width(figguides, rt0))
   }
   .tk_add(W, vellum::vl_unit(m[2], "mm"))
@@ -800,7 +864,13 @@ compose_annotation <- function(
     has(lab$subtitle) ||
     (length(figguides) && side == "top")
   bottom <- has(lab$caption) || (length(figguides) && side == "bottom")
-  comp <- .comp_trim_band_margins(comp, top || trim_top, bottom || trim_bottom)
+  comp <- .comp_trim_band_margins(
+    comp,
+    top || trim_top,
+    bottom || trim_bottom,
+    leg_left || trim_left,
+    leg_right || trim_right
+  )
   if (top) {
     .tk_add(H, vellum::vl_unit(m[1], "mm"))
   }
@@ -817,9 +887,11 @@ compose_annotation <- function(
   )
   if (length(figguides) && side == "top") {
     leg_row <- .tk_add(H, .legend_height(figguides, rt0))
+    .tk_add(H, gap)
   }
   cells_row <- .tk_add(H, vellum::vl_unit(1, "null"))
   if (length(figguides) && side == "bottom") {
+    .tk_add(H, gap)
     leg_row <- .tk_add(H, .legend_height(figguides, rt0))
   }
   glo$figcaption_row <- band_row(lab$caption, "plot.caption", .PAD_MM)
@@ -998,17 +1070,26 @@ compose_annotation <- function(
   out
 }
 
-# A cell's own plot margin on the side of a figure band (`side`: "top" or
-# "bottom") is dropped: the band's own margin row already separates the cell
-# from the page edge, so keeping both left twice the gap the aligned layout
-# has between a title and the panels (VP-152 review). Only cells in the first
-# (top) / last (bottom) row of the grid. A nested composition there is marked
+# A cell's own plot margin on the side of a figure band is dropped: above /
+# below (`top`, `bottom`), the band's own margin row already separates the
+# cell from the page edge, so keeping both left twice the gap the aligned
+# layout has between a title and the panels (VP-152 review); left / right
+# (`left`, `right`, a collected legend there), the `panel.spacing` gap
+# separates them, as in the aligned layout (VP-183). Only cells in the first
+# / last row or column of the grid. A nested composition there is marked
 # (attribute `vp_band_trim`) to drop its own outer margin on that side when
 # drawn (`.comp_apply_band_trim()`, VP-168).
-.comp_trim_band_margins <- function(comp, top, bottom) {
-  if (!top && !bottom) {
+.comp_trim_band_margins <- function(
+  comp,
+  top,
+  bottom,
+  left = FALSE,
+  right = FALSE
+) {
+  if (!top && !bottom && !left && !right) {
     return(comp)
   }
+  none <- c(top = FALSE, bottom = FALSE, left = FALSE, right = FALSE)
   plots <- comp@plots
   for (i in seq_along(plots)) {
     p <- plots[[i]]
@@ -1019,13 +1100,23 @@ compose_annotation <- function(
     if (!is.null(comp@design)) {
       r0 <- comp@design[[i]]$t
       r1 <- comp@design[[i]]$b
+      c0 <- comp@design[[i]]$l
+      c1 <- comp@design[[i]]$r
     } else {
       r0 <- r1 <- .comp_cell(i, comp)$r
+      c0 <- c1 <- .comp_cell(i, comp)$c
     }
+    edge <- c(
+      top = top && r0 == 1,
+      bottom = bottom && r1 == comp@nrow,
+      left = left && c0 == 1,
+      right = right && c1 == comp@ncol
+    )
     if (nested) {
-      edge <- c(top = top && r0 == 1, bottom = bottom && r1 == comp@nrow)
       if (any(edge)) {
-        old <- attr(p, "vp_band_trim") %||% c(top = FALSE, bottom = FALSE)
+        old <- none
+        prev <- attr(p, "vp_band_trim")
+        old[names(prev)] <- prev
         attr(p, "vp_band_trim") <- edge | old
         plots[[i]] <- p
       }
@@ -1036,12 +1127,7 @@ compose_annotation <- function(
       4L
     )
     m0 <- m
-    if (top && r0 == 1) {
-      m[1] <- 0
-    }
-    if (bottom && r1 == comp@nrow) {
-      m[3] <- 0
-    }
+    m[c(1, 3, 4, 2)[edge]] <- 0
     if (!identical(m, m0)) {
       plots[[i]] <- theme(p, plot.margin = m)
     }
@@ -1059,6 +1145,12 @@ compose_annotation <- function(
   }
   if (isTRUE(trim[["bottom"]])) {
     m[3] <- 0
+  }
+  if (isTRUE(trim[["left"]])) {
+    m[4] <- 0
+  }
+  if (isTRUE(trim[["right"]])) {
+    m[2] <- 0
   }
   m
 }
@@ -1206,7 +1298,8 @@ compose_annotation <- function(
         list(
           insets = comp@insets,
           which = which(aligned),
-          box_mm = box_mm
+          box_mm = box_mm,
+          scopes = attr(comp, "vp_inset_scopes")
         )
       }
       scene <- .draw_plot(scene, p, insets = plot_insets, page = cell_in(a))
@@ -1240,14 +1333,21 @@ compose_annotation <- function(
     if (!identical(isTRUE(ins$on_top), on_top)) {
       next
     }
-    scene <- .draw_inset(scene, ins, k, box_mm)
+    scene <- .draw_inset(
+      scene,
+      ins,
+      k,
+      box_mm,
+      scope = attr(comp, "vp_inset_scopes")[k]
+    )
   }
   scene
 }
 
 # Draw one inset (the k-th of its composition) at its fractional position in
 # the current viewport, whose physical size is `box_mm` (NULL when unknown).
-.draw_inset <- function(scene, ins, k, box_mm = NULL) {
+# `scope` prefixes the inset's mark keys (`.comp_inset_scopes()`).
+.draw_inset <- function(scene, ins, k, box_mm = NULL, scope = NULL) {
   left <- ins$left
   right <- ins$right
   bottom <- ins$bottom
@@ -1284,6 +1384,8 @@ compose_annotation <- function(
       name = paste0("inset-", k)
     )
   )
+  .comp_cell_ctx$inset_scope <- if (length(scope)) scope[[1]]
+  on.exit(.comp_inset_take(), add = TRUE) # clear it if left unclaimed
   scene <- .draw_plot(scene, ins$plot)
   vellum::pop(scene)
 }

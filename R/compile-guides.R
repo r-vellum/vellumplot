@@ -2361,6 +2361,13 @@ NULL
 # mark whose `legend` contains it), `meta$tooltip` the level's label. A no-op when
 # the plot is not interactive or the guide is not a discrete colour/shape legend,
 # so a static plot's legend is unchanged.
+# The key names the series, not the legend, so two legends of one series (each
+# composition cell keeping its own, or two nested compositions each collecting
+# one) share their swatch keys. That is deliberate (VP-184): vellumwidget
+# drives a swatch by its `legend_for` series across the whole figure, styles
+# every node carrying the key, and keeps swatch keys out of selections, so a
+# per-legend key would change nothing a host does but break the "legend:"
+# prefix it falls back on.
 .tag_legend_swatch <- function(swatch, g, i, label, interactive) {
   if (!isTRUE(interactive)) {
     return(swatch)
