@@ -7,12 +7,13 @@
   `mark_flow_map()` keyed) did not parse, for example in
   `xml2::read_xml()`. An edge's key now joins its source, target and row
   with U+241E (`"v1\u241ev2\u241e1"`, was `"v1\001v2\0011"`), a flow-map
-  branch carrying one edge appends `"\u241fflow"` to that edge's key (was
-  `"\001flow"`), as a series key appends `"\u241fs<layer>"`, and a branch
-  merging several flows keys as `"flow\u241e<root>\u241eb<k>"`. vellumwidget
-  shows a key up to its first U+241F, so it shows a flow branch by the edge
-  it carries; it treats keys as opaque otherwise and needs no change. Hosts
-  that match on the old separators must switch (VP-181).
+  branch carrying one edge appends `"\u241eflow"` to that edge's key (was
+  `"\001flow"`), and a branch merging several flows keys as
+  `"flow\u241e<root>\u241eb<k>"`. None uses U+241F, where vellumwidget cuts
+  a series key it shows or reports, so hover, click and selection all carry
+  the whole key. An edge with no tooltip shows its key (`v1\u241ev2\u241e1`)
+  in the tooltip and screen-reader fallback. Hosts that match on the old
+  separators must switch (VP-181).
 
 * Composition cells now use one key prefix in every layout: the cell id,
   `"cell-<k>"`, numbered depth-first across the whole figure. Aligned
@@ -65,15 +66,15 @@
   legend or axis draws it; before they ignored it and named the scale name
   or the mapped variable (VP-178).
 
-* Rows a position transform cannot map (a log axis at 0 or below) or that
-  fall outside a position scale's limits and are clipped now count in the
-  "Removed n rows containing missing values or values outside the scale
-  range" warning, for marks that draw rows (points, lines, paths, steps,
-  areas and the like) under the identity stat. `spec_diagnose()` already
-  counted them, so the warning and the report now agree. This includes an
-  explicit `oob = "keep"`, whose rows are drawn outside the panel and
-  clipped away; `oob = "squish"` draws them on the edge and does not warn.
-  The drawing is unchanged (VP-179).
+* Rows a position transform cannot map (a log axis at 0 or below) now count
+  in the "Removed n rows containing missing values or values outside the
+  scale range" warning, as `spec_diagnose()` counts them, for marks that
+  draw rows (points, lines, paths, steps, areas and the like) under the
+  identity stat. So do rows a scale's `oob` censors on a line, path, step or
+  area, which keeps them as a gap. A row outside the limits under the
+  default `oob` (or `"keep"`) is drawn where it falls and clipped by the
+  panel, and the limits are expanded, so it often still shows: it does not
+  warn, as in ggplot2 with `oob_keep`. The drawing is unchanged (VP-179).
 
 * `spec_to_json()` gives the same clear message for a rich or expression
   scale name, guide title or break label as it gives for `labs()` ("a rich

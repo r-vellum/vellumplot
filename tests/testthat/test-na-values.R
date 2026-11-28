@@ -110,7 +110,7 @@ test_that("spec_diagnose counts the removed rows the compile removes", {
   )
 })
 
-test_that("rows a transform or the scale limits hide count in the warning (VP-179)", {
+test_that("rows a transform or a censoring scale hides count in the warning (VP-179)", {
   # spec_diagnose() reported them, but no "Removed n rows" warning fired.
   # The rows stay in the data, so the drawing is unchanged.
   removed <- function(p) {
@@ -132,21 +132,24 @@ test_that("rows a transform or the scale limits hide count in the warning (VP-17
     expect_identical(spec_diagnose(p)$report$transform, 1L)
   }
   d <- data.frame(x = 1:4, y = c(1, 5, 10, 2))
-  for (mk in list(mark_point, mark_line, mark_step)) {
-    p <- vplot(d) |> mk(x = x, y = y) |> scale_y_continuous(limits = c(0, 6))
-    expect_match(removed(p), wording, fixed = TRUE)
-    expect_identical(spec_diagnose(p)$report$limits, 1L)
-  }
-  # a censoring line, which keeps a gap, counts once too
+  # a censoring line keeps its row as a gap, so it is not removed before
+  # the stat, but it is not drawn: it counts once
   p <- vplot(d) |>
     mark_line(x = x, y = y) |>
     scale_y_continuous(limits = c(0, 6), oob = "censor")
   expect_match(removed(p), wording, fixed = TRUE)
-  # squished rows are drawn: no warning
-  p <- vplot(d) |>
-    mark_point(x = x, y = y) |>
-    scale_y_continuous(limits = c(0, 6), oob = "squish")
-  expect_length(removed(p), 0L)
+  expect_identical(spec_diagnose(p)$report$limits, 1L)
+  # under the default oob (and "keep") a row past the limits is drawn where
+  # it falls, the limits expanded and the panel clipping it: no warning, as
+  # ggplot2's oob_keep; nor does squish, which draws it on the edge
+  for (oob in list(NULL, "keep", "squish")) {
+    for (mk in list(mark_point, mark_line, mark_bar)) {
+      p <- vplot(d) |>
+        mk(x = x, y = y) |>
+        scale_y_continuous(limits = c(0, 6), oob = oob)
+      expect_length(removed(p), 0L)
+    }
+  }
   # a stat layer reports its own drops: not counted twice
   p <- vplot(data.frame(x = c(0, 1, 10, 100))) |>
     mark_histogram(x = x, bins = 3) |>

@@ -98,6 +98,10 @@ NULL
   vellum::grobwidth(.el_txt(label, el, rot)) + vellum::vl_unit(pad_mm, "mm")
 }
 
+# The most of the page height the wrapped facet strips may take between them
+# before long strip labels fall back to one clipped line (VP-177).
+.STRIP_WRAP_MAX_SHARE <- 0.25
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -617,8 +621,11 @@ NULL
       Filter(function(sd) length(groups[[sd]]) > 0L, c("left", "right")),
       side_w
     )
+    # free y scales give every panel column its own y label gutter (the
+    # column tracks below); a shared one is a single gutter (VP-177 review)
     side <- c(
-      list(yt, yl, vellum::vl_unit(sum(pleg_w[is.finite(pleg_w)]), "mm")),
+      list(yt, vellum::vl_unit(sum(pleg_w[is.finite(pleg_w)]), "mm")),
+      rep(list(yl), if (free_y) C else 1L),
       leg_w,
       if (has_row_strip) list(row_strip),
       if (has_y_sec) list(y2l, y2t)
@@ -635,9 +642,30 @@ NULL
   # strip track grows to the lines they take. Only when the panel width is
   # known in mm, the strips clip (`strip.clip = "off"` lets a label overflow
   # instead), and some plain label is wider than its strip; else the strips
-  # keep their single-line layout exactly.
+  # keep their single-line layout exactly. The wrapped strips may take at
+  # most `.STRIP_WRAP_MAX_SHARE` of the page height between them (one strip
+  # row per panel row in a wrap facet, one in a grid): taller, and the
+  # labels stay on one line, clipped, rather than squeeze the panels away.
   strip_labs <- c(fa$wrap_labels, fa$col_labels)
   strip_wrap_mm <- NA_real_
+  strip_rows <- if (fa$type == "wrap") R else 1L
+  strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * legend_avail_h / strip_rows
+  # The tallest wrapped strip label (mm, padding included) at `wrap_mm`.
+  strip_wrapped_h <- function(wrap_mm) {
+    el <- rt[["strip.text"]]
+    gp <- .el_gpar_text(el)
+    hs <- vapply(
+      strip_labs,
+      function(l) {
+        vellum::vl_convert(
+          vellum::grobheight(.strip_text_grob(l, 0, gp, el, wrap_mm)),
+          "mm"
+        )
+      },
+      numeric(1)
+    )
+    max(hs) + 2 * .PAD_MM
+  }
   strip_wrap <- function(per_mm) {
     el <- rt[["strip.text"]]
     if (
@@ -655,7 +683,10 @@ NULL
       function(l) .strip_wraps(l, 0, gp, w),
       logical(1)
     )
-    if (any(wraps)) w else NA_real_
+    if (!any(wraps) || isTRUE(strip_wrapped_h(w) > strip_cap_mm)) {
+      return(NA_real_)
+    }
+    w
   }
   # The wrap / column strip track for a wrap width: the single-line track, or
   # the tallest wrapped label if taller.
@@ -663,26 +694,16 @@ NULL
     if (!is.finite(wrap_mm)) {
       return(strip1)
     }
-    el <- rt[["strip.text"]]
-    gp <- .el_gpar_text(el)
-    hs <- vapply(
-      strip_labs,
-      function(l) {
-        vellum::vl_convert(
-          vellum::grobheight(.strip_text_grob(l, 0, gp, el, wrap_mm)),
-          "mm"
-        )
-      },
-      numeric(1)
-    )
     vellum::vl_unit(
-      max(vellum::vl_convert(strip1, "mm"), max(hs) + 2 * .PAD_MM),
+      max(vellum::vl_convert(strip1, "mm"), strip_wrapped_h(wrap_mm)),
       "mm"
     )
   }
   strip1 <- strip
   strip_wrap_mm <- strip_wrap(per_panel_mm)
   strip <- strip_track(strip_wrap_mm)
+  # (refreshed as the spacers narrow the panels, see `refresh_x()`)
+  wrap_strips <- is.finite(strip_wrap_mm)
 
   # Per-panel legends beside the panels that would leave them narrower than
   # `.PANEL_LEGEND_MIN_MM`: the seam collects them instead (VP-59). Legends
@@ -966,7 +987,7 @@ NULL
         if (!is.na(shared_xl)) H$u[[shared_xl]] <<- xl
       }
       # wrapped strips follow the narrower panels too (VP-177)
-      if (is.finite(strip_wrap_mm)) {
+      if (wrap_strips) {
         strip_wrap_mm <<- strip_wrap(per_mm)
         strip <<- strip_track(strip_wrap_mm)
         for (k in c(wrapstrip_row[wrapstrip_row > 0L], colstrip_row)) {

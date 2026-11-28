@@ -378,8 +378,8 @@ NULL
     # (before the stat, as in ggplot2), counted into the same warning.
     cens <- !miss & .censored_position_rows(spec, layer, d)
     # Rows kept but not shown: a position the axis transform cannot map, or
-    # one outside the limits that is clipped (or a path's censored gap). They
-    # stay in the data and count as outside the scale range (VP-179).
+    # a path's censored gap. They stay in the data and count as outside the
+    # scale range (VP-179).
     unshown <- !(miss | gap | cens) & .unshown_position_rows(spec, layer, d)
     # Their input rows, so a layer repeated in several panels counts each once.
     missing_rows <- idx[miss | gap]

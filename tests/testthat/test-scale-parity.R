@@ -1,13 +1,6 @@
 # ggplot2 parity for scales and legends (VP-11, F-10).
 
-# The trained scales; the "Removed n rows" warning is tested on its own below
-# (rows outside the limits, or that a transform cannot map, warn: VP-179).
-panels <- function(p) {
-  withCallingHandlers(
-    .build_panels(p),
-    vellumplot_missing_rows = function(cnd) invokeRestart("muffleWarning")
-  )
-}
+panels <- function(p) .build_panels(p)
 
 # --- VP-11 ---------------------------------------------------------------
 
@@ -50,12 +43,16 @@ test_that("infinite positions sit on the panel edge", {
       scale_x_continuous(trans = "reverse")
   )$scales$x
   expect_equal(rv$map(Inf), rv$domain[1])
-  # a value a transform cannot show (0 on log10) is still dropped, not moved
-  lg <- panels(
-    vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
-      mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = "log10")
-  )$scales$x
+  # a value a transform cannot show (0 on log10) is still dropped, not moved,
+  # and counts in the removed-rows warning (VP-179)
+  expect_warning(
+    lg <- panels(
+      vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
+        mark_point(x = x, y = y) |>
+        scale_x_continuous(trans = "log10")
+    )$scales$x,
+    "Removed 1 row"
+  )
   expect_false(is.finite(lg$map(0)))
 })
 
@@ -170,25 +167,15 @@ test_that("censored positions count into the one removed-rows warning (VP-41)", 
     mark_point(x = x, y = y) |>
     scale_y_continuous(limits = c(0, 2.5), oob = scales::oob_censor)
   expect_warning(.build_panels(fun), "Removed 1 row containing")
-  # squish draws them on the edge: no warning
-  expect_no_warning(
-    .build_panels(
-      vplot(d[1:3, ]) |>
-        mark_point(x = x, y = y) |>
-        scale_x_continuous(limits = c(2, 8), oob = "squish")
+  for (oob in c("squish", "keep")) {
+    expect_no_warning(
+      .build_panels(
+        vplot(d[1:3, ]) |>
+          mark_point(x = x, y = y) |>
+          scale_x_continuous(limits = c(2, 8), oob = oob)
+      )
     )
-  )
-  # keep leaves them in the data, drawn outside the panel and clipped away:
-  # not removed, but not shown, so they count as spec_diagnose() counts
-  # them (VP-179)
-  expect_warning(
-    .build_panels(
-      vplot(d[1:3, ]) |>
-        mark_point(x = x, y = y) |>
-        scale_x_continuous(limits = c(2, 8), oob = "keep")
-    ),
-    "Removed 2 rows containing missing values or values outside"
-  )
+  }
   # without limits nothing is out of bounds
   expect_no_warning(
     .build_panels(

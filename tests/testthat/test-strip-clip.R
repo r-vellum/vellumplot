@@ -221,3 +221,33 @@ test_that("grid column strips wrap too (VP-177)", {
   sc <- vellum::as_vellum_scene(p)
   expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
 })
+
+test_that("wrapped strips respect free y gutters and a height cap (VP-177 review)", {
+  lng <- c("A rather long facet label with several words", "b", "c", "d")
+  d <- data.frame(x = 1:4, y = 1:4, g = factor(lng, levels = lng))
+  # free y scales give each panel its own y gutter: the wrap width leaves it
+  p <- vplot(d, width = 5, height = 5) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g, nrow = 1, scales = "free_y")
+  sc <- vellum::as_vellum_scene(p)
+  expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
+  # strips that would take too much of the page stay on one line
+  lab <- paste("Panel", 1:10, "has a really quite long descriptive facet strip label")
+  d2 <- data.frame(x = 1, y = 1, g = factor(lab, levels = lab))
+  p2 <- vplot(d2, width = 5, height = 2.5) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g, nrow = 1)
+  pl <- vellumplot:::.build_panels(p2)
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p2))
+  lay <- vellumplot:::.build_layout(
+    pl,
+    list(),
+    p2@labels,
+    rt,
+    page_width = p2@width,
+    page_height = p2@height
+  )
+  expect_true(is.na(lay$strip_wrap_mm))
+  strip_mm <- vellum::vl_convert(lay$heights[lay$wrapstrip_row[1]], "mm")
+  expect_lt(strip_mm, 0.25 * 2.5 * 25.4)
+})

@@ -547,13 +547,15 @@ scale_y_reverse <- function(plot, ...) {
 }
 
 # Logical per row of `data`: is a continuous position of `layer` kept but not
-# shown, because its axis transform cannot map it (a log axis at <= 0) or it
-# falls outside the scale's limits and the scale's `oob` does not squish it
-# back in (clipped by the panel, or censored by a path, which keeps its gap)?
-# These rows stay in the data, so the drawing is unchanged, but they count
-# into the "Removed n rows" warning, as `spec_diagnose()` counts them
-# (`.layer_drop_reasons()`, whose tests this repeats) and as ggplot2 warns
-# (VP-179). Only for the identity stat, on the marks that draw rows
+# shown, because its axis transform cannot map it (a log axis at <= 0), or a
+# scale's `oob` maps it outside the limits to NA on a mark that keeps the row
+# (a path's censored gap)? These rows stay in the data, so the drawing is
+# unchanged, but they count into the "Removed n rows" warning, as
+# `spec_diagnose()` counts them (`.layer_drop_reasons()`, whose tests this
+# repeats) (VP-179). A row outside the limits under the default `oob` (or
+# "keep") is drawn where it falls and the panel clips it; the limits are
+# expanded, so it often still shows, and it does not warn, as in ggplot2's
+# `oob_keep`. Only for the identity stat, on the marks that draw rows
 # (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`): a stat that reads the rows reports
 # its own drops.
 .unshown_position_rows <- function(spec, layer, data) {
@@ -592,8 +594,7 @@ scale_y_reverse <- function(plot, ...) {
         out <- out | (is.finite(num) & !is.finite(tv))
       }
       if (has_lims) {
-        o <- .diag_oob(sc, num, as.numeric(dom))
-        out <- out | (o$out & !o$shown)
+        out <- out | .diag_oob(sc, num, as.numeric(dom))$gone
       }
     }
   }

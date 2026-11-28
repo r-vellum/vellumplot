@@ -505,13 +505,13 @@ NULL
 # Graph keys use printable separators, never a control character: U+0001 is
 # not allowed in XML, so a static SVG of an interactive graph carrying one in
 # its `data-vellum-id` did not parse (VP-181). An edge's key joins its source,
-# target and row with U+241E (the record separator symbol), so the widget,
-# which shows a key up to its first U+241F, shows an edge key whole. A
-# flow-map branch carrying one edge appends "\u241fflow" to that edge's key,
-# as a series key appends "\u241fs<layer>" to its first row's (X-15), so the
-# widget shows it by the edge it carries.
+# target and row with U+241E (the record separator symbol), and a flow-map
+# branch carrying one edge appends "\u241eflow" to that edge's key. Not
+# U+241F: the widget shows (and reports to Shiny's hover / click inputs) a
+# key only up to its first U+241F, the series-key separator (X-15), so an
+# edge, or a branch, would be reported as part of its key.
 .EDGE_KEY_SEP <- "\u241e"
-.FLOW_KEY_SUFFIX <- "\u241fflow"
+.FLOW_KEY_SUFFIX <- "\u241eflow"
 
 # The most runs a multi-row mark's row keys may take (X-15, see
 # `.key_runs()`); above it the mark keeps its first row's key and ships no
@@ -1243,7 +1243,7 @@ NULL
       }
       if (identical(gi$kind, "flow")) {
         # A flow-map branch keys by the edge it carries, apart from that
-        # edge's `mark_edges()` key ("<edge key>\u241fflow"), and carries the
+        # edge's `mark_edges()` key ("<edge key>\u241eflow"), and carries the
         # edge key as `join`; a branch merging several flows keys in the emitter
         # (`.flow_branch_ids()`, VP-71), under `flow_prefix`.
         .mark_ctx$data_id <- paste0(pfx, gi$key, .FLOW_KEY_SUFFIX)

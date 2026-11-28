@@ -1,6 +1,6 @@
 # VP-71: an interactive mark_flow_map() keys its branches, so flows get hover,
 # tooltips and selection. A branch reaching a vertex the root has an edge to
-# keys by that edge ("<edge key>\u241fflow", apart from the edge's own
+# keys by that edge ("<edge key>\u241eflow", apart from the edge's own
 # mark_edges() key), carries the edge's endpoints (node keys) and the edge key
 # as `join`. A branch merging several flows keys as "flow\u241e<root>\u241eb<k>"
 # with no endpoints or join.
@@ -38,10 +38,10 @@ test_that("flow branches key by the edge they carry", {
   seg <- el[el$mark == "segment", ]
   pts <- el[el$mark == "point", ]
   fl <- el[el$mark == "line", ]
-  by_edge <- fl[endsWith(fl$key, "\u241fflow"), ]
+  by_edge <- fl[endsWith(fl$key, "\u241eflow"), ]
   # one branch per destination, keyed apart from its edge's mark_edges() key
   expect_identical(nrow(by_edge), 4L)
-  expect_setequal(by_edge$key, paste0(seg$key, "\u241fflow"))
+  expect_setequal(by_edge$key, paste0(seg$key, "\u241eflow"))
   expect_setequal(vp71_meta(by_edge, "join"), seg$key)
   src <- vp71_meta(by_edge, "source")
   tgt <- vp71_meta(by_edge, "target")
@@ -61,7 +61,7 @@ test_that("a branch merging flows keys apart, with no endpoints or join", {
   skip_if_not_installed("edgebundle")
   el <- vp71_elements(vp71_plot())
   fl <- el[el$mark == "line", ]
-  merged <- fl[!endsWith(fl$key, "\u241fflow"), ]
+  merged <- fl[!endsWith(fl$key, "\u241eflow"), ]
   expect_gt(nrow(merged), 0L)
   expect_true(all(grepl("^flow\u241ev1\u241eb[0-9]+$", merged$key)))
   expect_true(all(is.na(vp71_meta(merged, "source"))))
@@ -78,14 +78,14 @@ test_that("a steiner flow map keys each destination path by its edge", {
   expect_false(anyDuplicated(el$key) > 0)
   fl <- el[el$mark == "line", ]
   seg <- el[el$mark == "segment", ]
-  expect_setequal(fl$key, paste0(seg$key, "\u241fflow"))
+  expect_setequal(fl$key, paste0(seg$key, "\u241eflow"))
 })
 
 test_that("a declared tooltip reaches the branches that carry an edge", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
   el <- vp71_elements(vp71_plot(tooltip = paste("w =", w)))
-  fl <- el[el$mark == "line" & endsWith(el$key, "\u241fflow"), ]
+  fl <- el[el$mark == "line" & endsWith(el$key, "\u241eflow"), ]
   expect_setequal(vp71_meta(fl, "tooltip"), paste("w =", c(10, 20, 30, 40)))
 })
 
@@ -98,7 +98,7 @@ test_that("faceted flow branches key per panel and link to their edge", {
   pts <- el[el$mark == "point", ]
   # only the root's panel draws a flow: to v2 and v3
   expect_true(all(startsWith(fl$key, "p1-1:")))
-  by_edge <- fl[endsWith(fl$key, "\u241fflow"), ]
+  by_edge <- fl[endsWith(fl$key, "\u241eflow"), ]
   expect_identical(nrow(by_edge), 2L)
   src <- vp71_meta(by_edge, "source")
   tgt <- vp71_meta(by_edge, "target")
@@ -139,7 +139,7 @@ test_that("a trunk's tooltip names the destinations it carries (VP-74)", {
   skip_if_not_installed("edgebundle")
   el <- vp71_elements(vp71_plot())
   fl <- el[el$mark == "line", ]
-  merged <- fl[!endsWith(fl$key, "\u241fflow"), ]
+  merged <- fl[!endsWith(fl$key, "\u241eflow"), ]
   tt <- vp71_meta(merged, "tooltip")
   expect_false(any(grepl("…", tt, fixed = TRUE)))
   # "v1 -> v2, v3: 30": the listed destinations' flows add up to the trunk's;
@@ -195,7 +195,9 @@ test_that("an interactive flow map's static SVG is well-formed XML (VP-181)", {
       xml2::xml_find_all(doc, "//*[@data-key]"),
       "data-key"
     )
-    expect_true(any(endsWith(ids, "\u241fflow")))
+    expect_true(any(endsWith(ids, "\u241eflow")))
+    # no U+241F, where the widget cuts a key it shows or reports
+    expect_false(any(grepl("\u241f", ids, fixed = TRUE)))
     if (k == 1L) {
       expect_true(any(grepl("flow\u241ev1\u241eb", ids, fixed = TRUE)))
     }

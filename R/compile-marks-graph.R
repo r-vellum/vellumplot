@@ -658,7 +658,7 @@ NULL
 # `elem`: NULLs unless the plot is interactive and the layer has a graph
 # identity (`flow_prefix`, set in `.compile_marks()`). A branch ending at a
 # vertex the root has an edge to carries that edge's flow, so it takes the
-# edge's row: its key ("<edge key>\u241fflow", never the edge's own
+# edge's row: its key ("<edge key>\u241eflow", never the edge's own
 # `mark_edges()` key), its endpoints (the node keys) and the edge key as
 # `join`. A branch merging several flows (a spiral tree's trunk, or a vertex
 # the root has no edge to) corresponds to no one edge: it keys as
