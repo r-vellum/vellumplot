@@ -331,10 +331,10 @@ test_that("a vertex facet keeps only the panel's own edges", {
   expect_setequal(
     seg$key,
     c(
-      "p1-1:v1\001v2\0011",
-      "p1-1:v2\001v3\0012",
-      "p1-2:v4\001v5\0014",
-      "p1-2:v5\001v6\0015"
+      "p1-1:v1\u241ev2\u241e1",
+      "p1-1:v2\u241ev3\u241e2",
+      "p1-2:v4\u241ev5\u241e4",
+      "p1-2:v5\u241ev6\u241e5"
     )
   )
   src <- vapply(seg$meta, function(m) m$source %||% NA_character_, "")

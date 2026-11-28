@@ -379,3 +379,33 @@ test_that("deferred theme() tweaks on an unthemed plot serialize (VP-133)", {
   r <- theme(p, axis.text = element_text(colour = "grey20"))
   expect_no_warning(as_spec(r))
 })
+
+test_that("rich scale names and guide titles get the rich-label message (VP-180)", {
+  b <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  bc <- vplot(transform(mtcars, cyl = factor(cyl))) |>
+    mark_point(x = wt, y = mpg, color = cyl)
+  rich <- "a rich label .* is not serializable; use a plain string"
+  expect_error(spec_to_json(b |> labs(x = tex("\\alpha"))), rich)
+  expect_error(
+    spec_to_json(b |> scale_x_continuous(name = tex("\\alpha"))),
+    rich
+  )
+  expect_error(
+    spec_to_json(b |> scale_x_continuous(name = expression(alpha))),
+    rich
+  )
+  expect_error(
+    spec_to_json(
+      bc |> guides(colour = guide_legend(title = expression(alpha)))
+    ),
+    rich
+  )
+  expect_error(
+    spec_to_json(bc |> guides(colour = guide_legend(title = md("**T**")))),
+    rich
+  )
+  # a plain guide title still serializes
+  expect_no_error(spec_to_json(
+    bc |> guides(colour = guide_legend(title = "T"))
+  ))
+})

@@ -596,3 +596,22 @@ test_that("wrapped tick labels with an overlong word no longer overlap (VP-174)"
   walk(s2$root)
   expect_false(any(grepl("-\n", labs)))
 })
+
+test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-176)", {
+  k <- paste0(
+    "Pneu mono ultra micro scopi csili ",
+    letters[1:8],
+    "vol cano conio sis"
+  )
+  d <- data.frame(k = factor(k, levels = k), v = seq_along(k))
+  p <- vplot(d, width = 6, height = 4) |> mark_bar(x = k, y = v)
+  sc <- vellum::as_vellum_scene(p)
+  # before, the labels' last line overlapped the axis title
+  expect_identical(nrow(vellum::vl_lint(sc, rules = "label_overlap")), 0L)
+  # the same with a title and caption below, and a bigger axis font
+  p2 <- p |>
+    labs(x = "A long axis title", caption = "Caption") |>
+    theme(axis.text.x = element_text(size = 11))
+  sc2 <- vellum::as_vellum_scene(p2)
+  expect_identical(nrow(vellum::vl_lint(sc2, rules = "label_overlap")), 0L)
+})

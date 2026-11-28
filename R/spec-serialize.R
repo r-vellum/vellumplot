@@ -366,6 +366,19 @@ NULL
   "oob"
 )
 
+# A rich label cannot be serialized: one message for labs(), scale names,
+# guide titles and break labels.
+.RICH_LABEL_HINT <- "a rich label (md(), tex(), plotmath() or a plotmath expression) is not serializable; use a plain string."
+
+# Does `x` hold a rich label (md(), tex(), plotmath()) or a plotmath
+# expression, at any depth of a plain list (a guide's `title`)?
+.has_rich_label <- function(x) {
+  if (.is_rich(x) || is.expression(x) || is.language(x)) {
+    return(TRUE)
+  }
+  is.list(x) && !is.object(x) && any(vapply(x, .has_rich_label, logical(1)))
+}
+
 .scale_to_ir <- function(s) {
   if (!is.null(s@sec_axis)) {
     .unserializable(
@@ -380,7 +393,11 @@ NULL
       next
     }
     if (!.is_plain(v)) {
-      hint <- if (slot == "trans") {
+      hint <- if (.has_rich_label(v)) {
+        # a rich name, guide title or break label: the message labs() gets
+        # (VP-180)
+        .RICH_LABEL_HINT
+      } else if (slot == "trans") {
         "use a transform *name* string like \"log10\", not a transform object."
       } else if (slot == "labels" || slot == "breaks") {
         "a labelling/break *function* is not serializable; pass explicit values."
@@ -868,10 +885,7 @@ as_spec <- function(plot) {
     labs <- plot@labels
     plain <- vapply(labs, is.character, logical(1))
     if (!all(plain)) {
-      .unserializable(
-        "labels",
-        "a rich label (md(), tex(), plotmath() or a plotmath expression) is not serializable; use a plain string."
-      )
+      .unserializable("labels", .RICH_LABEL_HINT)
     }
     out$labels <- labs
   }

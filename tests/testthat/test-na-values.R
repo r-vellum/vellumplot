@@ -109,3 +109,47 @@ test_that("spec_diagnose counts the removed rows the compile removes", {
     "Removed 1 row"
   )
 })
+
+test_that("rows a transform or the scale limits hide count in the warning (VP-179)", {
+  # spec_diagnose() reported them, but no "Removed n rows" warning fired.
+  # The rows stay in the data, so the drawing is unchanged.
+  removed <- function(p) {
+    w <- character(0)
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    w[grepl("^Removed", w)]
+  }
+  wording <- "Removed 1 row containing missing values or values outside the scale range"
+  d0 <- data.frame(x = 1:4, y = c(0, 1, 10, 100))
+  for (mk in list(mark_point, mark_line)) {
+    p <- vplot(d0) |> mk(x = x, y = y) |> scale_y_log10()
+    expect_match(removed(p), wording, fixed = TRUE)
+    expect_identical(spec_diagnose(p)$report$transform, 1L)
+  }
+  d <- data.frame(x = 1:4, y = c(1, 5, 10, 2))
+  for (mk in list(mark_point, mark_line, mark_step)) {
+    p <- vplot(d) |> mk(x = x, y = y) |> scale_y_continuous(limits = c(0, 6))
+    expect_match(removed(p), wording, fixed = TRUE)
+    expect_identical(spec_diagnose(p)$report$limits, 1L)
+  }
+  # a censoring line, which keeps a gap, counts once too
+  p <- vplot(d) |>
+    mark_line(x = x, y = y) |>
+    scale_y_continuous(limits = c(0, 6), oob = "censor")
+  expect_match(removed(p), wording, fixed = TRUE)
+  # squished rows are drawn: no warning
+  p <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    scale_y_continuous(limits = c(0, 6), oob = "squish")
+  expect_length(removed(p), 0L)
+  # a stat layer reports its own drops: not counted twice
+  p <- vplot(data.frame(x = c(0, 1, 10, 100))) |>
+    mark_histogram(x = x, bins = 3) |>
+    scale_x_log10()
+  expect_lte(length(removed(p)), 1L)
+})

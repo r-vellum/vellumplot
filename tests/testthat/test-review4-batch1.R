@@ -22,7 +22,11 @@ test_that("one-sided limits pin one end and train the other from data", {
   expect_equal(yr[1], 0)
   expect_equal(yr[2], max(mtcars$mpg))
 
-  hi <- panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(NA, 5))
+  # the three cars past wt = 5 are outside the limits and warn (VP-179)
+  expect_warning(
+    hi <- panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(NA, 5)),
+    "Removed 3 rows"
+  )
   xr <- hi$scales$x$data_range
   expect_equal(xr[1], min(mtcars$wt))
   expect_equal(xr[2], 5)

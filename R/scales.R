@@ -546,6 +546,60 @@ scale_y_reverse <- function(plot, ...) {
   out
 }
 
+# Logical per row of `data`: is a continuous position of `layer` kept but not
+# shown, because its axis transform cannot map it (a log axis at <= 0) or it
+# falls outside the scale's limits and the scale's `oob` does not squish it
+# back in (clipped by the panel, or censored by a path, which keeps its gap)?
+# These rows stay in the data, so the drawing is unchanged, but they count
+# into the "Removed n rows" warning, as `spec_diagnose()` counts them
+# (`.layer_drop_reasons()`, whose tests this repeats) and as ggplot2 warns
+# (VP-179). Only for the identity stat, on the marks that draw rows
+# (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`): a stat that reads the rows reports
+# its own drops.
+.unshown_position_rows <- function(spec, layer, data) {
+  n <- nrow(data)
+  out <- rep(FALSE, n)
+  if (
+    !n ||
+      !identical(layer@stat, "identity") ||
+      !layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS)
+  ) {
+    return(out)
+  }
+  is_num <- function(v) is.numeric(v) || inherits(v, c("Date", "POSIXt"))
+  for (axis in names(.DIAG_POS_CHANNELS)) {
+    sc <- .scale_for(spec, axis)
+    chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
+    if (is.null(sc) || !length(chans)) {
+      next
+    }
+    is_time_scale <- sc@type %in% c("date", "datetime", "time")
+    tr <- if (is_time_scale) NULL else .resolve_trans(sc)
+    dom <- sc@domain
+    has_lims <- length(dom) == 2L && is_num(dom)
+    for (nm in chans) {
+      ch <- layer@encoding[[nm]]
+      if (isTRUE(ch@after)) {
+        next
+      }
+      v <- rlang::eval_tidy(ch@expr, data = data)
+      if (length(v) != n || !is_num(v)) {
+        next
+      }
+      num <- as.numeric(v)
+      if (!is.null(tr) && !inherits(v, c("Date", "POSIXt"))) {
+        tv <- suppressWarnings(tr$transform(num))
+        out <- out | (is.finite(num) & !is.finite(tv))
+      }
+      if (has_lims) {
+        o <- .diag_oob(sc, num, as.numeric(dom))
+        out <- out | (o$out & !o$shown)
+      }
+    }
+  }
+  out
+}
+
 #' Secondary axes
 #'
 #' Add a secondary axis to a continuous position scale: a second set of ticks and

@@ -631,6 +631,59 @@ NULL
     gaps_mm <- vellum::vl_convert(gap, "mm") * (C - 1L)
     per_panel_mm <- (band_w - side_mm - gaps_mm) / C
   }
+  # Long wrap / column strip labels wrap to the panel width (VP-177), and the
+  # strip track grows to the lines they take. Only when the panel width is
+  # known in mm, the strips clip (`strip.clip = "off"` lets a label overflow
+  # instead), and some plain label is wider than its strip; else the strips
+  # keep their single-line layout exactly.
+  strip_labs <- c(fa$wrap_labels, fa$col_labels)
+  strip_wrap_mm <- NA_real_
+  strip_wrap <- function(per_mm) {
+    el <- rt[["strip.text"]]
+    if (
+      !length(strip_labs) ||
+        .is_blank(el) ||
+        identical(rt[["strip.clip"]], "off") ||
+        !isTRUE(per_mm > 2 * .PAD_MM)
+    ) {
+      return(NA_real_)
+    }
+    w <- per_mm - 2 * .PAD_MM
+    gp <- .el_gpar_text(el)
+    wraps <- vapply(
+      strip_labs,
+      function(l) .strip_wraps(l, 0, gp, w),
+      logical(1)
+    )
+    if (any(wraps)) w else NA_real_
+  }
+  # The wrap / column strip track for a wrap width: the single-line track, or
+  # the tallest wrapped label if taller.
+  strip_track <- function(wrap_mm) {
+    if (!is.finite(wrap_mm)) {
+      return(strip1)
+    }
+    el <- rt[["strip.text"]]
+    gp <- .el_gpar_text(el)
+    hs <- vapply(
+      strip_labs,
+      function(l) {
+        vellum::vl_convert(
+          vellum::grobheight(.strip_text_grob(l, 0, gp, el, wrap_mm)),
+          "mm"
+        )
+      },
+      numeric(1)
+    )
+    vellum::vl_unit(
+      max(vellum::vl_convert(strip1, "mm"), max(hs) + 2 * .PAD_MM),
+      "mm"
+    )
+  }
+  strip1 <- strip
+  strip_wrap_mm <- strip_wrap(per_panel_mm)
+  strip <- strip_track(strip_wrap_mm)
+
   # Per-panel legends beside the panels that would leave them narrower than
   # `.PANEL_LEGEND_MIN_MM`: the seam collects them instead (VP-59). Legends
   # above / below the panels are checked against the panel height once the
@@ -906,10 +959,19 @@ NULL
     # (and with it the x label row and the end labels' reach) follows it.
     # (refreshed for a zero spacer too: the shrink step can return to it)
     refresh_x <- function(s) {
+      per_mm <- per_panel_mm - (s[["l"]] + s[["r"]]) / C
       if (can_wrap_x) {
-        xwrap_mm <<- x_wrap(per_panel_mm - (s[["l"]] + s[["r"]]) / C)
+        xwrap_mm <<- x_wrap(per_mm)
         xl <<- x_track(xwrap_mm)
         if (!is.na(shared_xl)) H$u[[shared_xl]] <<- xl
+      }
+      # wrapped strips follow the narrower panels too (VP-177)
+      if (is.finite(strip_wrap_mm)) {
+        strip_wrap_mm <<- strip_wrap(per_mm)
+        strip <<- strip_track(strip_wrap_mm)
+        for (k in c(wrapstrip_row[wrapstrip_row > 0L], colstrip_row)) {
+          if (!is.na(k)) H$u[[k]] <<- strip
+        }
       }
     }
     spacer <- .solve_overhang(function(s) {
@@ -1042,6 +1104,7 @@ NULL
     nrow_total = length(H$u),
     band_w = band_w,
     xwrap_mm = xwrap_mm,
+    strip_wrap_mm = strip_wrap_mm,
     x_keep = x_keep,
     y_keep = y_keep,
     x_keep_panels = x_keep_panels,

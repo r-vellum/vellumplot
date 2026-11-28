@@ -73,11 +73,13 @@ radius -- so tiny points keep readable keys; a size legend keeps its
 mapped sizes), \code{legend.spacing} (gap between stacked guides, mm), and \code{legend.margin}
 (inset around the legend block, one or four millimetres, \verb{t, r, b, l}).
 \code{strip.clip} sets whether facet strip text is clipped to its strip, as
-in ggplot2: \code{"inherit"} (the default) and \code{"on"} clip a label longer
-than its strip at the strip's edge; \code{"off"} lets it run past the strip
-(a neighbouring strip drawn after it still paints over it, as in
-ggplot2). To keep a long label whole, wrap it with
-\code{labeller = label_wrap_gen()} instead.}
+in ggplot2: \code{"inherit"} (the default) and \code{"on"} clip it at the strip's
+edge; \code{"off"} lets it run past the strip (a neighbouring strip drawn
+after it still paints over it, as in ggplot2). With clipping on, a plain
+label wider than its wrap or column strip wraps to the strip's width
+when the plot's width is known, and the strip grows to fit it; with
+\code{"off"} it stays on one line. \code{labeller = label_wrap_gen()} wraps by
+character count instead.}
 
 \item{panel_bg, grid_col, label_col, strip_bg}{Colours (or \code{NA} to draw nothing)
 for the panel background, gridlines, axis-label/legend text, and facet strip

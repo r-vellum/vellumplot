@@ -2,6 +2,18 @@
 
 ## Breaking changes
 
+* Graph keys no longer contain the control character U+0001, which XML does
+  not allow: the static SVG of an interactive graph (with `mark_edges()` or
+  `mark_flow_map()` keyed) did not parse, for example in
+  `xml2::read_xml()`. An edge's key now joins its source, target and row
+  with U+241E (`"v1\u241ev2\u241e1"`, was `"v1\001v2\0011"`), a flow-map
+  branch carrying one edge appends `"\u241fflow"` to that edge's key (was
+  `"\001flow"`), as a series key appends `"\u241fs<layer>"`, and a branch
+  merging several flows keys as `"flow\u241e<root>\u241eb<k>"`. vellumwidget
+  shows a key up to its first U+241F, so it shows a flow branch by the edge
+  it carries; it treats keys as opaque otherwise and needs no change. Hosts
+  that match on the old separators must switch (VP-181).
+
 * Composition cells now use one key prefix in every layout: the cell id,
   `"cell-<k>"`, numbered depth-first across the whole figure. Aligned
   compositions used `"subplot-<N>"` (`"subplot-2:p1-1:l1:7"`, now
@@ -31,6 +43,42 @@
   give two legends. A composition laid out cell by cell that collects two
   different legends no longer fails with "Can't combine `..1` <vellum_unit>
   and `..2` <vellum_unit>" (VP-175).
+
+* Wrapped x tick labels no longer run into the axis title. The labels sat
+  at a fixed fraction of their row's height, so the taller the row grew for
+  the wrapped lines, the further the labels moved from the panel and the
+  more their last line overlapped the title. They now hang from the panel
+  edge where unwrapped labels would sit, and the row's slack stays below
+  them (VP-176).
+
+* A plain facet strip label wider than its strip now wraps to the strip's
+  width, and the strip grows to fit its lines; before it was clipped at the
+  strip's edge. Wrap and column strips wrap; rotated row strips do not. An
+  overlong word is hyphenated as a wrapped tick label's is. It needs the
+  plot's width (as tick-label wrapping does); without one, and with
+  `theme(strip.clip = "off")`, the label stays on one line. Strips whose
+  labels fit are unchanged. `label_wrap_gen()` still wraps by character
+  count (VP-177).
+
+* `plot_alt()` and the SVG description name a guide's own title,
+  `guides(colour = guide_legend(title = ))` or a scale's `guide =`, as the
+  legend or axis draws it; before they ignored it and named the scale name
+  or the mapped variable (VP-178).
+
+* Rows a position transform cannot map (a log axis at 0 or below) or that
+  fall outside a position scale's limits and are clipped now count in the
+  "Removed n rows containing missing values or values outside the scale
+  range" warning, for marks that draw rows (points, lines, paths, steps,
+  areas and the like) under the identity stat. `spec_diagnose()` already
+  counted them, so the warning and the report now agree. This includes an
+  explicit `oob = "keep"`, whose rows are drawn outside the panel and
+  clipped away; `oob = "squish"` draws them on the edge and does not warn.
+  The drawing is unchanged (VP-179).
+
+* `spec_to_json()` gives the same clear message for a rich or expression
+  scale name, guide title or break label as it gives for `labs()` ("a rich
+  label ... is not serializable; use a plain string"), instead of "value is
+  a function or opaque object" (VP-180).
 
 * In HTML output the chunk options `fig-width` / `fig-height` / `fig-asp`
   (`fig.width` / `fig.height` / `fig.asp`) now size the dimensions a plot

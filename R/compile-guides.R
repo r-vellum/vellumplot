@@ -710,13 +710,24 @@ NULL
       .axis_text_just(geom, .el_unjust(el), rot)
     }
     nd <- guide$n.dodge %||% 1L
+    # Wrapped x labels (VP-176): the row grows to the tallest wrapped label,
+    # so an anchor at an npc fraction of it would sit further from the panel
+    # the taller the row, and push the labels' last lines into the axis title.
+    # They hang instead from the anchor the unwrapped labels would have,
+    # measured in mm from the panel edge, so the row's slack stays below them.
+    wrapped <- !is_y &&
+      length(wrap_mm) == 1L &&
+      is.finite(wrap_mm) &&
+      wrap_mm > 0 &&
+      rot == 0
     # Staggered rows / columns: row k sits (k - 1) label extents further from
     # the panel, measured as the layout measured the gutter.
     step_mm <- 0
     base_mm <- 0
-    if (nd > 1L) {
+    if (nd > 1L || wrapped) {
       tick <- rt[["axis.ticks.length"]]
       # the widest and the most-lined label, as the layout sized the track
+      # (unwrapped: the gutter the default anchor fraction is relative to)
       ext <- max(vapply(
         .axis_probe(sc$labels, el),
         function(l) {
@@ -728,7 +739,7 @@ NULL
         },
         numeric(1)
       ))
-      step_mm <- ext + .DODGE_GAP_MM
+      step_mm <- if (nd > 1L) ext + .DODGE_GAP_MM else 0
       # the single-row gutter the default anchor fraction is relative to
       base_mm <- ext + tick + .PAD_MM
     }
@@ -742,6 +753,8 @@ NULL
       k <- (i - 1L) %% nd
       off <- if (is_y) {
         .axis_dodge_pos(geom$lx, k, base_mm, step_mm)
+      } else if (wrapped) {
+        .axis_anchor_mm(geom$ly, base_mm)
       } else {
         .axis_dodge_pos(geom$ly, k, base_mm, step_mm)
       }
@@ -772,11 +785,18 @@ NULL
   if (k == 0L || step_mm == 0) {
     return(vellum::vl_unit(a, "npc"))
   }
+  .axis_anchor_mm(a, base_mm, k * step_mm)
+}
+
+# The anchor at npc fraction `a` of a `base_mm` gutter, measured in mm from the
+# edge the labels hang from (the high edge when `a > 0.5`), `out_mm` further
+# out: where the labels sit in a gutter taller than `base_mm`.
+.axis_anchor_mm <- function(a, base_mm, out_mm = 0) {
   if (a > 0.5) {
     vellum::vl_unit(1, "npc") -
-      vellum::vl_unit((1 - a) * base_mm + k * step_mm, "mm")
+      vellum::vl_unit((1 - a) * base_mm + out_mm, "mm")
   } else {
-    vellum::vl_unit(a * base_mm + k * step_mm, "mm")
+    vellum::vl_unit(a * base_mm + out_mm, "mm")
   }
 }
 
@@ -848,7 +868,8 @@ NULL
   rot = 0,
   rowspan = 1,
   colspan = 1,
-  name = sprintf("strip-%d-%d", row, col)
+  name = sprintf("strip-%d-%d", row, col),
+  wrap_mm = NA_real_
 ) {
   scene <- vellum::push(
     scene,
@@ -872,17 +893,18 @@ NULL
     # The text is clipped to the strip (VP-134), as ggplot2 clips its strips
     # by default (`strip.clip = "inherit"`): a label longer than its panel is
     # cut at the strip's edge instead of running into the next panel or off
-    # the page. `label_wrap_gen()` wraps long labels onto lines the strip track
-    # reserves. The background stays unclipped, so a hand-drawn strip keeps
-    # its whole outline. `theme(strip.clip = "off")` lets the text overflow
-    # (VP-143).
+    # the page. A plain label wider than its strip wraps to `wrap_mm` instead
+    # (VP-177), onto lines the strip track reserves; `label_wrap_gen()` wraps
+    # by character count. The background stays unclipped, so a hand-drawn
+    # strip keeps its whole outline. `theme(strip.clip = "off")` lets the text
+    # overflow (VP-143).
     clip <- !identical(rt[["strip.clip"]], "off")
     if (clip) {
       scene <- vellum::push(scene, vellum::vl_viewport(clip = TRUE))
     }
     scene <- vellum::draw(
       scene,
-      .strip_text_grob(label, rot, .el_gpar_text(st))
+      .strip_text_grob(label, rot, .el_gpar_text(st), st, wrap_mm)
     )
     if (clip) {
       scene <- vellum::pop(scene)
@@ -894,12 +916,44 @@ NULL
 # Strip text. A multi-line label (from a labeller) centres each line: lines
 # align within a text box, so the box is the label's own measured width (no
 # re-wrapping).
-.strip_text_grob <- function(label, rot, gp) {
+#
+# A plain label wider than `wrap_mm` (the strip's width less its padding, NA
+# for no wrapping; only for unrotated strips) wraps to that width instead,
+# its overlong words hyphenated as tick labels are (`.hyphenate_label()`, in
+# the strip element `el`'s font), and its lines centred (VP-177). A label that
+# fits draws as before.
+.strip_text_grob <- function(label, rot, gp, el = NULL, wrap_mm = NA_real_) {
+  if (.strip_wraps(label, rot, gp, wrap_mm)) {
+    label <- .hyphenate_label(label, el, wrap_mm)
+    return(vellum::text_grob(
+      label,
+      width = vellum::vl_unit(wrap_mm, "mm"),
+      align = "centre",
+      gp = gp
+    ))
+  }
   if (.is_rich(label) || !grepl("\n", label, fixed = TRUE)) {
     return(vellum::text_grob(label, rot = rot, gp = gp))
   }
   w <- vellum::grobwidth(vellum::text_grob(label, gp = gp))
   vellum::text_grob(label, rot = rot, width = w, align = "centre", gp = gp)
+}
+
+# Does the strip label wrap to `wrap_mm`: a plain, unrotated label wider than
+# that (in the strip font `gp`)?
+.strip_wraps <- function(label, rot, gp, wrap_mm) {
+  length(wrap_mm) == 1L &&
+    is.finite(wrap_mm) &&
+    wrap_mm > 0 &&
+    rot == 0 &&
+    is.character(label) &&
+    length(label) == 1L &&
+    !is.na(label) &&
+    vellum::vl_convert(
+      vellum::grobwidth(vellum::text_grob(label, gp = gp)),
+      "mm"
+    ) >
+      wrap_mm
 }
 
 # One axis-title band. `axis` is "x"/"y"; `sec = TRUE` is the secondary variant
