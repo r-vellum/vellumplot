@@ -246,3 +246,16 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
   expect_false(any(grepl("^Removed", w)))
   expect_match(w, "Skipping lone", fixed = TRUE, all = FALSE)
 })
+
+test_that("stat warnings name the 2-D density constructors (VP-186 review)", {
+  L <- function(mark, sp) vellumplot:::.stat_constructor("density_2d", mark, sp)
+  expect_identical(L("contour", list(bins = 10)), "mark_contour")
+  expect_identical(L("contour_filled", list(filled = TRUE)), "mark_contour_filled")
+  expect_identical(L("contour", list(contour_var = "density")), "mark_density_2d")
+  expect_identical(
+    L("contour_filled", list(contour_var = "density", filled = TRUE)),
+    "mark_density_2d_filled"
+  )
+  p <- vplot(faithful) |> mark_density_2d(x = eruptions, y = waiting)
+  expect_identical(vellumplot:::.layer_fn_mark(p@layers[[1]]), "density_2d")
+})

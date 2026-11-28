@@ -563,12 +563,7 @@ NULL
 .layer_fn_mark <- function(layer) {
   stat <- layer@stat
   if (stat %in% names(.STAT_FN)) {
-    fn <- if (identical(stat, "bin") && identical(layer@mark, "line")) {
-      "mark_freqpoly"
-    } else {
-      .STAT_FN[[stat]]
-    }
-    sub("^mark_", "", fn)
+    sub("^mark_", "", .stat_constructor(stat, layer@mark, layer@stat_params))
   } else if (identical(layer@mark, "line") && isFALSE(layer@stat_params$sort)) {
     "path"
   } else {

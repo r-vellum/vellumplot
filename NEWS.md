@@ -75,29 +75,36 @@
   `strip.clip = "off"` and strips that would take more than a quarter of
   the height never wrap (VP-187).
 
-* Long x tick labels now wrap in more places. A secondary x axis
+* Long x tick labels wrap where they collide, and in more places. Wrapping
+  now engages only when two neighbouring labels actually overlap, so labels
+  that fit stay on one line (before, a label wider than the panel width
+  over the tick count wrapped, though it fitted, so a date axis wrapped
+  "Jan 2021" but not "Jul 2021"). Each label wider than its room then wraps
+  to the distance to its nearest neighbour less a 1.5 mm gap, so wrapped
+  labels no longer touch, and with uneven breaks only the crowded labels
+  wrap. Labels that cannot break (numbers, short single words) no longer go
+  through the wrapping, which did nothing for them. A secondary x axis
   (`sec.axis`) wraps its labels as the primary axis does; before they ran
   into each other. The cells of an aligned composition (`hconcat()`,
-  `vconcat()`, `concat()`) wrap theirs to their own panel width; before
-  they never wrapped. A cell laid out on its own (a faceted one, say) wraps
-  its labels and strips to its cell's width rather than to the plot's own
-  `width`, which differ when the composition sets its `width`. The wrap
-  budget is now the distance between neighbouring ticks (less than the
-  panel width over the tick count on a continuous axis) less a 1.5 mm gap,
-  so wrapped labels no longer touch. Labels that cannot break (numbers,
-  short single words) no longer go through the wrapping, which did nothing
-  for them (VP-188).
+  `vconcat()`, `concat()`) wrap theirs to their own panel width; before they
+  never wrapped. A cell laid out on its own (a faceted one, say) is laid out
+  on its cell's size rather than its plot's own `width` and `height`, which
+  differ when the composition sets its size or collects a legend: its labels,
+  strips and titles wrap to the cell's width, and its legends and strips
+  are capped by the cell's height (VP-188).
 
-* Tick labels no longer pile up on a panel too small for them, such as the
-  panels of many facet rows on a short page, which strips, titles or a
-  legend squeeze to nearly nothing. When a row of labels needs more room
-  than the whole panel gives, the ones that collide are left out, as
+* Tick labels no longer pile up on a panel squeezed too small for them,
+  such as the panels of many facet rows on a short page, which strips,
+  titles or a legend squeeze to nearly nothing. When the panel is less than
+  a quarter of the room its labels take end to end (a y label counting its
+  glyphs, not its line spacing), the ones that collide are left out, as
   `guide_axis(check.overlap = TRUE)` does (the first, the last, then the
-  middle are kept), and a panel smaller than a single label shows none. The
+  middle are kept), and a panel less than half a label tall shows none. The
   plot is drawn rather than warned about, since the labels left out could
-  not be read anyway. Labels that fit end to end are all drawn as before,
-  and so are labels `guide_axis()` staggers (`n.dodge`) or turns (`angle`)
-  (VP-189).
+  not be read anyway. Ordinary dense axes are drawn as before, and so are a
+  panel's lone label and labels `guide_axis()` staggers (`n.dodge`) or turns
+  (`angle`). The cells of an aligned composition thin the same way, and
+  apply `check.overlap`, from their size in the figure (VP-189).
 
 * The collected legend of a composition laid out cell by cell now sits
   `panel.spacing` from the cells, as in the aligned layout. Before, a top

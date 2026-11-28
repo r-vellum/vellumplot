@@ -866,8 +866,9 @@ NULL
 # (VP-127): `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
 # `page` is the size (inches, w / h) of the box the plot is drawn into when the
 # caller knows it and it is not the plot's own (a composition cell); it sizes
-# the panel the mark emitters fit text to (`.mark_ctx$panel_mm`), and its
-# width is the one tick labels, strips and title bands wrap to.
+# the panel the mark emitters fit text to (`.mark_ctx$panel_mm`), and the
+# layout is solved on it (tick labels, strips and title bands wrap to its
+# width; legends, strips and tick labels fit its height).
 .draw_plot <- function(
   scene,
   spec,
@@ -993,13 +994,13 @@ NULL
   warp_v <- function(sc) if (trans) .warp_scale(sc, tfy) else sc
   .check_coord_trans_marks(spec, co)
   .check_sec_axis_compat(spec, built, flip, polar, trans)
-  # Tick labels and strips wrap to the width of the box the plot is drawn
-  # into: a composition cell's, not the plot's own `width` (VP-188).
-  page_w <- if (length(page) == 2L && isTRUE(is.finite(page[1]))) {
-    page[1]
-  } else {
-    spec@width
-  }
+  # The layout is solved on the box the plot is drawn into: a composition
+  # cell's, not the plot's own `width` / `height`, so tick labels and strips
+  # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
+  # VP-189), and legends and strips are capped by the cell's height.
+  in_box <- length(page) == 2L && all(is.finite(page)) && all(page > 0)
+  page_w <- if (in_box) page[1] else spec@width
+  page_h <- if (in_box) page[2] else spec@height
   lay <- .build_layout(
     built,
     guides,
@@ -1008,7 +1009,7 @@ NULL
     flip,
     co,
     spec@marginal,
-    page_height = spec@height,
+    page_height = page_h,
     page_width = page_w
   )
   # Legends beside (or above / below) each facet panel (`position = "panel"`)
@@ -1038,7 +1039,7 @@ NULL
       flip,
       co,
       spec@marginal,
-      page_height = spec@height,
+      page_height = page_h,
       page_width = page_w
     )
   }

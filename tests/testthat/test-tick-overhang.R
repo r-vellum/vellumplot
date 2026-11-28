@@ -211,8 +211,9 @@ test_that("a left / right spacer narrows the x wrap budget", {
   expect_gt(spacers, 0)
   # the distance between two ticks (the limits expanded by 2% a side) less
   # the gap wrapped labels keep (VP-188)
+  # (evenly spaced ticks: every wrapped label gets the same budget)
   expect_equal(
-    lay$xwrap_mm,
+    unique(round(lay$xwrap_mm[is.finite(lay$xwrap_mm)], 9)),
     (p@width * 25.4 - spacers) / (3 * 1.04) - vellumplot:::.TICK_WRAP_GAP_MM,
     tolerance = 1e-6
   )
@@ -607,7 +608,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-
       mark_bar(x = k, y = v) |>
       theme(axis.text.x = element_text(size = sz))
     lay <- lay_of(p)
-    expect_true(is.finite(lay$xwrap_mm))
+    expect_true(vellumplot:::.any_wrap(lay$xwrap_mm))
     row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
     rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
     el <- rt[["axis.text.x"]]
@@ -615,7 +616,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-
       g <- vellumplot:::.axis_text_grob(l, el, c("centre", "top"), wrap_mm = wrap)
       vellum::vl_convert(vellum::grobheight(g), "mm")
     }
-    tall <- max(vapply(k, h, numeric(1), wrap = lay$xwrap_mm))
+    tall <- max(mapply(h, k, lay$xwrap_mm))
     one <- max(vapply(k, h, numeric(1)))
     base_mm <- one + rt[["axis.ticks.length"]] + vellumplot:::.PAD_MM
     # the labels hang from the unwrapped anchor, so their last line ends
