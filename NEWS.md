@@ -29,7 +29,22 @@
   collided. Hosts that match on the `subplot-` prefix must match on `cell-`
   instead; vellumwidget treats keys as opaque and needs no change (VP-167).
 
+* An `inset()` plot's mark keys now start with a scope of their own,
+  `"cell-<k>:inset-<j>:"`, where `cell-<k>` is the first cell of the
+  inset's composition (the base plot's, for an inset over one plot) and
+  `<j>` counts its insets (`"cell-2:inset-1:p1-1:l1:7"`). Before, inset keys
+  had no prefix (`"p1-1:l1:7"`), so `hconcat(inset(a, b), inset(c, d))`
+  gave both insets the same keys and a host matching keys on `cell-` missed
+  the inset marks. Inset marks also carry the unprefixed key as their
+  cross-view `join`, as composition cells do (VP-182).
+
 ## Bug fixes
+
+* The collected legend of a composition laid out cell by cell now sits
+  `panel.spacing` from the cells, as in the aligned layout. Before, a top
+  or bottom legend touched the cells (about 6 px closer than in an aligned
+  composition) and a left or right legend sat a whole cell plot margin away
+  (VP-183).
 
 * A composition's collected legend (`guides = "collect"`) now merges only
   guides that are identical, as patchwork does: the same aesthetic, title,
@@ -301,6 +316,12 @@
   and `vellum::as_dml()` failed (VP-160).
 
 ## Documentation
+
+* The interactivity article says how inset keys are scoped and that legend
+  swatch keys name the series (`"legend:color:4"`), not the legend: two
+  legends of one series, such as two nested compositions that each collect
+  a legend, share their swatch keys on purpose, and vellumwidget drives them
+  as one (VP-184).
 
 * `?sec_axis`, which `?scale_x_continuous` points to for `sec.axis`, no
   longer mentions the removed `|` and `/` composition operators: a

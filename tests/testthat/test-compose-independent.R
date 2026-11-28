@@ -275,3 +275,56 @@ test_that("a single-plot composition keeps its legend in its cell (VP-152)", {
   expect_length(col$figguides, 0L)
   expect_identical(col$comp, comp)
 })
+
+test_that("the collected legend sits as far from the cells in both layouts (VP-183)", {
+  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  pc2 <- pc |> facet_wrap(~am)
+  # the gap between cell 1's panel (the same plot in both layouts) and the
+  # nearest legend element on `side`
+  gap <- function(x, side) {
+    s <- vellum::scene_model(vellum::as_vellum_scene(
+      x |> theme(legend.position = side)
+    ))
+    pn <- s$panels[grepl("panel", s$panels$name), ]
+    p <- pn[startsWith(pn$name, "cell-1"), ]
+    e <- s$elements
+    switch(
+      side,
+      top = min(p$py0) - max(e$y1[e$y1 <= min(pn$py0) + 1e-6]),
+      left = min(p$px0) - max(e$x1[e$x1 <= min(pn$px0) + 1e-6]),
+      right = min(e$x0[e$x0 >= max(pn$px1) - 1e-6]) - max(p$px1)
+    )
+  }
+  for (side in c("top", "left", "right")) {
+    aligned <- concat(p1, pc, ncol = 1)
+    indep <- concat(p1, pc2, ncol = 1)
+    expect_false(vellumplot:::.comp_alignable(indep))
+    expect_equal(gap(indep, side), gap(aligned, side), tolerance = 1e-6)
+  }
+})
+
+test_that("two legends of one series share their swatch keys (VP-184)", {
+  d <- mtcars
+  d$id <- rownames(d)
+  a <- vplot(d) |>
+    mark_point(x = wt, y = mpg, data_id = id, color = factor(cyl)) |>
+    select_point("s")
+  el <- vellum::scene_model(vellum::as_vellum_scene(
+    vconcat(
+      hconcat(a, a, guides = "collect"),
+      hconcat(a, a, guides = "collect")
+    )
+  ))$elements
+  sw <- el[!is.na(el$key) & startsWith(el$key, "legend:"), ]
+  # one swatch per level in each nested composition's legend, keyed by the
+  # series, so a host drives both legends as one
+  expect_identical(
+    sort(sw$key),
+    sort(rep(paste0("legend:color:", c(4, 6, 8)), 2))
+  )
+  expect_identical(
+    vapply(sw$meta, function(m) m$legend_for, ""),
+    sub("^legend:", "", sw$key)
+  )
+})

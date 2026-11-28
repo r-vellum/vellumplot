@@ -907,6 +907,9 @@ NULL
   # The composition cell this plot is drawn as (NULL for a lone plot or an
   # inset), for per-cell panel names. Restored with the rest of `.mark_ctx`.
   .mark_ctx$panel_cell <- .comp_cell_take()
+  # An inset's key scope ("cell-2:inset-1", VP-182; NULL otherwise), which
+  # prefixes its mark keys as a cell id does a cell's.
+  .mark_ctx$inset_scope <- .comp_inset_take()
   # Draw-order bands: layers sort by `z` (stable — insertion order within a band).
   # Ordinary marks all sit at z = 0 (unchanged); graph marks fix edges (1) under
   # edge labels (2) under nodes (3) under node labels (4) regardless of pipe order.
@@ -1207,7 +1210,8 @@ NULL
       scene,
       ins,
       k,
-      .inset_span_mm(lay, rt, span, insets$box_mm)
+      .inset_span_mm(lay, rt, span, insets$box_mm),
+      scope = insets$scopes[k]
     )
     scene <- vellum::pop(scene)
   }

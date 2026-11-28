@@ -403,7 +403,7 @@ NULL
 # input rows (provenance's `.layer_source()`), and its position in the layer
 # otherwise. Two layers never share a default key; layers meant to link share
 # an explicit `data_id`. Composition cells add their cell id (`cell-<k>`) in
-# front in `.compile_marks()`.
+# front in `.compile_marks()`, insets their scope (`cell-<k>:inset-<j>`).
 #
 # Besides `key`, returns `join` -- the cross-view identity a host matches
 # filters on: the source row in a facet panel (so the same datum drawn in two
@@ -1305,6 +1305,22 @@ NULL
         .mark_ctx$data_id
       .mark_ctx$data_id <- paste0(cell, ":", .mark_ctx$data_id)
       .prefix_edge_ends(cell)
+    }
+    # An inset plot is no cell, so its keys repeated from inset to inset; it
+    # takes its scope ("cell-1:inset-1:p1-1:l1:3") the same way (VP-182).
+    scope <- .mark_ctx$inset_scope
+    if (
+      !is.null(.mark_ctx$data_id) &&
+        is.null(cell) &&
+        !is.null(scope) &&
+        !is.na(.mark_ctx$panel) &&
+        startsWith(.mark_ctx$panel, "panel-")
+    ) {
+      .mark_ctx$join <- .mark_ctx$join %||%
+        default_cross %||%
+        .mark_ctx$data_id
+      .mark_ctx$data_id <- paste0(scope, ":", .mark_ctx$data_id)
+      .prefix_edge_ends(scope)
     }
     # Animation identity (VR-32): in an `animate()` keyframe every mark is
     # keyed by its data identity, so the tween matches marks across states by

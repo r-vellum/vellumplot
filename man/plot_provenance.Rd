@@ -28,7 +28,9 @@ Each record is a plain, serializable list:
 \item{\code{layer}}{1-based layer index within the (sub-)plot spec.}
 \item{\code{mark}}{mark type (\code{"point"}, \code{"line"}, …).}
 \item{\code{kind}}{\code{"mark"} (the core layer) or \code{"effect"} (a decorative underlay).}
-\item{\code{panel}}{facet panel key (\code{"panel-r-c"}), or \code{NA} for a single panel.}
+\item{\code{panel}}{facet panel key (\code{"panel-r-c"}), or \code{NA} for a single panel.
+In a composition, the cell's id: \code{"cell-<k>"} for an aligned cell,
+\code{"cell-<k>-panel-r-c"} for a cell laid out on its own.}
 \item{\code{channels}}{aesthetic → trained-scale reference (\code{scale}, \code{type}, \code{domain}).}
 \item{\code{rows}}{the original input-data row indices this grob draws: rows of
 the whole source table (not of a facet panel's subset).}

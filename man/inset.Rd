@@ -63,6 +63,12 @@ border hug the panel rather than framing empty bands.
 
 Each inset's viewport is named \code{"inset-<k>"} (the k-th inset of the
 composition), so it can be found with \code{\link[vellum:node_names]{vellum::node_names()}}.
+
+An interactive inset's mark keys start with its scope,
+\code{"cell-<n>:inset-<k>:"}, where \verb{cell-<n>} is the composition's first cell
+(the base plot's, for an inset over one plot), so they stay unique when
+several cells carry insets. Its marks also carry the unprefixed key as
+their cross-view \code{join}, as composition cells do.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
