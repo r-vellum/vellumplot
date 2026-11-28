@@ -598,20 +598,27 @@ test_that("wrapped tick labels with an overlong word no longer overlap (VP-174)"
 })
 
 test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-176)", {
-  k <- paste0(
-    "Pneu mono ultra micro scopi csili ",
-    letters[1:8],
-    "vol cano conio sis"
-  )
+  k <- paste0("Pneu mono ultra micro scopi csili ", letters[1:8], "vol cano conio sis")
   d <- data.frame(k = factor(k, levels = k), v = seq_along(k))
-  p <- vplot(d, width = 6, height = 4) |> mark_bar(x = k, y = v)
-  sc <- vellum::as_vellum_scene(p)
-  # before, the labels' last line overlapped the axis title
-  expect_identical(nrow(vellum::vl_lint(sc, rules = "label_overlap")), 0L)
-  # the same with a title and caption below, and a bigger axis font
-  p2 <- p |>
-    labs(x = "A long axis title", caption = "Caption") |>
-    theme(axis.text.x = element_text(size = 11))
-  sc2 <- vellum::as_vellum_scene(p2)
-  expect_identical(nrow(vellum::vl_lint(sc2, rules = "label_overlap")), 0L)
+  for (sz in c(8.8, 11)) {
+    p <- vplot(d, width = 6, height = 4) |>
+      mark_bar(x = k, y = v) |>
+      theme(axis.text.x = element_text(size = sz))
+    lay <- lay_of(p)
+    expect_true(is.finite(lay$xwrap_mm))
+    row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
+    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+    el <- rt[["axis.text.x"]]
+    h <- function(l, wrap = NA_real_) {
+      g <- vellumplot:::.axis_text_grob(l, el, c("centre", "top"), wrap_mm = wrap)
+      vellum::vl_convert(vellum::grobheight(g), "mm")
+    }
+    tall <- max(vapply(k, h, numeric(1), wrap = lay$xwrap_mm))
+    one <- max(vapply(k, h, numeric(1)))
+    base_mm <- one + rt[["axis.ticks.length"]] + vellumplot:::.PAD_MM
+    # the labels hang from the unwrapped anchor, so their last line ends
+    # inside the row; at 0.82 npc of the row they ran past it into the title
+    expect_lte(0.18 * base_mm + tall, row_mm + 1e-6)
+    expect_gt(0.18 * row_mm + tall, row_mm)
+  }
 })
