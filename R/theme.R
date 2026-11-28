@@ -240,9 +240,9 @@ NULL
 #'   in ggplot2: `"inherit"` (the default) and `"on"` clip it at the strip's
 #'   edge; `"off"` lets it run past the strip (a neighbouring strip drawn
 #'   after it still paints over it, as in ggplot2). With clipping on, a plain
-#'   label wider than its wrap or column strip wraps to the strip's width
-#'   when the plot's width is known, and the strip grows to fit it; with
-#'   `"off"` it stays on one line. `labeller = label_wrap_gen()` wraps by
+#'   label wider than its wrap or column strip wraps to the strip's width,
+#'   and the strip grows to fit it (see "Long strip labels" in
+#'   [facet_wrap()] for when it cannot); with `"off"` it stays on one line. `labeller = label_wrap_gen()` wraps by
 #'   character count instead.
 #' @param base_size Base text size in points (default 11). Every text element
 #'   is sized relative to it, so `theme_gray(base_size = 14)` scales titles,

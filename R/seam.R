@@ -642,7 +642,8 @@ NULL
         lay$x2labels_row,
         lay$panel_col[cc],
         hshared$sec,
-        rt
+        rt,
+        lay$x2wrap_mm %||% NA_real_
       )
     }
   }
@@ -864,8 +865,10 @@ NULL
 # one-plot composition that are aligned to this plot's panel area or plot area
 # (VP-127): `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
 # `page` is the size (inches, w / h) of the box the plot is drawn into when the
-# caller knows it and it is not the plot's own (a composition cell); it only
-# sizes the panel the mark emitters fit text to (`.mark_ctx$panel_mm`).
+# caller knows it and it is not the plot's own (a composition cell); it sizes
+# the panel the mark emitters fit text to (`.mark_ctx$panel_mm`), and the
+# layout is solved on it (tick labels, strips and title bands wrap to its
+# width; legends, strips and tick labels fit its height).
 .draw_plot <- function(
   scene,
   spec,
@@ -991,6 +994,13 @@ NULL
   warp_v <- function(sc) if (trans) .warp_scale(sc, tfy) else sc
   .check_coord_trans_marks(spec, co)
   .check_sec_axis_compat(spec, built, flip, polar, trans)
+  # The layout is solved on the box the plot is drawn into: a composition
+  # cell's, not the plot's own `width` / `height`, so tick labels and strips
+  # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
+  # VP-189), and legends and strips are capped by the cell's height.
+  in_box <- length(page) == 2L && all(is.finite(page)) && all(page > 0)
+  page_w <- if (in_box) page[1] else spec@width
+  page_h <- if (in_box) page[2] else spec@height
   lay <- .build_layout(
     built,
     guides,
@@ -999,8 +1009,8 @@ NULL
     flip,
     co,
     spec@marginal,
-    page_height = spec@height,
-    page_width = spec@width
+    page_height = page_h,
+    page_width = page_w
   )
   # Legends beside (or above / below) each facet panel (`position = "panel"`)
   # that would leave the panels too narrow (or too short) on this page are
@@ -1029,8 +1039,8 @@ NULL
       flip,
       co,
       spec@marginal,
-      page_height = spec@height,
-      page_width = spec@width
+      page_height = page_h,
+      page_width = page_w
     )
   }
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box

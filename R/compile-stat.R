@@ -240,12 +240,26 @@ NULL
   hull = "mark_hull"
 )
 
-# The constructor to name in a stat's message: `.STAT_FN`, except where two
-# constructors share a stat (the bin stat draws both histograms and frequency
-# polygons).
+# The constructor to name in a stat's message: `.STAT_FN`, except where
+# several constructors share a stat: the bin stat draws both histograms and
+# frequency polygons, and the 2-D density stat contours (`mark_contour()`,
+# `mark_contour_filled()`) and `mark_density_2d()` (`_filled()`), which alone
+# record a `contour_var`.
 .stat_fn <- function(L, stat) {
-  if (identical(stat, "bin") && identical(L$mark, "line")) {
+  .stat_constructor(stat, L$mark, L$stat_params)
+}
+.stat_constructor <- function(stat, mark, stat_params = list()) {
+  if (identical(stat, "bin") && identical(mark, "line")) {
     return("mark_freqpoly")
+  }
+  if (identical(stat, "density_2d")) {
+    base <- if (is.null(stat_params$contour_var)) {
+      "mark_contour"
+    } else {
+      "mark_density_2d"
+    }
+    filled <- identical(mark, "contour_filled") || isTRUE(stat_params$filled)
+    return(if (filled) paste0(base, "_filled") else base)
   }
   .STAT_FN[[stat]]
 }

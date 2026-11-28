@@ -162,7 +162,8 @@ NULL
     T_tag = .lay_h(lay, lay$tag_row),
     T_title = .lay_h(lay, lay$title_row),
     T_subtitle = .lay_h(lay, lay$subtitle_row),
-    B_xlabels = .lay_h(lay, lay$xlabels_row[1]),
+    # (wrapped to the cell's width, `.comp_wrap_x()`)
+    B_xlabels = lay$xlabels_h %||% .lay_h(lay, lay$xlabels_row[1]),
     B_xtitle = .lay_h(lay, lay$xtitle_row),
     B_caption = .lay_h(lay, lay$caption_row)
   )
@@ -532,14 +533,22 @@ NULL
   scene <- .compile_marks(scene, panel$resolved, psc, panel = pkey)
   scene <- vellum::pop(scene)
   # axes + axis titles
-  scene <- .draw_y_axis(scene, gm$panel_row, gm$ylabels_col, vsc, rt)
+  scene <- .draw_y_axis(
+    scene,
+    gm$panel_row,
+    gm$ylabels_col,
+    vsc,
+    rt,
+    keep = plan$lay$y_keep
+  )
   scene <- .draw_x_axis(
     scene,
     gm$xlabels_row,
     gm$panel_col,
     hsc,
     rt,
-    gm$xwrap_mm
+    plan$lay$xwrap_mm %||% NA_real_,
+    keep = plan$lay$x_keep
   )
   scene <- .draw_y_title(scene, gm$panel_row, gm$ytitle_col, vsc$name, rt)
   scene <- .draw_x_title(scene, gm$xtitle_row, gm$panel_col, hsc$name, rt)
@@ -716,8 +725,30 @@ NULL
   # and the tracks outside them cannot give, as a single plot's do (VP-138,
   # VP-140): the spacer widens the margin frame, so no grid index moves.
   if (!is.null(page)) {
+    # Long x tick labels wrap to their cell's panel width, as a single
+    # plot's do (VP-188); the label rows grow, so the grid is laid out
+    # again. The spacer narrows the panels, so with a left / right one the
+    # labels wrap once more to the narrower panels.
+    wraps <- function() {
+      any(vapply(plans, function(pl) !is.null(pl$lay$xlabels_h), NA))
+    }
+    rewrap <- function(mm) {
+      before <- wraps()
+      plans <<- .comp_wrap_x(plans, glo, mm, page)
+      if (before || wraps()) {
+        glo <<- .composition_grid(plans, comp, collect, rt0)
+      }
+    }
+    rewrap(m)
     sp <- .comp_overhang_spacer(comp, plans, glo, m, page)
+    if (wraps() && sp[["l"]] + sp[["r"]] > 0) {
+      rewrap(m + unname(sp[c("t", "r", "b", "l")]))
+      sp <- .comp_overhang_spacer(comp, plans, glo, m, page)
+    }
     m <- m + unname(sp[c("t", "r", "b", "l")])
+    # Tick labels of a cell squeezed too small for them thin, as a single
+    # plot's do (VP-189), and `check.overlap` applies, on the solved grid.
+    plans <- .comp_tick_keep(plans, glo, m, page)
   }
   scene <- vellum::push(
     scene,
@@ -879,7 +910,7 @@ NULL
         cl$wt * one,
         cl$xrot,
         cl$yrot,
-        NA_real_,
+        cl$pl$lay$xwrap_mm %||% NA_real_,
         wu,
         hu,
         cl$pl$co,
@@ -890,6 +921,117 @@ NULL
     }
     need
   })
+}
+
+# The plans of an aligned composition drawn on a `page` (inches) with their
+# long x tick labels wrapped to the width of their cell's panel, as a single
+# plot wraps them (`.build_layout()`, VP-188): each plan whose neighbouring
+# labels collide gets its budgets (`lay$xwrap_mm`, which the axis drawer
+# reads) and the wrapped label row's height (`lay$xlabels_h`, which
+# `.plot_bands()` reads); the others have both cleared. The panel widths come
+# from the figure grid `glo` inside the margin `m` (mm, t / r / b / l).
+.comp_wrap_x <- function(plans, glo, m, page) {
+  for (i in seq_along(plans)) {
+    plans[[i]]$lay$xwrap_mm <- NA_real_
+    plans[[i]]$lay["xlabels_h"] <- list(NULL)
+  }
+  one <- .comp_null_mm(glo, m, page)
+  if (!is.finite(one[["w"]])) {
+    return(plans)
+  }
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    rt <- pl$rt
+    el <- rt[["axis.text.x"]]
+    hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
+    if (
+      isTRUE(pl$lay$respect) ||
+        .is_blank(el) ||
+        !.axis_shows_labels(hsc) ||
+        !length(hsc$breaks) ||
+        .axis_rot(hsc, el) != 0 ||
+        (.axis_guide_of(hsc)$n.dodge %||% 1L) != 1L
+    ) {
+      next
+    }
+    w <- .null_weight(glo$widths[glo$map[[i]]$panel_col]) * one[["w"]]
+    wrap <- .x_wrap_budget(
+      hsc,
+      w,
+      .tick_natural_mm(hsc$labels, el),
+      function() .tick_widths_mm(hsc$labels, el)
+    )
+    if (!.any_wrap(wrap)) {
+      next
+    }
+    plans[[i]]$lay$xwrap_mm <- wrap
+    plans[[i]]$lay$xlabels_h <- .x_track_h(
+      rt,
+      hsc$labels,
+      rt[["axis.ticks.length"]],
+      0,
+      wrap
+    )
+  }
+  plans
+}
+
+# The mm one `null` unit of the figure grid `glo` takes on a `page` (inches)
+# inside the margin `m` (mm): `c(w, h)`, NA where unknown (and, unless
+# `overflow`, where the fixed tracks leave nothing).
+.comp_null_mm <- function(glo, m, page, overflow = FALSE) {
+  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
+  .panel_mm(
+    as_list(glo$widths),
+    as_list(glo$heights),
+    page[1],
+    page[2],
+    list(plot.margin = m),
+    overflow = overflow
+  )
+}
+
+# The plans of an aligned composition with their tick-label keep masks
+# (`lay$x_keep`, `lay$y_keep`, `.axis_keep()`) for their panel's size in the
+# solved figure grid `glo` on the `page` inside the margin `m`: the labels of
+# a cell squeezed far below what they need thin (VP-189), and
+# `guide_axis(check.overlap = TRUE)` applies, as in a single plot.
+.comp_tick_keep <- function(plans, glo, m, page) {
+  # (a cell squeezed away keeps 0 mm, so its labels thin to none)
+  one <- pmax(.comp_null_mm(glo, m, page, overflow = TRUE), 0)
+  if (!all(is.finite(one))) {
+    return(plans)
+  }
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    if (isTRUE(pl$lay$respect)) {
+      next
+    }
+    gm <- glo$map[[i]]
+    pmm <- c(
+      w = .null_weight(glo$widths[gm$panel_col]) * one[["w"]],
+      h = .null_weight(glo$heights[gm$panel_row]) * one[["h"]]
+    )
+    rt <- pl$rt
+    hv <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)
+    plans[[i]]$lay$x_keep <- .axis_keep(
+      hv$h,
+      rt[["axis.text.x"]],
+      .axis_rot(hv$h, rt[["axis.text.x"]]),
+      pmm[["w"]],
+      "x",
+      if (.any_wrap(pl$lay$xwrap_mm)) NA_real_ else pmm[["w"]]
+    )
+    plans[[i]]$lay$y_keep <- .axis_keep(
+      hv$v,
+      rt[["axis.text.y"]],
+      .axis_rot(hv$v, rt[["axis.text.y"]]),
+      pmm[["h"]],
+      "y",
+      pmm[["h"]]
+    )
+  }
+  plans
 }
 
 # Spreadsheet-style alphabetic labels: A..Z, AA, AB, ... (bijective base-26), so

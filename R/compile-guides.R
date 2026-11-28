@@ -715,11 +715,11 @@ NULL
     # the taller the row, and push the labels' last lines into the axis title.
     # They hang instead from the anchor the unwrapped labels would have,
     # measured in mm from the panel edge, so the row's slack stays below them.
-    wrapped <- !is_y &&
-      length(wrap_mm) == 1L &&
-      is.finite(wrap_mm) &&
-      wrap_mm > 0 &&
-      rot == 0
+    # (one budget per label, NA for a label left on one line)
+    wrapped <- !is_y && .any_wrap(wrap_mm) && rot == 0
+    wrap_of <- function(i) {
+      if (length(wrap_mm) == length(sc$breaks)) wrap_mm[[i]] else wrap_mm[[1]]
+    }
     # Staggered rows / columns: row k sits (k - 1) label extents further from
     # the panel, measured as the layout measured the gutter.
     step_mm <- 0
@@ -769,7 +769,7 @@ NULL
           x = x,
           y = y,
           rot = rot,
-          wrap_mm = wrap_mm
+          wrap_mm = wrap_of(i)
         )
       )
     }
@@ -1012,8 +1012,9 @@ NULL
 
 # Secondary x-axis: mirror of `.draw_x_axis` on the TOP gutter. The axis line
 # sits on the panel-adjacent (bottom) edge and labels are bottom-justified.
-.draw_x_axis_sec <- function(scene, row, col, x_sc, rt) {
-  .draw_axis(scene, row, col, x_sc, rt, "x", sec = TRUE)
+# Long labels wrap to `wrap_mm` as the primary axis's do (VP-188).
+.draw_x_axis_sec <- function(scene, row, col, x_sc, rt, wrap_mm = NA_real_) {
+  .draw_axis(scene, row, col, x_sc, rt, "x", sec = TRUE, wrap_mm = wrap_mm)
 }
 
 .draw_y_title_sec <- function(scene, row, col, name, rt, rowspan = 1) {

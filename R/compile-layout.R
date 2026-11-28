@@ -116,9 +116,10 @@ NULL
 
 # Height (mm) of the x tick-label row. Measured through the *same* grob the axis
 # drawer builds (`.axis_text_grob`), so a rotated or wrapped label reserves the
-# height it actually draws at. `wrap_mm` is the per-tick mm budget (NA = no wrap).
-# `n_dodge` stacks that many label rows (`guide_axis(n.dodge =)`), each the
-# label's own height apart. `label` may be several labels: the tallest counts.
+# height it actually draws at. `wrap_mm` is the mm budget (NA = no wrap): one
+# for every label, or one per label in `label`. `n_dodge` stacks that many
+# label rows (`guide_axis(n.dodge =)`), each the label's own height apart.
+# `label` may be several labels: the tallest counts.
 .track_h_axis <- function(
   el,
   label,
@@ -130,15 +131,16 @@ NULL
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
   }
+  per_label <- length(wrap_mm) > 1L && length(wrap_mm) == length(label)
   hs <- vapply(
-    label,
-    function(l) {
+    seq_along(label),
+    function(i) {
       g <- .axis_text_grob(
-        l,
+        label[[i]],
         el,
         c("centre", "top"),
         rot = rot,
-        wrap_mm = wrap_mm
+        wrap_mm = if (per_label) wrap_mm[[i]] else wrap_mm
       )
       vellum::vl_convert(vellum::grobheight(g), "mm")
     },
@@ -376,6 +378,155 @@ NULL
 }
 .tk_units <- function(t) do.call(c, t$u)
 
+# Tick labels are thinned only on a panel smaller than this share of the
+# room they take end to end (`.axis_keep()`, VP-189), and a y label's room is
+# this share of its font size per line (its glyphs, not its line box).
+.THIN_SHARE <- 0.25
+.GLYPH_EM <- 0.75
+
+# The gap (mm) a wrapped x tick label keeps from its neighbours: the wrap
+# budget is the distance between neighbouring ticks less this (VP-188).
+.TICK_WRAP_GAP_MM <- 1.5
+
+# The natural (single-line) mm width of the widest of the tick labels `labs`,
+# as the axis drawer builds them.
+.tick_natural_mm <- function(labs, el) {
+  vellum::vl_convert(
+    vellum::grobwidth(.axis_text_grob(
+      .widest(labs, el),
+      el,
+      c("centre", "top")
+    )),
+    "mm"
+  )
+}
+
+# Does a tick-label wrap budget (one, or one per label) wrap any label?
+.any_wrap <- function(wrap_mm) {
+  any(is.finite(wrap_mm) & wrap_mm > 0)
+}
+
+# The natural (single-line) mm width of each tick label in `labs` (0 for a
+# missing or empty one), as the axis drawer builds them.
+.tick_widths_mm <- function(labs, el) {
+  vapply(
+    seq_along(labs),
+    function(i) {
+      l <- labs[[i]]
+      if (!.is_rich(l) && (!length(l) || is.na(l[1]) || !nzchar(l[1]))) {
+        return(0)
+      }
+      vellum::vl_convert(
+        vellum::grobwidth(.axis_text_grob(l, el, c("centre", "top"))),
+        "mm"
+      )
+    },
+    numeric(1)
+  )
+}
+
+# The mm widths the x tick labels of scale `sc` wrap to on a panel `panel_mm`
+# wide: one per break (NA for a label left on one line), or a single NA when
+# none wraps. Wrapping engages only when two neighbouring labels actually
+# collide (their centres closer than half their widths together), so labels
+# that fit keep their exact single-line layout. Then every label wider than
+# its budget wraps to it (alike, so similar labels wrap alike): the distance
+# to its nearest neighbour less `.TICK_WRAP_GAP_MM`, so wrapped labels do not
+# touch (VP-188), or more beside a narrower neighbour.
+# `natural_mm` is the widest label's width (labels no wider than the closest
+# breaks cannot collide, so that check is cheap), `widths()` gives every
+# label's width (`.tick_widths_mm()`), measured only when needed. Labels
+# that cannot break (numbers, single short words: no space and no word long
+# enough to hyphenate) do not wrap; a panel too small for them thins them
+# instead (`.axis_keep()`, VP-189). A word wider than its budget still takes
+# a line of its own and can touch its neighbour. `engaged = TRUE` skips the
+# collision test (wrapping already engaged at another width while the end
+# spacers were solved), so the solve sees one consistent rule.
+.x_wrap_budget <- function(sc, panel_mm, natural_mm, widths, engaged = FALSE) {
+  b <- suppressWarnings(as.numeric(sc$breaks))
+  n <- length(b)
+  if (
+    !isTRUE(panel_mm > 0) ||
+      n < 2L ||
+      length(sc$labels) != n ||
+      !.labels_can_break(sc$labels)
+  ) {
+    return(NA_real_)
+  }
+  dom <- suppressWarnings(range(as.numeric(sc$domain)))
+  span <- dom[2] - dom[1]
+  ok <- which(is.finite(b))
+  if (!isTRUE(is.finite(span) && span > 0) || length(ok) < 2L) {
+    return(NA_real_)
+  }
+  pos <- (b[ok] - dom[1]) / span * panel_mm
+  o <- order(pos)
+  idx <- ok[o]
+  pos <- pos[o]
+  d <- diff(pos)
+  if (!engaged && !isTRUE(natural_mm > min(d))) {
+    return(NA_real_)
+  }
+  w <- widths()[idx]
+  hit <- d < (w[-1L] + w[-length(w)]) / 2
+  if (!engaged && !any(hit)) {
+    return(NA_real_)
+  }
+  # Each pair of neighbours shares the distance between their centres less
+  # the gap: each label gets half of it, or what its neighbour leaves when
+  # that one is narrower. A label's budget is twice its smallest share, so
+  # no pair can overlap, and the budget grows smoothly with the panel.
+  g <- .TICK_WRAP_GAP_MM
+  m <- length(w)
+  share <- function(dd, wn) pmax(dd / 2 - g / 2, dd - g - wn / 2)
+  left <- c(Inf, share(d, w[-m]))
+  right <- c(share(d, w[-1L]), Inf)
+  budget <- 2 * pmin(left, right)
+  wrap <- w > budget & budget > 0
+  if (!any(wrap)) {
+    return(NA_real_)
+  }
+  out <- rep(NA_real_, n)
+  out[idx[wrap]] <- budget[wrap]
+  out
+}
+
+# Can any of the tick labels `labs` break across lines: a plain label with a
+# space, or with a word `.hyphenate_word()` could break (letters only, at
+# least `2 * .HYPHEN_MIN` of them)? Rich labels wrap as they always have.
+.labels_can_break <- function(labs) {
+  if (!is.character(labs)) {
+    return(TRUE)
+  }
+  labs <- labs[!is.na(labs)]
+  any(grepl("\\s", labs, perl = TRUE)) ||
+    any(grepl(
+      paste0("(?:", .HYPHEN_LETTER, "|-){", 2L * .HYPHEN_MIN, ",}"),
+      labs,
+      perl = TRUE
+    ))
+}
+
+# The x tick-label row height for labels `labs` wrapped to `wrap_mm` (NA:
+# single-line; one per label, from `.x_wrap_budget()`), rotated `rot` and
+# staggered over `n_dodge` rows.
+.x_track_h <- function(rt, labs, tick, rot, wrap_mm, n_dodge = 1L) {
+  .track_h_axis(
+    rt[["axis.text.x"]],
+    # wrapped labels: the one with the most lines need not be the longest
+    # (short words wrap more), so measure them all
+    if (.any_wrap(wrap_mm)) {
+      labs
+    } else {
+      .axis_probe(labs, rt[["axis.text.x"]])
+    },
+    tick + .PAD_MM,
+    rot = rot,
+    wrap_mm = wrap_mm,
+    n_dodge = n_dodge
+  )
+}
+
 # Build the panel-grid layout for `built` (panels + scales + free flags). Returns
 # the width/height track vectors plus the grid indices the seam needs to place
 # panels, axes, strips, titles and the legend. The 1x1, no-facet, fixed-scale
@@ -534,6 +685,7 @@ NULL
     )
   }
   x2t <- if (has_x_sec) .track_h(rt[["axis.title.x"]], x_sec$name, .PAD_MM)
+  x2l1 <- x2l # the single-line secondary label row
   # Polar panels carry their axis labels/titles inside the square panel, so the
   # four cartesian gutter tracks collapse to zero.
   if (polar) {
@@ -722,56 +874,83 @@ NULL
     !free_x &&
     length(hsc$breaks) > 0L &&
     !.is_blank(rt[["axis.text.x"]])
-  natural_x <- NULL
-  # The x wrap budget for a panel column `per_mm` wide (NA: single-line).
+  natural_x <- x_widths <- NULL
+  # Once the labels wrap at one panel width they keep wrapping while the end
+  # spacers are solved (a wider spacer narrows the panel and makes the labels
+  # collide; switching back and forth gave the solve no consistent need, and
+  # it over-reserved the spacer).
+  x_engaged <- x2_engaged <- FALSE
+  # The x wrap budgets for a panel column `per_mm` wide (NA: single-line).
   x_wrap <- function(per_mm) {
     # Any track that does not resolve to a plain mm (a null width slipping
     # through) leaves `per_mm` non-finite -- fall back to single-line.
     if (!can_wrap_x || !isTRUE(per_mm > 0)) {
       return(NA_real_)
     }
-    budget <- per_mm / length(hsc$breaks)
-    # Only engage wrapping when the widest label actually overruns its budget,
-    # so every plot whose labels already fit keeps its exact single-line layout
+    # Only engage wrapping when neighbouring labels actually collide, so
+    # every plot whose labels already fit keeps its exact single-line layout
     # (measured through the same grob the drawer builds).
-    if (is.null(natural_x)) {
-      el_x <- rt[["axis.text.x"]]
-      natural_x <<- vellum::vl_convert(
-        vellum::grobwidth(.axis_text_grob(
-          .widest(h_labs, el_x),
-          el_x,
-          c("centre", "top")
-        )),
-        "mm"
-      )
-    }
-    if (isTRUE(natural_x > budget)) budget else NA_real_
+    el_x <- rt[["axis.text.x"]]
+    natural_x <<- natural_x %||% .tick_natural_mm(h_labs, el_x)
+    out <- .x_wrap_budget(
+      hsc,
+      per_mm,
+      natural_x,
+      function() {
+        x_widths <<- x_widths %||% .tick_widths_mm(hsc$labels, el_x)
+      },
+      engaged = x_engaged
+    )
+    x_engaged <<- x_engaged || .any_wrap(out)
+    out
   }
-  # The x tick-label row height for a wrap budget.
+  # The x tick-label row height for wrap budgets (one per break).
   x_track <- function(wrap_mm) {
     if (!.axis_shows_labels(hsc)) {
       return(vellum::vl_unit(0, "mm"))
     }
-    .track_h_axis(
-      rt[["axis.text.x"]],
-      # wrapped labels: the one with the most lines need not be the longest
-      # (short words wrap more), so measure them all
-      if (is.finite(wrap_mm)) {
-        unique(h_labs)
-      } else {
-        .axis_probe(h_labs, rt[["axis.text.x"]])
-      },
-      tick + .PAD_MM,
-      rot = xrot,
-      wrap_mm = wrap_mm,
-      n_dodge = xdodge
-    )
+    labs <- if (.any_wrap(wrap_mm)) hsc$labels else h_labs
+    .x_track_h(rt, labs, tick, xrot, wrap_mm, xdodge)
   }
   xwrap_mm <- x_wrap(per_panel_mm)
   # The x tick-label row height, now that the wrap budget is known (deferred from
   # the gutter block above). Polar keeps the collapsed zero set earlier.
   if (!polar) {
     xl <- x_track(xwrap_mm)
+  }
+  # A secondary x axis wraps its labels the same way (VP-188); it keeps the
+  # plain guide, so only the theme's angle can rotate them.
+  x2wrap_mm <- NA_real_
+  can_wrap_x2 <- has_x_sec &&
+    is.finite(band_w) &&
+    .el_rot(rt[["axis.text.x"]]) == 0 &&
+    !respect &&
+    !polar &&
+    is.null(marginal) &&
+    length(x_sec$breaks) > 0L &&
+    !.is_blank(rt[["axis.text.x"]])
+  natural_x2 <- x2_widths <- NULL
+  x2_wrap <- function(per_mm) {
+    if (!can_wrap_x2 || !isTRUE(per_mm > 0)) {
+      return(NA_real_)
+    }
+    el_x <- rt[["axis.text.x"]]
+    natural_x2 <<- natural_x2 %||% .tick_natural_mm(x_sec$labels, el_x)
+    out <- .x_wrap_budget(
+      x_sec,
+      per_mm,
+      natural_x2,
+      function() {
+        x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
+      },
+      engaged = x2_engaged
+    )
+    x2_engaged <<- x2_engaged || .any_wrap(out)
+    out
+  }
+  x2wrap_mm <- x2_wrap(per_panel_mm)
+  if (.any_wrap(x2wrap_mm)) {
+    x2l <- .x_track_h(rt, x_sec$labels, tick, 0, x2wrap_mm)
   }
 
   # --- columns: [ legend(left)? | ytitle | (ylabels panel gap)xC |
@@ -986,6 +1165,14 @@ NULL
         xl <<- x_track(xwrap_mm)
         if (!is.na(shared_xl)) H$u[[shared_xl]] <<- xl
       }
+      if (can_wrap_x2) {
+        x2wrap_mm <<- x2_wrap(per_mm)
+        H$u[[x2labels_row]] <<- if (.any_wrap(x2wrap_mm)) {
+          .x_track_h(rt, x_sec$labels, tick, 0, x2wrap_mm)
+        } else {
+          x2l1
+        }
+      }
       # wrapped strips follow the narrower panels too (VP-177)
       if (wrap_strips) {
         strip_wrap_mm <<- strip_wrap(per_mm)
@@ -1051,11 +1238,47 @@ NULL
   }
   x_keep <- y_keep <- x_keep_panels <- y_keep_panels <- NULL
   if (!polar) {
+    # The panel's extent on the page even when the fixed tracks overrun it
+    # (0 then: the panel is squeezed away), for thinning the labels of a
+    # panel too small to hold them (VP-189). Wrapped x labels already fit
+    # their ticks.
+    short <- .panel_mm(
+      W$u,
+      H$u,
+      page_width,
+      page_height,
+      rt,
+      respect,
+      overflow = TRUE
+    )
+    short <- c(
+      w = .null_weight(panel_w) * max(short[["w"]], 0),
+      h = .null_weight(panel_h) * max(short[["h"]], 0)
+    )
+    # (wrapped x labels are left as wrapped: a word wider than its budget
+    # can still touch its neighbour, and thinning does not look at them)
+    if (.any_wrap(xwrap_mm)) {
+      short[["w"]] <- NA_real_
+    }
     keep_x <- function(sc) {
-      .axis_keep(sc, rt[["axis.text.x"]], xrot, pmm[["w"]], "x")
+      .axis_keep(
+        sc,
+        rt[["axis.text.x"]],
+        xrot,
+        pmm[["w"]],
+        "x",
+        short[["w"]]
+      )
     }
     keep_y <- function(sc) {
-      .axis_keep(sc, rt[["axis.text.y"]], yrot, pmm[["h"]], "y")
+      .axis_keep(
+        sc,
+        rt[["axis.text.y"]],
+        yrot,
+        pmm[["h"]],
+        "y",
+        short[["h"]]
+      )
     }
     panel_hv <- function(p) .hv_roles(p$x_sc, p$y_sc, flip)
     if (free_x) {
@@ -1125,6 +1348,7 @@ NULL
     nrow_total = length(H$u),
     band_w = band_w,
     xwrap_mm = xwrap_mm,
+    x2wrap_mm = x2wrap_mm,
     strip_wrap_mm = strip_wrap_mm,
     x_keep = x_keep,
     y_keep = y_keep,
@@ -1235,11 +1459,12 @@ NULL
   vj <- .just_frac(just[2])
   th <- rot * pi / 180
   reach <- function(i) {
+    wi <- if (length(wrap_mm) == length(b)) wrap_mm[[i]] else wrap_mm[[1]]
     g <- .axis_text_grob(
       labs[[i]],
       el,
       c("left", "bottom"),
-      wrap_mm = wrap_mm
+      wrap_mm = wi
     )
     w <- vellum::vl_convert(vellum::grobwidth(g), "mm")
     h <- vellum::vl_convert(vellum::grobheight(g), "mm")
@@ -1248,7 +1473,7 @@ NULL
     # the box: it reaches half its widest line either side of the box centre,
     # not half the box -- less for short lines, more for a word wider than the
     # box, which takes a line of its own (VP-153).
-    lw <- .wrapped_line_mm(labs[[i]], el, wrap_mm)
+    lw <- .wrapped_line_mm(labs[[i]], el, wi)
     if (!is.na(lw)) {
       mid <- (0.5 - hj) * w
       x <- mid + c(-0.5, 0.5, 0.5, -0.5) * lw
@@ -1614,9 +1839,22 @@ NULL
 # them all (no `check.overlap`, or an unknown panel size). Each label's extent
 # along the axis is measured through the grob the drawer builds; dodged rows are
 # checked row by row, as only labels in one row can collide.
-.axis_keep <- function(sc, el, rot, panel_mm, axis) {
+#
+# Without `check.overlap`, `short_mm` (the panel's laid-out extent along the
+# axis, 0 for a panel squeezed away; NA when unknown) thins the labels of a
+# panel squeezed far below what they need (VP-189): when the panel is less
+# than `.THIN_SHARE` of the room a row of labels takes end to end, they pile
+# up, so the overlap rule drops the ones that collide (keeping the first, the
+# last, then the middle), and a panel less than half a label tall (or wide)
+# keeps none. A y label's room is its glyphs' height, not its line box. An
+# ordinary dense axis (its labels needing up to four times the panel) is
+# drawn as before, and so is a lone label, and labels the guide staggers
+# (`n.dodge`) or turns (`angle`): the user arranged those.
+.axis_keep <- function(sc, el, rot, panel_mm, axis, short_mm = NA_real_) {
   g <- .axis_guide_of(sc)
-  if (!isTRUE(g$check.overlap) || !is.finite(panel_mm) || .is_blank(el)) {
+  check <- isTRUE(g$check.overlap) && is.finite(panel_mm)
+  short <- !check && isTRUE(is.finite(short_mm))
+  if ((!check && !short) || .is_blank(el)) {
     return(NULL)
   }
   b <- sc$breaks
@@ -1624,21 +1862,44 @@ NULL
   if (!n) {
     return(NULL)
   }
+  extent <- function(l) {
+    t <- .axis_text_grob(l, el, c("centre", "centre"), rot = rot)
+    if (axis == "x") {
+      return(vellum::vl_convert(vellum::grobwidth(t), "mm"))
+    }
+    h <- vellum::vl_convert(vellum::grobheight(t), "mm")
+    if (short && rot == 0) {
+      # the glyphs of the last line, not its line box with the leading
+      em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+      h <- max(h - em + .GLYPH_EM * em, 0)
+    }
+    h
+  }
+  nd <- g$n.dodge %||% 1L
+  # a lone label, and labels the guide staggers or turns, are left as asked
+  if (short && (n < 2L || nd > 1L || !is.null(g$angle))) {
+    return(NULL)
+  }
+  if (short) {
+    panel_mm <- max(short_mm, 0)
+    # (cheap bound first: every label as large as the largest probe)
+    probe <- max(vapply(.axis_probe(sc$labels, el), extent, numeric(1)))
+    if (n * probe * .THIN_SHARE <= panel_mm) {
+      return(NULL)
+    }
+  }
+  size <- vapply(seq_len(n), function(i) extent(sc$labels[i]), numeric(1))
+  row <- (seq_len(n) - 1L) %% nd
+  if (short) {
+    if (sum(size) * .THIN_SHARE <= panel_mm) {
+      return(NULL)
+    }
+    if (panel_mm < max(size) / 2) {
+      return(rep(FALSE, n))
+    }
+  }
   dom <- range(sc$domain)
   centre <- (as.numeric(b) - dom[1]) / diff(dom) * panel_mm
-  size <- vapply(
-    seq_len(n),
-    function(i) {
-      t <- .axis_text_grob(sc$labels[i], el, c("centre", "centre"), rot = rot)
-      vellum::vl_convert(
-        if (axis == "x") vellum::grobwidth(t) else vellum::grobheight(t),
-        "mm"
-      )
-    },
-    numeric(1)
-  )
-  nd <- g$n.dodge %||% 1L
-  row <- (seq_len(n) - 1L) %% nd
   keep <- rep(FALSE, n)
   for (r in unique(row)) {
     i <- which(row == r)

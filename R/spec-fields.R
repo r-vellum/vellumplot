@@ -193,9 +193,11 @@ spec_fields <- function(data, n_examples = 3L) {
   }
   stat_rows <- stat_rows[stat_rows >= 1L & stat_rows <= n]
   flag(seq_len(n) %in% stat_rows, "stat")
-  # Outside the limits: clipped (oob "keep", the default) or censored to NA,
-  # either way not shown; a squished value is drawn on the edge, so it is only
-  # reported in `oob` (the "shown_oob" attribute).
+  # Outside the limits: censored to NA, so not shown. Under the default `oob`
+  # (or "keep") the row is drawn where it falls and the panel clips it (the
+  # limits are expanded, so it often still shows), and a squished value is
+  # drawn on the edge: both are only reported in `oob` (the "shown_oob"
+  # attribute), as the compile warning leaves them out (VP-185).
   shown_oob <- rep(FALSE, n)
   for (a in axes) {
     sc <- a$sc
@@ -208,8 +210,8 @@ spec_fields <- function(data, n_examples = 3L) {
         next
       }
       o <- .diag_oob(sc, as.numeric(v), as.numeric(dom))
-      flag(o$out & !o$shown, "limits")
-      shown_oob <- shown_oob | (o$out & o$shown)
+      flag(o$gone, "limits")
+      shown_oob <- shown_oob | (o$out & !o$gone)
     }
   }
   attr(why, "shown_oob") <- shown_oob
@@ -425,7 +427,7 @@ spec_fields <- function(data, n_examples = 3L) {
         severity = "warning",
         field = NA_character_,
         message = sprintf(
-          "Layer %d (%s): %d of %d rows have a value outside a scale's limits but are still drawn: squished to the edge, clamped to the end of the colour palette or given its NA colour, or at an extrapolated size, alpha or linewidth.",
+          "Layer %d (%s): %d of %d rows have a value outside a scale's limits but are still drawn: past the limits and clipped by the panel, squished to the edge, clamped to the end of the colour palette or given its NA colour, or at an extrapolated size, alpha or linewidth.",
           r$layer,
           r$mark,
           r$oob,
@@ -628,16 +630,22 @@ spec_fields <- function(data, n_examples = 3L) {
 #'   in a histogram or density, or a group with too few points for a density,
 #'   a smooth or an ellipse;
 #' * `limits`: the value is outside explicit scale limits ([lims()],
-#'   `scale_*(limits = )`), so it is clipped away. Coordinate limits
+#'   `scale_*(limits = )`) and the scale's `oob` handler censors it
+#'   (`oob = "censor"`), so it is removed. Coordinate limits
 #'   (`coord_cartesian(xlim = )`) zoom instead and are not counted.
 #'
-#' Their total is `dropped`. Limits follow each scale's `oob` handler: a
-#' position outside its limits counts under `limits` when it is clipped (the
-#' default) or censored, and so does a censored size. A separate column, `oob`,
-#' counts rows that are outside a scale's `limits` but still drawn: a squished
-#' position, or a colour, fill, size, alpha or linewidth value (clamped to the
-#' end of the palette, given the NA colour, or extrapolated). They are not part
-#' of `dropped`.
+#' Their total is `dropped`. The compile warns about the same rows: the
+#' rows a statistic leaves out in its own warning, the others in one
+#' "Removed n rows" warning per layer, for statistical layers (a histogram
+#' on a log axis) too. Limits follow each scale's `oob` handler: a position outside its limits
+#' counts under `limits` only when it is censored, and so does a censored
+#' size. A separate column, `oob`, counts rows that are outside a scale's
+#' `limits` but still drawn: a position under the default `oob` (or
+#' `"keep"`), which is drawn where it falls and clipped by the panel (the
+#' limits are expanded, so it often still shows), a squished position, or a
+#' colour, fill, size, alpha or linewidth value (clamped to the end of the
+#' palette, given the NA colour, or extrapolated). They are not part of
+#' `dropped` and do not warn.
 #'
 #' A missing *non-position* value other than such a size (colour, fill, ...) is
 #' drawn with the scale's `NA` value, a missing discrete position as a trailing

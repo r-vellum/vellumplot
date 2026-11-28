@@ -195,22 +195,23 @@ test_that("a capped line with minor ticks reaches the outermost minor tick (VP-1
 
 test_that("wrapped tick labels reserve the height of the tallest wrap", {
   lay <- layout_of(bars())
-  skip_if_not(is.finite(lay$xwrap_mm))
+  skip_if_not(vellumplot:::.any_wrap(lay$xwrap_mm))
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.x"
   ]]
-  h <- function(l) {
+  h <- function(l, w) {
     vellum::vl_convert(
       vellum::grobheight(vellumplot:::.axis_text_grob(
         l,
         el,
         c("centre", "top"),
-        wrap_mm = lay$xwrap_mm
+        wrap_mm = w
       )),
       "mm"
     )
   }
-  tallest <- max(vapply(cars$model, h, numeric(1)))
+  sc <- vellumplot:::.build_panels(bars())$scales$x
+  tallest <- max(mapply(h, sc$labels, lay$xwrap_mm))
   row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
   expect_gte(row_mm, tallest)
 })
@@ -359,4 +360,174 @@ test_that(".panel_mm() shares the free space by null weight and respects aspect"
   )
   expect_identical(vellumplot:::.null_weight(vellum::vl_unit(2.5, "null")), 2.5)
   expect_identical(vellumplot:::.null_weight(vellum::vl_unit(2, "mm")), 0)
+})
+
+# The wrap budget an `.axis_text_grob()` call positioned at a break got (the
+# drawn labels, not measurement calls), by axis viewport.
+drawn_wrap <- function(p) {
+  out <- numeric(0)
+  orig <- vellumplot:::.axis_text_grob
+  testthat::with_mocked_bindings(
+    vellum::as_vellum_scene(p),
+    .axis_text_grob = function(
+      label,
+      el,
+      just,
+      x = vellum::vl_unit(0.5, "npc"),
+      y = vellum::vl_unit(0.5, "npc"),
+      rot = 0,
+      wrap_mm = NA_real_
+    ) {
+      if (grepl("native", format(x), fixed = TRUE)) {
+        out <<- c(out, wrap_mm)
+      }
+      orig(label, el, just, x = x, y = y, rot = rot, wrap_mm = wrap_mm)
+    },
+    .package = "vellumplot"
+  )
+  out
+}
+
+test_that("labels wrap only when neighbours collide, keeping a gap (VP-188)", {
+  kw <- paste0("Pneu mono ultra micro scopi ", letters[1:12], "vol cano")
+  d <- data.frame(k = factor(kw, levels = kw), v = 1:12)
+  p <- vplot(d, width = 8, height = 4) |> mark_bar(x = k, y = v)
+  lay <- layout_of(p)
+  # one budget per label: the distance between two ticks less the gap
+  expect_length(lay$xwrap_mm, 12L)
+  expect_true(all(is.finite(lay$xwrap_mm)))
+  sc <- vellumplot:::.build_panels(p)$scales$x
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
+  panel_mm <- vellumplot:::.lay_panel_mm(lay, c(8, 4), rt)[["w"]]
+  step <- panel_mm / abs(diff(range(sc$domain)))
+  expect_equal(
+    unique(round(lay$xwrap_mm, 6)),
+    round(step - vellumplot:::.TICK_WRAP_GAP_MM, 6),
+    tolerance = 0.05
+  )
+  # numbers cannot break, so they do not wrap
+  q <- vplot(data.frame(x = c(1e6, 5e6), y = 1:2), width = 2.5, height = 2) |>
+    mark_point(x = x, y = y)
+  expect_false(vellumplot:::.any_wrap(layout_of(q)$xwrap_mm))
+  # labels that do not collide stay as they are, even where a label is wider
+  # than the panel width over the tick count (the old budget)
+  dates <- vplot(
+    data.frame(t = seq(as.Date("2020-01-01"), by = "month", length.out = 24), y = 1:24),
+    width = 4.3
+  ) |>
+    mark_line(x = t, y = y)
+  expect_false(vellumplot:::.any_wrap(layout_of(dates)$xwrap_mm))
+  # with uneven breaks only the colliding labels wrap, each to its own
+  # neighbour distance
+  u <- vplot(data.frame(x = c(0, 100), y = 1:2), width = 5) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(
+      breaks = c(0, 2, 50, 100),
+      labels = c("zero point", "two units", "fifty units", "one hundred units")
+    )
+  w <- layout_of(u)$xwrap_mm
+  expect_true(all(is.finite(w[1:2])))
+  expect_true(all(is.na(w[3:4])))
+})
+
+test_that("secondary x axes and composition cells wrap their labels (VP-188)", {
+  labs3 <- c("A long label for tick one", "Another long label two", "Third long label")
+  p <- vplot(data.frame(x = 1:3, y = 1:3), width = 3, height = 3) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(breaks = 1:3, labels = labs3, sec.axis = dup_axis())
+  lay <- layout_of(p)
+  expect_true(vellumplot:::.any_wrap(lay$x2wrap_mm))
+  w <- drawn_wrap(p)
+  expect_length(w, 6L)
+  expect_true(all(is.finite(w)))
+  # the secondary row grows to its wrapped labels, like the primary one
+  expect_equal(
+    vellum::vl_convert(lay$heights[lay$x2labels_row], "mm"),
+    vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm"),
+    tolerance = 0.5
+  )
+  # an aligned composition's cells wrap to their own panel width
+  kw <- paste0("Pneu mono ultra micro scopi ", letters[1:6], "vol cano")
+  b <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:6), width = 4, height = 3) |>
+    mark_bar(x = k, y = v)
+  wc <- drawn_wrap(hconcat(b, b))
+  expect_length(wc, 12L)
+  expect_true(all(is.finite(wc)))
+  # labels that fit stay on one line
+  f <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_true(all(is.na(drawn_wrap(hconcat(f, f)))))
+})
+
+test_that("a composition cell is laid out on its cell's size, not the plot's own (VP-188)", {
+  lab <- paste("A rather long facet label number", 1:3)
+  p <- vplot(data.frame(x = 1:3, y = 1:3, g = lab), width = 9, height = 1) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g)
+  pages <- list()
+  orig <- vellumplot:::.build_layout
+  testthat::with_mocked_bindings(
+    vellum::as_vellum_scene(hconcat(p, p, width = 8, height = 3)),
+    .build_layout = function(..., page_height = NULL, page_width = NULL) {
+      pages[[length(pages) + 1L]] <<- c(page_width %||% NA, page_height %||% NA)
+      orig(..., page_height = page_height, page_width = page_width)
+    },
+    .package = "vellumplot"
+  )
+  pages <- do.call(rbind, pages)
+  pages <- pages[!is.na(pages[, 1]), , drop = FALSE]
+  expect_true(all(pages[, 1] == 4))
+  # (the cell's height, not the plot's own 1 in)
+  expect_true(all(pages[, 2] > 2 & pages[, 2] <= 3))
+  # a 1 in tall plot in a 5 in tall cell keeps its tick labels
+  big <- wrap_plots(
+    list(
+      vplot(mtcars, height = 1) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl),
+      vplot(mtcars) |> mark_point(x = wt, y = mpg)
+    ),
+    ncol = 1,
+    height = 10
+  )
+  expect_gt(length(axis_text(big, "y")$label), 6L)
+})
+
+test_that("tick labels thin only on a squeezed panel (VP-189)", {
+  # six facet rows on a short page squeeze the panels away: their y labels
+  # piled up on one spot; now none is drawn
+  short <- vplot(mtcars, width = 4, height = 1.6) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~carb, ncol = 1)
+  lay <- layout_of(short)
+  expect_false(any(lay$y_keep))
+  expect_length(axis_text(short, "y")$label, 0L)
+  # ordinary dense axes are drawn as before, without a mask
+  dense <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(breaks = seq(10, 35, 0.5))
+  expect_null(layout_of(dense)$y_keep)
+  lv <- paste0("Cat", sprintf("%02d", 1:40))
+  d40 <- data.frame(k = factor(lv, lv), v = 1:40)
+  expect_null(layout_of(vplot(d40) |> mark_bar(x = k, y = v))$x_keep)
+  big <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl) |>
+    theme_gray(base_size = 24)
+  expect_null(layout_of(big)$y_keep)
+  # a lone label is never dropped, however narrow its panel
+  d <- data.frame(q = paste0("2019-Q", 1:12), g = 1:12, v = 1:12)
+  one <- vplot(d, width = 6, height = 3) |>
+    mark_point(x = q, y = v) |>
+    facet_wrap(~g, nrow = 1, scales = "free_x")
+  expect_length(axis_text(one, "x")$label, 12L)
+  # labels that fit are all kept, without a mask
+  ok <- layout_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  expect_null(ok$y_keep)
+  expect_null(ok$x_keep)
+})
+
+test_that("an aligned composition thins a squeezed cell's labels (VP-189)", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 2)
+  expect_length(axis_text(comp, "y")$label, 0L)
+  # a roomy one keeps them all
+  expect_gt(length(axis_text(hconcat(p, p), "y")$label), 6L)
 })
