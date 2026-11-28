@@ -136,6 +136,22 @@ several variables on one side joined by <code>", "</code>.</p></dd>
     <p>The modified <a href="PlotSpec.html">PlotSpec</a>.</p>
     </div>
     <div class="section level2">
+    <h2 id="long-strip-labels">Long strip labels<a class="anchor" aria-label="anchor" href="#long-strip-labels"></a></h2>
+
+
+<p>A plain strip label wider than its strip wraps onto several lines, and the
+strip grows to hold them (see <code>strip.clip</code> in <code><a href="theme_gray.html">theme()</a></code>). The wrapping is
+decided when the plot is compiled, from the width it is drawn at: its
+<code>width</code> (<code><a href="vplot.html">vplot()</a></code>, 6 inches by default) or, in a composition, its cell's
+share of the composition's width. A compiled scene is laid out once, so
+the strips cannot grow later from the size an image is shown at; set the
+<code>width</code> you render at. Some labels never wrap: rich labels (from a
+labeller that returns them), the rotated row strips of <code>facet_grid()</code>,
+labels with <code>strip.clip = "off"</code>, and labels whose wrapped strips would
+take more than a quarter of the plot's height. Wrap those yourself with
+<code>labeller = label_wrap_gen()</code> or a <code>"\n"</code> in the label.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><a href="labellers.html">labellers</a></p></div>
     </div>

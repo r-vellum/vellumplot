@@ -87,9 +87,11 @@ set_theme(
   `"on"` clip it at the strip's edge; `"off"` lets it run past the strip
   (a neighbouring strip drawn after it still paints over it, as in
   ggplot2). With clipping on, a plain label wider than its wrap or
-  column strip wraps to the strip's width when the plot's width is
-  known, and the strip grows to fit it; with `"off"` it stays on one
-  line. `labeller = label_wrap_gen()` wraps by character count instead.
+  column strip wraps to the strip's width, and the strip grows to fit it
+  (see "Long strip labels" in
+  [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  for when it cannot); with `"off"` it stays on one line.
+  `labeller = label_wrap_gen()` wraps by character count instead.
 
 - panel_bg, grid_col, label_col, strip_bg:
 

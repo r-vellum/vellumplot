@@ -160,9 +160,9 @@ mapped sizes), <code>legend.spacing</code> (gap between stacked guides, mm), and
 in ggplot2: <code>"inherit"</code> (the default) and <code>"on"</code> clip it at the strip's
 edge; <code>"off"</code> lets it run past the strip (a neighbouring strip drawn
 after it still paints over it, as in ggplot2). With clipping on, a plain
-label wider than its wrap or column strip wraps to the strip's width
-when the plot's width is known, and the strip grows to fit it; with
-<code>"off"</code> it stays on one line. <code>labeller = label_wrap_gen()</code> wraps by
+label wider than its wrap or column strip wraps to the strip's width,
+and the strip grows to fit it (see "Long strip labels" in
+<code><a href="facet_wrap.html">facet_wrap()</a></code> for when it cannot); with <code>"off"</code> it stays on one line. <code>labeller = label_wrap_gen()</code> wraps by
 character count instead.</p></dd>
 
 

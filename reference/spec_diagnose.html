@@ -157,15 +157,21 @@ on a log axis;</p></li>
 in a histogram or density, or a group with too few points for a density,
 a smooth or an ellipse;</p></li>
 <li><p><code>limits</code>: the value is outside explicit scale limits (<code><a href="lims.html">lims()</a></code>,
-<code>scale_*(limits = )</code>), so it is clipped away. Coordinate limits
+<code>scale_*(limits = )</code>) and the scale's <code>oob</code> handler censors it
+(<code>oob = "censor"</code>), so it is removed. Coordinate limits
 (<code>coord_cartesian(xlim = )</code>) zoom instead and are not counted.</p></li>
-</ul><p>Their total is <code>dropped</code>. Limits follow each scale's <code>oob</code> handler: a
-position outside its limits counts under <code>limits</code> when it is clipped (the
-default) or censored, and so does a censored size. A separate column, <code>oob</code>,
-counts rows that are outside a scale's <code>limits</code> but still drawn: a squished
-position, or a colour, fill, size, alpha or linewidth value (clamped to the
-end of the palette, given the NA colour, or extrapolated). They are not part
-of <code>dropped</code>.</p>
+</ul><p>Their total is <code>dropped</code>. The compile warns about the same rows: the
+rows a statistic leaves out in its own warning, the others in one
+"Removed n rows" warning per layer, for statistical layers (a histogram
+on a log axis) too. Limits follow each scale's <code>oob</code> handler: a position outside its limits
+counts under <code>limits</code> only when it is censored, and so does a censored
+size. A separate column, <code>oob</code>, counts rows that are outside a scale's
+<code>limits</code> but still drawn: a position under the default <code>oob</code> (or
+<code>"keep"</code>), which is drawn where it falls and clipped by the panel (the
+limits are expanded, so it often still shows), a squished position, or a
+colour, fill, size, alpha or linewidth value (clamped to the end of the
+palette, given the NA colour, or extrapolated). They are not part of
+<code>dropped</code> and do not warn.</p>
 <p>A missing <em>non-position</em> value other than such a size (colour, fill, ...) is
 drawn with the scale's <code>NA</code> value, a missing discrete position as a trailing
 <code>"NA"</code> category, and a missing facet value in a trailing <code>"NA"</code> panel, so
@@ -191,8 +197,6 @@ the printed summary.</p>
 <span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">x</span>, y <span class="op">=</span> <span class="va">y</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="scale_x_continuous.html">scale_y_continuous</a></span><span class="op">(</span>trans <span class="op">=</span> <span class="st">"log10"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">spec_diagnose</span><span class="op">(</span><span class="va">p</span><span class="op">)</span></span></span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>NaNs produced</span>
-<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>NaNs produced</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;vellumplot diagnosis&gt; ok: 0 errors, 1 warning</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * [warning] Layer 1 (point): 2 of 4 rows will not be shown: 1 missing a position or size value, 1 not mappable on a transformed axis (e.g. &lt;= 0 on a log scale).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     See `$report` for the per-layer counts.</span>

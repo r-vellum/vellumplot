@@ -67,6 +67,23 @@ facet_grid(
 The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Long strip labels
+
+A plain strip label wider than its strip wraps onto several lines, and
+the strip grows to hold them (see `strip.clip` in
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)).
+The wrapping is decided when the plot is compiled, from the width it is
+drawn at: its `width`
+([`vplot()`](https://r-vellum.github.io/vellumplot/reference/vplot.md),
+6 inches by default) or, in a composition, its cell's share of the
+composition's width. A compiled scene is laid out once, so the strips
+cannot grow later from the size an image is shown at; set the `width`
+you render at. Some labels never wrap: rich labels (from a labeller that
+returns them), the rotated row strips of `facet_grid()`, labels with
+`strip.clip = "off"`, and labels whose wrapped strips would take more
+than a quarter of the plot's height. Wrap those yourself with
+`labeller = label_wrap_gen()` or a `"\n"` in the label.
+
 ## See also
 
 [labellers](https://r-vellum.github.io/vellumplot/reference/labellers.md)

@@ -99,16 +99,22 @@ reason that applies:
 
 - `limits`: the value is outside explicit scale limits
   ([`lims()`](https://r-vellum.github.io/vellumplot/reference/lims.md),
-  `scale_*(limits = )`), so it is clipped away. Coordinate limits
+  `scale_*(limits = )`) and the scale's `oob` handler censors it
+  (`oob = "censor"`), so it is removed. Coordinate limits
   (`coord_cartesian(xlim = )`) zoom instead and are not counted.
 
-Their total is `dropped`. Limits follow each scale's `oob` handler: a
-position outside its limits counts under `limits` when it is clipped
-(the default) or censored, and so does a censored size. A separate
-column, `oob`, counts rows that are outside a scale's `limits` but still
-drawn: a squished position, or a colour, fill, size, alpha or linewidth
-value (clamped to the end of the palette, given the NA colour, or
-extrapolated). They are not part of `dropped`.
+Their total is `dropped`. The compile warns about the same rows: the
+rows a statistic leaves out in its own warning, the others in one
+"Removed n rows" warning per layer, for statistical layers (a histogram
+on a log axis) too. Limits follow each scale's `oob` handler: a position
+outside its limits counts under `limits` only when it is censored, and
+so does a censored size. A separate column, `oob`, counts rows that are
+outside a scale's `limits` but still drawn: a position under the default
+`oob` (or `"keep"`), which is drawn where it falls and clipped by the
+panel (the limits are expanded, so it often still shows), a squished
+position, or a colour, fill, size, alpha or linewidth value (clamped to
+the end of the palette, given the NA colour, or extrapolated). They are
+not part of `dropped` and do not warn.
 
 A missing *non-position* value other than such a size (colour, fill,
 ...) is drawn with the scale's `NA` value, a missing discrete position
@@ -136,8 +142,6 @@ p <- vplot(df) |>
   mark_point(x = x, y = y) |>
   scale_y_continuous(trans = "log10")
 spec_diagnose(p)
-#> Warning: NaNs produced
-#> Warning: NaNs produced
 #> <vellumplot diagnosis> ok: 0 errors, 1 warning
 #> * [warning] Layer 1 (point): 2 of 4 rows will not be shown: 1 missing a position or size value, 1 not mappable on a transformed axis (e.g. <= 0 on a log scale).
 #>     See `$report` for the per-layer counts.
