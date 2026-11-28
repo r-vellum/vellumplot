@@ -4,6 +4,23 @@
 
 ### Breaking changes
 
+- Graph keys no longer contain the control character U+0001, which XML
+  does not allow: the static SVG of an interactive graph (with
+  [`mark_edges()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md)
+  or
+  [`mark_flow_map()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md)
+  keyed) did not parse, for example in
+  [`xml2::read_xml()`](http://xml2.r-lib.org/reference/read_xml.md). An
+  edge’s key now joins its source, target and row with U+241E
+  (`"v1\u241ev2\u241e1"`, was `"v1\001v2\0011"`), a flow-map branch
+  carrying one edge appends `"\u241eflow"` to that edge’s key (was
+  `"\001flow"`), and a branch merging several flows keys as
+  `"flow\u241e<root>\u241eb<k>"`. None uses U+241F, where vellumwidget
+  cuts a series key it shows or reports, so hover, click and selection
+  all carry the whole key. An edge with no tooltip shows its key
+  (`v1\u241ev2\u241e1`) in the tooltip and screen-reader fallback. Hosts
+  that match on the old separators must switch (VP-181).
+
 - Composition cells now use one key prefix in every layout: the cell id,
   `"cell-<k>"`, numbered depth-first across the whole figure. Aligned
   compositions used `"subplot-<N>"` (`"subplot-2:p1-1:l1:7"`, now
@@ -36,6 +53,52 @@
   same variable. Both now give two legends. A composition laid out cell
   by cell that collects two different legends no longer fails with
   “Can’t combine `..1` and `..2` ” (VP-175).
+
+- Wrapped x tick labels no longer run into the axis title. The labels
+  sat at a fixed fraction of their row’s height, so the taller the row
+  grew for the wrapped lines, the further the labels moved from the
+  panel and the more their last line overlapped the title. They now hang
+  from the panel edge where unwrapped labels would sit, and the row’s
+  slack stays below them (VP-176).
+
+- A plain facet strip label wider than its strip now wraps to the
+  strip’s width, and the strip grows to fit its lines; before it was
+  clipped at the strip’s edge. Wrap and column strips wrap; rotated row
+  strips do not. An overlong word is hyphenated as a wrapped tick
+  label’s is. It needs the plot’s width (as tick-label wrapping does);
+  without one, and with `theme(strip.clip = "off")`, the label stays on
+  one line. So it does when the wrapped strips would take more than a
+  quarter of the plot’s height between them, rather than squeeze the
+  panels. Under free y scales the wrap width leaves out each panel’s own
+  y axis labels (as does the x tick-label wrap budget, which counted
+  only one). Strips whose labels fit are unchanged.
+  [`label_wrap_gen()`](https://r-vellum.github.io/vellumplot/reference/labellers.md)
+  still wraps by character count (VP-177).
+
+- [`plot_alt()`](https://r-vellum.github.io/vellumplot/reference/plot_alt.md)
+  and the SVG description name a guide’s own title,
+  `guides(colour = guide_legend(title = ))` or a scale’s `guide =`, as
+  the legend or axis draws it; before they ignored it and named the
+  scale name or the mapped variable (VP-178).
+
+- Rows a position transform cannot map (a log axis at 0 or below) now
+  count in the “Removed n rows containing missing values or values
+  outside the scale range” warning, as
+  [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
+  counts them, for marks that draw rows (points, lines, paths, steps,
+  areas and the like) under the identity stat. So do rows a scale’s
+  `oob` censors on a line, path, step or area, which keeps them as a
+  gap. A row outside the limits under the default `oob` (or `"keep"`) is
+  drawn where it falls and clipped by the panel, and the limits are
+  expanded, so it often still shows: it does not warn, as in ggplot2
+  with `oob_keep`. The drawing is unchanged (VP-179).
+
+- [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  gives the same clear message for a rich or expression scale name,
+  guide title or break label as it gives for
+  [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)
+  (“a rich label … is not serializable; use a plain string”), instead of
+  “value is a function or opaque object” (VP-180).
 
 - In HTML output the chunk options `fig-width` / `fig-height` /
   `fig-asp` (`fig.width` / `fig.height` / `fig.asp`) now size the
