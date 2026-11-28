@@ -98,8 +98,9 @@ NULL
 #   title    -- per scale key, the title the axis/legend draws (may be rich)
 #   default  -- per scale key, the title ignoring `scale_*(name = )` (what an
 #               identity scale, which draws no guide, carries)
-#   text     -- per scale key, a plain-text title for a description, or NULL
-#               when the aesthetic is neither mapped nor named
+#   text     -- per scale key, a plain-text title for a description (a
+#               guide's title first, as the guide draws it), or NULL when the
+#               aesthetic is neither mapped nor named
 #   named    -- per scale key, the title the user gave (`scale_*(name = )`,
 #               else `labs()`), or NULL: no fallback to the mapped expression.
 #               A bivariate legend titles its axes itself, so it only carries a
@@ -131,8 +132,13 @@ NULL
     name <- if (!is.null(sc)) sc@name else NULL
     title[key] <- list(name %||% default[[key]])
     named[key] <- list(name %||% lab)
+    # A guide's own title (`guides(colour = guide_legend(title = ))`, or a
+    # scale's `guide =`) is the one the legend or axis draws (`.apply_guide()`),
+    # so the description names it too (VP-178).
+    gtitle <- if (!is.null(sc) && is.list(sc@guide)) sc@guide$title
     text[key] <- list(
-      .plain_title(name) %||%
+      .plain_title(gtitle) %||%
+        .plain_title(name) %||%
         .plain_title(lab) %||%
         mapped %||%
         (if (key == "y" && counts) "count")

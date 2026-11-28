@@ -1353,7 +1353,8 @@ NULL
         lay$panel_col[p$c],
         labs[[i]],
         rt,
-        name = sprintf("strip-%d-%d", p$r, p$c)
+        name = sprintf("strip-%d-%d", p$r, p$c),
+        wrap_mm = lay$strip_wrap_mm %||% NA_real_
       )
     }
   } else if (fa$type == "grid") {
@@ -1365,7 +1366,8 @@ NULL
           lay$panel_col[cc],
           fa$col_labels[[cc]],
           rt,
-          name = sprintf("strip-col-%d", cc)
+          name = sprintf("strip-col-%d", cc),
+          wrap_mm = lay$strip_wrap_mm %||% NA_real_
         )
       }
     }

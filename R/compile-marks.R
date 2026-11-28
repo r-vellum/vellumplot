@@ -353,8 +353,8 @@ NULL
       # The series gets a key of its own, apart from every row key, so a
       # layer keyed by the same `data_id` (points on the line) never shares
       # its first row's key: "<first row key>\u241fs<layer>" (U+241F, the
-      # symbol for the unit separator: valid in XML, unlike the "\001" a
-      # flow branch appends, so a static SVG stays well-formed). Its rows are
+      # symbol for the unit separator: valid in XML, unlike a control
+      # character, so a static SVG stays well-formed). Its rows are
       # `row_keys`, and in a composition or facet their cross-view
       # identities `row_joins`.
       grob@keys <- paste0(
@@ -501,6 +501,17 @@ NULL
 
 # Joins a multi-row mark's first row key to "s<layer>" in its own key (X-15).
 .SERIES_KEY_SEP <- "\u241fs"
+
+# Graph keys use printable separators, never a control character: U+0001 is
+# not allowed in XML, so a static SVG of an interactive graph carrying one in
+# its `data-vellum-id` did not parse (VP-181). An edge's key joins its source,
+# target and row with U+241E (the record separator symbol), and a flow-map
+# branch carrying one edge appends "\u241eflow" to that edge's key. Not
+# U+241F: the widget shows (and reports to Shiny's hover / click inputs) a
+# key only up to its first U+241F, the series-key separator (X-15), so an
+# edge, or a branch, would be reported as part of its key.
+.EDGE_KEY_SEP <- "\u241e"
+.FLOW_KEY_SUFFIX <- "\u241eflow"
 
 # The most runs a multi-row mark's row keys may take (X-15, see
 # `.key_runs()`); above it the mark keeps its first row's key and ships no
@@ -1232,10 +1243,10 @@ NULL
       }
       if (identical(gi$kind, "flow")) {
         # A flow-map branch keys by the edge it carries, apart from that
-        # edge's `mark_edges()` key ("<edge key>\001flow"), and carries the edge
-        # key as `join`; a branch merging several flows keys in the emitter
+        # edge's `mark_edges()` key ("<edge key>\u241eflow"), and carries the
+        # edge key as `join`; a branch merging several flows keys in the emitter
         # (`.flow_branch_ids()`, VP-71), under `flow_prefix`.
-        .mark_ctx$data_id <- paste0(pfx, gi$key, "\001flow")
+        .mark_ctx$data_id <- paste0(pfx, gi$key, .FLOW_KEY_SUFFIX)
         default_join <- gi$key
         .mark_ctx$flow_prefix <- pfx
         .mark_ctx$flow_tooltip <- is.null(.mark_ctx$tooltip)

@@ -148,3 +148,106 @@ test_that("a spec carrying an unknown strip.clip fails on read", {
   s$theme$settings$strip.clip <- "sometimes"
   expect_error(from_spec(s), "strip.clip")
 })
+
+# VP-177: a plain strip label wider than its strip wraps to it.
+
+test_that("a long strip label wraps to its strip and the strip grows (VP-177)", {
+  strip_h <- function(p) {
+    pl <- vellumplot:::.build_panels(p)
+    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+    lay <- vellumplot:::.build_layout(
+      pl,
+      list(),
+      p@labels,
+      rt,
+      page_width = p@width,
+      page_height = p@height
+    )
+    vellum::vl_convert(lay$heights[lay$wrapstrip_row[1]], "mm")
+  }
+  mk <- function(lab) {
+    d <- data.frame(x = 1:4, y = 1:4, f = c(lab, "b", "c", "d"))
+    vplot(d, width = 5, height = 3) |>
+      mark_point(x = x, y = y) |>
+      facet_wrap(~f, nrow = 1)
+  }
+  short <- mk("a")
+  words <- mk("A rather long facet label with several words")
+  word <- mk("Antidisestablishmentarianismus")
+  expect_gt(strip_h(words), strip_h(short))
+  expect_gt(strip_h(word), strip_h(short))
+  for (p in list(words, word)) {
+    sc <- vellum::as_vellum_scene(p)
+    expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
+  }
+  # an overlong word is hyphenated, as a wrapped tick label's is
+  ss <- vellum::as_scene_spec(vellum::as_vellum_scene(word))
+  labs <- character()
+  walk <- function(node) {
+    if (identical(node$class, "grob_text")) {
+      v <- node$label
+      if (is.list(v) && !is.null(v$v)) {
+        v <- v$v
+      }
+      labs <<- c(labs, unlist(v))
+    }
+    for (ch in node) {
+      if (is.list(ch)) walk(ch)
+    }
+  }
+  walk(find_vp(ss$root, "strip-1-1"))
+  expect_true(any(grepl("^Antidis[a-z]*-\n", labs)))
+  # strip.clip = "off" keeps the label on one line, overflowing
+  expect_identical(
+    strip_h(theme(words, strip.clip = "off")),
+    strip_h(short)
+  )
+  # labels that fit keep the single-line strip exactly
+  expect_identical(strip_h(mk("fits")), strip_h(short))
+})
+
+test_that("grid column strips wrap too (VP-177)", {
+  d <- transform(
+    mtcars,
+    g = ifelse(
+      am == 1,
+      "Manual gearbox, a label too long",
+      "Automatic gearbox, also too long"
+    )
+  )
+  p <- vplot(d, width = 3.5, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(cyl ~ g)
+  sc <- vellum::as_vellum_scene(p)
+  expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
+})
+
+test_that("wrapped strips respect free y gutters and a height cap (VP-177 review)", {
+  lng <- c("A rather long facet label with several words", "b", "c", "d")
+  d <- data.frame(x = 1:4, y = 1:4, g = factor(lng, levels = lng))
+  # free y scales give each panel its own y gutter: the wrap width leaves it
+  p <- vplot(d, width = 5, height = 5) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g, nrow = 1, scales = "free_y")
+  sc <- vellum::as_vellum_scene(p)
+  expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
+  # strips that would take too much of the page stay on one line
+  lab <- paste("Panel", 1:10, "has a really quite long descriptive facet strip label")
+  d2 <- data.frame(x = 1, y = 1, g = factor(lab, levels = lab))
+  p2 <- vplot(d2, width = 5, height = 2.5) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g, nrow = 1)
+  pl <- vellumplot:::.build_panels(p2)
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p2))
+  lay <- vellumplot:::.build_layout(
+    pl,
+    list(),
+    p2@labels,
+    rt,
+    page_width = p2@width,
+    page_height = p2@height
+  )
+  expect_true(is.na(lay$strip_wrap_mm))
+  strip_mm <- vellum::vl_convert(lay$heights[lay$wrapstrip_row[1]], "mm")
+  expect_lt(strip_mm, 0.25 * 2.5 * 25.4)
+})

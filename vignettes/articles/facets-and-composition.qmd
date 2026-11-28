@@ -70,8 +70,11 @@ vplot(mtcars) |> mark_point(x = wt, y = mpg) |>
 
 ### Long strip labels
 
-Strip text is clipped to its strip, as in ggplot2, so a label wider than its
-panel can't run into the next panel or off the page:
+A label wider than its strip wraps to the strip's width, and the strip grows
+to hold every line, so it can't run into the next panel or off the page. An
+overlong word is hyphenated, as a wrapped tick label's is. This needs the
+plot's width (here `width = 6`); without one, strip text is clipped to its
+strip, as in ggplot2:
 
 ```{r}
 regions <- data.frame(
@@ -90,8 +93,8 @@ p_long <- vplot(regions, width = 6, height = 2.4) |>
 p_long
 ```
 
-There are two ways out. `labeller = label_wrap_gen(width)` wraps each label
-at `width` characters, and the strip grows to hold every line:
+To choose the line breaks yourself, `labeller = label_wrap_gen(width)` wraps
+each label at `width` characters, and the strip grows to hold every line:
 
 ```{r}
 vplot(regions, width = 6, height = 2.4) |>
@@ -100,8 +103,8 @@ vplot(regions, width = 6, height = 2.4) |>
 ```
 
 Or turn the clipping off with `theme(strip.clip = "off")` (ggplot2's values:
-the default `"inherit"` and `"on"` clip, `"off"` doesn't), and let a label that
-is only a little too long run past its strip.
+the default `"inherit"` and `"on"` clip, `"off"` doesn't): the label then stays
+on one line, and a label that is only a little too long runs past its strip.
 
 ### Independent colour, size and other legends
 

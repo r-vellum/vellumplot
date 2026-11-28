@@ -658,11 +658,11 @@ NULL
 # `elem`: NULLs unless the plot is interactive and the layer has a graph
 # identity (`flow_prefix`, set in `.compile_marks()`). A branch ending at a
 # vertex the root has an edge to carries that edge's flow, so it takes the
-# edge's row: its key ("<edge key>\001flow", never the edge's own
+# edge's row: its key ("<edge key>\u241eflow", never the edge's own
 # `mark_edges()` key), its endpoints (the node keys) and the edge key as
 # `join`. A branch merging several flows (a spiral tree's trunk, or a vertex
 # the root has no edge to) corresponds to no one edge: it keys as
-# "flow\001<root>\001b<branch>" with no endpoints or `join`, and records
+# "flow\u241e<root>\u241eb<branch>" with no endpoints or `join`, and records
 # every row as its provenance. The default tooltip names the root, the
 # vertex the flow reaches (for a trunk, the destinations it carries, VP-74), and
 # the flow.
@@ -714,7 +714,7 @@ NULL
       vname(leaf)
     }
     out$elem[[b]] <- list(
-      key = paste0(prefix, "flow\001", root, "\001b", b),
+      key = paste0(prefix, "flow", .EDGE_KEY_SEP, root, .EDGE_KEY_SEP, "b", b),
       source = NA_character_,
       target = NA_character_,
       join = NA_character_,

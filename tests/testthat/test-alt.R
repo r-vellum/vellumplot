@@ -165,3 +165,23 @@ test_that("the titles record resolves scale name > labs > mapping", {
   expect_identical(c(tt$h, tt$v), c("x", "y"))
   expect_identical(c(tt$flip), FALSE)
 })
+
+test_that("plot_alt() names a guide's own title (VP-178)", {
+  bc <- vplot(transform(mtcars, cyl = factor(cyl))) |>
+    mark_point(x = wt, y = mpg, color = cyl)
+  alt <- plot_alt(bc |> guides(colour = guide_legend(title = "MyTitle")))
+  expect_match(alt, "colour shows MyTitle", fixed = TRUE)
+  # over a scale name too, as the legend draws it
+  alt <- plot_alt(
+    bc |>
+      scale_colour_discrete(name = "Name") |>
+      guides(colour = guide_legend(title = "Guide"))
+  )
+  expect_match(alt, "colour shows Guide", fixed = TRUE)
+  # a rich guide title by its plain text
+  alt <- plot_alt(bc |> guides(colour = guide_legend(title = expression(beta))))
+  expect_match(alt, "colour shows \u03b2", fixed = TRUE)
+  # an axis guide's title
+  alt <- plot_alt(bc |> guides(x = guide_axis(title = "Weight")))
+  expect_match(alt, "against Weight", fixed = TRUE)
+})

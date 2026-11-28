@@ -330,7 +330,7 @@ NULL
   ) {
     return(gi)
   }
-  gi$key <- paste(gi$source, gi$target, idx, sep = "\001")
+  gi$key <- paste(gi$source, gi$target, idx, sep = .EDGE_KEY_SEP)
   gi
 }
 
@@ -377,9 +377,13 @@ NULL
     # So are rows a position scale's `oob = "censor"` puts outside its limits
     # (before the stat, as in ggplot2), counted into the same warning.
     cens <- !miss & .censored_position_rows(spec, layer, d)
+    # Rows kept but not shown: a position the axis transform cannot map, or
+    # a path's censored gap. They stay in the data and count as outside the
+    # scale range (VP-179).
+    unshown <- !(miss | gap | cens) & .unshown_position_rows(spec, layer, d)
     # Their input rows, so a layer repeated in several panels counts each once.
     missing_rows <- idx[miss | gap]
-    censored_rows <- idx[cens]
+    censored_rows <- idx[cens | unshown]
     if (any(miss | cens)) {
       d <- d[!(miss | cens), , drop = FALSE]
       idx <- idx[!(miss | cens)]

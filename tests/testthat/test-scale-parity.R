@@ -43,12 +43,16 @@ test_that("infinite positions sit on the panel edge", {
       scale_x_continuous(trans = "reverse")
   )$scales$x
   expect_equal(rv$map(Inf), rv$domain[1])
-  # a value a transform cannot show (0 on log10) is still dropped, not moved
-  lg <- panels(
-    vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
-      mark_point(x = x, y = y) |>
-      scale_x_continuous(trans = "log10")
-  )$scales$x
+  # a value a transform cannot show (0 on log10) is still dropped, not moved,
+  # and counts in the removed-rows warning (VP-179)
+  expect_warning(
+    lg <- panels(
+      vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
+        mark_point(x = x, y = y) |>
+        scale_x_continuous(trans = "log10")
+    )$scales$x,
+    "Removed 1 row"
+  )
   expect_false(is.finite(lg$map(0)))
 })
 

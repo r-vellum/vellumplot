@@ -279,7 +279,7 @@ NULL
     to <- as.character(data$to)
     graph_identity <- list(
       kind = if (identical(layer@mark, "edges")) "edges" else "flow",
-      key = paste(frm, to, seq_along(frm), sep = ""),
+      key = paste(frm, to, seq_along(frm), sep = .EDGE_KEY_SEP),
       source = frm,
       target = to
     )
