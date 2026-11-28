@@ -72,7 +72,11 @@ insets. \verb{<j>} usually matches the viewport index \verb{<k>}, except when an
 enclosing composition with the same first cell numbered its insets first
 (as in \code{inset(hconcat(inset(a, x), b), y)}, where \code{y} is \code{inset-1} and
 \code{x} \code{inset-2}). Its marks also carry the unprefixed key as their
-cross-view \code{join}, as composition cells do.
+cross-view \code{join}, as composition cells do. Its panels are named with
+the same scope (\code{"cell-2-inset-1-panel-1-1"}) and carry it as their
+\code{cell} (\code{"cell-2:inset-1"}), so a host can tell two insets' panels
+apart. A selection declared on the inset plot is registered on that
+scope in the composition's \code{\link[=interaction_model]{interaction_model()}}.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

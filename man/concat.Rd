@@ -69,7 +69,10 @@ sub-plots into one, or \code{"keep"} to leave each sub-plot's legend in place.
 The collected legend goes where the composition's theme puts it
 (\code{theme(comp, legend.position = )}: \code{"right"}, the default, \code{"left"},
 \code{"top"}, \code{"bottom"} or \code{"none"}), as in patchwork; the sub-plots' own
-themes do not move it.}
+themes do not move it. A nested composition that collects passes its
+legend up to a parent that collects too, so the figure shows one legend;
+give the nested one \code{guides = "keep"} to keep its sub-plots' legends
+beside them.}
 
 \item{design}{An explicit layout: a list of \code{\link[=area]{area()}}s (one per plot, in the
 order plots are passed) or a textual layout string (rows split by \verb{\\n}, \verb{#}

@@ -208,8 +208,8 @@ NULL
   .mark_ctx$plot_interval_aes <- .interval_encodings(spec@selections)
   # each layer's condition tags (`.condition_tags()`), so two layers
   # conditioning one aesthetic on one selection stay apart (VP-72), and so do
-  # two composition cells (VP-75: `cell` is the cell id, NULL for a lone plot
-  # or an inset)
+  # two composition cells (VP-75: `cell` is the cell id, an inset's scope,
+  # VP-192, or NULL for a lone plot)
   .mark_ctx$plot_cond_tags <- .condition_tags(
     spec@layers,
     cell,
@@ -442,11 +442,12 @@ NULL
 # The enclosing panel's figure-wide id, for provenance and repel label names.
 # A composition cell laid out on its own names its panels "panel-r-c" like a
 # lone plot, so those get the cell id in front ("cell-2-panel-1-1", the panel's
-# viewport name); an aligned cell's "cell-<k>" and a lone plot's "panel-r-c"
-# (or NA) pass through (VP-167).
+# viewport name), and so do an inset's, with its scope ("cell-2-inset-1-
+# panel-1-1", VP-191); an aligned cell's "cell-<k>" and a lone plot's
+# "panel-r-c" (or NA) pass through (VP-167).
 .mark_panel_id <- function() {
   pn <- .mark_ctx$panel
-  cell <- .mark_ctx$panel_cell
+  cell <- .plot_panel_prefix()
   if (
     is.null(pn) || is.na(pn) || is.null(cell) || !startsWith(pn, "panel-")
   ) {
@@ -1192,6 +1193,16 @@ NULL
       .mark_ctx$data_id <- dk$key
       default_join <- dk$join
       default_cross <- dk$cross
+      # A layer keyed for a plot-level selection, filter or bind joins its
+      # legend's series too, as its keyed swatches expect
+      # (`.spec_interactive()`, VP-193).
+      if (
+        is.null(.mark_ctx$legend) &&
+          isTRUE(.mark_ctx$plot_interactive) &&
+          !isTRUE(L$annotation)
+      ) {
+        .mark_ctx$legend <- .legend_membership(L, scales)
+      }
     }
     # A `group_by`/`fields` point selection groups elements sharing those column
     # values -- carried as the element `hover_group`, so a host links the whole

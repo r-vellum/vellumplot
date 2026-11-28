@@ -44,6 +44,17 @@
   select the inset's copies, and a click on an inset mark sends its join
   (VP-182).
 
+* An `inset()` plot's panels are now named with the inset's scope:
+  `"cell-2-inset-1-panel-1-1"` instead of `"panel-1-1"`. The new name is
+  used for the panel viewport (the SVG's `data-vellum-panel` and
+  `data-vellum-pan`), the provenance `panel` column and repel label names.
+  The panel meta also gets `cell = "cell-2:inset-1"`. Before, every inset
+  named its panels like a lone plot's, so in `hconcat(inset(a, b),
+  inset(c, d))` both insets had a panel called `"panel-1-1"`.
+  vellumwidget finds a panel's pan group by name, so a wheel zoom moved the
+  first inset twice and left the second one still. Hosts that look up inset
+  panels by `"panel-r-c"` must use the scoped name (VP-191).
+
 ## Bug fixes
 
 * `spec_diagnose()` no longer reports rows outside a position scale's limits
@@ -380,6 +391,32 @@
 * vellumplot now requires vellum 0.18.0 or later, the first release that
   writes PowerPoint. With vellum 0.17.0 installed, `render_plot(p, "x.pptx")`
   and `vellum::as_dml()` failed (VP-160).
+
+* A selection declared on an `inset()` plot now reaches the composition's
+  interaction model, registered on the inset's scope
+  (`cells = "cell-1:inset-1"`). Before, only the composition's cells were
+  read, so vellumwidget did not know about the selection. A click still
+  dimmed the other marks, but a condition's `if_false` colour was never
+  applied. A cell conditioning on a selection that only an inset declared
+  failed with "undeclared selection". An inset's condition tags now take its
+  scope when a cell or another inset uses the same tag
+  (`"cell-2:inset-1:s:color"`), as two cells' do (VP-192).
+
+* A plot that declares a selection, filter or scale bind but no `data_id`
+  or `tooltip` (say, just `select_point()`) now keys its legend swatches,
+  and its marks carry their legend series. Before, the marks were keyed but
+  the swatches were not, so clicking the legend did nothing in
+  vellumwidget (VP-193).
+
+* A nested composition that collects its legend (`guides = "collect"`, the
+  default) now hands that legend to an enclosing composition that collects
+  too, as patchwork does. Before, `vconcat(hconcat(p, p |> facet_wrap(~am)),
+  p)` drew the same legend twice: once beside the nested row and once for
+  the whole figure. The outer legend now pools the nested guides with its
+  own cells', and the nested composition draws no legend band. A nested
+  composition with `guides = "keep"` keeps its cells' legends, and an outer
+  composition with `guides = "keep"` leaves each nested one its own collected
+  legend (VP-194).
 
 ## Documentation
 

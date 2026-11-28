@@ -110,7 +110,8 @@ test_that("the compiled scene carries condition membership tags + keys", {
     select_point("hi", on = "hover")
   m <- vellum::scene_model(vellum::as_vellum_scene(p))
   el <- m$elements
-  keyed <- el[!is.na(el$key), , drop = FALSE]
+  # (marks; the legend's swatches are keyed too, VP-193)
+  keyed <- el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
   expect_equal(nrow(keyed), nrow(df))
   expect_identical(keyed$meta[[1]]$cond, "hi:color")
   # a conditioned layer is interactive but declares no tooltip
@@ -137,7 +138,7 @@ test_that("two layers conditioning one aesthetic on one selection keep apart (VP
   # each layer's elements carry their own layer's tag, so a host styles a
   # point with the point layer's `if_false` and a label with the text layer's
   el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
-  keyed <- el[!is.na(el$key), , drop = FALSE]
+  keyed <- el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
   cond <- vapply(keyed$meta, function(m) paste(m$cond, collapse = ","), "")
   expect_setequal(unique(cond), c("pick:color@1", "pick:color@2"))
   expect_equal(sum(cond == "pick:color@1"), nrow(df))
@@ -232,7 +233,11 @@ test_that("select_point(group_by=) emits the field value as hover_group", {
     mark_point(x = x, y = y, color = condition("hi", g, "grey80")) |>
     select_point("hi", on = "hover", group_by = "g")
   m <- vellum::scene_model(vellum::as_vellum_scene(p))
-  el <- m$elements[!is.na(m$elements$key), , drop = FALSE]
+  el <- m$elements[
+    !is.na(m$elements$key) & !startsWith(m$elements$key, "legend:"),
+    ,
+    drop = FALSE
+  ]
   hg <- vapply(
     el$meta,
     function(mm) if (is.null(mm$hover_group)) NA_character_ else mm$hover_group,

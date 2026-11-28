@@ -240,7 +240,10 @@ NULL
   # The collected legend goes where the composition theme's `legend.position`
   # puts it, as patchwork's does: a column left / right of the cells, or a row
   # above / below them; "none" drops it (VP-62).
-  figguides <- if (collect) .pool_guides(plans) else list()
+  # A nested composition whose parent collects its legend (`vp_collect_up`,
+  # VP-194) draws none: its cells still leave their legends out.
+  up <- isTRUE(attr(comp, "vp_collect_up"))
+  figguides <- if (collect && !up) .pool_guides(plans) else list()
   figside <- .fig_legend_side(rt0)
   if (identical(figside, "none")) {
     figguides <- list()

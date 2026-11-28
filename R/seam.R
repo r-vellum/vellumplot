@@ -421,8 +421,9 @@ NULL
     # node glyphs a repelled node label's leader stops at (VP-129)
     psc$node_glyphs <- .node_glyphs(p$resolved, psc)
     pname <- sprintf("panel-%d-%d", p$r, p$c)
-    # The viewport name: unique per composition cell. Mark keys keep `pname`.
-    vname <- .cell_panel_name(pname, .mark_ctx$panel_cell)
+    # The viewport name: unique per composition cell and inset (VP-191). Mark
+    # keys keep `pname`.
+    vname <- .cell_panel_name(pname, .plot_panel_prefix())
     # Overlay descriptor (scales + clip flag) for the unclipped boundary-mark
     # sibling, filled per branch below and used by the shared tail.
     this_clip <- panel_clip
@@ -487,7 +488,7 @@ NULL
           # coords (NULL when none is set, leaving the common path untouched).
           mask = .clip_mask(spec@clip, hsc$domain, vsc$domain),
           name = vname,
-          meta = .panel_meta(hsc, vsc, .mark_ctx$panel_cell, rt),
+          meta = .panel_meta(hsc, vsc, .plot_panel_unit(), rt),
           # Clip-stable pan group so a host (vellumwidget) can pan/zoom this panel's
           # marks while its clip + the axes stay fixed (axis-aware zoom). Inert for
           # static rendering. This cartesian branch (incl. coord_flip) is pannable;
@@ -902,8 +903,12 @@ NULL
   on.exit(.mark_ctx_restore(ctx), add = TRUE)
   # Interaction context for the mark emitter (single-plot path; the aligned
   # composition path sets it per cell). See `.set_interaction_ctx`.
-  # (the pending cell id, NULL for a lone plot or an inset, claimed below)
-  .set_interaction_ctx(spec, .comp_cell_ctx$current)
+  # (the pending cell id, else the pending inset scope, VP-192; NULL for a
+  # lone plot; both claimed below)
+  .set_interaction_ctx(
+    spec,
+    .comp_cell_ctx$current %||% .comp_cell_ctx$inset_scope
+  )
   # The theme's default mark colours (`theme(geom = element_geom())`), read by
   # the mark emitters and legend keys through `.geom_paint()`.
   .set_geom_ctx(.theme_of(spec))
