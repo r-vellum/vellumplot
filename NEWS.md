@@ -18,6 +18,17 @@
 
 ## Bug fixes
 
+* A composition's collected legend (`guides = "collect"`) now merges only
+  guides that are identical, as patchwork does: the same aesthetic, title,
+  levels or breaks, labels, palette (colours, sizes, shapes ...), NA key and
+  key glyph. Before, guides with the same title and levels merged whatever
+  they drew, so `hconcat(a, b)` with `scale_color_manual()` in `a` and the
+  default palette in `b` showed one legend in `a`'s colours, and a point
+  colour legend swallowed a bar fill legend of the same variable. Both now
+  give two legends. A composition laid out cell by cell that collects two
+  different legends no longer fails with "Can't combine `..1` <vellum_unit>
+  and `..2` <vellum_unit>" (VP-175).
+
 * In HTML output the chunk options `fig-width` / `fig-height` / `fig-asp`
   (`fig.width` / `fig.height` / `fig.asp`) now size the dimensions a plot
   was not given: a `vplot()` without `width` / `height`, or a composition of

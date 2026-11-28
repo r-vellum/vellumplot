@@ -400,15 +400,30 @@ NULL
 }
 
 # A declarative key for a guide, so identical guides across sub-plots collapse to
-# one (dedupe by spec, not by rendered grob — robust to position/theme diffs).
+# one (dedupe by spec, not by rendered grob, so robust to position/theme diffs).
+# Only identical guides merge, as in patchwork (VP-175): the key covers the
+# whole guide -- its kind, aesthetic, position and every value of its trained
+# scale (title, levels or breaks, labels, the resolved palette / sizes /
+# shapes, the NA key, the key glyph and its style) -- so a manual palette
+# beside the default one, or a point colour legend beside a bar fill legend
+# with the same levels, stay two legends. Closures and environments (the
+# scale's `map`) are left out: they differ per sub-plot even when the guide
+# draws the same.
 .guide_key <- function(g) {
-  sc <- g$sc
-  paste(
-    g$kind,
-    sc$name %||% "",
-    paste(sc$levels %||% sc$legend_breaks %||% "", collapse = ""),
-    sep = ""
+  rlang::hash(.guide_key_data(g))
+}
+
+# `x` without its functions and environments, at any depth.
+.guide_key_data <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  keep <- !vapply(
+    x,
+    function(v) is.function(v) || is.environment(v),
+    logical(1)
   )
+  lapply(x[keep], .guide_key_data)
 }
 
 # Pool guides across sub-plots, keeping the first of each distinct key. Only

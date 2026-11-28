@@ -980,7 +980,9 @@ compose_annotation <- function(
     for (k in seq_along(outside)) {
       if (!keys[k] %in% seen) {
         seen <- c(seen, keys[k])
-        pooled <- c(pooled, outside[k])
+        # unnamed, as the aligned path pools them: a named guide list gives
+        # named legend sizes, whose units then refuse to combine
+        pooled <- c(pooled, list(outside[[k]]))
       }
     }
     attr(plots[[i]], "vp_collected_keys") <- keys
