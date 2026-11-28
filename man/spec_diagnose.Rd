@@ -74,17 +74,23 @@ on a log axis;
 in a histogram or density, or a group with too few points for a density,
 a smooth or an ellipse;
 \item \code{limits}: the value is outside explicit scale limits (\code{\link[=lims]{lims()}},
-\verb{scale_*(limits = )}), so it is clipped away. Coordinate limits
+\verb{scale_*(limits = )}) and the scale's \code{oob} handler censors it
+(\code{oob = "censor"}), so it is removed. Coordinate limits
 (\code{coord_cartesian(xlim = )}) zoom instead and are not counted.
 }
 
-Their total is \code{dropped}. Limits follow each scale's \code{oob} handler: a
-position outside its limits counts under \code{limits} when it is clipped (the
-default) or censored, and so does a censored size. A separate column, \code{oob},
-counts rows that are outside a scale's \code{limits} but still drawn: a squished
-position, or a colour, fill, size, alpha or linewidth value (clamped to the
-end of the palette, given the NA colour, or extrapolated). They are not part
-of \code{dropped}.
+Their total is \code{dropped}. The compile warns about the same rows: the
+rows a statistic leaves out in its own warning, the others in one
+"Removed n rows" warning per layer, for statistical layers (a histogram
+on a log axis) too. Limits follow each scale's \code{oob} handler: a position outside its limits
+counts under \code{limits} only when it is censored, and so does a censored
+size. A separate column, \code{oob}, counts rows that are outside a scale's
+\code{limits} but still drawn: a position under the default \code{oob} (or
+\code{"keep"}), which is drawn where it falls and clipped by the panel (the
+limits are expanded, so it often still shows), a squished position, or a
+colour, fill, size, alpha or linewidth value (clamped to the end of the
+palette, given the NA colour, or extrapolated). They are not part of
+\code{dropped} and do not warn.
 
 A missing \emph{non-position} value other than such a size (colour, fill, ...) is
 drawn with the scale's \code{NA} value, a missing discrete position as a trailing

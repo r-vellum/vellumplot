@@ -1012,8 +1012,9 @@ NULL
 
 # Secondary x-axis: mirror of `.draw_x_axis` on the TOP gutter. The axis line
 # sits on the panel-adjacent (bottom) edge and labels are bottom-justified.
-.draw_x_axis_sec <- function(scene, row, col, x_sc, rt) {
-  .draw_axis(scene, row, col, x_sc, rt, "x", sec = TRUE)
+# Long labels wrap to `wrap_mm` as the primary axis's do (VP-188).
+.draw_x_axis_sec <- function(scene, row, col, x_sc, rt, wrap_mm = NA_real_) {
+  .draw_axis(scene, row, col, x_sc, rt, "x", sec = TRUE, wrap_mm = wrap_mm)
 }
 
 .draw_y_title_sec <- function(scene, row, col, name, rt, rowspan = 1) {

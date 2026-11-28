@@ -162,7 +162,8 @@ NULL
     T_tag = .lay_h(lay, lay$tag_row),
     T_title = .lay_h(lay, lay$title_row),
     T_subtitle = .lay_h(lay, lay$subtitle_row),
-    B_xlabels = .lay_h(lay, lay$xlabels_row[1]),
+    # (wrapped to the cell's width, `.comp_wrap_x()`)
+    B_xlabels = lay$xlabels_h %||% .lay_h(lay, lay$xlabels_row[1]),
     B_xtitle = .lay_h(lay, lay$xtitle_row),
     B_caption = .lay_h(lay, lay$caption_row)
   )
@@ -539,7 +540,7 @@ NULL
     gm$panel_col,
     hsc,
     rt,
-    gm$xwrap_mm
+    plan$lay$xwrap_mm %||% NA_real_
   )
   scene <- .draw_y_title(scene, gm$panel_row, gm$ytitle_col, vsc$name, rt)
   scene <- .draw_x_title(scene, gm$xtitle_row, gm$panel_col, hsc$name, rt)
@@ -691,6 +692,15 @@ NULL
     NA
   ))
   glo <- .composition_grid(plans, comp, collect, rt0)
+  # Long x tick labels wrap to their cell's panel width, as a single plot's
+  # do (VP-188); the label rows grow, so the grid is laid out again.
+  if (!is.null(page)) {
+    m0 <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), comp)
+    plans <- .comp_wrap_x(plans, glo, m0, page)
+    if (any(vapply(plans, function(pl) !is.null(pl$lay$xlabels_h), NA))) {
+      glo <- .composition_grid(plans, comp, collect, rt0)
+    }
+  }
   # Default mark colours: each cell sets its own theme's; the collected legend
   # keys take the composition theme's, else the first sub-plot's. Put the
   # caller's back afterwards (a composition can be drawn inside a plot).
@@ -879,7 +889,7 @@ NULL
         cl$wt * one,
         cl$xrot,
         cl$yrot,
-        NA_real_,
+        cl$pl$lay$xwrap_mm %||% NA_real_,
         wu,
         hu,
         cl$pl$co,
@@ -890,6 +900,53 @@ NULL
     }
     need
   })
+}
+
+# The plans of an aligned composition drawn on a `page` (inches) with their
+# long x tick labels wrapped to the width of their cell's panel, as a single
+# plot wraps them (`.build_layout()`, VP-188): each plan whose widest label
+# overruns its tick budget gets the budget (`lay$xwrap_mm`, which the axis
+# drawer reads) and the wrapped label row's height (`lay$xlabels_h`, which
+# `.plot_bands()` reads). The panel widths come from the figure grid `glo`
+# inside the margin `m` (mm); plans whose labels fit are returned unchanged.
+.comp_wrap_x <- function(plans, glo, m, page) {
+  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
+  wu <- as_list(glo$widths)
+  hu <- as_list(glo$heights)
+  one <- .panel_mm(wu, hu, page[1], page[2], list(plot.margin = m))
+  if (!is.finite(one[["w"]])) {
+    return(plans)
+  }
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    rt <- pl$rt
+    el <- rt[["axis.text.x"]]
+    hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
+    if (
+      isTRUE(pl$lay$respect) ||
+        .is_blank(el) ||
+        !.axis_shows_labels(hsc) ||
+        !length(hsc$breaks) ||
+        .axis_rot(hsc, el) != 0 ||
+        (.axis_guide_of(hsc)$n.dodge %||% 1L) != 1L
+    ) {
+      next
+    }
+    w <- .null_weight(wu[[glo$map[[i]]$panel_col]]) * one[["w"]]
+    wrap <- .x_wrap_budget(hsc, w, .tick_natural_mm(hsc$labels, el))
+    if (!is.finite(wrap)) {
+      next
+    }
+    plans[[i]]$lay$xwrap_mm <- wrap
+    plans[[i]]$lay$xlabels_h <- .x_track_h(
+      rt,
+      hsc$labels,
+      rt[["axis.ticks.length"]],
+      0,
+      wrap
+    )
+  }
+  plans
 }
 
 # Spreadsheet-style alphabetic labels: A..Z, AA, AB, ... (bijective base-26), so

@@ -877,7 +877,11 @@ NULL
   } else {
     num <- as.numeric(raw)
     r <- suppressWarnings(range(num, finite = TRUE))
-    if (all(is.finite(r)) && !all(is.finite(tr$transform(r)))) {
+    # (a log or sqrt transform of a value it cannot map warns "NaNs
+    # produced"; the value is dropped here, and the marks report it)
+    if (
+      all(is.finite(r)) && !all(is.finite(suppressWarnings(tr$transform(r))))
+    ) {
       r <- suppressWarnings(range(
         num[is.finite(tr$transform(num))],
         finite = TRUE
@@ -962,8 +966,11 @@ NULL
   } else {
     trans_name <- .trans_name(scalespec)
     time_unit <- NULL
+    # A value the transform cannot map (< 0 on a sqrt or log axis) maps to
+    # NaN without base R's "NaNs produced": the compile's own "Removed n
+    # rows" warning reports the row (VP-186).
     tfun <- .oob_wrap(
-      function(v) tr$transform(as.numeric(v)),
+      function(v) suppressWarnings(tr$transform(as.numeric(v))),
       scalespec,
       user_lim,
       rng

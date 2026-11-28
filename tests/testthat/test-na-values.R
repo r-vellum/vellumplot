@@ -156,3 +156,93 @@ test_that("rows a transform or a censoring scale hides count in the warning (VP-
     scale_x_log10()
   expect_lte(length(removed(p)), 1L)
 })
+
+test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropped (VP-185)", {
+  # Under the default oob (and "keep") a row past the limits is drawn where it
+  # falls and the panel clips it, and it does not warn: the report counts it
+  # in `oob`, like a squished one, and only a censored row as dropped.
+  d <- data.frame(x = c(1, 2, 3, 4, 5.1), y = 1:5)
+  rep_of <- function(oob) {
+    p <- vplot(d) |>
+      mark_point(x = x, y = y) |>
+      scale_x_continuous(limits = c(0, 5), oob = oob)
+    spec_diagnose(p)$report
+  }
+  for (oob in list(NULL, "keep", "squish")) {
+    r <- rep_of(oob)
+    expect_identical(r$limits, 0L)
+    expect_identical(r$dropped, 0L)
+    expect_identical(r$oob, 1L)
+  }
+  r <- rep_of("censor")
+  expect_identical(r$limits, 1L)
+  expect_identical(r$oob, 0L)
+  # a bar past a y limit and a row both missing and out of range count once
+  b <- vplot(data.frame(k = c("a", "b", "c"), v = c(2, 4, 10))) |>
+    mark_bar(x = k, y = v) |>
+    scale_y_continuous(limits = c(0, 5))
+  expect_identical(spec_diagnose(b)$report$oob, 1L)
+  expect_identical(spec_diagnose(b)$report$dropped, 0L)
+  dn <- data.frame(x = c(1, NA, 3, 10), y = c(1, 2, NA, 4))
+  r <- spec_diagnose(
+    vplot(dn) |> mark_point(x = x, y = y) |> scale_x_continuous(limits = c(0, 5))
+  )$report
+  expect_identical(c(r$missing, r$limits, r$oob), c(2L, 0L, 1L))
+})
+
+test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
+  warnings_of <- function(p) {
+    w <- character(0)
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    w
+  }
+  # the rows the warnings count: "Removed n row(s)" from each warning
+  removed_n <- function(w) {
+    sum(as.integer(sub("^Removed (\\d+) rows?.*$", "\\1", grep("^Removed \\d+", w, value = TRUE))))
+  }
+  set.seed(1)
+  h <- data.frame(x = c(0, 0, 0, stats::rlnorm(30)), y = c(0, stats::rlnorm(32)))
+  cases <- list(
+    vplot(h) |> mark_histogram(x = x) |> scale_x_log10(),
+    vplot(h) |> mark_density(x = x) |> scale_x_log10(),
+    vplot(h) |> mark_freqpoly(x = x) |> scale_x_log10(),
+    vplot(h) |> mark_ecdf(x = x) |> scale_x_log10(),
+    vplot(h) |> mark_smooth(x = x, y = y) |> scale_y_log10(),
+    vplot(h) |> mark_hex(x = x, y = y) |> scale_x_log10(),
+    # an Inf the stat drops (its own warning) and a 0 the axis cannot map
+    vplot(data.frame(x = c(0, Inf, 1:20))) |>
+      mark_histogram(x = x) |>
+      scale_x_log10(),
+    # a censored row on a stat line, kept as a gap
+    vplot(data.frame(x = c(1:20, 100))) |>
+      mark_freqpoly(x = x) |>
+      scale_x_continuous(limits = c(0, 50), oob = "censor")
+  )
+  for (p in cases) {
+    w <- warnings_of(p)
+    expect_identical(
+      removed_n(w),
+      suppressWarnings(spec_diagnose(p))$report$dropped
+    )
+    # base R's "NaNs produced" from the transform no longer leaks
+    expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
+  }
+  # the warning names the constructor the layer came from
+  w <- warnings_of(cases[[1]])
+  expect_match(w, "mark_histogram()", fixed = TRUE, all = FALSE)
+  expect_match(warnings_of(cases[[3]]), "mark_freqpoly()", fixed = TRUE, all = FALSE)
+  # a row the stat leaves out itself (a group too small for a density) is
+  # not counted again, even when the axis cannot map it either
+  d <- data.frame(x = c(0, 1, 2, 3, 5), g = c("lone", "a", "a", "a", "a"))
+  w <- warnings_of(
+    vplot(d) |> mark_density(x = x, color = g) |> scale_x_log10()
+  )
+  expect_false(any(grepl("^Removed", w)))
+  expect_match(w, "Skipping lone", fixed = TRUE, all = FALSE)
+})

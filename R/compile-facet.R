@@ -387,8 +387,16 @@ NULL
     if (any(miss | cens)) {
       d <- d[!(miss | cens), , drop = FALSE]
       idx <- idx[!(miss | cens)]
+      unshown <- unshown[!(miss | cens)]
     }
     res <- .apply_position(.apply_stat(.resolve_layer(layer, d)))
+    # A row the stat leaves out itself is its stat's to report (VP-186).
+    if (length(res$stat_dropped) && any(unshown)) {
+      censored_rows <- setdiff(
+        censored_rows,
+        idx[intersect(which(unshown), res$stat_dropped)]
+      )
+    }
     res$graph_identity <- .edge_keys_by_row(res$graph_identity, idx)
     res$selgroup <- .realign_row_value(
       .selection_group_values(fsel, d),
@@ -549,9 +557,19 @@ NULL
 # `n_censored`, `layer`, `mark`) so an animation can collect the warnings of its
 # keyframes and give one per layer instead (`.removed_rows_tally()`, VP-150).
 # The `mark_*()` constructor a layer came from, for a message: its mark, but
-# "path" for `mark_path()`, an unsorted line (VP-170 review).
+# "path" for `mark_path()`, an unsorted line (VP-170 review), and the
+# constructor of a stat layer (`.STAT_FN`: "histogram" for a bar binned by
+# its stat, not "bar"), as the stat's own warning names it (VP-186).
 .layer_fn_mark <- function(layer) {
-  if (identical(layer@mark, "line") && isFALSE(layer@stat_params$sort)) {
+  stat <- layer@stat
+  if (stat %in% names(.STAT_FN)) {
+    fn <- if (identical(stat, "bin") && identical(layer@mark, "line")) {
+      "mark_freqpoly"
+    } else {
+      .STAT_FN[[stat]]
+    }
+    sub("^mark_", "", fn)
+  } else if (identical(layer@mark, "line") && isFALSE(layer@stat_params$sort)) {
     "path"
   } else {
     layer@mark

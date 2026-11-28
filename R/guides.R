@@ -225,6 +225,27 @@ guide_colorsteps <- guide_coloursteps
 #' the labels is measured with the dodging and rotation applied, so nothing is
 #' clipped. `guides(x = "none")` draws the axis without labels or ticks.
 #'
+#' @section Long and crowded labels:
+#' Unrotated, undodged x tick labels wider than the space between their ticks
+#' wrap onto several lines (an overlong word is hyphenated), keeping a small
+#' gap from their neighbours; the label row grows to hold them. A secondary x
+#' axis wraps the same way. Labels that cannot break (numbers, short single
+#' words) do not wrap. The wrapping is decided when the plot is compiled, from
+#' the width it is drawn at: its `width` ([vplot()], 6 inches by default) or,
+#' in a composition, its cell's share of the composition's width. A compiled
+#' scene is laid out once, so labels cannot re-wrap later for the size an
+#' image is shown at: set the `width` you render at. Free x scales and
+#' fixed-aspect, polar and marginal plots keep single-line labels; the cells
+#' of a composition nested in another one, whose size is not known when they
+#' are laid out, wrap to their plot's own `width` or not at all.
+#'
+#' When a panel is too short (or narrow) for its tick labels to fit end to
+#' end -- squeezed by long strips, a legend, or a small `height` -- they would
+#' pile up, so the ones that collide are left out, as `check.overlap = TRUE`
+#' does, and a panel smaller than a single label shows none. Labels that fit
+#' are always all drawn, and so are labels this guide staggers (`n.dodge`)
+#' or turns (`angle`).
+#'
 #' @param title The axis title, or `NULL` to keep the scale's.
 #' @param check.overlap If `TRUE`, leave out labels that would overlap one
 #'   already drawn, keeping the first, the last and then those in the middle

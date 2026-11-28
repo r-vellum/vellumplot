@@ -209,9 +209,11 @@ test_that("a left / right spacer narrows the x wrap budget", {
   w <- conv_mm(lay$widths)
   spacers <- w[1] + w[length(w)]
   expect_gt(spacers, 0)
+  # the distance between two ticks (the limits expanded by 2% a side) less
+  # the gap wrapped labels keep (VP-188)
   expect_equal(
     lay$xwrap_mm,
-    (p@width * 25.4 - spacers) / 4,
+    (p@width * 25.4 - spacers) / (3 * 1.04) - vellumplot:::.TICK_WRAP_GAP_MM,
     tolerance = 1e-6
   )
 })

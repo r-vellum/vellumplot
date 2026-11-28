@@ -555,16 +555,20 @@ scale_y_reverse <- function(plot, ...) {
 # repeats) (VP-179). A row outside the limits under the default `oob` (or
 # "keep") is drawn where it falls and the panel clips it; the limits are
 # expanded, so it often still shows, and it does not warn, as in ggplot2's
-# `oob_keep`. Only for the identity stat, on the marks that draw rows
-# (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`): a stat that reads the rows reports
-# its own drops.
+# `oob_keep`. Under the identity stat only on the marks that draw rows
+# (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`; layout and graph marks compute their
+# own positions). A stat layer (a histogram, density or smooth on a log axis)
+# counts its input rows the same way, as `spec_diagnose()` does (VP-186); the
+# rows its stat leaves out itself (a non-finite value, which it warns about,
+# or a group too small to summarise) are taken out again after the stat
+# (`.resolve_panel()`), so no row counts in two warnings.
 .unshown_position_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)
   if (
     !n ||
-      !identical(layer@stat, "identity") ||
-      !layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS)
+      (identical(layer@stat, "identity") &&
+        !layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS))
   ) {
     return(out)
   }

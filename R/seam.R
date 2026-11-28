@@ -642,7 +642,8 @@ NULL
         lay$x2labels_row,
         lay$panel_col[cc],
         hshared$sec,
-        rt
+        rt,
+        lay$x2wrap_mm %||% NA_real_
       )
     }
   }
@@ -864,8 +865,9 @@ NULL
 # one-plot composition that are aligned to this plot's panel area or plot area
 # (VP-127): `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
 # `page` is the size (inches, w / h) of the box the plot is drawn into when the
-# caller knows it and it is not the plot's own (a composition cell); it only
-# sizes the panel the mark emitters fit text to (`.mark_ctx$panel_mm`).
+# caller knows it and it is not the plot's own (a composition cell); it sizes
+# the panel the mark emitters fit text to (`.mark_ctx$panel_mm`), and its
+# width is the one tick labels, strips and title bands wrap to.
 .draw_plot <- function(
   scene,
   spec,
@@ -991,6 +993,13 @@ NULL
   warp_v <- function(sc) if (trans) .warp_scale(sc, tfy) else sc
   .check_coord_trans_marks(spec, co)
   .check_sec_axis_compat(spec, built, flip, polar, trans)
+  # Tick labels and strips wrap to the width of the box the plot is drawn
+  # into: a composition cell's, not the plot's own `width` (VP-188).
+  page_w <- if (length(page) == 2L && isTRUE(is.finite(page[1]))) {
+    page[1]
+  } else {
+    spec@width
+  }
   lay <- .build_layout(
     built,
     guides,
@@ -1000,7 +1009,7 @@ NULL
     co,
     spec@marginal,
     page_height = spec@height,
-    page_width = spec@width
+    page_width = page_w
   )
   # Legends beside (or above / below) each facet panel (`position = "panel"`)
   # that would leave the panels too narrow (or too short) on this page are
@@ -1030,7 +1039,7 @@ NULL
       co,
       spec@marginal,
       page_height = spec@height,
-      page_width = spec@width
+      page_width = page_w
     )
   }
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box

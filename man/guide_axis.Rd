@@ -75,6 +75,29 @@ integer multiples (ggplot2's \code{guide_axis_logticks()}). Use it on a
 \code{trans = "log10"} axis, or with \code{prescale.base = 10} on an axis whose data
 are already log10 values.
 }
+\section{Long and crowded labels}{
+
+Unrotated, undodged x tick labels wider than the space between their ticks
+wrap onto several lines (an overlong word is hyphenated), keeping a small
+gap from their neighbours; the label row grows to hold them. A secondary x
+axis wraps the same way. Labels that cannot break (numbers, short single
+words) do not wrap. The wrapping is decided when the plot is compiled, from
+the width it is drawn at: its \code{width} (\code{\link[=vplot]{vplot()}}, 6 inches by default) or,
+in a composition, its cell's share of the composition's width. A compiled
+scene is laid out once, so labels cannot re-wrap later for the size an
+image is shown at: set the \code{width} you render at. Free x scales and
+fixed-aspect, polar and marginal plots keep single-line labels; the cells
+of a composition nested in another one, whose size is not known when they
+are laid out, wrap to their plot's own \code{width} or not at all.
+
+When a panel is too short (or narrow) for its tick labels to fit end to
+end -- squeezed by long strips, a legend, or a small \code{height} -- they would
+pile up, so the ones that collide are left out, as \code{check.overlap = TRUE}
+does, and a panel smaller than a single label shows none. Labels that fit
+are always all drawn, and so are labels this guide staggers (\code{n.dodge})
+or turns (\code{angle}).
+}
+
 \examples{
 cars <- data.frame(model = rownames(mtcars), mpg = mtcars$mpg)
 vplot(cars) |>

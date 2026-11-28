@@ -46,6 +46,59 @@
 
 ## Bug fixes
 
+* `spec_diagnose()` no longer reports rows outside a position scale's limits
+  as dropped when the scale keeps them (the default `oob`, or `"keep"`):
+  they are drawn where they fall and clipped by the panel, the limits
+  expanded, so they often still show, and the compile does not warn about
+  them. The report now counts them in `oob` (outside the limits but drawn),
+  as it counts a squished position; only a censored row counts under
+  `limits`. The report and the "Removed n rows" warning now agree here too
+  (VP-185).
+
+* Statistical layers now warn about the rows `spec_diagnose()` counts. A
+  histogram, density, frequency polygon, ECDF, smooth or hex layer on a log
+  axis with zeros (or values a censoring `oob` removes from a line) drew
+  without a word while the report counted the rows; the layer now gives the
+  "Removed n rows containing missing values or values outside the scale
+  range" warning, as an identity layer does. Rows the statistic leaves out
+  itself (an infinite value, a group too small for a density) keep only the
+  statistic's own warning, so no row counts twice. The warning names the
+  constructor the layer came from (`mark_histogram()`, not `mark_bar()`),
+  and base R's "NaNs produced" from mapping a negative value on a log or
+  square-root axis no longer leaks out beside it (VP-186).
+
+* The documentation of `facet_wrap()` and `guide_axis()` now says when long
+  strip and tick labels wrap: the compile decides from the width the plot
+  is drawn at (its `width`, or its cell's share of a composition), since a
+  compiled scene is laid out once and cannot grow its strips for the size
+  an image is later shown at. Rich labels, rotated row strips,
+  `strip.clip = "off"` and strips that would take more than a quarter of
+  the height never wrap (VP-187).
+
+* Long x tick labels now wrap in more places. A secondary x axis
+  (`sec.axis`) wraps its labels as the primary axis does; before they ran
+  into each other. The cells of an aligned composition (`hconcat()`,
+  `vconcat()`, `concat()`) wrap theirs to their own panel width; before
+  they never wrapped. A cell laid out on its own (a faceted one, say) wraps
+  its labels and strips to its cell's width rather than to the plot's own
+  `width`, which differ when the composition sets its `width`. The wrap
+  budget is now the distance between neighbouring ticks (less than the
+  panel width over the tick count on a continuous axis) less a 1.5 mm gap,
+  so wrapped labels no longer touch. Labels that cannot break (numbers,
+  short single words) no longer go through the wrapping, which did nothing
+  for them (VP-188).
+
+* Tick labels no longer pile up on a panel too small for them, such as the
+  panels of many facet rows on a short page, which strips, titles or a
+  legend squeeze to nearly nothing. When a row of labels needs more room
+  than the whole panel gives, the ones that collide are left out, as
+  `guide_axis(check.overlap = TRUE)` does (the first, the last, then the
+  middle are kept), and a panel smaller than a single label shows none. The
+  plot is drawn rather than warned about, since the labels left out could
+  not be read anyway. Labels that fit end to end are all drawn as before,
+  and so are labels `guide_axis()` staggers (`n.dodge`) or turns (`angle`)
+  (VP-189).
+
 * The collected legend of a composition laid out cell by cell now sits
   `panel.spacing` from the cells, as in the aligned layout. Before, a top
   or bottom legend touched the cells (about 6 px closer than in an aligned

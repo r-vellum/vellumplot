@@ -360,3 +360,120 @@ test_that(".panel_mm() shares the free space by null weight and respects aspect"
   expect_identical(vellumplot:::.null_weight(vellum::vl_unit(2.5, "null")), 2.5)
   expect_identical(vellumplot:::.null_weight(vellum::vl_unit(2, "mm")), 0)
 })
+
+# The wrap budget an `.axis_text_grob()` call positioned at a break got (the
+# drawn labels, not measurement calls), by axis viewport.
+drawn_wrap <- function(p) {
+  out <- numeric(0)
+  orig <- vellumplot:::.axis_text_grob
+  testthat::with_mocked_bindings(
+    vellum::as_vellum_scene(p),
+    .axis_text_grob = function(
+      label,
+      el,
+      just,
+      x = vellum::vl_unit(0.5, "npc"),
+      y = vellum::vl_unit(0.5, "npc"),
+      rot = 0,
+      wrap_mm = NA_real_
+    ) {
+      if (grepl("native", format(x), fixed = TRUE)) {
+        out <<- c(out, wrap_mm)
+      }
+      orig(label, el, just, x = x, y = y, rot = rot, wrap_mm = wrap_mm)
+    },
+    .package = "vellumplot"
+  )
+  out
+}
+
+test_that("the wrap budget keeps a gap between neighbouring labels (VP-188)", {
+  kw <- paste0("Pneu mono ultra micro scopi ", letters[1:12], "vol cano")
+  d <- data.frame(k = factor(kw, levels = kw), v = 1:12)
+  p <- vplot(d, width = 8, height = 4) |> mark_bar(x = k, y = v)
+  lay <- layout_of(p)
+  expect_true(is.finite(lay$xwrap_mm))
+  # the distance between two ticks, in mm on the laid-out panel
+  sc <- vellumplot:::.build_panels(p)$scales$x
+  panel_mm <- vellumplot:::.lay_panel_mm(lay, c(8, 4), vellumplot:::.resolve_theme(vellumplot:::.theme_default()))[["w"]]
+  step <- panel_mm / abs(diff(range(sc$domain)))
+  expect_equal(lay$xwrap_mm, step - vellumplot:::.TICK_WRAP_GAP_MM, tolerance = 0.05)
+  # numbers cannot break, so they do not wrap
+  q <- vplot(data.frame(x = c(1e6, 5e6), y = 1:2), width = 2.5, height = 2) |>
+    mark_point(x = x, y = y)
+  expect_false(is.finite(layout_of(q)$xwrap_mm))
+})
+
+test_that("secondary x axes and composition cells wrap their labels (VP-188)", {
+  labs3 <- c("A long label for tick one", "Another long label two", "Third long label")
+  p <- vplot(data.frame(x = 1:3, y = 1:3), width = 3, height = 3) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(breaks = 1:3, labels = labs3, sec.axis = dup_axis())
+  lay <- layout_of(p)
+  expect_true(is.finite(lay$x2wrap_mm))
+  w <- drawn_wrap(p)
+  expect_length(w, 6L)
+  expect_true(all(is.finite(w)))
+  # the secondary row grows to its wrapped labels, like the primary one
+  expect_equal(
+    vellum::vl_convert(lay$heights[lay$x2labels_row], "mm"),
+    vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm"),
+    tolerance = 0.5
+  )
+  # an aligned composition's cells wrap to their own panel width
+  kw <- paste0("Pneu mono ultra micro scopi ", letters[1:6], "vol cano")
+  b <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:6), width = 4, height = 3) |>
+    mark_bar(x = k, y = v)
+  wc <- drawn_wrap(hconcat(b, b))
+  expect_length(wc, 12L)
+  expect_true(all(is.finite(wc)))
+  # labels that fit stay on one line
+  f <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_true(all(is.na(drawn_wrap(hconcat(f, f)))))
+})
+
+test_that("a composition cell wraps to its cell's width, not the plot's own (VP-188)", {
+  lab <- paste("A rather long facet label number", 1:3)
+  p <- vplot(data.frame(x = 1:3, y = 1:3, g = lab), width = 9, height = 3) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g)
+  widths <- numeric(0)
+  orig <- vellumplot:::.build_layout
+  testthat::with_mocked_bindings(
+    vellum::as_vellum_scene(hconcat(p, p, width = 8, height = 3)),
+    .build_layout = function(..., page_width = NULL) {
+      widths <<- c(widths, page_width %||% NA_real_)
+      orig(..., page_width = page_width)
+    },
+    .package = "vellumplot"
+  )
+  expect_true(all(widths[!is.na(widths)] == 4))
+})
+
+test_that("labels of a panel too small for them are thinned (VP-189)", {
+  # six facet rows on a short page squeeze the panels away: their y labels
+  # piled up on one spot; now none is drawn
+  short <- vplot(mtcars, width = 4, height = 1.6) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~carb, ncol = 1)
+  lay <- layout_of(short)
+  expect_false(any(lay$y_keep))
+  expect_length(axis_text(short, "y")$label, 0L)
+  # labels needing more than the panel's height are thinned by the overlap
+  # rule, keeping the first and the last
+  dense <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(breaks = 10:35)
+  keep <- layout_of(dense)$y_keep
+  expect_true(any(keep) && !all(keep))
+  expect_true(keep[1] && keep[length(keep)])
+  # numbers too wide for narrow panels are thinned on x too
+  narrow <- vplot(mtcars, width = 3, height = 3) |>
+    mark_point(x = wt * 1e5, y = mpg) |>
+    facet_wrap(~carb, nrow = 1)
+  expect_false(is.null(layout_of(narrow)$x_keep))
+  # labels that fit are all kept, without a mask
+  ok <- layout_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  expect_null(ok$y_keep)
+  expect_null(ok$x_keep)
+})
