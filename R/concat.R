@@ -1055,14 +1055,20 @@ compose_annotation <- function(
 # composition, which drops them, as in the aligned path, nor when it gives
 # them up itself), all it pooled (`pooled`), and whether any collected cell is
 # interactive (its legend swatches are then keyed).
-.comp_collect_independent <- function(comp, rt0) {
+.comp_collect_independent <- function(comp, rt0, up = FALSE) {
   out <- list(
     comp = comp,
     figguides = list(),
     pooled = list(),
     interactive = FALSE
   )
-  if (!identical(comp@guides, "collect") || length(comp@plots) < 2L) {
+  # A composition that gave its legend up was collected by its parent
+  # (`.comp_collect_up()`), its cells already marked: nothing to redo.
+  if (
+    !identical(comp@guides, "collect") ||
+      length(comp@plots) < 2L ||
+      isTRUE(attr(comp, "vp_collect_up"))
+  ) {
     return(out)
   }
   pooled <- list()
@@ -1083,11 +1089,11 @@ compose_annotation <- function(
   for (i in seq_along(plots)) {
     p <- plots[[i]]
     if (S7::S7_inherits(p, PlotComposition)) {
-      up <- .comp_collect_up(p)
-      if (!is.null(up)) {
-        pool(up$guides)
-        plots[[i]] <- up$comp
-        out$interactive <- out$interactive || up$interactive
+      nested <- .comp_collect_up(p)
+      if (!is.null(nested)) {
+        pool(nested$guides)
+        plots[[i]] <- nested$comp
+        out$interactive <- out$interactive || nested$interactive
       }
       next
     }
@@ -1110,10 +1116,7 @@ compose_annotation <- function(
   if (!length(pooled)) {
     return(out)
   }
-  if (
-    !isTRUE(attr(comp, "vp_collect_up")) &&
-      !identical(.fig_legend_side(rt0), "none")
-  ) {
+  if (!up && !identical(.fig_legend_side(rt0), "none")) {
     out$figguides <- pooled
   }
   out
@@ -1125,18 +1128,27 @@ compose_annotation <- function(
 # draws no legend band of its own, its cells still leaving the collected
 # guides out), the guides it collected, and whether a collected cell is
 # interactive. An aligned one pools its cells' outside legends as
-# `.draw_composition()` would (`.pool_guides()`); an independent one as
-# `.comp_collect_independent()` does, its own nested compositions included.
+# `.draw_composition()` would (`.pool_guides()`), and keeps the plans it made
+# for it to reuse (attribute `vp_plans`); an independent one pools as
+# `.comp_collect_independent()` does, its own nested compositions included,
+# and its cells are marked here once. One whose own theme drops its legend
+# (`legend.position = "none"`) gives up no guides: the outer legend leaves
+# them out, as the nested one would have.
 .comp_collect_up <- function(comp) {
   if (!identical(comp@guides, "collect") || length(comp@plots) < 2L) {
     return(NULL)
   }
-  attr(comp, "vp_collect_up") <- TRUE
+  shown <- !identical(
+    .fig_legend_side(.resolve_theme(.comp_figure_theme(comp))),
+    "none"
+  )
   if (.comp_alignable(comp)) {
     plans <- lapply(comp@plots, .plan_plot)
+    attr(comp, "vp_plans") <- plans
+    attr(comp, "vp_collect_up") <- TRUE
     return(list(
       comp = comp,
-      guides = .pool_guides(plans),
+      guides = if (shown) .pool_guides(plans) else list(),
       interactive = any(vapply(
         plans,
         function(pl) .spec_interactive(pl$spec),
@@ -1144,9 +1156,14 @@ compose_annotation <- function(
       ))
     ))
   }
-  # (the side test never runs: a composition giving its guides up shows none)
-  col <- .comp_collect_independent(comp, list())
-  list(comp = col$comp, guides = col$pooled, interactive = col$interactive)
+  # (no side test: a composition giving its guides up draws none)
+  col <- .comp_collect_independent(comp, list(), up = TRUE)
+  attr(col$comp, "vp_collect_up") <- TRUE
+  list(
+    comp = col$comp,
+    guides = if (shown) col$pooled else list(),
+    interactive = col$interactive
+  )
 }
 
 # A cell's own plot margin on the side of a figure band is dropped: above /

@@ -688,7 +688,9 @@ NULL
 # top-level composition); a nested one is drawn into a cell of unknown size.
 .draw_composition <- function(scene, comp, page = NULL) {
   collect <- identical(comp@guides, "collect")
-  plans <- lapply(comp@plots, .plan_plot)
+  # (a nested composition whose legend its parent collected keeps the plans
+  # made for that, `.comp_collect_up()`)
+  plans <- attr(comp, "vp_plans") %||% lapply(comp@plots, .plan_plot)
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
   # gap, tags) honours a theme set on the composition (compose_annotation(theme=)),
   # else the first themed sub-plot's (see `.comp_figure_theme()`). Sub-plots

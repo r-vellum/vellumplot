@@ -402,11 +402,13 @@
   scope when a cell or another inset uses the same tag
   (`"cell-2:inset-1:s:color"`), as two cells' do (VP-192).
 
-* A plot that declares a selection, filter or scale bind but no `data_id`
-  or `tooltip` (say, just `select_point()`) now keys its legend swatches,
-  and its marks carry their legend series. Before, the marks were keyed but
-  the swatches were not, so clicking the legend did nothing in
-  vellumwidget (VP-193).
+* A plot that declares a selection, filter or scale bind, or a layer with a
+  `condition()`, but no `data_id` or `tooltip` (say, just `select_point()`)
+  now keys its legend swatches, and its marks carry their legend series.
+  Before, the marks were keyed but the swatches were not, so clicking the
+  legend did nothing in vellumwidget; and a cell keyed only by a condition
+  on another cell's selection kept its marks out of a collected legend's
+  series (VP-193).
 
 * A nested composition that collects its legend (`guides = "collect"`, the
   default) now hands that legend to an enclosing composition that collects
@@ -414,9 +416,10 @@
   p)` drew the same legend twice: once beside the nested row and once for
   the whole figure. The outer legend now pools the nested guides with its
   own cells', and the nested composition draws no legend band. A nested
-  composition with `guides = "keep"` keeps its cells' legends, and an outer
+  composition with `guides = "keep"` keeps its cells' legends, an outer
   composition with `guides = "keep"` leaves each nested one its own collected
-  legend (VP-194).
+  legend, and a nested composition with `legend.position = "none"` adds
+  nothing to the outer legend (VP-194).
 
 ## Documentation
 

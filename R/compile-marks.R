@@ -1193,12 +1193,12 @@ NULL
       .mark_ctx$data_id <- dk$key
       default_join <- dk$join
       default_cross <- dk$cross
-      # A layer keyed for a plot-level selection, filter or bind joins its
-      # legend's series too, as its keyed swatches expect
-      # (`.spec_interactive()`, VP-193).
+      # A layer keyed for a plot-level selection, filter or bind, or by its
+      # own conditions, joins its legend's series too, as its keyed swatches
+      # expect (`.spec_interactive()`, VP-193).
       if (
         is.null(.mark_ctx$legend) &&
-          isTRUE(.mark_ctx$plot_interactive) &&
+          (isTRUE(.mark_ctx$plot_interactive) || length(L$conditions)) &&
           !isTRUE(L$annotation)
       ) {
         .mark_ctx$legend <- .legend_membership(L, scales)
