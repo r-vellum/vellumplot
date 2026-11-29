@@ -276,7 +276,8 @@ test_that("glow() and shadow() now apply to text marks (real blur)", {
 test_that("a sharp outline() is still rejected on a text mark", {
   td <- data.frame(x = 1, y = 1, lab = "x")
   expect_error(
-    vplot(td) |> mark_text(x = x, y = y, label = lab, effects = list(outline())),
+    vplot(td) |>
+      mark_text(x = x, y = y, label = lab, effects = list(outline())),
     "outline"
   )
 })

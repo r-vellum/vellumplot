@@ -308,7 +308,9 @@ scale_fill_binned <- function(
   na_value = "grey80",
   name = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_fill_binned"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_fill_binned"))
+  }
   .binned_scale(plot, "fill", style, n, breaks, palette, labels, na_value, name)
 }
 
@@ -324,7 +326,9 @@ scale_color_binned <- function(
   na_value = "grey80",
   name = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_color_binned"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_color_binned"))
+  }
   .binned_scale(
     plot,
     "color",
@@ -805,7 +809,9 @@ scale_x_binned <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_x_binned"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_x_binned"))
+  }
   .binned_position_scale(plot, "x", style, n, breaks, labels, name, guide)
 }
 
@@ -820,7 +826,9 @@ scale_y_binned <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_y_binned"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_y_binned"))
+  }
   .binned_position_scale(plot, "y", style, n, breaks, labels, name, guide)
 }
 

@@ -702,7 +702,13 @@ NULL
       out$rows[[b]] <- r
       if (default_tt) {
         out$elem[[b]] <- list(
-          tooltip = paste0(root, " \u2192 ", vname(leaf), ": ", lab(fm$carried[i]))
+          tooltip = paste0(
+            root,
+            " \u2192 ",
+            vname(leaf),
+            ": ",
+            lab(fm$carried[i])
+          )
         )
       }
       next

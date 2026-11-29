@@ -60,7 +60,10 @@ if (!requireNamespace("sf", quietly = TRUE)) {
     coord_sf(crs = 5070, graticule = TRUE) |>
     mark_scalebar(unit = "km", position = "bottomleft") |>
     mark_compass(position = "topright") |>
-    labs(title = "Decorated map (graticule, scale bar, compass)", fill = "BIR74") |>
+    labs(
+      title = "Decorated map (graticule, scale bar, compass)",
+      fill = "BIR74"
+    ) |>
     render_plot(file.path(outdir, "18-decorations.png"))
 
   message("18-spatial-maps: wrote 5 figures to ", outdir)

@@ -7,7 +7,9 @@ base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 test_that("mark_rule(x =, y =) draws the same rules as the intercepts", {
   expect_identical(
     scene_digest(base |> mark_rule(x = 3) |> mark_rule(y = 20)),
-    scene_digest(base |> mark_rule(xintercept = 3) |> mark_rule(yintercept = 20))
+    scene_digest(
+      base |> mark_rule(xintercept = 3) |> mark_rule(yintercept = 20)
+    )
   )
   # A mapped `y` gives one rule per row, as a mapped `yintercept` does.
   h <- data.frame(m = c(15, 25))
@@ -44,10 +46,15 @@ test_that("from_spec() and Vega-Lite rules read x as the intercept (VP-156)", {
     prov <- suppressWarnings(plot_provenance(p))
     length(Filter(function(e) e$mark == "rule" && e$kind == "mark", prov))
   }
-  spec <- list(layers = list(
-    list(mark = "point", encoding = list(x = list(field = "wt"), y = list(field = "mpg"))),
-    list(mark = "rule", encoding = list(x = list(expr = "3")))
-  ))
+  spec <- list(
+    layers = list(
+      list(
+        mark = "point",
+        encoding = list(x = list(field = "wt"), y = list(field = "mpg"))
+      ),
+      list(mark = "rule", encoding = list(x = list(expr = "3")))
+    )
+  )
   p <- from_spec(spec, data = mtcars)
   expect_named(c(p@layers[[2]]@encoding, p@layers[[2]]@params), "xintercept")
   expect_identical(nrule(p), 1L)
@@ -55,14 +62,23 @@ test_that("from_spec() and Vega-Lite rules read x as the intercept (VP-156)", {
   vl <- list(
     data = list(values = lapply(1:3, function(i) list(a = i, b = i))),
     layer = list(
-      list(mark = "point", encoding = list(
-        x = list(field = "a", type = "quantitative"),
-        y = list(field = "b", type = "quantitative")
-      )),
-      list(mark = "rule", encoding = list(x = list(field = "a", type = "quantitative")))
+      list(
+        mark = "point",
+        encoding = list(
+          x = list(field = "a", type = "quantitative"),
+          y = list(field = "b", type = "quantitative")
+        )
+      ),
+      list(
+        mark = "rule",
+        encoding = list(x = list(field = "a", type = "quantitative"))
+      )
     )
   )
-  p3 <- spec_from_vegalite(as.character(jsonlite::toJSON(vl, auto_unbox = TRUE)))
+  p3 <- spec_from_vegalite(as.character(jsonlite::toJSON(
+    vl,
+    auto_unbox = TRUE
+  )))
   expect_identical(nrule(p3), 1L)
 })
 
@@ -94,7 +110,9 @@ test_that("rules alone draw over an empty cross axis (VP-173)", {
   expect_equal(range(built$scales$x$breaks), c(1, 4))
   # The same for horizontal rules, and for constant intercepts.
   expect_no_error(vellum::as_vellum_scene(vplot(d) |> mark_rule(y = v)))
-  expect_no_error(vellum::as_vellum_scene(vplot(d) |> mark_rule(xintercept = 2)))
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(d) |> mark_rule(xintercept = 2)
+  ))
   # Faceted, with free scales too.
   df <- data.frame(v = c(1, 3, 4), f = c("a", "b", "b"))
   expect_no_error(vellum::as_vellum_scene(

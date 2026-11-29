@@ -6,7 +6,11 @@
 .xlabels <- function(p) vellumplot:::.build_panels(p)$scales$x$labels
 
 hr <- data.frame(
-  t = seq(as.POSIXct("2024-03-01 00:00", tz = "UTC"), by = "10 min", length.out = 100),
+  t = seq(
+    as.POSIXct("2024-03-01 00:00", tz = "UTC"),
+    by = "10 min",
+    length.out = 100
+  ),
   v = cos(seq_len(100) / 8)
 )
 hours <- function(width = 2.5) {
@@ -37,7 +41,9 @@ test_that("rotated and dodged labels allow denser date breaks (VP-101)", {
 })
 
 test_that("a wide legend narrows the panel the date labels must fit (VP-101)", {
-  m <- data.frame(d = seq(as.Date("2024-01-01"), as.Date("2024-06-30"), by = "day"))
+  m <- data.frame(
+    d = seq(as.Date("2024-01-01"), as.Date("2024-06-30"), by = "day")
+  )
   m$v <- sin(seq_len(nrow(m)) / 9)
   m$g <- rep(c("a rather long legend label", "b"), length.out = nrow(m))
   p <- vplot(m, width = 4, height = 2.5) |> mark_line(x = d, y = v)
@@ -56,7 +62,11 @@ test_that("a wide legend narrows the panel the date labels must fit (VP-101)", {
 })
 
 test_that("the panel estimate matches the laid-out panel (VP-101)", {
-  d <- data.frame(d = as.Date("2000-01-01") + 0:99, v = 1:100, g = c("long label", "b"))
+  d <- data.frame(
+    d = as.Date("2000-01-01") + 0:99,
+    v = 1:100,
+    g = c("long label", "b")
+  )
   p <- vplot(d, width = 5, height = 3) |> mark_line(x = d, y = v, color = g)
   b <- vellumplot:::.build_panels(p)
   ctx <- vellumplot:::.axis_fit_ctx(p, b$scales, list(title = list()))
@@ -80,7 +90,10 @@ test_that("label clearance follows the rotation", {
 
 test_that("a date axis keeps two labels when no breaks fit (VP-102)", {
   d <- data.frame(
-    d = rep(seq(as.Date("2000-01-01"), as.Date("2019-12-31"), length.out = 80), 2),
+    d = rep(
+      seq(as.Date("2000-01-01"), as.Date("2019-12-31"), length.out = 80),
+      2
+    ),
     g = rep(c("a long legend label", "b"), each = 80)
   )
   d$v <- sin(seq_len(160) / 7) + rep(c(0, 2), each = 80)
@@ -111,7 +124,16 @@ test_that("each neighbour pair needs only its mean label width (VP-110)", {
   ww <- wmm("WWWWWW")
   gap <- vellumplot:::.LABEL_GAP_MM
   fits <- function(len, ...) {
-    vellumplot:::.labels_fit(0:2, labs, c(0, 2), len, element_text(size = 8.8), 0, TRUE, ...)
+    vellumplot:::.labels_fit(
+      0:2,
+      labs,
+      c(0, 2),
+      len,
+      element_text(size = 8.8),
+      0,
+      TRUE,
+      ...
+    )
   }
   # neighbours one unit apart: a pair needs (wn + ww) / 2 + gap, not ww + gap
   pair <- (wn + ww) / 2 + gap

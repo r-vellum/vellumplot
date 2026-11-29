@@ -44,7 +44,11 @@ dark_brand <- c(
 
 # A fake Quarto execute-info file, shaped like Quarto 1.9's: the resolved
 # brand sits in format$render$brand$light|dark$processedData.
-local_execute_info <- function(brand = NULL, metadata = list(), env = parent.frame()) {
+local_execute_info <- function(
+  brand = NULL,
+  metadata = list(),
+  env = parent.frame()
+) {
   skip_if_not_installed("jsonlite")
   path <- local_tempfile(fileext = ".json", .local_envir = env)
   render <- list(`keep-md` = FALSE)
@@ -153,7 +157,11 @@ test_that("the palette follows color.palette order, unnamed and padded", {
   r <- p |> scale_color_discrete(palette = "Blues")
   expect_false(identical(train_brand(r)$color$map("4"), "#1f3b5a"))
   # palette = FALSE keeps the default
-  expect_null(theme_brand(pts(), local_brand(palette_brand), palette = FALSE)@theme[["palette"]])
+  expect_null(theme_brand(
+    pts(),
+    local_brand(palette_brand),
+    palette = FALSE
+  )@theme[["palette"]])
 })
 
 test_that("without color.palette the palette is the distinct theme colours", {
@@ -272,8 +280,14 @@ test_that("theme_brand validates its arguments", {
 test_that("light and dark brands: mode picks one", {
   skip_if_not_installed("brand.yml")
   local_brand_state()
-  both <- list(light = local_brand(palette_brand), dark = local_brand(dark_brand))
-  expect_identical(theme_brand(pts(), both)@theme$plot.background@fill, "#fffdf7")
+  both <- list(
+    light = local_brand(palette_brand),
+    dark = local_brand(dark_brand)
+  )
+  expect_identical(
+    theme_brand(pts(), both)@theme$plot.background@fill,
+    "#fffdf7"
+  )
   expect_identical(
     theme_brand(pts(), both, mode = "dark")@theme$plot.background@fill,
     "#111111"
@@ -349,7 +363,10 @@ test_that("options(vellumplot.brand) themes unthemed plots, once-informed", {
   skip_if_not_installed("brand.yml")
   local_brand_state()
   path <- local_brand(palette_brand)
-  withr::local_options(vellumplot.brand = path, rlib_message_verbosity = "verbose")
+  withr::local_options(
+    vellumplot.brand = path,
+    rlib_message_verbosity = "verbose"
+  )
   expect_message(th <- vellumplot:::.theme_of(pts()), "_brand.yml")
   expect_identical(th$plot.background@fill, "#fffdf7")
   # the palette and the sketch default go through the same resolver
@@ -386,7 +403,9 @@ test_that("theme() on an unthemed plot resolves the brand at compile time (VP-13
   local_brand_state()
   path <- local_brand(palette_brand)
   bg <- function(p) {
-    suppressMessages(vellumplot:::.resolve_theme(p@theme))[["plot.background"]]@fill
+    suppressMessages(vellumplot:::.resolve_theme(p@theme))[[
+      "plot.background"
+    ]]@fill
   }
   # built with the option off, compiled with it on: the brand applies
   withr::with_options(list(vellumplot.brand = NULL), {
@@ -405,7 +424,10 @@ test_that("theme() on an unthemed plot resolves the brand at compile time (VP-13
       suppressMessages(train_brand(off))$color$map("4"),
       "#1f3b5a"
     )
-    expect_identical(suppressMessages(vellumplot:::.theme_of(off))$legend.position, "none")
+    expect_identical(
+      suppressMessages(vellumplot:::.theme_of(off))$legend.position,
+      "none"
+    )
     # built with the option on ...
     on <- pts() |> theme(legend.position = "bottom")
   })
@@ -430,7 +452,9 @@ test_that("theme() on an unthemed plot resolves the brand at compile time (VP-13
   withr::with_options(list(vellumplot.brand = path), {
     expect_identical(bg(st), "#fffdf7")
     expect_identical(
-      suppressMessages(vellumplot:::.resolve_theme(st@theme))[["panel.background"]]@fill,
+      suppressMessages(vellumplot:::.resolve_theme(st@theme))[[
+        "panel.background"
+      ]]@fill,
       "red"
     )
   })
@@ -474,10 +498,12 @@ test_that("option TRUE finds the brand: Quarto first, then a file", {
   withr::local_dir(dirname(local_brand(palette_brand)))
   th <- suppressMessages(vellumplot:::.theme_of(pts()))
   expect_identical(th$plot.background@fill, "#fffdf7")
-  ei <- local_execute_info(list(light = quarto_entry(list(
-    foreground = "#eeeeee",
-    background = "#111111"
-  ))))
+  ei <- local_execute_info(list(
+    light = quarto_entry(list(
+      foreground = "#eeeeee",
+      background = "#111111"
+    ))
+  ))
   withr::local_envvar(QUARTO_EXECUTE_INFO = ei)
   th <- suppressMessages(vellumplot:::.theme_of(pts()))
   expect_identical(th$plot.background@fill, "#111111")
@@ -570,10 +596,12 @@ test_that("unexpected execute-info JSON never breaks a plot", {
 
 test_that("mode = 'dark' under Quarto with only a light brand warns", {
   local_brand_state()
-  ei <- local_execute_info(list(light = quarto_entry(list(
-    foreground = "#1f3b5a",
-    background = "#fffdf7"
-  ))))
+  ei <- local_execute_info(list(
+    light = quarto_entry(list(
+      foreground = "#1f3b5a",
+      background = "#fffdf7"
+    ))
+  ))
   withr::local_envvar(QUARTO_EXECUTE_INFO = ei)
   expect_warning(p <- theme_brand(pts(), mode = "dark"), "no \"dark\" brand")
   expect_identical(p@theme$plot.background@fill, "#fffdf7")
@@ -650,7 +678,15 @@ test_that("brand weights map to text and headings", {
 
 test_that("a weighted title draws in that face", {
   sf <- systemfonts::system_fonts()
-  fams <- c("Helvetica Neue", "Inter", "Lato", "Roboto", "Open Sans", "Noto Sans", "DejaVu Sans")
+  fams <- c(
+    "Helvetica Neue",
+    "Inter",
+    "Lato",
+    "Roboto",
+    "Open Sans",
+    "Noto Sans",
+    "DejaVu Sans"
+  )
   fam <- Find(
     function(f) {
       w <- as.character(sf$weight[sf$family == f & !sf$italic])
@@ -696,7 +732,12 @@ test_that("an explicit bold face is at least 700 over an inherited weight", {
 test_that("small text keeps at least a regular weight under a light brand", {
   skip_if_not_installed("brand.yml")
   local_brand_state()
-  path <- local_brand(c(keys_brand, "typography:", "  base:", "    weight: 300"))
+  path <- local_brand(c(
+    keys_brand,
+    "typography:",
+    "  base:",
+    "    weight: 300"
+  ))
   rt <- vellumplot:::.resolve_theme(theme_brand(pts(), path)@theme)
   expect_identical(rt$axis.title.x@weight, 400L)
   expect_identical(rt$axis.title.y@weight, 400L)
@@ -704,7 +745,12 @@ test_that("small text keeps at least a regular weight under a light brand", {
   expect_identical(rt$axis.text.x@weight, 400L)
   expect_identical(rt$legend.text@weight, 400L)
   expect_identical(rt$plot.caption@weight, 400L)
-  heavy <- local_brand(c(keys_brand, "typography:", "  base:", "    weight: 500"))
+  heavy <- local_brand(c(
+    keys_brand,
+    "typography:",
+    "  base:",
+    "    weight: 500"
+  ))
   rt <- vellumplot:::.resolve_theme(theme_brand(pts(), heavy)@theme)
   expect_identical(rt$axis.text.x@weight, 500L)
 })

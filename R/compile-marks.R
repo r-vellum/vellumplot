@@ -159,7 +159,13 @@ NULL
 # animation's record of how its frame-variable title bands were drawn
 # (`.draw_band()`, VP-82), its group sizes per state (VP-87) and its
 # templated data labels (VP-93).
-.MARK_CTX_SHARED <- c("provenance", "seq", "anim_bands", "anim_counts", "anim_labels")
+.MARK_CTX_SHARED <- c(
+  "provenance",
+  "seq",
+  "anim_bands",
+  "anim_counts",
+  "anim_labels"
+)
 
 # Snapshot / restore the per-plot context around a nested `.draw_plot()` (an
 # inset sub-plot drawn from inside an outer layer). Restoring removes fields the
@@ -334,7 +340,10 @@ NULL
     }
     if (!is.null(elem)) {
       grob@keys <- elem$key %||% grob@keys
-      for (f in intersect(names(elem), c("tooltip", "source", "target", "join"))) {
+      for (f in intersect(
+        names(elem),
+        c("tooltip", "source", "target", "join")
+      )) {
         if (!is.null(m) && (f == "tooltip" || f %in% names(m))) {
           m[[f]] <- elem[[f]]
         }
@@ -448,9 +457,7 @@ NULL
 .mark_panel_id <- function() {
   pn <- .mark_ctx$panel
   cell <- .plot_panel_prefix()
-  if (
-    is.null(pn) || is.na(pn) || is.null(cell) || !startsWith(pn, "panel-")
-  ) {
+  if (is.null(pn) || is.na(pn) || is.null(cell) || !startsWith(pn, "panel-")) {
     return(pn)
   }
   .cell_panel_name(pn, cell)

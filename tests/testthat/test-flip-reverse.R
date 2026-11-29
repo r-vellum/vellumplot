@@ -5,7 +5,9 @@
   sc <- vellum::as_vellum_scene(p)
   walk <- function(node, acc) {
     if (S7::S7_inherits(node, vellum:::gtree)) {
-      for (ch in node@children) acc <- walk(ch, acc)
+      for (ch in node@children) {
+        acc <- walk(ch, acc)
+      }
     } else if (S7::S7_inherits(node, vellum:::grob_text)) {
       acc <- c(acc, list(node))
     }
@@ -61,7 +63,10 @@ test_that("a positive nudge points toward larger values on a reversed axis", {
 .MARK <- "#123456"
 .n_painted <- function(p) {
   s <- paste(plot_svg(p), collapse = "")
-  lengths(regmatches(s, gregexpr(paste0('fill="', .MARK, '"'), s, fixed = TRUE)))
+  lengths(regmatches(
+    s,
+    gregexpr(paste0('fill="', .MARK, '"'), s, fixed = TRUE)
+  ))
 }
 
 test_that("bars draw on a reversed axis, flipped or not (VP-89)", {
@@ -94,7 +99,10 @@ test_that("histograms, tiles and boxplots draw on a reversed axis (VP-89)", {
       vplot(d) |> mark_histogram(x = v, bins = 5, fill = "#123456"),
       scale_x_reverse
     ),
-    list(vplot(d) |> mark_tile(x = g, y = v, fill = "#123456"), scale_y_reverse),
+    list(
+      vplot(d) |> mark_tile(x = g, y = v, fill = "#123456"),
+      scale_y_reverse
+    ),
     list(
       vplot(d) |> mark_boxplot(x = factor(g), y = v, fill = "#123456"),
       scale_y_reverse

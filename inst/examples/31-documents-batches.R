@@ -9,7 +9,9 @@ dir.create(outdir, showWarnings = FALSE)
 report <- list(
   vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(title = "Weight vs mpg"),
   vplot(mtcars) |> mark_histogram(x = mpg, bins = 10) |> labs(title = "mpg"),
-  vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg) |> labs(title = "mpg by cyl")
+  vplot(mtcars) |>
+    mark_boxplot(x = factor(cyl), y = mpg) |>
+    labs(title = "mpg by cyl")
 )
 pdf_pages(report, file.path(outdir, "31-report.pdf"))
 
@@ -34,5 +36,8 @@ render_all(
   outdir
 )
 
-message("31-documents-batches: wrote a 3-page report, a facet-paged PDF, ",
-        "and 3 batch PNGs to ", outdir)
+message(
+  "31-documents-batches: wrote a 3-page report, a facet-paged PDF, ",
+  "and 3 batch PNGs to ",
+  outdir
+)

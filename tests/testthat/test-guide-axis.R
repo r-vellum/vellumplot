@@ -412,7 +412,10 @@ test_that("labels wrap only when neighbours collide, keeping a gap (VP-188)", {
   # labels that do not collide stay as they are, even where a label is wider
   # than the panel width over the tick count (the old budget)
   dates <- vplot(
-    data.frame(t = seq(as.Date("2020-01-01"), by = "month", length.out = 24), y = 1:24),
+    data.frame(
+      t = seq(as.Date("2020-01-01"), by = "month", length.out = 24),
+      y = 1:24
+    ),
     width = 4.3
   ) |>
     mark_line(x = t, y = y)
@@ -431,7 +434,11 @@ test_that("labels wrap only when neighbours collide, keeping a gap (VP-188)", {
 })
 
 test_that("secondary x axes and composition cells wrap their labels (VP-188)", {
-  labs3 <- c("A long label for tick one", "Another long label two", "Third long label")
+  labs3 <- c(
+    "A long label for tick one",
+    "Another long label two",
+    "Third long label"
+  )
   p <- vplot(data.frame(x = 1:3, y = 1:3), width = 3, height = 3) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(breaks = 1:3, labels = labs3, sec.axis = dup_axis())
@@ -448,7 +455,11 @@ test_that("secondary x axes and composition cells wrap their labels (VP-188)", {
   )
   # an aligned composition's cells wrap to their own panel width
   kw <- paste0("Pneu mono ultra micro scopi ", letters[1:6], "vol cano")
-  b <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:6), width = 4, height = 3) |>
+  b <- vplot(
+    data.frame(k = factor(kw, levels = kw), v = 1:6),
+    width = 4,
+    height = 3
+  ) |>
     mark_bar(x = k, y = v)
   wc <- drawn_wrap(hconcat(b, b))
   expect_length(wc, 12L)
@@ -481,7 +492,9 @@ test_that("a composition cell is laid out on its cell's size, not the plot's own
   # a 1 in tall plot in a 5 in tall cell keeps its tick labels
   big <- wrap_plots(
     list(
-      vplot(mtcars, height = 1) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl),
+      vplot(mtcars, height = 1) |>
+        mark_point(x = wt, y = mpg) |>
+        facet_wrap(~cyl),
       vplot(mtcars) |> mark_point(x = wt, y = mpg)
     ),
     ncol = 1,

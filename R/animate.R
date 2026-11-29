@@ -574,7 +574,14 @@ animate <- function(
   on.exit(
     rm(
       list = intersect(
-        c("anim_counts", "anim_state", "anim_labels", "anim_env", "anim_kvars", "anim_k"),
+        c(
+          "anim_counts",
+          "anim_state",
+          "anim_labels",
+          "anim_env",
+          "anim_kvars",
+          "anim_k"
+        ),
         ls(.mark_ctx)
       ),
       envir = .mark_ctx
@@ -678,7 +685,9 @@ animate <- function(
 }
 
 .nonneg_whole <- function(x, arg) {
-  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0 || x != round(x)) {
+  if (
+    !is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0 || x != round(x)
+  ) {
     cli::cli_abort("{.arg {arg}} must be a non-negative whole number.")
   }
   as.integer(x)
@@ -751,7 +760,12 @@ animate <- function(
   out <- list()
   for (slot in c("title", "subtitle", "caption")) {
     x <- plot@labels[[slot]]
-    if (is.character(x) && length(x) == 1L && !is.na(x) && grepl("{", x, fixed = TRUE)) {
+    if (
+      is.character(x) &&
+        length(x) == 1L &&
+        !is.na(x) &&
+        grepl("{", x, fixed = TRUE)
+    ) {
       out[[slot]] <- x
     }
   }
@@ -1006,8 +1020,16 @@ animate <- function(
 
 # Marks drawn one per series (matched by their group, never by row order).
 .SERIES_MARKS <- c(
-  "line", "path", "area", "ribbon", "step", "polygon", "smooth", "density",
-  "violin", "ridgeline"
+  "line",
+  "path",
+  "area",
+  "ribbon",
+  "step",
+  "polygon",
+  "smooth",
+  "density",
+  "violin",
+  "ridgeline"
 )
 
 # Record, for the row-order hint (VP-87), how many rows of each identity group
@@ -1202,7 +1224,12 @@ animate <- function(
       }
       src <- if (own) L@data else plot@data
       if (.reveal_leads(L)) {
-        L@data <- .reveal_rows(src, a, cut, lead = .reveal_groups(L, src, plot@facet))
+        L@data <- .reveal_rows(
+          src,
+          a,
+          cut,
+          lead = .reveal_groups(L, src, plot@facet)
+        )
       } else if (own) {
         L@data <- .reveal_rows(src, a, cut)
       }
@@ -1224,7 +1251,10 @@ animate <- function(
   # A data label's frame variables (VP-93) are filled in per frame too.
   .mark_ctx$anim_env <- env
   on.exit(
-    rm(list = intersect(c("anim_kvars", "anim_env"), ls(.mark_ctx)), envir = .mark_ctx),
+    rm(
+      list = intersect(c("anim_kvars", "anim_env"), ls(.mark_ctx)),
+      envir = .mark_ctx
+    ),
     add = TRUE
   )
   scenes <- lapply(seq_along(cuts), function(i) {
@@ -1234,7 +1264,10 @@ animate <- function(
       progress = i / length(cuts),
       frame_along = restore(cuts[[i]])
     )
-    removed$collect(.compile_plot(frame_spec(cuts[[i]], i), frozen_scales = frozen))
+    removed$collect(.compile_plot(
+      frame_spec(cuts[[i]], i),
+      frozen_scales = frozen
+    ))
   })
   # One "Removed n rows" warning per layer (VP-150). The frames accumulate
   # rows, so a row dropped from one is dropped from every later one: a layer's
@@ -1420,7 +1453,8 @@ animate <- function(
       expr,
       vellumplot_missing_rows = function(cnd) {
         key <- as.character(cnd$layer)
-        r <- rec[[key]] %||% list(mark = cnd$mark, n = integer(0), cens = integer(0))
+        r <- rec[[key]] %||%
+          list(mark = cnd$mark, n = integer(0), cens = integer(0))
         r$n <- c(r$n, cnd$n_rows)
         r$cens <- c(r$cens, cnd$n_censored)
         rec[[key]] <<- r
@@ -1444,7 +1478,11 @@ animate <- function(
 # their counts, so a drop any pass saw is reported, plus `extra[i]` rows
 # removed for a reason no compile sees (a missing transition state). `marks`
 # names the layers' marks for an `extra`-only count.
-.warn_removed_totals <- function(totals, extra = integer(0), marks = character(0)) {
+.warn_removed_totals <- function(
+  totals,
+  extra = integer(0),
+  marks = character(0)
+) {
   keys <- unique(c(
     unlist(lapply(totals, names)),
     as.character(which(extra > 0L))
@@ -1671,8 +1709,12 @@ anim_frame <- function(filename, animation, frame = NULL, scale = 1) {
     frame <- if (ends) n else 1L
   }
   if (
-    !is.numeric(frame) || length(frame) != 1L || !is.finite(frame) ||
-      frame != round(frame) || frame < 1 || frame > n
+    !is.numeric(frame) ||
+      length(frame) != 1L ||
+      !is.finite(frame) ||
+      frame != round(frame) ||
+      frame < 1 ||
+      frame > n
   ) {
     cli::cli_abort("{.arg frame} must be a whole number in 1:{n}.")
   }
@@ -1713,11 +1755,14 @@ anim_frame <- function(filename, animation, frame = NULL, scale = 1) {
       i = "Save a GIF or APNG and convert it, e.g. {.code magick::image_write(magick::image_read(\"anim.gif\"), \"anim.webp\")}."
     )
   }
-  cli::cli_abort(c(
-    "{.fn anim_save} cannot write {.val .{ext}} files.",
-    hint,
-    i = "Use {.val .gif} (any viewer), {.val .png} or {.val .apng} (APNG: lossless, alpha), or {.val .svg} (vector, resolution-independent)."
-  ), call = call)
+  cli::cli_abort(
+    c(
+      "{.fn anim_save} cannot write {.val .{ext}} files.",
+      hint,
+      i = "Use {.val .gif} (any viewer), {.val .png} or {.val .apng} (APNG: lossless, alpha), or {.val .svg} (vector, resolution-independent)."
+    ),
+    call = call
+  )
 }
 
 # Shared render core: build the eased schedule, wrap the loop, and hand the K

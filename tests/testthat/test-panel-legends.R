@@ -46,7 +46,12 @@ test_that("an independent scale's legends sit right of each panel column", {
   expect_true(is.na(lay$legend_col))
   nms <- pl_panels(pl_wrap)$name
   expect_true(all(
-    c("legend-panel-1-1", "legend-panel-1-2", "legend-panel-2-1", "legend-panel-2-2") %in%
+    c(
+      "legend-panel-1-1",
+      "legend-panel-1-2",
+      "legend-panel-2-1",
+      "legend-panel-2-2"
+    ) %in%
       nms
   ))
   expect_false("legend" %in% nms)
@@ -96,7 +101,9 @@ test_that("the theme's legend.position picks the side of panel legends", {
     )))
   }
   # "none" hides them too
-  expect_null(pl_layout(pl_wrap |> theme(legend.position = "none"))$panel_legends)
+  expect_null(
+    pl_layout(pl_wrap |> theme(legend.position = "none"))$panel_legends
+  )
 })
 
 test_that("facet_grid gets per-column and per-row legend tracks", {
@@ -235,11 +242,17 @@ test_that("a layout built outside a render measures legends at the theme size", 
   # an unthemed plot's NULL @theme resolves the default theme, so legend text
   # has a size and a finite, positive width (VR-15: it was measured at no size)
   rt <- vellumplot:::.resolve_theme(NULL)
-  expect_identical(rt, vellumplot:::.resolve_theme(vellumplot:::.theme_default()))
+  expect_identical(
+    rt,
+    vellumplot:::.resolve_theme(vellumplot:::.theme_default())
+  )
   m <- vellumplot:::.legend_metrics(rt)
   expect_true(is.numeric(m$text_fs) && m$text_fs > 0)
   w <- vellum::vl_convert(
-    vellumplot:::.legend_width(pl_layout(pl_wrap)$panel_legends$guides[[1]], rt),
+    vellumplot:::.legend_width(
+      pl_layout(pl_wrap)$panel_legends$guides[[1]],
+      rt
+    ),
     "mm"
   )
   expect_true(is.finite(w) && w > 0 && w < 100)

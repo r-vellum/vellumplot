@@ -179,18 +179,24 @@ test_that("key style resolves from the first filled layer", {
   rl <- function(p) vellumplot:::.resolve_layers(p)
   ks <- vellumplot:::.key_style_for_aes
   expect_identical(
-    ks(rl(vplot(fo_cnt) |> mark_bar(x = k, y = n, fill = k, color = "red")),
-      "fill"),
+    ks(
+      rl(vplot(fo_cnt) |> mark_bar(x = k, y = n, fill = k, color = "red")),
+      "fill"
+    ),
     list(col = "red")
   )
   expect_identical(
-    ks(rl(vplot(fo_cnt) |> mark_bar(x = k, y = n, color = k, fill = "red")),
-      "color"),
+    ks(
+      rl(vplot(fo_cnt) |> mark_bar(x = k, y = n, color = k, fill = "red")),
+      "color"
+    ),
     list(fill = "red")
   )
   expect_null(ks(rl(vplot(fo_cnt) |> mark_bar(x = k, y = n, fill = k)), "fill"))
   expect_null(
-    ks(rl(vplot(fo_cnt) |> mark_point(x = k, y = n, color = k, fill = "red")),
-      "color")
+    ks(
+      rl(vplot(fo_cnt) |> mark_point(x = k, y = n, color = k, fill = "red")),
+      "color"
+    )
   )
 })

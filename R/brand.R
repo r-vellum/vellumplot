@@ -479,7 +479,8 @@ theme_brand <- function(
   keep <- vapply(
     names(over),
     function(nm) {
-      nm %in% c("text", "title", "plot.background") ||
+      nm %in%
+        c("text", "title", "plot.background") ||
         !.is_blank(.resolve_slot(nm, th, cache))
     },
     logical(1)
@@ -551,7 +552,10 @@ theme_brand <- function(
       cli::cli_warn(
         "Brand font weight {.val {w}} is not a weight vellumplot can draw; ignoring it.",
         .frequency = "once",
-        .frequency_id = paste0("vellumplot-brand-weight-", paste(w, collapse = ","))
+        .frequency_id = paste0(
+          "vellumplot-brand-weight-",
+          paste(w, collapse = ",")
+        )
       )
       NULL
     }
@@ -740,7 +744,13 @@ theme_brand <- function(
     return(hit)
   }
   q <- .brand_quarto("light")
-  state <- if (isFALSE(q)) "none" else if (is.null(q)) "unknown" else "brand"
+  state <- if (isFALSE(q)) {
+    "none"
+  } else if (is.null(q)) {
+    "unknown"
+  } else {
+    "brand"
+  }
   .brand_cache[[key]] <- state
   state
 }

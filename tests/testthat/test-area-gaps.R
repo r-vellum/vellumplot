@@ -19,7 +19,10 @@ band_shapes <- function(p) {
   out <- list()
   walk <- function(node) {
     if (identical(node$class, "grob_polygon")) {
-      out[[length(out) + 1L]] <<- c(runs = 1, n = length(unlist(val(node$x$value))))
+      out[[length(out) + 1L]] <<- c(
+        runs = 1,
+        n = length(unlist(val(node$x$value)))
+      )
     } else if (identical(node$class, "grob_path")) {
       nper <- unlist(val(node$nper))
       out[[length(out) + 1L]] <<- c(runs = length(nper), n = sum(nper))
@@ -222,7 +225,9 @@ test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal (VP-169)", {
           y = unlist(val(node$y$value))
         )
       }
-      for (ch in node) if (is.list(ch)) walk(ch)
+      for (ch in node) {
+        if (is.list(ch)) walk(ch)
+      }
     }
     walk(s$root)
     out
@@ -233,7 +238,10 @@ test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal (VP-169)", {
   expect_equal(ph$x, pv$y)
   expect_equal(ph$y, pv$x)
   # Grouped horizontal ribbons draw one band per group.
-  dg <- rbind(transform(dv, g = "a"), transform(dv, lo = lo + 4, hi = hi + 4, g = "b"))
+  dg <- rbind(
+    transform(dv, g = "a"),
+    transform(dv, lo = lo + 4, hi = hi + 4, g = "b")
+  )
   g <- vplot(dg) |> mark_ribbon(y = y, xmin = lo, xmax = hi, fill = g)
   expect_identical(band_rows(g, "ribbon"), list(1:4, 5:8))
 })

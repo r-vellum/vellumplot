@@ -44,7 +44,10 @@ test_that("a cell drawn as a whole plot is prefixed the same way", {
 })
 
 test_that("tags no other cell shares are unchanged", {
-  comp <- hconcat(vp75_cell("grey80", select = TRUE), vp75_cell(1, aes = "shape"))
+  comp <- hconcat(
+    vp75_cell("grey80", select = TRUE),
+    vp75_cell(1, aes = "shape")
+  )
   expect_identical(model_tags(comp), c("s:color", "s:shape"))
   expect_identical(elem_tags(comp), c("s:color", "s:shape"))
   # a lone plot is untouched
@@ -53,7 +56,13 @@ test_that("tags no other cell shares are unchanged", {
 
 test_that("the cell id joins a VP-72 layer suffix", {
   two <- vp75_cell("grey80", select = TRUE) |>
-    mark_text(x = x, y = y, label = g, data_id = id, color = condition("s", g, "red"))
+    mark_text(
+      x = x,
+      y = y,
+      label = g,
+      data_id = id,
+      color = condition("s", g, "red")
+    )
   comp <- hconcat(two, vp75_cell("tomato"))
   expect_identical(
     model_tags(comp),
@@ -65,8 +74,10 @@ test_that("the cell id joins a VP-72 layer suffix", {
   expect_identical(
     model_tags(comp2),
     c(
-      "cell-1:s:color@1", "cell-1:s:color@2",
-      "cell-2:s:color@1", "cell-2:s:color@2"
+      "cell-1:s:color@1",
+      "cell-1:s:color@2",
+      "cell-2:s:color@1",
+      "cell-2:s:color@2"
     )
   )
   expect_identical(elem_tags(comp2), sort(model_tags(comp2)))

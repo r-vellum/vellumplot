@@ -406,7 +406,11 @@ test_that("a manual palette on a continuous channel is caught", {
   expect_false(d$ok)
   e <- diag_msgs(d, "error")
   expect_length(e, 1L)
-  expect_match(e, "manual/discrete palette is set on the color scale", fixed = TRUE)
+  expect_match(
+    e,
+    "manual/discrete palette is set on the color scale",
+    fixed = TRUE
+  )
   expect_length(diag_msgs(d, "warning"), 0L)
   # and the compile agrees
   expect_error(
@@ -427,7 +431,11 @@ test_that("a diagnosis prints a summary", {
   d <- spec_diagnose(vplot(df) |> mark_point(x = x, y = y))
   out <- capture.output(print(d))
   expect_match(out[1], "<vellumplot diagnosis> ok: 0 errors, 1 warning")
-  expect_true(any(grepl("1 missing a position or size value", out, fixed = TRUE)))
+  expect_true(any(grepl(
+    "1 missing a position or size value",
+    out,
+    fixed = TRUE
+  )))
   expect_true(any(grepl("Rows not shown, per layer", out, fixed = TRUE)))
 })
 
@@ -443,7 +451,12 @@ test_that("the report counts the rows a missing or censored size drops, as the w
     )
     n
   }
-  df <- data.frame(x = 1:4, y = c(1, 3, 2, 4), s = c(1, NA, 3, 4), lab = letters[1:4])
+  df <- data.frame(
+    x = 1:4,
+    y = c(1, 3, 2, 4),
+    s = c(1, NA, 3, 4),
+    lab = letters[1:4]
+  )
   marks <- list(
     point = vplot(df) |> mark_point(x = x, y = y, size = s),
     text = vplot(df) |> mark_text(x = x, y = y, label = lab, size = s),
@@ -511,9 +524,14 @@ test_that("graph and sf marks report their missing sizes too (VP-149)", {
       sf::st_point(c(2, 0))
     )
   )
-  expect_identical(spec_diagnose(vplot(pts) |> mark_sf(size = s))$report$missing, 1L)
   expect_identical(
-    spec_diagnose(vplot(pts) |> mark_sf_label(label = lab, size = s))$report$missing,
+    spec_diagnose(vplot(pts) |> mark_sf(size = s))$report$missing,
+    1L
+  )
+  expect_identical(
+    spec_diagnose(
+      vplot(pts) |> mark_sf_label(label = lab, size = s)
+    )$report$missing,
     1L
   )
   d <- data.frame(

@@ -370,7 +370,11 @@ test_that("dodge geometry matches ggplot2's layer_data()", {
   for (pres in c("total", "single")) {
     v <- dodge_geom(
       vplot(d) |>
-        mark_bar(x = cyl, fill = gear, position = position_dodge(preserve = pres)),
+        mark_bar(
+          x = cyl,
+          fill = gear,
+          position = position_dodge(preserve = pres)
+        ),
       "rect"
     )
     g <- gg(
@@ -418,20 +422,32 @@ facet_rects <- function(p) {
   m <- vellum::scene_model(as_vellum_scene(p))
   e <- m$elements
   e <- e[!is.na(e$id) & startsWith(e$id, "layer-1") & e$mark == "rect", ]
-  do.call(rbind, lapply(split(e, e$panel), function(r) {
-    pn <- m$panels[m$panels$name == r$panel[1], ]
-    f <- function(px) {
-      pn$xscale_lo + (px - pn$x0) / (pn$x1 - pn$x0) * (pn$xscale_hi - pn$xscale_lo)
-    }
-    data.frame(panel = r$panel, xmin = round(f(r$x0), 4), xmax = round(f(r$x1), 4))
-  }))
+  do.call(
+    rbind,
+    lapply(split(e, e$panel), function(r) {
+      pn <- m$panels[m$panels$name == r$panel[1], ]
+      f <- function(px) {
+        pn$xscale_lo +
+          (px - pn$x0) / (pn$x1 - pn$x0) * (pn$xscale_hi - pn$xscale_lo)
+      }
+      data.frame(
+        panel = r$panel,
+        xmin = round(f(r$x0), 4),
+        xmax = round(f(r$x1), 4)
+      )
+    })
+  )
 }
 
 test_that("preserve = 'single' sizes slots from the fullest x of every panel", {
   d <- dodge_cars()
   d$vs <- factor(d$vs)
   p <- vplot(d) |>
-    mark_bar(x = cyl, fill = gear, position = position_dodge(preserve = "single")) |>
+    mark_bar(
+      x = cyl,
+      fill = gear,
+      position = position_dodge(preserve = "single")
+    ) |>
     facet_wrap(~vs)
   r <- facet_rects(p)
   # vs = 1 has three gears at cyl 4, so every bar in both panels is 0.9 / 3
@@ -442,7 +458,9 @@ test_that("preserve = 'single' sizes slots from the fullest x of every panel", {
   skip_if_not_installed("ggplot2")
   ld <- ggplot2::layer_data(
     ggplot2::ggplot(d, ggplot2::aes(cyl, fill = gear)) +
-      ggplot2::geom_bar(position = ggplot2::position_dodge(preserve = "single")) +
+      ggplot2::geom_bar(
+        position = ggplot2::position_dodge(preserve = "single")
+      ) +
       ggplot2::facet_wrap(~vs)
   )
   g <- ld[order(ld$PANEL, ld$xmin), c("xmin", "xmax")]
@@ -464,7 +482,8 @@ test_that("jitterdodge jitters 0.4 * resolution / (groups + 2), not vertically",
   e <- e[!is.na(e$id) & startsWith(e$id, "layer-1") & e$mark == "point", ]
   pn <- m$panels[m$panels$name == "panel-1-1", ]
   fx <- function(px) {
-    pn$xscale_lo + (px - pn$x0) / (pn$x1 - pn$x0) * (pn$xscale_hi - pn$xscale_lo)
+    pn$xscale_lo +
+      (px - pn$x0) / (pn$x1 - pn$x0) * (pn$xscale_hi - pn$xscale_lo)
   }
   # distance from the nearest dodged slot centre (3 slots of 0.25 per x)
   x <- fx(e$x)

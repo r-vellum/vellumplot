@@ -135,7 +135,10 @@ test_that("a discrete size with na.value still draws its NA rows (VR-38)", {
   p <- vplot(df) |>
     mark_point(x = x, y = y, size = g) |>
     scale_size_manual(values = c(a = 2, b = 4), na.value = 1)
-  expect_no_warning(vellum::as_vellum_scene(p), class = "vellumplot_missing_rows")
+  expect_no_warning(
+    vellum::as_vellum_scene(p),
+    class = "vellumplot_missing_rows"
+  )
   expect_identical(point_count(p), 4L)
   # without one the NA row has no size, so it is left out
   q <- vplot(df) |>
@@ -150,7 +153,10 @@ test_that("a discrete size with na.value still draws its NA rows (VR-38)", {
 
 test_that("no warning without missing sizes (VR-38)", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, size = hp)
-  expect_no_warning(vellum::as_vellum_scene(p), class = "vellumplot_missing_rows")
+  expect_no_warning(
+    vellum::as_vellum_scene(p),
+    class = "vellumplot_missing_rows"
+  )
 })
 
 # Every "Removed n rows" warning a compile raises, muffled.
@@ -210,7 +216,9 @@ test_that("every mark that maps size leaves out a missing size (VR-38)", {
 
 test_that("a constant missing size warns rather than drawing nothing silently (VR-38)", {
   w <- missing_row_warnings(
-    vellum::as_vellum_scene(vplot(head(mtcars)) |> mark_point(x = wt, y = mpg, size = NA))
+    vellum::as_vellum_scene(
+      vplot(head(mtcars)) |> mark_point(x = wt, y = mpg, size = NA)
+    )
   )
   expect_identical(
     w,

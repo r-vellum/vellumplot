@@ -250,7 +250,8 @@ test_that("a position scale that leaves zero out exports scale.zero = false (VP-
   expect_null(enc$x$scale$zero)
 
   # data spanning zero needs nothing either
-  sp <- vplot(data.frame(a = c(-1, 2), b = c(-3, 4))) |> mark_point(x = a, y = b)
+  sp <- vplot(data.frame(a = c(-1, 2), b = c(-3, 4))) |>
+    mark_point(x = a, y = b)
   expect_null(spec_to_vegalite(sp)$encoding$x$scale$zero)
 
   # an explicit domain is already honoured by Vega-Lite

@@ -3,7 +3,9 @@
 # mapping: no scale, no legend. A non-column symbol holding a longer vector
 # still maps; `I(x)` forces a setting, `.env$x` forces a mapping.
 
-has_legend <- function(p) "legend" %in% vellum::node_names(vellum::as_vellum_scene(p))
+has_legend <- function(p) {
+  "legend" %in% vellum::node_names(vellum::as_vellum_scene(p))
+}
 color_scale <- function(p) vellumplot:::.build_panels(p)$scales$color
 
 test_that("a single-value R variable is a setting, not a mapping", {
@@ -65,7 +67,9 @@ test_that("I() forces a setting and .env$ forces a mapping", {
   expect_true(has_legend(mapped))
   # `!!` injects the value: a setting, as before
   col <- "#aa3311"
-  expect_null(color_scale(vplot(mtcars) |> mark_point(x = wt, y = mpg, color = !!col)))
+  expect_null(color_scale(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg, color = !!col)
+  ))
 })
 
 test_that("a condition() whose if_true is a single-value variable is a setting", {
@@ -92,7 +96,11 @@ test_that("faceted and graph layers settle per layer", {
 
 test_that("an animation keeps the setting in every frame", {
   ink <- "#aa3311"
-  d <- data.frame(s = rep(c("A", "B"), each = 3), x = c(1, 2, 3, 3, 2, 1), y = 1:3)
+  d <- data.frame(
+    s = rep(c("A", "B"), each = 3),
+    x = c(1, 2, 3, 3, 2, 1),
+    y = 1:3
+  )
   a <- suppressWarnings(animate(
     vplot(d, width = 3, height = 2, dpi = 50) |>
       mark_point(x = x, y = y, color = ink, size = 3) |>

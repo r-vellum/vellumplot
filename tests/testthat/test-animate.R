@@ -339,7 +339,11 @@ test_that("transition_reveal() reveals the rows along `along`, frame by frame (V
   expect_equal(sch$seg, c(1:6, 6))
   expect_equal(sch$frac, c(rep(0, 6), 1))
   # Cutoffs 1, 2.5, 4, ..., 10: a point appears once it is reached.
-  npts <- vapply(a@scenes, function(s) sum(reveal_elems(s)$mark == "point"), integer(1))
+  npts <- vapply(
+    a@scenes,
+    function(s) sum(reveal_elems(s)$mark == "point"),
+    integer(1)
+  )
   expect_equal(npts, as.integer(floor(seq(1, 10, length.out = 7))))
   # The background and gridlines are drawn whole on every frame.
   grid <- function(s) {
@@ -360,13 +364,22 @@ test_that("a revealed line ends on an interpolated leading point (VP-81)", {
   # Without `lead` (points), only the rows reached.
   expect_equal(nrow(vellumplot:::.reveal_rows(d, d$t, 2.5)), 1L)
   # Groups interpolate separately and each lead sits after its group's rows.
-  d2 <- data.frame(t = c(1, 2, 3, 1, 2, 3), y = c(1, 2, 3, 10, 20, 30), g = rep(c("a", "b"), each = 3))
+  d2 <- data.frame(
+    t = c(1, 2, 3, 1, 2, 3),
+    y = c(1, 2, 3, 10, 20, 30),
+    g = rep(c("a", "b"), each = 3)
+  )
   r2 <- vellumplot:::.reveal_rows(d2, d2$t, 1.5, lead = d2$g)
   expect_equal(r2$g, c("a", "a", "b", "b"))
   expect_equal(r2$y, c(1, 1.5, 10, 15))
   # A Date column keeps its class.
   d3 <- data.frame(t = as.Date("2020-01-01") + c(0, 10), y = c(0, 1))
-  r3 <- vellumplot:::.reveal_rows(d3, as.double(d3$t), as.double(as.Date("2020-01-06")), lead = c("", ""))
+  r3 <- vellumplot:::.reveal_rows(
+    d3,
+    as.double(d3$t),
+    as.double(as.Date("2020-01-06")),
+    lead = c("", "")
+  )
   expect_s3_class(r3$t, "Date")
   expect_equal(r3$t[2], as.Date("2020-01-06"))
 })
@@ -377,7 +390,10 @@ test_that("transition_reveal() follows `along`, not the x axis (VP-81)", {
   skip_if_not_installed("png")
   tt <- seq(0, 4 * pi, length.out = 100)
   sp <- data.frame(t = tt, x = tt * cos(tt), y = tt * sin(tt))
-  a <- vplot(sp) |> mark_path(x = x, y = y, linewidth = 2) |> transition_reveal(t) |> animate(nframes = 5)
+  a <- vplot(sp) |>
+    mark_path(x = x, y = y, linewidth = 2) |>
+    transition_reveal(t) |>
+    animate(nframes = 5)
   ink_cols <- function(s) {
     f <- withr::local_tempfile(fileext = ".png")
     vellum::render(vellum::as_vellum_scene(s), f)
@@ -406,11 +422,21 @@ test_that("transition_reveal() follows `along`, not the x axis (VP-81)", {
 test_that("transition_reveal() works under coord_flip() and a reversed scale (VP-81)", {
   d <- data.frame(t = 1:20, v = sin(1:20))
   for (p in list(
-    vplot(d) |> mark_line(x = t, y = v) |> mark_point(x = t, y = v) |> coord_flip(),
-    vplot(d) |> mark_line(x = t, y = v) |> mark_point(x = t, y = v) |> scale_x_reverse()
+    vplot(d) |>
+      mark_line(x = t, y = v) |>
+      mark_point(x = t, y = v) |>
+      coord_flip(),
+    vplot(d) |>
+      mark_line(x = t, y = v) |>
+      mark_point(x = t, y = v) |>
+      scale_x_reverse()
   )) {
     a <- p |> transition_reveal(t) |> animate(nframes = 5)
-    npts <- vapply(a@scenes, function(s) sum(reveal_elems(s)$mark == "point"), integer(1))
+    npts <- vapply(
+      a@scenes,
+      function(s) sum(reveal_elems(s)$mark == "point"),
+      integer(1)
+    )
     expect_equal(npts, as.integer(floor(seq(1, 20, length.out = 5))))
   }
 })
@@ -426,7 +452,10 @@ test_that("transition_reveal() keeps a layer without `along` whole and rejects a
   expect_length(a@scenes, 3L)
   d$s <- letters[1:10]
   expect_error(
-    vplot(d) |> mark_point(x = t, y = y) |> transition_reveal(s) |> animate(nframes = 3),
+    vplot(d) |>
+      mark_point(x = t, y = y) |>
+      transition_reveal(s) |>
+      animate(nframes = 3),
     "numeric, Date or POSIXct"
   )
 })
@@ -434,7 +463,10 @@ test_that("transition_reveal() keeps a layer without `along` whole and rejects a
 test_that("a revealed animation renders its frames", {
   skip_if_not_installed("png")
   d <- data.frame(t = 1:30, y = sin(seq(0, 6, length.out = 30)))
-  a <- vplot(d) |> mark_line(x = t, y = y) |> transition_reveal(t) |> animate(nframes = 6)
+  a <- vplot(d) |>
+    mark_line(x = t, y = y) |>
+    transition_reveal(t) |>
+    animate(nframes = 6)
   dir <- withr::local_tempdir()
   vellumplot:::.anim_render(a, dir, "frames")
   files <- sort(list.files(dir, pattern = "\\.png$", full.names = TRUE))
@@ -516,7 +548,10 @@ test_that("anim_save() writes .apng and explains video/WebP (VP-85)", {
   f <- withr::local_tempfile(fileext = ".apng")
   anim_save(f, a)
   raw <- readBin(f, "raw", file.size(f))
-  expect_identical(raw[1:8], as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
+  expect_identical(
+    raw[1:8],
+    as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
+  )
   expect_true(length(grepRaw("acTL", raw)) > 0) # an animated PNG
   # Upper-case extensions work too.
   f2 <- withr::local_tempfile(fileext = ".APNG")
@@ -576,20 +611,33 @@ svg_frame_titles <- function(a, pattern) {
   f <- withr::local_tempfile(fileext = ".svg")
   suppressMessages(anim_save(f, a))
   doc <- xml2::read_xml(f)
-  frames <- xml2::xml_find_all(doc, "/*[local-name()='svg']/*[local-name()='g']")
-  vapply(frames, function(g) {
-    tx <- xml2::xml_text(xml2::xml_find_all(g, ".//*[local-name()='text']"))
-    hit <- grep(pattern, tx, value = TRUE)
-    if (length(hit)) hit[[1]] else NA_character_
-  }, character(1))
+  frames <- xml2::xml_find_all(
+    doc,
+    "/*[local-name()='svg']/*[local-name()='g']"
+  )
+  vapply(
+    frames,
+    function(g) {
+      tx <- xml2::xml_text(xml2::xml_find_all(g, ".//*[local-name()='text']"))
+      hit <- grep(pattern, tx, value = TRUE)
+      if (length(hit)) hit[[1]] else NA_character_
+    },
+    character(1)
+  )
 }
 
 test_that("frame variables are substituted glue-style (VP-82)", {
   g <- vellumplot:::.glue_one
   e <- new.env()
   e$k <- 10
-  expect_identical(g("Year {round(frame_time)}", list(frame_time = 1952.6), e), "Year 1953")
-  expect_identical(g("{{literal}} {frame} of {nframes}", list(frame = 2L, nframes = 9), e), "{literal} 2 of 9")
+  expect_identical(
+    g("Year {round(frame_time)}", list(frame_time = 1952.6), e),
+    "Year 1953"
+  )
+  expect_identical(
+    g("{{literal}} {frame} of {nframes}", list(frame = 2L, nframes = 9), e),
+    "{literal} 2 of 9"
+  )
   expect_identical(g("{frame * k}", list(frame = 3L), e), "30") # caller env behind the vars
   expect_identical(g("no braces", list(), e), "no braces")
   expect_error(g("{nope}", list(), e), "animation label")
@@ -597,7 +645,11 @@ test_that("frame variables are substituted glue-style (VP-82)", {
 
 test_that("a {frame_time} title updates on every frame, not only at keyframes (VP-82)", {
   skip_if_not_installed("xml2")
-  d <- data.frame(t = rep(c(0, 10, 20), each = 2), x = rep(1:2, 3), y = c(1, 2, 2, 3, 3, 1))
+  d <- data.frame(
+    t = rep(c(0, 10, 20), each = 2),
+    x = rep(1:2, 3),
+    y = c(1, 2, 2, 3, 3, 1)
+  )
   a <- vplot(d) |>
     mark_point(x = x, y = y) |>
     labs(title = "t = {round(frame_time, 1)}") |>
@@ -613,10 +665,20 @@ test_that("state frame variables follow the schedule (VP-82)", {
   d <- data.frame(s = rep(c("a", "b", "c"), each = 2), x = rep(1:2, 3), y = 1:6)
   a <- vplot(d) |>
     mark_point(x = x, y = y) |>
-    labs(title = "{closest_state}", subtitle = "{previous_state}>{next_state}") |>
+    labs(
+      title = "{closest_state}",
+      subtitle = "{previous_state}>{next_state}"
+    ) |>
     transition_states(s, wrap = TRUE) |>
     animate(nframes = 12)
-  sch <- vellumplot:::.anim_schedule(3, 12, "linear", a@seg_weights, a@state_length, a@wrap)
+  sch <- vellumplot:::.anim_schedule(
+    3,
+    12,
+    "linear",
+    a@seg_weights,
+    a@state_length,
+    a@wrap
+  )
   v <- vellumplot:::.schedule_vars(a@frame_text, sch)
   closest <- vapply(v, `[[`, "", "closest_state")
   prev <- vapply(v, `[[`, "", "previous_state")
@@ -624,7 +686,11 @@ test_that("state frame variables follow the schedule (VP-82)", {
   moving <- vapply(v, `[[`, NA, "transitioning")
   # Held frames: all three equal; moving: from -> to, closest flips at 0.5.
   expect_true(all(prev[!moving] == nxt[!moving]))
-  expect_true(all(ifelse(sch$frac[moving] < 0.5, closest[moving] == prev[moving], closest[moving] == nxt[moving])))
+  expect_true(all(ifelse(
+    sch$frac[moving] < 0.5,
+    closest[moving] == prev[moving],
+    closest[moving] == nxt[moving]
+  )))
   # The wrap's last move goes back to the first state.
   last_move <- max(which(moving))
   expect_identical(c(prev[last_move], nxt[last_move]), c("c", "a"))
@@ -636,14 +702,21 @@ test_that("state frame variables follow the schedule (VP-82)", {
 })
 
 test_that("transition_time() accepts Date and POSIXct times (VP-83)", {
-  d <- data.frame(t = rep(as.Date("2020-01-01") + c(0, 31, 59), each = 3), x = rep(1:3, 3), y = c(1, 2, 3, 2, 3, 4, 3, 4, 5))
+  d <- data.frame(
+    t = rep(as.Date("2020-01-01") + c(0, 31, 59), each = 3),
+    x = rep(1:3, 3),
+    y = c(1, 2, 3, 2, 3, 4, 3, 4, 5)
+  )
   a <- vplot(d) |>
     mark_point(x = x, y = y) |>
     labs(title = "{format(frame_time, '%Y-%m-%d')}") |>
     transition_time(t) |>
     animate(nframes = 10)
   expect_length(a@scenes, 3L)
-  expect_identical(a@states, as.character(as.double(as.Date("2020-01-01") + c(0, 31, 59))))
+  expect_identical(
+    a@states,
+    as.character(as.double(as.Date("2020-01-01") + c(0, 31, 59)))
+  )
   # Segments weighted by the day gaps, as for a numeric time.
   expect_equal(a@seg_weights, c(31, 28))
   sch <- vellumplot:::.anim_schedule(3, 10, "linear", a@seg_weights, 0, FALSE)
@@ -665,7 +738,10 @@ test_that("transition_time() accepts Date and POSIXct times (VP-83)", {
   )
   expect_s3_class(v2[[1]]$frame_time, "POSIXct")
   expect_identical(attr(v2[[1]]$frame_time, "tzone"), "UTC")
-  expect_equal(v2[[5]]$frame_time, as.POSIXct("2020-02-29 01:00:00", tz = "UTC"))
+  expect_equal(
+    v2[[5]]$frame_time,
+    as.POSIXct("2020-02-29 01:00:00", tz = "UTC")
+  )
 
   d$f <- factor(d$t)
   expect_error(
@@ -683,14 +759,29 @@ test_that("a reveal's {frame_along} label is compiled into each frame (VP-82)", 
     animate(nframes = 5)
   f <- withr::local_tempfile(fileext = ".svg")
   vellum::render(vellum::as_vellum_scene(a@scenes[[3]]), f)
-  expect_true(any(grepl("along 5 (3/5)", readLines(f, warn = FALSE), fixed = TRUE)))
+  expect_true(any(grepl(
+    "along 5 (3/5)",
+    readLines(f, warn = FALSE),
+    fixed = TRUE
+  )))
 })
 
 test_that("a plot without frame variables keeps no frame text", {
   d <- data.frame(s = rep(1:2, each = 2), x = 1:4, y = 1:4)
-  a <- vplot(d) |> mark_point(x = x, y = y) |> labs(title = "Plain") |> transition_states(s) |> animate(nframes = 4)
+  a <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    labs(title = "Plain") |>
+    transition_states(s) |>
+    animate(nframes = 4)
   expect_length(a@frame_text, 0L)
-  sch <- vellumplot:::.anim_schedule(2, 4, "linear", a@seg_weights, a@state_length, a@wrap)
+  sch <- vellumplot:::.anim_schedule(
+    2,
+    4,
+    "linear",
+    a@seg_weights,
+    a@state_length,
+    a@wrap
+  )
   expect_null(vellumplot:::.frame_text(a, sch))
 })
 
@@ -720,7 +811,9 @@ test_that("a faceted animation keeps every panel in every frame (VP-84)", {
   expect_true(all(pr$paired))
   expect_equal(pr$exited[1], 2L) # points 3 and 4 leave panel y ...
   expect_equal(pr$entered[1], 2L) # ... and enter panel x
-  keys <- vellum::scene_display_list(vellum::as_vellum_scene(a@scenes[[1]]))$keys
+  keys <- vellum::scene_display_list(vellum::as_vellum_scene(a@scenes[[
+    1
+  ]]))$keys
   keys <- keys[!is.na(keys) & nzchar(keys)]
   expect_true(all(grepl("^panel-1-[12]\\|l1\\|", keys)))
   # Mid-transition both copies of point 3 are drawn, fading.
@@ -734,7 +827,12 @@ test_that("a faceted gapminder-style animation tweens without cuts (VP-84)", {
   g <- g[g$year %in% c(1952, 1957, 1962), ]
   a <- expect_no_warning(
     vplot(g) |>
-      mark_point(x = gdpPercap, y = lifeExp, color = continent, data_id = country) |>
+      mark_point(
+        x = gdpPercap,
+        y = lifeExp,
+        color = continent,
+        data_id = country
+      ) |>
       facet_wrap(~continent) |>
       transition_time(year) |>
       animate(nframes = 6)
@@ -745,19 +843,40 @@ test_that("a faceted gapminder-style animation tweens without cuts (VP-84)", {
 })
 
 test_that("animate() refuses per-panel scales with a clear message (VP-84)", {
-  d <- data.frame(s = rep(1:2, each = 4), p = rep(c("x", "y"), 4), x = 1:8, y = 8:1)
+  d <- data.frame(
+    s = rep(1:2, each = 4),
+    p = rep(c("x", "y"), 4),
+    x = 1:8,
+    y = 8:1
+  )
   for (sc in c("free", "free_x", "free_y")) {
     expect_error(
-      vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~p, scales = sc) |> transition_states(s) |> animate(),
+      vplot(d) |>
+        mark_point(x = x, y = y) |>
+        facet_wrap(~p, scales = sc) |>
+        transition_states(s) |>
+        animate(),
       "per-panel scales"
     )
   }
 })
 
 test_that("a faceted reveal reveals every panel along `along` (VP-84)", {
-  d <- data.frame(t = rep(1:10, 2), y = c(1:10, 10:1), g = rep(c("a", "b"), each = 10))
-  a <- vplot(d) |> mark_point(x = t, y = y) |> facet_wrap(~g) |> transition_reveal(t) |> animate(nframes = 4)
-  npts <- vapply(a@scenes, function(s) sum(reveal_elems(s)$mark == "point"), integer(1))
+  d <- data.frame(
+    t = rep(1:10, 2),
+    y = c(1:10, 10:1),
+    g = rep(c("a", "b"), each = 10)
+  )
+  a <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    facet_wrap(~g) |>
+    transition_reveal(t) |>
+    animate(nframes = 4)
+  npts <- vapply(
+    a@scenes,
+    function(s) sum(reveal_elems(s)$mark == "point"),
+    integer(1)
+  )
   expect_equal(npts, 2L * c(1L, 4L, 7L, 10L))
 })
 
@@ -765,7 +884,11 @@ test_that("each series of a multi-group reveal leads toward its own next row (VP
   # Two flat series in ONE line layer, rows interleaved by `along` (and in the
   # reverse order): the leading point of each must stay on its own level, not
   # aim at the other series' next value (a vertical spike).
-  m <- data.frame(t = rep(1:10, 2), g = rep(c("a", "b"), each = 10), y = rep(c(10, 1), each = 10))
+  m <- data.frame(
+    t = rep(1:10, 2),
+    g = rep(c("a", "b"), each = 10),
+    y = rep(c(10, 1), each = 10)
+  )
   for (d in list(m[order(m$t), ], m[rev(seq_len(nrow(m))), ])) {
     p <- vplot(d) |> mark_line(x = t, y = y, color = g)
     lead <- vellumplot:::.reveal_groups(p@layers[[1]], d)
@@ -783,7 +906,10 @@ test_that("each series of a multi-group reveal leads toward its own next row (VP
   g <- vellumplot:::.reveal_groups(p@layers[[1]], d, p@facet)
   expect_equal(length(unique(g)), 2L)
   # End to end: the animation compiles.
-  a <- vplot(m[order(m$t), ]) |> mark_line(x = t, y = y, color = g) |> transition_reveal(t) |> animate(nframes = 6)
+  a <- vplot(m[order(m$t), ]) |>
+    mark_line(x = t, y = y, color = g) |>
+    transition_reveal(t) |>
+    animate(nframes = 6)
   expect_length(a@scenes, 6L)
 })
 
@@ -810,18 +936,26 @@ test_that("animate() suggests data_id when row order decides the pairing (VP-87)
   # Not with a data_id, not when every group keeps its size, not for lines.
   d$id <- c(1, 2, 3, 4, 1, 3, 4)
   expect_no_message(
-    vplot(d) |> mark_point(x = x, y = y, color = g, data_id = id) |>
-      transition_states(s) |> animate(nframes = 4),
+    vplot(d) |>
+      mark_point(x = x, y = y, color = g, data_id = id) |>
+      transition_states(s) |>
+      animate(nframes = 4),
     class = "vellumplot_anim_row_order"
   )
   expect_no_message(
-    vplot(d[c(1, 3, 5, 6), ]) |> mark_point(x = x, y = y, color = g) |>
-      transition_states(s) |> animate(nframes = 4),
+    vplot(d[c(1, 3, 5, 6), ]) |>
+      mark_point(x = x, y = y, color = g) |>
+      transition_states(s) |>
+      animate(nframes = 4),
     class = "vellumplot_anim_row_order"
   )
   expect_no_message(
-    suppressWarnings(vplot(d) |> mark_line(x = x, y = y, color = g) |>
-      transition_states(s) |> animate(nframes = 4)),
+    suppressWarnings(
+      vplot(d) |>
+        mark_line(x = x, y = y, color = g) |>
+        transition_states(s) |>
+        animate(nframes = 4)
+    ),
     class = "vellumplot_anim_row_order"
   )
 })
@@ -831,21 +965,27 @@ test_that("the data_id hint fires for ungrouped layers, not one-state groups (VP
   # its changing size went unnoticed.
   d <- data.frame(s = c("A", "A", "A", "B", "B"), x = c(1, 2, 3, 1, 2), y = 1:5)
   expect_message(
-    vplot(d) |> mark_point(x = x, y = y) |>
-      transition_states(s) |> animate(nframes = 4),
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      transition_states(s) |>
+      animate(nframes = 4),
     class = "vellumplot_anim_row_order"
   )
   # Ungrouped and the same size in every state: no hint.
   expect_no_message(
-    vplot(d[-3, ]) |> mark_point(x = x, y = y) |>
-      transition_states(s) |> animate(nframes = 4),
+    vplot(d[-3, ]) |>
+      mark_point(x = x, y = y) |>
+      transition_states(s) |>
+      animate(nframes = 4),
     class = "vellumplot_anim_row_order"
   )
   # Each group in only one state (counts 11/0/0, ...): its marks enter and
   # exit, they never pair by row order, so no hint.
   expect_no_message(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-      transition_states(cyl) |> animate(nframes = 6),
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+      transition_states(cyl) |>
+      animate(nframes = 6),
     class = "vellumplot_anim_row_order"
   )
   # A group present in two states with different sizes still hints, even when
@@ -857,8 +997,10 @@ test_that("the data_id hint fires for ungrouped layers, not one-state groups (VP
     y = 1:6
   )
   expect_message(
-    vplot(d3) |> mark_point(x = x, y = y, color = g) |>
-      transition_states(s) |> animate(nframes = 6),
+    vplot(d3) |>
+      mark_point(x = x, y = y, color = g) |>
+      transition_states(s) |>
+      animate(nframes = 6),
     class = "vellumplot_anim_row_order"
   )
   # Only consecutive states pair: a group drawn in A (3 rows) and C (1 row)
@@ -887,9 +1029,11 @@ test_that("the data_id hint fires for ungrouped layers, not one-state groups (VP
   counts <- list(l1 = list(A = c(a = 3), B = c(b = 2)))
   expect_false(vellumplot:::.inform_row_order(counts))
   expect_true(suppressMessages(
-    vellumplot:::.inform_row_order(list(l1 = list(A = c(3), B = c(2)) |>
-      lapply(function(v) stats::setNames(v, "")))
-  )))
+    vellumplot:::.inform_row_order(list(
+      l1 = list(A = c(3), B = c(2)) |>
+        lapply(function(v) stats::setNames(v, ""))
+    ))
+  ))
 })
 
 test_that("density shapes are one mark per group, so no row-order hint", {
@@ -903,19 +1047,27 @@ test_that("density shapes are one mark per group, so no row-order hint", {
     v = rnorm(150)
   )
   expect_no_message(
-    vplot(d) |> mark_ridgeline(x = v, y = g) |>
-      transition_states(s) |> animate(nframes = 4),
+    vplot(d) |>
+      mark_ridgeline(x = v, y = g) |>
+      transition_states(s) |>
+      animate(nframes = 4),
     class = "vellumplot_anim_row_order"
   )
   expect_no_message(
-    vplot(d) |> mark_violin(x = g, y = v) |>
-      transition_states(s) |> animate(nframes = 4),
+    vplot(d) |>
+      mark_violin(x = g, y = v) |>
+      transition_states(s) |>
+      animate(nframes = 4),
     class = "vellumplot_anim_row_order"
   )
 })
 
 test_that("start_pause, end_pause and rewind hold and reverse frames (VP-95)", {
-  d <- data.frame(t = rep(1:3, each = 2), g = rep(c("a", "b"), 3), v = c(1, 3, 2, 1, 3, 2))
+  d <- data.frame(
+    t = rep(1:3, each = 2),
+    g = rep(c("a", "b"), 3),
+    v = c(1, 3, 2, 1, 3, 2)
+  )
   p <- vplot(d, width = 2, height = 1.5, dpi = 40) |>
     mark_bar(x = g, y = v, fill = g) |>
     transition_states(t, wrap = FALSE)
@@ -927,7 +1079,14 @@ test_that("start_pause, end_pause and rewind hold and reverse frames (VP-95)", {
   expect_true(all(s$seg[1:4] == 1L & s$frac[1:4] == 0))
   expect_true(all(s$seg[16:20] == 2L & s$frac[16:20] == 1))
   # The movement in between is the 12-frame schedule.
-  core <- vellumplot:::.anim_schedule(3, 12, "linear", a@seg_weights, a@state_length, FALSE)
+  core <- vellumplot:::.anim_schedule(
+    3,
+    12,
+    "linear",
+    a@seg_weights,
+    a@state_length,
+    FALSE
+  )
   expect_equal(s$frac[4:15], core$frac)
   # Rewind: forwards, then the same frames backwards.
   r <- animate(p, nframes = 20, end_pause = 2, rewind = TRUE)
@@ -948,15 +1107,21 @@ test_that("start_pause, end_pause and rewind hold and reverse frames (VP-95)", {
   svg <- paste(readLines(f, warn = FALSE), collapse = "")
   expect_identical(lengths(regmatches(svg, gregexpr("-vf[ \"]", svg))), 20L)
   # A reveal pauses too.
-  rv <- vplot(data.frame(t = 1:5, y = 1:5)) |> mark_line(x = t, y = y) |>
-    transition_reveal(t) |> animate(nframes = 10, end_pause = 4)
+  rv <- vplot(data.frame(t = 1:5, y = 1:5)) |>
+    mark_line(x = t, y = y) |>
+    transition_reveal(t) |>
+    animate(nframes = 10, end_pause = 4)
   expect_length(rv@scenes, 6L)
   expect_length(vellumplot:::.anim_frame_schedule(rv)$seg, 10L)
 })
 
 test_that("anim_frame() saves the animation's own frame as a still (VP-96)", {
   skip_if_not_installed("png")
-  d <- data.frame(t = rep(1:3, each = 2), g = rep(c("a", "b"), 3), v = c(1, 3, 2, 1, 3, 2))
+  d <- data.frame(
+    t = rep(1:3, each = 2),
+    g = rep(c("a", "b"), 3),
+    v = c(1, 3, 2, 1, 3, 2)
+  )
   a <- vplot(d, width = 2, height = 1.5, dpi = 40) |>
     mark_bar(x = g, y = v, fill = g) |>
     labs(title = "{closest_state}") |>
@@ -987,14 +1152,26 @@ test_that("anim_frame() saves the animation's own frame as a still (VP-96)", {
   vellumplot:::.anim_render(w, dir2, "frames")
   f <- withr::local_tempfile(fileext = ".png")
   anim_frame(f, w)
-  expect_equal(png::readPNG(f), png::readPNG(sort(list.files(dir2, full.names = TRUE))[[1]]))
+  expect_equal(
+    png::readPNG(f),
+    png::readPNG(sort(list.files(dir2, full.names = TRUE))[[1]])
+  )
 })
 
 test_that("mark_text() labels can use frame variables (VP-93)", {
-  d <- data.frame(year = rep(c(2000, 2010), each = 2), g = c("a", "b", "a", "b"), v = c(1, 2, 3, 4))
+  d <- data.frame(
+    year = rep(c(2000, 2010), each = 2),
+    g = c("a", "b", "a", "b"),
+    v = c(1, 2, 3, 4)
+  )
   a <- vplot(d, width = 3, height = 2, dpi = 40) |>
     mark_point(x = g, y = v, data_id = g) |>
-    mark_text(data = data.frame(x = "a", y = 3.5), x = x, y = y, label = "yr {round(frame_time)}") |>
+    mark_text(
+      data = data.frame(x = "a", y = 3.5),
+      x = x,
+      y = y,
+      label = "yr {round(frame_time)}"
+    ) |>
     transition_time(year) |>
     animate(nframes = 11)
   svg_of <- function(i) {
@@ -1009,7 +1186,7 @@ test_that("mark_text() labels can use frame variables (VP-93)", {
   # The literal is untouched outside an animation, and `{{` escapes.
   st <- vplot(d) |> mark_text(x = g, y = v, label = "{{x}} {frame}")
   expect_no_error(vellum::as_vellum_scene(st))
-  expect_true(all(vellumplot:::.is_frame_template(c("{a}", "x {b} y")) ))
+  expect_true(all(vellumplot:::.is_frame_template(c("{a}", "x {b} y"))))
   expect_false(any(vellumplot:::.is_frame_template(c("{{a}}", "plain", NA))))
 })
 
@@ -1029,7 +1206,10 @@ test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
   msg <- function(n, i, mark) {
     sprintf(
       "Removed %d row%s containing missing values (layer %d, `mark_%s()`).",
-      n, if (n == 1L) "" else "s", i, mark
+      n,
+      if (n == 1L) "" else "s",
+      i,
+      mark
     )
   }
   # Two missing positions and a missing size, over both states.
@@ -1043,7 +1223,10 @@ test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
     mark_point(x = x, y = y, size = s) |>
     mark_text(x = x, y = y, label = "a", size = s)
   # A static compile warns once per layer ...
-  expect_identical(removed(vellum::as_vellum_scene(p)), c(msg(3L, 1L, "point"), msg(3L, 2L, "text")))
+  expect_identical(
+    removed(vellum::as_vellum_scene(p)),
+    c(msg(3L, 1L, "point"), msg(3L, 2L, "text"))
+  )
   # ... and so does the animation, its keyframes' counts added up: the scale
   # pooling pass no longer repeats them.
   expect_identical(
@@ -1055,7 +1238,10 @@ test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
   b_only$x <- c(1, 2, 3, 4, NA, 6)
   b_only$s <- 1
   expect_identical(
-    removed(animate(vplot(b_only) |> mark_point(x = x, y = y) |> transition_states(st), nframes = 6)),
+    removed(animate(
+      vplot(b_only) |> mark_point(x = x, y = y) |> transition_states(st),
+      nframes = 6
+    )),
     msg(1L, 1L, "point")
   )
   # A layer drawn whole in every keyframe (its own data has no state column)
@@ -1084,7 +1270,12 @@ test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
   expect_identical(removed(vellum::as_vellum_scene(ns)), msg(3L, 1L, "point"))
   na_state$x[2] <- 2
   expect_identical(
-    removed(animate(vplot(na_state) |> mark_point(x = x, y = y, size = s) |> transition_states(st), nframes = 6)),
+    removed(animate(
+      vplot(na_state) |>
+        mark_point(x = x, y = y, size = s) |>
+        transition_states(st),
+      nframes = 6
+    )),
     msg(3L, 1L, "point")
   )
 })

@@ -467,7 +467,11 @@ test_that("a wrapped end label reaches half its widest line (VP-153)", {
   # greedy wrap: "last break here" / "wrapped"
   expect_equal(
     lw,
-    vellumplot:::.el_strwidth("last break here", el, features = vellumplot:::.TNUM)
+    vellumplot:::.el_strwidth(
+      "last break here",
+      el,
+      features = vellumplot:::.TNUM
+    )
   )
   expect_lt(lw, wrap)
   # Not wrapped, or not a plain string: nothing to measure.
@@ -537,7 +541,9 @@ test_that("a wrapped end label reaches half its widest line (VP-153)", {
 test_that("an overlong word in a wrapped tick label is hyphenated (VP-174)", {
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   el <- rt[["axis.text.x"]]
-  w <- function(x) vellumplot:::.el_strwidth(x, el, features = vellumplot:::.TNUM)
+  w <- function(x) {
+    vellumplot:::.el_strwidth(x, el, features = vellumplot:::.TNUM)
+  }
   hy <- function(x, mm) vellumplot:::.hyphenate_label(x, el, mm)
   gutter <- vellumplot:::.HYPHEN_GUTTER_MM
   big <- "Antidisestablishment of the old regime"
@@ -562,7 +568,14 @@ test_that("an overlong word in a wrapped tick label is hyphenated (VP-174)", {
   long <- "Pneumonoultramicroscopicsilicovolcanoconiosis"
   expect_identical(hy(long, 12), long)
   # Greek and Cyrillic break; CJK, Arabic, Hebrew, numbers and codes don't.
-  expect_match(hy("\u042d\u043b\u0435\u043a\u0442\u0440\u043e\u044d\u043d\u0446\u0435\u0444\u0430\u043b\u043e\u0433\u0440\u0430\u0444\u0438\u044f", 25), "-\n", fixed = TRUE)
+  expect_match(
+    hy(
+      "\u042d\u043b\u0435\u043a\u0442\u0440\u043e\u044d\u043d\u0446\u0435\u0444\u0430\u043b\u043e\u0433\u0440\u0430\u0444\u0438\u044f",
+      25
+    ),
+    "-\n",
+    fixed = TRUE
+  )
   cjk <- "\u56fd\u969b\u6a19\u6e96\u5316\u6a5f\u69cb\u59d4\u54e1\u4f1a\u7dcf\u4f1a\u8b70\u4e8b\u9332"
   expect_identical(hy(cjk, 20), cjk)
   heb <- "\u05d1\u05d9\u05ea\u05d4\u05e1\u05e4\u05e8\u05d4\u05d2\u05d1\u05d5\u05d4\u05dc\u05de\u05d3\u05e2\u05d9\u05d4\u05e8\u05d5\u05d7"
@@ -595,10 +608,14 @@ test_that("wrapped tick labels with an overlong word no longer overlap (VP-174)"
   walk <- function(node) {
     if (identical(node$class, "grob_text")) {
       v <- node$label
-      if (is.list(v) && !is.null(v$v)) v <- v$v
+      if (is.list(v) && !is.null(v$v)) {
+        v <- v$v
+      }
       labs <<- c(labs, unlist(v))
     }
-    for (ch in node) if (is.list(ch)) walk(ch)
+    for (ch in node) {
+      if (is.list(ch)) walk(ch)
+    }
   }
   walk(s$root)
   expect_true(any(grepl("^Antidis[a-z]*-\n", labs)))
@@ -612,7 +629,11 @@ test_that("wrapped tick labels with an overlong word no longer overlap (VP-174)"
 })
 
 test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-176)", {
-  k <- paste0("Pneu mono ultra micro scopi csili ", letters[1:8], "vol cano conio sis")
+  k <- paste0(
+    "Pneu mono ultra micro scopi csili ",
+    letters[1:8],
+    "vol cano conio sis"
+  )
   d <- data.frame(k = factor(k, levels = k), v = seq_along(k))
   for (sz in c(8.8, 11)) {
     p <- vplot(d, width = 6, height = 4) |>
@@ -624,7 +645,12 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-
     rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
     el <- rt[["axis.text.x"]]
     h <- function(l, wrap = NA_real_) {
-      g <- vellumplot:::.axis_text_grob(l, el, c("centre", "top"), wrap_mm = wrap)
+      g <- vellumplot:::.axis_text_grob(
+        l,
+        el,
+        c("centre", "top"),
+        wrap_mm = wrap
+      )
       vellum::vl_convert(vellum::grobheight(g), "mm")
     }
     tall <- max(mapply(h, k, lay$xwrap_mm))

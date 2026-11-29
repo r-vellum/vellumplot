@@ -34,7 +34,9 @@ eb$lo <- eb$y - 1
 eb$hi <- eb$y + 1
 
 test_that("errorbar width is in data units on a continuous x", {
-  caps <- eb_caps(vplot(eb) |> mark_errorbar(x = x, ymin = lo, ymax = hi, width = 4))
+  caps <- eb_caps(
+    vplot(eb) |> mark_errorbar(x = x, ymin = lo, ymax = hi, width = 4)
+  )
   expect_equal(caps$x1 - caps$x0, rep(4, 3))
   expect_equal((caps$x0 + caps$x1) / 2, c(10, 20, 30))
   # the default is 90% of the resolution, a default bar's width
@@ -82,7 +84,14 @@ test_that("dodged error bars line up with dodged bars", {
   # a narrower cap keeps its slot's centre and shares its width
   p <- vplot(d) |>
     mark_bar(x = f, y = y, fill = g, position = "dodge") |>
-    mark_errorbar(x = f, ymin = lo, ymax = hi, group = g, position = "dodge", width = 0.3)
+    mark_errorbar(
+      x = f,
+      ymin = lo,
+      ymax = hi,
+      group = g,
+      position = "dodge",
+      width = 0.3
+    )
   caps <- eb_caps(p)
   expect_equal(caps$x1 - caps$x0, rep(0.15, 6))
 })

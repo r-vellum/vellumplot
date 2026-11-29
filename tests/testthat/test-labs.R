@@ -348,9 +348,16 @@ test_that("md() titles keep a literal or escaped $ as text (VP-172 review)", {
     "Costs from $5 to $10 per unit"
   )
   expect_identical(rp(md("Price \\$5 and $\\beta$")), "Price $5 and \u03b2")
-  expect_identical(rp(md("Growth $\\alpha^{2}$ in *2020*")), "Growth \u03b1^2 in 2020")
+  expect_identical(
+    rp(md("Growth $\\alpha^{2}$ in *2020*")),
+    "Growth \u03b1^2 in 2020"
+  )
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = md("Costs from $5 to $10 per **unit**"))
-  expect_match(plot_svg(p), ">Costs from $5 to $10 per unit</title>", fixed = TRUE)
+  expect_match(
+    plot_svg(p),
+    ">Costs from $5 to $10 per unit</title>",
+    fixed = TRUE
+  )
 })

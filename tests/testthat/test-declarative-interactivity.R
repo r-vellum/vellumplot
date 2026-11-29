@@ -146,7 +146,13 @@ test_that("two layers conditioning one aesthetic on one selection keep apart (VP
   # an unshared tag stays "<sel>:<aes>", as before
   one <- vplot(df) |>
     mark_point(x = x, y = y, color = condition("pick", g, "grey85")) |>
-    mark_text(data = lab, x = x, y = y, label = l, size = condition("pick", 5, 3)) |>
+    mark_text(
+      data = lab,
+      x = x,
+      y = y,
+      label = l,
+      size = condition("pick", 5, 3)
+    ) |>
     select_point("pick", on = "click")
   im1 <- interaction_model(one)
   expect_identical(

@@ -7,7 +7,11 @@ cond_values <- function(p) {
   keep <- !is.na(el$key) & !startsWith(el$key, "legend")
   cv <- el$meta$cond_value[keep]
   stats::setNames(
-    vapply(cv, function(e) if (is.null(e)) NA_character_ else as.character(e[[1]]), ""),
+    vapply(
+      cv,
+      function(e) if (is.null(e)) NA_character_ else as.character(e[[1]]),
+      ""
+    ),
     el$key[keep]
   )
 }
@@ -85,7 +89,12 @@ test_that("other aesthetics and constants are unchanged", {
     rev(cv_data$v)
   )
   p2 <- vplot(cv_data) |>
-    mark_point(x = x, y = y, data_id = id, color = condition("s", g, "grey80")) |>
+    mark_point(
+      x = x,
+      y = y,
+      data_id = id,
+      color = condition("s", g, "grey80")
+    ) |>
     select_point("s")
   m2 <- vellum::scene_model(vellum::as_vellum_scene(p2), meta = "columns")
   expect_null(m2$elements$meta$cond_value)

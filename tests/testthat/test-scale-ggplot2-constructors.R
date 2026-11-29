@@ -69,7 +69,10 @@ test_that("scale_shape_manual() matches ggplot2, numeric codes included", {
   expect_identical(sc$map(mt$fcyl), .pch_to_shape(g$shape))
   # 15-17 draw without an outline, as in ggplot2 (VP-106)
   expect_identical(sc$shapes, paste(c("circle", "triangle", "square"), "bare"))
-  expect_identical(.guide_labels(list(kind = "shape", sc = sc)), c("four", "six", "eight"))
+  expect_identical(
+    .guide_labels(list(kind = "shape", sc = sc)),
+    c("four", "six", "eight")
+  )
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
@@ -211,7 +214,11 @@ test_that("scale_color_hue() / scale_fill_hue() match ggplot2", {
     scale_fill_hue()
   expect_identical(train(pf)$fill$colors, scales::pal_hue()(3))
   expect_identical(
-    train(vplot(mt) |> mark_point(x = wt, y = mpg, color = fcyl) |> scale_colour_hue())$color$colors,
+    train(
+      vplot(mt) |>
+        mark_point(x = wt, y = mpg, color = fcyl) |>
+        scale_colour_hue()
+    )$color$colors,
     scales::pal_hue()(3)
   )
   expect_no_error(vellum::as_vellum_scene(p))
@@ -284,7 +291,10 @@ test_that("scale_color_steps2() / scale_fill_steps2() match ggplot2", {
   pf <- vplot(mt) |>
     mark_point(x = wt, y = mpg, fill = hp) |>
     scale_fill_steps2(midpoint = 150, n.breaks = 3)
-  gf <- gg_binned("fill", ggplot2::scale_fill_steps2(midpoint = 150, n.breaks = 3))
+  gf <- gg_binned(
+    "fill",
+    ggplot2::scale_fill_steps2(midpoint = 150, n.breaks = 3)
+  )
   expect_equal(train(pf)$fill$breaks, gf$breaks)
   expect_no_error(vellum::as_vellum_scene(p))
 })
@@ -294,11 +304,19 @@ test_that("scale_color_stepsn() / scale_fill_stepsn() match ggplot2", {
   cols <- c("#2166AC", "#F7F7F7", "#B2182B")
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, fill = hp) |>
-    scale_fill_stepsn(colours = cols, limits = c(0, 400), breaks = c(100, 200, 300))
+    scale_fill_stepsn(
+      colours = cols,
+      limits = c(0, 400),
+      breaks = c(100, 200, 300)
+    )
   sc <- train(p)$fill
   g <- gg_binned(
     "fill",
-    ggplot2::scale_fill_stepsn(colours = cols, limits = c(0, 400), breaks = c(100, 200, 300))
+    ggplot2::scale_fill_stepsn(
+      colours = cols,
+      limits = c(0, 400),
+      breaks = c(100, 200, 300)
+    )
   )
   expect_equal(sc$breaks, c(0, 100, 200, 300, 400))
   expect_equal(sc$breaks, g$breaks)
@@ -306,7 +324,10 @@ test_that("scale_color_stepsn() / scale_fill_stepsn() match ggplot2", {
   pc <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_colour_stepsn(colours = cols)
-  expect_equal(train(pc)$color$breaks, gg_binned("colour", ggplot2::scale_colour_stepsn(colours = cols))$breaks)
+  expect_equal(
+    train(pc)$color$breaks,
+    gg_binned("colour", ggplot2::scale_colour_stepsn(colours = cols))$breaks
+  )
 })
 
 test_that("scale_color_fermenter() / scale_fill_fermenter() match ggplot2", {
@@ -321,7 +342,10 @@ test_that("scale_color_fermenter() / scale_fill_fermenter() match ggplot2", {
   pf <- vplot(mt) |>
     mark_point(x = wt, y = mpg, fill = hp) |>
     scale_fill_fermenter(palette = 2, type = "div", direction = 1)
-  gf <- gg_binned("fill", ggplot2::scale_fill_fermenter(palette = 2, type = "div", direction = 1))
+  gf <- gg_binned(
+    "fill",
+    ggplot2::scale_fill_fermenter(palette = 2, type = "div", direction = 1)
+  )
   expect_identical(hex(train(pf)$fill$map(mt$hp)), hex(gf$data$fill))
 })
 
@@ -387,7 +411,10 @@ test_that("scale_radius() matches ggplot2", {
 
 test_that("scale_x_log10() / scale_y_log10() match ggplot2", {
   skip_if_not_installed("ggplot2")
-  p <- vplot(mt) |> mark_point(x = hp, y = disp) |> scale_x_log10() |> scale_y_log10()
+  p <- vplot(mt) |>
+    mark_point(x = hp, y = disp) |>
+    scale_x_log10() |>
+    scale_y_log10()
   sc <- train(p)
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(hp, disp)) +
@@ -401,7 +428,10 @@ test_that("scale_x_log10() / scale_y_log10() match ggplot2", {
 
 test_that("scale_x_sqrt() / scale_y_sqrt() match ggplot2", {
   skip_if_not_installed("ggplot2")
-  p <- vplot(mt) |> mark_point(x = hp, y = disp) |> scale_x_sqrt() |> scale_y_sqrt()
+  p <- vplot(mt) |>
+    mark_point(x = hp, y = disp) |>
+    scale_x_sqrt() |>
+    scale_y_sqrt()
   sc <- train(p)
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(hp, disp)) +
@@ -432,7 +462,11 @@ test_that("scale_x_reverse() / scale_y_reverse() flip the axis like ggplot2", {
   expect_gt(sc$y$domain[1], sc$y$domain[2])
   expect_identical(sc$x$name, "HP")
   expect_identical(
-    train(vplot(mt) |> mark_point(x = hp, y = disp) |> scale_x_continuous(trans = "reverse"))$x$domain,
+    train(
+      vplot(mt) |>
+        mark_point(x = hp, y = disp) |>
+        scale_x_continuous(trans = "reverse")
+    )$x$domain,
     sc$x$domain
   )
 })

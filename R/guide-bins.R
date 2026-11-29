@@ -45,7 +45,9 @@ guide_bins <- function(
   axis = TRUE,
   position = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("guide_bins"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("guide_bins"))
+  }
   for (nm in c("show.limits", "reverse", "axis")) {
     v <- get(nm)
     if (!.is_flag(v)) {

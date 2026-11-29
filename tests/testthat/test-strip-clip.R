@@ -232,7 +232,11 @@ test_that("wrapped strips respect free y gutters and a height cap (VP-177 review
   sc <- vellum::as_vellum_scene(p)
   expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
   # strips that would take too much of the page stay on one line
-  lab <- paste("Panel", 1:10, "has a really quite long descriptive facet strip label")
+  lab <- paste(
+    "Panel",
+    1:10,
+    "has a really quite long descriptive facet strip label"
+  )
   d2 <- data.frame(x = 1, y = 1, g = factor(lab, levels = lab))
   p2 <- vplot(d2, width = 5, height = 2.5) |>
     mark_point(x = x, y = y) |>

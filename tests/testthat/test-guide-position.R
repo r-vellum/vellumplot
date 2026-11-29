@@ -33,7 +33,12 @@ test_that("every legend guide constructor takes and checks position", {
 test_that("the ggplot2 guard stays first: ggplot2 still gets its own guides", {
   skip_if_not_installed("ggplot2")
   from_ggplot2 <- new.env(parent = asNamespace("ggplot2"))
-  for (nm in c("guide_legend", "guide_colourbar", "guide_coloursteps", "guide_bins")) {
+  for (nm in c(
+    "guide_legend",
+    "guide_colourbar",
+    "guide_coloursteps",
+    "guide_bins"
+  )) {
     f <- getExportedValue("vellumplot", nm)
     res <- eval(quote(f()), list(f = f), from_ggplot2)
     expect_true(inherits(res, "ggproto"), info = nm)
@@ -41,7 +46,9 @@ test_that("the ggplot2 guard stays first: ggplot2 still gets its own guides", {
 })
 
 test_that("a guide's position overrides the theme for that legend only", {
-  lay <- pos_layout(pos_plot |> guides(color = guide_legend(position = "bottom")))
+  lay <- pos_layout(
+    pos_plot |> guides(color = guide_legend(position = "bottom"))
+  )
   g <- lay$legend_groups
   expect_length(g$right, 1L)
   expect_length(g$bottom, 1L)
@@ -50,13 +57,21 @@ test_that("a guide's position overrides the theme for that legend only", {
   expect_false(is.na(lay$legend_rows[["bottom"]]))
   expect_gt(lay$legend_rows[["bottom"]], lay$panel_row[1])
   # the right legend stays the theme's "legend"; the other is named by side
-  nms <- panel_names(pos_plot |> guides(color = guide_legend(position = "bottom")))
+  nms <- panel_names(
+    pos_plot |> guides(color = guide_legend(position = "bottom"))
+  )
   expect_true(all(c("legend", "legend-bottom") %in% nms))
 })
 
 test_that("legends can use all four sides and the inside at once", {
   p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, color = factor(cyl), size = hp, shape = factor(am)) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      color = factor(cyl),
+      size = hp,
+      shape = factor(am)
+    ) |>
     mark_line(x = wt, y = mpg, linetype = factor(gear), alpha = qsec) |>
     guides(
       color = guide_legend(position = "left"),
@@ -72,7 +87,13 @@ test_that("legends can use all four sides and the inside at once", {
   expect_false(is.null(lay$legend_inside))
   nms <- panel_names(p)
   expect_true(all(
-    c("legend", "legend-left", "legend-top", "legend-bottom", "legend-inside") %in%
+    c(
+      "legend",
+      "legend-left",
+      "legend-top",
+      "legend-bottom",
+      "legend-inside"
+    ) %in%
       nms
   ))
 })
@@ -132,7 +153,9 @@ test_that("colour bars, bins and steps honour position", {
   lay <- pos_layout(p |> guides(color = guide_colourbar(position = "top")))
   expect_length(lay$legend_groups$top, 1L)
   lay <- pos_layout(
-    p |> scale_color_binned() |> guides(color = guide_coloursteps(position = "left"))
+    p |>
+      scale_color_binned() |>
+      guides(color = guide_coloursteps(position = "left"))
   )
   expect_length(lay$legend_groups$left, 1L)
   lay <- pos_layout(

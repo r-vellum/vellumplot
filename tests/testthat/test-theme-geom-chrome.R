@@ -31,7 +31,10 @@ test_that(".geom_paint() neutral and accent roles", {
     "cyan"
   )
   expect_identical(
-    local_geom(list(ink = "white"), vellumplot:::.geom_paint("firebrick", "accent")),
+    local_geom(
+      list(ink = "white"),
+      vellumplot:::.geom_paint("firebrick", "accent")
+    ),
     "firebrick"
   )
   expect_identical(
