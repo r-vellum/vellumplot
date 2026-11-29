@@ -6,6 +6,15 @@ NULL
   if (is.numeric(v)) "quantitative" else "nominal"
 }
 
+# Numbers drawn as categories (a numeric column under `scale_x_discrete()`):
+# their text, which the trained scale orders numerically (`.cat_levels()`),
+# with a missing value kept missing.
+.as_discrete_numbers <- function(v) {
+  out <- as.character(v)
+  out[is.na(v)] <- NA_character_
+  out
+}
+
 # Evaluate one layer's stage-1 (data) channel expressions against the data.
 # `after_stat()` channels are deferred (kept as quosures in `after`) and
 # evaluated later against the stat output. Returns the resolved values, types,
@@ -15,6 +24,9 @@ NULL
   types <- list()
   after <- list()
   conditions <- list()
+  # numeric positions drawn as categories (`.mark_discrete_positions()`)
+  as_disc <- attr(layer, "vp_discrete_pos")
+  disc_numbers <- character(0)
   for (nm in names(layer@encoding)) {
     ch <- layer@encoding[[nm]]
     if (isTRUE(ch@after)) {
@@ -29,6 +41,10 @@ NULL
     # values, so it trains no scale and draws no legend (VP-86).
     if (!.cond_constant(ch, nm)) {
       v <- rlang::eval_tidy(ch@expr, data = data)
+      if (nm %in% as_disc && is.numeric(v)) {
+        v <- .as_discrete_numbers(v)
+        disc_numbers <- c(disc_numbers, nm)
+      }
       values[[nm]] <- v
       types[[nm]] <- if (nzchar(ch@type)) ch@type else .infer_type(v)
     }
@@ -289,6 +305,8 @@ NULL
     mark = layer@mark,
     values = values,
     types = types,
+    # channels whose numbers became categories, for the axis labeller
+    discrete_numbers = disc_numbers,
     after = after,
     params = layer@params,
     n = n,

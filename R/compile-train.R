@@ -938,8 +938,7 @@ NULL
     }
   }
   if (!all(is.finite(rng)) || diff(rng) == 0) {
-    centre <- if (all(is.finite(rng))) rng[1] else 0
-    rng <- centre + c(-0.5, 0.5)
+    rng <- .placeholder_range(rng, tr)
   }
 
   user_breaks <- if (!is.null(scalespec)) scalespec@breaks else NULL
@@ -1079,6 +1078,42 @@ NULL
   )
 }
 
+# The window of an axis with no data range to train (no finite value, or a
+# single one): one unit around the value, or around 0. It is built in the
+# transform's space (`tr`; NULL for a date or time axis), so a log axis with
+# no positive value, or one value below 0.5, gets a valid window instead of
+# aborting (VP-210). A transform whose domain ends at the value (0 on a sqrt
+# axis) gets the unit on its valid side.
+.placeholder_range <- function(rng, tr = NULL) {
+  if (is.null(tr)) {
+    centre <- if (all(is.finite(rng))) rng[1] else 0
+    return(centre + c(-0.5, 0.5))
+  }
+  tc <- if (all(is.finite(rng))) {
+    suppressWarnings(tr$transform(rng[1]))
+  } else {
+    NA_real_
+  }
+  if (!isTRUE(is.finite(tc))) {
+    tc <- 0
+  }
+  round_trips <- function(t) {
+    d <- suppressWarnings(tr$inverse(t))
+    back <- suppressWarnings(tr$transform(d))
+    all(is.finite(d)) &&
+      all(is.finite(back)) &&
+      isTRUE(all.equal(back, t)) &&
+      d[1] != d[2]
+  }
+  for (off in list(c(-0.5, 0.5), c(0, 1), c(-1, 0))) {
+    if (round_trips(tc + off)) {
+      return(tr$inverse(tc + off))
+    }
+  }
+  # no window round-trips: the plain one, mapped back to data units
+  suppressWarnings(tr$inverse(tc + c(-0.5, 0.5)))
+}
+
 # A discrete (band) position scale: levels map to integer positions 1..k, each
 # occupying a unit-width band; the domain pads half a band each side. A user
 # `limits` (in `scalespec@domain`) sets/reorders/subsets the levels. Missing
@@ -1169,6 +1204,16 @@ NULL
     return(levs)
   }
   if (is.function(ul)) {
+    # levels from a numeric column (VP-212) reach the function as numbers, so
+    # `scales::label_percent()` works as in ggplot2; the "NA" level keeps its
+    # text
+    if (isTRUE(attr(scalespec, "vp_numeric_levels"))) {
+      num <- suppressWarnings(as.numeric(levs))
+      out <- levs
+      ok <- !is.na(num)
+      out[ok] <- as.character(ul(num[ok]))
+      return(out)
+    }
     return(as.character(ul(levs)))
   }
   if (!is.null(names(ul))) {
@@ -2362,6 +2407,19 @@ NULL
   fit_ctx = NULL
 ) {
   scalespec <- .scale_for(spec, aes)
+  # A labelling function on numbers drawn as categories gets the numbers, as
+  # in ggplot2 (`.discrete_axis_labels()`).
+  if (
+    !is.null(scalespec) &&
+      is.function(scalespec@labels) &&
+      any(vapply(
+        resolved,
+        function(L) any(L$discrete_numbers %in% .DIAG_POS_CHANNELS[[aes]]),
+        logical(1)
+      ))
+  ) {
+    attr(scalespec, "vp_numeric_levels") <- TRUE
+  }
   fit <- .axis_label_fit(spec, aes, fit_ctx)
   sc <- .train_position(aes, values, scalespec, title, include_zero, lim, fit)
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a

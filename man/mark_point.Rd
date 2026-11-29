@@ -163,7 +163,10 @@ smallest gap between bars. Dodged bars share it.
 (\verb{fill = "steelblue", color = "white"}); a \code{color} alone fills them.
 The count stat computes \code{count} and \code{prop}, the share of its group (or of the
 layer, ungrouped), for use with \code{\link[=after_stat]{after_stat()}}, e.g.
-\code{y = after_stat(prop)}. \code{density} is an older name for \code{prop}.
+\code{y = after_stat(prop)}. \code{density} is an older name for \code{prop}. Map \code{weight}
+to count each row by its weight instead of once (\code{weight = n} draws the sum
+of \code{n} per category), as in ggplot2; a missing weight counts as 0. A weight
+feeds the count only: it trains no scale and draws no legend.
 }
 \section{Mappings and settings}{
 

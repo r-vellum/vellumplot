@@ -64,7 +64,8 @@ on the smallest and largest values unless \code{boundary} or \code{center} is se
 
 \item{breaks}{A numeric vector of bin edges, overriding \code{bins} and
 \code{binwidth}. Bins may have different widths; values outside the edges are
-not counted.}
+not counted, with a "Removed n rows" warning (ggplot2 leaves them out
+silently), and \code{\link[=spec_diagnose]{spec_diagnose()}} counts them.}
 
 \item{boundary, center}{Where the bins are aligned: \code{boundary} is a position
 that falls on an edge between two bins, \code{center} one that falls on a bin's
@@ -120,6 +121,9 @@ Marks that apply a statistical transform before drawing. \code{mark_histogram()}
 bins a continuous \code{x} and draws the per-bin counts as bars. The bin stat
 computes \code{count}, \code{density} (each group integrates to 1), \code{ncount} and
 \code{ndensity} (scaled to a maximum of 1), and \code{width}, for \code{\link[=after_stat]{after_stat()}}.
+Map \code{weight} to count each row by its weight instead of once, as in ggplot2
+(also for \code{mark_freqpoly()}); a weight feeds the counts only and draws no
+legend.
 \code{mark_smooth()} fits a model of \code{y} on \code{x} (per group) and draws the fitted
 line, with a confidence ribbon when \code{se = TRUE}.
 }

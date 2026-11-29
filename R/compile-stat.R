@@ -155,7 +155,14 @@ NULL
 # then in transformed units, `breaks` in data units. A value the transform
 # cannot map (<= 0 on a log axis) is left out with the stat's non-finite
 # warning, and the bin edges and centres are mapped back to data units.
-.apply_stat <- function(L, x_trans = NULL) {
+#
+# The rows the stat leaves out for a non-finite input, and (bin stat) for a
+# value outside explicit `breaks`, are recorded as `L$stat_removed`
+# (`nonfinite`, `breaks`: indices into the layer's rows). With `warn = TRUE`
+# the stat warns about them itself; the compile passes `warn = FALSE` and
+# gives one "Removed n rows" warning per layer instead, summed over the facet
+# panels with the rows removed before the stat (`.build_panels()`, VP-213).
+.apply_stat <- function(L, x_trans = NULL, warn = TRUE) {
   stat <- L$stat
   if (identical(L$mark, "bar") && stat == "identity") {
     .check_bar_orientation(L)
@@ -186,7 +193,11 @@ NULL
   if (!is.null(bin_tr)) {
     L <- .bin_in_trans_space(L, bin_tr)
   }
-  .warn_nonfinite(L, stat)
+  bad <- .nonfinite_rows(L, stat)
+  if (warn) {
+    .warn_nonfinite(L, stat, bad)
+  }
+  outside <- integer(0)
   sdf <- switch(
     stat,
     count = .stat_count(L),
@@ -194,10 +205,17 @@ NULL
     signif = .stat_signif(L),
     series_label = .stat_series_label(L),
     outlier = .stat_outlier(L),
-    bin = .stat_dropped(
-      .bin_back_to_data(.stat_bin(L), bin_tr),
-      which(!is.finite(as.numeric(L$values$x)))
-    ),
+    bin = {
+      b <- .stat_bin(L)
+      outside <- attr(b, "outside_breaks") %||% integer(0)
+      if (warn) {
+        .warn_outside_breaks(L, length(outside))
+      }
+      .stat_dropped(
+        .bin_back_to_data(b, bin_tr),
+        c(which(!is.finite(as.numeric(L$values$x))), outside)
+      )
+    },
     bin2d = .stat_bin2d(L),
     density_2d = .stat_density_2d(L),
     hexbin = .stat_hexbin(L),
@@ -215,7 +233,16 @@ NULL
     window = .stat_window(L),
     cli::cli_abort("Unknown stat {.val {stat}}.")
   )
-  .merge_stat(L, sdf, stat)
+  out <- .merge_stat(L, sdf, stat)
+  # A `weight` feeds the stat only (`.stat_weights()`): its input-row values
+  # describe no output row, train no scale and draw no legend (VP-215).
+  out$values$weight <- NULL
+  out$types$weight <- NULL
+  out$stat_removed <- list(
+    nonfinite = which(bad),
+    breaks = as.integer(outside)
+  )
+  out
 }
 
 # `mark_bar()` draws vertical bars: categories on `x`, heights on `y`. A
@@ -356,31 +383,53 @@ NULL
   .STAT_FN[[stat]]
 }
 
-# Say how many rows a stat leaves out for a non-finite input, in ggplot2's
-# wording ("Removed n rows containing non-finite values"), rather than dropping
-# them silently. An `Inf` cannot be binned, smoothed or estimated, so ggplot2's
-# stats remove such rows with this warning too.
-.warn_nonfinite <- function(L, stat) {
+# Per row of `L`, does the stat leave it out for a non-finite input (an `Inf`,
+# or a missing value on a mark whose missing rows are not removed up front)?
+# An `Inf` cannot be binned, smoothed or estimated, so ggplot2's stats remove
+# such rows too.
+.nonfinite_rows <- function(L, stat) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  bad <- rep(FALSE, n)
   chans <- .STAT_FINITE_INPUTS[[stat]]
   if (is.null(chans)) {
-    return(invisible())
+    return(bad)
   }
   if (stat %in% c("qq", "qq_line") && is.null(L$values$sample)) {
     chans <- if (!is.null(L$values$y)) "y" else "x"
   }
-  n <- L$n %||% max(lengths(L$values))
-  bad <- rep(FALSE, n)
   for (ch in chans) {
     v <- L$values[[ch]]
     if (is.numeric(v) && length(v) == n) {
       bad <- bad | !is.finite(v)
     }
   }
+  bad
+}
+
+# Say how many rows a stat leaves out for a non-finite input (`bad`, from
+# `.nonfinite_rows()`), in ggplot2's wording ("Removed n rows containing
+# non-finite values"), rather than dropping them silently. For a stat computed
+# outside the compile (a marginal); the compile sums these rows into its
+# per-layer warning instead.
+.warn_nonfinite <- function(L, stat, bad = .nonfinite_rows(L, stat)) {
   if (any(bad)) {
     fn <- .stat_fn(L, stat)
     cli::cli_warn(
       "Removed {sum(bad)} row{?s} containing non-finite values ({.fn {fn}}).",
       class = "vellumplot_nonfinite_rows"
+    )
+  }
+  invisible()
+}
+
+# Say how many rows fall outside a bin stat's explicit `breaks` and so are in
+# no bin. ggplot2 leaves them out silently; vellumplot says so (VP-214).
+.warn_outside_breaks <- function(L, n) {
+  if (n > 0L) {
+    fn <- .stat_fn(L, "bin")
+    cli::cli_warn(
+      "Removed {n} row{?s} containing values outside the bin breaks ({.fn {fn}}).",
+      class = "vellumplot_outside_breaks"
     )
   }
   invisible()
@@ -766,21 +815,70 @@ NULL
   L
 }
 
+# The per-row `weight` of a counting or density stat (VP-215): the mapped
+# `weight` channel, or a constant `weight =`, as numbers (a missing weight
+# counts as 0, as in ggplot2), or NULL when the layer gives none (every row
+# counts once). `keep` subsets them to the rows the stat uses. A weight only
+# feeds the stat: it trains no scale and draws no legend.
+.stat_weights <- function(L, keep = NULL) {
+  w <- L$values$weight %||% L$params$weight
+  if (is.null(w)) {
+    return(NULL)
+  }
+  # the constructor to name: a bar counts under the identity stat
+  fn <- if (L$stat %in% names(.STAT_FN)) {
+    .stat_fn(L, L$stat)
+  } else {
+    paste0("mark_", L$mark)
+  }
+  if (!is.numeric(w) && !is.logical(w)) {
+    cli::cli_abort(
+      "{.fn {fn}}: {.field weight} must be numeric, not {.obj_type_friendly {w}}.",
+      call = NULL
+    )
+  }
+  w <- as.numeric(w)
+  if (any(is.nan(w) | is.infinite(w))) {
+    cli::cli_abort(
+      c(
+        "{.fn {fn}}: {.field weight} must be finite.",
+        x = "It has {sum(is.nan(w) | is.infinite(w))} infinite or NaN value{?s}.",
+        i = "A missing weight ({.code NA}) counts as 0."
+      ),
+      call = NULL
+    )
+  }
+  n <- L$n %||% max(0L, lengths(L$values))
+  w <- rep_len(w, n)
+  w[is.na(w)] <- 0
+  if (!is.null(keep)) {
+    w <- w[keep]
+  }
+  w
+}
+
 # Count rows per x (per x and group, if a colour/fill is mapped). x (and the
 # group) are kept as factors so a custom factor level order survives into the
 # trained position/colour scales rather than being re-sorted alphabetically.
 # A missing x (or group) is counted too, as an NA category: the trained scales
 # draw it as their trailing "NA" level, as ggplot2 does.
+# With a `weight`, each row counts its weight (`.stat_weights()`), as in
+# ggplot2; a category with rows keeps its bar even when its weights sum to 0.
 .stat_count <- function(L) {
   xlevs <- .cat_levels(L$values$x)
   x <- factor(as.character(L$values$x), levels = xlevs)
   grp <- .group_key(L)
+  w <- .stat_weights(L)
   if (is.null(grp)) {
     t <- table(x, useNA = "ifany")
-    t <- t[t > 0]
-    n <- as.numeric(t)
+    present <- t > 0
+    n <- if (is.null(w)) {
+      as.numeric(t[present])
+    } else {
+      as.numeric(tapply(w, addNA(x, ifany = TRUE), sum, default = 0))[present]
+    }
     data.frame(
-      x = factor(names(t), levels = xlevs),
+      x = factor(names(t)[present], levels = xlevs),
       count = n,
       y = n,
       prop = n / sum(n),
@@ -795,7 +893,17 @@ NULL
       table(x = x, group = g, useNA = "ifany"),
       stringsAsFactors = FALSE
     )
-    agg <- agg[agg$Freq > 0, , drop = FALSE]
+    present <- agg$Freq > 0
+    if (!is.null(w)) {
+      # the weighted counts, in the table's order (x varies fastest)
+      agg$Freq <- as.vector(tapply(
+        w,
+        list(addNA(x, ifany = TRUE), addNA(g, ifany = TRUE)),
+        sum,
+        default = 0
+      ))
+    }
+    agg <- agg[present, , drop = FALSE]
     out <- data.frame(
       x = factor(agg$x, levels = xlevs),
       group = factor(agg$group, levels = glevs),
@@ -1112,6 +1220,9 @@ NULL
   breaks <- .bin_breaks(x, sp)
   nb <- length(breaks) - 1L
   idx <- .bin_index(x, breaks, sp$closed %||% "right")
+  # Rows outside explicit `breaks` fall in no bin (VP-214): recorded as the
+  # result's "outside_breaks" attribute (indices into the layer's rows).
+  outside <- which(ok)[is.na(idx)]
   centers <- (utils::head(breaks, -1L) + breaks[-1L]) / 2
   widths <- diff(breaks)
   grp <- .group_key(L)
@@ -1121,7 +1232,13 @@ NULL
   } else {
     factor(as.character(grp)[ok], levels = glevs)
   }
-  tab <- table(factor(idx, levels = seq_len(nb)), g)
+  bf <- factor(idx, levels = seq_len(nb))
+  w <- .stat_weights(L, ok)
+  tab <- if (is.null(w)) {
+    table(bf, g)
+  } else {
+    tapply(w, list(bf, g), sum, default = 0)
+  }
   parts <- lapply(seq_along(glevs), function(k) {
     count <- as.numeric(tab[, k])
     xc <- centers
@@ -1152,7 +1269,9 @@ NULL
     }
     df
   })
-  do.call(rbind, parts)
+  out <- do.call(rbind, parts)
+  attr(out, "outside_breaks") <- outside
+  out
 }
 
 # Bin a continuous (x, y) into a `bins x bins` grid; one row per non-empty cell
@@ -1714,12 +1833,26 @@ NULL
   adjust <- L$stat_params$adjust %||% 1
   trim <- isTRUE(L$stat_params$trim)
   layer_rng <- .finite_range(x)
+  w <- .stat_weights(L)
+  if (!is.null(w)) {
+    # As ggplot2, whose density fails ("Computation failed") on them.
+    if (any(w < 0)) {
+      return(.stat_drop_layer(
+        "{.fn mark_density} needs non-negative {.field weight}s."
+      ))
+    }
+    if (is.null(.group_key(L)) && sum(w[is.finite(x)]) <= 0) {
+      return(.stat_drop_layer(
+        "{.fn mark_density}: the {.field weight}s sum to 0."
+      ))
+    }
+  }
   .per_group(
     L,
     length(x),
     function(idx, gn, grouped, k) {
-      xi <- x[idx]
-      xi <- xi[is.finite(xi)]
+      fin <- is.finite(x[idx])
+      xi <- x[idx][fin]
       if (length(xi) < 2) {
         if (grouped) {
           cli::cli_warn(
@@ -1729,7 +1862,28 @@ NULL
         return(NULL)
       }
       rng <- if (trim) range(xi) else layer_rng
-      d <- stats::density(xi, adjust = adjust, from = rng[1], to = rng[2])
+      d <- if (is.null(w)) {
+        stats::density(xi, adjust = adjust, from = rng[1], to = rng[2])
+      } else {
+        # Weighted, as ggplot2: the weights normalised to sum to 1, and the
+        # bandwidth chosen from the values alone (as unweighted), given
+        # up front so `density()` does not warn that it ignores the weights.
+        wi <- w[idx][fin]
+        if (sum(wi) <= 0) {
+          cli::cli_warn(
+            "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({.fn mark_density})."
+          )
+          return(NULL)
+        }
+        stats::density(
+          xi,
+          weights = wi / sum(wi),
+          bw = stats::bw.nrd0(xi),
+          adjust = adjust,
+          from = rng[1],
+          to = rng[2]
+        )
+      }
       data.frame(x = d$x, y = d$y, density = d$y)
     },
     "{.fn mark_density} needs at least 2 finite points.",

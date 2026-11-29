@@ -380,7 +380,13 @@ NULL
 .area_gap_heights <- function(L, gap) {
   n <- L$n
   y <- as.numeric(rep_len(L$values$y, n))
-  x <- as.numeric(rep_len(L$values$x, n))
+  xv <- rep_len(L$values$x, n)
+  # categories by their place on the axis
+  x <- if (.is_continuous_position(xv)) {
+    as.numeric(xv)
+  } else {
+    match(as.character(xv), .cat_levels(xv))
+  }
   grp <- .group_key(L)
   g <- if (is.null(grp)) rep("", n) else as.character(grp)
   for (rows in split(seq_len(n), g)) {
