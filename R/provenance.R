@@ -111,6 +111,9 @@ NULL
   .mark_ctx$kind <- "mark"
   # per-compile caches start empty too (the hyphenated tick labels, VP-174)
   .mark_ctx$hyphen <- NULL
+  # and the text-metric memo opens empty (VP-219); the compile entry points
+  # close it on exit with `.text_memo_close()`
+  .mark_ctx$text_memo <- new.env(parent = emptyenv())
   invisible(NULL)
 }
 
