@@ -462,6 +462,11 @@ print.rel <- function(x, ...) {
     sep = "\u0001"
   )
   keys <- paste(font_key, enc2utf8(label), sep = "\u0002")
+  # R limits a variable name to 10,000 bytes: a long key is stored by its hash
+  long <- which(nchar(keys, type = "bytes") > .TEXT_MEMO_MAX_KEY)
+  for (i in long) {
+    keys[i] <- paste0("hash\u0001", rlang::hash(keys[i]))
+  }
   out <- numeric(length(label))
   miss <- is.na(label)
   for (i in which(!miss)) {
@@ -482,6 +487,8 @@ print.rel <- function(x, ...) {
   }
   out
 }
+
+.TEXT_MEMO_MAX_KEY <- 1000L
 
 .text_memo_close <- function() {
   .mark_ctx$text_memo <- NULL
