@@ -389,7 +389,10 @@ NULL
       idx <- idx[!(miss | cens)]
       unshown <- unshown[!(miss | cens)]
     }
-    res <- .apply_position(.apply_stat(.resolve_layer(layer, d)))
+    res <- .apply_position(.apply_stat(
+      .resolve_layer(layer, d),
+      x_trans = .bin_x_trans(spec)
+    ))
     # A row the stat leaves out itself is its stat's to report (VP-186).
     if (length(res$stat_dropped) && any(unshown)) {
       censored_rows <- setdiff(

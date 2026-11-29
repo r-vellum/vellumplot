@@ -28,12 +28,45 @@ test_that("a factor position appends NA after its declared levels", {
 
 test_that("explicit discrete limits decide what is shown, NA not added", {
   df <- data.frame(g = c("b", NA, "a"), y = 1:3)
-  b <- .build_panels(
-    vplot(df) |>
-      mark_point(x = g, y = y) |>
-      scale_x_discrete(limits = c("a", "b"))
+  # the NA row is outside the limits: removed with the usual warning (VP-200)
+  expect_warning(
+    b <- .build_panels(
+      vplot(df) |>
+        mark_point(x = g, y = y) |>
+        scale_x_discrete(limits = c("a", "b"))
+    ),
+    "Removed 1 row"
   )
   expect_identical(b$scales$x$labels, c("a", "b"))
+})
+
+test_that("rows outside discrete limits are removed and counted (VP-200)", {
+  d <- data.frame(g = c("a", "b", "c", "a"), v = c(1, 2, 10, 3))
+  p <- vplot(d) |>
+    mark_point(x = g, y = v) |>
+    scale_x_discrete(limits = c("a", "b"))
+  expect_warning(
+    b <- .build_panels(p),
+    "Removed 1 row .*outside the scale range"
+  )
+  # removed before training: the y range leaves the dropped row out
+  expect_lt(max(b$scales$y$domain), 10)
+  expect_identical(suppressWarnings(prov_rows(p)), c(1L, 2L, 4L))
+  r <- spec_diagnose(p)$report
+  expect_identical(c(r$limits, r$dropped, r$oob), c(1L, 1L, 0L))
+  # a count bar never counts the rows outside the limits
+  pb <- vplot(d) |> mark_bar(x = g) |> scale_x_discrete(limits = c("b", "c"))
+  expect_warning(bb <- .build_panels(pb), "Removed 2 rows")
+  expect_equal(sort(as.numeric(bb$panels[[1]]$resolved[[1]]$values$y)), c(1, 1))
+  expect_identical(spec_diagnose(pb)$report$limits, 2L)
+  # limits naming every level drop nothing
+  expect_no_warning(
+    .build_panels(
+      vplot(d) |>
+        mark_point(x = g, y = v) |>
+        scale_x_discrete(limits = c("a", "b", "c"))
+    )
+  )
 })
 
 test_that("mark_bar counts missing categories as an NA bar", {

@@ -70,7 +70,14 @@ not counted.}
 that falls on an edge between two bins, \code{center} one that falls on a bin's
 centre (give at most one). Either may lie outside the data. For example
 \verb{binwidth = 1, boundary = 0} makes bins \verb{(0, 1]}, \verb{(1, 2]}, .... With
-neither, bins of a given \code{binwidth} are aligned on \code{binwidth / 2}.}
+neither, bins of a given \code{binwidth} are aligned on \code{binwidth / 2}.
+
+On a transformed x axis (\code{scale_x_log10()}, \code{scale_x_sqrt()}, ...) the
+histogram and frequency polygon bin in transformed space, as in ggplot2:
+\code{binwidth}, \code{boundary} and \code{center} are then in transformed units
+(\code{binwidth = 0.1} on a log10 axis is a tenth of a decade), while \code{breaks}
+are given in data units. Values the axis cannot show (zeros on a log
+axis) are left out with a warning.}
 
 \item{closed}{Which side of each bin is closed: \code{"right"} (default, \verb{(a, b]})
 or \code{"left"} (\verb{[a, b)}). The outermost edges always count.}

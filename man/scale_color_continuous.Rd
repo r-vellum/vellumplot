@@ -234,7 +234,8 @@ ones), a length-2 numeric \code{c(min, max)} fixing the mapped data range (the
 direct form of \code{lims(color = ...)}). For \verb{scale_*_manual()}, the levels
 the scale covers.}
 
-\item{breaks, labels}{Explicit legend breaks / labels, or \code{NULL}.}
+\item{breaks, labels}{Explicit legend breaks / labels, or \code{NULL}. \code{labels}
+may be a vector (one per break) or a labelling function of the breaks.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

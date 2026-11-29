@@ -23,7 +23,8 @@ test_that("lims() dispatches per named aesthetic", {
 test_that("a character xlim sets discrete levels (order/subset)", {
   df <- data.frame(g = c("a", "b", "c"), y = c(1, 2, 3))
   p <- vplot(df) |> mark_bar(x = g, y = y) |> xlim("c", "a")
-  b <- vellumplot:::.build_panels(p)
+  # the "b" row is outside the levels: removed with a warning (VP-200)
+  expect_warning(b <- vellumplot:::.build_panels(p), "Removed 1 row")
   expect_equal(b$scales$x$labels, c("c", "a"))
 })
 

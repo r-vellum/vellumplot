@@ -75,8 +75,9 @@ scale_y_discrete(
 \item{plot}{A \link{PlotSpec}.}
 
 \item{limits}{For continuous scales a numeric length-2 domain \code{c(min, max)};
-for discrete scales a character vector of levels (sets order / subset).
-\code{NULL} trains from the data.}
+for discrete scales a character vector of levels (sets order / subset;
+rows whose level is not listed are removed with a warning, before the
+other scales are trained). \code{NULL} trains from the data.}
 
 \item{trans}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
 \code{"symlog"} (symmetric log --- linear through zero, logarithmic in the tails,
@@ -84,9 +85,11 @@ so signed data and zero/negatives read on one axis), \code{"reverse"}, or a
 \code{\link[scales:transform_log10]{scales::transform_log10()}}-style transform object.}
 
 \item{breaks, labels}{Explicit break positions (data units) and their labels,
-or \code{NULL} to compute them. On a discrete scale \code{breaks} is the levels that
-get a tick, and \code{labels} a character vector (one per break, or named by
-level) or a function of the levels.}
+or \code{NULL} to compute them. \code{labels} is a character vector (one per break)
+or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}}, which is given
+the break values and returns one label each. On a discrete scale \code{breaks}
+is the levels that get a tick, and \code{labels} a character vector (one per
+break, or named by level) or a function of the levels.}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 

@@ -214,7 +214,7 @@ NULL
     out[!is.finite(x)] <- NA_real_
     out
   }
-  labels <- .match_labels(scalespec@labels, seq_len(k), aes) %||%
+  labels <- .match_labels(scalespec@labels, seq_len(k), aes, fn = FALSE) %||%
     .interval_labels(brks, right = right)
   rlang::exec(
     trained_scale,

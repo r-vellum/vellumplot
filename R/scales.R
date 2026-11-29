@@ -274,16 +274,19 @@ NULL
 #'
 #' @param plot A [PlotSpec].
 #' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;
-#'   for discrete scales a character vector of levels (sets order / subset).
-#'   `NULL` trains from the data.
+#'   for discrete scales a character vector of levels (sets order / subset;
+#'   rows whose level is not listed are removed with a warning, before the
+#'   other scales are trained). `NULL` trains from the data.
 #' @param trans Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
 #'   [scales::transform_log10()]-style transform object.
 #' @param breaks,labels Explicit break positions (data units) and their labels,
-#'   or `NULL` to compute them. On a discrete scale `breaks` is the levels that
-#'   get a tick, and `labels` a character vector (one per break, or named by
-#'   level) or a function of the levels.
+#'   or `NULL` to compute them. `labels` is a character vector (one per break)
+#'   or a labelling function such as [scales::label_percent()], which is given
+#'   the break values and returns one label each. On a discrete scale `breaks`
+#'   is the levels that get a tick, and `labels` a character vector (one per
+#'   break, or named by level) or a function of the levels.
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range
@@ -522,6 +525,12 @@ scale_y_reverse <- function(plot, ...) {
 # counted into the "Removed n rows" warning, as for missing positions (see
 # `.missing_position_rows()`); only the marks that draw one element per row
 # drop them (a path keeps its gap).
+#
+# A discrete position scale with explicit `limits` drops the rows whose value
+# is not one of them (a missing value included) the same way, whatever its
+# `oob`: they have no place on the axis, and removing them before the stat
+# keeps them out of the other scales' ranges too (VP-200; ggplot2 still
+# trains the other scales on them).
 .censored_position_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)
@@ -531,6 +540,20 @@ scale_y_reverse <- function(plot, ...) {
   is_num <- function(v) is.numeric(v) || inherits(v, c("Date", "POSIXt"))
   for (axis in names(.DIAG_POS_CHANNELS)) {
     sc <- .scale_for(spec, axis)
+    if (.has_discrete_limits(sc)) {
+      chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
+      for (nm in chans) {
+        ch <- layer@encoding[[nm]]
+        if (isTRUE(ch@after)) {
+          next
+        }
+        v <- rlang::eval_tidy(ch@expr, data = data)
+        if (length(v) == n && !is_num(v)) {
+          out <- out | .outside_discrete_limits(sc, v)
+        }
+      }
+      next
+    }
     if (is.null(sc) || is.null(sc@oob) || identical(sc@oob, "keep")) {
       next
     }
@@ -551,6 +574,21 @@ scale_y_reverse <- function(plot, ...) {
     }
   }
   out
+}
+
+# Does position scale `sc` restrict a discrete axis to explicit `limits`? (A
+# continuous value on it is not a level, so the limits do not apply to it.)
+.has_discrete_limits <- function(sc) {
+  !is.null(sc) &&
+    identical(sc@type, "discrete") &&
+    is.character(sc@domain) &&
+    length(sc@domain) > 0L
+}
+
+# Per value of `v`: not one of the discrete scale's `limits` (a missing value
+# never is), so not drawn.
+.outside_discrete_limits <- function(sc, v) {
+  !(as.character(v) %in% sc@domain)
 }
 
 # Logical per row of `data`: is a continuous position of `layer` kept but not
@@ -755,7 +793,8 @@ scale_y_discrete <- function(
 #' @param date_labels A [base::strftime()] format string for the tick labels, e.g.
 #'   `"%b %Y"`. `NULL` uses the default format.
 #' @param breaks,labels Explicit break positions / labels (override
-#'   `date_breaks`/`date_labels`), or `NULL`.
+#'   `date_breaks`/`date_labels`), or `NULL`. `labels` may also be a labelling
+#'   function of the break dates, such as [scales::label_date()].
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
@@ -1083,7 +1122,8 @@ ylim <- function(plot, ...) {
 #' @param mid For `scale_*_gradient2()`, the midpoint colour.
 #' @param midpoint For `scale_*_gradient2()`, the data value placed at `mid`
 #'   (default `0`); values above and below diverge to `high` and `low`.
-#' @param breaks,labels Explicit legend breaks / labels, or `NULL`.
+#' @param breaks,labels Explicit legend breaks / labels, or `NULL`. `labels`
+#'   may be a vector (one per break) or a labelling function of the breaks.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob For the continuous scales (`scale_*_continuous()`,
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
@@ -2421,8 +2461,9 @@ scale_radius <- function(
 #'
 #' @param n.breaks For `scale_size_binned()`, the approximate number of class
 #'   boundaries (default 5) when `breaks` is `NULL`.
-#' @param labels For `scale_size_binned()` and the discrete forms, legend
-#'   labels (one per key, or a function), or `NULL`.
+#' @param labels Legend labels, or `NULL`: for `scale_size_binned()` one per
+#'   class (a vector, not a function); for the discrete forms one per key or a
+#'   function of the levels.
 #' @export
 scale_size_binned <- function(
   plot,
