@@ -1460,20 +1460,15 @@ NULL
   th <- rot * pi / 180
   reach <- function(i) {
     wi <- if (length(wrap_mm) == length(b)) wrap_mm[[i]] else wrap_mm[[1]]
-    g <- .axis_text_grob(
-      labs[[i]],
-      el,
-      c("left", "bottom"),
-      wrap_mm = wi
-    )
-    w <- vellum::vl_convert(vellum::grobwidth(g), "mm")
-    h <- vellum::vl_convert(vellum::grobheight(g), "mm")
+    ext <- .tick_label_box(labs[[i]], el, wi)
+    w <- ext[["w"]]
+    h <- ext[["h"]]
     x <- c(-hj, 1 - hj, 1 - hj, -hj) * w
     # A wrapped label measures as its wrap box, but its lines are centred in
     # the box: it reaches half its widest line either side of the box centre,
     # not half the box -- less for short lines, more for a word wider than the
     # box, which takes a line of its own (VP-153).
-    lw <- .wrapped_line_mm(labs[[i]], el, wi)
+    lw <- ext[["lw"]]
     if (!is.na(lw)) {
       mid <- (0.5 - hj) * w
       x <- mid + c(-0.5, 0.5, 0.5, -0.5) * lw
@@ -1490,6 +1485,34 @@ NULL
     e = c(reach(lo)[["lo"]], reach(hi)[["hi"]]),
     g = c(frac[lo], 1 - frac[hi])
   )
+}
+
+# The box (mm) one tick label draws in, as `.axis_text_grob()` sets it -- its
+# width `w` and height `h` -- and its widest wrapped line `lw`
+# (`.wrapped_line_mm()`). The spacer solve asks for the same end labels on
+# every pass, so the box is kept in the compile's text-metric memo (VP-219),
+# keyed on the label, every property of the element and the wrap width.
+.tick_label_box <- function(label, el, wrap_mm) {
+  memo <- .mark_ctx$text_memo
+  key <- if (!is.null(memo)) {
+    paste0("tick\u0001", rlang::hash(list(label, S7::props(el), wrap_mm)))
+  }
+  if (!is.null(key)) {
+    hit <- memo[[key]]
+    if (!is.null(hit)) {
+      return(hit)
+    }
+  }
+  g <- .axis_text_grob(label, el, c("left", "bottom"), wrap_mm = wrap_mm)
+  out <- c(
+    w = vellum::vl_convert(vellum::grobwidth(g), "mm"),
+    h = vellum::vl_convert(vellum::grobheight(g), "mm"),
+    lw = .wrapped_line_mm(label, el, wrap_mm)
+  )
+  if (!is.null(key)) {
+    assign(key, out, envir = memo)
+  }
+  out
 }
 
 # The widest line (mm) of a plain tick label wrapped at `wrap_mm` as

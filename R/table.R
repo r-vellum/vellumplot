@@ -275,6 +275,7 @@ vtable <- function(
   vt <- rv$vt
   font <- rv$font
   .provenance_reset()
+  on.exit(.text_memo_close(), add = TRUE)
   scene <- vellum::vl_scene(
     width = vt@width,
     height = vt@height,

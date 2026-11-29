@@ -1338,6 +1338,7 @@ NULL
 # The body of the as_vellum_scene() method for a single plot.
 .compile_plot <- function(spec, frozen_scales = NULL) {
   .provenance_reset()
+  on.exit(.text_memo_close(), add = TRUE)
   scene <- vellum::vl_scene(
     width = spec@width,
     height = spec@height,

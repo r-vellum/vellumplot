@@ -67,6 +67,16 @@
   Code that selects strips or axes in a composition by the old names must
   use the scoped ones; vellumwidget matches both (VP-204).
 
+## Performance
+
+* Compiling a plot with long or wrapped tick labels is faster: text widths
+  and heights, and the boxes of the end tick labels the spacer solve
+  measures on every pass, are now cached for the length of one compile.
+  A faceted plot with wrapped strip and tick labels compiles about 45%
+  faster. Output is unchanged, and the cache starts empty at every compile,
+  so a font registered or a theme changed between compiles is measured
+  anew (VP-219).
+
 ## Bug fixes
 
 * A single-plot composition nested in a collecting one, such as an

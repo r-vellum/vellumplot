@@ -371,25 +371,128 @@ print.rel <- function(x, ...) {
 # at. `el = NULL` measures the default family in the plain face. Vectorised over
 # `label`; rich md() / tex() labels measure as they draw.
 .el_strwidth <- function(label, el = NULL, fontsize = NULL, features = NULL) {
-  .el_text_metric(label, el, fontsize, features, vellum::vl_strwidth)
+  .el_text_metric(label, el, fontsize, features, "width")
 }
 .el_strheight <- function(label, el = NULL, fontsize = NULL, features = NULL) {
-  .el_text_metric(label, el, fontsize, features, vellum::vl_strheight)
+  .el_text_metric(label, el, fontsize, features, "height")
 }
-.el_text_metric <- function(label, el, fontsize, features, metric) {
+.el_text_metric <- function(label, el, fontsize, features, kind) {
   if (is.null(el) || .is_blank(el)) {
     el <- .element_text()
   }
-  metric(
+  family <- el@family %||% ""
+  face <- el@face %||% "plain"
+  size <- fontsize %||% el@size
+  cex <- el@cex %||% 1
+  weight <- .el_weight(el)
+  measure <- function(lab) {
+    metric <- if (kind == "width") {
+      vellum::vl_strwidth
+    } else {
+      vellum::vl_strheight
+    }
+    metric(
+      lab,
+      family = family,
+      fontface = face,
+      fontsize = size,
+      cex = cex,
+      unit = "mm",
+      features = features,
+      fontweight = weight
+    )
+  }
+  memo <- .mark_ctx$text_memo
+  if (
+    is.null(memo) ||
+      !is.character(label) ||
+      !length(label) ||
+      length(size) != 1L ||
+      length(cex) != 1L ||
+      length(family) != 1L ||
+      length(face) != 1L
+  ) {
+    return(measure(label))
+  }
+  .text_memo_lookup(
+    memo,
     label,
-    family = el@family %||% "",
-    fontface = el@face %||% "plain",
-    fontsize = fontsize %||% el@size,
-    cex = el@cex %||% 1,
-    unit = "mm",
-    features = features,
-    fontweight = .el_weight(el)
+    measure,
+    family,
+    face,
+    size,
+    cex,
+    weight,
+    features,
+    kind
   )
+}
+
+# Per-compile memo of plain-string text metrics (VP-219). The spacer solve
+# re-measures the same tick and strip labels in the same fonts many times per
+# compile, and each measurement shapes the string afresh. `.provenance_reset()`
+# opens a fresh memo at the top of every compile and the compile entry points
+# close it on exit (`.text_memo_close()`), so a cached width never outlives
+# the compile it was measured in: a font registered, or a theme changed,
+# between compiles is measured anew, and a measurement taken outside a compile
+# is never cached. Within a compile the key holds everything the measurement
+# depends on -- metric, family, face, size, cex, weight, OpenType features and
+# the label itself; a missing label is never cached (its key would collide
+# with the string "NA").
+.text_memo_lookup <- function(
+  memo,
+  label,
+  measure,
+  family,
+  face,
+  size,
+  cex,
+  weight,
+  features,
+  kind
+) {
+  font_key <- paste(
+    kind,
+    family,
+    face,
+    sprintf("%.17g", size),
+    sprintf("%.17g", cex),
+    if (is.null(weight)) "" else sprintf("%.17g", weight),
+    paste0(names(features), "=", features, collapse = ","),
+    sep = "\u0001"
+  )
+  keys <- paste(font_key, enc2utf8(label), sep = "\u0002")
+  # R limits a variable name to 10,000 bytes: a long key is stored by its hash
+  long <- which(nchar(keys, type = "bytes") > .TEXT_MEMO_MAX_KEY)
+  for (i in long) {
+    keys[i] <- paste0("hash\u0001", rlang::hash(keys[i]))
+  }
+  out <- numeric(length(label))
+  miss <- is.na(label)
+  for (i in which(!miss)) {
+    hit <- memo[[keys[i]]]
+    if (is.null(hit)) {
+      miss[i] <- TRUE
+    } else {
+      out[i] <- hit
+    }
+  }
+  if (any(miss)) {
+    got <- measure(label[miss])
+    out[miss] <- got
+    store <- which(miss & !is.na(label))
+    for (i in store) {
+      assign(keys[i], out[i], envir = memo)
+    }
+  }
+  out
+}
+
+.TEXT_MEMO_MAX_KEY <- 1000L
+
+.text_memo_close <- function() {
+  .mark_ctx$text_memo <- NULL
+  invisible(NULL)
 }
 
 .el_gpar_line <- function(el) {

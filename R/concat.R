@@ -777,6 +777,7 @@ compose_annotation <- function(
 
 .compile_composition <- function(comp) {
   .provenance_reset()
+  on.exit(.text_memo_close(), add = TRUE)
   .comp_cell_reset()
   on.exit(.comp_cell_reset(), add = TRUE)
   # condition tags two cells or insets share, prefixed per cell / inset
