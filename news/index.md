@@ -133,6 +133,33 @@
   mark keys carry the cell too (`"cell-2:k1"`, was `"k1"`), so two rows
   no longer give the same keys (VP-220).
 
+### New features
+
+- [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md),
+  [`scale_size_area()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md),
+  [`scale_radius()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md),
+  [`scale_alpha()`](https://r-vellum.github.io/vellumplot/reference/scale_alpha.md)
+  and
+  [`scale_linewidth()`](https://r-vellum.github.io/vellumplot/reference/scale_linewidth.md)
+  take `labels`, as in ggplot2: a vector (or factor) with one label per
+  break, or a labelling function of the breaks such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html).
+  A missing label from a labelling function is drawn blank, as in
+  ggplot2 (VP-211).
+
+- The binned colour scales (`scale_*_binned()`, `scale_*_steps()` and
+  the other ggplot2-named binned scales) and
+  [`scale_size_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)
+  take a labelling function for `labels`. It is applied to the class
+  boundaries, and each class is labelled with its formatted interval, so
+  `labels = scales::label_comma()` gives `"(10,000, 15,000]"`. A stepped
+  colour bar
+  ([`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md))
+  and a bins legend
+  ([`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md))
+  label their boundaries with it too. Before, a function was refused
+  (VP-216).
+
 ### Performance
 
 - Compiling a plot with long or wrapped tick labels is faster: text
@@ -189,6 +216,41 @@
   train no other scale (a y range no longer stretches to a hidden
   category’s value), and a path in data order breaks there. Before, they
   were left out silently (VP-209).
+
+- Scale labels given as plotmath are now typeset as math, through the
+  same conversion as plotmath scale names (`^`, `[]`, `*`, `%*%`, Greek
+  letters, [`paste()`](https://rdrr.io/r/base/paste.html) and the rest
+  of what
+  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+  reads). That covers a labelling function returning an expression
+  ([`scales::label_math()`](https://scales.r-lib.org/reference/label_parse.html),
+  `function(l) parse(text = l)`) on continuous, discrete and legend
+  scales, and a literal
+  [`expression()`](https://rdrr.io/r/base/expression.html) vector (or
+  one named by level) as `labels` of the continuous, discrete position,
+  manual, hue, shape and size / alpha scales; the discrete and manual
+  scales used to refuse an
+  [`expression()`](https://rdrr.io/r/base/expression.html). Before,
+  plotmath labels were drawn as their source text, such as `10^15`. An
+  element
+  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+  cannot typeset falls back to its deparsed text, the widget payload and
+  alt text carry the plain reading (`"10^10"`), and that reading now
+  writes `%*%` as a times sign. Binned scales show plotmath class
+  boundaries as their plain reading (VP-218).
+
+- Binned class labels no longer switch to scientific notation for round
+  numbers: a class from 10000 to 15000 reads `"(10000, 15000]"`, not
+  `"(1e+04, 1.5e+04]"`; very large and very small boundaries still use
+  it. Boundaries given as `breaks` are now labelled exactly in the class
+  labels, the stepped colour bar and the bins legend
+  (`"(3.075, 3.695]"`; the stepped bar used to round them to three
+  digits, so a value of 3.697 seemed to fall in the wrong class).
+  Computed boundaries (quantile, nice, data range) keep their compact
+  formats (VP-216).
+
+- A missing (`NA`) entry in a `labels` vector, or from a labelling
+  function, is now drawn blank, as in ggplot2, rather than as `"NA"`.
 
 - A single-plot composition nested in a collecting one, such as an
   [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
@@ -739,6 +801,15 @@
   are unchanged (VP-196).
 
 ### Documentation
+
+- The default edge colour of
+  [`mark_edges()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md)
+  and
+  [`mark_edge_bundle()`](https://r-vellum.github.io/vellumplot/reference/mark_graph.md)
+  is now documented: edges draw `"grey40"` so the nodes on top stand
+  out, and their edge-width legend keys take the same grey. ggraph draws
+  edges black; set `color = "black"` on the edge layer to match it
+  (VP-117).
 
 - The interactivity article says how inset keys are scoped and that
   legend swatch keys name the series (`"legend:color:4"`), not the

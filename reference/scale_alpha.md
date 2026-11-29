@@ -18,7 +18,8 @@ scale_alpha(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_alpha_continuous(
@@ -27,7 +28,8 @@ scale_alpha_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_alpha_manual(
@@ -95,15 +97,18 @@ scale_alpha_ordinal(
   nearest limit), `"keep"` (extrapolated past the range), or a
   `function(x, range)`. `NULL` (default) keeps them.
 
+- labels:
+
+  Legend labels, or `NULL`: a vector (one per break) or a labelling
+  function of the breaks, such as
+  [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html).
+  For the discrete forms, one label per key, a vector named by level, or
+  a function of the levels.
+
 - values:
 
   For `scale_alpha_manual()`, opacities in `[0, 1]`, one per level (or
   named by level).
-
-- labels:
-
-  For the discrete forms, legend labels (one per key, a vector named by
-  level, or a function), or `NULL`.
 
 - na.value:
 

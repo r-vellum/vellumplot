@@ -129,10 +129,18 @@ an unordered variable, the ordinal form does not.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">scale_size_area</span><span class="op">(</span><span class="va">plot</span>, max_size <span class="op">=</span> <span class="fl">6</span>, limits <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu">scale_size_area</span><span class="op">(</span></span>
+<span>  <span class="va">plot</span>,</span>
+<span>  max_size <span class="op">=</span> <span class="fl">6</span>,</span>
+<span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_size_continuous</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
@@ -140,7 +148,8 @@ an unordered variable, the ordinal form does not.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_radius</span><span class="op">(</span></span>
@@ -149,7 +158,8 @@ an unordered variable, the ordinal form does not.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_size_binned</span><span class="op">(</span></span>
@@ -228,15 +238,16 @@ nearest limit), <code>"keep"</code> (extrapolated past the range), or a
 <code>function(x, range)</code>. <code>NULL</code> (default) keeps them.</p></dd>
 
 
+<dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
+<dd><p>Legend labels, or <code>NULL</code>: a vector (one per break) or a
+labelling function of the breaks, such as <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>. For
+<code>scale_size_binned()</code> a function is applied to the class boundaries;
+for the discrete forms, one label per key or a function of the levels.</p></dd>
+
+
 <dt id="arg-max-size">max_size<a class="anchor" aria-label="anchor" href="#arg-max-size"></a></dt>
 <dd><p>For <code>scale_size_area()</code>, the point size (mm) of the largest
 value.</p></dd>
-
-
-<dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p>Legend labels, or <code>NULL</code>: for <code>scale_size_binned()</code> one per
-class (a vector, not a function); for the discrete forms one per key or a
-function of the levels.</p></dd>
 
 
 <dt id="arg-n-breaks">n.breaks<a class="anchor" aria-label="anchor" href="#arg-n-breaks"></a></dt>

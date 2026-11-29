@@ -297,8 +297,12 @@ scale_colour_viridis_b(
 
 - labels:
 
-  Optional class labels (one per class); defaults to interval ranges
-  like `"(0, 10]"`.
+  Class labels: a vector (one per class), a labelling function applied
+  to the class boundaries (such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
+  each class is then labelled with its formatted interval,
+  `"(1,000, 2,000]"`), or `NULL` for plain interval ranges like
+  `"(0, 10]"`.
 
 - na_value:
 

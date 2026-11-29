@@ -12,14 +12,22 @@ drawn automatically.
 ## Usage
 
 ``` r
-scale_linewidth(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
+scale_linewidth(
+  plot,
+  range = NULL,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  labels = NULL
+)
 
 scale_linewidth_continuous(
   plot,
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  name = NULL
+  name = NULL,
+  labels = NULL
 )
 ```
 
@@ -46,6 +54,12 @@ scale_linewidth_continuous(
 - name:
 
   Legend title, or `NULL` to derive from the encoding.
+
+- labels:
+
+  Legend labels, or `NULL`: a vector (one per break) or a labelling
+  function of the breaks, such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html).
 
 ## Value
 

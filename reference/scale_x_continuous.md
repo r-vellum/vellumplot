@@ -113,7 +113,11 @@ scale_y_discrete(
   which is given the break values and returns one label each. On a
   discrete scale `breaks` is the levels that get a tick, and `labels` a
   character vector (one per break, or named by level) or a function of
-  the levels.
+  the levels. Labels given as plotmath (an
+  [`expression()`](https://rdrr.io/r/base/expression.html), or a
+  function returning one, such as
+  [`scales::label_math()`](https://scales.r-lib.org/reference/label_parse.html))
+  are typeset as math.
 
 - name:
 

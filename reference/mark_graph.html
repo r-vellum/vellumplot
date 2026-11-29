@@ -360,7 +360,8 @@ size legend.</p></dd>
 <dt id="arg-fill-color-alpha">fill, color, alpha<a class="anchor" aria-label="anchor" href="#arg-fill-color-alpha"></a></dt>
 <dd><p>Convenience aesthetics; a constant or a mapped
 expression. For nodes, <code>fill</code> (or <code>color</code>) is the marker colour; for
-<code>mark_edges()</code>, <code>color</code>/<code>alpha</code> map through the edge scales. For
+<code>mark_edges()</code>, <code>color</code>/<code>alpha</code> map through the edge scales; an unset
+edge <code>color</code> draws <code>"grey40"</code> (see Details). For
 <code>mark_node_pie()</code>, <code>color</code> is the wedge border: <code>NULL</code> (the default) is
 the theme's paper colour, white on a light theme.</p></dd>
 
@@ -470,6 +471,12 @@ nodes, so hovering a node highlights its flow, and carries the edge as its
 <code>join</code>. Its key is the edge's key with a <code>flow</code> suffix, so it never collides
 with the same edge drawn by <code>mark_edges()</code>. A trunk merging several flows
 links to no nodes.</p>
+<p>Edges drawn by <code>mark_edges()</code> and <code>mark_edge_bundle()</code> default to the
+colour <code>"grey40"</code>, a mid grey that stays readable while letting the node
+markers on top stand out; the edge-width legend keys take the same grey.
+ggraph draws its edges black by default, so a graph ported from ggraph looks
+softer here. Set <code>color = "black"</code> on the edge layer to match ggraph, or map
+<code>color</code> to colour the edges by an attribute.</p>
 <p>These are thin over the point / segment / text marks; <code>igraph</code> need not be
 installed to use them (only <code><a href="vgraph.html">vgraph()</a></code> needs it). <code>mark_edge_bundle()</code> and
 <code>mark_flow_map()</code> also need the <span class="pkg">edgebundle</span> package.</p>

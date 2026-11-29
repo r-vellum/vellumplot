@@ -93,7 +93,8 @@ unordered variable, the ordinal form does not.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_alpha_continuous</span><span class="op">(</span></span>
@@ -102,7 +103,8 @@ unordered variable, the ordinal form does not.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_alpha_manual</span><span class="op">(</span></span>
@@ -171,14 +173,16 @@ nearest limit), <code>"keep"</code> (extrapolated past the range), or a
 <code>function(x, range)</code>. <code>NULL</code> (default) keeps them.</p></dd>
 
 
+<dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
+<dd><p>Legend labels, or <code>NULL</code>: a vector (one per break) or a
+labelling function of the breaks, such as <code><a href="https://scales.r-lib.org/reference/label_percent.html" class="external-link">scales::label_percent()</a></code>.
+For the discrete forms, one label per key, a vector named by level, or
+a function of the levels.</p></dd>
+
+
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
 <dd><p>For <code>scale_alpha_manual()</code>, opacities in <code>[0, 1]</code>, one per
 level (or named by level).</p></dd>
-
-
-<dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p>For the discrete forms, legend labels (one per key, a vector
-named by level, or a function), or <code>NULL</code>.</p></dd>
 
 
 <dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>

@@ -35,10 +35,18 @@ scale_size(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
-scale_size_area(plot, max_size = 6, limits = NULL, breaks = NULL, name = NULL)
+scale_size_area(
+  plot,
+  max_size = 6,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  labels = NULL
+)
 
 scale_size_continuous(
   plot,
@@ -46,7 +54,8 @@ scale_size_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_radius(
@@ -55,7 +64,8 @@ scale_radius(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_size_binned(
@@ -133,15 +143,18 @@ scale_size_ordinal(
   `"keep"` (extrapolated past the range), or a `function(x, range)`.
   `NULL` (default) keeps them.
 
+- labels:
+
+  Legend labels, or `NULL`: a vector (one per break) or a labelling
+  function of the breaks, such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html).
+  For `scale_size_binned()` a function is applied to the class
+  boundaries; for the discrete forms, one label per key or a function of
+  the levels.
+
 - max_size:
 
   For `scale_size_area()`, the point size (mm) of the largest value.
-
-- labels:
-
-  Legend labels, or `NULL`: for `scale_size_binned()` one per class (a
-  vector, not a function); for the discrete forms one per key or a
-  function of the levels.
 
 - n.breaks:
 

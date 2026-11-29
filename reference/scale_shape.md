@@ -84,7 +84,9 @@ scale_shape_discrete(
 - labels:
 
   Legend labels: one per shown level, a vector named by level, or a
-  function of the levels; `NULL` keeps the levels.
+  function of the levels; `NULL` keeps the levels. A plotmath
+  [`expression()`](https://rdrr.io/r/base/expression.html) is typeset as
+  math.
 
 - limits:
 

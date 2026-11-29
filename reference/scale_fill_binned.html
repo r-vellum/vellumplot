@@ -398,8 +398,10 @@ name, or a vector of colours interpolated across the classes.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p>Optional class labels (one per class); defaults to interval
-ranges like <code>"(0, 10]"</code>.</p></dd>
+<dd><p>Class labels: a vector (one per class), a labelling function
+applied to the class boundaries (such as <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>; each
+class is then labelled with its formatted interval, <code>"(1,000, 2,000]"</code>),
+or <code>NULL</code> for plain interval ranges like <code>"(0, 10]"</code>.</p></dd>
 
 
 <dt id="arg-na-value">na_value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
