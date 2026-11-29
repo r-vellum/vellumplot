@@ -252,6 +252,47 @@
 - A missing (`NA`) entry in a `labels` vector, or from a labelling
   function, is now drawn blank, as in ggplot2, rather than as `"NA"`.
 
+- A composition nested in another one is now laid out on its cell’s
+  size, as a plot in a cell is (VP-195). Before, its long x labels never
+  wrapped, it got no room for end tick labels at the figure’s edge, and
+  the labels of a squeezed panel did not thin (VP-189). A nested faceted
+  or otherwise independent composition was laid out on its plots’ own
+  sizes, so its panels could collapse in a small cell.
+
+- Wrapped x tick labels may now take at most half of the plot’s height
+  (or, in a composition, half of their row’s share of it). Above that,
+  they stay on one line and thin when they collide, instead of squeezing
+  the panels to slivers. Plots whose wrapped labels fit under that limit
+  are unchanged (VP-195).
+
+- When a plot’s fixed rows (title bands, axis rows, strips, legends)
+  leave its panels less than 5 mm of height, the plot now gives up
+  optional rows until the panels get that much, and warns once,
+  suggesting a taller plot. Before, the panels collapsed and the x axis
+  and caption fell off the page. First, long x tick labels stop wrapping
+  (they go back to one line and thin). Then the rows go in this order:
+  the caption, the subtitle, the title, a secondary x axis, the x-axis
+  title, and finally the x tick labels (the horizontal axis’s under
+  [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)).
+  Strips and the tag always stay. Per-panel legends above or below the
+  panels are collected first, as before (VP-62). An aligned composition
+  does the same: its own caption first, then its cells’ captions, and so
+  on through subtitles and titles to the cells’ x-axis titles and tick
+  labels. An independent composition drops its figure bands when they
+  leave its cells no room, and a cell with no room left is drawn as a
+  zero-size box rather than at its plot’s own size. A composition or an
+  animation warns once, not once per cell or keyframe. Plots that are
+  too narrow are not handled yet (VP-197).
+
+- A sparkline
+  ([`vsparkline()`](https://r-vellum.github.io/vellumplot/reference/vsparkline.md))
+  keeps its axes blank under any theme. A full theme put on it, such as
+  `theme_bw(sp)`, used to give its few millimetres axis rows that
+  squeezed the line away. The theme still sets its colours, grid and
+  background, and an axis element styled with
+  [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+  is drawn (VP-197).
+
 - A single-plot composition nested in a collecting one, such as an
   [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
   over one plot, now gives its plot’s legend up to the outer legend, as
