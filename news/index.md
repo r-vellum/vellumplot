@@ -68,7 +68,42 @@
   Hosts that look up inset panels by `"panel-r-c"` must use the scoped
   name (VP-191).
 
+- Strip and axis viewports in a composition are now scoped like its
+  panels: a cell’s are `"cell-2-strip-1-1"`, `"cell-2-axis-x-3"` and
+  `"cell-2-axis-title-y"`, an inset’s `"cell-2-inset-1-strip-1-1"`, and
+  so on for `strip-col-*`, `strip-row-*`, `axis-y-*`, the secondary
+  `axis-x2-*` / `axis-y2-*` and `axis-title-*`. The new names are used
+  for the SVG’s `data-vellum-panel`, `scene_model()`’s `panels` and
+  [`vellum::why_size()`](https://r-vellum.github.io/vellum/reference/why_size.html)
+  /
+  [`vellum::node_names()`](https://r-vellum.github.io/vellum/reference/node_names.html).
+  Before, a faceted cell and a faceted inset both had a `"strip-1-1"`,
+  and two aligned cells in one row both had an `"axis-y-<row>"`. A lone
+  plot keeps the unscoped names. Code that selects strips or axes in a
+  composition by the old names must use the scoped ones; vellumwidget
+  matches both (VP-204).
+
 ### Bug fixes
+
+- A single-plot composition nested in a collecting one, such as an
+  [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
+  over one plot, now gives its plot’s legend up to the outer legend, as
+  a nested composition of several plots does (VP-194).
+  `vconcat(inset(p, q), p |> facet_wrap(~am))` drew `p`’s legend twice:
+  beside the inset’s base plot and in the figure’s legend. The inset
+  plot keeps its own legend, and a single-plot composition drawn on its
+  own still keeps its legend in its cell (VP-205).
+
+- [`interaction_model()`](https://r-vellum.github.io/vellumplot/reference/interaction_model.md)
+  now stops with an error when one selection name is declared with
+  different types or options, such as `select_point("s")` in one cell
+  and `select_interval("s")` in another or in an inset. The message
+  names the two cells (or inset scopes) and the option values that
+  differ (`on = "click"` against `on = "hover"`). Before, the first
+  declaration won and the other was dropped without a word. A selection
+  registered on several cells with the same declaration is still fine,
+  and a plot that declares the same selection twice now gives one
+  record, as a composition does, instead of two (VP-206).
 
 - [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
   no longer reports rows outside a position scale’s limits as dropped

@@ -86,7 +86,10 @@ vconcat(
   themes do not move it. A nested composition that collects passes its
   legend up to a parent that collects too, so the figure shows one
   legend; give the nested one `guides = "keep"` to keep its sub-plots'
-  legends beside them.
+  legends beside them. A nested
+  [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
+  over one plot passes that plot's legend up the same way (the inset
+  plot keeps its own).
 
 - design:
 
