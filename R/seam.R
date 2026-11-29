@@ -282,7 +282,9 @@ NULL
 # layout-debug tools work on a compiled plot: `render(scene, debug = TRUE)`
 # outlines them and `why_size(scene, "<name>")` explains a region's extent (the
 # "plot" / "plot-background" / "panel-area" / "panel-<r>-<c>" / "axis-*" /
-# "strip-*" / "legend" / title-band names are the query keys). Leaves three
+# "strip-*" / "legend" / title-band names are the query keys; in a composition
+# cell or inset the panel, axis and strip names carry its scope in front,
+# "cell-2-axis-x-1", see `.cell_panel_name()`). Leaves three
 # viewports pushed; the caller pops them after drawing.
 # `skeleton = TRUE` pushes the same grids unnamed and without the background:
 # the frame an inset drawn behind the plot is placed in (VP-127).

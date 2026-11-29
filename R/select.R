@@ -828,6 +828,11 @@ interaction_model.default <- function(x) {
   if (.parts_empty(parts)) {
     return(NULL)
   }
+  # One name declared twice: an error when the declarations differ, one
+  # record when they are the same (as a composition keeps one, VP-206).
+  .check_selection_conflicts(parts$selections)
+  nm <- vapply(parts$selections, function(s) s$name, character(1))
+  parts$selections <- parts$selections[!duplicated(nm)]
   .validate_parts(parts)
   parts
 }
@@ -868,18 +873,95 @@ interaction_model.default <- function(x) {
     return(NULL)
   }
   # A selection may be registered on more than one cell (same object, same name);
-  # keep one record per name, listing every cell that registers it.
+  # keep one record per name, listing every cell that registers it. One name
+  # declared differently in two cells is an error (VP-206): the first record
+  # used to win silently.
+  .check_selection_conflicts(merged$selections)
   uniq <- list()
   for (s in merged$selections) {
     if (is.null(uniq[[s$name]])) {
       uniq[[s$name]] <- s
     } else {
-      uniq[[s$name]]$cells <- c(uniq[[s$name]]$cells, s$cells)
+      uniq[[s$name]]$cells <- unique(c(uniq[[s$name]]$cells, s$cells))
     }
   }
   merged$selections <- unname(uniq)
   .validate_parts(merged)
   merged
+}
+
+# Abort when one selection name carries two different declarations (VP-206):
+# `select_point("s")` in one cell and `select_interval("s")` in another, or
+# the same type with different options (`on`, `fields`, `encodings`, ...).
+# Records are compared without `cells`. The message names the cells (an
+# inset's scope, "cell-2:inset-1"), or "the plot" for a lone plot, and the
+# fields that differ.
+.check_selection_conflicts <- function(sels, call = rlang::caller_env()) {
+  first <- list()
+  for (s in sels) {
+    f <- first[[s$name]]
+    if (is.null(f)) {
+      first[[s$name]] <- s
+      next
+    }
+    a <- f[setdiff(names(f), "cells")]
+    b <- s[setdiff(names(s), "cells")]
+    if (identical(a, b)) {
+      next
+    }
+    flds <- union(names(a), names(b))
+    diff <- flds[
+      !vapply(
+        flds,
+        function(k) identical(a[[k]], b[[k]]),
+        logical(1)
+      )
+    ]
+    # `type` and `kind` hold the same value: the type leads each line
+    diff <- setdiff(diff, c("type", "kind"))
+    where <- function(r) {
+      cl <- unlist(r$cells)
+      if (length(cl)) cl[[1L]] else "the plot"
+    }
+    # "In cell-1: a "point" selection, on = "click"."
+    line <- function(r) {
+      art <- if (grepl("^[aeiou]", r$type)) "an" else "a"
+      opts <- vapply(diff, function(k) .sel_opt_str(r[[k]]), character(1))
+      paste0(
+        "In ",
+        where(r),
+        ": ",
+        art,
+        " ",
+        encodeString(r$type, quote = "\""),
+        " selection",
+        if (length(diff)) paste0(", ", paste(diff, "=", opts, collapse = ", ")),
+        "."
+      )
+    }
+    cli::cli_abort(
+      c(
+        "Selection {.val {s$name}} is declared twice with different types or options.",
+        "*" = "{line(f)}",
+        "*" = "{line(s)}",
+        i = "Give each selection its own name, or declare it once and pass the same object to every plot."
+      ),
+      call = call
+    )
+  }
+  invisible()
+}
+
+# One selection option as R would print it, for `.check_selection_conflicts()`:
+# `"click"`, `c("x", "y")`, `TRUE`, `NULL`.
+.sel_opt_str <- function(v) {
+  if (is.null(v)) {
+    return("NULL")
+  }
+  if (is.list(v)) {
+    v <- unlist(v)
+  }
+  paste(deparse(v, width.cutoff = 200L), collapse = " ")
 }
 
 # Every plot of a composition a host addresses on its own, in compile order:

@@ -406,6 +406,45 @@ test_that("a collecting composition takes its nested ones' legends (VP-194)", {
   )
 })
 
+test_that("a nested single-plot inset gives its legend up (VP-205)", {
+  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
+  titles <- function(x) {
+    js <- as.character(jsonlite::toJSON(
+      vellum::as_scene_spec(vellum::as_vellum_scene(x)),
+      auto_unbox = TRUE
+    ))
+    c(
+      cyl = lengths(regmatches(js, gregexpr("factor(cyl)", js, fixed = TRUE))),
+      gear = lengths(regmatches(js, gregexpr("factor(gear)", js, fixed = TRUE)))
+    )
+  }
+  # one cyl legend (the outer one); before, the inset's base kept its own
+  expect_equal(
+    titles(vconcat(inset(pc, ps), pc |> facet_wrap(~am)))[["cyl"]],
+    1L
+  )
+  expect_equal(titles(hconcat(inset(pc, ps), pc))[["cyl"]], 1L)
+  # the inset plot keeps its own legend
+  expect_equal(
+    titles(vconcat(inset(pc, ps), pc |> facet_wrap(~am)))[["gear"]],
+    1L
+  )
+  up <- vellumplot:::.comp_collect_up(inset(pc, ps))
+  expect_true(isTRUE(attr(up$comp, "vp_collect_up")))
+  expect_length(up$guides, 1L)
+  expect_gt(length(attr(up$comp@plots[[1]], "vp_collected_keys")), 0L)
+  # an outer composition keeping its guides leaves it its legend
+  expect_equal(
+    titles(vconcat(
+      inset(pc, ps),
+      pc |> facet_wrap(~am),
+      guides = "keep"
+    ))[["cyl"]],
+    2L
+  )
+})
+
 test_that("a collected nested composition is planned once (VP-194)", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   # aligned: the plans made to pool its legend are kept for drawing it

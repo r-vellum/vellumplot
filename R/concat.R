@@ -77,7 +77,8 @@ PlotComposition <- S7::new_class(
 #'   themes do not move it. A nested composition that collects passes its
 #'   legend up to a parent that collects too, so the figure shows one legend;
 #'   give the nested one `guides = "keep"` to keep its sub-plots' legends
-#'   beside them.
+#'   beside them. A nested [inset()] over one plot passes that plot's legend
+#'   up the same way (the inset plot keeps its own).
 #' @param design An explicit layout: a list of [area()]s (one per plot, in the
 #'   order plots are passed) or a textual layout string (rows split by `\n`, `#`
 #'   an empty cell). In a string, distinct letters bind to the plots in `...` in
@@ -752,7 +753,9 @@ compose_annotation <- function(
 }
 
 # A panel viewport's name inside cell `cell` ("cell-2-panel-1-1"); unchanged
-# outside a composition.
+# outside a composition. Axis and strip viewports are scoped the same way
+# ("cell-2-axis-x-1", "cell-2-inset-1-strip-1-1", VP-204): unscoped, a faceted
+# cell and a faceted inset both had a "strip-1-1".
 .cell_panel_name <- function(pname, cell) {
   if (is.null(cell)) pname else paste0(cell, "-", pname)
 }
@@ -1048,8 +1051,10 @@ compose_annotation <- function(
 # drew it): it is marked (attribute `vp_collect_up`) to draw no legend band of
 # its own (`.comp_collect_up()`). One that keeps its guides
 # (`guides = "keep"`) keeps them. A single-plot composition (an `inset()`
-# base) collects nothing, since it has nothing to share a legend with and its
-# insets are placed against its own box, legend included. Returns the
+# base) collects nothing on its own, since it has nothing to share a legend
+# with and its insets are placed against its own box, legend included; nested
+# in a collecting composition it gives its plot's legend up like any nested
+# one (`up = TRUE`, VP-205). Returns the
 # composition with the collected cells marked, the guides it draws as its
 # legend (`figguides`: none under `legend.position = "none"` on the
 # composition, which drops them, as in the aligned path, nor when it gives
@@ -1066,7 +1071,7 @@ compose_annotation <- function(
   # (`.comp_collect_up()`), its cells already marked: nothing to redo.
   if (
     !identical(comp@guides, "collect") ||
-      length(comp@plots) < 2L ||
+      (length(comp@plots) < 2L && !up) ||
       isTRUE(attr(comp, "vp_collect_up"))
   ) {
     return(out)
@@ -1123,8 +1128,8 @@ compose_annotation <- function(
 }
 
 # A nested composition's collected legend, given up to its collecting parent
-# (VP-194): `NULL` unless it collects too (`guides = "collect"`, two or more
-# cells); else the composition marked `vp_collect_up` (it then lays out and
+# (VP-194): `NULL` unless it collects too (`guides = "collect"`); else the
+# composition marked `vp_collect_up` (it then lays out and
 # draws no legend band of its own, its cells still leaving the collected
 # guides out), the guides it collected, and whether a collected cell is
 # interactive. An aligned one pools its cells' outside legends as
@@ -1133,9 +1138,12 @@ compose_annotation <- function(
 # `.comp_collect_independent()` does, its own nested compositions included,
 # and its cells are marked here once. One whose own theme drops its legend
 # (`legend.position = "none"`) gives up no guides: the outer legend leaves
-# them out, as the nested one would have.
+# them out, as the nested one would have. A composition of one plot (an
+# `inset()` over one plot) gives its plot's legend up too (VP-205): it used to
+# keep it, so `vconcat(inset(p, q), p |> facet_wrap(~am))` drew p's legend
+# twice. Its insets keep their own legends, as a nested composition's do.
 .comp_collect_up <- function(comp) {
-  if (!identical(comp@guides, "collect") || length(comp@plots) < 2L) {
+  if (!identical(comp@guides, "collect") || !length(comp@plots)) {
     return(NULL)
   }
   shown <- !identical(
