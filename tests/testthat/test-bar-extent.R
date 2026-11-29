@@ -105,3 +105,24 @@ test_that("a date bar width is in days (VP-98)", {
   t0 <- as.numeric(as.Date("2024-01-01"))
   expect_equal(dom, t0 + c(-5, 65) + c(-1, 1) * 0.05 * 70)
 })
+
+test_that("mark_bar() with a discrete y points to coord_flip() (VP-201)", {
+  scene <- function(p) vellum::as_vellum_scene(p)
+  # a horizontal count (no x) failed deep in the stacking
+  expect_error(
+    scene(vplot(mtcars) |> mark_bar(y = factor(cyl))),
+    "coord_flip"
+  )
+  # a numeric x drew zero-height bars without a word
+  expect_error(
+    scene(vplot(mtcars) |> mark_bar(y = factor(cyl), x = mpg)),
+    "discrete y"
+  )
+  # the supported spelling still draws
+  expect_no_error(
+    scene(vplot(mtcars) |> mark_bar(x = factor(cyl)) |> coord_flip())
+  )
+  expect_no_error(
+    scene(vplot(data.frame(g = c("a", "b"), v = 1:2)) |> mark_bar(x = g, y = v))
+  )
+})

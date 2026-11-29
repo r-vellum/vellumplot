@@ -431,6 +431,12 @@
   whose labels name classes, refuses a function with a clear message
   (VP-202).
 
+* `mark_bar(y = <discrete>)` with no `x`, or with a numeric `x`, now stops
+  with a message pointing to `mark_bar(x = ...) |> coord_flip()`. `mark_bar()`
+  draws vertical bars only: a horizontal count failed with "cannot replicate
+  NULL to a non-zero length", and a numeric `x` drew zero-height bars without
+  a word (VP-201).
+
 ## Documentation
 
 * The interactivity article says how inset keys are scoped and that legend

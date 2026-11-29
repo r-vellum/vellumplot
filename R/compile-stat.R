@@ -150,6 +150,9 @@ NULL
 # no-op; a bar with no `y` defaults to the count stat.
 .apply_stat <- function(L) {
   stat <- L$stat
+  if (identical(L$mark, "bar") && stat == "identity") {
+    .check_bar_orientation(L)
+  }
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$y)) {
     stat <- "count"
   }
@@ -202,6 +205,27 @@ NULL
     cli::cli_abort("Unknown stat {.val {stat}}.")
   )
   .merge_stat(L, sdf, stat)
+}
+
+# `mark_bar()` draws vertical bars: categories on `x`, heights on `y`. A
+# discrete `y` with no `x` (a horizontal count) or a numeric `x` (horizontal
+# bars) is not supported -- the first failed deep in the stacking, the second
+# drew zero-height bars -- so say what to write instead (VP-201).
+.check_bar_orientation <- function(L) {
+  is_disc <- function(v) is.character(v) || is.factor(v) || is.logical(v)
+  y <- L$values$y
+  x <- L$values$x
+  if (!is_disc(y) || !(is.null(x) || is.numeric(x))) {
+    return(invisible())
+  }
+  cli::cli_abort(
+    c(
+      "{.fn mark_bar} cannot draw horizontal bars from a discrete {.field y}.",
+      i = "Map the categories to {.field x} and flip the plot:
+           {.code mark_bar(x = ...) |> coord_flip()}."
+    ),
+    call = NULL
+  )
 }
 
 # The continuous inputs each numeric stat reads. These stats compute only from
