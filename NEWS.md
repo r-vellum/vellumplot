@@ -447,6 +447,20 @@
   them out too. This deliberately differs from ggplot2, which still trains
   `y` on them and leaves room for points that are not drawn (VP-200).
 
+* `mark_histogram()` and `mark_freqpoly()` on a transformed x axis
+  (`scale_x_log10()`, `scale_x_sqrt()`, a `trans`) now bin in transformed
+  space, as ggplot2 does, so the bins are of equal width on the axis and the
+  counts match ggplot2's. Before, they binned in data units, so on a log
+  axis the bins shrank to slivers on the left, and the bars were sized in
+  data units on a log scale. `binwidth`, `boundary` and `center` are now in
+  transformed units (`binwidth = 0.1` on a log10 axis is a tenth of a
+  decade), and `breaks` stay in data units. A value the axis cannot show (a
+  zero on a log axis) is left out with the histogram's "Removed n rows
+  containing non-finite values" warning, instead of opening a bin with an
+  unmappable left edge; an all-zero log histogram no longer adds base R's
+  "NaNs produced" to its axis error. Other stats on transformed axes are
+  unchanged (VP-196).
+
 ## Documentation
 
 * The interactivity article says how inset keys are scoped and that legend

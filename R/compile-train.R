@@ -1013,7 +1013,9 @@ NULL
       user_lim,
       rng
     )
-    tdom <- tr$transform(rng)
+    # An unmappable range (all-zero data on a log axis) aborts below, without
+    # base R's "NaNs produced" beside the error (VP-196).
+    tdom <- suppressWarnings(tr$transform(rng))
     if (!all(is.finite(tdom))) {
       cli::cli_abort(c(
         "The {.field {aesthetic}} data range falls outside the scale transform's domain.",

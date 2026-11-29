@@ -1328,6 +1328,13 @@ mark_donut <- function(
 #'   centre (give at most one). Either may lie outside the data. For example
 #'   `binwidth = 1, boundary = 0` makes bins `(0, 1]`, `(1, 2]`, .... With
 #'   neither, bins of a given `binwidth` are aligned on `binwidth / 2`.
+#'
+#'   On a transformed x axis (`scale_x_log10()`, `scale_x_sqrt()`, ...) the
+#'   histogram and frequency polygon bin in transformed space, as in ggplot2:
+#'   `binwidth`, `boundary` and `center` are then in transformed units
+#'   (`binwidth = 0.1` on a log10 axis is a tenth of a decade), while `breaks`
+#'   are given in data units. Values the axis cannot show (zeros on a log
+#'   axis) are left out with a warning.
 #' @param closed Which side of each bin is closed: `"right"` (default, `(a, b]`)
 #'   or `"left"` (`[a, b)`). The outermost edges always count.
 #' @param method Smoothing method: one of `"auto"`, `"lm"`, `"loess"`, `"glm"`,

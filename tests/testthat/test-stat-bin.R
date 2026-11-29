@@ -195,3 +195,83 @@ test_that("a violin on a binned axis is estimated from the data, not the bin cen
   expect_equal(range(d$x), range(v))
   expect_no_error(vellum::as_vellum_scene(p))
 })
+
+test_that("a histogram on a transformed x bins in transformed space (VP-196)", {
+  vals <- function(p) .resolve_layers(p)[[1]]$values
+  logh <- function(...) {
+    vals(vplot(mtcars) |> mark_histogram(x = hp, ...) |> scale_x_log10())
+  }
+  # ggplot2::layer_data(ggplot(mtcars, aes(hp)) + geom_histogram(bins = 6) +
+  #   scale_x_log10()): equal bins on the log axis, edges back in data units
+  r <- logh(bins = 6)
+  expect_equal(r$y, c(2, 3, 12, 8, 6, 1))
+  expect_equal(
+    log10(c(r$xmin, r$xmax[6])),
+    c(1.635099, 1.796907, 1.958716, 2.120524, 2.282332, 2.444141, 2.605949),
+    tolerance = 1e-6
+  )
+  expect_equal(log10(r$x), (log10(r$xmin) + log10(r$xmax)) / 2)
+  # binwidth and boundary are in transformed units, breaks in data units
+  bw <- logh(binwidth = 0.1, boundary = 2)
+  expect_equal(bw$y, c(2, 3, 4, 8, 2, 6, 5, 1, 1))
+  expect_equal(bw$width, rep(0.1, 9))
+  br <- logh(breaks = c(50, 100, 200, 400))
+  expect_equal(br$y, c(9, 16, 7))
+  expect_equal(br$xmin, c(50, 100, 200))
+  # the frequency polygon pads on the log axis too
+  fp <- vals(
+    vplot(mtcars) |> mark_freqpoly(x = hp, bins = 6) |> scale_x_log10()
+  )
+  expect_equal(fp$y, c(0, 2, 3, 12, 8, 6, 1, 0))
+  # sqrt as ggplot2: counts 5 9 5 8 4 1
+  sq <- vals(
+    vplot(mtcars) |> mark_histogram(x = hp, bins = 6) |> scale_x_sqrt()
+  )
+  expect_equal(sq$y, c(5, 9, 5, 8, 4, 1))
+  # a reversed axis is drawn flipped, not transformed: bins unchanged
+  expect_equal(
+    vals(
+      vplot(mtcars) |> mark_histogram(x = hp, bins = 6) |> scale_x_reverse()
+    )$y,
+    vals(vplot(mtcars) |> mark_histogram(x = hp, bins = 6))$y
+  )
+})
+
+test_that("zeros on a log histogram are left out with one warning (VP-196)", {
+  d <- data.frame(x = c(0, 0, 1:20))
+  w <- character(0)
+  withCallingHandlers(
+    s <- vellum::as_vellum_scene(
+      vplot(d) |> mark_histogram(x = x, bins = 5) |> scale_x_log10()
+    ),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(w, 1L)
+  expect_match(w, "Removed 2 rows containing non-finite values")
+  r <- suppressWarnings(.resolve_layers(
+    vplot(d) |> mark_histogram(x = x, bins = 5) |> scale_x_log10()
+  ))[[1]]
+  expect_identical(r$stat_dropped, 1:2)
+  expect_true(all(is.finite(r$values$xmin)))
+  expect_equal(sum(r$values$y), 20)
+  # all zeros: the axis error alone, no base R "NaNs produced"
+  w <- character(0)
+  expect_error(
+    withCallingHandlers(
+      vellum::as_vellum_scene(
+        vplot(data.frame(x = c(0, 0, 0))) |>
+          mark_histogram(x = x) |>
+          scale_x_log10()
+      ),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    ),
+    "outside the scale transform's domain"
+  )
+  expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
+})

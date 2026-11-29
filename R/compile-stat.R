@@ -148,7 +148,14 @@ NULL
 # Apply a layer's statistical transform, producing new `values` (and evaluating
 # any `after_stat()` channels against the stat output). The identity stat is a
 # no-op; a bar with no `y` defaults to the count stat.
-.apply_stat <- function(L) {
+#
+# `x_trans` is the x scale's transform (`.bin_x_trans()`). The bin stat bins in
+# transformed space, as ggplot2 does: a histogram on a log axis gets bins of
+# equal width on that axis (VP-196). `binwidth`, `boundary` and `center` are
+# then in transformed units, `breaks` in data units. A value the transform
+# cannot map (<= 0 on a log axis) is left out with the stat's non-finite
+# warning, and the bin edges and centres are mapped back to data units.
+.apply_stat <- function(L, x_trans = NULL) {
   stat <- L$stat
   if (identical(L$mark, "bar") && stat == "identity") {
     .check_bar_orientation(L)
@@ -175,6 +182,10 @@ NULL
   if (n_in == 0L) {
     return(.merge_stat(L, data.frame()))
   }
+  bin_tr <- if (identical(stat, "bin")) x_trans
+  if (!is.null(bin_tr)) {
+    L <- .bin_in_trans_space(L, bin_tr)
+  }
   .warn_nonfinite(L, stat)
   sdf <- switch(
     stat,
@@ -184,7 +195,7 @@ NULL
     series_label = .stat_series_label(L),
     outlier = .stat_outlier(L),
     bin = .stat_dropped(
-      .stat_bin(L),
+      .bin_back_to_data(.stat_bin(L), bin_tr),
       which(!is.finite(as.numeric(L$values$x)))
     ),
     bin2d = .stat_bin2d(L),
@@ -226,6 +237,52 @@ NULL
     ),
     call = NULL
   )
+}
+
+# The transform the bin stat bins `x` in: the x scale's, when it is neither
+# the identity nor a reversal (which vellumplot draws as a flipped identity
+# axis); NULL otherwise, and for a date or time scale.
+.bin_x_trans <- function(spec) {
+  sc <- .scale_for(spec, "x")
+  if (is.null(sc) || sc@type %in% c("date", "datetime", "time")) {
+    return(NULL)
+  }
+  tr <- .resolve_trans(sc)
+  if (
+    identical(tr, .TRANSFORMS$identity) || identical(tr, .TRANSFORMS$reverse)
+  ) {
+    return(NULL)
+  }
+  tr
+}
+
+# A bin layer with `x` (and explicit `breaks`) mapped into the transformed
+# space of `tr`. A value the transform cannot map becomes non-finite, so the
+# bin stat leaves it out and warns (no base R "NaNs produced").
+.bin_in_trans_space <- function(L, tr) {
+  if (!is.numeric(L$values$x)) {
+    return(L)
+  }
+  L$values$x <- suppressWarnings(tr$transform(as.numeric(L$values$x)))
+  br <- L$stat_params$breaks
+  if (is.numeric(br)) {
+    br <- suppressWarnings(tr$transform(br))
+    L$stat_params$breaks <- br[is.finite(br)]
+  }
+  L
+}
+
+# The bin stat's output mapped back from transformed space: bin centres and
+# edges in data units. `width` (and so `density`) stays in transformed units,
+# as in ggplot2; it is also the bar's width on the transformed axis.
+.bin_back_to_data <- function(sdf, tr) {
+  if (is.null(tr) || !nrow(sdf)) {
+    return(sdf)
+  }
+  for (nm in intersect(c("x", "xmin", "xmax"), names(sdf))) {
+    sdf[[nm]] <- tr$inverse(sdf[[nm]])
+  }
+  sdf
 }
 
 # The continuous inputs each numeric stat reads. These stats compute only from
