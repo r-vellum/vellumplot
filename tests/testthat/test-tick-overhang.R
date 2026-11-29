@@ -269,7 +269,8 @@ test_that("spacers that eat the page never error (VP-140 review)", {
   p <- vplot(mtcars, width = 3, height = 0.75) |>
     mark_point(x = wt, y = mpg) |>
     theme(plot.margin = 0, axis.text = element_text(size = 30))
-  expect_no_error(vellum::as_vellum_scene(p))
+  # (too short for its rows, it drops some and warns, VP-197)
+  expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
   # a compact sweep of small pages, big text and facets at zero margin
   for (fac in c("none", "wrap", "grid")) {
     for (h in c(0.6, 0.9)) {
@@ -283,7 +284,7 @@ test_that("spacers that eat the page never error (VP-140 review)", {
           wrap = facet_wrap(q, ~am),
           grid = facet_grid(q, am ~ vs)
         )
-        expect_no_error(vellum::as_vellum_scene(q))
+        expect_no_error(suppressWarnings(vellum::as_vellum_scene(q)))
       }
     }
   }

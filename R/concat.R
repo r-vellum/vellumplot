@@ -1392,10 +1392,18 @@ compose_annotation <- function(
       # alignable; otherwise it needs the independent layout too (the aligned
       # path assumes single-panel, non-faceted sub-plots and would silently drop
       # extra panels/strips).
+      # It is laid out on its cell's box, as a plot cell is, so its x labels
+      # wrap, its end labels get their spacer and a squeezed panel's labels
+      # thin (VP-195).
+      box <- cell_in(a)
       if (.comp_alignable(p)) {
-        scene <- .draw_composition(scene, p)
+        scene <- .draw_composition(scene, p, page = box)
       } else {
-        scene <- .compile_composition_independent(scene, p)
+        scene <- .compile_composition_independent(
+          scene,
+          p,
+          box_mm = if (!is.null(box)) box * 25.4
+        )
       }
     } else {
       if (S7::S7_inherits(p, PlotSpec)) {

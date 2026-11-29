@@ -58,6 +58,9 @@ test_that("legend NA keys follow the theme", {
 })
 
 test_that("sparklines take the theme's ink mix and accent", {
+  # (a full theme gives a sparkline axis rows its few mm cannot hold: it
+  # drops them and warns, VP-197)
+  local_mocked_bindings(.warn_overrun_drops = function(...) NULL)
   sp <- vsparkline(c(3, 5, 2, 8, 6, 9, 4))
   expect_true(all(c("grey30", "firebrick") %in% chrome_paints(sp)))
   cp <- chrome_paints(theme_cyberpunk(sp))

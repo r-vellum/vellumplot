@@ -867,6 +867,102 @@ NULL
   scene
 }
 
+# One panel row's height (mm per `null` unit) in a laid-out plot on a
+# `page_w` x `page_h` (inches) page once every fixed row track and the plot
+# margin are taken: zero or negative when the fixed rows overrun the page, NA
+# when the page height is unknown. Aspect locks are ignored: this asks only
+# whether the rows fit.
+.lay_panel_h_mm <- function(lay, page_w, page_h, rt) {
+  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
+  .panel_mm(
+    as_list(lay$widths),
+    as_list(lay$heights),
+    page_w,
+    page_h,
+    rt,
+    overflow = TRUE
+  )[["h"]]
+}
+
+# The optional rows a plot gives up, in this order, when its fixed rows leave
+# the panels no height (VP-197): the caption, subtitle and title bands, the
+# secondary x axis, the x-axis title, then the x tick labels. Strips and the
+# tag are never dropped. Names are as the warning shows them.
+.OVERRUN_DROPS <- c(
+  caption = "caption",
+  subtitle = "subtitle",
+  title = "title",
+  x_sec = "secondary x axis",
+  x_title = "x-axis title",
+  x_labels = "x tick labels"
+)
+
+# Has a plot's label band `kind` ("title", ...) anything to show?
+.has_band <- function(labels, rt, kind) {
+  lab <- labels[[kind]]
+  !is.null(lab) &&
+    !identical(lab, "") &&
+    !.is_blank(rt[[paste0("plot.", kind)]])
+}
+
+# A plot with the first optional row it still shows (`.OVERRUN_DROPS`) left
+# out: `list(spec, built, rt, dropped)`, the pieces `.build_layout()` and the
+# drawers read, with `dropped` the row's name; NULL when none is left. A band
+# goes from the labels, the secondary axis from the trained horizontal scale,
+# and the axis title and tick labels by blanking their theme elements.
+.drop_overrun_row <- function(spec, built, rt, flip, polar) {
+  hsc <- .hv_roles(built$scales$x, built$scales$y, flip)$h
+  out <- function(kind) {
+    list(spec = spec, built = built, rt = rt, dropped = .OVERRUN_DROPS[[kind]])
+  }
+  for (kind in c("caption", "subtitle", "title")) {
+    if (.has_band(spec@labels, rt, kind)) {
+      labels <- spec@labels
+      labels[kind] <- list(NULL)
+      spec@labels <- labels
+      return(out(kind))
+    }
+  }
+  if (polar) {
+    # polar panels carry their axes inside: no axis rows to give up
+    return(NULL)
+  }
+  if (!is.null(hsc$sec)) {
+    ch <- if (flip) "y" else "x"
+    built$scales[[ch]]["sec"] <- list(NULL)
+    sc_name <- paste0(ch, "_sc")
+    for (i in seq_along(built$panels)) {
+      if (!is.null(built$panels[[i]][[sc_name]])) {
+        built$panels[[i]][[sc_name]]["sec"] <- list(NULL)
+      }
+    }
+    return(out("x_sec"))
+  }
+  if (
+    !.is_blank(rt[["axis.title.x"]]) &&
+      !is.null(hsc$name) &&
+      !identical(hsc$name, "")
+  ) {
+    rt[["axis.title.x"]] <- element_blank()
+    return(out("x_title"))
+  }
+  if (!.is_blank(rt[["axis.text.x"]]) && .axis_shows_labels(hsc)) {
+    rt[["axis.text.x"]] <- element_blank()
+    return(out("x_labels"))
+  }
+  NULL
+}
+
+# Tell the user which rows a too-short plot or composition cell gave up
+# (`dropped`), and whether its panels are still squeezed away (`still`).
+.warn_overrun_drops <- function(dropped, still = FALSE) {
+  cli::cli_warn(c(
+    "Not enough height for the panels: left out the {dropped}.",
+    "!" = if (still) "The panels still have no room.",
+    i = "Make the plot (or its composition cell) taller to keep them."
+  ))
+}
+
 # Compile one plot: spec -> build panels (facet split + resolve + train) ->
 # layout -> guides + strips + per-panel marks. The single-panel case is a 1x1
 # grid. `.draw_plot()` renders into the *current* viewport of `scene` (pushing
@@ -1058,6 +1154,40 @@ NULL
       page_height = page_h,
       page_width = page_w
     )
+  }
+  # Fixed rows (title bands, axis rows, strips) that leave the panels no height
+  # on this page would push the x axis and caption off it: the optional rows
+  # are dropped instead, one at a time, until the panels get some (VP-197).
+  dropped <- character()
+  while (isTRUE(.lay_panel_h_mm(lay, page_w, page_h, rt) <= 0)) {
+    d <- .drop_overrun_row(spec, built, rt, flip, polar)
+    if (is.null(d)) {
+      break
+    }
+    spec <- d$spec
+    built <- d$built
+    rt <- d$rt
+    dropped <- c(dropped, d$dropped)
+    lay <- .build_layout(
+      built,
+      guides,
+      spec@labels,
+      rt,
+      flip,
+      co,
+      spec@marginal,
+      page_height = page_h,
+      page_width = page_w
+    )
+  }
+  if (length(dropped)) {
+    .warn_overrun_drops(
+      dropped,
+      isTRUE(.lay_panel_h_mm(lay, page_w, page_h, rt) <= 0)
+    )
+    shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
+    hshared <- shared_hv$h
+    vshared <- shared_hv$v
   }
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a

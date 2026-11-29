@@ -102,6 +102,25 @@ NULL
 # before long strip labels fall back to one clipped line (VP-177).
 .STRIP_WRAP_MAX_SHARE <- 0.25
 
+# The most of the page height a row of wrapped x tick labels may take before
+# the labels fall back to one line (and thin when they collide, VP-189):
+# taller, wrapping them would squeeze the panels to slivers (VP-195). Looser
+# than the strips' cap: a plot of a normal size often wraps long labels to a
+# third of its height, which reads better than thinning them.
+.X_WRAP_MAX_SHARE <- 0.5
+
+# Do x tick labels wrapped to budgets `wrap_mm` (`.x_wrap_budget()`) fit in
+# `.X_WRAP_MAX_SHARE` of `avail_h` (mm: the page height less its margins, or
+# a composition row's share of it)? The row is measured as `.x_track_h()`
+# sizes it.
+.x_wrap_fits <- function(rt, labs, wrap_mm, avail_h) {
+  if (!.any_wrap(wrap_mm) || !is.finite(avail_h)) {
+    return(TRUE)
+  }
+  h <- .x_track_h(rt, labs, rt[["axis.ticks.length"]], 0, wrap_mm)
+  vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
+}
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -901,6 +920,10 @@ NULL
       },
       engaged = x_engaged
     )
+    # (labels that wrap too tall for the page stay on one line)
+    if (!.x_wrap_fits(rt, hsc$labels, out, legend_avail_h)) {
+      return(NA_real_)
+    }
     x_engaged <<- x_engaged || .any_wrap(out)
     out
   }
@@ -945,6 +968,9 @@ NULL
       },
       engaged = x2_engaged
     )
+    if (!.x_wrap_fits(rt, x_sec$labels, out, legend_avail_h)) {
+      return(NA_real_)
+    }
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
   }
