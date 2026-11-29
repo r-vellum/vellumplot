@@ -243,7 +243,7 @@ add_marginal <- function(
         xscale = hsc$domain,
         yscale = c(0, ml$maxd),
         clip = TRUE,
-        name = "marginal-top"
+        name = .cell_panel_name("marginal-top", .plot_panel_prefix())
       )
     )
     scene <- .emit_layer(scene, ml$L, sc)
@@ -273,7 +273,7 @@ add_marginal <- function(
         xscale = c(0, ml$maxd),
         yscale = vsc$domain,
         clip = TRUE,
-        name = "marginal-right"
+        name = .cell_panel_name("marginal-right", .plot_panel_prefix())
       )
     )
     scene <- .emit_layer(scene, ml$L, sc)

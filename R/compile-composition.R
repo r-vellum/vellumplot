@@ -576,7 +576,8 @@ NULL
   # per-sub-plot legends: inside its own panel cell, and (only when not
   # collecting) in the band on each side a legend was placed -- a vertical
   # stack beside the panel (left / right), a horizontal row above / below it.
-  # The legends at the theme's own position keep the viewport name "legend".
+  # The legends at the theme's own position keep the viewport name "legend",
+  # scoped by the cell like its panel ("cell-2-legend", VP-222).
   lg <- .subplot_legend_groups(plan)
   vp_name <- function(pos) {
     if (identical(pos, plan$lay$legend_pos)) {
@@ -597,24 +598,26 @@ NULL
       ),
       lg$inside,
       rt,
-      name = vp_name("inside")
+      name = vp_name("inside"),
+      scope = cell
     )
   }
   if (!collect) {
     for (sd in .subplot_legend_sides(lg)) {
       vertical <- sd %in% c("left", "right")
-      cell <- if (vertical) {
+      at <- if (vertical) {
         list(row = gm$panel_row, col = gm$legend_cols[[sd]])
       } else {
         list(row = gm$legend_rows[[sd]], col = gm$panel_col)
       }
       scene <- .draw_legends(
         scene,
-        cell,
+        at,
         lg[[sd]],
         rt,
         orient = if (vertical) "vertical" else "horizontal",
-        name = vp_name(sd)
+        name = vp_name(sd),
+        scope = cell
       )
     }
   }
@@ -806,7 +809,8 @@ NULL
       ),
       glo$figguides,
       rt0,
-      orient = "vertical"
+      orient = "vertical",
+      scope = NULL
     )
   }
   if (collect && length(glo$figguides) && !is.na(glo$figlegend_row)) {
@@ -820,7 +824,8 @@ NULL
       ),
       glo$figguides,
       rt0,
-      orient = "horizontal"
+      orient = "horizontal",
+      scope = NULL
     )
   }
   # Each cell's panel mm size on the page, for emitters that fit text to it

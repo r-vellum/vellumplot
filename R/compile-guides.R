@@ -607,6 +607,12 @@ NULL
   )
 }
 
+# One axis's tick labels and line, in viewport "axis-y-<row>" / "axis-x-<col>"
+# (secondary: "axis-y2-<row>" / "axis-x2-<col>"; `row` / `col` are layout
+# tracks), scoped by `cell` (VP-204). `free = TRUE` -- a free facet scale,
+# drawn per panel -- names it by both tracks, "axis-y-<row>-<col>" /
+# "axis-x-<row>-<col>", since the panels of one layout row (column) each draw
+# their own y (x) axis there and would otherwise share a name (VP-221).
 .draw_axis <- function(
   scene,
   row,
@@ -617,7 +623,8 @@ NULL
   sec = FALSE,
   wrap_mm = NA_real_,
   keep = NULL,
-  cell = .plot_panel_prefix()
+  cell = .plot_panel_prefix(),
+  free = FALSE
 ) {
   # A secondary axis keeps the plain guide; the primary one honours its
   # `guide_axis()` (angle, dodging, overlap, cap) or `guide_none()`.
@@ -631,7 +638,11 @@ NULL
   geom <- if (is_y && !sec) {
     # panel-adjacent (right) edge; labels right-justified in the left gutter
     list(
-      nm = sprintf("axis-y-%d", row),
+      nm = if (free) {
+        sprintf("axis-y-%d-%d", row, col)
+      } else {
+        sprintf("axis-y-%d", row)
+      },
       seg = c(1, 0, 1, 1),
       seed = 9L,
       lx = 0.96,
@@ -649,7 +660,11 @@ NULL
   } else if (!is_y && !sec) {
     # panel-adjacent (top) edge; labels top-justified in the bottom gutter
     list(
-      nm = sprintf("axis-x-%d", col),
+      nm = if (free) {
+        sprintf("axis-x-%d-%d", row, col)
+      } else {
+        sprintf("axis-x-%d", col)
+      },
       seg = c(0, 1, 1, 1),
       seed = 8L,
       ly = 0.82,
@@ -845,9 +860,20 @@ NULL
   y_sc,
   rt,
   keep = NULL,
-  cell = .plot_panel_prefix()
+  cell = .plot_panel_prefix(),
+  free = FALSE
 ) {
-  .draw_axis(scene, row, col, y_sc, rt, "y", keep = keep, cell = cell)
+  .draw_axis(
+    scene,
+    row,
+    col,
+    y_sc,
+    rt,
+    "y",
+    keep = keep,
+    cell = cell,
+    free = free
+  )
 }
 
 # x-axis labels for `x_sc`, centred under each gridline. `wrap_mm` is the mm
@@ -862,7 +888,8 @@ NULL
   rt,
   wrap_mm = NA_real_,
   keep = NULL,
-  cell = .plot_panel_prefix()
+  cell = .plot_panel_prefix(),
+  free = FALSE
 ) {
   .draw_axis(
     scene,
@@ -873,7 +900,8 @@ NULL
     "x",
     wrap_mm = wrap_mm,
     keep = keep,
-    cell = cell
+    cell = cell,
+    free = free
   )
 }
 
@@ -3259,7 +3287,9 @@ NULL
 # the guides top-to-bottom in a mm-height block centred in the cell; a horizontal
 # (top/bottom) legend packs them left-to-right in a mm-width block centred in the
 # cell. Each guide is drawn to its own measured extent, so spacing is uniform and
-# resize-stable regardless of how many guides share the legend.
+# resize-stable regardless of how many guides share the legend. The viewport
+# is `name`, scoped by the plot's composition cell or inset (`scope`, "cell-2"
+# -> "cell-2-legend"; VP-222); a figure-level legend passes `scope = NULL`.
 .draw_legends <- function(
   scene,
   cell,
@@ -3268,7 +3298,8 @@ NULL
   orient = "vertical",
   avail_h = Inf,
   name = "legend",
-  just = 0.5
+  just = 0.5,
+  scope = .plot_panel_prefix()
 ) {
   scene <- vellum::push(
     scene,
@@ -3277,7 +3308,7 @@ NULL
       col = cell$col,
       rowspan = cell$rowspan %||% 1,
       colspan = cell$colspan %||% 1,
-      name = name
+      name = .cell_panel_name(name, scope)
     )
   )
   lb <- rt[["legend.background"]]

@@ -14,10 +14,11 @@ align_guest <- function() {
 
 # the inset's box in device px (x0, x1, y0, y1; y down): the guest's
 # plot.background rect, which fills its viewport (drawn after the base plot's,
-# or before it for an inset behind the plot)
+# or before it for an inset behind the plot); scoped by cell / inset since
+# VP-222 ("cell-1-inset-1-plot-background")
 inset_box_px <- function(s, behind = FALSE) {
   m <- vellum::scene_model(s)$elements
-  r <- m[m$mark == "rect" & m$panel == "plot-background", ]
+  r <- m[m$mark == "rect" & grepl("(^|-)plot-background$", m$panel), ]
   r <- r[if (behind) 1L else nrow(r), ]
   c(x0 = r$x0, x1 = r$x1, y0 = r$y0, y1 = r$y1)
 }

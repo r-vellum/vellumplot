@@ -195,6 +195,137 @@ test_that("strip and axis viewports are scoped by cell and inset (VP-204)", {
   expect_true("axis-title-x" %in% nl)
 })
 
+test_that("vtable sparklines are each scoped as a cell (VP-220)", {
+  df <- data.frame(name = c("a", "b", "c"))
+  df$trend <- list(1:5, c(2, 1, 3), c(5, 4, 4, 2))
+  nn <- vellum::node_names(vellum::as_vellum_scene(
+    vtable(df, spark = list(trend = "line"))
+  ))
+  expect_false(anyDuplicated(nn) > 0L)
+  expect_true(all(
+    paste0("cell-", 1:3, "-panel-1-1") %in% nn
+  ))
+  expect_false("panel-1-1" %in% nn)
+  # a keyed sparkline's keys carry its cell, so rows no longer share keys
+  spark <- function(v) {
+    vplot(data.frame(
+      i = seq_along(v),
+      v = v,
+      id = paste0("k", seq_along(v))
+    )) |>
+      mark_point(x = i, y = v, data_id = id)
+  }
+  el <- vellum::scene_model(vellum::as_vellum_scene(
+    vtable(df, spark = list(trend = spark))
+  ))$elements
+  keys <- el$key[!is.na(el$key)]
+  expect_false(anyDuplicated(keys) > 0L)
+  expect_true(all(grepl("^cell-[1-3]:", keys)))
+  expect_setequal(unique(sub(":.*", "", keys)), paste0("cell-", 1:3))
+  # the numbering restarts with every table
+  nn2 <- vellum::node_names(vellum::as_vellum_scene(
+    vtable(df, spark = list(trend = "line"))
+  ))
+  expect_identical(sort(nn2), sort(nn))
+})
+
+test_that("free facet axes are named by panel track (VP-221)", {
+  pw <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  axes <- function(p) {
+    nn <- vellum::node_names(vellum::as_vellum_scene(p))
+    grep("^axis-[xy]-", nn, value = TRUE)
+  }
+  fy <- axes(pw |> facet_wrap(~carb, ncol = 3, scales = "free_y"))
+  expect_false(anyDuplicated(fy) > 0L)
+  expect_length(grep("^axis-y-[0-9]+-[0-9]+$", fy), 6L)
+  # the shared x axes keep their names
+  expect_length(grep("^axis-x-[0-9]+$", fy), 3L)
+  fx <- axes(pw |> facet_wrap(~carb, ncol = 3, scales = "free_x"))
+  expect_false(anyDuplicated(fx) > 0L)
+  expect_length(grep("^axis-x-[0-9]+-[0-9]+$", fx), 6L)
+  expect_length(grep("^axis-y-[0-9]+$", fx), 2L)
+  fg <- axes(pw |> facet_grid(am ~ gear, scales = "free"))
+  expect_false(anyDuplicated(fg) > 0L)
+  # fixed scales: one axis per layout row / column, unchanged
+  fixed <- axes(pw |> facet_wrap(~carb, ncol = 3))
+  expect_true(all(grepl("^axis-[xy]-[0-9]+$", fixed)))
+  # scoped in a composition cell like the shared ones
+  nc <- vellum::node_names(vellum::as_vellum_scene(
+    hconcat(pw, pw |> facet_wrap(~am, scales = "free_y"))
+  ))
+  expect_length(grep("^cell-2-axis-y-[0-9]+-[0-9]+$", nc), 2L)
+})
+
+test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(cyl))
+  q <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(gear))
+  nn <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
+  frame <- c("plot", "plot-background", "panel-area")
+  # a lone plot keeps its names
+  expect_true(all(c(frame, "legend") %in% nn(p)))
+  # the cell-by-cell layout, an inset and a marginal plot
+  ni <- nn(hconcat(
+    inset(p |> add_marginal(), q, left = 0.6, bottom = 0.6),
+    q |> facet_wrap(~am),
+    guides = "keep"
+  ))
+  expect_false(anyDuplicated(ni) > 0L)
+  expect_false(any(c(frame, "legend") %in% ni))
+  expect_true(all(
+    c(
+      paste0("cell-1-", frame),
+      paste0("cell-1-inset-1-", frame),
+      paste0("cell-2-", frame),
+      "cell-1-legend",
+      "cell-1-inset-1-legend",
+      "cell-2-legend",
+      "cell-1-marginal-top",
+      "cell-1-marginal-right"
+    ) %in%
+      ni
+  ))
+  # the aligned layout's per-cell legends, at and off the theme position and
+  # inside
+  na <- nn(hconcat(
+    p |> theme(legend.position = "inside"),
+    q |> guides(colour = guide_legend(position = "left")),
+    guides = "keep"
+  ))
+  expect_false(anyDuplicated(na) > 0L)
+  expect_true(all(
+    c(
+      "cell-1-legend",
+      "cell-1-legend-inside-anchor",
+      "cell-2-legend-left"
+    ) %in%
+      na
+  ))
+  # a guide placed inside while the theme's legend is outside: the legend
+  # ("legend-inside") and its anchor span no longer share a name
+  gi <- p |> guides(colour = guide_legend(position = "inside"))
+  nl <- nn(gi)
+  expect_false(anyDuplicated(nl) > 0L)
+  expect_true(all(c("legend-inside", "legend-inside-anchor") %in% nl))
+  ng <- nn(hconcat(gi, q |> facet_wrap(~am), guides = "keep"))
+  expect_false(anyDuplicated(ng) > 0L)
+  expect_true(all(
+    c("cell-1-legend-inside", "cell-1-legend-inside-anchor") %in% ng
+  ))
+  # a collected legend belongs to the figure: unscoped
+  nf <- nn(hconcat(p, p |> facet_wrap(~am)))
+  expect_true("legend" %in% nf)
+  expect_false(any(grepl("^cell-[0-9]+-legend", nf)))
+  # per-panel legends in a cell
+  np <- nn(hconcat(
+    p,
+    q |> facet_wrap(~am) |> resolve_scale(colour = "independent"),
+    guides = "keep"
+  ))
+  expect_true(all(
+    c("cell-2-legend-panel-1-1", "cell-2-legend-panel-1-2") %in% np
+  ))
+})
+
 test_that("a selection name declared two ways is an error (VP-206)", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   a <- pc |> select_point("s")

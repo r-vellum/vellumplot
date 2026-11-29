@@ -19,8 +19,8 @@ test_that("a sub-plot's guide positions are honoured when aligned", {
   pan <- cls_panels(comp)
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   c2 <- cls_row(pan, "cell-2-panel-1-1")
-  bottom <- cls_row(pan, "legend-bottom")
-  left <- cls_row(pan, "legend-left")
+  bottom <- cls_row(pan, "cell-1-legend-bottom")
+  left <- cls_row(pan, "cell-2-legend-left")
   expect_identical(nrow(bottom), 1L)
   expect_identical(nrow(left), 1L)
   # below the first panel, within its columns; left of the second panel
@@ -33,7 +33,7 @@ test_that("a sub-plot's guide positions are honoured when aligned", {
   expect_equal(c1$py0, c2$py0)
   expect_equal(c1$py1, c2$py1)
   # no legend went to a right band
-  expect_false("legend" %in% pan$name)
+  expect_false(any(grepl("(^|-)legend$", pan$name)))
 })
 
 test_that("a sub-plot's theme legend position is honoured when aligned", {
@@ -42,7 +42,8 @@ test_that("a sub-plot's theme legend position is honoured when aligned", {
     theme(legend.position = "top")
   plain <- vplot(cls_mt) |> mark_point(x = hp, y = qsec)
   pan <- cls_panels(wrap_plots(list(top, plain), guides = "keep"))
-  leg <- cls_row(pan, "legend")
+  # scoped by its cell (VP-222)
+  leg <- cls_row(pan, "cell-1-legend")
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   expect_identical(nrow(leg), 1L)
   expect_lt(leg$y1, c1$y0)
@@ -69,15 +70,16 @@ test_that("collecting pools legends from every side; inside stays put", {
   )
   pan <- cls_panels(wrap_plots(list(p1, p2), guides = "collect"))
   expect_true("legend" %in% pan$name)
-  expect_true("legend-inside" %in% pan$name)
-  expect_false(any(c("legend-left", "legend-bottom") %in% pan$name))
+  # the inside legend stays with its cell (scoped, VP-222)
+  expect_true("cell-2-legend-inside" %in% pan$name)
+  expect_false(any(grepl("legend-(left|bottom)$", pan$name)))
 })
 
 test_that("a right-hand legend is drawn as before", {
   p <- vplot(cls_mt) |> mark_point(x = wt, y = mpg, color = fcyl)
   q <- vplot(cls_mt) |> mark_point(x = hp, y = qsec)
   pan <- cls_panels(wrap_plots(list(p, q), guides = "keep"))
-  leg <- cls_row(pan, "legend")
+  leg <- cls_row(pan, "cell-1-legend")
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   c2 <- cls_row(pan, "cell-2-panel-1-1")
   expect_gt(leg$x0, c1$x1)
