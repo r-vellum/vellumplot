@@ -421,6 +421,16 @@
   legend, and a nested composition with `legend.position = "none"` adds
   nothing to the outer legend (VP-194).
 
+* `labels` on a continuous position scale (`scale_x_continuous()`,
+  `scale_y_log10()`, `scale_x_date()` and the rest) and on a continuous
+  colour or fill scale (`scale_color_continuous()`, `scale_fill_viridis_c()`
+  ...) now takes a labelling function, such as `scales::label_percent()`: it is
+  given the in-range break values and returns one label each, as in ggplot2
+  and as `sec_axis()` and the discrete scales already did. Before, a
+  function errored with "Got 1 label for 4 breaks". A binned legend scale,
+  whose labels name classes, refuses a function with a clear message
+  (VP-202).
+
 ## Documentation
 
 * The interactivity article says how inset keys are scoped and that legend

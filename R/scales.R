@@ -281,9 +281,11 @@ NULL
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
 #'   [scales::transform_log10()]-style transform object.
 #' @param breaks,labels Explicit break positions (data units) and their labels,
-#'   or `NULL` to compute them. On a discrete scale `breaks` is the levels that
-#'   get a tick, and `labels` a character vector (one per break, or named by
-#'   level) or a function of the levels.
+#'   or `NULL` to compute them. `labels` is a character vector (one per break)
+#'   or a labelling function such as [scales::label_percent()], which is given
+#'   the break values and returns one label each. On a discrete scale `breaks`
+#'   is the levels that get a tick, and `labels` a character vector (one per
+#'   break, or named by level) or a function of the levels.
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range
@@ -755,7 +757,8 @@ scale_y_discrete <- function(
 #' @param date_labels A [base::strftime()] format string for the tick labels, e.g.
 #'   `"%b %Y"`. `NULL` uses the default format.
 #' @param breaks,labels Explicit break positions / labels (override
-#'   `date_breaks`/`date_labels`), or `NULL`.
+#'   `date_breaks`/`date_labels`), or `NULL`. `labels` may also be a labelling
+#'   function of the break dates, such as [scales::label_date()].
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
@@ -1083,7 +1086,8 @@ ylim <- function(plot, ...) {
 #' @param mid For `scale_*_gradient2()`, the midpoint colour.
 #' @param midpoint For `scale_*_gradient2()`, the data value placed at `mid`
 #'   (default `0`); values above and below diverge to `high` and `low`.
-#' @param breaks,labels Explicit legend breaks / labels, or `NULL`.
+#' @param breaks,labels Explicit legend breaks / labels, or `NULL`. `labels`
+#'   may be a vector (one per break) or a labelling function of the breaks.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob For the continuous scales (`scale_*_continuous()`,
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
@@ -2421,8 +2425,9 @@ scale_radius <- function(
 #'
 #' @param n.breaks For `scale_size_binned()`, the approximate number of class
 #'   boundaries (default 5) when `breaks` is `NULL`.
-#' @param labels For `scale_size_binned()` and the discrete forms, legend
-#'   labels (one per key, or a function), or `NULL`.
+#' @param labels Legend labels, or `NULL`: for `scale_size_binned()` one per
+#'   class (a vector, not a function); for the discrete forms one per key or a
+#'   function of the levels.
 #' @export
 scale_size_binned <- function(
   plot,

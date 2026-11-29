@@ -4,16 +4,32 @@ NULL
 # Reconcile user-supplied labels against the breaks they annotate. Labels and
 # breaks must correspond one-to-one; silently recycling a short `labels` vector
 # against an auto-computed break count mislabels the axis/legend, so we require
-# matching lengths (ggplot2 semantics). Returns NULL when no labels were given
-# (the caller then formats the breaks itself).
+# matching lengths (ggplot2 semantics). A labelling function is applied to the
+# break values first (as `scales::label_*()` expect, VP-202); `fn = FALSE`
+# (binned legends, whose "breaks" are class indices) refuses one instead.
+# Returns NULL when no labels were given (the caller then formats the breaks
+# itself).
 .match_labels <- function(
   user_labels,
   breaks,
   aes,
-  call = rlang::caller_env()
+  call = rlang::caller_env(),
+  fn = TRUE
 ) {
   if (is.null(user_labels)) {
     return(NULL)
+  }
+  if (is.function(user_labels)) {
+    if (!fn) {
+      cli::cli_abort(
+        c(
+          "{.arg labels} for the binned {.field {aes}} scale must be a vector, not a function.",
+          i = "Supply one label per class."
+        ),
+        call = call
+      )
+    }
+    user_labels <- user_labels(breaks)
   }
   if (length(user_labels) != length(breaks)) {
     cli::cli_abort(
@@ -75,6 +91,18 @@ NULL
     breaks = breaks[keep],
     labels = if (!is.null(labels)) labels[keep] else NULL
   )
+}
+
+# Filter breaks to `rng` and pair them with the user's labels: a vector aligns
+# to the unfiltered breaks and is filtered alongside; a labelling function is
+# applied to the surviving breaks only (ggplot2 labels the in-range breaks).
+.filter_match_labels <- function(breaks, user_labels, rng, aes) {
+  if (is.function(user_labels)) {
+    fb <- .filter_breaks_labels(breaks, NULL, rng)
+    fb$labels <- .match_labels(user_labels, fb$breaks, aes)
+    return(fb)
+  }
+  .filter_breaks_labels(breaks, .match_labels(user_labels, breaks, aes), rng)
 }
 
 # An identity scale: values pass through verbatim (coerced), with no guide.
@@ -196,13 +224,8 @@ NULL
     tr$breaks(srng)
   }
   # A vector of labels aligns to the unfiltered breaks and is filtered alongside;
-  # a labelling function is applied to the surviving breaks (mirrors the primary).
-  lab_vec <- if (is.function(sec@labels)) {
-    NULL
-  } else {
-    .match_labels(sec@labels, sbreaks, aesthetic)
-  }
-  fb <- .filter_breaks_labels(sbreaks, lab_vec, srng)
+  # a labelling function is applied to the surviving breaks (as the primary).
+  fb <- .filter_match_labels(sbreaks, sec@labels, srng, aesthetic)
   sbreaks <- fb$breaks
   lab_vec <- fb$labels
   # `approx` needs an increasing x; flip both together for a decreasing transform.
@@ -211,11 +234,7 @@ NULL
     native_g <- rev(native_g)
   }
   pos <- stats::approx(x = sec_g, y = native_g, xout = sbreaks)$y
-  labels <- if (is.function(sec@labels)) {
-    as.character(sec@labels(sbreaks))
-  } else {
-    lab_vec %||% .label_number_default(sbreaks)
-  }
+  labels <- lab_vec %||% .label_number_default(sbreaks)
   fin <- is.finite(pos)
   list(
     domain = domain,
@@ -949,11 +968,17 @@ NULL
       auto <- .pretty_time_breaks(rng, raw, domain, dlabels, fit)
       auto$breaks
     }
-    lab <- .match_labels(user_labels, braw, aesthetic) %||% auto$labels
     keep <- as.numeric(braw) >= min(rng) & as.numeric(braw) <= max(rng)
-    braw <- braw[keep]
-    if (!is.null(lab)) {
-      lab <- lab[keep]
+    if (is.function(user_labels)) {
+      # A labelling function sees the in-range breaks only (VP-202).
+      braw <- braw[keep]
+      lab <- .match_labels(user_labels, braw, aesthetic)
+    } else {
+      lab <- .match_labels(user_labels, braw, aesthetic) %||% auto$labels
+      braw <- braw[keep]
+      if (!is.null(lab)) {
+        lab <- lab[keep]
+      }
     }
     breaks <- as.numeric(braw)
     labels <- lab %||%
@@ -1006,8 +1031,7 @@ NULL
     } else {
       tr$breaks(rng)
     }
-    lab <- .match_labels(user_labels, braw, aesthetic)
-    fb <- .filter_breaks_labels(braw, lab, rng)
+    fb <- .filter_match_labels(braw, user_labels, rng, aesthetic)
     braw <- fb$breaks
     lab <- fb$labels
     breaks <- tr$transform(braw)
@@ -1334,7 +1358,7 @@ NULL
       out[!is.finite(x)] <- na_value
       out
     }
-    labels <- .match_labels(user_labels, seq_len(k), aes) %||%
+    labels <- .match_labels(user_labels, seq_len(k), aes, fn = FALSE) %||%
       .interval_labels(brks, right = right)
     trained_scale(
       aes,
@@ -1398,8 +1422,7 @@ NULL
     } else {
       scales::breaks_extended()(rng)
     }
-    llab <- .match_labels(user_labels, lbrk, aes)
-    fb <- .filter_breaks_labels(lbrk, llab, rng)
+    fb <- .filter_match_labels(lbrk, user_labels, rng, aes)
     lbrk <- fb$breaks
     llab <- fb$labels
     trained_scale(
@@ -1691,12 +1714,12 @@ NULL
   } else {
     scales::breaks_extended()(rng)
   }
-  llab <- .match_labels(
-    if (!is.null(scalespec)) scalespec@labels else NULL,
+  fb <- .filter_match_labels(
     lbrk,
+    if (!is.null(scalespec)) scalespec@labels else NULL,
+    rng,
     aes
   )
-  fb <- .filter_breaks_labels(lbrk, llab, rng)
   lbrk <- fb$breaks
   llab <- fb$labels
   rlang::exec(

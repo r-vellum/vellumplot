@@ -109,6 +109,48 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
   expect_error(scale_y_discrete(base, drop = NA), "drop")
 })
 
+test_that("a labels function is applied to the break values (VP-202)", {
+  d <- data.frame(x = 1:10 / 10, y = 1:10)
+  base <- vplot(d) |> mark_point(x = x, y = y, color = y)
+  pct <- panels(base |> scale_x_continuous(labels = scales::label_percent()))
+  expect_identical(pct$scales$x$labels, c("25%", "50%", "75%", "100%"))
+  # only the in-range breaks reach the function
+  seen <- NULL
+  fn <- function(b) {
+    seen <<- b
+    paste0(b, "!")
+  }
+  y <- panels(base |> scale_y_continuous(labels = fn))$scales$y
+  expect_identical(seen, y$breaks)
+  expect_identical(y$labels, paste0(y$breaks, "!"))
+  log <- panels(base |> scale_y_log10(labels = function(b) paste0("~", b)))
+  expect_true(all(startsWith(log$scales$y$labels, "~")))
+  col <- panels(
+    base |> scale_color_continuous(labels = function(b) paste0(b, "u"))
+  )
+  expect_identical(
+    col$scales$color$legend_labels,
+    paste0(col$scales$color$legend_breaks, "u")
+  )
+  dd <- data.frame(d = seq(as.Date("2024-03-01"), by = "day", length.out = 10))
+  dt <- panels(
+    vplot(dd) |>
+      mark_point(x = d, y = 1) |>
+      scale_x_date(labels = function(b) format(b, "%d/%m"))
+  )$scales$x
+  expect_true(all(grepl("^\\d{2}/03$", dt$labels)))
+  # a function must still give one label per break
+  expect_error(
+    panels(base |> scale_x_continuous(labels = function(b) "a")),
+    "one entry per break"
+  )
+  # binned legends label classes, not values: a function is refused clearly
+  expect_error(
+    panels(base |> scale_color_binned(labels = function(b) b)),
+    "not a function"
+  )
+})
+
 # --- F-10: oob ------------------------------------------------------------
 
 test_that("oob censors, squishes or keeps out-of-limits positions", {

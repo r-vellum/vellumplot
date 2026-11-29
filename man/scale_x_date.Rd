@@ -88,7 +88,8 @@ or \code{NULL} to train from the data.}
 \code{"\%b \%Y"}. \code{NULL} uses the default format.}
 
 \item{breaks, labels}{Explicit break positions / labels (override
-\code{date_breaks}/\code{date_labels}), or \code{NULL}.}
+\code{date_breaks}/\code{date_labels}), or \code{NULL}. \code{labels} may also be a labelling
+function of the break dates, such as \code{\link[scales:label_date]{scales::label_date()}}.}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 

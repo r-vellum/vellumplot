@@ -103,8 +103,9 @@ nearest limit), \code{"keep"} (extrapolated past the range), or a
 \item{max_size}{For \code{scale_size_area()}, the point size (mm) of the largest
 value.}
 
-\item{labels}{For \code{scale_size_binned()} and the discrete forms, legend
-labels (one per key, or a function), or \code{NULL}.}
+\item{labels}{Legend labels, or \code{NULL}: for \code{scale_size_binned()} one per
+class (a vector, not a function); for the discrete forms one per key or a
+function of the levels.}
 
 \item{n.breaks}{For \code{scale_size_binned()}, the approximate number of class
 boundaries (default 5) when \code{breaks} is \code{NULL}.}

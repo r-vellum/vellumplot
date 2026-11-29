@@ -84,9 +84,11 @@ so signed data and zero/negatives read on one axis), \code{"reverse"}, or a
 \code{\link[scales:transform_log10]{scales::transform_log10()}}-style transform object.}
 
 \item{breaks, labels}{Explicit break positions (data units) and their labels,
-or \code{NULL} to compute them. On a discrete scale \code{breaks} is the levels that
-get a tick, and \code{labels} a character vector (one per break, or named by
-level) or a function of the levels.}
+or \code{NULL} to compute them. \code{labels} is a character vector (one per break)
+or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}}, which is given
+the break values and returns one label each. On a discrete scale \code{breaks}
+is the levels that get a tick, and \code{labels} a character vector (one per
+break, or named by level) or a function of the levels.}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 
