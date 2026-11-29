@@ -449,13 +449,113 @@ test_that("long end labels at both ends share the wrap budget (VP-146 review)", 
   }
   # Over a sweep of widths (so the test does not hang on one font's metrics):
   # the end labels always fit, and the spacers are mostly tight (the
-  # grow-then-shrink-down search left r ~2.3 mm over here). Where an end
-  # label's wrap switches as the spacer moves (its wrapped lines reach much
-  # less far than its single line), no spacer fits exactly and the solve
-  # keeps the covering one, a few mm over.
+  # grow-then-shrink-down search left r ~2.3 mm over here, and the shared
+  # offset up to ~3 mm over where an end label's wrap switches, VP-203).
+  # Where keeping a label wrapped pins the spacers' total (wider panels
+  # unwrap it, and its single line needs more), the spare room is left on
+  # both sides: no spacer fits exactly there.
   sl <- vapply(seq(3.6, 5.6, by = 0.1), slack_at, numeric(2))
   expect_true(all(sl >= -1e-2))
-  expect_gte(mean(apply(sl <= 0.1, 2, all)), 0.6)
+  expect_gte(mean(apply(sl <= 0.1, 2, all)), 0.8)
+})
+
+# VP-203: an end label whose wrap flips near the solution. A model of the
+# geometry, with no glyph widths: an x axis with end breaks at the panel
+# edges, whose first and last labels reach half their width past them, and
+# wrap (to a narrower width) once the panel is narrower than a threshold.
+overhang_model <- function(
+  page,
+  wide = c(22.6, 32.1),
+  wrapped = c(16.4, 18),
+  wrap_below = c(72, 90)
+) {
+  function(s) {
+    panel <- page - s[["l"]] - s[["r"]]
+    reach <- ifelse(panel < wrap_below, wrapped, wide) / 2
+    c(t = 0, r = reach[2], b = 0, l = reach[1])
+  }
+}
+
+# The smallest total spacer that covers both ends (each end's need depends
+# only on the panel width, so only on the total).
+overhang_min_total <- function(need, page) {
+  tot <- seq(0, 60, by = 1e-3)
+  ok <- vapply(
+    tot,
+    function(t) {
+      n <- need(c(t = 0, r = t / 2, b = 0, l = t / 2))
+      n[["l"]] + n[["r"]] <= t
+    },
+    NA
+  )
+  tot[which(ok)[1]]
+}
+
+test_that(".solve_overhang() shrinks the side a wrap flip held up (VP-203)", {
+  # The grown spacers wrap both end labels; the shared offset search then
+  # lands where the first label is single-line again and covers its need
+  # with the last label still wrapped, leaving r ~3 mm over.
+  need <- overhang_model(96)
+  s <- vellumplot:::.solve_overhang(need)
+  expect_true(all(need(s) <= s + 1e-3))
+  expect_equal(s[["l"]], 11.3, tolerance = 0.06)
+  expect_equal(s[["r"]], 9, tolerance = 0.06)
+  # Here one side must grow for the other to shrink: dropping r alone
+  # unwraps the first label, so l takes its single line and r its wrapped one.
+  need94 <- overhang_model(94)
+  s94 <- vellumplot:::.solve_overhang(need94)
+  expect_true(all(need94(s94) <= s94 + 1e-3))
+  expect_equal(sum(s94), overhang_min_total(need94, 94), tolerance = 0.1)
+})
+
+test_that("an infinite shortfall in the offset search bisects (VP-203 review)", {
+  # A side not in play (t) starts needing room at a trial offset, so the
+  # shortfall there is infinite; false position gave NaN spacers.
+  step <- function(p, th, lv, g) max(0, lv[findInterval(p, th) + 1] - g * p)
+  need <- function(s) {
+    if (anyNA(s)) {
+      stop("need() called with NaN spacers")
+    }
+    pan <- 187.47 - s[["l"]] - s[["r"]]
+    pv <- 79.84 - s[["t"]] - s[["b"]]
+    c(
+      t = step(pv, c(111.4, 155.6), c(3.41, 16.83, 23.02), 0.0602),
+      r = step(pan, c(165.0, 169.5), c(1.33, 16.77, 19.27), 0),
+      b = step(pv, numeric(0), 17.24, 0.00547),
+      l = step(
+        pan,
+        c(27.59, 52.89, 198.38),
+        c(6.61, 8.53, 12.81, 23.40),
+        0.0465
+      )
+    )
+  }
+  s <- vellumplot:::.solve_overhang(need)
+  expect_false(anyNA(s))
+  expect_true(all(need(s) <= s + 1e-3))
+})
+
+test_that("end-label spacers are tight across a page sweep (VP-203)", {
+  # Never clipped, and no more in total than the smallest covering total
+  # (to the search's 0.05 mm per side), at every page width: the wraps flip
+  # at different widths across the sweep.
+  for (page in seq(60, 140, by = 2)) {
+    need <- overhang_model(page)
+    s <- vellumplot:::.solve_overhang(need)
+    expect_true(all(need(s) <= s + 1e-3), label = paste("covers at", page))
+    expect_lte(
+      sum(s) - overhang_min_total(need, page),
+      0.1,
+      label = paste("total over the minimum at", page)
+    )
+  }
+  # a different flip order: the first label wraps at the wider panel
+  for (page in seq(60, 140, by = 4)) {
+    need <- overhang_model(page, c(30, 20), c(12, 15), c(95, 70))
+    s <- vellumplot:::.solve_overhang(need)
+    expect_true(all(need(s) <= s + 1e-3), label = paste("covers at", page))
+    expect_lte(sum(s) - overhang_min_total(need, page), 0.1)
+  }
 })
 
 test_that("a wrapped end label reaches half its widest line (VP-153)", {

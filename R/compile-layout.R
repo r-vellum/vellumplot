@@ -1559,6 +1559,19 @@ NULL
   max_passes = 25L,
   shrink_tol = 0.05
 ) {
+  # each need is a layout pass: measure no set of spacers twice
+  need_at <- need
+  seen <- list()
+  need <- function(x) {
+    for (p in seen) {
+      if (identical(p$x, x)) {
+        return(p$n)
+      }
+    }
+    n <- need_at(x)
+    seen[[length(seen) + 1L]] <<- list(x = x, n = n)
+    n
+  }
   s <- c(t = 0, r = 0, b = 0, l = 0)
   fill <- function(n, s) {
     bad <- !is.finite(n)
@@ -1591,7 +1604,15 @@ NULL
   lo <- 0
   f_lo <- short(lo)
   if (f_lo <= tol) {
-    return(at(lo))
+    return(.shrink_overhang_sides(
+      at(lo),
+      need,
+      fill,
+      live,
+      tol,
+      shrink_tol,
+      max_passes
+    ))
   }
   # The far end raises every side in play to at least its grown spacer. Its
   # shortfall is first estimated from the last need (the need barely moves
@@ -1609,6 +1630,11 @@ NULL
       break
     }
     mid <- (lo * f_hi - hi * f_lo) / (f_hi - f_lo)
+    # A side not in play that starts needing room makes the shortfall
+    # infinite (`short()`), and false position has no line to follow: bisect.
+    if (!is.finite(mid)) {
+      mid <- (lo + hi) / 2
+    }
     mid <- min(max(mid, lo + shrink_tol / 4), hi - shrink_tol / 4)
     f_mid <- short(mid)
     if (f_mid <= tol) {
@@ -1628,11 +1654,65 @@ NULL
       side <- -1L
     }
   }
-  if (!hi_known && short(hi) > tol) {
-    return(s)
+  res <- s
+  if (hi_known || short(hi) <= tol) {
+    best <- at(hi)
+    if (sum(best) < sum(s)) res <- best
   }
-  best <- at(hi)
-  if (sum(best) < sum(s)) best else s
+  .shrink_overhang_sides(res, need, fill, live, tol, shrink_tol, max_passes)
+}
+
+# Shrink the covering spacers `s` one side at a time (VP-203). The shared
+# offset search raises every side together, so where an end label's wrap
+# flips near the solution (its wrapped lines reach much less far than its
+# single line) one side holds the offset up and another keeps a few mm it
+# does not need. Each side with room is dropped to its own need at `s`, and
+# the spacers regrown from there as the first passes grow them (a side that
+# now needs more, say because the wider panel unwrapped its end label, takes
+# it); the regrown spacers are kept when they cover their need and reserve
+# less in total. Repeat while that helps. Only spacers measured to cover are
+# kept, so the result never clips; `s` itself covers.
+.shrink_overhang_sides <- function(
+  s,
+  need,
+  fill,
+  live,
+  tol,
+  shrink_tol,
+  max_passes
+) {
+  regrow <- function(y) {
+    for (i in seq_len(max_passes)) {
+      ny <- fill(need(y), y)
+      if (all(ny - y <= tol)) {
+        return(y)
+      }
+      y <- pmax(y, ny)
+    }
+    NULL
+  }
+  for (round in seq_len(max_passes)) {
+    n <- fill(need(s), s)
+    room <- (s - n)[live]
+    gained <- FALSE
+    for (side in names(room)[order(-room)]) {
+      if (s[[side]] - n[[side]] <= shrink_tol) {
+        next
+      }
+      y <- s
+      y[[side]] <- max(0, n[[side]])
+      y <- regrow(y)
+      if (!is.null(y) && sum(y) < sum(s) - shrink_tol) {
+        s <- y
+        gained <- TRUE
+        break
+      }
+    }
+    if (!gained) {
+      break
+    }
+  }
+  s
 }
 
 # The spacer (mm per side, t / r / b / l) the end tick labels need beyond what
