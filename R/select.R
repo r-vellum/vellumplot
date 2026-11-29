@@ -828,7 +828,11 @@ interaction_model.default <- function(x) {
   if (.parts_empty(parts)) {
     return(NULL)
   }
+  # One name declared twice: an error when the declarations differ, one
+  # record when they are the same (as a composition keeps one, VP-206).
   .check_selection_conflicts(parts$selections)
+  nm <- vapply(parts$selections, function(s) s$name, character(1))
+  parts$selections <- parts$selections[!duplicated(nm)]
   .validate_parts(parts)
   parts
 }
@@ -878,7 +882,7 @@ interaction_model.default <- function(x) {
     if (is.null(uniq[[s$name]])) {
       uniq[[s$name]] <- s
     } else {
-      uniq[[s$name]]$cells <- c(uniq[[s$name]]$cells, s$cells)
+      uniq[[s$name]]$cells <- unique(c(uniq[[s$name]]$cells, s$cells))
     }
   }
   merged$selections <- unname(uniq)
@@ -913,28 +917,51 @@ interaction_model.default <- function(x) {
         logical(1)
       )
     ]
-    # `type` and `kind` hold the same value; name it once
-    if (all(c("type", "kind") %in% diff)) {
-      diff <- setdiff(diff, "kind")
-    }
+    # `type` and `kind` hold the same value: the type leads each line
+    diff <- setdiff(diff, c("type", "kind"))
     where <- function(r) {
       cl <- unlist(r$cells)
       if (length(cl)) cl[[1L]] else "the plot"
     }
-    wf <- where(f)
-    ws <- where(s)
+    # "In cell-1: a "point" selection, on = "click"."
+    line <- function(r) {
+      art <- if (grepl("^[aeiou]", r$type)) "an" else "a"
+      opts <- vapply(diff, function(k) .sel_opt_str(r[[k]]), character(1))
+      paste0(
+        "In ",
+        where(r),
+        ": ",
+        art,
+        " ",
+        encodeString(r$type, quote = "\""),
+        " selection",
+        if (length(diff)) paste0(", ", paste(diff, "=", opts, collapse = ", ")),
+        "."
+      )
+    }
     cli::cli_abort(
       c(
         "Selection {.val {s$name}} is declared twice with different types or options.",
-        "*" = "In {wf}: a {.val {f$type}} selection.",
-        "*" = "In {ws}: a {.val {s$type}} selection.",
-        i = "They differ in {.field {diff}}.",
+        "*" = "{line(f)}",
+        "*" = "{line(s)}",
         i = "Give each selection its own name, or declare it once and pass the same object to every plot."
       ),
       call = call
     )
   }
   invisible()
+}
+
+# One selection option as R would print it, for `.check_selection_conflicts()`:
+# `"click"`, `c("x", "y")`, `TRUE`, `NULL`.
+.sel_opt_str <- function(v) {
+  if (is.null(v)) {
+    return("NULL")
+  }
+  if (is.list(v)) {
+    v <- unlist(v)
+  }
+  paste(deparse(v, width.cutoff = 200L), collapse = " ")
 }
 
 # Every plot of a composition a host addresses on its own, in compile order:

@@ -204,12 +204,22 @@ test_that("a selection name declared two ways is an error (VP-206)", {
   expect_error(interaction_model(inset(a, b)), "cell-1:inset-1")
   # same type, different options
   c2 <- pc |> select_point("s", on = "hover")
-  expect_error(interaction_model(vconcat(a, c2)), "on")
+  expect_error(
+    interaction_model(vconcat(a, c2)),
+    'on = "click".*on = "hover"'
+  )
+  expect_error(interaction_model(hconcat(a, b)), 'an "interval" selection')
   # one plot declaring it twice
   expect_error(
     interaction_model(a |> add_selection(select_interval("s"))),
     "the plot"
   )
+  # one plot declaring the same selection twice keeps one record, as a
+  # composition does
+  im <- interaction_model(a |> select_point("s"))
+  expect_length(im$selections, 1L)
+  im <- interaction_model(hconcat(a |> select_point("s"), a))
+  expect_identical(unlist(im$selections[[1]]$cells), c("cell-1", "cell-2"))
   # the same declaration on several cells is one selection
   sel <- select_point("s")
   im <- interaction_model(hconcat(

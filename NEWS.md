@@ -80,10 +80,12 @@
 * `interaction_model()` now stops with an error when one selection name is
   declared with different types or options, such as `select_point("s")` in
   one cell and `select_interval("s")` in another or in an inset. The message
-  names the two cells (or inset scopes) and the fields that differ. Before,
-  the first declaration won and the other was dropped without a word. A
-  selection registered on several cells with the same declaration is still
-  fine (VP-206).
+  names the two cells (or inset scopes) and the option values that differ
+  (`on = "click"` against `on = "hover"`). Before, the first declaration
+  won and the other was dropped without a word. A selection registered on
+  several cells with the same declaration is still fine, and a plot that
+  declares the same selection twice now gives one record, as a composition
+  does, instead of two (VP-206).
 
 * `spec_diagnose()` no longer reports rows outside a position scale's limits
   as dropped when the scale keeps them (the default `oob`, or `"keep"`):
