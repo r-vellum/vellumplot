@@ -118,6 +118,14 @@ test_that("mark_bar() with a discrete y points to coord_flip() (VP-201)", {
     scene(vplot(mtcars) |> mark_bar(y = factor(cyl), x = mpg)),
     "discrete y"
   )
+  # so does a date x (VP-201 review)
+  expect_error(
+    scene(
+      vplot(data.frame(d = as.Date("2024-01-01") + 0:1, g = c("a", "b"))) |>
+        mark_bar(x = d, y = g)
+    ),
+    "coord_flip"
+  )
   # the supported spelling still draws
   expect_no_error(
     scene(vplot(mtcars) |> mark_bar(x = factor(cyl)) |> coord_flip())

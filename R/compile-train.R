@@ -29,6 +29,11 @@ NULL
         call = call
       )
     }
+    # No breaks (none in range): no labels, and the function is not called
+    # (`paste0(numeric(0), "u")` would give one label).
+    if (!length(breaks)) {
+      return(character(0))
+    }
     user_labels <- user_labels(breaks)
   }
   if (length(user_labels) != length(breaks)) {

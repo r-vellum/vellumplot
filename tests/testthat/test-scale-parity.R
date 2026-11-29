@@ -139,6 +139,14 @@ test_that("a labels function is applied to the break values (VP-202)", {
       scale_x_date(labels = function(b) format(b, "%d/%m"))
   )$scales$x
   expect_true(all(grepl("^\\d{2}/03$", dt$labels)))
+  # no in-range break: no labels, the function is not called (VP-202 review)
+  sl <- panels(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_y_continuous(trans = "symlog", labels = function(b) paste0(b, "u"))
+  )$scales$y
+  expect_length(sl$breaks, 0L)
+  expect_identical(sl$labels, character(0))
   # a function must still give one label per break
   expect_error(
     panels(base |> scale_x_continuous(labels = function(b) "a")),

@@ -431,11 +431,11 @@
   whose labels name classes, refuses a function with a clear message
   (VP-202).
 
-* `mark_bar(y = <discrete>)` with no `x`, or with a numeric `x`, now stops
-  with a message pointing to `mark_bar(x = ...) |> coord_flip()`. `mark_bar()`
-  draws vertical bars only: a horizontal count failed with "cannot replicate
-  NULL to a non-zero length", and a numeric `x` drew zero-height bars without
-  a word (VP-201).
+* `mark_bar(y = <discrete>)` with no `x`, or with a numeric or date `x`, now
+  stops with a message pointing to `mark_bar(x = ...) |> coord_flip()`.
+  `mark_bar()` draws vertical bars only: a horizontal count failed with
+  "cannot replicate NULL to a non-zero length", and a numeric `x` drew
+  zero-height bars without a word (VP-201).
 
 * Rows outside a discrete position scale's `limits`
   (`scale_x_discrete(limits = c("a", "b"))`), a missing value included, are
@@ -444,8 +444,10 @@
   under `limits`. Before, they were dropped without a word and reported as
   shown. They are removed before the stat, so a count bar does not count
   them, and before the other scales are trained, so the `y` range leaves
-  them out too. This deliberately differs from ggplot2, which still trains
-  `y` on them and leaves room for points that are not drawn (VP-200).
+  them out too; a colour or fill legend likewise leaves out a level that
+  only the removed rows use. This deliberately differs from ggplot2, which
+  still trains `y` and the legends on them, leaving room and keys for points
+  that are not drawn (VP-200).
 
 * `mark_histogram()` and `mark_freqpoly()` on a transformed x axis
   (`scale_x_log10()`, `scale_x_sqrt()`, a `trans`) now bin in transformed
@@ -454,7 +456,8 @@
   axis the bins shrank to slivers on the left, and the bars were sized in
   data units on a log scale. `binwidth`, `boundary` and `center` are now in
   transformed units (`binwidth = 0.1` on a log10 axis is a tenth of a
-  decade), and `breaks` stay in data units. A value the axis cannot show (a
+  decade), and `breaks` stay in data units; a break at 0 on a log axis
+  bounds the first bin from the smallest value. A value the axis cannot show (a
   zero on a log axis) is left out with the histogram's "Removed n rows
   containing non-finite values" warning, instead of opening a bin with an
   unmappable left edge; an all-zero log histogram no longer adds base R's

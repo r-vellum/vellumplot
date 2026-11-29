@@ -219,14 +219,15 @@ NULL
 }
 
 # `mark_bar()` draws vertical bars: categories on `x`, heights on `y`. A
-# discrete `y` with no `x` (a horizontal count) or a numeric `x` (horizontal
-# bars) is not supported -- the first failed deep in the stacking, the second
-# drew zero-height bars -- so say what to write instead (VP-201).
+# discrete `y` with no `x` (a horizontal count) or a numeric or date-time `x`
+# (horizontal bars) is not supported -- the first failed deep in the stacking,
+# the second drew zero-height bars -- so say what to write instead (VP-201).
 .check_bar_orientation <- function(L) {
   is_disc <- function(v) is.character(v) || is.factor(v) || is.logical(v)
   y <- L$values$y
   x <- L$values$x
-  if (!is_disc(y) || !(is.null(x) || is.numeric(x))) {
+  num_x <- is.numeric(x) || inherits(x, c("Date", "POSIXt"))
+  if (!is_disc(y) || !(is.null(x) || num_x)) {
     return(invisible())
   }
   cli::cli_abort(
@@ -267,6 +268,16 @@ NULL
   br <- L$stat_params$breaks
   if (is.numeric(br)) {
     br <- suppressWarnings(tr$transform(br))
+    # A break the transform sends to -Inf / Inf (0 on a log axis) still bounds
+    # its outer bin, as in ggplot2: it moves to the outermost finite value, so
+    # the bin keeps its rows and has finite edges. With no row beyond the next
+    # break the bin is empty and the break is dropped.
+    fx <- L$values$x[is.finite(L$values$x)]
+    fb <- br[is.finite(br)]
+    if (length(fx) && length(fb)) {
+      br[br == -Inf] <- if (min(fx) < min(fb)) min(fx) else NA
+      br[br == Inf] <- if (max(fx) > max(fb)) max(fx) else NA
+    }
     L$stat_params$breaks <- br[is.finite(br)]
   }
   L

@@ -275,3 +275,23 @@ test_that("zeros on a log histogram are left out with one warning (VP-196)", {
   )
   expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
 })
+
+test_that("a break at 0 on a log axis keeps its bin (VP-196 review)", {
+  set.seed(3)
+  ln <- data.frame(x = stats::rlnorm(200, 2, 1))
+  v <- function(br) {
+    .resolve_layers(
+      vplot(ln) |> mark_histogram(x = x, breaks = br) |> scale_x_log10()
+    )[[1]]$values
+  }
+  # ggplot2 counts 2 120 76 2, the first bin (-Inf, 0] in log units; here
+  # its lower edge is the smallest value, so it can be drawn
+  r <- v(c(0, 1, 10, 100, 1000))
+  expect_equal(r$y, c(2, 120, 76, 2))
+  expect_equal(r$xmin[1], min(ln$x))
+  expect_true(all(is.finite(log10(c(r$xmin, r$xmax)))))
+  # with nothing below the next break, the empty outer bin goes
+  r2 <- v(c(0, 0.001, 1, 10, 100, 1000))
+  expect_equal(sum(r2$y), 200)
+  expect_equal(r2$xmin, c(0.001, 1, 10, 100))
+})
