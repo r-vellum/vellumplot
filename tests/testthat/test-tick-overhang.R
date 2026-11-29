@@ -269,7 +269,8 @@ test_that("spacers that eat the page never error (VP-140 review)", {
   p <- vplot(mtcars, width = 3, height = 0.75) |>
     mark_point(x = wt, y = mpg) |>
     theme(plot.margin = 0, axis.text = element_text(size = 30))
-  expect_no_error(vellum::as_vellum_scene(p))
+  # (too short for its rows, it drops some and warns, VP-197)
+  expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
   # a compact sweep of small pages, big text and facets at zero margin
   for (fac in c("none", "wrap", "grid")) {
     for (h in c(0.6, 0.9)) {
@@ -283,7 +284,7 @@ test_that("spacers that eat the page never error (VP-140 review)", {
           wrap = facet_wrap(q, ~am),
           grid = facet_grid(q, am ~ vs)
         )
-        expect_no_error(vellum::as_vellum_scene(q))
+        expect_no_error(suppressWarnings(vellum::as_vellum_scene(q)))
       }
     }
   }
@@ -294,7 +295,7 @@ test_that("spacers that eat the page never error (VP-140 review)", {
     height = 0.6
   ) |>
     theme(plot.margin = 0, axis.text = element_text(size = 40))
-  expect_no_error(vellum::as_vellum_scene(tiny))
+  expect_no_error(suppressWarnings(vellum::as_vellum_scene(tiny)))
 })
 
 test_that("end breaks well inside the panel converge with no residual clip", {
@@ -736,7 +737,9 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-
   )
   d <- data.frame(k = factor(k, levels = k), v = seq_along(k))
   for (sz in c(8.8, 11)) {
-    p <- vplot(d, width = 6, height = 4) |>
+    # (tall enough that the 11 pt labels' ~45 mm wrapped row stays well under
+    # the wrap cap, half the page height, VP-195, whatever the fonts' metrics)
+    p <- vplot(d, width = 6, height = 6) |>
       mark_bar(x = k, y = v) |>
       theme(axis.text.x = element_text(size = sz))
     lay <- lay_of(p)

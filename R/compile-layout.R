@@ -102,6 +102,25 @@ NULL
 # before long strip labels fall back to one clipped line (VP-177).
 .STRIP_WRAP_MAX_SHARE <- 0.25
 
+# The most of the page height a row of wrapped x tick labels may take before
+# the labels fall back to one line (and thin when they collide, VP-189):
+# taller, wrapping them would squeeze the panels to slivers (VP-195). Looser
+# than the strips' cap: a plot of a normal size often wraps long labels to a
+# third of its height, which reads better than thinning them.
+.X_WRAP_MAX_SHARE <- 0.5
+
+# Do x tick labels wrapped to budgets `wrap_mm` (`.x_wrap_budget()`) fit in
+# `.X_WRAP_MAX_SHARE` of `avail_h` (mm: the page height less its margins, or
+# a composition row's share of it)? The row is measured as `.x_track_h()`
+# sizes it.
+.x_wrap_fits <- function(rt, labs, wrap_mm, avail_h) {
+  if (!.any_wrap(wrap_mm) || !is.finite(avail_h)) {
+    return(TRUE)
+  }
+  h <- .x_track_h(rt, labs, rt[["axis.ticks.length"]], 0, wrap_mm)
+  vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
+}
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -540,8 +559,11 @@ NULL
   coord = NULL,
   marginal = NULL,
   page_height = NULL,
-  page_width = NULL
+  page_width = NULL,
+  wrap_x = TRUE
 ) {
+  # `wrap_x = FALSE` keeps long x tick labels on one line (they thin instead,
+  # VP-189): the first thing a plot too short for its rows gives up (VP-197).
   # A vertical legend spans the whole figure height; tell the width/draw code how
   # much height it has so a tall guide stack wraps into columns instead of
   # spilling off the top and bottom of the page (#80).
@@ -865,7 +887,8 @@ NULL
     isTRUE(per_panel_mm < .PANEL_LEGEND_MIN_MM)
 
   xwrap_mm <- NA_real_
-  can_wrap_x <- is.finite(band_w) &&
+  can_wrap_x <- wrap_x &&
+    is.finite(band_w) &&
     xrot == 0 &&
     xdodge == 1L &&
     !respect &&
@@ -901,6 +924,10 @@ NULL
       },
       engaged = x_engaged
     )
+    # (labels that wrap too tall for the page stay on one line)
+    if (!.x_wrap_fits(rt, hsc$labels, out, legend_avail_h)) {
+      return(NA_real_)
+    }
     x_engaged <<- x_engaged || .any_wrap(out)
     out
   }
@@ -921,7 +948,8 @@ NULL
   # A secondary x axis wraps its labels the same way (VP-188); it keeps the
   # plain guide, so only the theme's angle can rotate them.
   x2wrap_mm <- NA_real_
-  can_wrap_x2 <- has_x_sec &&
+  can_wrap_x2 <- wrap_x &&
+    has_x_sec &&
     is.finite(band_w) &&
     .el_rot(rt[["axis.text.x"]]) == 0 &&
     !respect &&
@@ -945,6 +973,9 @@ NULL
       },
       engaged = x2_engaged
     )
+    if (!.x_wrap_fits(rt, x_sec$labels, out, legend_avail_h)) {
+      return(NA_real_)
+    }
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
   }

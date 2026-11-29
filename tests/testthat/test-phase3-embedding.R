@@ -113,7 +113,12 @@ test_that("fig.asp sets the height from the width (VP-165)", {
   expect_match(root, 'viewBox="0 0 576 288"', fixed = TRUE)
   expect_no_match(root, "style=")
   # chunk fig.asp with fig.width
-  root <- svg_root(knit_html(p, fig.width = 4, fig.asp = 0.25))
+  # (an inch tall, the plot drops its x-axis title and warns, VP-197)
+  root <- suppressWarnings(svg_root(knit_html(
+    p,
+    fig.width = 4,
+    fig.asp = 0.25
+  )))
   expect_match(root, 'viewBox="0 0 384 96"', fixed = TRUE)
   expect_match(root, 'style="max-width:384px"', fixed = TRUE)
 })

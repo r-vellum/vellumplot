@@ -111,7 +111,7 @@ vsparkline <- function(
     height = as.double(h_in),
     dpi = as.double(dpi)
   )
-  .add_layer(
+  p <- .add_layer(
     p,
     "sparkline",
     rlang::quos(x = .i, y = .v),
@@ -127,4 +127,7 @@ vsparkline <- function(
       point_size = point_size
     )
   )
+  # a sparkline stays axis-free under any theme (`.theme_of()`, VP-197)
+  attr(p, "vp_sparkline") <- TRUE
+  p
 }

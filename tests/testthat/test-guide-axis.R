@@ -509,9 +509,10 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
   short <- vplot(mtcars, width = 4, height = 1.6) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~carb, ncol = 1)
-  lay <- layout_of(short)
+  # (it gives up its x rows first, VP-197, but still has no room)
+  lay <- suppressWarnings(layout_of(short))
   expect_false(any(lay$y_keep))
-  expect_length(axis_text(short, "y")$label, 0L)
+  expect_length(suppressWarnings(axis_text(short, "y")$label), 0L)
   # ordinary dense axes are drawn as before, without a mask
   dense <- vplot(mtcars, width = 4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
@@ -539,8 +540,17 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
 
 test_that("an aligned composition thins a squeezed cell's labels (VP-189)", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 2)
-  expect_length(axis_text(comp, "y")$label, 0L)
+  # (the cells give up their x rows first, VP-197, and keep a sliver)
+  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1)
+  expect_warning(
+    expect_length(axis_text(comp, "y")$label, 0L),
+    "cell x tick labels"
+  )
+  # squeezed but not away, they thin
+  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1.5)
+  expect_warning(n <- length(axis_text(comp, "y")$label), "x tick labels")
+  expect_gt(n, 0L)
+  expect_lt(n, 8L * length(axis_text(p, "y")$label))
   # a roomy one keeps them all
   expect_gt(length(axis_text(hconcat(p, p), "y")$label), 6L)
 })
