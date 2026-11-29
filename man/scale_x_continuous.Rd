@@ -77,7 +77,8 @@ scale_y_discrete(
 \item{limits}{For continuous scales a numeric length-2 domain \code{c(min, max)};
 for discrete scales a character vector of levels (sets order / subset;
 rows whose level is not listed are removed with a warning, before the
-other scales are trained). \code{NULL} trains from the data.}
+other scales are trained; a line or area keeps such a row as a gap). \code{NULL}
+trains from the data.}
 
 \item{trans}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
 \code{"symlog"} (symmetric log --- linear through zero, logarithmic in the tails,
@@ -129,7 +130,11 @@ The modified \link{PlotSpec}.
 Declare a position scale to override the trained default. \code{scale_x_continuous()}
 / \code{scale_y_continuous()} handle numeric (and date/time) axes;
 \code{scale_x_discrete()} / \code{scale_y_discrete()} handle categorical (band) axes and
-let you set the level order via \code{limits}.
+let you set the level order via \code{limits}. A numeric column on an axis with a
+discrete scale is drawn as categories (one band per value, in numeric
+order), so \code{scale_x_discrete(limits = c("4", "6"))} on a numeric \code{cyl} shows
+just those two bands; a statistic that reads the column as numbers (a
+histogram's \code{x}) keeps it numeric.
 
 \code{scale_x_log10()}, \code{scale_x_sqrt()} and \code{scale_x_reverse()} (and their \code{y}
 forms) are shortcuts for \code{scale_x_continuous(trans = "log10")} and so on,

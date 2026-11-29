@@ -270,13 +270,18 @@ NULL
 #' Declare a position scale to override the trained default. `scale_x_continuous()`
 #' / `scale_y_continuous()` handle numeric (and date/time) axes;
 #' `scale_x_discrete()` / `scale_y_discrete()` handle categorical (band) axes and
-#' let you set the level order via `limits`.
+#' let you set the level order via `limits`. A numeric column on an axis with a
+#' discrete scale is drawn as categories (one band per value, in numeric
+#' order), so `scale_x_discrete(limits = c("4", "6"))` on a numeric `cyl` shows
+#' just those two bands; a statistic that reads the column as numbers (a
+#' histogram's `x`) keeps it numeric.
 #'
 #' @param plot A [PlotSpec].
 #' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;
 #'   for discrete scales a character vector of levels (sets order / subset;
 #'   rows whose level is not listed are removed with a warning, before the
-#'   other scales are trained). `NULL` trains from the data.
+#'   other scales are trained; a line or area keeps such a row as a gap). `NULL`
+#'   trains from the data.
 #' @param trans Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
@@ -537,21 +542,11 @@ scale_y_reverse <- function(plot, ...) {
   if (!n || !layer@mark %in% .NA_REMOVE_MARKS) {
     return(out)
   }
+  out <- .outside_discrete_rows(spec, layer, data)
   is_num <- function(v) is.numeric(v) || inherits(v, c("Date", "POSIXt"))
   for (axis in names(.DIAG_POS_CHANNELS)) {
     sc <- .scale_for(spec, axis)
     if (.has_discrete_limits(sc)) {
-      chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
-      for (nm in chans) {
-        ch <- layer@encoding[[nm]]
-        if (isTRUE(ch@after)) {
-          next
-        }
-        v <- rlang::eval_tidy(ch@expr, data = data)
-        if (length(v) == n && !is_num(v)) {
-          out <- out | .outside_discrete_limits(sc, v)
-        }
-      }
       next
     }
     if (is.null(sc) || is.null(sc@oob) || identical(sc@oob, "keep")) {
@@ -576,8 +571,103 @@ scale_y_reverse <- function(plot, ...) {
   out
 }
 
-# Does position scale `sc` restrict a discrete axis to explicit `limits`? (A
-# continuous value on it is not a level, so the limits do not apply to it.)
+# Logical per row of `data`: is a position of `layer` on a discrete axis
+# with explicit `limits` not one of them (`.has_discrete_limits()`)? A
+# discrete value, or a number drawn as one (`.discrete_position_channels()`,
+# VP-212), counts; a date or a number the layer's stat reads does not.
+.outside_discrete_rows <- function(spec, layer, data) {
+  n <- nrow(data)
+  out <- rep(FALSE, n)
+  if (!n) {
+    return(out)
+  }
+  as_disc <- .discrete_position_channels(spec, layer)
+  for (axis in names(.DIAG_POS_CHANNELS)) {
+    sc <- .scale_for(spec, axis)
+    if (!.has_discrete_limits(sc)) {
+      next
+    }
+    chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
+    for (nm in chans) {
+      ch <- layer@encoding[[nm]]
+      if (isTRUE(ch@after)) {
+        next
+      }
+      v <- rlang::eval_tidy(ch@expr, data = data)
+      if (
+        length(v) == n &&
+          (!.is_continuous_position(v) || (is.numeric(v) && nm %in% as_disc))
+      ) {
+        out <- out | .outside_discrete_limits(sc, v)
+      }
+    }
+  }
+  out
+}
+
+# Logical per row of `data`: a path (line, step, area, ribbon; identity stat)
+# row outside a discrete axis's explicit `limits` (`.outside_discrete_rows()`).
+# The path keeps the row as a gap, so it breaks there instead of joining its
+# neighbours across it, and the row trains no scale; it counts into the
+# "Removed n rows" warning (VP-209), as on the marks that draw rows (VP-200).
+.discrete_gap_rows <- function(spec, layer, data) {
+  if (!.path_drops_discrete(layer)) {
+    return(rep(FALSE, nrow(data)))
+  }
+  .outside_discrete_rows(spec, layer, data)
+}
+
+# Is `layer` a path (identity stat) that keeps a row outside a discrete axis's
+# limits as a gap (`.discrete_gap_rows()`)?
+.path_drops_discrete <- function(layer) {
+  identical(layer@stat, "identity") && layer@mark %in% .NA_GAP_MARKS
+}
+
+# `L` (a resolved layer) with every position of the rows `rows` missing, so a
+# path breaks there and the rows train no scale.
+.blank_positions <- function(L, rows) {
+  n <- length(rows)
+  for (nm in intersect(unlist(.DIAG_POS_CHANNELS), names(L$values))) {
+    v <- L$values[[nm]]
+    if (length(v) == n) {
+      v[rows] <- NA
+      L$values[[nm]] <- v
+    }
+  }
+  L
+}
+
+# The position channels of `layer` whose numbers are drawn as categories: on
+# an axis with an explicit discrete scale (`scale_x_discrete()`), a numeric
+# column is a set of levels (ordered numerically), not a continuous range
+# (VP-212). Only on the marks that draw rows or paths, and not for a channel
+# its stat reads as numbers (a histogram's `x`).
+.discrete_position_channels <- function(spec, layer) {
+  if (!layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS)) {
+    return(character(0))
+  }
+  stat_in <- .STAT_FINITE_INPUTS[[layer@stat]]
+  out <- character(0)
+  for (axis in names(.DIAG_POS_CHANNELS)) {
+    sc <- .scale_for(spec, axis)
+    if (is.null(sc) || !identical(sc@type, "discrete")) {
+      next
+    }
+    chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
+    out <- c(out, setdiff(chans, stat_in))
+  }
+  out
+}
+
+# `layer` marked with its `.discrete_position_channels()`, which
+# `.resolve_layer()` then evaluates as categories.
+.mark_discrete_positions <- function(spec, layer) {
+  chans <- .discrete_position_channels(spec, layer)
+  attr(layer, "vp_discrete_pos") <- if (length(chans)) chans
+  layer
+}
+
+# Does position scale `sc` restrict a discrete axis to explicit `limits`?
 .has_discrete_limits <- function(sc) {
   !is.null(sc) &&
     identical(sc@type, "discrete") &&

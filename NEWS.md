@@ -2,6 +2,14 @@
 
 ## Breaking changes
 
+* A numeric column on an axis with an explicit discrete scale is now drawn as
+  categories: `scale_x_discrete(limits = c("4", "6"))` on a numeric `cyl`
+  shows the bands 4 and 6 and removes the other rows with the "Removed n
+  rows" warning, where it drew a continuous axis labelled 4.0 to 6.0.
+  `scale_x_discrete()` alone gives one band per value, in numeric order, and
+  a missing value its "NA" band. A statistic that reads the column as numbers
+  (a histogram's `x`) keeps it numeric (VP-212).
+
 * Graph keys no longer contain the control character U+0001, which XML does
   not allow: the static SVG of an interactive graph (with `mark_edges()` or
   `mark_flow_map()` keyed) did not parse, for example in
@@ -106,6 +114,36 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* `weight` is now respected by `mark_histogram()`, `mark_freqpoly()`,
+  `mark_bar()`'s count and `mark_density()`, as in ggplot2: each row counts
+  its weight (a missing weight counts as 0), and a density normalises each
+  group's weights to sum to 1. Before, the weight was ignored, so
+  `weight = n` gave counts of rows. A weight feeds the statistic only: it
+  trains no scale and draws no legend (VP-215).
+
+* Rows outside a histogram's or frequency polygon's explicit `breaks` now
+  join the "Removed n rows" warning ("values outside the bin breaks"), and
+  `spec_diagnose()` counts them in its `stat` column. They were left out
+  silently, as ggplot2 still does (VP-214).
+
+* A statistic's "Removed n rows containing non-finite values" warning is now
+  part of its layer's one "Removed n rows" warning, summed over the facet
+  panels: a faceted histogram on a log axis warned once per panel, and twice
+  more when it also had missing values. The warning keeps the class
+  `vellumplot_nonfinite_rows` (alongside `vellumplot_missing_rows`) and now
+  names the layer (VP-213).
+
+* A log (or sqrt) axis with no value it can show, or a single value below
+  0.5, now draws an empty or one-unit panel instead of aborting with "Range
+  -0.5 and 0.5 is not valid": the placeholder range is built in the
+  transform's space (VP-210).
+
+* Lines, paths, steps and areas now remove rows outside a discrete axis's
+  `limits` the way points and bars do: the rows count into the "Removed n
+  rows" warning and `spec_diagnose()`, train no other scale (a y range no
+  longer stretches to a hidden category's value), and a path in data order
+  breaks there. Before, they were left out silently (VP-209).
 
 * A single-plot composition nested in a collecting one, such as an
   `inset()` over one plot, now gives its plot's legend up to the outer

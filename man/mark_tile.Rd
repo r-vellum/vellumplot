@@ -111,7 +111,9 @@ curve, filled like an area.)
 \code{mark_density()} draws its fill at 80\% opacity, so a single curve reads
 lighter and overlapping groups show through each other. An \code{alpha} you set
 or map replaces the 0.8, and an outline (a \code{color} beside a \code{fill}) stays
-opaque.
+opaque. Map \code{weight} to weight the observations, as in ggplot2: each group's
+weights are normalised to sum to 1 (the bandwidth is chosen from the values
+alone). A weight feeds the estimate only and draws no legend.
 
 With its count fill turned off (\code{fill = NULL}), \code{mark_hex()} fills with
 ggplot2's \code{col_mix(ink, paper, 0.5)} (\code{"grey50"} on a light theme). On a

@@ -357,7 +357,7 @@ NULL
     spec@selections
   )
   lapply(seq_along(spec@layers), function(i) {
-    layer <- spec@layers[[i]]
+    layer <- .mark_discrete_positions(spec, spec@layers[[i]])
     if (is.null(layer@data)) {
       idx <- panel$idx
       d <- spec@data[idx, , drop = FALSE]
@@ -377,22 +377,38 @@ NULL
     # So are rows a position scale's `oob = "censor"` puts outside its limits
     # (before the stat, as in ggplot2), counted into the same warning.
     cens <- !miss & .censored_position_rows(spec, layer, d)
+    # A path keeps a row outside a discrete axis's limits as a gap (VP-209).
+    dgap <- !(miss | gap) & .discrete_gap_rows(spec, layer, d)
     # Rows kept but not shown: a position the axis transform cannot map, or
     # a path's censored gap. They stay in the data and count as outside the
     # scale range (VP-179).
-    unshown <- !(miss | gap | cens) & .unshown_position_rows(spec, layer, d)
+    unshown <- !(miss | gap | cens | dgap) &
+      .unshown_position_rows(spec, layer, d)
     # Their input rows, so a layer repeated in several panels counts each once.
     missing_rows <- idx[miss | gap]
-    censored_rows <- idx[cens | unshown]
+    censored_rows <- idx[cens | unshown | dgap]
     if (any(miss | cens)) {
-      d <- d[!(miss | cens), , drop = FALSE]
-      idx <- idx[!(miss | cens)]
-      unshown <- unshown[!(miss | cens)]
+      keep <- !(miss | cens)
+      d <- d[keep, , drop = FALSE]
+      idx <- idx[keep]
+      unshown <- unshown[keep]
+      dgap <- dgap[keep]
+    }
+    L <- .resolve_layer(layer, d)
+    if (any(dgap)) {
+      L <- .blank_positions(L, dgap)
     }
     res <- .apply_position(.apply_stat(
-      .resolve_layer(layer, d),
-      x_trans = .bin_x_trans(spec)
+      L,
+      x_trans = .bin_x_trans(spec),
+      warn = FALSE
     ))
+    # The rows the stat left out for a non-finite value or (a histogram) a
+    # value outside its breaks, as input rows: `.build_panels()` sums them
+    # into the layer's one "Removed n rows" warning (VP-213, VP-214).
+    sr <- res$stat_removed
+    res$nonfinite_rows <- as.integer(idx[sr$nonfinite])
+    res$outside_break_rows <- as.integer(idx[sr$breaks])
     # A row the stat leaves out itself is its stat's to report (VP-186).
     if (length(res$stat_dropped) && any(unshown)) {
       censored_rows <- setdiff(
@@ -465,9 +481,13 @@ NULL
   if (!n || !layer@mark %in% marks) {
     return(miss)
   }
-  chans <- intersect(
-    unlist(.DIAG_POS_CHANNELS, use.names = FALSE),
-    names(layer@encoding)
+  # A number drawn as a category (VP-212) keeps its NA as an "NA" level.
+  chans <- setdiff(
+    intersect(
+      unlist(.DIAG_POS_CHANNELS, use.names = FALSE),
+      names(layer@encoding)
+    ),
+    attr(layer, "vp_discrete_pos")
   )
   for (nm in chans) {
     ch <- layer@encoding[[nm]]
@@ -502,19 +522,25 @@ NULL
     dr <- .layer_dropped_rows(panels, i, shared)
     n_miss <- length(dr$missing) + dr$loose_missing
     n_cens <- length(dr$censored) + dr$loose_censored
+    n_nonfinite <- length(dr$nonfinite)
+    n_breaks <- length(dr$breaks)
     .warn_removed_rows(
-      n_miss + n_cens,
+      n_miss + n_cens + n_nonfinite + n_breaks,
       n_cens,
       i,
-      .layer_fn_mark(spec@layers[[i]])
+      .layer_fn_mark(spec@layers[[i]]),
+      n_nonfinite = n_nonfinite,
+      n_breaks = n_breaks
     )
   }
   invisible()
 }
 
 # The input rows of layer `i` that the built `panels` do not draw: `missing`
-# (a missing position or size) and `censored` (a position or size its scale's
-# `oob = "censor"` puts outside the limits), each counted once even where the
+# (a missing position or size), `censored` (a position or size its scale's
+# `oob = "censor"` puts outside the limits), `nonfinite` (a value its stat
+# cannot use) and `breaks` (outside a histogram's breaks), each counted once
+# even where the
 # layer is repeated in several panels (its data lacks the facet variable), as
 # ggplot2 counts its input rows (VP-149 review). Size drops are found against
 # the trained `shared` scales (`.panel_size_drops()`; none without them) and
@@ -524,12 +550,14 @@ NULL
 # rows not drawn, used by the compile warning and by `spec_diagnose()`'s
 # report, so the two agree.
 .layer_dropped_rows <- function(panels, i, shared = NULL) {
-  miss <- cens <- integer(0)
+  miss <- cens <- nonfin <- brk <- integer(0)
   loose_miss <- loose_cens <- 0L
   for (p in panels) {
     L <- p$resolved[[i]]
     miss <- c(miss, L$missing_rows)
     cens <- c(cens, L$censored_rows)
+    nonfin <- c(nonfin, L$nonfinite_rows)
+    brk <- c(brk, L$outside_break_rows)
     if (is.null(shared)) {
       next
     }
@@ -552,9 +580,13 @@ NULL
   }
   miss <- unique(miss[!is.na(miss)])
   cens <- setdiff(unique(cens[!is.na(cens)]), miss)
+  nonfin <- setdiff(unique(nonfin[!is.na(nonfin)]), c(miss, cens))
+  brk <- setdiff(unique(brk[!is.na(brk)]), c(miss, cens, nonfin))
   list(
     missing = miss,
     censored = cens,
+    nonfinite = nonfin,
+    breaks = brk,
     loose_missing = as.integer(loose_miss),
     loose_censored = as.integer(loose_cens)
   )
@@ -579,20 +611,49 @@ NULL
   }
 }
 
-.warn_removed_rows <- function(n, n_cens, i, mark) {
+#
+# `n_nonfinite` of the rows are ones the layer's stat could not use (a
+# non-finite value, e.g. a zero on a log axis) and `n_breaks` ones outside a
+# histogram's explicit breaks; they join the same warning, so a layer warns
+# once however many reasons and facet panels its rows were removed for
+# (VP-213). The warning then also has class `vellumplot_nonfinite_rows`.
+.warn_removed_rows <- function(
+  n,
+  n_cens,
+  i,
+  mark,
+  n_nonfinite = 0L,
+  n_breaks = 0L
+) {
   if (n <= 0L) {
     return(invisible())
   }
-  what <- if (n_cens > 0L) {
-    "missing values or values outside the scale range"
-  } else {
-    "missing values"
-  }
+  n_miss <- n - n_cens - n_nonfinite - n_breaks
+  # ggplot2's wording names missing values beside censored ones
+  what <- c(
+    if (n_nonfinite > 0L && n_miss > 0L && n_cens == 0L) {
+      "missing or non-finite values"
+    } else if (n_nonfinite > 0L) {
+      "non-finite values"
+    },
+    if (n_cens > 0L) {
+      "missing values or values outside the scale range"
+    } else if (n_miss > 0L && n_nonfinite == 0L) {
+      "missing values"
+    },
+    if (n_breaks > 0L) "values outside the bin breaks"
+  )
+  what <- paste(what, collapse = " or ")
   cli::cli_warn(
     "Removed {n} row{?s} containing {what} (layer {i}, {.fn mark_{mark}}).",
-    class = "vellumplot_missing_rows",
+    class = c(
+      "vellumplot_missing_rows",
+      if (n_nonfinite > 0L) "vellumplot_nonfinite_rows"
+    ),
     n_rows = as.integer(n),
     n_censored = as.integer(n_cens),
+    n_nonfinite = as.integer(n_nonfinite),
+    n_breaks = as.integer(n_breaks),
     layer = as.integer(i),
     mark = mark
   )

@@ -125,7 +125,7 @@ spec_fields <- function(data, n_examples = 3L) {
 .DIAG_DROP_REASONS <- c(
   missing = "missing a position or size value",
   transform = "not mappable on a transformed axis (e.g. <= 0 on a log scale)",
-  stat = "left out by the layer's statistic (a non-finite value, or a group too small to summarise)",
+  stat = "left out by the layer's statistic (a non-finite value, a value outside a histogram's breaks, or a group too small to summarise)",
   limits = "outside the scale limits"
 )
 
@@ -153,6 +153,7 @@ spec_fields <- function(data, n_examples = 3L) {
     mask <- mask & is.na(why)
     why[which(mask)] <<- reason
   }
+  layer <- .mark_discrete_positions(plot, layer)
   L <- tryCatch(.resolve_layer(layer, ld), error = function(e) NULL)
   if (is.null(L)) {
     return(why)
@@ -215,8 +216,9 @@ spec_fields <- function(data, n_examples = 3L) {
     }
   }
   # Outside a discrete scale's limits: removed before the stat on the marks
-  # that draw rows, as the compile does (`.censored_position_rows()`, VP-200).
-  if (layer@mark %in% .NA_REMOVE_MARKS) {
+  # that draw rows, as the compile does (`.censored_position_rows()`, VP-200),
+  # and kept as a gap by a path (`.discrete_gap_rows()`, VP-209).
+  if (layer@mark %in% .NA_REMOVE_MARKS || .path_drops_discrete(layer)) {
     for (a in axes) {
       if (.has_discrete_limits(a$sc)) {
         for (v in a$vals) {

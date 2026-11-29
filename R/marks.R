@@ -1174,7 +1174,10 @@ mark_function <- function(
 #' (`fill = "steelblue", color = "white"`); a `color` alone fills them.
 #' The count stat computes `count` and `prop`, the share of its group (or of the
 #' layer, ungrouped), for use with [after_stat()], e.g.
-#' `y = after_stat(prop)`. `density` is an older name for `prop`.
+#' `y = after_stat(prop)`. `density` is an older name for `prop`. Map `weight`
+#' to count each row by its weight instead of once (`weight = n` draws the sum
+#' of `n` per category), as in ggplot2; a missing weight counts as 0. A weight
+#' feeds the count only: it trains no scale and draws no legend.
 #' @export
 mark_bar <- function(
   plot,
@@ -1299,6 +1302,9 @@ mark_donut <- function(
 #' bins a continuous `x` and draws the per-bin counts as bars. The bin stat
 #' computes `count`, `density` (each group integrates to 1), `ncount` and
 #' `ndensity` (scaled to a maximum of 1), and `width`, for [after_stat()].
+#' Map `weight` to count each row by its weight instead of once, as in ggplot2
+#' (also for `mark_freqpoly()`); a weight feeds the counts only and draws no
+#' legend.
 #' `mark_smooth()` fits a model of `y` on `x` (per group) and draws the fitted
 #' line, with a confidence ribbon when `se = TRUE`.
 #'
@@ -1322,7 +1328,8 @@ mark_donut <- function(
 #' @param binwidth Width of each bin, overriding `bins`.
 #' @param breaks A numeric vector of bin edges, overriding `bins` and
 #'   `binwidth`. Bins may have different widths; values outside the edges are
-#'   not counted.
+#'   not counted, with a "Removed n rows" warning (ggplot2 leaves them out
+#'   silently), and [spec_diagnose()] counts them.
 #' @param boundary,center Where the bins are aligned: `boundary` is a position
 #'   that falls on an edge between two bins, `center` one that falls on a bin's
 #'   centre (give at most one). Either may lie outside the data. For example
@@ -2254,7 +2261,9 @@ mark_text_path <- function(
 #' `mark_density()` draws its fill at 80% opacity, so a single curve reads
 #' lighter and overlapping groups show through each other. An `alpha` you set
 #' or map replaces the 0.8, and an outline (a `color` beside a `fill`) stays
-#' opaque.
+#' opaque. Map `weight` to weight the observations, as in ggplot2: each group's
+#' weights are normalised to sum to 1 (the bandwidth is chosen from the values
+#' alone). A weight feeds the estimate only and draws no legend.
 #'
 #' With its count fill turned off (`fill = NULL`), `mark_hex()` fills with
 #' ggplot2's `col_mix(ink, paper, 0.5)` (`"grey50"` on a light theme). On a

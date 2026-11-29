@@ -1454,9 +1454,17 @@ animate <- function(
       vellumplot_missing_rows = function(cnd) {
         key <- as.character(cnd$layer)
         r <- rec[[key]] %||%
-          list(mark = cnd$mark, n = integer(0), cens = integer(0))
+          list(
+            mark = cnd$mark,
+            n = integer(0),
+            cens = integer(0),
+            nonfinite = integer(0),
+            breaks = integer(0)
+          )
         r$n <- c(r$n, cnd$n_rows)
         r$cens <- c(r$cens, cnd$n_censored)
+        r$nonfinite <- c(r$nonfinite, cnd$n_nonfinite %||% 0L)
+        r$breaks <- c(r$breaks, cnd$n_breaks %||% 0L)
         rec[[key]] <<- r
         invokeRestart("muffleWarning")
       }
@@ -1466,7 +1474,13 @@ animate <- function(
     out <- lapply(names(rec), function(key) {
       r <- rec[[key]]
       f <- combine(as.integer(key))
-      list(n = f(r$n), cens = f(r$cens), mark = r$mark)
+      list(
+        n = f(r$n),
+        cens = f(r$cens),
+        nonfinite = f(r$nonfinite),
+        breaks = f(r$breaks),
+        mark = r$mark
+      )
     })
     stats::setNames(out, names(rec))
   }
@@ -1492,9 +1506,24 @@ animate <- function(
     got <- Filter(Negate(is.null), lapply(totals, function(t) t[[key]]))
     n <- max(0L, vapply(got, function(g) as.integer(g$n), integer(1)))
     cens <- max(0L, vapply(got, function(g) as.integer(g$cens), integer(1)))
+    nonfin <- max(
+      0L,
+      vapply(got, function(g) as.integer(g$nonfinite %||% 0L), integer(1))
+    )
+    brk <- max(
+      0L,
+      vapply(got, function(g) as.integer(g$breaks %||% 0L), integer(1))
+    )
     mark <- if (length(got)) got[[1]]$mark else marks[[i]]
     add <- if (i <= length(extra)) extra[[i]] else 0L
-    .warn_removed_rows(n + add, cens, i, mark)
+    .warn_removed_rows(
+      n + add,
+      cens,
+      i,
+      mark,
+      n_nonfinite = nonfin,
+      n_breaks = brk
+    )
   }
   invisible()
 }

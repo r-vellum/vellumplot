@@ -257,9 +257,9 @@ test_that("zeros on a log histogram are left out with one warning (VP-196)", {
   expect_identical(r$stat_dropped, 1:2)
   expect_true(all(is.finite(r$values$xmin)))
   expect_equal(sum(r$values$y), 20)
-  # all zeros: the axis error alone, no base R "NaNs produced"
+  # all zeros: an empty panel (VP-210), no base R "NaNs produced"
   w <- character(0)
-  expect_error(
+  expect_no_error(
     withCallingHandlers(
       vellum::as_vellum_scene(
         vplot(data.frame(x = c(0, 0, 0))) |>
@@ -270,9 +270,9 @@ test_that("zeros on a log histogram are left out with one warning (VP-196)", {
         w <<- c(w, conditionMessage(cnd))
         invokeRestart("muffleWarning")
       }
-    ),
-    "outside the scale transform's domain"
+    )
   )
+  expect_match(w, "Removed 3 rows containing non-finite values", all = FALSE)
   expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
 })
 

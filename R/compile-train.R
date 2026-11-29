@@ -938,8 +938,7 @@ NULL
     }
   }
   if (!all(is.finite(rng)) || diff(rng) == 0) {
-    centre <- if (all(is.finite(rng))) rng[1] else 0
-    rng <- centre + c(-0.5, 0.5)
+    rng <- .placeholder_range(rng, tr)
   }
 
   user_breaks <- if (!is.null(scalespec)) scalespec@breaks else NULL
@@ -1077,6 +1076,41 @@ NULL
     transform = trans_name,
     time_unit = time_unit
   )
+}
+
+# The window of an axis with no data range to train (no finite value, or a
+# single one): one unit around the value, or around 0. It is built in the
+# transform's space (`tr`; NULL for a date or time axis), so a log axis with
+# no positive value, or one value below 0.5, gets a valid window instead of
+# aborting (VP-210). A transform whose domain ends at the value (0 on a sqrt
+# axis) gets the unit on its valid side.
+.placeholder_range <- function(rng, tr = NULL) {
+  if (is.null(tr)) {
+    centre <- if (all(is.finite(rng))) rng[1] else 0
+    return(centre + c(-0.5, 0.5))
+  }
+  tc <- if (all(is.finite(rng))) {
+    suppressWarnings(tr$transform(rng[1]))
+  } else {
+    NA_real_
+  }
+  if (!isTRUE(is.finite(tc))) {
+    tc <- 0
+  }
+  round_trips <- function(t) {
+    d <- suppressWarnings(tr$inverse(t))
+    back <- suppressWarnings(tr$transform(d))
+    all(is.finite(d)) &&
+      all(is.finite(back)) &&
+      isTRUE(all.equal(back, t)) &&
+      d[1] != d[2]
+  }
+  for (off in list(c(-0.5, 0.5), c(0, 1), c(-1, 0))) {
+    if (round_trips(tc + off)) {
+      return(tr$inverse(tc + off))
+    }
+  }
+  tc + c(-0.5, 0.5)
 }
 
 # A discrete (band) position scale: levels map to integer positions 1..k, each
