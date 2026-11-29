@@ -737,7 +737,9 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-
   )
   d <- data.frame(k = factor(k, levels = k), v = seq_along(k))
   for (sz in c(8.8, 11)) {
-    p <- vplot(d, width = 6, height = 4) |>
+    # (tall enough that the 11 pt labels' ~45 mm wrapped row stays well under
+    # the wrap cap, half the page height, VP-195, whatever the fonts' metrics)
+    p <- vplot(d, width = 6, height = 6) |>
       mark_bar(x = k, y = v) |>
       theme(axis.text.x = element_text(size = sz))
     lay <- lay_of(p)
