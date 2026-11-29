@@ -559,8 +559,11 @@ NULL
   coord = NULL,
   marginal = NULL,
   page_height = NULL,
-  page_width = NULL
+  page_width = NULL,
+  wrap_x = TRUE
 ) {
+  # `wrap_x = FALSE` keeps long x tick labels on one line (they thin instead,
+  # VP-189): the first thing a plot too short for its rows gives up (VP-197).
   # A vertical legend spans the whole figure height; tell the width/draw code how
   # much height it has so a tall guide stack wraps into columns instead of
   # spilling off the top and bottom of the page (#80).
@@ -884,7 +887,8 @@ NULL
     isTRUE(per_panel_mm < .PANEL_LEGEND_MIN_MM)
 
   xwrap_mm <- NA_real_
-  can_wrap_x <- is.finite(band_w) &&
+  can_wrap_x <- wrap_x &&
+    is.finite(band_w) &&
     xrot == 0 &&
     xdodge == 1L &&
     !respect &&
@@ -944,7 +948,8 @@ NULL
   # A secondary x axis wraps its labels the same way (VP-188); it keeps the
   # plain guide, so only the theme's angle can rotate them.
   x2wrap_mm <- NA_real_
-  can_wrap_x2 <- has_x_sec &&
+  can_wrap_x2 <- wrap_x &&
+    has_x_sec &&
     is.finite(band_w) &&
     .el_rot(rt[["axis.text.x"]]) == 0 &&
     !respect &&

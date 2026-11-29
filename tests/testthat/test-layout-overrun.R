@@ -83,7 +83,9 @@ test_that("a nested independent composition is laid out on its cell (VP-195)", {
       invokeRestart("muffleWarning")
     }
   )
-  expect_true(any(grepl("x tick labels", w)))
+  expect_true(any(grepl("cell x tick labels", w)))
+  # one warning for the whole composition, not one per cell
+  expect_length(w, 1L)
 })
 
 test_that("a plot that fits keeps every row and does not warn", {
@@ -111,7 +113,7 @@ test_that("a too-short plot drops optional rows until its panel fits (VP-197)", 
   }
   expect_identical(
     seen,
-    c("caption", "subtitle", "title", "x-axis title", "x tick labels")
+    c("caption", "subtitle", "title", "x_title", "x_labels")
   )
 })
 
@@ -142,11 +144,11 @@ test_that("a secondary x axis goes before the x-axis title (VP-197)", {
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
   built <- vellumplot:::.build_panels(p)
   d <- vellumplot:::.drop_overrun_row(p, built, rt, FALSE, FALSE)
-  expect_identical(d$dropped, "secondary x axis")
+  expect_identical(d$dropped, "x_sec")
   expect_null(d$built$scales$x$sec)
   expect_identical(
     vellumplot:::.drop_overrun_row(d$spec, d$built, d$rt, FALSE, FALSE)$dropped,
-    "x-axis title"
+    "x_title"
   )
 })
 
@@ -155,7 +157,7 @@ test_that("strips and the tag are never dropped (VP-197)", {
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~carb, ncol = 1) |>
     labs(title = "A title", tag = "A")
-  expect_warning(txt <- scene_text(p), "still have no room")
+  expect_warning(txt <- scene_text(p), "still have almost no room")
   expect_true("A" %in% txt)
   expect_false("A title" %in% txt)
   expect_true(any(c("1", "2", "3", "4", "6", "8") %in% txt))
@@ -168,7 +170,7 @@ test_that("a too-short aligned composition drops rows too (VP-197)", {
   p <- hconcat(a, a) |>
     compose_annotation(title = "Figure", caption = "fig cap")
   p@height <- 1.1
-  expect_warning(txt <- scene_text(p), "figure caption")
+  expect_warning(txt <- scene_text(p), "figure caption, cell captions")
   expect_false("fig cap" %in% txt)
   # a figure that fits keeps them
   p@height <- 4
@@ -206,4 +208,123 @@ test_that("a sparkline under a full theme keeps its axes blank (VP-197)", {
     tb <- vtable(df, spark = list(v = function(x) th(vsparkline(x))))
     expect_no_warning(vellum::as_vellum_scene(tb))
   }
+})
+
+# The warnings an expression raises, muffled.
+warnings_of <- function(expr) {
+  w <- character()
+  withCallingHandlers(
+    expr,
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  w
+}
+
+test_that("long x labels stop wrapping before any band goes (VP-197)", {
+  bt <- long_bars() |>
+    labs(title = "A fairly long title", subtitle = "sub", caption = "cap")
+  short <- bt
+  short@height <- 2.3
+  # wrapped, the labels would leave the panel too short: they go back to
+  # one line, and the caption stays
+  expect_length(warnings_of(txt <- scene_text(short)), 0L)
+  expect_true("cap" %in% txt)
+  expect_false(any(ticks_wrapped(short)))
+  # with room, they wrap
+  tall <- bt
+  tall@height <- 3
+  expect_true(all(ticks_wrapped(tall)))
+  # the same in an aligned composition
+  hc <- hconcat(short, short)
+  hc@width <- 8
+  hc@height <- 2.3
+  expect_length(warnings_of(txt <- scene_text(hc)), 0L)
+  expect_true("cap" %in% txt)
+})
+
+test_that("panels keep a minimum height, and taller plots drop fewer rows (VP-197)", {
+  p <- vplot(mtcars, width = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(title = "A title", subtitle = "sub", caption = "cap", x = "weight")
+  n_dropped <- function(h) {
+    p@height <- h
+    w <- warnings_of(scene_text(p))
+    if (!length(w)) {
+      return(0L)
+    }
+    sum(vapply(
+      c("caption", "subtitle", "title", "x-axis title", "x tick labels"),
+      function(k) grepl(k, w, fixed = TRUE),
+      NA
+    ))
+  }
+  hs <- seq(0.7, 2, by = 0.05)
+  n <- vapply(hs, n_dropped, integer(1))
+  expect_true(any(n > 0L))
+  expect_true(all(diff(n) <= 0L))
+  # where rows were left to drop, the panel got at least the minimum
+  for (h in hs[n > 0L & n < 5L]) {
+    p@height <- h
+    ph <- suppressWarnings(panel_heights(p))
+    expect_gte(min(ph) * 25.4 / 96, vellumplot:::.PANEL_MIN_MM - 1e-6)
+  }
+})
+
+test_that("coord_flip names the horizontal axis rows it drops (VP-197)", {
+  p <- vplot(mtcars, width = 4, height = 0.9) |>
+    mark_point(x = wt, y = mpg) |>
+    coord_flip() |>
+    labs(y = "miles")
+  w <- warnings_of(scene_text(p))
+  expect_match(w, "horizontal axis title")
+  expect_false(grepl("x-axis", w))
+})
+
+test_that("an independent composition drops figure bands, warning once (VP-197)", {
+  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- hconcat(pt |> labs(caption = "cc"), pt |> facet_wrap(~am)) |>
+    compose_annotation(title = "FIG", caption = "FCAP")
+  p@width <- 6
+  p@height <- 0.9
+  w <- warnings_of(txt <- scene_text(p))
+  expect_length(w, 1L)
+  expect_match(w, "figure caption")
+  expect_false("FCAP" %in% txt)
+  # a box with no room left is a zero box: drawn, not an error
+  p@height <- 0.3
+  expect_no_error(suppressWarnings(scene_text(p)))
+})
+
+test_that("an animation warns once, not once per keyframe (VP-197)", {
+  d <- data.frame(x = rep(1:5, 4), y = seq_len(20), s = rep(1:4, each = 5))
+  p <- vplot(d, width = 4, height = 0.9) |>
+    mark_point(x = x, y = y) |>
+    labs(title = "T", caption = "C", x = "X") |>
+    transition_states(s)
+  w <- warnings_of(animate(p, nframes = 8, fps = 4))
+  expect_length(w, 1L)
+})
+
+test_that("a sparkline keeps axis styling its user asked for (VP-197)", {
+  v <- c(1, 3, 2, 5, 4, 6)
+  big <- vsparkline(v, width = 80, height = 40)
+  styled <- big |> theme(axis.text.y = element_text())
+  expect_true(any(c("2", "4", "6") %in% scene_text(styled)))
+  expect_true(any(
+    c("2", "4", "6") %in%
+      scene_text(theme_bw(big) |> theme(axis.text.y = element_text()))
+  ))
+  # without it, the theme's axes stay blank, its grid and background drawn
+  bw <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(theme_bw(big))))
+  expect_true("grey90" %in% bw) # panel grid
+  expect_true("white" %in% bw) # panel background
+  expect_false(any(c("2", "4", "6") %in% scene_text(theme_bw(big))))
+  # a layer added to a sparkline keeps it a sparkline: no axes, no warning
+  sp <- vsparkline(v)
+  mixed <- theme_bw(sp) |> mark_point(x = .i, y = .v)
+  expect_no_warning(txt <- scene_text(mixed))
+  expect_false(".v" %in% txt)
 })

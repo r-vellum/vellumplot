@@ -776,6 +776,9 @@ compose_annotation <- function(
 }
 
 .compile_composition <- function(comp) {
+  # one warning for every row the cells and the figure give up (VP-197)
+  opened <- .overrun_begin()
+  on.exit(.overrun_end(opened), add = TRUE)
   .provenance_reset()
   on.exit(.text_memo_close(), add = TRUE)
   .comp_cell_reset()
@@ -815,6 +818,63 @@ compose_annotation <- function(
   scene
 }
 
+# The fixed height (mm) the figure bands of an independent composition take
+# around its cells (`.compile_composition_independent()`): the title,
+# subtitle and caption bands, a top / bottom collected legend with its gap,
+# and the margin row on each side that has any.
+.comp_indep_band_mm <- function(comp, figguides, side, rt0) {
+  has <- function(x) !is.null(x) && !identical(x, "")
+  lab <- comp@labels
+  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), comp)
+  gap <- rt0[["panel.spacing"]] %||% 5
+  leg <- length(figguides) > 0L
+  band <- function(label, el, pad) {
+    if (!has(label)) {
+      return(0)
+    }
+    vellum::vl_convert(.track_h_band(rt0[[el]], label, pad, NA_real_), "mm")
+  }
+  leg_h <- function(sd) {
+    if (leg && side == sd) {
+      vellum::vl_convert(.legend_height(figguides, rt0), "mm") + gap
+    } else {
+      0
+    }
+  }
+  top <- has(lab$title) || has(lab$subtitle) || (leg && side == "top")
+  bottom <- has(lab$caption) || (leg && side == "bottom")
+  (if (top) m[1] else 0) +
+    band(lab$title, "plot.title", 2 * .PAD_MM) +
+    band(lab$subtitle, "plot.subtitle", .PAD_MM) +
+    leg_h("top") +
+    leg_h("bottom") +
+    band(lab$caption, "plot.caption", .PAD_MM) +
+    (if (bottom) m[3] else 0)
+}
+
+# An independent composition with the figure bands that leave its cells
+# less than `.PANEL_MIN_MM` of its `box_mm` height dropped, caption first,
+# then subtitle and title (VP-197); the drops are reported for the
+# composition's one warning.
+.comp_indep_drop_bands <- function(comp, figguides, side, rt0, box_mm) {
+  has <- function(x) !is.null(x) && !identical(x, "")
+  dropped <- character()
+  for (kind in c("caption", "subtitle", "title")) {
+    room <- box_mm[2] - .comp_indep_band_mm(comp, figguides, side, rt0)
+    if (room >= .PANEL_MIN_MM) {
+      break
+    }
+    if (has(comp@labels[[kind]])) {
+      labels <- comp@labels
+      labels[kind] <- list(NULL)
+      comp@labels <- labels
+      dropped <- c(dropped, .overrun_label(paste0("fig_", kind)))
+    }
+  }
+  .overrun_report(dropped)
+  comp
+}
+
 # Legacy layout: an outer grid of equal null cells, each holding one sub-plot
 # rendered with .draw_plot() (its own grid_layout inside the cell). No panel
 # alignment. Used as a fallback for sub-plots the aligned path can't place
@@ -836,6 +896,11 @@ compose_annotation <- function(
   rt0[[".interactive"]] <- col$interactive
   side <- .fig_legend_side(rt0)
   has <- function(x) !is.null(x) && !identical(x, "")
+  # Figure bands that leave the cells too little height go, caption first,
+  # as an aligned composition's do (VP-197).
+  if (!is.null(box_mm) && all(is.finite(box_mm))) {
+    comp <- .comp_indep_drop_bands(comp, figguides, side, rt0, box_mm)
+  }
   lab <- comp@labels
   # A nested composition next to its parent's figure band drops its own
   # margin on that side (VP-168): its cells' plot margins there, and its own
@@ -1010,7 +1075,8 @@ compose_annotation <- function(
     }
     keep_w <- setdiff(seq_len(nw), seq(c0, c1))
     keep_h <- setdiff(seq_along(H$u), cells_row)
-    box_mm <- box_mm - c(mm(widths[keep_w]), mm(heights[keep_h]))
+    # (no room left is a zero box, not the plots' own size)
+    box_mm <- pmax(box_mm - c(mm(widths[keep_w]), mm(heights[keep_h])), 0)
   }
   scene <- vellum::push(
     scene,
@@ -1342,11 +1408,14 @@ compose_annotation <- function(
     }
     cs <- seq(a$c, length.out = a$cs)
     rs <- seq(a$r, length.out = a$rs)
-    c(
-      box_mm[1] * sum(ww[cs]) / sum(ww),
-      (box_mm[2] - band_mm) * sum(hh[rs]) / sum(hh)
-    ) /
-      25.4
+    pmax(
+      c(
+        box_mm[1] * sum(ww[cs]) / sum(ww),
+        (box_mm[2] - band_mm) * sum(hh[rs]) / sum(hh)
+      ) /
+        25.4,
+      0
+    )
   }
   # Insets aligned to the base plot's panel area or plot area are drawn by
   # `.draw_plot()` inside the plot's own layout grid (VP-127); that needs a

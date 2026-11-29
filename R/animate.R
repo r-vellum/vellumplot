@@ -439,6 +439,9 @@ animate <- function(
   rewind = FALSE
 ) {
   .check_plot(plot)
+  # one warning for the rows every keyframe gives up (VP-197)
+  opened <- .overrun_begin()
+  on.exit(.overrun_end(opened), add = TRUE)
   env <- rlang::caller_env()
   pauses <- .anim_pauses(nframes, start_pause, end_pause, rewind)
   tr <- plot@transition

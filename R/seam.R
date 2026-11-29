@@ -867,42 +867,19 @@ NULL
   scene
 }
 
-# The axis leaves a sparkline keeps blank whatever its theme.
-.SPARKLINE_BLANK <- c(
-  "axis.text.x",
-  "axis.text.y",
-  "axis.title.x",
-  "axis.title.y",
-  "axis.ticks.x",
-  "axis.ticks.y",
-  "axis.line.x",
-  "axis.line.y"
-)
+# The least height (mm) a panel row may keep before a plot too short for its
+# fixed rows gives up optional ones (VP-197). A panel squeezed below it is
+# unreadable, so "some height" is not enough.
+.PANEL_MIN_MM <- 5
 
-# A resolved theme `rt` for drawing `spec`: a sparkline (`vsparkline()`, every
-# layer a sparkline mark) keeps its axes blank under any theme, so a full
-# theme put on it (`theme_bw(sp)`) gives its few mm no axis rows to overrun
-# (VP-197); its colours, grid and background still follow the theme. Any
-# other plot's theme is returned as is.
-.sparkline_chrome <- function(spec, rt) {
-  marks <- vapply(spec@layers, function(l) l@mark, character(1))
-  if (!length(marks) || !all(marks == "sparkline")) {
-    return(rt)
-  }
-  for (leaf in .SPARKLINE_BLANK) {
-    rt[[leaf]] <- element_blank()
-  }
-  rt
-}
-
-# One panel row's height (mm per `null` unit) in a laid-out plot on a
-# `page_w` x `page_h` (inches) page once every fixed row track and the plot
-# margin are taken: zero or negative when the fixed rows overrun the page, NA
-# when the page height is unknown. Aspect locks are ignored: this asks only
-# whether the rows fit.
+# One panel row's height (mm) in a laid-out plot on a `page_w` x `page_h`
+# (inches) page once every fixed row track and the plot margin are taken:
+# zero or negative when the fixed rows overrun the page, NA when the page
+# height is unknown. Aspect locks are ignored: this asks only whether the
+# rows fit.
 .lay_panel_h_mm <- function(lay, page_w, page_h, rt) {
   as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-  .panel_mm(
+  one <- .panel_mm(
     as_list(lay$widths),
     as_list(lay$heights),
     page_w,
@@ -910,20 +887,55 @@ NULL
     rt,
     overflow = TRUE
   )[["h"]]
+  one * .null_weight(lay$heights[lay$panel_row[1]])
 }
 
+# Is a panel row of `h` mm (`.lay_panel_h_mm()`) too short to read?
+.panel_short <- function(h) isTRUE(h < .PANEL_MIN_MM)
+
 # The optional rows a plot gives up, in this order, when its fixed rows leave
-# the panels no height (VP-197): the caption, subtitle and title bands, the
+# the panels too short (VP-197): the caption, subtitle and title bands, the
 # secondary x axis, the x-axis title, then the x tick labels. Strips and the
-# tag are never dropped. Names are as the warning shows them.
+# tag are never dropped. (Before any of them, long x labels stop wrapping.)
 .OVERRUN_DROPS <- c(
-  caption = "caption",
-  subtitle = "subtitle",
-  title = "title",
-  x_sec = "secondary x axis",
-  x_title = "x-axis title",
-  x_labels = "x tick labels"
+  "caption",
+  "subtitle",
+  "title",
+  "x_sec",
+  "x_title",
+  "x_labels"
 )
+
+# The name the warning gives a dropped row `kind` (`.OVERRUN_DROPS`, or a
+# composition's own "fig_caption" / "fig_subtitle" / "fig_title"): the
+# figure's bands, a composition cell's rows (`cell`), or a plot's. Under
+# `coord_flip()` (`flip`) the x rows are the horizontal axis's.
+.overrun_label <- function(kind, flip = FALSE, cell = FALSE) {
+  if (startsWith(kind, "fig_")) {
+    return(paste("figure", sub("^fig_", "", kind)))
+  }
+  one <- c(
+    caption = "caption",
+    subtitle = "subtitle",
+    title = "title",
+    x_sec = if (flip) "secondary horizontal axis" else "secondary x axis",
+    x_title = if (flip) "horizontal axis title" else "x-axis title",
+    x_labels = if (flip) "horizontal tick labels" else "x tick labels"
+  )
+  many <- c(
+    caption = "cell captions",
+    subtitle = "cell subtitles",
+    title = "cell titles",
+    x_sec = if (flip) {
+      "cell secondary horizontal axes"
+    } else {
+      "cell secondary x axes"
+    },
+    x_title = if (flip) "cell horizontal axis titles" else "cell x-axis titles",
+    x_labels = if (flip) "cell horizontal tick labels" else "cell x tick labels"
+  )
+  (if (cell) many else one)[[kind]]
+}
 
 # Has a plot's label band `kind` ("title", ...) anything to show?
 .has_band <- function(labels, rt, kind) {
@@ -935,13 +947,13 @@ NULL
 
 # A plot with the first optional row it still shows (`.OVERRUN_DROPS`) left
 # out: `list(spec, built, rt, dropped)`, the pieces `.build_layout()` and the
-# drawers read, with `dropped` the row's name; NULL when none is left. A band
+# drawers read, with `dropped` the row's kind; NULL when none is left. A band
 # goes from the labels, the secondary axis from the trained horizontal scale,
 # and the axis title and tick labels by blanking their theme elements.
 .drop_overrun_row <- function(spec, built, rt, flip, polar) {
   hsc <- .hv_roles(built$scales$x, built$scales$y, flip)$h
   out <- function(kind) {
-    list(spec = spec, built = built, rt = rt, dropped = .OVERRUN_DROPS[[kind]])
+    list(spec = spec, built = built, rt = rt, dropped = kind)
   }
   for (kind in c("caption", "subtitle", "title")) {
     if (.has_band(spec@labels, rt, kind)) {
@@ -981,12 +993,61 @@ NULL
   NULL
 }
 
-# Tell the user which rows a too-short plot or composition cell gave up
-# (`dropped`), and whether its panels are still squeezed away (`still`).
+# The rows dropped while one plot, composition or animation compiles are
+# collected (`.overrun_begin()` / `.overrun_end()`) into one warning, so a
+# composition warns once rather than once per cell, and an animation once
+# rather than once per keyframe.
+.overrun_ctx <- new.env(parent = emptyenv())
+
+# Start collecting, unless an enclosing compile already does; returns whether
+# this call started it (pass that to `.overrun_end()`).
+.overrun_begin <- function() {
+  if (isTRUE(.overrun_ctx$active)) {
+    return(FALSE)
+  }
+  .overrun_ctx$active <- TRUE
+  .overrun_ctx$dropped <- character()
+  .overrun_ctx$still <- FALSE
+  TRUE
+}
+
+# Stop collecting (when `opened`) and warn once for what was collected.
+.overrun_end <- function(opened) {
+  if (!isTRUE(opened)) {
+    return(invisible())
+  }
+  dropped <- .overrun_ctx$dropped
+  still <- isTRUE(.overrun_ctx$still)
+  .overrun_ctx$active <- FALSE
+  .overrun_ctx$dropped <- character()
+  .overrun_ctx$still <- FALSE
+  if (length(dropped)) {
+    .warn_overrun_drops(unique(dropped), still)
+  }
+  invisible()
+}
+
+# Report the rows (`dropped`, warning names, `.overrun_label()`) a too-short
+# plot or composition gave up, and whether its panels are still too short
+# (`still`): into the enclosing collection, else as a warning now.
+.overrun_report <- function(dropped, still = FALSE) {
+  if (!length(dropped)) {
+    return(invisible())
+  }
+  if (isTRUE(.overrun_ctx$active)) {
+    .overrun_ctx$dropped <- c(.overrun_ctx$dropped, dropped)
+    .overrun_ctx$still <- isTRUE(.overrun_ctx$still) || still
+    return(invisible())
+  }
+  .warn_overrun_drops(dropped, still)
+}
+
+# Tell the user which rows a too-short plot or composition gave up
+# (`dropped`), and whether its panels are still too short (`still`).
 .warn_overrun_drops <- function(dropped, still = FALSE) {
   cli::cli_warn(c(
     "Not enough height for the panels: left out the {dropped}.",
-    "!" = if (still) "The panels still have no room.",
+    "!" = if (still) "The panels still have almost no room.",
     i = "Make the plot (or its composition cell) taller to keep them."
   ))
 }
@@ -1077,7 +1138,6 @@ NULL
     logical(1)
   ))
   rt <- .resolve_theme(.theme_of(spec))
-  rt <- .sparkline_chrome(spec, rt)
 
   sfc <- .dp_setup_coord(spec)
   spec <- sfc$spec
@@ -1139,7 +1199,8 @@ NULL
   # cell's, not the plot's own `width` / `height`, so tick labels and strips
   # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
   # VP-189), and legends and strips are capped by the cell's height.
-  in_box <- length(page) == 2L && all(is.finite(page)) && all(page > 0)
+  # (a cell with no room left is a zero box, not the plot's own size)
+  in_box <- length(page) == 2L && all(is.finite(page)) && all(page >= 0)
   page_w <- if (in_box) page[1] else spec@width
   page_h <- if (in_box) page[2] else spec@height
   lay <- .build_layout(
@@ -1184,20 +1245,15 @@ NULL
       page_width = page_w
     )
   }
-  # Fixed rows (title bands, axis rows, strips) that leave the panels no height
-  # on this page would push the x axis and caption off it: the optional rows
-  # are dropped instead, one at a time, until the panels get some (VP-197).
+  # Fixed rows (title bands, axis rows, strips) that leave the panels too
+  # short on this page would squeeze them away and push the x axis and
+  # caption off it. Instead the long x labels stop wrapping (they thin), and
+  # then the optional rows are dropped, one at a time, until the panels get
+  # `.PANEL_MIN_MM` (VP-197).
   dropped <- character()
-  while (isTRUE(.lay_panel_h_mm(lay, page_w, page_h, rt) <= 0)) {
-    d <- .drop_overrun_row(spec, built, rt, flip, polar)
-    if (is.null(d)) {
-      break
-    }
-    spec <- d$spec
-    built <- d$built
-    rt <- d$rt
-    dropped <- c(dropped, d$dropped)
-    lay <- .build_layout(
+  wrap_x <- TRUE
+  relayout <- function() {
+    .build_layout(
       built,
       guides,
       spec@labels,
@@ -1206,13 +1262,36 @@ NULL
       co,
       spec@marginal,
       page_height = page_h,
-      page_width = page_w
+      page_width = page_w,
+      wrap_x = wrap_x
     )
   }
+  while (.panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))) {
+    if (wrap_x && (.any_wrap(lay$xwrap_mm) || .any_wrap(lay$x2wrap_mm))) {
+      wrap_x <- FALSE
+      lay <- relayout()
+      next
+    }
+    d <- .drop_overrun_row(spec, built, rt, flip, polar)
+    if (is.null(d)) {
+      break
+    }
+    spec <- d$spec
+    built <- d$built
+    rt <- d$rt
+    dropped <- c(dropped, d$dropped)
+    lay <- relayout()
+  }
   if (length(dropped)) {
-    .warn_overrun_drops(
-      dropped,
-      isTRUE(.lay_panel_h_mm(lay, page_w, page_h, rt) <= 0)
+    .overrun_report(
+      unname(vapply(
+        dropped,
+        .overrun_label,
+        "",
+        flip = flip,
+        cell = !is.null(.mark_ctx$panel_cell)
+      )),
+      .panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))
     )
     shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
     hshared <- shared_hv$h

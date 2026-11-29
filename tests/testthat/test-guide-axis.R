@@ -544,7 +544,7 @@ test_that("an aligned composition thins a squeezed cell's labels (VP-189)", {
   comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1)
   expect_warning(
     expect_length(axis_text(comp, "y")$label, 0L),
-    "x tick labels"
+    "cell x tick labels"
   )
   # squeezed but not away, they thin
   comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1.5)

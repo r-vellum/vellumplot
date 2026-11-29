@@ -60,7 +60,7 @@ NULL
 # flags and the per-plot layout (which carries the measured gutter sizes).
 .plan_plot <- function(spec) {
   spec <- .settle_constants(spec)
-  rt <- .sparkline_chrome(spec, .resolve_theme(.theme_of(spec)))
+  rt <- .resolve_theme(.theme_of(spec))
   # keyed legend swatches for an interactive cell, as `.draw_plot()` sets
   rt[[".interactive"]] <- .spec_interactive(spec)
   built <- .build_panels(spec)
@@ -753,6 +753,7 @@ NULL
   if (!is.null(page)) {
     m0 <- m
     dropped <- character()
+    wrap_x <- TRUE
     repeat {
       m <- m0
       # Long x tick labels wrap to their cell's panel width, as a single
@@ -764,7 +765,7 @@ NULL
       }
       rewrap <- function(mm) {
         before <- wraps()
-        plans <<- .comp_wrap_x(plans, glo, mm, page)
+        plans <<- .comp_wrap_x(plans, glo, mm, page, enabled = wrap_x)
         if (before || wraps()) {
           glo <<- .composition_grid(plans, comp, collect, rt0)
         }
@@ -776,11 +777,18 @@ NULL
         sp <- .comp_overhang_spacer(comp, plans, glo, m, page)
       }
       m <- m + unname(sp[c("t", "r", "b", "l")])
-      # Fixed rows that leave the panels no height drop their optional rows,
-      # one at a time, as a single plot's do (VP-197), and the grid is laid
-      # out again.
-      short <- isTRUE(.comp_null_mm(glo, m, page, overflow = TRUE)[["h"]] <= 0)
-      d <- if (short) .comp_drop_overrun_row(comp, plans)
+      # Fixed rows that leave the panels too short first stop the long x
+      # labels wrapping, then drop their optional rows one at a time, as a
+      # single plot's do (VP-197), and the grid is laid out again.
+      short <- .panel_short(.comp_panel_h_mm(glo, m, page))
+      if (!short) {
+        break
+      }
+      if (wrap_x && wraps()) {
+        wrap_x <- FALSE
+        next
+      }
+      d <- .comp_drop_overrun_row(comp, plans)
       if (is.null(d)) {
         break
       }
@@ -789,9 +797,7 @@ NULL
       dropped <- c(dropped, d$dropped)
       glo <- .composition_grid(plans, comp, collect, rt0)
     }
-    if (length(dropped)) {
-      .warn_overrun_drops(dropped, short)
-    }
+    .overrun_report(dropped, short)
     # Tick labels of a cell squeezed too small for them thin, as a single
     # plot's do (VP-189), and `check.overlap` applies, on the solved grid.
     plans <- .comp_tick_keep(plans, glo, m, page)
@@ -978,10 +984,15 @@ NULL
 # reads) and the wrapped label row's height (`lay$xlabels_h`, which
 # `.plot_bands()` reads); the others have both cleared. The panel widths come
 # from the figure grid `glo` inside the margin `m` (mm, t / r / b / l).
-.comp_wrap_x <- function(plans, glo, m, page) {
+.comp_wrap_x <- function(plans, glo, m, page, enabled = TRUE) {
   for (i in seq_along(plans)) {
     plans[[i]]$lay$xwrap_mm <- NA_real_
     plans[[i]]$lay["xlabels_h"] <- list(NULL)
+  }
+  # (`enabled = FALSE`: a figure too short for its rows keeps them on one
+  # line, VP-197)
+  if (!enabled) {
+    return(plans)
   }
   one <- .comp_null_mm(glo, m, page)
   if (!is.finite(one[["w"]])) {
@@ -1057,24 +1068,36 @@ NULL
   )
 }
 
+# The height (mm) of the shortest panel row of the figure grid `glo` on a
+# `page` (inches) inside the margin `m` (mm): zero or negative when the fixed
+# rows overrun the page, NA when unknown.
+.comp_panel_h_mm <- function(glo, m, page) {
+  one <- .comp_null_mm(glo, m, page, overflow = TRUE)[["h"]]
+  rows <- unique(vapply(glo$map, function(gm) gm$panel_row, numeric(1)))
+  one * min(vapply(rows, function(r) .null_weight(glo$heights[r]), numeric(1)))
+}
+
 # An aligned composition with the first optional row it still shows left out,
-# when its fixed rows leave the panels no height (VP-197): its own caption,
+# when its fixed rows leave the panels too short (VP-197): its own caption,
 # then its cells' captions, and so on through the subtitles and titles, then
 # the cells' x-axis titles and x tick labels (`.OVERRUN_DROPS`, as a single
 # plot gives them up). Each step leaves the row out of every cell at once, so
 # cells in a row keep matching. `list(comp, plans, dropped)` with the plans'
-# layouts rebuilt, or NULL when nothing is left to drop.
+# layouts rebuilt and `dropped` the row's name for the warning
+# (`.overrun_label()`), or NULL when nothing is left to drop.
 .comp_drop_overrun_row <- function(comp, plans) {
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
+  # apply `step` to every cell; the names of the cells it changed
+  # (flipped or not), or none
   cells <- function(step) {
-    hit <- FALSE
+    flips <- logical()
     for (i in seq_along(plans)) {
       d <- step(plans[[i]])
       if (is.null(d)) {
         next
       }
-      hit <- TRUE
       pl <- plans[[i]]
+      flips <- c(flips, isTRUE(pl$flip))
       pl$spec <- d$spec
       pl$built <- d$built
       pl$rt <- d$rt
@@ -1088,8 +1111,9 @@ NULL
       )
       plans[[i]] <<- pl
     }
-    hit
+    flips
   }
+  done <- function(label) list(comp = comp, plans = plans, dropped = label)
   # (a cell's own band of this kind, else nothing)
   band_step <- function(kind) {
     function(pl) {
@@ -1108,28 +1132,29 @@ NULL
       labels <- comp@labels
       labels[kind] <- list(NULL)
       comp@labels <- labels
-      return(list(
-        comp = comp,
-        plans = plans,
-        dropped = paste("figure", .OVERRUN_DROPS[[kind]])
-      ))
+      return(done(.overrun_label(paste0("fig_", kind))))
     }
-    if (cells(band_step(kind))) {
-      return(list(comp = comp, plans = plans, dropped = .OVERRUN_DROPS[[kind]]))
+    if (length(cells(band_step(kind)))) {
+      return(done(.overrun_label(kind, cell = TRUE)))
     }
   }
-  # the axis rows, through the single-plot drop once the bands are gone
-  # (aligned cells are never polar, and draw no secondary axis to give up)
+  # The axis rows, through the single-plot drop once the bands are gone.
+  # Aligned cells are never polar. They draw no secondary axis (the aligned
+  # grid has no row for one), so a cell's secondary x axis is removed here
+  # silently on the way to its x-axis title; once aligned cells draw
+  # secondary axes (VP-199), it becomes a step of its own, before the x-axis
+  # titles, as in a single plot.
   for (kind in c("x_title", "x_labels")) {
     step <- function(pl) {
       d <- .drop_overrun_row(pl$spec, pl$built, pl$rt, pl$flip, FALSE)
-      while (!is.null(d) && identical(d$dropped, .OVERRUN_DROPS[["x_sec"]])) {
+      while (!is.null(d) && identical(d$dropped, "x_sec")) {
         d <- .drop_overrun_row(d$spec, d$built, d$rt, pl$flip, FALSE)
       }
-      if (!is.null(d) && identical(d$dropped, .OVERRUN_DROPS[[kind]])) d
+      if (!is.null(d) && identical(d$dropped, kind)) d
     }
-    if (cells(step)) {
-      return(list(comp = comp, plans = plans, dropped = .OVERRUN_DROPS[[kind]]))
+    flips <- cells(step)
+    if (length(flips)) {
+      return(done(.overrun_label(kind, flip = all(flips), cell = TRUE)))
     }
   }
   NULL

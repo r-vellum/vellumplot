@@ -81,10 +81,40 @@ NULL
 .theme_of <- function(spec) {
   th <- spec@theme
   if (is.null(th)) {
-    return(.theme_auto())
+    th <- .theme_auto()
+  } else if (.is_theme_tweak(th)) {
+    th <- .theme_replay(.theme_auto(), th)
   }
-  if (.is_theme_tweak(th)) {
-    return(.theme_replay(.theme_auto(), th))
+  if (isTRUE(attr(spec, "vp_sparkline"))) {
+    th <- .sparkline_axes(th)
+  }
+  th
+}
+
+# The axis elements a sparkline keeps blank whatever theme it is given, with
+# the theme-tree parents that style them.
+.SPARKLINE_BLANK <- list(
+  axis.text.x = c("axis.text.x", "axis.text"),
+  axis.text.y = c("axis.text.y", "axis.text"),
+  axis.title.x = c("axis.title.x", "axis.title"),
+  axis.title.y = c("axis.title.y", "axis.title"),
+  axis.ticks.x = c("axis.ticks.x", "axis.ticks"),
+  axis.ticks.y = c("axis.ticks.y", "axis.ticks"),
+  axis.line.x = c("axis.line.x", "axis.line"),
+  axis.line.y = c("axis.line.y", "axis.line")
+)
+
+# A sparkline's theme `th` with its axes blank (VP-197): a full theme put on
+# a `vsparkline()` (`theme_bw(sp)`) would give its few mm axis rows. Under
+# the user's own tweaks, though: an axis element they styled with `theme()`
+# (recorded as un-blanked, `.mark_unblank()`) is drawn. The theme's colours,
+# grid and background still apply.
+.sparkline_axes <- function(th) {
+  styled <- attr(th, "vp_unblank")
+  for (leaf in names(.SPARKLINE_BLANK)) {
+    if (!any(.SPARKLINE_BLANK[[leaf]] %in% styled)) {
+      th[[leaf]] <- element_blank()
+    }
   }
   th
 }

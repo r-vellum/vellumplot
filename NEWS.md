@@ -213,21 +213,27 @@
   unchanged (VP-195).
 
 * When a plot's fixed rows (title bands, axis rows, strips, legends) leave
-  its panels no height, the plot now leaves out optional rows until the
-  panels fit, and warns, suggesting a taller plot. Before, the panels
-  collapsed and the x axis and caption fell off the page. The caption goes
-  first, then the subtitle, the title, a secondary x axis, the x-axis title,
-  and finally the x tick labels. Strips and the tag always stay. Per-panel
-  legends above or below the panels are collected first, as before (VP-62).
-  An aligned composition does the same: its own caption first, then its
-  cells' captions, and so on through subtitles and titles to the cells'
-  x-axis titles and tick labels. Plots that are too narrow are not handled
-  yet (VP-197).
+  its panels less than 5 mm of height, the plot now gives up optional rows
+  until the panels get that much, and warns once, suggesting a taller plot.
+  Before, the panels collapsed and the x axis and caption fell off the page.
+  First, long x tick labels stop wrapping (they go back to one line and
+  thin). Then the rows go in this order: the caption, the subtitle, the
+  title, a secondary x axis, the x-axis title, and finally the x tick labels
+  (the horizontal axis's under `coord_flip()`). Strips and the tag always
+  stay. Per-panel legends above or below the panels are collected first, as
+  before (VP-62). An aligned composition does the same: its own caption
+  first, then its cells' captions, and so on through subtitles and titles to
+  the cells' x-axis titles and tick labels. An independent composition drops
+  its figure bands when they leave its cells no room, and a cell with no
+  room left is drawn as a zero-size box rather than at its plot's own size.
+  A composition or an animation warns once, not once per cell or keyframe.
+  Plots that are too narrow are not handled yet (VP-197).
 
 * A sparkline (`vsparkline()`) keeps its axes blank under any theme. A full
   theme put on it, such as `theme_bw(sp)`, used to give its few millimetres
   axis rows that squeezed the line away. The theme still sets its colours,
-  grid and background (VP-197).
+  grid and background, and an axis element styled with `theme()` is drawn
+  (VP-197).
 
 * A single-plot composition nested in a collecting one, such as an
   `inset()` over one plot, now gives its plot's legend up to the outer
