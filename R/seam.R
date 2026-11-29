@@ -282,7 +282,8 @@ NULL
 # layout-debug tools work on a compiled plot: `render(scene, debug = TRUE)`
 # outlines them and `why_size(scene, "<name>")` explains a region's extent (the
 # "plot" / "plot-background" / "panel-area" / "panel-<r>-<c>" / "axis-*" /
-# "strip-*" / "legend" / title-band names are the query keys; in a composition
+# "strip-*" / "legend*" names are the query keys -- the title bands are
+# unnamed; in a composition
 # cell or inset the panel, axis, strip, legend and these frame names carry its
 # scope in front, "cell-2-axis-x-1", "cell-2-plot-background", see
 # `.cell_panel_name()`; VP-222). Leaves three
@@ -1442,7 +1443,10 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 # legend box over the panel area, its justification point at the position
 # (both in fractions of the panel area). A 1 mm anchor viewport sits at the
 # position and the box is offset from it in mm, since the panel's own size is
-# only known at render time.
+# only known at render time. The panel-area span is named
+# "legend-inside-anchor": the legend itself takes `name`, which is
+# "legend-inside" when a guide (not the theme) puts it inside, and the two
+# shared that name.
 .draw_legend_inside <- function(
   scene,
   lay,
@@ -1462,7 +1466,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
       col = lay$panel_col[1],
       rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
       colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
-      name = .cell_panel_name("legend-inside", scope)
+      name = .cell_panel_name("legend-inside-anchor", scope)
     )
   )
   scene <- vellum::push(

@@ -73,7 +73,9 @@
   `"legend-<position>"`, `"legend-inside"`, `"legend-panel-<r>-<c>"`,
   `"marginal-top"` and `"marginal-right"` become `"cell-2-plot-background"`,
   `"cell-1-inset-1-legend"` and so on. Before, they repeated once per cell
-  and inset. A legend collected for the whole figure, and every name of a
+  and inset. The panel-area span an inside legend is anchored in is now
+  `"legend-inside-anchor"` (was `"legend-inside"`, the same name as a
+  legend a guide puts inside while the theme's legend is outside). A legend collected for the whole figure, and every name of a
   lone plot, are unchanged. Code that looks these viewports up in a
   composition (`vellum::why_size()`, `scene_model()`'s `panels`, the SVG's
   `data-vellum-panel`) must use the scoped names; vellumwidget needs its
@@ -89,7 +91,9 @@
 
 * Each sparkline in a `vtable()` is now drawn as its own cell, so its
   viewports are named `"cell-<k>-panel-1-1"`, `"cell-<k>-plot"` and so on,
-  numbered row by row; before, every sparkline was a `"panel-1-1"` (VP-220).
+  numbered row by row; before, every sparkline was a `"panel-1-1"`. A keyed
+  sparkline's mark keys carry the cell too (`"cell-2:k1"`, was `"k1"`), so
+  two rows no longer give the same keys (VP-220).
 
 ## Performance
 

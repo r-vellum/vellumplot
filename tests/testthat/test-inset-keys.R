@@ -206,6 +206,22 @@ test_that("vtable sparklines are each scoped as a cell (VP-220)", {
     paste0("cell-", 1:3, "-panel-1-1") %in% nn
   ))
   expect_false("panel-1-1" %in% nn)
+  # a keyed sparkline's keys carry its cell, so rows no longer share keys
+  spark <- function(v) {
+    vplot(data.frame(
+      i = seq_along(v),
+      v = v,
+      id = paste0("k", seq_along(v))
+    )) |>
+      mark_point(x = i, y = v, data_id = id)
+  }
+  el <- vellum::scene_model(vellum::as_vellum_scene(
+    vtable(df, spark = list(trend = spark))
+  ))$elements
+  keys <- el$key[!is.na(el$key)]
+  expect_false(anyDuplicated(keys) > 0L)
+  expect_true(all(grepl("^cell-[1-3]:", keys)))
+  expect_setequal(unique(sub(":.*", "", keys)), paste0("cell-", 1:3))
   # the numbering restarts with every table
   nn2 <- vellum::node_names(vellum::as_vellum_scene(
     vtable(df, spark = list(trend = "line"))
@@ -277,7 +293,23 @@ test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
   ))
   expect_false(anyDuplicated(na) > 0L)
   expect_true(all(
-    c("cell-1-legend", "cell-1-legend-inside", "cell-2-legend-left") %in% na
+    c(
+      "cell-1-legend",
+      "cell-1-legend-inside-anchor",
+      "cell-2-legend-left"
+    ) %in%
+      na
+  ))
+  # a guide placed inside while the theme's legend is outside: the legend
+  # ("legend-inside") and its anchor span no longer share a name
+  gi <- p |> guides(colour = guide_legend(position = "inside"))
+  nl <- nn(gi)
+  expect_false(anyDuplicated(nl) > 0L)
+  expect_true(all(c("legend-inside", "legend-inside-anchor") %in% nl))
+  ng <- nn(hconcat(gi, q |> facet_wrap(~am), guides = "keep"))
+  expect_false(anyDuplicated(ng) > 0L)
+  expect_true(all(
+    c("cell-1-legend-inside", "cell-1-legend-inside-anchor") %in% ng
   ))
   # a collected legend belongs to the figure: unscoped
   nf <- nn(hconcat(p, p |> facet_wrap(~am)))
