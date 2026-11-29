@@ -867,6 +867,34 @@ NULL
   scene
 }
 
+# The axis leaves a sparkline keeps blank whatever its theme.
+.SPARKLINE_BLANK <- c(
+  "axis.text.x",
+  "axis.text.y",
+  "axis.title.x",
+  "axis.title.y",
+  "axis.ticks.x",
+  "axis.ticks.y",
+  "axis.line.x",
+  "axis.line.y"
+)
+
+# A resolved theme `rt` for drawing `spec`: a sparkline (`vsparkline()`, every
+# layer a sparkline mark) keeps its axes blank under any theme, so a full
+# theme put on it (`theme_bw(sp)`) gives its few mm no axis rows to overrun
+# (VP-197); its colours, grid and background still follow the theme. Any
+# other plot's theme is returned as is.
+.sparkline_chrome <- function(spec, rt) {
+  marks <- vapply(spec@layers, function(l) l@mark, character(1))
+  if (!length(marks) || !all(marks == "sparkline")) {
+    return(rt)
+  }
+  for (leaf in .SPARKLINE_BLANK) {
+    rt[[leaf]] <- element_blank()
+  }
+  rt
+}
+
 # One panel row's height (mm per `null` unit) in a laid-out plot on a
 # `page_w` x `page_h` (inches) page once every fixed row track and the plot
 # margin are taken: zero or negative when the fixed rows overrun the page, NA
@@ -1049,6 +1077,7 @@ NULL
     logical(1)
   ))
   rt <- .resolve_theme(.theme_of(spec))
+  rt <- .sparkline_chrome(spec, rt)
 
   sfc <- .dp_setup_coord(spec)
   spec <- sfc$spec

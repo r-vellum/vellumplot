@@ -224,6 +224,11 @@
   x-axis titles and tick labels. Plots that are too narrow are not handled
   yet (VP-197).
 
+* A sparkline (`vsparkline()`) keeps its axes blank under any theme. A full
+  theme put on it, such as `theme_bw(sp)`, used to give its few millimetres
+  axis rows that squeezed the line away. The theme still sets its colours,
+  grid and background (VP-197).
+
 * A single-plot composition nested in a collecting one, such as an
   `inset()` over one plot, now gives its plot's legend up to the outer
   legend, as a nested composition of several plots does (VP-194).

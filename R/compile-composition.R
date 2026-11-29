@@ -60,7 +60,7 @@ NULL
 # flags and the per-plot layout (which carries the measured gutter sizes).
 .plan_plot <- function(spec) {
   spec <- .settle_constants(spec)
-  rt <- .resolve_theme(.theme_of(spec))
+  rt <- .sparkline_chrome(spec, .resolve_theme(.theme_of(spec)))
   # keyed legend swatches for an interactive cell, as `.draw_plot()` sets
   rt[[".interactive"]] <- .spec_interactive(spec)
   built <- .build_panels(spec)

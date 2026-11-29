@@ -175,3 +175,35 @@ test_that("a too-short aligned composition drops rows too (VP-197)", {
   expect_no_warning(txt <- scene_text(p))
   expect_true(all(c("fig cap", "cell cap", "Figure") %in% txt))
 })
+
+test_that("a sparkline under a full theme keeps its axes blank (VP-197)", {
+  themes <- list(
+    theme_gray,
+    theme_minimal,
+    theme_bw,
+    theme_classic,
+    theme_void,
+    theme_light,
+    theme_dark,
+    theme_linedraw,
+    theme_sketch,
+    theme_cyberpunk
+  )
+  sparks <- list(
+    vsparkline(c(3, 5, 2, 8, 6, 9, 4)),
+    vsparkline(c(3, 5, 2, 8, 6, 9, 4), type = "bar"),
+    vsparkline(c(1, -1, 2, -3, 1, 1, -2), type = "winloss")
+  )
+  for (sp in sparks) {
+    for (th in themes) {
+      expect_no_warning(vellum::as_vellum_scene(th(sp)))
+    }
+  }
+  # in a table too
+  df <- data.frame(id = c("a", "b"))
+  df$v <- list(c(1, 3, 2, 5), c(4, 2, 3, 1))
+  for (th in themes) {
+    tb <- vtable(df, spark = list(v = function(x) th(vsparkline(x))))
+    expect_no_warning(vellum::as_vellum_scene(tb))
+  }
+})
