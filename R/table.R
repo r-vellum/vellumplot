@@ -276,6 +276,11 @@ vtable <- function(
   font <- rv$font
   .provenance_reset()
   on.exit(.text_memo_close(), add = TRUE)
+  # Each sparkline is drawn as its own cell ("cell-<k>", numbered in row-major
+  # order), so its panel, axis and frame viewports are unique across the table
+  # (VP-220); before, every sparkline was a "panel-1-1".
+  .comp_cell_reset()
+  on.exit(.comp_cell_reset(), add = TRUE)
   scene <- vellum::vl_scene(
     width = vt@width,
     height = vt@height,
@@ -342,6 +347,7 @@ vtable <- function(
             height = vellum::vl_unit(0.78, "npc")
           )
         )
+        .comp_cell_next()
         scene <- .draw_plot(scene, d$cells[[r]])
         scene <- vellum::pop(scene)
         scene <- vellum::pop(scene)

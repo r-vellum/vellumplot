@@ -989,7 +989,8 @@ compose_annotation <- function(
       list(row = cells_row, col = leg_col),
       figguides,
       rt0,
-      orient = "vertical"
+      orient = "vertical",
+      scope = NULL
     )
   }
   if (!is.na(leg_row)) {
@@ -998,7 +999,8 @@ compose_annotation <- function(
       list(row = leg_row, col = cells_col),
       figguides,
       rt0,
-      orient = "horizontal"
+      orient = "horizontal",
+      scope = NULL
     )
   }
   # The cells' box: the figure's less the bands and the legend.

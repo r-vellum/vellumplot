@@ -283,14 +283,17 @@ NULL
 # outlines them and `why_size(scene, "<name>")` explains a region's extent (the
 # "plot" / "plot-background" / "panel-area" / "panel-<r>-<c>" / "axis-*" /
 # "strip-*" / "legend" / title-band names are the query keys; in a composition
-# cell or inset the panel, axis and strip names carry its scope in front,
-# "cell-2-axis-x-1", see `.cell_panel_name()`). Leaves three
+# cell or inset the panel, axis, strip, legend and these frame names carry its
+# scope in front, "cell-2-axis-x-1", "cell-2-plot-background", see
+# `.cell_panel_name()`; VP-222). Leaves three
 # viewports pushed; the caller pops them after drawing.
 # `skeleton = TRUE` pushes the same grids unnamed and without the background:
 # the frame an inset drawn behind the plot is placed in (VP-127).
 .dp_push_frame <- function(scene, lay, rt, skeleton = FALSE) {
   m <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
-  nm <- function(x) if (skeleton) NULL else x
+  nm <- function(x) {
+    if (skeleton) NULL else .cell_panel_name(x, .plot_panel_prefix())
+  }
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
@@ -320,7 +323,7 @@ NULL
         col = 1,
         rowspan = 3,
         colspan = 3,
-        name = "plot-background"
+        name = nm("plot-background")
       )
     )
     # decorative backdrop -> a PDF artifact, not a read-aloud figure
@@ -587,7 +590,8 @@ NULL
         lay$ylabels_col[p$c],
         warp_v(vscale(p)),
         rt,
-        keep = lay$y_keep_panels[[i]]
+        keep = lay$y_keep_panels[[i]],
+        free = TRUE
       )
     }
   } else {
@@ -611,7 +615,8 @@ NULL
         lay$panel_col[p$c],
         warp_h(hscale(p)),
         rt,
-        keep = lay$x_keep_panels[[i]]
+        keep = lay$x_keep_panels[[i]],
+        free = TRUE
       )
     }
   } else {
@@ -748,7 +753,8 @@ NULL
 # every row; a top/bottom legend takes its row spanning the panel columns
 # (centred under/over the panels); an inside legend overlays the panels. The
 # legends at the theme's own position keep the viewport name "legend"; others
-# are named "legend-<position>".
+# are named "legend-<position>". In a composition cell or inset the names carry
+# its scope in front ("cell-2-legend"; `.draw_legends()`).
 .dp_draw_legends <- function(scene, lay, rt) {
   groups <- lay$legend_groups
   vp_name <- function(pos) {
@@ -807,7 +813,7 @@ NULL
 # stack in the panel's row of its column's track (left / right), or a
 # horizontal row in the panel's column of its row's track (top / bottom),
 # justified along the panel edge by `legend.justification` -- or inside the
-# panel. Named "legend-panel-<row>-<col>".
+# panel. Named "legend-panel-<row>-<col>" (scoped like the plot's legend).
 .dp_draw_panel_legends <- function(scene, lay, rt) {
   pl <- lay$panel_legends
   if (is.null(pl)) {
@@ -1437,7 +1443,14 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 # (both in fractions of the panel area). A 1 mm anchor viewport sits at the
 # position and the box is offset from it in mm, since the panel's own size is
 # only known at render time.
-.draw_legend_inside <- function(scene, lay, guides, rt, name = "legend") {
+.draw_legend_inside <- function(
+  scene,
+  lay,
+  guides,
+  rt,
+  name = "legend",
+  scope = .plot_panel_prefix()
+) {
   at <- lay$legend_inside$pos
   just <- lay$legend_inside$just
   w <- vellum::vl_convert(.legend_width(guides, rt), "mm")
@@ -1449,7 +1462,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
       col = lay$panel_col[1],
       rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
       colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
-      name = "legend-inside"
+      name = .cell_panel_name("legend-inside", scope)
     )
   )
   scene <- vellum::push(
@@ -1480,7 +1493,8 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
     guides,
     rt,
     orient = "vertical",
-    name = name
+    name = name,
+    scope = scope
   )
   scene <- vellum::pop(scene)
   scene <- vellum::pop(scene)
