@@ -321,10 +321,13 @@ test_that("two legends of one series share their swatch keys (VP-184)", {
   a <- vplot(d) |>
     mark_point(x = wt, y = mpg, data_id = id, color = factor(cyl)) |>
     select_point("s")
+  # (the outer composition keeps its guides, so each nested one draws its
+  # own collected legend, VP-194)
   el <- vellum::scene_model(vellum::as_vellum_scene(
     vconcat(
       hconcat(a, a, guides = "collect"),
-      hconcat(a, a, guides = "collect")
+      hconcat(a, a, guides = "collect"),
+      guides = "keep"
     )
   ))$elements
   sw <- el[!is.na(el$key) & startsWith(el$key, "legend:"), ]
@@ -338,4 +341,85 @@ test_that("two legends of one series share their swatch keys (VP-184)", {
     vapply(sw$meta, function(m) m$legend_for, ""),
     sub("^legend:", "", sw$key)
   )
+})
+
+test_that("a collecting composition takes its nested ones' legends (VP-194)", {
+  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
+  titles <- function(x) {
+    js <- as.character(jsonlite::toJSON(
+      vellum::as_scene_spec(vellum::as_vellum_scene(x)),
+      auto_unbox = TRUE
+    ))
+    c(
+      cyl = lengths(regmatches(js, gregexpr("factor(cyl)", js, fixed = TRUE))),
+      gear = lengths(regmatches(js, gregexpr("factor(gear)", js, fixed = TRUE)))
+    )
+  }
+  # independent nested (a facet), aligned nested, and one nested deeper:
+  # one legend, the outer one; before, the nested composition drew its own
+  # identical one too
+  expect_equal(
+    titles(vconcat(hconcat(pc, pc |> facet_wrap(~am)), pc))[["cyl"]],
+    1L
+  )
+  expect_equal(
+    titles(vconcat(hconcat(pc, pc), pc |> facet_wrap(~am)))[["cyl"]],
+    1L
+  )
+  expect_equal(
+    titles(vconcat(hconcat(vconcat(pc, ps), pc |> facet_wrap(~am)), pc)),
+    c(cyl = 1L, gear = 1L)
+  )
+  # the pooled legend holds the nested composition's guides too
+  expect_equal(
+    titles(vconcat(hconcat(pc, ps |> facet_wrap(~am)), pc)),
+    c(cyl = 1L, gear = 1L)
+  )
+  # a nested composition keeping its guides keeps them (two cells' legends,
+  # plus the outer cell's, collected)
+  expect_equal(
+    titles(vconcat(hconcat(pc, pc |> facet_wrap(~am), guides = "keep"), pc))[[
+      "cyl"
+    ]],
+    3L
+  )
+  # a nested composition dropping its legend (`legend.position = "none"`)
+  # gives up no guides: they do not come back in the outer legend
+  expect_equal(
+    titles(vconcat(
+      theme(hconcat(pc, pc |> facet_wrap(~am)), legend.position = "none"),
+      ps
+    )),
+    c(cyl = 0L, gear = 1L)
+  )
+  expect_equal(
+    titles(vconcat(theme(hconcat(pc, ps), legend.position = "none"), pc)),
+    c(cyl = 1L, gear = 0L)
+  )
+  # an outer composition keeping its guides leaves the nested one its own
+  expect_equal(
+    titles(vconcat(hconcat(pc, pc |> facet_wrap(~am)), pc, guides = "keep"))[[
+      "cyl"
+    ]],
+    2L
+  )
+})
+
+test_that("a collected nested composition is planned once (VP-194)", {
+  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  # aligned: the plans made to pool its legend are kept for drawing it
+  up <- vellumplot:::.comp_collect_up(hconcat(pc, pc))
+  expect_true(isTRUE(attr(up$comp, "vp_collect_up")))
+  expect_length(attr(up$comp, "vp_plans"), 2L)
+  # independent: its cells are marked once; drawing it collects nothing more
+  up <- vellumplot:::.comp_collect_up(hconcat(pc, pc |> facet_wrap(~am)))
+  expect_true(all(vapply(
+    up$comp@plots,
+    function(p) length(attr(p, "vp_collected_keys")) > 0L,
+    NA
+  )))
+  again <- vellumplot:::.comp_collect_independent(up$comp, list())
+  expect_identical(again$comp, up$comp)
+  expect_length(again$figguides, 0L)
 })

@@ -743,7 +743,8 @@ interaction_model.default <- function(x) {
 # Collect a single plot's interaction declarations into the plain block form,
 # WITHOUT cross-reference validation (a composition validates once across all
 # cells, since a selection may be defined in one cell and referenced in another).
-# `cell` is the composition cell id ("cell-<k>", NULL for a lone plot): it scopes
+# `cell` is the composition cell id ("cell-<k>", an inset's scope
+# "cell-<k>:inset-<j>", NULL for a lone plot): it scopes
 # a bind to the panels of its own cell (the host matches it against each panel's
 # `cell`, see `.comp_cell_id()`), and records which cells register a selection.
 .plot_interaction_parts <- function(plot, cell = NULL, shared_cells = NULL) {
@@ -837,18 +838,17 @@ interaction_model.default <- function(x) {
 # targets) is refined in a later stage; the merged block already lets the single
 # runtime resolve references by name across the whole composition.
 .interaction_model_composition <- function(comp) {
-  cells <- .composition_leaf_plots(comp)
-  # collect, DON'T validate per cell; cell ids follow the leaf order the compiler
-  # numbers panels by (`.comp_cell_id()`)
-  # condition tags two cells share take their cell id (VP-75)
-  shared <- .comp_shared_cond_tags(cells)
-  parts <- Map(
-    function(p, k) {
-      .plot_interaction_parts(p, cell = .comp_cell_id(k), shared_cells = shared)
-    },
-    cells,
-    seq_along(cells)
-  )
+  # The leaf cells and the inset plots (VP-192: before, only the cells were
+  # walked, so a selection declared on an inset never reached the host), with
+  # the ids the compiler gives them (`.composition_units()`).
+  units <- .composition_units(comp)
+  plots <- lapply(units, `[[`, "plot")
+  # collect, DON'T validate per cell
+  # condition tags two units share take their id (VP-75)
+  shared <- .comp_shared_cond_tags(plots)
+  parts <- lapply(units, function(u) {
+    .plot_interaction_parts(u$plot, cell = u$id, shared_cells = shared)
+  })
   merged <- list(
     selections = list(),
     conditions = list(),
@@ -880,6 +880,45 @@ interaction_model.default <- function(x) {
   merged$selections <- unname(uniq)
   .validate_parts(merged)
   merged
+}
+
+# Every plot of a composition a host addresses on its own, in compile order:
+# its leaf cells, with their cell ids ("cell-<k>", `.comp_cell_id()`), and its
+# inset plots, with their scopes ("cell-<k>:inset-<j>"). A list of
+# `list(plot, id)`. Mirrors the compiler's walk: a composition scopes its
+# insets as it is entered (`.comp_inset_scopes()`), against the next cell to
+# be numbered, then numbers its cells in order, nested compositions depth
+# first. (An aligned composition has no insets, so its order is the same.)
+.composition_units <- function(comp) {
+  st <- new.env(parent = emptyenv())
+  st$n <- 0L
+  st$used <- integer(0)
+  st$out <- list()
+  walk <- function(cp) {
+    insets <- list()
+    if (length(cp@insets)) {
+      first <- .comp_cell_id(st$n + 1L)
+      j0 <- if (first %in% names(st$used)) st$used[[first]] else 0L
+      st$used[[first]] <- j0 + length(cp@insets)
+      ids <- paste0(first, ":inset-", j0 + seq_along(cp@insets))
+      insets <- Map(
+        function(ins, id) list(plot = ins$plot, id = id),
+        cp@insets,
+        ids
+      )
+    }
+    for (p in cp@plots) {
+      if (S7::S7_inherits(p, PlotComposition)) {
+        walk(p)
+      } else if (S7::S7_inherits(p, PlotSpec)) {
+        st$n <- st$n + 1L
+        st$out <- c(st$out, list(list(plot = p, id = .comp_cell_id(st$n))))
+      }
+    }
+    st$out <- c(st$out, unname(insets))
+  }
+  walk(comp)
+  st$out
 }
 
 # Flatten a (possibly nested) composition to its leaf PlotSpecs.

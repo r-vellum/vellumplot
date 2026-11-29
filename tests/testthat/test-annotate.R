@@ -234,7 +234,8 @@ test_that("annotations get no default keys from a plot-level selection (VW-24)",
   )
   sc <- as_vellum_scene(p)
   ids <- vellum::scene_model(sc)$elements$key
-  ids <- ids[!is.na(ids)]
+  # (the legend's swatches are keyed too, VP-193)
+  ids <- ids[!is.na(ids) & !startsWith(ids, "legend:")]
   expect_length(ids, 3L)
 })
 

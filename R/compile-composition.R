@@ -240,7 +240,10 @@ NULL
   # The collected legend goes where the composition theme's `legend.position`
   # puts it, as patchwork's does: a column left / right of the cells, or a row
   # above / below them; "none" drops it (VP-62).
-  figguides <- if (collect) .pool_guides(plans) else list()
+  # A nested composition whose parent collects its legend (`vp_collect_up`,
+  # VP-194) draws none: its cells still leave their legends out.
+  up <- isTRUE(attr(comp, "vp_collect_up"))
+  figguides <- if (collect && !up) .pool_guides(plans) else list()
   figside <- .fig_legend_side(rt0)
   if (identical(figside, "none")) {
     figguides <- list()
@@ -685,7 +688,9 @@ NULL
 # top-level composition); a nested one is drawn into a cell of unknown size.
 .draw_composition <- function(scene, comp, page = NULL) {
   collect <- identical(comp@guides, "collect")
-  plans <- lapply(comp@plots, .plan_plot)
+  # (a nested composition whose legend its parent collected keeps the plans
+  # made for that, `.comp_collect_up()`)
+  plans <- attr(comp, "vp_plans") %||% lapply(comp@plots, .plan_plot)
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
   # gap, tags) honours a theme set on the composition (compose_annotation(theme=)),
   # else the first themed sub-plot's (see `.comp_figure_theme()`). Sub-plots

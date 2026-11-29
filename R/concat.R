@@ -74,7 +74,10 @@ PlotComposition <- S7::new_class(
 #'   The collected legend goes where the composition's theme puts it
 #'   (`theme(comp, legend.position = )`: `"right"`, the default, `"left"`,
 #'   `"top"`, `"bottom"` or `"none"`), as in patchwork; the sub-plots' own
-#'   themes do not move it.
+#'   themes do not move it. A nested composition that collects passes its
+#'   legend up to a parent that collects too, so the figure shows one legend;
+#'   give the nested one `guides = "keep"` to keep its sub-plots' legends
+#'   beside them.
 #' @param design An explicit layout: a list of [area()]s (one per plot, in the
 #'   order plots are passed) or a textual layout string (rows split by `\n`, `#`
 #'   an empty cell). In a string, distinct letters bind to the plots in `...` in
@@ -433,7 +436,11 @@ area <- function(t, l, b = t, r = l) {
 #'   enclosing composition with the same first cell numbered its insets first
 #'   (as in `inset(hconcat(inset(a, x), b), y)`, where `y` is `inset-1` and
 #'   `x` `inset-2`). Its marks also carry the unprefixed key as their
-#'   cross-view `join`, as composition cells do.
+#'   cross-view `join`, as composition cells do. Its panels are named with
+#'   the same scope (`"cell-2-inset-1-panel-1-1"`) and carry it as their
+#'   `cell` (`"cell-2:inset-1"`), so a host can tell two insets' panels
+#'   apart. A selection declared on the inset plot is registered on that
+#'   scope in the composition's [interaction_model()].
 #' @return A `PlotComposition`.
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -750,13 +757,29 @@ compose_annotation <- function(
   if (is.null(cell)) pname else paste0(cell, "-", pname)
 }
 
+# The unit a plot's panels are named and scoped by: its composition cell
+# ("cell-2"), else its inset scope ("cell-2:inset-1", VP-191), else NULL (a
+# lone plot). Its panels' `cell` meta; with ":" as "-", the prefix of their
+# viewport names ("cell-2-inset-1-panel-1-1"). Before, an inset's panels were
+# named "panel-1-1" like a lone plot's, so two insets shared panel names and a
+# host finding a panel by name (vellumwidget's wheel zoom) found the first.
+.plot_panel_unit <- function() {
+  .mark_ctx$panel_cell %||% .mark_ctx$inset_scope
+}
+
+.plot_panel_prefix <- function() {
+  u <- .plot_panel_unit()
+  if (is.null(u)) NULL else gsub(":", "-", u, fixed = TRUE)
+}
+
 .compile_composition <- function(comp) {
   .provenance_reset()
   .comp_cell_reset()
   on.exit(.comp_cell_reset(), add = TRUE)
-  # condition tags two cells share, prefixed per cell (VP-75)
+  # condition tags two cells or insets share, prefixed per cell / inset
+  # scope (VP-75, VP-192)
   .comp_cell_ctx$shared_cond_tags <- .comp_shared_cond_tags(
-    .composition_leaf_plots(comp)
+    lapply(.composition_units(comp), `[[`, "plot")
   )
   scene <- vellum::vl_scene(
     width = comp@width,
@@ -1020,23 +1043,60 @@ compose_annotation <- function(
 # legends inside its panel or beside each facet panel (`position = "panel"`,
 # independent facet scales) stay with it. A collected cell carries the keys
 # of the guides it gave up (attribute `vp_collected_keys`), which
-# `.draw_plot()` leaves out. Nested compositions collect their own; a
-# single-plot composition (an `inset()` base) collects nothing, since it has
-# nothing to share a legend with and its insets are placed against its own
-# box, legend included. Returns the composition with the collected cells
-# marked, the pooled guides (none under `legend.position = "none"` on the
-# composition, which drops them, as in the aligned path), and whether any
-# collected cell is interactive (its legend swatches are then keyed).
-.comp_collect_independent <- function(comp, rt0) {
-  out <- list(comp = comp, figguides = list(), interactive = FALSE)
-  if (!identical(comp@guides, "collect") || length(comp@plots) < 2L) {
+# `.draw_plot()` leaves out. A nested composition that collects too gives its
+# collected legend up to this one, as patchwork's do (VP-194; before, both
+# drew it): it is marked (attribute `vp_collect_up`) to draw no legend band of
+# its own (`.comp_collect_up()`). One that keeps its guides
+# (`guides = "keep"`) keeps them. A single-plot composition (an `inset()`
+# base) collects nothing, since it has nothing to share a legend with and its
+# insets are placed against its own box, legend included. Returns the
+# composition with the collected cells marked, the guides it draws as its
+# legend (`figguides`: none under `legend.position = "none"` on the
+# composition, which drops them, as in the aligned path, nor when it gives
+# them up itself), all it pooled (`pooled`), and whether any collected cell is
+# interactive (its legend swatches are then keyed).
+.comp_collect_independent <- function(comp, rt0, up = FALSE) {
+  out <- list(
+    comp = comp,
+    figguides = list(),
+    pooled = list(),
+    interactive = FALSE
+  )
+  # A composition that gave its legend up was collected by its parent
+  # (`.comp_collect_up()`), its cells already marked: nothing to redo.
+  if (
+    !identical(comp@guides, "collect") ||
+      length(comp@plots) < 2L ||
+      isTRUE(attr(comp, "vp_collect_up"))
+  ) {
     return(out)
   }
   pooled <- list()
   seen <- character(0)
+  pool <- function(guides) {
+    keys <- vapply(guides, .guide_key, "")
+    for (k in seq_along(guides)) {
+      if (!keys[k] %in% seen) {
+        seen <<- c(seen, keys[k])
+        # unnamed, as the aligned path pools them: a named guide list gives
+        # named legend sizes, whose units then refuse to combine
+        pooled <<- c(pooled, list(guides[[k]]))
+      }
+    }
+    keys
+  }
   plots <- comp@plots
   for (i in seq_along(plots)) {
     p <- plots[[i]]
+    if (S7::S7_inherits(p, PlotComposition)) {
+      nested <- .comp_collect_up(p)
+      if (!is.null(nested)) {
+        pool(nested$guides)
+        plots[[i]] <- nested$comp
+        out$interactive <- out$interactive || nested$interactive
+      }
+      next
+    }
     if (!S7::S7_inherits(p, PlotSpec) || !length(p@layers)) {
       next
     }
@@ -1048,26 +1108,62 @@ compose_annotation <- function(
     if (!length(outside)) {
       next
     }
-    keys <- vapply(outside, .guide_key, "")
-    for (k in seq_along(outside)) {
-      if (!keys[k] %in% seen) {
-        seen <- c(seen, keys[k])
-        # unnamed, as the aligned path pools them: a named guide list gives
-        # named legend sizes, whose units then refuse to combine
-        pooled <- c(pooled, list(outside[[k]]))
-      }
-    }
-    attr(plots[[i]], "vp_collected_keys") <- keys
+    attr(plots[[i]], "vp_collected_keys") <- pool(outside)
     out$interactive <- out$interactive || .spec_interactive(p)
   }
+  out$comp@plots <- plots
+  out$pooled <- pooled
   if (!length(pooled)) {
     return(out)
   }
-  out$comp@plots <- plots
-  if (!identical(.fig_legend_side(rt0), "none")) {
+  if (!up && !identical(.fig_legend_side(rt0), "none")) {
     out$figguides <- pooled
   }
   out
+}
+
+# A nested composition's collected legend, given up to its collecting parent
+# (VP-194): `NULL` unless it collects too (`guides = "collect"`, two or more
+# cells); else the composition marked `vp_collect_up` (it then lays out and
+# draws no legend band of its own, its cells still leaving the collected
+# guides out), the guides it collected, and whether a collected cell is
+# interactive. An aligned one pools its cells' outside legends as
+# `.draw_composition()` would (`.pool_guides()`), and keeps the plans it made
+# for it to reuse (attribute `vp_plans`); an independent one pools as
+# `.comp_collect_independent()` does, its own nested compositions included,
+# and its cells are marked here once. One whose own theme drops its legend
+# (`legend.position = "none"`) gives up no guides: the outer legend leaves
+# them out, as the nested one would have.
+.comp_collect_up <- function(comp) {
+  if (!identical(comp@guides, "collect") || length(comp@plots) < 2L) {
+    return(NULL)
+  }
+  shown <- !identical(
+    .fig_legend_side(.resolve_theme(.comp_figure_theme(comp))),
+    "none"
+  )
+  if (.comp_alignable(comp)) {
+    plans <- lapply(comp@plots, .plan_plot)
+    attr(comp, "vp_plans") <- plans
+    attr(comp, "vp_collect_up") <- TRUE
+    return(list(
+      comp = comp,
+      guides = if (shown) .pool_guides(plans) else list(),
+      interactive = any(vapply(
+        plans,
+        function(pl) .spec_interactive(pl$spec),
+        NA
+      ))
+    ))
+  }
+  # (no side test: a composition giving its guides up draws none)
+  col <- .comp_collect_independent(comp, list(), up = TRUE)
+  attr(col$comp, "vp_collect_up") <- TRUE
+  list(
+    comp = col$comp,
+    guides = if (shown) col$pooled else list(),
+    interactive = col$interactive
+  )
 }
 
 # A cell's own plot margin on the side of a figure band is dropped: above /

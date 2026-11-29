@@ -2327,11 +2327,18 @@ NULL
 }
 
 # Draw a vertical guide into the current viewport (its exact measured mm height).
-# Is any layer of `spec` interactive (declares a `data_id`/`tooltip`/... arg)?
-# When TRUE, discrete legend swatches are tagged so a host can drive series
-# highlight/select from the legend.
+# Is `spec` interactive: does any layer declare a `data_id`/`tooltip`/... arg
+# or a `condition()`, or the plot a selection, filter or scale bind (all of
+# which key its marks)? When TRUE, discrete legend swatches are tagged so a
+# host can drive series highlight/select from the legend. Before, a plot with
+# only `select_point()` keyed its marks but not its swatches, so a legend
+# click did nothing (VP-193).
 .spec_interactive <- function(spec) {
-  any(vapply(spec@layers, function(l) length(l@interactivity) > 0L, logical(1)))
+  length(spec@selections) > 0L ||
+    length(spec@filters) > 0L ||
+    length(spec@binds) > 0L ||
+    any(vapply(spec@layers, function(l) length(l@interactivity) > 0L, NA)) ||
+    !is.null(unlist(.layer_condition_tags(spec@layers)))
 }
 
 # The series key a discrete legend key `i` represents, as "<aes>:<level>" — the

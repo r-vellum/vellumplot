@@ -255,6 +255,44 @@ test_that("legend tagging is inert without interactivity declarations", {
   )))
 })
 
+test_that("a plot with only a selection keys its swatches and series (VP-193)", {
+  # select_point() keys the marks (default keys) without data_id / tooltip;
+  # its legend swatches and the marks' series membership follow, so a legend
+  # click reaches the series
+  p <- vplot(legend_df) |>
+    mark_point(x = wt, y = mpg, color = cyl) |>
+    select_point("s")
+  sw <- swatches_of(p)
+  expect_setequal(sw$key, paste0("legend:color:", levels(legend_df$cyl)))
+  el <- points_of(p)
+  el <- el[!is.na(el$key) & !startsWith(el$key, "legend:"), ]
+  expect_equal(nrow(el), nrow(legend_df))
+  expect_setequal(
+    vapply(el$meta, function(m) m[["legend"]] %||% NA_character_, ""),
+    paste0("color:", levels(legend_df$cyl))
+  )
+})
+
+test_that("a layer keyed by its conditions joins its legend's series (VP-193)", {
+  # a cell conditioning on a selection another cell declares: its marks and
+  # swatches are keyed by the condition alone, and carry their series, so a
+  # click on the collected legend reaches both cells
+  cs <- vplot(legend_df) |>
+    mark_point(x = wt, y = mpg, color = cyl) |>
+    select_point("s")
+  cp <- vplot(legend_df) |>
+    mark_point(x = wt, y = mpg, color = cyl, alpha = condition("s", 1, 0.2))
+  expect_true(vellumplot:::.spec_interactive(cp))
+  el <- model_of(hconcat(cs, cp))$elements
+  el <- el[!is.na(el$key) & startsWith(el$key, "cell-2:"), ]
+  expect_equal(nrow(el), nrow(legend_df))
+  expect_true(all(vapply(
+    el$meta,
+    function(m) !is.null(m[["legend"]]),
+    NA
+  )))
+})
+
 test_that("merged colour+shape legend swatches carry the colour series key (H32)", {
   # colour and shape mapped to the same discrete variable -> one merged guide.
   p <- vplot(legend_df) |>

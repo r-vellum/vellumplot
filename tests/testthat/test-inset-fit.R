@@ -4,7 +4,8 @@
 
 inset_panel <- function(x) {
   m <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
-  m[m$name == "panel-1-1", ]
+  # the inset's panel, named with its scope (VP-191)
+  m[m$name == "cell-1-inset-1-panel-1-1", ]
 }
 
 test_that("an aspect-locked plot declares its content box for scene_inset()", {
