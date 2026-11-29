@@ -437,6 +437,16 @@
   NULL to a non-zero length", and a numeric `x` drew zero-height bars without
   a word (VP-201).
 
+* Rows outside a discrete position scale's `limits`
+  (`scale_x_discrete(limits = c("a", "b"))`), a missing value included, are
+  now removed with the usual "Removed n rows containing missing values or
+  values outside the scale range" warning, and `spec_diagnose()` counts them
+  under `limits`. Before, they were dropped without a word and reported as
+  shown. They are removed before the stat, so a count bar does not count
+  them, and before the other scales are trained, so the `y` range leaves
+  them out too. This deliberately differs from ggplot2, which still trains
+  `y` on them and leaves room for points that are not drawn (VP-200).
+
 ## Documentation
 
 * The interactivity article says how inset keys are scoped and that legend

@@ -214,6 +214,19 @@ spec_fields <- function(data, n_examples = 3L) {
       shown_oob <- shown_oob | (o$out & !o$gone)
     }
   }
+  # Outside a discrete scale's limits: removed before the stat on the marks
+  # that draw rows, as the compile does (`.censored_position_rows()`, VP-200).
+  if (layer@mark %in% .NA_REMOVE_MARKS) {
+    for (a in axes) {
+      if (.has_discrete_limits(a$sc)) {
+        for (v in a$vals) {
+          if (!.is_continuous_position(v)) {
+            flag(.outside_discrete_limits(a$sc, v), "limits")
+          }
+        }
+      }
+    }
+  }
   attr(why, "shown_oob") <- shown_oob
   why
 }

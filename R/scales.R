@@ -274,8 +274,9 @@ NULL
 #'
 #' @param plot A [PlotSpec].
 #' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;
-#'   for discrete scales a character vector of levels (sets order / subset).
-#'   `NULL` trains from the data.
+#'   for discrete scales a character vector of levels (sets order / subset;
+#'   rows whose level is not listed are removed with a warning, before the
+#'   other scales are trained). `NULL` trains from the data.
 #' @param trans Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
@@ -524,6 +525,12 @@ scale_y_reverse <- function(plot, ...) {
 # counted into the "Removed n rows" warning, as for missing positions (see
 # `.missing_position_rows()`); only the marks that draw one element per row
 # drop them (a path keeps its gap).
+#
+# A discrete position scale with explicit `limits` drops the rows whose value
+# is not one of them (a missing value included) the same way, whatever its
+# `oob`: they have no place on the axis, and removing them before the stat
+# keeps them out of the other scales' ranges too (VP-200; ggplot2 still
+# trains the other scales on them).
 .censored_position_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)
@@ -533,6 +540,20 @@ scale_y_reverse <- function(plot, ...) {
   is_num <- function(v) is.numeric(v) || inherits(v, c("Date", "POSIXt"))
   for (axis in names(.DIAG_POS_CHANNELS)) {
     sc <- .scale_for(spec, axis)
+    if (.has_discrete_limits(sc)) {
+      chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
+      for (nm in chans) {
+        ch <- layer@encoding[[nm]]
+        if (isTRUE(ch@after)) {
+          next
+        }
+        v <- rlang::eval_tidy(ch@expr, data = data)
+        if (length(v) == n && !is_num(v)) {
+          out <- out | .outside_discrete_limits(sc, v)
+        }
+      }
+      next
+    }
     if (is.null(sc) || is.null(sc@oob) || identical(sc@oob, "keep")) {
       next
     }
@@ -553,6 +574,21 @@ scale_y_reverse <- function(plot, ...) {
     }
   }
   out
+}
+
+# Does position scale `sc` restrict a discrete axis to explicit `limits`? (A
+# continuous value on it is not a level, so the limits do not apply to it.)
+.has_discrete_limits <- function(sc) {
+  !is.null(sc) &&
+    identical(sc@type, "discrete") &&
+    is.character(sc@domain) &&
+    length(sc@domain) > 0L
+}
+
+# Per value of `v`: not one of the discrete scale's `limits` (a missing value
+# never is), so not drawn.
+.outside_discrete_limits <- function(sc, v) {
+  !(as.character(v) %in% sc@domain)
 }
 
 # Logical per row of `data`: is a continuous position of `layer` kept but not

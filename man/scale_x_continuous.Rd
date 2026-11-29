@@ -75,8 +75,9 @@ scale_y_discrete(
 \item{plot}{A \link{PlotSpec}.}
 
 \item{limits}{For continuous scales a numeric length-2 domain \code{c(min, max)};
-for discrete scales a character vector of levels (sets order / subset).
-\code{NULL} trains from the data.}
+for discrete scales a character vector of levels (sets order / subset;
+rows whose level is not listed are removed with a warning, before the
+other scales are trained). \code{NULL} trains from the data.}
 
 \item{trans}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
 \code{"symlog"} (symmetric log --- linear through zero, logarithmic in the tails,
