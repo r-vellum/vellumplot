@@ -75,7 +75,7 @@ scale_y_discrete(
 \item{plot}{A \link{PlotSpec}.}
 
 \item{limits}{For continuous scales a numeric length-2 domain \code{c(min, max)};
-for discrete scales a character vector of levels (sets order / subset;
+for discrete scales a vector of levels, matched as text (sets order / subset;
 rows whose level is not listed are removed with a warning, before the
 other scales are trained; a line or area keeps such a row as a gap). \code{NULL}
 trains from the data.}
@@ -133,8 +133,11 @@ Declare a position scale to override the trained default. \code{scale_x_continuo
 let you set the level order via \code{limits}. A numeric column on an axis with a
 discrete scale is drawn as categories (one band per value, in numeric
 order), so \code{scale_x_discrete(limits = c("4", "6"))} on a numeric \code{cyl} shows
-just those two bands; a statistic that reads the column as numbers (a
-histogram's \code{x}) keeps it numeric.
+just those two bands, and a labelling function gets the values as numbers.
+This needs every layer on the axis to draw categories (points, bars, lines,
+areas, boxplots, ...): a layer that reads the column as numbers (a
+histogram's or a smooth's \code{x}) or draws its own geometry from it (a
+polygon) keeps the whole axis continuous.
 
 \code{scale_x_log10()}, \code{scale_x_sqrt()} and \code{scale_x_reverse()} (and their \code{y}
 forms) are shortcuts for \code{scale_x_continuous(trans = "log10")} and so on,

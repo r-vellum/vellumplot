@@ -26,6 +26,7 @@ NULL
   conditions <- list()
   # numeric positions drawn as categories (`.mark_discrete_positions()`)
   as_disc <- attr(layer, "vp_discrete_pos")
+  disc_numbers <- character(0)
   for (nm in names(layer@encoding)) {
     ch <- layer@encoding[[nm]]
     if (isTRUE(ch@after)) {
@@ -42,6 +43,7 @@ NULL
       v <- rlang::eval_tidy(ch@expr, data = data)
       if (nm %in% as_disc && is.numeric(v)) {
         v <- .as_discrete_numbers(v)
+        disc_numbers <- c(disc_numbers, nm)
       }
       values[[nm]] <- v
       types[[nm]] <- if (nzchar(ch@type)) ch@type else .infer_type(v)
@@ -303,6 +305,8 @@ NULL
     mark = layer@mark,
     values = values,
     types = types,
+    # channels whose numbers became categories, for the axis labeller
+    discrete_numbers = disc_numbers,
     after = after,
     params = layer@params,
     n = n,

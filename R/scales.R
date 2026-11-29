@@ -273,12 +273,15 @@ NULL
 #' let you set the level order via `limits`. A numeric column on an axis with a
 #' discrete scale is drawn as categories (one band per value, in numeric
 #' order), so `scale_x_discrete(limits = c("4", "6"))` on a numeric `cyl` shows
-#' just those two bands; a statistic that reads the column as numbers (a
-#' histogram's `x`) keeps it numeric.
+#' just those two bands, and a labelling function gets the values as numbers.
+#' This needs every layer on the axis to draw categories (points, bars, lines,
+#' areas, boxplots, ...): a layer that reads the column as numbers (a
+#' histogram's or a smooth's `x`) or draws its own geometry from it (a
+#' polygon) keeps the whole axis continuous.
 #'
 #' @param plot A [PlotSpec].
 #' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;
-#'   for discrete scales a character vector of levels (sets order / subset;
+#'   for discrete scales a vector of levels, matched as text (sets order / subset;
 #'   rows whose level is not listed are removed with a warning, before the
 #'   other scales are trained; a line or area keeps such a row as a gap). `NULL`
 #'   trains from the data.
@@ -471,6 +474,11 @@ scale_y_reverse <- function(plot, ...) {
   if (!is.logical(drop) || length(drop) != 1L || is.na(drop)) {
     cli::cli_abort("{.arg drop} must be {.code TRUE} or {.code FALSE}.")
   }
+  # Levels are matched as text, so `limits = c(4, 6)` (or a factor) names the
+  # levels "4" and "6" (VP-212 review).
+  if (!is.null(limits) && !is.function(limits)) {
+    limits <- as.character(limits)
+  }
   if (
     !is.null(labels) &&
       !is.function(labels) &&
@@ -638,25 +646,56 @@ scale_y_reverse <- function(plot, ...) {
 }
 
 # The position channels of `layer` whose numbers are drawn as categories: on
-# an axis with an explicit discrete scale (`scale_x_discrete()`), a numeric
+# an axis whose numbers are categories (`.discrete_numeric_axis()`), a numeric
 # column is a set of levels (ordered numerically), not a continuous range
-# (VP-212). Only on the marks that draw rows or paths, and not for a channel
-# its stat reads as numbers (a histogram's `x`).
+# (VP-212).
 .discrete_position_channels <- function(spec, layer) {
-  if (!layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS)) {
-    return(character(0))
-  }
-  stat_in <- .STAT_FINITE_INPUTS[[layer@stat]]
   out <- character(0)
   for (axis in names(.DIAG_POS_CHANNELS)) {
-    sc <- .scale_for(spec, axis)
-    if (is.null(sc) || !identical(sc@type, "discrete")) {
-      next
+    if (.discrete_numeric_axis(spec, axis)) {
+      out <- c(out, .layer_axis_channels(layer, axis))
     }
-    chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
-    out <- c(out, setdiff(chans, stat_in))
   }
   out
+}
+
+# The per-row data channels (not `after_stat()`) `layer` maps on `axis`.
+.layer_axis_channels <- function(layer, axis) {
+  chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
+  chans[
+    !vapply(
+      chans,
+      function(nm) isTRUE(layer@encoding[[nm]]@after),
+      logical(1)
+    )
+  ]
+}
+
+# Are the numbers on position `axis` drawn as categories? Only under an
+# explicit discrete scale (`scale_x_discrete()`), and only when every layer
+# mapping the axis can draw categories: a mark that draws rows or paths
+# (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`) whose stat does not read the channel
+# as numbers. The axis is shared, so one layer that needs numbers (a
+# histogram's or a smooth's `x`, a polygon's vertices) keeps the whole axis
+# continuous, as before.
+.discrete_numeric_axis <- function(spec, axis) {
+  sc <- .scale_for(spec, axis)
+  if (is.null(sc) || !identical(sc@type, "discrete")) {
+    return(FALSE)
+  }
+  for (layer in spec@layers) {
+    chans <- .layer_axis_channels(layer, axis)
+    if (!length(chans)) {
+      next
+    }
+    if (
+      !layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS) ||
+        any(chans %in% .STAT_FINITE_INPUTS[[layer@stat]])
+    ) {
+      return(FALSE)
+    }
+  }
+  TRUE
 }
 
 # `layer` marked with its `.discrete_position_channels()`, which

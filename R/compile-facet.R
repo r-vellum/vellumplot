@@ -629,21 +629,30 @@ NULL
     return(invisible())
   }
   n_miss <- n - n_cens - n_nonfinite - n_breaks
-  # ggplot2's wording names missing values beside censored ones
-  what <- c(
-    if (n_nonfinite > 0L && n_miss > 0L && n_cens == 0L) {
-      "missing or non-finite values"
-    } else if (n_nonfinite > 0L) {
-      "non-finite values"
-    },
-    if (n_cens > 0L) {
-      "missing values or values outside the scale range"
-    } else if (n_miss > 0L && n_nonfinite == 0L) {
-      "missing values"
-    },
-    if (n_breaks > 0L) "values outside the bin breaks"
+  # "missing" is named beside censored values, in ggplot2's wording
+  # ("missing values or values outside the scale range").
+  kinds <- c(
+    if (n_miss > 0L || n_cens > 0L) "missing",
+    if (n_nonfinite > 0L) "non-finite"
   )
-  what <- paste(what, collapse = " or ")
+  outside <- c(
+    if (n_cens > 0L) "the scale range",
+    if (n_breaks > 0L) "the bin breaks"
+  )
+  parts <- c(
+    if (length(kinds)) paste(paste(kinds, collapse = " or "), "values"),
+    if (length(outside)) {
+      paste("values outside", paste(outside, collapse = " or "))
+    }
+  )
+  what <- paste(
+    parts,
+    collapse = if (length(kinds) > 1L || length(outside) > 1L) {
+      ", or "
+    } else {
+      " or "
+    }
+  )
   cli::cli_warn(
     "Removed {n} row{?s} containing {what} (layer {i}, {.fn mark_{mark}}).",
     class = c(

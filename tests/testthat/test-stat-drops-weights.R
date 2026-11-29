@@ -233,3 +233,214 @@ test_that("a missing weight counts as 0 and weight stays out of scales", {
     "must be numeric"
   )
 })
+
+# Review follow-ups -----------------------------------------------------------
+
+test_that("one layer that needs numbers keeps the shared axis continuous", {
+  p <- vplot(mtcars) |>
+    mark_point(x = cyl, y = mpg) |>
+    mark_smooth(x = cyl, y = mpg, method = "lm") |>
+    scale_x_discrete()
+  b <- vellumplot:::.build_panels(p)
+  expect_identical(b$scales$x$type, "continuous")
+  expect_true(is.numeric(b$panels[[1]]$resolved[[1]]$values$x))
+
+  p <- vplot(mtcars) |>
+    mark_histogram(x = cyl) |>
+    mark_point(x = cyl, y = 1) |>
+    scale_x_discrete()
+  b <- vellumplot:::.build_panels(p)
+  expect_identical(b$scales$x$type, "continuous")
+
+  # a polygon draws its own geometry from the numbers
+  d <- data.frame(x = c(1, 2, 3), y = c(1, 3, 1))
+  for (p in list(
+    vplot(d) |> mark_polygon(x = x, y = y) |> scale_x_discrete(),
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      mark_polygon(x = x, y = y) |>
+      scale_x_discrete()
+  )) {
+    expect_identical(vellumplot:::.build_panels(p)$scales$x$type, "continuous")
+  }
+
+  # every layer can take categories: discrete
+  p <- vplot(mtcars) |>
+    mark_point(x = cyl, y = mpg) |>
+    mark_line(x = cyl, y = mpg) |>
+    scale_x_discrete()
+  expect_identical(vellumplot:::.build_panels(p)$scales$x$type, "discrete")
+})
+
+test_that("numeric discrete limits name levels as text", {
+  p <- vplot(mtcars) |>
+    mark_point(x = cyl, y = mpg) |>
+    scale_x_discrete(limits = c(4, 6))
+  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  expect_identical(b$scales$x$labels, c("4", "6"))
+  expect_match(w, "Removed 14 rows", fixed = TRUE)
+  expect_identical(spec_diagnose(p)$report$limits, 14L)
+  # a factor column too
+  p <- vplot(transform(mtcars, f = factor(cyl))) |>
+    mark_point(x = f, y = mpg) |>
+    scale_x_discrete(limits = c(4, 6))
+  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  expect_identical(b$scales$x$labels, c("4", "6"))
+  expect_match(w, "Removed 14 rows", fixed = TRUE)
+})
+
+test_that("a labelling function gets numeric levels as numbers", {
+  d <- data.frame(x = c(0.1, 0.25, NA), y = 1:3)
+  p <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    scale_x_discrete(labels = scales::label_percent())
+  b <- vellumplot:::.build_panels(p)
+  expect_identical(b$scales$x$labels, c("10%", "25%", "NA"))
+  # text levels still reach it as text
+  p <- vplot(data.frame(x = c("a", "b"), y = 1:2)) |>
+    mark_point(x = x, y = y) |>
+    scale_x_discrete(labels = toupper)
+  expect_identical(vellumplot:::.build_panels(p)$scales$x$labels, c("A", "B"))
+})
+
+test_that("weights are validated", {
+  d <- data.frame(
+    x = c(1, 2, 3, 4),
+    w = c(1, Inf, 1, 1),
+    g = c("a", "a", "b", "b")
+  )
+  expect_error(
+    vellumplot:::.build_panels(vplot(d) |> mark_histogram(x = x, weight = w)),
+    "`mark_histogram\\(\\)`: weight must be finite"
+  )
+  d$w <- c(1, NaN, 1, 1)
+  expect_error(
+    vellumplot:::.build_panels(vplot(d) |> mark_bar(x = g, weight = w)),
+    "must be finite"
+  )
+  d$w <- c(1, -1, 1, 1)
+  w <- collect_warnings(
+    b <- vellumplot:::.build_panels(vplot(d) |> mark_density(x = x, weight = w))
+  )
+  expect_match(w, "needs non-negative weight", all = FALSE)
+  expect_length(b$panels[[1]]$resolved[[1]]$values$y, 0L)
+  d$w <- c(0, 0, 1, 1)
+  w <- collect_warnings(vellumplot:::.build_panels(
+    vplot(d) |> mark_density(x = x, weight = w, fill = g)
+  ))
+  expect_match(w, "Skipping a: its weights sum to 0", all = FALSE)
+  d$w <- 0
+  w <- collect_warnings(vellumplot:::.build_panels(
+    vplot(d) |> mark_density(x = x, weight = w)
+  ))
+  expect_match(w, "the weights sum to 0", all = FALSE)
+})
+
+test_that("a weighted count works with after_stat()", {
+  d <- data.frame(w = c(5, 1, 2), g = c("a", "b", "c"))
+  b <- vellumplot:::.build_panels(
+    vplot(d) |> mark_bar(x = g, weight = w, y = after_stat(prop))
+  )
+  expect_equal(b$panels[[1]]$resolved[[1]]$values$y, c(5, 1, 2) / 8)
+})
+
+test_that("the merged warning reads naturally for every mix of reasons", {
+  msg <- function(...) {
+    tryCatch(
+      vellumplot:::.warn_removed_rows(..., i = 1L, mark = "histogram"),
+      warning = conditionMessage
+    )
+  }
+  expect_match(msg(2L, 0L), "containing missing values (", fixed = TRUE)
+  expect_match(
+    msg(2L, 1L),
+    "containing missing values or values outside the scale range (",
+    fixed = TRUE
+  )
+  expect_match(
+    msg(3L, 1L, n_nonfinite = 1L),
+    "containing missing or non-finite values, or values outside the scale range (",
+    fixed = TRUE
+  )
+  expect_match(
+    msg(2L, 0L, n_nonfinite = 1L, n_breaks = 1L),
+    "containing non-finite values or values outside the bin breaks (",
+    fixed = TRUE
+  )
+  expect_match(
+    msg(2L, 1L, n_breaks = 1L),
+    "containing missing values, or values outside the scale range or the bin breaks (",
+    fixed = TRUE
+  )
+})
+
+test_that("an animation sums the merged counts per layer", {
+  d <- data.frame(
+    x = c(0, 0, NA, Inf, 1:16),
+    t = rep(1:4, 5)
+  )
+  p <- vplot(d) |>
+    mark_histogram(x = x, breaks = c(2, 5, 10)) |>
+    transition_states(t)
+  w <- character()
+  cls <- list()
+  withCallingHandlers(
+    animate(p, nframes = 4),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      cls[[length(cls) + 1L]] <<- c
+      invokeRestart("muffleWarning")
+    }
+  )
+  rr <- Filter(function(c) inherits(c, "vellumplot_missing_rows"), cls)
+  expect_length(rr, 1L)
+  expect_identical(rr[[1]]$n_nonfinite, 1L)
+  expect_identical(rr[[1]]$n_rows, 11L)
+  expect_identical(rr[[1]]$n_breaks, 9L)
+  expect_match(
+    conditionMessage(rr[[1]]),
+    "missing or non-finite values, or values outside the bin breaks",
+    fixed = TRUE
+  )
+  tl <- vellumplot:::.removed_rows_tally()
+  tl$collect(vellumplot:::.warn_removed_rows(
+    5L,
+    1L,
+    1L,
+    "histogram",
+    n_nonfinite = 2L,
+    n_breaks = 1L
+  ))
+  tot <- tl$totals(function(i) sum)[["1"]]
+  expect_identical(tot$nonfinite, 2L)
+  expect_identical(tot$breaks, 1L)
+})
+
+test_that("an empty log axis works with free-scale facets", {
+  f <- data.frame(x = c(0, 0, 10, 100, 1000), g = c("a", "a", "b", "b", "b"))
+  p <- vplot(f) |>
+    mark_histogram(x = x) |>
+    scale_x_log10() |>
+    facet_wrap(~g, scales = "free_x")
+  b <- suppressWarnings(vellumplot:::.build_panels(p))
+  doms <- lapply(b$panels, function(P) P$x_sc$domain)
+  expect_true(all(is.finite(unlist(doms))))
+  expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
+  # a single value on a log axis spans one decade around it
+  p <- vplot(data.frame(x = 100, y = 1)) |>
+    mark_point(x = x, y = y) |>
+    scale_x_log10()
+  expect_equal(
+    vellumplot:::.build_panels(p)$scales$x$data_range,
+    10^c(1.5, 2.5)
+  )
+})
+
+test_that("the placeholder fallback returns data units", {
+  tr <- list(
+    transform = function(x) exp(x),
+    inverse = function(x) log(x)
+  )
+  r <- vellumplot:::.placeholder_range(c(800, 800), tr)
+  expect_equal(r, suppressWarnings(log(c(-0.5, 0.5))))
+})

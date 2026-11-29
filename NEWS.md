@@ -7,8 +7,14 @@
   shows the bands 4 and 6 and removes the other rows with the "Removed n
   rows" warning, where it drew a continuous axis labelled 4.0 to 6.0.
   `scale_x_discrete()` alone gives one band per value, in numeric order, and
-  a missing value its "NA" band. A statistic that reads the column as numbers
-  (a histogram's `x`) keeps it numeric (VP-212).
+  a missing value its "NA" band; a labelling function gets the values as
+  numbers, so `labels = scales::label_percent()` works as in ggplot2. This
+  applies when every layer on the axis can draw categories (points, bars,
+  lines, areas, boxplots, ...). The axis is shared, so a layer that reads the
+  column as numbers (a histogram's or a smooth's `x`) or draws its own
+  geometry from it (a polygon) keeps the whole axis continuous, as before.
+  Numeric `limits` (`limits = c(4, 6)`) now name the levels "4" and "6"
+  instead of hiding every row silently (VP-212).
 
 * Graph keys no longer contain the control character U+0001, which XML does
   not allow: the static SVG of an interactive graph (with `mark_edges()` or
@@ -118,7 +124,9 @@
 * `weight` is now respected by `mark_histogram()`, `mark_freqpoly()`,
   `mark_bar()`'s count and `mark_density()`, as in ggplot2: each row counts
   its weight (a missing weight counts as 0), and a density normalises each
-  group's weights to sum to 1. Before, the weight was ignored, so
+  group's weights to sum to 1. An infinite or `NaN` weight is an error; a
+  density with a negative weight is dropped with a warning, as ggplot2's
+  fails, and a group whose weights sum to 0 is skipped with a message. Before, the weight was ignored, so
   `weight = n` gave counts of rows. A weight feeds the statistic only: it
   trains no scale and draws no legend (VP-215).
 
@@ -134,10 +142,13 @@
   `vellumplot_nonfinite_rows` (alongside `vellumplot_missing_rows`) and now
   names the layer (VP-213).
 
-* A log (or sqrt) axis with no value it can show, or a single value below
-  0.5, now draws an empty or one-unit panel instead of aborting with "Range
-  -0.5 and 0.5 is not valid": the placeholder range is built in the
-  transform's space (VP-210).
+* The window of an axis with no range to train (no value it can show, or a
+  single value) is now one unit wide in the transform's space instead of in
+  data units. A log or sqrt axis with no value it can show, or a single
+  value below 0.5, draws an empty panel instead of aborting with "Range -0.5
+  and 0.5 is not valid", and every single-value log, sqrt or symlog axis
+  changes: one value of 100 on a log axis spans 10^1.5 to 10^2.5 (was 99.5 to
+  100.5). Linear, reversed and date axes are unchanged (VP-210).
 
 * Lines, paths, steps and areas now remove rows outside a discrete axis's
   `limits` the way points and bars do: the rows count into the "Removed n

@@ -825,14 +825,31 @@ NULL
   if (is.null(w)) {
     return(NULL)
   }
+  # the constructor to name: a bar counts under the identity stat
+  fn <- if (L$stat %in% names(.STAT_FN)) {
+    .stat_fn(L, L$stat)
+  } else {
+    paste0("mark_", L$mark)
+  }
   if (!is.numeric(w) && !is.logical(w)) {
     cli::cli_abort(
-      "{.field weight} must be numeric, not {.obj_type_friendly {w}}.",
+      "{.fn {fn}}: {.field weight} must be numeric, not {.obj_type_friendly {w}}.",
+      call = NULL
+    )
+  }
+  w <- as.numeric(w)
+  if (any(is.nan(w) | is.infinite(w))) {
+    cli::cli_abort(
+      c(
+        "{.fn {fn}}: {.field weight} must be finite.",
+        x = "It has {sum(is.nan(w) | is.infinite(w))} infinite or NaN value{?s}.",
+        i = "A missing weight ({.code NA}) counts as 0."
+      ),
       call = NULL
     )
   }
   n <- L$n %||% max(0L, lengths(L$values))
-  w <- rep_len(as.numeric(w), n)
+  w <- rep_len(w, n)
   w[is.na(w)] <- 0
   if (!is.null(keep)) {
     w <- w[keep]
@@ -1817,6 +1834,19 @@ NULL
   trim <- isTRUE(L$stat_params$trim)
   layer_rng <- .finite_range(x)
   w <- .stat_weights(L)
+  if (!is.null(w)) {
+    # As ggplot2, whose density fails ("Computation failed") on them.
+    if (any(w < 0)) {
+      return(.stat_drop_layer(
+        "{.fn mark_density} needs non-negative {.field weight}s."
+      ))
+    }
+    if (is.null(.group_key(L)) && sum(w[is.finite(x)]) <= 0) {
+      return(.stat_drop_layer(
+        "{.fn mark_density}: the {.field weight}s sum to 0."
+      ))
+    }
+  }
   .per_group(
     L,
     length(x),
@@ -1840,6 +1870,9 @@ NULL
         # up front so `density()` does not warn that it ignores the weights.
         wi <- w[idx][fin]
         if (sum(wi) <= 0) {
+          cli::cli_warn(
+            "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({.fn mark_density})."
+          )
           return(NULL)
         }
         stats::density(

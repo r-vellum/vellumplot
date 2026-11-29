@@ -1110,7 +1110,8 @@ NULL
       return(tr$inverse(tc + off))
     }
   }
-  tc + c(-0.5, 0.5)
+  # no window round-trips: the plain one, mapped back to data units
+  suppressWarnings(tr$inverse(tc + c(-0.5, 0.5)))
 }
 
 # A discrete (band) position scale: levels map to integer positions 1..k, each
@@ -1203,6 +1204,16 @@ NULL
     return(levs)
   }
   if (is.function(ul)) {
+    # levels from a numeric column (VP-212) reach the function as numbers, so
+    # `scales::label_percent()` works as in ggplot2; the "NA" level keeps its
+    # text
+    if (isTRUE(attr(scalespec, "vp_numeric_levels"))) {
+      num <- suppressWarnings(as.numeric(levs))
+      out <- levs
+      ok <- !is.na(num)
+      out[ok] <- as.character(ul(num[ok]))
+      return(out)
+    }
     return(as.character(ul(levs)))
   }
   if (!is.null(names(ul))) {
@@ -2396,6 +2407,19 @@ NULL
   fit_ctx = NULL
 ) {
   scalespec <- .scale_for(spec, aes)
+  # A labelling function on numbers drawn as categories gets the numbers, as
+  # in ggplot2 (`.discrete_axis_labels()`).
+  if (
+    !is.null(scalespec) &&
+      is.function(scalespec@labels) &&
+      any(vapply(
+        resolved,
+        function(L) any(L$discrete_numbers %in% .DIAG_POS_CHANNELS[[aes]]),
+        logical(1)
+      ))
+  ) {
+    attr(scalespec, "vp_numeric_levels") <- TRUE
+  }
   fit <- .axis_label_fit(spec, aes, fit_ctx)
   sc <- .train_position(aes, values, scalespec, title, include_zero, lim, fit)
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a
