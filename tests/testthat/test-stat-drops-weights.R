@@ -24,7 +24,10 @@ test_that("path marks drop rows outside discrete limits and count them", {
       scale_x_discrete(limits = c("a", "b"))
     w <- collect_warnings(b <- vellumplot:::.build_panels(p))
     expect_length(w, 1L)
-    expect_match(w, "Removed 1 row containing missing values or values outside the scale range")
+    expect_match(
+      w,
+      "Removed 1 row containing missing values or values outside the scale range"
+    )
     # the row outside the limits trains no y range
     expect_lt(max(b$scales$y$domain), 10)
     rep <- spec_diagnose(p)$report
