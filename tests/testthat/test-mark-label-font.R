@@ -60,7 +60,9 @@ test_that("chord label room is measured in the theme font", {
   ext <- function(font) {
     assign("text_font", font, envir = vellumplot:::.mark_ctx)
     on.exit(assign("text_font", NULL, envir = vellumplot:::.mark_ctx))
-    vellumplot:::.chord_extent(unique(wide$from), TRUE)
+    # (on a known page side: `.mark_ctx$page` is whatever the last compile
+    # left, a sparkline's few mm in a previous test file)
+    vellumplot:::.chord_extent(unique(wide$from), TRUE, side_mm = 6 * 25.4)
   }
   w_plain <- vellumplot:::.el_strwidth("A rather long node name", NULL, 8)
   w_bold <- vellumplot:::.el_strwidth(
