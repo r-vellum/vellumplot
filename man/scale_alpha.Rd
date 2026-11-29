@@ -14,7 +14,8 @@ scale_alpha(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_alpha_continuous(
@@ -23,7 +24,8 @@ scale_alpha_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_alpha_manual(
@@ -76,11 +78,13 @@ no opacity, so the mark is not drawn), \code{"squish"} (the opacity of the
 nearest limit), \code{"keep"} (extrapolated past the range), or a
 \verb{function(x, range)}. \code{NULL} (default) keeps them.}
 
+\item{labels}{Legend labels, or \code{NULL}: a vector (one per break) or a
+labelling function of the breaks, such as \code{\link[scales:label_percent]{scales::label_percent()}}.
+For the discrete forms, one label per key, a vector named by level, or
+a function of the levels.}
+
 \item{values}{For \code{scale_alpha_manual()}, opacities in \verb{[0, 1]}, one per
 level (or named by level).}
-
-\item{labels}{For the discrete forms, legend labels (one per key, a vector
-named by level, or a function), or \code{NULL}.}
 
 \item{na.value}{For the discrete forms, the opacity drawn for missing
 values, or \code{NULL} to drop them.}

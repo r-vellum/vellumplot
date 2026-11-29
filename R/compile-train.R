@@ -34,7 +34,7 @@ NULL
     if (!length(breaks)) {
       return(character(0))
     }
-    user_labels <- user_labels(breaks)
+    user_labels <- .blank_na(user_labels(breaks))
   }
   if (length(user_labels) != length(breaks)) {
     cli::cli_abort(
@@ -46,10 +46,40 @@ NULL
       call = call
     )
   }
-  if (.is_rich_list(user_labels)) {
-    return(.as_rich_list(user_labels))
+  .label_values(user_labels)
+}
+
+# Normalise labels already matched to their breaks: plotmath (an expression or
+# a list of calls, as scales::label_math() and parse() give) is typeset
+# (VP-218); a list holding rich labels stays a list (`.as_rich_list()`);
+# anything else becomes a character vector. A missing label is blank, as
+# ggplot2 draws it.
+.label_values <- function(x) {
+  if (is.expression(x) || .is_language_list(x)) {
+    x <- .expression_labels(x)
   }
-  as.character(user_labels)
+  if (.is_rich_list(x)) {
+    return(.as_rich_list(x))
+  }
+  if (is.list(x)) {
+    x <- vapply(x, function(l) as.character(l)[1], character(1))
+  }
+  x <- as.character(x)
+  x[is.na(x)] <- ""
+  x
+}
+
+# A labelling function's output with its missing labels blank, as ggplot2
+# draws them (a factor is read as its labels).
+.blank_na <- function(x) {
+  if (is.factor(x)) {
+    x <- as.character(x)
+  }
+  if (is.atomic(x) && anyNA(x)) {
+    x <- as.character(x)
+    x[is.na(x)] <- ""
+  }
+  x
 }
 
 # A list of labels with at least one rich (md() / tex()) label in it, as
@@ -67,7 +97,11 @@ NULL
 # `$` is read), so `"b*c*"` beside a tex() label stays "b*c*".
 .as_rich_list <- function(x) {
   lapply(unname(x), function(l) {
-    if (.is_rich(l)) l else as.character(l)[1]
+    if (.is_rich(l)) {
+      return(l)
+    }
+    l <- as.character(l)[1]
+    if (is.na(l)) "" else l
   })
 }
 
@@ -1209,18 +1243,17 @@ NULL
     # text
     if (isTRUE(attr(scalespec, "vp_numeric_levels"))) {
       num <- suppressWarnings(as.numeric(levs))
-      out <- levs
       ok <- !is.na(num)
-      out[ok] <- as.character(ul(num[ok]))
-      return(out)
+      lab <- .label_values(.blank_na(ul(num[ok])))
+      return(.splice_labels(levs, ok, lab))
     }
-    return(as.character(ul(levs)))
+    return(.label_values(.blank_na(ul(levs))))
   }
   if (!is.null(names(ul))) {
-    out <- levs
     hit <- levs %in% names(ul)
-    out[hit] <- as.character(ul[levs[hit]])
-    return(out)
+    vals <- .label_values(ul)
+    names(vals) <- names(ul)
+    return(.splice_labels(levs, hit, unname(vals[levs[hit]])))
   }
   ub <- if (!is.null(scalespec)) scalespec@breaks else NULL
   ticked <- if (!is.null(ub)) {
@@ -1229,8 +1262,19 @@ NULL
     rep(TRUE, length(levs))
   }
   lab <- .match_labels(ul, levs[ticked], aesthetic)
+  .splice_labels(levs, ticked, lab)
+}
+
+# The levels with the labels `lab` put in place of those at `hit`; a list
+# (rich labels) when `lab` is one.
+.splice_labels <- function(levs, hit, lab) {
+  if (is.list(lab)) {
+    out <- as.list(levs)
+    out[hit] <- lab
+    return(.as_rich_list(out))
+  }
   out <- levs
-  out[ticked] <- lab
+  out[hit] <- lab
   out
 }
 
@@ -1410,8 +1454,8 @@ NULL
       out[!is.finite(x)] <- na_value
       out
     }
-    labels <- .match_labels(user_labels, seq_len(k), aes, fn = FALSE) %||%
-      .interval_labels(brks, right = right)
+    bl <- .binned_labels(user_labels, brks, aes, right, user_breaks)
+    labels <- bl$labels
     trained_scale(
       aes,
       "binned",
@@ -1420,6 +1464,7 @@ NULL
       breaks = brks,
       levels = labels,
       labels = labels,
+      bin_labels = bl$bin_labels,
       colors = cols,
       na = has_na,
       na_value = na_value,

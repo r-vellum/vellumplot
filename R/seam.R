@@ -40,7 +40,7 @@ NULL
     native_lo = sc$domain[1],
     native_hi = sc$domain[2],
     breaks = as.numeric(sc$breaks),
-    labels = as.character(sc$labels),
+    labels = .label_text(sc$labels),
     discrete = isTRUE(sc$discrete),
     band_width = sc$band_width,
     time_unit = sc$time_unit,
@@ -61,7 +61,7 @@ NULL
   if (!is.null(sc$levels)) {
     return(as.character(sc$levels))
   }
-  labs <- as.character(sc$labels)
+  labs <- .label_text(sc$labels)
   if (is.function(sc$map) && length(labs)) {
     pos <- suppressWarnings(sc$map(labs))
     if (identical(as.numeric(pos), as.numeric(seq_along(labs)))) {

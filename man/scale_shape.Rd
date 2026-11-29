@@ -70,7 +70,8 @@ by name.}
 all of them.}
 
 \item{labels}{Legend labels: one per shown level, a vector named by level,
-or a function of the levels; \code{NULL} keeps the levels.}
+or a function of the levels; \code{NULL} keeps the levels. A plotmath
+\code{\link[=expression]{expression()}} is typeset as math.}
 
 \item{limits}{The levels the scale covers (a character vector), or \code{NULL}
 for the levels in the data. Data outside \code{limits} draws as \code{na.value}.}

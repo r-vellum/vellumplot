@@ -152,11 +152,11 @@ test_that("a labels function is applied to the break values (VP-202)", {
     panels(base |> scale_x_continuous(labels = function(b) "a")),
     "one entry per break"
   )
-  # binned legends label classes, not values: a function is refused clearly
-  expect_error(
-    panels(base |> scale_color_binned(labels = function(b) b)),
-    "not a function"
-  )
+  # binned legends apply a function to the class boundaries (VP-216)
+  bl <- panels(
+    base |> scale_color_binned(labels = function(b) paste0(b, "u"))
+  )$scales$color
+  expect_true(all(grepl("^[[(]\\S+u, \\S+u[])]$", bl$labels)))
 })
 
 # --- F-10: oob ------------------------------------------------------------

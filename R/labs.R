@@ -144,6 +144,38 @@ labs <- function(
   out
 }
 
+# Scale labels given as plotmath, one per break: an `expression()` (what
+# `scales::label_math()` and `parse()` return) or a list of quoted calls. Each
+# element is typeset through [plotmath()] (`^`, `[]`, `*`, `%*%`, Greek letters,
+# `paste()`, ...) with its plain-text reading for text-only outputs; one that
+# plotmath() cannot typeset falls back to its deparsed text, and a number or
+# string stays plain text (VP-218). Returns a list of labels.
+.expression_labels <- function(x) {
+  lapply(seq_along(x), function(i) {
+    e <- x[[i]]
+    if (is.null(e) || (is.atomic(e) && !is.language(e))) {
+      return(paste(as.character(e), collapse = ""))
+    }
+    tryCatch(
+      {
+        out <- vellum::plotmath(as.expression(list(e)))
+        out@text <- .plotmath_plain(e)
+        out
+      },
+      error = function(cnd) paste(deparse(e), collapse = "")
+    )
+  })
+}
+
+# A list holding at least one quoted call or symbol (and no rich label): a
+# label list to typeset as plotmath.
+.is_language_list <- function(x) {
+  is.list(x) &&
+    !is.data.frame(x) &&
+    any(vapply(x, is.language, logical(1))) &&
+    !any(vapply(x, .is_rich, logical(1)))
+}
+
 # A guide spec (`guide_legend()`, `guide_axis()`, ...) with its `title` read
 # through `.math_label()`; any other guide (`"none"`, NULL) as it is.
 .guide_math_title <- function(guide, call = rlang::caller_env()) {
@@ -251,7 +283,8 @@ labs <- function(
 # letter names become the letters, `paste()` / `*` join their parts, `list()`
 # separates them with commas, a superscript keeps `^`, a subscript becomes
 # `_`, styling functions (`bold()`, `italic()`, `hat()`, ...) drop out, and an
-# operator keeps its symbol. `alpha^2` reads "\u03b1^2", `beta[i]` "\u03b2_i".
+# operator keeps its symbol (`%*%` reads as a times sign). `alpha^2` reads
+# "\u03b1^2", `beta[i]` "\u03b2_i".
 .plotmath_plain <- function(e) {
   greek <- .GREEK_PLAIN
   walk <- function(e) {
@@ -284,6 +317,9 @@ labs <- function(
     }
     if (identical(fn, "~") && length(args) == 2L) {
       return(paste(args[[1]], args[[2]]))
+    }
+    if (identical(fn, "%*%") && length(args) == 2L) {
+      return(paste0(args[[1]], "\u00d7", args[[2]]))
     }
     if (length(args) == 2L && grepl("^[^A-Za-z.]", fn)) {
       return(paste(args[[1]], if (fn == "==") "=" else fn, args[[2]]))

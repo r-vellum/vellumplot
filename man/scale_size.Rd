@@ -17,10 +17,18 @@ scale_size(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
-scale_size_area(plot, max_size = 6, limits = NULL, breaks = NULL, name = NULL)
+scale_size_area(
+  plot,
+  max_size = 6,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  labels = NULL
+)
 
 scale_size_continuous(
   plot,
@@ -28,7 +36,8 @@ scale_size_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_radius(
@@ -37,7 +46,8 @@ scale_radius(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 )
 
 scale_size_binned(
@@ -100,12 +110,13 @@ no size, so the mark is not drawn), \code{"squish"} (the size of the
 nearest limit), \code{"keep"} (extrapolated past the range), or a
 \verb{function(x, range)}. \code{NULL} (default) keeps them.}
 
+\item{labels}{Legend labels, or \code{NULL}: a vector (one per break) or a
+labelling function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}. For
+\code{scale_size_binned()} a function is applied to the class boundaries;
+for the discrete forms, one label per key or a function of the levels.}
+
 \item{max_size}{For \code{scale_size_area()}, the point size (mm) of the largest
 value.}
-
-\item{labels}{Legend labels, or \code{NULL}: for \code{scale_size_binned()} one per
-class (a vector, not a function); for the discrete forms one per key or a
-function of the levels.}
 
 \item{n.breaks}{For \code{scale_size_binned()}, the approximate number of class
 boundaries (default 5) when \code{breaks} is \code{NULL}.}

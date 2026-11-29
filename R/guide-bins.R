@@ -79,14 +79,20 @@ guide_bins <- function(
     ))
     return(trained)
   }
-  brks <- sort(as.numeric(brks))
+  ord <- order(as.numeric(brks))
+  brks <- as.numeric(brks)[ord]
+  labs <- if (length(trained$bin_labels) == length(brks)) {
+    trained$bin_labels[ord]
+  }
   if (isTRUE(guide$reverse)) {
     brks <- rev(brks)
+    labs <- rev(labs)
   }
   .scale_set(
     trained,
     bins = TRUE,
     bin_breaks = brks,
+    bin_labels = labs,
     bins_limits = isTRUE(guide$show.limits),
     bins_axis = !isFALSE(guide$axis)
   )
@@ -100,7 +106,7 @@ guide_bins <- function(
 # The labels of a bins legend, one per boundary (`k + 1`), formatted like a
 # stepped colour bar's; the outer two are only drawn under `show.limits`.
 .bins_labels <- function(sc) {
-  .steps_break_labels(list(breaks = sc$bin_breaks))
+  .steps_break_labels(list(breaks = sc$bin_breaks, bin_labels = sc$bin_labels))
 }
 
 # Which boundaries (0-based, 0..k) carry a tick and a label.

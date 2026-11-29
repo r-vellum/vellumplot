@@ -294,7 +294,9 @@ NULL
 #'   or a labelling function such as [scales::label_percent()], which is given
 #'   the break values and returns one label each. On a discrete scale `breaks`
 #'   is the levels that get a tick, and `labels` a character vector (one per
-#'   break, or named by level) or a function of the levels.
+#'   break, or named by level) or a function of the levels. Labels given as
+#'   plotmath (an [expression()], or a function returning one, such as
+#'   [scales::label_math()]) are typeset as math.
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range
@@ -479,14 +481,9 @@ scale_y_reverse <- function(plot, ...) {
   if (!is.null(limits) && !is.function(limits)) {
     limits <- as.character(limits)
   }
-  if (
-    !is.null(labels) &&
-      !is.function(labels) &&
-      !is.character(labels) &&
-      !is.numeric(labels)
-  ) {
+  if (!is.null(labels) && !is.function(labels) && !.is_label_vector(labels)) {
     cli::cli_abort(
-      "{.arg labels} must be a character vector, a function, or {.code NULL}."
+      "{.arg labels} must be a character vector, a list of labels, an expression, a function, or {.code NULL}."
     )
   }
   .add_scale(
@@ -2437,6 +2434,34 @@ scale_colour_brewer <- scale_color_brewer
 #' @export
 scale_colour_distiller <- scale_color_distiller
 
+# A vector of labels a scale can take, one per break or level: text, numbers,
+# a factor, a plotmath `expression()`, or a list of rich labels or quoted
+# calls.
+.is_label_vector <- function(x) {
+  is.character(x) ||
+    is.numeric(x) ||
+    is.factor(x) ||
+    is.expression(x) ||
+    .is_rich_list(x) ||
+    .is_language_list(x)
+}
+
+# Check a legend scale's `labels`: `NULL`, a vector (one per break), or a
+# labelling function of the breaks.
+.check_legend_labels <- function(labels) {
+  if (
+    !is.null(labels) &&
+      !is.function(labels) &&
+      !.is_label_vector(labels) &&
+      !is.list(labels)
+  ) {
+    cli::cli_abort(
+      "{.arg labels} must be a vector, a function, or {.code NULL}."
+    )
+  }
+  invisible(labels)
+}
+
 # The shared engine behind the continuous output-range scales (size / alpha /
 # edge_width / edge_alpha): validate the data `limits` and the output `range`
 # (non-negative, and <= `upper` when the aesthetic is bounded like opacity), then
@@ -2449,7 +2474,8 @@ scale_colour_distiller <- scale_color_distiller
   breaks,
   name,
   upper = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE)
@@ -2460,6 +2486,7 @@ scale_colour_distiller <- scale_color_distiller
     lower = 0,
     upper = upper
   )
+  .check_legend_labels(labels)
   .add_scale(
     plot,
     ScaleSpec(
@@ -2468,6 +2495,7 @@ scale_colour_distiller <- scale_color_distiller
       domain = limits,
       range = range,
       breaks = breaks,
+      labels = labels,
       name = name,
       oob = .check_oob(oob)
     )
@@ -2489,6 +2517,10 @@ scale_colour_distiller <- scale_color_distiller
 #'   default `c(1, 4)`.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
+#' @param labels Legend labels, or `NULL`: a vector (one per break) or a
+#'   labelling function of the breaks, such as [scales::label_comma()]. For
+#'   `scale_size_binned()` a function is applied to the class boundaries;
+#'   for the discrete forms, one label per key or a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob What to do with values outside `limits`: `"censor"` (they get
 #'   no size, so the mark is not drawn), `"squish"` (the size of the
@@ -2504,12 +2536,22 @@ scale_size <- function(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_size"))
   }
-  .continuous_range_scale(plot, "size", range, limits, breaks, name, oob = oob)
+  .continuous_range_scale(
+    plot,
+    "size",
+    range,
+    limits,
+    breaks,
+    name,
+    oob = oob,
+    labels = labels
+  )
 }
 
 #' @rdname scale_size
@@ -2532,11 +2574,13 @@ scale_size_area <- function(
   max_size = 6,
   limits = NULL,
   breaks = NULL,
-  name = NULL
+  name = NULL,
+  labels = NULL
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .check_dim(max_size, "max_size")
+  .check_legend_labels(labels)
   .add_scale(
     plot,
     ScaleSpec(
@@ -2545,6 +2589,7 @@ scale_size_area <- function(
       domain = limits,
       range = c(0, as.numeric(max_size)),
       breaks = breaks,
+      labels = labels,
       name = name
     )
   )
@@ -2567,7 +2612,8 @@ scale_radius <- function(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 ) {
   scale_size(
     plot,
@@ -2575,7 +2621,8 @@ scale_radius <- function(
     limits = limits,
     breaks = breaks,
     name = name,
-    oob = oob
+    oob = oob,
+    labels = labels
   )
 }
 
@@ -2590,9 +2637,6 @@ scale_radius <- function(
 #'
 #' @param n.breaks For `scale_size_binned()`, the approximate number of class
 #'   boundaries (default 5) when `breaks` is `NULL`.
-#' @param labels Legend labels, or `NULL`: for `scale_size_binned()` one per
-#'   class (a vector, not a function); for the discrete forms one per key or a
-#'   function of the levels.
 #' @export
 scale_size_binned <- function(
   plot,
@@ -2846,6 +2890,8 @@ scale_size_ordinal <- function(
 #'   default `c(0.5, 4)`.
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
+#' @param labels Legend labels, or `NULL`: a vector (one per break) or a
+#'   labelling function of the breaks, such as [scales::label_comma()].
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_line()], [mark_step()], [mark_segment()], [scale_edge_width()]
@@ -2859,12 +2905,21 @@ scale_linewidth <- function(
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  name = NULL
+  name = NULL,
+  labels = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_linewidth"))
   }
-  .continuous_range_scale(plot, "linewidth", range, limits, breaks, name)
+  .continuous_range_scale(
+    plot,
+    "linewidth",
+    range,
+    limits,
+    breaks,
+    name,
+    labels = labels
+  )
 }
 
 #' @rdname scale_linewidth
@@ -3056,15 +3111,9 @@ scale_edge_alpha <- function(
 # `labels` of a discrete (manual) scale: NULL, a vector (one per shown break,
 # or named by level), or a function of the shown levels.
 .check_manual_labels <- function(labels, call = rlang::caller_env()) {
-  if (
-    !is.null(labels) &&
-      !is.function(labels) &&
-      !is.character(labels) &&
-      !is.numeric(labels) &&
-      !.is_rich_list(labels)
-  ) {
+  if (!is.null(labels) && !is.function(labels) && !.is_label_vector(labels)) {
     cli::cli_abort(
-      "{.arg labels} must be a character vector, a list of labels, a function, or {.code NULL}.",
+      "{.arg labels} must be a character vector, a list of labels, an expression, a function, or {.code NULL}.",
       call = call
     )
   }
@@ -3126,14 +3175,9 @@ scale_edge_alpha <- function(
     ul <- ul(levels)
   } else if (!is.null(names(ul))) {
     hit <- levels %in% names(ul)
-    if (.is_rich_list(ul)) {
-      lab <- as.list(levels)
-      lab[hit] <- ul[levels[hit]]
-    } else {
-      lab <- levels
-      lab[hit] <- as.character(ul[levels[hit]])
-    }
-    ul <- lab
+    vals <- .label_values(ul)
+    names(vals) <- names(ul)
+    ul <- .splice_labels(levels, hit, unname(vals[levels[hit]]))
   }
   list(levels = levels, labels = .match_labels(ul, levels, aes) %||% levels)
 }
@@ -3264,7 +3308,8 @@ scale_edge_linetype <- function(plot, values = NULL, name = NULL) {
 #' @param breaks The levels the legend shows (and their order), or `NULL` for
 #'   all of them.
 #' @param labels Legend labels: one per shown level, a vector named by level,
-#'   or a function of the levels; `NULL` keeps the levels.
+#'   or a function of the levels; `NULL` keeps the levels. A plotmath
+#'   [expression()] is typeset as math.
 #' @param limits The levels the scale covers (a character vector), or `NULL`
 #'   for the levels in the data. Data outside `limits` draws as `na.value`.
 #' @param na.value The shape drawn for missing values (default a circle).
@@ -3473,6 +3518,10 @@ scale_linetype_identity <- function(plot) {
 #'   default `c(0.1, 1)`.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
+#' @param labels Legend labels, or `NULL`: a vector (one per break) or a
+#'   labelling function of the breaks, such as [scales::label_percent()].
+#'   For the discrete forms, one label per key, a vector named by level, or
+#'   a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob What to do with values outside `limits`: `"censor"` (they get
 #'   no opacity, so the mark is not drawn), `"squish"` (the opacity of the
@@ -3488,7 +3537,8 @@ scale_alpha <- function(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  labels = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_alpha"))
@@ -3501,7 +3551,8 @@ scale_alpha <- function(
     breaks,
     name,
     upper = 1,
-    oob = oob
+    oob = oob,
+    labels = labels
   )
 }
 
@@ -3520,8 +3571,6 @@ scale_alpha_continuous <- scale_alpha
 #'
 #' @param values For `scale_alpha_manual()`, opacities in `[0, 1]`, one per
 #'   level (or named by level).
-#' @param labels For the discrete forms, legend labels (one per key, a vector
-#'   named by level, or a function), or `NULL`.
 #' @param na.value For the discrete forms, the opacity drawn for missing
 #'   values, or `NULL` to drop them.
 #' @param drop For the discrete forms, drop factor levels that no row uses
