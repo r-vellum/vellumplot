@@ -427,6 +427,16 @@
   need, with long labels at both ends sharing the room. Plots whose x
   labels don’t wrap keep their layout (VP-146).
 
+- The room reserved for end tick labels no longer comes out up to ~3 mm
+  too wide on one side where an end label’s wrap switches near the
+  solution (its wrapped lines reach much less far than its single line).
+  The solve raised every side by one shared amount, so a side the
+  other’s wrap held up kept room it did not need. Each side is now
+  shrunk on its own afterwards, the others regrown where the wider panel
+  needs it, and only spacers that cover every label are kept, so nothing
+  clips. This applies to single plots; compositions wrap their labels
+  before the spacer is solved and are unchanged (VP-203).
+
 - [`vvenn()`](https://r-vellum.github.io/vellumplot/reference/vvenn.md)
   keeps long set names inside the plot box. A name that fits is drawn as
   before. A longer one is measured in the label font against the panel
