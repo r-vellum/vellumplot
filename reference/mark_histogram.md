@@ -5,8 +5,10 @@ Marks that apply a statistical transform before drawing.
 bars. The bin stat computes `count`, `density` (each group integrates to
 1), `ncount` and `ndensity` (scaled to a maximum of 1), and `width`, for
 [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md).
-`mark_smooth()` fits a model of `y` on `x` (per group) and draws the
-fitted line, with a confidence ribbon when `se = TRUE`.
+Map `weight` to count each row by its weight instead of once, as in
+ggplot2 (also for `mark_freqpoly()`); a weight feeds the counts only and
+draws no legend. `mark_smooth()` fits a model of `y` on `x` (per group)
+and draws the fitted line, with a confidence ribbon when `se = TRUE`.
 
 ## Usage
 
@@ -83,7 +85,11 @@ mark_smooth(
 - breaks:
 
   A numeric vector of bin edges, overriding `bins` and `binwidth`. Bins
-  may have different widths; values outside the edges are not counted.
+  may have different widths; values outside the edges are not counted,
+  with a "Removed n rows" warning (ggplot2 leaves them out silently),
+  and
+  [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
+  counts them.
 
 - boundary, center:
 

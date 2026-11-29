@@ -257,7 +257,10 @@ smallest gap between bars. Dodged bars share it.
 (<code>fill = "steelblue", color = "white"</code>); a <code>color</code> alone fills them.
 The count stat computes <code>count</code> and <code>prop</code>, the share of its group (or of the
 layer, ungrouped), for use with <code><a href="after_stat.html">after_stat()</a></code>, e.g.
-<code>y = after_stat(prop)</code>. <code>density</code> is an older name for <code>prop</code>.</p>
+<code>y = after_stat(prop)</code>. <code>density</code> is an older name for <code>prop</code>. Map <code>weight</code>
+to count each row by its weight instead of once (<code>weight = n</code> draws the sum
+of <code>n</code> per category), as in ggplot2; a missing weight counts as 0. A weight
+feeds the count only: it trains no scale and draws no legend.</p>
     </div>
     <div class="section level2">
     <h2 id="mappings-and-settings">Mappings and settings<a class="anchor" aria-label="anchor" href="#mappings-and-settings"></a></h2>

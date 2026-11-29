@@ -141,7 +141,10 @@ The modified
 `mark_density()` draws its fill at 80% opacity, so a single curve reads
 lighter and overlapping groups show through each other. An `alpha` you
 set or map replaces the 0.8, and an outline (a `color` beside a `fill`)
-stays opaque.
+stays opaque. Map `weight` to weight the observations, as in ggplot2:
+each group's weights are normalised to sum to 1 (the bandwidth is chosen
+from the values alone). A weight feeds the estimate only and draws no
+legend.
 
 With its count fill turned off (`fill = NULL`), `mark_hex()` fills with
 ggplot2's `col_mix(ink, paper, 0.5)` (`"grey50"` on a light theme). On a

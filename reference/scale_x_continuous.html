@@ -8,13 +8,27 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Position scales — scale_x_continuous"><meta name="description" content="Declare a position scale to override the trained default. scale_x_continuous()
 / scale_y_continuous() handle numeric (and date/time) axes;
 scale_x_discrete() / scale_y_discrete() handle categorical (band) axes and
-let you set the level order via limits.
+let you set the level order via limits. A numeric column on an axis with a
+discrete scale is drawn as categories (one band per value, in numeric
+order), so scale_x_discrete(limits = c(&quot;4&quot;, &quot;6&quot;)) on a numeric cyl shows
+just those two bands, and a labelling function gets the values as numbers.
+This needs every layer on the axis to draw categories (points, bars, lines,
+areas, boxplots, ...): a layer that reads the column as numbers (a
+histogram's or a smooth's x) or draws its own geometry from it (a
+polygon) keeps the whole axis continuous.
 scale_x_log10(), scale_x_sqrt() and scale_x_reverse() (and their y
 forms) are shortcuts for scale_x_continuous(trans = &quot;log10&quot;) and so on,
 as in ggplot2; ... takes the other arguments of scale_x_continuous()."><meta property="og:description" content="Declare a position scale to override the trained default. scale_x_continuous()
 / scale_y_continuous() handle numeric (and date/time) axes;
 scale_x_discrete() / scale_y_discrete() handle categorical (band) axes and
-let you set the level order via limits.
+let you set the level order via limits. A numeric column on an axis with a
+discrete scale is drawn as categories (one band per value, in numeric
+order), so scale_x_discrete(limits = c(&quot;4&quot;, &quot;6&quot;)) on a numeric cyl shows
+just those two bands, and a labelling function gets the values as numbers.
+This needs every layer on the axis to draw categories (points, bars, lines,
+areas, boxplots, ...): a layer that reads the column as numbers (a
+histogram's or a smooth's x) or draws its own geometry from it (a
+polygon) keeps the whole axis continuous.
 scale_x_log10(), scale_x_sqrt() and scale_x_reverse() (and their y
 forms) are shortcuts for scale_x_continuous(trans = &quot;log10&quot;) and so on,
 as in ggplot2; ... takes the other arguments of scale_x_continuous()."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
@@ -79,7 +93,14 @@ as in ggplot2; ... takes the other arguments of scale_x_continuous()."><meta pro
     <p>Declare a position scale to override the trained default. <code>scale_x_continuous()</code>
 / <code>scale_y_continuous()</code> handle numeric (and date/time) axes;
 <code>scale_x_discrete()</code> / <code>scale_y_discrete()</code> handle categorical (band) axes and
-let you set the level order via <code>limits</code>.</p>
+let you set the level order via <code>limits</code>. A numeric column on an axis with a
+discrete scale is drawn as categories (one band per value, in numeric
+order), so <code>scale_x_discrete(limits = c("4", "6"))</code> on a numeric <code>cyl</code> shows
+just those two bands, and a labelling function gets the values as numbers.
+This needs every layer on the axis to draw categories (points, bars, lines,
+areas, boxplots, ...): a layer that reads the column as numbers (a
+histogram's or a smooth's <code>x</code>) or draws its own geometry from it (a
+polygon) keeps the whole axis continuous.</p>
 <p><code>scale_x_log10()</code>, <code>scale_x_sqrt()</code> and <code>scale_x_reverse()</code> (and their <code>y</code>
 forms) are shortcuts for <code>scale_x_continuous(trans = "log10")</code> and so on,
 as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_continuous()</code>.</p>
@@ -156,9 +177,10 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
 <dd><p>For continuous scales a numeric length-2 domain <code>c(min, max)</code>;
-for discrete scales a character vector of levels (sets order / subset;
+for discrete scales a vector of levels, matched as text (sets order / subset;
 rows whose level is not listed are removed with a warning, before the
-other scales are trained). <code>NULL</code> trains from the data.</p></dd>
+other scales are trained; a line or area keeps such a row as a gap). <code>NULL</code>
+trains from the data.</p></dd>
 
 
 <dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>

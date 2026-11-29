@@ -9,11 +9,17 @@
 bins a continuous x and draws the per-bin counts as bars. The bin stat
 computes count, density (each group integrates to 1), ncount and
 ndensity (scaled to a maximum of 1), and width, for after_stat().
+Map weight to count each row by its weight instead of once, as in ggplot2
+(also for mark_freqpoly()); a weight feeds the counts only and draws no
+legend.
 mark_smooth() fits a model of y on x (per group) and draws the fitted
 line, with a confidence ribbon when se = TRUE."><meta property="og:description" content="Marks that apply a statistical transform before drawing. mark_histogram()
 bins a continuous x and draws the per-bin counts as bars. The bin stat
 computes count, density (each group integrates to 1), ncount and
 ndensity (scaled to a maximum of 1), and width, for after_stat().
+Map weight to count each row by its weight instead of once, as in ggplot2
+(also for mark_freqpoly()); a weight feeds the counts only and draws no
+legend.
 mark_smooth() fits a model of y on x (per group) and draws the fitted
 line, with a confidence ribbon when se = TRUE."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -78,6 +84,9 @@ line, with a confidence ribbon when se = TRUE."><meta property="og:image" conten
 bins a continuous <code>x</code> and draws the per-bin counts as bars. The bin stat
 computes <code>count</code>, <code>density</code> (each group integrates to 1), <code>ncount</code> and
 <code>ndensity</code> (scaled to a maximum of 1), and <code>width</code>, for <code><a href="after_stat.html">after_stat()</a></code>.
+Map <code>weight</code> to count each row by its weight instead of once, as in ggplot2
+(also for <code>mark_freqpoly()</code>); a weight feeds the counts only and draws no
+legend.
 <code>mark_smooth()</code> fits a model of <code>y</code> on <code>x</code> (per group) and draws the fitted
 line, with a confidence ribbon when <code>se = TRUE</code>.</p>
     </div>
@@ -155,7 +164,8 @@ on the smallest and largest values unless <code>boundary</code> or <code>center<
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
 <dd><p>A numeric vector of bin edges, overriding <code>bins</code> and
 <code>binwidth</code>. Bins may have different widths; values outside the edges are
-not counted.</p></dd>
+not counted, with a "Removed n rows" warning (ggplot2 leaves them out
+silently), and <code><a href="spec_diagnose.html">spec_diagnose()</a></code> counts them.</p></dd>
 
 
 <dt id="arg-boundary-center">boundary, center<a class="anchor" aria-label="anchor" href="#arg-boundary-center"></a></dt>

@@ -3,7 +3,15 @@
 Declare a position scale to override the trained default.
 `scale_x_continuous()` / `scale_y_continuous()` handle numeric (and
 date/time) axes; `scale_x_discrete()` / `scale_y_discrete()` handle
-categorical (band) axes and let you set the level order via `limits`.
+categorical (band) axes and let you set the level order via `limits`. A
+numeric column on an axis with a discrete scale is drawn as categories
+(one band per value, in numeric order), so
+`scale_x_discrete(limits = c("4", "6"))` on a numeric `cyl` shows just
+those two bands, and a labelling function gets the values as numbers.
+This needs every layer on the axis to draw categories (points, bars,
+lines, areas, boxplots, ...): a layer that reads the column as numbers
+(a histogram's or a smooth's `x`) or draws its own geometry from it (a
+polygon) keeps the whole axis continuous.
 
 `scale_x_log10()`, `scale_x_sqrt()` and `scale_x_reverse()` (and their
 `y` forms) are shortcuts for `scale_x_continuous(trans = "log10")` and
@@ -82,9 +90,10 @@ scale_y_discrete(
 - limits:
 
   For continuous scales a numeric length-2 domain `c(min, max)`; for
-  discrete scales a character vector of levels (sets order / subset;
-  rows whose level is not listed are removed with a warning, before the
-  other scales are trained). `NULL` trains from the data.
+  discrete scales a vector of levels, matched as text (sets order /
+  subset; rows whose level is not listed are removed with a warning,
+  before the other scales are trained; a line or area keeps such a row
+  as a gap). `NULL` trains from the data.
 
 - trans:
 

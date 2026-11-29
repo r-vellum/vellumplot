@@ -226,7 +226,11 @@ outlines them (`fill = "steelblue", color = "white"`); a `color` alone
 fills them. The count stat computes `count` and `prop`, the share of its
 group (or of the layer, ungrouped), for use with
 [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md),
-e.g. `y = after_stat(prop)`. `density` is an older name for `prop`.
+e.g. `y = after_stat(prop)`. `density` is an older name for `prop`. Map
+`weight` to count each row by its weight instead of once (`weight = n`
+draws the sum of `n` per category), as in ggplot2; a missing weight
+counts as 0. A weight feeds the count only: it trains no scale and draws
+no legend.
 
 ## Mappings and settings
 
