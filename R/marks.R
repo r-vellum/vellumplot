@@ -3889,6 +3889,13 @@ mark_path <- function(
 #' with the same edge drawn by `mark_edges()`. A trunk merging several flows
 #' links to no nodes.
 #'
+#' Edges drawn by `mark_edges()` and `mark_edge_bundle()` default to the
+#' colour `"grey40"`, a mid grey that stays readable while letting the node
+#' markers on top stand out; the edge-width legend keys take the same grey.
+#' ggraph draws its edges black by default, so a graph ported from ggraph looks
+#' softer here. Set `color = "black"` on the edge layer to match ggraph, or map
+#' `color` to colour the edges by an attribute.
+#'
 #' These are thin over the point / segment / text marks; `igraph` need not be
 #' installed to use them (only [vgraph()] needs it). `mark_edge_bundle()` and
 #' `mark_flow_map()` also need the \pkg{edgebundle} package.
@@ -3906,7 +3913,8 @@ mark_path <- function(
 #'   size legend.
 #' @param fill,color,alpha Convenience aesthetics; a constant or a mapped
 #'   expression. For nodes, `fill` (or `color`) is the marker colour; for
-#'   `mark_edges()`, `color`/`alpha` map through the edge scales. For
+#'   `mark_edges()`, `color`/`alpha` map through the edge scales; an unset
+#'   edge `color` draws `"grey40"` (see Details). For
 #'   `mark_node_pie()`, `color` is the wedge border: `NULL` (the default) is
 #'   the theme's paper colour, white on a light theme.
 #' @param linewidth For `mark_edges()`, the edge width; a constant or (via

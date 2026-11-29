@@ -237,7 +237,8 @@ size legend.}
 
 \item{fill, color, alpha}{Convenience aesthetics; a constant or a mapped
 expression. For nodes, \code{fill} (or \code{color}) is the marker colour; for
-\code{mark_edges()}, \code{color}/\code{alpha} map through the edge scales. For
+\code{mark_edges()}, \code{color}/\code{alpha} map through the edge scales; an unset
+edge \code{color} draws \code{"grey40"} (see Details). For
 \code{mark_node_pie()}, \code{color} is the wedge border: \code{NULL} (the default) is
 the theme's paper colour, white on a light theme.}
 
@@ -341,6 +342,13 @@ nodes, so hovering a node highlights its flow, and carries the edge as its
 \code{join}. Its key is the edge's key with a \code{flow} suffix, so it never collides
 with the same edge drawn by \code{mark_edges()}. A trunk merging several flows
 links to no nodes.
+
+Edges drawn by \code{mark_edges()} and \code{mark_edge_bundle()} default to the
+colour \code{"grey40"}, a mid grey that stays readable while letting the node
+markers on top stand out; the edge-width legend keys take the same grey.
+ggraph draws its edges black by default, so a graph ported from ggraph looks
+softer here. Set \code{color = "black"} on the edge layer to match ggraph, or map
+\code{color} to colour the edges by an attribute.
 
 These are thin over the point / segment / text marks; \code{igraph} need not be
 installed to use them (only \code{\link[=vgraph]{vgraph()}} needs it). \code{mark_edge_bundle()} and

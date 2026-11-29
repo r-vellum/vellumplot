@@ -1759,9 +1759,14 @@ NULL
 # scientific notation), so quantile breaks spanning orders of magnitude read
 # "0.0002, 0.066, 2.32, 193, 806" rather than all padded to the smallest one's
 # precision. Three significant digits, more only where two labels would
-# otherwise read the same.
+# otherwise read the same. A scale's own `bin_labels` (from a labelling
+# function, or user breaks formatted exactly) win.
 .steps_break_labels <- function(sc) {
   b <- as.numeric(sc$breaks)
+  # Boundaries formatted by the scale's labelling function (VP-216).
+  if (length(sc$bin_labels) == length(b) && length(b)) {
+    return(as.character(sc$bin_labels))
+  }
   fmt <- function(digits) {
     vapply(
       b,
@@ -1779,6 +1784,32 @@ NULL
     labs <- fmt(d)
   }
   labs
+}
+
+# One user-supplied class boundary as a label: at least four significant digits, more
+# until the label reads back as the boundary (within 1e-9 relative, at most
+# 15 digits), so a value can be placed in its class from the labels. Plain
+# notation (10000, not "1e+04"), except scientific for magnitudes of 1e15 and
+# above or below 1e-4.
+.format_boundary <- function(x) {
+  if (!is.finite(x)) {
+    return(as.character(x))
+  }
+  sci <- x != 0 && (abs(x) >= 1e15 || abs(x) < 1e-4)
+  fmt <- function(d) {
+    if (sci) {
+      formatC(x, format = "g", digits = d)
+    } else {
+      format(x, digits = d, scientific = FALSE, trim = TRUE)
+    }
+  }
+  for (d in 4:15) {
+    lab <- trimws(fmt(d))
+    if (abs(as.numeric(lab) - x) <= 1e-9 * abs(x)) {
+      return(lab)
+    }
+  }
+  lab
 }
 
 # Measured height (mm) of a vertical guide: title line + key rows (uniform pitch
@@ -2702,7 +2733,8 @@ NULL
   revb <- isTRUE(cl$reverse_bar)
   cols <- if (revb) rev(cl$colors) else cl$colors
   brk <- if (revb) rev(cl$breaks) else cl$breaks
-  blabs <- .steps_break_labels(list(breaks = brk))
+  bl <- if (revb) rev(cl$bin_labels) else cl$bin_labels
+  blabs <- .steps_break_labels(list(breaks = brk, bin_labels = bl))
   n <- length(cols)
   has_na <- isTRUE(cl$na)
   na_h <- max(m$key, m$text_h) + m$row_gap
@@ -3119,7 +3151,8 @@ NULL
   revb <- isTRUE(cl$reverse_bar)
   cols <- if (revb) rev(cl$colors) else cl$colors
   brk <- if (revb) rev(cl$breaks) else cl$breaks
-  blabs <- .steps_break_labels(list(breaks = brk))
+  bl <- if (revb) rev(cl$bin_labels) else cl$bin_labels
+  blabs <- .steps_break_labels(list(breaks = brk, bin_labels = bl))
   n <- length(cols)
   bar_thick <- cl$bar_height %||% m$bar_w
   ticks_on <- cl$bar_ticks %||% FALSE

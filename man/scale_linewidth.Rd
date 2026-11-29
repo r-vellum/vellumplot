@@ -5,14 +5,22 @@
 \alias{scale_linewidth_continuous}
 \title{Line-width scale}
 \usage{
-scale_linewidth(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
+scale_linewidth(
+  plot,
+  range = NULL,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  labels = NULL
+)
 
 scale_linewidth_continuous(
   plot,
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  name = NULL
+  name = NULL,
+  labels = NULL
 )
 }
 \arguments{
@@ -26,6 +34,9 @@ default \code{c(0.5, 4)}.}
 \item{breaks}{Explicit legend breaks, or \code{NULL}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+
+\item{labels}{Legend labels, or \code{NULL}: a vector (one per break) or a
+labelling function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}.}
 }
 \value{
 The modified \link{PlotSpec}.

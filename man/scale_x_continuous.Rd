@@ -90,7 +90,9 @@ or \code{NULL} to compute them. \code{labels} is a character vector (one per bre
 or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}}, which is given
 the break values and returns one label each. On a discrete scale \code{breaks}
 is the levels that get a tick, and \code{labels} a character vector (one per
-break, or named by level) or a function of the levels.}
+break, or named by level) or a function of the levels. Labels given as
+plotmath (an \code{\link[=expression]{expression()}}, or a function returning one, such as
+\code{\link[scales:label_math]{scales::label_math()}}) are typeset as math.}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 

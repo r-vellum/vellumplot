@@ -265,8 +265,10 @@ number of classes + 1).}
 \item{palette}{A sequential palette: \code{NULL} (batlow), an \code{grDevices::hcl.pals()}
 name, or a vector of colours interpolated across the classes.}
 
-\item{labels}{Optional class labels (one per class); defaults to interval
-ranges like \code{"(0, 10]"}.}
+\item{labels}{Class labels: a vector (one per class), a labelling function
+applied to the class boundaries (such as \code{\link[scales:label_comma]{scales::label_comma()}}; each
+class is then labelled with its formatted interval, \code{"(1,000, 2,000]"}),
+or \code{NULL} for plain interval ranges like \code{"(0, 10]"}.}
 
 \item{na_value}{Fill colour for \code{NA} values (shown as a distinct legend
 swatch). Default \code{"grey80"}.}

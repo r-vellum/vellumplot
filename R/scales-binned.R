@@ -214,8 +214,8 @@ NULL
     out[!is.finite(x)] <- NA_real_
     out
   }
-  labels <- .match_labels(scalespec@labels, seq_len(k), aes, fn = FALSE) %||%
-    .interval_labels(brks, right = right)
+  bl <- .binned_labels(scalespec@labels, brks, aes, right, scalespec@breaks)
+  labels <- bl$labels
   rlang::exec(
     trained_scale,
     aes,
@@ -227,21 +227,110 @@ NULL
     legend_breaks = labels,
     legend_labels = labels,
     bin_breaks = brks,
+    bin_labels = bl$bin_labels,
     !!!rlang::set_names(list(outs), legend_field)
   )
 }
 
+# The class labels of a binned colour / size scale with boundaries `brks`:
+# `labels` (one per class) as given; a labelling function (such as
+# `scales::label_comma()`) applied to the boundaries, each class labelled with
+# its formatted interval "[f(a), f(b))"; or, by default, the plain intervals.
+# Boundaries the user gave as `breaks` are formatted exactly
+# (`.format_boundary()`), in the class labels and the stepped-bar and bins
+# legends alike; computed ones keep the compact formats.
+# Returns `labels` (one per class) and `bin_labels` (one per boundary, for the
+# stepped-bar and bins legends; `NULL` when neither a function nor user
+# breaks formatted them, and the legend formats the boundaries itself).
+.binned_labels <- function(
+  labels,
+  brks,
+  aes,
+  right = FALSE,
+  user_breaks = NULL
+) {
+  k <- length(brks) - 1L
+  if (is.function(labels)) {
+    b <- .label_strings(labels(brks), length(brks), aes)
+    return(list(labels = .interval_labels(brks, right, b), bin_labels = b))
+  }
+  exact <- if (is.numeric(user_breaks)) brks %in% user_breaks else FALSE
+  bin_labels <- NULL
+  formatted <- NULL
+  if (any(exact)) {
+    ex <- vapply(brks[exact], .format_boundary, character(1))
+    formatted <- .format_bin_breaks(brks)
+    formatted[exact] <- ex
+    bin_labels <- .steps_break_labels(list(breaks = brks))
+    bin_labels[exact] <- ex
+  }
+  list(
+    labels = .match_labels(labels, seq_len(k), aes, fn = FALSE) %||%
+      .interval_labels(brks, right = right, formatted),
+    bin_labels = bin_labels
+  )
+}
+
+# The output of a labelling function over `n` boundaries as plain strings: a
+# plotmath expression (scales::label_math()) or a rich label gives its
+# plain-text reading, since an interval label is built by pasting.
+.label_strings <- function(x, n, aes, call = rlang::caller_env()) {
+  if (length(x) != n) {
+    cli::cli_abort(
+      c(
+        "{.arg labels} for the binned {.field {aes}} scale returned {length(x)} label{?s} for {n} class boundar{?y/ies}.",
+        i = "A labelling function must return one label per boundary."
+      ),
+      call = call
+    )
+  }
+  if (is.expression(x) || .is_language_list(x)) {
+    x <- .expression_labels(x)
+  }
+  .label_text(if (is.list(x)) .as_rich_list(x) else x)
+}
+
+# Format computed class boundaries compactly: four significant digits, more
+# only where two boundaries would otherwise read the same. Values from 1e4 up
+# to 1e15 are written out (10000, not "1e+04"); smaller ones read as
+# `formatC(format = "g")` gives them, scientific below 1e-4.
+.format_bin_breaks <- function(x) {
+  fmt <- function(d) {
+    vapply(
+      x,
+      function(v) {
+        r <- signif(v, d)
+        if (is.finite(r) && abs(r) >= 1e4 && abs(r) < 1e15) {
+          format(r, scientific = FALSE, trim = TRUE)
+        } else {
+          trimws(formatC(v, format = "g", digits = d))
+        }
+      },
+      character(1)
+    )
+  }
+  labs <- fmt(4L)
+  for (d in 5:15) {
+    if (!anyDuplicated(labs[!is.na(x)])) {
+      break
+    }
+    labs <- fmt(d)
+  }
+  labs
+}
+
 # Human-readable interval labels "[a, b)" from a break vector; the last class is
 # right-closed "[y, z]". With `right = TRUE` the classes close on the right,
-# "(a, b]", the first left-closed "[a, b]". Numbers are formatted compactly.
-.interval_labels <- function(brks, right = FALSE) {
-  fmt <- function(x) trimws(formatC(x, format = "g", digits = 4))
+# "(a, b]", the first left-closed "[a, b]". Numbers are formatted compactly;
+# `formatted` (one string per boundary) replaces that formatting.
+.interval_labels <- function(brks, right = FALSE, formatted = NULL) {
   k <- length(brks) - 1L
   if (k < 1L) {
     return(character(0))
   }
-  lo <- fmt(brks[-length(brks)])
-  hi <- fmt(brks[-1])
+  b <- formatted %||% .format_bin_breaks(brks)
+  lo <- b[-length(b)]
+  hi <- b[-1]
   if (right) {
     return(paste0(c("[", rep("(", k - 1L)), lo, ", ", hi, "]"))
   }
@@ -279,8 +368,10 @@ NULL
 #'   number of classes + 1).
 #' @param palette A sequential palette: `NULL` (batlow), an `grDevices::hcl.pals()`
 #'   name, or a vector of colours interpolated across the classes.
-#' @param labels Optional class labels (one per class); defaults to interval
-#'   ranges like `"(0, 10]"`.
+#' @param labels Class labels: a vector (one per class), a labelling function
+#'   applied to the class boundaries (such as [scales::label_comma()]; each
+#'   class is then labelled with its formatted interval, `"(1,000, 2,000]"`),
+#'   or `NULL` for plain interval ranges like `"(0, 10]"`.
 #' @param na_value Fill colour for `NA` values (shown as a distinct legend
 #'   swatch). Default `"grey80"`.
 #' @param name Legend title, or `NULL` to derive from the encoding.

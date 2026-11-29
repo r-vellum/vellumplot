@@ -625,6 +625,11 @@ guide_axis_logticks <- function(
             rev(trained$breaks)
           } else {
             trained$breaks
+          },
+          bin_labels = if (isTRUE(guide$reverse)) {
+            rev(trained$bin_labels)
+          } else {
+            trained$bin_labels
           }
         )
       }
