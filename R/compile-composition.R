@@ -542,7 +542,8 @@ NULL
     gm$ylabels_col,
     vsc,
     rt,
-    keep = plan$lay$y_keep
+    keep = plan$lay$y_keep,
+    cell = cell
   )
   scene <- .draw_x_axis(
     scene,
@@ -551,10 +552,26 @@ NULL
     hsc,
     rt,
     plan$lay$xwrap_mm %||% NA_real_,
-    keep = plan$lay$x_keep
+    keep = plan$lay$x_keep,
+    cell = cell
   )
-  scene <- .draw_y_title(scene, gm$panel_row, gm$ytitle_col, vsc$name, rt)
-  scene <- .draw_x_title(scene, gm$xtitle_row, gm$panel_col, hsc$name, rt)
+  # Axis names are scoped by the cell like its panel (VP-204).
+  scene <- .draw_y_title(
+    scene,
+    gm$panel_row,
+    gm$ytitle_col,
+    vsc$name,
+    rt,
+    cell = cell
+  )
+  scene <- .draw_x_title(
+    scene,
+    gm$xtitle_row,
+    gm$panel_col,
+    hsc$name,
+    rt,
+    cell = cell
+  )
   scene <- .draw_subplot_bands(scene, plan, gm)
   # per-sub-plot legends: inside its own panel cell, and (only when not
   # collecting) in the band on each side a legend was placed -- a vertical

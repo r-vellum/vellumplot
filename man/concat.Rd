@@ -72,7 +72,8 @@ The collected legend goes where the composition's theme puts it
 themes do not move it. A nested composition that collects passes its
 legend up to a parent that collects too, so the figure shows one legend;
 give the nested one \code{guides = "keep"} to keep its sub-plots' legends
-beside them.}
+beside them. A nested \code{\link[=inset]{inset()}} over one plot passes that plot's legend
+up the same way (the inset plot keeps its own).}
 
 \item{design}{An explicit layout: a list of \code{\link[=area]{area()}}s (one per plot, in the
 order plots are passed) or a textual layout string (rows split by \verb{\\n}, \verb{#}

@@ -828,6 +828,7 @@ interaction_model.default <- function(x) {
   if (.parts_empty(parts)) {
     return(NULL)
   }
+  .check_selection_conflicts(parts$selections)
   .validate_parts(parts)
   parts
 }
@@ -868,7 +869,10 @@ interaction_model.default <- function(x) {
     return(NULL)
   }
   # A selection may be registered on more than one cell (same object, same name);
-  # keep one record per name, listing every cell that registers it.
+  # keep one record per name, listing every cell that registers it. One name
+  # declared differently in two cells is an error (VP-206): the first record
+  # used to win silently.
+  .check_selection_conflicts(merged$selections)
   uniq <- list()
   for (s in merged$selections) {
     if (is.null(uniq[[s$name]])) {
@@ -880,6 +884,57 @@ interaction_model.default <- function(x) {
   merged$selections <- unname(uniq)
   .validate_parts(merged)
   merged
+}
+
+# Abort when one selection name carries two different declarations (VP-206):
+# `select_point("s")` in one cell and `select_interval("s")` in another, or
+# the same type with different options (`on`, `fields`, `encodings`, ...).
+# Records are compared without `cells`. The message names the cells (an
+# inset's scope, "cell-2:inset-1"), or "the plot" for a lone plot, and the
+# fields that differ.
+.check_selection_conflicts <- function(sels, call = rlang::caller_env()) {
+  first <- list()
+  for (s in sels) {
+    f <- first[[s$name]]
+    if (is.null(f)) {
+      first[[s$name]] <- s
+      next
+    }
+    a <- f[setdiff(names(f), "cells")]
+    b <- s[setdiff(names(s), "cells")]
+    if (identical(a, b)) {
+      next
+    }
+    flds <- union(names(a), names(b))
+    diff <- flds[
+      !vapply(
+        flds,
+        function(k) identical(a[[k]], b[[k]]),
+        logical(1)
+      )
+    ]
+    # `type` and `kind` hold the same value; name it once
+    if (all(c("type", "kind") %in% diff)) {
+      diff <- setdiff(diff, "kind")
+    }
+    where <- function(r) {
+      cl <- unlist(r$cells)
+      if (length(cl)) cl[[1L]] else "the plot"
+    }
+    wf <- where(f)
+    ws <- where(s)
+    cli::cli_abort(
+      c(
+        "Selection {.val {s$name}} is declared twice with different types or options.",
+        "*" = "In {wf}: a {.val {f$type}} selection.",
+        "*" = "In {ws}: a {.val {s$type}} selection.",
+        i = "They differ in {.field {diff}}.",
+        i = "Give each selection its own name, or declare it once and pass the same object to every plot."
+      ),
+      call = call
+    )
+  }
+  invisible()
 }
 
 # Every plot of a composition a host addresses on its own, in compile order:

@@ -616,7 +616,8 @@ NULL
   axis,
   sec = FALSE,
   wrap_mm = NA_real_,
-  keep = NULL
+  keep = NULL,
+  cell = .plot_panel_prefix()
 ) {
   # A secondary axis keeps the plain guide; the primary one honours its
   # `guide_axis()` (angle, dodging, overlap, cap) or `guide_none()`.
@@ -669,14 +670,14 @@ NULL
       row = row,
       col = col,
       yscale = sc$domain,
-      name = geom$nm
+      name = .cell_panel_name(geom$nm, cell)
     )
   } else {
     vellum::vl_viewport(
       row = row,
       col = col,
       xscale = sc$domain,
-      name = geom$nm
+      name = .cell_panel_name(geom$nm, cell)
     )
   }
   scene <- vellum::push(scene, vp)
@@ -837,8 +838,16 @@ NULL
 }
 
 # y-axis labels for `y_sc`, right-justified against each gridline.
-.draw_y_axis <- function(scene, row, col, y_sc, rt, keep = NULL) {
-  .draw_axis(scene, row, col, y_sc, rt, "y", keep = keep)
+.draw_y_axis <- function(
+  scene,
+  row,
+  col,
+  y_sc,
+  rt,
+  keep = NULL,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis(scene, row, col, y_sc, rt, "y", keep = keep, cell = cell)
 }
 
 # x-axis labels for `x_sc`, centred under each gridline. `wrap_mm` is the mm
@@ -852,9 +861,20 @@ NULL
   x_sc,
   rt,
   wrap_mm = NA_real_,
-  keep = NULL
+  keep = NULL,
+  cell = .plot_panel_prefix()
 ) {
-  .draw_axis(scene, row, col, x_sc, rt, "x", wrap_mm = wrap_mm, keep = keep)
+  .draw_axis(
+    scene,
+    row,
+    col,
+    x_sc,
+    rt,
+    "x",
+    wrap_mm = wrap_mm,
+    keep = keep,
+    cell = cell
+  )
 }
 
 # A facet strip: an optional filled background plus a centred label. `rot = 90`
@@ -871,6 +891,8 @@ NULL
   name = sprintf("strip-%d-%d", row, col),
   wrap_mm = NA_real_
 ) {
+  # Scoped by composition cell and inset like the panels (VP-204).
+  name <- .cell_panel_name(name, .plot_panel_prefix())
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
@@ -968,14 +990,18 @@ NULL
   rt,
   axis,
   sec = FALSE,
-  span = 1
+  span = 1,
+  cell = .plot_panel_prefix()
 ) {
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.title.y" else "axis.title.x"]]
   if (.is_blank(el) || (sec && is.null(name))) {
     return(scene)
   }
-  vp_name <- paste0("axis-title-", axis, if (sec) "2" else "")
+  vp_name <- .cell_panel_name(
+    paste0("axis-title-", axis, if (sec) "2" else ""),
+    cell
+  )
   rot <- if (!is_y) {
     0
   } else if (sec) {
@@ -996,12 +1022,28 @@ NULL
   vellum::pop(scene)
 }
 
-.draw_y_title <- function(scene, row, col, name, rt, rowspan = 1) {
-  .draw_axis_title(scene, row, col, name, rt, "y", span = rowspan)
+.draw_y_title <- function(
+  scene,
+  row,
+  col,
+  name,
+  rt,
+  rowspan = 1,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis_title(scene, row, col, name, rt, "y", span = rowspan, cell = cell)
 }
 
-.draw_x_title <- function(scene, row, col, name, rt, colspan = 1) {
-  .draw_axis_title(scene, row, col, name, rt, "x", span = colspan)
+.draw_x_title <- function(
+  scene,
+  row,
+  col,
+  name,
+  rt,
+  colspan = 1,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis_title(scene, row, col, name, rt, "x", span = colspan, cell = cell)
 }
 
 # Secondary y-axis: mirror of `.draw_y_axis` on the RIGHT gutter. The axis line

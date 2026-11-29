@@ -161,3 +161,61 @@ test_that("unit ids follow the compiled key scopes (VP-192)", {
     expect_setequal(ids, key_scopes(keyed_elements(x)$key))
   }
 })
+
+test_that("strip and axis viewports are scoped by cell and inset (VP-204)", {
+  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pf <- pc |> facet_wrap(~am)
+  nn <- vellum::node_names(vellum::as_vellum_scene(
+    hconcat(inset(pf, pf, left = 0.6, bottom = 0.6), pf)
+  ))
+  sa <- grep("strip|axis", nn, value = TRUE)
+  # nothing unscoped, and every name once
+  expect_true(all(startsWith(sa, "cell-")))
+  expect_false(anyDuplicated(sa) > 0L)
+  expect_true(all(
+    c(
+      "cell-1-strip-1-1",
+      "cell-1-inset-1-strip-1-1",
+      "cell-2-strip-1-1",
+      "cell-1-inset-1-axis-title-y"
+    ) %in%
+      sa
+  ))
+  expect_true(any(startsWith(sa, "cell-1-inset-1-axis-x-")))
+  expect_true(any(startsWith(sa, "cell-2-axis-y-")))
+  # the aligned layout scopes its cells' axes too ("axis-y-<row>" was shared
+  # by two cells in one row)
+  na <- vellum::node_names(vellum::as_vellum_scene(hconcat(pc, pc)))
+  ya <- grep("axis-y-", na, value = TRUE)
+  expect_length(ya, 2L)
+  expect_true(all(startsWith(ya, c("cell-1-", "cell-2-"))))
+  # a lone plot keeps its names
+  nl <- vellum::node_names(vellum::as_vellum_scene(pf))
+  expect_true("strip-1-1" %in% nl)
+  expect_true("axis-title-x" %in% nl)
+})
+
+test_that("a selection name declared two ways is an error (VP-206)", {
+  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  a <- pc |> select_point("s")
+  b <- pc |> select_interval("s")
+  expect_error(interaction_model(hconcat(a, b)), "cell-1.*cell-2")
+  expect_error(interaction_model(hconcat(a, b)), "declared twice")
+  expect_error(interaction_model(inset(a, b)), "cell-1:inset-1")
+  # same type, different options
+  c2 <- pc |> select_point("s", on = "hover")
+  expect_error(interaction_model(vconcat(a, c2)), "on")
+  # one plot declaring it twice
+  expect_error(
+    interaction_model(a |> add_selection(select_interval("s"))),
+    "the plot"
+  )
+  # the same declaration on several cells is one selection
+  sel <- select_point("s")
+  im <- interaction_model(hconcat(
+    pc |> add_selection(sel),
+    pc |> add_selection(sel)
+  ))
+  expect_length(im$selections, 1L)
+  expect_identical(unlist(im$selections[[1]]$cells), c("cell-1", "cell-2"))
+})

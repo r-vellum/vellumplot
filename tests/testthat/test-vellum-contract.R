@@ -12,8 +12,9 @@ test_that("scene_model() exposes the element columns vellumplot reads", {
     mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
   m <- vellum::scene_model(vellum::as_vellum_scene(p))
 
+  # vellum >= 0.18.0.9000 adds `panel_instance` (VL-23); either shape is fine
   expect_named(
-    m$elements,
+    m$elements[setdiff(names(m$elements), "panel_instance")],
     c(
       "key",
       "mark",
