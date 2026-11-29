@@ -139,8 +139,9 @@ scale_size_ordinal(
 
 - labels:
 
-  For `scale_size_binned()` and the discrete forms, legend labels (one
-  per key, or a function), or `NULL`.
+  Legend labels, or `NULL`: for `scale_size_binned()` one per class (a
+  vector, not a function); for the discrete forms one per key or a
+  function of the levels.
 
 - n.breaks:
 

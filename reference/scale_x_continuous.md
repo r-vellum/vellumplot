@@ -82,8 +82,9 @@ scale_y_discrete(
 - limits:
 
   For continuous scales a numeric length-2 domain `c(min, max)`; for
-  discrete scales a character vector of levels (sets order / subset).
-  `NULL` trains from the data.
+  discrete scales a character vector of levels (sets order / subset;
+  rows whose level is not listed are removed with a warning, before the
+  other scales are trained). `NULL` trains from the data.
 
 - trans:
 
@@ -97,9 +98,13 @@ scale_y_discrete(
 - breaks, labels:
 
   Explicit break positions (data units) and their labels, or `NULL` to
-  compute them. On a discrete scale `breaks` is the levels that get a
-  tick, and `labels` a character vector (one per break, or named by
-  level) or a function of the levels.
+  compute them. `labels` is a character vector (one per break) or a
+  labelling function such as
+  [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html),
+  which is given the break values and returns one label each. On a
+  discrete scale `breaks` is the levels that get a tick, and `labels` a
+  character vector (one per break, or named by level) or a function of
+  the levels.
 
 - name:
 

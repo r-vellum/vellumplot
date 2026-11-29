@@ -239,7 +239,8 @@ scale_colour_gradient2(
 
 - breaks, labels:
 
-  Explicit legend breaks / labels, or `NULL`.
+  Explicit legend breaks / labels, or `NULL`. `labels` may be a vector
+  (one per break) or a labelling function of the breaks.
 
 - name:
 

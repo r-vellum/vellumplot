@@ -156,8 +156,9 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
 <dd><p>For continuous scales a numeric length-2 domain <code>c(min, max)</code>;
-for discrete scales a character vector of levels (sets order / subset).
-<code>NULL</code> trains from the data.</p></dd>
+for discrete scales a character vector of levels (sets order / subset;
+rows whose level is not listed are removed with a warning, before the
+other scales are trained). <code>NULL</code> trains from the data.</p></dd>
 
 
 <dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>
@@ -169,9 +170,11 @@ so signed data and zero/negatives read on one axis), <code>"reverse"</code>, or 
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
 <dd><p>Explicit break positions (data units) and their labels,
-or <code>NULL</code> to compute them. On a discrete scale <code>breaks</code> is the levels that
-get a tick, and <code>labels</code> a character vector (one per break, or named by
-level) or a function of the levels.</p></dd>
+or <code>NULL</code> to compute them. <code>labels</code> is a character vector (one per break)
+or a labelling function such as <code><a href="https://scales.r-lib.org/reference/label_percent.html" class="external-link">scales::label_percent()</a></code>, which is given
+the break values and returns one label each. On a discrete scale <code>breaks</code>
+is the levels that get a tick, and <code>labels</code> a character vector (one per
+break, or named by level) or a function of the levels.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>

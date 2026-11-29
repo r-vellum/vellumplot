@@ -104,7 +104,9 @@ scale_y_time(
 - breaks, labels:
 
   Explicit break positions / labels (override
-  `date_breaks`/`date_labels`), or `NULL`.
+  `date_breaks`/`date_labels`), or `NULL`. `labels` may also be a
+  labelling function of the break dates, such as
+  [`scales::label_date()`](https://scales.r-lib.org/reference/label_date.html).
 
 - name:
 

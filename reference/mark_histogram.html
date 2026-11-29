@@ -163,7 +163,13 @@ not counted.</p></dd>
 that falls on an edge between two bins, <code>center</code> one that falls on a bin's
 centre (give at most one). Either may lie outside the data. For example
 <code>binwidth = 1, boundary = 0</code> makes bins <code>(0, 1]</code>, <code>(1, 2]</code>, .... With
-neither, bins of a given <code>binwidth</code> are aligned on <code>binwidth / 2</code>.</p></dd>
+neither, bins of a given <code>binwidth</code> are aligned on <code>binwidth / 2</code>.</p>
+<p>On a transformed x axis (<code><a href="scale_x_continuous.html">scale_x_log10()</a></code>, <code><a href="scale_x_continuous.html">scale_x_sqrt()</a></code>, ...) the
+histogram and frequency polygon bin in transformed space, as in ggplot2:
+<code>binwidth</code>, <code>boundary</code> and <code>center</code> are then in transformed units
+(<code>binwidth = 0.1</code> on a log10 axis is a tenth of a decade), while <code>breaks</code>
+are given in data units. Values the axis cannot show (zeros on a log
+axis) are left out with a warning.</p></dd>
 
 
 <dt id="arg-closed">closed<a class="anchor" aria-label="anchor" href="#arg-closed"></a></dt>

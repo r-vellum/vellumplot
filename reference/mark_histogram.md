@@ -93,6 +93,15 @@ mark_smooth(
   `binwidth = 1, boundary = 0` makes bins `(0, 1]`, `(1, 2]`, .... With
   neither, bins of a given `binwidth` are aligned on `binwidth / 2`.
 
+  On a transformed x axis
+  ([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  [`scale_x_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  ...) the histogram and frequency polygon bin in transformed space, as
+  in ggplot2: `binwidth`, `boundary` and `center` are then in
+  transformed units (`binwidth = 0.1` on a log10 axis is a tenth of a
+  decade), while `breaks` are given in data units. Values the axis
+  cannot show (zeros on a log axis) are left out with a warning.
+
 - closed:
 
   Which side of each bin is closed: `"right"` (default, `(a, b]`) or
