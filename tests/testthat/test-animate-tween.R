@@ -27,7 +27,11 @@ same_png <- function(x, y) isTRUE(all.equal(x, y))
 # centre `cx`, `cy` of its box.
 mid_elements <- function(a, i = 1L, frac = 0.5) {
   et <- as.data.frame(
-    vellum:::.tween_frame(a@scenes[[i]], a@scenes[[i + 1L]], frac)$element_table()
+    vellum:::.tween_frame(
+      a@scenes[[i]],
+      a@scenes[[i + 1L]],
+      frac
+    )$element_table()
   )
   et$cx <- (et$x0 + et$x1) / 2
   et$cy <- (et$y0 + et$y1) / 2
@@ -68,7 +72,10 @@ test_that("a colour group missing from a state fades out instead of cutting (VR-
   expect_no_warning(a <- animate(p, nframes = 9))
   pr <- vellum::vl_tween_pairing(a@scenes)
   # group r (2 points) leaves; p and q each gain a third point
-  expect_identical(c(pr$paired, pr$snapped, pr$exited, pr$entered), c(1L, 0L, 2L, 2L))
+  expect_identical(
+    c(pr$paired, pr$snapped, pr$exited, pr$entered),
+    c(1L, 0L, 2L, 2L)
+  )
   fr <- anim_frames(a)
   expect_false(same_png(fr[[5]], keyframe_png(a, 1)))
   expect_false(same_png(fr[[5]], keyframe_png(a, 2)))
@@ -208,8 +215,10 @@ test_that("reordered rows tween by identity, not by position (VR-32)", {
     y = c(1, 2, 2, 1)
   )
   for (p in list(
-    vplot(d, width = 3, height = 2, dpi = 50) |> mark_point(x = x, y = y, group = id),
-    vplot(d, width = 3, height = 2, dpi = 50) |> mark_point(x = x, y = y, data_id = id)
+    vplot(d, width = 3, height = 2, dpi = 50) |>
+      mark_point(x = x, y = y, group = id),
+    vplot(d, width = 3, height = 2, dpi = 50) |>
+      mark_point(x = x, y = y, data_id = id)
   )) {
     a <- p |>
       transition_states(s, wrap = FALSE, state_length = 0) |>
@@ -223,7 +232,9 @@ test_that("reordered rows tween by identity, not by position (VR-32)", {
 # own path, one colour per continent.
 mini_gap <- function() {
   g <- expand.grid(country = sprintf("c%02d", 1:12), year = c(1, 2, 3))
-  g$continent <- c("Africa", "Asia", "Europe")[(as.integer(substr(g$country, 2, 3)) - 1) %/% 4 + 1]
+  g$continent <- c("Africa", "Asia", "Europe")[
+    (as.integer(substr(g$country, 2, 3)) - 1) %/% 4 + 1
+  ]
   k <- as.integer(substr(g$country, 2, 3))
   g$gdp <- k + g$year * 0.5
   g$life <- (k * 7) %% 13 + g$year
@@ -241,8 +252,16 @@ expect_midway <- function(a, keys, i = 1L) {
   m <- mid_elements(a, i)
   k0 <- mid_elements(a, i, 0)
   k1 <- mid_elements(a, i, 1)
-  expect_equal(m[keys, "cx"], (k0[keys, "cx"] + k1[keys, "cx"]) / 2, tolerance = 1e-6)
-  expect_equal(m[keys, "cy"], (k0[keys, "cy"] + k1[keys, "cy"]) / 2, tolerance = 1e-6)
+  expect_equal(
+    m[keys, "cx"],
+    (k0[keys, "cx"] + k1[keys, "cx"]) / 2,
+    tolerance = 1e-6
+  )
+  expect_equal(
+    m[keys, "cy"],
+    (k0[keys, "cy"] + k1[keys, "cy"]) / 2,
+    tolerance = 1e-6
+  )
 }
 # A point's colour in a scene: the pixel at its centre.
 colour_at <- function(a, key, i = 1L, frac = 0.5) {
@@ -319,7 +338,10 @@ test_that("a bar race sorted by rank slides its bars and keeps their colours (VR
   expect_equal(m["l1|C#1", "cy"], k0["l1|B#1", "cy"], tolerance = 1e-6)
   # ... in its own colour all the way.
   expect_equal(colour_at(a, "l1|C#1"), colour_at(a, "l1|C#1", frac = 0))
-  expect_equal(colour_at(a, "l1|C#1", frac = 1), colour_at(a, "l1|C#1", frac = 0))
+  expect_equal(
+    colour_at(a, "l1|C#1", frac = 1),
+    colour_at(a, "l1|C#1", frac = 0)
+  )
 })
 
 test_that("a colour group appearing fades in, and a point changing group slides (VR-32)", {

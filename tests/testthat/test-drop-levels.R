@@ -50,7 +50,10 @@ test_that("drop = FALSE keeps every level; limits win", {
       scale_color_discrete(drop = FALSE),
     vplot(d) |>
       mark_point(x = x, y = y, color = g) |>
-      scale_color_manual(values = c("red", "blue", "green", "black"), drop = FALSE),
+      scale_color_manual(
+        values = c("red", "blue", "green", "black"),
+        drop = FALSE
+      ),
     vplot(d) |>
       mark_point(x = x, y = y, color = g) |>
       scale_color_viridis_d(drop = FALSE)
@@ -64,7 +67,10 @@ test_that("drop = FALSE keeps every level; limits win", {
   # explicit limits decide the levels
   p <- vplot(d) |>
     mark_point(x = x, y = y, color = g) |>
-    scale_color_manual(values = c("red", "blue", "green"), limits = c("a", "b", "c"))
+    scale_color_manual(
+      values = c("red", "blue", "green"),
+      limits = c("a", "b", "c")
+    )
   expect_equal(.legend_levels(p), c("a", "b", "c"))
   expect_error(scale_color_discrete(vplot(d), drop = NA), "drop")
 })

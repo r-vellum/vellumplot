@@ -46,9 +46,14 @@ test_that("an environment variable holding one path is that shape (VP-126)", {
   expect_no_warning(
     a <- scene_of(vplot(sd) |> mark_point(x = x, y = y, shape = p))
   )
-  b <- scene_of(vplot(sd) |> mark_point(
-    x = x, y = y, shape = "M12 2l3 7h7l-5.5 4.5 2 7-6.5-4.5-6.5 4.5 2-7L2 9h7z"
-  ))
+  b <- scene_of(
+    vplot(sd) |>
+      mark_point(
+        x = x,
+        y = y,
+        shape = "M12 2l3 7h7l-5.5 4.5 2 7-6.5-4.5-6.5 4.5 2-7L2 9h7z"
+      )
+  )
   expect_identical(vellum::scene_svg(a), vellum::scene_svg(b))
   # forcing the mapping with .env$ keeps the VP-112 warning
   expect_warning(

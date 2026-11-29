@@ -223,7 +223,10 @@ test_that("a panel's meta says which gridlines it draws (VW-66)", {
   b <- p_xy(hp, mpg) |>
     theme(panel.grid = element_blank())
   c <- p_xy(hp, mpg) |>
-    theme(panel.grid.minor.x = element_blank(), panel.grid.major.y = element_blank())
+    theme(
+      panel.grid.minor.x = element_blank(),
+      panel.grid.major.y = element_blank()
+    )
   m <- grid_meta(hconcat(a, b, c))
   expect_identical(m[[1]]$scales$x$grid, list(major = TRUE, minor = TRUE))
   expect_identical(m[[2]]$scales$x$grid, list(major = FALSE, minor = FALSE))

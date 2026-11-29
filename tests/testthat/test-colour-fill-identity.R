@@ -7,7 +7,11 @@
 svg_signature <- function(plot) {
   svg <- plot_svg(plot)
   # page-unique ids differ per compile; geometry differs per platform
-  svg <- gsub('\\s(d|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|width|height|points|transform|viewBox|font-size|textLength|dx|dy|id|clip-path|aria-labelledby|href|xlink:href|stroke-width)="[^"]*"', "", svg)
+  svg <- gsub(
+    '\\s(d|x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|width|height|points|transform|viewBox|font-size|textLength|dx|dy|id|clip-path|aria-labelledby|href|xlink:href|stroke-width)="[^"]*"',
+    "",
+    svg
+  )
   svg <- gsub("url\\(#[^)]*\\)", "url()", svg)
   rlang::hash(svg)
 }

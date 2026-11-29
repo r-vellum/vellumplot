@@ -221,7 +221,11 @@ test_that("a facet level only a layer's data has gets its own panel (VP-9)", {
   g <- .facet_assign(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
-      mark_point(data = data.frame(am = 2, wt = 3, mpg = 20), x = wt, y = mpg) |>
+      mark_point(
+        data = data.frame(am = 2, wt = 3, mpg = 20),
+        x = wt,
+        y = mpg
+      ) |>
       facet_grid(am ~ cyl)
   )
   expect_identical(g$row_labels, c("0", "1", "2"))
@@ -229,7 +233,11 @@ test_that("a facet level only a layer's data has gets its own panel (VP-9)", {
 })
 
 test_that("factor facet levels union across tables in level order (VP-9)", {
-  d <- data.frame(x = 1:2, y = 1:2, g = factor(c("b", "a"), levels = c("b", "a")))
+  d <- data.frame(
+    x = 1:2,
+    y = 1:2,
+    g = factor(c("b", "a"), levels = c("b", "a"))
+  )
   ld <- data.frame(x = 1, y = 1, g = factor("c", levels = c("c", "b")))
   fa <- .facet_assign(
     vplot(d) |>

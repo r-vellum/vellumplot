@@ -176,17 +176,20 @@ as_labeller <- function(x, default = label_value, multi_line = TRUE) {
       "{.arg x} must be a labeller, a function, or a named character vector."
     )
   }
-  .new_labeller(function(labels) {
-    vals <- .labeller_values(labels)
-    fallback <- default(labels)
-    # A default that collapses the variables (multi_line = FALSE) leaves no
-    # per-variable fallback; use the raw values then.
-    if (length(fallback) != length(vals)) {
-      fallback <- vals
-    }
-    out <- Map(per_value, vals, fallback)
-    if (isTRUE(multi_line)) out else list(.join_labels(out))
-  }, spec = spec)
+  .new_labeller(
+    function(labels) {
+      vals <- .labeller_values(labels)
+      fallback <- default(labels)
+      # A default that collapses the variables (multi_line = FALSE) leaves no
+      # per-variable fallback; use the raw values then.
+      if (length(fallback) != length(vals)) {
+        fallback <- vals
+      }
+      out <- Map(per_value, vals, fallback)
+      if (isTRUE(multi_line)) out else list(.join_labels(out))
+    },
+    spec = spec
+  )
 }
 
 # Mark a function as a labeller (takes the facet-values data frame), so

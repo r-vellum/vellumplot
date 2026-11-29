@@ -1711,7 +1711,9 @@ NULL
       return()
     }
     size <- if (axis == "y") pmm[["h"]] else pmm[["w"]]
-    if (!is.na(lo)) solve(ex$e[1], ex$g[1], size, lo)
+    if (!is.na(lo)) {
+      solve(ex$e[1], ex$g[1], size, lo)
+    }
     if (!is.na(hi)) solve(ex$e[2], ex$g[2], size, hi)
   }
   R <- built$fa$R

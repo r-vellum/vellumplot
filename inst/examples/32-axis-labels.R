@@ -6,8 +6,11 @@ dir.create(outdir, showWarnings = FALSE)
 
 gdp <- data.frame(
   country = c(
-    "United States", "United Kingdom", "United Arab Emirates",
-    "Republic of Korea", "Czech Republic"
+    "United States",
+    "United Kingdom",
+    "United Arab Emirates",
+    "Republic of Korea",
+    "Czech Republic"
   ),
   score = c(9, 6, 7, 8, 5)
 )

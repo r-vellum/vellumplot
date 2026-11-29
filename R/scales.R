@@ -48,7 +48,10 @@ NULL
 # from the legend and the palette, `FALSE` keeps every level (VP-91).
 .with_drop <- function(plot, aesthetic, drop, call = rlang::caller_env()) {
   if (!is.logical(drop) || length(drop) != 1L || is.na(drop)) {
-    cli::cli_abort("{.arg drop} must be {.code TRUE} or {.code FALSE}.", call = call)
+    cli::cli_abort(
+      "{.arg drop} must be {.code TRUE} or {.code FALSE}.",
+      call = call
+    )
   }
   if (isTRUE(drop)) {
     return(plot)
@@ -321,7 +324,9 @@ scale_x_continuous <- function(
   oob = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_x_continuous"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_x_continuous"))
+  }
   plot <- .continuous_position_scale(
     plot,
     "x",
@@ -351,7 +356,9 @@ scale_y_continuous <- function(
   oob = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_y_continuous"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_y_continuous"))
+  }
   plot <- .continuous_position_scale(
     plot,
     "y",
@@ -691,7 +698,9 @@ scale_x_discrete <- function(
   drop = TRUE,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_x_discrete"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_x_discrete"))
+  }
   plot <- .discrete_position_scale(
     plot,
     "x",
@@ -715,7 +724,9 @@ scale_y_discrete <- function(
   drop = TRUE,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_y_discrete"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_y_discrete"))
+  }
   plot <- .discrete_position_scale(
     plot,
     "y",
@@ -766,7 +777,9 @@ scale_x_date <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_x_date"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_x_date"))
+  }
   .date_scale(
     plot,
     "x",
@@ -793,7 +806,9 @@ scale_y_date <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_y_date"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_y_date"))
+  }
   .date_scale(
     plot,
     "y",
@@ -820,7 +835,9 @@ scale_x_datetime <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_x_datetime"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_x_datetime"))
+  }
   .date_scale(
     plot,
     "x",
@@ -847,7 +864,9 @@ scale_y_datetime <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_y_datetime"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_y_datetime"))
+  }
   .date_scale(
     plot,
     "y",
@@ -874,7 +893,9 @@ scale_x_time <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_x_time"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_x_time"))
+  }
   .date_scale(
     plot,
     "x",
@@ -901,7 +922,9 @@ scale_y_time <- function(
   name = NULL,
   guide = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_y_time"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_y_time"))
+  }
   .date_scale(
     plot,
     "y",
@@ -1089,7 +1112,9 @@ scale_color_continuous <- function(
   name = NULL,
   oob = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_color_continuous"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_color_continuous"))
+  }
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .colour_scale(
     plot,
@@ -1114,8 +1139,18 @@ scale_color_discrete <- function(
   name = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_color_discrete"))
-  plot <- .colour_scale(plot, "color", "discrete", palette, breaks, labels, name)
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_color_discrete"))
+  }
+  plot <- .colour_scale(
+    plot,
+    "color",
+    "discrete",
+    palette,
+    breaks,
+    labels,
+    name
+  )
   .with_drop(plot, "color", drop)
 }
 
@@ -1220,7 +1255,9 @@ scale_fill_continuous <- function(
   name = NULL,
   oob = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_fill_continuous"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_fill_continuous"))
+  }
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .colour_scale(
     plot,
@@ -1301,7 +1338,9 @@ scale_fill_discrete <- function(
   name = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_fill_discrete"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_fill_discrete"))
+  }
   plot <- .colour_scale(plot, "fill", "discrete", palette, breaks, labels, name)
   .with_drop(plot, "fill", drop)
 }
@@ -1657,7 +1696,17 @@ scale_color_grey <- function(
   na.value = "red",
   drop = TRUE
 ) {
-  plot <- .grey_scale(plot, "color", start, end, name, breaks, labels, limits, na.value)
+  plot <- .grey_scale(
+    plot,
+    "color",
+    start,
+    end,
+    name,
+    breaks,
+    labels,
+    limits,
+    na.value
+  )
   .with_drop(plot, "color", drop)
 }
 
@@ -1678,7 +1727,17 @@ scale_fill_grey <- function(
   na.value = "red",
   drop = TRUE
 ) {
-  plot <- .grey_scale(plot, "fill", start, end, name, breaks, labels, limits, na.value)
+  plot <- .grey_scale(
+    plot,
+    "fill",
+    start,
+    end,
+    name,
+    breaks,
+    labels,
+    limits,
+    na.value
+  )
   .with_drop(plot, "fill", drop)
 }
 
@@ -1694,7 +1753,9 @@ scale_color_ordinal <- function(
   na.value = "grey50",
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_color_ordinal"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_color_ordinal"))
+  }
   plot <- .discrete_colour_scale(
     plot,
     "color",
@@ -1724,7 +1785,9 @@ scale_fill_ordinal <- function(
   na.value = "grey50",
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_fill_ordinal"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_fill_ordinal"))
+  }
   plot <- .discrete_colour_scale(
     plot,
     "fill",
@@ -1922,7 +1985,15 @@ scale_color_brewer <- function(
   drop = TRUE
 ) {
   palette <- .brewer_scale_palette(palette, type, direction, "discrete")
-  plot <- .colour_scale(plot, "color", "discrete", palette, breaks, labels, name)
+  plot <- .colour_scale(
+    plot,
+    "color",
+    "discrete",
+    palette,
+    breaks,
+    labels,
+    name
+  )
   .with_drop(plot, "color", drop)
 }
 
@@ -2266,7 +2337,9 @@ scale_size <- function(
   name = NULL,
   oob = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_size"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_size"))
+  }
   .continuous_range_scale(plot, "size", range, limits, breaks, name, oob = oob)
 }
 
@@ -2360,7 +2433,9 @@ scale_size_binned <- function(
   name = NULL,
   n.breaks = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_size_binned"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_size_binned"))
+  }
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .check_continuous_limits(range, "range", numeric = TRUE, lower = 0)
@@ -2440,7 +2515,9 @@ scale_size_discrete <- function(
   na.value = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_size_discrete"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_size_discrete"))
+  }
   plot <- .discrete_range_scale(
     plot,
     "size",
@@ -2467,7 +2544,9 @@ scale_size_ordinal <- function(
   na.value = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_size_ordinal"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_size_ordinal"))
+  }
   plot <- .discrete_range_scale(
     plot,
     "size",
@@ -2612,7 +2691,9 @@ scale_linewidth <- function(
   breaks = NULL,
   name = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_linewidth"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_linewidth"))
+  }
   .continuous_range_scale(plot, "linewidth", range, limits, breaks, name)
 }
 
@@ -3147,7 +3228,9 @@ scale_pattern <- function(plot, values = NULL, name = NULL) {
 #' vplot(df) |> mark_point(x = x, y = y, color = col) |> scale_color_identity()
 #' @export
 scale_color_identity <- function(plot) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_color_identity"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_color_identity"))
+  }
   .check_plot(plot)
   .add_scale(plot, ScaleSpec(aesthetic = "color", type = "identity"))
 }
@@ -3155,7 +3238,9 @@ scale_color_identity <- function(plot) {
 #' @rdname scale_color_identity
 #' @export
 scale_fill_identity <- function(plot) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_fill_identity"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_fill_identity"))
+  }
   .check_plot(plot)
   .add_scale(plot, ScaleSpec(aesthetic = "fill", type = "identity"))
 }
@@ -3167,7 +3252,9 @@ scale_colour_identity <- scale_color_identity
 #' @rdname scale_color_identity
 #' @export
 scale_size_identity <- function(plot) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_size_identity"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_size_identity"))
+  }
   .check_plot(plot)
   .add_scale(plot, ScaleSpec(aesthetic = "size", type = "identity"))
 }
@@ -3175,7 +3262,9 @@ scale_size_identity <- function(plot) {
 #' @rdname scale_color_identity
 #' @export
 scale_shape_identity <- function(plot) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_shape_identity"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_shape_identity"))
+  }
   .check_plot(plot)
   .add_scale(plot, ScaleSpec(aesthetic = "shape", type = "identity"))
 }
@@ -3183,7 +3272,9 @@ scale_shape_identity <- function(plot) {
 #' @rdname scale_color_identity
 #' @export
 scale_alpha_identity <- function(plot) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_alpha_identity"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_alpha_identity"))
+  }
   .check_plot(plot)
   .add_scale(plot, ScaleSpec(aesthetic = "alpha", type = "identity"))
 }
@@ -3191,7 +3282,9 @@ scale_alpha_identity <- function(plot) {
 #' @rdname scale_color_identity
 #' @export
 scale_linetype_identity <- function(plot) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_linetype_identity"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_linetype_identity"))
+  }
   .check_plot(plot)
   .add_scale(plot, ScaleSpec(aesthetic = "linetype", type = "identity"))
 }
@@ -3227,7 +3320,9 @@ scale_alpha <- function(
   name = NULL,
   oob = NULL
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_alpha"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_alpha"))
+  }
   .continuous_range_scale(
     plot,
     "alpha",
@@ -3306,7 +3401,9 @@ scale_alpha_discrete <- function(
   na.value = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_alpha_discrete"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_alpha_discrete"))
+  }
   plot <- .discrete_range_scale(
     plot,
     "alpha",
@@ -3334,7 +3431,9 @@ scale_alpha_ordinal <- function(
   na.value = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_alpha_ordinal"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_alpha_ordinal"))
+  }
   plot <- .discrete_range_scale(
     plot,
     "alpha",
@@ -3389,7 +3488,9 @@ scale_linetype <- function(
   na.value = NULL,
   drop = TRUE
 ) {
-  if (.ggplot2_asks()) return(.ggplot2_own("scale_linetype"))
+  if (.ggplot2_asks()) {
+    return(.ggplot2_own("scale_linetype"))
+  }
   plot <- .discrete_palette_scale(
     plot,
     "linetype",

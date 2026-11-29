@@ -268,7 +268,9 @@ test_that("pch 8 draws a plus over a cross, pch 11 two overlaid triangles", {
     if (identical(node$class, "grob_path")) {
       paths[[length(paths) + 1L]] <<- node
     }
-    for (ch in node) if (is.list(ch)) walk(ch)
+    for (ch in node) {
+      if (is.list(ch)) walk(ch)
+    }
   }
   walk(s$root)
   shapes <- vapply(pts, function(n) as.character(val(n$shape))[1], "")
@@ -279,7 +281,9 @@ test_that("pch 8 draws a plus over a cross, pch 11 two overlaid triangles", {
   )
   expect_false("star" %in% shapes)
   expect_length(paths, 1L)
-  expect_true(is.na(val(paths[[1]]$gp$fill)) || is.null(val(paths[[1]]$gp$fill)))
+  expect_true(
+    is.na(val(paths[[1]]$gp$fill)) || is.null(val(paths[[1]]$gp$fill))
+  )
 })
 
 test_that(".marker_grobs() places pch 11's vertices as R does", {

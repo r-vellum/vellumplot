@@ -784,7 +784,18 @@ NULL
 # the radius domain's start to its end. Intercepts outside their scale's
 # domain are dropped (the cartesian path draws them outside the panel, where
 # the clip hides them).
-.emit_rule_polar <- function(scene, L, scales, xi, yi, col, lwd, lty, alpha, sk) {
+.emit_rule_polar <- function(
+  scene,
+  L,
+  scales,
+  xi,
+  yi,
+  col,
+  lwd,
+  lty,
+  alpha,
+  sk
+) {
   ctx <- scales$polar
   theta_aes <- ctx$theta_aes
   r_aes <- if (identical(theta_aes, "x")) "y" else "x"
@@ -1255,9 +1266,12 @@ NULL
   # `xn` is the position along the band, `ya`/`yb` its two boundaries across
   # it: x and y for a vertical band, y and x for a horizontal one (a ribbon
   # over `y` from `xmin` to `xmax`, VP-169), which `path()`/`area()` swap back.
-  xn <- rep_len(scales[[if (horizontal) "y" else "x"]]$map(
-    L$values[[if (horizontal) "y" else "x"]]
-  ), n)
+  xn <- rep_len(
+    scales[[if (horizontal) "y" else "x"]]$map(
+      L$values[[if (horizontal) "y" else "x"]]
+    ),
+    n
+  )
   path <- function(along, across) {
     if (horizontal) {
       .xy_path(scales, across, along)

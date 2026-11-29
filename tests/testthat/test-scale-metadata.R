@@ -7,7 +7,9 @@
 panel_scales <- function(p) {
   m <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
   i <- which(m$name == "panel-1-1")
-  if (!length(i)) return(NULL)
+  if (!length(i)) {
+    return(NULL)
+  }
   m$meta[[i]]$scales
 }
 
@@ -58,7 +60,8 @@ test_that("a POSIXct axis reports type='datetime' + time_unit='second'", {
 
 test_that("a discrete axis reports type='discrete' with band width and level labels", {
   s <- panel_scales(
-    vplot(data.frame(g = factor(c("a", "b", "c")), y = 1:3)) |> mark_point(x = g, y = y)
+    vplot(data.frame(g = factor(c("a", "b", "c")), y = 1:3)) |>
+      mark_point(x = g, y = y)
   )
   expect_equal(s$x$type, "discrete")
   expect_true(s$x$discrete)
@@ -69,7 +72,12 @@ test_that("a discrete axis reports type='discrete' with band width and level lab
 # --- continuous colorbar filter metadata (interactive visualMap) ---
 
 test_that("a continuous colour scale attaches per-mark filter_value + a colorbar descriptor", {
-  df <- data.frame(x = 1:5, y = 1:5, z = c(10, 20, 30, 40, 50), id = letters[1:5])
+  df <- data.frame(
+    x = 1:5,
+    y = 1:5,
+    z = c(10, 20, 30, 40, 50),
+    id = letters[1:5]
+  )
   m <- vellum::scene_model(vellum::as_vellum_scene(
     vplot(df) |> mark_point(x = x, y = y, color = z, data_id = id)
   ))
@@ -88,13 +96,22 @@ test_that("a continuous colour scale attaches per-mark filter_value + a colorbar
 })
 
 test_that("a discrete colour scale attaches no colorbar descriptor / filter_value", {
-  df <- data.frame(x = 1:3, y = 1:3, g = factor(c("a", "b", "c")), id = letters[1:3])
+  df <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    g = factor(c("a", "b", "c")),
+    id = letters[1:3]
+  )
   m <- vellum::scene_model(vellum::as_vellum_scene(
     vplot(df) |> mark_point(x = x, y = y, color = g, data_id = id)
   ))
   e <- m$elements
   has_cb <- any(vapply(e$meta, function(md) !is.null(md$colorbar), logical(1)))
-  has_fv <- any(vapply(e$meta, function(md) !is.null(md$filter_value), logical(1)))
+  has_fv <- any(vapply(
+    e$meta,
+    function(md) !is.null(md$filter_value),
+    logical(1)
+  ))
   expect_false(has_cb)
   expect_false(has_fv)
 })
@@ -103,10 +120,12 @@ test_that("a discrete colour scale attaches no colorbar descriptor / filter_valu
 
 test_that("a cartesian data panel is emitted pannable, with gridlines tagged role=grid", {
   df <- data.frame(x = 1:5, y = 1:5)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(vplot(df) |> mark_point(x = x, y = y)))
-  expect_match(svg, 'data-vellum-pan="panel-1-1"', fixed = TRUE)          # inner pan group
-  expect_match(svg, 'data-vellum-panel="panel-1-1"[^>]*clip-path=')       # clip on outer group
-  expect_match(svg, 'role="grid"', fixed = TRUE)                          # gridlines taggable/hideable
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+    vplot(df) |> mark_point(x = x, y = y)
+  ))
+  expect_match(svg, 'data-vellum-pan="panel-1-1"', fixed = TRUE) # inner pan group
+  expect_match(svg, 'data-vellum-panel="panel-1-1"[^>]*clip-path=') # clip on outer group
+  expect_match(svg, 'role="grid"', fixed = TRUE) # gridlines taggable/hideable
 })
 
 test_that("a polar panel is not pannable (linear pan/zoom wouldn't be axis-aware)", {

@@ -580,7 +580,11 @@ guide_bivariate <- function(
   xw <- .mm_tw(bi$xlab, m$text_fs, m$text_el)
   yw <- .mm_tw(bi$ylab, m$text_fs, m$text_el)
   xlab_h <- if (!is.null(ticks$x)) .mm_th(lab_fs, m$text_el) + lab_gap else 0
-  ylab_w <- if (!is.null(ticks$y)) .mm_tw(ticks$y, lab_fs, m$text_el) + lab_gap else 0
+  ylab_w <- if (!is.null(ticks$y)) {
+    .mm_tw(ticks$y, lab_fs, m$text_el) + lab_gap
+  } else {
+    0
+  }
   show_title <- isTRUE(m$show_title) && !is.null(g$sc$name)
   # The y arrowhead reaches the grid's top edge, so a title gets a row gap more
   # clearance than a keyed legend's.

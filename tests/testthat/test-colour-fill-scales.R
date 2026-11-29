@@ -49,7 +49,12 @@ test_that("colour and fill legends merge only on the same title and keys", {
   expect_length(kinds(base |> scale_fill_discrete(breaks = c("3", "4"))), 2L)
   # and another variable
   other <- vplot(mtcars) |>
-    mark_boxplot(x = factor(cyl), y = mpg, fill = factor(cyl), color = factor(am))
+    mark_boxplot(
+      x = factor(cyl),
+      y = mpg,
+      fill = factor(cyl),
+      color = factor(am)
+    )
   expect_length(kinds(other), 2L)
 })
 
@@ -89,7 +94,8 @@ test_that("a merged legend keeps a filled mark's constant outline (#243)", {
 test_that("interactive legend keys stay unique with two discrete legends", {
   d <- data.frame(x = c("a", "b", "a", "b"), y = 1:4, g = c("p", "q", "q", "p"))
   # a lone fill keys "color:<level>", as before VP-48
-  lone <- vplot(d) |> mark_bar(x = x, y = y, fill = x, stat = "identity", data_id = x)
+  lone <- vplot(d) |>
+    mark_bar(x = x, y = y, fill = x, stat = "identity", data_id = x)
   expect_identical(train(lone)$fill$series_aes, NULL)
   expect_match(plot_svg(lone), "legend:color:a", fixed = TRUE)
   # beside a separate colour legend, the fill keys are "fill:<level>"
@@ -132,7 +138,10 @@ test_that("a plot with both scales round-trips through the spec", {
   s1 <- as_spec(p)
   p2 <- from_spec(s1)
   s2 <- as_spec(p2)
-  expect_identical(s1[setdiff(names(s1), "data")], s2[setdiff(names(s2), "data")])
+  expect_identical(
+    s1[setdiff(names(s1), "data")],
+    s2[setdiff(names(s2), "data")]
+  )
   expect_setequal(
     vapply(s1$scales, function(s) s$aesthetic, ""),
     c("fill", "color")

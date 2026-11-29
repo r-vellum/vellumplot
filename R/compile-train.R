@@ -763,8 +763,15 @@ NULL
       ))
     }
     yt <- mm(.track_w(rt[["axis.title.y"]], v$name, .PAD_MM, rot = 90))
-    total <- spec@width * 25.4 - pm[2] - pm[4] - leg[["left"]] -
-      leg[["right"]] - yl - yt - (grid[["C"]] - 1) * gap
+    total <- spec@width *
+      25.4 -
+      pm[2] -
+      pm[4] -
+      leg[["left"]] -
+      leg[["right"]] -
+      yl -
+      yt -
+      (grid[["C"]] - 1) * gap
     n <- grid[["C"]]
   } else {
     labs <- spec@labels
@@ -780,8 +787,14 @@ NULL
     }
     xl <- mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
     xt <- band("axis.title.x", ctx$horizontal_name, .PAD_MM)
-    total <- spec@height * 25.4 - pm[1] - pm[3] - leg[["top"]] -
-      leg[["bottom"]] - xl - xt -
+    total <- spec@height *
+      25.4 -
+      pm[1] -
+      pm[3] -
+      leg[["top"]] -
+      leg[["bottom"]] -
+      xl -
+      xt -
       band("plot.title", labs$title, 2 * .PAD_MM) -
       band("plot.subtitle", labs$subtitle, .PAD_MM) -
       band("plot.caption", labs$caption, .PAD_MM) -
@@ -1605,7 +1618,8 @@ NULL
   # legend keys are the levels, not the factor's integer codes. So does an
   # explicit discrete scale (scale_size_manual(), scale_alpha_ordinal(), ...).
   if (
-    aes %in% .DISCRETE_SIZED_AES &&
+    aes %in%
+      .DISCRETE_SIZED_AES &&
       (.discrete_values(values) || stype %in% c("discrete", "ordinal"))
   ) {
     # Manual values on a numeric variable: ggplot2 refuses it, rather than
@@ -2495,7 +2509,8 @@ NULL
   # panel: `mark_rule(x = )` draws its vertical rules over an empty y axis
   # (VP-173). Any other layer with no y still asks for one.
   marks <- vapply(resolved, function(L) L$mark, character(1))
-  spans <- "rug" %in% marks ||
+  spans <- "rug" %in%
+    marks ||
     (length(marks) > 0L && all(marks %in% c("rug", "rule")))
   blank <- NULL
   if (spans && xor(is.null(xs), is.null(ys))) {
@@ -2525,7 +2540,9 @@ NULL
     if (!is.null(sc) && !is.null(g)) {
       sc <- .apply_guide(sc, g)
     }
-    if (!is.null(sc) && e$guide %in% .KEY_ALPHA_GUIDES && is.null(sc$key_alpha)) {
+    if (
+      !is.null(sc) && e$guide %in% .KEY_ALPHA_GUIDES && is.null(sc$key_alpha)
+    ) {
       sc <- .with_key_alpha(sc, e, resolved)
     }
     if (!is.null(sc) && e$guide %in% c("color", "size", "shape", "alpha")) {

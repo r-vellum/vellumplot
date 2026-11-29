@@ -137,7 +137,9 @@ NULL
   # `label = "{round(frame_time)}"`. Each keyframe draws it filled in with
   # that keyframe's values; the render then swaps every frame's string in.
   tpl <- NULL
-  if (!is.null(.mark_ctx$anim_kvars) && !rich_single && !rich_list && !repel_on) {
+  if (
+    !is.null(.mark_ctx$anim_kvars) && !rich_single && !rich_list && !repel_on
+  ) {
     is_tpl <- .is_frame_template(label)
     if (any(is_tpl)) {
       tpl <- ifelse(is_tpl, label, NA_character_)
@@ -213,7 +215,12 @@ NULL
     if (is.na(tpl[i]) || is.na(keys[i])) {
       next
     }
-    rec[[as.character(k)]][[keys[i]]] <- list(template = tpl[i], just = just, rot = ang[i], gp = gp)
+    rec[[as.character(k)]][[keys[i]]] <- list(
+      template = tpl[i],
+      just = just,
+      rot = ang[i],
+      gp = gp
+    )
   }
   .mark_ctx$anim_labels <- rec
   invisible()
@@ -260,7 +267,9 @@ NULL
   # A missing size draws no label (VR-38); measure it at the default so the
   # boxes can still be built, then leave it out below.
   sized <- is.finite(fs)
-  txts <- lapply(seq_len(n), function(i) .txt(label[[i]], if (sized[i]) fs[i] else 8))
+  txts <- lapply(seq_len(n), function(i) {
+    .txt(label[[i]], if (sized[i]) fs[i] else 8)
+  })
   ws <- do.call(c, lapply(txts, function(t) vellum::grobwidth(t) + pad))
   hs <- do.call(c, lapply(txts, function(t) vellum::grobheight(t) + pad))
   # A missing label draws neither text nor its background box.

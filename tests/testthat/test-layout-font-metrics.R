@@ -5,8 +5,13 @@ test_that(".el_strwidth() measures in the element's family, face, weight and cex
   expect_equal(
     vellumplot:::.el_strwidth("Horsepower", el),
     vellum::vl_strwidth(
-      "Horsepower", "", "bold", 10,
-      cex = 1.2, unit = "mm", fontweight = 900
+      "Horsepower",
+      "",
+      "bold",
+      10,
+      cex = 1.2,
+      unit = "mm",
+      fontweight = 900
     )
   )
   # NULL / blank elements measure the default family, plain
@@ -27,7 +32,10 @@ bold_is_wider <- function(s, fs) {
 
 test_that("the legend column fits a bold legend font (VP-132)", {
   lab <- "A long legend label WWWW"
-  skip_if_not(bold_is_wider(lab, 9), "no wider bold face for the default family")
+  skip_if_not(
+    bold_is_wider(lab, 9),
+    "no wider bold face for the default family"
+  )
   d <- data.frame(x = 1:2, y = 1:2, g = c(lab, "b"))
   p <- vplot(d) |> mark_point(x = x, y = y, color = g)
   width_of <- function(p) {
@@ -53,7 +61,10 @@ test_that("the legend column fits a bold legend font (VP-132)", {
 
 test_that("axis title and tick-label gutters fit a bold font (VP-132)", {
   lab <- "Toyota Corolla WWW"
-  skip_if_not(bold_is_wider(lab, 9), "no wider bold face for the default family")
+  skip_if_not(
+    bold_is_wider(lab, 9),
+    "no wider bold face for the default family"
+  )
   plain <- element_text(size = 9)
   bold <- element_text(size = 9, face = "bold")
   mm <- function(u) vellum::vl_convert(u, "mm")
@@ -83,8 +94,12 @@ proportional_digit_family <- function() {
   for (f in c("Graphik", "Skia", "Canela Text", "Kefa", "Baloo 2")) {
     w <- vellum::vl_strwidth("1111111", f, "plain", 11, unit = "mm")
     wt <- vellum::vl_strwidth(
-      "1111111", f, "plain", 11,
-      unit = "mm", features = c(tnum = 1L)
+      "1111111",
+      f,
+      "plain",
+      11,
+      unit = "mm",
+      features = c(tnum = 1L)
     )
     if (abs(wt - w) > 0.5) {
       return(f)

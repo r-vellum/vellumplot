@@ -119,7 +119,10 @@ test_that("a continuous colour constant within each group draws one path per gro
     expect_length(lines, 3L)
     expect_equal(lengths(lapply(lines, `[[`, "rows")), rep(5L, 3))
     svg <- vellum::scene_svg(as_vellum_scene(p))
-    strokes <- unique(regmatches(svg, gregexpr('stroke="#[0-9A-Fa-f]{6}', svg))[[
+    strokes <- unique(regmatches(
+      svg,
+      gregexpr('stroke="#[0-9A-Fa-f]{6}', svg)
+    )[[
       1
     ]])
     expect_gte(length(strokes), 3L)

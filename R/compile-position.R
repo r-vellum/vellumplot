@@ -173,7 +173,8 @@ NULL
   if (L$mark %in% c("boxplot", "violin", "halfeye", "interval")) {
     .dist_axes(.dist_orient(L))[["cat"]]
   } else if (
-    L$mark %in% c("errorbar", "linerange", "pointrange") &&
+    L$mark %in%
+      c("errorbar", "linerange", "pointrange") &&
       identical(.range_orient(L), "y")
   ) {
     "y"

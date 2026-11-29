@@ -185,7 +185,14 @@ test_that("point and line keys take a set alpha", {
     line = vplot(ka_df) |> mark_line(x = x, y = y, color = g, alpha = 0.4),
     step = vplot(ka_df) |> mark_step(x = x, y = y, color = g, alpha = 0.4),
     segment = vplot(ka_df) |>
-      mark_segment(x = x, y = y, xend = x + 1, yend = y, color = g, alpha = 0.4),
+      mark_segment(
+        x = x,
+        y = y,
+        xend = x + 1,
+        yend = y,
+        color = g,
+        alpha = 0.4
+      ),
     size = vplot(ka_df) |> mark_point(x = x, y = y, size = s, alpha = 0.4),
     shape = vplot(ka_df) |> mark_point(x = x, y = y, shape = g, alpha = 0.4),
     linetype = vplot(ka_df) |>
@@ -223,7 +230,8 @@ test_that("point and line keys stay opaque without a set alpha", {
   expect_true(all(is.na(k$alpha)))
   # a smooth's alpha is its band's: the fitted line, the key, stays opaque
   k <- ka_keys(
-    vplot(ka_df) |> mark_smooth(x = x, y = y, color = g, alpha = 0.4, method = "lm")
+    vplot(ka_df) |>
+      mark_smooth(x = x, y = y, color = g, alpha = 0.4, method = "lm")
   )
   expect_true(all(is.na(k$alpha)))
 })

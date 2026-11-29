@@ -145,7 +145,10 @@ test_that("a trunk's tooltip names the destinations it carries (VP-74)", {
   # "v1 -> v2, v3: 30": the listed destinations' flows add up to the trunk's;
   # past three, the rest are counted ("v1 -> v2, v3, v4 + 1 more: 100")
   w <- c(v2 = 10, v3 = 20, v4 = 30, v5 = 40)
-  m <- regmatches(tt, regexec("^v1 → (.+?)( \\+ ([0-9]+) more)?: ([0-9.]+)$", tt))
+  m <- regmatches(
+    tt,
+    regexec("^v1 → (.+?)( \\+ ([0-9]+) more)?: ([0-9.]+)$", tt)
+  )
   expect_true(all(lengths(m) == 5L))
   for (x in m) {
     dests <- strsplit(x[2], ", ", fixed = TRUE)[[1]]

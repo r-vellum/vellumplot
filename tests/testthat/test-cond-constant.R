@@ -88,7 +88,11 @@ test_that("a mapped if_true still trains its scale and legend", {
   expect_true(has_legend(p))
   expect_identical(cc_scene(p), cc_scene(plain))
   q <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, color = condition("s", factor(cyl), "grey80")) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      color = condition("s", factor(cyl), "grey80")
+    ) |>
     select_point("s")
   expect_identical(
     cc_scene(q),

@@ -24,7 +24,8 @@ test_that("a single discrete aesthetic is the key unchanged", {
   expect_identical(.group_key(L), d$gear)
   # the same variable on two aesthetics splits nothing further
   L <- .resolve_layer(
-    (vplot(d) |> mark_point(x = wt, y = mpg, color = gear, fill = gear))@layers[[
+    (vplot(d) |>
+      mark_point(x = wt, y = mpg, color = gear, fill = gear))@layers[[
       1
     ]],
     d
@@ -48,11 +49,14 @@ test_that("the interaction runs in mapping order, first slowest", {
   expect_identical(levels(k), c("b:x", "b:y", "a:x", "a:y"))
   expect_identical(as.character(k), c("b:y", "a:x", "b:x", "a:y"))
   # a leading constant gives way; a missing category is a group of its own
-  expect_identical(.interaction_key(list(rep("k", 3), c("a", "b", "a"))), c(
-    "a",
-    "b",
-    "a"
-  ))
+  expect_identical(
+    .interaction_key(list(rep("k", 3), c("a", "b", "a"))),
+    c(
+      "a",
+      "b",
+      "a"
+    )
+  )
   k <- .interaction_key(list(c("a", "a", "b"), c("x", NA, "x")))
   expect_identical(levels(k), c("a:x", "a:NA", "b:x"))
 })
@@ -173,7 +177,10 @@ test_that("alpha / size / linewidth groups match ggplot2's layer_data()", {
         mark_line(x = wt, y = mpg, color = cyl, alpha = am, linewidth = vs)
     ),
     gg_group(
-      ggplot2::ggplot(d, aes(wt, mpg, colour = cyl, alpha = am, linewidth = vs)) +
+      ggplot2::ggplot(
+        d,
+        aes(wt, mpg, colour = cyl, alpha = am, linewidth = vs)
+      ) +
         ggplot2::geom_path()
     )
   )

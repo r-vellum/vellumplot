@@ -1766,7 +1766,9 @@ NULL
       .LEGEND_MIN_BAR_MM,
       g$sc$bar_width %||%
         max(
-          sum(vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el) + m$lab_gap),
+          sum(
+            vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el) + m$lab_gap
+          ),
           .hbar_min_len_mm(g, m)
         )
     ) +
@@ -2060,7 +2062,10 @@ NULL
     alpha = vellum::points_grob(
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.5, "npc"),
-      size = vellum::vl_unit(ov$size %||% .key_point_size(sc$key_point, m), "mm"),
+      size = vellum::vl_unit(
+        ov$size %||% .key_point_size(sc$key_point, m),
+        "mm"
+      ),
       shape = ov$shape %||% "circle",
       sketch = sk,
       gp = vellum::vl_gpar(
@@ -2907,7 +2912,11 @@ NULL
   # Reserve a column at the right end for the NA key (mirrors the vertical guide,
   # which reserves a row); the gradient bar takes the remaining `null` width.
   has_na <- isTRUE(cl$na)
-  na_w <- if (has_na) max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el)) else 0
+  na_w <- if (has_na) {
+    max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
+  } else {
+    0
+  }
   # A horizontal bar's thickness is its vertical extent, so guide_colourbar()'s
   # `barheight` sets it (mirroring `barwidth` on the vertical bar). Ticks honour
   # the guide's on/off + colour. `barwidth` (the bar length) and top/bottom label
@@ -3046,7 +3055,11 @@ NULL
   ticks_on <- cl$bar_ticks %||% FALSE
   tick_col <- cl$bar_ticks_colour %||% "white"
   has_na <- isTRUE(cl$na)
-  na_w <- if (has_na) max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el)) else 0
+  na_w <- if (has_na) {
+    max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
+  } else {
+    0
+  }
   heights <- .c_units(
     if (m$show_title) vellum::vl_unit(th, "mm"),
     vellum::vl_unit(bar_thick, "mm"),

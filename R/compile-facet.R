@@ -499,7 +499,12 @@ NULL
     dr <- .layer_dropped_rows(panels, i, shared)
     n_miss <- length(dr$missing) + dr$loose_missing
     n_cens <- length(dr$censored) + dr$loose_censored
-    .warn_removed_rows(n_miss + n_cens, n_cens, i, .layer_fn_mark(spec@layers[[i]]))
+    .warn_removed_rows(
+      n_miss + n_cens,
+      n_cens,
+      i,
+      .layer_fn_mark(spec@layers[[i]])
+    )
   }
   invisible()
 }

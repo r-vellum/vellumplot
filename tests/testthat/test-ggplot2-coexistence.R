@@ -38,7 +38,10 @@ test_that("ggplot2 plots build with vellumplot's constructors in scope", {
     v = 1:10,
     o = factor(letters[1:10], ordered = TRUE)
   )
-  build(gg(d, aes(t, v, colour = o, linewidth = v, group = 1)) + ggplot2::geom_line())
+  build(
+    gg(d, aes(t, v, colour = o, linewidth = v, group = 1)) +
+      ggplot2::geom_line()
+  )
   # the default scale is ggplot2's own
   b <- ggplot2::ggplot_build(gg(mtcars, aes(wt, mpg)) + ggplot2::geom_point())
   expect_s3_class(b$layout$panel_scales_x[[1]], "ScaleContinuousPosition")

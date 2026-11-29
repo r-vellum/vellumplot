@@ -45,7 +45,11 @@ vplot(line) |>
 # a neon label needs no glyph-stroking.
 vplot(data.frame(x = 1, y = 1, lab = "NEON"), width = 5, height = 2.4) |>
   mark_text(
-    x = x, y = y, label = lab, size = 46, color = "#00e5ff",
+    x = x,
+    y = y,
+    label = lab,
+    size = 46,
+    color = "#00e5ff",
     effects = list(glow())
   ) |>
   theme_cyberpunk() |>

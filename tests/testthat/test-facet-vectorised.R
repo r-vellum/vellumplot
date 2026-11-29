@@ -104,12 +104,17 @@ test_that(".facet_assign() rows per panel match a per-panel which()", {
       want <- if (fa$type == "wrap") {
         which(as.character(keys$wrap) == pn$lvl$wrap)
       } else {
-        which(as.character(keys$r) == pn$lvl$r & as.character(keys$c) == pn$lvl$c)
+        which(
+          as.character(keys$r) == pn$lvl$r & as.character(keys$c) == pn$lvl$c
+        )
       }
       expect_identical(pn$idx, want)
     }
     # every row lands in exactly one panel
-    expect_setequal(unlist(lapply(fa$panels, `[[`, "idx")), seq_len(nrow(p@data)))
+    expect_setequal(
+      unlist(lapply(fa$panels, `[[`, "idx")),
+      seq_len(nrow(p@data))
+    )
   }
   check(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~a))
   check(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~ a + b))

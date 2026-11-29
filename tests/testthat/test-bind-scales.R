@@ -71,7 +71,11 @@ test_that("a composition names each cell's panels and tags binds by cell", {
   cells <- vapply(pr$meta, function(m) m$cell, character(1))
   expect_identical(cells, c("cell-1", "cell-2"))
   # aligned cells now carry the scale descriptors and a pan group, like a plot
-  expect_true(all(vapply(pr$meta, function(m) isTRUE(m$scales$cartesian), logical(1))))
+  expect_true(all(vapply(
+    pr$meta,
+    function(m) isTRUE(m$scales$cartesian),
+    logical(1)
+  )))
   svg <- vellum::scene_svg(vellum::as_vellum_scene(cmp))
   expect_match(svg, 'data-vellum-pan="cell-1-panel-1-1"', fixed = TRUE)
   expect_match(svg, 'data-vellum-pan="cell-2-panel-1-1"', fixed = TRUE)

@@ -88,7 +88,9 @@ test_that("a size legend keeps its mapped sizes", {
 test_that("line keys draw in the layer's ink, not grey35", {
   lt <- legend_keys(vplot(ec) |> mark_line(x = x, y = y, linetype = g))
   expect_identical(unique(lt$col), "black")
-  lw <- legend_keys(vplot(ec) |> mark_line(x = x, y = y, group = g, linewidth = y))
+  lw <- legend_keys(
+    vplot(ec) |> mark_line(x = x, y = y, group = g, linewidth = y)
+  )
   expect_identical(unique(lw$col), "black")
   # the layer's constant colour
   red <- legend_keys(
@@ -114,7 +116,8 @@ test_that("alpha keys of a point layer take its colour and size", {
   k <- legend_keys(vplot(mt) |> mark_point(x = wt, y = mpg, alpha = hp))
   expect_identical(unique(k$fill), "black")
   k <- legend_keys(
-    vplot(mt) |> mark_point(x = wt, y = mpg, alpha = hp, color = "navy", size = 1.5)
+    vplot(mt) |>
+      mark_point(x = wt, y = mpg, alpha = hp, color = "navy", size = 1.5)
   )
   expect_identical(unique(k$fill), "navy")
   expect_equal(unique(k$size), 1.5)
@@ -137,7 +140,11 @@ test_that("SVG icon shape keys keep the key size, whatever the layer size", {
       scale_shape_manual(values = unname(icons))
   )
   expect_no_error(vellum::as_vellum_scene(p))
-  half <- vellumplot:::.key_point_size(list(size = 1.5), list(key = 4), icons[[1]])
+  half <- vellumplot:::.key_point_size(
+    list(size = 1.5),
+    list(key = 4),
+    icons[[1]]
+  )
   expect_equal(half, 2)
   expect_equal(
     vellumplot:::.key_point_size(list(size = 1.5), list(key = 4), "circle"),

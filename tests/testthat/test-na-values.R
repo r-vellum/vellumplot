@@ -18,7 +18,10 @@ test_that("a discrete position keeps NA as a trailing level", {
 })
 
 test_that("a factor position appends NA after its declared levels", {
-  df <- data.frame(g = factor(c("lo", NA, "hi"), levels = c("lo", "hi")), y = 1:3)
+  df <- data.frame(
+    g = factor(c("lo", NA, "hi"), levels = c("lo", "hi")),
+    y = 1:3
+  )
   b <- .build_panels(vplot(df) |> mark_point(x = g, y = y))
   expect_identical(b$scales$x$labels, c("lo", "hi", "NA"))
 })
@@ -26,7 +29,9 @@ test_that("a factor position appends NA after its declared levels", {
 test_that("explicit discrete limits decide what is shown, NA not added", {
   df <- data.frame(g = c("b", NA, "a"), y = 1:3)
   b <- .build_panels(
-    vplot(df) |> mark_point(x = g, y = y) |> scale_x_discrete(limits = c("a", "b"))
+    vplot(df) |>
+      mark_point(x = g, y = y) |>
+      scale_x_discrete(limits = c("a", "b"))
   )
   expect_identical(b$scales$x$labels, c("a", "b"))
 })
@@ -185,7 +190,9 @@ test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropp
   expect_identical(spec_diagnose(b)$report$dropped, 0L)
   dn <- data.frame(x = c(1, NA, 3, 10), y = c(1, 2, NA, 4))
   r <- spec_diagnose(
-    vplot(dn) |> mark_point(x = x, y = y) |> scale_x_continuous(limits = c(0, 5))
+    vplot(dn) |>
+      mark_point(x = x, y = y) |>
+      scale_x_continuous(limits = c(0, 5))
   )$report
   expect_identical(c(r$missing, r$limits, r$oob), c(2L, 0L, 1L))
 })
@@ -204,10 +211,17 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
   }
   # the rows the warnings count: "Removed n row(s)" from each warning
   removed_n <- function(w) {
-    sum(as.integer(sub("^Removed (\\d+) rows?.*$", "\\1", grep("^Removed \\d+", w, value = TRUE))))
+    sum(as.integer(sub(
+      "^Removed (\\d+) rows?.*$",
+      "\\1",
+      grep("^Removed \\d+", w, value = TRUE)
+    )))
   }
   set.seed(1)
-  h <- data.frame(x = c(0, 0, 0, stats::rlnorm(30)), y = c(0, stats::rlnorm(32)))
+  h <- data.frame(
+    x = c(0, 0, 0, stats::rlnorm(30)),
+    y = c(0, stats::rlnorm(32))
+  )
   cases <- list(
     vplot(h) |> mark_histogram(x = x) |> scale_x_log10(),
     vplot(h) |> mark_density(x = x) |> scale_x_log10(),
@@ -236,7 +250,12 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
   # the warning names the constructor the layer came from
   w <- warnings_of(cases[[1]])
   expect_match(w, "mark_histogram()", fixed = TRUE, all = FALSE)
-  expect_match(warnings_of(cases[[3]]), "mark_freqpoly()", fixed = TRUE, all = FALSE)
+  expect_match(
+    warnings_of(cases[[3]]),
+    "mark_freqpoly()",
+    fixed = TRUE,
+    all = FALSE
+  )
   # a row the stat leaves out itself (a group too small for a density) is
   # not counted again, even when the axis cannot map it either
   d <- data.frame(x = c(0, 1, 2, 3, 5), g = c("lone", "a", "a", "a", "a"))
@@ -250,8 +269,14 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
 test_that("stat warnings name the 2-D density constructors (VP-186 review)", {
   L <- function(mark, sp) vellumplot:::.stat_constructor("density_2d", mark, sp)
   expect_identical(L("contour", list(bins = 10)), "mark_contour")
-  expect_identical(L("contour_filled", list(filled = TRUE)), "mark_contour_filled")
-  expect_identical(L("contour", list(contour_var = "density")), "mark_density_2d")
+  expect_identical(
+    L("contour_filled", list(filled = TRUE)),
+    "mark_contour_filled"
+  )
+  expect_identical(
+    L("contour", list(contour_var = "density")),
+    "mark_density_2d"
+  )
   expect_identical(
     L("contour_filled", list(contour_var = "density", filled = TRUE)),
     "mark_density_2d_filled"

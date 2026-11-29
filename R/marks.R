@@ -99,7 +99,9 @@ NULL
       if (.cond_constant(encoding[[nm]], nm)) {
         params[[nm]] <- rlang::eval_tidy(encoding[[nm]]@expr)
       }
-    } else if (is.call(e) && identical(rlang::call_name(e), "I") && length(e) == 2L) {
+    } else if (
+      is.call(e) && identical(rlang::call_name(e), "I") && length(e) == 2L
+    ) {
       # I(x): force a setting (VP-126). The value is evaluated in the calling
       # environment now and kept as a constant, whatever `x` is: a variable
       # (`I(ink)`), a literal or a call. A positional constant stays a channel
@@ -111,7 +113,9 @@ NULL
       if (is.null(val)) {
         encoding[[nm]] <- channel(expr = q)
       } else if (nm %in% .COORD_AES) {
-        encoding[[nm]] <- channel(expr = rlang::new_quosure(val, rlang::quo_get_env(q)))
+        encoding[[nm]] <- channel(
+          expr = rlang::new_quosure(val, rlang::quo_get_env(q))
+        )
       } else {
         params[[nm]] <- val
       }
@@ -409,7 +413,12 @@ after_stat <- function(x) x
   }
   # A rule's `x` / `y` is its intercept (VP-156); renamed before the split, so
   # a constant becomes the constant `xintercept` it means.
-  quos <- .rule_intercepts(mark, quos, list(), call = rlang::caller_env())$encoding
+  quos <- .rule_intercepts(
+    mark,
+    quos,
+    list(),
+    call = rlang::caller_env()
+  )$encoding
   split <- .split_encodings(quos)
   # Pre-evaluated always-constant params (e.g. mm nudges) bypass encoding
   # splitting, so a negative literal like `nudge_y = -3` is not mistaken for a
@@ -565,7 +574,9 @@ after_stat <- function(x) x
   if (is.null(val) || length(val) != 1L) {
     return(NULL)
   }
-  if (!is.atomic(val) && !inherits(val, c("vellum_gradient", "vellum_pattern"))) {
+  if (
+    !is.atomic(val) && !inherits(val, c("vellum_gradient", "vellum_pattern"))
+  ) {
     return(NULL)
   }
   val
@@ -1751,7 +1762,10 @@ mark_ribbon <- function(
 ) {
   .check_plot(plot)
   dots <- rlang::enquos(...)
-  orientation <- .check_ribbon_ranges(names(dots), .check_orientation(orientation))
+  orientation <- .check_ribbon_ranges(
+    names(dots),
+    .check_orientation(orientation)
+  )
   .add_layer(
     plot,
     "ribbon",
@@ -1780,7 +1794,11 @@ mark_ribbon <- function(
       call = call
     )
   }
-  half <- if (sum(v) == 1L) c("ymin", "ymax") else if (sum(h) == 1L) c("xmin", "xmax")
+  half <- if (sum(v) == 1L) {
+    c("ymin", "ymax")
+  } else if (sum(h) == 1L) {
+    c("xmin", "xmax")
+  }
   if (!is.null(half)) {
     cli::cli_abort(
       "{.fn mark_ribbon} needs both {.field {half[1]}} and {.field {half[2]}}.",

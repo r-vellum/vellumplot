@@ -310,7 +310,8 @@ spec_fields <- function(data, n_examples = 3L) {
 # Can a layer drop rows for a missing or censored size: a point or text mark
 # with a mapped size, or a constant missing one?
 .can_drop_size <- function(layer) {
-  layer@mark %in% .SIZE_DROP_MARKS &&
+  layer@mark %in%
+    .SIZE_DROP_MARKS &&
     ("size" %in% names(layer@encoding) || anyNA(layer@params$size))
 }
 
