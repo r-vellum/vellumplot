@@ -83,6 +83,40 @@
   composition by the old names must use the scoped ones; vellumwidget
   matches both (VP-204).
 
+- A plot’s frame, legend and marginal viewports are now scoped by its
+  composition cell or inset, as its panels, axes and strips already
+  were: `"plot"`, `"plot-background"`, `"panel-area"`, `"legend"`,
+  `"legend-<position>"`, `"legend-inside"`, `"legend-panel-<r>-<c>"`,
+  `"marginal-top"` and `"marginal-right"` become
+  `"cell-2-plot-background"`, `"cell-1-inset-1-legend"` and so on.
+  Before, they repeated once per cell and inset. The panel-area span an
+  inside legend is anchored in is now `"legend-inside-anchor"` (was
+  `"legend-inside"`, the same name as a legend a guide puts inside while
+  the theme’s legend is outside). A legend collected for the whole
+  figure, and every name of a lone plot, are unchanged. Code that looks
+  these viewports up in a composition
+  ([`vellum::why_size()`](https://r-vellum.github.io/vellum/reference/why_size.html),
+  `scene_model()`’s `panels`, the SVG’s `data-vellum-panel`) must use
+  the scoped names; vellumwidget needs its matching release, which finds
+  a scoped plot background and treats every scoped legend as furniture
+  (VP-222).
+
+- A free facet scale’s axes are now named per panel by their layout
+  tracks, `"axis-y-<row>-<col>"` (`scales = "free_y"`) and
+  `"axis-x-<row>-<col>"` (`"free_x"`), because the panels of one layout
+  row each draw a y axis (one layout column, an x axis) and shared one
+  `"axis-y-<row>"` (`"axis-x-<col>"`). Axes of a shared scale keep their
+  names. vellumwidget matches axes by prefix and needs no change
+  (VP-221).
+
+- Each sparkline in a
+  [`vtable()`](https://r-vellum.github.io/vellumplot/reference/vtable.md)
+  is now drawn as its own cell, so its viewports are named
+  `"cell-<k>-panel-1-1"`, `"cell-<k>-plot"` and so on, numbered row by
+  row; before, every sparkline was a `"panel-1-1"`. A keyed sparkline’s
+  mark keys carry the cell too (`"cell-2:k1"`, was `"k1"`), so two rows
+  no longer give the same keys (VP-220).
+
 ### Performance
 
 - Compiling a plot with long or wrapped tick labels is faster: text
