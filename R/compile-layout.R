@@ -1630,6 +1630,11 @@ NULL
       break
     }
     mid <- (lo * f_hi - hi * f_lo) / (f_hi - f_lo)
+    # A side not in play that starts needing room makes the shortfall
+    # infinite (`short()`), and false position has no line to follow: bisect.
+    if (!is.finite(mid)) {
+      mid <- (lo + hi) / 2
+    }
     mid <- min(max(mid, lo + shrink_tol / 4), hi - shrink_tol / 4)
     f_mid <- short(mid)
     if (f_mid <= tol) {

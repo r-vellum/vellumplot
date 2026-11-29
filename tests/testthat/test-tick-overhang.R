@@ -508,6 +508,33 @@ test_that(".solve_overhang() shrinks the side a wrap flip held up (VP-203)", {
   expect_equal(sum(s94), overhang_min_total(need94, 94), tolerance = 0.1)
 })
 
+test_that("an infinite shortfall in the offset search bisects (VP-203 review)", {
+  # A side not in play (t) starts needing room at a trial offset, so the
+  # shortfall there is infinite; false position gave NaN spacers.
+  step <- function(p, th, lv, g) max(0, lv[findInterval(p, th) + 1] - g * p)
+  need <- function(s) {
+    if (anyNA(s)) {
+      stop("need() called with NaN spacers")
+    }
+    pan <- 187.47 - s[["l"]] - s[["r"]]
+    pv <- 79.84 - s[["t"]] - s[["b"]]
+    c(
+      t = step(pv, c(111.4, 155.6), c(3.41, 16.83, 23.02), 0.0602),
+      r = step(pan, c(165.0, 169.5), c(1.33, 16.77, 19.27), 0),
+      b = step(pv, numeric(0), 17.24, 0.00547),
+      l = step(
+        pan,
+        c(27.59, 52.89, 198.38),
+        c(6.61, 8.53, 12.81, 23.40),
+        0.0465
+      )
+    )
+  }
+  s <- vellumplot:::.solve_overhang(need)
+  expect_false(anyNA(s))
+  expect_true(all(need(s) <= s + 1e-3))
+})
+
 test_that("end-label spacers are tight across a page sweep (VP-203)", {
   # Never clipped, and no more in total than the smallest covering total
   # (to the search's 0.05 mm per side), at every page width: the wraps flip
