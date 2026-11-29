@@ -776,13 +776,14 @@ compose_annotation <- function(
 }
 
 .compile_composition <- function(comp) {
-  # one warning for every row the cells and the figure give up (VP-197)
-  opened <- .overrun_begin()
-  on.exit(.overrun_end(opened), add = TRUE)
   .provenance_reset()
   on.exit(.text_memo_close(), add = TRUE)
   .comp_cell_reset()
   on.exit(.comp_cell_reset(), add = TRUE)
+  # one warning for every row the cells and the figure give up (VP-197),
+  # raised last, once the compile state is put back
+  opened <- .overrun_begin()
+  on.exit(.overrun_end(opened), add = TRUE)
   # condition tags two cells or insets share, prefixed per cell / inset
   # scope (VP-75, VP-192)
   .comp_cell_ctx$shared_cond_tags <- .comp_shared_cond_tags(
