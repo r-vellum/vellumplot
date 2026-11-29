@@ -295,7 +295,7 @@ test_that("spacers that eat the page never error (VP-140 review)", {
     height = 0.6
   ) |>
     theme(plot.margin = 0, axis.text = element_text(size = 40))
-  expect_no_error(vellum::as_vellum_scene(tiny))
+  expect_no_error(suppressWarnings(vellum::as_vellum_scene(tiny)))
 })
 
 test_that("end breaks well inside the panel converge with no residual clip", {
