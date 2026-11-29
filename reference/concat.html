@@ -153,7 +153,10 @@ sub-plots into one, or <code>"keep"</code> to leave each sub-plot's legend in pl
 The collected legend goes where the composition's theme puts it
 (<code>theme(comp, legend.position = )</code>: <code>"right"</code>, the default, <code>"left"</code>,
 <code>"top"</code>, <code>"bottom"</code> or <code>"none"</code>), as in patchwork; the sub-plots' own
-themes do not move it.</p></dd>
+themes do not move it. A nested composition that collects passes its
+legend up to a parent that collects too, so the figure shows one legend;
+give the nested one <code>guides = "keep"</code> to keep its sub-plots' legends
+beside them.</p></dd>
 
 
 <dt id="arg-design">design<a class="anchor" aria-label="anchor" href="#arg-design"></a></dt>

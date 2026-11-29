@@ -83,7 +83,10 @@ vconcat(
   collected legend goes where the composition's theme puts it
   (`theme(comp, legend.position = )`: `"right"`, the default, `"left"`,
   `"top"`, `"bottom"` or `"none"`), as in patchwork; the sub-plots' own
-  themes do not move it.
+  themes do not move it. A nested composition that collects passes its
+  legend up to a parent that collects too, so the figure shows one
+  legend; give the nested one `guides = "keep"` to keep its sub-plots'
+  legends beside them.
 
 - design:
 

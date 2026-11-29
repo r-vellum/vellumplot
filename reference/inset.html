@@ -149,7 +149,11 @@ insets. <code>&lt;j&gt;</code> usually matches the viewport index <code>&lt;k&gt
 enclosing composition with the same first cell numbered its insets first
 (as in <code>inset(hconcat(inset(a, x), b), y)</code>, where <code>y</code> is <code>inset-1</code> and
 <code>x</code> <code>inset-2</code>). Its marks also carry the unprefixed key as their
-cross-view <code>join</code>, as composition cells do.</p>
+cross-view <code>join</code>, as composition cells do. Its panels are named with
+the same scope (<code>"cell-2-inset-1-panel-1-1"</code>) and carry it as their
+<code>cell</code> (<code>"cell-2:inset-1"</code>), so a host can tell two insets' panels
+apart. A selection declared on the inset plot is registered on that
+scope in the composition's <code><a href="interaction_model.html">interaction_model()</a></code>.</p>
     </div>
 
     <div class="section level2">
