@@ -164,6 +164,10 @@
 <li><p><code><a href="../reference/render_plot.html">?render_plot</a></code> has a PowerPoint example (VP-160), and Get started’s “Saving to PowerPoint” section links to vellum’s PowerPoint article (D-36).</p></li>
 <li><p><code><a href="../reference/mark_polygon.html">?mark_polygon</a></code> gives the default fill as the theme’s <code>col_mix(ink, paper, 0.2)</code> from <code><a href="../reference/element_geom.html">element_geom()</a></code>, which is <code>"grey20"</code> only on a black-ink, white-paper theme, rather than a fixed <code>"grey20"</code> (VP-157).</p></li>
 </ul></div>
+<div class="section level3">
+<h3 id="internal-development-version">Internal<a class="anchor" aria-label="anchor" href="#internal-development-version"></a></h3>
+<ul><li>Internal: a safety net for the layout refactor. <code>test-layout-matrix.R</code> draws a pairwise (all-pairs) matrix of layout features (composition kind, facets, legend position and collection, secondary axes, coords, marginals, insets, long labels, page sizes, titles, interactivity, animation) and snapshots each case’s viewport tree, text, key prefixes and the widget’s <code>scene_model()</code> metadata, plus an SVG hash on macOS. <code>tools/layout-corpus.R</code> renders the articles, examples, Rd examples and gallery pages to SVG and diffs two renders, so a branch can be compared with main scene by scene. <code>tools/layout-mutations.R</code> checks that typical refactor slips fail the matrix. <code>tools/README.md</code> says how to use them (R-15).</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.25.1" id="vellumplot-0251">vellumplot 0.25.1<a class="anchor" aria-label="anchor" href="#vellumplot-0251"></a></h2>

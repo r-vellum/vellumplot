@@ -982,6 +982,20 @@
   which is `"grey20"` only on a black-ink, white-paper theme, rather
   than a fixed `"grey20"` (VP-157).
 
+### Internal
+
+- Internal: a safety net for the layout refactor. `test-layout-matrix.R`
+  draws a pairwise (all-pairs) matrix of layout features (composition
+  kind, facets, legend position and collection, secondary axes, coords,
+  marginals, insets, long labels, page sizes, titles, interactivity,
+  animation) and snapshots each case’s viewport tree, text, key prefixes
+  and the widget’s `scene_model()` metadata, plus an SVG hash on macOS.
+  `tools/layout-corpus.R` renders the articles, examples, Rd examples
+  and gallery pages to SVG and diffs two renders, so a branch can be
+  compared with main scene by scene. `tools/layout-mutations.R` checks
+  that typical refactor slips fail the matrix. `tools/README.md` says
+  how to use them (R-15).
+
 ## vellumplot 0.25.1
 
 ### Bug fixes
