@@ -235,8 +235,11 @@ sec_wrapped <- function(p) {
 }
 
 test_that("wrapped secondary end labels get no needless side spacer (VP-199)", {
-  # one long top end label that wraps: the panels keep the width they have
-  # with plain labels, in a cell and in a single plot
+  # One long top end label that wraps: the panels need only the room the
+  # same label needs on the primary axis, in a cell and in a single plot.
+  # (Its longest word cannot break, so with a wide font -- Linux CI's, or
+  # Verdana -- it still reaches past the panel and a small spacer is right;
+  # measured unwrapped, the cell's panel shrank to under half its width.)
   kw <- c(
     "short",
     "short",
@@ -245,14 +248,14 @@ test_that("wrapped secondary end labels get no needless side spacer (VP-199)", {
   )
   s <- sec_plain() |>
     scale_x_continuous(sec.axis = sec_axis(~., breaks = 2:5, labels = kw))
+  q <- sec_plain() |> scale_x_continuous(breaks = 2:5, labels = kw)
   m <- sec_panels(hconcat(sec_plain(), s, width = 6, height = 4))
+  mq <- sec_panels(hconcat(sec_plain(), q, width = 6, height = 4))
   m0 <- sec_panels(hconcat(sec_plain(), sec_plain(), width = 6, height = 4))
-  expect_equal(m$x1, m0$x1)
-  # (a single plot's end label still reaches past the panel once wrapped:
-  # as far as the same label on the primary axis)
+  expect_equal(m$x1, mq$x1)
+  expect_gt(m$x1[2] - m$x0[2], 0.75 * (m0$x1[2] - m0$x0[2]))
   s@width <- 3
   s@height <- 4
-  q <- sec_plain() |> scale_x_continuous(breaks = 2:5, labels = kw)
   q@width <- 3
   q@height <- 4
   expect_equal(sec_panels(s)$x1, sec_panels(q)$x1)
@@ -278,14 +281,14 @@ test_that("a too-short composition first un-wraps secondary x labels (VP-199)", 
 test_that("a too-short aligned composition drops secondary x axes first (VP-243)", {
   a <- sec_x() |> labs(x = "weight")
   p <- hconcat(a, sec_plain() |> labs(x = "weight"), height = 1.3)
-  expect_warning(txt <- sec_text(p), "cell secondary x axes")
+  expect_warning(txt <- sec_text(p), "cell\\s+secondary\\s+x\\s+axes")
   expect_false("TOPX" %in% txt)
   expect_true("weight" %in% txt)
   # shorter still: the x-axis titles follow, after the secondary axes
   p@height <- 0.9
   expect_warning(
     txt <- sec_text(p),
-    "cell secondary x axes and cell x-axis titles"
+    "cell\\s+secondary\\s+x\\s+axes\\s+and\\s+cell\\s+x-axis\\s+titles"
   )
   expect_false(any(c("TOPX", "weight") %in% txt))
   # one that fits keeps them
@@ -297,7 +300,7 @@ test_that("a too-short aligned composition drops secondary x axes first (VP-243)
 test_that("a too-short aligned composition keeps secondary y axes (VP-243)", {
   # as a single plot, which never drops its secondary y axis
   p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.9)
-  expect_warning(txt <- sec_text(p), "cell x-axis titles")
+  expect_warning(txt <- sec_text(p), "cell\\s+x-axis\\s+titles")
   expect_false("weight" %in% txt)
   expect_true("RIGHTY" %in% txt)
   nm <- suppressWarnings(sec_vp_names(p))
