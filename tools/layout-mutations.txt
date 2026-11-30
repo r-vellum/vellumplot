@@ -23,3 +23,5 @@ M16|animation series keys lost|R/compile-marks.R|s/\.mark_ctx\$anim_series <- ak
 M17|x-label wrap cap 0.5 -> 0.6|R/compile-layout.R|s/\.X_WRAP_MAX_SHARE <- 0\.5/.X_WRAP_MAX_SHARE <- 0.6/
 M18|inset wrapper renamed|R/seam.R R/concat.R R/compile-composition.R|s/"inset-"/"insetx-"/g
 M19|bottom legend drawn on top|R/compile-layout.R|s/"inside" else rt\[\["legend\.position"\]\]/"inside" else sub("^bottom\$", "top", rt[["legend.position"]])/
+F01|aligned collected legend on a bottom row not drawn|R/compile-composition.R|s/if \(collect && length\(glo\$figguides\) && !is\.na\(glo\$figlegend_row\)\)/if (FALSE)/
+F03|inset scope off by one (first cell = n, not n+1)|R/concat.R|s/first <- \.comp_cell_id\(\(\.comp_cell_ctx\$n %\|\|% 0L\) \+ 1L\)/first <- .comp_cell_id(max(1L, .comp_cell_ctx\$n %||% 0L))/

@@ -860,7 +860,7 @@
       model panel-1-1#2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
-      meta <bare>: =24
+      meta <bare>: legend=24
       lint scales: none
 
 # case 18: container=as_mark facet=grid legend=inside sec=x coord=cartesian marginal=none inset=none xlab=long page=short titles=none interact=none anim=none
@@ -1842,7 +1842,7 @@
       model strip-col-3 (no meta)
       model strip-row-1 (no meta)
       model strip-row-2 (no meta)
-      meta <bare>: =15
+      meta <bare>: legend=15
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 (no meta)
@@ -1856,7 +1856,7 @@
       model strip-col-3 (no meta)
       model strip-row-1 (no meta)
       model strip-row-2 (no meta)
-      meta <bare>: =5
+      meta <bare>: legend=5
       lint scales: color(3)
 
 # case 41: container=as_mark facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=narrow titles=none interact=none anim=none
@@ -2821,4 +2821,7 @@
       case 77 882fe43207f753c0fe1f89a753828924
       case 78 f7923106d3b8e271ec024ed01903d920
       case 79 becaa1b0ae782f14a8c45fa367976148
+      case 80 d67dd4c4e3d644a6e09cc1ecb5a9c69a
+      case 81 4c4b6858117b006e21e1f2862b697485
+      case 82 8eba377e49765d896e4884950af5f988
 

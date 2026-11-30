@@ -1656,3 +1656,141 @@
       model cell-4-legend (no meta)
       lint scales: none
 
+# case 80: container=hconcat facet=none legend=collect_bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=hconcat facet=none legend=collect_bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      known wrong: VP-254: a composition carries no lint scales
+      legend
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-4
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-4
+      cell-2-axis-x-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text legend: cyl_f | 4 | 6 | 8
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      model legend (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      lint scales: none
+
+# case 81: container=indep facet=none legend=collect_bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=indep facet=none legend=collect_bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      known wrong: VP-254: a composition carries no lint scales
+      legend
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-1
+          cell-1-axis-x-3
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-axis-y-1
+          cell-2-axis-x-3
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text legend: cyl_f | 4 | 6 | 8
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      lint scales: none
+
+# case 82: container=inset_cell2 facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=inset_cell2 facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-1
+          cell-1-axis-x-3
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-legend
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-axis-y-1
+          cell-2-axis-x-3
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+          cell-2-legend
+          inset-1
+            cell-2-inset-1-plot
+              cell-2-inset-1-plot-background
+              cell-2-inset-1-panel-area
+                cell-2-inset-1-panel-1-1 {layer-1-point-g7}
+                cell-2-inset-1-axis-y-2
+                cell-2-inset-1-axis-x-3
+                cell-2-inset-1-axis-title-y
+                cell-2-inset-1-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-inset-1-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text cell-2-inset-1-axis-title-y: mpg
+      text cell-2-inset-1-axis-title-x: wt
+      text cell-2-inset-1-panel-area: Inset
+      key cell-2:inset-1 (32)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      model cell-2-inset-1-plot-background (no meta)
+      model cell-2-inset-1-panel-1-1 cell=cell-2:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      meta cell-2:inset-1: join=32
+      lint scales: none
+

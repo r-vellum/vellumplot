@@ -56,6 +56,8 @@ lm_factors <- list(
 # hconcat and vconcat are kept on the shared (aligned) grid; "fallback" is an
 # hconcat with a faceted second cell, which the aligned layout refuses.
 lm_comps <- c("hconcat", "vconcat", "fallback", "indep", "nested")
+# containers only extra cases use
+lm_extra_comps <- c("inset_cell2", "vtable_in_comp")
 
 # The level a vtable case takes for each factor (it varies only by page).
 lm_default <- list(
@@ -180,7 +182,13 @@ lm_extra <- lapply(
     list(xlab = "xlong", page = "tall", facet = "wrap"),
     # NEW-2: a nested composition of aligned cells with secondary x axes and
     # long labels
-    list(container = "nested", sec = "x", xlab = "long")
+    list(container = "nested", sec = "x", xlab = "long"),
+    # a collected legend the composition's own theme puts at the bottom, on
+    # the aligned grid and in the independent layout
+    list(container = "hconcat", legend = "collect_bottom"),
+    list(container = "indep", legend = "collect_bottom"),
+    # an inset on cell 2, whose plot is keyed (inset key scope)
+    list(container = "inset_cell2")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -236,7 +244,8 @@ lm_labels <- function(case) {
 #   cells with a secondary x axis and long labels neither wrap nor thin
 #   them: the labels overprint in every cell.
 lm_known <- function(case) {
-  comp <- case$container %in% lm_comps
+  comp <- case$container %in% c(lm_comps, lm_extra_comps)
+  has_inset <- case$inset != "none" || case$container == "inset_cell2"
   # the nested container's inner compositions are aligned when its cells are
   inner_aligned <- case$container == "nested" &&
     case$facet == "none" &&
@@ -250,8 +259,7 @@ lm_known <- function(case) {
     "VP-237: thinned x labels collide with neighbouring panels or cells" = long &&
       (case$facet != "none" ||
         case$container %in% c("hconcat", "fallback", "indep", "nested")),
-    "VP-238: the inset (title and x title) is not laid out on its box" = case$inset !=
-      "none",
+    "VP-238: the inset (title and x title) is not laid out on its box" = has_inset,
     "VP-239: a too-narrow page is not handled" = case$page == "narrow",
     "VP-239: a bottom legend is never dropped on a short page" = squeezed &&
       case$legend == "bottom",
@@ -262,7 +270,7 @@ lm_known <- function(case) {
     "VP-245: marginals vanish in aligned cells" = case$marginal == "density" &&
       aligned,
     "VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell" = comp &&
-      case$inset != "none",
+      has_inset,
     "VP-249: secondary x labels never thin" = case$sec %in%
       c("x", "both") &&
       long,
@@ -402,7 +410,14 @@ lm_plot <- function(case, x = "wt", y = "mpg", cell = TRUE, facet = cell) {
   p
 }
 
-lm_inset_plot <- function() {
+lm_inset_plot <- function(keyed = FALSE) {
+  if (keyed) {
+    return(
+      vplot(lm_data(), width = 2, height = 1.5) |>
+        mark_point(x = wt, y = mpg, data_id = model) |>
+        labs(title = "Inset", x = "wt")
+    )
+  }
   vplot(mtcars, width = 2, height = 1.5) |>
     mark_histogram(x = mpg, bins = 8) |>
     labs(title = "Inset", x = "mpg")
@@ -452,8 +467,13 @@ lm_container <- function(case, p) {
   q <- lm_plot(case, x = "hp", y = "qsec", cell = FALSE)
   # "collect": the outer composition collects; "nested_collect": each inner
   # composition of the nested container collects its own and the outer one
-  # keeps them (VP-244)
-  collect <- if (case$legend == "collect") "collect" else "keep"
+  # keeps them (VP-244); "collect_bottom": the outer composition collects
+  # and its theme puts the legend at the bottom
+  collect <- if (case$legend %in% c("collect", "collect_bottom")) {
+    "collect"
+  } else {
+    "keep"
+  }
   comp <- switch(
     case$container,
     hconcat = hconcat(p, q, guides = collect),
@@ -481,8 +501,16 @@ lm_container <- function(case, p) {
         guides = collect
       )
     },
+    inset_cell2 = hconcat(
+      p,
+      inset(q, lm_inset_plot(keyed = TRUE)),
+      guides = collect
+    ),
     vtable_in_comp = vconcat(p, lm_table(), guides = collect)
   )
+  if (case$legend == "collect_bottom") {
+    comp <- theme(comp, legend.position = "bottom")
+  }
   if (case$titles == "titles") {
     comp <- compose_annotation(
       comp,

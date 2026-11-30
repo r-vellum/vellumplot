@@ -204,7 +204,8 @@ lm_model_structure <- function(scene) {
       dimnames = list(sort(unique(pre)), names(meta))
     )
     for (r in rownames(has)) {
-      cnt <- has[r, ]
+      cnt <- has[r, , drop = TRUE]
+      names(cnt) <- colnames(has)
       cnt <- cnt[cnt > 0]
       if (length(cnt)) {
         out <- c(

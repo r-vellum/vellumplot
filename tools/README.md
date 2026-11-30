@@ -22,9 +22,10 @@ generated pairwise design over twelve factors gives 62 cases:
   long labels, page size (normal, mid, short, narrow), titles and tags,
   interactivity, animation
 
-17 more cases pin the messages of combinations the package rejects, pages
+20 more cases pin the messages of combinations the package rejects, pages
 that drop part of the drop list (so its order shows), a binding x-label
-wrap cap, and the NEW-2 composition. Each case is rendered once and gets
+wrap cap, the NEW-2 composition, a collected legend the composition's theme
+puts at the bottom (aligned and independent), and a keyed inset on cell 2. Each case is rendered once and gets
 two snapshots:
 
 * **Structure**: the tree of named viewports (the `data-vellum-panel`
@@ -45,7 +46,10 @@ two snapshots:
   ubuntu image), those cases fail on CI with no R change: download the
   run's `testthat-snapshots` artifact, check that only drop decisions
   moved, and copy its `layout-matrix.new.md` sections into
-  `_snaps/ci-linux/layout-matrix.md`.
+  `_snaps/ci-linux/layout-matrix.md`. Only the ubuntu runner has a variant:
+  a macOS (or Windows) CI job would look for `_snaps/ci-darwin/` (or
+  `ci-windows`), which does not exist, so its first run must be
+  baselined the same way from its artifact.
 * **Ink**, in `_snaps/darwin/layout-matrix.md`: one md5 of the SVG per case.
   Positions depend on the system fonts, so these hashes are compared only on
   a local macOS run; the test skips on CI and on other systems with a
@@ -86,8 +90,8 @@ Rscript tools/layout-corpus.R diff /path/corpus-main /path/corpus-branch
 default is this checkout, so both renders run the same documents),
 `--gallery` (the vellumgallery checkout, by default `../vellumgallery`) and
 `--only REGEX` (just the sources whose name matches, for example
-`--only '^art_facets'`). A full render (about SCENES scenes) takes
-about MINUTES minutes.
+`--only '^art_facets'`). A full render (about 780 scenes) takes
+about four minutes.
 
 `diff` lists the scenes that were added, removed or changed (SVG bytes,
 viewport tree, or the source's log of errors and warnings), prints the
