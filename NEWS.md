@@ -229,6 +229,21 @@
   A composition or an animation warns once, not once per cell or keyframe.
   Plots that are too narrow are not handled yet (VP-197).
 
+* Aligned compositions now draw their cells' secondary axes
+  (`sec_axis()`, `dup_axis()`) and their titles, as a single plot does.
+  Before, `hconcat(p, q)` left out a secondary axis of `p` without a word.
+  The grid adds the tracks only in a row (top axis) or column (right axis)
+  where some cell has one, sized to the largest, so the cells beside it keep
+  their panels aligned; compositions without a secondary axis are unchanged.
+  Long secondary x labels wrap to their cell's panel width, and the axis
+  viewports are scoped by the cell (`cell-1-axis-x2-3`,
+  `cell-1-axis-title-y2`). A cell under `coord_flip()`, `coord_trans()` or
+  with `add_marginal()` that has a secondary axis is now an error, as a
+  single plot is (VP-199).
+
+* A too-short aligned composition now gives up its cells' secondary x axes
+  before their x-axis titles, as a single plot gives up its own (VP-243).
+
 * A sparkline (`vsparkline()`) keeps its axes blank under any theme. A full
   theme put on it, such as `theme_bw(sp)`, used to give its few millimetres
   axis rows that squeezed the line away. The theme still sets its colours,
