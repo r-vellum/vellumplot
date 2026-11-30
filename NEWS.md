@@ -244,6 +244,14 @@
 * A too-short aligned composition now gives up its cells' secondary x axes
   before their x-axis titles, as a single plot gives up its own (VP-243).
 
+* A secondary x axis whose long end label wraps no longer shrinks the
+  panels: the room at the plot's edge was measured for the label on one
+  line, so a single plot (or a composition cell) reserved a wide side
+  spacer it did not need. And a secondary axis's label row or column is no
+  longer sized for the primary axis's `guide_axis(angle =)`: the secondary
+  labels are drawn without it, so with `angle = 90` the top row was about
+  19 mm too tall (VP-199).
+
 * A sparkline (`vsparkline()`) keeps its axes blank under any theme. A full
   theme put on it, such as `theme_bw(sp)`, used to give its few millimetres
   axis rows that squeezed the line away. The theme still sets its colours,

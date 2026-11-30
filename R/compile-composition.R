@@ -1066,7 +1066,8 @@ NULL
         hu,
         cl$pl$co,
         cl$outer,
-        cur = s
+        cur = s,
+        x2wrap_mm = cl$pl$lay$x2wrap_mm %||% NA_real_
       )
       need <- pmax(need, ifelse(cl$edge, n, 0))
     }

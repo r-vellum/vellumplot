@@ -94,6 +94,63 @@ test_that("compositions without secondary axes keep their grid (VP-199)", {
 test_that("guide_axis() on the primary axis leaves the secondary one plain (VP-199)", {
   p <- hconcat(sec_x() |> guides(x = guide_axis(angle = 45)), sec_plain())
   expect_true("TOPX" %in% sec_text(p))
+  # the plain secondary labels keep a one-line row: the panels' top edge is
+  # where it is without the primary guide's angle
+  lab <- c("aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc", "dddddddddd")
+  px <- sec_plain() |>
+    scale_x_continuous(sec.axis = sec_axis(~., breaks = 2:5, labels = lab))
+  m0 <- sec_panels(hconcat(px, sec_plain()))
+  m90 <- sec_panels(hconcat(
+    px |> guides(x = guide_axis(angle = 90)),
+    sec_plain()
+  ))
+  expect_equal(m90$y0, m0$y0)
+  expect_equal(m90$y0[1], m90$y0[2])
+  # and so in a single plot
+  top <- function(p) sec_panels(p)$y0
+  expect_equal(top(px |> guides(x = guide_axis(angle = 90))), top(px))
+})
+
+test_that("custom secondary breaks and labels keep a column aligned (VP-199)", {
+  py <- sec_plain() |>
+    scale_y_continuous(
+      sec.axis = sec_axis(
+        ~ . * 0.425,
+        name = "km per litre",
+        breaks = c(5, 10, 14),
+        labels = c("five km/l", "ten km/l", "fourteen km/l")
+      )
+    )
+  p <- vconcat(py, sec_plain(), sec_plain())
+  txt <- sec_text(p)
+  expect_true(all(
+    c("km per litre", "five km/l", "ten km/l", "fourteen km/l") %in% txt
+  ))
+  m <- sec_panels(p)
+  expect_equal(m$x0, rep(m$x0[1], 3))
+  expect_equal(m$x1, rep(m$x1[1], 3))
+})
+
+test_that("secondary axes reach the widget under cell-scoped names (VP-199)", {
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+    hconcat(sec_both(), sec_plain())
+  ))
+  for (nm in c(
+    "cell-1-axis-x2-3",
+    "cell-1-axis-y2-6",
+    "cell-1-axis-title-x2",
+    "cell-1-axis-title-y2"
+  )) {
+    expect_match(svg, paste0('data-vellum-panel="', nm, '"'), fixed = TRUE)
+  }
+  # vellumwidget finds secondary axis groups by this pattern
+  # (`AXIS_SEC_RE`, srcts/features/constants.ts)
+  groups <- regmatches(svg, gregexpr('data-vellum-panel="[^"]*"', svg))[[1]]
+  groups <- sub('^data-vellum-panel="(.*)"$', "\\1", groups)
+  expect_setequal(
+    groups[grepl("(^|-)axis-[xy]2-", groups)],
+    c("cell-1-axis-x2-3", "cell-1-axis-y2-6")
+  )
 })
 
 test_that("secondary axes survive collected guides and nesting (VP-199)", {
@@ -122,6 +179,14 @@ test_that("an aligned cell rejects a secondary axis a single plot rejects (VP-19
     sec_text(hconcat(sec_x() |> coord_flip(), sec_plain())),
     "only supported with the default Cartesian"
   )
+  expect_error(
+    sec_text(hconcat(sec_x() |> coord_trans(x = "log10"), sec_plain())),
+    "only supported with the default Cartesian"
+  )
+  expect_error(
+    sec_text(hconcat(sec_x() |> add_marginal(), sec_plain())),
+    "not supported together with"
+  )
 })
 
 test_that("long secondary x labels wrap in an aligned cell (VP-199)", {
@@ -146,6 +211,70 @@ test_that("long secondary x labels wrap in an aligned cell (VP-199)", {
   expect_true(all(vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)))
 })
 
+# The long secondary x labels of `sec_wrap_plot()`, wrapped or not.
+sec_wrap_plot <- function() {
+  kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
+  sec_plain() |>
+    scale_x_continuous(
+      sec.axis = sec_axis(~., breaks = 1:6 * 0.7 + 1, labels = kw)
+    )
+}
+sec_wrapped <- function(p) {
+  walk <- function(x) {
+    if (!is.list(x)) {
+      return(NULL)
+    }
+    if (identical(x$class, "grob_text")) {
+      return(list(x))
+    }
+    do.call(c, lapply(x, walk))
+  }
+  g <- walk(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
+  vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)
+}
+
+test_that("wrapped secondary end labels get no needless side spacer (VP-199)", {
+  # one long top end label that wraps: the panels keep the width they have
+  # with plain labels, in a cell and in a single plot
+  kw <- c(
+    "short",
+    "short",
+    "short",
+    "Pneumonoultramicroscopic silicovolcanoconiosis disease name"
+  )
+  s <- sec_plain() |>
+    scale_x_continuous(sec.axis = sec_axis(~., breaks = 2:5, labels = kw))
+  m <- sec_panels(hconcat(sec_plain(), s, width = 6, height = 4))
+  m0 <- sec_panels(hconcat(sec_plain(), sec_plain(), width = 6, height = 4))
+  expect_equal(m$x1, m0$x1)
+  # (a single plot's end label still reaches past the panel once wrapped:
+  # as far as the same label on the primary axis)
+  s@width <- 3
+  s@height <- 4
+  q <- sec_plain() |> scale_x_continuous(breaks = 2:5, labels = kw)
+  q@width <- 3
+  q@height <- 4
+  expect_equal(sec_panels(s)$x1, sec_panels(q)$x1)
+})
+
+test_that("a too-short composition first un-wraps secondary x labels (VP-199)", {
+  # wrapped, the labels leave the panels too short; on one line they fit, so
+  # no row is dropped
+  p <- hconcat(
+    sec_wrap_plot() |> labs(title = "Tt", subtitle = "Ss", caption = "Cc"),
+    sec_plain(),
+    width = 6,
+    height = 3.6
+  )
+  expect_true(all(sec_wrapped(p)))
+  p@height <- 2.8
+  expect_no_warning(w <- sec_wrapped(p))
+  expect_length(w, 6L)
+  expect_false(any(w))
+  expect_true(all(c("Tt", "Ss", "Cc") %in% sec_text(p)))
+})
+
 test_that("a too-short aligned composition drops secondary x axes first (VP-243)", {
   a <- sec_x() |> labs(x = "weight")
   p <- hconcat(a, sec_plain() |> labs(x = "weight"), height = 1.3)
@@ -163,4 +292,14 @@ test_that("a too-short aligned composition drops secondary x axes first (VP-243)
   p@height <- 4
   expect_no_warning(txt <- sec_text(p))
   expect_true(all(c("TOPX", "weight") %in% txt))
+})
+
+test_that("a too-short aligned composition keeps secondary y axes (VP-243)", {
+  # as a single plot, which never drops its secondary y axis
+  p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.9)
+  expect_warning(txt <- sec_text(p), "cell x-axis titles")
+  expect_false("weight" %in% txt)
+  expect_true("RIGHTY" %in% txt)
+  nm <- suppressWarnings(sec_vp_names(p))
+  expect_true(any(grepl("^cell-1-axis-y2-", nm)))
 })
