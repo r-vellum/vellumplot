@@ -1,9 +1,13 @@
 # Layout safety net (R-15): a pairwise combination matrix over the layout and
 # composition features, snapshotting each case twice.
 #
-# * Structure (runs everywhere): the named-viewport tree, the grob ids each
-#   viewport holds, the element-key prefixes the widget matches on, and any
+# * Structure: the named-viewport tree, the grob ids each viewport holds, the
+#   element-key prefixes the widget matches on, the lint scales, and any
 #   warning or error. See `lm_svg_structure()` in helper-layout-matrix.R.
+#   Normal-page cases share one snapshot on every system. Which rows a short
+#   or narrow page drops depends on the text heights, so those cases keep a
+#   snapshot per system (`_snaps/darwin/`, `_snaps/linux/`, the Linux one
+#   taken from the ubuntu CI runner) and skip elsewhere.
 # * Ink (macOS only): an md5 per case of the whole SVG. Every position
 #   downstream of a text measurement depends on the system fonts, so the
 #   hashes differ between a macOS machine and the Linux CI runner; they are
@@ -518,6 +522,10 @@ lm_structure_lines <- function(res) {
   )
 }
 
+lm_os <- function() {
+  switch(Sys.info()[["sysname"]], Darwin = "darwin", Linux = "linux", NULL)
+}
+
 lm_all <- c(
   lapply(seq_len(nrow(lm_cases)), function(i) as.list(lm_cases[i, ])),
   lm_extra
@@ -539,7 +547,18 @@ for (i in seq_along(lm_all)) {
         if (length(known)) paste("known wrong:", known),
         lm_structure_lines(res)
       )
-      expect_snapshot(cat(lines, sep = "\n"))
+      if (case$page == "normal") {
+        expect_snapshot(cat(lines, sep = "\n"))
+      } else {
+        # which rows a short or narrow page drops depends on the text
+        # heights, so these snapshots are kept per system
+        os <- lm_os()
+        skip_if(
+          is.null(os),
+          "overrun drops depend on font metrics; pinned for macOS and Linux only"
+        )
+        expect_snapshot(cat(lines, sep = "\n"), variant = os)
+      }
     })
   })
 }

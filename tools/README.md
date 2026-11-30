@@ -18,11 +18,15 @@ long labels, page size, titles and tags, interactivity, animation) gives 53
 cases, and 9 more pin the messages of combinations the package rejects. Each
 case is rendered once and gets two snapshots:
 
-* **Structure**, in `_snaps/layout-matrix.md`, compared everywhere: the tree
-  of named viewports (the `data-vellum-panel` groups of the SVG, with their
-  nesting), the grob ids each one holds, the prefixes of the element keys
-  the widget matches on, the lint scales the scene carries, and every
-  warning or error.
+* **Structure**: the tree of named viewports (the `data-vellum-panel`
+  groups of the SVG, with their nesting), the grob ids each one holds, the
+  prefixes of the element keys the widget matches on, the lint scales the
+  scene carries, and every warning or error. Normal-page cases share
+  `_snaps/layout-matrix.md` on every system. Which rows a short or narrow
+  page drops depends on text heights, so those 24 cases keep one snapshot
+  per system: `_snaps/darwin/` from a local macOS run and `_snaps/linux/`
+  from the ubuntu CI runner (take it from the run's
+  `testthat-snapshots` artifact when it changes). They skip elsewhere.
 * **Ink**, in `_snaps/darwin/layout-matrix.md`: one md5 of the SVG per case.
   Positions depend on the system fonts, so these hashes are compared only on
   a local macOS run; the test skips on CI and on other systems with a
