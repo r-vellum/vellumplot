@@ -62,12 +62,19 @@ source(file.path(here, "tests", "testthat", "helper-layout-matrix.R"))
 # --- diff --------------------------------------------------------------------
 
 corpus_diff <- function(a, b) {
+  for (d in c(a, b)) {
+    if (!dir.exists(d)) {
+      stop("no corpus render at ", d, call. = FALSE)
+    }
+  }
   files <- function(d) {
     sort(list.files(d, "\\.(svg|tree|log)$"))
   }
   fa <- files(a)
   fb <- files(b)
   scene <- function(f) sub("\\.(svg|tree|log)$", "", f)
+  # a source's log is not a scene
+  scenes <- function(f) unique(scene(f[!grepl("\\.log$", f)]))
   added <- setdiff(fb, fa)
   removed <- setdiff(fa, fb)
   changed <- character()
@@ -98,10 +105,10 @@ corpus_diff <- function(a, b) {
   n <- length(added) + length(removed) + length(changed)
   cat(
     "\n",
-    length(unique(scene(c(fa, fb)))),
+    length(scenes(c(fa, fb))),
     " scenes compared, ",
     length(unique(scene(c(added, removed, changed)))),
-    " differ\n",
+    " scenes or source logs differ\n",
     sep = ""
   )
   quit(status = if (n) 1L else 0L)
@@ -209,7 +216,8 @@ is_vp <- function(v) any(grepl("^vellumplot", class(v)))
 is_anim <- function(v) inherits(v, "vellumplot::vellum_animation")
 clean <- function(x) {
   x <- cli::ansi_strip(x)
-  gsub(normalizePath(tempdir(), mustWork = FALSE), "<tmp>", x, fixed = TRUE)
+  # temporary paths differ between runs
+  gsub("[^ '\"]*Rtmp[A-Za-z0-9]+[^ '\"]*", "<tmp>", x)
 }
 
 # Render one scene (a plot, composition, table or animation) to
@@ -274,6 +282,12 @@ for (name in names(sources)) {
   # write nothing, but render what the document would have saved
   env$render_plot <- function(plot, path, ...) {
     snap(plot)
+    # a document that reads its file back writes it to a temporary path;
+    # write that one, nothing else
+    tmp <- normalizePath(tempdir())
+    if (startsWith(normalizePath(dirname(path), mustWork = FALSE), tmp)) {
+      vellumplot::render_plot(plot, path, ...)
+    }
     invisible(plot)
   }
   env$anim_save <- function(filename, animation, ...) {

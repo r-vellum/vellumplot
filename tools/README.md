@@ -60,7 +60,8 @@ Rscript tools/layout-corpus.R diff /path/corpus-main /path/corpus-branch
 default is this checkout, so both renders run the same documents),
 `--gallery` (the vellumgallery checkout, by default `../vellumgallery`) and
 `--only REGEX` (just the sources whose name matches, for example
-`--only '^art_facets'`). A full render takes a few minutes.
+`--only '^art_facets'`). A full render (about 690 scenes) takes about
+three minutes.
 
 `diff` lists the scenes that were added, removed or changed (SVG bytes,
 viewport tree, or the source's log of errors and warnings), prints the
