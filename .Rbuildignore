@@ -16,3 +16,4 @@ census2010.parq.zip
 census2010.parq/
 docs/
 .claude
+^tools$

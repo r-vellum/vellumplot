@@ -1,0 +1,126 @@
+# Developer tools
+
+Nothing here ships with the package (`tools/` is in `.Rbuildignore`).
+
+## Layout safety net
+
+A change to layout or composition code (the R-16 to R-20 refactor, or any
+fix in `seam.R`, `compile-layout.R`, `compile-composition.R`, `concat.R`,
+`table.R`) has two checks. Both must come out unchanged, except for the cases
+the change sets out to fix.
+
+### 1. The combination matrix: `tests/testthat/test-layout-matrix.R`
+
+It runs with the rest of the suite (`devtools::test()`), about 30 s. A
+generated pairwise design over twelve factors gives 62 cases:
+
+* composition: single plot, hconcat and vconcat (always on the aligned
+  grid), fallback (an hconcat the aligned grid refuses: a faceted cell),
+  independent (`design =`), nested, vtable, and a plot drawn as a mark
+* facets, legend position and collection, secondary axes, coord
+  (cartesian, flip, polar, fixed, sf with a graticule), marginals, insets,
+  long labels, page size (normal, mid, short, narrow), titles and tags,
+  interactivity, animation
+
+20 more cases pin the messages of combinations the package rejects, pages
+that drop part of the drop list (so its order shows), a binding x-label
+wrap cap, the NEW-2 composition, a collected legend the composition's theme
+puts at the bottom (aligned and independent), and a keyed inset on cell 2. Each case is rendered once and gets
+two snapshots:
+
+* **Structure**: the tree of named viewports (the `data-vellum-panel`
+  groups of the SVG, with their nesting) and the grob ids each one holds;
+  the pannable panels (`data-vellum-pan`); the text of every viewport but
+  the tick labels (titles, tags, legends, strips, axis titles); the prefixes
+  of the element keys; what `vellum::scene_model()` gives the widget (each
+  panel's cell and axis scales: type, transform, aesthetic, levels, data
+  range, grid; per key prefix, how many elements carry each meta column);
+  the lint scales; and every warning or error. None of it is a pixel
+  position, a tick break or a tick label, which follow from the fonts.
+  Normal-page cases share `_snaps/layout-matrix.md` on every system.
+* Which rows a squeezed page drops depends on text heights, so the cases on
+  a mid, short or narrow page keep one structure snapshot per system:
+  `_snaps/darwin/` from a local macOS run and `_snaps/ci-linux/` from the
+  ubuntu CI runner. They skip on other machines (a local Linux box has
+  other fonts than the runner). When the runner's fonts change (a new
+  ubuntu image), those cases fail on CI with no R change: download the
+  run's `testthat-snapshots` artifact, check that only drop decisions
+  moved, and copy its `layout-matrix.new.md` sections into
+  `_snaps/ci-linux/layout-matrix.md`. Only the ubuntu runner has a variant:
+  a macOS (or Windows) CI job would look for `_snaps/ci-darwin/` (or
+  `ci-windows`), which does not exist, so its first run must be
+  baselined the same way from its artifact.
+* **Ink**, in `_snaps/darwin/layout-matrix.md`: one md5 of the SVG per case.
+  Positions depend on the system fonts, so these hashes are compared only on
+  a local macOS run; the test skips on CI and on other systems with a
+  message saying so. A change to a layout constant shows only here and in
+  the corpus.
+
+A case whose output is wrong today keeps that output; its snapshot starts
+with `known wrong:` lines naming the board item (`lm_known()` in the test
+file). When a stage fixes such an item, the cases naming it are the only
+ones whose snapshots should change. Review the diff with
+`testthat::snapshot_review("layout-matrix")`; never accept a change you
+cannot explain.
+
+The case list comes from `lm_pairwise()` in `helper-layout-matrix.R`, so
+adding a factor or level renumbers the cases. Do that in its own commit,
+with no R/ changes.
+
+### 2. The corpus: `tools/layout-corpus.R`
+
+It renders every documented scene (the articles' chunks, `inst/examples`,
+the Rd examples including the `\dontrun{}` ones that are safe offline, and
+the vellumgallery pages) to SVG plus the matrix's structure read-out, then
+diffs two renders. A scene is every plot a source shows, prints, saves or
+assigns, counted once. Install the two versions into separate libraries
+and render the same documents with each:
+
+```sh
+# main and the branch, each in its own library
+R CMD INSTALL -l /path/lib-main /path/vellumplot-main
+R CMD INSTALL -l /path/lib-branch .
+
+Rscript tools/layout-corpus.R render /path/corpus-main   --lib /path/lib-main
+Rscript tools/layout-corpus.R render /path/corpus-branch --lib /path/lib-branch
+Rscript tools/layout-corpus.R diff /path/corpus-main /path/corpus-branch
+```
+
+`render` takes `--src` (the source tree whose documents are run; the
+default is this checkout, so both renders run the same documents),
+`--gallery` (the vellumgallery checkout, by default `../vellumgallery`) and
+`--only REGEX` (just the sources whose name matches, for example
+`--only '^art_facets'`). A full render (about 780 scenes) takes
+about four minutes.
+
+`diff` lists the scenes that were added, removed or changed (SVG bytes,
+viewport tree, or the source's log of errors and warnings), prints the
+tree and log differences, and exits with status 1 if anything differs (2
+if a directory is missing). Two
+renders of the same version give an empty diff, so every listed scene is a
+real change. The SVG comparison is font-dependent like the matrix's ink
+hashes: compare two renders made on the same machine.
+
+### 3. The mutations: `tools/layout-mutations.R`
+
+`tools/layout-mutations.txt` lists refactor slips the net must catch (a
+dropped panel meta, a swapped drop order, a lost key scope, ...). The script
+applies each to a temporary copy of the package, runs the matrix there, and
+prints a table of failing structure snapshots and the ink result; the
+checkout is not touched. Run it on macOS, outside CI:
+
+```sh
+Rscript tools/layout-mutations.R --lib /path/lib          # all, ~25 min
+Rscript tools/layout-mutations.R --lib /path/lib --only M07,M08
+Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
+  --corpus /path/corpus-main --gallery /path/vellumgallery
+```
+
+`--lib` is the library with vellum and the other dependencies. `--corpus`
+also installs each mutant and diffs its corpus render against a render of
+the unmutated package. Every slip must fail a structure snapshot, except a
+pure layout constant (M17), which must fail the ink or the corpus; the
+script exits 1 and names any slip nothing caught. When a refactor moves the
+code a mutation patches, the script says it does not apply: update its
+pattern to the new code rather than dropping it.
+
