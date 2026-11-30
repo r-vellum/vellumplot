@@ -1,9 +1,9 @@
-# case 02: container=single facet=wrap legend=right sec=x coord=fixed marginal=none inset=panel xlab=long page=short titles=titles interact=keys anim=none
+# case 02: container=single facet=wrap legend=right sec=x coord=fixed marginal=none inset=panel xlab=long page=mid titles=titles interact=keys anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=single facet=wrap legend=right sec=x coord=fixed marginal=none inset=panel xlab=long page=short titles=titles interact=keys anim=none
+      container=single facet=wrap legend=right sec=x coord=fixed marginal=none inset=panel xlab=long page=mid titles=titles interact=keys anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-249: secondary x labels never thin
@@ -32,19 +32,51 @@
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-y
                 cell-1-inset-1-axis-title-x
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-inset-1-panel-1-1
+      text cell-1-strip-1-1: 3
+      text cell-1-strip-1-2: 4
+      text cell-1-strip-2-1: 5
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
       key cell-1 (32)
       key legend:color (3)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-strip-1-1 (no meta)
+      model cell-1-strip-1-2 (no meta)
+      model cell-1-strip-2-1 (no meta)
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      meta cell-1: legend=32 join=32
+      meta legend:color: legend_for=3 tooltip=3
       lint scales: none
 
-# case 03: container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=tags interact=selection anim=none
+# case 03: container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=tags interact=selection anim=none
+      container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-239: a bottom legend is never dropped on a short page
       known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -56,9 +88,6 @@
           cell-1-panel-2-3 {layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-3
           cell-1-axis-y-5
-          cell-1-axis-x-3
-          cell-1-axis-x-5
-          cell-1-axis-x-7
           cell-1-axis-y2-3
           cell-1-axis-y2-5
           cell-1-strip-col-1
@@ -67,7 +96,6 @@
           cell-1-strip-row-1
           cell-1-strip-row-2
           cell-1-axis-title-y
-          cell-1-axis-title-x
           cell-1-legend
           inset-1
             cell-1-inset-1-plot
@@ -78,6 +106,24 @@
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-y
                 cell-1-inset-1-axis-title-x
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1
+      text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-panel-1-3: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-panel-2-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-panel-2-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-panel-2-3: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-strip-col-1: a
+      text cell-1-strip-col-2: b
+      text cell-1-strip-col-3: c
+      text cell-1-strip-row-1: north
+      text cell-1-strip-row-2: south
+      text cell-1-axis-title-y: y
+      text cell-1-legend: grp | a | b | c
+      text cell-1-panel-area: A
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
       key cell-1:p1-1:l1 (4)
       key cell-1:p1-2:l1 (4)
       key cell-1:p1-3:l1 (4)
@@ -85,15 +131,137 @@
       key cell-1:p2-2:l1 (4)
       key cell-1:p2-3:l1 (4)
       key legend:color (3)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-panel-2-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-strip-col-1 (no meta)
+      model cell-1-strip-col-2 (no meta)
+      model cell-1-strip-col-3 (no meta)
+      model cell-1-strip-row-1 (no meta)
+      model cell-1-strip-row-2 (no meta)
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      meta cell-1:p1-1:l1: legend=4 cond=4 join=4
+      meta cell-1:p1-2:l1: legend=4 cond=4 join=4
+      meta cell-1:p1-3:l1: legend=4 cond=4 join=4
+      meta cell-1:p2-1:l1: legend=4 cond=4 join=4
+      meta cell-1:p2-2:l1: legend=4 cond=4 join=4
+      meta cell-1:p2-3:l1: legend=4 cond=4 join=4
+      meta legend:color: legend_for=3 tooltip=3
       lint scales: none
 
-# case 04: container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=panel xlab=long page=narrow titles=none interact=tooltip anim=none
+# case 04: container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=panel xlab=long page=narrow titles=none interact=tooltip anim=none
+      container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-5
+      cell-1-axis-x-3
+      cell-1-axis-y2-5
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-5
+      cell-2-axis-x-10
+      cell-2-axis-y2-5
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text <root>: A | B
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (32)
+      key legend:color (6)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
+      meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
+      meta legend:color: tooltip=6 legend_for=6
+      lint scales: none
+
+# case 05: container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
+      known wrong: VP-239: a bottom legend is never dropped on a short page
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell secondary x axes, cell x-axis titles, and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-4
+      cell-1-axis-title-y
+      cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-13
+      cell-2-axis-title-y
+      cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (32)
+      key legend:color (6)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      meta cell-1:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-2:p1-1:l1: legend=32 cond=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
+      lint scales: none
+
+# case 06: container=fallback facet=none legend=inside sec=both coord=fixed marginal=none inset=plot xlab=short page=narrow titles=none interact=keys anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=fallback facet=none legend=inside sec=both coord=fixed marginal=none inset=plot xlab=short page=narrow titles=none interact=keys anim=none
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-239: a too-narrow page is not handled
       known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
@@ -102,12 +270,15 @@
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-axis-y-1
+          cell-1-axis-y-3
           cell-1-axis-x-3
-          cell-1-axis-y2-1
+          cell-1-axis-y2-3
+          cell-1-axis-x2-3
           cell-1-axis-title-y
           cell-1-axis-title-x
-          cell-1-legend
+          cell-1-axis-title-x2
+          cell-1-legend-inside-anchor
+            cell-1-legend
           inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -121,28 +292,80 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-axis-y-1
+          cell-2-panel-1-2 {layer-1-point-g8, layer-1-point-g9}
+          cell-2-panel-2-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-axis-y-4
+          cell-2-axis-y-7
           cell-2-axis-x-3
-          cell-2-axis-y2-1
+          cell-2-axis-x-5
+          cell-2-axis-y2-4
+          cell-2-axis-y2-7
+          cell-2-axis-x2-3
+          cell-2-axis-x2-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
-          cell-2-legend
-      key cell-1:p1-1:l1 (32)
-      key cell-2:p1-1:l1 (32)
+          cell-2-axis-title-x2
+          cell-2-legend-inside-anchor
+            cell-2-legend
+      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-axis-title-x2: twice
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-2-1: 5
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-axis-title-x2: twice
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      key cell-1 (32)
+      key cell-2 (32)
       key legend:color (6)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-2-1 (no meta)
+      model cell-2-legend (no meta)
+      meta cell-1: legend=32 join=32
+      meta cell-2: legend=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
       lint scales: none
 
-# case 06: container=hconcat facet=grid legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=short titles=titles interact=none anim=none
+# case 08: container=fallback facet=grid legend=right sec=none coord=flip marginal=none inset=none xlab=long page=short titles=titles interact=none anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=hconcat facet=grid legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=short titles=titles interact=none anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      container=fallback facet=grid legend=right sec=none coord=flip marginal=none inset=none xlab=long page=short titles=titles interact=none anim=none
+      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       known wrong: VP-240: the independent layout drops cell rows before the figure title
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
       known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the cell horizontal axis titles and cell horizontal tick labels.
+      warning: Not enough height for the panels: left out the figure caption, cell horizontal axis titles, and cell horizontal tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
@@ -162,49 +385,90 @@
           cell-1-strip-row-1
           cell-1-strip-row-2
           cell-1-axis-title-y
-          cell-1-legend-inside-anchor
-            cell-1-legend
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g11}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
+          cell-1-legend
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g12, layer-1-point-g13, layer-1-point-g14}
+          cell-2-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+          cell-2-panel-1-2 {layer-1-point-g14, layer-1-point-g15}
+          cell-2-panel-2-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
           cell-2-axis-y-2
+          cell-2-axis-y-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
           cell-2-axis-title-y
-          cell-2-legend-inside-anchor
-            cell-2-legend
+          cell-2-legend
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
+      text <root>: A title | A subtitle
+      text cell-1-strip-col-1: 3
+      text cell-1-strip-col-2: 4
+      text cell-1-strip-col-3: 5
+      text cell-1-strip-row-1: 0
+      text cell-1-strip-row-2: 1
+      text cell-1-axis-title-y: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-2-1: 5
+      text cell-2-axis-title-y: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-2-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-strip-col-1 (no meta)
+      model cell-1-strip-col-2 (no meta)
+      model cell-1-strip-col-3 (no meta)
+      model cell-1-strip-row-1 (no meta)
+      model cell-1-strip-row-2 (no meta)
+      model cell-1-legend (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-2-1 (no meta)
+      model cell-2-legend (no meta)
       lint scales: none
 
-# case 07: container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=plot xlab=long page=short titles=none interact=selection anim=none
+# case 09: container=indep facet=none legend=collect sec=none coord=polar marginal=none inset=panel xlab=short page=short titles=tags interact=tooltip anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=plot xlab=long page=short titles=none interact=selection anim=none
+      container=indep facet=none legend=collect sec=none coord=polar marginal=none inset=panel xlab=short page=short titles=tags interact=tooltip anim=none
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a bottom legend is never dropped on a short page
       known wrong: VP-240: the independent layout drops cell rows before the figure title
       known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
-      known wrong: VP-249: secondary x labels never thin
       known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the cell secondary x axes, cell x-axis titles, and cell x tick labels.
-      ! The panels still have almost no room.
-      i Make the plot (or its composition cell) taller to keep them.
+      legend
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-axis-y-1
-          cell-1-axis-title-y
-          cell-1-legend
           inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -218,23 +482,119 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-axis-y-1
-          cell-2-axis-title-y
-          cell-2-legend
+      pan: cell-1-inset-1-panel-1-1
+      text legend: cyl_f | 4 | 6 | 8
+      text <root>: A | B
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
       key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
-      key legend:color (6)
+      key legend:color (3)
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 (no meta)
+      meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
+      meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
+      meta legend:color: legend_for=3 tooltip=3
       lint scales: none
 
-# case 08: container=vconcat facet=wrap legend=inside sec=y coord=fixed marginal=none inset=none xlab=short page=narrow titles=titles interact=tooltip anim=none
+# case 12: container=nested facet=none legend=nested_collect sec=none coord=sf marginal=none inset=none xlab=short page=mid titles=none interact=tooltip anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=vconcat facet=wrap legend=inside sec=y coord=fixed marginal=none inset=none xlab=short page=narrow titles=titles interact=tooltip anim=none
-      known wrong: VP-239: a too-narrow page is not handled
+      container=nested facet=none legend=nested_collect sec=none coord=sf marginal=none inset=none xlab=short page=mid titles=none interact=tooltip anim=none
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-244: each nested composition names its collected legend 'legend'
       known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the cell x-axis titles.
+      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      i Make the plot (or its composition cell) taller to keep them.
+      legend
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
+          cell-1-axis-y-1
+          cell-1-axis-title-y
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-sf-g25, layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41, layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48}
+          cell-2-axis-y-1
+          cell-2-axis-title-y
+      legend
+      cell-3-plot
+        cell-3-plot-background
+        cell-3-panel-area
+          cell-3-panel-1-1 {layer-1-sf-g49, layer-1-sf-g50, layer-1-sf-g51, layer-1-sf-g52, layer-1-sf-g53, layer-1-sf-g54, layer-1-sf-g55, layer-1-sf-g56, layer-1-sf-g57, layer-1-sf-g58, layer-1-sf-g59, layer-1-sf-g60, layer-1-sf-g61, layer-1-sf-g62, layer-1-sf-g63, layer-1-sf-g64, layer-1-sf-g65, layer-1-sf-g66, layer-1-sf-g67, layer-1-sf-g68, layer-1-sf-g69, layer-1-sf-g70, layer-1-sf-g71, layer-1-sf-g72}
+          cell-3-axis-y-1
+          cell-3-axis-title-y
+      cell-4-plot
+        cell-4-plot-background
+        cell-4-panel-area
+          cell-4-panel-1-1 {layer-1-sf-g73, layer-1-sf-g74, layer-1-sf-g75, layer-1-sf-g76, layer-1-sf-g77, layer-1-sf-g78, layer-1-sf-g79, layer-1-sf-g80, layer-1-sf-g81, layer-1-sf-g82, layer-1-sf-g83, layer-1-sf-g84, layer-1-sf-g85, layer-1-sf-g86, layer-1-sf-g87, layer-1-sf-g88, layer-1-sf-g89, layer-1-sf-g90, layer-1-sf-g91, layer-1-sf-g92, layer-1-sf-g93, layer-1-sf-g94, layer-1-sf-g95, layer-1-sf-g96}
+          cell-4-axis-y-1
+          cell-4-axis-title-y
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text legend: grp | a | b | c | grp | a | b | c
+      text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-axis-title-y: y
+      text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-2-axis-title-y: y
+      text cell-3-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-3-axis-title-y: y
+      text cell-4-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-4-axis-title-y: y
+      key cell-1:p1-1:l1 (24)
+      key cell-2:p1-1:l1 (24)
+      key cell-3:p1-1:l1 (24)
+      key cell-4:p1-1:l1 (24)
+      key legend:color (6)
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model legend#2 (no meta)
+      model cell-3-plot-background (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-4-plot-background (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      meta cell-1:p1-1:l1: tooltip=24 legend=24 join=24
+      meta cell-2:p1-1:l1: tooltip=24 legend=24 join=24
+      meta cell-3:p1-1:l1: tooltip=24 legend=24 join=24
+      meta cell-4:p1-1:l1: tooltip=24 legend=24 join=24
+      meta legend:color: legend_for=6 tooltip=6
+      lint scales: none
+
+# case 13: container=nested facet=wrap legend=inside sec=none coord=flip marginal=none inset=plot xlab=short page=narrow titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=nested facet=wrap legend=inside sec=none coord=flip marginal=none inset=plot xlab=short page=narrow titles=titles interact=none anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell horizontal axis titles.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
@@ -246,83 +606,17 @@
           cell-1-axis-y-5
           cell-1-axis-x-3
           cell-1-axis-x-5
-          cell-1-axis-y2-2
-          cell-1-axis-y2-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
           cell-1-axis-title-y
           cell-1-legend-inside-anchor
             cell-1-legend
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
-          cell-2-axis-y-1
-          cell-2-axis-x-3
-          cell-2-axis-y2-1
-          cell-2-axis-title-y
-          cell-2-axis-title-x
-          cell-2-legend-inside-anchor
-            cell-2-legend
-      key cell-1:p1-1:l1 (15)
-      key cell-1:p1-2:l1 (12)
-      key cell-1:p2-1:l1 (5)
-      key cell-2:p1-1:l1 (32)
-      key legend:color (6)
-      lint scales: none
-
-# case 11: container=indep facet=wrap legend=bottom sec=none coord=polar marginal=none inset=none xlab=long page=short titles=tags interact=none anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=indep facet=wrap legend=bottom sec=none coord=polar marginal=none inset=none xlab=long page=short titles=tags interact=none anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-239: a bottom legend is never dropped on a short page
-      known wrong: VP-240: the independent layout drops cell rows before the figure title
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
-          cell-1-strip-1-1
-          cell-1-strip-1-2
-          cell-1-strip-2-1
-          cell-1-legend
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
-          cell-2-legend
-      lint scales: none
-
-# case 13: container=nested facet=none legend=collect sec=none coord=fixed marginal=none inset=plot xlab=short page=narrow titles=tags interact=none anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=nested facet=none legend=collect sec=none coord=fixed marginal=none inset=plot xlab=short page=narrow titles=tags interact=none anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-axis-y-1
-          cell-1-axis-x-3
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-legend
           inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
                 cell-1-inset-1-axis-y-2
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-y
@@ -330,44 +624,92 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
           cell-2-axis-title-x
-          cell-2-legend
-      cell-3-plot
-        cell-3-plot-background
-        cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
-          cell-3-axis-y-1
-          cell-3-axis-x-3
-          cell-3-axis-title-y
-          cell-3-axis-title-x
-          cell-3-legend
-      cell-4-plot
-        cell-4-plot-background
-        cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
-          cell-4-axis-y-1
-          cell-4-axis-x-3
-          cell-4-axis-title-y
-          cell-4-axis-title-x
-          cell-4-legend
+          cell-2-legend-inside-anchor
+            cell-2-legend
+      cell-3-panel-1-1 {layer-1-point-g13, layer-1-point-g14, layer-1-point-g15}
+      cell-3-axis-y-4
+      cell-3-axis-x-3
+      cell-3-axis-title-y
+      cell-3-axis-title-x
+      cell-3-legend-inside-anchor
+        cell-3-legend
+      cell-4-panel-1-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
+      cell-4-axis-y-12
+      cell-4-axis-x-3
+      cell-4-axis-title-y
+      cell-4-axis-title-x
+      cell-4-legend-inside-anchor
+        cell-4-legend
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text <root>: A title | A subtitle | A caption
+      text cell-1-strip-1-1: 3
+      text cell-1-strip-1-2: 4
+      text cell-1-strip-2-1: 5
+      text cell-1-axis-title-y: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-axis-title-y: hp
+      text cell-2-axis-title-x: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text cell-3-axis-title-y: disp
+      text cell-3-axis-title-x: drat
+      text cell-3-legend: cyl_f | 4 | 6 | 8
+      text cell-4-axis-title-y: qsec
+      text cell-4-axis-title-x: hp
+      text cell-4-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-strip-1-1 (no meta)
+      model cell-1-strip-1-2 (no meta)
+      model cell-1-strip-2-1 (no meta)
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+      model cell-3-legend (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-4-legend (no meta)
       lint scales: none
 
-# case 15: container=nested facet=grid legend=none sec=y coord=cartesian marginal=none inset=panel xlab=long page=short titles=titles interact=keys anim=none
+# case 14: container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=nested facet=grid legend=none sec=y coord=cartesian marginal=none inset=panel xlab=long page=short titles=titles interact=keys anim=none
+      container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-240: the independent layout drops cell rows before the figure title
       known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-249: secondary x labels never thin
       known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      warning: Not enough height for the panels: left out the cell secondary x axes, cell x-axis titles, and cell x tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
@@ -389,6 +731,7 @@
           cell-1-strip-row-1
           cell-1-strip-row-2
           cell-1-axis-title-y
+          cell-1-legend
           inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -405,26 +748,1123 @@
           cell-2-axis-y-1
           cell-2-axis-y2-1
           cell-2-axis-title-y
+          cell-2-legend
       cell-3-panel-1-1 {layer-1-point-g15, layer-1-point-g16, layer-1-point-g17}
       cell-3-axis-y-4
       cell-3-axis-y2-4
       cell-3-axis-title-y
+      cell-3-legend
       cell-4-panel-1-1 {layer-1-point-g18, layer-1-point-g19, layer-1-point-g20}
       cell-4-axis-y-12
       cell-4-axis-y2-12
       cell-4-axis-title-y
-      key cell-1 (32)
-      key cell-2 (32)
-      key cell-3 (32)
-      key cell-4 (32)
+      cell-4-legend
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text <root>: A | B
+      text cell-1-strip-col-1: 3
+      text cell-1-strip-col-2: 4
+      text cell-1-strip-col-3: 5
+      text cell-1-strip-row-1: 0
+      text cell-1-strip-row-2: 1
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-axis-title-y: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text cell-3-axis-title-y: drat
+      text cell-3-legend: cyl_f | 4 | 6 | 8
+      text cell-4-axis-title-y: hp
+      text cell-4-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-strip-col-1 (no meta)
+      model cell-1-strip-col-2 (no meta)
+      model cell-1-strip-col-3 (no meta)
+      model cell-1-strip-row-1 (no meta)
+      model cell-1-strip-row-2 (no meta)
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-legend (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-legend (no meta)
       lint scales: none
 
-# case 17: container=as_mark facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=none interact=keys anim=none
+# case 16: container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=as_mark facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=none interact=keys anim=none
+      container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
+      known wrong: NEW-1: a plot drawn as a mark has unscoped viewport names and keys
+      warning: Not enough height for the panels: left out the title and x-axis title.
+      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough height for the panels: left out the caption, subtitle, title, secondary x axis, and x-axis title.
+      i Make the plot (or its composition cell) taller to keep them.
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1}
+          panel-1-1-overlay
+            plot
+              plot-background
+              panel-area
+                panel-1-1 {layer-2-grob-g2, layer-2-grob-g3, layer-2-grob-g4, layer-2-grob-g5, layer-2-grob-g6, layer-2-grob-g7, layer-2-grob-g8, layer-2-grob-g9, layer-2-grob-g10, layer-2-grob-g11, layer-2-grob-g12, layer-2-grob-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25, layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37}
+                axis-y-1
+                axis-x-3
+                axis-y2-1
+                axis-title-y
+          axis-y-1
+          axis-x-3
+          axis-title-y
+      pan: panel-1-1, panel-1-1
+      text panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text axis-title-y: y | y
+      key <bare> (24)
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[0, 10] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 10] grid=TRUE/TRUE
+      model plot-background#2 (no meta)
+      model panel-1-1#2 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      meta <bare>: =24
+      lint scales: none
+
+# case 18: container=as_mark facet=grid legend=inside sec=x coord=cartesian marginal=none inset=none xlab=long page=short titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=as_mark facet=grid legend=inside sec=x coord=cartesian marginal=none inset=none xlab=long page=short titles=none interact=none anim=none
+      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
+      known wrong: VP-249: secondary x labels never thin
+      known wrong: NEW-1: a plot drawn as a mark has unscoped viewport names and keys
+      warning: Not enough height for the panels: left out the x-axis title.
+      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough height for the panels: left out the secondary x axis, x-axis title, and x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1}
+          panel-1-1-overlay
+            plot
+              plot-background
+              panel-area
+                panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
+                panel-1-2 {layer-1-point-g5, layer-1-point-g6}
+                panel-1-3
+                panel-2-1
+                panel-2-2 {layer-1-point-g7, layer-1-point-g8}
+                panel-2-3 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+                axis-y-2
+                axis-y-4
+                strip-col-1
+                strip-col-2
+                strip-col-3
+                strip-row-1
+                strip-row-2
+                axis-title-y
+                legend-inside-anchor
+                  legend
+          axis-y-1
+          axis-x-3
+          axis-title-y
+      pan: panel-1-1, panel-1-1, panel-1-2, panel-1-3, panel-2-1, panel-2-2, panel-2-3
+      text strip-col-1: 3
+      text strip-col-2: 4
+      text strip-col-3: 5
+      text strip-row-1: 0
+      text strip-row-2: 1
+      text axis-title-y: mpg | y
+      text legend: cyl_f | 4 | 6 | 8
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[0, 10] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 10] grid=TRUE/TRUE
+      model plot-background#2 (no meta)
+      model panel-1-1#2 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-1-2 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-1-3 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-2-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-2-2 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-2-3 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model strip-col-1 (no meta)
+      model strip-col-2 (no meta)
+      model strip-col-3 (no meta)
+      model strip-row-1 (no meta)
+      model strip-row-2 (no meta)
+      model legend (no meta)
+      lint scales: none
+
+# case 19: container=single facet=none legend=inside sec=y coord=fixed marginal=none inset=none xlab=short page=mid titles=titles interact=tooltip anim=states
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=none legend=inside sec=y coord=fixed marginal=none inset=none xlab=short page=mid titles=titles interact=tooltip anim=states
+      warning: Some keyframes will cut rather than tween.
+      * "3 -> 4", "4 -> 5", and "5 -> 3": some marks cannot be matched between the states (an unkeyed decoration that comes and goes, or a line or path whose number of points changes and cannot be morphed), so they switch halfway through instead of moving.
+      i Marks are matched by their identity (see `animate()`); one that is only in one state fades in or out.
+      warning: Not enough height for the panels: left out the caption and subtitle.
+      i Make the plot (or its composition cell) taller to keep them.
+      -- frame 1
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          axis-y-2
+          axis-x-3
+          axis-y2-2
+          axis-title-y
+          axis-title-x
+          legend-inside-anchor
+            legend
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A title
+      key <bare> (26)
+      key legend:color (3)
+      -- frame 3
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          axis-y-2
+          axis-x-3
+          axis-y2-2
+          axis-title-y
+          axis-title-x
+          legend-inside-anchor
+            legend
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A title
+      key <bare> (18)
+      key legend:color (3)
+      -- keyframe first
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      meta <bare>: tooltip=15 legend=15
+      meta legend:color: tooltip=3 legend_for=3
+      -- keyframe last
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      meta <bare>: tooltip=5 legend=5
+      meta legend:color: tooltip=3 legend_for=3
+      lint scales: color(3)
+
+# case 20: container=hconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=mid titles=none interact=keys anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=hconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=mid titles=none interact=keys anim=none
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-4
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-4
+      cell-2-axis-x-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: wt
+      text cell-1-axis-title-x: mpg
+      text cell-2-axis-title-y: hp
+      text cell-2-axis-title-x: qsec
+      key cell-1 (32)
+      key cell-2 (32)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      meta cell-1: legend=32 join=32
+      meta cell-2: legend=32 join=32
+      lint scales: none
+
+# case 23: container=hconcat facet=none legend=collect sec=x coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=hconcat facet=none legend=collect sec=x coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-254: a composition carries no lint scales
+      legend
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-6
+      cell-1-axis-x-3
+      cell-1-axis-x2-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-1-axis-title-x2
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-6
+      cell-2-axis-x-8
+      cell-2-axis-x2-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-2-axis-title-x2
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text legend: cyl_f | 4 | 6 | 8
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-axis-title-x2: twice
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-axis-title-x2: twice
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (32)
+      key legend:color (3)
+      model legend (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      meta cell-1:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-2:p1-1:l1: legend=32 cond=32 join=32
+      meta legend:color: legend_for=3 tooltip=3
+      lint scales: none
+
+# case 24: container=vconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=tags interact=keys anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=vconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=tags interact=keys anim=none
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-5
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-14
+      cell-2-axis-x-3
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: wt
+      text cell-1-axis-title-x: mpg
+      text cell-2-axis-title-y: hp
+      text cell-2-axis-title-x: qsec
+      text <root>: A | B
+      key cell-1 (32)
+      key cell-2 (32)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      meta cell-1: legend=32 join=32
+      meta cell-2: legend=32 join=32
+      lint scales: none
+
+# case 26: container=vconcat facet=none legend=inside sec=y coord=cartesian marginal=none inset=none xlab=short page=short titles=tags interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=vconcat facet=none legend=inside sec=y coord=cartesian marginal=none inset=none xlab=short page=short titles=tags interact=none anim=none
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-5
+      cell-1-axis-y2-5
+      cell-1-axis-title-y
+      cell-1-legend-inside-anchor
+        cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-14
+      cell-2-axis-y2-14
+      cell-2-axis-title-y
+      cell-2-legend-inside-anchor
+        cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text <root>: A | B
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      lint scales: none
+
+# case 28: container=fallback facet=none legend=bottom sec=x coord=cartesian marginal=none inset=panel xlab=short page=narrow titles=tags interact=tooltip anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=fallback facet=none legend=bottom sec=x coord=cartesian marginal=none inset=panel xlab=short page=narrow titles=tags interact=tooltip anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-3
+          cell-1-axis-x-3
+          cell-1-axis-x2-3
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-axis-title-x2
+          cell-1-legend
+          inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-2 {layer-1-point-g8, layer-1-point-g9}
+          cell-2-panel-2-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-axis-y-4
+          cell-2-axis-y-7
+          cell-2-axis-x-3
+          cell-2-axis-x-5
+          cell-2-axis-x2-3
+          cell-2-axis-x2-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+          cell-2-axis-title-x2
+          cell-2-legend
+      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
+      text <root>: A | B
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-axis-title-x2: twice
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-2-1: 5
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-axis-title-x2: twice
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (15)
+      key cell-2:p1-2:l1 (12)
+      key cell-2:p2-1:l1 (5)
+      key legend:color (6)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-2-1 (no meta)
+      model cell-2-legend (no meta)
+      meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
+      meta cell-2:p1-1:l1: tooltip=15 legend=15 join=15
+      meta cell-2:p1-2:l1: tooltip=12 legend=12 join=12
+      meta cell-2:p2-1:l1: tooltip=5 legend=5 join=5
+      meta legend:color: tooltip=6 legend_for=6
+      lint scales: none
+
+# case 29: container=fallback facet=wrap legend=collect sec=none coord=fixed marginal=none inset=plot xlab=short page=mid titles=tags interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=fallback facet=wrap legend=collect sec=none coord=fixed marginal=none inset=plot xlab=short page=mid titles=tags interact=none anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      legend
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+          cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-axis-y-2
+          cell-1-axis-y-5
+          cell-1-strip-1-1
+          cell-1-strip-1-2
+          cell-1-strip-2-1
+          cell-1-axis-title-y
+          inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-panel-1-2 {layer-1-point-g13, layer-1-point-g14}
+          cell-2-panel-2-1 {layer-1-point-g15, layer-1-point-g16, layer-1-point-g17}
+          cell-2-axis-y-2
+          cell-2-axis-y-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
+          cell-2-axis-title-y
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
+      text legend: cyl_f | 4 | 6 | 8
+      text <root>: A | B
+      text cell-1-strip-1-1: 3
+      text cell-1-strip-1-2: 4
+      text cell-1-strip-2-1: 5
+      text cell-1-axis-title-y: mpg
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-2-1: 5
+      text cell-2-axis-title-y: qsec
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-strip-1-1 (no meta)
+      model cell-1-strip-1-2 (no meta)
+      model cell-1-strip-2-1 (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-2-1 (no meta)
+      lint scales: none
+
+# case 30: container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3}
+          cell-1-axis-y-1
+          cell-1-axis-x-3
+          cell-1-axis-y2-1
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-legend
+          inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
+          cell-2-axis-y-1
+          cell-2-axis-x-3
+          cell-2-axis-y2-1
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+          cell-2-legend
+      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-1-axis-title-y: y
+      text cell-1-axis-title-x: x
+      text cell-1-legend: grp | a | b | c
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-2-axis-title-y: y
+      text cell-2-axis-title-x: x
+      text cell-2-legend: grp | a | b | c
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      lint scales: none
+
+# case 31: container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-1
+          cell-1-axis-x-3
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-legend-inside-anchor
+            cell-1-legend
+          inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-axis-y-1
+          cell-2-axis-x-3
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+          cell-2-legend-inside-anchor
+            cell-2-legend
+      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: wt
+      text cell-1-axis-title-x: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-axis-title-y: hp
+      text cell-2-axis-title-x: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (32)
+      key legend:color (6)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      meta cell-1:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-2:p1-1:l1: legend=32 cond=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
+      lint scales: none
+
+# case 32: container=nested facet=none legend=none sec=x coord=fixed marginal=none inset=none xlab=short page=short titles=none interact=selection anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=nested facet=none legend=none sec=x coord=fixed marginal=none inset=none xlab=short page=short titles=none interact=selection anim=none
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell secondary x axes, cell x-axis titles, and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-1
+          cell-1-axis-title-y
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-axis-y-1
+          cell-2-axis-title-y
+      cell-3-plot
+        cell-3-plot-background
+        cell-3-panel-area
+          cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+          cell-3-axis-y-1
+          cell-3-axis-title-y
+      cell-4-plot
+        cell-4-plot-background
+        cell-4-panel-area
+          cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-4-axis-y-1
+          cell-4-axis-title-y
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-2-axis-title-y: qsec
+      text cell-3-axis-title-y: drat
+      text cell-4-axis-title-y: hp
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (32)
+      key cell-3:p1-1:l1 (32)
+      key cell-4:p1-1:l1 (32)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-3-plot-background (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-4-plot-background (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      meta cell-1:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-2:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-3:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-4:p1-1:l1: legend=32 cond=32 join=32
+      lint scales: none
+
+# case 34: container=nested facet=none legend=bottom sec=none coord=polar marginal=none inset=plot xlab=short page=mid titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=nested facet=none legend=bottom sec=none coord=polar marginal=none inset=plot xlab=short page=mid titles=titles interact=none anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-239: a bottom legend is never dropped on a short page
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-legend
+          inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-legend
+      cell-3-plot
+        cell-3-plot-background
+        cell-3-panel-area
+          cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-3-legend
+      cell-4-plot
+        cell-4-plot-background
+        cell-4-panel-area
+          cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+          cell-4-legend
+      pan: cell-1-inset-1-panel-1-1
+      text <root>: A title | A subtitle | A caption
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text cell-3-panel-1-1: 100 | 200 | 300 | 400 | 3.0 | 3.5 | 4.0 | 4.5
+      text cell-3-legend: cyl_f | 4 | 6 | 8
+      text cell-4-panel-1-1: 15.0 | 17.5 | 20.0 | 22.5 | 100 | 150 | 200 | 250 | 300
+      text cell-4-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 (no meta)
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 (no meta)
+      model cell-2-legend (no meta)
+      model cell-3-plot-background (no meta)
+      model cell-3-panel-1-1 (no meta)
+      model cell-3-legend (no meta)
+      model cell-4-plot-background (no meta)
+      model cell-4-panel-1-1 (no meta)
+      model cell-4-legend (no meta)
+      lint scales: none
+
+# case 35: container=as_mark facet=none legend=bottom sec=y coord=fixed marginal=none inset=none xlab=short page=mid titles=tags interact=tooltip anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=as_mark facet=none legend=bottom sec=y coord=fixed marginal=none inset=none xlab=short page=mid titles=tags interact=tooltip anim=none
+      known wrong: VP-239: a bottom legend is never dropped on a short page
+      known wrong: NEW-1: a plot drawn as a mark has unscoped viewport names and keys
+      warning: Not enough height for the panels: left out the x-axis title and x tick labels.
+      i Make the plot (or its composition cell) taller to keep them.
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1}
+          panel-1-1-overlay
+            plot
+              plot-background
+              panel-area
+                panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
+                axis-y-2
+                axis-y2-2
+                axis-title-y
+                legend
+          axis-y-1
+          axis-x-3
+          axis-title-y
+          axis-title-x
+      pan: panel-1-1, panel-1-1
+      text axis-title-y: mpg | y
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A
+      text axis-title-x: x
+      key legend:color (3)
+      key p1-1:l1 (32)
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[0, 10] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 10] grid=TRUE/TRUE
+      model plot-background#2 (no meta)
+      model panel-1-1#2 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      meta legend:color: tooltip=3 legend_for=3
+      meta p1-1:l1: tooltip=32 legend=32
+      lint scales: none
+
+# case 36: container=single facet=none legend=none sec=both coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=states
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=none legend=none sec=both coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=states
+      known wrong: VP-239: a too-narrow page is not handled
+      warning: Some keyframes will cut rather than tween.
+      * "3 -> 4", "4 -> 5", and "5 -> 3": some marks cannot be matched between the states (an unkeyed decoration that comes and goes, or a line or path whose number of points changes and cannot be morphed), so they switch halfway through instead of moving.
+      i Marks are matched by their identity (see `animate()`); one that is only in one state fades in or out.
+      -- frame 1
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          axis-y-3
+          axis-x-3
+          axis-y2-3
+          axis-x2-3
+          axis-title-y
+          axis-title-x
+          axis-title-x2
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text axis-title-x2: twice
+      key <bare> (26)
+      -- frame 3
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          axis-y-3
+          axis-x-3
+          axis-y2-3
+          axis-x2-3
+          axis-title-y
+          axis-title-x
+          axis-title-x2
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text axis-title-x2: twice
+      key <bare> (18)
+      -- keyframe first
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      meta <bare>: legend=18 cond=15
+      -- keyframe last
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      meta <bare>: legend=8 cond=5
+      lint scales: color(3)
+
+# case 37: container=hconcat facet=none legend=none sec=both coord=cartesian marginal=none inset=none xlab=short page=short titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=hconcat facet=none legend=none sec=both coord=cartesian marginal=none inset=none xlab=short page=short titles=none interact=none anim=none
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell secondary x axes and cell x-axis titles.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-4
+      cell-1-axis-x-3
+      cell-1-axis-y2-4
+      cell-1-axis-title-y
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-4
+      cell-2-axis-x-10
+      cell-2-axis-y2-4
+      cell-2-axis-title-y
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-2-axis-title-y: qsec
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      lint scales: none
+
+# case 39: container=single facet=grid legend=none sec=none coord=polar marginal=none inset=none xlab=short page=narrow titles=none interact=keys anim=states
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=grid legend=none sec=none coord=polar marginal=none inset=none xlab=short page=narrow titles=none interact=keys anim=states
+      known wrong: VP-239: a too-narrow page is not handled
+      -- frame 1
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-2 {layer-1-point-g1, layer-1-point-g2, layer-2-line-g3, layer-2-line-g4}
+          panel-1-3
+          panel-2-1
+          panel-2-2 {layer-1-point-g5, layer-1-point-g6, layer-2-line-g7, layer-2-line-g8}
+          panel-2-3
+          strip-col-1
+          strip-col-2
+          strip-col-3
+          strip-row-1
+          strip-row-2
+      text panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-1-2: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-1-3: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-2-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-2-2: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-2-3: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text strip-col-1: 3
+      text strip-col-2: 4
+      text strip-col-3: 5
+      text strip-row-1: 0
+      text strip-row-2: 1
+      key <bare> (33)
+      -- frame 3
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-2
+          panel-1-3
+          panel-2-1
+          panel-2-2
+          panel-2-3 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          strip-col-1
+          strip-col-2
+          strip-col-3
+          strip-row-1
+          strip-row-2
+      text panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-1-2: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-1-3: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-2-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-2-2: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text panel-2-3: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text strip-col-1: 3
+      text strip-col-2: 4
+      text strip-col-3: 5
+      text strip-row-1: 0
+      text strip-row-2: 1
+      key <bare> (24)
+      -- keyframe first
+      model plot-background (no meta)
+      model panel-1-1 (no meta)
+      model panel-1-2 (no meta)
+      model panel-1-3 (no meta)
+      model panel-2-1 (no meta)
+      model panel-2-2 (no meta)
+      model panel-2-3 (no meta)
+      model strip-col-1 (no meta)
+      model strip-col-2 (no meta)
+      model strip-col-3 (no meta)
+      model strip-row-1 (no meta)
+      model strip-row-2 (no meta)
+      meta <bare>: =15
+      -- keyframe last
+      model plot-background (no meta)
+      model panel-1-1 (no meta)
+      model panel-1-2 (no meta)
+      model panel-1-3 (no meta)
+      model panel-2-1 (no meta)
+      model panel-2-2 (no meta)
+      model panel-2-3 (no meta)
+      model strip-col-1 (no meta)
+      model strip-col-2 (no meta)
+      model strip-col-3 (no meta)
+      model strip-row-1 (no meta)
+      model strip-row-2 (no meta)
+      meta <bare>: =5
+      lint scales: color(3)
+
+# case 41: container=as_mark facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=narrow titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=as_mark facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=narrow titles=none interact=none anim=none
       known wrong: VP-239: a too-narrow page is not handled
       known wrong: NEW-1: a plot drawn as a mark has unscoped viewport names and keys
       plot
@@ -444,387 +1884,118 @@
           axis-x-3
           axis-title-y
           axis-title-x
-      key <bare> (32)
+      pan: panel-1-1, panel-1-1
+      text axis-title-y: wt | y
+      text axis-title-x: mpg | x
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[0, 10] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 10] grid=TRUE/TRUE
+      model plot-background#2 (no meta)
+      model panel-1-1#2 cartesian=TRUE
+        x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+        y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
       lint scales: none
 
-# case 18: container=as_mark facet=wrap legend=right sec=x coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=none anim=none
+# case 43: container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=none xlab=long page=mid titles=titles interact=keys anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=as_mark facet=wrap legend=right sec=x coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=none anim=none
-      known wrong: NEW-1: a plot drawn as a mark has unscoped viewport names and keys
-      warning: Not enough height for the panels: left out the caption, subtitle, title, secondary x axis, x-axis title, and x tick labels.
-      i Make the plot (or its composition cell) taller to keep them.
-      plot
-        plot-background
-        panel-area
-          panel-1-1 {layer-1-point-g1}
-          panel-1-1-overlay
-            plot
-              plot-background
-              panel-area
-                panel-1-1 {layer-1-sf-g2}
-                panel-1-2 {layer-1-sf-g3}
-                panel-2-1 {layer-1-sf-g4}
-                axis-y-2
-                axis-y-5
-                strip-1-1
-                strip-1-2
-                strip-2-1
-                axis-title-y
-                legend
-          axis-y-2
-          axis-x-3
-          axis-title-y
-          axis-title-x
-      lint scales: none
-
-# case 20: container=single facet=none legend=inside sec=x coord=sf marginal=none inset=panel xlab=long page=narrow titles=none interact=tooltip anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=single facet=none legend=inside sec=x coord=sf marginal=none inset=panel xlab=long page=narrow titles=none interact=tooltip anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
-      known wrong: VP-249: secondary x labels never thin
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
-          cell-1-axis-y-3
-          cell-1-axis-x-3
-          cell-1-axis-x2-3
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-axis-title-x2
-          cell-1-legend-inside-anchor
-            cell-1-legend
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g25}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
-      key cell-1:p1-1:l1 (24)
-      key legend:color (3)
-      lint scales: none
-
-# case 24: container=vconcat facet=grid legend=collect sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=none anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=vconcat facet=grid legend=collect sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=none anim=none
-      known wrong: VP-240: the independent layout drops cell rows before the figure title
-      known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the cell secondary x axes, cell x-axis titles, and cell x tick labels.
-      ! The panels still have almost no room.
-      i Make the plot (or its composition cell) taller to keep them.
-      legend
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-sf-g1}
-          cell-1-panel-1-2 {layer-1-sf-g2}
-          cell-1-panel-1-3 {layer-1-sf-g3}
-          cell-1-panel-2-1 {layer-1-sf-g4}
-          cell-1-panel-2-2 {layer-1-sf-g5}
-          cell-1-panel-2-3 {layer-1-sf-g6}
-          cell-1-axis-y-2
-          cell-1-axis-y-4
-          cell-1-axis-y2-2
-          cell-1-axis-y2-4
-          cell-1-strip-col-1
-          cell-1-strip-col-2
-          cell-1-strip-col-3
-          cell-1-strip-row-1
-          cell-1-strip-row-2
-          cell-1-axis-title-y
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9}
-          cell-2-axis-y-1
-          cell-2-axis-y2-1
-          cell-2-axis-title-y
-      lint scales: none
-
-# case 25: container=indep facet=none legend=none sec=x coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=tooltip anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=indep facet=none legend=none sec=x coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=tooltip anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
-          cell-1-axis-y-3
-          cell-1-axis-x-3
-          cell-1-axis-x2-3
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-axis-title-x2
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g25}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41, layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
-          cell-2-axis-y-3
-          cell-2-axis-x-3
-          cell-2-axis-x2-3
-          cell-2-axis-title-y
-          cell-2-axis-title-x
-          cell-2-axis-title-x2
-      key cell-1:p1-1:l1 (24)
-      key cell-2:p1-1:l1 (24)
-      lint scales: none
-
-# case 27: container=nested facet=none legend=right sec=both coord=sf marginal=none inset=plot xlab=short page=narrow titles=tags interact=tooltip anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=nested facet=none legend=right sec=both coord=sf marginal=none inset=plot xlab=short page=narrow titles=tags interact=tooltip anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
-          cell-1-axis-y-3
-          cell-1-axis-x-3
-          cell-1-axis-y2-3
-          cell-1-axis-x2-3
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-axis-title-x2
-          cell-1-legend
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g25}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41, layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
-          cell-2-axis-y-3
-          cell-2-axis-x-3
-          cell-2-axis-y2-3
-          cell-2-axis-x2-3
-          cell-2-axis-title-y
-          cell-2-axis-title-x
-          cell-2-axis-title-x2
-          cell-2-legend
-      cell-3-plot
-        cell-3-plot-background
-        cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-sf-g50, layer-1-sf-g51, layer-1-sf-g52, layer-1-sf-g53, layer-1-sf-g54, layer-1-sf-g55, layer-1-sf-g56, layer-1-sf-g57, layer-1-sf-g58, layer-1-sf-g59, layer-1-sf-g60, layer-1-sf-g61, layer-1-sf-g62, layer-1-sf-g63, layer-1-sf-g64, layer-1-sf-g65, layer-1-sf-g66, layer-1-sf-g67, layer-1-sf-g68, layer-1-sf-g69, layer-1-sf-g70, layer-1-sf-g71, layer-1-sf-g72, layer-1-sf-g73}
-          cell-3-axis-y-3
-          cell-3-axis-x-3
-          cell-3-axis-y2-3
-          cell-3-axis-x2-3
-          cell-3-axis-title-y
-          cell-3-axis-title-x
-          cell-3-axis-title-x2
-          cell-3-legend
-      cell-4-plot
-        cell-4-plot-background
-        cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-sf-g74, layer-1-sf-g75, layer-1-sf-g76, layer-1-sf-g77, layer-1-sf-g78, layer-1-sf-g79, layer-1-sf-g80, layer-1-sf-g81, layer-1-sf-g82, layer-1-sf-g83, layer-1-sf-g84, layer-1-sf-g85, layer-1-sf-g86, layer-1-sf-g87, layer-1-sf-g88, layer-1-sf-g89, layer-1-sf-g90, layer-1-sf-g91, layer-1-sf-g92, layer-1-sf-g93, layer-1-sf-g94, layer-1-sf-g95, layer-1-sf-g96, layer-1-sf-g97}
-          cell-4-axis-y-3
-          cell-4-axis-x-3
-          cell-4-axis-y2-3
-          cell-4-axis-x2-3
-          cell-4-axis-title-y
-          cell-4-axis-title-x
-          cell-4-axis-title-x2
-          cell-4-legend
-      key cell-1:p1-1:l1 (24)
-      key cell-2:p1-1:l1 (24)
-      key cell-3:p1-1:l1 (24)
-      key cell-4:p1-1:l1 (24)
-      key legend:color (12)
-      lint scales: none
-
-# case 29: container=nested facet=none legend=inside sec=none coord=polar marginal=none inset=plot xlab=short page=narrow titles=titles interact=selection anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=nested facet=none legend=inside sec=none coord=polar marginal=none inset=plot xlab=short page=narrow titles=titles interact=selection anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-legend-inside-anchor
-            cell-1-legend
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-legend-inside-anchor
-            cell-2-legend
-      cell-3-plot
-        cell-3-plot-background
-        cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
-          cell-3-legend-inside-anchor
-            cell-3-legend
-      cell-4-plot
-        cell-4-plot-background
-        cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
-          cell-4-legend-inside-anchor
-            cell-4-legend
-      key cell-1:p1-1:l1 (32)
-      key cell-2:p1-1:l1 (32)
-      key cell-3:p1-1:l1 (32)
-      key cell-4:p1-1:l1 (32)
-      key legend:color (12)
-      lint scales: none
-
-# case 39: container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=panel xlab=long page=short titles=titles interact=tooltip anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=panel xlab=long page=short titles=titles interact=tooltip anim=none
+      container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=none xlab=long page=mid titles=titles interact=keys anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-240: the independent layout drops cell rows before the figure title
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-245: marginals vanish in aligned cells
       known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
-      ! The panels still have almost no room.
+      warning: Not enough height for the panels: left out the figure caption and figure subtitle.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-marginal-top
-          cell-1-marginal-right
-          cell-1-axis-y-3
-          cell-1-axis-title-y
-          cell-1-legend
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-axis-y-2
-          cell-2-axis-title-y
-          cell-2-legend
-      key cell-1:p1-1:l1 (34)
-      key cell-2:p1-1:l1 (32)
-      key legend:color (6)
-      lint scales: none
-
-# case 40: container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=plot xlab=short page=narrow titles=tags interact=keys anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=plot xlab=short page=narrow titles=tags interact=keys anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
-      known wrong: VP-254: a composition carries no lint scales
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-marginal-top
-          cell-1-marginal-right
-          cell-1-axis-y-3
-          cell-1-axis-x-3
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-legend
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-axis-y-1
-          cell-2-axis-x-3
-          cell-2-axis-title-y
-          cell-2-axis-title-x
-          cell-2-legend
-      key cell-1 (34)
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-5
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-5
+      cell-2-axis-x-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text <root>: A title
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      key cell-1 (32)
       key cell-2 (32)
       key legend:color (6)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      meta cell-1: legend=32 join=32
+      meta cell-2: legend=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
       lint scales: none
 
-# case 42: container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=short page=short titles=titles interact=none anim=none
+# case 44: container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=short page=short titles=titles interact=none anim=none
-      known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-240: the independent layout drops cell rows before the figure title
-      known wrong: VP-244: each nested composition names its collected legend 'legend'
-      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
+      known wrong: VP-239: a bottom legend is never dropped on a short page
+      known wrong: VP-245: marginals vanish in aligned cells
       known wrong: VP-254: a composition carries no lint scales
       warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
-      legend
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-5
+      cell-1-axis-title-y
+      cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-15
+      cell-2-axis-title-y
+      cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      text <root>: A | B
+      key cell-1:p1-1:l1 (32)
+      key cell-2:p1-1:l1 (32)
+      key legend:color (6)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      meta cell-1:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-2:p1-1:l1: legend=32 cond=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
+      lint scales: none
+
+# case 45: container=fallback facet=none legend=inside sec=none coord=cartesian marginal=density inset=panel xlab=short page=narrow titles=none interact=tooltip anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=fallback facet=none legend=inside sec=none coord=cartesian marginal=density inset=panel xlab=short page=narrow titles=none interact=tooltip anim=none
+      known wrong: VP-238: the inset (title and x title) is not laid out on its box
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -832,7 +2003,11 @@
           cell-1-marginal-top
           cell-1-marginal-right
           cell-1-axis-y-3
+          cell-1-axis-x-3
           cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-legend-inside-anchor
+            cell-1-legend
           inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -846,18 +2021,98 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-axis-y-1
+          cell-2-panel-1-2 {layer-1-point-g8, layer-1-point-g9}
+          cell-2-panel-2-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-axis-y-2
+          cell-2-axis-y-5
+          cell-2-axis-x-3
+          cell-2-axis-x-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
           cell-2-axis-title-y
-      legend
-      cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
-      cell-3-axis-y-4
-      cell-3-axis-title-y
-      cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
-      cell-4-axis-y-12
-      cell-4-axis-title-y
+          cell-2-axis-title-x
+          cell-2-legend-inside-anchor
+            cell-2-legend
+      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-2-1: 5
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      key cell-1:p1-1:l1 (34)
+      key cell-2:p1-1:l1 (15)
+      key cell-2:p1-2:l1 (12)
+      key cell-2:p2-1:l1 (5)
+      key legend:color (6)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-marginal-top (no meta)
+      model cell-1-marginal-right (no meta)
+      model cell-1-legend (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-2-1 (no meta)
+      model cell-2-legend (no meta)
+      meta cell-1:p1-1:l1: tooltip=34 legend=34 join=34 row_keys=2 row_joins=2
+      meta cell-2:p1-1:l1: tooltip=15 legend=15 join=15
+      meta cell-2:p1-2:l1: tooltip=12 legend=12 join=12
+      meta cell-2:p2-1:l1: tooltip=5 legend=5 join=5
+      meta legend:color: tooltip=6 legend_for=6
       lint scales: none
 
-# case 44: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=short titles=none interact=none anim=none
+# case 49: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=none interact=none anim=none
+      cell-1-plot
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-sparkline-g1, layer-1-sparkline-g2}
+      cell-2-plot
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-sparkline-g3, layer-1-sparkline-g4}
+      cell-3-plot
+        cell-3-panel-area
+          cell-3-panel-1-1 {layer-1-sparkline-g5, layer-1-sparkline-g6}
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
+      text <root>: name | mean | trend | a | 3.1 | b | 5.4 | c | 2.2
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[1, 5] grid=FALSE/FALSE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[2, 4] grid=FALSE/FALSE
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[1, 5] grid=FALSE/FALSE
+      lint scales: none
+
+# case 50: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=short titles=none interact=none anim=none
 
     Code
       cat(lines, sep = "\n")
@@ -872,9 +2127,20 @@
       cell-3-plot
         cell-3-panel-area
           cell-3-panel-1-1 {layer-1-sparkline-g5, layer-1-sparkline-g6}
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
+      text <root>: name | mean | trend | a | 3.1 | b | 5.4 | c | 2.2
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[1, 5] grid=FALSE/FALSE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[2, 4] grid=FALSE/FALSE
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[1, 5] grid=FALSE/FALSE
       lint scales: none
 
-# case 45: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=none anim=none
+# case 51: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=none anim=none
 
     Code
       cat(lines, sep = "\n")
@@ -890,18 +2156,138 @@
       cell-3-plot
         cell-3-panel-area
           cell-3-panel-1-1 {layer-1-sparkline-g5, layer-1-sparkline-g6}
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
+      text <root>: name | mean | trend | a | 3.1 | b | 5.4 | c | 2.2
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[1, 5] grid=FALSE/FALSE
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[2, 4] grid=FALSE/FALSE
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[1, 4] grid=FALSE/FALSE
+        y: continuous identity aes=y data=[1, 5] grid=FALSE/FALSE
       lint scales: none
 
-# case 46: container=nested facet=grid legend=nested_collect sec=y coord=fixed marginal=none inset=plot xlab=short page=narrow titles=tags interact=keys anim=none
+# case 52: container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=nested facet=grid legend=nested_collect sec=y coord=fixed marginal=none inset=plot xlab=short page=narrow titles=tags interact=keys anim=none
+      container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
-      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
       known wrong: VP-244: each nested composition names its collected legend 'legend'
       known wrong: VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell secondary x axes, cell x-axis titles, and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      legend
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+          cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-axis-y-2
+          cell-1-axis-y-5
+          cell-1-strip-1-1
+          cell-1-strip-1-2
+          cell-1-strip-2-1
+          cell-1-axis-title-y
+          inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-axis-y-1
+          cell-2-axis-title-y
+      legend
+      cell-3-plot
+        cell-3-plot-background
+        cell-3-panel-area
+          cell-3-panel-1-1 {layer-1-point-g13, layer-1-point-g14, layer-1-point-g15}
+          cell-3-axis-y-1
+          cell-3-axis-title-y
+      cell-4-plot
+        cell-4-plot-background
+        cell-4-panel-area
+          cell-4-panel-1-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
+          cell-4-axis-y-1
+          cell-4-axis-title-y
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text <root>: A | B
+      text legend: cyl_f | 4 | 6 | 8 | cyl_f | 4 | 6 | 8
+      text cell-1-strip-1-1: 3
+      text cell-1-strip-1-2: 4
+      text cell-1-strip-2-1: 5
+      text cell-1-axis-title-y: mpg
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
+      text cell-2-axis-title-y: qsec
+      text cell-3-axis-title-y: drat
+      text cell-4-axis-title-y: hp
+      key cell-1 (32)
+      key cell-2 (32)
+      key cell-3 (32)
+      key cell-4 (32)
+      key legend:color (6)
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-strip-1-1 (no meta)
+      model cell-1-strip-1-2 (no meta)
+      model cell-1-strip-2-1 (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model legend#2 (no meta)
+      model cell-3-plot-background (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-4-plot-background (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      meta cell-1: legend=32 join=32
+      meta cell-2: legend=32 join=32
+      meta cell-3: legend=32 join=32
+      meta cell-4: legend=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
+      lint scales: none
+
+# case 53: container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
+      known wrong: VP-239: a too-narrow page is not handled
+      known wrong: VP-244: each nested composition names its collected legend 'legend'
       known wrong: VP-254: a composition carries no lint scales
       legend
       cell-1-plot
@@ -927,116 +2313,429 @@
           cell-1-strip-row-2
           cell-1-axis-title-y
           cell-1-axis-title-x
-          inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g11}
-                cell-1-inset-1-axis-y-2
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
-                cell-1-inset-1-axis-title-x
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g12, layer-1-point-g13, layer-1-point-g14}
+          cell-2-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-y2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
       legend
-      cell-3-plot
-        cell-3-plot-background
-        cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g15, layer-1-point-g16, layer-1-point-g17}
-          cell-3-axis-y-1
-          cell-3-axis-x-3
-          cell-3-axis-y2-1
-          cell-3-axis-title-y
-          cell-3-axis-title-x
-      cell-4-plot
-        cell-4-plot-background
-        cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g18, layer-1-point-g19, layer-1-point-g20}
-          cell-4-axis-y-1
-          cell-4-axis-x-3
-          cell-4-axis-y2-1
-          cell-4-axis-title-y
-          cell-4-axis-title-x
-      key cell-1 (32)
-      key cell-2 (32)
-      key cell-3 (32)
-      key cell-4 (32)
+      cell-3-panel-1-1 {layer-1-point-g14, layer-1-point-g15, layer-1-point-g16}
+      cell-3-axis-y-4
+      cell-3-axis-x-3
+      cell-3-axis-y2-4
+      cell-3-axis-title-y
+      cell-3-axis-title-x
+      cell-4-panel-1-1 {layer-1-point-g17, layer-1-point-g18, layer-1-point-g19}
+      cell-4-axis-y-12
+      cell-4-axis-x-3
+      cell-4-axis-y2-12
+      cell-4-axis-title-y
+      cell-4-axis-title-x
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text legend: cyl_f | 4 | 6 | 8 | cyl_f | 4 | 6 | 8
+      text cell-1-strip-col-1: 3
+      text cell-1-strip-col-2: 4
+      text cell-1-strip-col-3: 5
+      text cell-1-strip-row-1: 0
+      text cell-1-strip-row-2: 1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-3-axis-title-y: drat
+      text cell-3-axis-title-x: disp
+      text cell-4-axis-title-y: hp
+      text cell-4-axis-title-x: qsec
+      key cell-1:p1-1:l1 (15)
+      key cell-1:p1-2:l1 (4)
+      key cell-1:p2-2:l1 (8)
+      key cell-1:p2-3:l1 (5)
+      key cell-2:p1-1:l1 (32)
+      key cell-3:p1-1:l1 (32)
+      key cell-4:p1-1:l1 (32)
       key legend:color (6)
+      model legend (no meta)
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-2 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-strip-col-1 (no meta)
+      model cell-1-strip-col-2 (no meta)
+      model cell-1-strip-col-3 (no meta)
+      model cell-1-strip-row-1 (no meta)
+      model cell-1-strip-row-2 (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model legend#2 (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      meta cell-1:p1-1:l1: legend=15 cond=15 join=15
+      meta cell-1:p1-2:l1: legend=4 cond=4 join=4
+      meta cell-1:p2-2:l1: legend=8 cond=8 join=8
+      meta cell-1:p2-3:l1: legend=5 cond=5 join=5
+      meta cell-2:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-3:p1-1:l1: legend=32 cond=32 join=32
+      meta cell-4:p1-1:l1: legend=32 cond=32 join=32
+      meta legend:color: legend_for=6 tooltip=6
       lint scales: none
 
-# case 51: container=single facet=none legend=bottom sec=x coord=fixed marginal=none inset=none xlab=long page=short titles=titles interact=keys anim=states
+# case 61: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=long page=short titles=tags interact=none anim=states
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=single facet=none legend=bottom sec=x coord=fixed marginal=none inset=none xlab=long page=short titles=titles interact=keys anim=states
-      known wrong: VP-239: a bottom legend is never dropped on a short page
-      known wrong: VP-249: secondary x labels never thin
-      warning: Not enough height for the panels: left out the caption, subtitle, title, secondary x axis, x-axis title, and x tick labels.
+      container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=long page=short titles=tags interact=none anim=states
+      warning: Some keyframes will cut rather than tween.
+      * "3 -> 4", "4 -> 5", and "5 -> 3": some marks cannot be matched between the states (an unkeyed decoration that comes and goes, or a line or path whose number of points changes and cannot be morphed), so they switch halfway through instead of moving.
+      i Marks are matched by their identity (see `animate()`); one that is only in one state fades in or out.
+      warning: Not enough height for the panels: left out the x-axis title and x tick labels.
       i Make the plot (or its composition cell) taller to keep them.
       -- frame 1
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          axis-y-1
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          axis-y-2
           axis-title-y
           legend
-      key <bare> (27)
-      key legend:color (3)
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A
+      key <bare> (26)
       -- frame 3
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          axis-y-1
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          axis-y-2
           axis-title-y
           legend
-      key <bare> (20)
-      key legend:color (3)
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A
+      key <bare> (18)
+      -- keyframe first
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      -- keyframe last
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
       lint scales: color(3)
 
-# case 52: container=single facet=none legend=inside sec=y coord=sf marginal=none inset=none xlab=short page=narrow titles=tags interact=none anim=states
+# case 72: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
 
     Code
       cat(lines, sep = "\n")
     Output
-      container=single facet=none legend=inside sec=y coord=sf marginal=none inset=none xlab=short page=narrow titles=tags interact=none anim=states
-      known wrong: VP-239: a too-narrow page is not handled
-      -- frame 1
+      container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
+      warning: Not enough height for the panels: left out the caption and subtitle.
+      i Make the plot (or its composition cell) taller to keep them.
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8}
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
           axis-y-2
           axis-x-3
-          axis-y2-2
           axis-title-y
           axis-title-x
-          legend-inside-anchor
-            legend
-      key <bare> (16)
-      -- frame 3
+          legend
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A title
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      lint scales: color(3)
+
+# case 73: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h0.95 titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h0.95 titles=none interact=none anim=none
+      warning: Not enough height for the panels: left out the x-axis title.
+      i Make the plot (or its composition cell) taller to keep them.
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8}
-          axis-y-2
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          axis-y-1
           axis-x-3
-          axis-y2-2
+          axis-title-y
+          legend
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text legend: cyl_f | 4 | 6 | 8
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      lint scales: color(3)
+
+# case 74: container=indep facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h1.15 titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=indep facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h1.15 titles=titles interact=none anim=none
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the figure caption, cell x-axis titles, and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-2
+          cell-1-axis-title-y
+          cell-1-legend
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-axis-y-2
+          cell-2-axis-title-y
+          cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text <root>: A title | A subtitle
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      lint scales: none
+
+# case 75: container=hconcat facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=hconcat facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the figure caption and figure subtitle.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-5
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-5
+      cell-2-axis-x-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text <root>: A title
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      lint scales: none
+
+# case 76: container=fallback facet=none legend=bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=fallback facet=none legend=bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
+      known wrong: VP-239: a bottom legend is never dropped on a short page
+      known wrong: VP-240: the independent layout drops cell rows before the figure title
+      known wrong: VP-254: a composition carries no lint scales
+      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      ! The panels still have almost no room.
+      i Make the plot (or its composition cell) taller to keep them.
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-1
+          cell-1-axis-title-y
+          cell-1-legend
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
+          cell-2-panel-2-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-axis-y-2
+          cell-2-axis-y-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
+          cell-2-axis-title-y
+          cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
+      text <root>: A title | A subtitle | A caption
+      text cell-1-axis-title-y: mpg
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-2-1: 5
+      text cell-2-axis-title-y: qsec
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-2-1 (no meta)
+      model cell-2-legend (no meta)
+      lint scales: none
+
+# case 77: container=hconcat facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=xlong page=tall titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=hconcat facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=xlong page=tall titles=none interact=none anim=none
+      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
+      known wrong: VP-254: a composition carries no lint scales
+      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-axis-y-4
+      cell-1-axis-x-3
+      cell-1-axis-title-y
+      cell-1-axis-title-x
+      cell-1-legend
+      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-axis-y-4
+      cell-2-axis-x-8
+      cell-2-axis-title-y
+      cell-2-axis-title-x
+      cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-legend (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-legend (no meta)
+      lint scales: none
+
+# case 78: container=single facet=wrap legend=right sec=none coord=cartesian marginal=none inset=none xlab=xlong page=tall titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=wrap legend=right sec=none coord=cartesian marginal=none inset=none xlab=xlong page=tall titles=none interact=none anim=none
+      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+          panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          axis-y-2
+          axis-y-5
+          axis-x-3
+          axis-x-5
+          strip-1-1
+          strip-1-2
+          strip-2-1
           axis-title-y
           axis-title-x
-          legend-inside-anchor
-            legend
-      key <bare> (16)
-      lint scales: fill(3)
+          legend
+      pan: panel-1-1, panel-1-2, panel-2-1
+      text strip-1-1: 3
+      text strip-1-2: 4
+      text strip-2-1: 5
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text legend: cyl_f | 4 | 6 | 8
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-1-2 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model panel-2-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model strip-1-1 (no meta)
+      model strip-1-2 (no meta)
+      model strip-2-1 (no meta)
+      model legend (no meta)
+      lint scales: color(3)
 
 # ink: an SVG hash per case (macOS only)
 
@@ -1044,65 +2743,82 @@
       cat(paste(lm_ids, hashes), sep = "\n")
     Output
       case 01 8498a3f2714758d1742edf72e039f541
-      case 02 ec12f62dd5f837532a011d98c1a2cb27
-      case 03 f69e814eb7591d678f8bdd5243232aba
-      case 04 dcfd7b5720a013567b8b04326c339b5b
-      case 05 7dc3901b4800ef8760d2538e7c271bc1
-      case 06 e1077a7ec349812e36d62d4e1aeb4045
-      case 07 b84e1a07c3ec06ac55191df4a9dfa92a
-      case 08 46748bc5a8e65006f14c1073e97bd815
-      case 09 2a2a766eebb75fb972440020020233ea
-      case 10 1f86a1cc15b7f784d3aedcb65a23f381
-      case 11 0003995c9bb4f487de6d5aa0e0aefaa4
-      case 12 1d16e333ce426bfa3ed2663fe39d5bdf
-      case 13 71899f68b6180d34ffa6b4a0834e3668
-      case 14 9eeda2e40bb310cd70d829cd5cd8527a
-      case 15 b27b772eae1ba56c286e4efb1848c558
-      case 16 235428a711883ba1a1b53d76ed9e0acb
-      case 17 d36fa890e3dc6cc4c204b22543a5a588
-      case 18 4149c2e50d16a540745c2ffda94aa9ff
-      case 19 6b0be153ac211172c08d62a094dbd5e8
-      case 20 7e7ef378528bfdcf6b34eacd4a0bb447
-      case 21 139d2552f4262967c6c371a1c530946e
-      case 22 ee81d005dc6b4638e78938043026505e
-      case 23 593473f4a9eb37930b43ab3aea3f70b0
-      case 24 790558e55ee5720a643b7a6d31097b6d
-      case 25 3e134e81cf72ba8d3fdc2ec186985b24
-      case 26 10f4dc8e57f5a03a947f70b128f4da1a
-      case 27 8384a8e6225acc9bbf747796f7f09d35
-      case 28 2bf205329ffaa7aeae9ca3195fed38f9
-      case 29 7c9c8dd818ed5cb75bf5fada9e1e6ad1
-      case 30 9fc11bf31434a54cd833e0745b3c5350
-      case 31 b91539d12243b2825edf1328175246e0 729dee93ea62dd47ef62b5e2305329ab
-      case 32 ac9c9063e9cfabb84f40666eb4f0deac 2b326a294edcc5ef2a70063ff8ff6595
-      case 33 5988029378395a06dc91e2d8263e3d98 e2c331de8149c8009353a8aebd73292d
-      case 34 5c69ee5136a3ac63d23c1f135f703b2c
-      case 35 626d9c5fe2b61f994af2df4e80eec97f
-      case 36 6bfb88a2c4bee0705d074ad582601459
-      case 37 9adb0d7fb548464ffb069992918beabd
-      case 38 9d810e07498d8b7948890cd6887baf58 650a9e30f832bfceff08c704f4d84854
-      case 39 dcfd4e69012d5d184351651bfcdc8e44
-      case 40 17b5064006ce2cedb05b21bfaf48547e
-      case 41 2393123bcdc08b3bce96a5cbca11428c
-      case 42 202f0570cf5537d270384b8784a6fd74
-      case 43 f6d243fa694ff3a61f347b68e7d4c67d
-      case 44 fc1b045779e2da004ca64bf0d1bc3af6
-      case 45 f029f46b6a636896e5effc8fae725147
-      case 46 80709e6cb4ca154e97f1710d5a4264ba
-      case 47 6c05a1878290b1c0288bef23b829c4f9
-      case 48 c98d99459f0bf32c840c22c4ec1ff2f6
-      case 49 3dfaa6cece7ba0236aa14d82f6d8e263
-      case 50 0ac1540e34cad0ae98b347d533dcc884
-      case 51 75711420d489e479d6113c7f88e02b1a 32c847c521e0a543b0c6c21996ecc32b
-      case 52 73ddc2edcb2657e54dfd25372119ebe4 7f5396f8a0c3a8f45c5a0361a9f8c16a
-      case 53 fca01b1dae2ee52fbbdeca435de21cb4
-      case 54 error
-      case 55 error
-      case 56 error
-      case 57 error
-      case 58 error
-      case 59 error
-      case 60 error
-      case 61 error
-      case 62 error
+      case 02 c087c2883d2c18bd5d1e03ba358ca2a9
+      case 03 cca6574f96a6e0fd0de432f320bace84
+      case 04 aaee58419813fe40ea8e3661ec13ee56
+      case 05 747e2acb6de373e78272be52f9ebfce9
+      case 06 86b62a028220bf7ebed34adc9de1b7aa
+      case 07 4e3fdb80a627fd70cf2955b0a76ed7d6
+      case 08 b46a837699c61d2a6d7566eb812eb4d4
+      case 09 26912caced80d7db56971f7d6860450a
+      case 10 05f17d1aba776a779aa3cd191debd1ab
+      case 11 6a9134757137170909a3295d65432521
+      case 12 168e0db1b689260c4a51681bd57de6a2
+      case 13 c5c09099c715b9024e0fd7b4a2bd57cc
+      case 14 14f4816ba87e983f2e70a06aef993bfd
+      case 15 235428a711883ba1a1b53d76ed9e0acb
+      case 16 4a6733d68dd82a1172fb67f12664f6e7
+      case 17 549b712a39d749bb630c529793a66c01
+      case 18 dcf2dbcc0917a307f0c1e21a153fc87b
+      case 19 aca00e0fd77d74ee9bd4caa927f85171 08a03b4641c93b5ff3762675d1010941
+      case 20 3a151dc8c0725a3d7ffd9d04bde53e37
+      case 21 cca51aecabae2929e0a7c42f19fe9ce3
+      case 22 f829efa7577fcb9c5098b8f5ea11dd20
+      case 23 85b36910c3dbbc511b507252294a8262
+      case 24 eaa68613375e608cdbe2e8007a7b91d6
+      case 25 c67e1b25408340d172c33af48e616491
+      case 26 5d69a8da358aba1e2d334089475933c4
+      case 27 96da39d9ecb6daafbdc010f74e868b71
+      case 28 b942511f73a6d691c40177cab50e3ed9
+      case 29 4735816b20fd958af6791521cdba3cb1
+      case 30 7c9bc6f625b899d8d5a0bba1900ff97a
+      case 31 722193b48cdca24547a1adad7d2f4916
+      case 32 00bbc728147ba08628a685ee22209575
+      case 33 872327967a1c8d47128c480392259c50
+      case 34 e34a96d9871e52a4f4de2201af166594
+      case 35 e62b39edf378cbe4fa9b1cc8a6b27c13
+      case 36 f2959dbd45d06b4c649e2aeafadf6b52 cb3639c38301290d404d72c60fefdba0
+      case 37 f36c0faa780e7e389fa669bfa8156525
+      case 38 5e5a98a403afdf81bb743705993cc245 b07334d5c07f1955419e1262a1a0773e
+      case 39 cb2663338428d355fa60e580204b4e19 0d1eb7b9884f39928a47c1e3dff0c5b0
+      case 40 f0c411c85b5c1d1bd345c045b9446402
+      case 41 3bd87ee244453566b0fdc8a4543bd893
+      case 42 1a86cf5ca74596cdefc89c8c14f64abf 75f36c1bffc247771475010e4c46121e
+      case 43 90fce417ad7cba50a18c1851654944fc
+      case 44 13b61804836fc0a30111cd137f6d3ef7
+      case 45 9bceb4a5821f9732eb42634fa876063f
+      case 46 8400943784e14e14c2e73fae62d19b38
+      case 47 939e9fd3b5e786ea9c5f55dff5937c10
+      case 48 f6d243fa694ff3a61f347b68e7d4c67d
+      case 49 7742e5ff16ad59fbc07a2dc9a0118ae6
+      case 50 53f1844f837a0850af442760c6089f6d
+      case 51 f029f46b6a636896e5effc8fae725147
+      case 52 d11f1631dd3a7d00329b0874f6f44229
+      case 53 6323e3d610b480d1c91acc61fada38e8
+      case 54 11f45573b3d85b72fc2b67d7b2d38bf0 8c39e84c4b61185495c84527fc260e1b
+      case 55 5cef77c8735ad95db77a4fc048491753
+      case 56 39f232429ab70eae88b7d34e802e6aeb 22662709648b0985b107454e340f1255
+      case 57 3d7d876d11964c705bee2faef98edb07
+      case 58 0a93a96fe9e638e273912f54bfc75bf7
+      case 59 c98d99459f0bf32c840c22c4ec1ff2f6
+      case 60 3dfaa6cece7ba0236aa14d82f6d8e263
+      case 61 e5f8b7fd6620dffb28df100bbbdebb32 af5ec61c6c453b1b451c5df41824e4dd
+      case 62 4cc83561691f175865e2271de8d802a1 d1a8cbde96a6bda089529d53879d7807
+      case 63 error
+      case 64 error
+      case 65 error
+      case 66 error
+      case 67 error
+      case 68 error
+      case 69 error
+      case 70 error
+      case 71 error
+      case 72 56ffb2bb25675a48802e3f5ee6555f6e
+      case 73 900812029761a42ed748af8ddf31f9b3
+      case 74 08df4a84d5954aee12713052f9c3ebae
+      case 75 3df49086ab608c11e2fe63157df1a24f
+      case 76 d34c5644e7052c74333718c21f06a275
+      case 77 882fe43207f753c0fe1f89a753828924
+      case 78 f7923106d3b8e271ec024ed01903d920
+      case 79 becaa1b0ae782f14a8c45fa367976148
 

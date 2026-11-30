@@ -1,19 +1,29 @@
 # Layout safety net (R-15): helpers for test-layout-matrix.R and for
 # tools/layout-corpus.R, which sources this file from the repository checkout.
 #
-# Two read-outs of a rendered SVG string:
+# Read-outs of a rendered scene:
 #
-# * `lm_svg_structure()`: the tree of named viewports (`data-vellum-panel`
-#   groups, with their nesting) and the grob ids (`data-vellum-id`) each one
-#   holds directly, plus the prefixes of the element keys (`data-key`) the
-#   widget matches on. Nothing in it depends on font metrics, so it is the
-#   same on macOS and on the Linux CI runner.
+# * `lm_svg_structure()`, from the SVG string: the tree of named viewports
+#   (`data-vellum-panel` groups, with their nesting) and the grob ids
+#   (`data-vellum-id`) each one holds directly; the pannable panels
+#   (`data-vellum-pan`); the text of every viewport except tick labels
+#   (titles, subtitle, caption, tags, legends, strips, axis titles); and the
+#   prefixes of the element keys (`data-key`) the widget matches on.
+# * `lm_model_structure()`, from `vellum::scene_model()`: what the widget
+#   reads besides the SVG. Per panel its name, composition cell, and per
+#   axis the scale type, transform, aesthetic, levels, data range and grid
+#   flags; per key prefix how many elements carry each meta column
+#   (tooltip, legend_for, ...).
+#
+#   Neither read-out has a pixel position, a tick break or a tick label in
+#   it, because those follow from text measurements, which depend on the
+#   system fonts. (Which rows an overrun drops depends on them too; the test
+#   keeps those cases per system.)
 # * `lm_svg_hash()`: an md5 of the whole SVG (every coordinate, every glyph),
-#   after replacing the per-render random id prefix. Glyph advances and so
-#   every position downstream of a text measurement depend on the system
-#   fonts, so this hash is only compared on macOS (see the test file).
+#   after replacing the per-render random id prefix. This one is
+#   font-dependent and only compared on macOS (see the test file).
 #
-# The functions below use only base R and xml2 (an Import), never
+# The functions below use only base R, xml2 and vellum (both Imports), never
 # vellumplot internals, so the corpus script can run them against any
 # installed vellumplot.
 
@@ -37,10 +47,15 @@ lm_key_prefix <- function(keys) {
   ifelse(grepl(":", keys, fixed = TRUE), sub(":[^:]*$", "", keys), "<bare>")
 }
 
+# Tick-label viewports ("axis-x-3", "cell-2-axis-y2-4"): their text is thinned
+# and wrapped by measured width, so it stays out of the structure.
+lm_tick_vp <- "(^|-)axis-[xy]2?-[0-9]+$"
+
 # One line per named viewport, indented by nesting depth, with the grob ids
-# it holds directly ("{layer-1-point-g1}"); then one line per key prefix with
-# its element count. All tree walking is XPath, so a scene with a million
-# elements still reads in seconds.
+# it holds directly ("{layer-1-point-g1}"); the pannable panels; the text
+# each viewport holds directly; then one line per key prefix with its element
+# count. All tree walking is XPath, so a scene with a million elements still
+# reads in seconds.
 lm_svg_structure <- function(svg) {
   # drop the default namespace so plain XPath matches (xml_ns_strip() walks
   # every node in R and takes minutes on a million-element scene)
@@ -49,15 +64,19 @@ lm_svg_structure <- function(svg) {
   panels <- xml2::xml_find_all(doc, "//*[@data-vellum-panel]")
   depth <- xml2::xml_find_num(panels, "count(ancestor::*[@data-vellum-panel])")
   nm <- xml2::xml_attr(panels, "data-vellum-panel")
-  # each grob id's nearest named viewport, identified by its node path
+  ppath <- xml2::xml_path(panels)
+  # the nearest named viewport of each node, identified by its node path
+  owner_of <- function(nodes) {
+    xml2::xml_path(
+      xml2::xml_find_first(nodes, "ancestor::*[@data-vellum-panel][1]")
+    )
+  }
   idn <- xml2::xml_find_all(doc, "//*[@data-vellum-id]")
   ids <- xml2::xml_attr(idn, "data-vellum-id")
-  owner <- xml2::xml_path(
-    xml2::xml_find_first(idn, "ancestor::*[@data-vellum-panel][1]")
-  )
+  owner <- owner_of(idn)
   by_owner <- split(ids[!is.na(owner)], owner[!is.na(owner)])
   held <- vapply(
-    xml2::xml_path(panels),
+    ppath,
     function(pp) {
       u <- unique(by_owner[[pp]])
       if (length(u)) paste0(" {", paste(u, collapse = ", "), "}") else ""
@@ -65,6 +84,33 @@ lm_svg_structure <- function(svg) {
     character(1)
   )
   lines <- paste0(strrep("  ", depth), nm, held)
+  pan <- xml2::xml_attr(
+    xml2::xml_find_all(doc, "//*[@data-vellum-pan]"),
+    "data-vellum-pan"
+  )
+  if (length(pan)) {
+    lines <- c(lines, paste("pan:", paste(pan, collapse = ", ")))
+  }
+  # text, by the viewport holding it ("<root>" outside any)
+  tn <- xml2::xml_find_all(doc, "//text[not(ancestor::text)]")
+  if (length(tn)) {
+    town <- owner_of(tn)
+    tname <- ifelse(is.na(town), "<root>", nm[match(town, ppath)])
+    txt <- trimws(gsub("\\s+", " ", xml2::xml_text(tn)))
+    keep <- !grepl(lm_tick_vp, tname) & nzchar(txt)
+    if (any(keep)) {
+      grp <- split(txt[keep], factor(tname[keep], levels = unique(tname[keep])))
+      lines <- c(
+        lines,
+        paste0(
+          "text ",
+          names(grp),
+          ": ",
+          vapply(grp, paste, "", collapse = " | ")
+        )
+      )
+    }
+  }
   keys <- xml2::xml_text(xml2::xml_find_all(doc, "//@data-key"))
   pre <- table(lm_key_prefix(keys))
   c(
@@ -72,6 +118,106 @@ lm_svg_structure <- function(svg) {
     if (length(pre)) paste0("key ", names(pre), " (", as.integer(pre), ")")
   )
 }
+
+# What the widget reads from `vellum::scene_model()`, without pixels, breaks
+# or labels: per panel its cell and axis scales; per key prefix the number of
+# keyed elements carrying each meta column.
+lm_model_structure <- function(scene) {
+  m <- vellum::scene_model(scene, meta = "columns")
+  pan <- m$panels
+  num <- function(x) if (is.null(x)) "NA" else format(signif(x, 6))
+  out <- character()
+  for (i in seq_len(nrow(pan))) {
+    meta <- pan$meta[[i]]
+    nm <- pan$name[[i]]
+    if (pan$instance[[i]] > 1L) {
+      nm <- paste0(nm, "#", pan$instance[[i]])
+    }
+    sc <- meta$scales
+    out <- c(
+      out,
+      paste0(
+        "model ",
+        nm,
+        if (!is.null(meta$cell)) paste0(" cell=", meta$cell),
+        if (!is.null(sc$cartesian)) paste0(" cartesian=", sc$cartesian),
+        if (is.null(meta)) " (no meta)"
+      )
+    )
+    for (ax in setdiff(names(sc), "cartesian")) {
+      a <- sc[[ax]]
+      lv <- a$levels
+      lvs <- if (length(lv)) {
+        paste0(
+          " levels=[",
+          paste(utils::head(lv, 20), collapse = ", "),
+          if (length(lv) > 20) paste0(", ... ", length(lv), " in all"),
+          "]"
+        )
+      }
+      grid <- a$grid
+      out <- c(
+        out,
+        paste0(
+          "  ",
+          ax,
+          ": ",
+          a$type %||% "NA",
+          " ",
+          a$transform %||% "NA",
+          " aes=",
+          a$aesthetic %||% "NA",
+          lvs,
+          " data=[",
+          num(a$data_lo),
+          ", ",
+          num(a$data_hi),
+          "]",
+          if (!is.null(grid)) {
+            paste0(" grid=", isTRUE(grid$major), "/", isTRUE(grid$minor))
+          }
+        )
+      )
+    }
+  }
+  el <- m$elements
+  keyed <- !is.na(el$key)
+  if (any(keyed) && length(el$meta)) {
+    meta <- el$meta
+    pre <- lm_key_prefix(el$key[keyed])
+    has <- vapply(
+      names(meta),
+      function(col) {
+        x <- meta[[col]]
+        ok <- if (is.list(x)) {
+          lengths(x) > 0L & !vapply(x, function(v) all(is.na(v)), logical(1))
+        } else {
+          !is.na(x)
+        }
+        vapply(split(ok[keyed], pre), sum, integer(1))
+      },
+      integer(length(unique(pre)))
+    )
+    has <- matrix(
+      has,
+      ncol = length(meta),
+      dimnames = list(sort(unique(pre)), names(meta))
+    )
+    for (r in rownames(has)) {
+      cnt <- has[r, ]
+      cnt <- cnt[cnt > 0]
+      if (length(cnt)) {
+        out <- c(
+          out,
+          paste0("meta ", r, ": ", paste0(names(cnt), "=", cnt, collapse = " "))
+        )
+      }
+    }
+  }
+  out
+}
+
+`%||%` <- function(x, y) if (is.null(x)) y else x
 
 # --- Pairwise (all-pairs) design ------------------------------------------
 #
