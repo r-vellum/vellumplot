@@ -686,13 +686,14 @@ NULL
   has_x_sec <- !is.null(x_sec)
   # The secondary tick labels draw through the same `.axis_text_grob()` as the
   # primary ones (tabular figures included), so they measure through the same
-  # axis sizers.
+  # axis sizers. They keep the plain guide, so only the theme's angle rotates
+  # them, not the primary axis's `guide_axis(angle =)`.
   y2l <- if (has_y_sec) {
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(y_sec$labels, rt[["axis.text.y"]]),
       tick + .PAD_MM,
-      rot = yrot
+      rot = .el_rot(rt[["axis.text.y"]])
     )
   }
   y2t <- if (has_y_sec) {
@@ -703,7 +704,7 @@ NULL
       rt[["axis.text.x"]],
       .axis_probe(x_sec$labels, rt[["axis.text.x"]]),
       tick + .PAD_MM,
-      rot = xrot
+      rot = .el_rot(rt[["axis.text.x"]])
     )
   }
   x2t <- if (has_x_sec) .track_h(rt[["axis.title.x"]], x_sec$name, .PAD_MM)
@@ -1227,7 +1228,8 @@ NULL
         H$u,
         coord,
         outer,
-        cur = s
+        cur = s,
+        x2wrap_mm = x2wrap_mm
       )
     })
     # the budget the labels draw with is the returned spacer's
@@ -1789,7 +1791,8 @@ NULL
   hu,
   coord,
   outer,
-  cur = c(t = 0, r = 0, b = 0, l = 0)
+  cur = c(t = 0, r = 0, b = 0, l = 0),
+  x2wrap_mm = NA_real_
 ) {
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   # coord_trans draws its axes from break/domain-warped copies of the scales
@@ -1880,7 +1883,17 @@ NULL
   yr2 <- .el_rot(rt[["axis.text.y"]])
   xr2 <- .el_rot(rt[["axis.text.x"]])
   add(hv$v$sec, "axis.text.y", yr2, c("left", "centre"), "y", "b", "t")
-  add(hv$h$sec, "axis.text.x", xr2, c("centre", "bottom"), "x", "l", "r")
+  # (the secondary x labels wrapped to `x2wrap_mm` as drawn)
+  add(
+    hv$h$sec,
+    "axis.text.x",
+    xr2,
+    c("centre", "bottom"),
+    "x",
+    "l",
+    "r",
+    x2wrap_mm
+  )
   pmax(need, 0)
 }
 

@@ -131,7 +131,25 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included (V
   h <- function(i) mm(lay$heights[i])
   # a dup_axis() mirrors the primary labels: same gutter on both sides
   expect_equal(w(lay$y2labels_col), w(lay$ylabels_col), tolerance = 1e-6)
-  expect_equal(h(lay$x2labels_row), h(lay$xlabels_row), tolerance = 1e-6)
+  # ... though the secondary x labels keep the plain guide, so their row is
+  # the primary's without `guide_axis(angle = 90)` (VP-199)
+  p0 <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(sec.axis = dup_axis()) |>
+    theme(text = element_text(family = fam))
+  pl0 <- vellumplot:::.build_panels(p0)
+  lay0 <- vellumplot:::.build_layout(
+    pl0,
+    vellumplot:::.legend_guides(pl0$scales),
+    p0@labels,
+    rt
+  )
+  expect_equal(
+    h(lay$x2labels_row),
+    mm(lay0$heights[lay0$xlabels_row]),
+    tolerance = 1e-6
+  )
+  expect_lt(h(lay$x2labels_row), h(lay$xlabels_row))
   # and the y gutter holds the widest label drawn with tabular figures
   el <- rt[["axis.text.y"]]
   lab <- vellumplot:::.widest(pl$scales$y$labels %||% "1200000", el)

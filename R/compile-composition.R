@@ -67,6 +67,14 @@ NULL
   guides <- .facet_legend_guides(built)
   co <- .coord_of(spec)
   flip <- identical(co@kind, "flip")
+  # secondary axes only where a single plot draws them (VP-199)
+  .check_sec_axis_compat(
+    spec,
+    built,
+    flip,
+    identical(co@kind, "polar"),
+    identical(co@kind, "trans")
+  )
   lay <- .build_layout(built, guides, spec@labels, rt, flip, co)
   list(
     spec = spec,
@@ -139,7 +147,10 @@ NULL
 # A sub-plot's legends take a band on the side each was placed (zero when
 # guides are collected at the figure level, or for a side with none); `legends`
 # says which sides hold any, so a figure adds a left / top / bottom legend
-# track only where some sub-plot uses it.
+# track only where some sub-plot uses it. A secondary axis (VP-199) takes a
+# label and a title band on the right (y) or top (x); `sec` says which of
+# "x" / "y" the plot has, so a figure adds those tracks only in a row / column
+# where some sub-plot draws one.
 .plot_bands <- function(plan, collect) {
   lay <- plan$lay
   z <- vellum::vl_unit(0, "mm")
@@ -153,15 +164,21 @@ NULL
   }
   list(
     legends = sides,
+    sec = c("x", "y")[c(!is.na(lay$x2labels_row), !is.na(lay$y2labels_col))],
     L_legend = legw("left"),
     T_legend = legh("top"),
     B_legend = legh("bottom"),
     L_ytitle = .lay_w(lay, lay$ytitle_col),
     L_ylabels = .lay_w(lay, lay$ylabels_col[1]),
+    R_y2labels = .lay_w(lay, lay$y2labels_col),
+    R_y2title = .lay_w(lay, lay$y2title_col),
     R_legend = legw("right"),
     T_tag = .lay_h(lay, lay$tag_row),
     T_title = .lay_h(lay, lay$title_row),
     T_subtitle = .lay_h(lay, lay$subtitle_row),
+    T_x2title = .lay_h(lay, lay$x2title_row),
+    # (wrapped to the cell's width, `.comp_wrap_x()`)
+    T_x2labels = lay$x2labels_h %||% .lay_h(lay, lay$x2labels_row),
     # (wrapped to the cell's width, `.comp_wrap_x()`)
     B_xlabels = lay$xlabels_h %||% .lay_h(lay, lay$xlabels_row[1]),
     B_xtitle = .lay_h(lay, lay$xtitle_row),
@@ -194,7 +211,13 @@ NULL
   uses <- function(ix, sd) {
     any(vapply(bands[ix], function(b) sd %in% b$legends, NA))
   }
-  Lyt <- Lyl <- Rleg <- Lleg <- vector("list", nc)
+  # Likewise a secondary axis's label + title tracks (VP-199): only in a
+  # column (y) / row (x) where some sub-plot draws one, sized to the largest,
+  # so its neighbours without one keep their panels aligned with it.
+  uses_sec <- function(ix, axis) {
+    any(vapply(bands[ix], function(b) axis %in% b$sec, NA))
+  }
+  Lyt <- Lyl <- Rleg <- Lleg <- Ry2l <- Ry2t <- vector("list", nc)
   for (c in seq_len(nc)) {
     ix <- in_col(c)
     Lyt[[c]] <- .umax(lapply(bands[ix], `[[`, "L_ytitle"))
@@ -202,6 +225,10 @@ NULL
     Rleg[[c]] <- .umax(lapply(bands[ix], `[[`, "R_legend"))
     if (uses(ix, "left")) {
       Lleg[[c]] <- .umax(lapply(bands[ix], `[[`, "L_legend"))
+    }
+    if (uses_sec(ix, "y")) {
+      Ry2l[[c]] <- .umax(lapply(bands[ix], `[[`, "R_y2labels"))
+      Ry2t[[c]] <- .umax(lapply(bands[ix], `[[`, "R_y2title"))
     }
   }
   Ttag <- Ttit <- Tsub <- Bxl <- Bxt <- Bcap <- vector("list", nr)
@@ -211,11 +238,15 @@ NULL
   # Before, they were drawn over the top-left corner of each panel.
   ctags <- .comp_tags(comp, length(plans), rt0)
   Ctag <- vector("list", nr)
-  Tleg <- Bleg <- vector("list", nr)
+  Tleg <- Bleg <- Tx2t <- Tx2l <- vector("list", nr)
   for (r in seq_len(nr)) {
     ix <- in_row(r)
     if (uses(ix, "top")) {
       Tleg[[r]] <- .umax(lapply(bands[ix], `[[`, "T_legend"))
+    }
+    if (uses_sec(ix, "x")) {
+      Tx2t[[r]] <- .umax(lapply(bands[ix], `[[`, "T_x2title"))
+      Tx2l[[r]] <- .umax(lapply(bands[ix], `[[`, "T_x2labels"))
     }
     if (uses(ix, "bottom")) {
       Bleg[[r]] <- .umax(lapply(bands[ix], `[[`, "B_legend"))
@@ -253,7 +284,7 @@ NULL
   # --- columns -------------------------------------------------------------
   W <- .tracks()
   ytitle_col <- ylabels_col <- panel_col <- rleg_col <- integer(nc)
-  lleg_col <- rep(NA_integer_, nc)
+  lleg_col <- y2labels_col <- y2title_col <- rep(NA_integer_, nc)
   figlegend_col <- NA_integer_
   if (has_fig && identical(figside, "left")) {
     figlegend_col <- .tk_add(W, .legend_width(figguides, rt0))
@@ -266,6 +297,12 @@ NULL
     ytitle_col[c] <- .tk_add(W, Lyt[[c]])
     ylabels_col[c] <- .tk_add(W, Lyl[[c]])
     panel_col[c] <- .tk_add(W, vellum::vl_unit(wts_w[c], "null"))
+    # (a secondary y axis just right of the panel: labels, then title, inside
+    # the right legend, as in a single plot)
+    if (!is.null(Ry2l[[c]])) {
+      y2labels_col[c] <- .tk_add(W, Ry2l[[c]])
+      y2title_col[c] <- .tk_add(W, Ry2t[[c]])
+    }
     rleg_col[c] <- .tk_add(W, Rleg[[c]])
     if (c < nc) .tk_add(W, gap)
   }
@@ -310,6 +347,7 @@ NULL
   tag_row <- title_row <- subtitle_row <- integer(nr)
   panel_row <- xlabels_row <- xtitle_row <- caption_row <- integer(nr)
   tleg_row <- bleg_row <- ctag_row <- rep(NA_integer_, nr)
+  x2title_row <- x2labels_row <- rep(NA_integer_, nr)
   for (r in seq_len(nr)) {
     if (!is.null(Ctag[[r]])) {
       ctag_row[r] <- .tk_add(H, Ctag[[r]])
@@ -319,6 +357,12 @@ NULL
     subtitle_row[r] <- .tk_add(H, Tsub[[r]])
     if (!is.null(Tleg[[r]])) {
       tleg_row[r] <- .tk_add(H, Tleg[[r]])
+    }
+    # (a secondary x axis just above the panel: title outermost, then labels,
+    # inside the top legend, as in a single plot)
+    if (!is.null(Tx2t[[r]])) {
+      x2title_row[r] <- .tk_add(H, Tx2t[[r]])
+      x2labels_row[r] <- .tk_add(H, Tx2l[[r]])
     }
     panel_row[r] <- .tk_add(H, vellum::vl_unit(wts_h[r], "null"))
     xlabels_row[r] <- .tk_add(H, Bxl[[r]])
@@ -356,6 +400,10 @@ NULL
       ylabels_col = ylabels_col[e$c],
       xlabels_row = xlabels_row[e$r],
       xtitle_row = xtitle_row[e$r],
+      x2labels_row = x2labels_row[e$r],
+      x2title_row = x2title_row[e$r],
+      y2labels_col = y2labels_col[e$c],
+      y2title_col = y2title_col[e$c],
       tag_row = tag_row[e$r],
       ctag_row = ctag_row[e$r],
       title_row = title_row[e$r],
@@ -555,6 +603,29 @@ NULL
     keep = plan$lay$x_keep,
     cell = cell
   )
+  # Secondary axes on the opposite edges, in the tracks the shared grid gave
+  # them (VP-199). Like a single plot's, they keep the plain guide.
+  if (!is.null(vsc$sec) && !is.na(gm$y2labels_col)) {
+    scene <- .draw_y_axis_sec(
+      scene,
+      gm$panel_row,
+      gm$y2labels_col,
+      vsc$sec,
+      rt,
+      cell = cell
+    )
+  }
+  if (!is.null(hsc$sec) && !is.na(gm$x2labels_row)) {
+    scene <- .draw_x_axis_sec(
+      scene,
+      gm$x2labels_row,
+      gm$panel_col,
+      hsc$sec,
+      rt,
+      plan$lay$x2wrap_mm %||% NA_real_,
+      cell = cell
+    )
+  }
   # Axis names are scoped by the cell like its panel (VP-204).
   scene <- .draw_y_title(
     scene,
@@ -572,6 +643,26 @@ NULL
     rt,
     cell = cell
   )
+  if (!is.null(vsc$sec) && !is.na(gm$y2title_col)) {
+    scene <- .draw_y_title_sec(
+      scene,
+      gm$panel_row,
+      gm$y2title_col,
+      vsc$sec$name,
+      rt,
+      cell = cell
+    )
+  }
+  if (!is.null(hsc$sec) && !is.na(gm$x2title_row)) {
+    scene <- .draw_x_title_sec(
+      scene,
+      gm$x2title_row,
+      gm$panel_col,
+      hsc$sec$name,
+      rt,
+      cell = cell
+    )
+  }
   scene <- .draw_subplot_bands(scene, plan, gm)
   # per-sub-plot legends: inside its own panel cell, and (only when not
   # collecting) in the band on each side a legend was placed -- a vertical
@@ -761,7 +852,13 @@ NULL
       # again. The spacer narrows the panels, so with a left / right one the
       # labels wrap once more to the narrower panels.
       wraps <- function() {
-        any(vapply(plans, function(pl) !is.null(pl$lay$xlabels_h), NA))
+        any(vapply(
+          plans,
+          function(pl) {
+            !is.null(pl$lay$xlabels_h) || !is.null(pl$lay$x2labels_h)
+          },
+          NA
+        ))
       }
       rewrap <- function(mm) {
         before <- wraps()
@@ -969,7 +1066,8 @@ NULL
         hu,
         cl$pl$co,
         cl$outer,
-        cur = s
+        cur = s,
+        x2wrap_mm = cl$pl$lay$x2wrap_mm %||% NA_real_
       )
       need <- pmax(need, ifelse(cl$edge, n, 0))
     }
@@ -982,12 +1080,16 @@ NULL
 # plot wraps them (`.build_layout()`, VP-188): each plan whose neighbouring
 # labels collide gets its budgets (`lay$xwrap_mm`, which the axis drawer
 # reads) and the wrapped label row's height (`lay$xlabels_h`, which
-# `.plot_bands()` reads); the others have both cleared. The panel widths come
-# from the figure grid `glo` inside the margin `m` (mm, t / r / b / l).
+# `.plot_bands()` reads); the others have both cleared. A secondary x axis's
+# labels wrap the same way (`lay$x2wrap_mm`, `lay$x2labels_h`, VP-199). The
+# panel widths come from the figure grid `glo` inside the margin `m` (mm,
+# t / r / b / l).
 .comp_wrap_x <- function(plans, glo, m, page, enabled = TRUE) {
   for (i in seq_along(plans)) {
     plans[[i]]$lay$xwrap_mm <- NA_real_
     plans[[i]]$lay["xlabels_h"] <- list(NULL)
+    plans[[i]]$lay$x2wrap_mm <- NA_real_
+    plans[[i]]$lay["x2labels_h"] <- list(NULL)
   }
   # (`enabled = FALSE`: a figure too short for its rows keeps them on one
   # line, VP-197)
@@ -1010,45 +1112,61 @@ NULL
     pl <- plans[[i]]
     rt <- pl$rt
     el <- rt[["axis.text.x"]]
-    hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
-    if (
-      isTRUE(pl$lay$respect) ||
-        .is_blank(el) ||
-        !.axis_shows_labels(hsc) ||
-        !length(hsc$breaks) ||
-        .axis_rot(hsc, el) != 0 ||
-        (.axis_guide_of(hsc)$n.dodge %||% 1L) != 1L
-    ) {
+    if (isTRUE(pl$lay$respect) || .is_blank(el)) {
       next
     }
-    w <- .null_weight(glo$widths[glo$map[[i]]$panel_col]) * one[["w"]]
-    wrap <- .x_wrap_budget(
-      hsc,
-      w,
-      .tick_natural_mm(hsc$labels, el),
-      function() .tick_widths_mm(hsc$labels, el)
-    )
-    # (labels that wrap too tall for the figure stay on one line, as a
-    # single plot's do)
+    hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h
+    gm <- glo$map[[i]]
+    w <- .null_weight(glo$widths[gm$panel_col]) * one[["w"]]
+    row_h <- avail_h * hw[gm$panel_row] / sum(hw)
+    # The wrap budgets for scale `sc`'s labels, NA when they keep one line
+    # (they fit, or wrap too tall for the figure, as a single plot's do).
+    wrap_of <- function(sc) {
+      wrap <- .x_wrap_budget(
+        sc,
+        w,
+        .tick_natural_mm(sc$labels, el),
+        function() .tick_widths_mm(sc$labels, el)
+      )
+      if (!.any_wrap(wrap) || !.x_wrap_fits(rt, sc$labels, wrap, row_h)) {
+        return(NA_real_)
+      }
+      wrap
+    }
     if (
-      !.any_wrap(wrap) ||
-        !.x_wrap_fits(
+      .axis_shows_labels(hsc) &&
+        length(hsc$breaks) &&
+        .axis_rot(hsc, el) == 0 &&
+        (.axis_guide_of(hsc)$n.dodge %||% 1L) == 1L
+    ) {
+      wrap <- wrap_of(hsc)
+      if (.any_wrap(wrap)) {
+        plans[[i]]$lay$xwrap_mm <- wrap
+        plans[[i]]$lay$xlabels_h <- .x_track_h(
           rt,
           hsc$labels,
-          wrap,
-          avail_h * hw[glo$map[[i]]$panel_row] / sum(hw)
+          rt[["axis.ticks.length"]],
+          0,
+          wrap
         )
-    ) {
-      next
+      }
     }
-    plans[[i]]$lay$xwrap_mm <- wrap
-    plans[[i]]$lay$xlabels_h <- .x_track_h(
-      rt,
-      hsc$labels,
-      rt[["axis.ticks.length"]],
-      0,
-      wrap
-    )
+    # A secondary x axis (VP-199) wraps the same way; it keeps the plain
+    # guide, so only the theme's angle can rotate its labels.
+    x2 <- hsc$sec
+    if (!is.null(x2) && length(x2$breaks) && .el_rot(el) == 0) {
+      wrap <- wrap_of(x2)
+      if (.any_wrap(wrap)) {
+        plans[[i]]$lay$x2wrap_mm <- wrap
+        plans[[i]]$lay$x2labels_h <- .x_track_h(
+          rt,
+          x2$labels,
+          rt[["axis.ticks.length"]],
+          0,
+          wrap
+        )
+      }
+    }
   }
   plans
 }
@@ -1080,11 +1198,12 @@ NULL
 # An aligned composition with the first optional row it still shows left out,
 # when its fixed rows leave the panels too short (VP-197): its own caption,
 # then its cells' captions, and so on through the subtitles and titles, then
-# the cells' x-axis titles and x tick labels (`.OVERRUN_DROPS`, as a single
-# plot gives them up). Each step leaves the row out of every cell at once, so
-# cells in a row keep matching. `list(comp, plans, dropped)` with the plans'
-# layouts rebuilt and `dropped` the row's name for the warning
-# (`.overrun_label()`), or NULL when nothing is left to drop.
+# the cells' secondary x axes (VP-243), x-axis titles and x tick labels
+# (`.OVERRUN_DROPS`, as a single plot gives them up). Each step leaves the
+# row out of every cell at once, so cells in a row keep matching.
+# `list(comp, plans, dropped)` with the plans' layouts rebuilt and `dropped`
+# the row's name for the warning (`.overrun_label()`), or NULL when nothing
+# is left to drop.
 .comp_drop_overrun_row <- function(comp, plans) {
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
   # apply `step` to every cell; the names of the cells it changed
@@ -1138,18 +1257,12 @@ NULL
       return(done(.overrun_label(kind, cell = TRUE)))
     }
   }
-  # The axis rows, through the single-plot drop once the bands are gone.
-  # Aligned cells are never polar. They draw no secondary axis (the aligned
-  # grid has no row for one), so a cell's secondary x axis is removed here
-  # silently on the way to its x-axis title; once aligned cells draw
-  # secondary axes (VP-199), it becomes a step of its own, before the x-axis
-  # titles, as in a single plot.
-  for (kind in c("x_title", "x_labels")) {
+  # The axis rows, through the single-plot drop once the bands are gone:
+  # the secondary x axes, the x-axis titles, then the x tick labels.
+  # Aligned cells are never polar.
+  for (kind in c("x_sec", "x_title", "x_labels")) {
     step <- function(pl) {
       d <- .drop_overrun_row(pl$spec, pl$built, pl$rt, pl$flip, FALSE)
-      while (!is.null(d) && identical(d$dropped, "x_sec")) {
-        d <- .drop_overrun_row(d$spec, d$built, d$rt, pl$flip, FALSE)
-      }
       if (!is.null(d) && identical(d$dropped, kind)) d
     }
     flips <- cells(step)

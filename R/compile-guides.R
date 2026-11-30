@@ -1075,24 +1075,87 @@ NULL
 }
 
 # Secondary y-axis: mirror of `.draw_y_axis` on the RIGHT gutter. The axis line
-# sits on the panel-adjacent (left) edge and labels are left-justified.
-.draw_y_axis_sec <- function(scene, row, col, y_sc, rt) {
-  .draw_axis(scene, row, col, y_sc, rt, "y", sec = TRUE)
+# sits on the panel-adjacent (left) edge and labels are left-justified. `cell`
+# scopes its viewport name as the primary axis's (an aligned composition
+# cell's, VP-199).
+.draw_y_axis_sec <- function(
+  scene,
+  row,
+  col,
+  y_sc,
+  rt,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis(scene, row, col, y_sc, rt, "y", sec = TRUE, cell = cell)
 }
 
 # Secondary x-axis: mirror of `.draw_x_axis` on the TOP gutter. The axis line
 # sits on the panel-adjacent (bottom) edge and labels are bottom-justified.
 # Long labels wrap to `wrap_mm` as the primary axis's do (VP-188).
-.draw_x_axis_sec <- function(scene, row, col, x_sc, rt, wrap_mm = NA_real_) {
-  .draw_axis(scene, row, col, x_sc, rt, "x", sec = TRUE, wrap_mm = wrap_mm)
+.draw_x_axis_sec <- function(
+  scene,
+  row,
+  col,
+  x_sc,
+  rt,
+  wrap_mm = NA_real_,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis(
+    scene,
+    row,
+    col,
+    x_sc,
+    rt,
+    "x",
+    sec = TRUE,
+    wrap_mm = wrap_mm,
+    cell = cell
+  )
 }
 
-.draw_y_title_sec <- function(scene, row, col, name, rt, rowspan = 1) {
-  .draw_axis_title(scene, row, col, name, rt, "y", sec = TRUE, span = rowspan)
+.draw_y_title_sec <- function(
+  scene,
+  row,
+  col,
+  name,
+  rt,
+  rowspan = 1,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis_title(
+    scene,
+    row,
+    col,
+    name,
+    rt,
+    "y",
+    sec = TRUE,
+    span = rowspan,
+    cell = cell
+  )
 }
 
-.draw_x_title_sec <- function(scene, row, col, name, rt, colspan = 1) {
-  .draw_axis_title(scene, row, col, name, rt, "x", sec = TRUE, span = colspan)
+.draw_x_title_sec <- function(
+  scene,
+  row,
+  col,
+  name,
+  rt,
+  colspan = 1,
+  cell = .plot_panel_prefix()
+) {
+  .draw_axis_title(
+    scene,
+    row,
+    col,
+    name,
+    rt,
+    "x",
+    sec = TRUE,
+    span = colspan,
+    cell = cell
+  )
 }
 
 # --- plot title / subtitle / caption / tag bands ----------------------------
