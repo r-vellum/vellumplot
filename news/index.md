@@ -207,6 +207,25 @@
   compile’s values, so code reading them afterwards depended on what ran
   before (VP-242).
 
+- A plot compiled while another compile runs (for example by a scale’s
+  `labels` function or a custom stat that calls
+  [`vellum::as_vellum_scene()`](https://r-vellum.github.io/vellum/reference/as_vellum_scene.html)
+  or
+  [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md))
+  no longer disturbs the outer compile. Its provenance entries leaked
+  into the outer scene’s `vellumplot_provenance` table, the outer grob
+  ids shifted, and entries the outer compile had already recorded were
+  wiped. It also took on an outer animation’s keys, it cleared the node
+  glyphs where the outer plot’s repelled labels stop their leaders, and
+  its “Not enough height” warnings joined the outer compile’s single
+  warning; it now warns on its own. Each compile now keeps its own
+  state, and the nested scene keeps its own provenance. Likewise, a plot
+  drawn as a mark no longer starts with its host layer’s state: the
+  graticule labels of a
+  [`coord_sf()`](https://r-vellum.github.io/vellumplot/reference/coord_sf.md)
+  plot drawn as a mark were recorded in the provenance table as grobs of
+  the host’s layer, with its `data-vellum-id` (R-17).
+
 - `weight` is now respected by
   [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md),
   [`mark_freqpoly()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md),
@@ -1041,6 +1060,22 @@
   legend keys, a nested composition giving its legend up, margins
   trimmed next to a figure band) is passed to their draw calls instead
   of riding on the specs as `vp_*` attributes (R-16).
+
+- Internal: explicit draw contexts replace the `.mark_ctx` package
+  global. Each compile (a plot, an animation keyframe, a composition, a
+  table) owns a compile context holding what it accumulates: the
+  provenance table, the text-metric memo and hyphenation cache, the lint
+  scales per plot, the repel glyphs, the overrun drops and, in an
+  animation, the state its keyframes share. Each plot draw (a single
+  plot, a composition cell, an inset, a table sparkline, a plot drawn as
+  a mark, a composition’s figure level) gets its own plot context, which
+  points to its compile context, with its interaction, paint, page and
+  panel, and the panel and layer being drawn. Nesting makes a new one,
+  so nothing is saved and restored, and the aligned layout no longer
+  carries one cell’s state to the next. The compile context is passed to
+  the drawers as an argument; the emitters read the bound context
+  through one accessor (R/context.R documents the design). Output is
+  unchanged (R-17).
 
 ## vellumplot 0.25.1
 
