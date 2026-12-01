@@ -395,9 +395,8 @@ NULL
   vscale <- dp$vscale
   # More than one panel: facet-panel default keys also carry the source row
   # as a cross-panel `join` (see `.default_keys()`).
-  old_faceted <- .mark_ctx$faceted
-  .mark_ctx$faceted <- length(built$panels) > 1L
-  on.exit(assign("faceted", old_faceted, envir = .mark_ctx), add = TRUE)
+  old_faceted <- .ctx_set_faceted(dp$ctx, length(built$panels) > 1L)
+  on.exit(.ctx_set_faceted(dp$ctx, old_faceted), add = TRUE)
   for (p in built$panels) {
     hsc <- hscale(p)
     vsc <- vscale(p)
@@ -999,50 +998,29 @@ NULL
   NULL
 }
 
-# The rows dropped while one plot, composition or animation compiles are
-# collected (`.overrun_begin()` / `.overrun_end()`) into one warning, so a
-# composition warns once rather than once per cell, and an animation once
-# rather than once per keyframe.
-.overrun_ctx <- new.env(parent = emptyenv())
+# The rows dropped while one composition or animation compiles are collected
+# into one warning, so a composition warns once rather than once per cell, and
+# an animation once rather than once per keyframe: the composition (or
+# `animate()`) puts a collector (`.ctx_overrun()`) in its compile context,
+# and warns for what it collected when it ends (`.overrun_flush()`).
 
-# Start collecting, unless an enclosing compile already does; returns whether
-# this call started it (pass that to `.overrun_end()`).
-.overrun_begin <- function() {
-  if (isTRUE(.overrun_ctx$active)) {
-    return(FALSE)
-  }
-  .overrun_ctx$active <- TRUE
-  .overrun_ctx$dropped <- character()
-  .overrun_ctx$still <- FALSE
-  TRUE
-}
-
-# Stop collecting (when `opened`) and warn once for what was collected.
-.overrun_end <- function(opened) {
-  if (!isTRUE(opened)) {
+# Warn once for what the collector `coll` collected (nothing without one).
+.overrun_flush <- function(coll) {
+  if (is.null(coll) || !length(coll$dropped)) {
     return(invisible())
   }
-  dropped <- .overrun_ctx$dropped
-  still <- isTRUE(.overrun_ctx$still)
-  .overrun_ctx$active <- FALSE
-  .overrun_ctx$dropped <- character()
-  .overrun_ctx$still <- FALSE
-  if (length(dropped)) {
-    .warn_overrun_drops(unique(dropped), still)
-  }
+  .warn_overrun_drops(unique(coll$dropped), isTRUE(coll$still))
   invisible()
 }
 
 # Report the rows (`dropped`, warning names, `.overrun_label()`) a too-short
 # plot or composition gave up, and whether its panels are still too short
-# (`still`): into the enclosing collection, else as a warning now.
+# (`still`): into the compile's collection, else as a warning now.
 .overrun_report <- function(dropped, still = FALSE) {
   if (!length(dropped)) {
     return(invisible())
   }
-  if (isTRUE(.overrun_ctx$active)) {
-    .overrun_ctx$dropped <- c(.overrun_ctx$dropped, dropped)
-    .overrun_ctx$still <- isTRUE(.overrun_ctx$still) || still
+  if (.ctx_add_overrun(.ctx_compile(), dropped, still)) {
     return(invisible())
   }
   .warn_overrun_drops(dropped, still)
@@ -1069,14 +1047,17 @@ NULL
 # (VP-127): `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
 # `page` is the size (inches, w / h) of the box the plot is drawn into when the
 # caller knows it and it is not the plot's own (a composition cell); it sizes
-# the panel the mark emitters fit text to (`.mark_ctx$panel_mm`), and the
-# layout is solved on it (tick labels, strips and title bands wrap to its
+# the panel the mark emitters fit text to (the plot context's `panel_mm`), and
+# the layout is solved on it (tick labels, strips and title bands wrap to its
 # width; legends, strips and tick labels fit its height).
 # `scope` says where the plot sits (`.comp_scope()`, R/scope.R: a lone plot,
 # a composition or table cell, an inset, a plot drawn as a mark); it names
 # every viewport the plot draws and prefixes its mark keys. `collected` holds
 # the keys of the guides its composition collected into the figure legend
 # (VP-152, `.comp_collect_independent()`), which this cell leaves out.
+# `ctx` is the compile context (`.compile_ctx()`, R/context.R), or the plot
+# context of the host a plot drawn as a mark sits in; the plot draws in a
+# plot context of its own, belonging to that compile.
 .draw_plot <- function(
   scene,
   spec,
@@ -1085,7 +1066,8 @@ NULL
   insets = NULL,
   page = NULL,
   scope = .scope_root(),
-  collected = NULL
+  collected = NULL,
+  ctx
 ) {
   drop_collected <- function(guides) {
     if (!length(collected)) {
@@ -1101,19 +1083,16 @@ NULL
       "Nothing to draw: add a layer with {.fn mark_point} / {.fn mark_line}."
     )
   }
-  # `.mark_ctx` is shared, and a plot can be drawn inside another one (an inset
-  # sub-plot via `.emit_grob`). Save the caller's context and restore it on exit,
-  # so the outer plot keeps its own interaction context, page and per-layer state
-  # for whatever it draws after the inset. Provenance keeps accumulating.
-  ctx <- .mark_ctx_save()
-  on.exit(.mark_ctx_restore(ctx), add = TRUE)
-  # Interaction context for the mark emitter (single-plot path; the aligned
-  # composition path sets it per cell), and the plot's scope for the drawers
-  # and emitters that read it (`.plot_scope()`). See `.set_interaction_ctx`.
-  .set_interaction_ctx(spec, scope)
-  # The theme's default mark colours (`theme(geom = element_geom())`), read by
-  # the mark emitters and legend keys through `.geom_paint()`.
-  .set_geom_ctx(.theme_of(spec))
+  # The plot's own draw context (R/context.R), in the compile's: its
+  # interaction (keys for the mark emitter), its scope (for the drawers and
+  # emitters that read it, `.plot_scope()`), its page, and its theme's default
+  # mark colours (`theme(geom = element_geom())`, read by the mark emitters
+  # and legend keys through `.geom_paint()`). A plot drawn inside another one
+  # (an inset sub-plot via `.emit_grob`) gets its own, so the outer plot's is
+  # untouched; the compile's provenance keeps accumulating.
+  pctx <- .plot_ctx(ctx, spec, scope)
+  old_ctx <- .ctx_bind(pctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   # Draw-order bands: layers sort by `z` (stable — insertion order within a band).
   # Ordinary marks all sit at z = 0 (unchanged); graph marks fix edges (1) under
   # edge labels (2) under nodes (3) under node labels (4) regardless of pipe order.
@@ -1300,10 +1279,9 @@ NULL
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
-  .mark_ctx$panel_mm <- .lay_panel_mm(
-    lay,
-    page %||% c(spec@width, spec@height),
-    rt
+  .ctx_set_panel_mm(
+    pctx,
+    .lay_panel_mm(lay, page %||% c(spec@width, spec@height), rt)
   )
 
   # The draw context threaded to the panel/axis/legend drawers below, so each is
@@ -1328,14 +1306,15 @@ NULL
     vscale = vscale,
     warp_h = warp_h,
     warp_v = warp_v,
-    scope = scope
+    scope = scope,
+    ctx = pctx
   )
 
   if (!is.null(insets)) {
     # insets behind the plot: placed in an unnamed copy of its grid, drawn
     # before anything of the plot itself
     scene <- .dp_push_frame(scene, lay, rt, skeleton = TRUE, scope = scope)
-    scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = FALSE)
+    scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = FALSE, pctx)
     scene <- vellum::pop(vellum::pop(vellum::pop(scene)))
   }
 
@@ -1369,7 +1348,7 @@ NULL
   scene <- .dp_draw_labels_legends(scene, dp)
 
   if (!is.null(insets)) {
-    scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = TRUE)
+    scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = TRUE, pctx)
   }
 
   scene <- vellum::pop(scene) # inner layout grid
@@ -1383,6 +1362,8 @@ NULL
     built$scales,
     built$titles
   )
+  # and kept per plot in the compile context, for a composition (VP-254)
+  .ctx_add_lint(pctx$compile, scope, attr(scene, "vellumplot_lint_scales"))
   if (describe) {
     scene <- vellum::describe(
       scene,
@@ -1454,8 +1435,8 @@ NULL
 
 # Draw the aligned insets (`insets`, see `.draw_plot()`) layered `on_top` or
 # behind, each in the region of the pushed `panel-area` grid its `align_to`
-# names.
-.dp_draw_insets <- function(scene, lay, rt, insets, on_top) {
+# names. `ctx` is the plot's context, whose compile the insets draw in.
+.dp_draw_insets <- function(scene, lay, rt, insets, on_top, ctx) {
   for (k in insets$which) {
     ins <- insets$insets[[k]]
     if (!identical(isTRUE(ins$on_top), on_top)) {
@@ -1476,7 +1457,8 @@ NULL
       ins,
       k,
       .inset_span_mm(lay, rt, span, insets$box_mm),
-      scope = insets$scopes[[k]]
+      scope = insets$scopes[[k]],
+      ctx = ctx
     )
     scene <- vellum::pop(scene)
   }
@@ -1581,15 +1563,14 @@ NULL
   }
 }
 
-# The body of the as_vellum_scene() method for a single plot.
-.compile_plot <- function(spec, frozen_scales = NULL) {
-  # the per-plot draw state goes back as it was once the compile ends
-  # (VP-242: `$page` and the plot's scope used to keep the last compile's),
-  # after the text memo closes
-  ctx <- .mark_ctx_save()
-  .provenance_reset()
-  on.exit(.text_memo_close(), add = TRUE)
-  on.exit(.mark_ctx_restore(ctx), add = TRUE)
+# The body of the as_vellum_scene() method for a single plot. `ctx` is the
+# compile context (`.compile_ctx()`, R/context.R): made here, or by the caller
+# when it reads it afterwards (the repel pass) or shares part of it with other
+# compiles (an animation's keyframes). It is bound for the compile and
+# dropped with it, so nothing of the compile outlives it (VP-242).
+.compile_plot <- function(spec, frozen_scales = NULL, ctx = .compile_ctx()) {
+  old_ctx <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   scene <- vellum::vl_scene(
     width = spec@width,
     height = spec@height,
@@ -1606,12 +1587,13 @@ NULL
     scene,
     spec,
     frozen_scales = frozen_scales,
-    describe = TRUE
+    describe = TRUE,
+    ctx = ctx
   )
   # Carry the row-key / scale-ref schema on the returned scene (DESIGN §4). Set
   # last so it survives to the caller; the `id` of each record matches a grob's
   # `data-vellum-id`. Additive only -- render() ignores it.
-  attr(scene, "vellumplot_provenance") <- .provenance_snapshot()
+  attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   scene
 }
 
@@ -1670,15 +1652,16 @@ NULL
 # registers on the shared generic, so `vellum::render(plot, path)` dispatches here.
 .as_vellum_scene <- vellum::as_vellum_scene
 S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
-  .repel_glyphs_reset()
-  on.exit(.repel_glyphs_reset(), add = TRUE)
-  scene <- .compile_plot(x)
+  # the compile's context, kept for the repel pass, which reads the node
+  # glyphs the marks noted in it
+  ctx <- .compile_ctx()
+  scene <- .compile_plot(x, ctx = ctx)
   # Label repulsion is a single post-compile pass over the built scene: the
   # engine solver moves each named label (and its background) by an absolute mm
   # offset and we draw the leaders. Coordinate-agnostic, so it spans facets /
   # polar / warped panels together. See R/repel.R.
   if (.any_repel(x)) {
-    scene <- .repel_scene(scene, x)
+    scene <- .repel_scene(scene, x, ctx)
   }
   scene
 }

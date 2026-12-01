@@ -15,9 +15,7 @@ ck_mix <- function(amount) {
 
 test_that(".geom_paint() neutral and accent roles", {
   local_geom <- function(g, code) {
-    old <- vellumplot:::.mark_ctx$geom
-    on.exit(assign("geom", old, envir = vellumplot:::.mark_ctx))
-    assign("geom", g, envir = vellumplot:::.mark_ctx)
+    local_draw_ctx(geom = g)
     code
   }
   g <- list(ink = "white", paper = "black", accent = "cyan", colour = "red")

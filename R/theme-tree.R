@@ -462,9 +462,10 @@ NULL
 # theme's version of it, as ggplot2's `from_theme()` defaults do: "black" is
 # `ink`, "white" is `paper`, "greyNN" is `col_mix(ink, paper, NN / 100)` (so
 # "grey35" is ggplot2's bar fill `col_mix(ink, paper, 0.35)`), and the smooth /
-# contour blues are `accent`. The theme's resolved geom rides `.mark_ctx$geom`
-# for the duration of a plot's draw; it is NULL when the theme sets nothing,
-# and then every literal is returned unchanged.
+# contour blues are `accent`. The theme's resolved geom rides the plot
+# context's paint (`.ctx_paint()`, R/context.R) for the duration of a plot's
+# draw; it is NULL when the theme sets nothing, and then every literal is
+# returned unchanged.
 
 # The light-theme defaults that stand for `accent` (smooth, contour).
 .GEOM_ACCENT_LITERALS <- c("#3366cc", "#3366bb")
@@ -481,24 +482,12 @@ NULL
   if (length(p)) p
 }
 
-# Point the mark emitters and legend keys at a theme's default mark colours,
-# and at the colour the marks are drawn over (see `.geom_paint_visible()`).
-# Also at the theme's base text font, for the marks' own labels (VP-135).
-.set_geom_ctx <- function(theme) {
-  assign("geom", .theme_geom(theme), envir = .mark_ctx)
-  assign("geom_ground", .theme_ground(theme), envir = .mark_ctx)
-  .set_text_font(theme)
-  invisible()
-}
-
-# Point the mark-label drawers at a theme's base `text` font (VP-135): the
+# A theme's base `text` font (VP-135), for the mark-label drawers: the
 # family, face and weight of its root `text` element, keeping only what
 # differs from the default family in the plain face, so a default-font plot's
-# labels draw (and measure) exactly as before.
-.set_text_font <- function(theme) {
-  assign("text_font", .text_font_of(theme), envir = .mark_ctx)
-  invisible()
-}
+# labels draw (and measure) exactly as before. The plot context's paint
+# carries it (`.ctx_paint()`), with the theme's default mark colours and the
+# colour the marks are drawn over (see `.geom_paint_visible()`).
 .text_font_of <- function(theme) {
   el <- theme[["text"]]
   if (!S7::S7_inherits(el, .element_text)) {
@@ -556,8 +545,9 @@ NULL
 # `default` (VP-65). ggplot2 draws its grey either way.
 .geom_paint_visible <- function(default, role = "fill") {
   p <- .geom_paint(default, role)
-  ground <- .mark_ctx$geom_ground
-  over <- switch(role, fill = .mark_ctx$geom$fill, .mark_ctx$geom$colour)
+  paint <- .ctx_plot()$paint
+  ground <- paint$ground
+  over <- switch(role, fill = paint$geom$fill, paint$geom$colour)
   if (
     is.null(ground) ||
       !is.null(over) ||
@@ -586,7 +576,7 @@ NULL
 # lines, labels on the background), and `"accent"` is the theme's accent
 # whatever the literal (a sparkline's highlight dots), else the literal.
 .geom_paint <- function(default, role = "colour") {
-  g <- .mark_ctx$geom
+  g <- .ctx_plot()$paint$geom
   if (
     is.null(g) ||
       !is.character(default) ||

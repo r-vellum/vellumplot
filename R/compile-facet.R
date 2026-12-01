@@ -187,7 +187,7 @@ NULL
     Filter(Negate(is.null), lapply(spec@layers, function(l) l@data)),
     # An animation keyframe lays its panels out from the whole data, so every
     # frame has every panel whichever rows its state holds (VP-84).
-    .mark_ctx$anim_facet_datas
+    .ctx_anim()$facet_datas
   )
   if (facet@type == "wrap") {
     key <- .facet_keys(facet, data)$wrap
@@ -780,16 +780,15 @@ NULL
   spec <- .settle_constants(spec)
   # Mark labels measured while resolving (a chord's label room) take this
   # plot's theme font (VP-135), whoever builds the panels: the draw, a
-  # composition plan, an animation's frozen scales. Put the caller's back.
-  old_font <- .mark_ctx$text_font
-  on.exit(assign("text_font", old_font, envir = .mark_ctx), add = TRUE)
-  .set_text_font(.theme_of(spec))
+  # composition plan, an animation's frozen scales. So the build runs in a
+  # copy of the caller's context with that font (R/context.R), dropped after.
+  bctx <- .ctx_for_build(.ctx_now(), .text_font_of(.theme_of(spec)))
+  old_ctx <- .ctx_bind(bctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   fa <- .facet_assign(spec)
   # The panel grid, for the date-break label fit (`.axis_label_fit()`), which
   # shares the plot's width among the facet columns.
-  old_grid <- .mark_ctx$panel_grid
-  .mark_ctx$panel_grid <- c(R = fa$R %||% 1L, C = fa$C %||% 1L)
-  on.exit(.mark_ctx$panel_grid <- old_grid, add = TRUE)
+  .ctx_set_panel_grid(bctx, c(R = fa$R %||% 1L, C = fa$C %||% 1L))
   panels <- lapply(fa$panels, function(p) {
     p$resolved <- .resolve_panel(spec, p)
     p

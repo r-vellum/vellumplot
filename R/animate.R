@@ -439,9 +439,10 @@ animate <- function(
   rewind = FALSE
 ) {
   .check_plot(plot)
-  # one warning for the rows every keyframe gives up (VP-197)
-  opened <- .overrun_begin()
-  on.exit(.overrun_end(opened), add = TRUE)
+  # one warning for the rows every keyframe gives up (VP-197): the keyframes'
+  # compile contexts share this collector
+  overrun <- .ctx_overrun()
+  on.exit(.overrun_flush(overrun), add = TRUE)
   env <- rlang::caller_env()
   pauses <- .anim_pauses(nframes, start_pause, end_pause, rewind)
   tr <- plot@transition
@@ -457,20 +458,29 @@ animate <- function(
 
   # A faceted animation keeps every panel in every frame (VP-84): the panels
   # are laid out from the whole data, not each state's.
+  facet_datas <- NULL
   if (!is.null(plot@facet)) {
     .anim_check_facet(plot)
-    .mark_ctx$anim_facet_datas <- c(
+    facet_datas <- c(
       list(plot@data),
       Filter(Negate(is.null), lapply(plot@layers, function(L) L@data))
     )
-    on.exit(rm(list = "anim_facet_datas", envir = .mark_ctx), add = TRUE)
   }
 
   # A reveal is not a state tween: each frame is its own keyframe, compiled
   # from the rows revealed so far (see `.animate_reveal()`).
   if (identical(tr@kind, "reveal")) {
     return(.anim_with_pauses(
-      .animate_reveal(plot, pauses$core, fps, easing, easing_aes, env),
+      .animate_reveal(
+        plot,
+        pauses$core,
+        fps,
+        easing,
+        easing_aes,
+        env,
+        facet_datas = facet_datas,
+        overrun = overrun
+      ),
       nframes,
       pauses
     ))
@@ -539,6 +549,26 @@ animate <- function(
     s
   }
 
+  # The state this call shares with its keyframe compiles (R/context.R): every
+  # mark keyed by its data identity, so the tween pairs marks across states
+  # by what they are, not by where they sit in the scene (VR-32); the faceted
+  # panels' data; how the frame-variable title bands were drawn (VP-82); and,
+  # while the keyframes compile, group sizes for the row-order hint (VP-87)
+  # and how the templated data labels were drawn (VP-93). The scale training
+  # below reads it too (the faceted panels), in a compile context of its own.
+  actx <- .anim_ctx(
+    identity = TRUE,
+    facet_datas = facet_datas,
+    bands = if (length(tpl)) {
+      stats::setNames(vector("list", length(tpl)), names(tpl))
+    },
+    counts = list(),
+    labels = list(),
+    env = env
+  )
+  old_ctx <- .ctx_bind(.compile_ctx(actx, overrun, memo = FALSE))
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
+
   # Freeze the scales: resolve every state's layers (per-state stats included),
   # pool them, and train ONCE over the union so every keyframe shares one frozen
   # set of scales. Training over the pooled resolved values gives the union domain
@@ -557,46 +587,21 @@ animate <- function(
   ))
   frozen <- .train_scales(base, pooled)
 
-  # Key every mark by its data identity so the tween pairs marks across states
-  # by what they are, not by where they sit in the scene (VR-32).
-  .mark_ctx$anim_identity <- TRUE
-  on.exit(rm(list = "anim_identity", envir = .mark_ctx), add = TRUE)
-  if (length(tpl)) {
-    .mark_ctx$anim_bands <- stats::setNames(
-      vector("list", length(tpl)),
-      names(tpl)
-    )
-    on.exit(rm(list = "anim_bands", envir = .mark_ctx), add = TRUE)
-  }
-  # Per-state bookkeeping while the keyframes compile: group sizes for the
-  # row-order hint (VP-87), and the keyframe's frame variables and how its
-  # templated data labels were drawn (VP-93).
-  .mark_ctx$anim_counts <- list()
-  .mark_ctx$anim_labels <- list()
-  .mark_ctx$anim_env <- env
-  on.exit(
-    rm(
-      list = intersect(
-        c(
-          "anim_counts",
-          "anim_state",
-          "anim_labels",
-          "anim_env",
-          "anim_kvars",
-          "anim_k"
-        ),
-        ls(.mark_ctx)
-      ),
-      envir = .mark_ctx
-    ),
-    add = TRUE
-  )
+  # Each keyframe is its own compile, sharing `actx` and the overrun
+  # collector.
   scenes <- lapply(seq_along(states), function(k) {
     level <- states[[k]]
-    .mark_ctx$anim_state <- as.character(level)
-    .mark_ctx$anim_k <- k
-    .mark_ctx$anim_kvars <- .keyframe_vars(fvars, k)
-    removed$collect(.compile_plot(state_spec(level), frozen_scales = frozen))
+    .ctx_anim_keyframe(
+      actx,
+      state = as.character(level),
+      k = k,
+      kvars = .keyframe_vars(fvars, k)
+    )
+    removed$collect(.compile_plot(
+      state_spec(level),
+      frozen_scales = frozen,
+      ctx = .compile_ctx(actx, overrun)
+    ))
   })
   # One "Removed n rows" warning per layer (VP-150). Each state's rows are
   # drawn in one keyframe only, so a layer's counts add up over the states,
@@ -626,14 +631,14 @@ animate <- function(
     marks = vapply(base@layers, .layer_fn_mark, character(1))
   )
   .inform_row_order(
-    .mark_ctx$anim_counts,
+    actx$counts,
     states = as.character(states),
     wrap = isTRUE(en$wrap)
   )
-  labels <- .mark_ctx$anim_labels
+  labels <- actx$labels
   .warn_unpaired(scenes, en$labels %||% states, wrap = en$wrap)
   frame_text <- list()
-  bands <- if (length(tpl)) Filter(Negate(is.null), .mark_ctx$anim_bands)
+  bands <- if (length(tpl)) Filter(Negate(is.null), actx$bands)
   if (length(bands) || length(labels)) {
     frame_text <- c(
       fvars,
@@ -1002,8 +1007,9 @@ animate <- function(
   pfx <- paste0("l", layer, "|")
   # Faceted (VP-84): the same row may be drawn in several panels and a mark
   # must not slide between panels, so the panel is part of the identity.
-  if (!is.null(.mark_ctx$anim_facet_datas) && !is.na(.mark_ctx$panel %||% NA)) {
-    pfx <- paste0(.mark_ctx$panel, "|", pfx)
+  panel <- .ctx_plot()$layer$panel
+  if (!is.null(.ctx_anim()$facet_datas) && !is.na(panel %||% NA)) {
+    pfx <- paste0(panel, "|", pfx)
   }
   if (!is.null(explicit) && length(explicit) == n) {
     id <- as.character(explicit)
@@ -1038,18 +1044,19 @@ animate <- function(
 # Record, for the row-order hint (VP-87), how many rows of each identity group
 # layer `pfx` drew in the state being compiled.
 .anim_note_row_order <- function(pfx, L, id) {
-  st <- .mark_ctx$anim_state
+  actx <- .ctx_anim()
+  st <- actx$state
   if (is.null(st) || !length(id) || L$mark %in% .SERIES_MARKS) {
     return(invisible())
   }
-  counts <- .mark_ctx$anim_counts %||% list()
+  counts <- actx$counts %||% list()
   prev <- counts[[pfx]][[st]]
   tab <- table(id)
   if (!is.null(prev)) {
     tab <- tapply(c(prev, tab), names(c(prev, tab)), sum)
   }
   counts[[pfx]][[st]] <- c(tab)
-  .mark_ctx$anim_counts <- counts
+  .ctx_anim_counts(actx, counts)
   invisible()
 }
 
@@ -1163,15 +1170,23 @@ animate <- function(
   fps,
   easing,
   easing_aes = list(),
-  env = rlang::caller_env()
+  env = rlang::caller_env(),
+  facet_datas = NULL,
+  overrun = NULL
 ) {
   tr <- plot@transition
   base <- plot
   base@transition <- NULL
   base@ease <- NULL
 
-  # (A faceted reveal's panels are laid out from the whole data: `animate()`
-  # set that up before dispatching here.)
+  # A faceted reveal's panels are laid out from the whole data
+  # (`facet_datas`, VP-84). Each frame is its own compile, sharing this
+  # animation context (its frame variables, evaluated in `env`, VP-93) and
+  # the overrun collector of `animate()`; the scale training below reads it
+  # too, in a compile context of its own (R/context.R).
+  actx <- .anim_ctx(facet_datas = facet_datas, env = env)
+  old_ctx <- .ctx_bind(.compile_ctx(actx, overrun, memo = FALSE))
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   along <- .reveal_along(tr@var, plot@data, required = TRUE)
   lay_along <- lapply(plot@layers, function(L) {
     if (is.null(L@data)) NULL else .reveal_along(tr@var, L@data)
@@ -1252,24 +1267,20 @@ animate <- function(
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   frozen <- .train_scales(base, pooled)
   # A data label's frame variables (VP-93) are filled in per frame too.
-  .mark_ctx$anim_env <- env
-  on.exit(
-    rm(
-      list = intersect(c("anim_kvars", "anim_env"), ls(.mark_ctx)),
-      envir = .mark_ctx
-    ),
-    add = TRUE
-  )
   scenes <- lapply(seq_along(cuts), function(i) {
-    .mark_ctx$anim_kvars <- list(
-      frame = i,
-      nframes = length(cuts),
-      progress = i / length(cuts),
-      frame_along = restore(cuts[[i]])
+    .ctx_anim_keyframe(
+      actx,
+      kvars = list(
+        frame = i,
+        nframes = length(cuts),
+        progress = i / length(cuts),
+        frame_along = restore(cuts[[i]])
+      )
     )
     removed$collect(.compile_plot(
       frame_spec(cuts[[i]], i),
-      frozen_scales = frozen
+      frozen_scales = frozen,
+      ctx = .compile_ctx(actx, overrun)
     ))
   })
   # One "Removed n rows" warning per layer (VP-150). The frames accumulate

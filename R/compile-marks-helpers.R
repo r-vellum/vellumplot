@@ -210,7 +210,7 @@ NULL
 
 # The text element a mark's own labels (chord, sankey, treemap / sunburst /
 # circle-pack, scale bar) are set in at `fontsize`: the theme's base text
-# family, face and weight (`.set_text_font()`), unless the layer sets its own
+# family, face and weight (`.text_font_of()`), unless the layer sets its own
 # `family` / `fontface` (VP-135). A layer's own `fontface` replaces the
 # theme's face and its weight: `fontface = "plain"` on a light or heavy brand
 # draws the plain face, not the brand's weight.
@@ -220,7 +220,7 @@ NULL
 # weight, so a heavy brand stays heavy and a light one is lifted to bold
 # (`.el_weight()`). A layer's own `fontface` still wins.
 .mark_text_el <- function(fontsize, L = NULL, face = NULL) {
-  font <- .mark_ctx$text_font
+  font <- .ctx_plot()$paint$font
   own_face <- .aes_param(L, "fontface", NULL)
   .element_text(
     size = fontsize,
@@ -984,7 +984,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   } else if (length(s) == 1L && is.logical(s) && is.na(s)) {
     return(NULL) # NA / FALSE -> forced crisp
   }
-  .sketch_bump(s, 100L * (.mark_ctx$layer %||% 0L))
+  .sketch_bump(s, 100L * (.ctx_plot()$layer$layer %||% 0L))
 }
 
 # Return `s` with its seed shifted by `offset` (identity for NULL / non-sketch),

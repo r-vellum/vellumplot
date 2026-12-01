@@ -23,7 +23,7 @@ test_that("panels sit on shared null tracks (so they align)", {
   a <- vplot(big) |> mark_point(x = wt, y = mpg)
   b <- p_xy(hp, drat)
   comp <- hconcat(a, b)
-  plans <- lapply(comp@plots, vellumplot:::.plan_plot)
+  plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   glo <- vellumplot:::.composition_grid(plans, comp, TRUE, rt0)
   rows <- vapply(glo$map, function(m) m$panel_row, integer(1))
@@ -37,7 +37,7 @@ test_that("identical legends collapse to one; keep leaves them per-plot", {
   b <- p_xy(hp, mpg, color = cyl)
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   gc <- vellumplot:::.composition_grid(
-    lapply(list(a, b), vellumplot:::.plan_plot),
+    lapply(list(a, b), vellumplot:::.plan_plot, ctx = NULL),
     hconcat(a, b),
     TRUE,
     rt0
@@ -46,7 +46,7 @@ test_that("identical legends collapse to one; keep leaves them per-plot", {
   expect_false(is.na(gc$figlegend_col))
 
   gk <- vellumplot:::.composition_grid(
-    lapply(list(a, b), vellumplot:::.plan_plot),
+    lapply(list(a, b), vellumplot:::.plan_plot, ctx = NULL),
     hconcat(a, b, guides = "keep"),
     FALSE,
     rt0
@@ -59,7 +59,7 @@ test_that("distinct legends are not collapsed", {
   b <- p_xy(hp, mpg, color = gear)
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   g <- vellumplot:::.composition_grid(
-    lapply(list(a, b), vellumplot:::.plan_plot),
+    lapply(list(a, b), vellumplot:::.plan_plot, ctx = NULL),
     hconcat(a, b),
     TRUE,
     rt0

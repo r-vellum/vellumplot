@@ -71,7 +71,7 @@ test_that("a guide's position does not keep identical guides apart", {
 
 test_that("the guide key ignores closures but not palettes or glyphs", {
   plan <- function(p) {
-    lay <- vellumplot:::.plan_plot(p)$lay
+    lay <- vellumplot:::.plan_plot(p, ctx = NULL)$lay
     unlist(lay$legend_groups[vellumplot:::.LEGEND_SIDES], recursive = FALSE)
   }
   key <- function(p) vellumplot:::.guide_key(plan(p)[[1]])

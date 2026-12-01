@@ -58,8 +58,14 @@ NULL
 # Front half of .draw_plot(): everything needed to measure and place a plot,
 # without drawing. Returns the resolved theme, built panels, guide list, coord
 # flags and the per-plot layout (which carries the measured gutter sizes),
-# and the plot's `scope` (`.comp_scope()`), which names what it draws.
-.plan_plot <- function(spec, scope = .scope_root()) {
+# and the plot's `scope` (`.comp_scope()`), which names what it draws. `ctx`
+# is the compile context the plan is measured in (R/context.R: its text
+# memo), NULL outside a compile (required, so a call that forgets it cannot
+# silently measure outside its compile); the plan is made at the compile level, with
+# no plot's draw state.
+.plan_plot <- function(spec, scope = .scope_root(), ctx) {
+  old_ctx <- .ctx_bind(.ctx_compile(ctx))
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   spec <- .settle_constants(spec)
   rt <- .resolve_theme(.theme_of(spec))
   # keyed legend swatches for an interactive cell, as `.draw_plot()` sets
@@ -90,10 +96,11 @@ NULL
 }
 
 # The plans of an aligned composition's cells (`.plan_plot()`), each with its
-# cell's scope from the composition's `scope` (`.comp_scope()`).
-.comp_plans <- function(comp, scope = NULL) {
+# cell's scope from the composition's `scope` (`.comp_scope()`), measured in
+# compile context `ctx`.
+.comp_plans <- function(comp, scope = NULL, ctx) {
   lapply(seq_along(comp@plots), function(i) {
-    .plan_plot(comp@plots[[i]], scope$plots[[i]] %||% .scope_root())
+    .plan_plot(comp@plots[[i]], scope$plots[[i]] %||% .scope_root(), ctx)
   })
 }
 
@@ -516,15 +523,25 @@ NULL
 
 # Draw one sub-plot's panel + axes + titles into the shared grid cells.
 # `scope` is the cell's scope (`.comp_scope()`), which names its viewports and
-# prefixes its mark keys.
+# prefixes its mark keys. `ctx` is the compile context (R/context.R); the cell
+# draws in a plot context of its own (the aligned path does not go through
+# `.draw_plot`): its interaction (a cell declaring an interaction keys its
+# marks, and a cell with a `filter_by()` tags its elements so a host scopes
+# the filter to this view), its panel's size and its theme's default mark
+# colours, for its marks and own legend. Nothing carries over to the next
+# cell.
 .draw_subplot_aligned <- function(
   scene,
   plan,
   gm,
   collect,
   panel_mm = NULL,
-  scope = plan$scope
+  scope = plan$scope,
+  ctx
 ) {
+  pctx <- .plot_ctx(ctx, plan$spec, scope, panel_mm = panel_mm)
+  old_ctx <- .ctx_bind(pctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   built <- plan$built
   rt <- plan$rt
   panel <- built$panels[[1]]
@@ -589,14 +606,11 @@ NULL
   # The cell id ("cell-<k>", numbered across the whole figure) prefixes the
   # cell's mark keys, as in the cell-by-cell layout (VP-167).
   pkey <- cell %||% NA_character_
-  # Per-cell interaction context (the aligned path does not go through
-  # `.draw_plot`): a cell declaring an interaction keys its marks, and a cell with
-  # a `filter_by()` tags its elements so a host scopes the filter to this view.
-  .set_interaction_ctx(plan$spec, scope)
-  .mark_ctx$panel_mm <- panel_mm
-  # ... and its theme's default mark colours, for its marks and own legend.
-  .set_geom_ctx(.theme_of(plan$spec))
   scene <- .compile_marks(scene, panel$resolved, psc, panel = pkey)
+  # the cell's trained-scale summary for the lint rules, kept per cell in
+  # the compile context as `.draw_plot()` keeps it (VP-254)
+  lint <- .lint_scales_summary(built$scales, built$titles)
+  .ctx_add_lint(pctx$compile, scope, lint)
   scene <- vellum::pop(scene)
   # axes + axis titles
   scene <- .draw_y_axis(
@@ -814,19 +828,22 @@ NULL
 # figure's for the top-level composition, its cell's for a nested one (VP-195);
 # NULL when that is unknown. `scope` is the composition's scope
 # (`.comp_scope()`), which names its cells and its collected legend; `place`
-# its placement in its parent (`.comp_place()`), NULL at the top level.
+# its placement in its parent (`.comp_place()`), NULL at the top level. `ctx`
+# is the compile context (R/context.R); the figure level (its collected
+# legend) draws in a plot context of its own, each cell in its own.
 .draw_composition <- function(
   scene,
   comp,
   page = NULL,
   scope,
-  place = NULL
+  place = NULL,
+  ctx
 ) {
   collect <- identical(comp@guides, "collect")
   up <- isTRUE(place$up)
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`)
-  plans <- place$plans %||% .comp_plans(comp, scope)
+  plans <- place$plans %||% .comp_plans(comp, scope, ctx)
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
   # gap, tags) honours a theme set on the composition (compose_annotation(theme=)),
   # else the first themed sub-plot's (see `.comp_figure_theme()`). Sub-plots
@@ -841,23 +858,20 @@ NULL
     NA
   ))
   glo <- .composition_grid(plans, comp, collect, rt0, up)
-  # Default mark colours: each cell sets its own theme's; the collected legend
-  # keys take the composition theme's, else the first sub-plot's. Put the
-  # caller's back afterwards (a composition can be drawn inside a plot).
-  old_geom <- .mark_ctx$geom
-  old_ground <- .mark_ctx$geom_ground
-  on.exit(assign("geom", old_geom, envir = .mark_ctx), add = TRUE)
-  on.exit(assign("geom_ground", old_ground, envir = .mark_ctx), add = TRUE)
-  # (and the caller's plot scope, which each cell sets for its own marks)
-  old_scope <- .mark_ctx$scope
-  on.exit(assign("scope", old_scope, envir = .mark_ctx), add = TRUE)
-  .set_geom_ctx(
-    if (!is.null(.theme_geom(comp@theme))) {
+  # Default mark colours: each cell takes its own theme's; the collected
+  # legend keys take the composition theme's, else the first sub-plot's, in
+  # the figure level's own plot context, dropped afterwards.
+  fig_ctx <- .plot_ctx(
+    ctx,
+    scope = scope,
+    theme = if (!is.null(.theme_geom(comp@theme))) {
       comp@theme
     } else {
       .theme_of(plans[[1]]$spec)
     }
   )
+  old_ctx <- .ctx_bind(fig_ctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
 
   # The figure keeps the theme's `plot.margin` around its grid, as a single
   # plot does (`.dp_push_frame()`); before, the first row's panels touched the
@@ -1013,7 +1027,8 @@ NULL
       glo$map[[i]],
       collect,
       panel_mm = cell_panel_mm(i),
-      scope = scope$plots[[i]] %||% .scope_root()
+      scope = scope$plots[[i]] %||% .scope_root(),
+      ctx = ctx
     )
   }
   for (i in seq_along(glo$tags)) {

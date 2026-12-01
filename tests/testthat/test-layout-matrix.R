@@ -61,7 +61,8 @@ lm_extra_comps <- c(
   "inset_cell2",
   "vtable_in_comp",
   "mark_in_cell",
-  "inset_shared_cond"
+  "inset_shared_cond",
+  "nested_compile"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -199,7 +200,11 @@ lm_extra <- lapply(
     # inset conditioning on the selection its composition's cells condition
     # on (the shared condition tags reach the inset's scope)
     list(container = "mark_in_cell"),
-    list(container = "inset_shared_cond", interact = "selection")
+    list(container = "inset_shared_cond", interact = "selection"),
+    # R-17: a scale labeller of cell 2 compiles another (keyed) plot while
+    # the composition compiles; the nested compile has its own context, so
+    # the outer grob ids and keys do not move
+    list(container = "nested_compile", interact = "keys")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -247,8 +252,11 @@ lm_labels <- function(case) {
 # "legend"; now "comp-<n>-legend"), VP-246 (the inset wrapper "inset-1" was
 # not scoped by cell; now "cell-<k>-inset-<j>") and VP-257, found here as
 # NEW-1 (a plot drawn as a mark repeated its host's viewport names and keys;
-# now "mark-<m>-..." under its host). VP-242 (`.mark_ctx` keeps the last
-# compile's state) was not visible in any one case's output.
+# now "mark-<m>-..." under its host). VP-242 (the old `.mark_ctx` global kept
+# the last compile's state) was not visible in any one case's output.
+# R-17 (the draw contexts, R/context.R) changed case 16 only: a coord_sf()
+# plot drawn as a mark took its host layer's provenance id for its graticule
+# labels ("layer-2-grob-g2", ...), which now carry none, as a lone plot's do.
 #
 # NEW-2 was found while building this matrix and is not on the board yet
 # (see the R-15 PR):
@@ -531,7 +539,18 @@ lm_container <- function(case, p) {
       ),
       guides = collect
     ),
-    vtable_in_comp = vconcat(p, lm_table(), guides = collect)
+    vtable_in_comp = vconcat(p, lm_table(), guides = collect),
+    nested_compile = hconcat(
+      p,
+      scale_x_continuous(
+        q,
+        labels = function(x) {
+          vellum::as_vellum_scene(lm_inset_plot(keyed = TRUE))
+          format(x)
+        }
+      ),
+      guides = collect
+    )
   )
   if (case$legend == "collect_bottom") {
     comp <- theme(comp, legend.position = "bottom")

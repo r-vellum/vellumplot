@@ -39,8 +39,8 @@ NULL
 #                  (layer i's own `data =`); NA when the layer has no source
 #
 # THE ROW-KEY CONTRACT (this is the "plug it wherever needed" seam)
-#   `.mark_ctx$rows` defaults to *all* rows of the current layer, so every entry
-#   is correct-but-coarse out of the box and never wrong. An emitter that groups
+#   The layer context's `rows` defaults to *all* rows of the current layer, so
+#   every entry is correct-but-coarse out of the box and never wrong. An emitter that groups
 #   rows by resolved style (the `.style_groups()` pattern) should refine it to the
 #   actual rows of each emitted group by passing `rows=` to `.draw()`. Grep for
 #   `PROVENANCE:` to see where this is done.
@@ -101,25 +101,14 @@ NULL
   out
 }
 
-# Reset the provenance accumulator + the global grob counter at the top of a
-# full compile (a single plot, or a whole composition). Called from the compile
-# entry points so entries accumulate across every panel / sub-plot.
-.provenance_reset <- function() {
-  .mark_ctx$provenance <- list()
-  .mark_ctx$seq <- 0L
-  .mark_ctx$panel <- NA_character_
-  .mark_ctx$kind <- "mark"
-  # per-compile caches start empty too (the hyphenated tick labels, VP-174)
-  .mark_ctx$hyphen <- NULL
-  # and the text-metric memo opens empty (VP-219); the compile entry points
-  # close it on exit with `.text_memo_close()`
-  .mark_ctx$text_memo <- new.env(parent = emptyenv())
-  invisible(NULL)
-}
+# The provenance table and the grob counter live in the compile context
+# (`.compile_ctx()`, R/context.R), so entries accumulate across every panel /
+# sub-plot of one compile and a nested compile keeps its own.
 
-# Snapshot the accumulated table (the value attached to the compiled scene).
-.provenance_snapshot <- function() {
-  .mark_ctx$provenance %||% list()
+# Snapshot the accumulated table of compile context `cc` (the value attached
+# to the compiled scene).
+.provenance_snapshot <- function(cc) {
+  .ctx_provenance_table(cc)
 }
 
 # Record one emitted grob. Returns the stable id to stamp on the grob. Called
@@ -127,25 +116,26 @@ NULL
 # every emitter gets scale-ref + stable-id provenance for free; only the row-key
 # refinement is per-emitter (see the row-key contract above).
 .provenance_record <- function(rows = NULL) {
-  base <- .mark_ctx$id
-  if (is.null(base)) {
+  ctx <- .ctx_plot()
+  lc <- ctx$layer
+  base <- lc$id
+  cc <- .ctx_compile(ctx)
+  if (is.null(base) || is.null(cc)) {
     return(NULL) # not emitting a mark layer (e.g. a guide/strip grob)
   }
-  seq <- (.mark_ctx$seq %||% 0L) + 1L
-  .mark_ctx$seq <- seq
-  id <- sprintf("%s-g%d", base, seq)
-  src <- .mark_ctx$source
+  id <- sprintf("%s-g%d", base, .ctx_next_seq(cc))
+  src <- lc$source
   entry <- list(
     id = id,
-    layer = .mark_ctx$layer,
-    mark = .mark_ctx$mark,
-    kind = .mark_ctx$kind %||% "mark",
+    layer = lc$layer,
+    mark = lc$mark,
+    kind = lc$kind %||% "mark",
     panel = .mark_panel_id() %||% NA_character_,
-    channels = .mark_ctx$channels %||% list(),
-    rows = .source_rows(rows %||% .mark_ctx$rows, src),
+    channels = lc$channels %||% list(),
+    rows = .source_rows(rows %||% lc$rows, src),
     source = src$name %||% NA_character_
   )
-  .mark_ctx$provenance <- c(.mark_ctx$provenance, list(entry))
+  .ctx_add_provenance(cc, entry)
   id
 }
 

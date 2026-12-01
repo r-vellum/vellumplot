@@ -47,7 +47,10 @@ test_that("a sub-plot's theme legend position is honoured when aligned", {
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   expect_identical(nrow(leg), 1L)
   expect_lt(leg$y1, c1$y0)
-  bands <- vellumplot:::.plot_bands(vellumplot:::.plan_plot(top), FALSE)
+  bands <- vellumplot:::.plot_bands(
+    vellumplot:::.plan_plot(top, ctx = NULL),
+    FALSE
+  )
   expect_identical(bands$legends, "top")
   expect_identical(vellum::vl_convert(bands$R_legend, "mm"), 0)
 })
@@ -62,7 +65,7 @@ test_that("collecting pools legends from every side; inside stays put", {
       shape = guide_legend(position = "left"),
       color = guide_legend(position = "inside")
     )
-  plans <- lapply(list(p1, p2), vellumplot:::.plan_plot)
+  plans <- lapply(list(p1, p2), vellumplot:::.plan_plot, ctx = NULL)
   pooled <- vellumplot:::.pool_guides(plans)
   expect_setequal(
     vapply(pooled, function(g) g$kind, ""),

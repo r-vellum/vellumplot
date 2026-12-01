@@ -694,18 +694,17 @@ compose_annotation <- function(
 # composition's come from one scope value, worked out from the top-level
 # composition (`.comp_scope()`, R/scope.R) and passed down as an argument.
 
-.compile_composition <- function(comp) {
-  # the per-plot draw state goes back as it was once the compile ends
-  # (VP-242: `$page` and the plot's scope used to keep the last compile's),
-  # after the text memo closes
-  ctx <- .mark_ctx_save()
-  .provenance_reset()
-  on.exit(.text_memo_close(), add = TRUE)
-  on.exit(.mark_ctx_restore(ctx), add = TRUE)
-  # one warning for every row the cells and the figure give up (VP-197),
-  # raised last, once the compile state is put back
-  opened <- .overrun_begin()
-  on.exit(.overrun_end(opened), add = TRUE)
+# `ctx` is the compile context (`.compile_ctx()`, R/context.R), bound for the
+# compile and dropped with it; its collector gathers every row the cells and
+# the figure give up into one warning (VP-197), raised last, once the binding
+# is put back.
+.compile_composition <- function(
+  comp,
+  ctx = .compile_ctx(overrun = .ctx_overrun())
+) {
+  old_ctx <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
+  on.exit(.overrun_flush(ctx$overrun), add = TRUE)
   # every cell's, inset's and nested composition's scope, with the condition
   # tags two cells or insets share (VP-75, VP-192)
   scope <- .comp_scope(comp)
@@ -727,7 +726,8 @@ compose_annotation <- function(
       scene,
       comp,
       page = c(comp@width, comp@height),
-      scope = scope
+      scope = scope,
+      ctx = ctx
     )
     scene <- vellum::pop(scene)
   } else {
@@ -737,11 +737,12 @@ compose_annotation <- function(
       scene,
       comp,
       box_mm = c(comp@width, comp@height) * 25.4,
-      scope = scope
+      scope = scope,
+      ctx = ctx
     )
   }
   # Provenance accumulates across every sub-plot's marks; carry it out (DESIGN §4).
-  attr(scene, "vellumplot_provenance") <- .provenance_snapshot()
+  attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   scene
 }
 
@@ -823,16 +824,25 @@ compose_annotation <- function(
 #
 # `scope` is the composition's scope (`.comp_scope()`), which names its cells,
 # insets and collected legend; `place` its placement in its parent
-# (`.comp_place()`), NULL at the top level.
+# (`.comp_place()`), NULL at the top level. `ctx` is the compile context
+# (R/context.R); the figure level (bands and collected legend) draws in a
+# plot context of its own.
 .compile_composition_independent <- function(
   scene,
   comp,
   box_mm = NULL,
   scope,
-  place = NULL
+  place = NULL,
+  ctx
 ) {
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
-  col <- .comp_collect_independent(comp, rt0, place = place, scope = scope)
+  col <- .comp_collect_independent(
+    comp,
+    rt0,
+    place = place,
+    scope = scope,
+    ctx = ctx
+  )
   place <- col$place
   figguides <- col$figguides
   # the collected legend keys its swatches when a collected cell is
@@ -881,7 +891,8 @@ compose_annotation <- function(
       box_mm,
       rt0,
       scope = scope,
-      place = tr$place
+      place = tr$place,
+      ctx = ctx
     ))
   }
   m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
@@ -967,7 +978,8 @@ compose_annotation <- function(
     on_top = FALSE,
     box_mm = box_mm,
     which = fig_ins,
-    scopes = scope$insets
+    scopes = scope$insets,
+    ctx = ctx
   )
   fig_box <- box_mm
   scene <- vellum::push(
@@ -995,15 +1007,13 @@ compose_annotation <- function(
   scene <- .draw_figure_bands(scene, comp, glo, rt0)
   scene <- vellum::pop(vellum::pop(scene))
   # The collected legend's keys take the composition theme's default mark
-  # colours, else the first plot's, as in the aligned path; the caller's are
-  # put back afterwards.
-  old_geom <- .mark_ctx$geom
-  old_ground <- .mark_ctx$geom_ground
-  on.exit(assign("geom", old_geom, envir = .mark_ctx), add = TRUE)
-  on.exit(assign("geom_ground", old_ground, envir = .mark_ctx), add = TRUE)
+  # colours, else the first plot's, as in the aligned path: the figure level
+  # draws in a plot context of its own (R/context.R), dropped afterwards.
   first <- .first_real_plot(comp@plots)
-  .set_geom_ctx(
-    if (
+  fig_ctx <- .plot_ctx(
+    ctx,
+    scope = scope,
+    theme = if (
       !is.null(.theme_geom(comp@theme)) || !S7::S7_inherits(first, PlotSpec)
     ) {
       comp@theme
@@ -1011,6 +1021,8 @@ compose_annotation <- function(
       .theme_of(first)
     }
   )
+  old_ctx <- .ctx_bind(fig_ctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   if (!is.na(leg_col)) {
     scene <- .draw_legends(
       scene,
@@ -1052,7 +1064,8 @@ compose_annotation <- function(
     rt0,
     figure_insets = FALSE,
     scope = scope,
-    place = place
+    place = place,
+    ctx = ctx
   )
   scene <- vellum::pop(vellum::pop(scene))
   .draw_insets(
@@ -1061,7 +1074,8 @@ compose_annotation <- function(
     on_top = TRUE,
     box_mm = fig_box,
     which = fig_ins,
-    scopes = scope$insets
+    scopes = scope$insets,
+    ctx = ctx
   )
 }
 
@@ -1129,7 +1143,8 @@ compose_annotation <- function(
 # legend with and its insets are placed against its own box, legend included;
 # nested in a collecting composition it gives its plot's legend up like any
 # nested one (`up = TRUE`, VP-205). `place` is the composition's own placement
-# (`.comp_place()`) and `scope` its scope (`.comp_scope()`). Returns its
+# (`.comp_place()`), `scope` its scope (`.comp_scope()`) and `ctx` the
+# compile context its cells are planned in (R/context.R). Returns its
 # placement with the collected cells' keys (`place`), the
 # guides it draws as its legend (`figguides`: none under
 # `legend.position = "none"` on the composition, which drops them, as in the
@@ -1141,7 +1156,8 @@ compose_annotation <- function(
   rt0,
   up = FALSE,
   place = NULL,
-  scope = NULL
+  scope = NULL,
+  ctx
 ) {
   place <- place %||% .comp_place()
   out <- list(
@@ -1179,7 +1195,7 @@ compose_annotation <- function(
   for (i in seq_along(plots)) {
     p <- plots[[i]]
     if (S7::S7_inherits(p, PlotComposition)) {
-      nested <- .comp_collect_up(p, scope$plots[[i]])
+      nested <- .comp_collect_up(p, scope$plots[[i]], ctx)
       if (!is.null(nested)) {
         pool(nested$guides)
         # (a trim the parent already gave it stays)
@@ -1192,7 +1208,7 @@ compose_annotation <- function(
     if (!S7::S7_inherits(p, PlotSpec) || !length(p@layers)) {
       next
     }
-    plan <- .plan_plot(p)
+    plan <- .plan_plot(p, ctx = ctx)
     outside <- unlist(
       plan$lay$legend_groups[.LEGEND_SIDES],
       recursive = FALSE
@@ -1229,8 +1245,9 @@ compose_annotation <- function(
 # legend up too (VP-205): it used to keep it, so
 # `vconcat(inset(p, q), p |> facet_wrap(~am))` drew p's legend twice. Its
 # insets keep their own legends, as a nested composition's do. `scope` is the
-# nested composition's scope (`.comp_scope()`), which the plans keep.
-.comp_collect_up <- function(comp, scope = NULL) {
+# nested composition's scope (`.comp_scope()`), which the plans keep, and
+# `ctx` the compile context they are made in (R/context.R).
+.comp_collect_up <- function(comp, scope = NULL, ctx) {
   if (!identical(comp@guides, "collect") || !length(comp@plots)) {
     return(NULL)
   }
@@ -1239,7 +1256,7 @@ compose_annotation <- function(
     "none"
   )
   if (.comp_alignable(comp)) {
-    plans <- .comp_plans(comp, scope)
+    plans <- .comp_plans(comp, scope, ctx)
     return(list(
       place = .comp_place(up = TRUE, plans = plans),
       guides = if (shown) .pool_guides(plans) else list(),
@@ -1251,7 +1268,13 @@ compose_annotation <- function(
     ))
   }
   # (no side test: a composition giving its guides up draws none)
-  col <- .comp_collect_independent(comp, list(), up = TRUE, scope = scope)
+  col <- .comp_collect_independent(
+    comp,
+    list(),
+    up = TRUE,
+    scope = scope,
+    ctx = ctx
+  )
   col$place$up <- TRUE
   list(
     place = col$place,
@@ -1364,7 +1387,8 @@ compose_annotation <- function(
   rt0,
   figure_insets = TRUE,
   scope,
-  place = NULL
+  place = NULL,
+  ctx
 ) {
   ncol <- comp@ncol
   nrow <- comp@nrow
@@ -1457,7 +1481,8 @@ compose_annotation <- function(
     on_top = FALSE,
     box_mm = box_mm,
     which = fig_ins,
-    scopes = scope$insets
+    scopes = scope$insets,
+    ctx = ctx
   )
   for (i in seq_along(comp@plots)) {
     p <- comp@plots[[i]]
@@ -1498,7 +1523,8 @@ compose_annotation <- function(
           p,
           page = box,
           scope = scope$plots[[i]],
-          place = .place_cell(place, i)
+          place = .place_cell(place, i),
+          ctx = ctx
         )
       } else {
         scene <- .compile_composition_independent(
@@ -1506,7 +1532,8 @@ compose_annotation <- function(
           p,
           box_mm = if (!is.null(box)) box * 25.4,
           scope = scope$plots[[i]],
-          place = .place_cell(place, i)
+          place = .place_cell(place, i),
+          ctx = ctx
         )
       }
     } else {
@@ -1524,7 +1551,8 @@ compose_annotation <- function(
         insets = plot_insets,
         page = cell_in(a),
         scope = scope$plots[[i]] %||% .scope_root(),
-        collected = .place_cell(place, i)$collected
+        collected = .place_cell(place, i)$collected,
+        ctx = ctx
       )
     }
     scene <- vellum::pop(scene)
@@ -1535,7 +1563,8 @@ compose_annotation <- function(
     on_top = TRUE,
     box_mm = box_mm,
     which = fig_ins,
-    scopes = scope$insets
+    scopes = scope$insets,
+    ctx = ctx
   )
   vellum::pop(scene)
 }
@@ -1545,21 +1574,22 @@ compose_annotation <- function(
 # (`TRUE`, the default) or behind them (`FALSE`); `which` the indices of
 # `comp@insets` to consider (all by default). `box_mm` is the viewport's
 # physical size (width, height) in mm, when known. `scopes` holds one scope
-# per inset (`.comp_scope()`).
+# per inset (`.comp_scope()`). `ctx` is the compile context (R/context.R).
 .draw_insets <- function(
   scene,
   comp,
   on_top = TRUE,
   box_mm = NULL,
   which = seq_along(comp@insets),
-  scopes = NULL
+  scopes = NULL,
+  ctx
 ) {
   for (k in which) {
     ins <- comp@insets[[k]]
     if (!identical(isTRUE(ins$on_top), on_top)) {
       next
     }
-    scene <- .draw_inset(scene, ins, k, box_mm, scope = scopes[[k]])
+    scene <- .draw_inset(scene, ins, k, box_mm, scope = scopes[[k]], ctx = ctx)
   }
   scene
 }
@@ -1568,8 +1598,9 @@ compose_annotation <- function(
 # the current viewport, whose physical size is `box_mm` (NULL when unknown).
 # `scope` is the inset's scope ("cell-2:inset-1", `.comp_scope()`): it names
 # the inset's wrapper viewport ("cell-2-inset-1", VP-246) and everything its
-# plot draws, and prefixes its mark keys.
-.draw_inset <- function(scene, ins, k, box_mm = NULL, scope) {
+# plot draws, and prefixes its mark keys. `ctx` is the compile context
+# (R/context.R), or a plot context whose compile the inset draws in.
+.draw_inset <- function(scene, ins, k, box_mm = NULL, scope, ctx) {
   left <- ins$left
   right <- ins$right
   bottom <- ins$bottom
@@ -1606,7 +1637,7 @@ compose_annotation <- function(
       name = .scope_name(scope)
     )
   )
-  scene <- .draw_plot(scene, ins$plot, scope = scope)
+  scene <- .draw_plot(scene, ins$plot, scope = scope, ctx = ctx)
   vellum::pop(scene)
 }
 

@@ -270,17 +270,15 @@ vtable <- function(
   list(font = font, vt = vt)
 }
 
-.compile_vtable <- function(vt) {
+# `ctx` is the compile context (`.compile_ctx()`, R/context.R), bound for the
+# compile (not for sizing the table, which is measured before it) and dropped
+# with it.
+.compile_vtable <- function(vt, ctx = .compile_ctx()) {
   rv <- .vtable_font(vt)
   vt <- rv$vt
   font <- rv$font
-  # the per-plot draw state goes back as it was once the compile ends
-  # (VP-242: `$page` and the plot's scope used to keep the last compile's),
-  # after the text memo closes
-  ctx <- .mark_ctx_save()
-  .provenance_reset()
-  on.exit(.text_memo_close(), add = TRUE)
-  on.exit(.mark_ctx_restore(ctx), add = TRUE)
+  old_ctx <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   # Each sparkline is drawn as its own cell ("cell-<k>", numbered in row-major
   # order), so its panel, axis and frame viewports are unique across the table
   # (VP-220); before, every sparkline was a "panel-1-1".
@@ -353,7 +351,12 @@ vtable <- function(
           )
         )
         k <- k + 1L
-        scene <- .draw_plot(scene, d$cells[[r]], scope = .scope_cell(root, k))
+        scene <- .draw_plot(
+          scene,
+          d$cells[[r]],
+          scope = .scope_cell(root, k),
+          ctx = ctx
+        )
         scene <- vellum::pop(scene)
         scene <- vellum::pop(scene)
       } else {
@@ -371,7 +374,7 @@ vtable <- function(
     }
   }
   scene <- vellum::pop(scene)
-  attr(scene, "vellumplot_provenance") <- .provenance_snapshot()
+  attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   scene
 }
 

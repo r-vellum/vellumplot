@@ -87,17 +87,18 @@ NULL
 .venn_clamp <- function(v) pmin(0.98, pmax(0.02, v))
 
 # The panel's side (mm) the set names have to fit in: the laid-out panel the
-# drawer recorded (`.mark_ctx$panel_mm`; square, as the diagram is
+# drawer recorded (the plot context's `panel_mm`; square, as the diagram is
 # aspect-locked), which takes the plot margin, titles and a composition cell's
 # size into account. When that is unknown, about the page's shorter side less
 # the default plot margins (5.5 mm a side), on the plot's own page or the 6in
 # default (VP-148).
 .venn_box_mm <- function() {
-  pm <- .mark_ctx$panel_mm
+  layout <- .ctx_plot()$layout
+  pm <- layout$panel_mm
   if (!is.null(pm) && all(is.finite(pm))) {
     return(max(min(pm), 10))
   }
-  pg <- .mark_ctx$page
+  pg <- layout$page
   max((if (!is.null(pg)) min(pg) else 6) * 25.4 - 11, 10)
 }
 

@@ -77,7 +77,7 @@ test_that("cells without a secondary axis stay aligned with one (VP-199)", {
 
 test_that("compositions without secondary axes keep their grid (VP-199)", {
   glo <- function(comp) {
-    plans <- lapply(comp@plots, vellumplot:::.plan_plot)
+    plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
     rt0 <- vellumplot:::.resolve_theme(vellumplot:::.comp_figure_theme(comp))
     vellumplot:::.composition_grid(plans, comp, FALSE, rt0)
   }
