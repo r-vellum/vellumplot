@@ -75,8 +75,9 @@ An interactive inset's mark keys start with its scope,
 carry the unprefixed key as their cross-view \code{join}, as composition
 cells do. Its panels are named with the same scope
 (\code{"cell-2-inset-1-panel-1-1"}) and carry it as their \code{cell}
-(\code{"cell-2:inset-1"}), so a host can tell two insets' panels apart. A selection declared on the inset plot is registered on that
-scope in the composition's \code{\link[=interaction_model]{interaction_model()}}.
+(\code{"cell-2:inset-1"}), so a host can tell two insets' panels apart. A
+selection declared on the inset plot is registered on that scope in the
+composition's \code{\link[=interaction_model]{interaction_model()}}.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

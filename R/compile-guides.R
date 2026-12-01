@@ -609,10 +609,11 @@ NULL
 
 # One axis's tick labels and line, in viewport "axis-y-<row>" / "axis-x-<col>"
 # (secondary: "axis-y2-<row>" / "axis-x2-<col>"; `row` / `col` are layout
-# tracks), scoped by the plot's `scope` (`.scope_name()`, VP-204). `free = TRUE` -- a free facet scale,
-# drawn per panel -- names it by both tracks, "axis-y-<row>-<col>" /
-# "axis-x-<row>-<col>", since the panels of one layout row (column) each draw
-# their own y (x) axis there and would otherwise share a name (VP-221).
+# tracks), scoped by the plot's `scope` (`.scope_name()`, VP-204).
+# `free = TRUE` -- a free facet scale, drawn per panel -- names it by both
+# tracks, "axis-y-<row>-<col>" / "axis-x-<row>-<col>", since the panels of
+# one layout row (column) each draw their own y (x) axis there and would
+# otherwise share a name (VP-221).
 .draw_axis <- function(
   scene,
   row,

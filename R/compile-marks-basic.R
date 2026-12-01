@@ -534,7 +534,7 @@ NULL
       scene <- .draw_plot(
         scene,
         g,
-        scope = .scope_child(.plot_scope(), paste0("mark-", m))
+        scope = .scope_mark(.plot_scope(), m)
       )
     } else {
       scene <- vellum::draw(scene, g)

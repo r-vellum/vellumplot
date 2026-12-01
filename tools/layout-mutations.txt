@@ -26,4 +26,4 @@ M17|x-label wrap cap 0.5 -> 0.6|R/compile-layout.R|s/\.X_WRAP_MAX_SHARE <- 0\.5/
 M18|inset wrapper renamed|R/concat.R|s/name = \.scope_name\(scope\)\n/name = sub("inset-", "insetx-", .scope_name(scope), fixed = TRUE)\n/
 M19|bottom legend drawn on top|R/compile-layout.R|s/"inside" else rt\[\["legend\.position"\]\]/"inside" else sub("^bottom\$", "top", rt[["legend.position"]])/
 F01|aligned collected legend on a bottom row not drawn|R/compile-composition.R|s/if \(collect && length\(glo\$figguides\) && !is\.na\(glo\$figlegend_row\)\)/if (FALSE)/
-F03|inset scope off by one (first cell = n, not n+1)|R/scope.R|s/first <- sprintf\("cell-%d", st\$cells \+ 1L\)/first <- sprintf("cell-%d", max(1L, st\$cells))/
+F03|inset scope off by one (first cell = n, not n+1)|R/scope.R|s/first <- st\$cells \+ 1L\n/first <- max(1L, st\$cells)\n/

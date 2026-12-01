@@ -819,7 +819,7 @@ NULL
   scene,
   comp,
   page = NULL,
-  scope = .comp_scope(comp),
+  scope,
   place = NULL
 ) {
   collect <- identical(comp@guides, "collect")

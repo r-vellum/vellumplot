@@ -164,9 +164,9 @@
 ## Bug fixes
 
 * Compiling a plot, composition or table no longer leaves its per-plot draw
-  state behind: the page size, the plot's name scope and the rest went back
-  to what they were before the compile, where they kept the last compile's
-  values and code reading them afterwards depended on what ran before
+  state behind: the page size, the plot's name scope and the rest now go
+  back to what they were before the compile. They kept the last compile's
+  values, so code reading them afterwards depended on what ran before
   (VP-242).
 
 * `weight` is now respected by `mark_histogram()`, `mark_freqpoly()`,

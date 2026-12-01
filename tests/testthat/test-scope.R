@@ -16,7 +16,7 @@ test_that("the naming function derives names and key units from the path", {
   expect_identical(vellumplot:::.scope_name(root, "panel-1-1"), "panel-1-1")
   expect_null(vellumplot:::.scope_unit(root))
   cell <- vellumplot:::.scope_cell(root, 2L)
-  ins <- vellumplot:::.scope_child(cell, "inset-1")
+  ins <- vellumplot:::.scope_inset(2L, 1L)
   expect_identical(
     vellumplot:::.scope_name(ins, "panel-1-1"),
     "cell-2-inset-1-panel-1-1"
@@ -25,7 +25,7 @@ test_that("the naming function derives names and key units from the path", {
   expect_identical(vellumplot:::.scope_unit(ins), "cell-2:inset-1")
   expect_true(vellumplot:::.scope_is_cell(cell))
   expect_false(vellumplot:::.scope_is_cell(ins))
-  mark <- vellumplot:::.scope_child(ins, "mark-1")
+  mark <- vellumplot:::.scope_mark(ins, 1L)
   expect_identical(vellumplot:::.scope_unit(mark), "cell-2:inset-1:mark-1")
 })
 

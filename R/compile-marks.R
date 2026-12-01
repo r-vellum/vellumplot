@@ -192,8 +192,8 @@ NULL
 # scopes the hide to this view, never the cross-view source). Called by both the
 # single-plot path (`.draw_plot`) and the aligned-composition path.
 #
-# It also makes the one ambient binding of the plot's scope (`scope`, R/scope.R):
-# `.mark_ctx$scope`, which the mark emitters and guide drawers read through
+# It also makes the one ambient binding of the plot's scope (`scope`,
+# R/scope.R): `.mark_ctx$scope`, which the mark emitters and guide drawers read through
 # `.plot_scope()` for names and key prefixes, and the count of plots drawn as
 # marks in it, which numbers their scopes (`.emit_grob()`). Both are set here,
 # at the plot boundary, from the caller's argument and nowhere else; R-17

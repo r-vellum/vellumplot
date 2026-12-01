@@ -440,8 +440,9 @@ area <- function(t, l, b = t, r = l) {
 #'   carry the unprefixed key as their cross-view `join`, as composition
 #'   cells do. Its panels are named with the same scope
 #'   (`"cell-2-inset-1-panel-1-1"`) and carry it as their `cell`
-#'   (`"cell-2:inset-1"`), so a host can tell two insets' panels apart. A selection declared on the inset plot is registered on that
-#'   scope in the composition's [interaction_model()].
+#'   (`"cell-2:inset-1"`), so a host can tell two insets' panels apart. A
+#'   selection declared on the inset plot is registered on that scope in the
+#'   composition's [interaction_model()].
 #' @return A `PlotComposition`.
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -827,12 +828,11 @@ compose_annotation <- function(
   scene,
   comp,
   box_mm = NULL,
-  scope = .comp_scope(comp),
+  scope,
   place = NULL
 ) {
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
   col <- .comp_collect_independent(comp, rt0, place = place, scope = scope)
-  comp <- col$comp
   place <- col$place
   figguides <- col$figguides
   # the collected legend keys its swatches when a collected cell is
@@ -1087,9 +1087,9 @@ compose_annotation <- function(
 # next to one of its figure bands. That decision is the child's *placement*,
 # passed to the child's draw call as an argument (it used to ride on the child
 # spec as `vp_collected_keys`, `vp_collect_up`, `vp_plans` and `vp_band_trim`
-# attributes). A plot cell's placement is the character vector of the guide
-# keys its composition collected (`.draw_plot(collected = )`, which leaves
-# those guides out). A composition's is a list (`.comp_place()`):
+# attributes). A plot cell's placement is `list(collected = )`, the keys of
+# the guides its composition collected (`.draw_plot(collected = )`, which
+# leaves those guides out). A composition's is a list (`.comp_place()`):
 #
 # * `up`: its parent collected its legend (VP-194); it draws no legend band of
 #   its own, its cells still leaving the collected guides out.
@@ -1097,8 +1097,8 @@ compose_annotation <- function(
 #   `.draw_composition()` to reuse.
 # * `trim`: the sides (`top`, `bottom`, `left`, `right`, logical) next to a
 #   parent figure band, where it drops its own outer margin (VP-168).
-# * `cells`: one placement per `comp@plots` (a cell's collected keys, a nested
-#   composition's placement, or NULL).
+# * `cells`: one placement per `comp@plots` (a plot cell's, a nested
+#   composition's, or NULL).
 .comp_place <- function(
   up = FALSE,
   plans = NULL,
@@ -1129,8 +1129,8 @@ compose_annotation <- function(
 # legend with and its insets are placed against its own box, legend included;
 # nested in a collecting composition it gives its plot's legend up like any
 # nested one (`up = TRUE`, VP-205). `place` is the composition's own placement
-# (`.comp_place()`) and `scope` its scope (`.comp_scope()`). Returns the
-# composition, its placement with the collected cells' keys (`place`), the
+# (`.comp_place()`) and `scope` its scope (`.comp_scope()`). Returns its
+# placement with the collected cells' keys (`place`), the
 # guides it draws as its legend (`figguides`: none under
 # `legend.position = "none"` on the composition, which drops them, as in the
 # aligned path, nor when it gives them up itself), all it pooled (`pooled`),
@@ -1145,7 +1145,6 @@ compose_annotation <- function(
 ) {
   place <- place %||% .comp_place()
   out <- list(
-    comp = comp,
     place = place,
     figguides = list(),
     pooled = list(),
@@ -1201,7 +1200,7 @@ compose_annotation <- function(
     if (!length(outside)) {
       next
     }
-    cells[i] <- list(pool(outside))
+    cells[i] <- list(list(collected = pool(outside)))
     out$interactive <- out$interactive || .spec_interactive(p)
   }
   out$place$cells <- cells
@@ -1364,7 +1363,7 @@ compose_annotation <- function(
   box_mm = NULL,
   rt0,
   figure_insets = TRUE,
-  scope = .comp_scope(comp),
+  scope,
   place = NULL
 ) {
   ncol <- comp@ncol
@@ -1525,7 +1524,7 @@ compose_annotation <- function(
         insets = plot_insets,
         page = cell_in(a),
         scope = scope$plots[[i]] %||% .scope_root(),
-        collected = .place_cell(place, i)
+        collected = .place_cell(place, i)$collected
       )
     }
     scene <- vellum::pop(scene)
@@ -1570,9 +1569,7 @@ compose_annotation <- function(
 # `scope` is the inset's scope ("cell-2:inset-1", `.comp_scope()`): it names
 # the inset's wrapper viewport ("cell-2-inset-1", VP-246) and everything its
 # plot draws, and prefixes its mark keys.
-.draw_inset <- function(scene, ins, k, box_mm = NULL, scope = NULL) {
-  # (an inset drawn outside a composition's walk is numbered by its index)
-  scope <- scope %||% .scope_child(NULL, paste0("inset-", k))
+.draw_inset <- function(scene, ins, k, box_mm = NULL, scope) {
   left <- ins$left
   right <- ins$right
   bottom <- ins$bottom

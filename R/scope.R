@@ -85,6 +85,18 @@ NULL
   .scope(sprintf("cell-%d", k), (scope %||% .scope_root())$shared)
 }
 
+# An inset's scope, "cell-<k>:inset-<j>": the `j`-th inset scoped to cell `k`.
+.scope_inset <- function(k, j) {
+  .scope(c(sprintf("cell-%d", k), sprintf("inset-%d", j)))
+}
+
+# The scope of the `m`-th plot drawn as a mark in the plot of scope `scope`,
+# "mark-<m>" under it.
+.scope_mark <- function(scope, m) .scope_child(scope, sprintf("mark-%d", m))
+
+# A nested composition's scope, "comp-<n>".
+.scope_comp <- function(n) .scope(sprintf("comp-%d", n))
+
 # The scope's key unit ("cell-2", "cell-1:inset-1"): the prefix of its mark
 # keys and the `cell` meta of its panels; NULL for an empty path.
 .scope_unit <- function(scope) {
@@ -128,20 +140,22 @@ NULL
   st$cells <- 0L
   st$comps <- 0L
   st$used <- integer(0)
-  walk <- function(cp, path) {
-    sc <- .scope(path)
+  walk <- function(cp, sc) {
     if (length(cp@insets)) {
-      first <- sprintf("cell-%d", st$cells + 1L)
-      j0 <- if (first %in% names(st$used)) st$used[[first]] else 0L
-      st$used[[first]] <- j0 + length(cp@insets)
+      first <- st$cells + 1L
+      key <- as.character(first)
+      j0 <- if (key %in% names(st$used)) st$used[[key]] else 0L
+      st$used[[key]] <- j0 + length(cp@insets)
       sc$insets <- lapply(j0 + seq_along(cp@insets), function(j) {
-        .scope(c(first, sprintf("inset-%d", j)))
+        .scope_inset(first, j)
       })
     }
     sc$plots <- lapply(cp@plots, function(p) {
       if (S7::S7_inherits(p, PlotComposition)) {
+        # (numbered before its children: pre-order, as cells are)
         st$comps <- st$comps + 1L
-        walk(p, sprintf("comp-%d", st$comps))
+        own <- .scope_comp(st$comps)
+        walk(p, own)
       } else if (S7::S7_inherits(p, PlotSpec)) {
         st$cells <- st$cells + 1L
         .scope_cell(NULL, st$cells)
@@ -149,7 +163,7 @@ NULL
     })
     sc
   }
-  scope <- walk(comp, character())
+  scope <- walk(comp, .scope_root())
   shared <- .comp_shared_cond_tags(
     lapply(.scope_units(comp, scope), `[[`, "plot")
   )

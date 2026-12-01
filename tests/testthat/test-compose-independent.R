@@ -158,7 +158,7 @@ test_that("legends inside a panel or beside each facet panel stay put (VP-152)",
   expect_length(col$figguides, 1L)
   # the faceted cell gives up nothing; the plain one its colour legend
   expect_null(vellumplot:::.place_cell(col$place, 1L))
-  expect_length(vellumplot:::.place_cell(col$place, 2L), 1L)
+  expect_length(vellumplot:::.place_cell(col$place, 2L)$collected, 1L)
 })
 
 test_that("a cell with inside and outside legends gives up only the outside ones (VP-152)", {
@@ -273,7 +273,6 @@ test_that("a single-plot composition keeps its legend in its cell (VP-152)", {
     vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   )
   expect_length(col$figguides, 0L)
-  expect_identical(col$comp, comp)
   expect_length(Filter(Negate(is.null), col$place$cells), 0L)
 })
 
@@ -434,7 +433,7 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
   up <- vellumplot:::.comp_collect_up(inset(pc, ps))
   expect_true(up$place$up)
   expect_length(up$guides, 1L)
-  expect_gt(length(vellumplot:::.place_cell(up$place, 1L)), 0L)
+  expect_gt(length(vellumplot:::.place_cell(up$place, 1L)$collected), 0L)
   # an outer composition keeping its guides leaves it its legend
   expect_equal(
     titles(vconcat(
@@ -457,7 +456,7 @@ test_that("a collected nested composition is planned once (VP-194)", {
   up <- vellumplot:::.comp_collect_up(comp)
   expect_true(all(vapply(
     seq_along(comp@plots),
-    function(i) length(vellumplot:::.place_cell(up$place, i)) > 0L,
+    function(i) length(vellumplot:::.place_cell(up$place, i)$collected) > 0L,
     NA
   )))
   again <- vellumplot:::.comp_collect_independent(
