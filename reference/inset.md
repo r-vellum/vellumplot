@@ -85,23 +85,24 @@ nearest the edge it sits on (a box in the right half keeps its right
 edge, one in the top half its top edge), so its background and border
 hug the panel rather than framing empty bands.
 
-Each inset's viewport is named `"inset-<k>"` (the k-th inset of the
-composition), so it can be found with
-[`vellum::node_names()`](https://r-vellum.github.io/vellum/reference/node_names.html).
+Each inset has a scope, `"cell-<n>:inset-<j>"`, where `cell-<n>` is the
+composition's first cell (the base plot's, for an inset over one plot)
+and `<j>` counts the insets scoped to that cell, in the order the
+compositions are entered (in `inset(hconcat(inset(a, x), b), y)`, `y` is
+`inset-1` and `x` `inset-2`). Its viewport is named by the scope,
+`"cell-<n>-inset-<j>"` (`"cell-1-inset-1"` for an inset over one plot),
+so it can be found with
+[`vellum::node_names()`](https://r-vellum.github.io/vellum/reference/node_names.html)
+and stays unique when several cells carry insets.
 
 An interactive inset's mark keys start with its scope,
-`"cell-<n>:inset-<j>:"`, where `cell-<n>` is the composition's first
-cell (the base plot's, for an inset over one plot) and `<j>` counts the
-insets scoped to that cell, so the keys stay unique when several cells
-carry insets. `<j>` usually matches the viewport index `<k>`, except
-when an enclosing composition with the same first cell numbered its
-insets first (as in `inset(hconcat(inset(a, x), b), y)`, where `y` is
-`inset-1` and `x` `inset-2`). Its marks also carry the unprefixed key as
-their cross-view `join`, as composition cells do. Its panels are named
-with the same scope (`"cell-2-inset-1-panel-1-1"`) and carry it as their
-`cell` (`"cell-2:inset-1"`), so a host can tell two insets' panels
-apart. A selection declared on the inset plot is registered on that
-scope in the composition's
+`"cell-<n>:inset-<j>:"`, so the keys stay unique too. Its marks also
+carry the unprefixed key as their cross-view `join`, as composition
+cells do. Its panels are named with the same scope
+(`"cell-2-inset-1-panel-1-1"`) and carry it as their `cell`
+(`"cell-2:inset-1"`), so a host can tell two insets' panels apart. A
+selection declared on the inset plot is registered on that scope in the
+composition's
 [`interaction_model()`](https://r-vellum.github.io/vellumplot/reference/interaction_model.md).
 
 ## Examples
