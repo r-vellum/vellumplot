@@ -109,11 +109,8 @@ test_that("a plot drawn as a mark gets a scope under its host (VP-257)", {
 })
 
 test_that("the draw state does not outlive a compile (VP-242)", {
-  state <- function() {
-    ctx <- vellumplot:::.mark_ctx
-    nm <- setdiff(ls(ctx, all.names = TRUE), vellumplot:::.MARK_CTX_SHARED)
-    mget(sort(nm), envir = ctx)
-  }
+  # it lives in the compile's own context (R/context.R, test-context.R)
+  state <- function() vellumplot:::.ctx_now()
   before <- state()
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   df <- data.frame(g = c("a", "b"))

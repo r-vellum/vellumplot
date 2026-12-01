@@ -188,7 +188,7 @@ NULL
     return(base)
   }
   if (is.null(side_mm)) {
-    pg <- .mark_ctx$page
+    pg <- .ctx_plot()$layout$page
     side_mm <- if (!is.null(pg)) min(pg) * 25.4 else 6 * 25.4
   }
   lw_mm <- .chord_label_mm(labels)
@@ -215,9 +215,9 @@ NULL
 # How the chord emitter fits the panel it is drawn in: `k`, the factor its
 # radii scale by, and `font`, the factor its label font scales by. The scale
 # domain was set from `.chord_extent()` on a guessed panel side (`ext`); once
-# the layout is known (`.mark_ctx$panel_mm`, which takes the plot margin,
-# titles, legends and a composition cell into account) the ring, ribbons and
-# labels scale so the longest label ends inside the panel. That is solved
+# the layout is known (the plot context's `panel_mm`, which takes the plot
+# margin, titles, legends and a composition cell into account) the ring,
+# ribbons and labels scale so the longest label ends inside the panel. That is solved
 # without `.chord_extent()`'s upper clamps, so a small panel gets a small
 # ring (its floor still caps the ring for short labels). Below
 # `.CHORD_MIN_RING` the label font shrinks instead, down to `.CHORD_MIN_FONT`;
@@ -225,7 +225,7 @@ NULL
 # `font = 1` when the panel size is unknown or there are no labels (VP-155).
 .chord_fit <- function(ch, has_labels) {
   ext <- ch$ext
-  pm <- .mark_ctx$panel_mm
+  pm <- .ctx_plot()$layout$panel_mm
   none <- list(k = 1, font = 1)
   if (is.null(ext) || !has_labels || is.null(pm) || !all(is.finite(pm))) {
     return(none)

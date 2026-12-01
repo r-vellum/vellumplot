@@ -449,8 +449,8 @@ NULL
 # Hebrew). A combining accent stays with its letter, so a decomposed accent
 # reads as the composed one. A label with no overlong word is returned
 # unchanged, so a label that fits draws exactly as before. The result is
-# cached per label, width and font for the compile (`.provenance_reset()`
-# clears it), since the layout measures each label several times.
+# cached per label, width and font for the compile (in its context,
+# `.ctx_hyphen_cache()`), since the layout measures each label several times.
 .HYPHEN_MIN <- 5L
 .HYPHEN_MAX_LINES <- 3L
 .HYPHEN_GUTTER_MM <- 1
@@ -472,10 +472,7 @@ NULL
     .el_weight(el) %||% "",
     sep = "\u0001"
   )
-  cache <- .mark_ctx$hyphen
-  if (is.null(cache)) {
-    cache <- .mark_ctx$hyphen <- new.env(parent = emptyenv())
-  }
+  cache <- .ctx_hyphen_cache()
   hit <- cache[[key]]
   if (!is.null(hit)) {
     return(hit)
@@ -1263,12 +1260,13 @@ NULL
   # the band's text ("vp:title") and record how it was drawn, so the render can
   # shape every frame's string the same way and swap it in per frame.
   key <- NULL
-  if (!is.null(slot) && slot %in% names(.mark_ctx$anim_bands)) {
+  actx <- .ctx_anim()
+  if (!is.null(slot) && slot %in% names(actx$bands)) {
     key <- paste0("vp:", slot)
-    .mark_ctx$anim_bands[[slot]] <- list(
-      el = el,
-      band_w = band_w,
-      default_hjust = default_hjust
+    .ctx_anim_band(
+      actx,
+      slot,
+      list(el = el, band_w = band_w, default_hjust = default_hjust)
     )
   }
   scene <- vellum::push(

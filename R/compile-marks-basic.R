@@ -529,12 +529,13 @@ NULL
       # its own scope under its host's, "mark-<m>" numbered in draw order
       # within the host, so its names and keys do not repeat the host's
       # (VP-257, R/scope.R)
-      m <- (.mark_ctx$mark_plots %||% 0L) + 1L
-      .mark_ctx$mark_plots <- m
+      host <- .ctx_plot()
+      m <- .ctx_next_mark_plot(host)
       scene <- .draw_plot(
         scene,
         g,
-        scope = .scope_mark(.plot_scope(), m)
+        scope = .scope_mark(host$scope, m),
+        ctx = host
       )
     } else {
       scene <- vellum::draw(scene, g)
@@ -546,14 +547,14 @@ NULL
 
 # A sparkline drawn inside another plot (`annotate("sparkline")`) has no
 # background of its own, so unless its theme sets default mark colours it takes
-# the host plot's (`.mark_ctx$geom`): a sparkline on a dark theme is drawn in
-# that theme's ink. Any other inset plot keeps its own theme.
+# the host plot's (its plot context's paint): a sparkline on a dark theme is
+# drawn in that theme's ink. Any other inset plot keeps its own theme.
 .inherit_sparkline_geom <- function(g) {
   # deferred theme() tweaks (VP-133) resolve here, so a geom they set counts
   if (.is_theme_tweak(g@theme)) {
     g@theme <- .theme_of(g)
   }
-  host <- .mark_ctx$geom
+  host <- .ctx_plot()$paint$geom
   marks <- vapply(g@layers, function(l) l@mark, character(1))
   if (
     is.null(host) ||

@@ -122,6 +122,7 @@ Collate:
     'scales.R'
     'scales-binned.R'
     'scope.R'
+    'context.R'
     'select.R'
     'sparkline.R'
     'spec-vegalite.R'

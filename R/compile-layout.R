@@ -1526,7 +1526,7 @@ NULL
 # every pass, so the box is kept in the compile's text-metric memo (VP-219),
 # keyed on the label, every property of the element and the wrap width.
 .tick_label_box <- function(label, el, wrap_mm) {
-  memo <- .mark_ctx$text_memo
+  memo <- .ctx_memo()
   key <- if (!is.null(memo)) {
     paste0("tick\u0001", rlang::hash(list(label, S7::props(el), wrap_mm)))
   }

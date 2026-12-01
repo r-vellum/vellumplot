@@ -668,7 +668,8 @@ NULL
 # the flow.
 .flow_branch_ids <- function(fm, branches, rec, root_i, L) {
   k <- length(branches)
-  prefix <- .mark_ctx$flow_prefix
+  lc <- .ctx_plot()$layer
+  prefix <- lc$flow_prefix
   gi <- L$graph_identity
   out <- list(rows = vector("list", k), elem = vector("list", k))
   if (is.null(prefix) || !identical(gi$kind, "flow")) {
@@ -685,7 +686,7 @@ NULL
   }
   root <- vname(root_i)
   lab <- function(f) .label_number_default(signif(f, 4))
-  default_tt <- isTRUE(.mark_ctx$flow_tooltip)
+  default_tt <- isTRUE(lc$flow_tooltip)
   dests <- if (default_tt) .flow_branch_dests(fm, branches, root_i)
   for (b in seq_len(k)) {
     i <- branches[[b]][1L]

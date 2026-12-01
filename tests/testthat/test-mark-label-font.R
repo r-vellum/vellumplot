@@ -58,10 +58,7 @@ test_that("chord label room is measured in the theme font", {
     value = c(1, 2)
   )
   ext <- function(font) {
-    assign("text_font", font, envir = vellumplot:::.mark_ctx)
-    on.exit(assign("text_font", NULL, envir = vellumplot:::.mark_ctx))
-    # (on a known page side: `.mark_ctx$page` is whatever the last compile
-    # left, a sparkline's few mm in a previous test file)
+    local_draw_ctx(font = font)
     vellumplot:::.chord_extent(unique(wide$from), TRUE, side_mm = 6 * 25.4)
   }
   w_plain <- vellumplot:::.el_strwidth("A rather long node name", NULL, 8)
@@ -137,12 +134,7 @@ test_that("vtable cells use the default theme's font when drawn", {
 })
 
 test_that("a layer's own fontface replaces the theme's face and weight", {
-  assign(
-    "text_font",
-    list(family = "Verdana", face = "bold", weight = 300L),
-    envir = vellumplot:::.mark_ctx
-  )
-  on.exit(assign("text_font", NULL, envir = vellumplot:::.mark_ctx))
+  local_draw_ctx(font = list(family = "Verdana", face = "bold", weight = 300L))
   themed <- vellumplot:::.mark_text_el(8)
   expect_identical(themed@face, "bold")
   expect_identical(vellumplot:::.el_weight(themed), 700L)
@@ -157,7 +149,7 @@ test_that("animated chord label room is measured in the theme font", {
   seen <- NULL
   local_mocked_bindings(
     .chord_extent = function(labels, has_labels) {
-      seen <<- c(seen, list(vellumplot:::.mark_ctx$text_font))
+      seen <<- c(seen, list(vellumplot:::.ctx_plot()$paint$font))
       1.2
     }
   )
@@ -169,8 +161,8 @@ test_that("animated chord label room is measured in the theme font", {
     function(f) identical(f$family, "Verdana"),
     TRUE
   )))
-  # and the caller's font is put back
-  expect_null(vellumplot:::.mark_ctx$text_font)
+  # and nothing is left bound
+  expect_null(vellumplot:::.ctx_now())
 })
 
 # VP-139: the last labels that ignored the theme font.
@@ -198,18 +190,15 @@ test_that("venn counts and set names draw in the theme font", {
 })
 
 test_that("a fixed face keeps the theme's family and lifts a light weight", {
-  assign(
-    "text_font",
-    list(family = "Verdana", weight = 300L),
-    envir = vellumplot:::.mark_ctx
-  )
-  on.exit(assign("text_font", NULL, envir = vellumplot:::.mark_ctx))
-  el <- vellumplot:::.mark_text_el(8, face = "bold")
-  expect_identical(el@family, "Verdana")
-  expect_identical(el@face, "bold")
-  expect_identical(vellumplot:::.el_weight(el), 700L)
+  local({
+    local_draw_ctx(font = list(family = "Verdana", weight = 300L))
+    el <- vellumplot:::.mark_text_el(8, face = "bold")
+    expect_identical(el@family, "Verdana")
+    expect_identical(el@face, "bold")
+    expect_identical(vellumplot:::.el_weight(el), 700L)
+  })
   # with no theme font the gpar is the plain bold one it always was
-  assign("text_font", NULL, envir = vellumplot:::.mark_ctx)
+  local_draw_ctx()
   expect_identical(
     vellumplot:::.mark_gpar_text(11, face = "bold"),
     vellum::vl_gpar(fontsize = 11, fontface = "bold")

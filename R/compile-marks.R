@@ -140,100 +140,6 @@ NULL
   scene
 }
 
-# Compile every layer's marks into the (already panel-positioned) scene. A layer
-# with a non-normal blend mode is wrapped in its own vl_viewport(blend=) so its
-# whole content composites as one isolated group against the backdrop (the panel
-# and earlier layers); the wrapper carries the panel's scales so native
-# coordinates still resolve.
-# Per-layer SVG identity. `.compile_marks` records the layer currently being
-# emitted here; `.draw()` stamps each grob with that `id` before handing it to
-# vellum, so SVG output carries a `data-vellum-id` per layer (e.g. "layer-1-point")
-# -- a stable selector for snapshot tests / accessibility / future interactivity.
-# It is purely additive metadata: raster/PDF output is unchanged. (A small env is
-# used so emitters need not thread the id through every grob call; the `id` is set
-# per layer and is single-threaded with the rest of compilation.)
-.mark_ctx <- new.env(parent = emptyenv())
-
-# Fields of `.mark_ctx` that accumulate over a whole compile, so a nested draw
-# must not roll them back: the provenance table, the grob counter, and an
-# animation's record of how its frame-variable title bands were drawn
-# (`.draw_band()`, VP-82), its group sizes per state (VP-87) and its
-# templated data labels (VP-93).
-.MARK_CTX_SHARED <- c(
-  "provenance",
-  "seq",
-  "anim_bands",
-  "anim_counts",
-  "anim_labels"
-)
-
-# Snapshot / restore the per-plot context around a nested `.draw_plot()` (an
-# inset sub-plot drawn from inside an outer layer). Restoring removes fields the
-# nested draw added and puts back the caller's values, leaving the shared
-# accumulators as the nested draw left them.
-.mark_ctx_save <- function() {
-  keep <- setdiff(ls(.mark_ctx, all.names = TRUE), .MARK_CTX_SHARED)
-  mget(keep, envir = .mark_ctx)
-}
-
-.mark_ctx_restore <- function(saved) {
-  now <- setdiff(ls(.mark_ctx, all.names = TRUE), .MARK_CTX_SHARED)
-  rm(list = setdiff(now, names(saved)), envir = .mark_ctx)
-  for (nm in names(saved)) {
-    assign(nm, saved[[nm]], envir = .mark_ctx)
-  }
-  invisible()
-}
-
-# Set the per-plot (or per composition-cell) interaction context the mark emitter
-# reads: `plot_interactive` (a plot declaring any selection/filter/bind keys its
-# marks so a host can address them) and `plot_filters` (the selection names whose
-# filter_by() targets this view -- emitted as per-element `filt` tags so a host
-# scopes the hide to this view, never the cross-view source). Called by both the
-# single-plot path (`.draw_plot`) and the aligned-composition path.
-#
-# It also makes the one ambient binding of the plot's scope (`scope`,
-# R/scope.R): `.mark_ctx$scope`, which the mark emitters and guide drawers read through
-# `.plot_scope()` for names and key prefixes, and the count of plots drawn as
-# marks in it, which numbers their scopes (`.emit_grob()`). Both are set here,
-# at the plot boundary, from the caller's argument and nowhere else; R-17
-# replaces them with the per-plot draw context.
-.set_interaction_ctx <- function(spec, scope = .scope_root()) {
-  .mark_ctx$scope <- scope
-  .mark_ctx$mark_plots <- 0L
-  cell <- .scope_unit(scope)
-  # Page size (inches), for emitters that must compare device text extent to a
-  # native span -- e.g. sunburst label fitting. NULL when unknown.
-  .mark_ctx$page <- NULL
-  # One panel's laid-out size (mm, w / h), set by the drawer once the layout is
-  # known (`.lay_panel_mm()`); NULL until then or when the page is unknown.
-  .mark_ctx$panel_mm <- NULL
-  if (!S7::S7_inherits(spec, PlotSpec)) {
-    .mark_ctx$plot_interactive <- FALSE
-    .mark_ctx$plot_filters <- NULL
-    .mark_ctx$plot_interval_aes <- NULL
-    .mark_ctx$plot_cond_tags <- NULL
-    return(invisible())
-  }
-  .mark_ctx$page <- c(w = spec@width, h = spec@height)
-  filt_names <- vapply(spec@filters, function(f) f@selection, character(1))
-  .mark_ctx$plot_interactive <- length(spec@selections) > 0L ||
-    length(filt_names) > 0L ||
-    length(spec@binds) > 0L
-  .mark_ctx$plot_filters <- if (length(filt_names)) unique(filt_names) else NULL
-  .mark_ctx$plot_interval_aes <- .interval_encodings(spec@selections)
-  # each layer's condition tags (`.condition_tags()`), so two layers
-  # conditioning one aesthetic on one selection stay apart (VP-72), and so do
-  # two composition cells (VP-75: `cell` is the scope's unit, a cell id, an
-  # inset's scope, VP-192, or NULL for a lone plot)
-  .mark_ctx$plot_cond_tags <- .condition_tags(
-    spec@layers,
-    cell,
-    scope$shared
-  )
-  invisible()
-}
-
 # The position channels ("x" / "y") any interval selection on this plot brushes,
 # or NULL when it declares none. Their per-element data values are emitted so a
 # host can test interval membership by data value (see `.interval_values`).
@@ -300,12 +206,14 @@ NULL
 # `data-vellum-id` in SVG) and record its provenance (DESIGN §4, see
 # `R/provenance.R`). `rows` is the row-key refinement: pass the original
 # input-data row indices this grob draws when the emitter groups rows by style;
-# it defaults to the whole layer (`.mark_ctx$rows`) otherwise. Purely additive
-# metadata -- raster/PDF output is unchanged. `elem` overrides a keyed
+# it defaults to the whole layer (the layer context's `rows`) otherwise.
+# Purely additive metadata -- raster/PDF output is unchanged. `elem` overrides a keyed
 # element's identity where it is not one of `rows`' own: `key` replaces its key,
 # `tooltip` sets its tooltip, and `source` / `target` / `join` replace those
 # meta fields (NA leaves the field out). A flow-map branch uses it (VP-71).
 .draw <- function(scene, grob, rows = NULL, elem = NULL) {
+  ctx <- .ctx_plot()
+  lc <- ctx$layer
   id <- .provenance_record(rows = rows)
   if (!is.null(id)) {
     grob@id <- id
@@ -334,15 +242,13 @@ NULL
   # them.
   if (
     !is.null(rows) &&
-      identical(.mark_ctx$kind, "mark") &&
-      !is.null(.mark_ctx$data_id)
+      identical(lc$kind, "mark") &&
+      !is.null(lc$data_id)
   ) {
-    grob@keys <- .mark_ctx$data_id[rows]
-    if (
-      !is.null(.mark_ctx$anim_series) && length(rows) && .is_single_shape(grob)
-    ) {
+    grob@keys <- lc$data_id[rows]
+    if (!is.null(lc$anim_series) && length(rows) && .is_single_shape(grob)) {
       # one series in an animation keyframe: its group, not its first row
-      grob@keys <- .mark_ctx$anim_series[rows[[1L]]]
+      grob@keys <- lc$anim_series[rows[[1L]]]
     }
     m <- .elem_meta(rows)
     if (!is.null(m) && length(rows) > 1L && .is_single_shape(grob)) {
@@ -379,7 +285,7 @@ NULL
       grob@keys <- paste0(
         rk$keys[[1L]],
         .SERIES_KEY_SEP,
-        .mark_ctx$layer %||% 0L
+        lc$layer %||% 0L
       )
       m$row_keys <- list(rk$keys)
       if (!is.null(rk$joins)) {
@@ -391,21 +297,19 @@ NULL
     }
   } else if (
     !is.null(rows) &&
-      identical(.mark_ctx$kind, "effect") &&
-      isTRUE(.mark_ctx$anim_identity) &&
-      !is.null(.mark_ctx$data_id)
+      identical(lc$kind, "effect") &&
+      isTRUE(.ctx_compile(ctx)$anim$identity) &&
+      !is.null(lc$data_id)
   ) {
     # An effect underlay (glow, outline, shadow, motion trail) in an animation
     # keyframe is keyed with its mark plus the copy's place in the layer's
     # underlays (VR-34), so it fades in and out with its mark instead of
     # switching at the midpoint. No metadata: a halo is not a data element.
-    keys <- .mark_ctx$data_id[rows]
-    if (
-      !is.null(.mark_ctx$anim_series) && length(rows) && .is_single_shape(grob)
-    ) {
-      keys <- .mark_ctx$anim_series[rows[[1L]]]
+    keys <- lc$data_id[rows]
+    if (!is.null(lc$anim_series) && length(rows) && .is_single_shape(grob)) {
+      keys <- lc$anim_series[rows[[1L]]]
     }
-    grob@keys <- paste0(keys, "~fx", .mark_ctx$fx_seq %||% 0L)
+    grob@keys <- paste0(keys, "~fx", lc$fx_seq %||% 0L)
   }
   vellum::draw(scene, grob)
 }
@@ -447,7 +351,9 @@ NULL
   }
   key <- paste0("p", rc, ":l", layer, ":", rows)
   if (
-    !isTRUE(.mark_ctx$faceted) || is.na(panel) || !startsWith(panel, "panel-")
+    !isTRUE(.ctx_plot()$layout$faceted) ||
+      is.na(panel) ||
+      !startsWith(panel, "panel-")
   ) {
     return(list(key = key, join = NULL, cross = as.character(rows)))
   }
@@ -465,8 +371,9 @@ NULL
 # panel-1-1", VP-191); an aligned cell's "cell-<k>" and a lone plot's
 # "panel-r-c" (or NA) pass through (VP-167).
 .mark_panel_id <- function() {
-  pn <- .mark_ctx$panel
-  scope <- .plot_scope()
+  ctx <- .ctx_plot()
+  pn <- ctx$layer$panel
+  scope <- ctx$scope %||% .scope_root()
   if (
     is.null(pn) || is.na(pn) || !length(scope$path) || !startsWith(pn, "panel-")
   ) {
@@ -498,19 +405,20 @@ NULL
   if (
     length(rows) < 2L ||
       !.is_single_shape(grob) ||
-      !is.null(.mark_ctx$anim_series) ||
+      !is.null(.ctx_plot()$layer$anim_series) ||
       !is.null(elem$key)
   ) {
     return(NULL)
   }
+  lc <- .ctx_plot()$layer
   rows <- .grob_drawn_rows(grob, rows)
-  k <- as.character(.mark_ctx$data_id[rows])
+  k <- as.character(lc$data_id[rows])
   keep <- !is.na(k) & !duplicated(k)
   k <- k[keep]
   if (length(k) < 2L || .key_runs(k) > .ROW_KEYS_MAX_RUNS) {
     return(NULL)
   }
-  j <- .mark_ctx$join
+  j <- lc$join
   joins <- if (!is.null(j)) {
     jj <- as.character(j[rows][keep])
     jj <- unique(jj[!is.na(jj)])
@@ -584,7 +492,7 @@ NULL
 # range rather than only its first vertex. A discrete value stays the first row's.
 # `rec` is the element's one-row meta data frame.
 .interval_series_span <- function(rec, rows) {
-  iv <- .mark_ctx$interval_values
+  iv <- .ctx_plot()$layer$interval_values
   for (a in intersect(c("x", "y"), names(iv))) {
     v <- iv[[a]]
     if (!is.numeric(v)) {
@@ -658,19 +566,21 @@ NULL
 # context's resolved tooltip / hover-group, indexed by this grob's `rows`. Returns
 # NULL when neither is declared (so grobs carry no `meta`).
 .elem_meta <- function(rows) {
-  tt <- .mark_ctx$tooltip
-  hg <- .mark_ctx$hover_group
-  hc <- .mark_ctx$hover_color
-  sc <- .mark_ctx$selected_color
-  lg <- .mark_ctx$legend
-  fv <- .mark_ctx$filter_value
-  cond <- .mark_ctx$conditions
+  ctx <- .ctx_plot()
+  lc <- ctx$layer
+  tt <- lc$tooltip
+  hg <- lc$hover_group
+  hc <- lc$hover_color
+  sc <- lc$selected_color
+  lg <- lc$legend
+  fv <- lc$filter_value
+  cond <- lc$conditions
   # Graph edge endpoints: the two node keys (`name`s) this edge joins, so a host
   # can relate edges to nodes for neighbour highlighting. NULL for non-edge marks.
-  esrc <- .mark_ctx$edge_source
-  etgt <- .mark_ctx$edge_target
+  esrc <- lc$edge_source
+  etgt <- lc$edge_target
   # Data values on the brushed channels (interval selections), per row.
-  iv <- .mark_ctx$interval_values
+  iv <- lc$interval_values
   # The "<sel>:<aes>" tags this layer's elements participate in (same for every
   # row of the layer, since a condition applies to the whole layer), with the
   # layer index appended when another layer shares the tag (`.condition_tags()`,
@@ -682,8 +592,8 @@ NULL
       ":",
       names(cond)
     )
-    li <- .mark_ctx$layer
-    pt <- .mark_ctx$plot_cond_tags
+    li <- lc$layer
+    pt <- ctx$interaction$cond_tags
     lt <- if (is.numeric(li) && li >= 1L && li <= length(pt)) pt[[li]] else NULL
     fixed <- if (is.null(lt)) NULL else unname(lt[names(cond)])
     if (length(fixed) == length(own) && !anyNA(fixed)) fixed else own
@@ -703,11 +613,11 @@ NULL
   # composition cell), the same for every element. A host hides a tagged element
   # when it is not in that selection's members — scoped to this view, so a
   # cross-view filter never touches the source cell.
-  filt_tags <- .mark_ctx$plot_filters
+  filt_tags <- ctx$interaction$filters
   # `join`: the cross-view identity (the original data id before per-cell key
   # prefixing), so a host can match a selection in one cell to rows in another.
   # Present only in a composition; NULL in a single plot.
-  join <- .mark_ctx$join
+  join <- lc$join
   if (
     is.null(tt) &&
       is.null(hg) &&
@@ -971,7 +881,7 @@ NULL
       # separately for `.mapped_linewidth()` to add to each mapped width.
       L2$params$.lwd_add <- d * .MM_TO_LWD
     }
-    .mark_ctx$fx_seq <- (.mark_ctx$fx_seq %||% 0L) + 1L
+    .ctx_next_effect_copy(.ctx_plot())
     scene <- .emit_layer(scene, L2, scales)
   }
   vellum::pop(scene)
@@ -1023,7 +933,7 @@ NULL
       L2$params$.lwd_add <- widen * .MM_TO_LWD
     }
   }
-  .mark_ctx$fx_seq <- (.mark_ctx$fx_seq %||% 0L) + 1L
+  .ctx_next_effect_copy(.ctx_plot())
   scene <- .emit_layer(scene, L2, scales)
   vellum::pop(scene)
 }
@@ -1094,9 +1004,9 @@ NULL
 .emit_underlay <- function(scene, L, scales, e) {
   # Effect copies are decorative underlays, not the core layer: tag their
   # provenance entries so a consumer can tell a halo apart from the data mark.
-  old_kind <- .mark_ctx$kind
-  .mark_ctx$kind <- "effect"
-  on.exit(.mark_ctx$kind <- old_kind, add = TRUE)
+  ctx <- .ctx_plot()
+  old_kind <- .ctx_set_kind(ctx, "effect")
+  on.exit(.ctx_set_kind(ctx, old_kind), add = TRUE)
   if (S7::S7_inherits(e, GlowSpec)) {
     .emit_glow(scene, L, scales, e)
   } else if (S7::S7_inherits(e, OutlineSpec)) {
@@ -1112,17 +1022,240 @@ NULL
 
 # A graph edge's endpoints name the node keys it joins; when a composition
 # prefixes this cell's keys, prefix the endpoints alike so they still match
-# (VP-63).
-.prefix_edge_ends <- function(prefix) {
-  for (k in c("edge_source", "edge_target", "flow_prefix")) {
-    v <- .mark_ctx[[k]]
-    if (!is.null(v)) {
-      assign(k, paste0(prefix, ":", v), envir = .mark_ctx)
-    }
-  }
-  invisible()
+# (VP-63). `ends` holds `edge_source`, `edge_target` and `flow_prefix`.
+.prefix_edge_ends <- function(ends, prefix) {
+  lapply(ends, function(v) if (!is.null(v)) paste0(prefix, ":", v))
 }
 
+# The layer context (`.ctx_layer()`) for drawing resolved layer `L` with the
+# panel's `scales`: `li` is its index in the original layer list, `panel` the
+# panel key, `ctx` the plot context (its interaction, layout and scope).
+.layer_state <- function(L, scales, li, panel, ctx) {
+  ia <- ctx$interaction
+  # Per-row interactivity for this layer (NULL when none declared). A stat has
+  # already realigned it to its output rows (`.realign_meta()`): a
+  # row-preserving stat follows `.rows`, a summarising one keeps only values
+  # constant per group or drops them. The length check is a last guard that
+  # it aligns to the drawn rows.
+  ok <- !is.null(L$meta) &&
+    !is.null(L$meta$data_id) &&
+    length(L$meta$data_id) == L$n
+  data_id <- if (ok) L$meta$data_id else NULL
+  tooltip <- if (ok) L$meta$tooltip else NULL
+  hover_group <- if (ok) L$meta$hover_group else NULL
+  # Legend membership (for legend-driven series highlight/select) — only when the
+  # layer is interactive (its elements are keyed and thus addressable).
+  legend <- if (ok) .legend_membership(L, scales) else NULL
+  # Per-mark value on a continuous colour scale, for the interactive colorbar
+  # filter (a host hides marks whose value is outside the dragged range). Only
+  # for keyed marks (addressable) with a continuous colour (else fill) scale;
+  # the raw data value is the layer's `color` (else `fill`), recycled to the
+  # row count.
+  filter_value <- local({
+    v <- NULL
+    for (ch in c("color", "fill")) {
+      cc <- scales[[ch]]
+      if (!is.null(cc) && identical(cc$type, "continuous")) {
+        v <- L$values[[ch]]
+        if (!is.null(v)) break
+      }
+    }
+    if (!ok || is.null(v)) NULL else as.numeric(rep_len(v, L$n))
+  })
+  # Conditional encodings (from `condition()`): a layer bearing one is
+  # interactive, so its elements need addressable keys even if no `data_id` was
+  # declared -- a default key (see `.default_keys()`). `cond` carries, per row,
+  # the "<sel>:<aes>" tags this element participates in (like `legend`), so a
+  # host can style non-members; the `if_false` constant + `empty` live in the plot-level block.
+  # A per-row colour `if_false` is resolved to colours here (VW-46).
+  conditions <- if (length(L$conditions)) {
+    .cond_rowvals_resolve(L$conditions, scales)
+  } else {
+    NULL
+  }
+  # Every default key -- a tooltip-only layer's (`meta$default_id`), or a
+  # keyless layer made interactive by a condition or a plot-level selection
+  # (not an annotation, VW-24) -- comes from `.default_keys()`.
+  default_join <- NULL
+  default_cross <- NULL
+  if (
+    (ok && isTRUE(L$meta$default_id)) ||
+      (is.null(data_id) &&
+        (length(L$conditions) ||
+          (isTRUE(ia$interactive) && !isTRUE(L$annotation))) &&
+        L$n >= 1L)
+  ) {
+    dk <- .default_keys(L, panel, li)
+    data_id <- dk$key
+    default_join <- dk$join
+    default_cross <- dk$cross
+    # A layer keyed for a plot-level selection, filter or bind, or by its
+    # own conditions, joins its legend's series too, as its keyed swatches
+    # expect (`.spec_interactive()`, VP-193).
+    if (
+      is.null(legend) &&
+        (isTRUE(ia$interactive) || length(L$conditions)) &&
+        !isTRUE(L$annotation)
+    ) {
+      legend <- .legend_membership(L, scales)
+    }
+  }
+  # A `group_by`/`fields` point selection groups elements sharing those column
+  # values -- carried as the element `hover_group`, so a host links the whole
+  # group on hover/click (the existing hover-group machinery; the condition then
+  # spotlights the group). Only when the layer doesn't already declare a
+  # hover_group, and the values align 1:1 with the drawn rows.
+  if (
+    is.null(hover_group) &&
+      !is.null(L$selgroup) &&
+      length(L$selgroup) == L$n
+  ) {
+    hover_group <- as.character(L$selgroup)
+  }
+  # Graph marks (nodes/edges): when the plot is interactive, key nodes by vertex
+  # `name` and carry each edge's two endpoint node names as source/target, so a
+  # host can relate nodes to edges for neighbour highlighting. Overrides the
+  # default key above with the stable graph key. A node with no declared
+  # tooltip defaults to its name. Inert on a static render (gated on
+  # `interactive`). Straight / gradient / elbow edges all carry per-edge
+  # keys (they pass `rows=` to `.draw`); self-loops draw without `rows=` so they
+  # stay unkeyed -- harmless, a loop's only neighbour is its own node.
+  ends <- list(edge_source = NULL, edge_target = NULL, flow_prefix = NULL)
+  flow_tooltip <- NULL
+  gi <- L$graph_identity
+  if (isTRUE(ia$interactive) && !is.null(gi)) {
+    # A faceted graph draws a layer the facet variable does not split (the
+    # edges, for a vertex facet) in every panel, so the vertex-name keys
+    # repeat. Key each panel's copy uniquely ("p1-2:v1"), its edges'
+    # endpoints with the same prefix so neighbours still link within the
+    # panel, and keep the bare name as `join`, the cross-panel identity, as
+    # facet default keys do (VP-63).
+    pfx <- ""
+    default_join <- NULL
+    if (
+      isTRUE(ctx$layout$faceted) &&
+        !is.na(panel) &&
+        startsWith(panel, "panel-")
+    ) {
+      pfx <- paste0("p", sub("^panel-", "", panel), ":")
+      default_join <- gi$key
+    }
+    data_id <- paste0(pfx, gi$key)
+    default_cross <- NULL
+    if (gi$kind %in% c("edges", "flow")) {
+      ends$edge_source <- paste0(pfx, gi$source)
+      ends$edge_target <- paste0(pfx, gi$target)
+    }
+    if (identical(gi$kind, "flow")) {
+      # A flow-map branch keys by the edge it carries, apart from that
+      # edge's `mark_edges()` key ("<edge key>\u241eflow"), and carries the
+      # edge key as `join`; a branch merging several flows keys in the emitter
+      # (`.flow_branch_ids()`, VP-71), under `flow_prefix`.
+      data_id <- paste0(pfx, gi$key, .FLOW_KEY_SUFFIX)
+      default_join <- gi$key
+      ends$flow_prefix <- pfx
+      flow_tooltip <- is.null(tooltip)
+    } else if (identical(gi$kind, "nodes") && is.null(tooltip)) {
+      tooltip <- gi$key
+    }
+  }
+  # Interval selections test membership by data value: carry each keyed
+  # element's value on the brushed channel(s).
+  interval_values <- if (!is.null(data_id) && length(ia$interval_aes)) {
+    .interval_values(L, scales, ia$interval_aes)
+  }
+  # In a composition, each cell is a separate plot compiled independently, so
+  # cells share keys that would collide in one host runtime (hiding one cell's
+  # "p1-1:l1:3" would hit every cell's). So a composition cell's DOM key is
+  # made unique (prefixed with its cell id, `cell-<k>`), while a cross-view
+  # identity is kept as `join` -- what a host matches on (brush cell A ->
+  # filter cell B's rows with the same join): a declared `data_id` as given, a
+  # default key's row (`.default_keys()`). A single plot gets no prefix, and a
+  # `join` only for facet-panel default keys (the source row).
+  join <- NULL
+  if (!is.null(default_join) && length(default_join) == length(data_id)) {
+    join <- default_join
+  }
+  if (!is.null(data_id) && !is.na(panel) && startsWith(panel, "cell-")) {
+    join <- join %||% default_cross %||% data_id
+    data_id <- paste0(panel, ":", data_id)
+    ends <- .prefix_edge_ends(ends, panel)
+  }
+  # A composition cell drawn as a whole plot (faceted, or otherwise not
+  # aligned) names its panels `panel-r-c` like a lone plot, so its keys
+  # repeat from cell to cell. Prefix them with the plot's scope unit
+  # ("cell-2:p1-1:l1:3"), keeping a cross-view identity as `join` (the facet
+  # default's source row, a default key's row, or a declared value), as for
+  # an aligned cell (VP-51). An inset ("cell-1:inset-1:p1-1:l1:3", VP-182)
+  # and a plot drawn as a mark ("cell-2:mark-1:l1:3", VP-257) take theirs
+  # the same way.
+  unit <- .scope_unit(ctx$scope)
+  if (
+    !is.null(data_id) &&
+      !is.null(unit) &&
+      !is.na(panel) &&
+      startsWith(panel, "panel-")
+  ) {
+    join <- join %||% default_cross %||% data_id
+    data_id <- paste0(unit, ":", data_id)
+    ends <- .prefix_edge_ends(ends, unit)
+  }
+  # Animation identity (VR-32): in an `animate()` keyframe every mark is
+  # keyed by its data identity, so the tween matches marks across states by
+  # key rather than by node and row position (`.anim_keys()`).
+  anim_series <- NULL
+  if (isTRUE(ctx$compile$anim$identity)) {
+    explicit <- if (ok && !isTRUE(L$meta$default_id)) {
+      L$meta$data_id
+    } else if (length(gi$key) == L$n) {
+      gi$key
+    }
+    ak <- .anim_keys(L, li, explicit)
+    data_id <- ak$key
+    anim_series <- ak$series
+  }
+  # Provenance context for every grob this layer emits (DESIGN §4): `.draw()`
+  # reads it. `rows` defaults to the whole layer -- an emitter that groups
+  # rows by style refines it per group (see `PROVENANCE:`). Those are indices
+  # into the resolved layer; `source` maps them back to the rows of the table
+  # the layer was drawn from (see `.provenance_record`). The effect copies
+  # (glow / outline / shadow) count from 0.
+  .ctx_layer(
+    panel = panel,
+    id = sprintf("layer-%d-%s", li, L$mark),
+    layer = li,
+    mark = L$mark,
+    channels = .layer_channels(L, scales),
+    rows = seq_len(L$n),
+    source = L$source,
+    kind = "mark",
+    data_id = data_id,
+    tooltip = tooltip,
+    hover_group = hover_group,
+    hover_color = if (ok) L$meta$hover_color else NULL,
+    selected_color = if (ok) L$meta$selected_color else NULL,
+    legend = legend,
+    filter_value = filter_value,
+    conditions = conditions,
+    edge_source = ends$edge_source,
+    edge_target = ends$edge_target,
+    flow_prefix = ends$flow_prefix,
+    flow_tooltip = flow_tooltip,
+    interval_values = interval_values,
+    join = join,
+    anim_series = anim_series,
+    fx_seq = 0L
+  )
+}
+
+# Compile every layer's marks into the (already panel-positioned) scene. A layer
+# with a non-normal blend mode is wrapped in its own vl_viewport(blend=) so its
+# whole content composites as one isolated group against the backdrop (the panel
+# and earlier layers); the wrapper carries the panel's scales so native
+# coordinates still resolve. Each layer's context (`.layer_state()`) goes into
+# the plot context for `.draw()`, which stamps each grob with the layer's `id`
+# (SVG `data-vellum-id`, e.g. "layer-1-point-g3"), keys it and records its
+# provenance.
 .compile_marks <- function(
   scene,
   resolved,
@@ -1130,8 +1263,9 @@ NULL
   panel = NA_character_,
   layer_index = seq_along(resolved)
 ) {
-  on.exit(.mark_ctx$id <- NULL, add = TRUE)
-  .mark_ctx$panel <- panel
+  ctx <- .ctx_plot()
+  on.exit(.ctx_end_layer(ctx), add = TRUE)
+  .ctx_set_panel(ctx, panel)
   for (i in seq_along(resolved)) {
     L <- resolved[[i]]
     if (!L$n) {
@@ -1141,219 +1275,8 @@ NULL
     # draw (clipped vs unclipped overlay, see `.dp_draw_panels`) keeps provenance
     # ids/layer numbers consistent with the un-partitioned order.
     li <- layer_index[i]
-    .mark_ctx$id <- sprintf("layer-%d-%s", li, L$mark)
-    # Provenance context for every grob this layer emits (DESIGN §4). Set once
-    # per layer: `.draw()` reads it. `rows` defaults to the whole layer -- an
-    # emitter that groups rows by style refines it per group (see `PROVENANCE:`).
-    # Those are indices into the resolved layer; `source` maps them back to the
-    # rows of the table the layer was drawn from (see `.provenance_record`).
-    .mark_ctx$layer <- li
-    .mark_ctx$mark <- L$mark
-    .mark_ctx$channels <- .layer_channels(L, scales)
-    .mark_ctx$rows <- seq_len(L$n)
-    .mark_ctx$source <- L$source
-    .mark_ctx$kind <- "mark"
-    # Per-row interactivity for this layer (NULL when none declared). A stat has
-    # already realigned it to its output rows (`.realign_meta()`): a
-    # row-preserving stat follows `.rows`, a summarising one keeps only values
-    # constant per group or drops them. The length check is a last guard that
-    # it aligns to the drawn rows.
-    ok <- !is.null(L$meta) &&
-      !is.null(L$meta$data_id) &&
-      length(L$meta$data_id) == L$n
-    .mark_ctx$data_id <- if (ok) L$meta$data_id else NULL
-    .mark_ctx$tooltip <- if (ok) L$meta$tooltip else NULL
-    .mark_ctx$hover_group <- if (ok) L$meta$hover_group else NULL
-    .mark_ctx$hover_color <- if (ok) L$meta$hover_color else NULL
-    .mark_ctx$selected_color <- if (ok) L$meta$selected_color else NULL
-    # Legend membership (for legend-driven series highlight/select) — only when the
-    # layer is interactive (its elements are keyed and thus addressable).
-    .mark_ctx$legend <- if (ok) .legend_membership(L, scales) else NULL
-    # Per-mark value on a continuous colour scale, for the interactive colorbar
-    # filter (a host hides marks whose value is outside the dragged range). Only
-    # for keyed marks (addressable) with a continuous colour (else fill) scale;
-    # the raw data value is the layer's `color` (else `fill`), recycled to the
-    # row count.
-    .mark_ctx$filter_value <- local({
-      v <- NULL
-      for (ch in c("color", "fill")) {
-        cc <- scales[[ch]]
-        if (!is.null(cc) && identical(cc$type, "continuous")) {
-          v <- L$values[[ch]]
-          if (!is.null(v)) break
-        }
-      }
-      if (!ok || is.null(v)) NULL else as.numeric(rep_len(v, L$n))
-    })
-    # Conditional encodings (from `condition()`): a layer bearing one is
-    # interactive, so its elements need addressable keys even if no `data_id` was
-    # declared -- a default key (see `.default_keys()`). `cond` carries, per row,
-    # the "<sel>:<aes>" tags this element participates in (like `legend`), so a
-    # host can style non-members; the `if_false` constant + `empty` live in the plot-level block.
-    # A per-row colour `if_false` is resolved to colours here (VW-46).
-    .mark_ctx$conditions <- if (length(L$conditions)) {
-      .cond_rowvals_resolve(L$conditions, scales)
-    } else {
-      NULL
-    }
-    # Every default key -- a tooltip-only layer's (`meta$default_id`), or a
-    # keyless layer made interactive by a condition or a plot-level selection
-    # (not an annotation, VW-24) -- comes from `.default_keys()`.
-    default_join <- NULL
-    default_cross <- NULL
-    if (
-      (ok && isTRUE(L$meta$default_id)) ||
-        (is.null(.mark_ctx$data_id) &&
-          (length(L$conditions) ||
-            (isTRUE(.mark_ctx$plot_interactive) && !isTRUE(L$annotation))) &&
-          L$n >= 1L)
-    ) {
-      dk <- .default_keys(L, .mark_ctx$panel, li)
-      .mark_ctx$data_id <- dk$key
-      default_join <- dk$join
-      default_cross <- dk$cross
-      # A layer keyed for a plot-level selection, filter or bind, or by its
-      # own conditions, joins its legend's series too, as its keyed swatches
-      # expect (`.spec_interactive()`, VP-193).
-      if (
-        is.null(.mark_ctx$legend) &&
-          (isTRUE(.mark_ctx$plot_interactive) || length(L$conditions)) &&
-          !isTRUE(L$annotation)
-      ) {
-        .mark_ctx$legend <- .legend_membership(L, scales)
-      }
-    }
-    # A `group_by`/`fields` point selection groups elements sharing those column
-    # values -- carried as the element `hover_group`, so a host links the whole
-    # group on hover/click (the existing hover-group machinery; the condition then
-    # spotlights the group). Only when the layer doesn't already declare a
-    # hover_group, and the values align 1:1 with the drawn rows.
-    if (
-      is.null(.mark_ctx$hover_group) &&
-        !is.null(L$selgroup) &&
-        length(L$selgroup) == L$n
-    ) {
-      .mark_ctx$hover_group <- as.character(L$selgroup)
-    }
-    # Graph marks (nodes/edges): when the plot is interactive, key nodes by vertex
-    # `name` and carry each edge's two endpoint node names as source/target, so a
-    # host can relate nodes to edges for neighbour highlighting. Overrides the
-    # default key above with the stable graph key. A node with no declared
-    # tooltip defaults to its name. Inert on a static render (gated on
-    # `plot_interactive`). Straight / gradient / elbow edges all carry per-edge
-    # keys (they pass `rows=` to `.draw`); self-loops draw without `rows=` so they
-    # stay unkeyed -- harmless, a loop's only neighbour is its own node.
-    .mark_ctx$edge_source <- NULL
-    .mark_ctx$edge_target <- NULL
-    .mark_ctx$flow_prefix <- NULL
-    .mark_ctx$flow_tooltip <- NULL
-    gi <- L$graph_identity
-    if (isTRUE(.mark_ctx$plot_interactive) && !is.null(gi)) {
-      # A faceted graph draws a layer the facet variable does not split (the
-      # edges, for a vertex facet) in every panel, so the vertex-name keys
-      # repeat. Key each panel's copy uniquely ("p1-2:v1"), its edges'
-      # endpoints with the same prefix so neighbours still link within the
-      # panel, and keep the bare name as `join`, the cross-panel identity, as
-      # facet default keys do (VP-63).
-      pfx <- ""
-      default_join <- NULL
-      if (
-        isTRUE(.mark_ctx$faceted) &&
-          !is.na(.mark_ctx$panel) &&
-          startsWith(.mark_ctx$panel, "panel-")
-      ) {
-        pfx <- paste0("p", sub("^panel-", "", .mark_ctx$panel), ":")
-        default_join <- gi$key
-      }
-      .mark_ctx$data_id <- paste0(pfx, gi$key)
-      default_cross <- NULL
-      if (gi$kind %in% c("edges", "flow")) {
-        .mark_ctx$edge_source <- paste0(pfx, gi$source)
-        .mark_ctx$edge_target <- paste0(pfx, gi$target)
-      }
-      if (identical(gi$kind, "flow")) {
-        # A flow-map branch keys by the edge it carries, apart from that
-        # edge's `mark_edges()` key ("<edge key>\u241eflow"), and carries the
-        # edge key as `join`; a branch merging several flows keys in the emitter
-        # (`.flow_branch_ids()`, VP-71), under `flow_prefix`.
-        .mark_ctx$data_id <- paste0(pfx, gi$key, .FLOW_KEY_SUFFIX)
-        default_join <- gi$key
-        .mark_ctx$flow_prefix <- pfx
-        .mark_ctx$flow_tooltip <- is.null(.mark_ctx$tooltip)
-      } else if (identical(gi$kind, "nodes") && is.null(.mark_ctx$tooltip)) {
-        .mark_ctx$tooltip <- gi$key
-      }
-    }
-    # Interval selections test membership by data value: carry each keyed
-    # element's value on the brushed channel(s).
-    .mark_ctx$interval_values <- if (
-      !is.null(.mark_ctx$data_id) && length(.mark_ctx$plot_interval_aes)
-    ) {
-      .interval_values(L, scales, .mark_ctx$plot_interval_aes)
-    }
-    # In a composition, each cell is a separate plot compiled independently, so
-    # cells share keys that would collide in one host runtime (hiding one cell's
-    # "p1-1:l1:3" would hit every cell's). So a composition cell's DOM key is
-    # made unique (prefixed with its cell id, `cell-<k>`), while a cross-view
-    # identity is kept as `join` -- what a host matches on (brush cell A ->
-    # filter cell B's rows with the same join): a declared `data_id` as given, a
-    # default key's row (`.default_keys()`). A single plot gets no prefix, and a
-    # `join` only for facet-panel default keys (the source row).
-    .mark_ctx$join <- NULL
-    if (
-      !is.null(default_join) &&
-        length(default_join) == length(.mark_ctx$data_id)
-    ) {
-      .mark_ctx$join <- default_join
-    }
-    if (
-      !is.null(.mark_ctx$data_id) &&
-        !is.na(.mark_ctx$panel) &&
-        startsWith(.mark_ctx$panel, "cell-")
-    ) {
-      .mark_ctx$join <- .mark_ctx$join %||%
-        default_cross %||%
-        .mark_ctx$data_id
-      .mark_ctx$data_id <- paste0(.mark_ctx$panel, ":", .mark_ctx$data_id)
-      .prefix_edge_ends(.mark_ctx$panel)
-    }
-    # A composition cell drawn as a whole plot (faceted, or otherwise not
-    # aligned) names its panels `panel-r-c` like a lone plot, so its keys
-    # repeat from cell to cell. Prefix them with the plot's scope unit
-    # ("cell-2:p1-1:l1:3"), keeping a cross-view identity as `join` (the facet
-    # default's source row, a default key's row, or a declared value), as for
-    # an aligned cell (VP-51). An inset ("cell-1:inset-1:p1-1:l1:3", VP-182)
-    # and a plot drawn as a mark ("cell-2:mark-1:l1:3", VP-257) take theirs
-    # the same way.
-    unit <- .scope_unit(.plot_scope())
-    if (
-      !is.null(.mark_ctx$data_id) &&
-        !is.null(unit) &&
-        !is.na(.mark_ctx$panel) &&
-        startsWith(.mark_ctx$panel, "panel-")
-    ) {
-      .mark_ctx$join <- .mark_ctx$join %||%
-        default_cross %||%
-        .mark_ctx$data_id
-      .mark_ctx$data_id <- paste0(unit, ":", .mark_ctx$data_id)
-      .prefix_edge_ends(unit)
-    }
-    # Animation identity (VR-32): in an `animate()` keyframe every mark is
-    # keyed by its data identity, so the tween matches marks across states by
-    # key rather than by node and row position (`.anim_keys()`).
-    .mark_ctx$anim_series <- NULL
-    if (isTRUE(.mark_ctx$anim_identity)) {
-      explicit <- if (ok && !isTRUE(L$meta$default_id)) {
-        L$meta$data_id
-      } else if (length(gi$key) == L$n) {
-        gi$key
-      }
-      ak <- .anim_keys(L, li, explicit)
-      .mark_ctx$data_id <- ak$key
-      .mark_ctx$anim_series <- ak$series
-    }
+    .ctx_set_layer(ctx, .layer_state(L, scales, li, panel, ctx))
     # Layer effects (glow / outline / shadow) draw beneath the core, in order.
-    .mark_ctx$fx_seq <- 0L
     for (e in .underlay_effects(L)) {
       scene <- .emit_underlay(scene, L, scales, e)
     }

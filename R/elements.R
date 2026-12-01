@@ -402,7 +402,7 @@ print.rel <- function(x, ...) {
       fontweight = weight
     )
   }
-  memo <- .mark_ctx$text_memo
+  memo <- .ctx_memo()
   if (
     is.null(memo) ||
       !is.character(label) ||
@@ -430,10 +430,10 @@ print.rel <- function(x, ...) {
 
 # Per-compile memo of plain-string text metrics (VP-219). The spacer solve
 # re-measures the same tick and strip labels in the same fonts many times per
-# compile, and each measurement shapes the string afresh. `.provenance_reset()`
-# opens a fresh memo at the top of every compile and the compile entry points
-# close it on exit (`.text_memo_close()`), so a cached width never outlives
-# the compile it was measured in: a font registered, or a theme changed,
+# compile, and each measurement shapes the string afresh. Each compile's
+# context (`.compile_ctx()`, R/context.R) opens a fresh memo, dropped with
+# the context when the compile ends, so a cached width never outlives the
+# compile it was measured in: a font registered, or a theme changed,
 # between compiles is measured anew, and a measurement taken outside a compile
 # is never cached. Within a compile the key holds everything the measurement
 # depends on -- metric, family, face, size, cex, weight, OpenType features and
@@ -489,11 +489,6 @@ print.rel <- function(x, ...) {
 }
 
 .TEXT_MEMO_MAX_KEY <- 1000L
-
-.text_memo_close <- function() {
-  .mark_ctx$text_memo <- NULL
-  invisible(NULL)
-}
 
 .el_gpar_line <- function(el) {
   vellum::vl_gpar(

@@ -440,9 +440,9 @@ NULL
 #
 # EXCEPTION -- interactivity: a `path_grob`/`lines_grob` is a single-shape mark
 # carrying one data key for the whole grob (there is no per-sub-path key), so when
-# the layer declares interactivity (`.mark_ctx$data_id` is set) poly/line features
-# are emitted ONE grob PER FEATURE, keyed by that feature's `data_id`. `.draw()`
-# gates key attachment on the same `.mark_ctx$data_id`, so the batched path loses
+# the layer declares interactivity (the layer context's `data_id` is set)
+# poly/line features are emitted ONE grob PER FEATURE, keyed by that feature's `data_id`. `.draw()`
+# gates key attachment on the same `data_id`, so the batched path loses
 # no identity: it only runs when there are no keys to attach.
 #
 # CAVEAT -- the batched polygon path fills the whole style group with one
@@ -471,7 +471,7 @@ NULL
   n <- L$n
   # Interactivity gate: batch only when no per-feature key will be attached (see
   # the EXCEPTION note above). Mirrors the predicate `.draw()` uses at emit time.
-  interactive <- !is.null(.mark_ctx$data_id)
+  interactive <- !is.null(.ctx_plot()$layer$data_id)
   # Line/point colour = mapped fill/colour (choropleth) or a constant param; NA
   # when nothing is set (then filled per-kind below). A polygon's fill is a
   # *distinct* channel resolved separately (`poly_fill`) so a constant `color`

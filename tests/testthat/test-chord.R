@@ -235,10 +235,9 @@ test_that(".chord_fit() puts the longest label's end inside the panel (VP-155)",
   labs <- c("Borussia Moenchengladbach", "X")
   ext <- vellumplot:::.chord_extent(labs, TRUE)
   ch <- list(ext = ext, sectors = data.frame(node = labs))
-  ctx <- vellumplot:::.mark_ctx
-  old <- ctx$panel_mm
-  on.exit(ctx$panel_mm <- old)
-  ctx$panel_mm <- NULL
+  ctx <- vellumplot:::.plot_ctx(vellumplot:::.compile_ctx())
+  old <- vellumplot:::.ctx_bind(ctx)
+  on.exit(vellumplot:::.ctx_bind(old))
   expect_identical(vellumplot:::.chord_fit(ch, TRUE), list(k = 1, font = 1))
   lw <- vellumplot:::.mm_tw(
     labs[1],
@@ -248,7 +247,7 @@ test_that(".chord_fit() puts the longest label's end inside the panel (VP-155)",
   # Sides that leave the label room (a narrower panel clamps the extent),
   # taken from the measured width: text widths differ between platforms.
   for (side in lw * c(3, 4, 6)) {
-    ctx$panel_mm <- c(w = side, h = side)
+    vellumplot:::.ctx_set_panel_mm(ctx, c(w = side, h = side))
     fit <- vellumplot:::.chord_fit(ch, TRUE)
     expect_identical(fit$font, 1)
     k <- fit$k
@@ -263,9 +262,9 @@ test_that("a small chord panel shrinks the ring, then the label font (VP-155)", 
   labs <- c("Borussia Moenchengladbach", "X")
   ext <- vellumplot:::.chord_extent(labs, TRUE)
   ch <- list(ext = ext, sectors = data.frame(node = labs))
-  ctx <- vellumplot:::.mark_ctx
-  old <- ctx$panel_mm
-  on.exit(ctx$panel_mm <- old)
+  ctx <- vellumplot:::.plot_ctx(vellumplot:::.compile_ctx())
+  old <- vellumplot:::.ctx_bind(ctx)
+  on.exit(vellumplot:::.ctx_bind(old))
   lw <- vellumplot:::.chord_label_mm(labs)
   inner <- vellumplot:::.CHORD_R_OUT + 0.04
   reach <- function(fit, side) {
@@ -274,20 +273,20 @@ test_that("a small chord panel shrinks the ring, then the label font (VP-155)", 
   # A panel with room for the labels around a ring of at least
   # `.CHORD_MIN_RING` of its half-side: the ring alone shrinks.
   side <- 3 * lw
-  ctx$panel_mm <- c(w = side, h = side)
+  vellumplot:::.ctx_set_panel_mm(ctx, c(w = side, h = side))
   fit <- vellumplot:::.chord_fit(ch, TRUE)
   expect_identical(fit$font, 1)
   expect_lte(reach(fit, side), side / 2)
   # Smaller, the ring stops at its minimum and the font shrinks to fit.
   side <- 2.2 * lw
-  ctx$panel_mm <- c(w = side, h = side)
+  vellumplot:::.ctx_set_panel_mm(ctx, c(w = side, h = side))
   fit <- vellumplot:::.chord_fit(ch, TRUE)
   expect_lt(fit$font, 1)
   expect_gt(fit$font, vellumplot:::.CHORD_MIN_FONT)
   expect_lte(reach(fit, side), side / 2 + 1e-9)
   # Too small even at the smallest font: the labels are left to clip.
   side <- 1.2 * lw
-  ctx$panel_mm <- c(w = side, h = side)
+  vellumplot:::.ctx_set_panel_mm(ctx, c(w = side, h = side))
   fit <- vellumplot:::.chord_fit(ch, TRUE)
   expect_identical(fit$font, vellumplot:::.CHORD_MIN_FONT)
   expect_gt(fit$k, 0)

@@ -7,7 +7,11 @@
 # M10, M11, M18, F03) to the scope value (R/scope.R); each models the same
 # slip on the new code. P04-P06 are scope slips the R-16 review found the net
 # missed; the matrix cases "mark_in_cell" and "inset_shared_cond" and the
-# structure's "cond:" line catch them.
+# structure's "cond:" line catch them. R-17 (the draw contexts,
+# R/context.R) moved M11, M12, M16, P05 and P06 to the new code, each
+# modelling the same slip (P06: the mark-plot counter kept per compile, not
+# per plot); N01-N04 are slips of the draw contexts themselves, N03 caught
+# by the matrix case "nested_compile".
 M01|aligned cells lose panel meta|R/compile-composition.R|s/meta = if \(linear\) \.panel_meta\(hsc, vsc, cell, rt\),/meta = NULL,/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
@@ -18,17 +22,21 @@ M07|overrun drop order: x_labels before x_title|R/seam.R|s/(  if \(\n    !\.is_b
 M08|overrun drop order: title before subtitle|R/seam.R|s/for \(kind in c\("caption", "subtitle", "title"\)\) \{\n    if \(\.has_band\(spec/for (kind in c("caption", "title", "subtitle")) {\n    if (.has_band(spec/
 M09|indep figure bands: subtitle before caption|R/concat.R|s/for \(kind in c\("caption", "subtitle", "title"\)\)/for (kind in c("subtitle", "caption", "title"))/
 M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
-M11|inset key scope lost|R/concat.R|s/\.draw_plot\(scene, ins\$plot, scope = scope\)/.draw_plot(scene, ins\$plot, scope = .scope_root())/
-M12|tooltip meta dropped|R/compile-marks.R|s/\.mark_ctx\$tooltip <- if \(ok\) L\$meta\$tooltip else NULL/.mark_ctx\$tooltip <- NULL/
+M11|inset key scope lost|R/concat.R|s/\.draw_plot\(scene, ins\$plot, scope = scope, ctx = ctx\)/.draw_plot(scene, ins\$plot, scope = .scope_root(), ctx = ctx)/
+M12|tooltip meta dropped|R/compile-marks.R|s/  tooltip <- if \(ok\) L\$meta\$tooltip else NULL\n/  tooltip <- NULL\n/
 M13|legend swatch loses legend_for/tooltip meta|R/compile-guides.R|s/swatch\@meta <- list\(list\(legend_for = key, tooltip = \.label_text\(label\)\)\)/swatch\@meta <- list(list())/
 M14|indep figure subtitle not drawn (space kept)|R/concat.R|s/  scene <- \.draw_figure_bands\(scene, comp, glo, rt0\)\n/  glo\$figsubtitle_row <- NA\n  scene <- .draw_figure_bands(scene, comp, glo, rt0)\n/
 M15|single-plot lint scales dropped|R/seam.R|s/attr\(scene, "vellumplot_lint_scales"\) <- \.lint_scales_summary\(/attr(scene, "vellumplot_lint_scales_x") <- .lint_scales_summary(/
-M16|animation series keys lost|R/compile-marks.R|s/\.mark_ctx\$anim_series <- ak\$series/.mark_ctx\$anim_series <- NULL/
+M16|animation series keys lost|R/compile-marks.R|s/    anim_series <- ak\$series\n/    anim_series <- NULL\n/
 M17|x-label wrap cap 0.5 -> 0.6|R/compile-layout.R|s/\.X_WRAP_MAX_SHARE <- 0\.5/.X_WRAP_MAX_SHARE <- 0.6/
 M18|inset wrapper renamed|R/concat.R|s/name = \.scope_name\(scope\)\n/name = sub("inset-", "insetx-", .scope_name(scope), fixed = TRUE)\n/
 M19|bottom legend drawn on top|R/compile-layout.R|s/"inside" else rt\[\["legend\.position"\]\]/"inside" else sub("^bottom\$", "top", rt[["legend.position"]])/
 F01|aligned collected legend on a bottom row not drawn|R/compile-composition.R|s/if \(collect && length\(glo\$figguides\) && !is\.na\(glo\$figlegend_row\)\)/if (FALSE)/
 F03|inset scope off by one (first cell = n, not n+1)|R/scope.R|s/first <- st\$cells \+ 1L\n/first <- max(1L, st\$cells)\n/
 P04|shared condition tags not stamped on inset scopes|R/scope.R|s/    scope\$insets <- lapply\(scope\$insets, \.scope_stamp, shared = shared\)/    scope\$insets <- scope\$insets/
-P05|mark-plot scope ignores its host (root, not under host)|R/compile-marks-basic.R|s/scope = \.scope_mark\(\.plot_scope\(\), m\)/scope = .scope_mark(.scope_root(), m)/
-P06|mark-plot counter not reset per plot|R/compile-marks.R|s/  \.mark_ctx\$mark_plots <- 0L\n//
+P05|mark-plot scope ignores its host (root, not under host)|R/compile-marks-basic.R|s/scope = \.scope_mark\(host\$scope, m\)/scope = .scope_mark(.scope_root(), m)/
+P06|mark-plot counter not reset per plot (kept per compile)|R/context.R|s/  ctx\$mark_plots <- ctx\$mark_plots \+ 1L\n  ctx\$mark_plots\n/  tx <- ctx\$compile\$text\n  tx\$mark_plots <- (tx\$mark_plots %||% 0L) + 1L\n  tx\$mark_plots\n/
+N01|plot context reused across aligned cells|R/compile-composition.R|s/  pctx <- \.plot_ctx\(ctx, plan\$spec, scope, panel_mm = panel_mm\)\n/  pctx <- .ctx_now()\$reused %||% .plot_ctx(ctx, plan\$spec, scope, panel_mm = panel_mm)\n  if (.is_plot_ctx(.ctx_now())) assign("reused", pctx, envir = .ctx_now())\n/
+N02|provenance accumulator reset per plot, not per compile|R/context.R|s/  e\$compile <- \.ctx_compile\(ctx\)\n/  e\$compile <- .ctx_compile(ctx)\n  e\$compile\$provenance <- .ctx_provenance()\n/
+N03|nested compile shares its parent's compile context|R/seam.R|s/  ctx <- \.compile_ctx\(\)\n  scene <- \.compile_plot\(x, ctx = ctx\)/  ctx <- .ctx_compile() %||% .compile_ctx()\n  scene <- .compile_plot(x, ctx = ctx)/
+N04|aligned cell drawn without its own interaction group|R/compile-composition.R|s/  pctx <- \.plot_ctx\(ctx, plan\$spec, scope, panel_mm = panel_mm\)\n/  pctx <- .plot_ctx(ctx, NULL, scope, theme = .theme_of(plan\$spec), panel_mm = panel_mm)\n/

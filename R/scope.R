@@ -56,9 +56,8 @@ NULL
 #' plot's.
 #'
 #' Inside a plot the mark emitters and guide drawers read the scope of the
-#' plot being drawn from `.mark_ctx$scope`, set once at the plot boundary
-#' (`.set_interaction_ctx()`) from the scope argument; R-17 replaces that
-#' last ambient binding with the per-plot draw context.
+#' plot being drawn from its plot context (`.plot_ctx()`, R/context.R), made
+#' at the plot boundary from the scope argument.
 #' @name vellumplot-scope
 #' @keywords internal
 #' @noRd
@@ -123,10 +122,9 @@ NULL
   n > 0L && startsWith(scope$path[[n]], "cell-")
 }
 
-# The scope of the plot being drawn (`.mark_ctx$scope`, set at the plot
-# boundary), for the drawers that are not handed one: a lone plot's when none
-# is set.
-.plot_scope <- function() .mark_ctx$scope %||% .scope_root()
+# The scope of the plot being drawn (its plot context's, R/context.R), for
+# the drawers that are not handed one: a lone plot's outside a plot.
+.plot_scope <- function() .ctx_plot()$scope %||% .scope_root()
 
 # A composition's scope with the scopes of everything in it worked out
 # (`plots`, `insets`, see above), from the top-level composition down: cells

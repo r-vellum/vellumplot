@@ -835,7 +835,7 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-2-grob-g2, layer-2-grob-g3, layer-2-grob-g4, layer-2-grob-g5, layer-2-grob-g6, layer-2-grob-g7, layer-2-grob-g8, layer-2-grob-g9, layer-2-grob-g10, layer-2-grob-g11, layer-2-grob-g12, layer-2-grob-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25, layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37}
+                mark-1-panel-1-1 {layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25}
                 mark-1-axis-y-1
                 mark-1-axis-x-3
                 mark-1-axis-y2-1

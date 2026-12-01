@@ -60,8 +60,8 @@ NULL
 }
 
 # The node name a repel label (or its background) carries, unique per panel so a
-# faceted layer's per-panel copies never collide. `.mark_ctx$panel` is the
-# enclosing panel (`.mark_panel_id()`: "panel-r-c", "cell-<k>" or
+# faceted layer's per-panel copies never collide. The layer context's `panel`
+# is the enclosing panel (`.mark_panel_id()`: "panel-r-c", "cell-<k>" or
 # "cell-<k>-panel-r-c"), or absent for a lone panel.
 .repel_name <- function(gi, bg = FALSE) {
   pn <- .mark_panel_id()
@@ -72,7 +72,7 @@ NULL
     "%s:%s:%s:%d",
     if (bg) "repelbg" else "repel",
     pn,
-    .mark_ctx$layer %||% 0L,
+    .ctx_plot()$layer$layer %||% 0L,
     gi
   )
 }
@@ -81,12 +81,9 @@ NULL
 # node's name: per label element, the glyph radius (mm, 0 where no glyph sits at
 # the label's vertex) and the label's nudge off its vertex (device-oriented mm),
 # so the leader can stop at the glyph's rim instead of crossing it to the centre.
-# Noted while the marks compile, read by `.repel_leaders()`.
-.repel_glyph_ctx <- new.env(parent = emptyenv())
-
-.repel_glyphs_reset <- function() {
-  rm(list = ls(.repel_glyph_ctx, all.names = TRUE), envir = .repel_glyph_ctx)
-}
+# Noted in the compile context while the marks compile (`.ctx_note_glyph()`,
+# R/context.R), read by `.repel_leaders()` from the context of the compile
+# that drew the scene.
 
 # The node glyphs of a panel's resolved layers: their native x/y and radius
 # (mm), from `mark_nodes()` (the marker size is its radius) and
@@ -141,14 +138,14 @@ NULL
     r[!is.finite(r)] <- 0
   }
   nu <- .nudge_mm(L, idx, scales)
-  assign(
+  .ctx_note_glyph(
+    .ctx_compile(),
     name,
     list(
       r = r,
       nx = rep_len(as.numeric(nu$x %||% 0), length(idx)),
       ny = rep_len(as.numeric(nu$y %||% 0), length(idx))
-    ),
-    envir = .repel_glyph_ctx
+    )
   )
   invisible()
 }
@@ -172,7 +169,9 @@ NULL
 # Resolve label repulsion over a fully compiled scene: solve, shift each label
 # (and its background) by the solved mm offset, then draw the leaders. Returns
 # the edited scene. A no-op when the scene carries no named repel labels.
-.repel_scene <- function(scene, spec) {
+# `ctx` is the context of the compile that drew `scene` (R/context.R), whose
+# node glyphs the leaders stop at.
+.repel_scene <- function(scene, spec, ctx) {
   labs <- grep("^repel:", vellum::node_names(scene), value = TRUE)
   if (!length(labs)) {
     return(scene)
@@ -204,15 +203,11 @@ NULL
     padding = p$padding,
     max_shift = p$max_shift
   )
-  # The leaders are drawn after the plot's draw, so point the default-colour
-  # lookup at the plot's theme again (its grey follows a dark theme's ink).
-  old_geom <- .mark_ctx$geom
-  old_ground <- .mark_ctx$geom_ground
-  old_font <- .mark_ctx$text_font
-  on.exit(assign("geom", old_geom, envir = .mark_ctx), add = TRUE)
-  on.exit(assign("geom_ground", old_ground, envir = .mark_ctx), add = TRUE)
-  on.exit(assign("text_font", old_font, envir = .mark_ctx), add = TRUE)
-  .set_geom_ctx(.theme_of(spec))
+  # The leaders are drawn after the plot's draw, so they get a plot context
+  # of their own with the plot's paint (their grey follows a dark theme's
+  # ink).
+  old_ctx <- .ctx_bind(.plot_ctx(ctx, theme = .theme_of(spec)))
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
   .repel_leaders(scene, sol, moved, spec@dpi, spec@height, p$min_seg)
 }
 
@@ -289,10 +284,11 @@ NULL
 # The noted glyph radius and nudge (mm) of each solved label element (rows of
 # `sol`); zero where none was noted.
 .repel_glyph_lookup <- function(sol) {
+  cc <- .ctx_compile()
   n <- nrow(sol)
   out <- list(r = numeric(n), nx = numeric(n), ny = numeric(n))
   for (i in seq_len(n)) {
-    g <- .repel_glyph_ctx[[sol$name[i]]]
+    g <- .ctx_glyph(cc, sol$name[i])
     j <- sol$index[i]
     if (is.null(g) || j > length(g$r)) {
       next

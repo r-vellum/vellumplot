@@ -218,7 +218,7 @@ NULL
   # native -> mm: the aspect-locked panel spans the [-1, 1] square, so radius 1
   # (native) is ~half the shorter page side. Approximate (ignores gutters), which
   # is fine for a fit/hide heuristic.
-  pg <- .mark_ctx$page
+  pg <- .ctx_plot()$layout$page
   page_mm <- if (!is.null(pg)) min(pg) * 25.4 else 6 * 25.4
   nat2mm <- page_mm / 2
 
@@ -309,7 +309,7 @@ NULL
 # native -> mm for the aspect-locked [-1, 1] square panel: radius 1 is ~half the
 # shorter page side. Approximate (ignores gutters), fine for a fit/hide heuristic.
 .hier_nat2mm <- function() {
-  pg <- .mark_ctx$page
+  pg <- .ctx_plot()$layout$page
   page_mm <- if (!is.null(pg)) min(pg) * 25.4 else 6 * 25.4
   page_mm / 2
 }
