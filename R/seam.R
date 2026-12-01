@@ -85,7 +85,7 @@ NULL
 }
 
 # The panel viewport `meta`: the scale descriptors plus, inside a composition,
-# the `cell` id the panel belongs to (see `.comp_cell_id()`).
+# the `cell` id the panel belongs to (its scope's unit, `.scope_unit()`).
 .panel_meta <- function(hsc, vsc, cell = NULL, rt = NULL) {
   meta <- .panel_scales_meta(hsc, vsc)
   if (!is.null(meta) && !is.null(rt)) {
@@ -286,14 +286,20 @@ NULL
 # unnamed; in a composition
 # cell or inset the panel, axis, strip, legend and these frame names carry its
 # scope in front, "cell-2-axis-x-1", "cell-2-plot-background", see
-# `.cell_panel_name()`; VP-222). Leaves three
+# `.scope_name()`; VP-222). Leaves three
 # viewports pushed; the caller pops them after drawing.
 # `skeleton = TRUE` pushes the same grids unnamed and without the background:
 # the frame an inset drawn behind the plot is placed in (VP-127).
-.dp_push_frame <- function(scene, lay, rt, skeleton = FALSE) {
+.dp_push_frame <- function(
+  scene,
+  lay,
+  rt,
+  skeleton = FALSE,
+  scope = .plot_scope()
+) {
   m <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   nm <- function(x) {
-    if (skeleton) NULL else .cell_panel_name(x, .plot_panel_prefix())
+    if (skeleton) NULL else .scope_name(scope, x)
   }
   scene <- vellum::push(
     scene,
@@ -431,7 +437,7 @@ NULL
     pname <- sprintf("panel-%d-%d", p$r, p$c)
     # The viewport name: unique per composition cell and inset (VP-191). Mark
     # keys keep `pname`.
-    vname <- .cell_panel_name(pname, .plot_panel_prefix())
+    vname <- .scope_name(dp$scope, pname)
     # Overlay descriptor (scales + clip flag) for the unclipped boundary-mark
     # sibling, filled per branch below and used by the shared tail.
     this_clip <- panel_clip
@@ -496,7 +502,7 @@ NULL
           # coords (NULL when none is set, leaving the common path untouched).
           mask = .clip_mask(spec@clip, hsc$domain, vsc$domain),
           name = vname,
-          meta = .panel_meta(hsc, vsc, .plot_panel_unit(), rt),
+          meta = .panel_meta(hsc, vsc, .scope_unit(dp$scope), rt),
           # Clip-stable pan group so a host (vellumwidget) can pan/zoom this panel's
           # marks while its clip + the axes stay fixed (axis-aware zoom). Inert for
           # static rendering. This cartesian branch (incl. coord_flip) is pannable;
@@ -1066,17 +1072,21 @@ NULL
 # the panel the mark emitters fit text to (`.mark_ctx$panel_mm`), and the
 # layout is solved on it (tick labels, strips and title bands wrap to its
 # width; legends, strips and tick labels fit its height).
+# `scope` says where the plot sits (`.comp_scope()`, R/scope.R: a lone plot,
+# a composition or table cell, an inset, a plot drawn as a mark); it names
+# every viewport the plot draws and prefixes its mark keys. `collected` holds
+# the keys of the guides its composition collected into the figure legend
+# (VP-152, `.comp_collect_independent()`), which this cell leaves out.
 .draw_plot <- function(
   scene,
   spec,
   frozen_scales = NULL,
   describe = FALSE,
   insets = NULL,
-  page = NULL
+  page = NULL,
+  scope = .scope_root(),
+  collected = NULL
 ) {
-  # The guides a composition collected into its figure legend (VP-152), which
-  # this cell leaves out; read before the spec is rebuilt below.
-  collected <- attr(spec, "vp_collected_keys", exact = TRUE)
   drop_collected <- function(guides) {
     if (!length(collected)) {
       return(guides)
@@ -1098,22 +1108,12 @@ NULL
   ctx <- .mark_ctx_save()
   on.exit(.mark_ctx_restore(ctx), add = TRUE)
   # Interaction context for the mark emitter (single-plot path; the aligned
-  # composition path sets it per cell). See `.set_interaction_ctx`.
-  # (the pending cell id, else the pending inset scope, VP-192; NULL for a
-  # lone plot; both claimed below)
-  .set_interaction_ctx(
-    spec,
-    .comp_cell_ctx$current %||% .comp_cell_ctx$inset_scope
-  )
+  # composition path sets it per cell), and the plot's scope for the drawers
+  # and emitters that read it (`.plot_scope()`). See `.set_interaction_ctx`.
+  .set_interaction_ctx(spec, scope)
   # The theme's default mark colours (`theme(geom = element_geom())`), read by
   # the mark emitters and legend keys through `.geom_paint()`.
   .set_geom_ctx(.theme_of(spec))
-  # The composition cell this plot is drawn as (NULL for a lone plot or an
-  # inset), for per-cell panel names. Restored with the rest of `.mark_ctx`.
-  .mark_ctx$panel_cell <- .comp_cell_take()
-  # An inset's key scope ("cell-2:inset-1", VP-182; NULL otherwise), which
-  # prefixes its mark keys as a cell id does a cell's.
-  .mark_ctx$inset_scope <- .comp_inset_take()
   # Draw-order bands: layers sort by `z` (stable — insertion order within a band).
   # Ordinary marks all sit at z = 0 (unchanged); graph marks fix edges (1) under
   # edge labels (2) under nodes (3) under node labels (4) regardless of pipe order.
@@ -1289,7 +1289,7 @@ NULL
         .overrun_label,
         "",
         flip = flip,
-        cell = !is.null(.mark_ctx$panel_cell)
+        cell = .scope_is_cell(scope)
       )),
       .panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))
     )
@@ -1327,18 +1327,19 @@ NULL
     hscale = hscale,
     vscale = vscale,
     warp_h = warp_h,
-    warp_v = warp_v
+    warp_v = warp_v,
+    scope = scope
   )
 
   if (!is.null(insets)) {
     # insets behind the plot: placed in an unnamed copy of its grid, drawn
     # before anything of the plot itself
-    scene <- .dp_push_frame(scene, lay, rt, skeleton = TRUE)
+    scene <- .dp_push_frame(scene, lay, rt, skeleton = TRUE, scope = scope)
     scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = FALSE)
     scene <- vellum::pop(vellum::pop(vellum::pop(scene)))
   }
 
-  scene <- .dp_push_frame(scene, lay, rt)
+  scene <- .dp_push_frame(scene, lay, rt, scope = scope)
 
   scene <- .dp_draw_panels(scene, dp)
 
@@ -1475,7 +1476,7 @@ NULL
       ins,
       k,
       .inset_span_mm(lay, rt, span, insets$box_mm),
-      scope = insets$scopes[k]
+      scope = insets$scopes[[k]]
     )
     scene <- vellum::pop(scene)
   }
@@ -1582,8 +1583,13 @@ NULL
 
 # The body of the as_vellum_scene() method for a single plot.
 .compile_plot <- function(spec, frozen_scales = NULL) {
+  # the per-plot draw state goes back as it was once the compile ends
+  # (VP-242: `$page` and the plot's scope used to keep the last compile's),
+  # after the text memo closes
+  ctx <- .mark_ctx_save()
   .provenance_reset()
   on.exit(.text_memo_close(), add = TRUE)
+  on.exit(.mark_ctx_restore(ctx), add = TRUE)
   scene <- vellum::vl_scene(
     width = spec@width,
     height = spec@height,
@@ -1691,7 +1697,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   guides,
   rt,
   name = "legend",
-  scope = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
   at <- lay$legend_inside$pos
   just <- lay$legend_inside$just
@@ -1704,7 +1710,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
       col = lay$panel_col[1],
       rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
       colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
-      name = .cell_panel_name("legend-inside-anchor", scope)
+      name = .scope_name(scope, "legend-inside-anchor")
     )
   )
   scene <- vellum::push(

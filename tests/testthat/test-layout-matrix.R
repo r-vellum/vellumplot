@@ -228,18 +228,19 @@ lm_labels <- function(case) {
 # Board items whose current output is known to be wrong in a case. The
 # snapshot keeps today's output, and the case's snapshot names the item, so
 # the stage that fixes it knows which diffs to expect. Some items show in the
-# structure snapshot (VP-244, VP-245, VP-246, VP-254, NEW-1); the others show
-# in the ink (an SVG hash) and in a rendered picture.
+# structure snapshot (VP-245, VP-254); the others show in the ink (an SVG
+# hash) and in a rendered picture.
 #
-# VP-242 (`.mark_ctx` keeps the last compile's state) is not visible in any
-# one case's output; the memo below renders each case once, in order.
+# Fixed by R-16 (the scope value, R/scope.R), whose cases' names changed:
+# VP-244 (nested compositions each collecting a legend both named it
+# "legend"; now "comp-<n>-legend"), VP-246 (the inset wrapper "inset-1" was
+# not scoped by cell; now "cell-<k>-inset-<j>") and VP-257, found here as
+# NEW-1 (a plot drawn as a mark repeated its host's viewport names and keys;
+# now "mark-<m>-..." under its host). VP-242 (`.mark_ctx` keeps the last
+# compile's state) was not visible in any one case's output.
 #
-# NEW-1 and NEW-2 were found while building this matrix and are not on the
-# board yet (see the R-15 PR):
-# * NEW-1: a plot drawn as a mark (`annotate("grob", grob = <PlotSpec>)`)
-#   uses unscoped viewport names ("plot", "panel-1-1", "axis-x-3", ...) that
-#   repeat the host plot's names, and unscoped keys ("<bare>", or "p1-1:l1"
-#   when faceted).
+# NEW-2 was found while building this matrix and is not on the board yet
+# (see the R-15 PR):
 # * NEW-2: in a nested composition whose inner compositions are aligned,
 #   cells with a secondary x axis and long labels neither wrap nor thin
 #   them: the labels overprint in every cell.
@@ -265,19 +266,13 @@ lm_known <- function(case) {
       case$legend == "bottom",
     "VP-240: the independent layout drops cell rows before the figure title" = indep &&
       squeezed,
-    "VP-244: each nested composition names its collected legend 'legend'" = case$legend ==
-      "nested_collect",
     "VP-245: marginals vanish in aligned cells" = case$marginal == "density" &&
       aligned,
-    "VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell" = comp &&
-      has_inset,
     "VP-249: secondary x labels never thin" = case$sec %in%
       c("x", "both") &&
       long,
     "VP-254: a composition carries no lint scales" = comp ||
       case$inset != "none",
-    "NEW-1: a plot drawn as a mark has unscoped viewport names and keys" = case$container ==
-      "as_mark",
     "NEW-2: long labels overprint in nested aligned cells with a secondary x axis" = inner_aligned &&
       case$sec %in% c("x", "both") &&
       long

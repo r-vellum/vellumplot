@@ -3,25 +3,27 @@
 # A slip that changes only a layout constant (M17) shows in the macOS ink
 # hash and the corpus, not in the font-free structure. M07 and M08 patch
 # `.drop_overrun_row()`, where the drop order lives (`.OVERRUN_DROPS` only
-# documents it).
+# documents it). R-16 moved the slips on cell, inset and key scopes (M02, M06,
+# M10, M11, M18, F03) to the scope value (R/scope.R); each models the same
+# slip on the new code.
 M01|aligned cells lose panel meta|R/compile-composition.R|s/meta = if \(linear\) \.panel_meta\(hsc, vsc, cell, rt\),/meta = NULL,/
-M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.plot_panel_unit\(\), rt\),/meta = NULL,/
+M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
 M04|aligned cells not pannable|R/compile-composition.R|s/pannable = linear\n/pannable = FALSE\n/
 M05|graticule skipped everywhere|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/FALSE/
-M06|graticule skipped in composition cells only|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/identical(co\@kind, "sf") \&\& !is.null(co\@graticule) \&\& is.null(.mark_ctx\$panel_cell)/
+M06|graticule skipped in composition cells only|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/identical(co\@kind, "sf") \&\& !is.null(co\@graticule) \&\& !.scope_is_cell(dp\$scope)/
 M07|overrun drop order: x_labels before x_title|R/seam.R|s/(  if \(\n    !\.is_blank\(rt\[\["axis\.title\.x"\]\]\).*?return\(out\("x_title"\)\)\n  \}\n)(  if \(!\.is_blank\(rt\[\["axis\.text\.x"\]\]\).*?return\(out\("x_labels"\)\)\n  \}\n)/$2$1/s
 M08|overrun drop order: title before subtitle|R/seam.R|s/for \(kind in c\("caption", "subtitle", "title"\)\) \{\n    if \(\.has_band\(spec/for (kind in c("caption", "title", "subtitle")) {\n    if (.has_band(spec/
 M09|indep figure bands: subtitle before caption|R/concat.R|s/for \(kind in c\("caption", "subtitle", "title"\)\)/for (kind in c("subtitle", "caption", "title"))/
-M10|cell numbering restarts per 2 cells (nested scope lost)|R/concat.R|s/n <- \(\.comp_cell_ctx\$n %\|\|% 0L\) \+ 1L/n <- ((.comp_cell_ctx\$n %||% 0L) %% 2L) + 1L/
-M11|inset key scope lost|R/concat.R|s/  cur <- \.comp_cell_ctx\$inset_scope\n/  cur <- NULL\n/
+M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
+M11|inset key scope lost|R/concat.R|s/\.draw_plot\(scene, ins\$plot, scope = scope\)/.draw_plot(scene, ins\$plot, scope = .scope_root())/
 M12|tooltip meta dropped|R/compile-marks.R|s/\.mark_ctx\$tooltip <- if \(ok\) L\$meta\$tooltip else NULL/.mark_ctx\$tooltip <- NULL/
 M13|legend swatch loses legend_for/tooltip meta|R/compile-guides.R|s/swatch\@meta <- list\(list\(legend_for = key, tooltip = \.label_text\(label\)\)\)/swatch\@meta <- list(list())/
 M14|indep figure subtitle not drawn (space kept)|R/concat.R|s/  scene <- \.draw_figure_bands\(scene, comp, glo, rt0\)\n/  glo\$figsubtitle_row <- NA\n  scene <- .draw_figure_bands(scene, comp, glo, rt0)\n/
 M15|single-plot lint scales dropped|R/seam.R|s/attr\(scene, "vellumplot_lint_scales"\) <- \.lint_scales_summary\(/attr(scene, "vellumplot_lint_scales_x") <- .lint_scales_summary(/
 M16|animation series keys lost|R/compile-marks.R|s/\.mark_ctx\$anim_series <- ak\$series/.mark_ctx\$anim_series <- NULL/
 M17|x-label wrap cap 0.5 -> 0.6|R/compile-layout.R|s/\.X_WRAP_MAX_SHARE <- 0\.5/.X_WRAP_MAX_SHARE <- 0.6/
-M18|inset wrapper renamed|R/seam.R R/concat.R R/compile-composition.R|s/"inset-"/"insetx-"/g
+M18|inset wrapper renamed|R/concat.R|s/name = \.scope_name\(scope\)\n/name = sub("inset-", "insetx-", .scope_name(scope), fixed = TRUE)\n/
 M19|bottom legend drawn on top|R/compile-layout.R|s/"inside" else rt\[\["legend\.position"\]\]/"inside" else sub("^bottom\$", "top", rt[["legend.position"]])/
 F01|aligned collected legend on a bottom row not drawn|R/compile-composition.R|s/if \(collect && length\(glo\$figguides\) && !is\.na\(glo\$figlegend_row\)\)/if (FALSE)/
-F03|inset scope off by one (first cell = n, not n+1)|R/concat.R|s/first <- \.comp_cell_id\(\(\.comp_cell_ctx\$n %\|\|% 0L\) \+ 1L\)/first <- .comp_cell_id(max(1L, .comp_cell_ctx\$n %||% 0L))/
+F03|inset scope off by one (first cell = n, not n+1)|R/scope.R|s/first <- sprintf\("cell-%d", st\$cells \+ 1L\)/first <- sprintf("cell-%d", max(1L, st\$cells))/

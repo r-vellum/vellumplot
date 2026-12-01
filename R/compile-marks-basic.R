@@ -525,7 +525,20 @@ NULL
         height = vellum::vl_unit(h_mm, "mm")
       )
     )
-    scene <- if (is_plot) .draw_plot(scene, g) else vellum::draw(scene, g)
+    if (is_plot) {
+      # its own scope under its host's, "mark-<m>" numbered in draw order
+      # within the host, so its names and keys do not repeat the host's
+      # (VP-257, R/scope.R)
+      m <- (.mark_ctx$mark_plots %||% 0L) + 1L
+      .mark_ctx$mark_plots <- m
+      scene <- .draw_plot(
+        scene,
+        g,
+        scope = .scope_child(.plot_scope(), paste0("mark-", m))
+      )
+    } else {
+      scene <- vellum::draw(scene, g)
+    }
     scene <- vellum::pop(scene)
   }
   scene

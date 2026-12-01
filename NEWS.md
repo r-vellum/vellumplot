@@ -109,6 +109,31 @@
   sparkline's mark keys carry the cell too (`"cell-2:k1"`, was `"k1"`), so
   two rows no longer give the same keys (VP-220).
 
+* An `inset()`'s viewport is now named by its scope, `"cell-<k>-inset-<j>"`
+  (`"cell-1-inset-1"` for an inset over one plot), like the inset's own
+  panels (`"cell-<k>-inset-<j>-panel-1-1"`). It was `"inset-<k>"`, so
+  `hconcat(inset(p, q), inset(r, q))` drew two `"inset-1"` viewports. Code
+  that finds an inset by name (`vellum::node_names()`,
+  `vellum::why_size(scene, "inset-1")`) must use the new name (VP-246).
+
+* A nested composition that collects its own legend (when the composition
+  around it keeps its guides) now names it `"comp-<n>-legend"`, `<n>`
+  numbering the nested compositions depth first across the figure. Both
+  inner compositions of
+  `hconcat(vconcat(p, q, guides = "collect"), vconcat(r, p, guides = "collect"), guides = "keep")`
+  named theirs `"legend"`. The top-level composition's collected legend
+  keeps the name `"legend"` (VP-244).
+
+* A plot drawn as a mark (`annotate("grob", grob = <plot>)`) now names its
+  viewports and keys its marks under its host: `"mark-<m>-plot"`,
+  `"mark-<m>-panel-1-1"`, `"mark-<m>-legend"` and keys `"mark-<m>:..."` in a
+  lone plot, `"cell-<k>-mark-<m>-panel-1-1"` and `"cell-<k>:mark-<m>:..."`
+  in a composition cell, `<m>` counting the plots drawn as marks in the
+  host. It used the host's own names (`"plot"`, `"panel-1-1"`, `"axis-x-3"`,
+  `"legend"`), so the two collided, and its keys were not scoped. Its panel
+  also carries its scope as `cell` (`"mark-1"`), and its marks the unscoped
+  key as their `join`, as an inset's do (VP-257).
+
 ## New features
 
 * `scale_size()`, `scale_size_area()`, `scale_radius()`, `scale_alpha()` and
@@ -137,6 +162,12 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* Compiling a plot, composition or table no longer leaves its per-plot draw
+  state behind: the page size, the plot's name scope and the rest went back
+  to what they were before the compile, where they kept the last compile's
+  values and code reading them afterwards depended on what ran before
+  (VP-242).
 
 * `weight` is now respected by `mark_histogram()`, `mark_freqpoly()`,
   `mark_bar()`'s count and `mark_density()`, as in ggplot2: each row counts
@@ -770,6 +801,17 @@
   with main scene by scene. `tools/layout-mutations.R` checks that typical
   refactor slips fail the matrix. `tools/README.md` says how to use them
   (R-15).
+
+* Internal: one scope value names every viewport and key prefix. The caller
+  that places a plot (a composition, a table, an inset, a plot drawn as a
+  mark) builds its scope and passes it to `.draw_plot()`, `.plan_plot()`,
+  `.draw_subplot_aligned()` and the composition drawers, and
+  `.scope_name()` derives every name from it (R/scope.R documents the
+  scheme). The cell counter and the inset hand-over globals are gone, and
+  what a composition decides for its children (collected legend keys, a
+  nested composition giving its legend up, margins trimmed next to a figure
+  band) is passed to their draw calls instead of riding on the specs as
+  `vp_*` attributes (R-16).
 
 # vellumplot 0.25.1
 

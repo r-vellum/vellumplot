@@ -57,8 +57,9 @@ NULL
 
 # Front half of .draw_plot(): everything needed to measure and place a plot,
 # without drawing. Returns the resolved theme, built panels, guide list, coord
-# flags and the per-plot layout (which carries the measured gutter sizes).
-.plan_plot <- function(spec) {
+# flags and the per-plot layout (which carries the measured gutter sizes),
+# and the plot's `scope` (`.comp_scope()`), which names what it draws.
+.plan_plot <- function(spec, scope = .scope_root()) {
   spec <- .settle_constants(spec)
   rt <- .resolve_theme(.theme_of(spec))
   # keyed legend swatches for an interactive cell, as `.draw_plot()` sets
@@ -78,6 +79,7 @@ NULL
   lay <- .build_layout(built, guides, spec@labels, rt, flip, co)
   list(
     spec = spec,
+    scope = scope,
     rt = rt,
     built = built,
     guides = guides,
@@ -85,6 +87,14 @@ NULL
     flip = flip,
     lay = lay
   )
+}
+
+# The plans of an aligned composition's cells (`.plan_plot()`), each with its
+# cell's scope from the composition's `scope` (`.comp_scope()`).
+.comp_plans <- function(comp, scope = NULL) {
+  lapply(seq_along(comp@plots), function(i) {
+    .plan_plot(comp@plots[[i]], scope$plots[[i]] %||% .scope_root())
+  })
 }
 
 # Max of vellum units (`max()` is unreliable on units; pairwise `>` works, even
@@ -196,8 +206,10 @@ NULL
 
 # Build the shared figure grid: width/height track vectors plus, for each
 # sub-plot, the global track indices its pieces draw into (`map`). Also returns
-# the collected guide list and the figure-band row indices.
-.composition_grid <- function(plans, comp, collect, rt0) {
+# the collected guide list and the figure-band row indices. `up`: the
+# composition's parent collected its legend (its placement's `up`,
+# `.comp_place()`), so it lays out none of its own.
+.composition_grid <- function(plans, comp, collect, rt0, up = FALSE) {
   nr <- as.integer(comp@nrow)
   nc <- as.integer(comp@ncol)
   bands <- lapply(plans, .plot_bands, collect = collect)
@@ -271,9 +283,9 @@ NULL
   # The collected legend goes where the composition theme's `legend.position`
   # puts it, as patchwork's does: a column left / right of the cells, or a row
   # above / below them; "none" drops it (VP-62).
-  # A nested composition whose parent collects its legend (`vp_collect_up`,
-  # VP-194) draws none: its cells still leave their legends out.
-  up <- isTRUE(attr(comp, "vp_collect_up"))
+  # A nested composition whose parent collects its legend (`up`, VP-194)
+  # draws none: its cells still leave their legends out.
+  up <- isTRUE(up)
   figguides <- if (collect && !up) .pool_guides(plans) else list()
   figside <- .fig_legend_side(rt0)
   if (identical(figside, "none")) {
@@ -503,12 +515,15 @@ NULL
 }
 
 # Draw one sub-plot's panel + axes + titles into the shared grid cells.
+# `scope` is the cell's scope (`.comp_scope()`), which names its viewports and
+# prefixes its mark keys.
 .draw_subplot_aligned <- function(
   scene,
   plan,
   gm,
   collect,
-  panel_mm = NULL
+  panel_mm = NULL,
+  scope = plan$scope
 ) {
   built <- plan$built
   rt <- plan$rt
@@ -539,7 +554,7 @@ NULL
   # panel: background + marks. Named per cell and, like a single plot's cartesian
   # panel, carrying the scale descriptors + a clip-stable pan group, so a host can
   # map its pixels to data and zoom it on its own (axis-aware zoom, bind_scale()).
-  cell <- .comp_cell_take()
+  cell <- .scope_unit(scope)
   co_g <- .coord_of(plan$spec)
   linear <- !identical(co_g@kind, "trans")
   scene <- vellum::push(
@@ -550,7 +565,7 @@ NULL
       xscale = hsc$domain,
       yscale = vsc$domain,
       clip = TRUE,
-      name = .cell_panel_name("panel-1-1", cell),
+      name = .scope_name(scope, "panel-1-1"),
       meta = if (linear) .panel_meta(hsc, vsc, cell, rt),
       pannable = linear
     )
@@ -577,7 +592,7 @@ NULL
   # Per-cell interaction context (the aligned path does not go through
   # `.draw_plot`): a cell declaring an interaction keys its marks, and a cell with
   # a `filter_by()` tags its elements so a host scopes the filter to this view.
-  .set_interaction_ctx(plan$spec, cell)
+  .set_interaction_ctx(plan$spec, scope)
   .mark_ctx$panel_mm <- panel_mm
   # ... and its theme's default mark colours, for its marks and own legend.
   .set_geom_ctx(.theme_of(plan$spec))
@@ -591,7 +606,7 @@ NULL
     vsc,
     rt,
     keep = plan$lay$y_keep,
-    cell = cell
+    scope = scope
   )
   scene <- .draw_x_axis(
     scene,
@@ -601,7 +616,7 @@ NULL
     rt,
     plan$lay$xwrap_mm %||% NA_real_,
     keep = plan$lay$x_keep,
-    cell = cell
+    scope = scope
   )
   # Secondary axes on the opposite edges, in the tracks the shared grid gave
   # them (VP-199). Like a single plot's, they keep the plain guide.
@@ -612,7 +627,7 @@ NULL
       gm$y2labels_col,
       vsc$sec,
       rt,
-      cell = cell
+      scope = scope
     )
   }
   if (!is.null(hsc$sec) && !is.na(gm$x2labels_row)) {
@@ -623,7 +638,7 @@ NULL
       hsc$sec,
       rt,
       plan$lay$x2wrap_mm %||% NA_real_,
-      cell = cell
+      scope = scope
     )
   }
   # Axis names are scoped by the cell like its panel (VP-204).
@@ -633,7 +648,7 @@ NULL
     gm$ytitle_col,
     vsc$name,
     rt,
-    cell = cell
+    scope = scope
   )
   scene <- .draw_x_title(
     scene,
@@ -641,7 +656,7 @@ NULL
     gm$panel_col,
     hsc$name,
     rt,
-    cell = cell
+    scope = scope
   )
   if (!is.null(vsc$sec) && !is.na(gm$y2title_col)) {
     scene <- .draw_y_title_sec(
@@ -650,7 +665,7 @@ NULL
       gm$y2title_col,
       vsc$sec$name,
       rt,
-      cell = cell
+      scope = scope
     )
   }
   if (!is.null(hsc$sec) && !is.na(gm$x2title_row)) {
@@ -660,7 +675,7 @@ NULL
       gm$panel_col,
       hsc$sec$name,
       rt,
-      cell = cell
+      scope = scope
     )
   }
   scene <- .draw_subplot_bands(scene, plan, gm)
@@ -690,7 +705,7 @@ NULL
       lg$inside,
       rt,
       name = vp_name("inside"),
-      scope = cell
+      scope = scope
     )
   }
   if (!collect) {
@@ -708,7 +723,7 @@ NULL
         rt,
         orient = if (vertical) "vertical" else "horizontal",
         name = vp_name(sd),
-        scope = cell
+        scope = scope
       )
     }
   }
@@ -797,12 +812,21 @@ NULL
 # shared grid, draw figure bands, the collected legend, then each sub-plot.
 # `page` is the (width, height) in inches of the box it is drawn into: the
 # figure's for the top-level composition, its cell's for a nested one (VP-195);
-# NULL when that is unknown.
-.draw_composition <- function(scene, comp, page = NULL) {
+# NULL when that is unknown. `scope` is the composition's scope
+# (`.comp_scope()`), which names its cells and its collected legend; `place`
+# its placement in its parent (`.comp_place()`), NULL at the top level.
+.draw_composition <- function(
+  scene,
+  comp,
+  page = NULL,
+  scope = .comp_scope(comp),
+  place = NULL
+) {
   collect <- identical(comp@guides, "collect")
+  up <- isTRUE(place$up)
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`)
-  plans <- attr(comp, "vp_plans") %||% lapply(comp@plots, .plan_plot)
+  plans <- place$plans %||% .comp_plans(comp, scope)
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
   # gap, tags) honours a theme set on the composition (compose_annotation(theme=)),
   # else the first themed sub-plot's (see `.comp_figure_theme()`). Sub-plots
@@ -816,7 +840,7 @@ NULL
     function(pl) .spec_interactive(pl$spec),
     NA
   ))
-  glo <- .composition_grid(plans, comp, collect, rt0)
+  glo <- .composition_grid(plans, comp, collect, rt0, up)
   # Default mark colours: each cell sets its own theme's; the collected legend
   # keys take the composition theme's, else the first sub-plot's. Put the
   # caller's back afterwards (a composition can be drawn inside a plot).
@@ -824,6 +848,9 @@ NULL
   old_ground <- .mark_ctx$geom_ground
   on.exit(assign("geom", old_geom, envir = .mark_ctx), add = TRUE)
   on.exit(assign("geom_ground", old_ground, envir = .mark_ctx), add = TRUE)
+  # (and the caller's plot scope, which each cell sets for its own marks)
+  old_scope <- .mark_ctx$scope
+  on.exit(assign("scope", old_scope, envir = .mark_ctx), add = TRUE)
   .set_geom_ctx(
     if (!is.null(.theme_geom(comp@theme))) {
       comp@theme
@@ -837,7 +864,7 @@ NULL
   # top edge and the last column's the right edge (VP-50).
   m <- rep_len(rt0[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   # nested next to its parent's figure band: no margin on that side (VP-168)
-  m <- .comp_apply_band_trim(m, comp)
+  m <- .comp_apply_band_trim(m, place$trim)
   # End tick labels of the cells on the figure's edge get the room the margin
   # and the tracks outside them cannot give, as a single plot's do (VP-138,
   # VP-140): the spacer widens the margin frame, so no grid index moves.
@@ -864,7 +891,7 @@ NULL
         before <- wraps()
         plans <<- .comp_wrap_x(plans, glo, mm, page, enabled = wrap_x)
         if (before || wraps()) {
-          glo <<- .composition_grid(plans, comp, collect, rt0)
+          glo <<- .composition_grid(plans, comp, collect, rt0, up)
         }
       }
       rewrap(m)
@@ -892,7 +919,7 @@ NULL
       comp <- d$comp
       plans <- d$plans
       dropped <- c(dropped, d$dropped)
-      glo <- .composition_grid(plans, comp, collect, rt0)
+      glo <- .composition_grid(plans, comp, collect, rt0, up)
     }
     .overrun_report(dropped, short)
     # Tick labels of a cell squeezed too small for them thin, as a single
@@ -934,7 +961,7 @@ NULL
       glo$figguides,
       rt0,
       orient = "vertical",
-      scope = NULL
+      scope = scope
     )
   }
   if (collect && length(glo$figguides) && !is.na(glo$figlegend_row)) {
@@ -949,7 +976,7 @@ NULL
       glo$figguides,
       rt0,
       orient = "horizontal",
-      scope = NULL
+      scope = scope
     )
   }
   # Each cell's panel mm size on the page, for emitters that fit text to it
@@ -980,13 +1007,13 @@ NULL
     if (all(out > 0)) out
   }
   for (i in seq_along(plans)) {
-    .comp_cell_next()
     scene <- .draw_subplot_aligned(
       scene,
       plans[[i]],
       glo$map[[i]],
       collect,
-      panel_mm = cell_panel_mm(i)
+      panel_mm = cell_panel_mm(i),
+      scope = scope$plots[[i]] %||% .scope_root()
     )
   }
   for (i in seq_along(glo$tags)) {

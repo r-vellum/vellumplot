@@ -609,7 +609,7 @@ NULL
 
 # One axis's tick labels and line, in viewport "axis-y-<row>" / "axis-x-<col>"
 # (secondary: "axis-y2-<row>" / "axis-x2-<col>"; `row` / `col` are layout
-# tracks), scoped by `cell` (VP-204). `free = TRUE` -- a free facet scale,
+# tracks), scoped by the plot's `scope` (`.scope_name()`, VP-204). `free = TRUE` -- a free facet scale,
 # drawn per panel -- names it by both tracks, "axis-y-<row>-<col>" /
 # "axis-x-<row>-<col>", since the panels of one layout row (column) each draw
 # their own y (x) axis there and would otherwise share a name (VP-221).
@@ -623,7 +623,7 @@ NULL
   sec = FALSE,
   wrap_mm = NA_real_,
   keep = NULL,
-  cell = .plot_panel_prefix(),
+  scope = .plot_scope(),
   free = FALSE
 ) {
   # A secondary axis keeps the plain guide; the primary one honours its
@@ -685,14 +685,14 @@ NULL
       row = row,
       col = col,
       yscale = sc$domain,
-      name = .cell_panel_name(geom$nm, cell)
+      name = .scope_name(scope, geom$nm)
     )
   } else {
     vellum::vl_viewport(
       row = row,
       col = col,
       xscale = sc$domain,
-      name = .cell_panel_name(geom$nm, cell)
+      name = .scope_name(scope, geom$nm)
     )
   }
   scene <- vellum::push(scene, vp)
@@ -860,7 +860,7 @@ NULL
   y_sc,
   rt,
   keep = NULL,
-  cell = .plot_panel_prefix(),
+  scope = .plot_scope(),
   free = FALSE
 ) {
   .draw_axis(
@@ -871,7 +871,7 @@ NULL
     rt,
     "y",
     keep = keep,
-    cell = cell,
+    scope = scope,
     free = free
   )
 }
@@ -888,7 +888,7 @@ NULL
   rt,
   wrap_mm = NA_real_,
   keep = NULL,
-  cell = .plot_panel_prefix(),
+  scope = .plot_scope(),
   free = FALSE
 ) {
   .draw_axis(
@@ -900,7 +900,7 @@ NULL
     "x",
     wrap_mm = wrap_mm,
     keep = keep,
-    cell = cell,
+    scope = scope,
     free = free
   )
 }
@@ -920,7 +920,7 @@ NULL
   wrap_mm = NA_real_
 ) {
   # Scoped by composition cell and inset like the panels (VP-204).
-  name <- .cell_panel_name(name, .plot_panel_prefix())
+  name <- .scope_name(.plot_scope(), name)
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
@@ -1019,16 +1019,16 @@ NULL
   axis,
   sec = FALSE,
   span = 1,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.title.y" else "axis.title.x"]]
   if (.is_blank(el) || (sec && is.null(name))) {
     return(scene)
   }
-  vp_name <- .cell_panel_name(
-    paste0("axis-title-", axis, if (sec) "2" else ""),
-    cell
+  vp_name <- .scope_name(
+    scope,
+    paste0("axis-title-", axis, if (sec) "2" else "")
   )
   rot <- if (!is_y) {
     0
@@ -1057,9 +1057,18 @@ NULL
   name,
   rt,
   rowspan = 1,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
-  .draw_axis_title(scene, row, col, name, rt, "y", span = rowspan, cell = cell)
+  .draw_axis_title(
+    scene,
+    row,
+    col,
+    name,
+    rt,
+    "y",
+    span = rowspan,
+    scope = scope
+  )
 }
 
 .draw_x_title <- function(
@@ -1069,24 +1078,33 @@ NULL
   name,
   rt,
   colspan = 1,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
-  .draw_axis_title(scene, row, col, name, rt, "x", span = colspan, cell = cell)
+  .draw_axis_title(
+    scene,
+    row,
+    col,
+    name,
+    rt,
+    "x",
+    span = colspan,
+    scope = scope
+  )
 }
 
 # Secondary y-axis: mirror of `.draw_y_axis` on the RIGHT gutter. The axis line
-# sits on the panel-adjacent (left) edge and labels are left-justified. `cell`
-# scopes its viewport name as the primary axis's (an aligned composition
-# cell's, VP-199).
+# sits on the panel-adjacent (left) edge and labels are left-justified.
+# `scope` scopes its viewport name as the primary axis's (an aligned
+# composition cell's, VP-199).
 .draw_y_axis_sec <- function(
   scene,
   row,
   col,
   y_sc,
   rt,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
-  .draw_axis(scene, row, col, y_sc, rt, "y", sec = TRUE, cell = cell)
+  .draw_axis(scene, row, col, y_sc, rt, "y", sec = TRUE, scope = scope)
 }
 
 # Secondary x-axis: mirror of `.draw_x_axis` on the TOP gutter. The axis line
@@ -1099,7 +1117,7 @@ NULL
   x_sc,
   rt,
   wrap_mm = NA_real_,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
   .draw_axis(
     scene,
@@ -1110,7 +1128,7 @@ NULL
     "x",
     sec = TRUE,
     wrap_mm = wrap_mm,
-    cell = cell
+    scope = scope
   )
 }
 
@@ -1121,7 +1139,7 @@ NULL
   name,
   rt,
   rowspan = 1,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
   .draw_axis_title(
     scene,
@@ -1132,7 +1150,7 @@ NULL
     "y",
     sec = TRUE,
     span = rowspan,
-    cell = cell
+    scope = scope
   )
 }
 
@@ -1143,7 +1161,7 @@ NULL
   name,
   rt,
   colspan = 1,
-  cell = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
   .draw_axis_title(
     scene,
@@ -1154,7 +1172,7 @@ NULL
     "x",
     sec = TRUE,
     span = colspan,
-    cell = cell
+    scope = scope
   )
 }
 
@@ -3385,7 +3403,8 @@ NULL
 # cell. Each guide is drawn to its own measured extent, so spacing is uniform and
 # resize-stable regardless of how many guides share the legend. The viewport
 # is `name`, scoped by the plot's composition cell or inset (`scope`, "cell-2"
-# -> "cell-2-legend"; VP-222); a figure-level legend passes `scope = NULL`.
+# -> "cell-2-legend"; VP-222); a figure-level legend passes its composition's
+# scope ("legend" at the top level, "comp-2-legend" nested, VP-244).
 .draw_legends <- function(
   scene,
   cell,
@@ -3395,7 +3414,7 @@ NULL
   avail_h = Inf,
   name = "legend",
   just = 0.5,
-  scope = .plot_panel_prefix()
+  scope = .plot_scope()
 ) {
   scene <- vellum::push(
     scene,
@@ -3404,7 +3423,7 @@ NULL
       col = cell$col,
       rowspan = cell$rowspan %||% 1,
       colspan = cell$colspan %||% 1,
-      name = .cell_panel_name(name, scope)
+      name = .scope_name(scope, name)
     )
   )
   lb <- rt[["legend.background"]]
