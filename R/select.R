@@ -746,7 +746,7 @@ interaction_model.default <- function(x) {
 # `cell` is the composition cell id ("cell-<k>", an inset's scope
 # "cell-<k>:inset-<j>", NULL for a lone plot): it scopes
 # a bind to the panels of its own cell (the host matches it against each panel's
-# `cell`, see `.comp_cell_id()`), and records which cells register a selection.
+# `cell`, see `.comp_scope()`), and records which cells register a selection.
 .plot_interaction_parts <- function(plot, cell = NULL, shared_cells = NULL) {
   sels <- lapply(plot@selections, .selection_record)
   if (!is.null(cell)) {
@@ -965,42 +965,14 @@ interaction_model.default <- function(x) {
 }
 
 # Every plot of a composition a host addresses on its own, in compile order:
-# its leaf cells, with their cell ids ("cell-<k>", `.comp_cell_id()`), and its
-# inset plots, with their scopes ("cell-<k>:inset-<j>"). A list of
-# `list(plot, id)`. Mirrors the compiler's walk: a composition scopes its
-# insets as it is entered (`.comp_inset_scopes()`), against the next cell to
-# be numbered, then numbers its cells in order, nested compositions depth
-# first. (An aligned composition has no insets, so its order is the same.)
+# its leaf cells, with their cell ids ("cell-<k>"), and its inset plots, with
+# their scopes ("cell-<k>:inset-<j>"). A list of `list(plot, id)`. Read off
+# the scopes the compiler draws them with (`.comp_scope()`), so the ids are
+# the ones their panels and marks carry.
 .composition_units <- function(comp) {
-  st <- new.env(parent = emptyenv())
-  st$n <- 0L
-  st$used <- integer(0)
-  st$out <- list()
-  walk <- function(cp) {
-    insets <- list()
-    if (length(cp@insets)) {
-      first <- .comp_cell_id(st$n + 1L)
-      j0 <- if (first %in% names(st$used)) st$used[[first]] else 0L
-      st$used[[first]] <- j0 + length(cp@insets)
-      ids <- paste0(first, ":inset-", j0 + seq_along(cp@insets))
-      insets <- Map(
-        function(ins, id) list(plot = ins$plot, id = id),
-        cp@insets,
-        ids
-      )
-    }
-    for (p in cp@plots) {
-      if (S7::S7_inherits(p, PlotComposition)) {
-        walk(p)
-      } else if (S7::S7_inherits(p, PlotSpec)) {
-        st$n <- st$n + 1L
-        st$out <- c(st$out, list(list(plot = p, id = .comp_cell_id(st$n))))
-      }
-    }
-    st$out <- c(st$out, unname(insets))
-  }
-  walk(comp)
-  st$out
+  lapply(.scope_units(comp, .comp_scope(comp)), function(u) {
+    list(plot = u$plot, id = .scope_unit(u$scope))
+  })
 }
 
 # Flatten a (possibly nested) composition to its leaf PlotSpecs.

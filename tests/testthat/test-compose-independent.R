@@ -157,8 +157,8 @@ test_that("legends inside a panel or beside each facet panel stay put (VP-152)",
   )
   expect_length(col$figguides, 1L)
   # the faceted cell gives up nothing; the plain one its colour legend
-  expect_null(attr(col$comp@plots[[1]], "vp_collected_keys"))
-  expect_length(attr(col$comp@plots[[2]], "vp_collected_keys"), 1L)
+  expect_null(vellumplot:::.place_cell(col$place, 1L))
+  expect_length(vellumplot:::.place_cell(col$place, 2L)$collected, 1L)
 })
 
 test_that("a cell with inside and outside legends gives up only the outside ones (VP-152)", {
@@ -273,7 +273,7 @@ test_that("a single-plot composition keeps its legend in its cell (VP-152)", {
     vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   )
   expect_length(col$figguides, 0L)
-  expect_identical(col$comp, comp)
+  expect_length(Filter(Negate(is.null), col$place$cells), 0L)
 })
 
 test_that("the collected legend sits as far from the cells in both layouts (VP-183)", {
@@ -431,9 +431,9 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
     1L
   )
   up <- vellumplot:::.comp_collect_up(inset(pc, ps))
-  expect_true(isTRUE(attr(up$comp, "vp_collect_up")))
+  expect_true(up$place$up)
   expect_length(up$guides, 1L)
-  expect_gt(length(attr(up$comp@plots[[1]], "vp_collected_keys")), 0L)
+  expect_gt(length(vellumplot:::.place_cell(up$place, 1L)$collected), 0L)
   # an outer composition keeping its guides leaves it its legend
   expect_equal(
     titles(vconcat(
@@ -449,16 +449,21 @@ test_that("a collected nested composition is planned once (VP-194)", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   # aligned: the plans made to pool its legend are kept for drawing it
   up <- vellumplot:::.comp_collect_up(hconcat(pc, pc))
-  expect_true(isTRUE(attr(up$comp, "vp_collect_up")))
-  expect_length(attr(up$comp, "vp_plans"), 2L)
-  # independent: its cells are marked once; drawing it collects nothing more
-  up <- vellumplot:::.comp_collect_up(hconcat(pc, pc |> facet_wrap(~am)))
+  expect_true(up$place$up)
+  expect_length(up$place$plans, 2L)
+  # independent: its cells are placed once; drawing it collects nothing more
+  comp <- hconcat(pc, pc |> facet_wrap(~am))
+  up <- vellumplot:::.comp_collect_up(comp)
   expect_true(all(vapply(
-    up$comp@plots,
-    function(p) length(attr(p, "vp_collected_keys")) > 0L,
+    seq_along(comp@plots),
+    function(i) length(vellumplot:::.place_cell(up$place, i)$collected) > 0L,
     NA
   )))
-  again <- vellumplot:::.comp_collect_independent(up$comp, list())
-  expect_identical(again$comp, up$comp)
+  again <- vellumplot:::.comp_collect_independent(
+    comp,
+    list(),
+    place = up$place
+  )
+  expect_identical(again$place, up$place)
   expect_length(again$figguides, 0L)
 })

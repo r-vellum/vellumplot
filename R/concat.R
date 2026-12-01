@@ -426,22 +426,23 @@ area <- function(t, l, b = t, r = l) {
 #'   right edge, one in the top half its top edge), so its background and
 #'   border hug the panel rather than framing empty bands.
 #'
-#'   Each inset's viewport is named `"inset-<k>"` (the k-th inset of the
-#'   composition), so it can be found with [vellum::node_names()].
+#'   Each inset has a scope, `"cell-<n>:inset-<j>"`, where `cell-<n>` is the
+#'   composition's first cell (the base plot's, for an inset over one plot)
+#'   and `<j>` counts the insets scoped to that cell, in the order the
+#'   compositions are entered (in `inset(hconcat(inset(a, x), b), y)`, `y`
+#'   is `inset-1` and `x` `inset-2`). Its viewport is named by the scope,
+#'   `"cell-<n>-inset-<j>"` (`"cell-1-inset-1"` for an inset over one plot),
+#'   so it can be found with [vellum::node_names()] and stays unique when
+#'   several cells carry insets.
 #'
 #'   An interactive inset's mark keys start with its scope,
-#'   `"cell-<n>:inset-<j>:"`, where `cell-<n>` is the composition's first cell
-#'   (the base plot's, for an inset over one plot) and `<j>` counts the insets
-#'   scoped to that cell, so the keys stay unique when several cells carry
-#'   insets. `<j>` usually matches the viewport index `<k>`, except when an
-#'   enclosing composition with the same first cell numbered its insets first
-#'   (as in `inset(hconcat(inset(a, x), b), y)`, where `y` is `inset-1` and
-#'   `x` `inset-2`). Its marks also carry the unprefixed key as their
-#'   cross-view `join`, as composition cells do. Its panels are named with
-#'   the same scope (`"cell-2-inset-1-panel-1-1"`) and carry it as their
-#'   `cell` (`"cell-2:inset-1"`), so a host can tell two insets' panels
-#'   apart. A selection declared on the inset plot is registered on that
-#'   scope in the composition's [interaction_model()].
+#'   `"cell-<n>:inset-<j>:"`, so the keys stay unique too. Its marks also
+#'   carry the unprefixed key as their cross-view `join`, as composition
+#'   cells do. Its panels are named with the same scope
+#'   (`"cell-2-inset-1-panel-1-1"`) and carry it as their `cell`
+#'   (`"cell-2:inset-1"`), so a host can tell two insets' panels apart. A
+#'   selection declared on the inset plot is registered on that scope in the
+#'   composition's [interaction_model()].
 #' @return A `PlotComposition`.
 #' @examples
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -683,112 +684,31 @@ compose_annotation <- function(
 # on a regular grid). Anything it can't align yet (faceted/polar sub-plots) falls
 # back to the independent per-cell layout.
 # --- composition cell ids ----------------------------------------------------
-# Every leaf plot of a composition is a *cell*, numbered depth-first in the order
-# `.composition_leaf_plots()` walks them ("cell-1", "cell-2", ...; spacers and
-# insets are not cells). The compiler prefixes each cell's panel viewport names
-# with its id and records it in the panel `meta` (`cell`), so the panels stay
-# unique across the figure and a host (vellumwidget) can tell which cell a panel
-# belongs to -- e.g. to zoom the detail cell a `bind_scale()` names. The
-# interaction model tags binds/selections with the same ids.
-.comp_cell_ctx <- new.env(parent = emptyenv())
-
-.comp_cell_id <- function(k) sprintf("cell-%d", k)
-
-# Advance to the next cell; the next panel draw claims it (`.comp_cell_take()`).
-.comp_cell_next <- function() {
-  n <- (.comp_cell_ctx$n %||% 0L) + 1L
-  .comp_cell_ctx$n <- n
-  .comp_cell_ctx$current <- .comp_cell_id(n)
-  invisible(.comp_cell_ctx$current)
-}
-
-# Claim the pending cell id (NULL outside a composition). Claiming clears it, so
-# a plot drawn *inside* a cell's marks (an inset grob) is not mistaken for it.
-.comp_cell_take <- function() {
-  cur <- .comp_cell_ctx$current
-  .comp_cell_ctx$current <- NULL
-  cur
-}
-
-.comp_cell_reset <- function() {
-  .comp_cell_ctx$n <- 0L
-  .comp_cell_ctx$current <- NULL
-  .comp_cell_ctx$shared_cond_tags <- NULL
-  .comp_cell_ctx$inset_used <- NULL
-  .comp_cell_ctx$inset_scope <- NULL
-}
-
-# --- inset key scopes (VP-182) ---------------------------------------------
-# An inset plot is not a cell, so its panels are named like a lone plot's and
-# its mark keys ("p1-1:l1:3") repeated from inset to inset: two cells each
-# carrying an inset gave the same keys twice, and a host matching keys on
-# `cell-` missed them. So each inset gets a scope that prefixes its mark keys,
-# "<cell>:inset-<j>" ("cell-2:inset-1"): <cell> is the first cell of the
-# composition the inset belongs to (its base plot's, for an `inset()` of one
-# plot), <j> counts the insets scoped to that cell, in the composition's
-# order -- so it matches the inset's viewport name ("inset-<j>") unless an
-# enclosing composition sharing that first cell numbered some first. Set on
-# the composition as attribute `vp_inset_scopes`, one per inset.
-.comp_inset_scopes <- function(comp) {
-  n <- length(comp@insets)
-  if (!n) {
-    return(comp)
-  }
-  first <- .comp_cell_id((.comp_cell_ctx$n %||% 0L) + 1L)
-  used <- .comp_cell_ctx$inset_used %||% integer(0)
-  j0 <- if (first %in% names(used)) used[[first]] else 0L
-  used[[first]] <- j0 + n
-  .comp_cell_ctx$inset_used <- used
-  attr(comp, "vp_inset_scopes") <- paste0(first, ":inset-", j0 + seq_len(n))
-  comp
-}
-
-# Claim the pending inset scope (NULL unless an inset is being drawn), as
-# `.comp_cell_take()` claims a cell: a plot drawn inside the inset's marks
-# is not mistaken for it.
-.comp_inset_take <- function() {
-  cur <- .comp_cell_ctx$inset_scope
-  .comp_cell_ctx$inset_scope <- NULL
-  cur
-}
-
-# A panel viewport's name inside cell `cell` ("cell-2-panel-1-1"); unchanged
-# outside a composition. Axis and strip viewports are scoped the same way
-# ("cell-2-axis-x-1", "cell-2-inset-1-strip-1-1", VP-204): unscoped, a faceted
-# cell and a faceted inset both had a "strip-1-1".
-.cell_panel_name <- function(pname, cell) {
-  if (is.null(cell)) pname else paste0(cell, "-", pname)
-}
-
-# The unit a plot's panels are named and scoped by: its composition cell
-# ("cell-2"), else its inset scope ("cell-2:inset-1", VP-191), else NULL (a
-# lone plot). Its panels' `cell` meta; with ":" as "-", the prefix of their
-# viewport names ("cell-2-inset-1-panel-1-1"). Before, an inset's panels were
-# named "panel-1-1" like a lone plot's, so two insets shared panel names and a
-# host finding a panel by name (vellumwidget's wheel zoom) found the first.
-.plot_panel_unit <- function() {
-  .mark_ctx$panel_cell %||% .mark_ctx$inset_scope
-}
-
-.plot_panel_prefix <- function() {
-  u <- .plot_panel_unit()
-  if (is.null(u)) NULL else gsub(":", "-", u, fixed = TRUE)
-}
+# Every leaf plot of a composition is a *cell*, numbered depth-first ("cell-1",
+# "cell-2", ...; spacers and insets are not cells). The compiler prefixes each
+# cell's viewport names with its id and records it in the panel `meta`
+# (`cell`), so the panels stay unique across the figure and a host
+# (vellumwidget) can tell which cell a panel belongs to -- e.g. to zoom the
+# detail cell a `bind_scale()` names. The interaction model tags
+# binds/selections with the same ids. The ids, an inset's and a nested
+# composition's come from one scope value, worked out from the top-level
+# composition (`.comp_scope()`, R/scope.R) and passed down as an argument.
 
 .compile_composition <- function(comp) {
+  # the per-plot draw state goes back as it was once the compile ends
+  # (VP-242: `$page` and the plot's scope used to keep the last compile's),
+  # after the text memo closes
+  ctx <- .mark_ctx_save()
   .provenance_reset()
   on.exit(.text_memo_close(), add = TRUE)
-  .comp_cell_reset()
-  on.exit(.comp_cell_reset(), add = TRUE)
+  on.exit(.mark_ctx_restore(ctx), add = TRUE)
   # one warning for every row the cells and the figure give up (VP-197),
   # raised last, once the compile state is put back
   opened <- .overrun_begin()
   on.exit(.overrun_end(opened), add = TRUE)
-  # condition tags two cells or insets share, prefixed per cell / inset
-  # scope (VP-75, VP-192)
-  .comp_cell_ctx$shared_cond_tags <- .comp_shared_cond_tags(
-    lapply(.composition_units(comp), `[[`, "plot")
-  )
+  # every cell's, inset's and nested composition's scope, with the condition
+  # tags two cells or insets share (VP-75, VP-192)
+  scope <- .comp_scope(comp)
   scene <- vellum::vl_scene(
     width = comp@width,
     height = comp@height,
@@ -803,7 +723,12 @@ compose_annotation <- function(
   )
   if (.comp_alignable(comp)) {
     scene <- vellum::push(scene, vellum::vl_viewport())
-    scene <- .draw_composition(scene, comp, page = c(comp@width, comp@height))
+    scene <- .draw_composition(
+      scene,
+      comp,
+      page = c(comp@width, comp@height),
+      scope = scope
+    )
     scene <- vellum::pop(scene)
   } else {
     # The top-level grid fills the page, so an inset's box has a known size
@@ -811,7 +736,8 @@ compose_annotation <- function(
     scene <- .compile_composition_independent(
       scene,
       comp,
-      box_mm = c(comp@width, comp@height) * 25.4
+      box_mm = c(comp@width, comp@height) * 25.4,
+      scope = scope
     )
   }
   # Provenance accumulates across every sub-plot's marks; carry it out (DESIGN §4).
@@ -822,11 +748,12 @@ compose_annotation <- function(
 # The fixed height (mm) the figure bands of an independent composition take
 # around its cells (`.compile_composition_independent()`): the title,
 # subtitle and caption bands, a top / bottom collected legend with its gap,
-# and the margin row on each side that has any.
-.comp_indep_band_mm <- function(comp, figguides, side, rt0) {
+# and the margin row on each side that has any. `trim` is the composition's
+# placement's `trim` (`.comp_place()`).
+.comp_indep_band_mm <- function(comp, figguides, side, rt0, trim = NULL) {
   has <- function(x) !is.null(x) && !identical(x, "")
   lab <- comp@labels
-  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), comp)
+  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
   gap <- rt0[["panel.spacing"]] %||% 5
   leg <- length(figguides) > 0L
   band <- function(label, el, pad) {
@@ -857,11 +784,18 @@ compose_annotation <- function(
 # less than `.PANEL_MIN_MM` of its `box_mm` height dropped, caption first,
 # then subtitle and title (VP-197); the drops are reported for the
 # composition's one warning.
-.comp_indep_drop_bands <- function(comp, figguides, side, rt0, box_mm) {
+.comp_indep_drop_bands <- function(
+  comp,
+  figguides,
+  side,
+  rt0,
+  box_mm,
+  trim = NULL
+) {
   has <- function(x) !is.null(x) && !identical(x, "")
   dropped <- character()
   for (kind in c("caption", "subtitle", "title")) {
-    room <- box_mm[2] - .comp_indep_band_mm(comp, figguides, side, rt0)
+    room <- box_mm[2] - .comp_indep_band_mm(comp, figguides, side, rt0, trim)
     if (room >= .PANEL_MIN_MM) {
       break
     }
@@ -886,11 +820,20 @@ compose_annotation <- function(
 # (`guides = "collect"`) take bands around the cell grid, drawn by the aligned
 # path's own helpers; before, this layout dropped them all (VP-152). A
 # composition with none of them draws exactly as before.
-.compile_composition_independent <- function(scene, comp, box_mm = NULL) {
-  comp <- .comp_inset_scopes(comp)
+#
+# `scope` is the composition's scope (`.comp_scope()`), which names its cells,
+# insets and collected legend; `place` its placement in its parent
+# (`.comp_place()`), NULL at the top level.
+.compile_composition_independent <- function(
+  scene,
+  comp,
+  box_mm = NULL,
+  scope,
+  place = NULL
+) {
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
-  col <- .comp_collect_independent(comp, rt0)
-  comp <- col$comp
+  col <- .comp_collect_independent(comp, rt0, place = place, scope = scope)
+  place <- col$place
   figguides <- col$figguides
   # the collected legend keys its swatches when a collected cell is
   # interactive, as the cells' own legends did (`.tag_legend_swatch()`)
@@ -900,13 +843,20 @@ compose_annotation <- function(
   # Figure bands that leave the cells too little height go, caption first,
   # as an aligned composition's do (VP-197).
   if (!is.null(box_mm) && all(is.finite(box_mm))) {
-    comp <- .comp_indep_drop_bands(comp, figguides, side, rt0, box_mm)
+    comp <- .comp_indep_drop_bands(
+      comp,
+      figguides,
+      side,
+      rt0,
+      box_mm,
+      place$trim
+    )
   }
   lab <- comp@labels
   # A nested composition next to its parent's figure band drops its own
   # margin on that side (VP-168): its cells' plot margins there, and its own
   # margin row above / below its bands.
-  trim <- attr(comp, "vp_band_trim")
+  trim <- place$trim
   trim_top <- isTRUE(trim[["top"]])
   trim_bottom <- isTRUE(trim[["bottom"]])
   trim_left <- isTRUE(trim[["left"]])
@@ -917,16 +867,24 @@ compose_annotation <- function(
       !has(lab$caption) &&
       !length(figguides)
   ) {
-    comp <- .comp_trim_band_margins(
+    tr <- .comp_trim_band_margins(
       comp,
+      place,
       trim_top,
       trim_bottom,
       trim_left,
       trim_right
     )
-    return(.comp_independent_cells(scene, comp, box_mm, rt0))
+    return(.comp_independent_cells(
+      scene,
+      tr$comp,
+      box_mm,
+      rt0,
+      scope = scope,
+      place = tr$place
+    ))
   }
-  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), comp)
+  m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
   # The collected legend sits `panel.spacing` from the cells, as in the
   # aligned path; the cells drop their own plot margin on its side (VP-183).
   # Before, a top / bottom legend touched the cells and a left / right one
@@ -957,13 +915,16 @@ compose_annotation <- function(
     has(lab$subtitle) ||
     (length(figguides) && side == "top")
   bottom <- has(lab$caption) || (length(figguides) && side == "bottom")
-  comp <- .comp_trim_band_margins(
+  tr <- .comp_trim_band_margins(
     comp,
+    place,
     top || trim_top,
     bottom || trim_bottom,
     leg_left || trim_left,
     leg_right || trim_right
   )
+  comp <- tr$comp
+  place <- tr$place
   if (top) {
     .tk_add(H, vellum::vl_unit(m[1], "mm"))
   }
@@ -1005,7 +966,8 @@ compose_annotation <- function(
     comp,
     on_top = FALSE,
     box_mm = box_mm,
-    which = fig_ins
+    which = fig_ins,
+    scopes = scope$insets
   )
   fig_box <- box_mm
   scene <- vellum::push(
@@ -1056,7 +1018,7 @@ compose_annotation <- function(
       figguides,
       rt0,
       orient = "vertical",
-      scope = NULL
+      scope = scope
     )
   }
   if (!is.na(leg_row)) {
@@ -1066,7 +1028,7 @@ compose_annotation <- function(
       figguides,
       rt0,
       orient = "horizontal",
-      scope = NULL
+      scope = scope
     )
   }
   # The cells' box: the figure's less the bands and the legend.
@@ -1088,10 +1050,19 @@ compose_annotation <- function(
     comp,
     box_mm,
     rt0,
-    figure_insets = FALSE
+    figure_insets = FALSE,
+    scope = scope,
+    place = place
   )
   scene <- vellum::pop(vellum::pop(scene))
-  .draw_insets(scene, comp, on_top = TRUE, box_mm = fig_box, which = fig_ins)
+  .draw_insets(
+    scene,
+    comp,
+    on_top = TRUE,
+    box_mm = fig_box,
+    which = fig_ins,
+    scopes = scope$insets
+  )
 }
 
 # Which of a composition's insets are aligned to its base plot's panel or
@@ -1109,40 +1080,82 @@ compose_annotation <- function(
   )
 }
 
+# --- placement: what a parent composition decided for a child ---------------
+# A parent composition decides things about its children before it draws them:
+# which legends it took into its collected legend, whether a nested
+# composition gave its own collected legend up, and which outer margins sit
+# next to one of its figure bands. That decision is the child's *placement*,
+# passed to the child's draw call as an argument (it used to ride on the child
+# spec as `vp_collected_keys`, `vp_collect_up`, `vp_plans` and `vp_band_trim`
+# attributes). A plot cell's placement is `list(collected = )`, the keys of
+# the guides its composition collected (`.draw_plot(collected = )`, which
+# leaves those guides out). A composition's is a list (`.comp_place()`):
+#
+# * `up`: its parent collected its legend (VP-194); it draws no legend band of
+#   its own, its cells still leaving the collected guides out.
+# * `plans`: an aligned one's plans, made when its legend was collected, for
+#   `.draw_composition()` to reuse.
+# * `trim`: the sides (`top`, `bottom`, `left`, `right`, logical) next to a
+#   parent figure band, where it drops its own outer margin (VP-168).
+# * `cells`: one placement per `comp@plots` (a plot cell's, a nested
+#   composition's, or NULL).
+.comp_place <- function(
+  up = FALSE,
+  plans = NULL,
+  trim = NULL,
+  cells = list()
+) {
+  list(up = up, plans = plans, trim = trim, cells = cells)
+}
+
+# The placement of `comp@plots[[i]]` in its composition's placement `place`
+# (NULL when there is none).
+.place_cell <- function(place, i) {
+  if (i <= length(place$cells)) place$cells[[i]]
+}
+
 # The collected legend of an independently laid-out composition
 # (`guides = "collect"`): every outside legend of its plot cells, pooled and
 # deduplicated by `.guide_key()` as the aligned path does. Per guide, as
 # there: a cell's legends outside its panel join the figure's legend, and its
 # legends inside its panel or beside each facet panel (`position = "panel"`,
-# independent facet scales) stay with it. A collected cell carries the keys
-# of the guides it gave up (attribute `vp_collected_keys`), which
-# `.draw_plot()` leaves out. A nested composition that collects too gives its
-# collected legend up to this one, as patchwork's do (VP-194; before, both
-# drew it): it is marked (attribute `vp_collect_up`) to draw no legend band of
-# its own (`.comp_collect_up()`). One that keeps its guides
-# (`guides = "keep"`) keeps them. A single-plot composition (an `inset()`
-# base) collects nothing on its own, since it has nothing to share a legend
-# with and its insets are placed against its own box, legend included; nested
-# in a collecting composition it gives its plot's legend up like any nested
-# one (`up = TRUE`, VP-205). Returns the
-# composition with the collected cells marked, the guides it draws as its
-# legend (`figguides`: none under `legend.position = "none"` on the
-# composition, which drops them, as in the aligned path, nor when it gives
-# them up itself), all it pooled (`pooled`), and whether any collected cell is
-# interactive (its legend swatches are then keyed).
-.comp_collect_independent <- function(comp, rt0, up = FALSE) {
+# independent facet scales) stay with it. A collected cell's placement holds
+# the keys of the guides it gave up, which `.draw_plot()` leaves out. A nested
+# composition that collects too gives its collected legend up to this one, as
+# patchwork's do (VP-194; before, both drew it): its placement says so (`up`,
+# `.comp_collect_up()`) and it draws no legend band of its own. One that keeps
+# its guides (`guides = "keep"`) keeps them. A single-plot composition (an
+# `inset()` base) collects nothing on its own, since it has nothing to share a
+# legend with and its insets are placed against its own box, legend included;
+# nested in a collecting composition it gives its plot's legend up like any
+# nested one (`up = TRUE`, VP-205). `place` is the composition's own placement
+# (`.comp_place()`) and `scope` its scope (`.comp_scope()`). Returns its
+# placement with the collected cells' keys (`place`), the
+# guides it draws as its legend (`figguides`: none under
+# `legend.position = "none"` on the composition, which drops them, as in the
+# aligned path, nor when it gives them up itself), all it pooled (`pooled`),
+# and whether any collected cell is interactive (its legend swatches are then
+# keyed).
+.comp_collect_independent <- function(
+  comp,
+  rt0,
+  up = FALSE,
+  place = NULL,
+  scope = NULL
+) {
+  place <- place %||% .comp_place()
   out <- list(
-    comp = comp,
+    place = place,
     figguides = list(),
     pooled = list(),
     interactive = FALSE
   )
   # A composition that gave its legend up was collected by its parent
-  # (`.comp_collect_up()`), its cells already marked: nothing to redo.
+  # (`.comp_collect_up()`), its cells already placed: nothing to redo.
   if (
     !identical(comp@guides, "collect") ||
       (length(comp@plots) < 2L && !up) ||
-      isTRUE(attr(comp, "vp_collect_up"))
+      isTRUE(place$up)
   ) {
     return(out)
   }
@@ -1161,13 +1174,17 @@ compose_annotation <- function(
     keys
   }
   plots <- comp@plots
+  cells <- place$cells
+  length(cells) <- length(plots)
   for (i in seq_along(plots)) {
     p <- plots[[i]]
     if (S7::S7_inherits(p, PlotComposition)) {
-      nested <- .comp_collect_up(p)
+      nested <- .comp_collect_up(p, scope$plots[[i]])
       if (!is.null(nested)) {
         pool(nested$guides)
-        plots[[i]] <- nested$comp
+        # (a trim the parent already gave it stays)
+        nested$place$trim <- cells[[i]]$trim
+        cells[i] <- list(nested$place)
         out$interactive <- out$interactive || nested$interactive
       }
       next
@@ -1183,10 +1200,10 @@ compose_annotation <- function(
     if (!length(outside)) {
       next
     }
-    attr(plots[[i]], "vp_collected_keys") <- pool(outside)
+    cells[i] <- list(list(collected = pool(outside)))
     out$interactive <- out$interactive || .spec_interactive(p)
   }
-  out$comp@plots <- plots
+  out$place$cells <- cells
   out$pooled <- pooled
   if (!length(pooled)) {
     return(out)
@@ -1198,21 +1215,22 @@ compose_annotation <- function(
 }
 
 # A nested composition's collected legend, given up to its collecting parent
-# (VP-194): `NULL` unless it collects too (`guides = "collect"`); else the
-# composition marked `vp_collect_up` (it then lays out and
-# draws no legend band of its own, its cells still leaving the collected
-# guides out), the guides it collected, and whether a collected cell is
-# interactive. An aligned one pools its cells' outside legends as
-# `.draw_composition()` would (`.pool_guides()`), and keeps the plans it made
-# for it to reuse (attribute `vp_plans`); an independent one pools as
-# `.comp_collect_independent()` does, its own nested compositions included,
-# and its cells are marked here once. One whose own theme drops its legend
-# (`legend.position = "none"`) gives up no guides: the outer legend leaves
-# them out, as the nested one would have. A composition of one plot (an
-# `inset()` over one plot) gives its plot's legend up too (VP-205): it used to
-# keep it, so `vconcat(inset(p, q), p |> facet_wrap(~am))` drew p's legend
-# twice. Its insets keep their own legends, as a nested composition's do.
-.comp_collect_up <- function(comp) {
+# (VP-194): `NULL` unless it collects too (`guides = "collect"`); else its
+# placement (`.comp_place()`) with `up` set (it then lays out and draws no
+# legend band of its own, its cells still leaving the collected guides out),
+# the guides it collected, and whether a collected cell is interactive. An
+# aligned one pools its cells' outside legends as `.draw_composition()` would
+# (`.pool_guides()`), and keeps the plans it made for it to reuse (`plans`);
+# an independent one pools as `.comp_collect_independent()` does, its own
+# nested compositions included, and its cells are placed here once. One whose
+# own theme drops its legend (`legend.position = "none"`) gives up no guides:
+# the outer legend leaves them out, as the nested one would have. A
+# composition of one plot (an `inset()` over one plot) gives its plot's
+# legend up too (VP-205): it used to keep it, so
+# `vconcat(inset(p, q), p |> facet_wrap(~am))` drew p's legend twice. Its
+# insets keep their own legends, as a nested composition's do. `scope` is the
+# nested composition's scope (`.comp_scope()`), which the plans keep.
+.comp_collect_up <- function(comp, scope = NULL) {
   if (!identical(comp@guides, "collect") || !length(comp@plots)) {
     return(NULL)
   }
@@ -1221,11 +1239,9 @@ compose_annotation <- function(
     "none"
   )
   if (.comp_alignable(comp)) {
-    plans <- lapply(comp@plots, .plan_plot)
-    attr(comp, "vp_plans") <- plans
-    attr(comp, "vp_collect_up") <- TRUE
+    plans <- .comp_plans(comp, scope)
     return(list(
-      comp = comp,
+      place = .comp_place(up = TRUE, plans = plans),
       guides = if (shown) .pool_guides(plans) else list(),
       interactive = any(vapply(
         plans,
@@ -1235,10 +1251,10 @@ compose_annotation <- function(
     ))
   }
   # (no side test: a composition giving its guides up draws none)
-  col <- .comp_collect_independent(comp, list(), up = TRUE)
-  attr(col$comp, "vp_collect_up") <- TRUE
+  col <- .comp_collect_independent(comp, list(), up = TRUE, scope = scope)
+  col$place$up <- TRUE
   list(
-    comp = col$comp,
+    place = col$place,
     guides = if (shown) col$pooled else list(),
     interactive = col$interactive
   )
@@ -1250,21 +1266,27 @@ compose_annotation <- function(
 # layout has between a title and the panels (VP-152 review); left / right
 # (`left`, `right`, a collected legend there), the `panel.spacing` gap
 # separates them, as in the aligned layout (VP-183). Only cells in the first
-# / last row or column of the grid. A nested composition there is marked
-# (attribute `vp_band_trim`) to drop its own outer margin on that side when
-# drawn (`.comp_apply_band_trim()`, VP-168).
+# / last row or column of the grid. A nested composition there gets the side
+# in its placement's `trim`, to drop its own outer margin on that side when
+# drawn (`.comp_apply_band_trim()`, VP-168). Returns `list(comp, place)`:
+# the composition with the cells' margins dropped and its placement
+# (`.comp_place()`) with the nested compositions' trims.
 .comp_trim_band_margins <- function(
   comp,
+  place,
   top,
   bottom,
   left = FALSE,
   right = FALSE
 ) {
+  place <- place %||% .comp_place()
   if (!top && !bottom && !left && !right) {
-    return(comp)
+    return(list(comp = comp, place = place))
   }
   none <- c(top = FALSE, bottom = FALSE, left = FALSE, right = FALSE)
   plots <- comp@plots
+  cells <- place$cells
+  length(cells) <- length(plots)
   for (i in seq_along(plots)) {
     p <- plots[[i]]
     nested <- S7::S7_inherits(p, PlotComposition)
@@ -1288,11 +1310,11 @@ compose_annotation <- function(
     )
     if (nested) {
       if (any(edge)) {
+        pl <- cells[[i]] %||% .comp_place()
         old <- none
-        prev <- attr(p, "vp_band_trim")
-        old[names(prev)] <- prev
-        attr(p, "vp_band_trim") <- edge | old
-        plots[[i]] <- p
+        old[names(pl$trim)] <- pl$trim
+        pl$trim <- edge | old
+        cells[i] <- list(pl)
       }
       next
     }
@@ -1307,13 +1329,13 @@ compose_annotation <- function(
     }
   }
   comp@plots <- plots
-  comp
+  place$cells <- cells
+  list(comp = comp, place = place)
 }
 
 # A nested composition's outer margin (t, r, b, l mm) less the sides its
-# parent marked as next to a figure band (`.comp_trim_band_margins()`).
-.comp_apply_band_trim <- function(m, comp) {
-  trim <- attr(comp, "vp_band_trim")
+# parent placed next to a figure band (`trim`, `.comp_trim_band_margins()`).
+.comp_apply_band_trim <- function(m, trim) {
   if (isTRUE(trim[["top"]])) {
     m[1] <- 0
   }
@@ -1333,13 +1355,16 @@ compose_annotation <- function(
 # current viewport (`box_mm` its size in mm, when known). `rt0` is the figure
 # theme, resolved before `.comp_collect_independent()` themed any cell.
 # `figure_insets = FALSE` leaves the insets placed in the whole figure to the
-# caller.
+# caller. `scope` (`.comp_scope()`) names the cells and insets; `place`
+# (`.comp_place()`) holds what the composition decided for each cell.
 .comp_independent_cells <- function(
   scene,
   comp,
   box_mm = NULL,
   rt0,
-  figure_insets = TRUE
+  figure_insets = TRUE,
+  scope,
+  place = NULL
 ) {
   ncol <- comp@ncol
   nrow <- comp@nrow
@@ -1431,7 +1456,8 @@ compose_annotation <- function(
     comp,
     on_top = FALSE,
     box_mm = box_mm,
-    which = fig_ins
+    which = fig_ins,
+    scopes = scope$insets
   )
   for (i in seq_along(comp@plots)) {
     p <- comp@plots[[i]]
@@ -1467,27 +1493,39 @@ compose_annotation <- function(
       # thin (VP-195).
       box <- cell_in(a)
       if (.comp_alignable(p)) {
-        scene <- .draw_composition(scene, p, page = box)
+        scene <- .draw_composition(
+          scene,
+          p,
+          page = box,
+          scope = scope$plots[[i]],
+          place = .place_cell(place, i)
+        )
       } else {
         scene <- .compile_composition_independent(
           scene,
           p,
-          box_mm = if (!is.null(box)) box * 25.4
+          box_mm = if (!is.null(box)) box * 25.4,
+          scope = scope$plots[[i]],
+          place = .place_cell(place, i)
         )
       }
     } else {
-      if (S7::S7_inherits(p, PlotSpec)) {
-        .comp_cell_next()
-      }
       plot_insets <- if (any(aligned)) {
         list(
           insets = comp@insets,
           which = which(aligned),
           box_mm = box_mm,
-          scopes = attr(comp, "vp_inset_scopes")
+          scopes = scope$insets
         )
       }
-      scene <- .draw_plot(scene, p, insets = plot_insets, page = cell_in(a))
+      scene <- .draw_plot(
+        scene,
+        p,
+        insets = plot_insets,
+        page = cell_in(a),
+        scope = scope$plots[[i]] %||% .scope_root(),
+        collected = .place_cell(place, i)$collected
+      )
     }
     scene <- vellum::pop(scene)
   }
@@ -1496,7 +1534,8 @@ compose_annotation <- function(
     comp,
     on_top = TRUE,
     box_mm = box_mm,
-    which = fig_ins
+    which = fig_ins,
+    scopes = scope$insets
   )
   vellum::pop(scene)
 }
@@ -1505,34 +1544,32 @@ compose_annotation <- function(
 # `on_top` selects which insets to draw: those layered above the base plots
 # (`TRUE`, the default) or behind them (`FALSE`); `which` the indices of
 # `comp@insets` to consider (all by default). `box_mm` is the viewport's
-# physical size (width, height) in mm, when known.
+# physical size (width, height) in mm, when known. `scopes` holds one scope
+# per inset (`.comp_scope()`).
 .draw_insets <- function(
   scene,
   comp,
   on_top = TRUE,
   box_mm = NULL,
-  which = seq_along(comp@insets)
+  which = seq_along(comp@insets),
+  scopes = NULL
 ) {
   for (k in which) {
     ins <- comp@insets[[k]]
     if (!identical(isTRUE(ins$on_top), on_top)) {
       next
     }
-    scene <- .draw_inset(
-      scene,
-      ins,
-      k,
-      box_mm,
-      scope = attr(comp, "vp_inset_scopes")[k]
-    )
+    scene <- .draw_inset(scene, ins, k, box_mm, scope = scopes[[k]])
   }
   scene
 }
 
 # Draw one inset (the k-th of its composition) at its fractional position in
 # the current viewport, whose physical size is `box_mm` (NULL when unknown).
-# `scope` prefixes the inset's mark keys (`.comp_inset_scopes()`).
-.draw_inset <- function(scene, ins, k, box_mm = NULL, scope = NULL) {
+# `scope` is the inset's scope ("cell-2:inset-1", `.comp_scope()`): it names
+# the inset's wrapper viewport ("cell-2-inset-1", VP-246) and everything its
+# plot draws, and prefixes its mark keys.
+.draw_inset <- function(scene, ins, k, box_mm = NULL, scope) {
   left <- ins$left
   right <- ins$right
   bottom <- ins$bottom
@@ -1566,12 +1603,10 @@ compose_annotation <- function(
       height = vellum::vl_unit(h, "npc"),
       shadow = ins$shadow,
       # named, so the inset can be found (node_names()) and edited by name
-      name = paste0("inset-", k)
+      name = .scope_name(scope)
     )
   )
-  .comp_cell_ctx$inset_scope <- if (length(scope)) scope[[1]]
-  on.exit(.comp_inset_take(), add = TRUE) # clear it if left unclaimed
-  scene <- .draw_plot(scene, ins$plot)
+  scene <- .draw_plot(scene, ins$plot, scope = scope)
   vellum::pop(scene)
 }
 

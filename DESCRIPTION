@@ -121,6 +121,7 @@ Collate:
     'repel.R'
     'scales.R'
     'scales-binned.R'
+    'scope.R'
     'select.R'
     'sparkline.R'
     'spec-vegalite.R'

@@ -274,13 +274,18 @@ vtable <- function(
   rv <- .vtable_font(vt)
   vt <- rv$vt
   font <- rv$font
+  # the per-plot draw state goes back as it was once the compile ends
+  # (VP-242: `$page` and the plot's scope used to keep the last compile's),
+  # after the text memo closes
+  ctx <- .mark_ctx_save()
   .provenance_reset()
   on.exit(.text_memo_close(), add = TRUE)
+  on.exit(.mark_ctx_restore(ctx), add = TRUE)
   # Each sparkline is drawn as its own cell ("cell-<k>", numbered in row-major
   # order), so its panel, axis and frame viewports are unique across the table
   # (VP-220); before, every sparkline was a "panel-1-1".
-  .comp_cell_reset()
-  on.exit(.comp_cell_reset(), add = TRUE)
+  root <- .scope_root()
+  k <- 0L
   scene <- vellum::vl_scene(
     width = vt@width,
     height = vt@height,
@@ -347,8 +352,8 @@ vtable <- function(
             height = vellum::vl_unit(0.78, "npc")
           )
         )
-        .comp_cell_next()
-        scene <- .draw_plot(scene, d$cells[[r]])
+        k <- k + 1L
+        scene <- .draw_plot(scene, d$cells[[r]], scope = .scope_cell(root, k))
         scene <- vellum::pop(scene)
         scene <- vellum::pop(scene)
       } else {

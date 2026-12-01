@@ -61,22 +61,23 @@ the side nearest the edge it sits on (a box in the right half keeps its
 right edge, one in the top half its top edge), so its background and
 border hug the panel rather than framing empty bands.
 
-Each inset's viewport is named \code{"inset-<k>"} (the k-th inset of the
-composition), so it can be found with \code{\link[vellum:node_names]{vellum::node_names()}}.
+Each inset has a scope, \code{"cell-<n>:inset-<j>"}, where \verb{cell-<n>} is the
+composition's first cell (the base plot's, for an inset over one plot)
+and \verb{<j>} counts the insets scoped to that cell, in the order the
+compositions are entered (in \code{inset(hconcat(inset(a, x), b), y)}, \code{y}
+is \code{inset-1} and \code{x} \code{inset-2}). Its viewport is named by the scope,
+\code{"cell-<n>-inset-<j>"} (\code{"cell-1-inset-1"} for an inset over one plot),
+so it can be found with \code{\link[vellum:node_names]{vellum::node_names()}} and stays unique when
+several cells carry insets.
 
 An interactive inset's mark keys start with its scope,
-\code{"cell-<n>:inset-<j>:"}, where \verb{cell-<n>} is the composition's first cell
-(the base plot's, for an inset over one plot) and \verb{<j>} counts the insets
-scoped to that cell, so the keys stay unique when several cells carry
-insets. \verb{<j>} usually matches the viewport index \verb{<k>}, except when an
-enclosing composition with the same first cell numbered its insets first
-(as in \code{inset(hconcat(inset(a, x), b), y)}, where \code{y} is \code{inset-1} and
-\code{x} \code{inset-2}). Its marks also carry the unprefixed key as their
-cross-view \code{join}, as composition cells do. Its panels are named with
-the same scope (\code{"cell-2-inset-1-panel-1-1"}) and carry it as their
-\code{cell} (\code{"cell-2:inset-1"}), so a host can tell two insets' panels
-apart. A selection declared on the inset plot is registered on that
-scope in the composition's \code{\link[=interaction_model]{interaction_model()}}.
+\code{"cell-<n>:inset-<j>:"}, so the keys stay unique too. Its marks also
+carry the unprefixed key as their cross-view \code{join}, as composition
+cells do. Its panels are named with the same scope
+(\code{"cell-2-inset-1-panel-1-1"}) and carry it as their \code{cell}
+(\code{"cell-2:inset-1"}), so a host can tell two insets' panels apart. A
+selection declared on the inset plot is registered on that scope in the
+composition's \code{\link[=interaction_model]{interaction_model()}}.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

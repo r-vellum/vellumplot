@@ -57,7 +57,12 @@ lm_factors <- list(
 # hconcat with a faceted second cell, which the aligned layout refuses.
 lm_comps <- c("hconcat", "vconcat", "fallback", "indep", "nested")
 # containers only extra cases use
-lm_extra_comps <- c("inset_cell2", "vtable_in_comp")
+lm_extra_comps <- c(
+  "inset_cell2",
+  "vtable_in_comp",
+  "mark_in_cell",
+  "inset_shared_cond"
+)
 
 # The level a vtable case takes for each factor (it varies only by page).
 lm_default <- list(
@@ -188,7 +193,13 @@ lm_extra <- lapply(
     list(container = "hconcat", legend = "collect_bottom"),
     list(container = "indep", legend = "collect_bottom"),
     # an inset on cell 2, whose plot is keyed (inset key scope)
-    list(container = "inset_cell2")
+    list(container = "inset_cell2"),
+    # R-16 scopes: a keyed plot drawn as a mark in each cell of an aligned
+    # composition (its scope under its cell's, its count per cell), and an
+    # inset conditioning on the selection its composition's cells condition
+    # on (the shared condition tags reach the inset's scope)
+    list(container = "mark_in_cell"),
+    list(container = "inset_shared_cond", interact = "selection")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -228,18 +239,19 @@ lm_labels <- function(case) {
 # Board items whose current output is known to be wrong in a case. The
 # snapshot keeps today's output, and the case's snapshot names the item, so
 # the stage that fixes it knows which diffs to expect. Some items show in the
-# structure snapshot (VP-244, VP-245, VP-246, VP-254, NEW-1); the others show
-# in the ink (an SVG hash) and in a rendered picture.
+# structure snapshot (VP-245, VP-254); the others show in the ink (an SVG
+# hash) and in a rendered picture.
 #
-# VP-242 (`.mark_ctx` keeps the last compile's state) is not visible in any
-# one case's output; the memo below renders each case once, in order.
+# Fixed by R-16 (the scope value, R/scope.R), whose cases' names changed:
+# VP-244 (nested compositions each collecting a legend both named it
+# "legend"; now "comp-<n>-legend"), VP-246 (the inset wrapper "inset-1" was
+# not scoped by cell; now "cell-<k>-inset-<j>") and VP-257, found here as
+# NEW-1 (a plot drawn as a mark repeated its host's viewport names and keys;
+# now "mark-<m>-..." under its host). VP-242 (`.mark_ctx` keeps the last
+# compile's state) was not visible in any one case's output.
 #
-# NEW-1 and NEW-2 were found while building this matrix and are not on the
-# board yet (see the R-15 PR):
-# * NEW-1: a plot drawn as a mark (`annotate("grob", grob = <PlotSpec>)`)
-#   uses unscoped viewport names ("plot", "panel-1-1", "axis-x-3", ...) that
-#   repeat the host plot's names, and unscoped keys ("<bare>", or "p1-1:l1"
-#   when faceted).
+# NEW-2 was found while building this matrix and is not on the board yet
+# (see the R-15 PR):
 # * NEW-2: in a nested composition whose inner compositions are aligned,
 #   cells with a secondary x axis and long labels neither wrap nor thin
 #   them: the labels overprint in every cell.
@@ -265,19 +277,13 @@ lm_known <- function(case) {
       case$legend == "bottom",
     "VP-240: the independent layout drops cell rows before the figure title" = indep &&
       squeezed,
-    "VP-244: each nested composition names its collected legend 'legend'" = case$legend ==
-      "nested_collect",
     "VP-245: marginals vanish in aligned cells" = case$marginal == "density" &&
       aligned,
-    "VP-246: the inset wrapper viewport 'inset-1' is not scoped by cell" = comp &&
-      has_inset,
     "VP-249: secondary x labels never thin" = case$sec %in%
       c("x", "both") &&
       long,
     "VP-254: a composition carries no lint scales" = comp ||
       case$inset != "none",
-    "NEW-1: a plot drawn as a mark has unscoped viewport names and keys" = case$container ==
-      "as_mark",
     "NEW-2: long labels overprint in nested aligned cells with a secondary x axis" = inner_aligned &&
       case$sec %in% c("x", "both") &&
       long
@@ -450,6 +456,15 @@ lm_container <- function(case, p) {
   if (case$container == "vtable") {
     return(lm_table())
   }
+  if (case$container == "mark_in_cell") {
+    host <- function(x) {
+      vplot(data.frame(x = c(0, 10), y = c(0, 10))) |>
+        mark_point(x = x, y = y) |>
+        annotate("grob", x = 5, y = 5, grob = x, width = 50, height = 35)
+    }
+    keyed <- lm_inset_plot(keyed = TRUE)
+    return(hconcat(host(keyed), host(keyed)))
+  }
   if (case$container == "as_mark") {
     page <- c(p@width, p@height)
     host <- vplot(
@@ -504,6 +519,16 @@ lm_container <- function(case, p) {
     inset_cell2 = hconcat(
       p,
       inset(q, lm_inset_plot(keyed = TRUE)),
+      guides = collect
+    ),
+    inset_shared_cond = hconcat(
+      p,
+      inset(
+        q,
+        lm_plot(case, x = "qsec", y = "mpg", cell = FALSE),
+        left = 0.4,
+        bottom = 0.4
+      ),
       guides = collect
     ),
     vtable_in_comp = vconcat(p, lm_table(), guides = collect)

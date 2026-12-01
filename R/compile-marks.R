@@ -191,7 +191,17 @@ NULL
 # filter_by() targets this view -- emitted as per-element `filt` tags so a host
 # scopes the hide to this view, never the cross-view source). Called by both the
 # single-plot path (`.draw_plot`) and the aligned-composition path.
-.set_interaction_ctx <- function(spec, cell = NULL) {
+#
+# It also makes the one ambient binding of the plot's scope (`scope`,
+# R/scope.R): `.mark_ctx$scope`, which the mark emitters and guide drawers read through
+# `.plot_scope()` for names and key prefixes, and the count of plots drawn as
+# marks in it, which numbers their scopes (`.emit_grob()`). Both are set here,
+# at the plot boundary, from the caller's argument and nowhere else; R-17
+# replaces them with the per-plot draw context.
+.set_interaction_ctx <- function(spec, scope = .scope_root()) {
+  .mark_ctx$scope <- scope
+  .mark_ctx$mark_plots <- 0L
+  cell <- .scope_unit(scope)
   # Page size (inches), for emitters that must compare device text extent to a
   # native span -- e.g. sunburst label fitting. NULL when unknown.
   .mark_ctx$page <- NULL
@@ -214,12 +224,12 @@ NULL
   .mark_ctx$plot_interval_aes <- .interval_encodings(spec@selections)
   # each layer's condition tags (`.condition_tags()`), so two layers
   # conditioning one aesthetic on one selection stay apart (VP-72), and so do
-  # two composition cells (VP-75: `cell` is the cell id, an inset's scope,
-  # VP-192, or NULL for a lone plot)
+  # two composition cells (VP-75: `cell` is the scope's unit, a cell id, an
+  # inset's scope, VP-192, or NULL for a lone plot)
   .mark_ctx$plot_cond_tags <- .condition_tags(
     spec@layers,
     cell,
-    .comp_cell_ctx$shared_cond_tags
+    scope$shared
   )
   invisible()
 }
@@ -456,11 +466,13 @@ NULL
 # "panel-r-c" (or NA) pass through (VP-167).
 .mark_panel_id <- function() {
   pn <- .mark_ctx$panel
-  cell <- .plot_panel_prefix()
-  if (is.null(pn) || is.na(pn) || is.null(cell) || !startsWith(pn, "panel-")) {
+  scope <- .plot_scope()
+  if (
+    is.null(pn) || is.na(pn) || !length(scope$path) || !startsWith(pn, "panel-")
+  ) {
     return(pn)
   }
-  .cell_panel_name(pn, cell)
+  .scope_name(scope, pn)
 }
 
 # A grob vellum treats as ONE element however many rows it draws (a line,
@@ -1307,38 +1319,24 @@ NULL
     }
     # A composition cell drawn as a whole plot (faceted, or otherwise not
     # aligned) names its panels `panel-r-c` like a lone plot, so its keys
-    # repeat from cell to cell. Prefix them with the cell id
+    # repeat from cell to cell. Prefix them with the plot's scope unit
     # ("cell-2:p1-1:l1:3"), keeping a cross-view identity as `join` (the facet
     # default's source row, a default key's row, or a declared value), as for
-    # an aligned cell (VP-51).
-    cell <- .mark_ctx$panel_cell
+    # an aligned cell (VP-51). An inset ("cell-1:inset-1:p1-1:l1:3", VP-182)
+    # and a plot drawn as a mark ("cell-2:mark-1:l1:3", VP-257) take theirs
+    # the same way.
+    unit <- .scope_unit(.plot_scope())
     if (
       !is.null(.mark_ctx$data_id) &&
-        !is.null(cell) &&
+        !is.null(unit) &&
         !is.na(.mark_ctx$panel) &&
         startsWith(.mark_ctx$panel, "panel-")
     ) {
       .mark_ctx$join <- .mark_ctx$join %||%
         default_cross %||%
         .mark_ctx$data_id
-      .mark_ctx$data_id <- paste0(cell, ":", .mark_ctx$data_id)
-      .prefix_edge_ends(cell)
-    }
-    # An inset plot is no cell, so its keys repeated from inset to inset; it
-    # takes its scope ("cell-1:inset-1:p1-1:l1:3") the same way (VP-182).
-    scope <- .mark_ctx$inset_scope
-    if (
-      !is.null(.mark_ctx$data_id) &&
-        is.null(cell) &&
-        !is.null(scope) &&
-        !is.na(.mark_ctx$panel) &&
-        startsWith(.mark_ctx$panel, "panel-")
-    ) {
-      .mark_ctx$join <- .mark_ctx$join %||%
-        default_cross %||%
-        .mark_ctx$data_id
-      .mark_ctx$data_id <- paste0(scope, ":", .mark_ctx$data_id)
-      .prefix_edge_ends(scope)
+      .mark_ctx$data_id <- paste0(unit, ":", .mark_ctx$data_id)
+      .prefix_edge_ends(unit)
     }
     # Animation identity (VR-32): in an `animate()` keyframe every mark is
     # keyed by its data identity, so the tween matches marks across states by

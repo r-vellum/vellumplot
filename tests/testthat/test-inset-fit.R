@@ -86,7 +86,7 @@ test_that("inset() fits a coord_sf() map and passes a shadow on", {
     shadow = vellum::vl_shadow(dx = 2, dy = 2, blur = 4)
   )
   s <- vellum::as_vellum_scene(comp)
-  box <- vellum::why_size(s, "inset-1")
+  box <- vellum::why_size(s, "cell-1-inset-1")
   # NC is wide: the box keeps its full width (0.48 * 6 in) and gets shorter
   expect_equal(box$width_mm, 0.48 * 6 * 25.4, tolerance = 0.01)
   expect_lt(box$height_mm, 0.48 * 4 * 25.4 - 5)
