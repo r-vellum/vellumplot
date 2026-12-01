@@ -1157,7 +1157,7 @@ compose_annotation <- function(
   up = FALSE,
   place = NULL,
   scope = NULL,
-  ctx = NULL
+  ctx
 ) {
   place <- place %||% .comp_place()
   out <- list(
@@ -1247,7 +1247,7 @@ compose_annotation <- function(
 # insets keep their own legends, as a nested composition's do. `scope` is the
 # nested composition's scope (`.comp_scope()`), which the plans keep, and
 # `ctx` the compile context they are made in (R/context.R).
-.comp_collect_up <- function(comp, scope = NULL, ctx = NULL) {
+.comp_collect_up <- function(comp, scope = NULL, ctx) {
   if (!identical(comp@guides, "collect") || !length(comp@plots)) {
     return(NULL)
   }

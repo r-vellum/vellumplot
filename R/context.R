@@ -35,14 +35,16 @@ NULL
 #'   per state (VP-87), its templated labels (VP-93) and the keyframe being
 #'   compiled.
 #'
-#' **The plot context** (`.plot_ctx()`, class `vellumplot_plot_ctx`) is a
-#' child of the compile context, created for each plot draw: a single plot,
-#' a composition cell (aligned or not), an inset, a table sparkline, a plot
+#' **The plot context** (`.plot_ctx()`, class `vellumplot_plot_ctx`) belongs
+#' to one compile context, created for each plot draw: a single plot, a
+#' composition cell (aligned or not), an inset, a table sparkline, a plot
 #' drawn as a mark, and the figure level of a composition (its collected
-#' legend). Nesting a plot makes a new child, so nothing is saved or
-#' restored. It is an environment with one field per group:
+#' legend). Nesting a plot makes a new one, so nothing is saved or restored.
+#' It is an environment with an empty parent (nothing is inherited by
+#' lookup) and one field per group:
 #'
-#' * `compile`: its compile context.
+#' * `compile`: the compile context it belongs to (a reference, not an
+#'   enclosing environment).
 #' * `scope`: the plot's scope (R/scope.R), from the caller's argument.
 #' * `interaction` (`.ctx_interaction()`): whether the plot is interactive,
 #'   the selections its filters name, the brushed channels and each layer's
@@ -58,8 +60,10 @@ NULL
 #'   `source`, `kind`), the layer's element keys and metadata (`data_id`,
 #'   `tooltip`, ..., `join`) and its animation series and effect-copy count
 #'   (`anim_series`, `fx_seq`). It is set per layer by `.compile_marks()` and
-#'   keeps the last layer's values (with no `id`) until the plot ends, as the
-#'   marginal layers drawn after the panels read it.
+#'   keeps the last layer's values (with no `id`) until the plot ends. The
+#'   marginal layers drawn after the panels read those values, which is a
+#'   known bug kept for byte-identical output (VP-262: a marginal curve takes
+#'   a key and a sketch seed of the last panel layer).
 #' * `mark_plots`: how many plots it has drawn as marks, which numbers their
 #'   scopes (`.emit_grob()`).
 #'
@@ -324,8 +328,9 @@ NULL
 
 # --- the plot context --------------------------------------------------------
 
-# A plot draw's context (see above), a child of `ctx` (a compile context, or
-# a plot context whose compile it shares). `spec` is the plot being drawn
+# A plot draw's context (see above), belonging to the compile context of
+# `ctx` (a compile context, or a plot context whose compile it shares): an
+# empty-parent environment whose `compile` field points at it. `spec` is the plot being drawn
 # (its interaction and page; NULL for a composition's figure level or the
 # repel leaders), `theme` the theme whose paint the marks and legend keys
 # take (the plot's own by default), `scope` its scope and `panel_mm` its
@@ -442,7 +447,10 @@ NULL
 # `legend`, `filter_value`, `conditions`, `edge_source`, `edge_target`,
 # `flow_prefix`, `flow_tooltip`, `interval_values`, `join`. Animation:
 # `anim_series` (a series' key in a keyframe), and `fx_seq` (the effect copy
-# being drawn, VR-34).
+# being drawn, VR-34). The record stays set after the last layer (only `id`
+# is cleared); the marginal layers drawn after the panels then read the last
+# layer's keys and sketch seed. That is a known bug (VP-262), not intended:
+# they should draw with an empty record.
 .ctx_layer <- function(
   panel = NA_character_,
   id = NULL,

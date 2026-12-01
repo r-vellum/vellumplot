@@ -60,9 +60,10 @@ NULL
 # flags and the per-plot layout (which carries the measured gutter sizes),
 # and the plot's `scope` (`.comp_scope()`), which names what it draws. `ctx`
 # is the compile context the plan is measured in (R/context.R: its text
-# memo), NULL outside a compile; the plan is made at the compile level, with
+# memo), NULL outside a compile (required, so a call that forgets it cannot
+# silently measure outside its compile); the plan is made at the compile level, with
 # no plot's draw state.
-.plan_plot <- function(spec, scope = .scope_root(), ctx = NULL) {
+.plan_plot <- function(spec, scope = .scope_root(), ctx) {
   old_ctx <- .ctx_bind(.ctx_compile(ctx))
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   spec <- .settle_constants(spec)
@@ -97,7 +98,7 @@ NULL
 # The plans of an aligned composition's cells (`.plan_plot()`), each with its
 # cell's scope from the composition's `scope` (`.comp_scope()`), measured in
 # compile context `ctx`.
-.comp_plans <- function(comp, scope = NULL, ctx = NULL) {
+.comp_plans <- function(comp, scope = NULL, ctx) {
   lapply(seq_along(comp@plots), function(i) {
     .plan_plot(comp@plots[[i]], scope$plots[[i]] %||% .scope_root(), ctx)
   })

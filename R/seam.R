@@ -1057,7 +1057,7 @@ NULL
 # (VP-152, `.comp_collect_independent()`), which this cell leaves out.
 # `ctx` is the compile context (`.compile_ctx()`, R/context.R), or the plot
 # context of the host a plot drawn as a mark sits in; the plot draws in a
-# plot context of its own, a child of it.
+# plot context of its own, belonging to that compile.
 .draw_plot <- function(
   scene,
   spec,
@@ -1083,7 +1083,7 @@ NULL
       "Nothing to draw: add a layer with {.fn mark_point} / {.fn mark_line}."
     )
   }
-  # The plot's own draw context (R/context.R), a child of the compile's: its
+  # The plot's own draw context (R/context.R), in the compile's: its
   # interaction (keys for the mark emitter), its scope (for the drawers and
   # emitters that read it, `.plot_scope()`), its page, and its theme's default
   # mark colours (`theme(geom = element_geom())`, read by the mark emitters

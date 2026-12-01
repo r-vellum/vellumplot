@@ -153,7 +153,8 @@ test_that("legends inside a panel or beside each facet panel stay put (VP-152)",
   expect_identical(n_text(svg, "factor(cyl)"), 1L)
   col <- vellumplot:::.comp_collect_independent(
     comp,
-    vellumplot:::.resolve_theme(vellumplot:::.theme_default())
+    vellumplot:::.resolve_theme(vellumplot:::.theme_default()),
+    ctx = NULL
   )
   expect_length(col$figguides, 1L)
   # the faceted cell gives up nothing; the plain one its colour legend
@@ -270,7 +271,8 @@ test_that("a single-plot composition keeps its legend in its cell (VP-152)", {
   comp <- inset(pc, mini, left = 0.5, bottom = 0.5, right = 1, top = 1)
   col <- vellumplot:::.comp_collect_independent(
     comp,
-    vellumplot:::.resolve_theme(vellumplot:::.theme_default())
+    vellumplot:::.resolve_theme(vellumplot:::.theme_default()),
+    ctx = NULL
   )
   expect_length(col$figguides, 0L)
   expect_length(Filter(Negate(is.null), col$place$cells), 0L)
@@ -430,7 +432,7 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
     titles(vconcat(inset(pc, ps), pc |> facet_wrap(~am)))[["gear"]],
     1L
   )
-  up <- vellumplot:::.comp_collect_up(inset(pc, ps))
+  up <- vellumplot:::.comp_collect_up(inset(pc, ps), ctx = NULL)
   expect_true(up$place$up)
   expect_length(up$guides, 1L)
   expect_gt(length(vellumplot:::.place_cell(up$place, 1L)$collected), 0L)
@@ -448,12 +450,12 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
 test_that("a collected nested composition is planned once (VP-194)", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   # aligned: the plans made to pool its legend are kept for drawing it
-  up <- vellumplot:::.comp_collect_up(hconcat(pc, pc))
+  up <- vellumplot:::.comp_collect_up(hconcat(pc, pc), ctx = NULL)
   expect_true(up$place$up)
   expect_length(up$place$plans, 2L)
   # independent: its cells are placed once; drawing it collects nothing more
   comp <- hconcat(pc, pc |> facet_wrap(~am))
-  up <- vellumplot:::.comp_collect_up(comp)
+  up <- vellumplot:::.comp_collect_up(comp, ctx = NULL)
   expect_true(all(vapply(
     seq_along(comp@plots),
     function(i) length(vellumplot:::.place_cell(up$place, i)$collected) > 0L,
@@ -462,7 +464,8 @@ test_that("a collected nested composition is planned once (VP-194)", {
   again <- vellumplot:::.comp_collect_independent(
     comp,
     list(),
-    place = up$place
+    place = up$place,
+    ctx = NULL
   )
   expect_identical(again$place, up$place)
   expect_length(again$figguides, 0L)

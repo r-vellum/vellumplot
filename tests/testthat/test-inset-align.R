@@ -63,7 +63,7 @@ test_that("align_to = 'plot' leaves out the title, subtitle and caption", {
   expect_gte(b[["x1"]], model_box(s0, "legend")[["x1"]] - 0.01)
   # below the subtitle and above the caption, axes included
   # below the subtitle band and above the caption band
-  lay <- .plan_plot(base)$lay
+  lay <- .plan_plot(base, ctx = NULL)$lay
   band <- function(i) vellum::vl_convert(lay$heights[i], "mm") * px
   expect_equal(
     b[["y0"]],

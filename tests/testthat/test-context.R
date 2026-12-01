@@ -229,3 +229,55 @@ test_that("two compiles interleaved through a mark-plot share no interaction", {
     expect_false(grepl("mark-1", svg_of(s), fixed = TRUE))
   }
 })
+
+test_that("lint scales are kept per plot draw with the plot's scope", {
+  # R-19 / VP-254 read these: one entry per plot draw, in draw order, scoped
+  # as the plot's viewports are
+  scopes <- function(cc) lapply(cc$lint$cells, function(x) x$scope$path)
+  p <- ctx_plot()
+  q <- ctx_plot("hp", "qsec", keyed = FALSE)
+  comp_scopes <- function(comp) {
+    cc <- vellumplot:::.compile_ctx(overrun = vellumplot:::.ctx_overrun())
+    vellumplot:::.compile_composition(comp, ctx = cc)
+    scopes(cc)
+  }
+  # an independent composition: one per cell
+  expect_identical(
+    comp_scopes(concat(
+      p,
+      q,
+      design = list(area(1, 1, 1, 1), area(1, 2, 1, 2))
+    )),
+    list("cell-1", "cell-2")
+  )
+  # an inset: under its base plot's cell; drawn inside the base plot's
+  # draw, it finishes first
+  expect_identical(
+    comp_scopes(inset(p, q, left = 0.5, bottom = 0.5)),
+    list(c("cell-1", "inset-1"), "cell-1")
+  )
+  # a plot drawn as a mark: the mark-plot (finished first) under its host,
+  # then the host at the root
+  host <- q |>
+    annotate("grob", x = 150, y = 20, grob = p, width = 40, height = 25)
+  cc <- vellumplot:::.compile_ctx()
+  vellumplot:::.compile_plot(host, ctx = cc)
+  expect_identical(scopes(cc), list("mark-1", character()))
+})
+
+test_that("each animation keyframe is compiled in a context of its own", {
+  d <- data.frame(
+    s = rep(c("A", "B", "C"), each = 3),
+    x = c(1, 2, 3, 3, 2, 1, 2, 2, 2),
+    y = 1:9
+  )
+  a <- vplot(d, width = 3, height = 2, dpi = 50) |>
+    mark_point(x = x, y = y) |>
+    transition_states(s, wrap = FALSE, state_length = 0)
+  an <- suppressWarnings(animate(a, nframes = 3))
+  for (s in an@scenes) {
+    ids <- vapply(attr(s, "vellumplot_provenance"), `[[`, "", "id")
+    # the grob counter starts again at every keyframe
+    expect_identical(ids, sprintf("layer-1-point-g%d", seq_along(ids)))
+  }
+})

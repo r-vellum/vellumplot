@@ -81,7 +81,7 @@ test_that("rotated composition title bands reserve their rotated height (VP-137)
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   title <- "A figure title"
   comp <- hconcat(a, b) |> compose_annotation(title = title)
-  plans <- lapply(comp@plots, vellumplot:::.plan_plot)
+  plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
   grid_h <- function(rt0) {
     glo <- vellumplot:::.composition_grid(plans, comp, TRUE, rt0)
     mm(glo$heights[glo$figtitle_row])
@@ -149,7 +149,7 @@ test_that("composition auto-tags get a track above each row (VP-142)", {
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   comp <- concat(a, b, a, ncol = 2) |>
     compose_annotation(tag_levels = "A", tag_prefix = "Panel ")
-  plans <- lapply(comp@plots, vellumplot:::.plan_plot)
+  plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
   th <- vellumplot:::.theme_default()
   glo_of <- function(th) {
     rt0 <- vellumplot:::.resolve_theme(th)
