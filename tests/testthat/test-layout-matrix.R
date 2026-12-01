@@ -57,7 +57,12 @@ lm_factors <- list(
 # hconcat with a faceted second cell, which the aligned layout refuses.
 lm_comps <- c("hconcat", "vconcat", "fallback", "indep", "nested")
 # containers only extra cases use
-lm_extra_comps <- c("inset_cell2", "vtable_in_comp")
+lm_extra_comps <- c(
+  "inset_cell2",
+  "vtable_in_comp",
+  "mark_in_cell",
+  "inset_shared_cond"
+)
 
 # The level a vtable case takes for each factor (it varies only by page).
 lm_default <- list(
@@ -188,7 +193,13 @@ lm_extra <- lapply(
     list(container = "hconcat", legend = "collect_bottom"),
     list(container = "indep", legend = "collect_bottom"),
     # an inset on cell 2, whose plot is keyed (inset key scope)
-    list(container = "inset_cell2")
+    list(container = "inset_cell2"),
+    # R-16 scopes: a keyed plot drawn as a mark in each cell of an aligned
+    # composition (its scope under its cell's, its count per cell), and an
+    # inset conditioning on the selection its composition's cells condition
+    # on (the shared condition tags reach the inset's scope)
+    list(container = "mark_in_cell"),
+    list(container = "inset_shared_cond", interact = "selection")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -445,6 +456,15 @@ lm_container <- function(case, p) {
   if (case$container == "vtable") {
     return(lm_table())
   }
+  if (case$container == "mark_in_cell") {
+    host <- function(x) {
+      vplot(data.frame(x = c(0, 10), y = c(0, 10))) |>
+        mark_point(x = x, y = y) |>
+        annotate("grob", x = 5, y = 5, grob = x, width = 50, height = 35)
+    }
+    keyed <- lm_inset_plot(keyed = TRUE)
+    return(hconcat(host(keyed), host(keyed)))
+  }
   if (case$container == "as_mark") {
     page <- c(p@width, p@height)
     host <- vplot(
@@ -499,6 +519,16 @@ lm_container <- function(case, p) {
     inset_cell2 = hconcat(
       p,
       inset(q, lm_inset_plot(keyed = TRUE)),
+      guides = collect
+    ),
+    inset_shared_cond = hconcat(
+      p,
+      inset(
+        q,
+        lm_plot(case, x = "qsec", y = "mpg", cell = FALSE),
+        left = 0.4,
+        bottom = 0.4
+      ),
       guides = collect
     ),
     vtable_in_comp = vconcat(p, lm_table(), guides = collect)

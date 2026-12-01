@@ -5,7 +5,9 @@
 # `.drop_overrun_row()`, where the drop order lives (`.OVERRUN_DROPS` only
 # documents it). R-16 moved the slips on cell, inset and key scopes (M02, M06,
 # M10, M11, M18, F03) to the scope value (R/scope.R); each models the same
-# slip on the new code.
+# slip on the new code. P04-P06 are scope slips the R-16 review found the net
+# missed; the matrix cases "mark_in_cell" and "inset_shared_cond" and the
+# structure's "cond:" line catch them.
 M01|aligned cells lose panel meta|R/compile-composition.R|s/meta = if \(linear\) \.panel_meta\(hsc, vsc, cell, rt\),/meta = NULL,/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
@@ -27,3 +29,6 @@ M18|inset wrapper renamed|R/concat.R|s/name = \.scope_name\(scope\)\n/name = sub
 M19|bottom legend drawn on top|R/compile-layout.R|s/"inside" else rt\[\["legend\.position"\]\]/"inside" else sub("^bottom\$", "top", rt[["legend.position"]])/
 F01|aligned collected legend on a bottom row not drawn|R/compile-composition.R|s/if \(collect && length\(glo\$figguides\) && !is\.na\(glo\$figlegend_row\)\)/if (FALSE)/
 F03|inset scope off by one (first cell = n, not n+1)|R/scope.R|s/first <- st\$cells \+ 1L\n/first <- max(1L, st\$cells)\n/
+P04|shared condition tags not stamped on inset scopes|R/scope.R|s/    scope\$insets <- lapply\(scope\$insets, \.scope_stamp, shared = shared\)/    scope\$insets <- scope\$insets/
+P05|mark-plot scope ignores its host (root, not under host)|R/compile-marks-basic.R|s/scope = \.scope_mark\(\.plot_scope\(\), m\)/scope = .scope_mark(.scope_root(), m)/
+P06|mark-plot counter not reset per plot|R/compile-marks.R|s/  \.mark_ctx\$mark_plots <- 0L\n//

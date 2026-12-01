@@ -22,11 +22,13 @@ generated pairwise design over twelve factors gives 62 cases:
   long labels, page size (normal, mid, short, narrow), titles and tags,
   interactivity, animation
 
-20 more cases pin the messages of combinations the package rejects, pages
+22 more cases pin the messages of combinations the package rejects, pages
 that drop part of the drop list (so its order shows), a binding x-label
 wrap cap, the NEW-2 composition, a collected legend the composition's theme
-puts at the bottom (aligned and independent), and a keyed inset on cell 2. Each case is rendered once and gets
-two snapshots:
+puts at the bottom (aligned and independent), a keyed inset on cell 2, a
+keyed plot drawn as a mark in each cell of an aligned composition, and an
+inset sharing a condition tag with the cells. Each case is rendered once
+and gets two snapshots:
 
 * **Structure**: the tree of named viewports (the `data-vellum-panel`
   groups of the SVG, with their nesting) and the grob ids each one holds;
@@ -34,8 +36,8 @@ two snapshots:
   the tick labels (titles, tags, legends, strips, axis titles); the prefixes
   of the element keys; what `vellum::scene_model()` gives the widget (each
   panel's cell and axis scales: type, transform, aesthetic, levels, data
-  range, grid; per key prefix, how many elements carry each meta column);
-  the lint scales; and every warning or error. None of it is a pixel
+  range, grid; per key prefix, how many elements carry each meta column;
+  the condition tags); the lint scales; and every warning or error. None of it is a pixel
   position, a tick break or a tick label, which follow from the fonts.
   Normal-page cases share `_snaps/layout-matrix.md` on every system.
 * Which rows a squeezed page drops depends on text heights, so the cases on
