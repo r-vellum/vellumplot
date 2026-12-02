@@ -1185,37 +1185,30 @@ compose_annotation <- function(
   ) {
     return(out)
   }
-  pooled <- list()
-  seen <- character(0)
-  pool <- function(guides) {
-    keys <- vapply(guides, .guide_key, "")
-    for (k in seq_along(guides)) {
-      if (!keys[k] %in% seen) {
-        seen <<- c(seen, keys[k])
-        # unnamed, as the aligned path pools them: a named guide list gives
-        # named legend sizes, whose units then refuse to combine
-        pooled <<- c(pooled, list(guides[[k]]))
-      }
-    }
-    keys
-  }
   # each cell's box before the collected legend takes its share (inches;
   # NULL when the figure's size is unknown)
-  boxes <- if (!is.null(box_mm) && all(is.finite(box_mm))) {
-    side <- .fig_legend_side(rt0)
-    .comp_cell_boxes(
-      comp,
-      pmax(
-        box_mm -
-          c(0, .comp_indep_band_mm(comp, list(), side, rt0, place$trim)),
-        0
-      ),
-      rt0
-    )
+  known <- !is.null(box_mm) && all(is.finite(box_mm))
+  side <- .fig_legend_side(rt0)
+  cell_boxes <- function(guides) {
+    if (!known) {
+      return(NULL)
+    }
+    b <- box_mm -
+      c(0, .comp_indep_band_mm(comp, guides, side, rt0, place$trim))
+    if (length(guides) && side %in% c("left", "right")) {
+      b[1] <- b[1] -
+        vellum::vl_convert(.legend_width(guides, rt0), "mm") -
+        (rt0[["panel.spacing"]] %||% 5)
+    }
+    .comp_cell_boxes(comp, pmax(b, 0), rt0)
   }
+  boxes <- cell_boxes(list())
   plots <- comp@plots
   cells <- place$cells
   length(cells) <- length(plots)
+  # each collected cell's outside guides, in cell order
+  outside <- vector("list", length(plots))
+  plans <- vector("list", length(plots))
   for (i in seq_along(plots)) {
     p <- plots[[i]]
     if (S7::S7_inherits(p, PlotComposition)) {
@@ -1226,7 +1219,7 @@ compose_annotation <- function(
         box_mm = if (!is.null(boxes[[i]])) boxes[[i]] * 25.4
       )
       if (!is.null(nested)) {
-        pool(nested$guides)
+        outside[i] <- list(nested$guides)
         # (a trim the parent already gave it stays)
         nested$place$trim <- cells[[i]]$trim
         cells[i] <- list(nested$place)
@@ -1238,16 +1231,59 @@ compose_annotation <- function(
       next
     }
     build <- .plan_build(p, scope$plots[[i]] %||% .scope_root(), ctx)
-    plan <- .plan_solve(build, page = boxes[[i]], provisional = TRUE)
-    lg <- .plan_legend_groups(plan)
-    outside <- unlist(lg[.LEGEND_SIDES], recursive = FALSE)
+    plans[[i]] <- .plan_solve(build, page = boxes[[i]], provisional = TRUE)
     cell <- cells[[i]] %||% list()
     cell$build <- build
-    if (length(outside)) {
-      cell$collected <- pool(outside)
-      out$interactive <- out$interactive || .spec_interactive(p)
-    }
     cells[i] <- list(cell)
+  }
+  outside_of <- function(plan) {
+    unlist(.plan_legend_groups(plan)[.LEGEND_SIDES], recursive = FALSE)
+  }
+  # the guides pooled from `outside`, unnamed as the aligned path pools them
+  # (a named guide list gives named legend sizes, whose units then refuse to
+  # combine)
+  pool <- function() unname(.pool_guides(outside))
+  for (i in which(!vapply(plans, is.null, NA))) {
+    outside[i] <- list(outside_of(plans[[i]]))
+  }
+  pooled <- pool()
+  # The collected legend takes its share of the box, which can leave a
+  # faceted cell's per-panel legends squeezing its panels when they did not
+  # on the larger box: that cell then collects them into its own legend
+  # (VP-59), which joins the pooled one. Solve such cells again on the box
+  # the cells are drawn on, until the pooled legend settles.
+  for (pass in 1:3) {
+    if (!length(pooled) || up || !known || identical(side, "none")) {
+      break
+    }
+    again <- which(vapply(
+      plans,
+      function(pl) !is.null(pl) && length(pl$lay$panel_legends$guides) > 1L,
+      NA
+    ))
+    if (!length(again)) {
+      break
+    }
+    boxes <- cell_boxes(pooled)
+    for (i in again) {
+      plans[[i]] <- .plan_solve(
+        cells[[i]]$build,
+        page = boxes[[i]],
+        provisional = TRUE
+      )
+      outside[i] <- list(outside_of(plans[[i]]))
+    }
+    before <- vapply(pooled, .guide_key, "")
+    pooled <- pool()
+    if (identical(vapply(pooled, .guide_key, ""), before)) {
+      break
+    }
+  }
+  for (i in which(!vapply(plans, is.null, NA))) {
+    if (length(outside[[i]])) {
+      cells[[i]]$collected <- vapply(outside[[i]], .guide_key, "")
+      out$interactive <- out$interactive || .spec_interactive(plots[[i]])
+    }
   }
   out$place$cells <- cells
   out$pooled <- pooled

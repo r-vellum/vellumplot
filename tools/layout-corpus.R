@@ -12,7 +12,7 @@
 # `<scene>.tree` (the font-free structure of test-layout-matrix.R: named
 # viewports with their nesting and grob ids, pannable panels, non-tick text,
 # key prefixes, the scene_model() panel scales and meta counts, and the
-# warnings the render raised). Each source also gets a `<source>.log` with
+# warnings and messages the render raised). Each source also gets a `<source>.log` with
 # its errors and warnings. A scene is every plot a source shows, prints,
 # saves, or assigns (the last value of each name per top-level expression),
 # counted once.
@@ -29,9 +29,11 @@
 #   --src DIR      the vellumplot source tree whose documents are run
 #                  (default: the checkout holding this script). Use the same
 #                  --src for both renders so only the package differs.
-#   --gallery DIR  the vellumgallery checkout (default: ../vellumgallery next
-#                  to --src, or the VELLUMGALLERY environment variable);
-#                  skipped when missing.
+#   --gallery DIR  the vellumgallery checkout (default: the VELLUMGALLERY
+#                  environment variable, else ../vellumgallery next to
+#                  --src). A render stops when it is not found, so a
+#                  worktree's render cannot silently leave the gallery out;
+#                  `--gallery none` (or VELLUMGALLERY=none) skips it.
 #   --only REGEX   render only the sources whose name matches.
 #
 # `diff` lists every scene that was added, removed, or changed (SVG bytes,
@@ -148,7 +150,18 @@ gallery <- opt(
     file.path(dirname(src), "vellumgallery")
   )
 )
+skip_gallery <- identical(gallery, "none")
 gallery <- file.path(gallery, "gallery")
+if (!skip_gallery && !dir.exists(gallery)) {
+  cat(
+    "no vellumgallery at ",
+    gallery,
+    ": pass --gallery DIR (or set ",
+    "VELLUMGALLERY), or --gallery none to render without it\n",
+    sep = ""
+  )
+  quit(status = 2)
+}
 only <- opt("only")
 
 if (!is.null(lib)) {
@@ -236,7 +249,7 @@ for (r in sort(list.files(
     add_source(name, o, NULL)
   }
 }
-if (dir.exists(gallery)) {
+if (!skip_gallery) {
   for (q in list.files(gallery, "\\.qmd$", full.names = TRUE)) {
     name <- paste0("gal_", sub("\\.qmd$", "", basename(q)))
     o <- file.path(work, paste0(name, ".R"))
@@ -249,7 +262,7 @@ if (dir.exists(gallery)) {
     add_source(name, o, gallery)
   }
 } else {
-  cat("no vellumgallery at ", gallery, ": skipped\n", sep = "")
+  cat("--gallery none: the vellumgallery pages are not rendered\n")
 }
 if (!is.null(only)) {
   sources <- sources[grepl(only, names(sources))]
@@ -271,6 +284,7 @@ clean <- function(x) {
 # `<scene>.svg` + `<scene>.tree`.
 snap_one <- function(obj, scene) {
   warns <- character()
+  msgs <- character()
   scenes <- list()
   svgs <- withCallingHandlers(
     tryCatch(
@@ -297,9 +311,17 @@ snap_one <- function(obj, scene) {
       warns[[length(warns) + 1L]] <<- conditionMessage(w)
       invokeRestart("muffleWarning")
     },
-    message = function(m) invokeRestart("muffleMessage")
+    # messages and informs too (the per-panel legends collected, VP-59), so
+    # a render that changes them shows in the diff
+    message = function(m) {
+      msgs[[length(msgs) + 1L]] <<- sub("\n$", "", conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
   )
-  hdr <- if (length(warns)) paste("warning:", clean(unique(warns)))
+  hdr <- c(
+    if (length(warns)) paste("warning:", clean(unique(warns))),
+    if (length(msgs)) paste("message:", clean(unique(msgs)))
+  )
   if (inherits(svgs, "corpus_error")) {
     writeLines(
       c(hdr, paste("RENDER ERROR:", clean(unclass(svgs)))),

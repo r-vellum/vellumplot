@@ -173,7 +173,25 @@
   ones from the plan each cell is drawn from. A faceted cell whose
   per-panel legends would squeeze its panels on its box collects them into
   its own legend (VP-59); that legend stayed in the cell, beside the
-  composition's collected one, and now joins the collected legend (R-19).
+  composition's collected one, and now joins the collected legend, also
+  when only the box left after the collected legend's share squeezes them.
+  A single-panel cell's `guide_legend(position = "panel")` legend joins it
+  too, where it stayed in the cell (R-19).
+
+* An aligned composition cell now draws everything a lone plot draws:
+  `coord_trans()` (the cell was drawn on linear scales), `theme_sketch()`
+  (its panel background was drawn crisp) and `set_mask()` / `clip_to()`
+  (the mask was ignored). `hconcat(p |> coord_trans(y = "log10"), q)` gives
+  the log axis `p` has on its own (R-19).
+
+* An aligned cell with marginals centres its own legend on its panel and
+  top marginal, as a lone plot with marginals does, rather than on its
+  panel alone (R-19).
+
+* A composition that puts a top marginal and a secondary x axis in one row,
+  or a right marginal and a secondary y axis in one column, takes the
+  cell-by-cell layout: on the shared grid one cell's secondary axis or
+  marginal would sit a track away from its panel (R-19).
 
 * In an aligned composition, a cell drawn with a plot inside it
   (`annotate("grob", grob = <plot>)`) now draws that plot as a lone plot
@@ -904,7 +922,10 @@
   and the composition's x-label wrap measures through the plot's
   (`.x_wrap_at()`). Collected legends are pooled from the plans the cells
   draw from. Output is unchanged, except for the fixes listed under Bug
-  fixes (R-19).
+  fixes: marginals in aligned cells, the collected legends of independent
+  compositions, plots drawn as marks, `coord_trans()`, `theme_sketch()` and
+  masks in aligned cells, a marginal cell's legend, and the marginal next to
+  a secondary axis (R-19).
 
 # vellumplot 0.25.1
 

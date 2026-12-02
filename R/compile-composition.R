@@ -40,7 +40,44 @@ NULL
       !.has_sf_layer(p) &&
       !.aspect_locked(p)
   }
-  all(vapply(comp@plots, ok, logical(1)))
+  all(vapply(comp@plots, ok, logical(1))) && !.comp_marginal_sec_clash(comp)
+}
+
+# Does a composition row mix a top marginal with a secondary x axis, or a
+# column a right marginal with a secondary y axis? The merged grid puts each
+# kind of track on one side of the other (`.TRACK_ORDER`): the marginal next
+# to its panel, the secondary axis outside it, so the neighbour's secondary
+# axis would float the marginal's size away from its panel (and the other
+# order detaches the marginal). Such a composition takes the independent
+# layout, where each cell keeps its own tracks.
+.comp_marginal_sec_clash <- function(comp) {
+  side <- lapply(comp@plots, function(p) {
+    m <- p@marginal
+    sec <- vapply(
+      Filter(function(s) !is.null(s@sec_axis), p@scales),
+      function(s) s@aesthetic,
+      character(1)
+    )
+    c(
+      top = !is.null(m) && grepl("t", m@sides, fixed = TRUE),
+      right = !is.null(m) && grepl("r", m@sides, fixed = TRUE),
+      x2 = "x" %in% sec,
+      y2 = "y" %in% sec
+    )
+  })
+  cell <- lapply(seq_along(comp@plots), .comp_cell, comp = comp)
+  clash <- function(by, marg, sec) {
+    g <- vapply(cell, `[[`, numeric(1), by)
+    any(vapply(
+      unique(g),
+      function(k) {
+        in_k <- side[g == k]
+        any(vapply(in_k, `[[`, NA, marg)) && any(vapply(in_k, `[[`, NA, sec))
+      },
+      NA
+    ))
+  }
+  clash("r", "top", "x2") || clash("c", "right", "y2")
 }
 
 # Does a plot lock its panel's aspect (`coord_fixed()`, a Venn diagram, a
@@ -395,7 +432,9 @@ NULL
 # models (`.plan_tracks()`): the largest `natural_mm`, the largest `min_mm`,
 # the first `wrap` and whether any cell's is `wrapped`, whether its labels
 # `thin`, and the first (most urgent) `drop` priority. The figure's own
-# tracks (bands, gaps, the collected legend) are not in it.
+# tracks (bands, gaps, the collected legend) are not in it. Nothing reads it
+# yet but the tests: it is the input of R-20's one layout solve, which
+# replaces the composition's wrap, spacer and drop passes; keep it.
 .comp_track_model <- function(glo, plans, comp) {
   cols <- glo$merged$cols
   rows <- glo$merged$rows
@@ -451,13 +490,15 @@ NULL
 # A cell's layout placed in the composition grid: its track indices moved to
 # the global tracks the merge gave them (`gm`, `.composition_grid()`), its
 # title bands spanning its composition column, and its vertical legends its
-# panel rows, so the plot drawer (`.draw_planned()`) draws it into the
+# panel rows (and its top marginal), so the plot drawer (`.draw_planned()`) draws it into the
 # shared grid.
 .comp_placed_lay <- function(lay, gm) {
   lay <- .remap_tracks(lay, gm$rmap, gm$cmap)
   lay$band_col <- gm$first_col
   lay$ncol_total <- gm$last_col - gm$first_col + 1L
-  lay$legend_span <- range(lay$panel_row)
+  # (with its top marginal, as a lone marginal plot's legend is centred on
+  # its panel and marginal)
+  lay$legend_span <- range(lay$panel_row, lay$marg_top_row, na.rm = TRUE)
   lay
 }
 

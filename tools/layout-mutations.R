@@ -217,11 +217,15 @@ for (i in seq_len(nrow(muts))) {
 cat("\n")
 options(width = 200)
 print(out, row.names = FALSE, right = FALSE)
+# A unit test alone catches only the slips listed here: slips in a track model
+# that no output shows yet (R-20's solver will read it). Any other slip must
+# show in the output.
+unit_only <- c("R03")
 missed <- out$id[
   !is.na(out$structure) &
     out$structure == 0 &
     out$ink != "FAIL" &
-    out$unit == 0 &
+    !(out$unit > 0 & out$id %in% unit_only) &
     !(out$corpus != "-" & out$corpus != "0")
 ]
 if (length(missed)) {

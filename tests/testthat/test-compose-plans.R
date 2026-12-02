@@ -267,4 +267,98 @@ test_that("a collected legend comes from the plans the cells draw from", {
   )
   expect_true("legend" %in% pan$name)
   expect_false(any(grepl("^cell-1-legend", pan$name)))
+  # on a wider figure the cell's box squeezes the per-panel legends only once
+  # the collected legend takes its share: the cell is solved again on that
+  # box, and its legend still joins the figure's
+  comp@widths <- c(1, 1)
+  comp@width <- 8
+  expect_message(
+    pan <- cp_panels(comp),
+    "Collecting the per-panel legends"
+  )
+  expect_true("legend" %in% pan$name)
+  expect_false(any(grepl("^cell-1-legend", pan$name)))
+  # a single panel's per-panel legend joins the collected legend too
+  nm <- vellum::node_names(vellum::as_vellum_scene(hconcat(
+    cp_plot(color = fcyl) |> guides(color = guide_legend(position = "panel")),
+    cp_plot(color = fcyl) |> facet_wrap(~am),
+    guides = "collect"
+  )))
+  expect_true("legend" %in% nm)
+  expect_false(any(grepl("^cell-1-legend", nm)))
+})
+
+test_that("an aligned cell draws as a lone plot does (one drawer)", {
+  p <- cp_plot()
+  q <- cp_plot("hp", "qsec")
+  scene <- function(x) vellum::as_vellum_scene(x)
+  panel <- function(x, name) {
+    pan <- vellum::scene_model(scene(x))$panels
+    pan[pan$name == name, , drop = FALSE]
+  }
+  # coord_trans(): the cell's panel is on the transformed scale (main drew
+  # it linear)
+  tr <- p |> coord_trans(y = "log10")
+  expect_true(.comp_alignable(hconcat(tr, q)))
+  expect_equal(
+    panel(hconcat(tr, q), "cell-1-panel-1-1")$yscale_lo,
+    panel(tr, "panel-1-1")$yscale_lo
+  )
+  # theme_sketch(): the cell's panel is sketched as the lone plot's is
+  n_sketch <- function(g) {
+    own <- "sketch" %in% S7::prop_names(g) && !is.null(g@sketch)
+    kids <- if ("children" %in% S7::prop_names(g)) g@children else list()
+    own + sum(vapply(kids, n_sketch, 1))
+  }
+  sk <- p |> theme_sketch()
+  expect_equal(
+    n_sketch(vellum::get_node(scene(hconcat(sk, q)), "cell-1-panel-1-1")),
+    n_sketch(vellum::get_node(scene(sk), "panel-1-1"))
+  )
+  # set_mask() / clip_to(): the cell's marks are masked as the lone plot's
+  svg <- function(x) vellum::scene_svg(scene(x))
+  n_mask <- function(x) lengths(regmatches(svg(x), gregexpr("<mask", svg(x))))
+  reg <- data.frame(x = c(2, 4, 4, 2), y = c(15, 15, 30, 30))
+  for (m in list(p |> set_mask(), p |> clip_to(reg))) {
+    expect_true(.comp_alignable(hconcat(m, q)))
+    expect_equal(n_mask(hconcat(m, q)), n_mask(m))
+    expect_gt(n_mask(m), 0L)
+  }
+})
+
+test_that("a marginal and a secondary axis on one side do not align", {
+  m <- cp_plot() |> add_marginal(type = "density")
+  q <- cp_plot("hp", "disp") |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2)) |>
+    scale_y_continuous(sec.axis = dup_axis())
+  # a top marginal and a secondary x axis in one row, a right marginal and a
+  # secondary y axis in one column: the merged grid would float one away
+  # from its panel, so the composition takes the independent layout
+  expect_false(.comp_alignable(hconcat(m, q)))
+  expect_false(.comp_alignable(vconcat(
+    cp_plot() |> add_marginal(type = "histogram"),
+    cp_plot("hp", "disp") |> scale_y_continuous(sec.axis = dup_axis())
+  )))
+  # on other sides they align
+  expect_true(.comp_alignable(vconcat(
+    m,
+    cp_plot("hp", "disp") |> scale_x_continuous(sec.axis = sec_axis(~ . * 2))
+  )))
+  expect_true(.comp_alignable(hconcat(
+    cp_plot() |> add_marginal(sides = "r"),
+    cp_plot("hp", "disp") |> scale_x_continuous(sec.axis = sec_axis(~ . * 2))
+  )))
+  # drawn in cells of their own (each with its own frame)
+  nm <- vellum::node_names(vellum::as_vellum_scene(hconcat(m, q)))
+  expect_true(all(c("cell-1-plot", "cell-2-plot") %in% nm))
+})
+
+test_that("an aligned marginal cell's legend spans its panel and marginal", {
+  m <- cp_plot(color = fcyl) |> add_marginal(type = "density")
+  comp <- hconcat(m, cp_plot("hp", "qsec"), guides = "keep")
+  expect_true(.comp_alignable(comp))
+  g <- cp_grid(comp)
+  lay <- .comp_placed_lay(g$plans[[1]]$lay, g$glo$map[[1]])
+  expect_identical(lay$legend_span, range(lay$panel_row, lay$marg_top_row))
+  expect_lt(lay$legend_span[1], min(lay$panel_row))
 })
