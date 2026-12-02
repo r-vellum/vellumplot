@@ -1901,19 +1901,20 @@
     Output
       container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=none xlab=long page=mid titles=titles interact=keys anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-245: marginals vanish in aligned cells
       known wrong: VP-254: a composition carries no lint scales
       warning: Not enough height for the panels: left out the figure caption and figure subtitle.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-      cell-1-axis-y-5
+      cell-1-marginal-top
+      cell-1-marginal-right
+      cell-1-axis-y-7
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-      cell-2-axis-y-5
-      cell-2-axis-x-8
+      cell-2-axis-y-7
+      cell-2-axis-x-10
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-2-legend
@@ -1948,17 +1949,18 @@
     Output
       container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
       known wrong: VP-239: a bottom legend is never dropped on a short page
-      known wrong: VP-245: marginals vanish in aligned cells
       known wrong: VP-254: a composition carries no lint scales
       warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-      cell-1-axis-y-5
+      cell-1-marginal-top
+      cell-1-marginal-right
+      cell-1-axis-y-7
       cell-1-axis-title-y
       cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-      cell-2-axis-y-15
+      cell-2-axis-y-17
       cell-2-axis-title-y
       cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
@@ -2779,8 +2781,8 @@
       case 40 f0c411c85b5c1d1bd345c045b9446402
       case 41 87c8178e2d02613ea78eecc8f62ba83f
       case 42 af74b5b13ee808ba35404a772675860e 556ba6952423472c597a8fa3b99887a1
-      case 43 90fce417ad7cba50a18c1851654944fc
-      case 44 13b61804836fc0a30111cd137f6d3ef7
+      case 43 2f1fca4407c5910289a548e6d3621c3e
+      case 44 8ff3a21d5694594e70a26477cc7bef1f
       case 45 e59ee96ef50214da32a3d87be6c5dc3a
       case 46 501224d18eb3163919711f11b7a95a7b
       case 47 73fd914fb0288340f674529eb67d2e65
@@ -2819,7 +2821,7 @@
       case 80 d67dd4c4e3d644a6e09cc1ecb5a9c69a
       case 81 4c4b6858117b006e21e1f2862b697485
       case 82 ff2e334d47bcd88439f32135b9e03c66
-      case 83 2b49ac7dad624f4dc6849882dfc0c8ed
+      case 83 7eb6214fd59e743e29fa2bd35f5f275a
       case 84 abd1eaea0e27cac6ef67bc790a4086e9
       case 85 2cdcb6519be0c9bab07deaba90d05495
       case 86 error

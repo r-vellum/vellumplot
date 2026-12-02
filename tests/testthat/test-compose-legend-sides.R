@@ -47,12 +47,11 @@ test_that("a sub-plot's theme legend position is honoured when aligned", {
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   expect_identical(nrow(leg), 1L)
   expect_lt(leg$y1, c1$y0)
-  bands <- vellumplot:::.plot_bands(
-    vellumplot:::.plan_plot(top, ctx = NULL, aligned = TRUE),
-    FALSE
-  )
-  expect_identical(bands$legends, "top")
-  expect_identical(vellum::vl_convert(bands$R_legend, "mm"), 0)
+  # the cell's plan holds a top legend track and no right one, which the
+  # composition merges into its grid (R-19)
+  ids <- vellumplot:::.plan_plot(top, ctx = NULL, solve = FALSE)$tracks$id
+  expect_true("legend-top" %in% ids)
+  expect_false("legend-right" %in% ids)
 })
 
 test_that("collecting pools legends from every side; inside stays put", {
@@ -69,7 +68,7 @@ test_that("collecting pools legends from every side; inside stays put", {
     list(p1, p2),
     vellumplot:::.plan_plot,
     ctx = NULL,
-    aligned = TRUE
+    solve = FALSE
   )
   pooled <- vellumplot:::.pool_guides(plans)
   expect_setequal(

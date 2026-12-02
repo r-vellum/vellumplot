@@ -259,7 +259,7 @@ lm_labels <- function(case) {
 # Board items whose current output is known to be wrong in a case. The
 # snapshot keeps today's output, and the case's snapshot names the item, so
 # the stage that fixes it knows which diffs to expect. Some items show in the
-# structure snapshot (VP-245, VP-254); the others show in the ink (an SVG
+# structure snapshot (VP-254); the others show in the ink (an SVG
 # hash) and in a rendered picture.
 #
 # Fixed by R-16 (the scope value, R/scope.R), whose cases' names changed:
@@ -279,6 +279,13 @@ lm_labels <- function(case) {
 # (`lm_sec()`), and case 86 pins the rejection. Cases 88-94 put back the
 # secondary-axis pairs only those five cases covered. Case 87 was added for
 # R-18: a lone plot that draws all three title bands (mutation R01).
+# R-19 (compositions place plot plans) fixed VP-245: the marginals of the
+# aligned cells of cases 43 and 44 vanished, and are now drawn into marginal
+# tracks merged like any other. Case 83 (a plot drawn as a mark in each cell
+# of an aligned composition) changed because the aligned cells now draw
+# through the plot drawer: the plot-mark sits in the unclipped overlay a lone
+# host plot gives its boundary marks ("cell-1-panel-1-1-overlay"), so its
+# own panel is pannable, as under a lone host.
 #
 # NEW-2 was found while building this matrix and is not on the board yet
 # (see the R-15 PR):
@@ -293,7 +300,6 @@ lm_known <- function(case) {
     case$facet == "none" &&
     case$coord %in% c("cartesian", "flip") &&
     case$inset == "none"
-  aligned <- case$container %in% c("hconcat", "vconcat") || inner_aligned
   indep <- case$container %in% c("fallback", "indep", "nested")
   squeezed <- case$page %in% c("short", "mid") || startsWith(case$page, "h")
   long <- case$xlab %in% c("long", "xlong")
@@ -307,8 +313,6 @@ lm_known <- function(case) {
       case$legend == "bottom",
     "VP-240: the independent layout drops cell rows before the figure title" = indep &&
       squeezed,
-    "VP-245: marginals vanish in aligned cells" = case$marginal == "density" &&
-      aligned,
     "VP-249: secondary x labels never thin" = lm_sec(case) %in%
       c("x", "both") &&
       long,

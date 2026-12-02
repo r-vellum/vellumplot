@@ -369,12 +369,12 @@ test_that("each composition cell honours its own legend position (VP-41)", {
   p4 <- vplot(mt) |>
     mark_point(x = drat, y = mpg, color = fcyl) |>
     theme(legend.position = "none")
-  plans <- lapply(list(p1, p2, p3, p4), .plan_plot, ctx = NULL, aligned = TRUE)
+  plans <- lapply(list(p1, p2, p3, p4), .plan_plot, ctx = NULL, solve = FALSE)
   mode <- function(plan) {
-    lg <- .subplot_legend_groups(plan)
+    lg <- .plan_legend_groups(plan)
     if (length(lg$inside)) {
       "inside"
-    } else if (length(.subplot_legend_sides(lg))) {
+    } else if (any(lengths(lg[.LEGEND_SIDES]) > 0L)) {
       "side"
     } else {
       "none"
@@ -384,14 +384,9 @@ test_that("each composition cell honours its own legend position (VP-41)", {
     vapply(plans, mode, ""),
     c("inside", "inside", "side", "none")
   )
-  # only an outside legend takes a right-side band
-  bands <- lapply(plans, .plot_bands, collect = FALSE)
-  zero <- vapply(
-    bands,
-    function(b) vellum::vl_convert(b$R_legend, "mm") == 0,
-    logical(1)
-  )
-  expect_identical(zero, c(TRUE, TRUE, FALSE, TRUE))
+  # only an outside legend takes a right-side track
+  right <- vapply(plans, function(pl) "legend-right" %in% pl$tracks$id, NA)
+  expect_identical(right, c(FALSE, FALSE, TRUE, FALSE))
   # collecting pools only the outside legends; inside ones stay in their cell
   pooled <- .pool_guides(plans)
   expect_length(pooled, 1L)

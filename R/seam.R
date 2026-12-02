@@ -427,9 +427,11 @@ NULL
     # node glyphs a repelled node label's leader stops at (VP-129)
     psc$node_glyphs <- .node_glyphs(p$resolved, psc)
     pname <- sprintf("panel-%d-%d", p$r, p$c)
-    # The viewport name: unique per composition cell and inset (VP-191). Mark
-    # keys keep `pname`.
+    # The viewport name: unique per composition cell and inset (VP-191).
     vname <- .scope_name(dp$scope, pname)
+    # Mark keys keep `pname`, or the cell id an aligned composition's
+    # one-panel cell keys its marks by (`dp$panel_key`, VP-167).
+    mkey <- dp$panel_key %||% pname
     # Overlay descriptor (scales + clip flag) for the unclipped boundary-mark
     # sibling, filled per branch below and used by the shared tail.
     this_clip <- panel_clip
@@ -530,7 +532,7 @@ NULL
         scene,
         p$resolved[!boundary],
         psc,
-        panel = pname,
+        panel = mkey,
         layer_index = which(!boundary)
       )
       scene <- vellum::pop(scene) # leave the clipped panel viewport
@@ -549,12 +551,12 @@ NULL
         scene,
         p$resolved[boundary],
         psc,
-        panel = pname,
+        panel = mkey,
         layer_index = which(boundary)
       )
       scene <- vellum::pop(scene) # leave the overlay
     } else {
-      scene <- .compile_marks(scene, p$resolved, psc, panel = pname)
+      scene <- .compile_marks(scene, p$resolved, psc, panel = mkey)
       scene <- vellum::pop(scene)
     }
   }
@@ -663,13 +665,15 @@ NULL
 # titles span the panel block (suppressed under polar, which has no title
 # gutters); a left/right legend takes its whole column spanning every row, a
 # top/bottom legend its row spanning the panel columns; the plot bands span the
-# full figure width.
-.dp_draw_labels_legends <- function(scene, dp) {
+# full figure width (an aligned composition cell's: its composition column,
+# `lay$band_col` on). `cell = TRUE` draws an aligned composition cell, in the
+# order the composition always drew them: the bands (tag first) before the
+# legends, and the inside legend before the others.
+.dp_draw_labels_legends <- function(scene, dp, cell = FALSE) {
   lay <- dp$lay
   rt <- dp$rt
   vshared <- dp$vshared
   hshared <- dp$hshared
-  labels <- dp$spec@labels
   if (!dp$polar) {
     scene <- .draw_y_title(
       scene,
@@ -708,9 +712,28 @@ NULL
       )
     }
   }
+  if (cell) {
+    scene <- .dp_draw_bands(scene, lay, rt, dp$spec@labels, tag_first = TRUE)
+    return(.dp_draw_legends(scene, lay, rt, inside_first = TRUE))
+  }
   scene <- .dp_draw_legends(scene, lay, rt)
+  .dp_draw_bands(scene, lay, rt, dp$spec@labels)
+}
 
-  # plot title / subtitle / caption bands + tag overlay (full width)
+# The plot's title, subtitle and caption bands and its tag, across the
+# plot's columns (`lay$ncol_total` from `lay$band_col`, the first). The tag
+# is drawn last, or first (`tag_first`, an aligned composition cell).
+.dp_draw_bands <- function(scene, lay, rt, labels, tag_first = FALSE) {
+  col <- lay$band_col %||% 1
+  tag <- function(scene) {
+    if (is.na(lay$tag_row)) {
+      return(scene)
+    }
+    .draw_tag(scene, lay$tag_row, lay$ncol_total, labels$tag, rt, col = col)
+  }
+  if (tag_first) {
+    scene <- tag(scene)
+  }
   if (!is.na(lay$title_row)) {
     scene <- .draw_title(
       scene,
@@ -718,7 +741,8 @@ NULL
       lay$ncol_total,
       labels$title,
       rt,
-      lay$band_w
+      lay$band_w,
+      col = col
     )
   }
   if (!is.na(lay$subtitle_row)) {
@@ -728,7 +752,8 @@ NULL
       lay$ncol_total,
       labels$subtitle,
       rt,
-      lay$band_w
+      lay$band_w,
+      col = col
     )
   }
   if (!is.na(lay$caption_row)) {
@@ -738,26 +763,46 @@ NULL
       lay$ncol_total,
       labels$caption,
       rt,
-      lay$band_w
+      lay$band_w,
+      col = col
     )
   }
-  if (!is.na(lay$tag_row)) {
-    scene <- .draw_tag(scene, lay$tag_row, lay$ncol_total, labels$tag, rt)
+  if (!tag_first) {
+    scene <- tag(scene)
   }
   scene
 }
 
 # The legends at each position (`lay$legend_groups`, split by each guide's
 # `position =` or the theme's). A left/right legend takes its column spanning
-# every row; a top/bottom legend takes its row spanning the panel columns
-# (centred under/over the panels); an inside legend overlays the panels. The
+# every row (an aligned composition cell's: its panel rows,
+# `lay$legend_span`); a top/bottom legend takes its row spanning the panel
+# columns (centred under/over the panels); an inside legend overlays the
+# panels, drawn after the others or before them (`inside_first`). The
 # legends at the theme's own position keep the viewport name "legend"; others
 # are named "legend-<position>". In a composition cell or inset the names carry
 # its scope in front ("cell-2-legend"; `.draw_legends()`).
-.dp_draw_legends <- function(scene, lay, rt) {
+.dp_draw_legends <- function(scene, lay, rt, inside_first = FALSE) {
   groups <- lay$legend_groups
   vp_name <- function(pos) {
     if (identical(pos, lay$legend_pos)) "legend" else paste0("legend-", pos)
+  }
+  span <- lay$legend_span %||% c(1L, lay$nrow_total)
+  inside <- function(scene) {
+    if (is.null(lay$legend_inside) || !length(groups$inside)) {
+      return(scene)
+    }
+    .draw_legend_inside(
+      scene,
+      lay,
+      groups$inside,
+      rt,
+      name = vp_name("inside"),
+      box = lay$legend_inside_box
+    )
+  }
+  if (inside_first) {
+    scene <- inside(scene)
   }
   for (side in c("left", "right")) {
     col <- lay$legend_cols[[side]]
@@ -769,7 +814,7 @@ NULL
     # figure height to work with instead of only the panel-row span.
     scene <- .draw_legends(
       scene,
-      list(row = 1, col = col, rowspan = lay$nrow_total),
+      list(row = span[1], col = col, rowspan = span[2] - span[1] + 1L),
       groups[[side]],
       rt,
       orient = "vertical",
@@ -795,15 +840,8 @@ NULL
       name = vp_name(side)
     )
   }
-  if (!is.null(lay$legend_inside) && length(groups$inside)) {
-    scene <- .draw_legend_inside(
-      scene,
-      lay,
-      groups$inside,
-      rt,
-      name = vp_name("inside"),
-      box = lay$legend_inside_box
-    )
+  if (!inside_first) {
+    scene <- inside(scene)
   }
   .dp_draw_panel_legends(scene, lay, rt)
 }
@@ -1085,12 +1123,21 @@ NULL
 # placements come from the plan. (Inside those boxes the guide drawers still
 # arrange their guides, and the mark emitters fit text to the panel.)
 # `insets` are the insets the plan placed (`plan$insets`); `describe` sets
-# the scene's alt text.
-.draw_planned <- function(scene, plan, insets = NULL, describe = FALSE) {
+# the scene's alt text. `placed` is the plan's layout placed in an aligned
+# composition's grid (`.comp_placed_lay()`), which the composition has
+# pushed: the plot then draws into those tracks, with no frame of its own.
+.draw_planned <- function(
+  scene,
+  plan,
+  insets = NULL,
+  describe = FALSE,
+  placed = NULL
+) {
   pctx <- plan$ctx
   old_ctx <- .ctx_bind(pctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
-  lay <- plan$lay
+  cell <- !is.null(placed)
+  lay <- placed %||% plan$lay
   rt <- plan$rt
   built <- plan$built
   spec <- plan$spec
@@ -1119,7 +1166,11 @@ NULL
     warp_h = plan$warp_h,
     warp_v = plan$warp_v,
     scope = scope,
-    ctx = pctx
+    ctx = pctx,
+    # an aligned cell of one panel keys its marks by its cell id (VP-167)
+    panel_key = if (cell && length(built$panels) == 1L) {
+      .scope_unit(scope) %||% NA_character_
+    }
   )
 
   if (!is.null(insets)) {
@@ -1130,7 +1181,9 @@ NULL
     scene <- vellum::pop(vellum::pop(vellum::pop(scene)))
   }
 
-  scene <- .dp_push_frame(scene, lay, rt, scope = scope)
+  if (!cell) {
+    scene <- .dp_push_frame(scene, lay, rt, scope = scope)
+  }
 
   scene <- .dp_draw_panels(scene, dp)
 
@@ -1161,15 +1214,17 @@ NULL
 
   scene <- .draw_strips(scene, built, lay, rt)
 
-  scene <- .dp_draw_labels_legends(scene, dp)
+  scene <- .dp_draw_labels_legends(scene, dp, cell = cell)
 
   if (!is.null(insets)) {
     scene <- .dp_draw_insets(scene, plan, insets, on_top = TRUE)
   }
 
-  scene <- vellum::pop(scene) # inner layout grid
-  scene <- vellum::pop(scene) # centre cell
-  scene <- vellum::pop(scene) # outer margin grid
+  if (!cell) {
+    scene <- vellum::pop(scene) # inner layout grid
+    scene <- vellum::pop(scene) # centre cell
+    scene <- vellum::pop(scene) # outer margin grid
+  }
   # What the grammar lint rules need from the trained scales, left on the scene
   # for them to read. Set here because this is where `built` already exists --
   # recomputing it would put a panel build on every render, including every frame
@@ -1468,9 +1523,8 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 # "legend-inside-anchor": the legend itself takes `name`, which is
 # "legend-inside" when a guide (not the theme) puts it inside, and the two
 # shared that name. `box` is the legend box's size (mm, w / h,
-# `.legend_inside_box()`) as the plot's plan measured it; an aligned
-# composition cell, which has no such plan yet (R-19), leaves it NULL and
-# the box is measured here.
+# `.legend_inside_box()`) as the plot's plan measured it (measured here when
+# NULL).
 .draw_legend_inside <- function(
   scene,
   lay,

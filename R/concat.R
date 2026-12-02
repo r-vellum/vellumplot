@@ -811,9 +811,9 @@ compose_annotation <- function(
   comp
 }
 
-# Legacy layout: an outer grid of equal null cells, each holding one sub-plot
-# rendered with .draw_plot() (its own grid_layout inside the cell). No panel
-# alignment. Used as a fallback for sub-plots the aligned path can't place
+# Independent layout: an outer grid of null cells, each holding one sub-plot
+# planned on its cell's box and drawn by the plot drawer (`.draw_planned()`,
+# its own grid_layout inside the cell). No panel alignment. Used as a fallback for sub-plots the aligned path can't place
 # (facets, polar / sf / fixed-aspect coords, designs, insets, nested
 # compositions).
 #
@@ -841,7 +841,8 @@ compose_annotation <- function(
     rt0,
     place = place,
     scope = scope,
-    ctx = ctx
+    ctx = ctx,
+    box_mm = box_mm
   )
   place <- col$place
   figguides <- col$figguides
@@ -1101,14 +1102,16 @@ compose_annotation <- function(
 # next to one of its figure bands. That decision is the child's *placement*,
 # passed to the child's draw call as an argument (it used to ride on the child
 # spec as `vp_collected_keys`, `vp_collect_up`, `vp_plans` and `vp_band_trim`
-# attributes). A plot cell's placement is `list(collected = )`, the keys of
-# the guides its composition collected (`.draw_plot(collected = )`, which
-# leaves those guides out). A composition's is a list (`.comp_place()`):
+# attributes). A plot cell's placement is a list of `build` (its build, when
+# its composition already made one to collect its legends), `collected` (the
+# keys of the guides its composition collected, which its plan leaves out)
+# and `margin` (its plot margin, trimmed next to a figure band), each NULL
+# when not decided. A composition's is a list (`.comp_place()`):
 #
 # * `up`: its parent collected its legend (VP-194); it draws no legend band of
 #   its own, its cells still leaving the collected guides out.
-# * `plans`: an aligned one's plans, made when its legend was collected, for
-#   `.draw_composition()` to reuse.
+# * `plans`: an aligned one's plans and pooled guides (`.comp_plans()`), made
+#   when its legend was collected, for `.draw_composition()` to draw from.
 # * `trim`: the sides (`top`, `bottom`, `left`, `right`, logical) next to a
 #   parent figure band, where it drops its own outer margin (VP-168).
 # * `cells`: one placement per `comp@plots` (a plot cell's, a nested
@@ -1133,8 +1136,14 @@ compose_annotation <- function(
 # deduplicated by `.guide_key()` as the aligned path does. Per guide, as
 # there: a cell's legends outside its panel join the figure's legend, and its
 # legends inside its panel or beside each facet panel (`position = "panel"`,
-# independent facet scales) stay with it. A collected cell's placement holds
-# the keys of the guides it gave up, which `.draw_plot()` leaves out. A nested
+# independent facet scales) stay with it. Each plot cell is built once
+# (`.plan_build()`) and solved on the box it gets in the figure before the
+# collected legend takes its share (`box_mm`, the figure's, when known), so
+# its legends are collected from the plan it draws from: per-panel legends
+# that plan collects on a narrow cell (VP-59) are pooled too. A cell's
+# placement keeps its build (`build`, drawn by `.comp_independent_cells()`)
+# and the keys of the guides it gave up (`collected`), which its plan leaves
+# out. A nested
 # composition that collects too gives its collected legend up to this one, as
 # patchwork's do (VP-194; before, both drew it): its placement says so (`up`,
 # `.comp_collect_up()`) and it draws no legend band of its own. One that keeps
@@ -1145,7 +1154,7 @@ compose_annotation <- function(
 # nested one (`up = TRUE`, VP-205). `place` is the composition's own placement
 # (`.comp_place()`), `scope` its scope (`.comp_scope()`) and `ctx` the
 # compile context its cells are planned in (R/context.R). Returns its
-# placement with the collected cells' keys (`place`), the
+# placement with the collected cells' builds and keys (`place`), the
 # guides it draws as its legend (`figguides`: none under
 # `legend.position = "none"` on the composition, which drops them, as in the
 # aligned path, nor when it gives them up itself), all it pooled (`pooled`),
@@ -1157,7 +1166,8 @@ compose_annotation <- function(
   up = FALSE,
   place = NULL,
   scope = NULL,
-  ctx
+  ctx,
+  box_mm = NULL
 ) {
   place <- place %||% .comp_place()
   out <- list(
@@ -1189,13 +1199,32 @@ compose_annotation <- function(
     }
     keys
   }
+  # each cell's box before the collected legend takes its share (inches;
+  # NULL when the figure's size is unknown)
+  boxes <- if (!is.null(box_mm) && all(is.finite(box_mm))) {
+    side <- .fig_legend_side(rt0)
+    .comp_cell_boxes(
+      comp,
+      pmax(
+        box_mm -
+          c(0, .comp_indep_band_mm(comp, list(), side, rt0, place$trim)),
+        0
+      ),
+      rt0
+    )
+  }
   plots <- comp@plots
   cells <- place$cells
   length(cells) <- length(plots)
   for (i in seq_along(plots)) {
     p <- plots[[i]]
     if (S7::S7_inherits(p, PlotComposition)) {
-      nested <- .comp_collect_up(p, scope$plots[[i]], ctx)
+      nested <- .comp_collect_up(
+        p,
+        scope$plots[[i]],
+        ctx,
+        box_mm = if (!is.null(boxes[[i]])) boxes[[i]] * 25.4
+      )
       if (!is.null(nested)) {
         pool(nested$guides)
         # (a trim the parent already gave it stays)
@@ -1208,16 +1237,17 @@ compose_annotation <- function(
     if (!S7::S7_inherits(p, PlotSpec) || !length(p@layers)) {
       next
     }
-    plan <- .plan_plot(p, ctx = ctx, aligned = TRUE)
-    outside <- unlist(
-      plan$lay$legend_groups[.LEGEND_SIDES],
-      recursive = FALSE
-    )
-    if (!length(outside)) {
-      next
+    build <- .plan_build(p, scope$plots[[i]] %||% .scope_root(), ctx)
+    plan <- .plan_solve(build, page = boxes[[i]], provisional = TRUE)
+    lg <- .plan_legend_groups(plan)
+    outside <- unlist(lg[.LEGEND_SIDES], recursive = FALSE)
+    cell <- cells[[i]] %||% list()
+    cell$build <- build
+    if (length(outside)) {
+      cell$collected <- pool(outside)
+      out$interactive <- out$interactive || .spec_interactive(p)
     }
-    cells[i] <- list(list(collected = pool(outside)))
-    out$interactive <- out$interactive || .spec_interactive(p)
+    cells[i] <- list(cell)
   }
   out$place$cells <- cells
   out$pooled <- pooled
@@ -1235,19 +1265,20 @@ compose_annotation <- function(
 # placement (`.comp_place()`) with `up` set (it then lays out and draws no
 # legend band of its own, its cells still leaving the collected guides out),
 # the guides it collected, and whether a collected cell is interactive. An
-# aligned one pools its cells' outside legends as `.draw_composition()` would
-# (`.pool_guides()`), and keeps the plans it made for it to reuse (`plans`);
-# an independent one pools as `.comp_collect_independent()` does, its own
-# nested compositions included, and its cells are placed here once. One whose
-# own theme drops its legend (`legend.position = "none"`) gives up no guides:
-# the outer legend leaves them out, as the nested one would have. A
+# aligned one pools its cells' outside legends from its cells' plans
+# (`.comp_plans()`), and keeps the plans for `.draw_composition()` to draw
+# from (`plans`); an independent one pools as `.comp_collect_independent()`
+# does, on its box in the parent (`box_mm`, when known), its own nested
+# compositions included, and its cells' builds are kept for drawing. One
+# whose own theme drops its legend (`legend.position = "none"`) gives up no
+# guides: the outer legend leaves them out, as the nested one would have. A
 # composition of one plot (an `inset()` over one plot) gives its plot's
 # legend up too (VP-205): it used to keep it, so
 # `vconcat(inset(p, q), p |> facet_wrap(~am))` drew p's legend twice. Its
 # insets keep their own legends, as a nested composition's do. `scope` is the
 # nested composition's scope (`.comp_scope()`), which the plans keep, and
 # `ctx` the compile context they are made in (R/context.R).
-.comp_collect_up <- function(comp, scope = NULL, ctx) {
+.comp_collect_up <- function(comp, scope = NULL, ctx, box_mm = NULL) {
   if (!identical(comp@guides, "collect") || !length(comp@plots)) {
     return(NULL)
   }
@@ -1256,24 +1287,25 @@ compose_annotation <- function(
     "none"
   )
   if (.comp_alignable(comp)) {
-    plans <- .comp_plans(comp, scope, ctx)
+    cp <- .comp_plans(comp, scope, ctx)
     return(list(
-      place = .comp_place(up = TRUE, plans = plans),
-      guides = if (shown) .pool_guides(plans) else list(),
+      place = .comp_place(up = TRUE, plans = cp),
+      guides = if (shown) cp$guides else list(),
       interactive = any(vapply(
-        plans,
+        cp$plans,
         function(pl) .spec_interactive(pl$spec),
         NA
       ))
     ))
   }
-  # (no side test: a composition giving its guides up draws none)
+  # (`up`: a composition giving its guides up draws none, whatever its side)
   col <- .comp_collect_independent(
     comp,
-    list(),
+    .resolve_theme(.comp_figure_theme(comp)),
     up = TRUE,
     scope = scope,
-    ctx = ctx
+    ctx = ctx,
+    box_mm = box_mm
   )
   col$place$up <- TRUE
   list(
@@ -1289,11 +1321,13 @@ compose_annotation <- function(
 # layout has between a title and the panels (VP-152 review); left / right
 # (`left`, `right`, a collected legend there), the `panel.spacing` gap
 # separates them, as in the aligned layout (VP-183). Only cells in the first
-# / last row or column of the grid. A nested composition there gets the side
-# in its placement's `trim`, to drop its own outer margin on that side when
-# drawn (`.comp_apply_band_trim()`, VP-168). Returns `list(comp, place)`:
-# the composition with the cells' margins dropped and its placement
-# (`.comp_place()`) with the nested compositions' trims.
+# / last row or column of the grid. A plot cell gets its margin (t, r, b, l
+# mm) in its placement's `margin`, which its plan is solved with
+# (`.plan_solve()`); a nested composition gets the side in its placement's
+# `trim`, to drop its own outer margin on that side when drawn
+# (`.comp_apply_band_trim()`, VP-168). Returns `list(comp, place)`: the
+# composition and its placement (`.comp_place()`) with the cells' margins
+# and the nested compositions' trims.
 .comp_trim_band_margins <- function(
   comp,
   place,
@@ -1348,10 +1382,11 @@ compose_annotation <- function(
     m0 <- m
     m[c(1, 3, 4, 2)[edge]] <- 0
     if (!identical(m, m0)) {
-      plots[[i]] <- theme(p, plot.margin = m)
+      pl <- cells[[i]] %||% list()
+      pl$margin <- m
+      cells[i] <- list(pl)
     }
   }
-  comp@plots <- plots
   place$cells <- cells
   list(comp = comp, place = place)
 }
@@ -1399,38 +1434,24 @@ compose_annotation <- function(
       vellum::vl_unit(rep_len(as.numeric(v), k), "null")
     }
   }
-  # Each cell's grid area: its top row, left column and spans.
-  area <- function(i) {
-    if (!is.null(comp@design)) {
-      a <- comp@design[[i]]
-      list(r = a$t, c = a$l, rs = a$b - a$t + 1L, cs = a$r - a$l + 1L)
-    } else {
-      pos <- .comp_cell(i, comp)
-      list(r = pos$r, c = pos$c, rs = 1L, cs = 1L)
-    }
-  }
+  area <- function(i) .comp_cell_area(comp, i)
   # The composition's auto-tags (`tag_levels`), one per drawn cell (spacers get
   # none), take a band above each row of cells as tall as the row's tallest
   # tag, as in the aligned path (VP-142, VP-145). Before, this layout drew no
   # tags at all.
-  drawn <- which(!vapply(comp@plots, S7::S7_inherits, NA, Spacer))
-  ctags <- .comp_tags(comp, length(drawn), rt0)
+  tb <- .comp_tag_bands(comp, rt0)
+  drawn <- tb$drawn
+  ctags <- tb$tags
   heights <- wfun(comp@heights, nrow)
   # grid row of each composition row's cells (doubles, as `.comp_cell()` gives)
   row_of <- as.double(seq_len(nrow))
   if (!is.null(ctags)) {
-    band <- lapply(seq_len(nrow), function(r) {
-      hit <- vapply(drawn, function(i) area(i)$r == r, NA)
-      .umax(lapply(ctags[hit], function(tg) {
-        .track_h_band(rt0[["plot.tag"]], tg, .PAD_MM, NA_real_)
-      }))
-    })
     hw <- rep_len(as.numeric(comp@heights %||% 1), nrow)
     heights <- do.call(
       c,
       unlist(
         lapply(seq_len(nrow), function(r) {
-          list(band[[r]], vellum::vl_unit(hw[r], "null"))
+          list(tb$band[[r]], vellum::vl_unit(hw[r], "null"))
         }),
         recursive = FALSE
       )
@@ -1445,28 +1466,7 @@ compose_annotation <- function(
   )
   # A cell's size (inches), when the figure's is known (`box_mm`): its share of
   # the null tracks once the tag bands are taken. NULL otherwise.
-  ww <- rep_len(as.numeric(comp@widths %||% 1), ncol)
-  hh <- rep_len(as.numeric(comp@heights %||% 1), nrow)
-  band_mm <- if (!is.null(ctags)) {
-    sum(vapply(band, function(u) vellum::vl_convert(u, "mm"), numeric(1)))
-  } else {
-    0
-  }
-  cell_in <- function(a) {
-    if (is.null(box_mm) || !all(is.finite(box_mm))) {
-      return(NULL)
-    }
-    cs <- seq(a$c, length.out = a$cs)
-    rs <- seq(a$r, length.out = a$rs)
-    pmax(
-      c(
-        box_mm[1] * sum(ww[cs]) / sum(ww),
-        (box_mm[2] - band_mm) * sum(hh[rs]) / sum(hh)
-      ) /
-        25.4,
-      0
-    )
-  }
+  boxes <- .comp_cell_boxes(comp, box_mm, rt0, tb)
   # Insets aligned to the base plot's panel area or plot area are drawn by
   # `.draw_plot()` inside the plot's own layout grid (VP-127); that needs a
   # single base plot. The rest are placed in the whole figure.
@@ -1516,7 +1516,7 @@ compose_annotation <- function(
       # It is laid out on its cell's box, as a plot cell is, so its x labels
       # wrap, its end labels get their spacer and a squeezed panel's labels
       # thin (VP-195).
-      box <- cell_in(a)
+      box <- boxes[[i]]
       if (.comp_alignable(p)) {
         scene <- .draw_composition(
           scene,
@@ -1545,15 +1545,19 @@ compose_annotation <- function(
           scopes = scope$insets
         )
       }
-      scene <- .draw_plot(
-        scene,
-        p,
+      # the cell's build from its composition's collected legend, else
+      # built now, solved on its box with its placement's decisions
+      cp <- .place_cell(place, i)
+      build <- cp$build %||%
+        .plan_build(p, scope$plots[[i]] %||% .scope_root(), ctx)
+      plan <- .plan_solve(
+        build,
+        page = boxes[[i]],
+        collected = cp$collected,
         insets = plot_insets,
-        page = cell_in(a),
-        scope = scope$plots[[i]] %||% .scope_root(),
-        collected = .place_cell(place, i)$collected,
-        ctx = ctx
+        margin = cp$margin
       )
+      scene <- .draw_planned(scene, plan, insets = plot_insets)
     }
     scene <- vellum::pop(scene)
   }
@@ -1567,6 +1571,72 @@ compose_annotation <- function(
     ctx = ctx
   )
   vellum::pop(scene)
+}
+
+# The grid area of cell `i` of an independently laid-out composition: its
+# top row, left column and row / column spans.
+.comp_cell_area <- function(comp, i) {
+  if (!is.null(comp@design)) {
+    a <- comp@design[[i]]
+    list(r = a$t, c = a$l, rs = a$b - a$t + 1L, cs = a$r - a$l + 1L)
+  } else {
+    pos <- .comp_cell(i, comp)
+    list(r = pos$r, c = pos$c, rs = 1L, cs = 1L)
+  }
+}
+
+# The auto-tag bands of an independently laid-out composition: its drawn
+# cells (`drawn`, spacers get no tag), their tags (`tags`, NULL without
+# `tag_levels`), and per composition row the band above it (`band`, as tall
+# as the row's tallest tag).
+.comp_tag_bands <- function(comp, rt0) {
+  drawn <- which(!vapply(comp@plots, S7::S7_inherits, NA, Spacer))
+  ctags <- .comp_tags(comp, length(drawn), rt0)
+  band <- if (!is.null(ctags)) {
+    lapply(seq_len(comp@nrow), function(r) {
+      hit <- vapply(drawn, function(i) .comp_cell_area(comp, i)$r == r, NA)
+      .umax(lapply(ctags[hit], function(tg) {
+        .track_h_band(rt0[["plot.tag"]], tg, .PAD_MM, NA_real_)
+      }))
+    })
+  }
+  list(drawn = drawn, tags = ctags, band = band)
+}
+
+# The box (inches, w / h) of each cell of an independently laid-out
+# composition whose cell grid is `box_mm` (mm) large: its share of the null
+# tracks once the tag bands (`tb`, `.comp_tag_bands()`) are taken. NULL
+# entries when the size is unknown.
+.comp_cell_boxes <- function(
+  comp,
+  box_mm,
+  rt0,
+  tb = .comp_tag_bands(comp, rt0)
+) {
+  n <- length(comp@plots)
+  if (is.null(box_mm) || !all(is.finite(box_mm))) {
+    return(vector("list", n))
+  }
+  ww <- rep_len(as.numeric(comp@widths %||% 1), comp@ncol)
+  hh <- rep_len(as.numeric(comp@heights %||% 1), comp@nrow)
+  band_mm <- if (!is.null(tb$tags)) {
+    sum(vapply(tb$band, function(u) vellum::vl_convert(u, "mm"), numeric(1)))
+  } else {
+    0
+  }
+  lapply(seq_len(n), function(i) {
+    a <- .comp_cell_area(comp, i)
+    cs <- seq(a$c, length.out = a$cs)
+    rs <- seq(a$r, length.out = a$rs)
+    pmax(
+      c(
+        box_mm[1] * sum(ww[cs]) / sum(ww),
+        (box_mm[2] - band_mm) * sum(hh[rs]) / sum(hh)
+      ) /
+        25.4,
+      0
+    )
+  })
 }
 
 # Draw inset plots positioned by fractional coordinates of the current viewport.

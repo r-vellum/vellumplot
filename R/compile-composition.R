@@ -4,19 +4,21 @@ NULL
 # ============================================================================
 # Patchwork-style aligned composition.
 #
-# Instead of giving each sub-plot its own grid (the independent fallback), the
-# aligned path builds ONE vellum grid_layout for the whole figure: every
-# sub-plot's panel sits on a shared `null` track, and the decoration tracks
-# (axis title / labels, legend) are sized to the max across the relevant
-# composition row/column. Because the panel tracks are shared, panel edges line
-# up across sub-plots even when their axis labels differ (patchwork's killer
-# feature). Identical legends are collected into one (guides = "collect").
+# Instead of giving each sub-plot its own grid (the independent layout), the
+# aligned path builds ONE vellum grid_layout for the whole figure from the
+# cells' plans (`.plan_plot(solve = FALSE)`, R/plot-plan.R): the tracks of
+# the cells in a composition row (their heights) and in a composition column
+# (their widths) are merged by track id (`.comp_merge_tracks()`), each merged
+# track as large as the largest of the cells', so the panel tracks are shared
+# and panel edges line up across sub-plots even when their axis labels differ
+# (patchwork's killer feature). A cell that lacks a track gets an empty one of
+# the merged size, so its panel still lines up. Each cell then draws through
+# the plot drawer (`.draw_planned()`) into its tracks of the shared grid.
+# Identical legends are collected into one (guides = "collect"), a track of
+# the composition decided from the plans the cells draw from.
 #
-# Phase scope: single-panel, non-polar, non-sf, free-aspect sub-plots on a
-# regular grid. Faceted / polar / sf / fixed-aspect sub-plots fall back to the
-# independent layout (see
-# .compile_composition), where each is drawn through .draw_plot() (so an sf map
-# is projected and its graticule drawn, which the aligned path does not do).
+# Cells that fall back to the independent layout (`.comp_alignable()`) are
+# drawn each in its own sub-grid, the plan solved on its cell's box.
 # ============================================================================
 
 # Can every sub-plot be placed on the shared aligned grid?
@@ -32,10 +34,8 @@ NULL
       length(p@layers) > 0L &&
       is.null(p@facet) &&
       !identical(.coord_of(p)@kind, "polar") &&
-      # An sf map is aspect-locked (respect = TRUE), like polar, and needs
-      # projection + graticule that the aligned path never runs (an aligned
-      # cell's plan skips `.plan_coord()`). Fall back to the independent
-      # layout, where `.draw_plot` projects it correctly.
+      # An sf map is aspect-locked (respect = TRUE), like polar, so it takes
+      # the independent layout, where it keeps its aspect in its own cell.
       !identical(.coord_of(p)@kind, "sf") &&
       !.has_sf_layer(p) &&
       !.aspect_locked(p)
@@ -55,18 +55,42 @@ NULL
     !is.null(.resolve_theme(.theme_of(p))[["aspect.ratio"]])
 }
 
-# The plans of an aligned composition's cells (`.plan_plot(aligned = TRUE)`),
-# each with its cell's scope from the composition's `scope` (`.comp_scope()`),
-# measured in compile context `ctx`.
+# The plans of an aligned composition's cells, each with its cell's scope
+# from the composition's `scope` (`.comp_scope()`), measured in compile
+# context `ctx`: `list(plans, guides)`. Each cell is built once and laid out
+# on no box (`.plan_plot(solve = FALSE)`); the composition solves the grid.
+# A composition collecting its legends (`guides = "collect"`) pools its
+# cells' outside legends from those plans (`guides`, `.pool_guides()`) and
+# lays each cell out again without the ones it gave up, so the plan a cell
+# draws from is the plan its legends were collected from.
 .comp_plans <- function(comp, scope = NULL, ctx) {
-  lapply(seq_along(comp@plots), function(i) {
+  plans <- lapply(seq_along(comp@plots), function(i) {
     .plan_plot(
       comp@plots[[i]],
       scope$plots[[i]] %||% .scope_root(),
       ctx,
-      aligned = TRUE
+      solve = FALSE
     )
   })
+  if (!identical(comp@guides, "collect")) {
+    return(list(plans = plans, guides = list()))
+  }
+  guides <- .pool_guides(plans)
+  plans <- lapply(plans, function(pl) {
+    keys <- .plan_outside_keys(pl)
+    if (!length(keys)) {
+      return(pl)
+    }
+    .plan_solve(pl$build, collected = keys, solve = FALSE)
+  })
+  list(plans = plans, guides = guides)
+}
+
+# The keys (`.guide_key()`) of the legends a plan places outside its panels
+# (`.plan_legend_groups()`): what its composition collects from it.
+.plan_outside_keys <- function(plan) {
+  lg <- .plan_legend_groups(plan)
+  vapply(unlist(lg[.LEGEND_SIDES], recursive = FALSE), .guide_key, "")
 }
 
 # Max of vellum units (`max()` is unreliable on units; pairwise `>` works, even
@@ -79,81 +103,167 @@ NULL
   Reduce(function(a, b) if (b > a) b else a, units)
 }
 
-# Where a sub-plot's own legends go in the aligned path: its guides split by
-# side as its layout placed them (each guide's `position =`, else the theme's
-# `legend.position`; nothing at all under `legend.position = "none"`). A legend
-# beside its (single) panel, `position = "panel"`, joins the side the theme
-# names for those. Returns the guide lists `left`, `right`, `top`, `bottom`
-# (bands around the sub-plot's cell, or pooled into the figure's legend when
-# guides are collected) and `inside` (over its panel, at `inside_at`, even when
-# collecting).
-.subplot_legend_groups <- function(plan) {
-  lay <- plan$lay
-  sides <- c("left", "right", "top", "bottom", "inside")
-  out <- stats::setNames(rep(list(list()), length(sides)), sides)
-  groups <- lay$legend_groups
-  for (sd in sides) {
-    out[[sd]] <- groups[[sd]] %||% list()
-  }
-  pl <- lay$panel_legends
-  if (!is.null(pl) && length(pl$guides) && length(pl$guides[[1]])) {
-    out[[pl$side]] <- c(out[[pl$side]], pl$guides[[1]])
-  }
-  out$inside_at <- lay$legend_inside %||% pl$inside
-  out
-}
-
-# The outside sides (`.subplot_legend_groups()`) holding any legend.
+# The outside sides of a plan's legend groups (`.plan_legend_groups()`).
 .LEGEND_SIDES <- c("left", "right", "top", "bottom")
-.subplot_legend_sides <- function(lg) {
-  .LEGEND_SIDES[vapply(.LEGEND_SIDES, function(sd) length(lg[[sd]]) > 0L, NA)]
+
+# Merge the tracks of `plans` (the cells of one composition row, `dir =
+# "row"`, or column, `"col"`) by track id and number (`id`, `k`, the plan's
+# track model): one merged track per (id, k) any cell has, in the order the
+# cells have them (an ordered union; every plot orders its tracks the same
+# way), as large as the largest of the cells' (`.umax()`), so a cell without
+# a track gets an empty one of matching size. A flexible (`null`) track takes
+# the largest weight times `weight` (the composition's `widths` / `heights`
+# for this row or column). Returns `units` (the merged tracks), `id`, `k`, and
+# `map`: per plan, its own track index (`tracks$index`) -> merged position.
+# The per-track solver inputs of the merged tracks (natural and minimum size,
+# wrap, thin, drop priority) are the cells' (`.comp_track_model()`).
+.comp_merge_tracks <- function(plans, dir, weight = 1) {
+  tks <- lapply(plans, function(pl) {
+    tk <- pl$tracks
+    tk <- tk[tk$dir == dir, , drop = FALSE]
+    tk[order(tk$index), , drop = FALSE]
+  })
+  keys <- lapply(tks, function(tk) paste(tk$id, tk$k, sep = "#"))
+  skeleton <- paste0(.COMP_SKELETON[[dir]], "#1")
+  order_keys <- .ordered_union(c(list(skeleton), keys), dir)
+  n <- length(order_keys)
+  units <- vector("list", n)
+  null_w <- rep(0, n)
+  map <- vector("list", length(plans))
+  for (j in seq_along(plans)) {
+    pl <- plans[[j]]
+    tk <- tks[[j]]
+    own <- if (dir == "col") pl$lay$widths else .lay_heights(pl$lay)
+    pos <- match(keys[[j]], order_keys)
+    m <- integer(length(own))
+    m[tk$index] <- pos
+    map[[j]] <- m
+    for (t in seq_len(nrow(tk))) {
+      at <- pos[t]
+      if (tk$null[t] > 0) {
+        null_w[at] <- max(null_w[at], tk$null[t])
+      } else {
+        units[[at]] <- .umax(list(units[[at]], own[tk$index[t]]))
+      }
+    }
+  }
+  for (at in which(null_w > 0)) {
+    units[[at]] <- vellum::vl_unit(null_w[at] * weight, "null")
+  }
+  # (a skeleton track no cell has stays empty)
+  for (at in which(vapply(units, is.null, NA))) {
+    units[[at]] <- vellum::vl_unit(0, "mm")
+  }
+  ids <- sub("#[0-9]+$", "", order_keys)
+  list(
+    units = units,
+    id = ids,
+    k = as.integer(sub("^.*#", "", order_keys)),
+    map = map
+  )
 }
 
-# Decompose a single-panel plan into canonical decoration bands + the panel:
-# a view over the plan's tracks (`.plan_size()`, R/plot-plan.R), by id.
-# A sub-plot's legends take a band on the side each was placed (zero when
-# guides are collected at the figure level, or for a side with none); `legends`
-# says which sides hold any, so a figure adds a left / top / bottom legend
-# track only where some sub-plot uses it. Their size is measured here, from
-# the guides of each side (a per-panel legend joins its side), not read off
-# the plan's legend tracks (R-19 merges them). A secondary axis (VP-199)
-# takes a label and a title band on the right (y) or top (x); `sec` says
-# which of "x" / "y" the plot has, so a figure adds those tracks only in a
-# row / column where some sub-plot draws one.
-.plot_bands <- function(plan, collect) {
-  lay <- plan$lay
-  z <- vellum::vl_unit(0, "mm")
-  lg <- .subplot_legend_groups(plan)
-  sides <- if (collect) character(0) else .subplot_legend_sides(lg)
-  legw <- function(sd) {
-    if (sd %in% sides) .legend_width(lg[[sd]], plan$rt) else z
-  }
-  legh <- function(sd) {
-    if (sd %in% sides) .legend_height(lg[[sd]], plan$rt) else z
-  }
-  tk <- function(id) .plan_size(plan, id)
-  list(
-    legends = sides,
-    sec = c("x", "y")[c(!is.na(lay$x2labels_row), !is.na(lay$y2labels_col))],
-    L_legend = legw("left"),
-    T_legend = legh("top"),
-    B_legend = legh("bottom"),
-    L_ytitle = tk("axis-y-title"),
-    L_ylabels = tk("axis-y-labels"),
-    R_y2labels = tk("axis-y2-labels"),
-    R_y2title = tk("axis-y2-title"),
-    R_legend = legw("right"),
-    T_tag = tk("tag"),
-    T_title = tk("title"),
-    T_subtitle = tk("subtitle"),
-    T_x2title = tk("axis-x2-title"),
-    # (wrapped to the cell's width, `.comp_wrap_x()`, `.lay_heights()`)
-    T_x2labels = tk("axis-x2-labels"),
-    # (wrapped to the cell's width, `.comp_wrap_x()`, `.lay_heights()`)
-    B_xlabels = tk("axis-x-labels"),
-    B_xtitle = tk("axis-x-title"),
-    B_caption = tk("caption")
+# The tracks every row (`row`) and column (`col`) of an aligned
+# composition's grid keeps, empty when none of its cells has one, so the
+# grid's track numbers (which name the axis viewports) do not depend on
+# which of them its cells use: the axis title and tick labels, the panel,
+# the right legend, and the title bands.
+.COMP_SKELETON <- list(
+  col = c("axis-y-title", "axis-y-labels", "panel-col", "legend-right"),
+  row = c(
+    "tag",
+    "title",
+    "subtitle",
+    "panel-row",
+    "axis-x-labels",
+    "axis-x-title",
+    "caption"
   )
+)
+
+# The order of a plot's tracks by role (`.build_layout()`), for the merge
+# (`.ordered_union()`): where two cells' tracks are not ordered by either
+# cell, the one whose role comes first in its plot goes first.
+.TRACK_ORDER <- list(
+  col = c(
+    "spacer-left",
+    "legend-left",
+    "legend-panel-col",
+    "axis-y-title",
+    "axis-y-labels",
+    "panel-col",
+    "gap-col",
+    "gap-marginal-right",
+    "marginal-right",
+    "axis-y2-labels",
+    "axis-y2-title",
+    "strip-row",
+    "legend-right",
+    "spacer-right"
+  ),
+  row = c(
+    "spacer-top",
+    "tag",
+    "title",
+    "subtitle",
+    "legend-top",
+    "legend-panel-row",
+    "strip-col",
+    "axis-x2-title",
+    "axis-x2-labels",
+    "marginal-top",
+    "gap-marginal-top",
+    "strip-wrap",
+    "panel-row",
+    "gap-row",
+    "axis-x-labels",
+    "axis-x-title",
+    "legend-bottom",
+    "caption",
+    "spacer-bottom"
+  )
+)
+
+# The ordered union of the track keys ("<id>#<k>") `seqs` of one direction
+# (`dir`): every key once, in an order that keeps each vector's own order (a
+# topological sort of their consecutive pairs); where they leave two keys
+# unordered, by role (`.TRACK_ORDER`) and then number. Order conflicts
+# between vectors (none arise between plots' track models) keep the role
+# order.
+.ordered_union <- function(seqs, dir) {
+  nodes <- unique(unlist(seqs, use.names = FALSE))
+  rank <- match(sub("#[0-9]+$", "", nodes), .TRACK_ORDER[[dir]])
+  rank[is.na(rank)] <- length(.TRACK_ORDER[[dir]]) + 1L
+  k <- as.integer(sub("^.*#", "", nodes))
+  pri <- order(rank, k, seq_along(nodes))
+  nodes <- nodes[pri]
+  indeg <- stats::setNames(integer(length(nodes)), nodes)
+  succ <- stats::setNames(vector("list", length(nodes)), nodes)
+  for (s in seqs) {
+    if (length(s) < 2L) {
+      next
+    }
+    for (i in seq_len(length(s) - 1L)) {
+      a <- s[i]
+      b <- s[i + 1L]
+      if (!b %in% succ[[a]]) {
+        succ[[a]] <- c(succ[[a]], b)
+        indeg[[b]] <- indeg[[b]] + 1L
+      }
+    }
+  }
+  out <- character()
+  left <- nodes
+  while (length(left)) {
+    ready <- left[indeg[left] == 0L]
+    nxt <- if (length(ready)) ready[1] else left[1]
+    out <- c(out, nxt)
+    left <- setdiff(left, nxt)
+    for (b in succ[[nxt]]) {
+      indeg[[b]] <- indeg[[b]] - 1L
+    }
+  }
+  out
 }
 
 # Recycle a relative-size vector to length n (NULL -> all 1).
@@ -164,118 +274,52 @@ NULL
   rep_len(as.numeric(v), n)
 }
 
-# Build the shared figure grid: width/height track vectors plus, for each
-# sub-plot, the global track indices its pieces draw into (`map`). Also returns
-# the collected guide list and the figure-band row indices. `up`: the
-# composition's parent collected its legend (its placement's `up`,
-# `.comp_place()`), so it lays out none of its own.
-.composition_grid <- function(plans, comp, collect, rt0, up = FALSE) {
+# Build the shared figure grid from the cells' plans: each composition
+# column's widths and each row's heights are the cells' tracks merged
+# (`.comp_merge_tracks()`), with the composition's gap between them, and
+# around them the figure's own tracks: its title, subtitle and caption bands,
+# its auto-tags (`tag_levels`, a band above each row) and the collected
+# legend `figguides` (a column or row on the composition theme's
+# `legend.position` side). Returns the width / height track vectors, per cell
+# its place (`map`: the global index of each of its own tracks, `rmap` /
+# `cmap`, its first panel row and column, its horizontal extent and its tag
+# band), the figure-band rows and the collected legend's track, and the
+# merged blocks the merged track model is read from (`.comp_track_model()`).
+.composition_grid <- function(plans, comp, rt0, figguides = list()) {
   nr <- as.integer(comp@nrow)
   nc <- as.integer(comp@ncol)
-  bands <- lapply(plans, .plot_bands, collect = collect)
   cell <- lapply(seq_along(plans), .comp_cell, comp = comp)
   in_col <- function(c) which(vapply(cell, function(e) e$c == c, logical(1)))
   in_row <- function(r) which(vapply(cell, function(e) e$r == r, logical(1)))
-
-  # per-column shared left/right widths; per-row shared top/bottom heights.
-  # A left / top / bottom legend track exists only in a column / row where some
-  # sub-plot puts a legend there (decided by presence, not measured size).
-  uses <- function(ix, sd) {
-    any(vapply(bands[ix], function(b) sd %in% b$legends, NA))
-  }
-  # Likewise a secondary axis's label + title tracks (VP-199): only in a
-  # column (y) / row (x) where some sub-plot draws one, sized to the largest,
-  # so its neighbours without one keep their panels aligned with it.
-  uses_sec <- function(ix, axis) {
-    any(vapply(bands[ix], function(b) axis %in% b$sec, NA))
-  }
-  Lyt <- Lyl <- Rleg <- Lleg <- Ry2l <- Ry2t <- vector("list", nc)
-  for (c in seq_len(nc)) {
-    ix <- in_col(c)
-    Lyt[[c]] <- .umax(lapply(bands[ix], `[[`, "L_ytitle"))
-    Lyl[[c]] <- .umax(lapply(bands[ix], `[[`, "L_ylabels"))
-    Rleg[[c]] <- .umax(lapply(bands[ix], `[[`, "R_legend"))
-    if (uses(ix, "left")) {
-      Lleg[[c]] <- .umax(lapply(bands[ix], `[[`, "L_legend"))
-    }
-    if (uses_sec(ix, "y")) {
-      Ry2l[[c]] <- .umax(lapply(bands[ix], `[[`, "R_y2labels"))
-      Ry2t[[c]] <- .umax(lapply(bands[ix], `[[`, "R_y2title"))
-    }
-  }
-  Ttag <- Ttit <- Tsub <- Bxl <- Bxt <- Bcap <- vector("list", nr)
+  wts_w <- .size_weights(comp@widths, nc)
+  wts_h <- .size_weights(comp@heights, nr)
+  cols <- lapply(seq_len(nc), function(c) {
+    .comp_merge_tracks(plans[in_col(c)], "col", wts_w[c])
+  })
+  rows <- lapply(seq_len(nr), function(r) {
+    .comp_merge_tracks(plans[in_row(r)], "row", wts_h[r])
+  })
   # The composition's own auto-tags (`tag_levels`) take a band above each row
   # of cells, as tall as the row's tallest tag measured as drawn (rotated by
   # the plot.tag element's angle), like a plot's own tag track (VP-142).
-  # Before, they were drawn over the top-left corner of each panel.
   ctags <- .comp_tags(comp, length(plans), rt0)
-  Ctag <- vector("list", nr)
-  Tleg <- Bleg <- Tx2t <- Tx2l <- vector("list", nr)
-  for (r in seq_len(nr)) {
-    ix <- in_row(r)
-    if (uses(ix, "top")) {
-      Tleg[[r]] <- .umax(lapply(bands[ix], `[[`, "T_legend"))
-    }
-    if (uses_sec(ix, "x")) {
-      Tx2t[[r]] <- .umax(lapply(bands[ix], `[[`, "T_x2title"))
-      Tx2l[[r]] <- .umax(lapply(bands[ix], `[[`, "T_x2labels"))
-    }
-    if (uses(ix, "bottom")) {
-      Bleg[[r]] <- .umax(lapply(bands[ix], `[[`, "B_legend"))
-    }
-    if (!is.null(ctags)) {
-      Ctag[[r]] <- .umax(lapply(ix, function(i) {
-        .track_h_band(rt0[["plot.tag"]], ctags[i], .PAD_MM, NA_real_)
-      }))
-    }
-    Ttag[[r]] <- .umax(lapply(bands[ix], `[[`, "T_tag"))
-    Ttit[[r]] <- .umax(lapply(bands[ix], `[[`, "T_title"))
-    Tsub[[r]] <- .umax(lapply(bands[ix], `[[`, "T_subtitle"))
-    Bxl[[r]] <- .umax(lapply(bands[ix], `[[`, "B_xlabels"))
-    Bxt[[r]] <- .umax(lapply(bands[ix], `[[`, "B_xtitle"))
-    Bcap[[r]] <- .umax(lapply(bands[ix], `[[`, "B_caption"))
-  }
-
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
-  wts_w <- .size_weights(comp@widths, nc)
-  wts_h <- .size_weights(comp@heights, nr)
-
   # The collected legend goes where the composition theme's `legend.position`
   # puts it, as patchwork's does: a column left / right of the cells, or a row
-  # above / below them; "none" drops it (VP-62).
-  # A nested composition whose parent collects its legend (`up`, VP-194)
-  # draws none: its cells still leave their legends out.
-  up <- isTRUE(up)
-  figguides <- if (collect && !up) .pool_guides(plans) else list()
+  # above / below them (VP-62).
   figside <- .fig_legend_side(rt0)
-  if (identical(figside, "none")) {
-    figguides <- list()
-  }
-  has_fig <- length(figguides) > 0L
+  has_fig <- length(figguides) > 0L && !identical(figside, "none")
 
   # --- columns -------------------------------------------------------------
   W <- .tracks()
-  ytitle_col <- ylabels_col <- panel_col <- rleg_col <- integer(nc)
-  lleg_col <- y2labels_col <- y2title_col <- rep(NA_integer_, nc)
   figlegend_col <- NA_integer_
   if (has_fig && identical(figside, "left")) {
     figlegend_col <- .tk_add(W, .legend_width(figguides, rt0))
     .tk_add(W, gap)
   }
+  gcol <- vector("list", nc)
   for (c in seq_len(nc)) {
-    if (!is.null(Lleg[[c]])) {
-      lleg_col[c] <- .tk_add(W, Lleg[[c]])
-    }
-    ytitle_col[c] <- .tk_add(W, Lyt[[c]])
-    ylabels_col[c] <- .tk_add(W, Lyl[[c]])
-    panel_col[c] <- .tk_add(W, vellum::vl_unit(wts_w[c], "null"))
-    # (a secondary y axis just right of the panel: labels, then title, inside
-    # the right legend, as in a single plot)
-    if (!is.null(Ry2l[[c]])) {
-      y2labels_col[c] <- .tk_add(W, Ry2l[[c]])
-      y2title_col[c] <- .tk_add(W, Ry2t[[c]])
-    }
-    rleg_col[c] <- .tk_add(W, Rleg[[c]])
+    gcol[[c]] <- vapply(cols[[c]]$units, function(u) .tk_add(W, u), 1L)
     if (c < nc) .tk_add(W, gap)
   }
   if (has_fig && identical(figside, "right")) {
@@ -285,128 +329,152 @@ NULL
 
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
-  figtitle_row <- if (!is.null(comp@labels$title)) {
-    .tk_add(
-      H,
-      .track_h_band(
-        rt0[["plot.title"]],
-        comp@labels$title,
-        2 * .PAD_MM,
-        NA_real_
-      )
-    )
-  } else {
-    NA_integer_
+  band <- function(label, el, pad) {
+    if (is.null(label)) {
+      return(NA_integer_)
+    }
+    .tk_add(H, .track_h_band(rt0[[el]], label, pad, NA_real_))
   }
-  figsubtitle_row <- if (!is.null(comp@labels$subtitle)) {
-    .tk_add(
-      H,
-      .track_h_band(
-        rt0[["plot.subtitle"]],
-        comp@labels$subtitle,
-        .PAD_MM,
-        NA_real_
-      )
-    )
-  } else {
-    NA_integer_
-  }
+  figtitle_row <- band(comp@labels$title, "plot.title", 2 * .PAD_MM)
+  figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle", .PAD_MM)
   figlegend_row <- NA_integer_
   if (has_fig && identical(figside, "top")) {
     figlegend_row <- .tk_add(H, .legend_height(figguides, rt0))
     .tk_add(H, gap)
   }
-  tag_row <- title_row <- subtitle_row <- integer(nr)
-  panel_row <- xlabels_row <- xtitle_row <- caption_row <- integer(nr)
-  tleg_row <- bleg_row <- ctag_row <- rep(NA_integer_, nr)
-  x2title_row <- x2labels_row <- rep(NA_integer_, nr)
+  grow <- vector("list", nr)
+  ctag_row <- rep(NA_integer_, nr)
   for (r in seq_len(nr)) {
-    if (!is.null(Ctag[[r]])) {
-      ctag_row[r] <- .tk_add(H, Ctag[[r]])
+    if (!is.null(ctags)) {
+      ctag_row[r] <- .tk_add(
+        H,
+        .umax(lapply(in_row(r), function(i) {
+          .track_h_band(rt0[["plot.tag"]], ctags[i], .PAD_MM, NA_real_)
+        }))
+      )
     }
-    tag_row[r] <- .tk_add(H, Ttag[[r]])
-    title_row[r] <- .tk_add(H, Ttit[[r]])
-    subtitle_row[r] <- .tk_add(H, Tsub[[r]])
-    if (!is.null(Tleg[[r]])) {
-      tleg_row[r] <- .tk_add(H, Tleg[[r]])
-    }
-    # (a secondary x axis just above the panel: title outermost, then labels,
-    # inside the top legend, as in a single plot)
-    if (!is.null(Tx2t[[r]])) {
-      x2title_row[r] <- .tk_add(H, Tx2t[[r]])
-      x2labels_row[r] <- .tk_add(H, Tx2l[[r]])
-    }
-    panel_row[r] <- .tk_add(H, vellum::vl_unit(wts_h[r], "null"))
-    xlabels_row[r] <- .tk_add(H, Bxl[[r]])
-    xtitle_row[r] <- .tk_add(H, Bxt[[r]])
-    if (!is.null(Bleg[[r]])) {
-      bleg_row[r] <- .tk_add(H, Bleg[[r]])
-    }
-    caption_row[r] <- .tk_add(H, Bcap[[r]])
+    grow[[r]] <- vapply(rows[[r]]$units, function(u) .tk_add(H, u), 1L)
     if (r < nr) .tk_add(H, gap)
   }
   if (has_fig && identical(figside, "bottom")) {
     .tk_add(H, gap)
     figlegend_row <- .tk_add(H, .legend_height(figguides, rt0))
   }
-  figcaption_row <- if (!is.null(comp@labels$caption)) {
-    .tk_add(
-      H,
-      .track_h_band(
-        rt0[["plot.caption"]],
-        comp@labels$caption,
-        .PAD_MM,
-        NA_real_
-      )
-    )
-  } else {
-    NA_integer_
-  }
+  figcaption_row <- band(comp@labels$caption, "plot.caption", .PAD_MM)
 
   map <- lapply(seq_along(plans), function(i) {
     e <- cell[[i]]
+    jc <- match(i, in_col(e$c))
+    jr <- match(i, in_row(e$r))
+    cmap <- gcol[[e$c]][cols[[e$c]]$map[[jc]]]
+    rmap <- grow[[e$r]][rows[[e$r]]$map[[jr]]]
+    lay <- plans[[i]]$lay
     list(
-      panel_row = panel_row[e$r],
-      panel_col = panel_col[e$c],
-      ytitle_col = ytitle_col[e$c],
-      ylabels_col = ylabels_col[e$c],
-      xlabels_row = xlabels_row[e$r],
-      xtitle_row = xtitle_row[e$r],
-      x2labels_row = x2labels_row[e$r],
-      x2title_row = x2title_row[e$r],
-      y2labels_col = y2labels_col[e$c],
-      y2title_col = y2title_col[e$c],
-      tag_row = tag_row[e$r],
+      cmap = cmap,
+      rmap = rmap,
+      panel_row = rmap[lay$panel_row[1]],
+      panel_col = cmap[lay$panel_col[1]],
       ctag_row = ctag_row[e$r],
-      title_row = title_row[e$r],
-      subtitle_row = subtitle_row[e$r],
-      caption_row = caption_row[e$r],
-      # the cell's horizontal extent (its left legend / y title column through
-      # its right legend column), which its own title bands span
-      first_col = if (is.na(lleg_col[e$c])) ytitle_col[e$c] else lleg_col[e$c],
-      last_col = rleg_col[e$c],
-      legend_col = rleg_col[e$c],
-      legend_cols = c(left = lleg_col[e$c], right = rleg_col[e$c]),
-      legend_rows = c(top = tleg_row[e$r], bottom = bleg_row[e$r])
+      # the cell's horizontal extent: its composition column's tracks, which
+      # its own title bands and its auto-tag span
+      first_col = min(gcol[[e$c]]),
+      last_col = max(gcol[[e$c]])
     )
   })
-
+  panel_rows <- vapply(map, `[[`, 1, "panel_row")
+  panel_cols <- vapply(map, `[[`, 1, "panel_col")
   list(
     widths = .tk_units(W),
     heights = .tk_units(H),
     ncol_total = length(W$u),
     map = map,
     tags = ctags,
-    figguides = figguides,
+    figguides = if (has_fig) figguides else list(),
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
-    panel_row_span = c(min(panel_row), max(panel_row)),
-    panel_col_span = c(min(panel_col), max(panel_col)),
+    panel_row_span = range(panel_rows),
+    panel_col_span = range(panel_cols),
     figtitle_row = figtitle_row,
     figsubtitle_row = figsubtitle_row,
-    figcaption_row = figcaption_row
+    figcaption_row = figcaption_row,
+    # the merged blocks, for the merged track model (`.comp_track_model()`)
+    merged = list(cols = cols, rows = rows, gcol = gcol, grow = grow)
   )
+}
+
+# The merged track model of an aligned composition's grid: one row per
+# merged cell track of the grid `glo` (`.composition_grid()`) of `plans` laid
+# out in composition `comp`, by its global index (`dir`, `index`), its
+# composition row or column (`block`), id and number
+# (`id`, `k`), with the solver inputs of R-20 merged from the cells' track
+# models (`.plan_tracks()`): the largest `natural_mm`, the largest `min_mm`,
+# the first `wrap` and whether any cell's is `wrapped`, whether its labels
+# `thin`, and the first (most urgent) `drop` priority. The figure's own
+# tracks (bands, gaps, the collected legend) are not in it.
+.comp_track_model <- function(glo, plans, comp) {
+  cols <- glo$merged$cols
+  rows <- glo$merged$rows
+  gcol <- glo$merged$gcol
+  grow <- glo$merged$grow
+  cell <- lapply(seq_along(plans), .comp_cell, comp = comp)
+  one <- function(blocks, glob, dir, of) {
+    do.call(
+      rbind,
+      lapply(seq_along(blocks), function(b) {
+        bl <- blocks[[b]]
+        tks <- lapply(plans[of(b)], function(pl) {
+          tk <- pl$tracks
+          tk[tk$dir == dir, , drop = FALSE]
+        })
+        tk <- do.call(rbind, tks)
+        key <- paste(tk$id, tk$k, sep = "#")
+        bkey <- paste(bl$id, bl$k, sep = "#")
+        agg <- function(x, f, na) {
+          vapply(
+            bkey,
+            function(kk) {
+              v <- x[key == kk]
+              v <- v[!is.na(v)]
+              if (length(v)) f(v) else na
+            },
+            na,
+            USE.NAMES = FALSE
+          )
+        }
+        data.frame(
+          dir = dir,
+          index = glob[[b]],
+          block = b,
+          id = bl$id,
+          k = bl$k,
+          natural_mm = agg(tk$natural_mm, max, NA_real_),
+          min_mm = agg(tk$min_mm, max, NA_real_),
+          wrap = agg(tk$wrap, function(v) v[1], NA_character_),
+          wrapped = agg(tk$wrapped, any, NA),
+          thin = agg(tk$thin, any, NA),
+          drop = agg(tk$drop, min, NA_integer_),
+          stringsAsFactors = FALSE
+        )
+      })
+    )
+  }
+  of_col <- function(c) which(vapply(cell, function(e) e$c == c, NA))
+  of_row <- function(r) which(vapply(cell, function(e) e$r == r, NA))
+  rbind(one(cols, gcol, "col", of_col), one(rows, grow, "row", of_row))
+}
+
+# A cell's layout placed in the composition grid: its track indices moved to
+# the global tracks the merge gave them (`gm`, `.composition_grid()`), its
+# title bands spanning its composition column, and its vertical legends its
+# panel rows, so the plot drawer (`.draw_planned()`) draws it into the
+# shared grid.
+.comp_placed_lay <- function(lay, gm) {
+  lay <- .remap_tracks(lay, gm$rmap, gm$cmap)
+  lay$band_col <- gm$first_col
+  lay$ncol_total <- gm$last_col - gm$first_col + 1L
+  lay$legend_span <- range(lay$panel_row)
+  lay
 }
 
 # Where a composition's collected legend goes: the composition theme's
@@ -455,14 +523,14 @@ NULL
   lapply(x[keep], .guide_key_data)
 }
 
-# Pool guides across sub-plots, keeping the first of each distinct key. Only
-# legends outside their panel contribute, from whichever side (see
-# `.subplot_legend_groups()`); an inside one stays in its cell.
+# Pool guides across sub-plots' plans, keeping the first of each distinct
+# key. Only legends outside their panel contribute, from whichever side (see
+# `.plan_legend_groups()`); an inside one stays in its cell.
 .pool_guides <- function(plans) {
   out <- list()
   seen <- character(0)
   for (p in plans) {
-    lg <- .subplot_legend_groups(p)
+    lg <- .plan_legend_groups(p)
     for (g in unlist(lg[.LEGEND_SIDES], recursive = FALSE)) {
       k <- .guide_key(g)
       if (!k %in% seen) {
@@ -472,275 +540,6 @@ NULL
     }
   }
   out
-}
-
-# Draw one sub-plot's panel + axes + titles into the shared grid cells.
-# `scope` is the cell's scope (`.comp_scope()`), which names its viewports and
-# prefixes its mark keys. `ctx` is the compile context (R/context.R); the cell
-# draws in a plot context of its own (the aligned path does not go through
-# `.draw_plot`): its interaction (a cell declaring an interaction keys its
-# marks, and a cell with a `filter_by()` tags its elements so a host scopes
-# the filter to this view), its panel's size and its theme's default mark
-# colours, for its marks and own legend. Nothing carries over to the next
-# cell.
-.draw_subplot_aligned <- function(
-  scene,
-  plan,
-  gm,
-  collect,
-  panel_mm = NULL,
-  scope = plan$scope,
-  ctx
-) {
-  pctx <- .plot_ctx(ctx, plan$spec, scope, panel_mm = panel_mm)
-  old_ctx <- .ctx_bind(pctx)
-  on.exit(.ctx_bind(old_ctx), add = TRUE)
-  built <- plan$built
-  rt <- plan$rt
-  panel <- built$panels[[1]]
-  hv <- .hv_roles(panel$x_sc, panel$y_sc, plan$flip)
-  hsc <- hv$h
-  vsc <- hv$v
-  psc <- list(
-    x = panel$x_sc,
-    y = panel$y_sc,
-    color = built$scales$color,
-    fill = built$scales$fill,
-    size = built$scales$size,
-    shape = built$scales$shape,
-    pattern = built$scales$pattern,
-    edge_width = built$scales$edge_width,
-    linewidth = built$scales$linewidth,
-    alpha = built$scales$alpha,
-    linetype = built$scales$linetype,
-    edge_color = built$scales$edge_color,
-    edge_alpha = built$scales$edge_alpha,
-    edge_linetype = built$scales$edge_linetype,
-    flip = plan$flip,
-    polar = NULL,
-    sf_geographic = isTRUE(built$sf_geographic),
-    sf_crs = built$sf_crs
-  )
-  # panel: background + marks. Named per cell and, like a single plot's cartesian
-  # panel, carrying the scale descriptors + a clip-stable pan group, so a host can
-  # map its pixels to data and zoom it on its own (axis-aware zoom, bind_scale()).
-  cell <- .scope_unit(scope)
-  co_g <- .coord_of(plan$spec)
-  linear <- !identical(co_g@kind, "trans")
-  scene <- vellum::push(
-    scene,
-    vellum::vl_viewport(
-      row = gm$panel_row,
-      col = gm$panel_col,
-      xscale = hsc$domain,
-      yscale = vsc$domain,
-      clip = TRUE,
-      name = .scope_name(scope, "panel-1-1"),
-      meta = if (linear) .panel_meta(hsc, vsc, cell, rt),
-      pannable = linear
-    )
-  )
-  scene <- .draw_panel_bg(scene, hsc, vsc, rt)
-  if (
-    identical(co_g@kind, "sf") &&
-      !is.null(co_g@graticule) &&
-      !is.null(built$sf_crs)
-  ) {
-    scene <- .draw_graticule(
-      scene,
-      hsc,
-      vsc,
-      rt,
-      built$sf_crs,
-      isTRUE(built$sf_geographic),
-      co_g@graticule
-    )
-  }
-  # The cell id ("cell-<k>", numbered across the whole figure) prefixes the
-  # cell's mark keys, as in the cell-by-cell layout (VP-167).
-  pkey <- cell %||% NA_character_
-  scene <- .compile_marks(scene, panel$resolved, psc, panel = pkey)
-  # the cell's trained-scale summary for the lint rules, kept per cell in
-  # the compile context as `.draw_plot()` keeps it (VP-254)
-  lint <- .lint_scales_summary(built$scales, built$titles)
-  .ctx_add_lint(pctx$compile, scope, lint)
-  scene <- vellum::pop(scene)
-  # axes + axis titles
-  scene <- .draw_y_axis(
-    scene,
-    gm$panel_row,
-    gm$ylabels_col,
-    vsc,
-    rt,
-    keep = plan$lay$y_keep,
-    scope = scope
-  )
-  scene <- .draw_x_axis(
-    scene,
-    gm$xlabels_row,
-    gm$panel_col,
-    hsc,
-    rt,
-    plan$lay$xwrap_mm %||% NA_real_,
-    keep = plan$lay$x_keep,
-    scope = scope
-  )
-  # Secondary axes on the opposite edges, in the tracks the shared grid gave
-  # them (VP-199). Like a single plot's, they keep the plain guide.
-  if (!is.null(vsc$sec) && !is.na(gm$y2labels_col)) {
-    scene <- .draw_y_axis_sec(
-      scene,
-      gm$panel_row,
-      gm$y2labels_col,
-      vsc$sec,
-      rt,
-      scope = scope
-    )
-  }
-  if (!is.null(hsc$sec) && !is.na(gm$x2labels_row)) {
-    scene <- .draw_x_axis_sec(
-      scene,
-      gm$x2labels_row,
-      gm$panel_col,
-      hsc$sec,
-      rt,
-      plan$lay$x2wrap_mm %||% NA_real_,
-      scope = scope
-    )
-  }
-  # Axis names are scoped by the cell like its panel (VP-204).
-  scene <- .draw_y_title(
-    scene,
-    gm$panel_row,
-    gm$ytitle_col,
-    vsc$name,
-    rt,
-    scope = scope
-  )
-  scene <- .draw_x_title(
-    scene,
-    gm$xtitle_row,
-    gm$panel_col,
-    hsc$name,
-    rt,
-    scope = scope
-  )
-  if (!is.null(vsc$sec) && !is.na(gm$y2title_col)) {
-    scene <- .draw_y_title_sec(
-      scene,
-      gm$panel_row,
-      gm$y2title_col,
-      vsc$sec$name,
-      rt,
-      scope = scope
-    )
-  }
-  if (!is.null(hsc$sec) && !is.na(gm$x2title_row)) {
-    scene <- .draw_x_title_sec(
-      scene,
-      gm$x2title_row,
-      gm$panel_col,
-      hsc$sec$name,
-      rt,
-      scope = scope
-    )
-  }
-  scene <- .draw_subplot_bands(scene, plan, gm)
-  # per-sub-plot legends: inside its own panel cell, and (only when not
-  # collecting) in the band on each side a legend was placed -- a vertical
-  # stack beside the panel (left / right), a horizontal row above / below it.
-  # The legends at the theme's own position keep the viewport name "legend",
-  # scoped by the cell like its panel ("cell-2-legend", VP-222).
-  lg <- .subplot_legend_groups(plan)
-  vp_name <- function(pos) {
-    if (identical(pos, plan$lay$legend_pos)) {
-      "legend"
-    } else {
-      paste0("legend-", pos)
-    }
-  }
-  if (length(lg$inside) && !is.null(lg$inside_at)) {
-    scene <- .draw_legend_inside(
-      scene,
-      list(
-        legend_inside = lg$inside_at,
-        panel_row = gm$panel_row,
-        panel_col = gm$panel_col,
-        R = 1L,
-        C = 1L
-      ),
-      lg$inside,
-      rt,
-      name = vp_name("inside"),
-      scope = scope
-    )
-  }
-  if (!collect) {
-    for (sd in .subplot_legend_sides(lg)) {
-      vertical <- sd %in% c("left", "right")
-      at <- if (vertical) {
-        list(row = gm$panel_row, col = gm$legend_cols[[sd]])
-      } else {
-        list(row = gm$legend_rows[[sd]], col = gm$panel_col)
-      }
-      scene <- .draw_legends(
-        scene,
-        at,
-        lg[[sd]],
-        rt,
-        orient = if (vertical) "vertical" else "horizontal",
-        name = vp_name(sd),
-        scope = scope
-      )
-    }
-  }
-  scene
-}
-
-# A sub-plot's own tag / title / subtitle / caption (its `labs()`), drawn in
-# the rows the shared grid reserved for them (the row's tallest band, so cells
-# in a row keep their panels aligned), across the cell's own columns. Before,
-# the rows were reserved but nothing was drawn into them (VP-119).
-.draw_subplot_bands <- function(scene, plan, gm) {
-  labels <- plan$spec@labels
-  rt <- plan$rt
-  col <- gm$first_col
-  ncol <- gm$last_col - gm$first_col + 1L
-  has <- function(x) !is.null(x) && !identical(x, "")
-  if (has(labels$tag) && !is.na(plan$lay$tag_row)) {
-    scene <- .draw_tag(scene, gm$tag_row, ncol, labels$tag, rt, col = col)
-  }
-  if (has(labels$title) && !is.na(plan$lay$title_row)) {
-    scene <- .draw_title(
-      scene,
-      gm$title_row,
-      ncol,
-      labels$title,
-      rt,
-      col = col
-    )
-  }
-  if (has(labels$subtitle) && !is.na(plan$lay$subtitle_row)) {
-    scene <- .draw_subtitle(
-      scene,
-      gm$subtitle_row,
-      ncol,
-      labels$subtitle,
-      rt,
-      col = col
-    )
-  }
-  if (has(labels$caption) && !is.na(plan$lay$caption_row)) {
-    scene <- .draw_caption(
-      scene,
-      gm$caption_row,
-      ncol,
-      labels$caption,
-      rt,
-      col = col
-    )
-  }
-  scene
 }
 
 # Figure-level title / subtitle / caption bands spanning the whole grid.
@@ -793,10 +592,12 @@ NULL
   ctx
 ) {
   collect <- identical(comp@guides, "collect")
-  up <- isTRUE(place$up)
   # (a nested composition whose legend its parent collected keeps the plans
-  # made for that, `.comp_collect_up()`)
-  plans <- place$plans %||% .comp_plans(comp, scope, ctx)
+  # made for that, `.comp_collect_up()`, and draws no legend of its own:
+  # its cells still leave the collected guides out, VP-194)
+  cp <- place$plans %||% .comp_plans(comp, scope, ctx)
+  plans <- cp$plans
+  figguides <- if (collect && !isTRUE(place$up)) cp$guides else list()
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
   # gap, tags) honours a theme set on the composition (compose_annotation(theme=)),
   # else the first themed sub-plot's (see `.comp_figure_theme()`). Sub-plots
@@ -810,7 +611,7 @@ NULL
     function(pl) .spec_interactive(pl$spec),
     NA
   ))
-  glo <- .composition_grid(plans, comp, collect, rt0, up)
+  glo <- .composition_grid(plans, comp, rt0, figguides)
   # Default mark colours: each cell takes its own theme's; the collected
   # legend keys take the composition theme's, else the first sub-plot's, in
   # the figure level's own plot context, dropped afterwards.
@@ -858,7 +659,7 @@ NULL
         before <- wraps()
         plans <<- .comp_wrap_x(plans, glo, mm, page, enabled = wrap_x)
         if (before || wraps()) {
-          glo <<- .composition_grid(plans, comp, collect, rt0, up)
+          glo <<- .composition_grid(plans, comp, rt0, figguides)
         }
       }
       rewrap(m)
@@ -886,7 +687,7 @@ NULL
       comp <- d$comp
       plans <- d$plans
       dropped <- c(dropped, d$dropped)
-      glo <- .composition_grid(plans, comp, collect, rt0, up)
+      glo <- .composition_grid(plans, comp, rt0, figguides)
     }
     .overrun_report(dropped, short)
     # Tick labels of a cell squeezed too small for them thin, as a single
@@ -973,15 +774,15 @@ NULL
     }
     if (all(out > 0)) out
   }
+  # Each cell draws through the plot drawer into its tracks of the shared
+  # grid, in its own plot context (the plan's), with its panel's size.
   for (i in seq_along(plans)) {
-    scene <- .draw_subplot_aligned(
+    pl <- plans[[i]]
+    .ctx_set_panel_mm(pl$ctx, cell_panel_mm(i))
+    scene <- .draw_planned(
       scene,
-      plans[[i]],
-      glo$map[[i]],
-      collect,
-      panel_mm = cell_panel_mm(i),
-      scope = scope$plots[[i]] %||% .scope_root(),
-      ctx = ctx
+      pl,
+      placed = .comp_placed_lay(pl$lay, glo$map[[i]])
     )
   }
   for (i in seq_along(glo$tags)) {
@@ -1074,8 +875,8 @@ NULL
 # long x tick labels wrapped to the width of their cell's panel, as a single
 # plot wraps them (`.build_layout()`, VP-188): each plan whose neighbouring
 # labels collide gets its budgets (`lay$xwrap_mm`, which the axis drawer
-# reads) and the wrapped label row's height (`lay$xlabels_h`, which
-# `.plot_bands()` reads); the others have both cleared. A secondary x axis's
+# reads) and the wrapped label row's height (`lay$xlabels_h`, which its
+# track model and so the merged grid read); the others have both cleared. A secondary x axis's
 # labels wrap the same way (`lay$x2wrap_mm`, `lay$x2labels_h`, VP-199). The
 # panel widths come from the figure grid `glo` inside the margin `m` (mm,
 # t / r / b / l).
@@ -1115,19 +916,9 @@ NULL
     w <- .null_weight(glo$widths[gm$panel_col]) * one[["w"]]
     row_h <- avail_h * hw[gm$panel_row] / sum(hw)
     # The wrap budgets for scale `sc`'s labels, NA when they keep one line
-    # (they fit, or wrap too tall for the figure, as a single plot's do).
-    wrap_of <- function(sc) {
-      wrap <- .x_wrap_budget(
-        sc,
-        w,
-        .tick_natural_mm(sc$labels, el),
-        function() .tick_widths_mm(sc$labels, el)
-      )
-      if (!.any_wrap(wrap) || !.x_wrap_fits(rt, sc$labels, wrap, row_h)) {
-        return(NA_real_)
-      }
-      wrap
-    }
+    # (they fit, or wrap too tall for the figure), measured as a single
+    # plot's are (`.x_wrap_at()`).
+    wrap_of <- function(sc) .x_wrap_at(sc, rt, w, row_h)
     if (
       .axis_shows_labels(hsc) &&
         length(hsc$breaks) &&

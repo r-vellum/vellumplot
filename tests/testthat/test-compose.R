@@ -23,9 +23,9 @@ test_that("panels sit on shared null tracks (so they align)", {
   a <- vplot(big) |> mark_point(x = wt, y = mpg)
   b <- p_xy(hp, drat)
   comp <- hconcat(a, b)
-  plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
+  plans <- vellumplot:::.comp_plans(comp, ctx = NULL)$plans
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
-  glo <- vellumplot:::.composition_grid(plans, comp, TRUE, rt0)
+  glo <- vellumplot:::.composition_grid(plans, comp, rt0)
   rows <- vapply(glo$map, function(m) m$panel_row, integer(1))
   expect_equal(length(unique(rows)), 1L) # both panels in one row
   cols <- vapply(glo$map, function(m) m$panel_col, integer(1))
@@ -36,21 +36,16 @@ test_that("identical legends collapse to one; keep leaves them per-plot", {
   a <- p_xy(wt, mpg, color = cyl)
   b <- p_xy(hp, mpg, color = cyl)
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
-  gc <- vellumplot:::.composition_grid(
-    lapply(list(a, b), vellumplot:::.plan_plot, ctx = NULL),
-    hconcat(a, b),
-    TRUE,
-    rt0
-  )
+  cc <- vellumplot:::.comp_plans(hconcat(a, b), ctx = NULL)
+  expect_length(cc$guides, 1L)
+  gc <- vellumplot:::.composition_grid(cc$plans, hconcat(a, b), rt0, cc$guides)
   expect_length(gc$figguides, 1L)
   expect_false(is.na(gc$figlegend_col))
 
-  gk <- vellumplot:::.composition_grid(
-    lapply(list(a, b), vellumplot:::.plan_plot, ctx = NULL),
-    hconcat(a, b, guides = "keep"),
-    FALSE,
-    rt0
-  )
+  keep <- hconcat(a, b, guides = "keep")
+  ck <- vellumplot:::.comp_plans(keep, ctx = NULL)
+  expect_length(ck$guides, 0L)
+  gk <- vellumplot:::.composition_grid(ck$plans, keep, rt0, ck$guides)
   expect_length(gk$figguides, 0L)
 })
 
@@ -58,12 +53,8 @@ test_that("distinct legends are not collapsed", {
   a <- p_xy(wt, mpg, color = cyl)
   b <- p_xy(hp, mpg, color = gear)
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
-  g <- vellumplot:::.composition_grid(
-    lapply(list(a, b), vellumplot:::.plan_plot, ctx = NULL),
-    hconcat(a, b),
-    TRUE,
-    rt0
-  )
+  cc <- vellumplot:::.comp_plans(hconcat(a, b), ctx = NULL)
+  g <- vellumplot:::.composition_grid(cc$plans, hconcat(a, b), rt0, cc$guides)
   expect_length(g$figguides, 2L)
 })
 

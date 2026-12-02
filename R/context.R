@@ -69,7 +69,7 @@ NULL
 #'
 #' **How it is passed.** The compile context is an argument of the
 #' compile-level drawers: `.draw_plot()`, `.plan_plot()`,
-#' `.draw_subplot_aligned()`, `.draw_composition()`,
+#' `.draw_composition()`,
 #' `.compile_composition_independent()`, `.comp_independent_cells()`,
 #' `.draw_inset(s)()` and the composition planners. The plot context is built
 #' from it at the plot boundary (by `.plan_plot()`, which builds the panels in
@@ -336,7 +336,7 @@ NULL
 # (its interaction and page; NULL for a composition's figure level or the
 # repel leaders), `theme` the theme whose paint the marks and legend keys
 # take (the plot's own by default), `scope` its scope and `panel_mm` its
-# panel size when the caller already knows it (an aligned cell).
+# panel size when the caller already knows it.
 .plot_ctx <- function(
   ctx,
   spec = NULL,

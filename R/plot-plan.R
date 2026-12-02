@@ -3,13 +3,16 @@ NULL
 
 #' The plot plan: one plot measured once, then drawn
 #'
-#' A plot is drawn in two steps. `.plan_plot()` measures it: it sets up the
-#' coordinate system (projecting an sf map), builds and trains the panels,
-#' lays out the plot's grid (`.build_layout()`), and solves it on the box the
-#' plot is drawn into (collecting per-panel legends that would squeeze the
-#' panels, un-wrapping long x labels and then dropping optional rows while the
-#' panels are too short, VP-197), and measures what takes no track (each
-#' inside legend's box, inset placement, the content box). `.draw_planned()`
+#' A plot is drawn in two steps. `.plan_plot()` measures it, in two halves:
+#' `.plan_build()` sets up the coordinate system (projecting an sf map) and
+#' builds and trains the panels; `.plan_solve()` lays out the plot's grid
+#' (`.build_layout()`) and solves it on the box the plot is drawn into
+#' (collecting per-panel legends that would squeeze the panels, un-wrapping
+#' long x labels and then dropping optional rows while the panels are too
+#' short, VP-197), and measures what takes no track (each inside legend's
+#' box, inset placement, the content box). A composition solves one build
+#' more than once where it decides something from the plan first (its
+#' collected legend), so the panels are built once. `.draw_planned()`
 #' then pushes the plot's grid and draws every piece into the track the plan
 #' gave it: the drawers read track indices, wrap budgets, keep masks and box
 #' sizes off the plan, and no plot-level size is measured while drawing.
@@ -34,8 +37,10 @@ NULL
 #' * `content_fit`: an aspect-locked plot's content box (`.content_fit()`,
 #'   VP-120), NULL for a free aspect.
 #' * `page`: the box (inches) the plot is solved on, `dropped`: the optional
-#'   rows it gave up, `aligned`: whether it is an aligned composition cell's
-#'   plan (below).
+#'   rows it gave up, `solved`: FALSE for an aligned composition cell's plan
+#'   (below).
+#' * `build`: the build it was solved from (`.plan_build()`), which a
+#'   composition solves again.
 #'
 #' **The track model.** Every width and height track of the plot's grid is
 #' one row of `tracks`, a data frame with these columns:
@@ -78,39 +83,36 @@ NULL
 #' records them only where today's code already knows them. The drawers read
 #' the role indices of `lay`, not `tracks`.
 #'
-#' **Aligned composition cells.** An aligned composition still measures its
-#' cells the old way until R-19 merges their plans: `aligned = TRUE` plans a
-#' cell on no page, without the coordinate set-up, the layer z order, the
-#' sketch default, the marginal tracks (VP-245) and the overrun solve (the
-#' composition solves its own grid), and draws it through
-#' `.draw_subplot_aligned()`. It is the same object, read through the same
-#' accessors (`.plan_size()`); `.plan_relayout()` and `.comp_refresh_tracks()`
-#' keep its tracks in step when the composition rebuilds or wraps its layout.
-#'
-#' **Left for R-19.** Compositions still measure on their own in these
-#' places, which R-19 replaces by merging the cells' plans:
-#' `.plan_aligned_cell()` (the old cell measurement, a reduced copy of
-#' `.plan_plot()`); the legend bands of `.plot_bands()`, measured from each
-#' side's guides rather than read off the plan; `.comp_wrap_x()`, which wraps
-#' a cell's x labels to the composition's grid; the composition grid and its
-#' overrun and spacer passes (`.draw_composition()`); the inside legend of an
-#' aligned cell, measured while drawing (`.draw_legend_inside()` without a
-#' `box`); and `.comp_collect_independent()`, which decides an independent
-#' cell's collected legends from its aligned-cell plan.
+#' **Composition cells.** Every composition cell is planned by
+#' `.plan_plot()` and drawn by `.draw_planned()` (R-19). An independent
+#' composition solves each cell's plan on its cell's box and draws it in its
+#' own sub-grid. An aligned composition plans its cells with `solve = FALSE`:
+#' laid out on no box (their natural track sizes, nothing dropped), then
+#' merged by track id into the composition's grid
+#' (`.composition_grid()`, R/compile-composition.R), which the composition
+#' solves; each cell is drawn into its tracks of that grid
+#' (`.draw_planned(placed = )`). `.plan_relayout()` and
+#' `.comp_refresh_tracks()` keep a cell's tracks in step when the
+#' composition drops one of its rows or wraps its x labels. The
+#' composition's own passes (x-label wrap, end-tick spacers, row drops,
+#' thinning) stay for R-20, which solves the merged track model
+#' (`.comp_track_model()`) in one go.
 #' @name vellumplot-plot-plan
 #' @keywords internal
 #' @noRd
 NULL
 
-# Measure one plot (see above). `scope` names what it draws (R/scope.R);
-# `ctx` is the compile context it is measured in, or the plot context of the
-# host a plot drawn as a mark sits in (required, NULL outside a compile).
-# `page` is the box (inches, w / h) the plot is drawn into when it is not its
-# own (a composition cell), `frozen_scales` an animation's trained scales,
-# `collected` the keys of the guides its composition collected (VP-152),
-# which it leaves out, and `insets` the insets of a one-plot composition
-# aligned to it (`list(insets, which, box_mm, scopes)`, VP-127).
-# `aligned = TRUE` plans an aligned composition cell (see above).
+# Measure one plot (see above): build it (`.plan_build()`), then solve its
+# layout on its box (`.plan_solve()`). `scope` names what it draws
+# (R/scope.R); `ctx` is the compile context it is measured in, or the plot
+# context of the host a plot drawn as a mark sits in (required, NULL outside
+# a compile). `page` is the box (inches, w / h) the plot is drawn into when
+# it is not its own (a composition cell), `frozen_scales` an animation's
+# trained scales, `collected` the keys of the guides its composition
+# collected (VP-152), which it leaves out, and `insets` the insets of a
+# one-plot composition aligned to it (`list(insets, which, box_mm, scopes)`,
+# VP-127). `solve = FALSE` plans an aligned composition cell, whose grid the
+# composition solves (see above).
 .plan_plot <- function(
   spec,
   scope = .scope_root(),
@@ -119,17 +121,29 @@ NULL
   frozen_scales = NULL,
   collected = NULL,
   insets = NULL,
-  aligned = FALSE
+  solve = TRUE
 ) {
-  if (aligned) {
-    return(.plan_aligned_cell(spec, scope, ctx))
-  }
-  drop_collected <- function(guides) {
-    if (!length(collected)) {
-      return(guides)
-    }
-    Filter(function(g) !.guide_key(g) %in% collected, guides)
-  }
+  .plan_solve(
+    .plan_build(spec, scope, ctx, frozen_scales),
+    page = page,
+    collected = collected,
+    insets = insets,
+    solve = solve
+  )
+}
+
+# The first half of a plan: the plot's draw context, its coordinate set-up
+# and z order, the checks, the panel build and its guides. Everything
+# `.plan_solve()` lays out, and nothing that depends on the box. A
+# composition solves one build more than once (`.comp_collect_independent()`
+# decides its collected legend from a solve, then the cell is solved without
+# it), so the panels are built once.
+.plan_build <- function(
+  spec,
+  scope = .scope_root(),
+  ctx,
+  frozen_scales = NULL
+) {
   # Non-column single-value symbols are settings, not mappings (VP-126).
   spec <- .settle_constants(spec)
   spec0 <- spec # as the user wrote it, for the alt text
@@ -202,7 +216,6 @@ NULL
   # (a keyed, hoverable element per series) so a host can highlight/select a whole
   # series from the legend. Read by the guide drawers (see `.tag_legend_swatch`).
   rt[[".interactive"]] <- .spec_interactive(spec)
-  guides <- drop_collected(.facet_legend_guides(built))
   # coord_flip swaps which trained scale drives the horizontal vs vertical axis.
   flip <- identical(co@kind, "flip")
   polar <- identical(co@kind, "polar")
@@ -232,6 +245,104 @@ NULL
     trans,
     co@kind == "sf" || .has_sf_layer(spec)
   )
+  structure(
+    list(
+      spec = spec,
+      spec0 = spec0,
+      scope = scope,
+      ctx = pctx,
+      rt = rt,
+      co = co,
+      built = built,
+      flip = flip,
+      polar = polar,
+      trans = trans,
+      plot_sketch = plot_sketch,
+      panel_clip = panel_clip,
+      hscale = hscale,
+      vscale = vscale,
+      warp_h = warp_h,
+      warp_v = warp_v
+    ),
+    class = "vellumplot_plot_build"
+  )
+}
+
+# The plan of a build (`.plan_build()`): its layout solved on the box the
+# plot is drawn into (`page`, inches; NULL for the plot's own page), less the
+# guides its composition `collected`, with the `insets` of a one-plot
+# composition placed (see `.plan_plot()`). `margin` (t, r, b, l mm) replaces
+# the theme's plot margin: an independent composition drops a cell's margin
+# next to its figure bands (`.comp_trim_band_margins()`). `solve = FALSE`
+# lays an aligned composition cell out on no box: its natural track sizes,
+# which the composition merges into its grid and solves (wraps, thins,
+# drops) there. `provisional = TRUE` stops after the legends are placed (the
+# per-panel legends collected when they squeeze the panels, VP-59), with no
+# message, no rows dropped and no panel size set: what a composition decides
+# its collected legend from (`.comp_collect_independent()`).
+.plan_solve <- function(
+  build,
+  page = NULL,
+  collected = NULL,
+  insets = NULL,
+  solve = TRUE,
+  margin = NULL,
+  provisional = FALSE
+) {
+  pctx <- build$ctx
+  old_ctx <- .ctx_bind(pctx)
+  on.exit(.ctx_bind(old_ctx), add = TRUE)
+  spec <- build$spec
+  built <- build$built
+  rt <- build$rt
+  if (!is.null(margin)) {
+    rt[["plot.margin"]] <- margin
+  }
+  co <- build$co
+  flip <- build$flip
+  polar <- build$polar
+  drop_collected <- function(guides) {
+    if (!length(collected)) {
+      return(guides)
+    }
+    Filter(function(g) !.guide_key(g) %in% collected, guides)
+  }
+  guides <- drop_collected(.facet_legend_guides(built))
+  plan <- function(lay, page, dropped) {
+    out <- unclass(build)
+    out$build <- build
+    out$spec <- spec
+    out$built <- built
+    out$rt <- rt
+    out$guides <- guides
+    # (the shared scales of the panels as solved: a dropped secondary axis
+    # is gone from them)
+    shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
+    out$hshared <- shared_hv$h
+    out$vshared <- shared_hv$v
+    out$lay <- .plan_legend_boxes(lay, rt)
+    out$tracks <- .plan_tracks(out$lay)
+    out$insets <- .plan_insets(out$lay, rt, insets)
+    # an aspect-locked plot's content box, for vellum::scene_inset() (VP-120)
+    out$content_fit <- .content_fit(out$lay, rt)
+    out$page <- page
+    out$dropped <- dropped
+    out$solved <- solve
+    structure(out, class = "vellumplot_plot_plan")
+  }
+  if (!solve) {
+    # (the composition sets the panel size once its grid is solved)
+    lay <- .build_layout(
+      built,
+      guides,
+      spec@labels,
+      rt,
+      flip,
+      co,
+      spec@marginal
+    )
+    return(plan(lay, NULL, character()))
+  }
   # The layout is solved on the box the plot is drawn into: a composition
   # cell's, not the plot's own `width` / `height`, so tick labels and strips
   # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
@@ -260,7 +371,10 @@ NULL
   # that would leave the panels too narrow (or too short) on this page are
   # collected into the plot's legend instead, titled "title (panel)" (VP-59,
   # VP-62).
-  if (isTRUE(lay$panel_legends_squeeze)) {
+  if (isTRUE(lay$panel_legends_squeeze) && provisional) {
+    guides <- drop_collected(.facet_legend_guides(built, collect = TRUE))
+    lay <- relayout()
+  } else if (isTRUE(lay$panel_legends_squeeze)) {
     vertical <- lay$panel_legends$side %in% c("top", "bottom")
     cli::cli_inform(c(
       if (vertical) {
@@ -276,6 +390,9 @@ NULL
     ))
     guides <- drop_collected(.facet_legend_guides(built, collect = TRUE))
     lay <- relayout()
+  }
+  if (provisional) {
+    return(plan(lay, c(page_w, page_h), character()))
   }
   # Fixed rows (title bands, axis rows, strips) that leave the panels too
   # short on this page would squeeze them away and push the x axis and
@@ -306,13 +423,11 @@ NULL
         .overrun_label,
         "",
         flip = flip,
-        cell = .scope_is_cell(scope)
+        cell = .scope_is_cell(build$scope)
       )),
       .panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))
     )
   }
-  lay <- .plan_legend_boxes(lay, rt)
-  shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
@@ -320,46 +435,35 @@ NULL
     pctx,
     .lay_panel_mm(lay, page %||% c(spec@width, spec@height), rt)
   )
-  structure(
-    list(
-      spec = spec,
-      spec0 = spec0,
-      scope = scope,
-      ctx = pctx,
-      rt = rt,
-      co = co,
-      built = built,
-      guides = guides,
-      flip = flip,
-      polar = polar,
-      trans = trans,
-      plot_sketch = plot_sketch,
-      panel_clip = panel_clip,
-      hshared = shared_hv$h,
-      vshared = shared_hv$v,
-      hscale = hscale,
-      vscale = vscale,
-      warp_h = warp_h,
-      warp_v = warp_v,
-      lay = lay,
-      tracks = .plan_tracks(lay),
-      insets = .plan_insets(lay, rt, insets),
-      # an aspect-locked plot's content box, for vellum::scene_inset()
-      # (VP-120)
-      content_fit = .content_fit(lay, rt),
-      page = c(page_w, page_h),
-      dropped = dropped,
-      aligned = FALSE
-    ),
-    class = "vellumplot_plot_plan"
-  )
+  plan(lay, c(page_w, page_h), dropped)
 }
 
-# The layout `lay` with the size of each inside legend box
-# (`.legend_inside_box()`): the plot's (`legend_inside_box`) and, for
-# per-panel legends inside their panels, each panel's (`inside_boxes`, in
-# `built$panels` order, NULL for a panel with none). They take no track, so
-# the drawer would otherwise measure them.
+# The legend groups a plan's layout puts outside its panels: the guides on
+# each side (`left`, `right`, `top`, `bottom`), with a per-panel legend of a
+# single panel joining the side it sits on, and `inside` (over its panel,
+# at `inside_at`). What a composition pools when it collects its cells'
+# legends (`.pool_guides()`), read off the plan the cell draws from.
+.plan_legend_groups <- function(plan) {
+  lay <- plan$lay
+  sides <- c(.LEGEND_SIDES, "inside")
+  out <- stats::setNames(rep(list(list()), length(sides)), sides)
+  groups <- lay$legend_groups
+  for (sd in sides) {
+    out[[sd]] <- groups[[sd]] %||% list()
+  }
+  pl <- lay$panel_legends
+  if (!is.null(pl) && length(pl$guides) == 1L && length(pl$guides[[1]])) {
+    out[[pl$side]] <- c(out[[pl$side]], pl$guides[[1]])
+  }
+  out$inside_at <- lay$legend_inside %||% pl$inside
+  out
+}
+
+# The legend boxes of the layout `lay` (`.legend_inside_box()`): the plot's
+# inside legend (`legend_inside_box`) and, for per-panel legends inside their
+# panels, each panel's (`inside_boxes`, in `built$panels` order, NULL for a
+# panel with none). They take no track, so the drawer would otherwise
+# measure them.
 .plan_legend_boxes <- function(lay, rt) {
   inside <- lay$legend_groups$inside
   if (!is.null(lay$legend_inside) && length(inside)) {
@@ -374,69 +478,26 @@ NULL
   lay
 }
 
-# An aligned composition cell's plan (`.plan_plot(aligned = TRUE)`): measured
-# at the compile level with no plot's draw state, on no page; the composition
-# wraps, thins and drops on its own grid (`.draw_composition()`).
-.plan_aligned_cell <- function(spec, scope, ctx) {
-  old_ctx <- .ctx_bind(.ctx_compile(ctx))
-  on.exit(.ctx_bind(old_ctx), add = TRUE)
-  spec <- .settle_constants(spec)
-  rt <- .resolve_theme(.theme_of(spec))
-  # keyed legend swatches for an interactive cell, as a single plot sets
-  rt[[".interactive"]] <- .spec_interactive(spec)
-  built <- .build_panels(spec)
-  guides <- .facet_legend_guides(built)
-  co <- .coord_of(spec)
-  flip <- identical(co@kind, "flip")
-  polar <- identical(co@kind, "polar")
-  trans <- identical(co@kind, "trans")
-  # secondary axes only where a single plot draws them (VP-199)
-  .check_sec_axis_compat(
-    spec,
-    built,
-    flip,
-    polar,
-    trans,
-    co@kind == "sf" || .has_sf_layer(spec)
-  )
-  lay <- .build_layout(built, guides, spec@labels, rt, flip, co)
-  shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
-  structure(
-    list(
-      spec = spec,
-      scope = scope,
-      rt = rt,
-      co = co,
-      built = built,
-      guides = guides,
-      flip = flip,
-      polar = polar,
-      trans = trans,
-      hshared = shared_hv$h,
-      vshared = shared_hv$v,
-      lay = lay,
-      tracks = .plan_tracks(lay),
-      page = NULL,
-      dropped = character(),
-      aligned = TRUE
-    ),
-    class = "vellumplot_plot_plan"
-  )
-}
-
-# A plan whose layout its composition rebuilt after changing its spec, built
-# panels or theme (an aligned cell giving up a row, VP-197), with its tracks
-# in step.
+# An aligned cell's plan (`solve = FALSE`) whose spec, built panels or theme
+# its composition changed (a cell giving up a row, VP-197), laid out again on
+# no box, with its tracks in step.
 .plan_relayout <- function(plan) {
-  plan$lay <- .build_layout(
-    plan$built,
-    plan$guides,
-    plan$spec@labels,
-    plan$rt,
-    plan$flip,
-    plan$co
+  plan$lay <- .plan_legend_boxes(
+    .build_layout(
+      plan$built,
+      plan$guides,
+      plan$spec@labels,
+      plan$rt,
+      plan$flip,
+      plan$co,
+      plan$spec@marginal
+    ),
+    plan$rt
   )
   plan$tracks <- .plan_tracks(plan$lay)
+  shared_hv <- .hv_roles(plan$built$scales$x, plan$built$scales$y, plan$flip)
+  plan$hshared <- shared_hv$h
+  plan$vshared <- shared_hv$v
   plan
 }
 
@@ -684,21 +745,4 @@ NULL
   # (a plain data frame, built without `data.frame()`'s checks: one row per
   # track, columns as above)
   structure(out, class = "data.frame", row.names = .set_row_names(nc + nr))
-}
-
-# The size (a vellum unit) of track `k` of role `id` in a plan, as its plot
-# draws it (`.lay_heights()`), or 0 mm when the plan has no such track.
-.plan_size <- function(plan, id, k = 1L) {
-  tk <- plan$tracks
-  hit <- which(tk$id == id & tk$k == k)
-  if (!length(hit)) {
-    return(vellum::vl_unit(0, "mm"))
-  }
-  hit <- hit[1]
-  units <- if (tk$dir[hit] == "col") {
-    plan$lay$widths
-  } else {
-    .lay_heights(plan$lay)
-  }
-  units[tk$index[hit]]
 }

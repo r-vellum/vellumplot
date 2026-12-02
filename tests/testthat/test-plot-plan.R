@@ -113,10 +113,7 @@ test_that("facets: one panel track per panel, one gap per gap, strips", {
   free <- pp_plan(pp_base() |> facet_wrap(~gear, nrow = 1, scales = "free"))
   ylab <- free$tracks[free$tracks$id == "axis-y-labels", ]
   expect_identical(ylab$k, 1:3)
-  expect_identical(
-    .plan_size(free, "axis-y-labels"),
-    free$lay$widths[free$lay$ylabels_col[1]]
-  )
+  expect_identical(ylab$index[1], free$lay$ylabels_col[1])
 })
 
 test_that("polar, fixed aspect and flip plans", {
@@ -169,22 +166,30 @@ test_that("marginal tracks and secondary axes are planned", {
   expect_true(all(c("axis-y2-labels", "axis-y2-title") %in% cols))
   expect_gt(pp_track(sec, "axis-x2-labels")$mm, 0)
   expect_identical(pp_track(sec, "axis-x2-labels")$drop, 4L)
-  # an aligned cell's bands read the secondary-axis tracks off its plan
-  # (mutation R03 left one out of the track model)
-  cell <- pp_plan(
-    pp_base() |>
-      scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice")) |>
-      scale_y_continuous(sec.axis = dup_axis()),
-    aligned = TRUE
-  )
-  bands <- .plot_bands(cell, collect = FALSE)
-  mm <- function(u) vellum::vl_convert(u, "mm")
-  expect_identical(bands$sec, c("x", "y"))
-  expect_equal(mm(bands$T_x2labels), pp_track(cell, "axis-x2-labels")$mm)
-  expect_equal(mm(bands$T_x2title), pp_track(cell, "axis-x2-title")$mm)
-  expect_equal(mm(bands$R_y2labels), pp_track(cell, "axis-y2-labels")$mm)
-  expect_equal(mm(bands$R_y2title), pp_track(cell, "axis-y2-title")$mm)
-  expect_gt(mm(bands$T_x2labels), 0)
+  # an aligned composition's grid reads the secondary-axis tracks off the
+  # cell's plan (mutation R03 left one out of the track model)
+  secp <- pp_base() |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice")) |>
+    scale_y_continuous(sec.axis = dup_axis())
+  comp <- hconcat(secp, pp_base())
+  plans <- .comp_plans(comp, ctx = NULL)$plans
+  glo <- .composition_grid(plans, comp, .resolve_theme(NULL))
+  model <- .comp_track_model(glo, plans, comp)
+  mm <- function(id) {
+    at <- model[model$id == id, ]
+    units <- if (at$dir == "col") glo$widths else glo$heights
+    vellum::vl_convert(units[at$index], "mm")
+  }
+  cell <- plans[[1]]
+  for (id in c(
+    "axis-x2-labels",
+    "axis-x2-title",
+    "axis-y2-labels",
+    "axis-y2-title"
+  )) {
+    expect_equal(mm(id), pp_track(cell, id)$mm)
+  }
+  expect_gt(mm("axis-x2-labels"), 0)
 })
 
 test_that("insets aligned to the plot are placed by the plan", {
@@ -275,9 +280,9 @@ test_that("drawing a plan measures nothing", {
 })
 
 test_that("an aligned cell's plan is the same object, kept in step", {
-  plan <- pp_plan(pp_base() |> labs(caption = "C"), aligned = TRUE)
+  plan <- pp_plan(pp_base() |> labs(caption = "C"), solve = FALSE)
   expect_s3_class(plan, "vellumplot_plot_plan")
-  expect_true(plan$aligned)
+  expect_false(plan$solved)
   expect_true("caption" %in% plan$tracks$id)
   plan$spec@labels["caption"] <- list(NULL)
   plan <- .plan_relayout(plan)
@@ -286,13 +291,18 @@ test_that("an aligned cell's plan is the same object, kept in step", {
     nrow(plan$tracks),
     length(plan$lay$widths) + length(plan$lay$heights)
   )
-  # the composition's bands read the plan's tracks
-  bands <- .plot_bands(plan, collect = FALSE)
+  # the composition's merged grid reads the plan's tracks
+  merged <- .comp_merge_tracks(list(plan), "col")
+  at <- which(merged$id == "axis-y-labels")
   expect_equal(
-    vellum::vl_convert(bands$L_ylabels, "mm"),
+    vellum::vl_convert(merged$units[[at]], "mm"),
     pp_track(plan, "axis-y-labels")$mm
   )
-  expect_equal(vellum::vl_convert(bands$B_caption, "mm"), 0)
+  rows <- .comp_merge_tracks(list(plan), "row")
+  expect_equal(
+    vellum::vl_convert(rows$units[[which(rows$id == "caption")]], "mm"),
+    0
+  )
 })
 
 test_that("marginals draw with no keys of their own (VP-262)", {
@@ -342,7 +352,7 @@ test_that("a map rejects a secondary axis (VP-259)", {
 test_that("a cell's wrapped x labels are in its track model", {
   long <- function(b) paste("a long tick label that wraps", b)
   p <- pp_base() |> scale_x_continuous(labels = long)
-  plan <- pp_plan(p, aligned = TRUE)
+  plan <- pp_plan(p, solve = FALSE)
   glo <- list(
     widths = c(vellum::vl_unit(10, "mm"), vellum::vl_unit(1, "null")),
     heights = c(vellum::vl_unit(1, "null"), vellum::vl_unit(10, "mm")),
@@ -354,7 +364,7 @@ test_that("a cell's wrapped x labels are in its track model", {
   expect_true(row$wrapped)
   expect_equal(row$mm, vellum::vl_convert(wrapped$lay$xlabels_h, "mm"))
   expect_gt(row$mm, pp_track(plan, "axis-x-labels")$mm)
-  expect_identical(.plan_size(wrapped, "axis-x-labels"), wrapped$lay$xlabels_h)
+  expect_identical(.lay_heights(wrapped$lay)[row$index], wrapped$lay$xlabels_h)
   # unwrapped again (a figure too short for its rows), the track follows
   back <- .comp_wrap_x(list(wrapped), glo, c(5, 5, 5, 5), c(3, 4), FALSE)[[1]]
   expect_equal(
