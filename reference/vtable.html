@@ -9,11 +9,15 @@
 renders as text and a list-column of numeric vectors renders as a
 per-row vsparkline() — chart-in-table, drawn as one vector scene (so it
 renders on PNG / SVG / PDF like any plot). It returns a compiled object;
-render_plot() it, print() it, or drop it into a composition."><meta property="og:description" content="vtable() lays a data frame out as a grid of cells where an ordinary column
+render_plot() it or print() it. A table is not a plot, so it cannot be a
+composition cell or an inset: hconcat(), vconcat(), concat() and
+inset() reject it."><meta property="og:description" content="vtable() lays a data frame out as a grid of cells where an ordinary column
 renders as text and a list-column of numeric vectors renders as a
 per-row vsparkline() — chart-in-table, drawn as one vector scene (so it
 renders on PNG / SVG / PDF like any plot). It returns a compiled object;
-render_plot() it, print() it, or drop it into a composition."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+render_plot() it or print() it. A table is not a plot, so it cannot be a
+composition cell or an inset: hconcat(), vconcat(), concat() and
+inset() reject it."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -76,7 +80,9 @@ render_plot() it, print() it, or drop it into a composition."><meta property="og
 renders as text and a <strong>list-column of numeric vectors</strong> renders as a
 per-row <code><a href="vsparkline.html">vsparkline()</a></code> — chart-in-table, drawn as one vector scene (so it
 renders on PNG / SVG / PDF like any plot). It returns a compiled object;
-<code><a href="render_plot.html">render_plot()</a></code> it, <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> it, or drop it into a composition.</p>
+<code><a href="render_plot.html">render_plot()</a></code> it or <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> it. A table is not a plot, so it cannot be a
+composition cell or an inset: <code><a href="concat.html">hconcat()</a></code>, <code><a href="concat.html">vconcat()</a></code>, <code><a href="concat.html">concat()</a></code> and
+<code><a href="inset.html">inset()</a></code> reject it.</p>
     </div>
 
     <div class="section level2">

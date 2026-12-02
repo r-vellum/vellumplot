@@ -193,6 +193,11 @@ panel edges even when axis labels differ), and identical legends are
 <strong>collected</strong> into one shared legend by default (<code>guides = "collect"</code>). Pass
 <code>PlotComposition</code>s in <code>...</code> to nest a sub-grid. Annotate the whole figure with
 <code><a href="compose_annotation.html">compose_annotation()</a></code>.</p>
+<p>Faceted plots align when their panel grids line up: the plots in a row of
+the grid have as many panel rows, and those in a column as many panel
+columns. A composition with a faceted plot that does not, a polar, map or
+fixed-aspect plot, a <code>design</code>, an inset or a nested composition gives each
+plot its own cell instead, its aspect kept.</p>
     </div>
 
     <div class="section level2">

@@ -34,7 +34,10 @@ plot_lint(x, ..., min_text_px = 7, min_contrast = 3)
   Passed to
   [`vellum::vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.html):
   `rules`, `exclude`, `severity`, `cvd`, `min_text_pt`, `max_overplot`
-  and the rest of the thresholds.
+  and the rest of the thresholds. A grammar finding's `exclude` name is
+  its node: `scale:color` on a plot, `cell-2/scale:color` for a
+  composition or table cell (the same however many cells share the
+  finding).
 
 - min_text_px:
 
@@ -72,9 +75,20 @@ can draw the report onto the plot, and
 [`vellum::vl_lint_assert()`](https://r-vellum.github.io/vellum/reference/vl_lint_assert.html)
 can fail a test on it.
 
-A composition or table has no single set of trained scales, so it
-reports the geometric findings only — lint the cells individually for
-the grammar ones (vellumplot#147).
+On a composition or table the grammar rules report on each cell and
+inset, naming it in the node (`cell-2/scale:color`,
+`cell-1-inset-1/scale:color`, the viewport prefix), so
+`exclude = "cell-2/scale:color"` accepts that cell's finding and leaves
+the others. A finding's node is the same however many cells share it:
+each cell keeps its row, and the message names the other cells with the
+same finding (the first few, then a count). A composition of one cell
+(an
+[`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
+base) names its plot's findings as the plot alone does (`scale:color`).
+Under `guides = "collect"` `legend_overflow` also judges the collected
+legend as a whole (node `legend`): too many keys in all, though no one
+scale has too many. Plots drawn as marks are not linted, as in a lone
+plot.
 
 ## See also
 

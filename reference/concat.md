@@ -134,6 +134,12 @@ legends are **collected** into one shared legend by default
 sub-grid. Annotate the whole figure with
 [`compose_annotation()`](https://r-vellum.github.io/vellumplot/reference/compose_annotation.md).
 
+Faceted plots align when their panel grids line up: the plots in a row
+of the grid have as many panel rows, and those in a column as many panel
+columns. A composition with a faceted plot that does not, a polar, map
+or fixed-aspect plot, a `design`, an inset or a nested composition gives
+each plot its own cell instead, its aspect kept.
+
 ## Examples
 
 ``` r

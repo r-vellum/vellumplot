@@ -103,7 +103,10 @@ the "flag it" step of the accessibility workflow — pair it with
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Passed to <code><a href="https://r-vellum.github.io/vellum/reference/vl_lint.html" class="external-link">vellum::vl_lint()</a></code>: <code>rules</code>, <code>exclude</code>, <code>severity</code>,
-<code>cvd</code>, <code>min_text_pt</code>, <code>max_overplot</code> and the rest of the thresholds.</p></dd>
+<code>cvd</code>, <code>min_text_pt</code>, <code>max_overplot</code> and the rest of the thresholds. A
+grammar finding's <code>exclude</code> name is its node: <code>scale:color</code> on a plot,
+<code>cell-2/scale:color</code> for a composition or table cell (the same however
+many cells share the finding).</p></dd>
 
 
 <dt id="arg-min-text-px">min_text_px<a class="anchor" aria-label="anchor" href="#arg-min-text-px"></a></dt>
@@ -133,9 +136,17 @@ reports them too. Findings are returned most-severe first.</p>
 <p>Because every finding carries the box it refers to,
 <code><a href="https://r-vellum.github.io/vellum/reference/vl_lint_overlay.html" class="external-link">vellum::vl_lint_overlay()</a></code> can draw the report onto the plot, and
 <code><a href="https://r-vellum.github.io/vellum/reference/vl_lint_assert.html" class="external-link">vellum::vl_lint_assert()</a></code> can fail a test on it.</p>
-<p>A composition or table has no single set of trained scales, so it reports the
-geometric findings only — lint the cells individually for the grammar ones
-(vellumplot#147).</p>
+<p>On a composition or table the grammar rules report on each cell and inset,
+naming it in the node (<code>cell-2/scale:color</code>, <code>cell-1-inset-1/scale:color</code>,
+the viewport prefix), so <code>exclude = "cell-2/scale:color"</code> accepts that
+cell's finding and leaves the others. A finding's node is the same however
+many cells share it: each cell keeps its row, and the message names the
+other cells with the same finding (the first few, then a count). A
+composition of one cell (an <code><a href="inset.html">inset()</a></code> base) names its plot's findings as the
+plot alone does (<code>scale:color</code>). Under <code>guides = "collect"</code>
+<code>legend_overflow</code> also judges the collected legend as a whole (node
+<code>legend</code>): too many keys in all, though no one scale has too many. Plots
+drawn as marks are not linted, as in a lone plot.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

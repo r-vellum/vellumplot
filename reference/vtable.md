@@ -7,8 +7,14 @@ as a per-row
 — chart-in-table, drawn as one vector scene (so it renders on PNG / SVG
 / PDF like any plot). It returns a compiled object;
 [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
-it, [`print()`](https://rdrr.io/r/base/print.html) it, or drop it into a
-composition.
+it or [`print()`](https://rdrr.io/r/base/print.html) it. A table is not
+a plot, so it cannot be a composition cell or an inset:
+[`hconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),
+[`vconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),
+[`concat()`](https://r-vellum.github.io/vellumplot/reference/concat.md)
+and
+[`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
+reject it.
 
 ## Usage
 
