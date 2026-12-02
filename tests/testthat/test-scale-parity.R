@@ -369,7 +369,7 @@ test_that("each composition cell honours its own legend position (VP-41)", {
   p4 <- vplot(mt) |>
     mark_point(x = drat, y = mpg, color = fcyl) |>
     theme(legend.position = "none")
-  plans <- lapply(list(p1, p2, p3, p4), .plan_plot, ctx = NULL)
+  plans <- lapply(list(p1, p2, p3, p4), .plan_plot, ctx = NULL, aligned = TRUE)
   mode <- function(plan) {
     lg <- .subplot_legend_groups(plan)
     if (length(lg$inside)) {

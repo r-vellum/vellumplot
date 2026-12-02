@@ -27,6 +27,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-254: a composition carries no lint scales
@@ -40,8 +41,6 @@
           cell-1-axis-y-5
           cell-1-axis-x-3
           cell-1-axis-x-5
-          cell-1-axis-y2-2
-          cell-1-axis-y2-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
@@ -66,8 +65,6 @@
           cell-2-axis-y-5
           cell-2-axis-x-3
           cell-2-axis-x-5
-          cell-2-axis-y2-2
-          cell-2-axis-y2-5
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
@@ -820,7 +817,7 @@
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
-      key <bare> (30)
+      key <bare> (26)
       -- frame 3
       plot
         plot-background
@@ -835,21 +832,17 @@
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
-      key <bare> (22)
+      key <bare> (18)
       -- keyframe first
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model marginal-top (no meta)
-      model marginal-right (no meta)
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model marginal-top (no meta)
-      model marginal-right (no meta)
       lint scales: color(3)
 
 # case 46: container=indep facet=none legend=collect sec=none coord=cartesian marginal=density inset=plot xlab=short page=normal titles=none interact=none anim=none
@@ -1199,24 +1192,22 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=none legend=inside sec=x coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=states
+      note: secondary axes left out: a map rejects them (VP-259)
       -- frame 1
       plot
         plot-background
         panel-area
           panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8}
-          axis-y-3
+          axis-y-1
           axis-x-3
-          axis-x2-3
           axis-title-y
           axis-title-x
-          axis-title-x2
           legend-inside-anchor
             legend
       pan: panel-1-1
       text panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text axis-title-y: y
       text axis-title-x: x
-      text axis-title-x2: twice
       text legend: grp | a | b | c
       key <bare> (16)
       -- frame 3
@@ -1224,19 +1215,16 @@
         plot-background
         panel-area
           panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8}
-          axis-y-3
+          axis-y-1
           axis-x-3
-          axis-x2-3
           axis-title-y
           axis-title-x
-          axis-title-x2
           legend-inside-anchor
             legend
       pan: panel-1-1
       text panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text axis-title-y: y
       text axis-title-x: x
-      text axis-title-x2: twice
       text legend: grp | a | b | c
       key <bare> (16)
       -- keyframe first
@@ -1967,4 +1955,40 @@
       meta cell-2: legend=32 join=32
       meta legend:color: legend_for=6 tooltip=6
       lint scales: none
+
+# case 86: container=single facet=none legend=right sec=x coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none map_sec=kept
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=none legend=right sec=x coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none map_sec=kept
+      EXPECTED ERROR: A secondary axis is only supported with the default Cartesian coordinate system.
+      i A map (`coord_sf()`, or an sf layer) has no secondary axis: drop the `sec.axis`.
+
+# case 87: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=titles interact=none anim=none
+      plot
+        plot-background
+        panel-area
+          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          axis-y-3
+          axis-x-3
+          axis-title-y
+          axis-title-x
+          legend
+      pan: panel-1-1
+      text axis-title-y: mpg
+      text axis-title-x: wt
+      text legend: cyl_f | 4 | 6 | 8
+      text panel-area: A title | A subtitle | A caption
+      model plot-background (no meta)
+      model panel-1-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model legend (no meta)
+      lint scales: color(3)
 

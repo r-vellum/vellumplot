@@ -1387,7 +1387,10 @@ NULL
     y_keep = y_keep,
     x_keep_panels = x_keep_panels,
     y_keep_panels = y_keep_panels,
-    respect = respect
+    respect = respect,
+    # the end-tick overhang spacer tracks (mm per side, 0 for none), which
+    # the plan's track model names (`.plan_tracks()`)
+    spacer = spacer
   )
   # a top / left spacer (VP-138) shifts every track index after it
   .shift_tracks(

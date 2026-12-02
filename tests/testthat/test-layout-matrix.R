@@ -204,7 +204,12 @@ lm_extra <- lapply(
     # R-17: a scale labeller of cell 2 compiles another (keyed) plot while
     # the composition compiles; the nested compile has its own context, so
     # the outer grob ids and keys do not move
-    list(container = "nested_compile", interact = "keys")
+    list(container = "nested_compile", interact = "keys"),
+    # R-18: a map with a secondary axis is rejected (VP-259)
+    list(sec = "x", coord = "sf", map_sec = "kept"),
+    # R-18: a lone plot that keeps its title, subtitle and caption bands
+    # (the pairwise cases with titles squeeze them away or are compositions)
+    list(titles = "titles")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -257,6 +262,12 @@ lm_labels <- function(case) {
 # R-17 (the draw contexts, R/context.R) changed case 16 only: a coord_sf()
 # plot drawn as a mark took its host layer's provenance id for its graticule
 # labels ("layer-2-grob-g2", ...), which now carry none, as a lone plot's do.
+# R-18 (the plot plan, R/plot-plan.R) fixed VP-262: the marginals of cases 42
+# (an animation keyed by identity) and 45 (tooltips) took the last panel
+# layer's keys, and now carry none. VP-259: the cases pairing a secondary axis
+# with coord_sf() (03, 07, 16, 30, 56) now draw the map without one
+# (`lm_sec()`), and case 86 pins the rejection. Case 87 was added for R-18:
+# a lone plot that draws all three title bands (mutation R01).
 #
 # NEW-2 was found while building this matrix and is not on the board yet
 # (see the R-15 PR):
@@ -287,16 +298,30 @@ lm_known <- function(case) {
       squeezed,
     "VP-245: marginals vanish in aligned cells" = case$marginal == "density" &&
       aligned,
-    "VP-249: secondary x labels never thin" = case$sec %in%
+    "VP-249: secondary x labels never thin" = lm_sec(case) %in%
       c("x", "both") &&
       long,
     "VP-254: a composition carries no lint scales" = comp ||
       case$inset != "none",
     "NEW-2: long labels overprint in nested aligned cells with a secondary x axis" = inner_aligned &&
-      case$sec %in% c("x", "both") &&
+      lm_sec(case) %in% c("x", "both") &&
       long
   )
   names(ids)[ids]
+}
+
+# The secondary axes a case's plots take. A map rejects them (VP-259, R-18),
+# so the pairwise cases that pair a secondary axis with coord_sf() draw the
+# map without one (their snapshots say so, `lm_sec_note()`), keeping the
+# other factors' pairs and the case numbers; the extra case with
+# `map_sec = "kept"` pins the rejection.
+lm_sec <- function(case) {
+  if (identical(case$coord, "sf") && is.null(case$map_sec)) "none" else case$sec
+}
+lm_sec_note <- function(case) {
+  if (!identical(lm_sec(case), case$sec)) {
+    "note: secondary axes left out: a map rejects them (VP-259)"
+  }
 }
 
 lm_data <- function() {
@@ -362,11 +387,12 @@ lm_plot <- function(case, x = "wt", y = "mpg", cell = TRUE, facet = cell) {
   if (!is.null(labels)) {
     xs$labels <- labels
   }
-  if (case$sec %in% c("x", "both")) {
+  sec <- lm_sec(case)
+  if (sec %in% c("x", "both")) {
     # long secondary labels too, so they could thin (VP-249)
     xs$sec.axis <- sec_axis(~ . * 2, name = "twice", labels = labels)
   }
-  if (case$sec %in% c("y", "both")) {
+  if (sec %in% c("y", "both")) {
     ys$sec.axis <- dup_axis()
   }
   if (length(xs)) {
@@ -710,6 +736,7 @@ for (i in seq_along(lm_all)) {
       known <- if (!inherits(res$svgs, "lm_error")) lm_known(case)
       lines <- c(
         lm_case_label(case),
+        lm_sec_note(case),
         if (length(known)) paste("known wrong:", known),
         lm_structure_lines(res)
       )

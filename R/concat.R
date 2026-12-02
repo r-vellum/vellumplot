@@ -1208,7 +1208,7 @@ compose_annotation <- function(
     if (!S7::S7_inherits(p, PlotSpec) || !length(p@layers)) {
       next
     }
-    plan <- .plan_plot(p, ctx = ctx)
+    plan <- .plan_plot(p, ctx = ctx, aligned = TRUE)
     outside <- unlist(
       plan$lay$legend_groups[.LEGEND_SIDES],
       recursive = FALSE

@@ -11,7 +11,12 @@
 # R/context.R) moved M11, M12, M16, P05 and P06 to the new code, each
 # modelling the same slip (P06: the mark-plot counter kept per compile, not
 # per plot); N01-N04 are slips of the draw contexts themselves, N03 caught
-# by the matrix case "nested_compile".
+# by the matrix case "nested_compile". R-18 (the plot plan, R/plot-plan.R)
+# left every pattern applying; R01-R04 are slips of the plan: a track
+# measured but not drawn (caught by the matrix case R-18 added, a lone plot
+# keeping its title bands), a strip track sized for the wrong side, a
+# secondary-axis track missing from the track model (which the aligned
+# grid reads), and the facet spacing added once instead of per gap.
 M01|aligned cells lose panel meta|R/compile-composition.R|s/meta = if \(linear\) \.panel_meta\(hsc, vsc, cell, rt\),/meta = NULL,/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
@@ -40,3 +45,7 @@ N01|plot context reused across aligned cells|R/compile-composition.R|s/  pctx <-
 N02|provenance accumulator reset per plot, not per compile|R/context.R|s/  e\$compile <- \.ctx_compile\(ctx\)\n/  e\$compile <- .ctx_compile(ctx)\n  e\$compile\$provenance <- .ctx_provenance()\n/
 N03|nested compile shares its parent's compile context|R/seam.R|s/  ctx <- \.compile_ctx\(\)\n  scene <- \.compile_plot\(x, ctx = ctx\)/  ctx <- .ctx_compile() %||% .compile_ctx()\n  scene <- .compile_plot(x, ctx = ctx)/
 N04|aligned cell drawn without its own interaction group|R/compile-composition.R|s/  pctx <- \.plot_ctx\(ctx, plan\$spec, scope, panel_mm = panel_mm\)\n/  pctx <- .plot_ctx(ctx, NULL, scope, theme = .theme_of(plan\$spec), panel_mm = panel_mm)\n/
+R01|caption track measured but not drawn|R/seam.R|s/  if \(!is\.na\(lay\$caption_row\)\) \{\n    scene <- \.draw_caption\(/  if (FALSE) {\n    scene <- .draw_caption(/
+R02|row strip column sized by its label's width, not its rotated height|R/compile-layout.R|s/  row_strip <- \.track_h\(\n    rt\[\["strip\.text"\]\],\n    \.strip_probe\(fa\$row_labels/  row_strip <- .track_w(\n    rt[["strip.text"]],\n    .strip_probe(fa\$row_labels/
+R03|secondary x labels track missing from the track model|R/plot-plan.R|s/  name_row\(lay\$x2labels_row, "axis-x2-labels", "secondary x tick labels"\)\n//
+R04|facet spacing added once, not per gap|R/compile-layout.R|s/    if \(c < C\) \.tk_add\(W, gap\)\n  \}/    if (c == 1L && C > 1L) .tk_add(W, gap)\n  }/

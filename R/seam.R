@@ -218,8 +218,17 @@ NULL
 
 # Secondary axes (sec_axis()/dup_axis()) are v1-scoped to the default Cartesian
 # system with shared position scales; reject the unsupported combinations up
-# front with a clear message rather than mis-drawing.
-.check_sec_axis_compat <- function(spec, built, flip, polar, trans) {
+# front with a clear message rather than mis-drawing. A map (`sf`, coord_sf()
+# or an sf layer) has no secondary axis either: it would label the graticule's
+# degrees, or under a projected CRS its metres (VP-259).
+.check_sec_axis_compat <- function(
+  spec,
+  built,
+  flip,
+  polar,
+  trans,
+  sf = FALSE
+) {
   sec_aes <- unique(vapply(
     Filter(function(s) !is.null(s@sec_axis), spec@scales),
     function(s) s@aesthetic,
@@ -232,6 +241,12 @@ NULL
     cli::cli_abort(c(
       "A secondary axis is only supported with the default Cartesian coordinate system.",
       i = "Remove {.fn coord_flip} / {.fn coord_polar} / {.fn coord_trans}, or drop the {.arg sec.axis}."
+    ))
+  }
+  if (isTRUE(sf)) {
+    cli::cli_abort(c(
+      "A secondary axis is only supported with the default Cartesian coordinate system.",
+      i = "A map ({.fn coord_sf}, or an sf layer) has no secondary axis: drop the {.arg sec.axis}."
     ))
   }
   if (!is.null(spec@marginal)) {
@@ -250,28 +265,6 @@ NULL
     )
   }
   invisible()
-}
-
-# sf layers: an sf mark implies a map coordinate system. If the user did not ask
-# for coord_sf() explicitly, adopt it (matching geom_sf's auto-add) so the map is
-# aspect-locked. Reproject every sf layer to the target CRS before training, and
-# record whether that CRS is geographic (for the aspect ratio). Returns the
-# (possibly coord-adopted, reprojected) spec plus the resolved coord and sf facts.
-.dp_setup_coord <- function(spec) {
-  co <- .coord_of(spec)
-  sf_geographic <- FALSE
-  sf_crs <- NULL
-  if (.has_sf_layer(spec) && identical(co@kind, "cartesian")) {
-    spec@coord <- CoordSpec(kind = "sf", xlim = co@xlim, ylim = co@ylim)
-    co <- spec@coord
-  }
-  if (identical(co@kind, "sf")) {
-    proj <- .project_sf_data(spec)
-    spec <- proj$spec
-    sf_geographic <- proj$geographic
-    sf_crs <- proj$crs
-  }
-  list(spec = spec, co = co, sf_geographic = sf_geographic, sf_crs = sf_crs)
 }
 
 # Push the plot's outer scaffold and leave the cursor inside `panel-area`: an
@@ -1036,10 +1029,11 @@ NULL
   ))
 }
 
-# Compile one plot: spec -> build panels (facet split + resolve + train) ->
-# layout -> guides + strips + per-panel marks. The single-panel case is a 1x1
-# grid. `.draw_plot()` renders into the *current* viewport of `scene` (pushing
-# and popping its own grid_layout), so a composition can place plots in cells.
+# Compile one plot: plan it (`.plan_plot()`, R/plot-plan.R: build the panels,
+# lay out and solve its grid), then draw the plan (`.draw_planned()`). The
+# single-panel case is a 1x1 grid. `.draw_plot()` renders into the *current*
+# viewport of `scene` (pushing and popping its own grid_layout), so a
+# composition can place plots in cells.
 # `describe = TRUE` (the single-plot compile) also sets the scene's alt text from
 # the titles record the panel build made, so it names the titles that are drawn.
 # `insets` (from `.compile_composition_independent()`) carries the insets of a
@@ -1069,243 +1063,56 @@ NULL
   collected = NULL,
   ctx
 ) {
-  drop_collected <- function(guides) {
-    if (!length(collected)) {
-      return(guides)
-    }
-    Filter(function(g) !.guide_key(g) %in% collected, guides)
-  }
-  # Non-column single-value symbols are settings, not mappings (VP-126).
-  spec <- .settle_constants(spec)
-  spec0 <- spec # as the user wrote it, for the alt text
-  if (!length(spec@layers)) {
-    cli::cli_abort(
-      "Nothing to draw: add a layer with {.fn mark_point} / {.fn mark_line}."
-    )
-  }
-  # The plot's own draw context (R/context.R), in the compile's: its
-  # interaction (keys for the mark emitter), its scope (for the drawers and
-  # emitters that read it, `.plot_scope()`), its page, and its theme's default
-  # mark colours (`theme(geom = element_geom())`, read by the mark emitters
-  # and legend keys through `.geom_paint()`). A plot drawn inside another one
-  # (an inset sub-plot via `.emit_grob`) gets its own, so the outer plot's is
-  # untouched; the compile's provenance keeps accumulating.
-  pctx <- .plot_ctx(ctx, spec, scope)
+  plan <- .plan_plot(
+    spec,
+    scope = scope,
+    ctx = ctx,
+    page = page,
+    frozen_scales = frozen_scales,
+    collected = collected,
+    insets = insets
+  )
+  .draw_planned(scene, plan, insets = insets, describe = describe)
+}
+
+# Draw a plot plan (`.plan_plot()`) into the current viewport of `scene`:
+# push the plot's frame and its solved grid (`.dp_push_frame()`), then draw
+# the panels, marginals, axes, strips, axis titles, legends and title bands
+# into the tracks the plan gave them. Nothing here measures: every size, wrap
+# budget and keep mask comes from the plan. `insets` are the insets the plan
+# placed (`plan$insets`); `describe` sets the scene's alt text.
+.draw_planned <- function(scene, plan, insets = NULL, describe = FALSE) {
+  pctx <- plan$ctx
   old_ctx <- .ctx_bind(pctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
-  # Draw-order bands: layers sort by `z` (stable — insertion order within a band).
-  # Ordinary marks all sit at z = 0 (unchanged); graph marks fix edges (1) under
-  # edge labels (2) under nodes (3) under node labels (4) regardless of pipe order.
-  zz <- vapply(spec@layers, function(l) l@z, integer(1))
-  if (any(zz != 0L)) {
-    # Remember each layer's position in the user's spec: provenance names a
-    # layer's own `data =` by it ("layer:<i>"), and `provenance_payload()` looks
-    # the table up in `x@layers`, which is not z-sorted.
-    for (k in seq_along(spec@layers)) {
-      attr(spec@layers[[k]], "vp_spec_index") <- k
-    }
-    spec@layers <- spec@layers[order(zz, seq_along(zz))]
-  }
-  # Clip the panel unless *every* layer is a boundary mark (a pure graph plot,
-  # whose decorations legitimately extend past the bbox). A mixed plot still
-  # clips: `.dp_draw_panels` draws its boundary marks in an unclipped overlay, so
-  # one inset near the edge no longer un-clips the ordinary marks. (A plain plot
-  # has no boundary marks, so this stays TRUE -- unchanged.)
-  panel_clip <- !all(vapply(
-    spec@layers,
-    function(l) l@mark %in% .BOUNDARY_MARKS,
-    logical(1)
-  ))
-  rt <- .resolve_theme(.theme_of(spec))
-
-  sfc <- .dp_setup_coord(spec)
-  spec <- sfc$spec
-  co <- sfc$co
-  sf_geographic <- sfc$sf_geographic
-  sf_crs <- sfc$sf_crs
-
-  .check_layout_mark_solo(spec)
-
-  built <- .build_panels(spec, frozen_scales = frozen_scales)
-  built$sf_geographic <- sf_geographic
-  built$sf_crs <- sf_crs
-
-  .check_marginal_compat(spec, built, co, rt)
-  # Reserved resolved-theme keys: `.sketch` / `.interactive` are injected into the
-  # resolved theme `rt` as a per-plot transport, but they are NOT theme members --
-  # they come from the spec, not from theme(), so they bypass the theme tree
-  # (absent from .DRAWN_LEAVES / .SETTINGS_DEFAULTS). The contract: reserved keys
-  # carry a leading dot and are documented here, so a
-  # drawer reading one is never confused with a real theme leaf. Read by the guide
-  # drawers in compile-guides.R.
-  #
-  # Plot-wide hand-drawn default (from theme_sketch()); mark emitters fall back
-  # to it when a layer sets no sketch of its own, and legend keys read it from
-  # `rt` so they match a hand-drawn plot.
-  plot_sketch <- .theme_sketch_default(spec)
-  rt[[".sketch"]] <- plot_sketch
-  # Interactivity: when any layer declares it, discrete legend swatches are tagged
-  # (a keyed, hoverable element per series) so a host can highlight/select a whole
-  # series from the legend. Read by the guide drawers (see `.tag_legend_swatch`).
-  rt[[".interactive"]] <- .spec_interactive(spec)
-  guides <- drop_collected(.facet_legend_guides(built))
-  # coord_flip swaps which trained scale drives the horizontal vs vertical axis.
-  flip <- identical(co@kind, "flip")
-  polar <- identical(co@kind, "polar")
-  trans <- identical(co@kind, "trans")
-  # A geometry clip/mask is applied only in the cartesian panel branch; warn if
-  # one was set under a coordinate system that cannot carry it.
-  if (!is.null(spec@clip) && (polar || trans)) {
-    cli::cli_warn(
-      "{.fn clip_to} / {.fn set_mask} are only applied under cartesian coordinates; ignoring here."
-    )
-  }
-  hscale <- function(p) .hv_roles(p$x_sc, p$y_sc, flip)$h # horizontal (bottom)
-  vscale <- function(p) .hv_roles(p$x_sc, p$y_sc, flip)$v # vertical (left)
-  shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
-  hshared <- shared_hv$h
-  vshared <- shared_hv$v
-  # coord_trans warps the display of the horizontal/vertical axes (no flip under
-  # trans, so h = x, v = y). The axis drawers get break/domain-warped scale copies
-  # (labels kept); marks warp via the per-panel context built in the panel loop.
-  tfx <- if (trans) .resolve_coord_trans(co@xtrans, "x") else NULL
-  tfy <- if (trans) .resolve_coord_trans(co@ytrans, "y") else NULL
-  warp_h <- function(sc) if (trans) .warp_scale(sc, tfx) else sc
-  warp_v <- function(sc) if (trans) .warp_scale(sc, tfy) else sc
-  .check_coord_trans_marks(spec, co)
-  .check_sec_axis_compat(spec, built, flip, polar, trans)
-  # The layout is solved on the box the plot is drawn into: a composition
-  # cell's, not the plot's own `width` / `height`, so tick labels and strips
-  # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
-  # VP-189), and legends and strips are capped by the cell's height.
-  # (a cell with no room left is a zero box, not the plot's own size)
-  in_box <- length(page) == 2L && all(is.finite(page)) && all(page >= 0)
-  page_w <- if (in_box) page[1] else spec@width
-  page_h <- if (in_box) page[2] else spec@height
-  lay <- .build_layout(
-    built,
-    guides,
-    spec@labels,
-    rt,
-    flip,
-    co,
-    spec@marginal,
-    page_height = page_h,
-    page_width = page_w
-  )
-  # Legends beside (or above / below) each facet panel (`position = "panel"`)
-  # that would leave the panels too narrow (or too short) on this page are
-  # collected into the plot's legend instead, titled "title (panel)" (VP-59,
-  # VP-62).
-  if (isTRUE(lay$panel_legends_squeeze)) {
-    vertical <- lay$panel_legends$side %in% c("top", "bottom")
-    cli::cli_inform(c(
-      if (vertical) {
-        "Collecting the per-panel legends: above or below each panel they would leave the panels shorter than {(.PANEL_LEGEND_MIN_MM)} mm."
-      } else {
-        "Collecting the per-panel legends: beside each panel they would leave the panels narrower than {(.PANEL_LEGEND_MIN_MM)} mm."
-      },
-      i = if (vertical) {
-        "Make the plot taller, or place the legends with {.code guide_legend(position = )}."
-      } else {
-        "Make the plot wider, or place the legends with {.code guide_legend(position = )}."
-      }
-    ))
-    guides <- drop_collected(.facet_legend_guides(built, collect = TRUE))
-    lay <- .build_layout(
-      built,
-      guides,
-      spec@labels,
-      rt,
-      flip,
-      co,
-      spec@marginal,
-      page_height = page_h,
-      page_width = page_w
-    )
-  }
-  # Fixed rows (title bands, axis rows, strips) that leave the panels too
-  # short on this page would squeeze them away and push the x axis and
-  # caption off it. Instead the long x labels stop wrapping (they thin), and
-  # then the optional rows are dropped, one at a time, until the panels get
-  # `.PANEL_MIN_MM` (VP-197).
-  dropped <- character()
-  wrap_x <- TRUE
-  relayout <- function() {
-    .build_layout(
-      built,
-      guides,
-      spec@labels,
-      rt,
-      flip,
-      co,
-      spec@marginal,
-      page_height = page_h,
-      page_width = page_w,
-      wrap_x = wrap_x
-    )
-  }
-  while (.panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))) {
-    if (wrap_x && (.any_wrap(lay$xwrap_mm) || .any_wrap(lay$x2wrap_mm))) {
-      wrap_x <- FALSE
-      lay <- relayout()
-      next
-    }
-    d <- .drop_overrun_row(spec, built, rt, flip, polar)
-    if (is.null(d)) {
-      break
-    }
-    spec <- d$spec
-    built <- d$built
-    rt <- d$rt
-    dropped <- c(dropped, d$dropped)
-    lay <- relayout()
-  }
-  if (length(dropped)) {
-    .overrun_report(
-      unname(vapply(
-        dropped,
-        .overrun_label,
-        "",
-        flip = flip,
-        cell = .scope_is_cell(scope)
-      )),
-      .panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))
-    )
-    shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
-    hshared <- shared_hv$h
-    vshared <- shared_hv$v
-  }
-  # The panel's mm size, for emitters that fit text to it (VP-148): on the box
-  # the plot is drawn into when the caller knows it (`page`, inches: a
-  # composition cell), else on the plot's own page.
-  .ctx_set_panel_mm(
-    pctx,
-    .lay_panel_mm(lay, page %||% c(spec@width, spec@height), rt)
-  )
+  lay <- plan$lay
+  rt <- plan$rt
+  built <- plan$built
+  spec <- plan$spec
+  scope <- plan$scope
 
   # The draw context threaded to the panel/axis/legend drawers below, so each is
   # a `(scene, dp)` helper rather than a call with a dozen positional locals.
   # `hscale`/`vscale` (per-panel h/v role picks) and `warp_h`/`warp_v` (coord_trans
-  # axis warps) are closures captured here; everything else is a plain value.
+  # axis warps) are closures the plan made; everything else is a plain value.
   dp <- list(
     spec = spec,
-    co = co,
+    co = plan$co,
     built = built,
     lay = lay,
     rt = rt,
-    guides = guides,
-    flip = flip,
-    polar = polar,
-    trans = trans,
-    plot_sketch = plot_sketch,
-    panel_clip = panel_clip,
-    hshared = hshared,
-    vshared = vshared,
-    hscale = hscale,
-    vscale = vscale,
-    warp_h = warp_h,
-    warp_v = warp_v,
+    guides = plan$guides,
+    flip = plan$flip,
+    polar = plan$polar,
+    trans = plan$trans,
+    plot_sketch = plan$plot_sketch,
+    panel_clip = plan$panel_clip,
+    hshared = plan$hshared,
+    vshared = plan$vshared,
+    hscale = plan$hscale,
+    vscale = plan$vscale,
+    warp_h = plan$warp_h,
+    warp_v = plan$warp_v,
     scope = scope,
     ctx = pctx
   )
@@ -1314,7 +1121,7 @@ NULL
     # insets behind the plot: placed in an unnamed copy of its grid, drawn
     # before anything of the plot itself
     scene <- .dp_push_frame(scene, lay, rt, skeleton = TRUE, scope = scope)
-    scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = FALSE, pctx)
+    scene <- .dp_draw_insets(scene, plan, insets, on_top = FALSE)
     scene <- vellum::pop(vellum::pop(vellum::pop(scene)))
   }
 
@@ -1324,20 +1131,24 @@ NULL
 
   # marginal distributions (add_marginal()): drawn into the reserved top/right
   # tracks, sharing the single panel's scales. Single panel, Cartesian only
-  # (guarded above), so `built$panels[[1]]` is the panel.
+  # (guarded in the plan), so `built$panels[[1]]` is the panel. The marginals
+  # draw with a layer record of their own, not the last panel layer's
+  # (VP-262): no element keys (a density curve or a histogram bar is no row
+  # of the data) and a sketch seed of their own.
   if (!is.null(spec@marginal)) {
     p1 <- built$panels[[1]]
     src <- .marginal_source(p1$resolved)
+    .ctx_set_layer(pctx, .ctx_layer(layer = length(spec@layers) + 1L))
     scene <- .draw_marginals(
       scene,
       spec@marginal,
       src,
       lay,
-      hscale(p1),
-      vscale(p1),
+      plan$hscale(p1),
+      plan$vscale(p1),
       built$scales[[src$channel]],
       rt,
-      plot_sketch
+      plan$plot_sketch
     )
   }
 
@@ -1348,7 +1159,7 @@ NULL
   scene <- .dp_draw_labels_legends(scene, dp)
 
   if (!is.null(insets)) {
-    scene <- .dp_draw_insets(scene, lay, rt, insets, on_top = TRUE, pctx)
+    scene <- .dp_draw_insets(scene, plan, insets, on_top = TRUE)
   }
 
   scene <- vellum::pop(scene) # inner layout grid
@@ -1368,12 +1179,12 @@ NULL
     scene <- vellum::describe(
       scene,
       title = scene@title,
-      desc = .alt_desc_safe(spec0, built$titles)
+      desc = .alt_desc_safe(plan$spec0, built$titles)
     )
     # An aspect-locked plot (coord_fixed / coord_sf / polar / aspect.ratio)
     # tells vellum::scene_inset() the shape of its content, so an inset of it
     # hugs the map instead of framing empty bands (VP-120).
-    attr(scene, "vellum_content_fit") <- .content_fit(lay, rt)
+    attr(scene, "vellum_content_fit") <- plan$content_fit
   }
   scene
 }
@@ -1434,15 +1245,17 @@ NULL
 }
 
 # Draw the aligned insets (`insets`, see `.draw_plot()`) layered `on_top` or
-# behind, each in the region of the pushed `panel-area` grid its `align_to`
-# names. `ctx` is the plot's context, whose compile the insets draw in.
-.dp_draw_insets <- function(scene, lay, rt, insets, on_top, ctx) {
+# behind, each in the region of the pushed `panel-area` grid the plan placed
+# it in (`plan$insets`: its span and that span's mm size). The insets draw in
+# the plot's context, whose compile they share.
+.dp_draw_insets <- function(scene, plan, insets, on_top) {
   for (k in insets$which) {
     ins <- insets$insets[[k]]
     if (!identical(isTRUE(ins$on_top), on_top)) {
       next
     }
-    span <- .inset_span(lay, ins$align_to)
+    at <- plan$insets[[k]]
+    span <- at$span
     scene <- vellum::push(
       scene,
       vellum::vl_viewport(
@@ -1456,9 +1269,9 @@ NULL
       scene,
       ins,
       k,
-      .inset_span_mm(lay, rt, span, insets$box_mm),
+      at$mm,
       scope = insets$scopes[[k]],
-      ctx = ctx
+      ctx = plan$ctx
     )
     scene <- vellum::pop(scene)
   }
@@ -1527,7 +1340,7 @@ NULL
   if (!maybe || !length(spec@layers)) {
     return(NULL)
   }
-  sfc <- .dp_setup_coord(spec)
+  sfc <- .plan_coord(spec)
   built <- .build_panels(sfc$spec)
   built$sf_geographic <- sfc$sf_geographic
   built$sf_crs <- sfc$sf_crs

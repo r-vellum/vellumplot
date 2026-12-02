@@ -71,6 +71,7 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-239: a bottom legend is never dropped on a short page
       known wrong: VP-254: a composition carries no lint scales
@@ -88,8 +89,6 @@
           cell-1-panel-2-3 {layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-3
           cell-1-axis-y-5
-          cell-1-axis-y2-3
-          cell-1-axis-y2-5
           cell-1-strip-col-1
           cell-1-strip-col-2
           cell-1-strip-col-3
@@ -825,9 +824,10 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       warning: Not enough height for the panels: left out the title and x-axis title.
       i Make the plot (or its composition cell) taller to keep them.
-      warning: Not enough height for the panels: left out the caption, subtitle, title, secondary x axis, and x-axis title.
+      warning: Not enough height for the panels: left out the caption, subtitle, title, and x-axis title.
       i Make the plot (or its composition cell) taller to keep them.
       plot
         plot-background
@@ -840,7 +840,6 @@
                 mark-1-panel-1-1 {layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25}
                 mark-1-axis-y-1
                 mark-1-axis-x-3
-                mark-1-axis-y2-1
                 mark-1-axis-title-y
           axis-y-1
           axis-x-3
@@ -1361,6 +1360,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-239: a too-narrow page is not handled
       known wrong: VP-254: a composition carries no lint scales
@@ -1370,7 +1370,6 @@
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3}
           cell-1-axis-y-1
           cell-1-axis-x-3
-          cell-1-axis-y2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
           cell-1-legend
@@ -1389,7 +1388,6 @@
           cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
           cell-2-axis-y-1
           cell-2-axis-x-3
-          cell-2-axis-y2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
           cell-2-legend
@@ -2046,7 +2044,7 @@
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text cell-2-legend: cyl_f | 4 | 6 | 8
-      key cell-1:p1-1:l1 (34)
+      key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (15)
       key cell-2:p1-2:l1 (12)
       key cell-2:p2-1:l1 (5)
@@ -2055,8 +2053,6 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-marginal-top (no meta)
-      model cell-1-marginal-right (no meta)
       model cell-1-legend (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
@@ -2076,7 +2072,7 @@
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
       model cell-2-legend (no meta)
-      meta cell-1:p1-1:l1: tooltip=34 legend=34 join=34 row_keys=2 row_joins=2
+      meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=15 legend=15 join=15
       meta cell-2:p1-2:l1: tooltip=12 legend=12 join=12
       meta cell-2:p2-1:l1: tooltip=5 legend=5 join=5
@@ -2743,11 +2739,11 @@
     Output
       case 01 8498a3f2714758d1742edf72e039f541
       case 02 c00f8f7462e708805c81ab50ee58080b
-      case 03 4aa0a75e39e6a8eda798686bbf50051e
+      case 03 1f178c51efcd4794a6ee4d4293c91d8d
       case 04 aaee58419813fe40ea8e3661ec13ee56
       case 05 747e2acb6de373e78272be52f9ebfce9
       case 06 4763df85181b3eea3b5bee8b7a74593c
-      case 07 a876648cfcd3bafe87d6b9dd038dc1d2
+      case 07 2a9af0cfe55a751c480209bf43cf08dc
       case 08 b46a837699c61d2a6d7566eb812eb4d4
       case 09 0d555fbe8d1ec20c7eeaa9300f2c6b14
       case 10 05f17d1aba776a779aa3cd191debd1ab
@@ -2756,7 +2752,7 @@
       case 13 40fa0db9d66f9ce46756e9c47031158d
       case 14 6061ac6f4155dd25eb5087259411c1a6
       case 15 235428a711883ba1a1b53d76ed9e0acb
-      case 16 700d739d6a3d5fb0008dda6f95bdc79e
+      case 16 89a18afee565940ee4570eb5b8edf9d3
       case 17 698deb3fc8bdf87658c2591e8cf40e18
       case 18 375df024f8b5ac4e3621e151ee298584
       case 19 aca00e0fd77d74ee9bd4caa927f85171 08a03b4641c93b5ff3762675d1010941
@@ -2770,7 +2766,7 @@
       case 27 96da39d9ecb6daafbdc010f74e868b71
       case 28 3a629ae2c2d046f31c0ce5efbe3e6c5e
       case 29 6abaf6abc12aaa029fdc5b7f7afc438d
-      case 30 7bd5669b2b74a3edf3ab4712f5951c35
+      case 30 2beb4d4aa21e5245b226a2743681847f
       case 31 fef5d326802e07086b31b8424534482e
       case 32 00bbc728147ba08628a685ee22209575
       case 33 ace73b32470ddf4dc952c2714c1d02e9
@@ -2782,10 +2778,10 @@
       case 39 cb2663338428d355fa60e580204b4e19 0d1eb7b9884f39928a47c1e3dff0c5b0
       case 40 f0c411c85b5c1d1bd345c045b9446402
       case 41 87c8178e2d02613ea78eecc8f62ba83f
-      case 42 1a86cf5ca74596cdefc89c8c14f64abf 75f36c1bffc247771475010e4c46121e
+      case 42 af74b5b13ee808ba35404a772675860e 556ba6952423472c597a8fa3b99887a1
       case 43 90fce417ad7cba50a18c1851654944fc
       case 44 13b61804836fc0a30111cd137f6d3ef7
-      case 45 d8a04bca56e4133101cc26442a828e7e
+      case 45 e59ee96ef50214da32a3d87be6c5dc3a
       case 46 501224d18eb3163919711f11b7a95a7b
       case 47 73fd914fb0288340f674529eb67d2e65
       case 48 9f31a772fdb56ae06b3df5334e68dd2b
@@ -2796,7 +2792,7 @@
       case 53 20c44ebe8aa3f5cf77f8666b041603d2
       case 54 11f45573b3d85b72fc2b67d7b2d38bf0 8c39e84c4b61185495c84527fc260e1b
       case 55 c71efa9b5d4677cf78fdb8518f1dc4b2
-      case 56 39f232429ab70eae88b7d34e802e6aeb 22662709648b0985b107454e340f1255
+      case 56 8b97a90e6a05eea4489f2611c0518288 a8be5dafb7bbaa96e9153c3fec20d759
       case 57 3d7d876d11964c705bee2faef98edb07
       case 58 0a93a96fe9e638e273912f54bfc75bf7
       case 59 ac52697d80b48dc272b7cdff41a77230
@@ -2826,4 +2822,6 @@
       case 83 2b49ac7dad624f4dc6849882dfc0c8ed
       case 84 abd1eaea0e27cac6ef67bc790a4086e9
       case 85 2cdcb6519be0c9bab07deaba90d05495
+      case 86 error
+      case 87 93467a839b9246e52736dff167c8abeb
 
