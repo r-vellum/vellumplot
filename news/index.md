@@ -201,6 +201,50 @@
 
 ### Bug fixes
 
+- [`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md)
+  now draws in an aligned composition: `hconcat(p |> add_marginal(), q)`
+  drew no marginals and gave no error, while the cell-by-cell layout
+  drew them. The marginal row and column are tracks of the composition’s
+  grid like any other, so the cell’s neighbours keep their panels
+  aligned with its panel (VP-245).
+
+- An independent composition that collects its legends now decides which
+  ones from the plan each cell is drawn from. A faceted cell whose
+  per-panel legends would squeeze its panels on its box collects them
+  into its own legend (VP-59); that legend stayed in the cell, beside
+  the composition’s collected one, and now joins the collected legend,
+  also when only the box left after the collected legend’s share
+  squeezes them. A single-panel cell’s
+  `guide_legend(position = "panel")` legend joins it too, where it
+  stayed in the cell (R-19).
+
+- An aligned composition cell now draws everything a lone plot draws:
+  [`coord_trans()`](https://r-vellum.github.io/vellumplot/reference/coord_trans.md)
+  (the cell was drawn on linear scales),
+  [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)
+  (its panel background was drawn crisp) and
+  [`set_mask()`](https://r-vellum.github.io/vellumplot/reference/clip.md)
+  /
+  [`clip_to()`](https://r-vellum.github.io/vellumplot/reference/clip.md)
+  (the mask was ignored). `hconcat(p |> coord_trans(y = "log10"), q)`
+  gives the log axis `p` has on its own (R-19).
+
+- An aligned cell with marginals centres its own legend on its panel and
+  top marginal, as a lone plot with marginals does, rather than on its
+  panel alone (R-19).
+
+- A composition that puts a top marginal and a secondary x axis in one
+  row, or a right marginal and a secondary y axis in one column, takes
+  the cell-by-cell layout: on the shared grid one cell’s secondary axis
+  or marginal would sit a track away from its panel (R-19).
+
+- In an aligned composition, a cell drawn with a plot inside it
+  (`annotate("grob", grob = <plot>)`) now draws that plot as a lone plot
+  does: unclipped over the panel, its own panel pannable. Before, the
+  inner plot was clipped to the cell’s panel, and in vellumwidget the
+  cell could not be zoomed and a legend click selected only one element
+  (R-19).
+
 - The
   [`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md)
   curves and bars no longer take the keys of the plot’s last layer. On
@@ -1120,6 +1164,25 @@
   composition reads its cells’ band sizes off the same plan object.
   R/plot-plan.R documents the plan and the track model. Output is
   unchanged, except for the two fixes listed under Bug fixes (R-18).
+
+- Internal: compositions place plot plans. Every composition cell is
+  planned by `.plan_plot()` (now a build, `.plan_build()`, and a solve,
+  `.plan_solve()`, so a cell is built once) and drawn by
+  `.draw_planned()`. An aligned composition merges its cells’ track
+  models by id into its grid, each merged track as large as the largest
+  of the cells’ and a track a cell lacks padded with an empty one, and
+  draws each cell into its tracks; the merged track model keeps the
+  inputs of the coming layout solve. `.draw_subplot_aligned()`, the cell
+  measurement it read (`.plan_aligned_cell()`, `.plot_bands()`) and its
+  band drawer are gone, and the composition’s x-label wrap measures
+  through the plot’s (`.x_wrap_at()`). Collected legends are pooled from
+  the plans the cells draw from. Output is unchanged, except for the
+  fixes listed under Bug fixes: marginals in aligned cells, the
+  collected legends of independent compositions, plots drawn as marks,
+  [`coord_trans()`](https://r-vellum.github.io/vellumplot/reference/coord_trans.md),
+  [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)
+  and masks in aligned cells, a marginal cell’s legend, and the marginal
+  next to a secondary axis (R-19).
 
 ## vellumplot 0.25.1
 
