@@ -33,9 +33,9 @@ NULL
       is.null(p@facet) &&
       !identical(.coord_of(p)@kind, "polar") &&
       # An sf map is aspect-locked (respect = TRUE), like polar, and needs
-      # projection + graticule that the aligned path never runs (`.plan_plot`
-      # skips `.dp_setup_coord`). Fall back to the independent layout, where
-      # `.draw_plot` projects it correctly.
+      # projection + graticule that the aligned path never runs (an aligned
+      # cell's plan skips `.plan_coord()`). Fall back to the independent
+      # layout, where `.draw_plot` projects it correctly.
       !identical(.coord_of(p)@kind, "sf") &&
       !.has_sf_layer(p) &&
       !.aspect_locked(p)
@@ -55,52 +55,17 @@ NULL
     !is.null(.resolve_theme(.theme_of(p))[["aspect.ratio"]])
 }
 
-# Front half of .draw_plot(): everything needed to measure and place a plot,
-# without drawing. Returns the resolved theme, built panels, guide list, coord
-# flags and the per-plot layout (which carries the measured gutter sizes),
-# and the plot's `scope` (`.comp_scope()`), which names what it draws. `ctx`
-# is the compile context the plan is measured in (R/context.R: its text
-# memo), NULL outside a compile (required, so a call that forgets it cannot
-# silently measure outside its compile); the plan is made at the compile level, with
-# no plot's draw state.
-.plan_plot <- function(spec, scope = .scope_root(), ctx) {
-  old_ctx <- .ctx_bind(.ctx_compile(ctx))
-  on.exit(.ctx_bind(old_ctx), add = TRUE)
-  spec <- .settle_constants(spec)
-  rt <- .resolve_theme(.theme_of(spec))
-  # keyed legend swatches for an interactive cell, as `.draw_plot()` sets
-  rt[[".interactive"]] <- .spec_interactive(spec)
-  built <- .build_panels(spec)
-  guides <- .facet_legend_guides(built)
-  co <- .coord_of(spec)
-  flip <- identical(co@kind, "flip")
-  # secondary axes only where a single plot draws them (VP-199)
-  .check_sec_axis_compat(
-    spec,
-    built,
-    flip,
-    identical(co@kind, "polar"),
-    identical(co@kind, "trans")
-  )
-  lay <- .build_layout(built, guides, spec@labels, rt, flip, co)
-  list(
-    spec = spec,
-    scope = scope,
-    rt = rt,
-    built = built,
-    guides = guides,
-    co = co,
-    flip = flip,
-    lay = lay
-  )
-}
-
-# The plans of an aligned composition's cells (`.plan_plot()`), each with its
-# cell's scope from the composition's `scope` (`.comp_scope()`), measured in
-# compile context `ctx`.
+# The plans of an aligned composition's cells (`.plan_plot(aligned = TRUE)`),
+# each with its cell's scope from the composition's `scope` (`.comp_scope()`),
+# measured in compile context `ctx`.
 .comp_plans <- function(comp, scope = NULL, ctx) {
   lapply(seq_along(comp@plots), function(i) {
-    .plan_plot(comp@plots[[i]], scope$plots[[i]] %||% .scope_root(), ctx)
+    .plan_plot(
+      comp@plots[[i]],
+      scope$plots[[i]] %||% .scope_root(),
+      ctx,
+      aligned = TRUE
+    )
   })
 }
 
@@ -112,22 +77,6 @@ NULL
     return(vellum::vl_unit(0, "mm"))
   }
   Reduce(function(a, b) if (b > a) b else a, units)
-}
-
-# Read a measured track size off a per-plot layout by role index (NA -> 0 mm).
-.lay_w <- function(lay, idx) {
-  if (length(idx) && !is.na(idx[1])) {
-    lay$widths[idx[1]]
-  } else {
-    vellum::vl_unit(0, "mm")
-  }
-}
-.lay_h <- function(lay, idx) {
-  if (length(idx) && !is.na(idx[1])) {
-    lay$heights[idx[1]]
-  } else {
-    vellum::vl_unit(0, "mm")
-  }
 }
 
 # Where a sub-plot's own legends go in the aligned path: its guides split by
@@ -160,14 +109,17 @@ NULL
   .LEGEND_SIDES[vapply(.LEGEND_SIDES, function(sd) length(lg[[sd]]) > 0L, NA)]
 }
 
-# Decompose a single-panel plan into canonical decoration bands + the panel.
+# Decompose a single-panel plan into canonical decoration bands + the panel:
+# a view over the plan's tracks (`.plan_size()`, R/plot-plan.R), by id.
 # A sub-plot's legends take a band on the side each was placed (zero when
 # guides are collected at the figure level, or for a side with none); `legends`
 # says which sides hold any, so a figure adds a left / top / bottom legend
-# track only where some sub-plot uses it. A secondary axis (VP-199) takes a
-# label and a title band on the right (y) or top (x); `sec` says which of
-# "x" / "y" the plot has, so a figure adds those tracks only in a row / column
-# where some sub-plot draws one.
+# track only where some sub-plot uses it. Their size is measured here, from
+# the guides of each side (a per-panel legend joins its side), not read off
+# the plan's legend tracks (R-19 merges them). A secondary axis (VP-199)
+# takes a label and a title band on the right (y) or top (x); `sec` says
+# which of "x" / "y" the plot has, so a figure adds those tracks only in a
+# row / column where some sub-plot draws one.
 .plot_bands <- function(plan, collect) {
   lay <- plan$lay
   z <- vellum::vl_unit(0, "mm")
@@ -179,27 +131,28 @@ NULL
   legh <- function(sd) {
     if (sd %in% sides) .legend_height(lg[[sd]], plan$rt) else z
   }
+  tk <- function(id) .plan_size(plan, id)
   list(
     legends = sides,
     sec = c("x", "y")[c(!is.na(lay$x2labels_row), !is.na(lay$y2labels_col))],
     L_legend = legw("left"),
     T_legend = legh("top"),
     B_legend = legh("bottom"),
-    L_ytitle = .lay_w(lay, lay$ytitle_col),
-    L_ylabels = .lay_w(lay, lay$ylabels_col[1]),
-    R_y2labels = .lay_w(lay, lay$y2labels_col),
-    R_y2title = .lay_w(lay, lay$y2title_col),
+    L_ytitle = tk("axis-y-title"),
+    L_ylabels = tk("axis-y-labels"),
+    R_y2labels = tk("axis-y2-labels"),
+    R_y2title = tk("axis-y2-title"),
     R_legend = legw("right"),
-    T_tag = .lay_h(lay, lay$tag_row),
-    T_title = .lay_h(lay, lay$title_row),
-    T_subtitle = .lay_h(lay, lay$subtitle_row),
-    T_x2title = .lay_h(lay, lay$x2title_row),
-    # (wrapped to the cell's width, `.comp_wrap_x()`)
-    T_x2labels = lay$x2labels_h %||% .lay_h(lay, lay$x2labels_row),
-    # (wrapped to the cell's width, `.comp_wrap_x()`)
-    B_xlabels = lay$xlabels_h %||% .lay_h(lay, lay$xlabels_row[1]),
-    B_xtitle = .lay_h(lay, lay$xtitle_row),
-    B_caption = .lay_h(lay, lay$caption_row)
+    T_tag = tk("tag"),
+    T_title = tk("title"),
+    T_subtitle = tk("subtitle"),
+    T_x2title = tk("axis-x2-title"),
+    # (wrapped to the cell's width, `.comp_wrap_x()`, `.lay_heights()`)
+    T_x2labels = tk("axis-x2-labels"),
+    # (wrapped to the cell's width, `.comp_wrap_x()`, `.lay_heights()`)
+    B_xlabels = tk("axis-x-labels"),
+    B_xtitle = tk("axis-x-title"),
+    B_caption = tk("caption")
   )
 }
 
@@ -1136,11 +1089,11 @@ NULL
   # (`enabled = FALSE`: a figure too short for its rows keeps them on one
   # line, VP-197)
   if (!enabled) {
-    return(plans)
+    return(.comp_refresh_tracks(plans))
   }
   one <- .comp_null_mm(glo, m, page)
   if (!is.finite(one[["w"]])) {
-    return(plans)
+    return(.comp_refresh_tracks(plans))
   }
   # each row of cells may give its wrapped labels its share of the figure
   # height (by the rows' weights), as a single plot gives its one row the page
@@ -1210,7 +1163,16 @@ NULL
       }
     }
   }
-  plans
+  .comp_refresh_tracks(plans)
+}
+
+# The plans with their track models in step with their layouts, after
+# `.comp_wrap_x()` set (or cleared) their wrapped x label heights.
+.comp_refresh_tracks <- function(plans) {
+  lapply(plans, function(pl) {
+    pl$tracks <- .plan_tracks(pl$lay)
+    pl
+  })
 }
 
 # The mm one `null` unit of the figure grid `glo` takes on a `page` (inches)
@@ -1262,15 +1224,7 @@ NULL
       pl$spec <- d$spec
       pl$built <- d$built
       pl$rt <- d$rt
-      pl$lay <- .build_layout(
-        pl$built,
-        pl$guides,
-        pl$spec@labels,
-        pl$rt,
-        pl$flip,
-        pl$co
-      )
-      plans[[i]] <<- pl
+      plans[[i]] <<- .plan_relayout(pl)
     }
     flips
   }

@@ -71,6 +71,7 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-239: a bottom legend is never dropped on a short page
       known wrong: VP-254: a composition carries no lint scales
@@ -88,8 +89,6 @@
           cell-1-panel-2-3 {layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-3
           cell-1-axis-y-5
-          cell-1-axis-y2-3
-          cell-1-axis-y2-5
           cell-1-strip-col-1
           cell-1-strip-col-2
           cell-1-strip-col-3
@@ -823,9 +822,10 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       warning: Not enough height for the panels: left out the title and x-axis title.
       i Make the plot (or its composition cell) taller to keep them.
-      warning: Not enough height for the panels: left out the caption, subtitle, title, secondary x axis, and x-axis title.
+      warning: Not enough height for the panels: left out the caption, subtitle, title, and x-axis title.
       i Make the plot (or its composition cell) taller to keep them.
       plot
         plot-background
@@ -838,7 +838,6 @@
                 mark-1-panel-1-1 {layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25}
                 mark-1-axis-y-1
                 mark-1-axis-x-3
-                mark-1-axis-y2-1
                 mark-1-axis-title-y
           axis-y-1
           axis-x-3
@@ -1359,6 +1358,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
+      note: secondary axes left out: a map rejects them (VP-259)
       known wrong: VP-238: the inset (title and x title) is not laid out on its box
       known wrong: VP-239: a too-narrow page is not handled
       known wrong: VP-254: a composition carries no lint scales
@@ -1368,7 +1368,6 @@
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3}
           cell-1-axis-y-1
           cell-1-axis-x-3
-          cell-1-axis-y2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
           cell-1-legend
@@ -1387,7 +1386,6 @@
           cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
           cell-2-axis-y-1
           cell-2-axis-x-3
-          cell-2-axis-y2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
           cell-2-legend
@@ -2044,7 +2042,7 @@
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text cell-2-legend: cyl_f | 4 | 6 | 8
-      key cell-1:p1-1:l1 (34)
+      key cell-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (15)
       key cell-2:p1-2:l1 (12)
       key cell-2:p2-1:l1 (5)
@@ -2053,8 +2051,6 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-marginal-top (no meta)
-      model cell-1-marginal-right (no meta)
       model cell-1-legend (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
@@ -2074,7 +2070,7 @@
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
       model cell-2-legend (no meta)
-      meta cell-1:p1-1:l1: tooltip=34 legend=34 join=34 row_keys=2 row_joins=2
+      meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=15 legend=15 join=15
       meta cell-2:p1-2:l1: tooltip=12 legend=12 join=12
       meta cell-2:p2-1:l1: tooltip=5 legend=5 join=5

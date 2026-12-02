@@ -1,0 +1,364 @@
+# R-18: one plot plan. `.plan_plot()` is the only code that measures a plot;
+# `.draw_planned()` draws the plan without measuring. The plan's track model
+# names every track of the plot's grid (R/plot-plan.R).
+
+pp_mt <- transform(mtcars, car = rownames(mtcars), fcyl = factor(cyl))
+pp_base <- function(...) {
+  vplot(pp_mt, ...) |> mark_point(x = wt, y = mpg, color = fcyl)
+}
+pp_plan <- function(p, ...) .plan_plot(p, ctx = NULL, ...)
+# a track's name for these tests: its role, with its number when the role
+# has several tracks ("panel-col-2", "gap-row-1"; "axis-y-title")
+pp_key <- function(tk) {
+  many <- tk$id %in% tk$id[tk$k > 1L]
+  ifelse(many, paste0(tk$id, "-", tk$k), tk$id)
+}
+pp_ids <- function(plan, dir = NULL) {
+  tk <- plan$tracks
+  key <- pp_key(tk)
+  if (!is.null(dir)) {
+    key <- key[tk$dir == dir]
+  }
+  key
+}
+pp_track <- function(plan, id) {
+  tk <- plan$tracks
+  tk[pp_key(tk) == id, , drop = FALSE]
+}
+
+test_that("every track of the grid is in the model, once, by index", {
+  plan <- pp_plan(pp_base() |> labs(title = "T", subtitle = "S", caption = "C"))
+  expect_s3_class(plan, "vellumplot_plot_plan")
+  tk <- plan$tracks
+  expect_identical(sum(tk$dir == "col"), length(plan$lay$widths))
+  expect_identical(sum(tk$dir == "row"), length(plan$lay$heights))
+  expect_false(anyDuplicated(paste(tk$id, tk$k)) > 0L)
+  expect_identical(tk$index[tk$dir == "col"], seq_along(plan$lay$widths))
+  expect_identical(
+    pp_ids(plan, "col"),
+    c("axis-y-title", "axis-y-labels", "panel-col", "legend-right")
+  )
+  expect_identical(
+    pp_ids(plan, "row"),
+    c(
+      "title",
+      "subtitle",
+      "panel-row",
+      "axis-x-labels",
+      "axis-x-title",
+      "caption"
+    )
+  )
+  # the role indices of the layout name the same tracks
+  expect_identical(pp_track(plan, "title")$index, plan$lay$title_row)
+  expect_identical(pp_track(plan, "legend-right")$index, plan$lay$legend_col)
+  # measured sizes are the layout's; the panel is flexible
+  for (k in seq_len(nrow(tk))) {
+    u <- if (tk$dir[k] == "col") plan$lay$widths else plan$lay$heights
+    if (is.na(tk$mm[k])) {
+      expect_gt(tk$null[k], 0)
+    } else {
+      expect_equal(tk$mm[k], vellum::vl_convert(u[tk$index[k]], "mm"))
+    }
+  }
+  # drop priorities follow `.OVERRUN_DROPS`; panel rows keep their minimum
+  drop <- stats::setNames(tk$drop, pp_key(tk))
+  expect_identical(
+    unname(drop[c("caption", "subtitle", "title", "axis-x-title")]),
+    c(1L, 2L, 3L, 5L)
+  )
+  expect_identical(unname(drop["axis-x-labels"]), 6L)
+  expect_true(is.na(drop[["axis-y-labels"]]))
+  expect_identical(pp_track(plan, "panel-row")$min_mm, .PANEL_MIN_MM)
+  expect_identical(pp_track(plan, "caption")$min_mm, 0)
+  expect_true(pp_track(plan, "axis-x-labels")$thin)
+  expect_identical(pp_track(plan, "title")$wrap, "band")
+})
+
+test_that("facets: one panel track per panel, one gap per gap, strips", {
+  wrap <- pp_plan(pp_base() |> facet_wrap(~gear, nrow = 1))
+  expect_identical(
+    grep("^(panel|gap)-col", pp_ids(wrap, "col"), value = TRUE),
+    c("panel-col-1", "gap-col-1", "panel-col-2", "gap-col-2", "panel-col-3")
+  )
+  expect_true("strip-wrap" %in% pp_ids(wrap, "row"))
+  gaps <- wrap$tracks[wrap$tracks$id == "gap-col", ]
+  expect_equal(gaps$mm, rep(wrap$rt[["panel.spacing"]], 2))
+
+  grid <- pp_plan(pp_base() |> facet_grid(cyl ~ am))
+  rows <- pp_ids(grid, "row")
+  expect_identical(
+    grep("^(panel|gap)-row", rows, value = TRUE),
+    c(
+      "panel-row-1",
+      "gap-row-1",
+      "panel-row-2",
+      "gap-row-2",
+      "panel-row-3"
+    )
+  )
+  expect_true("strip-col" %in% rows)
+  expect_true("strip-row" %in% pp_ids(grid, "col"))
+  # a strip track is sized on its own side: column strips in a row track,
+  # the rotated row strips in a column track
+  expect_identical(pp_track(grid, "strip-col")$dir, "row")
+  expect_identical(pp_track(grid, "strip-row")$dir, "col")
+  expect_gt(pp_track(grid, "strip-row")$mm, 0)
+  # one-line labels: the rotated row strip is as wide as a column strip is
+  # tall (mutation R02 sized it by the label's width)
+  expect_equal(pp_track(grid, "strip-row")$mm, pp_track(grid, "strip-col")$mm)
+
+  # a free scale's label tracks share the role, numbered by panel column,
+  # so a composition matches them with a shared scale's one track
+  free <- pp_plan(pp_base() |> facet_wrap(~gear, nrow = 1, scales = "free"))
+  ylab <- free$tracks[free$tracks$id == "axis-y-labels", ]
+  expect_identical(ylab$k, 1:3)
+  expect_identical(
+    .plan_size(free, "axis-y-labels"),
+    free$lay$widths[free$lay$ylabels_col[1]]
+  )
+})
+
+test_that("polar, fixed aspect and flip plans", {
+  polar <- pp_plan(pp_base() |> coord_polar())
+  expect_true(polar$lay$respect)
+  expect_equal(pp_track(polar, "axis-y-labels")$mm, 0)
+  expect_equal(pp_track(polar, "axis-x-title")$mm, 0)
+
+  fixed <- pp_plan(pp_base() |> coord_fixed(ratio = 2))
+  expect_true(fixed$lay$respect)
+  w <- pp_track(fixed, "panel-col")$null
+  h <- pp_track(fixed, "panel-row")$null
+  xr <- diff(range(fixed$built$scales$x$domain))
+  yr <- diff(range(fixed$built$scales$y$domain))
+  expect_equal(h / w, 2 * yr / xr)
+
+  flip <- pp_plan(pp_base() |> coord_flip())
+  expect_true(flip$flip)
+  expect_identical(flip$hshared$aesthetic, "y")
+})
+
+test_that("an sf map is planned projected, aspect-locked", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  plan <- pp_plan(vplot(nc) |> mark_sf(fill = AREA))
+  expect_identical(plan$co@kind, "sf")
+  expect_true(plan$lay$respect)
+  expect_true(plan$built$sf_geographic)
+  expect_true(all(c("panel-col", "panel-row") %in% plan$tracks$id))
+})
+
+test_that("marginal tracks and secondary axes are planned", {
+  marg <- pp_plan(pp_base() |> add_marginal())
+  expect_true(all(
+    c("marginal-top", "gap-marginal-top") %in% pp_ids(marg, "row")
+  ))
+  expect_true(all(
+    c("marginal-right", "gap-marginal-right") %in% pp_ids(marg, "col")
+  ))
+  expect_equal(pp_track(marg, "marginal-top")$null, 0.15)
+
+  sec <- pp_plan(
+    pp_base() |>
+      scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice")) |>
+      scale_y_continuous(sec.axis = dup_axis())
+  )
+  rows <- pp_ids(sec, "row")
+  cols <- pp_ids(sec, "col")
+  expect_true(all(c("axis-x2-title", "axis-x2-labels") %in% rows))
+  expect_true(all(c("axis-y2-labels", "axis-y2-title") %in% cols))
+  expect_gt(pp_track(sec, "axis-x2-labels")$mm, 0)
+  expect_identical(pp_track(sec, "axis-x2-labels")$drop, 4L)
+  # an aligned cell's bands read the secondary-axis tracks off its plan
+  # (mutation R03 left one out of the track model)
+  cell <- pp_plan(
+    pp_base() |>
+      scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice")) |>
+      scale_y_continuous(sec.axis = dup_axis()),
+    aligned = TRUE
+  )
+  bands <- .plot_bands(cell, collect = FALSE)
+  mm <- function(u) vellum::vl_convert(u, "mm")
+  expect_identical(bands$sec, c("x", "y"))
+  expect_equal(mm(bands$T_x2labels), pp_track(cell, "axis-x2-labels")$mm)
+  expect_equal(mm(bands$T_x2title), pp_track(cell, "axis-x2-title")$mm)
+  expect_equal(mm(bands$R_y2labels), pp_track(cell, "axis-y2-labels")$mm)
+  expect_equal(mm(bands$R_y2title), pp_track(cell, "axis-y2-title")$mm)
+  expect_gt(mm(bands$T_x2labels), 0)
+})
+
+test_that("insets aligned to the plot are placed by the plan", {
+  base <- pp_base() |> labs(title = "T", caption = "C")
+  guest <- vplot(pp_mt) |> mark_point(x = hp, y = qsec)
+  comp <- inset(base, guest, 0, 0, 1, 1, align_to = "panel")
+  ins <- list(
+    insets = comp@insets,
+    which = 1L,
+    box_mm = c(6, 4) * 25.4,
+    scopes = list(.scope_root())
+  )
+  plan <- pp_plan(base, insets = ins)
+  at <- plan$insets[[1]]
+  expect_identical(at$span$rows, rep(plan$lay$panel_row, 2))
+  expect_identical(at$span$cols, rep(plan$lay$panel_col, 2))
+  expect_length(at$mm, 2L)
+  expect_true(all(at$mm > 0))
+})
+
+# Plan `p`, then draw the plan with every plot-level measurer stubbed to an
+# error: the SVG must be the plot's own.
+pp_draw_stubbed <- function(p) {
+  ref <- as_vellum_scene(p)
+  ctx <- .compile_ctx()
+  old <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old), add = TRUE)
+  plan <- .plan_plot(p, ctx = ctx)
+  measured <- function(...) stop("measured while drawing")
+  local_mocked_bindings(
+    .plan_plot = measured,
+    .build_panels = measured,
+    .build_layout = measured,
+    .plan_tracks = measured,
+    .panel_mm = measured,
+    .lay_panel_mm = measured,
+    .lay_panel_h_mm = measured,
+    .drop_overrun_row = measured,
+    .inset_span_mm = measured,
+    .track_h = measured,
+    .track_w = measured,
+    .track_h_band = measured,
+    .x_track_h = measured,
+    .axis_keep = measured,
+    .content_fit = measured,
+    .legend_width = measured,
+    .legend_height = measured,
+    .legend_stack_height = measured,
+    .legend_inside_box = measured
+  )
+  scene <- vellum::vl_scene(
+    width = p@width,
+    height = p@height,
+    dpi = p@dpi,
+    bg = "white",
+    title = ref@title
+  )
+  scene <- .draw_planned(scene, plan, describe = TRUE)
+  svg <- function(s) {
+    f <- withr::local_tempfile(fileext = ".svg")
+    vellum::render(s, f)
+    readLines(f, warn = FALSE)
+  }
+  expect_identical(svg(scene), svg(ref))
+}
+
+test_that("drawing a plan measures nothing", {
+  # the panels are built, the grid laid out and solved, and the boxes that
+  # take no track measured once, in the plan
+  pp_draw_stubbed(
+    pp_base() |>
+      facet_wrap(~gear) |>
+      labs(title = "A long enough title", caption = "C") |>
+      scale_x_continuous(sec.axis = dup_axis())
+  )
+  # an inside legend box, and one guide inside beside a legend on the right
+  pp_draw_stubbed(pp_base() |> theme(legend.position = "inside"))
+  pp_draw_stubbed(
+    vplot(pp_mt) |>
+      mark_point(x = wt, y = mpg, color = fcyl, shape = factor(am)) |>
+      guides(shape = guide_legend(position = "inside"))
+  )
+  inside <- .plan_plot(
+    pp_base() |> theme(legend.position = "inside"),
+    ctx = NULL
+  )
+  expect_length(inside$lay$legend_inside_box, 2L)
+})
+
+test_that("an aligned cell's plan is the same object, kept in step", {
+  plan <- pp_plan(pp_base() |> labs(caption = "C"), aligned = TRUE)
+  expect_s3_class(plan, "vellumplot_plot_plan")
+  expect_true(plan$aligned)
+  expect_true("caption" %in% plan$tracks$id)
+  plan$spec@labels["caption"] <- list(NULL)
+  plan <- .plan_relayout(plan)
+  expect_false("caption" %in% plan$tracks$id)
+  expect_identical(
+    nrow(plan$tracks),
+    length(plan$lay$widths) + length(plan$lay$heights)
+  )
+  # the composition's bands read the plan's tracks
+  bands <- .plot_bands(plan, collect = FALSE)
+  expect_equal(
+    vellum::vl_convert(bands$L_ylabels, "mm"),
+    pp_track(plan, "axis-y-labels")$mm
+  )
+  expect_equal(vellum::vl_convert(bands$B_caption, "mm"), 0)
+})
+
+test_that("marginals draw with no keys of their own (VP-262)", {
+  keyed <- function(p) {
+    m <- vellum::scene_model(as_vellum_scene(p))$elements
+    m[!is.na(m$key), , drop = FALSE]
+  }
+  base <- vplot(pp_mt) |> mark_point(x = wt, y = mpg, data_id = car)
+  for (type in c("density", "histogram")) {
+    k <- keyed(base |> add_marginal(type = type))
+    # only the 32 points carry keys: no marginal curve or bar takes a car's
+    expect_setequal(k$key, pp_mt$car)
+    expect_identical(nrow(k), 32L)
+  }
+  # whatever the layer order: a keyed layer last or first
+  two <- vplot(pp_mt) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_point(x = wt, y = mpg, data_id = car, size = 0.5) |>
+    add_marginal(type = "histogram")
+  expect_setequal(keyed(two)$key, pp_mt$car)
+})
+
+test_that("a map rejects a secondary axis (VP-259)", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  map <- vplot(nc) |> mark_sf(fill = AREA)
+  expect_snapshot(
+    error = TRUE,
+    as_vellum_scene(map |> scale_x_continuous(sec.axis = dup_axis()))
+  )
+  expect_error(
+    as_vellum_scene(
+      map |> coord_sf(crs = 3857) |> scale_y_continuous(sec.axis = dup_axis())
+    ),
+    "secondary axis"
+  )
+  # an sf layer under another coord than the default (which it adopts as
+  # coord_sf()) is a map too
+  expect_error(
+    as_vellum_scene(
+      map |> coord_fixed() |> scale_x_continuous(sec.axis = dup_axis())
+    ),
+    "has no secondary axis"
+  )
+})
+
+test_that("a cell's wrapped x labels are in its track model", {
+  long <- function(b) paste("a long tick label that wraps", b)
+  p <- pp_base() |> scale_x_continuous(labels = long)
+  plan <- pp_plan(p, aligned = TRUE)
+  glo <- list(
+    widths = c(vellum::vl_unit(10, "mm"), vellum::vl_unit(1, "null")),
+    heights = c(vellum::vl_unit(1, "null"), vellum::vl_unit(10, "mm")),
+    map = list(list(panel_col = 2L, panel_row = 1L))
+  )
+  wrapped <- .comp_wrap_x(list(plan), glo, c(5, 5, 5, 5), c(3, 4))[[1]]
+  expect_false(is.null(wrapped$lay$xlabels_h))
+  row <- pp_track(wrapped, "axis-x-labels")
+  expect_true(row$wrapped)
+  expect_equal(row$mm, vellum::vl_convert(wrapped$lay$xlabels_h, "mm"))
+  expect_gt(row$mm, pp_track(plan, "axis-x-labels")$mm)
+  expect_identical(.plan_size(wrapped, "axis-x-labels"), wrapped$lay$xlabels_h)
+  # unwrapped again (a figure too short for its rows), the track follows
+  back <- .comp_wrap_x(list(wrapped), glo, c(5, 5, 5, 5), c(3, 4), FALSE)[[1]]
+  expect_equal(
+    pp_track(back, "axis-x-labels")$mm,
+    pp_track(plan, "axis-x-labels")$mm
+  )
+})

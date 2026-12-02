@@ -1208,7 +1208,7 @@ compose_annotation <- function(
     if (!S7::S7_inherits(p, PlotSpec) || !length(p@layers)) {
       next
     }
-    plan <- .plan_plot(p, ctx = ctx)
+    plan <- .plan_plot(p, ctx = ctx, aligned = TRUE)
     outside <- unlist(
       plan$lay$legend_groups[.LEGEND_SIDES],
       recursive = FALSE
@@ -1605,10 +1605,12 @@ compose_annotation <- function(
   right <- ins$right
   bottom <- ins$bottom
   top <- ins$top
+  # The inset's plot, planned on its own page as it is drawn below
+  plan <- .plan_plot(ins$plot, scope = scope, ctx = ctx)
   # A fixed-aspect inset shrinks to its own shape inside the box, keeping the
   # side nearest the edge it sits on (VP-120). Needs the box's physical size.
   if (!is.null(box_mm) && all(is.finite(box_mm))) {
-    cf <- .plot_content_fit(ins$plot)
+    cf <- plan$content_fit
     fit <- if (!is.null(cf)) {
       .fit_box(cf, (right - left) * box_mm[1], (top - bottom) * box_mm[2])
     }
@@ -1637,7 +1639,7 @@ compose_annotation <- function(
       name = .scope_name(scope)
     )
   )
-  scene <- .draw_plot(scene, ins$plot, scope = scope, ctx = ctx)
+  scene <- .draw_planned(scene, plan)
   vellum::pop(scene)
 }
 

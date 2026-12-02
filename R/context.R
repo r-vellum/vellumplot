@@ -61,9 +61,9 @@ NULL
 #'   `tooltip`, ..., `join`) and its animation series and effect-copy count
 #'   (`anim_series`, `fx_seq`). It is set per layer by `.compile_marks()` and
 #'   keeps the last layer's values (with no `id`) until the plot ends. The
-#'   marginal layers drawn after the panels read those values, which is a
-#'   known bug kept for byte-identical output (VP-262: a marginal curve takes
-#'   a key and a sketch seed of the last panel layer).
+#'   marginal layers drawn after the panels get a record of their own first
+#'   (`.draw_planned()`, VP-262): no keys, and a layer number past the panel
+#'   layers for their sketch seed.
 #' * `mark_plots`: how many plots it has drawn as marks, which numbers their
 #'   scopes (`.emit_grob()`).
 #'
@@ -72,7 +72,9 @@ NULL
 #' `.draw_subplot_aligned()`, `.draw_composition()`,
 #' `.compile_composition_independent()`, `.comp_independent_cells()`,
 #' `.draw_inset(s)()` and the composition planners. The plot context is built
-#' from it at the plot boundary and passed to the `.dp_*` drawers in `dp`.
+#' from it at the plot boundary (by `.plan_plot()`, which builds the panels in
+#' it and keeps it in the plan, R/plot-plan.R) and passed to the `.dp_*`
+#' drawers in `dp`.
 #' The mark emitters (about 80 of them, and every helper that draws a grob
 #' through `.draw()`), the guide drawers and the text measurers do not take
 #' it as an argument: threading it through every emitter signature, and the
@@ -448,9 +450,9 @@ NULL
 # `flow_prefix`, `flow_tooltip`, `interval_values`, `join`. Animation:
 # `anim_series` (a series' key in a keyframe), and `fx_seq` (the effect copy
 # being drawn, VR-34). The record stays set after the last layer (only `id`
-# is cleared); the marginal layers drawn after the panels then read the last
-# layer's keys and sketch seed. That is a known bug (VP-262), not intended:
-# they should draw with an empty record.
+# is cleared); the marginal layers drawn after the panels are given an empty
+# record of their own (VP-262), so they take no key or sketch seed of the
+# last panel layer.
 .ctx_layer <- function(
   panel = NA_character_,
   id = NULL,
@@ -514,7 +516,7 @@ NULL
   x
 }
 
-# The panel size, once the layout is known (`.draw_plot()`).
+# The panel size, once the layout is known (`.plan_plot()`).
 .ctx_set_panel_mm <- function(ctx, panel_mm) {
   ctx$layout <- .ctx_put(ctx$layout, "panel_mm", panel_mm)
   invisible()
