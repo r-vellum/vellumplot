@@ -69,7 +69,7 @@ NULL
 #'
 #' **How it is passed.** The compile context is an argument of the
 #' compile-level drawers: `.draw_plot()`, `.plan_plot()`,
-#' `.draw_subplot_aligned()`, `.draw_composition()`,
+#' `.draw_composition()`,
 #' `.compile_composition_independent()`, `.comp_independent_cells()`,
 #' `.draw_inset(s)()` and the composition planners. The plot context is built
 #' from it at the plot boundary (by `.plan_plot()`, which builds the panels in
@@ -335,14 +335,13 @@ NULL
 # empty-parent environment whose `compile` field points at it. `spec` is the plot being drawn
 # (its interaction and page; NULL for a composition's figure level or the
 # repel leaders), `theme` the theme whose paint the marks and legend keys
-# take (the plot's own by default), `scope` its scope and `panel_mm` its
-# panel size when the caller already knows it (an aligned cell).
+# take (the plot's own by default) and `scope` its scope. Its panel size is
+# set once the plan knows it (`.ctx_set_panel_mm()`).
 .plot_ctx <- function(
   ctx,
   spec = NULL,
   scope = .scope_root(),
-  theme = if (!is.null(spec)) .theme_of(spec),
-  panel_mm = NULL
+  theme = if (!is.null(spec)) .theme_of(spec)
 ) {
   is_plot <- S7::S7_inherits(spec, PlotSpec)
   e <- new.env(parent = emptyenv())
@@ -351,8 +350,7 @@ NULL
   e$interaction <- .ctx_interaction(spec, scope)
   e$paint <- .ctx_paint(theme)
   e$layout <- .ctx_layout(
-    page = if (is_plot) c(w = spec@width, h = spec@height),
-    panel_mm = panel_mm
+    page = if (is_plot) c(w = spec@width, h = spec@height)
   )
   e$layer <- .ctx_layer()
   e$mark_plots <- 0L

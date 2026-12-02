@@ -81,9 +81,9 @@ test_that("rotated composition title bands reserve their rotated height (VP-137)
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   title <- "A figure title"
   comp <- hconcat(a, b) |> compose_annotation(title = title)
-  plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
+  plans <- vellumplot:::.comp_plans(comp, ctx = NULL)$plans
   grid_h <- function(rt0) {
-    glo <- vellumplot:::.composition_grid(plans, comp, TRUE, rt0)
+    glo <- vellumplot:::.composition_grid(plans, comp, rt0)
     mm(glo$heights[glo$figtitle_row])
   }
   th <- vellumplot:::.theme_default()
@@ -149,11 +149,11 @@ test_that("composition auto-tags get a track above each row (VP-142)", {
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   comp <- concat(a, b, a, ncol = 2) |>
     compose_annotation(tag_levels = "A", tag_prefix = "Panel ")
-  plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
+  plans <- vellumplot:::.comp_plans(comp, ctx = NULL)$plans
   th <- vellumplot:::.theme_default()
   glo_of <- function(th) {
     rt0 <- vellumplot:::.resolve_theme(th)
-    list(g = vellumplot:::.composition_grid(plans, comp, TRUE, rt0), rt = rt0)
+    list(g = vellumplot:::.composition_grid(plans, comp, rt0), rt = rt0)
   }
   flat <- glo_of(th)
   g <- flat$g
@@ -162,7 +162,11 @@ test_that("composition auto-tags get a track above each row (VP-142)", {
   # one band per row of cells, just above the row's own tag track
   expect_identical(rows[1], rows[2])
   expect_false(rows[3] == rows[1])
-  expect_identical(rows + 1L, vapply(g$map, `[[`, integer(1), "tag_row"))
+  tk <- vellumplot:::.comp_track_model(g, plans, comp)
+  tag_row <- function(r) {
+    tk$index[tk$dir == "row" & tk$block == r & tk$id == "tag"]
+  }
+  expect_identical(rows + 1L, c(tag_row(1L), tag_row(1L), tag_row(2L)))
   el <- flat$rt[["plot.tag"]]
   expect_gte(mm(g$heights[rows[1]]), vellumplot:::.el_strheight("Panel A", el))
   # rotated, the band is as tall as the rotated tag

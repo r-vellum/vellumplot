@@ -157,9 +157,15 @@ test_that("legends inside a panel or beside each facet panel stay put (VP-152)",
     ctx = NULL
   )
   expect_length(col$figguides, 1L)
-  # the faceted cell gives up nothing; the plain one its colour legend
-  expect_null(vellumplot:::.place_cell(col$place, 1L))
+  # the faceted cell gives up nothing; the plain one its colour legend.
+  # Both keep the build their legends were decided from, which they draw
+  # (R-19).
+  expect_null(vellumplot:::.place_cell(col$place, 1L)$collected)
   expect_length(vellumplot:::.place_cell(col$place, 2L)$collected, 1L)
+  expect_s3_class(
+    vellumplot:::.place_cell(col$place, 1L)$build,
+    "vellumplot_plot_build"
+  )
 })
 
 test_that("a cell with inside and outside legends gives up only the outside ones (VP-152)", {

@@ -9,7 +9,7 @@ NULL
 #' where a plot (or a composition) sits, and one function, `.scope_name()`,
 #' turns it into every name; `.scope_unit()` gives the matching key prefix and
 #' panel `cell` meta. The caller that places a plot builds its scope and passes
-#' it down: `.draw_plot()`, `.plan_plot()`, `.draw_subplot_aligned()`,
+#' it down: `.draw_plot()`, `.plan_plot()`,
 #' `.draw_composition()` and `.compile_composition_independent()` all take it
 #' as an argument. Nothing is handed over through a global.
 #'

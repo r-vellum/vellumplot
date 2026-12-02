@@ -1787,6 +1787,7 @@
       container=mark_in_cell facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
       known wrong: VP-254: a composition carries no lint scales
       cell-1-panel-1-1 {layer-1-point-g1}
+      cell-1-panel-1-1-overlay
         cell-1-mark-1-plot
           cell-1-mark-1-plot-background
           cell-1-mark-1-panel-area
@@ -1800,6 +1801,7 @@
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-2-panel-1-1 {layer-1-point-g3}
+      cell-2-panel-1-1-overlay
         cell-2-mark-1-plot
           cell-2-mark-1-plot-background
           cell-2-mark-1-panel-area
@@ -1812,7 +1814,7 @@
       cell-2-axis-x-8
       cell-2-axis-title-y
       cell-2-axis-title-x
-      pan: cell-1-panel-1-1, cell-2-panel-1-1
+      pan: cell-1-panel-1-1, cell-1-mark-1-panel-1-1, cell-2-panel-1-1, cell-2-mark-1-panel-1-1
       text cell-1-mark-1-axis-title-y: mpg
       text cell-1-mark-1-axis-title-x: wt
       text cell-1-mark-1-panel-area: Inset

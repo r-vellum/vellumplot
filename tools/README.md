@@ -96,13 +96,17 @@ Rscript tools/layout-corpus.R diff /path/corpus-main /path/corpus-branch
 
 `render` takes `--src` (the source tree whose documents are run; the
 default is this checkout, so both renders run the same documents),
-`--gallery` (the vellumgallery checkout, by default `../vellumgallery`) and
+`--gallery` (the vellumgallery checkout, by default `$VELLUMGALLERY` or
+`../vellumgallery` next to `--src`; the render stops when it is not found,
+so a worktree cannot silently leave the gallery out, and `--gallery none`
+renders without it) and
 `--only REGEX` (just the sources whose name matches, for example
 `--only '^art_facets'`). A full render (about 780 scenes) takes
 about four minutes.
 
 `diff` lists the scenes that were added, removed or changed (SVG bytes,
-viewport tree, or the source's log of errors and warnings), prints the
+viewport tree with the warnings and messages the scene's render raised,
+or the source's log of errors and warnings), prints the
 tree and log differences, and exits with status 1 if anything differs (2
 if a directory is missing). Two
 renders of the same version give an empty diff, so every listed scene is a
@@ -127,8 +131,13 @@ Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
 `--lib` is the library with vellum and the other dependencies. `--corpus`
 also installs each mutant and diffs its corpus render against a render of
 the unmutated package. Every slip must fail a structure snapshot, except a
-pure layout constant (M17), which must fail the ink or the corpus; the
-script exits 1 and names any slip nothing caught. When a refactor moves the
+pure layout constant (M17), which must fail the ink or the corpus, and a
+slip in a track model that no output shows yet (R03: R-20's solver will
+read it), which must fail the unit tests of the plot plan and of the
+compositions' merged track models the script also runs
+(`test-plot-plan.R`, `test-compose-plans.R`, its `unit` column). Only the
+slips listed in the script's `unit_only` may be caught by those tests
+alone; the script exits 1 and names any slip nothing caught. When a refactor moves the
 code a mutation patches, the script says it does not apply: update its
 pattern to the new code rather than dropping it.
 

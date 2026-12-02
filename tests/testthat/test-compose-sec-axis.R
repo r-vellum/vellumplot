@@ -77,18 +77,21 @@ test_that("cells without a secondary axis stay aligned with one (VP-199)", {
 
 test_that("compositions without secondary axes keep their grid (VP-199)", {
   glo <- function(comp) {
-    plans <- lapply(comp@plots, vellumplot:::.plan_plot, ctx = NULL)
+    plans <- vellumplot:::.comp_plans(comp, ctx = NULL)$plans
     rt0 <- vellumplot:::.resolve_theme(vellumplot:::.comp_figure_theme(comp))
-    vellumplot:::.composition_grid(plans, comp, FALSE, rt0)
+    g <- vellumplot:::.composition_grid(plans, comp, rt0)
+    g$model <- vellumplot:::.comp_track_model(g, plans, comp)
+    g
   }
+  sec_ids <- c("axis-x2-labels", "axis-x2-title", "axis-y2-labels")
   g0 <- glo(hconcat(sec_plain(), sec_plain()))
-  expect_true(all(is.na(vapply(g0$map, `[[`, NA_integer_, "x2labels_row"))))
-  expect_true(all(is.na(vapply(g0$map, `[[`, NA_integer_, "y2labels_col"))))
+  expect_false(any(sec_ids %in% g0$model$id))
   g1 <- glo(hconcat(sec_x(), sec_plain()))
   expect_length(g1$heights, length(g0$heights) + 2L)
   expect_length(g1$widths, length(g0$widths))
-  # both cells share the row's secondary tracks
-  expect_identical(g1$map[[1]]$x2labels_row, g1$map[[2]]$x2labels_row)
+  # both cells share the row's secondary tracks: one merged pair
+  expect_identical(sum(g1$model$id == "axis-x2-labels"), 1L)
+  expect_identical(sum(g1$model$id == "axis-x2-title"), 1L)
 })
 
 test_that("guide_axis() on the primary axis leaves the secondary one plain (VP-199)", {

@@ -1899,24 +1899,24 @@
     Output
       container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=none xlab=long page=mid titles=titles interact=keys anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-245: marginals vanish in aligned cells
       known wrong: VP-254: a composition carries no lint scales
-      warning: Not enough height for the panels: left out the figure caption and figure subtitle.
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, and figure title.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-      cell-1-axis-y-5
+      cell-1-marginal-top
+      cell-1-marginal-right
+      cell-1-axis-y-6
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-      cell-2-axis-y-5
-      cell-2-axis-x-8
+      cell-2-axis-y-6
+      cell-2-axis-x-10
       cell-2-axis-title-y
       cell-2-axis-title-x
       cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
-      text <root>: A title
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
       text cell-1-legend: cyl_f | 4 | 6 | 8
@@ -1946,17 +1946,18 @@
     Output
       container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
       known wrong: VP-239: a bottom legend is never dropped on a short page
-      known wrong: VP-245: marginals vanish in aligned cells
       known wrong: VP-254: a composition carries no lint scales
       warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-      cell-1-axis-y-5
+      cell-1-marginal-top
+      cell-1-marginal-right
+      cell-1-axis-y-7
       cell-1-axis-title-y
       cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-      cell-2-axis-y-15
+      cell-2-axis-y-17
       cell-2-axis-title-y
       cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1

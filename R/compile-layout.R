@@ -121,6 +121,29 @@ NULL
   vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
 }
 
+# The wrap budgets of the x tick labels of scale `sc` on a panel column
+# `per_mm` wide (`.x_wrap_budget()`), or NA when they keep one line: they
+# fit, or wrapped they would take more than their share of `avail_h`
+# (`.x_wrap_fits()`). `natural` and `widths` as for `.x_wrap_budget()`
+# (measured only when needed); `engaged` keeps wrapping once engaged. The
+# one wrap measure of a plot (`.build_layout()`) and of an aligned
+# composition's cells (`.comp_wrap_x()`).
+.x_wrap_at <- function(
+  sc,
+  rt,
+  per_mm,
+  avail_h,
+  natural = .tick_natural_mm(sc$labels, rt[["axis.text.x"]]),
+  widths = function() .tick_widths_mm(sc$labels, rt[["axis.text.x"]]),
+  engaged = FALSE
+) {
+  out <- .x_wrap_budget(sc, per_mm, natural, widths, engaged = engaged)
+  if (!.x_wrap_fits(rt, sc$labels, out, avail_h)) {
+    return(NA_real_)
+  }
+  out
+}
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -916,19 +939,18 @@ NULL
     # (measured through the same grob the drawer builds).
     el_x <- rt[["axis.text.x"]]
     natural_x <<- natural_x %||% .tick_natural_mm(h_labs, el_x)
-    out <- .x_wrap_budget(
+    # (labels that wrap too tall for the page stay on one line)
+    out <- .x_wrap_at(
       hsc,
+      rt,
       per_mm,
+      legend_avail_h,
       natural_x,
       function() {
         x_widths <<- x_widths %||% .tick_widths_mm(hsc$labels, el_x)
       },
       engaged = x_engaged
     )
-    # (labels that wrap too tall for the page stay on one line)
-    if (!.x_wrap_fits(rt, hsc$labels, out, legend_avail_h)) {
-      return(NA_real_)
-    }
     x_engaged <<- x_engaged || .any_wrap(out)
     out
   }
@@ -965,18 +987,17 @@ NULL
     }
     el_x <- rt[["axis.text.x"]]
     natural_x2 <<- natural_x2 %||% .tick_natural_mm(x_sec$labels, el_x)
-    out <- .x_wrap_budget(
+    out <- .x_wrap_at(
       x_sec,
+      rt,
       per_mm,
+      legend_avail_h,
       natural_x2,
       function() {
         x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
       },
       engaged = x2_engaged
     )
-    if (!.x_wrap_fits(rt, x_sec$labels, out, legend_avail_h)) {
-      return(NA_real_)
-    }
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
   }
@@ -1450,6 +1471,29 @@ NULL
   if (!is.null(lay$panel_legends)) {
     lay$panel_legends$rows <- bump(lay$panel_legends$rows, dr)
     lay$panel_legends$cols <- bump(lay$panel_legends$cols, dc)
+  }
+  lay
+}
+
+# A layout's track indices moved to other tracks: row `i` to `rows[i]`,
+# column `j` to `cols[j]` (an aligned composition placing a cell's layout in
+# its grid, `.comp_placed_lay()`). NA (no such track) and 0 (the unused
+# wrap-strip rows of a grid facet) stay as they are.
+.remap_tracks <- function(lay, rows, cols) {
+  move <- function(x, to) {
+    hit <- !is.na(x) & x > 0L
+    x[hit] <- to[x[hit]]
+    x
+  }
+  for (f in .LAYOUT_ROW_FIELDS) {
+    lay[[f]] <- move(lay[[f]], rows)
+  }
+  for (f in .LAYOUT_COL_FIELDS) {
+    lay[[f]] <- move(lay[[f]], cols)
+  }
+  if (!is.null(lay$panel_legends)) {
+    lay$panel_legends$rows <- move(lay$panel_legends$rows, rows)
+    lay$panel_legends$cols <- move(lay$panel_legends$cols, cols)
   }
   lay
 }
