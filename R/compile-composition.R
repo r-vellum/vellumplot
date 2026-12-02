@@ -60,37 +60,21 @@ NULL
 # context `ctx`: `list(plans, guides)`. Each cell is built once and laid out
 # on no box (`.plan_plot(solve = FALSE)`); the composition solves the grid.
 # A composition collecting its legends (`guides = "collect"`) pools its
-# cells' outside legends from those plans (`guides`, `.pool_guides()`) and
-# lays each cell out again without the ones it gave up, so the plan a cell
-# draws from is the plan its legends were collected from.
+# cells' outside legends (`guides`, `.pool_guides()`) as their plans place
+# them (`.build_outside_guides()`, which reads them as the plan on no box
+# places them without laying the cell out twice), and lays each cell out
+# without the ones it gave up.
 .comp_plans <- function(comp, scope = NULL, ctx) {
-  plans <- lapply(seq_along(comp@plots), function(i) {
-    .plan_plot(
-      comp@plots[[i]],
-      scope$plots[[i]] %||% .scope_root(),
-      ctx,
-      solve = FALSE
-    )
+  builds <- lapply(seq_along(comp@plots), function(i) {
+    .plan_build(comp@plots[[i]], scope$plots[[i]] %||% .scope_root(), ctx)
   })
-  if (!identical(comp@guides, "collect")) {
-    return(list(plans = plans, guides = list()))
-  }
-  guides <- .pool_guides(plans)
-  plans <- lapply(plans, function(pl) {
-    keys <- .plan_outside_keys(pl)
-    if (!length(keys)) {
-      return(pl)
-    }
-    .plan_solve(pl$build, collected = keys, solve = FALSE)
+  collect <- identical(comp@guides, "collect")
+  outside <- if (collect) lapply(builds, .build_outside_guides)
+  plans <- lapply(seq_along(builds), function(i) {
+    keys <- if (collect) vapply(outside[[i]], .guide_key, "")
+    .plan_solve(builds[[i]], collected = keys, solve = FALSE)
   })
-  list(plans = plans, guides = guides)
-}
-
-# The keys (`.guide_key()`) of the legends a plan places outside its panels
-# (`.plan_legend_groups()`): what its composition collects from it.
-.plan_outside_keys <- function(plan) {
-  lg <- .plan_legend_groups(plan)
-  vapply(unlist(lg[.LEGEND_SIDES], recursive = FALSE), .guide_key, "")
+  list(plans = plans, guides = if (collect) .pool_guides(outside) else list())
 }
 
 # Max of vellum units (`max()` is unreliable on units; pairwise `>` works, even
@@ -523,20 +507,17 @@ NULL
   lapply(x[keep], .guide_key_data)
 }
 
-# Pool guides across sub-plots' plans, keeping the first of each distinct
-# key. Only legends outside their panel contribute, from whichever side (see
-# `.plan_legend_groups()`); an inside one stays in its cell.
-.pool_guides <- function(plans) {
+# Pool the outside guides of sub-plots (`outside`, a list of guide lists, one
+# per cell, `.build_outside_guides()`), keeping the first of each distinct
+# key. An inside legend stays in its cell.
+.pool_guides <- function(outside) {
   out <- list()
   seen <- character(0)
-  for (p in plans) {
-    lg <- .plan_legend_groups(p)
-    for (g in unlist(lg[.LEGEND_SIDES], recursive = FALSE)) {
-      k <- .guide_key(g)
-      if (!k %in% seen) {
-        seen <- c(seen, k)
-        out <- c(out, list(g))
-      }
+  for (g in unlist(outside, recursive = FALSE)) {
+    k <- .guide_key(g)
+    if (!k %in% seen) {
+      seen <- c(seen, k)
+      out <- c(out, list(g))
     }
   }
   out

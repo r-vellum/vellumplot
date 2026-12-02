@@ -388,7 +388,9 @@ test_that("each composition cell honours its own legend position (VP-41)", {
   right <- vapply(plans, function(pl) "legend-right" %in% pl$tracks$id, NA)
   expect_identical(right, c(FALSE, FALSE, TRUE, FALSE))
   # collecting pools only the outside legends; inside ones stay in their cell
-  pooled <- .pool_guides(plans)
+  pooled <- .pool_guides(lapply(plans, function(pl) {
+    .build_outside_guides(pl$build)
+  }))
   expect_length(pooled, 1L)
   expect_identical(pooled[[1]]$kind, "shape")
   count_inside <- function(svg) {

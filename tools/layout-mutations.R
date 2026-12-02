@@ -21,7 +21,9 @@
 #
 # Run it on macOS outside CI to see the ink column; elsewhere it shows "-".
 # Every slip should fail at least one structure snapshot; a slip that only
-# changes a layout constant (M17) should fail the ink or the corpus.
+# changes a layout constant (M17) should fail the ink or the corpus, and one
+# in a track model that no output shows yet (R03) the plan's and the
+# compositions' unit tests (`unit`, test-plot-plan.R, test-compose-plans.R).
 
 args <- commandArgs(trailingOnly = TRUE)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
@@ -100,13 +102,18 @@ apply_mut <- function(dir, files, expr) {
   changed
 }
 
+# The matrix, and the unit tests of the plot plan and of the compositions'
+# merged track models (`unit`): a slip in a track model that today's output
+# does not show (R-20's solver will read it) fails those.
 test_code <- function(dir) {
   sprintf(
-    'r <- as.data.frame(devtools::test(%s, filter = "layout-matrix", reporter = "silent", stop_on_failure = FALSE))
+    'r <- as.data.frame(devtools::test(%s, filter = "layout-matrix|plot-plan|compose-plans", reporter = "silent", stop_on_failure = FALSE))
     bad <- r$failed > 0 | r$error
-    ink <- grepl("^ink", r$test)
-    cat(sprintf("RESULT %%d %%s %%d\\n", sum(bad & !ink),
-      if (!any(ink & !r$skipped)) "-" else if (any(bad & ink)) "FAIL" else "pass", sum(r$skipped)))',
+    mx <- grepl("layout-matrix", r$file)
+    ink <- mx & grepl("^ink", r$test)
+    cat(sprintf("RESULT %%d %%s %%d %%d\\n", sum(bad & mx & !ink),
+      if (!any(ink & !r$skipped)) "-" else if (any(bad & ink)) "FAIL" else "pass", sum(r$skipped),
+      sum(bad & !mx)))',
     deparse(dir)
   )
 }
@@ -124,6 +131,7 @@ for (i in seq_len(nrow(muts))) {
         desc = m$desc,
         structure = NA,
         ink = "n/a",
+        unit = NA,
         corpus = "n/a"
       )
     )
@@ -191,13 +199,15 @@ for (i in seq_len(nrow(muts))) {
     desc = m$desc,
     structure = as.integer(r[2]),
     ink = r[3],
+    unit = as.integer(r[5]),
     corpus = corpus
   )
   cat(sprintf(
-    "%s structure=%d ink=%s corpus=%s  %s\n",
+    "%s structure=%d ink=%s unit=%d corpus=%s  %s\n",
     m$id,
     row$structure,
     row$ink,
+    row$unit,
     row$corpus,
     m$desc
   ))
@@ -211,6 +221,7 @@ missed <- out$id[
   !is.na(out$structure) &
     out$structure == 0 &
     out$ink != "FAIL" &
+    out$unit == 0 &
     !(out$corpus != "-" & out$corpus != "0")
 ]
 if (length(missed)) {

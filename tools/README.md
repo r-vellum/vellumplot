@@ -127,7 +127,11 @@ Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
 `--lib` is the library with vellum and the other dependencies. `--corpus`
 also installs each mutant and diffs its corpus render against a render of
 the unmutated package. Every slip must fail a structure snapshot, except a
-pure layout constant (M17), which must fail the ink or the corpus; the
+pure layout constant (M17), which must fail the ink or the corpus, and a
+slip in a track model that no output shows yet (R03: R-20's solver will
+read it), which must fail the unit tests of the plot plan and of the
+compositions' merged track models the script also runs
+(`test-plot-plan.R`, `test-compose-plans.R`, its `unit` column); the
 script exits 1 and names any slip nothing caught. When a refactor moves the
 code a mutation patches, the script says it does not apply: update its
 pattern to the new code rather than dropping it.

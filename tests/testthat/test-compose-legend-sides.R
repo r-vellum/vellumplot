@@ -70,7 +70,9 @@ test_that("collecting pools legends from every side; inside stays put", {
     ctx = NULL,
     solve = FALSE
   )
-  pooled <- vellumplot:::.pool_guides(plans)
+  pooled <- vellumplot:::.pool_guides(lapply(plans, function(pl) {
+    vellumplot:::.build_outside_guides(pl$build)
+  }))
   expect_setequal(
     vapply(pooled, function(g) g$kind, ""),
     c("color_discrete", "shape")

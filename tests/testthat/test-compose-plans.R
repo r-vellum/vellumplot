@@ -210,7 +210,35 @@ test_that("a collected legend comes from the plans the cells draw from", {
   expect_length(cp$guides, 1L)
   for (pl in cp$plans) {
     expect_false("legend-right" %in% pl$tracks$id)
-    expect_length(.plan_outside_keys(pl), 0L)
+    lg <- .plan_legend_groups(pl)
+    expect_length(unlist(lg[.LEGEND_SIDES], recursive = FALSE), 0L)
+  }
+  # they are the legends the cell's plan places outside: what a build
+  # places on no box is what its plan reads (every side, inside, a single
+  # panel's per-panel legend, none)
+  plots <- list(
+    cp_plot(color = fcyl),
+    cp_plot(color = fcyl) |> theme(legend.position = "left"),
+    cp_plot(color = fcyl, shape = factor(am)) |>
+      guides(shape = guide_legend(position = "bottom")),
+    cp_plot(color = fcyl) |> theme(legend.position = "inside"),
+    cp_plot(color = fcyl) |> guides(color = guide_legend(position = "panel")),
+    cp_plot(color = fcyl) |>
+      guides(color = guide_legend(position = "panel")) |>
+      theme(legend.position = "top"),
+    cp_plot(color = fcyl) |> theme(legend.position = "none")
+  )
+  for (p in plots) {
+    plan <- .plan_plot(p, ctx = NULL, solve = FALSE)
+    lg <- .plan_legend_groups(plan)
+    expect_identical(
+      vapply(.build_outside_guides(plan$build), .guide_key, ""),
+      unname(vapply(
+        unlist(lg[.LEGEND_SIDES], recursive = FALSE),
+        .guide_key,
+        ""
+      ))
+    )
   }
   # independent: per-panel legends a narrow cell's plan collects into its
   # own legend (VP-59) are pooled into the figure's, not drawn in the cell

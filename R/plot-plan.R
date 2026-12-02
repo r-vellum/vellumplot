@@ -459,6 +459,27 @@ NULL
   out
 }
 
+# The legends a build places outside its panels when laid out on no box
+# (`.plan_solve(solve = FALSE)`): the guides of each outside side
+# (`.legend_groups()`) with a single panel's per-panel legend joining the
+# side it sits on, in the order `.plan_legend_groups()` reads them off that
+# plan, without laying the plot out. What an aligned composition collects
+# from a cell before solving it (`.comp_plans()`).
+.build_outside_guides <- function(build) {
+  rt <- build$rt
+  groups <- .legend_groups(.facet_legend_guides(build$built), rt)
+  out <- lapply(.LEGEND_SIDES, function(sd) groups[[sd]] %||% list())
+  names(out) <- .LEGEND_SIDES
+  if (length(groups$panel) && length(build$built$panels) == 1L) {
+    side <- .panel_legend_side(.legend_default_position(rt))
+    pg <- .panel_legend_guides(groups$panel, 1L)
+    if (side %in% .LEGEND_SIDES && length(pg)) {
+      out[[side]] <- c(out[[side]], pg)
+    }
+  }
+  unlist(out, recursive = FALSE, use.names = FALSE)
+}
+
 # The legend boxes of the layout `lay` (`.legend_inside_box()`): the plot's
 # inside legend (`legend_inside_box`) and, for per-panel legends inside their
 # panels, each panel's (`inside_boxes`, in `built$panels` order, NULL for a
