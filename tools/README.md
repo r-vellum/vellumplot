@@ -22,7 +22,7 @@ generated pairwise design over twelve factors gives 62 cases:
   long labels, page size (normal, mid, short, narrow), titles and tags,
   interactivity, animation
 
-25 more cases pin the messages of combinations the package rejects (a
+32 more cases pin the messages of combinations the package rejects (a
 secondary axis on a map among them), pages
 that drop part of the drop list (so its order shows), a binding x-label
 wrap cap, the NEW-2 composition, a collected legend the composition's theme
@@ -32,7 +32,8 @@ inset sharing a condition tag with the cells, a cell whose scale
 labeller compiles another plot (a nested compile), and a lone plot that
 keeps its title, subtitle and caption. The pairwise cases that pair a
 secondary axis with `coord_sf()` draw the map without one (a map rejects
-it, VP-259) and say so in their snapshot. Each case is rendered
+it, VP-259) and say so in their snapshot; seven extra cases put back the
+secondary-axis pairs only they covered. Each case is rendered
 once and gets two snapshots:
 
 * **Structure**: the tree of named viewports (the `data-vellum-panel`
