@@ -8,10 +8,14 @@ NULL
 #' lays out the plot's grid (`.build_layout()`), and solves it on the box the
 #' plot is drawn into (collecting per-panel legends that would squeeze the
 #' panels, un-wrapping long x labels and then dropping optional rows while the
-#' panels are too short, VP-197). `.draw_planned()` then pushes the plot's
-#' grid and draws every piece into the track the plan gave it. Nothing is
-#' measured while drawing: the drawers read track indices, wrap budgets and
-#' keep masks off the plan.
+#' panels are too short, VP-197), and measures what takes no track (each
+#' inside legend's box, inset placement, the content box). `.draw_planned()`
+#' then pushes the plot's grid and draws every piece into the track the plan
+#' gave it: the drawers read track indices, wrap budgets, keep masks and box
+#' sizes off the plan, and no plot-level size is measured while drawing.
+#' What the drawers still measure is inside a box the plan sized: the guide
+#' drawers arrange the guides within a legend box (`.draw_legends()`), and
+#' the mark emitters fit text to the panel.
 #'
 #' **The plan object** (class `vellumplot_plot_plan`) is a list. Besides what
 #' the drawers read (`spec`, `built`, `rt`, `co`, `guides`, `flip`, `polar`,
@@ -36,28 +40,31 @@ NULL
 #' **The track model.** Every width and height track of the plot's grid is
 #' one row of `tracks`, a data frame with these columns:
 #'
-#' * `id`: the track's stable name. The same role has the same id in every
-#'   plot, so a composition can match the tracks of its cells across a row or
+#' * `id` and `k`: the track's role and its number within the role (1, 2,
+#'   ... for a role with a track per panel column, row or gap; 1 for the
+#'   others), together unique. The same role has the same id in every plot,
+#'   so a composition can match the tracks of its cells across a row or
 #'   column (R-19): `tag`, `title`, `subtitle`, `caption`;
-#'   `legend-left` / `-right` / `-top` / `-bottom`; `legend-panel-col-<c>` /
-#'   `legend-panel-row-<r>` (per-panel legends); `axis-y-title`,
-#'   `axis-y-labels` (`axis-y-labels-<c>` per panel column for free y
-#'   scales), `axis-x-labels` (`axis-x-labels-<r>`), `axis-x-title`,
-#'   `axis-x2-title`, `axis-x2-labels`, `axis-y2-labels`, `axis-y2-title`
-#'   (secondary axes); `strip-col`, `strip-row`, `strip-wrap-<r>` (facet
-#'   strips); `panel-col-<c>`, `panel-row-<r>` (the panel grid); `gap-col-<k>`
-#'   / `gap-row-<k>` (the panel spacing, one track per gap);
-#'   `marginal-top` / `marginal-right` and their gaps `gap-marginal-top` /
-#'   `gap-marginal-right`; `spacer-top` / `-right` / `-bottom` / `-left`
-#'   (end-tick overhang spacers, VP-138).
+#'   `legend-left` / `-right` / `-top` / `-bottom`; `legend-panel-col` /
+#'   `legend-panel-row` (per-panel legends, `k` the panel column / row);
+#'   `axis-y-title`, `axis-y-labels` (one track for a shared scale, one per
+#'   panel column for free y scales), `axis-x-labels` (likewise per panel
+#'   row), `axis-x-title`, `axis-x2-title`, `axis-x2-labels`,
+#'   `axis-y2-labels`, `axis-y2-title` (secondary axes); `strip-col`,
+#'   `strip-row`, `strip-wrap` (`k` the panel row; facet strips);
+#'   `panel-col`, `panel-row` (the panel grid); `gap-col` / `gap-row` (the
+#'   panel spacing, one track per gap); `marginal-top` / `marginal-right` and
+#'   their gaps `gap-marginal-top` / `gap-marginal-right`; `spacer-top` /
+#'   `-right` / `-bottom` / `-left` (end-tick overhang spacers, VP-138).
 #' * `dir` (`"col"` or `"row"`) and `index`: where the track sits in
 #'   `lay$widths` / `lay$heights`.
 #' * `draws`: what is drawn in it (`"panel"`, `"x tick labels"`, `"legend"`,
 #'   `"gap"`, ...).
 #' * `mm`: its measured size, NA for a `null` (flexible) track, whose `null`
-#'   weight is `null`.
+#'   weight is `null`. An x tick-label row an aligned composition wrapped
+#'   (`.comp_wrap_x()`) has its wrapped height (`.lay_heights()`).
 #' * `drop`: its drop priority when the panels are too short (1 goes first,
-#'   `.OVERRUN_DROPS`), NA for a track that is never dropped.
+#'   the order of `.OVERRUN_DROPS`), NA for a track that is never dropped.
 #' * `natural_mm`: its size without wrapping (NA when the track is or may
 #'   be wrapped, or is flexible); `min_mm`: the least size it may keep (0 for a droppable
 #'   track, `.PANEL_MIN_MM` for a panel row, NA where today's code sets
@@ -77,8 +84,19 @@ NULL
 #' sketch default, the marginal tracks (VP-245) and the overrun solve (the
 #' composition solves its own grid), and draws it through
 #' `.draw_subplot_aligned()`. It is the same object, read through the same
-#' accessors (`.plan_size()`), and `.plan_relayout()` keeps its tracks in step
-#' when the composition rebuilds its layout.
+#' accessors (`.plan_size()`); `.plan_relayout()` and `.comp_refresh_tracks()`
+#' keep its tracks in step when the composition rebuilds or wraps its layout.
+#'
+#' **Left for R-19.** Compositions still measure on their own in these
+#' places, which R-19 replaces by merging the cells' plans:
+#' `.plan_aligned_cell()` (the old cell measurement, a reduced copy of
+#' `.plan_plot()`); the legend bands of `.plot_bands()`, measured from each
+#' side's guides rather than read off the plan; `.comp_wrap_x()`, which wraps
+#' a cell's x labels to the composition's grid; the composition grid and its
+#' overrun and spacer passes (`.draw_composition()`); the inside legend of an
+#' aligned cell, measured while drawing (`.draw_legend_inside()` without a
+#' `box`); and `.comp_collect_independent()`, which decides an independent
+#' cell's collected legends from its aligned-cell plan.
 #' @name vellumplot-plot-plan
 #' @keywords internal
 #' @noRd
@@ -206,7 +224,14 @@ NULL
   warp_h <- function(sc) if (trans) .warp_scale(sc, tfx) else sc
   warp_v <- function(sc) if (trans) .warp_scale(sc, tfy) else sc
   .check_coord_trans_marks(spec, co)
-  .check_sec_axis_compat(spec, built, flip, polar, trans, co@kind == "sf")
+  .check_sec_axis_compat(
+    spec,
+    built,
+    flip,
+    polar,
+    trans,
+    co@kind == "sf" || .has_sf_layer(spec)
+  )
   # The layout is solved on the box the plot is drawn into: a composition
   # cell's, not the plot's own `width` / `height`, so tick labels and strips
   # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
@@ -286,6 +311,7 @@ NULL
       .panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))
     )
   }
+  lay <- .plan_legend_boxes(lay, rt)
   shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
@@ -329,6 +355,25 @@ NULL
   )
 }
 
+# The layout `lay` with the size of each inside legend box
+# (`.legend_inside_box()`): the plot's (`legend_inside_box`) and, for
+# per-panel legends inside their panels, each panel's (`inside_boxes`, in
+# `built$panels` order, NULL for a panel with none). They take no track, so
+# the drawer would otherwise measure them.
+.plan_legend_boxes <- function(lay, rt) {
+  inside <- lay$legend_groups$inside
+  if (!is.null(lay$legend_inside) && length(inside)) {
+    lay$legend_inside_box <- .legend_inside_box(inside, rt)
+  }
+  pl <- lay$panel_legends
+  if (!is.null(pl) && identical(pl$side, "inside")) {
+    lay$panel_legends$inside_boxes <- lapply(pl$guides, function(g) {
+      if (length(g)) .legend_inside_box(g, rt)
+    })
+  }
+  lay
+}
+
 # An aligned composition cell's plan (`.plan_plot(aligned = TRUE)`): measured
 # at the compile level with no plot's draw state, on no page; the composition
 # wraps, thins and drops on its own grid (`.draw_composition()`).
@@ -346,7 +391,14 @@ NULL
   polar <- identical(co@kind, "polar")
   trans <- identical(co@kind, "trans")
   # secondary axes only where a single plot draws them (VP-199)
-  .check_sec_axis_compat(spec, built, flip, polar, trans, co@kind == "sf")
+  .check_sec_axis_compat(
+    spec,
+    built,
+    flip,
+    polar,
+    trans,
+    co@kind == "sf" || .has_sf_layer(spec)
+  )
   lay <- .build_layout(built, guides, spec@labels, rt, flip, co)
   shared_hv <- .hv_roles(built$scales$x, built$scales$y, flip)
   structure(
@@ -429,41 +481,95 @@ NULL
   out
 }
 
-# The drop priority of each optional row's track (`.OVERRUN_DROPS`: the
-# caption goes first).
-.TRACK_DROP <- c(
-  caption = 1L,
-  subtitle = 2L,
-  title = 3L,
-  `axis-x2-title` = 4L,
-  `axis-x2-labels` = 4L,
-  `axis-x-title` = 5L,
-  `axis-x-labels` = 6L
+# The tracks of each optional row `.drop_overrun_row()` gives up, by the
+# kind it reports (`.OVERRUN_DROPS`); a track's drop priority is its kind's
+# place in that order (`.track_drop()`).
+.TRACKS_OF_DROP <- list(
+  caption = "caption",
+  subtitle = "subtitle",
+  title = "title",
+  x_sec = c("axis-x2-title", "axis-x2-labels"),
+  x_title = "axis-x-title",
+  x_labels = "axis-x-labels"
 )
 
+# The drop priority of tracks `id` (1 goes first), NA for a track never
+# dropped.
+.track_drop <- function(id) {
+  kinds <- rep(names(.TRACKS_OF_DROP), lengths(.TRACKS_OF_DROP))
+  kind <- kinds[match(id, unlist(.TRACKS_OF_DROP, use.names = FALSE))]
+  match(kind, .OVERRUN_DROPS)
+}
+
+# What a track vector's units are, for the track model: each one's `null`
+# weight (0 for any other unit, as `.null_weight()` reads it) and its mm size
+# (NA for a `null` track or a unit that does not convert). vellum has no
+# accessor for a unit's kind and value, so this is the one place that reads
+# them: the kind from one `format()` of the vector, the value of a plain mm
+# unit from its `value` field (exact, unlike the formatted digits); any other
+# unit is converted on its own.
+.unit_parts <- function(units) {
+  f <- format(units)
+  num <- "^[0-9.eE+-]+"
+  weight <- ifelse(
+    grepl(paste0(num, "null$"), f),
+    suppressWarnings(as.numeric(sub("null$", "", f))),
+    0
+  )
+  plain <- grepl(paste0(num, "mm$"), f)
+  mm <- rep(NA_real_, length(f))
+  mm[plain] <- unclass(units)$value[plain]
+  for (i in which(!plain & weight == 0)) {
+    mm[i] <- tryCatch(
+      vellum::vl_convert(units[i], "mm"),
+      error = function(e) NA_real_
+    )
+  }
+  list(weight = weight, mm = mm)
+}
+
+# A layout's height tracks as its plot draws them: the x tick-label rows
+# with the heights an aligned composition wrapped them to (`lay$xlabels_h`,
+# `lay$x2labels_h`, `.comp_wrap_x()`), when it did.
+.lay_heights <- function(lay) {
+  h <- lay$heights
+  if (!is.null(lay$xlabels_h) && !is.na(lay$xlabels_row[1])) {
+    h[unique(lay$xlabels_row)] <- lay$xlabels_h
+  }
+  if (!is.null(lay$x2labels_h) && !is.na(lay$x2labels_row)) {
+    h[lay$x2labels_row] <- lay$x2labels_h
+  }
+  h
+}
+
 # The track model of a solved layout `lay` (see above): one row per width
-# and height track, named by role.
+# and height track, named by role, and numbered `k` within its role.
 .plan_tracks <- function(lay) {
-  nc <- length(lay$widths)
-  nr <- length(lay$heights)
+  widths <- lay$widths
+  heights <- .lay_heights(lay)
+  nc <- length(widths)
+  nr <- length(heights)
   cid <- rep(NA_character_, nc)
   cdraw <- rep(NA_character_, nc)
+  ck <- rep(1L, nc)
   rid <- rep(NA_character_, nr)
   rdraw <- rep(NA_character_, nr)
+  rk <- rep(1L, nr)
+  # name the tracks at `idx` (NA and 0: none) role `id`, numbered 1, 2, ...
+  # in the order given
   name_col <- function(idx, id, draws) {
+    k <- seq_along(idx)
     ok <- !is.na(idx) & idx > 0L
-    cid[idx[ok]] <<- id[ok]
+    cid[idx[ok]] <<- id
     cdraw[idx[ok]] <<- draws
+    ck[idx[ok]] <<- k[ok]
   }
   name_row <- function(idx, id, draws) {
+    k <- seq_along(idx)
     ok <- !is.na(idx) & idx > 0L
-    rid[idx[ok]] <<- id[ok]
+    rid[idx[ok]] <<- id
     rdraw[idx[ok]] <<- draws
-  }
-  R <- lay$R
-  C <- lay$C
-  per <- function(stem, idx) {
-    if (length(unique(idx)) > 1L) paste0(stem, "-", seq_along(idx)) else stem
+    rk[idx[ok]] <<- k[ok]
   }
   # spacers first: the role tracks overwrite nothing of theirs
   sp <- lay$spacer %||% c(t = 0, r = 0, b = 0, l = 0)
@@ -479,19 +585,18 @@ NULL
   if (sp[["r"]] > 0) {
     name_col(nc, "spacer-right", "spacer")
   }
-  name_col(lay$panel_col, paste0("panel-col-", seq_len(C)), "panel")
-  name_row(lay$panel_row, paste0("panel-row-", seq_len(R)), "panel")
-  ylab <- unique(lay$ylabels_col)
-  name_col(ylab, per("axis-y-labels", ylab), "y tick labels")
-  xlab <- unique(lay$xlabels_row)
-  name_row(xlab, per("axis-x-labels", xlab), "x tick labels")
+  name_col(lay$panel_col, "panel-col", "panel")
+  name_row(lay$panel_row, "panel-row", "panel")
+  # (one track when the scale is shared, one per panel column / row when free)
+  name_col(unique(lay$ylabels_col), "axis-y-labels", "y tick labels")
+  name_row(unique(lay$xlabels_row), "axis-x-labels", "x tick labels")
   name_col(lay$ytitle_col, "axis-y-title", "y-axis title")
   name_row(lay$xtitle_row, "axis-x-title", "x-axis title")
   name_col(lay$y2labels_col, "axis-y2-labels", "secondary y tick labels")
   name_col(lay$y2title_col, "axis-y2-title", "secondary y-axis title")
   name_row(lay$x2labels_row, "axis-x2-labels", "secondary x tick labels")
   name_row(lay$x2title_row, "axis-x2-title", "secondary x-axis title")
-  name_row(lay$wrapstrip_row, paste0("strip-wrap-", seq_len(R)), "strip")
+  name_row(lay$wrapstrip_row, "strip-wrap", "strip")
   name_row(lay$colstrip_row, "strip-col", "strip")
   name_col(lay$rowstrip_col, "strip-row", "strip")
   if (!is.na(lay$marg_top_row)) {
@@ -510,63 +615,38 @@ NULL
   }
   pl <- lay$panel_legends
   if (!is.null(pl)) {
-    name_col(pl$cols, paste0("legend-panel-col-", seq_along(pl$cols)), "legend")
-    name_row(pl$rows, paste0("legend-panel-row-", seq_along(pl$rows)), "legend")
+    name_col(pl$cols, "legend-panel-col", "legend")
+    name_row(pl$rows, "legend-panel-row", "legend")
   }
   name_row(lay$tag_row, "tag", "tag")
   name_row(lay$title_row, "title", "title")
   name_row(lay$subtitle_row, "subtitle", "subtitle")
   name_row(lay$caption_row, "caption", "caption")
   # what is left is the spacing between panels, one track per gap
-  gaps <- function(id, draw) {
-    k <- which(is.na(id))
-    id[k] <- if (length(k)) paste0(draw, "-", seq_along(k))
-    id
-  }
-  cdraw[is.na(cid)] <- "gap"
-  rdraw[is.na(rid)] <- "gap"
-  cid <- gaps(cid, "gap-col")
-  rid <- gaps(rid, "gap-row")
-  one <- function(units, id, draws, dir) {
+  gaps <- which(is.na(cid))
+  name_col(gaps, "gap-col", "gap")
+  gaps <- which(is.na(rid))
+  name_row(gaps, "gap-row", "gap")
+  one <- function(units, id, k, draws, dir) {
     n <- length(units)
-    # One `format()` of the track vector gives each track's kind: a plain
-    # `null` weight (as `.null_weight()` reads it) or a plain mm size; any
-    # other unit is converted on its own.
-    f <- format(units)
-    num <- "^[0-9.eE+-]+"
-    weight <- ifelse(
-      grepl(paste0(num, "null$"), f),
-      suppressWarnings(as.numeric(sub("null$", "", f))),
-      0
-    )
-    # (the value itself, not its formatted digits)
-    plain <- grepl(paste0(num, "mm$"), f)
-    mm <- rep(NA_real_, n)
-    mm[plain] <- unclass(units)$value[plain]
-    for (i in which(!plain & weight == 0)) {
-      mm[i] <- tryCatch(
-        vellum::vl_convert(units[i], "mm"),
-        error = function(e) {
-          NA_real_
-        }
-      )
-    }
-    stem <- sub("-[0-9]+$", "", id)
-    drop <- unname(.TRACK_DROP[stem])
+    parts <- .unit_parts(units)
+    weight <- parts$weight
+    mm <- parts$mm
+    drop <- .track_drop(id)
     wrap <- rep(NA_character_, n)
     wrapped <- rep(FALSE, n)
-    wrap[stem == "axis-x-labels"] <- "x-labels"
-    wrapped[stem == "axis-x-labels"] <- .any_wrap(lay$xwrap_mm)
-    wrap[stem == "axis-x2-labels"] <- "x-labels"
-    wrapped[stem == "axis-x2-labels"] <- .any_wrap(lay$x2wrap_mm)
-    wrap[stem %in% c("strip-wrap", "strip-col")] <- "strip"
-    wrapped[stem %in% c("strip-wrap", "strip-col")] <- is.finite(
+    wrap[id == "axis-x-labels"] <- "x-labels"
+    wrapped[id == "axis-x-labels"] <- .any_wrap(lay$xwrap_mm)
+    wrap[id == "axis-x2-labels"] <- "x-labels"
+    wrapped[id == "axis-x2-labels"] <- .any_wrap(lay$x2wrap_mm)
+    wrap[id %in% c("strip-wrap", "strip-col")] <- "strip"
+    wrapped[id %in% c("strip-wrap", "strip-col")] <- is.finite(
       lay$strip_wrap_mm %||% NA_real_
     )
-    wrap[stem %in% c("title", "subtitle", "caption")] <- "band"
+    wrap[id %in% c("title", "subtitle", "caption")] <- "band"
     # (a band wraps to the box width when its text needs it, which the
     # layout does not record: unknown on a known width, else one line)
-    wrapped[stem %in% c("title", "subtitle", "caption")] <- if (
+    wrapped[id %in% c("title", "subtitle", "caption")] <- if (
       is.finite(lay$band_w %||% NA_real_)
     ) {
       NA
@@ -576,42 +656,49 @@ NULL
     min_mm <- rep(NA_real_, n)
     min_mm[!is.na(drop)] <- 0
     if (dir == "row") {
-      min_mm[stem == "panel-row"] <- .PANEL_MIN_MM
+      min_mm[id == "panel-row"] <- .PANEL_MIN_MM
     }
     list(
       id = id,
+      k = k,
       dir = rep(dir, n),
       index = seq_len(n),
       draws = draws,
       mm = mm,
       null = weight,
       drop = drop,
-      natural_mm = ifelse(is.na(wrapped) | wrapped | weight > 0, NA_real_, mm),
+      natural_mm = ifelse(
+        is.na(wrapped) | wrapped | weight > 0,
+        NA_real_,
+        mm
+      ),
       min_mm = min_mm,
       wrap = wrap,
       wrapped = wrapped,
-      thin = stem %in%
-        c("axis-x-labels", "axis-y-labels")
+      thin = id %in% c("axis-x-labels", "axis-y-labels")
     )
   }
-  cols <- one(lay$widths, cid, cdraw, "col")
-  rows <- one(lay$heights, rid, rdraw, "row")
+  cols <- one(widths, cid, ck, cdraw, "col")
+  rows <- one(heights, rid, rk, rdraw, "row")
   out <- Map(c, cols, rows)
   # (a plain data frame, built without `data.frame()`'s checks: one row per
   # track, columns as above)
   structure(out, class = "data.frame", row.names = .set_row_names(nc + nr))
 }
 
-# The size (a vellum unit) of the first of the tracks `id` a plan has, read
-# off its layout, or 0 mm when it has none of them.
-.plan_size <- function(plan, id) {
+# The size (a vellum unit) of track `k` of role `id` in a plan, as its plot
+# draws it (`.lay_heights()`), or 0 mm when the plan has no such track.
+.plan_size <- function(plan, id, k = 1L) {
   tk <- plan$tracks
-  hit <- match(id, tk$id)
-  hit <- hit[!is.na(hit)]
+  hit <- which(tk$id == id & tk$k == k)
   if (!length(hit)) {
     return(vellum::vl_unit(0, "mm"))
   }
-  k <- hit[1]
-  units <- if (tk$dir[k] == "col") plan$lay$widths else plan$lay$heights
-  units[tk$index[k]]
+  hit <- hit[1]
+  units <- if (tk$dir[hit] == "col") {
+    plan$lay$widths
+  } else {
+    .lay_heights(plan$lay)
+  }
+  units[tk$index[hit]]
 }

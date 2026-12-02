@@ -170,12 +170,14 @@
   a bar selected an unrelated car; whether the marginals had keys at all
   depended on the layer order. A marginal shows a distribution, not rows of
   the data, so its marks now carry no keys, tooltips or other element
-  metadata, in a static or animated plot alike. Under `theme_sketch()` the
+  metadata, in a static or animated plot alike; in an animation a marginal
+  curve now tweens as one unkeyed path instead of cross-fading keyed copies
+  of it. Under `theme_sketch()` the
   marginals take a hand-drawn seed of their own instead of the last layer's,
   so their wobble changes (VP-262).
 
 * A secondary axis (`sec_axis()`, `dup_axis()`) on a map (`coord_sf()`, or
-  a plot with an sf layer) is now an error, as it is under `coord_flip()`
+  a plot with an sf layer, under any coordinate system) is now an error, as it is under `coord_flip()`
   and `coord_polar()`. It was drawn in the map's degree space, and under a
   projected CRS (`coord_sf(crs = 3857)`) `dup_axis()` labelled metres
   (VP-259).

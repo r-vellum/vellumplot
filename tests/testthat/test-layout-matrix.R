@@ -209,7 +209,17 @@ lm_extra <- lapply(
     list(sec = "x", coord = "sf", map_sec = "kept"),
     # R-18: a lone plot that keeps its title, subtitle and caption bands
     # (the pairwise cases with titles squeeze them away or are compositions)
-    list(titles = "titles")
+    list(titles = "titles"),
+    # R-18: the pairs only the pairwise cases above that pair a secondary
+    # axis with coord_sf() covered, which now draw the map without one
+    # (VP-259, `lm_sec()`)
+    list(sec = "x", anim = "states"),
+    list(sec = "y", facet = "wrap"),
+    list(sec = "y", container = "fallback"),
+    list(sec = "y", container = "indep"),
+    list(sec = "y", legend = "none"),
+    list(sec = "y", inset = "panel"),
+    list(sec = "both", container = "as_mark")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -266,8 +276,9 @@ lm_labels <- function(case) {
 # (an animation keyed by identity) and 45 (tooltips) took the last panel
 # layer's keys, and now carry none. VP-259: the cases pairing a secondary axis
 # with coord_sf() (03, 07, 16, 30, 56) now draw the map without one
-# (`lm_sec()`), and case 86 pins the rejection. Case 87 was added for R-18:
-# a lone plot that draws all three title bands (mutation R01).
+# (`lm_sec()`), and case 86 pins the rejection. Cases 88-94 put back the
+# secondary-axis pairs only those five cases covered. Case 87 was added for
+# R-18: a lone plot that draws all three title bands (mutation R01).
 #
 # NEW-2 was found while building this matrix and is not on the board yet
 # (see the R-15 PR):

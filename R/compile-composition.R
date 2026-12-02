@@ -139,7 +139,7 @@ NULL
     T_legend = legh("top"),
     B_legend = legh("bottom"),
     L_ytitle = tk("axis-y-title"),
-    L_ylabels = tk(c("axis-y-labels", "axis-y-labels-1")),
+    L_ylabels = tk("axis-y-labels"),
     R_y2labels = tk("axis-y2-labels"),
     R_y2title = tk("axis-y2-title"),
     R_legend = legw("right"),
@@ -147,10 +147,10 @@ NULL
     T_title = tk("title"),
     T_subtitle = tk("subtitle"),
     T_x2title = tk("axis-x2-title"),
-    # (wrapped to the cell's width, `.comp_wrap_x()`)
-    T_x2labels = lay$x2labels_h %||% tk("axis-x2-labels"),
-    # (wrapped to the cell's width, `.comp_wrap_x()`)
-    B_xlabels = lay$xlabels_h %||% tk(c("axis-x-labels", "axis-x-labels-1")),
+    # (wrapped to the cell's width, `.comp_wrap_x()`, `.lay_heights()`)
+    T_x2labels = tk("axis-x2-labels"),
+    # (wrapped to the cell's width, `.comp_wrap_x()`, `.lay_heights()`)
+    B_xlabels = tk("axis-x-labels"),
     B_xtitle = tk("axis-x-title"),
     B_caption = tk("caption")
   )
@@ -1089,11 +1089,11 @@ NULL
   # (`enabled = FALSE`: a figure too short for its rows keeps them on one
   # line, VP-197)
   if (!enabled) {
-    return(plans)
+    return(.comp_refresh_tracks(plans))
   }
   one <- .comp_null_mm(glo, m, page)
   if (!is.finite(one[["w"]])) {
-    return(plans)
+    return(.comp_refresh_tracks(plans))
   }
   # each row of cells may give its wrapped labels its share of the figure
   # height (by the rows' weights), as a single plot gives its one row the page
@@ -1163,7 +1163,16 @@ NULL
       }
     }
   }
-  plans
+  .comp_refresh_tracks(plans)
+}
+
+# The plans with their track models in step with their layouts, after
+# `.comp_wrap_x()` set (or cleared) their wrapped x label heights.
+.comp_refresh_tracks <- function(plans) {
+  lapply(plans, function(pl) {
+    pl$tracks <- .plan_tracks(pl$lay)
+    pl
+  })
 }
 
 # The mm one `null` unit of the figure grid `glo` takes on a `page` (inches)

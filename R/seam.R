@@ -801,7 +801,8 @@ NULL
       lay,
       groups$inside,
       rt,
-      name = vp_name("inside")
+      name = vp_name("inside"),
+      box = lay$legend_inside_box
     )
   }
   .dp_draw_panel_legends(scene, lay, rt)
@@ -838,7 +839,8 @@ NULL
         ),
         g,
         rt,
-        name = name
+        name = name,
+        box = pl$inside_boxes[[i]]
       )
     } else if (pl$side %in% c("left", "right")) {
       scene <- .draw_legends(
@@ -1078,9 +1080,12 @@ NULL
 # Draw a plot plan (`.plan_plot()`) into the current viewport of `scene`:
 # push the plot's frame and its solved grid (`.dp_push_frame()`), then draw
 # the panels, marginals, axes, strips, axis titles, legends and title bands
-# into the tracks the plan gave them. Nothing here measures: every size, wrap
-# budget and keep mask comes from the plan. `insets` are the insets the plan
-# placed (`plan$insets`); `describe` sets the scene's alt text.
+# into the tracks the plan gave them. No plot-level size is measured here:
+# the tracks, wrap budgets, keep masks, inside legend boxes and inset
+# placements come from the plan. (Inside those boxes the guide drawers still
+# arrange their guides, and the mark emitters fit text to the panel.)
+# `insets` are the insets the plan placed (`plan$insets`); `describe` sets
+# the scene's alt text.
 .draw_planned <- function(scene, plan, insets = NULL, describe = FALSE) {
   pctx <- plan$ctx
   old_ctx <- .ctx_bind(pctx)
@@ -1327,38 +1332,6 @@ NULL
   c(w = cf[1] + u * cf[3], h = cf[2] + u * cf[4])
 }
 
-# The `.content_fit()` box of a plot, laid out as `.draw_plot()` would lay it
-# out (projected for coord_sf), or NULL when its aspect is free. Builds the
-# panels, so it is only called for an inset whose coord or theme can lock it.
-.plot_content_fit <- function(spec) {
-  co <- .coord_of(spec)
-  rt <- .resolve_theme(.theme_of(spec))
-  maybe <- co@kind %in%
-    c("fixed", "sf", "polar") ||
-    !is.null(rt[["aspect.ratio"]]) ||
-    .has_sf_layer(spec)
-  if (!maybe || !length(spec@layers)) {
-    return(NULL)
-  }
-  sfc <- .plan_coord(spec)
-  built <- .build_panels(sfc$spec)
-  built$sf_geographic <- sfc$sf_geographic
-  built$sf_crs <- sfc$sf_crs
-  guides <- .facet_legend_guides(built)
-  lay <- .build_layout(
-    built,
-    guides,
-    sfc$spec@labels,
-    rt,
-    identical(sfc$co@kind, "flip"),
-    sfc$co,
-    sfc$spec@marginal,
-    page_height = spec@height,
-    page_width = spec@width
-  )
-  .content_fit(lay, rt)
-}
-
 # The scene (page) background, derived from the resolved theme's plot.background:
 # a blank / NA-fill background yields a transparent canvas (so the plot sits on
 # whatever surrounds it -- e.g. an embedded sparkline). The default theme keeps a
@@ -1479,6 +1452,14 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   scene
 }
 
+# The size (mm, w / h) of an inside legend's box holding `guides`.
+.legend_inside_box <- function(guides, rt) {
+  list(
+    vellum::vl_convert(.legend_width(guides, rt), "mm"),
+    .legend_stack_height(guides, rt)
+  )
+}
+
 # An inside legend (theme(legend.position = "inside" / c(x, y))): a vertical
 # legend box over the panel area, its justification point at the position
 # (both in fractions of the panel area). A 1 mm anchor viewport sits at the
@@ -1486,19 +1467,24 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 # only known at render time. The panel-area span is named
 # "legend-inside-anchor": the legend itself takes `name`, which is
 # "legend-inside" when a guide (not the theme) puts it inside, and the two
-# shared that name.
+# shared that name. `box` is the legend box's size (mm, w / h,
+# `.legend_inside_box()`) as the plot's plan measured it; an aligned
+# composition cell, which has no such plan yet (R-19), leaves it NULL and
+# the box is measured here.
 .draw_legend_inside <- function(
   scene,
   lay,
   guides,
   rt,
   name = "legend",
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  box = NULL
 ) {
   at <- lay$legend_inside$pos
   just <- lay$legend_inside$just
-  w <- vellum::vl_convert(.legend_width(guides, rt), "mm")
-  h <- .legend_stack_height(guides, rt)
+  box <- box %||% .legend_inside_box(guides, rt)
+  w <- box[[1]]
+  h <- box[[2]]
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(

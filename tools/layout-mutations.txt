@@ -12,7 +12,9 @@
 # modelling the same slip (P06: the mark-plot counter kept per compile, not
 # per plot); N01-N04 are slips of the draw contexts themselves, N03 caught
 # by the matrix case "nested_compile". R-18 (the plot plan, R/plot-plan.R)
-# left every pattern applying; R01-R04 are slips of the plan: a track
+# moved M11 to the inset's plan (an inset is planned, then drawn, so its
+# content box comes from the layout it draws with), modelling the same slip;
+# R01-R04 are slips of the plan: a track
 # measured but not drawn (caught by the matrix case R-18 added, a lone plot
 # keeping its title bands), a strip track sized for the wrong side, a
 # secondary-axis track missing from the track model (which the aligned
@@ -27,7 +29,7 @@ M07|overrun drop order: x_labels before x_title|R/seam.R|s/(  if \(\n    !\.is_b
 M08|overrun drop order: title before subtitle|R/seam.R|s/for \(kind in c\("caption", "subtitle", "title"\)\) \{\n    if \(\.has_band\(spec/for (kind in c("caption", "title", "subtitle")) {\n    if (.has_band(spec/
 M09|indep figure bands: subtitle before caption|R/concat.R|s/for \(kind in c\("caption", "subtitle", "title"\)\)/for (kind in c("subtitle", "caption", "title"))/
 M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
-M11|inset key scope lost|R/concat.R|s/\.draw_plot\(scene, ins\$plot, scope = scope, ctx = ctx\)/.draw_plot(scene, ins\$plot, scope = .scope_root(), ctx = ctx)/
+M11|inset key scope lost|R/concat.R|s/\.plan_plot\(ins\$plot, scope = scope, ctx = ctx\)/.plan_plot(ins\$plot, scope = .scope_root(), ctx = ctx)/
 M12|tooltip meta dropped|R/compile-marks.R|s/  tooltip <- if \(ok\) L\$meta\$tooltip else NULL\n/  tooltip <- NULL\n/
 M13|legend swatch loses legend_for/tooltip meta|R/compile-guides.R|s/swatch\@meta <- list\(list\(legend_for = key, tooltip = \.label_text\(label\)\)\)/swatch\@meta <- list(list())/
 M14|indep figure subtitle not drawn (space kept)|R/concat.R|s/  scene <- \.draw_figure_bands\(scene, comp, glo, rt0\)\n/  glo\$figsubtitle_row <- NA\n  scene <- .draw_figure_bands(scene, comp, glo, rt0)\n/
