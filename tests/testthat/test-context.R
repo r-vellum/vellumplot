@@ -79,11 +79,12 @@ test_that("no draw state survives a compile, even one that fails", {
   df$v <- list(1:5, 5:1)
   spark <- vtable(df, spark = list(v = "line"))
   host <- ctx_plot(keyed = FALSE) |>
-    annotate("grob", x = 3, y = 20, grob = ctx_plot(), width = 40, height = 25)
+    annotate("grob", x = 3, y = 20, grob = ctx_plot(), width = 70, height = 50)
   before <- ctx_pkg_state()
   expect_null(vellumplot:::.ctx_now())
   for (x in list(p, host, hconcat(p, inset(p, p)), spark)) {
-    vellum::as_vellum_scene(x)
+    # (the small inset leaves out its axis titles with a warning, VP-238)
+    suppressWarnings(vellum::as_vellum_scene(x))
     expect_identical(ctx_pkg_state(), before)
   }
   d <- data.frame(s = rep(c("A", "B"), each = 3), x = c(1, 2, 3, 3, 2, 1))
@@ -211,7 +212,7 @@ test_that("two compiles interleaved through a mark-plot share no interaction", {
   # the host's points, and the keyed plot it draws as a mark, each compile
   # another interactive plot while they draw
   host <- ctx_plot(keyed = FALSE) |>
-    annotate("grob", x = 3, y = 20, grob = ctx_plot(), width = 40, height = 25)
+    annotate("grob", x = 3, y = 20, grob = ctx_plot(), width = 70, height = 50)
   ref <- vellum::as_vellum_scene(host)
   got <- new.env()
   out <- with_nested(ctx_inner(), vellum::as_vellum_scene(host), got)
@@ -238,7 +239,8 @@ test_that("lint scales are kept per plot draw with the plot's scope", {
   q <- ctx_plot("hp", "qsec", keyed = FALSE)
   comp_scopes <- function(comp) {
     cc <- vellumplot:::.compile_ctx(overrun = vellumplot:::.ctx_overrun())
-    vellumplot:::.compile_composition(comp, ctx = cc)
+    # (a small inset leaves out its x title with a warning, VP-238)
+    suppressWarnings(vellumplot:::.compile_composition(comp, ctx = cc))
     scopes(cc)
   }
   # an independent composition: one per cell
@@ -259,7 +261,7 @@ test_that("lint scales are kept per plot draw with the plot's scope", {
   # a plot drawn as a mark: the mark-plot (finished first) under its host,
   # then the host at the root
   host <- q |>
-    annotate("grob", x = 150, y = 20, grob = p, width = 40, height = 25)
+    annotate("grob", x = 150, y = 20, grob = p, width = 70, height = 50)
   cc <- vellumplot:::.compile_ctx()
   vellumplot:::.compile_plot(host, ctx = cc)
   expect_identical(scopes(cc), list("mark-1", character()))

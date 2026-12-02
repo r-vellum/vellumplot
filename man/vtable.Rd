@@ -54,7 +54,9 @@ A \code{VTable} (renders via \code{\link[=render_plot]{render_plot()}}).
 renders as text and a \strong{list-column of numeric vectors} renders as a
 per-row \code{\link[=vsparkline]{vsparkline()}} — chart-in-table, drawn as one vector scene (so it
 renders on PNG / SVG / PDF like any plot). It returns a compiled object;
-\code{\link[=render_plot]{render_plot()}} it, \code{print()} it, or drop it into a composition.
+\code{\link[=render_plot]{render_plot()}} it or \code{print()} it. A table is not a plot, so it cannot be a
+composition cell or an inset: \code{\link[=hconcat]{hconcat()}}, \code{\link[=vconcat]{vconcat()}}, \code{\link[=concat]{concat()}} and
+\code{\link[=inset]{inset()}} reject it.
 }
 \examples{
 df <- data.frame(name = c("A", "B", "C"), mean = c(3.1, 5.4, 2.2))

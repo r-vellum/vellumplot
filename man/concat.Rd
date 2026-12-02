@@ -104,6 +104,12 @@ panel edges even when axis labels differ), and identical legends are
 \strong{collected} into one shared legend by default (\code{guides = "collect"}). Pass
 \code{PlotComposition}s in \code{...} to nest a sub-grid. Annotate the whole figure with
 \code{\link[=compose_annotation]{compose_annotation()}}.
+
+Faceted plots align when their panel grids line up: the plots in a row of
+the grid have as many panel rows, and those in a column as many panel
+columns. A composition with a faceted plot that does not, a polar, map or
+fixed-aspect plot, a \code{design}, an inset or a nested composition gives each
+plot its own cell instead, its aspect kept.
 }
 \examples{
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

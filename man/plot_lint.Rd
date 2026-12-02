@@ -10,7 +10,10 @@ plot_lint(x, ..., min_text_px = 7, min_contrast = 3)
 \item{x}{A \link{PlotSpec} (or anything \code{\link[vellum:as_vellum_scene]{vellum::as_vellum_scene()}} accepts).}
 
 \item{...}{Passed to \code{\link[vellum:vl_lint]{vellum::vl_lint()}}: \code{rules}, \code{exclude}, \code{severity},
-\code{cvd}, \code{min_text_pt}, \code{max_overplot} and the rest of the thresholds.}
+\code{cvd}, \code{min_text_pt}, \code{max_overplot} and the rest of the thresholds. A
+grammar finding's \code{exclude} name is its node: \code{scale:color} on a plot,
+\code{cell-2/scale:color} for a composition or table cell (the same however
+many cells share the finding).}
 
 \item{min_text_px}{Minimum legible text height in pixels (default \code{7}); text
 below it is flagged.}
@@ -45,9 +48,17 @@ Because every finding carries the box it refers to,
 \code{\link[vellum:vl_lint_overlay]{vellum::vl_lint_overlay()}} can draw the report onto the plot, and
 \code{\link[vellum:vl_lint_assert]{vellum::vl_lint_assert()}} can fail a test on it.
 
-A composition or table has no single set of trained scales, so it reports the
-geometric findings only — lint the cells individually for the grammar ones
-(vellumplot#147).
+On a composition or table the grammar rules report on each cell and inset,
+naming it in the node (\code{cell-2/scale:color}, \code{cell-1-inset-1/scale:color},
+the viewport prefix), so \code{exclude = "cell-2/scale:color"} accepts that
+cell's finding and leaves the others. A finding's node is the same however
+many cells share it: each cell keeps its row, and the message names the
+other cells with the same finding (the first few, then a count). A
+composition of one cell (an \code{\link[=inset]{inset()}} base) names its plot's findings as the
+plot alone does (\code{scale:color}). Under \code{guides = "collect"}
+\code{legend_overflow} also judges the collected legend as a whole (node
+\code{legend}): too many keys in all, though no one scale has too many. Plots
+drawn as marks are not linted, as in a lone plot.
 }
 \examples{
 # a tiny-text, single-level-scale plot trips the linter

@@ -22,9 +22,10 @@ NULL
 #'   `seq`, R/provenance.R).
 #' * `text`: the text-metric memo (`memo`, VP-219) and the hyphenated-label
 #'   cache (`hyphen`, VP-174).
-#' * `lint`: each plot draw's trained-scale summary with its scope (`cells`),
-#'   so a composition can report per cell (VP-254 uses it; today the scene
-#'   attribute is still set by `.draw_plot()` and cleared by compositions).
+#' * `lint`: each plot draw's trained-scale summary with its scope (`cells`)
+#'   and the key counts of each collected legend (`legends`), which a
+#'   composition or table leaves on its scene for the grammar lint rules
+#'   (`.lint_cells()`, VP-254).
 #' * `glyphs`: the node glyphs under repelled node labels (VP-129), read by
 #'   the repel pass after the compile (`.repel_scene()`).
 #' * `overrun`: the rows the draws dropped, collected into one warning
@@ -194,6 +195,7 @@ NULL
 .ctx_lint <- function() {
   e <- new.env(parent = emptyenv())
   e$cells <- list()
+  e$legends <- list()
   e
 }
 
@@ -242,6 +244,19 @@ NULL
     cc$lint$cells <- c(
       cc$lint$cells,
       list(list(scope = scope, scales = scales))
+    )
+  }
+  invisible()
+}
+
+# Note a composition's collected legend for the grammar lint rules: its
+# viewport `name` and the number of keys of each of its keyed `guides`.
+.ctx_add_lint_legend <- function(cc, name, guides) {
+  if (!is.null(cc)) {
+    keys <- vapply(guides, .lint_guide_keys, integer(1))
+    cc$lint$legends <- c(
+      cc$lint$legends,
+      list(list(name = name, keys = keys[keys > 0L]))
     )
   }
   invisible()

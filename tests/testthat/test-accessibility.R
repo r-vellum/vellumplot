@@ -127,18 +127,21 @@ test_that("the scales summary carries levels, not the plot's data", {
   expect_lt(as.numeric(object.size(summ)), 20000)
 })
 
-test_that("a composition reports no grammar findings rather than its last cell", {
+test_that("a composition reports per cell rather than as its last cell", {
   # Cells are drawn through `.draw_plot()`, which leaves its summary behind, so
   # without clearing it a composition would report on whichever cell was drawn
-  # last as though it were the whole figure. Reporting per cell is vellumplot#147.
+  # last as though it were the whole figure. It reports per cell instead
+  # (vellumplot#147, VP-254; test-compose-plans-b.R has the rest).
   one <- vplot(transform(mtcars, grp = "one group")) |>
     mark_point(x = wt, y = mpg, color = grp)
-  scene <- vellum::as_vellum_scene(hconcat(one, one))
-  expect_null(attr(scene, "vellumplot_lint_scales", exact = TRUE))
-  found <- vellum::vl_lint(scene)
-  expect_false(any(
-    c("single_level_scale", "legend_overflow") %in% found$rule
+  scene <- vellum::as_vellum_scene(hconcat(
+    one,
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg)
   ))
+  expect_null(attr(scene, "vellumplot_lint_scales", exact = TRUE))
+  found <- vellum::vl_lint(scene, rules = "single_level_scale")
+  expect_identical(found$node, "cell-1/scale:color")
 })
 
 test_that("plot_lint() flags tiny text (geometric rule from the engine)", {
