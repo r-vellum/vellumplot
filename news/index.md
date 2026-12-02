@@ -201,6 +201,37 @@
 
 ### Bug fixes
 
+- The
+  [`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md)
+  curves and bars no longer take the keys of the plot’s last layer. On
+  an interactive plot, a density curve carried one key of the main
+  layer’s data (a car’s name with `data_id = model`), and the bars of
+  `add_marginal(type = "histogram")` carried a car’s name each, so
+  clicking a bar selected an unrelated car; whether the marginals had
+  keys at all depended on the layer order. A marginal shows a
+  distribution, not rows of the data, so its marks now carry no keys,
+  tooltips or other element metadata, in a static or animated plot
+  alike; in an animation a marginal curve now tweens as one unkeyed path
+  instead of cross-fading keyed copies of it. Under
+  [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)
+  the marginals take a hand-drawn seed of their own instead of the last
+  layer’s, so their wobble changes (VP-262).
+
+- A secondary axis
+  ([`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md),
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md))
+  on a map
+  ([`coord_sf()`](https://r-vellum.github.io/vellumplot/reference/coord_sf.md),
+  or a plot with an sf layer, under any coordinate system) is now an
+  error, as it is under
+  [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
+  and
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md).
+  It was drawn in the map’s degree space, and under a projected CRS
+  (`coord_sf(crs = 3857)`)
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  labelled metres (VP-259).
+
 - Compiling a plot, composition or table no longer leaves its per-plot
   draw state behind: the page size, the plot’s name scope and the rest
   now go back to what they were before the compile. They kept the last
@@ -1076,6 +1107,19 @@
   the drawers as an argument; the emitters read the bound context
   through one accessor (R/context.R documents the design). Output is
   unchanged (R-17).
+
+- Internal: a plot is measured once. `.plan_plot()` builds a plot’s
+  panels, lays out its grid and solves it on its box (per-panel legends
+  collected, long x labels un-wrapped, optional rows dropped), and
+  returns a plot plan with a track model: every width and height track
+  of the grid by a stable id (`title`, `axis-y-labels`, `strip-col`,
+  `panel-col-2`, `gap-row-1`, `marginal-top`, `legend-right`, …), with
+  its measured size, what it draws, its drop priority, minimum size and
+  wrap and thinning options. `.draw_plot()` now plans the plot and draws
+  the plan (`.draw_planned()`), which measures nothing. The aligned
+  composition reads its cells’ band sizes off the same plan object.
+  R/plot-plan.R documents the plan and the track model. Output is
+  unchanged, except for the two fixes listed under Bug fixes (R-18).
 
 ## vellumplot 0.25.1
 
