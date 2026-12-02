@@ -279,7 +279,11 @@ NULL
 # drops) there. `provisional = TRUE` stops after the legends are placed (the
 # per-panel legends collected when they squeeze the panels, VP-59), with no
 # message, no rows dropped and no panel size set: what a composition decides
-# its collected legend from (`.comp_collect_independent()`).
+# its collected legend from (`.comp_collect_independent()`). `placed` is a
+# plan already solved on a larger box (an aspect-locked inset's, before it
+# shrinks to its shape, VP-120): the layout is placed again on `page` with
+# that plan's rows, legends and wrap decisions, dropping nothing more and
+# telling nothing again.
 .plan_solve <- function(
   build,
   page = NULL,
@@ -287,14 +291,15 @@ NULL
   insets = NULL,
   solve = TRUE,
   margin = NULL,
-  provisional = FALSE
+  provisional = FALSE,
+  placed = NULL
 ) {
   pctx <- build$ctx
   old_ctx <- .ctx_bind(pctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
-  spec <- build$spec
-  built <- build$built
-  rt <- build$rt
+  spec <- placed$spec %||% build$spec
+  built <- placed$built %||% build$built
+  rt <- placed$rt %||% build$rt
   if (!is.null(margin)) {
     rt[["plot.margin"]] <- margin
   }
@@ -307,7 +312,7 @@ NULL
     }
     Filter(function(g) !.guide_key(g) %in% collected, guides)
   }
-  guides <- drop_collected(.facet_legend_guides(built))
+  guides <- placed$guides %||% drop_collected(.facet_legend_guides(built))
   plan <- function(lay, page, dropped) {
     out <- unclass(build)
     out$build <- build
@@ -327,9 +332,11 @@ NULL
     out$content_fit <- .content_fit(out$lay, rt)
     out$page <- page
     out$dropped <- dropped
+    out$wrap_x <- wrap_x
     out$solved <- solve
     structure(out, class = "vellumplot_plot_plan")
   }
+  wrap_x <- TRUE
   if (!solve) {
     # (the composition sets the panel size once its grid is solved)
     lay <- .build_layout(
@@ -351,7 +358,7 @@ NULL
   in_box <- length(page) == 2L && all(is.finite(page)) && all(page >= 0)
   page_w <- if (in_box) page[1] else spec@width
   page_h <- if (in_box) page[2] else spec@height
-  wrap_x <- TRUE
+  wrap_x <- placed$wrap_x %||% TRUE
   relayout <- function() {
     .build_layout(
       built,
@@ -367,6 +374,10 @@ NULL
     )
   }
   lay <- relayout()
+  if (!is.null(placed)) {
+    .ctx_set_panel_mm(pctx, .lay_panel_mm(lay, c(page_w, page_h), rt))
+    return(plan(lay, c(page_w, page_h), placed$dropped))
+  }
   # Legends beside (or above / below) each facet panel (`position = "panel"`)
   # that would leave the panels too narrow (or too short) on this page are
   # collected into the plot's legend instead, titled "title (panel)" (VP-59,

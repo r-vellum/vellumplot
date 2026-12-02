@@ -87,7 +87,8 @@ test_that("inset panels are named and celled by their scope (VP-191)", {
     inset(sp, sp, left = 0.6, bottom = 0.6, right = 0.95, top = 0.95)
   }
   x <- hconcat(ins(), ins())
-  sc <- vellum::as_vellum_scene(x)
+  # (on some fonts the small insets leave out their x title, VP-238)
+  sc <- suppressWarnings(vellum::as_vellum_scene(x))
   pn <- vellum::scene_model(sc)$panels
   pn <- pn[grepl("panel-", pn$name), ]
   expect_identical(
@@ -144,7 +145,9 @@ test_that("an inset's selections and conditions join the model (VP-192)", {
   # the tag both share takes each one's id, in the model and on the marks
   tags <- vapply(im$conditions, `[[`, "", "tag")
   expect_setequal(tags, c("cell-1:ins:color", "cell-2:inset-1:ins:color"))
-  e <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+  e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
+    x
+  )))$elements
   expect_setequal(unique(unlist(lapply(e$meta, `[[`, "cond"))), tags)
 })
 

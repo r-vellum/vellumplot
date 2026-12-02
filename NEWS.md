@@ -153,7 +153,11 @@
   |> facet_wrap(~vs))` shares its panel columns across the two cells, where
   it took the cell-by-cell layout. Cells whose panel counts differ, and
   aspect-locked cells (`coord_polar()`, `coord_sf()`, `coord_fixed()`, a
-  theme `aspect.ratio`), still take the cell-by-cell layout (R-19).
+  theme `aspect.ratio`), still take the cell-by-cell layout. A newly aligned
+  composition's cells draw into the shared grid, so they no longer have
+  their own `cell-<k>-plot` and `cell-<k>-plot-background` viewports, and
+  their axis viewports are numbered by the shared grid's tracks
+  (`cell-1-axis-y-7` rather than `cell-1-axis-y-2`) (R-19).
 
 * `scale_size()`, `scale_size_area()`, `scale_radius()`, `scale_alpha()` and
   `scale_linewidth()` take `labels`, as in ggplot2: a vector (or factor)

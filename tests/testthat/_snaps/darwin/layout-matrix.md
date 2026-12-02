@@ -58,7 +58,7 @@
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
       meta cell-1: legend=32 join=32
       meta legend:color: legend_for=3 tooltip=3
-      lint scales: cell-1 color(3)
+      lint scales: cell-1-inset-1 none; (plot) color(3)
 
 # case 03: container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
 
@@ -160,7 +160,7 @@
       meta cell-1:p2-3:l1: legend=4 cond=4 join=4
       meta legend:color: legend_for=3 tooltip=3
       cond: pick:fill
-      lint scales: cell-1 fill(3)
+      lint scales: cell-1-inset-1 none; (plot) fill(3)
 
 # case 04: container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
 
@@ -343,7 +343,7 @@
       meta cell-1: legend=32 join=32
       meta cell-2: legend=32 join=32
       meta legend:color: legend_for=6 tooltip=6
-      lint scales: cell-1 color(3); cell-2 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
 
 # case 08: container=fallback facet=grid legend=right sec=none coord=flip marginal=none inset=none xlab=long page=short titles=titles interact=none anim=none
 
@@ -479,7 +479,7 @@
       meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
       meta legend:color: legend_for=3 tooltip=3
-      lint scales: cell-1 color(3); cell-2 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
       lint legends: legend(3)
 
 # case 12: container=nested facet=none legend=nested_collect sec=none coord=sf marginal=none inset=none xlab=short page=mid titles=none interact=tooltip anim=none
@@ -664,7 +664,7 @@
         x: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-4-legend (no meta)
-      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
 # case 14: container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
 
@@ -785,7 +785,7 @@
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
       model cell-4-legend (no meta)
-      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
 # case 16: container=as_mark facet=none legend=none sec=both coord=sf marginal=none inset=none xlab=short page=short titles=titles interact=keys anim=none
 
@@ -1229,7 +1229,7 @@
       meta cell-2:p1-2:l1: tooltip=12 legend=12 join=12
       meta cell-2:p2-1:l1: tooltip=5 legend=5 join=5
       meta legend:color: tooltip=6 legend_for=6
-      lint scales: cell-1 color(3); cell-2 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
 
 # case 29: container=fallback facet=wrap legend=collect sec=none coord=fixed marginal=none inset=plot xlab=short page=mid titles=tags interact=none anim=none
 
@@ -1316,7 +1316,7 @@
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
-      lint scales: cell-1 color(3); cell-2 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
       lint legends: legend(3)
 
 # case 30: container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
@@ -1380,7 +1380,7 @@
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
       model cell-2-legend (no meta)
-      lint scales: cell-1 fill(3); cell-2 fill(3)
+      lint scales: cell-1-inset-1 none; cell-1 fill(3); cell-2 fill(3)
 
 # case 31: container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
 
@@ -1448,7 +1448,7 @@
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
       meta legend:color: legend_for=6 tooltip=6
       cond: cell-1:pick:color, cell-2:pick:color
-      lint scales: cell-1 color(3); cell-2 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
 
 # case 32: container=nested facet=none legend=none sec=x coord=fixed marginal=none inset=none xlab=short page=short titles=none interact=selection anim=none
 
@@ -1582,7 +1582,7 @@
       model cell-4-plot-background (no meta)
       model cell-4-panel-1-1 (no meta)
       model cell-4-legend (no meta)
-      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
 # case 35: container=as_mark facet=none legend=bottom sec=y coord=fixed marginal=none inset=none xlab=short page=mid titles=tags interact=tooltip anim=none
 
@@ -2032,7 +2032,7 @@
       meta cell-2:p1-2:l1: tooltip=12 legend=12 join=12
       meta cell-2:p2-1:l1: tooltip=5 legend=5 join=5
       meta legend:color: tooltip=6 legend_for=6
-      lint scales: cell-1 color(3); cell-2 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
 
 # case 49: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=none interact=none anim=none
 
@@ -2225,7 +2225,7 @@
       meta cell-3: legend=32 join=32
       meta cell-4: legend=32 join=32
       meta legend:color: legend_for=6 tooltip=6
-      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
       lint legends: comp-1-legend(3) comp-3-legend(3)
 
 # case 53: container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
@@ -2781,4 +2781,5 @@
       case 92 5617507a26bb80267a05dab61ab6d8a9
       case 93 7a04e0f6b4b43a6a9463bfaddaa65e96
       case 94 001dbfd968637607cc4421f5ddabd1b3
+      case 95 e25fb0cf785f634ee3e54d4f0b062339
 

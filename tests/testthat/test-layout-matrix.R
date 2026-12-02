@@ -64,7 +64,8 @@ lm_extra_comps <- c(
   "vtable_in_comp",
   "mark_in_cell",
   "inset_shared_cond",
-  "nested_compile"
+  "nested_compile",
+  "facet_mismatch"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -221,7 +222,10 @@ lm_extra <- lapply(
     list(sec = "y", container = "indep"),
     list(sec = "y", legend = "none"),
     list(sec = "y", inset = "panel"),
-    list(sec = "both", container = "as_mark")
+    list(sec = "both", container = "as_mark"),
+    # R-19 (b): a composition that falls back only because its cells' panel
+    # counts differ (a two-column facet over a one-panel plot in a column)
+    list(container = "facet_mismatch", facet = "wrap")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -300,7 +304,8 @@ lm_labels <- function(case) {
 # first cell's facet has as many panel rows as the faceted second cell
 # (`.comp_alignable()` widened), so the composition drops its figure bands
 # before its cells' rows and VP-240 no longer applies. Compositions and
-# tables now carry each cell's lint scales (VP-254).
+# tables now carry the lint scales of each cell and inset (VP-254). Case 95
+# falls back only because its cells' panel counts differ.
 #
 # NEW-2 was found while building this matrix and is not on the board yet
 # (see the R-15 PR):
@@ -605,6 +610,7 @@ lm_container <- function(case, p) {
       guides = collect
     ),
     vtable_in_comp = vconcat(p, lm_table(), guides = collect),
+    facet_mismatch = vconcat(p, q, guides = collect),
     nested_compile = hconcat(
       p,
       scale_x_continuous(
@@ -734,7 +740,7 @@ lm_lint <- function(scene) {
   }
   units <- vapply(
     cells$cells,
-    function(u) paste(u$unit, scales(u$scales)),
+    function(u) paste(u$unit %||% "(plot)", scales(u$scales)),
     character(1)
   )
   legends <- vapply(

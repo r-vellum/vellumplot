@@ -69,6 +69,32 @@ test_that("a plot drawn as a mark is planned on its box", {
   expect_no_warning(nm <- cb_names(host(90, 60)))
   expect_true("mark-1-axis-title-x" %in% nm)
   expect_warning(cb_names(host(40, 22)), "Not enough height")
+  # several small mark plots: one warning for the compile
+  three <- vplot(data.frame(x = c(0, 10), y = c(0, 10))) |>
+    mark_point(x = x, y = y) |>
+    annotate("grob", x = c(2, 5, 8), y = 5, grob = q, width = 40, height = 22)
+  w <- character()
+  withCallingHandlers(
+    cb_names(three),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(grep("Not enough height", w), 1L)
+})
+
+test_that("an aspect-locked inset keeps the rows its box has room for", {
+  pt <- cb_plot()
+  wide <- vplot(data.frame(x = c(0, 100), y = c(0, 12))) |>
+    mark_point(x = x, y = y) |>
+    coord_fixed() |>
+    labs(title = "Wide map")
+  ins <- inset(pt, wide, left = .5, bottom = .5, right = .98, top = .98)
+  # it shrinks to its shape (VP-120), placed with the rows it kept on its
+  # whole box: its title stays, and nothing is told
+  expect_no_warning(sc <- vellum::as_vellum_scene(ins))
+  expect_true(grepl("Wide map", vellum::scene_svg(sc), fixed = TRUE))
 })
 
 test_that("a table's sparklines are planned on their cells", {
@@ -129,23 +155,62 @@ test_that("grammar lint reports on a composition's cells, named in the node", {
   )
 })
 
-test_that("identical findings across cells collapse into one", {
+test_that("a finding several cells share keeps its name per cell", {
   one <- cb_plot(color = one)
   other <- vplot(transform(mtcars, g = "other")) |>
     mark_point(x = wt, y = mpg, color = g)
   lt <- plot_lint(hconcat(one, one, other), rules = "single_level_scale")
-  expect_setequal(lt$node, c("scale:color", "cell-3/scale:color"))
-  shared <- lt[lt$node == "scale:color", ]
-  expect_match(shared$message, "^cell-1, cell-2: ")
-  # and the plain node, as on a lone plot, accepts the shared finding
+  # one row per cell, its node the same whether or not another cell shares
+  # it; the shared finding is collapsed in the message
   expect_identical(
-    plot_lint(
-      hconcat(one, one, other),
-      rules = "single_level_scale",
-      exclude = "scale:color"
-    )$node,
-    "cell-3/scale:color"
+    lt$node,
+    c("cell-1/scale:color", "cell-2/scale:color", "cell-3/scale:color")
   )
+  expect_match(lt$message[1], "^cell-1: .*\\(the same in cell-2\\)$")
+  expect_match(lt$message[2], "^cell-2: .*\\(the same in cell-1\\)$")
+  expect_false(grepl("the same in", lt$message[3]))
+  expect_identical(
+    plot_lint(hconcat(one, other), rules = "single_level_scale")$node[1],
+    "cell-1/scale:color"
+  )
+  # excluding one cell leaves the cell that shares its finding, and warns of
+  # nothing stale
+  expect_no_warning(
+    lt <- plot_lint(
+      hconcat(one, one),
+      rules = "single_level_scale",
+      exclude = "cell-1/scale:color"
+    )
+  )
+  expect_identical(lt$node, "cell-2/scale:color")
+  # a long list of cells is cut short
+  many <- do.call(hconcat, rep(list(one), 6))
+  msg <- plot_lint(many, rules = "single_level_scale")$message[1]
+  expect_match(msg, "the same in cell-2, cell-3, cell-4 and 2 more\\)$")
+})
+
+test_that("insets are linted under their own name, plots drawn as marks not", {
+  one <- cb_plot(color = one)
+  lots <- vplot(data.frame(x = 1:30, y = 1:30, g = sprintf("g%02d", 1:30))) |>
+    mark_point(x = x, y = y, color = g)
+  # a one-cell composition (an inset() base) names its plot's findings as
+  # the plot alone does; the inset under its own name
+  lt <- suppressWarnings(plot_lint(inset(one, lots)))
+  expect_identical(lt$node[lt$rule == "single_level_scale"], "scale:color")
+  expect_identical(
+    lt$node[lt$rule == "legend_overflow"],
+    "cell-1-inset-1/scale:color"
+  )
+  # in a composition of several cells, the base cell is named
+  lt <- suppressWarnings(plot_lint(
+    hconcat(cb_plot(), inset(cb_plot(), one)),
+    rules = "single_level_scale"
+  ))
+  expect_identical(lt$node, "cell-2-inset-1/scale:color")
+  # a plot drawn as a mark is not linted
+  host <- cb_plot() |>
+    annotate("grob", x = 3, y = 25, grob = one, width = 90, height = 60)
+  expect_equal(nrow(plot_lint(host, rules = "single_level_scale")), 0L)
 })
 
 test_that("nested, independent and inset compositions report their cells", {
@@ -160,9 +225,6 @@ test_that("nested, independent and inset compositions report their cells", {
     rules = "single_level_scale"
   )
   expect_identical(lt$node, "cell-2/scale:color")
-  # an inset is not linted, as in a lone plot
-  lt <- plot_lint(inset(cb_plot(), one), rules = "single_level_scale")
-  expect_equal(nrow(lt), 0L)
 })
 
 test_that("legend_overflow judges the collected legend as a whole", {
@@ -209,8 +271,24 @@ test_that("grammar lint reports on a table's sparklines", {
     lt <- plot_lint(vt, rules = "single_level_scale"),
     "Not enough height"
   )
-  expect_identical(lt$node, "scale:color")
-  expect_match(lt$message, "^cell-1, cell-2: ")
+  expect_identical(lt$node, c("cell-1/scale:color", "cell-2/scale:color"))
+  expect_match(lt$message[1], "^cell-1: .*the same in cell-2")
+})
+
+test_that("a collected size legend counts its keys", {
+  g <- list(kind = "size", sc = list(legend_breaks = 1:5, legend_labels = 1:5))
+  expect_identical(.lint_guide_keys(g), 5L)
+  expect_identical(
+    .lint_guide_keys(list(kind = "color_continuous", sc = list())),
+    0L
+  )
+  b <- .plan_build(
+    cb_plot(size = hp),
+    scope = .scope_root(),
+    ctx = .compile_ctx()
+  )
+  keys <- vapply(.build_outside_guides(b), .lint_guide_keys, 1L)
+  expect_true(all(keys > 0L))
 })
 
 # ---- alignment -------------------------------------------------------------

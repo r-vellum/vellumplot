@@ -1410,6 +1410,13 @@ NULL
 # compiles (an animation's keyframes). It is bound for the compile and
 # dropped with it, so nothing of the compile outlives it (VP-242).
 .compile_plot <- function(spec, frozen_scales = NULL, ctx = .compile_ctx()) {
+  # The rows the plot and the plots drawn as its marks drop are told in one
+  # warning, at the end of the compile (unless a caller, an animation,
+  # collects them across compiles).
+  if (is.null(ctx$overrun)) {
+    ctx$overrun <- .ctx_overrun()
+    on.exit(.overrun_flush(ctx$overrun), add = TRUE)
+  }
   old_ctx <- .ctx_bind(ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   scene <- vellum::vl_scene(

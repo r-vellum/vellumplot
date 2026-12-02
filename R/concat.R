@@ -1558,9 +1558,8 @@ compose_annotation <- function(
     )
     if (S7::S7_inherits(p, PlotComposition)) {
       # A nested composition is only drawn by the aligned path when it is itself
-      # alignable; otherwise it needs the independent layout too (the aligned
-      # path assumes single-panel, non-faceted sub-plots and would silently drop
-      # extra panels/strips).
+      # alignable (`.comp_alignable()`: panel grids that line up, no
+      # aspect-locked cell); otherwise it takes the independent layout too.
       # It is laid out on its cell's box, as a plot cell is, so its x labels
       # wrap, its end labels get their spacer and a squeezed panel's labels
       # thin (VP-195).
@@ -1734,8 +1733,11 @@ compose_annotation <- function(
   build <- .plan_build(ins$plot, scope = scope, ctx = ctx)
   plan <- .plan_solve(build, page = box_of())
   # A fixed-aspect inset shrinks to its own shape inside the box, keeping the
-  # side nearest the edge it sits on (VP-120), and is solved again on the
-  # shrunk box. Needs the box's physical size.
+  # side nearest the edge it sits on (VP-120), and is placed again on the
+  # shrunk box with the rows it kept on the whole box: the shrunk box holds
+  # just its fixed rows and its panel, so the overrun loop run there would
+  # find the panel short and drop rows it has room for. Needs the box's
+  # physical size.
   if (known) {
     cf <- plan$content_fit
     fit <- if (!is.null(cf)) {
@@ -1754,7 +1756,7 @@ compose_annotation <- function(
       } else {
         top <- bottom + fh
       }
-      plan <- .plan_solve(build, page = box_of())
+      plan <- .plan_solve(build, page = box_of(), placed = plan)
     }
   }
   w <- right - left
