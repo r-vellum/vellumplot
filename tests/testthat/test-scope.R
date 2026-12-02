@@ -90,7 +90,7 @@ test_that("a plot drawn as a mark gets a scope under its host (VP-257)", {
   host <- function() {
     vplot(mt) |>
       mark_point(x = wt, y = mpg, data_id = nm) |>
-      annotate("grob", x = 3, y = 25, grob = inner, width = 30, height = 20)
+      annotate("grob", x = 3, y = 25, grob = inner, width = 70, height = 50)
   }
   nn <- scope_names(host())
   expect_true(all(c("mark-1-plot", "mark-1-panel-1-1") %in% nn))

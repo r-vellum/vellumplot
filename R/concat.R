@@ -63,6 +63,12 @@ PlotComposition <- S7::new_class(
 #' `PlotComposition`s in `...` to nest a sub-grid. Annotate the whole figure with
 #' [compose_annotation()].
 #'
+#' Faceted plots align when their panel grids line up: the plots in a row of
+#' the grid have as many panel rows, and those in a column as many panel
+#' columns. A composition with a faceted plot that does not, a polar, map or
+#' fixed-aspect plot, a `design`, an inset or a nested composition gives each
+#' plot its own cell instead, its aspect kept.
+#'
 #' @param ... [PlotSpec]s or `PlotComposition`s to arrange.
 #' @param ncol,nrow Grid dimensions for `concat()` (defaults to roughly square).
 #' @param byrow Fill the grid by row (default) or by column.
@@ -680,9 +686,10 @@ compose_annotation <- function(
 
 # Compile a composition to a vellum scene. The aligned path (.compile_aligned,
 # in compile-composition.R) shares one track grid across sub-plots so panel edges
-# line up and legends collect; it handles the common case (single-panel sub-plots
-# on a regular grid). Anything it can't align yet (faceted/polar sub-plots) falls
-# back to the independent per-cell layout.
+# line up and legends collect; it handles plots on a regular grid whose panel
+# grids line up (`.comp_alignable()`). Anything else (faceted cells whose panel
+# counts differ, aspect-locked cells, designs, insets, nesting) falls back to
+# the independent per-cell layout.
 # --- composition cell ids ----------------------------------------------------
 # Every leaf plot of a composition is a *cell*, numbered depth-first ("cell-1",
 # "cell-2", ...; spacers and insets are not cells). The compiler prefixes each
@@ -743,6 +750,8 @@ compose_annotation <- function(
   }
   # Provenance accumulates across every sub-plot's marks; carry it out (DESIGN §4).
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
+  # each cell's trained-scale summary, for the grammar lint rules (VP-254)
+  attr(scene, "vellumplot_lint_cells") <- .lint_cells(ctx)
   scene
 }
 
@@ -1024,6 +1033,9 @@ compose_annotation <- function(
   )
   old_ctx <- .ctx_bind(fig_ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
+  if (!is.na(leg_col) || !is.na(leg_row)) {
+    .ctx_add_lint_legend(ctx, .scope_name(scope, "legend"), figguides)
+  }
   if (!is.na(leg_col)) {
     scene <- .draw_legends(
       scene,
@@ -1711,11 +1723,20 @@ compose_annotation <- function(
   right <- ins$right
   bottom <- ins$bottom
   top <- ins$top
-  # The inset's plot, planned on its own page as it is drawn below
-  plan <- .plan_plot(ins$plot, scope = scope, ctx = ctx)
+  # The inset's plot is planned on its own box (VP-238): the inset's share
+  # of the box it is placed in (`box_mm`), so its tracks are sized, wrapped
+  # and dropped for the room it has, as a plot's are on its page. (On an
+  # unknown box, its own page.)
+  known <- !is.null(box_mm) && all(is.finite(box_mm))
+  box_of <- function() {
+    if (known) c((right - left) * box_mm[1], (top - bottom) * box_mm[2]) / 25.4
+  }
+  build <- .plan_build(ins$plot, scope = scope, ctx = ctx)
+  plan <- .plan_solve(build, page = box_of())
   # A fixed-aspect inset shrinks to its own shape inside the box, keeping the
-  # side nearest the edge it sits on (VP-120). Needs the box's physical size.
-  if (!is.null(box_mm) && all(is.finite(box_mm))) {
+  # side nearest the edge it sits on (VP-120), and is solved again on the
+  # shrunk box. Needs the box's physical size.
+  if (known) {
     cf <- plan$content_fit
     fit <- if (!is.null(cf)) {
       .fit_box(cf, (right - left) * box_mm[1], (top - bottom) * box_mm[2])
@@ -1728,7 +1749,12 @@ compose_annotation <- function(
       } else {
         right <- left + fw
       }
-      if ((bottom + top) / 2 >= 0.5) bottom <- top - fh else top <- bottom + fh
+      if ((bottom + top) / 2 >= 0.5) {
+        bottom <- top - fh
+      } else {
+        top <- bottom + fh
+      }
+      plan <- .plan_solve(build, page = box_of())
     }
   }
   w <- right - left
@@ -1763,8 +1789,8 @@ S7::method(.as_vellum_scene, PlotComposition) <- function(x, ...) {
   # Cells are drawn through `.draw_plot()`, which leaves its trained-scale
   # summary on the scene it returns -- so without this a composition would carry
   # the *last* cell's scales and the grammar lint rules would report on that one
-  # cell as though it were the whole figure. There is no single set of scales for
-  # a composition, so it carries none. See R/lint.R and vellumplot#147.
+  # cell as though it were the whole figure. A composition carries every cell's
+  # instead (`vellumplot_lint_cells`). See R/lint.R and vellumplot#147.
   attr(scene, "vellumplot_lint_scales") <- NULL
   scene
 }

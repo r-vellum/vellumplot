@@ -528,12 +528,13 @@ NULL
     if (is_plot) {
       # its own scope under its host's, "mark-<m>" numbered in draw order
       # within the host, so its names and keys do not repeat the host's
-      # (VP-257, R/scope.R)
+      # (VP-257, R/scope.R); planned on its box, as an inset is (R-19)
       host <- .ctx_plot()
       m <- .ctx_next_mark_plot(host)
       scene <- .draw_plot(
         scene,
         g,
+        page = c(w_mm, h_mm) / 25.4,
         scope = .scope_mark(host$scope, m),
         ctx = host
       )

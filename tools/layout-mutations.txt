@@ -24,7 +24,10 @@
 # plans' contexts), each modelling the same slip; S01-S04 are slips of the
 # merged grid: a merged track sized by the first cell, a missing track not
 # padded, cells drawn from the plans before their legends were collected,
-# and the fixed tracks left out of the grid.
+# and the fixed tracks left out of the grid. R-19 (b) moved M11 to the
+# inset's build (an inset is now built once and solved on its box); S05 and
+# S06 plan an inset and a plot drawn as a mark on their own page instead of
+# their box (VP-238), caught by the matrix's inset and as_mark cases.
 M01|aligned cells lose panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = if (is.null(dp\$panel_key)) .panel_meta(hsc, vsc, .scope_unit(dp\$scope), rt),/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
@@ -35,7 +38,7 @@ M07|overrun drop order: x_labels before x_title|R/seam.R|s/(  if \(\n    !\.is_b
 M08|overrun drop order: title before subtitle|R/seam.R|s/for \(kind in c\("caption", "subtitle", "title"\)\) \{\n    if \(\.has_band\(spec/for (kind in c("caption", "title", "subtitle")) {\n    if (.has_band(spec/
 M09|indep figure bands: subtitle before caption|R/concat.R|s/for \(kind in c\("caption", "subtitle", "title"\)\)/for (kind in c("subtitle", "caption", "title"))/
 M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
-M11|inset key scope lost|R/concat.R|s/\.plan_plot\(ins\$plot, scope = scope, ctx = ctx\)/.plan_plot(ins\$plot, scope = .scope_root(), ctx = ctx)/
+M11|inset key scope lost|R/concat.R|s/\.plan_build\(ins\$plot, scope = scope, ctx = ctx\)/.plan_build(ins\$plot, scope = .scope_root(), ctx = ctx)/
 M12|tooltip meta dropped|R/compile-marks.R|s/  tooltip <- if \(ok\) L\$meta\$tooltip else NULL\n/  tooltip <- NULL\n/
 M13|legend swatch loses legend_for/tooltip meta|R/compile-guides.R|s/swatch\@meta <- list\(list\(legend_for = key, tooltip = \.label_text\(label\)\)\)/swatch\@meta <- list(list())/
 M14|indep figure subtitle not drawn (space kept)|R/concat.R|s/  scene <- \.draw_figure_bands\(scene, comp, glo, rt0\)\n/  glo\$figsubtitle_row <- NA\n  scene <- .draw_figure_bands(scene, comp, glo, rt0)\n/
@@ -61,3 +64,5 @@ S01|merged track takes the first cell's size, not the largest|R/compile-composit
 S02|a track a cell lacks is not padded (its tracks placed by position)|R/compile-composition.R|s/    pos <- match\(keys\[\[j\]\], order_keys\)\n/    pos <- seq_along(keys[[j]])\n/
 S03|aligned cells drawn from plans that keep the legends they gave up|R/compile-composition.R|s/\.plan_solve\(builds\[\[i\]\], collected = keys, solve = FALSE\)/.plan_solve(builds[[i]], collected = NULL, solve = FALSE)/
 S04|merged grid keeps only the tracks its cells have (no fixed skeleton)|R/compile-composition.R|s/  skeleton <- paste0\(\.COMP_SKELETON\[\[dir\]\], "#1"\)\n/  skeleton <- character()\n/
+S05|inset planned on the page instead of its box|R/concat.R|s/  plan <- \.plan_solve\(build, page = box_of\(\)\)\n  # A fixed/  plan <- .plan_solve(build, page = NULL)\n  # A fixed/
+S06|plot drawn as a mark planned on its own page instead of its box|R/compile-marks-basic.R|s/        page = c\(w_mm, h_mm\) \/ 25\.4,\n//

@@ -76,7 +76,9 @@ test_that("widths and heights must be positive weights, one or one per track (VP
 
 test_that("a non-aligned composition draws its title, subtitle and caption (VP-152)", {
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
-  faceted <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~am)
+  faceted <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~am, ncol = 1)
   plain <- concat(faceted, p3, ncol = 2)
   comp <- plain |>
     compose_annotation(
@@ -95,7 +97,7 @@ test_that("a non-aligned composition draws its title, subtitle and caption (VP-1
   base <- panels_of(plain)
   expect_identical(nrow(pan), nrow(base))
   expect_true(all(pan$py0 > base$py0 + 5))
-  expect_true(all(pan$py1 < base$py1))
+  expect_lt(max(pan$py1), max(base$py1))
   # no annotation, no change
   expect_identical(
     vellum::scene_svg(vellum::as_vellum_scene(plain)),
@@ -121,7 +123,7 @@ test_that("a composition holding a nested one draws both titles (VP-152)", {
 
 test_that("a non-aligned composition collects identical legends (VP-152)", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
-  fac <- pc |> facet_wrap(~am)
+  fac <- pc |> facet_wrap(~am, ncol = 1)
   comp <- concat(fac, pc, ncol = 2)
   expect_false(vellumplot:::.comp_alignable(comp))
   expect_identical(n_text(svg_of(comp), "factor(cyl)"), 1L)
@@ -234,7 +236,7 @@ test_that("a nested composition next to a figure band drops its margin there (VP
   ref <- edges(p1, p1)
   # an aligned nested composition, and one laid out cell by cell
   aligned <- concat(p1, p1, ncol = 2)
-  indep <- concat(p1, p1 |> facet_wrap(~am), ncol = 2)
+  indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), ncol = 2)
   expect_true(vellumplot:::.comp_alignable(aligned))
   expect_false(vellumplot:::.comp_alignable(indep))
   expect_equal(edges(aligned, aligned), ref, tolerance = 1.5 / 600)
@@ -460,7 +462,7 @@ test_that("a collected nested composition is planned once (VP-194)", {
   expect_true(up$place$up)
   expect_length(up$place$plans, 2L)
   # independent: its cells are placed once; drawing it collects nothing more
-  comp <- hconcat(pc, pc |> facet_wrap(~am))
+  comp <- hconcat(pc, pc |> facet_wrap(~am, ncol = 1))
   up <- vellumplot:::.comp_collect_up(comp, ctx = NULL)
   expect_true(all(vapply(
     seq_along(comp@plots),

@@ -136,6 +136,25 @@
 
 ## New features
 
+* `plot_lint()` (and `vellum::vl_lint()`) now report the grammar rules on
+  compositions and tables. `single_level_scale` and `legend_overflow` fired on
+  each plot alone but vanished once it was composed: `hconcat(one, lots)`
+  reported only the geometric rules. Each cell is linted, its name in the
+  finding's node (`cell-2/scale:color`), so `exclude = "cell-2/scale:color"`
+  accepts one cell's finding; a finding several cells share is reported once,
+  as `scale:color`, its message naming the cells. Under `guides = "collect"`
+  `legend_overflow` also judges the collected legend as a whole (node
+  `legend`). Insets and plots drawn as marks are not linted, as in a lone plot
+  (VP-254, #147).
+
+* Faceted plots now align in a composition when their panel grids line up:
+  the cells in a composition row have as many panel rows, and those in a
+  composition column as many panel columns. `vconcat(p |> facet_wrap(~am), q
+  |> facet_wrap(~vs))` shares its panel columns across the two cells, where
+  it took the cell-by-cell layout. Cells whose panel counts differ, and
+  aspect-locked cells (`coord_polar()`, `coord_sf()`, `coord_fixed()`, a
+  theme `aspect.ratio`), still take the cell-by-cell layout (R-19).
+
 * `scale_size()`, `scale_size_area()`, `scale_radius()`, `scale_alpha()` and
   `scale_linewidth()` take `labels`, as in ggplot2: a vector (or factor)
   with one label per break, or a labelling function of the breaks such as
@@ -162,6 +181,18 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* An inset is now laid out on its own box. `inset(p, q, left = .6, bottom =
+  .6, right = .95, top = .8)` with a titled `q` drew a collapsed inset, its
+  panel a sliver under overlapping text: the inset was laid out on its own
+  page and squeezed into the box. On a box too small for its title, axis
+  titles or tick labels the inset now leaves them out and warns, as a plot
+  on a small page does (VP-238).
+
+* A plot drawn as a mark (`annotate("grob", grob = <plot>)`) and a table's
+  sparklines are laid out on their own box too, so a plot in a small box
+  leaves out what does not fit (with one warning for a table), and one in a
+  larger box than its own page keeps it (R-19).
 
 * `add_marginal()` now draws in an aligned composition: `hconcat(p |>
   add_marginal(), q)` drew no marginals and gave no error, while the
@@ -796,6 +827,10 @@
 
 ## Documentation
 
+* `vtable()` no longer says a table can be dropped into a composition: a
+  table is not a plot, and `hconcat()`, `vconcat()`, `concat()` and `inset()`
+  reject it (VP-247).
+
 * The default edge colour of `mark_edges()` and `mark_edge_bundle()` is now
   documented: edges draw `"grey40"` so the nodes on top stand out, and their
   edge-width legend keys take the same grey. ggraph draws edges black; set
@@ -921,11 +956,14 @@
   (`.plan_aligned_cell()`, `.plot_bands()`) and its band drawer are gone,
   and the composition's x-label wrap measures through the plot's
   (`.x_wrap_at()`). Collected legends are pooled from the plans the cells
-  draw from. Output is unchanged, except for the fixes listed under Bug
-  fixes: marginals in aligned cells, the collected legends of independent
-  compositions, plots drawn as marks, `coord_trans()`, `theme_sketch()` and
-  masks in aligned cells, a marginal cell's legend, and the marginal next to
-  a secondary axis (R-19).
+  draw from. Insets, plots drawn as marks and a table's sparklines are
+  planned on their own box. Output is unchanged, except for the fixes listed
+  under Bug fixes: marginals in aligned cells, the collected legends of
+  independent compositions, plots drawn as marks, `coord_trans()`,
+  `theme_sketch()` and masks in aligned cells, a marginal cell's legend, the
+  marginal next to a secondary axis, and insets, plots drawn as marks and
+  sparklines on their own box; and for the faceted cells that now align
+  (R-19).
 
 # vellumplot 0.25.1
 

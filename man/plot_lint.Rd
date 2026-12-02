@@ -45,9 +45,14 @@ Because every finding carries the box it refers to,
 \code{\link[vellum:vl_lint_overlay]{vellum::vl_lint_overlay()}} can draw the report onto the plot, and
 \code{\link[vellum:vl_lint_assert]{vellum::vl_lint_assert()}} can fail a test on it.
 
-A composition or table has no single set of trained scales, so it reports the
-geometric findings only — lint the cells individually for the grammar ones
-(vellumplot#147).
+On a composition or table the grammar rules report on each cell, naming it
+in the node (\code{cell-2/scale:color}, the cell's viewport prefix), so
+\code{exclude = "cell-2/scale:color"} accepts one cell's finding. A finding
+several cells share is reported once, as \code{scale:color} with the cells in its
+message. Under \code{guides = "collect"} \code{legend_overflow} also judges the
+collected legend as a whole (node \code{legend}): too many keys in all, though no
+one scale has too many. Insets and plots drawn as marks are not linted, as
+in a lone plot.
 }
 \examples{
 # a tiny-text, single-level-scale plot trips the linter

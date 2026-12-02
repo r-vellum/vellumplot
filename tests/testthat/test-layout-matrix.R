@@ -54,7 +54,9 @@ lm_factors <- list(
 )
 
 # hconcat and vconcat are kept on the shared (aligned) grid; "fallback" is an
-# hconcat with a faceted second cell, which the aligned layout refuses.
+# hconcat with a faceted second cell (two panel rows), which the aligned
+# layout refuses unless the first cell has as many panel rows (R-19:
+# `lm_fallback_aligns()`).
 lm_comps <- c("hconcat", "vconcat", "fallback", "indep", "nested")
 # containers only extra cases use
 lm_extra_comps <- c(
@@ -259,8 +261,8 @@ lm_labels <- function(case) {
 # Board items whose current output is known to be wrong in a case. The
 # snapshot keeps today's output, and the case's snapshot names the item, so
 # the stage that fixes it knows which diffs to expect. Some items show in the
-# structure snapshot (VP-254); the others show in the ink (an SVG
-# hash) and in a rendered picture.
+# structure snapshot; the others show in the ink (an SVG hash) and in a
+# rendered picture.
 #
 # Fixed by R-16 (the scope value, R/scope.R), whose cases' names changed:
 # VP-244 (nested compositions each collecting a legend both named it
@@ -286,6 +288,19 @@ lm_labels <- function(case) {
 # through the plot drawer: the plot-mark sits in the unclipped overlay a lone
 # host plot gives its boundary marks ("cell-1-panel-1-1-overlay"), so its
 # own panel is pannable, as under a lone host.
+# R-19 (b): an inset is planned on its box (VP-238), so on the small boxes of
+# the inset cases (07, 09, 11, 13, 28, 29, 31, 33, 46, 47, 82, 93 and 02) its
+# own overrun handling leaves out its title (and, on the smallest, its x
+# title and tick labels) and warns, where before it was laid out on its own
+# 2 x 1.5 in page and squeezed into the box (case 84's inset changes in its
+# ink only). A plot drawn as a mark is
+# planned on its box too: cases 16, 18 and 35 (a 90 x 60 mm box, larger than
+# the short or mid page the plot was planned on) keep what they dropped, and
+# case 83 (a 50 x 35 mm box) leaves out its title. Case 08 now aligns: its
+# first cell's facet has as many panel rows as the faceted second cell
+# (`.comp_alignable()` widened), so the composition drops its figure bands
+# before its cells' rows and VP-240 no longer applies. Compositions and
+# tables now carry each cell's lint scales (VP-254).
 #
 # NEW-2 was found while building this matrix and is not on the board yet
 # (see the R-15 PR):
@@ -293,21 +308,20 @@ lm_labels <- function(case) {
 #   cells with a secondary x axis and long labels neither wrap nor thin
 #   them: the labels overprint in every cell.
 lm_known <- function(case) {
-  comp <- case$container %in% c(lm_comps, lm_extra_comps)
-  has_inset <- case$inset != "none" || case$container == "inset_cell2"
   # the nested container's inner compositions are aligned when its cells are
   inner_aligned <- case$container == "nested" &&
     case$facet == "none" &&
     case$coord %in% c("cartesian", "flip") &&
     case$inset == "none"
-  indep <- case$container %in% c("fallback", "indep", "nested")
+  indep <- case$container %in%
+    c("fallback", "indep", "nested") &&
+    !lm_fallback_aligns(case)
   squeezed <- case$page %in% c("short", "mid") || startsWith(case$page, "h")
   long <- case$xlab %in% c("long", "xlong")
   ids <- c(
     "VP-237: thinned x labels collide with neighbouring panels or cells" = long &&
       (case$facet != "none" ||
         case$container %in% c("hconcat", "fallback", "indep", "nested")),
-    "VP-238: the inset (title and x title) is not laid out on its box" = has_inset,
     "VP-239: a too-narrow page is not handled" = case$page == "narrow",
     "VP-239: a bottom legend is never dropped on a short page" = squeezed &&
       case$legend == "bottom",
@@ -316,13 +330,23 @@ lm_known <- function(case) {
     "VP-249: secondary x labels never thin" = lm_sec(case) %in%
       c("x", "both") &&
       long,
-    "VP-254: a composition carries no lint scales" = comp ||
-      case$inset != "none",
+
     "NEW-2: long labels overprint in nested aligned cells with a secondary x axis" = inner_aligned &&
       lm_sec(case) %in% c("x", "both") &&
       long
   )
   names(ids)[ids]
+}
+
+# Does the fallback container align? Its first cell, faceted (two panel rows,
+# as its faceted second cell has) on a coord that does not lock the aspect,
+# lines up with the second (R-19 widened `.comp_alignable()`); an inset still
+# makes it fall back.
+lm_fallback_aligns <- function(case) {
+  case$container == "fallback" &&
+    case$facet != "none" &&
+    case$coord %in% c("cartesian", "flip") &&
+    case$inset == "none"
 }
 
 # The secondary axes a case's plots take. A map rejects them (VP-259, R-18),
@@ -631,7 +655,7 @@ lm_render <- function(id, case) {
         if (inherits(obj, "vellumplot::vellum_animation")) {
           ks <- obj@scenes
           scenes <- list(ks[[1]], ks[[length(ks)]])
-          lint <- attr(ks[[1]], "vellumplot_lint_scales", exact = TRUE)
+          lint <- lm_lint(ks[[1]])
           vapply(
             c(1L, 3L),
             function(k) {
@@ -648,7 +672,7 @@ lm_render <- function(id, case) {
           obj <- S7::set_props(obj, width = page[1], height = page[2])
           scene <- vellum::as_vellum_scene(obj)
           scenes <- list(scene)
-          lint <- attr(scene, "vellumplot_lint_scales", exact = TRUE)
+          lint <- lm_lint(scene)
           vellum::scene_svg(scene)
         }
       },
@@ -691,17 +715,39 @@ lm_structure_lines <- function(res) {
     }
     out <- c(out, res$model[[k]])
   }
-  lint <- vapply(res$lint, function(sc) length(sc$levels), integer(1))
+  c(out, res$lint)
+}
+
+# The lint-scale summary a scene carries for the grammar lint rules: a lone
+# plot's own ("lint scales: color(3)"), or a composition's or table's per
+# cell ("lint scales: cell-1 color(3); cell-2 none") with its collected
+# legends' key counts (VP-254).
+lm_lint <- function(scene) {
+  scales <- function(sc) {
+    n <- vapply(sc, function(s) length(s$levels), integer(1))
+    if (length(n)) paste0(names(n), "(", n, ")", collapse = " ") else "none"
+  }
+  one <- attr(scene, "vellumplot_lint_scales", exact = TRUE)
+  cells <- attr(scene, "vellumplot_lint_cells", exact = TRUE)
+  if (is.null(cells)) {
+    return(paste("lint scales:", scales(one)))
+  }
+  units <- vapply(
+    cells$cells,
+    function(u) paste(u$unit, scales(u$scales)),
+    character(1)
+  )
+  legends <- vapply(
+    cells$legends,
+    function(l) paste0(l$name, "(", paste(l$keys, collapse = "+"), ")"),
+    character(1)
+  )
   c(
-    out,
     paste(
       "lint scales:",
-      if (length(lint)) {
-        paste0(names(lint), "(", lint, ")", collapse = " ")
-      } else {
-        "none"
-      }
-    )
+      if (length(units)) paste(units, collapse = "; ") else "none"
+    ),
+    if (length(legends)) paste("lint legends:", paste(legends, collapse = " "))
   )
 }
 

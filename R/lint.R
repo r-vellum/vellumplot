@@ -44,25 +44,100 @@ NULL
   out[!vapply(out, is.null, logical(1))]
 }
 
-# The summary a compiled scene carries, or NULL. A scene that did not come from
-# a single vellumplot plot has none, which is how these rules stay silent on
-# other people's scenes -- and on a composition, where there is no one set of
-# trained scales to report on (vellumplot#147).
+# The summary a compiled plot's scene carries, or NULL. A scene that did not
+# come from a vellumplot plot has none, which is how these rules stay silent
+# on other people's scenes. A composition or table carries its cells'
+# summaries instead (`.lint_cells()`).
 .lint_scales <- function(scene) {
   attr(scene, "vellumplot_lint_scales", exact = TRUE)
 }
 
-# One grammar finding. Not built with `vellum::vl_lint_finding()`: that is
-# vectorised over rows of the node table and these findings are about a scale,
-# which has no node and no box. vellum fills the geometry columns with NA.
-.lint_scale_finding <- function(rule, severity, aes, message) {
-  data.frame(
-    rule = rule,
-    severity = severity,
-    node = paste0("scale:", aes),
-    message = message,
-    stringsAsFactors = FALSE
+# What a composition or table leaves on its scene for the grammar rules
+# (VP-254): the summary of each cell drawn (`cells`, each `unit`, the cell's
+# scope name, and its `scales`), and the key counts of each collected legend
+# (`legends`), from the compile context's lint group (R/context.R). Only
+# cells report: an inset or a plot drawn as a mark does not, as in a lone
+# plot, whose lint is its own. A cell drawn twice reports once.
+.lint_cells <- function(ctx) {
+  cells <- Filter(function(u) .scope_is_cell(u$scope), ctx$lint$cells)
+  units <- vapply(cells, function(u) .scope_name(u$scope), character(1))
+  keep <- !duplicated(units, fromLast = TRUE)
+  list(
+    cells = Map(
+      function(unit, u) list(unit = unit, scales = u$scales),
+      units[keep],
+      cells[keep]
+    ),
+    legends = ctx$lint$legends
   )
+}
+
+# The plots a scene's grammar rules report on: a lone plot (no `unit`) or a
+# composition's or table's cells.
+.lint_units <- function(scene) {
+  one <- .lint_scales(scene)
+  if (!is.null(one)) {
+    return(list(list(unit = NULL, scales = one)))
+  }
+  attr(scene, "vellumplot_lint_cells", exact = TRUE)$cells
+}
+
+# The keys a collected legend guide draws: its levels when it is a keyed
+# legend, none for a colour bar or steps.
+.lint_guide_keys <- function(g) {
+  if (g$kind %in% c("color_continuous", "color_steps", "color_bivariate")) {
+    return(0L)
+  }
+  length(g$sc$levels)
+}
+
+# One grammar rule's findings: `test(sc, aes)` gives the message for one
+# trained-scale summary, or NULL. Not built with `vellum::vl_lint_finding()`:
+# that is vectorised over rows of the node table and these findings are about
+# a scale, which has no node and no box (vellum fills the geometry columns
+# with NA). The node is `scale:<aes>`, under its cell's name in a composition
+# or table (`cell-2/scale:color`), so `vl_lint(exclude=)` matches it. A
+# finding several cells share is reported once, as `scale:<aes>` (what it is
+# called on a lone plot), its message naming the cells.
+.lint_scale_findings <- function(scene, rule, severity, test) {
+  rows <- list()
+  for (u in .lint_units(scene)) {
+    for (aes in names(u$scales)) {
+      msg <- test(u$scales[[aes]], aes)
+      if (!is.null(msg)) {
+        rows[[length(rows) + 1L]] <- list(
+          unit = u$unit %||% NA_character_,
+          aes = aes,
+          message = msg
+        )
+      }
+    }
+  }
+  if (!length(rows)) {
+    return(NULL)
+  }
+  key <- vapply(rows, function(r) paste(r$aes, r$message), character(1))
+  out <- lapply(unique(key), function(k) {
+    same <- rows[key == k]
+    units <- stats::na.omit(vapply(same, `[[`, character(1), "unit"))
+    r <- same[[1]]
+    data.frame(
+      rule = rule,
+      severity = severity,
+      node = if (length(units) == 1L) {
+        paste0(units, "/scale:", r$aes)
+      } else {
+        paste0("scale:", r$aes)
+      },
+      message = if (length(units)) {
+        paste0(paste(units, collapse = ", "), ": ", r$message)
+      } else {
+        r$message
+      },
+      stringsAsFactors = FALSE
+    )
+  })
+  do.call(rbind, out)
 }
 
 # Grammar-aware rules: findings vellum cannot see because they are about the
@@ -73,25 +148,20 @@ NULL
   vellum::vl_lint_rule(
     "single_level_scale",
     function(scene, nodes, ctx) {
-      scales <- .lint_scales(scene)
-      out <- lapply(names(scales), function(aes) {
-        sc <- scales[[aes]]
-        if (length(sc$levels) != 1L) {
-          return(NULL)
+      .lint_scale_findings(
+        scene,
+        "single_level_scale",
+        "note",
+        function(sc, aes) {
+          if (length(sc$levels) == 1L) {
+            sprintf(
+              "The %s scale has a single level (%s): the encoding conveys nothing and its legend is redundant.",
+              aes,
+              sc$levels[1]
+            )
+          }
         }
-        .lint_scale_finding(
-          "single_level_scale",
-          "note",
-          aes,
-          sprintf(
-            "The %s scale has a single level (%s): the encoding conveys nothing and its legend is redundant.",
-            aes,
-            sc$levels[1]
-          )
-        )
-      })
-      out <- do.call(rbind, out[!vapply(out, is.null, logical(1))])
-      out
+      )
     },
     "A discrete encoding has one level, so it encodes nothing.",
     tags = "grammar"
@@ -100,30 +170,54 @@ NULL
   vellum::vl_lint_rule(
     "legend_overflow",
     function(scene, nodes, ctx) {
-      scales <- .lint_scales(scene)
-      out <- lapply(names(scales), function(aes) {
-        sc <- scales[[aes]]
-        k <- length(sc$levels)
-        if (k <= .LINT_MAX_LEGEND) {
-          return(NULL)
-        }
-        .lint_scale_finding(
+      rbind(
+        .lint_scale_findings(
+          scene,
           "legend_overflow",
           "warning",
-          aes,
-          sprintf(
-            "The %s scale has %d levels: a legend that long is unreadable -- consider binning, faceting, or direct labels.",
-            aes,
-            k
-          )
-        )
-      })
-      out <- do.call(rbind, out[!vapply(out, is.null, logical(1))])
-      out
+          function(sc, aes) {
+            k <- length(sc$levels)
+            if (k > .LINT_MAX_LEGEND) {
+              sprintf(
+                "The %s scale has %d levels: a legend that long is unreadable -- consider binning, faceting, or direct labels.",
+                aes,
+                k
+              )
+            }
+          }
+        ),
+        .lint_collected_overflow(scene)
+      )
     },
     "A discrete encoding has more levels than a legend can show.",
     tags = "grammar"
   )
+}
+
+# legend_overflow on a composition's collected legend (`guides = "collect"`),
+# whose keys are those of every guide it pooled: too many in all, though no
+# one guide is (that guide's own scale would report it). The node is the
+# legend's viewport name ("legend", "comp-2-legend").
+.lint_collected_overflow <- function(scene) {
+  legends <- attr(scene, "vellumplot_lint_cells", exact = TRUE)$legends
+  out <- lapply(legends, function(l) {
+    n <- sum(l$keys)
+    if (n <= .LINT_MAX_LEGEND || any(l$keys > .LINT_MAX_LEGEND)) {
+      return(NULL)
+    }
+    data.frame(
+      rule = "legend_overflow",
+      severity = "warning",
+      node = l$name,
+      message = sprintf(
+        "The collected legend has %d keys across %d guides: a legend that long is unreadable -- consider collecting fewer guides, binning, or direct labels.",
+        n,
+        length(l$keys)
+      ),
+      stringsAsFactors = FALSE
+    )
+  })
+  do.call(rbind, out)
 }
 
 #' Lint a plot for legibility and accessibility problems
@@ -147,9 +241,14 @@ NULL
 #' [vellum::vl_lint_overlay()] can draw the report onto the plot, and
 #' [vellum::vl_lint_assert()] can fail a test on it.
 #'
-#' A composition or table has no single set of trained scales, so it reports the
-#' geometric findings only — lint the cells individually for the grammar ones
-#' (vellumplot#147).
+#' On a composition or table the grammar rules report on each cell, naming it
+#' in the node (`cell-2/scale:color`, the cell's viewport prefix), so
+#' `exclude = "cell-2/scale:color"` accepts one cell's finding. A finding
+#' several cells share is reported once, as `scale:color` with the cells in its
+#' message. Under `guides = "collect"` `legend_overflow` also judges the
+#' collected legend as a whole (node `legend`): too many keys in all, though no
+#' one scale has too many. Insets and plots drawn as marks are not linted, as
+#' in a lone plot.
 #'
 #' @param x A [PlotSpec] (or anything [vellum::as_vellum_scene()] accepts).
 #' @param ... Passed to [vellum::vl_lint()]: `rules`, `exclude`, `severity`,

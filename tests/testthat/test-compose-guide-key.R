@@ -18,7 +18,7 @@ test_that("a manual palette next to the default palette gives two legends", {
   expect_identical(gk_n(comp, "factor(cyl)"), 2L)
   # laid out cell by cell too
   indep <- hconcat(
-    gk_manual |> facet_wrap(~am),
+    gk_manual |> facet_wrap(~am, ncol = 1),
     gk_default,
     guides = "collect"
   )

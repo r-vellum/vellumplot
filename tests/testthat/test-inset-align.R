@@ -36,9 +36,10 @@ test_that("align_to = 'panel' (the default) spans the base panel", {
   )
   expect_equal(inset_box_px(s), pan, tolerance = 1e-3)
   # fractions are of the panel: the right half, top quarter
-  s2 <- vellum::as_vellum_scene(
+  # (a quarter-high inset leaves out its x title with a warning, VP-238)
+  s2 <- suppressWarnings(vellum::as_vellum_scene(
     inset(base, align_guest(), left = 0.5, bottom = 0.75, right = 1, top = 1)
-  )
+  ))
   b <- inset_box_px(s2)
   w <- pan[["x1"]] - pan[["x0"]]
   h <- pan[["y1"]] - pan[["y0"]]

@@ -21,7 +21,18 @@ NULL
 # drawn each in its own sub-grid, the plan solved on its cell's box.
 # ============================================================================
 
-# Can every sub-plot be placed on the shared aligned grid?
+# Can every sub-plot be placed on the shared aligned grid? Its cells' tracks
+# merge by id and number (`.comp_merge_tracks()`), which lines their panels up
+# directly when the cells of a composition row have as many panel rows, and
+# those of a composition column as many panel columns: a faceted cell aligns
+# then (R-19), its panel tracks merged with its neighbours' like any other;
+# with different counts a panel would span part of another's tracks, so the
+# composition falls back. A marginal cell aligns (its marginal tracks merge
+# like any other, VP-245), unless its row (or column) puts a secondary axis
+# on its marginal's side (`.comp_marginal_sec_clash()`). An aspect-locked cell (polar, sf, fixed or a theme
+# `aspect.ratio`) still falls back: the shared null tracks would stretch its
+# panel (`.aspect_locked()`). So does a nested composition, a design, or an
+# inset.
 .comp_alignable <- function(comp) {
   if (!length(comp@plots)) {
     return(FALSE)
@@ -32,7 +43,6 @@ NULL
   ok <- function(p) {
     S7::S7_inherits(p, PlotSpec) &&
       length(p@layers) > 0L &&
-      is.null(p@facet) &&
       !identical(.coord_of(p)@kind, "polar") &&
       # An sf map is aspect-locked (respect = TRUE), like polar, so it takes
       # the independent layout, where it keeps its aspect in its own cell.
@@ -40,7 +50,20 @@ NULL
       !.has_sf_layer(p) &&
       !.aspect_locked(p)
   }
-  all(vapply(comp@plots, ok, logical(1))) && !.comp_marginal_sec_clash(comp)
+  if (!all(vapply(comp@plots, ok, logical(1)))) {
+    return(FALSE)
+  }
+  # each cell's panel grid (1 x 1 unfaceted)
+  dims <- lapply(comp@plots, function(p) {
+    if (is.null(p@facet)) c(1L, 1L) else unlist(.facet_assign(p)[c("R", "C")])
+  })
+  cell <- lapply(seq_along(comp@plots), .comp_cell, comp = comp)
+  same <- function(by, d) {
+    g <- vapply(cell, `[[`, numeric(1), by)
+    v <- vapply(dims, `[[`, numeric(1), d)
+    all(tapply(v, g, function(x) length(unique(x)) == 1L))
+  }
+  same("r", 1L) && same("c", 2L) && !.comp_marginal_sec_clash(comp)
 }
 
 # Does a composition row mix a top marginal with a secondary x axis, or a
@@ -395,6 +418,9 @@ NULL
       rmap = rmap,
       panel_row = rmap[lay$panel_row[1]],
       panel_col = cmap[lay$panel_col[1]],
+      # its last panel row and column (a faceted cell's, R-19)
+      panel_row_last = rmap[lay$panel_row[lay$R]],
+      panel_col_last = cmap[lay$panel_col[lay$C]],
       ctag_row = ctag_row[e$r],
       # the cell's horizontal extent: its composition column's tracks, which
       # its own title bands and its auto-tag span
@@ -739,6 +765,9 @@ NULL
     vellum::vl_viewport(layout = vellum::grid_layout(glo$widths, glo$heights))
   )
   scene <- .draw_figure_bands(scene, comp, glo, rt0)
+  if (collect && length(glo$figguides)) {
+    .ctx_add_lint_legend(ctx, .scope_name(scope, "legend"), glo$figguides)
+  }
   if (collect && length(glo$figguides) && !is.na(glo$figlegend_col)) {
     span <- glo$panel_row_span
     scene <- .draw_legends(
@@ -849,9 +878,9 @@ NULL
       edge = c(t = e$r == 1L, r = e$c == nc, b = e$r == nr, l = e$c == 1L),
       outer = list(
         t = seq_len(gm$panel_row - 1L),
-        b = seq_along(hu)[-seq_len(gm$panel_row)],
+        b = seq_along(hu)[-seq_len(gm$panel_row_last)],
         l = seq_len(gm$panel_col - 1L),
-        r = seq_along(wu)[-seq_len(gm$panel_col)]
+        r = seq_along(wu)[-seq_len(gm$panel_col_last)]
       )
     )
   })
@@ -930,7 +959,8 @@ NULL
     pl <- plans[[i]]
     rt <- pl$rt
     el <- rt[["axis.text.x"]]
-    if (isTRUE(pl$lay$respect) || .is_blank(el)) {
+    # (free x scales keep one line, as in a single plot)
+    if (isTRUE(pl$lay$respect) || isTRUE(pl$built$free_x) || .is_blank(el)) {
       next
     }
     hsc <- .hv_roles(pl$built$scales$x, pl$built$scales$y, pl$flip)$h

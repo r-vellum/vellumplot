@@ -10,8 +10,12 @@ inset_keys_spec <- function() {
     select_point("s")
 }
 
+# (a small inset is laid out on its box and leaves out its axis titles or
+# labels with a warning, VP-238: not what these tests are about)
 keyed_elements <- function(x) {
-  e <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+  e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
+    x
+  )))$elements
   e[!is.na(e$key) & !startsWith(e$key, "legend:"), ]
 }
 
@@ -103,9 +107,9 @@ test_that("inset panels are named and celled by their scope (VP-191)", {
   pr <- attr(sc, "vellumplot_provenance")
   expect_true("cell-2-inset-1-panel-1-1" %in% unlist(lapply(pr, `[[`, "panel")))
   # a faceted inset scopes each of its panels
-  pn <- vellum::scene_model(vellum::as_vellum_scene(
+  pn <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
     inset(sp, sp |> facet_wrap(~am))
-  ))$panels
+  )))$panels
   expect_true(all(
     c("cell-1-inset-1-panel-1-1", "cell-1-inset-1-panel-1-2") %in% pn$name
   ))
@@ -166,7 +170,7 @@ test_that("strip and axis viewports are scoped by cell and inset (VP-204)", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   pf <- pc |> facet_wrap(~am)
   nn <- vellum::node_names(vellum::as_vellum_scene(
-    hconcat(inset(pf, pf, left = 0.6, bottom = 0.6), pf)
+    hconcat(inset(pf, pf, left = 0.3, bottom = 0.3), pf, width = 12, height = 8)
   ))
   sa <- grep("strip|axis", nn, value = TRUE)
   # nothing unscoped, and every name once
@@ -215,9 +219,9 @@ test_that("vtable sparklines are each scoped as a cell (VP-220)", {
     )) |>
       mark_point(x = i, y = v, data_id = id)
   }
-  el <- vellum::scene_model(vellum::as_vellum_scene(
+  el <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
     vtable(df, spark = list(trend = spark))
-  ))$elements
+  )))$elements
   keys <- el$key[!is.na(el$key)]
   expect_false(anyDuplicated(keys) > 0L)
   expect_true(all(grepl("^cell-[1-3]:", keys)))
@@ -259,7 +263,9 @@ test_that("free facet axes are named by panel track (VP-221)", {
 test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(cyl))
   q <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(gear))
-  nn <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
+  nn <- function(x) {
+    suppressWarnings(vellum::node_names(vellum::as_vellum_scene(x)))
+  }
   frame <- c("plot", "plot-background", "panel-area")
   # a lone plot keeps its names
   expect_true(all(c(frame, "legend") %in% nn(p)))

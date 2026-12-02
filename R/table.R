@@ -74,7 +74,9 @@ VTable <- S7::new_class(
 #' renders as text and a **list-column of numeric vectors** renders as a
 #' per-row [vsparkline()] — chart-in-table, drawn as one vector scene (so it
 #' renders on PNG / SVG / PDF like any plot). It returns a compiled object;
-#' [render_plot()] it, `print()` it, or drop it into a composition.
+#' [render_plot()] it or `print()` it. A table is not a plot, so it cannot be a
+#' composition cell or an inset: [hconcat()], [vconcat()], [concat()] and
+#' [inset()] reject it.
 #'
 #' @param data A data frame. Sparkline columns must be **list-columns** whose
 #'   cells are numeric vectors.
@@ -272,13 +274,16 @@ vtable <- function(
 
 # `ctx` is the compile context (`.compile_ctx()`, R/context.R), bound for the
 # compile (not for sizing the table, which is measured before it) and dropped
-# with it.
-.compile_vtable <- function(vt, ctx = .compile_ctx()) {
+# with it. Its overrun collector gathers the rows its sparklines drop (each
+# planned on its cell) into one warning, as a composition's does.
+.compile_vtable <- function(vt, ctx = .compile_ctx(overrun = .ctx_overrun())) {
   rv <- .vtable_font(vt)
   vt <- rv$vt
   font <- rv$font
   old_ctx <- .ctx_bind(ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
+  # the rows its sparklines drop, planned on their cells: one warning
+  on.exit(.overrun_flush(ctx$overrun), add = TRUE)
   # Each sparkline is drawn as its own cell ("cell-<k>", numbered in row-major
   # order), so its panel, axis and frame viewports are unique across the table
   # (VP-220); before, every sparkline was a "panel-1-1".
@@ -351,9 +356,11 @@ vtable <- function(
           )
         )
         k <- k + 1L
+        # planned on that box, as an inset is (R-19)
         scene <- .draw_plot(
           scene,
           d$cells[[r]],
+          page = c(vt@col_widths[c] * 0.94, vt@row_heights[grow] * 0.78) / 25.4,
           scope = .scope_cell(root, k),
           ctx = ctx
         )
@@ -375,14 +382,15 @@ vtable <- function(
   }
   scene <- vellum::pop(scene)
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
+  # each sparkline's trained-scale summary, for the grammar lint rules (VP-254)
+  attr(scene, "vellumplot_lint_cells") <- .lint_cells(ctx)
   scene
 }
 
 S7::method(.as_vellum_scene, VTable) <- function(x, ...) {
   scene <- .compile_vtable(x)
-  # As for a composition: cells go through `.draw_plot()`, and a table has no one
-  # set of trained scales for the grammar lint rules to report on. See R/lint.R
-  # and vellumplot#147.
+  # As for a composition: cells go through `.draw_plot()`, and a table reports
+  # per cell (`vellumplot_lint_cells`). See R/lint.R and vellumplot#147.
   attr(scene, "vellumplot_lint_scales") <- NULL
   scene
 }

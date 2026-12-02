@@ -182,10 +182,16 @@ test_that("composition accumulates provenance across sub-plots", {
 
 test_that("cells laid out on their own name their panels per cell (VP-167)", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  prov <- plot_provenance(hconcat(a, a |> facet_wrap(~am)))
+  prov <- plot_provenance(hconcat(a, a |> facet_grid(am ~ vs)))
   expect_setequal(
     unique(vapply(prov, `[[`, character(1), "panel")),
-    c("cell-1-panel-1-1", "cell-2-panel-1-1", "cell-2-panel-1-2")
+    c(
+      "cell-1-panel-1-1",
+      "cell-2-panel-1-1",
+      "cell-2-panel-1-2",
+      "cell-2-panel-2-1",
+      "cell-2-panel-2-2"
+    )
   )
 })
 

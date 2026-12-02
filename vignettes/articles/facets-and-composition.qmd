@@ -218,12 +218,10 @@ Each row of plots gets a band above it as tall as its tallest tag, and the tag
 sits in that band at the plot's top-left corner, so it never covers a title or
 a panel. The tags are drawn with the theme's `plot.tag` element, which sets
 their size, colour and `angle`; pass the composition to `theme()` to change it.
-Titles and tags are drawn the same way in compositions that can't line up
-their panels (a faceted, polar, map or fixed-aspect cell, a `design`, insets,
-a nested composition); spacers get no tag. Legends are collected there too:
-every legend outside a panel moves to the figure's legend, identical ones
-drawn once, while a legend inside a panel or beside each facet panel stays
-with its panel.
+A faceted plot lines up with its neighbours when its panel grid does: the
+plots in a row of the figure have as many panel rows, and those in a column as
+many panel columns. Here the faceted plot's one row of panels lines up with the
+histogram's panel:
 
 ```{r}
 faceted <- vplot(mtcars) |>
@@ -236,6 +234,14 @@ concat(faceted, p3, ncol = 2, widths = c(2, 1), width = 8, height = 3.4) |>
     tag_levels = "a", tag_prefix = "(", tag_suffix = ")"
   )
 ```
+
+Titles and tags are drawn the same way in compositions that can't line up
+their panels (a faceted cell whose panel grid does not line up with its
+neighbours', a polar, map or fixed-aspect cell, a `design`, insets, a nested
+composition); spacers get no tag. Legends are collected there too: every
+legend outside a panel moves to the figure's legend, identical ones drawn
+once, while a legend inside a panel or beside each facet panel stays with its
+panel.
 
 Every composition carries its own annotation, so a nested composition can have
 a title and tags of its own:
