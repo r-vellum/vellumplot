@@ -162,10 +162,30 @@ NULL
 # the stat warns about them itself; the compile passes `warn = FALSE` and
 # gives one "Removed n rows" warning per layer instead, summed over the facet
 # panels with the rows removed before the stat (`.build_panels()`, VP-213).
+#
+# A horizontal bar layer (`.bar_orient()`) runs its stat with x and y swapped
+# (`.with_bar_orient()`): the count stat counts the categories on y, and the
+# output comes back with the counts on x.
 .apply_stat <- function(L, x_trans = NULL, warn = TRUE) {
+  L <- .orient_bar(L)
+  .with_bar_orient(L, function(L) .apply_stat_xy(L, x_trans, warn))
+}
+
+# The stat of `.apply_stat()`, in the layer's own orientation: a horizontal
+# bar's x and y are already swapped, so it reads as a vertical one.
+.apply_stat_xy <- function(L, x_trans = NULL, warn = TRUE) {
   stat <- L$stat
-  if (identical(L$mark, "bar") && stat == "identity") {
-    .check_bar_orientation(L)
+  if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$x)) {
+    # no categories: no position at all, or an `orientation` naming the axis
+    # the layer leaves unmapped
+    ca <- if (identical(L$stat_params$orientation, "y")) "y" else "x"
+    cli::cli_abort(
+      c(
+        "{.fn mark_bar} has no {.field {ca}} to place its bars along.",
+        i = "Map {.field x} for vertical bars or {.field y} for horizontal ones (with {.arg orientation} left to infer it), or both for bars of given lengths."
+      ),
+      call = NULL
+    )
   }
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$y)) {
     stat <- "count"
@@ -256,26 +276,88 @@ NULL
   out
 }
 
-# `mark_bar()` draws vertical bars: categories on `x`, heights on `y`. A
-# discrete `y` with no `x` (a horizontal count) or a numeric or date-time `x`
-# (horizontal bars) is not supported -- the first failed deep in the stacking,
-# the second drew zero-height bars -- so say what to write instead (VP-201).
-.check_bar_orientation <- function(L) {
-  is_disc <- function(v) is.character(v) || is.factor(v) || is.logical(v)
-  y <- L$values$y
-  x <- L$values$x
-  num_x <- is.numeric(x) || inherits(x, c("Date", "POSIXt"))
-  if (!is_disc(y) || !(is.null(x) || num_x)) {
-    return(invisible())
+# The orientation of a bar layer, as ggplot2 infers it (`flipped_aes`): `"x"`
+# for vertical bars (categories along x, the default), `"y"` for horizontal
+# ones (categories along y). An explicit `mark_bar(orientation =)` wins.
+# Otherwise a bar with a `y` and no `x` counts along y, and one whose `y` alone
+# is discrete (`x` numeric or a date) is horizontal; everything else is
+# vertical. Only `mark_bar()` (identity and count) infers it: a histogram's bin
+# stat stays vertical (VP-226). `.orient_bar()` records the result in the
+# layer, which every later step reads.
+.bar_orient <- function(L) {
+  if (!identical(L$mark, "bar") || !L$stat %in% c("identity", "count")) {
+    return("x")
   }
-  cli::cli_abort(
-    c(
-      "{.fn mark_bar} cannot draw horizontal bars from a discrete {.field y}.",
-      i = "Map the categories to {.field x} and flip the plot:
-           {.code mark_bar(x = ...) |> coord_flip()}."
-    ),
-    call = NULL
-  )
+  o <- L$stat_params$orientation
+  if (length(o) == 1L && !is.na(o)) {
+    return(o)
+  }
+  x <- L$values$x
+  y <- L$values$y
+  if (is.null(x) || is.null(y)) {
+    return(if (is.null(x) && !is.null(y)) "y" else "x")
+  }
+  if (!.is_continuous_position(y) && .is_continuous_position(x)) "y" else "x"
+}
+
+# Record a bar layer's orientation (`.bar_orient()`) in its stat params, so
+# the position, training and drawing steps read the same answer after the stat
+# has replaced the values it was inferred from. A no-op for other layers.
+.orient_bar <- function(L) {
+  if (identical(L$mark, "bar")) {
+    L$stat_params$orientation <- .bar_orient(L)
+  }
+  L
+}
+
+# Is `L` a horizontal bar layer (categories along y)?
+.bar_horizontal <- function(L) {
+  identical(L$mark, "bar") && identical(.bar_orient(L), "y")
+}
+
+# The x/y-family names a horizontal bar swaps (ggplot2's `flip_data()`). A
+# bar's `width` is its thickness along the category axis in either
+# orientation, so it is not swapped.
+.FLIP_NAMES <- c(
+  x = "y",
+  y = "x",
+  xmin = "ymin",
+  ymin = "xmin",
+  xmax = "ymax",
+  ymax = "xmax",
+  xend = "yend",
+  yend = "xend"
+)
+
+# `L` with its x- and y-family channels swapped: values, types, deferred
+# `after_stat()` channels and the numbers-as-categories record. Its own
+# inverse.
+.flip_layer_xy <- function(L) {
+  swap <- function(nms) {
+    hit <- nms %in% names(.FLIP_NAMES)
+    nms[hit] <- .FLIP_NAMES[nms[hit]]
+    nms
+  }
+  for (f in c("values", "types", "after")) {
+    if (length(L[[f]])) {
+      names(L[[f]]) <- swap(names(L[[f]]))
+    }
+  }
+  if (length(L$discrete_numbers)) {
+    L$discrete_numbers <- swap(L$discrete_numbers)
+  }
+  L
+}
+
+# Run `f` on a layer in its own orientation: a horizontal bar is swapped to
+# read as a vertical one, so the count stat and the stacking need no
+# horizontal branch, and the result is swapped back (the flipped_aes trick).
+# Kept to this one step so other x/y-aware stat steps compose with it.
+.with_bar_orient <- function(L, f) {
+  if (!.bar_horizontal(L)) {
+    return(f(L))
+  }
+  .flip_layer_xy(f(.flip_layer_xy(L)))
 }
 
 # The transform the bin stat bins `x` in: the x scale's, when it is neither

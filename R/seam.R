@@ -168,8 +168,9 @@ NULL
 # unit segments (rule/segment/interval/edges/boxplot) or rasters
 # (datashade/raster) would misplace in the warped viewport, so refuse them rather
 # than silently clip. bar/area also draw from a zero baseline, which a nonlinear
-# value-axis transform cannot place (0 -> -Inf under log).
-.check_coord_trans_marks <- function(spec, co) {
+# value-axis transform cannot place (0 -> -Inf under log): y, or x for
+# horizontal bars, read from the resolved layers of `built` (`.needs_zero()`).
+.check_coord_trans_marks <- function(spec, co, built = NULL) {
   if (!identical(co@kind, "trans")) {
     return(invisible())
   }
@@ -205,13 +206,33 @@ NULL
       i = "Segment/rule/interval, boxplot, edges, and raster/datashade marks are not warped yet."
     ))
   }
-  # (An x-only warp leaves the y baseline linear, so allow it.)
-  zero_marks <- intersect(marks, c("bar", "area"))
-  if (length(zero_marks) && !.is_linear_trans(co@ytrans)) {
-    cli::cli_abort(c(
-      "{.fn coord_trans} cannot place the zero baseline of the {.val {zero_marks}} mark{?s} on a nonlinear {.field y} axis.",
-      i = "Transform the scale instead: {.code scale_y_continuous(trans = ...)}."
-    ))
+  # (A warp of the other axis leaves the baseline linear, so allow it.)
+  res <- unlist(
+    lapply(built$panels, function(p) p$resolved),
+    recursive = FALSE
+  )
+  for (aes in c("y", "x")) {
+    tr <- if (identical(aes, "x")) co@xtrans else co@ytrans
+    if (.is_linear_trans(tr)) {
+      next
+    }
+    on_aes <- Filter(
+      function(L) {
+        L$mark %in% c("bar", "area") && identical(.value_axis(L), aes)
+      },
+      res
+    )
+    zero_marks <- if (is.null(built)) {
+      if (identical(aes, "y")) intersect(marks, c("bar", "area"))
+    } else {
+      unique(vapply(on_aes, function(L) L$mark, character(1)))
+    }
+    if (length(zero_marks)) {
+      cli::cli_abort(c(
+        "{.fn coord_trans} cannot place the zero baseline of the {.val {zero_marks}} mark{?s} on a nonlinear {.field {aes}} axis.",
+        i = "Transform the scale instead: {.code scale_{aes}_continuous(trans = ...)}."
+      ))
+    }
   }
   invisible()
 }

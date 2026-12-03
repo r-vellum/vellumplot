@@ -792,19 +792,31 @@ NULL
   }
 }
 
-# Does any resolved layer draw bars (forcing the y axis through zero, and a
-# "count" default title when no y is mapped)?
-.has_bar <- function(resolved) {
-  any(vapply(resolved, function(L) identical(L$mark, "bar"), logical(1)))
-}
-
-# Marks that sit on a zero baseline, forcing the y axis through 0.
-.needs_zero <- function(resolved) {
+# Does any resolved layer draw bars along position axis `aes` (their lengths
+# on it: y for vertical bars, x for horizontal ones), for a "count" default
+# title when no layer maps that axis?
+.has_bar <- function(resolved, aes = "y") {
   any(vapply(
     resolved,
-    function(L) L$mark %in% c("bar", "area"),
+    function(L) identical(L$mark, "bar") && identical(.value_axis(L), aes),
     logical(1)
   ))
+}
+
+# Marks that sit on a zero baseline, forcing position axis `aes` through 0:
+# bars along their value axis (y, or x for horizontal bars) and areas on y.
+.needs_zero <- function(resolved, aes = "y") {
+  any(vapply(
+    resolved,
+    function(L) L$mark %in% c("bar", "area") && identical(.value_axis(L), aes),
+    logical(1)
+  ))
+}
+
+# The position axis a bar or area layer's lengths run along: x for a
+# horizontal bar (`.bar_horizontal()`), else y.
+.value_axis <- function(L) {
+  if (.bar_horizontal(L)) "x" else "y"
 }
 
 

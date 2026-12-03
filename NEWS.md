@@ -161,6 +161,15 @@
 
 ## New features
 
+* `mark_bar()` draws horizontal bars when `y` holds the categories, with the
+  orientation inferred as in ggplot2: `mark_bar(y = class)` counts rows per
+  `y` category, and `mark_bar(x = n, y = class)` draws bars of length `n`
+  along a discrete `y` (a numeric or date `x`). Stacking, `position =
+  "fill"`, `"dodge"` and `"dodge2"` run along y in ggplot2's order, the zero
+  baseline and the "count" title move to the x axis, and under
+  `coord_polar()` they draw radial bars. A new `orientation` argument forces
+  either direction. `coord_flip()` still works (VP-207).
+
 * Boundary labels of `guide_coloursteps()` and `guide_bins()` from a
   labelling function that returns plotmath, such as
   `scales::label_math()`, are typeset ("10" with a raised exponent) instead
@@ -961,10 +970,9 @@
   (VP-202).
 
 * `mark_bar(y = <discrete>)` with no `x`, or with a numeric or date `x`, now
-  stops with a message pointing to `mark_bar(x = ...) |> coord_flip()`.
-  `mark_bar()` draws vertical bars only: a horizontal count failed with
-  "cannot replicate NULL to a non-zero length", and a numeric `x` drew
-  zero-height bars without a word (VP-201).
+  draws horizontal bars (see New features, VP-207): a horizontal count
+  failed with "cannot replicate NULL to a non-zero length", and a numeric
+  `x` drew zero-height bars without a word (VP-201).
 
 * Rows outside a discrete position scale's `limits`
   (`scale_x_discrete(limits = c("a", "b"))`), a missing value included, are

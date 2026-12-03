@@ -88,8 +88,14 @@ NULL
 # it changes the data extent). `stack`/`fill` give each bar/area a `ymin`/`ymax`
 # span, and place a point/text/label inside the matching span; `dodge` and
 # `jitter` are deferred to draw time (they only shift native geometry within the
-# trained scales). Identity is a no-op.
+# trained scales). Identity is a no-op. A horizontal bar stacks along x, with
+# x and y swapped as for its stat (`.with_bar_orient()`).
 .apply_position <- function(L) {
+  .with_bar_orient(L, .apply_position_xy)
+}
+
+# The position step of `.apply_position()`, in the layer's own orientation.
+.apply_position_xy <- function(L) {
   # Nudge shifts every element by a constant in data units (continuous axes),
   # before training so the shifted positions stay in view. Any mark.
   if (identical(L$position, "nudge")) {
@@ -167,11 +173,13 @@ NULL
   }
 }
 
-# The category axis a dodged layer is dodged along: y for a horizontal box
-# plot / violin / slab-interval or range mark, else x.
+# The category axis a dodged layer is dodged along: y for a horizontal bar,
+# box plot / violin / slab-interval or range mark, else x.
 .dodge_axis <- function(L) {
   if (L$mark %in% c("boxplot", "violin", "halfeye", "interval")) {
     .dist_axes(.dist_orient(L))[["cat"]]
+  } else if (.bar_horizontal(L)) {
+    "y"
   } else if (
     L$mark %in%
       c("errorbar", "linerange", "pointrange") &&

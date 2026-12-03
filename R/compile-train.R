@@ -2552,7 +2552,8 @@ NULL
 }
 
 # The extent along position axis `aes` of the marks drawn wider than their
-# centres, in data units: bars on x (`mark_bar()`, `mark_histogram()`, ...: each
+# centres, in data units: bars along their category axis, x or (horizontal
+# bars) y (`mark_bar()`, `mark_histogram()`, ...: each
 # bar's centre +/- half its width, computed in native units exactly as
 # `.emit_bar()` places and sizes it via `.bar_geometry()`, after any dodge), and
 # tiles and rasters on x and y (each cell's centre +/- half its width / height,
@@ -2580,9 +2581,8 @@ NULL
     if (
       is.null(v) ||
         !L$mark %in% c("bar", "tile", "raster", "errorbar", "crossbar") ||
-        (identical(L$mark, "bar") && !identical(aes, "x")) ||
         (L$mark %in%
-          c("errorbar", "crossbar") &&
+          c("bar", "errorbar", "crossbar") &&
           !identical(aes, .dodge_axis(L))) ||
         (!is.numeric(v) && !inherits(v, c("Date", "POSIXct")))
     ) {
@@ -2685,13 +2685,13 @@ NULL
 }
 
 # Train all scales the plot needs: x, y (position), colour, and size. Bars force
-# the y axis to include the zero baseline.
+# their value axis (y, or x for horizontal bars) to include the zero baseline.
 .train_scales <- function(
   spec,
   resolved,
   titles = .plot_titles(spec, resolved)
 ) {
-  zero_base <- .needs_zero(resolved)
+  zero_base <- c(x = .needs_zero(resolved, "x"), y = .needs_zero(resolved, "y"))
   co <- .coord_of(spec)
   xs <- .axis_pool(resolved, "x", "xintercept")
   ys <- .axis_pool(resolved, "y", "yintercept")
@@ -2765,7 +2765,7 @@ NULL
       resolved,
       aes,
       titles$title[[aes]],
-      include_zero = identical(aes, "y") && zero_base,
+      include_zero = zero_base[[aes]],
       lim = if (identical(aes, "x")) co@xlim else co@ylim,
       values = if (identical(aes, "x")) xs else ys,
       fit_ctx = function() .axis_fit_ctx(spec, scales_so_far, titles, flip)

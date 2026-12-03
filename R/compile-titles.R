@@ -66,30 +66,40 @@ NULL
 # The labs() entry for `channel`, or NULL.
 .labs_title <- function(spec, channel) spec@labels[[channel]]
 
-# Does an unmapped y read "count"? True when a bar layer counts rows (no layer
-# maps y). From the resolved layers when the caller has them, else from the spec
-# (a histogram or a y-less bar is a `"bar"` layer in both).
-.y_counts <- function(spec, resolved = NULL) {
-  y_mapped <- any(vapply(
+# Does an unmapped position axis `aes` read "count"? True when a bar layer
+# counts rows along it and no layer maps it: y for vertical bars, x for
+# horizontal ones (a `mark_bar(y = )` with no x). From the resolved layers when
+# the caller has them, else from the spec (a histogram or a y-less bar is a
+# `"bar"` layer in both; an x-less one counts along x).
+.counts_on <- function(spec, aes = "y", resolved = NULL) {
+  mapped <- any(vapply(
     spec@layers,
-    function(L) "y" %in% names(L@encoding),
+    function(L) aes %in% names(L@encoding),
     logical(1)
   ))
-  if (y_mapped) {
+  if (mapped) {
     return(FALSE)
   }
-  # a frequency polygon (`mark_freqpoly()`) counts too
-  counts_bins <- any(vapply(
-    spec@layers,
-    function(L) identical(L@stat, "bin"),
-    logical(1)
-  ))
+  # a frequency polygon (`mark_freqpoly()`) counts too; the bin stat counts
+  # along y only (VP-226)
+  counts_bins <- identical(aes, "y") &&
+    any(vapply(
+      spec@layers,
+      function(L) identical(L@stat, "bin"),
+      logical(1)
+    ))
   if (!is.null(resolved)) {
-    .has_bar(resolved) || counts_bins
-  } else {
-    counts_bins ||
-      any(vapply(spec@layers, function(L) identical(L@mark, "bar"), logical(1)))
+    return(.has_bar(resolved, aes) || counts_bins)
   }
+  counts_bins ||
+    any(vapply(
+      spec@layers,
+      function(L) {
+        identical(L@mark, "bar") &&
+          (identical(aes, "y") || "y" %in% names(L@encoding))
+      },
+      logical(1)
+    ))
 }
 
 # Build the titles record for `spec`. `resolved` (the pooled resolved layers) is
@@ -109,7 +119,10 @@ NULL
 #   h, v     -- the scale key drawn on the horizontal / vertical axis
 .plot_titles <- function(spec, resolved = NULL) {
   keys <- names(.AES_REGISTRY)
-  counts <- .y_counts(spec, resolved)
+  counts <- c(
+    x = .counts_on(spec, "x", resolved),
+    y = .counts_on(spec, "y", resolved)
+  )
   default <- list()
   title <- list()
   text <- list()
@@ -120,7 +133,7 @@ NULL
     channel <- .AES_REGISTRY[[key]]$title
     lab <- .labs_title(spec, channel)
     mapped <- .mapped_title(spec, channel)
-    fallback <- if (key == "y" && counts) {
+    fallback <- if (key %in% c("x", "y") && counts[[key]]) {
       "count"
     } else if (is.null(mapped) && key == "fill" && .pie_fill(spec)) {
       NULL # the wedge categories name themselves (VP-123)
@@ -141,7 +154,7 @@ NULL
         .plain_title(name) %||%
         .plain_title(lab) %||%
         mapped %||%
-        (if (key == "y" && counts) "count")
+        (if (key %in% c("x", "y") && counts[[key]]) "count")
     )
   }
   flip <- identical(.coord_of(spec)@kind, "flip")
