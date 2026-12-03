@@ -954,32 +954,46 @@ NULL
   min(diff(u))
 }
 
-# Bars in polar space become annular sectors (wedges). With theta = "x" (rose /
-# coxcomb) the categorical x band sets the angular span and y the radius; with
-# theta = "y" (pie / bullseye) the stacked [ymin, ymax] sets the angular span —
-# normalized per x-group so a slice set always closes the full circle — and the
-# x band sets the radial ring. Wedges tile the full circle (no inter-bar gap).
+# Bars in polar space become annular sectors (wedges). With the category axis
+# on theta (theta = "x" for vertical bars: rose / coxcomb) the category band
+# sets the angular span and the length the radius. With theta = "y" for
+# vertical bars (pie / bullseye) the stacked [ymin, ymax] sets the angular span
+# -- normalized per x-group so a slice set always closes the full circle --
+# and the x band sets the radial ring. A horizontal bar's length on theta
+# (theta = "x": a radial bar chart) is not normalized: as in ggplot2 each bar
+# sweeps its own share of the theta scale, in a ring set by its category band.
+# Wedges tile the full circle (no inter-bar gap).
 .emit_bar_polar <- function(scene, L, scales) {
   ctx <- scales$polar
   n <- L$n
-  xp <- rep_len(scales$x$map(L$values$x), n)
+  hz <- .bar_horizontal(L)
+  ca <- if (hz) "y" else "x"
+  va <- if (hz) "x" else "y"
+  xp <- rep_len(scales[[ca]]$map(L$values[[ca]]), n)
   fo <- .fill_and_outline(L, scales, "grey35", n)
   fill <- fo$fill
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
-  band <- scales$x$band_width %||% .resolution(xp)
+  band <- scales[[ca]]$band_width %||% .resolution(xp)
   w <- rep_len(L$values$width %||% band, n)
 
-  ymin_d <- if (!is.null(L$values$ymin)) L$values$ymin else rep(0, n)
-  ymax_d <- if (!is.null(L$values$ymax)) L$values$ymax else L$values$y
+  vmin <- L$values[[paste0(va, "min")]]
+  vmax <- L$values[[paste0(va, "max")]]
+  ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
+  ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
   ymin <- rep_len(as.numeric(ymin_d), n)
   ymax <- rep_len(as.numeric(ymax_d), n)
 
-  if (identical(ctx$theta_aes, "x")) {
+  if (identical(ctx$theta_aes, ca)) {
     a0 <- ctx$theta_map(xp - w / 2)
     a1 <- ctx$theta_map(xp + w / 2)
     r0 <- ctx$r_map(ymin)
     r1 <- ctx$r_map(ymax)
+  } else if (hz) {
+    a0 <- ctx$theta_map(ymin)
+    a1 <- ctx$theta_map(ymax)
+    r0 <- ctx$r_map(xp - w / 2)
+    r1 <- ctx$r_map(xp + w / 2)
   } else {
     # Normalize by the sum of the per-slice spans within an x-group. For the
     # stacked input this path expects (ymin/ymax cumulative from 0) this equals
@@ -1092,7 +1106,8 @@ NULL
   scene
 }
 
-# Each bar's centre `x` and `width` in native units, after any dodge. The width
+# Each bar's centre `x` and `width` in native units, after any dodge, along its
+# category axis (`xp`: x positions, or y for a horizontal bar). The width
 # is a stat-provided or mapped `width` (histogram bins fill their bin so bars
 # touch), else a constant `mark_bar(width =)` in data units as in ggplot2's
 # geom_bar() (VP-98), else 90% of the band (`band`: the discrete band or the
@@ -1138,29 +1153,41 @@ NULL
   }
   n <- L$n
   sk <- .mark_sketch(L, scales)
-  xp <- rep_len(scales$x$map(L$values$x), n)
+  # A vertical bar has its categories on x (`ca`) and its length on y (`va`);
+  # a horizontal one (`.bar_horizontal()`) the other way round.
+  hz <- .bar_horizontal(L)
+  ca <- if (hz) "y" else "x"
+  va <- if (hz) "x" else "y"
+  xp <- rep_len(scales[[ca]]$map(L$values[[ca]]), n)
   # `fill` fills and `color` outlines; a lone `color` still fills (VP-46)
   fo <- .fill_and_outline(L, scales, "grey35", n)
   fill <- if (is.null(grad)) fo$fill
   lwd <- .aes_param(L, "linewidth", 0.5)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
-  band <- scales$x$band_width %||% .resolution(xp)
+  band <- scales[[ca]]$band_width %||% .resolution(xp)
 
-  # vertical span: a stacked [ymin, ymax], else 0 -> y. The baseline is clamped
-  # into the finite domain so a log/sqrt y scale (where map(0) = -Inf) still
-  # draws bars from the axis floor rather than a degenerate rect.
-  ymin_d <- if (!is.null(L$values$ymin)) L$values$ymin else rep(0, n)
-  ymax_d <- if (!is.null(L$values$ymax)) L$values$ymax else L$values$y
-  y0 <- rep_len(.clamp_baseline(scales$y$map(ymin_d), scales$y$domain), n)
-  y1 <- rep_len(scales$y$map(ymax_d), n)
+  # the length: a stacked [ymin, ymax] (xmin / xmax), else 0 -> y (x). The
+  # baseline is clamped into the finite domain so a log/sqrt scale (where
+  # map(0) = -Inf) still draws bars from the axis floor rather than a
+  # degenerate rect.
+  vmin <- L$values[[paste0(va, "min")]]
+  vmax <- L$values[[paste0(va, "max")]]
+  ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
+  ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
+  vsc <- scales[[va]]
+  y0 <- rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
+  y1 <- rep_len(vsc$map(ymax_d), n)
 
   g <- .bar_geometry(L, xp, band, n)
-  xc <- g$x
-  w <- g$width
+  # the rects' centres and sizes in (x, y) order
+  rc <- list(g$x, (y0 + y1) / 2, g$width, abs(y1 - y0))
+  if (hz) {
+    rc <- rc[c(2L, 1L, 4L, 3L)]
+  }
 
   # A gradient fill paints every bar as one rect grob sharing the paint.
   if (!is.null(grad)) {
-    r <- .rect_units(scales, xc, (y0 + y1) / 2, w, abs(y1 - y0))
+    r <- .rect_units(scales, rc[[1]], rc[[2]], rc[[3]], rc[[4]])
     return(.draw(
       scene,
       vellum::rect_grob(
@@ -1183,10 +1210,10 @@ NULL
     scene,
     L,
     scales,
-    xc,
-    (y0 + y1) / 2,
-    w,
-    abs(y1 - y0),
+    rc[[1]],
+    rc[[2]],
+    rc[[3]],
+    rc[[4]],
     fill,
     alpha,
     sk,

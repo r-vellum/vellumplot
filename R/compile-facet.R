@@ -796,7 +796,8 @@ NULL
   panels <- .share_dodge_n(panels)
 
   all_res <- unlist(lapply(panels, function(p) p$resolved), recursive = FALSE)
-  has_bar <- .needs_zero(all_res)
+  zero_x <- .needs_zero(all_res, "x")
+  zero_y <- .needs_zero(all_res, "y")
   # Every axis/legend title, resolved once (scale name > labs > mapping), and
   # read by the trainers, the alt text and the lint summary. See .plot_titles().
   titles <- .plot_titles(spec, all_res)
@@ -851,8 +852,8 @@ NULL
       )
     }
   }
-  tx <- train_free("x", "xintercept", titles$title[["x"]], FALSE, co@xlim)
-  ty <- train_free("y", "yintercept", titles$title[["y"]], has_bar, co@ylim)
+  tx <- train_free("x", "xintercept", titles$title[["x"]], zero_x, co@xlim)
+  ty <- train_free("y", "yintercept", titles$title[["y"]], zero_y, co@ylim)
 
   # A grid free scale is shared down a column (x) / across a row (y), so train it
   # once per column/row and reuse it rather than retraining for every panel.

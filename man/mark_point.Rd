@@ -47,6 +47,7 @@ mark_bar(
   plot,
   ...,
   position = "stack",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -140,6 +141,10 @@ the line is drawn. Either an op name (\code{"mean"}, \code{"sum"}, \code{"median
 \code{"right"} (trailing, default), \code{"left"}, or \code{"center"}, and \code{partial}
 (default \code{TRUE}) computes at the edges from the shorter available window. For
 example \code{window = list(op = "mean", k = 7)} is a 7-point trailing average.}
+
+\item{orientation}{For \code{mark_bar()}, \code{NA} (default) to infer it from the
+data, \code{"x"} for vertical bars along \code{x}, or \code{"y"} for horizontal bars
+along \code{y}.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -167,6 +172,13 @@ layer, ungrouped), for use with \code{\link[=after_stat]{after_stat()}}, e.g.
 to count each row by its weight instead of once (\code{weight = n} draws the sum
 of \code{n} per category), as in ggplot2; a missing weight counts as 0. A weight
 feeds the count only: it trains no scale and draws no legend.
+
+Bars are horizontal when \code{y} holds the categories, as in ggplot2: a \code{y}
+with no \code{x} counts rows per \code{y} category (\code{mark_bar(y = class)}), and a
+discrete \code{y} with a numeric or date \code{x} draws bars of length \code{x}
+(\code{mark_bar(x = n, y = class)}). Stacking, \code{"fill"} and dodging then run
+along y, and the zero baseline and the "count" title move to the x axis.
+\code{orientation} forces either.
 }
 \section{Mappings and settings}{
 

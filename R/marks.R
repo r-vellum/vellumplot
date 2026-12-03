@@ -1182,20 +1182,38 @@ mark_function <- function(
 #' to count each row by its weight instead of once (`weight = n` draws the sum
 #' of `n` per category), as in ggplot2; a missing weight counts as 0. A weight
 #' feeds the count only: it trains no scale and draws no legend.
+#'
+#' Bars are horizontal when `y` holds the categories, as in ggplot2: a `y`
+#' with no `x` counts rows per `y` category (`mark_bar(y = class)`), and a
+#' discrete `y` with a numeric or date `x` draws bars of length `x`
+#' (`mark_bar(x = n, y = class)`). Stacking, `"fill"` and dodging then run
+#' along y, and the zero baseline and the "count" title move to the x axis.
+#' `orientation` forces either.
+#' @param orientation For `mark_bar()`, `NA` (default) to infer it from the
+#'   data, `"x"` for vertical bars along `x`, or `"y"` for horizontal bars
+#'   along `y`.
 #' @export
 mark_bar <- function(
   plot,
   ...,
   position = "stack",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
+  orientation <- .check_orientation(orientation)
   .add_layer(
     plot,
     "bar",
     rlang::enquos(...),
+    # stored only when given, so an inferred bar's spec is unchanged
+    stat_params = if (is.na(orientation)) {
+      list()
+    } else {
+      list(orientation = orientation)
+    },
     position = position,
     blend = blend,
     sketch = sketch,

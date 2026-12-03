@@ -248,7 +248,7 @@ NULL
   tfy <- if (trans) .resolve_coord_trans(co@ytrans, "y") else NULL
   warp_h <- function(sc) if (trans) .warp_scale(sc, tfx) else sc
   warp_v <- function(sc) if (trans) .warp_scale(sc, tfy) else sc
-  .check_coord_trans_marks(spec, co)
+  .check_coord_trans_marks(spec, co, built)
   .check_sec_axis_compat(
     spec,
     built,
