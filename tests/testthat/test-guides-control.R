@@ -320,9 +320,10 @@ test_that("guide_coloursteps() renders a binned scale as a segmented bar", {
   )
   expect_identical(guides_list[[1]]$kind, "color_steps")
   # the bar labels the numeric bin boundaries (breaks), not the interval strings
+  # (the outer limits unlabelled, as ggplot2's show.limits = FALSE; VP-232)
   expect_equal(
     vellumplot:::.guide_labels(guides_list[[1]]),
-    .steps_break_labels(cl)
+    replace(.steps_break_labels(cl), c(1, length(cl$breaks)), "")
   )
   expect_no_error(plot_svg(p)) # vertical
   expect_no_error(plot_svg(p |> theme(legend.position = "bottom"))) # horizontal

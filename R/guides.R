@@ -26,9 +26,9 @@ NULL
 #' @param ticks.colour Colour of the break ticks (default `"white"`).
 #' @param show.limits For `guide_coloursteps()`, label the outer ends of the
 #'   bar (`TRUE`) or only the boundaries between steps (`FALSE`). `NULL`
-#'   (default) follows the scale: computed classes label their outer
-#'   boundaries, explicit `breaks` only themselves unless the scale has
-#'   `show.limits = TRUE`.
+#'   (default) follows the scale's `show.limits` (default `FALSE`, as in
+#'   ggplot2), for the ggplot2-style binning; the classic styles (quantile,
+#'   jenks, ...) label every boundary.
 #' @param label.position Which side of a **vertical** colour bar the labels sit,
 #'   `"right"` (default) or `"left"`.
 #' @param n.breaks Roughly how many ticks (and labels) to put on a **continuous**

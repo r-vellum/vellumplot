@@ -138,9 +138,9 @@ scale's own bins.}
 
 \item{show.limits}{For \code{guide_coloursteps()}, label the outer ends of the
 bar (\code{TRUE}) or only the boundaries between steps (\code{FALSE}). \code{NULL}
-(default) follows the scale: computed classes label their outer
-boundaries, explicit \code{breaks} only themselves unless the scale has
-\code{show.limits = TRUE}.}
+(default) follows the scale's \code{show.limits} (default \code{FALSE}, as in
+ggplot2), for the ggplot2-style binning; the classic styles (quantile,
+jenks, ...) label every boundary.}
 }
 \value{
 \code{guides()}: the modified \link{PlotSpec}. \code{guide_none()} / \code{guide_legend()}:

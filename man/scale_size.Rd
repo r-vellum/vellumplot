@@ -123,9 +123,9 @@ value.}
 \item{n.breaks}{For \code{scale_size_binned()}, the approximate number of class
 boundaries (default 5) when \code{breaks} is \code{NULL}.}
 
-\item{show.limits}{For \code{scale_size_binned()} with explicit \code{breaks}, also
-label the outer boundaries the data range (or \code{limits}) adds, as
-\code{\link[=scale_color_steps]{scale_color_steps()}}'s \code{show.limits} (default \code{FALSE}).}
+\item{show.limits}{For \code{scale_size_binned()}, also label the outer class
+boundaries (the limits), as \code{\link[=scale_color_steps]{scale_color_steps()}}'s \code{show.limits}
+(default \code{FALSE}).}
 
 \item{values}{For \code{scale_size_manual()}, the sizes in mm, one per level (or
 named by level).}

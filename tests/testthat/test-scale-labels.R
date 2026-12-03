@@ -80,13 +80,13 @@ test_that("factor labels and NA from a labelling function", {
 test_that("binned colour scales apply a label function to the boundaries", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp * 100)
   sc <- build(
-    p |> scale_color_binned(labels = scales::label_comma())
+    p |> scale_color_binned(labels = scales::label_comma(), show.limits = TRUE)
   )$scales$color
   expect_identical(sc$labels[1:2], c("[5,000, 10,000]", "(10,000, 15,000]"))
   expect_identical(sc$bin_labels, scales::label_comma()(sc$breaks))
 
   st <- build(
-    p |> scale_color_steps(labels = scales::label_comma())
+    p |> scale_color_steps(labels = scales::label_comma(), show.limits = TRUE)
   )$scales$color
   expect_identical(st$labels, sc$labels)
 
@@ -214,7 +214,7 @@ test_that("missing labels in a literal vector are blank", {
 test_that("scale_size_binned() applies a label function", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp * 100) |>
-    scale_size_binned(labels = scales::label_comma())
+    scale_size_binned(labels = scales::label_comma(), show.limits = TRUE)
   sz <- build(p)$scales$size
   expect_identical(sz$legend_labels[1], "[5,000, 10,000]")
   expect_identical(sz$bin_labels, scales::label_comma()(sz$bin_breaks))
@@ -223,7 +223,7 @@ test_that("scale_size_binned() applies a label function", {
 test_that("stepped and bins legends label boundaries with the function", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp * 100) |>
-    scale_color_binned(labels = scales::label_comma())
+    scale_color_binned(labels = scales::label_comma(), show.limits = TRUE)
   steps <- build(p |> guides(color = guide_coloursteps()))$scales$color
   expect_identical(
     vellumplot:::.steps_break_labels(steps),
@@ -543,11 +543,44 @@ test_that("binned scales label only user breaks unless show.limits (VP-232)", {
   expect_false(bins(ub |> guides(color = guide_bins())))
   expect_true(bins(sl |> guides(color = guide_bins())))
   expect_false(bins(sl |> guides(color = guide_bins(show.limits = FALSE))))
-  # computed classes keep their outer boundaries labelled
-  cs <- build(
-    p |> scale_color_steps() |> guides(color = guide_coloursteps())
+  # computed classes hide their (rounded) outer boundaries too, as ggplot2:
+  # 100 | 150 | 200 | 250 | 300, and 50 | ... | 350 with show.limits
+  expect_identical(
+    steps(p |> scale_color_steps()),
+    c("100", "150", "200", "250", "300")
+  )
+  expect_identical(
+    steps(p |> scale_color_steps(show.limits = TRUE)),
+    c("50", "100", "150", "200", "250", "300", "350")
+  )
+  expect_identical(
+    steps(p |> scale_color_steps(n.breaks = 3)),
+    c("100", "200", "300")
+  )
+  expect_identical(
+    steps(p |> scale_color_steps(n.breaks = 3, show.limits = TRUE)),
+    c("0", "100", "200", "300", "400")
+  )
+  # a computed break on a user limit keeps its label
+  expect_identical(
+    steps(p |> scale_color_steps(limits = c(0, 400))),
+    c("0", "100", "200", "300", "400")
+  )
+  expect_identical(
+    steps(p |> scale_color_binned()),
+    c("100", "150", "200", "250", "300")
+  )
+  expect_identical(
+    build(p |> scale_color_steps())$scales$color$labels[c(1, 6)],
+    c("\u2264 100", "> 300")
+  )
+  # the classic styles label every boundary
+  q <- build(
+    p |>
+      scale_color_binned(style = "quantile", n = 4) |>
+      guides(color = guide_coloursteps())
   )$scales$color
-  expect_true(all(cs$bin_shown))
+  expect_true(all(q$bin_shown))
   # reversed bar: the shown flags follow the labels
   rv <- build(
     ub |> guides(color = guide_coloursteps(reverse = TRUE))

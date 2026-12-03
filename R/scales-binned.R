@@ -289,11 +289,13 @@ NULL
 }
 
 # Which outer class boundaries carry a label, as `c(low, high)`. Under
-# ggplot2's binning (`style = "extended"`) explicit `breaks` are framed by the
-# limits (or the data range); as in ggplot2, only the user's breaks are
-# labelled unless `show.limits = TRUE` (VP-232). A limit that is itself one of
-# the breaks keeps its label. Computed classes label their (rounded) outer
-# boundaries.
+# ggplot2's binning (`style = "extended"`) the outer boundaries are the
+# limits: the user's `limits`, the data range around explicit `breaks`, or
+# the rounded bin edges around computed ones. As in ggplot2 they are not
+# labelled unless `show.limits = TRUE` (VP-232); a limit that is itself a
+# break (one of the user's, or a computed one landing on a user limit, as
+# `limits = c(0, 400)` gives) keeps its label. The classic styles (quantile, jenks,
+# ...) label every boundary: theirs are the classification's own.
 .binned_label_ends <- function(
   brks,
   scalespec,
@@ -301,13 +303,20 @@ NULL
 ) {
   if (
     !identical(scalespec@style, "extended") ||
-      !is.numeric(user_breaks) ||
       isTRUE(scalespec@show_limits) ||
       length(brks) < 3L
   ) {
     return(c(TRUE, TRUE))
   }
-  ub <- as.numeric(user_breaks)
+  dom <- scalespec@domain
+  ub <- if (is.numeric(user_breaks)) {
+    as.numeric(user_breaks)
+  } else if (is.numeric(dom) && length(dom) == 2L) {
+    # computed breaks within user limits, as `.extended_bin_breaks()` takes them
+    scales::breaks_extended(n = scalespec@n %||% 5)(sort(as.numeric(dom)))
+  } else {
+    numeric()
+  }
   c(brks[1] %in% ub, brks[length(brks)] %in% ub)
 }
 
@@ -473,13 +482,14 @@ NULL
 #'   `"extended"` the data range is added as the outer boundaries (as ggplot2
 #'   adds its limits); under the other styles they are every boundary (length =
 #'   number of classes + 1).
-#' @param show.limits Under `"extended"` with explicit `breaks`, also label
-#'   the outer boundaries the data range (or `limits`) adds. `FALSE` (default)
-#'   labels only the breaks, as ggplot2 does: [guide_coloursteps()] leaves the
-#'   bar ends unlabelled and the class legend reads the outer classes as
-#'   `"≤ 100"` and `"> 300"`. Computed classes always label their outer
-#'   boundaries. [guide_bins()] shows the limits when this is `TRUE`, unless
-#'   it says otherwise.
+#' @param show.limits Under `"extended"`, also label the outer class
+#'   boundaries: the limits, the data range around explicit `breaks`, or the
+#'   rounded bin edges around computed ones. `FALSE` (default) labels only
+#'   the breaks, as ggplot2 does: [guide_coloursteps()] leaves the bar ends
+#'   unlabelled and the class legend reads the outer classes as `"≤ 100"`
+#'   and `"> 300"`. A limit that is itself a break keeps its label. The other
+#'   styles label every boundary. [guide_coloursteps()] and [guide_bins()]
+#'   follow this unless they set their own `show.limits`.
 #' @param palette A sequential palette: `NULL` (batlow), an `grDevices::hcl.pals()`
 #'   name, or a vector of colours interpolated across the classes.
 #' @param labels Class labels: a vector (one per class), a labelling function

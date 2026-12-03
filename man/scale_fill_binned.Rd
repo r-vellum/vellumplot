@@ -293,13 +293,14 @@ swatch). Default \code{"grey80"}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
-\item{show.limits}{Under \code{"extended"} with explicit \code{breaks}, also label
-the outer boundaries the data range (or \code{limits}) adds. \code{FALSE} (default)
-labels only the breaks, as ggplot2 does: \code{\link[=guide_coloursteps]{guide_coloursteps()}} leaves the
-bar ends unlabelled and the class legend reads the outer classes as
-\code{"≤ 100"} and \code{"> 300"}. Computed classes always label their outer
-boundaries. \code{\link[=guide_bins]{guide_bins()}} shows the limits when this is \code{TRUE}, unless
-it says otherwise.}
+\item{show.limits}{Under \code{"extended"}, also label the outer class
+boundaries: the limits, the data range around explicit \code{breaks}, or the
+rounded bin edges around computed ones. \code{FALSE} (default) labels only
+the breaks, as ggplot2 does: \code{\link[=guide_coloursteps]{guide_coloursteps()}} leaves the bar ends
+unlabelled and the class legend reads the outer classes as \code{"≤ 100"}
+and \code{"> 300"}. A limit that is itself a break keeps its label. The other
+styles label every boundary. \code{\link[=guide_coloursteps]{guide_coloursteps()}} and \code{\link[=guide_bins]{guide_bins()}}
+follow this unless they set their own \code{show.limits}.}
 
 \item{low, mid, high, midpoint}{For \verb{scale_*_steps()}, the end colours \code{low}
 and \code{high}; for \verb{scale_*_steps2()}, the end and midpoint colours and the

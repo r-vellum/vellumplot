@@ -11,16 +11,21 @@
   the labels; code that passed `labels = NULL` to get the defaults should
   drop the argument or pass `waiver()` (VP-229).
 
-* A ggplot2-named binned scale (`scale_*_steps()`, `_steps2()`, `_stepsn()`,
-  `_fermenter()`, `_viridis_b()`, `scale_*_binned()`, `scale_size_binned()`)
-  given explicit `breaks` now labels only those breaks, as ggplot2 does: the
-  data extremes (or `limits`) still bound the outer classes but are no
-  longer labelled on `guide_coloursteps()`, and the class legend reads
-  "≤ 100" and "> 300" for the outer classes instead of "[52, 100]" and
-  "(300, 335]". The new `show.limits = TRUE` on these scales, or on
-  `guide_coloursteps()` and `guide_bins()` (whose default is now `NULL`,
-  following the scale), labels the extremes again. Computed classes keep
-  their rounded outer boundaries labelled (VP-232).
+* The ggplot2-style binned scales (`scale_*_steps()`, `_steps2()`,
+  `_stepsn()`, `_fermenter()`, `_viridis_b()`, `scale_*_binned()` with its
+  default `style = "extended"`, and `scale_size_binned()`) no longer label
+  their outer class boundaries, as ggplot2 does. Those boundaries are the
+  limits: the data extremes around explicit `breaks`, or the rounded bin
+  edges around computed ones. They still bound the outer classes, but
+  `guide_coloursteps()` leaves the bar ends unlabelled (hp: 100 | 150 | 200
+  | 250 | 300, where it read 50 | ... | 350) and the class legend reads the
+  outer classes as "≤ 100" and "> 300" instead of "[50, 100]" and "(300,
+  350]". A limit that is itself a break keeps its label (`limits = c(0,
+  400)` labels 0 and 400). The new `show.limits = TRUE` on these scales, or
+  on `guide_coloursteps()` and `guide_bins()` (whose default is now `NULL`,
+  following the scale), labels the limits again. The classic styles
+  (`style = "quantile"`, `"jenks"`, ...) still label every boundary
+  (VP-232).
 
 * A numeric column on an axis with an explicit discrete scale is now drawn as
   categories: `scale_x_discrete(limits = c("4", "6"))` on a numeric `cyl`

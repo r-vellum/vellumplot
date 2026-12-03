@@ -509,7 +509,7 @@ test_that("scale_*_binned() bins like ggplot2 by default", {
   g <- gg_binned("colour", ggplot2::scale_colour_binned())
   expect_equal(sc$breaks, g$breaks)
   expect_identical(hex(sc$map(mt$hp)), hex(g$data$colour))
-  expect_identical(sc$labels[1:2], c("[50, 100]", "(100, 150]"))
+  expect_identical(sc$labels[1:2], c("\u2264 100", "(100, 150]"))
   # the classic classification styles are still there
   q <- train(
     vplot(mt) |>

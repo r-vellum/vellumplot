@@ -2708,9 +2708,9 @@ scale_radius <- function(
 #'
 #' @param n.breaks For `scale_size_binned()`, the approximate number of class
 #'   boundaries (default 5) when `breaks` is `NULL`.
-#' @param show.limits For `scale_size_binned()` with explicit `breaks`, also
-#'   label the outer boundaries the data range (or `limits`) adds, as
-#'   [scale_color_steps()]'s `show.limits` (default `FALSE`).
+#' @param show.limits For `scale_size_binned()`, also label the outer class
+#'   boundaries (the limits), as [scale_color_steps()]'s `show.limits`
+#'   (default `FALSE`).
 #' @export
 scale_size_binned <- function(
   plot,

@@ -156,7 +156,10 @@ test_that("a labels function is applied to the break values (VP-202)", {
   bl <- panels(
     base |> scale_color_binned(labels = function(b) paste0(b, "u"))
   )$scales$color
-  expect_true(all(grepl("^[[(]\\S+u, \\S+u[])]$", bl$labels)))
+  # the outer classes are open (VP-232): "<= 100u" ... "> 300u"
+  k <- length(bl$labels)
+  expect_true(all(grepl("^[[(]\\S+u, \\S+u[])]$", bl$labels[-c(1, k)])))
+  expect_match(bl$labels[c(1, k)], "^(\u2264|>) \\S+u$")
 })
 
 # --- F-10: oob ------------------------------------------------------------

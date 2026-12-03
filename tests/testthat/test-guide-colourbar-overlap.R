@@ -84,7 +84,7 @@ test_that("horizontal colour bars keep title and labels apart", {
 test_that("a horizontal stepped bar centres its end labels on the bar ends (VP-227)", {
   wide <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp * 100) |>
-    scale_color_binned(labels = scales::label_comma()) |>
+    scale_color_binned(labels = scales::label_comma(), show.limits = TRUE) |>
     guides(color = guide_coloursteps()) |>
     theme(legend.position = "bottom")
   b <- legend_text_boxes(wide)
