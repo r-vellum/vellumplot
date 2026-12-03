@@ -261,8 +261,10 @@ test_that("a collected legend comes from the plans the cells draw from", {
     widths = c(1, 2)
   )
   comp@width <- 5
+  # (the collected legend wraps into two columns, VP-265, and the narrower
+  # cell leaves out its y title)
   expect_message(
-    pan <- cp_panels(comp),
+    expect_warning(pan <- cp_panels(comp), "left out the cell y-axis titles"),
     "Collecting the per-panel legends"
   )
   expect_true("legend" %in% pan$name)
@@ -361,4 +363,43 @@ test_that("an aligned marginal cell's legend spans its panel and marginal", {
   lay <- .comp_placed_lay(g$plans[[1]]$lay, g$glo$map[[1]])
   expect_identical(lay$legend_span, range(lay$panel_row, lay$marg_top_row))
   expect_lt(lay$legend_span[1], min(lay$panel_row))
+})
+
+test_that("a collected legend wraps to the rows it spans, not the page (VP-265)", {
+  keys <- function(i, n = 5) {
+    d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
+    vplot(d) |> mark_point(x = x, y = y, color = f)
+  }
+  titled <- function(x) {
+    compose_annotation(
+      x,
+      title = "Figure title",
+      subtitle = "A subtitle",
+      caption = "cap"
+    )
+  }
+  inside <- function(comp) {
+    pan <- cp_panels(comp)
+    lg <- pan[pan$name == "legend", ]
+    lg$y0 >= lg$py0 - 0.5 && lg$y1 <= lg$py1 + 0.5
+  }
+  # three guides of five keys: two stacked fit the page, not the rows
+  # between the figure's title and caption, so they take three columns
+  expect_true(inside(titled(hconcat(
+    keys(1),
+    keys(2),
+    keys(3),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ))))
+  expect_true(inside(titled(concat(
+    keys(1),
+    keys(2),
+    keys(3),
+    design = list(area(1, 1), area(1, 2), area(2, 1, 2, 2)),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ))))
 })

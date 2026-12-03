@@ -711,7 +711,8 @@ compose_annotation <- function(
 ) {
   old_ctx <- .ctx_bind(ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
-  on.exit(.overrun_flush(ctx$overrun), add = TRUE)
+  ok <- FALSE
+  on.exit(.overrun_flush(ctx$overrun, ok), add = TRUE)
   # every cell's, inset's and nested composition's scope, with the condition
   # tags two cells or insets share (VP-75, VP-192)
   scope <- .comp_scope(comp)
@@ -752,72 +753,223 @@ compose_annotation <- function(
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   # each cell's trained-scale summary, for the grammar lint rules (VP-254)
   attr(scene, "vellumplot_lint_cells") <- .lint_cells(ctx)
+  ok <- TRUE
   scene
 }
 
-# The fixed height (mm) the figure bands of an independent composition take
-# around its cells (`.compile_composition_independent()`): the title,
-# subtitle and caption bands, a top / bottom collected legend with its gap,
-# and the margin row on each side that has any. `trim` is the composition's
-# placement's `trim` (`.comp_place()`).
-.comp_indep_band_mm <- function(comp, figguides, side, rt0, trim = NULL) {
+# The rows the figure bands of an independent composition take around its
+# cells (`.compile_composition_independent()`), in order: `top` (the margin
+# row, the title and subtitle bands, a top collected legend and its gap) and
+# `bottom` (a bottom collected legend's gap and the legend, the caption band,
+# the margin row), each a named list of track units, a band left out when
+# the composition has none and a margin row only on a side with a band. The
+# one measure of those rows: the layout adds them as tracks and the cells'
+# box is what they leave (VP-240). `trim` is the composition's placement's
+# `trim` (`.comp_place()`).
+.comp_indep_bands <- function(comp, figguides, side, rt0, trim = NULL) {
   has <- function(x) !is.null(x) && !identical(x, "")
   lab <- comp@labels
   m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
-  gap <- rt0[["panel.spacing"]] %||% 5
+  gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   leg <- length(figguides) > 0L
   band <- function(label, el, pad) {
-    if (!has(label)) {
-      return(0)
-    }
-    vellum::vl_convert(.track_h_band(rt0[[el]], label, pad, NA_real_), "mm")
-  }
-  leg_h <- function(sd) {
-    if (leg && side == sd) {
-      vellum::vl_convert(.legend_height(figguides, rt0), "mm") + gap
-    } else {
-      0
-    }
+    if (has(label)) .track_h_band(rt0[[el]], label, pad, NA_real_)
   }
   top <- has(lab$title) || has(lab$subtitle) || (leg && side == "top")
   bottom <- has(lab$caption) || (leg && side == "bottom")
-  (if (top) m[1] else 0) +
-    band(lab$title, "plot.title", 2 * .PAD_MM) +
-    band(lab$subtitle, "plot.subtitle", .PAD_MM) +
-    leg_h("top") +
-    leg_h("bottom") +
-    band(lab$caption, "plot.caption", .PAD_MM) +
-    (if (bottom) m[3] else 0)
+  out <- list(
+    top = list(
+      margin = if (top) vellum::vl_unit(m[1], "mm"),
+      title = band(lab$title, "plot.title", 2 * .PAD_MM),
+      subtitle = band(lab$subtitle, "plot.subtitle", .PAD_MM),
+      legend = if (leg && side == "top") .legend_height(figguides, rt0),
+      legend_gap = if (leg && side == "top") gap
+    ),
+    bottom = list(
+      legend_gap = if (leg && side == "bottom") gap,
+      legend = if (leg && side == "bottom") .legend_height(figguides, rt0),
+      caption = band(lab$caption, "plot.caption", .PAD_MM),
+      margin = if (bottom) vellum::vl_unit(m[3], "mm")
+    )
+  )
+  lapply(out, function(x) Filter(Negate(is.null), x))
 }
 
-# An independent composition with the figure bands that leave its cells
-# less than `.PANEL_MIN_MM` of its `box_mm` height dropped, caption first,
-# then subtitle and title (VP-197); the drops are reported for the
-# composition's one warning.
+# The fixed height (mm) the figure bands of an independent composition take
+# around its cells (`.comp_indep_bands()`).
+.comp_indep_band_mm <- function(comp, figguides, side, rt0, trim = NULL) {
+  b <- .comp_indep_bands(comp, figguides, side, rt0, trim)
+  sum(vapply(
+    c(b$top, b$bottom),
+    function(u) vellum::vl_convert(u, "mm"),
+    numeric(1)
+  ))
+}
+
+# The height (mm) a collected legend beside an independent composition's
+# cells wraps its guides to (VP-265): it sits in the cells' row, so the
+# box's height `box_h` less the figure bands (`.comp_indep_band_mm()`) and
+# the legend's own margins.
+.comp_indep_leg_avail_h <- function(comp, figguides, side, rt0, trim, box_h) {
+  lm <- .legend_metrics(rt0)$margin
+  box_h - .comp_indep_band_mm(comp, figguides, side, rt0, trim) - lm[1] - lm[3]
+}
+
+# An independent composition with the figure bands its cells cannot spare
+# dropped, in the order an aligned composition drops them (VP-197, VP-240):
+# its caption goes before its cells' captions, its subtitle before theirs,
+# its title before theirs, and every band before the cells' axis rows. So a
+# band goes when its cells leave less than `.PANEL_MIN_MM` for themselves,
+# or when a plot cell, laid out on the box the bands leave it (its plan
+# before drops, `.plan_solve(provisional = TRUE)`), would still be too short
+# once it gave up the rows that go before the band (`.solve_drops()`'s
+# arithmetic over its track model). The cells then drop what they still need
+# when they are drawn. `place` is the composition's placement, whose cells
+# get the builds made here (drawn by `.comp_independent_cells()`); `scope`
+# and `ctx` as for it. Returns `list(comp, place)`; the drops are reported
+# for the composition's one warning.
 .comp_indep_drop_bands <- function(
   comp,
   figguides,
   side,
   rt0,
   box_mm,
-  trim = NULL
+  place,
+  scope,
+  ctx
 ) {
-  has <- function(x) !is.null(x) && !identical(x, "")
   dropped <- character()
-  for (kind in c("caption", "subtitle", "title")) {
-    room <- box_mm[2] - .comp_indep_band_mm(comp, figguides, side, rt0, trim)
-    if (room >= .PANEL_MIN_MM) {
-      break
+  cells <- place$cells
+  length(cells) <- length(comp@plots)
+  plot_cell <- function(p) S7::S7_inherits(p, PlotSpec) && length(p@layers)
+  build_of <- function(i) {
+    if (is.null(cells[[i]]$build)) {
+      cell <- cells[[i]] %||% list()
+      cell$build <- .plan_build(
+        comp@plots[[i]],
+        scope$plots[[i]] %||% .scope_root(),
+        ctx
+      )
+      cells[i] <<- list(cell)
     }
-    if (has(comp@labels[[kind]])) {
-      labels <- comp@labels
-      labels[kind] <- list(NULL)
-      comp@labels <- labels
-      dropped <- c(dropped, .overrun_label(paste0("fig_", kind)))
+    cells[[i]]$build
+  }
+  has <- function(x) !is.null(x) && !identical(x, "")
+  # the cells' plot margins with the composition's bands as they are: a cell
+  # next to a band drops its margin on that side, as drawn
+  # (`.comp_trim_band_margins()`)
+  margins <- function() {
+    trim <- place$trim
+    lab <- comp@labels
+    leg <- length(figguides) > 0L
+    tr <- .comp_trim_band_margins(
+      comp,
+      list(cells = cells, trim = trim),
+      has(lab$title) ||
+        has(lab$subtitle) ||
+        (leg && side == "top") ||
+        isTRUE(trim[["top"]]),
+      has(lab$caption) || (leg && side == "bottom") || isTRUE(trim[["bottom"]]),
+      (leg && side == "left") || isTRUE(trim[["left"]]),
+      (leg && side == "right") || isTRUE(trim[["right"]])
+    )
+    lapply(seq_along(cells), function(i) tr$place$cells[[i]]$margin)
+  }
+  # is some plot cell still too short with the composition's bands as they
+  # are, once it dropped its own kinds before `kind`?
+  cells_short <- function(kind) {
+    margin <- margins()
+    w <- box_mm[1]
+    if (length(figguides) && side %in% c("left", "right")) {
+      w <- w -
+        vellum::vl_convert(
+          .legend_width(
+            figguides,
+            rt0,
+            .comp_indep_leg_avail_h(
+              comp,
+              figguides,
+              side,
+              rt0,
+              place$trim,
+              box_mm[2]
+            )
+          ),
+          "mm"
+        ) -
+        (rt0[["panel.spacing"]] %||% 5)
     }
+    h <- box_mm[2] - .comp_indep_band_mm(comp, figguides, side, rt0, place$trim)
+    boxes <- .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
+    before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
+    for (i in which(vapply(comp@plots, plot_cell, NA))) {
+      b <- build_of(i)
+      plan <- .plan_solve(
+        b,
+        page = boxes[[i]],
+        collected = cells[[i]]$collected,
+        margin = margin[[i]],
+        provisional = TRUE
+      )
+      pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
+      room <- boxes[[i]] * 25.4 - c(pm[2] + pm[4], pm[1] + pm[3])
+      room <- c(w = room[1], h = room[2])
+      # (the cell's solve keeps long labels on one line before it drops)
+      if (.any_wrap(plan$lay$xwrap_mm) || .any_wrap(plan$lay$x2wrap_mm)) {
+        if (.panel_short(.panel_extent(plan$tracks, room)[["h"]])) {
+          plan <- .plan_solve(
+            b,
+            page = boxes[[i]],
+            collected = cells[[i]]$collected,
+            margin = margin[[i]],
+            provisional = TRUE,
+            wrap_x = FALSE
+          )
+        }
+      }
+      st <- list(
+        spec = plan$spec,
+        built = plan$built,
+        rt = plan$rt,
+        guides = plan$guides
+      )
+      steps <- Filter(
+        function(s) s$kind %in% before,
+        .plot_drop_steps(st, plan$flip, plan$polar)
+      )
+      tk <- plan$tracks
+      for (s in .solve_drops(
+        tk,
+        room,
+        steps,
+        c(col = "panel-col", row = "panel-row")
+      )) {
+        tk$mm[s$select(tk)] <- 0
+      }
+      if (.panel_short(.panel_extent(tk, room)[["h"]])) {
+        return(TRUE)
+      }
+    }
+    FALSE
+  }
+  # (the figure's bands, in the drop table's order: caption, subtitle, title)
+  for (kind in names(.DROP_TABLE)) {
+    if (!has(comp@labels[[kind]])) {
+      next
+    }
+    room <- box_mm[2] -
+      .comp_indep_band_mm(comp, figguides, side, rt0, place$trim)
+    if (room >= .PANEL_MIN_MM && !cells_short(kind)) {
+      next
+    }
+    labels <- comp@labels
+    labels[kind] <- list(NULL)
+    comp@labels <- labels
+    dropped <- c(dropped, .overrun_label(paste0("fig_", kind)))
   }
   .overrun_report(dropped)
-  comp
+  place$cells <- cells
+  list(comp = comp, place = place)
 }
 
 # Independent layout: an outer grid of null cells, each holding one sub-plot
@@ -863,14 +1015,18 @@ compose_annotation <- function(
   # Figure bands that leave the cells too little height go, caption first,
   # as an aligned composition's do (VP-197).
   if (!is.null(box_mm) && all(is.finite(box_mm))) {
-    comp <- .comp_indep_drop_bands(
+    dr <- .comp_indep_drop_bands(
       comp,
       figguides,
       side,
       rt0,
       box_mm,
-      place$trim
+      place %||% .comp_place(),
+      scope,
+      ctx
     )
+    comp <- dr$comp
+    place <- dr$place
   }
   lab <- comp@labels
   # A nested composition next to its parent's figure band drops its own
@@ -911,6 +1067,13 @@ compose_annotation <- function(
   # Before, a top / bottom legend touched the cells and a left / right one
   # sat a cell's whole plot margin away.
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
+  # (a collected legend beside the cells wraps into columns that fit the
+  # height of the cells' row, VP-265)
+  leg_avail_h <- if (!is.null(box_mm) && all(is.finite(box_mm))) {
+    .comp_indep_leg_avail_h(comp, figguides, side, rt0, trim, box_mm[2])
+  } else {
+    Inf
+  }
   leg_left <- length(figguides) && side == "left"
   leg_right <- length(figguides) && side == "right"
   # columns: margin, [left legend, gap], cells, [gap, right legend], margin.
@@ -921,13 +1084,13 @@ compose_annotation <- function(
   .tk_add(W, vellum::vl_unit(m[4], "mm"))
   leg_col <- leg_row <- NA_integer_
   if (leg_left) {
-    leg_col <- .tk_add(W, .legend_width(figguides, rt0))
+    leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
     .tk_add(W, gap)
   }
   cells_col <- .tk_add(W, vellum::vl_unit(1, "null"))
   if (leg_right) {
     .tk_add(W, gap)
-    leg_col <- .tk_add(W, .legend_width(figguides, rt0))
+    leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
   }
   .tk_add(W, vellum::vl_unit(m[2], "mm"))
   # rows: [margin, title, subtitle, top legend], cells, [bottom legend,
@@ -946,32 +1109,28 @@ compose_annotation <- function(
   )
   comp <- tr$comp
   place <- tr$place
-  if (top) {
-    .tk_add(H, vellum::vl_unit(m[1], "mm"))
+  # (the rows `.comp_indep_bands()` measures, which the drop step read)
+  bands <- .comp_indep_bands(comp, figguides, side, rt0, trim)
+  at <- function(rows) {
+    vapply(rows, function(u) .tk_add(H, u), 1L)
   }
-  band_row <- function(label, el, pad) {
-    if (has(label)) {
-      .tk_add(H, .track_h_band(rt0[[el]], label, pad, NA_real_))
-    } else {
-      NA_integer_
-    }
+  top_at <- at(bands$top)
+  cells_row <- .tk_add(H, vellum::vl_unit(1, "null"))
+  bottom_at <- at(bands$bottom)
+  row_of <- function(rows, nm) {
+    if (nm %in% names(rows)) rows[[nm]] else NA_integer_
   }
   glo <- list(
-    figtitle_row = band_row(lab$title, "plot.title", 2 * .PAD_MM),
-    figsubtitle_row = band_row(lab$subtitle, "plot.subtitle", .PAD_MM)
+    figtitle_row = row_of(top_at, "title"),
+    figsubtitle_row = row_of(top_at, "subtitle"),
+    figcaption_row = row_of(bottom_at, "caption")
   )
-  if (length(figguides) && side == "top") {
-    leg_row <- .tk_add(H, .legend_height(figguides, rt0))
-    .tk_add(H, gap)
-  }
-  cells_row <- .tk_add(H, vellum::vl_unit(1, "null"))
-  if (length(figguides) && side == "bottom") {
-    .tk_add(H, gap)
-    leg_row <- .tk_add(H, .legend_height(figguides, rt0))
-  }
-  glo$figcaption_row <- band_row(lab$caption, "plot.caption", .PAD_MM)
-  if (bottom) {
-    .tk_add(H, vellum::vl_unit(m[3], "mm"))
+  leg_row <- if (side == "top") {
+    row_of(top_at, "legend")
+  } else if (side == "bottom") {
+    row_of(bottom_at, "legend")
+  } else {
+    NA_integer_
   }
   widths <- .tk_units(W)
   heights <- .tk_units(H)
@@ -1043,6 +1202,7 @@ compose_annotation <- function(
       figguides,
       rt0,
       orient = "vertical",
+      avail_h = leg_avail_h,
       scope = scope
     )
   }
@@ -1209,7 +1369,21 @@ compose_annotation <- function(
       c(0, .comp_indep_band_mm(comp, guides, side, rt0, place$trim))
     if (length(guides) && side %in% c("left", "right")) {
       b[1] <- b[1] -
-        vellum::vl_convert(.legend_width(guides, rt0), "mm") -
+        vellum::vl_convert(
+          .legend_width(
+            guides,
+            rt0,
+            .comp_indep_leg_avail_h(
+              comp,
+              guides,
+              side,
+              rt0,
+              place$trim,
+              box_mm[2]
+            )
+          ),
+          "mm"
+        ) -
         (rt0[["panel.spacing"]] %||% 5)
     }
     .comp_cell_boxes(comp, pmax(b, 0), rt0)

@@ -442,7 +442,8 @@ animate <- function(
   # one warning for the rows every keyframe gives up (VP-197): the keyframes'
   # compile contexts share this collector
   overrun <- .ctx_overrun()
-  on.exit(.overrun_flush(overrun), add = TRUE)
+  ok <- FALSE
+  on.exit(.overrun_flush(overrun, ok), add = TRUE)
   env <- rlang::caller_env()
   pauses <- .anim_pauses(nframes, start_pause, end_pause, rewind)
   tr <- plot@transition
@@ -470,7 +471,7 @@ animate <- function(
   # A reveal is not a state tween: each frame is its own keyframe, compiled
   # from the rows revealed so far (see `.animate_reveal()`).
   if (identical(tr@kind, "reveal")) {
-    return(.anim_with_pauses(
+    out <- .anim_with_pauses(
       .animate_reveal(
         plot,
         pauses$core,
@@ -483,7 +484,9 @@ animate <- function(
       ),
       nframes,
       pauses
-    ))
+    )
+    ok <- TRUE
+    return(out)
   }
 
   # Enumerate the states and per-segment timing. `transition_states` gives equal
@@ -666,7 +669,9 @@ animate <- function(
     height = plot@height,
     dpi = plot@dpi
   )
-  .anim_with_pauses(a, nframes, pauses)
+  out <- .anim_with_pauses(a, nframes, pauses)
+  ok <- TRUE
+  out
 }
 
 # ---- pauses and rewind (VP-95) ----------------------------------------------

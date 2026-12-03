@@ -90,8 +90,8 @@ test_that("compositions without secondary axes keep their grid (VP-199)", {
   expect_length(g1$heights, length(g0$heights) + 2L)
   expect_length(g1$widths, length(g0$widths))
   # both cells share the row's secondary tracks: one merged pair
-  expect_identical(sum(g1$model$id == "axis-x2-labels"), 1L)
-  expect_identical(sum(g1$model$id == "axis-x2-title"), 1L)
+  expect_identical(sum(g1$model$id == "axis-x2-labels", na.rm = TRUE), 1L)
+  expect_identical(sum(g1$model$id == "axis-x2-title", na.rm = TRUE), 1L)
 })
 
 test_that("guide_axis() on the primary axis leaves the secondary one plain (VP-199)", {
@@ -276,7 +276,10 @@ test_that("a too-short composition first un-wraps secondary x labels (VP-199)", 
   expect_true(all(sec_wrapped(p)))
   p@height <- 2.8
   expect_no_warning(w <- sec_wrapped(p))
-  expect_length(w, 6L)
+  # (on one line the six labels collide on the narrow panel, so they thin
+  # like primary labels, VP-249)
+  expect_gte(length(w), 1L)
+  expect_lt(length(w), 6L)
   expect_false(any(w))
   expect_true(all(c("Tt", "Ss", "Cc") %in% sec_text(p)))
 })

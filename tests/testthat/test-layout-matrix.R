@@ -65,7 +65,11 @@ lm_extra_comps <- c(
   "mark_in_cell",
   "inset_shared_cond",
   "nested_compile",
-  "facet_mismatch"
+  "facet_mismatch",
+  "legend_columns",
+  "legend_columns_indep",
+  "weighted_rows",
+  "thin_neighbour"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -225,7 +229,17 @@ lm_extra <- lapply(
     list(sec = "both", container = "as_mark"),
     # R-19 (b): a composition that falls back only because its cells' panel
     # counts differ (a two-column facet over a one-panel plot in a column)
-    list(container = "facet_mismatch", facet = "wrap")
+    list(container = "facet_mismatch", facet = "wrap"),
+    # R-20: a collected legend of three guides that wraps into columns
+    # fitting the rows it spans, between the figure's title and caption
+    # (VP-265; aligned and independent); an aligned column whose rows take
+    # unequal heights, on a page short enough to drop (the solve reads the
+    # smallest panel); long labels kept on one line in side-by-side cells,
+    # which thin inside the room beside their cell (VP-237, VP-258)
+    list(container = "legend_columns", page = "h3"),
+    list(container = "legend_columns_indep", page = "h3"),
+    list(container = "weighted_rows", titles = "titles", page = "h2.8"),
+    list(container = "thin_neighbour", page = "h2.2")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -307,49 +321,23 @@ lm_labels <- function(case) {
 # tables now carry the lint scales of each cell and inset (VP-254). Case 95
 # falls back only because its cells' panel counts differ.
 #
-# NEW-2 was found while building this matrix and is not on the board yet
-# (see the R-15 PR):
-# * NEW-2: in a nested composition whose inner compositions are aligned,
-#   cells with a secondary x axis and long labels neither wrap nor thin
-#   them: the labels overprint in every cell.
+# R-20 (the one layout solve, R/layout-solve.R) fixed every item still
+# listed here. VP-239: a plot (a lone plot, a cell, an inset, a plot drawn
+# as a mark, an aligned composition's cells) too narrow for its panels
+# leaves out its secondary y axis, y-axis title, y tick labels and then its
+# legends beside the panels, and one too short its legends above or below
+# them after its x tick labels (the narrow and short cases with those rows,
+# among them 03, 04, 05, 06, 13, 23, 24, 28, 30, 34, 44, 45, 53, 76).
+# VP-240: an independent composition drops its figure bands before its
+# cells' rows, as an aligned one does (74, 76). VP-237, VP-249 and NEW-2
+# (VP-258): thinned labels keep inside their panel or cell, secondary axes
+# thin, and long labels the layout keeps on one line thin rather than
+# overprint (ink only). VP-267: the overrun warnings name the inset, plot
+# drawn as a mark or sparkline that dropped rows (the inset and as_mark
+# cases). VP-268: an incomplete facet_wrap column draws its axis under its
+# last panel (ink only).
 lm_known <- function(case) {
-  # the nested container's inner compositions are aligned when its cells are
-  inner_aligned <- case$container == "nested" &&
-    case$facet == "none" &&
-    case$coord %in% c("cartesian", "flip") &&
-    case$inset == "none"
-  indep <- case$container %in%
-    c("fallback", "indep", "nested") &&
-    !lm_fallback_aligns(case)
-  squeezed <- case$page %in% c("short", "mid") || startsWith(case$page, "h")
-  long <- case$xlab %in% c("long", "xlong")
-  # cells an aligned composition lays out (a lone plot, an independent
-  # composition's cells, insets, plots drawn as marks and sparklines solve
-  # their width and legends on their own box since R-20)
-  aligned <- case$container %in%
-    c("hconcat", "vconcat") ||
-    lm_fallback_aligns(case) ||
-    inner_aligned
-  ids <- c(
-    "VP-237: thinned x labels collide with neighbouring panels or cells" = long &&
-      (case$facet != "none" ||
-        case$container %in% c("hconcat", "fallback", "indep", "nested")),
-    "VP-239: a too-narrow page is not handled" = case$page == "narrow" &&
-      aligned,
-    "VP-239: a bottom legend is never dropped on a short page" = squeezed &&
-      case$legend == "bottom" &&
-      aligned,
-    "VP-240: the independent layout drops cell rows before the figure title" = indep &&
-      squeezed,
-    "VP-249: secondary x labels never thin" = lm_sec(case) %in%
-      c("x", "both") &&
-      long,
-
-    "NEW-2: long labels overprint in nested aligned cells with a secondary x axis" = inner_aligned &&
-      lm_sec(case) %in% c("x", "both") &&
-      long
-  )
-  names(ids)[ids]
+  character()
 }
 
 # Does the fallback container align? Its first cell, faceted (two panel rows,
@@ -536,12 +524,58 @@ lm_build <- function(case) {
   obj
 }
 
+# The containers R-20 added (see `lm_extra`), or NULL for another.
+lm_r20_container <- function(case) {
+  keys <- function(i, n = 5) {
+    d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
+    vplot(d) |> mark_point(x = x, y = y, color = f)
+  }
+  titled <- function(x) {
+    compose_annotation(
+      x,
+      title = "Figure title",
+      subtitle = "A subtitle",
+      caption = "cap"
+    )
+  }
+  kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
+  bars <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:8)) |>
+    mark_bar(x = k, y = v)
+  switch(
+    case$container,
+    legend_columns = titled(hconcat(
+      keys(1),
+      keys(2),
+      keys(3),
+      guides = "collect"
+    )),
+    legend_columns_indep = titled(concat(
+      keys(1),
+      keys(2),
+      keys(3),
+      design = list(area(1, 1), area(1, 2), area(2, 1, 2, 2)),
+      guides = "collect"
+    )),
+    weighted_rows = titled(vconcat(
+      lm_plot(case, cell = FALSE) |> labs(title = "Cell title"),
+      lm_plot(case, x = "hp", y = "qsec", cell = FALSE),
+      heights = c(1, 3)
+    )),
+    thin_neighbour = hconcat(bars, bars, bars),
+    NULL
+  )
+}
+
 lm_container <- function(case, p) {
   if (case$container == "single") {
     return(p)
   }
   if (case$container == "vtable") {
     return(lm_table())
+  }
+  r20 <- lm_r20_container(case)
+  if (!is.null(r20)) {
+    return(r20)
   }
   if (case$container == "mark_in_cell") {
     host <- function(x) {
@@ -784,6 +818,11 @@ lm_variant <- function() {
   if (os == "darwin") "darwin"
 }
 
+# Normal-page cases whose small boxes drop rows that depend on the fonts
+# (case 11: an inset over a small independent cell, whose y tick labels
+# thin away on some systems), kept per system like the squeezed pages.
+lm_per_system <- "case 11"
+
 lm_all <- c(
   lapply(seq_len(nrow(lm_cases)), function(i) as.list(lm_cases[i, ])),
   lm_extra
@@ -799,7 +838,7 @@ for (i in seq_along(lm_all)) {
         skip_if_not_installed("sf")
       }
       variant <- NULL
-      if (case$page != "normal") {
+      if (case$page != "normal" || id %in% lm_per_system) {
         # which rows a squeezed page drops depends on the text heights, so
         # these snapshots are kept per system
         variant <- lm_variant()

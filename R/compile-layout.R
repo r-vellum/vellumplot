@@ -839,6 +839,11 @@ NULL
   # The mm width each panel column is left with once the fixed flanking
   # columns are taken (NA when the page width is unknown or a track does not
   # resolve to mm, e.g. an aspect-locked panel).
+  # A right marginal takes its weight's share of the null width beside the
+  # panel, and a gap: the panel column gets `1 / panel_share` of what is left
+  # (VP-266).
+  marg_gap_mm <- if (has_right) vellum::vl_convert(gap, "mm") else 0
+  panel_share <- C + if (has_right) marginal@size else 0
   per_panel_mm <- NA_real_
   if (is.finite(band_w) && !respect && !polar) {
     leg_w <- lapply(
@@ -860,7 +865,7 @@ NULL
       numeric(1)
     ))
     gaps_mm <- vellum::vl_convert(gap, "mm") * (C - 1L)
-    per_panel_mm <- (band_w - side_mm - gaps_mm) / C
+    per_panel_mm <- (band_w - side_mm - gaps_mm - marg_gap_mm) / panel_share
   }
   # Long wrap / column strip labels wrap to the panel width (VP-177), and the
   # strip track grows to the lines they take. Only when the panel width is
@@ -938,14 +943,7 @@ NULL
   xwrap_mm <- NA_real_
   can_wrap_x <- wrap_x &&
     is.finite(band_w) &&
-    xrot == 0 &&
-    xdodge == 1L &&
-    !respect &&
-    !polar &&
-    is.null(marginal) &&
-    !free_x &&
-    length(hsc$breaks) > 0L &&
-    !.is_blank(rt[["axis.text.x"]])
+    .x_wrap_allowed(hsc, rt, xrot, xdodge, respect, polar, free_x)
   natural_x <- x_widths <- NULL
   # Once the labels wrap at one panel width they keep wrapping while the end
   # spacers are solved (a wider spacer narrows the panel and makes the labels
@@ -999,12 +997,7 @@ NULL
   can_wrap_x2 <- wrap_x &&
     has_x_sec &&
     is.finite(band_w) &&
-    .el_rot(rt[["axis.text.x"]]) == 0 &&
-    !respect &&
-    !polar &&
-    is.null(marginal) &&
-    length(x_sec$breaks) > 0L &&
-    !.is_blank(rt[["axis.text.x"]])
+    .x_wrap_allowed(x_sec, rt, .el_rot(rt[["axis.text.x"]]), 1L, respect, polar)
   natural_x2 <- x2_widths <- NULL
   x2_wrap <- function(per_mm) {
     if (!can_wrap_x2 || !isTRUE(per_mm > 0)) {
@@ -1237,7 +1230,7 @@ NULL
     # (and with it the x label row and the end labels' reach) follows it.
     # (refreshed for a zero spacer too: the shrink step can return to it)
     refresh_x <- function(s) {
-      per_mm <- per_panel_mm - (s[["l"]] + s[["r"]]) / C
+      per_mm <- per_panel_mm - (s[["l"]] + s[["r"]]) / panel_share
       if (can_wrap_x) {
         xwrap_mm <<- x_wrap(per_mm)
         xl <<- x_track(xwrap_mm)
@@ -1292,7 +1285,7 @@ NULL
       panel_legends_squeeze <- panel_legends_squeeze ||
         (any(is.finite(pleg_w)) &&
           isTRUE(
-            per_panel_mm - (spacer[["l"]] + spacer[["r"]]) / C <
+            per_panel_mm - (spacer[["l"]] + spacer[["r"]]) / panel_share <
               .PANEL_LEGEND_MIN_MM
           ))
     }
@@ -1315,7 +1308,7 @@ NULL
     panel_legends_squeeze <- panel_legends_squeeze ||
       isTRUE(ph < .PANEL_LEGEND_MIN_MM)
   }
-  x_keep <- y_keep <- x_keep_panels <- y_keep_panels <- NULL
+  keeps <- list()
   if (!polar) {
     # The panel's extent on the page even when the fixed tracks overrun it
     # (0 then: the panel is squeezed away), for thinning the labels of a
@@ -1334,42 +1327,16 @@ NULL
       w = .null_weight(panel_w) * max(short[["w"]], 0),
       h = .null_weight(panel_h) * max(short[["h"]], 0)
     )
-    # (wrapped x labels are left as wrapped: a word wider than its budget
-    # can still touch its neighbour, and thinning does not look at them)
-    if (.any_wrap(xwrap_mm)) {
-      short[["w"]] <- NA_real_
-    }
-    keep_x <- function(sc) {
-      .axis_keep(
-        sc,
-        rt[["axis.text.x"]],
-        xrot,
-        pmm[["w"]],
-        "x",
-        short[["w"]]
-      )
-    }
-    keep_y <- function(sc) {
-      .axis_keep(
-        sc,
-        rt[["axis.text.y"]],
-        yrot,
-        pmm[["h"]],
-        "y",
-        short[["h"]]
-      )
-    }
-    panel_hv <- function(p) .hv_roles(p$x_sc, p$y_sc, flip)
-    if (free_x) {
-      x_keep_panels <- lapply(built$panels, function(p) keep_x(panel_hv(p)$h))
-    } else {
-      x_keep <- keep_x(hsc)
-    }
-    if (free_y) {
-      y_keep_panels <- lapply(built$panels, function(p) keep_y(panel_hv(p)$v))
-    } else {
-      y_keep <- keep_y(vsc)
-    }
+    keeps <- .panel_keeps(
+      built,
+      flip,
+      rt,
+      pmm,
+      short,
+      xrot,
+      yrot,
+      wrapped = c(x = .any_wrap(xwrap_mm), x2 = .any_wrap(x2wrap_mm))
+    )
   }
 
   out <- list(
@@ -1429,10 +1396,12 @@ NULL
     xwrap_mm = xwrap_mm,
     x2wrap_mm = x2wrap_mm,
     strip_wrap_mm = strip_wrap_mm,
-    x_keep = x_keep,
-    y_keep = y_keep,
-    x_keep_panels = x_keep_panels,
-    y_keep_panels = y_keep_panels,
+    x_keep = keeps[["x_keep"]],
+    y_keep = keeps[["y_keep"]],
+    x_keep_panels = keeps$x_keep_panels,
+    y_keep_panels = keeps$y_keep_panels,
+    x2_keep = keeps$x2_keep,
+    y2_keep = keeps$y2_keep,
     respect = respect,
     # the end-tick overhang spacer tracks (mm per side, 0 for none), which
     # the plan's track model names (`.plan_tracks()`)
@@ -2070,8 +2039,24 @@ NULL
 # keeps none. A y label's room is its glyphs' height, not its line box. An
 # ordinary dense axis (its labels needing up to four times the panel) is
 # drawn as before, and so is a lone label, and labels the guide staggers
-# (`n.dodge`) or turns (`angle`): the user arranged those.
-.axis_keep <- function(sc, el, rot, panel_mm, axis, short_mm = NA_real_) {
+# (`n.dodge`) or turns (`angle`): the user arranged those. Thinned labels
+# keep inside `room` (mm beyond the panel's low and high edge: half the
+# spacing to a neighbouring panel or cell, `Inf` at the figure's edge, where
+# the end-tick spacer holds them): an end label reaching past it is left out
+# (VP-237). `collide = TRUE` (long x labels that collide and would wrap, but
+# the layout keeps them on one line: too tall to wrap, or a box too short,
+# `.x_labels_collide()`) thins them by the overlap rule however dense they
+# are, rather than overprint them (VP-258).
+.axis_keep <- function(
+  sc,
+  el,
+  rot,
+  panel_mm,
+  axis,
+  short_mm = NA_real_,
+  room = c(Inf, Inf),
+  collide = FALSE
+) {
   g <- .axis_guide_of(sc)
   check <- isTRUE(g$check.overlap) && is.finite(panel_mm)
   short <- !check && isTRUE(is.finite(short_mm))
@@ -2109,14 +2094,14 @@ NULL
     panel_mm <- max(short_mm, 0)
     # (cheap bound first: every label as large as the largest probe)
     probe <- max(vapply(.axis_probe(sc$labels, el), extent, numeric(1)))
-    if (n * probe * .THIN_SHARE <= panel_mm) {
+    if (!collide && n * probe * .THIN_SHARE <= panel_mm) {
       return(NULL)
     }
   }
   size <- vapply(seq_len(n), function(i) extent(sc$labels[i]), numeric(1))
   row <- (seq_len(n) - 1L) %% nd
   if (short) {
-    if (sum(size) * .THIN_SHARE <= panel_mm) {
+    if (!collide && sum(size) * .THIN_SHARE <= panel_mm) {
       return(NULL)
     }
     if (panel_mm < max(size) / 2) {
@@ -2125,6 +2110,13 @@ NULL
   }
   dom <- range(sc$domain)
   centre <- (as.numeric(b) - dom[1]) / diff(dom) * panel_mm
+  if (short && rot == 0) {
+    # thinned labels stay inside the room beside the panel: one that would
+    # reach into a neighbouring panel or cell is not kept (VP-237)
+    out <- centre - size / 2 < -room[1] - 1e-9 |
+      centre + size / 2 > panel_mm + room[2] + 1e-9
+    centre[out] <- NA_real_
+  }
   keep <- rep(FALSE, n)
   for (r in unique(row)) {
     i <- which(row == r)

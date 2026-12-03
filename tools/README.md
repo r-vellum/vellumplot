@@ -4,10 +4,22 @@ Nothing here ships with the package (`tools/` is in `.Rbuildignore`).
 
 ## Layout safety net
 
-A change to layout or composition code (the R-16 to R-20 refactor, or any
-fix in `seam.R`, `compile-layout.R`, `compile-composition.R`, `concat.R`,
-`table.R`) has two checks. Both must come out unchanged, except for the cases
+A change to layout or composition code (any fix in `layout-solve.R`,
+`plot-plan.R`, `seam.R`, `compile-layout.R`, `compile-composition.R`,
+`concat.R`, `table.R`) has two checks. Both must come out unchanged, except for the cases
 the change sets out to fix.
+
+The layout code these nets guard, as the refactor (R-16 to R-20) left it:
+every plot is planned once (`R/plot-plan.R`: `.plan_build()` builds it,
+`.plan_solve()` lays it out on its box) and then drawn from the plan
+(`.draw_planned()`). The layout decisions are made in one place,
+`R/layout-solve.R`, in one documented order (x-label wrap, end-tick
+spacers, overrun drops in the order of `.DROP_TABLE`, tick thinning), for a
+lone plot, an inset, a plot drawn as a mark, a table sparkline, an
+independent composition's cells and figure bands, and an aligned
+composition's merged grid (`R/compile-composition.R`, `.comp_solve()`).
+Scopes (`R/scope.R`) name what is drawn; the compile and plot contexts
+(`R/context.R`) carry what one compile shares.
 
 ### 1. The combination matrix: `tests/testthat/test-layout-matrix.R`
 
@@ -22,7 +34,7 @@ generated pairwise design over twelve factors gives 62 cases:
   long labels, page size (normal, mid, short, narrow), titles and tags,
   interactivity, animation
 
-32 more cases pin the messages of combinations the package rejects (a
+36 more cases pin the messages of combinations the package rejects (a
 secondary axis on a map among them), pages
 that drop part of the drop list (so its order shows), a binding x-label
 wrap cap, the NEW-2 composition, a collected legend the composition's theme
@@ -30,7 +42,10 @@ puts at the bottom (aligned and independent), a keyed inset on cell 2, a
 keyed plot drawn as a mark in each cell of an aligned composition, an
 inset sharing a condition tag with the cells, a cell whose scale
 labeller compiles another plot (a nested compile), and a lone plot that
-keeps its title, subtitle and caption. The pairwise cases that pair a
+keeps its title, subtitle and caption, and four R-20 cases: a collected
+legend that wraps into columns between a figure's title and caption
+(aligned and independent), an aligned column with unequal row heights on a
+short page, and long labels that thin beside neighbouring cells. The pairwise cases that pair a
 secondary axis with `coord_sf()` draw the map without one (a map rejects
 it, VP-259) and say so in their snapshot; seven extra cases put back the
 secondary-axis pairs only they covered. Each case is rendered
@@ -45,7 +60,9 @@ once and gets two snapshots:
   range, grid; per key prefix, how many elements carry each meta column;
   the condition tags); the lint scales; and every warning or error. None of it is a pixel
   position, a tick break or a tick label, which follow from the fonts.
-  Normal-page cases share `_snaps/layout-matrix.md` on every system.
+  Normal-page cases share `_snaps/layout-matrix.md` on every system
+  (except those listed in `lm_per_system`, whose small boxes drop rows the
+  fonts decide).
 * Which rows a squeezed page drops depends on text heights, so the cases on
   a mid, short or narrow page keep one structure snapshot per system:
   `_snaps/darwin/` from a local macOS run and `_snaps/ci-linux/` from the
@@ -66,7 +83,8 @@ once and gets two snapshots:
 
 A case whose output is wrong today keeps that output; its snapshot starts
 with `known wrong:` lines naming the board item (`lm_known()` in the test
-file). When a stage fixes such an item, the cases naming it are the only
+file; empty since the layout refactor R-16 to R-20 fixed every item it
+listed). When a change fixes such an item, the cases naming it are the only
 ones whose snapshots should change. Review the diff with
 `testthat::snapshot_review("layout-matrix")`; never accept a change you
 cannot explain.
@@ -132,8 +150,7 @@ Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
 also installs each mutant and diffs its corpus render against a render of
 the unmutated package. Every slip must fail a structure snapshot, except a
 pure layout constant (M17), which must fail the ink or the corpus, and a
-slip in a track model that no output shows yet (R03: R-20's solver will
-read it), which must fail the unit tests of the plot plan and of the
+slip in a track model that no output shows (R03), which must fail the unit tests of the plot plan and of the
 compositions' merged track models the script also runs
 (`test-plot-plan.R`, `test-compose-plans.R`, its `unit` column). Only the
 slips listed in the script's `unit_only` may be caught by those tests

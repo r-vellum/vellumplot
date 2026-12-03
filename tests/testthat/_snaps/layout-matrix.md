@@ -28,10 +28,9 @@
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the inset larger to keep them.
+      i Make the plot (or its composition cell) taller, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -40,8 +39,6 @@
           cell-1-panel-2-1 {layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-2
           cell-1-axis-y-5
-          cell-1-axis-x-3
-          cell-1-axis-x-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
@@ -60,8 +57,6 @@
           cell-2-panel-2-1 {layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
           cell-2-axis-y-2
           cell-2-axis-y-5
-          cell-2-axis-x-3
-          cell-2-axis-x-5
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
@@ -135,28 +130,23 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-249: secondary x labels never thin
+      warning: Not enough height for the panels: left out the cell secondary x axes and cell x tick labels.
+      i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
           cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
           cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
-          cell-1-axis-y-4
-          cell-1-axis-y-7
-          cell-1-axis-x-3
-          cell-1-axis-x-5
-          cell-1-axis-y2-4
-          cell-1-axis-y2-7
-          cell-1-axis-x2-3
-          cell-1-axis-x2-5
+          cell-1-axis-y-2
+          cell-1-axis-y-5
+          cell-1-axis-y2-2
+          cell-1-axis-y2-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
-          cell-1-axis-title-x2
           cell-1-legend
       cell-2-plot
         cell-2-plot-background
@@ -177,7 +167,6 @@
       text cell-1-strip-2-1: 5
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
-      text cell-1-axis-title-x2: twice
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
@@ -209,117 +198,6 @@
       meta cell-2: legend=32 join=32
       meta legend:color: legend_for=6 tooltip=6
       lint scales: cell-1 color(3); cell-2 color(3)
-
-# case 11: container=indep facet=grid legend=none sec=x coord=fixed marginal=none inset=plot xlab=long page=normal titles=tags interact=tooltip anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=indep facet=grid legend=none sec=x coord=fixed marginal=none inset=plot xlab=long page=normal titles=tags interact=tooltip anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-249: secondary x labels never thin
-      warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels.
-      ! The panels still have almost no room.
-      i Make the inset larger to keep them.
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3
-          cell-1-panel-2-1
-          cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
-          cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
-          cell-1-axis-y-4
-          cell-1-axis-y-6
-          cell-1-axis-x-3
-          cell-1-axis-x-5
-          cell-1-axis-x-7
-          cell-1-axis-x2-3
-          cell-1-axis-x2-5
-          cell-1-axis-x2-7
-          cell-1-strip-col-1
-          cell-1-strip-col-2
-          cell-1-strip-col-3
-          cell-1-strip-row-1
-          cell-1-strip-row-2
-          cell-1-axis-title-y
-          cell-1-axis-title-x
-          cell-1-axis-title-x2
-          cell-1-inset-1
-            cell-1-inset-1-plot
-              cell-1-inset-1-plot-background
-              cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g11}
-                cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-x
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g12, layer-1-point-g13, layer-1-point-g14}
-          cell-2-axis-y-3
-          cell-2-axis-x-3
-          cell-2-axis-x2-3
-          cell-2-axis-title-y
-          cell-2-axis-title-x
-          cell-2-axis-title-x2
-      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
-      text <root>: A | B
-      text cell-1-strip-col-1: 3
-      text cell-1-strip-col-2: 4
-      text cell-1-strip-col-3: 5
-      text cell-1-strip-row-1: 0
-      text cell-1-strip-row-2: 1
-      text cell-1-axis-title-y: mpg
-      text cell-1-axis-title-x: wt
-      text cell-1-axis-title-x2: twice
-      text cell-1-inset-1-axis-title-x: mpg
-      text cell-2-axis-title-y: qsec
-      text cell-2-axis-title-x: hp
-      text cell-2-axis-title-x2: twice
-      key cell-1:p1-1:l1 (15)
-      key cell-1:p1-2:l1 (4)
-      key cell-1:p2-2:l1 (8)
-      key cell-1:p2-3:l1 (5)
-      key cell-2:p1-1:l1 (32)
-      model cell-1-plot-background (no meta)
-      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-panel-1-2 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-panel-1-3 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-panel-2-2 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-panel-2-3 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-strip-col-1 (no meta)
-      model cell-1-strip-col-2 (no meta)
-      model cell-1-strip-col-3 (no meta)
-      model cell-1-strip-row-1 (no meta)
-      model cell-1-strip-row-2 (no meta)
-      model cell-1-inset-1-plot-background (no meta)
-      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
-        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
-      model cell-2-plot-background (no meta)
-      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
-        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      meta cell-1:p1-1:l1: tooltip=15 legend=15 join=15
-      meta cell-1:p1-2:l1: tooltip=4 legend=4 join=4
-      meta cell-1:p2-2:l1: tooltip=8 legend=8 join=8
-      meta cell-1:p2-3:l1: tooltip=5 legend=5 join=5
-      meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
-      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
 
 # case 15: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
 
@@ -355,7 +233,6 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=wrap legend=right sec=none coord=polar marginal=none inset=none xlab=long page=normal titles=none interact=selection anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       plot
         plot-background
         panel-area
@@ -890,7 +767,6 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
@@ -1545,9 +1421,6 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=right sec=x coord=cartesian marginal=none inset=none xlab=long page=normal titles=none interact=none anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-249: secondary x labels never thin
-      known wrong: NEW-2: long labels overprint in nested aligned cells with a secondary x axis
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
       cell-1-axis-y-6
       cell-1-axis-x-3

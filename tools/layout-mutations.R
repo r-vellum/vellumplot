@@ -103,8 +103,8 @@ apply_mut <- function(dir, files, expr) {
 }
 
 # The matrix, and the unit tests of the plot plan and of the compositions'
-# merged track models (`unit`): a slip in a track model that today's output
-# does not show (R-20's solver will read it) fails those.
+# merged track models (`unit`): a slip in a track model that the output does
+# not show fails those.
 test_code <- function(dir) {
   sprintf(
     'r <- as.data.frame(devtools::test(%s, filter = "layout-matrix|plot-plan|compose-plans", reporter = "silent", stop_on_failure = FALSE))
@@ -218,8 +218,7 @@ cat("\n")
 options(width = 200)
 print(out, row.names = FALSE, right = FALSE)
 # A unit test alone catches only the slips listed here: slips in a track model
-# that no output shows yet (R-20's solver will read it). Any other slip must
-# show in the output.
+# that no output shows. Any other slip must show in the output.
 unit_only <- c("R03")
 missed <- out$id[
   !is.na(out$structure) &

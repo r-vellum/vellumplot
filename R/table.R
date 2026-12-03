@@ -283,7 +283,8 @@ vtable <- function(
   old_ctx <- .ctx_bind(ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   # the rows its sparklines drop, planned on their cells: one warning
-  on.exit(.overrun_flush(ctx$overrun), add = TRUE)
+  ok <- FALSE
+  on.exit(.overrun_flush(ctx$overrun, ok), add = TRUE)
   # Each sparkline is drawn as its own cell ("cell-<k>", numbered in row-major
   # order), so its panel, axis and frame viewports are unique across the table
   # (VP-220); before, every sparkline was a "panel-1-1".
@@ -385,6 +386,7 @@ vtable <- function(
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
   # each sparkline's trained-scale summary, for the grammar lint rules (VP-254)
   attr(scene, "vellumplot_lint_cells") <- .lint_cells(ctx)
+  ok <- TRUE
   scene
 }
 
