@@ -211,3 +211,31 @@ test_that("a summary with no mappable row draws nothing (VP-208)", {
     expect_identical(r$stat_dropped, 1:2)
   }
 })
+
+test_that("a horizontal bar's stat gets the axis transforms swapped (VP-208)", {
+  seen <- list()
+  local_mocked_bindings(
+    .apply_stat_xy = function(L, trans = NULL, warn = TRUE) {
+      seen[[length(seen) + 1L]] <<- trans
+      L
+    }
+  )
+  tr <- list(x = "x-trans", y = "y-trans")
+  d <- data.frame(g = c("a", "b", "b"))
+  # categories on y: the stat reads the layer as vertical, so the y scale's
+  # transform is the one it finds under `x`
+  h <- .resolve_layer((vplot(d) |> mark_bar(y = g))@layers[[1]], d)
+  .apply_stat(h, trans = tr)
+  expect_identical(seen[[1]], list(x = "y-trans", y = "x-trans"))
+  v <- .resolve_layer((vplot(d) |> mark_bar(x = g))@layers[[1]], d)
+  .apply_stat(v, trans = tr)
+  expect_identical(seen[[2]], tr)
+})
+
+test_that("horizontal count bars draw on a log count axis (VP-208)", {
+  d <- data.frame(g = rep(c("a", "b", "c"), c(1, 10, 100)))
+  p <- vplot(d) |> mark_bar(y = g) |> scale_x_log10()
+  r <- .resolve_layers(p)[[1]]$values
+  expect_equal(sort(r$x), c(1, 10, 100))
+  expect_no_error(vellum::as_vellum_scene(p))
+})
