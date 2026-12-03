@@ -363,7 +363,8 @@ NULL
   "guide",
   "expand",
   "drop",
-  "oob"
+  "oob",
+  "show_limits"
 )
 
 # A rich label cannot be serialized: one message for labs(), scale names,

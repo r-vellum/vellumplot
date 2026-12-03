@@ -22,7 +22,7 @@ scale_color_hue(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -37,7 +37,7 @@ scale_colour_hue(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -52,7 +52,7 @@ scale_fill_hue(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -64,7 +64,7 @@ scale_color_grey(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -76,7 +76,7 @@ scale_colour_grey(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -88,7 +88,7 @@ scale_fill_grey(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -99,7 +99,7 @@ scale_color_ordinal(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -110,7 +110,7 @@ scale_colour_ordinal(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -121,7 +121,7 @@ scale_fill_ordinal(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -141,7 +141,9 @@ scale_fill_ordinal(
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
 \item{breaks, labels}{The levels the legend shows and their labels (one per
-shown level, a vector named by level, or a function), or \code{NULL}.}
+shown level, a vector named by level, or a function). \code{breaks = NULL}
+shows every level; \code{labels = waiver()} (the default) labels each key with
+its level and \code{labels = NULL} leaves the keys unlabelled.}
 
 \item{limits}{The levels the scale covers, or \code{NULL} for those in the data.}
 

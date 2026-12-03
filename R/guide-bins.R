@@ -18,8 +18,9 @@ NULL
 #' legend.
 #'
 #' @param title The legend title, or `NULL` to keep the scale's.
-#' @param show.limits Also label the outer limits of the first and last bins
-#'   (default `FALSE`: only the boundaries between bins are labelled).
+#' @param show.limits Also label the outer limits of the first and last bins.
+#'   `NULL` (default) follows the scale's `show.limits` (default `FALSE`: only
+#'   the boundaries between bins are labelled).
 #' @param reverse Reverse the order of the keys.
 #' @param axis Draw the axis line and ticks beside the keys (default `TRUE`).
 #' @inheritParams guides
@@ -40,7 +41,7 @@ NULL
 #' @export
 guide_bins <- function(
   title = NULL,
-  show.limits = FALSE,
+  show.limits = NULL,
   reverse = FALSE,
   axis = TRUE,
   position = NULL
@@ -48,20 +49,22 @@ guide_bins <- function(
   if (.ggplot2_asks()) {
     return(.ggplot2_own("guide_bins"))
   }
-  for (nm in c("show.limits", "reverse", "axis")) {
+  .check_show_limits(show.limits, null_ok = TRUE)
+  for (nm in c("reverse", "axis")) {
     v <- get(nm)
     if (!.is_flag(v)) {
       cli::cli_abort("{.arg {nm}} must be {.code TRUE} or {.code FALSE}.")
     }
   }
-  list(
+  g <- list(
     kind = "bins",
     title = title,
-    show.limits = show.limits,
     reverse = reverse,
     axis = axis,
     position = .check_guide_position(position)
   )
+  g$show.limits <- show.limits
+  g
 }
 
 # Apply `guide_bins()` to a trained legend scale: flag it `bins` and record the
@@ -93,7 +96,7 @@ guide_bins <- function(
     bins = TRUE,
     bin_breaks = brks,
     bin_labels = labs,
-    bins_limits = isTRUE(guide$show.limits),
+    bins_limits = isTRUE(guide$show.limits %||% trained$show_limits),
     bins_axis = !isFALSE(guide$axis)
   )
 }

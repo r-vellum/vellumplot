@@ -18,7 +18,7 @@ scale_x_continuous(
   limits = NULL,
   trans = "identity",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   expand = NULL,
   sec.axis = NULL,
@@ -31,7 +31,7 @@ scale_y_continuous(
   limits = NULL,
   trans = "identity",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   expand = NULL,
   sec.axis = NULL,
@@ -56,7 +56,7 @@ scale_x_discrete(
   limits = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   drop = TRUE,
   guide = NULL
 )
@@ -66,7 +66,7 @@ scale_y_discrete(
   limits = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   drop = TRUE,
   guide = NULL
 )
@@ -85,8 +85,10 @@ trains from the data.}
 so signed data and zero/negatives read on one axis), \code{"reverse"}, or a
 \code{\link[scales:transform_log10]{scales::transform_log10()}}-style transform object.}
 
-\item{breaks, labels}{Explicit break positions (data units) and their labels,
-or \code{NULL} to compute them. \code{labels} is a character vector (one per break)
+\item{breaks, labels}{Explicit break positions (data units) and their labels.
+\code{breaks = NULL} computes the breaks. \code{labels = waiver()} (the default)
+computes the labels and \code{labels = NULL} hides them, keeping the ticks, as
+in ggplot2. Otherwise \code{labels} is a character vector (one per break)
 or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}}, which is given
 the break values and returns one label each. On a discrete scale \code{breaks}
 is the levels that get a tick, and \code{labels} a character vector (one per

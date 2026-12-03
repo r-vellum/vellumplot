@@ -180,11 +180,11 @@ test_that("a faceted cell keeps its secondary axis (VP-199)", {
 test_that("an aligned cell rejects a secondary axis a single plot rejects (VP-199)", {
   expect_error(
     sec_text(hconcat(sec_x() |> coord_flip(), sec_plain())),
-    "only supported with the default Cartesian"
+    "not supported with"
   )
   expect_error(
     sec_text(hconcat(sec_x() |> coord_trans(x = "log10"), sec_plain())),
-    "only supported with the default Cartesian"
+    "not supported with"
   )
   expect_error(
     sec_text(hconcat(sec_x() |> add_marginal(), sec_plain())),

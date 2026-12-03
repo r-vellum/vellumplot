@@ -24,6 +24,11 @@ NULL
 #' @param ticks Draw the break ticks on the colour bar? (Default `TRUE` for
 #'   `guide_colourbar()`, `FALSE` for the segmented `guide_coloursteps()`.)
 #' @param ticks.colour Colour of the break ticks (default `"white"`).
+#' @param show.limits For `guide_coloursteps()`, label the outer ends of the
+#'   bar (`TRUE`) or only the boundaries between steps (`FALSE`). `NULL`
+#'   (default) follows the scale: computed classes label their outer
+#'   boundaries, explicit `breaks` only themselves unless the scale has
+#'   `show.limits = TRUE`.
 #' @param label.position Which side of a **vertical** colour bar the labels sit,
 #'   `"right"` (default) or `"left"`.
 #' @param n.breaks Roughly how many ticks (and labels) to put on a **continuous**
@@ -200,12 +205,14 @@ guide_coloursteps <- function(
   ticks.colour = "white",
   label.position = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  show.limits = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("guide_coloursteps"))
   }
-  .guide_bar(
+  .check_show_limits(show.limits, null_ok = TRUE)
+  g <- .guide_bar(
     "coloursteps",
     title,
     barwidth,
@@ -216,6 +223,8 @@ guide_coloursteps <- function(
     reverse,
     position = position
   )
+  g$show.limits <- show.limits
+  g
 }
 
 #' @rdname guides
@@ -630,7 +639,8 @@ guide_axis_logticks <- function(
             rev(trained$bin_labels)
           } else {
             trained$bin_labels
-          }
+          },
+          bin_shown = .steps_bin_shown(trained, guide)
         )
       }
     }
@@ -638,6 +648,18 @@ guide_axis_logticks <- function(
   # `.reverse_guide()`, `.rebreak_bar()` and the bivariate guide edit fields
   # directly; re-check what they leave.
   .validate_trained_scale(trained)
+}
+
+# Which boundaries of a binned scale a stepped bar labels, in the order the
+# guide draws them: all or only the inner ones when `guide_coloursteps(
+# show.limits =)` says so, else the scale's own choice (`bin_shown`; VP-232).
+.steps_bin_shown <- function(trained, guide) {
+  n <- length(trained$breaks)
+  shown <- trained$bin_shown %||% rep(TRUE, n)
+  if (is.logical(guide$show.limits) && n >= 2L) {
+    shown <- c(guide$show.limits, rep(TRUE, n - 2L), guide$show.limits)
+  }
+  if (isTRUE(guide$reverse)) rev(shown) else shown
 }
 
 # guide_colourbar(n.breaks = n): re-derive the bar's tick positions for a

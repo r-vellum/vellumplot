@@ -18,7 +18,7 @@ scale_size(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_size_area(
@@ -27,7 +27,7 @@ scale_size_area(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_size_continuous(
@@ -37,7 +37,7 @@ scale_size_continuous(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_radius(
@@ -47,7 +47,7 @@ scale_radius(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_size_binned(
@@ -55,16 +55,17 @@ scale_size_binned(
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
-  n.breaks = NULL
+  n.breaks = NULL,
+  show.limits = FALSE
 )
 
 scale_size_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -75,7 +76,7 @@ scale_size_discrete(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -86,7 +87,7 @@ scale_size_ordinal(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -110,8 +111,9 @@ no size, so the mark is not drawn), \code{"squish"} (the size of the
 nearest limit), \code{"keep"} (extrapolated past the range), or a
 \verb{function(x, range)}. \code{NULL} (default) keeps them.}
 
-\item{labels}{Legend labels, or \code{NULL}: a vector (one per break) or a
-labelling function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}. For
+\item{labels}{Legend labels: a vector (one per break) or a labelling
+function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}; \code{\link[=waiver]{waiver()}} (the
+default) computes them and \code{NULL} hides them. For
 \code{scale_size_binned()} a function is applied to the class boundaries;
 for the discrete forms, one label per key or a function of the levels.}
 
@@ -120,6 +122,10 @@ value.}
 
 \item{n.breaks}{For \code{scale_size_binned()}, the approximate number of class
 boundaries (default 5) when \code{breaks} is \code{NULL}.}
+
+\item{show.limits}{For \code{scale_size_binned()} with explicit \code{breaks}, also
+label the outer boundaries the data range (or \code{limits}) adds, as
+\code{\link[=scale_color_steps]{scale_color_steps()}}'s \code{show.limits} (default \code{FALSE}).}
 
 \item{values}{For \code{scale_size_manual()}, the sizes in mm, one per level (or
 named by level).}

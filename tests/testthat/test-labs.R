@@ -250,9 +250,45 @@ test_that(".plotmath_plain() reads common plotmath (VP-163)", {
   expect_identical(pp(quote(beta[i])), "\u03b2_i")
   expect_identical(pp(quote(R^2 == 0.75)), "R^2 = 0.75")
   expect_identical(pp(quote(list(a, b))), "a, b")
-  expect_identical(pp(quote(hat(mu) * "/s")), "\u03bc/s")
+  expect_identical(pp(quote(hat(mu) * "/s")), "\u03bc\u0302/s")
   expect_identical(pp(quote(frac(1, 2))), "1/2")
   expect_identical(pp(quote(-x)), "-x")
+})
+
+test_that(".plotmath_plain() keeps the meaning of functions and symbols (VP-230)", {
+  pp <- vellumplot:::.plotmath_plain
+  # roots, accents and other functions keep their meaning
+  expect_identical(pp(quote(sqrt(x))), "\u221ax")
+  expect_identical(pp(quote(sqrt(x + 1))), "\u221a(x + 1)")
+  expect_identical(pp(quote(sqrt(x, 3))), "\u221bx")
+  expect_identical(pp(quote(bar(x))), "x\u0304")
+  expect_identical(pp(quote(hat(beta))), "\u03b2\u0302")
+  expect_identical(pp(quote(tilde(y))), "y\u0303")
+  expect_identical(pp(quote(f(x))), "f(x)")
+  expect_identical(pp(quote(log(y, 10))), "log(y, 10)")
+  expect_identical(pp(quote(abs(x))), "|x|")
+  # styling still drops out
+  expect_identical(pp(quote(bold(x) * italic(y))), "xy")
+  # symbols read as their characters
+  expect_identical(pp(quote(degree * C)), "\u00b0C")
+  expect_identical(pp(quote(infinity)), "\u221e")
+  expect_identical(pp(quote(paste("Temp (", degree, "C)"))), "Temp (\u00b0C)")
+  # `~` and `~~` are spaces
+  expect_identical(pp(quote(a ~ b)), "a b")
+  expect_identical(pp(quote(a ~ ~b)), "a b")
+  # operators read as their signs
+  expect_identical(pp(quote(x %+-% y)), "x \u00b1 y")
+  expect_identical(pp(quote(x %*% y)), "x\u00d7y")
+  expect_identical(pp(quote(x <= y)), "x \u2264 y")
+  expect_identical(pp(quote(x != y)), "x \u2260 y")
+  expect_identical(pp(quote(x %->% y)), "x \u2192 y")
+  # the reading reaches the alt text
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(x = expression(sqrt(bar(x))), y = expression(degree * C))
+  alt <- plot_alt(p)
+  expect_match(alt, "\u221ax\u0304", fixed = TRUE)
+  expect_match(alt, "\u00b0C", fixed = TRUE)
 })
 
 # VP-171: a scale name or guide title given as an expression was drawn as its

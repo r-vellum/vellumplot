@@ -10,7 +10,7 @@ scale_x_binned(
   style = "pretty",
   n = 10,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -20,7 +20,7 @@ scale_y_binned(
   style = "pretty",
   n = 10,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -35,7 +35,8 @@ scale_y_binned(
 
 \item{breaks}{Explicit bin boundaries (overrides \code{style}/\code{n}), or \code{NULL}.}
 
-\item{labels}{Explicit boundary labels, or \code{NULL} to format the boundaries.}
+\item{labels}{Explicit boundary labels, \code{\link[=waiver]{waiver()}} (the default) to format
+the boundaries, or \code{NULL} for no tick labels (the ticks stay).}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 

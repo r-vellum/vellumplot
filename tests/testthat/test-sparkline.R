@@ -113,3 +113,25 @@ test_that("point_size is a diameter: a bigger value draws a bigger dot", {
   # area scales with diameter^2; 4mm dot has ~4x the pixels of a 2mm dot.
   expect_gt(count_red(4), count_red(2) * 2)
 })
+
+test_that("a complete theme keeps the sparkline's end-dot margin (VP-241)", {
+  sp <- vsparkline(c(3, 1, 4, 1, 5, 9, 2, 6))
+  margin <- function(p) {
+    vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))[["plot.margin"]]
+  }
+  own <- margin(sp)
+  expect_gt(own[2], 0)
+  # theme_bw()'s 5.5 mm margin would squeeze the 6 mm box and clip the dots
+  expect_identical(margin(theme_bw(sp)), own)
+  expect_identical(margin(theme_minimal(sp)), own)
+  # the axes stay blank too (VP-197)
+  expect_true(vellumplot:::.is_blank(
+    vellumplot:::.theme_of(theme_bw(sp))$axis.text.x
+  ))
+  # a margin set with theme() wins
+  expect_identical(
+    margin(theme(theme_bw(sp), plot.margin = c(1, 2, 3, 4))),
+    c(1, 2, 3, 4)
+  )
+  expect_equal(rep_len(margin(theme(sp, plot.margin = 0)), 4L), rep(0, 4))
+})

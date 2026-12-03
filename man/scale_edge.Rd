@@ -12,7 +12,7 @@ scale_edge_color(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   midpoint = NULL
 )
@@ -21,7 +21,7 @@ scale_edge_colour(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   midpoint = NULL
 )
@@ -45,7 +45,8 @@ midpoint (a diverging scale); \code{NULL} for an ordinary ramp.}
 or \code{NULL} for the default.}
 
 \item{limits, breaks, labels}{Data limits, explicit legend breaks, and explicit
-labels, or \code{NULL} to derive from the data.}
+labels. \code{limits} and \code{breaks} derive from the data when \code{NULL}; \code{labels}
+does when \code{\link[=waiver]{waiver()}} (the default), and \code{labels = NULL} hides them.}
 
 \item{values}{For \code{scale_edge_linetype()}, a character vector of line types
 (as in \code{\link[=scale_linetype]{scale_linetype()}}); \code{NULL} for the default palette.}

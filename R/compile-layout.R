@@ -24,8 +24,12 @@ NULL
 
 # The longest string in a vector (by character count). For an empty vector it
 # returns "0" -- a one-character width floor so an axis with no labels still
-# reserves a sane gutter.
+# reserves a sane gutter. Labels that are all blank (`labels = NULL` hides
+# them, VP-229) give "", so the gutter keeps only the ticks.
 .longest <- function(x) {
+  if (.all_blank_labels(x)) {
+    return("")
+  }
   x <- x[nzchar(x)]
   if (!length(x)) {
     return("0")
@@ -41,6 +45,9 @@ NULL
 .widest <- function(x, el = NULL) {
   if (!is.character(x)) {
     return(.longest(x))
+  }
+  if (.all_blank_labels(x)) {
+    return("")
   }
   x <- x[!is.na(x) & nzchar(x)]
   if (length(x) < 2L) {
@@ -64,6 +71,11 @@ NULL
   }
   lines <- lengths(strsplit(x, "\n", fixed = TRUE))
   unique(c(w, x[which.max(lines)]))
+}
+
+# Are there labels and are they all blank, as a hidden scale's are?
+.all_blank_labels <- function(x) {
+  is.character(x) && length(x) > 0L && all(!is.na(x) & !nzchar(x))
 }
 
 .txt <- function(label, fontsize, rot = 0) {
@@ -206,6 +218,10 @@ NULL
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
   }
+  # hidden labels (all blank): the ticks only
+  if (.all_blank_labels(label)) {
+    return(vellum::vl_unit(pad_mm, "mm"))
+  }
   per_label <- length(wrap_mm) > 1L && length(wrap_mm) == length(label)
   hs <- vapply(
     seq_along(label),
@@ -239,6 +255,9 @@ NULL
 .track_w_axis <- function(el, label, pad_mm, rot = 0, n_dodge = 1L) {
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
+  }
+  if (.all_blank_labels(label)) {
+    return(vellum::vl_unit(pad_mm, "mm"))
   }
   # tabular figures, as `.axis_text_grob()` draws the tick labels
   tnum_w <- function(l) {

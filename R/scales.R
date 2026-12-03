@@ -22,6 +22,52 @@ NULL
 # ggplot2's constructor `name`, called with its defaults.
 .ggplot2_own <- function(name) getExportedValue("ggplot2", name)()
 
+#' A default marker for scale arguments
+#'
+#' `waiver()` is the default of every scale's `labels`: it asks the scale to
+#' compute its labels from the breaks. It differs from `NULL`, which hides the
+#' labels (the ticks or keys stay). The object is the same as ggplot2's
+#' `waiver()`, so code ported from ggplot2 that spells it out works unchanged.
+#'
+#' @return An empty object of class `"waiver"`.
+#' @examples
+#' # default labels, spelled out
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   scale_x_continuous(labels = waiver())
+#'
+#' # no tick labels on y
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   scale_y_continuous(labels = NULL)
+#' @export
+waiver <- function() structure(list(), class = "waiver")
+
+.is_waiver <- function(x) inherits(x, "waiver")
+
+# A scale's `labels` argument as its spec stores it. `waiver()` (the default)
+# is NULL there, "compute the labels"; `NULL` hides them, as in ggplot2, and is
+# stored as FALSE so it survives serialization (VP-228, VP-229). Anything else
+# is kept as given.
+.scale_labels_arg <- function(labels) {
+  if (.is_waiver(labels)) {
+    return(NULL)
+  }
+  if (is.null(labels)) {
+    return(FALSE)
+  }
+  labels
+}
+
+# Is a scale's `labels` argument one of the markers (waiver(), NULL, or the
+# stored hidden marker FALSE) rather than labels to check?
+.labels_unset <- function(labels) {
+  is.null(labels) || .is_waiver(labels) || isFALSE(labels)
+}
+
+# Are a stored scale's labels hidden (`labels = NULL`)?
+.labels_hidden <- function(labels) isFALSE(labels)
+
 # Append a scale, replacing any existing scale for the same aesthetic
 # (last-one-wins).
 .add_scale <- function(plot, scale) {
@@ -222,7 +268,7 @@ NULL
       type = type,
       palette = palette,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       name = name,
       midpoint = midpoint,
       domain = domain,
@@ -255,7 +301,7 @@ NULL
       type = "continuous",
       palette = palette,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       name = name,
       midpoint = midpoint,
       domain = limits,
@@ -289,8 +335,10 @@ NULL
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
 #'   [scales::transform_log10()]-style transform object.
-#' @param breaks,labels Explicit break positions (data units) and their labels,
-#'   or `NULL` to compute them. `labels` is a character vector (one per break)
+#' @param breaks,labels Explicit break positions (data units) and their labels.
+#'   `breaks = NULL` computes the breaks. `labels = waiver()` (the default)
+#'   computes the labels and `labels = NULL` hides them, keeping the ticks, as
+#'   in ggplot2. Otherwise `labels` is a character vector (one per break)
 #'   or a labelling function such as [scales::label_percent()], which is given
 #'   the break values and returns one label each. On a discrete scale `breaks`
 #'   is the levels that get a tick, and `labels` a character vector (one per
@@ -330,7 +378,7 @@ scale_x_continuous <- function(
   limits = NULL,
   trans = "identity",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   expand = NULL,
   sec.axis = NULL,
@@ -362,7 +410,7 @@ scale_y_continuous <- function(
   limits = NULL,
   trans = "identity",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   expand = NULL,
   sec.axis = NULL,
@@ -453,7 +501,7 @@ scale_y_reverse <- function(plot, ...) {
       domain = limits,
       trans = trans,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       name = name,
       expand = .check_expand(expand),
       sec_axis = .check_sec_axis(sec.axis),
@@ -481,7 +529,11 @@ scale_y_reverse <- function(plot, ...) {
   if (!is.null(limits) && !is.function(limits)) {
     limits <- as.character(limits)
   }
-  if (!is.null(labels) && !is.function(labels) && !.is_label_vector(labels)) {
+  if (
+    !.labels_unset(labels) &&
+      !is.function(labels) &&
+      !.is_label_vector(labels)
+  ) {
     cli::cli_abort(
       "{.arg labels} must be a character vector, a list of labels, an expression, a function, or {.code NULL}."
     )
@@ -494,7 +546,7 @@ scale_y_reverse <- function(plot, ...) {
       domain = limits,
       name = name,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       drop = drop
     )
   )
@@ -805,7 +857,8 @@ scale_y_reverse <- function(plot, ...) {
 #' @param breaks Break positions in **secondary** units, or `NULL` to compute
 #'   them.
 #' @param labels A character vector of labels (one per break) or a labelling
-#'   function, or `NULL` for the default number format.
+#'   function, [waiver()] (the default) for the default number format, or
+#'   `NULL` for no labels.
 #' @return A `SecAxisSpec` to pass to `sec.axis`.
 #' @seealso [scale_x_continuous()]
 #' @examples
@@ -823,13 +876,13 @@ sec_axis <- function(
   transform = ~.,
   name = NULL,
   breaks = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
     breaks = breaks,
-    labels = labels,
+    labels = .scale_labels_arg(labels),
     dup = FALSE
   )
 }
@@ -840,13 +893,13 @@ dup_axis <- function(
   transform = ~.,
   name = NULL,
   breaks = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
     breaks = breaks,
-    labels = labels,
+    labels = .scale_labels_arg(labels),
     dup = TRUE
   )
 }
@@ -858,7 +911,7 @@ scale_x_discrete <- function(
   limits = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   drop = TRUE,
   guide = NULL
 ) {
@@ -884,7 +937,7 @@ scale_y_discrete <- function(
   limits = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   drop = TRUE,
   guide = NULL
 ) {
@@ -919,8 +972,10 @@ scale_y_discrete <- function(
 #' @param date_labels A [base::strftime()] format string for the tick labels, e.g.
 #'   `"%b %Y"`. `NULL` uses the default format.
 #' @param breaks,labels Explicit break positions / labels (override
-#'   `date_breaks`/`date_labels`), or `NULL`. `labels` may also be a labelling
-#'   function of the break dates, such as [scales::label_date()].
+#'   `date_breaks`/`date_labels`), or `NULL` for `breaks`. `labels` may also
+#'   be a labelling function of the break dates, such as
+#'   [scales::label_date()]; [waiver()] (the default) formats the dates and
+#'   `NULL` hides the tick labels.
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
@@ -938,7 +993,7 @@ scale_x_date <- function(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -967,7 +1022,7 @@ scale_y_date <- function(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -996,7 +1051,7 @@ scale_x_datetime <- function(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -1025,7 +1080,7 @@ scale_y_datetime <- function(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -1054,7 +1109,7 @@ scale_x_time <- function(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -1083,7 +1138,7 @@ scale_y_time <- function(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -1124,7 +1179,7 @@ scale_y_time <- function(
       type = type,
       domain = limits,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       date_breaks = date_breaks,
       date_labels = date_labels,
       name = name
@@ -1248,8 +1303,10 @@ ylim <- function(plot, ...) {
 #' @param mid For `scale_*_gradient2()`, the midpoint colour.
 #' @param midpoint For `scale_*_gradient2()`, the data value placed at `mid`
 #'   (default `0`); values above and below diverge to `high` and `low`.
-#' @param breaks,labels Explicit legend breaks / labels, or `NULL`. `labels`
-#'   may be a vector (one per break) or a labelling function of the breaks.
+#' @param breaks,labels Explicit legend breaks / labels. `breaks = NULL`
+#'   computes the breaks; `labels = waiver()` (the default) computes the
+#'   labels and `labels = NULL` hides them (the keys stay). `labels` may be a
+#'   vector (one per break) or a labelling function of the breaks.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob For the continuous scales (`scale_*_continuous()`,
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
@@ -1274,7 +1331,7 @@ scale_color_continuous <- function(
   palette = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   oob = NULL
 ) {
@@ -1301,7 +1358,7 @@ scale_color_discrete <- function(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 ) {
@@ -1336,7 +1393,7 @@ scale_color_manual <- function(
   values,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -1364,7 +1421,7 @@ scale_color_gradient <- function(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 ) {
@@ -1392,7 +1449,7 @@ scale_color_gradient2 <- function(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 ) {
@@ -1417,7 +1474,7 @@ scale_fill_continuous <- function(
   palette = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   oob = NULL
 ) {
@@ -1446,7 +1503,7 @@ scale_color_gradientn <- function(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 ) {
@@ -1472,7 +1529,7 @@ scale_fill_gradientn <- function(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 ) {
@@ -1500,7 +1557,7 @@ scale_fill_discrete <- function(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 ) {
@@ -1518,7 +1575,7 @@ scale_fill_manual <- function(
   values,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -1546,7 +1603,7 @@ scale_fill_gradient <- function(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 ) {
@@ -1574,7 +1631,7 @@ scale_fill_gradient2 <- function(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 ) {
@@ -1616,7 +1673,9 @@ scale_fill_gradient2 <- function(
 #'   [scale_color_viridis_d()]).
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param breaks,labels The levels the legend shows and their labels (one per
-#'   shown level, a vector named by level, or a function), or `NULL`.
+#'   shown level, a vector named by level, or a function). `breaks = NULL`
+#'   shows every level; `labels = waiver()` (the default) labels each key with
+#'   its level and `labels = NULL` leaves the keys unlabelled.
 #' @param limits The levels the scale covers, or `NULL` for those in the data.
 #' @param na.value Colour for missing values (and levels outside `limits`).
 #' @param drop For the discrete scales, drop factor levels that no row uses
@@ -1697,7 +1756,7 @@ NULL
       palette = palette,
       name = name,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       domain = .check_discrete_limits(limits, call = call),
       na_value = na.value
     )
@@ -1763,7 +1822,7 @@ scale_color_hue <- function(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -1800,7 +1859,7 @@ scale_fill_hue <- function(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -1857,7 +1916,7 @@ scale_color_grey <- function(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -1888,7 +1947,7 @@ scale_fill_grey <- function(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -1914,7 +1973,7 @@ scale_color_ordinal <- function(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -1946,7 +2005,7 @@ scale_fill_ordinal <- function(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -2050,7 +2109,7 @@ scale_color_viridis_c <- function(
   plot,
   option = "viridis",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -2075,7 +2134,7 @@ scale_color_viridis_d <- function(
   plot,
   option = "viridis",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 ) {
@@ -2097,7 +2156,7 @@ scale_fill_viridis_c <- function(
   plot,
   option = "viridis",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -2122,7 +2181,7 @@ scale_fill_viridis_d <- function(
   plot,
   option = "viridis",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 ) {
@@ -2144,7 +2203,7 @@ scale_color_brewer <- function(
   plot,
   palette = "Blues",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   type = "seq",
   direction = 1,
@@ -2169,7 +2228,7 @@ scale_fill_brewer <- function(
   plot,
   palette = "Blues",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   type = "seq",
   direction = 1,
@@ -2186,7 +2245,7 @@ scale_color_distiller <- function(
   plot,
   palette = "Blues",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   type = "seq",
   direction = -1,
@@ -2214,7 +2273,7 @@ scale_fill_distiller <- function(
   plot,
   palette = "Blues",
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   type = "seq",
   direction = -1,
@@ -2450,7 +2509,7 @@ scale_colour_distiller <- scale_color_distiller
 # labelling function of the breaks.
 .check_legend_labels <- function(labels) {
   if (
-    !is.null(labels) &&
+    !.labels_unset(labels) &&
       !is.function(labels) &&
       !.is_label_vector(labels) &&
       !is.list(labels)
@@ -2475,7 +2534,7 @@ scale_colour_distiller <- scale_color_distiller
   name,
   upper = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE)
@@ -2495,7 +2554,7 @@ scale_colour_distiller <- scale_color_distiller
       domain = limits,
       range = range,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       name = name,
       oob = .check_oob(oob)
     )
@@ -2517,8 +2576,9 @@ scale_colour_distiller <- scale_color_distiller
 #'   default `c(1, 4)`.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
-#' @param labels Legend labels, or `NULL`: a vector (one per break) or a
-#'   labelling function of the breaks, such as [scales::label_comma()]. For
+#' @param labels Legend labels: a vector (one per break) or a labelling
+#'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
+#'   default) computes them and `NULL` hides them. For
 #'   `scale_size_binned()` a function is applied to the class boundaries;
 #'   for the discrete forms, one label per key or a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
@@ -2537,7 +2597,7 @@ scale_size <- function(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_size"))
@@ -2575,7 +2635,7 @@ scale_size_area <- function(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE)
@@ -2589,7 +2649,7 @@ scale_size_area <- function(
       domain = limits,
       range = c(0, as.numeric(max_size)),
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       name = name
     )
   )
@@ -2613,7 +2673,7 @@ scale_radius <- function(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   scale_size(
     plot,
@@ -2637,15 +2697,19 @@ scale_radius <- function(
 #'
 #' @param n.breaks For `scale_size_binned()`, the approximate number of class
 #'   boundaries (default 5) when `breaks` is `NULL`.
+#' @param show.limits For `scale_size_binned()` with explicit `breaks`, also
+#'   label the outer boundaries the data range (or `limits`) adds, as
+#'   [scale_color_steps()]'s `show.limits` (default `FALSE`).
 #' @export
 scale_size_binned <- function(
   plot,
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
-  n.breaks = NULL
+  n.breaks = NULL,
+  show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_size_binned"))
@@ -2654,6 +2718,7 @@ scale_size_binned <- function(
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .check_continuous_limits(range, "range", numeric = TRUE, lower = 0)
   .check_binned_args(n.breaks, "extended")
+  .check_show_limits(show.limits)
   .add_scale(
     plot,
     ScaleSpec(
@@ -2662,10 +2727,11 @@ scale_size_binned <- function(
       domain = limits,
       range = range,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       style = "extended",
       n = n.breaks,
-      name = name
+      name = name,
+      show_limits = show.limits
     )
   )
 }
@@ -2696,7 +2762,7 @@ scale_size_manual <- function(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -2723,7 +2789,7 @@ scale_size_discrete <- function(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -2752,7 +2818,7 @@ scale_size_ordinal <- function(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -2785,7 +2851,7 @@ scale_size_ordinal <- function(
   values = NULL,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na_value = NULL,
@@ -2819,7 +2885,7 @@ scale_size_ordinal <- function(
       palette = values,
       range = range,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       name = name,
       domain = .check_discrete_limits(limits, call = call),
       na_value = na_value
@@ -2890,8 +2956,9 @@ scale_size_ordinal <- function(
 #'   default `c(0.5, 4)`.
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
-#' @param labels Legend labels, or `NULL`: a vector (one per break) or a
-#'   labelling function of the breaks, such as [scales::label_comma()].
+#' @param labels Legend labels: a vector (one per break) or a labelling
+#'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
+#'   default) computes them and `NULL` hides them.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_line()], [mark_step()], [mark_segment()], [scale_edge_width()]
@@ -2906,7 +2973,7 @@ scale_linewidth <- function(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_linewidth"))
@@ -2981,7 +3048,8 @@ scale_edge_width <- function(
 #' @param range For `scale_edge_alpha()`, the output opacity range `c(min, max)`,
 #'   or `NULL` for the default.
 #' @param limits,breaks,labels Data limits, explicit legend breaks, and explicit
-#'   labels, or `NULL` to derive from the data.
+#'   labels. `limits` and `breaks` derive from the data when `NULL`; `labels`
+#'   does when [waiver()] (the default), and `labels = NULL` hides them.
 #' @param midpoint For `scale_edge_color()`, the data value placed at the ramp's
 #'   midpoint (a diverging scale); `NULL` for an ordinary ramp.
 #' @param name Legend title, or `NULL` to derive from the encoding.
@@ -3005,7 +3073,7 @@ scale_edge_color <- function(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   midpoint = NULL
 ) {
@@ -3060,7 +3128,7 @@ scale_edge_alpha <- function(
   name,
   svg_ok = FALSE,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na_value = NULL,
   call = rlang::caller_env()
@@ -3101,7 +3169,7 @@ scale_edge_alpha <- function(
       palette = values,
       name = name,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       domain = .check_discrete_limits(limits, call = call),
       na_value = na_value
     )
@@ -3111,7 +3179,11 @@ scale_edge_alpha <- function(
 # `labels` of a discrete (manual) scale: NULL, a vector (one per shown break,
 # or named by level), or a function of the shown levels.
 .check_manual_labels <- function(labels, call = rlang::caller_env()) {
-  if (!is.null(labels) && !is.function(labels) && !.is_label_vector(labels)) {
+  if (
+    !.labels_unset(labels) &&
+      !is.function(labels) &&
+      !.is_label_vector(labels)
+  ) {
     cli::cli_abort(
       "{.arg labels} must be a character vector, a list of labels, an expression, a function, or {.code NULL}.",
       call = call
@@ -3308,7 +3380,8 @@ scale_edge_linetype <- function(plot, values = NULL, name = NULL) {
 #' @param breaks The levels the legend shows (and their order), or `NULL` for
 #'   all of them.
 #' @param labels Legend labels: one per shown level, a vector named by level,
-#'   or a function of the levels; `NULL` keeps the levels. A plotmath
+#'   or a function of the levels; [waiver()] (the default) keeps the levels
+#'   and `NULL` leaves the keys unlabelled. A plotmath
 #'   [expression()] is typeset as math.
 #' @param limits The levels the scale covers (a character vector), or `NULL`
 #'   for the levels in the data. Data outside `limits` draws as `na.value`.
@@ -3334,7 +3407,7 @@ scale_shape <- function(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -3364,7 +3437,7 @@ scale_shape_manual <- function(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -3518,8 +3591,9 @@ scale_linetype_identity <- function(plot) {
 #'   default `c(0.1, 1)`.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
-#' @param labels Legend labels, or `NULL`: a vector (one per break) or a
-#'   labelling function of the breaks, such as [scales::label_percent()].
+#' @param labels Legend labels: a vector (one per break) or a labelling
+#'   function of the breaks, such as [scales::label_percent()]; [waiver()]
+#'   (the default) computes them and `NULL` hides them.
 #'   For the discrete forms, one label per key, a vector named by level, or
 #'   a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
@@ -3538,7 +3612,7 @@ scale_alpha <- function(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_alpha"))
@@ -3586,7 +3660,7 @@ scale_alpha_manual <- function(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -3614,7 +3688,7 @@ scale_alpha_discrete <- function(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -3644,7 +3718,7 @@ scale_alpha_ordinal <- function(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -3702,7 +3776,7 @@ scale_linetype <- function(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -3731,7 +3805,7 @@ scale_linetype_manual <- function(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,

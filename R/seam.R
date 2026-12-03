@@ -237,16 +237,28 @@ NULL
   if (!length(sec_aes)) {
     return(invisible())
   }
+  # Name the coord that is refused; coord_cartesian() and coord_fixed() take
+  # a secondary axis (VP-263).
+  ok <- "Secondary axes work with {.fn coord_cartesian} and {.fn coord_fixed}."
   if (flip || polar || trans) {
+    coord <- if (flip) {
+      "{.fn coord_flip}"
+    } else if (polar) {
+      "{.fn coord_polar} or {.fn coord_radial}"
+    } else {
+      "{.fn coord_trans}"
+    }
     cli::cli_abort(c(
-      "A secondary axis is only supported with the default Cartesian coordinate system.",
-      i = "Remove {.fn coord_flip} / {.fn coord_polar} / {.fn coord_trans}, or drop the {.arg sec.axis}."
+      paste0("A secondary axis is not supported with ", coord, "."),
+      i = ok,
+      i = "Drop the {.arg sec.axis}, or the coord."
     ))
   }
   if (isTRUE(sf)) {
     cli::cli_abort(c(
-      "A secondary axis is only supported with the default Cartesian coordinate system.",
-      i = "A map ({.fn coord_sf}, or an sf layer) has no secondary axis: drop the {.arg sec.axis}."
+      "A secondary axis is not supported on a map ({.fn coord_sf}, or an sf layer).",
+      i = ok,
+      i = "Drop the {.arg sec.axis}."
     ))
   }
   if (!is.null(spec@marginal)) {

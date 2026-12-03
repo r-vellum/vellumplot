@@ -5,9 +5,9 @@
 \alias{dup_axis}
 \title{Secondary axes}
 \usage{
-sec_axis(transform = ~., name = NULL, breaks = NULL, labels = NULL)
+sec_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
 
-dup_axis(transform = ~., name = NULL, breaks = NULL, labels = NULL)
+dup_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
 }
 \arguments{
 \item{transform}{The primary-to-secondary mapping: a formula using \code{.}
@@ -21,7 +21,8 @@ identity, \code{~ .}.}
 them.}
 
 \item{labels}{A character vector of labels (one per break) or a labelling
-function, or \code{NULL} for the default number format.}
+function, \code{\link[=waiver]{waiver()}} (the default) for the default number format, or
+\code{NULL} for no labels.}
 }
 \value{
 A \code{SecAxisSpec} to pass to \code{sec.axis}.

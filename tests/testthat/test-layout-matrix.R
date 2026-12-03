@@ -431,7 +431,11 @@ lm_plot <- function(case, x = "wt", y = "mpg", cell = TRUE, facet = cell) {
   sec <- lm_sec(case)
   if (sec %in% c("x", "both")) {
     # long secondary labels too, so they could thin (VP-249)
-    xs$sec.axis <- sec_axis(~ . * 2, name = "twice", labels = labels)
+    xs$sec.axis <- sec_axis(
+      ~ . * 2,
+      name = "twice",
+      labels = labels %||% waiver()
+    )
   }
   if (sec %in% c("y", "both")) {
     ys$sec.axis <- dup_axis()

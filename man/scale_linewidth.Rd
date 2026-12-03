@@ -11,7 +11,7 @@ scale_linewidth(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_linewidth_continuous(
@@ -20,7 +20,7 @@ scale_linewidth_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 )
 }
 \arguments{
@@ -35,8 +35,9 @@ default \code{c(0.5, 4)}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
-\item{labels}{Legend labels, or \code{NULL}: a vector (one per break) or a
-labelling function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}.}
+\item{labels}{Legend labels: a vector (one per break) or a labelling
+function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}; \code{\link[=waiver]{waiver()}} (the
+default) computes them and \code{NULL} hides them.}
 }
 \value{
 The modified \link{PlotSpec}.

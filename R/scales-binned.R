@@ -29,6 +29,26 @@ NULL
   }
 }
 
+# Check a binned scale's or guide's `show.limits`: `TRUE` or `FALSE` (a guide
+# also takes `NULL`, "as the scale says").
+.check_show_limits <- function(
+  x,
+  null_ok = FALSE,
+  arg = "show.limits",
+  call = rlang::caller_env()
+) {
+  if (null_ok && is.null(x)) {
+    return(invisible(x))
+  }
+  if (!.is_flag(x)) {
+    cli::cli_abort(
+      "{.arg {arg}} must be {.code TRUE} or {.code FALSE}.",
+      call = call
+    )
+  }
+  invisible(x)
+}
+
 .binned_breaks <- function(v, n, style) {
   v <- v[is.finite(v)]
   if (!length(v)) {
@@ -214,22 +234,81 @@ NULL
     out[!is.finite(x)] <- NA_real_
     out
   }
-  bl <- .binned_labels(scalespec@labels, brks, aes, right, scalespec@breaks)
-  labels <- bl$labels
+  bl <- .binned_scale_labels(scalespec, brks, aes, right)
   rlang::exec(
     trained_scale,
     aes,
     "discrete",
     map = map,
     name = titles$title[[aes]],
-    levels = labels,
+    levels = bl$labels,
     na = has_na,
-    legend_breaks = labels,
-    legend_labels = labels,
+    legend_breaks = bl$labels,
+    legend_labels = bl$shown_labels,
     bin_breaks = brks,
     bin_labels = bl$bin_labels,
+    bin_shown = bl$bin_shown,
+    show_limits = bl$show_limits,
     !!!rlang::set_names(list(outs), legend_field)
   )
+}
+
+# The labels of a binned colour / size scale with boundaries `brks`, for its
+# trainer: `labels` keys the classes (one per class), `shown_labels` is what
+# the class legend shows (blank when `labels = NULL` hides them, VP-229),
+# `bin_labels` the boundary labels of the stepped-bar and bins legends (NULL:
+# the legend formats the boundaries), `bin_shown` which boundaries carry a
+# label (`.binned_label_ends()`), and `show_limits` the scale's own
+# `show.limits`.
+.binned_scale_labels <- function(
+  scalespec,
+  brks,
+  aes,
+  right,
+  user_breaks = scalespec@breaks
+) {
+  hidden <- .labels_hidden(scalespec@labels)
+  ends <- .binned_label_ends(brks, scalespec, user_breaks)
+  bl <- .binned_labels(
+    # hidden labels still key the classes by their intervals
+    if (hidden) NULL else scalespec@labels,
+    brks,
+    aes,
+    right,
+    user_breaks,
+    ends
+  )
+  k <- length(brks) - 1L
+  list(
+    labels = bl$labels,
+    shown_labels = if (hidden) rep("", k) else bl$labels,
+    bin_labels = if (hidden) rep("", length(brks)) else bl$bin_labels,
+    bin_shown = c(ends[1], rep(TRUE, max(k - 1L, 0L)), ends[2]),
+    show_limits = isTRUE(scalespec@show_limits)
+  )
+}
+
+# Which outer class boundaries carry a label, as `c(low, high)`. Under
+# ggplot2's binning (`style = "extended"`) explicit `breaks` are framed by the
+# limits (or the data range); as in ggplot2, only the user's breaks are
+# labelled unless `show.limits = TRUE` (VP-232). A limit that is itself one of
+# the breaks keeps its label. Computed classes label their (rounded) outer
+# boundaries.
+.binned_label_ends <- function(
+  brks,
+  scalespec,
+  user_breaks = scalespec@breaks
+) {
+  if (
+    !identical(scalespec@style, "extended") ||
+      !is.numeric(user_breaks) ||
+      isTRUE(scalespec@show_limits) ||
+      length(brks) < 3L
+  ) {
+    return(c(TRUE, TRUE))
+  }
+  ub <- as.numeric(user_breaks)
+  c(brks[1] %in% ub, brks[length(brks)] %in% ub)
 }
 
 # The class labels of a binned colour / size scale with boundaries `brks`:
@@ -238,21 +317,34 @@ NULL
 # its formatted interval "[f(a), f(b))"; or, by default, the plain intervals.
 # Boundaries the user gave as `breaks` are formatted exactly
 # (`.format_boundary()`), in the class labels and the stepped-bar and bins
-# legends alike; computed ones keep the compact formats.
+# legends alike; computed ones keep the compact formats. An outer boundary
+# `ends` leaves unlabelled makes its class an open one, "\u2264 b" / "> b".
 # Returns `labels` (one per class) and `bin_labels` (one per boundary, for the
 # stepped-bar and bins legends; `NULL` when neither a function nor user
-# breaks formatted them, and the legend formats the boundaries itself).
+# breaks formatted them, and the legend formats the boundaries itself). A
+# function returning plotmath (scales::label_math()) gives typeset boundary
+# labels, a list of rich labels (VP-231); its class labels read as text.
 .binned_labels <- function(
   labels,
   brks,
   aes,
   right = FALSE,
-  user_breaks = NULL
+  user_breaks = NULL,
+  ends = c(TRUE, TRUE)
 ) {
   k <- length(brks) - 1L
   if (is.function(labels)) {
-    b <- .label_strings(labels(brks), length(brks), aes)
-    return(list(labels = .interval_labels(brks, right, b), bin_labels = b))
+    raw <- labels(brks)
+    b <- .label_strings(raw, length(brks), aes)
+    rich <- if (
+      is.expression(raw) || .is_language_list(raw) || .is_rich_list(raw)
+    ) {
+      .label_values(raw)
+    }
+    return(list(
+      labels = .interval_labels(brks, right, b, ends),
+      bin_labels = if (is.list(rich)) rich else b
+    ))
   }
   exact <- if (is.numeric(user_breaks)) brks %in% user_breaks else FALSE
   bin_labels <- NULL
@@ -266,7 +358,7 @@ NULL
   }
   list(
     labels = .match_labels(labels, seq_len(k), aes, fn = FALSE) %||%
-      .interval_labels(brks, right = right, formatted),
+      .interval_labels(brks, right = right, formatted, ends),
     bin_labels = bin_labels
   )
 }
@@ -322,8 +414,15 @@ NULL
 # Human-readable interval labels "[a, b)" from a break vector; the last class is
 # right-closed "[y, z]". With `right = TRUE` the classes close on the right,
 # "(a, b]", the first left-closed "[a, b]". Numbers are formatted compactly;
-# `formatted` (one string per boundary) replaces that formatting.
-.interval_labels <- function(brks, right = FALSE, formatted = NULL) {
+# `formatted` (one string per boundary) replaces that formatting. `ends`
+# (`c(low, high)`) FALSE leaves that outer boundary out: the first class
+# reads "\u2264 b" ("< b" left-closed), the last "> a" ("\u2265 a").
+.interval_labels <- function(
+  brks,
+  right = FALSE,
+  formatted = NULL,
+  ends = c(TRUE, TRUE)
+) {
   k <- length(brks) - 1L
   if (k < 1L) {
     return(character(0))
@@ -331,11 +430,19 @@ NULL
   b <- formatted %||% .format_bin_breaks(brks)
   lo <- b[-length(b)]
   hi <- b[-1]
-  if (right) {
-    return(paste0(c("[", rep("(", k - 1L)), lo, ", ", hi, "]"))
+  out <- if (right) {
+    paste0(c("[", rep("(", k - 1L)), lo, ", ", hi, "]")
+  } else {
+    paste0("[", lo, ", ", hi, c(rep(")", k - 1L), "]"))
   }
-  close <- c(rep(")", k - 1L), "]")
-  paste0("[", lo, ", ", hi, close)
+  # an unlabelled outer boundary (VP-232): the class is open on that side
+  if (k >= 2L && !ends[1]) {
+    out[1] <- paste0(if (right) "\u2264 " else "< ", hi[1])
+  }
+  if (k >= 2L && !ends[2]) {
+    out[k] <- paste0(if (right) "> " else "\u2265 ", lo[k])
+  }
+  out
 }
 
 #' Binned (classed) colour scales
@@ -366,12 +473,20 @@ NULL
 #'   `"extended"` the data range is added as the outer boundaries (as ggplot2
 #'   adds its limits); under the other styles they are every boundary (length =
 #'   number of classes + 1).
+#' @param show.limits Under `"extended"` with explicit `breaks`, also label
+#'   the outer boundaries the data range (or `limits`) adds. `FALSE` (default)
+#'   labels only the breaks, as ggplot2 does: [guide_coloursteps()] leaves the
+#'   bar ends unlabelled and the class legend reads the outer classes as
+#'   `"≤ 100"` and `"> 300"`. Computed classes always label their outer
+#'   boundaries. [guide_bins()] shows the limits when this is `TRUE`, unless
+#'   it says otherwise.
 #' @param palette A sequential palette: `NULL` (batlow), an `grDevices::hcl.pals()`
 #'   name, or a vector of colours interpolated across the classes.
 #' @param labels Class labels: a vector (one per class), a labelling function
 #'   applied to the class boundaries (such as [scales::label_comma()]; each
 #'   class is then labelled with its formatted interval, `"(1,000, 2,000]"`),
-#'   or `NULL` for plain interval ranges like `"(0, 10]"`.
+#'   [waiver()] (the default) for plain interval ranges like `"(0, 10]"`, or
+#'   `NULL` for no labels (the keys stay).
 #' @param na_value Fill colour for `NA` values (shown as a distinct legend
 #'   swatch). Default `"grey80"`.
 #' @param name Legend title, or `NULL` to derive from the encoding.
@@ -395,14 +510,26 @@ scale_fill_binned <- function(
   n = NULL,
   breaks = NULL,
   palette = NULL,
-  labels = NULL,
+  labels = waiver(),
   na_value = "grey80",
-  name = NULL
+  name = NULL,
+  show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_binned"))
   }
-  .binned_scale(plot, "fill", style, n, breaks, palette, labels, na_value, name)
+  .binned_scale(
+    plot,
+    "fill",
+    style,
+    n,
+    breaks,
+    palette,
+    labels,
+    na_value,
+    name,
+    show_limits = show.limits
+  )
 }
 
 #' @rdname scale_fill_binned
@@ -413,9 +540,10 @@ scale_color_binned <- function(
   n = NULL,
   breaks = NULL,
   palette = NULL,
-  labels = NULL,
+  labels = waiver(),
   na_value = "grey80",
-  name = NULL
+  name = NULL,
+  show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_binned"))
@@ -429,7 +557,8 @@ scale_color_binned <- function(
     palette,
     labels,
     na_value,
-    name
+    name,
+    show_limits = show.limits
   )
 }
 
@@ -481,11 +610,12 @@ scale_color_steps <- function(
   high = "#56B1F7",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -494,6 +624,7 @@ scale_color_steps <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -513,11 +644,12 @@ scale_fill_steps <- function(
   high = "#56B1F7",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -526,6 +658,7 @@ scale_fill_steps <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -543,11 +676,12 @@ scale_color_steps2 <- function(
   midpoint = 0,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -556,6 +690,7 @@ scale_color_steps2 <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -572,11 +707,12 @@ scale_color_stepsn <- function(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .check_manual_values(colours, "colours")
   .gg_binned_scale(
@@ -586,6 +722,7 @@ scale_color_stepsn <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -602,11 +739,12 @@ scale_color_fermenter <- function(
   direction = -1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -615,6 +753,7 @@ scale_color_fermenter <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -630,11 +769,12 @@ scale_color_viridis_b <- function(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -643,6 +783,7 @@ scale_color_viridis_b <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -660,11 +801,12 @@ scale_fill_steps2 <- function(
   midpoint = 0,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -673,6 +815,7 @@ scale_fill_steps2 <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -689,11 +832,12 @@ scale_fill_stepsn <- function(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .check_manual_values(colours, "colours")
   .gg_binned_scale(
@@ -703,6 +847,7 @@ scale_fill_stepsn <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -719,11 +864,12 @@ scale_fill_fermenter <- function(
   direction = -1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -732,6 +878,7 @@ scale_fill_fermenter <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -747,11 +894,12 @@ scale_fill_viridis_b <- function(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 ) {
   .gg_binned_scale(
     plot,
@@ -760,6 +908,7 @@ scale_fill_viridis_b <- function(
     name = name,
     breaks = breaks,
     labels = labels,
+    show_limits = show.limits,
     limits = limits,
     n.breaks = n.breaks,
     na.value = na.value,
@@ -797,11 +946,13 @@ scale_colour_viridis_b <- scale_color_viridis_b
   na.value,
   oob,
   midpoint = NULL,
+  show_limits = FALSE,
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE, call = call)
   .check_binned_args(n.breaks, "extended", call = call)
+  .check_show_limits(show_limits, call = call)
   .add_scale(
     plot,
     ScaleSpec(
@@ -809,13 +960,14 @@ scale_colour_viridis_b <- scale_color_viridis_b
       type = "binned",
       palette = palette,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       domain = limits,
       style = "extended",
       n = n.breaks,
       na_value = na.value,
       midpoint = midpoint,
       name = name,
+      show_limits = show_limits,
       oob = .check_oob(oob, call = call)
     )
   )
@@ -882,7 +1034,8 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #'   `classInt` style.
 #' @param n Target number of bins.
 #' @param breaks Explicit bin boundaries (overrides `style`/`n`), or `NULL`.
-#' @param labels Explicit boundary labels, or `NULL` to format the boundaries.
+#' @param labels Explicit boundary labels, [waiver()] (the default) to format
+#'   the boundaries, or `NULL` for no tick labels (the ticks stay).
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
@@ -896,7 +1049,7 @@ scale_x_binned <- function(
   style = "pretty",
   n = 10,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -913,7 +1066,7 @@ scale_y_binned <- function(
   style = "pretty",
   n = 10,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 ) {
@@ -941,7 +1094,7 @@ scale_y_binned <- function(
       aesthetic = aesthetic,
       type = "binned",
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       style = style,
       n = n,
       name = name
@@ -959,10 +1112,13 @@ scale_y_binned <- function(
   palette,
   labels,
   na_value,
-  name
+  name,
+  show_limits = FALSE,
+  call = rlang::caller_env()
 ) {
   .check_plot(plot)
   .check_binned_args(n, style)
+  .check_show_limits(show_limits, call = call)
   .add_scale(
     plot,
     ScaleSpec(
@@ -970,11 +1126,12 @@ scale_y_binned <- function(
       type = "binned",
       palette = palette,
       breaks = breaks,
-      labels = labels,
+      labels = .scale_labels_arg(labels),
       style = style,
       n = n,
       na_value = na_value,
-      name = name
+      name = name,
+      show_limits = show_limits
     )
   )
 }

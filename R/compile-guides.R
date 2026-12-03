@@ -1782,7 +1782,7 @@ NULL
     color_continuous = sc$legend_labels,
     # A stepped colour bar labels the N+1 bin boundaries (the numeric breaks),
     # not the interval strings a discrete binned legend shows.
-    color_steps = .steps_break_labels(sc),
+    color_steps = .steps_drawn_labels(sc),
     color_discrete = {
       l <- sc$labels %||% sc$levels
       if (isTRUE(sc$na)) c(l, "NA") else l
@@ -1861,7 +1861,9 @@ NULL
   b <- as.numeric(sc$breaks)
   # Boundaries formatted by the scale's labelling function (VP-216).
   if (length(sc$bin_labels) == length(b) && length(b)) {
-    return(as.character(sc$bin_labels))
+    bl <- sc$bin_labels
+    # typeset boundary labels (plotmath, VP-231) stay a list of rich labels
+    return(if (.is_rich_list(bl)) .as_rich_list(bl) else as.character(bl))
   }
   fmt <- function(digits) {
     vapply(
@@ -1880,6 +1882,74 @@ NULL
     labs <- fmt(d)
   }
   labs
+}
+
+# The boundary labels of a stepped colour bar in drawing order (flipped for a
+# reversed bar), with `shown`, which of them are drawn: an outer boundary the
+# scale or guide leaves unlabelled (`show.limits`, VP-232) is not.
+.steps_labels <- function(sc, revb = isTRUE(sc$reverse_bar)) {
+  brk <- if (revb) rev(sc$breaks) else sc$breaks
+  bl <- if (revb) rev(sc$bin_labels) else sc$bin_labels
+  labs <- .steps_break_labels(list(breaks = brk, bin_labels = bl))
+  shown <- sc$bin_shown
+  if (length(shown) != length(labs)) {
+    shown <- rep(TRUE, length(labs))
+  } else if (revb) {
+    shown <- rev(shown)
+  }
+  list(labs = labs, shown = shown)
+}
+
+# The labels of a stepped colour bar as the legend measures them: the ones it
+# does not draw are blank.
+.steps_drawn_labels <- function(sc) {
+  sl <- .steps_labels(sc)
+  labs <- sl$labs
+  labs[!sl$shown] <- if (is.list(labs)) list("") else ""
+  labs
+}
+
+# The geometry (mm) of a horizontal stepped colour bar: its boundary labels
+# (`labs`) and which are drawn (`show`), the bar length `len`, and the
+# overhangs `over_l` / `over_r` past the bar ends. Each label is centred on its
+# boundary, the end ones on the bar ends, as on the vertical bar (VP-227). The
+# bar is long enough that no two drawn labels touch; a fixed `barwidth` too
+# short for them thins them instead, keeping the ends first.
+.steps_h_geom <- function(g, m) {
+  sl <- .steps_labels(g$sc)
+  labs <- sl$labs
+  show <- sl$shown
+  n <- length(labs)
+  w <- vapply(
+    seq_len(n),
+    function(i) {
+      if (show[i]) .mm_tw(labs[[i]], fs = m$text_fs, el = m$text_el) else 0
+    },
+    0
+  )
+  fr <- if (n > 1L) seq(0, 1, length.out = n) else 0.5
+  idx <- which(show)
+  need <- 0
+  if (length(idx) >= 2L) {
+    a <- idx[-length(idx)]
+    b <- idx[-1L]
+    need <- max((w[a] / 2 + w[b] / 2 + m$lab_gap) / (fr[b] - fr[a]))
+  }
+  len <- max(
+    .LEGEND_MIN_BAR_MM,
+    g$sc$bar_width %||% max(sum(w[idx] + m$lab_gap), need)
+  )
+  if (length(idx) >= 2L) {
+    keep <- .overlap_keep(fr[idx] * len, w[idx] + m$lab_gap)
+    show[idx[!keep]] <- FALSE
+  }
+  list(
+    labs = labs,
+    show = show,
+    len = len,
+    over_l = if (n && show[1]) w[1] / 2 else 0,
+    over_r = if (n && show[n]) w[n] / 2 else 0
+  )
 }
 
 # One user-supplied class boundary as a label: at least four significant digits, more
@@ -1951,7 +2021,15 @@ NULL
   } else {
     0
   }
-  if (g$kind %in% c("color_continuous", "color_steps")) {
+  if (g$kind == "color_steps") {
+    na <- if (isTRUE(g$sc$na)) {
+      m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
+    } else {
+      0
+    }
+    geo <- .steps_h_geom(g, m)
+    body <- geo$over_l + geo$len + geo$over_r + na
+  } else if (g$kind == "color_continuous") {
     na <- if (isTRUE(g$sc$na)) {
       m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
     } else {
@@ -1982,25 +2060,20 @@ NULL
   max(tw, body)
 }
 
-# The shortest horizontal colour bar (mm) on which no two adjacent break labels
-# touch. Labels sit at their values' positions along the bar (end labels
-# justified inward, as the drawers do), so unevenly spaced breaks -- or an end
-# label pulled inward next to its neighbour -- need more length than the summed
-# label widths.
+# The shortest horizontal (continuous) colour bar (mm) on which no two
+# adjacent break labels touch. Labels sit at their values' positions along the
+# bar (end labels justified inward, as the drawer does), so unevenly spaced
+# breaks -- or an end label pulled inward next to its neighbour -- need more
+# length than the summed label widths. A stepped bar sizes itself in
+# `.steps_h_geom()`.
 .hbar_min_len_mm <- function(g, m) {
   sc <- g$sc
-  if (g$kind == "color_steps") {
-    labs <- .steps_break_labels(sc)
-    fr <- seq(0, 1, length.out = length(labs))
-    ends <- c("left", rep("centre", max(length(labs) - 2L, 0L)), "right")
-  } else {
-    labs <- sc$legend_labels
-    fr <- scales::rescale(sc$legend_breaks, from = sc$range)
-    if (isTRUE(sc$reverse_bar)) {
-      fr <- 1 - fr
-    }
-    ends <- ifelse(fr <= 0.01, "left", ifelse(fr >= 0.99, "right", "centre"))
+  labs <- sc$legend_labels
+  fr <- scales::rescale(sc$legend_breaks, from = sc$range)
+  if (isTRUE(sc$reverse_bar)) {
+    fr <- 1 - fr
   }
+  ends <- ifelse(fr <= 0.01, "left", ifelse(fr >= 0.99, "right", "centre"))
   if (length(labs) < 2L) {
     return(0)
   }
@@ -2828,9 +2901,8 @@ NULL
   cl <- g$sc
   revb <- isTRUE(cl$reverse_bar)
   cols <- if (revb) rev(cl$colors) else cl$colors
-  brk <- if (revb) rev(cl$breaks) else cl$breaks
-  bl <- if (revb) rev(cl$bin_labels) else cl$bin_labels
-  blabs <- .steps_break_labels(list(breaks = brk, bin_labels = bl))
+  sl <- .steps_labels(cl, revb)
+  blabs <- sl$labs
   n <- length(cols)
   has_na <- isTRUE(cl$na)
   na_h <- max(m$key, m$text_h) + m$row_gap
@@ -2862,7 +2934,11 @@ NULL
   ticks_on <- cl$bar_ticks %||% FALSE
   tick_col <- cl$bar_ticks_colour %||% "white"
   left_lab <- identical(cl$bar_label_pos, "left")
-  lw <- if (left_lab) .mm_tw(blabs, m$text_fs, m$text_el) else 0
+  lw <- if (left_lab) {
+    .mm_tw(.steps_drawn_labels(cl), m$text_fs, m$text_el)
+  } else {
+    0
+  }
   x0 <- m$pad + if (left_lab) lw + m$lab_gap else 0
   lab_x <- if (left_lab) x0 - m$lab_gap else x0 + bw + m$lab_gap
   lab_just <- c(if (left_lab) "right" else "left", "centre")
@@ -2901,10 +2977,13 @@ NULL
         )
       )
     }
+    if (!sl$shown[j + 1L]) {
+      next
+    }
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
-        blabs[j + 1L],
+        blabs[[j + 1L]],
         x = vellum::vl_unit(lab_x, "mm"),
         y = vellum::vl_unit(frac, "npc"),
         just = lab_just,
@@ -3241,14 +3320,15 @@ NULL
 }
 
 # A horizontal stepped colour bar (guide_coloursteps() under a top/bottom legend):
-# N equal segments left-to-right, the N+1 boundaries labelled below.
+# N equal segments left-to-right, the N+1 boundaries labelled below, each label
+# centred on its boundary (the end ones on the bar ends, overhanging them as
+# `.steps_h_geom()` measured; VP-227).
 .draw_guide_steps_h <- function(scene, g, m, rt, txt, th) {
   cl <- g$sc
   revb <- isTRUE(cl$reverse_bar)
   cols <- if (revb) rev(cl$colors) else cl$colors
-  brk <- if (revb) rev(cl$breaks) else cl$breaks
-  bl <- if (revb) rev(cl$bin_labels) else cl$bin_labels
-  blabs <- .steps_break_labels(list(breaks = brk, bin_labels = bl))
+  geo <- .steps_h_geom(g, m)
+  blabs <- geo$labs
   n <- length(cols)
   bar_thick <- cl$bar_height %||% m$bar_w
   ticks_on <- cl$bar_ticks %||% FALSE
@@ -3264,14 +3344,13 @@ NULL
     vellum::vl_unit(bar_thick, "mm"),
     vellum::vl_unit(m$text_h + m$lab_gap, "mm")
   )
-  widths <- if (has_na) {
-    .c_units(
-      vellum::vl_unit(1, "null"),
-      vellum::vl_unit(m$spacing + na_w, "mm")
-    )
-  } else {
-    vellum::vl_unit(1, "null")
-  }
+  # [ left overhang | bar | right overhang | NA key ]
+  widths <- .c_units(
+    vellum::vl_unit(geo$over_l, "mm"),
+    vellum::vl_unit(1, "null"),
+    vellum::vl_unit(geo$over_r, "mm"),
+    if (has_na) vellum::vl_unit(m$spacing + na_w, "mm")
+  )
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
@@ -3283,11 +3362,15 @@ NULL
   )
   off <- if (m$show_title) 1L else 0L
   if (m$show_title) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
+    # the title spans the whole guide, overhangs included
+    scene <- vellum::push(
+      scene,
+      vellum::vl_viewport(row = 1, col = 1, colspan = 3L)
+    )
     scene <- .draw_guide_title(scene, cl$name, rt)
     scene <- vellum::pop(scene)
   }
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 1))
+  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
   for (i in seq_len(n)) {
     scene <- vellum::draw(
       scene,
@@ -3317,23 +3400,18 @@ NULL
     }
   }
   scene <- vellum::pop(scene)
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 1))
+  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 2))
   for (j in 0:n) {
-    frac <- j / n
-    hjust <- if (j == 0L) {
-      "left"
-    } else if (j == n) {
-      "right"
-    } else {
-      "centre"
+    if (!isTRUE(geo$show[j + 1L])) {
+      next
     }
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
-        blabs[j + 1L],
-        x = vellum::vl_unit(frac, "npc"),
+        blabs[[j + 1L]],
+        x = vellum::vl_unit(j / n, "npc"),
         y = vellum::vl_unit(0.5, "npc"),
-        just = c(hjust, "centre"),
+        just = c("centre", "centre"),
         gp = txt
       )
     )
@@ -3341,7 +3419,7 @@ NULL
   scene <- vellum::pop(scene)
   if (has_na) {
     cx <- vellum::vl_unit(m$spacing + m$key / 2, "mm")
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
+    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 4))
     scene <- vellum::draw(
       scene,
       vellum::rect_grob(
@@ -3353,7 +3431,7 @@ NULL
       )
     )
     scene <- vellum::pop(scene)
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 2))
+    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 4))
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
