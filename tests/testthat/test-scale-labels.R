@@ -567,3 +567,98 @@ test_that("binned scales label only user breaks unless show.limits (VP-232)", {
     spec_from_json(spec_to_json(sl))@scales[[1]]@show_limits
   )
 })
+
+test_that("dup_axis(labels = waiver()) formats its own labels (VP-228)", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  sec <- function(q) build(q)$scales$x$sec$labels
+  # an explicit waiver(): default labels, though the primary hides its own
+  expect_identical(
+    sec(
+      p |>
+        scale_x_continuous(
+          labels = NULL,
+          sec.axis = dup_axis(labels = waiver())
+        )
+    ),
+    c("2", "3", "4", "5")
+  )
+  # not given: the primary's labels, hidden or formatted (ggplot2's derive())
+  expect_identical(
+    sec(p |> scale_x_continuous(labels = NULL, sec.axis = dup_axis())),
+    rep("", 4)
+  )
+  expect_identical(
+    sec(
+      p |>
+        scale_x_continuous(
+          labels = scales::label_dollar(),
+          sec.axis = dup_axis()
+        )
+    ),
+    c("$2", "$3", "$4", "$5")
+  )
+  expect_identical(
+    sec(
+      p |>
+        scale_x_continuous(
+          labels = scales::label_dollar(),
+          sec.axis = dup_axis(labels = waiver())
+        )
+    ),
+    c("2", "3", "4", "5")
+  )
+})
+
+test_that("labels = NULL hides the NA key's label too (VP-229)", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"), v = c(1, NA, 3))
+  na_text <- function(q) {
+    svg <- vellum::scene_svg(as_vellum_scene(q))
+    lengths(regmatches(svg, gregexpr(">NA<", svg)))
+  }
+  b <- vplot(d)
+  expect_identical(na_text(b |> mark_point(x = x, y = y, color = g)), 1L)
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = g) |>
+        scale_color_discrete(labels = NULL)
+    ),
+    0L
+  )
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_binned(labels = NULL)
+    ),
+    0L
+  )
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_binned(labels = NULL) |>
+        guides(color = guide_coloursteps())
+    ),
+    0L
+  )
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_continuous(labels = NULL)
+    ),
+    0L
+  )
+})
+
+test_that("the spec schema takes hidden labels and show_limits", {
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    scale_x_continuous(labels = NULL) |>
+    scale_color_steps(breaks = c(100, 200, 300), show.limits = TRUE)
+  expect_true(v(spec_to_json(p)))
+})

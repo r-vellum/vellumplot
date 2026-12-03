@@ -4,7 +4,8 @@
 
 * `labels = NULL` on a scale now hides its labels, as in ggplot2: an axis
   keeps its ticks without tick labels (and gives up their gutter), a legend
-  keeps its keys without labels, a secondary axis drops its labels. It used
+  keeps its keys without labels (the NA key's too), a secondary axis drops
+  its labels. It used
   to give the default labels. The default of every scale's `labels` is now
   `waiver()` (new, the same object as ggplot2's `waiver()`), which computes
   the labels; code that passed `labels = NULL` to get the defaults should
@@ -238,7 +239,9 @@
 
 * `labels = waiver()` (ggplot2's default, common in ported code) on any
   scale gave "Got 0 labels for N breaks"; it now means the default labels
-  (VP-228).
+  (VP-228). On `dup_axis()` an explicit `labels = waiver()` formats the
+  breaks afresh, while leaving `labels` out repeats the primary axis's
+  labels, as ggplot2's `derive()` does.
 
 * The plain-text reading of plotmath (alt text, tooltips, the widget
   payload) keeps the meaning of common functions and symbols: `sqrt(x)`

@@ -1491,7 +1491,7 @@ NULL
   sc <- g$sc
   labels <- .guide_labels(g)
   if (identical(g$kind, "color_continuous") && isTRUE(sc$na)) {
-    labels <- c(labels, "NA")
+    labels <- c(labels, .na_label(sc))
   }
   list(
     name = sc$name,
@@ -1772,6 +1772,12 @@ NULL
   )
 }
 
+# The label of a legend's NA key: "NA", or blank when the scale hides its
+# labels (`labels = NULL`, VP-229), as ggplot2 does.
+.na_label <- function(sc) {
+  if (.all_blank_labels(sc$legend_labels %||% sc$labels)) "" else "NA"
+}
+
 # The row labels a guide shows. A discrete/binned colour, size, or shape guide
 # appends an "NA" row where the data has missing values (its key is drawn in the
 # NA colour / neutral glyph).
@@ -1785,17 +1791,17 @@ NULL
     color_steps = .steps_drawn_labels(sc),
     color_discrete = {
       l <- sc$labels %||% sc$levels
-      if (isTRUE(sc$na)) c(l, "NA") else l
+      if (isTRUE(sc$na)) c(l, .na_label(sc)) else l
     },
     # The bubble legend draws no NA key, so it reserves no "NA" label either.
     size_nested = sc$legend_labels,
     size = {
       l <- sc$legend_labels
-      if (isTRUE(sc$na)) c(l, "NA") else l
+      if (isTRUE(sc$na)) c(l, .na_label(sc)) else l
     },
     shape = {
       l <- sc$labels %||% sc$levels
-      if (isTRUE(sc$na)) c(l, "NA") else l
+      if (isTRUE(sc$na)) c(l, .na_label(sc)) else l
     },
     pattern = sc$levels,
     edge_width = ,
@@ -2881,7 +2887,7 @@ NULL
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
-        "NA",
+        .na_label(cl),
         x = vellum::vl_unit(lab_x, "mm"),
         y = vellum::vl_unit(0.5, "npc"),
         just = lab_just,
@@ -3011,7 +3017,7 @@ NULL
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
-        "NA",
+        .na_label(cl),
         x = vellum::vl_unit(lab_x, "mm"),
         y = vellum::vl_unit(0.5, "npc"),
         just = lab_just,
@@ -3307,7 +3313,7 @@ NULL
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
-        "NA",
+        .na_label(cl),
         x = cx,
         y = vellum::vl_unit(0.5, "npc"),
         just = c("centre", "centre"),
@@ -3435,7 +3441,7 @@ NULL
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
-        "NA",
+        .na_label(cl),
         x = cx,
         y = vellum::vl_unit(0.5, "npc"),
         just = c("centre", "centre"),

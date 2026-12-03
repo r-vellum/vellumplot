@@ -21,8 +21,11 @@ identity, \code{~ .}.}
 them.}
 
 \item{labels}{A character vector of labels (one per break) or a labelling
-function, \code{\link[=waiver]{waiver()}} (the default) for the default number format, or
-\code{NULL} for no labels.}
+function, \code{\link[=waiver]{waiver()}} for the default number format, or \code{NULL} for no
+labels. Not given, \code{sec_axis()} uses the default number format and
+\code{dup_axis()} repeats the primary axis's labels (with its breaks, when
+\code{breaks} is not given either); \code{dup_axis(labels = waiver())} formats the
+breaks afresh, so a primary \code{labels = NULL} does not hide them.}
 }
 \value{
 A \code{SecAxisSpec} to pass to \code{sec.axis}.

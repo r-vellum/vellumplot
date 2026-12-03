@@ -126,7 +126,14 @@
         "trans": { "type": "string", "description": "A transform *name*, e.g. log10, sqrt, reverse." },
         "range": { "type": "array" },
         "breaks": { "type": "array" },
-        "labels": { "type": "array" },
+        "labels": {
+          "oneOf": [{ "type": "array" }, { "const": false }],
+          "description": "Labels, one per break; false hides them (labels = NULL). Absent: computed labels."
+        },
+        "show_limits": {
+          "type": "boolean",
+          "description": "Binned scales with explicit breaks: also label the outer limits."
+        },
         "midpoint": { "type": "number" },
         "na_value": { "type": "string" },
         "guide": { "description": "\"none\" to hide, or a guide spec." }

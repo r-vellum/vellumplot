@@ -857,8 +857,11 @@ scale_y_reverse <- function(plot, ...) {
 #' @param breaks Break positions in **secondary** units, or `NULL` to compute
 #'   them.
 #' @param labels A character vector of labels (one per break) or a labelling
-#'   function, [waiver()] (the default) for the default number format, or
-#'   `NULL` for no labels.
+#'   function, [waiver()] for the default number format, or `NULL` for no
+#'   labels. Not given, `sec_axis()` uses the default number format and
+#'   `dup_axis()` repeats the primary axis's labels (with its breaks, when
+#'   `breaks` is not given either); `dup_axis(labels = waiver())` formats the
+#'   breaks afresh, so a primary `labels = NULL` does not hide them.
 #' @return A `SecAxisSpec` to pass to `sec.axis`.
 #' @seealso [scale_x_continuous()]
 #' @examples
@@ -899,7 +902,15 @@ dup_axis <- function(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
     breaks = breaks,
-    labels = .scale_labels_arg(labels),
+    # not given: the primary axis's labels (as ggplot2's `derive()`); an
+    # explicit waiver() stays, asking for the default labels (VP-228)
+    labels = if (missing(labels)) {
+      NULL
+    } else if (.is_waiver(labels)) {
+      labels
+    } else {
+      .scale_labels_arg(labels)
+    },
     dup = TRUE
   )
 }

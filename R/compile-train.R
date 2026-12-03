@@ -267,7 +267,9 @@ NULL
   }
   # A vector of labels aligns to the unfiltered breaks and is filtered alongside;
   # a labelling function is applied to the surviving breaks (as the primary).
-  fb <- .filter_match_labels(sbreaks, sec@labels, srng, aesthetic)
+  # an explicit waiver() on dup_axis(): the default labels
+  sec_labels <- if (.is_waiver(sec@labels)) NULL else sec@labels
+  fb <- .filter_match_labels(sbreaks, sec_labels, srng, aesthetic)
   sbreaks <- fb$breaks
   lab_vec <- fb$labels
   # `approx` needs an increasing x; flip both together for a decreasing transform.

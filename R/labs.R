@@ -381,9 +381,20 @@ labs <- function(
   wrap <- function(a) {
     if (nchar(gsub("[\u0300-\u036f]", "", a)) > 1L) paste0("(", a, ")") else a
   }
-  accent <- function(a, mark) {
-    ch <- strsplit(a, "", fixed = TRUE)[[1]]
-    paste0(ch, mark, collapse = "")
+  # An accent marks the letters and digits of its argument; on a script
+  # (`hat(beta[1])`, `tilde(x^2)`) only the base, as plotmath draws it
+  # ("\u03b2\u0302_1", "x\u0303^2").
+  accent <- function(e, mark) {
+    if (is.call(e) && length(e) == 3L) {
+      op <- as.character(e[[1]])[1]
+      if (op %in% c("[", "^")) {
+        sep <- if (op == "[") "_" else "^"
+        return(paste0(accent(e[[2]], mark), sep, walk(e[[3]])))
+      }
+    }
+    ch <- strsplit(walk(e), "", fixed = TRUE)[[1]]
+    mk <- grepl("^[\\p{L}\\p{N}]$", ch, perl = TRUE)
+    paste0(ch, ifelse(mk, mark, ""), collapse = "")
   }
   walk <- function(e) {
     if (is.symbol(e)) {
@@ -446,7 +457,7 @@ labs <- function(
       return("")
     }
     if (fn %in% names(.PLOTMATH_ACCENTS) && n == 1L) {
-      return(accent(args[[1]], .PLOTMATH_ACCENTS[[fn]]))
+      return(accent(e[[2]], .PLOTMATH_ACCENTS[[fn]]))
     }
     if (fn %in% .PLOTMATH_STYLES && n == 1L) {
       return(args[[1]])
