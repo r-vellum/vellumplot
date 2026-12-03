@@ -180,7 +180,9 @@
   more, not once per row: the rows that go are decided over the measured
   track sizes, and text is measured once per compile, so laying the plot
   out again measures nothing anew. A plot with two small titled plots drawn
-  as marks compiles in about 0.19 s, from 0.24 s (VP-270).
+  as marks compiles in about 0.18 s, from 0.22 s (as fast as before plots
+  drawn as marks were laid out on their box), and a short titled plot that
+  leaves out four rows in 0.08 s, from 0.14 s (VP-270).
 
 * Compiling a plot with long or wrapped tick labels is faster: text widths
   and heights, and the boxes of the end tick labels the spacer solve
