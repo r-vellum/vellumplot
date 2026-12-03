@@ -818,6 +818,11 @@ lm_variant <- function() {
   if (os == "darwin") "darwin"
 }
 
+# Normal-page cases whose small boxes drop rows that depend on the fonts
+# (case 11: an inset over a small independent cell, whose y tick labels
+# thin away on some systems), kept per system like the squeezed pages.
+lm_per_system <- "case 11"
+
 lm_all <- c(
   lapply(seq_len(nrow(lm_cases)), function(i) as.list(lm_cases[i, ])),
   lm_extra
@@ -833,7 +838,7 @@ for (i in seq_along(lm_all)) {
         skip_if_not_installed("sf")
       }
       variant <- NULL
-      if (case$page != "normal") {
+      if (case$page != "normal" || id %in% lm_per_system) {
         # which rows a squeezed page drops depends on the text heights, so
         # these snapshots are kept per system
         variant <- lm_variant()
