@@ -109,6 +109,7 @@ Collate:
     'hierarchy.R'
     'labeller.R'
     'labs.R'
+    'layout-solve.R'
     'lint.R'
     'spec-serialize.R'
     'spec-json.R'

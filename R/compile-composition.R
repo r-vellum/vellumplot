@@ -1093,20 +1093,17 @@ NULL
       return(done(.overrun_label(paste0("fig_", kind))))
     }
     if (length(cells(band_step(kind)))) {
-      return(done(.overrun_label(kind, cell = TRUE)))
+      return(done(.overrun_label(kind, box = "cell")))
     }
   }
   # The axis rows, through the single-plot drop once the bands are gone:
   # the secondary x axes, the x-axis titles, then the x tick labels.
   # Aligned cells are never polar.
   for (kind in c("x_sec", "x_title", "x_labels")) {
-    step <- function(pl) {
-      d <- .drop_overrun_row(pl$spec, pl$built, pl$rt, pl$flip, FALSE)
-      if (!is.null(d) && identical(d$dropped, kind)) d
-    }
+    step <- function(pl) .drop_kind(pl, kind, pl$flip)
     flips <- cells(step)
     if (length(flips)) {
-      return(done(.overrun_label(kind, flip = all(flips), cell = TRUE)))
+      return(done(.overrun_label(kind, flip = all(flips), box = "cell")))
     }
   }
   NULL

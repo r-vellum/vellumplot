@@ -1,9 +1,10 @@
 # Refactor slips the layout safety net must catch (tools/layout-mutations.R).
 # One per line: ID|description|files (space-separated)|perl -0 substitution.
 # A slip that changes only a layout constant (M17) shows in the macOS ink
-# hash and the corpus, not in the font-free structure. M07 and M08 patch
-# `.drop_overrun_row()`, where the drop order lives (`.OVERRUN_DROPS` only
-# documents it). R-16 moved the slips on cell, inset and key scopes (M02, M06,
+# hash and the corpus, not in the font-free structure. M07 and M08 swap two
+# kinds of the drop table (`.DROP_TABLE`, R/layout-solve.R), which since R-20
+# is the order the code reads (before, they patched `.drop_overrun_row()`,
+# which hard-coded it). R-16 moved the slips on cell, inset and key scopes (M02, M06,
 # M10, M11, M18, F03) to the scope value (R/scope.R); each models the same
 # slip on the new code. P04-P06 are scope slips the R-16 review found the net
 # missed; the matrix cases "mark_in_cell" and "inset_shared_cond" and the
@@ -34,8 +35,8 @@ M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
 M04|aligned cells not pannable|R/seam.R|s/          pannable = TRUE\n/          pannable = is.null(dp\$panel_key)\n/
 M05|graticule skipped everywhere|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/FALSE/
 M06|graticule skipped in composition cells only|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/identical(co\@kind, "sf") \&\& !is.null(co\@graticule) \&\& !.scope_is_cell(dp\$scope)/
-M07|overrun drop order: x_labels before x_title|R/seam.R|s/(  if \(\n    !\.is_blank\(rt\[\["axis\.title\.x"\]\]\).*?return\(out\("x_title"\)\)\n  \}\n)(  if \(!\.is_blank\(rt\[\["axis\.text\.x"\]\]\).*?return\(out\("x_labels"\)\)\n  \}\n)/$2$1/s
-M08|overrun drop order: title before subtitle|R/seam.R|s/for \(kind in c\("caption", "subtitle", "title"\)\) \{\n    if \(\.has_band\(spec/for (kind in c("caption", "title", "subtitle")) {\n    if (.has_band(spec/
+M07|overrun drop order: x_labels before x_title|R/layout-solve.R|s/(  x_title = list\(\n.*?\n  \),\n)(  x_labels = list\(\n.*?\n  \),\n)/$2$1/s
+M08|overrun drop order: title before subtitle|R/layout-solve.R|s/(  subtitle = list\(dir = "row", tracks = "subtitle", one = "subtitle"\),\n)(  title = list\(dir = "row", tracks = "title", one = "title"\),\n)/$2$1/
 M09|indep figure bands: subtitle before caption|R/concat.R|s/for \(kind in c\("caption", "subtitle", "title"\)\)/for (kind in c("subtitle", "caption", "title"))/
 M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
 M11|inset key scope lost|R/concat.R|s/\.plan_build\(ins\$plot, scope = scope, ctx = ctx\)/.plan_build(ins\$plot, scope = .scope_root(), ctx = ctx)/
@@ -66,3 +67,5 @@ S03|aligned cells drawn from plans that keep the legends they gave up|R/compile-
 S04|merged grid keeps only the tracks its cells have (no fixed skeleton)|R/compile-composition.R|s/  skeleton <- paste0\(\.COMP_SKELETON\[\[dir\]\], "#1"\)\n/  skeleton <- character()\n/
 S05|inset planned on the page instead of its box|R/concat.R|s/  plan <- \.plan_solve\(build, page = box_of\(\)\)\n  # A fixed/  plan <- .plan_solve(build, page = NULL)\n  # A fixed/
 S06|plot drawn as a mark planned on its own page instead of its box|R/compile-marks-basic.R|s/        page = c\(w_mm, h_mm\) \/ 25\.4,\n//
+T01|plot drops read a stale list, not the drop table|R/layout-solve.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    st <- \.drop_kind/  for (kind in c("caption", "subtitle", "title", "x_sec", "x_title", "x_labels")) {\n    st <- .drop_kind/
+T02|drop arithmetic frees no room (every step taken at once)|R/layout-solve.R|s/      fixed\[gone\] <- 0\n//

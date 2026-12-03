@@ -89,13 +89,44 @@ NULL
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
   }
-  vellum::grobheight(.el_txt(label, el, rot)) + vellum::vl_unit(pad_mm, "mm")
+  h <- .measure_mm("h", list(label, el, rot), function() {
+    vellum::grobheight(.el_txt(label, el, rot))
+  })
+  vellum::vl_unit(h + pad_mm, "mm")
 }
 .track_w <- function(el, label, pad_mm, rot = 0) {
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
   }
-  vellum::grobwidth(.el_txt(label, el, rot)) + vellum::vl_unit(pad_mm, "mm")
+  w <- .measure_mm("w", list(label, el, rot), function() {
+    vellum::grobwidth(.el_txt(label, el, rot))
+  })
+  vellum::vl_unit(w + pad_mm, "mm")
+}
+
+# The mm size of one measured text box, kept in the compile's text-metric
+# memo (VP-219) under `tag` and everything it depends on (`parts`: the
+# label, the resolved element, as its properties, and the rotation, wrap
+# width or other arguments), so a layout solved again on the same plot (a
+# row dropped, VP-270; the end-tick spacers, VP-140) measures no text twice.
+# `size()` gives the box's size as a unit (`grobheight()` / `grobwidth()`),
+# converted to mm once. Outside a compile nothing is kept.
+.measure_mm <- function(tag, parts, size) {
+  memo <- .ctx_memo()
+  if (is.null(memo)) {
+    return(vellum::vl_convert(size(), "mm"))
+  }
+  parts <- lapply(parts, function(x) {
+    if (S7::S7_inherits(x)) S7::props(x) else x
+  })
+  key <- paste0("size\u0001", tag, "\u0001", rlang::hash(parts))
+  hit <- memo[[key]]
+  if (!is.null(hit)) {
+    return(hit)
+  }
+  out <- vellum::vl_convert(size(), "mm")
+  assign(key, out, envir = memo)
+  out
 }
 
 # The most of the page height the wrapped facet strips may take between them
@@ -152,8 +183,10 @@ NULL
   if (.is_blank(el)) {
     return(vellum::vl_unit(0, "mm"))
   }
-  vellum::grobheight(.band_text_grob(label, el, band_w)) +
-    vellum::vl_unit(pad_mm, "mm")
+  h <- .measure_mm("band", list(label, el, band_w), function() {
+    vellum::grobheight(.band_text_grob(label, el, band_w))
+  })
+  vellum::vl_unit(h + pad_mm, "mm")
 }
 
 # Height (mm) of the x tick-label row. Measured through the *same* grob the axis
@@ -177,14 +210,16 @@ NULL
   hs <- vapply(
     seq_along(label),
     function(i) {
-      g <- .axis_text_grob(
-        label[[i]],
-        el,
-        c("centre", "top"),
-        rot = rot,
-        wrap_mm = if (per_label) wrap_mm[[i]] else wrap_mm
-      )
-      vellum::vl_convert(vellum::grobheight(g), "mm")
+      wi <- if (per_label) wrap_mm[[i]] else wrap_mm
+      .measure_mm("axis-h", list(label[[i]], el, rot, wi), function() {
+        vellum::grobheight(.axis_text_grob(
+          label[[i]],
+          el,
+          c("centre", "top"),
+          rot = rot,
+          wrap_mm = wi
+        ))
+      })
     },
     numeric(1)
   )
@@ -206,27 +241,20 @@ NULL
     return(vellum::vl_unit(0, "mm"))
   }
   # tabular figures, as `.axis_text_grob()` draws the tick labels
+  tnum_w <- function(l) {
+    .measure_mm("tnum-w", list(l, el, rot), function() {
+      vellum::grobwidth(.el_txt(l, el, rot, features = .TNUM))
+    })
+  }
   if (length(label) > 1L) {
-    ws <- vapply(
-      label,
-      function(l) {
-        vellum::vl_convert(
-          vellum::grobwidth(.el_txt(l, el, rot, features = .TNUM)),
-          "mm"
-        )
-      },
-      numeric(1)
-    )
+    ws <- vapply(label, tnum_w, numeric(1))
     label <- label[[which.max(ws)]]
   }
-  w <- vellum::grobwidth(.el_txt(label, el, rot, features = .TNUM))
+  w <- tnum_w(label)
   if (n_dodge > 1L) {
-    w <- vellum::vl_unit(
-      n_dodge * vellum::vl_convert(w, "mm") + (n_dodge - 1L) * .DODGE_GAP_MM,
-      "mm"
-    )
+    w <- n_dodge * w + (n_dodge - 1L) * .DODGE_GAP_MM
   }
-  w + vellum::vl_unit(pad_mm, "mm")
+  vellum::vl_unit(w + pad_mm, "mm")
 }
 
 # Gap (mm) between staggered rows / columns of dodged axis labels.
@@ -433,14 +461,15 @@ NULL
 # The natural (single-line) mm width of the widest of the tick labels `labs`,
 # as the axis drawer builds them.
 .tick_natural_mm <- function(labs, el) {
-  vellum::vl_convert(
-    vellum::grobwidth(.axis_text_grob(
-      .widest(labs, el),
-      el,
-      c("centre", "top")
-    )),
-    "mm"
-  )
+  .tick_width_mm(.widest(labs, el), el)
+}
+
+# The natural (single-line) mm width of one tick label `l`, as the axis
+# drawer builds it (memoised, `.measure_mm()`).
+.tick_width_mm <- function(l, el) {
+  .measure_mm("tick-w", list(l, el), function() {
+    vellum::grobwidth(.axis_text_grob(l, el, c("centre", "top")))
+  })
 }
 
 # Does a tick-label wrap budget (one, or one per label) wrap any label?
@@ -458,10 +487,7 @@ NULL
       if (!.is_rich(l) && (!length(l) || is.na(l[1]) || !nzchar(l[1]))) {
         return(0)
       }
-      vellum::vl_convert(
-        vellum::grobwidth(.axis_text_grob(l, el, c("centre", "top"))),
-        "mm"
-      )
+      .tick_width_mm(l, el)
     },
     numeric(1)
   )
@@ -855,10 +881,9 @@ NULL
     hs <- vapply(
       strip_labs,
       function(l) {
-        vellum::vl_convert(
-          vellum::grobheight(.strip_text_grob(l, 0, gp, el, wrap_mm)),
-          "mm"
-        )
+        .measure_mm("strip-h", list(l, el, wrap_mm), function() {
+          vellum::grobheight(.strip_text_grob(l, 0, gp, el, wrap_mm))
+        })
       },
       numeric(1)
     )
@@ -2059,11 +2084,15 @@ NULL
     return(NULL)
   }
   extent <- function(l) {
-    t <- .axis_text_grob(l, el, c("centre", "centre"), rot = rot)
+    t <- function() .axis_text_grob(l, el, c("centre", "centre"), rot = rot)
     if (axis == "x") {
-      return(vellum::vl_convert(vellum::grobwidth(t), "mm"))
+      return(.measure_mm("keep-w", list(l, el, rot), function() {
+        vellum::grobwidth(t())
+      }))
     }
-    h <- vellum::vl_convert(vellum::grobheight(t), "mm")
+    h <- .measure_mm("keep-h", list(l, el, rot), function() {
+      vellum::grobheight(t())
+    })
     if (short && rot == 0) {
       # the glyphs of the last line, not its line box with the leading
       em <- .el_gpar_text(el)@fontsize * 25.4 / 72

@@ -362,7 +362,8 @@ vtable <- function(
           d$cells[[r]],
           page = c(vt@col_widths[c] * 0.94, vt@row_heights[grow] * 0.78) / 25.4,
           scope = .scope_cell(root, k),
-          ctx = ctx
+          ctx = ctx,
+          box = "table"
         )
         scene <- vellum::pop(scene)
         scene <- vellum::pop(scene)

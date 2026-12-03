@@ -205,6 +205,7 @@ NULL
   e <- new.env(parent = emptyenv())
   e$dropped <- character()
   e$still <- FALSE
+  e$where <- character()
   e
 }
 
@@ -273,15 +274,17 @@ NULL
 # The glyph record of the repel label `name`, or NULL.
 .ctx_glyph <- function(cc, name) cc$glyphs[[name]]
 
-# Add dropped rows to the compile's collector; FALSE when it has none (the
-# caller warns now).
-.ctx_add_overrun <- function(cc, dropped, still) {
+# Add dropped tracks to the compile's collector, with where they were
+# dropped (`where`, "<box>:<dir>", `.warn_overrun_drops()`); FALSE when it
+# has none (the caller warns now).
+.ctx_add_overrun <- function(cc, dropped, still, where = "plot:row") {
   coll <- cc$overrun
   if (is.null(coll)) {
     return(FALSE)
   }
   coll$dropped <- c(coll$dropped, dropped)
   coll$still <- isTRUE(coll$still) || still
+  coll$where <- union(coll$where, where)
   TRUE
 }
 

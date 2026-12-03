@@ -421,7 +421,8 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
   ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
   titles <- function(x) {
     js <- as.character(jsonlite::toJSON(
-      vellum::as_scene_spec(vellum::as_vellum_scene(x)),
+      # (the default inset box is too narrow for its y axis, VP-239)
+      vellum::as_scene_spec(suppressWarnings(vellum::as_vellum_scene(x))),
       auto_unbox = TRUE
     ))
     c(

@@ -323,13 +323,22 @@ lm_known <- function(case) {
     !lm_fallback_aligns(case)
   squeezed <- case$page %in% c("short", "mid") || startsWith(case$page, "h")
   long <- case$xlab %in% c("long", "xlong")
+  # cells an aligned composition lays out (a lone plot, an independent
+  # composition's cells, insets, plots drawn as marks and sparklines solve
+  # their width and legends on their own box since R-20)
+  aligned <- case$container %in%
+    c("hconcat", "vconcat") ||
+    lm_fallback_aligns(case) ||
+    inner_aligned
   ids <- c(
     "VP-237: thinned x labels collide with neighbouring panels or cells" = long &&
       (case$facet != "none" ||
         case$container %in% c("hconcat", "fallback", "indep", "nested")),
-    "VP-239: a too-narrow page is not handled" = case$page == "narrow",
+    "VP-239: a too-narrow page is not handled" = case$page == "narrow" &&
+      aligned,
     "VP-239: a bottom legend is never dropped on a short page" = squeezed &&
-      case$legend == "bottom",
+      case$legend == "bottom" &&
+      aligned,
     "VP-240: the independent layout drops cell rows before the figure title" = indep &&
       squeezed,
     "VP-249: secondary x labels never thin" = lm_sec(case) %in%
