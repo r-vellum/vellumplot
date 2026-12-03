@@ -238,7 +238,10 @@ the line is drawn. Either an op name (<code>"mean"</code>, <code>"sum"</code>, <
 (rolling; default 7) or shift (<code>lag</code>/<code>lead</code>; default 1), <code>align</code> is
 <code>"right"</code> (trailing, default), <code>"left"</code>, or <code>"center"</code>, and <code>partial</code>
 (default <code>TRUE</code>) computes at the edges from the shorter available window. For
-example <code>window = list(op = "mean", k = 7)</code> is a 7-point trailing average.</p></dd>
+example <code>window = list(op = "mean", k = 7)</code> is a 7-point trailing average.
+A window computes on the data values in data order, also on a transformed
+or reversed axis: <code>"cumsum"</code> on a <code><a href="scale_x_continuous.html">scale_y_log10()</a></code> axis is a running sum,
+and <code>"lag"</code> on a <code><a href="scale_x_continuous.html">scale_x_reverse()</a></code> axis still shifts by increasing <code>x</code>.</p></dd>
 
 
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>

@@ -4,6 +4,30 @@
 
 ### Breaking changes
 
+- Densities, dot plots, summaries and marginals on a transformed
+  position scale
+  ([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  [`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  a `trans`, or `scale_*_reverse()`) now compute in transformed space,
+  as ggplot2’s stats do, so their numbers match ggplot2’s.
+  [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  on a log axis estimates the density on that axis (its `density` is per
+  log unit), where it estimated it in data units and drew a curve skewed
+  to the left;
+  [`mark_summary()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  on a log `y` summarises the logged values, so its mean is the
+  geometric mean and its `mean_se` range is symmetric on the axis;
+  [`mark_dotplot()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  bins with equal widths on the axis, and its `binwidth` is in
+  transformed units.
+  [`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md)
+  follows its axis the same way. Window lines (`mark_line(window = )`)
+  still compute on the data values in data order. A value the transform
+  cannot map (a zero on a log axis) is left out with the layer’s one
+  “Removed n rows containing non-finite values” warning and counted by
+  [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md).
+  Smooths, 2-D bins and boxplots follow in later releases (VP-208).
+
 - `labels = NULL` on a scale now hides its labels, as in ggplot2: an
   axis keeps its ticks without tick labels (and gives up their gutter),
   a legend keeps its keys without labels (the NA key’s too), a secondary
@@ -331,6 +355,13 @@
   compiles is measured anew (VP-219).
 
 ### Bug fixes
+
+- A histogram or frequency polygon on a reversed axis
+  ([`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md))
+  now bins on the reversed axis, as ggplot2 does: `center`, `boundary`
+  and `bins` give ggplot2’s edges (`binwidth = 5, center = 1` on 1 to 20
+  bins at 1.5, 6.5, …, where it binned at -1.5, 3.5, …), and `breaks`
+  stay in data units (VP-217).
 
 - `labels = waiver()` (ggplot2’s default, common in ported code) on any
   scale gave “Got 0 labels for N breaks”; it now means the default

@@ -206,7 +206,12 @@ mark_bar(
   (trailing, default), `"left"`, or `"center"`, and `partial` (default
   `TRUE`) computes at the edges from the shorter available window. For
   example `window = list(op = "mean", k = 7)` is a 7-point trailing
-  average.
+  average. A window computes on the data values in data order, also on a
+  transformed or reversed axis: `"cumsum"` on a
+  [`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  axis is a running sum, and `"lag"` on a
+  [`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  axis still shifts by increasing `x`.
 
 - orientation:
 
