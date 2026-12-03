@@ -28,7 +28,6 @@
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
@@ -135,8 +134,6 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-249: secondary x labels never thin
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -216,8 +213,6 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=grid legend=none sec=x coord=fixed marginal=none inset=plot xlab=long page=normal titles=tags interact=tooltip anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-249: secondary x labels never thin
       warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
@@ -355,7 +350,6 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=wrap legend=right sec=none coord=polar marginal=none inset=none xlab=long page=normal titles=none interact=selection anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       plot
         plot-background
         panel-area
@@ -890,7 +884,6 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
@@ -1545,9 +1538,6 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=right sec=x coord=cartesian marginal=none inset=none xlab=long page=normal titles=none interact=none anim=none
-      known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      known wrong: VP-249: secondary x labels never thin
-      known wrong: NEW-2: long labels overprint in nested aligned cells with a secondary x axis
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
       cell-1-axis-y-6
       cell-1-axis-x-3

@@ -621,6 +621,7 @@ NULL
   sec = FALSE,
   wrap_mm = NA_real_,
   keep = NULL,
+  at = NULL,
   scope = .plot_scope(),
   free = FALSE
 ) {
@@ -687,8 +688,8 @@ NULL
     )
   } else {
     vellum::vl_viewport(
-      row = row,
-      col = col,
+      row = at[1] %||% row,
+      col = at[2] %||% col,
       xscale = sc$domain,
       name = .scope_name(scope, geom$nm)
     )
@@ -887,7 +888,8 @@ NULL
   wrap_mm = NA_real_,
   keep = NULL,
   scope = .plot_scope(),
-  free = FALSE
+  free = FALSE,
+  at = NULL
 ) {
   .draw_axis(
     scene,
@@ -898,6 +900,7 @@ NULL
     "x",
     wrap_mm = wrap_mm,
     keep = keep,
+    at = at,
     scope = scope,
     free = free
   )
@@ -1100,9 +1103,20 @@ NULL
   col,
   y_sc,
   rt,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  keep = NULL
 ) {
-  .draw_axis(scene, row, col, y_sc, rt, "y", sec = TRUE, scope = scope)
+  .draw_axis(
+    scene,
+    row,
+    col,
+    y_sc,
+    rt,
+    "y",
+    sec = TRUE,
+    keep = keep,
+    scope = scope
+  )
 }
 
 # Secondary x-axis: mirror of `.draw_x_axis` on the TOP gutter. The axis line
@@ -1115,7 +1129,8 @@ NULL
   x_sc,
   rt,
   wrap_mm = NA_real_,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  keep = NULL
 ) {
   .draw_axis(
     scene,
@@ -1126,6 +1141,7 @@ NULL
     "x",
     sec = TRUE,
     wrap_mm = wrap_mm,
+    keep = keep,
     scope = scope
   )
 }

@@ -199,8 +199,35 @@
   panels"). Before, the panels were squeezed to nothing. A plot too short
   now also leaves out its legends above or below the panels, after its x
   tick labels, where it kept them and left its panels no room. This applies
-  to a lone plot, a cell of the cell-by-cell layout, an inset, a plot drawn
-  as a mark and a table's sparklines (VP-239).
+  to a lone plot, the cells of an `hconcat()` / `vconcat()` composition
+  (which give up a column or row together) or of a cell-by-cell layout, an
+  inset, a plot drawn as a mark and a table's sparklines (VP-239).
+
+* A composition laid out cell by cell (a `design =`, or cells that cannot
+  align) too short for its panels now leaves out its own caption, subtitle
+  and title first, and only then the cells' rows, as an aligned composition
+  does. Before, its cells gave up their x-axis titles and tick labels while
+  the figure kept its title (VP-240).
+
+* Tick labels thinned on a squeezed panel now stay inside the room beside
+  their panel: an end label that would reach into the neighbouring panel
+  or composition cell is left out, where before it overprinted the
+  neighbour's labels (VP-237). The labels of a secondary axis now thin like
+  the primary ones (VP-249), and long x labels a composition keeps on one
+  line (its page too short to wrap them) now thin rather than overprint,
+  in nested compositions and on secondary axes too (VP-258).
+
+* A collected composition legend taller than the figure now wraps into
+  more columns, as a plot's own legend does, instead of running off the
+  bottom of the figure (VP-265).
+
+* A composition cell with a marginal (`add_marginal()`) now wraps its long
+  x tick labels as the same plot does on its own; before, a cell with a
+  right marginal never wrapped them (VP-266).
+
+* In a `facet_wrap()` whose last row is not full, the x axis of a column
+  that ends a row early is now drawn under its last panel, not at the
+  bottom of the grid across the empty slot (VP-268).
 
 * The warning for an inset, a plot drawn as a mark or a table's sparkline
   that left out rows now says which: "left out the inset title", "mark plot
@@ -1005,7 +1032,15 @@
   is one table, `.DROP_TABLE`, which the code reads (`.OVERRUN_DROPS`
   documented an order that `.drop_overrun_row()` hard-coded; both are gone,
   VP-260), and the drops are decided by arithmetic over the plan's track
-  model. The overrun warning is raised in one place and names the box
+  model. An aligned composition solves its merged grid with the same solve
+  (`.comp_solve()`, over `.comp_track_model()`), its figure bands going
+  before the cells' rows of each kind; an independent composition decides
+  its figure bands against its cells' solves; insets, plots drawn as marks
+  and sparklines solve on their own box. One rule decides whether x labels
+  may wrap, and one thinning step (`.panel_keeps()`) serves plots and
+  composition cells, primary and secondary axes. The composition's own
+  row-drop loop, its separate thinning and the seam.R overrun loop are
+  gone. The overrun warning is raised in one place and names the box
   (R-20).
 
 # vellumplot 0.25.1

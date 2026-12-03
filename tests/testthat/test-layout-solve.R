@@ -301,3 +301,214 @@ test_that("a fixed-aspect inset whose frame overruns its box one way shrinks the
   # the inset's box is narrower than the 18% of the panel it was given
   expect_lt(bg$x1 - bg$x0, 0.18 * (panel$x1 - panel$x0))
 })
+
+# --- compositions and the remaining items (R-20 b) ---------------------------
+
+ls_long <- function(b) {
+  paste("an extremely long tick label that has to wrap at", b)
+}
+
+ls_sec <- function(x = "wt", y = "mpg") {
+  vplot(mtcars) |>
+    mark_point(x = .data[[x]], y = .data[[y]]) |>
+    scale_x_continuous(
+      labels = ls_long,
+      sec.axis = sec_axis(~ . * 2, name = "twice", labels = ls_long)
+    )
+}
+
+test_that("an aligned composition drops in the drop table's order, figure bands first", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(title = "Cell title", caption = "Cell caption")
+  comp <- vconcat(p, p, height = 2.2, width = 4) |>
+    compose_annotation(title = "Fig title", caption = "Fig caption")
+  w <- ls_warning(vellum::as_vellum_scene(comp))
+  expect_length(w, 1L)
+  expect_match(w, "left out the figure caption, cell captions")
+  # the order is the table's: reorder it and the drops follow
+  swapped <- .DROP_TABLE[c(
+    "title",
+    "subtitle",
+    "caption",
+    setdiff(names(.DROP_TABLE), c("caption", "subtitle", "title"))
+  )]
+  local_mocked_bindings(.DROP_TABLE = swapped)
+  expect_match(
+    ls_warning(vellum::as_vellum_scene(comp)),
+    "left out the figure title, cell titles"
+  )
+})
+
+test_that("an independent composition drops its figure bands first (VP-240)", {
+  pt <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(title = "Cell title", caption = "Cell caption")
+  pi <- vplot(mtcars) |>
+    mark_point(x = hp, y = qsec) |>
+    theme(aspect.ratio = 1)
+  comp <- concat(
+    pt,
+    pi,
+    design = list(area(1, 1), area(1, 2)),
+    height = 1.6,
+    width = 6
+  ) |>
+    compose_annotation(title = "Fig title", caption = "Fig caption")
+  w <- ls_warning(vellum::as_vellum_scene(comp))
+  expect_length(w, 1L)
+  expect_match(w, "left out the figure caption and figure title")
+  expect_no_match(w, "cell (captions|titles)")
+})
+
+test_that("thinned x labels keep inside the room beside their panel (VP-237)", {
+  kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
+  dd <- data.frame(
+    k = factor(kw, levels = kw),
+    v = seq_along(kw),
+    g = rep(c("a", "b"), 4)
+  )
+  p <- vplot(dd, width = 6, height = 1.8) |>
+    mark_bar(x = k, y = v) |>
+    facet_wrap(~g)
+  plan <- suppressWarnings(ls_plan(p))
+  sc <- plan$built$scales$x
+  el <- plan$rt[["axis.text.x"]]
+  # beside the plot's edge the end-tick spacer holds the end labels; with no
+  # room beside the panel they are left out
+  expect_identical(
+    .axis_keep(sc, el, 0, 60, "x", 60),
+    c(TRUE, rep(FALSE, 6), TRUE)
+  )
+  keep <- .axis_keep(sc, el, 0, 60, "x", 60, room = c(0, 0))
+  expect_false(keep[1])
+  expect_false(keep[8])
+  expect_true(any(keep))
+  # two facet panels side by side: half the panel spacing between them, so
+  # the shared scale's end labels go
+  expect_false(plan$lay$x_keep[1])
+  expect_false(plan$lay$x_keep[8])
+})
+
+test_that("secondary axis labels thin like the primary ones (VP-249)", {
+  p <- ls_sec()
+  p@width <- 3
+  p@height <- 1.6
+  plan <- suppressWarnings(ls_plan(p))
+  expect_false(is.null(plan$lay$x2_keep))
+  expect_false(all(plan$lay$x2_keep))
+})
+
+test_that("long labels kept on one line thin in nested aligned cells (VP-258)", {
+  nested <- function(w, h) {
+    hconcat(
+      vconcat(ls_sec("wt", "mpg"), ls_sec("hp", "qsec")),
+      vconcat(ls_sec("disp", "drat"), ls_sec("qsec", "hp")),
+      width = w,
+      height = h
+    )
+  }
+  plans <- NULL
+  real <- .comp_tick_keep
+  local_mocked_bindings(.comp_tick_keep = function(...) {
+    plans <<- real(...)
+    plans
+  })
+  # on a roomy page every label is drawn, wrapped
+  suppressWarnings(vellum::as_vellum_scene(nested(30, 30)))
+  expect_true(all(vapply(plans, function(pl) is.null(pl$lay$x_keep), NA)))
+  # on a 7 x 5 in page they no longer wrap: every cell's primary and
+  # secondary labels thin (by the overlap rule, inside the cell), the nested
+  # left cells too, rather than overprint
+  suppressWarnings(vellum::as_vellum_scene(nested(7, 5)))
+  for (pl in plans) {
+    expect_false(.any_wrap(pl$lay$xwrap_mm))
+    expect_false(is.null(pl$lay$x_keep))
+    expect_false(is.null(pl$lay$x2_keep))
+  }
+})
+
+test_that("the collected legend wraps into columns when it overruns (VP-265)", {
+  df <- data.frame(
+    x = 1:12,
+    y = c(3, 1, 2, 5, 4, 6, 9, 7, 8, 2, 4, 6),
+    g = rep(c("a", "b", "c", "d"), each = 3),
+    k = c("p", "q", "r", "q", "s", "t", "u", "u", "v", "p", "p", "w")
+  )
+  fp <- vplot(df) |>
+    mark_point(x = x, y = y, color = k) |>
+    facet_wrap(~g, ncol = 2) |>
+    resolve_scale(color = "independent")
+  m <- transform(mtcars, fcyl = factor(cyl))
+  q <- vplot(m) |> mark_point(x = hp, y = qsec, color = fcyl)
+  comp <- concat(
+    fp,
+    q,
+    design = list(area(1, 1), area(1, 2)),
+    guides = "collect",
+    widths = c(1, 2),
+    width = 5
+  )
+  s <- suppressMessages(suppressWarnings(vellum::as_vellum_scene(comp)))
+  pan <- vellum::scene_model(s)$panels
+  lg <- pan[pan$name == "legend", ]
+  # the legend keeps inside its box (it ran off the bottom before)
+  expect_lte(lg$y1, lg$py1)
+  expect_gte(lg$y0, lg$py0)
+})
+
+test_that("a cell with a marginal wraps its x labels as a lone plot does (VP-266)", {
+  kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
+  dd <- data.frame(x = seq_along(kw), y = seq_along(kw))
+  lab <- function(b) paste("a long tick label number", b)
+  m <- vplot(dd) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(labels = lab) |>
+    add_marginal()
+  wrapped <- NULL
+  real <- .comp_wrap_x
+  local_mocked_bindings(.comp_wrap_x = function(...) {
+    out <- real(...)
+    wrapped <<- vapply(out, function(pl) .any_wrap(pl$lay$xwrap_mm), NA)
+    out
+  })
+  lone <- ls_plan(m)
+  suppressWarnings(vellum::as_vellum_scene(hconcat(m, m)))
+  expect_identical(wrapped, rep(.any_wrap(lone$lay$xwrap_mm), 2L))
+})
+
+test_that("an incomplete facet_wrap column draws its x axis under its last panel (VP-268)", {
+  m3 <- transform(mtcars, g3 = factor(cyl))
+  w3 <- vplot(m3) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~g3, ncol = 2)
+  at <- list()
+  real <- .draw_x_axis
+  local_mocked_bindings(.draw_x_axis = function(..., at = NULL) {
+    at[[length(at) + 1L]] <<- at
+    real(..., at = at)
+  })
+  vellum::as_vellum_scene(w3)
+  # the complete column at the grid bottom; the incomplete one (a single
+  # panel) in its own viewport under that panel
+  moved <- Filter(Negate(is.null), at)
+  expect_identical(moved, list(c(1L, 1L)))
+  expect_gt(length(at), length(moved))
+  at <- list()
+  vellum::as_vellum_scene(vconcat(w3, w3))
+  expect_identical(sum(!vapply(at, is.null, NA)), 2L)
+})
+
+test_that("a compile that errors does not warn for the rows it dropped", {
+  p <- ls_titled(height = 1.2)
+  local_mocked_bindings(.comp_tick_keep = function(...) stop("boom"))
+  w <- character()
+  withCallingHandlers(
+    expect_error(vellum::as_vellum_scene(vconcat(p, p)), "boom"),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(w, 0L)
+})

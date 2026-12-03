@@ -177,7 +177,7 @@ test_that("marginal tracks and secondary axes are planned", {
   glo <- .composition_grid(plans, comp, .resolve_theme(NULL))
   model <- .comp_track_model(glo, plans, comp)
   mm <- function(id) {
-    at <- model[model$id == id, ]
+    at <- model[which(model$id == id), ]
     units <- if (at$dir == "col") glo$widths else glo$heights
     vellum::vl_convert(units[at$index], "mm")
   }

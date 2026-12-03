@@ -1,10 +1,7 @@
 # Refactor slips the layout safety net must catch (tools/layout-mutations.R).
 # One per line: ID|description|files (space-separated)|perl -0 substitution.
 # A slip that changes only a layout constant (M17) shows in the macOS ink
-# hash and the corpus, not in the font-free structure. M07 and M08 swap two
-# kinds of the drop table (`.DROP_TABLE`, R/layout-solve.R), which since R-20
-# is the order the code reads (before, they patched `.drop_overrun_row()`,
-# which hard-coded it). R-16 moved the slips on cell, inset and key scopes (M02, M06,
+# hash and the corpus, not in the font-free structure. R-16 moved the slips on cell, inset and key scopes (M02, M06,
 # M10, M11, M18, F03) to the scope value (R/scope.R); each models the same
 # slip on the new code. P04-P06 are scope slips the R-16 review found the net
 # missed; the matrix cases "mark_in_cell" and "inset_shared_cond" and the
@@ -29,6 +26,16 @@
 # inset's build (an inset is now built once and solved on its box); S05 and
 # S06 plan an inset and a plot drawn as a mark on their own page instead of
 # their box (VP-238), caught by the matrix's inset and as_mark cases.
+# R-20 (the one layout solve, R/layout-solve.R) moved M07 and M08 to swap
+# two kinds of the drop table (`.DROP_TABLE`, the order the code now reads;
+# before, they patched `.drop_overrun_row()`, which hard-coded it) and M09
+# to the independent figure bands' loop over it, each modelling the same
+# slip; T01-T06 are slips of the solve: a plot's or a
+# composition's drops read from a stale list instead of the table (T01,
+# T06), the drop arithmetic freeing no room (T02), the secondary axes left
+# unthinned (T03), thinned labels' overhang not counted (T04), and an
+# independent composition keeping its figure bands without solving its
+# cells (T05).
 M01|aligned cells lose panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = if (is.null(dp\$panel_key)) .panel_meta(hsc, vsc, .scope_unit(dp\$scope), rt),/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
@@ -37,7 +44,7 @@ M05|graticule skipped everywhere|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.n
 M06|graticule skipped in composition cells only|R/seam.R|s/identical\(co\@kind, "sf"\) && !is.null\(co\@graticule\)/identical(co\@kind, "sf") \&\& !is.null(co\@graticule) \&\& !.scope_is_cell(dp\$scope)/
 M07|overrun drop order: x_labels before x_title|R/layout-solve.R|s/(  x_title = list\(\n.*?\n  \),\n)(  x_labels = list\(\n.*?\n  \),\n)/$2$1/s
 M08|overrun drop order: title before subtitle|R/layout-solve.R|s/(  subtitle = list\(dir = "row", tracks = "subtitle", one = "subtitle"\),\n)(  title = list\(dir = "row", tracks = "title", one = "title"\),\n)/$2$1/
-M09|indep figure bands: subtitle before caption|R/concat.R|s/for \(kind in c\("caption", "subtitle", "title"\)\)/for (kind in c("subtitle", "caption", "title"))/
+M09|indep figure bands: subtitle before caption|R/concat.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    if \(!has\(comp\@labels/  for (kind in c("subtitle", "caption", "title")) {\n    if (!has(comp\@labels/
 M10|cell numbering restarts per 2 cells (nested scope lost)|R/scope.R|s/\.scope_cell\(NULL, st\$cells\)/.scope_cell(NULL, ((st\$cells - 1L) %% 2L) + 1L)/
 M11|inset key scope lost|R/concat.R|s/\.plan_build\(ins\$plot, scope = scope, ctx = ctx\)/.plan_build(ins\$plot, scope = .scope_root(), ctx = ctx)/
 M12|tooltip meta dropped|R/compile-marks.R|s/  tooltip <- if \(ok\) L\$meta\$tooltip else NULL\n/  tooltip <- NULL\n/
@@ -69,3 +76,7 @@ S05|inset planned on the page instead of its box|R/concat.R|s/  plan <- \.plan_s
 S06|plot drawn as a mark planned on its own page instead of its box|R/compile-marks-basic.R|s/        page = c\(w_mm, h_mm\) \/ 25\.4,\n//
 T01|plot drops read a stale list, not the drop table|R/layout-solve.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    st <- \.drop_kind/  for (kind in c("caption", "subtitle", "title", "x_sec", "x_title", "x_labels")) {\n    st <- .drop_kind/
 T02|drop arithmetic frees no room (every step taken at once)|R/layout-solve.R|s/      fixed\[gone\] <- 0\n//
+T03|thinning ignores secondary axes|R/layout-solve.R|s/  if \(!is\.null\(hv\$h\$sec\)\) \{/  if (FALSE) {/
+T04|thinned labels' overhang not counted (room ignored)|R/compile-layout.R|s/    centre\[out\] <- NA_real_\n//
+T05|indep figure bands kept without checking the cells (cells solved separately)|R/concat.R|s/if \(room >= \.PANEL_MIN_MM && !cells_short\(kind\)\)/if (room >= .PANEL_MIN_MM)/
+T06|composition drops read a stale list, not the drop table|R/compile-composition.R|s/  for \(kind in names\(\.DROP_TABLE\)\) \{\n    if \(kind %in% c\("caption", "subtitle", "title"\)\) \{/  for (kind in c("caption", "subtitle", "title", "x_sec", "x_title", "x_labels")) {\n    if (kind %in% c("caption", "subtitle", "title")) {/

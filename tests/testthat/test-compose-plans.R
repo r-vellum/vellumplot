@@ -261,8 +261,10 @@ test_that("a collected legend comes from the plans the cells draw from", {
     widths = c(1, 2)
   )
   comp@width <- 5
+  # (the collected legend wraps into two columns, VP-265, and the narrower
+  # cell leaves out its y title)
   expect_message(
-    pan <- cp_panels(comp),
+    expect_warning(pan <- cp_panels(comp), "left out the cell y-axis titles"),
     "Collecting the per-panel legends"
   )
   expect_true("legend" %in% pan$name)

@@ -39,6 +39,19 @@ NULL
 #' labels are always kept). The drops come after the spacers because a
 #' spacer takes room the panels need.
 #'
+#' **Who solves through it.** A plot (`.plan_solve()`, R/plot-plan.R): a
+#' lone plot, an independent composition's cell, an inset, a plot drawn as
+#' a mark and a table's sparkline, each on its own box. An aligned
+#' composition (`.comp_solve()`, R/compile-composition.R) solves its merged
+#' grid: the same order, its drop steps (`.comp_drop_steps()`) taking for
+#' each kind of the table the figure's own band first and then the kind
+#' from every cell, its thinning per cell with the room beside the cell
+#' (`.comp_tick_keep()`, `.panel_keeps()`). An independent composition
+#' decides its figure bands against its cells' solves
+#' (`.comp_indep_drop_bands()`, R/concat.R), so the figure bands go before
+#' the cells' kinds as in an aligned one (VP-240), and its collected legend
+#' wraps into columns on the height it has (VP-265).
+#'
 #' The drop step tells the user once (`.overrun_report()`), naming the box
 #' the plot is drawn into (`.overrun_box()`: a plot or composition cell, an
 #' inset, a plot drawn as a mark, a table's sparkline, VP-267).
@@ -137,7 +150,7 @@ NULL
   one <- function(dir, total) {
     t <- tk[tk$dir == dir, , drop = FALSE]
     t <- t[order(t$index), , drop = FALSE]
-    w <- t$null[t$id == panel[[dir]]]
+    w <- t$null[which(t$id == panel[[dir]])]
     if (!is.finite(total) || !length(w)) {
       return(NA_real_)
     }
@@ -175,7 +188,7 @@ NULL
     total <- room[[if (dir == "row") "h" else "w"]]
     fixed <- ifelse(t$null > 0, 0, t$mm)
     nulls <- sum(t$null)
-    w <- min(t$null[t$id == panel[[dir]]])
+    w <- min(t$null[which(t$id == panel[[dir]])])
     for (i in in_dir) {
       take <- c(take, i)
       if (!jump) {
@@ -194,7 +207,8 @@ NULL
 # Solve the drop step of a layout (see above). `state` is what the layout is
 # placed from, `layout(state)` places it (a solved layout, with the wrap,
 # spacer and thinning steps done), `tracks(lay)` reads its track model and
-# `room` (`c(w, h)`, mm) is the box's content. `unwrap(state, lay)` returns
+# `room` (`c(w, h)`, mm) is the box's content (or a function of the layout
+# giving it, where a spacer widens the margin around the grid). `unwrap(state, lay)` returns
 # the state with its long x labels kept on one line, or NULL when none is
 # wrapped. `steps(state)` lists the drops the state can still take, in
 # `.DROP_TABLE` order: each a list of `dir`, `label` (its name in the
@@ -218,8 +232,10 @@ NULL
   dropped <- character()
   kinds <- character()
   dirs <- character()
+  room_of <- if (is.function(room)) room else function(lay) room
   repeat {
     tk <- tracks(lay)
+    room <- room_of(lay)
     ext <- .panel_extent(tk, room, panel)
     short <- c(row = .panel_short(ext[["h"]]), col = .panel_short(ext[["w"]]))
     if (!any(short)) {
@@ -253,6 +269,175 @@ NULL
     dirs = dirs,
     still = any(short)
   )
+}
+
+# --- the wrap step -------------------------------------------------------------
+
+# May the x tick labels of scale `sc` wrap to their ticks? Unrotated
+# (`rot`), not staggered (`dodge`), on a panel whose width the grid gives in
+# mm (not aspect-locked, `respect`, nor polar), with a shared scale (not
+# `free`), breaks to label and labels drawn. The one rule of a plot
+# (`.build_layout()`) and of an aligned composition's cells
+# (`.comp_wrap_x()`): a plot with a marginal wraps like any other, its panel
+# taking its share of the width beside the marginal (VP-266).
+.x_wrap_allowed <- function(
+  sc,
+  rt,
+  rot,
+  dodge = 1L,
+  respect = FALSE,
+  polar = FALSE,
+  free = FALSE
+) {
+  isTRUE(rot == 0) &&
+    dodge == 1L &&
+    !isTRUE(respect) &&
+    !polar &&
+    !isTRUE(free) &&
+    length(sc$breaks) > 0L &&
+    !.is_blank(rt[["axis.text.x"]])
+}
+
+# Do the x tick labels of scale `sc`, on one line on a panel `panel_mm`
+# wide, collide where they could wrap (`.x_wrap_budget()` would wrap them)?
+# Labels the layout keeps on one line all the same (wrapped they would take
+# too much of the height, or the box ran short) then thin by the overlap rule
+# (`.axis_keep(collide = TRUE)`), rather than overprint (VP-258).
+.x_labels_collide <- function(sc, rt, panel_mm, rot = 0) {
+  el <- rt[["axis.text.x"]]
+  if (!.x_wrap_allowed(sc, rt, rot) || !.axis_shows_labels(sc)) {
+    return(FALSE)
+  }
+  .any_wrap(.x_wrap_budget(
+    sc,
+    panel_mm,
+    .tick_natural_mm(sc$labels, el),
+    function() .tick_widths_mm(sc$labels, el)
+  ))
+}
+
+# --- the thinning step ---------------------------------------------------------
+
+# The tick-label keep masks of a plot's panels (`.axis_keep()`, VP-189): the
+# labels of a panel squeezed far below what they need thin, and
+# `guide_axis(check.overlap = TRUE)` applies. `pmm` is the panel's laid-out
+# size (`c(w, h)` mm) and `short` its extent even when the fixed tracks
+# overrun the box (0 then; NA: unknown); `xrot` / `yrot` the tick labels'
+# rotations. Every axis a panel draws thins, the secondary ones too (they
+# keep the plain guide, turned only by the theme's angle; VP-249). Labels
+# wrapped to their ticks (`wrapped`, for the primary and secondary x axes)
+# are left as wrapped. Thinned labels keep inside the room beside the panel
+# (VP-237): half the panel spacing towards a neighbouring panel, and
+# `room` (mm, per axis the low and high side: left / right, bottom / top)
+# towards the edge of the plot (`Inf`: the end-tick spacer holds them) or,
+# in an aligned composition, a neighbouring cell. A shared scale draws one
+# mask in every panel, so it keeps inside the tightest of them. Returns
+# `x_keep` / `y_keep` (shared scales) or `x_keep_panels` / `y_keep_panels`
+# (free ones, in `built$panels` order), and `x2_keep` / `y2_keep`; NULL
+# keeps every label. The one thinning step of a plot (`.build_layout()`) and
+# of an aligned composition's cells (`.comp_tick_keep()`).
+.panel_keeps <- function(
+  built,
+  flip,
+  rt,
+  pmm,
+  short,
+  xrot,
+  yrot,
+  room = list(x = c(Inf, Inf), y = c(Inf, Inf)),
+  wrapped = c(x = FALSE, x2 = FALSE)
+) {
+  R <- built$fa$R
+  C <- built$fa$C
+  half <- (rt[["panel.spacing"]] %||% 0) / 2
+  # the room of the panel at (`r`, `c`); NA for either: a shared scale's
+  side_room <- function(r, c) {
+    lo_x <- if (is.na(c)) {
+      if (C > 1L) half else Inf
+    } else if (c > 1L) {
+      half
+    } else {
+      Inf
+    }
+    hi_x <- if (is.na(c)) {
+      if (C > 1L) half else Inf
+    } else if (c < C) {
+      half
+    } else {
+      Inf
+    }
+    lo_y <- if (is.na(r)) {
+      if (R > 1L) half else Inf
+    } else if (r < R) {
+      half
+    } else {
+      Inf
+    }
+    hi_y <- if (is.na(r)) {
+      if (R > 1L) half else Inf
+    } else if (r > 1L) {
+      half
+    } else {
+      Inf
+    }
+    list(
+      x = pmin(c(lo_x, hi_x), room$x),
+      y = pmin(c(lo_y, hi_y), room$y)
+    )
+  }
+  keep_x <- function(sc, rot, wrap, rm) {
+    .axis_keep(
+      sc,
+      rt[["axis.text.x"]],
+      rot,
+      pmm[["w"]],
+      "x",
+      if (wrap) NA_real_ else short[["w"]],
+      rm$x,
+      collide = !wrap && .x_labels_collide(sc, rt, short[["w"]], rot)
+    )
+  }
+  keep_y <- function(sc, rot, rm) {
+    .axis_keep(
+      sc,
+      rt[["axis.text.y"]],
+      rot,
+      pmm[["h"]],
+      "y",
+      short[["h"]],
+      rm$y
+    )
+  }
+  out <- list()
+  hv <- .hv_roles(built$scales$x, built$scales$y, flip)
+  shared <- side_room(NA, NA)
+  panel_hv <- function(p) .hv_roles(p$x_sc, p$y_sc, flip)
+  if (isTRUE(built$free_x)) {
+    out$x_keep_panels <- lapply(built$panels, function(p) {
+      keep_x(panel_hv(p)$h, xrot, wrapped[["x"]], side_room(p$r, p$c))
+    })
+  } else {
+    out$x_keep <- keep_x(hv$h, xrot, wrapped[["x"]], shared)
+  }
+  if (isTRUE(built$free_y)) {
+    out$y_keep_panels <- lapply(built$panels, function(p) {
+      keep_y(panel_hv(p)$v, yrot, side_room(p$r, p$c))
+    })
+  } else {
+    out$y_keep <- keep_y(hv$v, yrot, shared)
+  }
+  if (!is.null(hv$h$sec)) {
+    out$x2_keep <- keep_x(
+      hv$h$sec,
+      .el_rot(rt[["axis.text.x"]]),
+      wrapped[["x2"]],
+      shared
+    )
+  }
+  if (!is.null(hv$v$sec)) {
+    out$y2_keep <- keep_y(hv$v$sec, .el_rot(rt[["axis.text.y"]]), shared)
+  }
+  out
 }
 
 # --- a plot's drops -----------------------------------------------------------
@@ -445,8 +630,10 @@ NULL
 # and warns for what it collected when it ends (`.overrun_flush()`).
 
 # Warn once for what the collector `coll` collected (nothing without one).
-.overrun_flush <- function(coll) {
-  if (is.null(coll) || !length(coll$dropped)) {
+# `ok = FALSE`: the compile is unwinding from an error, which a warning
+# turned into an error (`options(warn = 2)`) would hide: say nothing (VP-240).
+.overrun_flush <- function(coll, ok = TRUE) {
+  if (!isTRUE(ok) || is.null(coll) || !length(coll$dropped)) {
     return(invisible())
   }
   .warn_overrun_drops(unique(coll$dropped), isTRUE(coll$still), coll$where)

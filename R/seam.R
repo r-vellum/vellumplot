@@ -621,7 +621,46 @@ NULL
       )
     }
   } else {
+    # A facet_wrap column whose last row is empty draws its axis under its
+    # last panel, as ggplot2 does, not at the foot of the grid (VP-268): in
+    # the empty rows below that panel, as tall as the axis row.
+    last_r <- vapply(
+      seq_len(lay$C),
+      function(cc) {
+        max(c(
+          0L,
+          vapply(built$panels, function(p) if (p$c == cc) p$r else 0L, 1L)
+        ))
+      },
+      1L
+    )
     for (cc in seq_len(lay$C)) {
+      up <- identical(built$fa$type, "wrap") &&
+        last_r[cc] > 0L &&
+        last_r[cc] < lay$R
+      if (up) {
+        top <- lay$panel_row[last_r[cc]] + 1L
+        scene <- vellum::push(
+          scene,
+          vellum::vl_viewport(
+            row = top,
+            col = lay$panel_col[cc],
+            rowspan = lay$panel_row[lay$R] - top + 1L
+          )
+        )
+        scene <- vellum::push(
+          scene,
+          vellum::vl_viewport(
+            layout = vellum::grid_layout(
+              vellum::vl_unit(1, "null"),
+              c(
+                lay$xlabels_unit %||% .lay_heights(lay)[lay$xlabels_row[1]],
+                vellum::vl_unit(1, "null")
+              )
+            )
+          )
+        )
+      }
       scene <- .draw_x_axis(
         scene,
         lay$xlabels_row[1],
@@ -629,8 +668,12 @@ NULL
         warp_h(hshared),
         rt,
         lay$xwrap_mm,
-        keep = lay$x_keep
+        keep = lay$x_keep,
+        at = if (up) c(1L, 1L)
       )
+      if (up) {
+        scene <- vellum::pop(vellum::pop(scene))
+      }
     }
   }
   # Secondary axes on the opposite edge. Only the shared-scale path can reach here
@@ -642,7 +685,8 @@ NULL
         lay$panel_row[r],
         lay$y2labels_col,
         vshared$sec,
-        rt
+        rt,
+        keep = lay$y2_keep
       )
     }
   }
@@ -654,7 +698,8 @@ NULL
         lay$panel_col[cc],
         hshared$sec,
         rt,
-        lay$x2wrap_mm %||% NA_real_
+        lay$x2wrap_mm %||% NA_real_,
+        keep = lay$x2_keep
       )
     }
   }
@@ -1262,9 +1307,10 @@ NULL
   # The rows the plot and the plots drawn as its marks drop are told in one
   # warning, at the end of the compile (unless a caller, an animation,
   # collects them across compiles).
+  ok <- FALSE
   if (is.null(ctx$overrun)) {
     ctx$overrun <- .ctx_overrun()
-    on.exit(.overrun_flush(ctx$overrun), add = TRUE)
+    on.exit(.overrun_flush(ctx$overrun, ok), add = TRUE)
   }
   old_ctx <- .ctx_bind(ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
@@ -1291,6 +1337,7 @@ NULL
   # last so it survives to the caller; the `id` of each record matches a grob's
   # `data-vellum-id`. Additive only -- render() ignores it.
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
+  ok <- TRUE
   scene
 }
 

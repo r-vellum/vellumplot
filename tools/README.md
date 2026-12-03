@@ -4,10 +4,22 @@ Nothing here ships with the package (`tools/` is in `.Rbuildignore`).
 
 ## Layout safety net
 
-A change to layout or composition code (the R-16 to R-20 refactor, or any
-fix in `seam.R`, `compile-layout.R`, `compile-composition.R`, `concat.R`,
-`table.R`) has two checks. Both must come out unchanged, except for the cases
+A change to layout or composition code (any fix in `layout-solve.R`,
+`plot-plan.R`, `seam.R`, `compile-layout.R`, `compile-composition.R`,
+`concat.R`, `table.R`) has two checks. Both must come out unchanged, except for the cases
 the change sets out to fix.
+
+The layout code these nets guard, as the refactor (R-16 to R-20) left it:
+every plot is planned once (`R/plot-plan.R`: `.plan_build()` builds it,
+`.plan_solve()` lays it out on its box) and then drawn from the plan
+(`.draw_planned()`). The layout decisions are made in one place,
+`R/layout-solve.R`, in one documented order (x-label wrap, end-tick
+spacers, overrun drops in the order of `.DROP_TABLE`, tick thinning), for a
+lone plot, an inset, a plot drawn as a mark, a table sparkline, an
+independent composition's cells and figure bands, and an aligned
+composition's merged grid (`R/compile-composition.R`, `.comp_solve()`).
+Scopes (`R/scope.R`) name what is drawn; the compile and plot contexts
+(`R/context.R`) carry what one compile shares.
 
 ### 1. The combination matrix: `tests/testthat/test-layout-matrix.R`
 
@@ -66,7 +78,8 @@ once and gets two snapshots:
 
 A case whose output is wrong today keeps that output; its snapshot starts
 with `known wrong:` lines naming the board item (`lm_known()` in the test
-file). When a stage fixes such an item, the cases naming it are the only
+file; empty since the layout refactor R-16 to R-20 fixed every item it
+listed). When a change fixes such an item, the cases naming it are the only
 ones whose snapshots should change. Review the diff with
 `testthat::snapshot_review("layout-matrix")`; never accept a change you
 cannot explain.
@@ -132,8 +145,7 @@ Rscript tools/layout-mutations.R --lib /path/lib --only M17 \
 also installs each mutant and diffs its corpus render against a render of
 the unmutated package. Every slip must fail a structure snapshot, except a
 pure layout constant (M17), which must fail the ink or the corpus, and a
-slip in a track model that no output shows yet (R03: R-20's solver will
-read it), which must fail the unit tests of the plot plan and of the
+slip in a track model that no output shows (R03), which must fail the unit tests of the plot plan and of the
 compositions' merged track models the script also runs
 (`test-plot-plan.R`, `test-compose-plans.R`, its `unit` column). Only the
 slips listed in the script's `unit_only` may be caught by those tests

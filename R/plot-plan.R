@@ -88,18 +88,23 @@ NULL
 #'
 #' **Composition cells.** Every composition cell is planned by
 #' `.plan_plot()` and drawn by `.draw_planned()` (R-19). An independent
-#' composition solves each cell's plan on its cell's box and draws it in its
-#' own sub-grid. An aligned composition plans its cells with `solve = FALSE`:
+#' composition first decides its figure bands (`.comp_indep_drop_bands()`:
+#' a band goes when a cell's solve, on its box with the band, would still
+#' leave its panels too short once it gave up its own earlier kinds), then
+#' solves each cell's plan on its cell's box and draws it in its own
+#' sub-grid. An aligned composition plans its cells with `solve = FALSE`:
 #' laid out on no box (their natural track sizes, nothing dropped), then
 #' merged by track id into the composition's grid
-#' (`.composition_grid()`, R/compile-composition.R), which the composition
-#' solves; each cell is drawn into its tracks of that grid
+#' (`.composition_grid()`, R/compile-composition.R); the composition solves
+#' that grid with the same layout solve (`.comp_solve()`, over the merged
+#' track model `.comp_track_model()`: wrap, spacers, drops in the drop
+#' table's order with each figure band before the cells' kind, then the
+#' cells' thinning), and each cell is drawn into its tracks of the grid
 #' (`.draw_planned(placed = )`). `.plan_relayout()` and
 #' `.comp_refresh_tracks()` keep a cell's tracks in step when the
-#' composition drops one of its rows or wraps its x labels. The
-#' composition's own passes (x-label wrap, end-tick spacers, row drops,
-#' thinning) stay for R-20, which solves the merged track model
-#' (`.comp_track_model()`) in one go.
+#' composition drops one of its rows or wraps its x labels. Insets, plots
+#' drawn as a mark and table sparklines are plans solved on their own box,
+#' named for the overrun warning (`box`).
 #' @name vellumplot-plot-plan
 #' @keywords internal
 #' @noRd
@@ -290,7 +295,9 @@ NULL
 # plan already solved on a larger box (an aspect-locked inset's, before it
 # shrinks to its shape, VP-120): the layout is placed again on `page` with
 # that plan's rows, legends and wrap decisions, dropping nothing more and
-# telling nothing again.
+# telling nothing again. `wrap_x = FALSE` keeps the long x labels on one line
+# (the layout solve's first step on a box too short, which a composition
+# asks of a cell's provisional plan, `.comp_indep_drop_bands()`).
 .plan_solve <- function(
   build,
   page = NULL,
@@ -300,7 +307,8 @@ NULL
   margin = NULL,
   provisional = FALSE,
   placed = NULL,
-  box = NULL
+  box = NULL,
+  wrap_x = TRUE
 ) {
   pctx <- build$ctx
   old_ctx <- .ctx_bind(pctx)
@@ -344,7 +352,6 @@ NULL
     out$solved <- solve
     structure(out, class = "vellumplot_plot_plan")
   }
-  wrap_x <- TRUE
   if (!solve) {
     # (the composition sets the panel size once its grid is solved)
     lay <- .build_layout(
@@ -366,7 +373,7 @@ NULL
   in_box <- length(page) == 2L && all(is.finite(page)) && all(page >= 0)
   page_w <- if (in_box) page[1] else spec@width
   page_h <- if (in_box) page[2] else spec@height
-  wrap_x <- placed$wrap_x %||% TRUE
+  wrap_x <- placed$wrap_x %||% wrap_x
   relayout <- function() {
     .build_layout(
       built,

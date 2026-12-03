@@ -307,49 +307,23 @@ lm_labels <- function(case) {
 # tables now carry the lint scales of each cell and inset (VP-254). Case 95
 # falls back only because its cells' panel counts differ.
 #
-# NEW-2 was found while building this matrix and is not on the board yet
-# (see the R-15 PR):
-# * NEW-2: in a nested composition whose inner compositions are aligned,
-#   cells with a secondary x axis and long labels neither wrap nor thin
-#   them: the labels overprint in every cell.
+# R-20 (the one layout solve, R/layout-solve.R) fixed every item still
+# listed here. VP-239: a plot (a lone plot, a cell, an inset, a plot drawn
+# as a mark, an aligned composition's cells) too narrow for its panels
+# leaves out its secondary y axis, y-axis title, y tick labels and then its
+# legends beside the panels, and one too short its legends above or below
+# them after its x tick labels (the narrow and short cases with those rows,
+# among them 03, 04, 05, 06, 13, 23, 24, 28, 30, 34, 44, 45, 53, 76).
+# VP-240: an independent composition drops its figure bands before its
+# cells' rows, as an aligned one does (74, 76). VP-237, VP-249 and NEW-2
+# (VP-258): thinned labels keep inside their panel or cell, secondary axes
+# thin, and long labels the layout keeps on one line thin rather than
+# overprint (ink only). VP-267: the overrun warnings name the inset, plot
+# drawn as a mark or sparkline that dropped rows (the inset and as_mark
+# cases). VP-268: an incomplete facet_wrap column draws its axis under its
+# last panel (ink only).
 lm_known <- function(case) {
-  # the nested container's inner compositions are aligned when its cells are
-  inner_aligned <- case$container == "nested" &&
-    case$facet == "none" &&
-    case$coord %in% c("cartesian", "flip") &&
-    case$inset == "none"
-  indep <- case$container %in%
-    c("fallback", "indep", "nested") &&
-    !lm_fallback_aligns(case)
-  squeezed <- case$page %in% c("short", "mid") || startsWith(case$page, "h")
-  long <- case$xlab %in% c("long", "xlong")
-  # cells an aligned composition lays out (a lone plot, an independent
-  # composition's cells, insets, plots drawn as marks and sparklines solve
-  # their width and legends on their own box since R-20)
-  aligned <- case$container %in%
-    c("hconcat", "vconcat") ||
-    lm_fallback_aligns(case) ||
-    inner_aligned
-  ids <- c(
-    "VP-237: thinned x labels collide with neighbouring panels or cells" = long &&
-      (case$facet != "none" ||
-        case$container %in% c("hconcat", "fallback", "indep", "nested")),
-    "VP-239: a too-narrow page is not handled" = case$page == "narrow" &&
-      aligned,
-    "VP-239: a bottom legend is never dropped on a short page" = squeezed &&
-      case$legend == "bottom" &&
-      aligned,
-    "VP-240: the independent layout drops cell rows before the figure title" = indep &&
-      squeezed,
-    "VP-249: secondary x labels never thin" = lm_sec(case) %in%
-      c("x", "both") &&
-      long,
-
-    "NEW-2: long labels overprint in nested aligned cells with a secondary x axis" = inner_aligned &&
-      lm_sec(case) %in% c("x", "both") &&
-      long
-  )
-  names(ids)[ids]
+  character()
 }
 
 # Does the fallback container align? Its first cell, faceted (two panel rows,
