@@ -469,6 +469,7 @@ after_stat <- function(x) x
     z = as.integer(z),
     interactivity = interactivity
   )
+  .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
   plot
 }

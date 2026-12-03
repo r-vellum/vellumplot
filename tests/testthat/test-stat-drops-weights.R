@@ -441,6 +441,12 @@ test_that("the placeholder fallback returns data units", {
     transform = function(x) exp(x),
     inverse = function(x) log(x)
   )
+  # exp(800) overflows: the window on the positive side of 0 round-trips
+  # (VP-235)
   r <- vellumplot:::.placeholder_range(c(800, 800), tr)
-  expect_equal(r, suppressWarnings(log(c(-0.5, 0.5))))
+  expect_equal(r, log(c(0.5, 1.5)))
+  # with no window that round-trips, the plain one in data units
+  tr <- list(transform = function(x) x * NaN, inverse = function(x) x)
+  r <- vellumplot:::.placeholder_range(c(800, 800), tr)
+  expect_equal(r, c(-0.5, 0.5))
 })

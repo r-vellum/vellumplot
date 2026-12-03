@@ -174,6 +174,17 @@ NULL
     L <- .drop_varying_shape_style(L)
   }
   if (stat == "identity") {
+    # the distribution marks compute their summaries while drawing, with no
+    # stat output for an `after_stat()` to read (yet)
+    if (
+      (length(L$after) || length(L$meta$after)) &&
+        L$mark %in% c("boxplot", "violin", "ridgeline", "halfeye")
+    ) {
+      cli::cli_abort(
+        "{.fn mark_{L$mark}} does not support {.fn after_stat} yet.",
+        call = NULL
+      )
+    }
     if (length(L$after) || length(L$meta$after)) {
       cli::cli_abort(
         "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram})."
@@ -291,7 +302,13 @@ NULL
   if (!is.numeric(L$values$x)) {
     return(L)
   }
-  L$values$x <- suppressWarnings(tr$transform(as.numeric(L$values$x)))
+  raw <- as.numeric(L$values$x)
+  L$values$x <- suppressWarnings(tr$transform(raw))
+  # every value overflowing the transform (`exp(800)`) leaves nothing to
+  # bin and no axis: say why, as the position training does (VP-235)
+  if (!any(is.finite(L$values$x)) && any(is.finite(raw))) {
+    .abort_trans_overflow("x", raw, L$values$x, tr)
+  }
   br <- L$stat_params$breaks
   if (is.numeric(br)) {
     br <- suppressWarnings(tr$transform(br))
@@ -921,51 +938,59 @@ NULL
 # Stats and marks that ggplot2 weights but vellumplot does not yet.
 .WEIGHT_NOT_YET <- c("ellipse", "dotplot", "violin")
 
-# One warning per layer that is given a `weight` it does not use (VP-234):
-# ggplot2 weights only its counting, density, smoothing, box plot and ECDF
-# stats, and a weight elsewhere would otherwise vanish without a word. Said
-# once per layer, before the panels are resolved, however many facet panels
-# or groups the layer has.
-.warn_unused_weight <- function(spec) {
-  for (i in seq_along(spec@layers)) {
-    layer <- spec@layers[[i]]
-    has_w <- "weight" %in%
-      names(layer@encoding) ||
-      !is.null(layer@params$weight)
-    if (!has_w) {
-      next
-    }
-    stat <- layer@stat
-    # a bar with no `y` (or an `after_stat()` one) counts its rows
-    # (`.apply_stat()`)
-    y_ch <- layer@encoding$y
-    counts <- identical(layer@mark, "bar") &&
-      identical(stat, "identity") &&
-      (is.null(y_ch) || isTRUE(y_ch@after)) &&
-      is.null(layer@params$y)
-    if (
-      stat %in% .WEIGHTED_STATS || identical(layer@mark, "boxplot") || counts
-    ) {
-      next
-    }
-    fn <- if (stat %in% c("summary", "aggregate")) {
-      "mark_summary"
-    } else {
-      paste0("mark_", .layer_fn_mark(layer))
-    }
-    not_yet <- stat %in% .WEIGHT_NOT_YET || layer@mark %in% .WEIGHT_NOT_YET
-    cli::cli_warn(
-      c(
-        if (not_yet) {
-          "{.fn {fn}} does not support {.field weight} yet; it is ignored (layer {i})."
-        } else {
-          "{.fn {fn}} ignores {.field weight} (layer {i})."
-        },
-        i = "Counting, density, smoothing, box plot and ECDF marks use a {.field weight}."
-      ),
-      class = "vellumplot_weight_ignored"
-    )
+# One warning for a layer given a `weight` it does not use (VP-234): ggplot2
+# weights only its counting, density, smoothing, box plot and ECDF stats, and
+# a weight elsewhere would otherwise vanish without a word. Said when the
+# layer is added (`.add_layer()`; `i` is its position), so once per layer
+# however many facet panels, groups or animation states it is drawn in.
+.MARKS_USING_WEIGHT <- c(
+  "mark_histogram",
+  "mark_freqpoly",
+  "mark_bar",
+  "mark_density",
+  "mark_bin2d",
+  "mark_hex",
+  "mark_smooth",
+  "mark_quantile",
+  "mark_ecdf",
+  "mark_count",
+  "mark_boxplot"
+)
+
+.warn_unused_weight <- function(layer, i) {
+  has_w <- "weight" %in% names(layer@encoding) || !is.null(layer@params$weight)
+  if (!has_w) {
+    return(invisible())
   }
+  stat <- layer@stat
+  # a bar with no `y` (or an `after_stat()` one) counts its rows
+  # (`.apply_stat()`)
+  y_ch <- layer@encoding$y
+  counts <- identical(layer@mark, "bar") &&
+    identical(stat, "identity") &&
+    (is.null(y_ch) || isTRUE(y_ch@after)) &&
+    is.null(layer@params$y)
+  if (stat %in% .WEIGHTED_STATS || identical(layer@mark, "boxplot") || counts) {
+    return(invisible())
+  }
+  fn <- if (stat %in% c("summary", "aggregate")) {
+    "mark_summary"
+  } else {
+    paste0("mark_", .layer_fn_mark(layer))
+  }
+  not_yet <- stat %in% .WEIGHT_NOT_YET || layer@mark %in% .WEIGHT_NOT_YET
+  marks <- .MARKS_USING_WEIGHT
+  cli::cli_warn(
+    c(
+      if (not_yet) {
+        "{.fn {fn}} does not support {.field weight} yet; it is ignored (layer {i})."
+      } else {
+        "{.fn {fn}} ignores {.field weight} (layer {i})."
+      },
+      i = "Marks that use a {.field weight}: {.fn {marks}}."
+    ),
+    class = "vellumplot_weight_ignored"
+  )
   invisible()
 }
 
@@ -1946,6 +1971,38 @@ NULL
   .stat_dropped(do.call(rbind, parts), dropped)
 }
 
+# Warn that a stat leaves out group `gn` (ungrouped: the whole layer) for
+# `cause`, plain text such as "its weights sum to 0", naming the constructor
+# `fn`. A grouped stat keeps its other groups, as ggplot2's stats drop a
+# group they cannot compute.
+.skip_group_warn <- function(gn, grouped, cause, fn) {
+  if (grouped) {
+    cli::cli_warn("Skipping {.field {gn}}: {cause} ({.fn {fn}}).")
+  } else {
+    cause <- sub("^its ", "the ", cause)
+    cli::cli_warn(
+      c("{.fn {fn}}: {cause}.", i = "The layer is dropped."),
+      class = "vellumplot_stat_dropped"
+    )
+  }
+  invisible()
+}
+
+# What is wrong with one group's weights `wi` for a fit or a quantile, as a
+# cause for `.skip_group_warn()`, or NULL when they are usable (or absent).
+.weight_problem <- function(wi) {
+  if (is.null(wi)) {
+    return(NULL)
+  }
+  if (any(wi < 0)) {
+    return("its weights include negative values")
+  }
+  if (sum(wi) <= 0) {
+    return("its weights sum to 0")
+  }
+  NULL
+}
+
 # Record which input rows (indices into the layer's rows) a stat left out of its
 # computation -- a non-finite value, or a group too small to summarise -- as the
 # output's "dropped" attribute. `.merge_stat()` keeps it as `L$stat_dropped`;
@@ -2030,11 +2087,27 @@ NULL
       rng <- if (trim) range(xi) else layer_rng
       # The bandwidth is chosen from the values alone, weighted or not, as
       # in ggplot2 (`.density_bw()`); given up front, `density()` does not
-      # warn that a rule ignores the weights.
+      # warn that a rule ignores the weights. A rule that cannot choose one
+      # from this group's values (all equal) skips the group, not the plot.
+      bwi <- tryCatch(.density_bw(xi, bw), error = function(e) NA_real_)
+      if (!isTRUE(is.finite(bwi) && bwi > 0)) {
+        cause <- if (length(unique(xi)) == 1L) {
+          cli::format_inline(
+            "the {.val {bw}} bandwidth rule needs values that are not all equal"
+          )
+        } else {
+          cli::format_inline(
+            "the {.val {bw}} bandwidth rule cannot choose a bandwidth"
+          )
+        }
+        .skip_group_warn(gn, grouped, cause, "mark_density")
+        n_skipped <<- n_skipped + 1L
+        return(NULL)
+      }
       d <- if (is.null(w)) {
         stats::density(
           xi,
-          bw = .density_bw(xi, bw),
+          bw = bwi,
           adjust = adjust,
           from = rng[1],
           to = rng[2]
@@ -2052,7 +2125,7 @@ NULL
         stats::density(
           xi,
           weights = wi / sum(wi),
-          bw = .density_bw(xi, bw),
+          bw = bwi,
           adjust = adjust,
           from = rng[1],
           to = rng[2]
@@ -2387,6 +2460,9 @@ NULL
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   w <- .stat_weights(L)
+  n_skipped <- 0L
+  grp <- .group_key(L)
+  n_groups <- if (is.null(grp)) 1L else length(.cat_levels(grp))
   .per_group(
     L,
     length(x),
@@ -2404,20 +2480,48 @@ NULL
       }
       m <- if (identical(method, "auto")) .smooth_auto(length(xi)) else method
       xg <- seq(min(xi), max(xi), length.out = 80)
-      .smooth_fit(
-        m,
-        xi,
-        yi,
-        xg,
-        se,
-        level,
-        span,
-        formula,
-        method.args,
-        wi = if (!is.null(w)) w[idx][ok]
-      )
+      wi <- if (!is.null(w)) w[idx][ok]
+      # Weights a fit cannot use skip the group with a warning, as ggplot2's
+      # "Failed to fit group" does, instead of aborting the plot (VP-234).
+      cause <- .weight_problem(wi)
+      if (!is.null(cause)) {
+        .skip_group_warn(gn, grouped, cause, "mark_smooth")
+        n_skipped <<- n_skipped + 1L
+        return(NULL)
+      }
+      fit <- function() {
+        .smooth_fit(
+          m,
+          xi,
+          yi,
+          xg,
+          se,
+          level,
+          span,
+          formula,
+          method.args,
+          wi = wi
+        )
+      }
+      if (is.null(wi)) {
+        return(fit())
+      }
+      tryCatch(fit(), error = function(e) {
+        .skip_group_warn(
+          gn,
+          grouped,
+          paste("the weighted fit failed:", conditionMessage(e)),
+          "mark_smooth"
+        )
+        n_skipped <<- n_skipped + 1L
+        NULL
+      })
     },
-    "{.fn mark_smooth} needs at least 2 distinct x values to fit.",
+    function() {
+      if (n_skipped < n_groups) {
+        "{.fn mark_smooth} needs at least 2 distinct x values to fit."
+      }
+    },
     usable = is.finite(x) & is.finite(y)
   )
 }
@@ -2436,6 +2540,9 @@ NULL
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   w <- .stat_weights(L)
+  n_skipped <- 0L
+  grp <- .group_key(L)
+  n_groups <- if (is.null(grp)) 1L else length(.cat_levels(grp))
   .per_group(
     L,
     length(x),
@@ -2451,8 +2558,15 @@ NULL
         return(NULL)
       }
       d <- data.frame(x = f$x, y = f$y)
-      # a `weight` weights each fit, as in ggplot2 (VP-234)
+      # a `weight` weights each fit, as in ggplot2 (VP-234); weights rq
+      # cannot use skip the group
       wargs <- if (!is.null(w)) list(weights = w[idx][ok])
+      cause <- .weight_problem(wargs$weights)
+      if (!is.null(cause)) {
+        .skip_group_warn(gn, grouped, cause, "mark_quantile")
+        n_skipped <<- n_skipped + 1L
+        return(NULL)
+      }
       xg <- sp$xseq %||% seq(min(f$x), max(f$x), length.out = 100)
       nd <- data.frame(x = xg)
       parts <- lapply(seq_along(qs), function(j) {
@@ -2469,7 +2583,11 @@ NULL
       })
       do.call(rbind, parts)
     },
-    "{.fn mark_quantile} needs at least 2 distinct x values to fit.",
+    function() {
+      if (n_skipped < n_groups) {
+        "{.fn mark_quantile} needs at least 2 distinct x values to fit."
+      }
+    },
     usable = is.finite(x) & is.finite(y)
   )
 }

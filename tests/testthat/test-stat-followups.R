@@ -382,3 +382,132 @@ test_that("tooltip = after_stat() is evaluated against the stat output", {
     "needs a statistical mark"
   )
 })
+
+# Review follow-ups ------------------------------------------------------------
+
+test_that("weights a group cannot use skip that group, not the plot", {
+  skip_if_not_installed("quantreg")
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 10),
+    y = c(1:10, 11:20),
+    w = c(rep(0, 10), 1:10)
+  )
+  scn <- function(p) vellum::scene_model(as_vellum_scene(p))
+  w <- collect_warnings(scn(vplot(d) |> mark_boxplot(x = g, y = y, weight = w)))
+  expect_equal(w, "Skipping a: its weights sum to 0 (`mark_boxplot()`).")
+  d$w <- c(-1, rep(1, 19))
+  w <- collect_warnings(scn(vplot(d) |> mark_boxplot(x = g, y = y, weight = w)))
+  expect_equal(
+    w,
+    "Skipping a: its weights include negative values (`mark_boxplot()`)."
+  )
+  d$w <- c(rep(NA, 10), 1:10)
+  w <- collect_warnings(scn(vplot(d) |> mark_boxplot(x = g, y = y, weight = w)))
+  expect_match(w, "Skipping a: its weights sum to 0")
+
+  # smooth: the other group is still fitted
+  sw <- ifelse(wd$g == "a", 0, wd$w)
+  w <- collect_warnings(
+    L <- resolved(
+      vplot(wd) |>
+        mark_smooth(x = x, y = y, color = g, weight = sw, method = "lm")
+    )
+  )
+  expect_equal(w, "Skipping a: its weights sum to 0 (`mark_smooth()`).")
+  expect_setequal(as.character(unique(L$values$color)), "b")
+  sw <- ifelse(seq_len(nrow(wd)) == 1L, -1, wd$w)
+  w <- collect_warnings(
+    resolved(vplot(wd) |> mark_smooth(x = x, y = y, weight = sw, method = "lm"))
+  )
+  expect_length(w, 1L)
+  expect_match(
+    w,
+    "^`mark_smooth\\(\\)`: the weights include negative values\\."
+  )
+  w <- collect_warnings(
+    resolved(vplot(wd) |> mark_quantile(x = x, y = y, color = g, weight = sw))
+  )
+  expect_match(w, "^Skipping a: its weights include negative values")
+
+  # density: a bandwidth rule that fails on one group's values
+  dd <- data.frame(
+    x = c(1, 1, 1, 1, stats::rnorm(20)),
+    g = rep(c("a", "b"), c(4, 20))
+  )
+  for (bw in c("sj", "ucv", "nrd")) {
+    w <- collect_warnings(
+      L <- resolved(vplot(dd) |> mark_density(x = x, fill = g, bw = bw))
+    )
+    expect_match(w[1], "Skipping a: the .* bandwidth rule needs values")
+    expect_setequal(as.character(unique(L$values$fill)), "b")
+  }
+  w <- collect_warnings(
+    resolved(vplot(data.frame(x = c(2, 2))) |> mark_density(x = x, bw = "sj"))
+  )
+  expect_length(w, 1L)
+  expect_match(w, "bandwidth rule needs values that are not all equal")
+})
+
+test_that("the weight warning is given once, also in an animation", {
+  d <- data.frame(x = 1:4, y = 1:4, w = 1, t = c(1, 1, 2, 2))
+  w <- collect_warnings({
+    p <- vplot(d) |>
+      mark_point(x = x, y = y, weight = w) |>
+      transition_states(t)
+    a <- animate(p, nframes = 4)
+  })
+  expect_length(w, 1L)
+  expect_match(w, "ignores weight")
+  # the hint names the marks that use one
+  expect_match(
+    conditionMessage(rlang::catch_cnd(
+      vplot(d) |> mark_ridgeline(x = x, y = factor(t), weight = w),
+      "warning"
+    )),
+    "Marks that use a weight: `mark_histogram\\(\\)`"
+  )
+})
+
+test_that("overflowing transforms: near the largest number, binned, many", {
+  ex <- scales::transform_exp()
+  b <- vellumplot:::.build_panels(
+    vplot(data.frame(x = 709.5, y = 1)) |>
+      mark_point(x = x, y = y) |>
+      scale_x_continuous(trans = ex)
+  )
+  lab <- b$scales$x$labels
+  expect_gt(length(lab), 1L)
+  expect_equal(anyDuplicated(lab), 0L)
+  expect_error(
+    vellumplot:::.build_panels(
+      vplot(data.frame(x = c(800, 801))) |>
+        mark_histogram(x = x) |>
+        scale_x_continuous(trans = ex)
+    ),
+    "800 and 801 map to infinity"
+  )
+  expect_error(
+    vellumplot:::.build_panels(
+      vplot(data.frame(x = 1, y = c(800, 900, 1000, 1e4, 2e4))) |>
+        mark_point(x = x, y = y) |>
+        scale_y_continuous(trans = ex)
+    ),
+    "800, 900, 1000 and 2 more map to infinity"
+  )
+})
+
+test_that("distribution marks say they do not support after_stat()", {
+  d <- data.frame(g = c("a", "a", "b"), y = c(1, 2, 3))
+  expect_error(
+    vellumplot:::.build_panels(
+      vplot(d) |> mark_boxplot(x = g, y = y, tooltip = after_stat(count))
+    ),
+    "`mark_boxplot\\(\\)` does not support `after_stat\\(\\)` yet"
+  )
+  expect_error(
+    vellumplot:::.build_panels(
+      vplot(d) |> mark_violin(x = g, y = y, tooltip = after_stat(n))
+    ),
+    "`mark_violin\\(\\)` does not support"
+  )
+})

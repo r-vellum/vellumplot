@@ -1127,12 +1127,24 @@ NULL
     return(invisible())
   }
   over <- sort(unique(over))
-  shown <- utils::head(over, 3L)
-  more <- if (length(over) > 3L) ", ..." else ""
+  shown <- format(utils::head(over, 3L), trim = TRUE)
+  rest <- length(over) - length(shown)
+  # "800", "800 and 900", "800, 900 and 1000", "800, 900, 1000 and 2 more"
+  what <- if (rest > 0L) {
+    paste(paste(shown, collapse = ", "), "and", rest, "more")
+  } else if (length(shown) > 1L) {
+    paste(
+      paste(utils::head(shown, -1L), collapse = ", "),
+      "and",
+      shown[length(shown)]
+    )
+  } else {
+    shown
+  }
   cli::cli_abort(
     c(
       "The {.field {aesthetic}} values overflow the scale transform.",
-      x = "{.val {shown}}{more} {cli::qty(length(over))}map{?s/} to infinity, too large to draw.",
+      x = "{what} {cli::qty(length(over))}map{?s/} to infinity, too large to draw.",
       i = "Use a transform that keeps the values finite, or rescale them."
     ),
     call = NULL
@@ -1170,11 +1182,16 @@ NULL
   # is about 1e304) gets one relative to its size instead, so its axis has
   # a range and distinct breaks rather than five ticks at the one value
   # (VP-235).
+  # Near the largest number (`exp(709.5)`) only a window below the value
+  # stays finite. With no value (`tc = 0`), a window on the positive side
+  # suits a transform whose inverse needs positive values (exp).
   for (off in list(
     c(-0.5, 0.5),
     c(0, 1),
     c(-1, 0),
-    c(-0.5, 0.5) * abs(tc)
+    c(-0.5, 0.5) * abs(tc),
+    c(-0.5, 0) * abs(tc),
+    c(0.5, 1.5)
   )) {
     if (round_trips(tc + off)) {
       return(tr$inverse(tc + off))
