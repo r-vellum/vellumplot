@@ -350,3 +350,36 @@ test_that("after_stat() on horizontal bars sees x and y as drawn", {
   L3 <- r(vplot(.hmt) |> mark_bar(y = cyl, x = after_stat(count / 2)))
   expect_equal(L3$values$x, n / 2)
 })
+
+test_that("an after_stat() tooltip on a horizontal count bar reads the count", {
+  L <- .resolve_layers(
+    vplot(.hmt) |>
+      mark_bar(y = cyl, tooltip = after_stat(paste0("x=", x, " y=", y)))
+  )[[1]]
+  n <- as.numeric(table(mtcars$cyl))
+  expect_identical(L$meta$tooltip, paste0("x=", n, " y=", levels(.hmt$cyl)))
+  L2 <- .resolve_layers(
+    vplot(.hmt) |> mark_bar(y = cyl, tooltip = after_stat(count))
+  )[[1]]
+  expect_equal(L2$meta$tooltip, n)
+})
+
+test_that("a weighted horizontal count bar uses its weight without a warning", {
+  d <- data.frame(g = c("a", "a", "b"), w = c(2, 3, 4), v = 1:3)
+  p <- vplot(d) |> mark_bar(y = g, weight = w)
+  expect_no_warning(b <- .build_panels(p))
+  expect_equal(b$panels[[1]]$resolved[[1]]$values$x, c(5, 4))
+  # bars of given lengths still say the weight is unused, either way round
+  expect_warning(
+    vplot(d) |> mark_bar(y = g, x = v, weight = w),
+    "ignores weight"
+  )
+  expect_warning(
+    vplot(d) |> mark_bar(x = g, y = v, weight = w),
+    "ignores weight"
+  )
+  # an explicit orientation counting along x is a count too
+  expect_no_warning(
+    vplot(d) |> mark_bar(y = g, weight = w, orientation = "y")
+  )
+})

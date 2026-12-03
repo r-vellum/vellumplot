@@ -939,7 +939,7 @@ NULL
     L <- .realign_carried(L, g_in, sdf, after_names, map)
   }
   L <- .realign_meta(L, map)
-  L <- .after_stat_meta(L, sdf)
+  L <- .after_stat_meta(L, adf)
   if (!("y" %in% after_names) && !is.null(sdf$y)) {
     L$values$y <- sdf$y
     L$types$y <- "quantitative"
@@ -1075,19 +1075,39 @@ NULL
   "mark_boxplot"
 )
 
+# Does a bar layer count its rows (`.apply_stat()`)? It does when its value
+# axis -- y, or x for a horizontal bar (`.bar_orient()`) -- has no data
+# channel (none, or an `after_stat()` one). Read from the spec, before any
+# data: a mapped position stands in for its values, which is all
+# `.bar_orient()` needs to tell a count from bars of given lengths.
+.bar_counts_spec <- function(layer) {
+  if (!identical(layer@mark, "bar") || !identical(layer@stat, "identity")) {
+    return(FALSE)
+  }
+  data_pos <- function(a) {
+    ch <- layer@encoding[[a]]
+    (!is.null(ch) && !isTRUE(ch@after)) || !is.null(layer@params[[a]])
+  }
+  L <- list(
+    mark = "bar",
+    stat = "identity",
+    stat_params = layer@stat_params,
+    values = list(
+      x = if (data_pos("x")) TRUE,
+      y = if (data_pos("y")) TRUE
+    )
+  )
+  va <- if (identical(.bar_orient(L), "y")) "x" else "y"
+  !data_pos(va)
+}
+
 .warn_unused_weight <- function(layer, i) {
   has_w <- "weight" %in% names(layer@encoding) || !is.null(layer@params$weight)
   if (!has_w) {
     return(invisible())
   }
   stat <- layer@stat
-  # a bar with no `y` (or an `after_stat()` one) counts its rows
-  # (`.apply_stat()`)
-  y_ch <- layer@encoding$y
-  counts <- identical(layer@mark, "bar") &&
-    identical(stat, "identity") &&
-    (is.null(y_ch) || isTRUE(y_ch@after)) &&
-    is.null(layer@params$y)
+  counts <- .bar_counts_spec(layer)
   if (stat %in% .WEIGHTED_STATS || identical(layer@mark, "boxplot") || counts) {
     return(invisible())
   }
