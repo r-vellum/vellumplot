@@ -357,8 +357,12 @@ test_that("an independent composition drops its figure bands first (VP-240)", {
     compose_annotation(title = "Fig title", caption = "Fig caption")
   w <- ls_warning(vellum::as_vellum_scene(comp))
   expect_length(w, 1L)
-  expect_match(w, "left out the figure caption and figure title")
-  expect_no_match(w, "cell (captions|titles)")
+  # (the figure's bands first; whether the cells give up rows too depends
+  # on the fonts)
+  expect_match(
+    w,
+    "^Not enough height for the panels: left out the figure caption(,| and) figure title"
+  )
 })
 
 test_that("thinned x labels keep inside the room beside their panel (VP-237)", {
@@ -391,11 +395,16 @@ test_that("thinned x labels keep inside the room beside their panel (VP-237)", {
 })
 
 test_that("secondary axis labels thin like the primary ones (VP-249)", {
-  p <- ls_sec()
-  p@width <- 3
-  p@height <- 1.6
+  # 21 secondary labels on a panel far narrower than they need
+  p <- vplot(mtcars, width = 1.4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(
+      sec.axis = sec_axis(~ . * 1000, breaks = seq(1000, 6000, by = 250))
+    )
   plan <- suppressWarnings(ls_plan(p))
+  expect_false("x_sec" %in% plan$dropped)
   expect_false(is.null(plan$lay$x2_keep))
+  expect_true(any(plan$lay$x2_keep))
   expect_false(all(plan$lay$x2_keep))
 })
 

@@ -845,9 +845,31 @@ compose_annotation <- function(
     }
     cells[[i]]$build
   }
+  has <- function(x) !is.null(x) && !identical(x, "")
+  # the cells' plot margins with the composition's bands as they are: a cell
+  # next to a band drops its margin on that side, as drawn
+  # (`.comp_trim_band_margins()`)
+  margins <- function() {
+    trim <- place$trim
+    lab <- comp@labels
+    leg <- length(figguides) > 0L
+    tr <- .comp_trim_band_margins(
+      comp,
+      list(cells = cells, trim = trim),
+      has(lab$title) ||
+        has(lab$subtitle) ||
+        (leg && side == "top") ||
+        isTRUE(trim[["top"]]),
+      has(lab$caption) || (leg && side == "bottom") || isTRUE(trim[["bottom"]]),
+      (leg && side == "left") || isTRUE(trim[["left"]]),
+      (leg && side == "right") || isTRUE(trim[["right"]])
+    )
+    lapply(seq_along(cells), function(i) tr$place$cells[[i]]$margin)
+  }
   # is some plot cell still too short with the composition's bands as they
   # are, once it dropped its own kinds before `kind`?
   cells_short <- function(kind) {
+    margin <- margins()
     w <- box_mm[1]
     if (length(figguides) && side %in% c("left", "right")) {
       w <- w -
@@ -866,7 +888,7 @@ compose_annotation <- function(
         b,
         page = boxes[[i]],
         collected = cells[[i]]$collected,
-        margin = cells[[i]]$margin,
+        margin = margin[[i]],
         provisional = TRUE
       )
       pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
@@ -879,7 +901,7 @@ compose_annotation <- function(
             b,
             page = boxes[[i]],
             collected = cells[[i]]$collected,
-            margin = cells[[i]]$margin,
+            margin = margin[[i]],
             provisional = TRUE,
             wrap_x = FALSE
           )
@@ -910,7 +932,6 @@ compose_annotation <- function(
     }
     FALSE
   }
-  has <- function(x) !is.null(x) && !identical(x, "")
   # (the figure's bands, in the drop table's order: caption, subtitle, title)
   for (kind in names(.DROP_TABLE)) {
     if (!has(comp@labels[[kind]])) {
