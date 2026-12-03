@@ -315,3 +315,38 @@ test_that("legends and tooltips of horizontal bars", {
   keys <- keys[keys$w < 50, ]
   expect_true(all(diff(keys$y) > 0))
 })
+
+test_that("an explicit orientation on the wrong axis aborts, not zero bars", {
+  d <- data.frame(g = c("a", "b", "c", "a"), v = c(-3, 2, -5, 4))
+  scene <- function(p) vellum::as_vellum_scene(p)
+  expect_error(
+    scene(vplot(d) |> mark_bar(y = g, x = v, orientation = "x")),
+    "orientation = \"y\""
+  )
+  expect_error(
+    scene(vplot(d) |> mark_bar(x = g, y = v, orientation = "y")),
+    "orientation = \"x\""
+  )
+  # the right orientation (or none) draws
+  expect_no_error(scene(vplot(d) |> mark_bar(y = g, x = v, orientation = "y")))
+  expect_no_error(scene(vplot(d) |> mark_bar(x = g, y = v, orientation = "x")))
+})
+
+test_that("after_stat() on horizontal bars sees x and y as drawn", {
+  r <- function(p) .resolve_layers(p)[[1]]
+  # x is the count, as in ggplot2
+  L <- r(vplot(.hmt) |> mark_bar(y = cyl, alpha = after_stat(x / max(x))))
+  n <- as.numeric(table(mtcars$cyl))
+  expect_equal(L$values$alpha, n / max(n))
+  L2 <- r(
+    vplot(.hmt) |>
+      mark_bar(y = cyl, fill = after_stat(paste0("x=", x, " y=", y)))
+  )
+  expect_identical(
+    as.character(L2$values$fill),
+    paste0("x=", n, " y=", levels(.hmt$cyl))
+  )
+  # an after_stat() on a position still lands on the axis it names
+  L3 <- r(vplot(.hmt) |> mark_bar(y = cyl, x = after_stat(count / 2)))
+  expect_equal(L3$values$x, n / 2)
+})

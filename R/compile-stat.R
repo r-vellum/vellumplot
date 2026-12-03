@@ -190,6 +190,9 @@ NULL
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$y)) {
     stat <- "count"
   }
+  if (identical(L$mark, "bar") && stat == "identity") {
+    .check_bar_value_axis(L)
+  }
   if (L$mark %in% c("violin", "ridgeline", "halfeye")) {
     L <- .drop_varying_shape_style(L)
   }
@@ -347,6 +350,31 @@ NULL
     L$discrete_numbers <- swap(L$discrete_numbers)
   }
   L
+}
+
+# A bar of given lengths needs a continuous value axis. An explicit
+# `orientation` that puts the lengths on the categories (`mark_bar(y = g, x =
+# v, orientation = "x")`) would draw zero-length bars, so say which
+# orientation fits. Called inside `.with_bar_orient()`, where the value axis
+# reads as y; inference never picks such an orientation. Two discrete
+# positions are left alone.
+.check_bar_value_axis <- function(L) {
+  if (
+    .is_continuous_position(L$values$y) ||
+      !.is_continuous_position(L$values$x)
+  ) {
+    return(invisible())
+  }
+  o <- L$stat_params$orientation
+  va <- if (identical(o, "y")) "x" else "y"
+  other <- if (identical(o, "y")) "x" else "y"
+  cli::cli_abort(
+    c(
+      "{.code mark_bar(orientation = \"{o}\")} needs numeric bar lengths on {.field {va}}, but {.field {va}} is discrete.",
+      i = "Use {.code orientation = \"{other}\"}, or leave {.arg orientation} to infer it."
+    ),
+    call = NULL
+  )
 }
 
 # Run `f` on a layer in its own orientation: a horizontal bar is swapped to
@@ -881,11 +909,19 @@ NULL
   # found". A zero-row layer draws nothing, so a zero-length value is correct --
   # skip the evaluation and let the empty layer render as a blank panel.
   empty <- nrow(sdf) == 0L
+  # A horizontal bar's stat runs swapped (`.with_bar_orient()`), but its
+  # `after_stat()` expressions name the columns as drawn, as in ggplot2: `x`
+  # is the count, `y` the category.
+  adf <- sdf
+  if (.bar_horizontal(L) && !empty) {
+    hit <- names(adf) %in% names(.FLIP_NAMES)
+    names(adf)[hit] <- .FLIP_NAMES[names(adf)[hit]]
+  }
   for (nm in after_names) {
     L$values[[nm]] <- if (empty) {
       logical(0)
     } else {
-      rlang::eval_tidy(L$after[[nm]], data = sdf)
+      rlang::eval_tidy(L$after[[nm]], data = adf)
     }
     L$types[[nm]] <- .infer_type(L$values[[nm]])
   }
