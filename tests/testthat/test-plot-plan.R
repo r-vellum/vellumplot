@@ -348,7 +348,7 @@ test_that("a map rejects a secondary axis (VP-259)", {
     as_vellum_scene(
       map |> coord_fixed() |> scale_x_continuous(sec.axis = dup_axis())
     ),
-    "has no secondary axis"
+    "not supported on a map"
   )
 })
 
@@ -374,4 +374,27 @@ test_that("a cell's wrapped x labels are in its track model", {
     pp_track(back, "axis-x-labels")$mm,
     pp_track(plan, "axis-x-labels")$mm
   )
+})
+
+test_that("the top and right marginals draw with different sketch seeds (VP-264)", {
+  seeds <- list()
+  orig <- vellumplot:::.emit_layer
+  local_mocked_bindings(
+    .emit_layer = function(scene, L, scales, ...) {
+      s <- vellumplot:::.mark_sketch(L, scales)
+      if (identical(L$mark, "marginal") || !is.null(s)) {
+        seeds[[length(seeds) + 1L]] <<- s$seed
+      }
+      orig(scene, L, scales, ...)
+    }
+  )
+  p <- vplot(pp_mt) |>
+    mark_point(x = wt, y = mpg) |>
+    add_marginal(type = "density") |>
+    theme_sketch()
+  as_vellum_scene(p)
+  s <- unlist(seeds)
+  # the point layer, then the top and the right marginal: three seeds
+  expect_length(s, 3L)
+  expect_false(anyDuplicated(s) > 0)
 })

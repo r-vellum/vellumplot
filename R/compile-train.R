@@ -8,7 +8,7 @@ NULL
 # break values first (as `scales::label_*()` expect, VP-202); `fn = FALSE`
 # (binned legends, whose "breaks" are class indices) refuses one instead.
 # Returns NULL when no labels were given (the caller then formats the breaks
-# itself).
+# itself), and blank labels when they are hidden (`labels = NULL`, VP-229).
 .match_labels <- function(
   user_labels,
   breaks,
@@ -18,6 +18,9 @@ NULL
 ) {
   if (is.null(user_labels)) {
     return(NULL)
+  }
+  if (.labels_hidden(user_labels)) {
+    return(rep("", length(breaks)))
   }
   if (is.function(user_labels)) {
     if (!fn) {
@@ -264,7 +267,9 @@ NULL
   }
   # A vector of labels aligns to the unfiltered breaks and is filtered alongside;
   # a labelling function is applied to the surviving breaks (as the primary).
-  fb <- .filter_match_labels(sbreaks, sec@labels, srng, aesthetic)
+  # an explicit waiver() on dup_axis(): the default labels
+  sec_labels <- if (.is_waiver(sec@labels)) NULL else sec@labels
+  fb <- .filter_match_labels(sbreaks, sec_labels, srng, aesthetic)
   sbreaks <- fb$breaks
   lab_vec <- fb$labels
   # `approx` needs an increasing x; flip both together for a decreasing transform.
@@ -1507,17 +1512,18 @@ NULL
       out[!is.finite(x)] <- na_value
       out
     }
-    bl <- .binned_labels(user_labels, brks, aes, right, user_breaks)
-    labels <- bl$labels
+    bl <- .binned_scale_labels(scalespec, brks, aes, right, user_breaks)
     trained_scale(
       aes,
       "binned",
       map = map,
       name = title,
       breaks = brks,
-      levels = labels,
-      labels = labels,
+      levels = bl$labels,
+      labels = bl$shown_labels,
       bin_labels = bl$bin_labels,
+      bin_shown = bl$bin_shown,
+      show_limits = bl$show_limits,
       colors = cols,
       na = has_na,
       na_value = na_value,

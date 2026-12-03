@@ -263,7 +263,9 @@ add_marginal <- function(
       color = colorscale,
       flip = TRUE,
       polar = NULL,
-      sketch = plot_sketch
+      # a seed one layer on from the top marginal's, so the two tracks do not
+      # share one wobble under theme_sketch() (VP-264)
+      sketch = .sketch_bump(plot_sketch, 100L)
     )
     scene <- vellum::push(
       scene,

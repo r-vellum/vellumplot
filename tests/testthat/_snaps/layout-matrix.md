@@ -1379,8 +1379,9 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=none legend=right sec=x coord=flip marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      EXPECTED ERROR: A secondary axis is only supported with the default Cartesian coordinate system.
-      i Remove `coord_flip()` / `coord_polar()` / `coord_trans()`, or drop the `sec.axis`.
+      EXPECTED ERROR: A secondary axis is not supported with `coord_flip()`.
+      i Secondary axes work with `coord_cartesian()` and `coord_fixed()`.
+      i Drop the `sec.axis`, or the coord.
 
 # case 68: container=single facet=none legend=right sec=y coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
 
@@ -1388,8 +1389,9 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=none legend=right sec=y coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      EXPECTED ERROR: A secondary axis is only supported with the default Cartesian coordinate system.
-      i Remove `coord_flip()` / `coord_polar()` / `coord_trans()`, or drop the `sec.axis`.
+      EXPECTED ERROR: A secondary axis is not supported with `coord_polar()` or `coord_radial()`.
+      i Secondary axes work with `coord_cartesian()` and `coord_fixed()`.
+      i Drop the `sec.axis`, or the coord.
 
 # case 69: container=single facet=wrap legend=right sec=none coord=cartesian marginal=density inset=none xlab=short page=normal titles=none interact=none anim=none
 
@@ -1800,8 +1802,9 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=none legend=right sec=x coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none map_sec=kept
-      EXPECTED ERROR: A secondary axis is only supported with the default Cartesian coordinate system.
-      i A map (`coord_sf()`, or an sf layer) has no secondary axis: drop the `sec.axis`.
+      EXPECTED ERROR: A secondary axis is not supported on a map (`coord_sf()`, or an sf layer).
+      i Secondary axes work with `coord_cartesian()` and `coord_fixed()`.
+      i Drop the `sec.axis`.
 
 # case 87: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=titles interact=none anim=none
 

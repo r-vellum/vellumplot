@@ -80,13 +80,13 @@ test_that("factor labels and NA from a labelling function", {
 test_that("binned colour scales apply a label function to the boundaries", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp * 100)
   sc <- build(
-    p |> scale_color_binned(labels = scales::label_comma())
+    p |> scale_color_binned(labels = scales::label_comma(), show.limits = TRUE)
   )$scales$color
   expect_identical(sc$labels[1:2], c("[5,000, 10,000]", "(10,000, 15,000]"))
   expect_identical(sc$bin_labels, scales::label_comma()(sc$breaks))
 
   st <- build(
-    p |> scale_color_steps(labels = scales::label_comma())
+    p |> scale_color_steps(labels = scales::label_comma(), show.limits = TRUE)
   )$scales$color
   expect_identical(st$labels, sc$labels)
 
@@ -214,7 +214,7 @@ test_that("missing labels in a literal vector are blank", {
 test_that("scale_size_binned() applies a label function", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp * 100) |>
-    scale_size_binned(labels = scales::label_comma())
+    scale_size_binned(labels = scales::label_comma(), show.limits = TRUE)
   sz <- build(p)$scales$size
   expect_identical(sz$legend_labels[1], "[5,000, 10,000]")
   expect_identical(sz$bin_labels, scales::label_comma()(sz$bin_breaks))
@@ -223,7 +223,7 @@ test_that("scale_size_binned() applies a label function", {
 test_that("stepped and bins legends label boundaries with the function", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp * 100) |>
-    scale_color_binned(labels = scales::label_comma())
+    scale_color_binned(labels = scales::label_comma(), show.limits = TRUE)
   steps <- build(p |> guides(color = guide_coloursteps()))$scales$color
   expect_identical(
     vellumplot:::.steps_break_labels(steps),
@@ -380,4 +380,318 @@ test_that("math axis labels reach the panel meta as plain text", {
   dd <- vellumplot:::.axis_scale_desc(dx)
   expect_identical(dd$labels, c("a^1", "b_2", "\u03b3"))
   expect_identical(dd$levels, c("4", "6", "8"))
+})
+
+test_that("labels = waiver() gives the default labels on every scale (VP-228)", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp, size = qsec)
+  def <- build(p)$scales
+  w <- build(
+    p |>
+      scale_x_continuous(labels = waiver()) |>
+      scale_y_continuous(labels = ggplot2::waiver()) |>
+      scale_color_continuous(labels = waiver()) |>
+      scale_size(labels = waiver())
+  )$scales
+  expect_identical(w$x$labels, def$x$labels)
+  expect_identical(w$y$labels, def$y$labels)
+  expect_identical(w$color$legend_labels, def$color$legend_labels)
+  expect_identical(w$size$legend_labels, def$size$legend_labels)
+  # discrete, binned, date and manual scales and the secondary axis too
+  d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg, color = factor(am))
+  expect_identical(
+    build(d |> scale_x_discrete(labels = waiver()))$scales$x$labels,
+    c("4", "6", "8")
+  )
+  expect_identical(
+    build(
+      d |> scale_color_manual(values = c("red", "blue"), labels = waiver())
+    )$scales$color$labels %||%
+      c("0", "1"),
+    c("0", "1")
+  )
+  b <- build(
+    p |> scale_color_binned(labels = waiver())
+  )$scales$color
+  expect_identical(
+    b$labels,
+    build(p |> scale_color_binned())$scales$color$labels
+  )
+  dt <- vplot(data.frame(d = as.Date("2020-01-01") + 0:99, v = 1:100)) |>
+    mark_line(x = d, y = v)
+  expect_identical(
+    build(dt |> scale_x_date(labels = waiver()))$scales$x$labels,
+    build(dt)$scales$x$labels
+  )
+  s <- build(
+    p |> scale_y_continuous(sec.axis = sec_axis(~ . * 2, labels = waiver()))
+  )$scales$y
+  expect_true(all(nzchar(s$sec$labels)))
+  expect_s3_class(waiver(), "waiver")
+})
+
+test_that("labels = NULL hides the labels, keeping ticks and keys (VP-229)", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp, size = qsec)
+  sc <- build(
+    p |>
+      scale_x_continuous(labels = NULL) |>
+      scale_color_continuous(labels = NULL) |>
+      scale_size(labels = NULL)
+  )$scales
+  # the breaks stay, their labels are blank
+  expect_gt(length(sc$x$breaks), 0)
+  expect_true(all(sc$x$labels == ""))
+  expect_length(sc$x$labels, length(sc$x$breaks))
+  expect_true(all(sc$color$legend_labels == ""))
+  expect_true(all(sc$size$legend_labels == ""))
+  # discrete position and legend scales
+  d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg, color = factor(am))
+  ds <- build(
+    d |> scale_x_discrete(labels = NULL) |> scale_color_hue(labels = NULL)
+  )$scales
+  expect_identical(ds$x$labels, c("", "", ""))
+  expect_identical(ds$color$labels, c("", ""))
+  # a binned scale keeps its classes (one key each), unlabelled
+  b <- build(p |> scale_color_binned(labels = NULL))$scales$color
+  expect_false(anyDuplicated(b$levels) > 0)
+  expect_true(all(b$labels == ""))
+  expect_true(all(b$bin_labels == ""))
+  bs <- build(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, size = hp) |>
+      scale_size_binned(labels = NULL)
+  )$scales$size
+  expect_true(all(bs$legend_labels == ""))
+  # a secondary axis
+  s <- build(
+    p |> scale_y_continuous(sec.axis = dup_axis(labels = NULL))
+  )$scales$y
+  expect_true(all(s$sec$labels == ""))
+  # the hidden marker survives a JSON round trip
+  q <- p |> scale_x_continuous(labels = NULL)
+  r <- spec_from_json(spec_to_json(q))
+  expect_true(all(build(r)$scales$x$labels == ""))
+})
+
+test_that("hidden tick labels give up their gutter (VP-229)", {
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
+  el <- rt[["axis.text.x"]]
+  # all-blank labels measure as the ticks alone, an empty axis keeps a floor
+  expect_identical(vellumplot:::.axis_probe(c("", ""), el), "")
+  expect_identical(vellumplot:::.axis_probe(character(), el), "0")
+  expect_equal(
+    vellum::vl_convert(vellumplot:::.track_h_axis(el, "", 2), "mm"),
+    2
+  )
+  expect_equal(
+    vellum::vl_convert(vellumplot:::.track_w_axis(el, c("", ""), 2), "mm"),
+    2
+  )
+})
+
+test_that("plotmath boundary labels are typeset on stepped and bins guides (VP-231)", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    scale_color_binned(labels = scales::label_math(10^.x))
+  sc <- build(p)$scales$color
+  expect_true(vellumplot:::.is_rich_list(sc$bin_labels))
+  expect_identical(
+    sc$bin_labels[[2]]@text,
+    paste0("10^", sc$breaks[2])
+  )
+  # the class (interval) labels stay text
+  expect_type(sc$labels, "character")
+  expect_match(sc$labels[2], "10^", fixed = TRUE)
+  for (g in list(guide_coloursteps(), guide_bins())) {
+    s <- as_vellum_scene(p |> guides(color = g))
+    svg <- vellum::scene_svg(s)
+    # typeset: the exponent is a separate, raised run, not "10^100" as text
+    expect_false(grepl("10^100", svg, fixed = TRUE))
+  }
+})
+
+test_that("binned scales label only user breaks unless show.limits (VP-232)", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  steps <- function(q) {
+    sc <- build(q |> guides(color = guide_coloursteps()))$scales$color
+    sl <- vellumplot:::.steps_labels(sc)
+    sl$labs[sl$shown]
+  }
+  # as ggplot2: 100 | 200 | 300
+  ub <- p |> scale_color_steps(breaks = c(100, 200, 300))
+  expect_identical(steps(ub), c("100", "200", "300"))
+  # the data extremes still bound the outer classes, open in the class legend
+  sc <- build(ub)$scales$color
+  expect_identical(sc$breaks, c(52, 100, 200, 300, 335))
+  expect_identical(sc$labels[c(1, 4)], c("\u2264 100", "> 300"))
+  # show.limits = TRUE (scale or guide): 52 | 100 | 200 | 300 | 335
+  sl <- p |> scale_color_steps(breaks = c(100, 200, 300), show.limits = TRUE)
+  expect_identical(steps(sl), c("52", "100", "200", "300", "335"))
+  expect_identical(build(sl)$scales$color$labels[1], "[52, 100]")
+  gl <- build(
+    ub |> guides(color = guide_coloursteps(show.limits = TRUE))
+  )$scales$color
+  expect_true(all(gl$bin_shown))
+  # a break on a limit keeps its label: 52 | 200 | 300
+  expect_identical(
+    steps(p |> scale_color_steps(breaks = c(52, 200, 300))),
+    c("52", "200", "300")
+  )
+  # guide_bins() follows the scale's show.limits unless it says otherwise
+  bins <- function(q) build(q)$scales$color$bins_limits
+  expect_false(bins(ub |> guides(color = guide_bins())))
+  expect_true(bins(sl |> guides(color = guide_bins())))
+  expect_false(bins(sl |> guides(color = guide_bins(show.limits = FALSE))))
+  # computed classes hide their (rounded) outer boundaries too, as ggplot2:
+  # 100 | 150 | 200 | 250 | 300, and 50 | ... | 350 with show.limits
+  expect_identical(
+    steps(p |> scale_color_steps()),
+    c("100", "150", "200", "250", "300")
+  )
+  expect_identical(
+    steps(p |> scale_color_steps(show.limits = TRUE)),
+    c("50", "100", "150", "200", "250", "300", "350")
+  )
+  expect_identical(
+    steps(p |> scale_color_steps(n.breaks = 3)),
+    c("100", "200", "300")
+  )
+  expect_identical(
+    steps(p |> scale_color_steps(n.breaks = 3, show.limits = TRUE)),
+    c("0", "100", "200", "300", "400")
+  )
+  # a computed break on a user limit keeps its label
+  expect_identical(
+    steps(p |> scale_color_steps(limits = c(0, 400))),
+    c("0", "100", "200", "300", "400")
+  )
+  expect_identical(
+    steps(p |> scale_color_binned()),
+    c("100", "150", "200", "250", "300")
+  )
+  expect_identical(
+    build(p |> scale_color_steps())$scales$color$labels[c(1, 6)],
+    c("\u2264 100", "> 300")
+  )
+  # the classic styles label every boundary
+  q <- build(
+    p |>
+      scale_color_binned(style = "quantile", n = 4) |>
+      guides(color = guide_coloursteps())
+  )$scales$color
+  expect_true(all(q$bin_shown))
+  # reversed bar: the shown flags follow the labels
+  rv <- build(
+    ub |> guides(color = guide_coloursteps(reverse = TRUE))
+  )$scales$color
+  expect_identical(rv$bin_shown, c(FALSE, TRUE, TRUE, TRUE, FALSE))
+  expect_error(scale_color_steps(p, show.limits = NA), "show.limits")
+  expect_error(guide_coloursteps(show.limits = "yes"), "show.limits")
+  # scale_size_binned() and the classic binned scales take it too
+  sz <- build(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, size = hp) |>
+      scale_size_binned(breaks = c(100, 200, 300))
+  )$scales$size
+  expect_identical(sz$bin_shown, c(FALSE, TRUE, TRUE, TRUE, FALSE))
+  # serializes
+  expect_true(
+    spec_from_json(spec_to_json(sl))@scales[[1]]@show_limits
+  )
+})
+
+test_that("dup_axis(labels = waiver()) formats its own labels (VP-228)", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  sec <- function(q) build(q)$scales$x$sec$labels
+  # an explicit waiver(): default labels, though the primary hides its own
+  expect_identical(
+    sec(
+      p |>
+        scale_x_continuous(
+          labels = NULL,
+          sec.axis = dup_axis(labels = waiver())
+        )
+    ),
+    c("2", "3", "4", "5")
+  )
+  # not given: the primary's labels, hidden or formatted (ggplot2's derive())
+  expect_identical(
+    sec(p |> scale_x_continuous(labels = NULL, sec.axis = dup_axis())),
+    rep("", 4)
+  )
+  expect_identical(
+    sec(
+      p |>
+        scale_x_continuous(
+          labels = scales::label_dollar(),
+          sec.axis = dup_axis()
+        )
+    ),
+    c("$2", "$3", "$4", "$5")
+  )
+  expect_identical(
+    sec(
+      p |>
+        scale_x_continuous(
+          labels = scales::label_dollar(),
+          sec.axis = dup_axis(labels = waiver())
+        )
+    ),
+    c("2", "3", "4", "5")
+  )
+})
+
+test_that("labels = NULL hides the NA key's label too (VP-229)", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"), v = c(1, NA, 3))
+  na_text <- function(q) {
+    svg <- vellum::scene_svg(as_vellum_scene(q))
+    lengths(regmatches(svg, gregexpr(">NA<", svg)))
+  }
+  b <- vplot(d)
+  expect_identical(na_text(b |> mark_point(x = x, y = y, color = g)), 1L)
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = g) |>
+        scale_color_discrete(labels = NULL)
+    ),
+    0L
+  )
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_binned(labels = NULL)
+    ),
+    0L
+  )
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_binned(labels = NULL) |>
+        guides(color = guide_coloursteps())
+    ),
+    0L
+  )
+  expect_identical(
+    na_text(
+      b |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_continuous(labels = NULL)
+    ),
+    0L
+  )
+})
+
+test_that("the spec schema takes hidden labels and show_limits", {
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    scale_x_continuous(labels = NULL) |>
+    scale_color_steps(breaks = c(100, 200, 300), show.limits = TRUE)
+  expect_true(v(spec_to_json(p)))
 })

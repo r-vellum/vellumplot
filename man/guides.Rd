@@ -54,7 +54,8 @@ guide_coloursteps(
   ticks.colour = "white",
   label.position = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  show.limits = NULL
 )
 
 guide_colorsteps(
@@ -65,7 +66,8 @@ guide_colorsteps(
   ticks.colour = "white",
   label.position = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  show.limits = NULL
 )
 }
 \arguments{
@@ -133,6 +135,12 @@ gradient). The bar is drawn as one real gradient fill, not a stack of
 rectangles approximating one, so it has no bands to count; the segmented
 look is \code{\link[=guide_coloursteps]{guide_coloursteps()}} on a binned scale, where the segments are the
 scale's own bins.}
+
+\item{show.limits}{For \code{guide_coloursteps()}, label the outer ends of the
+bar (\code{TRUE}) or only the boundaries between steps (\code{FALSE}). \code{NULL}
+(default) follows the scale's \code{show.limits} (default \code{FALSE}, as in
+ggplot2), for the ggplot2-style binning; the classic styles (quantile,
+jenks, ...) label every boundary.}
 }
 \value{
 \code{guides()}: the modified \link{PlotSpec}. \code{guide_none()} / \code{guide_legend()}:

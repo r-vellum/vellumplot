@@ -15,7 +15,7 @@ scale_alpha(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_alpha_continuous(
@@ -25,14 +25,14 @@ scale_alpha_continuous(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_alpha_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -43,7 +43,7 @@ scale_alpha_discrete(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -54,7 +54,7 @@ scale_alpha_ordinal(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -78,8 +78,9 @@ no opacity, so the mark is not drawn), \code{"squish"} (the opacity of the
 nearest limit), \code{"keep"} (extrapolated past the range), or a
 \verb{function(x, range)}. \code{NULL} (default) keeps them.}
 
-\item{labels}{Legend labels, or \code{NULL}: a vector (one per break) or a
-labelling function of the breaks, such as \code{\link[scales:label_percent]{scales::label_percent()}}.
+\item{labels}{Legend labels: a vector (one per break) or a labelling
+function of the breaks, such as \code{\link[scales:label_percent]{scales::label_percent()}}; \code{\link[=waiver]{waiver()}}
+(the default) computes them and \code{NULL} hides them.
 For the discrete forms, one label per key, a vector named by level, or
 a function of the levels.}
 

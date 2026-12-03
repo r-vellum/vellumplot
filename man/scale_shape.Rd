@@ -11,7 +11,7 @@ scale_shape(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -21,7 +21,7 @@ scale_shape_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -33,7 +33,7 @@ scale_shape_discrete(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -70,7 +70,8 @@ by name.}
 all of them.}
 
 \item{labels}{Legend labels: one per shown level, a vector named by level,
-or a function of the levels; \code{NULL} keeps the levels. A plotmath
+or a function of the levels; \code{\link[=waiver]{waiver()}} (the default) keeps the levels
+and \code{NULL} leaves the keys unlabelled. A plotmath
 \code{\link[=expression]{expression()}} is typeset as math.}
 
 \item{limits}{The levels the scale covers (a character vector), or \code{NULL}

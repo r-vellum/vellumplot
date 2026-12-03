@@ -279,58 +279,204 @@ labs <- function(
   gt = ">"
 )
 
-# A plain-text reading of a plotmath expression, for text-only outputs: Greek
-# letter names become the letters, `paste()` / `*` join their parts, `list()`
-# separates them with commas, a superscript keeps `^`, a subscript becomes
-# `_`, styling functions (`bold()`, `italic()`, `hat()`, ...) drop out, and an
-# operator keeps its symbol (`%*%` reads as a times sign). `alpha^2` reads
-# "\u03b1^2", `beta[i]` "\u03b2_i".
+# Plotmath symbols beyond the Greek letters, and their Unicode characters
+# (`.plotmath_plain()`).
+.PLOTMATH_SYMBOLS <- c(
+  infinity = "\u221e",
+  degree = "\u00b0",
+  minute = "\u2032",
+  second = "\u2033",
+  cdots = "\u22ef",
+  ldots = "\u2026",
+  "..." = "\u2026",
+  partialdiff = "\u2202",
+  nabla = "\u2207",
+  aleph = "\u2135",
+  theta1 = "\u03d1",
+  phi1 = "\u03d5",
+  sigma1 = "\u03c2",
+  omega1 = "\u03d6",
+  Upsilon1 = "\u03d2",
+  Upsilon = "\u03a5",
+  epsilon1 = "\u03f5"
+)
+
+# Plotmath binary operators and the characters they read as.
+.PLOTMATH_OPERATORS <- c(
+  "==" = "=",
+  "!=" = "\u2260",
+  "<=" = "\u2264",
+  ">=" = "\u2265",
+  "%+-%" = "\u00b1",
+  "%/%" = "\u00f7",
+  "%*%" = "\u00d7",
+  "%.%" = "\u00b7",
+  "%~~%" = "\u2248",
+  "%=~%" = "\u2245",
+  "%==%" = "\u2261",
+  "%prop%" = "\u221d",
+  "%~%" = "\u223c",
+  "%->%" = "\u2192",
+  "%<-%" = "\u2190",
+  "%<->%" = "\u2194",
+  "%=>%" = "\u21d2",
+  "%<=%" = "\u21d0",
+  "%<=>%" = "\u21d4",
+  "%up%" = "\u2191",
+  "%down%" = "\u2193",
+  "%dblup%" = "\u21d1",
+  "%dbldown%" = "\u21d3",
+  "%subset%" = "\u2282",
+  "%subseteq%" = "\u2286",
+  "%supset%" = "\u2283",
+  "%supseteq%" = "\u2287",
+  "%notsubset%" = "\u2284",
+  "%in%" = "\u2208",
+  "%notin%" = "\u2209"
+)
+
+# Plotmath accents and the combining marks they read as, put after each
+# character of the argument (`bar(x)` reads "x\u0304").
+.PLOTMATH_ACCENTS <- c(
+  hat = "\u0302",
+  widehat = "\u0302",
+  tilde = "\u0303",
+  widetilde = "\u0303",
+  bar = "\u0304",
+  widebar = "\u0304",
+  dot = "\u0307",
+  ring = "\u030a",
+  underline = "\u0332"
+)
+
+# Plotmath functions that only style or space their argument: the reading
+# keeps the argument.
+.PLOTMATH_STYLES <- c(
+  "bold",
+  "italic",
+  "plain",
+  "bolditalic",
+  "symbol",
+  "displaystyle",
+  "textstyle",
+  "scriptstyle",
+  "scriptscriptstyle"
+)
+
+# A plain-text reading of a plotmath expression, for text-only outputs (alt
+# text, tooltips, widget payloads): Greek letter names and symbols
+# (`infinity`, `degree`, ...) become their Unicode characters, `paste()` / `*`
+# join their parts, `~` is a space, `list()` separates with commas, a
+# superscript keeps `^`, a subscript becomes `_`, an operator reads as its
+# sign (`%+-%` as a plus-minus sign, `<=` as a less-than-or-equal sign),
+# `sqrt(x)` reads "\u221ax", an accent (`hat()`, `bar()`, ...) becomes a
+# combining mark on its argument, styling functions (`bold()`, `italic()`,
+# ...) keep their argument, and any other function keeps its name, as
+# `f(x)` (VP-230). `alpha^2` reads "\u03b1^2", `beta[i]` "\u03b2_i",
+# `hat(beta)` "\u03b2\u0302", `degree*C` "\u00b0C".
 .plotmath_plain <- function(e) {
-  greek <- .GREEK_PLAIN
+  sym <- c(.GREEK_PLAIN, .PLOTMATH_SYMBOLS)
+  # parentheses around a multi-character operand of a root
+  # (combining accent marks do not count)
+  wrap <- function(a) {
+    if (nchar(gsub("[\u0300-\u036f]", "", a)) > 1L) paste0("(", a, ")") else a
+  }
+  # An accent marks the letters and digits of its argument; on a script
+  # (`hat(beta[1])`, `tilde(x^2)`) only the base, as plotmath draws it
+  # ("\u03b2\u0302_1", "x\u0303^2").
+  accent <- function(e, mark) {
+    if (is.call(e) && length(e) == 3L) {
+      op <- as.character(e[[1]])[1]
+      if (op %in% c("[", "^")) {
+        sep <- if (op == "[") "_" else "^"
+        return(paste0(accent(e[[2]], mark), sep, walk(e[[3]])))
+      }
+    }
+    ch <- strsplit(walk(e), "", fixed = TRUE)[[1]]
+    mk <- grepl("^[\\p{L}\\p{N}]$", ch, perl = TRUE)
+    paste0(ch, ifelse(mk, mark, ""), collapse = "")
+  }
   walk <- function(e) {
     if (is.symbol(e)) {
       nm <- as.character(e)
-      return(if (nm %in% names(greek)) greek[[nm]] else nm)
+      return(if (nm %in% names(sym)) sym[[nm]] else nm)
     }
     if (!is.call(e)) {
       return(paste(as.character(e), collapse = ""))
     }
     fn <- as.character(e[[1]])[1]
     args <- lapply(as.list(e)[-1], walk)
+    n <- length(args)
     if (fn %in% c("paste", "*")) {
       return(paste0(unlist(args), collapse = ""))
     }
     if (identical(fn, "list")) {
       return(paste(unlist(args), collapse = ", "))
     }
-    if (identical(fn, "^") && length(args) == 2L) {
+    # `~` is a space; `a ~~ b` (a unary `~` inside a binary one) reads "a b"
+    if (identical(fn, "~")) {
+      return(trimws(paste(unlist(args), collapse = " ")))
+    }
+    if (identical(fn, "^") && n == 2L) {
       return(paste0(args[[1]], "^", args[[2]]))
     }
-    if (identical(fn, "[") && length(args) == 2L) {
+    if (identical(fn, "[") && n == 2L) {
       return(paste0(args[[1]], "_", args[[2]]))
     }
-    if (identical(fn, "(") && length(args) == 1L) {
+    if (identical(fn, "(") && n == 1L) {
       return(paste0("(", args[[1]], ")"))
     }
-    if (identical(fn, "frac") && length(args) == 2L) {
+    if (fn %in% c("frac", "over") && n == 2L) {
       return(paste0(args[[1]], "/", args[[2]]))
     }
-    if (identical(fn, "~") && length(args) == 2L) {
+    if (identical(fn, "atop") && n == 2L) {
       return(paste(args[[1]], args[[2]]))
     }
-    if (identical(fn, "%*%") && length(args) == 2L) {
-      return(paste0(args[[1]], "\u00d7", args[[2]]))
+    if (identical(fn, "sqrt") && n %in% 1:2) {
+      root <- if (n == 1L) "2" else args[[2]]
+      pre <- switch(
+        root,
+        "2" = "\u221a",
+        "3" = "\u221b",
+        "4" = "\u221c",
+        paste0("root", root)
+      )
+      return(paste0(pre, wrap(args[[1]])))
     }
-    if (length(args) == 2L && grepl("^[^A-Za-z.]", fn)) {
-      return(paste(args[[1]], if (fn == "==") "=" else fn, args[[2]]))
+    if (identical(fn, "abs") && n == 1L) {
+      return(paste0("|", args[[1]], "|"))
     }
-    if (length(args) == 1L && grepl("^[^A-Za-z.]", fn)) {
-      return(paste0(fn, args[[1]]))
+    if (fn %in% c("group", "bgroup") && n == 3L) {
+      return(paste0(args[[1]], args[[2]], args[[3]]))
     }
-    if (length(args) == 1L) {
+    if (fn %in% c("sum", "prod", "integral") && n >= 1L) {
+      op <- c(sum = "\u03a3", prod = "\u03a0", integral = "\u222b")[[fn]]
+      return(paste0(op, " ", args[[1]]))
+    }
+    if (fn %in% c("phantom", "vphantom")) {
+      return("")
+    }
+    if (fn %in% names(.PLOTMATH_ACCENTS) && n == 1L) {
+      return(accent(e[[2]], .PLOTMATH_ACCENTS[[fn]]))
+    }
+    if (fn %in% .PLOTMATH_STYLES && n == 1L) {
       return(args[[1]])
     }
-    paste(deparse(e), collapse = "")
+    # a times sign joins its operands, as in "3\u00d710^4"
+    if (identical(fn, "%*%") && n == 2L) {
+      return(paste0(args[[1]], "\u00d7", args[[2]]))
+    }
+    if (fn %in% names(.PLOTMATH_OPERATORS) && n == 2L) {
+      return(paste(args[[1]], .PLOTMATH_OPERATORS[[fn]], args[[2]]))
+    }
+    if (n == 2L && grepl("^[^A-Za-z.]", fn)) {
+      return(paste(args[[1]], fn, args[[2]]))
+    }
+    if (n == 1L && grepl("^[^A-Za-z.]", fn)) {
+      return(paste0(fn, args[[1]]))
+    }
+    # any other function keeps its name: `f(x)`, `log(y)`
+    paste0(fn, "(", paste(unlist(args), collapse = ", "), ")")
   }
   walk(e)
 }

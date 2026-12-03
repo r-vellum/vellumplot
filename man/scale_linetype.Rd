@@ -11,7 +11,7 @@ scale_linetype(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -21,7 +21,7 @@ scale_linetype_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -33,7 +33,7 @@ scale_linetype_discrete(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE

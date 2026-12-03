@@ -6,7 +6,7 @@
 \usage{
 guide_bins(
   title = NULL,
-  show.limits = FALSE,
+  show.limits = NULL,
   reverse = FALSE,
   axis = TRUE,
   position = NULL
@@ -15,8 +15,9 @@ guide_bins(
 \arguments{
 \item{title}{The legend title, or \code{NULL} to keep the scale's.}
 
-\item{show.limits}{Also label the outer limits of the first and last bins
-(default \code{FALSE}: only the boundaries between bins are labelled).}
+\item{show.limits}{Also label the outer limits of the first and last bins.
+\code{NULL} (default) follows the scale's \code{show.limits} (default \code{FALSE}: only
+the boundaries between bins are labelled).}
 
 \item{reverse}{Reverse the order of the keys.}
 

@@ -33,7 +33,10 @@ NULL
 # Legend fields, by guide and type (absent on an identity scale, which draws no
 # guide):
 #   discrete / binned colour  levels, labels, colors (one each per key; a
-#                             binned scale also has length(levels) + 1 breaks)
+#                             binned scale also has length(levels) + 1 breaks,
+#                             with `bin_labels` and `bin_shown`, the boundary
+#                             labels and which of them are drawn, and the
+#                             scale's `show_limits` flag)
 #   continuous colour         range, pal256, legend_breaks, legend_labels
 #   continuous size / alpha / widths
 #                             range, legend_breaks, legend_labels
@@ -64,6 +67,7 @@ NULL
   "na",
   "breaks_asked",
   "labels_asked",
+  "show_limits",
   "discrete"
 )
 

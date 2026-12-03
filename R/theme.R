@@ -86,7 +86,7 @@ NULL
     th <- .theme_replay(.theme_auto(), th)
   }
   if (isTRUE(attr(spec, "vp_sparkline"))) {
-    th <- .sparkline_axes(th)
+    th <- .sparkline_axes(th, attr(spec, "vp_sparkline_margin"))
   }
   th
 }
@@ -108,13 +108,19 @@ NULL
 # a `vsparkline()` (`theme_bw(sp)`) would give its few mm axis rows. Under
 # the user's own tweaks, though: an axis element they styled with `theme()`
 # (recorded as un-blanked, `.mark_unblank()`) is drawn. The theme's colours,
-# grid and background still apply.
-.sparkline_axes <- function(th) {
+# grid and background still apply. The sparkline's own `margin` (the room its
+# end dots need) stays too, where a full theme's 5.5 mm margin would squeeze
+# the few mm box and clip the dots (VP-241), unless `theme(plot.margin =)`
+# set one (`.mark_settings()`).
+.sparkline_axes <- function(th, margin = NULL) {
   styled <- attr(th, "vp_unblank")
   for (leaf in names(.SPARKLINE_BLANK)) {
     if (!any(.SPARKLINE_BLANK[[leaf]] %in% styled)) {
       th[[leaf]] <- element_blank()
     }
+  }
+  if (!is.null(margin) && !"plot.margin" %in% attr(th, "vp_settings")) {
+    th$plot.margin <- margin
   }
   th
 }
@@ -592,9 +598,21 @@ theme <- function(plot, ...) {
   plot@theme <- if (is.null(plot@theme) || .is_theme_tweak(plot@theme)) {
     .theme_add_tweak(plot@theme, args)
   } else {
-    .mark_unblank(.merge_theme(plot@theme, args), args)
+    .mark_settings(.mark_unblank(.merge_theme(plot@theme, args), args), args)
   }
   plot
+}
+
+# Record the theme settings (`plot.margin`, ...) a `theme()` call set, in the
+# theme's `vp_settings` attribute, so a default that would otherwise replace
+# them (a sparkline's margin, `.sparkline_axes()`) leaves them be. A complete
+# theme put on the plot starts afresh.
+.mark_settings <- function(theme, args) {
+  set <- intersect(names(args), .theme_setting_names)
+  if (length(set)) {
+    attr(theme, "vp_settings") <- union(attr(theme, "vp_settings"), set)
+  }
+  theme
 }
 
 #' @rdname theme_gray

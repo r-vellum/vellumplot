@@ -161,13 +161,16 @@ test_that("sec.axis errors under coord_flip / coord_polar / coord_trans", {
   base <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = dup_axis())
-  expect_error(svg_of(base |> coord_flip()), "Cartesian")
-  expect_error(svg_of(base |> coord_trans(y = "log10")), "Cartesian")
+  expect_error(svg_of(base |> coord_flip()), "with `coord_flip\\(\\)`")
+  expect_error(
+    svg_of(base |> coord_trans(y = "log10")),
+    "with `coord_trans\\(\\)`"
+  )
   pol <- vplot(mtcars) |>
     mark_bar(x = factor(cyl)) |>
     scale_y_continuous(sec.axis = dup_axis()) |>
     coord_polar()
-  expect_error(svg_of(pol), "Cartesian")
+  expect_error(svg_of(pol), "coord_polar")
 })
 
 test_that("sec.axis errors with free facet scales on the sec'd dimension", {
@@ -194,4 +197,26 @@ test_that("a composition of a sec-bearing subplot renders without error", {
     scale_x_continuous(sec.axis = dup_axis())
   b <- vplot(mtcars) |> mark_point(x = wt, y = hp)
   expect_no_error(svg_of(hconcat(a, b)))
+})
+
+test_that("secondary breaks are kept on the range the primary breaks are (VP-250)", {
+  # wt runs from 1.513: a break at 1.5 lies in the expanded panel but outside
+  # the data range. Both axes keep breaks inside the trained range only, so
+  # the secondary axis drops 1.5 exactly as the primary does.
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(
+      breaks = c(1.5, 2, 3, 4, 5),
+      sec.axis = dup_axis(breaks = c(1.5, 2, 3, 4, 5))
+    )
+  x <- train(p)$x
+  expect_identical(x$labels, c("2", "3", "4", "5"))
+  expect_equal(x$sec$breaks, x$breaks)
+  expect_identical(x$sec$labels, x$labels)
+  # a transformed secondary axis: its break just below the data's image
+  # (1.5 * 2 = 3 < 2 * 1.513) is dropped, the next kept
+  s <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, breaks = c(3, 4)))
+  expect_equal(train(s)$x$sec$labels, "4")
 })

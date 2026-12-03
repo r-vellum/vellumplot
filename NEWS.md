@@ -2,6 +2,31 @@
 
 ## Breaking changes
 
+* `labels = NULL` on a scale now hides its labels, as in ggplot2: an axis
+  keeps its ticks without tick labels (and gives up their gutter), a legend
+  keeps its keys without labels (the NA key's too), a secondary axis drops
+  its labels. It used
+  to give the default labels. The default of every scale's `labels` is now
+  `waiver()` (new, the same object as ggplot2's `waiver()`), which computes
+  the labels; code that passed `labels = NULL` to get the defaults should
+  drop the argument or pass `waiver()` (VP-229).
+
+* The ggplot2-style binned scales (`scale_*_steps()`, `_steps2()`,
+  `_stepsn()`, `_fermenter()`, `_viridis_b()`, `scale_*_binned()` with its
+  default `style = "extended"`, and `scale_size_binned()`) no longer label
+  their outer class boundaries, as ggplot2 does. Those boundaries are the
+  limits: the data extremes around explicit `breaks`, or the rounded bin
+  edges around computed ones. They still bound the outer classes, but
+  `guide_coloursteps()` leaves the bar ends unlabelled (hp: 100 | 150 | 200
+  | 250 | 300, where it read 50 | ... | 350) and the class legend reads the
+  outer classes as "≤ 100" and "> 300" instead of "[50, 100]" and "(300,
+  350]". A limit that is itself a break keeps its label (`limits = c(0,
+  400)` labels 0 and 400). The new `show.limits = TRUE` on these scales, or
+  on `guide_coloursteps()` and `guide_bins()` (whose default is now `NULL`,
+  following the scale), labels the limits again. The classic styles
+  (`style = "quantile"`, `"jenks"`, ...) still label every boundary
+  (VP-232).
+
 * A numeric column on an axis with an explicit discrete scale is now drawn as
   categories: `scale_x_discrete(limits = c("4", "6"))` on a numeric `cyl`
   shows the bands 4 and 6 and removes the other rows with the "Removed n
@@ -136,6 +161,12 @@
 
 ## New features
 
+* Boundary labels of `guide_coloursteps()` and `guide_bins()` from a
+  labelling function that returns plotmath, such as
+  `scales::label_math()`, are typeset ("10" with a raised exponent) instead
+  of pasted as text. The class labels of the plain binned legend stay text
+  (VP-231).
+
 * `mark_density()` takes a `bw`, as ggplot2's `geom_density()` does: a
   positive number or the name of a bandwidth rule (`"nrd0"`, the default,
   `"nrd"`, `"ucv"`, `"bcv"`, `"sj"`, `"sj-ste"`, `"sj-dpi"`). Before, `bw`
@@ -210,6 +241,37 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* `labels = waiver()` (ggplot2's default, common in ported code) on any
+  scale gave "Got 0 labels for N breaks"; it now means the default labels
+  (VP-228). On `dup_axis()` an explicit `labels = waiver()` formats the
+  breaks afresh, while leaving `labels` out repeats the primary axis's
+  labels, as ggplot2's `derive()` does.
+
+* The plain-text reading of plotmath (alt text, tooltips, the widget
+  payload) keeps the meaning of common functions and symbols: `sqrt(x)`
+  reads "√x", `bar(x)` "x̄", `hat(beta)` "β̂", `f(x)` "f(x)",
+  `degree*C` "°C", `a ~~ b` "a b", `infinity` "∞" and `x %+-% y`
+  "x ± y". They read "x", "x", "β", "x", "degreeC", "a ~b",
+  "infinity" and "x %+-% y" (VP-230).
+
+* A horizontal `guide_coloursteps()` centres its end labels on the bar ends,
+  as the vertical bar does, instead of pulling them in over the bar where a
+  wide label crowded its neighbour ("30,000 35,000"). A `barwidth` too short
+  for every label drops the ones that would overlap, keeping the ends
+  (VP-227).
+
+* A complete theme on a sparkline (`theme_bw(vsparkline(x))`) keeps the
+  sparkline's own margin: the theme's 5.5 mm margin squeezed the few mm box
+  and clipped the end dots. `theme(plot.margin =)` still sets one (VP-241).
+
+* The error for a secondary axis under an unsupported coord names that coord
+  (`coord_flip()`, `coord_polar()` / `coord_radial()`, `coord_trans()`, or a
+  map) and says that `coord_cartesian()` and `coord_fixed()` take one; it
+  said that only the default Cartesian coord was supported (VP-263).
+
+* Under `theme_sketch()` the top and right marginals of `add_marginal()`
+  draw with different seeds, so their wobble is no longer the same (VP-264).
 
 * Degenerate stats and transforms give one message per cause. An all-zero
   histogram on a log axis warns only "Removed 3 rows containing non-finite

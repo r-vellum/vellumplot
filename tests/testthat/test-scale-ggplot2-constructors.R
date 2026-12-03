@@ -370,7 +370,13 @@ test_that("the ggplot2-named binned scales label right-closed classes", {
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_steps2(breaks = c(100, 200))
   sc <- train(p)$color
-  expect_identical(sc$labels, c("[52, 100]", "(100, 200]", "(200, 335]"))
+  # the data extremes bound the outer classes unlabelled, as in ggplot2
+  # (VP-232)
+  expect_identical(sc$labels, c("\u2264 100", "(100, 200]", "> 200"))
+  sl <- train(
+    p |> scale_color_steps2(breaks = c(100, 200), show.limits = TRUE)
+  )$color
+  expect_identical(sl$labels, c("[52, 100]", "(100, 200]", "(200, 335]"))
   # a value on a boundary falls in the class below, as ggplot2's cut(right = TRUE)
   expect_identical(sc$map(100), sc$map(60))
 })
@@ -503,7 +509,7 @@ test_that("scale_*_binned() bins like ggplot2 by default", {
   g <- gg_binned("colour", ggplot2::scale_colour_binned())
   expect_equal(sc$breaks, g$breaks)
   expect_identical(hex(sc$map(mt$hp)), hex(g$data$colour))
-  expect_identical(sc$labels[1:2], c("[50, 100]", "(100, 150]"))
+  expect_identical(sc$labels[1:2], c("\u2264 100", "(100, 150]"))
   # the classic classification styles are still there
   q <- train(
     vplot(mt) |>
