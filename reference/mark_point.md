@@ -279,7 +279,11 @@ by an interactive host without changing what a static render draws:
   and to link the same datum across views.
 
 - `tooltip` — per-element tooltip text (a column expression or a
-  constant), surfaced in `scene_model()` metadata.
+  constant), surfaced in `scene_model()` metadata. On a statistical
+  mark, `tooltip = after_stat(count)` (any
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+  expression, also for the other arguments here) is evaluated against
+  the stat's output, one value per drawn bar, bin or curve.
 
 - `hover_group` — a field grouping elements for linked emphasis
   (consumed by a host in a later phase).

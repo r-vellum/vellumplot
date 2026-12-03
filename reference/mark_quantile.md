@@ -6,7 +6,8 @@ each of `quantiles` and draws the fitted lines (ggplot2's
 [`quantreg::rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) of
 `formula` (default `y ~ x`), predicted on 100 points across the group's
 range of `x`. Map `color = after_stat(factor(quantile))` (or `linetype`)
-to tell the lines apart. Needs the quantreg package.
+to tell the lines apart. Map `weight` to pass it to every fit as its
+`weights`, as in ggplot2. Needs the quantreg package.
 
 ## Usage
 

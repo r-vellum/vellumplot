@@ -5,6 +5,9 @@ Marks that draw a variable's distribution as a filled shape.
 `x` (like a boxplot's footprint); `mark_ridgeline()` draws a kernel
 density of `x` per categorical `y` as overlapping ridges.
 `mark_dotplot()` bins `x` and stacks one dot per observation.
+`mark_violin()` and `mark_dotplot()` do not support a `weight` yet
+(ggplot2 weights them); one is ignored with a warning, as on any mark
+that does not use it.
 
 ## Usage
 

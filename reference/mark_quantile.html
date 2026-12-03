@@ -10,12 +10,14 @@ each of quantiles and draws the fitted lines (ggplot2's
 geom_quantile()). The fit is quantreg::rq() of formula (default
 y ~ x), predicted on 100 points across the group's range of x. Map
 color = after_stat(factor(quantile)) (or linetype) to tell the lines
-apart. Needs the quantreg package."><meta property="og:description" content="mark_quantile() fits a quantile regression of y on x per group for
+apart. Map weight to pass it to every fit as its weights, as in
+ggplot2. Needs the quantreg package."><meta property="og:description" content="mark_quantile() fits a quantile regression of y on x per group for
 each of quantiles and draws the fitted lines (ggplot2's
 geom_quantile()). The fit is quantreg::rq() of formula (default
 y ~ x), predicted on 100 points across the group's range of x. Map
 color = after_stat(factor(quantile)) (or linetype) to tell the lines
-apart. Needs the quantreg package."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+apart. Map weight to pass it to every fit as its weights, as in
+ggplot2. Needs the quantreg package."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -79,7 +81,8 @@ each of <code>quantiles</code> and draws the fitted lines (ggplot2's
 <code>geom_quantile()</code>). The fit is <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq()</a></code> of <code>formula</code> (default
 <code>y ~ x</code>), predicted on 100 points across the group's range of <code>x</code>. Map
 <code>color = after_stat(factor(quantile))</code> (or <code>linetype</code>) to tell the lines
-apart. Needs the <span class="pkg">quantreg</span> package.</p>
+apart. Map <code>weight</code> to pass it to every fit as its <code>weights</code>, as in
+ggplot2. Needs the <span class="pkg">quantreg</span> package.</p>
     </div>
 
     <div class="section level2">

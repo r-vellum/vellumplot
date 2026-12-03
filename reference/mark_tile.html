@@ -123,6 +123,7 @@ curve, filled like an area.)</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  bw <span class="op">=</span> <span class="st">"nrd0"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -193,6 +194,14 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 <code>mark_hex()</code>.</p></dd>
 
 
+<dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>
+<dd><p>For <code>mark_density()</code>, the smoothing bandwidth, as in ggplot2: a
+positive number, or the name of a rule that picks it from each group's
+values: <code>"nrd0"</code> (default, <code><a href="https://rdrr.io/r/stats/bandwidth.html" class="external-link">stats::bw.nrd0()</a></code>), <code>"nrd"</code>, <code>"ucv"</code>,
+<code>"bcv"</code>, <code>"sj"</code> (or <code>"sj-ste"</code>) and <code>"sj-dpi"</code> (<code><a href="https://rdrr.io/r/stats/bandwidth.html" class="external-link">stats::bw.SJ()</a></code>). The
+name is not case sensitive. <code>adjust</code> multiplies it.</p></dd>
+
+
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>
 <dd><p>Bandwidth multiplier for <code>mark_density()</code>.</p></dd>
 
@@ -216,6 +225,10 @@ or map replaces the 0.8, and an outline (a <code>color</code> beside a <code>fil
 opaque. Map <code>weight</code> to weight the observations, as in ggplot2: each group's
 weights are normalised to sum to 1 (the bandwidth is chosen from the values
 alone). A weight feeds the estimate only and draws no legend.</p>
+<p><code>mark_bin2d()</code> and <code>mark_hex()</code> count each row by its <code>weight</code> when one is
+mapped, as in ggplot2: a cell's <code>count</code> is the sum of its rows' weights
+(a missing weight counts as 0), and every cell with rows is drawn, even
+one whose weights sum to 0.</p>
 <p>With its count fill turned off (<code>fill = NULL</code>), <code>mark_hex()</code> fills with
 ggplot2's <code>col_mix(ink, paper, 0.5)</code> (<code>"grey50"</code> on a light theme). On a
 theme whose panel is that same grey, such as <code><a href="theme_gray.html">theme_dark()</a></code>, it uses

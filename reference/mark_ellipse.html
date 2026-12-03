@@ -175,7 +175,9 @@ multivariate normal (<code>"norm"</code>), or a Euclidean circle of radius <code
 <li><p><code>mark_hull()</code> draws the convex hull of the points.</p></li>
 </ul><p>Both are unfilled by default (a boundary), matching ggplot2; map or set a
 <code>fill</code> to shade the region. A region needs at least 3 points per group;
-smaller groups are skipped with a warning.</p>
+smaller groups are skipped with a warning. <code>mark_ellipse()</code> does not
+support a <code>weight</code> yet (ggplot2 weights the covariance); one is ignored
+with a warning.</p>
     </div>
 
     <div class="section level2">

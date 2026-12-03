@@ -4,7 +4,9 @@
 sized by how many fall there (ggplot2's `geom_count()` / `stat_sum()`) —
 the honest way to show overplotting on a discrete or rounded grid.
 `size` defaults to `after_stat(n)` (the overlap count); map it to
-`after_stat(prop)` for the proportion instead.
+`after_stat(prop)` for the proportion instead. Map `weight` to count
+each row by its weight, as in ggplot2: `n` is then the sum of the
+coincident rows' weights.
 
 ## Usage
 

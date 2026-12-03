@@ -252,6 +252,10 @@ summary functions, e.g. <code>list(mult = 2)</code> for <code>"mean_se"</code> o
     <p>A box plot is vertical when <code>x</code> is the discrete axis. When <code>y</code> is discrete
 and <code>x</code> continuous (<code>mark_boxplot(x = mpg, y = factor(cyl))</code>) it is drawn
 horizontally, as in ggplot2; <code>orientation</code> forces either.
+Map <code>weight</code> on <code>mark_boxplot()</code> to weight the quartiles, as ggplot2 does:
+the box and median are weighted quantiles (a <code><a href="https://rdrr.io/pkg/quantreg/man/rq.html" class="external-link">quantreg::rq()</a></code> fit, so this
+needs the <span class="pkg">quantreg</span> package), and the whiskers and outliers follow
+them. <code>mark_summary()</code> ignores a <code>weight</code>, as ggplot2 does, with a warning.
 Error bars and ranges are horizontal when they map <code>xmin</code>/<code>xmax</code> at each <code>y</code>
 instead: <code>mark_errorbar(y = g, xmin = lo, xmax = hi)</code>.</p>
 <p><code>mark_pointrange()</code> draws a point at <code>(x, y)</code> with a vertical line from <code>ymin</code>

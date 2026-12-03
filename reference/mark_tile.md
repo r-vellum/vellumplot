@@ -41,6 +41,7 @@ mark_density(
   plot,
   ...,
   position = "identity",
+  bw = "nrd0",
   adjust = 1,
   trim = FALSE,
   blend = NULL,
@@ -119,6 +120,16 @@ mark_hex(
   Number of bins per axis for `mark_bin2d()` / hex columns for
   `mark_hex()`.
 
+- bw:
+
+  For `mark_density()`, the smoothing bandwidth, as in ggplot2: a
+  positive number, or the name of a rule that picks it from each group's
+  values: `"nrd0"` (default,
+  [`stats::bw.nrd0()`](https://rdrr.io/r/stats/bandwidth.html)),
+  `"nrd"`, `"ucv"`, `"bcv"`, `"sj"` (or `"sj-ste"`) and `"sj-dpi"`
+  ([`stats::bw.SJ()`](https://rdrr.io/r/stats/bandwidth.html)). The name
+  is not case sensitive. `adjust` multiplies it.
+
 - adjust:
 
   Bandwidth multiplier for `mark_density()`.
@@ -145,6 +156,11 @@ stays opaque. Map `weight` to weight the observations, as in ggplot2:
 each group's weights are normalised to sum to 1 (the bandwidth is chosen
 from the values alone). A weight feeds the estimate only and draws no
 legend.
+
+`mark_bin2d()` and `mark_hex()` count each row by its `weight` when one
+is mapped, as in ggplot2: a cell's `count` is the sum of its rows'
+weights (a missing weight counts as 0), and every cell with rows is
+drawn, even one whose weights sum to 0.
 
 With its count fill turned off (`fill = NULL`), `mark_hex()` fills with
 ggplot2's `col_mix(ink, paper, 0.5)` (`"grey50"` on a light theme). On a

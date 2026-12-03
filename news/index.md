@@ -164,6 +164,41 @@
 
 ### New features
 
+- [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  takes a `bw`, as ggplot2’s `geom_density()` does: a positive number or
+  the name of a bandwidth rule (`"nrd0"`, the default, `"nrd"`, `"ucv"`,
+  `"bcv"`, `"sj"`, `"sj-ste"`, `"sj-dpi"`). Before, `bw` fell into `...`
+  as an unused setting and had no effect (VP-233).
+
+- `weight` now weights
+  [`mark_bin2d()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  and
+  [`mark_hex()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  counts, the fits of
+  [`mark_smooth()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  (every method) and
+  [`mark_quantile()`](https://r-vellum.github.io/vellumplot/reference/mark_quantile.md),
+  the steps of
+  [`mark_ecdf()`](https://r-vellum.github.io/vellumplot/reference/mark_ecdf.md),
+  the counts of
+  [`mark_count()`](https://r-vellum.github.io/vellumplot/reference/mark_count.md)
+  and the quartiles of
+  [`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  (a weighted
+  [`quantreg::rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) fit, as
+  ggplot2’s), matching ggplot2’s numbers. A group whose weights a fit or
+  quartile cannot use (all 0, or negative), or whose values a `bw` rule
+  cannot work with (all equal), is skipped with a warning naming the
+  cause, and the other groups are drawn. A layer given a `weight` it
+  does not use warns once when it is added,
+  “[`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+  ignores weight”, where it was dropped silently;
+  [`mark_violin()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md),
+  [`mark_dotplot()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  and
+  [`mark_ellipse()`](https://r-vellum.github.io/vellumplot/reference/mark_ellipse.md),
+  which ggplot2 weights, say they do not support it yet (VP-234).
+
 - [`plot_lint()`](https://r-vellum.github.io/vellumplot/reference/plot_lint.md)
   (and
   [`vellum::vl_lint()`](https://r-vellum.github.io/vellum/reference/vl_lint.html))
@@ -238,6 +273,39 @@
   compiles is measured anew (VP-219).
 
 ### Bug fixes
+
+- Degenerate stats and transforms give one message per cause. An
+  all-zero histogram on a log axis warns only “Removed 3 rows containing
+  non-finite values”, without a second “needs at least one finite value”
+  (also for
+  [`mark_bin2d()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md),
+  [`mark_hex()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  and
+  [`mark_ecdf()`](https://r-vellum.github.io/vellumplot/reference/mark_ecdf.md));
+  a grouped density whose every group is skipped warns once per group,
+  without a closing “needs at least 2 finite points”. A position whose
+  values all overflow the scale transform (`x = 800` under
+  [`scales::transform_exp()`](https://scales.r-lib.org/reference/transform_exp.html))
+  says “800 maps to infinity” instead of aborting on the range “NaN and
+  -0.69” (also for a histogram binning on that axis), and a single value
+  left by such a transform (`700` beside `800`, or `709.5` alone) gets
+  an axis around it instead of five ticks all labelled “700” (VP-235).
+
+- `tooltip = after_stat(count)` (any
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+  in `tooltip`, `data_id`, `hover_group`, `hover_color` or
+  `selected_color`) is evaluated against the stat’s output, one value
+  per bar, bin or curve, like an
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+  aesthetic. It errored “object ‘count’ not found”.
+  [`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md),
+  [`mark_violin()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md),
+  [`mark_ridgeline()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  and
+  [`mark_halfeye()`](https://r-vellum.github.io/vellumplot/reference/mark_halfeye.md),
+  which compute their summaries while drawing, say they do not support
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+  yet (VP-236).
 
 - A plot too narrow for its panels now leaves out optional columns, as a
   plot too short leaves out rows: the secondary y axis, the y-axis

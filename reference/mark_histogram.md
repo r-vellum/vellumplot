@@ -9,6 +9,8 @@ Map `weight` to count each row by its weight instead of once, as in
 ggplot2 (also for `mark_freqpoly()`); a weight feeds the counts only and
 draws no legend. `mark_smooth()` fits a model of `y` on `x` (per group)
 and draws the fitted line, with a confidence ribbon when `se = TRUE`.
+Map `weight` to pass it to the fit as its `weights` (every `method`), as
+in ggplot2.
 
 ## Usage
 

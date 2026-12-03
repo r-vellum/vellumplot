@@ -297,7 +297,10 @@ the SVG backend as <code>data-key</code> on each element and returned by
 <code><a href="https://r-vellum.github.io/vellum/reference/scene_model.html" class="external-link">vellum::scene_model()</a></code>; it is the join key a host uses to map a hover/click
 back to a datum, and to link the same datum across views.</p></li>
 <li><p><code>tooltip</code> — per-element tooltip text (a column expression or a constant),
-surfaced in <code>scene_model()</code> metadata.</p></li>
+surfaced in <code>scene_model()</code> metadata. On a statistical mark,
+<code>tooltip = after_stat(count)</code> (any <code><a href="after_stat.html">after_stat()</a></code> expression, also for the
+other arguments here) is evaluated against the stat's output, one value
+per drawn bar, bin or curve.</p></li>
 <li><p><code>hover_group</code> — a field grouping elements for linked emphasis (consumed by a
 host in a later phase).</p></li>
 <li><p><code>hover_color</code>, <code>selected_color</code> — per-element outline colours applied by the

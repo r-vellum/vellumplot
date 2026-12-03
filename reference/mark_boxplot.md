@@ -187,8 +187,14 @@ The modified
 A box plot is vertical when `x` is the discrete axis. When `y` is
 discrete and `x` continuous (`mark_boxplot(x = mpg, y = factor(cyl))`)
 it is drawn horizontally, as in ggplot2; `orientation` forces either.
-Error bars and ranges are horizontal when they map `xmin`/`xmax` at each
-`y` instead: `mark_errorbar(y = g, xmin = lo, xmax = hi)`.
+Map `weight` on `mark_boxplot()` to weight the quartiles, as ggplot2
+does: the box and median are weighted quantiles (a
+[`quantreg::rq()`](https://rdrr.io/pkg/quantreg/man/rq.html) fit, so
+this needs the quantreg package), and the whiskers and outliers follow
+them. `mark_summary()` ignores a `weight`, as ggplot2 does, with a
+warning. Error bars and ranges are horizontal when they map
+`xmin`/`xmax` at each `y` instead:
+`mark_errorbar(y = g, xmin = lo, xmax = hi)`.
 
 `mark_pointrange()` draws a point at `(x, y)` with a vertical line from
 `ymin` to `ymax` (an identity mark — supply the summary values yourself,

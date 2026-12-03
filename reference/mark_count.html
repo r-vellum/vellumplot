@@ -9,11 +9,13 @@
 by how many fall there (ggplot2's geom_count() / stat_sum()) — the honest
 way to show overplotting on a discrete or rounded grid. size defaults to
 after_stat(n) (the overlap count); map it to after_stat(prop) for the
-proportion instead."><meta property="og:description" content="mark_count() collapses coincident (x, y) observations to one point sized
+proportion instead. Map weight to count each row by its weight, as in
+ggplot2: n is then the sum of the coincident rows' weights."><meta property="og:description" content="mark_count() collapses coincident (x, y) observations to one point sized
 by how many fall there (ggplot2's geom_count() / stat_sum()) — the honest
 way to show overplotting on a discrete or rounded grid. size defaults to
 after_stat(n) (the overlap count); map it to after_stat(prop) for the
-proportion instead."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+proportion instead. Map weight to count each row by its weight, as in
+ggplot2: n is then the sum of the coincident rows' weights."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -76,7 +78,8 @@ proportion instead."><meta property="og:image" content="https://r-vellum.github.
 by how many fall there (ggplot2's <code>geom_count()</code> / <code>stat_sum()</code>) — the honest
 way to show overplotting on a discrete or rounded grid. <code>size</code> defaults to
 <code>after_stat(n)</code> (the overlap count); map it to <code>after_stat(prop)</code> for the
-proportion instead.</p>
+proportion instead. Map <code>weight</code> to count each row by its weight, as in
+ggplot2: <code>n</code> is then the sum of the coincident rows' weights.</p>
     </div>
 
     <div class="section level2">

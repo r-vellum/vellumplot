@@ -9,11 +9,15 @@
 mark_violin() draws a mirrored kernel density of y per categorical x
 (like a boxplot's footprint); mark_ridgeline() draws a kernel density of x
 per categorical y as overlapping ridges. mark_dotplot() bins x and
-stacks one dot per observation."><meta property="og:description" content="Marks that draw a variable's distribution as a filled shape.
+stacks one dot per observation. mark_violin() and mark_dotplot() do
+not support a weight yet (ggplot2 weights them); one is ignored with a
+warning, as on any mark that does not use it."><meta property="og:description" content="Marks that draw a variable's distribution as a filled shape.
 mark_violin() draws a mirrored kernel density of y per categorical x
 (like a boxplot's footprint); mark_ridgeline() draws a kernel density of x
 per categorical y as overlapping ridges. mark_dotplot() bins x and
-stacks one dot per observation."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+stacks one dot per observation. mark_violin() and mark_dotplot() do
+not support a weight yet (ggplot2 weights them); one is ignored with a
+warning, as on any mark that does not use it."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -76,7 +80,9 @@ stacks one dot per observation."><meta property="og:image" content="https://r-ve
 <code>mark_violin()</code> draws a mirrored kernel density of <code>y</code> per categorical <code>x</code>
 (like a boxplot's footprint); <code>mark_ridgeline()</code> draws a kernel density of <code>x</code>
 per categorical <code>y</code> as overlapping ridges. <code>mark_dotplot()</code> bins <code>x</code> and
-stacks one dot per observation.</p>
+stacks one dot per observation. <code>mark_violin()</code> and <code>mark_dotplot()</code> do
+not support a <code>weight</code> yet (ggplot2 weights them); one is ignored with a
+warning, as on any mark that does not use it.</p>
     </div>
 
     <div class="section level2">

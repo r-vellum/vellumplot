@@ -95,6 +95,13 @@ mark_qq_line(
 The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Details
+
+Map `weight` on `mark_ecdf()` to weight the observations, as in ggplot2:
+each step rises by the row's share of its group's total weight. A group
+whose weights sum to 0 is skipped with a warning. The Q-Q marks, like
+ggplot2's, ignore a `weight` (with a warning).
+
 ## Examples
 
 ``` r
