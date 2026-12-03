@@ -350,10 +350,24 @@ NULL
     return(NULL)
   }
   n0 <- nrow(data)
+  # An `after_stat()` value (`tooltip = after_stat(count)`) describes the
+  # stat's output rows, not the data's: it is kept as a quosure and evaluated
+  # against the stat output (`.merge_stat()`, VP-236). Until then the element
+  # is interactive, with a placeholder value per data row.
+  after <- list()
+  for (nm in names(interactivity)) {
+    inner <- .after_stat_inner(interactivity[[nm]])
+    if (!is.null(inner)) {
+      after[[nm]] <- inner
+    }
+  }
   ev <- function(nm) {
     q <- interactivity[[nm]]
     if (is.null(q)) {
       return(NULL)
+    }
+    if (!is.null(after[[nm]])) {
+      return(rep(NA, n0))
     }
     v <- rlang::eval_tidy(q, data = data)
     if (length(v) == 1L && n0 != 1L) {
@@ -397,8 +411,18 @@ NULL
     selected_color = selected_color,
     n = n0,
     # no `data_id` declared: the key is a default (see `.default_keys()`)
-    default_id = default_id
+    default_id = default_id,
+    after = if (length(after)) after
   )
+}
+
+# The expression inside an `after_stat()` quosure, as a quosure in the same
+# environment, or NULL when `q` is not an `after_stat()` call.
+.after_stat_inner <- function(q) {
+  e <- rlang::quo_get_expr(q)
+  if (is.call(e) && identical(rlang::call_name(e), "after_stat")) {
+    rlang::new_quosure(e[[2]], rlang::quo_get_env(q))
+  }
 }
 
 # Resolve every layer of a spec against a given data frame (a facet panel's

@@ -68,7 +68,8 @@ each of \code{quantiles} and draws the fitted lines (ggplot2's
 \code{geom_quantile()}). The fit is \code{\link[quantreg:rq]{quantreg::rq()}} of \code{formula} (default
 \code{y ~ x}), predicted on 100 points across the group's range of \code{x}. Map
 \code{color = after_stat(factor(quantile))} (or \code{linetype}) to tell the lines
-apart. Needs the \pkg{quantreg} package.
+apart. Map \code{weight} to pass it to every fit as its \code{weights}, as in
+ggplot2. Needs the \pkg{quantreg} package.
 }
 \examples{
 \donttest{

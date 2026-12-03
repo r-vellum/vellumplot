@@ -174,6 +174,27 @@ NULL
   scene
 }
 
+# The quartiles (Q1, median, Q3) of a box's values `y`; with weights `w`, the
+# weighted quartiles of ggplot2's `stat_boxplot()`, a `quantreg::rq()` fit of
+# `y ~ 1` (VP-234).
+.box_quartiles <- function(y, w = NULL) {
+  taus <- c(0.25, 0.5, 0.75)
+  if (is.null(w)) {
+    return(stats::quantile(y, taus, names = FALSE))
+  }
+  # (rq's "Solution may be nonunique" is the usual case for a quantile of
+  # tied values, not a problem with the box)
+  fit <- withCallingHandlers(
+    quantreg::rq(y ~ 1, weights = w, tau = taus, data = data.frame(y = y)),
+    warning = function(cnd) {
+      if (grepl("nonunique", conditionMessage(cnd), fixed = TRUE)) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
+  as.numeric(stats::coef(fit))
+}
+
 .emit_boxplot <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)
@@ -187,16 +208,20 @@ NULL
   hw0 <- 0.375 * band
   my <- function(v) scales[[ax[["val"]]]]$map(v)
   cells <- .by_category(L, scales, ca, span = 2 * hw0)
+  w <- .stat_weights(L)
+  if (!is.null(w)) {
+    .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")
+  }
 
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
-    yy <- yv[sel]
-    yy <- yy[is.finite(yy)]
+    fin <- is.finite(yv[sel])
+    yy <- yv[sel][fin]
     if (!length(yy)) {
       next
     }
-    qs <- stats::quantile(yy, c(0.25, 0.5, 0.75), names = FALSE)
+    qs <- .box_quartiles(yy, if (!is.null(w)) w[sel][fin])
     q1 <- qs[1]
     med <- qs[2]
     q3 <- qs[3]

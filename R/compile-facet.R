@@ -785,6 +785,7 @@ NULL
   bctx <- .ctx_for_build(.ctx_now(), .text_font_of(.theme_of(spec)))
   old_ctx <- .ctx_bind(bctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
+  .warn_unused_weight(spec)
   fa <- .facet_assign(spec)
   # The panel grid, for the date-break label fit (`.axis_label_fit()`), which
   # shares the plot's width among the facet columns.

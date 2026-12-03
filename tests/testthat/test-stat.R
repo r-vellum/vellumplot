@@ -66,18 +66,22 @@ test_that("grouped histogram density integrates to 1 per group (H26)", {
   }
 })
 
-test_that("binning stats drop the layer with a warning on all-NA input (H25, VP-22)", {
+test_that("binning stats drop the layer with one warning on all-NA input (H25, VP-22, VP-235)", {
   na_df <- data.frame(v = rep(NA_real_, 5), w = rep(NA_real_, 5))
   drops <- function(p) {
     r <- suppressWarnings(vellumplot:::.resolve_layers(p))[[1]]
     expect_identical(r$n, 0L)
-    expect_warning(
-      withCallingHandlers(
-        vellumplot:::.resolve_layers(p),
-        vellumplot_nonfinite_rows = function(w) invokeRestart("muffleWarning")
-      ),
-      class = "vellumplot_stat_dropped"
+    # the "Removed 5 rows" warning says why; no second "layer is dropped"
+    w <- NULL
+    withCallingHandlers(
+      vellumplot:::.resolve_layers(p),
+      warning = function(cnd) {
+        w <<- c(w, list(cnd))
+        invokeRestart("muffleWarning")
+      }
     )
+    expect_length(w, 1L)
+    expect_s3_class(w[[1]], "vellumplot_nonfinite_rows")
   }
   drops(vplot(na_df) |> mark_histogram(x = v))
   drops(vplot(na_df) |> mark_bin2d(x = v, y = w))

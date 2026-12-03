@@ -789,7 +789,10 @@ after_stat <- function(x) x
 #'   `vellum::scene_model()`; it is the join key a host uses to map a hover/click
 #'   back to a datum, and to link the same datum across views.
 #' * `tooltip` — per-element tooltip text (a column expression or a constant),
-#'   surfaced in `scene_model()` metadata.
+#'   surfaced in `scene_model()` metadata. On a statistical mark,
+#'   `tooltip = after_stat(count)` (any [after_stat()] expression, also for the
+#'   other arguments here) is evaluated against the stat's output, one value
+#'   per drawn bar, bin or curve.
 #' * `hover_group` — a field grouping elements for linked emphasis (consumed by a
 #'   host in a later phase).
 #' * `hover_color`, `selected_color` — per-element outline colours applied by the
@@ -1306,7 +1309,8 @@ mark_donut <- function(
 #' (also for `mark_freqpoly()`); a weight feeds the counts only and draws no
 #' legend.
 #' `mark_smooth()` fits a model of `y` on `x` (per group) and draws the fitted
-#' line, with a confidence ribbon when `se = TRUE`.
+#' line, with a confidence ribbon when `se = TRUE`. Map `weight` to pass it to
+#' the fit as its `weights` (every `method`), as in ggplot2.
 #'
 #' `mark_smooth()` supports several `method`s:
 #' * `"auto"` (default) picks `"loess"` for small groups (< 1000 points) and
@@ -1434,6 +1438,46 @@ mark_freqpoly <- function(
   )
 }
 
+# A density bandwidth (`mark_density(bw =)`), as ggplot2 takes it: a single
+# positive number, or the name of a `bw.*()` rule, matched case-insensitively
+# and returned in lower case (`.density_bw()` applies it to the values).
+.BW_RULES <- c("nrd0", "nrd", "ucv", "bcv", "sj", "sj-ste", "sj-dpi")
+
+.check_bw <- function(bw, call = rlang::caller_env()) {
+  if (is.character(bw) && length(bw) == 1L && !is.na(bw)) {
+    return(rlang::arg_match0(tolower(bw), .BW_RULES, "bw", error_call = call))
+  }
+  if (!is.numeric(bw) || length(bw) != 1L || !is.finite(bw) || bw <= 0) {
+    cli::cli_abort(
+      c(
+        "{.arg bw} must be a positive number or the name of a bandwidth rule.",
+        i = "Rules: {.or {.val {(.BW_RULES)}}}.",
+        x = .stat_arg_got(bw)
+      ),
+      call = call
+    )
+  }
+  as.numeric(bw)
+}
+
+# The bandwidth for values `x` under `bw` (from `.check_bw()`): the number, or
+# the rule's choice from `x` alone (as ggplot2's `precompute_bw()`).
+.density_bw <- function(x, bw = "nrd0") {
+  if (is.numeric(bw)) {
+    return(bw)
+  }
+  switch(
+    bw,
+    nrd0 = stats::bw.nrd0(x),
+    nrd = stats::bw.nrd(x),
+    ucv = stats::bw.ucv(x),
+    bcv = stats::bw.bcv(x),
+    sj = ,
+    `sj-ste` = stats::bw.SJ(x, method = "ste"),
+    `sj-dpi` = stats::bw.SJ(x, method = "dpi")
+  )
+}
+
 # Validate the binning arguments shared by `mark_histogram()` and
 # `mark_freqpoly()` and return them as stat params (ggplot2's rules: `breaks`
 # overrides `binwidth`, which overrides `bins`; `boundary` and `center` are
@@ -1539,7 +1583,9 @@ mark_smooth <- function(
 #'
 #' Both are unfilled by default (a boundary), matching ggplot2; map or set a
 #' `fill` to shade the region. A region needs at least 3 points per group;
-#' smaller groups are skipped with a warning.
+#' smaller groups are skipped with a warning. `mark_ellipse()` does not
+#' support a `weight` yet (ggplot2 weights the covariance); one is ignored
+#' with a warning.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y`, and optionally `color`/`fill`
@@ -2265,6 +2311,11 @@ mark_text_path <- function(
 #' weights are normalised to sum to 1 (the bandwidth is chosen from the values
 #' alone). A weight feeds the estimate only and draws no legend.
 #'
+#' `mark_bin2d()` and `mark_hex()` count each row by its `weight` when one is
+#' mapped, as in ggplot2: a cell's `count` is the sum of its rows' weights
+#' (a missing weight counts as 0), and every cell with rows is drawn, even
+#' one whose weights sum to 0.
+#'
 #' With its count fill turned off (`fill = NULL`), `mark_hex()` fills with
 #' ggplot2's `col_mix(ink, paper, 0.5)` (`"grey50"` on a light theme). On a
 #' theme whose panel is that same grey, such as [theme_dark()], it uses
@@ -2280,6 +2331,11 @@ mark_text_path <- function(
 #'   the end tiles are not clipped.
 #' @param bins Number of bins per axis for `mark_bin2d()` / hex columns for
 #'   `mark_hex()`.
+#' @param bw For `mark_density()`, the smoothing bandwidth, as in ggplot2: a
+#'   positive number, or the name of a rule that picks it from each group's
+#'   values: `"nrd0"` (default, [stats::bw.nrd0()]), `"nrd"`, `"ucv"`,
+#'   `"bcv"`, `"sj"` (or `"sj-ste"`) and `"sj-dpi"` ([stats::bw.SJ()]). The
+#'   name is not case sensitive. `adjust` multiplies it.
 #' @param adjust Bandwidth multiplier for `mark_density()`.
 #' @param trim For `mark_density()`, `FALSE` (default) estimates every group's
 #'   density over the range of the whole layer's `x`, as ggplot2 does; `TRUE`
@@ -2425,6 +2481,7 @@ mark_density <- function(
   plot,
   ...,
   position = "identity",
+  bw = "nrd0",
   adjust = 1,
   trim = FALSE,
   blend = NULL,
@@ -2432,13 +2489,14 @@ mark_density <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  bw <- .check_bw(bw)
   .check_positive(adjust)
   .add_layer(
     plot,
     "area",
     rlang::enquos(...),
     stat = "density",
-    stat_params = list(adjust = adjust, trim = isTRUE(trim)),
+    stat_params = list(bw = bw, adjust = adjust, trim = isTRUE(trim)),
     blend = blend,
     sketch = sketch,
     data = data,
@@ -2560,7 +2618,8 @@ mark_contour_filled <- function(
 #' `geom_quantile()`). The fit is [quantreg::rq()] of `formula` (default
 #' `y ~ x`), predicted on 100 points across the group's range of `x`. Map
 #' `color = after_stat(factor(quantile))` (or `linetype`) to tell the lines
-#' apart. Needs the \pkg{quantreg} package.
+#' apart. Map `weight` to pass it to every fit as its `weights`, as in
+#' ggplot2. Needs the \pkg{quantreg} package.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ `color`, `group`,
@@ -2803,6 +2862,11 @@ mark_density_2d_filled <- function(
 #' `mark_qq_line()` adding the reference line. All respect a mapped `color`/`fill`
 #' grouping.
 #'
+#' Map `weight` on `mark_ecdf()` to weight the observations, as in ggplot2:
+#' each step rises by the row's share of its group's total weight. A group
+#' whose weights sum to 0 is skipped with a warning. The Q-Q marks, like
+#' ggplot2's, ignore a `weight` (with a warning).
+#'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_ecdf()` needs `x`; `mark_qq()`/`mark_qq_line()`
 #'   need `sample`; `mark_rug()` takes `x` and/or `y` (+ `color`, `alpha`,
@@ -2932,7 +2996,9 @@ mark_qq_line <- function(
 #' `mark_violin()` draws a mirrored kernel density of `y` per categorical `x`
 #' (like a boxplot's footprint); `mark_ridgeline()` draws a kernel density of `x`
 #' per categorical `y` as overlapping ridges. `mark_dotplot()` bins `x` and
-#' stacks one dot per observation.
+#' stacks one dot per observation. `mark_violin()` and `mark_dotplot()` do
+#' not support a `weight` yet (ggplot2 weights them); one is ignored with a
+#' warning, as on any mark that does not use it.
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
@@ -3230,6 +3296,10 @@ mark_hex <- function(
 #' A box plot is vertical when `x` is the discrete axis. When `y` is discrete
 #' and `x` continuous (`mark_boxplot(x = mpg, y = factor(cyl))`) it is drawn
 #' horizontally, as in ggplot2; `orientation` forces either.
+#' Map `weight` on `mark_boxplot()` to weight the quartiles, as ggplot2 does:
+#' the box and median are weighted quantiles (a [quantreg::rq()] fit, so this
+#' needs the \pkg{quantreg} package), and the whiskers and outliers follow
+#' them. `mark_summary()` ignores a `weight`, as ggplot2 does, with a warning.
 #' Error bars and ranges are horizontal when they map `xmin`/`xmax` at each `y`
 #' instead: `mark_errorbar(y = g, xmin = lo, xmax = hi)`.
 #'
@@ -3520,7 +3590,8 @@ mark_crossbar <- function(
 #' by how many fall there (ggplot2's `geom_count()` / `stat_sum()`) — the honest
 #' way to show overplotting on a discrete or rounded grid. `size` defaults to
 #' `after_stat(n)` (the overlap count); map it to `after_stat(prop)` for the
-#' proportion instead.
+#' proportion instead. Map `weight` to count each row by its weight, as in
+#' ggplot2: `n` is then the sum of the coincident rows' weights.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ `color`/`fill` to count within

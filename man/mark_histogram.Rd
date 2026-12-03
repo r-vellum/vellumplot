@@ -125,7 +125,8 @@ Map \code{weight} to count each row by its weight instead of once, as in ggplot2
 (also for \code{mark_freqpoly()}); a weight feeds the counts only and draws no
 legend.
 \code{mark_smooth()} fits a model of \code{y} on \code{x} (per group) and draws the fitted
-line, with a confidence ribbon when \code{se = TRUE}.
+line, with a confidence ribbon when \code{se = TRUE}. Map \code{weight} to pass it to
+the fit as its \code{weights} (every \code{method}), as in ggplot2.
 }
 \details{
 \code{mark_smooth()} supports several \code{method}s:

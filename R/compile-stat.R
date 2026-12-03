@@ -174,7 +174,7 @@ NULL
     L <- .drop_varying_shape_style(L)
   }
   if (stat == "identity") {
-    if (length(L$after)) {
+    if (length(L$after) || length(L$meta$after)) {
       cli::cli_abort(
         "{.fn after_stat} needs a statistical mark (e.g. {.fn mark_histogram})."
       )
@@ -404,6 +404,16 @@ NULL
     }
   }
   bad
+}
+
+# Is every row of `L` one the stat leaves out for a non-finite input
+# (`.nonfinite_rows()`)? Those rows are reported by the "Removed n rows"
+# warning, so a stat left with nothing to compute drops its layer without a
+# second warning of its own (VP-235): an all-zero histogram on a log axis
+# says only "Removed 3 rows containing non-finite values", as ggplot2 does.
+.all_rows_nonfinite <- function(L, stat) {
+  bad <- .nonfinite_rows(L, stat)
+  length(bad) > 0L && all(bad)
 }
 
 # Say how many rows a stat leaves out for a non-finite input (`bad`, from
@@ -701,6 +711,43 @@ NULL
   L
 }
 
+# Evaluate a layer's `after_stat()` interactivity (`tooltip =
+# after_stat(count)`, kept by `.resolve_interactivity()`) against the stat
+# output `sdf`, one value per output row, like an `after_stat()` aesthetic
+# (VP-236). The realigned meta (`.realign_meta()`) already has the output's
+# row count; a layer whose key could not be realigned has no meta, and so no
+# interactivity to fill.
+.after_stat_meta <- function(L, sdf) {
+  m <- L$meta
+  if (is.null(m) || !length(m$after)) {
+    return(L)
+  }
+  n <- nrow(sdf)
+  for (nm in names(m$after)) {
+    v <- if (n == 0L) {
+      logical(0)
+    } else {
+      rlang::eval_tidy(m$after[[nm]], data = sdf)
+    }
+    if (length(v) == 1L && n != 1L) {
+      v <- rep(v, n)
+    }
+    if (length(v) != n) {
+      cli::cli_abort(
+        c(
+          "{.code {nm} = after_stat()} must give 1 or {n} value{?s} (the stat's rows).",
+          i = "Got {length(v)}."
+        ),
+        call = NULL
+      )
+    }
+    m[nm] <- list(if (identical(nm, "data_id")) as.character(v) else v)
+  }
+  m$after <- NULL
+  L$meta <- m
+  L
+}
+
 # The internal-consistency guard after a stat: every carried aesthetic is now a
 # constant or one value per output row. Anything else would be recycled with
 # `rep_len()` and silently paint output rows from unrelated input rows.
@@ -757,6 +804,7 @@ NULL
     L <- .realign_carried(L, g_in, sdf, after_names, map)
   }
   L <- .realign_meta(L, map)
+  L <- .after_stat_meta(L, sdf)
   if (!("y" %in% after_names) && !is.null(sdf$y)) {
     L$values$y <- sdf$y
     L$types$y <- "quantitative"
@@ -857,6 +905,70 @@ NULL
   w
 }
 
+# The stats that weight their rows by a `weight` (`.stat_weights()`), as in
+# ggplot2 (VP-215, VP-234); `mark_boxplot()` weights its quartiles too.
+.WEIGHTED_STATS <- c(
+  "bin",
+  "count",
+  "density",
+  "bin2d",
+  "hexbin",
+  "smooth",
+  "quantile",
+  "ecdf",
+  "sum"
+)
+# Stats and marks that ggplot2 weights but vellumplot does not yet.
+.WEIGHT_NOT_YET <- c("ellipse", "dotplot", "violin")
+
+# One warning per layer that is given a `weight` it does not use (VP-234):
+# ggplot2 weights only its counting, density, smoothing, box plot and ECDF
+# stats, and a weight elsewhere would otherwise vanish without a word. Said
+# once per layer, before the panels are resolved, however many facet panels
+# or groups the layer has.
+.warn_unused_weight <- function(spec) {
+  for (i in seq_along(spec@layers)) {
+    layer <- spec@layers[[i]]
+    has_w <- "weight" %in%
+      names(layer@encoding) ||
+      !is.null(layer@params$weight)
+    if (!has_w) {
+      next
+    }
+    stat <- layer@stat
+    # a bar with no `y` (or an `after_stat()` one) counts its rows
+    # (`.apply_stat()`)
+    y_ch <- layer@encoding$y
+    counts <- identical(layer@mark, "bar") &&
+      identical(stat, "identity") &&
+      (is.null(y_ch) || isTRUE(y_ch@after)) &&
+      is.null(layer@params$y)
+    if (
+      stat %in% .WEIGHTED_STATS || identical(layer@mark, "boxplot") || counts
+    ) {
+      next
+    }
+    fn <- if (stat %in% c("summary", "aggregate")) {
+      "mark_summary"
+    } else {
+      paste0("mark_", .layer_fn_mark(layer))
+    }
+    not_yet <- stat %in% .WEIGHT_NOT_YET || layer@mark %in% .WEIGHT_NOT_YET
+    cli::cli_warn(
+      c(
+        if (not_yet) {
+          "{.fn {fn}} does not support {.field weight} yet; it is ignored (layer {i})."
+        } else {
+          "{.fn {fn}} ignores {.field weight} (layer {i})."
+        },
+        i = "Counting, density, smoothing, box plot and ECDF marks use a {.field weight}."
+      ),
+      class = "vellumplot_weight_ignored"
+    )
+  }
+  invisible()
+}
+
 # Count rows per x (per x and group, if a colour/fill is mapped). x (and the
 # group) are kept as factors so a custom factor level order survives into the
 # trained position/colour scales rather than being re-sorted alphabetically.
@@ -934,7 +1046,14 @@ NULL
     paste(as.character(x), as.character(y), as.character(grp), sep = "\r")
   }
   first <- !duplicated(key)
-  cnt <- as.integer(table(key)[key[first]])
+  w <- .stat_weights(L)
+  # with a `weight`, a point counts the sum of its rows' weights, as in
+  # ggplot2 (VP-234)
+  cnt <- if (is.null(w)) {
+    as.integer(table(key)[key[first]])
+  } else {
+    as.numeric(tapply(w, factor(key, levels = key[first]), sum))
+  }
   out <- data.frame(
     x = x[first],
     y = y[first],
@@ -1214,6 +1333,9 @@ NULL
   x <- x0[ok]
   fn <- .stat_fn(L, "bin")
   if (!length(x)) {
+    if (.all_rows_nonfinite(L, "bin")) {
+      return(data.frame())
+    }
     return(.stat_drop_layer("{.fn {fn}} needs at least one finite value."))
   }
   sp <- L$stat_params
@@ -1285,6 +1407,9 @@ NULL
   y0 <- as.numeric(L$values$y)
   xy <- .finite_xy(x0, y0)
   if (!length(xy$x)) {
+    if (.all_rows_nonfinite(L, "bin2d")) {
+      return(data.frame())
+    }
     return(.stat_drop_layer(
       "{.fn mark_bin2d} needs at least one finite (x, y) pair."
     ))
@@ -1298,25 +1423,42 @@ NULL
   yb <- edges(xy$y)
   xc <- (utils::head(xb, -1L) + xb[-1L]) / 2
   yc <- (utils::head(yb, -1L) + yb[-1L]) / 2
+  w <- .stat_weights(L)
   .per_group(
     L,
     length(x0),
     function(idx, gn, grouped, k) {
-      g <- .finite_xy(x0[idx], y0[idx])
-      if (!length(g$x)) {
+      ok <- is.finite(x0[idx]) & is.finite(y0[idx])
+      if (!any(ok)) {
         return(NULL)
       }
-      xi <- findInterval(g$x, xb, rightmost.closed = TRUE, all.inside = TRUE)
-      yi <- findInterval(g$y, yb, rightmost.closed = TRUE, all.inside = TRUE)
-      tab <- table(
-        factor(xi, levels = seq_len(bins)),
-        factor(yi, levels = seq_len(bins))
+      xi <- findInterval(
+        x0[idx][ok],
+        xb,
+        rightmost.closed = TRUE,
+        all.inside = TRUE
       )
+      yi <- findInterval(
+        y0[idx][ok],
+        yb,
+        rightmost.closed = TRUE,
+        all.inside = TRUE
+      )
+      fx <- factor(xi, levels = seq_len(bins))
+      fy <- factor(yi, levels = seq_len(bins))
+      tab <- table(fx, fy)
+      # every occupied cell is drawn; with a `weight`, it counts the sum of
+      # its rows' weights, as ggplot2 does (VP-234)
       cells <- which(tab > 0, arr.ind = TRUE)
+      count <- if (is.null(w)) {
+        tab
+      } else {
+        tapply(w[idx][ok], list(fx, fy), sum, default = 0)
+      }
       data.frame(
         x = xc[cells[, 1]],
         y = yc[cells[, 2]],
-        count = as.numeric(tab[cells]),
+        count = as.numeric(count[cells]),
         width = diff(xb)[1],
         height = diff(yb)[1]
       )
@@ -1688,6 +1830,9 @@ NULL
   y0 <- as.numeric(L$values$y)
   xy <- .finite_xy(x0, y0)
   if (!length(xy$x)) {
+    if (.all_rows_nonfinite(L, "hexbin")) {
+      return(data.frame())
+    }
     return(.stat_drop_layer(
       "{.fn mark_hex} needs at least one finite (x, y) pair."
     ))
@@ -1697,19 +1842,26 @@ NULL
   yr <- .pad_degenerate_range(range(xy$y))
   r <- diff(xr) / (bins * 1.5) # circumradius in x-units (flat-top columns at 1.5r)
   asp <- diff(xr) / diff(yr)
+  w <- .stat_weights(L)
   .per_group(
     L,
     length(x0),
     function(idx, gn, grouped, k) {
-      g <- .finite_xy(x0[idx], y0[idx])
-      if (!length(g$x)) {
+      ok <- is.finite(x0[idx]) & is.finite(y0[idx])
+      if (!any(ok)) {
         return(NULL)
       }
-      px <- g$x - xr[1]
-      py <- (g$y - yr[1]) * asp # isotropic y in x-units
+      px <- x0[idx][ok] - xr[1]
+      py <- (y0[idx][ok] - yr[1]) * asp # isotropic y in x-units
       ax <- .hex_round((2 / 3 * px) / r, (-1 / 3 * px + sqrt(3) / 3 * py) / r)
       key <- paste(ax$q, ax$r, sep = ",")
-      tab <- table(key)
+      # every occupied hex is drawn; with a `weight`, it counts the sum of its
+      # rows' weights, as ggplot2 does (VP-234)
+      tab <- if (is.null(w)) {
+        table(key)
+      } else {
+        tapply(w[idx][ok], key, sum)
+      }
       qr <- do.call(rbind, lapply(strsplit(names(tab), ","), as.numeric))
       qi <- qr[, 1]
       ri <- qr[, 2]
@@ -1752,7 +1904,9 @@ NULL
 # (for a `.piece`); it returns that group's stat rows (without the `group`
 # column) or NULL to drop the group. The scaffold splits by group, drops the
 # NULLs, attaches the `group` factor, warns with `empty_msg` and drops the layer
-# when every group is dropped, and rbinds the survivors.
+# when every group is dropped, and rbinds the survivors. `empty_msg` may be a
+# function returning the message, or NULL when the groups already said why
+# they were dropped; the layer is then dropped silently.
 #
 # `usable` (a logical per input row, e.g. `is.finite(x)`) marks the rows the stat
 # can use. The input rows the stat leaves out -- unusable rows, and every row of
@@ -1777,6 +1931,12 @@ NULL
   kept <- !vapply(parts, is.null, logical(1))
   parts <- parts[kept]
   if (!length(parts)) {
+    if (is.function(empty_msg)) {
+      empty_msg <- empty_msg()
+    }
+    if (is.null(empty_msg)) {
+      return(data.frame())
+    }
     return(.stat_drop_layer(empty_msg))
   }
   dropped <- c(
@@ -1831,8 +1991,13 @@ NULL
 .stat_density <- function(L) {
   x <- as.numeric(L$values$x)
   adjust <- L$stat_params$adjust %||% 1
+  bw <- L$stat_params$bw %||% "nrd0"
   trim <- isTRUE(L$stat_params$trim)
   layer_rng <- .finite_range(x)
+  # groups skipped with a warning of their own, out of all the groups
+  n_skipped <- 0L
+  grp <- .group_key(L)
+  n_groups <- if (is.null(grp)) 1L else length(.cat_levels(grp))
   w <- .stat_weights(L)
   if (!is.null(w)) {
     # As ggplot2, whose density fails ("Computation failed") on them.
@@ -1858,27 +2023,36 @@ NULL
           cli::cli_warn(
             "Skipping {.field {gn}}: {.fn mark_density} needs at least 2 points."
           )
+          n_skipped <<- n_skipped + 1L
         }
         return(NULL)
       }
       rng <- if (trim) range(xi) else layer_rng
+      # The bandwidth is chosen from the values alone, weighted or not, as
+      # in ggplot2 (`.density_bw()`); given up front, `density()` does not
+      # warn that a rule ignores the weights.
       d <- if (is.null(w)) {
-        stats::density(xi, adjust = adjust, from = rng[1], to = rng[2])
+        stats::density(
+          xi,
+          bw = .density_bw(xi, bw),
+          adjust = adjust,
+          from = rng[1],
+          to = rng[2]
+        )
       } else {
-        # Weighted, as ggplot2: the weights normalised to sum to 1, and the
-        # bandwidth chosen from the values alone (as unweighted), given
-        # up front so `density()` does not warn that it ignores the weights.
+        # Weighted, as ggplot2: the weights normalised to sum to 1.
         wi <- w[idx][fin]
         if (sum(wi) <= 0) {
           cli::cli_warn(
             "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({.fn mark_density})."
           )
+          n_skipped <<- n_skipped + 1L
           return(NULL)
         }
         stats::density(
           xi,
           weights = wi / sum(wi),
-          bw = stats::bw.nrd0(xi),
+          bw = .density_bw(xi, bw),
           adjust = adjust,
           from = rng[1],
           to = rng[2]
@@ -1886,7 +2060,13 @@ NULL
       }
       data.frame(x = d$x, y = d$y, density = d$y)
     },
-    "{.fn mark_density} needs at least 2 finite points.",
+    # When every group was skipped with its own warning, that is the whole
+    # story: no second, generic warning (VP-235).
+    function() {
+      if (n_skipped < n_groups) {
+        "{.fn mark_density} needs at least 2 finite points."
+      }
+    },
     usable = is.finite(x)
   )
 }
@@ -2077,11 +2257,16 @@ NULL
   level,
   span,
   formula,
-  method.args
+  method.args,
+  wi = NULL
 ) {
   d <- data.frame(x = xi, y = yi)
   nd <- data.frame(x = xg)
   z <- stats::qnorm(1 - (1 - level) / 2)
+  # A `weight` reaches every fit as its `weights` (VP-234), as in ggplot2.
+  if (!is.null(wi)) {
+    method.args$weights <- wi
+  }
 
   if (method == "lm") {
     fo <- formula %||% (y ~ x)
@@ -2165,7 +2350,13 @@ NULL
       ))
     }
     fo <- formula %||% (y ~ x)
-    fit <- quantreg::rq(fo, tau = tau, data = d)
+    fit <- do.call(
+      quantreg::rq,
+      c(
+        list(formula = fo, tau = tau, data = d),
+        method.args[intersect("weights", names(method.args))]
+      )
+    )
     fitv <- as.numeric(stats::predict(fit, newdata = nd))
     return(data.frame(x = xg, y = fitv))
   }
@@ -2195,13 +2386,14 @@ NULL
   method.args <- L$stat_params$method.args %||% list()
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
+  w <- .stat_weights(L)
   .per_group(
     L,
     length(x),
     function(idx, gn, grouped, k) {
-      f <- .finite_xy(x[idx], y[idx])
-      xi <- f$x
-      yi <- f$y
+      ok <- is.finite(x[idx]) & is.finite(y[idx])
+      xi <- x[idx][ok]
+      yi <- y[idx][ok]
       if (length(unique(xi)) < 2) {
         if (grouped) {
           cli::cli_warn(
@@ -2212,7 +2404,18 @@ NULL
       }
       m <- if (identical(method, "auto")) .smooth_auto(length(xi)) else method
       xg <- seq(min(xi), max(xi), length.out = 80)
-      .smooth_fit(m, xi, yi, xg, se, level, span, formula, method.args)
+      .smooth_fit(
+        m,
+        xi,
+        yi,
+        xg,
+        se,
+        level,
+        span,
+        formula,
+        method.args,
+        wi = if (!is.null(w)) w[idx][ok]
+      )
     },
     "{.fn mark_smooth} needs at least 2 distinct x values to fit.",
     usable = is.finite(x) & is.finite(y)
@@ -2232,11 +2435,13 @@ NULL
   margs <- sp$method.args %||% list()
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
+  w <- .stat_weights(L)
   .per_group(
     L,
     length(x),
     function(idx, gn, grouped, k) {
-      f <- .finite_xy(x[idx], y[idx])
+      ok <- is.finite(x[idx]) & is.finite(y[idx])
+      f <- list(x = x[idx][ok], y = y[idx][ok])
       if (length(unique(f$x)) < 2L) {
         if (grouped) {
           cli::cli_warn(
@@ -2246,12 +2451,14 @@ NULL
         return(NULL)
       }
       d <- data.frame(x = f$x, y = f$y)
+      # a `weight` weights each fit, as in ggplot2 (VP-234)
+      wargs <- if (!is.null(w)) list(weights = w[idx][ok])
       xg <- sp$xseq %||% seq(min(f$x), max(f$x), length.out = 100)
       nd <- data.frame(x = xg)
       parts <- lapply(seq_along(qs), function(j) {
         fit <- do.call(
           quantreg::rq,
-          c(list(formula = fo, tau = qs[j], data = d), margs)
+          c(list(formula = fo, tau = qs[j], data = d), margs, wargs)
         )
         data.frame(
           x = xg,
@@ -2271,20 +2478,53 @@ NULL
 # cumulative proportion, drawn as a right-continuous step.
 .stat_ecdf <- function(L) {
   x <- as.numeric(L$values$x)
+  w <- .stat_weights(L)
+  grp <- .group_key(L)
+  n_groups <- if (is.null(grp)) 1L else length(.cat_levels(grp))
+  n_skipped <- 0L
   .per_group(
     L,
     length(x),
     function(idx, gn, grouped, k) {
-      xi <- sort(x[idx])
-      xi <- xi[is.finite(xi)]
-      if (!length(xi)) {
+      ok <- is.finite(x[idx])
+      if (!any(ok)) {
         return(NULL)
       }
-      n <- length(xi)
-      y <- seq_len(n) / n
+      if (is.null(w)) {
+        xi <- sort(x[idx][ok])
+        n <- length(xi)
+        y <- seq_len(n) / n
+      } else {
+        # Weighted, as ggplot2: each step rises by the row's share of the
+        # group's total weight (VP-234).
+        o <- order(x[idx][ok])
+        xi <- x[idx][ok][o]
+        wi <- w[idx][ok][o]
+        if (sum(wi) == 0) {
+          if (grouped) {
+            cli::cli_warn(
+              "Skipping {.field {gn}}: its {.field weight}s sum to 0 ({.fn mark_ecdf})."
+            )
+            n_skipped <<- n_skipped + 1L
+          }
+          return(NULL)
+        }
+        y <- cumsum(wi) / sum(wi)
+      }
       data.frame(x = xi, y = y, ecdf = y)
     },
-    "{.fn mark_ecdf} needs at least one finite value.",
+    # Groups skipped with their own warning, and rows the "Removed n rows"
+    # warning reports, need no second message (VP-235).
+    function() {
+      if (n_skipped == n_groups || .all_rows_nonfinite(L, "ecdf")) {
+        return(NULL)
+      }
+      if (!is.null(w)) {
+        "{.fn mark_ecdf}: the {.field weight}s sum to 0."
+      } else {
+        "{.fn mark_ecdf} needs at least one finite value."
+      }
+    },
     usable = is.finite(x)
   )
 }

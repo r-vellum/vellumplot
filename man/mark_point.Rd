@@ -206,7 +206,10 @@ the SVG backend as \code{data-key} on each element and returned by
 \code{vellum::scene_model()}; it is the join key a host uses to map a hover/click
 back to a datum, and to link the same datum across views.
 \item \code{tooltip} — per-element tooltip text (a column expression or a constant),
-surfaced in \code{scene_model()} metadata.
+surfaced in \code{scene_model()} metadata. On a statistical mark,
+\code{tooltip = after_stat(count)} (any \code{\link[=after_stat]{after_stat()}} expression, also for the
+other arguments here) is evaluated against the stat's output, one value
+per drawn bar, bin or curve.
 \item \code{hover_group} — a field grouping elements for linked emphasis (consumed by a
 host in a later phase).
 \item \code{hover_color}, \code{selected_color} — per-element outline colours applied by the
