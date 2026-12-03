@@ -448,7 +448,7 @@ NULL
     ld <- layer@data %||% data
     res <- .apply_position(.apply_stat(
       .resolve_layer(layer, ld),
-      x_trans = .bin_x_trans(spec)
+      trans = .stat_trans(spec)
     ))
     res$selgroup <- .realign_row_value(
       .selection_group_values(fsel, ld),

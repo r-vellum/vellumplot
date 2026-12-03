@@ -1130,7 +1130,8 @@ NULL
       plan$vscale(p1),
       built$scales[[src$channel]],
       rt,
-      plan$plot_sketch
+      plan$plot_sketch,
+      trans = .stat_trans(spec)
     )
   }
 

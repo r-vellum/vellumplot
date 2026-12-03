@@ -400,7 +400,7 @@ NULL
     }
     res <- .apply_position(.apply_stat(
       L,
-      x_trans = .bin_x_trans(spec),
+      trans = .stat_trans(spec),
       warn = FALSE
     ))
     # The rows the stat left out for a non-finite value or (a histogram) a

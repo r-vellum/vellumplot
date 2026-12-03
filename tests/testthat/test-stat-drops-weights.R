@@ -149,7 +149,9 @@ test_that("the merged warning carries both classes and its counts", {
     }
   )
   expect_s3_class(cnd, "vellumplot_missing_rows")
-  expect_identical(cnd$n_nonfinite, 1L)
+  # the density reads log10(x), so the 0 is a non-finite input as the NA is
+  # (VP-208)
+  expect_identical(cnd$n_nonfinite, 2L)
   expect_identical(cnd$n_rows, 2L)
 })
 

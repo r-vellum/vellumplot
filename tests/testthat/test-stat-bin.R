@@ -228,13 +228,45 @@ test_that("a histogram on a transformed x bins in transformed space (VP-196)", {
     vplot(mtcars) |> mark_histogram(x = hp, bins = 6) |> scale_x_sqrt()
   )
   expect_equal(sq$y, c(5, 9, 5, 8, 4, 1))
-  # a reversed axis is drawn flipped, not transformed: bins unchanged
-  expect_equal(
-    vals(
-      vplot(mtcars) |> mark_histogram(x = hp, bins = 6) |> scale_x_reverse()
-    )$y,
-    vals(vplot(mtcars) |> mark_histogram(x = hp, bins = 6))$y
+})
+
+test_that("a histogram on a reversed x bins on the reversed axis (VP-217)", {
+  vals <- function(p) .resolve_layers(p)[[1]]$values
+  revh <- function(d, ...) {
+    vals(vplot(d) |> mark_histogram(x = x, ...) |> scale_x_reverse())
+  }
+  # ggplot2::layer_data(ggplot(data.frame(x = 1:20), aes(x)) +
+  #   geom_histogram(binwidth = 5, center = 1) + scale_x_reverse()):
+  # edges 1.5, 6.5, ... in data units (centre 1 on the reversed axis)
+  r <- revh(data.frame(x = 1:20), binwidth = 5, center = 1)
+  expect_equal(r$xmin, c(16.5, 11.5, 6.5, 1.5, -3.5))
+  expect_equal(r$xmax, c(21.5, 16.5, 11.5, 6.5, 1.5))
+  expect_equal(r$x, c(19, 14, 9, 4, -1))
+  expect_equal(r$y, c(4, 5, 5, 5, 1))
+  expect_true(all(r$xmin < r$xmax))
+  mt <- data.frame(x = mtcars$hp)
+  # bins = 6: ggplot2's counts 1 1 5 8 12 5, edges from 363.3 down
+  b <- revh(mt, bins = 6)
+  expect_equal(b$y, c(1, 1, 5, 8, 12, 5))
+  expect_equal(b$xmax[1], 363.3, tolerance = 1e-6)
+  expect_equal(b$xmin[6], 23.7, tolerance = 1e-6)
+  # boundary in reversed units, breaks in data units (sorted on the axis)
+  bb <- revh(mt, binwidth = 50, boundary = 100)
+  expect_equal(bb$y, c(1, 1, 5, 8, 8, 9))
+  expect_equal(bb$xmin, c(300, 250, 200, 150, 100, 50))
+  br <- revh(mt, breaks = c(50, 100, 200, 400))
+  expect_equal(br$y, c(7, 16, 9))
+  expect_equal(br$xmin, c(200, 100, 50))
+  # the frequency polygon pads beyond both ends
+  fp <- vals(
+    vplot(mt) |> mark_freqpoly(x = x, bins = 6) |> scale_x_reverse()
   )
+  expect_equal(fp$y, c(0, 1, 1, 5, 8, 12, 5, 0))
+  expect_equal(fp$x[c(1, 8)], c(391.6, -4.6), tolerance = 1e-6)
+  # it still draws, as many bars as on an unreversed axis
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(mt) |> mark_histogram(x = x, bins = 6) |> scale_x_reverse()
+  ))
 })
 
 test_that("zeros on a log histogram are left out with one warning (VP-196)", {
