@@ -225,7 +225,9 @@
   more, not once per row: the rows that go are decided over the measured
   track sizes, and text is measured once per compile, so laying the plot
   out again measures nothing anew. A plot with two small titled plots
-  drawn as marks compiles in about 0.19 s, from 0.24 s (VP-270).
+  drawn as marks compiles in about 0.18 s, from 0.22 s (as fast as
+  before plots drawn as marks were laid out on their box), and a short
+  titled plot that leaves out four rows in 0.08 s, from 0.14 s (VP-270).
 
 - Compiling a plot with long or wrapped tick labels is faster: text
   widths and heights, and the boxes of the end tick labels the spacer
@@ -244,8 +246,47 @@
   panels”). Before, the panels were squeezed to nothing. A plot too
   short now also leaves out its legends above or below the panels, after
   its x tick labels, where it kept them and left its panels no room.
-  This applies to a lone plot, a cell of the cell-by-cell layout, an
-  inset, a plot drawn as a mark and a table’s sparklines (VP-239).
+  This applies to a lone plot, the cells of an
+  [`hconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md)
+  /
+  [`vconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md)
+  composition (which give up a column or row together) or of a
+  cell-by-cell layout, an inset, a plot drawn as a mark and a table’s
+  sparklines (VP-239).
+
+- A composition laid out cell by cell (a `design =`, or cells that
+  cannot align) too short for its panels now leaves out its own caption,
+  subtitle and title first, and only then the cells’ rows, as an aligned
+  composition does. Before, its cells gave up their x-axis titles and
+  tick labels while the figure kept its title (VP-240).
+
+- Tick labels thinned on a squeezed panel now stay inside the room
+  beside their panel: an end label that would reach into the
+  neighbouring panel or composition cell is left out, where before it
+  overprinted the neighbour’s labels (VP-237). The labels of a secondary
+  axis now thin like the primary ones (VP-249), and long x labels a
+  composition keeps on one line (its page too short to wrap them) now
+  thin rather than overprint, in nested compositions and on secondary
+  axes too (VP-258). When no label of an axis fits beside its panel, its
+  label row is left out like the other rows a small plot gives up, and
+  the warning names it, rather than keep an empty row.
+
+- A collected composition legend taller than the room beside the cells
+  (the figure’s height less its title, subtitle, caption and the cells’
+  own rows above and below their panels) now wraps into more columns, as
+  a plot’s own legend does, instead of running past the cells into the
+  caption or off the figure (VP-265).
+
+- A composition cell with a marginal
+  ([`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md))
+  now wraps its long x tick labels as the same plot does on its own;
+  before, a cell with a right marginal never wrapped them (VP-266).
+
+- In a
+  [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  whose last row is not full, the x axis of a column that ends a row
+  early is now drawn under its last panel, not at the bottom of the grid
+  across the empty slot (VP-268).
 
 - The warning for an inset, a plot drawn as a mark or a table’s
   sparkline that left out rows now says which: “left out the inset
@@ -260,8 +301,10 @@
   [`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
   inset whose axes and titles alone are wider or taller than its box (an
   extreme aspect on a small box) now shrinks its box the other way to
-  them, rather than keep its whole box around a panel it cannot show
-  (VP-269).
+  them, rather than keep its whole box around a panel it cannot show. On
+  a very wide (or tall) aspect the y (or x) tick labels the sliver of a
+  panel cannot show are left out with their row, so the box shrinks
+  further and the axis title sits by the panel (VP-269).
 
 - An inset is now laid out on its own box.
   `inset(p, q, left = .6, bottom = .6, right = .95, top = .8)` with a
@@ -1280,8 +1323,16 @@
   name is one table, `.DROP_TABLE`, which the code reads
   (`.OVERRUN_DROPS` documented an order that `.drop_overrun_row()`
   hard-coded; both are gone, VP-260), and the drops are decided by
-  arithmetic over the plan’s track model. The overrun warning is raised
-  in one place and names the box (R-20).
+  arithmetic over the plan’s track model. An aligned composition solves
+  its merged grid with the same solve (`.comp_solve()`, over
+  `.comp_track_model()`), its figure bands going before the cells’ rows
+  of each kind; an independent composition decides its figure bands
+  against its cells’ solves; insets, plots drawn as marks and sparklines
+  solve on their own box. One rule decides whether x labels may wrap,
+  and one thinning step (`.panel_keeps()`) serves plots and composition
+  cells, primary and secondary axes. The composition’s own row-drop
+  loop, its separate thinning and the seam.R overrun loop are gone. The
+  overrun warning is raised in one place and names the box (R-20).
 
 ## vellumplot 0.25.1
 
