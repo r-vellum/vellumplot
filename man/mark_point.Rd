@@ -140,7 +140,10 @@ the line is drawn. Either an op name (\code{"mean"}, \code{"sum"}, \code{"median
 (rolling; default 7) or shift (\code{lag}/\code{lead}; default 1), \code{align} is
 \code{"right"} (trailing, default), \code{"left"}, or \code{"center"}, and \code{partial}
 (default \code{TRUE}) computes at the edges from the shorter available window. For
-example \code{window = list(op = "mean", k = 7)} is a 7-point trailing average.}
+example \code{window = list(op = "mean", k = 7)} is a 7-point trailing average.
+A window computes on the data values in data order, also on a transformed
+or reversed axis: \code{"cumsum"} on a \code{scale_y_log10()} axis is a running sum,
+and \code{"lag"} on a \code{scale_x_reverse()} axis still shifts by increasing \code{x}.}
 
 \item{orientation}{For \code{mark_bar()}, \code{NA} (default) to infer it from the
 data, \code{"x"} for vertical bars along \code{x}, or \code{"y"} for horizontal bars

@@ -768,6 +768,9 @@ after_stat <- function(x) x
 #'   `"right"` (trailing, default), `"left"`, or `"center"`, and `partial`
 #'   (default `TRUE`) computes at the edges from the shorter available window. For
 #'   example `window = list(op = "mean", k = 7)` is a 7-point trailing average.
+#'   A window computes on the data values in data order, also on a transformed
+#'   or reversed axis: `"cumsum"` on a `scale_y_log10()` axis is a running sum,
+#'   and `"lag"` on a `scale_x_reverse()` axis still shifts by increasing `x`.
 #' @param blend Optional blend mode for compositing this layer against what is
 #'   already drawn beneath it (the panel and earlier layers), one of the CSS
 #'   `mix-blend-mode` names, e.g. `"multiply"`, `"screen"`, `"darken"`. The whole

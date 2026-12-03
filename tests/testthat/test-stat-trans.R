@@ -65,7 +65,14 @@ test_that("a summary on a log y summarises on the log axis (VP-208)", {
   expect_equal(r$y, c(13.35430, 11.09108), tolerance = 1e-6)
   expect_equal(r$ymin, c(11.781247, 9.641808), tolerance = 1e-6)
   expect_equal(r$ymax, c(14.92736, 12.54035), tolerance = 1e-6)
-  # a numeric x on a log axis stays at its values
+  # a summary only groups by x: a numeric x on a log axis keeps its exact
+  # values (no transform round trip)
+  x30 <- st_vals(
+    vplot(data.frame(x = rep(c(3, 7, 30), each = 4), y = 1:12)) |>
+      mark_summary(x = x, y = y, fun.data = "mean_se") |>
+      scale_x_log10()
+  )
+  expect_identical(x30$x, c(3, 7, 30))
   n <- st_vals(
     vplot(data.frame(x = rep(c(1, 10, 100), each = 2), y = 1:6)) |>
       mark_summary(x = x, y = y, fun.min = min, fun.max = max) |>
@@ -86,9 +93,6 @@ test_that("rows a transform cannot map are counted once (VP-208)", {
       mark_summary(x = g, y = y, fun.data = "mean_se") |>
       scale_y_log10(),
     vplot(d) |> mark_summary(x = g, y = y) |> scale_y_log10(),
-    vplot(transform(d, x = seq_len(10))) |>
-      mark_line(x = x, y = y, window = list(op = "mean", k = 2)) |>
-      scale_y_log10(),
     vplot(d) |> mark_density(x = y) |> scale_x_log10(),
     vplot(d) |> mark_dotplot(x = y) |> scale_x_log10()
   )
@@ -130,24 +134,28 @@ test_that("a dot plot on a log x bins on the log axis (VP-208)", {
   expect_equal(log10(r$x), c(0.05, 0.05, 1.05, 1.05, 2.05, 2.05))
 })
 
-test_that("a window computes on the transformed axes (VP-208)", {
+test_that("a window computes on the data values in data order (VP-208)", {
   d <- data.frame(x = 1:4, y = c(1, 100, 1, 100))
-  r <- st_vals(
-    vplot(d) |>
-      mark_line(x = x, y = y, window = list(op = "mean", k = 2)) |>
-      scale_y_log10()
+  w <- function(p) st_vals(p)[c("x", "y")]
+  base <- function(op) vplot(d) |> mark_line(x = x, y = y, window = op)
+  # a running sum on a log axis is still a sum, not a product
+  expect_equal(
+    w(base(list(op = "cumsum")) |> scale_y_log10()),
+    w(base(list(op = "cumsum")))
   )
-  # a rolling mean on a log axis is the geometric mean
-  expect_equal(r$y, c(1, 10, 10, 10))
-  expect_equal(r$x, 1:4)
-  # on a reversed x the series runs along the axis, from the largest x
-  rv <- st_vals(
-    vplot(d) |>
-      mark_line(x = x, y = y, window = list(op = "cumsum")) |>
-      scale_x_reverse()
+  expect_equal(
+    w(base(list(op = "cumsum")) |> scale_y_log10())$y,
+    c(1, 101, 102, 202)
   )
-  expect_equal(rv$x, 4:1)
-  expect_equal(rv$y, c(100, 101, 201, 202))
+  # a reversed x leaves the order, lags and cumulative starts unchanged
+  for (op in list(
+    list(op = "cumsum"),
+    list(op = "lag"),
+    list(op = "mean", k = 2)
+  )) {
+    expect_equal(w(base(op) |> scale_x_reverse()), w(base(op)))
+  }
+  expect_null(.STAT_TRANS$window)
 })
 
 test_that("marginals compute in the axis transform's space (VP-208)", {
@@ -168,17 +176,33 @@ test_that("marginals compute in the axis transform's space (VP-208)", {
       scale_y_reverse() |>
       add_marginal(type = "histogram")
   ))
+  # a row the axis cannot map is reported once, by the panel layer
+  z <- data.frame(x = c(0, 1, 2, 5, 10, 20, 50, 100), y = 1:8)
+  for (ty in c("density", "histogram")) {
+    p <- vplot(z) |>
+      mark_point(x = x, y = y) |>
+      add_marginal(type = ty) |>
+      scale_x_log10()
+    w <- character(0)
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    expect_length(w, 1L)
+    expect_match(w, "^Removed 1 row .*mark_point")
+    expect_equal(sum(spec_diagnose(p)$report$dropped), 1L)
+  }
 })
 
-test_that("a summary or window with no mappable row draws nothing (VP-208)", {
+test_that("a summary with no mappable row draws nothing (VP-208)", {
   d <- data.frame(g = c("a", "b"), x = 1:2, y = c(0, 0))
   cases <- list(
     vplot(d) |> mark_summary(x = g, y = y) |> scale_y_log10(),
     vplot(d) |>
       mark_summary(x = g, y = y, fun.data = "mean_se") |>
-      scale_y_log10(),
-    vplot(d) |>
-      mark_line(x = x, y = y, window = list(op = "cumsum")) |>
       scale_y_log10()
   )
   for (p in cases) {

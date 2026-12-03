@@ -402,16 +402,18 @@ NULL
 # output columns it writes on that axis, which are mapped back to data units.
 # A stat not listed computes in data units. A column the stat writes in its
 # own units (`density`, `width`, a count `y`) is not listed, so it stays in
-# transformed units, as in ggplot2. A smooth or 2-D binning stat joins the
+# transformed units, as in ggplot2. A summary only groups by `x`, so its `x`
+# stays in data units. A window (`mark_line(window = )`) computes on the data
+# values in data order: ggplot2 has no such stat, and a running sum of a log
+# `y` should stay a sum. A smooth or 2-D binning stat joins the
 # table by listing its columns here (`smooth = list(x = "x", y = c("y",
 # "ymin", "ymax"))`).
 .STAT_TRANS <- list(
   bin = list(x = c("x", "xmin", "xmax")),
   density = list(x = "x"),
   dotplot = list(x = "x"),
-  summary = list(x = "x", y = c("y", "ymin", "ymax")),
-  aggregate = list(y = "y"),
-  window = list(x = "x", y = "y")
+  summary = list(y = c("y", "ymin", "ymax")),
+  aggregate = list(y = "y")
 )
 
 # The transforms of a spec's position scales that a stat computes in, as
@@ -566,8 +568,7 @@ NULL
   ellipse = "mark_ellipse",
   hull = "mark_hull",
   summary = "mark_summary",
-  aggregate = "mark_summary",
-  window = "mark_line"
+  aggregate = "mark_summary"
 )
 
 # The constructor to name in a stat's message: `.STAT_FN`, except where
@@ -3086,11 +3087,8 @@ NULL
   g <- .stat_groups(grp, length(x))
   glevs <- g$levels
   gnames <- names(g$groups)
-  # a row a position transform cannot map is left out of its series
-  skip <- .stat_skip(L, length(x))
   parts <- lapply(gnames, function(gn) {
     i <- g$groups[[gn]]
-    i <- i[!skip[i]]
     o <- order(x[i])
     xi <- x[i][o]
     yi <- y[i][o]
@@ -3102,9 +3100,6 @@ NULL
     df[is.finite(df$y), , drop = FALSE]
   })
   parts <- parts[vapply(parts, nrow, integer(1)) > 0]
-  if (!length(parts) && all(skip)) {
-    return(.stat_dropped(data.frame(), which(skip)))
-  }
   if (!length(parts)) {
     cli::cli_abort("{.fn mark_line} {.arg window} produced no finite values.")
   }

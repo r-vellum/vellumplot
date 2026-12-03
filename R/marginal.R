@@ -186,7 +186,8 @@ add_marginal <- function(
     sketch = NULL,
     meta = NULL
   )
-  L2 <- .apply_stat(L, trans = list(x = tr))
+  # the panel layer already reports a row the axis cannot map (VP-208)
+  L2 <- .apply_stat(L, trans = list(x = tr), warn = FALSE)
   yv <- as.numeric(L2$values$y)
   maxd <- if (length(yv) && any(is.finite(yv))) max(yv[is.finite(yv)]) else 1
   if (!is.finite(maxd) || maxd <= 0) {

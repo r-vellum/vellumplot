@@ -2,8 +2,8 @@
 
 ## Breaking changes
 
-* Densities, dot plots, summaries, window lines and marginals on a transformed
-  position scale (`scale_x_log10()`, `scale_y_sqrt()`, a `trans`, or
+* Densities, dot plots, summaries and marginals on a transformed position
+  scale (`scale_x_log10()`, `scale_y_sqrt()`, a `trans`, or
   `scale_*_reverse()`) now compute in transformed space, as ggplot2's stats
   do, so their numbers match ggplot2's. `mark_density()` on a log axis
   estimates the density on that axis (its `density` is per log unit), where
@@ -11,13 +11,12 @@
   `mark_summary()` on a log `y` summarises the logged values, so its mean is
   the geometric mean and its `mean_se` range is symmetric on the axis;
   `mark_dotplot()` bins with equal widths on the axis, and its `binwidth` is
-  in transformed units; a window line (`mark_line(window = )`) rolls over
-  the transformed values, and on a reversed `x` runs along the axis, from
-  the largest `x`. `add_marginal()` follows its axis the same way. A value
-  the transform cannot map (a zero on a log axis) is left out with the
-  stat's "Removed n rows containing non-finite values" warning and counted
-  by `spec_diagnose()`. Smooths, 2-D bins and boxplots follow in later
-  releases (VP-208).
+  in transformed units. `add_marginal()` follows its axis the same way.
+  Window lines (`mark_line(window = )`) still compute on the data values in
+  data order. A value the transform cannot map (a zero on a log axis) is
+  left out with the layer's one "Removed n rows containing non-finite
+  values" warning and counted by `spec_diagnose()`. Smooths, 2-D bins and
+  boxplots follow in later releases (VP-208).
 
 * `labels = NULL` on a scale now hides its labels, as in ggplot2: an axis
   keeps its ticks without tick labels (and gives up their gutter), a legend
