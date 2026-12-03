@@ -60,7 +60,9 @@ once and gets two snapshots:
   range, grid; per key prefix, how many elements carry each meta column;
   the condition tags); the lint scales; and every warning or error. None of it is a pixel
   position, a tick break or a tick label, which follow from the fonts.
-  Normal-page cases share `_snaps/layout-matrix.md` on every system.
+  Normal-page cases share `_snaps/layout-matrix.md` on every system
+  (except those listed in `lm_per_system`, whose small boxes drop rows the
+  fonts decide).
 * Which rows a squeezed page drops depends on text heights, so the cases on
   a mid, short or narrow page keep one structure snapshot per system:
   `_snaps/darwin/` from a local macOS run and `_snaps/ci-linux/` from the
