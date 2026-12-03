@@ -265,11 +265,11 @@ test_that("grammar lint reports on a table's sparklines", {
       mark_line(x = x, y = y, color = g)
   }
   vt <- vtable(df, spark = list(trend = one_level))
-  # (a full plot in a sparkline's cell leaves out its axes: one warning for
-  # the table)
+  # (a full plot in a sparkline's cell leaves out its axes and legend: one
+  # warning for the table, naming its sizes, VP-267)
   expect_warning(
     lt <- plot_lint(vt, rules = "single_level_scale"),
-    "Not enough height"
+    "Not enough room.*sparkline legend.*row_height"
   )
   expect_identical(lt$node, c("cell-1/scale:color", "cell-2/scale:color"))
   expect_match(lt$message[1], "^cell-1: .*the same in cell-2")

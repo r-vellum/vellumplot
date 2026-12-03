@@ -61,14 +61,15 @@ test_that("every track of the grid is in the model, once, by index", {
       expect_equal(tk$mm[k], vellum::vl_convert(u[tk$index[k]], "mm"))
     }
   }
-  # drop priorities follow `.OVERRUN_DROPS`; panel rows keep their minimum
+  # drop priorities follow `.DROP_TABLE`; panel rows keep their minimum
   drop <- stats::setNames(tk$drop, pp_key(tk))
   expect_identical(
     unname(drop[c("caption", "subtitle", "title", "axis-x-title")]),
     c(1L, 2L, 3L, 5L)
   )
   expect_identical(unname(drop["axis-x-labels"]), 6L)
-  expect_true(is.na(drop[["axis-y-labels"]]))
+  expect_identical(drop[["axis-y-labels"]], 10L)
+  expect_true(is.na(drop[["panel-col"]]))
   expect_identical(pp_track(plan, "panel-row")$min_mm, .PANEL_MIN_MM)
   expect_identical(pp_track(plan, "caption")$min_mm, 0)
   expect_true(pp_track(plan, "axis-x-labels")$thin)
@@ -226,8 +227,10 @@ pp_draw_stubbed <- function(p) {
     .plan_tracks = measured,
     .panel_mm = measured,
     .lay_panel_mm = measured,
-    .lay_panel_h_mm = measured,
-    .drop_overrun_row = measured,
+    .panel_extent = measured,
+    .solve_overrun = measured,
+    .drop_kind = measured,
+    .measure_mm = measured,
     .inset_span_mm = measured,
     .track_h = measured,
     .track_w = measured,

@@ -29,9 +29,9 @@
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      warning: Not enough height for the panels: left out the title, x-axis title, and x tick labels.
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) taller to keep them.
+      i Make the inset larger to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -52,8 +52,6 @@
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g25}
-                cell-1-inset-1-axis-y-1
-                cell-1-inset-1-axis-title-y
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
@@ -78,7 +76,6 @@
       text cell-1-strip-2-1: c
       text cell-1-axis-title-y: y
       text cell-1-axis-title-x: x
-      text cell-1-inset-1-axis-title-y: count
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-2-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -221,8 +218,9 @@
       container=indep facet=grid legend=none sec=x coord=fixed marginal=none inset=plot xlab=long page=normal titles=tags interact=tooltip anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
       known wrong: VP-249: secondary x labels never thin
-      warning: Not enough height for the panels: left out the title.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels.
+      ! The panels still have almost no room.
+      i Make the inset larger to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -253,9 +251,7 @@
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g11}
-                cell-1-inset-1-axis-y-1
                 cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
                 cell-1-inset-1-axis-title-x
       cell-2-plot
         cell-2-plot-background
@@ -277,7 +273,6 @@
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
       text cell-1-axis-title-x2: twice
-      text cell-1-inset-1-axis-title-y: count
       text cell-1-inset-1-axis-title-x: mpg
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
@@ -596,9 +591,9 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=right sec=y coord=cartesian marginal=none inset=plot xlab=short page=normal titles=none interact=keys anim=none
-      warning: Not enough height for the panels: left out the title, x-axis title, and x tick labels.
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, and inset y-axis title.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) taller to keep them.
+      i Make the inset larger to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -615,7 +610,6 @@
               cell-1-inset-1-panel-area
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
                 cell-1-inset-1-axis-y-1
-                cell-1-inset-1-axis-title-y
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
@@ -644,7 +638,6 @@
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
       text cell-1-legend: cyl_f | 4 | 6 | 8
-      text cell-1-inset-1-axis-title-y: count
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text cell-2-legend: cyl_f | 4 | 6 | 8
@@ -839,8 +832,8 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=collect sec=none coord=cartesian marginal=density inset=plot xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough height for the panels: left out the title.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough room for the panels: left out the inset title and inset y-axis title.
+      i Make the inset larger to keep them.
       legend
       cell-1-plot
         cell-1-plot-background
@@ -859,7 +852,6 @@
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
                 cell-1-inset-1-axis-y-1
                 cell-1-inset-1-axis-x-3
-                cell-1-inset-1-axis-title-y
                 cell-1-inset-1-axis-title-x
       cell-2-plot
         cell-2-plot-background
@@ -873,7 +865,6 @@
       text legend: cyl_f | 4 | 6 | 8
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
-      text cell-1-inset-1-axis-title-y: count
       text cell-1-inset-1-axis-title-x: mpg
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
@@ -900,9 +891,9 @@
     Output
       container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
       known wrong: VP-237: thinned x labels collide with neighbouring panels or cells
-      warning: Not enough height for the panels: left out the title, x-axis title, and x tick labels.
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) taller to keep them.
+      i Make the inset larger to keep them.
       comp-1-legend
       cell-1-plot
         cell-1-plot-background
@@ -919,8 +910,6 @@
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
-                cell-1-inset-1-axis-y-1
-                cell-1-inset-1-axis-title-y
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
@@ -945,7 +934,6 @@
       text comp-1-legend: cyl_f | 4 | 6 | 8
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
-      text cell-1-inset-1-axis-title-y: count
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text comp-3-legend: cyl_f | 4 | 6 | 8
@@ -1707,8 +1695,9 @@
       cat(lines, sep = "\n")
     Output
       container=inset_cell2 facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough height for the panels: left out the title.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels.
+      ! The panels still have almost no room.
+      i Make the inset larger to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -1732,9 +1721,7 @@
               cell-2-inset-1-plot-background
               cell-2-inset-1-panel-area
                 cell-2-inset-1-panel-1-1 {layer-1-point-g7}
-                cell-2-inset-1-axis-y-1
                 cell-2-inset-1-axis-x-3
-                cell-2-inset-1-axis-title-y
                 cell-2-inset-1-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-inset-1-panel-1-1
       text cell-1-axis-title-y: mpg
@@ -1743,7 +1730,6 @@
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text cell-2-legend: cyl_f | 4 | 6 | 8
-      text cell-2-inset-1-axis-title-y: mpg
       text cell-2-inset-1-axis-title-x: wt
       key cell-2:inset-1 (32)
       model cell-1-plot-background (no meta)
@@ -1769,8 +1755,8 @@
       cat(lines, sep = "\n")
     Output
       container=mark_in_cell facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough height for the panels: left out the title.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough height for the panels: left out the mark plot title.
+      i Make the plot drawn as a mark taller (its `width` / `height`) to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-panel-1-1-overlay
         cell-1-mark-1-plot
@@ -1834,6 +1820,8 @@
       cat(lines, sep = "\n")
     Output
       container=inset_shared_cond facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=selection anim=none
+      warning: Not enough width for the panels: left out the inset y-axis title, inset y tick labels, and inset legend.
+      i Make the inset wider to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -1857,11 +1845,8 @@
               cell-2-inset-1-plot-background
               cell-2-inset-1-panel-area
                 cell-2-inset-1-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
-                cell-2-inset-1-axis-y-1
                 cell-2-inset-1-axis-x-3
-                cell-2-inset-1-axis-title-y
                 cell-2-inset-1-axis-title-x
-                cell-2-inset-1-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-inset-1-panel-1-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
@@ -1869,13 +1854,11 @@
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text cell-2-legend: cyl_f | 4 | 6 | 8
-      text cell-2-inset-1-axis-title-y: mpg
       text cell-2-inset-1-axis-title-x: qsec
-      text cell-2-inset-1-legend: cyl_f | 4 | 6 | 8
       key cell-1:p1-1:l1 (32)
       key cell-2:inset-1:p1-1:l1 (32)
       key cell-2:p1-1:l1 (32)
-      key legend:color (9)
+      key legend:color (6)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -1890,11 +1873,10 @@
       model cell-2-inset-1-panel-1-1 cell=cell-2:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-2-inset-1-legend (no meta)
       meta cell-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:inset-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
-      meta legend:color: legend_for=9 tooltip=9
+      meta legend:color: legend_for=6 tooltip=6
       cond: cell-1:pick:color, cell-2:inset-1:pick:color, cell-2:pick:color
       lint scales: cell-1 color(3); cell-2-inset-1 color(3); cell-2 color(3)
 
@@ -2221,8 +2203,8 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=none legend=right sec=y coord=cartesian marginal=none inset=panel xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough height for the panels: left out the title.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough height for the panels: left out the inset title.
+      i Make the inset taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area

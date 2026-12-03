@@ -273,8 +273,9 @@ test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
   # a lone plot keeps its names
   expect_true(all(c(frame, "legend") %in% nn(p)))
   # the cell-by-cell layout, an inset and a marginal plot
+  # (an inset wide enough to keep its legend, VP-239)
   ni <- nn(hconcat(
-    inset(p |> add_marginal(), q, left = 0.6, bottom = 0.6),
+    inset(p |> add_marginal(), q, left = 0.2, bottom = 0.4),
     q |> facet_wrap(~am),
     guides = "keep"
   ))

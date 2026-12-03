@@ -94,7 +94,8 @@ test_that("a label too long for a variable name is memoised by its hash", {
     height = 4
   ) |>
     mark_point(x = x, y = y, colour = g)
-  expect_no_error(vellum::as_vellum_scene(p))
+  # (its legend leaves the panel no width: the plot drops it, VP-239)
+  expect_warning(vellum::as_vellum_scene(p), "Not enough width")
 })
 
 test_that("a font re-registered between compiles is measured anew", {

@@ -1,0 +1,303 @@
+# The one layout solve (R-20, R/layout-solve.R): its order, the drop table it
+# reads, and the items it absorbed.
+
+ls_warning <- function(expr) {
+  msg <- NULL
+  withCallingHandlers(
+    expr,
+    warning = function(w) {
+      msg <<- c(msg, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  msg
+}
+
+ls_plan <- function(p, page = NULL, scope = .scope_root(), box = NULL) {
+  ctx <- .compile_ctx()
+  old <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old))
+  b <- .plan_build(p, scope = scope, ctx = ctx)
+  .plan_solve(b, page = page, box = box)
+}
+
+ls_titled <- function(width = 4, height = 1.6) {
+  vplot(mtcars, width = width, height = height) |>
+    mark_point(x = wt, y = mpg) |>
+    labs(
+      title = "Title",
+      subtitle = "Subtitle",
+      caption = "Caption",
+      x = "Weight"
+    )
+}
+
+test_that("the drop table lists each track once, rows before columns", {
+  tracks <- unlist(lapply(.DROP_TABLE, `[[`, "tracks"))
+  expect_false(anyDuplicated(tracks) > 0L)
+  dirs <- vapply(.DROP_TABLE, `[[`, "", "dir")
+  expect_identical(
+    names(.DROP_TABLE)[dirs == "row"],
+    c(
+      "caption",
+      "subtitle",
+      "title",
+      "x_sec",
+      "x_title",
+      "x_labels",
+      "legend_rows"
+    )
+  )
+  expect_identical(
+    names(.DROP_TABLE)[dirs == "col"],
+    c("y_sec", "y_title", "y_labels", "legend_cols")
+  )
+  # the track model's drop priority is the table's order
+  expect_identical(
+    .track_drop(c("caption", "title", "axis-x-labels")),
+    c(1L, 3L, 6L)
+  )
+  expect_identical(.track_drop("legend-right"), 11L)
+  expect_true(is.na(.track_drop("strip-wrap")))
+})
+
+test_that("a plot drops in the order the drop table gives (VP-260)", {
+  plan <- suppressWarnings(ls_plan(ls_titled(height = 1.2)))
+  expect_identical(plan$dropped[1:3], c("caption", "subtitle", "title"))
+  # the order is the one table's: reorder it and the drops follow
+  swapped <- .DROP_TABLE[c(
+    "title",
+    "subtitle",
+    "caption",
+    setdiff(names(.DROP_TABLE), c("caption", "subtitle", "title"))
+  )]
+  local_mocked_bindings(.DROP_TABLE = swapped)
+  plan <- suppressWarnings(ls_plan(ls_titled(height = 1.2)))
+  expect_identical(plan$dropped[1:3], c("title", "subtitle", "caption"))
+})
+
+test_that("the solve keeps long x labels on one line before it drops (wrap, then drop)", {
+  kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
+  dd <- data.frame(k = factor(kw, levels = kw), v = seq_along(kw))
+  p <- vplot(dd, width = 4, height = 3) |> mark_bar(x = k, y = v)
+  # wraps on a roomy page
+  expect_true(.any_wrap(ls_plan(p)$lay$xwrap_mm))
+  # on a short page it first stops wrapping, and drops only what is still
+  # needed: here nothing
+  q <- p |>
+    labs(title = "A title", subtitle = "A subtitle", caption = "A caption") |>
+    theme(plot.title = element_text(size = 30))
+  q@height <- 2.4
+  plan <- ls_plan(q)
+  expect_false(.any_wrap(plan$lay$xwrap_mm))
+  expect_false(plan$wrap_x)
+  expect_length(plan$dropped, 0L)
+  q@height <- 3
+  expect_true(ls_plan(q)$wrap_x)
+})
+
+test_that("the overrun solve tries unwrapping, then the steps, in order", {
+  calls <- character()
+  lay0 <- list(n = 0L)
+  steps <- function(st) {
+    lapply(c("a", "b", "c"), function(k) {
+      list(
+        kind = k,
+        dir = "row",
+        label = k,
+        select = function(tk) tk$id == k,
+        apply = function(st) {
+          calls <<- c(calls, paste0("apply-", k))
+          st$gone <- c(st$gone, k)
+          st
+        }
+      )
+    })
+  }
+  tk_of <- function(gone) {
+    ids <- c("a", "b", "c", "panel-row")
+    mm <- c(10, 10, 10, NA)
+    mm[ids %in% gone] <- 0
+    data.frame(
+      id = ids,
+      dir = "row",
+      index = 1:4,
+      mm = mm,
+      null = c(0, 0, 0, 1)
+    )
+  }
+  res <- .solve_overrun(
+    lay0,
+    list(wrapped = TRUE, gone = character()),
+    layout = function(st) {
+      calls <<- c(calls, "layout")
+      list(gone = st$gone, wrapped = st$wrapped)
+    },
+    tracks = function(lay) {
+      tk <- tk_of(lay$gone)
+      # wrapped labels take 6 mm more
+      if (isTRUE(lay$wrapped)) {
+        tk$mm[1] <- 16
+      }
+      rbind(
+        tk,
+        data.frame(id = "panel-col", dir = "col", index = 1, mm = NA, null = 1)
+      )
+    },
+    room = c(w = 100, h = 28),
+    unwrap = function(st, lay) {
+      if (isTRUE(st$wrapped)) {
+        calls <<- c(calls, "unwrap")
+        st$wrapped <- FALSE
+        st
+      }
+    },
+    steps = steps
+  )
+  # 28 mm less 30 of fixed rows (36 wrapped): unwrap, then the arithmetic
+  # takes "a" (panel 8 mm) in one go, and the layout is placed once more
+  expect_identical(calls[1], "unwrap")
+  expect_identical(calls, c("unwrap", "layout", "apply-a", "layout"))
+  expect_identical(res$dropped, "a")
+  expect_false(res$still)
+  # (and 13 mm of room needs two steps at once)
+  calls <- character()
+  res <- .solve_overrun(
+    list(gone = character()),
+    list(wrapped = FALSE, gone = character()),
+    layout = function(st) list(gone = st$gone),
+    tracks = function(lay) {
+      rbind(
+        tk_of(lay$gone),
+        data.frame(id = "panel-col", dir = "col", index = 1, mm = NA, null = 1)
+      )
+    },
+    room = c(w = 100, h = 13),
+    unwrap = function(st, lay) NULL,
+    steps = steps
+  )
+  expect_identical(res$dropped, c("a", "b", "c"))
+  expect_identical(calls, c("apply-a", "apply-b", "apply-c"))
+})
+
+test_that("drops are decided over the measured tracks: one layout more (VP-270)", {
+  n <- 0L
+  real <- .build_layout
+  local_mocked_bindings(.build_layout = function(...) {
+    n <<- n + 1L
+    real(...)
+  })
+  # three rows go at once: the plot is laid out twice, not four times
+  plan <- suppressWarnings(ls_plan(ls_titled(height = 1.2)))
+  expect_gte(length(plan$dropped), 3L)
+  expect_identical(n, 2L)
+})
+
+test_that("text is measured once per compile (VP-270)", {
+  el <- .resolve_theme(.theme_default())[["plot.title"]]
+  ctx <- .compile_ctx()
+  old <- .ctx_bind(ctx)
+  on.exit(.ctx_bind(old))
+  a <- .track_h(el, "A title", 2)
+  n <- length(ls(.ctx_memo(), all.names = TRUE))
+  b <- .track_h(el, "A title", 2)
+  expect_identical(length(ls(.ctx_memo(), all.names = TRUE)), n)
+  expect_identical(vellum::vl_convert(a, "mm"), vellum::vl_convert(b, "mm"))
+  # the same as measuring outside a compile
+  .ctx_bind(NULL)
+  expect_equal(
+    vellum::vl_convert(.track_h(el, "A title", 2), "mm"),
+    vellum::vl_convert(a, "mm")
+  )
+})
+
+test_that("a short plot drops its bottom legend last (VP-239)", {
+  p <- vplot(mtcars, width = 4, height = 1) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    theme(legend.position = "bottom")
+  w <- ls_warning(plan <- ls_plan(p))
+  expect_identical(utils::tail(plan$dropped, 1), "legend_rows")
+  expect_true(all(c("x_title", "x_labels") %in% plan$dropped))
+  expect_match(w, "x tick labels, and legend")
+  expect_length(plan$lay$legend_groups$bottom, 0L)
+})
+
+test_that("a narrow plot drops its y rows, then its legend (VP-239)", {
+  p <- vplot(mtcars, width = 1.2, height = 3) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    labs(y = "Miles per gallon")
+  w <- ls_warning(plan <- ls_plan(p))
+  expect_identical(plan$dropped[1], "y_title")
+  expect_match(w, "^Not enough width for the panels")
+  expect_match(w, "Make the plot \\(or its composition cell\\) wider")
+  ext <- .panel_extent(plan$tracks, c(w = 1.2 * 25.4 - 11, h = 3 * 25.4 - 11))
+  expect_gte(ext[["w"]], .PANEL_MIN_MM)
+  # under coord_flip() they are the vertical axis's
+  expect_match(
+    ls_warning(ls_plan(p |> coord_flip())),
+    "vertical axis title"
+  )
+})
+
+test_that("the overrun warning names the box the plot is drawn into (VP-267)", {
+  q <- vplot(mtcars) |>
+    mark_point(x = hp, y = qsec) |>
+    labs(title = "Inset title", x = "Horsepower")
+  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  w <- ls_warning(vellum::as_vellum_scene(
+    inset(pt, q, left = .6, bottom = .6, right = .95, top = .8)
+  ))
+  expect_length(w, 1L)
+  expect_match(w, "left out the inset title")
+  expect_match(w, "Make the inset (taller|larger) to keep them")
+  expect_no_match(w, "composition cell")
+  m <- pt |> annotate("grob", x = 2, y = 30, grob = q, width = 50, height = 35)
+  w <- ls_warning(vellum::as_vellum_scene(m))
+  expect_match(w, "left out the mark plot title")
+  expect_match(w, "plot drawn as a mark taller")
+  expect_identical(.overrun_box(.scope_inset(1, 1)), "inset")
+  expect_identical(.overrun_box(.scope_mark(.scope_root(), 1)), "mark")
+  expect_identical(.overrun_box(.scope_cell(NULL, 2)), "cell")
+  expect_identical(.overrun_box(.scope_root()), "plot")
+  # a lone plot keeps its wording
+  w <- ls_warning(vellum::as_vellum_scene(ls_titled(height = 1.4)))
+  expect_match(
+    w,
+    "Make the plot \\(or its composition cell\\) taller to keep them"
+  )
+  # several boxes: one warning, each told
+  expect_match(
+    ls_warning(.warn_overrun_drops(
+      "title",
+      where = c("plot:row", "inset:row", "inset:col")
+    )),
+    "plot \\(or its composition cell\\) taller, or the inset larger, to keep"
+  )
+})
+
+test_that("a fixed-aspect inset whose frame overruns its box one way shrinks the other (VP-269)", {
+  # frame 25 x 30 mm, a panel 311 x 9.24 null: the box is too short for the
+  # frame, so the panel gets nothing and the box shrinks to the frame's width
+  cf <- c(25, 30, 311, 9.24)
+  expect_equal(.fit_box(cf, 60, 20), c(w = 25, h = 20))
+  expect_equal(.fit_box(cf, 20, 60), c(w = 20, h = 30))
+  expect_null(.fit_box(cf, 20, 20))
+  # a box that holds the frame fits the panel as before
+  expect_equal(
+    .fit_box(cf, 60, 60),
+    c(w = 25 + 35 / 311 * 311, h = 30 + 35 / 311 * 9.24)
+  )
+  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  wide <- vplot(data.frame(x = c(0, 300), y = c(0, 1))) |>
+    mark_point(x = x, y = y) |>
+    coord_fixed() |>
+    labs(title = "A title")
+  s <- suppressWarnings(vellum::as_vellum_scene(
+    inset(pt, wide, left = .8, bottom = .8, right = .98, top = .98)
+  ))
+  m <- vellum::scene_model(s)$panels
+  bg <- m[m$name == "cell-1-inset-1-plot-background", ]
+  panel <- m[m$name == "cell-1-panel-1-1", ]
+  # the inset's box is narrower than the 18% of the panel it was given
+  expect_lt(bg$x1 - bg$x0, 0.18 * (panel$x1 - panel$x0))
+})

@@ -906,168 +906,11 @@ NULL
 }
 
 # The least height (mm) a panel row may keep before a plot too short for its
-# fixed rows gives up optional ones (VP-197). A panel squeezed below it is
-# unreadable, so "some height" is not enough.
+# fixed rows gives up optional ones (VP-197), and the least width a panel
+# column may keep before a plot too narrow gives up optional columns
+# (VP-239). A panel squeezed below it is unreadable, so "some room" is not
+# enough. (The layout solve, R/layout-solve.R.)
 .PANEL_MIN_MM <- 5
-
-# One panel row's height (mm) in a laid-out plot on a `page_w` x `page_h`
-# (inches) page once every fixed row track and the plot margin are taken:
-# zero or negative when the fixed rows overrun the page, NA when the page
-# height is unknown. Aspect locks are ignored: this asks only whether the
-# rows fit.
-.lay_panel_h_mm <- function(lay, page_w, page_h, rt) {
-  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
-  one <- .panel_mm(
-    as_list(lay$widths),
-    as_list(lay$heights),
-    page_w,
-    page_h,
-    rt,
-    overflow = TRUE
-  )[["h"]]
-  one * .null_weight(lay$heights[lay$panel_row[1]])
-}
-
-# Is a panel row of `h` mm (`.lay_panel_h_mm()`) too short to read?
-.panel_short <- function(h) isTRUE(h < .PANEL_MIN_MM)
-
-# The optional rows a plot gives up, in this order, when its fixed rows leave
-# the panels too short (VP-197): the caption, subtitle and title bands, the
-# secondary x axis, the x-axis title, then the x tick labels. Strips and the
-# tag are never dropped. (Before any of them, long x labels stop wrapping.)
-.OVERRUN_DROPS <- c(
-  "caption",
-  "subtitle",
-  "title",
-  "x_sec",
-  "x_title",
-  "x_labels"
-)
-
-# The name the warning gives a dropped row `kind` (`.OVERRUN_DROPS`, or a
-# composition's own "fig_caption" / "fig_subtitle" / "fig_title"): the
-# figure's bands, a composition cell's rows (`cell`), or a plot's. Under
-# `coord_flip()` (`flip`) the x rows are the horizontal axis's.
-.overrun_label <- function(kind, flip = FALSE, cell = FALSE) {
-  if (startsWith(kind, "fig_")) {
-    return(paste("figure", sub("^fig_", "", kind)))
-  }
-  one <- c(
-    caption = "caption",
-    subtitle = "subtitle",
-    title = "title",
-    x_sec = if (flip) "secondary horizontal axis" else "secondary x axis",
-    x_title = if (flip) "horizontal axis title" else "x-axis title",
-    x_labels = if (flip) "horizontal tick labels" else "x tick labels"
-  )
-  many <- c(
-    caption = "cell captions",
-    subtitle = "cell subtitles",
-    title = "cell titles",
-    x_sec = if (flip) {
-      "cell secondary horizontal axes"
-    } else {
-      "cell secondary x axes"
-    },
-    x_title = if (flip) "cell horizontal axis titles" else "cell x-axis titles",
-    x_labels = if (flip) "cell horizontal tick labels" else "cell x tick labels"
-  )
-  (if (cell) many else one)[[kind]]
-}
-
-# Has a plot's label band `kind` ("title", ...) anything to show?
-.has_band <- function(labels, rt, kind) {
-  lab <- labels[[kind]]
-  !is.null(lab) &&
-    !identical(lab, "") &&
-    !.is_blank(rt[[paste0("plot.", kind)]])
-}
-
-# A plot with the first optional row it still shows (`.OVERRUN_DROPS`) left
-# out: `list(spec, built, rt, dropped)`, the pieces `.build_layout()` and the
-# drawers read, with `dropped` the row's kind; NULL when none is left. A band
-# goes from the labels, the secondary axis from the trained horizontal scale,
-# and the axis title and tick labels by blanking their theme elements.
-.drop_overrun_row <- function(spec, built, rt, flip, polar) {
-  hsc <- .hv_roles(built$scales$x, built$scales$y, flip)$h
-  out <- function(kind) {
-    list(spec = spec, built = built, rt = rt, dropped = kind)
-  }
-  for (kind in c("caption", "subtitle", "title")) {
-    if (.has_band(spec@labels, rt, kind)) {
-      labels <- spec@labels
-      labels[kind] <- list(NULL)
-      spec@labels <- labels
-      return(out(kind))
-    }
-  }
-  if (polar) {
-    # polar panels carry their axes inside: no axis rows to give up
-    return(NULL)
-  }
-  if (!is.null(hsc$sec)) {
-    ch <- if (flip) "y" else "x"
-    built$scales[[ch]]["sec"] <- list(NULL)
-    sc_name <- paste0(ch, "_sc")
-    for (i in seq_along(built$panels)) {
-      if (!is.null(built$panels[[i]][[sc_name]])) {
-        built$panels[[i]][[sc_name]]["sec"] <- list(NULL)
-      }
-    }
-    return(out("x_sec"))
-  }
-  if (
-    !.is_blank(rt[["axis.title.x"]]) &&
-      !is.null(hsc$name) &&
-      !identical(hsc$name, "")
-  ) {
-    rt[["axis.title.x"]] <- element_blank()
-    return(out("x_title"))
-  }
-  if (!.is_blank(rt[["axis.text.x"]]) && .axis_shows_labels(hsc)) {
-    rt[["axis.text.x"]] <- element_blank()
-    return(out("x_labels"))
-  }
-  NULL
-}
-
-# The rows dropped while one composition or animation compiles are collected
-# into one warning, so a composition warns once rather than once per cell, and
-# an animation once rather than once per keyframe: the composition (or
-# `animate()`) puts a collector (`.ctx_overrun()`) in its compile context,
-# and warns for what it collected when it ends (`.overrun_flush()`).
-
-# Warn once for what the collector `coll` collected (nothing without one).
-.overrun_flush <- function(coll) {
-  if (is.null(coll) || !length(coll$dropped)) {
-    return(invisible())
-  }
-  .warn_overrun_drops(unique(coll$dropped), isTRUE(coll$still))
-  invisible()
-}
-
-# Report the rows (`dropped`, warning names, `.overrun_label()`) a too-short
-# plot or composition gave up, and whether its panels are still too short
-# (`still`): into the compile's collection, else as a warning now.
-.overrun_report <- function(dropped, still = FALSE) {
-  if (!length(dropped)) {
-    return(invisible())
-  }
-  if (.ctx_add_overrun(.ctx_compile(), dropped, still)) {
-    return(invisible())
-  }
-  .warn_overrun_drops(dropped, still)
-}
-
-# Tell the user which rows a too-short plot or composition gave up
-# (`dropped`), and whether its panels are still too short (`still`).
-.warn_overrun_drops <- function(dropped, still = FALSE) {
-  cli::cli_warn(c(
-    "Not enough height for the panels: left out the {dropped}.",
-    "!" = if (still) "The panels still have almost no room.",
-    i = "Make the plot (or its composition cell) taller to keep them."
-  ))
-}
 
 # Compile one plot: plan it (`.plan_plot()`, R/plot-plan.R: build the panels,
 # lay out and solve its grid), then draw the plan (`.draw_planned()`). The
@@ -1091,7 +934,8 @@ NULL
 # (VP-152, `.comp_collect_independent()`), which this cell leaves out.
 # `ctx` is the compile context (`.compile_ctx()`, R/context.R), or the plot
 # context of the host a plot drawn as a mark sits in; the plot draws in a
-# plot context of its own, belonging to that compile.
+# plot context of its own, belonging to that compile. `box` is the kind of
+# box it is drawn into, for the overrun warning (`.overrun_box()`).
 .draw_plot <- function(
   scene,
   spec,
@@ -1101,7 +945,8 @@ NULL
   page = NULL,
   scope = .scope_root(),
   collected = NULL,
-  ctx
+  ctx,
+  box = NULL
 ) {
   plan <- .plan_plot(
     spec,
@@ -1110,7 +955,8 @@ NULL
     page = page,
     frozen_scales = frozen_scales,
     collected = collected,
-    insets = insets
+    insets = insets,
+    box = box
   )
   .draw_planned(scene, plan, insets = insets, describe = describe)
 }
@@ -1375,16 +1221,19 @@ NULL
 }
 
 # Shrink a box (`w` x `h` mm) to the content of a `.content_fit()` box: the
-# frame plus the largest aspect-locked panel that fits. NULL when the box is
-# too small for the frame.
+# frame plus the largest aspect-locked panel that fits. When the frame alone
+# overruns the box one way (an extreme aspect on a small box), the panel gets
+# no room and the box shrinks the other way to the frame, rather than keep
+# its whole size around a panel it cannot show (VP-269). NULL when the frame
+# overruns the box both ways.
 .fit_box <- function(cf, w, h) {
   aw <- w - cf[1]
   ah <- h - cf[2]
-  if (!is.finite(aw) || !is.finite(ah) || aw <= 0 || ah <= 0) {
+  if (!is.finite(aw) || !is.finite(ah) || (aw <= 0 && ah <= 0)) {
     return(NULL)
   }
-  u <- min(aw / cf[3], ah / cf[4])
-  c(w = cf[1] + u * cf[3], h = cf[2] + u * cf[4])
+  u <- max(0, min(aw / cf[3], ah / cf[4]))
+  c(w = min(w, cf[1] + u * cf[3]), h = min(h, cf[2] + u * cf[4]))
 }
 
 # The scene (page) background, derived from the resolved theme's plot.background:

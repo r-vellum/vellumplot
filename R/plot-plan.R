@@ -7,10 +7,11 @@ NULL
 #' `.plan_build()` sets up the coordinate system (projecting an sf map) and
 #' builds and trains the panels; `.plan_solve()` lays out the plot's grid
 #' (`.build_layout()`) and solves it on the box the plot is drawn into
-#' (collecting per-panel legends that would squeeze the panels, un-wrapping
-#' long x labels and then dropping optional rows while the panels are too
-#' short, VP-197), and measures what takes no track (each inside legend's
-#' box, inset placement, the content box). A composition solves one build
+#' (collecting per-panel legends that would squeeze the panels, then the
+#' layout solve of R/layout-solve.R: wrap, end-tick spacers, un-wrapping and
+#' dropping optional tracks while the panels are too short or narrow,
+#' thinning), and measures what takes no track (each inside legend's box,
+#' inset placement, the content box). A composition solves one build
 #' more than once where it decides something from the plan first (its
 #' collected legend), so the panels are built once. `.draw_planned()`
 #' then pushes the plot's grid and draws every piece into the track the plan
@@ -68,8 +69,9 @@ NULL
 #' * `mm`: its measured size, NA for a `null` (flexible) track, whose `null`
 #'   weight is `null`. An x tick-label row an aligned composition wrapped
 #'   (`.comp_wrap_x()`) has its wrapped height (`.lay_heights()`).
-#' * `drop`: its drop priority when the panels are too short (1 goes first,
-#'   the order of `.OVERRUN_DROPS`), NA for a track that is never dropped.
+#' * `drop`: its drop priority when the panels are too short or narrow (1
+#'   goes first, the order of `.DROP_TABLE`), NA for a track that is never
+#'   dropped.
 #' * `natural_mm`: its size without wrapping (NA when the track is or may
 #'   be wrapped, or is flexible); `min_mm`: the least size it may keep (0 for a droppable
 #'   track, `.PANEL_MIN_MM` for a panel row, NA where today's code sets
@@ -79,9 +81,10 @@ NULL
 #'   width, which wraps when its text needs it, unrecorded); `thin`: whether
 #'   its tick labels thin when squeezed (VP-189).
 #'
-#' These are the inputs the one layout solve of R-20 will read; the plan
-#' records them only where today's code already knows them. The drawers read
-#' the role indices of `lay`, not `tracks`.
+#' The layout solve (R/layout-solve.R) decides its drops over `id`, `dir`,
+#' `index`, `mm`, `null` and `drop` (`.solve_drops()`); the other columns
+#' record what the layout knows of each track's wrapping, thinning and
+#' least size. The drawers read the role indices of `lay`, not `tracks`.
 #'
 #' **Composition cells.** Every composition cell is planned by
 #' `.plan_plot()` and drawn by `.draw_planned()` (R-19). An independent
@@ -112,7 +115,9 @@ NULL
 # collected (VP-152), which it leaves out, and `insets` the insets of a
 # one-plot composition aligned to it (`list(insets, which, box_mm, scopes)`,
 # VP-127). `solve = FALSE` plans an aligned composition cell, whose grid the
-# composition solves (see above).
+# composition solves (see above). `box` is the kind of box the plot is drawn
+# into, for the overrun warning (`.overrun_box()`; by default read off
+# `scope`).
 .plan_plot <- function(
   spec,
   scope = .scope_root(),
@@ -121,14 +126,16 @@ NULL
   frozen_scales = NULL,
   collected = NULL,
   insets = NULL,
-  solve = TRUE
+  solve = TRUE,
+  box = NULL
 ) {
   .plan_solve(
     .plan_build(spec, scope, ctx, frozen_scales),
     page = page,
     collected = collected,
     insets = insets,
-    solve = solve
+    solve = solve,
+    box = box
   )
 }
 
@@ -292,7 +299,8 @@ NULL
   solve = TRUE,
   margin = NULL,
   provisional = FALSE,
-  placed = NULL
+  placed = NULL,
+  box = NULL
 ) {
   pctx <- build$ctx
   old_ctx <- .ctx_bind(pctx)
@@ -405,40 +413,54 @@ NULL
   if (provisional) {
     return(plan(lay, c(page_w, page_h), character()))
   }
-  # Fixed rows (title bands, axis rows, strips) that leave the panels too
-  # short on this page would squeeze them away and push the x axis and
-  # caption off it. Instead the long x labels stop wrapping (they thin), and
-  # then the optional rows are dropped, one at a time, until the panels get
-  # `.PANEL_MIN_MM` (VP-197).
-  dropped <- character()
-  while (.panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))) {
-    if (wrap_x && (.any_wrap(lay$xwrap_mm) || .any_wrap(lay$x2wrap_mm))) {
-      wrap_x <- FALSE
-      lay <- relayout()
-      next
-    }
-    d <- .drop_overrun_row(spec, built, rt, flip, polar)
-    if (is.null(d)) {
-      break
-    }
-    spec <- d$spec
-    built <- d$built
-    rt <- d$rt
-    dropped <- c(dropped, d$dropped)
-    lay <- relayout()
-  }
-  if (length(dropped)) {
-    .overrun_report(
-      unname(vapply(
-        dropped,
-        .overrun_label,
-        "",
-        flip = flip,
-        cell = .scope_is_cell(build$scope)
-      )),
-      .panel_short(.lay_panel_h_mm(lay, page_w, page_h, rt))
-    )
-  }
+  # Fixed tracks (title bands, axis rows, strips, legends) that leave the
+  # panels too short (or narrow) on this box would squeeze them away and push
+  # the axes and caption off it. The layout solve (R/layout-solve.R) first
+  # keeps the long x labels on one line (they thin), then leaves out optional
+  # tracks in `.DROP_TABLE` order until the panels get `.PANEL_MIN_MM`
+  # (VP-197, VP-239), and tells the user once, naming the box (VP-267).
+  box <- box %||% .overrun_box(build$scope)
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+  solved <- .solve_overrun(
+    lay,
+    list(spec = spec, built = built, rt = rt, guides = guides, wrap_x = wrap_x),
+    layout = function(st) {
+      .build_layout(
+        st$built,
+        st$guides,
+        st$spec@labels,
+        st$rt,
+        flip,
+        co,
+        st$spec@marginal,
+        page_height = page_h,
+        page_width = page_w,
+        wrap_x = st$wrap_x
+      )
+    },
+    tracks = .plan_tracks,
+    room = c(
+      w = page_w * 25.4 - pm[2] - pm[4],
+      h = page_h * 25.4 - pm[1] - pm[3]
+    ),
+    unwrap = function(st, lay) {
+      if (st$wrap_x && (.any_wrap(lay$xwrap_mm) || .any_wrap(lay$x2wrap_mm))) {
+        st$wrap_x <- FALSE
+        st
+      }
+    },
+    steps = function(st) .plot_drop_steps(st, flip, polar, box),
+    # (a wrapped strip follows the panel width, which a drop can change)
+    jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_)
+  )
+  lay <- solved$lay
+  spec <- solved$state$spec
+  built <- solved$state$built
+  rt <- solved$state$rt
+  guides <- solved$state$guides
+  wrap_x <- solved$state$wrap_x
+  dropped <- solved$kinds
+  .overrun_report(solved$dropped, solved$still, box, solved$dirs)
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
@@ -572,26 +594,6 @@ NULL
     )
   }
   out
-}
-
-# The tracks of each optional row `.drop_overrun_row()` gives up, by the
-# kind it reports (`.OVERRUN_DROPS`); a track's drop priority is its kind's
-# place in that order (`.track_drop()`).
-.TRACKS_OF_DROP <- list(
-  caption = "caption",
-  subtitle = "subtitle",
-  title = "title",
-  x_sec = c("axis-x2-title", "axis-x2-labels"),
-  x_title = "axis-x-title",
-  x_labels = "axis-x-labels"
-)
-
-# The drop priority of tracks `id` (1 goes first), NA for a track never
-# dropped.
-.track_drop <- function(id) {
-  kinds <- rep(names(.TRACKS_OF_DROP), lengths(.TRACKS_OF_DROP))
-  kind <- kinds[match(id, unlist(.TRACKS_OF_DROP, use.names = FALSE))]
-  match(kind, .OVERRUN_DROPS)
 }
 
 # What a track vector's units are, for the track model: each one's `null`

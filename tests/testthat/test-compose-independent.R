@@ -421,7 +421,8 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
   ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
   titles <- function(x) {
     js <- as.character(jsonlite::toJSON(
-      vellum::as_scene_spec(vellum::as_vellum_scene(x)),
+      # (the default inset box is too narrow for its y axis, VP-239)
+      vellum::as_scene_spec(suppressWarnings(vellum::as_vellum_scene(x))),
       auto_unbox = TRUE
     ))
     c(
@@ -435,9 +436,13 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
     1L
   )
   expect_equal(titles(hconcat(inset(pc, ps), pc))[["cyl"]], 1L)
-  # the inset plot keeps its own legend
+  # the inset plot keeps its own legend (on a box wide enough for it: on
+  # the default box it leaves the legend out on some fonts, VP-239)
   expect_equal(
-    titles(vconcat(inset(pc, ps), pc |> facet_wrap(~am)))[["gear"]],
+    titles(vconcat(
+      inset(pc, ps, left = 0.3, bottom = 0.3),
+      pc |> facet_wrap(~am)
+    ))[["gear"]],
     1L
   )
   up <- vellumplot:::.comp_collect_up(inset(pc, ps), ctx = NULL)

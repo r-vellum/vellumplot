@@ -103,17 +103,24 @@ test_that("a too-short plot drops optional rows until its panel fits (VP-197)", 
   expect_warning(txt <- scene_text(p), "left out the caption")
   expect_false("cap" %in% txt)
   # the rows go in order: the caption first, the tick labels last
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  built <- vellumplot:::.build_panels(p)
-  d <- vellumplot:::.drop_overrun_row(p, built, rt, FALSE, FALSE)
-  seen <- character()
-  while (!is.null(d)) {
-    seen <- c(seen, d$dropped)
-    d <- vellumplot:::.drop_overrun_row(d$spec, d$built, d$rt, FALSE, FALSE)
-  }
+  st <- list(
+    spec = p,
+    built = vellumplot:::.build_panels(p),
+    rt = vellumplot:::.resolve_theme(vellumplot:::.theme_of(p)),
+    guides = list()
+  )
+  steps <- vellumplot:::.plot_drop_steps(st, FALSE, FALSE)
   expect_identical(
-    seen,
-    c("caption", "subtitle", "title", "x_title", "x_labels")
+    vapply(steps, `[[`, "", "kind"),
+    c(
+      "caption",
+      "subtitle",
+      "title",
+      "x_title",
+      "x_labels",
+      "y_title",
+      "y_labels"
+    )
   )
 })
 
@@ -141,13 +148,19 @@ test_that("a secondary x axis goes before the x-axis title (VP-197)", {
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "double")) |>
     labs(x = "weight")
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  built <- vellumplot:::.build_panels(p)
-  d <- vellumplot:::.drop_overrun_row(p, built, rt, FALSE, FALSE)
-  expect_identical(d$dropped, "x_sec")
+  st <- list(
+    spec = p,
+    built = vellumplot:::.build_panels(p),
+    rt = vellumplot:::.resolve_theme(vellumplot:::.theme_of(p)),
+    guides = list()
+  )
+  steps <- vellumplot:::.plot_drop_steps(st, FALSE, FALSE)
+  expect_identical(steps[[1]]$kind, "x_sec")
+  expect_identical(steps[[2]]$kind, "x_title")
+  d <- steps[[1]]$apply(st)
   expect_null(d$built$scales$x$sec)
   expect_identical(
-    vellumplot:::.drop_overrun_row(d$spec, d$built, d$rt, FALSE, FALSE)$dropped,
+    vellumplot:::.plot_drop_steps(d, FALSE, FALSE)[[1]]$kind,
     "x_title"
   )
 })
