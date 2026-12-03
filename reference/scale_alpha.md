@@ -19,7 +19,7 @@ scale_alpha(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_alpha_continuous(
@@ -29,14 +29,14 @@ scale_alpha_continuous(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_alpha_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -47,7 +47,7 @@ scale_alpha_discrete(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -58,7 +58,7 @@ scale_alpha_ordinal(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -99,11 +99,13 @@ scale_alpha_ordinal(
 
 - labels:
 
-  Legend labels, or `NULL`: a vector (one per break) or a labelling
-  function of the breaks, such as
-  [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html).
-  For the discrete forms, one label per key, a vector named by level, or
-  a function of the levels.
+  Legend labels: a vector (one per break) or a labelling function of the
+  breaks, such as
+  [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html);
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) computes them and `NULL` hides them. For the discrete
+  forms, one label per key, a vector named by level, or a function of
+  the levels.
 
 - values:
 

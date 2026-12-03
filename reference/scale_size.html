@@ -130,7 +130,7 @@ an unordered variable, the ordinal form does not.</p>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_size_area</span><span class="op">(</span></span>
@@ -139,7 +139,7 @@ an unordered variable, the ordinal form does not.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_size_continuous</span><span class="op">(</span></span>
@@ -149,7 +149,7 @@ an unordered variable, the ordinal form does not.</p>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_radius</span><span class="op">(</span></span>
@@ -159,7 +159,7 @@ an unordered variable, the ordinal form does not.</p>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_size_binned</span><span class="op">(</span></span>
@@ -167,16 +167,17 @@ an unordered variable, the ordinal form does not.</p>
 <span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  n.breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  n.breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show.limits <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_size_manual</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">values</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  na.value <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -187,7 +188,7 @@ an unordered variable, the ordinal form does not.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  na.value <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -198,7 +199,7 @@ an unordered variable, the ordinal form does not.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  na.value <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -239,8 +240,9 @@ nearest limit), <code>"keep"</code> (extrapolated past the range), or a
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p>Legend labels, or <code>NULL</code>: a vector (one per break) or a
-labelling function of the breaks, such as <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>. For
+<dd><p>Legend labels: a vector (one per break) or a labelling
+function of the breaks, such as <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>; <code><a href="waiver.html">waiver()</a></code> (the
+default) computes them and <code>NULL</code> hides them. For
 <code>scale_size_binned()</code> a function is applied to the class boundaries;
 for the discrete forms, one label per key or a function of the levels.</p></dd>
 
@@ -253,6 +255,12 @@ value.</p></dd>
 <dt id="arg-n-breaks">n.breaks<a class="anchor" aria-label="anchor" href="#arg-n-breaks"></a></dt>
 <dd><p>For <code>scale_size_binned()</code>, the approximate number of class
 boundaries (default 5) when <code>breaks</code> is <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-show-limits">show.limits<a class="anchor" aria-label="anchor" href="#arg-show-limits"></a></dt>
+<dd><p>For <code>scale_size_binned()</code>, also label the outer class
+boundaries (the limits), as <code><a href="scale_fill_binned.html">scale_color_steps()</a></code>'s <code>show.limits</code>
+(default <code>FALSE</code>).</p></dd>
 
 
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>

@@ -19,7 +19,7 @@ scale_color_continuous(
   palette = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   oob = NULL
 )
@@ -28,7 +28,7 @@ scale_color_discrete(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 )
@@ -38,7 +38,7 @@ scale_color_manual(
   values,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -51,7 +51,7 @@ scale_color_gradient(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -65,7 +65,7 @@ scale_color_gradient2(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -75,7 +75,7 @@ scale_fill_continuous(
   palette = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   oob = NULL
 )
@@ -86,7 +86,7 @@ scale_color_gradientn(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -97,7 +97,7 @@ scale_fill_gradientn(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -108,7 +108,7 @@ scale_colour_gradientn(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -117,7 +117,7 @@ scale_fill_discrete(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 )
@@ -127,7 +127,7 @@ scale_fill_manual(
   values,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -140,7 +140,7 @@ scale_fill_gradient(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -154,7 +154,7 @@ scale_fill_gradient2(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -164,7 +164,7 @@ scale_colour_continuous(
   palette = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   oob = NULL
 )
@@ -173,7 +173,7 @@ scale_colour_discrete(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   drop = TRUE
 )
@@ -183,7 +183,7 @@ scale_colour_manual(
   values,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -196,7 +196,7 @@ scale_colour_gradient(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -210,7 +210,7 @@ scale_colour_gradient2(
   name = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   na.value = NULL,
   oob = NULL
 )
@@ -239,7 +239,9 @@ scale_colour_gradient2(
 
 - breaks, labels:
 
-  Explicit legend breaks / labels, or `NULL`. `labels` may be a vector
+  Explicit legend breaks / labels. `breaks = NULL` computes the breaks;
+  `labels = waiver()` (the default) computes the labels and
+  `labels = NULL` hides them (the keys stay). `labels` may be a vector
   (one per break) or a labelling function of the breaks.
 
 - name:

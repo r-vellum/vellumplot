@@ -86,7 +86,7 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 <span>  style <span class="op">=</span> <span class="st">"pretty"</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
@@ -96,7 +96,7 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 <span>  style <span class="op">=</span> <span class="st">"pretty"</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">10</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -124,7 +124,8 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p>Explicit boundary labels, or <code>NULL</code> to format the boundaries.</p></dd>
+<dd><p>Explicit boundary labels, <code><a href="waiver.html">waiver()</a></code> (the default) to format
+the boundaries, or <code>NULL</code> for no tick labels (the ticks stay).</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>

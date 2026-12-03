@@ -16,7 +16,7 @@ scale_x_binned(
   style = "pretty",
   n = 10,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -26,7 +26,7 @@ scale_y_binned(
   style = "pretty",
   n = 10,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -54,7 +54,10 @@ scale_y_binned(
 
 - labels:
 
-  Explicit boundary labels, or `NULL` to format the boundaries.
+  Explicit boundary labels,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to format the boundaries, or `NULL` for no tick labels
+  (the ticks stay).
 
 - name:
 

@@ -36,7 +36,7 @@ scale_size(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_size_area(
@@ -45,7 +45,7 @@ scale_size_area(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_size_continuous(
@@ -55,7 +55,7 @@ scale_size_continuous(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_radius(
@@ -65,7 +65,7 @@ scale_radius(
   breaks = NULL,
   name = NULL,
   oob = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_size_binned(
@@ -73,16 +73,17 @@ scale_size_binned(
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
-  n.breaks = NULL
+  n.breaks = NULL,
+  show.limits = FALSE
 )
 
 scale_size_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -93,7 +94,7 @@ scale_size_discrete(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -104,7 +105,7 @@ scale_size_ordinal(
   plot,
   range = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -145,12 +146,13 @@ scale_size_ordinal(
 
 - labels:
 
-  Legend labels, or `NULL`: a vector (one per break) or a labelling
-  function of the breaks, such as
-  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html).
-  For `scale_size_binned()` a function is applied to the class
-  boundaries; for the discrete forms, one label per key or a function of
-  the levels.
+  Legend labels: a vector (one per break) or a labelling function of the
+  breaks, such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) computes them and `NULL` hides them. For
+  `scale_size_binned()` a function is applied to the class boundaries;
+  for the discrete forms, one label per key or a function of the levels.
 
 - max_size:
 
@@ -160,6 +162,13 @@ scale_size_ordinal(
 
   For `scale_size_binned()`, the approximate number of class boundaries
   (default 5) when `breaks` is `NULL`.
+
+- show.limits:
+
+  For `scale_size_binned()`, also label the outer class boundaries (the
+  limits), as
+  [`scale_color_steps()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md)'s
+  `show.limits` (default `FALSE`).
 
 - values:
 

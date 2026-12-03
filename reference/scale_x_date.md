@@ -15,7 +15,7 @@ scale_x_date(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -26,7 +26,7 @@ scale_y_date(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -37,7 +37,7 @@ scale_x_datetime(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -48,7 +48,7 @@ scale_y_datetime(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -59,7 +59,7 @@ scale_x_time(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -70,7 +70,7 @@ scale_y_time(
   date_breaks = NULL,
   date_labels = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   guide = NULL
 )
@@ -104,9 +104,11 @@ scale_y_time(
 - breaks, labels:
 
   Explicit break positions / labels (override
-  `date_breaks`/`date_labels`), or `NULL`. `labels` may also be a
-  labelling function of the break dates, such as
-  [`scales::label_date()`](https://scales.r-lib.org/reference/label_date.html).
+  `date_breaks`/`date_labels`), or `NULL` for `breaks`. `labels` may
+  also be a labelling function of the break dates, such as
+  [`scales::label_date()`](https://scales.r-lib.org/reference/label_date.html);
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) formats the dates and `NULL` hides the tick labels.
 
 - name:
 

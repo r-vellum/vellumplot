@@ -16,7 +16,7 @@ legend and left to right in a top / bottom one.
 ``` r
 guide_bins(
   title = NULL,
-  show.limits = FALSE,
+  show.limits = NULL,
   reverse = FALSE,
   axis = TRUE,
   position = NULL
@@ -31,8 +31,9 @@ guide_bins(
 
 - show.limits:
 
-  Also label the outer limits of the first and last bins (default
-  `FALSE`: only the boundaries between bins are labelled).
+  Also label the outer limits of the first and last bins. `NULL`
+  (default) follows the scale's `show.limits` (default `FALSE`: only the
+  boundaries between bins are labelled).
 
 - reverse:
 

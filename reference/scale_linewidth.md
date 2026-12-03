@@ -18,7 +18,7 @@ scale_linewidth(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 )
 
 scale_linewidth_continuous(
@@ -27,7 +27,7 @@ scale_linewidth_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = NULL
+  labels = waiver()
 )
 ```
 
@@ -57,9 +57,11 @@ scale_linewidth_continuous(
 
 - labels:
 
-  Legend labels, or `NULL`: a vector (one per break) or a labelling
-  function of the breaks, such as
-  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html).
+  Legend labels: a vector (one per break) or a labelling function of the
+  breaks, such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) computes them and `NULL` hides them.
 
 ## Value
 

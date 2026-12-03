@@ -12,7 +12,7 @@ scale_shape(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -22,7 +22,7 @@ scale_shape_manual(
   plot,
   values,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   limits = NULL,
   na.value = NULL,
@@ -34,7 +34,7 @@ scale_shape_discrete(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -84,9 +84,11 @@ scale_shape_discrete(
 - labels:
 
   Legend labels: one per shown level, a vector named by level, or a
-  function of the levels; `NULL` keeps the levels. A plotmath
-  [`expression()`](https://rdrr.io/r/base/expression.html) is typeset as
-  math.
+  function of the levels;
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) keeps the levels and `NULL` leaves the keys unlabelled.
+  A plotmath [`expression()`](https://rdrr.io/r/base/expression.html) is
+  typeset as math.
 
 - limits:
 

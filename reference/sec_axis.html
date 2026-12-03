@@ -87,9 +87,9 @@ its own data.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sec_axis</span><span class="op">(</span>transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>, name <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sec_axis</span><span class="op">(</span>transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>, name <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">dup_axis</span><span class="op">(</span>transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>, name <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">dup_axis</span><span class="op">(</span>transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>, name <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -114,7 +114,11 @@ them.</p></dd>
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
 <dd><p>A character vector of labels (one per break) or a labelling
-function, or <code>NULL</code> for the default number format.</p></dd>
+function, <code><a href="waiver.html">waiver()</a></code> for the default number format, or <code>NULL</code> for no
+labels. Not given, <code>sec_axis()</code> uses the default number format and
+<code>dup_axis()</code> repeats the primary axis's labels (with its breaks, when
+<code>breaks</code> is not given either); <code>dup_axis(labels = waiver())</code> formats the
+breaks afresh, so a primary <code>labels = NULL</code> does not hide them.</p></dd>
 
 </dl></div>
     <div class="section level2">

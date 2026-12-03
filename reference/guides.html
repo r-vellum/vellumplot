@@ -137,7 +137,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  ticks.colour <span class="op">=</span> <span class="st">"white"</span>,</span>
 <span>  label.position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  position <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">guide_colorsteps</span><span class="op">(</span></span>
@@ -148,7 +149,8 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 <span>  ticks.colour <span class="op">=</span> <span class="st">"white"</span>,</span>
 <span>  label.position <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  position <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  position <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -242,6 +244,14 @@ gradient). The bar is drawn as one real gradient fill, not a stack of
 rectangles approximating one, so it has no bands to count; the segmented
 look is <code>guide_coloursteps()</code> on a binned scale, where the segments are the
 scale's own bins.</p></dd>
+
+
+<dt id="arg-show-limits">show.limits<a class="anchor" aria-label="anchor" href="#arg-show-limits"></a></dt>
+<dd><p>For <code>guide_coloursteps()</code>, label the outer ends of the
+bar (<code>TRUE</code>) or only the boundaries between steps (<code>FALSE</code>). <code>NULL</code>
+(default) follows the scale's <code>show.limits</code> (default <code>FALSE</code>, as in
+ggplot2), for the ggplot2-style binning; the classic styles (quantile,
+jenks, ...) label every boundary.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -61,7 +61,8 @@ guide_coloursteps(
   ticks.colour = "white",
   label.position = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  show.limits = NULL
 )
 
 guide_colorsteps(
@@ -72,7 +73,8 @@ guide_colorsteps(
   ticks.colour = "white",
   label.position = NULL,
   reverse = FALSE,
-  position = NULL
+  position = NULL,
+  show.limits = NULL
 )
 ```
 
@@ -173,6 +175,14 @@ guide_colorsteps(
   rectangles approximating one, so it has no bands to count; the
   segmented look is `guide_coloursteps()` on a binned scale, where the
   segments are the scale's own bins.
+
+- show.limits:
+
+  For `guide_coloursteps()`, label the outer ends of the bar (`TRUE`) or
+  only the boundaries between steps (`FALSE`). `NULL` (default) follows
+  the scale's `show.limits` (default `FALSE`, as in ggplot2), for the
+  ggplot2-style binning; the classic styles (quantile, jenks, ...) label
+  every boundary.
 
 ## Value
 

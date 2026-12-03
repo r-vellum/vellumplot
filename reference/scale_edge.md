@@ -22,7 +22,7 @@ scale_edge_color(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   midpoint = NULL
 )
@@ -31,7 +31,7 @@ scale_edge_colour(
   plot,
   palette = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   name = NULL,
   midpoint = NULL
 )
@@ -73,8 +73,10 @@ scale_edge_linetype(plot, values = NULL, name = NULL)
 
 - limits, breaks, labels:
 
-  Data limits, explicit legend breaks, and explicit labels, or `NULL` to
-  derive from the data.
+  Data limits, explicit legend breaks, and explicit labels. `limits` and
+  `breaks` derive from the data when `NULL`; `labels` does when
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default), and `labels = NULL` hides them.
 
 - values:
 

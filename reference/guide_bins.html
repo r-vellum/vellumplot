@@ -92,7 +92,7 @@ and left to right in a top / bottom one.</p>
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">guide_bins</span><span class="op">(</span></span>
 <span>  title <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  show.limits <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  show.limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  reverse <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  axis <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  position <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -108,8 +108,9 @@ and left to right in a top / bottom one.</p>
 
 
 <dt id="arg-show-limits">show.limits<a class="anchor" aria-label="anchor" href="#arg-show-limits"></a></dt>
-<dd><p>Also label the outer limits of the first and last bins
-(default <code>FALSE</code>: only the boundaries between bins are labelled).</p></dd>
+<dd><p>Also label the outer limits of the first and last bins.
+<code>NULL</code> (default) follows the scale's <code>show.limits</code> (default <code>FALSE</code>: only
+the boundaries between bins are labelled).</p></dd>
 
 
 <dt id="arg-reverse">reverse<a class="anchor" aria-label="anchor" href="#arg-reverse"></a></dt>

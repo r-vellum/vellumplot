@@ -41,9 +41,10 @@ scale_fill_binned(
   n = NULL,
   breaks = NULL,
   palette = NULL,
-  labels = NULL,
+  labels = waiver(),
   na_value = "grey80",
-  name = NULL
+  name = NULL,
+  show.limits = FALSE
 )
 
 scale_color_binned(
@@ -52,9 +53,10 @@ scale_color_binned(
   n = NULL,
   breaks = NULL,
   palette = NULL,
-  labels = NULL,
+  labels = waiver(),
   na_value = "grey80",
-  name = NULL
+  name = NULL,
+  show.limits = FALSE
 )
 
 scale_color_steps(
@@ -63,11 +65,12 @@ scale_color_steps(
   high = "#56B1F7",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_colour_steps(
@@ -76,11 +79,12 @@ scale_colour_steps(
   high = "#56B1F7",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_fill_steps(
@@ -89,11 +93,12 @@ scale_fill_steps(
   high = "#56B1F7",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_color_steps2(
@@ -104,11 +109,12 @@ scale_color_steps2(
   midpoint = 0,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_color_stepsn(
@@ -117,11 +123,12 @@ scale_color_stepsn(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_color_fermenter(
@@ -131,11 +138,12 @@ scale_color_fermenter(
   direction = -1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_color_viridis_b(
@@ -144,11 +152,12 @@ scale_color_viridis_b(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_fill_steps2(
@@ -159,11 +168,12 @@ scale_fill_steps2(
   midpoint = 0,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_fill_stepsn(
@@ -172,11 +182,12 @@ scale_fill_stepsn(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_fill_fermenter(
@@ -186,11 +197,12 @@ scale_fill_fermenter(
   direction = -1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_fill_viridis_b(
@@ -199,11 +211,12 @@ scale_fill_viridis_b(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_colour_steps2(
@@ -214,11 +227,12 @@ scale_colour_steps2(
   midpoint = 0,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_colour_stepsn(
@@ -227,11 +241,12 @@ scale_colour_stepsn(
   values = NULL,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_colour_fermenter(
@@ -241,11 +256,12 @@ scale_colour_fermenter(
   direction = -1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 
 scale_colour_viridis_b(
@@ -254,11 +270,12 @@ scale_colour_viridis_b(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
   na.value = "grey50",
-  oob = NULL
+  oob = NULL,
+  show.limits = FALSE
 )
 ```
 
@@ -301,8 +318,10 @@ scale_colour_viridis_b(
   to the class boundaries (such as
   [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
   each class is then labelled with its formatted interval,
-  `"(1,000, 2,000]"`), or `NULL` for plain interval ranges like
-  `"(0, 10]"`.
+  `"(1,000, 2,000]"`),
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) for plain interval ranges like `"(0, 10]"`, or `NULL`
+  for no labels (the keys stay).
 
 - na_value:
 
@@ -312,6 +331,21 @@ scale_colour_viridis_b(
 - name:
 
   Legend title, or `NULL` to derive from the encoding.
+
+- show.limits:
+
+  Under `"extended"`, also label the outer class boundaries: the limits,
+  the data range around explicit `breaks`, or the rounded bin edges
+  around computed ones. `FALSE` (default) labels only the breaks, as
+  ggplot2 does:
+  [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  leaves the bar ends unlabelled and the class legend reads the outer
+  classes as `"≤ 100"` and `"> 300"`. A limit that is itself a break
+  keeps its label. The other styles label every boundary.
+  [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  and
+  [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md)
+  follow this unless they set their own `show.limits`.
 
 - low, mid, high, midpoint:
 

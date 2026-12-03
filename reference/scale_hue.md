@@ -14,7 +14,7 @@ scale_color_hue(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -29,7 +29,7 @@ scale_colour_hue(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -44,7 +44,7 @@ scale_fill_hue(
   direction = 1,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -56,7 +56,7 @@ scale_color_grey(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -68,7 +68,7 @@ scale_colour_grey(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -80,7 +80,7 @@ scale_fill_grey(
   end = 0.8,
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "red",
   drop = TRUE
@@ -91,7 +91,7 @@ scale_color_ordinal(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -102,7 +102,7 @@ scale_colour_ordinal(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -113,7 +113,7 @@ scale_fill_ordinal(
   option = "viridis",
   name = NULL,
   breaks = NULL,
-  labels = NULL,
+  labels = waiver(),
   limits = NULL,
   na.value = "grey50",
   drop = TRUE
@@ -150,7 +150,9 @@ scale_fill_ordinal(
 - breaks, labels:
 
   The levels the legend shows and their labels (one per shown level, a
-  vector named by level, or a function), or `NULL`.
+  vector named by level, or a function). `breaks = NULL` shows every
+  level; `labels = waiver()` (the default) labels each key with its
+  level and `labels = NULL` leaves the keys unlabelled.
 
 - limits:
 
