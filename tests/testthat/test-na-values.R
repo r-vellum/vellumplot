@@ -290,13 +290,22 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
     all = FALSE
   )
   # a row the stat leaves out itself (a group too small for a density) is
-  # not counted again, even when the axis cannot map it either
-  d <- data.frame(x = c(0, 1, 2, 3, 5), g = c("lone", "a", "a", "a", "a"))
+  # not counted again; a row the axis cannot map is the stat's non-finite
+  # input (it estimates on the log axis, VP-208), counted once
+  d <- data.frame(x = c(4, 1, 2, 3, 5), g = c("lone", "a", "a", "a", "a"))
   w <- warnings_of(
     vplot(d) |> mark_density(x = x, color = g) |> scale_x_log10()
   )
   expect_false(any(grepl("^Removed", w)))
   expect_match(w, "Skipping lone", fixed = TRUE, all = FALSE)
+  d$x[1] <- 0
+  w <- warnings_of(
+    vplot(d) |> mark_density(x = x, color = g) |> scale_x_log10()
+  )
+  expect_identical(
+    grep("^Removed", w, value = TRUE),
+    "Removed 1 row containing non-finite values (layer 1, `mark_density()`)."
+  )
 })
 
 test_that("stat warnings name the 2-D density constructors (VP-186 review)", {

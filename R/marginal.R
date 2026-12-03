@@ -161,8 +161,10 @@ add_marginal <- function(
 # post-stat layer plus the maximum density/count (the extent of the blank axis).
 # `values` carries the distribution's `x` (the panel variable), and `color` when
 # grouping. Reuses .apply_stat (compile-stat.R) so the density / bin computation
-# is identical to mark_density() / mark_histogram().
-.marg_layer <- function(values, ms) {
+# is identical to mark_density() / mark_histogram(), in the transformed space of
+# the axis transform `tr` (`.stat_trans()`, VP-208): a log axis gets a density
+# estimated, and bins of equal width, on the log axis, as in the panel.
+.marg_layer <- function(values, ms, tr = NULL) {
   hist <- identical(ms@type, "histogram")
   L <- list(
     mark = if (hist) "bar" else "area",
@@ -184,7 +186,7 @@ add_marginal <- function(
     sketch = NULL,
     meta = NULL
   )
-  L2 <- .apply_stat(L)
+  L2 <- .apply_stat(L, trans = list(x = tr))
   yv <- as.numeric(L2$values$y)
   maxd <- if (length(yv) && any(is.finite(yv))) max(yv[is.finite(yv)]) else 1
   if (!is.finite(maxd) || maxd <= 0) {
@@ -198,7 +200,8 @@ add_marginal <- function(
 # coord_flip upstream, though flip is disallowed with marginals). The top
 # marginal shares `hsc` and draws upright; the right marginal shares `vsc` and
 # draws sideways via the coord_flip emitter path (flip = TRUE) so a density of y
-# grows horizontally.
+# grows horizontally. `trans` (`.stat_trans()`) holds the axes' transforms,
+# which each marginal's stat computes in.
 .draw_marginals <- function(
   scene,
   ms,
@@ -208,7 +211,8 @@ add_marginal <- function(
   vsc,
   colorscale,
   rt,
-  plot_sketch
+  plot_sketch,
+  trans = NULL
 ) {
   group_vals <- if (ms@group) src$color else NULL
   if (
@@ -226,7 +230,7 @@ add_marginal <- function(
     if (!is.null(group_vals)) {
       vals$color <- group_vals
     }
-    ml <- .marg_layer(vals, ms)
+    ml <- .marg_layer(vals, ms, trans$x)
     sc <- list(
       x = hsc,
       y = .marg_density_scale(ml$maxd),
@@ -256,7 +260,7 @@ add_marginal <- function(
     if (!is.null(group_vals)) {
       vals$color <- group_vals
     }
-    ml <- .marg_layer(vals, ms)
+    ml <- .marg_layer(vals, ms, trans$y)
     sc <- list(
       x = vsc,
       y = .marg_density_scale(ml$maxd),

@@ -149,12 +149,16 @@ NULL
 # any `after_stat()` channels against the stat output). The identity stat is a
 # no-op; a bar with no `y` defaults to the count stat.
 #
-# `x_trans` is the x scale's transform (`.bin_x_trans()`). The bin stat bins in
-# transformed space, as ggplot2 does: a histogram on a log axis gets bins of
-# equal width on that axis (VP-196). `binwidth`, `boundary` and `center` are
-# then in transformed units, `breaks` in data units. A value the transform
-# cannot map (<= 0 on a log axis) is left out with the stat's non-finite
-# warning, and the bin edges and centres are mapped back to data units.
+# `trans` holds the position scales' transforms (`.stat_trans()`). A stat in
+# `.STAT_TRANS` computes in transformed space, as ggplot2's stats do: its
+# position inputs are mapped by the axis transform first, and its position
+# outputs are mapped back to data units after (VP-196, VP-208). So a histogram
+# on a log axis gets bins of equal width on that axis, a density is estimated
+# on the log axis, and a summary's mean of a log y is the geometric mean.
+# Parameters such as `binwidth`, `boundary` and `center` are in transformed
+# units, `breaks` in data units; a non-position output (`density`, `width`)
+# stays in transformed units. A value the transform cannot map (<= 0 on a log
+# axis) is left out with the stat's non-finite warning.
 #
 # The rows the stat leaves out for a non-finite input, and (bin stat) for a
 # value outside explicit `breaks`, are recorded as `L$stat_removed`
@@ -165,15 +169,20 @@ NULL
 #
 # A horizontal bar layer (`.bar_orient()`) runs its stat with x and y swapped
 # (`.with_bar_orient()`): the count stat counts the categories on y, and the
-# output comes back with the counts on x.
-.apply_stat <- function(L, x_trans = NULL, warn = TRUE) {
+# output comes back with the counts on x. Its axis transforms swap with it, so
+# the stat, reading the layer as a vertical one, finds the y scale's transform
+# under `x` (a horizontal histogram on a log y bins on that axis).
+.apply_stat <- function(L, trans = NULL, warn = TRUE) {
   L <- .orient_bar(L)
-  .with_bar_orient(L, function(L) .apply_stat_xy(L, x_trans, warn))
+  if (.bar_horizontal(L)) {
+    trans <- list(x = trans$y, y = trans$x)
+  }
+  .with_bar_orient(L, function(L) .apply_stat_xy(L, trans, warn))
 }
 
 # The stat of `.apply_stat()`, in the layer's own orientation: a horizontal
 # bar's x and y are already swapped, so it reads as a vertical one.
-.apply_stat_xy <- function(L, x_trans = NULL, warn = TRUE) {
+.apply_stat_xy <- function(L, trans = NULL, warn = TRUE) {
   stat <- L$stat
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$x)) {
     # no categories: no position at all, or an `orientation` naming the axis
@@ -223,11 +232,11 @@ NULL
   if (n_in == 0L) {
     return(.merge_stat(L, data.frame()))
   }
-  bin_tr <- if (identical(stat, "bin")) x_trans
-  if (!is.null(bin_tr)) {
-    L <- .bin_in_trans_space(L, bin_tr)
-  }
-  bad <- .nonfinite_rows(L, stat)
+  # The layer as resolved, in data units: the stat's output merges into it.
+  L_data <- L
+  L <- .stat_trans_in(L, stat, trans)
+  applied <- L$stat_trans
+  bad <- .nonfinite_rows(L, stat) | L$stat_skip
   if (warn) {
     .warn_nonfinite(L, stat, bad)
   }
@@ -246,7 +255,7 @@ NULL
         .warn_outside_breaks(L, length(outside))
       }
       .stat_dropped(
-        .bin_back_to_data(b, bin_tr),
+        b,
         c(which(!is.finite(as.numeric(L$values$x))), outside)
       )
     },
@@ -267,7 +276,7 @@ NULL
     window = .stat_window(L),
     cli::cli_abort("Unknown stat {.val {stat}}.")
   )
-  out <- .merge_stat(L, sdf, stat)
+  out <- .merge_stat(L_data, .stat_trans_out(sdf, applied, stat), stat)
   # A `weight` feeds the stat only (`.stat_weights()`): its input-row values
   # describe no output row, train no scale and draw no legend (VP-215).
   out$values$weight <- NULL
@@ -388,65 +397,137 @@ NULL
   .flip_layer_xy(f(.flip_layer_xy(L)))
 }
 
-# The transform the bin stat bins `x` in: the x scale's, when it is neither
-# the identity nor a reversal (which vellumplot draws as a flipped identity
-# axis); NULL otherwise, and for a date or time scale.
-.bin_x_trans <- function(spec) {
-  sc <- .scale_for(spec, "x")
-  if (is.null(sc) || sc@type %in% c("date", "datetime", "time")) {
+# The stats that compute in transformed space, and their position columns:
+# per axis, the input channel the stat reads (named as the axis) and the
+# output columns it writes on that axis, which are mapped back to data units.
+# A stat not listed computes in data units. A column the stat writes in its
+# own units (`density`, `width`, a count `y`) is not listed, so it stays in
+# transformed units, as in ggplot2. A smooth or 2-D binning stat joins the
+# table by listing its columns here (`smooth = list(x = "x", y = c("y",
+# "ymin", "ymax"))`).
+.STAT_TRANS <- list(
+  bin = list(x = c("x", "xmin", "xmax")),
+  density = list(x = "x"),
+  dotplot = list(x = "x"),
+  summary = list(x = "x", y = c("y", "ymin", "ymax")),
+  aggregate = list(y = "y"),
+  window = list(x = "x", y = "y")
+)
+
+# The transforms of a spec's position scales that a stat computes in, as
+# `list(x =, y =)`; an entry is NULL for an identity, date or time, or
+# discrete axis. A reversed axis is drawn as a flipped identity axis
+# (`.TRANSFORMS$reverse`), but its stats compute on the negated values, as
+# in ggplot2, so it gets the negating transform here (VP-217).
+.stat_trans <- function(spec) {
+  list(x = .stat_axis_trans(spec, "x"), y = .stat_axis_trans(spec, "y"))
+}
+.stat_axis_trans <- function(spec, axis) {
+  sc <- .scale_for(spec, axis)
+  if (is.null(sc) || sc@type %in% c("date", "datetime", "time", "discrete")) {
     return(NULL)
   }
   tr <- .resolve_trans(sc)
-  if (
-    identical(tr, .TRANSFORMS$identity) || identical(tr, .TRANSFORMS$reverse)
-  ) {
+  if (isTRUE(tr$flip)) {
+    return(.STAT_REVERSE)
+  }
+  if (identical(tr, .TRANSFORMS$identity)) {
     return(NULL)
   }
   tr
 }
+.STAT_REVERSE <- list(
+  transform = function(x) -x,
+  inverse = function(x) -x
+)
 
-# A bin layer with `x` (and explicit `breaks`) mapped into the transformed
-# space of `tr`. A value the transform cannot map becomes non-finite, so the
-# bin stat leaves it out and warns (no base R "NaNs produced").
-.bin_in_trans_space <- function(L, tr) {
-  if (!is.numeric(L$values$x)) {
-    return(L)
-  }
-  raw <- as.numeric(L$values$x)
-  L$values$x <- suppressWarnings(tr$transform(raw))
-  # every value overflowing the transform (`exp(800)`) leaves nothing to
-  # bin and no axis: say why, as the position training does (VP-235)
-  if (!any(is.finite(L$values$x)) && any(is.finite(raw))) {
-    .abort_trans_overflow("x", raw, L$values$x, tr)
-  }
-  br <- L$stat_params$breaks
-  if (is.numeric(br)) {
-    br <- suppressWarnings(tr$transform(br))
-    # A break the transform sends to -Inf / Inf (0 on a log axis) still bounds
-    # its outer bin, as in ggplot2: it moves to the outermost finite value, so
-    # the bin keeps its rows and has finite edges. With no row beyond the next
-    # break the bin is empty and the break is dropped.
-    fx <- L$values$x[is.finite(L$values$x)]
-    fb <- br[is.finite(br)]
-    if (length(fx) && length(fb)) {
-      br[br == -Inf] <- if (min(fx) < min(fb)) min(fx) else NA
-      br[br == Inf] <- if (max(fx) > max(fb)) max(fx) else NA
+# `L` with the position inputs of `stat` mapped into the transformed space of
+# `trans` (`.stat_trans()`). Records the transforms applied, by axis, as
+# `L$stat_trans` (for `.stat_trans_out()`), and as `L$stat_skip` the rows a
+# transform cannot map (a finite value that becomes non-finite, such as 0 on a
+# log axis): the stat leaves them out and counts them as non-finite rows. A
+# bin stat's explicit `breaks` are mapped too.
+.stat_trans_in <- function(L, stat, trans) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  L$stat_skip <- rep(FALSE, n)
+  L$stat_trans <- list()
+  io <- .STAT_TRANS[[stat]]
+  for (axis in intersect(names(io), names(Filter(Negate(is.null), trans)))) {
+    raw <- L$values[[axis]]
+    if (!is.numeric(raw) || inherits(raw, c("Date", "POSIXt"))) {
+      next
     }
-    L$stat_params$breaks <- br[is.finite(br)]
+    tr <- trans[[axis]]
+    raw <- as.numeric(raw)
+    tv <- suppressWarnings(tr$transform(raw))
+    # every value overflowing the transform (`exp(800)`) leaves nothing to
+    # compute and no axis: say why, as the position training does (VP-235)
+    if (!any(is.finite(tv)) && any(is.finite(raw))) {
+      .abort_trans_overflow(axis, raw, tv, tr)
+    }
+    if (length(tv) == n) {
+      L$stat_skip <- L$stat_skip | (is.finite(raw) & !is.finite(tv))
+    }
+    L$values[[axis]] <- tv
+    L$stat_trans[[axis]] <- tr
+  }
+  if (identical(stat, "bin") && !is.null(L$stat_trans$x)) {
+    L <- .bin_breaks_in_trans_space(L, L$stat_trans$x)
   }
   L
 }
 
-# The bin stat's output mapped back from transformed space: bin centres and
-# edges in data units. `width` (and so `density`) stays in transformed units,
-# as in ggplot2; it is also the bar's width on the transformed axis.
-.bin_back_to_data <- function(sdf, tr) {
-  if (is.null(tr) || !nrow(sdf)) {
+# A bin layer whose `x` is in the transformed space of `tr`, with its explicit
+# `breaks` (given in data units) mapped there too, sorted for a decreasing
+# transform such as the reversal.
+.bin_breaks_in_trans_space <- function(L, tr) {
+  br <- L$stat_params$breaks
+  if (!is.numeric(br)) {
+    return(L)
+  }
+  br <- sort(suppressWarnings(tr$transform(br)), na.last = TRUE)
+  # A break the transform sends to -Inf / Inf (0 on a log axis) still bounds
+  # its outer bin, as in ggplot2: it moves to the outermost finite value, so
+  # the bin keeps its rows and has finite edges. With no row beyond the next
+  # break the bin is empty and the break is dropped.
+  fx <- L$values$x[is.finite(L$values$x)]
+  fb <- br[is.finite(br)]
+  if (length(fx) && length(fb)) {
+    br[br == -Inf] <- if (min(fx) < min(fb)) min(fx) else NA
+    br[br == Inf] <- if (max(fx) > max(fb)) max(fx) else NA
+  }
+  L$stat_params$breaks <- br[is.finite(br)]
+  L
+}
+
+# A stat's output mapped back from the transformed space of the transforms in
+# `applied` (`L$stat_trans`): its position columns (`.STAT_TRANS[[stat]]`) in
+# data units. A decreasing transform (the reversal) swaps a range's ends, so
+# each `xmin`/`xmax` (`ymin`/`ymax`) pair is sorted back into order (VP-217).
+.stat_trans_out <- function(sdf, applied, stat) {
+  if (!length(applied) || !nrow(sdf)) {
     return(sdf)
   }
-  for (nm in intersect(c("x", "xmin", "xmax"), names(sdf))) {
-    sdf[[nm]] <- tr$inverse(sdf[[nm]])
+  # the stat's own attributes ("dropped") survive the column updates
+  extra <- setdiff(names(attributes(sdf)), c("names", "row.names", "class"))
+  keep <- attributes(sdf)[extra]
+  for (axis in names(applied)) {
+    tr <- applied[[axis]]
+    for (nm in intersect(.STAT_TRANS[[stat]][[axis]], names(sdf))) {
+      if (is.numeric(sdf[[nm]])) {
+        sdf[[nm]] <- tr$inverse(sdf[[nm]])
+      }
+    }
+    lo <- paste0(axis, "min")
+    hi <- paste0(axis, "max")
+    if (all(c(lo, hi) %in% names(sdf))) {
+      a <- sdf[[lo]]
+      b <- sdf[[hi]]
+      sdf[[lo]] <- pmin(a, b)
+      sdf[[hi]] <- pmax(a, b)
+    }
   }
+  attributes(sdf)[extra] <- keep
   sdf
 }
 
@@ -483,7 +564,10 @@ NULL
   qq_line = "mark_qq_line",
   dotplot = "mark_dotplot",
   ellipse = "mark_ellipse",
-  hull = "mark_hull"
+  hull = "mark_hull",
+  summary = "mark_summary",
+  aggregate = "mark_summary",
+  window = "mark_line"
 )
 
 # The constructor to name in a stat's message: `.STAT_FN`, except where
@@ -2300,6 +2384,9 @@ NULL
 # every value in a category (including NAs); a category whose summary is `NA` is
 # dropped with a warning. The grouped path uses `na.action = na.pass` so it feeds
 # `fun` the same NA-inclusive values the ungrouped `tapply` path does.
+#
+# A row the y transform cannot map (`L$stat_skip`, e.g. a 0 on a log axis) is
+# left out of its category, and recorded as dropped.
 .stat_aggregate <- function(L) {
   x <- L$values$x
   y <- as.numeric(L$values$y)
@@ -2307,8 +2394,14 @@ NULL
   xlevs <- .cat_levels(x)
   xf <- factor(as.character(x), levels = xlevs)
   grp <- .group_key(L)
-  if (is.null(grp)) {
-    yv <- tapply(y, xf, fun)
+  skip <- .stat_skip(L, length(y))
+  use <- !skip
+  # every row unmappable: the "Removed n rows" warning says it all
+  if (!any(use)) {
+    return(.stat_dropped(data.frame(), which(skip)))
+  }
+  out <- if (is.null(grp)) {
+    yv <- tapply(y[use], xf[use], fun)
     keep <- .drop_na_summary(is.na(yv))
     data.frame(
       x = factor(xlevs[keep], levels = xlevs),
@@ -2317,7 +2410,12 @@ NULL
   } else {
     glevs <- .cat_levels(grp)
     gf <- factor(as.character(grp), levels = glevs)
-    agg <- stats::aggregate(y ~ xf + gf, FUN = fun, na.action = stats::na.pass)
+    agg <- stats::aggregate(
+      y ~ xf + gf,
+      data = data.frame(y = y, xf = xf, gf = gf)[use, , drop = FALSE],
+      FUN = fun,
+      na.action = stats::na.pass
+    )
     keep <- .drop_na_summary(is.na(agg$y))
     data.frame(
       x = factor(as.character(agg$xf[keep]), levels = xlevs),
@@ -2325,6 +2423,14 @@ NULL
       y = agg$y[keep]
     )
   }
+  if (any(skip)) .stat_dropped(out, which(skip)) else out
+}
+
+# Per input row, is it one a stat's position transform cannot map
+# (`.stat_trans_in()`)? All FALSE for a stat computing in data units.
+.stat_skip <- function(L, n) {
+  sk <- L$stat_skip
+  if (length(sk) == n) sk else rep(FALSE, n)
 }
 
 # The built-in `fun.data` summaries of `mark_summary()`, by name: ggplot2's
@@ -2405,8 +2511,14 @@ NULL
   xc <- as.character(x)
   grp <- .group_key(L)
   gc <- if (is.null(grp)) rep("", length(y)) else as.character(grp)
-  key <- paste(xc, gc, sep = "\r")
-  cells <- split(seq_along(y), factor(key, levels = unique(key)))
+  # a row a position transform cannot map is in no cell
+  skip <- .stat_skip(L, length(y))
+  use <- which(!skip)
+  if (!length(use)) {
+    return(.stat_dropped(data.frame(), which(skip)))
+  }
+  key <- paste(xc, gc, sep = "\r")[use]
+  cells <- split(use, factor(key, levels = unique(key)))
   rows <- lapply(cells, function(idx) {
     v <- y[idx]
     v <- v[is.finite(v)]
@@ -2443,7 +2555,7 @@ NULL
   o <- if (is.null(grp)) order(out$x) else order(out$x, out$group)
   out <- out[o, , drop = FALSE]
   rownames(out) <- NULL
-  out
+  if (any(skip)) .stat_dropped(out, which(skip)) else out
 }
 
 # Supported smoothing methods. "auto" resolves per group by point count
@@ -2974,8 +3086,11 @@ NULL
   g <- .stat_groups(grp, length(x))
   glevs <- g$levels
   gnames <- names(g$groups)
+  # a row a position transform cannot map is left out of its series
+  skip <- .stat_skip(L, length(x))
   parts <- lapply(gnames, function(gn) {
     i <- g$groups[[gn]]
+    i <- i[!skip[i]]
     o <- order(x[i])
     xi <- x[i][o]
     yi <- y[i][o]
@@ -2987,6 +3102,9 @@ NULL
     df[is.finite(df$y), , drop = FALSE]
   })
   parts <- parts[vapply(parts, nrow, integer(1)) > 0]
+  if (!length(parts) && all(skip)) {
+    return(.stat_dropped(data.frame(), which(skip)))
+  }
   if (!length(parts)) {
     cli::cli_abort("{.fn mark_line} {.arg window} produced no finite values.")
   }
