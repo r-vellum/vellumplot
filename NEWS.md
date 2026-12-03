@@ -136,6 +136,23 @@
 
 ## New features
 
+* `mark_density()` takes a `bw`, as ggplot2's `geom_density()` does: a
+  positive number or the name of a bandwidth rule (`"nrd0"`, the default,
+  `"nrd"`, `"ucv"`, `"bcv"`, `"sj"`, `"sj-ste"`, `"sj-dpi"`). Before, `bw`
+  fell into `...` as an unused setting and had no effect (VP-233).
+
+* `weight` now weights `mark_bin2d()` and `mark_hex()` counts, the fits of
+  `mark_smooth()` (every method) and `mark_quantile()`, the steps of
+  `mark_ecdf()`, the counts of `mark_count()` and the quartiles of
+  `mark_boxplot()` (a weighted `quantreg::rq()` fit, as ggplot2's), matching
+  ggplot2's numbers. A group whose weights a fit or quartile cannot use (all
+  0, or negative), or whose values a `bw` rule cannot work with (all equal),
+  is skipped with a warning naming the cause, and the other groups are drawn.
+  A layer given a `weight` it does not use warns once when it is added,
+  "`mark_point()` ignores weight", where it was dropped silently;
+  `mark_violin()`, `mark_dotplot()` and `mark_ellipse()`, which ggplot2
+  weights, say they do not support it yet (VP-234).
+
 * `plot_lint()` (and `vellum::vl_lint()`) now report the grammar rules on
   compositions and tables. `single_level_scale` and `legend_overflow` fired on
   each plot alone but vanished once it was composed: `hconcat(one, lots)`
@@ -193,6 +210,26 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* Degenerate stats and transforms give one message per cause. An all-zero
+  histogram on a log axis warns only "Removed 3 rows containing non-finite
+  values", without a second "needs at least one finite value" (also for
+  `mark_bin2d()`, `mark_hex()` and `mark_ecdf()`); a grouped density whose
+  every group is skipped warns once per group, without a closing "needs at
+  least 2 finite points". A position whose values all overflow the scale
+  transform (`x = 800` under `scales::transform_exp()`) says "800 maps to
+  infinity" instead of aborting on the range "NaN and -0.69" (also for a
+  histogram binning on that axis), and a single value left by such a
+  transform (`700` beside `800`, or `709.5` alone) gets an axis around it
+  instead of five ticks all labelled "700" (VP-235).
+
+* `tooltip = after_stat(count)` (any `after_stat()` in `tooltip`, `data_id`,
+  `hover_group`, `hover_color` or `selected_color`) is evaluated against the
+  stat's output, one value per bar, bin or curve, like an `after_stat()`
+  aesthetic. It errored "object 'count' not found". `mark_boxplot()`,
+  `mark_violin()`, `mark_ridgeline()` and `mark_halfeye()`, which compute
+  their summaries while drawing, say they do not support `after_stat()` yet
+  (VP-236).
 
 * A plot too narrow for its panels now leaves out optional columns, as a
   plot too short leaves out rows: the secondary y axis, the y-axis title,

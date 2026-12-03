@@ -75,7 +75,9 @@ Marks that draw a variable's distribution as a filled shape.
 \code{mark_violin()} draws a mirrored kernel density of \code{y} per categorical \code{x}
 (like a boxplot's footprint); \code{mark_ridgeline()} draws a kernel density of \code{x}
 per categorical \code{y} as overlapping ridges. \code{mark_dotplot()} bins \code{x} and
-stacks one dot per observation.
+stacks one dot per observation. \code{mark_violin()} and \code{mark_dotplot()} do
+not support a \code{weight} yet (ggplot2 weights them); one is ignored with a
+warning, as on any mark that does not use it.
 }
 \examples{
 df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))

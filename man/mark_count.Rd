@@ -51,7 +51,8 @@ The modified \link{PlotSpec}.
 by how many fall there (ggplot2's \code{geom_count()} / \code{stat_sum()}) — the honest
 way to show overplotting on a discrete or rounded grid. \code{size} defaults to
 \code{after_stat(n)} (the overlap count); map it to \code{after_stat(prop)} for the
-proportion instead.
+proportion instead. Map \code{weight} to count each row by its weight, as in
+ggplot2: \code{n} is then the sum of the coincident rows' weights.
 }
 \examples{
 vplot(mpg <- data.frame(cyl = mtcars$cyl, gear = mtcars$gear)) |>

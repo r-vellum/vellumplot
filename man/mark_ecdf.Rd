@@ -77,6 +77,12 @@ quantile-quantile plot of a \code{sample} against a theoretical distribution, wi
 \code{mark_qq_line()} adding the reference line. All respect a mapped \code{color}/\code{fill}
 grouping.
 }
+\details{
+Map \code{weight} on \code{mark_ecdf()} to weight the observations, as in ggplot2:
+each step rises by the row's share of its group's total weight. A group
+whose weights sum to 0 is skipped with a warning. The Q-Q marks, like
+ggplot2's, ignore a \code{weight} (with a warning).
+}
 \examples{
 vplot(mtcars) |> mark_ecdf(x = mpg)
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_rug()

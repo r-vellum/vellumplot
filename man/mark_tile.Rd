@@ -32,6 +32,7 @@ mark_density(
   plot,
   ...,
   position = "identity",
+  bw = "nrd0",
   adjust = 1,
   trim = FALSE,
   blend = NULL,
@@ -84,6 +85,12 @@ accept it; text, raster, hex and datashade marks do not.}
 \item{bins}{Number of bins per axis for \code{mark_bin2d()} / hex columns for
 \code{mark_hex()}.}
 
+\item{bw}{For \code{mark_density()}, the smoothing bandwidth, as in ggplot2: a
+positive number, or the name of a rule that picks it from each group's
+values: \code{"nrd0"} (default, \code{\link[stats:bw.nrd0]{stats::bw.nrd0()}}), \code{"nrd"}, \code{"ucv"},
+\code{"bcv"}, \code{"sj"} (or \code{"sj-ste"}) and \code{"sj-dpi"} (\code{\link[stats:bw.SJ]{stats::bw.SJ()}}). The
+name is not case sensitive. \code{adjust} multiplies it.}
+
 \item{adjust}{Bandwidth multiplier for \code{mark_density()}.}
 
 \item{trim}{For \code{mark_density()}, \code{FALSE} (default) estimates every group's
@@ -114,6 +121,11 @@ or map replaces the 0.8, and an outline (a \code{color} beside a \code{fill}) st
 opaque. Map \code{weight} to weight the observations, as in ggplot2: each group's
 weights are normalised to sum to 1 (the bandwidth is chosen from the values
 alone). A weight feeds the estimate only and draws no legend.
+
+\code{mark_bin2d()} and \code{mark_hex()} count each row by its \code{weight} when one is
+mapped, as in ggplot2: a cell's \code{count} is the sum of its rows' weights
+(a missing weight counts as 0), and every cell with rows is drawn, even
+one whose weights sum to 0.
 
 With its count fill turned off (\code{fill = NULL}), \code{mark_hex()} fills with
 ggplot2's \code{col_mix(ink, paper, 0.5)} (\code{"grey50"} on a light theme). On a

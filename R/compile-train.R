@@ -953,10 +953,11 @@ NULL
     if (
       all(is.finite(r)) && !all(is.finite(suppressWarnings(tr$transform(r))))
     ) {
-      r <- suppressWarnings(range(
-        num[is.finite(tr$transform(num))],
-        finite = TRUE
-      ))
+      tnum <- suppressWarnings(tr$transform(num))
+      r <- suppressWarnings(range(num[is.finite(tnum)], finite = TRUE))
+      if (!all(is.finite(r))) {
+        .abort_trans_overflow(aesthetic, num, tnum, tr)
+      }
     }
     r
   }
@@ -1112,6 +1113,44 @@ NULL
   )
 }
 
+# A position whose every finite value the transform sends to infinity, not
+# because it lies outside the transform's domain (0 on a log axis maps to
+# -Inf and back to 0) but because the result is too large for a number
+# (`exp(800)` overflows): say so, rather than abort on a nonsense range
+# (VP-235). Returns invisibly when no value overflows, leaving the caller's
+# domain handling to report the rest.
+.abort_trans_overflow <- function(aesthetic, num, tnum, tr) {
+  fin <- is.finite(num) & is.infinite(tnum)
+  back <- suppressWarnings(tr$inverse(tnum[fin]))
+  over <- num[fin][!is.finite(back) | abs(back - num[fin]) > 1e-8]
+  if (!length(over)) {
+    return(invisible())
+  }
+  over <- sort(unique(over))
+  shown <- format(utils::head(over, 3L), trim = TRUE)
+  rest <- length(over) - length(shown)
+  # "800", "800 and 900", "800, 900 and 1000", "800, 900, 1000 and 2 more"
+  what <- if (rest > 0L) {
+    paste(paste(shown, collapse = ", "), "and", rest, "more")
+  } else if (length(shown) > 1L) {
+    paste(
+      paste(utils::head(shown, -1L), collapse = ", "),
+      "and",
+      shown[length(shown)]
+    )
+  } else {
+    shown
+  }
+  cli::cli_abort(
+    c(
+      "The {.field {aesthetic}} values overflow the scale transform.",
+      x = "{what} {cli::qty(length(over))}map{?s/} to infinity, too large to draw.",
+      i = "Use a transform that keeps the values finite, or rescale them."
+    ),
+    call = NULL
+  )
+}
+
 # The window of an axis with no data range to train (no finite value, or a
 # single one): one unit around the value, or around 0. It is built in the
 # transform's space (`tr`; NULL for a date or time axis), so a log axis with
@@ -1139,7 +1178,21 @@ NULL
       isTRUE(all.equal(back, t)) &&
       d[1] != d[2]
   }
-  for (off in list(c(-0.5, 0.5), c(0, 1), c(-1, 0))) {
+  # A transformed value too large for a unit window to change it (`exp(700)`
+  # is about 1e304) gets one relative to its size instead, so its axis has
+  # a range and distinct breaks rather than five ticks at the one value
+  # (VP-235).
+  # Near the largest number (`exp(709.5)`) only a window below the value
+  # stays finite. With no value (`tc = 0`), a window on the positive side
+  # suits a transform whose inverse needs positive values (exp).
+  for (off in list(
+    c(-0.5, 0.5),
+    c(0, 1),
+    c(-1, 0),
+    c(-0.5, 0.5) * abs(tc),
+    c(-0.5, 0) * abs(tc),
+    c(0.5, 1.5)
+  )) {
     if (round_trips(tc + off)) {
       return(tr$inverse(tc + off))
     }

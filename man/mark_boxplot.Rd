@@ -153,6 +153,10 @@ with a range instead, like ggplot2's \code{stat_summary()}.
 A box plot is vertical when \code{x} is the discrete axis. When \code{y} is discrete
 and \code{x} continuous (\code{mark_boxplot(x = mpg, y = factor(cyl))}) it is drawn
 horizontally, as in ggplot2; \code{orientation} forces either.
+Map \code{weight} on \code{mark_boxplot()} to weight the quartiles, as ggplot2 does:
+the box and median are weighted quantiles (a \code{\link[quantreg:rq]{quantreg::rq()}} fit, so this
+needs the \pkg{quantreg} package), and the whiskers and outliers follow
+them. \code{mark_summary()} ignores a \code{weight}, as ggplot2 does, with a warning.
 Error bars and ranges are horizontal when they map \code{xmin}/\code{xmax} at each \code{y}
 instead: \code{mark_errorbar(y = g, xmin = lo, xmax = hi)}.
 

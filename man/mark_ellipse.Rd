@@ -88,7 +88,9 @@ multivariate normal (\code{"norm"}), or a Euclidean circle of radius \code{level
 
 Both are unfilled by default (a boundary), matching ggplot2; map or set a
 \code{fill} to shade the region. A region needs at least 3 points per group;
-smaller groups are skipped with a warning.
+smaller groups are skipped with a warning. \code{mark_ellipse()} does not
+support a \code{weight} yet (ggplot2 weights the covariance); one is ignored
+with a warning.
 }
 \examples{
 vplot(iris) |>
