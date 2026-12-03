@@ -221,6 +221,12 @@
 
 ### Performance
 
+- A plot that leaves out rows to fit its box (VP-197) is laid out once
+  more, not once per row: the rows that go are decided over the measured
+  track sizes, and text is measured once per compile, so laying the plot
+  out again measures nothing anew. A plot with two small titled plots
+  drawn as marks compiles in about 0.19 s, from 0.24 s (VP-270).
+
 - Compiling a plot with long or wrapped tick labels is faster: text
   widths and heights, and the boxes of the end tick labels the spacer
   solve measures on every pass, are now cached for the length of one
@@ -230,6 +236,32 @@
   compiles is measured anew (VP-219).
 
 ### Bug fixes
+
+- A plot too narrow for its panels now leaves out optional columns, as a
+  plot too short leaves out rows: the secondary y axis, the y-axis
+  title, the y tick labels and then the legends beside the panels, until
+  the panels are 5 mm wide, with one warning (“Not enough width for the
+  panels”). Before, the panels were squeezed to nothing. A plot too
+  short now also leaves out its legends above or below the panels, after
+  its x tick labels, where it kept them and left its panels no room.
+  This applies to a lone plot, a cell of the cell-by-cell layout, an
+  inset, a plot drawn as a mark and a table’s sparklines (VP-239).
+
+- The warning for an inset, a plot drawn as a mark or a table’s
+  sparkline that left out rows now says which: “left out the inset
+  title”, “mark plot x-axis title”, “sparkline x tick labels”, and how
+  to keep them: make the inset larger, the mark’s `width` / `height`
+  larger, or the table’s `row_height` or `spark_width`. Before, it
+  advised making “the plot (or its composition cell) taller”, and an
+  inset’s dropped title merged into a composition’s warning as “title”,
+  which read like the figure’s (VP-267).
+
+- A
+  [`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
+  inset whose axes and titles alone are wider or taller than its box (an
+  extreme aspect on a small box) now shrinks its box the other way to
+  them, rather than keep its whole box around a panel it cannot show
+  (VP-269).
 
 - An inset is now laid out on its own box.
   `inset(p, q, left = .6, bottom = .6, right = .95, top = .8)` with a
@@ -1240,6 +1272,16 @@
   next to a secondary axis, and insets, plots drawn as marks and
   sparklines on their own box; and for the faceted cells that now align
   (R-19).
+
+- Internal: one layout solve (R/layout-solve.R). A plot’s grid is solved
+  in one documented order: x-label and strip wrap, end-tick spacers,
+  then, while the panels are too short or narrow, un-wrapping and drops,
+  then thinning. What may be dropped, in which order and under which
+  name is one table, `.DROP_TABLE`, which the code reads
+  (`.OVERRUN_DROPS` documented an order that `.drop_overrun_row()`
+  hard-coded; both are gone, VP-260), and the drops are decided by
+  arithmetic over the plan’s track model. The overrun warning is raised
+  in one place and names the box (R-20).
 
 ## vellumplot 0.25.1
 
