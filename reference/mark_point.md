@@ -50,6 +50,7 @@ mark_bar(
   plot,
   ...,
   position = "stack",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -207,6 +208,11 @@ mark_bar(
   example `window = list(op = "mean", k = 7)` is a 7-point trailing
   average.
 
+- orientation:
+
+  For `mark_bar()`, `NA` (default) to infer it from the data, `"x"` for
+  vertical bars along `x`, or `"y"` for horizontal bars along `y`.
+
 ## Value
 
 The modified
@@ -231,6 +237,13 @@ e.g. `y = after_stat(prop)`. `density` is an older name for `prop`. Map
 draws the sum of `n` per category), as in ggplot2; a missing weight
 counts as 0. A weight feeds the count only: it trains no scale and draws
 no legend.
+
+Bars are horizontal when `y` holds the categories, as in ggplot2: a `y`
+with no `x` counts rows per `y` category (`mark_bar(y = class)`), and a
+discrete `y` with a numeric or date `x` draws bars of length `x`
+(`mark_bar(x = n, y = class)`). Stacking, `"fill"` and dodging then run
+along y, and the zero baseline and the "count" title move to the x axis.
+`orientation` forces either.
 
 ## Mappings and settings
 

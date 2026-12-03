@@ -121,6 +121,7 @@ mappings.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"stack"</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -239,6 +240,12 @@ the line is drawn. Either an op name (<code>"mean"</code>, <code>"sum"</code>, <
 (default <code>TRUE</code>) computes at the edges from the shorter available window. For
 example <code>window = list(op = "mean", k = 7)</code> is a 7-point trailing average.</p></dd>
 
+
+<dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
+<dd><p>For <code>mark_bar()</code>, <code>NA</code> (default) to infer it from the
+data, <code>"x"</code> for vertical bars along <code>x</code>, or <code>"y"</code> for horizontal bars
+along <code>y</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -261,6 +268,12 @@ layer, ungrouped), for use with <code><a href="after_stat.html">after_stat()</a>
 to count each row by its weight instead of once (<code>weight = n</code> draws the sum
 of <code>n</code> per category), as in ggplot2; a missing weight counts as 0. A weight
 feeds the count only: it trains no scale and draws no legend.</p>
+<p>Bars are horizontal when <code>y</code> holds the categories, as in ggplot2: a <code>y</code>
+with no <code>x</code> counts rows per <code>y</code> category (<code>mark_bar(y = class)</code>), and a
+discrete <code>y</code> with a numeric or date <code>x</code> draws bars of length <code>x</code>
+(<code>mark_bar(x = n, y = class)</code>). Stacking, <code>"fill"</code> and dodging then run
+along y, and the zero baseline and the "count" title move to the x axis.
+<code>orientation</code> forces either.</p>
     </div>
     <div class="section level2">
     <h2 id="mappings-and-settings">Mappings and settings<a class="anchor" aria-label="anchor" href="#mappings-and-settings"></a></h2>

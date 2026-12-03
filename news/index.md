@@ -199,6 +199,20 @@
 
 ### New features
 
+- [`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+  draws horizontal bars when `y` holds the categories, with the
+  orientation inferred as in ggplot2: `mark_bar(y = class)` counts rows
+  per `y` category, and `mark_bar(x = n, y = class)` draws bars of
+  length `n` along a discrete `y` (a numeric or date `x`). Stacking,
+  `position = "fill"`, `"dodge"` and `"dodge2"` run along y in ggplot2’s
+  order, the zero baseline and the “count” title move to the x axis, and
+  under
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  they draw radial bars. A new `orientation` argument forces either
+  direction.
+  [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
+  still works (VP-207).
+
 - Boundary labels of
   [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
   and
@@ -1238,12 +1252,9 @@
   classes, refuses a function with a clear message (VP-202).
 
 - `mark_bar(y = <discrete>)` with no `x`, or with a numeric or date `x`,
-  now stops with a message pointing to
-  `mark_bar(x = ...) |> coord_flip()`.
-  [`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
-  draws vertical bars only: a horizontal count failed with “cannot
-  replicate NULL to a non-zero length”, and a numeric `x` drew
-  zero-height bars without a word (VP-201).
+  now draws horizontal bars (see New features, VP-207): a horizontal
+  count failed with “cannot replicate NULL to a non-zero length”, and a
+  numeric `x` drew zero-height bars without a word (VP-201).
 
 - Rows outside a discrete position scale’s `limits`
   (`scale_x_discrete(limits = c("a", "b"))`), a missing value included,
