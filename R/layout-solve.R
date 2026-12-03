@@ -31,13 +31,17 @@ NULL
 #'    nothing (VP-270).
 #' 4. **thin**: on the final panel size, the tick labels of every axis a
 #'    panel draws (primary and secondary) that pile up are thinned
-#'    (`.axis_keep()`, VP-189, VP-249), keeping the end labels inside the
-#'    room beside the panel (VP-237).
+#'    (`.axis_keep()`, VP-189, VP-249), keeping only labels that stay
+#'    inside the room beside the panel (VP-237). An axis whose labels all
+#'    thin away (none fits) gives its label track back: the solve leaves
+#'    that kind of the drop table out, reports it with the drops, and places
+#'    the layout once more (`.keeps_emptied()`).
 #'
 #' Thinning comes last because it reads the final panel size: the spacers
-#' and drops change it, and thinning changes nothing they read (the end
-#' labels are always kept). The drops come after the spacers because a
-#' spacer takes room the panels need.
+#' and drops change it, and a label track that keeps labels keeps its size,
+#' so thinning changes nothing they read; one that keeps none is dropped as
+#' above, which only gives the panels more room. The drops come after the
+#' spacers because a spacer takes room the panels need.
 #'
 #' **Who solves through it.** A plot (`.plan_solve()`, R/plot-plan.R): a
 #' lone plot, an independent composition's cell, an inset, a plot drawn as
@@ -217,7 +221,11 @@ NULL
 # be taken several at once (`.solve_drops()`). Returns the final `lay` and
 # `state`, the labels of the steps taken (`dropped`), the directions they
 # freed (`dirs`), their kinds (`kinds`, a step's `kind`, else its label) and
-# whether the panels are still short (`still`).
+# whether the panels are still short (`still`). `emptied(lay)` names the
+# label kinds of the drop table (`x_labels`, `y_labels`, `x_sec`, `y_sec`)
+# whose tick labels the thinning step left out altogether on the solved
+# layout (`.keeps_emptied()`): their tracks are given back, as drops the
+# warning reports, and the layout is placed again.
 .solve_overrun <- function(
   lay,
   state,
@@ -227,7 +235,8 @@ NULL
   unwrap,
   steps,
   panel = c(col = "panel-col", row = "panel-row"),
-  jump = function(lay) TRUE
+  jump = function(lay) TRUE,
+  emptied = function(lay) character()
 ) {
   dropped <- character()
   kinds <- character()
@@ -258,6 +267,24 @@ NULL
     }
     dropped <- c(dropped, vapply(take, `[[`, "", "label"))
     kinds <- c(kinds, vapply(take, function(s) s$kind %||% s$label, ""))
+    dirs <- union(dirs, vapply(take, `[[`, "", "dir"))
+    lay <- layout(state)
+  }
+  # tick labels thinned away altogether leave an empty track: give it back
+  repeat {
+    gone <- setdiff(emptied(lay), kinds)
+    take <- Filter(
+      function(s) (s$kind %||% "") %in% gone,
+      steps(state)
+    )
+    if (!length(take)) {
+      break
+    }
+    for (s in take) {
+      state <- s$apply(state)
+    }
+    dropped <- c(dropped, vapply(take, `[[`, "", "label"))
+    kinds <- c(kinds, vapply(take, `[[`, "", "kind"))
     dirs <- union(dirs, vapply(take, `[[`, "", "dir"))
     lay <- layout(state)
   }
@@ -438,6 +465,45 @@ NULL
     out$y2_keep <- keep_y(hv$v$sec, .el_rot(rt[["axis.text.y"]]), shared)
   }
   out
+}
+
+# The label kinds of the drop table the thinning step can empty: each its
+# label track, keep mask and per-panel keep masks (`.panel_keeps()`).
+.keeps_kinds <- function() {
+  list(
+    x_labels = c("axis-x-labels", "x_keep", "x_keep_panels"),
+    y_labels = c("axis-y-labels", "y_keep", "y_keep_panels"),
+    x_sec = c("axis-x2-labels", "x2_keep", NA),
+    y_sec = c("axis-y2-labels", "y2_keep", NA)
+  )
+}
+
+# Which label kinds of the drop table did the thinning step leave out
+# altogether on a solved layout `lay` (its keep masks, `.panel_keeps()`)
+# with track model `tk`? Per kind (`x_labels`, `y_labels`, `x_sec`,
+# `y_sec`): "empty" (its labels take a track, but no label is kept), "shown"
+# or "none" (no labels drawn).
+.keeps_emptied <- function(lay, tk) {
+  vapply(
+    .keeps_kinds(),
+    function(o) {
+      mm <- tk$mm[tk$id == o[1]]
+      if (!any(mm > 0, na.rm = TRUE)) {
+        return("none")
+      }
+      keep <- lay[[o[2]]]
+      panels <- if (!is.na(o[3])) lay[[o[3]]]
+      empty <- if (!is.null(keep)) {
+        !any(keep)
+      } else if (length(panels)) {
+        all(vapply(panels, function(k) !is.null(k) && !any(k), NA))
+      } else {
+        FALSE
+      }
+      if (empty) "empty" else "shown"
+    },
+    ""
+  )
 }
 
 # --- a plot's drops -----------------------------------------------------------

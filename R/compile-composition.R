@@ -325,7 +325,8 @@ NULL
 # its auto-tags (`tag_levels`, a band above each row) and the collected
 # legend `figguides` (a column or row on the composition theme's
 # `legend.position` side; a column wraps its guides into columns that fit
-# `avail_h` mm, as a lone plot's does, VP-265). Returns the width / height track vectors, per cell
+# the height its rows get of the figure's content height `avail_h` mm, as a
+# lone plot's does, VP-265). Returns the width / height track vectors, per cell
 # its place (`map`: the global index of each of its own tracks, `rmap` /
 # `cmap`, its first panel row and column, its horizontal extent and its tag
 # band), the figure-band rows and the collected legend's track, and the
@@ -364,8 +365,9 @@ NULL
   # --- columns -------------------------------------------------------------
   W <- .tracks()
   figlegend_col <- NA_integer_
+  # (its width, which depends on the rows it spans, is set below)
   if (has_fig && identical(figside, "left")) {
-    figlegend_col <- .tk_add(W, .legend_width(figguides, rt0, avail_h))
+    figlegend_col <- .tk_add(W, gap)
     .tk_add(W, gap)
   }
   gcol <- vector("list", nc)
@@ -375,7 +377,7 @@ NULL
   }
   if (has_fig && identical(figside, "right")) {
     .tk_add(W, gap)
-    figlegend_col <- .tk_add(W, .legend_width(figguides, rt0, avail_h))
+    figlegend_col <- .tk_add(W, gap)
   }
 
   # --- rows ----------------------------------------------------------------
@@ -438,6 +440,20 @@ NULL
   })
   panel_rows <- vapply(map, `[[`, 1, "panel_row")
   panel_cols <- vapply(map, `[[`, 1, "panel_col")
+  # A collected legend beside the cells spans their panel rows, so it wraps
+  # its guides into columns that fit the height those rows get: the figure's
+  # content height `avail_h` less the fixed rows above and below them (the
+  # figure bands, a row's own title, axis and strip rows) and the legend's
+  # own margins (VP-265).
+  leg_h <- avail_h
+  if (!is.na(figlegend_col)) {
+    span <- range(panel_rows)
+    out <- setdiff(seq_along(H$u), span[1]:span[2])
+    hp <- .unit_parts(.tk_units(H))
+    lm <- .legend_metrics(rt0)$margin
+    leg_h <- avail_h - sum(hp$mm[out], na.rm = TRUE) - lm[1] - lm[3]
+    W$u[[figlegend_col]] <- .legend_width(figguides, rt0, leg_h)
+  }
   list(
     widths = .tk_units(W),
     heights = .tk_units(H),
@@ -445,7 +461,7 @@ NULL
     map = map,
     tags = ctags,
     figguides = if (has_fig) figguides else list(),
-    figlegend_avail_h = avail_h,
+    figlegend_avail_h = leg_h,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
@@ -721,8 +737,12 @@ NULL
     NA
   ))
   # (a collected legend beside the cells wraps into columns that fit the
-  # figure's height, VP-265)
-  avail_h <- .legend_avail_h(if (!is.null(page)) page[2], rt0)
+  # height its rows get of the figure's content height, VP-265)
+  m_fig <- .comp_apply_band_trim(
+    rep_len(rt0[["plot.margin"]] %||% 0, 4L),
+    place$trim
+  )
+  avail_h <- if (!is.null(page)) page[2] * 25.4 - m_fig[1] - m_fig[3] else Inf
   glo <- .composition_grid(plans, comp, rt0, figguides, avail_h)
   # Default mark colours: each cell takes its own theme's; the collected
   # legend keys take the composition theme's, else the first sub-plot's, in
@@ -1098,6 +1118,7 @@ NULL
     list(glo = glo, plans = plans, m = m0 + unname(sp[c("t", "r", "b", "l")]))
   }
   st <- list(comp = comp, plans = plans, wrap_x = TRUE)
+  thinned <- NULL
   solved <- .solve_overrun(
     layout(st),
     st,
@@ -1115,7 +1136,25 @@ NULL
         st
       }
     },
-    steps = function(st) .comp_drop_steps(st, rt0)
+    steps = function(st) .comp_drop_steps(st, rt0),
+    # a kind whose labels thin away in every cell that draws them
+    # (the solve asks last of the layout it returns, so the cells thinned
+    # here are the ones drawn)
+    emptied = function(lay) {
+      thinned <<- .comp_tick_keep(lay$plans, lay$glo, lay$m, page, comp)
+      e <- vapply(
+        thinned,
+        function(p) .keeps_emptied(p$lay, p$tracks),
+        character(4)
+      )
+      if (!length(e)) {
+        return(character())
+      }
+      e <- matrix(e, nrow = 4L, dimnames = list(names(.keeps_kinds()), NULL))
+      rownames(e)[apply(e, 1L, function(k) {
+        any(k == "empty") && !any(k == "shown")
+      })]
+    }
   )
   .overrun_report(solved$dropped, solved$still, dirs = solved$dirs)
   lay <- solved$lay
@@ -1123,7 +1162,7 @@ NULL
     comp = solved$state$comp,
     # Tick labels of a cell squeezed too small for them thin, as a single
     # plot's do (VP-189), and `check.overlap` applies, on the solved grid.
-    plans = .comp_tick_keep(lay$plans, lay$glo, lay$m, page, comp),
+    plans = thinned,
     glo = lay$glo,
     m = lay$m
   )

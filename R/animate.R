@@ -471,8 +471,7 @@ animate <- function(
   # A reveal is not a state tween: each frame is its own keyframe, compiled
   # from the rows revealed so far (see `.animate_reveal()`).
   if (identical(tr@kind, "reveal")) {
-    ok <- TRUE
-    return(.anim_with_pauses(
+    out <- .anim_with_pauses(
       .animate_reveal(
         plot,
         pauses$core,
@@ -485,7 +484,9 @@ animate <- function(
       ),
       nframes,
       pauses
-    ))
+    )
+    ok <- TRUE
+    return(out)
   }
 
   # Enumerate the states and per-segment timing. `transition_states` gives equal
@@ -668,8 +669,9 @@ animate <- function(
     height = plot@height,
     dpi = plot@dpi
   )
+  out <- .anim_with_pauses(a, nframes, pauses)
   ok <- TRUE
-  .anim_with_pauses(a, nframes, pauses)
+  out
 }
 
 # ---- pauses and rewind (VP-95) ----------------------------------------------

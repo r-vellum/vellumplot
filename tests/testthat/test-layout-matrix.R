@@ -65,7 +65,11 @@ lm_extra_comps <- c(
   "mark_in_cell",
   "inset_shared_cond",
   "nested_compile",
-  "facet_mismatch"
+  "facet_mismatch",
+  "legend_columns",
+  "legend_columns_indep",
+  "weighted_rows",
+  "thin_neighbour"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -225,7 +229,17 @@ lm_extra <- lapply(
     list(sec = "both", container = "as_mark"),
     # R-19 (b): a composition that falls back only because its cells' panel
     # counts differ (a two-column facet over a one-panel plot in a column)
-    list(container = "facet_mismatch", facet = "wrap")
+    list(container = "facet_mismatch", facet = "wrap"),
+    # R-20: a collected legend of three guides that wraps into columns
+    # fitting the rows it spans, between the figure's title and caption
+    # (VP-265; aligned and independent); an aligned column whose rows take
+    # unequal heights, on a page short enough to drop (the solve reads the
+    # smallest panel); long labels kept on one line in side-by-side cells,
+    # which thin inside the room beside their cell (VP-237, VP-258)
+    list(container = "legend_columns", page = "h3"),
+    list(container = "legend_columns_indep", page = "h3"),
+    list(container = "weighted_rows", titles = "titles", page = "h2.8"),
+    list(container = "thin_neighbour", page = "h2.2")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -510,12 +524,58 @@ lm_build <- function(case) {
   obj
 }
 
+# The containers R-20 added (see `lm_extra`), or NULL for another.
+lm_r20_container <- function(case) {
+  keys <- function(i, n = 5) {
+    d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
+    vplot(d) |> mark_point(x = x, y = y, color = f)
+  }
+  titled <- function(x) {
+    compose_annotation(
+      x,
+      title = "Figure title",
+      subtitle = "A subtitle",
+      caption = "cap"
+    )
+  }
+  kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
+  bars <- vplot(data.frame(k = factor(kw, levels = kw), v = 1:8)) |>
+    mark_bar(x = k, y = v)
+  switch(
+    case$container,
+    legend_columns = titled(hconcat(
+      keys(1),
+      keys(2),
+      keys(3),
+      guides = "collect"
+    )),
+    legend_columns_indep = titled(concat(
+      keys(1),
+      keys(2),
+      keys(3),
+      design = list(area(1, 1), area(1, 2), area(2, 1, 2, 2)),
+      guides = "collect"
+    )),
+    weighted_rows = titled(vconcat(
+      lm_plot(case, cell = FALSE) |> labs(title = "Cell title"),
+      lm_plot(case, x = "hp", y = "qsec", cell = FALSE),
+      heights = c(1, 3)
+    )),
+    thin_neighbour = hconcat(bars, bars, bars),
+    NULL
+  )
+}
+
 lm_container <- function(case, p) {
   if (case$container == "single") {
     return(p)
   }
   if (case$container == "vtable") {
     return(lm_table())
+  }
+  r20 <- lm_r20_container(case)
+  if (!is.null(r20)) {
+    return(r20)
   }
   if (case$container == "mark_in_cell") {
     host <- function(x) {

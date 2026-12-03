@@ -217,11 +217,16 @@
   neighbour's labels (VP-237). The labels of a secondary axis now thin like
   the primary ones (VP-249), and long x labels a composition keeps on one
   line (its page too short to wrap them) now thin rather than overprint,
-  in nested compositions and on secondary axes too (VP-258).
+  in nested compositions and on secondary axes too (VP-258). When no label
+  of an axis fits beside its panel, its label row is left out like the
+  other rows a small plot gives up, and the warning names it, rather than
+  keep an empty row.
 
-* A collected composition legend taller than the figure now wraps into
-  more columns, as a plot's own legend does, instead of running off the
-  bottom of the figure (VP-265).
+* A collected composition legend taller than the room beside the cells
+  (the figure's height less its title, subtitle, caption and the cells'
+  own rows above and below their panels) now wraps into more columns, as a
+  plot's own legend does, instead of running past the cells into the
+  caption or off the figure (VP-265).
 
 * A composition cell with a marginal (`add_marginal()`) now wraps its long
   x tick labels as the same plot does on its own; before, a cell with a
@@ -242,7 +247,9 @@
 * A `coord_fixed()` inset whose axes and titles alone are wider or taller
   than its box (an extreme aspect on a small box) now shrinks its box the
   other way to them, rather than keep its whole box around a panel it
-  cannot show (VP-269).
+  cannot show. On a very wide (or tall) aspect the y (or x) tick labels the
+  sliver of a panel cannot show are left out with their row, so the box
+  shrinks further and the axis title sits by the panel (VP-269).
 
 * An inset is now laid out on its own box. `inset(p, q, left = .6, bottom =
   .6, right = .95, top = .8)` with a titled `q` drew a collapsed inset, its

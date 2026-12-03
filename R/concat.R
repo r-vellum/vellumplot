@@ -806,6 +806,15 @@ compose_annotation <- function(
   ))
 }
 
+# The height (mm) a collected legend beside an independent composition's
+# cells wraps its guides to (VP-265): it sits in the cells' row, so the
+# box's height `box_h` less the figure bands (`.comp_indep_band_mm()`) and
+# the legend's own margins.
+.comp_indep_leg_avail_h <- function(comp, figguides, side, rt0, trim, box_h) {
+  lm <- .legend_metrics(rt0)$margin
+  box_h - .comp_indep_band_mm(comp, figguides, side, rt0, trim) - lm[1] - lm[3]
+}
+
 # An independent composition with the figure bands its cells cannot spare
 # dropped, in the order an aligned composition drops them (VP-197, VP-240):
 # its caption goes before its cells' captions, its subtitle before theirs,
@@ -874,7 +883,18 @@ compose_annotation <- function(
     if (length(figguides) && side %in% c("left", "right")) {
       w <- w -
         vellum::vl_convert(
-          .legend_width(figguides, rt0, .legend_avail_h(box_mm[2] / 25.4, rt0)),
+          .legend_width(
+            figguides,
+            rt0,
+            .comp_indep_leg_avail_h(
+              comp,
+              figguides,
+              side,
+              rt0,
+              place$trim,
+              box_mm[2]
+            )
+          ),
           "mm"
         ) -
         (rt0[["panel.spacing"]] %||% 5)
@@ -1048,11 +1068,12 @@ compose_annotation <- function(
   # sat a cell's whole plot margin away.
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   # (a collected legend beside the cells wraps into columns that fit the
-  # figure's height, VP-265)
-  leg_avail_h <- .legend_avail_h(
-    if (!is.null(box_mm) && all(is.finite(box_mm))) box_mm[2] / 25.4,
-    rt0
-  )
+  # height of the cells' row, VP-265)
+  leg_avail_h <- if (!is.null(box_mm) && all(is.finite(box_mm))) {
+    .comp_indep_leg_avail_h(comp, figguides, side, rt0, trim, box_mm[2])
+  } else {
+    Inf
+  }
   leg_left <- length(figguides) && side == "left"
   leg_right <- length(figguides) && side == "right"
   # columns: margin, [left legend, gap], cells, [gap, right legend], margin.
@@ -1349,7 +1370,18 @@ compose_annotation <- function(
     if (length(guides) && side %in% c("left", "right")) {
       b[1] <- b[1] -
         vellum::vl_convert(
-          .legend_width(guides, rt0, .legend_avail_h(box_mm[2] / 25.4, rt0)),
+          .legend_width(
+            guides,
+            rt0,
+            .comp_indep_leg_avail_h(
+              comp,
+              guides,
+              side,
+              rt0,
+              place$trim,
+              box_mm[2]
+            )
+          ),
           "mm"
         ) -
         (rt0[["panel.spacing"]] %||% 5)

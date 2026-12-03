@@ -426,15 +426,56 @@ test_that("long labels kept on one line thin in nested aligned cells (VP-258)", 
   # on a roomy page every label is drawn, wrapped
   suppressWarnings(vellum::as_vellum_scene(nested(30, 30)))
   expect_true(all(vapply(plans, function(pl) is.null(pl$lay$x_keep), NA)))
-  # on a 7 x 5 in page they no longer wrap: every cell's primary and
+  # on a 10 x 3 in page they no longer wrap: every cell's primary and
   # secondary labels thin (by the overlap rule, inside the cell), the nested
   # left cells too, rather than overprint
-  suppressWarnings(vellum::as_vellum_scene(nested(7, 5)))
+  suppressWarnings(vellum::as_vellum_scene(nested(10, 3)))
   for (pl in plans) {
     expect_false(.any_wrap(pl$lay$xwrap_mm))
-    expect_false(is.null(pl$lay$x_keep))
-    expect_false(is.null(pl$lay$x2_keep))
+    expect_true(any(pl$lay$x_keep) && !all(pl$lay$x_keep))
+    expect_true(any(pl$lay$x2_keep) && !all(pl$lay$x2_keep))
   }
+  # on a 7 x 3 in page no label fits beside its cell: the label rows are
+  # given back, and the warning says so, rather than keep empty rows
+  w <- ls_warning(vellum::as_vellum_scene(nested(7, 3)))
+  expect_match(w, "cell secondary x axes and cell x\\s+tick labels")
+  for (pl in plans) {
+    expect_true(.is_blank(pl$rt[["axis.text.x"]]))
+  }
+})
+
+test_that("an axis whose labels all thin away gives its label row back", {
+  kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
+  dd <- data.frame(
+    k = factor(kw, levels = kw),
+    v = seq_along(kw),
+    g = rep(c("a", "b"), 4)
+  )
+  p <- vplot(dd, width = 5, height = 1.8) |>
+    mark_bar(x = k, y = v) |>
+    facet_wrap(~g)
+  w <- ls_warning(plan <- ls_plan(p))
+  expect_identical(plan$dropped, "x_labels")
+  expect_match(w, "left out the x tick labels")
+  expect_false("axis-x-labels" %in% plan$tracks$id[plan$tracks$mm > 0])
+  # a secondary axis whose labels all thin away goes with its title
+  q <- ls_sec() |> facet_wrap(~cyl)
+  q@width <- 7
+  q@height <- 2.2
+  plan <- suppressWarnings(ls_plan(q))
+  expect_true("x_sec" %in% plan$dropped)
+  # the kinds the thinning left out altogether, read off the keep masks
+  tk <- data.frame(
+    id = c("axis-x-labels", "axis-y-labels", "axis-x2-labels"),
+    mm = c(5, 5, 0)
+  )
+  lay <- list(x_keep = c(FALSE, FALSE), y_keep = c(TRUE, FALSE))
+  expect_identical(
+    .keeps_emptied(lay, tk),
+    c(x_labels = "empty", y_labels = "shown", x_sec = "none", y_sec = "none")
+  )
+  lay <- list(x_keep_panels = list(c(FALSE, FALSE), c(FALSE, TRUE)))
+  expect_identical(.keeps_emptied(lay, tk)[["x_labels"]], "shown")
 })
 
 test_that("the collected legend wraps into columns when it overruns (VP-265)", {
@@ -520,4 +561,36 @@ test_that("a compile that errors does not warn for the rows it dropped", {
     }
   )
   expect_length(w, 0L)
+})
+
+test_that("an extreme-aspect inset shrinks its box and gives back its empty label rows (VP-269)", {
+  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  box_of <- function(d) {
+    q <- vplot(d) |> mark_point(x = x, y = y) |> coord_fixed()
+    w <- ls_warning(
+      s <- vellum::as_vellum_scene(
+        inset(pt, q, left = .5, bottom = .5, right = .95, top = .95)
+      )
+    )
+    m <- vellum::scene_model(s)$panels
+    panel <- m[m$name == "cell-1-panel-1-1", ]
+    bg <- m[m$name == "cell-1-inset-1-plot-background", ]
+    list(
+      w = w,
+      share = c(
+        w = (bg$x1 - bg$x0) / (0.45 * (panel$x1 - panel$x0)),
+        h = (bg$y1 - bg$y0) / (0.45 * (panel$y1 - panel$y0))
+      )
+    )
+  }
+  # a tall aspect: the box keeps its height and narrows to the frame; the x
+  # tick labels a sliver of a panel cannot show give their row back, so the
+  # x title sits under the panel
+  tall <- box_of(data.frame(x = c(0, 1), y = c(0, 40)))
+  expect_lt(tall$share[["w"]], 0.5)
+  expect_match(tall$w, "left out the inset x tick labels", all = FALSE)
+  # a wide one: the box keeps its width and shortens; the y tick labels go
+  wide <- box_of(data.frame(x = c(0, 40), y = c(0, 1)))
+  expect_lt(wide$share[["h"]], 0.75)
+  expect_match(wide$w, "left out the inset y tick labels", all = FALSE)
 })

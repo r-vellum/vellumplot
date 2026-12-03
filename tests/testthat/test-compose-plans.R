@@ -364,3 +364,42 @@ test_that("an aligned marginal cell's legend spans its panel and marginal", {
   expect_identical(lay$legend_span, range(lay$panel_row, lay$marg_top_row))
   expect_lt(lay$legend_span[1], min(lay$panel_row))
 })
+
+test_that("a collected legend wraps to the rows it spans, not the page (VP-265)", {
+  keys <- function(i, n = 5) {
+    d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
+    vplot(d) |> mark_point(x = x, y = y, color = f)
+  }
+  titled <- function(x) {
+    compose_annotation(
+      x,
+      title = "Figure title",
+      subtitle = "A subtitle",
+      caption = "cap"
+    )
+  }
+  inside <- function(comp) {
+    pan <- cp_panels(comp)
+    lg <- pan[pan$name == "legend", ]
+    lg$y0 >= lg$py0 - 0.5 && lg$y1 <= lg$py1 + 0.5
+  }
+  # three guides of five keys: two stacked fit the page, not the rows
+  # between the figure's title and caption, so they take three columns
+  expect_true(inside(titled(hconcat(
+    keys(1),
+    keys(2),
+    keys(3),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ))))
+  expect_true(inside(titled(concat(
+    keys(1),
+    keys(2),
+    keys(3),
+    design = list(area(1, 1), area(1, 2), area(2, 1, 2, 2)),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ))))
+})

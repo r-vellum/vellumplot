@@ -28,9 +28,9 @@
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the inset larger to keep them.
+      i Make the plot (or its composition cell) taller, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -39,8 +39,6 @@
           cell-1-panel-2-1 {layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-2
           cell-1-axis-y-5
-          cell-1-axis-x-3
-          cell-1-axis-x-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
@@ -59,8 +57,6 @@
           cell-2-panel-2-1 {layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
           cell-2-axis-y-2
           cell-2-axis-y-5
-          cell-2-axis-x-3
-          cell-2-axis-x-5
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
@@ -134,26 +130,23 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
+      warning: Not enough height for the panels: left out the cell secondary x axes and cell x tick labels.
+      i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
           cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
           cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
-          cell-1-axis-y-4
-          cell-1-axis-y-7
-          cell-1-axis-x-3
-          cell-1-axis-x-5
-          cell-1-axis-y2-4
-          cell-1-axis-y2-7
-          cell-1-axis-x2-3
-          cell-1-axis-x2-5
+          cell-1-axis-y-2
+          cell-1-axis-y-5
+          cell-1-axis-y2-2
+          cell-1-axis-y2-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
-          cell-1-axis-title-x2
           cell-1-legend
       cell-2-plot
         cell-2-plot-background
@@ -174,7 +167,6 @@
       text cell-1-strip-2-1: 5
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
-      text cell-1-axis-title-x2: twice
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
@@ -213,9 +205,9 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=grid legend=none sec=x coord=fixed marginal=none inset=plot xlab=long page=normal titles=tags interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x tick labels, inset title, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the inset larger to keep them.
+      i Make the plot (or its composition cell) taller, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -225,14 +217,8 @@
           cell-1-panel-2-1
           cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
           cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-1-axis-y-2
           cell-1-axis-y-4
-          cell-1-axis-y-6
-          cell-1-axis-x-3
-          cell-1-axis-x-5
-          cell-1-axis-x-7
-          cell-1-axis-x2-3
-          cell-1-axis-x2-5
-          cell-1-axis-x2-7
           cell-1-strip-col-1
           cell-1-strip-col-2
           cell-1-strip-col-3
@@ -240,7 +226,6 @@
           cell-1-strip-row-2
           cell-1-axis-title-y
           cell-1-axis-title-x
-          cell-1-axis-title-x2
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -267,7 +252,6 @@
       text cell-1-strip-row-2: 1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
-      text cell-1-axis-title-x2: twice
       text cell-1-inset-1-axis-title-x: mpg
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp

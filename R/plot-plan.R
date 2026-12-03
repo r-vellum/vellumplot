@@ -458,7 +458,11 @@ NULL
     },
     steps = function(st) .plot_drop_steps(st, flip, polar, box),
     # (a wrapped strip follows the panel width, which a drop can change)
-    jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_)
+    jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
+    emptied = function(lay) {
+      e <- .keeps_emptied(lay, .plan_tracks(lay))
+      names(e)[e == "empty"]
+    }
   )
   lay <- solved$lay
   spec <- solved$state$spec
