@@ -2,6 +2,29 @@
 
 ## Breaking changes
 
+* `mark_bin2d()` and `mark_hex()` on a transformed position scale
+  (`scale_x_log10()`, `scale_y_sqrt()`, a `trans`, or `scale_*_reverse()`)
+  now bin in transformed space, as ggplot2 does, so their cells are regular
+  on the axis: on lognormal data with log axes they fill the panel with many
+  cells instead of piling into a few in one corner. Their cell centres are
+  mapped back to data units; `width` and `height` are in transformed units.
+  The `mark_bin2d()` cells are drawn from their edges, now in its output as
+  `xmin`, `xmax`, `ymin` and `ymax`. A value the transform cannot map (a zero
+  on a log axis) is left out with the layer's one "Removed n rows" warning
+  (VP-224).
+
+* `mark_bin2d()` lays its bins by ggplot2 4.0's `geom_bin_2d()` rule: bins
+  of width range / (`bins` - 1) aligned to 0, so on a single layer with
+  free scales its cells and counts match ggplot2's. It used to split the
+  range into `bins` equal bins starting at the minimum. The range is still
+  the layer's own data in each panel, where ggplot2 takes the trained
+  scale's, so cells still differ from ggplot2's when other layers, scale
+  limits or fixed facet scales widen the scale (VP-304).
+
+* `position_nudge()` shifts a mark's whole x and y families (`xmin`,
+  `xmax`, `xend`, and the y ones), as ggplot2 does, not only `x` and `y`,
+  so a nudged `mark_bin2d()` cell moves whole (VP-224).
+
 * Smooths, quantile lines, ellipses, hulls and 2-D density contours on a
   transformed position scale (`scale_y_log10()`, `scale_x_sqrt()`, a
   `trans`, or `scale_*_reverse()`) now compute in transformed space, as
@@ -63,8 +86,7 @@
   Window lines (`mark_line(window = )`) still compute on the data values in
   data order. A value the transform cannot map (a zero on a log axis) is
   left out with the layer's one "Removed n rows containing non-finite
-  values" warning and counted by `spec_diagnose()`. 2-D bins follow in a
-  later release (VP-208).
+  values" warning and counted by `spec_diagnose()` (VP-208).
 
 * `labels = NULL` on a scale now hides its labels, as in ggplot2: an axis
   keeps its ticks without tick labels (and gives up their gutter), a legend
