@@ -411,7 +411,12 @@ NULL
 # values and their vertices mapped back, so a straight lm fit on a log axis is
 # straight on that axis and its band stays positive. A 2-D density's `level`
 # is per transformed unit squared, as in ggplot2.
+# The 2-D bins (VP-224) map their cell centres and (bin2d) edges back; a
+# cell's `width` / `height` stay in transformed units, the hexagon size its
+# emitter draws in the axis's native (transformed) units.
 .STAT_TRANS <- list(
+  bin2d = list(x = c("x", "xmin", "xmax"), y = c("y", "ymin", "ymax")),
+  hexbin = list(x = "x", y = "y"),
   bin = list(x = c("x", "xmin", "xmax")),
   density = list(x = "x"),
   dotplot = list(x = "x"),
@@ -1700,8 +1705,11 @@ NULL
   out
 }
 
-# Bin a continuous (x, y) into a `bins x bins` grid; one row per non-empty cell
-# with its centre, count, and cell width/height (for tile rendering).
+# Bin a continuous (x, y) into a grid of about `bins` cells per axis; one row
+# per non-empty cell with its centre, count, edges (`xmin`, `xmax`, `ymin`,
+# `ymax`) and cell width/height. The breaks are ggplot2 4.0's
+# (`.bin2d_breaks()`, VP-304), and on a transformed axis they are laid in the
+# transform's space (VP-224), so the cells are regular on that axis.
 #
 # Per group (`.group_key()`): every group is counted on the one grid laid over
 # all the layer's points, so the groups' cells coincide and each cell row
@@ -1719,14 +1727,10 @@ NULL
     ))
   }
   bins <- L$stat_params$bins %||% 30L
-  edges <- function(v) {
-    rng <- .pad_degenerate_range(range(v))
-    seq(rng[1], rng[2], length.out = bins + 1L)
-  }
-  xb <- edges(xy$x)
-  yb <- edges(xy$y)
-  xc <- (utils::head(xb, -1L) + xb[-1L]) / 2
-  yc <- (utils::head(yb, -1L) + yb[-1L]) / 2
+  xb <- .bin2d_breaks(xy$x, bins)
+  yb <- .bin2d_breaks(xy$y, bins)
+  nx <- length(xb) - 1L
+  ny <- length(yb) - 1L
   w <- .stat_weights(L)
   .per_group(
     L,
@@ -1736,20 +1740,8 @@ NULL
       if (!any(ok)) {
         return(NULL)
       }
-      xi <- findInterval(
-        x0[idx][ok],
-        xb,
-        rightmost.closed = TRUE,
-        all.inside = TRUE
-      )
-      yi <- findInterval(
-        y0[idx][ok],
-        yb,
-        rightmost.closed = TRUE,
-        all.inside = TRUE
-      )
-      fx <- factor(xi, levels = seq_len(bins))
-      fy <- factor(yi, levels = seq_len(bins))
+      fx <- factor(.bin_index(x0[idx][ok], xb), levels = seq_len(nx))
+      fy <- factor(.bin_index(y0[idx][ok], yb), levels = seq_len(ny))
       tab <- table(fx, fy)
       # every occupied cell is drawn; with a `weight`, it counts the sum of
       # its rows' weights, as ggplot2 does (VP-234)
@@ -1759,17 +1751,44 @@ NULL
       } else {
         tapply(w[idx][ok], list(fx, fy), sum, default = 0)
       }
+      i <- cells[, 1]
+      j <- cells[, 2]
       data.frame(
-        x = xc[cells[, 1]],
-        y = yc[cells[, 2]],
+        x = (xb[i] + xb[i + 1L]) / 2,
+        y = (yb[j] + yb[j + 1L]) / 2,
         count = as.numeric(count[cells]),
-        width = diff(xb)[1],
-        height = diff(yb)[1]
+        width = xb[i + 1L] - xb[i],
+        height = yb[j + 1L] - yb[j],
+        xmin = xb[i],
+        xmax = xb[i + 1L],
+        ymin = yb[j],
+        ymax = yb[j + 1L]
       )
     },
     "{.fn mark_bin2d} needs at least one finite (x, y) pair.",
     usable = is.finite(x0) & is.finite(y0)
   )
+}
+
+# The breaks of one axis of `mark_bin2d()`, as ggplot2 4.0's `stat_bin_2d()`
+# lays them for `bins`: bins of width range / (bins - 1) aligned to a boundary
+# at 0, or range / bins when an end of the range falls on that alignment; one
+# bin spanning the range for `bins = 1`, and 0.1 wide bins for a single value.
+.bin2d_breaks <- function(v, bins) {
+  rng <- range(v)
+  boundary <- 0
+  if (diff(rng) == 0) {
+    width <- 0.1
+  } else if (bins == 1L) {
+    width <- diff(rng)
+    boundary <- rng[1]
+  } else {
+    width <- diff(rng) / (bins - 1)
+    if (any(rng %% width == boundary %% width)) {
+      width <- diff(rng) / bins
+    }
+  }
+  .bin_breaks(v, list(binwidth = width, boundary = boundary))
 }
 
 # The 2-D scalar field to contour: a kernel density estimate of (x, y) (the
@@ -2157,7 +2176,11 @@ NULL
 # columns across x; returns one row per occupied hex with its data-space centre,
 # count, and circumradius `width` (in x-data units) used to size the hexagon.
 # Binning is done in an isotropic space (y scaled to the x range) so hexes are
-# regular there; they render geometrically exact under coord_fixed().
+# regular there; they render geometrically exact under coord_fixed(). On a
+# transformed axis the lattice is laid in the transform's space (VP-224): the
+# centres are mapped back to data units, while `width` and `height` stay in
+# transformed units, which are the axis's native units the emitter sizes each
+# hexagon in, so its vertices are the back-transformed lattice vertices.
 #
 # Per group (`.group_key()`): the lattice is laid over all the layer's points,
 # then each group is counted on it, so groups share hex centres and every hex

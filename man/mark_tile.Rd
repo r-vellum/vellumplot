@@ -83,7 +83,8 @@ accept it; text, raster, hex and datashade marks do not.}
 \item{data}{Optional layer data frame; overrides the plot data for this layer.}
 
 \item{bins}{Number of bins per axis for \code{mark_bin2d()} / hex columns for
-\code{mark_hex()}.}
+\code{mark_hex()}. \code{mark_bin2d()} lays its bins as ggplot2 4.0 does: of width
+range / (\code{bins} - 1), aligned to 0, so there may be one bin more.}
 
 \item{bw}{For \code{mark_density()}, the smoothing bandwidth, as in ggplot2: a
 positive number, or the name of a rule that picks it from each group's
@@ -126,6 +127,13 @@ alone). A weight feeds the estimate only and draws no legend.
 mapped, as in ggplot2: a cell's \code{count} is the sum of its rows' weights
 (a missing weight counts as 0), and every cell with rows is drawn, even
 one whose weights sum to 0.
+
+On a transformed position scale (\code{scale_x_log10()}, \code{scale_y_sqrt()},
+\verb{scale_*_reverse()}, ...) \code{mark_bin2d()} and \code{mark_hex()} bin in
+transformed space, as ggplot2 does, so the cells are regular on the axis.
+The cells' centres (and the \code{mark_bin2d()} edges \code{xmin}, \code{xmax}, \code{ymin},
+\code{ymax}) are in data units; their \code{width} and \code{height} are in transformed
+units.
 
 With its count fill turned off (\code{fill = NULL}), \code{mark_hex()} fills with
 ggplot2's \code{col_mix(ink, paper, 0.5)} (\code{"grey50"} on a light theme). On a

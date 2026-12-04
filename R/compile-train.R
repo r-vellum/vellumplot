@@ -2609,8 +2609,8 @@ NULL
         c(g$x[ok] - g$width[ok] / 2, g$x[ok] + g$width[ok] / 2)
       },
       tile = {
-        w <- .tile_size(L, aes, vp, length(vp))
-        c(vp[ok] - w[ok] / 2, vp[ok] + w[ok] / 2)
+        t <- .tile_native(L, aes, sc$map, length(vp))
+        c(t$centre[ok] - t$size[ok] / 2, t$centre[ok] + t$size[ok] / 2)
       },
       raster = sc$map(.raster_extent(v))
     )

@@ -2,6 +2,22 @@
 
 ## Breaking changes
 
+* `mark_bin2d()` and `mark_hex()` on a transformed position scale
+  (`scale_x_log10()`, `scale_y_sqrt()`, a `trans`, or `scale_*_reverse()`)
+  now bin in transformed space, as ggplot2 does, so their cells are regular
+  on the axis: on lognormal data with log axes they fill the panel with many
+  cells instead of piling into a few in one corner. Their cell centres are
+  mapped back to data units; `width` and `height` are in transformed units.
+  The `mark_bin2d()` cells are drawn from their edges, now in its output as
+  `xmin`, `xmax`, `ymin` and `ymax`. A value the transform cannot map (a zero
+  on a log axis) is left out with the layer's one "Removed n rows" warning
+  (VP-224).
+
+* `mark_bin2d()` lays its bins as ggplot2 4.0's `geom_bin_2d()` does: bins
+  of width range / (`bins` - 1) aligned to 0, so its cells and counts match
+  ggplot2's. It used to split the range into `bins` equal bins starting at
+  the minimum, which gave other cells and counts than ggplot2's (VP-304).
+
 * Smooths, quantile lines, ellipses, hulls and 2-D density contours on a
   transformed position scale (`scale_y_log10()`, `scale_x_sqrt()`, a
   `trans`, or `scale_*_reverse()`) now compute in transformed space, as

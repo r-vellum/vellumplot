@@ -12,6 +12,23 @@ NULL
   rep_len(L$values[[nm]] %||% L$params[[nm]] %||% .resolution(vp), n)
 }
 
+# A tile's native centres and sizes along axis `aes` ("x" or "y"), one per row,
+# for the position map `map`. A 2-D bin cell (`mark_bin2d()`) spans its edges
+# (`xmin`/`xmax`, `ymin`/`ymax`): binned in the axis transform's space and
+# mapped back (VP-224), so on a log axis the cells abut and are regular there.
+# Any other tile is its centre +/- half `.tile_size()`.
+.tile_native <- function(L, aes, map, n) {
+  lo <- L$values[[paste0(aes, "min")]]
+  hi <- L$values[[paste0(aes, "max")]]
+  if (identical(L$stat, "bin2d") && is.numeric(lo) && is.numeric(hi)) {
+    a <- rep_len(map(lo), n)
+    b <- rep_len(map(hi), n)
+    return(list(centre = (a + b) / 2, size = abs(b - a)))
+  }
+  vp <- rep_len(map(L$values[[aes]]), n)
+  list(centre = vp, size = .tile_size(L, aes, vp, n))
+}
+
 # The data-unit extent of a raster's cells along one axis, from its distinct
 # cell centres `v`: half the (smallest) cell spacing past each end cell, as
 # `.emit_raster()` stretches the image.
@@ -26,12 +43,14 @@ NULL
 .emit_tile <- function(scene, L, scales) {
   n <- L$n
   paint <- .paint_fill(L)
-  xp <- rep_len(scales$x$map(L$values$x), n)
-  yp <- rep_len(scales$y$map(L$values$y), n)
+  tx <- .tile_native(L, "x", scales$x$map, n)
+  ty <- .tile_native(L, "y", scales$y$map, n)
+  xp <- tx$centre
+  yp <- ty$centre
   fo <- .fill_and_outline(L, scales, "grey20", n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
-  w <- .tile_size(L, "x", xp, n)
-  h <- .tile_size(L, "y", yp, n)
+  w <- tx$size
+  h <- ty$size
   sk <- .mark_sketch(L, scales)
 
   .emit_rect_groups(
