@@ -118,7 +118,9 @@ mark_hex(
 - bins:
 
   Number of bins per axis for `mark_bin2d()` / hex columns for
-  `mark_hex()`.
+  `mark_hex()`. `mark_bin2d()` lays its bins as ggplot2 4.0 does: of
+  width range / (`bins` - 1), aligned to 0, so there may be one bin
+  more.
 
 - bw:
 
@@ -161,6 +163,15 @@ legend.
 is mapped, as in ggplot2: a cell's `count` is the sum of its rows'
 weights (a missing weight counts as 0), and every cell with rows is
 drawn, even one whose weights sum to 0.
+
+On a transformed position scale
+([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+[`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+`scale_*_reverse()`, ...) `mark_bin2d()` and `mark_hex()` bin in
+transformed space, as ggplot2 does, so the cells are regular on the
+axis. The cells' centres (and the `mark_bin2d()` edges `xmin`, `xmax`,
+`ymin`, `ymax`) are in data units; their `width` and `height` are in
+transformed units.
 
 With its count fill turned off (`fill = NULL`), `mark_hex()` fills with
 ggplot2's `col_mix(ink, paper, 0.5)` (`"grey50"` on a light theme). On a

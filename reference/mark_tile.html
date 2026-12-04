@@ -191,7 +191,8 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 
 <dt id="arg-bins">bins<a class="anchor" aria-label="anchor" href="#arg-bins"></a></dt>
 <dd><p>Number of bins per axis for <code>mark_bin2d()</code> / hex columns for
-<code>mark_hex()</code>.</p></dd>
+<code>mark_hex()</code>. <code>mark_bin2d()</code> lays its bins as ggplot2 4.0 does: of width
+range / (<code>bins</code> - 1), aligned to 0, so there may be one bin more.</p></dd>
 
 
 <dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>
@@ -229,6 +230,12 @@ alone). A weight feeds the estimate only and draws no legend.</p>
 mapped, as in ggplot2: a cell's <code>count</code> is the sum of its rows' weights
 (a missing weight counts as 0), and every cell with rows is drawn, even
 one whose weights sum to 0.</p>
+<p>On a transformed position scale (<code><a href="scale_x_continuous.html">scale_x_log10()</a></code>, <code><a href="scale_x_continuous.html">scale_y_sqrt()</a></code>,
+<code>scale_*_reverse()</code>, ...) <code>mark_bin2d()</code> and <code>mark_hex()</code> bin in
+transformed space, as ggplot2 does, so the cells are regular on the axis.
+The cells' centres (and the <code>mark_bin2d()</code> edges <code>xmin</code>, <code>xmax</code>, <code>ymin</code>,
+<code>ymax</code>) are in data units; their <code>width</code> and <code>height</code> are in transformed
+units.</p>
 <p>With its count fill turned off (<code>fill = NULL</code>), <code>mark_hex()</code> fills with
 ggplot2's <code>col_mix(ink, paper, 0.5)</code> (<code>"grey50"</code> on a light theme). On a
 theme whose panel is that same grey, such as <code><a href="theme_gray.html">theme_dark()</a></code>, it uses
