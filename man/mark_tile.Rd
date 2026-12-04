@@ -84,7 +84,10 @@ accept it; text, raster, hex and datashade marks do not.}
 
 \item{bins}{Number of bins per axis for \code{mark_bin2d()} / hex columns for
 \code{mark_hex()}. \code{mark_bin2d()} lays its bins as ggplot2 4.0 does: of width
-range / (\code{bins} - 1), aligned to 0, so there may be one bin more.}
+range / (\code{bins} - 1), aligned to 0, so there may be one bin more. The
+range is each position scale's, as for \code{\link[=mark_histogram]{mark_histogram()}}: every layer's
+values on the axis, shared across fixed facets, or the scale's \code{limits}
+(rows outside them are left out).}
 
 \item{bw}{For \code{mark_density()}, the smoothing bandwidth, as in ggplot2: a
 positive number, or the name of a rule that picks it from each group's

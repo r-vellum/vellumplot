@@ -589,6 +589,7 @@ animate <- function(
     recursive = FALSE
   ))
   frozen <- .train_scales(base, pooled)
+  attr(frozen, "bin_range") <- .frozen_bin_range(base)
 
   # Each keyframe is its own compile, sharing `actx` and the overrun
   # collector.
@@ -1271,6 +1272,7 @@ animate <- function(
   bp <- pool$collect(.build_panels(base))
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   frozen <- .train_scales(base, pooled)
+  attr(frozen, "bin_range") <- .frozen_bin_range(base)
   # A data label's frame variables (VP-93) are filled in per frame too.
   scenes <- lapply(seq_along(cuts), function(i) {
     .ctx_anim_keyframe(

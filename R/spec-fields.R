@@ -215,6 +215,11 @@ spec_fields <- function(data, n_examples = 3L) {
       shown_oob <- shown_oob | (o$out & !o$gone)
     }
   }
+  # A bin stat removes the rows it would bin outside its scale's limits
+  # before binning, under the default `oob` too (`.bin_censored_rows()`).
+  binc <- .bin_censored_rows(plot, layer, ld)
+  flag(binc, "limits")
+  shown_oob <- shown_oob & !binc
   # Outside a discrete scale's limits: removed before the stat on the marks
   # that draw rows, as the compile does (`.censored_position_rows()`, VP-200),
   # and kept as a gap by a path (`.discrete_gap_rows()`, VP-209).
@@ -259,9 +264,10 @@ spec_fields <- function(data, n_examples = 3L) {
 
 # Per layer, the rows of its input data (`layer@data %||% plot@data`) that its
 # stat left out, collected by resolving every facet panel as the compile does
-# (`.resolve_panel()`: missing positions removed, then the stat) and mapping
-# each panel's `L$stat_dropped` back through its source rows. A panel that
-# cannot be resolved reports none here; the dry-run compile reports its error.
+# (`.resolve_panels()`: missing positions removed, then the stat, a bin stat
+# over the shared scale ranges) and mapping each panel's `L$stat_dropped`
+# back through its source rows. A panel that cannot be resolved reports none
+# here; the dry-run compile reports its error.
 .stat_dropped_rows <- function(plot, built = NULL) {
   out <- rep(list(integer(0)), length(plot@layers))
   panels <- if (!is.null(built)) {
@@ -270,12 +276,11 @@ spec_fields <- function(data, n_examples = 3L) {
     lapply(built$panels, function(p) p$resolved)
   } else {
     fa <- tryCatch(.facet_assign(plot), error = function(e) NULL)
-    lapply(fa$panels, function(p) {
-      tryCatch(
-        suppressWarnings(.resolve_panel(plot, p)),
-        error = function(e) NULL
-      )
-    })
+    if (is.null(fa)) {
+      list()
+    } else {
+      suppressWarnings(.resolve_panels(plot, fa, safe = TRUE))
+    }
   }
   for (res in panels) {
     for (i in seq_along(res)) {

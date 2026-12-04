@@ -1359,7 +1359,16 @@ mark_donut <- function(
 #' @param ... Encodings (tidy-eval), e.g. `x`, `y`, `color`/`fill`.
 #' @param bins Number of histogram bins (default 30), used when neither
 #'   `binwidth` nor `breaks` is given. As in ggplot2, the outer bins are centred
-#'   on the smallest and largest values unless `boundary` or `center` is set.
+#'   on the ends of the binned axis's range unless `boundary` or `center` is
+#'   set.
+#'
+#'   That range, which `binwidth` bins cover too, is the position scale's, as
+#'   in ggplot2: the smallest and largest values of every layer on that axis
+#'   (a rule's intercept included), over every facet panel unless the facet
+#'   frees the axis, or the scale's `limits`. Rows outside the limits are
+#'   left out with a "Removed n rows" warning, as ggplot2 censors them;
+#'   `oob = "squish"` bins them at the limits instead, and `oob = "keep"`
+#'   keeps them.
 #' @param binwidth Width of each bin, overriding `bins`.
 #' @param breaks A numeric vector of bin edges, overriding `bins` and
 #'   `binwidth`. Bins may have different widths; values outside the edges are
@@ -2415,7 +2424,10 @@ mark_text_path <- function(
 #'   the end tiles are not clipped.
 #' @param bins Number of bins per axis for `mark_bin2d()` / hex columns for
 #'   `mark_hex()`. `mark_bin2d()` lays its bins as ggplot2 4.0 does: of width
-#'   range / (`bins` - 1), aligned to 0, so there may be one bin more.
+#'   range / (`bins` - 1), aligned to 0, so there may be one bin more. The
+#'   range is each position scale's, as for [mark_histogram()]: every layer's
+#'   values on the axis, shared across fixed facets, or the scale's `limits`
+#'   (rows outside them are left out).
 #' @param bw For `mark_density()`, the smoothing bandwidth, as in ggplot2: a
 #'   positive number, or the name of a rule that picks it from each group's
 #'   values: `"nrd0"` (default, [stats::bw.nrd0()]), `"nrd"`, `"ucv"`,

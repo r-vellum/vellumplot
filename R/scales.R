@@ -784,7 +784,7 @@ scale_y_reverse <- function(plot, ...) {
 # counts its input rows the same way, as `spec_diagnose()` does (VP-186); the
 # rows its stat leaves out itself (a non-finite value, which it warns about,
 # or a group too small to summarise) are taken out again after the stat
-# (`.resolve_panel()`), so no row counts in two warnings.
+# (`.resolve_panels()`), so no row counts in two warnings.
 .unshown_position_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)

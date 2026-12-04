@@ -46,7 +46,7 @@ NULL
 #   `PROVENANCE:` to see where this is done.
 #
 #   Emitters index the *resolved layer* (the panel's subset, after the stat).
-#   `.resolve_panel()` records the layer's source (`.layer_source()`): which table
+#   `.resolve_panels()` records the layer's source (`.layer_source()`): which table
 #   it reads and the panel subset's row indices into it. `.provenance_record()`
 #   maps the emitter's indices through that, so a key always names a row of the
 #   whole source table -- correct under facets and for a layer's own `data =`.
@@ -144,7 +144,7 @@ NULL
 # subset's indices, so a facet panel or an NA-dropping emitter keys the original
 # rows; an aggregated layer (a stat, a layout mark) has no per-row mapping and
 # keys the whole panel subset. Without a recorded source (a layer resolved
-# outside `.resolve_panel`), the local indices pass through unchanged.
+# outside `.resolve_panels()`), the local indices pass through unchanged.
 .source_rows <- function(rows, src) {
   if (is.null(src)) {
     return(rows)
