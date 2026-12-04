@@ -409,3 +409,99 @@ test_that("rich scale names and guide titles get the rich-label message (VP-180)
     bc |> guides(colour = guide_legend(title = "T"))
   ))
 })
+
+# --- pattern fills (VP-261) -------------------------------------------------
+
+test_that("a pattern fill serializes as its recipe and renders identically (VP-261)", {
+  skip_if_not_installed("jsonlite")
+  bars <- function(pat) vplot(mtcars) |> mark_bar(x = factor(cyl), fill = pat)
+  # the gallery's spec-as-data scene
+  p <- bars(pattern_stripe())
+  s <- as_spec(p)
+  expect_identical(
+    s$layers[[1]]$params$fill,
+    list(
+      .pattern = list(
+        type = "stripe",
+        color = "grey20",
+        angle = 45,
+        spacing = 4,
+        linewidth = 1,
+        units = "mm"
+      )
+    )
+  )
+  pats <- list(
+    stripe = pattern_stripe(angle = 90, spacing = 3, color = "navy"),
+    crosshatch = pattern_crosshatch(angle = 135, bg = "white"),
+    grid = pattern_grid(linewidth = 0.5),
+    dot = pattern_dot(size = 2L),
+    checker = pattern_checker(size = 2, units = "pt")
+  )
+  for (nm in names(pats)) {
+    q <- bars(pats[[nm]])
+    q2 <- spec_from_json(spec_to_json(q))
+    expect_identical(
+      vellum::scene_svg(as_vellum_scene(q2)),
+      vellum::scene_svg(as_vellum_scene(q)),
+      label = nm
+    )
+    expect_identical(
+      plot_manifest(q2)$spec_hash,
+      plot_manifest(q)$spec_hash,
+      label = nm
+    )
+  }
+})
+
+test_that("a scale_pattern() of pattern objects round-trips (VP-261)", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n, pattern = g) |>
+    scale_pattern(values = list(pattern_stripe(), pattern_hatch(angle = 30)))
+  p2 <- spec_from_json(spec_to_json(p))
+  expect_identical(
+    vellum::scene_svg(as_vellum_scene(p2)),
+    vellum::scene_svg(as_vellum_scene(p))
+  )
+})
+
+test_that("a hand-built or edited pattern is still refused, by slot (VP-261)", {
+  raw <- vellum::vl_pattern(list(vellum::rect_grob()), width = 2, height = 2)
+  expect_error(
+    as_spec(vplot(mtcars) |> mark_bar(x = factor(cyl), fill = raw)),
+    "params\\$fill",
+    class = "vellumplot_unserializable"
+  )
+  edited <- pattern_stripe()
+  edited$width <- 9
+  expect_error(
+    as_spec(vplot(mtcars) |> mark_bar(x = factor(cyl), fill = edited)),
+    class = "vellumplot_unserializable"
+  )
+})
+
+test_that("the schema takes a pattern fill; Vega-Lite drops it with a note (VP-261)", {
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  p <- vplot(mtcars) |>
+    mark_bar(x = factor(cyl), fill = pattern_crosshatch(bg = "white"))
+  expect_true(v(spec_to_json(p)))
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  q <- vplot(d) |>
+    mark_bar(x = g, y = n, pattern = g) |>
+    scale_pattern(values = list(pattern_stripe(), pattern_dot()))
+  expect_true(v(spec_to_json(q)))
+  expect_false(v(
+    '{"version": "1", "layers": [{"mark": "bar", "params": {"fill": {".pattern": {"type": "zigzag"}}}}]}'
+  ))
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(mtcars) |> mark_bar(x = cyl, fill = pattern_stripe())
+    ),
+    "pattern fill"
+  )
+  expect_null(vl$encoding$color)
+})

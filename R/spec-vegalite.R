@@ -293,6 +293,21 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# The axis a serialised bin layer bins along: y for a horizontal histogram or
+# frequency polygon (an explicit `orientation = "y"`, or a `y` with no data
+# `x`, as `.bar_orient()` infers it), else x.
+.vl_bin_axis <- function(L) {
+  o <- L$stat_params$orientation
+  if (length(o) == 1L && !is.na(o)) {
+    return(o)
+  }
+  # an `after_stat()` channel (`x = after_stat(density)`) is a stat output,
+  # not a binned input
+  data_enc <- Filter(function(e) !isTRUE(e$after_stat), L$encoding)
+  enc <- names(data_enc)
+  if ("y" %in% enc && !"x" %in% enc) "y" else "x"
+}
+
 #' Convert between a vellumplot spec and a Vega-Lite specification
 #'
 #' `spec_to_vegalite()` translates a [PlotSpec] into a
@@ -337,21 +352,6 @@ NULL
 #' vl <- spec_to_vegalite(p)
 #' vl$mark
 #' @export
-# The axis a serialised bin layer bins along: y for a horizontal histogram or
-# frequency polygon (an explicit `orientation = "y"`, or a `y` with no data
-# `x`, as `.bar_orient()` infers it), else x.
-.vl_bin_axis <- function(L) {
-  o <- L$stat_params$orientation
-  if (length(o) == 1L && !is.na(o)) {
-    return(o)
-  }
-  # an `after_stat()` channel (`x = after_stat(density)`) is a stat output,
-  # not a binned input
-  data_enc <- Filter(function(e) !isTRUE(e$after_stat), L$encoding)
-  enc <- names(data_enc)
-  if ("y" %in% enc && !"x" %in% enc) "y" else "x"
-}
-
 spec_to_vegalite <- function(plot, json = FALSE) {
   notes <- new.env(parent = emptyenv())
   notes$dropped <- character(0)
@@ -460,6 +460,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     for (p in names(L$params)) {
       vlc <- .vl_get(.VL_CHANNEL, p)
+      # Vega-Lite has no pattern fill: report it rather than write the recipe
+      # as a colour value (VP-261)
+      if (.is_pattern_ir(L$params[[p]])) {
+        .vl_note(notes, paste0("pattern ", p))
+        next
+      }
       if (!is.null(vlc) && is.null(enc[[vlc]])) {
         enc[[vlc]] <- list(value = L$params[[p]])
       }

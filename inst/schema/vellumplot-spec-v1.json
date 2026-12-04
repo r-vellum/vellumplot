@@ -84,7 +84,15 @@
         },
         "params": {
           "type": "object",
-          "description": "Constant (unmapped) aesthetics, e.g. {\"color\": \"steelblue\", \"size\": 3}."
+          "description": "Constant (unmapped) aesthetics, e.g. {\"color\": \"steelblue\", \"size\": 3}. A pattern fill is a pattern record, e.g. {\"fill\": {\".pattern\": {\"type\": \"stripe\", \"angle\": 45}}}.",
+          "properties": {
+            "fill": {
+              "anyOf": [
+                { "type": ["string", "number", "array", "null"] },
+                { "$ref": "#/$defs/pattern" }
+              ]
+            }
+          }
         },
         "stat": {
           "type": "string",
@@ -127,6 +135,29 @@
         "decay": { "type": "number" }
       }
     },
+    "pattern": {
+      "type": "object",
+      "description": "A pattern fill, as the vellumplot constructor that builds it (pattern_stripe(), pattern_crosshatch(), pattern_grid(), pattern_dot(), pattern_checker(), pattern_hatch()) and its arguments; an omitted argument takes the constructor's default.",
+      "required": [".pattern"],
+      "additionalProperties": false,
+      "properties": {
+        ".pattern": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["stripe", "crosshatch", "grid", "dot", "checker", "hatch"] },
+            "color": { "type": "string" },
+            "bg": { "type": ["string", "null"], "description": "Background behind the motif; omitted or null for a transparent tile." },
+            "angle": { "type": "number" },
+            "spacing": { "type": "number" },
+            "linewidth": { "type": "number" },
+            "size": { "type": "number" },
+            "units": { "enum": ["mm", "in", "pt", "npc", "native"] }
+          }
+        }
+      }
+    },
     "scale": {
       "type": "object",
       "required": ["aesthetic", "type"],
@@ -134,7 +165,13 @@
         "aesthetic": { "enum": ["x", "y", "color", "fill", "size", "shape", "alpha", "linetype", "linewidth", "pattern"] },
         "type": { "enum": ["continuous", "discrete", "binned", "area", "identity"] },
         "domain": { "type": "array", "description": "Limits." },
-        "palette": { "description": "A colour/shape vector, or a palette-name string." },
+        "palette": {
+          "description": "A colour/shape vector, a palette-name string, or (a pattern scale) an array of pattern records.",
+          "anyOf": [
+            { "type": ["string", "array"], "items": { "not": { "type": "object" } } },
+            { "type": "array", "items": { "$ref": "#/$defs/pattern" } }
+          ]
+        },
         "name": { "type": "string" },
         "trans": { "type": "string", "description": "A transform *name*, e.g. log10, sqrt, reverse." },
         "range": { "type": "array" },

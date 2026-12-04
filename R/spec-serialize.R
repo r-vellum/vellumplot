@@ -13,10 +13,11 @@ NULL
 #   * The IR is a *serializable subset* of the full spec. Encoding-level state
 #     (layers, encodings, params, stats, scales, coord, facet, labels, page size)
 #     round-trips exactly. Styling and opaque state that a JSON document cannot
-#     faithfully carry (custom transform functions, paint/pattern objects, sketch
-#     geometry, secondary-axis closures, sf CRS objects) is REFUSED with a classed
-#     `vellumplot_unserializable` error naming the exact slot -- never silently
-#     dropped. The one documented exception is theme element customisation, which
+#     faithfully carry (custom transform functions, gradient paints, hand-built
+#     patterns, sketch geometry, secondary-axis closures, sf CRS objects) is
+#     REFUSED with a classed `vellumplot_unserializable` error naming the exact
+#     slot -- never silently dropped. A constructor-built pattern fill is
+#     written as its recipe (`.pattern_to_ir()`). The one documented exception is theme element customisation, which
 #     is styling orthogonal to the data spec: it is dropped with a warning and the
 #     preset name is kept (see `.theme_to_ir`).
 #   * Channels hold rlang quosures. The IR stores the *expression text* (via
@@ -205,17 +206,87 @@ NULL
   do.call(ctor, args)
 }
 
+# --- pattern fills ----------------------------------------------------------
+
+# The pattern constructors a spec can name, by the recipe `type` they record
+# (`.with_recipe()` in pattern.R).
+.PATTERN_CTORS <- list(
+  stripe = function(...) pattern_stripe(...),
+  crosshatch = function(...) pattern_crosshatch(...),
+  grid = function(...) pattern_grid(...),
+  dot = function(...) pattern_dot(...),
+  checker = function(...) pattern_checker(...),
+  hatch = function(...) pattern_hatch(...)
+)
+
+.is_pattern <- function(x) inherits(x, c("vellum_pattern", "vellum_hatch"))
+
+# A pattern fill -> its IR record `{".pattern": {"type": ..., <arguments>}}`:
+# the constructor and arguments that built it (VP-261), a transparent `bg`
+# (NA) left out. Only a pattern a vellumplot constructor built, and that
+# rebuilds identically from its recipe, is written; one built with
+# `vellum::vl_pattern()` or edited afterwards is refused, never approximated.
+.pattern_to_ir <- function(pat, slot) {
+  rec <- attr(pat, "vellumplot_pattern", exact = TRUE)
+  if (!is.null(rec) && !is.null(.PATTERN_CTORS[[rec$type %||% ""]])) {
+    # rebuilt from the recipe as recorded (an integer `size = 2L` stays one)
+    if (identical(.pattern_from_ir(rec, widen = FALSE), pat)) {
+      if (length(rec$bg) == 1L && is.na(rec$bg)) {
+        rec$bg <- NULL
+      }
+      # written as the doubles a JSON round trip gives back, so the spec (and
+      # its hash) is the same before and after one
+      rec <- lapply(rec, function(v) if (is.integer(v)) as.double(v) else v)
+      return(list(`.pattern` = rec))
+    }
+  }
+  .unserializable(
+    slot,
+    paste(
+      "only a pattern built by a vellumplot constructor (pattern_stripe(),",
+      "pattern_crosshatch(), pattern_grid(), pattern_dot(), pattern_checker(),",
+      "pattern_hatch()) and left unchanged is serializable."
+    )
+  )
+}
+
+# The inverse: a recipe (the `.pattern` record) -> the pattern, rebuilt by its
+# constructor. JSON has no integer type, so a whole number read back as an
+# integer is widened to the double the constructors take (`widen`).
+.pattern_from_ir <- function(rec, widen = TRUE) {
+  ctor <- .PATTERN_CTORS[[rec$type %||% ""]]
+  if (is.null(ctor)) {
+    cli::cli_abort(
+      "Unknown pattern type {.val {rec$type}} in the spec.",
+      call = NULL
+    )
+  }
+  args <- rec[setdiff(names(rec), "type")]
+  for (nm in names(args)) {
+    if (widen && is.integer(args[[nm]])) {
+      args[[nm]] <- as.double(args[[nm]])
+    }
+  }
+  do.call(ctor, args)
+}
+
+# Is `v` a pattern's IR record?
+.is_pattern_ir <- function(v) is.list(v) && !is.null(v[[".pattern"]])
+
 # --- params / stat_params ---------------------------------------------------
 
 # Constant aesthetics and stat params are eagerly-evaluated values. Plain values
-# pass through; a formula is captured as text (round-trips via as.formula); an
-# opaque object (paint/pattern/function) is refused.
+# pass through; a formula is captured as text (round-trips via as.formula); a
+# pattern fill as its constructor recipe (`.pattern_to_ir()`); any other
+# opaque object (paint/function) is refused.
 .values_to_ir <- function(vals, slot) {
   out <- list()
   for (nm in names(vals)) {
     v <- vals[[nm]]
     if (inherits(v, "formula")) {
       out[[nm]] <- list(`.formula` = paste(deparse(v), collapse = " "))
+    } else if (.is_pattern(v)) {
+      out[[nm]] <- .pattern_to_ir(v, paste0(slot, "$", nm))
     } else if (is.integer(v)) {
       # JSON has no integer type, so `jsonlite` widens an integer to double on
       # read (changing `typeof`, the spec hash, and any `is.integer()`-sensitive
@@ -229,7 +300,7 @@ NULL
         paste0(
           "a ",
           class(v)[1],
-          " value is not serializable (paint/pattern/function/opaque object)."
+          " value is not serializable (paint/function/opaque object)."
         )
       )
     }
@@ -243,6 +314,8 @@ NULL
     v <- ir[[nm]]
     if (is.list(v) && !is.null(v[[".formula"]])) {
       out[[nm]] <- stats::as.formula(v[[".formula"]], env = globalenv())
+    } else if (.is_pattern_ir(v)) {
+      out[[nm]] <- .pattern_from_ir(v[[".pattern"]])
     } else if (is.list(v) && !is.null(v[[".integer"]])) {
       out[[nm]] <- as.integer(v[[".integer"]])
     } else if (is.integer(v)) {
@@ -393,6 +466,21 @@ NULL
     if (is.null(v)) {
       next
     }
+    # scale_pattern(values = list(pattern_stripe(), ...)): each pattern as its
+    # recipe (VP-261)
+    if (
+      slot == "palette" &&
+        is.list(v) &&
+        length(v) &&
+        all(vapply(v, .is_pattern, NA))
+    ) {
+      out[[slot]] <- lapply(
+        v,
+        .pattern_to_ir,
+        slot = paste0("scale(", s@aesthetic, ")$palette")
+      )
+      next
+    }
     if (!.is_plain(v)) {
       hint <- if (.has_rich_label(v)) {
         # a rich name, guide title or break label: the message labs() gets
@@ -414,6 +502,10 @@ NULL
 
 .scale_from_ir <- function(rec) {
   args <- rec[intersect(names(rec), c("aesthetic", "type", .SCALE_SLOTS))]
+  pal <- args$palette
+  if (is.list(pal) && length(pal) && all(vapply(pal, .is_pattern_ir, NA))) {
+    args$palette <- lapply(pal, function(p) .pattern_from_ir(p[[".pattern"]]))
+  }
   # JSON has no integer/double distinction: `n` is a class count, but every
   # other numeric slot (limits, breaks, range, expand, midpoint) is a double
   # that `jsonlite` reads back as integer when it holds whole numbers.
@@ -788,10 +880,14 @@ NULL
 #' @details
 #' The spec is a **subset** of the full grammar — the encoding-level state that a
 #' portable document can carry faithfully. State that a JSON document cannot
-#' represent (custom transform *functions*, paint/pattern fills, hand-drawn
-#' [sketch()] geometry, secondary axes, `sf` CRS objects, per-layer data) is
-#' **refused** with a classed `vellumplot_unserializable` error naming the exact
-#' slot — it is never silently dropped. The single exception is theme element
+#' represent (custom transform *functions*, gradient paints, a pattern built
+#' with [vellum::vl_pattern()] directly, hand-drawn [sketch()] geometry,
+#' secondary axes, `sf` CRS objects, per-layer data) is **refused** with a
+#' classed `vellumplot_unserializable` error naming the exact slot — it is never
+#' silently dropped. A pattern fill from one of the [patterns] constructors or
+#' [pattern_hatch()] (a constant `fill`, or a [scale_pattern()] value) is
+#' written as its constructor and arguments, `{".pattern": {"type": "stripe",
+#' "angle": 45, ...}}`, and rebuilt from them. The single exception is theme element
 #' customisation, which is styling orthogonal to the data spec: the theme
 #' *preset* name and its scalar settings round-trip, but custom `element_*()`
 #' overrides are dropped with a warning.

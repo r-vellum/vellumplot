@@ -1509,13 +1509,26 @@ NULL
     # `oob` acts on values past the outer boundaries; by default they squish
     # onto the outer classes.
     oob <- .oob_fun(scalespec) %||% scales::oob_squish
-    map <- function(x) {
+    # The class of each value (NA for a missing or censored one): `map` paints
+    # it, and `class_label()` names it for `.legend_membership()` (VP-255), so
+    # a mark's legend key and its colour cannot disagree on a boundary value.
+    class_of <- function(x) {
       x <- oob(as.numeric(x), range = range(brks))
-      out <- cols[.class_index(x, brks, right)]
-      out[!is.finite(x)] <- na_value
+      i <- .class_index(x, brks, right)
+      i[!is.finite(x)] <- NA_integer_
+      i
+    }
+    map <- function(x) {
+      i <- class_of(x)
+      out <- cols[i]
+      out[is.na(i)] <- na_value
       out
     }
     bl <- .binned_scale_labels(scalespec, brks, aes, right, user_breaks)
+    # The class labels in class order, kept in the closure: a reversed legend
+    # reverses the scale's `levels`, not this.
+    class_keys <- bl$labels
+    class_label <- function(x) class_keys[class_of(x)]
     trained_scale(
       aes,
       "binned",
@@ -1528,6 +1541,7 @@ NULL
       bin_shown = bl$bin_shown,
       show_limits = bl$show_limits,
       colors = cols,
+      class_label = class_label,
       na = has_na,
       na_value = na_value,
       key_glyph = key_glyph
@@ -2829,9 +2843,9 @@ NULL
   if (is.null(ka)) sc else .scale_set(sc, key_alpha = ka)
 }
 
-# The namespace of a discrete fill legend's interactive series keys
+# The namespace of a discrete (or binned) fill legend's interactive series keys
 # ("<aes>:<level>", see `.legend_series_key()`): "color", as when colour and
-# fill shared one scale, unless a separate discrete colour legend -- one that
+# fill shared one scale, unless a separate discrete or binned colour legend -- one that
 # does not merge with it (another title or other keys) -- would claim the same
 # keys, when the fill keys read "fill:<level>".
 .fill_series_aes <- function(scales) {
@@ -2839,8 +2853,8 @@ NULL
   fs <- scales$fill
   apart <- !is.null(cs) &&
     !is.null(fs) &&
-    identical(cs$type, "discrete") &&
-    identical(fs$type, "discrete") &&
+    cs$type %in% c("discrete", "binned") &&
+    fs$type %in% c("discrete", "binned") &&
     !(identical(cs$name, fs$name) &&
       identical(cs$levels, fs$levels) &&
       identical(cs$labels, fs$labels))

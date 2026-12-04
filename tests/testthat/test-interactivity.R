@@ -315,6 +315,135 @@ test_that("merged colour+shape legend swatches carry the colour series key (H32)
   expect_true("color:6" %in% el$meta[[i]][["legend"]])
 })
 
+# ---- binned colour legends (VP-255) ------------------------------------------
+
+binned_df <- data.frame(
+  wt = mtcars$wt,
+  mpg = mtcars$mpg,
+  hp = mtcars$hp,
+  cyl = factor(mtcars$cyl),
+  model = rownames(mtcars)
+)
+binned_df$hp[3] <- NA
+legend_of <- function(meta) {
+  vapply(meta, function(m) m[["legend"]] %||% NA_character_, "")
+}
+legend_for_of <- function(meta) {
+  vapply(meta, function(m) m[["legend_for"]] %||% NA_character_, "")
+}
+
+# Every data mark joins exactly one swatch key, and the swatch it joins is
+# painted in the mark's own colour.
+expect_binned_membership <- function(p, n = nrow(binned_df)) {
+  el <- model_of(p)$elements
+  sw <- el[!is.na(el$key) & startsWith(el$key, "legend:"), ]
+  pts <- data_points_of(p)
+  expect_equal(nrow(pts), n)
+  lg <- legend_of(pts$meta)
+  lf <- legend_for_of(sw$meta)
+  expect_false(anyNA(lg))
+  expect_true(all(lg %in% lf))
+  invisible(list(points = pts, legend = lg, swatches = sw, legend_for = lf))
+}
+
+test_that("binned colour marks carry their class's legend key (VP-255)", {
+  p <- vplot(binned_df) |>
+    mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
+    scale_color_binned()
+  r <- expect_binned_membership(p)
+  key <- function(m) r$legend[match(m, r$points$key)]
+  expect_identical(key("Mazda RX4"), "color:(100, 150]") # hp 110
+  expect_identical(key("Merc 240D"), "color:\u2264 100") # hp 62
+  expect_identical(key("Maserati Bora"), "color:> 300") # hp 335
+  expect_identical(key("Datsun 710"), "color:NA") # the missing value
+  # the classes the marks fall in are the ones they are painted in: as many
+  # marks per key as ggplot2 bins into each class (findInterval, right-closed)
+  hp <- binned_df$hp[!is.na(binned_df$hp)]
+  cls <- cut(hp, c(-Inf, 100, 150, 200, 250, 300, Inf))
+  expect_equal(
+    unname(as.vector(table(r$legend)[c(
+      "color:\u2264 100",
+      "color:(100, 150]",
+      "color:(150, 200]",
+      "color:(200, 250]",
+      "color:(250, 300]",
+      "color:> 300"
+    )])),
+    unname(as.vector(table(cls)))
+  )
+})
+
+test_that("binned membership follows a reversed legend and show.limits (VP-255)", {
+  base <- vplot(binned_df) |>
+    mark_point(x = wt, y = mpg, color = hp, data_id = model)
+  ref <- expect_binned_membership(base |> scale_color_binned())
+  rev_legend <- expect_binned_membership(
+    base |>
+      scale_color_binned() |>
+      guides(color = guide_legend(reverse = TRUE))
+  )
+  # reversing the keys leaves every mark in its class
+  expect_identical(rev_legend$legend, ref$legend)
+  # (the NA key stays last)
+  classes <- function(x) setdiff(x, "color:NA")
+  expect_identical(rev(classes(rev_legend$legend_for)), classes(ref$legend_for))
+  # guide_bins(reverse =, show.limits =): same keys, no NA key
+  bins <- vplot(binned_df[!is.na(binned_df$hp), ]) |>
+    mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
+    scale_color_binned() |>
+    guides(color = guide_bins(reverse = TRUE, show.limits = TRUE))
+  expect_binned_membership(bins, n = nrow(binned_df) - 1L)
+  # the scale's show.limits closes the outer classes: "[50, 100]", "(300, 350]"
+  lim <- expect_binned_membership(
+    base |> scale_color_binned(show.limits = TRUE)
+  )
+  expect_true("color:[50, 100]" %in% lim$legend)
+  expect_true("color:(300, 350]" %in% lim$legend)
+  expect_false(any(grepl("\u2264|>", lim$legend)))
+})
+
+test_that("a stepped colour bar's segments are keyed swatches (VP-255)", {
+  for (pos in c("right", "bottom")) {
+    for (rev in c(FALSE, TRUE)) {
+      p <- vplot(binned_df) |>
+        mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
+        scale_color_binned() |>
+        guides(color = guide_coloursteps(reverse = rev)) |>
+        theme(legend.position = pos)
+      r <- expect_binned_membership(p)
+      # six class segments and the NA key, each joining its marks
+      expect_equal(nrow(r$swatches), 7L)
+      expect_setequal(r$legend_for, unique(c(r$legend, "color:NA")))
+    }
+  }
+})
+
+test_that("a binned fill beside a discrete colour legend keys fill:<class> (VP-255)", {
+  p <- vplot(binned_df) |>
+    mark_point(
+      x = wt,
+      y = mpg,
+      fill = hp,
+      color = cyl,
+      shape = 21,
+      data_id = model
+    ) |>
+    scale_fill_binned()
+  pts <- data_points_of(p)
+  i <- match("Mazda RX4", pts$key)
+  expect_setequal(pts$meta[[i]][["legend"]], c("color:6", "fill:(100, 150]"))
+  sw <- swatches_of(p)
+  expect_true("fill:(100, 150]" %in% legend_for_of(sw$meta))
+})
+
+test_that("binned membership is inert on a static plot (VP-255)", {
+  p <- vplot(binned_df) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    scale_color_binned()
+  expect_no_match(svg_of(p), "legend:")
+  expect_true(all(is.na(legend_of(points_of(p)$meta))))
+})
+
 # ---- keyed statistical marks (errorbar / linerange / boxplot) ---------------
 
 ebar <- data.frame(
