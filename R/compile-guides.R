@@ -2631,6 +2631,8 @@ NULL
     g$kind,
     # a fill legend beside a separate colour legend keys "fill:<level>"
     color_discrete = ,
+    # a stepped bar's segments are a binned scale's classes (VP-255)
+    color_steps = ,
     color_bivariate = g$sc$series_aes %||% "color",
     shape = "shape",
     # A merged legend over a discrete colour or shape scale joins that series
@@ -2668,6 +2670,15 @@ NULL
   swatch@keys <- paste0("legend:", key)
   swatch@meta <- list(list(legend_for = key, tooltip = .label_text(label)))
   swatch
+}
+
+# Tag segment `i` of a stepped colour bar (class `i` of the binned scale, in
+# the order of its `levels`; `n + 1` the NA key) as that class's legend swatch,
+# so a host drives the series from the bar as from a keyed binned legend.
+.tag_steps_segment <- function(grob, g, i, rt) {
+  levs <- g$sc$levels
+  label <- if (i <= length(levs)) levs[[i]] else .na_label(g$sc)
+  .tag_legend_swatch(grob, g, i, label, rt[[".interactive"]])
 }
 
 # Draw legend key `i` of guide `g` into the current viewport, tagging each of
@@ -2951,16 +2962,21 @@ NULL
   for (i in seq_len(n)) {
     scene <- vellum::draw(
       scene,
-      vellum::rect_grob(
-        x = vellum::vl_unit(x0 + bw / 2, "mm"),
-        y = vellum::vl_unit((i - 0.5) / n, "npc"),
-        width = vellum::vl_unit(bw, "mm"),
-        height = vellum::vl_unit(1 / n, "npc"),
-        gp = vellum::vl_gpar(
-          fill = cols[i],
-          col = .geom_paint("grey50", "neutral"),
-          lwd = 0.5
-        )
+      .tag_steps_segment(
+        vellum::rect_grob(
+          x = vellum::vl_unit(x0 + bw / 2, "mm"),
+          y = vellum::vl_unit((i - 0.5) / n, "npc"),
+          width = vellum::vl_unit(bw, "mm"),
+          height = vellum::vl_unit(1 / n, "npc"),
+          gp = vellum::vl_gpar(
+            fill = cols[i],
+            col = .geom_paint("grey50", "neutral"),
+            lwd = 0.5
+          )
+        ),
+        g,
+        if (revb) n + 1L - i else i,
+        rt
       )
     )
   }
@@ -3006,12 +3022,17 @@ NULL
     )
     scene <- vellum::draw(
       scene,
-      vellum::rect_grob(
-        x = vellum::vl_unit(x0 + bw / 2, "mm"),
-        y = vellum::vl_unit(0.5, "npc"),
-        width = vellum::vl_unit(m$key, "mm"),
-        height = vellum::vl_unit(m$key, "mm"),
-        gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
+      .tag_steps_segment(
+        vellum::rect_grob(
+          x = vellum::vl_unit(x0 + bw / 2, "mm"),
+          y = vellum::vl_unit(0.5, "npc"),
+          width = vellum::vl_unit(m$key, "mm"),
+          height = vellum::vl_unit(m$key, "mm"),
+          gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
+        ),
+        g,
+        n + 1L,
+        rt
       )
     )
     scene <- vellum::draw(
@@ -3380,16 +3401,21 @@ NULL
   for (i in seq_len(n)) {
     scene <- vellum::draw(
       scene,
-      vellum::rect_grob(
-        x = vellum::vl_unit((i - 0.5) / n, "npc"),
-        y = vellum::vl_unit(0.5, "npc"),
-        width = vellum::vl_unit(1 / n, "npc"),
-        height = vellum::vl_unit(1, "npc"),
-        gp = vellum::vl_gpar(
-          fill = cols[i],
-          col = .geom_paint("grey50", "neutral"),
-          lwd = 0.5
-        )
+      .tag_steps_segment(
+        vellum::rect_grob(
+          x = vellum::vl_unit((i - 0.5) / n, "npc"),
+          y = vellum::vl_unit(0.5, "npc"),
+          width = vellum::vl_unit(1 / n, "npc"),
+          height = vellum::vl_unit(1, "npc"),
+          gp = vellum::vl_gpar(
+            fill = cols[i],
+            col = .geom_paint("grey50", "neutral"),
+            lwd = 0.5
+          )
+        ),
+        g,
+        if (revb) n + 1L - i else i,
+        rt
       )
     )
     if (ticks_on && i < n) {
@@ -3428,12 +3454,17 @@ NULL
     scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 4))
     scene <- vellum::draw(
       scene,
-      vellum::rect_grob(
-        x = cx,
-        y = vellum::vl_unit(0.5, "npc"),
-        width = vellum::vl_unit(m$key, "mm"),
-        height = vellum::vl_unit(m$key, "mm"),
-        gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
+      .tag_steps_segment(
+        vellum::rect_grob(
+          x = cx,
+          y = vellum::vl_unit(0.5, "npc"),
+          width = vellum::vl_unit(m$key, "mm"),
+          height = vellum::vl_unit(m$key, "mm"),
+          gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
+        ),
+        g,
+        n + 1L,
+        rt
       )
     )
     scene <- vellum::pop(scene)

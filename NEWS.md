@@ -2,6 +2,10 @@
 
 ## Breaking changes
 
+* `plot_manifest()`'s `spec_hash` for a plot with a pattern fill now hashes
+  the whole spec, since the spec can carry the pattern (VP-261); it used to
+  hash only the layers' marks, aesthetics and stats.
+
 * `mark_bin2d()` and `mark_hex()` on a transformed position scale
   (`scale_x_log10()`, `scale_y_sqrt()`, a `trans`, or `scale_*_reverse()`)
   now bin in transformed space, as ggplot2 does, so their cells are regular
@@ -351,6 +355,34 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* On an interactive plot, the marks of a binned colour or fill scale
+  (`scale_color_binned()`, `scale_*_steps()`, `scale_*_fermenter()`) now
+  carry the legend key of the class they are painted in, so hovering,
+  hiding or isolating a binned legend key in vellumwidget reaches its
+  marks; before, the keys were tagged but no mark joined them. A mark is
+  binned by the scale's own boundaries, so it joins the key of its colour
+  under `reverse = TRUE`, `show.limits` and the open-ended "≤ 100" /
+  "> 300" labels alike. A missing value joins the NA key where the legend
+  draws one; a value with no class and no NA key to join (censored by
+  `oob = "censor"`, or under `guide_bins()`) is left out of the series. The
+  segments of a `guide_coloursteps()` bar are keyed the same way. A binned
+  fill legend beside a separate colour legend keys its own series
+  (`fill:<class>`), as a discrete one does, and a discrete fill legend
+  beside a binned colour legend now keys `fill:<level>` where it keyed
+  `color:<level>` (VP-255, #26).
+
+* `as_spec()` and `spec_to_json()` now write a pattern fill from
+  `pattern_stripe()`, `pattern_crosshatch()`, `pattern_grid()`,
+  `pattern_dot()`, `pattern_checker()` or `pattern_hatch()`, as a constant
+  `fill` or in `scale_pattern(values =)`, as its constructor and arguments
+  (`{".pattern": {"type": "stripe", "angle": 45, ...}}`), and
+  `from_spec()` rebuilds the same pattern, so the plot renders identically
+  after a round trip. They used to stop with "Cannot serialize
+  params$fill". A pattern built with `vellum::vl_pattern()` directly, or
+  edited after it was built, is still refused, naming its slot. The JSON
+  Schema describes the pattern record, and `spec_to_vegalite()` leaves a
+  pattern fill out with its "dropped" note (VP-261).
 
 * Text, labels and points with `position = "stack"`, `"fill"`, `"dodge"` or
   `"dodge2"` along a discrete `y` with a numeric `x` now stack along x and

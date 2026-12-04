@@ -749,16 +749,34 @@ NULL
 # row) for several, or NULL when the layer maps no discrete legend
 # aesthetic. Matches the `legend_for` a discrete legend swatch carries. A fill
 # key reads "color:<value>" unless the fill legend stands beside a separate
-# colour legend (`.fill_series_aes()`).
+# colour legend (`.fill_series_aes()`). A binned colour/fill scale keys each
+# row by its class's label, "<aes>:<interval>", binned by the scale's own
+# `class_label()` (the classes `map` paints), so it matches the binned legend's
+# swatch keys under `reverse` and `show.limits` alike (VP-255). A value with
+# no class (missing, or censored by `oob`) keys "<aes>:NA" when the legend
+# draws an NA key (the data has missing values and the guide is not
+# `guide_bins()`, which draws none), and is left out of the series otherwise.
 .legend_membership <- function(L, scales) {
   n <- L$n
   cols <- list()
   for (ch in c("color", "fill")) {
     sc <- scales[[ch]]
     v <- L$values[[ch]]
-    if (!is.null(sc) && identical(sc$type, "discrete") && !is.null(v)) {
+    if (is.null(sc) || is.null(v)) {
+      next
+    }
+    binned <- identical(sc$type, "binned") && is.function(sc$class_label)
+    vals <- if (identical(sc$type, "discrete")) {
+      as.character(rep_len(v, n))
+    } else if (binned) {
+      as.character(sc$class_label(rep_len(v, n)))
+    }
+    if (!is.null(vals)) {
       ns <- if (ch == "fill") sc$series_aes %||% "color" else "color"
-      key <- paste0(ns, ":", as.character(rep_len(v, n)))
+      key <- paste0(ns, ":", vals)
+      if (binned && !(isTRUE(sc$na) && !isTRUE(sc$bins))) {
+        key[is.na(vals)] <- NA_character_
+      }
       # a layer mapping both to one variable keys each element once
       if (!identical(cols[["color"]], key)) {
         cols[[ch]] <- key
@@ -781,7 +799,15 @@ NULL
   if (length(cols) == 1L) {
     return(cols[[1L]])
   }
-  .mapply(c, cols, NULL)
+  # (a binned key left out above drops from the row's keys)
+  .mapply(
+    function(...) {
+      k <- c(...)
+      k[!is.na(k)]
+    },
+    cols,
+    NULL
+  )
 }
 
 # The [xscale, yscale] a blend/effect wrapper viewport carries so native

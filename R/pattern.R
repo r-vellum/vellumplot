@@ -69,6 +69,15 @@ NULL
   }
 }
 
+# Record how a pattern was built: the constructor (`type`) and its arguments,
+# as the attribute `vellumplot_pattern`. The spec serializer writes this recipe
+# and rebuilds the pattern from it (`.pattern_to_ir()`, VP-261); the drawn tile
+# does not read it.
+.with_recipe <- function(pat, type, ...) {
+  attr(pat, "vellumplot_pattern") <- c(list(type = type), list(...))
+  pat
+}
+
 # An optional background rect drawn first (so the motif sits on top), or nothing
 # for a transparent tile.
 .pattern_bg <- function(bg) {
@@ -110,7 +119,16 @@ pattern_stripe <- function(
   .check_pattern_pos(spacing, "spacing")
   .check_pattern_pos(linewidth, "linewidth")
   tile <- c(.pattern_bg(bg), list(.stripe_grob(color, angle, linewidth)))
-  vellum::vl_pattern(tile, width = spacing, height = spacing, units = units)
+  .with_recipe(
+    vellum::vl_pattern(tile, width = spacing, height = spacing, units = units),
+    "stripe",
+    color = color,
+    bg = bg,
+    angle = angle,
+    spacing = spacing,
+    linewidth = linewidth,
+    units = units
+  )
 }
 
 #' @rdname patterns
@@ -134,7 +152,16 @@ pattern_crosshatch <- function(
       .stripe_grob(color, a2, linewidth)
     )
   )
-  vellum::vl_pattern(tile, width = spacing, height = spacing, units = units)
+  .with_recipe(
+    vellum::vl_pattern(tile, width = spacing, height = spacing, units = units),
+    "crosshatch",
+    color = color,
+    bg = bg,
+    angle = angle,
+    spacing = spacing,
+    linewidth = linewidth,
+    units = units
+  )
 }
 
 #' @rdname patterns
@@ -147,10 +174,18 @@ pattern_grid <- function(
   units = "mm"
 ) {
   # A horizontal + vertical grid: crosshatch at 0/90.
-  pattern_crosshatch(
+  .with_recipe(
+    pattern_crosshatch(
+      color = color,
+      bg = bg,
+      angle = 0,
+      spacing = spacing,
+      linewidth = linewidth,
+      units = units
+    ),
+    "grid",
     color = color,
     bg = bg,
-    angle = 0,
     spacing = spacing,
     linewidth = linewidth,
     units = units
@@ -178,7 +213,15 @@ pattern_dot <- function(
       gp = vellum::vl_gpar(fill = color, col = NA)
     ))
   )
-  vellum::vl_pattern(tile, width = spacing, height = spacing, units = units)
+  .with_recipe(
+    vellum::vl_pattern(tile, width = spacing, height = spacing, units = units),
+    "dot",
+    color = color,
+    bg = bg,
+    spacing = spacing,
+    size = size,
+    units = units
+  )
 }
 
 #' @rdname patterns
@@ -201,10 +244,17 @@ pattern_checker <- function(
     )
   }
   tile <- c(.pattern_bg(bg), list(quad(0.25, 0.25), quad(0.75, 0.75)))
-  vellum::vl_pattern(
-    tile,
-    width = 2 * size,
-    height = 2 * size,
+  .with_recipe(
+    vellum::vl_pattern(
+      tile,
+      width = 2 * size,
+      height = 2 * size,
+      units = units
+    ),
+    "checker",
+    color = color,
+    bg = bg,
+    size = size,
     units = units
   )
 }
@@ -243,11 +293,19 @@ pattern_hatch <- function(
   spacing = 3,
   linewidth = 0.75
 ) {
-  vellum::vl_hatch(
+  .with_recipe(
+    vellum::vl_hatch(
+      angle = angle,
+      spacing = spacing,
+      width = linewidth,
+      col = color,
+      bg = bg
+    ),
+    "hatch",
+    color = color,
+    bg = bg,
     angle = angle,
     spacing = spacing,
-    width = linewidth,
-    col = color,
-    bg = bg
+    linewidth = linewidth
   )
 }
