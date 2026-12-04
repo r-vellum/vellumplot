@@ -467,6 +467,100 @@ test_that("a scale_pattern() of pattern objects round-trips (VP-261)", {
   )
 })
 
+test_that("a constant pattern_hatch() fill round-trips (VP-331)", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  h <- pattern_hatch(angle = 30, spacing = 4, color = "navy")
+  p <- vplot(d) |> mark_bar(x = g, y = n, fill = h)
+  expect_identical(as_spec(p)$layers[[1]]$params$fill$.pattern$type, "hatch")
+  p2 <- spec_from_json(spec_to_json(p))
+  expect_s3_class(p2@layers[[1]]@params$fill, "vellum_hatch")
+  expect_identical(rt_svg(p2), rt_svg(p))
+  expect_identical(rt_svg(from_spec(as_spec(p))), rt_svg(p))
+})
+
+test_that("a named manual palette keeps its names through the spec (VP-330)", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
+  base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
+  named <- base |>
+    scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))
+  json <- spec_to_json(named)
+  expect_match(json, '"palette": {', fixed = TRUE)
+  p2 <- spec_from_json(json)
+  expect_identical(
+    p2@scales[[1]]@palette,
+    c(c = "red", a = "blue", b = "green")
+  )
+  expect_identical(rt_svg(p2), rt_svg(named))
+  expect_identical(rt_svg(from_spec(as_spec(named))), rt_svg(named))
+  # an unnamed palette is written exactly as before: a plain array
+  unnamed <- base |> scale_fill_manual(values = c("red", "blue", "green"))
+  expect_identical(
+    as_spec(unnamed)$scales[[1]]$palette,
+    c("red", "blue", "green")
+  )
+  expect_match(
+    spec_to_json(unnamed, pretty = FALSE),
+    '"palette":["red"',
+    fixed = TRUE
+  )
+  # a numeric palette keyed by level (a manual size scale)
+  sized <- vplot(d) |>
+    mark_point(x = g, y = n, size = g) |>
+    scale_size_manual(values = c(b = 2, c = 6, a = 4))
+  expect_identical(rt_svg(spec_from_json(spec_to_json(sized))), rt_svg(sized))
+})
+
+test_that("labels keyed by break keep their names through the spec (VP-330)", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
+  base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
+  for (p in list(
+    base |> scale_fill_discrete(labels = c(c = "CC", a = "AA", b = "BB")),
+    base |> scale_x_discrete(labels = c(c = "CC", a = "AA", b = "BB"))
+  )) {
+    expect_identical(rt_svg(spec_from_json(spec_to_json(p))), rt_svg(p))
+  }
+})
+
+test_that("a partly or repeat-named palette is refused, by slot (VP-330)", {
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
+  for (vals in list(c(a = "red", "blue"), c(a = "red", a = "blue"))) {
+    expect_error(
+      as_spec(base |> scale_fill_manual(values = vals)),
+      "scale\\(fill\\)\\$palette",
+      class = "vellumplot_unserializable"
+    )
+  }
+})
+
+test_that("the schema takes a named palette and named labels (VP-330)", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n, fill = g) |>
+    scale_fill_manual(values = c(c = "red", a = "blue", b = "green")) |>
+    scale_x_discrete(labels = c(c = "CC", a = "AA", b = "BB"))
+  expect_true(v(spec_to_json(p)))
+})
+
+test_that("Vega-Lite pairs a named palette with its levels (VP-330)", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n, fill = g) |>
+    scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))
+  sc <- spec_to_vegalite(p)$encoding$fill$scale %||%
+    spec_to_vegalite(p)$encoding$color$scale
+  expect_identical(unlist(sc$domain), c("c", "a", "b"))
+  expect_identical(unlist(sc$range), c("red", "blue", "green"))
+})
+
 test_that("a hand-built or edited pattern is still refused, by slot (VP-261)", {
   raw <- vellum::vl_pattern(list(vellum::rect_grob()), width = 2, height = 2)
   expect_error(

@@ -163,6 +163,15 @@ NULL
     ) {
       sc$range <- scale$palette
     }
+    pal <- .named_from_ir(scale$palette)
+    if (is.character(pal) && !is.null(names(pal))) {
+      # a named manual palette (VP-330): Vega-Lite pairs range with domain by
+      # position, so write the levels as the domain and the colours in its order
+      dom <- sc$domain
+      lv <- if (length(dom) && all(dom %in% names(pal))) dom else names(pal)
+      sc$domain <- lv
+      sc$range <- unname(pal[lv])
+    }
     if (length(sc)) {
       def$scale <- sc
     }

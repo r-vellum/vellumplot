@@ -437,6 +437,23 @@
 
 ## Bug fixes
 
+* A manual palette named by level
+  (`scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))`) and
+  labels named by break keep their names through `as_spec()` /
+  `spec_to_json()`: they are written as a JSON object (an unnamed palette
+  is still an array). The names were dropped, so `from_spec()` paired the
+  colours with the levels by position and the plot changed. A vector with
+  only some values named, or a repeated name, is refused by slot, and
+  `spec_to_vegalite()` writes a named palette's levels as the scale
+  domain (VP-330).
+
+* `pattern_hatch()` is a constant fill, as the other pattern constructors
+  are: `mark_bar(fill = pattern_hatch())` and `fill = h` with
+  `h <- pattern_hatch()` paint every bar with the hatch, and the fill
+  round-trips through `as_spec()`. Both were mapped as data: a counting
+  bar aborted with a length error, and a bar with `y` drew a legend of
+  the hatch's settings (VP-331).
+
 * `mark_histogram()` and `mark_freqpoly()` with `bins` and a `boundary` that
   puts an end of the range on a bin edge make bins of width range / `bins`,
   as ggplot2's `bin_breaks_bins()` does, not range / (`bins` - 1): `bins =

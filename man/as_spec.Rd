@@ -41,7 +41,10 @@ secondary axes, \code{sf} CRS objects, per-layer data) is \strong{refused} with 
 classed \code{vellumplot_unserializable} error naming the exact slot — it is
 never silently dropped. A pattern fill from one of the \link{patterns} constructors or
 \code{\link[=pattern_hatch]{pattern_hatch()}} (a constant \code{fill}, or a \code{\link[=scale_pattern]{scale_pattern()}} value) is
-written as its constructor and arguments, \verb{\{".pattern": \{"type": "stripe", "angle": 45, ...\}\}}, and rebuilt from them. The single exception is theme
+written as its constructor and arguments, \verb{\{".pattern": \{"type": "stripe", "angle": 45, ...\}\}}, and rebuilt from them. A manual palette named by level
+(\code{scale_fill_manual(values = c(a = "red", b = "blue"))}) or labels named by
+break are written as a JSON object, so the names survive; a vector with only
+some values named, or a name repeated, is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.

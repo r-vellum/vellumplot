@@ -506,9 +506,45 @@ NULL
       }
       .unserializable(paste0("scale(", s@aesthetic, ")$", slot), hint)
     }
+    if (slot %in% .NAMED_SCALE_SLOTS && is.atomic(v) && !is.null(names(v))) {
+      v <- .named_to_ir(v, paste0("scale(", s@aesthetic, ")$", slot))
+    }
     out[[slot]] <- v
   }
   out
+}
+
+# Scale slots whose element names carry meaning: a manual palette keyed by level
+# and labels keyed by break. `jsonlite` drops the names of an atomic vector, so
+# a named one is written as a JSON object (VP-330), the form a named pattern
+# palette already takes; an unnamed one stays an array.
+.NAMED_SCALE_SLOTS <- c("palette", "labels")
+
+# A named atomic vector -> a named list (a JSON object), refusing names an
+# object cannot hold faithfully: empty, missing or repeated keys.
+.named_to_ir <- function(v, slot) {
+  nms <- names(v)
+  if (anyNA(nms) || !all(nzchar(nms)) || anyDuplicated(nms)) {
+    .unserializable(
+      slot,
+      paste(
+        "a partly named or repeat-named vector is not serializable;",
+        "name every value once, or none."
+      )
+    )
+  }
+  as.list(v)
+}
+
+# The reverse: a JSON object of scalars (a named list) -> the named atomic
+# vector, a `null` (NA) entry kept in place. Anything else passes through.
+.named_from_ir <- function(v) {
+  scalar <- function(e) is.null(e) || (is.atomic(e) && length(e) == 1L)
+  if (!is.list(v) || is.null(names(v)) || !all(vapply(v, scalar, NA))) {
+    return(v)
+  }
+  v[vapply(v, is.null, NA)] <- NA
+  unlist(v)
 }
 
 .scale_from_ir <- function(rec) {
@@ -517,14 +553,18 @@ NULL
   if (is.list(pal) && length(pal) && all(vapply(pal, .is_pattern_ir, NA))) {
     args$palette <- lapply(pal, function(p) .pattern_from_ir(p[[".pattern"]]))
   }
+  for (slot in intersect(names(args), .NAMED_SCALE_SLOTS)) {
+    args[[slot]] <- .named_from_ir(args[[slot]])
+  }
   # JSON has no integer/double distinction: `n` is a class count, but every
   # other numeric slot (limits, breaks, range, expand, midpoint) is a double
-  # that `jsonlite` reads back as integer when it holds whole numbers.
+  # that `jsonlite` reads back as integer when it holds whole numbers. The
+  # storage mode is set in place so a named palette keeps its names.
   for (slot in names(args)) {
     if (identical(slot, "n")) {
       args[[slot]] <- as.integer(args[[slot]])
     } else if (is.integer(args[[slot]])) {
-      args[[slot]] <- as.double(args[[slot]])
+      storage.mode(args[[slot]]) <- "double"
     }
   }
   do.call(ScaleSpec, args)
@@ -898,7 +938,10 @@ NULL
 #' never silently dropped. A pattern fill from one of the [patterns] constructors or
 #' [pattern_hatch()] (a constant `fill`, or a [scale_pattern()] value) is
 #' written as its constructor and arguments, `{".pattern": {"type": "stripe",
-#' "angle": 45, ...}}`, and rebuilt from them. The single exception is theme
+#' "angle": 45, ...}}`, and rebuilt from them. A manual palette named by level
+#' (`scale_fill_manual(values = c(a = "red", b = "blue"))`) or labels named by
+#' break are written as a JSON object, so the names survive; a vector with only
+#' some values named, or a name repeated, is refused. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.

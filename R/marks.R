@@ -12,7 +12,8 @@ NULL
   "pattern_crosshatch",
   "pattern_grid",
   "pattern_dot",
-  "pattern_checker"
+  "pattern_checker",
+  "pattern_hatch"
 )
 .is_paint_call <- function(e) {
   nm <- rlang::call_name(e)
@@ -31,7 +32,7 @@ NULL
     return(NULL)
   }
   val <- tryCatch(rlang::eval_tidy(q), error = function(e) NULL)
-  if (inherits(val, c("vellum_gradient", "vellum_pattern"))) val else NULL
+  if (.is_paint(val)) val else NULL
 }
 
 # Split captured aesthetic quosures into data-mapped channels vs constant
@@ -575,9 +576,7 @@ after_stat <- function(x) x
   if (is.null(val) || length(val) != 1L) {
     return(NULL)
   }
-  if (
-    !is.atomic(val) && !inherits(val, c("vellum_gradient", "vellum_pattern"))
-  ) {
+  if (!is.atomic(val) && !.is_paint(val)) {
     return(NULL)
   }
   val
