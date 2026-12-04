@@ -355,6 +355,13 @@
 
 ## Performance
 
+* Histogram and frequency polygon binning counts its bins with one
+  `tabulate()` over bin and group codes, and finds each row's bin without
+  `cut()`'s checks, instead of building factors and a `table()`. The stat
+  of a 20-million-row histogram runs in about 0.7 s instead of 1.3 s (1
+  million rows: 0.03 s instead of 0.07 s); output is unchanged (VP-256,
+  GitHub vellumplot#4).
+
 * A plot that leaves out rows to fit its box (VP-197) is laid out once
   more, not once per row: the rows that go are decided over the measured
   track sizes, and text is measured once per compile, so laying the plot
