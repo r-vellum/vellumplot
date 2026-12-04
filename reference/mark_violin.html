@@ -90,7 +90,7 @@ warning, as on any mark that does not use it.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">mark_violin</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
-<span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  position <span class="op">=</span> <span class="st">"dodge"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -137,7 +137,9 @@ needs <code>x</code>. A mapped <code>color</code>/<code>fill</code> sets the sha
 
 <dt id="arg-position">position<a class="anchor" aria-label="anchor" href="#arg-position"></a></dt>
 <dd><p>Position adjustment; see <code><a href="mark_point.html">mark_point()</a></code>. A mark errors
-on a position it does not support, naming the ones it does.</p></dd>
+on a position it does not support, naming the ones it does.
+<code>mark_violin()</code> dodges its groups by default (<code>"dodge"</code>, as ggplot2's
+<code>geom_violin()</code>): side by side, with no gap between them.</p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>

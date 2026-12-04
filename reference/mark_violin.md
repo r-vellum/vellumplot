@@ -15,7 +15,7 @@ that does not use it.
 mark_violin(
   plot,
   ...,
-  position = "identity",
+  position = "dodge",
   adjust = 1,
   trim = TRUE,
   orientation = NA,
@@ -65,7 +65,8 @@ mark_dotplot(
   Position adjustment; see
   [`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md).
   A mark errors on a position it does not support, naming the ones it
-  does.
+  does. `mark_violin()` dodges its groups by default (`"dodge"`, as
+  ggplot2's `geom_violin()`): side by side, with no gap between them.
 
 - adjust:
 

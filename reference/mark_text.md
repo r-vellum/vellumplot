@@ -86,9 +86,11 @@ mark_label(
   on bars, areas, points, text and labels (so a label can sit on its
   stacked bar); `"dodge"`/`"dodge2"` on bars, points, text, labels,
   error bars, line/point ranges, cross-bars, box plots, violins and
-  slab-intervals (so error bars dodge over dodged bars); `"jitter"` on
-  points, text and labels; `"jitterdodge"` and `"sina"` on points. A
-  position a mark does not support is an error naming the ones it does.
+  slab-intervals (so error bars dodge over dodged bars; a point, text,
+  label or line/point range has no width of its own and needs
+  `position_dodge(width =)`, as in ggplot2); `"jitter"` on points, text
+  and labels; `"jitterdodge"` and `"sina"` on points. A position a mark
+  does not support is an error naming the ones it does.
 
 - stat:
 

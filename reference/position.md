@@ -14,7 +14,7 @@ position_jitter(width = NULL, height = NULL, seed = NULL)
 
 position_dodge(width = NULL, preserve = c("total", "single"))
 
-position_dodge2(padding = 0.1)
+position_dodge2(padding = 0.1, width = NULL)
 
 position_stack(vjust = 1)
 
@@ -40,6 +40,10 @@ position_jitterdodge(
 
   Maximum jitter (data units); `NULL` uses the default. For
   `position_sina()`, `width` is the spread as a fraction of the band.
+  For `position_dodge()` and `position_dodge2()`, `width` is the total
+  data-space width the elements at one x share; `NULL` (the default)
+  uses the elements' own width (bars, boxes, error bars), and a point,
+  text, label, line range or point range, which has none, is not dodged.
 
 - seed:
 
@@ -82,14 +86,22 @@ A `vellumplot_position` object for a mark's `position` argument.
 
 - `position_dodge()` places grouped elements side by side; `width` is
   the total data-space width shared by the groups at one x (default: the
-  bar width, 90% of the category band). As in ggplot2, only the groups
-  present at an x share it: with `preserve = "total"` (the default) an x
-  with fewer groups gets wider elements, while `preserve = "single"`
-  keeps every element as wide as one group at the fullest x.
+  elements' own width, such as a bar's 90% of the category band). As in
+  ggplot2, only the groups present at an x share it: with
+  `preserve = "total"` (the default) an x with fewer groups gets wider
+  elements, while `preserve = "single"` keeps every element as wide as
+  one group at the fullest x.
 
-- `position_dodge2()` dodges by the groups actually present at each x
-  and splits the band between them with a `padding` gap — so ragged
-  groupings stay centred and evenly spaced.
+- `position_dodge2()` gives every element at an x its own slot (every
+  row, not every group, as ggplot2's) and splits the band between them
+  with a `padding` gap — so ragged groupings stay centred and evenly
+  spaced. The gap is left out when no x holds more than one element. A
+  bar, box or error bar dodges across its own width; a point, text,
+  label, line range or point range has none, so it needs `width`.
+
+- As in ggplot2, `position_dodge()` and `position_dodge2()` without a
+  `width` leave a point, text, label, line range or point range where it
+  is, with a warning.
 
 - `position_jitterdodge()` dodges grouped elements, then jitters within
   each dodged slot (points over dodged boxes). As in ggplot2, the

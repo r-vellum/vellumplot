@@ -117,7 +117,9 @@ and optionally <code>color</code> / <code>group</code> to split into separate ru
 <code>"nudge"</code>. <code>"stack"</code>/<code>"fill"</code> work on bars, areas, points, text and labels
 (so a label can sit on its stacked bar); <code>"dodge"</code>/<code>"dodge2"</code> on bars,
 points, text, labels, error bars, line/point ranges, cross-bars, box plots,
-violins and slab-intervals (so error bars dodge over dodged bars);
+violins and slab-intervals (so error bars dodge over dodged bars; a
+point, text, label or line/point range has no width of its own and needs
+<code>position_dodge(width =)</code>, as in ggplot2);
 <code>"jitter"</code> on points, text and labels; <code>"jitterdodge"</code> and <code>"sina"</code> on
 points. A position a mark does not support is an error naming the ones it
 does.</p></dd>

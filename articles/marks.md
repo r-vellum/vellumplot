@@ -82,8 +82,8 @@ vplot(mtcars) |>
 For finer control, the `position` argument also takes a parameterised
 `position_*()` object.
 [`position_dodge2()`](https://r-vellum.github.io/vellumplot/reference/position.md)
-fills each category’s band by the groups actually *present* (so a ragged
-grouping stays centred);
+fills each category’s band by the elements actually *present*, one slot
+per bar (so a ragged grouping stays centred);
 [`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
 offsets by a constant; `position_jitter(width=, seed=)` and
 [`position_jitterdodge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
