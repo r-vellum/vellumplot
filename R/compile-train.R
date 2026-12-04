@@ -324,6 +324,8 @@ NULL
   sqrt = list(
     transform = function(x) sqrt(x),
     inverse = function(x) x^2,
+    # the values `inverse` maps back from (`.stat_trans_clamp()`)
+    domain = c(0, Inf),
     breaks = function(rng) scales::breaks_extended()(rng),
     format = function(b) .label_number_default(b)
   ),
@@ -383,6 +385,7 @@ NULL
     inverse = tr$inverse,
     breaks = tr$breaks %||% function(rng) scales::breaks_extended()(rng),
     format = tr$format %||% function(b) .label_number_default(b),
+    domain = tr$domain,
     flip = FALSE
   )
 }

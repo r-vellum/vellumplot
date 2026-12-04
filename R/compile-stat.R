@@ -405,16 +405,24 @@ NULL
 # transformed units, as in ggplot2. A summary only groups by `x`, so its `x`
 # stays in data units. A window (`mark_line(window = )`) computes on the data
 # values in data order: ggplot2 has no such stat, and a running sum of a log
-# `y` should stay a sum. A smooth or 2-D binning stat joins the
-# table by listing its columns here (`smooth = list(x = "x", y = c("y",
-# "ymin", "ymax"))`).
+# `y` should stay a sum. The smooth family fits, traces and outlines in
+# transformed space (VP-223): a smooth's prediction grid and band, a quantile
+# line, an ellipse, a hull and a contour are computed from the transformed
+# values and their vertices mapped back, so a straight lm fit on a log axis is
+# straight on that axis and its band stays positive. A 2-D density's `level`
+# is per transformed unit squared, as in ggplot2.
 .STAT_TRANS <- list(
   bin = list(x = c("x", "xmin", "xmax")),
   density = list(x = "x"),
   dotplot = list(x = "x"),
   summary = list(y = c("y", "ymin", "ymax")),
   aggregate = list(y = "y"),
-  outlier = list(y = "y")
+  outlier = list(y = "y"),
+  smooth = list(x = "x", y = c("y", "ymin", "ymax")),
+  quantile = list(x = "x", y = "y"),
+  ellipse = list(x = "x", y = "y"),
+  hull = list(x = "x", y = "y"),
+  density_2d = list(x = "x", y = "y")
 )
 
 # The transforms of a spec's position scales that a stat computes in, as
@@ -510,6 +518,10 @@ NULL
 # `applied` (`L$stat_trans`): its position columns (`.STAT_TRANS[[stat]]`) in
 # data units. A decreasing transform (the reversal) swaps a range's ends, so
 # each `xmin`/`xmax` (`ymin`/`ymax`) pair is sorted back into order (VP-217).
+# A value outside the transform's range (a smooth band or an ellipse dipping
+# below 0 on a square-root axis) has no data value: it is held at the edge of
+# the transform's domain (`.stat_trans_clamp()`), where ggplot2 would draw
+# it past the axis origin.
 .stat_trans_out <- function(sdf, applied, stat) {
   if (!length(applied) || !nrow(sdf)) {
     return(sdf)
@@ -521,7 +533,7 @@ NULL
     tr <- applied[[axis]]
     for (nm in intersect(.STAT_TRANS[[stat]][[axis]], names(sdf))) {
       if (is.numeric(sdf[[nm]])) {
-        sdf[[nm]] <- tr$inverse(sdf[[nm]])
+        sdf[[nm]] <- tr$inverse(.stat_trans_clamp(sdf[[nm]], tr))
       }
     }
     lo <- paste0(axis, "min")
@@ -535,6 +547,24 @@ NULL
   }
   attributes(sdf)[extra] <- keep
   sdf
+}
+
+# Transformed values `v` held inside the image of the domain of `tr` (its
+# `domain`, in data units, as a scales transform gives it), so the inverse
+# maps each to a data value: sqrt's domain `c(0, Inf)` holds a negative value
+# at 0, where `x^2` would fold it onto a positive one. A transform with no
+# `domain` is left alone.
+.stat_trans_clamp <- function(v, tr) {
+  dom <- tr$domain
+  if (length(dom) != 2L) {
+    return(v)
+  }
+  img <- suppressWarnings(tr$transform(as.numeric(dom)))
+  if (anyNA(img)) {
+    return(v)
+  }
+  img <- sort(img)
+  pmin(pmax(v, img[1]), img[2])
 }
 
 # The continuous inputs each numeric stat reads. These stats compute only from
@@ -2049,6 +2079,18 @@ NULL
     }
     df
   })
+  # The rows the density leaves out (a non-finite position, such as a zero on
+  # a log axis, or a group too small to estimate), so the layer's "Removed n
+  # rows" warning counts them as the stat's own (VP-223).
+  if (is.null(L$values$z)) {
+    x <- as.numeric(L$values$x)
+    y <- as.numeric(L$values$y)
+    gone <- unlist(g$groups[setdiff(names(g$groups), names(fields))])
+    return(.stat_dropped(
+      do.call(rbind, parts),
+      c(which(!is.finite(x) | !is.finite(y)), gone)
+    ))
+  }
   do.call(rbind, parts)
 }
 

@@ -69,7 +69,9 @@ each of \code{quantiles} and draws the fitted lines (ggplot2's
 \code{y ~ x}), predicted on 100 points across the group's range of \code{x}. Map
 \code{color = after_stat(factor(quantile))} (or \code{linetype}) to tell the lines
 apart. Map \code{weight} to pass it to every fit as its \code{weights}, as in
-ggplot2. Needs the \pkg{quantreg} package.
+ggplot2. On a transformed axis the lines are fitted to the transformed
+values, as in ggplot2 (on a reversed \code{y}, the 0.25 line is the upper
+quartile of the data). Needs the \pkg{quantreg} package.
 }
 \examples{
 \donttest{

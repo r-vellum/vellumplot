@@ -64,8 +64,8 @@ accept it; text, raster, hex and datashade marks do not.}
 \item{data}{Optional layer data frame; overrides the plot data for this layer.}
 
 \item{expand}{For \code{mark_hull()}, a margin to grow each hull outward by, as a
-fraction of the layer's data range on each axis (e.g. \code{0.05} = 5\% of the
-width and height), so it encloses the markers it wraps rather than passing
+fraction of the layer's range on each axis (e.g. \code{0.05} = 5\% of the
+width and height, measured along a transformed axis as drawn), so it encloses the markers it wraps rather than passing
 through their centres. Every hull grows by the same margin on every side,
 with rounded corners, whatever its size or shape. \code{0} (default) is the
 tight hull.}
@@ -91,6 +91,11 @@ Both are unfilled by default (a boundary), matching ggplot2; map or set a
 smaller groups are skipped with a warning. \code{mark_ellipse()} does not
 support a \code{weight} yet (ggplot2 weights the covariance); one is ignored
 with a warning.
+
+On a transformed axis (\code{scale_x_log10()}, \code{scale_y_sqrt()}, a reversal)
+both are computed from the transformed values, as ggplot2's
+\code{stat_ellipse()} is: an ellipse is symmetric on a log axis, and a hull's
+edges are the hull of the points as drawn.
 }
 \examples{
 vplot(iris) |>
