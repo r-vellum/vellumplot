@@ -86,8 +86,21 @@
           "type": "object",
           "description": "Constant (unmapped) aesthetics, e.g. {\"color\": \"steelblue\", \"size\": 3}."
         },
-        "stat": { "type": "string", "default": "identity" },
-        "stat_params": { "type": "object" },
+        "stat": {
+          "type": "string",
+          "default": "identity",
+          "description": "The statistical transform, e.g. identity, count, bin, density, smooth, summary. A text or label layer takes identity or count (mark_text(stat = \"count\"))."
+        },
+        "stat_params": {
+          "type": "object",
+          "description": "Parameters of the stat and mark, e.g. bins and binwidth for a histogram.",
+          "properties": {
+            "orientation": {
+              "enum": ["x", "y", null],
+              "description": "Bars, histograms, frequency polygons, box plots, violins, ribbons and range marks: \"x\" runs along x (vertical bars), \"y\" along y (horizontal). Omitted or null, it is inferred as in ggplot2 (a histogram of y alone is horizontal)."
+            }
+          }
+        },
         "position": { "type": "string", "default": "identity", "description": "e.g. identity, stack, dodge, fill, jitter." },
         "blend": { "type": "string", "default": "normal" },
         "z": { "type": "integer", "default": 0 },

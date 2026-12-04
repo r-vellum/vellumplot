@@ -174,7 +174,7 @@ NULL
 }
 
 # The category axis a dodged layer is dodged along: y for a horizontal bar,
-# box plot / violin / slab-interval or range mark, and for a point, text or
+# box plot / violin / slab-interval, range mark or cross-bar, and for a point, text or
 # label along a discrete y (`.flips_xy()`), else x.
 .dodge_axis <- function(L) {
   if (L$mark %in% c("boxplot", "violin", "halfeye", "interval")) {
@@ -183,7 +183,7 @@ NULL
     "y"
   } else if (
     L$mark %in%
-      c("errorbar", "linerange", "pointrange") &&
+      c("errorbar", "linerange", "pointrange", "crossbar") &&
       identical(.range_orient(L), "y")
   ) {
     "y"

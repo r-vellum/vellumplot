@@ -257,8 +257,10 @@
   new `orientation` argument forces either direction. Before, a histogram of
   `y` warned and drew nothing. `mark_text()` and `mark_label()` take a new
   `stat = "count"`, as `geom_text(stat = "count")`, so `label =
-  after_stat(count)` writes each bar's count on it, vertical or horizontal
-  (VP-226).
+  after_stat(count)` writes each bar's count on it, vertical or horizontal.
+  `spec_to_vegalite()` exports a horizontal histogram with its bins on y and
+  its counts on x, and `spec_schema()` lists `orientation` and the text
+  `stat` (VP-226).
 
 * `mark_bar()` draws horizontal bars when `y` holds the categories, with the
   orientation inferred as in ggplot2: `mark_bar(y = class)` counts rows per
@@ -354,7 +356,12 @@
   `"dodge2"` along a discrete `y` with a numeric `x` now stack along x and
   dodge along y, as in ggplot2, so they sit on the horizontal bars they
   annotate. A stacked label drew every text at x = 0 with a coercion
-  warning, and a dodged one at the category centre (VP-293).
+  warning, and a dodged one at the category centre.
+  `position_jitterdodge()` follows the same rule, so jittered points dodge
+  along a horizontal box plot. `mark_crossbar()` with an `xmin`/`xmax` range
+  and no `ymin`/`ymax` draws horizontal boxes and dodges along y, as
+  `geom_crossbar(orientation = "y")`; it drew flat boxes dodged along x
+  (VP-293).
 
 * A histogram or frequency polygon on a reversed axis (`scale_x_reverse()`)
   now bins on the reversed axis, as ggplot2 does: `center`, `boundary` and

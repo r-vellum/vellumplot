@@ -325,3 +325,133 @@ test_that("text, labels and points dodge along horizontal bars (VP-293)", {
   )
   expect_equal(g$x, c(0.775, 1.225, 1.775, 2.225, 3))
 })
+
+# Device positions of layer `i`'s elements in category units along y, from a
+# reference point layer (`ref`) at the category centres a, b, c.
+hb_y_units <- function(p, i, ref) {
+  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- el[!is.na(el$id), ]
+  # device y grows downwards: "a", the first category, is the lowest
+  r <- sort(unique(el$y[startsWith(el$id, paste0("layer-", ref))]), TRUE)
+  e <- el[startsWith(el$id, paste0("layer-", i)), ]
+  list(el = e, y = 1 + (r[1] - e$y) / (r[1] - r[2]), step = r[1] - r[2])
+}
+
+test_that("horizontal cross-bars draw along x and dodge along y (VP-293)", {
+  d <- hb_d()
+  p <- vplot(d) |>
+    mark_crossbar(
+      y = g,
+      x = v,
+      xmin = v - 1,
+      xmax = v + 1,
+      group = h,
+      position = "dodge"
+    ) |>
+    mark_point(y = g, x = 0, data = data.frame(g = c("a", "b", "c")))
+  expect_identical(.dodge_axis(hb_layer(p)), "y")
+  u <- hb_y_units(p, 1, 2)
+  box <- u$el[u$el$mark == "rect", ]
+  # ggplot2 geom_crossbar(orientation = "y", position_dodge(0.9)): boxes
+  # centred at 0.775, 1.225, ... and 0.45 high, 2 wide
+  expect_equal(
+    sort(round(u$y[u$el$mark == "rect"], 4)),
+    c(0.775, 1.225, 1.775, 2.225, 2.775, 3.225)
+  )
+  expect_equal(unique(round(box$h / u$step, 4)), 0.45)
+  expect_true(all(box$w > box$h))
+  # text dodged beside it lands on the same centres
+  b <- .build_panels(
+    vplot(d) |>
+      mark_text(y = g, x = v, label = v, group = h, position = "dodge")
+  )
+  pn <- .position_native(b$panels[[1]]$resolved[[1]], b$scales)
+  expect_equal(pn$L$values$y, c(0.775, 1.225, 1.775, 2.225, 2.775, 3.225))
+  # a vertical cross-bar still dodges along x
+  v <- hb_layer(
+    vplot(d) |>
+      mark_crossbar(x = g, y = v, ymin = v - 1, ymax = v + 1, group = h)
+  )
+  expect_identical(.dodge_axis(v), "x")
+})
+
+test_that("jitterdodge follows a discrete y, as ggplot2 (VP-293)", {
+  d <- hb_d()
+  p <- vplot(d) |>
+    mark_point(
+      y = g,
+      x = v,
+      color = h,
+      position = position_jitterdodge(
+        jitter.width = 0,
+        jitter.height = 0,
+        seed = 1
+      )
+    ) |>
+    mark_point(y = g, x = 0, data = data.frame(g = c("a", "b", "c")))
+  u <- hb_y_units(p, 1, 2)
+  # ggplot2 layer_data(): dodged along y by 0.75, x untouched
+  expect_equal(
+    sort(round(u$y, 4)),
+    c(0.8125, 1.1875, 1.8125, 2.1875, 2.8125, 3.1875)
+  )
+  # the default jitter runs along y too, never along the values
+  q <- vplot(d) |>
+    mark_point(
+      y = g,
+      x = v,
+      color = h,
+      position = position_jitterdodge(seed = 1)
+    ) |>
+    mark_point(y = g, x = 0, data = data.frame(g = c("a", "b", "c")))
+  el <- vellum::scene_model(as_vellum_scene(q))$elements
+  el <- el[!is.na(el$id), ]
+  xs <- el$x[startsWith(el$id, "layer-1")]
+  # equal values share a device x (no horizontal jitter): five values, five xs
+  expect_length(unique(round(xs, 4)), length(unique(d$v)))
+})
+
+test_that("horizontal histograms export to Vega-Lite and back (VP-226)", {
+  enc <- function(p) suppressWarnings(spec_to_vegalite(p))$encoding
+  e <- enc(vplot(mtcars) |> mark_histogram(y = mpg, bins = 6))
+  expect_identical(e$y$field, "mpg")
+  expect_true(isTRUE(e$y$bin))
+  expect_identical(e$x, list(aggregate = "count"))
+  f <- enc(vplot(mtcars) |> mark_freqpoly(y = mpg))
+  expect_true(isTRUE(f$y$bin))
+  expect_identical(f$x$aggregate, "count")
+  # the vertical export is unchanged
+  v <- enc(vplot(mtcars) |> mark_histogram(x = mpg))
+  expect_true(isTRUE(v$x$bin))
+  expect_identical(v$y, list(aggregate = "count"))
+  # a density has no Vega-Lite aggregate: said, and the counts exported
+  expect_warning(
+    d <- spec_to_vegalite(
+      vplot(mtcars) |> mark_histogram(y = mpg, x = after_stat(density))
+    ),
+    "after_stat\\(density\\)"
+  )
+  expect_true(isTRUE(d$encoding$y$bin))
+  expect_identical(d$encoding$x, list(aggregate = "count"))
+  # the round trip draws the same horizontal histogram
+  r <- spec_from_vegalite(spec_to_vegalite(
+    vplot(mtcars) |> mark_histogram(y = mpg)
+  ))
+  L <- hb_layer(r)
+  expect_identical(.bar_orient(L), "y")
+  expect_equal(sum(L$values$x), nrow(mtcars))
+})
+
+test_that("the spec schema takes orientation and a count text", {
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  p <- vplot(mtcars) |>
+    mark_histogram(y = mpg, orientation = "y") |>
+    mark_text(y = mpg, label = after_stat(count), stat = "count")
+  expect_true(v(spec_to_json(p)))
+  sch <- spec_schema(as = "list")
+  sp <- sch$`$defs`$layer$properties$stat_params$properties
+  expect_true("orientation" %in% names(sp))
+  expect_match(sch$`$defs`$layer$properties$stat$description, "count")
+})

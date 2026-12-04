@@ -337,6 +337,21 @@ NULL
 #' vl <- spec_to_vegalite(p)
 #' vl$mark
 #' @export
+# The axis a serialised bin layer bins along: y for a horizontal histogram or
+# frequency polygon (an explicit `orientation = "y"`, or a `y` with no data
+# `x`, as `.bar_orient()` infers it), else x.
+.vl_bin_axis <- function(L) {
+  o <- L$stat_params$orientation
+  if (length(o) == 1L && !is.na(o)) {
+    return(o)
+  }
+  # an `after_stat()` channel (`x = after_stat(density)`) is a stat output,
+  # not a binned input
+  data_enc <- Filter(function(e) !isTRUE(e$after_stat), L$encoding)
+  enc <- names(data_enc)
+  if ("y" %in% enc && !"x" %in% enc) "y" else "x"
+}
+
 spec_to_vegalite <- function(plot, json = FALSE) {
   notes <- new.env(parent = emptyenv())
   notes$dropped <- character(0)
@@ -407,8 +422,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         )
         next
       }
-      d <- .channel_to_vl(L$encoding[[aes]], aes, sc, notes)
-      if (identical(L[["stat"]], "bin") && aes == "x") {
+      ch <- L$encoding[[aes]]
+      # a histogram's computed variable other than its count (`after_stat(
+      # density)`) has no Vega-Lite aggregate: the layer exports its counts
+      if (
+        identical(L[["stat"]], "bin") &&
+          isTRUE(ch$after_stat) &&
+          !identical(ch$field, "count")
+      ) {
+        .vl_note(
+          notes,
+          paste0("encoding '", aes, "' (after_stat(", ch$field, "))")
+        )
+        next
+      }
+      d <- .channel_to_vl(ch, aes, sc, notes)
+      if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         d$bin <- TRUE
       }
       if (aes %in% c("x", "y") && .vl_zero_false(trained[[aes]], d)) {
@@ -421,8 +450,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       enc$tooltip <- .tooltip_to_vl(tip, notes)
     }
     lstat <- L[["stat"]] %||% "identity"
-    if (identical(lstat, "bin") && is.null(enc$y)) {
-      enc$y <- list(aggregate = "count")
+    # a histogram counts along the axis it does not bin (x for a horizontal
+    # one, VP-226)
+    ca <- if (identical(.vl_bin_axis(L), "y")) "x" else "y"
+    if (identical(lstat, "bin") && is.null(enc[[ca]])) {
+      enc[[ca]] <- list(aggregate = "count")
     } else if (!lstat %in% c("identity", "bin")) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
     }

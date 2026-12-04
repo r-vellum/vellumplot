@@ -306,7 +306,7 @@ NULL
 #   y, as ggplot2's `stat_bin()` and `stat_count()`;
 # * a point, text or label stacked or dodged (VP-293): a discrete `y` with a
 #   numeric or date `x` stacks along x and dodges along y, as ggplot2's
-#   `position_stack()` and `position_dodge()`.
+#   `position_stack()`, `position_dodge()` and `position_jitterdodge()`.
 # Everything else is vertical. `.orient_bar()` records the result in the
 # layer, which every later step reads.
 .bar_orient <- function(L) {
@@ -349,7 +349,8 @@ NULL
   if (
     identical(stat, "identity") &&
       mark %in% c("point", "text", "label") &&
-      (L$position %||% "identity") %in% c("stack", "fill", "dodge", "dodge2")
+      (L$position %||% "identity") %in%
+        c("stack", "fill", "dodge", "dodge2", "jitterdodge")
   ) {
     return("position")
   }
