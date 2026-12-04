@@ -71,10 +71,15 @@ constructors or
 [`scale_pattern()`](https://r-vellum.github.io/vellumplot/reference/scale_pattern.md)
 value) is written as its constructor and arguments,
 `{".pattern": {"type": "stripe", "angle": 45, ...}}`, and rebuilt from
-them. The single exception is theme element customisation, which is
-styling orthogonal to the data spec: the theme *preset* name and its
-scalar settings round-trip, but custom `element_*()` overrides are
-dropped with a warning.
+them. A manual palette named by level
+(`scale_fill_manual(values = c(a = "red", b = "blue"))`) or labels named
+by break are written as a JSON object, so the names survive; a colour
+palette or labels with only some values named, or a name repeated, is
+refused (a partly named palette of another aesthetic is used by position
+and written as an array). The single exception is theme element
+customisation, which is styling orthogonal to the data spec: the theme
+*preset* name and its scalar settings round-trip, but custom
+`element_*()` overrides are dropped with a warning.
 
 Channel expressions are stored as text (a column name, or an expression
 like `log(x)`); the quosure's captured environment is dropped, so an

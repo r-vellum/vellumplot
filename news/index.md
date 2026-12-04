@@ -581,6 +581,32 @@
 
 ### Bug fixes
 
+- A manual palette named by level
+  (`scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))`)
+  and labels named by break keep their names through
+  [`as_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  /
+  [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md):
+  they are written as a JSON object (an unnamed palette is still an
+  array). The names were dropped, so
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  paired the colours with the levels by position and the plot changed. A
+  colour palette or labels with only some values named, or a repeated
+  name, are refused by slot; a partly named shape, size, alpha or
+  linetype palette, which is used by position, is written as an array.
+  [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  writes a named palette’s levels (or the scale’s limits) as the scale
+  domain, with grey50 for a level that has no colour (VP-330).
+
+- [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md)
+  is a constant fill, as the other pattern constructors are:
+  `mark_bar(fill = pattern_hatch())` and `fill = h` with
+  `h <- pattern_hatch()` paint every bar with the hatch, and the fill
+  round-trips through
+  [`as_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md).
+  Both were mapped as data: a counting bar aborted with a length error,
+  and a bar with `y` drew a legend of the hatch’s settings (VP-331).
+
 - [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
   and
   [`mark_freqpoly()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
