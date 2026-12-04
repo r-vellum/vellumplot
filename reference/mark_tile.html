@@ -192,7 +192,10 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 <dt id="arg-bins">bins<a class="anchor" aria-label="anchor" href="#arg-bins"></a></dt>
 <dd><p>Number of bins per axis for <code>mark_bin2d()</code> / hex columns for
 <code>mark_hex()</code>. <code>mark_bin2d()</code> lays its bins as ggplot2 4.0 does: of width
-range / (<code>bins</code> - 1), aligned to 0, so there may be one bin more.</p></dd>
+range / (<code>bins</code> - 1), aligned to 0, so there may be one bin more. The
+range is each position scale's, as for <code><a href="mark_histogram.html">mark_histogram()</a></code>: every layer's
+values on the axis, shared across fixed facets, or the scale's <code>limits</code>
+(rows outside them are left out).</p></dd>
 
 
 <dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>

@@ -120,7 +120,10 @@ mark_hex(
   Number of bins per axis for `mark_bin2d()` / hex columns for
   `mark_hex()`. `mark_bin2d()` lays its bins as ggplot2 4.0 does: of
   width range / (`bins` - 1), aligned to 0, so there may be one bin
-  more.
+  more. The range is each position scale's, as for
+  [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md):
+  every layer's values on the axis, shared across fixed facets, or the
+  scale's `limits` (rows outside them are left out).
 
 - bw:
 

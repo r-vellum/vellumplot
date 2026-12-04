@@ -77,7 +77,16 @@ mark_smooth(
 
   Number of histogram bins (default 30), used when neither `binwidth`
   nor `breaks` is given. As in ggplot2, the outer bins are centred on
-  the smallest and largest values unless `boundary` or `center` is set.
+  the ends of the binned axis's range unless `boundary` or `center` is
+  set.
+
+  That range, which `binwidth` bins cover too, is the position scale's,
+  as in ggplot2: the smallest and largest values of every layer on that
+  axis (a rule's intercept included), over every facet panel unless the
+  facet frees the axis, or the scale's `limits`. Rows outside the limits
+  are left out with a "Removed n rows" warning, as ggplot2 censors them;
+  `oob = "squish"` bins them at the limits instead, and `oob = "keep"`
+  keeps them.
 
 - binwidth:
 
