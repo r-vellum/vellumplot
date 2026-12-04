@@ -169,30 +169,36 @@ NULL
 
 # An identity cross-bar: a box spanning ymin..ymax (`width` wide, in data
 # units, as an error bar's caps, VP-105) with a horizontal line at `y`.
-# ggplot2's geom_crossbar.
+# ggplot2's geom_crossbar. A horizontal one (`.range_orient()`: an
+# `xmin`/`xmax` range and no `ymin`/`ymax`) spans xmin..xmax at each `y`, with
+# a vertical line at `x`, and dodges along y.
 .emit_crossbar <- function(scene, L, scales) {
   n <- L$n
-  xn <- rep_len(scales$x$map(L$values$x), n)
-  ymin <- rep_len(scales$y$map(L$values$ymin), n)
-  ymax <- rep_len(scales$y$map(L$values$ymax), n)
-  ymid <- rep_len(scales$y$map(L$values$y), n)
+  hz <- identical(.range_orient(L), "y")
+  ca <- if (hz) "y" else "x"
+  va <- if (hz) "x" else "y"
+  xn <- rep_len(scales[[ca]]$map(L$values[[ca]]), n)
+  ymin <- rep_len(scales[[va]]$map(L$values[[paste0(va, "min")]]), n)
+  ymax <- rep_len(scales[[va]]$map(L$values[[paste0(va, "max")]]), n)
+  ymid <- rep_len(scales[[va]]$map(L$values[[va]]), n)
   # `fill` fills; a `color` given with it strokes the box and middle line
   # (default "grey20"); a lone `color` still fills (VP-46)
   fo <- .fill_and_outline(L, scales, "white", n)
   fill <- fo$fill
   col <- ifelse(is.na(fo$col), .geom_paint("grey20"), fo$col)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
-  band <- scales$x$band_width %||% .resolution(xn)
+  band <- scales[[ca]]$band_width %||% .resolution(xn)
   hw <- .errorbar_width(L, band, n) / 2
   sk <- .mark_sketch(L, scales)
   for (i in seq_len(n)) {
-    r <- .rect_units(
-      scales,
-      xn[i],
-      (ymin[i] + ymax[i]) / 2,
-      2 * hw[i],
-      abs(ymax[i] - ymin[i])
-    )
+    # the box's centre and size, and the middle line's ends, in (x, y) order
+    rc <- c(xn[i], (ymin[i] + ymax[i]) / 2, 2 * hw[i], abs(ymax[i] - ymin[i]))
+    sg <- c(xn[i] - hw[i], ymid[i], xn[i] + hw[i], ymid[i])
+    if (hz) {
+      rc <- rc[c(2L, 1L, 4L, 3L)]
+      sg <- sg[c(2L, 1L, 4L, 3L)]
+    }
+    r <- .rect_units(scales, rc[1], rc[2], rc[3], rc[4])
     scene <- .draw(
       scene,
       vellum::rect_grob(
@@ -212,10 +218,10 @@ NULL
     )
     s <- .seg_units(
       scales,
-      vellum::vl_unit(xn[i] - hw[i], "native"),
-      vellum::vl_unit(ymid[i], "native"),
-      vellum::vl_unit(xn[i] + hw[i], "native"),
-      vellum::vl_unit(ymid[i], "native")
+      vellum::vl_unit(sg[1], "native"),
+      vellum::vl_unit(sg[2], "native"),
+      vellum::vl_unit(sg[3], "native"),
+      vellum::vl_unit(sg[4], "native")
     )
     scene <- .draw(
       scene,

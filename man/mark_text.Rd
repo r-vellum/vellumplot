@@ -9,6 +9,7 @@ mark_text(
   plot,
   ...,
   position = "identity",
+  stat = c("identity", "count"),
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -32,6 +33,7 @@ mark_label(
   plot,
   ...,
   position = "identity",
+  stat = c("identity", "count"),
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -69,6 +71,9 @@ violins and slab-intervals (so error bars dodge over dodged bars);
 \code{"jitter"} on points, text and labels; \code{"jitterdodge"} and \code{"sina"} on
 points. A position a mark does not support is an error naming the ones it
 does.}
+
+\item{stat}{\code{"identity"} (default) to place each label at its row's
+position, or \code{"count"} to count rows per category first (see Details).}
 
 \item{size}{Font size in points.}
 
@@ -146,6 +151,16 @@ layout (like ggrepel), drawing a thin leader line back to each label's point.
 Repulsion is resolved exactly against the true rendered panel size, so it does
 not depend on the data scale. It is currently limited to a single cartesian
 panel (no facets / composition / polar).
+
+With \code{stat = "count"} the labels count rows per category, as
+\code{geom_text(stat = "count")} does: \code{label = after_stat(count)} writes each
+bar's count at its end (\code{vjust = -0.5} lifts it clear), and with a grouping
+\code{position = position_stack(vjust = 0.5)} centres it on each stacked
+segment. A \code{y} with no \code{x} counts along y, for horizontal bars.
+
+Stacked and dodged labels follow the bars they annotate: with a discrete
+\code{y} and a numeric \code{x} they stack along x and dodge along y, as on
+horizontal bars (also for \code{mark_point()}).
 }
 \examples{
 vplot(mtcars) |> mark_text(x = wt, y = mpg, label = rownames(mtcars))
@@ -153,4 +168,8 @@ d <- data.frame(x = 1:3, y = 1:3, f = c("alpha[1]", "beta^2", "sqrt(gamma)"))
 vplot(d) |> mark_label(x = x, y = y, label = f, parse = TRUE)
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |>
   mark_text(x = wt, y = mpg, label = rownames(mtcars), nudge_y = 2)
+# each bar's count at its end
+vplot(mtcars) |>
+  mark_bar(y = factor(cyl)) |>
+  mark_text(y = factor(cyl), label = after_stat(count), stat = "count", hjust = -0.5)
 }

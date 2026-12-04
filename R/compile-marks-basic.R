@@ -13,7 +13,18 @@ NULL
   sk <- .mark_sketch(L, scales)
   xn <- rep_len(scales$x$map(L$values$x), n)
   yn <- rep_len(scales$y$map(L$values$y), n)
-  band_x <- scales$x$band_width %||% .resolution(xn)
+  # A dodge runs along the category axis: y beside horizontal bars and box
+  # plots (`.dodge_axis()`, VP-293). The positions are swapped so the steps
+  # below read it as x, and swapped back after.
+  hz <- L$position %in%
+    c("dodge", "dodge2", "jitterdodge") &&
+    identical(.dodge_axis(L), "y")
+  if (hz) {
+    xy <- list(yn, xn)
+    xn <- xy[[1]]
+    yn <- xy[[2]]
+  }
+  band_x <- scales[[if (hz) "y" else "x"]]$band_width %||% .resolution(xn)
   # jitterdodge first offsets each element into its group's dodged slot, then
   # jitters it. As in ggplot2, the default jitter is 40% of the resolution
   # divided by (the most groups at any x of the whole layer + 2), and none
@@ -54,6 +65,11 @@ NULL
     )
     xn <- xn + jit$x
     yn <- yn + jit$y
+  }
+  if (hz) {
+    xy <- list(yn, xn)
+    xn <- xy[[1]]
+    yn <- xy[[2]]
   }
   # Sina: spread each category's points along x by a quasirandom offset scaled to
   # the local y-density, so the point cloud traces the violin's shape (ggforce's
@@ -217,8 +233,15 @@ NULL
     n,
     list(col = if (is.null(cv)) col, alpha = alpha, lty = lty)
   )) {
-    # a line is drawn in x order; a path (`sort = FALSE`) in data order
-    o <- if (isFALSE(L$stat_params$sort)) idx else idx[order(xn[idx])]
+    # a line is drawn in x order (y order for a horizontal frequency polygon,
+    # `.flips_xy()`); a path (`sort = FALSE`) in data order
+    o <- if (isFALSE(L$stat_params$sort)) {
+      idx
+    } else if (.flips_xy(L)) {
+      idx[order(yn[idx])]
+    } else {
+      idx[order(xn[idx])]
+    }
     # a series whose continuous colour holds constant is one plain path
     gcv <- .varying_colour(cv, idx)
     if (!is.null(lwv) || !is.null(gcv)) {
