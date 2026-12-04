@@ -165,3 +165,36 @@ test_that("the memo is closed after an animation render", {
   expect_null(vellumplot:::.ctx_memo())
   expect_null(vellumplot:::.ctx_now())
 })
+
+test_that("text height is measured at the element's lineheight (VP-337)", {
+  lab <- "one\ntwo\nthree"
+  tight <- element_text(size = 10, lineheight = 0.9)
+  loose <- element_text(size = 10, lineheight = 2)
+  h_tight <- unmemoised(vellumplot:::.el_strheight(lab, tight))
+  h_loose <- unmemoised(vellumplot:::.el_strheight(lab, loose))
+  # what the drawer sets: vl_strheight() at the element's own pitch
+  expect_equal(
+    h_tight,
+    vellum::vl_strheight(lab, fontsize = 10, unit = "mm", lineheight = 0.9)
+  )
+  expect_equal(
+    h_loose,
+    vellum::vl_strheight(lab, fontsize = 10, unit = "mm", lineheight = 2)
+  )
+  expect_gt(h_loose, h_tight)
+  # NULL keeps vellum's default pitch
+  expect_equal(
+    unmemoised(vellumplot:::.el_strheight(lab, element_text(size = 10))),
+    vellum::vl_strheight(lab, fontsize = 10, unit = "mm")
+  )
+  # the lineheight is part of the memo key: same label, two pitches, two entries
+  memo <- vellumplot:::.ctx_memo(local_compile_ctx())
+  expect_equal(vellumplot:::.el_strheight(lab, tight), h_tight)
+  expect_equal(vellumplot:::.el_strheight(lab, loose), h_loose)
+  expect_length(ls(memo, all.names = TRUE), 2L)
+  # width does not depend on it
+  expect_identical(
+    unmemoised(vellumplot:::.el_strwidth(lab, tight)),
+    unmemoised(vellumplot:::.el_strwidth(lab, loose))
+  )
+})
