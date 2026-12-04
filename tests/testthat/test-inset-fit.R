@@ -99,13 +99,18 @@ test_that("vellum::scene_inset() fits a fixed-aspect vellumplot guest", {
   guest <- vplot(mtcars, width = 2, height = 2) |>
     mark_point(x = wt, y = mpg) |>
     coord_fixed(ratio = 0.02)
-  s <- vellum::scene_inset(
-    host,
-    guest,
-    x = 0.5,
-    y = 0.5,
-    width = 0.5,
-    height = 0.5
+  # the 0.02 lock squeezes the guest's panel to a sliver: the solve reads the
+  # lock and warns (VP-287)
+  expect_warning(
+    s <- vellum::scene_inset(
+      host,
+      guest,
+      x = 0.5,
+      y = 0.5,
+      width = 0.5,
+      height = 0.5
+    ),
+    "almost no room"
   )
   vp <- vellum:::.node_children(vellum:::.materialize(s))[[1]]@vp
   npc <- function(u) vctrs_field(u, "value")
