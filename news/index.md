@@ -4,6 +4,35 @@
 
 ### Breaking changes
 
+- [`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  on a transformed value axis
+  ([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  [`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  a `trans`; or the x axis of a horizontal box plot) now computes its
+  quartiles, whiskers and outliers in transformed space, as ggplot2’s
+  `stat_boxplot()` does, so its boxes match ggplot2’s. On a log axis the
+  1.5 IQR rule applies to the logged values: a lognormal sample that
+  flagged a long tail of upper outliers now has a symmetric box with
+  none, as in ggplot2. Weighted quartiles (`weight`) are taken of the
+  transformed values too.
+  [`mark_halfeye()`](https://r-vellum.github.io/vellumplot/reference/mark_halfeye.md)
+  and
+  [`mark_interval()`](https://r-vellum.github.io/vellumplot/reference/mark_halfeye.md)
+  summarise the same way, as ggdist does: on a log axis their intervals
+  are quantiles of the logged values and `point = "mean"` gives the
+  geometric mean.
+  [`mark_outlier_label()`](https://r-vellum.github.io/vellumplot/reference/mark_outlier_label.md)
+  flags outliers on the transformed values too, so on a log axis it
+  labels the points the box plot draws as outliers (its labels still
+  read the data values). On
+  [`scale_y_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_x_binned.md)
+  a box plot or interval now summarises the values snapped to their bin
+  centres, as ggplot2’s binned scale maps them before the stat (an upper
+  whisker can end a bin lower). A value the transform cannot map (a zero
+  on a log axis) is now left out of the box or interval, where it
+  entered the summary as a value the axis cannot show; the layer’s
+  “Removed n rows” warning counts it as before (VP-225).
+
 - Densities, dot plots, summaries and marginals on a transformed
   position scale
   ([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
@@ -26,7 +55,7 @@
   cannot map (a zero on a log axis) is left out with the layer’s one
   “Removed n rows containing non-finite values” warning and counted by
   [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md).
-  Smooths, 2-D bins and boxplots follow in later releases (VP-208).
+  Smooths and 2-D bins follow in later releases (VP-208).
 
 - `labels = NULL` on a scale now hides its labels, as in ggplot2: an
   axis keeps its ticks without tick labels (and gives up their gutter),

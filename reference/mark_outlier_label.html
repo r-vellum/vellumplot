@@ -175,7 +175,9 @@ layer composites as one isolated group (not per element).</p></dd>
     <p>The default <code>method = "iqr"</code> flags <code>y</code> outside <code>[Q1 - k*IQR, Q3 + k*IQR]</code> (the
 boxplot whisker rule); <code>method = "sd"</code> flags <code>|y - mean| &gt; k * sd</code>. Map a
 <code>label</code> to name each outlier; with none mapped, the outlier's <code>y</code> value is the
-label.</p>
+label. On a transformed <code>y</code> scale (<code><a href="scale_x_continuous.html">scale_y_log10()</a></code>) the rule applies to
+the transformed values, as <code><a href="mark_boxplot.html">mark_boxplot()</a></code>'s does, while the default label
+stays the data value.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

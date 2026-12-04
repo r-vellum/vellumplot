@@ -108,7 +108,12 @@ The modified
 The default `method = "iqr"` flags `y` outside
 `[Q1 - k*IQR, Q3 + k*IQR]` (the boxplot whisker rule); `method = "sd"`
 flags `|y - mean| > k * sd`. Map a `label` to name each outlier; with
-none mapped, the outlier's `y` value is the label.
+none mapped, the outlier's `y` value is the label. On a transformed `y`
+scale
+([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md))
+the rule applies to the transformed values, as
+[`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)'s
+does, while the default label stays the data value.
 
 ## See also
 
