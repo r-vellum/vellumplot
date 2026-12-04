@@ -455,3 +455,13 @@ test_that("the spec schema takes orientation and a count text", {
   expect_true("orientation" %in% names(sp))
   expect_match(sch$`$defs`$layer$properties$stat$description, "count")
 })
+
+test_that("a horizontal histogram on a sqrt y clamps like a vertical one", {
+  d <- data.frame(v = c(0, 0, 1, 4, 9, 16, 25, 2, 3))
+  vt <- hb_vals(vplot(d) |> mark_histogram(x = v, bins = 4) |> scale_x_sqrt())
+  hz <- hb_vals(vplot(d) |> mark_histogram(y = v, bins = 4) |> scale_y_sqrt())
+  expect_equal(hz$x, vt$y)
+  expect_equal(hz$ymin, vt$xmin)
+  expect_equal(hz$ymax, vt$xmax)
+  expect_equal(hz$ymin[1], 0)
+})
