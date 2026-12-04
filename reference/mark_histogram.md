@@ -7,17 +7,7 @@ bars. The bin stat computes `count`, `density` (each group integrates to
 [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md).
 Map `weight` to count each row by its weight instead of once, as in
 ggplot2 (also for `mark_freqpoly()`); a weight feeds the counts only and
-draws no legend. `mark_smooth()` fits a model of `y` on `x` (per group)
-and draws the fitted line, with a confidence ribbon when `se = TRUE`.
-Map `weight` to pass it to the fit as its `weights` (every `method`), as
-in ggplot2. On a transformed axis
-([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
-[`scale_x_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
-[`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
-...) the model is fitted to the transformed values, as in ggplot2:
-`y ~ x` on a log `y` is a straight line on that axis, and its ribbon
-stays above 0. A value the axis cannot show (a zero on a log axis) is
-left out with a warning.
+draws no legend.
 
 ## Usage
 
@@ -32,6 +22,7 @@ mark_histogram(
   center = NULL,
   closed = c("right", "left"),
   position = "stack",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -47,6 +38,7 @@ mark_freqpoly(
   center = NULL,
   closed = c("right", "left"),
   position = "identity",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -127,6 +119,12 @@ mark_smooth(
   Position adjustment for the histogram bars (`"stack"`, `"dodge"`,
   `"fill"`).
 
+- orientation:
+
+  For `mark_histogram()` and `mark_freqpoly()`, `NA` (default) to infer
+  it (horizontal when only `y` is mapped), `"x"` to bin along x, or
+  `"y"` to bin along y.
+
 - blend:
 
   Optional blend mode for compositing this layer against what is already
@@ -182,6 +180,22 @@ The modified
 
 ## Details
 
+Map `y` instead of `x` for a horizontal histogram or frequency polygon,
+as in ggplot2: the bins run along y and the counts along x (the "count"
+title and the zero baseline move to x, and `x = after_stat(density)`
+draws densities). On a transformed y axis the bins are equal on that
+axis. `mark_smooth()` fits a model of `y` on `x` (per group) and draws
+the fitted line, with a confidence ribbon when `se = TRUE`. Map `weight`
+to pass it to the fit as its `weights` (every `method`), as in ggplot2.
+On a transformed axis
+([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+[`scale_x_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+[`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+...) the model is fitted to the transformed values, as in ggplot2:
+`y ~ x` on a log `y` is a straight line on that axis, and its ribbon
+stays above 0. A value the axis cannot show (a zero on a log axis) is
+left out with a warning.
+
 `mark_smooth()` supports several `method`s:
 
 - `"auto"` (default) picks `"loess"` for small groups (\< 1000 points)
@@ -217,6 +231,9 @@ vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
 vplot(mtcars) |> mark_histogram(x = mpg, binwidth = 2, boundary = 10)
 
 vplot(mtcars) |> mark_freqpoly(x = mpg, color = factor(cyl), binwidth = 2)
+
+# horizontal: bins along y
+vplot(mtcars) |> mark_histogram(y = mpg, bins = 10)
 
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_smooth(x = wt, y = mpg)
 

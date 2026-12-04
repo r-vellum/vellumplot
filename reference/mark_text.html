@@ -79,6 +79,7 @@ the font size in points; <code>angle</code> (degrees) may be mapped or constant.
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"identity"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
 <span>  size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  family <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fontface <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -102,6 +103,7 @@ the font size in points; <code>angle</code> (degrees) may be mapped or constant.
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  stat <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"identity"</span>, <span class="st">"count"</span><span class="op">)</span>,</span>
 <span>  size <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  family <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  fontface <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -148,6 +150,11 @@ violins and slab-intervals (so error bars dodge over dodged bars);
 <code>"jitter"</code> on points, text and labels; <code>"jitterdodge"</code> and <code>"sina"</code> on
 points. A position a mark does not support is an error naming the ones it
 does.</p></dd>
+
+
+<dt id="arg-stat">stat<a class="anchor" aria-label="anchor" href="#arg-stat"></a></dt>
+<dd><p><code>"identity"</code> (default) to place each label at its row's
+position, or <code>"count"</code> to count rows per category first (see Details).</p></dd>
 
 
 <dt id="arg-size">size<a class="anchor" aria-label="anchor" href="#arg-size"></a></dt>
@@ -254,6 +261,14 @@ layout (like ggrepel), drawing a thin leader line back to each label's point.
 Repulsion is resolved exactly against the true rendered panel size, so it does
 not depend on the data scale. It is currently limited to a single cartesian
 panel (no facets / composition / polar).</p>
+<p>With <code>stat = "count"</code> the labels count rows per category, as
+<code>geom_text(stat = "count")</code> does: <code>label = after_stat(count)</code> writes each
+bar's count at its end (<code>vjust = -0.5</code> lifts it clear), and with a grouping
+<code>position = position_stack(vjust = 0.5)</code> centres it on each stacked
+segment. A <code>y</code> with no <code>x</code> counts along y, for horizontal bars.</p>
+<p>Stacked and dodged labels follow the bars they annotate: with a discrete
+<code>y</code> and a numeric <code>x</code> they stack along x and dodge along y, as on
+horizontal bars (also for <code><a href="mark_point.html">mark_point()</a></code>).</p>
     </div>
 
     <div class="section level2">
@@ -266,6 +281,11 @@ panel (no facets / composition / polar).</p>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">mark_text</span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span>, label <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">rownames</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>, nudge_y <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mark_text-3.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="co"># each bar's count at its end</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_bar</a></span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">mark_text</span><span class="op">(</span>y <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">cyl</span><span class="op">)</span>, label <span class="op">=</span> <span class="fu"><a href="after_stat.html">after_stat</a></span><span class="op">(</span><span class="va">count</span><span class="op">)</span>, stat <span class="op">=</span> <span class="st">"count"</span>, hjust <span class="op">=</span> <span class="op">-</span><span class="fl">0.5</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="mark_text-4.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -12,6 +12,7 @@ mark_text(
   plot,
   ...,
   position = "identity",
+  stat = c("identity", "count"),
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -35,6 +36,7 @@ mark_label(
   plot,
   ...,
   position = "identity",
+  stat = c("identity", "count"),
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -87,6 +89,11 @@ mark_label(
   slab-intervals (so error bars dodge over dodged bars); `"jitter"` on
   points, text and labels; `"jitterdodge"` and `"sina"` on points. A
   position a mark does not support is an error naming the ones it does.
+
+- stat:
+
+  `"identity"` (default) to place each label at its row's position, or
+  `"count"` to count rows per category first (see Details).
 
 - size:
 
@@ -207,6 +214,17 @@ rendered panel size, so it does not depend on the data scale. It is
 currently limited to a single cartesian panel (no facets / composition /
 polar).
 
+With `stat = "count"` the labels count rows per category, as
+`geom_text(stat = "count")` does: `label = after_stat(count)` writes
+each bar's count at its end (`vjust = -0.5` lifts it clear), and with a
+grouping `position = position_stack(vjust = 0.5)` centres it on each
+stacked segment. A `y` with no `x` counts along y, for horizontal bars.
+
+Stacked and dodged labels follow the bars they annotate: with a discrete
+`y` and a numeric `x` they stack along x and dodge along y, as on
+horizontal bars (also for
+[`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)).
+
 ## Examples
 
 ``` r
@@ -217,4 +235,9 @@ vplot(d) |> mark_label(x = x, y = y, label = f, parse = TRUE)
 
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |>
   mark_text(x = wt, y = mpg, label = rownames(mtcars), nudge_y = 2)
+
+# each bar's count at its end
+vplot(mtcars) |>
+  mark_bar(y = factor(cyl)) |>
+  mark_text(y = factor(cyl), label = after_stat(count), stat = "count", hjust = -0.5)
 ```

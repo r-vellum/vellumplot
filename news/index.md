@@ -323,6 +323,33 @@
 
 ### New features
 
+- [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  and
+  [`mark_freqpoly()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  draw horizontally when `y` is mapped instead of `x`, as in ggplot2:
+  the bins run along y, the counts along x (stacking, `"fill"` and
+  `"dodge"` too), and the “count” title and the zero baseline move to x.
+  On a transformed y axis
+  ([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  [`scale_y_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  …) the bins are equal on that axis, matching ggplot2’s numbers, and
+  `x = after_stat(density)` draws densities. Under
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  a horizontal histogram is a radial chart, as in ggplot2. A new
+  `orientation` argument forces either direction. Before, a histogram of
+  `y` warned and drew nothing.
+  [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  and
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  take a new `stat = "count"`, as `geom_text(stat = "count")`, so
+  `label = after_stat(count)` writes each bar’s count on it, vertical or
+  horizontal.
+  [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  exports a horizontal histogram with its bins on y and its counts on x,
+  and
+  [`spec_schema()`](https://r-vellum.github.io/vellumplot/reference/spec_schema.md)
+  lists `orientation` and the text `stat` (VP-226).
+
 - [`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
   draws horizontal bars when `y` holds the categories, with the
   orientation inferred as in ggplot2: `mark_bar(y = class)` counts rows
@@ -455,6 +482,19 @@
   compiles is measured anew (VP-219).
 
 ### Bug fixes
+
+- Text, labels and points with `position = "stack"`, `"fill"`, `"dodge"`
+  or `"dodge2"` along a discrete `y` with a numeric `x` now stack along
+  x and dodge along y, as in ggplot2, so they sit on the horizontal bars
+  they annotate. A stacked label drew every text at x = 0 with a
+  coercion warning, and a dodged one at the category centre.
+  [`position_jitterdodge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  follows the same rule, so jittered points dodge along a horizontal box
+  plot.
+  [`mark_crossbar()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  with an `xmin`/`xmax` range and no `ymin`/`ymax` draws horizontal
+  boxes and dodges along y, as `geom_crossbar(orientation = "y")`; it
+  drew flat boxes dodged along x (VP-293).
 
 - A histogram or frequency polygon on a reversed axis
   ([`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md))
