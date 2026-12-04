@@ -581,6 +581,12 @@
 
 ### Bug fixes
 
+- Text set with `element_text(lineheight = )` is measured at that line
+  pitch. Layout measured every multi-line label at vellum’s default 1.2
+  whatever the theme said, so a two-line strip or title with
+  `lineheight = 2` got a band too short for the lines it drew, and one
+  with `lineheight = 0.9` a band with empty space (VP-337).
+
 - A manual palette named by level
   (`scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))`)
   and labels named by break keep their names through
