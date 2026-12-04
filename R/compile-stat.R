@@ -185,7 +185,9 @@ NULL
     range <- list(x = range$y, y = range$x)
   }
   L$stat_range <- range
-  .with_bar_orient(L, function(L) .apply_stat_xy(L, trans, warn))
+  out <- .with_bar_orient(L, function(L) .apply_stat_xy(L, trans, warn))
+  out$stat_range <- NULL
+  out
 }
 
 # The stat of `.apply_stat()`, in the layer's own orientation: a horizontal
@@ -299,7 +301,6 @@ NULL
   # describe no output row, train no scale and draw no legend (VP-215).
   out$values$weight <- NULL
   out$types$weight <- NULL
-  out$stat_range <- NULL
   out$stat_removed <- list(
     nonfinite = which(bad),
     breaks = as.integer(outside)
@@ -639,22 +640,18 @@ NULL
     }),
     use.names = FALSE
   )
-  raw <- raw[is.finite(raw) & is.finite(tf(raw))]
-  lims <- if (!is.null(sc)) sc@domain
-  if (length(lims) == 2L && .is_continuous_position(lims)) {
-    lims <- as.numeric(lims)
-    # an `NA` end keeps the data's end (in data units, so a decreasing
-    # transform fills the end it names)
+  tv <- tf(raw)
+  tv <- tv[is.finite(raw) & is.finite(tv)]
+  lims <- .stat_limits(sc, tr)
+  if (!is.null(lims)) {
+    # an open end takes the data's end on that side
     if (anyNA(lims)) {
-      if (!length(raw)) {
+      if (!length(tv)) {
         return(NULL)
       }
-      lims[is.na(lims)] <- range(raw)[is.na(lims)]
+      lims[is.na(lims)] <- range(tv)[is.na(lims)]
     }
-    rng <- sort(tf(lims))
-    if (length(rng) != 2L || !all(is.finite(rng))) {
-      return(NULL)
-    }
+    rng <- sort(lims)
     oob <- .oob_fun(sc)
     if (
       !is.null(oob) &&
@@ -665,10 +662,31 @@ NULL
     }
     return(rng)
   }
-  if (!length(raw)) {
+  if (!length(tv)) {
     return(NULL)
   }
-  range(tf(raw))
+  range(tv)
+}
+
+# The numeric `limits` of position scale `sc` in the space of the stat
+# transform `tr` (`.stat_trans()`), in their given order, or NULL when it has
+# none. An `NA` end (or one the transform sends to an infinite value) stays
+# `NA`: as in ggplot2, the first is open towards the low end of the
+# transformed axis and the second towards its high end, filled from the
+# trained range by position (`.stat_scale_range()`). On a reversed axis
+# `limits = c(40, NA)` is open below 40 in data units, so the bins cover the
+# data up to 40 and only rows above 40 are outside (`.bin_censored_rows()`).
+.stat_limits <- function(sc, tr) {
+  dom <- if (!is.null(sc)) sc@domain
+  if (length(dom) != 2L || !.is_continuous_position(dom)) {
+    return(NULL)
+  }
+  lims <- as.numeric(dom)
+  if (!is.null(tr)) {
+    lims <- suppressWarnings(tr$transform(lims))
+  }
+  lims[!is.finite(lims)] <- NA
+  lims
 }
 
 # The values of the continuous position channels on `axis` of the rows of
@@ -691,8 +709,9 @@ NULL
 }
 
 # Logical per row of `data`: does a bin stat layer (`.SCALE_RANGE_STATS`)
-# have a binned position (`x`, `y`) outside its scale's numeric limits that
-# the scale's `oob` removes? ggplot2 censors such a row before the stat by
+# have a binned position (`x`, `y`) outside its scale's numeric limits
+# (`.stat_limits()`, compared in the stat's space) that the scale's `oob`
+# removes? ggplot2 censors such a row before the stat by
 # default, so it is removed then here too, under the default `oob` as under
 # `"censor"`, and counts into the "Removed n rows" warning as a value outside
 # the scale range (VP-321). `oob = "keep"` keeps the row, which then falls
@@ -704,22 +723,41 @@ NULL
   if (!n || !layer@stat %in% .SCALE_RANGE_STATS) {
     return(out)
   }
+  trans <- .stat_trans(spec)
   for (axis in c("x", "y")) {
     sc <- .scale_for(spec, axis)
     ch <- layer@encoding[[axis]]
     if (is.null(sc) || is.null(ch) || isTRUE(ch@after)) {
       next
     }
-    dom <- sc@domain
-    if (length(dom) != 2L || !.is_continuous_position(dom)) {
+    tr <- trans[[axis]]
+    lims <- .stat_limits(sc, tr)
+    if (is.null(lims)) {
       next
     }
+    # the limits in the stat's space, an open end unbounded on its side
+    lims[is.na(lims)] <- c(-Inf, Inf)[is.na(lims)]
+    rng <- sort(lims)
     v <- rlang::eval_tidy(ch@expr, data = data)
     if (length(v) != n || !.is_continuous_position(v)) {
       next
     }
-    oo <- .diag_oob(sc, as.numeric(v), as.numeric(dom))
-    out <- out | if (is.null(sc@oob)) oo$out else oo$gone
+    tv <- as.numeric(v)
+    if (!is.null(tr)) {
+      tv <- suppressWarnings(tr$transform(tv))
+    }
+    outside <- is.finite(tv) & (tv < rng[1] | tv > rng[2])
+    if (!any(outside)) {
+      next
+    }
+    oob <- .oob_fun(sc)
+    gone <- if (is.null(oob)) {
+      outside
+    } else {
+      ov <- suppressWarnings(as.numeric(oob(tv, range = rng)))
+      outside & !is.finite(ov)
+    }
+    out <- out | gone
   }
   out
 }
@@ -1868,7 +1906,7 @@ NULL
 #     so that end opens no extra bin (VP-319). One bin spans the range.
 # The range is `rng`, the trained range of the panel's scale
 # (`.stat_bin_ranges()`), or else the range of `x`.
-.bin_breaks <- function(x, sp, rng = NULL) {
+.bin_breaks <- function(x, sp, rng = NULL, fn = "mark_histogram") {
   if (!is.null(sp$breaks)) {
     return(sort(unique(as.numeric(sp$breaks))))
   }
@@ -1901,8 +1939,12 @@ NULL
   max_x <- rng[2] + (1 - 1e-08) * width
   if ((max_x - origin) / width > 1e6) {
     cli::cli_abort(c(
-      "{.fn mark_histogram} would make more than a million bins.",
-      i = "Use a larger {.arg binwidth} or fewer {.arg bins}."
+      "{.fn {fn}} would make more than a million bins.",
+      i = if (identical(fn, "mark_bin2d")) {
+        "Use fewer {.arg bins}."
+      } else {
+        "Use a larger {.arg binwidth} or fewer {.arg bins}."
+      }
     ))
   }
   breaks <- seq(origin, max_x, by = width)
@@ -1966,7 +2008,7 @@ NULL
     return(.stat_drop_layer("{.fn {fn}} needs at least one finite value."))
   }
   sp <- L$stat_params
-  breaks <- .bin_breaks(x, sp, rng)
+  breaks <- .bin_breaks(x, sp, rng, fn)
   nb <- length(breaks) - 1L
   idx <- .bin_index(x, breaks, sp$closed %||% "right")
   # Rows outside explicit `breaks` fall in no bin (VP-214): recorded as the
@@ -2062,6 +2104,7 @@ NULL
   bins <- L$stat_params$bins %||% 30L
   xb <- .bin2d_breaks(xy$x, bins, rx)
   yb <- .bin2d_breaks(xy$y, bins, ry)
+
   nx <- length(xb) - 1L
   ny <- length(yb) - 1L
   ix <- .bin_index(x0, xb)
@@ -2119,7 +2162,7 @@ NULL
 # alignment; one bin spanning the range for `bins = 1`, and 0.1 wide bins for
 # a range too narrow to split (`scales::zero_range()`, as ggplot2).
 .bin2d_breaks <- function(v, bins, rng = NULL) {
-  .bin_breaks(v, list(bins = bins, boundary = 0), rng)
+  .bin_breaks(v, list(bins = bins, boundary = 0), rng, "mark_bin2d")
 }
 
 # The 2-D scalar field to contour: a kernel density estimate of (x, y) (the

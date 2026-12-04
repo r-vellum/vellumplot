@@ -16,10 +16,13 @@
   range" warning and in `spec_diagnose()`'s `limits` column. With
   `oob = "squish"` it is binned at the limit, and with `oob = "keep"` it is
   kept, so it lands in an outer bin or outside the bins (counted as
-  outside the bin breaks). Histograms, frequency polygons and 2-D bins on
-  faceted plots, with other layers, or with limits now match ggplot2 4.0's
-  `layer_data()` counts and edges; plots without any of these are unchanged
-  (VP-303, VP-321).
+  outside the bin breaks). An animation's keyframes bin over the range of
+  all its states, so the breaks stay put as its frozen axes do. Histograms,
+  frequency polygons and 2-D bins on faceted plots, with other layers, or
+  with limits now match ggplot2 4.0's `layer_data()` counts and edges. A
+  single-layer, unfaceted plot without limits bins over the same range as
+  before, though `bins` with a `boundary` can change (VP-319, under Bug
+  fixes) (VP-303, VP-321).
 
 * `plot_manifest()`'s `spec_hash` for a plot with a pattern fill now hashes
   the whole spec, since the spec can carry the pattern (VP-261); it used to
@@ -384,7 +387,10 @@
   puts an end of the range on a bin edge make bins of width range / `bins`,
   as ggplot2's `bin_breaks_bins()` does, not range / (`bins` - 1): `bins =
   5, boundary = 0` on values from 0 to 10 gives ggplot2's five bins 2 wide,
-  not four 2.5 wide (VP-319).
+  not four 2.5 wide. A range too narrow to split is now found by
+  `scales::zero_range()`, as in ggplot2, rather than by an exact zero width,
+  so a range that differs only by rounding error gets one bin 0.1 wide
+  (VP-319).
 
 * On an interactive plot, the marks of a binned colour or fill scale
   (`scale_color_binned()`, `scale_*_steps()`, `scale_*_fermenter()`) now

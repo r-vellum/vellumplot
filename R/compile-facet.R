@@ -355,23 +355,65 @@ NULL
 # panel sharing a scale (VP-303): `.panel_inputs()` resolves each panel's
 # layers up to their stat, `.panel_stats()` runs their stats over the ranges
 # of `.stat_bin_ranges()`: shared by every panel, or per panel (a grid: per
-# column / row) on a free axis (`free`, by axis). With `safe = TRUE` a panel
-# that cannot be resolved gives NULL.
-.resolve_panels <- function(spec, fa, free = NULL, safe = FALSE) {
+# column / row) on a free axis (`free`, by axis), or the given `bin_range`
+# (`list(x =, y =)`) in every panel. Without a bin layer each panel is
+# resolved in one go, so only one panel's inputs are held at a time. With
+# `safe = TRUE` a panel that cannot be resolved gives NULL.
+.resolve_panels <- function(
+  spec,
+  fa,
+  free = NULL,
+  safe = FALSE,
+  bin_range = NULL
+) {
   try_or_null <- function(expr) {
     if (!safe) {
       return(expr)
     }
     tryCatch(expr, error = function(e) NULL)
   }
+  if (!.has_scale_range_stat(spec)) {
+    return(lapply(fa$panels, function(p) {
+      try_or_null(.panel_stats(spec, .panel_inputs(spec, p)))
+    }))
+  }
   inputs <- lapply(fa$panels, function(p) try_or_null(.panel_inputs(spec, p)))
-  ranges <- try_or_null(.stat_bin_ranges(spec, inputs, fa, free))
+  ranges <- if (!is.null(bin_range)) {
+    rep(list(bin_range), length(inputs))
+  } else {
+    try_or_null(.stat_bin_ranges(spec, inputs, fa, free))
+  }
   lapply(seq_along(inputs), function(i) {
     if (is.null(inputs[[i]])) {
       return(NULL)
     }
     try_or_null(.panel_stats(spec, inputs[[i]], ranges[[i]]))
   })
+}
+
+# Does a layer of `spec` bin over the scale range (`.SCALE_RANGE_STATS`)?
+.has_scale_range_stat <- function(spec) {
+  any(vapply(
+    spec@layers,
+    function(l) l@stat %in% .SCALE_RANGE_STATS,
+    logical(1)
+  ))
+}
+
+# The bin range an animation's keyframes share (`.build_panels()`'s
+# `frozen_scales`, as their attribute "bin_range"): `.stat_bin_ranges()` over
+# the whole data of `base`, every panel pooled, so a histogram's breaks stay
+# put across the states as its frozen axes do. NULL without a bin layer.
+.frozen_bin_range <- function(base) {
+  if (!.has_scale_range_stat(base)) {
+    return(NULL)
+  }
+  fa <- .facet_assign(base)
+  inputs <- lapply(fa$panels, function(p) .panel_inputs(base, p))
+  .stat_bin_ranges(
+    spec = base,
+    inputs = list(unlist(inputs, recursive = FALSE))
+  )[[1]]
 }
 
 # The layers of one panel resolved up to their stat (`.resolve_panels()`): per
@@ -849,7 +891,8 @@ NULL
   # The panel grid, for the date-break label fit (`.axis_label_fit()`), which
   # shares the plot's width among the facet columns.
   .ctx_set_panel_grid(bctx, c(R = fa$R %||% 1L, C = fa$C %||% 1L))
-  # a frozen-scale compile shares every scale (see below), so its bins too
+  # a frozen-scale compile (an animation's keyframe) shares every scale (see
+  # below), and its bins the range of every state (`.frozen_bin_range()`)
   free <- if (is.null(frozen_scales)) {
     c(
       x = .resolve_for(spec, "x") == "independent",
@@ -858,7 +901,12 @@ NULL
   } else {
     c(x = FALSE, y = FALSE)
   }
-  resolved <- .resolve_panels(spec, fa, free)
+  resolved <- .resolve_panels(
+    spec,
+    fa,
+    free,
+    bin_range = attr(frozen_scales, "bin_range")
+  )
   panels <- lapply(seq_along(fa$panels), function(i) {
     p <- fa$panels[[i]]
     p$resolved <- resolved[[i]]

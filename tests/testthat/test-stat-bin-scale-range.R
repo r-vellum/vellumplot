@@ -449,3 +449,75 @@ test_that("spec_diagnose() counts the stat's rows over the shared range", {
   # explicit breaks leave 5 and 6 out in every panel
   expect_equal(.stat_dropped_rows(p)[[1]], c(7L, 8L))
 })
+
+test_that("partial limits on a reversed axis open on ggplot2's side", {
+  skip_if_not_installed("ggplot2")
+  m <- sr_data()
+  # c(40, NA) on a reversed axis is open below 40 (ggplot2 fills the NA end
+  # from the trained range in transformed space), c(NA, 5) above 5: no row
+  # is censored, where both used to empty the histogram
+  for (lim in list(c(40, NA), c(NA, 5))) {
+    p <- vplot(m) |>
+      mark_histogram(x = v, bins = 6) |>
+      scale_x_reverse(limits = lim)
+    expect_no_warning(.build_panels(p))
+    expect_equal(spec_diagnose(p)$report$limits[1], 0L)
+    g <- sr_gg(
+      ggplot2::ggplot(m, ggplot2::aes(v)) +
+        ggplot2::geom_histogram(bins = 6) +
+        ggplot2::scale_x_reverse(limits = lim)
+    )
+    neg <- function(z) -z
+    sr_expect_bins(sr_vp_bins(sr_vp(p)), sr_gg_bins(g, tf = neg))
+  }
+  # a reversed c(30, NA) still censors the rows above 30
+  p <- vplot(m) |>
+    mark_histogram(x = v, bins = 6) |>
+    scale_x_reverse(limits = c(30, NA))
+  expect_warning(
+    .build_panels(p),
+    paste("Removed", sum(m$v > 30), "rows")
+  )
+})
+
+test_that("an identity layer carries no stat range", {
+  d <- data.frame(x = c(1, 2, 2, 3, 3, 3, 5, 6), f = rep(c("p", "q"), each = 4))
+  bp <- sr_built(
+    vplot(d) |>
+      mark_histogram(x = x, bins = 3) |>
+      mark_point(x = x, y = 1) |>
+      facet_wrap(~f)
+  )
+  for (p in bp$panels) {
+    expect_null(p$resolved[[1]]$stat_range)
+    expect_null(p$resolved[[2]]$stat_range)
+  }
+})
+
+test_that("an animation's keyframes bin over every state's range", {
+  d <- data.frame(x = c(1, 2, 2, 3, 3, 3, 5, 6), s = rep(c("p", "q"), each = 4))
+  base <- vplot(d) |> mark_histogram(x = x, bins = 3)
+  fr <- sr_built(base)$scales
+  attr(fr, "bin_range") <- .frozen_bin_range(base)
+  expect_equal(attr(fr, "bin_range"), list(x = c(1, 6)))
+  state <- vplot(d[d$s == "p", ]) |> mark_histogram(x = x, bins = 3)
+  v <- suppressWarnings(.build_panels(state, frozen_scales = fr))
+  v <- v$panels[[1]]$resolved[[1]]$values
+  expect_equal(v$x, c(1, 3.5, 6))
+  expect_equal(v$y, c(3, 1, 0))
+  expect_null(.frozen_bin_range(vplot(d) |> mark_point(x = x, y = 1)))
+})
+
+test_that("the million-bin guard names the mark", {
+  d <- data.frame(x = c(0, 1e7), y = c(0, 1))
+  expect_error(
+    .build_panels(
+      vplot(d) |> mark_histogram(x = x, binwidth = 1)
+    ),
+    "mark_histogram"
+  )
+  expect_error(
+    .bin2d_breaks(c(0, 1), 2e6),
+    "mark_bin2d"
+  )
+})
