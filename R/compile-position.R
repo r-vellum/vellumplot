@@ -324,16 +324,29 @@ NULL
   list(L = L, scales = scales)
 }
 
-# Shift numeric x / y by the nudge amount (data units). A non-numeric (discrete)
-# axis is left untouched, since a data-unit shift has no meaning there.
+# Shift the numeric x- and y-family positions (`x`, `xmin`, `xmax`, `xend`,
+# and the y ones) by the nudge amount (data units), as ggplot2's
+# `position_nudge()` does, so a mark drawn from its edges (a `mark_bin2d()`
+# cell) moves whole. A non-numeric (discrete) channel is left untouched, since
+# a data-unit shift has no meaning there.
 .position_nudge <- function(L) {
-  nx <- L$stat_params$nudge_x %||% 0
-  ny <- L$stat_params$nudge_y %||% 0
-  if (nx != 0 && is.numeric(L$values$x)) {
-    L$values$x <- L$values$x + nx
-  }
-  if (ny != 0 && is.numeric(L$values$y)) {
-    L$values$y <- L$values$y + ny
+  nudge <- list(
+    x = L$stat_params$nudge_x %||% 0,
+    y = L$stat_params$nudge_y %||% 0
+  )
+  for (axis in c("x", "y")) {
+    if (nudge[[axis]] == 0) {
+      next
+    }
+    fam <- if (identical(axis, "x")) .X_AES else .Y_AES
+    for (a in intersect(fam, names(L$values))) {
+      if (is.numeric(L$values[[a]])) {
+        L$values[[a]] <- L$values[[a]] + nudge[[axis]]
+      }
+    }
+    # a hex's native centre (`.hex_native_centres()`) gives way to the nudged
+    # data value
+    L$values[[paste0(".", axis, "_native")]] <- NULL
   }
   L
 }

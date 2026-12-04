@@ -276,6 +276,9 @@ NULL
     window = .stat_window(L),
     cli::cli_abort("Unknown stat {.val {stat}}.")
   )
+  if (identical(stat, "hexbin")) {
+    sdf <- .hex_native_centres(sdf, applied)
+  }
   out <- .merge_stat(L_data, .stat_trans_out(sdf, applied, stat), stat)
   # A `weight` feeds the stat only (`.stat_weights()`): its input-row values
   # describe no output row, train no scale and draw no legend (VP-215).
@@ -589,6 +592,30 @@ NULL
   v[lo] <- if (is.finite(dom[1])) img[1] else NA
   v[hi] <- if (is.finite(dom[2])) img[2] else NA
   v
+}
+
+# A hexbin output `sdf` (in the transformed space of `applied`) with its hex
+# centres also kept in the axes' native units, as `.x_native` / `.y_native`,
+# which `.emit_hex()` draws at. A lattice centre can fall outside the image of
+# the transform's domain (an edge centre below 0 on a sqrt axis, which
+# `.stat_trans_inverse()` holds at 0 and `x^2` alone would mirror), so the
+# hexagons are not placed through the round trip. A native axis is the transformed one, except a reversed axis,
+# drawn as a flipped identity: there it is the data value, the negated centre.
+.hex_native_centres <- function(sdf, applied) {
+  if (!length(applied) || !nrow(sdf)) {
+    return(sdf)
+  }
+  for (axis in names(applied)) {
+    v <- sdf[[axis]]
+    sdf[[paste0(".", axis, "_native")]] <- if (
+      identical(applied[[axis]], .STAT_REVERSE)
+    ) {
+      -v
+    } else {
+      v
+    }
+  }
+  sdf
 }
 
 # The continuous inputs each numeric stat reads. These stats compute only from
@@ -1107,6 +1134,11 @@ NULL
   }
   if (!is.null(sdf$height)) {
     L$values$height <- sdf$height
+  }
+  # A hexbin on a transformed axis keeps its hex centres in native units too
+  # (`.hex_native_centres()`), which `.emit_hex()` draws at.
+  for (nm in intersect(c(".x_native", ".y_native"), names(sdf))) {
+    L$values[[nm]] <- sdf[[nm]]
   }
   # Contour stats emit ordered vertices grouped into pieces (one polyline/band per
   # piece) and, for filled bands, sub-path rings; the contour emitters read these.
@@ -1773,11 +1805,12 @@ NULL
 # The breaks of one axis of `mark_bin2d()`, as ggplot2 4.0's `stat_bin_2d()`
 # lays them for `bins`: bins of width range / (bins - 1) aligned to a boundary
 # at 0, or range / bins when an end of the range falls on that alignment; one
-# bin spanning the range for `bins = 1`, and 0.1 wide bins for a single value.
+# bin spanning the range for `bins = 1`, and 0.1 wide bins for a range too
+# narrow to split (`scales::zero_range()`, as ggplot2).
 .bin2d_breaks <- function(v, bins) {
   rng <- range(v)
   boundary <- 0
-  if (diff(rng) == 0) {
+  if (scales::zero_range(rng)) {
     width <- 0.1
   } else if (bins == 1L) {
     width <- diff(rng)

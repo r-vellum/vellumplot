@@ -249,8 +249,10 @@ NULL
 # >= 0.0.0.9001). Under coord_flip the data axes swap, so the extents swap too.
 .emit_hex <- function(scene, L, scales) {
   n <- L$n
-  xn <- rep_len(scales$x$map(L$values$x), n)
-  yn <- rep_len(scales$y$map(L$values$y), n)
+  # the hex centres in native units, as the stat laid them on a transformed
+  # axis (`.hex_native_centres()`), else mapped from the data
+  xn <- rep_len(L$values$.x_native %||% scales$x$map(L$values$x), n)
+  yn <- rep_len(L$values$.y_native %||% scales$y$map(L$values$y), n)
   # ggplot2's grey50, unless that is the panel's own grey (`theme_dark()`).
   fo <- .fill_and_outline(L, scales, .geom_paint_visible("grey50"), n)
   fill <- fo$fill

@@ -300,3 +300,75 @@ test_that("bin2d cells draw from their edges on a log axis (VP-224)", {
   expect_no_error(vellum::as_vellum_scene(p))
   expect_no_error(vellum::as_vellum_scene(p |> coord_flip()))
 })
+
+test_that("hex on a sqrt axis draws edge centres below 0 unmirrored (VP-224)", {
+  set.seed(8)
+  d <- data.frame(x = stats::runif(200, 0, 10), y = stats::runif(200, 0, 25))
+  d$y[which.min(d$y)] <- 0
+  b <- .build_panels(
+    vplot(d) |> mark_hex(x = x, y = y, bins = 6) |> scale_y_sqrt()
+  )
+  L <- b$panels[[1]]$resolved[[1]]
+  pre <- .resolve_layers(
+    vplot(transform(d, y = sqrt(y))) |> mark_hex(x = x, y = y, bins = 6)
+  )[[1]]$values
+  # the emitter draws at the native centres: those of the pre-transformed
+  # data, an edge row below 0 included (x^2 would mirror it above 0)
+  expect_lt(min(pre$y), 0)
+  expect_equal(L$values$.y_native, pre$y)
+  expect_equal(L$values$fill, pre$fill)
+  expect_null(L$values$.x_native)
+  # a reversed axis is drawn as a flipped identity: native is the data value
+  r <- .build_panels(
+    vplot(d) |> mark_hex(x = x, y = y, bins = 6) |> scale_x_reverse()
+  )$panels[[1]]$resolved[[1]]
+  expect_equal(r$values$.x_native, r$values$x)
+  # untransformed, the hexes are mapped from the data as before
+  u <- .resolve_layers(vplot(d) |> mark_hex(x = x, y = y, bins = 6))[[1]]
+  expect_null(u$values$.y_native)
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(d) |> mark_hex(x = x, y = y, bins = 6) |> scale_y_sqrt()
+  ))
+})
+
+test_that("position_nudge() moves bin2d cells whole (VP-224)", {
+  d <- data.frame(x = c(1, 2, 3, 4), y = c(1, 3, 2, 4))
+  base <- .resolve_layers(
+    vplot(d) |> mark_bin2d(x = x, y = y, bins = 3)
+  )[[1]]$values
+  nu <- .resolve_layers(
+    vplot(d) |>
+      mark_bin2d(
+        x = x,
+        y = y,
+        bins = 3,
+        position = position_nudge(x = 5, y = 1)
+      )
+  )[[1]]$values
+  for (a in c("x", "xmin", "xmax")) {
+    expect_equal(nu[[a]], base[[a]] + 5)
+  }
+  for (a in c("y", "ymin", "ymax")) {
+    expect_equal(nu[[a]], base[[a]] + 1)
+  }
+  # drawn from the nudged edges, and trained on them
+  b <- .build_panels(
+    vplot(d) |>
+      mark_bin2d(x = x, y = y, bins = 3, position = position_nudge(x = 5))
+  )
+  L <- b$panels[[1]]$resolved[[1]]
+  t <- .tile_native(L, "x", b$scales$x$map, L$n)
+  expect_equal(t$centre - t$size / 2, L$values$xmin)
+  b0 <- .build_panels(vplot(d) |> mark_bin2d(x = x, y = y, bins = 3))
+  expect_equal(b$scales$x$domain, b0$scales$x$domain + 5)
+})
+
+test_that("bin2d of a range too narrow to split gets one column (VP-224)", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = c(1e9, 1e9 + 1e-6, 1e9), y = 1:3)
+  v <- .resolve_layers(vplot(d) |> mark_bin2d(x = x, y = y))[[1]]$values
+  g <- b2_layer_data(d)
+  # one column of cells, 0.1 wide (the y values split into rows)
+  expect_length(unique(v$xmin), 1L)
+  expect_equal(b2_vp(v), b2_gg(g))
+})
