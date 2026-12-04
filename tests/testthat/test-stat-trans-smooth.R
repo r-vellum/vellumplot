@@ -358,16 +358,133 @@ test_that("smooth-family rows a transform cannot map are counted once (VP-223)",
   }
 })
 
-test_that(".stat_trans_clamp() holds values inside a transform's range", {
+test_that(".stat_trans_inverse() never gives a non-finite value (VP-223)", {
   sq <- .TRANSFORMS$sqrt
   expect_equal(.stat_trans_clamp(c(-1, 0, 2, NA), sq), c(0, 0, 2, NA))
-  expect_equal(sq$inverse(.stat_trans_clamp(-0.5, sq)), 0)
-  # no domain: left alone
+  expect_equal(.stat_trans_inverse(c(-0.5, 2), sq), c(0, 4))
+  # no domain: only inverted
   expect_equal(.stat_trans_clamp(c(-5, 5), .TRANSFORMS$log10), c(-5, 5))
   expect_equal(.stat_trans_clamp(c(-5, 5), .STAT_REVERSE), c(-5, 5))
+  p <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
+  tx <- function(tr) .stat_trans(p |> scale_x_continuous(trans = tr))$x
   # a scales transform brings its own domain
-  p <- vplot(mtcars) |>
-    mark_point(x = hp, y = mpg) |>
-    scale_x_continuous(trans = scales::transform_sqrt())
-  expect_equal(.stat_trans_clamp(-1, .stat_trans(p)$x), 0)
+  expect_equal(.stat_trans_clamp(-1, tx(scales::transform_sqrt())), 0)
+  # the reciprocal's domain has no interval image: left alone
+  rc <- tx(scales::transform_reciprocal())
+  expect_equal(.stat_trans_inverse(c(-2, 0.5), rc), c(-0.5, 2))
+  # exp's image starts at 0 from an infinite domain end: below it, missing
+  ex <- tx(scales::transform_exp())
+  expect_equal(.stat_trans_inverse(c(-1, 1), ex), c(NA, 0))
+})
+
+test_that("stats on a reciprocal axis stay finite and match ggplot2 (VP-223)", {
+  skip_if_not_installed("ggplot2")
+  d <- sts_data()
+  rec <- scales::transform_reciprocal()
+  v <- sts_vals(
+    vplot(d) |> mark_density(x = x) |> scale_x_continuous(trans = rec)
+  )
+  g <- sts_gg(
+    ggplot2::ggplot(d, ggplot2::aes(x)) +
+      ggplot2::geom_density() +
+      ggplot2::scale_x_continuous(trans = "reciprocal")
+  )
+  expect_true(all(is.finite(v$x)))
+  expect_equal(1 / v$x, g$x, tolerance = 1e-6)
+  v <- sts_vals(
+    vplot(d) |>
+      mark_smooth(x = x, y = y, method = "lm") |>
+      scale_y_continuous(trans = rec)
+  )
+  g <- sts_gg(
+    ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+      ggplot2::geom_smooth(method = "lm", formula = y ~ x) +
+      ggplot2::scale_y_continuous(trans = "reciprocal")
+  )
+  expect_true(all(is.finite(c(v$y, v$ymin, v$ymax))))
+  expect_equal(1 / v$y, g$y, tolerance = 1e-6)
+  s <- sts_vals(
+    vplot(d) |>
+      mark_summary(x = g, y = y, fun.data = "mean_se") |>
+      scale_y_continuous(trans = rec)
+  )
+  gs <- sts_gg(
+    ggplot2::ggplot(d, ggplot2::aes(g, y)) +
+      ggplot2::stat_summary(fun.data = ggplot2::mean_se) +
+      ggplot2::scale_y_continuous(trans = "reciprocal")
+  )
+  expect_true(all(is.finite(c(s$y, s$ymin, s$ymax))))
+  expect_equal(1 / s$y, gs$y, tolerance = 1e-6)
+})
+
+test_that("a band beyond exp()'s image is left out, not infinite (VP-223)", {
+  set.seed(3)
+  e <- data.frame(x = 1:20, y = log(1:20) + stats::rnorm(20, 0, 0.2))
+  p <- vplot(e) |>
+    mark_smooth(x = x, y = y, method = "lm") |>
+    scale_y_continuous(trans = scales::transform_exp())
+  v <- sts_vals(p)
+  expect_false(any(is.infinite(c(v$y, v$ymin, v$ymax))))
+  # the band's low end dips below 0 in exp units at the left: missing there
+  expect_true(all(is.na(v$ymin[1:4])))
+  expect_true(all(is.finite(v$ymin[-(1:4)])))
+  expect_true(all(is.finite(v$y)))
+  expect_no_error(vellum::as_vellum_scene(p))
+})
+
+test_that("a sqrt axis holds band ends at the origin (VP-223)", {
+  skip_if_not_installed("ggplot2")
+  s <- data.frame(x = 1:30, y = c(rep(0, 10), (1:20)^1.5 / 5))
+  v <- sts_vals(
+    vplot(s) |> mark_smooth(x = x, y = y, method = "loess") |> scale_y_sqrt()
+  )
+  g <- sts_gg(
+    ggplot2::ggplot(s, ggplot2::aes(x, y)) +
+      ggplot2::geom_smooth(method = "loess", formula = y ~ x) +
+      ggplot2::scale_y_sqrt()
+  )
+  expect_equal(sqrt(v$ymin), pmax(g$ymin, 0), tolerance = 1e-6)
+  expect_equal(sqrt(v$y), pmax(g$y, 0), tolerance = 1e-6)
+  # a histogram bin straddling the origin starts at 0 (it folded to 0.25)
+  h <- sts_vals(
+    vplot(data.frame(x = c(0, 0, 1, 4, 9, 16, 25))) |>
+      mark_histogram(x = x, binwidth = 1, center = 0) |>
+      scale_x_sqrt()
+  )
+  expect_equal(h$xmin[1:2], c(0, 0.25))
+})
+
+test_that("a data-regular z surface is contoured right on a log or sqrt axis (VP-223)", {
+  gr <- expand.grid(
+    x = seq(1, 100, length.out = 30),
+    y = seq(1, 10, length.out = 20)
+  )
+  gr$z <- (gr$x - 50)^2 / 400 + (gr$y - 5)^2
+  zf <- function(v) (v$x - 50)^2 / 400 + (v$y - 5)^2
+  # the vertices lie on the level, to the grid's linear interpolation
+  # (ggplot2: 3.944 to 4.020)
+  for (p in list(
+    vplot(gr) |>
+      mark_contour(x = x, y = y, z = z, breaks = 4) |>
+      scale_x_log10(),
+    vplot(gr) |>
+      mark_contour(x = x, y = y, z = z, breaks = 4) |>
+      scale_y_sqrt(),
+    vplot(gr) |>
+      mark_contour_filled(x = x, y = y, z = z, breaks = c(0, 4, 8)) |>
+      scale_x_log10()
+  )) {
+    v <- sts_vals(p)
+    z <- zf(v)
+    # a filled band's ring also runs along the grid's edge (padded a hair
+    # outside it): its vertices inside the grid lie on a level
+    inner <- v$x > 1.01 & v$x < 99 & v$y > 1.01 & v$y < 9.99
+    lv <- if (is.null(v$fill)) 4 else c(4, 8)
+    dist <- vapply(z[inner], function(zz) min(abs(zz - lv)), numeric(1))
+    expect_true(all(dist < 0.15))
+    expect_true(all(v$x > 0.99 & v$x < 100.01))
+    if (!is.null(v$fill)) {
+      expect_equal(range(v$x), c(1, 100), tolerance = 1e-5)
+    }
+  }
 })
