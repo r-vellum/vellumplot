@@ -2,6 +2,25 @@
 
 ## Breaking changes
 
+* `mark_histogram()`, `mark_freqpoly()` and `mark_bin2d()` lay their bins
+  over the trained range of the panel's position scale, as ggplot2 does
+  from `scale$dimension()`, not over the layer's own values in each panel.
+  Under fixed facet scales every panel shares the same breaks (a free axis
+  keeps one range per panel, or per grid column or row); another layer,
+  or a rule's intercept, that widens the axis widens the bins; and a
+  scale's `limits` (an `NA` end keeps the data's) set the range. The bins
+  follow the axis transform (log, square root, reverse) and a horizontal
+  histogram's y scale. A row a bin stat would bin outside the limits is
+  removed before binning, as ggplot2 censors it, also under the default
+  `oob`; it counts in the layer's "Removed n rows ... outside the scale
+  range" warning and in `spec_diagnose()`'s `limits` column. With
+  `oob = "squish"` it is binned at the limit, and with `oob = "keep"` it is
+  kept, so it lands in an outer bin or outside the bins (counted as
+  outside the bin breaks). Histograms, frequency polygons and 2-D bins on
+  faceted plots, with other layers, or with limits now match ggplot2 4.0's
+  `layer_data()` counts and edges; plots without any of these are unchanged
+  (VP-303, VP-321).
+
 * `plot_manifest()`'s `spec_hash` for a plot with a pattern fill now hashes
   the whole spec, since the spec can carry the pattern (VP-261); it used to
   hash only the layers' marks, aesthetics and stats.
@@ -20,10 +39,8 @@
 * `mark_bin2d()` lays its bins by ggplot2 4.0's `geom_bin_2d()` rule: bins
   of width range / (`bins` - 1) aligned to 0, so on a single layer with
   free scales its cells and counts match ggplot2's. It used to split the
-  range into `bins` equal bins starting at the minimum. The range is still
-  the layer's own data in each panel, where ggplot2 takes the trained
-  scale's, so cells still differ from ggplot2's when other layers, scale
-  limits or fixed facet scales widen the scale (VP-304).
+  range into `bins` equal bins starting at the minimum. The range is the
+  trained scale's (see the VP-303 entry above) (VP-304).
 
 * `position_nudge()` shifts a mark's whole x and y families (`xmin`,
   `xmax`, `xend`, and the y ones), as ggplot2 does, not only `x` and `y`,
@@ -355,6 +372,12 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* `mark_histogram()` and `mark_freqpoly()` with `bins` and a `boundary` that
+  puts an end of the range on a bin edge make bins of width range / `bins`,
+  as ggplot2's `bin_breaks_bins()` does, not range / (`bins` - 1): `bins =
+  5, boundary = 0` on values from 0 to 10 gives ggplot2's five bins 2 wide,
+  not four 2.5 wide (VP-319).
 
 * On an interactive plot, the marks of a binned colour or fill scale
   (`scale_color_binned()`, `scale_*_steps()`, `scale_*_fermenter()`) now

@@ -60,7 +60,16 @@ mark_smooth(
 
 \item{bins}{Number of histogram bins (default 30), used when neither
 \code{binwidth} nor \code{breaks} is given. As in ggplot2, the outer bins are centred
-on the smallest and largest values unless \code{boundary} or \code{center} is set.}
+on the ends of the binned axis's range unless \code{boundary} or \code{center} is
+set.
+
+That range, which \code{binwidth} bins cover too, is the position scale's, as
+in ggplot2: the smallest and largest values of every layer on that axis
+(a rule's intercept included), over every facet panel unless the facet
+frees the axis, or the scale's \code{limits}. Rows outside the limits are
+left out with a "Removed n rows" warning, as ggplot2 censors them;
+\code{oob = "squish"} bins them at the limits instead, and \code{oob = "keep"}
+keeps them.}
 
 \item{binwidth}{Width of each bin, overriding \code{bins}.}
 

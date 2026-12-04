@@ -172,11 +172,19 @@ NULL
 # output comes back with the counts on x. Its axis transforms swap with it, so
 # the stat, reading the layer as a vertical one, finds the y scale's transform
 # under `x` (a horizontal histogram on a log y bins on that axis).
-.apply_stat <- function(L, trans = NULL, warn = TRUE) {
+#
+# `range` holds, per axis, the trained range of the panel's position scale in
+# the stat's (transformed) space (`.stat_bin_ranges()`), which the bin stats
+# lay their breaks over, as ggplot2's do from `scale$dimension()` (VP-303,
+# VP-321). It swaps with the axes too. NULL (or a missing axis) bins over the
+# layer's own values.
+.apply_stat <- function(L, trans = NULL, warn = TRUE, range = NULL) {
   L <- .orient_bar(L)
   if (.flips_xy(L)) {
     trans <- list(x = trans$y, y = trans$x)
+    range <- list(x = range$y, y = range$x)
   }
+  L$stat_range <- range
   .with_bar_orient(L, function(L) .apply_stat_xy(L, trans, warn))
 }
 
@@ -262,7 +270,11 @@ NULL
         c(which(!is.finite(as.numeric(L$values$x))), outside)
       )
     },
-    bin2d = .stat_bin2d(L),
+    bin2d = {
+      b <- .stat_bin2d(L)
+      outside <- attr(b, "outside_breaks") %||% integer(0)
+      b
+    },
     density_2d = .stat_density_2d(L),
     hexbin = .stat_hexbin(L),
     density = .stat_density(L),
@@ -287,6 +299,7 @@ NULL
   # describe no output row, train no scale and draw no legend (VP-215).
   out$values$weight <- NULL
   out$types$weight <- NULL
+  out$stat_range <- NULL
   out$stat_removed <- list(
     nonfinite = which(bad),
     breaks = as.integer(outside)
@@ -535,6 +548,181 @@ NULL
   transform = function(x) -x,
   inverse = function(x) -x
 )
+
+# The stats that lay bins over the trained range of the panel's position
+# scales (`.stat_bin_ranges()`), as ggplot2's `stat_bin()` and
+# `stat_bin_2d()` do from `scale$dimension()`.
+.SCALE_RANGE_STATS <- c("bin", "bin2d")
+
+# Per panel, the trained range of its x and y position scales in the space
+# the stats compute in (`.stat_trans()`), as `list(x =, y =)`, for the bin
+# stats to lay their breaks over (VP-303, VP-321). `inputs` holds each
+# panel's layers resolved up to their stat (`.panel_inputs()`; NULL for a
+# panel that could not be resolved). As ggplot2 trains its scales before the
+# stats, a range covers the data positions of every layer (a second layer, or
+# a rule's intercept, widens it), of every panel sharing the scale: all of
+# them on a fixed axis, the panel itself (a grid: its column for x, its row
+# for y) on a free axis (`free`, by axis; by default the spec's resolve). A
+# scale's `limits` replace the range (an `NA` end keeps the data's); a range
+# carries the scale's `oob` handler as attribute `oob` when it is one that
+# moves values (`.stat_range_oob()`). An axis is NULL when the panel has no
+# continuous value on it, or is discrete; so is every panel's range when no
+# layer has a bin stat.
+.stat_bin_ranges <- function(spec, inputs, fa = NULL, free = NULL) {
+  np <- length(inputs)
+  out <- rep(list(NULL), np)
+  binned <- vapply(
+    inputs,
+    function(inp) {
+      any(vapply(
+        inp,
+        function(x) x$L$stat %in% .SCALE_RANGE_STATS,
+        logical(1)
+      ))
+    },
+    logical(1)
+  )
+  if (!any(binned)) {
+    return(out)
+  }
+  free <- free %||%
+    c(
+      x = .resolve_for(spec, "x") == "independent",
+      y = .resolve_for(spec, "y") == "independent"
+    )
+  trans <- .stat_trans(spec)
+  for (axis in c("x", "y")) {
+    key <- if (!isTRUE(free[[axis]]) || np < 2L) {
+      rep(1L, np)
+    } else if (identical(fa$type, "grid")) {
+      side <- if (axis == "x") "c" else "r"
+      vapply(fa$panels, function(p) as.integer(p[[side]] %||% 1L), integer(1))
+    } else {
+      seq_len(np)
+    }
+    for (k in unique(key)) {
+      sel <- which(key == k)
+      if (!any(binned[sel])) {
+        next
+      }
+      lays <- unlist(inputs[sel], recursive = FALSE)
+      rng <- .stat_scale_range(spec, lays, axis, trans[[axis]])
+      if (is.null(rng)) {
+        next
+      }
+      for (i in sel) {
+        out[[i]][[axis]] <- rng
+      }
+    }
+  }
+  out
+}
+
+# The trained range of position scale `axis` over the layers `lays`
+# (`.panel_inputs()`: resolved before their stats, with the rows censored
+# before the stat), in the transformed space of `tr` (`.stat_trans()`), with
+# the scale's limits applied (`.stat_bin_ranges()`). NULL for a discrete
+# axis, or one with no finite value and no complete limits.
+.stat_scale_range <- function(spec, lays, axis, tr) {
+  sc <- .scale_for(spec, axis)
+  if (!is.null(sc) && identical(sc@type, "discrete")) {
+    return(NULL)
+  }
+  tf <- function(v) if (is.null(tr)) v else suppressWarnings(tr$transform(v))
+  vals <- c(
+    .axis_pool(lapply(lays, `[[`, "L"), axis, paste0(axis, "intercept")),
+    lapply(lays, function(x) .censored_positions(x, axis))
+  )
+  raw <- unlist(
+    lapply(vals, function(v) {
+      if (.is_continuous_position(v)) as.numeric(v)
+    }),
+    use.names = FALSE
+  )
+  raw <- raw[is.finite(raw) & is.finite(tf(raw))]
+  lims <- if (!is.null(sc)) sc@domain
+  if (length(lims) == 2L && .is_continuous_position(lims)) {
+    lims <- as.numeric(lims)
+    # an `NA` end keeps the data's end (in data units, so a decreasing
+    # transform fills the end it names)
+    if (anyNA(lims)) {
+      if (!length(raw)) {
+        return(NULL)
+      }
+      lims[is.na(lims)] <- range(raw)[is.na(lims)]
+    }
+    rng <- sort(tf(lims))
+    if (length(rng) != 2L || !all(is.finite(rng))) {
+      return(NULL)
+    }
+    oob <- .oob_fun(sc)
+    if (
+      !is.null(oob) &&
+        !identical(oob, scales::oob_censor) &&
+        !identical(oob, scales::oob_keep)
+    ) {
+      attr(rng, "oob") <- oob
+    }
+    return(rng)
+  }
+  if (!length(raw)) {
+    return(NULL)
+  }
+  range(tf(raw))
+}
+
+# The values of the continuous position channels on `axis` of the rows of
+# one layer (`.panel_inputs()`) censored before its stat, or NULL.
+.censored_positions <- function(lay, axis) {
+  cd <- lay$censored_data
+  if (is.null(cd) || !nrow(cd)) {
+    return(NULL)
+  }
+  chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(lay$layer@encoding))
+  out <- lapply(chans, function(nm) {
+    ch <- lay$layer@encoding[[nm]]
+    if (isTRUE(ch@after)) {
+      return(NULL)
+    }
+    v <- rlang::eval_tidy(ch@expr, data = cd)
+    if (length(v) == nrow(cd) && .is_continuous_position(v)) as.numeric(v)
+  })
+  unlist(out, use.names = FALSE)
+}
+
+# Logical per row of `data`: does a bin stat layer (`.SCALE_RANGE_STATS`)
+# have a binned position (`x`, `y`) outside its scale's numeric limits that
+# the scale's `oob` removes? ggplot2 censors such a row before the stat by
+# default, so it is removed then here too, under the default `oob` as under
+# `"censor"`, and counts into the "Removed n rows" warning as a value outside
+# the scale range (VP-321). `oob = "keep"` keeps the row, which then falls
+# outside the bins laid over the limits; `"squish"` moves it onto them
+# (`.stat_range_oob()`).
+.bin_censored_rows <- function(spec, layer, data) {
+  n <- nrow(data)
+  out <- rep(FALSE, n)
+  if (!n || !layer@stat %in% .SCALE_RANGE_STATS) {
+    return(out)
+  }
+  for (axis in c("x", "y")) {
+    sc <- .scale_for(spec, axis)
+    ch <- layer@encoding[[axis]]
+    if (is.null(sc) || is.null(ch) || isTRUE(ch@after)) {
+      next
+    }
+    dom <- sc@domain
+    if (length(dom) != 2L || !.is_continuous_position(dom)) {
+      next
+    }
+    v <- rlang::eval_tidy(ch@expr, data = data)
+    if (length(v) != n || !.is_continuous_position(v)) {
+      next
+    }
+    oo <- .diag_oob(sc, as.numeric(v), as.numeric(dom))
+    out <- out | if (is.null(sc@oob)) oo$out else oo$gone
+  }
+  out
+}
 
 # `L` with the position inputs of `stat` mapped into the transformed space of
 # `trans` (`.stat_trans()`). Records the transforms applied, by axis, as
@@ -1675,25 +1863,32 @@ NULL
 #     the data's ends in the outer halves of their bins;
 #   * else `bins` -- `bins` bins whose width is `range / (bins - 1)`, so the
 #     outer bins are centred on the smallest and largest values, unless a
-#     `boundary` or `center` is given to align them. One bin spans the range.
-.bin_breaks <- function(x, sp) {
+#     `boundary` or `center` is given to align them. A `boundary` that puts an
+#     end of the range on a bin edge makes the width `range / bins` instead,
+#     so that end opens no extra bin (VP-319). One bin spans the range.
+# The range is `rng`, the trained range of the panel's scale
+# (`.stat_bin_ranges()`), or else the range of `x`.
+.bin_breaks <- function(x, sp, rng = NULL) {
   if (!is.null(sp$breaks)) {
     return(sort(unique(as.numeric(sp$breaks))))
   }
-  rng <- range(x)
+  rng <- rng %||% range(x)
   boundary <- sp$boundary
   center <- sp$center
   width <- sp$binwidth
   if (is.null(width)) {
     bins <- sp$bins %||% 30L
-    if (diff(rng) == 0) {
+    if (scales::zero_range(rng)) {
       width <- 0.1
     } else if (bins == 1L) {
       return(rng)
     } else {
       width <- diff(rng) / (bins - 1)
-      if (is.null(boundary) && is.null(center)) {
-        center <- rng[1]
+      if (is.null(center)) {
+        boundary <- boundary %||% (rng[1] - width / 2)
+        if (any(rng %% width == boundary %% width)) {
+          width <- diff(rng) / bins
+        }
       }
     }
   }
@@ -1730,22 +1925,37 @@ NULL
   } else {
     breaks + c(-fuzz, rep(fuzz, nb - 1L))
   }
-  cut(
-    x,
-    fuzzy,
-    right = !identical(closed, "left"),
-    include.lowest = TRUE,
-    labels = FALSE
-  )
+  # `cut(labels = FALSE)` without its checks, which cost as much as the
+  # binning on a large layer (VP-256): the breaks are sorted and distinct
+  .bincode(x, fuzzy, right = !identical(closed, "left"), include.lowest = TRUE)
+}
+
+# The values `v` of a bin stat's binned axis held to the scale range `rng`
+# (`.stat_bin_ranges()`) by the scale's `oob` handler, when it is one that
+# moves values (`oob = "squish"`): ggplot2 applies it before the stat. The
+# handlers that remove values did so before the stat (`.bin_censored_rows()`).
+.stat_range_oob <- function(v, rng) {
+  oob <- attr(rng, "oob")
+  if (is.null(oob)) {
+    return(v)
+  }
+  out <- suppressWarnings(as.numeric(oob(v, range = as.numeric(rng))))
+  if (length(out) != length(v)) {
+    return(v)
+  }
+  out[is.na(out) & !is.na(v)] <- v[is.na(out) & !is.na(v)]
+  out
 }
 
 # Bin a continuous x (per group) and count per bin. The breaks (`.bin_breaks()`)
-# are shared by every group. Per bin: its centre `x`, `width`, `count`,
+# are laid over the panel's scale range (`L$stat_range$x`, VP-303) and shared
+# by every group. Per bin: its centre `x`, `width`, `count`,
 # `density` (count / (total * width), so each group integrates to 1),
 # `ncount` / `ndensity` (scaled to a maximum of 1). `pad = TRUE` (the frequency
 # polygon) adds an empty bin at each end so the polygon starts and ends at 0.
 .stat_bin <- function(L) {
-  x0 <- as.numeric(L$values$x)
+  rng <- L$stat_range$x
+  x0 <- .stat_range_oob(as.numeric(L$values$x), rng)
   ok <- is.finite(x0)
   x <- x0[ok]
   fn <- .stat_fn(L, "bin")
@@ -1756,7 +1966,7 @@ NULL
     return(.stat_drop_layer("{.fn {fn}} needs at least one finite value."))
   }
   sp <- L$stat_params
-  breaks <- .bin_breaks(x, sp)
+  breaks <- .bin_breaks(x, sp, rng)
   nb <- length(breaks) - 1L
   idx <- .bin_index(x, breaks, sp$closed %||% "right")
   # Rows outside explicit `breaks` fall in no bin (VP-214): recorded as the
@@ -1766,17 +1976,27 @@ NULL
   widths <- diff(breaks)
   grp <- .group_key(L)
   glevs <- if (is.null(grp)) "" else .cat_levels(grp)
-  g <- if (is.null(grp)) {
-    factor(rep("", length(x)), levels = "")
+  ng <- length(glevs)
+  # the group of each row as an integer code (NA: no group level), so the
+  # counts are one `tabulate()` over bin x group cells (VP-256)
+  gi <- if (is.null(grp)) {
+    rep(1L, length(x))
   } else {
-    factor(as.character(grp)[ok], levels = glevs)
+    gch <- as.character(grp)[ok]
+    out <- match(gch, glevs)
+    out[is.na(gch)] <- NA_integer_
+    out
   }
-  bf <- factor(idx, levels = seq_len(nb))
+  cell <- idx + nb * (gi - 1L)
   w <- .stat_weights(L, ok)
   tab <- if (is.null(w)) {
-    table(bf, g)
+    matrix(tabulate(cell, nb * ng), nb, ng)
   } else {
-    tapply(w, list(bf, g), sum, default = 0)
+    matrix(
+      tapply(w, factor(cell, levels = seq_len(nb * ng)), sum, default = 0),
+      nb,
+      ng
+    )
   }
   parts <- lapply(seq_along(glevs), function(k) {
     count <- as.numeric(tab[, k])
@@ -1816,15 +2036,20 @@ NULL
 # Bin a continuous (x, y) into a grid of about `bins` cells per axis; one row
 # per non-empty cell with its centre, count, edges (`xmin`, `xmax`, `ymin`,
 # `ymax`) and cell width/height. The breaks are ggplot2 4.0's
-# (`.bin2d_breaks()`, VP-304), and on a transformed axis they are laid in the
-# transform's space (VP-224), so the cells are regular on that axis.
+# (`.bin2d_breaks()`, VP-304), laid over the panel's scale ranges
+# (`L$stat_range`, VP-321), and on a transformed axis they are laid in the
+# transform's space (VP-224), so the cells are regular on that axis. A row
+# outside the breaks (a scale's limits under `oob = "keep"`) is in no cell:
+# recorded as the result's "outside_breaks" attribute.
 #
 # Per group (`.group_key()`): every group is counted on the one grid laid over
 # all the layer's points, so the groups' cells coincide and each cell row
 # carries its group (and so its colour) instead of all groups being pooled.
 .stat_bin2d <- function(L) {
-  x0 <- as.numeric(L$values$x)
-  y0 <- as.numeric(L$values$y)
+  rx <- L$stat_range$x
+  ry <- L$stat_range$y
+  x0 <- .stat_range_oob(as.numeric(L$values$x), rx)
+  y0 <- .stat_range_oob(as.numeric(L$values$y), ry)
   xy <- .finite_xy(x0, y0)
   if (!length(xy$x)) {
     if (.all_rows_nonfinite(L, "bin2d")) {
@@ -1835,21 +2060,25 @@ NULL
     ))
   }
   bins <- L$stat_params$bins %||% 30L
-  xb <- .bin2d_breaks(xy$x, bins)
-  yb <- .bin2d_breaks(xy$y, bins)
+  xb <- .bin2d_breaks(xy$x, bins, rx)
+  yb <- .bin2d_breaks(xy$y, bins, ry)
   nx <- length(xb) - 1L
   ny <- length(yb) - 1L
+  ix <- .bin_index(x0, xb)
+  iy <- .bin_index(y0, yb)
+  fin <- is.finite(x0) & is.finite(y0)
+  outside <- which(fin & (is.na(ix) | is.na(iy)))
   w <- .stat_weights(L)
-  .per_group(
+  out <- .per_group(
     L,
     length(x0),
     function(idx, gn, grouped, k) {
-      ok <- is.finite(x0[idx]) & is.finite(y0[idx])
+      ok <- fin[idx] & !is.na(ix[idx]) & !is.na(iy[idx])
       if (!any(ok)) {
         return(NULL)
       }
-      fx <- factor(.bin_index(x0[idx][ok], xb), levels = seq_len(nx))
-      fy <- factor(.bin_index(y0[idx][ok], yb), levels = seq_len(ny))
+      fx <- factor(ix[idx][ok], levels = seq_len(nx))
+      fy <- factor(iy[idx][ok], levels = seq_len(ny))
       tab <- table(fx, fy)
       # every occupied cell is drawn; with a `weight`, it counts the sum of
       # its rows' weights, as ggplot2 does (VP-234)
@@ -1876,28 +2105,21 @@ NULL
     "{.fn mark_bin2d} needs at least one finite (x, y) pair.",
     usable = is.finite(x0) & is.finite(y0)
   )
+  if (length(outside)) {
+    out <- .stat_dropped(out, c(attr(out, "dropped"), outside))
+    attr(out, "outside_breaks") <- outside
+  }
+  out
 }
 
 # The breaks of one axis of `mark_bin2d()`, as ggplot2 4.0's `stat_bin_2d()`
-# lays them for `bins`: bins of width range / (bins - 1) aligned to a boundary
-# at 0, or range / bins when an end of the range falls on that alignment; one
-# bin spanning the range for `bins = 1`, and 0.1 wide bins for a range too
-# narrow to split (`scales::zero_range()`, as ggplot2).
-.bin2d_breaks <- function(v, bins) {
-  rng <- range(v)
-  boundary <- 0
-  if (scales::zero_range(rng)) {
-    width <- 0.1
-  } else if (bins == 1L) {
-    width <- diff(rng)
-    boundary <- rng[1]
-  } else {
-    width <- diff(rng) / (bins - 1)
-    if (any(rng %% width == boundary %% width)) {
-      width <- diff(rng) / bins
-    }
-  }
-  .bin_breaks(v, list(binwidth = width, boundary = boundary))
+# lays them for `bins` over the range `rng` (the panel's scale range, else
+# that of `v`): `.bin_breaks()` with a boundary at 0, so bins of width
+# range / (bins - 1), or range / bins when an end of the range falls on that
+# alignment; one bin spanning the range for `bins = 1`, and 0.1 wide bins for
+# a range too narrow to split (`scales::zero_range()`, as ggplot2).
+.bin2d_breaks <- function(v, bins, rng = NULL) {
+  .bin_breaks(v, list(bins = bins, boundary = 0), rng)
 }
 
 # The 2-D scalar field to contour: a kernel density estimate of (x, y) (the

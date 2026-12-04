@@ -347,15 +347,38 @@ NULL
   }
 }
 
-# Resolve every layer for one panel. Main-data layers use the panel's precomputed
-# row indices; a layer with its own `data` is subset by the facet variable(s)
-# found in that data (or drawn whole when it lacks them).
-.resolve_panel <- function(spec, panel) {
-  # group_by/fields point selections -> per-row hover_group (see `.resolve_on`).
-  fsel <- Filter(
-    function(s) S7::S7_inherits(s, SelectionSpec) && length(s@fields) > 0L,
-    spec@selections
-  )
+# Resolve every layer of every panel of the facet assignment `fa`
+# (`.facet_assign()`). Main-data layers use the panel's precomputed row
+# indices; a layer with its own `data` is subset by the facet variable(s)
+# found in that data (or drawn whole when it lacks them). In two steps, so
+# that the bin stats can lay their breaks over the trained range of every
+# panel sharing a scale (VP-303): `.panel_inputs()` resolves each panel's
+# layers up to their stat, `.panel_stats()` runs their stats over the ranges
+# of `.stat_bin_ranges()`: shared by every panel, or per panel (a grid: per
+# column / row) on a free axis (`free`, by axis). With `safe = TRUE` a panel
+# that cannot be resolved gives NULL.
+.resolve_panels <- function(spec, fa, free = NULL, safe = FALSE) {
+  try_or_null <- function(expr) {
+    if (!safe) {
+      return(expr)
+    }
+    tryCatch(expr, error = function(e) NULL)
+  }
+  inputs <- lapply(fa$panels, function(p) try_or_null(.panel_inputs(spec, p)))
+  ranges <- try_or_null(.stat_bin_ranges(spec, inputs, fa, free))
+  lapply(seq_along(inputs), function(i) {
+    if (is.null(inputs[[i]])) {
+      return(NULL)
+    }
+    try_or_null(.panel_stats(spec, inputs[[i]], ranges[[i]]))
+  })
+}
+
+# The layers of one panel resolved up to their stat (`.resolve_panels()`): per
+# layer, the resolved layer `L` with its rows `idx`, the rows removed before
+# the stat (`missing_rows`, `censored_rows`; `censored_data`, the data rows
+# censored) and the per-row flags the stat step needs.
+.panel_inputs <- function(spec, panel) {
   lapply(seq_along(spec@layers), function(i) {
     layer <- .mark_discrete_positions(spec, spec@layers[[i]])
     if (is.null(layer@data)) {
@@ -375,8 +398,11 @@ NULL
     # (VP-162, VP-170).
     gap <- .missing_gap_rows(layer, d)
     # So are rows a position scale's `oob = "censor"` puts outside its limits
-    # (before the stat, as in ggplot2), counted into the same warning.
-    cens <- !miss & .censored_position_rows(spec, layer, d)
+    # (before the stat, as in ggplot2), counted into the same warning, and the
+    # rows a bin stat bins outside its scale's limits (VP-321).
+    cens <- !miss &
+      (.censored_position_rows(spec, layer, d) |
+        .bin_censored_rows(spec, layer, d))
     # A path keeps a row outside a discrete axis's limits as a gap (VP-209).
     dgap <- !(miss | gap) & .discrete_gap_rows(spec, layer, d)
     # Rows kept but not shown: a position the axis transform cannot map, or
@@ -387,6 +413,9 @@ NULL
     # Their input rows, so a layer repeated in several panels counts each once.
     missing_rows <- idx[miss | gap]
     censored_rows <- idx[cens | unshown | dgap]
+    # ggplot2 trains its scales before it censors, so the censored rows still
+    # widen the range the bin stats bin over (`.stat_bin_ranges()`)
+    censored_data <- if (any(cens)) d[cens, , drop = FALSE]
     if (any(miss | cens)) {
       keep <- !(miss | cens)
       d <- d[keep, , drop = FALSE]
@@ -398,10 +427,41 @@ NULL
     if (any(dgap)) {
       L <- .blank_positions(L, dgap)
     }
+    list(
+      i = i,
+      layer = layer,
+      L = L,
+      d = d,
+      idx = idx,
+      unshown = unshown,
+      missing_rows = missing_rows,
+      censored_rows = censored_rows,
+      censored_data = censored_data
+    )
+  })
+}
+
+# The stat and position steps of the layers `inputs` of one panel
+# (`.panel_inputs()`), the bin stats over the scale ranges `bin_range`.
+.panel_stats <- function(spec, inputs, bin_range = NULL) {
+  # group_by/fields point selections -> per-row hover_group (see `.resolve_on`).
+  fsel <- Filter(
+    function(s) S7::S7_inherits(s, SelectionSpec) && length(s@fields) > 0L,
+    spec@selections
+  )
+  trans <- .stat_trans(spec)
+  lapply(inputs, function(inp) {
+    i <- inp$i
+    layer <- inp$layer
+    d <- inp$d
+    idx <- inp$idx
+    unshown <- inp$unshown
+    censored_rows <- inp$censored_rows
     res <- .apply_position(.apply_stat(
-      L,
-      trans = .stat_trans(spec),
-      warn = FALSE
+      inp$L,
+      trans = trans,
+      warn = FALSE,
+      range = bin_range
     ))
     # The rows the stat left out for a non-finite value or (a histogram) a
     # value outside its breaks, as input rows: `.build_panels()` sums them
@@ -422,7 +482,7 @@ NULL
       res$stat_map
     )
     res$source <- .layer_source(res, layer, i, idx)
-    res$missing_rows <- as.integer(missing_rows)
+    res$missing_rows <- as.integer(inp$missing_rows)
     res$censored_rows <- as.integer(censored_rows)
     res
   })
@@ -512,7 +572,7 @@ NULL
 }
 
 # One warning per layer for the rows not drawn, in ggplot2's wording: the rows
-# `.resolve_panel()` removed (a missing position, or one a position scale's
+# `.resolve_panels()` removed (a missing position, or one a position scale's
 # `oob` censors) and, given the trained `shared` scales, the rows whose size is
 # missing (`.missing_size_rows()`), counted by `.layer_dropped_rows()`. A
 # censored row makes the wording name values outside the scale range, as
@@ -789,8 +849,19 @@ NULL
   # The panel grid, for the date-break label fit (`.axis_label_fit()`), which
   # shares the plot's width among the facet columns.
   .ctx_set_panel_grid(bctx, c(R = fa$R %||% 1L, C = fa$C %||% 1L))
-  panels <- lapply(fa$panels, function(p) {
-    p$resolved <- .resolve_panel(spec, p)
+  # a frozen-scale compile shares every scale (see below), so its bins too
+  free <- if (is.null(frozen_scales)) {
+    c(
+      x = .resolve_for(spec, "x") == "independent",
+      y = .resolve_for(spec, "y") == "independent"
+    )
+  } else {
+    c(x = FALSE, y = FALSE)
+  }
+  resolved <- .resolve_panels(spec, fa, free)
+  panels <- lapply(seq_along(fa$panels), function(i) {
+    p <- fa$panels[[i]]
+    p$resolved <- resolved[[i]]
     p
   })
   panels <- .share_dodge_n(panels)
