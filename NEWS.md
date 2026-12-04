@@ -11,7 +11,12 @@
   none, as in ggplot2. Weighted quartiles (`weight`) are taken of the
   transformed values too. `mark_halfeye()` and `mark_interval()` summarise
   the same way, as ggdist does: on a log axis their intervals are quantiles
-  of the logged values and `point = "mean"` gives the geometric mean. A
+  of the logged values and `point = "mean"` gives the geometric mean.
+  `mark_outlier_label()` flags outliers on the transformed values too, so on
+  a log axis it labels the points the box plot draws as outliers (its labels
+  still read the data values). On `scale_y_binned()` a box plot or interval
+  now summarises the values snapped to their bin centres, as ggplot2's binned
+  scale maps them before the stat (an upper whisker can end a bin lower). A
   value the transform cannot map (a zero on a log axis) is now left out of
   the box or interval, where it entered the summary as a value the axis
   cannot show; the layer's "Removed n rows" warning counts it as before

@@ -242,3 +242,99 @@ test_that("a halfeye on a log y summarises the log values (VP-225)", {
   expect_equal(zp[[1]]$point, 1)
   expect_true(all(is.finite(unlist(zp[[1]]$ints))))
 })
+
+# The value-axis positions a box plot draws: its box (from `.rect_units()`)
+# and its median and whisker ends (from `.seg_units()`), per box.
+drawn_boxes <- function(p) {
+  rects <- list()
+  segs <- list()
+  rect_units <- .rect_units
+  seg_units <- .seg_units
+  local_mocked_bindings(
+    .rect_units = function(scales, xc, yc, w, h) {
+      rects[[length(rects) + 1L]] <<- c(yc - h / 2, yc + h / 2)
+      rect_units(scales, xc, yc, w, h)
+    },
+    .seg_units = function(scales, x0, y0, x1, y1) {
+      v <- function(u) vctrs::field(u, "value")
+      segs[[length(segs) + 1L]] <<- c(v(y0), v(y1))
+      seg_units(scales, x0, y0, x1, y1)
+    }
+  )
+  suppressWarnings(vellum::as_vellum_scene(p))
+  lapply(seq_along(rects), function(k) {
+    s <- segs[(3L * k - 2L):(3L * k)] # median, upper, lower whisker
+    c(
+      lower = rects[[k]][1],
+      middle = s[[1]][1],
+      upper = rects[[k]][2],
+      ymin = s[[3]][2],
+      ymax = s[[2]][2]
+    )
+  })
+}
+
+test_that("a box plot on a binned y summarises the bin centres (VP-225)", {
+  ln <- dist_lognormal()
+  p <- vplot(ln) |> mark_boxplot(x = g, y = x) |> scale_y_binned()
+  # ggplot(ln, aes(g, x)) + geom_boxplot() + scale_y_binned(): the binned
+  # scale maps the data to bin centres before the stat, so the box is of
+  # the centres (the upper whisker of "a" is 25, not the bin of 32.9)
+  b <- drawn_boxes(p)
+  for (k in 1:2) {
+    expect_equal(
+      b[[k]],
+      c(lower = 5, middle = 5, upper = 15, ymin = 5, ymax = 25)
+    )
+  }
+  s <- box_summaries(p)
+  expect_identical(s$nout, c(9L, 4L))
+  # an interval summarises the centres too
+  pis <- point_intervals(
+    vplot(ln) |> mark_interval(x = g, y = x) |> scale_y_binned()
+  )
+  ctr <- lapply(c("a", "b"), function(k) {
+    v <- ln$x[ln$g == k]
+    10 * floor(v / 10) + 5
+  })
+  for (i in 1:2) {
+    expect_equal(pis[[i]]$point, stats::median(ctr[[i]]))
+    expect_equal(
+      pis[[i]]$ints[[2]],
+      unname(stats::quantile(ctr[[i]], c(0.025, 0.975)))
+    )
+  }
+})
+
+test_that(".summary_values() maps through the axis, binned too (VP-225)", {
+  sc <- list(type = "binned", map = function(v) round(v))
+  expect_identical(.summary_values(sc, c(2.4, 3.6)), c(2, 4))
+  # a density estimates on the data values of a binned axis
+  expect_identical(.native_values(sc, c(2.4, 3.6)), c(2.4, 3.6))
+})
+
+test_that("outlier labels agree with a log-axis box plot (VP-225)", {
+  ln <- dist_lognormal()
+  # on log10 the box plot flags none (ggplot2 too); the labels follow
+  ln$i <- seq_len(nrow(ln))
+  p <- vplot(ln) |>
+    mark_outlier_label(x = i, y = x, color = g) |>
+    scale_y_log10()
+  r <- suppressWarnings(.resolve_layers(p))[[1]]
+  expect_identical(r$n, 0L)
+  # on a linear axis both flag the same 11 rows
+  u <- .resolve_layers(
+    vplot(ln) |> mark_outlier_label(x = i, y = x, color = g)
+  )[[1]]
+  expect_identical(u$n, 11L)
+  # a label reads the data value, not the logged one
+  d <- data.frame(g = "a", i = 1:7, y = c(1, 2, 2, 3, 3, 4, 1000))
+  o <- .resolve_layers(
+    vplot(d) |> mark_outlier_label(x = i, y = y) |> scale_y_log10()
+  )[[1]]
+  expect_identical(o$n, 1L)
+  expect_equal(o$values$y, 1000)
+  expect_identical(o$values$label, "1000")
+  b <- box_summaries(vplot(d) |> mark_boxplot(x = g, y = y) |> scale_y_log10())
+  expect_identical(b$nout, 1L)
+})

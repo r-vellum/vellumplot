@@ -2195,7 +2195,9 @@ mark_series_label <- function(
 #' The default `method = "iqr"` flags `y` outside `[Q1 - k*IQR, Q3 + k*IQR]` (the
 #' boxplot whisker rule); `method = "sd"` flags `|y - mean| > k * sd`. Map a
 #' `label` to name each outlier; with none mapped, the outlier's `y` value is the
-#' label.
+#' label. On a transformed `y` scale (`scale_y_log10()`) the rule applies to
+#' the transformed values, as [mark_boxplot()]'s does, while the default label
+#' stays the data value.
 #'
 #' @inheritParams mark_text
 #' @param ... Encodings (tidy-eval): `x`, `y`, an optional `label` (what to write

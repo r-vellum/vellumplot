@@ -228,12 +228,14 @@ NULL
 # (1.5 IQR) and outlier points, summarised here from the cell's values in the
 # value axis's native units (`.box_stats()`). A value the axis transform cannot
 # map (0 on a log axis) is left out, as the compile's "Removed n rows" warning
-# counts it.
+# counts it. On a binned axis the summary is of the values snapped to their
+# bin centres (`.summary_values()`), as ggplot2's binned scale maps them
+# before the stat.
 .emit_boxplot <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)
   ca <- ax[["cat"]]
-  yv <- .native_values(
+  yv <- .summary_values(
     scales[[ax[["val"]]]],
     rep_len(L$values[[ax[["val"]]]], L$n)
   )
@@ -396,6 +398,16 @@ NULL
   if (identical(sc$type, "binned")) {
     return(as.numeric(v))
   }
+  suppressWarnings(sc$map(as.numeric(v)))
+}
+
+# The values of a summarising mark's value axis (box plot, point-interval) in
+# native units, as it summarises them: through the scale transform, and on a
+# binned axis snapped to their bin centres, as ggplot2's binned position scale
+# maps the data before the stat (a box plot on `scale_y_binned()` has its
+# quartiles at bin centres). Unlike a density (`.native_values()`), a summary
+# of the snapped values draws at them.
+.summary_values <- function(sc, v) {
   suppressWarnings(sc$map(as.numeric(v)))
 }
 
@@ -578,7 +590,8 @@ NULL
   ax <- .dist_axes(orient)
   ca <- ax[["cat"]]
   va <- ax[["val"]]
-  yv <- .native_values(scales[[va]], rep_len(L$values[[va]], L$n))
+  raw <- rep_len(L$values[[va]], L$n)
+  yv <- .summary_values(scales[[va]], raw)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   widths <- sort(L$stat_params$width %||% c(0.66, 0.95))
@@ -611,7 +624,9 @@ NULL
     xc <- cl$centre
     ccol <- colv[sel[1]]
     a <- alpha[sel[1]]
-    d <- if (slab) .density_of(yv[sel], adjust)
+    d <- if (slab) {
+      .density_of(.native_values(scales[[va]], raw[sel]), adjust)
+    }
 
     if (!is.null(d)) {
       # up the flat left edge, down the bulge
