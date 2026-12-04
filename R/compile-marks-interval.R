@@ -109,16 +109,28 @@ NULL
 .errorbar_geometry <- function(L, xp, band, n) {
   w <- .errorbar_width(L, band, n)
   xc <- xp
-  if (L$position %in% c("dodge", "dodge2")) {
+  if (identical(L$position, "dodge")) {
+    # with no dodge `width`, the groups share the element's own width, as
+    # ggplot2's `position_dodge()` does (VP-327)
     d <- .dodge_offsets(
       xp,
       .group_key(L),
-      L$stat_params$dodge_width %||% (.DODGE_WIDTH * band),
+      .dodge_span(L, own = w),
       preserve = .dodge_preserve(L),
       n_single = L$dodge_n
     )
     xc <- xp + d$offset
     w <- w * d$share
+  } else if (identical(L$position, "dodge2")) {
+    # one slot per row of the element's own width (VP-325)
+    d <- .dodge2_offsets(
+      xp,
+      .group_key(L),
+      w,
+      L$stat_params$dodge2_padding %||% 0.1
+    )
+    xc <- xp + d$offset
+    w <- d$width
   }
   list(x = xc, width = w)
 }

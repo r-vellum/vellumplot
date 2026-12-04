@@ -21,14 +21,20 @@ NULL
 #'   maximum shift in data units (default: 40% of the resolution), `seed` makes
 #'   it reproducible.
 #' * `position_dodge()` places grouped elements side by side; `width` is the
-#'   total data-space width shared by the groups at one x (default: the bar
-#'   width, 90% of the category band). As in ggplot2, only the groups present
+#'   total data-space width shared by the groups at one x (default: the
+#'   elements' own width, such as a bar's 90% of the category band). As in ggplot2, only the groups present
 #'   at an x share it: with `preserve = "total"` (the default) an x with fewer
 #'   groups gets wider elements, while `preserve = "single"` keeps every
 #'   element as wide as one group at the fullest x.
-#' * `position_dodge2()` dodges by the groups actually present at each x and
-#'   splits the band between them with a `padding` gap — so ragged groupings
-#'   stay centred and evenly spaced.
+#' * `position_dodge2()` gives every element at an x its own slot (every
+#'   row, not every group, as ggplot2's) and splits the band between them with
+#'   a `padding` gap — so ragged groupings stay centred and evenly spaced. The
+#'   gap is left out when no x holds more than one element. A bar, box or
+#'   error bar dodges across its own width; a point, text, label, line range
+#'   or point range has none, so it needs `width`.
+#' * As in ggplot2, `position_dodge()` and `position_dodge2()` without a
+#'   `width` leave a point, text, label, line range or point range where it
+#'   is, with a warning.
 #' * `position_jitterdodge()` dodges grouped elements, then jitters within each
 #'   dodged slot (points over dodged boxes). As in ggplot2, the default
 #'   `jitter.width` is 40% of the resolution divided by (the most groups at
@@ -46,7 +52,11 @@ NULL
 #'
 #' @param x,y `position_nudge()` shift (data units).
 #' @param width,height Maximum jitter (data units); `NULL` uses the default. For
-#'   `position_sina()`, `width` is the spread as a fraction of the band.
+#'   `position_sina()`, `width` is the spread as a fraction of the band. For
+#'   `position_dodge()` and `position_dodge2()`, `width` is the total
+#'   data-space width the elements at one x share; `NULL` (the default) uses
+#'   the elements' own width (bars, boxes, error bars), and a point, text,
+#'   label, line range or point range, which has none, is not dodged.
 #' @param dodge.width,jitter.width,jitter.height `position_jitterdodge()`
 #'   dodge / jitter extents.
 #' @param padding `position_dodge2()` gap between dodged elements, as a fraction
@@ -95,8 +105,8 @@ position_dodge <- function(width = NULL, preserve = c("total", "single")) {
 
 #' @rdname position
 #' @export
-position_dodge2 <- function(padding = 0.1) {
-  .new_position("dodge2", dodge2_padding = padding)
+position_dodge2 <- function(padding = 0.1, width = NULL) {
+  .new_position("dodge2", dodge2_padding = padding, dodge_width = width)
 }
 
 #' @rdname position

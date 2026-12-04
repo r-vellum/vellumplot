@@ -458,6 +458,7 @@ NULL
     # ggplot2 trains its scales before it censors, so the censored rows still
     # widen the range the bin stats bin over (`.stat_bin_ranges()`)
     censored_data <- if (any(cens)) d[cens, , drop = FALSE]
+    ghost <- .dodge_ghosts(layer, d, miss | cens)
     if (any(miss | cens)) {
       keep <- !(miss | cens)
       d <- d[keep, , drop = FALSE]
@@ -469,6 +470,7 @@ NULL
     if (any(dgap)) {
       L <- .blank_positions(L, dgap)
     }
+    L$dodge_ghost <- ghost
     list(
       i = i,
       layer = layer,
@@ -499,12 +501,10 @@ NULL
     idx <- inp$idx
     unshown <- inp$unshown
     censored_rows <- inp$censored_rows
-    res <- .apply_position(.apply_stat(
-      inp$L,
-      trans = trans,
-      warn = FALSE,
-      range = bin_range
-    ))
+    res <- .apply_position(
+      .apply_stat(inp$L, trans = trans, warn = FALSE, range = bin_range),
+      trans = trans
+    )
     # The rows the stat left out for a non-finite value or (a histogram) a
     # value outside its breaks, as input rows: `.build_panels()` sums them
     # into the layer's one "Removed n rows" warning (VP-213, VP-214).
@@ -611,6 +611,27 @@ NULL
     return(rep(FALSE, nrow(data)))
   }
   .missing_position_rows(layer, data, marks = .NA_GAP_MARKS)
+}
+
+# A dodged bar layer's rows removed before the stat (`gone`: a missing or
+# censored length) still hold their slots, as in ggplot2, which dodges before
+# it drops them: the whole layer resolved, its group key and which rows are
+# kept, for `.bar_geometry()`. NULL for any other layer, or with none gone.
+.dodge_ghosts <- function(layer, data, gone) {
+  if (
+    !any(gone) ||
+      !identical(layer@mark, "bar") ||
+      !identical(layer@stat, "identity") ||
+      !layer@position %in% c("dodge", "dodge2")
+  ) {
+    return(NULL)
+  }
+  Lf <- .resolve_layer(layer, data)
+  list(
+    kept = !gone,
+    values = Lf$values[intersect(c("x", "y", "width"), names(Lf$values))],
+    group = .group_key(Lf)
+  )
 }
 
 # One warning per layer for the rows not drawn, in ggplot2's wording: the rows

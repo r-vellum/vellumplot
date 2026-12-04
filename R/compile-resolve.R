@@ -446,10 +446,11 @@ NULL
   )
   lapply(spec@layers, function(layer) {
     ld <- layer@data %||% data
-    res <- .apply_position(.apply_stat(
-      .resolve_layer(layer, ld),
-      trans = .stat_trans(spec)
-    ))
+    trans <- .stat_trans(spec)
+    res <- .apply_position(
+      .apply_stat(.resolve_layer(layer, ld), trans = trans),
+      trans = trans
+    )
     res$selgroup <- .realign_row_value(
       .selection_group_values(fsel, ld),
       res$stat_map

@@ -28,7 +28,9 @@ test_that("dodged error bars sit over dodged bars", {
       ymin = m - se,
       ymax = m + se,
       group = g,
-      position = "dodge",
+      # as in ggplot2, a narrow cap dodges across its own width unless given
+      # the bars' (VP-327)
+      position = position_dodge(width = 0.9),
       width = 0.3
     )
   bars <- layer_x(p, "layer-1-bar", "rect")
@@ -46,7 +48,7 @@ test_that("dodged error bars sit over dodged bars", {
         ymin = m - se,
         ymax = m + se,
         color = g,
-        position = "dodge"
+        position = position_dodge(width = 0.9)
       )
     el <- vellum::scene_model(as_vellum_scene(q))$elements
     el <- el[!is.na(el$id) & startsWith(el$id, "layer-2-"), ]
@@ -71,7 +73,8 @@ test_that("horizontal range marks dodge along y, their category axis", {
         xmax = m + se,
         color = g,
         orientation = "y",
-        position = "dodge"
+        # a line / point range has no width of its own (VP-327)
+        position = position_dodge(width = 0.9)
       )
     out <- native(p)
     expect_equal(out$L$values$y, c(0.775, 1.225, 1.775, 2.225))
@@ -90,7 +93,7 @@ test_that("horizontal range marks dodge along y, their category axis", {
       xmax = m + se,
       group = g,
       orientation = "y",
-      position = "dodge",
+      position = position_dodge(width = 0.9),
       width = 0.3
     )
   el <- vellum::scene_model(as_vellum_scene(p))$elements
@@ -159,7 +162,13 @@ test_that("text and labels dodge with the bars they annotate", {
   for (mk in c(mark_text, mark_label)) {
     p <- vplot(summ) |>
       mark_bar(x = cat, y = m, fill = g, position = "dodge") |>
-      mk(x = cat, y = m, label = m, group = g, position = "dodge")
+      mk(
+        x = cat,
+        y = m,
+        label = m,
+        group = g,
+        position = position_dodge(width = 0.9)
+      )
     r <- vellumplot:::.resolve_layers(p)
     sc <- vellumplot:::.train_scales(p, r)
     pn <- vellumplot:::.position_native(r[[2]], sc)

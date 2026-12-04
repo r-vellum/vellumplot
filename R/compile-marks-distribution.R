@@ -44,9 +44,16 @@ NULL
       )
     }
   }
-  # dodge2 (the default) leaves a gap between neighbours; position_dodge()
-  # gives each group its whole slot, as ggplot2 does
-  pad <- if (identical(L$position, "dodge")) 1 else 1 - .DIST_DODGE_PAD
+  # dodge2 (the default) leaves a gap between neighbours, but only when some
+  # category holds more than one cell (ggplot2's `pos_dodge2()` pads nothing
+  # with nothing to dodge, VP-325); position_dodge() gives each group its
+  # whole slot, as ggplot2 does
+  crowded <- !is.null(d) && any(d$share < 1)
+  pad <- if (identical(L$position, "dodge") || !crowded) {
+    1
+  } else {
+    1 - (L$stat_params$dodge2_padding %||% .DIST_DODGE_PAD)
+  }
   cells <- list()
   for (j in seq_along(levs)) {
     sel <- by_level[[j]]

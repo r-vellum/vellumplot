@@ -18,7 +18,7 @@ position_jitter(width = NULL, height = NULL, seed = NULL)
 
 position_dodge(width = NULL, preserve = c("total", "single"))
 
-position_dodge2(padding = 0.1)
+position_dodge2(padding = 0.1, width = NULL)
 
 position_stack(vjust = 1)
 
@@ -37,7 +37,11 @@ position_jitterdodge(
 \item{x, y}{\code{position_nudge()} shift (data units).}
 
 \item{width, height}{Maximum jitter (data units); \code{NULL} uses the default. For
-\code{position_sina()}, \code{width} is the spread as a fraction of the band.}
+\code{position_sina()}, \code{width} is the spread as a fraction of the band. For
+\code{position_dodge()} and \code{position_dodge2()}, \code{width} is the total
+data-space width the elements at one x share; \code{NULL} (the default) uses
+the elements' own width (bars, boxes, error bars), and a point, text,
+label, line range or point range, which has none, is not dodged.}
 
 \item{seed}{Optional integer seed for the random jitter.}
 
@@ -72,14 +76,20 @@ units (for continuous axes) — handy for offsetting labels from points.
 maximum shift in data units (default: 40\% of the resolution), \code{seed} makes
 it reproducible.
 \item \code{position_dodge()} places grouped elements side by side; \code{width} is the
-total data-space width shared by the groups at one x (default: the bar
-width, 90\% of the category band). As in ggplot2, only the groups present
+total data-space width shared by the groups at one x (default: the
+elements' own width, such as a bar's 90\% of the category band). As in ggplot2, only the groups present
 at an x share it: with \code{preserve = "total"} (the default) an x with fewer
 groups gets wider elements, while \code{preserve = "single"} keeps every
 element as wide as one group at the fullest x.
-\item \code{position_dodge2()} dodges by the groups actually present at each x and
-splits the band between them with a \code{padding} gap — so ragged groupings
-stay centred and evenly spaced.
+\item \code{position_dodge2()} gives every element at an x its own slot (every
+row, not every group, as ggplot2's) and splits the band between them with
+a \code{padding} gap — so ragged groupings stay centred and evenly spaced. The
+gap is left out when no x holds more than one element. A bar, box or
+error bar dodges across its own width; a point, text, label, line range
+or point range has none, so it needs \code{width}.
+\item As in ggplot2, \code{position_dodge()} and \code{position_dodge2()} without a
+\code{width} leave a point, text, label, line range or point range where it
+is, with a warning.
 \item \code{position_jitterdodge()} dodges grouped elements, then jitters within each
 dodged slot (points over dodged boxes). As in ggplot2, the default
 \code{jitter.width} is 40\% of the resolution divided by (the most groups at

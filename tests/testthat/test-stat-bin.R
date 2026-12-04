@@ -124,7 +124,7 @@ test_that("mark_summary(fun.data = ) draws a point range per category", {
         y = mpg,
         color = factor(am),
         fun.data = "mean_cl_normal",
-        position = "dodge"
+        position = position_dodge(width = 0.75)
       )
   ))
   expect_error(

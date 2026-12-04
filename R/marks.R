@@ -455,6 +455,7 @@ after_stat <- function(x) x
     ),
     call = rlang::caller_env()
   )
+  .warn_dodge_width(mark, pos$type, pos$args, call = rlang::caller_env())
   stat_params <- utils::modifyList(stat_params, pos$args)
   layer <- LayerSpec(
     mark = mark,
@@ -742,7 +743,9 @@ after_stat <- function(x) x
 #'   `"nudge"`. `"stack"`/`"fill"` work on bars, areas, points, text and labels
 #'   (so a label can sit on its stacked bar); `"dodge"`/`"dodge2"` on bars,
 #'   points, text, labels, error bars, line/point ranges, cross-bars, box plots,
-#'   violins and slab-intervals (so error bars dodge over dodged bars);
+#'   violins and slab-intervals (so error bars dodge over dodged bars; a
+#'   point, text, label or line/point range has no width of its own and needs
+#'   `position_dodge(width =)`, as in ggplot2);
 #'   `"jitter"` on points, text and labels; `"jitterdodge"` and `"sina"` on
 #'   points. A position a mark does not support is an error naming the ones it
 #'   does.
@@ -3122,6 +3125,8 @@ mark_qq_line <- function(
 #' @param blend,sketch,data Standard layer arguments (see [mark_point()]).
 #' @param position Position adjustment; see [mark_point()]. A mark errors
 #'   on a position it does not support, naming the ones it does.
+#'   `mark_violin()` dodges its groups by default (`"dodge"`, as ggplot2's
+#'   `geom_violin()`): side by side, with no gap between them.
 #' @return The modified [PlotSpec].
 #' @examples
 #' df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))
@@ -3133,7 +3138,7 @@ mark_qq_line <- function(
 mark_violin <- function(
   plot,
   ...,
-  position = "identity",
+  position = "dodge",
   adjust = 1,
   trim = TRUE,
   orientation = NA,

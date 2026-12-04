@@ -39,17 +39,26 @@ NULL
       xn <- xn + d$offset
       nd <- L$dodge_n %||% max(1 / d$share)
     }
-  } else if (L$position %in% c("dodge", "dodge2")) {
-    # points dodge onto the centres of dodged bars (the default span is a bar's
-    # width)
-    d <- .dodge_offsets(
-      xn,
-      .group_key(L),
-      L$stat_params$dodge_width %||% (.DODGE_WIDTH * band_x),
-      preserve = .dodge_preserve(L),
-      n_single = L$dodge_n
-    )
-    xn <- xn + d$offset
+  } else if (L$position %in% c("dodge", "dodge2") && !is.null(.dodge_span(L))) {
+    # a point dodges only across a given `width`; with none it stays put, as
+    # in ggplot2 (VP-327). dodge2 gives every row its own slot (VP-325).
+    xn <- xn +
+      if (identical(L$position, "dodge2")) {
+        .dodge2_offsets(
+          xn,
+          .group_key(L),
+          .dodge_span(L),
+          L$stat_params$dodge2_padding %||% 0.1
+        )$offset
+      } else {
+        .dodge_offsets(
+          xn,
+          .group_key(L),
+          .dodge_span(L),
+          preserve = .dodge_preserve(L),
+          n_single = L$dodge_n
+        )$offset
+      }
   }
   if (L$position %in% c("jitter", "jitterdodge")) {
     ax <- L$stat_params$jitter_width %||%
@@ -1137,31 +1146,82 @@ NULL
 # resolution), leaving a 10% gap. Shared by `.emit_bar()` and the x-extent
 # training (`.mark_extent_data()`), so the trained axis covers exactly the bars
 # drawn.
-.bar_geometry <- function(L, xp, band, n) {
+.bar_geometry <- function(L, xp, band, n, map = NULL) {
   w <- rep_len(L$values$width %||% L$params$width %||% (0.9 * band), n)
   xc <- xp
+  if (!L$position %in% c("dodge", "dodge2")) {
+    return(list(x = xc, width = w))
+  }
+  grp <- .group_key(L)
+  # A row removed for a missing length (or one its scale censors) still
+  # holds its slot, as in ggplot2, which dodges before it drops the row: it
+  # joins the dodge here (`.dodge_ghosts()`) and is left out of the result.
+  gh <- if (!is.null(map)) .bar_ghosts(L, xp, w, band, n, map)
+  if (!is.null(gh)) {
+    xp <- gh$xp
+    w <- gh$w
+    grp <- gh$grp
+  }
   if (identical(L$position, "dodge")) {
     # The groups at each x share the bar width, or `dodge_width` (data units)
     # when given; `preserve` says whether a sparse x widens its bars (ggplot2's
     # position_dodge()).
     d <- .dodge_offsets(
       xp,
-      .group_key(L),
+      grp,
       L$stat_params$dodge_width %||% w,
       preserve = .dodge_preserve(L),
       n_single = L$dodge_n
     )
     w <- w * d$share
     xc <- xp + d$offset
-  } else if (identical(L$position, "dodge2")) {
-    # dodge2: only the groups present at each x share its full width `w`, as
-    # equal slots separated by `padding` (a fraction of the slot) -- so a ragged
-    # category gets wider bars centred on the tick, not gaps for absent groups.
-    d <- .dodge_offsets(xp, .group_key(L), w)
+  } else {
+    # dodge2: the rows at each x share its full width `w`, one slot per row
+    # (ggplot2's `pos_dodge2()`, VP-325), separated by `padding` (a fraction
+    # of the slot) -- so a ragged category gets wider bars centred on the
+    # tick, not gaps for absent groups.
+    d <- .dodge2_offsets(xp, grp, w, L$stat_params$dodge2_padding %||% 0.1)
     xc <- xp + d$offset
-    w <- w * d$share * (1 - (L$stat_params$dodge2_padding %||% 0.1))
+    w <- d$width
+  }
+  if (!is.null(gh)) {
+    xc <- xc[gh$kept]
+    w <- w[gh$kept]
   }
   list(x = xc, width = w)
+}
+
+# The dodge inputs of a bar layer with its removed rows put back
+# (`L$dodge_ghost`, recorded by `.panel_inputs()`): category positions `xp`
+# (the removed rows' through `map`), widths `w` and the group key of every
+# row, kept or removed, with `kept` marking the layer's own rows. NULL when
+# the layer has none, or its rows no longer line up with the record.
+.bar_ghosts <- function(L, xp, w, band, n, map) {
+  gh <- L$dodge_ghost
+  if (is.null(gh) || sum(gh$kept) != n) {
+    return(NULL)
+  }
+  ca <- if (.bar_horizontal(L)) "y" else "x"
+  N <- length(gh$kept)
+  cat_v <- gh$values[[ca]]
+  if (is.null(cat_v)) {
+    return(NULL)
+  }
+  all_xp <- numeric(N)
+  all_xp[gh$kept] <- xp
+  all_xp[!gh$kept] <- rep_len(map(cat_v), N)[!gh$kept]
+  all_w <- rep_len(
+    gh$values$width %||% L$params$width %||% (0.9 * band),
+    N
+  )
+  all_w[gh$kept] <- w
+  ok <- gh$kept | is.finite(all_xp)
+  list(
+    xp = all_xp[ok],
+    w = all_w[ok],
+    grp = if (!is.null(gh$group)) rep_len(gh$group, N)[ok],
+    kept = gh$kept[ok]
+  )
 }
 
 .emit_bar <- function(scene, L, scales) {
@@ -1201,7 +1261,7 @@ NULL
   y0 <- rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
   y1 <- rep_len(vsc$map(ymax_d), n)
 
-  g <- .bar_geometry(L, xp, band, n)
+  g <- .bar_geometry(L, xp, band, n, map = scales[[ca]]$map)
   # the rects' centres and sizes in (x, y) order
   rc <- list(g$x, (y0 + y1) / 2, g$width, abs(y1 - y0))
   if (hz) {

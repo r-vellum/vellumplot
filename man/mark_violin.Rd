@@ -9,7 +9,7 @@
 mark_violin(
   plot,
   ...,
-  position = "identity",
+  position = "dodge",
   adjust = 1,
   trim = TRUE,
   orientation = NA,
@@ -47,7 +47,9 @@ mark_dotplot(
 needs \code{x}. A mapped \code{color}/\code{fill} sets the shape fill.}
 
 \item{position}{Position adjustment; see \code{\link[=mark_point]{mark_point()}}. A mark errors
-on a position it does not support, naming the ones it does.}
+on a position it does not support, naming the ones it does.
+\code{mark_violin()} dodges its groups by default (\code{"dodge"}, as ggplot2's
+\code{geom_violin()}): side by side, with no gap between them.}
 
 \item{adjust}{Kernel-density bandwidth multiplier (violin/ridgeline).}
 
