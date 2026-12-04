@@ -3,8 +3,6 @@ NULL
 
 # Mark emitters: distribution marks (boxplot, violin, ridgeline, slabinterval).
 
-# A box-and-whisker per x category: box (Q1-Q3), median line, Tukey whiskers
-# (1.5*IQR), and outlier points. Summary is computed here from the raw y values.
 # Row indices grouped by category level (kept in `levs` order), computed once
 # instead of an O(n * levels) `which(xchar == levs[j])` rescan per level. Each
 # level from `.cat_levels()` is present, so every entry is a (non-empty) vector.
@@ -208,18 +206,43 @@ NULL
   as.numeric(stats::coef(fit))
 }
 
+# The summary of one box: its quartiles `q` (`.box_quartiles()`), the Tukey
+# whisker ends `lo` and `hi` (the most extreme values within 1.5 IQR of the
+# box) and `out`, which of the values `v` lie beyond them. `v` and the result
+# are in the value axis's native (transformed) units, as ggplot2's
+# `stat_boxplot()` computes after the scale transform: on a log axis the box
+# and its outliers are those of the log values (VP-225). The cause, as a
+# string, for weights the quartiles cannot use.
+.box_stats <- function(v, w = NULL) {
+  q <- .box_quartiles(v, w)
+  if (is.character(q)) {
+    return(q)
+  }
+  iqr <- q[3] - q[1]
+  lo <- min(v[v >= q[1] - 1.5 * iqr])
+  hi <- max(v[v <= q[3] + 1.5 * iqr])
+  list(q = q, lo = lo, hi = hi, out = v < lo | v > hi)
+}
+
+# A box-and-whisker per category: box (Q1-Q3), median line, Tukey whiskers
+# (1.5 IQR) and outlier points, summarised here from the cell's values in the
+# value axis's native units (`.box_stats()`). A value the axis transform cannot
+# map (0 on a log axis) is left out, as the compile's "Removed n rows" warning
+# counts it.
 .emit_boxplot <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)
   ca <- ax[["cat"]]
-  yv <- rep_len(as.numeric(L$values[[ax[["val"]]]]), L$n)
+  yv <- .native_values(
+    scales[[ax[["val"]]]],
+    rep_len(L$values[[ax[["val"]]]], L$n)
+  )
   pt <- .dist_paint(L, scales, "white")
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
   sk <- .mark_sketch(L, scales)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   hw0 <- 0.375 * band
-  my <- function(v) scales[[ax[["val"]]]]$map(v)
   cells <- .by_category(L, scales, ca, span = 2 * hw0)
   w <- .stat_weights(L)
   if (!is.null(w)) {
@@ -229,26 +252,25 @@ NULL
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
-    fin <- is.finite(yv[sel])
-    yy <- yv[sel][fin]
+    sel_fin <- sel[is.finite(yv[sel])]
+    yy <- yv[sel_fin]
     if (!length(yy)) {
       next
     }
-    qs <- .box_quartiles(yy, if (!is.null(w)) w[sel][fin])
-    if (is.character(qs)) {
+    bs <- .box_stats(yy, if (!is.null(w)) w[sel_fin])
+    if (is.character(bs)) {
       # weights the quartiles cannot use: skip this box, keep the others
       gk <- .group_key(L)
       nm <- if (is.null(gk)) cl$label else paste(cl$label, gk[sel[1]])
-      .skip_group_warn(nm, TRUE, qs, "mark_boxplot")
+      .skip_group_warn(nm, TRUE, bs, "mark_boxplot")
       next
     }
-    q1 <- qs[1]
-    med <- qs[2]
-    q3 <- qs[3]
-    iqr <- q3 - q1
-    lo <- min(yy[yy >= q1 - 1.5 * iqr])
-    hi <- max(yy[yy <= q3 + 1.5 * iqr])
-    out <- yy[yy < lo | yy > hi]
+    q1 <- bs$q[1]
+    med <- bs$q[2]
+    q3 <- bs$q[3]
+    lo <- bs$lo
+    hi <- bs$hi
+    out <- yy[bs$out]
     xc <- cl$centre
     hw <- hw0 * cl$share
     i0 <- sel[1]
@@ -257,8 +279,8 @@ NULL
     line_gp <- vellum::vl_gpar(col = stroke, lwd = 1, alpha = gp_alpha(a))
     skj <- .sketch_bump(sk, k)
 
-    vc <- (my(q1) + my(q3)) / 2
-    vh <- abs(my(q3) - my(q1))
+    vc <- (q1 + q3) / 2
+    vh <- abs(q3 - q1)
     r <- if (identical(orient, "y")) {
       .rect_units(scales, vc, xc, vh, 2 * hw)
     } else {
@@ -284,9 +306,9 @@ NULL
     )
     # each segment as (category position, value) endpoints
     for (seg in list(
-      c(xc - hw, my(med), xc + hw, my(med)), # median
-      c(xc, my(q3), xc, my(hi)), # upper whisker
-      c(xc, my(q1), xc, my(lo)) # lower whisker
+      c(xc - hw, med, xc + hw, med), # median
+      c(xc, q3, xc, hi), # upper whisker
+      c(xc, q1, xc, lo) # lower whisker
     )) {
       if (identical(orient, "y")) {
         seg <- seg[c(2L, 1L, 4L, 3L)]
@@ -314,9 +336,8 @@ NULL
     }
     if (length(out)) {
       # The outlier points map 1:1 to their originating rows.
-      sel_fin <- sel[is.finite(yv[sel])]
-      out_rows <- sel_fin[yv[sel_fin] < lo | yv[sel_fin] > hi]
-      xy <- .dist_xy(scales, orient, rep(xc, length(out)), my(out))
+      out_rows <- sel_fin[bs$out]
+      xy <- .dist_xy(scales, orient, rep(xc, length(out)), out)
       scene <- .draw(
         scene,
         vellum::points_grob(
@@ -533,7 +554,10 @@ NULL
 }
 
 # Equal-tailed quantile point-interval of a sample: the centre (median or mean)
-# and the (lower, upper) bounds at each probability in `widths`.
+# and the (lower, upper) bounds at each probability in `widths`. The emitter
+# passes the values in the value axis's native (transformed) units, as ggdist
+# summarises after the scale transform: on a log axis the mean is the
+# geometric mean and the intervals are those of the log values (VP-225).
 .point_interval <- function(v, widths, point) {
   v <- v[is.finite(v)]
   ctr <- if (identical(point, "mean")) mean(v) else stats::median(v)
@@ -554,8 +578,7 @@ NULL
   ax <- .dist_axes(orient)
   ca <- ax[["cat"]]
   va <- ax[["val"]]
-  yv <- rep_len(as.numeric(L$values[[va]]), L$n)
-  my <- function(v) scales[[va]]$map(v)
+  yv <- .native_values(scales[[va]], rep_len(L$values[[va]], L$n))
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   widths <- sort(L$stat_params$width %||% c(0.66, 0.95))
@@ -588,7 +611,7 @@ NULL
     xc <- cl$centre
     ccol <- colv[sel[1]]
     a <- alpha[sel[1]]
-    d <- if (slab) .density_of(.native_values(scales[[va]], yv[sel]), adjust)
+    d <- if (slab) .density_of(yv[sel], adjust)
 
     if (!is.null(d)) {
       # up the flat left edge, down the bulge
@@ -620,8 +643,8 @@ NULL
     pit <- .point_interval(yv[sel], widths, point)
     # widest first (widths is sorted ascending) so the thick inner bar draws last
     for (wi in rev(seq_along(widths))) {
-      lo <- my(pit$ints[[wi]][1])
-      hi <- my(pit$ints[[wi]][2])
+      lo <- pit$ints[[wi]][1]
+      hi <- pit$ints[[wi]][2]
       ab <- .dist_xy(scales, orient, c(xc, xc), c(lo, hi))
       scene <- .draw(
         scene,
@@ -641,7 +664,7 @@ NULL
         rows = sel
       )
     }
-    pt <- .dist_xy(scales, orient, xc, my(pit$point))
+    pt <- .dist_xy(scales, orient, xc, pit$point)
     scene <- .draw(
       scene,
       vellum::points_grob(
