@@ -2,6 +2,60 @@
 
 ## Breaking changes
 
+* Rotated x tick labels (`theme(axis.text.x = element_text(angle = 90,
+  hjust = 1))`, or 45 degrees) hang from the ticks, as unrotated labels
+  do. Long ones sat a fifth of their tall row below the ticks (about 31 px
+  on a 6 x 4 in plot) and ran into the x-axis title. A label anchored at
+  its start (`hjust = 0`) sits on the row's bottom, as in ggplot2. The
+  secondary x axis's rotated labels sit on the panel the same way (VP-281).
+
+* A composition's figure title, subtitle and caption, and a cell's own
+  title in `hconcat()` / `vconcat()`, wrap to their width as a lone plot's
+  do. They stayed on one line and ran off the page: a long figure title
+  on a 3 in figure reached x = 584 px, and a right-aligned caption started
+  left of the page (VP-282).
+
+* A legend above or below the panels whose guides are wider together than
+  the room it has wraps them into rows: a collected legend of a
+  composition (aligned and independent) and a lone plot's legend of
+  several guides. It was centred on one row and cut off at both page
+  edges. A legend that fits keeps its one row (VP-283).
+
+* A legend beside the panels taller than the room the title bands leave
+  wraps its guides into columns that keep clear of the title, subtitle,
+  tag and caption bands whose text reaches its column (a right-aligned or
+  wrapped title, say); when one guide alone is too tall, the bands step
+  off the legend's column and wrap to the columns they keep. A legend on a
+  short plot overprinted a right-aligned title before (VP-284).
+
+* In an independent composition (`design =`) with a collected legend
+  beside its cells, the cells next to the legend, plots and nested
+  compositions alike, keep their margin, which the legend's gap gives back,
+  so identical cells get identical panels and the cells on that edge stay
+  aligned: the cell next to the legend had a panel about a fifth wider. The
+  legend is drawn over the cells, still `panel.spacing` from the nearest
+  panel (VP-285).
+
+* A y-axis title longer than the panels are tall wraps to their height,
+  onto at most three lines; one that needs more (or has a word longer than
+  the panels) is left out with the "Not enough height" warning, in an
+  aligned composition only from the cell it does not fit; a secondary
+  y axis keeps its title. It ran over the cell's title, or off the page
+  (VP-286).
+
+* The layout solve reads an aspect-locked panel (`coord_fixed()`, a map, a
+  theme `aspect.ratio`) as it is drawn: one `null` size in both directions,
+  so a panel the height squeezes to a sliver gives up the rows above and
+  below it (title, x-axis title, tick labels) and warns that the panels
+  still have almost no room. It collapsed to a few pixels with no warning
+  (VP-287).
+
+* On a small polar panel (a plot drawn as a mark, a tiny page) the angle
+  labels pull in, and the rim with them, so they keep inside the panel and
+  clear of the rim; the radius labels keep the rim below the panel's top.
+  A panel too small even for that leaves the angle labels out with the
+  overrun warning. They were clipped at the panel's edge (VP-288).
+
 * `mark_histogram()`, `mark_freqpoly()` and `mark_bin2d()` lay their bins
   over the trained range of the panel's position scale, as ggplot2 does
   from `scale$dimension()`, not over the layer's own values in each panel.

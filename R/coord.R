@@ -80,12 +80,17 @@ CoordSpec <- S7::new_class(
 # the chord and hierarchy (sunburst) diagrams.
 .frac_to_angle <- function(frac) pi / 2 - 2 * pi * frac
 
-.polar_ctx <- function(co, x_sc, y_sc) {
+#
+# The angle labels sit at `rlab` (0.92), outside the rim. On a panel of
+# `panel_mm` (w / h, square) with the theme `rt`, labels that would reach
+# past the panel's edge there (a small panel: a plot drawn as a mark, a tiny
+# page) pull in, and the rim with them, so they keep inside the panel and
+# clear of the rim (`.polar_rim()`, VP-288); without either, or when they
+# fit, the rim stays at 0.8.
+.polar_ctx <- function(co, x_sc, y_sc, rt = NULL, panel_mm = NULL) {
   theta_aes <- co@theta
   tsc <- if (theta_aes == "x") x_sc else y_sc
   rsc <- if (theta_aes == "x") y_sc else x_sc
-  rmax <- 0.8
-  rmin <- (co@rmin %||% 0) * rmax
   start <- co@start
   dir <- co@direction
   tdom <- tsc$domain
@@ -100,6 +105,20 @@ CoordSpec <- S7::new_class(
   rspan <- rdom[2] - rdom[1]
   tpos <- isTRUE(tspan > 0)
   rpos <- isTRUE(rspan > 0)
+  theta_map <- function(v) {
+    ang_frac(if (tpos) (v - tdom[1]) / tspan else 0)
+  }
+  r_aes <- if (theta_aes == "x") "y" else "x"
+  rim <- .polar_rim(
+    tsc,
+    if (!is.null(rt)) rt[[paste0("axis.text.", theta_aes)]],
+    theta_map,
+    panel_mm,
+    rsc,
+    if (!is.null(rt)) rt[[paste0("axis.text.", r_aes)]]
+  )
+  rmax <- rim$rmax
+  rmin <- (co@rmin %||% 0) * rmax
   list(
     theta_aes = theta_aes,
     start = start,
@@ -108,21 +127,108 @@ CoordSpec <- S7::new_class(
     r_dom = rdom,
     rmin = rmin,
     rmax = rmax,
+    rlab = rim$rlab,
+    rim_drop = rim$drop,
     theta_sc = tsc,
     r_sc = rsc,
     ang_frac = ang_frac,
     # Guard degenerate (single-value / empty) domains: a zero-width span would
     # otherwise divide by zero and emit non-finite angles/radii. Map everything
     # to the domain start (fraction 0) in that case.
-    theta_map = function(v) {
-      ang_frac(if (tpos) (v - tdom[1]) / tspan else 0)
-    },
+    theta_map = theta_map,
     r_map = function(v) {
       frac <- if (rpos) (v - rdom[1]) / rspan else 0
       rmin + frac * (rmax - rmin)
     }
   )
 }
+
+# Where a polar panel's rim and angle labels go (VP-288): the rim at `rmax`
+# and the labels' centres at `rlab` (panel-native, the panel's half-width
+# 1). By default 0.8 and 0.92, which leaves a large panel's labels room. On
+# a panel `panel_mm` (w / h mm, square) where a label of theta scale `tsc`
+# (drawn in element `el`, at the angles `theta_map()` gives its breaks)
+# would reach past the panel's edge, the labels pull in until each keeps
+# inside it, and the rim sits inside the nearest label by that label's reach
+# towards the centre (and a small gap). `drop` is TRUE when that leaves the
+# rim less than `.POLAR_MIN_RIM` of the panel: the labels do not fit, and
+# the plot leaves them out (`.plan_solve()`). The radius labels (scale
+# `rsc`, element `rel`) run up the top spoke to the rim: the rim also keeps
+# the outermost of them inside the panel.
+.polar_rim <- function(
+  tsc,
+  el,
+  theta_map,
+  panel_mm,
+  rsc = NULL,
+  rel = NULL
+) {
+  out <- list(rmax = 0.8, rlab = 0.92, drop = FALSE)
+  if (is.null(panel_mm) || !all(is.finite(panel_mm))) {
+    return(out)
+  }
+  half <- min(panel_mm) / 2
+  # (the radius labels' tallest half-height: the rim keeps the top one in)
+  r_cap <- Inf
+  if (
+    !is.null(rsc) &&
+      !is.null(rel) &&
+      !.is_blank(rel) &&
+      length(rsc$breaks) &&
+      .axis_shows_labels(rsc)
+  ) {
+    hr <- max(vapply(
+      rsc$labels,
+      function(l) .tick_label_box(l, rel, NA_real_)[["h"]],
+      0
+    ))
+    if (half > 0 && (half - hr / 2) / half < out$rmax) {
+      r_cap <- max((half - hr / 2) / half, 0)
+    }
+  }
+  if (
+    is.null(el) ||
+      .is_blank(el) ||
+      !length(tsc$breaks) ||
+      !.axis_shows_labels(tsc)
+  ) {
+    out$rmax <- min(out$rmax, r_cap)
+    return(out)
+  }
+  ok <- is.finite(tsc$breaks)
+  ang <- theta_map(tsc$breaks[ok])
+  boxes <- lapply(tsc$labels[ok], .tick_label_box, el = el, wrap_mm = NA_real_)
+  w <- vapply(boxes, `[[`, 0, "w") / 2
+  h <- vapply(boxes, `[[`, 0, "h") / 2
+  if (!length(w)) {
+    return(out)
+  }
+  cx <- abs(cos(ang))
+  cy <- abs(sin(ang))
+  # the furthest out (panel-native) each label's centre may sit and keep
+  # inside the panel
+  lim <- pmin(
+    ifelse(cx > 1e-9, (half - w) / (half * cx), Inf),
+    ifelse(cy > 1e-9, (half - h) / (half * cy), Inf)
+  )
+  if (all(lim >= out$rlab - 1e-9)) {
+    out$rmax <- min(out$rmax, r_cap)
+    return(out)
+  }
+  rlab <- min(out$rlab, lim)
+  reach <- (w * cx + h * cy + .POLAR_LABEL_GAP_MM) / half
+  rmax <- min(out$rmax, rlab - max(reach), r_cap)
+  if (!is.finite(rmax) || rmax < .POLAR_MIN_RIM) {
+    return(list(rmax = min(out$rmax, r_cap), rlab = out$rlab, drop = TRUE))
+  }
+  list(rmax = rmax, rlab = rlab, drop = FALSE)
+}
+
+# The gap (mm) between a polar panel's rim and its pulled-in angle labels,
+# and the smallest rim (of the panel's half-width) they may leave before
+# they are left out (VP-288).
+.POLAR_LABEL_GAP_MM <- 0.5
+.POLAR_MIN_RIM <- 0.4
 
 # --- coord_trans (nonlinear display remap) ---------------------------------
 # Unlike scale_*(trans=), which transforms the scale (breaks chosen in

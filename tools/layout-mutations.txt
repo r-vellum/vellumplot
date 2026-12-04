@@ -38,7 +38,10 @@
 # cells (T05); the R-20 review added T07-T09: the drop arithmetic reading
 # the largest panel instead of the smallest, the aligned collected legend
 # wrapped to no height, and aligned-cell thinning ignoring the room on the
-# cell's left (caught by the matrix's R-20 cases).
+# cell's left (caught by the matrix's R-20 cases). Sprint 126 added V01 (long
+# rotated x labels anchored at a fraction of their tall row again, VP-281)
+# and V02 (a top / bottom legend never wrapping into rows, VP-283), caught by
+# the ink of the matrix cases it added and by the corpus.
 M01|aligned cells lose panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = if (is.null(dp\$panel_key)) .panel_meta(hsc, vsc, .scope_unit(dp\$scope), rt),/
 M02|single-plot panel loses panel meta|R/seam.R|s/meta = \.panel_meta\(hsc, vsc, \.scope_unit\(dp\$scope\), rt\),/meta = NULL,/
 M03|panel meta loses its cell id|R/seam.R|s/    meta\$cell <- cell\n/    NULL\n/
@@ -86,3 +89,5 @@ T06|composition drops read a stale list, not the drop table|R/compile-compositio
 T07|drop arithmetic reads the largest panel, not the smallest|R/layout-solve.R|s/\(total - sum\(fixed\)\) \/ sum\(t\$null\) \* min\(w\)/(total - sum(fixed)) \/ sum(t\$null) * max(w)/
 T08|aligned collected legend wraps to no height (one column)|R/compile-composition.R|s/avail_h <- if \(!is\.null\(page\)\) page\[2\] \* 25\.4 - m_fig\[1\] - m_fig\[3\] else Inf/avail_h <- Inf/
 T09|aligned cell thinning ignores the room on its left|R/compile-composition.R|s/if \(e\$c > 1L\) sum\(wmm\[gcol\[gcol < gm\$panel_col\]\]\) \+ half_gap else Inf/Inf/
+V01|rotated x labels anchored at a fraction of their row (VP-281)|R/compile-guides.R|s/    rotated <- !is_y && rot != 0 && nd == 1L\n/    rotated <- FALSE\n/
+V02|top / bottom legend never wraps into rows (VP-283)|R/compile-layout.R|s/  if \(!is\.finite\(avail_w\) \|\| n == 1L\) \{\n    return\(list\(seq_len\(n\)\)\)/  if (TRUE) {\n    return(list(seq_len(n)))/
