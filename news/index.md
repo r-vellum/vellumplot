@@ -4,6 +4,45 @@
 
 ### Breaking changes
 
+- Smooths, quantile lines, ellipses, hulls and 2-D density contours on a
+  transformed position scale
+  ([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  [`scale_x_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  a `trans`, or `scale_*_reverse()`) now compute in transformed space,
+  as ggplot2’s stats do, and match ggplot2’s numbers.
+  [`mark_smooth()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  fits the transformed values, so `method = "lm"` on a log `y` is a
+  straight line on that axis and its band stays above 0 (it reached -12
+  where ggplot2’s lowest value is 0.39);
+  [`mark_quantile()`](https://r-vellum.github.io/vellumplot/reference/mark_quantile.md)
+  fits the transformed values too (on a reversed `y` its 0.25 line is
+  the data’s upper quartile, as in ggplot2);
+  [`mark_ellipse()`](https://r-vellum.github.io/vellumplot/reference/mark_ellipse.md),
+  [`mark_hull()`](https://r-vellum.github.io/vellumplot/reference/mark_ellipse.md),
+  [`mark_contour()`](https://r-vellum.github.io/vellumplot/reference/mark_contour.md)
+  and
+  [`mark_density_2d()`](https://r-vellum.github.io/vellumplot/reference/mark_density_2d.md)
+  are computed on the axes as drawn, and a 2-D density’s levels are per
+  transformed unit. A value the transform cannot map (a zero on a log
+  axis) is left out with the layer’s one “Removed n rows containing
+  non-finite values” warning. A `z` surface given on a grid that is
+  regular in data units is contoured on its uneven transformed grid, so
+  the lines stay on their level (VP-223).
+
+- A stat output on a transformed position scale that falls outside the
+  transform’s range now stops at the axis origin instead of folding
+  back, for every stat that computes in transformed space (histograms,
+  densities, summaries, smooths, ellipses, contours). On a square-root
+  axis a histogram bin straddling 0 starts at 0 (its edge folded to a
+  positive value), and a summary range, smooth band or ellipse dipping
+  below 0 is held at 0, where ggplot2 draws it past the origin. Where
+  the transform’s range ends at an infinite data value
+  ([`scales::transform_exp()`](https://scales.r-lib.org/reference/transform_exp.html)
+  below 0) the value is left out instead (a smooth band has a gap
+  there), and a transform with no such range
+  ([`scales::transform_reciprocal()`](https://scales.r-lib.org/reference/transform_reciprocal.html))
+  is only inverted, so stat output is never infinite (VP-223).
+
 - [`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
   on a transformed value axis
   ([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
@@ -55,7 +94,7 @@
   cannot map (a zero on a log axis) is left out with the layer’s one
   “Removed n rows containing non-finite values” warning and counted by
   [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md).
-  Smooths and 2-D bins follow in later releases (VP-208).
+  2-D bins follow in a later release (VP-208).
 
 - `labels = NULL` on a scale now hides its labels, as in ggplot2: an
   axis keeps its ticks without tick labels (and gives up their gutter),

@@ -14,7 +14,11 @@ Map weight to count each row by its weight instead of once, as in ggplot2
 legend.
 mark_smooth() fits a model of y on x (per group) and draws the fitted
 line, with a confidence ribbon when se = TRUE. Map weight to pass it to
-the fit as its weights (every method), as in ggplot2."><meta property="og:description" content="Marks that apply a statistical transform before drawing. mark_histogram()
+the fit as its weights (every method), as in ggplot2. On a transformed
+axis (scale_y_log10(), scale_x_sqrt(), scale_x_reverse(), ...) the
+model is fitted to the transformed values, as in ggplot2: y ~ x on a log
+y is a straight line on that axis, and its ribbon stays above 0. A value
+the axis cannot show (a zero on a log axis) is left out with a warning."><meta property="og:description" content="Marks that apply a statistical transform before drawing. mark_histogram()
 bins a continuous x and draws the per-bin counts as bars. The bin stat
 computes count, density (each group integrates to 1), ncount and
 ndensity (scaled to a maximum of 1), and width, for after_stat().
@@ -23,7 +27,11 @@ Map weight to count each row by its weight instead of once, as in ggplot2
 legend.
 mark_smooth() fits a model of y on x (per group) and draws the fitted
 line, with a confidence ribbon when se = TRUE. Map weight to pass it to
-the fit as its weights (every method), as in ggplot2."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+the fit as its weights (every method), as in ggplot2. On a transformed
+axis (scale_y_log10(), scale_x_sqrt(), scale_x_reverse(), ...) the
+model is fitted to the transformed values, as in ggplot2: y ~ x on a log
+y is a straight line on that axis, and its ribbon stays above 0. A value
+the axis cannot show (a zero on a log axis) is left out with a warning."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -91,7 +99,11 @@ Map <code>weight</code> to count each row by its weight instead of once, as in g
 legend.
 <code>mark_smooth()</code> fits a model of <code>y</code> on <code>x</code> (per group) and draws the fitted
 line, with a confidence ribbon when <code>se = TRUE</code>. Map <code>weight</code> to pass it to
-the fit as its <code>weights</code> (every <code>method</code>), as in ggplot2.</p>
+the fit as its <code>weights</code> (every <code>method</code>), as in ggplot2. On a transformed
+axis (<code><a href="scale_x_continuous.html">scale_y_log10()</a></code>, <code><a href="scale_x_continuous.html">scale_x_sqrt()</a></code>, <code><a href="scale_x_continuous.html">scale_x_reverse()</a></code>, ...) the
+model is fitted to the transformed values, as in ggplot2: <code>y ~ x</code> on a log
+<code>y</code> is a straight line on that axis, and its ribbon stays above 0. A value
+the axis cannot show (a zero on a log axis) is left out with a warning.</p>
     </div>
 
     <div class="section level2">

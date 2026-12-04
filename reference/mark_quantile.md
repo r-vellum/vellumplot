@@ -7,7 +7,9 @@ each of `quantiles` and draws the fitted lines (ggplot2's
 `formula` (default `y ~ x`), predicted on 100 points across the group's
 range of `x`. Map `color = after_stat(factor(quantile))` (or `linetype`)
 to tell the lines apart. Map `weight` to pass it to every fit as its
-`weights`, as in ggplot2. Needs the quantreg package.
+`weights`, as in ggplot2. On a transformed axis the lines are fitted to
+the transformed values, as in ggplot2 (on a reversed `y`, the 0.25 line
+is the upper quartile of the data). Needs the quantreg package.
 
 ## Usage
 

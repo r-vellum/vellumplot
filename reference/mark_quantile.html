@@ -11,13 +11,17 @@ geom_quantile()). The fit is quantreg::rq() of formula (default
 y ~ x), predicted on 100 points across the group's range of x. Map
 color = after_stat(factor(quantile)) (or linetype) to tell the lines
 apart. Map weight to pass it to every fit as its weights, as in
-ggplot2. Needs the quantreg package."><meta property="og:description" content="mark_quantile() fits a quantile regression of y on x per group for
+ggplot2. On a transformed axis the lines are fitted to the transformed
+values, as in ggplot2 (on a reversed y, the 0.25 line is the upper
+quartile of the data). Needs the quantreg package."><meta property="og:description" content="mark_quantile() fits a quantile regression of y on x per group for
 each of quantiles and draws the fitted lines (ggplot2's
 geom_quantile()). The fit is quantreg::rq() of formula (default
 y ~ x), predicted on 100 points across the group's range of x. Map
 color = after_stat(factor(quantile)) (or linetype) to tell the lines
 apart. Map weight to pass it to every fit as its weights, as in
-ggplot2. Needs the quantreg package."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+ggplot2. On a transformed axis the lines are fitted to the transformed
+values, as in ggplot2 (on a reversed y, the 0.25 line is the upper
+quartile of the data). Needs the quantreg package."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -82,7 +86,9 @@ each of <code>quantiles</code> and draws the fitted lines (ggplot2's
 <code>y ~ x</code>), predicted on 100 points across the group's range of <code>x</code>. Map
 <code>color = after_stat(factor(quantile))</code> (or <code>linetype</code>) to tell the lines
 apart. Map <code>weight</code> to pass it to every fit as its <code>weights</code>, as in
-ggplot2. Needs the <span class="pkg">quantreg</span> package.</p>
+ggplot2. On a transformed axis the lines are fitted to the transformed
+values, as in ggplot2 (on a reversed <code>y</code>, the 0.25 line is the upper
+quartile of the data). Needs the <span class="pkg">quantreg</span> package.</p>
     </div>
 
     <div class="section level2">

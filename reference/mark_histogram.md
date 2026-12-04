@@ -10,7 +10,14 @@ ggplot2 (also for `mark_freqpoly()`); a weight feeds the counts only and
 draws no legend. `mark_smooth()` fits a model of `y` on `x` (per group)
 and draws the fitted line, with a confidence ribbon when `se = TRUE`.
 Map `weight` to pass it to the fit as its `weights` (every `method`), as
-in ggplot2.
+in ggplot2. On a transformed axis
+([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+[`scale_x_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+[`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+...) the model is fitted to the transformed values, as in ggplot2:
+`y ~ x` on a log `y` is a straight line on that axis, and its ribbon
+stays above 0. A value the axis cannot show (a zero on a log axis) is
+left out with a warning.
 
 ## Usage
 

@@ -190,6 +190,9 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 lowest band – from the highest break at or below the field's minimum (e.g.
 <code>0</code> for a density) up to the first inner level – covers the whole grid, so
 the field's low-lying parts are painted rather than left as background.</p>
+<p>On a transformed axis (<code><a href="scale_x_continuous.html">scale_x_log10()</a></code>, a reversal, ...) the density is
+estimated on the transformed values and a <code>z</code> surface interpolated in
+them, as in ggplot2, so the levels of a density are per transformed unit.</p>
     </div>
 
     <div class="section level2">

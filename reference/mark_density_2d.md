@@ -13,7 +13,9 @@ the density over every group. Unlike
 the lines are not coloured by level unless you map
 `color = after_stat(level)`; the filled bands map
 `fill = after_stat(level)`. A discrete `color`/`fill` (or `group`)
-estimates one density per group. Needs the MASS package.
+estimates one density per group. On a transformed axis the density is
+estimated on the transformed values, as in ggplot2, and `h` is in
+transformed units. Needs the MASS package.
 
 ## Usage
 

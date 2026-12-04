@@ -98,11 +98,12 @@ mark_hull(
 - expand:
 
   For `mark_hull()`, a margin to grow each hull outward by, as a
-  fraction of the layer's data range on each axis (e.g. `0.05` = 5% of
-  the width and height), so it encloses the markers it wraps rather than
-  passing through their centres. Every hull grows by the same margin on
-  every side, with rounded corners, whatever its size or shape. `0`
-  (default) is the tight hull.
+  fraction of the layer's range on each axis (e.g. `0.05` = 5% of the
+  width and height, measured along a transformed axis as drawn), so it
+  encloses the markers it wraps rather than passing through their
+  centres. Every hull grows by the same margin on every side, with
+  rounded corners, whatever its size or shape. `0` (default) is the
+  tight hull.
 
 ## Value
 
@@ -124,6 +125,13 @@ a `fill` to shade the region. A region needs at least 3 points per
 group; smaller groups are skipped with a warning. `mark_ellipse()` does
 not support a `weight` yet (ggplot2 weights the covariance); one is
 ignored with a warning.
+
+On a transformed axis
+([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+[`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+a reversal) both are computed from the transformed values, as ggplot2's
+`stat_ellipse()` is: an ellipse is symmetric on a log axis, and a hull's
+edges are the hull of the points as drawn.
 
 ## Examples
 

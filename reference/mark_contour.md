@@ -125,6 +125,12 @@ lowest band – from the highest break at or below the field's minimum
 grid, so the field's low-lying parts are painted rather than left as
 background.
 
+On a transformed axis
+([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+a reversal, ...) the density is estimated on the transformed values and
+a `z` surface interpolated in them, as in ggplot2, so the levels of a
+density are per transformed unit.
+
 ## Examples
 
 ``` r
