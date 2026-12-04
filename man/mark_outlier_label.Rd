@@ -75,7 +75,9 @@ splitting the groups outliers are judged within.
 The default \code{method = "iqr"} flags \code{y} outside \verb{[Q1 - k*IQR, Q3 + k*IQR]} (the
 boxplot whisker rule); \code{method = "sd"} flags \verb{|y - mean| > k * sd}. Map a
 \code{label} to name each outlier; with none mapped, the outlier's \code{y} value is the
-label.
+label. On a transformed \code{y} scale (\code{scale_y_log10()}) the rule applies to
+the transformed values, as \code{\link[=mark_boxplot]{mark_boxplot()}}'s does, while the default label
+stays the data value.
 }
 \examples{
 vplot(mtcars) |>

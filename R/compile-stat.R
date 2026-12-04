@@ -413,7 +413,8 @@ NULL
   density = list(x = "x"),
   dotplot = list(x = "x"),
   summary = list(y = c("y", "ymin", "ymax")),
-  aggregate = list(y = "y")
+  aggregate = list(y = "y"),
+  outlier = list(y = "y")
 )
 
 # The transforms of a spec's position scales that a stat computes in, as
@@ -448,11 +449,13 @@ NULL
 # `L$stat_trans` (for `.stat_trans_out()`), and as `L$stat_skip` the rows a
 # transform cannot map (a finite value that becomes non-finite, such as 0 on a
 # log axis): the stat leaves them out and counts them as non-finite rows. A
-# bin stat's explicit `breaks` are mapped too.
+# bin stat's explicit `breaks` are mapped too. The data-unit values of a
+# mapped axis stay in `L$stat_raw`, for a stat that labels with them.
 .stat_trans_in <- function(L, stat, trans) {
   n <- L$n %||% max(0L, lengths(L$values))
   L$stat_skip <- rep(FALSE, n)
   L$stat_trans <- list()
+  L$stat_raw <- list()
   io <- .STAT_TRANS[[stat]]
   for (axis in intersect(names(io), names(Filter(Negate(is.null), trans)))) {
     raw <- L$values[[axis]]
@@ -472,6 +475,7 @@ NULL
     }
     L$values[[axis]] <- tv
     L$stat_trans[[axis]] <- tr
+    L$stat_raw[[axis]] <- raw
   }
   if (identical(stat, "bin") && !is.null(L$stat_trans$x)) {
     L <- .bin_breaks_in_trans_space(L, L$stat_trans$x)
@@ -1459,6 +1463,8 @@ NULL
 # outside [Q1 - k*IQR, Q3 + k*IQR] (the boxplot rule); `"sd"` flags |y - mean| >
 # k*sd. A user-mapped `label` is subset to the survivors (`.merge_stat` carries
 # it); when none is mapped, `.olab` (the formatted y value) is the default label.
+# On a transformed y the rule applies to the transformed values, as the box
+# plot's does (`.STAT_TRANS`, VP-225), and `.olab` formats the data value.
 .stat_outlier <- function(L) {
   n <- if (length(L$values)) max(lengths(L$values)) else 0L
   y <- as.numeric(rep_len(L$values$y, n))
@@ -1493,7 +1499,8 @@ NULL
   if (!is.null(lab)) {
     out$label <- rep_len(lab, n)[keep]
   }
-  out$.olab <- format(y[keep], trim = TRUE)
+  y_data <- rep_len(L$stat_raw$y %||% y, n)
+  out$.olab <- format(y_data[keep], trim = TRUE)
   out$.rows <- keep
   out
 }
