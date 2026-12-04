@@ -33,18 +33,18 @@ global environment).}
 \code{\link[=vplot_from_spec]{vplot_from_spec()}}) and the Vega-Lite bridge (\code{\link[=spec_to_vegalite]{spec_to_vegalite()}}).
 }
 \details{
-The spec is a \strong{subset} of the full grammar — the encoding-level state that a
-portable document can carry faithfully. State that a JSON document cannot
+The spec is a \strong{subset} of the full grammar — the encoding-level state that
+a portable document can carry faithfully. State that a JSON document cannot
 represent (custom transform \emph{functions}, gradient paints, a pattern built
 with \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}} directly, hand-drawn \code{\link[=sketch]{sketch()}} geometry,
 secondary axes, \code{sf} CRS objects, per-layer data) is \strong{refused} with a
-classed \code{vellumplot_unserializable} error naming the exact slot — it is never
-silently dropped. A pattern fill from one of the \link{patterns} constructors or
+classed \code{vellumplot_unserializable} error naming the exact slot — it is
+never silently dropped. A pattern fill from one of the \link{patterns} constructors or
 \code{\link[=pattern_hatch]{pattern_hatch()}} (a constant \code{fill}, or a \code{\link[=scale_pattern]{scale_pattern()}} value) is
-written as its constructor and arguments, \verb{\{".pattern": \{"type": "stripe", "angle": 45, ...\}\}}, and rebuilt from them. The single exception is theme element
-customisation, which is styling orthogonal to the data spec: the theme
-\emph{preset} name and its scalar settings round-trip, but custom \verb{element_*()}
-overrides are dropped with a warning.
+written as its constructor and arguments, \verb{\{".pattern": \{"type": "stripe", "angle": 45, ...\}\}}, and rebuilt from them. The single exception is theme
+element customisation, which is styling orthogonal to the data spec: the
+theme \emph{preset} name and its scalar settings round-trip, but custom
+\verb{element_*()} overrides are dropped with a warning.
 
 Channel expressions are stored as text (a column name, or an expression like
 \code{log(x)}); the quosure's captured environment is dropped, so an encoding that

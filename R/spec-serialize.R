@@ -17,9 +17,10 @@ NULL
 #     patterns, sketch geometry, secondary-axis closures, sf CRS objects) is
 #     REFUSED with a classed `vellumplot_unserializable` error naming the exact
 #     slot -- never silently dropped. A constructor-built pattern fill is
-#     written as its recipe (`.pattern_to_ir()`). The one documented exception is theme element customisation, which
-#     is styling orthogonal to the data spec: it is dropped with a warning and the
-#     preset name is kept (see `.theme_to_ir`).
+#     written as its recipe (`.pattern_to_ir()`). The one documented exception
+#     is theme element customisation, which is styling orthogonal to the data
+#     spec: it is dropped with a warning and the preset name is kept (see
+#     `.theme_to_ir`).
 #   * Channels hold rlang quosures. The IR stores the *expression text* (via
 #     `as_label()`), not the quosure -- the captured environment is dropped. This
 #     is faithful for the common cases (a bare column symbol, or a simple
@@ -481,6 +482,16 @@ NULL
       )
       next
     }
+    if (slot == "palette" && is.list(v) && any(vapply(v, .is_pattern, NA))) {
+      .unserializable(
+        paste0("scale(", s@aesthetic, ")$palette"),
+        paste(
+          "a pattern scale's values serialize when they are all pattern",
+          "objects (from pattern_stripe() and its siblings) or all builder",
+          "names; this one mixes patterns with other values."
+        )
+      )
+    }
     if (!.is_plain(v)) {
       hint <- if (.has_rich_label(v)) {
         # a rich name, guide title or break label: the message labs() gets
@@ -878,19 +889,19 @@ NULL
 #' [vplot_from_spec()]) and the Vega-Lite bridge ([spec_to_vegalite()]).
 #'
 #' @details
-#' The spec is a **subset** of the full grammar — the encoding-level state that a
-#' portable document can carry faithfully. State that a JSON document cannot
+#' The spec is a **subset** of the full grammar — the encoding-level state that
+#' a portable document can carry faithfully. State that a JSON document cannot
 #' represent (custom transform *functions*, gradient paints, a pattern built
 #' with [vellum::vl_pattern()] directly, hand-drawn [sketch()] geometry,
 #' secondary axes, `sf` CRS objects, per-layer data) is **refused** with a
-#' classed `vellumplot_unserializable` error naming the exact slot — it is never
-#' silently dropped. A pattern fill from one of the [patterns] constructors or
+#' classed `vellumplot_unserializable` error naming the exact slot — it is
+#' never silently dropped. A pattern fill from one of the [patterns] constructors or
 #' [pattern_hatch()] (a constant `fill`, or a [scale_pattern()] value) is
 #' written as its constructor and arguments, `{".pattern": {"type": "stripe",
-#' "angle": 45, ...}}`, and rebuilt from them. The single exception is theme element
-#' customisation, which is styling orthogonal to the data spec: the theme
-#' *preset* name and its scalar settings round-trip, but custom `element_*()`
-#' overrides are dropped with a warning.
+#' "angle": 45, ...}}`, and rebuilt from them. The single exception is theme
+#' element customisation, which is styling orthogonal to the data spec: the
+#' theme *preset* name and its scalar settings round-trip, but custom
+#' `element_*()` overrides are dropped with a warning.
 #'
 #' Channel expressions are stored as text (a column name, or an expression like
 #' `log(x)`); the quosure's captured environment is dropped, so an encoding that

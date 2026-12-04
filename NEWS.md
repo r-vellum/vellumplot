@@ -363,10 +363,14 @@
   marks; before, the keys were tagged but no mark joined them. A mark is
   binned by the scale's own boundaries, so it joins the key of its colour
   under `reverse = TRUE`, `show.limits` and the open-ended "≤ 100" /
-  "> 300" labels alike, and a missing value joins the NA key. The segments
-  of a `guide_coloursteps()` bar are keyed the same way, and a binned fill
-  legend beside a separate colour legend keys its own series
-  (`fill:<class>`), as a discrete one does (VP-255, #26).
+  "> 300" labels alike. A missing value joins the NA key where the legend
+  draws one; a value with no class and no NA key to join (censored by
+  `oob = "censor"`, or under `guide_bins()`) is left out of the series. The
+  segments of a `guide_coloursteps()` bar are keyed the same way. A binned
+  fill legend beside a separate colour legend keys its own series
+  (`fill:<class>`), as a discrete one does, and a discrete fill legend
+  beside a binned colour legend now keys `fill:<level>` where it keyed
+  `color:<level>` (VP-255, #26).
 
 * `as_spec()` and `spec_to_json()` now write a pattern fill from
   `pattern_stripe()`, `pattern_crosshatch()`, `pattern_grid()`,

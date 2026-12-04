@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://r-vellum.github.io/vellumplot/spec.json",
   "title": "vellumplot spec (v1)",
-  "description": "A portable, serializable subset of a vellumplot PlotSpec. Consumed by spec_from_json() / vplot_from_spec() and the MCP render_spec tool. Encoding-level state round-trips exactly; styling and opaque state (custom transform functions, paint/pattern fills, sketch geometry, secondary axes, sf CRS objects, per-layer data) is not representable and is refused by the serializer.",
+  "description": "A portable, serializable subset of a vellumplot PlotSpec. Consumed by spec_from_json() / vplot_from_spec() and the MCP render_spec tool. Encoding-level state round-trips exactly; styling and opaque state (custom transform functions, gradient paints, a pattern built with vellum::vl_pattern() directly, sketch geometry, secondary axes, sf CRS objects, per-layer data) is not representable and is refused by the serializer. A pattern fill from a vellumplot pattern constructor is carried as its constructor and arguments (see $defs/pattern).",
   "type": "object",
   "required": ["layers"],
   "properties": {
@@ -166,10 +166,11 @@
         "type": { "enum": ["continuous", "discrete", "binned", "area", "identity"] },
         "domain": { "type": "array", "description": "Limits." },
         "palette": {
-          "description": "A colour/shape vector, a palette-name string, or (a pattern scale) an array of pattern records.",
+          "description": "A colour/shape vector, a palette-name string, or (a pattern scale) an array of pattern records, or an object of them keyed by level.",
           "anyOf": [
             { "type": ["string", "array"], "items": { "not": { "type": "object" } } },
-            { "type": "array", "items": { "$ref": "#/$defs/pattern" } }
+            { "type": "array", "items": { "$ref": "#/$defs/pattern" } },
+            { "type": "object", "additionalProperties": { "$ref": "#/$defs/pattern" } }
           ]
         },
         "name": { "type": "string" },

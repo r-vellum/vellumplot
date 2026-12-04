@@ -436,6 +436,34 @@ test_that("a binned fill beside a discrete colour legend keys fill:<class> (VP-2
   expect_true("fill:(100, 150]" %in% legend_for_of(sw$meta))
 })
 
+test_that("a censored binned mark joins no series without an NA key (VP-255)", {
+  d <- binned_df[!is.na(binned_df$hp), ]
+  p <- vplot(d) |>
+    mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
+    scale_color_steps(limits = c(100, 250), oob = "censor")
+  pts <- data_points_of(p)
+  lg <- legend_of(pts$meta)
+  out <- d$hp < 100 | d$hp > 250
+  expect_true(all(is.na(lg[match(d$model[out], pts$key)])))
+  expect_false(anyNA(lg[match(d$model[!out], pts$key)]))
+  expect_false("color:NA" %in% legend_for_of(swatches_of(p)$meta))
+  # with a shape legend too, the censored marks keep only their shape key
+  q <- vplot(d) |>
+    mark_point(x = wt, y = mpg, color = hp, shape = cyl, data_id = model) |>
+    scale_color_steps(limits = c(100, 250), oob = "censor")
+  pts <- data_points_of(q)
+  i <- match("Maserati Bora", pts$key) # hp 335, cyl 8
+  expect_identical(pts$meta[[i]][["legend"]], "shape:8")
+  # with missing data the NA key is drawn, and censored marks join it
+  r <- vplot(binned_df) |>
+    mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
+    scale_color_steps(limits = c(100, 250), oob = "censor")
+  pts <- data_points_of(r)
+  i <- match("Maserati Bora", pts$key)
+  expect_identical(pts$meta[[i]][["legend"]], "color:NA")
+  expect_true("color:NA" %in% legend_for_of(swatches_of(r)$meta))
+})
+
 test_that("binned membership is inert on a static plot (VP-255)", {
   p <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp) |>

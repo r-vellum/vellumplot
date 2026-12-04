@@ -2845,9 +2845,9 @@ NULL
 
 # The namespace of a discrete (or binned) fill legend's interactive series keys
 # ("<aes>:<level>", see `.legend_series_key()`): "color", as when colour and
-# fill shared one scale, unless a separate discrete or binned colour legend -- one that
-# does not merge with it (another title or other keys) -- would claim the same
-# keys, when the fill keys read "fill:<level>".
+# fill shared one scale, unless a separate discrete or binned colour legend --
+# one that does not merge with it (another title or other keys) -- would claim
+# the same keys, when the fill keys read "fill:<level>".
 .fill_series_aes <- function(scales) {
   cs <- scales$color
   fs <- scales$fill

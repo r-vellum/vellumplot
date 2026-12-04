@@ -474,6 +474,14 @@ test_that("a hand-built or edited pattern is still refused, by slot (VP-261)", {
     "params\\$fill",
     class = "vellumplot_unserializable"
   )
+  mixed <- vplot(data.frame(g = c("a", "b"), n = 1:2)) |>
+    mark_bar(x = g, y = n, pattern = g) |>
+    scale_pattern(values = list(pattern_stripe(), "red"))
+  expect_error(
+    as_spec(mixed),
+    "mixes patterns",
+    class = "vellumplot_unserializable"
+  )
   edited <- pattern_stripe()
   edited$width <- 9
   expect_error(
@@ -494,6 +502,16 @@ test_that("the schema takes a pattern fill; Vega-Lite drops it with a note (VP-2
     mark_bar(x = g, y = n, pattern = g) |>
     scale_pattern(values = list(pattern_stripe(), pattern_dot()))
   expect_true(v(spec_to_json(q)))
+  named <- vplot(data.frame(g = c("a", "b", "c"), n = 1:3)) |>
+    mark_bar(x = g, y = n, pattern = g) |>
+    scale_pattern(
+      values = list(
+        c = pattern_stripe(),
+        a = pattern_dot(),
+        b = pattern_hatch()
+      )
+    )
+  expect_true(v(spec_to_json(named)))
   expect_false(v(
     '{"version": "1", "layers": [{"mark": "bar", "params": {"fill": {".pattern": {"type": "zigzag"}}}}]}'
   ))
