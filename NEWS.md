@@ -29,17 +29,19 @@
   short plot overprinted a right-aligned title before (VP-284).
 
 * In an independent composition (`design =`) with a collected legend
-  beside its cells, the cells next to the legend keep their plot margin,
-  which the legend's gap gives back, so identical cells get identical
-  panels: the cell next to the legend had a panel about a fifth wider. The
+  beside its cells, the cells next to the legend, plots and nested
+  compositions alike, keep their margin, which the legend's gap gives back,
+  so identical cells get identical panels and the cells on that edge stay
+  aligned: the cell next to the legend had a panel about a fifth wider. The
   legend is drawn over the cells, still `panel.spacing` from the nearest
   panel (VP-285).
 
 * A y-axis title longer than the panels are tall wraps to their height,
   onto at most three lines; one that needs more (or has a word longer than
   the panels) is left out with the "Not enough height" warning, in an
-  aligned composition only from the cell it does not fit. It ran over the
-  cell's title, or off the page (VP-286).
+  aligned composition only from the cell it does not fit; a secondary
+  y axis keeps its title. It ran over the cell's title, or off the page
+  (VP-286).
 
 * The layout solve reads an aspect-locked panel (`coord_fixed()`, a map, a
   theme `aspect.ratio`) as it is drawn: one `null` size in both directions,

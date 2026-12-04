@@ -985,7 +985,7 @@ NULL
     )
   }
   y2t <- if (has_y_sec) {
-    .track_w(rt[["axis.title.y"]], y_sec$name, .PAD_MM, rot = 90)
+    .track_w(.axis_title_el(rt, "y", TRUE), y_sec$name, .PAD_MM, rot = 90)
   }
   x2l <- if (has_x_sec) {
     .track_h_axis(
@@ -995,7 +995,9 @@ NULL
       rot = .el_rot(rt[["axis.text.x"]])
     )
   }
-  x2t <- if (has_x_sec) .track_h(rt[["axis.title.x"]], x_sec$name, .PAD_MM)
+  x2t <- if (has_x_sec) {
+    .track_h(.axis_title_el(rt, "x", TRUE), x_sec$name, .PAD_MM)
+  }
   x2l1 <- x2l # the single-line secondary label row
   # Polar panels carry their axis labels/titles inside the square panel, so the
   # four cartesian gutter tracks collapse to zero.

@@ -1613,11 +1613,11 @@ compose_annotation <- function(
 # cell from the page edge, so keeping both left twice the gap the aligned
 # layout has between a title and the panels (VP-152 review); left / right
 # (`left`, `right`, a nested composition's parent band there), the parent
-# separates them. Beside a collected legend (`leg_left`, `leg_right`) a plot
-# cell keeps its margin and the legend's gap gives it back
-# (`.comp_indep_leg_gap()`), so a cell next to the legend keeps the panel of
-# an identical cell elsewhere in the row (VP-285); a nested composition
-# there drops its margin as before (VP-183). Only cells in the first / last
+# separates them. Beside a collected legend (`leg_left`, `leg_right`) every
+# cell, a plot or a nested composition, keeps its margin and the legend's
+# gap gives it back (`.comp_indep_leg_gap()`), so a cell next to the legend
+# keeps the panel of an identical cell elsewhere in the row and the cells on
+# that edge stay aligned (VP-285). Only cells in the first / last
 # row or column of the grid. A plot cell gets its margin (t, r, b, l mm) in
 # its placement's `margin`, which its plan is solved with (`.plan_solve()`);
 # a nested composition gets the side in its placement's `trim`, to drop its
@@ -1661,8 +1661,8 @@ compose_annotation <- function(
     edge <- c(
       top = top && r0 == 1,
       bottom = bottom && r1 == comp@nrow,
-      left = (left || (nested && leg_left)) && c0 == 1,
-      right = (right || (nested && leg_right)) && c1 == comp@ncol
+      left = left && c0 == 1,
+      right = right && c1 == comp@ncol
     )
     if (nested) {
       if (any(edge)) {
@@ -1874,7 +1874,8 @@ compose_annotation <- function(
 # The gap (mm) between an independent composition's cells and its collected
 # legend on `side` ("left" / "right"): `panel.spacing` less the plot margin
 # the cells next to the legend keep on that side (`.comp_trim_band_margins()`,
-# the least of them; a nested composition there keeps none), so the legend
+# the least of them; a nested composition keeps its outer margin less its
+# trimmed sides), so the legend
 # sits `panel.spacing` from the nearest cell's plot area, as before VP-285,
 # while every cell keeps its margin. Negative when that margin is wider than
 # the spacing: the cells then reach that far under the legend's side of the
@@ -1898,7 +1899,14 @@ compose_annotation <- function(
       next
     }
     if (S7::S7_inherits(p, PlotComposition)) {
-      kept <- c(kept, 0)
+      m <- .comp_apply_band_trim(
+        rep_len(
+          .resolve_theme(.comp_figure_theme(p))[["plot.margin"]] %||% 0,
+          4L
+        ),
+        cells[[i]]$trim
+      )
+      kept <- c(kept, m[[k]])
     } else if (S7::S7_inherits(p, PlotSpec)) {
       m <- cells[[i]]$margin %||%
         rep_len(.resolve_theme(.theme_of(p))[["plot.margin"]] %||% 0, 4L)

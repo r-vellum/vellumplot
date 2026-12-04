@@ -278,6 +278,59 @@ test_that("identical independent cells beside a collected legend get identical p
   )
 })
 
+test_that("leaving out a long y title keeps the secondary axis's title (VP-286)", {
+  p <- vplot(mtcars, width = 4, height = 1.8) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "SECNAME")) |>
+    labs(y = "Fuel economy in miles per US gallon")
+  s <- lb_scene(p)
+  expect_match(attr(s, "lb_warnings"), "left out the y-axis title\\.")
+  tx <- lb_text(s)$label
+  expect_true("SECNAME" %in% tx)
+  expect_false(any(grepl("Fuel economy", tx)))
+  # in an aligned composition only that cell's title goes, and the warning
+  # names one title
+  q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  s <- lb_scene(concat(p, q, ncol = 2, width = 6, height = 1.8))
+  expect_match(attr(s, "lb_warnings"), "left out the cell y-axis title\\.")
+  tx <- lb_text(s)$label
+  expect_true(all(c("SECNAME", "mpg") %in% tx))
+  expect_false(any(grepl("Fuel economy", tx)))
+})
+
+test_that("a nested composition beside a collected legend stays aligned with the plot cells (VP-285)", {
+  inner <- concat(lb_cars(), lb_cars(), ncol = 2) |>
+    compose_annotation(title = "By cylinders")
+  edge <- function(x, side) {
+    pan <- lb_panels(lb_scene(x))
+    pan <- pan[grepl("panel-1-1$", pan$name), ]
+    pan[[side]]
+  }
+  # stacked: the nested composition and the plot below end at one x
+  px1 <- edge(concat(inner, lb_cars(), ncol = 1, width = 7, height = 6), "px1")
+  expect_equal(px1[[2]], px1[[3]], tolerance = 0.01)
+  px0 <- edge(
+    concat(inner, lb_cars(), ncol = 1, width = 7, height = 6) |>
+      theme(legend.position = "left"),
+    "px0"
+  )
+  expect_equal(px0[[1]], px0[[3]], tolerance = 0.01)
+  # side by side: the nested composition next to the legend keeps the panel
+  # width of the plot cell
+  des <- list(area(1, 1), area(1, 2))
+  for (x in list(
+    concat(lb_cars(), vconcat(lb_cars(), lb_cars()), design = des),
+    concat(vconcat(lb_cars(), lb_cars()), lb_cars(), design = des)
+  )) {
+    x@width <- 6
+    x@height <- 3.5
+    pan <- lb_panels(lb_scene(x))
+    pan <- pan[grepl("panel-1-1$", pan$name), ]
+    w <- pan$px1 - pan$px0
+    expect_equal(max(w) - min(w), 0, tolerance = 0.01)
+  }
+})
+
 test_that("a y title longer than the panels wraps or is left out (VP-286)", {
   # two lines fit: it wraps to the panel height
   p <- lb_cars() |> labs(y = "miles per gallon of fuel")

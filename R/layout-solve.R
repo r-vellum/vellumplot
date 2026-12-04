@@ -619,9 +619,38 @@ NULL
   if (what == "labels" && !.axis_shows_labels(sc)) {
     return(NULL)
   }
-  rt[[el]] <- element_blank()
+  rt <- if (what == "title") {
+    .blank_axis_title(rt, if (x) "x" else "y")
+  } else {
+    `[[<-`(rt, el, element_blank())
+  }
   state$rt <- rt
   state
+}
+
+# Resolved theme `rt` with the primary `axis` ("x" / "y") title left out: its
+# element blanked, the secondary axis's title keeping the element it had
+# (`.axis_title_el()`), since both read `axis.title.<axis>` (VP-286 review).
+.blank_axis_title <- function(rt, axis) {
+  el <- paste0("axis.title.", axis)
+  sec <- paste0(".", el, ".sec")
+  if (is.null(rt[[sec]])) {
+    rt[[sec]] <- rt[[el]]
+  }
+  rt[[el]] <- element_blank()
+  rt
+}
+
+# The element `axis` ("x" / "y") titles are drawn with: the secondary
+# axis's (`sec = TRUE`) keeps the primary's element from before the primary
+# title was left out (`.blank_axis_title()`).
+.axis_title_el <- function(rt, axis, sec = FALSE) {
+  el <- paste0("axis.title.", axis)
+  if (sec) {
+    rt[[paste0(".", el, ".sec")]] %||% rt[[el]]
+  } else {
+    rt[[el]]
+  }
 }
 
 # The drop steps a plot's `state` can still take (see `.solve_overrun()`),

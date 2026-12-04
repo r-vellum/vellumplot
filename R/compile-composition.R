@@ -1137,7 +1137,7 @@ NULL
       wrapped > room + 0.01 ||
         round(across(room) / across(NA_real_)) > .YTITLE_WRAP_MAX_LINES
     ) {
-      pl$rt[["axis.title.y"]] <- element_blank()
+      pl$rt <- .blank_axis_title(pl$rt, "y")
       pl <- .plan_relayout(pl)
       pl$ytitle_dropped <- TRUE
     } else {
@@ -1350,7 +1350,13 @@ NULL
   dirs <- solved$dirs
   if (length(ygone)) {
     flip <- all(vapply(ygone, function(p) isTRUE(p$flip), NA))
-    dropped <- c(dropped, .overrun_label("y_title", flip = flip, box = "cell"))
+    # (one cell's title in the singular: "cell y-axis title")
+    lab <- if (length(ygone) == 1L) {
+      paste("cell", .overrun_label("y_title", flip = flip))
+    } else {
+      .overrun_label("y_title", flip = flip, box = "cell")
+    }
+    dropped <- c(dropped, lab)
     dirs <- union(dirs, "row")
   }
   .overrun_report(dropped, solved$still, dirs = dirs)

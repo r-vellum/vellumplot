@@ -1074,7 +1074,7 @@ NULL
   wrap_mm = NA_real_
 ) {
   is_y <- identical(axis, "y")
-  el <- rt[[if (is_y) "axis.title.y" else "axis.title.x"]]
+  el <- .axis_title_el(rt, axis, sec)
   if (.is_blank(el) || (sec && is.null(name))) {
     return(scene)
   }
