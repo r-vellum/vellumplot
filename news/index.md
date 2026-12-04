@@ -4,6 +4,11 @@
 
 ### Breaking changes
 
+- [`plot_manifest()`](https://r-vellum.github.io/vellumplot/reference/plot_manifest.md)‘s
+  `spec_hash` for a plot with a pattern fill now hashes the whole spec,
+  since the spec can carry the pattern (VP-261); it used to hash only
+  the layers’ marks, aesthetics and stats.
+
 - [`mark_bin2d()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
   and
   [`mark_hex()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
@@ -482,6 +487,50 @@
   compiles is measured anew (VP-219).
 
 ### Bug fixes
+
+- On an interactive plot, the marks of a binned colour or fill scale
+  ([`scale_color_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md),
+  `scale_*_steps()`, `scale_*_fermenter()`) now carry the legend key of
+  the class they are painted in, so hovering, hiding or isolating a
+  binned legend key in vellumwidget reaches its marks; before, the keys
+  were tagged but no mark joined them. A mark is binned by the scale’s
+  own boundaries, so it joins the key of its colour under
+  `reverse = TRUE`, `show.limits` and the open-ended “≤ 100” / “\> 300”
+  labels alike. A missing value joins the NA key where the legend draws
+  one; a value with no class and no NA key to join (censored by
+  `oob = "censor"`, or under
+  [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md))
+  is left out of the series. The segments of a
+  [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  bar are keyed the same way. A binned fill legend beside a separate
+  colour legend keys its own series (`fill:<class>`), as a discrete one
+  does, and a discrete fill legend beside a binned colour legend now
+  keys `fill:<level>` where it keyed `color:<level>` (VP-255,
+  [\#26](https://github.com/r-vellum/vellumplot/issues/26)).
+
+- [`as_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  and
+  [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  now write a pattern fill from
+  [`pattern_stripe()`](https://r-vellum.github.io/vellumplot/reference/patterns.md),
+  [`pattern_crosshatch()`](https://r-vellum.github.io/vellumplot/reference/patterns.md),
+  [`pattern_grid()`](https://r-vellum.github.io/vellumplot/reference/patterns.md),
+  [`pattern_dot()`](https://r-vellum.github.io/vellumplot/reference/patterns.md),
+  [`pattern_checker()`](https://r-vellum.github.io/vellumplot/reference/patterns.md)
+  or
+  [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md),
+  as a constant `fill` or in `scale_pattern(values =)`, as its
+  constructor and arguments
+  (`{".pattern": {"type": "stripe", "angle": 45, ...}}`), and
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  rebuilds the same pattern, so the plot renders identically after a
+  round trip. They used to stop with “Cannot serialize params\$fill”. A
+  pattern built with
+  [`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
+  directly, or edited after it was built, is still refused, naming its
+  slot. The JSON Schema describes the pattern record, and
+  [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  leaves a pattern fill out with its “dropped” note (VP-261).
 
 - Text, labels and points with `position = "stack"`, `"fill"`, `"dodge"`
   or `"dodge2"` along a discrete `y` with a numeric `x` now stack along

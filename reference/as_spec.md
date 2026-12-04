@@ -55,15 +55,26 @@ from_spec(spec, data = NULL, env = globalenv())
 
 The spec is a **subset** of the full grammar — the encoding-level state
 that a portable document can carry faithfully. State that a JSON
-document cannot represent (custom transform *functions*, paint/pattern
-fills, hand-drawn
+document cannot represent (custom transform *functions*, gradient
+paints, a pattern built with
+[`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
+directly, hand-drawn
 [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
 geometry, secondary axes, `sf` CRS objects, per-layer data) is
 **refused** with a classed `vellumplot_unserializable` error naming the
-exact slot — it is never silently dropped. The single exception is theme
-element customisation, which is styling orthogonal to the data spec: the
-theme *preset* name and its scalar settings round-trip, but custom
-`element_*()` overrides are dropped with a warning.
+exact slot — it is never silently dropped. A pattern fill from one of
+the
+[patterns](https://r-vellum.github.io/vellumplot/reference/patterns.md)
+constructors or
+[`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md)
+(a constant `fill`, or a
+[`scale_pattern()`](https://r-vellum.github.io/vellumplot/reference/scale_pattern.md)
+value) is written as its constructor and arguments,
+`{".pattern": {"type": "stripe", "angle": 45, ...}}`, and rebuilt from
+them. The single exception is theme element customisation, which is
+styling orthogonal to the data spec: the theme *preset* name and its
+scalar settings round-trip, but custom `element_*()` overrides are
+dropped with a warning.
 
 Channel expressions are stored as text (a column name, or an expression
 like `log(x)`); the quosure's captured environment is dropped, so an

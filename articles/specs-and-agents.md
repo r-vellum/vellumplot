@@ -37,16 +37,21 @@ identical(as_spec(spec_from_json(json))$layers, as_spec(p)$layers)
 ```
 
 The serializer covers the **encoding-level grammar** exactly. Anything a
-portable document cannot carry — custom transform *functions*,
-paint/pattern fills, hand-drawn
+portable document cannot carry — custom transform *functions*, gradient
+paints, hand-drawn
 [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
 geometry, secondary axes, `sf` CRS objects, per-layer data — is
 **refused** with a classed `vellumplot_unserializable` error naming the
-slot, never silently dropped. (Theme is the one exception: the preset
-name and scalar settings round-trip; custom element overrides drop with
-a warning, since styling is orthogonal to the data spec.) Data is
-inlined when small and stored by reference (a content hash + column
-schema) otherwise.
+slot, never silently dropped. A pattern fill from
+[`pattern_stripe()`](https://r-vellum.github.io/vellumplot/reference/patterns.md)
+and its siblings is carried as its constructor and arguments and rebuilt
+from them; one built with
+[`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
+directly is refused. (Theme is the one exception: the preset name and
+scalar settings round-trip; custom element overrides drop with a
+warning, since styling is orthogonal to the data spec.) Data is inlined
+when small and stored by reference (a content hash + column schema)
+otherwise.
 
 ## Generating plots from an agent
 
