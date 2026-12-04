@@ -90,31 +90,58 @@ NULL
 # `jitter` are deferred to draw time (they only shift native geometry within the
 # trained scales). Identity is a no-op. A horizontal bar stacks along x, with
 # x and y swapped as for its stat (`.with_bar_orient()`).
-.apply_position <- function(L) {
-  .with_bar_orient(L, .apply_position_xy)
+#
+# `trans` holds the position scales' transforms (`.stat_trans()`). As in
+# ggplot2, a stack on a transformed value axis (log, square root, reversed)
+# adds the transformed heights and maps the stacked ends back to data units
+# (VP-326): bars on a log axis stack from 1 (log 0), each adding its log
+# height.
+.apply_position <- function(L, trans = NULL) {
+  tr <- if (.flips_xy(L)) trans$x else trans$y
+  .with_bar_orient(L, function(L) .apply_position_xy(L, tr))
 }
 
-# The position step of `.apply_position()`, in the layer's own orientation.
-.apply_position_xy <- function(L) {
+# The position step of `.apply_position()`, in the layer's own orientation;
+# `tr` is the value (y) axis's transform, or NULL.
+.apply_position_xy <- function(L, tr = NULL) {
   # Nudge shifts every element by a constant in data units (continuous axes),
   # before training so the shifted positions stay in view. Any mark.
   if (identical(L$position, "nudge")) {
     return(.position_nudge(L))
   }
-  if (!L$position %in% c("stack", "fill") || is.null(L$values$y)) {
+  if (
+    !L$position %in% c("stack", "fill") ||
+      is.null(L$values$y) ||
+      !L$mark %in% .POSITION_MARKS$stack
+  ) {
     return(L)
   }
-  if (L$mark %in% c("bar", "area")) {
-    return(.position_stack(L, fill = identical(L$position, "fill")))
+  y <- L$values$y
+  tr <- if (is.numeric(y) && !inherits(y, c("Date", "POSIXt"))) tr
+  if (!is.null(tr)) {
+    L$values$y <- suppressWarnings(tr$transform(as.numeric(y)))
   }
-  if (L$mark %in% .POSITION_MARKS$stack) {
+  fill <- identical(L$position, "fill")
+  if (L$mark %in% c("bar", "area")) {
+    L <- .position_stack(L, fill = fill)
+  } else {
     # A located mark takes a height inside its stacked span: `vjust = 1` (the
     # default) its top, `0.5` its middle -- where a label over a stacked bar
     # segment belongs. The span itself is not kept: these marks have no extent.
-    S <- .stack_spans(L, fill = identical(L$position, "fill"))
+    S <- .stack_spans(L, fill = fill)
     vj <- L$stat_params$stack_vjust %||% 1
     L$values$y <- S$start + vj * (S$end - S$start)
-    return(L)
+  }
+  if (!is.null(tr)) {
+    for (nm in intersect(c("y", "ymin", "ymax"), names(L$values))) {
+      L$values[[nm]] <- .stat_trans_inverse(L$values[[nm]], tr)
+    }
+    # a decreasing transform (the reversal) swaps a span's ends
+    if (!is.null(L$values$ymin) && !is.null(L$values$ymax)) {
+      a <- L$values$ymin
+      L$values$ymin <- pmin(a, L$values$ymax)
+      L$values$ymax <- pmax(a, L$values$ymax)
+    }
   }
   L
 }
@@ -156,6 +183,79 @@ NULL
     k[] <- max(k, n_single)
   }
   list(offset = ((r - 0.5) / k - 0.5) * span, share = 1 / k)
+}
+
+# dodge2 slots, as ggplot2's `pos_dodge2()` lays them out: every *row* at a
+# category gets its own slot, not every group, so two rows of one group at
+# one x sit side by side (VP-325). Element i at category `x[i]` (group
+# `grp[i]`) is `width[i]` wide (native units, scalar or per row); the `k`
+# rows at a category take `width / k` each, laid out from the left in group
+# order (rows of one group in data order) and centred on the category, so a
+# row of a wider element (a mapped `width`) gets a wider slot. Each element is
+# then narrowed by `padding` (a fraction of its slot), but only when some
+# category holds more than one row: with none to dodge, ggplot2 leaves every
+# element its full width. Returns each element's `offset` from its category
+# and its drawn `width`.
+.dodge2_offsets <- function(x, grp, width, padding = 0.1) {
+  n <- length(x)
+  width <- rep_len(width, n)
+  if (!n) {
+    return(list(offset = numeric(0), width = width))
+  }
+  rank <- if (is.null(grp)) {
+    rep(1L, n)
+  } else {
+    match(as.character(rep_len(grp, n)), .cat_levels(grp))
+  }
+  key <- as.character(x)
+  cells <- split(seq_len(n), factor(key, levels = unique(key)))
+  offset <- numeric(n)
+  slot <- width
+  for (rows in cells) {
+    if (length(rows) < 2L) {
+      next
+    }
+    rows <- rows[order(rank[rows], rows)]
+    s <- width[rows] / length(rows)
+    offset[rows] <- cumsum(s) - s / 2 - sum(s) / 2
+    slot[rows] <- s
+  }
+  pad <- if (any(lengths(cells) > 1L)) 1 - padding else 1
+  list(offset = offset, width = slot * pad)
+}
+
+# The marks that have no width of their own along the dodge axis: as in
+# ggplot2, a dodge without an explicit `width` has nothing to split, so it
+# warns (`.warn_dodge_width()`) and leaves them where they are (VP-327).
+.WIDTHLESS_DODGE_MARKS <- c("point", "text", "label", "linerange", "pointrange")
+
+# The span a dodged layer of `mark` dodges across, or NULL when it does not
+# move: the position's `width` when given, else the element's own `width`
+# for a mark that has one (`own`), else nothing for a width-less mark.
+.dodge_span <- function(L, own = NULL) {
+  L$stat_params$dodge_width %||%
+    (if (!L$mark %in% .WIDTHLESS_DODGE_MARKS) own)
+}
+
+# Warn, when a layer is built, that a dodge of a width-less mark with no
+# `width` does nothing, as ggplot2's `position_dodge()` / `position_dodge2()`
+# do (VP-327).
+.warn_dodge_width <- function(mark, type, args, call = rlang::caller_env()) {
+  if (
+    !type %in% c("dodge", "dodge2") ||
+      !mark %in% .WIDTHLESS_DODGE_MARKS ||
+      !is.null(args$dodge_width)
+  ) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "Width not defined, so the {.val {mark}} mark is not dodged.",
+      i = "Set it with {.code position_{type}(width = ...)}."
+    ),
+    class = "vellumplot_dodge_width",
+    call = call
+  )
 }
 
 # The default dodge span, as a fraction of the band: a bar's width, so error
@@ -291,20 +391,33 @@ NULL
     }
     sy$map <- function(v) v
     scales$y <- sy
+  } else if (L$mark %in% c("errorbar", "crossbar")) {
+    # a dodged cap / box takes its slot, as a dodged bar's width does; both
+    # widths are in data units (VP-104, VP-105)
+    g <- .errorbar_geometry(L, xn, band, n)
+    off <- g$x - xn
+    L$values$width <- g$width
   } else {
-    d <- .dodge_offsets(
-      xn,
-      .group_key(L),
-      L$stat_params$dodge_width %||% (.DODGE_WIDTH * band),
-      preserve = .dodge_preserve(L),
-      n_single = L$dodge_n
-    )
-    off <- d$offset
-    # a dodged cap / box shares its slot, as a dodged bar's width does (ggplot2
-    # divides it among the groups); both widths are in data units (VP-104,
-    # VP-105)
-    if (L$mark %in% c("errorbar", "crossbar")) {
-      L$values$width <- .errorbar_width(L, band, n) * d$share
+    span <- .dodge_span(L)
+    if (is.null(span)) {
+      # a width-less mark with no dodge width stays put (VP-327)
+      return(list(L = L, scales = scales))
+    }
+    off <- if (identical(type, "dodge2")) {
+      .dodge2_offsets(
+        xn,
+        .group_key(L),
+        span,
+        L$stat_params$dodge2_padding %||% 0.1
+      )$offset
+    } else {
+      .dodge_offsets(
+        xn,
+        .group_key(L),
+        span,
+        preserve = .dodge_preserve(L),
+        n_single = L$dodge_n
+      )$offset
     }
   }
   fam <- if (identical(ca, "y")) .Y_AES else .X_AES

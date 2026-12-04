@@ -44,7 +44,9 @@ intervals.}
 \code{"nudge"}. \code{"stack"}/\code{"fill"} work on bars, areas, points, text and labels
 (so a label can sit on its stacked bar); \code{"dodge"}/\code{"dodge2"} on bars,
 points, text, labels, error bars, line/point ranges, cross-bars, box plots,
-violins and slab-intervals (so error bars dodge over dodged bars);
+violins and slab-intervals (so error bars dodge over dodged bars; a
+point, text, label or line/point range has no width of its own and needs
+\code{position_dodge(width =)}, as in ggplot2);
 \code{"jitter"} on points, text and labels; \code{"jitterdodge"} and \code{"sina"} on
 points. A position a mark does not support is an error naming the ones it
 does.}

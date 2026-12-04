@@ -499,12 +499,10 @@ NULL
     idx <- inp$idx
     unshown <- inp$unshown
     censored_rows <- inp$censored_rows
-    res <- .apply_position(.apply_stat(
-      inp$L,
-      trans = trans,
-      warn = FALSE,
-      range = bin_range
-    ))
+    res <- .apply_position(
+      .apply_stat(inp$L, trans = trans, warn = FALSE, range = bin_range),
+      trans = trans
+    )
     # The rows the stat left out for a non-finite value or (a histogram) a
     # value outside its breaks, as input rows: `.build_panels()` sums them
     # into the layer's one "Removed n rows" warning (VP-213, VP-214).

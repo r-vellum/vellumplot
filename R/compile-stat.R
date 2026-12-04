@@ -209,6 +209,9 @@ NULL
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$y)) {
     stat <- "count"
   }
+  if (identical(stat, "bin")) {
+    .check_bin_input(L)
+  }
   if (identical(.orient_rule(L), "stat")) {
     .check_stat_axis(L)
   }
@@ -479,6 +482,39 @@ NULL
   )
 }
 
+# A bin layer bins one continuous position, as ggplot2's `stat_bin()`
+# requires (VP-327): mapping both `x` and `y` is an error (the count goes on
+# the other axis), and so is a discrete position to bin (a factor's codes are
+# not values: count it with `mark_bar()`). Called inside
+# `.with_bar_orient()`, where the binned axis reads as x.
+.check_bin_input <- function(L) {
+  fn <- .stat_constructor(L$stat, L$mark, L$stat_params) %||% "stat_bin"
+  if (!is.null(L$values$x) && !is.null(L$values$y)) {
+    cli::cli_abort(
+      c(
+        "{.fn {fn}} must only have an {.field x} {.emph or} {.field y} aesthetic.",
+        i = "It counts the values of one position and puts the counts on the other."
+      ),
+      class = "vellumplot_stat_bin_input",
+      call = NULL
+    )
+  }
+  v <- L$values$x
+  if (!is.null(v) && !.is_continuous_position(v)) {
+    ax <- if (identical(L$stat_params$orientation, "y")) "y" else "x"
+    cli::cli_abort(
+      c(
+        "{.fn {fn}} requires a continuous {.field {ax}} aesthetic.",
+        x = "The {.field {ax}} aesthetic is discrete.",
+        i = "Perhaps you want {.fn mark_bar}, which counts each category?"
+      ),
+      class = "vellumplot_stat_bin_input",
+      call = NULL
+    )
+  }
+  invisible()
+}
+
 # Run `f` on a layer in its own orientation: a horizontal bar is swapped to
 # read as a vertical one, so the count stat and the stacking need no
 # horizontal branch, and the result is swapped back (the flipped_aes trick).
@@ -629,7 +665,11 @@ NULL
   if (!is.null(sc) && identical(sc@type, "discrete")) {
     return(NULL)
   }
-  tf <- function(v) if (is.null(tr)) v else suppressWarnings(tr$transform(v))
+  # an axis no layer gives a value (a histogram's count axis) has nothing to
+  # transform: `log10(NULL)` would error
+  tf <- function(v) {
+    if (is.null(tr) || !length(v)) v else suppressWarnings(tr$transform(v))
+  }
   vals <- c(
     .axis_pool(lapply(lays, `[[`, "L"), axis, paste0(axis, "intercept")),
     lapply(lays, function(x) .censored_positions(x, axis))

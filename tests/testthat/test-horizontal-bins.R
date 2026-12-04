@@ -290,7 +290,11 @@ test_that("text, labels and points stack along horizontal bars (VP-293)", {
 test_that("text, labels and points dodge along horizontal bars (VP-293)", {
   d <- hb_d()[-6, ]
   for (mk in c(mark_text, mark_label)) {
-    for (pos in c("dodge", "dodge2")) {
+    # text has no width of its own: dodge across a bar's (VP-327)
+    for (pos in list(
+      position_dodge(width = 0.9),
+      position_dodge2(width = 0.9)
+    )) {
       p <- vplot(d) |> mk(y = g, x = v, label = v, group = h, position = pos)
       b <- .build_panels(p)
       pn <- .position_native(b$panels[[1]]$resolved[[1]], b$scales)
@@ -302,7 +306,12 @@ test_that("text, labels and points dodge along horizontal bars (VP-293)", {
   # points: the same centres, read from the drawn scene against a reference
   # layer at the category centres
   p <- vplot(d) |>
-    mark_point(y = g, x = v, group = h, position = "dodge") |>
+    mark_point(
+      y = g,
+      x = v,
+      group = h,
+      position = position_dodge(width = 0.9)
+    ) |>
     mark_point(y = g, x = 0, data = data.frame(g = c("a", "b", "c")))
   el <- vellum::scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id), ]
@@ -363,7 +372,13 @@ test_that("horizontal cross-bars draw along x and dodge along y (VP-293)", {
   # text dodged beside it lands on the same centres
   b <- .build_panels(
     vplot(d) |>
-      mark_text(y = g, x = v, label = v, group = h, position = "dodge")
+      mark_text(
+        y = g,
+        x = v,
+        label = v,
+        group = h,
+        position = position_dodge(width = 0.9)
+      )
   )
   pn <- .position_native(b$panels[[1]]$resolved[[1]], b$scales)
   expect_equal(pn$L$values$y, c(0.775, 1.225, 1.775, 2.225, 2.775, 3.225))

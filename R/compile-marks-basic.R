@@ -39,17 +39,26 @@ NULL
       xn <- xn + d$offset
       nd <- L$dodge_n %||% max(1 / d$share)
     }
-  } else if (L$position %in% c("dodge", "dodge2")) {
-    # points dodge onto the centres of dodged bars (the default span is a bar's
-    # width)
-    d <- .dodge_offsets(
-      xn,
-      .group_key(L),
-      L$stat_params$dodge_width %||% (.DODGE_WIDTH * band_x),
-      preserve = .dodge_preserve(L),
-      n_single = L$dodge_n
-    )
-    xn <- xn + d$offset
+  } else if (L$position %in% c("dodge", "dodge2") && !is.null(.dodge_span(L))) {
+    # a point dodges only across a given `width`; with none it stays put, as
+    # in ggplot2 (VP-327). dodge2 gives every row its own slot (VP-325).
+    xn <- xn +
+      if (identical(L$position, "dodge2")) {
+        .dodge2_offsets(
+          xn,
+          .group_key(L),
+          .dodge_span(L),
+          L$stat_params$dodge2_padding %||% 0.1
+        )$offset
+      } else {
+        .dodge_offsets(
+          xn,
+          .group_key(L),
+          .dodge_span(L),
+          preserve = .dodge_preserve(L),
+          n_single = L$dodge_n
+        )$offset
+      }
   }
   if (L$position %in% c("jitter", "jitterdodge")) {
     ax <- L$stat_params$jitter_width %||%
@@ -1154,12 +1163,18 @@ NULL
     w <- w * d$share
     xc <- xp + d$offset
   } else if (identical(L$position, "dodge2")) {
-    # dodge2: only the groups present at each x share its full width `w`, as
-    # equal slots separated by `padding` (a fraction of the slot) -- so a ragged
-    # category gets wider bars centred on the tick, not gaps for absent groups.
-    d <- .dodge_offsets(xp, .group_key(L), w)
+    # dodge2: the rows at each x share its full width `w`, one slot per row
+    # (ggplot2's `pos_dodge2()`, VP-325), separated by `padding` (a fraction
+    # of the slot) -- so a ragged category gets wider bars centred on the
+    # tick, not gaps for absent groups.
+    d <- .dodge2_offsets(
+      xp,
+      .group_key(L),
+      w,
+      L$stat_params$dodge2_padding %||% 0.1
+    )
     xc <- xp + d$offset
-    w <- w * d$share * (1 - (L$stat_params$dodge2_padding %||% 0.1))
+    w <- d$width
   }
   list(x = xc, width = w)
 }

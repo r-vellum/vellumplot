@@ -247,3 +247,69 @@ test_that("factor facet levels union across tables in level order (VP-9)", {
   )
   expect_identical(fa$wrap_labels, c("b", "a", "c"))
 })
+
+# VP-328: free discrete scales keep only the categories a panel (wrap), column
+# or row (grid) uses, in the scale's level order, as ggplot2 4.0.3 does.
+test_that("free discrete facet scales drop the categories a panel lacks", {
+  skip_if_not_installed("ggplot2")
+  set.seed(2)
+  d <- data.frame(
+    g = factor(
+      sample(c("a", "b", "c", "d", "e"), 40, TRUE),
+      levels = c("e", "d", "c", "b", "a", "z")
+    ),
+    v = stats::runif(40),
+    f = sample(c("F1", "F2", "F3"), 40, TRUE),
+    r = sample(c("R1", "R2"), 40, TRUE)
+  )
+  d <- d[
+    !(d$f == "F1" & d$g %in% c("a", "b")) &
+      !(d$f == "F2" & d$g == "e") &
+      !(d$r == "R2" & d$g == "c"),
+  ]
+  vl <- function(p) {
+    b <- suppressWarnings(.build_panels(p))
+    lapply(b$panels, function(pp) {
+      list(x = as.character(pp$x_sc$levels), y = as.character(pp$y_sc$levels))
+    })
+  }
+  gl <- function(g) {
+    b <- ggplot2::ggplot_build(g)
+    lapply(b$layout$panel_params, function(pp) {
+      lim <- function(s) as.character(if (s$is_discrete()) s$get_limits())
+      list(x = lim(pp$x), y = lim(pp$y))
+    })
+  }
+  aes <- ggplot2::aes
+  for (sc in c("free", "free_x", "free_y", "fixed")) {
+    expect_identical(
+      vl(vplot(d) |> mark_point(x = g, y = v) |> facet_wrap(~f, scales = sc)),
+      gl(
+        ggplot2::ggplot(d, aes(g, v)) +
+          ggplot2::geom_point() +
+          ggplot2::facet_wrap(~f, scales = sc)
+      ),
+      info = paste("wrap", sc)
+    )
+    expect_identical(
+      vl(
+        vplot(d) |> mark_point(y = g, x = v) |> facet_grid(r ~ f, scales = sc)
+      ),
+      gl(
+        ggplot2::ggplot(d, aes(v, g)) +
+          ggplot2::geom_point() +
+          ggplot2::facet_grid(r ~ f, scales = sc)
+      ),
+      info = paste("grid", sc)
+    )
+    expect_identical(
+      vl(vplot(d) |> mark_bar(x = g) |> facet_grid(r ~ f, scales = sc)),
+      gl(
+        ggplot2::ggplot(d, aes(g)) +
+          ggplot2::geom_bar() +
+          ggplot2::facet_grid(r ~ f, scales = sc)
+      ),
+      info = paste("grid bar", sc)
+    )
+  }
+})

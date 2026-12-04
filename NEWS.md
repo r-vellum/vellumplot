@@ -323,6 +323,32 @@
   also carries its scope as `cell` (`"mark-1"`), and its marks the unscoped
   key as their `join`, as an inset's do (VP-257).
 
+* `position_dodge2()` gives every row at an x its own slot, as ggplot2's
+  does, not every group: two bars of one group at a category sit side by
+  side instead of on top of each other, and a mapped `width` sizes each
+  row's slot. With nothing to dodge (one element per x) the elements keep
+  their full width, as in ggplot2; a lone bar or box was narrowed by the
+  padding. A box plot's `position_dodge2(padding =)` is honoured (VP-325).
+
+* As in ggplot2, `position_dodge()` and `position_dodge2()` without a
+  `width` leave a point, text, label, line range or point range where it
+  is, with a warning saying to set `width`: they were dodged across 90% of
+  the band. `position_dodge2()` gains `width` for these marks. An error bar
+  or cross-bar dodged without a `width` splits its own width, as ggplot2
+  does, rather than 90% of the band (VP-327).
+
+* Stacking (`position = "stack"` / `"fill"`) on a transformed value axis
+  (log, square root) adds the transformed heights and maps the stacked ends
+  back, as ggplot2 does: bars on a log axis start at 1 and each adds its
+  log height, where they summed data values before. Bars, areas, and
+  stacked points, text and labels, in either orientation (VP-326).
+
+* `mark_histogram()` and `mark_freqpoly()` abort, as ggplot2's `stat_bin()`
+  does, when the position they bin is discrete (they binned a factor's
+  codes) and when both `x` and `y` are mapped (they binned `x` and ignored
+  `y`). The error has class `vellumplot_stat_bin_input` and points to
+  `mark_bar()` for counting categories (VP-327).
+
 ## New features
 
 * `mark_histogram()` and `mark_freqpoly()` draw horizontally when `y` is
@@ -436,6 +462,11 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* A histogram or frequency polygon on a transformed count axis
+  (`scale_y_log10()`, `scale_y_sqrt()`) draws: laying out its bins
+  failed with "non-numeric argument to mathematical function" (found with
+  VP-326).
 
 * Text set with `element_text(lineheight = )` is measured at that line
   pitch. Layout measured every multi-line label at vellum's default 1.2
