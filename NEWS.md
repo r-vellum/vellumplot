@@ -328,7 +328,13 @@
   side instead of on top of each other, and a mapped `width` sizes each
   row's slot. With nothing to dodge (one element per x) the elements keep
   their full width, as in ggplot2; a lone bar or box was narrowed by the
-  padding. A box plot's `position_dodge2(padding =)` is honoured (VP-325).
+  padding. A box plot's `position_dodge2(padding =)` is honoured. A dodged
+  bar whose length is missing (or censored) still holds its slot, empty, as
+  in ggplot2; the bars beside it took its room (VP-325).
+
+* `mark_violin()` dodges its groups by default (`position = "dodge"`, as
+  ggplot2's `geom_violin()`), side by side with no gap: grouped violins were
+  drawn 10% narrower, with the box plot's dodge2 padding between them.
 
 * As in ggplot2, `position_dodge()` and `position_dodge2()` without a
   `width` leave a point, text, label, line range or point range where it
@@ -341,11 +347,14 @@
   (log, square root) adds the transformed heights and maps the stacked ends
   back, as ggplot2 does: bars on a log axis start at 1 and each adds its
   log height, where they summed data values before. Bars, areas, and
-  stacked points, text and labels, in either orientation (VP-326).
+  stacked points, text and labels, in either orientation. A height the
+  transform cannot map (0 or below on a log axis) stacks as nothing and is
+  not drawn, counted in the "Removed n rows" warning; ggplot2 also drops a
+  negative one, but draws a zero one from the panel's bottom (VP-326).
 
 * `mark_histogram()` and `mark_freqpoly()` abort, as ggplot2's `stat_bin()`
-  does, when the position they bin is discrete (they binned a factor's
-  codes) and when both `x` and `y` are mapped (they binned `x` and ignored
+  does, when the position they bin is discrete (a factor, character or
+  logical: they binned a factor's codes) and when both `x` and `y` are mapped (they binned `x` and ignored
   `y`). The error has class `vellumplot_stat_bin_input` and points to
   `mark_bar()` for counting categories (VP-327).
 

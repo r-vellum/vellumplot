@@ -261,9 +261,10 @@ test_that("a dodge without a width leaves width-less marks put (VP-327)", {
         mark_point(x = cyl, y = mpg, color = gear, position = pos),
       class = "vellumplot_dodge_width"
     )
-    expect_snapshot_warning(
+    expect_warning(
       vplot(m) |> mark_point(x = cyl, y = mpg, color = gear, position = pos),
-      class = "vellumplot_dodge_width"
+      paste0("position_", pos, "(width = ...)"),
+      fixed = TRUE
     )
     el <- vellum::scene_model(as_vellum_scene(p))$elements
     el <- el[!is.na(el$id) & startsWith(el$id, "layer-1"), ]
@@ -417,4 +418,58 @@ test_that("position_dodge2() takes a width", {
   expect_null(position_dodge2()$dodge_width)
   expect_identical(position_dodge2(width = 0.5)$dodge_width, 0.5)
   expect_identical(position_dodge2(0.2)$dodge2_padding, 0.2)
+})
+
+test_that("a bar with a missing length keeps its dodge slot, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- d2_data()
+  d$y[2] <- NA
+  aes <- ggplot2::aes
+  for (pos in c("dodge2", "dodge")) {
+    v <- suppressWarnings(d2_rects(
+      vplot(d) |> mark_bar(x = x, y = y, fill = g, position = pos)
+    ))
+    g <- suppressWarnings(d2_gg_rects(
+      ggplot2::ggplot(d, aes(x, y, fill = g)) +
+        ggplot2::geom_col(position = pos)
+    ))
+    v <- v[stats::complete.cases(v), ]
+    g <- g[stats::complete.cases(g), ]
+    rownames(v) <- rownames(g) <- NULL
+    expect_equal(v, g, tolerance = 1e-3, info = pos)
+  }
+  # horizontal too
+  v <- suppressWarnings(d2_rects(
+    vplot(d) |> mark_bar(y = x, x = y, fill = g, position = "dodge2")
+  ))
+  g <- suppressWarnings(d2_gg_rects(
+    ggplot2::ggplot(d, aes(y, x, fill = g)) +
+      ggplot2::geom_col(position = "dodge2")
+  ))
+  v <- v[stats::complete.cases(v), ]
+  g <- g[stats::complete.cases(g), ]
+  rownames(v) <- rownames(g) <- NULL
+  expect_equal(v, g, tolerance = 1e-3)
+})
+
+test_that("grouped violins dodge without a gap by default, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  m <- mtcars
+  m$cyl <- factor(m$cyl)
+  m$am <- factor(m$am)
+  p <- vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am)
+  expect_identical(p@layers[[1]]@position, "dodge")
+  b <- .build_panels(p)
+  L <- b$panels[[1]]$resolved[[1]]
+  cells <- .by_category(L, b$scales, "x", span = 0.9)
+  v <- data.frame(
+    x = vapply(cells, function(cl) cl$centre, 1),
+    w = vapply(cells, function(cl) 0.9 * cl$share, 1)
+  )
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(m, ggplot2::aes(cyl, mpg, fill = am)) +
+      ggplot2::geom_violin()
+  )
+  g <- unique(data.frame(x = as.numeric(g$x), w = g$xmax - g$xmin))
+  expect_equal(v[order(v$x), ], g[order(g$x), ], ignore_attr = TRUE)
 })

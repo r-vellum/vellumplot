@@ -118,8 +118,15 @@ NULL
   }
   y <- L$values$y
   tr <- if (is.numeric(y) && !inherits(y, c("Date", "POSIXt"))) tr
+  unmapped <- NULL
   if (!is.null(tr)) {
-    L$values$y <- suppressWarnings(tr$transform(as.numeric(y)))
+    raw <- as.numeric(y)
+    L$values$y <- suppressWarnings(tr$transform(raw))
+    # A height the transform cannot map (0 or below on a log axis) stacks as
+    # nothing and is not drawn: the "Removed n rows" warning counts it
+    # (`.unshown_position_rows()`). ggplot2 drops a negative one too, but
+    # draws a zero one from the panel's bottom.
+    unmapped <- is.finite(raw) & !is.finite(L$values$y)
   }
   fill <- identical(L$position, "fill")
   if (L$mark %in% c("bar", "area")) {
@@ -141,6 +148,15 @@ NULL
       a <- L$values$ymin
       L$values$ymin <- pmin(a, L$values$ymax)
       L$values$ymax <- pmax(a, L$values$ymax)
+    }
+    # rows added by `.align_area()` come after the input's and map
+    if (any(unmapped)) {
+      hide <- c(unmapped, rep(FALSE, L$n - length(unmapped)))
+      for (nm in intersect(c("y", "ymin", "ymax"), names(L$values))) {
+        if (length(L$values[[nm]]) == L$n) {
+          L$values[[nm]][hide] <- NA_real_
+        }
+      }
     }
   }
   L

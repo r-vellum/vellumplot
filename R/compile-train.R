@@ -2614,7 +2614,7 @@ NULL
     edges <- switch(
       L$mark,
       bar = {
-        g <- .bar_geometry(L, vp, .resolution(vp), length(vp))
+        g <- .bar_geometry(L, vp, .resolution(vp), length(vp), map = sc$map)
         c(g$x[ok] - g$width[ok] / 2, g$x[ok] + g$width[ok] / 2)
       },
       errorbar = ,

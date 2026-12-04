@@ -499,8 +499,10 @@ NULL
       call = NULL
     )
   }
+  # only a categorical position is discrete here: a time of day (hms) or a
+  # duration (difftime) is a number with a class, and bins as one
   v <- L$values$x
-  if (!is.null(v) && !.is_continuous_position(v)) {
+  if (is.factor(v) || is.character(v) || is.logical(v)) {
     ax <- if (identical(L$stat_params$orientation, "y")) "y" else "x"
     cli::cli_abort(
       c(

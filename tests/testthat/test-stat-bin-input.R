@@ -56,3 +56,23 @@ test_that("ggplot2 rejects the same histograms", {
     ggplot2::ggplot(m, aes(mpg, wt)) + ggplot2::geom_histogram()
   ))
 })
+
+test_that("a time of day or a duration bins, as in ggplot2", {
+  skip_if_not_installed("hms")
+  set.seed(1)
+  d <- data.frame(
+    h = hms::as_hms(
+      as.POSIXct("2020-01-01", tz = "UTC") + stats::runif(50, 0, 1e5)
+    ),
+    dt = as.difftime(stats::runif(50, 0, 100), units = "mins")
+  )
+  for (p in list(
+    vplot(d) |> mark_histogram(x = h, bins = 10),
+    vplot(d) |> mark_histogram(x = dt, bins = 10),
+    vplot(d) |> mark_histogram(y = dt, bins = 10)
+  )) {
+    L <- .resolve_layers(p)[[1]]
+    horiz <- identical(L$stat_params$orientation, "y")
+    expect_equal(sum(if (horiz) L$values$x else L$values$y), 50)
+  }
+})

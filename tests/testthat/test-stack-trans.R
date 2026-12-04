@@ -169,3 +169,18 @@ test_that("a histogram on a transformed count axis draws (VP-326)", {
     )
   }
 })
+
+test_that("a height a log axis cannot map is left out, and counted", {
+  d <- data.frame(
+    g = c("a", "a", "b", "b", "c"),
+    h = c("p", "q", "p", "q", "p"),
+    v = c(10, -2, 0, 5, 3)
+  )
+  p <- vplot(d) |> mark_bar(x = g, y = v, fill = h) |> scale_y_log10()
+  expect_warning(L <- .build_panels(p), "Removed 2 rows")
+  r <- L$panels[[1]]$resolved[[1]]
+  # the negative and the zero bar stack as nothing and are not drawn
+  expect_true(all(is.na(r$values$ymin[2:3])))
+  expect_equal(r$values$ymin[c(1, 4, 5)], c(1, 1, 1))
+  expect_equal(r$values$ymax[c(1, 4, 5)], c(10, 5, 3))
+})
