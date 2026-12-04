@@ -461,7 +461,13 @@ NULL
     jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
     emptied = function(lay) {
       e <- .keeps_emptied(lay, .plan_tracks(lay))
-      names(e)[e == "empty"]
+      out <- names(e)[e == "empty"]
+      # a y-axis title too long for the panels' height even wrapped
+      # (`.build_layout()`, VP-286) goes too, short of height
+      if (isTRUE(lay$ytitle_overrun)) {
+        out <- structure(c(out, "y_title"), dirs = c(y_title = "row"))
+      }
+      out
     }
   )
   lay <- solved$lay
@@ -471,15 +477,38 @@ NULL
   guides <- solved$state$guides
   wrap_x <- solved$state$wrap_x
   dropped <- solved$kinds
-  .overrun_report(solved$dropped, solved$still, box, solved$dirs)
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
-  .ctx_set_panel_mm(
-    pctx,
-    .lay_panel_mm(lay, page %||% c(spec@width, spec@height), rt)
-  )
+  panel_mm <- .lay_panel_mm(lay, page %||% c(spec@width, spec@height), rt)
+  .ctx_set_panel_mm(pctx, panel_mm)
+  # A polar panel too small for its angle labels even pulled in
+  # (`.polar_rim()`, VP-288) leaves them out, and says so with the rows.
+  told <- solved$dropped
+  dirs <- solved$dirs
+  if (polar && .polar_labels_drop(co, built, rt, panel_mm)) {
+    rt[[paste0("axis.text.", co@theta)]] <- element_blank()
+    told <- c(told, .overrun_label("angle_labels", box = box))
+    dirs <- union(dirs, c("row", "col"))
+  }
+  .overrun_report(told, solved$still, box, dirs)
   plan(lay, c(page_w, page_h), dropped)
+}
+
+# Does a polar plot (`co`, its built panels `built`, theme `rt`) on panels
+# `panel_mm` (mm) leave out its angle labels, too small for them in some
+# panel even pulled in (`.polar_rim()`, VP-288)?
+.polar_labels_drop <- function(co, built, rt, panel_mm) {
+  if (is.null(panel_mm)) {
+    return(FALSE)
+  }
+  any(vapply(
+    built$panels,
+    function(p) {
+      isTRUE(.polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm)$rim_drop)
+    },
+    NA
+  ))
 }
 
 # The legend groups a plan's layout puts outside its panels: the guides on
@@ -545,8 +574,9 @@ NULL
 
 # An aligned cell's plan (`solve = FALSE`) whose spec, built panels or theme
 # its composition changed (a cell giving up a row, VP-197), laid out again on
-# no box, with its tracks in step.
-.plan_relayout <- function(plan) {
+# no box, with its tracks in step; `ytitle_wrap_mm` wraps its y-axis title
+# (`.comp_wrap_ytitles()`, VP-286).
+.plan_relayout <- function(plan, ytitle_wrap_mm = NA_real_) {
   plan$lay <- .plan_legend_boxes(
     .build_layout(
       plan$built,
@@ -555,7 +585,8 @@ NULL
       plan$rt,
       plan$flip,
       plan$co,
-      plan$spec@marginal
+      plan$spec@marginal,
+      ytitle_wrap_mm = ytitle_wrap_mm
     ),
     plan$rt
   )
@@ -788,6 +819,12 @@ NULL
   rows <- one(heights, rid, rk, rdraw, "row")
   out <- Map(c, cols, rows)
   # (a plain data frame, built without `data.frame()`'s checks: one row per
-  # track, columns as above)
-  structure(out, class = "data.frame", row.names = .set_row_names(nc + nr))
+  # track, columns as above; `respect`: an aspect-locked panel, whose
+  # extent the layout solve reads as such, VP-287)
+  structure(
+    out,
+    class = "data.frame",
+    row.names = .set_row_names(nc + nr),
+    respect = isTRUE(lay$respect)
+  )
 }

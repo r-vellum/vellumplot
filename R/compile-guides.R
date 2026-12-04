@@ -343,7 +343,8 @@ NULL
   if (!.is_blank(tel) && length(tbreaks)) {
     gp <- .el_gpar_text(tel, features = .TNUM)
     ang <- ctx$theta_map(tbreaks)
-    rl <- ctx$rmax + 0.12
+    # (pulled in on a small panel, `.polar_rim()`, VP-288)
+    rl <- ctx$rlab %||% (ctx$rmax + 0.12)
     labs <- ctx$theta_sc$labels
     for (i in seq_along(ang)) {
       scene <- vellum::draw(
@@ -758,6 +759,26 @@ NULL
       # the single-row gutter the default anchor fraction is relative to
       base_mm <- ext + tick + .PAD_MM
     }
+    # Rotated x labels (VP-281): the row is as tall as the tallest rotated
+    # label, so an anchor at an npc fraction of it would sit further from
+    # the ticks the longer the labels, and push them into the axis title.
+    # Each sits instead in the band an unrotated label would start at,
+    # placed by where its anchor is in its rotated box (`.rot_label_drop()`):
+    # a label whose anchor is its top (the default, and `hjust = 1` at 45 or
+    # 90 degrees) hangs from the ticks; one anchored at its bottom sits on
+    # the row's bottom, as ggplot2 places them.
+    rotated <- !is_y && rot != 0 && nd == 1L
+    if (rotated) {
+      probes <- .axis_probe(sc$labels, el)
+      boxes <- lapply(probes, .tick_label_box, el = el, wrap_mm = NA_real_)
+      tall_mm <- max(vapply(
+        boxes,
+        function(b) .rot_label_drop(b, rot, just)[["h"]],
+        numeric(1)
+      ))
+      line_mm <- max(vapply(boxes, `[[`, numeric(1), "h"))
+      base_mm <- line_mm + rt[["axis.ticks.length"]] + .PAD_MM
+    }
     for (i in seq_along(sc$breaks)) {
       if (!is.finite(sc$breaks[i])) {
         next # a non-finite break has no position to anchor its label
@@ -770,6 +791,20 @@ NULL
         .axis_dodge_pos(geom$lx, k, base_mm, step_mm)
       } else if (wrapped) {
         .axis_anchor_mm(geom$ly, base_mm)
+      } else if (rotated) {
+        d <- .rot_label_drop(
+          .tick_label_box(sc$labels[[i]], el, NA_real_),
+          rot,
+          just
+        )
+        # (from the panel edge: the anchor's depth below its box's top for
+        # the bottom axis, its height above the box's bottom for the top one)
+        near <- if (geom$ly > 0.5) d[["top"]] else d[["bottom"]]
+        .axis_anchor_mm(
+          geom$ly,
+          base_mm,
+          near + near / max(d[["h"]], 1e-9) * max(tall_mm - d[["h"]], 0)
+        )
       } else {
         .axis_dodge_pos(geom$ly, k, base_mm, step_mm)
       }
@@ -813,6 +848,21 @@ NULL
   } else {
     vellum::vl_unit(a * base_mm + out_mm, "mm")
   }
+}
+
+# Where a tick label's anchor sits in its box once rotated (VP-281): the box
+# `b` (`.tick_label_box()`: its unrotated width `w` and height `h`, mm)
+# turned by `rot` degrees about the anchor its justification `just` names.
+# Returns how far the rotated box reaches above the anchor (`top`) and below
+# it (`bottom`), and its height `h` (their sum).
+.rot_label_drop <- function(b, rot, just) {
+  hj <- .just_frac(just[1])
+  vj <- .just_frac(just[2])
+  th <- rot * pi / 180
+  x <- c(-hj, 1 - hj, 1 - hj, -hj) * b[["w"]]
+  y <- c(-vj, -vj, 1 - vj, 1 - vj) * b[["h"]]
+  up <- x * sin(th) + y * cos(th)
+  c(top = max(up), bottom = -min(up), h = max(up) - min(up))
 }
 
 # The axis line's endpoints (npc, or native along the axis when capped at the
@@ -1020,7 +1070,8 @@ NULL
   axis,
   sec = FALSE,
   span = 1,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  wrap_mm = NA_real_
 ) {
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.title.y" else "axis.title.x"]]
@@ -1044,10 +1095,8 @@ NULL
     vellum::vl_viewport(row = row, col = col, colspan = span, name = vp_name)
   }
   scene <- vellum::push(scene, vp)
-  scene <- vellum::draw(
-    scene,
-    vellum::text_grob(name, rot = rot, gp = .el_gpar_text(el))
-  )
+  # (`wrap_mm`: a y title wrapped to the panels' height, VP-286)
+  scene <- vellum::draw(scene, .axis_title_grob(name, el, rot, wrap_mm))
   vellum::pop(scene)
 }
 
@@ -1058,7 +1107,8 @@ NULL
   name,
   rt,
   rowspan = 1,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  wrap_mm = NA_real_
 ) {
   .draw_axis_title(
     scene,
@@ -1068,7 +1118,8 @@ NULL
     rt,
     "y",
     span = rowspan,
-    scope = scope
+    scope = scope,
+    wrap_mm = wrap_mm
   )
 }
 
@@ -3530,7 +3581,9 @@ NULL
 # Lay the guides out in the legend cell. A vertical (left/right) legend stacks
 # the guides top-to-bottom in a mm-height block centred in the cell; a horizontal
 # (top/bottom) legend packs them left-to-right in a mm-width block centred in the
-# cell. Each guide is drawn to its own measured extent, so spacing is uniform and
+# cell; guides wider together than `avail_w` (mm, the width the legend's box
+# has) wrap into rows (VP-283). Each guide is drawn to its own measured
+# extent, so spacing is uniform and
 # resize-stable regardless of how many guides share the legend. The viewport
 # is `name`, scoped by the plot's composition cell or inset (`scope`, "cell-2"
 # -> "cell-2-legend"; VP-222); a figure-level legend passes its composition's
@@ -3542,6 +3595,7 @@ NULL
   rt,
   orient = "vertical",
   avail_h = Inf,
+  avail_w = Inf,
   name = "legend",
   just = 0.5,
   scope = .plot_scope()
@@ -3589,31 +3643,64 @@ NULL
   )
   scene <- vellum::push(scene, vellum::vl_viewport(row = 2, col = 2))
   if (orient == "horizontal") {
-    ws <- vapply(guides, .guide_width_mm, 0, m = m)
-    total <- sum(ws) + (n - 1) * m$spacing
-    scene <- .push_justified(scene, total, just, "x")
-    scene <- vellum::push(
-      scene,
-      vellum::vl_viewport(
-        x = vellum::vl_unit(0.5, "npc"),
-        width = vellum::vl_unit(total, "mm"),
-        height = vellum::vl_unit(1, "npc"),
-        layout = vellum::grid_layout(
-          widths = .interleave_mm(ws, m$spacing),
-          heights = vellum::vl_unit(1, "null")
-        )
-      )
-    )
-    for (i in seq_len(n)) {
+    # one row of guides, left to right in a block justified along the row
+    draw_row <- function(scene, gs) {
+      ws <- vapply(gs, .guide_width_mm, 0, m = m)
+      total <- sum(ws) + (length(gs) - 1) * m$spacing
+      scene <- .push_justified(scene, total, just, "x")
       scene <- vellum::push(
         scene,
-        vellum::vl_viewport(row = 1, col = 2L * i - 1L)
+        vellum::vl_viewport(
+          x = vellum::vl_unit(0.5, "npc"),
+          width = vellum::vl_unit(total, "mm"),
+          height = vellum::vl_unit(1, "npc"),
+          layout = vellum::grid_layout(
+            widths = .interleave_mm(ws, m$spacing),
+            heights = vellum::vl_unit(1, "null")
+          )
+        )
       )
-      scene <- .draw_guide_h(scene, guides[[i]], m, rt)
+      for (i in seq_along(gs)) {
+        scene <- vellum::push(
+          scene,
+          vellum::vl_viewport(row = 1, col = 2L * i - 1L)
+        )
+        scene <- .draw_guide_h(scene, gs[[i]], m, rt)
+        scene <- vellum::pop(scene)
+      }
+      scene <- vellum::pop(scene)
+      .pop_justified(scene, just)
+    }
+    # Guides that overrun the width the legend has wrap into rows, top to
+    # bottom, as `.legend_height()` measured them (VP-283).
+    rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
+    if (length(rows) == 1L) {
+      scene <- draw_row(scene, guides)
+    } else {
+      hs <- vapply(
+        rows,
+        function(idx) max(vapply(guides[idx], .guide_height_h_mm, 0, m = m)),
+        0
+      )
+      scene <- vellum::push(
+        scene,
+        vellum::vl_viewport(
+          layout = vellum::grid_layout(
+            widths = vellum::vl_unit(1, "null"),
+            heights = .interleave_mm(hs, m$spacing)
+          )
+        )
+      )
+      for (r in seq_along(rows)) {
+        scene <- vellum::push(
+          scene,
+          vellum::vl_viewport(row = 2L * r - 1L, col = 1)
+        )
+        scene <- draw_row(scene, guides[rows[[r]]])
+        scene <- vellum::pop(scene)
+      }
       scene <- vellum::pop(scene)
     }
-    scene <- vellum::pop(scene)
-    scene <- .pop_justified(scene, just)
   } else {
     # Pack guides into as many columns as it takes to fit `avail_h` (the figure
     # height), so a tall stack wraps sideways instead of spilling off the top and

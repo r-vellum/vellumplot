@@ -471,7 +471,13 @@ NULL
     ov_xscale <- hsc$domain
     ov_yscale <- vsc$domain
     if (polar) {
-      ctx <- .polar_ctx(co, p$x_sc, p$y_sc)
+      ctx <- .polar_ctx(
+        co,
+        p$x_sc,
+        p$y_sc,
+        rt,
+        .ctx_plot()$layout$panel_mm
+      )
       psc$polar <- ctx
       this_clip <- TRUE
       ov_xscale <- c(-1, 1)
@@ -759,7 +765,8 @@ NULL
       lay$ytitle_col,
       vshared$name,
       rt,
-      rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1
+      rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
+      wrap_mm = lay$ytitle_wrap_mm %||% NA_real_
     )
     scene <- .draw_x_title(
       scene,
@@ -803,11 +810,13 @@ NULL
 # is drawn last, or first (`tag_first`, an aligned composition cell).
 .dp_draw_bands <- function(scene, lay, rt, labels, tag_first = FALSE) {
   col <- lay$band_col %||% 1
+  # (`band_ncol`: bands stepping off a legend column, VP-284)
+  ncol <- lay$band_ncol %||% lay$ncol_total
   tag <- function(scene) {
     if (is.na(lay$tag_row)) {
       return(scene)
     }
-    .draw_tag(scene, lay$tag_row, lay$ncol_total, labels$tag, rt, col = col)
+    .draw_tag(scene, lay$tag_row, ncol, labels$tag, rt, col = col)
   }
   if (tag_first) {
     scene <- tag(scene)
@@ -816,7 +825,7 @@ NULL
     scene <- .draw_title(
       scene,
       lay$title_row,
-      lay$ncol_total,
+      ncol,
       labels$title,
       rt,
       lay$band_w,
@@ -827,7 +836,7 @@ NULL
     scene <- .draw_subtitle(
       scene,
       lay$subtitle_row,
-      lay$ncol_total,
+      ncol,
       labels$subtitle,
       rt,
       lay$band_w,
@@ -838,7 +847,7 @@ NULL
     scene <- .draw_caption(
       scene,
       lay$caption_row,
-      lay$ncol_total,
+      ncol,
       labels$caption,
       rt,
       lay$band_w,
@@ -896,7 +905,7 @@ NULL
       groups[[side]],
       rt,
       orient = "vertical",
-      avail_h = lay$legend_avail_h,
+      avail_h = lay$legend_side_avail_h[[side]] %||% lay$legend_avail_h,
       name = vp_name(side)
     )
   }
@@ -915,6 +924,7 @@ NULL
       groups[[side]],
       rt,
       orient = "horizontal",
+      avail_w = lay$legend_row_avail_w %||% Inf,
       name = vp_name(side)
     )
   }

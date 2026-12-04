@@ -34,7 +34,7 @@ generated pairwise design over twelve factors gives 62 cases:
   long labels, page size (normal, mid, short, narrow), titles and tags,
   interactivity, animation
 
-36 more cases pin the messages of combinations the package rejects (a
+39 more cases pin the messages of combinations the package rejects (a
 secondary axis on a map among them), pages
 that drop part of the drop list (so its order shows), a binding x-label
 wrap cap, the NEW-2 composition, a collected legend the composition's theme
@@ -45,7 +45,10 @@ labeller compiles another plot (a nested compile), and a lone plot that
 keeps its title, subtitle and caption, and four R-20 cases: a collected
 legend that wraps into columns between a figure's title and caption
 (aligned and independent), an aligned column with unequal row heights on a
-short page, and long labels that thin beside neighbouring cells. The pairwise cases that pair a
+short page, and long labels that thin beside neighbouring cells; and three
+sprint 126 cases: long x labels turned 90 degrees (VP-281) and a collected
+legend below the cells wrapped into rows (VP-283, aligned and
+independent). The pairwise cases that pair a
 secondary axis with `coord_sf()` draw the map without one (a map rejects
 it, VP-259) and say so in their snapshot; seven extra cases put back the
 secondary-axis pairs only they covered. Each case is rendered

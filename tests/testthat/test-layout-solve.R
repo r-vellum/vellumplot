@@ -583,14 +583,14 @@ test_that("an extreme-aspect inset shrinks its box and gives back its empty labe
       )
     )
   }
-  # a tall aspect: the box keeps its height and narrows to the frame; the x
-  # tick labels a sliver of a panel cannot show give their row back, so the
-  # x title sits under the panel
+  # a tall aspect: the box keeps its height and narrows to the frame; the
+  # sliver of a panel gives up the x rows it cannot show (the solve reads
+  # the aspect lock, VP-287)
   tall <- box_of(data.frame(x = c(0, 1), y = c(0, 40)))
   expect_lt(tall$share[["w"]], 0.5)
-  expect_match(tall$w, "left out the inset x tick labels", all = FALSE)
+  expect_match(tall$w, "inset x tick labels", all = FALSE)
   # a wide one: the box keeps its width and shortens; the y tick labels go
   wide <- box_of(data.frame(x = c(0, 40), y = c(0, 1)))
   expect_lt(wide$share[["h"]], 0.75)
-  expect_match(wide$w, "left out the inset y tick labels", all = FALSE)
+  expect_match(wide$w, "inset y tick labels", all = FALSE)
 })

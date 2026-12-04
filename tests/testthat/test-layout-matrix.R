@@ -69,7 +69,10 @@ lm_extra_comps <- c(
   "legend_columns",
   "legend_columns_indep",
   "weighted_rows",
-  "thin_neighbour"
+  "thin_neighbour",
+  "rotated_labels",
+  "legend_rows",
+  "legend_rows_indep"
 )
 
 # The level a vtable case takes for each factor (it varies only by page).
@@ -239,7 +242,14 @@ lm_extra <- lapply(
     list(container = "legend_columns", page = "h3"),
     list(container = "legend_columns_indep", page = "h3"),
     list(container = "weighted_rows", titles = "titles", page = "h2.8"),
-    list(container = "thin_neighbour", page = "h2.2")
+    list(container = "thin_neighbour", page = "h2.2"),
+    # sprint 126: long x labels turned 90 degrees, hanging from the ticks
+    # clear of the x title (VP-281); a collected legend below the cells
+    # wider than the figure, wrapped into rows (VP-283; aligned and
+    # independent)
+    list(container = "rotated_labels"),
+    list(container = "legend_rows"),
+    list(container = "legend_rows_indep")
   ),
   function(x) utils::modifyList(lm_base, x)
 )
@@ -528,7 +538,8 @@ lm_build <- function(case) {
   obj
 }
 
-# The containers R-20 added (see `lm_extra`), or NULL for another.
+# The containers R-20 and sprint 126 added (see `lm_extra`), or NULL for
+# another.
 lm_r20_container <- function(case) {
   keys <- function(i, n = 5) {
     d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
@@ -566,6 +577,24 @@ lm_r20_container <- function(case) {
       heights = c(1, 3)
     )),
     thin_neighbour = hconcat(bars, bars, bars),
+    rotated_labels = bars |>
+      theme(axis.text.x = element_text(angle = 90, hjust = 1)) |>
+      labs(x = "Category"),
+    legend_rows = hconcat(
+      keys(1, 8),
+      keys(2, 8),
+      keys(3, 8),
+      guides = "collect"
+    ) |>
+      theme(legend.position = "bottom"),
+    legend_rows_indep = concat(
+      keys(1, 8),
+      keys(2, 8),
+      keys(3, 8),
+      design = list(area(1, 1), area(1, 2), area(1, 3)),
+      guides = "collect"
+    ) |>
+      theme(legend.position = "bottom"),
     NULL
   )
 }

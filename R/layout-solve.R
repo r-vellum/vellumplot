@@ -144,8 +144,13 @@ NULL
 # content is `room` mm (`c(w, h)`: the box less its margins): what the fixed
 # tracks leave, shared among the `null` tracks by weight; zero or negative
 # when the fixed tracks overrun the box, NA when unknown. `panel` names the
-# panel tracks by direction. Aspect locks are ignored: this asks only whether
-# the fixed tracks fit.
+# panel tracks by direction. An aspect-locked panel (a track model with the
+# `respect` attribute: coord_fixed(), a map, polar, a theme aspect ratio)
+# takes one `null` size in both directions, the smaller of the two, so its
+# smallest side follows whichever direction binds (VP-287): each
+# direction's extent is then its `null` size times the smallest panel
+# weight of either direction, and a direction too tight for that side is
+# short, though the panel's own extent in it may be large.
 .panel_extent <- function(
   tk,
   room,
@@ -154,7 +159,7 @@ NULL
   one <- function(dir, total) {
     t <- tk[tk$dir == dir, , drop = FALSE]
     t <- t[order(t$index), , drop = FALSE]
-    w <- t$null[which(t$id == panel[[dir]])]
+    w <- .panel_weights(tk, panel, dir)
     if (!is.finite(total) || !length(w)) {
       return(NA_real_)
     }
@@ -162,6 +167,16 @@ NULL
     (total - sum(fixed)) / sum(t$null) * min(w)
   }
   c(w = one("col", room[["w"]]), h = one("row", room[["h"]]))
+}
+
+# The `null` weights of the panel tracks of track model `tk` in direction
+# `dir` ("col" / "row"), named by `panel`; with an aspect lock
+# (`attr(tk, "respect")`), those of both directions (see `.panel_extent()`).
+.panel_weights <- function(tk, panel, dir) {
+  dirs <- if (isTRUE(attr(tk, "respect"))) c("col", "row") else dir
+  unlist(lapply(dirs, function(d) {
+    tk$null[which(tk$dir == d & tk$id == panel[[d]])]
+  }))
 }
 
 # Is a panel extent (mm, `.panel_extent()`) too small to read?
@@ -192,7 +207,7 @@ NULL
     total <- room[[if (dir == "row") "h" else "w"]]
     fixed <- ifelse(t$null > 0, 0, t$mm)
     nulls <- sum(t$null)
-    w <- min(t$null[which(t$id == panel[[dir]])])
+    w <- min(.panel_weights(tk, panel, dir))
     for (i in in_dir) {
       take <- c(take, i)
       if (!jump) {
@@ -271,8 +286,11 @@ NULL
     lay <- layout(state)
   }
   # tick labels thinned away altogether leave an empty track: give it back
+  # (an emptied kind may name the direction it ran short in, `dirs`
+  # attribute: a y-axis title too long for the panels' height, VP-286)
   repeat {
-    gone <- setdiff(emptied(lay), kinds)
+    e <- emptied(lay)
+    gone <- setdiff(e, kinds)
     take <- Filter(
       function(s) (s$kind %||% "") %in% gone,
       steps(state)
@@ -283,9 +301,20 @@ NULL
     for (s in take) {
       state <- s$apply(state)
     }
+    dir_of <- attr(e, "dirs")
     dropped <- c(dropped, vapply(take, `[[`, "", "label"))
     kinds <- c(kinds, vapply(take, `[[`, "", "kind"))
-    dirs <- union(dirs, vapply(take, `[[`, "", "dir"))
+    dirs <- union(
+      dirs,
+      vapply(
+        take,
+        function(s) {
+          d <- if (!is.null(dir_of)) dir_of[s$kind] else NA_character_
+          if (is.na(d)) s$dir else unname(d)
+        },
+        ""
+      )
+    )
     lay <- layout(state)
   }
   list(
@@ -647,8 +676,9 @@ NULL
   }
 }
 
-# The name the warning gives a dropped track `kind` (`.DROP_TABLE`, or a
-# composition's own "fig_caption" / "fig_subtitle" / "fig_title"): the
+# The name the warning gives a dropped track `kind` (`.DROP_TABLE`, a
+# composition's own "fig_caption" / "fig_subtitle" / "fig_title", or a polar
+# panel's "angle_labels"): the
 # figure's bands, the rows of a composition's cells (`box = "cell"`), an
 # inset's, a mark plot's or a sparkline's (VP-267), or a plot's. Under
 # `coord_flip()` (`flip`) the axis rows are named for the horizontal and
@@ -659,6 +689,11 @@ NULL
   }
   d <- .DROP_TABLE[[kind]]
   one <- if (flip && !is.null(d$flip)) d$flip else d$one
+  # (a polar panel's angle labels take no track: they go when the panel is
+  # too small for them, VP-288)
+  if (identical(kind, "angle_labels")) {
+    one <- "angle labels"
+  }
   switch(
     box,
     cell = .overrun_cells(one),

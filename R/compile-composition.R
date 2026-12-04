@@ -326,7 +326,9 @@ NULL
 # legend `figguides` (a column or row on the composition theme's
 # `legend.position` side; a column wraps its guides into columns that fit
 # the height its rows get of the figure's content height `avail_h` mm, as a
-# lone plot's does, VP-265). Returns the width / height track vectors, per cell
+# lone plot's does, VP-265; a row wraps them into rows that fit the width it
+# can take of the figure's content width `avail_w` mm, VP-283, and the bands
+# wrap to that width, VP-282). Returns the width / height track vectors, per cell
 # its place (`map`: the global index of each of its own tracks, `rmap` /
 # `cmap`, its first panel row and column, its horizontal extent and its tag
 # band), the figure-band rows and the collected legend's track, and the
@@ -336,7 +338,8 @@ NULL
   comp,
   rt0,
   figguides = list(),
-  avail_h = Inf
+  avail_h = Inf,
+  avail_w = Inf
 ) {
   nr <- as.integer(comp@nrow)
   nc <- as.integer(comp@ncol)
@@ -380,19 +383,34 @@ NULL
     figlegend_col <- .tk_add(W, gap)
   }
 
+  # A collected legend above or below the cells spans their panel columns,
+  # centred on them: its guides wrap into rows no wider than the room either
+  # side of that centre leaves inside the figure's content width (VP-283).
+  band_w <- if (is.finite(avail_w)) avail_w else NA_real_
+  leg_w <- Inf
+  if (has_fig && figside %in% c("top", "bottom")) {
+    pc <- range(unlist(lapply(seq_along(plans), function(i) {
+      e <- cell[[i]]
+      cm <- gcol[[e$c]][cols[[e$c]]$map[[match(i, in_col(e$c))]]]
+      lay <- plans[[i]]$lay
+      cm[lay$panel_col[c(1L, lay$C)]]
+    })))
+    leg_w <- .centred_room_mm(.tk_units(W), pc, avail_w)
+  }
+
   # --- rows ----------------------------------------------------------------
   H <- .tracks()
   band <- function(label, el, pad) {
     if (is.null(label)) {
       return(NA_integer_)
     }
-    .tk_add(H, .track_h_band(rt0[[el]], label, pad, NA_real_))
+    .tk_add(H, .track_h_band(rt0[[el]], label, pad, band_w))
   }
   figtitle_row <- band(comp@labels$title, "plot.title", 2 * .PAD_MM)
   figsubtitle_row <- band(comp@labels$subtitle, "plot.subtitle", .PAD_MM)
   figlegend_row <- NA_integer_
   if (has_fig && identical(figside, "top")) {
-    figlegend_row <- .tk_add(H, .legend_height(figguides, rt0))
+    figlegend_row <- .tk_add(H, .legend_height(figguides, rt0, leg_w))
     .tk_add(H, gap)
   }
   grow <- vector("list", nr)
@@ -411,7 +429,7 @@ NULL
   }
   if (has_fig && identical(figside, "bottom")) {
     .tk_add(H, gap)
-    figlegend_row <- .tk_add(H, .legend_height(figguides, rt0))
+    figlegend_row <- .tk_add(H, .legend_height(figguides, rt0, leg_w))
   }
   figcaption_row <- band(comp@labels$caption, "plot.caption", .PAD_MM)
 
@@ -462,6 +480,8 @@ NULL
     tags = ctags,
     figguides = if (has_fig) figguides else list(),
     figlegend_avail_h = leg_h,
+    figlegend_avail_w = leg_w,
+    band_w = band_w,
     figlegend_side = figside,
     figlegend_col = figlegend_col,
     figlegend_row = figlegend_row,
@@ -669,13 +689,17 @@ NULL
 
 # Figure-level title / subtitle / caption bands spanning the whole grid.
 .draw_figure_bands <- function(scene, comp, glo, rt0) {
+  # (the bands wrap to the figure's width inside its margins, `band_w` mm,
+  # as a lone plot's do; NA: unknown, one line, VP-282)
+  band_w <- glo$band_w %||% NA_real_
   if (!is.na(glo$figtitle_row)) {
     scene <- .draw_title(
       scene,
       glo$figtitle_row,
       glo$ncol_total,
       comp@labels$title,
-      rt0
+      rt0,
+      band_w
     )
   }
   if (!is.na(glo$figsubtitle_row)) {
@@ -684,7 +708,8 @@ NULL
       glo$figsubtitle_row,
       glo$ncol_total,
       comp@labels$subtitle,
-      rt0
+      rt0,
+      band_w
     )
   }
   if (!is.na(glo$figcaption_row)) {
@@ -693,7 +718,8 @@ NULL
       glo$figcaption_row,
       glo$ncol_total,
       comp@labels$caption,
-      rt0
+      rt0,
+      band_w
     )
   }
   scene
@@ -743,7 +769,10 @@ NULL
     place$trim
   )
   avail_h <- if (!is.null(page)) page[2] * 25.4 - m_fig[1] - m_fig[3] else Inf
-  glo <- .composition_grid(plans, comp, rt0, figguides, avail_h)
+  # (and the bands and a collected legend above or below them wrap to its
+  # content width, VP-282, VP-283)
+  avail_w <- if (!is.null(page)) page[1] * 25.4 - m_fig[2] - m_fig[4] else Inf
+  glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
   # Default mark colours: each cell takes its own theme's; the collected
   # legend keys take the composition theme's, else the first sub-plot's, in
   # the figure level's own plot context, dropped afterwards.
@@ -769,7 +798,16 @@ NULL
   # and the tracks outside them cannot give, as a single plot's do (VP-138,
   # VP-140): the spacer widens the margin frame, so no grid index moves.
   if (!is.null(page)) {
-    solved <- .comp_solve(comp, plans, rt0, figguides, m, page, avail_h)
+    solved <- .comp_solve(
+      comp,
+      plans,
+      rt0,
+      figguides,
+      m,
+      page,
+      avail_h,
+      avail_w
+    )
     comp <- solved$comp
     plans <- solved$plans
     glo <- solved$glo
@@ -829,6 +867,7 @@ NULL
       glo$figguides,
       rt0,
       orient = "horizontal",
+      avail_w = glo$figlegend_avail_w,
       scope = scope
     )
   }
@@ -1049,6 +1088,125 @@ NULL
   .comp_refresh_tracks(plans)
 }
 
+# An aligned composition's cells with their y-axis titles wrapped to the
+# height of the panels they span in the grid `glo` (its panel rows, with the
+# rows between them), on a `page` (inches) inside the margin `m` (mm), as a
+# lone plot's y title wraps (`.build_layout()`, VP-286): a cell whose title
+# is longer is laid out again with it wrapped (`.plan_relayout()`), and one
+# still too long, or taking more than `.YTITLE_WRAP_MAX_LINES` lines, is
+# left out of that cell (`ytitle_dropped`, which the solve reports), not
+# of its neighbours. Returns the plans and whether any was laid out again.
+.comp_wrap_ytitles <- function(plans, glo, m, page) {
+  one <- .comp_null_mm(glo, m, page)
+  if (!is.finite(one[["h"]])) {
+    return(list(plans = plans, changed = FALSE))
+  }
+  hp <- .unit_parts(glo$heights)
+  row_mm <- ifelse(hp$weight > 0, hp$weight * one[["h"]], hp$mm)
+  changed <- FALSE
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    el <- pl$rt[["axis.title.y"]]
+    name <- pl$vshared$name
+    if (
+      isTRUE(pl$polar) ||
+        .is_blank(el) ||
+        is.null(name) ||
+        identical(name, "") ||
+        is.na(pl$lay$ytitle_col)
+    ) {
+      next
+    }
+    gm <- glo$map[[i]]
+    room <- sum(row_mm[gm$panel_row:gm$panel_row_last], na.rm = TRUE)
+    len <- .measure_mm("ytitle", list(name, el, NA_real_), function() {
+      vellum::grobheight(.axis_title_grob(name, el, 90, NA_real_))
+    })
+    if (len <= room + 0.01 || room <= 0) {
+      next
+    }
+    across <- function(w) {
+      .measure_mm("ytitle-w", list(name, el, w), function() {
+        vellum::grobwidth(.axis_title_grob(name, el, 90, w))
+      })
+    }
+    wrapped <- .measure_mm("ytitle", list(name, el, room), function() {
+      vellum::grobheight(.axis_title_grob(name, el, 90, room))
+    })
+    if (
+      wrapped > room + 0.01 ||
+        round(across(room) / across(NA_real_)) > .YTITLE_WRAP_MAX_LINES
+    ) {
+      pl$rt[["axis.title.y"]] <- element_blank()
+      pl <- .plan_relayout(pl)
+      pl$ytitle_dropped <- TRUE
+    } else {
+      pl <- .plan_relayout(pl, ytitle_wrap_mm = room)
+    }
+    plans[[i]] <- pl
+    changed <- TRUE
+  }
+  list(plans = plans, changed = changed)
+}
+
+# An aligned composition's cells with their title, subtitle and caption
+# bands wrapped to the width of their composition column (the tracks
+# `first_col` to `last_col` of the grid `glo`, which the cell's bands span,
+# `.comp_placed_lay()`), on a `page` (inches) inside the margin `m` (mm), as
+# a lone plot's bands wrap to its page (VP-282): each band row takes the
+# height of its wrapped text and the layout records the width
+# (`lay$band_w`), which the drawer wraps to. Returns the plans (their track
+# models in step) and whether a band row's height changed.
+.comp_wrap_bands <- function(plans, glo, m, page) {
+  one <- .comp_null_mm(glo, m, page)
+  if (!is.finite(one[["w"]])) {
+    return(list(plans = plans, changed = FALSE))
+  }
+  wp <- .unit_parts(glo$widths)
+  col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
+  changed <- FALSE
+  bands <- list(
+    title = list(row = "title_row", el = "plot.title", pad = 2 * .PAD_MM),
+    subtitle = list(
+      row = "subtitle_row",
+      el = "plot.subtitle",
+      pad = .PAD_MM
+    ),
+    caption = list(row = "caption_row", el = "plot.caption", pad = .PAD_MM)
+  )
+  for (i in seq_along(plans)) {
+    pl <- plans[[i]]
+    lay <- pl$lay
+    has <- vapply(bands, function(b) !is.na(lay[[b$row]] %||% NA), NA)
+    if (!any(has)) {
+      next
+    }
+    gm <- glo$map[[i]]
+    w <- sum(col_mm[gm$first_col:gm$last_col], na.rm = TRUE)
+    if (identical(lay$band_w, w)) {
+      next
+    }
+    for (b in bands[has]) {
+      h <- .track_h_band(
+        pl$rt[[b$el]],
+        pl$spec@labels[[sub("_row$", "", b$row)]],
+        b$pad,
+        w
+      )
+      old <- vellum::vl_convert(lay$heights[lay[[b$row]]], "mm")
+      if (!isTRUE(all.equal(old, vellum::vl_convert(h, "mm")))) {
+        changed <- TRUE
+      }
+      lay$heights[lay[[b$row]]] <- h
+    }
+    lay$band_w <- w
+    pl$lay <- lay
+    pl$tracks <- .plan_tracks(lay)
+    plans[[i]] <- pl
+  }
+  list(plans = plans, changed = changed)
+}
+
 # The plans with their track models in step with their layouts, after
 # `.comp_wrap_x()` set (or cleared) their wrapped x label heights.
 .comp_refresh_tracks <- function(plans) {
@@ -1085,8 +1243,18 @@ NULL
 # tick labels of a squeezed cell thin (`.comp_tick_keep()`). Returns the
 # composition and plans as solved, the grid `glo` and the margin `m` with the
 # spacer. `avail_h` is the height (mm) a collected legend beside the cells
-# wraps its guides to (VP-265).
-.comp_solve <- function(comp, plans, rt0, figguides, m0, page, avail_h = Inf) {
+# wraps its guides to (VP-265), `avail_w` the width (mm) the figure bands
+# and a collected legend above or below them wrap to (VP-282, VP-283).
+.comp_solve <- function(
+  comp,
+  plans,
+  rt0,
+  figguides,
+  m0,
+  page,
+  avail_h = Inf,
+  avail_w = Inf
+) {
   wraps <- function(plans) {
     any(vapply(
       plans,
@@ -1097,19 +1265,37 @@ NULL
   layout <- function(st) {
     plans <- st$plans
     comp <- st$comp
-    glo <- .composition_grid(plans, comp, rt0, figguides, avail_h)
+    glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
     # Long x tick labels wrap to their cell's panel width, as a single
     # plot's do (VP-188); the label rows grow, so the grid is laid out
     # again. The spacer narrows the panels, so with a left / right one the
     # labels wrap once more to the narrower panels.
     rewrap <- function(mm) {
       before <- wraps(plans)
-      plans <<- .comp_wrap_x(plans, glo, mm, page, enabled = st$wrap_x)
-      if (before || wraps(plans)) {
-        glo <<- .composition_grid(plans, comp, rt0, figguides, avail_h)
+      # (a cell's title bands wrap to its column's width, as a lone plot's
+      # do to its page, VP-282)
+      bw <- .comp_wrap_bands(plans, glo, mm, page)
+      plans <<- .comp_wrap_x(bw$plans, glo, mm, page, enabled = st$wrap_x)
+      if (before || wraps(plans) || bw$changed) {
+        glo <<- .composition_grid(
+          plans,
+          comp,
+          rt0,
+          figguides,
+          avail_h,
+          avail_w
+        )
       }
     }
     rewrap(m0)
+    # A cell's y-axis title longer than its panels are tall wraps to their
+    # height (VP-286); its column widens, so the rows are wrapped again.
+    yw <- .comp_wrap_ytitles(plans, glo, m0, page)
+    if (yw$changed) {
+      plans <- yw$plans
+      glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
+      rewrap(m0)
+    }
     sp <- .comp_overhang_spacer(comp, plans, glo, m0, page)
     if (wraps(plans) && sp[["l"]] + sp[["r"]] > 0) {
       rewrap(m0 + unname(sp[c("t", "r", "b", "l")]))
@@ -1156,8 +1342,18 @@ NULL
       })]
     }
   )
-  .overrun_report(solved$dropped, solved$still, dirs = solved$dirs)
   lay <- solved$lay
+  # (a cell's y-axis title too long for its panels' height even wrapped
+  # was left out of that cell, `.comp_wrap_ytitles()`, VP-286)
+  ygone <- Filter(function(p) isTRUE(p$ytitle_dropped), lay$plans)
+  dropped <- solved$dropped
+  dirs <- solved$dirs
+  if (length(ygone)) {
+    flip <- all(vapply(ygone, function(p) isTRUE(p$flip), NA))
+    dropped <- c(dropped, .overrun_label("y_title", flip = flip, box = "cell"))
+    dirs <- union(dirs, "row")
+  }
+  .overrun_report(dropped, solved$still, dirs = dirs)
   list(
     comp = solved$state$comp,
     # Tick labels of a cell squeezed too small for them thin, as a single
