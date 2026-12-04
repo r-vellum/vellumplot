@@ -559,6 +559,43 @@ test_that("Vega-Lite pairs a named palette with its levels (VP-330)", {
     spec_to_vegalite(p)$encoding$color$scale
   expect_identical(unlist(sc$domain), c("c", "a", "b"))
   expect_identical(unlist(sc$range), c("red", "blue", "green"))
+  # the scale's limits stay the domain, in their order; a level with no
+  # colour, or an NA one, is grey50, as vellumplot draws it
+  d2 <- data.frame(g = factor(c("a", "b", "c"), levels = c("c", "b", "a")))
+  lim <- vplot(transform(d2, y = 1:3)) |>
+    mark_bar(x = g, y = y, fill = g) |>
+    scale_fill_manual(
+      values = c(c = "red", a = NA, b = "green"),
+      limits = c("a", "b", "c", "z")
+    )
+  vl <- spec_to_vegalite(lim)
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(unlist(sc$domain), c("a", "b", "c", "z"))
+  expect_identical(unlist(sc$range), c("grey50", "green", "red", "grey50"))
+})
+
+test_that("a partly named non-colour palette is written as the array it is used as (VP-330)", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b", "c"), y = 1:3)
+  # names are used only when every value is named (`.palette_for_levels()`)
+  p <- vplot(d) |>
+    mark_point(x = g, y = y, shape = g) |>
+    scale_shape_manual(values = c(c = 1, 16, 17))
+  expect_null(names(as_spec(p)$scales[[1]]$palette))
+  expect_identical(rt_svg(spec_from_json(spec_to_json(p))), rt_svg(p))
+  sized <- vplot(d) |>
+    mark_point(x = g, y = y, size = g) |>
+    scale_size_manual(values = c(b = 2, 6, 4))
+  expect_identical(rt_svg(spec_from_json(spec_to_json(sized))), rt_svg(sized))
+  # a repeated name on a fully named one is still refused
+  expect_error(
+    as_spec(
+      vplot(d) |>
+        mark_point(x = g, y = y, shape = g) |>
+        scale_shape_manual(values = c(a = 1, a = 16, b = 17))
+    ),
+    class = "vellumplot_unserializable"
+  )
 })
 
 test_that("a hand-built or edited pattern is still refused, by slot (VP-261)", {

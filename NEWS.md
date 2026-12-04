@@ -442,10 +442,12 @@
   labels named by break keep their names through `as_spec()` /
   `spec_to_json()`: they are written as a JSON object (an unnamed palette
   is still an array). The names were dropped, so `from_spec()` paired the
-  colours with the levels by position and the plot changed. A vector with
-  only some values named, or a repeated name, is refused by slot, and
-  `spec_to_vegalite()` writes a named palette's levels as the scale
-  domain (VP-330).
+  colours with the levels by position and the plot changed. A colour
+  palette or labels with only some values named, or a repeated name, are
+  refused by slot; a partly named shape, size, alpha or linetype palette,
+  which is used by position, is written as an array. `spec_to_vegalite()`
+  writes a named palette's levels (or the scale's limits) as the scale
+  domain, with grey50 for a level that has no colour (VP-330).
 
 * `pattern_hatch()` is a constant fill, as the other pattern constructors
   are: `mark_bar(fill = pattern_hatch())` and `fill = h` with
