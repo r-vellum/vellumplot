@@ -405,16 +405,24 @@ NULL
 # transformed units, as in ggplot2. A summary only groups by `x`, so its `x`
 # stays in data units. A window (`mark_line(window = )`) computes on the data
 # values in data order: ggplot2 has no such stat, and a running sum of a log
-# `y` should stay a sum. A smooth or 2-D binning stat joins the
-# table by listing its columns here (`smooth = list(x = "x", y = c("y",
-# "ymin", "ymax"))`).
+# `y` should stay a sum. The smooth family fits, traces and outlines in
+# transformed space (VP-223): a smooth's prediction grid and band, a quantile
+# line, an ellipse, a hull and a contour are computed from the transformed
+# values and their vertices mapped back, so a straight lm fit on a log axis is
+# straight on that axis and its band stays positive. A 2-D density's `level`
+# is per transformed unit squared, as in ggplot2.
 .STAT_TRANS <- list(
   bin = list(x = c("x", "xmin", "xmax")),
   density = list(x = "x"),
   dotplot = list(x = "x"),
   summary = list(y = c("y", "ymin", "ymax")),
   aggregate = list(y = "y"),
-  outlier = list(y = "y")
+  outlier = list(y = "y"),
+  smooth = list(x = "x", y = c("y", "ymin", "ymax")),
+  quantile = list(x = "x", y = "y"),
+  ellipse = list(x = "x", y = "y"),
+  hull = list(x = "x", y = "y"),
+  density_2d = list(x = "x", y = "y")
 )
 
 # The transforms of a spec's position scales that a stat computes in, as
@@ -510,6 +518,9 @@ NULL
 # `applied` (`L$stat_trans`): its position columns (`.STAT_TRANS[[stat]]`) in
 # data units. A decreasing transform (the reversal) swaps a range's ends, so
 # each `xmin`/`xmax` (`ymin`/`ymax`) pair is sorted back into order (VP-217).
+# A value outside the transform's range (a smooth band or an ellipse dipping
+# below 0 on a square-root axis) has no data value: it is held at a finite
+# edge of the transform's domain or left out (`.stat_trans_inverse()`).
 .stat_trans_out <- function(sdf, applied, stat) {
   if (!length(applied) || !nrow(sdf)) {
     return(sdf)
@@ -521,7 +532,7 @@ NULL
     tr <- applied[[axis]]
     for (nm in intersect(.STAT_TRANS[[stat]][[axis]], names(sdf))) {
       if (is.numeric(sdf[[nm]])) {
-        sdf[[nm]] <- tr$inverse(sdf[[nm]])
+        sdf[[nm]] <- .stat_trans_inverse(sdf[[nm]], tr)
       }
     }
     lo <- paste0(axis, "min")
@@ -535,6 +546,44 @@ NULL
   }
   attributes(sdf)[extra] <- keep
   sdf
+}
+
+# Transformed values `v` mapped back to data units by `tr`, never to a
+# non-finite value. A value outside the image of the transform's `domain` (in
+# data units, as a scales transform gives it) has no data value: beyond an
+# edge where the domain is finite (sqrt's 0) it is held at that edge, so a
+# band or ellipse dipping below 0 on a square-root axis stops at the axis
+# origin (ggplot2 draws it past the origin); beyond an edge where the domain
+# is infinite (`exp()`'s image starts at 0, from -Inf) it is left out as
+# missing, as is any value the inverse sends to a non-finite one. A transform
+# with no usable `domain` (none, or one whose image is not an interval, such
+# as the reciprocal's) is only inverted.
+.stat_trans_inverse <- function(v, tr) {
+  out <- tr$inverse(.stat_trans_clamp(v, tr))
+  out[!is.finite(out)] <- NA
+  out
+}
+
+# `v` held inside the image of `tr`'s domain, as `.stat_trans_inverse()`
+# describes: held at an edge whose domain end is finite, NA beyond one whose
+# domain end is infinite.
+.stat_trans_clamp <- function(v, tr) {
+  dom <- suppressWarnings(as.numeric(tr$domain))
+  if (length(dom) != 2L || anyNA(dom)) {
+    return(v)
+  }
+  img <- suppressWarnings(tr$transform(dom))
+  if (length(img) != 2L || anyNA(img) || img[1] == img[2]) {
+    return(v)
+  }
+  o <- order(img)
+  img <- img[o]
+  dom <- dom[o]
+  lo <- !is.na(v) & v < img[1]
+  hi <- !is.na(v) & v > img[2]
+  v[lo] <- if (is.finite(dom[1])) img[1] else NA
+  v[hi] <- if (is.finite(dom[2])) img[2] else NA
+  v
 }
 
 # The continuous inputs each numeric stat reads. These stats compute only from
@@ -1818,6 +1867,15 @@ NULL
   inner
 }
 
+# Are the grid coordinates `g` evenly spaced (to rounding)?
+.evenly_spaced <- function(g) {
+  if (length(g) < 3L) {
+    return(TRUE)
+  }
+  d <- diff(g)
+  isTRUE(all(abs(d - mean(d)) <= 1e-8 * max(abs(mean(d)), .Machine$double.eps)))
+}
+
 # Pad a contour field with a border far below every level, so each filled
 # band's contour closes on itself along the edge of the data grid. Closing an
 # open contour along the grid boundary (`.close_contour_ring()`) has to guess
@@ -2032,14 +2090,26 @@ NULL
       }
       fld <- .pad_field(fld)
     }
-    xlim <- range(fld$gx)
-    ylim <- range(fld$gy)
+    # `vl_contour()` spaces the grid evenly over `xlim` / `ylim`. A grid that
+    # is uneven (a `z` surface regular in data units, on a log or sqrt axis)
+    # is traced on its cell indices instead and each vertex placed by linear
+    # interpolation between its cell's coordinates, which is where marching
+    # squares puts it on the uneven grid (VP-223).
+    uneven <- !.evenly_spaced(fld$gx) || !.evenly_spaced(fld$gy)
+    gx <- if (uneven) seq_along(fld$gx) - 1 else fld$gx
+    gy <- if (uneven) seq_along(fld$gy) - 1 else fld$gy
+    xlim <- range(gx)
+    ylim <- range(gy)
     cc <- vellum::vl_contour(fld$gz, levels = levels, xlim = xlim, ylim = ylim)
     cc$level <- brks[match(cc$level, levels)]
     df <- if (filled) {
       .vl_contour_bands_df(cc, xlim, ylim)
     } else {
       .vl_contour_lines_df(cc)
+    }
+    if (uneven && nrow(df)) {
+      df$x <- stats::approx(gx, fld$gx, df$x, rule = 2)$y
+      df$y <- stats::approx(gy, fld$gy, df$y, rule = 2)$y
     }
     # pieces numbered across groups, so no two groups share a polyline / ring
     df$.piece <- df$.piece + pieces
@@ -2049,6 +2119,18 @@ NULL
     }
     df
   })
+  # The rows the density leaves out (a non-finite position, such as a zero on
+  # a log axis, or a group too small to estimate), so the layer's "Removed n
+  # rows" warning counts them as the stat's own (VP-223).
+  if (is.null(L$values$z)) {
+    x <- as.numeric(L$values$x)
+    y <- as.numeric(L$values$y)
+    gone <- unlist(g$groups[setdiff(names(g$groups), names(fields))])
+    return(.stat_dropped(
+      do.call(rbind, parts),
+      c(which(!is.finite(x) | !is.finite(y)), gone)
+    ))
+  }
   do.call(rbind, parts)
 }
 

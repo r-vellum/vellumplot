@@ -100,7 +100,9 @@ grid over the data range with bandwidths \code{h} (default
 pretty breaks of the density over every group. Unlike \code{\link[=mark_contour]{mark_contour()}}, the
 lines are not coloured by level unless you map \code{color = after_stat(level)};
 the filled bands map \code{fill = after_stat(level)}. A discrete \code{color}/\code{fill}
-(or \code{group}) estimates one density per group. Needs the \pkg{MASS} package.
+(or \code{group}) estimates one density per group. On a transformed axis the
+density is estimated on the transformed values, as in ggplot2, and \code{h} is
+in transformed units. Needs the \pkg{MASS} package.
 }
 \examples{
 vplot(faithful) |>

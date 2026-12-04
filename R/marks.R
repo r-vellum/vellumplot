@@ -1332,7 +1332,11 @@ mark_donut <- function(
 #' legend.
 #' `mark_smooth()` fits a model of `y` on `x` (per group) and draws the fitted
 #' line, with a confidence ribbon when `se = TRUE`. Map `weight` to pass it to
-#' the fit as its `weights` (every `method`), as in ggplot2.
+#' the fit as its `weights` (every `method`), as in ggplot2. On a transformed
+#' axis (`scale_y_log10()`, `scale_x_sqrt()`, `scale_x_reverse()`, ...) the
+#' model is fitted to the transformed values, as in ggplot2: `y ~ x` on a log
+#' `y` is a straight line on that axis, and its ribbon stays above 0. A value
+#' the axis cannot show (a zero on a log axis) is left out with a warning.
 #'
 #' `mark_smooth()` supports several `method`s:
 #' * `"auto"` (default) picks `"loess"` for small groups (< 1000 points) and
@@ -1609,6 +1613,11 @@ mark_smooth <- function(
 #' support a `weight` yet (ggplot2 weights the covariance); one is ignored
 #' with a warning.
 #'
+#' On a transformed axis (`scale_x_log10()`, `scale_y_sqrt()`, a reversal)
+#' both are computed from the transformed values, as ggplot2's
+#' `stat_ellipse()` is: an ellipse is symmetric on a log axis, and a hull's
+#' edges are the hull of the points as drawn.
+#'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y`, and optionally `color`/`fill`
 #'   (which also splits the points into per-group regions).
@@ -1657,8 +1666,8 @@ mark_ellipse <- function(
 
 #' @rdname mark_ellipse
 #' @param expand For `mark_hull()`, a margin to grow each hull outward by, as a
-#'   fraction of the layer's data range on each axis (e.g. `0.05` = 5% of the
-#'   width and height), so it encloses the markers it wraps rather than passing
+#'   fraction of the layer's range on each axis (e.g. `0.05` = 5% of the
+#'   width and height, measured along a transformed axis as drawn), so it encloses the markers it wraps rather than passing
 #'   through their centres. Every hull grows by the same margin on every side,
 #'   with rounded corners, whatever its size or shape. `0` (default) is the
 #'   tight hull.
@@ -2544,6 +2553,10 @@ mark_density <- function(
 #' `0` for a density) up to the first inner level -- covers the whole grid, so
 #' the field's low-lying parts are painted rather than left as background.
 #'
+#' On a transformed axis (`scale_x_log10()`, a reversal, ...) the density is
+#' estimated on the transformed values and a `z` surface interpolated in
+#' them, as in ggplot2, so the levels of a density are per transformed unit.
+#'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ optional `z` surface, `color` /
 #'   `fill`, `linewidth`, `linetype`).
@@ -2643,7 +2656,9 @@ mark_contour_filled <- function(
 #' `y ~ x`), predicted on 100 points across the group's range of `x`. Map
 #' `color = after_stat(factor(quantile))` (or `linetype`) to tell the lines
 #' apart. Map `weight` to pass it to every fit as its `weights`, as in
-#' ggplot2. Needs the \pkg{quantreg} package.
+#' ggplot2. On a transformed axis the lines are fitted to the transformed
+#' values, as in ggplot2 (on a reversed `y`, the 0.25 line is the upper
+#' quartile of the data). Needs the \pkg{quantreg} package.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ `color`, `group`,
@@ -2724,7 +2739,9 @@ mark_quantile <- function(
 #' pretty breaks of the density over every group. Unlike [mark_contour()], the
 #' lines are not coloured by level unless you map `color = after_stat(level)`;
 #' the filled bands map `fill = after_stat(level)`. A discrete `color`/`fill`
-#' (or `group`) estimates one density per group. Needs the \pkg{MASS} package.
+#' (or `group`) estimates one density per group. On a transformed axis the
+#' density is estimated on the transformed values, as in ggplot2, and `h` is
+#' in transformed units. Needs the \pkg{MASS} package.
 #'
 #' @inheritParams mark_contour
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ `color`/`fill`, `group`,
