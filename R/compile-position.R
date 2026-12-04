@@ -174,11 +174,12 @@ NULL
 }
 
 # The category axis a dodged layer is dodged along: y for a horizontal bar,
-# box plot / violin / slab-interval or range mark, else x.
+# box plot / violin / slab-interval or range mark, and for a point, text or
+# label along a discrete y (`.flips_xy()`), else x.
 .dodge_axis <- function(L) {
   if (L$mark %in% c("boxplot", "violin", "halfeye", "interval")) {
     .dist_axes(.dist_orient(L))[["cat"]]
-  } else if (.bar_horizontal(L)) {
+  } else if (.flips_xy(L)) {
     "y"
   } else if (
     L$mark %in%
@@ -253,7 +254,8 @@ NULL
 # without knowing a position ran. Under dodge, a mark with a cap / box width
 # (errorbar, crossbar) also narrows it to its slot, as a dodged bar does. A
 # horizontal range mark (`orientation = "y"`: errorbar, linerange, pointrange)
-# dodges along y, its category axis, as a horizontal box plot does.
+# dodges along y, its category axis, as a horizontal box plot does, and so
+# does text or a label along a discrete y.
 .position_native <- function(L, scales) {
   type <- L$position %||% "identity"
   if (
@@ -263,16 +265,9 @@ NULL
   ) {
     return(list(L = L, scales = scales))
   }
-  # the axis the shift runs along: x, or y for a horizontal range mark
-  ca <- if (
-    !identical(type, "jitter") &&
-      L$mark %in% c("errorbar", "linerange", "pointrange") &&
-      identical(.range_orient(L), "y")
-  ) {
-    "y"
-  } else {
-    "x"
-  }
+  # the axis the shift runs along: x, or y for a horizontal range mark and for
+  # text or a label dodged along a discrete y (`.dodge_axis()`)
+  ca <- if (identical(type, "jitter")) "x" else .dodge_axis(L)
   if (is.null(L$values[[ca]])) {
     return(list(L = L, scales = scales))
   }

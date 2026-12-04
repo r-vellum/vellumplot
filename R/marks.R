@@ -1330,6 +1330,11 @@ mark_donut <- function(
 #' Map `weight` to count each row by its weight instead of once, as in ggplot2
 #' (also for `mark_freqpoly()`); a weight feeds the counts only and draws no
 #' legend.
+#'
+#' Map `y` instead of `x` for a horizontal histogram or frequency polygon, as
+#' in ggplot2: the bins run along y and the counts along x (the "count" title
+#' and the zero baseline move to x, and `x = after_stat(density)` draws
+#' densities). On a transformed y axis the bins are equal on that axis.
 #' `mark_smooth()` fits a model of `y` on `x` (per group) and draws the fitted
 #' line, with a confidence ribbon when `se = TRUE`. Map `weight` to pass it to
 #' the fit as its `weights` (every `method`), as in ggplot2. On a transformed
@@ -1385,12 +1390,17 @@ mark_donut <- function(
 #'   `list(family = binomial())` for `glm`, or `list(tau = 0.9)` for `rq`.
 #' @param position Position adjustment for the histogram bars (`"stack"`,
 #'   `"dodge"`, `"fill"`).
+#' @param orientation For `mark_histogram()` and `mark_freqpoly()`, `NA`
+#'   (default) to infer it (horizontal when only `y` is mapped), `"x"` to bin
+#'   along x, or `"y"` to bin along y.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
 #' # bins of width 2 with an edge at 10: (10, 12], (12, 14], ...
 #' vplot(mtcars) |> mark_histogram(x = mpg, binwidth = 2, boundary = 10)
 #' vplot(mtcars) |> mark_freqpoly(x = mpg, color = factor(cyl), binwidth = 2)
+#' # horizontal: bins along y
+#' vplot(mtcars) |> mark_histogram(y = mpg, bins = 10)
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_smooth(x = wt, y = mpg)
 #' # local regression with a wider neighbourhood
 #' vplot(mtcars) |>
@@ -1407,12 +1417,18 @@ mark_histogram <- function(
   center = NULL,
   closed = c("right", "left"),
   position = "stack",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
   sp <- .bin_params(bins, binwidth, breaks, boundary, center, closed)
+  # stored only when given, so an inferred layer's spec is unchanged
+  sp$orientation <- .check_orientation(orientation)
+  if (is.na(sp$orientation)) {
+    sp$orientation <- NULL
+  }
   .add_layer(
     plot,
     "bar",
@@ -1444,12 +1460,18 @@ mark_freqpoly <- function(
   center = NULL,
   closed = c("right", "left"),
   position = "identity",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
   sp <- .bin_params(bins, binwidth, breaks, boundary, center, closed)
+  # stored only when given, so an inferred layer's spec is unchanged
+  sp$orientation <- .check_orientation(orientation)
+  if (is.na(sp$orientation)) {
+    sp$orientation <- NULL
+  }
   sp$pad <- TRUE
   .add_layer(
     plot,
@@ -1966,8 +1988,20 @@ mark_step <- function(
 #' not depend on the data scale. It is currently limited to a single cartesian
 #' panel (no facets / composition / polar).
 #'
+#' With `stat = "count"` the labels count rows per category, as
+#' `geom_text(stat = "count")` does: `label = after_stat(count)` writes each
+#' bar's count at its end (`vjust = -0.5` lifts it clear), and with a grouping
+#' `position = position_stack(vjust = 0.5)` centres it on each stacked
+#' segment. A `y` with no `x` counts along y, for horizontal bars.
+#'
+#' Stacked and dodged labels follow the bars they annotate: with a discrete
+#' `y` and a numeric `x` they stack along x and dodge along y, as on
+#' horizontal bars (also for `mark_point()`).
+#'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`).
+#' @param stat `"identity"` (default) to place each label at its row's
+#'   position, or `"count"` to count rows per category first (see Details).
 #' @param size Font size in points.
 #' @param family,fontface Font family / face (`"plain"`, `"bold"`, `"italic"`,
 #'   `"bold.italic"`).
@@ -2004,11 +2038,16 @@ mark_step <- function(
 #' vplot(d) |> mark_label(x = x, y = y, label = f, parse = TRUE)
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |>
 #'   mark_text(x = wt, y = mpg, label = rownames(mtcars), nudge_y = 2)
+#' # each bar's count at its end
+#' vplot(mtcars) |>
+#'   mark_bar(y = factor(cyl)) |>
+#'   mark_text(y = factor(cyl), label = after_stat(count), stat = "count", hjust = -0.5)
 #' @export
 mark_text <- function(
   plot,
   ...,
   position = "identity",
+  stat = c("identity", "count"),
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -2028,6 +2067,7 @@ mark_text <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
     "text",
@@ -2057,7 +2097,8 @@ mark_text <- function(
     effects = effects,
     blend = blend,
     data = data,
-    position = position
+    position = position,
+    stat = stat
   )
 }
 
@@ -2067,6 +2108,7 @@ mark_label <- function(
   plot,
   ...,
   position = "identity",
+  stat = c("identity", "count"),
   size = NULL,
   family = NULL,
   fontface = NULL,
@@ -2088,6 +2130,7 @@ mark_label <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  stat <- rlang::arg_match(stat)
   .add_layer(
     plot,
     "label",
@@ -2119,7 +2162,8 @@ mark_label <- function(
     blend = blend,
     sketch = sketch,
     data = data,
-    position = position
+    position = position,
+    stat = stat
   )
 }
 

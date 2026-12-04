@@ -174,7 +174,7 @@ NULL
 # under `x` (a horizontal histogram on a log y bins on that axis).
 .apply_stat <- function(L, trans = NULL, warn = TRUE) {
   L <- .orient_bar(L)
-  if (.bar_horizontal(L)) {
+  if (.flips_xy(L)) {
     trans <- list(x = trans$y, y = trans$x)
   }
   .with_bar_orient(L, function(L) .apply_stat_xy(L, trans, warn))
@@ -198,6 +198,9 @@ NULL
   }
   if (identical(L$mark, "bar") && stat == "identity" && is.null(L$values$y)) {
     stat <- "count"
+  }
+  if (identical(.orient_rule(L), "stat")) {
+    .check_stat_axis(L)
   }
   if (identical(L$mark, "bar") && stat == "identity") {
     .check_bar_value_axis(L)
@@ -291,16 +294,24 @@ NULL
   out
 }
 
-# The orientation of a bar layer, as ggplot2 infers it (`flipped_aes`): `"x"`
+# The orientation of a layer, as ggplot2 infers it (`flipped_aes`): `"x"`
 # for vertical bars (categories along x, the default), `"y"` for horizontal
-# ones (categories along y). An explicit `mark_bar(orientation =)` wins.
-# Otherwise a bar with a `y` and no `x` counts along y, and one whose `y` alone
-# is discrete (`x` numeric or a date) is horizontal; everything else is
-# vertical. Only `mark_bar()` (identity and count) infers it: a histogram's bin
-# stat stays vertical (VP-226). `.orient_bar()` records the result in the
+# ones (categories along y). An explicit `orientation =` wins. Which layers
+# have one, and how it is inferred (`.ORIENT_RULE`):
+# * `mark_bar()` (identity and count): a bar with a `y` and no `x` counts
+#   along y, and one whose `y` alone is discrete (`x` numeric or a date) is
+#   horizontal;
+# * the bin and count stats (`mark_histogram()`, `mark_freqpoly()`,
+#   `mark_text(stat = "count")`, ...): a `y` with no `x` bins or counts along
+#   y, as ggplot2's `stat_bin()` and `stat_count()`;
+# * a point, text or label stacked or dodged (VP-293): a discrete `y` with a
+#   numeric or date `x` stacks along x and dodges along y, as ggplot2's
+#   `position_stack()` and `position_dodge()`.
+# Everything else is vertical. `.orient_bar()` records the result in the
 # layer, which every later step reads.
 .bar_orient <- function(L) {
-  if (!identical(L$mark, "bar") || !L$stat %in% c("identity", "count")) {
+  rule <- .orient_rule(L)
+  if (is.null(rule)) {
     return("x")
   }
   o <- L$stat_params$orientation
@@ -309,18 +320,51 @@ NULL
   }
   x <- L$values$x
   y <- L$values$y
-  if (is.null(x) || is.null(y)) {
+  if (!identical(rule, "position") && (is.null(x) || is.null(y))) {
     return(if (is.null(x) && !is.null(y)) "y" else "x")
+  }
+  if (identical(rule, "stat") || is.null(x) || is.null(y)) {
+    return("x")
   }
   if (!.is_continuous_position(y) && .is_continuous_position(x)) "y" else "x"
 }
 
-# Record a bar layer's orientation (`.bar_orient()`) in its stat params, so
-# the position, training and drawing steps read the same answer after the stat
-# has replaced the values it was inferred from. A no-op for other layers.
+# How `.bar_orient()` infers a layer's orientation: `"bar"` (a missing `x`
+# counts along y; else a discrete `y` with a continuous `x`), `"stat"` (a
+# missing `x` bins / counts along y; two positions stay vertical) or
+# `"position"` (a discrete `y` with a continuous `x`, for a stack or dodge
+# only), or NULL for a layer that is always vertical.
+.orient_rule <- function(L) {
+  mark <- L$mark
+  stat <- L$stat
+  if (identical(mark, "bar") && stat %in% c("identity", "count")) {
+    return("bar")
+  }
+  if (
+    (identical(stat, "bin") && mark %in% c("bar", "line")) ||
+      (identical(stat, "count") && mark %in% c("text", "label"))
+  ) {
+    return("stat")
+  }
+  if (
+    identical(stat, "identity") &&
+      mark %in% c("point", "text", "label") &&
+      (L$position %||% "identity") %in% c("stack", "fill", "dodge", "dodge2")
+  ) {
+    return("position")
+  }
+  NULL
+}
+
+# Record a layer's orientation (`.bar_orient()`) in its stat params, so the
+# position, training and drawing steps read the same answer after the stat
+# has replaced the values it was inferred from. A no-op for a layer with no
+# orientation; a vertical stat layer other than a bar records none.
 .orient_bar <- function(L) {
   if (identical(L$mark, "bar")) {
     L$stat_params$orientation <- .bar_orient(L)
+  } else if (!is.null(.orient_rule(L)) && identical(.bar_orient(L), "y")) {
+    L$stat_params$orientation <- "y"
   }
   L
 }
@@ -328,6 +372,13 @@ NULL
 # Is `L` a horizontal bar layer (categories along y)?
 .bar_horizontal <- function(L) {
   identical(L$mark, "bar") && identical(.bar_orient(L), "y")
+}
+
+# Does `L` run its stat and position steps with x and y swapped
+# (`.with_bar_orient()`)? A horizontal bar, histogram or frequency polygon, a
+# count text, or a stacked or dodged point, text or label along a discrete y.
+.flips_xy <- function(L) {
+  !is.null(.orient_rule(L)) && identical(.bar_orient(L), "y")
 }
 
 # The x/y-family names a horizontal bar swaps (ggplot2's `flip_data()`). A
@@ -389,12 +440,36 @@ NULL
   )
 }
 
+# A bin or count layer reads its values from the axis its orientation names:
+# an explicit `orientation` naming the axis the layer leaves unmapped
+# (`mark_histogram(x = v, orientation = "y")`) has nothing to bin, as in
+# ggplot2. Called inside `.with_bar_orient()`, where the binned axis reads as
+# x; inference never picks such an orientation.
+.check_stat_axis <- function(L) {
+  if (!is.null(L$values$x) || is.null(L$values$y)) {
+    return(invisible())
+  }
+  o <- L$stat_params$orientation %||% "x"
+  other <- if (identical(o, "y")) "x" else "y"
+  fn <- .stat_constructor(L$stat, L$mark, L$stat_params) %||% "mark_text"
+  if (L$mark %in% c("text", "label")) {
+    fn <- paste0("mark_", L$mark)
+  }
+  cli::cli_abort(
+    c(
+      "{.code {fn}(orientation = \"{o}\")} needs {.field {o}}, but only {.field {other}} is mapped.",
+      i = "Use {.code orientation = \"{other}\"}, or leave {.arg orientation} to infer it."
+    ),
+    call = NULL
+  )
+}
+
 # Run `f` on a layer in its own orientation: a horizontal bar is swapped to
 # read as a vertical one, so the count stat and the stacking need no
 # horizontal branch, and the result is swapped back (the flipped_aes trick).
 # Kept to this one step so other x/y-aware stat steps compose with it.
 .with_bar_orient <- function(L, f) {
-  if (!.bar_horizontal(L)) {
+  if (!.flips_xy(L)) {
     return(f(L))
   }
   .flip_layer_xy(f(.flip_layer_xy(L)))
@@ -1083,7 +1158,7 @@ NULL
   # `after_stat()` expressions name the columns as drawn, as in ggplot2: `x`
   # is the count, `y` the category.
   adf <- sdf
-  if (.bar_horizontal(L) && !empty) {
+  if (.flips_xy(L) && !empty) {
     hit <- names(adf) %in% names(.FLIP_NAMES)
     names(adf)[hit] <- .FLIP_NAMES[names(adf)[hit]]
   }

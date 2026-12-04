@@ -70,7 +70,9 @@ NULL
 # counts rows along it and no layer maps it: y for vertical bars, x for
 # horizontal ones (a `mark_bar(y = )` with no x). From the resolved layers when
 # the caller has them, else from the spec (a histogram or a y-less bar is a
-# `"bar"` layer in both; an x-less one counts along x).
+# `"bar"` layer in both; an x-less one counts along x). A bin or count stat on
+# another mark (`mark_freqpoly()`, `mark_text(stat = "count")`) counts too,
+# along x when it is horizontal (VP-226).
 .counts_on <- function(spec, aes = "y", resolved = NULL) {
   mapped <- any(vapply(
     spec@layers,
@@ -80,18 +82,15 @@ NULL
   if (mapped) {
     return(FALSE)
   }
-  # a frequency polygon (`mark_freqpoly()`) counts too; the bin stat counts
-  # along y only (VP-226)
-  counts_bins <- identical(aes, "y") &&
-    any(vapply(
-      spec@layers,
-      function(L) identical(L@stat, "bin"),
-      logical(1)
-    ))
+  counts_stat <- any(vapply(
+    spec@layers,
+    function(L) identical(.stat_count_axis(L), aes),
+    logical(1)
+  ))
   if (!is.null(resolved)) {
-    return(.has_bar(resolved, aes) || counts_bins)
+    return(.has_bar(resolved, aes) || counts_stat)
   }
-  counts_bins ||
+  counts_stat ||
     any(vapply(
       spec@layers,
       function(L) {
@@ -100,6 +99,25 @@ NULL
       },
       logical(1)
     ))
+}
+
+# The axis a spec layer's bin stat (`mark_histogram()`, `mark_freqpoly()`) or
+# non-bar count stat (`mark_text(stat = "count")`) puts its counts on: x when
+# it bins or counts along y (an explicit `orientation = "y"`, or a `y` with no
+# `x`, `.bar_orient()`), else y; NULL for any other layer.
+.stat_count_axis <- function(layer) {
+  bin <- identical(layer@stat, "bin")
+  count <- identical(layer@stat, "count") &&
+    layer@mark %in% c("text", "label")
+  if (!bin && !count) {
+    return(NULL)
+  }
+  o <- layer@stat_params$orientation
+  if (length(o) != 1L || is.na(o)) {
+    enc <- names(layer@encoding)
+    o <- if ("y" %in% enc && !"x" %in% enc) "y" else "x"
+  }
+  if (identical(o, "y")) "x" else "y"
 }
 
 # Build the titles record for `spec`. `resolved` (the pooled resolved layers) is

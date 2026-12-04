@@ -30,15 +30,27 @@ NULL
     }
   } else if (L$position %in% c("dodge", "dodge2")) {
     # points dodge onto the centres of dodged bars (the default span is a bar's
-    # width)
-    d <- .dodge_offsets(
-      xn,
-      .group_key(L),
-      L$stat_params$dodge_width %||% (.DODGE_WIDTH * band_x),
-      preserve = .dodge_preserve(L),
-      n_single = L$dodge_n
-    )
-    xn <- xn + d$offset
+    # width), along y beside horizontal bars (`.dodge_axis()`)
+    if (identical(.dodge_axis(L), "y")) {
+      band_y <- scales$y$band_width %||% .resolution(yn)
+      d <- .dodge_offsets(
+        yn,
+        .group_key(L),
+        L$stat_params$dodge_width %||% (.DODGE_WIDTH * band_y),
+        preserve = .dodge_preserve(L),
+        n_single = L$dodge_n
+      )
+      yn <- yn + d$offset
+    } else {
+      d <- .dodge_offsets(
+        xn,
+        .group_key(L),
+        L$stat_params$dodge_width %||% (.DODGE_WIDTH * band_x),
+        preserve = .dodge_preserve(L),
+        n_single = L$dodge_n
+      )
+      xn <- xn + d$offset
+    }
   }
   if (L$position %in% c("jitter", "jitterdodge")) {
     ax <- L$stat_params$jitter_width %||%
@@ -217,8 +229,15 @@ NULL
     n,
     list(col = if (is.null(cv)) col, alpha = alpha, lty = lty)
   )) {
-    # a line is drawn in x order; a path (`sort = FALSE`) in data order
-    o <- if (isFALSE(L$stat_params$sort)) idx else idx[order(xn[idx])]
+    # a line is drawn in x order (y order for a horizontal frequency polygon,
+    # `.flips_xy()`); a path (`sort = FALSE`) in data order
+    o <- if (isFALSE(L$stat_params$sort)) {
+      idx
+    } else if (.flips_xy(L)) {
+      idx[order(yn[idx])]
+    } else {
+      idx[order(xn[idx])]
+    }
     # a series whose continuous colour holds constant is one plain path
     gcv <- .varying_colour(cv, idx)
     if (!is.null(lwv) || !is.null(gcv)) {

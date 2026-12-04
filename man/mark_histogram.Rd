@@ -16,6 +16,7 @@ mark_histogram(
   center = NULL,
   closed = c("right", "left"),
   position = "stack",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -31,6 +32,7 @@ mark_freqpoly(
   center = NULL,
   closed = c("right", "left"),
   position = "identity",
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -86,6 +88,10 @@ or \code{"left"} (\verb{[a, b)}). The outermost edges always count.}
 \item{position}{Position adjustment for the histogram bars (\code{"stack"},
 \code{"dodge"}, \code{"fill"}).}
 
+\item{orientation}{For \code{mark_histogram()} and \code{mark_freqpoly()}, \code{NA}
+(default) to infer it (horizontal when only \code{y} is mapped), \code{"x"} to bin
+along x, or \code{"y"} to bin along y.}
+
 \item{blend}{Optional blend mode for compositing this layer against what is
 already drawn beneath it (the panel and earlier layers), one of the CSS
 \code{mix-blend-mode} names, e.g. \code{"multiply"}, \code{"screen"}, \code{"darken"}. The whole
@@ -124,6 +130,12 @@ computes \code{count}, \code{density} (each group integrates to 1), \code{ncount
 Map \code{weight} to count each row by its weight instead of once, as in ggplot2
 (also for \code{mark_freqpoly()}); a weight feeds the counts only and draws no
 legend.
+}
+\details{
+Map \code{y} instead of \code{x} for a horizontal histogram or frequency polygon, as
+in ggplot2: the bins run along y and the counts along x (the "count" title
+and the zero baseline move to x, and \code{x = after_stat(density)} draws
+densities). On a transformed y axis the bins are equal on that axis.
 \code{mark_smooth()} fits a model of \code{y} on \code{x} (per group) and draws the fitted
 line, with a confidence ribbon when \code{se = TRUE}. Map \code{weight} to pass it to
 the fit as its \code{weights} (every \code{method}), as in ggplot2. On a transformed
@@ -131,8 +143,7 @@ axis (\code{scale_y_log10()}, \code{scale_x_sqrt()}, \code{scale_x_reverse()}, .
 model is fitted to the transformed values, as in ggplot2: \code{y ~ x} on a log
 \code{y} is a straight line on that axis, and its ribbon stays above 0. A value
 the axis cannot show (a zero on a log axis) is left out with a warning.
-}
-\details{
+
 \code{mark_smooth()} supports several \code{method}s:
 \itemize{
 \item \code{"auto"} (default) picks \code{"loess"} for small groups (< 1000 points) and
@@ -158,6 +169,8 @@ vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
 # bins of width 2 with an edge at 10: (10, 12], (12, 14], ...
 vplot(mtcars) |> mark_histogram(x = mpg, binwidth = 2, boundary = 10)
 vplot(mtcars) |> mark_freqpoly(x = mpg, color = factor(cyl), binwidth = 2)
+# horizontal: bins along y
+vplot(mtcars) |> mark_histogram(y = mpg, bins = 10)
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_smooth(x = wt, y = mpg)
 # local regression with a wider neighbourhood
 vplot(mtcars) |>
