@@ -385,22 +385,34 @@ print.rel <- function(x, ...) {
   size <- fontsize %||% el@size
   cex <- el@cex %||% 1
   weight <- .el_weight(el)
+  # Height is measured at the element's own line pitch, as the drawers set it
+  # through `.el_gpar_text()` (VP-337); width does not depend on it.
+  lineheight <- if (kind == "height") el@lineheight
   measure <- function(lab) {
-    metric <- if (kind == "width") {
-      vellum::vl_strwidth
+    if (kind == "width") {
+      vellum::vl_strwidth(
+        lab,
+        family = family,
+        fontface = face,
+        fontsize = size,
+        cex = cex,
+        unit = "mm",
+        features = features,
+        fontweight = weight
+      )
     } else {
-      vellum::vl_strheight
+      vellum::vl_strheight(
+        lab,
+        family = family,
+        fontface = face,
+        fontsize = size,
+        cex = cex,
+        unit = "mm",
+        features = features,
+        fontweight = weight,
+        lineheight = lineheight
+      )
     }
-    metric(
-      lab,
-      family = family,
-      fontface = face,
-      fontsize = size,
-      cex = cex,
-      unit = "mm",
-      features = features,
-      fontweight = weight
-    )
   }
   memo <- .ctx_memo()
   if (
@@ -410,7 +422,8 @@ print.rel <- function(x, ...) {
       length(size) != 1L ||
       length(cex) != 1L ||
       length(family) != 1L ||
-      length(face) != 1L
+      length(face) != 1L ||
+      length(lineheight) > 1L
   ) {
     return(measure(label))
   }
@@ -424,7 +437,8 @@ print.rel <- function(x, ...) {
     cex,
     weight,
     features,
-    kind
+    kind,
+    lineheight
   )
 }
 
@@ -436,8 +450,8 @@ print.rel <- function(x, ...) {
 # compile it was measured in: a font registered, or a theme changed,
 # between compiles is measured anew, and a measurement taken outside a compile
 # is never cached. Within a compile the key holds everything the measurement
-# depends on -- metric, family, face, size, cex, weight, OpenType features and
-# the label itself; a missing label is never cached (its key would collide
+# depends on -- metric, family, face, size, cex, weight, OpenType features,
+# line height and the label itself; a missing label is never cached (its key would collide
 # with the string "NA").
 .text_memo_lookup <- function(
   memo,
@@ -449,7 +463,8 @@ print.rel <- function(x, ...) {
   cex,
   weight,
   features,
-  kind
+  kind,
+  lineheight = NULL
 ) {
   font_key <- paste(
     kind,
@@ -459,6 +474,7 @@ print.rel <- function(x, ...) {
     sprintf("%.17g", cex),
     if (is.null(weight)) "" else sprintf("%.17g", weight),
     paste0(names(features), "=", features, collapse = ","),
+    if (is.null(lineheight)) "" else sprintf("%.17g", lineheight),
     sep = "\u0001"
   )
   keys <- paste(font_key, enc2utf8(label), sep = "\u0002")
