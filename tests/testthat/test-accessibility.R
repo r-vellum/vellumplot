@@ -187,6 +187,27 @@ test_that("pattern_hatch() is a vellum_hatch usable as a fill", {
   expect_gt(file.info(f)$size, 0)
 })
 
+test_that("pattern_hatch() is a constant fill, inline or held in a variable (VP-331)", {
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  inline <- vplot(d) |> mark_bar(x = g, y = n, fill = pattern_hatch(angle = 30))
+  h <- pattern_hatch(angle = 30)
+  held <- vplot(d) |> mark_bar(x = g, y = n, fill = h)
+  for (p in list(inline, held)) {
+    L <- p@layers[[1]]
+    expect_s3_class(L@params$fill, "vellum_hatch")
+    expect_null(L@encoding$fill)
+  }
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(held))
+  expect_identical(vellum::scene_svg(vellum::as_vellum_scene(inline)), svg)
+  # a constant paint draws no fill legend (it used to be mapped as data and
+  # list the hatch's fields as levels)
+  expect_false(grepl(">grey20<", svg, fixed = TRUE))
+  # a counting bar aborted in the stat's length check
+  counted <- vplot(data.frame(g = c("a", "b", "b"))) |>
+    mark_bar(x = g, fill = h)
+  expect_no_error(vellum::scene_svg(vellum::as_vellum_scene(counted)))
+})
+
 test_that("pattern_hatch() works as a scale_pattern value (redundant encoding)", {
   d <- data.frame(g = c("a", "b"), n = c(3, 5))
   p <- vplot(d) |>

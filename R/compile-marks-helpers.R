@@ -203,8 +203,11 @@ NULL
 # outlined, so an unoutlined mark keeps its plain fill-only gp.
 .outline_or_null <- function(col) if (!all(is.na(col))) col
 
-# A fill value can be a constant *paint* (gradient or pattern), not just a colour.
-.is_paint <- function(x) inherits(x, c("vellum_gradient", "vellum_pattern"))
+# A fill value can be a constant *paint* (a gradient, a tile pattern, or a
+# vector hatch from `pattern_hatch()`), not just a colour.
+.is_paint <- function(x) {
+  inherits(x, c("vellum_gradient", "vellum_pattern", "vellum_hatch"))
+}
 
 .aes_param <- function(L, name, default) L$params[[name]] %||% default
 

@@ -166,9 +166,10 @@
         "type": { "enum": ["continuous", "discrete", "binned", "area", "identity"] },
         "domain": { "type": "array", "description": "Limits." },
         "palette": {
-          "description": "A colour/shape vector, a palette-name string, or (a pattern scale) an array of pattern records, or an object of them keyed by level.",
+          "description": "A colour/shape vector, a palette-name string, an object of values keyed by level (a named manual palette, e.g. {\"c\": \"red\", \"a\": \"blue\"}), or (a pattern scale) an array of pattern records, or an object of them keyed by level.",
           "anyOf": [
             { "type": ["string", "array"], "items": { "not": { "type": "object" } } },
+            { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean", "null"] } },
             { "type": "array", "items": { "$ref": "#/$defs/pattern" } },
             { "type": "object", "additionalProperties": { "$ref": "#/$defs/pattern" } }
           ]
@@ -178,8 +179,12 @@
         "range": { "type": "array" },
         "breaks": { "type": "array" },
         "labels": {
-          "oneOf": [{ "type": "array" }, { "const": false }],
-          "description": "Labels, one per break; false hides them (labels = NULL). Absent: computed labels."
+          "oneOf": [
+            { "type": "array" },
+            { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean", "null"] } },
+            { "const": false }
+          ],
+          "description": "Labels, one per break, or an object of labels keyed by break value; false hides them (labels = NULL). Absent: computed labels."
         },
         "show_limits": {
           "type": "boolean",
