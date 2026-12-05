@@ -105,8 +105,8 @@ spec_fields <- function(data, n_examples = 3L) {
 # resolves each panel the way the compile does to collect them.
 #
 # Scale limits follow each scale's `oob` handler, as the compile does. A
-# position outside its limits is clipped (the default) or censored, so it is not
-# shown; a squished one is drawn on the panel edge. A non-position value outside
+# position outside its limits is censored (the default), so it is not shown,
+# or kept and clipped by the panel; a squished one is drawn on the panel edge. A non-position value outside
 # its limits is still drawn (colour clamps or takes the NA colour, size, alpha
 # and linewidth extrapolate), except a censored size, which draws no mark. Rows
 # drawn at a changed value are reported in their own `oob` column, not in
@@ -194,32 +194,26 @@ spec_fields <- function(data, n_examples = 3L) {
   }
   stat_rows <- stat_rows[stat_rows >= 1L & stat_rows <= n]
   flag(seq_len(n) %in% stat_rows, "stat")
-  # Outside the limits: censored to NA, so not shown. Under the default `oob`
-  # (or "keep") the row is drawn where it falls and the panel clips it (the
-  # limits are expanded, so it often still shows), and a squished value is
-  # drawn on the edge: both are only reported in `oob` (the "shown_oob"
-  # attribute), as the compile warning leaves them out (VP-185).
+  # Outside the limits: censored to NA (the default `oob`, VP-336), so not
+  # shown, compared as the compile does (`.position_oob()`). Under "keep" the
+  # row is drawn where it falls and the panel clips it (the limits are
+  # expanded, so it often still shows), and a squished value is drawn on the
+  # edge: both are only reported in `oob` (the "shown_oob" attribute), as the
+  # compile warning leaves them out (VP-185).
   shown_oob <- rep(FALSE, n)
   for (a in axes) {
-    sc <- a$sc
-    dom <- if (!is.null(sc)) sc@domain
-    if (length(dom) != 2L || !is_num(dom)) {
+    if (is.null(a$sc)) {
       next
     }
     for (v in a$vals) {
       if (!is_num(v)) {
         next
       }
-      o <- .diag_oob(sc, as.numeric(v), as.numeric(dom))
+      o <- .position_oob(a$sc, v)
       flag(o$gone, "limits")
       shown_oob <- shown_oob | (o$out & !o$gone)
     }
   }
-  # A bin stat removes the rows it would bin outside its scale's limits
-  # before binning, under the default `oob` too (`.bin_censored_rows()`).
-  binc <- .bin_censored_rows(plot, layer, ld)
-  flag(binc, "limits")
-  shown_oob <- shown_oob & !binc
   # Outside a discrete scale's limits: removed before the stat on the marks
   # that draw rows, as the compile does (`.censored_position_rows()`, VP-200),
   # and kept as a gap by a path (`.discrete_gap_rows()`, VP-209).
@@ -238,9 +232,9 @@ spec_fields <- function(data, n_examples = 3L) {
   why
 }
 
-# Rows of `num` outside a scale's limits `lims` (`out`), and what the scale's
-# `oob` handler (`.oob_fun()`: censor, squish, keep or a function; none means
-# keep) makes of them: `shown` -- mapped to a finite value inside the limits
+# Rows of `num` outside a non-position scale's limits `lims` (`out`), and what
+# the scale's `oob` handler (`.oob_fun()`: censor, squish, keep or a function;
+# none means keep) makes of them (a position: `.position_oob()`): `shown` -- mapped to a finite value inside the limits
 # (squished) -- or `gone` -- censored to `NA`. A partial limit (an `NA` end,
 # `ylim(0, NA)`) bounds only the end it names.
 .diag_oob <- function(sc, num, lims) {
@@ -335,12 +329,27 @@ spec_fields <- function(data, n_examples = 3L) {
     ("size" %in% names(layer@encoding) || anyNA(layer@params$size))
 }
 
+# Can `layer` lose rows only the built panels know of: for its size
+# (`.can_drop_size()`), or an element whose position a scale with limits
+# censors after the stat (`.censored_elements()`)?
+.can_drop_late <- function(plot, layer) {
+  .can_drop_size(layer) ||
+    (layer@mark %in%
+      .ELEMENT_MARKS &&
+      any(vapply(
+        c("x", "y"),
+        function(axis) !is.null(.stat_limits(.scale_for(plot, axis), NULL)),
+        logical(1)
+      )))
+}
+
 # The panels built as the compile builds them (scales trained), for the
-# report's size drops; `NULL` when no layer can drop rows for its size, which
-# the report then never needs (the build is the report's main cost), or when
-# the build fails.
+# report's size drops and the elements censored after the stat; `NULL` when no
+# layer can drop such rows (`.can_drop_late()`), which the report then never
+# needs (the build is the report's main cost), or when the build fails.
 .report_panels <- function(plot) {
-  if (!any(vapply(plot@layers, .can_drop_size, logical(1)))) {
+  late <- vapply(plot@layers, function(l) .can_drop_late(plot, l), logical(1))
+  if (!any(late)) {
     return(NULL)
   }
   built <- tryCatch(
@@ -353,7 +362,8 @@ spec_fields <- function(data, n_examples = 3L) {
 # Per layer, the compile's own tally of the input rows it does not draw
 # (`.layer_dropped_rows()`, which feeds the "Removed n rows" warning), from the
 # `built` panels (`.report_panels()`), for the rows a missing or censored size
-# drops (the report finds the others itself) (VP-149).
+# drops and the elements censored after the stat (the report finds the others
+# itself) (VP-149).
 .size_dropped_rows <- function(plot, built = NULL) {
   none <- list(
     missing = integer(0),
@@ -365,7 +375,8 @@ spec_fields <- function(data, n_examples = 3L) {
   if (is.null(built)) {
     return(out)
   }
-  for (i in which(vapply(plot@layers, .can_drop_size, logical(1)))) {
+  late <- vapply(plot@layers, function(l) .can_drop_late(plot, l), logical(1))
+  for (i in which(late)) {
     out[[i]] <- .layer_dropped_rows(built$panels, i, built$scales)
   }
   out
@@ -389,9 +400,10 @@ spec_fields <- function(data, n_examples = 3L) {
     }
     oob <- 0L
     if (is.data.frame(ld)) {
-      # A row drawn without a mark for a missing or censored size, counted as
-      # the compile warning counts it (VP-149): a missing size is a missing
-      # value, a censored one is outside the limits. A row keeps the first
+      # A row drawn without a mark for a missing or censored size, or for a
+      # position censored after the stat, counted as the compile warning
+      # counts it (VP-149): a missing size is a missing value, a censored one
+      # is outside the limits. A row keeps the first
       # reason that applies (one a log axis cannot map stays `transform`).
       shown_oob <- attr(why, "shown_oob") %||% FALSE
       sz <- size_rows[[i]]
@@ -652,8 +664,9 @@ spec_fields <- function(data, n_examples = 3L) {
 #'   a smooth or an ellipse;
 #' * `limits`: the value is outside explicit scale limits ([lims()],
 #'   `scale_*(limits = )`) and the scale's `oob` handler censors it
-#'   (`oob = "censor"`), so it is removed. Coordinate limits
-#'   (`coord_cartesian(xlim = )`) zoom instead and are not counted.
+#'   (`oob = "censor"`, the default on a position scale), so it is removed.
+#'   Coordinate limits (`coord_cartesian(xlim = )`) zoom instead and are not
+#'   counted.
 #'
 #' Their total is `dropped`. The compile warns about the same rows: the
 #' rows a statistic leaves out in its own warning, the others in one
@@ -661,9 +674,9 @@ spec_fields <- function(data, n_examples = 3L) {
 #' on a log axis) too. Limits follow each scale's `oob` handler: a position outside its limits
 #' counts under `limits` only when it is censored, and so does a censored
 #' size. A separate column, `oob`, counts rows that are outside a scale's
-#' `limits` but still drawn: a position under the default `oob` (or
-#' `"keep"`), which is drawn where it falls and clipped by the panel (the
-#' limits are expanded, so it often still shows), a squished position, or a
+#' `limits` but still drawn: a position under `oob = "keep"`, which is
+#' drawn where it falls and clipped by the panel (the limits are expanded,
+#' so it often still shows), a squished position, or a
 #' colour, fill, size, alpha or linewidth value (clamped to the end of the
 #' palette, given the NA colour, or extrapolated). They are not part of
 #' `dropped` and do not warn.

@@ -1189,7 +1189,8 @@ NULL
       built$scales[[src$channel]],
       rt,
       plan$plot_sketch,
-      trans = .stat_trans(spec)
+      trans = .stat_trans(spec),
+      bin_range = p1$bin_range
     )
   }
 

@@ -177,10 +177,17 @@ test_that("rows a transform or a censoring scale hides count in the warning (VP-
     scale_y_continuous(limits = c(0, 6), oob = "censor")
   expect_match(removed(p), wording, fixed = TRUE)
   expect_identical(spec_diagnose(p)$report$limits, 1L)
-  # under the default oob (and "keep") a row past the limits is drawn where
-  # it falls, the limits expanded and the panel clipping it: no warning, as
-  # ggplot2's oob_keep; nor does squish, which draws it on the edge
-  for (oob in list(NULL, "keep", "squish")) {
+  # the default oob censors the same way (VP-336)
+  for (mk in list(mark_point, mark_line, mark_bar)) {
+    p <- vplot(d) |>
+      mk(x = x, y = y) |>
+      scale_y_continuous(limits = c(0, 6))
+    expect_match(removed(p), wording, fixed = TRUE)
+  }
+  # under "keep" a row past the limits is drawn where it falls, the limits
+  # expanded and the panel clipping it: no warning, as ggplot2's oob_keep;
+  # nor does squish, which draws it on the edge
+  for (oob in list("keep", "squish")) {
     for (mk in list(mark_point, mark_line, mark_bar)) {
       p <- vplot(d) |>
         mk(x = x, y = y) |>
@@ -196,9 +203,9 @@ test_that("rows a transform or a censoring scale hides count in the warning (VP-
 })
 
 test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropped (VP-185)", {
-  # Under the default oob (and "keep") a row past the limits is drawn where it
-  # falls and the panel clips it, and it does not warn: the report counts it
-  # in `oob`, like a squished one, and only a censored row as dropped.
+  # Under "keep" a row past the limits is drawn where it falls and the panel
+  # clips it, and it does not warn: the report counts it in `oob`, like a
+  # squished one, and only a censored row (the default, VP-336) as dropped.
   d <- data.frame(x = c(1, 2, 3, 4, 5.1), y = 1:5)
   rep_of <- function(oob) {
     p <- vplot(d) |>
@@ -206,26 +213,32 @@ test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropp
       scale_x_continuous(limits = c(0, 5), oob = oob)
     spec_diagnose(p)$report
   }
-  for (oob in list(NULL, "keep", "squish")) {
+  for (oob in list("keep", "squish")) {
     r <- rep_of(oob)
     expect_identical(r$limits, 0L)
     expect_identical(r$dropped, 0L)
     expect_identical(r$oob, 1L)
   }
-  r <- rep_of("censor")
-  expect_identical(r$limits, 1L)
-  expect_identical(r$oob, 0L)
+  for (oob in list(NULL, "censor")) {
+    r <- rep_of(oob)
+    expect_identical(r$limits, 1L)
+    expect_identical(r$oob, 0L)
+  }
   # a bar past a y limit and a row both missing and out of range count once
   b <- vplot(data.frame(k = c("a", "b", "c"), v = c(2, 4, 10))) |>
     mark_bar(x = k, y = v) |>
-    scale_y_continuous(limits = c(0, 5))
+    scale_y_continuous(limits = c(0, 5), oob = "keep")
   expect_identical(spec_diagnose(b)$report$oob, 1L)
   expect_identical(spec_diagnose(b)$report$dropped, 0L)
+  expect_identical(
+    spec_diagnose(b |> scale_y_continuous(limits = c(0, 5)))$report$limits,
+    1L
+  )
   dn <- data.frame(x = c(1, NA, 3, 10), y = c(1, 2, NA, 4))
   r <- spec_diagnose(
     vplot(dn) |>
       mark_point(x = x, y = y) |>
-      scale_x_continuous(limits = c(0, 5))
+      scale_x_continuous(limits = c(0, 5), oob = "keep")
   )$report
   expect_identical(c(r$missing, r$limits, r$oob), c(2L, 0L, 1L))
 })

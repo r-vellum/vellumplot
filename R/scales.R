@@ -358,11 +358,17 @@ waiver <- function() structure(list(), class = "waiver")
 #'   [sec_axis()] for the current limitations).
 #' @param oob What to do with values outside `limits`, as in
 #'   [scales::oob_censor()] and friends: `"censor"` drops them (they become
-#'   `NA` and are not drawn), `"squish"` moves them onto the nearest limit,
-#'   `"keep"` draws them where they fall, clipped by the panel. A function
-#'   `function(x, range)` such as [scales::oob_squish_any()] also works. `NULL`
-#'   (default) is `"keep"` on a position axis. Infinite values are never out
-#'   of bounds: `x = Inf` sits on the panel edge.
+#'   `NA` and are not drawn, with a "Removed n rows" warning), `"squish"`
+#'   moves them onto the nearest limit, `"keep"` draws them where they fall,
+#'   clipped by the panel. A function `function(x, range)` such as
+#'   [scales::oob_squish_any()] also works. `NULL` (default) is `"censor"` on
+#'   a position axis, as in ggplot2: a row outside the limits is removed
+#'   before the layer's statistic (a boxplot or a smooth summarises the rows
+#'   inside them), a line breaks there, and a bar that its stat or a stack
+#'   carries past the limits, or whose baseline is outside them, is left
+#'   out. To zoom without removing anything use
+#'   `coord_cartesian(xlim =, ylim =)`. Infinite values are never out of
+#'   bounds: `x = Inf` sits on the panel edge.
 #' @param drop For discrete scales, drop factor levels that do not occur in
 #'   the data (default `TRUE`, as in ggplot2). `limits` overrides it.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
@@ -581,36 +587,38 @@ scale_y_reverse <- function(plot, ...) {
   rlang::arg_match0(oob, c("censor", "squish", "keep"), "oob", call)
 }
 
-# Logical per row of `data`: does a position scale with `oob` set (to
-# "censor" or a function) map one of `layer`'s continuous position channels
-# outside its numeric limits to NA? Such rows are removed before the stat and
-# counted into the "Removed n rows" warning, as for missing positions (see
-# `.missing_position_rows()`); only the marks that draw one element per row
-# drop them (a path keeps its gap).
+# Logical per row of `data`: does a position scale's `oob` (censor by
+# default, as in ggplot2, VP-336) map one of `layer`'s continuous position
+# channels outside its numeric limits to NA (`.position_oob()`)? Such rows are
+# removed before the stat, as ggplot2 censors before it computes its stats,
+# and counted into the "Removed n rows" warning, as for missing positions
+# (see `.missing_position_rows()`). This is the one rule for every layer
+# whose stat reads its rows (a histogram's bins, a boxplot, a density, a
+# smooth: they summarise the rows inside the limits only, and a bin stat lays
+# its bins over them, VP-321) and for the marks that draw one element per row.
+# A path under the identity stat keeps the row instead, as a gap: its scale
+# maps it to NA (`.oob_wrap()`) and it is counted as not shown
+# (`.unshown_position_rows()`).
 #
 # A discrete position scale with explicit `limits` drops the rows whose value
 # is not one of them (a missing value included) the same way, whatever its
 # `oob`: they have no place on the axis, and removing them before the stat
 # keeps them out of the other scales' ranges too (VP-200; ggplot2 still
-# trains the other scales on them).
+# trains the other scales on them). Only on the marks that draw rows: a path
+# keeps such a row as a gap (`.discrete_gap_rows()`).
 .censored_position_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)
-  if (!n || !layer@mark %in% .NA_REMOVE_MARKS) {
+  draws_rows <- layer@mark %in% .NA_REMOVE_MARKS
+  if (!n || !(draws_rows || !identical(layer@stat, "identity"))) {
     return(out)
   }
-  out <- .outside_discrete_rows(spec, layer, data)
-  is_num <- function(v) is.numeric(v) || inherits(v, c("Date", "POSIXt"))
+  if (draws_rows) {
+    out <- .outside_discrete_rows(spec, layer, data)
+  }
   for (axis in names(.DIAG_POS_CHANNELS)) {
     sc <- .scale_for(spec, axis)
-    if (.has_discrete_limits(sc)) {
-      next
-    }
-    if (is.null(sc) || is.null(sc@oob) || identical(sc@oob, "keep")) {
-      next
-    }
-    dom <- sc@domain
-    if (length(dom) != 2L || !is_num(dom)) {
+    if (is.null(sc) || .has_discrete_limits(sc)) {
       next
     }
     chans <- intersect(.DIAG_POS_CHANNELS[[axis]], names(layer@encoding))
@@ -620,12 +628,46 @@ scale_y_reverse <- function(plot, ...) {
         next
       }
       v <- rlang::eval_tidy(ch@expr, data = data)
-      if (length(v) == n && is_num(v)) {
-        out <- out | .diag_oob(sc, as.numeric(v), as.numeric(dom))$gone
+      if (length(v) == n && .is_continuous_position(v)) {
+        out <- out | .position_oob(sc, v)$gone
       }
     }
   }
   out
+}
+
+# Per value of `v` (a continuous position on the axis of scale `sc`): `out`,
+# outside the scale's numeric limits, and what its `oob` handler
+# (`.pos_oob_fun()`, censor by default as in ggplot2, VP-336) makes of it:
+# `gone` (censored to `NA`) or `shown` (moved onto a limit). Compared in the
+# space the stats compute in (`.stat_limits()`), where an `NA` end of the
+# limits is open on its own side of the transformed axis, as ggplot2 fills
+# it (VP-335): on a reversed axis `limits = c(40, NA)` bounds only the values
+# above 40. A value the transform cannot map is not out of bounds (it is
+# reported as such). All `FALSE` when the scale has no numeric limits.
+.position_oob <- function(sc, v) {
+  none <- rep(FALSE, length(v))
+  tr <- .scale_stat_trans(sc)
+  lims <- .stat_limits(sc, tr)
+  if (is.null(lims)) {
+    return(list(out = none, shown = none, gone = none))
+  }
+  lims[is.na(lims)] <- c(-Inf, Inf)[is.na(lims)]
+  rng <- sort(lims)
+  tv <- as.numeric(v)
+  if (!is.null(tr)) {
+    tv <- suppressWarnings(tr$transform(tv))
+  }
+  out <- is.finite(tv) & (tv < rng[1] | tv > rng[2])
+  if (!any(out)) {
+    return(list(out = out, shown = none, gone = none))
+  }
+  ov <- suppressWarnings(as.numeric(.pos_oob_fun(sc)(tv, range = rng)))
+  list(
+    out = out,
+    shown = out & is.finite(ov) & ov >= rng[1] & ov <= rng[2],
+    gone = out & !is.finite(ov)
+  )
 }
 
 # Logical per row of `data`: is a position of `layer` on a discrete axis
@@ -775,10 +817,10 @@ scale_y_reverse <- function(plot, ...) {
 # (a path's censored gap)? These rows stay in the data, so the drawing is
 # unchanged, but they count into the "Removed n rows" warning, as
 # `spec_diagnose()` counts them (`.layer_drop_reasons()`, whose tests this
-# repeats) (VP-179). A row outside the limits under the default `oob` (or
-# "keep") is drawn where it falls and the panel clips it; the limits are
-# expanded, so it often still shows, and it does not warn, as in ggplot2's
-# `oob_keep`. Under the identity stat only on the marks that draw rows
+# repeats) (VP-179). A row outside the limits under `oob = "keep"` is drawn
+# where it falls and the panel clips it; the limits are expanded, so it
+# often still shows, and it does not warn, as in ggplot2's `oob_keep`.
+# Under the identity stat only on the marks that draw rows
 # (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`; layout and graph marks compute their
 # own positions). A stat layer (a histogram, density or smooth on a log axis)
 # counts its input rows the same way, as `spec_diagnose()` does (VP-186); the
@@ -804,8 +846,6 @@ scale_y_reverse <- function(plot, ...) {
     }
     is_time_scale <- sc@type %in% c("date", "datetime", "time")
     tr <- if (is_time_scale) NULL else .resolve_trans(sc)
-    dom <- sc@domain
-    has_lims <- length(dom) == 2L && is_num(dom)
     for (nm in chans) {
       ch <- layer@encoding[[nm]]
       if (isTRUE(ch@after)) {
@@ -820,9 +860,7 @@ scale_y_reverse <- function(plot, ...) {
         tv <- suppressWarnings(tr$transform(num))
         out <- out | (is.finite(num) & !is.finite(tv))
       }
-      if (has_lims) {
-        out <- out | .diag_oob(sc, num, as.numeric(dom))$gone
-      }
+      out <- out | .position_oob(sc, v)$gone
     }
   }
   out
@@ -1238,7 +1276,9 @@ scale_y_time <- function(
 #' spelling out a full `scale_*()`. `xlim()` / `ylim()` set the position range;
 #' `lims()` sets limits for any named aesthetic. They are shortcuts for
 #' `scale_*(limits = ...)`: like there, an explicit range sets the trained
-#' (view) window and marks outside it are clipped.
+#' (view) window, and values outside it are removed with a warning (the
+#' scale's default `oob`, as in ggplot2). Use `coord_cartesian(xlim =, ylim
+#' =)` to zoom instead.
 #'
 #' @param plot A [PlotSpec].
 #' @param ... For `xlim()`/`ylim()`, the limits: two numbers `xlim(0, 10)` (or a

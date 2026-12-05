@@ -111,11 +111,17 @@ the opposite edge, or \code{NULL} for none. Continuous Cartesian plots only (see
 
 \item{oob}{What to do with values outside \code{limits}, as in
 \code{\link[scales:oob_censor]{scales::oob_censor()}} and friends: \code{"censor"} drops them (they become
-\code{NA} and are not drawn), \code{"squish"} moves them onto the nearest limit,
-\code{"keep"} draws them where they fall, clipped by the panel. A function
-\verb{function(x, range)} such as \code{\link[scales:oob_squish_any]{scales::oob_squish_any()}} also works. \code{NULL}
-(default) is \code{"keep"} on a position axis. Infinite values are never out
-of bounds: \code{x = Inf} sits on the panel edge.}
+\code{NA} and are not drawn, with a "Removed n rows" warning), \code{"squish"}
+moves them onto the nearest limit, \code{"keep"} draws them where they fall,
+clipped by the panel. A function \verb{function(x, range)} such as
+\code{\link[scales:oob_squish_any]{scales::oob_squish_any()}} also works. \code{NULL} (default) is \code{"censor"} on
+a position axis, as in ggplot2: a row outside the limits is removed
+before the layer's statistic (a boxplot or a smooth summarises the rows
+inside them), a line breaks there, and a bar that its stat or a stack
+carries past the limits, or whose baseline is outside them, is left
+out. To zoom without removing anything use
+\code{coord_cartesian(xlim =, ylim =)}. Infinite values are never out of
+bounds: \code{x = Inf} sits on the panel edge.}
 
 \item{guide}{The axis guide: \code{\link[=guide_axis]{guide_axis()}} to stagger, rotate or thin the
 labels, \code{"none"} for no labels or ticks, or \code{NULL} (default) for the plain

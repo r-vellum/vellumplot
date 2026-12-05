@@ -2429,7 +2429,10 @@ mark_text_path <- function(
 #'   range / (`bins` - 1), aligned to 0, so there may be one bin more. The
 #'   range is each position scale's, as for [mark_histogram()]: every layer's
 #'   values on the axis, shared across fixed facets, or the scale's `limits`
-#'   (rows outside them are left out).
+#'   (rows outside them are left out). `mark_hex()` spreads its `bins`
+#'   columns over the same range, as ggplot2 sizes its hexes from it, but on
+#'   a lattice of its own (flat-top hexes, columns 1.5 circumradii apart), so
+#'   its cells differ from ggplot2's.
 #' @param bw For `mark_density()`, the smoothing bandwidth, as in ggplot2: a
 #'   positive number, or the name of a rule that picks it from each group's
 #'   values: `"nrd0"` (default, [stats::bw.nrd0()]), `"nrd"`, `"ucv"`,
@@ -3121,7 +3124,9 @@ mark_qq_line <- function(
 #'   tails run on past them.
 #' @param height Ridge height as a multiple of the row band (ridgeline; default
 #'   `1.4`, so adjacent ridges overlap slightly).
-#' @param binwidth Dot-plot bin width, or `NULL` to use ~1/30 of the data range.
+#' @param binwidth Dot-plot bin width, or `NULL` for a 30th of the position
+#'   scale's range, as in ggplot2: every layer's values on the axis (shared
+#'   across fixed facets) or the scale's `limits`.
 #' @param blend,sketch,data Standard layer arguments (see [mark_point()]).
 #' @param position Position adjustment; see [mark_point()]. A mark errors
 #'   on a position it does not support, naming the ones it does.

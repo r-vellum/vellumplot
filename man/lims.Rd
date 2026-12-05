@@ -28,7 +28,8 @@ Convenience wrappers that declare a scale carrying only its limits, instead of
 spelling out a full \verb{scale_*()}. \code{xlim()} / \code{ylim()} set the position range;
 \code{lims()} sets limits for any named aesthetic. They are shortcuts for
 \code{scale_*(limits = ...)}: like there, an explicit range sets the trained
-(view) window and marks outside it are clipped.
+(view) window, and values outside it are removed with a warning (the
+scale's default \code{oob}, as in ggplot2). Use \code{coord_cartesian(xlim =, ylim =)} to zoom instead.
 }
 \examples{
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6)

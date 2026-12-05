@@ -570,7 +570,10 @@ NULL
   list(x = .stat_axis_trans(spec, "x"), y = .stat_axis_trans(spec, "y"))
 }
 .stat_axis_trans <- function(spec, axis) {
-  sc <- .scale_for(spec, axis)
+  .scale_stat_trans(.scale_for(spec, axis))
+}
+# The same for one position scale `sc`.
+.scale_stat_trans <- function(sc) {
   if (is.null(sc) || sc@type %in% c("date", "datetime", "time", "discrete")) {
     return(NULL)
   }
@@ -589,9 +592,11 @@ NULL
 )
 
 # The stats that lay bins over the trained range of the panel's position
-# scales (`.stat_bin_ranges()`), as ggplot2's `stat_bin()` and
-# `stat_bin_2d()` do from `scale$dimension()`.
-.SCALE_RANGE_STATS <- c("bin", "bin2d")
+# scales (`.stat_bin_ranges()`), as ggplot2's `stat_bin()`, `stat_bin_2d()`,
+# `stat_bindot()` and `stat_bin_hex()` do from `scale$dimension()`: a
+# histogram's breaks, a dot plot's default bin width (VP-332), a hex
+# lattice's cell size (VP-333; the lattice itself is vellumplot's own).
+.SCALE_RANGE_STATS <- c("bin", "bin2d", "dotplot", "hexbin")
 
 # Per panel, the trained range of its x and y position scales in the space
 # the stats compute in (`.stat_trans()`), as `list(x =, y =)`, for the bin
@@ -610,14 +615,17 @@ NULL
 .stat_bin_ranges <- function(spec, inputs, fa = NULL, free = NULL) {
   np <- length(inputs)
   out <- rep(list(NULL), np)
+  # a marginal histogram bins over its panel's range too (VP-334)
+  marg <- .marginal_bins(spec)
   binned <- vapply(
     inputs,
     function(inp) {
-      any(vapply(
-        inp,
-        function(x) x$L$stat %in% .SCALE_RANGE_STATS,
-        logical(1)
-      ))
+      marg ||
+        any(vapply(
+          inp,
+          function(x) x$L$stat %in% .SCALE_RANGE_STATS,
+          logical(1)
+        ))
     },
     logical(1)
   )
@@ -717,7 +725,7 @@ NULL
 # transformed axis and the second towards its high end, filled from the
 # trained range by position (`.stat_scale_range()`). On a reversed axis
 # `limits = c(40, NA)` is open below 40 in data units, so the bins cover the
-# data up to 40 and only rows above 40 are outside (`.bin_censored_rows()`).
+# data up to 40 and only rows above 40 are outside (`.censored_position_rows()`).
 .stat_limits <- function(sc, tr) {
   dom <- if (!is.null(sc)) sc@domain
   if (length(dom) != 2L || !.is_continuous_position(dom)) {
@@ -748,60 +756,6 @@ NULL
     if (length(v) == nrow(cd) && .is_continuous_position(v)) as.numeric(v)
   })
   unlist(out, use.names = FALSE)
-}
-
-# Logical per row of `data`: does a bin stat layer (`.SCALE_RANGE_STATS`)
-# have a binned position (`x`, `y`) outside its scale's numeric limits
-# (`.stat_limits()`, compared in the stat's space) that the scale's `oob`
-# removes? ggplot2 censors such a row before the stat by
-# default, so it is removed then here too, under the default `oob` as under
-# `"censor"`, and counts into the "Removed n rows" warning as a value outside
-# the scale range (VP-321). `oob = "keep"` keeps the row, which then falls
-# outside the bins laid over the limits; `"squish"` moves it onto them
-# (`.stat_range_oob()`).
-.bin_censored_rows <- function(spec, layer, data) {
-  n <- nrow(data)
-  out <- rep(FALSE, n)
-  if (!n || !layer@stat %in% .SCALE_RANGE_STATS) {
-    return(out)
-  }
-  trans <- .stat_trans(spec)
-  for (axis in c("x", "y")) {
-    sc <- .scale_for(spec, axis)
-    ch <- layer@encoding[[axis]]
-    if (is.null(sc) || is.null(ch) || isTRUE(ch@after)) {
-      next
-    }
-    tr <- trans[[axis]]
-    lims <- .stat_limits(sc, tr)
-    if (is.null(lims)) {
-      next
-    }
-    # the limits in the stat's space, an open end unbounded on its side
-    lims[is.na(lims)] <- c(-Inf, Inf)[is.na(lims)]
-    rng <- sort(lims)
-    v <- rlang::eval_tidy(ch@expr, data = data)
-    if (length(v) != n || !.is_continuous_position(v)) {
-      next
-    }
-    tv <- as.numeric(v)
-    if (!is.null(tr)) {
-      tv <- suppressWarnings(tr$transform(tv))
-    }
-    outside <- is.finite(tv) & (tv < rng[1] | tv > rng[2])
-    if (!any(outside)) {
-      next
-    }
-    oob <- .oob_fun(sc)
-    gone <- if (is.null(oob)) {
-      outside
-    } else {
-      ov <- suppressWarnings(as.numeric(oob(tv, range = rng)))
-      outside & !is.finite(ov)
-    }
-    out <- out | gone
-  }
-  out
 }
 
 # `L` with the position inputs of `stat` mapped into the transformed space of
@@ -2017,7 +1971,7 @@ NULL
 # The values `v` of a bin stat's binned axis held to the scale range `rng`
 # (`.stat_bin_ranges()`) by the scale's `oob` handler, when it is one that
 # moves values (`oob = "squish"`): ggplot2 applies it before the stat. The
-# handlers that remove values did so before the stat (`.bin_censored_rows()`).
+# handlers that remove values did so before the stat (`.censored_position_rows()`).
 .stat_range_oob <- function(v, rng) {
   oob <- attr(rng, "oob")
   if (is.null(oob)) {
@@ -2589,7 +2543,8 @@ NULL
 }
 
 # Hexagonal 2-D binning (flat-top). Bins (x, y) into a hex lattice with ~`bins`
-# columns across x; returns one row per occupied hex with its data-space centre,
+# columns across the panel's x scale range (`L$stat_range`, else the data's);
+# returns one row per occupied hex with its data-space centre,
 # count, and circumradius `width` (in x-data units) used to size the hexagon.
 # Binning is done in an isotropic space (y scaled to the x range) so hexes are
 # regular there; they render geometrically exact under coord_fixed(). On a
@@ -2602,8 +2557,8 @@ NULL
 # then each group is counted on it, so groups share hex centres and every hex
 # row carries its own group's colour.
 .stat_hexbin <- function(L) {
-  x0 <- as.numeric(L$values$x)
-  y0 <- as.numeric(L$values$y)
+  x0 <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
+  y0 <- .stat_range_oob(as.numeric(L$values$y), L$stat_range$y)
   xy <- .finite_xy(x0, y0)
   if (!length(xy$x)) {
     if (.all_rows_nonfinite(L, "hexbin")) {
@@ -2614,8 +2569,10 @@ NULL
     ))
   }
   bins <- L$stat_params$bins %||% 30L
-  xr <- .pad_degenerate_range(range(xy$x))
-  yr <- .pad_degenerate_range(range(xy$y))
+  # the lattice spans the panel's scale range (VP-333), as ggplot2 sizes its
+  # cells from `scale$dimension()`
+  xr <- .pad_degenerate_range(L$stat_range$x %||% range(xy$x))
+  yr <- .pad_degenerate_range(L$stat_range$y %||% range(xy$y))
   r <- diff(xr) / (bins * 1.5) # circumradius in x-units (flat-top columns at 1.5r)
   asp <- diff(xr) / diff(yr)
   w <- .stat_weights(L)
@@ -3482,7 +3439,7 @@ NULL
 # within its bin. Returns one row per observation with x = bin centre and
 # y = stack height (0.5, 1.5, ...), for the point emitter.
 .stat_dotplot <- function(L) {
-  x0 <- as.numeric(L$values$x)
+  x0 <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
   # Each dot is one observation, so it keeps its input row (`.rows`): colour and
   # the other carried aesthetics follow their own row through the sort, instead
   # of being recycled in input order over the sorted dots.
@@ -3502,7 +3459,9 @@ NULL
       "{.fn mark_dotplot} needs at least one finite value."
     ))
   }
-  span <- diff(range(x))
+  # the default bin width is a 30th of the panel's scale range, as ggplot2's
+  # (VP-332): a second layer or the limits widen it
+  span <- diff(L$stat_range$x %||% range(x))
   bw <- L$stat_params$binwidth %||% (if (span > 0) span / 30 else 1)
   if (!is.finite(bw) || bw <= 0) {
     bw <- 1

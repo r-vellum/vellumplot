@@ -178,16 +178,14 @@ test_that("oob censors, squishes or keeps out-of-limits positions", {
   expect_equal(map_x("squish")(c(1, 5, 10)), c(2, 5, 8))
   expect_equal(map_x("keep")(c(1, 5, 10)), c(1, 5, 10))
   expect_equal(map_x(scales::oob_squish)(c(1, 5, 10)), c(2, 5, 8))
-  # the default keeps them (drawn, clipped by the panel)
-  expect_equal(
-    panels(base |> scale_x_continuous(limits = c(2, 8)))$scales$x$map(1),
-    1
-  )
+  # the default censors them, as ggplot2 (VP-336)
+  expect_equal(map_x(NULL)(c(1, 5, 10)), c(NA, 5, NA))
   # Inf is never out of bounds: it still goes to the edge
-  expect_equal(
-    map_x("censor")(Inf),
-    max(panels(base |> scale_x_continuous(limits = c(2, 8)))$scales$x$domain)
-  )
+  dom <- suppressWarnings(
+    panels(base |> scale_x_continuous(limits = c(2, 8)))
+  )$scales$x$domain
+  expect_equal(map_x("censor")(Inf), max(dom))
+  expect_equal(map_x(NULL)(Inf), max(dom))
   expect_error(scale_x_continuous(base, oob = "clip"), "oob")
   censored <- base |> scale_x_continuous(limits = c(2, 8), oob = "censor")
   expect_warning(

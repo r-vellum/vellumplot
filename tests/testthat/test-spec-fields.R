@@ -154,7 +154,7 @@ test_that("the report counts rows not shown per layer, and why", {
   )
   p <- vplot(df) |>
     mark_point(x = x, y = y) |>
-    scale_y_continuous(trans = "log10", limits = c(1, 50)) |>
+    scale_y_continuous(trans = "log10", limits = c(1, 50), oob = "keep") |>
     mark_line(x = x, y = x)
   d <- suppressWarnings(spec_diagnose(p))
   expect_true(d$ok) # rows not shown are a warning, not a failure
@@ -162,9 +162,9 @@ test_that("the report counts rows not shown per layer, and why", {
   expect_identical(r$layer, 1:2)
   expect_identical(r$mark, c("point", "line"))
   # layer 1: row 4 has no x; row 1 is <= 0 on the log axis -- each row
-  # counted once, under its first reason. Row 5 is above the limits but the
-  # default oob keeps it (drawn, clipped by the panel): `oob`, not dropped
-  # (VP-185)
+  # counted once, under its first reason. Row 5 is above the limits but
+  # `oob = "keep"` keeps it (drawn, clipped by the panel): `oob`, not dropped
+  # (VP-185); the default censors it (VP-336)
   expect_identical(r$missing, c(1L, 1L))
   expect_identical(r$transform, c(1L, 0L))
   expect_identical(r$limits, c(0L, 0L))
@@ -175,12 +175,25 @@ test_that("the report counts rows not shown per layer, and why", {
   expect_match(w[1], "Layer 1 (point): 1 of 6 rows", fixed = TRUE)
   expect_match(w[1], "clipped by the panel", fixed = TRUE)
   expect_match(w[2], "Layer 1 (point): 2 of 6 rows", fixed = TRUE)
+  dflt <- suppressWarnings(spec_diagnose(
+    vplot(df) |>
+      mark_point(x = x, y = y) |>
+      scale_y_continuous(trans = "log10", limits = c(1, 50))
+  ))$report
+  expect_identical(c(dflt$limits, dflt$dropped, dflt$oob), c(1L, 3L, 0L))
 })
 
 test_that("partial limits bound only the end they name; coord limits zoom", {
   df <- data.frame(x = c(-5, 1, 2, 30), y = 1:4)
-  part <- spec_diagnose(vplot(df) |> mark_point(x = x, y = y) |> xlim(0, NA))
+  part <- spec_diagnose(
+    vplot(df) |>
+      mark_point(x = x, y = y) |>
+      scale_x_continuous(limits = c(0, NA), oob = "keep")
+  )
   expect_identical(part$report$oob, 1L)
+  # xlim() censors by default (VP-336)
+  part <- spec_diagnose(vplot(df) |> mark_point(x = x, y = y) |> xlim(0, NA))
+  expect_identical(part$report$limits, 1L)
   part <- spec_diagnose(
     vplot(df) |>
       mark_point(x = x, y = y) |>
@@ -300,14 +313,20 @@ test_that("values outside colour / size limits are counted as oob, not dropped",
 test_that("limits counts follow each scale's oob handler", {
   df <- data.frame(x = 1:6, y = 1:6, v = c(0, 50, 100, 150, 200, 300))
   rep_for <- function(p) suppressWarnings(spec_diagnose(p))$report
-  # a position: censored -> not shown; kept (the default, drawn and clipped
-  # by the panel) or squished -> drawn (VP-185)
+  # a position: censored (the default, VP-336) -> not shown; kept (drawn and
+  # clipped by the panel) or squished -> drawn (VP-185)
   keep <- rep_for(
+    vplot(df) |>
+      mark_point(x = v, y = y) |>
+      scale_x_continuous(limits = c(50, 250), oob = "keep")
+  )
+  expect_identical(c(keep$limits, keep$oob), c(0L, 2L))
+  dflt <- rep_for(
     vplot(df) |>
       mark_point(x = v, y = y) |>
       scale_x_continuous(limits = c(50, 250))
   )
-  expect_identical(c(keep$limits, keep$oob), c(0L, 2L))
+  expect_identical(c(dflt$limits, dflt$oob), c(2L, 0L))
   cen <- rep_for(
     vplot(df) |>
       mark_point(x = v, y = y) |>

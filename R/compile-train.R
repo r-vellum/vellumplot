@@ -929,7 +929,10 @@ NULL
 ) {
   is_time <- inherits(raw, c("Date", "POSIXct")) ||
     (!is.null(scalespec) && scalespec@type %in% c("date", "datetime", "time"))
-  user_lim <- lim %||% (if (!is.null(scalespec)) scalespec@domain else NULL)
+  # `lim` is the coord's zoom (`coord_cartesian(xlim =)`): it sets the window
+  # but censors nothing. Only the scale's own limits pass through its `oob`.
+  scale_lim <- if (!is.null(scalespec)) scalespec@domain else NULL
+  user_lim <- lim %||% scale_lim
   tr <- if (is_time) NULL else .resolve_trans(scalespec)
 
   # The data range. Explicit user limits are taken verbatim (so a descending
@@ -942,15 +945,7 @@ NULL
   # pay for a filtered pass to exclude the values it can't map (ggplot2 does the
   # same -- the mark is still drawn, clipped; only the trained range excludes them).
   rng <- if (!is.null(user_lim)) {
-    ul <- as.numeric(user_lim)
-    # Partial limits (`ylim(0, NA)` / `scale_*(limits = c(NA, hi))`) pin the
-    # supplied end and train the NA end from the data, rather than collapsing the
-    # whole axis. Only the NA endpoint(s) are filled from the data range.
-    if (anyNA(ul)) {
-      data_r <- suppressWarnings(range(as.numeric(raw), finite = TRUE))
-      ul[is.na(ul)] <- data_r[is.na(ul)]
-    }
-    ul
+    .fill_limits(user_lim, raw, tr)
   } else if (is_time) {
     suppressWarnings(range(as.numeric(raw), finite = TRUE))
   } else {
@@ -984,6 +979,15 @@ NULL
     rng <- .placeholder_range(rng, tr)
   }
 
+  # The range the scale's `oob` acts on: its own limits, filled like `rng`.
+  oob_rng <- if (is.null(scale_lim)) {
+    NULL
+  } else if (is.null(lim)) {
+    rng
+  } else {
+    .fill_limits(scale_lim, raw, tr)
+  }
+
   user_breaks <- if (!is.null(scalespec)) scalespec@breaks else NULL
   user_labels <- if (!is.null(scalespec)) scalespec@labels else NULL
   sec_spec <- if (!is.null(scalespec)) scalespec@sec_axis else NULL
@@ -995,7 +999,7 @@ NULL
     dbreaks <- if (!is.null(scalespec)) scalespec@date_breaks else NULL
     dlabels <- if (!is.null(scalespec)) scalespec@date_labels else NULL
     is_classed <- inherits(raw, c("Date", "POSIXct"))
-    tfun <- .oob_wrap(function(v) as.numeric(v), scalespec, user_lim, rng)
+    tfun <- .oob_wrap(function(v) as.numeric(v), scalespec, oob_rng)
     domain <- .expand_domain(rng, scalespec)
     # Breaks span the trained range `rng` (which honours explicit limits), not
     # the raw data: a month of data under 2019-2022 limits gets yearly ticks,
@@ -1057,8 +1061,7 @@ NULL
     tfun <- .oob_wrap(
       function(v) suppressWarnings(tr$transform(as.numeric(v))),
       scalespec,
-      user_lim,
-      rng
+      oob_rng
     )
     # An unmappable range (all-zero data on a log axis) aborts below, without
     # base R's "NaNs produced" beside the error (VP-196).
@@ -2884,14 +2887,56 @@ NULL
   )
 }
 
-# Wrap a position scale's data -> native map with its `oob` handler, applied
-# in data space against the user's limits. Without limits nothing is out of
-# bounds, and without `oob` an axis keeps its default: values past the limits
-# are drawn where they fall and clipped by the panel (oob_keep).
-.oob_wrap <- function(map, scalespec, user_lim, rng) {
+# Explicit continuous position limits `lim` in data units, an `NA` end
+# (`ylim(0, NA)`, `scale_*(limits = c(NA, hi))`) filled from the data `raw`.
+# As in ggplot2 the fill happens in the transformed space of `tr`
+# (`.resolve_trans()`; NULL for a time axis): the first end takes the low end
+# of the transformed data range, the second its high end. So on a reversed
+# axis `limits = c(40, NA)` reaches down to the smallest value, not up to the
+# largest (VP-335). Partial limits on a reversed axis come back in increasing
+# order, so the axis is drawn reversed, as ggplot2 draws it. Given limits are
+# taken verbatim (a descending `c(hi, lo)` reverses the axis).
+.fill_limits <- function(lim, raw, tr) {
+  ul <- as.numeric(lim)
+  if (!anyNA(ul)) {
+    return(ul)
+  }
+  flip <- isTRUE(tr$flip)
+  if (flip) {
+    fwd <- inv <- function(x) -x
+  } else if (is.function(tr$transform) && is.function(tr$inverse)) {
+    fwd <- tr$transform
+    inv <- tr$inverse
+  } else {
+    fwd <- inv <- identity
+  }
+  tv <- suppressWarnings(fwd(as.numeric(raw)))
+  tr_r <- suppressWarnings(range(tv, finite = TRUE))
+  tl <- suppressWarnings(fwd(ul))
+  tl[is.na(ul)] <- tr_r[is.na(ul)]
+  out <- ul
+  out[is.na(ul)] <- suppressWarnings(inv(tl[is.na(ul)]))
+  if (flip) sort(out) else out
+}
+
+# A position scale's `oob` handler (`.oob_fun()`). Without one it censors, as
+# in ggplot2: a value outside the limits becomes `NA` and is not drawn
+# (VP-336).
+.pos_oob_fun <- function(scalespec) {
+  .oob_fun(scalespec) %||% scales::oob_censor
+}
+
+# Wrap a position scale's data -> native map with its `oob` handler
+# (`.pos_oob_fun()`, censor by default), applied in data space against the
+# scale's limits `rng` (filled, `.fill_limits()`). Without limits nothing is
+# out of bounds.
+.oob_wrap <- function(map, scalespec, rng) {
   force(map)
-  oob <- .oob_fun(scalespec)
-  if (is.null(oob) || is.null(user_lim)) {
+  if (is.null(rng)) {
+    return(map)
+  }
+  oob <- .pos_oob_fun(scalespec)
+  if (identical(oob, scales::oob_keep)) {
     return(map)
   }
   lims <- sort(as.numeric(rng))
