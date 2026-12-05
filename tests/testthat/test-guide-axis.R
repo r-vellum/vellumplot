@@ -524,12 +524,19 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
   d40 <- data.frame(k = factor(lv, lv), v = 1:40)
   keep <- layout_of(vplot(d40) |> mark_bar(x = k, y = v))$x_keep
   expect_true(any(keep) && !all(keep))
-  # labels that only touch are all kept, without a mask
-  big <- vplot(mtcars) |>
+  # big labels with room to spare are all kept, without a mask
+  big <- vplot(mtcars, height = 6) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>
     theme_gray(base_size = 24)
   expect_null(layout_of(big)$y_keep)
+  # ones that touch thin (VP-273)
+  touch <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl) |>
+    theme_gray(base_size = 30)
+  keep <- layout_of(touch)$y_keep
+  expect_true(any(keep) && !all(keep))
   # a lone label is never dropped, however narrow its panel
   d <- data.frame(q = paste0("2019-Q", 1:12), g = 1:12, v = 1:12)
   one <- vplot(d, width = 6, height = 3) |>

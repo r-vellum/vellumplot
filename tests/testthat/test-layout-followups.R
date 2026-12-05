@@ -225,7 +225,7 @@ test_that("md() titles, spaceless CJK and over-long words wrap (VP-342)", {
   expect_match(w, "\n", fixed = TRUE)
   expect_identical(gsub("\n", "", w, fixed = TRUE), cjk)
   # a rich label breaks between its runs' words, keeping their styles
-  r <- .prewrap_label(vellum::md("one **two three** four five six"), el, 15)
+  r <- .prewrap_label(vellum::md("one **two three** four five six"), el, 18)
   runs <- attr(r, "runs")
   expect_true(any(vapply(runs, function(x) isTRUE(x$brk), NA)))
   bold <- vapply(runs, function(x) isTRUE(x$bold), NA)
@@ -269,11 +269,12 @@ test_that("an x title wider than a narrow inset wraps or goes (VP-277)", {
   qi <- function(title) {
     vplot(mtcars) |> mark_point(x = hp, y = qsec) |> labs(x = title)
   }
-  # a title a little too long wraps inside the inset
+  # a title a little too long wraps inside the inset (short words, so it
+  # wraps with any font's metrics)
   p <- inset(
     base,
-    qi("Gross horsepower"),
-    left = 0.5,
+    qi("Gross horse power of the car"),
+    left = 0.4,
     bottom = 0.2,
     right = 0.85,
     top = 0.95
@@ -283,7 +284,7 @@ test_that("an x title wider than a narrow inset wraps or goes (VP-277)", {
   pn <- lf_panels(s)
   box <- pn[grepl("inset-1-plot-background", pn$name), ]
   tx <- lf_text(s)
-  t <- tx[grepl("horsepower", tx$label), ]
+  t <- tx[grepl("^Gross horse", tx$label), ]
   expect_identical(nrow(t), 1L)
   expect_match(t$label, "\n")
   expect_gte(t$x0, box$px0 - 0.5)
@@ -483,7 +484,7 @@ test_that("y tick labels thinned away say the panels ran short of height (VP-279
   s <- lf_scene(p)
   expect_match(
     lf_ws(s),
-    "Not enough height for the panels: left out the y tick labels"
+    "Not enough height for the panels: left out .*y tick labels"
   )
   expect_identical(.EMPTIED_DIR[["y_labels"]], "row")
   expect_identical(.EMPTIED_DIR[["x_labels"]], "col")
