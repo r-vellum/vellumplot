@@ -94,8 +94,9 @@ test_that("an aspect-locked inset keeps the rows its box has room for", {
   # it shrinks to its shape (VP-120), placed with the rows it kept on its
   # whole box: its title stays. Its panel, locked to a thin strip, gives up
   # the y-axis title to keep `.PANEL_MIN_MM` down (the solve reads the
-  # aspect lock, VP-287), unless (with other fonts) it has that room
-  # already: it is never left smaller without a word
+  # aspect lock, VP-287), or, where that would hardly grow it (with other
+  # fonts' metrics), says it has almost no room (VP-346); it is never left
+  # smaller without a word
   w <- character()
   sc <- withCallingHandlers(
     vellum::as_vellum_scene(ins),
@@ -108,7 +109,11 @@ test_that("an aspect-locked inset keeps the rows its box has room for", {
   p1 <- pan[grepl("inset-1-panel-1-1$", pan$name), ]
   side_mm <- min(p1$px1 - p1$px0, p1$py1 - p1$py0) * 25.4 / 96
   if (side_mm < 5) {
-    expect_match(w, "left out the inset y-axis title", all = FALSE)
+    expect_match(
+      w,
+      "left out the inset y-axis title|almost no room",
+      all = FALSE
+    )
   }
   expect_true(grepl("Wide map", vellum::scene_svg(sc), fixed = TRUE))
 })
