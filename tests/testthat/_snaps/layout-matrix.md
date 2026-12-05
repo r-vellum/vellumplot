@@ -28,18 +28,21 @@
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels, cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
+      i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8}
           cell-1-panel-1-2 {layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16}
           cell-1-panel-2-1 {layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
+          cell-1-axis-y-2
+          cell-1-axis-y-5
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
+          cell-1-axis-title-y
           cell-1-axis-title-x
           cell-1-inset-1
             cell-1-inset-1-plot
@@ -52,9 +55,12 @@
           cell-2-panel-1-1 {layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33}
           cell-2-panel-1-2 {layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41}
           cell-2-panel-2-1 {layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
+          cell-2-axis-y-2
+          cell-2-axis-y-5
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
+          cell-2-axis-title-y
           cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -63,6 +69,7 @@
       text cell-1-strip-1-1: a
       text cell-1-strip-1-2: b
       text cell-1-strip-2-1: c
+      text cell-1-axis-title-y: y
       text cell-1-axis-title-x: x
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -70,6 +77,7 @@
       text cell-2-strip-1-1: a
       text cell-2-strip-1-2: b
       text cell-2-strip-2-1: c
+      text cell-2-axis-title-y: y
       text cell-2-axis-title-x: x
       key cell-1:p1-1:l1 (8)
       key cell-1:p1-2:l1 (8)
@@ -122,23 +130,24 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
-      warning: Not enough height for the panels: left out the cell secondary x axes and cell x tick labels.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough width for the panels: left out the cell secondary x tick labels and cell x tick labels.
+      i Make the plot (or its composition cell) wider to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
           cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
           cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
-          cell-1-axis-y-2
-          cell-1-axis-y-5
-          cell-1-axis-y2-2
-          cell-1-axis-y2-5
+          cell-1-axis-y-4
+          cell-1-axis-y-7
+          cell-1-axis-y2-4
+          cell-1-axis-y2-7
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-x2
           cell-1-legend
       cell-2-plot
         cell-2-plot-background
@@ -159,6 +168,7 @@
       text cell-1-strip-2-1: 5
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-x2: twice
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
@@ -225,7 +235,7 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=wrap legend=right sec=none coord=polar marginal=none inset=none xlab=long page=normal titles=none interact=selection anim=none
-      warning: Not enough room for the panels: left out the mark plot angle labels.
+      warning: Not enough room for the panels: left out the mark plot angle and radius labels.
       i Make the plot drawn as a mark larger (its `width` / `height`) to keep them.
       plot
         plot-background
@@ -247,9 +257,6 @@
           axis-title-y
           axis-title-x
       pan: panel-1-1
-      text mark-1-panel-1-1: 15 | 20 | 25 | 30
-      text mark-1-panel-1-2: 15 | 20 | 25 | 30
-      text mark-1-panel-2-1: 15 | 20 | 25 | 30
       text mark-1-strip-1-1: 3
       text mark-1-strip-1-2: 4
       text mark-1-strip-2-1: 5
@@ -626,9 +633,9 @@
             cell-2-legend
       text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
       text cell-1-legend: cyl_f | 4 | 6 | 8
-      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
-      text cell-2-panel-1-2: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
-      text cell-2-panel-2-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
+      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 22.5
+      text cell-2-panel-1-2: 100 | 150 | 200 | 250 | 300 | 15.0 | 22.5
+      text cell-2-panel-2-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 22.5
       text cell-2-strip-1-1: 3
       text cell-2-strip-1-2: 4
       text cell-2-strip-2-1: 5
@@ -1124,9 +1131,8 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=collect sec=none coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough width for the panels: left out the cell y-axis titles and cell y tick labels.
-      ! The panels still have almost no room.
-      i Make the plot (or its composition cell) wider to keep them.
+      warning: Not enough width for the panels: they have almost no room.
+      i Their aspect ratio keeps them small; leaving rows out would hardly grow them. Make the plot (or its composition cell) wider to give them room.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -1141,11 +1147,14 @@
           cell-2-panel-1-1 {layer-1-sf-g4}
           cell-2-panel-1-2 {layer-1-sf-g5}
           cell-2-panel-2-1 {layer-1-sf-g6}
+          cell-2-axis-y-2
+          cell-2-axis-y-5
           cell-2-axis-x-3
           cell-2-axis-x-5
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
+          cell-2-axis-title-y
           cell-2-axis-title-x
       legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
@@ -1158,6 +1167,7 @@
       text cell-2-strip-1-1: a
       text cell-2-strip-1-2: b
       text cell-2-strip-2-1: c
+      text cell-2-axis-title-y: y
       text cell-2-axis-title-x: x
       text legend: grp | a | b | c
       model cell-1-plot-background (no meta)
@@ -1261,11 +1271,11 @@
         cell-4-panel-area
           cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
       comp-2-legend
-      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 30
       text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
       text comp-1-legend: cyl_f | 4 | 6 | 8
       text cell-3-panel-1-1: 100 | 200 | 300 | 400 | 3.0 | 3.5 | 4.0 | 4.5
-      text cell-4-panel-1-1: 15.0 | 17.5 | 20.0 | 22.5 | 100 | 150 | 200 | 250 | 300
+      text cell-4-panel-1-1: 15.0 | 17.5 | 20.0 | 22.5 | 100 | 200 | 300
       text comp-2-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 (no meta)
