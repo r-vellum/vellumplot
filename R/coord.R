@@ -87,7 +87,14 @@ CoordSpec <- S7::new_class(
 # page) pull in, and the rim with them, so they keep inside the panel and
 # clear of the rim (`.polar_rim()`, VP-288); without either, or when they
 # fit, the rim stays at 0.8.
-.polar_ctx <- function(co, x_sc, y_sc, rt = NULL, panel_mm = NULL) {
+.polar_ctx <- function(
+  co,
+  x_sc,
+  y_sc,
+  rt = NULL,
+  panel_mm = NULL,
+  room = NULL
+) {
   theta_aes <- co@theta
   tsc <- if (theta_aes == "x") x_sc else y_sc
   rsc <- if (theta_aes == "x") y_sc else x_sc
@@ -115,7 +122,8 @@ CoordSpec <- S7::new_class(
     theta_map,
     panel_mm,
     rsc,
-    if (!is.null(rt)) rt[[paste0("axis.text.", r_aes)]]
+    if (!is.null(rt)) rt[[paste0("axis.text.", r_aes)]],
+    room
   )
   rmax <- rim$rmax
   rmin <- (co@rmin %||% 0) * rmax
@@ -129,6 +137,13 @@ CoordSpec <- S7::new_class(
     rmax = rmax,
     rlab = rim$rlab,
     rim_drop = rim$drop,
+    # the panel's half-width (mm), NA when unknown: the radius labels thin
+    # on it (VP-344)
+    half_mm = if (!is.null(panel_mm) && all(is.finite(panel_mm))) {
+      min(panel_mm) / 2
+    } else {
+      NA_real_
+    },
     theta_sc = tsc,
     r_sc = rsc,
     ang_frac = ang_frac,
@@ -154,14 +169,18 @@ CoordSpec <- S7::new_class(
 # rim less than `.POLAR_MIN_RIM` of the panel: the labels do not fit, and
 # the plot leaves them out (`.plan_solve()`). The radius labels (scale
 # `rsc`, element `rel`) run up the top spoke to the rim: the rim also keeps
-# the outermost of them inside the panel.
+# the outermost of them inside the panel. `room` (mm, `c(l, r, b, t)`) is
+# the room beside a lone aspect-locked panel inside its track: a label may
+# reach that far past the panel's edge before the labels pull in, so a
+# panel with room around it keeps its rim at 0.8 (VP-345).
 .polar_rim <- function(
   tsc,
   el,
   theta_map,
   panel_mm,
   rsc = NULL,
-  rel = NULL
+  rel = NULL,
+  room = NULL
 ) {
   out <- list(rmax = 0.8, rlab = 0.92, drop = FALSE)
   if (is.null(panel_mm) || !all(is.finite(panel_mm))) {
@@ -205,11 +224,15 @@ CoordSpec <- S7::new_class(
   }
   cx <- abs(cos(ang))
   cy <- abs(sin(ang))
+  # (the room past the panel's edge on the side each label faces)
+  rm <- if (length(room) == 4L && all(is.finite(room))) room else rep(0, 4)
+  rx <- ifelse(cos(ang) >= 0, rm[2], rm[1])
+  ry <- ifelse(sin(ang) >= 0, rm[4], rm[3])
   # the furthest out (panel-native) each label's centre may sit and keep
-  # inside the panel
+  # inside the panel and the room beside it
   lim <- pmin(
-    ifelse(cx > 1e-9, (half - w) / (half * cx), Inf),
-    ifelse(cy > 1e-9, (half - h) / (half * cy), Inf)
+    ifelse(cx > 1e-9, (half + rx - w) / (half * cx), Inf),
+    ifelse(cy > 1e-9, (half + ry - h) / (half * cy), Inf)
   )
   if (all(lim >= out$rlab - 1e-9)) {
     out$rmax <- min(out$rmax, r_cap)

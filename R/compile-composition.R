@@ -395,7 +395,7 @@ NULL
       lay <- plans[[i]]$lay
       cm[lay$panel_col[c(1L, lay$C)]]
     })))
-    leg_w <- .centred_room_mm(.tk_units(W), pc, avail_w)
+    leg_w <- .centred_room_mm(.tk_units(W), pc, avail_w, .legend_row_just(rt0))
   }
 
   # --- rows ----------------------------------------------------------------
@@ -507,8 +507,8 @@ NULL
 # `natural_mm`, the largest `min_mm`, the first `wrap` and whether any cell's
 # is `wrapped`, whether its labels `thin`, and the first (most urgent) `drop`
 # priority. The figure's own tracks have `block` 0: its bands are named
-# `fig-title`, `fig-subtitle` and `fig-caption`, the rest (gaps, tag bands,
-# the collected legend) have no id.
+# `fig-title`, `fig-subtitle` and `fig-caption`, its collected legend
+# `fig-legend` (VP-272), the rest (gaps, tag bands) have no id.
 .comp_track_model <- function(glo, plans, comp) {
   cols <- glo$merged$cols
   rows <- glo$merged$rows
@@ -582,7 +582,12 @@ NULL
   }
   out <- rbind(
     one(cols, gcol, "col", of_col),
-    figure(glo$widths, "col", unlist(gcol), list()),
+    figure(
+      glo$widths,
+      "col",
+      unlist(gcol),
+      list("fig-legend" = glo$figlegend_col)
+    ),
     one(rows, grow, "row", of_row),
     figure(
       glo$heights,
@@ -591,7 +596,8 @@ NULL
       list(
         "fig-title" = glo$figtitle_row,
         "fig-subtitle" = glo$figsubtitle_row,
-        "fig-caption" = glo$figcaption_row
+        "fig-caption" = glo$figcaption_row,
+        "fig-legend" = glo$figlegend_row
       )
     )
   )
@@ -610,13 +616,30 @@ NULL
 # title bands spanning its composition column, and its vertical legends its
 # panel rows (and its top marginal), so the plot drawer (`.draw_planned()`) draws it into the
 # shared grid.
-.comp_placed_lay <- function(lay, gm) {
-  # (the x tick-label row's own height, for the axis of a facet_wrap column
-  # drawn under its last panel, VP-268)
-  if (!is.na(lay$xlabels_row[1])) {
-    lay$xlabels_unit <- .lay_heights(lay)[lay$xlabels_row[1]]
-  }
+.comp_placed_lay <- function(lay, gm, heights = NULL, widths = NULL) {
+  # (the x tick-label row's height, for the axis of a facet_wrap column
+  # drawn under its last panel, VP-268: the merged row's in the grid of
+  # `heights`, which a neighbouring cell's taller labels may have grown,
+  # VP-271, else the cell's own)
+  own <- if (!is.na(lay$xlabels_row[1])) .lay_heights(lay)[lay$xlabels_row[1]]
+  # (likewise the secondary y label column, for the secondary axis of a
+  # facet_wrap row drawn beside its last panel, VP-276)
+  own2 <- if (!is.na(lay$y2labels_col)) lay$widths[lay$y2labels_col]
   lay <- .remap_tracks(lay, gm$rmap, gm$cmap)
+  if (!is.null(own2)) {
+    lay$y2labels_unit <- if (!is.null(widths)) {
+      widths[lay$y2labels_col]
+    } else {
+      own2
+    }
+  }
+  if (!is.null(own)) {
+    lay$xlabels_unit <- if (!is.null(heights)) {
+      heights[lay$xlabels_row[1]]
+    } else {
+      own
+    }
+  }
   lay$band_col <- gm$first_col
   lay$ncol_total <- gm$last_col - gm$first_col + 1L
   # (with its top marginal, as a lone marginal plot's legend is centred on
@@ -811,6 +834,7 @@ NULL
     comp <- solved$comp
     plans <- solved$plans
     glo <- solved$glo
+    figguides <- solved$figguides
     m <- solved$m
   }
   scene <- vellum::push(
@@ -868,6 +892,7 @@ NULL
       rt0,
       orient = "horizontal",
       avail_w = glo$figlegend_avail_w,
+      just = .legend_row_just(rt0),
       scope = scope
     )
   }
@@ -906,7 +931,12 @@ NULL
     scene <- .draw_planned(
       scene,
       pl,
-      placed = .comp_placed_lay(pl$lay, glo$map[[i]])
+      placed = .comp_placed_lay(
+        pl$lay,
+        glo$map[[i]],
+        glo$heights,
+        glo$widths
+      )
     )
   }
   for (i in seq_along(glo$tags)) {
@@ -1265,6 +1295,8 @@ NULL
   layout <- function(st) {
     plans <- st$plans
     comp <- st$comp
+    # (the collected legend, which a drop step can leave out, VP-272)
+    figguides <- st$figguides
     glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
     # Long x tick labels wrap to their cell's panel width, as a single
     # plot's do (VP-188); the label rows grow, so the grid is laid out
@@ -1303,7 +1335,7 @@ NULL
     }
     list(glo = glo, plans = plans, m = m0 + unname(sp[c("t", "r", "b", "l")]))
   }
-  st <- list(comp = comp, plans = plans, wrap_x = TRUE)
+  st <- list(comp = comp, plans = plans, figguides = figguides, wrap_x = TRUE)
   thinned <- NULL
   solved <- .solve_overrun(
     layout(st),
@@ -1362,6 +1394,7 @@ NULL
   .overrun_report(dropped, solved$still, dirs = dirs)
   list(
     comp = solved$state$comp,
+    figguides = solved$state$figguides,
     # Tick labels of a cell squeezed too small for them thin, as a single
     # plot's do (VP-189), and `check.overlap` applies, on the solved grid.
     plans = thinned,
@@ -1376,7 +1409,10 @@ NULL
 # captions, and so on through the subtitles and titles (VP-197), then the
 # cells' other kinds: the secondary x axes (VP-243), x-axis titles, x tick
 # labels and legends above or below them; across, the secondary y axes, y-axis
-# titles, y tick labels and legends beside them (VP-239). Each cell step
+# titles, y tick labels and legends beside them (VP-239). The collected
+# legend goes just before the cells' legends on its side (VP-272): above or
+# below the cells with the legend rows, beside them with the legend
+# columns, after every axis kind of its direction. Each cell step
 # leaves the kind out of every cell at once (`.drop_kind()`), so cells in a
 # row keep matching, and lays each changed cell out again on no box
 # (`.plan_relayout()`). `rt0` is the figure theme.
@@ -1389,6 +1425,7 @@ NULL
     out[[length(out) + 1L]] <<- list(
       kind = kind,
       dir = .DROP_TABLE[[sub("^fig_", "", kind)]]$dir,
+      give_back = isTRUE(.DROP_TABLE[[sub("^fig_", "", kind)]]$give_back),
       label = label,
       select = function(tk) tk$id %in% ids,
       apply = apply
@@ -1446,6 +1483,34 @@ NULL
           })
         )
       }
+    }
+    # (the collected legend before the cells' legends of its direction)
+    fig_side <- if (length(st$figguides)) .fig_legend_side(rt0)
+    if (
+      identical(kind, "legend_rows") && isTRUE(fig_side %in% c("top", "bottom"))
+    ) {
+      add(
+        "fig_legend_rows",
+        .overrun_label("fig_legend_rows"),
+        "fig-legend",
+        function(st) {
+          st$figguides <- list()
+          st
+        }
+      )
+    }
+    if (
+      identical(kind, "legend_cols") && isTRUE(fig_side %in% c("left", "right"))
+    ) {
+      add(
+        "fig_legend_cols",
+        .overrun_label("fig_legend_cols"),
+        "fig-legend",
+        function(st) {
+          st$figguides <- list()
+          st
+        }
+      )
     }
     local(cell_step(kind))
   }

@@ -441,18 +441,22 @@ NULL
 # the laid-out panel size (mm, w / h), set by the drawer once the layout is
 # known (`.lay_panel_mm()`, VP-148); whether the plot draws several panels
 # (`faceted`, `.default_keys()`); and the panel grid while its panels are
-# built (`panel_grid`, `.axis_fit_len_mm()`).
+# built (`panel_grid`, `.axis_fit_len_mm()`); and the room (mm) beside an
+# aspect-locked lone panel inside its track (`panel_room`, l / r / b / t,
+# `.lay_panel_room()`), into which polar angle labels may reach (VP-345).
 .ctx_layout <- function(
   page = NULL,
   panel_mm = NULL,
   faceted = NULL,
-  panel_grid = NULL
+  panel_grid = NULL,
+  panel_room = NULL
 ) {
   list(
     page = page,
     panel_mm = panel_mm,
     faceted = faceted,
-    panel_grid = panel_grid
+    panel_grid = panel_grid,
+    panel_room = panel_room
   )
 }
 
@@ -535,6 +539,12 @@ NULL
 # The panel size, once the layout is known (`.plan_plot()`).
 .ctx_set_panel_mm <- function(ctx, panel_mm) {
   ctx$layout <- .ctx_put(ctx$layout, "panel_mm", panel_mm)
+  invisible()
+}
+
+# The room beside a lone aspect-locked panel (`.lay_panel_room()`, VP-345).
+.ctx_set_panel_room <- function(ctx, room) {
+  ctx$layout <- .ctx_put(ctx$layout, "panel_room", room)
   invisible()
 }
 

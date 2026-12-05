@@ -934,26 +934,27 @@ compose_annotation <- function(
       .comp_indep_band_mm(comp, figguides, side, rt0, place$trim, box_mm[1])
     boxes <- .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
     before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
-    for (i in which(vapply(comp@plots, plot_cell, NA))) {
-      b <- build_of(i)
+    # is the plot of build `b` too short on its box `page` (inches), once
+    # it dropped its own kinds before `kind`?
+    plot_short <- function(b, page, collected = NULL, margin = NULL) {
       plan <- .plan_solve(
         b,
-        page = boxes[[i]],
-        collected = cells[[i]]$collected,
-        margin = margin[[i]],
+        page = page,
+        collected = collected,
+        margin = margin,
         provisional = TRUE
       )
       pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
-      room <- boxes[[i]] * 25.4 - c(pm[2] + pm[4], pm[1] + pm[3])
+      room <- page * 25.4 - c(pm[2] + pm[4], pm[1] + pm[3])
       room <- c(w = room[1], h = room[2])
       # (the cell's solve keeps long labels on one line before it drops)
       if (.any_wrap(plan$lay$xwrap_mm) || .any_wrap(plan$lay$x2wrap_mm)) {
         if (.panel_short(.panel_extent(plan$tracks, room)[["h"]])) {
           plan <- .plan_solve(
             b,
-            page = boxes[[i]],
-            collected = cells[[i]]$collected,
-            margin = margin[[i]],
+            page = page,
+            collected = collected,
+            margin = margin,
             provisional = TRUE,
             wrap_x = FALSE
           )
@@ -978,7 +979,53 @@ compose_annotation <- function(
       )) {
         tk$mm[s$select(tk)] <- 0
       }
-      if (.panel_short(.panel_extent(tk, room)[["h"]])) {
+      .panel_short(.panel_extent(tk, room)[["h"]])
+    }
+    # is a plot of the nested composition `cp`, on its box `page` (inches)
+    # less its own bands, too short? Its cells are measured on their share
+    # of that box, as an independent composition lays them out (VP-275).
+    nested_short <- function(cp, page) {
+      rtn <- .resolve_theme(.comp_figure_theme(cp))
+      bw <- page[1] * 25.4
+      bh <- page[2] *
+        25.4 -
+        .comp_indep_band_mm(cp, list(), "right", rtn, NULL, bw)
+      nb <- .comp_cell_boxes(cp, pmax(c(bw, bh), 0), rtn)
+      for (j in seq_along(cp@plots)) {
+        q <- cp@plots[[j]]
+        if (is.null(nb[[j]])) {
+          next
+        }
+        short <- if (plot_cell(q)) {
+          plot_short(.plan_build(q, .scope_root(), ctx), nb[[j]])
+        } else if (S7::S7_inherits(q, PlotComposition)) {
+          nested_short(q, nb[[j]])
+        } else {
+          FALSE
+        }
+        if (short) {
+          return(TRUE)
+        }
+      }
+      FALSE
+    }
+    for (i in seq_along(comp@plots)) {
+      if (is.null(boxes[[i]])) {
+        next
+      }
+      short <- if (plot_cell(comp@plots[[i]])) {
+        plot_short(
+          build_of(i),
+          boxes[[i]],
+          cells[[i]]$collected,
+          margin[[i]]
+        )
+      } else if (S7::S7_inherits(comp@plots[[i]], PlotComposition)) {
+        nested_short(comp@plots[[i]], boxes[[i]])
+      } else {
+        FALSE
+      }
+      if (short) {
         return(TRUE)
       }
     }
@@ -1250,6 +1297,7 @@ compose_annotation <- function(
       rt0,
       orient = "horizontal",
       avail_w = leg_avail_w,
+      just = .legend_row_just(rt0),
       scope = scope
     )
   }

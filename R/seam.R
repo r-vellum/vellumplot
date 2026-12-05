@@ -476,7 +476,8 @@ NULL
         p$x_sc,
         p$y_sc,
         rt,
-        .ctx_plot()$layout$panel_mm
+        .ctx_plot()$layout$panel_mm,
+        .ctx_plot()$layout$panel_room
       )
       psc$polar <- ctx
       this_clip <- TRUE
@@ -717,16 +718,60 @@ NULL
   }
   # Secondary axes on the opposite edge. Only the shared-scale path can reach here
   # (free + sec is rejected above), so flip/polar/trans are already ruled out.
+  # A facet_wrap row whose last column is empty draws its secondary y axis
+  # beside its last panel, as the x axis of an incomplete column sits under
+  # its last panel (VP-268, VP-276): in the empty columns right of that
+  # panel, as wide as the secondary label column.
   if (!is.null(vshared$sec)) {
+    last_c <- vapply(
+      seq_len(lay$R),
+      function(r) {
+        max(c(
+          0L,
+          vapply(built$panels, function(p) if (p$r == r) p$c else 0L, 1L)
+        ))
+      },
+      1L
+    )
     for (r in seq_len(lay$R)) {
+      left <- identical(built$fa$type, "wrap") &&
+        last_c[r] > 0L &&
+        last_c[r] < lay$C
+      if (left) {
+        first <- lay$panel_col[last_c[r]] + 1L
+        scene <- vellum::push(
+          scene,
+          vellum::vl_viewport(
+            row = lay$panel_row[r],
+            col = first,
+            colspan = lay$panel_col[lay$C] - first + 1L
+          )
+        )
+        scene <- vellum::push(
+          scene,
+          vellum::vl_viewport(
+            layout = vellum::grid_layout(
+              c(
+                lay$y2labels_unit %||% lay$widths[lay$y2labels_col],
+                vellum::vl_unit(1, "null")
+              ),
+              vellum::vl_unit(1, "null")
+            )
+          )
+        )
+      }
       scene <- .draw_y_axis_sec(
         scene,
         lay$panel_row[r],
         lay$y2labels_col,
         vshared$sec,
         rt,
-        keep = lay$y2_keep
+        keep = lay$y2_keep,
+        at = if (left) c(1L, 1L)
       )
+      if (left) {
+        scene <- vellum::pop(vellum::pop(scene))
+      }
     }
   }
   if (!is.null(hshared$sec)) {
@@ -774,7 +819,8 @@ NULL
       lay$panel_col[1],
       hshared$name,
       rt,
-      colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1
+      colspan = lay$panel_col[lay$C] - lay$panel_col[1] + 1,
+      wrap_mm = lay$xtitle_wrap_mm %||% NA_real_
     )
     if (!is.null(vshared$sec) && !is.na(lay$y2title_col)) {
       scene <- .draw_y_title_sec(
@@ -783,7 +829,8 @@ NULL
         lay$y2title_col,
         vshared$sec$name,
         rt,
-        rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1
+        rowspan = lay$panel_row[lay$R] - lay$panel_row[1] + 1,
+        wrap_mm = lay$y2title_wrap_mm %||% NA_real_
       )
     }
     if (!is.null(hshared$sec) && !is.na(lay$x2title_row)) {
@@ -925,7 +972,8 @@ NULL
       rt,
       orient = "horizontal",
       avail_w = lay$legend_row_avail_w %||% Inf,
-      name = vp_name(side)
+      name = vp_name(side),
+      just = lay$legend_row_just %||% 0.5
     )
   }
   if (!inside_first) {

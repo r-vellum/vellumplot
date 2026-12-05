@@ -33,11 +33,21 @@ ls_titled <- function(width = 4, height = 1.6) {
 }
 
 test_that("the drop table lists each track once, rows before columns", {
-  tracks <- unlist(lapply(.DROP_TABLE, `[[`, "tracks"))
-  expect_false(anyDuplicated(tracks) > 0L)
-  dirs <- vapply(.DROP_TABLE, `[[`, "", "dir")
+  # (a give-back kind is part of the kind before it, VP-280)
+  back <- vapply(.DROP_TABLE, function(d) isTRUE(d$give_back), NA)
   expect_identical(
-    names(.DROP_TABLE)[dirs == "row"],
+    names(.DROP_TABLE)[back],
+    c("x_sec_labels", "y_sec_labels", "y_sec_title")
+  )
+  tbl <- .DROP_TABLE[!back]
+  tracks <- unlist(lapply(tbl, `[[`, "tracks"))
+  expect_false(anyDuplicated(tracks) > 0L)
+  expect_true(all(
+    unlist(lapply(.DROP_TABLE[back], `[[`, "tracks")) %in% tracks
+  ))
+  dirs <- vapply(tbl, `[[`, "", "dir")
+  expect_identical(
+    names(tbl)[dirs == "row"],
     c(
       "caption",
       "subtitle",
@@ -49,7 +59,7 @@ test_that("the drop table lists each track once, rows before columns", {
     )
   )
   expect_identical(
-    names(.DROP_TABLE)[dirs == "col"],
+    names(tbl)[dirs == "col"],
     c("y_sec", "y_title", "y_labels", "legend_cols")
   )
   # the track model's drop priority is the table's order
@@ -438,7 +448,8 @@ test_that("long labels kept on one line thin in nested aligned cells (VP-258)", 
   # on a 7 x 3 in page no label fits beside its cell: the label rows are
   # given back, and the warning says so, rather than keep empty rows
   w <- ls_warning(vellum::as_vellum_scene(nested(7, 3)))
-  expect_match(w, "cell secondary x axes and cell x\\s+tick labels")
+  # (the secondary axes keep their titles, VP-280)
+  expect_match(w, "cell secondary x tick labels and cell x\\s+tick labels")
   for (pl in plans) {
     expect_true(.is_blank(pl$rt[["axis.text.x"]]))
   }
@@ -458,7 +469,9 @@ test_that("an axis whose labels all thin away gives its label row back", {
   expect_identical(plan$dropped, "x_labels")
   expect_match(w, "left out the x tick labels")
   expect_false("axis-x-labels" %in% plan$tracks$id[plan$tracks$mm > 0])
-  # a secondary axis whose labels all thin away goes with its title
+  # a secondary axis on panels too short for it goes, title and all (a
+  # drop for room; one whose labels only thin away keeps its title, VP-280,
+  # test-layout-followups.R)
   q <- ls_sec() |> facet_wrap(~cyl)
   q@width <- 7
   q@height <- 2.2
@@ -472,7 +485,12 @@ test_that("an axis whose labels all thin away gives its label row back", {
   lay <- list(x_keep = c(FALSE, FALSE), y_keep = c(TRUE, FALSE))
   expect_identical(
     .keeps_emptied(lay, tk),
-    c(x_labels = "empty", y_labels = "shown", x_sec = "none", y_sec = "none")
+    c(
+      x_labels = "empty",
+      y_labels = "shown",
+      x_sec_labels = "none",
+      y_sec_labels = "none"
+    )
   )
   lay <- list(x_keep_panels = list(c(FALSE, FALSE), c(FALSE, TRUE)))
   expect_identical(.keeps_emptied(lay, tk)[["x_labels"]], "shown")

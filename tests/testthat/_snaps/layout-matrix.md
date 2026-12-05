@@ -30,7 +30,7 @@
       note: secondary axes left out: a map rejects them (VP-259)
       warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels, cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
+      i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -122,23 +122,24 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
-      warning: Not enough height for the panels: left out the cell secondary x axes and cell x tick labels.
-      i Make the plot (or its composition cell) taller to keep them.
+      warning: Not enough width for the panels: left out the cell secondary x tick labels and cell x tick labels.
+      i Make the plot (or its composition cell) wider to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
           cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
           cell-1-panel-2-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
-          cell-1-axis-y-2
-          cell-1-axis-y-5
-          cell-1-axis-y2-2
-          cell-1-axis-y2-5
+          cell-1-axis-y-4
+          cell-1-axis-y-7
+          cell-1-axis-y2-4
+          cell-1-axis-y2-7
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-x2
           cell-1-legend
       cell-2-plot
         cell-2-plot-background
@@ -159,6 +160,7 @@
       text cell-1-strip-2-1: 5
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-x2: twice
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
@@ -225,7 +227,7 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=wrap legend=right sec=none coord=polar marginal=none inset=none xlab=long page=normal titles=none interact=selection anim=none
-      warning: Not enough room for the panels: left out the mark plot angle labels.
+      warning: Not enough room for the panels: left out the mark plot angle and radius labels.
       i Make the plot drawn as a mark larger (its `width` / `height`) to keep them.
       plot
         plot-background
@@ -247,9 +249,6 @@
           axis-title-y
           axis-title-x
       pan: panel-1-1
-      text mark-1-panel-1-1: 15 | 20 | 25 | 30
-      text mark-1-panel-1-2: 15 | 20 | 25 | 30
-      text mark-1-panel-2-1: 15 | 20 | 25 | 30
       text mark-1-strip-1-1: 3
       text mark-1-strip-1-2: 4
       text mark-1-strip-2-1: 5

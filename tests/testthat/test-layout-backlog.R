@@ -157,7 +157,7 @@ test_that("a collected bottom legend wider than the figure wraps into rows (VP-2
       lb_keys(2),
       guides = "collect",
       width = 5,
-      height = 1.8
+      height = 2.4
     ),
     concat(
       lb_keys(1),
@@ -441,5 +441,5 @@ test_that("polar angle labels get room on a small panel, or go (VP-288)", {
     coord_polar() |>
     labs(title = "Qtitle")
   w <- attr(lb_scene(tiny), "lb_warnings")
-  expect_match(w, "left out the angle labels", all = FALSE)
+  expect_match(w, "left out the angle (and radius )?labels", all = FALSE)
 })

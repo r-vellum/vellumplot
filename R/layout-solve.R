@@ -73,7 +73,11 @@ NULL
 # panels themselves are never dropped. `tracks` are the track ids
 # (`.plan_tracks()`) each kind frees; `one` / `flip` name it in the warning
 # (`flip` under `coord_flip()`, for the axis rows, where the x rows are the
-# horizontal axis's). The single source of the order: the solve
+# horizontal axis's). A `give_back` kind is never dropped for room: it is a
+# part of the kind before it that the solve gives back on its own (VP-280,
+# VP-340): the secondary tick labels when they all thin away (the axis
+# keeps its title), and a secondary y title too long for the panels' height
+# even wrapped. The single source of the order: the solve
 # (`.solve_overrun()`), the plot's drop step (`.drop_kind()`), the track
 # model's drop priority (`.track_drop()`) and the warning read it.
 .DROP_TABLE <- list(
@@ -85,6 +89,13 @@ NULL
     tracks = c("axis-x2-title", "axis-x2-labels"),
     one = "secondary x axis",
     flip = "secondary horizontal axis"
+  ),
+  x_sec_labels = list(
+    dir = "row",
+    tracks = "axis-x2-labels",
+    one = "secondary x tick labels",
+    flip = "secondary horizontal tick labels",
+    give_back = TRUE
   ),
   x_title = list(
     dir = "row",
@@ -109,6 +120,20 @@ NULL
     one = "secondary y axis",
     flip = "secondary vertical axis"
   ),
+  y_sec_labels = list(
+    dir = "col",
+    tracks = "axis-y2-labels",
+    one = "secondary y tick labels",
+    flip = "secondary vertical tick labels",
+    give_back = TRUE
+  ),
+  y_sec_title = list(
+    dir = "col",
+    tracks = "axis-y2-title",
+    one = "secondary y-axis title",
+    flip = "secondary vertical axis title",
+    give_back = TRUE
+  ),
   y_title = list(
     dir = "col",
     tracks = "axis-y-title",
@@ -129,11 +154,13 @@ NULL
 )
 
 # The drop priority of tracks `id` (1 goes first: the kind's place in
-# `.DROP_TABLE`), NA for a track never dropped.
+# `.DROP_TABLE`, its `give_back` kinds left out), NA for a track never
+# dropped.
 .track_drop <- function(id) {
-  kinds <- names(.DROP_TABLE)
-  of <- rep(kinds, vapply(.DROP_TABLE, function(d) length(d$tracks), 1L))
-  tracks <- unlist(lapply(.DROP_TABLE, `[[`, "tracks"), use.names = FALSE)
+  tbl <- Filter(function(d) !isTRUE(d$give_back), .DROP_TABLE)
+  kinds <- names(tbl)
+  of <- rep(kinds, vapply(tbl, function(d) length(d$tracks), 1L))
+  tracks <- unlist(lapply(tbl, `[[`, "tracks"), use.names = FALSE)
   match(of[match(id, tracks)], kinds)
 }
 
@@ -179,6 +206,32 @@ NULL
   }))
 }
 
+# The least relative growth of an aspect-locked panel's shortest side that
+# the drops of a direction must bring for them to be taken (VP-346): a
+# locked panel grows only as far as its other direction lets it, so
+# dropping the x title and tick labels can free a row and grow the panel by
+# next to nothing. Judged on the panel's extent before and after all of the
+# direction's drops (`.panel_extent()`); a panel under half of
+# `.PANEL_MIN_MM` is collapsing and always drops, as an unlocked one does.
+.RESPECT_GAIN_SHARE <- 0.25
+
+# Would the drops `gone` (rows of `tk`) hardly grow the shortest side of the
+# aspect-locked panel of track model `tk` on `room` (VP-346)?
+.respect_low_gain <- function(tk, room, panel, gone) {
+  side <- function(t) {
+    e <- .panel_extent(t, room, panel)
+    min(e[["w"]], e[["h"]])
+  }
+  before <- side(tk)
+  if (!is.finite(before) || before < .PANEL_MIN_MM / 2) {
+    return(FALSE)
+  }
+  after_tk <- tk
+  after_tk$mm[gone] <- 0
+  after <- side(after_tk)
+  is.finite(after) && (after - before) / before < .RESPECT_GAIN_SHARE
+}
+
 # Is a panel extent (mm, `.panel_extent()`) too small to read?
 .panel_short <- function(h) isTRUE(h < .PANEL_MIN_MM)
 
@@ -194,20 +247,35 @@ NULL
 # wrap to their width (strips), which the arithmetic does not see; one step
 # at a time then sees it, as the loop before R-20 did.
 .solve_drops <- function(tk, room, steps, panel, jump = TRUE) {
+  # (the kinds the solve only gives back are not dropped for room, VP-280)
+  steps <- Filter(function(s) !isTRUE(s$give_back), steps)
   ext <- .panel_extent(tk, room, panel)
   take <- integer()
+  skipped <- character()
   for (dir in c("row", "col")) {
     short <- .panel_short(ext[[if (dir == "row") "h" else "w"]])
     in_dir <- which(vapply(steps, `[[`, "", "dir") == dir)
     if (!short || !length(in_dir)) {
       next
     }
-    t <- tk[tk$dir == dir, , drop = FALSE]
-    t <- t[order(t$index), , drop = FALSE]
+    rows <- which(tk$dir == dir)
+    rows <- rows[order(tk$index[rows])]
+    t <- tk[rows, , drop = FALSE]
     total <- room[[if (dir == "row") "h" else "w"]]
     fixed <- ifelse(t$null > 0, 0, t$mm)
     nulls <- sum(t$null)
     w <- min(.panel_weights(tk, panel, dir))
+    # (an aspect-locked panel that all of the direction's drops would hardly
+    # grow skips them, VP-346)
+    if (isTRUE(attr(tk, "respect"))) {
+      gone <- unique(unlist(lapply(steps[in_dir], function(s) {
+        rows[which(s$select(t))]
+      })))
+      if (.respect_low_gain(tk, room, panel, gone)) {
+        skipped <- c(skipped, dir)
+        next
+      }
+    }
     for (i in in_dir) {
       take <- c(take, i)
       if (!jump) {
@@ -220,7 +288,8 @@ NULL
       }
     }
   }
-  steps[sort(take)]
+  # (the directions whose drops were skipped, VP-346)
+  structure(steps[sort(take)], skipped = skipped)
 }
 
 # Solve the drop step of a layout (see above). `state` is what the layout is
@@ -236,7 +305,9 @@ NULL
 # be taken several at once (`.solve_drops()`). Returns the final `lay` and
 # `state`, the labels of the steps taken (`dropped`), the directions they
 # freed (`dirs`), their kinds (`kinds`, a step's `kind`, else its label) and
-# whether the panels are still short (`still`). `emptied(lay)` names the
+# whether the panels are still short (`still`), and the directions whose
+# drops an aspect-locked panel skipped while short (`skipped`, VP-346).
+# `emptied(lay)` names the
 # label kinds of the drop table (`x_labels`, `y_labels`, `x_sec`, `y_sec`)
 # whose tick labels the thinning step left out altogether on the solved
 # layout (`.keeps_emptied()`): their tracks are given back, as drops the
@@ -256,6 +327,7 @@ NULL
   dropped <- character()
   kinds <- character()
   dirs <- character()
+  skipped <- character()
   room_of <- if (is.function(room)) room else function(lay) room
   repeat {
     tk <- tracks(lay)
@@ -274,6 +346,7 @@ NULL
       }
     }
     take <- .solve_drops(tk, room, steps(state), panel, jump(lay))
+    skipped <- union(skipped, attr(take, "skipped"))
     if (!length(take)) {
       break
     }
@@ -310,6 +383,12 @@ NULL
         take,
         function(s) {
           d <- if (!is.null(dir_of)) dir_of[s$kind] else NA_character_
+          # (tick labels thin away along their axis: y labels on panels
+          # too short for them, x labels on panels too narrow, whatever
+          # track they give back, VP-279)
+          if (is.na(d)) {
+            d <- .EMPTIED_DIR[s$kind]
+          }
           if (is.na(d)) s$dir else unname(d)
         },
         ""
@@ -323,7 +402,9 @@ NULL
     dropped = dropped,
     kinds = kinds,
     dirs = dirs,
-    still = any(short)
+    still = any(short),
+    # the directions an aspect-locked panel skipped its drops in (VP-346)
+    skipped = if (any(short)) skipped else character()
   )
 }
 
@@ -496,14 +577,24 @@ NULL
   out
 }
 
+# The direction that ran out when the thinning step leaves out every tick
+# label of a kind (VP-279): x labels run along the panel's width, y labels
+# along its height.
+.EMPTIED_DIR <- c(
+  x_labels = "col",
+  x_sec_labels = "col",
+  y_labels = "row",
+  y_sec_labels = "row"
+)
+
 # The label kinds of the drop table the thinning step can empty: each its
 # label track, keep mask and per-panel keep masks (`.panel_keeps()`).
 .keeps_kinds <- function() {
   list(
     x_labels = c("axis-x-labels", "x_keep", "x_keep_panels"),
     y_labels = c("axis-y-labels", "y_keep", "y_keep_panels"),
-    x_sec = c("axis-x2-labels", "x2_keep", NA),
-    y_sec = c("axis-y2-labels", "y2_keep", NA)
+    x_sec_labels = c("axis-x2-labels", "x2_keep", NA),
+    y_sec_labels = c("axis-y2-labels", "y2_keep", NA)
   )
 }
 
@@ -589,18 +680,40 @@ NULL
   x <- startsWith(kind, "x_")
   sc <- if (x) hv$h else hv$v
   what <- sub("^[xy]_", "", kind)
-  if (what == "sec") {
+  if (what %in% c("sec", "sec_labels", "sec_title")) {
     if (is.null(sc$sec)) {
       return(NULL)
     }
     # (the trained scale whose secondary axis this is: the horizontal one is
     # y's under coord_flip())
     ch <- if (x == !flip) "x" else "y"
-    built$scales[[ch]]["sec"] <- list(NULL)
     sc_name <- paste0(ch, "_sc")
+    # the whole axis, or its labels or its title alone (VP-280, VP-340)
+    edit <- switch(
+      what,
+      sec = function(s) NULL,
+      sec_labels = function(s) {
+        if (isTRUE(s$labels_gone)) NULL else `[[<-`(s, "labels_gone", TRUE)
+      },
+      sec_title = function(s) {
+        if (is.null(s$name) || identical(s$name, "")) {
+          NULL
+        } else {
+          `[<-`(s, "name", list(NULL))
+        }
+      }
+    )
+    new <- edit(built$scales[[ch]]$sec)
+    if (what != "sec" && is.null(new)) {
+      return(NULL)
+    }
+    built$scales[[ch]]["sec"] <- list(new)
     for (i in seq_along(built$panels)) {
-      if (!is.null(built$panels[[i]][[sc_name]])) {
-        built$panels[[i]][[sc_name]]["sec"] <- list(NULL)
+      ps <- built$panels[[i]][[sc_name]]$sec
+      if (!is.null(ps)) {
+        built$panels[[i]][[sc_name]]["sec"] <- list(
+          if (what != "sec") edit(ps) %||% ps
+        )
       }
     }
     state$built <- built
@@ -667,6 +780,7 @@ NULL
     out[[length(out) + 1L]] <- list(
       kind = kind,
       dir = .DROP_TABLE[[kind]]$dir,
+      give_back = isTRUE(.DROP_TABLE[[kind]]$give_back),
       label = .overrun_label(kind, flip, box),
       select = local({
         ids <- ids
@@ -714,7 +828,8 @@ NULL
 # vertical axes.
 .overrun_label <- function(kind, flip = FALSE, box = "plot") {
   if (startsWith(kind, "fig_")) {
-    return(paste("figure", sub("^fig_", "", kind)))
+    k <- sub("^fig_", "", kind)
+    return(paste("figure", .DROP_TABLE[[k]]$one %||% k))
   }
   d <- .DROP_TABLE[[kind]]
   one <- if (flip && !is.null(d$flip)) d$flip else d$one
@@ -722,6 +837,10 @@ NULL
   # too small for them, VP-288)
   if (identical(kind, "angle_labels")) {
     one <- "angle labels"
+  }
+  # (with the radius labels, VP-344)
+  if (identical(kind, "polar_labels")) {
+    one <- "angle and radius labels"
   }
   switch(
     box,
@@ -744,6 +863,8 @@ NULL
     "x-axis title" = "x-axis titles",
     "horizontal axis title" = "horizontal axis titles",
     "y-axis title" = "y-axis titles",
+    "secondary y-axis title" = "secondary y-axis titles",
+    "secondary vertical axis title" = "secondary vertical axis titles",
     "vertical axis title" = "vertical axis titles",
     caption = "captions",
     subtitle = "subtitles",
@@ -766,8 +887,25 @@ NULL
   if (!isTRUE(ok) || is.null(coll) || !length(coll$dropped)) {
     return(invisible())
   }
-  .warn_overrun_drops(unique(coll$dropped), isTRUE(coll$still), coll$where)
+  .warn_overrun_drops(
+    .overrun_group(unique(coll$dropped)),
+    isTRUE(coll$still),
+    coll$where
+  )
   invisible()
+}
+
+# The dropped rows `dropped` (warning names, `.overrun_label()`) grouped by
+# the box they were dropped from, in the order each box first gave one up,
+# each box's in the order it gave them up (VP-274): a warning covering a
+# composition's cells and an inset names the cells' rows together, not
+# interleaved with the inset's. (A composition's own bands and its cells'
+# rows are one box, in the drop table's order.)
+.overrun_group <- function(dropped) {
+  box <- sub(" .*$", "", dropped)
+  box[box == "figure"] <- "cell"
+  box[!box %in% c("cell", "inset", "mark", "sparkline")] <- ""
+  dropped[order(match(box, unique(box)))]
 }
 
 # Report the tracks (`dropped`, warning names, `.overrun_label()`) a plot or
@@ -779,9 +917,15 @@ NULL
   dropped,
   still = FALSE,
   box = "plot",
-  dirs = "row"
+  dirs = "row",
+  skipped = character()
 ) {
   if (!length(dropped)) {
+    # (an aspect-locked panel that skipped its drops still says it has
+    # almost no room, VP-346, VP-287)
+    if (still && length(skipped)) {
+      .warn_overrun_drops(character(), TRUE, paste(box, skipped, sep = ":"))
+    }
     return(invisible())
   }
   where <- paste(box, dirs, sep = ":")
@@ -828,6 +972,21 @@ NULL
     },
     ""
   )
+  if (!length(dropped)) {
+    # (nothing left out: an aspect-locked panel that leaving labels out
+    # would hardly grow, VP-346)
+    cli::cli_warn(c(
+      "Not enough {room(dir)} for the panels: they have almost no room.",
+      i = paste0(
+        "Their aspect ratio keeps them small; leaving labels out would ",
+        "hardly grow them. Make ",
+        paste(what, collapse = ", or "),
+        if (length(what) > 1L) ",",
+        " to give them room."
+      )
+    ))
+    return(invisible())
+  }
   cli::cli_warn(c(
     "Not enough {room(dir)} for the panels: left out the {dropped}.",
     "!" = if (still) "The panels still have almost no room.",

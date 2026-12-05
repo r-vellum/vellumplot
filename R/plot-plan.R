@@ -464,10 +464,34 @@ NULL
       out <- names(e)[e == "empty"]
       # a y-axis title too long for the panels' height even wrapped
       # (`.build_layout()`, VP-286) goes too, short of height
+      dirs <- character()
       if (isTRUE(lay$ytitle_overrun)) {
-        out <- structure(c(out, "y_title"), dirs = c(y_title = "row"))
+        out <- c(out, "y_title")
+        dirs[["y_title"]] <- "row"
       }
-      out
+      # an x-axis title too long for its room even wrapped goes, short of
+      # width (VP-277)
+      if (isTRUE(lay$xtitle_overrun)) {
+        out <- c(out, "x_title")
+        dirs[["x_title"]] <- "col"
+      }
+      # (and a secondary y title, VP-340)
+      if (isTRUE(lay$y2title_overrun)) {
+        out <- c(out, "y_sec_title")
+        dirs[["y_sec_title"]] <- "row"
+      }
+      # a legend that runs off the page even wrapped goes too (VP-339): one
+      # beside the panels short of height, one above or below them of width
+      lo <- lay$legend_overrun
+      if (isTRUE(lo[["cols"]])) {
+        out <- c(out, "legend_cols")
+        dirs[["legend_cols"]] <- "row"
+      }
+      if (isTRUE(lo[["rows"]])) {
+        out <- c(out, "legend_rows")
+        dirs[["legend_rows"]] <- "col"
+      }
+      if (length(dirs)) structure(out, dirs = dirs) else out
     }
   )
   lay <- solved$lay
@@ -480,32 +504,58 @@ NULL
   # The panel's mm size, for emitters that fit text to it (VP-148): on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
-  panel_mm <- .lay_panel_mm(lay, page %||% c(spec@width, spec@height), rt)
+  panel_page <- page %||% c(spec@width, spec@height)
+  panel_mm <- .lay_panel_mm(lay, panel_page, rt)
   .ctx_set_panel_mm(pctx, panel_mm)
+  # (and the room beside a lone aspect-locked panel, into which polar angle
+  # labels may reach, VP-345)
+  panel_room <- .lay_panel_room(lay, panel_page, rt)
+  .ctx_set_panel_room(pctx, panel_room)
   # A polar panel too small for its angle labels even pulled in
-  # (`.polar_rim()`, VP-288) leaves them out, and says so with the rows.
+  # (`.polar_rim()`, VP-288) leaves them out, and its radius labels with
+  # them (VP-344), and says so with the rows.
   told <- solved$dropped
   dirs <- solved$dirs
-  if (polar && .polar_labels_drop(co, built, rt, panel_mm)) {
+  still <- solved$still
+  # (a polar panel left no room at all on a known box has collapsed: its
+  # labels go too, and the warning says it has almost no room, VP-341)
+  collapsed <- polar &&
+    is.null(panel_mm) &&
+    length(panel_page) == 2L &&
+    all(is.finite(panel_page))
+  if (collapsed) {
+    still <- TRUE
+  }
+  if (
+    polar &&
+      (collapsed || .polar_labels_drop(co, built, rt, panel_mm, panel_room))
+  ) {
+    r_el <- paste0("axis.text.", if (co@theta == "x") "y" else "x")
+    radius <- !.is_blank(rt[[r_el]])
     rt[[paste0("axis.text.", co@theta)]] <- element_blank()
-    told <- c(told, .overrun_label("angle_labels", box = box))
+    rt[[r_el]] <- element_blank()
+    told <- c(
+      told,
+      .overrun_label(if (radius) "polar_labels" else "angle_labels", box = box)
+    )
     dirs <- union(dirs, c("row", "col"))
   }
-  .overrun_report(told, solved$still, box, dirs)
+  .overrun_report(told, still, box, dirs, solved$skipped)
   plan(lay, c(page_w, page_h), dropped)
 }
 
 # Does a polar plot (`co`, its built panels `built`, theme `rt`) on panels
-# `panel_mm` (mm) leave out its angle labels, too small for them in some
-# panel even pulled in (`.polar_rim()`, VP-288)?
-.polar_labels_drop <- function(co, built, rt, panel_mm) {
+# `panel_mm` (mm), with `room` beside a lone panel (`.lay_panel_room()`),
+# leave out its angle labels, too small for them in some panel even pulled
+# in (`.polar_rim()`, VP-288)?
+.polar_labels_drop <- function(co, built, rt, panel_mm, room = NULL) {
   if (is.null(panel_mm)) {
     return(FALSE)
   }
   any(vapply(
     built$panels,
     function(p) {
-      isTRUE(.polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm)$rim_drop)
+      isTRUE(.polar_ctx(co, p$x_sc, p$y_sc, rt, panel_mm, room)$rim_drop)
     },
     NA
   ))

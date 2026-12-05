@@ -513,19 +513,48 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
   lay <- suppressWarnings(layout_of(short))
   expect_false(any(lay$y_keep))
   expect_length(suppressWarnings(axis_text(short, "y")$label), 0L)
-  # ordinary dense axes are drawn as before, without a mask
+  # ordinary dense axes whose labels collide thin by the overlap rule too
+  # (VP-273: before, labels needing up to four times the panel overprinted)
   dense <- vplot(mtcars, width = 4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(breaks = seq(10, 35, 0.5))
-  expect_null(layout_of(dense)$y_keep)
+  keep <- layout_of(dense)$y_keep
+  expect_true(any(keep) && !all(keep))
   lv <- paste0("Cat", sprintf("%02d", 1:40))
   d40 <- data.frame(k = factor(lv, lv), v = 1:40)
-  expect_null(layout_of(vplot(d40) |> mark_bar(x = k, y = v))$x_keep)
-  big <- vplot(mtcars) |>
+  keep <- layout_of(vplot(d40) |> mark_bar(x = k, y = v))$x_keep
+  expect_true(any(keep) && !all(keep))
+  # big labels with room to spare are all kept, without a mask
+  big <- vplot(mtcars, height = 6) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>
     theme_gray(base_size = 24)
   expect_null(layout_of(big)$y_keep)
+  # labels whose glyphs only touch, overlapping by less than `.TOUCH_SHARE`,
+  # are all kept; ones overlapping by more thin (VP-273). Measured with the
+  # labels' own glyph height, so it holds with any font
+  el <- .resolve_theme(.theme_default())[["axis.text.y"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  box <- vellum::vl_convert(
+    vellum::grobheight(.axis_text_grob("20", el, c("centre", "centre"))),
+    "mm"
+  )
+  glyph <- box - em + .GLYPH_EM * em
+  sc <- list(breaks = 1:5, labels = as.character(1:5 * 10), domain = c(0, 6))
+  # (centres one glyph apart times `share`, on a panel of six of those)
+  keep_at <- function(share) {
+    .axis_keep(sc, el, 0, NA_real_, "y", short_mm = 6 * glyph * share)
+  }
+  expect_null(keep_at(1 - .TOUCH_SHARE / 2))
+  k <- keep_at(0.6)
+  expect_true(any(k) && !all(k))
+  # big labels that overlap thin (VP-273)
+  touch <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl) |>
+    theme_gray(base_size = 30)
+  keep <- layout_of(touch)$y_keep
+  expect_true(any(keep) && !all(keep))
   # a lone label is never dropped, however narrow its panel
   d <- data.frame(q = paste0("2019-Q", 1:12), g = 1:12, v = 1:12)
   one <- vplot(d, width = 6, height = 3) |>
