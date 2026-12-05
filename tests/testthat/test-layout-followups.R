@@ -357,6 +357,7 @@ test_that("an aligned cell's moved facet_wrap axis takes the merged row's height
   # (the cell's own x label row is 5 mm; the merged grid's, 12 mm)
   lay <- list(
     xlabels_row = 3L,
+    panel_row = 2L,
     heights = vellum::vl_unit(c(10, 20, 5), "mm"),
     widths = vellum::vl_unit(c(10, 20), "mm"),
     y2labels_col = NA_integer_

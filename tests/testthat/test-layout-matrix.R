@@ -853,8 +853,10 @@ lm_variant <- function() {
 
 # Normal-page cases whose small boxes drop rows that depend on the fonts
 # (case 11: an inset over a small independent cell, whose y tick labels
-# thin away on some systems), kept per system like the squeezed pages.
-lm_per_system <- "case 11"
+# thin away on some systems; case 60: small polar cells, whose radius labels
+# thin by their text heights, VP-344), kept per system like the squeezed
+# pages.
+lm_per_system <- c("case 11", "case 60")
 
 lm_all <- c(
   lapply(seq_len(nrow(lm_cases)), function(i) as.list(lm_cases[i, ])),

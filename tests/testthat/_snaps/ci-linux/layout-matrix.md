@@ -2200,6 +2200,49 @@
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
       lint legends: comp-1-legend(3)
 
+# case 60: container=nested facet=none legend=nested_collect sec=none coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=nested facet=none legend=nested_collect sec=none coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      comp-1-legend
+      cell-3-plot
+        cell-3-plot-background
+        cell-3-panel-area
+          cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+      cell-4-plot
+        cell-4-plot-background
+        cell-4-panel-area
+          cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+      comp-2-legend
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 30
+      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
+      text comp-1-legend: cyl_f | 4 | 6 | 8
+      text cell-3-panel-1-1: 100 | 200 | 300 | 400 | 3.0 | 4.5
+      text cell-4-panel-1-1: 15.0 | 17.5 | 20.0 | 22.5 | 100 | 200 | 300
+      text comp-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 (no meta)
+      model comp-1-legend (no meta)
+      model cell-3-plot-background (no meta)
+      model cell-3-panel-1-1 (no meta)
+      model cell-4-plot-background (no meta)
+      model cell-4-panel-1-1 (no meta)
+      model comp-2-legend (no meta)
+      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint legends: comp-1-legend(3) comp-2-legend(3)
+
 # case 61: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=long page=short titles=tags interact=none anim=states
 
     Code
