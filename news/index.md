@@ -4,6 +4,89 @@
 
 ### Breaking changes
 
+- A legend guide with more keys than its page has room for splits its
+  keys into columns (beside the panels) or rows (above or below them)
+  instead of running off the page: a lone plot’s 36-key legend on a 3 in
+  page drew past its top and bottom edges. Keys fill each column top to
+  bottom, each row left to right. A legend that cannot fit even so (one
+  key row taller, or one key wider, than the page) is left out with the
+  overrun warning (VP-278, VP-339).
+
+- `legend.justification` places a legend above or below the panels along
+  its row (`"left"`, `"right"`, or a number); it was always centred. A
+  justified legend wraps its guides within the panels’ width (VP-343).
+
+- An aligned composition’s collected legend is in the drop order: a
+  figure too small for it leaves it out just before its cells’ legends
+  on that side, after every axis kind, and the warning names the “figure
+  legend”. Before, it was kept while the cells’ rows went (VP-272).
+
+- A long [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md)
+  title, subtitle or caption wraps to its width by its rich runs,
+  keeping each run’s style; CJK text without spaces breaks between any
+  two characters; and a word longer than the line breaks between its
+  characters. All three were clipped at the page edge. A rich or CJK
+  axis title wraps the same way when it is wrapped (VP-342).
+
+- A long secondary y-axis title wraps to the panels’ height as the
+  primary one does, and one too long even wrapped is left out with the
+  overrun warning (its tick labels stay); it overran the plot before
+  (VP-340).
+
+- An x-axis title wider than the room under the panels on a known width
+  (a narrow inset, a plot drawn as a mark, a small plot) wraps to that
+  room on as many lines as it takes, breaking a word wider than the
+  room. When those lines leave the panels too short, the overrun warning
+  leaves it out like any other row. It reached outside the box before
+  (VP-277).
+
+- Rotated y tick labels hang from the ticks, as rotated x labels do
+  since VP-281: their near side meets the ticks instead of sitting at a
+  fraction of a column as wide as the widest rotated label, which put a
+  label anchored at its start (`hjust = 0`) into the panel (VP-338).
+
+- The secondary y axis of a
+  [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  row whose last column is empty is drawn beside the row’s last panel,
+  as the x axis of an incomplete column sits under its last panel; it
+  was at the grid’s right edge (VP-276).
+
+- Unturned tick labels that collide thin by the overlap rule whatever
+  the panel’s size: labels needing one to four times the panel (dense
+  breaks, 40 bar categories, small faceted cells) overprinted before.
+  Labels that fit, or only touch, are all kept, and so are turned labels
+  until the panel is squeezed (VP-273).
+
+- A secondary axis whose tick labels all thin away gives back its label
+  row but keeps its title; the warning names the “secondary x tick
+  labels”. The title went with the labels before (VP-280).
+
+- An independent composition counts its nested-composition cells when it
+  decides whether its title, subtitle and caption must go, as it counts
+  its plot cells (VP-240): `hconcat(vconcat(p, p), vconcat(p, p))` on a
+  short page now leaves out the figure bands before its cells’ x-axis
+  titles and tick labels, instead of keeping them (VP-275).
+
+- An aspect-locked panel
+  ([`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+  a map, a theme `aspect.ratio`) that leaving a direction’s labels out
+  would grow by less than a quarter no longer gives them up: a panel
+  locked twenty times wider than tall, on a page whose width binds,
+  dropped its y-axis title and tick labels to grow half a millimetre
+  taller. Such a panel’s overrun warning says it has almost no room,
+  without leaving anything out. A panel under 2.5 mm, or one the drops
+  do grow, drops as before (VP-346).
+
+- Polar radius labels whose glyphs would overlap on a small panel thin
+  by the overlap rule (ones that only touch are kept), and go with the
+  angle labels when those are left out (the warning names the “angle and
+  radius labels”). They overlapped on the top spoke before (VP-344).
+
+- Polar angle labels of a lone polar plot pull in only when they would
+  leave the room beside the panel: a polar plot on a wide page keeps its
+  rim at 0.8 of the panel and its labels outside it. Since VP-288 they
+  were pulled into the panel box however much room there was (VP-345).
+
 - Rotated x tick labels
   (`theme(axis.text.x = element_text(angle = 90, hjust = 1))`, or 45
   degrees) hang from the ticks, as unrotated labels do. Long ones sat a
@@ -628,6 +711,23 @@
   compiles is measured anew (VP-219).
 
 ### Bug fixes
+
+- The overrun warning of a composition with insets (or plots drawn as
+  marks) lists each box’s left-out rows together, the cells’ then the
+  inset’s, instead of interleaving them in collection order (VP-274).
+
+- Y tick labels that thin away on panels too short for them make the
+  overrun warning say “Not enough height”, and x tick labels on panels
+  too narrow “Not enough width”, whatever track they give back; the
+  header read “room” or the wrong direction before (VP-279).
+
+- A polar inset whose box leaves its panel no room at all warns that it
+  has almost no room and leaves out its angle and radius labels; it was
+  drawn as an empty box without a word (VP-341).
+
+- An aligned composition’s facet_wrap cell draws the axis it moves under
+  an incomplete column’s last panel in the merged x-label row’s height,
+  not its own (VP-271).
 
 - A histogram or frequency polygon on a transformed count axis
   ([`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
