@@ -206,14 +206,31 @@ NULL
   }))
 }
 
-# The least share of the room a drop frees that an aspect-locked panel's
-# short side must gain for the drop to be taken (VP-346): a panel locked to
-# a shape far taller than wide (or wider than tall), say `coord_fixed()`
-# over a data ratio of 6, grows across by a sixth of what dropping a row
-# frees, so dropping the x title and tick labels for it gave up the axis
-# for about a millimetre. A quarter keeps every shape up to 4:1 dropping as
-# before.
+# The least relative growth of an aspect-locked panel's shortest side that
+# the drops of a direction must bring for them to be taken (VP-346): a
+# locked panel grows only as far as its other direction lets it, so
+# dropping the x title and tick labels can free a row and grow the panel by
+# next to nothing. Judged on the panel's extent before and after all of the
+# direction's drops (`.panel_extent()`); a panel under half of
+# `.PANEL_MIN_MM` is collapsing and always drops, as an unlocked one does.
 .RESPECT_GAIN_SHARE <- 0.25
+
+# Would the drops `gone` (rows of `tk`) hardly grow the shortest side of the
+# aspect-locked panel of track model `tk` on `room` (VP-346)?
+.respect_low_gain <- function(tk, room, panel, gone) {
+  side <- function(t) {
+    e <- .panel_extent(t, room, panel)
+    min(e[["w"]], e[["h"]])
+  }
+  before <- side(tk)
+  if (!is.finite(before) || before < .PANEL_MIN_MM / 2) {
+    return(FALSE)
+  }
+  after_tk <- tk
+  after_tk$mm[gone] <- 0
+  after <- side(after_tk)
+  is.finite(after) && (after - before) / before < .RESPECT_GAIN_SHARE
+}
 
 # Is a panel extent (mm, `.panel_extent()`) too small to read?
 .panel_short <- function(h) isTRUE(h < .PANEL_MIN_MM)
@@ -241,18 +258,23 @@ NULL
     if (!short || !length(in_dir)) {
       next
     }
-    t <- tk[tk$dir == dir, , drop = FALSE]
-    t <- t[order(t$index), , drop = FALSE]
+    rows <- which(tk$dir == dir)
+    rows <- rows[order(tk$index[rows])]
+    t <- tk[rows, , drop = FALSE]
     total <- room[[if (dir == "row") "h" else "w"]]
     fixed <- ifelse(t$null > 0, 0, t$mm)
     nulls <- sum(t$null)
     w <- min(.panel_weights(tk, panel, dir))
-    # (an aspect-locked panel grows by only `w / nulls` of what a drop
-    # frees in this direction: below `.RESPECT_GAIN_SHARE` the drops of the
-    # direction are skipped, VP-346)
-    if (isTRUE(attr(tk, "respect")) && w / nulls < .RESPECT_GAIN_SHARE) {
-      skipped <- c(skipped, dir)
-      next
+    # (an aspect-locked panel that all of the direction's drops would hardly
+    # grow skips them, VP-346)
+    if (isTRUE(attr(tk, "respect"))) {
+      gone <- unique(unlist(lapply(steps[in_dir], function(s) {
+        rows[which(s$select(t))]
+      })))
+      if (.respect_low_gain(tk, room, panel, gone)) {
+        skipped <- c(skipped, dir)
+        next
+      }
     }
     for (i in in_dir) {
       take <- c(take, i)
@@ -951,12 +973,12 @@ NULL
     ""
   )
   if (!length(dropped)) {
-    # (nothing left out: an aspect-locked panel that leaving rows out would
-    # hardly grow, VP-346)
+    # (nothing left out: an aspect-locked panel that leaving labels out
+    # would hardly grow, VP-346)
     cli::cli_warn(c(
       "Not enough {room(dir)} for the panels: they have almost no room.",
       i = paste0(
-        "Their aspect ratio keeps them small; leaving rows out would ",
+        "Their aspect ratio keeps them small; leaving labels out would ",
         "hardly grow them. Make ",
         paste(what, collapse = ", or "),
         if (length(what) > 1L) ",",

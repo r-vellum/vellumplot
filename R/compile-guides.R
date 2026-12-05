@@ -392,6 +392,9 @@ NULL
 # (`ctx`, `.polar_ctx()`) draws up its spoke (VP-344): on a panel of known
 # size, those whose glyphs would overlap a kept neighbour thin by the
 # overlap rule (`.overlap_keep()`); all of them when the size is unknown.
+# As for a y axis (`.axis_keep()`), a label's room is its glyphs' height,
+# not its line box, and labels that only touch (overlapping by less than
+# `.TOUCH_SHARE`) are kept.
 .polar_radius_keep <- function(ctx, rbreaks, labs, el) {
   n <- length(rbreaks)
   half <- ctx$half_mm %||% NA_real_
@@ -399,11 +402,16 @@ NULL
     return(rep(TRUE, n))
   }
   rr <- vapply(rbreaks, ctx$r_map, 0)
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
   h <- vapply(
     seq_len(n),
-    function(i) .tick_label_box(labs[[i]], el, NA_real_)[["h"]],
+    function(i) {
+      box <- .tick_label_box(labs[[i]], el, NA_real_)[["h"]]
+      max(box - em + .GLYPH_EM * em, 0)
+    },
     0
-  )
+  ) *
+    (1 - .TOUCH_SHARE)
   ok <- is.finite(rr)
   keep <- rep(FALSE, n)
   keep[ok] <- .overlap_keep(rr[ok] * half, h[ok])

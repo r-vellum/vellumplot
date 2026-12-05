@@ -571,9 +571,9 @@ NULL
 
 # A vertical legend's `guides` with every keyed guide taller than `avail_h`
 # (mm) alone split into as few key columns as fit that height (VP-278,
-# VP-339): `g$key_cols`. A guide whose single key row does not fit stays one
-# column (the layout leaves the legend out, `.legend_overruns()`). A
-# non-finite `avail_h` splits nothing.
+# VP-339): `g$key_cols`. A guide where not even one key row fits under its
+# title takes one key per column (and the layout may leave the legend out,
+# `.legend_overruns()`). A non-finite `avail_h` splits nothing.
 .legend_fit_v <- function(guides, m, avail_h) {
   lapply(guides, function(g) {
     g$key_cols <- NULL
@@ -1221,10 +1221,11 @@ NULL
 # drawer and the layout's measure.
 .axis_title_grob <- function(name, el, rot, wrap_mm = NA_real_) {
   wrap <- length(wrap_mm) == 1L && is.finite(wrap_mm) && wrap_mm > 0
-  # (rich titles and CJK break too, VP-342; a word longer than the line
-  # keeps it)
+  # (rich titles and CJK break too, VP-342. A word longer than the line
+  # keeps it on a turned title, which the layout leaves out instead; an
+  # unturned x title breaks it, VP-277)
   if (wrap) {
-    name <- .prewrap_label(name, el, wrap_mm, force = FALSE)
+    name <- .prewrap_label(name, el, wrap_mm, force = rot == 0)
   }
   vellum::text_grob(
     name,
@@ -1966,10 +1967,13 @@ NULL
     }
   }
   # An x title wider than the room it has, centred under the panels on a
-  # known width (a narrow inset or plot drawn as a mark), wraps to that room
-  # (VP-277), as a y title wraps to the panels' height; one that would take
-  # more than `.YTITLE_WRAP_MAX_LINES` lines is flagged `xtitle_overrun`: the
-  # layout solve leaves it out, short of width (`.plan_solve()`).
+  # known width (a narrow inset, a plot drawn as a mark, a small plot), wraps
+  # to that room (VP-277), on as many lines as it takes, breaking a word
+  # longer than the room; when those rows leave the panels too short, the
+  # drop step leaves the title out, short of height. A room narrower than
+  # three characters ("mmm"), where it would break into slivers, flags it
+  # `xtitle_overrun`: the solve leaves it out, short of width
+  # (`.plan_solve()`).
   xtitle_wrap_mm <- NA_real_
   xtitle_overrun <- FALSE
   xt_el <- rt[["axis.title.x"]]
@@ -1995,34 +1999,17 @@ NULL
       vellum::grobwidth(.axis_title_grob(hsc$name, xt_el, 0))
     })
     if (xt_w > xt_room + 0.01) {
-      one_h <- vellum::vl_convert(xt, "mm") - .PAD_MM
-      h <- if (xt_room > 0) {
-        .measure_mm("xtitle-h", list(hsc$name, xt_el, xt_room), function() {
-          vellum::grobheight(.axis_title_grob(hsc$name, xt_el, 0, xt_room))
-        })
-      } else {
-        Inf
-      }
-      # (one that would take too many lines, or with a word longer than the
-      # room, keeps its one line meanwhile, so it takes no height the panels
-      # need: the solve may yet widen them)
-      word <- if (is.character(hsc$name)) {
-        max(vapply(
-          strsplit(hsc$name, "[ \n]+")[[1]],
-          function(wd) {
-            .measure_mm("xtitle-w", list(wd, xt_el), function() {
-              vellum::grobwidth(.axis_title_grob(wd, xt_el, 0))
-            })
-          },
-          0
-        ))
-      } else {
-        0
-      }
-      if (
-        word <= xt_room + 0.01 &&
-          round(h / max(one_h, 1e-9)) <= .YTITLE_WRAP_MAX_LINES
-      ) {
+      min_room <- .measure_mm("xtitle-w", list("mmm", xt_el), function() {
+        vellum::grobwidth(.axis_title_grob("mmm", xt_el, 0))
+      })
+      if (xt_room >= min_room) {
+        h <- .measure_mm(
+          "xtitle-h",
+          list(hsc$name, xt_el, xt_room),
+          function() {
+            vellum::grobheight(.axis_title_grob(hsc$name, xt_el, 0, xt_room))
+          }
+        )
         xtitle_wrap_mm <- xt_room
         xt <- vellum::vl_unit(h + .PAD_MM, "mm")
       } else {

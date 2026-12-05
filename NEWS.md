@@ -30,10 +30,10 @@
   warning (its tick labels stay); it overran the plot before (VP-340).
 
 * An x-axis title wider than the room under the panels on a known width
-  (a narrow inset or plot drawn as a mark) wraps to that room, and one that
-  would take more than three lines, or holds a word wider than the room, is
-  left out with the overrun warning. It reached outside the box before
-  (VP-277).
+  (a narrow inset, a plot drawn as a mark, a small plot) wraps to that room
+  on as many lines as it takes, breaking a word wider than the room. When
+  those lines leave the panels too short, the overrun warning leaves it
+  out like any other row. It reached outside the box before (VP-277).
 
 * Rotated y tick labels hang from the ticks, as rotated x labels do since
   VP-281: their near side meets the ticks instead of sitting at a fraction
@@ -62,16 +62,17 @@
   tick labels, instead of keeping them (VP-275).
 
 * An aspect-locked panel (`coord_fixed()`, a map, a theme `aspect.ratio`)
-  whose shape lets it grow by less than a quarter of what a dropped row or
-  column frees no longer gives that row or column up: a `coord_fixed()`
-  plot of `wt` against `mpg` dropped its title and x-axis title to grow by
-  about 2 mm. When such a panel stays too small the overrun warning says it
-  has almost no room, without leaving anything out (VP-346).
+  that leaving a direction's labels out would grow by less than a quarter
+  no longer gives them up: a panel locked twenty times wider than tall, on
+  a page whose width binds, dropped its y-axis title and tick labels to
+  grow half a millimetre taller. Such a panel's overrun warning says it has
+  almost no room, without leaving anything out. A panel under 2.5 mm, or
+  one the drops do grow, drops as before (VP-346).
 
-* Polar radius labels that would pile up on a small panel thin by the
-  overlap rule, and go with the angle labels when those are left out (the
-  warning names the "angle and radius labels"). They overlapped on the top
-  spoke before (VP-344).
+* Polar radius labels whose glyphs would overlap on a small panel thin by
+  the overlap rule (ones that only touch are kept), and go with the angle
+  labels when those are left out (the warning names the "angle and radius
+  labels"). They overlapped on the top spoke before (VP-344).
 
 * Polar angle labels of a lone polar plot pull in only when they would
   leave the room beside the panel: a polar plot on a wide page keeps its
@@ -557,9 +558,9 @@
   narrow "Not enough width", whatever track they give back; the header
   read "room" or the wrong direction before (VP-279).
 
-* A small polar inset warns and leaves out its angle and radius labels, as
-  a cartesian inset leaves out its axis rows (VP-341: the empty white box
-  the review saw no longer occurs on this version; a test guards it).
+* A polar inset whose box leaves its panel no room at all warns that it
+  has almost no room and leaves out its angle and radius labels; it was
+  drawn as an empty box without a word (VP-341).
 
 * An aligned composition's facet_wrap cell draws the axis it moves under
   an incomplete column's last panel in the merged x-label row's height, not

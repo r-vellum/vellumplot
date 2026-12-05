@@ -530,7 +530,25 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
     facet_wrap(~cyl) |>
     theme_gray(base_size = 24)
   expect_null(layout_of(big)$y_keep)
-  # ones that touch thin (VP-273)
+  # labels whose glyphs only touch, overlapping by less than `.TOUCH_SHARE`,
+  # are all kept; ones overlapping by more thin (VP-273). Measured with the
+  # labels' own glyph height, so it holds with any font
+  el <- .resolve_theme(.theme_default())[["axis.text.y"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  box <- vellum::vl_convert(
+    vellum::grobheight(.axis_text_grob("20", el, c("centre", "centre"))),
+    "mm"
+  )
+  glyph <- box - em + .GLYPH_EM * em
+  sc <- list(breaks = 1:5, labels = as.character(1:5 * 10), domain = c(0, 6))
+  # (centres one glyph apart times `share`, on a panel of six of those)
+  keep_at <- function(share) {
+    .axis_keep(sc, el, 0, NA_real_, "y", short_mm = 6 * glyph * share)
+  }
+  expect_null(keep_at(1 - .TOUCH_SHARE / 2))
+  k <- keep_at(0.6)
+  expect_true(any(k) && !all(k))
+  # big labels that overlap thin (VP-273)
   touch <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>

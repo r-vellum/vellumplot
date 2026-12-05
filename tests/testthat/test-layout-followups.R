@@ -289,7 +289,8 @@ test_that("an x title wider than a narrow inset wraps or goes (VP-277)", {
   expect_match(t$label, "\n")
   expect_gte(t$x0, box$px0 - 0.5)
   expect_lte(t$x1, box$px1 + 0.5)
-  # one far too long for it is left out, short of width
+  # one far too long for it takes rows the inset's panel cannot spare: the
+  # drop step leaves it out
   p <- inset(
     base,
     qi("Gross horsepower of the engine in hp, measured at the flywheel"),
@@ -301,6 +302,25 @@ test_that("an x title wider than a narrow inset wraps or goes (VP-277)", {
   s <- lf_scene(p)
   expect_match(lf_ws(s), "inset x-axis title", fixed = TRUE)
   expect_false(any(grepl("flywheel", lf_text(s)$label)))
+  # on a small lone plot, a long title wraps on as many lines as it takes,
+  # and a word wider than the room breaks, rather than go
+  long <- paste(
+    "Gross horsepower of the engine measured at the flywheel under",
+    "standard test conditions in the lab, in units of hp"
+  )
+  word <- "Supercalifragilisticexpialidociousness-of-the-engine-in-horsepower"
+  for (t in c(long, word)) {
+    p <- vplot(mtcars, width = 3, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      labs(x = t)
+    s <- lf_scene(p)
+    expect_length(lf_ws(s), 0L)
+    tx <- lf_text(s)
+    t <- tx[grepl("^(Gross|Super)", tx$label), ]
+    expect_identical(nrow(t), 1L)
+    expect_match(t$label, "\n")
+    expect_length(lf_off_page(s, 3, 3), 0L)
+  }
 })
 
 # --- axes and facets ----------------------------------------------------------
@@ -492,22 +512,54 @@ test_that("y tick labels thinned away say the panels ran short of height (VP-279
 })
 
 test_that("an aspect-locked panel skips drops that hardly grow it (VP-346)", {
-  p <- vplot(mtcars, width = 3, height = 2) |>
+  # a panel locked twenty times wider than tall, on a page whose width
+  # binds: its y title and tick labels freed a few millimetres of a 70 mm
+  # wide panel, growing its height by a sixth; they stay now
+  d <- data.frame(x = c(0, 160), y = c(0, 8))
+  p <- vplot(d, width = 3, height = 3) |>
+    mark_point(x = x, y = y) |>
+    coord_fixed() |>
+    labs(y = "Value")
+  s <- lf_scene(p)
+  expect_true("Value" %in% lf_text(s)$label)
+  expect_false(any(grepl("left out", lf_ws(s))))
+  expect_match(lf_ws(s), "almost no room")
+  expect_match(lf_ws(s), "would hardly grow them")
+  # a locked panel that the drops do grow still drops, as before: a
+  # `coord_fixed()` plot of wt against mpg gives up its title and x title
+  # to grow across from 3.4 to 5.6 mm
+  q <- vplot(mtcars, width = 3, height = 2) |>
     mark_point(x = wt, y = mpg) |>
     coord_fixed() |>
     labs(x = "Weight", title = "T")
-  s <- lf_scene(p)
-  # before, the title and x title went for about two millimetres
-  expect_true(all(c("Weight", "T") %in% lf_text(s)$label))
-  expect_false(any(grepl("left out", lf_ws(s))))
-  # the arithmetic: a panel six times taller than wide grows across by a
-  # sixth of what a dropped row frees
+  s <- lf_scene(q)
+  expect_match(lf_ws(s), "left out the title and x-axis title")
+  pn <- lf_panels(s)
+  p1 <- pn[pn$name == "panel-1-1", ]
+  expect_gt(p1$px1 - p1$px0, 5 / 25.4 * 96)
+  # and so does a collapsing one: 25 locked facets keep a panel
+  d25 <- data.frame(
+    x = rep(1:3, 25),
+    y = rep(1:3, 25),
+    g = rep(sprintf("g%02d", 1:25), each = 3)
+  )
+  q <- vplot(d25, width = 4, height = 2) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g, ncol = 5) |>
+    coord_fixed()
+  s <- lf_scene(q)
+  expect_match(lf_ws(s), "left out the x-axis title")
+  pn <- lf_panels(s)
+  p1 <- pn[pn$name == "panel-1-1", ]
+  expect_gt(p1$px1 - p1$px0, 1)
+  # the arithmetic: the shortest side before and after all of a direction's
+  # drops
   tk <- data.frame(
     id = c("axis", "panel-col", "title", "panel-row"),
     dir = c("col", "col", "row", "row"),
     index = c(1L, 2L, 1L, 2L),
-    mm = c(10, NA, 30, NA),
-    null = c(0, 1, 0, 6)
+    mm = c(10, NA, 0.8, NA),
+    null = c(0, 1, 0, 1)
   )
   attr(tk, "respect") <- TRUE
   steps <- list(list(
@@ -516,31 +568,17 @@ test_that("an aspect-locked panel skips drops that hardly grow it (VP-346)", {
     label = "title",
     select = function(t) t$id == "title"
   ))
-  take <- .solve_drops(
-    tk,
-    c(w = 100, h = 40),
-    steps,
-    c(col = "panel-col", row = "panel-row")
-  )
+  pnl <- c(col = "panel-col", row = "panel-row")
+  # 3.8 mm grows to 4.6 mm: by 21 %, skipped
+  take <- .solve_drops(tk, c(w = 100, h = 4.6), steps, pnl)
   expect_length(take, 0L)
   expect_identical(attr(take, "skipped"), "row")
-  # a squarer panel still drops
-  tk$null[4] <- 2
-  expect_length(
-    .solve_drops(
-      tk,
-      c(w = 100, h = 34),
-      steps,
-      c(col = "panel-col", row = "panel-row")
-    ),
-    1L
-  )
-  # a collapsing one still says so, without leaving anything out
-  q <- p
-  q@width <- 5
-  q@height <- 1.4
-  w <- lf_ws(lf_scene(q))
-  expect_match(w, "almost no room", all = FALSE)
+  # 3.5 mm grows to 6.5 mm: taken
+  tk$mm[3] <- 3
+  expect_length(.solve_drops(tk, c(w = 100, h = 6.5), steps, pnl), 1L)
+  # 1.7 mm is collapsing: taken however little it grows
+  tk$mm[3] <- 0.3
+  expect_length(.solve_drops(tk, c(w = 100, h = 2), steps, pnl), 1L)
 })
 
 # --- polar --------------------------------------------------------------------
@@ -557,6 +595,19 @@ test_that("a small polar inset warns and leaves out its labels (VP-341)", {
   )
   w <- lf_ws(lf_scene(p))
   expect_match(w, "inset angle and radius labels", all = FALSE)
+  # one whose box leaves the panel no room at all warns too: it was an
+  # empty box without a word
+  p <- inset(
+    base,
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_polar(),
+    left = 0.8,
+    bottom = 0.8,
+    right = 0.9,
+    top = 0.9
+  )
+  w <- lf_ws(lf_scene(p))
+  expect_match(w, "inset angle and radius labels", all = FALSE)
+  expect_match(w, "almost no room", all = FALSE)
 })
 
 test_that("polar radius labels thin on a small panel (VP-344)", {

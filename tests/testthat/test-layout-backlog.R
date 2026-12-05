@@ -397,9 +397,7 @@ test_that("an aspect-locked panel that would collapse frees rows or warns (VP-28
   p@width <- 5
   p@height <- 1.4
   w <- lb_warnings(lb_plan(p))$warnings
-  # (the panel is locked 6:1, so the height drops are skipped, VP-346; its x
-  # tick labels may thin away, which reports width)
-  expect_match(w, "Not enough (height|width)", all = FALSE)
+  expect_match(w, "Not enough height", all = FALSE)
   expect_match(w, "almost no room", all = FALSE)
   # a roomy coord_fixed plot drops nothing
   q <- lb_cars() |> coord_fixed()

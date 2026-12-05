@@ -516,7 +516,20 @@ NULL
   # them (VP-344), and says so with the rows.
   told <- solved$dropped
   dirs <- solved$dirs
-  if (polar && .polar_labels_drop(co, built, rt, panel_mm, panel_room)) {
+  still <- solved$still
+  # (a polar panel left no room at all on a known box has collapsed: its
+  # labels go too, and the warning says it has almost no room, VP-341)
+  collapsed <- polar &&
+    is.null(panel_mm) &&
+    length(panel_page) == 2L &&
+    all(is.finite(panel_page))
+  if (collapsed) {
+    still <- TRUE
+  }
+  if (
+    polar &&
+      (collapsed || .polar_labels_drop(co, built, rt, panel_mm, panel_room))
+  ) {
     r_el <- paste0("axis.text.", if (co@theta == "x") "y" else "x")
     radius <- !.is_blank(rt[[r_el]])
     rt[[paste0("axis.text.", co@theta)]] <- element_blank()
@@ -527,7 +540,7 @@ NULL
     )
     dirs <- union(dirs, c("row", "col"))
   }
-  .overrun_report(told, solved$still, box, dirs, solved$skipped)
+  .overrun_report(told, still, box, dirs, solved$skipped)
   plan(lay, c(page_w, page_h), dropped)
 }
 
