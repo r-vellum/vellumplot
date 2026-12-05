@@ -934,6 +934,9 @@ compose_annotation <- function(
       .comp_indep_band_mm(comp, figguides, side, rt0, place$trim, box_mm[1])
     boxes <- .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
     before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
+    # (short in the direction `kind` frees: height for the bands and a
+    # legend above or below the cells, width for one beside them)
+    ext <- if (.DROP_TABLE[[kind]]$dir == "row") "h" else "w"
     # is the plot of build `b` too short on its box `page` (inches), once
     # it dropped its own kinds before `kind`?
     plot_short <- function(b, page, collected = NULL, margin = NULL) {
@@ -944,6 +947,14 @@ compose_annotation <- function(
         margin = margin,
         provisional = TRUE
       )
+      # (an aspect-locked cell keeps its shape whatever width the collected
+      # legend leaves it, so it does not ask for the legend to go; its own
+      # drops are judged by their gain, VP-346)
+      if (
+        kind %in% c("legend_cols", "legend_rows") && isTRUE(plan$lay$respect)
+      ) {
+        return(FALSE)
+      }
       pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
       room <- page * 25.4 - c(pm[2] + pm[4], pm[1] + pm[3])
       room <- c(w = room[1], h = room[2])
@@ -979,17 +990,50 @@ compose_annotation <- function(
       )) {
         tk$mm[s$select(tk)] <- 0
       }
-      .panel_short(.panel_extent(tk, room)[["h"]])
+      .panel_short(.panel_extent(tk, room)[[ext]])
     }
     # is a plot of the nested composition `cp`, on its box `page` (inches)
     # less its own bands, too short? Its cells are measured on their share
-    # of that box, as an independent composition lays them out (VP-275).
-    nested_short <- function(cp, page) {
+    # of that box, as an independent composition lays them out (VP-275),
+    # with the guides it collects (`guides = "collect"`) left out of them
+    # (VP-364): given up to its parent when that collects too
+    # (`.comp_collect_up()`), else in its own legend beside or above / below
+    # them. `up`: does the composition holding it collect?
+    nested_short <- function(cp, page, up) {
       rtn <- .resolve_theme(.comp_figure_theme(cp))
       bw <- page[1] * 25.4
+      builds <- lapply(cp@plots, function(q) {
+        if (plot_cell(q)) .plan_build(q, .scope_root(), ctx)
+      })
+      fg <- list()
+      keys <- list()
+      sd <- .fig_legend_side(rtn)
+      if (identical(cp@guides, "collect") && !identical(sd, "none")) {
+        outside <- lapply(builds, function(b) {
+          if (!is.null(b)) .build_outside_guides(b) else list()
+        })
+        keys <- lapply(outside, function(o) {
+          if (length(o)) vapply(o, .guide_key, "")
+        })
+        # (given up, it takes no room in this box)
+        fg <- if (!up) unname(.pool_guides(outside)) else list()
+      }
       bh <- page[2] *
         25.4 -
-        .comp_indep_band_mm(cp, list(), "right", rtn, NULL, bw)
+        .comp_indep_band_mm(cp, fg, sd, rtn, NULL, bw)
+      if (length(fg) && sd %in% c("left", "right")) {
+        lh <- .comp_indep_leg_avail_h(
+          cp,
+          fg,
+          sd,
+          rtn,
+          NULL,
+          c(bw, page[2] * 25.4)
+        )
+        bw <- bw -
+          vellum::vl_convert(.legend_width(fg, rtn, lh), "mm") -
+          (rtn[["panel.spacing"]] %||% 5)
+      }
       nb <- .comp_cell_boxes(cp, pmax(c(bw, bh), 0), rtn)
       for (j in seq_along(cp@plots)) {
         q <- cp@plots[[j]]
@@ -997,9 +1041,9 @@ compose_annotation <- function(
           next
         }
         short <- if (plot_cell(q)) {
-          plot_short(.plan_build(q, .scope_root(), ctx), nb[[j]])
+          plot_short(builds[[j]], nb[[j]], if (length(keys)) keys[[j]])
         } else if (S7::S7_inherits(q, PlotComposition)) {
-          nested_short(q, nb[[j]])
+          nested_short(q, nb[[j]], identical(cp@guides, "collect"))
         } else {
           FALSE
         }
@@ -1021,7 +1065,11 @@ compose_annotation <- function(
           margin[[i]]
         )
       } else if (S7::S7_inherits(comp@plots[[i]], PlotComposition)) {
-        nested_short(comp@plots[[i]], boxes[[i]])
+        nested_short(
+          comp@plots[[i]],
+          boxes[[i]],
+          identical(comp@guides, "collect")
+        )
       } else {
         FALSE
       }
@@ -1031,6 +1079,7 @@ compose_annotation <- function(
     }
     FALSE
   }
+  dirs <- "row"
   # (the figure's bands, in the drop table's order: caption, subtitle, title)
   for (kind in names(.DROP_TABLE)) {
     if (!has(comp@labels[[kind]])) {
@@ -1046,9 +1095,52 @@ compose_annotation <- function(
     comp@labels <- labels
     dropped <- c(dropped, .overrun_label(paste0("fig_", kind)))
   }
-  .overrun_report(dropped)
+  # The collected legend goes as an aligned composition's does (VP-272):
+  # when the cells beside (or above / below) it, once they gave up the axis
+  # rows that go before it, would still be too narrow (short), or it runs
+  # off the box even wrapped into columns or rows (VP-360). Before, it took
+  # what it needed and squeezed the cells away.
+  if (length(figguides) && side %in% .LEGEND_SIDES) {
+    across <- side %in% c("left", "right")
+    kind <- if (across) "legend_cols" else "legend_rows"
+    m <- .legend_metrics(rt0)
+    over <- if (across) {
+      h <- .comp_indep_leg_avail_h(
+        comp,
+        figguides,
+        side,
+        rt0,
+        place$trim,
+        box_mm
+      )
+      lw <- vellum::vl_convert(.legend_width(figguides, rt0, h), "mm")
+      .legend_tallest_mm(figguides, m, h) > h + 0.01 ||
+        box_mm[1] - lw < .PANEL_MIN_MM
+    } else {
+      aw <- box_mm[1] - m$margin[2] - m$margin[4]
+      g <- .legend_fit_h(figguides, m, aw)
+      max(vapply(g, .guide_width_mm, 0, m = m)) > aw + 0.01 ||
+        box_mm[2] -
+          .comp_indep_band_mm(
+            comp,
+            figguides,
+            side,
+            rt0,
+            place$trim,
+            box_mm[1]
+          ) <
+          .PANEL_MIN_MM
+    }
+    if (over || cells_short(kind)) {
+      bands <- length(dropped) > 0L
+      figguides <- list()
+      dropped <- c(dropped, .overrun_label("fig_legend"))
+      dirs <- c(if (bands) "row", if (across) "col" else "row")
+    }
+  }
+  .overrun_report(dropped, dirs = unique(dirs))
   place$cells <- cells
-  list(comp = comp, place = place)
+  list(comp = comp, place = place, figguides = figguides)
 }
 
 # Independent layout: an outer grid of null cells, each holding one sub-plot
@@ -1106,6 +1198,7 @@ compose_annotation <- function(
     )
     comp <- dr$comp
     place <- dr$place
+    figguides <- dr$figguides
   }
   lab <- comp@labels
   # A nested composition next to its parent's figure band drops its own

@@ -884,7 +884,13 @@ NULL
 # `ok = FALSE`: the compile is unwinding from an error, which a warning
 # turned into an error (`options(warn = 2)`) would hide: say nothing (VP-240).
 .overrun_flush <- function(coll, ok = TRUE) {
-  if (!isTRUE(ok) || is.null(coll) || !length(coll$dropped)) {
+  # (nothing left out but an aspect-locked panel that skipped its drops
+  # still says it has almost no room, once, VP-363)
+  if (
+    !isTRUE(ok) ||
+      is.null(coll) ||
+      (!length(coll$dropped) && !isTRUE(coll$still))
+  ) {
     return(invisible())
   }
   .warn_overrun_drops(
@@ -922,9 +928,13 @@ NULL
 ) {
   if (!length(dropped)) {
     # (an aspect-locked panel that skipped its drops still says it has
-    # almost no room, VP-346, VP-287)
+    # almost no room, VP-346, VP-287: into the compile's collection too, so
+    # a composition's cells or an animation's keyframes say it once, VP-363)
     if (still && length(skipped)) {
-      .warn_overrun_drops(character(), TRUE, paste(box, skipped, sep = ":"))
+      where <- paste(box, skipped, sep = ":")
+      if (!.ctx_add_overrun(.ctx_compile(), character(), TRUE, where)) {
+        .warn_overrun_drops(character(), TRUE, where)
+      }
     }
     return(invisible())
   }

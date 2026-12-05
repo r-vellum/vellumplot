@@ -161,3 +161,20 @@ alone; the script exits 1 and names any slip nothing caught. When a refactor mov
 code a mutation patches, the script says it does not apply: update its
 pattern to the new code rather than dropping it.
 
+
+## Lint: `tools/jarl.sh`
+
+vellumplot's `R/` is not jarl-clean yet; a change must not raise its
+finding count above main's. Count with the jarl version CI pins (0.7.1, the
+`lint.yaml` jobs of vellum and vellumwidget), since another version has
+other rules (0.5.0 knows no `undesirable_operator`, which counts every
+`<<-`, so it reports about 60 fewer findings here):
+
+```sh
+sh tools/jarl.sh                  # jarl check R --statistics, at 0.7.1
+sh tools/jarl.sh check R --fix    # any other jarl arguments
+```
+
+The script installs the pinned binary once into `$JARL_HOME` (default
+`~/.cache/vellum-tools/jarl-0.7.1`), leaving your `PATH` and any other jarl
+alone. Run it on main and on the branch and compare the totals.

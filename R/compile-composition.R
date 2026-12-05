@@ -1118,61 +1118,209 @@ NULL
   .comp_refresh_tracks(plans)
 }
 
-# An aligned composition's cells with their y-axis titles wrapped to the
-# height of the panels they span in the grid `glo` (its panel rows, with the
-# rows between them), on a `page` (inches) inside the margin `m` (mm), as a
-# lone plot's y title wraps (`.build_layout()`, VP-286): a cell whose title
-# is longer is laid out again with it wrapped (`.plan_relayout()`), and one
-# still too long, or taking more than `.YTITLE_WRAP_MAX_LINES` lines, is
-# left out of that cell (`ytitle_dropped`, which the solve reports), not
-# of its neighbours. Returns the plans and whether any was laid out again.
-.comp_wrap_ytitles <- function(plans, glo, m, page) {
+# An aligned composition's cells with their axis titles wrapped to their
+# room in the grid `glo`, on a `page` (inches) inside the margin `m` (mm), as
+# a lone plot's titles wrap (`.build_layout()`): a y-axis title (and a
+# secondary one, VP-359) longer than the panels it spans are tall (its panel
+# rows, with the rows between them) wraps to their height (VP-286), and an
+# x-axis title wider than its panel columns wraps to their width (VP-366).
+# A cell with a title to wrap is laid out again with it wrapped
+# (`.plan_relayout()`). A y title still too long, or taking more than
+# `.YTITLE_WRAP_MAX_LINES` lines, and an x title whose columns are narrower
+# than three characters or which wrapped would be taller than the panels
+# (VP-365), are left out of that cell (`ytitle_dropped`, `y2title_dropped`,
+# `xtitle_dropped`, which the solve reports), not of its neighbours.
+# Returns the plans and whether any was laid out again.
+.comp_wrap_titles <- function(plans, glo, m, page) {
   one <- .comp_null_mm(glo, m, page)
-  if (!is.finite(one[["h"]])) {
+  if (!any(is.finite(one))) {
     return(list(plans = plans, changed = FALSE))
   }
   hp <- .unit_parts(glo$heights)
   row_mm <- ifelse(hp$weight > 0, hp$weight * one[["h"]], hp$mm)
+  wp <- .unit_parts(glo$widths)
+  col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
   changed <- FALSE
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
-    el <- pl$rt[["axis.title.y"]]
-    name <- pl$vshared$name
-    if (
-      isTRUE(pl$polar) ||
-        .is_blank(el) ||
-        is.null(name) ||
-        identical(name, "") ||
-        is.na(pl$lay$ytitle_col)
-    ) {
+    if (isTRUE(pl$polar)) {
       next
     }
     gm <- glo$map[[i]]
-    room <- sum(row_mm[gm$panel_row:gm$panel_row_last], na.rm = TRUE)
-    len <- .measure_mm("ytitle", list(name, el, NA_real_), function() {
-      vellum::grobheight(.axis_title_grob(name, el, 90, NA_real_))
-    })
-    if (len <= room + 0.01 || room <= 0) {
+    rows_h <- sum(row_mm[gm$panel_row:gm$panel_row_last], na.rm = TRUE)
+    cols_w <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
+    wrap <- c(y = NA_real_, y2 = NA_real_, x = NA_real_)
+    drop <- c(y = FALSE, y2 = FALSE, x = FALSE)
+    # a y title (`sec`: the secondary one) along the panel rows
+    y_fit <- function(name, el, sec) {
+      col <- if (sec) pl$lay$y2title_col else pl$lay$ytitle_col
+      room <- rows_h
+      if (
+        !is.finite(room) ||
+          .is_blank(el) ||
+          is.null(name) ||
+          identical(name, "") ||
+          length(col) != 1L ||
+          is.na(col)
+      ) {
+        return(NULL)
+      }
+      len <- .measure_mm("ytitle", list(name, el, NA_real_), function() {
+        vellum::grobheight(.axis_title_grob(name, el, 90, NA_real_))
+      })
+      if (len <= room + 0.01 || room <= 0) {
+        return(NULL)
+      }
+      across <- function(w) {
+        .measure_mm("ytitle-w", list(name, el, w), function() {
+          vellum::grobwidth(.axis_title_grob(name, el, 90, w))
+        })
+      }
+      wrapped <- .measure_mm("ytitle", list(name, el, room), function() {
+        vellum::grobheight(.axis_title_grob(name, el, 90, room))
+      })
+      if (
+        wrapped > room + 0.01 ||
+          round(across(room) / across(NA_real_)) > .YTITLE_WRAP_MAX_LINES
+      ) {
+        "drop"
+      } else {
+        room
+      }
+    }
+    fit <- list(
+      y = y_fit(pl$vshared$name, pl$rt[["axis.title.y"]], FALSE),
+      y2 = if (!is.null(pl$vshared$sec)) {
+        y_fit(pl$vshared$sec$name, .axis_title_el(pl$rt, "y", TRUE), TRUE)
+      },
+      x = NULL
+    )
+    # the x title under the panel columns
+    xel <- pl$rt[["axis.title.x"]]
+    xname <- pl$hshared$name
+    if (
+      is.finite(cols_w) &&
+        !.is_blank(xel) &&
+        !is.null(xname) &&
+        !identical(xname, "") &&
+        !is.na(pl$lay$xtitle_row %||% NA)
+    ) {
+      xw <- .measure_mm("xtitle-w", list(xname, xel), function() {
+        vellum::grobwidth(.axis_title_grob(xname, xel, 0))
+      })
+      if (xw > cols_w + 0.01) {
+        min_room <- .measure_mm("xtitle-w", list("mmm", xel), function() {
+          vellum::grobwidth(.axis_title_grob("mmm", xel, 0))
+        })
+        h <- if (cols_w >= min_room) {
+          .measure_mm("xtitle-h", list(xname, xel, cols_w), function() {
+            vellum::grobheight(.axis_title_grob(xname, xel, 0, cols_w))
+          })
+        } else {
+          Inf
+        }
+        fit["x"] <- list(
+          if (is.finite(rows_h) && h > rows_h) "drop" else cols_w
+        )
+      }
+    }
+    for (k in names(fit)) {
+      if (identical(fit[[k]], "drop")) {
+        drop[[k]] <- TRUE
+      } else if (!is.null(fit[[k]])) {
+        wrap[[k]] <- fit[[k]]
+      }
+    }
+    # a legend beside the panels, centred on the cell's panel rows
+    # (`.comp_placed_lay()`): one taller than the room between the cells
+    # above and below it packs into key columns that fit it, as a lone plot's does (VP-339);
+    # one still taller even packed, or packed wider than the cell's panels
+    # (VP-367), is left out of that cell, rather than run into the cells
+    # above and below it (VP-364)
+    leg_h <- NA_real_
+    leg_drop <- FALSE
+    groups <- .legend_groups(pl$guides, pl$rt)
+    side_g <- c(groups$left, groups$right)
+    if (length(side_g) && is.finite(one[["h"]])) {
+      lmet <- .legend_metrics(pl$rt)
+      # (the cell's composition row, out to the figure's edge above the
+      # first row and below the last: only the cells above and below bound
+      # it)
+      grow <- glo$merged$grow
+      span <- range(grow[[gm$cell$r]])
+      if (gm$cell$r == 1L) {
+        span[1] <- 1L
+      }
+      if (gm$cell$r == length(grow)) {
+        span[2] <- length(glo$heights)
+      }
+      avail <- sum(row_mm[span[1]:span[2]], na.rm = TRUE) -
+        lmet$margin[1] -
+        lmet$margin[3]
+      tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
+      over <- vapply(
+        list(groups$left, groups$right),
+        function(g) length(g) > 0L && tall(g, Inf) > avail + 0.01,
+        NA
+      )
+      if (any(over)) {
+        fits <- vapply(
+          list(groups$left, groups$right),
+          function(g) {
+            !length(g) ||
+              (tall(g, avail) <= avail + 0.01 &&
+                vellum::vl_convert(.legend_width(g, pl$rt, avail), "mm") <=
+                  cols_w + 0.01)
+          },
+          NA
+        )
+        if (avail > 0 && all(fits)) {
+          leg_h <- avail
+        } else {
+          leg_drop <- TRUE
+        }
+      }
+    }
+    if (!any(drop) && !any(is.finite(wrap)) && !is.finite(leg_h) && !leg_drop) {
       next
     }
-    across <- function(w) {
-      .measure_mm("ytitle-w", list(name, el, w), function() {
-        vellum::grobwidth(.axis_title_grob(name, el, 90, w))
-      })
+    if (leg_drop) {
+      st <- .drop_kind(
+        list(spec = pl$spec, built = pl$built, rt = pl$rt, guides = pl$guides),
+        "legend_cols",
+        pl$flip
+      )
+      if (!is.null(st)) {
+        pl$guides <- st$guides
+        pl$legend_dropped <- TRUE
+      }
     }
-    wrapped <- .measure_mm("ytitle", list(name, el, room), function() {
-      vellum::grobheight(.axis_title_grob(name, el, 90, room))
-    })
-    if (
-      wrapped > room + 0.01 ||
-        round(across(room) / across(NA_real_)) > .YTITLE_WRAP_MAX_LINES
-    ) {
+    if (drop[["y"]]) {
       pl$rt <- .blank_axis_title(pl$rt, "y")
-      pl <- .plan_relayout(pl)
       pl$ytitle_dropped <- TRUE
-    } else {
-      pl <- .plan_relayout(pl, ytitle_wrap_mm = room)
     }
+    if (drop[["x"]]) {
+      pl$rt <- .blank_axis_title(pl$rt, "x")
+      pl$xtitle_dropped <- TRUE
+    }
+    if (drop[["y2"]]) {
+      st <- .drop_kind(
+        list(spec = pl$spec, built = pl$built, rt = pl$rt, guides = pl$guides),
+        "y_sec_title",
+        pl$flip
+      )
+      if (!is.null(st)) {
+        pl$built <- st$built
+        pl$y2title_dropped <- TRUE
+      }
+    }
+    pl <- .plan_relayout(
+      pl,
+      ytitle_wrap_mm = wrap[["y"]],
+      y2title_wrap_mm = wrap[["y2"]],
+      xtitle_wrap_mm = wrap[["x"]],
+      legend_side_h = leg_h
+    )
     plans[[i]] <- pl
     changed <- TRUE
   }
@@ -1321,8 +1469,10 @@ NULL
     }
     rewrap(m0)
     # A cell's y-axis title longer than its panels are tall wraps to their
-    # height (VP-286); its column widens, so the rows are wrapped again.
-    yw <- .comp_wrap_ytitles(plans, glo, m0, page)
+    # height (VP-286, and a secondary one, VP-359), an x-axis title wider
+    # than its panels to their width (VP-366); its column (row) grows, so
+    # the rows are wrapped again.
+    yw <- .comp_wrap_titles(plans, glo, m0, page)
     if (yw$changed) {
       plans <- yw$plans
       glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
@@ -1375,23 +1525,32 @@ NULL
     }
   )
   lay <- solved$lay
-  # (a cell's y-axis title too long for its panels' height even wrapped
-  # was left out of that cell, `.comp_wrap_ytitles()`, VP-286)
-  ygone <- Filter(function(p) isTRUE(p$ytitle_dropped), lay$plans)
+  # (a cell's axis title too long for its room even wrapped was left out
+  # of that cell, `.comp_wrap_titles()`, VP-286, VP-359, VP-365)
   dropped <- solved$dropped
   dirs <- solved$dirs
-  if (length(ygone)) {
-    flip <- all(vapply(ygone, function(p) isTRUE(p$flip), NA))
+  gone <- list(
+    list(flag = "ytitle_dropped", kind = "y_title"),
+    list(flag = "y2title_dropped", kind = "y_sec_title"),
+    list(flag = "xtitle_dropped", kind = "x_title"),
+    list(flag = "legend_dropped", kind = "legend_cols")
+  )
+  for (g in gone) {
+    cells <- Filter(function(p) isTRUE(p[[g$flag]]), lay$plans)
+    if (!length(cells)) {
+      next
+    }
+    flip <- all(vapply(cells, function(p) isTRUE(p$flip), NA))
     # (one cell's title in the singular: "cell y-axis title")
-    lab <- if (length(ygone) == 1L) {
-      paste("cell", .overrun_label("y_title", flip = flip))
+    lab <- if (length(cells) == 1L) {
+      paste("cell", .overrun_label(g$kind, flip = flip))
     } else {
-      .overrun_label("y_title", flip = flip, box = "cell")
+      .overrun_label(g$kind, flip = flip, box = "cell")
     }
     dropped <- c(dropped, lab)
     dirs <- union(dirs, "row")
   }
-  .overrun_report(dropped, solved$still, dirs = dirs)
+  .overrun_report(dropped, solved$still, dirs = dirs, skipped = solved$skipped)
   list(
     comp = solved$state$comp,
     figguides = solved$state$figguides,

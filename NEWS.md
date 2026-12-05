@@ -33,6 +33,43 @@
   count; and `mark_rule()` / `mark_abline()` are not censored (the panel
   clips them). `spec_to_vegalite()` does not export the censoring.
 
+* Secondary axes draw tick marks, inward from the top and right panel edges
+  as the primary ones are drawn from the bottom and left, with the axis's
+  `axis.ticks` element; they drew none, so `dup_axis(labels = NULL)` left
+  nothing on that side (VP-362, VP-308).
+
+* An x-axis title that wrapped to its room would be taller than the panels
+  it labels is left out with the overrun warning; a 50-word title on a
+  3 in plot wrapped to ten lines and shrank the panel to a fifth of its
+  height without a word (VP-365).
+
+* An aligned composition's cell wraps a long x-axis title to its panels'
+  width and a long secondary y-axis title to their height, as a lone plot
+  does; both ran on one line past their cell and the page. A title too
+  long even wrapped is left out of that cell alone, with the overrun
+  warning (VP-366, VP-359).
+
+* A legend beside the panels that would have to split into key columns
+  wider than the panels is left out with the overrun warning, rather than
+  squeeze them: a 12-key legend on a 5 in by 1.5 in plot left a quarter of
+  the width to the panel (VP-367).
+
+* In an aligned composition, a cell's legend beside its panels that is
+  taller than its panel rows packs into key columns that fit them, and one
+  that does not fit even so (or would be wider than the cell's panels) is
+  left out of that cell with the overrun warning; it ran into the cell
+  below it (VP-364).
+
+* An independent composition (`design =`, nested or faceted cells) leaves
+  its collected legend out, as an aligned one does, when it runs off the
+  box even wrapped into columns or rows or leaves its cells too little
+  room; it took the whole figure and squeezed the cells away (VP-360).
+
+* A legend beside the panels honours a vertical `legend.justification`
+  (`"top"`, `"bottom"`, or `c(x, y)`): it keeps to the panel rows, clear of
+  the title bands, when it fits beside them, and stays centred in its
+  column when it does not. It was always centred (VP-361).
+
 * A legend guide with more keys than its page has room for splits its keys
   into columns (beside the panels) or rows (above or below them) instead of
   running off the page: a lone plot's 36-key legend on a 3 in page drew
@@ -599,6 +636,16 @@
 
 * A bar, tile or rect with a missing bound is left out; it was written to
   the SVG with `NaN` coordinates.
+
+* An independent composition no longer leaves out its figure title or
+  other bands because a nested composition that collects its legend looked
+  too short: its cells were measured with the legends they give up
+  (VP-364).
+
+* Aspect-locked cells (or keyframes) that skip their drops say so in one
+  warning, not one per cell (VP-363). An aligned composition passes the
+  skipped directions to its warning too, though its cells are never
+  aspect-locked (they take the independent layout).
 
 * The overrun warning of a composition with insets (or plots drawn as
   marks) lists each box's left-out rows together, the cells' then the
@@ -1520,6 +1567,10 @@
   on a black-ink, white-paper theme, rather than a fixed `"grey20"` (VP-157).
 
 ## Internal
+
+* `tools/jarl.sh` runs jarl at the version CI pins (0.7.1), installing it
+  once outside the package, so a local finding count matches CI's
+  (tools/README.md, X-22).
 
 * Internal: a safety net for the layout refactor. `test-layout-matrix.R`
   draws a pairwise (all-pairs) matrix of layout features (composition kind,

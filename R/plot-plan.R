@@ -475,6 +475,12 @@ NULL
         out <- c(out, "x_title")
         dirs[["x_title"]] <- "col"
       }
+      # and one that wrapped would be taller than the panels, short of
+      # height (VP-365)
+      if (isTRUE(lay$xtitle_tall)) {
+        out <- c(out, "x_title")
+        dirs[["x_title"]] <- "row"
+      }
       # (and a secondary y title, VP-340)
       if (isTRUE(lay$y2title_overrun)) {
         out <- c(out, "y_sec_title")
@@ -624,9 +630,18 @@ NULL
 
 # An aligned cell's plan (`solve = FALSE`) whose spec, built panels or theme
 # its composition changed (a cell giving up a row, VP-197), laid out again on
-# no box, with its tracks in step; `ytitle_wrap_mm` wraps its y-axis title
-# (`.comp_wrap_ytitles()`, VP-286).
-.plan_relayout <- function(plan, ytitle_wrap_mm = NA_real_) {
+# no box, with its tracks in step; `ytitle_wrap_mm` / `y2title_wrap_mm` wrap
+# its y-axis titles (`.comp_wrap_titles()`, VP-286, VP-359) and
+# `xtitle_wrap_mm` its x-axis title (`.comp_wrap_titles()`, VP-366), and
+# `legend_side_h` packs its legends beside the panels into that height
+# (VP-364).
+.plan_relayout <- function(
+  plan,
+  ytitle_wrap_mm = NA_real_,
+  y2title_wrap_mm = NA_real_,
+  xtitle_wrap_mm = NA_real_,
+  legend_side_h = NA_real_
+) {
   plan$lay <- .plan_legend_boxes(
     .build_layout(
       plan$built,
@@ -636,7 +651,10 @@ NULL
       plan$flip,
       plan$co,
       plan$spec@marginal,
-      ytitle_wrap_mm = ytitle_wrap_mm
+      ytitle_wrap_mm = ytitle_wrap_mm,
+      y2title_wrap_mm = y2title_wrap_mm,
+      xtitle_wrap_mm = xtitle_wrap_mm,
+      legend_side_h = legend_side_h
     ),
     plan$rt
   )
