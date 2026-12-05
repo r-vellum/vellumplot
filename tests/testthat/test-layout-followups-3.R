@@ -112,9 +112,10 @@ test_that("an aligned composition cell wraps its secondary y title (VP-359)", {
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = dup_axis(name = para))
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  s <- l3_scene(hconcat(b2, base, width = 8, height = 3))
+  # (tall enough for two or three lines with any font)
+  s <- l3_scene(hconcat(b2, base, width = 8, height = 4.5))
   expect_length(l3_ws(s), 0L)
-  expect_length(l3_off_page(s, 8, 3), 0L)
+  expect_length(l3_off_page(s, 8, 4.5), 0L)
   t <- l3_text(s)
   t <- t[grepl("^Miles", t$label), ]
   expect_identical(nrow(t), 1L)
