@@ -49,16 +49,16 @@
   long even wrapped is left out of that cell alone, with the overrun
   warning (VP-366, VP-359).
 
-* A legend beside the panels that would have to split into key columns
-  wider than the panels is left out with the overrun warning, rather than
-  squeeze them: a 12-key legend on a 5 in by 1.5 in plot left a quarter of
-  the width to the panel (VP-367).
+* A legend beside the panels whose key columns would take more than two
+  thirds of the width it shares with the panels is left out with the
+  overrun warning, rather than squeeze them: a 12-key legend on a 5 in by
+  1.5 in plot left a quarter of the width to the panel (VP-367).
 
 * In an aligned composition, a cell's legend beside its panels that is
-  taller than its panel rows packs into key columns that fit them, and one
-  that does not fit even so (or would be wider than the cell's panels) is
-  left out of that cell with the overrun warning; it ran into the cell
-  below it (VP-364).
+  taller than the room between the cells above and below it packs into key
+  columns that fit, and one that does not fit even so (or would be wider
+  than the cell's panels) is left out of that cell with the overrun
+  warning; it ran into the cell below it (VP-364).
 
 * An independent composition (`design =`, nested or faceted cells) leaves
   its collected legend out, as an aligned one does, when it runs off the
