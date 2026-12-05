@@ -366,7 +366,9 @@ waiver <- function() structure(list(), class = "waiver")
 #'   before the layer's statistic (a boxplot or a smooth summarises the rows
 #'   inside them), a line breaks there, and a bar that its stat or a stack
 #'   carries past the limits, or whose baseline is outside them, is left
-#'   out. To zoom without removing anything use
+#'   out, with a second warning. What a stat computes for a line, an area or
+#'   a contour, a histogram's end bins and rules are not censored; the panel
+#'   clips them. To zoom without removing anything use
 #'   `coord_cartesian(xlim =, ylim =)`. Infinite values are never out of
 #'   bounds: `x = Inf` sits on the panel edge.
 #' @param drop For discrete scales, drop factor levels that do not occur in
@@ -595,7 +597,8 @@ scale_y_reverse <- function(plot, ...) {
 # (see `.missing_position_rows()`). This is the one rule for every layer
 # whose stat reads its rows (a histogram's bins, a boxplot, a density, a
 # smooth: they summarise the rows inside the limits only, and a bin stat lays
-# its bins over them, VP-321) and for the marks that draw one element per row.
+# its bins over them, VP-321), for the marks that draw one element per row,
+# and for a raster's cells.
 # A path under the identity stat keeps the row instead, as a gap: its scale
 # maps it to NA (`.oob_wrap()`) and it is counted as not shown
 # (`.unshown_position_rows()`).
@@ -610,7 +613,10 @@ scale_y_reverse <- function(plot, ...) {
   n <- nrow(data)
   out <- rep(FALSE, n)
   draws_rows <- layer@mark %in% .NA_REMOVE_MARKS
-  if (!n || !(draws_rows || !identical(layer@stat, "identity"))) {
+  censors <- draws_rows ||
+    identical(layer@mark, "raster") ||
+    !identical(layer@stat, "identity")
+  if (!n || !censors) {
     return(out)
   }
   if (draws_rows) {
@@ -644,7 +650,8 @@ scale_y_reverse <- function(plot, ...) {
 # limits is open on its own side of the transformed axis, as ggplot2 fills
 # it (VP-335): on a reversed axis `limits = c(40, NA)` bounds only the values
 # above 40. A value the transform cannot map is not out of bounds (it is
-# reported as such). All `FALSE` when the scale has no numeric limits.
+# reported as such), nor one within 1e-9 of the limits' range of a limit.
+# All `FALSE` when the scale has no numeric limits.
 .position_oob <- function(sc, v) {
   none <- rep(FALSE, length(v))
   tr <- .scale_stat_trans(sc)
@@ -658,7 +665,11 @@ scale_y_reverse <- function(plot, ...) {
   if (!is.null(tr)) {
     tv <- suppressWarnings(tr$transform(tv))
   }
-  out <- is.finite(tv) & (tv < rng[1] | tv > rng[2])
+  # a value past a limit by floating-point roundoff (a bin centre computed
+  # from the limits) is on it
+  fin <- rng[is.finite(rng)]
+  tol <- 1e-9 * max(if (length(fin) == 2L) diff(fin) else abs(fin), 1)
+  out <- is.finite(tv) & (tv < rng[1] - tol | tv > rng[2] + tol)
   if (!any(out)) {
     return(list(out = out, shown = none, gone = none))
   }

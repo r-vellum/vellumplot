@@ -6,20 +6,32 @@
   (`scale_x_continuous(limits =)`, `xlim()`, `lims()`), a value outside them
   becomes `NA` and is not drawn, with the "Removed n rows containing missing
   values or values outside the scale range" warning. Every layer follows the
-  one rule the bin layers follow since VP-321: a point, text, tile, segment
-  or bar row outside the limits is removed before the stat, a statistic
-  (a boxplot, a smooth, a density, a dot plot) summarises only the rows
-  inside them, and a line, path, step or area breaks at such a row. After
-  the stat and the position adjustment the positions are censored again: a
-  histogram or count bar taller than the limits, a stacked bar reaching past
-  them and a bar whose baseline (0) is outside them are left out, as
-  ggplot2 leaves them out, and so is a dodged bar beyond them (VP-357).
-  Before, the default kept such values, drew them where they fell and let
-  the panel clip them. `oob = "keep"` (or `scales::oob_keep`) brings that
-  back, `oob = "squish"` draws them on the limit, and
-  `coord_cartesian(xlim =, ylim =)` zooms without removing anything; it no
-  longer censors at its own limits under `oob = "censor"` either
-  (VP-336).
+  one rule the bin layers follow since VP-321, decided in one place: a
+  point, text, tile, raster cell, segment or bar row outside the limits is
+  removed before the stat; a statistic (a boxplot, a smooth, a density, a
+  dot plot) summarises only the rows inside them; a line, path, step or
+  area breaks at such a row. After the stat and the position adjustment a
+  layer that draws one element per row is censored again, with a second
+  warning ("... after the stat and position adjustment"), as ggplot2 warns
+  from the geom: a histogram or count bar taller than the limits, a stacked
+  bar reaching past them, a bar whose baseline (0) is outside them, and a
+  dodged bar beyond them (VP-357). A value within a billionth of the
+  limits' range of a limit counts as on it. Before, the default kept such
+  values, drew them where they fell and let the panel clip them.
+  `oob = "keep"` (or `scales::oob_keep`) brings that back, `oob = "squish"`
+  draws them on the limit, and `coord_cartesian(xlim =, ylim =)` zooms
+  without removing anything; it no longer censors at its own limits under
+  `oob = "censor"` either (VP-336).
+
+  The counts match ggplot2's for the marks that draw rows and the
+  statistical marks, with these differences: what a stat computes for a
+  line, an area, a density, a smooth's band or a contour is not censored
+  after the stat (the panel clips it); a histogram's end bins hanging past
+  the limits along its binned axis, and a hex or dot plot's edge cells, are
+  kept; a path's interior gaps count as removed rows (VP-179), and so do an
+  error bar's or rect's rows outside the limits, which ggplot2 does not
+  count; and `mark_rule()` / `mark_abline()` are not censored (the panel
+  clips them). `spec_to_vegalite()` does not export the censoring.
 
 * A legend guide with more keys than its page has room for splits its keys
   into columns (beside the panels) or rows (above or below them) instead of

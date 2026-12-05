@@ -2460,6 +2460,10 @@ NULL
   # category positions on a discrete axis, widened by `lo`/`hi` bands
   cats_extent <- function(cats, lo, hi) {
     pos <- sc$map(.cat_levels(cats))
+    # every row censored: no category to extend the axis
+    if (!length(pos)) {
+      return(NULL)
+    }
     band <- sc$band_width %||% .resolution(sc$map(cats))
     c(min(pos) - lo * band, max(pos) + hi * band)
   }
@@ -2491,6 +2495,9 @@ NULL
     }
     # a ridge rises `height * band` above its category baseline
     pos <- sc$map(.cat_levels(L$values$y))
+    if (!length(pos)) {
+      return(NULL)
+    }
     band <- sc$band_width %||% 1
     c(min(pos), max(pos) + (L$stat_params$height %||% .RIDGE_HEIGHT) * band)
   } else {
@@ -2927,20 +2934,34 @@ NULL
 }
 
 # Wrap a position scale's data -> native map with its `oob` handler
-# (`.pos_oob_fun()`, censor by default), applied in data space against the
-# scale's limits `rng` (filled, `.fill_limits()`). Without limits nothing is
-# out of bounds.
+# (`.pos_oob_fun()`), applied in data space against the scale's limits `rng`
+# (filled, `.fill_limits()`), when the handler moves values (`"squish"`).
+# The map never censors: a value the handler would make `NA` keeps its
+# place. Censoring happens on the data, once, where `.position_oob()`
+# decides it (`.censored_position_rows()` before the stat, a path's gaps,
+# `.censored_elements()` after it), so a mark's own geometry (a raster's
+# edge, a bin or a contour a hair past a limit) never goes missing at draw
+# time. Without limits nothing is out of bounds.
 .oob_wrap <- function(map, scalespec, rng) {
   force(map)
   if (is.null(rng)) {
     return(map)
   }
   oob <- .pos_oob_fun(scalespec)
-  if (identical(oob, scales::oob_keep)) {
+  if (identical(oob, scales::oob_keep) || identical(oob, scales::oob_censor)) {
     return(map)
   }
   lims <- sort(as.numeric(rng))
-  function(v) map(oob(as.numeric(v), range = lims))
+  function(v) {
+    v <- as.numeric(v)
+    moved <- suppressWarnings(as.numeric(oob(v, range = lims)))
+    if (length(moved) != length(v)) {
+      return(map(v))
+    }
+    gone <- is.na(moved) & !is.na(v)
+    moved[gone] <- v[gone]
+    map(moved)
+  }
 }
 
 # A continuous position map that puts an infinite data position on the panel

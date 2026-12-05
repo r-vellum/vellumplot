@@ -1480,8 +1480,15 @@ animate <- function(
             n = integer(0),
             cens = integer(0),
             nonfinite = integer(0),
-            breaks = integer(0)
+            breaks = integer(0),
+            late = integer(0)
           )
+        # the second warning, for the rows censored after the stat
+        if (inherits(cnd, "vellumplot_censored_elements")) {
+          r$late <- c(r$late, cnd$n_rows)
+          rec[[key]] <<- r
+          invokeRestart("muffleWarning")
+        }
         r$n <- c(r$n, cnd$n_rows)
         r$cens <- c(r$cens, cnd$n_censored)
         r$nonfinite <- c(r$nonfinite, cnd$n_nonfinite %||% 0L)
@@ -1494,12 +1501,15 @@ animate <- function(
   totals <- function(combine) {
     out <- lapply(names(rec), function(key) {
       r <- rec[[key]]
-      f <- combine(as.integer(key))
+      comb <- combine(as.integer(key))
+      # a layer may have warned only once of the two warnings
+      f <- function(v) if (length(v)) comb(v) else 0L
       list(
         n = f(r$n),
         cens = f(r$cens),
         nonfinite = f(r$nonfinite),
         breaks = f(r$breaks),
+        late = f(r$late),
         mark = r$mark
       )
     })
@@ -1545,6 +1555,11 @@ animate <- function(
       n_nonfinite = nonfin,
       n_breaks = brk
     )
+    late <- max(
+      0L,
+      vapply(got, function(g) as.integer(g$late %||% 0L), integer(1))
+    )
+    .warn_censored_elements(late, i, mark)
   }
   invisible()
 }

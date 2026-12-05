@@ -78,12 +78,13 @@ test_that("the default oob censors every layer, as ggplot2 (VP-336)", {
     cases$boxplot |> scale_y_continuous(limits = c(0, 4))
   ))
   expect_equal(b$panels[[1]]$resolved[[1]]$n, 4L)
-  # the trained scale maps an outside value to NA; scales::oob_keep keeps it
+  # the rows are gone; the trained scale's map itself never censors, so
+  # what a mark computes a hair past a limit still draws
   map <- function(oob = NULL) {
     sp <- cases$point |> scale_y_continuous(limits = c(0, 4), oob = oob)
     suppressWarnings(.build_panels(sp))$scales$y$map
   }
-  expect_equal(map()(c(2, 6)), c(2, NA))
+  expect_equal(map()(c(2, 6)), c(2, 6))
   expect_equal(map(scales::oob_keep)(c(2, 6)), c(2, 6))
   # xlim() / lims() set the same limits
   expect_equal(oc_removed(cases$point |> ylim(0, 4)), 1L)
@@ -228,8 +229,8 @@ test_that("coord limits zoom without censoring (VP-336)", {
     coord_cartesian(ylim = c(0, 3))
   expect_equal(oc_removed(both), 1L)
   expect_equal(
-    suppressWarnings(.build_panels(both))$scales$y$map(c(4, 6)),
-    c(4, NA)
+    suppressWarnings(.build_panels(both))$panels[[1]]$resolved[[1]]$n,
+    4L
   )
 })
 
@@ -363,4 +364,182 @@ test_that("a marginal histogram bins over the panel's range (VP-334)", {
   expect_equal(.build_panels(p2)$panels[[1]]$bin_range$x, c(1, 9))
   # and the drawing uses it
   expect_no_error(oc_svg(p))
+})
+
+# --- the drawing: censoring happens once, on the data (VP-336 review) -----
+
+oc_fill <- function(svg) oc_count(svg, "fill=\"#595959\"")
+oc_paths <- function(svg) oc_count(svg, "<path")
+oc_drawn <- function(p, keep) {
+  list(
+    w = oc_warnings(p),
+    svg = oc_svg(p),
+    keep = oc_svg(keep)
+  )
+}
+
+test_that("a raster with limits draws, censoring the cells outside (VP-336)", {
+  rd <- transform(expand.grid(x = 1:5, y = 1:5), z = x * y)
+  base <- vplot(rd) |> mark_raster(x = x, y = y, fill = z)
+  # every cell inside: the cells' half-width past the limits still draws
+  p <- base |> xlim(1, 5)
+  expect_length(oc_warnings(p), 0L)
+  expect_no_error(svg <- oc_svg(p))
+  expect_false(grepl("NaN", svg, fixed = TRUE))
+  # the 10 cells outside 2..4 are removed, with the warning
+  p2 <- base |> xlim(2, 4)
+  expect_equal(oc_removed(p2), 10L)
+  expect_no_error(oc_svg(p2))
+  expect_equal(
+    suppressWarnings(.build_panels(p2))$panels[[1]]$resolved[[1]]$n,
+    15L
+  )
+})
+
+test_that("bins and cells a hair past the limits are drawn (VP-336)", {
+  mt <- mtcars
+  # the last bin centre is 33.900000000000006
+  h <- vplot(mt) |> mark_histogram(x = mpg, bins = 10)
+  d <- oc_drawn(
+    h |> xlim(range(mt$mpg)),
+    h |> scale_x_continuous(limits = range(mt$mpg), oob = "keep")
+  )
+  expect_length(d$w, 0L)
+  expect_equal(oc_fill(d$svg), oc_fill(d$keep))
+  expect_equal(oc_fill(d$svg), 9L) # the 9 non-empty bins
+  expect_identical(
+    spec_diagnose(h |> xlim(range(mt$mpg)))$report$dropped,
+    0L
+  )
+  # explicit breaks: both end bins hang past c(12, 33) and both are drawn
+  hb <- vplot(mt) |>
+    mark_histogram(x = mpg, breaks = c(5, 15, 25, 35)) |>
+    xlim(12, 33)
+  expect_equal(oc_fill(oc_svg(hb)), 3L)
+  # a hex lattice over limits that hold every point
+  set.seed(3)
+  hx <- data.frame(x = stats::runif(3000, 0, 10), y = stats::runif(3000, 0, 10))
+  hp <- vplot(hx) |> mark_hex(x = x, y = y, bins = 10)
+  d <- oc_drawn(
+    hp |> xlim(0, 10) |> ylim(0, 10),
+    hp |>
+      scale_x_continuous(limits = c(0, 10), oob = "keep") |>
+      scale_y_continuous(limits = c(0, 10), oob = "keep")
+  )
+  expect_length(d$w, 0L)
+  expect_equal(oc_paths(d$svg), oc_paths(d$keep))
+  # filled contours whose vertices overshoot the limits by roundoff
+  cf <- vplot(faithful) |> mark_contour_filled(x = eruptions, y = waiting)
+  lim <- range(faithful$eruptions)
+  d <- oc_drawn(
+    cf |> xlim(lim),
+    cf |> scale_x_continuous(limits = lim, oob = "keep")
+  )
+  expect_length(d$w, 0L)
+  expect_equal(oc_paths(d$svg), oc_paths(d$keep))
+  # a dot plot's dots on the limits
+  dp <- vplot(mt) |> mark_dotplot(x = mpg) |> xlim(range(mt$mpg))
+  expect_length(oc_warnings(dp), 0L)
+  expect_equal(oc_count(oc_svg(dp), "<circle"), 32L)
+})
+
+test_that("a path's censored rows are gaps in the drawing (VP-336)", {
+  d <- data.frame(x = 1:6, y = c(1, 2, 6, 2, 1, 2))
+  p <- vplot(d) |> mark_line(x = x, y = y) |> ylim(0, 4)
+  expect_equal(oc_removed(p), 1L)
+  L <- suppressWarnings(.build_panels(p))$panels[[1]]$resolved[[1]]
+  expect_equal(L$values$y, c(1, 2, NA, 2, 1, 2))
+  # the censored row still trains x
+  expect_equal(range(L$values$x), c(1, 6))
+  expect_false(grepl("NaN", oc_svg(p), fixed = TRUE))
+})
+
+test_that("rows censored after the stat get their own warning (VP-336)", {
+  mt <- mtcars
+  p <- vplot(mt) |>
+    mark_histogram(x = mpg, bins = 10) |>
+    xlim(15, 30) |>
+    ylim(0, 4)
+  w <- oc_warnings(p)
+  expect_length(w, 2L)
+  expect_match(
+    w[1],
+    "Removed 9 rows containing missing values or values outside the scale range"
+  )
+  expect_match(
+    w[2],
+    "Removed 2 rows containing values outside the scale range after the stat"
+  )
+  expect_identical(spec_diagnose(p)$report$limits, 11L)
+  # an animation gives each warning once per layer
+  # (a stack whose top passes the limit in each state)
+  d <- data.frame(
+    x = rep(c(1, 1, 2), 2),
+    k = rep(c("p", "q", "p"), 2),
+    y = c(2, 3, 1, 3, 3, 1),
+    s = rep(c("a", "b"), each = 3)
+  )
+  a <- vplot(d) |>
+    mark_bar(x = x, y = y, fill = k) |>
+    ylim(0, 4) |>
+    transition_states(s)
+  aw <- character()
+  withCallingHandlers(
+    animate(a, nframes = 4),
+    warning = function(cnd) {
+      aw <<- c(aw, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(grep("after the stat", aw), 1L)
+})
+
+test_that("a marginal histogram is drawn over the panel's range (VP-334)", {
+  mt <- mtcars
+  marg_bars <- function(p) {
+    svg <- xml2::read_xml(oc_svg(p))
+    g <- xml2::xml_find_all(
+      svg,
+      "//*[@data-vellum-panel='marginal-top']//*[local-name()='path']"
+    )
+    length(g)
+  }
+  p <- vplot(mt) |>
+    mark_point(x = mpg, y = wt) |>
+    scale_x_continuous(limits = c(0, 60)) |>
+    add_marginal(type = "histogram", bins = 10L, sides = "t")
+  # bins 60 / 9 wide hold mpg in 4 bins; over mpg's own range there are 9
+  h <- vplot(mt) |>
+    mark_histogram(x = mpg, bins = 10L) |>
+    scale_x_continuous(limits = c(0, 60))
+  hy <- suppressWarnings(.build_panels(h))$panels[[1]]$resolved[[1]]$values$y
+  expect_equal(marg_bars(p), sum(hy > 0))
+  expect_equal(marg_bars(p), 4L)
+  # limits on the data's range keep the last bin (centre 33.900000000000006)
+  pr <- vplot(mt) |>
+    mark_point(x = mpg, y = wt) |>
+    xlim(range(mt$mpg)) |>
+    add_marginal(type = "histogram", bins = 10L, sides = "t")
+  expect_equal(marg_bars(pr), 9L)
+})
+
+test_that("a distribution mark with every row censored warns once (VP-336)", {
+  d <- data.frame(g = c("a", "b", "a"), y = c(1, 2, 3))
+  for (p in list(
+    vplot(d) |> mark_violin(x = g, y = y) |> ylim(10, 20),
+    vplot(d) |> mark_ridgeline(x = y, y = g) |> xlim(10, 20),
+    vplot(d) |> mark_halfeye(x = g, y = y) |> ylim(10, 20)
+  )) {
+    w <- character()
+    withCallingHandlers(
+      oc_svg(p),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    w2 <- oc_warnings(p)
+    expect_length(w2, 1L)
+    expect_match(w2, "Removed 3 rows")
+  }
 })

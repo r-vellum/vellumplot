@@ -369,7 +369,9 @@ spec_fields <- function(data, n_examples = 3L) {
     missing = integer(0),
     censored = integer(0),
     loose_missing = 0L,
-    loose_censored = 0L
+    loose_censored = 0L,
+    late = integer(0),
+    late_loose = 0L
   )
   out <- rep(list(none), length(plot@layers))
   if (is.null(built)) {
@@ -409,6 +411,7 @@ spec_fields <- function(data, n_examples = 3L) {
       sz <- size_rows[[i]]
       why[is.na(why) & seq_len(n) %in% sz$missing] <- "missing"
       why[is.na(why) & seq_len(n) %in% sz$censored] <- "limits"
+      why[is.na(why) & seq_len(n) %in% sz$late] <- "limits"
       o <- .layer_oob_rows(plot, layer, ld)
       oob <- sum((o$oob | shown_oob) & is.na(why))
     }
@@ -420,7 +423,9 @@ spec_fields <- function(data, n_examples = 3L) {
     # Size drops the compile could not map back to input rows (a stat
     # aggregated them) are counted as the warning counts them.
     counts[["missing"]] <- counts[["missing"]] + size_rows[[i]]$loose_missing
-    counts[["limits"]] <- counts[["limits"]] + size_rows[[i]]$loose_censored
+    counts[["limits"]] <- counts[["limits"]] +
+      size_rows[[i]]$loose_censored +
+      size_rows[[i]]$late_loose
     data.frame(
       layer = i,
       mark = layer@mark,

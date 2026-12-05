@@ -482,6 +482,8 @@ NULL
     if (any(dgap)) {
       L <- .blank_positions(L, dgap)
     }
+    # a path's positions outside the limits are gaps (`unshown` counts them)
+    L <- .blank_censored_path(spec, layer, L)
     L$dodge_ghost <- ghost
     list(
       i = i,
@@ -646,6 +648,36 @@ NULL
   )
 }
 
+# `L` (resolved layer `layer`, before its stat) with each continuous
+# position its scale's `oob` censors (`.position_oob()`) made missing, when
+# the layer is a path under the identity stat (`.NA_GAP_MARKS`): the path
+# breaks there, as in ggplot2. Only the censored channel goes, so the row
+# still trains the other axis, as ggplot2 trains its scales before it
+# censors.
+.blank_censored_path <- function(spec, layer, L) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  if (!n || !.path_drops_discrete(layer)) {
+    return(L)
+  }
+  for (axis in names(.DIAG_POS_CHANNELS)) {
+    sc <- .scale_for(spec, axis)
+    if (is.null(sc) || identical(sc@type, "discrete")) {
+      next
+    }
+    for (nm in intersect(.DIAG_POS_CHANNELS[[axis]], names(L$values))) {
+      v <- L$values[[nm]]
+      if (length(v) == n && .is_continuous_position(v)) {
+        gone <- .position_oob(sc, v)$gone
+        if (any(gone)) {
+          v[gone] <- NA
+          L$values[[nm]] <- v
+        }
+      }
+    }
+  }
+  L
+}
+
 # The marks that draw one element per row of their resolved layer, so that a
 # row whose position is censored after the stat is simply not drawn
 # (`.censored_elements()`).
@@ -683,6 +715,7 @@ NULL
     L$stat,
     bin = .DIAG_POS_CHANNELS[[if (.bar_horizontal(L)) "y" else "x"]],
     bin2d = unlist(.DIAG_POS_CHANNELS, use.names = FALSE),
+    dotplot = .DIAG_POS_CHANNELS$x,
     character(0)
   )
   gone <- rep(FALSE, n)
@@ -738,16 +771,38 @@ NULL
     n_cens <- length(dr$censored) + dr$loose_censored
     n_nonfinite <- length(dr$nonfinite)
     n_breaks <- length(dr$breaks)
+    mark <- .layer_fn_mark(spec@layers[[i]])
     .warn_removed_rows(
       n_miss + n_cens + n_nonfinite + n_breaks,
       n_cens,
       i,
-      .layer_fn_mark(spec@layers[[i]]),
+      mark,
       n_nonfinite = n_nonfinite,
       n_breaks = n_breaks
     )
+    .warn_censored_elements(dr$late_n, i, mark)
   }
   invisible()
+}
+
+# The second "Removed n rows" warning of layer `i` (mark `mark`): `n` rows of
+# the computed layer (a histogram's bins, a stack's bars) its position scales
+# censored after the stat and position adjustment (`.censored_elements()`),
+# as ggplot2 warns about them from the geom, apart from the input rows of the
+# first warning (`.warn_removed_rows()`). Class `vellumplot_censored_elements`
+# (and `vellumplot_missing_rows`, so it is muffled with the first), its count
+# riding on the condition (`n_rows`, `layer`, `mark`) for an animation's tally.
+.warn_censored_elements <- function(n, i, mark) {
+  if (!isTRUE(n > 0L)) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    "Removed {n} row{?s} containing values outside the scale range after the stat and position adjustment (layer {i}, {.fn mark_{mark}}).",
+    class = c("vellumplot_censored_elements", "vellumplot_missing_rows"),
+    n_rows = as.integer(n),
+    layer = as.integer(i),
+    mark = mark
+  )
 }
 
 # The input rows of layer `i` that the built `panels` do not draw: `missing`
@@ -760,12 +815,14 @@ NULL
 # the trained `shared` scales (`.panel_size_drops()`; none without them) and
 # mapped back to input rows through the resolved layer's source; where its
 # rows do not map back (a stat aggregated them) the dropped elements are
-# counted as they are, in `loose_missing` / `loose_censored`. The one tally of
-# rows not drawn, used by the compile warning and by `spec_diagnose()`'s
-# report, so the two agree.
+# counted as they are, in `loose_missing` / `loose_censored`. The elements
+# censored after the stat (`.censored_elements()`) are kept apart: `late_n`
+# of them, the input rows they stand for in `late` (or `late_loose`, counted
+# as they are). The one tally of rows not drawn, used by the compile warnings
+# and by `spec_diagnose()`'s report, so they agree.
 .layer_dropped_rows <- function(panels, i, shared = NULL) {
-  miss <- cens <- nonfin <- brk <- integer(0)
-  loose_miss <- loose_cens <- 0L
+  miss <- cens <- nonfin <- brk <- late <- integer(0)
+  loose_miss <- loose_cens <- late_loose <- late_n <- 0L
   for (p in panels) {
     L <- p$resolved[[i]]
     miss <- c(miss, L$missing_rows)
@@ -774,6 +831,7 @@ NULL
     brk <- c(brk, L$outside_break_rows)
     # the elements a position scale censored after the stat (`.censored_elements()`)
     og <- L$oob_gone %||% logical(0)
+    late_n <- late_n + sum(og)
     sz <- if (!is.null(shared)) .panel_size_drops(p, i, shared)
     if (!any(sz$missing) && !any(sz$censored) && !any(og)) {
       next
@@ -785,11 +843,13 @@ NULL
       to_input <- function(k) src$rows[k]
     } else {
       loose_miss <- loose_miss + sum(sz$missing)
-      loose_cens <- loose_cens + sum(sz$censored) + sum(og)
+      loose_cens <- loose_cens + sum(sz$censored)
+      late_loose <- late_loose + sum(og)
       next
     }
     miss <- c(miss, to_input(which(sz$missing)))
-    cens <- c(cens, to_input(which(sz$censored)), to_input(which(og)))
+    cens <- c(cens, to_input(which(sz$censored)))
+    late <- c(late, to_input(which(og)))
   }
   miss <- unique(miss[!is.na(miss)])
   cens <- setdiff(unique(cens[!is.na(cens)]), miss)
@@ -801,7 +861,10 @@ NULL
     nonfinite = nonfin,
     breaks = brk,
     loose_missing = as.integer(loose_miss),
-    loose_censored = as.integer(loose_cens)
+    loose_censored = as.integer(loose_cens),
+    late = setdiff(unique(late[!is.na(late)]), c(miss, cens, nonfin, brk)),
+    late_loose = as.integer(late_loose),
+    late_n = as.integer(late_n)
   )
 }
 
