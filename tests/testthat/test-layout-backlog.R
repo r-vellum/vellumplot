@@ -441,5 +441,5 @@ test_that("polar angle labels get room on a small panel, or go (VP-288)", {
     coord_polar() |>
     labs(title = "Qtitle")
   w <- attr(lb_scene(tiny), "lb_warnings")
-  expect_match(w, "left out the angle labels", all = FALSE)
+  expect_match(w, "left out the angle (and radius )?labels", all = FALSE)
 })

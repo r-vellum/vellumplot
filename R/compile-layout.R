@@ -187,6 +187,204 @@ NULL
   out
 }
 
+# A run of CJK characters (Han, kana, Hangul, full-width forms): text that
+# sets no spaces between words and may break between any two characters.
+.CJK_RE <- "[\\x{3040}-\\x{30ff}\\x{3400}-\\x{4dbf}\\x{4e00}-\\x{9fff}\\x{f900}-\\x{faff}\\x{ac00}-\\x{d7af}\\x{ff00}-\\x{ffef}]"
+
+# The pieces of `text` a line may break between, in order (each keeping the
+# space that follows it): words at their spaces, every CJK character on its
+# own (VP-342).
+.break_units <- function(text) {
+  words <- regmatches(text, gregexpr("[^ ]+ *| +", text))[[1]]
+  unlist(lapply(words, function(w) {
+    if (!grepl(paste0("(*UTF8)", .CJK_RE), w, perl = TRUE)) {
+      return(w)
+    }
+    regmatches(
+      w,
+      gregexpr(
+        paste0("(*UTF8)", .CJK_RE, " *|(?:(?!", .CJK_RE, ").)+"),
+        w,
+        perl = TRUE
+      )
+    )[[1]]
+  }))
+}
+
+# Lines of break units `units` (`.break_units()`) filled greedily up to
+# `width_mm`, `measure(text)` giving a piece's width (mm): a unit wider than
+# the line alone is broken between its characters (VP-342), or with `force
+# = FALSE` keeps a line of its own. Returns the lines, each a vector of
+# pieces.
+.fill_lines <- function(units, width_mm, measure, force = TRUE) {
+  lines <- list()
+  cur <- character()
+  fits <- function(x) {
+    measure(sub(" +$", "", paste(x, collapse = ""))) <= width_mm
+  }
+  for (u in units) {
+    if (fits(c(cur, u))) {
+      cur <- c(cur, u)
+      next
+    }
+    if (length(cur)) {
+      lines <- c(lines, list(cur))
+      cur <- character()
+    }
+    if (fits(u) || !force) {
+      cur <- u
+      next
+    }
+    # (too wide alone: break it between characters, at least one a line)
+    ch <- strsplit(u, "")[[1]]
+    piece <- character()
+    for (chr in ch) {
+      if (length(piece) && !fits(paste0(c(piece, chr), collapse = ""))) {
+        lines <- c(lines, list(paste(piece, collapse = "")))
+        piece <- character()
+      }
+      piece <- c(piece, chr)
+    }
+    cur <- paste(piece, collapse = "")
+  }
+  if (length(cur)) {
+    lines <- c(lines, list(cur))
+  }
+  lines
+}
+
+# `label` broken into lines no wider than `width_mm` in element `el`'s font
+# where vellum's own wrap (at spaces, plain text only) cannot (VP-342): a
+# rich `md()` label by its runs, each line ending in a line break; plain
+# text with CJK characters between them; and a word longer than the line
+# between its characters (`force = FALSE`, an axis title: the word keeps
+# its line, as vellum's wrap keeps it). A plain label vellum wraps itself
+# (every word fits, no CJK), a `tex()` label and an unknown width come back
+# unchanged.
+.prewrap_label <- function(label, el, width_mm, force = TRUE) {
+  if (!is.finite(width_mm) || width_mm <= 0 || .is_blank(el)) {
+    return(label)
+  }
+  family <- el@family %||% ""
+  size <- el@size
+  cex <- el@cex %||% 1
+  weight <- .el_weight(el)
+  measure_as <- function(face, scale = 1) {
+    function(x) {
+      if (!nzchar(x)) {
+        return(0)
+      }
+      vellum::vl_strwidth(
+        x,
+        family = family,
+        fontface = face,
+        fontsize = size * scale,
+        cex = cex,
+        unit = "mm",
+        fontweight = weight
+      )
+    }
+  }
+  if (is.character(label) && length(label) == 1L && !is.na(label)) {
+    m <- measure_as(el@face %||% "plain")
+    paras <- strsplit(label, "\n", fixed = FALSE)[[1]]
+    need <- vapply(
+      paras,
+      function(p) {
+        grepl(paste0("(*UTF8)", .CJK_RE), p, perl = TRUE) ||
+          (force && any(vapply(strsplit(p, " +")[[1]], m, 0) > width_mm))
+      },
+      NA
+    )
+    if (!any(need)) {
+      return(label)
+    }
+    out <- vapply(
+      paras,
+      function(p) {
+        lines <- .fill_lines(.break_units(p), width_mm, m, force)
+        paste(
+          vapply(
+            lines,
+            function(l) sub(" +$", "", paste(l, collapse = "")),
+            ""
+          ),
+          collapse = "\n"
+        )
+      },
+      ""
+    )
+    return(paste(out, collapse = "\n"))
+  }
+  if (!inherits(label, "vellum::vellum_md_label")) {
+    return(label)
+  }
+  runs <- attr(label, "runs")
+  # each run's pieces, with the run they came from
+  pieces <- list()
+  for (r in runs) {
+    if (isTRUE(r$brk)) {
+      pieces <- c(pieces, list(list(brk = TRUE)))
+      next
+    }
+    for (u in .break_units(r$text)) {
+      pieces <- c(pieces, list(utils::modifyList(r, list(text = u))))
+    }
+  }
+  # (a line of runs measured as vellum composes it, less its trailing space)
+  as_label <- function(rs) {
+    n <- length(rs)
+    if (n) {
+      rs[[n]]$text <- sub(" +$", "", rs[[n]]$text)
+    }
+    attr(label, "runs") <- rs
+    attr(label, "text") <- paste(vapply(rs, `[[`, "", "text"), collapse = "")
+    label
+  }
+  line_w <- function(rs) .el_strwidth(as_label(rs), el)
+  out <- list()
+  cur <- list()
+  brk <- function() {
+    n <- length(cur)
+    if (n) {
+      cur[[n]]$text <- sub(" +$", "", cur[[n]]$text)
+    }
+    out <<- c(out, cur, list(list(brk = TRUE)))
+    cur <<- list()
+  }
+  for (pc in pieces) {
+    if (isTRUE(pc$brk)) {
+      brk()
+      next
+    }
+    if (length(cur) && line_w(c(cur, list(pc))) > width_mm) {
+      brk()
+    }
+    if (force && !length(cur) && line_w(list(pc)) > width_mm) {
+      # (a word longer than the line: broken between its characters)
+      lines <- .fill_lines(pc$text, width_mm, function(x) {
+        line_w(list(utils::modifyList(pc, list(text = x))))
+      })
+      for (j in seq_along(lines)) {
+        cur <- list(utils::modifyList(pc, list(text = lines[[j]])))
+        if (j < length(lines)) brk()
+      }
+      next
+    }
+    cur <- c(cur, list(pc))
+  }
+  out <- c(out, cur)
+  if (!length(out) || identical(out, runs)) {
+    return(label)
+  }
+  attr(label, "runs") <- out
+  attr(label, "text") <- paste(
+    vapply(out, function(r) if (isTRUE(r$brk)) "\n" else r$text, ""),
+    collapse = ""
+  )
+  label
+}
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -302,6 +500,11 @@ NULL
   lw <- .mm_tw(labs, m$text_fs, m$text_el)
   body <- if (g$kind %in% c("color_continuous", "color_steps")) {
     m$pad + .bar_w_mm(g, m) + m$lab_gap + lw
+  } else if (!is.null(g$key_cols)) {
+    # keys split into columns (`.legend_fit_v()`, VP-278): each column as
+    # wide as its padded key and its widest label, `legend.spacing` apart
+    nc <- length(.key_col_widths(g, m))
+    nc * m$pad + sum(.key_col_widths(g, m)) + (nc - 1L) * m$spacing
   } else {
     m$pad + .guide_key_d(g, m) + m$lab_gap + lw
   }
@@ -311,6 +514,114 @@ NULL
     0
   }
   max(body, tw)
+}
+
+# Can guide `g` split its keys into a grid: a legend of keys with labels,
+# not a colour bar, binned bar, nested bubbles or a bivariate square?
+.guide_keylist <- function(g) {
+  !isTRUE(g$sc$bins) &&
+    !g$kind %in%
+      c("color_continuous", "color_steps", "size_nested", "color_bivariate")
+}
+
+# Where the `k` keys of guide `g` sit in its key grid: a vertical guide
+# (`horizontal = FALSE`) fills its `g$key_cols` columns top to bottom, a
+# horizontal one its `g$key_rows` rows left to right (one column / row when
+# the guide is not split). `row` / `col` per key, and the grid's `nr` / `nc`.
+.key_grid <- function(k, g, horizontal = FALSE) {
+  i <- seq_len(k) - 1L
+  if (horizontal) {
+    nc <- max(1L, ceiling(k / (g$key_rows %||% 1L)))
+    nr <- max(1L, ceiling(k / nc))
+    list(row = i %/% nc + 1L, col = i %% nc + 1L, nr = nr, nc = nc)
+  } else {
+    nr <- max(1L, ceiling(k / (g$key_cols %||% 1L)))
+    nc <- max(1L, ceiling(k / nr))
+    list(row = i %% nr + 1L, col = i %/% nr + 1L, nr = nr, nc = nc)
+  }
+}
+
+# The width (mm) of each key column of a vertical guide split into columns
+# (`g$key_cols`): its key and its widest label.
+.key_col_widths <- function(g, m) {
+  labs <- .guide_labels(g)
+  kg <- .key_grid(length(labs), g)
+  key_d <- .guide_key_d(g, m)
+  vapply(
+    seq_len(kg$nc),
+    function(j) {
+      key_d + m$lab_gap + .mm_tw(labs[kg$col == j], m$text_fs, m$text_el)
+    },
+    0
+  )
+}
+
+# The width (mm) of each key column of a horizontal guide split into rows
+# (`g$key_rows`): the widest of its keys' cells (key, label and spacer), so
+# the keys of every row line up.
+.key_cell_cols <- function(g, m) {
+  labs <- .guide_labels(g)
+  kg <- .key_grid(length(labs), g, horizontal = TRUE)
+  cellw <- .guide_key_d(g, m) +
+    m$lab_gap +
+    vapply(labs, .mm_tw, 0, fs = m$text_fs, el = m$text_el) +
+    m$spacing
+  vapply(seq_len(kg$nc), function(j) max(cellw[kg$col == j]), 0)
+}
+
+# A vertical legend's `guides` with every keyed guide taller than `avail_h`
+# (mm) alone split into as few key columns as fit that height (VP-278,
+# VP-339): `g$key_cols`. A guide whose single key row does not fit stays one
+# column (the layout leaves the legend out, `.legend_overruns()`). A
+# non-finite `avail_h` splits nothing.
+.legend_fit_v <- function(guides, m, avail_h) {
+  lapply(guides, function(g) {
+    g$key_cols <- NULL
+    if (
+      !is.finite(avail_h) ||
+        !.guide_keylist(g) ||
+        .guide_height_mm(g, m) <= avail_h
+    ) {
+      return(g)
+    }
+    k <- length(.guide_labels(g))
+    th <- if (isTRUE(m$show_title) && !is.null(g$sc$name)) {
+      m$title_h + m$title_gap
+    } else {
+      0
+    }
+    pitch <- max(.guide_key_d(g, m), m$text_h) + m$row_gap
+    per <- max(1L, floor((avail_h - th) / pitch))
+    nc <- as.integer(ceiling(k / per))
+    if (nc > 1L) {
+      g$key_cols <- nc
+    }
+    g
+  })
+}
+
+# A horizontal legend's `guides` with every keyed guide wider than `avail_w`
+# (mm) alone split into as few key rows as fit that width (VP-278,
+# VP-339): `g$key_rows`. One key per row is as far as it goes.
+.legend_fit_h <- function(guides, m, avail_w) {
+  lapply(guides, function(g) {
+    g$key_rows <- NULL
+    if (
+      !is.finite(avail_w) ||
+        !.guide_keylist(g) ||
+        .guide_width_mm(g, m) <= avail_w
+    ) {
+      return(g)
+    }
+    k <- length(.guide_labels(g))
+    for (r in seq_len(k)[-1L]) {
+      g$key_rows <- r
+      if (sum(.key_cell_cols(g, m)) <= avail_w) {
+        break
+      }
+    }
+    g
+  })
 }
 
 # Pack a vertical legend's guides into columns that each fit `avail_h` (mm) --
@@ -346,6 +657,36 @@ NULL
   c(cols, list(cur))
 }
 
+# Does a legend run off its box even wrapped (`.legend_fit_v()`,
+# `.legend_fit_h()`, VP-339)? `cols`: a legend beside the panels taller than
+# the height it wraps to (`side_avail_h`, per side), a key row of a guide
+# alone being taller; `rows`: one above or below them wider than `row_w`
+# (mm), a single key being wider. FALSE where the room is unknown.
+.legend_overruns <- function(groups, rt, side_avail_h, row_w) {
+  m <- .legend_metrics(rt)
+  cols <- any(vapply(
+    c("left", "right"),
+    function(sd) {
+      g <- groups[[sd]]
+      h <- side_avail_h[[sd]]
+      length(g) > 0L && is.finite(h) && .legend_tallest_mm(g, m, h) > h + 0.01
+    },
+    NA
+  ))
+  avail_w <- row_w - m$margin[2] - m$margin[4]
+  rows <- is.finite(avail_w) &&
+    any(vapply(
+      c("top", "bottom"),
+      function(sd) {
+        g <- .legend_fit_h(groups[[sd]], m, avail_w)
+        length(g) > 0L &&
+          max(vapply(g, .guide_width_mm, 0, m = m)) > avail_w + 0.01
+      },
+      NA
+    ))
+  c(cols = cols, rows = rows)
+}
+
 # Available height (mm) for a vertical legend that spans the whole figure height,
 # less its top/bottom margins. `NULL` page height -> Inf (single column).
 .legend_avail_h <- function(page_height, rt) {
@@ -362,6 +703,7 @@ NULL
 # the drawn columns match the reserved width exactly.
 .legend_width <- function(guides, rt, avail_h = Inf) {
   m <- .legend_metrics(rt)
+  guides <- .legend_fit_v(guides, m, avail_h)
   cols <- .legend_columns(guides, m, avail_h)
   if (!length(cols)) {
     return(vellum::vl_unit(m$margin[2] + m$margin[4], "mm"))
@@ -377,8 +719,12 @@ NULL
 
 # The height (mm) of the tallest column a vertical legend's guides pack into
 # on `avail_h` mm (`.legend_columns()`), `m` its metrics: more than
-# `avail_h` only when a guide alone is taller.
-.legend_tallest_mm <- function(guides, m, avail_h) {
+# `avail_h` only when a guide alone is taller even with its keys split into
+# columns (`.legend_fit_v()`; `fit = FALSE`: not split).
+.legend_tallest_mm <- function(guides, m, avail_h, fit = TRUE) {
+  if (fit) {
+    guides <- .legend_fit_v(guides, m, avail_h)
+  }
   cols <- .legend_columns(guides, m, avail_h)
   max(
     0,
@@ -397,8 +743,10 @@ NULL
 # the width tracks `widths`, stays inside their `avail_w` mm (the `null`
 # tracks sharing what the fixed ones leave): what a legend above or below
 # the panels, centred on their columns, may take before it wraps into rows
-# (VP-283). Inf when `avail_w` is unknown.
-.centred_room_mm <- function(widths, span, avail_w) {
+# (VP-283). Inf when `avail_w` is unknown. A legend justified off centre
+# (`just`, `legend.justification`, VP-343) keeps to the tracks themselves,
+# so it can sit flush with either end of them.
+.centred_room_mm <- function(widths, span, avail_w, just = 0.5) {
   if (!is.finite(avail_w)) {
     return(Inf)
   }
@@ -407,8 +755,18 @@ NULL
   one <- max((avail_w - sum(fixed, na.rm = TRUE)) / sum(wp$weight), 0)
   at <- ifelse(wp$weight > 0, wp$weight * one, wp$mm)
   at[is.na(at)] <- 0
+  if (!isTRUE(all.equal(just, 0.5))) {
+    return(sum(at[seq(span[1], span[2])]))
+  }
   centre <- (sum(at[seq_len(span[1] - 1L)]) + sum(at[seq_len(span[2])])) / 2
   2 * max(min(centre, avail_w - centre), 0)
+}
+
+# Where along its row a legend above or below the panels sits: the
+# horizontal part of the theme's `legend.justification` (0 left, 0.5
+# centred, 1 right; VP-343).
+.legend_row_just <- function(rt) {
+  (.legend_just(rt[["legend.justification"]]) %||% c(0.5, 0.5))[1]
 }
 
 # Height (mm) of a vertical legend drawn as one column: its guides stacked
@@ -424,6 +782,12 @@ NULL
 # title line above its keys (or above bar + labels for a colour bar).
 .guide_height_h_mm <- function(g, m) {
   th <- if (m$show_title) m$title_h + m$title_gap else 0
+  # (keys split into rows, `.legend_fit_h()`, stack their rows)
+  nr <- if (!is.null(g$key_rows)) {
+    .key_grid(length(.guide_labels(g)), g, horizontal = TRUE)$nr
+  } else {
+    1L
+  }
   if (g$kind == "color_bivariate") {
     .bi_geom(g, m)$height
   } else if (isTRUE(g$sc$bins)) {
@@ -433,7 +797,7 @@ NULL
     # (guide_colourbar(barheight=) or the theme default) + the label row.
     th + (g$sc$bar_height %||% m$bar_w) + m$text_h + m$lab_gap
   } else {
-    th + max(.guide_key_d(g, m), m$text_h) + m$row_gap
+    th + nr * (max(.guide_key_d(g, m), m$text_h) + m$row_gap)
   }
 }
 
@@ -475,6 +839,7 @@ NULL
 # `legend.spacing` apart. `.draw_legends()` repeats the same packing.
 .legend_height <- function(guides, rt, avail_w = Inf) {
   m <- .legend_metrics(rt)
+  guides <- .legend_fit_h(guides, m, avail_w - m$margin[2] - m$margin[4])
   rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
   hs <- vapply(
     rows,
@@ -550,6 +915,9 @@ NULL
 # room they take end to end (`.axis_keep()`, VP-189), and a y label's room is
 # this share of its font size per line (its glyphs, not its line box).
 .THIN_SHARE <- 0.25
+# Labels on a panel not squeezed that overlap their neighbours by less than
+# this share of their size only touch, and are all kept (VP-273).
+.TOUCH_SHARE <- 0.15
 .GLYPH_EM <- 0.75
 
 # The gap (mm) a wrapped x tick label keeps from its neighbours: the wrap
@@ -733,26 +1101,55 @@ NULL
       page_height,
       page_width,
       wrap_x,
-      ytitle_wrap_mm = wrap
+      ytitle_wrap_mm = wrap[1],
+      y2title_wrap_mm = wrap[2]
     )
   }
-  # (an aligned composition cell, laid out on no box, is given its wrap)
-  lay <- place(ytitle_wrap_mm)
+  # (an aligned composition cell, laid out on no box, is given its wrap; the
+  # secondary y title wraps and is left out as the primary is, VP-340)
+  wrap <- c(ytitle_wrap_mm, NA_real_)
+  over <- c(FALSE, FALSE)
+  lay <- place(wrap)
   for (pass in 1:3) {
-    need <- .ytitle_need(lay, built, rt, flip, coord, page_width, page_height)
-    if (is.null(need)) {
-      return(lay)
+    redo <- FALSE
+    for (j in 1:2) {
+      need <- if (!over[j]) {
+        .ytitle_need(
+          lay,
+          built,
+          rt,
+          flip,
+          coord,
+          page_width,
+          page_height,
+          sec = j == 2L
+        )
+      }
+      if (is.null(need)) {
+        next
+      }
+      fits <- need$len <= need$room + 0.01
+      if (fits && need$lines <= .YTITLE_WRAP_MAX_LINES) {
+        next
+      }
+      if (fits || pass == 3L || isTRUE(need$room <= 0)) {
+        over[j] <- TRUE
+        next
+      }
+      wrap[j] <- need$room
+      redo <- TRUE
     }
-    fits <- need$len <= need$room + 0.01
-    if (fits && need$lines <= .YTITLE_WRAP_MAX_LINES) {
-      return(lay)
-    }
-    if (fits || pass == 3L || isTRUE(need$room <= 0)) {
+    if (!redo) {
       break
     }
-    lay <- place(need$room)
+    lay <- place(wrap)
   }
-  lay$ytitle_overrun <- TRUE
+  if (over[1]) {
+    lay$ytitle_overrun <- TRUE
+  }
+  if (over[2]) {
+    lay$y2title_overrun <- TRUE
+  }
   lay
 }
 
@@ -763,18 +1160,33 @@ NULL
 # axis, as drawn: wrapped to `lay$ytitle_wrap_mm` when set) and how tall the
 # panels it spans are (`room`, mm on the page), or NULL when that is not
 # known (no page or no title drawn; polar panels have none).
-.ytitle_need <- function(lay, built, rt, flip, coord, page_width, page_height) {
-  el <- rt[["axis.title.y"]]
+.ytitle_need <- function(
+  lay,
+  built,
+  rt,
+  flip,
+  coord,
+  page_width,
+  page_height,
+  sec = FALSE
+) {
+  el <- .axis_title_el(rt, "y", sec)
   vsc <- .hv_roles(built$scales$x, built$scales$y, flip)$v
+  if (sec) {
+    vsc <- vsc$sec
+  }
   name <- vsc$name
+  col <- if (sec) lay$y2title_col else lay$ytitle_col
   if (
     is.null(page_height) ||
       is.null(page_width) ||
+      is.null(vsc) ||
       .is_blank(el) ||
       is.null(name) ||
       identical(name, "") ||
       (!is.null(coord) && identical(coord@kind, "polar")) ||
-      is.na(lay$ytitle_col)
+      length(col) != 1L ||
+      is.na(col)
   ) {
     return(NULL)
   }
@@ -787,7 +1199,7 @@ NULL
   }
   rows <- lay$panel_row[1]:lay$panel_row[lay$R]
   room <- sum(ifelse(hp$weight[rows] > 0, hp$weight[rows] * one, hp$mm[rows]))
-  wrap <- lay$ytitle_wrap_mm %||% NA_real_
+  wrap <- (if (sec) lay$y2title_wrap_mm else lay$ytitle_wrap_mm) %||% NA_real_
   len <- .measure_mm("ytitle", list(name, el, wrap), function() {
     vellum::grobheight(.axis_title_grob(name, el, 90, wrap))
   })
@@ -809,6 +1221,11 @@ NULL
 # drawer and the layout's measure.
 .axis_title_grob <- function(name, el, rot, wrap_mm = NA_real_) {
   wrap <- length(wrap_mm) == 1L && is.finite(wrap_mm) && wrap_mm > 0
+  # (rich titles and CJK break too, VP-342; a word longer than the line
+  # keeps it)
+  if (wrap) {
+    name <- .prewrap_label(name, el, wrap_mm, force = FALSE)
+  }
   vellum::text_grob(
     name,
     rot = rot,
@@ -831,7 +1248,8 @@ NULL
   page_height = NULL,
   page_width = NULL,
   wrap_x = TRUE,
-  ytitle_wrap_mm = NA_real_
+  ytitle_wrap_mm = NA_real_,
+  y2title_wrap_mm = NA_real_
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin instead,
   # VP-189): the first thing a plot too short for its rows gives up (VP-197).
@@ -985,7 +1403,25 @@ NULL
     )
   }
   y2t <- if (has_y_sec) {
-    .track_w(.axis_title_el(rt, "y", TRUE), y_sec$name, .PAD_MM, rot = 90)
+    el2 <- .axis_title_el(rt, "y", TRUE)
+    if (is.finite(y2title_wrap_mm) && !.is_blank(el2)) {
+      # (wrapped to the panels' height, as the primary is, VP-340)
+      w <- .measure_mm(
+        "w-wrap",
+        list(y_sec$name, el2, y2title_wrap_mm),
+        function() {
+          vellum::grobwidth(.axis_title_grob(
+            y_sec$name,
+            el2,
+            -90,
+            y2title_wrap_mm
+          ))
+        }
+      )
+      vellum::vl_unit(w + .PAD_MM, "mm")
+    } else {
+      .track_w(el2, y_sec$name, .PAD_MM, rot = 90)
+    }
   }
   x2l <- if (has_x_sec) {
     .track_h_axis(
@@ -997,6 +1433,14 @@ NULL
   }
   x2t <- if (has_x_sec) {
     .track_h(.axis_title_el(rt, "x", TRUE), x_sec$name, .PAD_MM)
+  }
+  # (a secondary axis whose labels the layout solve gave back keeps its
+  # title and ticks, VP-280)
+  if (has_y_sec && isTRUE(y_sec$labels_gone)) {
+    y2l <- vellum::vl_unit(0, "mm")
+  }
+  if (has_x_sec && isTRUE(x_sec$labels_gone)) {
+    x2l <- vellum::vl_unit(0, "mm")
   }
   x2l1 <- x2l # the single-line secondary label row
   # Polar panels carry their axis labels/titles inside the square panel, so the
@@ -1115,7 +1559,9 @@ NULL
         next
       }
       clear_h <- inner_h - 2 * over
-      if (.legend_tallest_mm(g, lm, clear_h) <= clear_h) {
+      # (judged on the guides as they are: a guide too tall alone keeps
+      # the room it had rather than split its keys, VP-278)
+      if (.legend_tallest_mm(g, lm, clear_h, fit = FALSE) <= clear_h) {
         side_avail_h[[sd]] <- clear_h
       } else {
         bands_off[[sd]] <- TRUE
@@ -1326,6 +1772,7 @@ NULL
   x2wrap_mm <- NA_real_
   can_wrap_x2 <- wrap_x &&
     has_x_sec &&
+    !isTRUE(x_sec$labels_gone) &&
     is.finite(band_w) &&
     .x_wrap_allowed(x_sec, rt, .el_rot(rt[["axis.text.x"]]), 1L, respect, polar)
   natural_x2 <- x2_widths <- NULL
@@ -1413,10 +1860,12 @@ NULL
   band_ncol <- length(W$u)
   # (a legend above or below the panels, centred on their columns, wraps
   # its guides into rows that stay inside the page, VP-283)
+  leg_row_just <- .legend_row_just(rt)
   leg_row_w <- .centred_room_mm(
     .tk_units(W),
     c(panel_col[1], panel_col[C]),
-    band_w
+    band_w,
+    leg_row_just
   )
   for (sd in names(bands_off)[bands_off]) {
     lw <- vellum::vl_convert(W$u[[legend_cols[[sd]]]], "mm")
@@ -1514,6 +1963,71 @@ NULL
   if (!free_x) {
     for (r in seq_len(R)) {
       xlabels_row[r] <- shared_xl
+    }
+  }
+  # An x title wider than the room it has, centred under the panels on a
+  # known width (a narrow inset or plot drawn as a mark), wraps to that room
+  # (VP-277), as a y title wraps to the panels' height; one that would take
+  # more than `.YTITLE_WRAP_MAX_LINES` lines is flagged `xtitle_overrun`: the
+  # layout solve leaves it out, short of width (`.plan_solve()`).
+  xtitle_wrap_mm <- NA_real_
+  xtitle_overrun <- FALSE
+  xt_el <- rt[["axis.title.x"]]
+  if (
+    is.finite(band_w) &&
+      !polar &&
+      !.is_blank(xt_el) &&
+      !is.null(hsc$name) &&
+      !identical(hsc$name, "")
+  ) {
+    # (centred under the panels, it may reach into the plot's margins)
+    pm_x <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+    xt_room <- .centred_room_mm(
+      c(
+        vellum::vl_unit(pm_x[4], "mm"),
+        .tk_units(W),
+        vellum::vl_unit(pm_x[2], "mm")
+      ),
+      c(panel_col[1], panel_col[C]) + 1L,
+      band_w + pm_x[2] + pm_x[4]
+    )
+    xt_w <- .measure_mm("xtitle-w", list(hsc$name, xt_el), function() {
+      vellum::grobwidth(.axis_title_grob(hsc$name, xt_el, 0))
+    })
+    if (xt_w > xt_room + 0.01) {
+      one_h <- vellum::vl_convert(xt, "mm") - .PAD_MM
+      h <- if (xt_room > 0) {
+        .measure_mm("xtitle-h", list(hsc$name, xt_el, xt_room), function() {
+          vellum::grobheight(.axis_title_grob(hsc$name, xt_el, 0, xt_room))
+        })
+      } else {
+        Inf
+      }
+      # (one that would take too many lines, or with a word longer than the
+      # room, keeps its one line meanwhile, so it takes no height the panels
+      # need: the solve may yet widen them)
+      word <- if (is.character(hsc$name)) {
+        max(vapply(
+          strsplit(hsc$name, "[ \n]+")[[1]],
+          function(wd) {
+            .measure_mm("xtitle-w", list(wd, xt_el), function() {
+              vellum::grobwidth(.axis_title_grob(wd, xt_el, 0))
+            })
+          },
+          0
+        ))
+      } else {
+        0
+      }
+      if (
+        word <= xt_room + 0.01 &&
+          round(h / max(one_h, 1e-9)) <= .YTITLE_WRAP_MAX_LINES
+      ) {
+        xtitle_wrap_mm <- xt_room
+        xt <- vellum::vl_unit(h + .PAD_MM, "mm")
+      } else {
+        xtitle_overrun <- TRUE
+      }
     }
   }
   xtitle_row <- .tk_add(H, xt)
@@ -1740,6 +2254,11 @@ NULL
       )
     },
     panel_legends_squeeze = panel_legends_squeeze,
+    # a legend that runs off the page even with its guides wrapped and its
+    # keys split into columns or rows (VP-339): beside the panels (`cols`,
+    # too tall) or above / below them (`rows`, too wide); the layout solve
+    # leaves it out (`.plan_solve()`)
+    legend_overrun = .legend_overruns(groups, rt, side_avail_h, leg_row_w),
     legend_avail_h = legend_avail_h,
     # the height a legend beside the panels wraps its guides to, per side
     # (clear of the title bands, VP-284)
@@ -1747,6 +2266,9 @@ NULL
     # the width a legend above or below the panels wraps its guides to
     # (VP-283)
     legend_row_avail_w = leg_row_w,
+    # where along its row a legend above or below the panels sits
+    # (`legend.justification`, VP-343)
+    legend_row_just = leg_row_just,
     title_row = title_row,
     subtitle_row = subtitle_row,
     tag_row = tag_row,
@@ -1768,6 +2290,12 @@ NULL
     respect = respect,
     # the y-axis title's wrap width (mm, NA: one line; VP-286)
     ytitle_wrap_mm = ytitle_wrap_mm,
+    # the secondary y-axis title's (VP-340)
+    y2title_wrap_mm = y2title_wrap_mm,
+    # the x-axis title's wrap width (mm, NA: one line) and whether it is
+    # too long for its room even wrapped (VP-277)
+    xtitle_wrap_mm = xtitle_wrap_mm,
+    xtitle_overrun = xtitle_overrun,
     # the end-tick overhang spacer tracks (mm per side, 0 for none), which
     # the plan's track model names (`.plan_tracks()`)
     spacer = spacer
@@ -2360,6 +2888,31 @@ NULL
 # are taken, the panel's own share of them, square when aspect-locked. NULL
 # when it cannot be known (no page, or no room left). For emitters that fit
 # text to the panel (VP-148).
+# The room (mm) inside its track beside the one panel of an aspect-locked
+# layout `lay` on `page` (inches): the panel keeps its shape, so its track
+# is wider (or taller) than it, and the slack sits evenly on either side
+# (`c(l, r, b, t)`). NULL for a free aspect, several panels or an unknown
+# page. Polar angle labels may reach into it before they pull in (VP-345).
+.lay_panel_room <- function(lay, page, rt) {
+  pm <- .lay_panel_mm(lay, page, rt)
+  if (is.null(pm) || !isTRUE(lay$respect) || lay$R != 1L || lay$C != 1L) {
+    return(NULL)
+  }
+  as_list <- function(u) lapply(seq_along(u), function(i) u[i])
+  wu <- as_list(lay$widths)
+  hu <- as_list(lay$heights)
+  m <- .panel_mm(wu, hu, page[1], page[2], rt, FALSE)
+  wt <- c(
+    w = max(vapply(wu, .null_weight, numeric(1))),
+    h = max(vapply(hu, .null_weight, numeric(1)))
+  )
+  slack <- pmax((wt * m - pm) / 2, 0)
+  if (!all(is.finite(slack))) {
+    return(NULL)
+  }
+  c(l = slack[["w"]], r = slack[["w"]], b = slack[["h"]], t = slack[["h"]])
+}
+
 .lay_panel_mm <- function(lay, page, rt) {
   if (is.null(page) || length(page) != 2L || !all(is.finite(page))) {
     return(NULL)
@@ -2402,9 +2955,13 @@ NULL
 # up, so the overlap rule drops the ones that collide (keeping the first, the
 # last, then the middle), and a panel less than half a label tall (or wide)
 # keeps none. A y label's room is its glyphs' height, not its line box. An
-# ordinary dense axis (its labels needing up to four times the panel) is
-# drawn as before, and so is a lone label, and labels the guide staggers
-# (`n.dodge`) or turns (`angle`): the user arranged those. Thinned labels
+# ordinary dense axis (its labels needing up to four times the panel) thins
+# by the same overlap rule wherever two unturned labels collide, whatever
+# the width (VP-273: before, labels needing one to four times the panel
+# overprinted), but keeps every label that collides with none (or only
+# touches it, `.TOUCH_SHARE`). A lone label, and labels
+# the guide staggers (`n.dodge`) or turns (`angle`), are left as asked: the
+# user arranged those. Squeezed below `.THIN_SHARE`, thinned labels also
 # keep inside `room` (mm beyond the panel's low and high edge: half the
 # spacing to a neighbouring panel or cell, `Inf` at the figure's edge, where
 # the end-tick spacer holds them): an end label reaching past it is left out
@@ -2455,27 +3012,36 @@ NULL
   if (short && (n < 2L || nd > 1L || !is.null(g$angle))) {
     return(NULL)
   }
+  dom <- range(sc$domain)
+  squeezed <- TRUE
   if (short) {
     panel_mm <- max(short_mm, 0)
-    # (cheap bound first: every label as large as the largest probe)
+    centre <- (as.numeric(b) - dom[1]) / diff(dom) * panel_mm
+    # (cheap bound first: every label as large as the largest probe, and
+    # no two neighbours that close)
     probe <- max(vapply(.axis_probe(sc$labels, el), extent, numeric(1)))
-    if (!collide && n * probe * .THIN_SHARE <= panel_mm) {
+    gap <- min(diff(sort(centre[is.finite(centre)])), Inf)
+    if (!collide && probe <= gap) {
       return(NULL)
     }
   }
   size <- vapply(seq_len(n), function(i) extent(sc$labels[i]), numeric(1))
   row <- (seq_len(n) - 1L) %% nd
   if (short) {
-    if (!collide && sum(size) * .THIN_SHARE <= panel_mm) {
-      return(NULL)
-    }
-    if (panel_mm < max(size) / 2) {
+    # (labels needing less than four times the panel only thin where they
+    # collide; squeezed further, they also keep clear of their neighbours)
+    squeezed <- collide || sum(size) * .THIN_SHARE > panel_mm
+    if (squeezed && panel_mm < max(size) / 2) {
       return(rep(FALSE, n))
     }
+    # (turned labels whose boxes overlap along the axis are drawn side by
+    # side, slanted: only squeezed do they thin)
+    if (!squeezed && rot != 0) {
+      return(NULL)
+    }
   }
-  dom <- range(sc$domain)
   centre <- (as.numeric(b) - dom[1]) / diff(dom) * panel_mm
-  if (short && rot == 0) {
+  if (short && squeezed && rot == 0) {
     # thinned labels stay inside the room beside the panel: one that would
     # reach into a neighbouring panel or cell is not kept (VP-237)
     out <- centre - size / 2 < -room[1] - 1e-9 |
@@ -2483,9 +3049,17 @@ NULL
     centre[out] <- NA_real_
   }
   keep <- rep(FALSE, n)
+  # (labels that fit in all but touch, overlapping by less than
+  # `.TOUCH_SHARE` of their size, are not thinned, VP-273)
+  sz <- if (short && !squeezed) size * (1 - .TOUCH_SHARE) else size
   for (r in unique(row)) {
     i <- which(row == r)
-    keep[i] <- .overlap_keep(centre[i], size[i])
+    keep[i] <- .overlap_keep(centre[i], sz[i])
+  }
+  # (an axis whose labels all fit, only thinned by the overlap rule, is
+  # drawn as before)
+  if (short && !squeezed && all(keep | !is.finite(centre))) {
+    return(NULL)
   }
   keep
 }

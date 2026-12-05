@@ -365,7 +365,13 @@ NULL
   if (!.is_blank(rel) && length(rbreaks)) {
     gp <- .el_gpar_text(rel, features = .TNUM)
     labs <- ctx$r_sc$labels
+    # (on a small panel the labels up the spoke would pile up: those that
+    # collide thin by the overlap rule, VP-344)
+    keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
     for (i in seq_along(rbreaks)) {
+      if (!keep[i]) {
+        next
+      }
       rr <- ctx$r_map(rbreaks[i])
       scene <- vellum::draw(
         scene,
@@ -380,6 +386,28 @@ NULL
     }
   }
   scene
+}
+
+# Which radius labels (`labs` at `rbreaks`, element `el`) a polar panel
+# (`ctx`, `.polar_ctx()`) draws up its spoke (VP-344): on a panel of known
+# size, those whose glyphs would overlap a kept neighbour thin by the
+# overlap rule (`.overlap_keep()`); all of them when the size is unknown.
+.polar_radius_keep <- function(ctx, rbreaks, labs, el) {
+  n <- length(rbreaks)
+  half <- ctx$half_mm %||% NA_real_
+  if (n < 2L || !is.finite(half)) {
+    return(rep(TRUE, n))
+  }
+  rr <- vapply(rbreaks, ctx$r_map, 0)
+  h <- vapply(
+    seq_len(n),
+    function(i) .tick_label_box(labs[[i]], el, NA_real_)[["h"]],
+    0
+  )
+  ok <- is.finite(rr)
+  keep <- rep(FALSE, n)
+  keep[ok] <- .overlap_keep(rr[ok] * half, h[ok])
+  keep
 }
 
 # y-axis labels for `y_sc`, right-aligned in the gutter cell and aligned to the
@@ -628,7 +656,15 @@ NULL
 ) {
   # A secondary axis keeps the plain guide; the primary one honours its
   # `guide_axis()` (angle, dodging, overlap, cap) or `guide_none()`.
-  guide <- if (sec) .axis_guide_of(list()) else .axis_guide_of(sc)
+  # (a secondary axis whose labels the layout solve gave back draws none,
+  # VP-280)
+  guide <- if (sec && isTRUE(sc$labels_gone)) {
+    list(kind = "none")
+  } else if (sec) {
+    .axis_guide_of(list())
+  } else {
+    .axis_guide_of(sc)
+  }
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
   aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
@@ -682,8 +718,8 @@ NULL
   }
   vp <- if (is_y) {
     vellum::vl_viewport(
-      row = row,
-      col = col,
+      row = at[1] %||% row,
+      col = at[2] %||% col,
       yscale = sc$domain,
       name = .scope_name(scope, geom$nm)
     )
@@ -779,6 +815,25 @@ NULL
       line_mm <- max(vapply(boxes, `[[`, numeric(1), "h"))
       base_mm <- line_mm + rt[["axis.ticks.length"]] + .PAD_MM
     }
+    # Rotated y labels (VP-338), the same across the column: each sits in
+    # the band an unrotated label would end at, placed by where its anchor
+    # is in its rotated box (`.rot_label_reach()`), so its near side meets
+    # the ticks rather than an npc fraction of a column as wide as the
+    # widest rotated label (which put a label anchored at its start into
+    # the panel).
+    rotated_y <- is_y && rot != 0 && nd == 1L
+    if (rotated_y) {
+      probes <- .axis_probe(sc$labels, el)
+      boxes <- lapply(probes, .tick_label_box, el = el, wrap_mm = NA_real_)
+      wide_mm <- max(vapply(
+        boxes,
+        function(b) .rot_label_reach(b, rot, just)[["w"]],
+        numeric(1)
+      ))
+      base_mm <- max(vapply(boxes, `[[`, numeric(1), "w")) +
+        rt[["axis.ticks.length"]] +
+        .PAD_MM
+    }
     for (i in seq_along(sc$breaks)) {
       if (!is.finite(sc$breaks[i])) {
         next # a non-finite break has no position to anchor its label
@@ -787,7 +842,21 @@ NULL
         next # dropped by check.overlap
       }
       k <- (i - 1L) %% nd
-      off <- if (is_y) {
+      off <- if (rotated_y) {
+        d <- .rot_label_reach(
+          .tick_label_box(sc$labels[[i]], el, NA_real_),
+          rot,
+          just
+        )
+        # (from the panel edge: the anchor's reach to its box's right side
+        # for the left axis, to its left side for the right one)
+        near <- if (geom$lx > 0.5) d[["right"]] else d[["left"]]
+        .axis_anchor_mm(
+          geom$lx,
+          base_mm,
+          near + near / max(d[["w"]], 1e-9) * max(wide_mm - d[["w"]], 0)
+        )
+      } else if (is_y) {
         .axis_dodge_pos(geom$lx, k, base_mm, step_mm)
       } else if (wrapped) {
         .axis_anchor_mm(geom$ly, base_mm)
@@ -863,6 +932,19 @@ NULL
   y <- c(-vj, -vj, 1 - vj, 1 - vj) * b[["h"]]
   up <- x * sin(th) + y * cos(th)
   c(top = max(up), bottom = -min(up), h = max(up) - min(up))
+}
+
+# How far a tick label's box reaches left (`left`) and right (`right`) of
+# its anchor once rotated (VP-338), and its width `w` (their sum): the
+# across-the-column twin of `.rot_label_drop()` for a y axis.
+.rot_label_reach <- function(b, rot, just) {
+  hj <- .just_frac(just[1])
+  vj <- .just_frac(just[2])
+  th <- rot * pi / 180
+  x <- c(-hj, 1 - hj, 1 - hj, -hj) * b[["w"]]
+  y <- c(-vj, -vj, 1 - vj, 1 - vj) * b[["h"]]
+  across <- x * cos(th) - y * sin(th)
+  c(left = -min(across), right = max(across), w = max(across) - min(across))
 }
 
 # The axis line's endpoints (npc, or native along the axis when capped at the
@@ -1130,7 +1212,8 @@ NULL
   name,
   rt,
   colspan = 1,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  wrap_mm = NA_real_
 ) {
   .draw_axis_title(
     scene,
@@ -1140,7 +1223,8 @@ NULL
     rt,
     "x",
     span = colspan,
-    scope = scope
+    scope = scope,
+    wrap_mm = wrap_mm
   )
 }
 
@@ -1155,7 +1239,8 @@ NULL
   y_sc,
   rt,
   scope = .plot_scope(),
-  keep = NULL
+  keep = NULL,
+  at = NULL
 ) {
   .draw_axis(
     scene,
@@ -1166,6 +1251,7 @@ NULL
     "y",
     sec = TRUE,
     keep = keep,
+    at = at,
     scope = scope
   )
 }
@@ -1204,7 +1290,8 @@ NULL
   name,
   rt,
   rowspan = 1,
-  scope = .plot_scope()
+  scope = .plot_scope(),
+  wrap_mm = NA_real_
 ) {
   .draw_axis_title(
     scene,
@@ -1215,7 +1302,8 @@ NULL
     "y",
     sec = TRUE,
     span = rowspan,
-    scope = scope
+    scope = scope,
+    wrap_mm = wrap_mm
   )
 }
 
@@ -1296,6 +1384,11 @@ NULL
       gp = .el_gpar_text(el),
       key = key
     ))
+  }
+  # (rich titles, CJK and words longer than the band break too, VP-342)
+  if (wrap) {
+    # (left or right, the text starts 1% in from its edge, `.band_anchor()`)
+    text <- .prewrap_label(text, el, band_w * if (a$x == 0.5) 1 else 0.99)
   }
   vellum::text_grob(
     text,
@@ -2059,7 +2152,8 @@ NULL
   } else {
     k <- length(.guide_labels(g))
     pitch <- max(.guide_key_d(g, m), m$text_h) + m$row_gap
-    th + k * pitch
+    # (keys split into columns, `.legend_fit_v()`, take their longest column)
+    th + .key_grid(k, g)$nr * pitch
   }
 }
 
@@ -2105,6 +2199,9 @@ NULL
         )
     ) +
       na
+  } else if (!is.null(g$key_rows)) {
+    # keys split into rows (`.legend_fit_h()`): the aligned key columns
+    body <- sum(.key_cell_cols(g, m))
   } else {
     key_d <- .guide_key_d(g, m)
     body <- sum(
@@ -2774,33 +2871,42 @@ NULL
   key_d <- .guide_key_d(g, m)
   pitch <- max(key_d, m$text_h) + m$row_gap
   key_w <- m$pad + key_d + m$lab_gap
+  # keys split into columns (`.legend_fit_v()`, VP-278): a key and a label
+  # track per column, the columns `legend.spacing` apart
+  kg <- .key_grid(k, g)
+  widths <- if (kg$nc == 1L) {
+    c(vellum::vl_unit(key_w, "mm"), vellum::vl_unit(1, "null"))
+  } else {
+    lw <- .key_col_widths(g, m) - key_d - m$lab_gap
+    w <- as.vector(rbind(key_w, lw, m$spacing))
+    vellum::vl_unit(w[-length(w)], "mm")
+  }
   heights <- .c_units(
     if (m$show_title) vellum::vl_unit(th, "mm"),
-    vellum::vl_unit(rep(pitch, k), "mm")
+    vellum::vl_unit(rep(pitch, kg$nr), "mm")
   )
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
-        heights = heights,
-        widths = c(vellum::vl_unit(key_w, "mm"), vellum::vl_unit(1, "null"))
-      )
+      layout = vellum::grid_layout(heights = heights, widths = widths)
     )
   )
   off <- if (m$show_title) 1L else 0L
   if (m$show_title) {
     scene <- vellum::push(
       scene,
-      vellum::vl_viewport(row = 1, col = 1, colspan = 2)
+      vellum::vl_viewport(row = 1, col = 1, colspan = 3L * kg$nc - 1L)
     )
     scene <- .draw_guide_title(scene, g$sc$name, rt)
     scene <- vellum::pop(scene)
   }
   for (i in seq_len(k)) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + i, col = 1))
+    kr <- off + kg$row[i]
+    kc <- 3L * kg$col[i] - 2L
+    scene <- vellum::push(scene, vellum::vl_viewport(row = kr, col = kc))
     scene <- .draw_key(scene, g, i, m, rt, labs[i])
     scene <- vellum::pop(scene)
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + i, col = 2))
+    scene <- vellum::push(scene, vellum::vl_viewport(row = kr, col = kc + 1L))
     scene <- vellum::draw(
       scene,
       vellum::text_grob(
@@ -3224,6 +3330,11 @@ NULL
     scene <- .draw_guide_title(scene, g$sc$name, rt)
     scene <- vellum::pop(scene)
   }
+  # keys split into rows (`.legend_fit_h()`, VP-278): aligned key columns
+  kg <- .key_grid(k, g, horizontal = TRUE)
+  if (kg$nr > 1L) {
+    cellw <- .key_cell_cols(g, m)
+  }
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
@@ -3231,12 +3342,15 @@ NULL
       col = 1,
       layout = vellum::grid_layout(
         widths = vellum::vl_unit(cellw, "mm"),
-        heights = vellum::vl_unit(1, "null")
+        heights = vellum::vl_unit(rep(1, kg$nr), "null")
       )
     )
   )
   for (i in seq_len(k)) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = i))
+    scene <- vellum::push(
+      scene,
+      vellum::vl_viewport(row = kg$row[i], col = kg$col[i])
+    )
     scene <- vellum::push(
       scene,
       vellum::vl_viewport(
@@ -3673,6 +3787,7 @@ NULL
     }
     # Guides that overrun the width the legend has wrap into rows, top to
     # bottom, as `.legend_height()` measured them (VP-283).
+    guides <- .legend_fit_h(guides, m, avail_w - m$margin[2] - m$margin[4])
     rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
     if (length(rows) == 1L) {
       scene <- draw_row(scene, guides)
@@ -3705,6 +3820,7 @@ NULL
     # Pack guides into as many columns as it takes to fit `avail_h` (the figure
     # height), so a tall stack wraps sideways instead of spilling off the top and
     # bottom of the page (#80). One column when avail_h is Inf -> unchanged.
+    guides <- .legend_fit_v(guides, m, avail_h)
     cols <- .legend_columns(guides, m, avail_h)
     ncol <- length(cols)
     colw <- vapply(

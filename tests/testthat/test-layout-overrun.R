@@ -155,6 +155,8 @@ test_that("a secondary x axis goes before the x-axis title (VP-197)", {
     guides = list()
   )
   steps <- vellumplot:::.plot_drop_steps(st, FALSE, FALSE)
+  # (the secondary labels alone are only given back, VP-280)
+  steps <- Filter(function(s) !isTRUE(s$give_back), steps)
   expect_identical(steps[[1]]$kind, "x_sec")
   expect_identical(steps[[2]]$kind, "x_title")
   d <- steps[[1]]$apply(st)

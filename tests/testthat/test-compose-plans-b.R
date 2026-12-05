@@ -92,12 +92,12 @@ test_that("an aspect-locked inset keeps the rows its box has room for", {
     labs(title = "Wide map")
   ins <- inset(pt, wide, left = .5, bottom = .5, right = .98, top = .98)
   # it shrinks to its shape (VP-120), placed with the rows it kept on its
-  # whole box: its title stays. Its panel, locked to a thin strip, gives up
-  # the y-axis title to keep `.PANEL_MIN_MM` down (the solve reads the
-  # aspect lock, VP-287)
+  # whole box: its title stays. Its panel, locked to a thin strip, would
+  # grow by a sliver for each column it gave up, so it keeps them and says
+  # it has almost no room (the solve reads the aspect lock, VP-287, VP-346)
   expect_warning(
     sc <- vellum::as_vellum_scene(ins),
-    "left out the inset y-axis title"
+    "they have almost no room"
   )
   expect_true(grepl("Wide map", vellum::scene_svg(sc), fixed = TRUE))
 })

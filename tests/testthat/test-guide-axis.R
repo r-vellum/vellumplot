@@ -513,14 +513,18 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
   lay <- suppressWarnings(layout_of(short))
   expect_false(any(lay$y_keep))
   expect_length(suppressWarnings(axis_text(short, "y")$label), 0L)
-  # ordinary dense axes are drawn as before, without a mask
+  # ordinary dense axes whose labels collide thin by the overlap rule too
+  # (VP-273: before, labels needing up to four times the panel overprinted)
   dense <- vplot(mtcars, width = 4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(breaks = seq(10, 35, 0.5))
-  expect_null(layout_of(dense)$y_keep)
+  keep <- layout_of(dense)$y_keep
+  expect_true(any(keep) && !all(keep))
   lv <- paste0("Cat", sprintf("%02d", 1:40))
   d40 <- data.frame(k = factor(lv, lv), v = 1:40)
-  expect_null(layout_of(vplot(d40) |> mark_bar(x = k, y = v))$x_keep)
+  keep <- layout_of(vplot(d40) |> mark_bar(x = k, y = v))$x_keep
+  expect_true(any(keep) && !all(keep))
+  # labels that only touch are all kept, without a mask
   big <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>
