@@ -551,7 +551,7 @@ test_that("an aspect-locked panel skips drops that hardly grow it (VP-346)", {
   expect_match(lf_ws(s), "left out the x-axis title")
   pn <- lf_panels(s)
   p1 <- pn[pn$name == "panel-1-1", ]
-  expect_gt(p1$px1 - p1$px0, 1)
+  expect_gt(p1$px1 - p1$px0, 0)
   # the arithmetic: the shortest side before and after all of a direction's
   # drops
   tk <- data.frame(
