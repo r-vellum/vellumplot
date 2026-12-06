@@ -84,7 +84,8 @@ package) and a line-width legend is drawn automatically.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_linewidth_continuous</span><span class="op">(</span></span>
@@ -93,7 +94,8 @@ package) and a line-width legend is drawn automatically.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -127,6 +129,13 @@ default <code>c(0.5, 4)</code>.</p></dd>
 function of the breaks, such as <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>; <code><a href="waiver.html">waiver()</a></code> (the
 default) computes them and <code>NULL</code> hides them.</p></dd>
 
+
+<dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
+<dd><p>What to do with values outside <code>limits</code>: <code>"censor"</code> (the
+default, as in ggplot2: the width is missing, see above), <code>"squish"</code>
+(the width of the nearest limit), <code>"keep"</code> (extrapolated past the
+range), or a <code>function(x, range)</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -152,10 +161,13 @@ one width per segment.</p>
 width is trained and legended independently of the line-width scale. That also
 means <code>guides(linewidth = )</code> and <code>lims(linewidth = )</code> address <em>this</em> scale;
 use <code>guides(edge_width = )</code> / <code>lims(edge_width = )</code> for a graph's edges.</p>
-<p>A missing (<code>NA</code>) width takes its segment's width from whichever endpoint is
-known, so one missing value thins the line rather than erasing the two
-segments that meet at it. A segment missing a width at both ends is dropped.
-(A series with a missing width is drawn per segment, as above.)</p>
+<p>A missing (<code>NA</code>) width inside a series takes its segment's width from
+whichever endpoint is known, so one missing value thins the line rather than
+erasing the two segments that meet at it. A segment missing a width at both
+ends is dropped. (A series with a missing width is drawn per segment, as
+above.) Missing widths at either end of a series are removed with a
+"Removed n rows" warning, as ggplot2 removes them, and so is a segment
+(<code><a href="mark_segment.html">mark_segment()</a></code>) without a width.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

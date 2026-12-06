@@ -92,10 +92,10 @@ scale_alpha_ordinal(
 
 - oob:
 
-  What to do with values outside `limits`: `"censor"` (they get no
-  opacity, so the mark is not drawn), `"squish"` (the opacity of the
-  nearest limit), `"keep"` (extrapolated past the range), or a
-  `function(x, range)`. `NULL` (default) keeps them.
+  What to do with values outside `limits`: `"censor"` (their alpha is
+  missing, so the mark is drawn opaque, as in ggplot2), `"squish"` (the
+  opacity of the nearest limit), `"keep"` (extrapolated past the range),
+  or a `function(x, range)`. `NULL` (default) censors.
 
 - labels:
 

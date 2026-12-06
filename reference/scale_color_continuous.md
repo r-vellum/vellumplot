@@ -254,7 +254,8 @@ scale_colour_gradient2(
   `_gradient2()`, `_gradientn()`), what to do with values outside
   `limits`: `"censor"` gives them the NA colour, `"squish"` the colour
   of the nearest limit, `"keep"` the same (a ramp cannot extend past its
-  ends), or a `function(x, range)`. `NULL` (default) squishes.
+  ends), or a `function(x, range)`. `NULL` (default) censors, as in
+  ggplot2.
 
 - drop:
 

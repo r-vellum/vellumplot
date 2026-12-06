@@ -18,7 +18,8 @@ scale_linewidth(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = waiver()
+  labels = waiver(),
+  oob = NULL
 )
 
 scale_linewidth_continuous(
@@ -27,7 +28,8 @@ scale_linewidth_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = waiver()
+  labels = waiver(),
+  oob = NULL
 )
 ```
 
@@ -62,6 +64,13 @@ scale_linewidth_continuous(
   [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   (the default) computes them and `NULL` hides them.
+
+- oob:
+
+  What to do with values outside `limits`: `"censor"` (the default, as
+  in ggplot2: the width is missing, see above), `"squish"` (the width of
+  the nearest limit), `"keep"` (extrapolated past the range), or a
+  `function(x, range)`.
 
 ## Value
 
@@ -103,10 +112,15 @@ line-width scale. That also means `guides(linewidth = )` and
 `lims(linewidth = )` address *this* scale; use `guides(edge_width = )` /
 `lims(edge_width = )` for a graph's edges.
 
-A missing (`NA`) width takes its segment's width from whichever endpoint
-is known, so one missing value thins the line rather than erasing the
-two segments that meet at it. A segment missing a width at both ends is
-dropped. (A series with a missing width is drawn per segment, as above.)
+A missing (`NA`) width inside a series takes its segment's width from
+whichever endpoint is known, so one missing value thins the line rather
+than erasing the two segments that meet at it. A segment missing a width
+at both ends is dropped. (A series with a missing width is drawn per
+segment, as above.) Missing widths at either end of a series are removed
+with a "Removed n rows" warning, as ggplot2 removes them, and so is a
+segment
+([`mark_segment()`](https://r-vellum.github.io/vellumplot/reference/mark_segment.md))
+without a width.
 
 ## See also
 

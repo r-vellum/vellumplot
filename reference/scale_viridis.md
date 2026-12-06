@@ -166,7 +166,7 @@ scale_colour_distiller(
   For the continuous scales (`_viridis_c()`, `_distiller()`), the mapped
   data range `c(min, max)`, what to do with values outside it
   (`"censor"`, `"squish"`, `"keep"` or a function; `NULL`, the default,
-  squishes) and the colour of missing values, as for
+  censors) and the colour of missing values, as for
   [`scale_color_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md).
 
 - drop:

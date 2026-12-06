@@ -160,11 +160,11 @@ scale_y_discrete(
   statistic (a boxplot or a smooth summarises the rows inside them), a
   line breaks there, and a bar that its stat or a stack carries past the
   limits, or whose baseline is outside them, is left out, with a second
-  warning. What a stat computes for a line, an area or a contour, a
-  histogram's end bins and rules are not censored; the panel clips them.
-  To zoom without removing anything use
-  `coord_cartesian(xlim =, ylim =)`. Infinite values are never out of
-  bounds: `x = Inf` sits on the panel edge.
+  warning. A rule outside the limits is removed too. What a stat
+  computes for a line, an area or a contour, a histogram's end bins and
+  an abline are not censored; the panel clips them. To zoom without
+  removing anything use `coord_cartesian(xlim =, ylim =)`. Infinite
+  values are never out of bounds: `x = Inf` sits on the panel edge.
 
 - guide:
 

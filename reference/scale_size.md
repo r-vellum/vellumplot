@@ -140,9 +140,10 @@ scale_size_ordinal(
 - oob:
 
   What to do with values outside `limits`: `"censor"` (they get no size,
-  so the mark is not drawn), `"squish"` (the size of the nearest limit),
-  `"keep"` (extrapolated past the range), or a `function(x, range)`.
-  `NULL` (default) keeps them.
+  so the mark is not drawn and the row is removed with a "Removed n
+  rows" warning), `"squish"` (the size of the nearest limit), `"keep"`
+  (extrapolated past the range), or a `function(x, range)`. `NULL`
+  (default) censors, as in ggplot2.
 
 - labels:
 

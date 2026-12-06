@@ -167,10 +167,10 @@ default <code>c(0.1, 1)</code>.</p></dd>
 
 
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
-<dd><p>What to do with values outside <code>limits</code>: <code>"censor"</code> (they get
-no opacity, so the mark is not drawn), <code>"squish"</code> (the opacity of the
-nearest limit), <code>"keep"</code> (extrapolated past the range), or a
-<code>function(x, range)</code>. <code>NULL</code> (default) keeps them.</p></dd>
+<dd><p>What to do with values outside <code>limits</code>: <code>"censor"</code> (their
+alpha is missing, so the mark is drawn opaque, as in ggplot2),
+<code>"squish"</code> (the opacity of the nearest limit), <code>"keep"</code> (extrapolated
+past the range), or a <code>function(x, range)</code>. <code>NULL</code> (default) censors.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>

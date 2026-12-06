@@ -234,9 +234,10 @@ default <code>c(1, 4)</code>.</p></dd>
 
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
 <dd><p>What to do with values outside <code>limits</code>: <code>"censor"</code> (they get
-no size, so the mark is not drawn), <code>"squish"</code> (the size of the
-nearest limit), <code>"keep"</code> (extrapolated past the range), or a
-<code>function(x, range)</code>. <code>NULL</code> (default) keeps them.</p></dd>
+no size, so the mark is not drawn and the row is removed with a
+"Removed n rows" warning), <code>"squish"</code> (the size of the nearest limit),
+<code>"keep"</code> (extrapolated past the range), or a <code>function(x, range)</code>.
+<code>NULL</code> (default) censors, as in ggplot2.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>

@@ -332,7 +332,8 @@ vector (one per break) or a labelling function of the breaks.</p></dd>
 <code>_gradient()</code>, <code>_gradient2()</code>, <code>_gradientn()</code>), what to do with values
 outside <code>limits</code>: <code>"censor"</code> gives them the NA colour, <code>"squish"</code> the
 colour of the nearest limit, <code>"keep"</code> the same (a ramp cannot extend past
-its ends), or a <code>function(x, range)</code>. <code>NULL</code> (default) squishes.</p></dd>
+its ends), or a <code>function(x, range)</code>. <code>NULL</code> (default) censors, as in
+ggplot2.</p></dd>
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>

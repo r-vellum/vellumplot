@@ -109,13 +109,13 @@ rows a statistic leaves out in its own warning, the others in one
 "Removed n rows" warning per layer, for statistical layers (a histogram
 on a log axis) too. Limits follow each scale's `oob` handler: a position
 outside its limits counts under `limits` only when it is censored, and
-so does a censored size. A separate column, `oob`, counts rows that are
-outside a scale's `limits` but still drawn: a position under
-`oob = "keep"`, which is drawn where it falls and clipped by the panel
-(the limits are expanded, so it often still shows), a squished position,
-or a colour, fill, size, alpha or linewidth value (clamped to the end of
-the palette, given the NA colour, or extrapolated). They are not part of
-`dropped` and do not warn.
+so does a censored size or linewidth. A separate column, `oob`, counts
+rows that are outside a scale's `limits` but still drawn: a position
+under `oob = "keep"`, which is drawn where it falls and clipped by the
+panel (the limits are expanded, so it often still shows), a squished
+position, or a colour, fill, size, alpha or linewidth value (given the
+NA colour, drawn opaque, clamped to the end of the palette, or
+extrapolated). They are not part of `dropped` and do not warn.
 
 A missing *non-position* value other than such a size (colour, fill,
 ...) is drawn with the scale's `NA` value, a missing discrete position
