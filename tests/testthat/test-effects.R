@@ -346,3 +346,31 @@ test_that("a recoloured underlay keeps a multi-series line's series apart (VP-97
   expect_null(L2$values$color)
   expect_identical(vellumplot:::.fx_recolour(L, NULL), L)
 })
+
+# Regression tests for the REVIEW4 Batch 1 correctness fixes.
+
+
+# MK1 -----------------------------------------------------------------------
+test_that("graph marks accept layer effects", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(5)
+  expect_no_error(vgraph(g) |> mark_edge_bundle(effects = list(shadow())))
+  expect_no_error(
+    vgraph(g) |>
+      mark_flow_map(root = 1, effects = list(glow()))
+  )
+})
+
+# Regression tests for the review-remediation Phase 3: degenerate-input
+# hardening and doc/robustness fixes.
+
+# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
+
+test_that("ShadowSpec class defaults are the mm offsets shadow() uses", {
+  s <- vellumplot:::ShadowSpec()
+  expect_equal(s@x, 0.5)
+  expect_equal(s@y, -0.5)
+  # and the constructor still builds a usable effect
+  eff <- shadow()
+  expect_equal(eff@x, 0.5)
+})

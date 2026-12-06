@@ -304,3 +304,43 @@ test_that("chord labels fit three stacked cells (VP-155)", {
   expect_lt(small, big)
   expect_gt(small, 0)
 })
+
+# Regression guards for REVIEW3 5J performance rewrites that are NOT covered by
+# the scene_model baseline (chord / graph traversal), confirming behaviour is
+# preserved by the O(n^2) -> O(n) changes.
+
+test_that("chord per-node totals (tapply) match the per-node sum, incl. sink nodes", {
+  # "c" appears only as a target -> its out-total must be 0 (tapply gives NA
+  # for an absent group; the fix restores the 0 that sum(numeric(0)) gave).
+  lay <- vellumplot:::.chord_layout(
+    from = c("a", "b", "a"),
+    to = c("b", "c", "c"),
+    value = c(1, 2, 3),
+    gap = 0.02,
+    sort = "input"
+  )
+  expect_setequal(lay$sectors$node, c("a", "b", "c"))
+  expect_true(all(is.finite(c(lay$sectors$theta0, lay$sectors$theta1))))
+})
+
+# Regression tests for the audit pass (scale training edge cases, composition
+# nesting, insets, robustness guards).
+
+
+test_that("C6: vchord drops NA endpoints with a warning instead of breaking", {
+  expect_warning(
+    layout <- vellumplot:::.chord_layout(
+      from = c("a", "b", NA),
+      to = c("b", "a", "a"),
+      value = c(1, 2, 3),
+      gap = 0.02,
+      sort = "input"
+    ),
+    "NA endpoint"
+  )
+  # Only the two finite-endpoint flows survive; no NA node, and sector angles are
+  # finite (not poisoned by an NA per-node total).
+  expect_setequal(layout$sectors$node, c("a", "b"))
+  expect_false(anyNA(layout$sectors$node))
+  expect_true(all(is.finite(layout$sectors$theta0)))
+})

@@ -1,0 +1,89 @@
+# Binned position scales: scale_x_binned() / scale_y_binned() bin a continuous
+# axis (ticks at boundaries, data at bin centres). Phase 2.
+
+test_that("scale_x/y_binned() declare a binned position scale", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6)
+  sc <- Filter(function(s) s@aesthetic == "x", p@scales)
+  expect_length(sc, 1L)
+  expect_identical(sc[[1]]@type, "binned")
+  expect_identical(sc[[1]]@n, 6)
+})
+
+test_that("a binned position scale ticks at boundaries and maps to bin centres", {
+  sc <- .train_position_binned(
+    "x",
+    mtcars$wt,
+    ScaleSpec(aesthetic = "x", type = "binned", style = "equal", n = 5),
+    "wt"
+  )
+  expect_identical(sc$type, "binned")
+  expect_false(sc$discrete)
+  expect_length(sc$breaks, 6L) # n+1 boundaries
+  expect_equal(sc$band_width, diff(sc$breaks)[1]) # equal bins -> uniform width
+  # a value in the first bin maps to that bin's centre
+  b <- sc$breaks
+  expect_equal(sc$map(b[1] + 1e-6), (b[1] + b[2]) / 2)
+  # the top edge lands in the last bin (rightmost.closed)
+  expect_equal(sc$map(max(b)), (b[length(b) - 1] + b[length(b)]) / 2)
+})
+
+test_that("explicit breaks override style/n", {
+  sc <- .train_position_binned(
+    "x",
+    1:100,
+    ScaleSpec(aesthetic = "x", type = "binned", breaks = c(0, 25, 50, 100)),
+    "x"
+  )
+  expect_equal(sc$breaks, c(0, 25, 50, 100))
+})
+
+test_that("binned position renders (points and bars)", {
+  f <- tempfile(fileext = ".svg")
+  on.exit(unlink(f), add = TRUE)
+  expect_no_error(render_plot(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6),
+    f
+  ))
+  expect_no_error(render_plot(
+    vplot(mtcars) |> mark_bar(x = wt) |> scale_x_binned(n = 6),
+    f
+  ))
+})
+
+# Phase 4: scale_*_steps aliases for the binned colour scales.
+
+test_that("scale_color_steps / scale_fill_steps are ggplot2's two-colour scales", {
+  expect_identical(scale_colour_steps, scale_color_steps)
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  expect_no_error(plot_svg(scale_color_steps(p, low = "white", n.breaks = 4)))
+})
+
+# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
+
+d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
+
+# SC2 / SC3 / SC4 -----------------------------------------------------------
+test_that("binned scales validate n and style up front", {
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  expect_error(base |> scale_x_binned(n = -2), "positive integer")
+  expect_error(base |> scale_x_binned(n = c(3, 4)), "positive integer")
+  expect_error(
+    base |> scale_x_binned(style = c("pretty", "equal")),
+    "single string"
+  )
+  expect_no_error(base |> scale_x_binned(n = 5))
+})
+
+# Regression tests for the audit pass (scale training edge cases, composition
+# nesting, insets, robustness guards).
+
+
+test_that("C7: binned 'pretty' breaks bracket the data extremes", {
+  brks <- vellumplot:::.binned_breaks(c(2, 15, 38), n = 4, style = "pretty")
+  expect_lte(min(brks), 2) # a cut at/below the minimum
+  expect_gte(max(brks), 38) # a cut at/above the maximum
+  # Every data value lands inside a class (findInterval within [1, k]).
+  k <- length(brks) - 1L
+  idx <- findInterval(c(2, 15, 38), brks, rightmost.closed = TRUE)
+  expect_true(all(idx >= 1L & idx <= k))
+})

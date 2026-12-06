@@ -306,3 +306,40 @@ test_that("the tooltip channel imports and exports (VP-124)", {
     list(list(field = "cyl"), list(field = "gear"))
   )
 })
+
+# Regression tests for REVIEW3 5F: serialization / interop robustness.
+
+
+test_that("VL inline data rebuilds a column whose first row is missing/NA", {
+  skip_if_not_installed("jsonlite")
+  vl <- list(
+    mark = "point",
+    encoding = list(x = list(field = "a"), y = list(field = "b")),
+    data = list(
+      values = list(
+        list(b = 10), # row 1 has no "a"
+        list(a = 2, b = 20),
+        list(a = 3, b = 30)
+      )
+    )
+  )
+  spec <- spec_from_vegalite(vl)
+  # "a" is numeric c(NA, 2, 3), not a vapply type error keyed off row 1.
+  expect_type(spec@data$a, "double")
+  expect_equal(spec@data$a, c(NA, 2, 3))
+})
+
+# Regression tests for the REVIEW4 Batch 4 interop-fidelity fixes.
+
+# SR4 -----------------------------------------------------------------------
+
+# SR3 -----------------------------------------------------------------------
+test_that("a Vega-Lite channel collision is reported, not silently dropped", {
+  # color and fill both map onto the one Vega-Lite "color" channel.
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(gear))
+  expect_warning(
+    r <- spec_to_vegalite(p),
+    "already used"
+  )
+})

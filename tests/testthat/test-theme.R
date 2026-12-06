@@ -1,0 +1,316 @@
+# theme() / set_theme() public API + layout honouring.
+
+resolve_of <- function(p) vellumplot:::.resolve_theme(p@theme)
+
+test_that("theme() merges element-wise onto the current theme", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme_bw() |>
+    theme(axis.title = element_text(size = 20))
+  rt <- resolve_of(p)
+  expect_identical(rt[["axis.title.x"]]@size, 20)
+  expect_identical(rt[["axis.title.x"]]@colour, "black") # kept from preset
+  # bw gridline colour untouched by the title override
+  expect_identical(rt[["panel.grid.major.x"]]@colour, "grey90")
+})
+
+test_that("theme() accumulates across chained calls", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme(plot.title = element_text(size = 30)) |>
+    theme(legend.position = "none")
+  rt <- resolve_of(p)
+  expect_identical(rt[["plot.title"]]@size, 30)
+  expect_identical(rt[["legend.position"]], "none")
+})
+
+test_that("theme() rejects unknown names and wrong element classes", {
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(theme(base, not.a.slot = element_text()), "Unknown")
+  expect_error(theme(base, panel.grid = element_text()), "panel.grid")
+})
+
+test_that("set_theme() maps the legacy 4 keys onto element slots", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    set_theme(panel_bg = "ivory", label_col = "navy")
+  rt <- resolve_of(p)
+  expect_identical(rt[["panel.background"]]@fill, "ivory")
+  expect_identical(rt[["axis.text.x"]]@colour, "navy")
+  expect_identical(rt[["legend.text"]]@colour, "navy")
+})
+
+test_that("set_theme() legacy NA maps to element_blank", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    set_theme(panel_bg = NA, grid_col = NA)
+  rt <- resolve_of(p)
+  expect_true(vellumplot:::.is_blank(rt[["panel.background"]]))
+  expect_true(vellumplot:::.is_blank(rt[["panel.grid.major.x"]]))
+})
+
+test_that("a blank text element collapses its gutter track to zero", {
+  zero <- vellumplot:::.track_w(element_blank(), "a label", 1.4)
+  sized <- vellumplot:::.track_w(element_text(size = 11), "a label", 1.4)
+  expect_identical(zero, vellum::vl_unit(0, "mm"))
+  expect_false(identical(zero, sized))
+})
+
+test_that("legend.position = none drops the legend column", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    theme(legend.position = "none")
+  lay <- vellumplot:::.build_layout(
+    vellumplot:::.build_panels(p),
+    vellumplot:::.legend_guides(vellumplot:::.build_panels(p)$scales),
+    p@labels,
+    vellumplot:::.resolve_theme(p@theme)
+  )
+  expect_true(is.na(lay$legend_col))
+})
+
+test_that("legend.key.size / legend.spacing / legend.margin resolve and validate", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  rt <- resolve_of(p)
+  expect_identical(rt[["legend.key.size"]], 4)
+  expect_identical(rt[["legend.spacing"]], 3.5)
+  expect_identical(rt[["legend.margin"]], c(2, 2, 2, 2))
+
+  rt2 <- resolve_of(p |> theme(legend.key.size = 8, legend.margin = 3))
+  expect_identical(rt2[["legend.key.size"]], 8)
+  # a length-1 margin recycles to four sides in the metrics
+  m <- vellumplot:::.legend_metrics(rt2)
+  expect_identical(m$margin, c(3, 3, 3, 3))
+
+  expect_error(theme(p, legend.key.size = -1), "legend.key.size")
+  expect_error(theme(p, legend.spacing = "big"), "legend.spacing")
+  expect_error(theme(p, legend.margin = c(1, 2)), "legend.margin")
+})
+
+test_that("layout settings are validated at theme() construction (H40)", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  # panel.spacing / axis.ticks.length: single non-negative finite number
+  expect_error(theme(p, panel.spacing = c(1, 2)), "panel.spacing")
+  expect_error(theme(p, axis.ticks.length = NA), "axis.ticks.length")
+  expect_error(theme(p, panel.spacing = Inf), "panel.spacing")
+  # plot.margin: 1 or 4 non-negative numbers
+  expect_error(theme(p, plot.margin = c(1, 2, 3)), "plot.margin")
+  expect_error(theme(p, plot.margin = -1), "plot.margin")
+  # aspect.ratio: NULL or a single positive number
+  expect_error(theme(p, aspect.ratio = -2), "aspect.ratio")
+  expect_error(theme(p, aspect.ratio = c(1, 2)), "aspect.ratio")
+  # valid values still construct (and NULL aspect.ratio is allowed)
+  expect_no_error(theme(
+    p,
+    panel.spacing = 2,
+    plot.margin = c(1, 2, 3, 4),
+    axis.ticks.length = 0,
+    aspect.ratio = 1.5
+  ))
+  expect_no_error(theme(p, aspect.ratio = NULL))
+})
+
+test_that("a bigger legend.key.size widens the reserved legend column", {
+  # a one-letter title, so the key column (not the title) sets the legend width;
+  # "factor(cyl)" is wider than the keys + labels with Linux fonts
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    labs(color = "c")
+  g <- vellumplot:::.legend_guides(vellumplot:::.build_panels(p)$scales)
+  small <- vellumplot:::.legend_width(g, resolve_of(p))
+  big <- vellumplot:::.legend_width(
+    g,
+    resolve_of(p |> theme(legend.key.size = 12))
+  )
+  expect_true(big > small)
+})
+
+# VP-65: defaults that fell back to grey50 disappeared into theme_dark()'s
+# grey50 panel. A hex or waffle fill that close to the panel now takes the
+# area fill col_mix(ink, paper, 0.2); light themes keep grey50. The colourbar
+# frame follows the theme's ink and paper.
+
+# Every fill value in the compiled scene (gpar fills and per-shape fills).
+dd_fills <- function(p) {
+  s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  tolower(s[grepl("fill(\\.v[0-9]*)?$", names(s)) & !grepl("_t$", names(s))])
+}
+
+# Every stroke value in the compiled scene.
+dd_cols <- function(p) {
+  s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  tolower(s[grepl("gp\\.col(\\.v)?$", names(s))])
+}
+
+dd_hex <- vplot(mtcars) |> mark_hex(x = wt, y = mpg, fill = NULL, bins = 5)
+dd_ink <- "#c7d0f0"
+dd_paper <- "#0d0f18"
+
+test_that("an unfilled mark_hex() stays visible on theme_dark()", {
+  # light themes: ggplot2's grey50, as before
+  for (th in list(identity, theme_gray, theme_bw, theme_minimal)) {
+    f <- dd_fills(th(dd_hex))
+    expect_true("grey50" %in% f)
+    expect_false("grey20" %in% f)
+  }
+  # theme_dark: the panel is grey50, so the hexes take grey20
+  f <- dd_fills(theme_dark(dd_hex))
+  expect_true("grey20" %in% f)
+  expect_identical(sum(f == "grey50"), 1L) # the panel background alone
+  # theme_cyberpunk: its mid grey already stands off the dark panel
+  f <- dd_fills(theme_cyberpunk(dd_hex))
+  expect_true(tolower(vellumplot:::.col_mix(dd_ink, dd_paper, 0.5)) %in% f)
+})
+
+test_that("an explicit or themed hex fill still wins on theme_dark()", {
+  p <- vplot(mtcars) |> mark_hex(x = wt, y = mpg, fill = "grey50", bins = 5)
+  expect_gt(sum(dd_fills(theme_dark(p)) == "grey50"), 1L)
+  q <- theme_dark(dd_hex) |> theme(geom = element_geom(fill = "grey52"))
+  expect_true("grey52" %in% dd_fills(q))
+  expect_false("grey20" %in% dd_fills(q))
+})
+
+test_that("the waffle's fallback fill stays visible on theme_dark()", {
+  # vwaffle() always maps fill; the grey is drawn only without a fill scale
+  bare <- vellumplot:::.add_layer(
+    vellumplot::PlotSpec(data = data.frame(k = factor(rep("a", 4)))),
+    "waffle",
+    rlang::quos(),
+    const_params = list(rows = 2L, flip = FALSE, pad = 0.1)
+  )
+  expect_true("grey50" %in% dd_fills(bare))
+  expect_false("grey20" %in% dd_fills(bare))
+  f <- dd_fills(theme_dark(bare))
+  expect_true("grey20" %in% f)
+  # a mapped waffle draws its palette on either theme
+  w <- vwaffle(data.frame(k = c("a", "b"), n = c(3, 7)), k, n)
+  expect_identical(
+    setdiff(dd_fills(theme_dark(w)), "grey50"),
+    setdiff(dd_fills(theme_gray(w)), c("grey92", "grey50"))
+  )
+})
+
+test_that("the colourbar frame follows the theme's ink and paper", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  b <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    guides(color = guide_coloursteps())
+  for (q in list(p, b)) {
+    # light: grey50 as before
+    expect_true("grey50" %in% dd_cols(q))
+    # cyberpunk: no hard-coded grey50 left in the scene
+    expect_false("grey50" %in% dd_cols(theme_cyberpunk(q)))
+    expect_true(
+      tolower(vellumplot:::.col_mix(dd_ink, dd_paper, 0.5)) %in%
+        dd_cols(theme_cyberpunk(q))
+    )
+  }
+})
+
+test_that(".contrast_ratio() matches the WCAG formula", {
+  expect_equal(vellumplot:::.contrast_ratio("black", "white"), 21)
+  expect_equal(vellumplot:::.contrast_ratio("grey50", "grey50"), 1)
+})
+
+# Commit-2 new ink: ticks, axis lines, minor gridlines. Each element controls
+# pixels iff blanking it changes the rendered image.
+
+diff_px <- function(p1, p2) {
+  sum(vellum::scene_raster(p1) != vellum::scene_raster(p2))
+}
+
+base <- function() vplot(mtcars) |> mark_point(x = wt, y = mpg)
+
+test_that("axis ticks draw ink (gray has ticks)", {
+  expect_gt(diff_px(base(), base() |> theme(axis.ticks = element_blank())), 0)
+})
+
+test_that("minor gridlines draw ink", {
+  expect_gt(
+    diff_px(base(), base() |> theme(panel.grid.minor = element_blank())),
+    0
+  )
+})
+
+test_that("blanking major gridlines removes ink", {
+  expect_gt(
+    diff_px(base(), base() |> theme(panel.grid.major = element_blank())),
+    0
+  )
+})
+
+test_that("axis lines draw ink (theme_classic)", {
+  cl <- base() |> theme_classic()
+  expect_gt(diff_px(cl, cl |> theme(axis.line = element_blank())), 0)
+})
+
+test_that("theme_void removes the panel background", {
+  img_gray <- render_px(base())
+  img_void <- render_px(base() |> theme_void())
+  # the grey92 panel fill is gone under void
+  expect_gt(count_near(img_gray, c(0.92, 0.92, 0.92)), 1000)
+  expect_lt(count_near(img_void, c(0.92, 0.92, 0.92)), 1000)
+})
+
+# G8: themes + concat composition.
+
+test_that("themes set the visual settings", {
+  rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(vplot(mtcars)))
+  expect_identical(rt0[["panel.background"]]@fill, "grey92")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_minimal()
+  rt <- vellumplot:::.resolve_theme(p@theme)
+  expect_true(vellumplot:::.is_blank(rt[["panel.background"]]))
+  expect_identical(rt[["panel.grid.major.x"]]@colour, "grey92")
+  p2 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_bw()
+  rt2 <- vellumplot:::.resolve_theme(p2@theme)
+  expect_identical(rt2[["panel.background"]]@fill, "white")
+})
+
+test_that("set_theme() overrides on top of the current theme", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    theme_bw() |>
+    set_theme(panel_bg = "ivory")
+  rt <- vellumplot:::.resolve_theme(p@theme)
+  expect_identical(rt[["panel.background"]]@fill, "ivory")
+  # untouched theme_bw gridline value
+  expect_identical(rt[["panel.grid.major.x"]]@colour, "grey90")
+})
+
+test_that("themed plots render", {
+  for (thm in list(theme_minimal, theme_bw, theme_gray)) {
+    f <- local_tempfile(fileext = ".png")
+    render_plot(thm(vplot(mtcars) |> mark_point(x = wt, y = mpg)), f)
+    expect_gt(file.info(f)$size, 0)
+  }
+})
+
+# Phase 2: theme presets, viridis/brewer scales, gradientn, limits=, layouts.
+
+svg <- function(p) paste(plot_svg(p), collapse = "")
+p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+pd <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+
+test_that("new theme presets render and round-trip", {
+  for (f in list(theme_light, theme_dark, theme_linedraw)) {
+    expect_no_error(svg(f(pd)))
+    expect_no_error(suppressWarnings(from_spec(as_spec(f(pd)))))
+  }
+})
+
+# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
+
+d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
+
+# SR2 -----------------------------------------------------------------------
+test_that("an element override on a preset warns; a pristine preset does not", {
+  over <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    theme_minimal() |>
+    theme(axis.text = element_text(color = "red"))
+  expect_warning(as_spec(over), "Dropped custom theme elements")
+
+  expect_no_warning(as_spec(
+    vplot(d) |> mark_point(x = x, y = y) |> theme_minimal()
+  ))
+})

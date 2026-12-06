@@ -654,3 +654,103 @@ test_that("the schema takes a pattern fill; Vega-Lite drops it with a note (VP-2
   )
   expect_null(vl$encoding$color)
 })
+
+# Regression tests for the REVIEW4 Batch 4 interop-fidelity fixes.
+
+# SR4 -----------------------------------------------------------------------
+test_that("an integer stat param survives the round-trip as an integer", {
+  p <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 20L)
+
+  b_ir <- from_spec(as_spec(p))@layers[[1]]@stat_params$bins
+  expect_true(is.integer(b_ir))
+  expect_identical(b_ir, 20L)
+
+  b_json <- spec_from_json(spec_to_json(p))@layers[[1]]@stat_params$bins
+  expect_true(is.integer(b_json))
+  expect_identical(b_json, 20L)
+})
+
+test_that("a double stat param stays a double", {
+  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, span = 0.6)
+  span <- from_spec(as_spec(p))@layers[[1]]@stat_params$span
+  expect_false(is.integer(span))
+  expect_equal(span, 0.6)
+})
+
+# Regression tests for REVIEW3 5F: serialization / interop robustness.
+
+test_that(".channel_from_ir resolves a non-syntactic field name as a column", {
+  ch <- vellumplot:::.channel_from_ir(
+    list(field = "Sepal Width", type = "quantitative"),
+    env = globalenv()
+  )
+  # A `field` becomes a symbol (not parsed as code), so a name with a space
+  # resolves as the column rather than throwing a parse error.
+  expect_identical(rlang::quo_get_expr(ch@expr), as.name("Sepal Width"))
+})
+
+# The stat-based marks of F-16: mark_density_2d() / mark_density_2d_filled(),
+# mark_quantile(), and horizontal error bars (orientation on mark_errorbar()).
+
+
+test_that("the stat marks round-trip through the spec serializer", {
+  skip_if_not_installed("MASS")
+  skip_if_not_installed("quantreg")
+  for (p in list(
+    vplot(faithful) |>
+      mark_density_2d(x = eruptions, y = waiting, adjust = c(1, 2)),
+    vplot(faithful) |> mark_density_2d_filled(x = eruptions, y = waiting),
+    vplot(mtcars) |> mark_quantile(x = disp, y = mpg, quantiles = c(0.2, 0.8)),
+    vplot(mtcars) |>
+      mark_errorbar(y = factor(cyl), xmin = mpg - 1, xmax = mpg + 1)
+  )) {
+    s <- as_spec(p)
+    p2 <- from_spec(s)
+    expect_identical(as_spec(p2)$layers, s$layers)
+    expect_no_error(vellum::as_vellum_scene(p2))
+  }
+})
+
+# Regression tests for the audit pass (scale training edge cases, composition
+# nesting, insets, robustness guards).
+
+
+test_that("C8: integer and logical columns keep their type across a round-trip", {
+  d <- data.frame(
+    i = 1:5,
+    b = c(TRUE, FALSE, TRUE, FALSE, TRUE),
+    x = as.numeric(1:5)
+  )
+  p <- vplot(d) |> mark_point(x = x, y = i)
+  p2 <- from_spec(as_spec(p))
+  expect_type(p2@data$i, "integer")
+  expect_type(p2@data$b, "logical")
+  expect_type(p2@data$x, "double")
+})
+
+test_that("C9: a constant `if_false` colour round-trips as a constant, not a var", {
+  s <- list(
+    selection = "sel",
+    if_false = "red",
+    empty = TRUE
+  )
+  rec <- list(field = "g", type = "nominal", condition = s)
+  ch <- vellumplot:::.channel_from_ir(rec, env = globalenv())
+  # "red" is a colour name, not a variable reference -- it must remain a plain
+  # string, not become a quosure that evaluates the missing symbol `red`.
+  expect_identical(ch@condition$if_false, "red")
+  expect_false(rlang::is_quosure(ch@condition$if_false))
+})
+
+# Regression tests for the REVIEW4 Batch 1 correctness fixes.
+
+
+# SR1 -----------------------------------------------------------------------
+test_that("a facet on a non-syntactic column name round-trips", {
+  d <- data.frame(x = 1:6, y = 1:6, grp = rep(c("p", "q"), 3))
+  names(d)[3] <- "my group"
+  p <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~`my group`)
+  expect_no_error(from_spec(as_spec(p)))
+})

@@ -1279,3 +1279,64 @@ test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
     msg(3L, 1L, "point")
   )
 })
+
+# Regression tests for the REVIEW4 Batch 1 correctness fixes.
+
+
+# GF2 -----------------------------------------------------------------------
+test_that("a non-wrapping reveal animation reaches its final keyframe", {
+  sched <- vellumplot:::.anim_schedule(
+    k = 4,
+    nframes = 10,
+    easing = "linear",
+    seg_weights = rep(1, 3),
+    state_length = 0,
+    wrap = FALSE
+  )
+  # last frame lands on the final keyframe (seg K-1 at fraction 1)
+  expect_equal(sched$seg[10], 3)
+  expect_equal(sched$frac[10], 1)
+})
+
+test_that("a wrapping animation still stops short of duplicating the start", {
+  sched <- vellumplot:::.anim_schedule(
+    k = 4,
+    nframes = 10,
+    easing = "linear",
+    seg_weights = rep(1, 4),
+    state_length = 0,
+    wrap = TRUE
+  )
+  expect_lt(sched$frac[10], 1)
+})
+
+# Regression tests for the audit pass (scale training edge cases, composition
+# nesting, insets, robustness guards).
+
+train <- function(p) {
+  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
+}
+
+test_that("C2: transition_time drops NA-time rows from every keyframe", {
+  d <- data.frame(x = c(1, 2, 3, 4), y = c(1, 2, 3, 4), t = c(1, 2, 3, NA))
+  d2 <- d[is.finite(d$t), ]
+  p <- vplot(d) |> mark_point(x = x, y = y) |> transition_time(t)
+  p2 <- vplot(d2) |> mark_point(x = x, y = y) |> transition_time(t)
+  # the NA-time row is dropped with the usual missing-values warning (VP-150)
+  expect_warning(a <- animate(p, nframes = 6), "Removed 1 row")
+  a2 <- animate(p2, nframes = 6)
+  # Same states, and identical per-keyframe element counts: the NA-time row must
+  # not be injected as an all-NA point into any frame.
+  expect_equal(a@states, a2@states)
+  n1 <- vapply(
+    a@scenes,
+    function(s) nrow(vellum::scene_model(s)$elements),
+    integer(1)
+  )
+  n2 <- vapply(
+    a2@scenes,
+    function(s) nrow(vellum::scene_model(s)$elements),
+    integer(1)
+  )
+  expect_equal(n1, n2)
+})

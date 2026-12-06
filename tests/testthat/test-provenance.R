@@ -389,3 +389,93 @@ test_that("provenance_payload() ships the table each element's rows refer to", {
   expect_null(pl0$sources[["layer:2"]]$data)
   expect_null(pl0$data)
 })
+
+# Feature 3: consuming provenance (provenance_join) + reproducibility manifest.
+
+test_that("provenance_join ties elements to source rows and geometry", {
+  df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, cyl = factor(mtcars$cyl))
+  p <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
+  pj <- provenance_join(p)
+  expect_s3_class(pj, "data.frame")
+  expect_true(all(c("id", "mark", "rows", "x0", "y0", "n_rows") %in% names(pj)))
+  expect_true(all(pj$mark == "point"))
+  # colour splits into one grob per cyl level (3 groups), rows partitioned
+  expect_gte(nrow(pj), 3)
+  expect_type(pj$rows, "list")
+  expect_identical(sum(pj$n_rows), nrow(df))
+  # geometry is populated from scene_model
+  expect_false(any(is.na(pj$x0)))
+})
+
+test_that("provenance_join is empty for a plot with no mark grobs", {
+  p <- vplot(mtcars)
+  expect_identical(nrow(provenance_join(p)), 0L)
+})
+
+test_that("plot_manifest fingerprints data and spec", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  m <- plot_manifest(p)
+  expect_identical(m$data$nrow, 32L)
+  expect_true(nzchar(m$spec_hash))
+  expect_gte(m$n_elements, 1)
+  # a data change moves the data hash
+  p2 <- vplot(mtcars[1:10, ]) |> mark_point(x = wt, y = mpg)
+  expect_false(identical(plot_manifest(p2)$data$hash, m$data$hash))
+})
+
+test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
+  skip_if_not_installed("jsonlite")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  svg <- plot_svg(p, manifest = TRUE)
+  expect_match(svg, "vellumplot-manifest:")
+  v <- plot_verify(svg, mtcars)
+  expect_true(v$ok)
+  # a different dataset fails verification
+  expect_false(plot_verify(svg, mtcars[1:5, ])$ok)
+})
+
+test_that("plot_verify errors when no manifest is present", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  svg <- plot_svg(p, manifest = FALSE)
+  expect_error(plot_verify(svg, mtcars), "manifest")
+})
+
+# The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
+# tagged-PDF furniture roles, and font pinning in the reproducibility manifest.
+
+
+# ---- font pinning in the manifest -------------------------------------------
+
+test_that("plot_manifest() records the resolved fonts", {
+  m <- plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  expect_true(!is.null(m$fonts) && nrow(m$fonts) > 0)
+  expect_true(all(c("path", "index", "glyphs") %in% names(m$fonts)))
+})
+
+test_that("plot_verify() reports a font mismatch distinctly from a data mismatch", {
+  skip_if_not_installed("jsonlite")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  svg <- plot_svg(p, manifest = TRUE)
+  # same machine, same data: everything matches
+  v <- plot_verify(svg, mtcars)
+  expect_true(v$ok)
+  expect_true(v$data_ok)
+  expect_true(v$fonts_ok)
+  # wrong data: data_ok fails, fonts_ok stays TRUE -> a distinct cause
+  v2 <- plot_verify(svg, mtcars[1:5, ])
+  expect_false(v2$ok)
+  expect_false(v2$data_ok)
+  expect_true(v2$fonts_ok)
+})
+
+# Regression tests for REVIEW3 5F: serialization / interop robustness.
+
+
+test_that("a manifest round-trips through an SVG even with `--` in a column name", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(`a--b` = 1:3, y = 4:6, check.names = FALSE)
+  p <- vplot(d) |> mark_point(x = y, y = y)
+  svg <- plot_svg(p, manifest = TRUE)
+  v <- plot_verify(svg, d)
+  expect_true(v$ok)
+})

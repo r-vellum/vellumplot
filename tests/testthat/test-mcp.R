@@ -155,3 +155,12 @@ test_that("mcp_serve() handles more than one request per stream (unopened connec
   ids <- vapply(responses, function(l) jsonlite::fromJSON(l)$id, numeric(1))
   expect_setequal(ids, c(1, 2, 3))
 })
+
+# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
+
+
+# SR5 -----------------------------------------------------------------------
+test_that("an MCP tools/call with no tool name returns a clean error", {
+  res <- vellumplot:::.mcp_call_tool(NULL, list())
+  expect_true(isTRUE(res$isError))
+})

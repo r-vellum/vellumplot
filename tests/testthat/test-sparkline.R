@@ -135,3 +135,21 @@ test_that("a complete theme keeps the sparkline's end-dot margin (VP-241)", {
   )
   expect_equal(rep_len(margin(theme(sp, plot.margin = 0)), 4L), rep(0, 4))
 })
+
+# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
+
+# --- 5A: guides(fill=) alias match + coord limit validation ------------------
+
+
+# --- 5B: mark-emitter robustness --------------------------------------------
+
+test_that("a bar sparkline with an NA in the series still draws its bars", {
+  # Before: max(rawy) without na.rm made `top` NA, so every bar height went NA
+  # and the sparkline drew blank. After: only the NA bar drops.
+  spk <- vsparkline(c(3, 1, NA, 5, 2), type = "bar")
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(spk, f))
+  px <- render_px(spk)
+  # bars are drawn in grey30 -> some clearly non-white pixels exist.
+  expect_gt(mean(px[,, 1] < 0.6), 0)
+})

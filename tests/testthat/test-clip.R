@@ -129,3 +129,25 @@ test_that("a per-layer clip renders with other layers full-bleed", {
   expect_no_error(render_plot(p, f))
   expect_gt(file.info(f)$size, 0)
 })
+
+# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
+
+d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
+
+# MK2 / MK3 / MK5 / MK6 -----------------------------------------------------
+test_that("set_mask rejects a region", {
+  expect_error(
+    set_mask(vplot(d), region = data.frame(x = 1:3, y = 1:3)),
+    "not supported"
+  )
+})
+
+test_that("clip_to rejects an NA-group region vertex", {
+  expect_error(
+    clip_to(
+      vplot(d),
+      region = data.frame(x = 1:3, y = 1:3, group = c(1, NA, 1))
+    ),
+    "missing values"
+  )
+})
