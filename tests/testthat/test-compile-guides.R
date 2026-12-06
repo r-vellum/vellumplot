@@ -1172,7 +1172,7 @@ test_that("rows with a missing size draw no point and warn", {
   p <- vplot(df) |> mark_point(x = x, y = y, size = s)
   expect_warning(
     vellum::as_vellum_scene(p),
-    "Removed 2 rows containing missing values (layer 1, `mark_point()`).",
+    "Removed 2 rows containing missing values or values outside the scale range (layer 1, `mark_point()`).",
     fixed = TRUE,
     class = "vellumplot_missing_rows"
   )
@@ -1258,7 +1258,7 @@ test_that("a missing position and a missing size give one warning", {
   )
   expect_identical(
     w,
-    "Removed 3 rows containing missing values (layer 1, `mark_point()`)."
+    "Removed 3 rows containing missing values or values outside the scale range (layer 1, `mark_point()`)."
   )
 })
 
@@ -1299,7 +1299,7 @@ test_that("a constant missing size warns rather than drawing nothing silently", 
   )
   expect_identical(
     w,
-    "Removed 6 rows containing missing values (layer 1, `mark_point()`)."
+    "Removed 6 rows containing missing values or values outside the scale range (layer 1, `mark_point()`)."
   )
 })
 

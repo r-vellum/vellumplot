@@ -1676,6 +1676,20 @@ NULL
 .stat_sum <- function(L) {
   x <- L$values$x
   y <- L$values$y
+  # It counts the rows at each (x, y) point, so it needs both, as ggplot2's
+  # `stat_sum()` does.
+  miss <- c("x", "y")[c(is.null(x), is.null(y))]
+  if (length(miss)) {
+    cli::cli_abort(
+      c(
+        "{.fn mark_count} requires the {.field {miss}} aesthetic{?s}.",
+        i = "It counts the rows at each {.field x} and {.field y} position;
+          {.fn mark_bar} counts the rows of each category."
+      ),
+      class = "vellumplot_stat_sum_input",
+      call = NULL
+    )
+  }
   grp <- .group_key(L)
   key <- if (is.null(grp)) {
     paste(as.character(x), as.character(y), sep = "\r")

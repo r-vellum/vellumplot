@@ -158,7 +158,7 @@ scale_colour_distiller(
 \item{limits, oob, na.value}{For the continuous scales (\verb{_viridis_c()},
 \verb{_distiller()}), the mapped data range \code{c(min, max)}, what to do with
 values outside it (\code{"censor"}, \code{"squish"}, \code{"keep"} or a function; \code{NULL},
-the default, squishes) and the colour of missing values, as for
+the default, censors) and the colour of missing values, as for
 \code{\link[=scale_color_continuous]{scale_color_continuous()}}.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses

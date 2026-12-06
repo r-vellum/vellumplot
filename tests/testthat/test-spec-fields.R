@@ -293,18 +293,25 @@ test_that("values outside colour / size limits are counted as oob, not dropped",
     fixed = TRUE
   )
 
+  # a kept size is drawn extrapolated: oob; the default censors it: limits
   s <- spec_diagnose(
     vplot(df) |>
       mark_point(x = x, y = y, size = v) |>
-      scale_size(limits = c(0, 100))
+      scale_size(limits = c(0, 100), oob = "keep")
   )
   expect_identical(s$report$oob, 3L)
+  s <- suppressWarnings(spec_diagnose(
+    vplot(df) |>
+      mark_point(x = x, y = y, size = v) |>
+      scale_size(limits = c(0, 100))
+  ))
+  expect_identical(c(s$report$limits, s$report$oob), c(3L, 0L))
   # a row already not shown is not counted again as oob
   df$y[6] <- NA
   m <- suppressWarnings(spec_diagnose(
     vplot(df) |>
       mark_point(x = x, y = y, size = v) |>
-      scale_size(limits = c(0, 100))
+      scale_size(limits = c(0, 100), oob = "keep")
   ))
   expect_identical(m$report$missing, 1L)
   expect_identical(m$report$oob, 2L)

@@ -107,9 +107,10 @@ default \code{c(1, 4)}.}
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
 \item{oob}{What to do with values outside \code{limits}: \code{"censor"} (they get
-no size, so the mark is not drawn), \code{"squish"} (the size of the
-nearest limit), \code{"keep"} (extrapolated past the range), or a
-\verb{function(x, range)}. \code{NULL} (default) keeps them.}
+no size, so the mark is not drawn and the row is removed with a
+"Removed n rows" warning), \code{"squish"} (the size of the nearest limit),
+\code{"keep"} (extrapolated past the range), or a \verb{function(x, range)}.
+\code{NULL} (default) censors, as in ggplot2.}
 
 \item{labels}{Legend labels: a vector (one per break) or a labelling
 function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}; \code{\link[=waiver]{waiver()}} (the

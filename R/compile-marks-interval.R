@@ -279,8 +279,15 @@ NULL
     return(.emit_curve(scene, L, scales, x0, y0, x1, y1, col, alpha, lwd, lty))
   }
 
+  # a row without a width (missing, or censored by its scale) is not drawn;
+  # the "Removed n rows" warning counts it (`.missing_linewidth_rows()`)
+  drawn <- if (is.null(lwv)) seq_len(n) else which(is.finite(lwv))
   gi <- 0L
   for (idx in .style_groups(n, list(col = col, alpha = alpha, lty = lty))) {
+    idx <- intersect(idx, drawn)
+    if (!length(idx)) {
+      next
+    }
     s <- .seg_units(
       scales,
       vellum::vl_unit(x0[idx], "native"),
@@ -334,7 +341,12 @@ NULL
   sx <- span(scales$x)
   sy <- span(scales$y)
   for (i in seq_len(L$n)) {
-    if (!all(is.finite(c(x0[i], y0[i], x1[i], y1[i])))) {
+    # a missing width (one its scale censored) draws nothing, as for a
+    # straight segment
+    if (
+      !all(is.finite(c(x0[i], y0[i], x1[i], y1[i]))) ||
+        (!is.null(lwv) && !is.finite(lwv[i]))
+    ) {
       next
     }
     pts <- .curve_points(

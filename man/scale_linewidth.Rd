@@ -11,7 +11,8 @@ scale_linewidth(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = waiver()
+  labels = waiver(),
+  oob = NULL
 )
 
 scale_linewidth_continuous(
@@ -20,7 +21,8 @@ scale_linewidth_continuous(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = waiver()
+  labels = waiver(),
+  oob = NULL
 )
 }
 \arguments{
@@ -38,6 +40,11 @@ default \code{c(0.5, 4)}.}
 \item{labels}{Legend labels: a vector (one per break) or a labelling
 function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}; \code{\link[=waiver]{waiver()}} (the
 default) computes them and \code{NULL} hides them.}
+
+\item{oob}{What to do with values outside \code{limits}: \code{"censor"} (the
+default, as in ggplot2: the width is missing, see above), \code{"squish"}
+(the width of the nearest limit), \code{"keep"} (extrapolated past the
+range), or a \verb{function(x, range)}.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -70,10 +77,13 @@ width is trained and legended independently of the line-width scale. That also
 means \code{guides(linewidth = )} and \code{lims(linewidth = )} address \emph{this} scale;
 use \code{guides(edge_width = )} / \code{lims(edge_width = )} for a graph's edges.
 
-A missing (\code{NA}) width takes its segment's width from whichever endpoint is
-known, so one missing value thins the line rather than erasing the two
-segments that meet at it. A segment missing a width at both ends is dropped.
-(A series with a missing width is drawn per segment, as above.)
+A missing (\code{NA}) width inside a series takes its segment's width from
+whichever endpoint is known, so one missing value thins the line rather than
+erasing the two segments that meet at it. A segment missing a width at both
+ends is dropped. (A series with a missing width is drawn per segment, as
+above.) Missing widths at either end of a series are removed with a
+"Removed n rows" warning, as ggplot2 removes them, and so is a segment
+(\code{mark_segment()}) without a width.
 }
 \examples{
 vplot(pressure) |>

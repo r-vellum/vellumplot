@@ -241,15 +241,7 @@ NULL
     n,
     list(col = if (is.null(cv)) col, alpha = alpha, lty = lty)
   )) {
-    # a line is drawn in x order (y order for a horizontal frequency polygon,
-    # `.flips_xy()`); a path (`sort = FALSE`) in data order
-    o <- if (isFALSE(L$stat_params$sort)) {
-      idx
-    } else if (.flips_xy(L)) {
-      idx[order(yn[idx])]
-    } else {
-      idx[order(xn[idx])]
-    }
+    o <- .line_vertex_order(L, idx, xn, yn)
     # a series whose continuous colour holds constant is one plain path
     gcv <- .varying_colour(cv, idx)
     if (!is.null(lwv) || !is.null(gcv)) {
@@ -284,6 +276,19 @@ NULL
   scene
 }
 
+# The rows `idx` of one series of line layer `L` in the order it is drawn: x
+# order (y order for a horizontal frequency polygon, `.flips_xy()`), on the
+# mapped positions `xn` / `yn`; a path (`sort = FALSE`) in data order.
+.line_vertex_order <- function(L, idx, xn, yn) {
+  if (isFALSE(L$stat_params$sort)) {
+    idx
+  } else if (.flips_xy(L)) {
+    idx[order(yn[idx])]
+  } else {
+    idx[order(xn[idx])]
+  }
+}
+
 # Draw one polyline whose width varies along it: `w` is the width at each
 # vertex, `rows` the layer rows those vertices came from.
 #
@@ -314,6 +319,19 @@ NULL
   sketch,
   cv = NULL
 ) {
+  # The vertices before the first and after the last known width are not
+  # drawn, as ggplot2 removes them (`.missing_linewidth_rows()` counts them).
+  known <- which(is.finite(w))
+  if (length(known) && (known[1L] > 1L || known[length(known)] < length(w))) {
+    keep <- seq(known[1L], known[length(known)])
+    x <- x[keep]
+    y <- y[keep]
+    w <- w[keep]
+    rows <- rows[keep]
+    if (!is.null(cv)) {
+      cv <- cv[keep]
+    }
+  }
   if (length(x) < 2L) {
     return(scene)
   }
@@ -759,6 +777,11 @@ NULL
       k,
       list(col = colk, alpha = alphak, lty = ltyk)
     )) {
+      # an intercept its scale censored is missing: not drawn
+      idx <- idx[is.finite(v[idx])]
+      if (!length(idx)) {
+        next
+      }
       s <- seg(v[idx])
       scene <- .draw(
         scene,

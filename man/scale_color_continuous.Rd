@@ -245,7 +245,8 @@ vector (one per break) or a labelling function of the breaks.}
 \verb{_gradient()}, \verb{_gradient2()}, \verb{_gradientn()}), what to do with values
 outside \code{limits}: \code{"censor"} gives them the NA colour, \code{"squish"} the
 colour of the nearest limit, \code{"keep"} the same (a ramp cannot extend past
-its ends), or a \verb{function(x, range)}. \code{NULL} (default) squishes.}
+its ends), or a \verb{function(x, range)}. \code{NULL} (default) censors, as in
+ggplot2.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette

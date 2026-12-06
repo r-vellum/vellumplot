@@ -558,7 +558,7 @@
       key cell-2:p1-1:l1 (24)
       key cell-3:p1-1:l1 (24)
       key cell-4:p1-1:l1 (24)
-      key legend:color (6)
+      key legend:fill (6)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
@@ -581,7 +581,7 @@
       meta cell-2:p1-1:l1: tooltip=24 legend=24 join=24
       meta cell-3:p1-1:l1: tooltip=24 legend=24 join=24
       meta cell-4:p1-1:l1: tooltip=24 legend=24 join=24
-      meta legend:color: tooltip=6 legend_for=6
+      meta legend:fill: tooltip=6 legend_for=6
       lint scales: cell-1 fill(3); cell-2 fill(3); cell-3 fill(3); cell-4 fill(3)
       lint legends: comp-1-legend(3) comp-2-legend(3)
 
@@ -2671,7 +2671,7 @@
       case 09 be9ac5032b08a7674c6bd2f12486adc1
       case 10 5db4b2b0ed99e24654a15e8da5b67ede
       case 11 c200675bdc9f8d93309122c483019076
-      case 12 fed8de217fc9455b31e1d024f912fc8a
+      case 12 8c766aacabd08a9db5514b1b96558898
       case 13 2172cdf6c8bb4fac897336c379f7c01b
       case 14 0da52ca19c122a87bdf2841e0eacacfc
       case 15 235428a711883ba1a1b53d76ed9e0acb

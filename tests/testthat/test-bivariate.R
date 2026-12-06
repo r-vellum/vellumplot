@@ -181,8 +181,8 @@ test_that("legend swatches and sf features are keyed for hover", {
   p <- vplot(nc) |> mark_sf(fill = bi_class, tooltip = NAME)
   el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
   sw <- el[grepl("^legend:", el$key), ]
-  expect_identical(sw$key, paste0("legend:color:", vellumplot:::.bi_levels(3)))
-  expect_identical(sw$meta[[1]]$legend_for, "color:1-1")
+  expect_identical(sw$key, paste0("legend:fill:", vellumplot:::.bi_levels(3)))
+  expect_identical(sw$meta[[1]]$legend_for, "fill:1-1")
   expect_match(sw$meta[[1]]$tooltip, "^BIR74: \\[")
   # Each county carries its class as legend membership, so a swatch highlights
   # exactly its counties.
@@ -190,7 +190,7 @@ test_that("legend swatches and sf features are keyed for hover", {
   memb <- vapply(feat$meta, function(x) x$legend %||% NA_character_, "")
   expect_setequal(
     unique(memb[!is.na(memb)]),
-    paste0("color:", unique(as.character(nc$bi_class)))
+    paste0("fill:", unique(as.character(nc$bi_class)))
   )
 })
 

@@ -980,7 +980,8 @@ test_that("oob on colour and size scales", {
   }
   expect_true(is.na(sz("censor")$map(0)))
   expect_equal(sz("squish")$map(10), 4)
-  expect_equal(sz(NULL)$map(10), 5) # extrapolated, as before
+  expect_equal(sz("keep")$map(10), 5) # extrapolated
+  expect_true(is.na(sz(NULL)$map(10))) # the default censors, as ggplot2
 })
 
 test_that("the named continuous colour scales take limits and oob", {
@@ -1008,8 +1009,12 @@ test_that("the named continuous colour scales take limits and oob", {
     expect_identical(cens$map(c(0, 10)), c("magenta", "magenta"), info = nm)
     sq <- sc(limits = c(2, 8), oob = "squish")
     expect_identical(sq$map(0), sq$map(2), info = nm)
-    # NULL oob keeps the old behaviour: out-of-range values take the end colour
-    expect_identical(sc(limits = c(2, 8))$map(10), sq$map(8), info = nm)
+    # NULL oob censors, as in ggplot2: out-of-range values take `na.value`
+    expect_identical(
+      sc(limits = c(2, 8), na.value = "magenta")$map(10),
+      "magenta",
+      info = nm
+    )
   }
   expect_error(
     vplot(d) |> scale_color_gradient(oob = "clip"),
