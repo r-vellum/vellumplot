@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# JSON marshalling of the spec IR (GAPS-HORIZON Phase A / Feature 1).
+# JSON marshalling of the spec IR.
 #
 # `spec_to_json()` / `spec_from_json()` are thin adapters over `as_spec()` /
 # `from_spec()` and `jsonlite`. The JSON *is* the public contract consumed by the

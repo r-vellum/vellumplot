@@ -478,8 +478,9 @@ after_stat <- function(x) x
 
 # Reserved, per-row interactivity arguments (declared on any mark_*() via `...`).
 # `data_id` = the join key (SVG `data-key`); `tooltip` = per-row tooltip text;
-# `hover_group` = a field that groups elements for linked emphasis (consumed by a
-# host in a later phase). They flow into the vellum scene as element key/metadata.
+# `hover_group` = a field that groups elements for linked emphasis (a JS host
+# such as vellumwidget emphasises every element of the hovered element's group).
+# They flow into the vellum scene as element key/metadata.
 .INTERACT_ARGS <- c(
   "tooltip",
   "data_id",
@@ -799,15 +800,16 @@ after_stat <- function(x) x
 #'   `tooltip = after_stat(count)` (any [after_stat()] expression, also for the
 #'   other arguments here) is evaluated against the stat's output, one value
 #'   per drawn bar, bin or curve.
-#' * `hover_group` — a field grouping elements for linked emphasis (consumed by a
-#'   host in a later phase).
+#' * `hover_group` — a field grouping elements for linked emphasis: hovering
+#'   one element in a JS host (such as `vellumwidget`) emphasises every element
+#'   with the same value.
 #' * `hover_color`, `selected_color` — per-element outline colours applied by the
 #'   host when the element is hovered / selected (a constant, or mapped from a
 #'   column so different marks highlight differently). They override the widget-wide
 #'   theme set by `vellumwidget::as_widget(hover_color=, selected_color=)`.
 #'
 #' These are inert for PNG/PDF and for an SVG opened without a JS host: a plot
-#' with none of them compiles and renders as a plain static plot. Declaring any
+#' with none of them compiles and renders as if they were absent. Declaring any
 #' of them without `data_id` gives the element a default key, so it is still
 #' addressable. A default key names the panel, the layer and the row
 #' (`"p1-1:l2:7"`: row 7 of layer 2 in the first panel), so it never matches
@@ -1048,9 +1050,9 @@ mark_rule <- function(
 
 # A rule layer draws at `xintercept` / `yintercept`; an `x` / `y` given
 # instead names the same thing (`mark_rule(x = 0)`, or a Vega-Lite `rule` with
-# only an `x` field), so it is read as the intercept. Before, it was kept as a
-# position nothing drew, so the rule silently disappeared and the axis could be
-# titled "0". Applied to every rule layer as it is built
+# only an `x` field), so it is read as the intercept. Kept as a position, it
+# would be drawn by nothing, so the rule would silently disappear and the axis
+# could be titled "0". Applied to every rule layer as it is built
 # (`.add_layer()`, `from_spec()` and so the Vega-Lite importer), to its
 # mapped `encoding` and its constant `params` alike. A rule with a second
 # position (`xend`, `xmax`, ... -- a Vega-Lite segment) is left alone. Given

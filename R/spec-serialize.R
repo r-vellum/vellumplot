@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# The spec serializer (GAPS-HORIZON Phase A).
+# The spec serializer.
 #
 # `as_spec()` walks a PlotSpec into a plain, nested, serializable R list (the
 # intermediate representation, "IR"); `from_spec()` rebuilds a PlotSpec from it.
@@ -875,9 +875,9 @@ NULL
 .data_from_ir <- function(rec, supplied) {
   # Supplied data wins whether or not the spec carries a data block -- checked
   # first so `from_spec(spec, data = df)` also works for a spec with NO data
-  # section (an encoding-only spec). Previously a missing block short-circuited to
-  # NULL here, silently dropping the supplied data and failing later in compile
-  # with an opaque "argument must be coercible to non-negative integer".
+  # section (an encoding-only spec). Returning NULL for a missing block first
+  # would silently drop the supplied data and fail later in compile with an
+  # opaque "argument must be coercible to non-negative integer".
   if (!is.null(supplied)) {
     return(supplied)
   }
@@ -1072,9 +1072,9 @@ as_spec <- function(plot) {
     # a bare preset (e.g. `theme_minimal()`) sets many element slots that rebuild
     # from the preset name and must not warn, but a genuine
     # `theme(axis.text = element_text(...))` override on top of a preset does not
-    # round-trip and should. The old `vp_preset`-is-null gate suppressed exactly
-    # that case, because a preset keeps its `vp_preset` attribute through
-    # `theme()`.
+    # round-trip and should. Warning only when `vp_preset` is NULL would
+    # suppress exactly that case, because a preset keeps its `vp_preset`
+    # attribute through `theme()`.
     # The default palettes are compared too: a preset's own (cyberpunk's neon)
     # rebuilds from the name, but a brand or user palette is dropped.
     elems <- setdiff(names(pth %||% list()), .theme_setting_names)

@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# LLM / agent tooling (GAPS-HORIZON Feature 1).
+# LLM / agent tooling.
 #
 # `spec_fields()` grounds a model in the actual data (column names + inferred
 # encoding types) before it generates. `spec_diagnose()` / `vplot_from_spec()`

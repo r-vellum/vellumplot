@@ -355,7 +355,8 @@ NULL
 # Resolve a scalespec's transform to a `(transform, inverse, breaks, format)` object. A
 # character name indexes the registry; a `scales::transform_*()` object is
 # adapted directly (its `$transform`/`$breaks`/`$format`). A scalespec of
-# `type = "log10"` with no transform gets the log10 transform.
+# `type = "log10"` with no transform gets the log10 transform, so specs written
+# by `scale_*_continuous(trans = "log10")` in that older form keep working.
 .resolve_trans <- function(scalespec) {
   tr <- if (!is.null(scalespec)) scalespec@trans else NULL
   if (

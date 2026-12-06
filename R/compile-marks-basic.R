@@ -1737,8 +1737,7 @@ NULL
 # PROVENANCE: `rows = idx` records the polygon's own vertices; when the layer
 # maps a discrete colour/fill, each vertex also carries its series key
 # ("<aes>:<value>") in `meta$legend` (via `.legend_membership`), which is the
-# cross-layer hook a host uses to link a region to its group's points
-# (GAP-ANALYSIS.md 12.1).
+# cross-layer hook a host uses to link a region to its group's points.
 .emit_region <- function(scene, L, scales) {
   n <- L$n
   if (!n) {

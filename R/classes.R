@@ -126,8 +126,8 @@ LayerSpec <- S7::new_class(
     # named list of quosures for the reserved args `tooltip`, `data_id`,
     # `hover_group`, `hover_color`, `selected_color` — evaluated per data row at
     # compile and threaded into the vellum scene as per-element keys/metadata.
-    # Empty by default: a plot without them compiles and renders as a plain
-    # static plot.
+    # Empty by default: a plot without them compiles and renders as if they
+    # were absent.
     interactivity = S7::new_property(S7::class_list, default = list()),
     # TRUE for a layer added by annotate(): it isn't data, so a plot-level
     # selection doesn't give it default keys. An explicit `data_id` or a
@@ -386,7 +386,7 @@ PlotSpec <- S7::new_class(
     # named gestures (from select_point()/select_interval()). `filters`: show-only
     # references (from filter_by()). `binds`: scale-domain binds (from
     # bind_scale()). Empty by default -> a plot without them compiles and renders
-    # as a plain static plot.
+    # as if they were absent.
     selections = S7::new_property(S7::class_list, default = list()), # list<SelectionSpec>
     filters = S7::new_property(S7::class_list, default = list()), # list<FilterSpec>
     binds = S7::new_property(S7::class_list, default = list()), # list<DomainBindSpec>

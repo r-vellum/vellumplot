@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# Vega-Lite interop (GAPS-HORIZON Feature 2).
+# Vega-Lite interop.
 #
 # `spec_to_vegalite()` / `spec_from_vegalite()` translate a vellumplot spec IR
 # to and from a Vega-Lite specification. Both engines are layered grammars of

@@ -227,8 +227,9 @@ surfaced in \code{scene_model()} metadata. On a statistical mark,
 \code{tooltip = after_stat(count)} (any \code{\link[=after_stat]{after_stat()}} expression, also for the
 other arguments here) is evaluated against the stat's output, one value
 per drawn bar, bin or curve.
-\item \code{hover_group} — a field grouping elements for linked emphasis (consumed by a
-host in a later phase).
+\item \code{hover_group} — a field grouping elements for linked emphasis: hovering
+one element in a JS host (such as \code{vellumwidget}) emphasises every element
+with the same value.
 \item \code{hover_color}, \code{selected_color} — per-element outline colours applied by the
 host when the element is hovered / selected (a constant, or mapped from a
 column so different marks highlight differently). They override the widget-wide
@@ -236,7 +237,7 @@ theme set by \code{vellumwidget::as_widget(hover_color=, selected_color=)}.
 }
 
 These are inert for PNG/PDF and for an SVG opened without a JS host: a plot
-with none of them compiles and renders as a plain static plot. Declaring any
+with none of them compiles and renders as if they were absent. Declaring any
 of them without \code{data_id} gives the element a default key, so it is still
 addressable. A default key names the panel, the layer and the row
 (\code{"p1-1:l2:7"}: row 7 of layer 2 in the first panel), so it never matches

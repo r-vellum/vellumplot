@@ -1238,9 +1238,9 @@ compose_annotation <- function(
   }
   m <- .comp_apply_band_trim(rep_len(rt0[["plot.margin"]] %||% 0, 4L), trim)
   # The collected legend sits `panel.spacing` from the cells, as in the
-  # aligned path; the cells drop their own plot margin on its side, so a top
-  # / bottom legend does not touch the cells and a left / right one does not
-  # sit a cell's whole plot margin away.
+  # aligned path; that gap keeps a top or bottom legend off the cells. The
+  # cells drop their own plot margin on its side, so a left or right legend
+  # does not sit a cell's whole plot margin away.
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   # (a collected legend beside the cells wraps into columns that fit the
   # height of the cells' row)

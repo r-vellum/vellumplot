@@ -4,8 +4,8 @@ NULL
 # ---------------------------------------------------------------------------
 # Declarative interactivity: the authoring verbs. All are pipe-first and return
 # a PlotSpec (or, for the free-standing selection form, a SelectionSpec). Every
-# node is inert on a static render (DECLARATIVE-INTERACTIVITY-DESIGN); a host
-# (vellumwidget) enacts them on the frozen scene.
+# node is inert on a static render; a host (vellumwidget) enacts them on the
+# frozen scene.
 # ---------------------------------------------------------------------------
 
 # A selection flag (`toggle`/`empty`) must be a single `TRUE`/`FALSE`. Without
@@ -839,9 +839,11 @@ interaction_model.default <- function(x) {
 
 # Composition-level interaction model: collect declarations across all cells so a
 # selection defined in one cell can be referenced (filter/condition/bind) in
-# another. Cross-view scoping (which cell a gesture reads from / a reaction
-# targets) is refined in a later stage; the merged block already lets the single
-# runtime resolve references by name across the whole composition.
+# another. The merged block lets the single runtime resolve references by name
+# across the whole composition, and keeps each part's cell scope: a selection
+# record lists the `cells` that register it and a bind carries its `cell`
+# (`.plot_interaction_parts()`), so the host reads a gesture in, and applies a
+# bind to, the right cells; conflicting selections are reported by cell.
 .interaction_model_composition <- function(comp) {
   # The leaf cells and the inset plots (walking only the cells would lose a
   # selection declared on an inset), with the ids the compiler gives them
