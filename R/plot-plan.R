@@ -459,6 +459,17 @@ NULL
     steps = function(st) .plot_drop_steps(st, flip, polar, box),
     # (a wrapped strip follows the panel width, which a drop can change)
     jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
+    # a legend that runs off the page even wrapped (VP-339) or whose key
+    # columns would squeeze the panels (VP-367) goes first
+    first = function(lay) {
+      lo <- lay$legend_overrun
+      out <- c(
+        if (isTRUE(lo[["cols"]])) "legend_cols",
+        if (isTRUE(lo[["rows"]])) "legend_rows"
+      )
+      dirs <- c(legend_cols = "row", legend_rows = "col")[out]
+      if (length(out)) structure(out, dirs = dirs) else character()
+    },
     emptied = function(lay) {
       e <- .keeps_emptied(lay, .plan_tracks(lay))
       out <- names(e)[e == "empty"]
@@ -476,8 +487,10 @@ NULL
         dirs[["x_title"]] <- "col"
       }
       # and one that wrapped would be taller than the panels, short of
-      # height (VP-365)
-      if (isTRUE(lay$xtitle_tall)) {
+      # height (VP-365); judged once a legend beside the panels that goes
+      # has gone, since the panels widen and the title takes fewer lines
+      lo <- lay$legend_overrun
+      if (isTRUE(lay$xtitle_tall) && !isTRUE(lo[["cols"]])) {
         out <- c(out, "x_title")
         dirs[["x_title"]] <- "row"
       }
@@ -488,7 +501,6 @@ NULL
       }
       # a legend that runs off the page even wrapped goes too (VP-339): one
       # beside the panels short of height, one above or below them of width
-      lo <- lay$legend_overrun
       if (isTRUE(lo[["cols"]])) {
         out <- c(out, "legend_cols")
         dirs[["legend_cols"]] <- "row"

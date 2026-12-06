@@ -948,13 +948,14 @@ NULL
     # figure height to work with instead of only the panel-row span. One
     # justified up or down (`legend.justification`, VP-361) keeps to the
     # panel rows (and a top marginal), clear of the title bands (VP-284),
-    # when it fits beside them; else it stays centred in its column.
+    # when it fits beside them; else (or not known to) it stays centred in
+    # its column.
     vj <- lay$legend_side_vjust %||% 0.5
     rows <- span
     just <- 0.5
     if (
       !isTRUE(all.equal(vj, 0.5)) &&
-        !isFALSE(lay$legend_side_fit[[side]] %||% NA)
+        isTRUE(lay$legend_side_fit[[side]] %||% NA)
     ) {
       just <- vj
       if (is.null(lay$legend_span)) {

@@ -1114,8 +1114,12 @@ compose_annotation <- function(
         box_mm
       )
       lw <- vellum::vl_convert(.legend_width(figguides, rt0, h), "mm")
+      w1 <- vellum::vl_convert(.legend_width(figguides, rt0), "mm")
+      # (or wrapped into key columns that take more than
+      # `.LEGEND_SPLIT_MAX_SHARE` of the width, as a lone plot's, VP-367)
       .legend_tallest_mm(figguides, m, h) > h + 0.01 ||
-        box_mm[1] - lw < .PANEL_MIN_MM
+        box_mm[1] - lw < .PANEL_MIN_MM ||
+        (lw > w1 + 0.01 && lw > .LEGEND_SPLIT_MAX_SHARE * box_mm[1])
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
       g <- .legend_fit_h(figguides, m, aw)

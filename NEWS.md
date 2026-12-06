@@ -38,10 +38,10 @@
   `axis.ticks` element; they drew none, so `dup_axis(labels = NULL)` left
   nothing on that side (VP-362, VP-308).
 
-* An x-axis title that wrapped to its room would be taller than the panels
-  it labels is left out with the overrun warning; a 50-word title on a
-  3 in plot wrapped to ten lines and shrank the panel to a fifth of its
-  height without a word (VP-365).
+* An x-axis title that wrapped to its room would be taller than a panel
+  row is left out with the overrun warning; a 50-word title on a 3 in plot
+  wrapped to ten lines and shrank the panel to a fifth of its height
+  without a word (VP-365).
 
 * An aligned composition's cell wraps a long x-axis title to its panels'
   width and a long secondary y-axis title to their height, as a lone plot
@@ -52,18 +52,27 @@
 * A legend beside the panels whose key columns would take more than two
   thirds of the width it shares with the panels is left out with the
   overrun warning, rather than squeeze them: a 12-key legend on a 5 in by
-  1.5 in plot left a quarter of the width to the panel (VP-367).
+  1.5 in plot left a quarter of the width to the panel (VP-367). Such a
+  legend, and one that cannot fit even wrapped (VP-339), now goes before
+  the drop step, so the plot no longer also gives up rows (an x-axis title,
+  say) that it has room for once the legend is gone.
 
 * In an aligned composition, a cell's legend beside its panels that is
-  taller than the room between the cells above and below it packs into key
-  columns that fit, and one that does not fit even so (or would be wider
-  than the cell's panels) is left out of that cell with the overrun
-  warning; it ran into the cell below it (VP-364).
+  taller than the room it has (up to the nearest cell above or below it
+  that has a legend beside its panels too, else the figure's edge) packs
+  into key columns that fit, and one that does not fit even so (or whose
+  columns would take more than two thirds of the width it shares with the
+  cell's panels) is left out of that cell with the overrun warning; two
+  such legends ran into each other (VP-364).
 
 * An independent composition (`design =`, nested or faceted cells) leaves
-  its collected legend out, as an aligned one does, when it runs off the
-  box even wrapped into columns or rows or leaves its cells too little
-  room; it took the whole figure and squeezed the cells away (VP-360).
+  its collected legend out with the overrun warning when it runs off the
+  box even wrapped into columns or rows, when its key columns would take
+  more than two thirds of the box's width, or when a cell beside it is
+  still shorter than 5 mm across once it gave up its axis rows (the
+  threshold an aligned composition's drop step uses, though its cells are
+  measured on their own boxes). Before, it took the whole figure and
+  squeezed the cells away (VP-360).
 
 * A legend beside the panels honours a vertical `legend.justification`
   (`"top"`, `"bottom"`, or `c(x, y)`): it keeps to the panel rows, clear of

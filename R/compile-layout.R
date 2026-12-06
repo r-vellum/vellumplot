@@ -2010,8 +2010,8 @@ NULL
   # to that room (VP-277), on as many lines as it takes, breaking a word
   # longer than the room; when those rows leave the panels too short, the
   # drop step leaves the title out, short of height, and so does the solve
-  # when the wrapped title would be taller than the panels it labels
-  # (`xtitle_tall`, VP-365). A room narrower than three characters ("mmm"),
+  # when the wrapped title would be taller than a panel row (`xtitle_tall`,
+  # VP-365). A room narrower than three characters ("mmm"),
   # where it would break into slivers, flags it `xtitle_overrun`: the solve
   # leaves it out, short of width (`.plan_solve()`). An aligned composition
   # cell, laid out on no box, is given the width to wrap to
@@ -2357,11 +2357,13 @@ NULL
     # too long for its room even wrapped (VP-277)
     xtitle_wrap_mm = xtitle_wrap_mm,
     xtitle_overrun = xtitle_overrun,
-    # whether the wrapped x-axis title would be taller than the panels it
-    # labels on this box (VP-365): the solve leaves it out, short of height
+    # whether the wrapped x-axis title would be taller than a panel row on
+    # this box (VP-365; a row, not all of them, so a faceted plot's title
+    # does not crowd out its rows either): the solve leaves it out, short
+    # of height
     xtitle_tall = is.finite(xtitle_h) &&
       length(short) > 0L &&
-      isTRUE(xtitle_h > short[["h"]] * R),
+      isTRUE(xtitle_h > short[["h"]]),
     # the end-tick overhang spacer tracks (mm per side, 0 for none), which
     # the plan's track model names (`.plan_tracks()`)
     spacer = spacer

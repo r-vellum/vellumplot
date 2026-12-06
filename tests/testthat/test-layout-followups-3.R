@@ -124,6 +124,8 @@ test_that("an aligned composition cell wraps its secondary y title (VP-359)", {
 
 test_that("secondary axes draw tick marks like the primary ones (VP-362, VP-308)", {
   p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  # the tick segments of the panel, by the edge they start on, each as its
+  # signed length into the panel (px)
   ticks <- function(p) {
     s <- vellum::as_vellum_scene(p)
     pn <- l3_panel(s, "panel-1-1")
@@ -136,27 +138,45 @@ test_that("secondary axes draw tick marks like the primary ones (VP-362, VP-308)
       pan,
       gregexpr('<g role="presentation"><path d="[^"]*"', pan)
     )[[1]]
-    segs <- lapply(sub('.*d="', "", sub('"$', "", d)), function(x) {
-      v <- as.numeric(strsplit(gsub("[ML]", " ", x), " +")[[1]][-1])
-      matrix(v, ncol = 4, byrow = TRUE)
-    })
+    m <- do.call(
+      rbind,
+      lapply(sub('.*d="', "", sub('"$', "", d)), function(x) {
+        v <- as.numeric(strsplit(gsub("[ML]", " ", x), " +")[[1]][-1])
+        matrix(v, ncol = 4, byrow = TRUE)
+      })
+    )
     near <- function(a, b) abs(a - b) < 0.5
-    c(
-      top = sum(vapply(segs, function(m) any(near(m[, 2], pn$py0)), NA)),
-      right = sum(vapply(segs, function(m) any(near(m[, 1], pn$px1)), NA))
+    list(
+      bottom = (m[, 2] - m[, 4])[near(m[, 2], pn$py1) & m[, 1] == m[, 3]],
+      left = (m[, 3] - m[, 1])[near(m[, 1], pn$px0) & m[, 2] == m[, 4]],
+      top = (m[, 4] - m[, 2])[near(m[, 2], pn$py0) & m[, 1] == m[, 3]],
+      right = (m[, 1] - m[, 3])[near(m[, 1], pn$px1) & m[, 2] == m[, 4]]
     )
   }
-  expect_equal(ticks(p), c(top = 0, right = 0))
-  s2 <- p |>
+  t0 <- ticks(p)
+  expect_length(t0$top, 0L)
+  expect_length(t0$right, 0L)
+  sec <- p |>
     scale_x_continuous(sec.axis = dup_axis()) |>
     scale_y_continuous(sec.axis = dup_axis(labels = NULL))
+  t1 <- ticks(sec)
   # (the ticks of a secondary axis without labels too, as ggplot2 draws them)
-  expect_equal(ticks(s2), c(top = 1, right = 1))
+  expect_gt(length(t1$top), 0L)
+  expect_gt(length(t1$right), 0L)
+  # inward, as long as the primary ones: 1.5 mm by default, the theme's
+  # `axis.ticks.length` otherwise
+  for (tl in c(NA, 4)) {
+    q <- if (is.na(tl)) sec else theme(sec, axis.ticks.length = tl)
+    t <- ticks(q)
+    len <- (if (is.na(tl)) 1.5 else tl) / 25.4 * 96
+    for (e in c("bottom", "left", "top", "right")) {
+      expect_gt(length(t[[e]]), 0L)
+      expect_equal(t[[e]], rep(len, length(t[[e]])), tolerance = 0.01)
+    }
+  }
   # a theme without ticks draws none there either
-  expect_equal(
-    ticks(theme(s2, axis.ticks = element_blank())),
-    c(top = 0, right = 0)
-  )
+  t2 <- ticks(theme(sec, axis.ticks = element_blank()))
+  expect_length(c(t2$top, t2$right), 0L)
 })
 
 # --- warnings and measures ----------------------------------------------------
@@ -193,16 +213,31 @@ test_that("a nested composition is measured without the legend it collects (VP-3
   expect_true("Figure title" %in% l3_text(s)$label)
 })
 
-test_that("an aligned cell's legend taller than its rows packs or goes (VP-364)", {
+test_that("stacked aligned cells' legends pack or go rather than overlap (VP-364)", {
   d <- data.frame(
     x = 1:12,
     y = 1:12,
     f = factor(paste0("level", 1:3))[rep(1:3, 4)]
   )
   a <- vplot(d) |> mark_point(x = x, y = y, color = f)
+  # two stacked cells' legends, each taller than its cell, no longer run
+  # into each other: they pack into key columns (or go)
   s <- l3_scene(vconcat(a, a, width = 4, height = 1.6, guides = "keep"))
-  expect_match(l3_ws(s), "cell legends", fixed = TRUE)
-  expect_false(any(grepl("^level", l3_text(s)$label)))
+  t <- l3_text(s)
+  f <- sort(t$y0[t$label == "f"])
+  lev <- t[grepl("^level", t$label), ]
+  if (length(f) == 2L) {
+    expect_true(all(lev$y1[lev$y0 < f[2]] <= f[2] + 0.5))
+  } else {
+    expect_match(l3_ws(s), "cell legend", fixed = TRUE)
+  }
+  expect_length(l3_off_page(s, 4, 1.6), 0L)
+  # a legend whose neighbour below draws none may reach past its own cell,
+  # as before
+  b <- vplot(d) |> mark_point(x = x, y = y)
+  s <- l3_scene(vconcat(a, b, width = 4, height = 2, guides = "keep"))
+  expect_length(l3_ws(s), 0L)
+  expect_identical(sum(grepl("^level", l3_text(s)$label)), 3L)
   # with the room for it, it stays in one column
   s <- l3_scene(vconcat(a, a, width = 4, height = 5, guides = "keep"))
   expect_length(l3_ws(s), 0L)
@@ -287,4 +322,81 @@ test_that("a side legend honours a vertical legend.justification (VP-361)", {
   expect_gte(top$top, top$panel$py0 - 1)
   expect_lte(bot$bottom, bot$panel$py1 + 1)
   expect_equal(at(c(0, 1))$top, top$top)
+})
+
+# --- review findings ----------------------------------------------------------
+
+test_that("an aligned cell wraps its y title after its x title (VP-366 review)", {
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  xt <- paste(
+    "Gross horsepower of the engine measured at the flywheel under",
+    "standard test conditions in the laboratory, in hp units"
+  )
+  yt <- "Fuel economy in miles per gallon on the highway driving cycle of the agency"
+  p <- hconcat(labs(base, x = xt, y = yt), base, base, width = 8, height = 3)
+  s <- l3_scene(p)
+  # the y title fits the panels the wrapped x title leaves, or goes
+  expect_length(l3_off_page(s, 8, 3), 0L)
+  t <- l3_text(s)
+  y <- t[grepl("^Fuel", t$label), ]
+  if (nrow(y)) {
+    pn <- l3_panel(s, "cell-1-panel-1-1")
+    expect_gte(y$y0, pn$py0 - 1)
+    expect_lte(y$y1, pn$py1 + 1)
+  } else {
+    expect_match(l3_ws(s), "cell y-axis title", fixed = TRUE)
+  }
+})
+
+test_that("a legend that goes leaves the x title it has room for (VP-367 review)", {
+  d <- data.frame(
+    x = 1:12,
+    y = 1:12,
+    f = factor(paste0("category ", LETTERS[1:12]))
+  )
+  xt <- paste(
+    "Gross horsepower of the engine measured at the flywheel under",
+    "standard test conditions in the laboratory"
+  )
+  p <- vplot(d, width = 5, height = 1.5) |>
+    mark_point(x = x, y = y, color = f) |>
+    labs(x = xt)
+  s <- l3_scene(p)
+  expect_match(l3_ws(s), "left out the legend", fixed = TRUE)
+  expect_false(grepl("x-axis title", l3_ws(s), fixed = TRUE))
+  expect_true(any(grepl("^Gross", l3_text(s)$label)))
+})
+
+test_that("an aligned cell's legend is justified only when it fits (VP-361 review)", {
+  at <- function(n, j) {
+    lv <- sprintf("lv%02d", seq_len(n))
+    d <- data.frame(x = 1:12, y = 1:12, f = factor(lv)[rep_len(seq_len(n), 12)])
+    a <- vplot(d) |> mark_point(x = x, y = y, color = f) |> labs(color = "Cyl")
+    p <- hconcat(
+      theme(a, legend.justification = j),
+      theme(a, legend.position = "none"),
+      width = 7,
+      height = 2.6,
+      guides = "keep"
+    ) |>
+      compose_annotation(title = "Figure title")
+    s <- l3_scene(p)
+    t <- l3_text(s)
+    list(
+      top = t$y0[t$label == "Cyl"],
+      off = l3_off_page(s, 7, 2.6),
+      panel = l3_panel(s, "cell-1-panel-1-1")
+    )
+  }
+  # a short legend moves up or down beside the panel rows
+  top <- at(4, "top")
+  bot <- at(4, "bottom")
+  expect_lt(top$top, bot$top - 10)
+  expect_gte(top$top, top$panel$py0 - 1)
+  # one taller than them stays centred, on the page
+  for (j in c("top", "bottom")) {
+    tall <- at(12, j)
+    expect_equal(tall$top, at(12, "center")$top)
+    expect_length(tall$off, 0L)
+  }
 })
