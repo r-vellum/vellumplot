@@ -4,7 +4,9 @@ Convenience wrappers that declare a scale carrying only its limits,
 instead of spelling out a full `scale_*()`. `xlim()` / `ylim()` set the
 position range; `lims()` sets limits for any named aesthetic. They are
 shortcuts for `scale_*(limits = ...)`: like there, an explicit range
-sets the trained (view) window and marks outside it are clipped.
+sets the trained (view) window, and values outside it are removed with a
+warning (the scale's default `oob`, as in ggplot2). Use
+`coord_cartesian(xlim =, ylim =)` to zoom instead.
 
 ## Usage
 

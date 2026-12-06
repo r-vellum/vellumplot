@@ -197,7 +197,10 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 range / (<code>bins</code> - 1), aligned to 0, so there may be one bin more. The
 range is each position scale's, as for <code><a href="mark_histogram.html">mark_histogram()</a></code>: every layer's
 values on the axis, shared across fixed facets, or the scale's <code>limits</code>
-(rows outside them are left out).</p></dd>
+(rows outside them are left out). <code>mark_hex()</code> spreads its <code>bins</code>
+columns over the same range, as ggplot2 sizes its hexes from it, but on
+a lattice of its own (flat-top hexes, columns 1.5 circumradii apart), so
+its cells differ from ggplot2's.</p></dd>
 
 
 <dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>

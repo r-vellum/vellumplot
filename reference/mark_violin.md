@@ -97,7 +97,9 @@ mark_dotplot(
 
 - binwidth:
 
-  Dot-plot bin width, or `NULL` to use ~1/30 of the data range.
+  Dot-plot bin width, or `NULL` for a 30th of the position scale's
+  range, as in ggplot2: every layer's values on the axis (shared across
+  fixed facets) or the scale's `limits`.
 
 ## Value
 

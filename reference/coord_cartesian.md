@@ -2,12 +2,12 @@
 
 `coord_cartesian()` is the default Cartesian system; pass `xlim`/`ylim`
 to **zoom** the view (out-of-range marks are clipped, not dropped —
-unlike a `scale_*(limits=)`, which here behaves the same but is the
-data-scale's job). `coord_flip()` swaps the x and y axes, e.g. for
-horizontal bars. `coord_fixed()` / `coord_equal()` lock the aspect ratio
-so one data unit on the y axis occupies `ratio` times the physical
-length of one unit on x (the panel shrinks to fit and is centred).
-Coordinate limits take precedence over scale limits.
+unlike a `scale_*(limits=)`, which removes the values outside them, as
+in ggplot2). `coord_flip()` swaps the x and y axes, e.g. for horizontal
+bars. `coord_fixed()` / `coord_equal()` lock the aspect ratio so one
+data unit on the y axis occupies `ratio` times the physical length of
+one unit on x (the panel shrinks to fit and is centred). Coordinate
+limits take precedence over scale limits.
 
 ## Usage
 

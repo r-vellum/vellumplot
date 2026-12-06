@@ -57,6 +57,12 @@ lattice; an independent axis or legend over a shared scale, and a
 resolve between the layers of one view (e.g. a dual axis), have no
 vellumplot equivalent and are reported.
 
+A position scale's `oob` is not exported: Vega-Lite has no censoring
+scale, so its limits export as the scale's `domain` and the rows outside
+them stay in the data (drawn past the axis), where vellumplot removes
+them (or squishes them, with `oob = "squish"`). Filter the data first
+for the same counts.
+
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's `tooltip =` is Vega-Lite's `tooltip`

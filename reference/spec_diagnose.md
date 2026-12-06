@@ -100,8 +100,9 @@ reason that applies:
 - `limits`: the value is outside explicit scale limits
   ([`lims()`](https://r-vellum.github.io/vellumplot/reference/lims.md),
   `scale_*(limits = )`) and the scale's `oob` handler censors it
-  (`oob = "censor"`), so it is removed. Coordinate limits
-  (`coord_cartesian(xlim = )`) zoom instead and are not counted.
+  (`oob = "censor"`, the default on a position scale), so it is removed.
+  Coordinate limits (`coord_cartesian(xlim = )`) zoom instead and are
+  not counted.
 
 Their total is `dropped`. The compile warns about the same rows: the
 rows a statistic leaves out in its own warning, the others in one
@@ -109,12 +110,12 @@ rows a statistic leaves out in its own warning, the others in one
 on a log axis) too. Limits follow each scale's `oob` handler: a position
 outside its limits counts under `limits` only when it is censored, and
 so does a censored size. A separate column, `oob`, counts rows that are
-outside a scale's `limits` but still drawn: a position under the default
-`oob` (or `"keep"`), which is drawn where it falls and clipped by the
-panel (the limits are expanded, so it often still shows), a squished
-position, or a colour, fill, size, alpha or linewidth value (clamped to
-the end of the palette, given the NA colour, or extrapolated). They are
-not part of `dropped` and do not warn.
+outside a scale's `limits` but still drawn: a position under
+`oob = "keep"`, which is drawn where it falls and clipped by the panel
+(the limits are expanded, so it often still shows), a squished position,
+or a colour, fill, size, alpha or linewidth value (clamped to the end of
+the palette, given the NA colour, or extrapolated). They are not part of
+`dropped` and do not warn.
 
 A missing *non-position* value other than such a size (colour, fill,
 ...) is drawn with the scale's `NA` value, a missing discrete position

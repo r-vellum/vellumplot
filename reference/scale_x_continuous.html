@@ -225,11 +225,19 @@ the opposite edge, or <code>NULL</code> for none. Continuous Cartesian plots onl
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
 <dd><p>What to do with values outside <code>limits</code>, as in
 <code><a href="https://scales.r-lib.org/reference/oob.html" class="external-link">scales::oob_censor()</a></code> and friends: <code>"censor"</code> drops them (they become
-<code>NA</code> and are not drawn), <code>"squish"</code> moves them onto the nearest limit,
-<code>"keep"</code> draws them where they fall, clipped by the panel. A function
-<code>function(x, range)</code> such as <code><a href="https://scales.r-lib.org/reference/oob.html" class="external-link">scales::oob_squish_any()</a></code> also works. <code>NULL</code>
-(default) is <code>"keep"</code> on a position axis. Infinite values are never out
-of bounds: <code>x = Inf</code> sits on the panel edge.</p></dd>
+<code>NA</code> and are not drawn, with a "Removed n rows" warning), <code>"squish"</code>
+moves them onto the nearest limit, <code>"keep"</code> draws them where they fall,
+clipped by the panel. A function <code>function(x, range)</code> such as
+<code><a href="https://scales.r-lib.org/reference/oob.html" class="external-link">scales::oob_squish_any()</a></code> also works. <code>NULL</code> (default) is <code>"censor"</code> on
+a position axis, as in ggplot2: a row outside the limits is removed
+before the layer's statistic (a boxplot or a smooth summarises the rows
+inside them), a line breaks there, and a bar that its stat or a stack
+carries past the limits, or whose baseline is outside them, is left
+out, with a second warning. What a stat computes for a line, an area or
+a contour, a histogram's end bins and rules are not censored; the panel
+clips them. To zoom without removing anything use
+<code>coord_cartesian(xlim =, ylim =)</code>. Infinite values are never out of
+bounds: <code>x = Inf</code> sits on the panel edge.</p></dd>
 
 
 <dt id="arg-guide">guide<a class="anchor" aria-label="anchor" href="#arg-guide"></a></dt>

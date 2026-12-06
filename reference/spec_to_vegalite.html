@@ -127,6 +127,11 @@ if <code>json = TRUE</code>); <code>spec_from_vegalite()</code> returns a <a hre
 <code>resolve.scale</code> comes back as the resolve lattice; an independent axis or
 legend over a shared scale, and a resolve between the layers of one view
 (e.g. a dual axis), have no vellumplot equivalent and are reported.</p>
+<p>A position scale's <code>oob</code> is not exported: Vega-Lite has no censoring
+scale, so its limits export as the scale's <code>domain</code> and the rows outside
+them stay in the data (drawn past the axis), where vellumplot removes them
+(or squishes them, with <code>oob = "squish"</code>). Filter the data first for the
+same counts.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
 <code>scale: {zero: false}</code>, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's <code>tooltip =</code> is Vega-Lite's <code>tooltip</code>

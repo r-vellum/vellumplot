@@ -151,12 +151,20 @@ scale_y_discrete(
   What to do with values outside `limits`, as in
   [`scales::oob_censor()`](https://scales.r-lib.org/reference/oob.html)
   and friends: `"censor"` drops them (they become `NA` and are not
-  drawn), `"squish"` moves them onto the nearest limit, `"keep"` draws
-  them where they fall, clipped by the panel. A function
-  `function(x, range)` such as
+  drawn, with a "Removed n rows" warning), `"squish"` moves them onto
+  the nearest limit, `"keep"` draws them where they fall, clipped by the
+  panel. A function `function(x, range)` such as
   [`scales::oob_squish_any()`](https://scales.r-lib.org/reference/oob.html)
-  also works. `NULL` (default) is `"keep"` on a position axis. Infinite
-  values are never out of bounds: `x = Inf` sits on the panel edge.
+  also works. `NULL` (default) is `"censor"` on a position axis, as in
+  ggplot2: a row outside the limits is removed before the layer's
+  statistic (a boxplot or a smooth summarises the rows inside them), a
+  line breaks there, and a bar that its stat or a stack carries past the
+  limits, or whose baseline is outside them, is left out, with a second
+  warning. What a stat computes for a line, an area or a contour, a
+  histogram's end bins and rules are not censored; the panel clips them.
+  To zoom without removing anything use
+  `coord_cartesian(xlim =, ylim =)`. Infinite values are never out of
+  bounds: `x = Inf` sits on the panel edge.
 
 - guide:
 

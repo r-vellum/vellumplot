@@ -125,7 +125,10 @@ mark_hex(
   more. The range is each position scale's, as for
   [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md):
   every layer's values on the axis, shared across fixed facets, or the
-  scale's `limits` (rows outside them are left out).
+  scale's `limits` (rows outside them are left out). `mark_hex()`
+  spreads its `bins` columns over the same range, as ggplot2 sizes its
+  hexes from it, but on a lattice of its own (flat-top hexes, columns
+  1.5 circumradii apart), so its cells differ from ggplot2's.
 
 - bw:
 
