@@ -1105,6 +1105,18 @@ test_that("a rule outside the limits is removed with the warning", {
   mapped <- base |> mark_rule(yintercept = v, data = r) |> ylim(0, 8)
   expect_identical(oc_warnings(mapped), removed)
   expect_identical(spec_diagnose(mapped)$report$limits, c(0L, 1L))
+  # a rule repeated in every facet panel counts in each, as ggplot2's does
+  fr <- data.frame(x = 1:4, y = 1:4, g = c("a", "a", "b", "b"))
+  faceted <- vplot(fr) |>
+    mark_point(x = x, y = y) |>
+    mark_rule(yintercept = v, data = r) |>
+    facet_wrap(~g) |>
+    ylim(0, 8)
+  expect_identical(
+    oc_warnings(faceted),
+    sub("1 row", "2 rows", removed, fixed = TRUE)
+  )
+  expect_identical(spec_diagnose(faceted)$report$limits, c(0L, 2L))
   # the rule is not drawn
   keys <- function(p) {
     el <- vellum::scene_model(vellum::as_vellum_scene(suppressWarnings(

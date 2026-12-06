@@ -6,15 +6,24 @@
   outside `limits` are removed with a warning before the stat, and lines and
   areas break there. Use `oob = "keep"` for the old behaviour, or
   `coord_cartesian()`, which no longer censors, to zoom. A continuous colour
-  or fill outside `limits` takes `na.value`, a size or linewidth outside
-  them draws nothing (the row is removed with the warning), and an alpha
-  outside them draws the mark opaque. Binned scales still squish.
+  or fill outside `limits` takes `na.value`, a size, or a segment's
+  linewidth, outside them draws nothing (the row is removed with the
+  warning), and an alpha outside them draws the mark opaque. A line or step
+  keeps a censored linewidth inside a series and drops it at the ends (see
+  below). Binned scales still squish.
 
 * After the stat, only layers that draw one element per row (bars, points,
   text, tiles) are censored again; lines, areas, densities, smooth bands and
   contours are clipped. A `mark_rule()` outside the limits is removed with
   the warning, as ggplot2 removes a `geom_hline()`; `mark_abline()` is not
   censored, and `spec_to_vegalite()` does not export the censoring.
+
+* Fill legend entries are keyed by their aesthetic: a fill legend's swatch
+  keys (`legend:color:<v>`, as reported to Shiny inputs) become
+  `legend:fill:<v>`, bivariate and binned fill included, so a screen reader
+  names the series "fill". A fill legend merged with a colour legend keeps
+  `legend:color:<v>`. Collected legends of one variable on colour in one
+  cell and on fill in another no longer highlight each other's marks.
 
 * `mark_histogram()`, `mark_freqpoly()` and `mark_bin2d()` lay their bins over
   the trained range of the panel's position scale, as ggplot2 does, so facet
@@ -211,10 +220,6 @@
 * `scale_linewidth()` gains `oob`.
 
 ## Minor improvements and fixes
-
-* Fill legend entries are keyed `fill:<level>` for interactive widgets, so a
-  screen reader names a fill legend's series "fill"; a fill legend merged
-  with a colour legend keeps `color:<level>`.
 
 * `scale_x_reverse()` and `scale_y_reverse()` reverse the axis for
   descending `limits` too, as ggplot2 does.

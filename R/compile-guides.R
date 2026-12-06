@@ -2827,7 +2827,7 @@ NULL
 .legend_series_key <- function(g, i) {
   aes <- switch(
     g$kind,
-    # a fill legend beside a separate colour legend keys "fill:<level>"
+    # a fill legend keys "fill:<level>" unless merged with a colour legend
     color_discrete = ,
     # a stepped bar's segments are a binned scale's classes
     color_steps = ,
@@ -2852,7 +2852,10 @@ NULL
 # so a static plot's legend is unchanged.
 # The key names the series, not the legend, so two legends of one series (each
 # composition cell keeping its own, or two nested compositions each collecting
-# one) share their swatch keys. That is deliberate: vellumwidget
+# one) share their swatch keys. The series includes its aesthetic: a variable
+# on colour in one cell and on fill in another is two series ("color:<v>" and
+# "fill:<v>"), so their legends do not highlight each other's marks, as each
+# legend describes a different aesthetic. That is deliberate: vellumwidget
 # drives a swatch by its `legend_for` series across the whole figure, styles
 # every node carrying the key, and keeps swatch keys out of selections, so a
 # per-legend key would change nothing a host does but break the "legend:"

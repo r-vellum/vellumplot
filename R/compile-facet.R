@@ -762,10 +762,11 @@ NULL
 
 # Rule layer `L` with each intercept a position scale's `oob` (censor by
 # default) puts outside the limits made missing, so it is not drawn, as
-# ggplot2 censors a `geom_hline()` / `geom_vline()`. A mapped intercept's row
-# joins the censored input rows (`L$censored_rows`); a constant one is
-# counted as it is (`L$censored_loose`). Both feed the "Removed n rows"
-# warning (`.layer_dropped_rows()`).
+# ggplot2 censors a `geom_hline()` / `geom_vline()`. Each intercept is
+# counted in every panel it is censored in (`L$censored_loose`), as ggplot2
+# counts a rule repeated across facet panels once per panel, mapped or
+# constant. The count feeds the "Removed n rows" warning
+# (`.layer_dropped_rows()`).
 .drop_censored_rules <- function(spec, L) {
   for (axis in c("x", "y")) {
     nm <- paste0(axis, "intercept")
@@ -783,18 +784,12 @@ NULL
       next
     }
     v[gone] <- NA
-    src <- L$source
-    if (mapped && isTRUE(src$per_row) && length(v) == L$n) {
+    if (mapped) {
       L$values[[nm]] <- v
-      L$censored_rows <- union(L$censored_rows, src$rows[gone])
     } else {
-      if (mapped) {
-        L$values[[nm]] <- v
-      } else {
-        L$params[[nm]] <- v
-      }
-      L$censored_loose <- (L$censored_loose %||% 0L) + sum(gone)
+      L$params[[nm]] <- v
     }
+    L$censored_loose <- (L$censored_loose %||% 0L) + sum(gone)
   }
   L
 }
