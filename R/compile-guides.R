@@ -177,6 +177,50 @@ NULL
       )
     )
   }
+  # A secondary axis ticks the opposite edge as the primary ticks its own:
+  # inward from the top (secondary x) and right (secondary y) edges, at its
+  # breaks (placed at the primary's native positions, `.train_sec_axis()`),
+  # with the axis's tick element (VP-362, VP-308). Its labels sit beside
+  # the panel as the primary's do; a secondary axis whose labels the layout
+  # solve gave back keeps its ticks (VP-280).
+  if (!.is_blank(tx) && !is.null(x_sc$sec)) {
+    b <- x_sc$sec$breaks[is.finite(x_sc$sec$breaks)]
+    k <- length(b)
+    if (k) {
+      scene <- vellum::draw(
+        scene,
+        vellum::segments_grob(
+          vellum::vl_unit(b, "native"),
+          vellum::vl_unit(rep(1, k), "npc"),
+          vellum::vl_unit(b, "native"),
+          vellum::vl_unit(rep(1, k), "npc") -
+            vellum::vl_unit(rep(tlen, k), "mm"),
+          sketch = .el_sketch(tx, 13L),
+          gp = .el_gpar_line(tx),
+          role = "presentation"
+        )
+      )
+    }
+  }
+  if (!.is_blank(ty) && !is.null(y_sc$sec)) {
+    b <- y_sc$sec$breaks[is.finite(y_sc$sec$breaks)]
+    k <- length(b)
+    if (k) {
+      scene <- vellum::draw(
+        scene,
+        vellum::segments_grob(
+          vellum::vl_unit(rep(1, k), "npc"),
+          vellum::vl_unit(b, "native"),
+          vellum::vl_unit(rep(1, k), "npc") -
+            vellum::vl_unit(rep(tlen, k), "mm"),
+          vellum::vl_unit(b, "native"),
+          sketch = .el_sketch(ty, 14L),
+          gp = .el_gpar_line(ty),
+          role = "presentation"
+        )
+      )
+    }
+  }
   scene
 }
 

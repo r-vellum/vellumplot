@@ -945,15 +945,32 @@ NULL
     }
     # A vertical legend takes its whole column, spanning every row, and centres
     # its content block within -- so a tall multi-guide legend has the full
-    # figure height to work with instead of only the panel-row span.
+    # figure height to work with instead of only the panel-row span. One
+    # justified up or down (`legend.justification`, VP-361) keeps to the
+    # panel rows (and a top marginal), clear of the title bands (VP-284),
+    # when it fits beside them; else (or not known to) it stays centred in
+    # its column.
+    vj <- lay$legend_side_vjust %||% 0.5
+    rows <- span
+    just <- 0.5
+    if (
+      !isTRUE(all.equal(vj, 0.5)) &&
+        isTRUE(lay$legend_side_fit[[side]] %||% NA)
+    ) {
+      just <- vj
+      if (is.null(lay$legend_span)) {
+        rows <- range(lay$panel_row, lay$marg_top_row, na.rm = TRUE)
+      }
+    }
     scene <- .draw_legends(
       scene,
-      list(row = span[1], col = col, rowspan = span[2] - span[1] + 1L),
+      list(row = rows[1], col = col, rowspan = rows[2] - rows[1] + 1L),
       groups[[side]],
       rt,
       orient = "vertical",
       avail_h = lay$legend_side_avail_h[[side]] %||% lay$legend_avail_h,
-      name = vp_name(side)
+      name = vp_name(side),
+      just = just
     )
   }
   for (side in c("top", "bottom")) {

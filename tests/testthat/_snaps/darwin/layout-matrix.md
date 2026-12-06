@@ -682,9 +682,9 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels, cell secondary y axes, cell y-axis titles, and cell y tick labels.
+      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels, cell secondary y tick labels, cell y-axis titles, and cell y tick labels.
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) larger to keep them.
+      i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -699,7 +699,6 @@
           cell-1-strip-col-3
           cell-1-strip-row-1
           cell-1-strip-row-2
-          cell-1-legend
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -714,13 +713,12 @@
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g12, layer-1-point-g13, layer-1-point-g14}
           cell-2-axis-y-1
+          cell-2-axis-y2-1
           cell-2-axis-title-y
-          cell-2-legend
       cell-3-panel-1-1 {layer-1-point-g15, layer-1-point-g16, layer-1-point-g17}
       cell-3-axis-y-4
       cell-3-axis-y2-4
       cell-3-axis-title-y
-      cell-3-legend
       cell-4-panel-1-1 {layer-1-point-g18, layer-1-point-g19, layer-1-point-g20}
       cell-4-axis-y-12
       cell-4-axis-y2-12
@@ -733,14 +731,11 @@
       text cell-1-strip-col-3: 5
       text cell-1-strip-row-1: 0
       text cell-1-strip-row-2: 1
-      text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-1-inset-1-axis-title-y: count
       text cell-1-inset-1-axis-title-x: mpg
       text cell-1-inset-1-panel-area: Inset
       text cell-2-axis-title-y: qsec
-      text cell-2-legend: cyl_f | 4 | 6 | 8
       text cell-3-axis-title-y: drat
-      text cell-3-legend: cyl_f | 4 | 6 | 8
       text cell-4-axis-title-y: hp
       text cell-4-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
@@ -767,7 +762,6 @@
       model cell-1-strip-col-3 (no meta)
       model cell-1-strip-row-1 (no meta)
       model cell-1-strip-row-2 (no meta)
-      model cell-1-legend (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
@@ -776,11 +770,9 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
-      model cell-3-legend (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
@@ -1113,7 +1105,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=bottom sec=x coord=cartesian marginal=none inset=panel xlab=short page=narrow titles=tags interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell legends, cell y tick labels, inset title, inset x-axis title, inset y-axis title, inset y tick labels, and inset x tick labels.
+      warning: Not enough room for the panels: left out the cell legends, cell y-axis titles, cell y tick labels, inset title, inset x-axis title, inset y-axis title, inset y tick labels, and inset x tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -2070,7 +2062,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
-      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels, cell x-axis titles, cell x tick labels, and figure legend.
+      warning: Not enough width for the panels: left out the figure legend, cell secondary y axes, cell y-axis titles, and cell y tick labels.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-plot
@@ -2082,17 +2074,21 @@
           cell-1-panel-2-1
           cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
           cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-1-axis-x-3
+          cell-1-axis-x-5
+          cell-1-axis-x-7
           cell-1-strip-col-1
           cell-1-strip-col-2
           cell-1-strip-col-3
           cell-1-strip-row-1
           cell-1-strip-row-2
+          cell-1-axis-title-x
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+          cell-2-axis-x-3
           cell-2-axis-title-x
-      comp-1-legend
       cell-3-panel-1-1 {layer-1-point-g14, layer-1-point-g15, layer-1-point-g16}
       cell-3-axis-x-3
       cell-3-axis-title-x
@@ -2105,8 +2101,8 @@
       text cell-1-strip-col-3: 5
       text cell-1-strip-row-1: 0
       text cell-1-strip-row-2: 1
+      text cell-1-axis-title-x: wt
       text cell-2-axis-title-x: hp
-      text comp-1-legend: cyl_f | 4 | 6 | 8
       text cell-3-axis-title-x: disp
       text cell-4-axis-title-x: qsec
       key cell-1:p1-1:l1 (15)
@@ -2116,7 +2112,6 @@
       key cell-2:p1-1:l1 (32)
       key cell-3:p1-1:l1 (32)
       key cell-4:p1-1:l1 (32)
-      key legend:color (3)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -2145,7 +2140,6 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model comp-1-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
@@ -2159,10 +2153,8 @@
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
       meta cell-3:p1-1:l1: legend=32 cond=32 join=32
       meta cell-4:p1-1:l1: legend=32 cond=32 join=32
-      meta legend:color: legend_for=3 tooltip=3
       cond: cell-1:pick:color, cell-2:pick:color, cell-3:pick:color, cell-4:pick:color
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
-      lint legends: comp-1-legend(3)
 
 # case 61: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=long page=short titles=tags interact=none anim=states
 
@@ -2673,38 +2665,38 @@
       case 03 eef3809443601e50995d134aa48d54a9
       case 04 8b1152c0ba301c50c341cfd579620b0d
       case 05 0ffc6840c5cf9e7ef47dd4001fa4c867
-      case 06 9013bc358e9a191bd226d59a1755eb0a
+      case 06 2029193a78a7ead190dd053ba98adc6d
       case 07 bff344d424fcf58473d9a19a4fd3ec59
       case 08 2257d0440265e094f6f96c8c8e34f897
       case 09 be9ac5032b08a7674c6bd2f12486adc1
-      case 10 4b946fd9ba87ae85fc4a1c669bbdb298
-      case 11 f2495f0fb52cecc822c3eeaed7a63699
+      case 10 5db4b2b0ed99e24654a15e8da5b67ede
+      case 11 c200675bdc9f8d93309122c483019076
       case 12 fed8de217fc9455b31e1d024f912fc8a
       case 13 2172cdf6c8bb4fac897336c379f7c01b
-      case 14 1ffae0cd9ab792d20cbee0d4988fc3ba
+      case 14 0da52ca19c122a87bdf2841e0eacacfc
       case 15 235428a711883ba1a1b53d76ed9e0acb
       case 16 424ed368562b7ca50a3c33e12909a57e
       case 17 40cf21a3396f3b799998242e7f7da40b
-      case 18 c42a0aa949c2f1fe48a70ba735875ddc
-      case 19 3d314d13e90ace4a2222812031d39179 f2b508550ffb9c0e2f7d584afddccdfe
+      case 18 9aa820570bd660392931446f5bac2dc4
+      case 19 319607403726082894a6c7f617d37d35 bc5dbccf343af3526da442b814a0aade
       case 20 3a151dc8c0725a3d7ffd9d04bde53e37
       case 21 cca51aecabae2929e0a7c42f19fe9ce3
-      case 22 f829efa7577fcb9c5098b8f5ea11dd20
-      case 23 627e4b7c4279cf94613c354630c9fb44
+      case 22 8e2094fc6588d4c8d6ea7eb33014e6de
+      case 23 a6f68054314c088339bca0fefd3ad2d4
       case 24 b2fd2b9ab93f30606fe28a8bc3b16529
-      case 25 c67e1b25408340d172c33af48e616491
-      case 26 dfa38163790fd7939fbbcc3b8fa10108
-      case 27 96da39d9ecb6daafbdc010f74e868b71
-      case 28 086a94c177fda9fcec4dd3afdbfc981e
+      case 25 e117dd07e6f0e313f5990e9cad7cc088
+      case 26 0171e0367466c98bd59648645d0ad791
+      case 27 9fb530a3e39ba70ee2f41e68aabbced2
+      case 28 c14428d10b0c71b9a03ab889d8b2b7b1
       case 29 6cccb29ed20733a455da45a5c95f68a5
       case 30 0d73d4e9f77aa55400863ce06b4dd5f2
       case 31 e38c12ffb7523b2324dfb5e4de21775c
       case 32 664284c07de4c13e699b0b8bb33ce668
-      case 33 2b2fb5e2fe95e6f8b4eebca03a0bb148
+      case 33 f31d4712a64c2dc37a212e1c20e65257
       case 34 e645784481f526932f717644eb424be9
-      case 35 ccf43960fcdd32d280f2468281e26ddd
-      case 36 f2959dbd45d06b4c649e2aeafadf6b52 cb3639c38301290d404d72c60fefdba0
-      case 37 c763681ec0bae3b7400ce29a9a88a135
+      case 35 760cbd6ccb6f817bdb8ed0420f2ada0c
+      case 36 fb79d8ff6061bb7b50829c461af628a7 c2e1dec7f213ea3825cc5dbb69fc5cea
+      case 37 86aae6545f0d822a73a873df400be17a
       case 38 5e5a98a403afdf81bb743705993cc245 b07334d5c07f1955419e1262a1a0773e
       case 39 91fccd6fba7e60e543e61884f14b71ca 7a5e60bc20a45844348e7008a2be0904
       case 40 597f73185041b237bc699d06a7a95de9
@@ -2720,9 +2712,9 @@
       case 50 53f1844f837a0850af442760c6089f6d
       case 51 f029f46b6a636896e5effc8fae725147
       case 52 025496e6913fe384c20346ed05cb11f4
-      case 53 f3bc40c2f9e22ba57406a672892755ea
+      case 53 8294dc6eee8cb5ada480178ea24abefb
       case 54 263fdaf1baaf0b6d2f1570d2fbaacd27 28b439f568047047c1f0d82ae4d338f4
-      case 55 617a0181bad8f221817b949fac96ea20
+      case 55 5cd28fd614a8023654d27da76fadcc29
       case 56 8b97a90e6a05eea4489f2611c0518288 a8be5dafb7bbaa96e9153c3fec20d759
       case 57 3d7d876d11964c705bee2faef98edb07
       case 58 6ad2b7788b44565fb08459fd2d946556
@@ -2746,7 +2738,7 @@
       case 76 e44a9ee46f41c186f454332fab934586
       case 77 882fe43207f753c0fe1f89a753828924
       case 78 3e3446c12dbce35d1636b99b56f089ec
-      case 79 db6d12fcdff636c875fe4c1a25f7bd06
+      case 79 e9c6607ae479a0291a3812164ffede77
       case 80 d67dd4c4e3d644a6e09cc1ecb5a9c69a
       case 81 4c4b6858117b006e21e1f2862b697485
       case 82 e1d56a367401fb4b12d09b30d596cd2c
@@ -2755,13 +2747,13 @@
       case 85 2cdcb6519be0c9bab07deaba90d05495
       case 86 error
       case 87 93467a839b9246e52736dff167c8abeb
-      case 88 e20b0c1b545149f99b9089abe7c25164 b0c3cb3b9528c21409c4d90229b1c106
-      case 89 1b7fd7c4a82756e4c1f892438053e193
-      case 90 549d31b73462156ace4275483e562f97
-      case 91 505ca6119b51db3859ceebfc270c6089
-      case 92 5617507a26bb80267a05dab61ab6d8a9
-      case 93 0c2c6b94920337d159dbe3f01731dfdf
-      case 94 001dbfd968637607cc4421f5ddabd1b3
+      case 88 9b3e953944a4f8aeab0cf20dd3b4d2b0 de514c798ea796453584e3567b23cde8
+      case 89 8d5a59fa9eb53e82d7d189f116c9c7fd
+      case 90 4f37b2e2342652a95322851cda1dd13e
+      case 91 395b254c84d727cd3eb856f0e0b9b505
+      case 92 5ebe5111362071f0521c28595f15bd39
+      case 93 6eee24836e4c71edec22dcea42213374
+      case 94 ecd50a0b6b536060f9a950ef007938e4
       case 95 a4c7c928f4d0656a139551df29e5e611
       case 96 c7ee08a4b60670bff46ac61b94366404
       case 97 e1c7f8a968d92e73ff9bdb1c7cfae1a4

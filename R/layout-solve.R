@@ -311,7 +311,10 @@ NULL
 # label kinds of the drop table (`x_labels`, `y_labels`, `x_sec`, `y_sec`)
 # whose tick labels the thinning step left out altogether on the solved
 # layout (`.keeps_emptied()`): their tracks are given back, as drops the
-# warning reports, and the layout is placed again.
+# warning reports, and the layout is placed again. `first(lay)` names kinds
+# given back the same way before the drop step: a legend that cannot fit
+# even wrapped (VP-339, VP-367), whose going can spare the rows the drop
+# step would give up.
 .solve_overrun <- function(
   lay,
   state,
@@ -322,13 +325,25 @@ NULL
   steps,
   panel = c(col = "panel-col", row = "panel-row"),
   jump = function(lay) TRUE,
-  emptied = function(lay) character()
+  emptied = function(lay) character(),
+  first = function(lay) character()
 ) {
   dropped <- character()
   kinds <- character()
   dirs <- character()
   skipped <- character()
   room_of <- if (is.function(room)) room else function(lay) room
+  # a legend that cannot fit even wrapped (`first`) goes before the drop
+  # step, which would otherwise give up rows a box without it does not need
+  # (VP-367 review)
+  gb <- .give_back(first(lay), state, kinds, steps)
+  if (!is.null(gb)) {
+    state <- gb$state
+    dropped <- c(dropped, gb$dropped)
+    kinds <- c(kinds, gb$kinds)
+    dirs <- union(dirs, gb$dirs)
+    lay <- layout(state)
+  }
   repeat {
     tk <- tracks(lay)
     room <- room_of(lay)
@@ -362,38 +377,14 @@ NULL
   # (an emptied kind may name the direction it ran short in, `dirs`
   # attribute: a y-axis title too long for the panels' height, VP-286)
   repeat {
-    e <- emptied(lay)
-    gone <- setdiff(e, kinds)
-    take <- Filter(
-      function(s) (s$kind %||% "") %in% gone,
-      steps(state)
-    )
-    if (!length(take)) {
+    gb <- .give_back(emptied(lay), state, kinds, steps)
+    if (is.null(gb)) {
       break
     }
-    for (s in take) {
-      state <- s$apply(state)
-    }
-    dir_of <- attr(e, "dirs")
-    dropped <- c(dropped, vapply(take, `[[`, "", "label"))
-    kinds <- c(kinds, vapply(take, `[[`, "", "kind"))
-    dirs <- union(
-      dirs,
-      vapply(
-        take,
-        function(s) {
-          d <- if (!is.null(dir_of)) dir_of[s$kind] else NA_character_
-          # (tick labels thin away along their axis: y labels on panels
-          # too short for them, x labels on panels too narrow, whatever
-          # track they give back, VP-279)
-          if (is.na(d)) {
-            d <- .EMPTIED_DIR[s$kind]
-          }
-          if (is.na(d)) s$dir else unname(d)
-        },
-        ""
-      )
-    )
+    state <- gb$state
+    dropped <- c(dropped, gb$dropped)
+    kinds <- c(kinds, gb$kinds)
+    dirs <- union(dirs, gb$dirs)
     lay <- layout(state)
   }
   list(
@@ -405,6 +396,42 @@ NULL
     still = any(short),
     # the directions an aspect-locked panel skipped its drops in (VP-346)
     skipped = if (any(short)) skipped else character()
+  )
+}
+
+# The kinds of the drop table that `e` names (with an optional `dirs`
+# attribute naming the direction each ran short in) and that are not among
+# `kinds` (gone already), given back from `state` by its `steps(state)`
+# (`.solve_overrun()`): the new state, the warning labels, kinds and
+# directions of what went, or NULL when nothing did.
+.give_back <- function(e, state, kinds, steps) {
+  gone <- setdiff(e, kinds)
+  take <- Filter(function(s) (s$kind %||% "") %in% gone, steps(state))
+  if (!length(take)) {
+    return(NULL)
+  }
+  for (s in take) {
+    state <- s$apply(state)
+  }
+  dir_of <- attr(e, "dirs")
+  list(
+    state = state,
+    dropped = vapply(take, `[[`, "", "label"),
+    kinds = vapply(take, `[[`, "", "kind"),
+    dirs = vapply(
+      take,
+      function(s) {
+        d <- if (!is.null(dir_of)) dir_of[s$kind] else NA_character_
+        # (tick labels thin away along their axis: y labels on panels too
+        # short for them, x labels on panels too narrow, whatever track they
+        # give back, VP-279)
+        if (is.na(d)) {
+          d <- .EMPTIED_DIR[s$kind]
+        }
+        if (is.na(d)) s$dir else unname(d)
+      },
+      ""
+    )
   )
 }
 
@@ -884,7 +911,13 @@ NULL
 # `ok = FALSE`: the compile is unwinding from an error, which a warning
 # turned into an error (`options(warn = 2)`) would hide: say nothing (VP-240).
 .overrun_flush <- function(coll, ok = TRUE) {
-  if (!isTRUE(ok) || is.null(coll) || !length(coll$dropped)) {
+  # (nothing left out but an aspect-locked panel that skipped its drops
+  # still says it has almost no room, once, VP-363)
+  if (
+    !isTRUE(ok) ||
+      is.null(coll) ||
+      (!length(coll$dropped) && !isTRUE(coll$still))
+  ) {
     return(invisible())
   }
   .warn_overrun_drops(
@@ -922,9 +955,13 @@ NULL
 ) {
   if (!length(dropped)) {
     # (an aspect-locked panel that skipped its drops still says it has
-    # almost no room, VP-346, VP-287)
+    # almost no room, VP-346, VP-287: into the compile's collection too, so
+    # a composition's cells or an animation's keyframes say it once, VP-363)
     if (still && length(skipped)) {
-      .warn_overrun_drops(character(), TRUE, paste(box, skipped, sep = ":"))
+      where <- paste(box, skipped, sep = ":")
+      if (!.ctx_add_overrun(.ctx_compile(), character(), TRUE, where)) {
+        .warn_overrun_drops(character(), TRUE, where)
+      }
     }
     return(invisible())
   }
