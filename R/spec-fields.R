@@ -107,10 +107,10 @@ spec_fields <- function(data, n_examples = 3L) {
 # Scale limits follow each scale's `oob` handler, as the compile does. A
 # position outside its limits is censored (the default), so it is not shown,
 # or kept and clipped by the panel; a squished one is drawn on the panel edge. A non-position value outside
-# its limits is still drawn (colour clamps or takes the NA colour, size, alpha
-# and linewidth extrapolate), except a censored size, which draws no mark. Rows
-# drawn at a changed value are reported in their own `oob` column, not in
-# `dropped`.
+# its limits is still drawn (colour takes the NA colour or clamps, alpha draws
+# opaque, size and linewidth extrapolate when kept), except a censored size or
+# linewidth, which draws no mark. Rows drawn at a changed value are reported in
+# their own `oob` column, not in `dropped`.
 # ---------------------------------------------------------------------------
 
 # Position channels, by axis, whose value places a row. A missing continuous
@@ -290,10 +290,10 @@ spec_fields <- function(data, n_examples = 3L) {
 
 # Per row of `ld`, for the non-position channels (colour, fill, size, alpha,
 # linewidth) whose scale has explicit numeric limits: `oob` -- a value outside
-# the limits (colour clamps or takes the NA colour, size, alpha and linewidth
-# extrapolate). A size censored to `NA` (`scale_size(oob = "censor")`) draws no
-# mark instead; the report counts those from the compile's own tally
-# (`.size_dropped_rows()`) and leaves them out of `oob`.
+# the limits (colour takes the NA colour or clamps, alpha draws opaque, size
+# and linewidth extrapolate when kept). A size or linewidth censored to `NA`
+# (the default `oob`) draws no mark instead; the report counts those from the
+# compile's own tally (`.size_dropped_rows()`) and leaves them out of `oob`.
 .layer_oob_rows <- function(plot, layer, ld) {
   n <- nrow(ld)
   oob <- rep(FALSE, n)
@@ -321,21 +321,24 @@ spec_fields <- function(data, n_examples = 3L) {
   list(oob = oob)
 }
 
-# Can a layer drop rows for a missing or censored size: a point or text mark
-# with a mapped size, or a constant missing one?
+# Can a layer drop rows for a missing or censored size or linewidth: a point
+# or text mark with a mapped size, or a constant missing one, or a line, step
+# or segment with a mapped linewidth (`.panel_size_drops()`)?
 .can_drop_size <- function(layer) {
-  layer@mark %in%
+  (layer@mark %in%
     .SIZE_DROP_MARKS &&
-    ("size" %in% names(layer@encoding) || anyNA(layer@params$size))
+    ("size" %in% names(layer@encoding) || anyNA(layer@params$size))) ||
+    (layer@mark %in% .LINEWIDTH_MARKS && "linewidth" %in% names(layer@encoding))
 }
 
 # Can `layer` lose rows only the built panels know of: for its size
-# (`.can_drop_size()`), or an element whose position a scale with limits
-# censors after the stat (`.censored_elements()`)?
+# (`.can_drop_size()`), an element whose position a scale with limits
+# censors after the stat (`.censored_elements()`), or a rule outside them
+# (`.drop_censored_rules()`)?
 .can_drop_late <- function(plot, layer) {
   .can_drop_size(layer) ||
     (layer@mark %in%
-      .ELEMENT_MARKS &&
+      c(.ELEMENT_MARKS, "rule") &&
       any(vapply(
         c("x", "y"),
         function(axis) !is.null(.stat_limits(.scale_for(plot, axis), NULL)),
@@ -678,12 +681,12 @@ spec_fields <- function(data, n_examples = 3L) {
 #' "Removed n rows" warning per layer, for statistical layers (a histogram
 #' on a log axis) too. Limits follow each scale's `oob` handler: a position outside its limits
 #' counts under `limits` only when it is censored, and so does a censored
-#' size. A separate column, `oob`, counts rows that are outside a scale's
-#' `limits` but still drawn: a position under `oob = "keep"`, which is
-#' drawn where it falls and clipped by the panel (the limits are expanded,
+#' size or linewidth. A separate column, `oob`, counts rows that are outside
+#' a scale's `limits` but still drawn: a position under `oob = "keep"`, which
+#' is drawn where it falls and clipped by the panel (the limits are expanded,
 #' so it often still shows), a squished position, or a
-#' colour, fill, size, alpha or linewidth value (clamped to the end of the
-#' palette, given the NA colour, or extrapolated). They are not part of
+#' colour, fill, size, alpha or linewidth value (given the NA colour, drawn
+#' opaque, clamped to the end of the palette, or extrapolated). They are not part of
 #' `dropped` and do not warn.
 #'
 #' A missing *non-position* value other than such a size (colour, fill, ...) is

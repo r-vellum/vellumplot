@@ -73,10 +73,10 @@ default \code{c(0.1, 1)}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
-\item{oob}{What to do with values outside \code{limits}: \code{"censor"} (they get
-no opacity, so the mark is not drawn), \code{"squish"} (the opacity of the
-nearest limit), \code{"keep"} (extrapolated past the range), or a
-\verb{function(x, range)}. \code{NULL} (default) keeps them.}
+\item{oob}{What to do with values outside \code{limits}: \code{"censor"} (their
+alpha is missing, so the mark is drawn opaque, as in ggplot2),
+\code{"squish"} (the opacity of the nearest limit), \code{"keep"} (extrapolated
+past the range), or a \verb{function(x, range)}. \code{NULL} (default) censors.}
 
 \item{labels}{Legend labels: a vector (one per break) or a labelling
 function of the breaks, such as \code{\link[scales:label_percent]{scales::label_percent()}}; \code{\link[=waiver]{waiver()}}

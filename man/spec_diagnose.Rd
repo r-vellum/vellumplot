@@ -85,12 +85,12 @@ rows a statistic leaves out in its own warning, the others in one
 "Removed n rows" warning per layer, for statistical layers (a histogram
 on a log axis) too. Limits follow each scale's \code{oob} handler: a position outside its limits
 counts under \code{limits} only when it is censored, and so does a censored
-size. A separate column, \code{oob}, counts rows that are outside a scale's
-\code{limits} but still drawn: a position under \code{oob = "keep"}, which is
-drawn where it falls and clipped by the panel (the limits are expanded,
+size or linewidth. A separate column, \code{oob}, counts rows that are outside
+a scale's \code{limits} but still drawn: a position under \code{oob = "keep"}, which
+is drawn where it falls and clipped by the panel (the limits are expanded,
 so it often still shows), a squished position, or a
-colour, fill, size, alpha or linewidth value (clamped to the end of the
-palette, given the NA colour, or extrapolated). They are not part of
+colour, fill, size, alpha or linewidth value (given the NA colour, drawn
+opaque, clamped to the end of the palette, or extrapolated). They are not part of
 \code{dropped} and do not warn.
 
 A missing \emph{non-position} value other than such a size (colour, fill, ...) is

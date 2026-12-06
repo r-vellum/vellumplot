@@ -199,6 +199,35 @@ test_that("ungrouped rows sharing an x stack in data order", {
   expect_equal(s$ymax, c(1, 3, 4))
 })
 
+test_that("a continuous fill does not group, so its bars stack as ggplot2's", {
+  d <- data.frame(
+    x = c("a", "a", "b", "b", "b", "a"),
+    y = c(1, 2, 3, 6, 2, -1),
+    v = c(1, 2, 3, 4, 5, 6)
+  )
+  for (pos in c("stack", "fill")) {
+    s <- stack_of(vplot(d) |> mark_bar(x = x, y = y, fill = v, position = pos))
+    # in data order within each x, negative heights apart
+    want <- if (pos == "stack") {
+      list(ymin = c(0, 1, 0, 3, 9, -1), ymax = c(1, 3, 3, 9, 11, 0))
+    } else {
+      list(
+        ymin = c(0, 1 / 3, 0, 3 / 11, 9 / 11, -1),
+        ymax = c(1 / 3, 1, 3 / 11, 9 / 11, 1, 0)
+      )
+    }
+    expect_equal(s$ymin, want$ymin, info = pos)
+    expect_equal(s$ymax, want$ymax, info = pos)
+    skip_if_not_installed("ggplot2")
+    g <- ggplot2::layer_data(
+      ggplot2::ggplot(d, ggplot2::aes(x, y, fill = v)) +
+        ggplot2::geom_col(position = pos)
+    )
+    expect_equal(s$ymin, g$ymin, info = pos)
+    expect_equal(s$ymax, g$ymax, info = pos)
+  }
+})
+
 test_that("a stacked label sits inside its signed span", {
   d <- data.frame(x = "a", y = c(2, -1), lab = c("u", "d"))
   r <- vellumplot:::.resolve_layers(

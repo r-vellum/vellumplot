@@ -366,9 +366,10 @@ waiver <- function() structure(list(), class = "waiver")
 #'   before the layer's statistic (a boxplot or a smooth summarises the rows
 #'   inside them), a line breaks there, and a bar that its stat or a stack
 #'   carries past the limits, or whose baseline is outside them, is left
-#'   out, with a second warning. What a stat computes for a line, an area or
-#'   a contour, a histogram's end bins and rules are not censored; the panel
-#'   clips them. To zoom without removing anything use
+#'   out, with a second warning. A rule outside the limits is removed too.
+#'   What a stat computes for a line, an area or a contour, a histogram's end
+#'   bins and an abline are not censored; the panel clips them. To zoom
+#'   without removing anything use
 #'   `coord_cartesian(xlim =, ylim =)`. Infinite values are never out of
 #'   bounds: `x = Inf` sits on the panel edge.
 #' @param drop For discrete scales, drop factor levels that do not occur in
@@ -1380,7 +1381,8 @@ ylim <- function(plot, ...) {
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
 #'   outside `limits`: `"censor"` gives them the NA colour, `"squish"` the
 #'   colour of the nearest limit, `"keep"` the same (a ramp cannot extend past
-#'   its ends), or a `function(x, range)`. `NULL` (default) squishes.
+#'   its ends), or a `function(x, range)`. `NULL` (default) censors, as in
+#'   ggplot2.
 #' @param na.value For the gradient scales, the colour of missing (and
 #'   censored) values; for `scale_*_manual()`, also of levels outside
 #'   `limits`. `NULL` keeps the default grey.
@@ -2152,7 +2154,7 @@ scale_fill_ordinal <- function(
 #' @param limits,oob,na.value For the continuous scales (`_viridis_c()`,
 #'   `_distiller()`), the mapped data range `c(min, max)`, what to do with
 #'   values outside it (`"censor"`, `"squish"`, `"keep"` or a function; `NULL`,
-#'   the default, squishes) and the colour of missing values, as for
+#'   the default, censors) and the colour of missing values, as for
 #'   [scale_color_continuous()].
 #' @param drop For the discrete scales, drop factor levels that no row uses
 #'   (default `TRUE`, as in ggplot2): they get no legend key and no palette
@@ -2651,9 +2653,10 @@ scale_colour_distiller <- scale_color_distiller
 #'   for the discrete forms, one label per key or a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob What to do with values outside `limits`: `"censor"` (they get
-#'   no size, so the mark is not drawn), `"squish"` (the size of the
-#'   nearest limit), `"keep"` (extrapolated past the range), or a
-#'   `function(x, range)`. `NULL` (default) keeps them.
+#'   no size, so the mark is not drawn and the row is removed with a
+#'   "Removed n rows" warning), `"squish"` (the size of the nearest limit),
+#'   `"keep"` (extrapolated past the range), or a `function(x, range)`.
+#'   `NULL` (default) censors, as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg, size = hp) |> scale_size(range = c(1, 8))
@@ -3014,10 +3017,13 @@ scale_size_ordinal <- function(
 #' means `guides(linewidth = )` and `lims(linewidth = )` address *this* scale;
 #' use `guides(edge_width = )` / `lims(edge_width = )` for a graph's edges.
 #'
-#' A missing (`NA`) width takes its segment's width from whichever endpoint is
-#' known, so one missing value thins the line rather than erasing the two
-#' segments that meet at it. A segment missing a width at both ends is dropped.
-#' (A series with a missing width is drawn per segment, as above.)
+#' A missing (`NA`) width inside a series takes its segment's width from
+#' whichever endpoint is known, so one missing value thins the line rather than
+#' erasing the two segments that meet at it. A segment missing a width at both
+#' ends is dropped. (A series with a missing width is drawn per segment, as
+#' above.) Missing widths at either end of a series are removed with a
+#' "Removed n rows" warning, as ggplot2 removes them, and so is a segment
+#' (`mark_segment()`) without a width.
 #'
 #' @param plot A [PlotSpec].
 #' @param range Output line-width range `c(min, max)`, or `NULL` for the
@@ -3028,6 +3034,10 @@ scale_size_ordinal <- function(
 #'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
 #'   default) computes them and `NULL` hides them.
 #' @param name Legend title, or `NULL` to derive from the encoding.
+#' @param oob What to do with values outside `limits`: `"censor"` (the
+#'   default, as in ggplot2: the width is missing, see above), `"squish"`
+#'   (the width of the nearest limit), `"keep"` (extrapolated past the
+#'   range), or a `function(x, range)`.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_line()], [mark_step()], [mark_segment()], [scale_edge_width()]
 #' @examples
@@ -3041,7 +3051,8 @@ scale_linewidth <- function(
   limits = NULL,
   breaks = NULL,
   name = NULL,
-  labels = waiver()
+  labels = waiver(),
+  oob = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_linewidth"))
@@ -3053,6 +3064,7 @@ scale_linewidth <- function(
     limits,
     breaks,
     name,
+    oob = oob,
     labels = labels
   )
 }
@@ -3665,10 +3677,10 @@ scale_linetype_identity <- function(plot) {
 #'   For the discrete forms, one label per key, a vector named by level, or
 #'   a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
-#' @param oob What to do with values outside `limits`: `"censor"` (they get
-#'   no opacity, so the mark is not drawn), `"squish"` (the opacity of the
-#'   nearest limit), `"keep"` (extrapolated past the range), or a
-#'   `function(x, range)`. `NULL` (default) keeps them.
+#' @param oob What to do with values outside `limits`: `"censor"` (their
+#'   alpha is missing, so the mark is drawn opaque, as in ggplot2),
+#'   `"squish"` (the opacity of the nearest limit), `"keep"` (extrapolated
+#'   past the range), or a `function(x, range)`. `NULL` (default) censors.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg, alpha = hp) |> scale_alpha(range = c(0.2, 1))

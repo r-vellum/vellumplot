@@ -360,6 +360,20 @@ test_that("mark_count()'s prop is the share of the point's group", {
   expect_equal(sum(r1$values$size), 1)
 })
 
+test_that("mark_count() without x or y names the missing aesthetic", {
+  d <- data.frame(g = c("a", "a", "b"), v = 1:3)
+  for (p in list(
+    vplot(d) |> mark_count(x = g),
+    vplot(d) |> mark_count(y = g)
+  )) {
+    expect_error(
+      .build_panels(p),
+      class = "vellumplot_stat_sum_input"
+    )
+  }
+  expect_snapshot(.build_panels(vplot(d) |> mark_count(x = g)), error = TRUE)
+})
+
 test_that("the count stat computes prop, with density kept as an alias", {
   p <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = after_stat(prop))
   r <- vellumplot:::.resolve_layers(p)[[1]]
@@ -548,7 +562,7 @@ test_that("stat non-finite rows warn once per layer across panels", {
   w <- collect_warnings(vellum::as_vellum_scene(p))
   expect_identical(
     w,
-    "Removed 4 rows containing missing or non-finite values (layer 1, `mark_histogram()`)."
+    "Removed 4 rows containing missing or non-finite values, or values outside the scale range (layer 1, `mark_histogram()`)."
   )
   p <- vplot(d) |> mark_density(x = x) |> facet_wrap(~f)
   w <- collect_warnings(vellum::as_vellum_scene(p))
@@ -774,7 +788,12 @@ test_that("the merged warning reads naturally for every mix of reasons", {
       warning = conditionMessage
     )
   }
-  expect_match(msg(2L, 0L), "containing missing values (", fixed = TRUE)
+  # missing values are named with the censored ones, as ggplot2 names them
+  expect_match(
+    msg(2L, 0L),
+    "containing missing values or values outside the scale range (",
+    fixed = TRUE
+  )
   expect_match(
     msg(2L, 1L),
     "containing missing values or values outside the scale range (",
@@ -822,7 +841,7 @@ test_that("an animation sums the merged counts per layer", {
   expect_identical(rr[[1]]$n_breaks, 9L)
   expect_match(
     conditionMessage(rr[[1]]),
-    "missing or non-finite values, or values outside the bin breaks",
+    "missing or non-finite values, or values outside the scale range or the bin breaks",
     fixed = TRUE
   )
   tl <- vellumplot:::.removed_rows_tally()

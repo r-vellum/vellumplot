@@ -987,11 +987,18 @@ test_that("a merged legend keeps a filled mark's constant outline (#243)", {
 
 test_that("interactive legend keys stay unique with two discrete legends", {
   d <- data.frame(x = c("a", "b", "a", "b"), y = 1:4, g = c("p", "q", "q", "p"))
-  # a lone fill keys "color:<level>", as with a shared scale
+  # a lone fill keys "fill:<level>", so its entries name their aesthetic
   lone <- vplot(d) |>
     mark_bar(x = x, y = y, fill = x, stat = "identity", data_id = x)
-  expect_identical(train_scales(lone)$fill$series_aes, NULL)
-  expect_match(plot_svg(lone), "legend:color:a", fixed = TRUE)
+  expect_identical(train_scales(lone)$fill$series_aes, "fill")
+  svg <- plot_svg(lone)
+  expect_match(svg, "legend:fill:a", fixed = TRUE)
+  expect_false(grepl("legend:color:", svg, fixed = TRUE))
+  m <- vellum::scene_model(vellum::as_vellum_scene(lone))$elements
+  expect_setequal(
+    unlist(lapply(m$meta, function(x) x$legend)),
+    c("fill:a", "fill:b")
+  )
   # beside a separate colour legend, the fill keys are "fill:<level>"
   both <- vplot(d) |>
     mark_bar(x = x, y = y, fill = x, color = g, stat = "identity", data_id = x)

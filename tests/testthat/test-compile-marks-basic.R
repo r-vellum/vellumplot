@@ -44,7 +44,7 @@ test_that("a stacked area leaves a gap at a missing height", {
   expect_equal(unname(band_shapes(p)[, "runs"]), 2)
   expect_warning(
     vellum::as_vellum_scene(p),
-    "Removed 1 row containing missing values (layer 1, `mark_area()`)",
+    "Removed 1 row containing missing values or values outside the scale range (layer 1, `mark_area()`)",
     fixed = TRUE
   )
 })
@@ -57,7 +57,7 @@ test_that("an identity area and a ribbon leave a gap too", {
   expect_identical(band_rows(r, "ribbon"), list(c(1:3, 5:7)))
   expect_warning(
     vellum::as_vellum_scene(r),
-    "Removed 1 row containing missing values (layer 1, `mark_ribbon()`)",
+    "Removed 1 row containing missing values or values outside the scale range (layer 1, `mark_ribbon()`)",
     fixed = TRUE
   )
   # A missing lower bound breaks a ribbon the same way.
@@ -204,7 +204,7 @@ test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal", {
   p <- vplot(dh) |> mark_ribbon(y = y, xmin = lo, xmax = hi)
   expect_warning(
     vellum::as_vellum_scene(p),
-    "Removed 1 row containing missing values (layer 1, `mark_ribbon()`)",
+    "Removed 1 row containing missing values or values outside the scale range (layer 1, `mark_ribbon()`)",
     fixed = TRUE
   )
   expect_identical(band_rows(p, "ribbon"), list(c(1:3, 5:7)))
@@ -845,7 +845,12 @@ test_that("an intercept outside its scale's domain draws nothing", {
     coord_polar() |>
     scale_y_continuous(limits = c(0, 12))
   expect_gt(red_px(p), 0)
-  expect_equal(red_px(q), 0)
+  # removed with a warning, as ggplot2 censors it
+  expect_warning(
+    expect_equal(red_px(q), 0),
+    "Removed 1 row containing missing values or values outside the scale range",
+    fixed = TRUE
+  )
 })
 
 # linetype on stroked marks (#30): segment / linerange / rule / errorbar / rug /
@@ -1308,7 +1313,12 @@ test_that("a segment missing a width at both ends is dropped, keeping provenance
 test_that("an all-missing width draws nothing rather than an invisible batch", {
   d <- data.frame(x = 1:4, y = c(1, 2, 1, 2), w = rep(NA_real_, 4))
   p <- vplot(d) |> mark_line(x = x, y = y, linewidth = w)
-  expect_length(mark_widths(p), 0L)
+  # every row is removed, with a warning, as ggplot2 removes them
+  expect_warning(
+    expect_length(mark_widths(p), 0L),
+    "Removed 4 rows containing missing values",
+    fixed = TRUE
+  )
 })
 
 test_that("guides()/lims() on `linewidth` address the line-width scale", {

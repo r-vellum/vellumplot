@@ -748,12 +748,49 @@ NULL
   if (is.null(L)) {
     return(L)
   }
+  if (identical(L$mark, "rule")) {
+    return(.drop_censored_rules(spec, L))
+  }
   gone <- .censored_elements(spec, L)
   if (is.null(gone)) {
     return(L)
   }
   L <- .blank_positions(L, gone)
   L$oob_gone <- gone
+  L
+}
+
+# Rule layer `L` with each intercept a position scale's `oob` (censor by
+# default) puts outside the limits made missing, so it is not drawn, as
+# ggplot2 censors a `geom_hline()` / `geom_vline()`. Each intercept is
+# counted in every panel it is censored in (`L$censored_loose`), as ggplot2
+# counts a rule repeated across facet panels once per panel, mapped or
+# constant. The count feeds the "Removed n rows" warning
+# (`.layer_dropped_rows()`).
+.drop_censored_rules <- function(spec, L) {
+  for (axis in c("x", "y")) {
+    nm <- paste0(axis, "intercept")
+    sc <- .scale_for(spec, axis)
+    if (is.null(sc) || identical(sc@type, "discrete")) {
+      next
+    }
+    mapped <- !is.null(L$values[[nm]])
+    v <- if (mapped) L$values[[nm]] else L$params[[nm]]
+    if (!length(v) || !.is_continuous_position(v)) {
+      next
+    }
+    gone <- .position_oob(sc, v)$gone
+    if (!any(gone)) {
+      next
+    }
+    v[gone] <- NA
+    if (mapped) {
+      L$values[[nm]] <- v
+    } else {
+      L$params[[nm]] <- v
+    }
+    L$censored_loose <- (L$censored_loose %||% 0L) + sum(gone)
+  }
   L
 }
 
@@ -828,6 +865,8 @@ NULL
     cens <- c(cens, L$censored_rows)
     nonfin <- c(nonfin, L$nonfinite_rows)
     brk <- c(brk, L$outside_break_rows)
+    # constant rule intercepts outside the limits (`.drop_censored_rules()`)
+    loose_cens <- loose_cens + (L$censored_loose %||% 0L)
     # the elements a position scale censored after the stat (`.censored_elements()`)
     og <- L$oob_gone %||% logical(0)
     late_n <- late_n + sum(og)
@@ -904,14 +943,15 @@ NULL
     return(invisible())
   }
   n_miss <- n - n_cens - n_nonfinite - n_breaks
-  # "missing" is named beside censored values, in ggplot2's wording
-  # ("missing values or values outside the scale range").
+  # Missing and censored values are named together, in ggplot2's wording
+  # ("missing values or values outside the scale range"), whichever of the
+  # two the rows hold.
   kinds <- c(
     if (n_miss > 0L || n_cens > 0L) "missing",
     if (n_nonfinite > 0L) "non-finite"
   )
   outside <- c(
-    if (n_cens > 0L) "the scale range",
+    if (n_miss > 0L || n_cens > 0L) "the scale range",
     if (n_breaks > 0L) "the bin breaks"
   )
   parts <- c(
@@ -958,12 +998,74 @@ NULL
   "sf"
 )
 
-# `.missing_size_rows()` for layer `i` of built panel `p`, against the size
-# scale the compile maps it with: the panel's own (an independent size scale)
-# or the shared one. The one tally of size drops, used by the compile warning
-# and by `spec_diagnose()`'s report, so the two count the same rows.
+# `.missing_size_rows()` and `.missing_linewidth_rows()` for layer `i` of
+# built panel `p`, against the scales the compile maps it with: the panel's
+# own (an independent scale) or the shared one. The one tally of size and
+# linewidth drops, used by the compile warning and by `spec_diagnose()`'s
+# report, so the two count the same rows.
 .panel_size_drops <- function(p, i, shared) {
-  .missing_size_rows(p$resolved[[i]], p$aes_sc$size %||% shared$size)
+  L <- p$resolved[[i]]
+  sz <- .missing_size_rows(L, p$aes_sc$size %||% shared$size)
+  lw <- .missing_linewidth_rows(
+    L,
+    p$aes_sc$linewidth %||% shared$linewidth,
+    list(x = p$x_sc %||% shared$x, y = p$y_sc %||% shared$y)
+  )
+  if (!length(lw$missing)) {
+    return(sz)
+  }
+  if (!length(sz$missing)) {
+    return(lw)
+  }
+  list(missing = sz$missing | lw$missing, censored = sz$censored | lw$censored)
+}
+
+# Per row of resolved layer `L`, is its mapped linewidth (through the
+# linewidth scale `sc`) missing, so that it is not drawn? `missing`: the
+# value is `NA`; `censored`: a value the scale's `oob` censors. A segment
+# drops such a row; a line or a step only at either end of a series, as
+# ggplot2 removes them there and keeps an interior one (`.draw_var_width_line()`
+# thins the line there instead). The series are ordered as the emitter
+# orders them, on the positions the panel scales `pos` map.
+.missing_linewidth_rows <- function(L, sc, pos) {
+  none <- list(missing = logical(0), censored = logical(0))
+  n <- L$n
+  v <- L$values$linewidth
+  if (
+    !isTRUE(n > 0L) ||
+      !isTRUE(L$mark %in% .LINEWIDTH_MARKS) ||
+      is.null(sc) ||
+      is.null(v) ||
+      !length(v) %in% c(1L, n)
+  ) {
+    return(none)
+  }
+  v <- rep_len(v, n)
+  gone <- !is.finite(rep_len(as.numeric(sc$map(v)), n))
+  if (!any(gone)) {
+    return(list(missing = gone, censored = gone))
+  }
+  if (!identical(L$mark, "segment")) {
+    xn <- rep_len(pos$x$map(L$values$x), n)
+    yn <- rep_len(pos$y$map(L$values$y), n)
+    ends <- rep(FALSE, n)
+    for (idx in .series_groups(L, n, list())) {
+      o <- if (identical(L$mark, "step")) {
+        idx[order(xn[idx])]
+      } else {
+        .line_vertex_order(L, idx, xn, yn)
+      }
+      keep <- which(!gone[o])
+      if (!length(keep)) {
+        ends[o] <- TRUE
+        next
+      }
+      out <- seq_along(o) < keep[1L] | seq_along(o) > keep[length(keep)]
+      ends[o[out]] <- TRUE
+    }
+    gone <- gone & ends
+  }
+  list(missing = gone & is.na(v), censored = gone & !is.na(v))
 }
 
 # Per row of resolved layer `L`, is its size missing, so that its emitter draws

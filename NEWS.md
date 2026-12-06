@@ -2,15 +2,28 @@
 
 ## Breaking changes
 
-* A position scale's default `oob` censors, as in ggplot2: rows outside
-  `limits` are removed with a warning before the stat, and lines and areas
-  break there. Use `oob = "keep"` for the old behaviour, or
-  `coord_cartesian()`, which no longer censors, to zoom.
+* A scale's default `oob` censors, as in ggplot2. On a position scale, rows
+  outside `limits` are removed with a warning before the stat, and lines and
+  areas break there. Use `oob = "keep"` for the old behaviour, or
+  `coord_cartesian()`, which no longer censors, to zoom. A continuous colour
+  or fill outside `limits` takes `na.value`, a size, or a segment's
+  linewidth, outside them draws nothing (the row is removed with the
+  warning), and an alpha outside them draws the mark opaque. A line or step
+  keeps a censored linewidth inside a series and drops it at the ends (see
+  below). Binned scales still squish.
 
 * After the stat, only layers that draw one element per row (bars, points,
   text, tiles) are censored again; lines, areas, densities, smooth bands and
-  contours are clipped. `mark_rule()` and `mark_abline()` are not censored,
-  and `spec_to_vegalite()` does not export the censoring.
+  contours are clipped. A `mark_rule()` outside the limits is removed with
+  the warning, as ggplot2 removes a `geom_hline()`; `mark_abline()` is not
+  censored, and `spec_to_vegalite()` does not export the censoring.
+
+* Fill legend entries are keyed by their aesthetic: a fill legend's swatch
+  keys (`legend:color:<v>`, as reported to Shiny inputs) become
+  `legend:fill:<v>`, bivariate and binned fill included, so a screen reader
+  names the series "fill". A fill legend merged with a colour legend keeps
+  `legend:color:<v>`. Collected legends of one variable on colour in one
+  cell and on fill in another no longer highlight each other's marks.
 
 * `mark_histogram()`, `mark_freqpoly()` and `mark_bin2d()` lay their bins over
   the trained range of the panel's position scale, as ggplot2 does, so facet
@@ -204,7 +217,20 @@
 * `hconcat()` takes `widths` and `vconcat()` takes `heights`; both take
   `width`, `height` and `dpi`.
 
+* `scale_linewidth()` gains `oob`.
+
 ## Minor improvements and fixes
+
+* `scale_x_reverse()` and `scale_y_reverse()` reverse the axis for
+  descending `limits` too, as ggplot2 does.
+
+* `mark_count()` without `x` or `y` errors naming the missing aesthetic.
+
+* The "Removed n rows" warning for missing values reads "missing values or
+  values outside the scale range", as ggplot2's does.
+
+* A line or step drops a missing linewidth at either end of a series, and a
+  segment a missing linewidth, with the "Removed n rows" warning.
 
 * Histogram and frequency polygon binning is faster (#4).
 

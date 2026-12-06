@@ -914,3 +914,288 @@ test_that("the roundoff tolerance scales with the limits' range", {
   )
   expect_match(w, "Removed 1 row", all = FALSE)
 })
+
+# The non-position scales censor by default too, as ggplot2's
+# `continuous_scale()` does: a colour or fill outside `limits` takes
+# `na.value`, a size or linewidth outside them draws nothing (the row is
+# removed with the warning), and an alpha outside them is missing, which
+# draws the mark opaque, as ggplot2 does.
+
+test_that("non-position scales censor values outside their limits", {
+  d <- data.frame(x = 1:5, y = 1:5, v = c(1, 2, 3, 4, 10))
+  removed <- "Removed 1 row containing missing values or values outside the scale range"
+  scale_of <- function(p, aes) suppressWarnings(.build_panels(p))$scales[[aes]]
+
+  size <- vplot(d) |>
+    mark_point(x = x, y = y, size = v) |>
+    scale_size(limits = c(0, 5))
+  expect_identical(
+    oc_warnings(size),
+    paste0(removed, " (layer 1, `mark_point()`).")
+  )
+  expect_true(is.na(scale_of(size, "size")$map(10)))
+  expect_identical(spec_diagnose(size)$report$limits, 1L)
+
+  col <- vplot(d) |>
+    mark_point(x = x, y = y, color = v) |>
+    scale_color_gradient(limits = c(0, 5), na.value = "#ff0000")
+  expect_length(oc_warnings(col), 0L)
+  expect_identical(scale_of(col, "color")$map(10), "#ff0000")
+  fill <- vplot(d) |>
+    mark_bar(x = x, y = y, fill = v) |>
+    scale_fill_viridis_c(limits = c(0, 5), na.value = "#ff0000")
+  expect_identical(scale_of(fill, "fill")$map(c(1, 10))[2], "#ff0000")
+
+  alpha <- vplot(d) |>
+    mark_point(x = x, y = y, alpha = v) |>
+    scale_alpha(limits = c(0, 5))
+  expect_length(oc_warnings(alpha), 0L)
+  expect_true(is.na(scale_of(alpha, "alpha")$map(10)))
+  svg <- oc_svg(alpha)
+  expect_identical(
+    oc_count(
+      svg,
+      "<circle[^>]*cy=\"[0-9.]+\" r=\"3.78\" fill=\"#000000\" stroke"
+    ),
+    1L
+  )
+
+  seg <- vplot(d) |>
+    mark_segment(x = x, y = y, xend = x + 1, yend = y, linewidth = v) |>
+    scale_linewidth(limits = c(0, 5))
+  expect_identical(
+    oc_warnings(seg),
+    paste0(removed, " (layer 1, `mark_segment()`).")
+  )
+  expect_true(is.na(scale_of(seg, "linewidth")$map(10)))
+
+  # `oob = "keep"` and `"squish"` draw every row, without a warning
+  for (oob in c("keep", "squish")) {
+    expect_length(
+      oc_warnings(
+        vplot(d) |>
+          mark_point(x = x, y = y, size = v) |>
+          scale_size(limits = c(0, 5), oob = oob)
+      ),
+      0L
+    )
+    expect_length(
+      oc_warnings(
+        vplot(d) |>
+          mark_segment(x = x, y = y, xend = x + 1, yend = y, linewidth = v) |>
+          scale_linewidth(limits = c(0, 5), oob = oob)
+      ),
+      0L
+    )
+  }
+  # binned scales still squish
+  expect_length(
+    oc_warnings(
+      vplot(d) |>
+        mark_point(x = x, y = y, size = v) |>
+        scale_size_binned(limits = c(0, 5))
+    ),
+    0L
+  )
+})
+
+test_that("a line drops a censored linewidth at its ends only", {
+  line <- function(v) {
+    vplot(data.frame(x = 1:5, y = 1:5, v = v)) |>
+      mark_line(x = x, y = y, linewidth = v) |>
+      scale_linewidth(limits = c(0, 5))
+  }
+  # the last row is removed, as ggplot2 removes it
+  expect_match(
+    oc_warnings(line(c(1, 2, 3, 4, 10))),
+    "Removed 1 row",
+    fixed = TRUE
+  )
+  # an interior row is kept, as a gap in the width
+  expect_length(oc_warnings(line(c(1, 2, 10, 4, 3))), 0L)
+  # the removed end is not drawn: the line stops at the fourth point
+  four <- vplot(data.frame(x = 1:4, y = 1:4, v = 1:4)) |>
+    mark_line(x = x, y = y, linewidth = v) |>
+    scale_linewidth(limits = c(0, 5))
+  paths <- function(p) {
+    svg <- oc_svg(p |> xlim(0, 6) |> ylim(0, 6))
+    regmatches(svg, gregexpr(" d=\"[^\"]*\"", svg))[[1]]
+  }
+  expect_identical(paths(line(c(1, 2, 3, 4, 10))), paths(four))
+  expect_false(identical(paths(line(c(1, 2, 3, 4, 4))), paths(four)))
+})
+
+test_that("non-position censoring matches ggplot2's removed rows", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = 1:6, y = 1:6, v = c(1, 2, 10, 4, 3, 12))
+  gg_removed <- function(g) {
+    w <- character()
+    withCallingHandlers(
+      ggplot2::ggplotGrob(g),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
+    sum(as.integer(m))
+  }
+  gg <- ggplot2::ggplot(d, ggplot2::aes(x, y))
+  pairs <- list(
+    size = list(
+      vplot(d) |>
+        mark_point(x = x, y = y, size = v) |>
+        scale_size(limits = c(0, 5)),
+      gg +
+        ggplot2::geom_point(ggplot2::aes(size = v)) +
+        ggplot2::scale_size(limits = c(0, 5))
+    ),
+    alpha = list(
+      vplot(d) |>
+        mark_point(x = x, y = y, alpha = v) |>
+        scale_alpha(limits = c(0, 5)),
+      gg +
+        ggplot2::geom_point(ggplot2::aes(alpha = v)) +
+        ggplot2::scale_alpha(limits = c(0, 5))
+    ),
+    segment = list(
+      vplot(d) |>
+        mark_segment(x = x, y = y, xend = x + 1, yend = y, linewidth = v) |>
+        scale_linewidth(limits = c(0, 5)),
+      gg +
+        ggplot2::geom_segment(ggplot2::aes(
+          xend = x + 1,
+          yend = y,
+          linewidth = v
+        )) +
+        ggplot2::scale_linewidth(limits = c(0, 5))
+    ),
+    line = list(
+      vplot(d) |>
+        mark_line(x = x, y = y, linewidth = v) |>
+        scale_linewidth(limits = c(0, 5)),
+      gg +
+        ggplot2::geom_line(ggplot2::aes(linewidth = v)) +
+        ggplot2::scale_linewidth(limits = c(0, 5))
+    )
+  )
+  for (nm in names(pairs)) {
+    expect_equal(
+      oc_removed(pairs[[nm]][[1]]),
+      gg_removed(pairs[[nm]][[2]]),
+      info = nm
+    )
+  }
+})
+
+test_that("a rule outside the limits is removed with the warning", {
+  d <- data.frame(x = 1:5, y = c(1, 2, 3, 6, 2))
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  removed <- "Removed 1 row containing missing values or values outside the scale range (layer 2, `mark_rule()`)."
+  expect_identical(
+    oc_warnings(base |> mark_rule(y = c(2, 10)) |> ylim(0, 8)),
+    removed
+  )
+  expect_identical(
+    oc_warnings(base |> mark_rule(x = 10) |> xlim(0, 8)),
+    removed
+  )
+  # a mapped intercept counts its row
+  r <- data.frame(v = c(2, 4, 12))
+  mapped <- base |> mark_rule(yintercept = v, data = r) |> ylim(0, 8)
+  expect_identical(oc_warnings(mapped), removed)
+  expect_identical(spec_diagnose(mapped)$report$limits, c(0L, 1L))
+  # a rule repeated in every facet panel counts in each, as ggplot2's does
+  fr <- data.frame(x = 1:4, y = 1:4, g = c("a", "a", "b", "b"))
+  faceted <- vplot(fr) |>
+    mark_point(x = x, y = y) |>
+    mark_rule(yintercept = v, data = r) |>
+    facet_wrap(~g) |>
+    ylim(0, 8)
+  expect_identical(
+    oc_warnings(faceted),
+    sub("1 row", "2 rows", removed, fixed = TRUE)
+  )
+  expect_identical(spec_diagnose(faceted)$report$limits, c(0L, 2L))
+  # the rule is not drawn
+  keys <- function(p) {
+    el <- vellum::scene_model(vellum::as_vellum_scene(suppressWarnings(
+      p
+    )))$elements
+    sum(el$mark == "segment")
+  }
+  expect_identical(
+    suppressWarnings(keys(base |> mark_rule(y = c(2, 10)) |> ylim(0, 8))),
+    suppressWarnings(keys(base |> mark_rule(y = 2) |> ylim(0, 8)))
+  )
+  # inside the limits, or kept / squished: no warning
+  expect_length(oc_warnings(base |> mark_rule(y = 3) |> ylim(0, 8)), 0L)
+  expect_length(
+    oc_warnings(
+      base |>
+        mark_rule(y = 10) |>
+        scale_y_continuous(limits = c(0, 8), oob = "keep")
+    ),
+    0L
+  )
+  # ggplot2 does not censor an abline or a polygon: neither warns
+  expect_length(
+    oc_warnings(base |> mark_abline(intercept = 100, slope = 1) |> ylim(0, 8)),
+    0L
+  )
+  poly <- data.frame(
+    x = c(1, 2, 1.5, 6, 7, 6.5),
+    y = c(1, 1, 2, 6, 6, 7),
+    id = rep(1:2, each = 3)
+  )
+  expect_length(
+    oc_warnings(
+      vplot(poly) |>
+        mark_polygon(x = x, y = y, group = id) |>
+        xlim(0, 5) |>
+        ylim(0, 5)
+    ),
+    0L
+  )
+  skip_if_not_installed("ggplot2")
+  w <- character()
+  withCallingHandlers(
+    ggplot2::ggplotGrob(
+      ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+        ggplot2::geom_point() +
+        ggplot2::geom_hline(yintercept = c(2, 10)) +
+        ggplot2::ylim(0, 8)
+    ),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(w, "Removed 1 row", fixed = TRUE)
+})
+
+test_that("rows missing a position are worded as in ggplot2", {
+  d <- data.frame(x = c(1, 2, NA), y = 1:3)
+  expect_identical(
+    oc_warnings(vplot(d) |> mark_point(x = x, y = y)),
+    "Removed 1 row containing missing values or values outside the scale range (layer 1, `mark_point()`)."
+  )
+})
+
+test_that("a reversed scale stays reversed for either limit order", {
+  d <- data.frame(x = c(5, 10, 20, 30), y = 1:4)
+  dom <- function(lim) {
+    p <- vplot(d) |> mark_point(x = x, y = y) |> scale_x_reverse(limits = lim)
+    suppressWarnings(.build_panels(p))$scales$x$domain
+  }
+  want <- rev(scales::expand_range(c(5, 40), mul = 0.05))
+  expect_equal(dom(c(5, 40)), want)
+  expect_equal(dom(c(40, 5)), want)
+  skip_if_not_installed("ggplot2")
+  b <- ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_reverse(limits = c(40, 5))
+  )
+  expect_equal(dom(c(40, 5)), -b$layout$panel_params[[1]]$x.range)
+})

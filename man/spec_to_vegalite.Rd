@@ -45,7 +45,8 @@ A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them
 (or squishes them, with \code{oob = "squish"}). Filter the data first for the
-same counts.
+same counts. Nor is the censoring of the colour, fill, size and alpha
+scales: values outside their limits export as they are.
 
 A continuous x or y scale whose data leaves zero out exports
 \code{scale: {zero: false}}, as Vega-Lite otherwise stretches a quantitative

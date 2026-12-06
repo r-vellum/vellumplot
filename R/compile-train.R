@@ -1584,8 +1584,9 @@ NULL
       }
     }
     # `oob` (scale_*_continuous(oob =)) acts on values outside the range; the
-    # default squishes them onto the ramp's ends (`bin()` clamps).
-    oob <- .oob_fun(scalespec) %||% scales::oob_keep
+    # default censors them to `na_value`, as ggplot2's `continuous_scale()`
+    # does (a kept value squishes onto the ramp's ends: `bin()` clamps).
+    oob <- .oob_fun(scalespec) %||% scales::oob_censor
     map <- function(x) {
       x <- oob(as.numeric(x), range = sort(rng))
       out <- pal256[bin(x)]
@@ -1865,13 +1866,22 @@ NULL
   # proportional to the value. Otherwise the aesthetic rescales linearly.
   area_mode <- !is.null(scalespec) && identical(scalespec@type, "area")
   # `oob` (scale_size(oob =) and friends) acts on values outside the range
-  # before they are mapped; by default they extrapolate (oob_keep).
-  oob <- .oob_fun(scalespec) %||% scales::oob_keep
+  # before they are mapped. Size, alpha and linewidth censor by default, as
+  # ggplot2's `continuous_scale()` does: the row then draws no mark (size,
+  # linewidth) or an opaque one (alpha). The edge scales extrapolate.
+  oob <- .oob_fun(scalespec) %||%
+    if (aes %in% .CENSORED_AES) scales::oob_censor else scales::oob_keep
   map <- if (area_mode) {
     max_size <- out_range[2]
     denom <- max(rng[2], .Machine$double.eps)
+    # an area scale reaches down to 0 (size 0) unless its limits say otherwise
+    oob_rng <- if (!is.null(scalespec@domain)) {
+      sort(rng)
+    } else {
+      c(min(0, rng[1]), rng[2])
+    }
     function(x) {
-      x <- oob(as.numeric(x), range = sort(rng))
+      x <- oob(as.numeric(x), range = oob_rng)
       max_size * sqrt(pmax(x, 0) / denom)
     }
   } else {
@@ -2004,6 +2014,10 @@ NULL
     !!!rlang::set_names(list(map(levels)), legend_field)
   )
 }
+
+# The continuous non-position scales whose default `oob` censors
+# (`.train_continuous_aes()`).
+.CENSORED_AES <- c("size", "alpha", "linewidth")
 
 # Train the size scale (if any layer maps `size` to data). Maps values to a
 # point-size range in mm and carries representative breaks for a size legend.
@@ -2852,21 +2866,23 @@ NULL
 }
 
 # The namespace of a discrete (or binned) fill legend's interactive series keys
-# ("<aes>:<level>", see `.legend_series_key()`): "color", as when colour and
-# fill shared one scale, unless a separate discrete or binned colour legend --
-# one that does not merge with it (another title or other keys) -- would claim
-# the same keys, when the fill keys read "fill:<level>".
+# ("<aes>:<level>", see `.legend_series_key()`): "fill", naming the aesthetic
+# its entries stand for, unless the fill legend merges with a discrete or
+# binned colour legend (the same title and keys), when the one merged legend
+# keys "color:<level>" for the layers of both.
 .fill_series_aes <- function(scales) {
   cs <- scales$color
   fs <- scales$fill
-  apart <- !is.null(cs) &&
-    !is.null(fs) &&
+  if (is.null(fs)) {
+    return("color")
+  }
+  merged <- !is.null(cs) &&
     cs$type %in% c("discrete", "binned") &&
     fs$type %in% c("discrete", "binned") &&
-    !(identical(cs$name, fs$name) &&
-      identical(cs$levels, fs$levels) &&
-      identical(cs$labels, fs$labels))
-  if (apart) "fill" else "color"
+    identical(cs$name, fs$name) &&
+    identical(cs$levels, fs$levels) &&
+    identical(cs$labels, fs$labels)
+  if (merged) "color" else "fill"
 }
 
 # Did a continuous legend scale see no finite value, and no limits to show
@@ -2900,13 +2916,17 @@ NULL
 # axis `limits = c(40, NA)` reaches down to the smallest value, not up to the
 # largest. Partial limits on a reversed axis come back in increasing
 # order, so the axis is drawn reversed, as ggplot2 draws it. Given limits are
-# taken verbatim (a descending `c(hi, lo)` reverses the axis).
+# taken verbatim (a descending `c(hi, lo)` reverses the axis), except on a
+# reversed scale, where they are sorted.
 .fill_limits <- function(lim, raw, tr) {
   ul <- as.numeric(lim)
-  if (!anyNA(ul)) {
-    return(ul)
-  }
   flip <- isTRUE(tr$flip)
+  # On a reversed scale the limits are sorted first, as ggplot2 sorts them
+  # in the transformed space, so `c(40, 5)` reverses the axis as `c(5, 40)`
+  # does instead of undoing the reverse.
+  if (!anyNA(ul)) {
+    return(if (flip) sort(ul) else ul)
+  }
   if (flip) {
     fwd <- inv <- function(x) -x
   } else if (is.function(tr$transform) && is.function(tr$inverse)) {

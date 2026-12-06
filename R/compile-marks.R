@@ -749,8 +749,8 @@ NULL
 # (one key per row) for a single aesthetic, a list (one character vector per
 # row) for several, or NULL when the layer maps no discrete legend
 # aesthetic. Matches the `legend_for` a discrete legend swatch carries. A fill
-# key reads "color:<value>" unless the fill legend stands beside a separate
-# colour legend (`.fill_series_aes()`). A binned colour/fill scale keys each
+# key reads "fill:<value>" unless the fill legend merges with a colour legend,
+# when it reads "color:<value>" (`.fill_series_aes()`). A binned colour/fill scale keys each
 # row by its class's label, "<aes>:<interval>", binned by the scale's own
 # `class_label()` (the classes `map` paints), so it matches the binned legend's
 # swatch keys under `reverse` and `show.limits` alike. A value with

@@ -1205,7 +1205,7 @@ test_that("animate() gives the missing-rows warning once per layer", {
   }
   msg <- function(n, i, mark) {
     sprintf(
-      "Removed %d row%s containing missing values (layer %d, `mark_%s()`).",
+      "Removed %d row%s containing missing values or values outside the scale range (layer %d, `mark_%s()`).",
       n,
       if (n == 1L) "" else "s",
       i,
