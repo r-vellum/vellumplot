@@ -2,24 +2,34 @@
 
 ## Breaking changes
 
-* A position scale's default `oob` censors, as in ggplot2: values outside
-  `limits` are removed with a warning, before and after the stat. Use
-  `oob = "keep"` for the old behaviour, or `coord_cartesian()` to zoom.
+* A position scale's default `oob` censors, as in ggplot2: rows outside
+  `limits` are removed with a warning before the stat, and lines and areas
+  break there. Use `oob = "keep"` for the old behaviour, or
+  `coord_cartesian()`, which no longer censors, to zoom.
 
-* `coord_cartesian(xlim =, ylim =)` no longer censors at its own limits under
-  `oob = "censor"`.
+* After the stat, only layers that draw one element per row (bars, points,
+  text, tiles) are censored again; lines, areas, densities, smooth bands and
+  contours are clipped. `mark_rule()` and `mark_abline()` are not censored,
+  and `spec_to_vegalite()` does not export the censoring.
 
 * `mark_histogram()`, `mark_freqpoly()` and `mark_bin2d()` lay their bins over
   the trained range of the panel's position scale, as ggplot2 does, so facet
-  panels share breaks and other layers or `limits` widen the bins. Rows
-  outside the limits are removed before binning.
+  panels share breaks and other layers or `limits` widen the bins.
+
+* These bin stats remove rows outside the scale's limits before binning,
+  unless `oob` squishes or keeps them.
 
 * `mark_bin2d()` lays its bins by ggplot2 4.0's `geom_bin_2d()` rule (width
   range / (`bins` - 1), aligned to 0), so its counts match ggplot2's.
 
 * Stats on a transformed position scale compute in transformed space, as in
   ggplot2: bins, hexes, smooths, quantiles, ellipses, hulls, contours,
-  densities, dot plots, summaries and `add_marginal()`.
+  densities, dot plots, summaries and `add_marginal()`. Window lines
+  (`mark_line(window =)`) still compute on the data values.
+
+* On a transformed scale, `binwidth`, `boundary` and `center` (histograms,
+  dot plots) and `width`/`height` (2-D bins, hexes) are in transformed units;
+  `breaks` stay in data units.
 
 * `mark_boxplot()`, `mark_halfeye()`, `mark_interval()` and
   `mark_outlier_label()` summarise in transformed space on a transformed value
@@ -38,16 +48,21 @@
   every scale's `labels` is now `waiver()` (new); pass `waiver()` or drop the
   argument to get the computed labels.
 
-* The ggplot2-style binned scales no longer label their outer class
-  boundaries (the limits), as in ggplot2. The new `show.limits = TRUE` on
-  these scales, `guide_coloursteps()` and `guide_bins()` labels them again.
+* The binned scales (`scale_*_steps*()`, `_fermenter()`, `_viridis_b()`,
+  `scale_*_binned()` with the default style, `scale_size_binned()`) no longer
+  label their outer class boundaries (the limits), as in ggplot2. The classic
+  styles (`"quantile"`, `"jenks"`, ...) still label every boundary.
+
+* The new `show.limits = TRUE` on the binned scales labels the limits again;
+  `show.limits` of `guide_coloursteps()` and `guide_bins()` now defaults to
+  `NULL`, following the scale.
 
 * A numeric column on an axis with an explicit discrete scale is drawn as
   categories, as in ggplot2, when every layer on the axis can draw categories.
 
 * `mark_histogram()` and `mark_freqpoly()` abort when the binned position is
   discrete or when both `x` and `y` are mapped, as ggplot2's `stat_bin()`
-  does.
+  does, with error class `vellumplot_stat_bin_input`.
 
 * `plot_manifest()`'s `spec_hash` for a plot with a pattern fill hashes the
   whole spec.
@@ -59,7 +74,8 @@
   ggplot2's `geom_violin()` does.
 
 * `position_dodge()` and `position_dodge2()` without a `width` leave points,
-  text, labels and ranges in place with a warning, as in ggplot2.
+  text, labels and ranges in place with a warning, as in ggplot2; an error
+  bar or crossbar splits its own width instead of 90% of the band.
   `position_dodge2()` gains `width`.
 
 * `position_nudge()` shifts a mark's whole x and y families (`xmin`, `xend`,
@@ -115,8 +131,9 @@
 * Graph keys no longer contain U+0001, which XML does not allow: edge keys
   join their parts with U+241E. Hosts matching the old separator must update.
 
-* Composition cells use one key prefix, `"cell-<k>"`, in every layout; hosts
-  matching `subplot-` must match `cell-`.
+* Composition cells use one key prefix, `"cell-<k>"`, in every layout, also
+  in the provenance `panel` column and repel label names; hosts matching
+  `subplot-` must match `cell-`.
 
 * `inset()` plots and plots drawn as marks scope their mark keys
   (`"cell-<k>:inset-<j>:"`, `"mark-<m>:"`) and carry the unscoped key as
@@ -124,13 +141,30 @@
 
 * Viewports in compositions are scoped by cell, inset, nested composition or
   host mark: panels, strips, axes, plot frames, legends, marginals and the
-  inset viewport itself (`"cell-2-strip-1-1"`, `"cell-1-inset-1"`,
-  `"comp-<n>-legend"`). A lone plot keeps the unscoped names.
+  inset viewport itself (`"cell-2-strip-1-1"`, `"comp-<n>-legend"`). A lone
+  plot keeps the unscoped names, except the inside-legend anchor below.
+
+* Code that looks up composition or inset viewports (SVG `data-vellum-panel`,
+  `scene_model()`'s `panels`, `vellum::why_size()`, `vellum::node_names()`)
+  must use the scoped names: `"inset-1"` is now `"cell-1-inset-1"`, its
+  panels `"cell-1-inset-1-panel-1-1"`.
+
+* The inside-legend anchor viewport is `"legend-inside-anchor"` in every
+  plot, lone plots included. Update vellumwidget along with these renames,
+  for scoped plot backgrounds and legends.
 
 * A free facet scale's axes are named per panel (`"axis-y-<row>-<col>"`).
 
 * Each sparkline in a `vtable()` is drawn as its own cell, with scoped
   viewport names and mark keys.
+
+* Newly aligned faceted cells draw into the shared grid: they have no
+  `cell-<k>-plot` or `cell-<k>-plot-background` viewport, and their axis
+  viewports are numbered by the grid (`cell-1-axis-y-7`, not `-2`).
+
+* `hconcat()` and `vconcat()` error on other `concat()` arguments
+  (`ncol`, `nrow`, the other axis's weights), on non-plots in `...` and on
+  invalid weights.
 
 ## New features
 
@@ -160,6 +194,15 @@
 
 * The binned colour scales and `scale_size_binned()` accept a labelling
   function for `labels`.
+
+* `labels` on continuous position and colour scales accepts a labelling
+  function such as `scales::label_percent()`, as in ggplot2.
+
+* `mark_ribbon(y =, xmin =, xmax =)` draws a horizontal ribbon, set by the
+  range or the new `orientation` argument.
+
+* `hconcat()` takes `widths` and `vconcat()` takes `heights`; both take
+  `width`, `height` and `dpi`.
 
 ## Minor improvements and fixes
 
@@ -415,9 +458,8 @@
   in `row_keys` (and `row_joins`) and gets a series key of its own; update
   vellumwidget along with this.
 
-* `mark_ribbon(y =, xmin =, xmax =)` draws a horizontal ribbon, set by the
-  range or the new `orientation` argument; an axis no layer maps directly is
-  titled by its mapped range, and an inconsistent ribbon is an error.
+* An axis no layer maps directly is titled by its mapped range (`xmin`,
+  `ymin`), as in ggplot2, and an inconsistent ribbon is an error.
 
 * `mark_line()`, `mark_path()` and `mark_step()` count a missing value in
   their "Removed n rows" warning, and a path's warning names `mark_path()`.
@@ -438,10 +480,6 @@
 * An area or ribbon leaves a gap at a missing value, as a line does; in a
   stack the groups above keep their place, and the rows count once in the
   "Removed n rows" warning.
-
-* `hconcat()` takes `widths` and `vconcat()` takes `heights`, both take
-  `width`, `height` and `dpi`, and other arguments or non-plots in `...` are
-  errors; weights are validated.
 
 * A composition that can't be aligned (faceted, polar, sf or fixed-aspect
   cells, a `design`, insets or nested compositions) draws its title,
@@ -484,7 +522,8 @@
 * `labs()` typesets a plotmath expression (`labs(x = expression(alpha^2))`)
   as math, as in ggplot2; alt text reads it as plain text.
 
-* vellumplot requires vellum 0.18.0 or later for PowerPoint output.
+* vellumplot requires vellum 0.18.0 or later, the first release that writes
+  PowerPoint.
 
 * A selection declared on an `inset()` plot reaches the composition's
   interaction model under the inset's scope.
@@ -493,16 +532,9 @@
   `data_id` or `tooltip` keys its legend swatches, so legend clicks work in
   vellumwidget.
 
-* `labels` on continuous position and colour scales accepts a labelling
-  function such as `scales::label_percent()`, as in ggplot2.
-
 * Rows outside a discrete position scale's `limits` are removed with the
   "Removed n rows" warning before the stat and before other scales train, and
   `spec_diagnose()` counts them under `limits`.
-
-* `mark_histogram()` and `mark_freqpoly()` on a transformed x axis bin in
-  transformed space, as ggplot2 does; `binwidth`, `boundary` and `center` are
-  in transformed units.
 
 ## Documentation
 
@@ -600,7 +632,8 @@
   default, and `fetch_fonts = TRUE` fetches or registers the brand's fonts.
 
 * `element_text(weight =)` sets a numeric font weight (100 to 900, or a name
-  such as `"semi-bold"`); a bold `face` draws at least 700.
+  such as `"semi-bold"`); a bold `face` draws at least 700. Needs vellum
+  0.16.0.9001.
 
 * `options(vellumplot.brand = TRUE)` (or a path) applies the brand to every
   plot that has no theme of its own; `options(vellumplot.brand.fetch_fonts =
@@ -659,7 +692,8 @@
   the base plot's panel area, so existing insets move and shrink; pass
   `align_to = "full"` for the old placement.
 
-* `theme_void()` has no plot margin, as in ggplot2.
+* `theme_void()` has no plot margin, as in ggplot2; add
+  `theme(plot.margin = c(5.5, 5.5, 5.5, 5.5))` for the old look.
 
 ## New features
 
@@ -1159,7 +1193,8 @@
 
 * `spec_diagnose()`'s report gains a `stat` column for rows a stat leaves
   out and an `oob` column for rows outside `limits` but still drawn; limits
-  follow each scale's `oob` (#208).
+  follow each scale's `oob`. The pre-compile check for a manual or discrete
+  palette on a continuous colour variable is now an error (#208).
 
 * Stat parameters (`bins`, `binwidth`, `adjust`, `span`, `level`, `height`,
   `segments`, `n`) are validated by the mark constructors, with an error
@@ -1830,6 +1865,8 @@
 * Generated alt text honours scale names, the count axis and graphs.
 
 # vellumplot 0.2.1
+
+* Requires vellum 0.1.1 or later, for its compound `native + mm` unit.
 
 * `mark_text()` and `mark_label()` gain `nudge_x` and `nudge_y`, in
   millimetres.
