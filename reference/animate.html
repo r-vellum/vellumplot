@@ -185,7 +185,7 @@ easing, when the marks' discrete attributes do;</p></li>
 position easing, so it agrees with where the marks are), of the time
 column's class (<code>Date</code>, <code>POSIXct</code>, or double);</p></li>
 <li><p><code><a href="transition_reveal.html">transition_reveal()</a></code>: <code>frame_along</code>, the <code>along</code> value revealed so far.</p></li>
-</ul><p>A <code><a href="mark_text.html">mark_text()</a></code> label can use the same variables (VP-93): <code>mark_text(data = data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}", size = 60)</code> draws the year large behind a gapminder bubble chart, counting
+</ul><p>A <code><a href="mark_text.html">mark_text()</a></code> label can use the same variables: <code>mark_text(data = data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}", size = 60)</code> draws the year large behind a gapminder bubble chart, counting
 on every frame. A constant label or a column of labels may contain <code>{...}</code>;
 the label is placed (and moves) as the mark it belongs to, and only its
 string changes per frame. Repelled and rich-text labels are not templated.

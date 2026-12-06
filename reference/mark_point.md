@@ -305,8 +305,9 @@ by an interactive host without changing what a static render draws:
   expression, also for the other arguments here) is evaluated against
   the stat's output, one value per drawn bar, bin or curve.
 
-- `hover_group` — a field grouping elements for linked emphasis
-  (consumed by a host in a later phase).
+- `hover_group` — a field grouping elements for linked emphasis:
+  hovering one element in a JS host (such as `vellumwidget`) emphasises
+  every element with the same value.
 
 - `hover_color`, `selected_color` — per-element outline colours applied
   by the host when the element is hovered / selected (a constant, or
@@ -315,15 +316,15 @@ by an interactive host without changing what a static render draws:
   `vellumwidget::as_widget(hover_color=, selected_color=)`.
 
 These are inert for PNG/PDF and for an SVG opened without a JS host: a
-plot with none of them compiles and renders exactly as before. Declaring
-any of them without `data_id` gives the element a default key, so it is
-still addressable. A default key names the panel, the layer and the row
-(`"p1-1:l2:7"`: row 7 of layer 2 in the first panel), so it never
-matches another layer's keys; give two layers the same `data_id` to link
-them. They currently apply to `stat = "identity"` marks (points, bars,
-tiles, segments, edges, hexbins, sf features, …); aggregating stats
-(histogram/count/density) drop them, since rows no longer map 1:1 to
-elements.
+plot with none of them compiles and renders as if they were absent.
+Declaring any of them without `data_id` gives the element a default key,
+so it is still addressable. A default key names the panel, the layer and
+the row (`"p1-1:l2:7"`: row 7 of layer 2 in the first panel), so it
+never matches another layer's keys; give two layers the same `data_id`
+to link them. They currently apply to `stat = "identity"` marks (points,
+bars, tiles, segments, edges, hexbins, sf features, …); aggregating
+stats (histogram/count/density) drop them, since rows no longer map 1:1
+to elements.
 
 How these flow into the vellum scene (the `scene_model()` element table,
 the SVG `data-key` / `data-vellum-*` attributes, and the reserved `meta`

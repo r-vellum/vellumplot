@@ -15,3 +15,10 @@
 - A snapshot moves and renames with its test (`_snaps/<file>.md`, one
   entry per test name). Run the layout matrix only through
   `devtools::test()`, never `test_file()` alone (see `tools/README.md`).
+
+## Source comments
+
+- Comments in `R/` and `tools/` explain why the code does what it does.
+  They do not cite tracker ids, sprints or review rounds, and do not
+  narrate history; a GitHub issue link (`#123`) may stay where it
+  explains why.

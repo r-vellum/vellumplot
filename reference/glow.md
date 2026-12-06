@@ -25,9 +25,8 @@ glow(size = 6, layers = 6L, alpha = 0.12, blend = "screen", color = NULL)
 - layers, blend:
 
   Retained for compatibility and the neon look: `layers` scales the halo
-  opacity (it no longer stacks copies – one blurred layer replaces
-  them), and `blend` (typically `"screen"`/`"lighten"`) composites the
-  halo.
+  opacity (the halo is one blurred layer, not a stack of copies), and
+  `blend` (typically `"screen"`/`"lighten"`) composites the halo.
 
 - alpha:
 

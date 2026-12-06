@@ -150,7 +150,7 @@ the in-between times while the marks move.
 
 A
 [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
-label can use the same variables (VP-93):
+label can use the same variables:
 `mark_text(data = data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}", size = 60)`
 draws the year large behind a gapminder bubble chart, counting on every
 frame. A constant label or a column of labels may contain `{...}`; the
