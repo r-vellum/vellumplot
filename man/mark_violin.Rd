@@ -67,7 +67,9 @@ along \code{y}.}
 \item{height}{Ridge height as a multiple of the row band (ridgeline; default
 \code{1.4}, so adjacent ridges overlap slightly).}
 
-\item{binwidth}{Dot-plot bin width, or \code{NULL} to use ~1/30 of the data range.}
+\item{binwidth}{Dot-plot bin width, or \code{NULL} for a 30th of the position
+scale's range, as in ggplot2: every layer's values on the axis (shared
+across fixed facets) or the scale's \code{limits}.}
 }
 \value{
 The modified \link{PlotSpec}.

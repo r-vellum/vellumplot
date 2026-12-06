@@ -29,8 +29,8 @@ The modified \link{PlotSpec}.
 }
 \description{
 \code{coord_cartesian()} is the default Cartesian system; pass \code{xlim}/\code{ylim} to
-\strong{zoom} the view (out-of-range marks are clipped, not dropped — unlike a
-\verb{scale_*(limits=)}, which here behaves the same but is the data-scale's job).
+\strong{zoom} the view (out-of-range marks are clipped, not dropped --- unlike a
+\verb{scale_*(limits=)}, which removes the values outside them, as in ggplot2).
 \code{coord_flip()} swaps the x and y axes, e.g. for horizontal bars.
 \code{coord_fixed()} / \code{coord_equal()} lock the aspect ratio so one data unit on
 the y axis occupies \code{ratio} times the physical length of one unit on x (the

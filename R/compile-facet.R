@@ -387,17 +387,31 @@ NULL
     if (is.null(inputs[[i]])) {
       return(NULL)
     }
-    try_or_null(.panel_stats(spec, inputs[[i]], ranges[[i]]))
+    res <- try_or_null(.panel_stats(spec, inputs[[i]], ranges[[i]]))
+    # the range, for a marginal histogram (`.build_panels()`)
+    if (!is.null(res)) {
+      attr(res, "bin_range") <- ranges[[i]]
+    }
+    res
   })
 }
 
-# Does a layer of `spec` bin over the scale range (`.SCALE_RANGE_STATS`)?
+# Does a layer of `spec` bin over the scale range (`.SCALE_RANGE_STATS`), or
+# its marginal histogram (`.marginal_bins()`)?
 .has_scale_range_stat <- function(spec) {
-  any(vapply(
-    spec@layers,
-    function(l) l@stat %in% .SCALE_RANGE_STATS,
-    logical(1)
-  ))
+  .marginal_bins(spec) ||
+    any(vapply(
+      spec@layers,
+      function(l) l@stat %in% .SCALE_RANGE_STATS,
+      logical(1)
+    ))
+}
+
+# Does `spec` draw marginal histograms (`add_marginal(type = "histogram")`)?
+# They bin over their panel's scale range, as its own histograms do (VP-334).
+.marginal_bins <- function(spec) {
+  ms <- spec@marginal
+  !is.null(ms) && identical(ms@type, "histogram")
 }
 
 # The bin range an animation's keyframes share (`.build_panels()`'s
@@ -439,12 +453,10 @@ NULL
     # a gap there, but they are not drawn and count in the same warning
     # (VP-162, VP-170).
     gap <- .missing_gap_rows(layer, d)
-    # So are rows a position scale's `oob = "censor"` puts outside its limits
-    # (before the stat, as in ggplot2), counted into the same warning, and the
-    # rows a bin stat bins outside its scale's limits (VP-321).
-    cens <- !miss &
-      (.censored_position_rows(spec, layer, d) |
-        .bin_censored_rows(spec, layer, d))
+    # So are rows a position scale's `oob` (censor by default, VP-336) puts
+    # outside its limits (before the stat, as in ggplot2), counted into the
+    # same warning; a bin stat bins only the rows inside them (VP-321).
+    cens <- !miss & .censored_position_rows(spec, layer, d)
     # A path keeps a row outside a discrete axis's limits as a gap (VP-209).
     dgap <- !(miss | gap) & .discrete_gap_rows(spec, layer, d)
     # Rows kept but not shown: a position the axis transform cannot map, or
@@ -470,6 +482,8 @@ NULL
     if (any(dgap)) {
       L <- .blank_positions(L, dgap)
     }
+    # a path's positions outside the limits are gaps (`unshown` counts them)
+    L <- .blank_censored_path(spec, layer, L)
     L$dodge_ghost <- ghost
     list(
       i = i,
@@ -634,6 +648,116 @@ NULL
   )
 }
 
+# `L` (resolved layer `layer`, before its stat) with each continuous
+# position its scale's `oob` censors (`.position_oob()`) made missing, when
+# the layer is a path under the identity stat (`.NA_GAP_MARKS`): the path
+# breaks there, as in ggplot2. Only the censored channel goes, so the row
+# still trains the other axis, as ggplot2 trains its scales before it
+# censors.
+.blank_censored_path <- function(spec, layer, L) {
+  n <- L$n %||% max(0L, lengths(L$values))
+  if (!n || !.path_drops_discrete(layer)) {
+    return(L)
+  }
+  for (axis in names(.DIAG_POS_CHANNELS)) {
+    sc <- .scale_for(spec, axis)
+    if (is.null(sc) || identical(sc@type, "discrete")) {
+      next
+    }
+    for (nm in intersect(.DIAG_POS_CHANNELS[[axis]], names(L$values))) {
+      v <- L$values[[nm]]
+      if (length(v) == n && .is_continuous_position(v)) {
+        gone <- .position_oob(sc, v)$gone
+        if (any(gone)) {
+          v[gone] <- NA
+          L$values[[nm]] <- v
+        }
+      }
+    }
+  }
+  L
+}
+
+# The marks that draw one element per row of their resolved layer, so that a
+# row whose position is censored after the stat is simply not drawn
+# (`.censored_elements()`).
+.ELEMENT_MARKS <- c(
+  "point",
+  "text",
+  "label",
+  "bar",
+  "tile",
+  "rect",
+  "segment",
+  "errorbar",
+  "linerange",
+  "pointrange",
+  "crossbar"
+)
+
+# Per row of resolved layer `L`, after its stat and position: does a
+# position scale's `oob` (censor by default) put one of its positions outside
+# the limits (`.position_oob()`)? ggplot2 maps the positions again after the
+# stat and the position adjustment and drops such rows with the "Removed n
+# rows" warning: a histogram's or a count's bar taller than the limits, a
+# stacked bar reaching past them, a bar whose baseline (0) is outside them, a
+# summary point outside them (VP-336). The rows censored before the stat are
+# gone already (`.censored_position_rows()`). A bin's position along its
+# binned axis is not checked: the bins are laid over the limits, and an end
+# bin hanging past them stays (ggplot2 drops it; VP-321 keeps it). NULL when
+# none is.
+.censored_elements <- function(spec, L) {
+  n <- L$n
+  if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .ELEMENT_MARKS)) {
+    return(NULL)
+  }
+  edges <- switch(
+    L$stat,
+    bin = .DIAG_POS_CHANNELS[[if (.bar_horizontal(L)) "y" else "x"]],
+    bin2d = unlist(.DIAG_POS_CHANNELS, use.names = FALSE),
+    dotplot = .DIAG_POS_CHANNELS$x,
+    character(0)
+  )
+  gone <- rep(FALSE, n)
+  for (axis in names(.DIAG_POS_CHANNELS)) {
+    sc <- .scale_for(spec, axis)
+    if (is.null(sc) || identical(sc@type, "discrete")) {
+      next
+    }
+    for (nm in setdiff(.DIAG_POS_CHANNELS[[axis]], edges)) {
+      v <- L$values[[nm]]
+      if (length(v) == n && .is_continuous_position(v)) {
+        gone <- gone | .position_oob(sc, v)$gone
+      }
+    }
+    # a bar without a stacked start rises from 0
+    if (
+      identical(L$mark, "bar") &&
+        identical(axis, if (.bar_horizontal(L)) "x" else "y") &&
+        is.null(L$values[[paste0(axis, "min")]])
+    ) {
+      gone <- gone | .position_oob(sc, rep(0, n))$gone
+    }
+  }
+  if (any(gone)) gone
+}
+
+# `L` with the elements `.censored_elements()` finds left undrawn: their
+# positions missing (`.blank_positions()`), and flagged in `L$oob_gone` for
+# the "Removed n rows" count (`.layer_dropped_rows()`).
+.drop_censored_elements <- function(spec, L) {
+  if (is.null(L)) {
+    return(L)
+  }
+  gone <- .censored_elements(spec, L)
+  if (is.null(gone)) {
+    return(L)
+  }
+  L <- .blank_positions(L, gone)
+  L$oob_gone <- gone
+  L
+}
+
 # One warning per layer for the rows not drawn, in ggplot2's wording: the rows
 # `.resolve_panels()` removed (a missing position, or one a position scale's
 # `oob` censors) and, given the trained `shared` scales, the rows whose size is
@@ -647,16 +771,38 @@ NULL
     n_cens <- length(dr$censored) + dr$loose_censored
     n_nonfinite <- length(dr$nonfinite)
     n_breaks <- length(dr$breaks)
+    mark <- .layer_fn_mark(spec@layers[[i]])
     .warn_removed_rows(
       n_miss + n_cens + n_nonfinite + n_breaks,
       n_cens,
       i,
-      .layer_fn_mark(spec@layers[[i]]),
+      mark,
       n_nonfinite = n_nonfinite,
       n_breaks = n_breaks
     )
+    .warn_censored_elements(dr$late_n, i, mark)
   }
   invisible()
+}
+
+# The second "Removed n rows" warning of layer `i` (mark `mark`): `n` rows of
+# the computed layer (a histogram's bins, a stack's bars) its position scales
+# censored after the stat and position adjustment (`.censored_elements()`),
+# as ggplot2 warns about them from the geom, apart from the input rows of the
+# first warning (`.warn_removed_rows()`). Class `vellumplot_censored_elements`
+# (and `vellumplot_missing_rows`, so it is muffled with the first), its count
+# riding on the condition (`n_rows`, `layer`, `mark`) for an animation's tally.
+.warn_censored_elements <- function(n, i, mark) {
+  if (!isTRUE(n > 0L)) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    "Removed {n} row{?s} containing values outside the scale range after the stat and position adjustment (layer {i}, {.fn mark_{mark}}).",
+    class = c("vellumplot_censored_elements", "vellumplot_missing_rows"),
+    n_rows = as.integer(n),
+    layer = as.integer(i),
+    mark = mark
+  )
 }
 
 # The input rows of layer `i` that the built `panels` do not draw: `missing`
@@ -669,23 +815,25 @@ NULL
 # the trained `shared` scales (`.panel_size_drops()`; none without them) and
 # mapped back to input rows through the resolved layer's source; where its
 # rows do not map back (a stat aggregated them) the dropped elements are
-# counted as they are, in `loose_missing` / `loose_censored`. The one tally of
-# rows not drawn, used by the compile warning and by `spec_diagnose()`'s
-# report, so the two agree.
+# counted as they are, in `loose_missing` / `loose_censored`. The elements
+# censored after the stat (`.censored_elements()`) are kept apart: `late_n`
+# of them, the input rows they stand for in `late` (or `late_loose`, counted
+# as they are). The one tally of rows not drawn, used by the compile warnings
+# and by `spec_diagnose()`'s report, so they agree.
 .layer_dropped_rows <- function(panels, i, shared = NULL) {
-  miss <- cens <- nonfin <- brk <- integer(0)
-  loose_miss <- loose_cens <- 0L
+  miss <- cens <- nonfin <- brk <- late <- integer(0)
+  loose_miss <- loose_cens <- late_loose <- late_n <- 0L
   for (p in panels) {
     L <- p$resolved[[i]]
     miss <- c(miss, L$missing_rows)
     cens <- c(cens, L$censored_rows)
     nonfin <- c(nonfin, L$nonfinite_rows)
     brk <- c(brk, L$outside_break_rows)
-    if (is.null(shared)) {
-      next
-    }
-    sz <- .panel_size_drops(p, i, shared)
-    if (!any(sz$missing) && !any(sz$censored)) {
+    # the elements a position scale censored after the stat (`.censored_elements()`)
+    og <- L$oob_gone %||% logical(0)
+    late_n <- late_n + sum(og)
+    sz <- if (!is.null(shared)) .panel_size_drops(p, i, shared)
+    if (!any(sz$missing) && !any(sz$censored) && !any(og)) {
       next
     }
     src <- L$source
@@ -696,10 +844,12 @@ NULL
     } else {
       loose_miss <- loose_miss + sum(sz$missing)
       loose_cens <- loose_cens + sum(sz$censored)
+      late_loose <- late_loose + sum(og)
       next
     }
     miss <- c(miss, to_input(which(sz$missing)))
     cens <- c(cens, to_input(which(sz$censored)))
+    late <- c(late, to_input(which(og)))
   }
   miss <- unique(miss[!is.na(miss)])
   cens <- setdiff(unique(cens[!is.na(cens)]), miss)
@@ -711,7 +861,10 @@ NULL
     nonfinite = nonfin,
     breaks = brk,
     loose_missing = as.integer(loose_miss),
-    loose_censored = as.integer(loose_cens)
+    loose_censored = as.integer(loose_cens),
+    late = setdiff(unique(late[!is.na(late)]), c(miss, cens, nonfin, brk)),
+    late_loose = as.integer(late_loose),
+    late_n = as.integer(late_n)
   )
 }
 
@@ -931,6 +1084,8 @@ NULL
   panels <- lapply(seq_along(fa$panels), function(i) {
     p <- fa$panels[[i]]
     p$resolved <- resolved[[i]]
+    # the scale ranges a marginal histogram bins over (VP-334)
+    p$bin_range <- attr(resolved[[i]], "bin_range")
     p
   })
   panels <- .share_dodge_n(panels)
@@ -1053,9 +1208,19 @@ NULL
     }
   }
 
+  # The elements a position scale censors after the stat and position, once
+  # the scales are trained (as ggplot2 maps them again then): not drawn.
+  for (i in seq_along(panels)) {
+    panels[[i]]$resolved <- lapply(
+      panels[[i]]$resolved,
+      function(L) .drop_censored_elements(spec, L)
+    )
+  }
+
   # One "Removed n rows" warning per layer, for the rows removed before the
-  # stat (missing or censored positions) and those drawn without a mark
-  # because their size is missing, which needs the trained scales (VR-38).
+  # stat (missing or censored positions), the elements censored after it, and
+  # those drawn without a mark because their size is missing, which needs the
+  # trained scales (VR-38).
   .warn_missing_positions(spec, panels, shared)
 
   list(

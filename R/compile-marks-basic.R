@@ -1098,6 +1098,11 @@ NULL
   n <- L$n
   gi <- 0L
   pkey <- .aes_pattern_key(L, scales, n)
+  # a rect with a missing bound (a censored position) is not drawn
+  ok <- is.finite(rep_len(xc, n)) &
+    is.finite(rep_len(yc, n)) &
+    is.finite(rep_len(w, n)) &
+    is.finite(rep_len(h, n))
   for (idx in .style_groups(
     n,
     c(
@@ -1106,6 +1111,10 @@ NULL
       if (!is.null(col)) list(col = col)
     )
   )) {
+    idx <- idx[ok[idx]]
+    if (!length(idx)) {
+      next
+    }
     gp <- .gp_fill(
       fill,
       alpha,
@@ -1270,6 +1279,9 @@ NULL
 
   # A gradient fill paints every bar as one rect grob sharing the paint.
   if (!is.null(grad)) {
+    # a bar with a censored bound is not drawn
+    keep <- which(Reduce(`&`, lapply(rc, function(v) is.finite(rep_len(v, n)))))
+    rc <- lapply(rc, function(v) rep_len(v, n)[keep])
     r <- .rect_units(scales, rc[[1]], rc[[2]], rc[[3]], rc[[4]])
     return(.draw(
       scene,
@@ -1285,7 +1297,7 @@ NULL
           lwd = if (!is.na(fo$col[1])) lwd
         )
       ),
-      rows = seq_len(n)
+      rows = keep
     ))
   }
 

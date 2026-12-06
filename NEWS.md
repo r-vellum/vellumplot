@@ -2,6 +2,37 @@
 
 ## Breaking changes
 
+* A position scale's default `oob` censors, as in ggplot2: with `limits`
+  (`scale_x_continuous(limits =)`, `xlim()`, `lims()`), a value outside them
+  becomes `NA` and is not drawn, with the "Removed n rows containing missing
+  values or values outside the scale range" warning. Every layer follows the
+  one rule the bin layers follow since VP-321, decided in one place: a
+  point, text, tile, raster cell, segment or bar row outside the limits is
+  removed before the stat; a statistic (a boxplot, a smooth, a density, a
+  dot plot) summarises only the rows inside them; a line, path, step or
+  area breaks at such a row. After the stat and the position adjustment a
+  layer that draws one element per row is censored again, with a second
+  warning ("... after the stat and position adjustment"), as ggplot2 warns
+  from the geom: a histogram or count bar taller than the limits, a stacked
+  bar reaching past them, a bar whose baseline (0) is outside them, and a
+  dodged bar beyond them (VP-357). A value within a billionth of the
+  limits' range of a limit counts as on it. Before, the default kept such
+  values, drew them where they fell and let the panel clip them.
+  `oob = "keep"` (or `scales::oob_keep`) brings that back, `oob = "squish"`
+  draws them on the limit, and `coord_cartesian(xlim =, ylim =)` zooms
+  without removing anything; it no longer censors at its own limits under
+  `oob = "censor"` either (VP-336).
+
+  The counts match ggplot2's for the marks that draw rows and the
+  statistical marks, with these differences: what a stat computes for a
+  line, an area, a density, a smooth's band or a contour is not censored
+  after the stat (the panel clips it); a histogram's end bins hanging past
+  the limits along its binned axis, and a hex or dot plot's edge cells, are
+  kept; a path's interior gaps count as removed rows (VP-179), and so do an
+  error bar's or rect's rows outside the limits, which ggplot2 does not
+  count; and `mark_rule()` / `mark_abline()` are not censored (the panel
+  clips them). `spec_to_vegalite()` does not export the censoring.
+
 * A legend guide with more keys than its page has room for splits its keys
   into columns (beside the panels) or rows (above or below them) instead of
   running off the page: a lone plot's 36-key legend on a 3 in page drew
@@ -548,6 +579,26 @@
   anew (VP-219).
 
 ## Bug fixes
+
+* Partial limits on a reversed or transformed axis are filled in the
+  transformed space, as ggplot2 fills them: `scale_x_reverse(limits =
+  c(40, NA))` reaches down to the smallest value instead of up to the
+  largest (it trained 30 to 40 for data from 5 to 30), and the axis is drawn
+  reversed. The rows its default `oob` censors are those past 40 (VP-335).
+
+* `mark_dotplot()`'s default bin width is a 30th of the panel's scale range,
+  as in ggplot2, not of the layer's own data range: another layer or the
+  scale's `limits` widen it (VP-332).
+
+* `mark_hex()` sizes its cells from the panel's scale range, as ggplot2 does
+  from `scale$dimension()`; the lattice stays vellumplot's own (VP-333).
+
+* A marginal histogram (`add_marginal(type = "histogram")`) bins over the
+  panel's scale range, so its bins line up with the panel's axis and its own
+  histograms; it binned over its own values (VP-334).
+
+* A bar, tile or rect with a missing bound is left out; it was written to
+  the SVG with `NaN` coordinates.
 
 * The overrun warning of a composition with insets (or plots drawn as
   marks) lists each box's left-out rows together, the cells' then the

@@ -89,7 +89,10 @@ accept it; text, raster, hex and datashade marks do not.}
 range / (\code{bins} - 1), aligned to 0, so there may be one bin more. The
 range is each position scale's, as for \code{\link[=mark_histogram]{mark_histogram()}}: every layer's
 values on the axis, shared across fixed facets, or the scale's \code{limits}
-(rows outside them are left out).}
+(rows outside them are left out). \code{mark_hex()} spreads its \code{bins}
+columns over the same range, as ggplot2 sizes its hexes from it, but on
+a lattice of its own (flat-top hexes, columns 1.5 circumradii apart), so
+its cells differ from ggplot2's.}
 
 \item{bw}{For \code{mark_density()}, the smoothing bandwidth, as in ggplot2: a
 positive number, or the name of a rule that picks it from each group's
