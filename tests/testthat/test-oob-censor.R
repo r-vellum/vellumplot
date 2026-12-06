@@ -543,3 +543,32 @@ test_that("a distribution mark with every row censored warns once (VP-336)", {
     expect_match(w2, "Removed 3 rows")
   }
 })
+
+test_that("the roundoff tolerance scales with the limits' range (VP-336)", {
+  # a range below 1 gets no absolute floor
+  tiny <- vplot(data.frame(x = 1:3, y = c(1e-12, 2e-12, 5e-12))) |>
+    mark_point(x = x, y = y) |>
+    ylim(0, 3e-12)
+  expect_equal(oc_removed(tiny), 1L)
+  # a one-sided date-time limit: the range is filled from the data, not
+  # taken from the size of the limit (~1.7e9 s)
+  lim <- as.POSIXct("2024-01-01 12:00:00", tz = "UTC")
+  dt <- data.frame(t = lim + c(-1, 0, 60, 3600), y = 1:4)
+  p <- vplot(dt) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(limits = c(lim, NA))
+  expect_equal(oc_removed(p), 1L)
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(dt, ggplot2::aes(t, y)) +
+    ggplot2::geom_point() +
+    ggplot2::scale_x_datetime(limits = c(lim, NA))
+  w <- character()
+  withCallingHandlers(
+    ggplot2::ggplotGrob(g),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(w, "Removed 1 row", all = FALSE)
+})

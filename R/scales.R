@@ -650,7 +650,8 @@ scale_y_reverse <- function(plot, ...) {
 # limits is open on its own side of the transformed axis, as ggplot2 fills
 # it (VP-335): on a reversed axis `limits = c(40, NA)` bounds only the values
 # above 40. A value the transform cannot map is not out of bounds (it is
-# reported as such), nor one within 1e-9 of the limits' range of a limit.
+# reported as such), nor one within 1e-9 of the limits' range of a limit
+# (no tolerance for a range of 0).
 # All `FALSE` when the scale has no numeric limits.
 .position_oob <- function(sc, v) {
   none <- rep(FALSE, length(v))
@@ -659,16 +660,22 @@ scale_y_reverse <- function(plot, ...) {
   if (is.null(lims)) {
     return(list(out = none, shown = none, gone = none))
   }
-  lims[is.na(lims)] <- c(-Inf, Inf)[is.na(lims)]
-  rng <- sort(lims)
   tv <- as.numeric(v)
   if (!is.null(tr)) {
     tv <- suppressWarnings(tr$transform(tv))
   }
   # a value past a limit by floating-point roundoff (a bin centre computed
-  # from the limits) is on it
-  fin <- rng[is.finite(rng)]
-  tol <- 1e-9 * max(if (length(fin) == 2L) diff(fin) else abs(fin), 1)
+  # from the limits) is on it: within 1e-9 of the limits' range, an open end
+  # filled from the values as the training fills it (`.fill_limits()`)
+  filled <- lims
+  if (anyNA(filled)) {
+    fin <- tv[is.finite(tv)]
+    filled[is.na(filled)] <- if (length(fin)) range(fin)[is.na(filled)] else NA
+  }
+  span <- abs(diff(filled))
+  tol <- if (is.finite(span)) 1e-9 * span else 0
+  lims[is.na(lims)] <- c(-Inf, Inf)[is.na(lims)]
+  rng <- sort(lims)
   out <- is.finite(tv) & (tv < rng[1] - tol | tv > rng[2] + tol)
   if (!any(out)) {
     return(list(out = out, shown = none, gone = none))
