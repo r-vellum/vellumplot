@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Layout corpus (R-15): render every documented scene to SVG plus a
+# Layout corpus: render every documented scene to SVG plus a
 # viewport-name tree, and diff two such renders.
 #
 #   Rscript tools/layout-corpus.R render OUT [--lib DIR] [--src DIR]
@@ -311,7 +311,7 @@ snap_one <- function(obj, scene) {
       warns[[length(warns) + 1L]] <<- conditionMessage(w)
       invokeRestart("muffleWarning")
     },
-    # messages and informs too (the per-panel legends collected, VP-59), so
+    # messages and informs too (the per-panel legends collected), so
     # a render that changes them shows in the diff
     message = function(m) {
       msgs[[length(msgs) + 1L]] <<- sub("\n$", "", conditionMessage(m))

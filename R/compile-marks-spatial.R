@@ -6,7 +6,7 @@ NULL
 # A tile's size along axis `aes` ("x": width, "y": height) in native units, one
 # per row: a mapped or constant `width` / `height` (data units, as in ggplot2's
 # geom_tile()), else the resolution of the native positions `vp`, so tiles
-# abut. Shared by `.emit_tile()` and the extent training (VP-99).
+# abut. Shared by `.emit_tile()` and the extent training.
 .tile_size <- function(L, aes, vp, n) {
   nm <- if (identical(aes, "x")) "width" else "height"
   rep_len(L$values[[nm]] %||% L$params[[nm]] %||% .resolution(vp), n)
@@ -15,7 +15,7 @@ NULL
 # A tile's native centres and sizes along axis `aes` ("x" or "y"), one per row,
 # for the position map `map`. A 2-D bin cell (`mark_bin2d()`) spans its edges
 # (`xmin`/`xmax`, `ymin`/`ymax`): binned in the axis transform's space and
-# mapped back (VP-224), so on a log axis the cells abut and are regular there.
+# mapped back, so on a log axis the cells abut and are regular there.
 # Any other tile is its centre +/- half `.tile_size()`.
 .tile_native <- function(L, aes, map, n) {
   lo <- L$values[[paste0(aes, "min")]]
@@ -718,7 +718,7 @@ NULL
       xa <- ya <- sa <- ra <- list()
       k <- 0L
       for (i in idx) {
-        # a point feature with a missing size is not drawn (VR-38)
+        # a point feature with a missing size is not drawn
         if (!is.finite(size[i])) {
           next
         }

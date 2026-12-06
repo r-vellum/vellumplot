@@ -71,7 +71,7 @@ NULL
 
 # Record how a pattern was built: the constructor (`type`) and its arguments,
 # as the attribute `vellumplot_pattern`. The spec serializer writes this recipe
-# and rebuilds the pattern from it (`.pattern_to_ir()`, VP-261); the drawn tile
+# and rebuilds the pattern from it (`.pattern_to_ir()`); the drawn tile
 # does not read it.
 .with_recipe <- function(pat, type, ...) {
   attr(pat, "vellumplot_pattern") <- c(list(type = type), list(...))

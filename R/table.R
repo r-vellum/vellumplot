@@ -192,7 +192,7 @@ vtable <- function(
 }
 
 # The mm width a text column needs: its widest cell, and its header measured in
-# the bold face it draws in (VP-141), plus the cell padding either side. A table
+# the bold face it draws in, plus the cell padding either side. A table
 # without a header row keeps measuring the (undrawn) name in the cells' face,
 # as it always has.
 .vtable_col_w <- function(header, cells, fontsize, font, bold_header, pad_mm) {
@@ -244,10 +244,10 @@ vtable <- function(
 
 # The font a table's cells draw in, and the column widths it needs: the
 # default theme's base text font (the brand's under `options(vellumplot.brand)`),
-# resolved when the table is drawn, as an unthemed plot's theme is (VP-133).
+# resolved when the table is drawn, as an unthemed plot's theme is.
 # `vtable()` lays the text columns out in the default family; with a theme
 # font they are re-measured in it and the page widens or narrows by the
-# difference (VP-135). No theme font: the table as laid out.
+# difference. No theme font: the table as laid out.
 .vtable_font <- function(vt) {
   font <- .text_font_of(.theme_auto())
   if (is.null(font)) {
@@ -286,8 +286,7 @@ vtable <- function(
   ok <- FALSE
   on.exit(.overrun_flush(ctx$overrun, ok), add = TRUE)
   # Each sparkline is drawn as its own cell ("cell-<k>", numbered in row-major
-  # order), so its panel, axis and frame viewports are unique across the table
-  # (VP-220); before, every sparkline was a "panel-1-1".
+  # order), so its panel, axis and frame viewports are unique across the table.
   root <- .scope_root()
   k <- 0L
   scene <- vellum::vl_scene(
@@ -357,7 +356,7 @@ vtable <- function(
           )
         )
         k <- k + 1L
-        # planned on that box, as an inset is (R-19)
+        # planned on that box, as an inset is
         scene <- .draw_plot(
           scene,
           d$cells[[r]],
@@ -384,7 +383,7 @@ vtable <- function(
   }
   scene <- vellum::pop(scene)
   attr(scene, "vellumplot_provenance") <- .provenance_snapshot(ctx)
-  # each sparkline's trained-scale summary, for the grammar lint rules (VP-254)
+  # each sparkline's trained-scale summary, for the grammar lint rules
   attr(scene, "vellumplot_lint_cells") <- .lint_cells(ctx)
   ok <- TRUE
   scene

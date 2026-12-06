@@ -111,7 +111,7 @@ column's class (\code{Date}, \code{POSIXct}, or double);
 \item \code{\link[=transition_reveal]{transition_reveal()}}: \code{frame_along}, the \code{along} value revealed so far.
 }
 
-A \code{\link[=mark_text]{mark_text()}} label can use the same variables (VP-93): \code{mark_text(data = data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}", size = 60)} draws the year large behind a gapminder bubble chart, counting
+A \code{\link[=mark_text]{mark_text()}} label can use the same variables: \code{mark_text(data = data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}", size = 60)} draws the year large behind a gapminder bubble chart, counting
 on every frame. A constant label or a column of labels may contain \code{{...}};
 the label is placed (and moves) as the mark it belongs to, and only its
 string changes per frame. Repelled and rich-text labels are not templated.

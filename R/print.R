@@ -5,7 +5,7 @@ NULL
 .channel_label <- function(ch) .pronoun_label(rlang::quo_get_expr(ch@expr))
 
 # A mapping's label, without a leading `.data$` / `.env$` pronoun: `.env$ink`
-# (an R value mapped on purpose, VP-126) titles its legend "ink".
+# (an R value mapped on purpose) titles its legend "ink".
 .pronoun_label <- function(e) {
   if (
     is.call(e) &&
@@ -204,7 +204,7 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 # `fig-width` also caps the figure at that width (CSS `max-width`, 96 px per
 # inch), so it still shrinks to a narrower column but a small figure is not
 # stretched to fill it. A chunk's `out-width` becomes the figure's CSS width.
-# A plot given a size keeps it and fills the column as before (VP-165).
+# A plot given a size keeps it and still fills the column.
 .knit_svg <- function(x) {
   fs <- .knit_fig_size()
   free <- .size_defaults(x)

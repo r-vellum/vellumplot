@@ -69,8 +69,8 @@ NULL
         p <- sort(unique(pretty(v, n = n)))
         # Keep the cuts that *bracket* the data: the largest cut <= min and the
         # smallest cut >= max, plus everything between. Trimming to strictly
-        # inside the range (the old behaviour) dropped the outer cuts and left
-        # values below the first / above the last cut unclassified.
+        # inside the range would drop the outer cuts and leave values below
+        # the first / above the last cut unclassified.
         lo <- which(p <= min(v))
         hi <- which(p >= max(v))
         i0 <- if (length(lo)) max(lo) else 1L
@@ -255,7 +255,7 @@ NULL
 
 # The labels of a binned colour / size scale with boundaries `brks`, for its
 # trainer: `labels` keys the classes (one per class), `shown_labels` is what
-# the class legend shows (blank when `labels = NULL` hides them, VP-229),
+# the class legend shows (blank when `labels = NULL` hides them),
 # `bin_labels` the boundary labels of the stepped-bar and bins legends (NULL:
 # the legend formats the boundaries), `bin_shown` which boundaries carry a
 # label (`.binned_label_ends()`), and `show_limits` the scale's own
@@ -292,7 +292,7 @@ NULL
 # ggplot2's binning (`style = "extended"`) the outer boundaries are the
 # limits: the user's `limits`, the data range around explicit `breaks`, or
 # the rounded bin edges around computed ones. As in ggplot2 they are not
-# labelled unless `show.limits = TRUE` (VP-232); a limit that is itself a
+# labelled unless `show.limits = TRUE`; a limit that is itself a
 # break (one of the user's, or a computed one landing on a user limit, as
 # `limits = c(0, 400)` gives) keeps its label. The classic styles (quantile, jenks,
 # ...) label every boundary: theirs are the classification's own.
@@ -332,7 +332,7 @@ NULL
 # stepped-bar and bins legends; `NULL` when neither a function nor user
 # breaks formatted them, and the legend formats the boundaries itself). A
 # function returning plotmath (scales::label_math()) gives typeset boundary
-# labels, a list of rich labels (VP-231); its class labels read as text.
+# labels, a list of rich labels; its class labels read as text.
 .binned_labels <- function(
   labels,
   brks,
@@ -444,7 +444,7 @@ NULL
   } else {
     paste0("[", lo, ", ", hi, c(rep(")", k - 1L), "]"))
   }
-  # an unlabelled outer boundary (VP-232): the class is open on that side
+  # an unlabelled outer boundary: the class is open on that side
   if (k >= 2L && !ends[1]) {
     out[1] <- paste0(if (right) "\u2264 " else "< ", hi[1])
   }

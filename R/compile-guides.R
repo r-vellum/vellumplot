@@ -180,9 +180,9 @@ NULL
   # A secondary axis ticks the opposite edge as the primary ticks its own:
   # inward from the top (secondary x) and right (secondary y) edges, at its
   # breaks (placed at the primary's native positions, `.train_sec_axis()`),
-  # with the axis's tick element (VP-362, VP-308). Its labels sit beside
-  # the panel as the primary's do; a secondary axis whose labels the layout
-  # solve gave back keeps its ticks (VP-280).
+  # with the axis's tick element. Its labels sit beside the panel as the
+  # primary's do; a secondary axis whose labels the layout solve gave back
+  # keeps its ticks.
   if (!.is_blank(tx) && !is.null(x_sc$sec)) {
     b <- x_sc$sec$breaks[is.finite(x_sc$sec$breaks)]
     k <- length(b)
@@ -387,7 +387,7 @@ NULL
   if (!.is_blank(tel) && length(tbreaks)) {
     gp <- .el_gpar_text(tel, features = .TNUM)
     ang <- ctx$theta_map(tbreaks)
-    # (pulled in on a small panel, `.polar_rim()`, VP-288)
+    # (pulled in on a small panel, `.polar_rim()`)
     rl <- ctx$rlab %||% (ctx$rmax + 0.12)
     labs <- ctx$theta_sc$labels
     for (i in seq_along(ang)) {
@@ -410,7 +410,7 @@ NULL
     gp <- .el_gpar_text(rel, features = .TNUM)
     labs <- ctx$r_sc$labels
     # (on a small panel the labels up the spoke would pile up: those that
-    # collide thin by the overlap rule, VP-344)
+    # collide thin by the overlap rule)
     keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
     for (i in seq_along(rbreaks)) {
       if (!keep[i]) {
@@ -433,7 +433,7 @@ NULL
 }
 
 # Which radius labels (`labs` at `rbreaks`, element `el`) a polar panel
-# (`ctx`, `.polar_ctx()`) draws up its spoke (VP-344): on a panel of known
+# (`ctx`, `.polar_ctx()`) draws up its spoke: on a panel of known
 # size, those whose glyphs would overlap a kept neighbour thin by the
 # overlap rule (`.overlap_keep()`); all of them when the size is unknown.
 # As for a y axis (`.axis_keep()`), a label's room is its glyphs' height,
@@ -465,10 +465,10 @@ NULL
 # y-axis labels for `y_sc`, right-aligned in the gutter cell and aligned to the
 # gridlines (the gutter viewport shares the panel's y native scale).
 # One axis-label track. `axis` is "x"/"y"; `sec = TRUE` is the secondary
-# (opposite-gutter) variant. The four former .draw_{x,y}_axis[_sec] drawers were
-# byte-identical but for the small geometry table below (viewport name + scale,
-# the axis-line segment endpoints and its sketch seed, and the label anchor +
-# justification), so they are now thin wrappers over this.
+# (opposite-gutter) variant. The four .draw_{x,y}_axis[_sec] drawers differ
+# only in the small geometry table below (viewport name + scale, the axis-line
+# segment endpoints and its sketch seed, and the label anchor +
+# justification), so they are thin wrappers over this.
 # hjust/vjust (0..1) bucketed to a justification word, matching `.band_anchor`.
 .just_h <- function(h) {
   if (h < 0.25) {
@@ -516,20 +516,20 @@ NULL
 }
 
 # A wrapped tick label with each word wider than its wrap box broken across
-# lines (VP-174). The box is the tick's whole share of the panel, so a word
+# lines. The box is the tick's whole share of the panel, so a word
 # wider than it reaches into the neighbouring tick's label, and the word wrap
 # alone cannot help: it gives a long word a line of its own but never breaks
 # it. Such a word is broken at a hyphen it already has, else between letters
 # with a hyphen added, into pieces that each fit the box less a small gutter
 # (`.HYPHEN_GUTTER_MM`, so neighbouring labels don't touch), at least
 # `.HYPHEN_MIN` letters a piece and at most `.HYPHEN_MAX_LINES` pieces. A word
-# that cannot be broken within those limits is left whole, as before: a
+# that cannot be broken within those limits is left whole: a
 # column too narrow for it would otherwise get a tower of fragments. Only
 # words of Latin, Greek or Cyrillic letters (and hyphens) are broken -- never
 # a number, a code, or a script that is not hyphenated this way (CJK, Arabic,
 # Hebrew). A combining accent stays with its letter, so a decomposed accent
 # reads as the composed one. A label with no overlong word is returned
-# unchanged, so a label that fits draws exactly as before. The result is
+# unchanged. The result is
 # cached per label, width and font for the compile (in its context,
 # `.ctx_hyphen_cache()`), since the layout measures each label several times.
 .HYPHEN_MIN <- 5L
@@ -654,8 +654,8 @@ NULL
 
 # The `text_grob` for one tick label. When `wrap_mm` (the mm width a single tick
 # gets) is finite and the label is unrotated, the text wraps to that width and
-# its lines centre under the tick; otherwise it is an ordinary single line drawn
-# exactly where the old code placed it. Shared by the draw and the row/gutter
+# its lines centre under the tick; otherwise it is an ordinary single line
+# anchored at `x`, `y` by `just`. Shared by the draw and the row/gutter
 # height measurement (`.track_h_axis`) so the reserved track always matches.
 .axis_text_grob <- function(
   label,
@@ -687,11 +687,11 @@ NULL
 
 # One axis's tick labels and line, in viewport "axis-y-<row>" / "axis-x-<col>"
 # (secondary: "axis-y2-<row>" / "axis-x2-<col>"; `row` / `col` are layout
-# tracks), scoped by the plot's `scope` (`.scope_name()`, VP-204).
+# tracks), scoped by the plot's `scope` (`.scope_name()`).
 # `free = TRUE` -- a free facet scale, drawn per panel -- names it by both
 # tracks, "axis-y-<row>-<col>" / "axis-x-<row>-<col>", since the panels of
 # one layout row (column) each draw their own y (x) axis there and would
-# otherwise share a name (VP-221).
+# otherwise share a name.
 .draw_axis <- function(
   scene,
   row,
@@ -708,8 +708,7 @@ NULL
 ) {
   # A secondary axis keeps the plain guide; the primary one honours its
   # `guide_axis()` (angle, dodging, overlap, cap) or `guide_none()`.
-  # (a secondary axis whose labels the layout solve gave back draws none,
-  # VP-280)
+  # (a secondary axis whose labels the layout solve gave back draws none)
   guide <- if (sec && isTRUE(sc$labels_gone)) {
     list(kind = "none")
   } else if (sec) {
@@ -814,7 +813,7 @@ NULL
       .axis_text_just(geom, .el_unjust(el), rot)
     }
     nd <- guide$n.dodge %||% 1L
-    # Wrapped x labels (VP-176): the row grows to the tallest wrapped label,
+    # Wrapped x labels: the row grows to the tallest wrapped label,
     # so an anchor at an npc fraction of it would sit further from the panel
     # the taller the row, and push the labels' last lines into the axis title.
     # They hang instead from the anchor the unwrapped labels would have,
@@ -847,7 +846,7 @@ NULL
       # the single-row gutter the default anchor fraction is relative to
       base_mm <- ext + tick + .PAD_MM
     }
-    # Rotated x labels (VP-281): the row is as tall as the tallest rotated
+    # Rotated x labels: the row is as tall as the tallest rotated
     # label, so an anchor at an npc fraction of it would sit further from
     # the ticks the longer the labels, and push them into the axis title.
     # Each sits instead in the band an unrotated label would start at,
@@ -867,7 +866,7 @@ NULL
       line_mm <- max(vapply(boxes, `[[`, numeric(1), "h"))
       base_mm <- line_mm + rt[["axis.ticks.length"]] + .PAD_MM
     }
-    # Rotated y labels (VP-338), the same across the column: each sits in
+    # Rotated y labels, the same across the column: each sits in
     # the band an unrotated label would end at, placed by where its anchor
     # is in its rotated box (`.rot_label_reach()`), so its near side meets
     # the ticks rather than an npc fraction of a column as wide as the
@@ -971,7 +970,7 @@ NULL
   }
 }
 
-# Where a tick label's anchor sits in its box once rotated (VP-281): the box
+# Where a tick label's anchor sits in its box once rotated: the box
 # `b` (`.tick_label_box()`: its unrotated width `w` and height `h`, mm)
 # turned by `rot` degrees about the anchor its justification `just` names.
 # Returns how far the rotated box reaches above the anchor (`top`) and below
@@ -987,7 +986,7 @@ NULL
 }
 
 # How far a tick label's box reaches left (`left`) and right (`right`) of
-# its anchor once rotated (VP-338), and its width `w` (their sum): the
+# its anchor once rotated, and its width `w` (their sum): the
 # across-the-column twin of `.rot_label_drop()` for a y axis.
 .rot_label_reach <- function(b, rot, just) {
   hj <- .just_frac(just[1])
@@ -1001,8 +1000,8 @@ NULL
 
 # The axis line's endpoints (npc, or native along the axis when capped at the
 # outermost breaks by `guide_axis(cap =)`). With `minor` ticks drawn the cap
-# reaches the outermost tick, major or minor, as ggplot2's does: before, the
-# line stopped at the end break and a minor tick hung past it (VP-158).
+# reaches the outermost tick, major or minor, as ggplot2's does: a line that
+# stopped at the end break would leave a minor tick hanging past it.
 .axis_line_seg <- function(seg, sc, cap, is_y, minor = FALSE) {
   u <- lapply(seg, vellum::vl_unit, units = "npc")
   b <- sc$breaks[is.finite(sc$breaks)]
@@ -1104,7 +1103,7 @@ NULL
   name = sprintf("strip-%d-%d", row, col),
   wrap_mm = NA_real_
 ) {
-  # Scoped by composition cell and inset like the panels (VP-204).
+  # Scoped by composition cell and inset like the panels.
   name <- .scope_name(.plot_scope(), name)
   scene <- vellum::push(
     scene,
@@ -1125,14 +1124,14 @@ NULL
   }
   st <- rt[["strip.text"]]
   if (!.is_blank(st)) {
-    # The text is clipped to the strip (VP-134), as ggplot2 clips its strips
+    # The text is clipped to the strip, as ggplot2 clips its strips
     # by default (`strip.clip = "inherit"`): a label longer than its panel is
     # cut at the strip's edge instead of running into the next panel or off
     # the page. A plain label wider than its strip wraps to `wrap_mm` instead
-    # (VP-177), onto lines the strip track reserves; `label_wrap_gen()` wraps
+    # onto lines the strip track reserves; `label_wrap_gen()` wraps
     # by character count. The background stays unclipped, so a hand-drawn
     # strip keeps its whole outline. `theme(strip.clip = "off")` lets the text
-    # overflow (VP-143).
+    # overflow.
     clip <- !identical(rt[["strip.clip"]], "off")
     if (clip) {
       scene <- vellum::push(scene, vellum::vl_viewport(clip = TRUE))
@@ -1155,8 +1154,8 @@ NULL
 # A plain label wider than `wrap_mm` (the strip's width less its padding, NA
 # for no wrapping; only for unrotated strips) wraps to that width instead,
 # its overlong words hyphenated as tick labels are (`.hyphenate_label()`, in
-# the strip element `el`'s font), and its lines centred (VP-177). A label that
-# fits draws as before.
+# the strip element `el`'s font), and its lines centred. A label that fits
+# draws on one line.
 .strip_text_grob <- function(label, rot, gp, el = NULL, wrap_mm = NA_real_) {
   if (.strip_wraps(label, rot, gp, wrap_mm)) {
     label <- .hyphenate_label(label, el, wrap_mm)
@@ -1229,7 +1228,7 @@ NULL
     vellum::vl_viewport(row = row, col = col, colspan = span, name = vp_name)
   }
   scene <- vellum::push(scene, vp)
-  # (`wrap_mm`: a y title wrapped to the panels' height, VP-286)
+  # (`wrap_mm`: a y title wrapped to the panels' height)
   scene <- vellum::draw(scene, .axis_title_grob(name, el, rot, wrap_mm))
   vellum::pop(scene)
 }
@@ -1283,7 +1282,7 @@ NULL
 # Secondary y-axis: mirror of `.draw_y_axis` on the RIGHT gutter. The axis line
 # sits on the panel-adjacent (left) edge and labels are left-justified.
 # `scope` scopes its viewport name as the primary axis's (an aligned
-# composition cell's, VP-199).
+# composition cell's).
 .draw_y_axis_sec <- function(
   scene,
   row,
@@ -1310,7 +1309,7 @@ NULL
 
 # Secondary x-axis: mirror of `.draw_x_axis` on the TOP gutter. The axis line
 # sits on the panel-adjacent (bottom) edge and labels are bottom-justified.
-# Long labels wrap to `wrap_mm` as the primary axis's do (VP-188).
+# Long labels wrap to `wrap_mm` as the primary axis's do.
 .draw_x_axis_sec <- function(
   scene,
   row,
@@ -1403,8 +1402,8 @@ NULL
 # The `text_grob` for a title/subtitle/caption/tag band. When `band_w` (the mm
 # width the band spans) is finite and the band is unrotated, the text wraps to
 # that width and its lines are aligned by the element's hjust (`align=`); a label
-# that fits on one line is drawn exactly where the old point-anchored code put it
-# (the box is anchored the same way, so a single line lands on the same edge).
+# that fits on one line lands where a point-anchored label would (the box is
+# anchored the same way, so a single line lands on the same edge).
 # With `band_w` unset (the composition path, which does not know its page width
 # here) it is an ordinary single-line label. Shared by the layout height
 # measurement and the draw so the reserved height always matches the drawn text.
@@ -1423,7 +1422,7 @@ NULL
   wrap <- is.finite(band_w) && band_w > 0 && isTRUE(rot == 0)
   if (!isTRUE(rot == 0)) {
     # A rotated band turns about its centre, which sits half the rotated
-    # width in from the band's edge (VP-137): rotating about a left / right
+    # width in from the band's edge: rotating about a left / right
     # anchor would swing half the text out of the track that measures it.
     g <- vellum::text_grob(text, rot = rot, gp = .el_gpar_text(el))
     half <- vellum::vl_convert(vellum::grobwidth(g), "mm") / 2
@@ -1437,7 +1436,7 @@ NULL
       key = key
     ))
   }
-  # (rich titles, CJK and words longer than the band break too, VP-342)
+  # (rich titles, CJK and words longer than the band break too)
   if (wrap) {
     # (left or right, the text starts 1% in from its edge, `.band_anchor()`)
     text <- .prewrap_label(text, el, band_w * if (a$x == 0.5) 1 else 0.99)
@@ -1468,7 +1467,7 @@ NULL
   if (.is_blank(el)) {
     return(scene)
   }
-  # In an animation keyframe whose labels carry frame variables (VP-82), key
+  # In an animation keyframe whose labels carry frame variables, key
   # the band's text ("vp:title") and record how it was drawn, so the render can
   # shape every frame's string the same way and swap it in per frame.
   key <- NULL
@@ -1759,7 +1758,7 @@ NULL
 # `labels` (NA rows padded with neutral values). A member that does not set a
 # style leaves it NULL. The fill scale fills and the colour scale strokes; a
 # lone colour member does both, unless its filled mark's constant other half
-# (`key_style`, VP-46) supplies the outline or the fill. `outlined` / `filled`
+# (`key_style`) supplies the outline or the fill. `outlined` / `filled`
 # say the stroke / fill is its own colour. `glyph` picks the key drawing: a
 # point, a line, both, a swatch under a line, or the colour scales' own swatch
 # when nothing asks for a point or a line.
@@ -1866,8 +1865,8 @@ NULL
     is.null(style$cols) && !is.null(ks$col)
   filled <- !is.null(style$fills) || !is.null(ks$fill)
   # with no colour member, a point key takes the layer's constant colour, else
-  # the points' default (black, as drawn and as ggplot2 keys it, VP-109), and a
-  # line key its layer's ink (VP-114)
+  # the points' default (black, as drawn and as ggplot2 keys it), and a line
+  # key its layer's ink
   fills <- style$fills %||%
     (if (!is.null(ks$fill)) rep_len(ks$fill, k)) %||%
     style$cols %||%
@@ -1900,7 +1899,7 @@ NULL
     linewidths = style$linewidths,
     glyph = glyph,
     key_alpha = ka,
-    # open / bordered point shapes (VP-103): the layer's shape and paints, the
+    # open / bordered point shapes: the layer's shape and paints, the
     # fill scale's colours and whether a colour scale strokes the keys
     key_point = kp,
     by_fill = style$fills,
@@ -1921,7 +1920,7 @@ NULL
 # Millimetre text metrics at a given point size (device-space, resize-stable),
 # in the font of the resolved text element `el` (family, face, weight, cex; NULL
 # = the default family, plain) -- the legend's `legend.text` / `legend.title`
-# (VP-132), so a wide or heavy theme font reserves the room it draws at.
+# so a wide or heavy theme font reserves the room it draws at.
 .mm_th <- function(fs, el = NULL) .el_strheight("Ag", el, fs)
 .mm_tw <- function(s, fs, el = NULL) {
   # Rich (md() / tex()) labels, alone or in a list, measure as they draw.
@@ -1943,8 +1942,8 @@ NULL
   max(.el_strwidth(s, el, fs))
 }
 
-# Resolved legend geometry (all mm, except the two font sizes). Phase 3 lets the
-# theme override the key size / spacings; the defaults live in `.SETTINGS_DEFAULTS`.
+# Resolved legend geometry (all mm, except the two font sizes). The theme can
+# override the key size / spacings; the defaults live in `.SETTINGS_DEFAULTS`.
 .legend_metrics <- function(rt) {
   list(
     text_fs = rt[["legend.text"]]@size,
@@ -1969,7 +1968,7 @@ NULL
 }
 
 # The label of a legend's NA key: "NA", or blank when the scale hides its
-# labels (`labels = NULL`, VP-229), as ggplot2 does.
+# labels (`labels = NULL`), as ggplot2 does.
 .na_label <- function(sc) {
   if (.all_blank_labels(sc$legend_labels %||% sc$labels)) "" else "NA"
 }
@@ -2061,10 +2060,10 @@ NULL
 # function, or user breaks formatted exactly) win.
 .steps_break_labels <- function(sc) {
   b <- as.numeric(sc$breaks)
-  # Boundaries formatted by the scale's labelling function (VP-216).
+  # Boundaries formatted by the scale's labelling function.
   if (length(sc$bin_labels) == length(b) && length(b)) {
     bl <- sc$bin_labels
-    # typeset boundary labels (plotmath, VP-231) stay a list of rich labels
+    # typeset boundary labels (plotmath) stay a list of rich labels
     return(if (.is_rich_list(bl)) .as_rich_list(bl) else as.character(bl))
   }
   fmt <- function(digits) {
@@ -2088,7 +2087,7 @@ NULL
 
 # The boundary labels of a stepped colour bar in drawing order (flipped for a
 # reversed bar), with `shown`, which of them are drawn: an outer boundary the
-# scale or guide leaves unlabelled (`show.limits`, VP-232) is not.
+# scale or guide leaves unlabelled (`show.limits`) is not.
 .steps_labels <- function(sc, revb = isTRUE(sc$reverse_bar)) {
   brk <- if (revb) rev(sc$breaks) else sc$breaks
   bl <- if (revb) rev(sc$bin_labels) else sc$bin_labels
@@ -2114,7 +2113,7 @@ NULL
 # The geometry (mm) of a horizontal stepped colour bar: its boundary labels
 # (`labs`) and which are drawn (`show`), the bar length `len`, and the
 # overhangs `over_l` / `over_r` past the bar ends. Each label is centred on its
-# boundary, the end ones on the bar ends, as on the vertical bar (VP-227). The
+# boundary, the end ones on the bar ends, as on the vertical bar. The
 # bar is long enough that no two drawn labels touch; a fixed `barwidth` too
 # short for them thins them instead, keeping the ends first.
 .steps_h_geom <- function(g, m) {
@@ -2332,15 +2331,15 @@ NULL
 }
 
 # --- key glyphs -------------------------------------------------------------
-# A single key glyph, drawn centred in the current (cell) viewport. Phase 2
-# swaps the discrete-colour swatch for a mark-matched glyph via `sc$key_glyph`.
+# A single key glyph, drawn centred in the current (cell) viewport.
+# `sc$key_glyph` swaps the discrete-colour swatch for a mark-matched glyph.
 
 # `sketch` is the plot-wide hand-drawn spec (from theme_sketch()), or NULL: it
 # makes the legend keys match a hand-drawn plot. A per-key seed bump keeps
 # stacked keys from sharing an identical wobble.
 # The key for an NA row of a size/shape guide: a neutral grey circle (mirrors the
 # grey NA swatch a colour guide draws), signalling "missing" without a value.
-# The greys follow the theme's ink / paper (VP-61).
+# The greys follow the theme's ink / paper.
 .na_key_grob <- function(m, sketch = NULL) {
   vellum::points_grob(
     vellum::vl_unit(0.5, "npc"),
@@ -2359,7 +2358,7 @@ NULL
 # SVG (a `d` path or `.svg` file), otherwise the usual `points_grob()` marker.
 # `size_mm` is the marker size for the built-in case (the icon uses a slightly
 # larger longer-side so it reads at legend scale). A ggplot2 shape code or an
-# open / bordered shape (VP-103) draws as the plot does: an open one is its
+# open / bordered shape draws as the plot does: an open one is its
 # outline in `col`, a bordered one fills with `bfill` (none when NA).
 .shape_key_grob <- function(
   shape,
@@ -2395,8 +2394,8 @@ NULL
 
 # The radius (mm) a point key is drawn at, before its shape's size factor: the
 # point layer's constant `size` (`kp$size`, `.key_point_for_aes()`), as ggplot2
-# keys a layer at its point size (VP-113), but no smaller than the theme's
-# `legend.key.point.min` (`m$key_point_min`, VP-118) so a plot of tiny points
+# keys a layer at its point size, but no smaller than the theme's
+# `legend.key.point.min` (`m$key_point_min`) so a plot of tiny points
 # keeps readable keys, and capped at half the key side so a large point keeps
 # to its key; half the key side when the layer sets none, and for an SVG icon
 # `shape`, whose `size` scales an icon many times a point's size
@@ -2415,7 +2414,7 @@ NULL
 
 # The colour a line / alpha key draws in: its layer's constant colour, else the
 # default the layer's marks are drawn in, through the theme (`ki`,
-# `.key_ink_for_aes()`, VP-114); `fallback` (with `role`) when the layer draws
+# `.key_ink_for_aes()`); `fallback` (with `role`) when the layer draws
 # neither points nor lines.
 .key_ink <- function(ki, fallback, role = "colour") {
   if (is.null(ki)) {
@@ -2425,7 +2424,7 @@ NULL
 }
 
 # A point key's marker, centred in the key cell: one `points_grob()`, or a
-# composite marker's grobs as a list (`.marker_grobs()`, VP-115).
+# composite marker's grobs as a list (`.marker_grobs()`).
 .key_marker_grob <- function(size_mm, marker, sketch, gp) {
   parts <- .marker_grobs(
     vellum::vl_unit(0.5, "npc"),
@@ -2446,7 +2445,7 @@ NULL
   # swatch only. Read each named entry with `%||%` so an absent one keeps the
   # data-driven default. `colour` was canonicalised to `color` in guide_legend().
   ov <- sc$override_aes %||% list()
-  # the layer's constant opacity (`.key_alpha_for_aes()`, VP-70) for the point
+  # the layer's constant opacity (`.key_alpha_for_aes()`) for the point
   # and line keys of a size / shape / line-width / line-type legend
   ka <- ov$alpha %||% sc$key_alpha$alpha
   switch(
@@ -2648,8 +2647,8 @@ NULL
 # `ka` (`.key_alpha_for_aes()`) is the layer opacity: `alpha` for the whole
 # key (point, line, square or outlined box), `fill_alpha` for a square's fill
 # alone (the outline stays opaque, so the key is a fill and an outline).
-# `kp` (`.key_point_for_aes()`) is a point layer's open or bordered shape
-# (VP-103): the point key then draws that shape, its outline in the key colour
+# `kp` (`.key_point_for_aes()`) is a point layer's open or bordered shape:
+# the point key then draws that shape, its outline in the key colour
 # (an open shape) or the key colour inside the layer's outline (a bordered
 # shape keyed by `fill`).
 .colour_key_grob <- function(
@@ -2753,7 +2752,7 @@ NULL
 # A square key `size` mm wide, filled with `fill` and outlined in `col` (`lwd`
 # wide). One rect when the fill and the outline share an opacity; otherwise a
 # fill-only rect under an outline-only one, so a see-through fill (a density's
-# default `fill_alpha`) keeps an opaque outline, as the mark draws it (VP-67).
+# default `fill_alpha`) keeps an opaque outline, as the mark draws it.
 .swatch_key_grob <- function(
   size,
   fill,
@@ -2811,9 +2810,8 @@ NULL
 # Is `spec` interactive: does any layer declare a `data_id`/`tooltip`/... arg
 # or a `condition()`, or the plot a selection, filter or scale bind (all of
 # which key its marks)? When TRUE, discrete legend swatches are tagged so a
-# host can drive series highlight/select from the legend. Before, a plot with
-# only `select_point()` keyed its marks but not its swatches, so a legend
-# click did nothing (VP-193).
+# host can drive series highlight/select from the legend: a plot with only
+# `select_point()` keys its swatches too, so a legend click acts on it.
 .spec_interactive <- function(spec) {
   length(spec@selections) > 0L ||
     length(spec@filters) > 0L ||
@@ -2831,7 +2829,7 @@ NULL
     g$kind,
     # a fill legend beside a separate colour legend keys "fill:<level>"
     color_discrete = ,
-    # a stepped bar's segments are a binned scale's classes (VP-255)
+    # a stepped bar's segments are a binned scale's classes
     color_steps = ,
     color_bivariate = g$sc$series_aes %||% "color",
     shape = "shape",
@@ -2854,7 +2852,7 @@ NULL
 # so a static plot's legend is unchanged.
 # The key names the series, not the legend, so two legends of one series (each
 # composition cell keeping its own, or two nested compositions each collecting
-# one) share their swatch keys. That is deliberate (VP-184): vellumwidget
+# one) share their swatch keys. That is deliberate: vellumwidget
 # drives a swatch by its `legend_for` series across the whole figure, styles
 # every node carrying the key, and keeps swatch keys out of selections, so a
 # per-legend key would change nothing a host does but break the "legend:"
@@ -2923,7 +2921,7 @@ NULL
   key_d <- .guide_key_d(g, m)
   pitch <- max(key_d, m$text_h) + m$row_gap
   key_w <- m$pad + key_d + m$lab_gap
-  # keys split into columns (`.legend_fit_v()`, VP-278): a key and a label
+  # keys split into columns (`.legend_fit_v()`): a key and a label
   # track per column, the columns `legend.spacing` apart
   kg <- .key_grid(k, g)
   widths <- if (kg$nc == 1L) {
@@ -3025,7 +3023,7 @@ NULL
   scene <- vellum::push(scene, vellum::vl_viewport(row = row_bar, col = 1))
   # guide_colourbar() tunables: bar thickness, whether/what-colour the break ticks
   # are, and which side the labels sit. `%||% <default>` so a bar with no explicit
-  # guide_colourbar() renders exactly as before.
+  # guide_colourbar() takes the defaults.
   bw <- cl$bar_width %||% m$bar_w
   ticks_on <- cl$bar_ticks %||% TRUE
   tick_col <- cl$bar_ticks_colour %||% "white"
@@ -3382,7 +3380,7 @@ NULL
     scene <- .draw_guide_title(scene, g$sc$name, rt)
     scene <- vellum::pop(scene)
   }
-  # keys split into rows (`.legend_fit_h()`, VP-278): aligned key columns
+  # keys split into rows (`.legend_fit_h()`): aligned key columns
   kg <- .key_grid(k, g, horizontal = TRUE)
   if (kg$nr > 1L) {
     cellw <- .key_cell_cols(g, m)
@@ -3566,7 +3564,7 @@ NULL
 # A horizontal stepped colour bar (guide_coloursteps() under a top/bottom legend):
 # N equal segments left-to-right, the N+1 boundaries labelled below, each label
 # centred on its boundary (the end ones on the bar ends, overhanging them as
-# `.steps_h_geom()` measured; VP-227).
+# `.steps_h_geom()` measured).
 .draw_guide_steps_h <- function(scene, g, m, rt, txt, th) {
   cl <- g$sc
   revb <- isTRUE(cl$reverse_bar)
@@ -3705,8 +3703,8 @@ NULL
 
 # Justify a legend block of `size_mm` along one axis ("x" / "y") of the current
 # cell: `just` 0 is the left / bottom edge, 1 the right / top, 0.5 (the
-# default, and what every legend area uses) centred -- which pushes nothing, so
-# a centred legend draws exactly as before. Otherwise a three-track grid (the
+# default, and what every legend area uses) centred -- which pushes nothing:
+# a centred legend draws in the cell itself. Otherwise a three-track grid (the
 # slack split `just : 1 - just` around the block) leaves the cursor in a cell
 # exactly `size_mm` long. Undo with `.pop_justified()`.
 .push_justified <- function(scene, size_mm, just, axis) {
@@ -3748,12 +3746,12 @@ NULL
 # the guides top-to-bottom in a mm-height block centred in the cell; a horizontal
 # (top/bottom) legend packs them left-to-right in a mm-width block centred in the
 # cell; guides wider together than `avail_w` (mm, the width the legend's box
-# has) wrap into rows (VP-283). Each guide is drawn to its own measured
+# has) wrap into rows. Each guide is drawn to its own measured
 # extent, so spacing is uniform and
 # resize-stable regardless of how many guides share the legend. The viewport
 # is `name`, scoped by the plot's composition cell or inset (`scope`, "cell-2"
-# -> "cell-2-legend"; VP-222); a figure-level legend passes its composition's
-# scope ("legend" at the top level, "comp-2-legend" nested, VP-244).
+# -> "cell-2-legend"); a figure-level legend passes its composition's
+# scope ("legend" at the top level, "comp-2-legend" nested).
 .draw_legends <- function(
   scene,
   cell,
@@ -3838,7 +3836,7 @@ NULL
       .pop_justified(scene, just)
     }
     # Guides that overrun the width the legend has wrap into rows, top to
-    # bottom, as `.legend_height()` measured them (VP-283).
+    # bottom, as `.legend_height()` measured them.
     guides <- .legend_fit_h(guides, m, avail_w - m$margin[2] - m$margin[4])
     rows <- .legend_rows(guides, m, avail_w - m$margin[2] - m$margin[4])
     if (length(rows) == 1L) {

@@ -18,8 +18,8 @@ NULL
 #' * `path`: the segments naming the plot, outermost first. Empty for a lone
 #'   plot and for the top-level composition.
 #' * `shared`: the condition tags two plots of the figure share
-#'   (`.comp_shared_cond_tags()`), which the plot prefixes with its unit
-#'   (VP-75). Built once by the root and inherited by every child.
+#'   (`.comp_shared_cond_tags()`), which the plot prefixes with its unit.
+#'   Built once by the root and inherited by every child.
 #' * a composition's scope also carries `plots` (one entry per
 #'   `comp@plots`: the scope of a cell, of a nested composition, or `NULL`
 #'   for a spacer) and `insets` (one per `comp@insets`), all worked out by
@@ -36,19 +36,19 @@ NULL
 #' * `inset-<j>`: an inset, under the first cell of the composition it
 #'   belongs to (`<j>` counts the insets scoped to that cell, in the order
 #'   the compositions are entered). The inset's wrapper viewport takes the
-#'   scope's own name, `cell-1-inset-1` (VP-246; before, a bare `inset-<k>`
-#'   repeated from cell to cell), and its plot names `cell-1-inset-1-panel-1-1`,
-#'   keys `cell-1:inset-1:p1-1:l1:3` (VP-182, VP-191).
+#'   scope's own name, `cell-1-inset-1` (unique across cells, where a bare
+#'   `inset-<k>` would repeat from cell to cell), and its plot names
+#'   `cell-1-inset-1-panel-1-1`, keys `cell-1:inset-1:p1-1:l1:3`.
 #' * `comp-<n>`: a nested composition, numbered depth first across the
 #'   figure (the top-level composition has no segment). It names only what
 #'   the composition draws itself, its collected legend: `comp-2-legend`
-#'   (VP-244; before, two nested compositions each collecting a legend both
-#'   drew a `legend`). Its cells keep their own figure-wide `cell-<k>` paths.
+#'   (so two nested compositions that each collect a legend do not both draw a
+#'   `legend`). Its cells keep their own figure-wide `cell-<k>` paths.
 #' * `mark-<m>`: a plot drawn as a mark (`annotate("grob", grob = <plot>)`),
 #'   under its host's scope, numbered in draw order within the host:
 #'   `mark-1-panel-1-1` in a lone plot, `cell-2-mark-1-panel-1-1` and keys
-#'   `cell-2:mark-1:l1:3` in a cell (VP-257; before, it repeated its host's
-#'   names, `plot`, `panel-1-1`, `legend`, and its keys were not scoped).
+#'   `cell-2:mark-1:l1:3` in a cell (rather than repeating its host's names,
+#'   `plot`, `panel-1-1`, `legend`, with unscoped keys).
 #'
 #' Viewport names join the path with `-` and put it in front of the plain
 #' name (`.scope_name()`); key prefixes and the panel `cell` meta join it
@@ -132,7 +132,7 @@ NULL
 # be numbered as it is entered, nested compositions numbered "comp-<n>" in
 # the same walk. `.composition_units()` reads the same walk, so the ids the
 # interaction model gives a cell or an inset are the ones its marks carry.
-# The condition tags two units share (VP-75) are stamped on every scope.
+# The condition tags two units share are stamped on every scope.
 .comp_scope <- function(comp) {
   st <- new.env(parent = emptyenv())
   st$cells <- 0L

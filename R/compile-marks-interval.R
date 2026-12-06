@@ -92,7 +92,7 @@ NULL
 }
 
 # An error bar's cap width (or a cross-bar's box width) in data units along
-# its category axis, as `mark_bar(width =)` is (VP-98, VP-104, VP-105): a
+# its category axis, as `mark_bar(width =)` is: a
 # mapped `width` (values, so a per-row width is honoured), else the constant,
 # else 90% of the band (`band`: the discrete band or the resolution) --
 # ggplot2's geom_errorbar() / geom_crossbar() default, the width of a default
@@ -105,13 +105,13 @@ NULL
 # Each error bar's (or cross-bar's) centre and width in native units along its
 # category axis, after any dodge, as `.position_native()` places and narrows
 # them: the error-bar twin of `.bar_geometry()`, for the axis extent training
-# (`.mark_extent_data()`, VP-104, VP-105).
+# (`.mark_extent_data()`).
 .errorbar_geometry <- function(L, xp, band, n) {
   w <- .errorbar_width(L, band, n)
   xc <- xp
   if (identical(L$position, "dodge")) {
     # with no dodge `width`, the groups share the element's own width, as
-    # ggplot2's `position_dodge()` does (VP-327)
+    # ggplot2's `position_dodge()` does
     d <- .dodge_offsets(
       xp,
       .group_key(L),
@@ -122,7 +122,7 @@ NULL
     xc <- xp + d$offset
     w <- w * d$share
   } else if (identical(L$position, "dodge2")) {
-    # one slot per row of the element's own width (VP-325)
+    # one slot per row of the element's own width
     d <- .dodge2_offsets(
       xp,
       .group_key(L),
@@ -145,7 +145,7 @@ NULL
   n <- L$n
   size <- rep_len(.aes_size(L, scales, 2.2), n)
   # A row with a missing size is left out whole, range and point, as in
-  # ggplot2; `.warn_missing_positions()` reports it (VR-38).
+  # ggplot2; `.warn_missing_positions()` reports it.
   sized <- is.finite(size)
   scene <- .emit_errorbar(scene, L, scales, caps = FALSE, keep = sized)
   xn <- rep_len(scales$x$map(L$values$x), n)
@@ -180,7 +180,7 @@ NULL
 }
 
 # An identity cross-bar: a box spanning ymin..ymax (`width` wide, in data
-# units, as an error bar's caps, VP-105) with a horizontal line at `y`.
+# units, as an error bar's caps) with a horizontal line at `y`.
 # ggplot2's geom_crossbar. A horizontal one (`.range_orient()`: an
 # `xmin`/`xmax` range and no `ymin`/`ymax`) spans xmin..xmax at each `y`, with
 # a vertical line at `x`, and dodges along y.
@@ -194,7 +194,7 @@ NULL
   ymax <- rep_len(scales[[va]]$map(L$values[[paste0(va, "max")]]), n)
   ymid <- rep_len(scales[[va]]$map(L$values[[va]]), n)
   # `fill` fills; a `color` given with it strokes the box and middle line
-  # (default "grey20"); a lone `color` still fills (VP-46)
+  # (default "grey20"); a lone `color` still fills
   fo <- .fill_and_outline(L, scales, "white", n)
   fill <- fo$fill
   col <- ifelse(is.na(fo$col), .geom_paint("grey20"), fo$col)

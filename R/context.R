@@ -7,9 +7,8 @@ NULL
 #' emitters and guide drawers, lives in a context object owned by the call
 #' that made it. Nothing outlives the call: a context is created at a compile
 #' entry point or a plot boundary and dropped when that call returns, error or
-#' not. (Before R-17 this was one package-global environment, `.mark_ctx`,
-#' saved and restored around nested draws; a nested draw that missed a field
-#' leaked it into its parent, VP-242.)
+#' not. (One package-global environment saved and restored around nested
+#' draws would leak any field a nested draw missed into its parent.)
 #'
 #' **The compile context** (`.compile_ctx()`, class `vellumplot_compile_ctx`)
 #' is created by each compile entry point: `.compile_plot()` (also once per
@@ -20,20 +19,20 @@ NULL
 #'
 #' * `provenance`: the provenance table and the grob counter (`entries`,
 #'   `seq`, R/provenance.R).
-#' * `text`: the text-metric memo (`memo`, VP-219) and the hyphenated-label
-#'   cache (`hyphen`, VP-174).
+#' * `text`: the text-metric memo (`memo`) and the hyphenated-label
+#'   cache (`hyphen`).
 #' * `lint`: each plot draw's trained-scale summary with its scope (`cells`)
 #'   and the key counts of each collected legend (`legends`), which a
 #'   composition or table leaves on its scene for the grammar lint rules
-#'   (`.lint_cells()`, VP-254).
-#' * `glyphs`: the node glyphs under repelled node labels (VP-129), read by
+#'   (`.lint_cells()`).
+#' * `glyphs`: the node glyphs under repelled node labels, read by
 #'   the repel pass after the compile (`.repel_scene()`).
 #' * `overrun`: the rows the draws dropped, collected into one warning
-#'   (`.ctx_overrun()`, VP-197), or NULL when each plot warns on its own.
+#'   (`.ctx_overrun()`), or NULL when each plot warns on its own.
 #' * `anim`: the animation context (`.anim_ctx()`), or NULL outside
 #'   `animate()`. It is shared by every keyframe compile of one `animate()`
-#'   call, which owns it: its frame-variable bands (VP-82), its group sizes
-#'   per state (VP-87), its templated labels (VP-93) and the keyframe being
+#'   call, which owns it: its frame-variable bands, its group sizes
+#'   per state, its templated labels and the keyframe being
 #'   compiled.
 #'
 #' **The plot context** (`.plot_ctx()`, class `vellumplot_plot_ctx`) belongs
@@ -63,7 +62,7 @@ NULL
 #'   (`anim_series`, `fx_seq`). It is set per layer by `.compile_marks()` and
 #'   keeps the last layer's values (with no `id`) until the plot ends. The
 #'   marginal layers drawn after the panels get a record of their own first
-#'   (`.draw_planned()`, VP-262): no keys, and a layer number past the panel
+#'   (`.draw_planned()`): no keys, and a layer number past the panel
 #'   layers for their sketch seed.
 #' * `mark_plots`: how many plots it has drawn as marks, which numbers their
 #'   scopes (`.emit_grob()`).
@@ -291,11 +290,11 @@ NULL
 # --- the animation context ---------------------------------------------------
 
 # The state one `animate()` call shares with its keyframe compiles (see
-# above): `identity` keys every mark by its data identity (VR-32);
-# `facet_datas` lays a faceted animation's panels out from the whole data
-# (VP-84); `bands` records how each frame-variable title band was drawn, by
-# slot (VP-82); `counts` and `labels` collect group sizes per state (VP-87)
-# and templated data labels (VP-93); `env` is where frame variables are
+# above): `identity` keys every mark by its data identity;
+# `facet_datas` lays a faceted animation's panels out from the whole data;
+# `bands` records how each frame-variable title band was drawn, by
+# slot; `counts` and `labels` collect group sizes per state
+# and templated data labels; `env` is where frame variables are
 # evaluated. The keyframe being compiled is set by `.ctx_anim_keyframe()`.
 .anim_ctx <- function(
   identity = FALSE,
@@ -377,7 +376,7 @@ NULL
 }
 
 # A copy of the bound context for building a plot's panels
-# (`.build_panels()`): the same compile, its font replaced by `font` (VP-135),
+# (`.build_panels()`): the same compile, its font replaced by `font`,
 # and its layout ready for the panel grid. Outside a plot, a bare one.
 .ctx_for_build <- function(now, font) {
   if (.is_plot_ctx(now)) {
@@ -399,8 +398,8 @@ NULL
 # per-element `filt` tags so a host scopes the hide to this view), the
 # position channels interval selections brush (`interval_aes`), and each
 # layer's condition tags (`cond_tags`, `.condition_tags()`: two layers
-# conditioning one aesthetic on one selection stay apart, VP-72, and so do
-# two composition cells, VP-75, by the scope's unit). For anything but a
+# conditioning one aesthetic on one selection stay apart, and so do two
+# composition cells, by the scope's unit). For anything but a
 # plot (a composition's figure level), not interactive.
 .ctx_interaction <- function(spec = NULL, scope = .scope_root()) {
   if (!S7::S7_inherits(spec, PlotSpec)) {
@@ -424,7 +423,7 @@ NULL
 
 # The paint group of `theme` (`.geom_paint()`, R/theme-tree.R): its default
 # mark colours (`geom`), the colour its marks are drawn over (`ground`) and
-# its base text font (`font`, VP-135). All NULL without a theme.
+# its base text font (`font`). All NULL without a theme.
 .ctx_paint <- function(theme = NULL) {
   if (is.null(theme)) {
     return(list(geom = NULL, ground = NULL, font = NULL))
@@ -439,11 +438,11 @@ NULL
 # The layout group: the page (inches, w / h) for emitters that compare text
 # extent to a native span (sunburst labels, a chord's guessed extent);
 # the laid-out panel size (mm, w / h), set by the drawer once the layout is
-# known (`.lay_panel_mm()`, VP-148); whether the plot draws several panels
+# known (`.lay_panel_mm()`); whether the plot draws several panels
 # (`faceted`, `.default_keys()`); and the panel grid while its panels are
 # built (`panel_grid`, `.axis_fit_len_mm()`); and the room (mm) beside an
 # aspect-locked lone panel inside its track (`panel_room`, l / r / b / t,
-# `.lay_panel_room()`), into which polar angle labels may reach (VP-345).
+# `.lay_panel_room()`), into which polar angle labels may reach.
 .ctx_layout <- function(
   page = NULL,
   panel_mm = NULL,
@@ -469,9 +468,9 @@ NULL
 # `legend`, `filter_value`, `conditions`, `edge_source`, `edge_target`,
 # `flow_prefix`, `flow_tooltip`, `interval_values`, `join`. Animation:
 # `anim_series` (a series' key in a keyframe), and `fx_seq` (the effect copy
-# being drawn, VR-34). The record stays set after the last layer (only `id`
+# being drawn). The record stays set after the last layer (only `id`
 # is cleared); the marginal layers drawn after the panels are given an empty
-# record of their own (VP-262), so they take no key or sketch seed of the
+# record of their own, so they take no key or sketch seed of the
 # last panel layer.
 .ctx_layer <- function(
   panel = NA_character_,
@@ -542,7 +541,7 @@ NULL
   invisible()
 }
 
-# The room beside a lone aspect-locked panel (`.lay_panel_room()`, VP-345).
+# The room beside a lone aspect-locked panel (`.lay_panel_room()`).
 .ctx_set_panel_room <- function(ctx, room) {
   ctx$layout <- .ctx_put(ctx$layout, "panel_room", room)
   invisible()
@@ -590,13 +589,13 @@ NULL
   invisible(old)
 }
 
-# The next effect copy of the layer (VR-34).
+# The next effect copy of the layer.
 .ctx_next_effect_copy <- function(ctx) {
   ctx$layer <- .ctx_put(ctx$layer, "fx_seq", (ctx$layer$fx_seq %||% 0L) + 1L)
   invisible()
 }
 
-# The number of the next plot drawn as a mark in this plot (VP-257).
+# The number of the next plot drawn as a mark in this plot.
 .ctx_next_mark_plot <- function(ctx) {
   ctx$mark_plots <- ctx$mark_plots + 1L
   ctx$mark_plots

@@ -544,7 +544,7 @@ NULL
       r_mm[rows] <- rep_len(.aes_size(node_L, scales, 1), length(rows))
     }
   }
-  # A node pie caps the edge at its rim too (VP-130): each vertex takes its
+  # A node pie caps the edge at its rim too: each vertex takes its
   # largest glyph, so an arrowhead is not hidden under a pie.
   for (L in pie_Ls) {
     r_mm <- pmax(
@@ -555,7 +555,7 @@ NULL
   }
   # A node with a missing size is not drawn, so its edges run to its centre:
   # an NA radius would otherwise make every cap, offset and arrowhead NA and
-  # hide all the edges (VR-38).
+  # hide all the edges.
   r_mm[!is.finite(r_mm)] <- 0
   # Per-edge perpendicular offset (mm): the signed parallel-edge index scaled by
   # the larger endpoint radius, so parallel/reciprocal edges spread across the
@@ -612,7 +612,7 @@ NULL
   )
 }
 
-# --- data reduction (N3): augment + filter, applied before layout -----------
+# --- data reduction: augment + filter, applied before layout ------------------
 #
 # Reductions run on the igraph *before* the layout, so the picture is of the
 # reduced subgraph (a filtered layout, not a full layout with holes). Order:

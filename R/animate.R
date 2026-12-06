@@ -291,15 +291,15 @@ vellum_animation <- S7::new_class(
     easing = S7::new_property(S7::class_character, default = "linear"),
     # Per-class easing overrides (a named list from `.ease_classes()`); an absent
     # or `NA` entry falls back to `easing`, so an empty list = one curve for
-    # everything, exactly as before per-aesthetic easing existed.
+    # everything.
     easing_aes = S7::new_property(S7::class_list, default = list()),
-    # Frame variables in the title/subtitle/caption (VP-82): the templates, how
+    # Frame variables in the title/subtitle/caption: the templates, how
     # each band was drawn, and what the per-frame values are computed from (see
     # `.frame_text()`). Empty when the labels carry no `{...}`.
     frame_text = S7::new_property(S7::class_list, default = list()),
     # Frames held on the first / last frame, and whether the animation plays
-    # back to the start (VP-95, gganimate's `start_pause`, `end_pause`,
-    # `rewind`). They are part of `nframes`.
+    # back to the start (gganimate's `start_pause`, `end_pause`, `rewind`).
+    # They are part of `nframes`.
     start_pause = S7::new_property(S7::class_double, default = 0),
     end_pause = S7::new_property(S7::class_double, default = 0),
     rewind = S7::new_property(S7::class_logical, default = FALSE),
@@ -386,7 +386,7 @@ vellum_animation <- S7::new_class(
 #'   column's class (`Date`, `POSIXct`, or double);
 #' * [transition_reveal()]: `frame_along`, the `along` value revealed so far.
 #'
-#' A [mark_text()] label can use the same variables (VP-93): `mark_text(data =
+#' A [mark_text()] label can use the same variables: `mark_text(data =
 #' data.frame(x = 3000, y = 40), x = x, y = y, label = "{round(frame_time)}",
 #' size = 60)` draws the year large behind a gapminder bubble chart, counting
 #' on every frame. A constant label or a column of labels may contain `{...}`;
@@ -439,7 +439,7 @@ animate <- function(
   rewind = FALSE
 ) {
   .check_plot(plot)
-  # one warning for the rows every keyframe gives up (VP-197): the keyframes'
+  # one warning for the rows every keyframe gives up: the keyframes'
   # compile contexts share this collector
   overrun <- .ctx_overrun()
   ok <- FALSE
@@ -457,7 +457,7 @@ animate <- function(
   easing <- if (is.null(plot@ease)) "linear" else plot@ease@default
   easing_aes <- .ease_classes(plot@ease)
 
-  # A faceted animation keeps every panel in every frame (VP-84): the panels
+  # A faceted animation keeps every panel in every frame: the panels
   # are laid out from the whole data, not each state's.
   facet_datas <- NULL
   if (!is.null(plot@facet)) {
@@ -503,7 +503,7 @@ animate <- function(
     ))
   }
 
-  # Frame variables in the labels (VP-82): each keyframe is compiled with its
+  # Frame variables in the labels: each keyframe is compiled with its
   # own state's values (which also sizes the title band); the render then
   # swaps in every frame's string (`.frame_text()`).
   tpl <- .frame_templates(plot)
@@ -554,10 +554,10 @@ animate <- function(
 
   # The state this call shares with its keyframe compiles (R/context.R): every
   # mark keyed by its data identity, so the tween pairs marks across states
-  # by what they are, not by where they sit in the scene (VR-32); the faceted
-  # panels' data; how the frame-variable title bands were drawn (VP-82); and,
-  # while the keyframes compile, group sizes for the row-order hint (VP-87)
-  # and how the templated data labels were drawn (VP-93). The scale training
+  # by what they are, not by where they sit in the scene; the faceted panels'
+  # data; how the frame-variable title bands were drawn; and, while the
+  # keyframes compile, group sizes for the row-order hint and how the
+  # templated data labels were drawn. The scale training
   # below reads it too (the faceted panels), in a compile context of its own.
   actx <- .anim_ctx(
     identity = TRUE,
@@ -578,7 +578,7 @@ animate <- function(
   # across states — the guardrail that keeps the animation non-reactive.
   # The rows this pass drops are mostly dropped again by the keyframe compiles
   # below; its own count is kept too, so a drop no keyframe repeats (one under
-  # a state's own scales) is still reported (VP-150).
+  # a state's own scales) is still reported.
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
   pooled <- pool$collect(unlist(
@@ -607,7 +607,7 @@ animate <- function(
       ctx = .compile_ctx(actx, overrun)
     ))
   })
-  # One "Removed n rows" warning per layer (VP-150). Each state's rows are
+  # One "Removed n rows" warning per layer. Each state's rows are
   # drawn in one keyframe only, so a layer's counts add up over the states,
   # except a layer whose own data has no state column: it is drawn whole in
   # every keyframe, so its rows count once. A row whose state is missing is in
@@ -675,7 +675,7 @@ animate <- function(
   out
 }
 
-# ---- pauses and rewind (VP-95) ----------------------------------------------
+# ---- pauses and rewind ------------------------------------------------------
 
 # Validate the pauses and split `nframes` the gganimate way: with `rewind`
 # half the frames (rounded up) play forwards; the pauses come out of those,
@@ -747,11 +747,11 @@ animate <- function(
   if (isTRUE(animation@rewind)) 2 * n else n
 }
 
-# ---- frame variables (VP-82) ------------------------------------------------
+# ---- frame variables -------------------------------------------------------
 
 # A faceted animation shares one frozen set of scales across its frames, so
 # per-panel scales cannot be honoured: refuse them rather than silently fix
-# them (VP-84).
+# them.
 .anim_check_facet <- function(plot) {
   free <- c(
     if (identical(.resolve_for(plot, "x"), "independent")) "x",
@@ -882,7 +882,7 @@ animate <- function(
   })
 }
 
-# The per-frame text a render needs (VP-82): every frame's title/subtitle/
+# The per-frame text a render needs: every frame's title/subtitle/
 # caption strings, shaped once per distinct combination in a small scene keyed
 # like the keyframes' band text ("vp:title"), and each frame's variant index.
 # NULL when the animation has no frame variables.
@@ -894,7 +894,7 @@ animate <- function(
   vars <- .schedule_vars(ft, sched)
   k <- length(ft$states)
   # The keyframe each frame is nearest to (on the position fraction): its
-  # templated data labels are the ones the frame shows (VP-93).
+  # templated data labels are the ones the frame shows.
   near <- ifelse(sched$frac < 0.5, sched$seg, sched$seg + 1L)
   near[near > k] <- 1L
   strings <- lapply(seq_along(vars), function(f) {
@@ -990,7 +990,7 @@ animate <- function(
   cli::cli_warn(msg, class = "vellumplot_anim_cut")
 }
 
-# Animation identity (VR-32). The tween matches marks across keyframes by key,
+# Animation identity. The tween matches marks across keyframes by key,
 # so each mark of an animation keyframe is keyed by what it IS:
 #
 # 1. an explicit `data_id` (or a graph mark's vertex / edge key) wins;
@@ -1011,7 +1011,7 @@ animate <- function(
 .anim_keys <- function(L, layer, explicit = NULL) {
   n <- L$n
   pfx <- paste0("l", layer, "|")
-  # Faceted (VP-84): the same row may be drawn in several panels and a mark
+  # Faceted: the same row may be drawn in several panels and a mark
   # must not slide between panels, so the panel is part of the identity.
   panel <- .ctx_plot()$layer$panel
   if (!is.null(.ctx_anim()$facet_datas) && !is.na(panel %||% NA)) {
@@ -1047,7 +1047,7 @@ animate <- function(
   "ridgeline"
 )
 
-# Record, for the row-order hint (VP-87), how many rows of each identity group
+# Record, for the row-order hint, how many rows of each identity group
 # layer `pfx` drew in the state being compiled.
 .anim_note_row_order <- function(pfx, L, id) {
   actx <- .ctx_anim()
@@ -1069,10 +1069,10 @@ animate <- function(
 # Tell the user, once per `animate()` call, when marks without a `data_id`
 # fall back to row order within a group whose size changes between states:
 # the k-th row of a group in one state then pairs with the k-th row in the
-# next, which need not be the same observation (VP-87). Only states that play
+# next, which need not be the same observation. Only states that play
 # one after the other pair up: each state with the next in `states` order, and
 # the last with the first when the animation `wrap`s. A group missing from
-# either state of a pair enters or exits there instead (VP-159). (A rewind
+# either state of a pair enters or exits there instead. (A rewind
 # plays the same pairs backwards, so it adds none.) `states` defaults to the
 # order the counts were recorded in.
 .inform_row_order <- function(counts, states = NULL, wrap = FALSE) {
@@ -1085,7 +1085,7 @@ animate <- function(
     }
     ids <- unique(unlist(lapply(per_state, names)))
     # Matched by position, not `tab[ids]`: an ungrouped layer's one identity
-    # group is named "", which name indexing never matches (VP-159).
+    # group is named "", which name indexing never matches.
     n <- vapply(
       st,
       function(s) {
@@ -1163,7 +1163,7 @@ animate <- function(
   stats::ave(seq_along(x), x, FUN = seq_along)
 }
 
-# A reveal animation (VP-81): one keyframe per frame, each the plot compiled
+# A reveal animation: one keyframe per frame, each the plot compiled
 # from the rows whose `along` value the frame has reached -- plus, for a
 # line-like layer, an interpolated leading row per group -- on scales trained
 # once over the whole data and frozen. The frames sit exactly on their
@@ -1186,8 +1186,8 @@ animate <- function(
   base@ease <- NULL
 
   # A faceted reveal's panels are laid out from the whole data
-  # (`facet_datas`, VP-84). Each frame is its own compile, sharing this
-  # animation context (its frame variables, evaluated in `env`, VP-93) and
+  # (`facet_datas`). Each frame is its own compile, sharing this
+  # animation context (its frame variables, evaluated in `env`) and
   # the overrun collector of `animate()`; the scale training below reads it
   # too, in a compile context of its own (R/context.R).
   actx <- .anim_ctx(facet_datas = facet_datas, env = env)
@@ -1266,14 +1266,14 @@ animate <- function(
   # stay put while the rows arrive.
   # The base build counts every row once, revealed or not (a row whose `along`
   # value is missing is in no frame); the frames count what they drop against
-  # the frozen scales. Each layer reports the larger (VP-150).
+  # the frozen scales. Each layer reports the larger.
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
   bp <- pool$collect(.build_panels(base))
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   frozen <- .train_scales(base, pooled)
   attr(frozen, "bin_range") <- .frozen_bin_range(base)
-  # A data label's frame variables (VP-93) are filled in per frame too.
+  # A data label's frame variables are filled in per frame too.
   scenes <- lapply(seq_along(cuts), function(i) {
     .ctx_anim_keyframe(
       actx,
@@ -1290,7 +1290,7 @@ animate <- function(
       ctx = .compile_ctx(actx, overrun)
     ))
   })
-  # One "Removed n rows" warning per layer (VP-150). The frames accumulate
+  # One "Removed n rows" warning per layer. The frames accumulate
   # rows, so a row dropped from one is dropped from every later one: a layer's
   # count is its largest over the frames (the last, which shows every row).
   .warn_removed_totals(list(
@@ -1351,9 +1351,9 @@ animate <- function(
 # aesthetic, else the interaction of its discrete grouping aesthetics, as the
 # layer will be drawn (one line per group), split further by facet panel when
 # `facet` is given. The leading point of a group is interpolated toward that
-# group's own next row only (VP-94: evaluating the quosure instead of the
-# channel's `expr` found no groups, so a series' leading point aimed at
-# whichever series came next in `along`).
+# group's own next row only. The groups are evaluated from the channel's
+# `expr`: without them a series' leading point would aim at whichever series
+# came next in `along`.
 .reveal_groups <- function(L, data, facet = NULL) {
   n <- nrow(data)
   enc <- L@encoding
@@ -1462,7 +1462,7 @@ animate <- function(
 
 # The compile's "Removed n rows" warnings (`vellumplot_missing_rows`) while an
 # animation compiles, given once per layer per animation rather than once per
-# pass and keyframe (VP-150). `collect(expr)` evaluates `expr` (a pass or a
+# pass and keyframe. `collect(expr)` evaluates `expr` (a pass or a
 # keyframe compile), silencing the warnings and keeping each layer's counts;
 # `totals(combine)` then gives, per layer, those counts combined by
 # `combine(i)` (a function of the layer index returning `sum` or `max`), for
@@ -1601,7 +1601,7 @@ animate <- function(
   if (identical(tr@kind, "time")) {
     vals <- rlang::eval_tidy(tr@var, data)
     # A Date or POSIXct time runs on its numeric value (days / seconds) and
-    # keeps its class for the labels and `{frame_time}` (VP-83).
+    # keeps its class for the labels and `{frame_time}`.
     restore <- .time_restorer(vals)
     if (is.null(restore)) {
       cli::cli_abort(c(
@@ -1806,7 +1806,7 @@ anim_frame <- function(filename, animation, frame = NULL, scale = 1) {
   )
 }
 
-# Why `anim_save()` cannot write `.<ext>`, with what to do instead (VP-85).
+# Why `anim_save()` cannot write `.<ext>`, with what to do instead.
 .anim_format_error <- function(ext, call = rlang::caller_env()) {
   video <- c("mp4", "m4v", "mov", "webm", "mkv", "avi", "ogv")
   hint <- if (ext %in% video) {

@@ -223,7 +223,7 @@ NULL
 .is_pattern <- function(x) inherits(x, c("vellum_pattern", "vellum_hatch"))
 
 # A pattern fill -> its IR record `{".pattern": {"type": ..., <arguments>}}`:
-# the constructor and arguments that built it (VP-261), a transparent `bg`
+# the constructor and arguments that built it, a transparent `bg`
 # (NA) left out. Only a pattern a vellumplot constructor built, and that
 # rebuilds identically from its recipe, is written; one built with
 # `vellum::vl_pattern()` or edited afterwards is refused, never approximated.
@@ -396,7 +396,7 @@ NULL
   for (nm in names(rec$encoding)) {
     enc[[nm]] <- .channel_from_ir(rec$encoding[[nm]], env)
   }
-  # A rule's `x` / `y` is its intercept (VP-156), as in `mark_rule()`.
+  # A rule's `x` / `y` is its intercept, as in `mark_rule()`.
   ri <- .rule_intercepts(
     rec[["mark"]],
     enc,
@@ -468,7 +468,7 @@ NULL
       next
     }
     # scale_pattern(values = list(pattern_stripe(), ...)): each pattern as its
-    # recipe (VP-261)
+    # recipe
     if (
       slot == "palette" &&
         is.list(v) &&
@@ -495,7 +495,6 @@ NULL
     if (!.is_plain(v)) {
       hint <- if (.has_rich_label(v)) {
         # a rich name, guide title or break label: the message labs() gets
-        # (VP-180)
         .RICH_LABEL_HINT
       } else if (slot == "trans") {
         "use a transform *name* string like \"log10\", not a transform object."
@@ -520,7 +519,7 @@ NULL
 
 # Scale slots whose element names carry meaning: a manual palette keyed by level
 # and labels keyed by break. `jsonlite` drops the names of an atomic vector, so
-# a named one is written as a JSON object (VP-330), the form a named pattern
+# a named one is written as a JSON object, the form a named pattern
 # palette already takes; an unnamed one stays an array.
 .NAMED_SCALE_SLOTS <- c("palette", "labels")
 
@@ -657,7 +656,7 @@ NULL
   if (!is.null(f@labeller)) {
     # The declarative labellers (label_value, label_both, label_wrap_gen(),
     # as_labeller() over a lookup table) carry a description; an arbitrary
-    # function does not (VP-44).
+    # function does not.
     labeller <- .labeller_spec(f@labeller)
     if (is.null(labeller)) {
       .unserializable(
@@ -732,11 +731,11 @@ NULL
       call = call
     )
   }
-  # Deferred theme() tweaks on an unthemed plot (VP-133) keep no base theme:
+  # Deferred theme() tweaks on an unthemed plot keep no base theme:
   # they serialize as `deferred: true` plus the settings they set, so the read
   # plot is unthemed again and picks its default (the brand under
   # `options(vellumplot.brand)`) when drawn. `preset` stays "gray" so a reader
-  # that predates `deferred` still rebuilds what it used to.
+  # that predates `deferred` still rebuilds a gray-themed plot.
   deferred <- .is_theme_tweak(theme)
   if (deferred) {
     theme <- .theme_replay(list(), theme)
@@ -780,7 +779,7 @@ NULL
   if (!is.null(rec$settings[["strip.clip"]])) {
     .check_strip_clip(rec$settings[["strip.clip"]], call = NULL)
   }
-  # A deferred tweak (VP-133) comes back as one: its settings on no base theme.
+  # A deferred tweak comes back as one: its settings on no base theme.
   if (isTRUE(rec$deferred)) {
     if (!length(rec$settings)) {
       return(NULL)
@@ -986,7 +985,7 @@ as_spec <- function(plot) {
   if (!S7::S7_inherits(plot, PlotSpec)) {
     cli::cli_abort("{.arg plot} must be a {.cls PlotSpec}.")
   }
-  # A non-column single-value symbol is a setting (VP-126): serialize its value,
+  # A non-column single-value symbol is a setting: serialize its value,
   # which survives the round trip, not a name bound only in this session.
   plot <- .settle_constants(plot)
   if (!is.null(plot@edge_data)) {
@@ -1063,7 +1062,7 @@ as_spec <- function(plot) {
   pth <- plot@theme
   th <- .theme_to_ir(pth)
   if (.is_theme_tweak(pth)) {
-    # deferred theme() tweaks (VP-133): the elements they set are dropped;
+    # deferred theme() tweaks: the elements they set are dropped;
     # judge them against the gray default, as when theme() merged at once
     pth <- .theme_replay(.preset_theme("gray"), pth)
   }

@@ -116,7 +116,7 @@ NULL
   # Node fill comes from the (branch or mapped) fill scale; in branch mode fade
   # each node toward the paper (white on a light theme) by depth so levels
   # within a branch stay distinct. Unmapped nodes take the theme's mid grey,
-  # `col_mix(ink, paper, 0.5)` (VP-61).
+  # `col_mix(ink, paper, 0.5)`.
   base <- rep_len(
     .aes_colour(L, scales, .geom_paint_as("#7f7f7f", "grey50", "neutral")),
     nrow(lay)
@@ -226,7 +226,7 @@ NULL
   if (isTRUE(L$params$show_values)) {
     labels <- paste0(labels, " (", .label_number_default(lay$value), ")")
   }
-  el <- .mark_text_el(fs, L) # the theme's text font (VP-135)
+  el <- .mark_text_el(fs, L) # the theme's text font
   lw <- vapply(labels, .mm_tw, numeric(1), fs = fs, el = el) # label width, mm
   lh <- fs * 25.4 / 72 # a line's height, mm
 
@@ -320,7 +320,7 @@ NULL
 # node (bands do not overlap).
 .emit_rect_labels <- function(scene, L, lay, leaf_only) {
   fs <- .HIER_LABEL_FS
-  el <- .mark_text_el(fs, L) # the theme's text font (VP-135)
+  el <- .mark_text_el(fs, L) # the theme's text font
   nat2mm <- .hier_nat2mm()
   labels <- lay$id
   if (isTRUE(L$params$show_values)) {
@@ -353,7 +353,7 @@ NULL
 # fits (internal nodes are covered by their children, so only leaves are named).
 .emit_circle_labels <- function(scene, L, lay) {
   fs <- .HIER_LABEL_FS
-  el <- .mark_text_el(fs, L) # the theme's text font (VP-135)
+  el <- .mark_text_el(fs, L) # the theme's text font
   nat2mm <- .hier_nat2mm()
   labels <- lay$id
   if (isTRUE(L$params$show_values)) {

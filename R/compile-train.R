@@ -5,10 +5,10 @@ NULL
 # breaks must correspond one-to-one; silently recycling a short `labels` vector
 # against an auto-computed break count mislabels the axis/legend, so we require
 # matching lengths (ggplot2 semantics). A labelling function is applied to the
-# break values first (as `scales::label_*()` expect, VP-202); `fn = FALSE`
+# break values first (as `scales::label_*()` expect); `fn = FALSE`
 # (binned legends, whose "breaks" are class indices) refuses one instead.
 # Returns NULL when no labels were given (the caller then formats the breaks
-# itself), and blank labels when they are hidden (`labels = NULL`, VP-229).
+# itself), and blank labels when they are hidden (`labels = NULL`).
 .match_labels <- function(
   user_labels,
   breaks,
@@ -53,8 +53,8 @@ NULL
 }
 
 # Normalise labels already matched to their breaks: plotmath (an expression or
-# a list of calls, as scales::label_math() and parse() give) is typeset
-# (VP-218); a list holding rich labels stays a list (`.as_rich_list()`);
+# a list of calls, as scales::label_math() and parse() give) is typeset; a
+# list holding rich labels stays a list (`.as_rich_list()`);
 # anything else becomes a character vector. A missing label is blank, as
 # ggplot2 draws it.
 .label_values <- function(x) {
@@ -354,8 +354,8 @@ NULL
 
 # Resolve a scalespec's transform to a `(transform, inverse, breaks, format)` object. A
 # character name indexes the registry; a `scales::transform_*()` object is
-# adapted directly (its `$transform`/`$breaks`/`$format`). Back-compat: the old
-# `scale_*_continuous(trans = "log10")` stored `type = "log10"`.
+# adapted directly (its `$transform`/`$breaks`/`$format`). A scalespec of
+# `type = "log10"` with no transform gets the log10 transform.
 .resolve_trans <- function(scalespec) {
   tr <- if (!is.null(scalespec)) scalespec@trans else NULL
   if (
@@ -468,10 +468,10 @@ NULL
 # Interpolate evenly-spaced colour `stops` into `n` colours, blending in `space`.
 # The default is the perceptually-uniform Oklab, which removes the muddy,
 # over-dark midtones and hue drift of sRGB interpolation (e.g. a blue->yellow
-# ramp no longer dips through grey) -- so a continuous or binned colour scale
+# ramp does not dip through grey) -- so a continuous or binned colour scale
 # reads evenly. `grDevices::colorRampPalette()` only offers "rgb"/"Lab", so Oklab
 # is done via farver (a `scales` dependency, always present). Set
-# `options(vellumplot.color.interpolation = "srgb")` for the pre-0.4 behaviour.
+# `options(vellumplot.color.interpolation = "srgb")` for sRGB interpolation.
 .ramp_pal <- function(
   stops,
   n,
@@ -610,16 +610,16 @@ NULL
 
 # Default breaks for a date/time axis: `pretty()` at decreasing densities until
 # the labels fit the axis (`fit`, from `.axis_label_fit()`), else the sparsest
-# tried (VP-92). Labels are pretty()'s own ("2000", "Jan", "Jan 08", "06:00"),
+# tried. Labels are pretty()'s own ("2000", "Jan", "Jan 08", "06:00"),
 # as ggplot2 shows them, or the scale's `date_labels` format. Breaks outside the
 # trained range `rng` are dropped before the fit is judged. When nothing fits,
 # the axis keeps the first and last break of the sparsest set that still has
 # two in range, rather than thinning to a single label that gives no sense of
-# the scale (VP-102). A sparser candidate whose breaks in range are all
+# the scale. A sparser candidate whose breaks in range are all
 # breaks of denser ones is also tried, first, with their labels ("Jan Jul",
 # not pretty()'s "2023-01 2023-07") when those are shorter and stay distinct:
 # they are no wider than the denser labels that did not fit, where pretty()'s
-# own may be (VP-116). Returns the breaks (classed like the data) and their
+# own may be. Returns the breaks (classed like the data) and their
 # labels.
 .pretty_time_breaks <- function(rng, raw, domain, dlabels = NULL, fit = NULL) {
   x <- .as_like_time(rng, raw)
@@ -676,18 +676,17 @@ NULL
 }
 
 # Clear space (mm) wanted between neighbouring tick labels. 1 mm, about a third
-# of the default axis text's line height: VP-92's 2 mm was set against a rough
-# 75%-of-the-plot axis length, which overestimated small plots; with the panel
-# measured as the layout does (VP-101), 2 mm thinned six month labels on a
-# 3-inch plot that sit 1.5 mm apart.
+# of the default axis text's line height: with the panel measured as the
+# layout does, 2 mm would thin six month labels on a 3-inch plot that sit
+# 1.5 mm apart.
 .LABEL_GAP_MM <- 1
 
 # A test of whether a set of tick labels fits along position axis `aes`, for
-# choosing date breaks by the available length (VP-92). The labels are measured
-# with vellum's text metrics in the theme's axis text font (VP-132). They are drawn at
-# the axis guide's `angle` (`guide_axis(angle =)`), else the theme element's,
+# choosing date breaks by the available length. The labels are measured with
+# vellum's text metrics in the theme's axis text font. They are drawn at the
+# axis guide's `angle` (`guide_axis(angle =)`), else the theme element's,
 # and `guide_axis(n.dodge =)` staggers them over rows, so neighbours in one row
-# are `n.dodge` breaks apart (VP-101). The axis length is estimated by
+# are `n.dodge` breaks apart. The axis length is estimated by
 # `.axis_fit_len_mm()`, since the panel is laid out only after training, from
 # `ctx` (`.axis_fit_ctx()`, or a function returning it, called only if the fit
 # is used). NULL
@@ -734,8 +733,8 @@ NULL
 # clear each other? Each label is measured on its own, and each pair of
 # neighbours in one dodge row (`n_dodge` breaks apart) needs the clearance of
 # their mean width -- half of each label reaches towards the other -- so a
-# narrow label beside a wide one is not judged by the widest label of the axis
-# (VP-110).
+# narrow label beside a wide one is not judged by the widest label of the
+# axis.
 .labels_fit <- function(
   breaks,
   labels,
@@ -807,7 +806,7 @@ NULL
 # (`.axis_fit_ctx()`) carries the trained legends' extents and the vertical
 # axis's labels; without it they count as absent / a short number. The layout
 # measures the same tracks, so this tracks the real panel closely; facet strips
-# and secondary axes are not counted (VP-101).
+# and secondary axes are not counted.
 .axis_fit_len_mm <- function(spec, rt, horiz, ctx = NULL) {
   grid <- .ctx_plot()$layout$panel_grid %||% c(R = 1L, C = 1L)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
@@ -842,7 +841,7 @@ NULL
   } else {
     labs <- spec@labels
     band <- function(el, label, pad) {
-      # a title band is rotated by its element's angle, as it draws (VP-137)
+      # a title band is rotated by its element's angle, as it draws
       if (is.null(label) || is.null(rt[[el]])) {
         0
       } else if (startsWith(el, "plot.")) {
@@ -872,7 +871,7 @@ NULL
 }
 
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
-# from (VP-101): the extent (mm) of the legends on each side, measured from the
+# from: the extent (mm) of the legends on each side, measured from the
 # trained legend scales exactly as the layout sizes them, and the vertical
 # axis's labels, name and guide (its label gutter narrows the panels).
 # `scales` holds the trained legend scales, and the vertical position scale
@@ -1021,7 +1020,7 @@ NULL
     }
     keep <- as.numeric(braw) >= min(rng) & as.numeric(braw) <= max(rng)
     if (is.function(user_labels)) {
-      # A labelling function sees the in-range breaks only (VP-202).
+      # A labelling function sees the in-range breaks only.
       braw <- braw[keep]
       lab <- .match_labels(user_labels, braw, aesthetic)
     } else {
@@ -1038,7 +1037,7 @@ NULL
       } else {
         format(braw)
       })
-    # `type` stays "continuous" so downstream (guides/coord) is unchanged; the
+    # `type` stays "continuous" so downstream (guides/coord) reads it as is; the
     # date/datetime nature is reported separately via `time_unit` (below), which a
     # host uses to interpret the numeric values (Date -> days, POSIXct -> seconds
     # since 1970). `transform` is identity (values are `as.numeric()` epochs).
@@ -1057,14 +1056,14 @@ NULL
     time_unit <- NULL
     # A value the transform cannot map (< 0 on a sqrt or log axis) maps to
     # NaN without base R's "NaNs produced": the compile's own "Removed n
-    # rows" warning reports the row (VP-186).
+    # rows" warning reports the row.
     tfun <- .oob_wrap(
       function(v) suppressWarnings(tr$transform(as.numeric(v))),
       scalespec,
       oob_rng
     )
     # An unmappable range (all-zero data on a log axis) aborts below, without
-    # base R's "NaNs produced" beside the error (VP-196).
+    # base R's "NaNs produced" beside the error.
     tdom <- suppressWarnings(tr$transform(rng))
     if (!all(is.finite(tdom))) {
       cli::cli_abort(c(
@@ -1127,8 +1126,8 @@ NULL
 # A position whose every finite value the transform sends to infinity, not
 # because it lies outside the transform's domain (0 on a log axis maps to
 # -Inf and back to 0) but because the result is too large for a number
-# (`exp(800)` overflows): say so, rather than abort on a nonsense range
-# (VP-235). Returns invisibly when no value overflows, leaving the caller's
+# (`exp(800)` overflows): say so, rather than abort on a nonsense range.
+# Returns invisibly when no value overflows, leaving the caller's
 # domain handling to report the rest.
 .abort_trans_overflow <- function(aesthetic, num, tnum, tr) {
   fin <- is.finite(num) & is.infinite(tnum)
@@ -1166,7 +1165,7 @@ NULL
 # single one): one unit around the value, or around 0. It is built in the
 # transform's space (`tr`; NULL for a date or time axis), so a log axis with
 # no positive value, or one value below 0.5, gets a valid window instead of
-# aborting (VP-210). A transform whose domain ends at the value (0 on a sqrt
+# aborting. A transform whose domain ends at the value (0 on a sqrt
 # axis) gets the unit on its valid side.
 .placeholder_range <- function(rng, tr = NULL) {
   if (is.null(tr)) {
@@ -1191,8 +1190,7 @@ NULL
   }
   # A transformed value too large for a unit window to change it (`exp(700)`
   # is about 1e304) gets one relative to its size instead, so its axis has
-  # a range and distinct breaks rather than five ticks at the one value
-  # (VP-235).
+  # a range and distinct breaks rather than five ticks at the one value.
   # Near the largest number (`exp(709.5)`) only a window below the value
   # stays finite. With no value (`tc = 0`), a window on the positive side
   # suits a transform whose inverse needs positive values (exp).
@@ -1302,7 +1300,7 @@ NULL
     return(levs)
   }
   if (is.function(ul)) {
-    # levels from a numeric column (VP-212) reach the function as numbers, so
+    # levels from a numeric column reach the function as numbers, so
     # `scales::label_percent()` works as in ggplot2; the "NA" level keeps its
     # text
     if (isTRUE(attr(scalespec, "vp_numeric_levels"))) {
@@ -1513,7 +1511,7 @@ NULL
     # onto the outer classes.
     oob <- .oob_fun(scalespec) %||% scales::oob_squish
     # The class of each value (NA for a missing or censored one): `map` paints
-    # it, and `class_label()` names it for `.legend_membership()` (VP-255), so
+    # it, and `class_label()` names it for `.legend_membership()`, so
     # a mark's legend key and its colour cannot disagree on a boundary value.
     class_of <- function(x) {
       x <- oob(as.numeric(x), range = range(brks))
@@ -1846,7 +1844,7 @@ NULL
   }
   v <- as.numeric(unlist(values, use.names = FALSE))
   # Detect NA before dropping non-finite values, for the NA legend key. A
-  # continuous size has none: its missing rows draw no mark (VR-38), so a key
+  # continuous size has none: its missing rows draw no mark, so a key
   # would describe nothing, and ggplot2 shows none either. A discrete size keeps
   # its key, which `na.value` gives a mark.
   has_na <- anyNA(v) && !identical(aes, "size")
@@ -1997,7 +1995,7 @@ NULL
     map = map,
     name = titles$title[[aes]],
     levels = levels,
-    # A size with no `na.value` draws no mark for NA (VR-38), so no key for it.
+    # A size with no `na.value` draws no mark for NA, so no key for it.
     na = anyNA(unlist(values, use.names = FALSE)) &&
       (!identical(aes, "size") || !is.null(na_out)),
     legend_breaks = levels,
@@ -2092,7 +2090,7 @@ NULL
 }
 
 # A mapped `shape` whose values are SVG paths is a mapping, not icons: the
-# levels cycle through the shape palette (VP-112). Say so, once per plot, and
+# levels cycle through the shape palette. Say so, once per plot, and
 # point to the forms that draw the paths.
 .warn_shape_paths <- function(levels) {
   if (!any(.looks_like_svg_shape(levels))) {
@@ -2555,7 +2553,7 @@ NULL
   sc <- .train_position(aes, values, scalespec, title, include_zero, lim, fit)
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a
   # cell past their centres: train on those edges too, as ggplot2 does, so the
-  # end bars and tiles are not clipped (VP-90, VP-99).
+  # end bars and tiles are not clipped.
   ext <- .mark_extent_data(sc, resolved, aes, scalespec, lim)
   if (!is.null(ext)) {
     values <- c(values, list(ext))
@@ -2584,13 +2582,12 @@ NULL
 # bar's centre +/- half its width, computed in native units exactly as
 # `.emit_bar()` places and sizes it via `.bar_geometry()`, after any dodge), and
 # tiles and rasters on x and y (each cell's centre +/- half its width / height,
-# as `.emit_tile()` / `.emit_raster()` size them, VP-99), and error bars' caps
-# and cross-bars' boxes along their category axis (`.errorbar_geometry()`,
-# VP-104, VP-105) -- ggplot2 trains on
-# these xmin/xmax/ymin/ymax edges too. The native extent is taken back through
-# the transform's inverse (a date axis keeps its class). NULL when there are no
-# such marks, the axis is discrete or binned (cells fill their bands), or the
-# user pinned the limits, which must win.
+# as `.emit_tile()` / `.emit_raster()` size them), and error bars' caps and
+# cross-bars' boxes along their category axis (`.errorbar_geometry()`) --
+# ggplot2 trains on these xmin/xmax/ymin/ymax edges too. The native extent is
+# taken back through the transform's inverse (a date axis keeps its class).
+# NULL when there are no such marks, the axis is discrete or binned (cells fill
+# their bands), or the user pinned the limits, which must win.
 .mark_extent_data <- function(sc, resolved, aes, scalespec, lim) {
   if (
     !aes %in% c("x", "y") ||
@@ -2725,8 +2722,8 @@ NULL
   # A rug draws on whichever axes it has, so `mark_rug(x = )` alone trains an
   # empty y axis (as ggplot2 does) instead of asking for a y encoding. So does
   # a plot of reference rules (and rugs) alone, as the rules span the whole
-  # panel: `mark_rule(x = )` draws its vertical rules over an empty y axis
-  # (VP-173). Any other layer with no y still asks for one.
+  # panel: `mark_rule(x = )` draws its vertical rules over an empty y axis.
+  # Any other layer with no y still asks for one.
   marks <- vapply(resolved, function(L) L$mark, character(1))
   spans <- "rug" %in%
     marks ||
@@ -2743,7 +2740,7 @@ NULL
     )
   }
   # The legend scales first: they never read the position scales, and the
-  # date-break fit of the axes takes the legends' width off the panel (VP-101).
+  # date-break fit of the axes takes the legends' width off the panel.
   # Then the vertical axis, whose label gutter the horizontal axis's fit also
   # subtracts.
   # Each registered scale by its trainer, then its guides() override
@@ -2773,7 +2770,7 @@ NULL
         sc <- .scale_set(sc, key_point = kp)
       }
     }
-    # the layer ink of a line / alpha key (VP-114)
+    # the layer ink of a line / alpha key
     if (!is.null(sc) && e$guide %in% .KEY_INK_GUIDES) {
       ki <- .key_ink_for_aes(
         Filter(function(L) .aes_serves_mark(e, L$mark), resolved),
@@ -2830,7 +2827,7 @@ NULL
   scales
 }
 
-# The legends whose point / line keys take a layer's constant alpha (VP-70);
+# The legends whose point / line keys take a layer's constant alpha;
 # a discrete colour scale reads its own in `.train_colour()`.
 .KEY_ALPHA_GUIDES <- c(
   "color",
@@ -2841,8 +2838,8 @@ NULL
   "linetype"
 )
 
-# The legends whose keys draw in their layer's ink (`.key_ink_for_aes()`,
-# VP-114): line keys and the alpha legend's points.
+# The legends whose keys draw in their layer's ink (`.key_ink_for_aes()`):
+# line keys and the alpha legend's points.
 .KEY_INK_GUIDES <- c("linewidth", "edge_width", "linetype", "alpha")
 
 # `sc` with the `key_alpha` (`.key_alpha_for_aes()`) of the layers registry row
@@ -2900,7 +2897,7 @@ NULL
 # (`.resolve_trans()`; NULL for a time axis): the first end takes the low end
 # of the transformed data range, the second its high end. So on a reversed
 # axis `limits = c(40, NA)` reaches down to the smallest value, not up to the
-# largest (VP-335). Partial limits on a reversed axis come back in increasing
+# largest. Partial limits on a reversed axis come back in increasing
 # order, so the axis is drawn reversed, as ggplot2 draws it. Given limits are
 # taken verbatim (a descending `c(hi, lo)` reverses the axis).
 .fill_limits <- function(lim, raw, tr) {
@@ -2927,8 +2924,7 @@ NULL
 }
 
 # A position scale's `oob` handler (`.oob_fun()`). Without one it censors, as
-# in ggplot2: a value outside the limits becomes `NA` and is not drawn
-# (VP-336).
+# in ggplot2: a value outside the limits becomes `NA` and is not drawn.
 .pos_oob_fun <- function(scalespec) {
   .oob_fun(scalespec) %||% scales::oob_censor
 }

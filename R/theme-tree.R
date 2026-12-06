@@ -85,14 +85,14 @@ NULL
   legend.position.inside = NULL, # c(x, y) panel npc for "inside"
   legend.justification = "center", # anchor point of an inside legend
   legend.key.size = 4, # mm; default legend key / swatch side
-  legend.key.point.min = 1, # mm; smallest point-key radius (VP-118)
+  legend.key.point.min = 1, # mm; smallest point-key radius
   legend.spacing = 3.5, # mm; gap between stacked guides
   legend.margin = c(2, 2, 2, 2), # mm (t, r, b, l) inset around the legend block
   panel.spacing = 1.6, # mm
   plot.margin = c(5.5, 5.5, 5.5, 5.5), # mm (t, r, b, l) padding around the plot
   aspect.ratio = NULL, # carried for coord_fixed
   axis.ticks.length = 1.5, # mm
-  strip.clip = "inherit" # "on" / "off": clip strip text to its strip (VP-143)
+  strip.clip = "inherit" # "on" / "off": clip strip text to its strip
 )
 
 # The values `strip.clip` takes (ggplot2's): "inherit" (the default) and "on"
@@ -233,7 +233,7 @@ NULL
 # scalar settings (filled from defaults). A plot with no theme of its own (a
 # NULL `@theme`) resolves the default theme, as a render does (`.theme_of()`):
 # resolving NULL left every element's size NULL, and a layout built from it
-# measured text at no size at all (VR-15). Deferred `theme()` tweaks (VP-133)
+# measured text at no size at all. Deferred `theme()` tweaks
 # replay onto that default too.
 .resolve_theme <- function(theme) {
   if (is.null(theme) || .is_theme_tweak(theme)) {
@@ -482,12 +482,12 @@ NULL
   if (length(p)) p
 }
 
-# A theme's base `text` font (VP-135), for the mark-label drawers: the
+# A theme's base `text` font, for the mark-label drawers: the
 # family, face and weight of its root `text` element, keeping only what
 # differs from the default family in the plain face, so a default-font plot's
-# labels draw (and measure) exactly as before. The plot context's paint
-# carries it (`.ctx_paint()`), with the theme's default mark colours and the
-# colour the marks are drawn over (see `.geom_paint_visible()`).
+# labels draw (and measure) as they would with no theme font. The plot
+# context's paint carries it (`.ctx_paint()`), with the theme's default mark
+# colours and the colour the marks are drawn over (see `.geom_paint_visible()`).
 .text_font_of <- function(theme) {
   el <- theme[["text"]]
   if (!S7::S7_inherits(el, .element_text)) {
@@ -542,7 +542,7 @@ NULL
 # colour the marks sit on, use the area fill `col_mix(ink, paper, 0.2)` instead
 # ("grey20" on a light-ink theme). An `element_geom(fill = )` override is used
 # as given, and a light theme, whose panel is far from the grey, keeps
-# `default` (VP-65). ggplot2 draws its grey either way.
+# `default`. ggplot2 draws its grey either way.
 .geom_paint_visible <- function(default, role = "fill") {
   p <- .geom_paint(default, role)
   paint <- .ctx_plot()$paint
@@ -570,7 +570,7 @@ NULL
 # ink / paper / accent. A colour that is not one of the mapped literals (or no
 # theme geom at all) comes back as is.
 #
-# Two more roles serve drawn chrome that is not a data mark (VP-61):
+# Two more roles serve drawn chrome that is not a data mark:
 # `"neutral"` maps the literal onto ink / paper but ignores the colour / fill
 # overrides (legend NA swatches, borders between hierarchy cells, leader
 # lines, labels on the background), and `"accent"` is the theme's accent
@@ -615,7 +615,7 @@ NULL
 
 # `.geom_paint()` for a built-in default written as some other literal than
 # the one it stands for (`"#7f7f7f"` for `"grey50"`): the literal itself when
-# the theme leaves `as` unchanged, so a light theme draws exactly as before.
+# the theme leaves `as` unchanged, so a light theme draws that literal.
 .geom_paint_as <- function(default, as, role = "colour") {
   p <- .geom_paint(as, role)
   if (identical(p, as)) default else p

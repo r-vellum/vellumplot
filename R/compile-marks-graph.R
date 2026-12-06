@@ -24,7 +24,7 @@ NULL
     return(scene)
   }
   # Every radius scales by `k`, and the label font by `fit$font`, so the
-  # labels fit the real panel (VP-155).
+  # labels fit the real panel.
   fit <- .chord_fit(ch, isTRUE(L$params$label))
   k <- fit$k
   r_in <- k * .CHORD_R_IN
@@ -238,7 +238,7 @@ NULL
 }
 
 # The panel's caps cover the whole edge table, while a faceted panel draws only
-# the edges among its own nodes (VP-64): take the drawn rows' entries so each
+# the edges among its own nodes: take the drawn rows' entries so each
 # edge keeps its own caps, offset and loop placement.
 .graph_caps_rows <- function(gh, L) {
   rows <- L$source$rows
@@ -569,7 +569,7 @@ NULL
   rxy <- c(scales$x$map(sp$root_xy[1]), scales$y$map(sp$root_xy[2]))
   d2 <- (pts[, 1] - rxy[1])^2 + (pts[, 2] - rxy[2])^2
   root_i <- which.min(d2)
-  # A faceted panel keeps only the edges among its own nodes (VP-68); one
+  # A faceted panel keeps only the edges among its own nodes; one
   # without the root has no flow to fan out, so it draws none.
   if (!identical(L$source$rows, seq_len(n)) && d2[root_i] > 1e-12) {
     return(scene)
@@ -594,10 +594,10 @@ NULL
   a <- sp$alpha %||% 1
   sk <- .mark_sketch(L, scales)
 
-  # One grob per branch, with the width varying smoothly along it. Each branch
-  # used to be split into runs of EQUAL flow and stroked separately, so every
-  # width change landed on a join -- round caps hid the step, but the staircase
-  # was there. `lwd_profile` carries one multiplier per vertex and the engine
+  # One grob per branch, with the width varying smoothly along it. Splitting a
+  # branch into runs of EQUAL flow stroked separately would put every width
+  # change on a join -- round caps would hide the step, but the staircase would
+  # be there. `lwd_profile` carries one multiplier per vertex and the engine
   # builds the ribbon at render, inside the panel viewport, so the taper is
   # continuous and still tracks a panel measured after axes and legends.
   #
@@ -654,7 +654,7 @@ NULL
   scene
 }
 
-# The keyed identity of each flow-map branch (VP-71), as `.draw()`'s `rows` and
+# The keyed identity of each flow-map branch, as `.draw()`'s `rows` and
 # `elem`: NULLs unless the plot is interactive and the layer has a graph
 # identity (`flow_prefix`, set in `.compile_marks()`). A branch ending at a
 # vertex the root has an edge to carries that edge's flow, so it takes the
@@ -664,7 +664,7 @@ NULL
 # the root has no edge to) corresponds to no one edge: it keys as
 # "flow\u241e<root>\u241eb<branch>" with no endpoints or `join`, and records
 # every row as its provenance. The default tooltip names the root, the
-# vertex the flow reaches (for a trunk, the destinations it carries, VP-74), and
+# vertex the flow reaches (for a trunk, the destinations it carries), and
 # the flow.
 .flow_branch_ids <- function(fm, branches, rec, root_i, L) {
   k <- length(branches)
@@ -734,7 +734,7 @@ NULL
 }
 
 # The destination vertices (rows of the flow graph's points) each flow-map
-# branch carries flow to, in vertex order (VP-74): its own end vertex plus those
+# branch carries flow to, in vertex order: its own end vertex plus those
 # of every branch upstream of it. A spiral tree's branch runs from its child
 # node up towards the root, so it continues into the branch that starts where it
 # ends; following those links from every vertex branch collects, for a trunk,
@@ -782,7 +782,7 @@ NULL
 
 # A flow map's per-edge weights, one per drawn edge row. The weights are
 # resolved against the whole edge table when the layer is built, while a
-# faceted panel draws only the edges among its own nodes (VP-68), so take the
+# faceted panel draws only the edges among its own nodes, so take the
 # drawn rows' weights, as `.graph_caps_rows()` does for the caps.
 .flow_map_weights <- function(L) {
   w <- L$stat_params$weight %||% 1
@@ -864,7 +864,7 @@ NULL
   xn <- rep_len(scales$x$map(L$values$x), n)
   yn <- rep_len(scales$y$map(L$values$y), n)
   # Wedge colours: the trained fill scale over the categories (so they match
-  # the legend, VP-123), else the qualitative palette.
+  # the legend), else the qualitative palette.
   cats <- as.character(sp$categories)
   cols_fill <- if (!is.null(scales$fill) && !is.null(L$values$fill)) {
     scales$fill$map(cats)
@@ -885,8 +885,8 @@ NULL
   cum <- t(apply(frac, 1L, function(z) cumsum(c(0, z)))) # n x (k + 1)
   r0 <- sp$inner * size
   # A node whose whole pie is one category is drawn as a disc (or ring), not a
-  # 360-degree wedge, whose radial edges left a seam from the centre to the
-  # rim (VP-122).
+  # 360-degree wedge, whose radial edges would leave a seam from the centre to
+  # the rim.
   whole <- apply(frac, 1L, function(z) any(z > 1 - 1e-9))
   for (j in seq_len(k)) {
     th0 <- cum[, j] * 2 * pi
@@ -927,8 +927,8 @@ NULL
   scene
 }
 
-# A node pie's radius (mm) per node: a mapped size through the size scale
-# (VP-123), else the constant `size`.
+# A node pie's radius (mm) per node: a mapped size through the size scale,
+# else the constant `size`.
 .node_pie_radius <- function(L, scales, n = nrow(L$stat_params$weights)) {
   if (!is.null(scales$size) && length(L$values$size)) {
     rep_len(scales$size$map(L$values$size), n)
@@ -937,7 +937,7 @@ NULL
   }
 }
 
-# Single-category pies (VP-122): a filled disc, or for a donut the full ring
+# Single-category pies: a filled disc, or for a donut the full ring
 # drawn as one even-odd path (outer circle minus inner circle), outlined along
 # its circles only, so no radial seam shows.
 .draw_full_pies <- function(scene, scales, xn, yn, r0, r1, fill, gp, rows) {

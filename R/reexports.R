@@ -1,6 +1,6 @@
-# Functions vellumplot re-exports from vellum unchanged. They used to be thin
-# wrappers (`md <- function(text) vellum::md(text)`), which made them distinct
-# objects, so attaching both packages (as `library(vellumverse)` does) reported
+# Functions vellumplot re-exports from vellum unchanged. Thin wrappers
+# (`md <- function(text) vellum::md(text)`) would be distinct objects, so
+# attaching both packages (as `library(vellumverse)` does) reported
 # each one as a conflict. Re-exporting the vellum object itself keeps the name
 # available with vellumplot alone and makes the two identical. The topics below
 # keep vellumplot's own documentation for them; they carry no \usage because the

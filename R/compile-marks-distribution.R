@@ -46,7 +46,7 @@ NULL
   }
   # dodge2 (the default) leaves a gap between neighbours, but only when some
   # category holds more than one cell (ggplot2's `pos_dodge2()` pads nothing
-  # with nothing to dodge, VP-325); position_dodge() gives each group its
+  # with nothing to dodge); position_dodge() gives each group its
   # whole slot, as ggplot2 does
   crowded <- !is.null(d) && any(d$share < 1)
   pad <- if (identical(L$position, "dodge") || !crowded) {
@@ -181,7 +181,7 @@ NULL
 
 # The quartiles (Q1, median, Q3) of a box's values `y`; with weights `w`, the
 # weighted quartiles of ggplot2's `stat_boxplot()`, a `quantreg::rq()` fit of
-# `y ~ 1` (VP-234). Weights it cannot use (negative ones, or all 0) give the
+# `y ~ 1`. Weights it cannot use (negative ones, or all 0) give the
 # cause as a string instead, for the emitter to skip the box with.
 .box_quartiles <- function(y, w = NULL) {
   taus <- c(0.25, 0.5, 0.75)
@@ -218,7 +218,7 @@ NULL
 # box) and `out`, which of the values `v` lie beyond them. `v` and the result
 # are in the value axis's native (transformed) units, as ggplot2's
 # `stat_boxplot()` computes after the scale transform: on a log axis the box
-# and its outliers are those of the log values (VP-225). The cause, as a
+# and its outliers are those of the log values. The cause, as a
 # string, for weights the quartiles cannot use.
 .box_stats <- function(v, w = NULL) {
   q <- .box_quartiles(v, w)
@@ -400,7 +400,7 @@ NULL
 # `.density_of()`, as training drops them. A binned axis's `map()` snaps a
 # value to its bin centre, which would estimate the density of the bin centres
 # (a lumpy shape cut off at the outer centres); its native space is the data
-# space, so the continuous values are used as they are (VP-30).
+# space, so the continuous values are used as they are.
 .native_values <- function(sc, v) {
   if (identical(sc$type, "binned")) {
     return(as.numeric(v))
@@ -576,7 +576,7 @@ NULL
 # and the (lower, upper) bounds at each probability in `widths`. The emitter
 # passes the values in the value axis's native (transformed) units, as ggdist
 # summarises after the scale transform: on a log axis the mean is the
-# geometric mean and the intervals are those of the log values (VP-225).
+# geometric mean and the intervals are those of the log values.
 .point_interval <- function(v, widths, point) {
   v <- v[is.finite(v)]
   ctr <- if (identical(point, "mean")) mean(v) else stats::median(v)
@@ -605,7 +605,7 @@ NULL
   point <- L$stat_params$point %||% "median"
   colv <- rep_len(.aes_colour(L, scales, "grey30"), L$n)
   # the slab takes `fill` (ggdist's slab fill); `color` then paints only the
-  # point-interval, while a lone `color` still colours both (VP-46)
+  # point-interval, while a lone `color` still colours both
   slabv <- .fill_and_outline(L, scales, "grey30", L$n)$fill
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
   adjust <- L$stat_params$adjust %||% 1

@@ -1,7 +1,7 @@
 #' @include theme.R
 NULL
 
-# brand.yml themes (F-26) ------------------------------------------------------
+# brand.yml themes -------------------------------------------------------------
 #
 # A brand is read once into a small normalised list (`.brand_normalise()`):
 #   source   the file it came from (for messages and the cache key)

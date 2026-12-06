@@ -19,8 +19,8 @@ NULL
 # `.facet_key()` on already evaluated facet values (one vector per quosure).
 #
 # The level order is that of the rows sorted by each variable in turn, but the
-# sort and the labels are worked out once per distinct combination of values
-# (VP-69): each combination's first row stands for it, the representatives are
+# sort and the labels are worked out once per distinct combination of values:
+# each combination's first row stands for it, the representatives are
 # sorted (`order()` breaks ties by position, i.e. by first row, as it would
 # for all rows), and every row takes its combination's level.
 .facet_key_vals <- function(vals, na_level = TRUE) {
@@ -186,7 +186,7 @@ NULL
     list(data),
     Filter(Negate(is.null), lapply(spec@layers, function(l) l@data)),
     # An animation keyframe lays its panels out from the whole data, so every
-    # frame has every panel whichever rows its state holds (VP-84).
+    # frame has every panel whichever rows its state holds.
     .ctx_anim()$facet_datas
   )
   if (facet@type == "wrap") {
@@ -297,8 +297,8 @@ NULL
 # A faceted graph splits its nodes (the plot data) by a vertex attribute, which
 # the edge table lacks, so an edge layer would otherwise draw in full in every
 # panel, with edges whose endpoints are not there. Keep the edges whose two
-# endpoints are both among the panel's nodes, as ggraph's `facet_nodes()` does
-# (VP-64). Endpoints are matched by vertex name: the edge table's `from`/`to`
+# endpoints are both among the panel's nodes, as ggraph's `facet_nodes()`
+# does. Endpoints are matched by vertex name: the edge table's `from`/`to`
 # and the node table's `name` come from the same igraph vertex ids.
 .graph_panel_edges <- function(spec, layer, panel, idx) {
   d <- layer@data
@@ -352,7 +352,7 @@ NULL
 # indices; a layer with its own `data` is subset by the facet variable(s)
 # found in that data (or drawn whole when it lacks them). In two steps, so
 # that the bin stats can lay their breaks over the trained range of every
-# panel sharing a scale (VP-303): `.panel_inputs()` resolves each panel's
+# panel sharing a scale: `.panel_inputs()` resolves each panel's
 # layers up to their stat, `.panel_stats()` runs their stats over the ranges
 # of `.stat_bin_ranges()`: shared by every panel, or per panel (a grid: per
 # column / row) on a free axis (`free`, by axis), or the given `bin_range`
@@ -408,7 +408,7 @@ NULL
 }
 
 # Does `spec` draw marginal histograms (`add_marginal(type = "histogram")`)?
-# They bin over their panel's scale range, as its own histograms do (VP-334).
+# They bin over their panel's scale range, as its own histograms do.
 .marginal_bins <- function(spec) {
   ms <- spec@marginal
   !is.null(ms) && identical(ms@type, "histogram")
@@ -450,18 +450,17 @@ NULL
     # sums the per-panel counts into one warning per layer.
     miss <- .missing_position_rows(layer, d)
     # A path (area, ribbon, line, step) keeps such rows, so it can leave
-    # a gap there, but they are not drawn and count in the same warning
-    # (VP-162, VP-170).
+    # a gap there, but they are not drawn and count in the same warning.
     gap <- .missing_gap_rows(layer, d)
-    # So are rows a position scale's `oob` (censor by default, VP-336) puts
+    # So are rows a position scale's `oob` (censor by default) puts
     # outside its limits (before the stat, as in ggplot2), counted into the
-    # same warning; a bin stat bins only the rows inside them (VP-321).
+    # same warning; a bin stat bins only the rows inside them.
     cens <- !miss & .censored_position_rows(spec, layer, d)
-    # A path keeps a row outside a discrete axis's limits as a gap (VP-209).
+    # A path keeps a row outside a discrete axis's limits as a gap.
     dgap <- !(miss | gap) & .discrete_gap_rows(spec, layer, d)
     # Rows kept but not shown: a position the axis transform cannot map, or
     # a path's censored gap. They stay in the data and count as outside the
-    # scale range (VP-179).
+    # scale range.
     unshown <- !(miss | gap | cens | dgap) &
       .unshown_position_rows(spec, layer, d)
     # Their input rows, so a layer repeated in several panels counts each once.
@@ -521,11 +520,11 @@ NULL
     )
     # The rows the stat left out for a non-finite value or (a histogram) a
     # value outside its breaks, as input rows: `.build_panels()` sums them
-    # into the layer's one "Removed n rows" warning (VP-213, VP-214).
+    # into the layer's one "Removed n rows" warning.
     sr <- res$stat_removed
     res$nonfinite_rows <- as.integer(idx[sr$nonfinite])
     res$outside_break_rows <- as.integer(idx[sr$breaks])
-    # A row the stat leaves out itself is its stat's to report (VP-186).
+    # A row the stat leaves out itself is its stat's to report.
     if (length(res$stat_dropped) && any(unshown)) {
       censored_rows <- setdiff(
         censored_rows,
@@ -580,9 +579,9 @@ NULL
 
 # Paths that keep a row missing a continuous position (so they can split into
 # runs there and leave a gap) but don't draw it, so it counts as removed in the
-# "Removed n rows" warning: areas and ribbons (VP-162), and lines (paths are
+# "Removed n rows" warning: areas and ribbons, and lines (paths are
 # unsorted lines) and steps, so their warning agrees with `spec_diagnose()`'s
-# report (VP-170).
+# report.
 # Only with the identity stat: a stat that reads the row (a density) drops it
 # with its own warning.
 .NA_GAP_MARKS <- c("area", "ribbon", "line", "step")
@@ -597,7 +596,7 @@ NULL
   if (!n || !layer@mark %in% marks) {
     return(miss)
   }
-  # A number drawn as a category (VP-212) keeps its NA as an "NA" level.
+  # A number drawn as a category keeps its NA as an "NA" level.
   chans <- setdiff(
     intersect(
       unlist(.DIAG_POS_CHANNELS, use.names = FALSE),
@@ -701,10 +700,10 @@ NULL
 # stat and the position adjustment and drops such rows with the "Removed n
 # rows" warning: a histogram's or a count's bar taller than the limits, a
 # stacked bar reaching past them, a bar whose baseline (0) is outside them, a
-# summary point outside them (VP-336). The rows censored before the stat are
+# summary point outside them. The rows censored before the stat are
 # gone already (`.censored_position_rows()`). A bin's position along its
 # binned axis is not checked: the bins are laid over the limits, and an end
-# bin hanging past them stays (ggplot2 drops it; VP-321 keeps it). NULL when
+# bin hanging past them stays (ggplot2 drops it). NULL when
 # none is.
 .censored_elements <- function(spec, L) {
   n <- L$n
@@ -811,7 +810,7 @@ NULL
 # cannot use) and `breaks` (outside a histogram's breaks), each counted once
 # even where the
 # layer is repeated in several panels (its data lacks the facet variable), as
-# ggplot2 counts its input rows (VP-149 review). Size drops are found against
+# ggplot2 counts its input rows. Size drops are found against
 # the trained `shared` scales (`.panel_size_drops()`; none without them) and
 # mapped back to input rows through the resolved layer's source; where its
 # rows do not map back (a stat aggregated them) the dropped elements are
@@ -871,11 +870,11 @@ NULL
 # The "Removed n rows" warning for layer `i` (mark `mark`): `n` rows not drawn,
 # `n_cens` of them censored. The counts ride on the condition (`n_rows`,
 # `n_censored`, `layer`, `mark`) so an animation can collect the warnings of its
-# keyframes and give one per layer instead (`.removed_rows_tally()`, VP-150).
+# keyframes and give one per layer instead (`.removed_rows_tally()`).
 # The `mark_*()` constructor a layer came from, for a message: its mark, but
-# "path" for `mark_path()`, an unsorted line (VP-170 review), and the
+# "path" for `mark_path()`, an unsorted line, and the
 # constructor of a stat layer (`.STAT_FN`: "histogram" for a bar binned by
-# its stat, not "bar"), as the stat's own warning names it (VP-186).
+# its stat, not "bar"), as the stat's own warning names it.
 .layer_fn_mark <- function(layer) {
   stat <- layer@stat
   if (stat %in% names(.STAT_FN)) {
@@ -891,8 +890,8 @@ NULL
 # `n_nonfinite` of the rows are ones the layer's stat could not use (a
 # non-finite value, e.g. a zero on a log axis) and `n_breaks` ones outside a
 # histogram's explicit breaks; they join the same warning, so a layer warns
-# once however many reasons and facet panels its rows were removed for
-# (VP-213). The warning then also has class `vellumplot_nonfinite_rows`.
+# once however many reasons and facet panels its rows were removed for. The
+# warning then also has class `vellumplot_nonfinite_rows`.
 .warn_removed_rows <- function(
   n,
   n_cens,
@@ -962,13 +961,13 @@ NULL
 # `.missing_size_rows()` for layer `i` of built panel `p`, against the size
 # scale the compile maps it with: the panel's own (an independent size scale)
 # or the shared one. The one tally of size drops, used by the compile warning
-# and by `spec_diagnose()`'s report (VP-149), so the two count the same rows.
+# and by `spec_diagnose()`'s report, so the two count the same rows.
 .panel_size_drops <- function(p, i, shared) {
   .missing_size_rows(p$resolved[[i]], p$aes_sc$size %||% shared$size)
 }
 
 # Per row of resolved layer `L`, is its size missing, so that its emitter draws
-# nothing for it (VR-38)? `missing`: the value is `NA` (or a constant
+# nothing for it? `missing`: the value is `NA` (or a constant
 # `size = NA`); `censored`: a value the size scale `sc` maps to `NA`, i.e. one
 # its `oob = "censor"` puts outside the limits. Mirrors `.aes_size()`.
 .missing_size_rows <- function(L, sc) {
@@ -1051,11 +1050,11 @@ NULL
 # train scales honouring the resolve lattice: every scale is shared by default;
 # position is independent per panel (wrap) / per column-row (grid) when free,
 # and a non-position scale set to "independent" (`resolve_scale(color = )`) is
-# trained per panel, into `p$aes_sc` (F-8).
+# trained per panel, into `p$aes_sc`.
 .build_panels <- function(spec, frozen_scales = NULL) {
   spec <- .settle_constants(spec)
   # Mark labels measured while resolving (a chord's label room) take this
-  # plot's theme font (VP-135), whoever builds the panels: the draw, a
+  # plot's theme font, whoever builds the panels: the draw, a
   # composition plan, an animation's frozen scales. So the build runs in a
   # copy of the caller's context with that font (R/context.R), dropped after.
   bctx <- .ctx_for_build(.ctx_now(), .text_font_of(.theme_of(spec)))
@@ -1084,7 +1083,7 @@ NULL
   panels <- lapply(seq_along(fa$panels), function(i) {
     p <- fa$panels[[i]]
     p$resolved <- resolved[[i]]
-    # the scale ranges a marginal histogram bins over (VP-334)
+    # the scale ranges a marginal histogram bins over
     p$bin_range <- attr(resolved[[i]], "bin_range")
     p
   })
@@ -1123,14 +1122,14 @@ NULL
   }
   co <- .coord_of(spec)
   # the date-break fit of a free axis estimates its panel from the shared
-  # legends and vertical axis (VP-101)
+  # legends and vertical axis
   fit_ctx <- function() {
     .axis_fit_ctx(spec, shared, titles, identical(co@kind, "flip"))
   }
   train_free <- function(aes, intercept, title, inc0, lim) {
     function(res) {
       values <- .axis_pool(res, aes, intercept)
-      # An axis no layer maps (rules or a rug alone, VP-173) stays the empty
+      # An axis no layer maps (rules or a rug alone) stays the empty
       # axis the shared training gave it.
       if (is.null(values)) {
         return(shared[[aes]])
@@ -1220,7 +1219,7 @@ NULL
   # One "Removed n rows" warning per layer, for the rows removed before the
   # stat (missing or censored positions), the elements censored after it, and
   # those drawn without a mark because their size is missing, which needs the
-  # trained scales (VR-38).
+  # trained scales.
   .warn_missing_positions(spec, panels, shared)
 
   list(
@@ -1307,7 +1306,7 @@ NULL
 # aesthetic this is exactly `.legend_guides(built$scales)`. `collect = TRUE`
 # moves every per-panel legend into the plot's legend (where the theme puts
 # it), as if its guide had asked for that position: the fallback when legends
-# beside each panel would leave the panels too narrow (VP-59).
+# beside each panel would leave the panels too narrow.
 .facet_legend_guides <- function(built, collect = FALSE) {
   indep <- built$independent %||% character(0)
   if (collect) {

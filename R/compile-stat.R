@@ -9,9 +9,9 @@ NULL
 # mapped (`group = id`) it is the key, set as a constant (`group = 1`) it makes
 # the whole layer one group. Without one, the key is the interaction of every
 # *discrete* mapped aesthetic in `.GROUP_AES`, so `mark_bar(fill = gear, color =
-# am)` counts, dodges and stacks one bar per (gear, am) pair (VP-52), and a
-# layer split only by a pattern or a linetype groups as one split by fill does
-# (VP-38). A continuous colour never groups: it varies within a series (a line
+# am)` counts, dodges and stacks one bar per (gear, am) pair, and a layer
+# split only by a pattern or a linetype groups as one split by fill does. A
+# continuous colour never groups: it varies within a series (a line
 # coloured along its length), it does not split it.
 #
 # A layer with a single discrete grouping aesthetic -- or several that split the
@@ -54,7 +54,7 @@ NULL
 
 # The aesthetics a layer without `group` takes its grouping key from: the
 # interaction of the discrete ones among them, as ggplot2 groups by every
-# discrete aesthetic (VP-57 added alpha, size and linewidth).
+# discrete aesthetic (alpha, size and linewidth included).
 .GROUP_AES <- c(
   "color",
   "fill",
@@ -152,7 +152,7 @@ NULL
 # `trans` holds the position scales' transforms (`.stat_trans()`). A stat in
 # `.STAT_TRANS` computes in transformed space, as ggplot2's stats do: its
 # position inputs are mapped by the axis transform first, and its position
-# outputs are mapped back to data units after (VP-196, VP-208). So a histogram
+# outputs are mapped back to data units after. So a histogram
 # on a log axis gets bins of equal width on that axis, a density is estimated
 # on the log axis, and a summary's mean of a log y is the geometric mean.
 # Parameters such as `binwidth`, `boundary` and `center` are in transformed
@@ -165,7 +165,7 @@ NULL
 # (`nonfinite`, `breaks`: indices into the layer's rows). With `warn = TRUE`
 # the stat warns about them itself; the compile passes `warn = FALSE` and
 # gives one "Removed n rows" warning per layer instead, summed over the facet
-# panels with the rows removed before the stat (`.build_panels()`, VP-213).
+# panels with the rows removed before the stat (`.build_panels()`).
 #
 # A horizontal bar layer (`.bar_orient()`) runs its stat with x and y swapped
 # (`.with_bar_orient()`): the count stat counts the categories on y, and the
@@ -175,8 +175,8 @@ NULL
 #
 # `range` holds, per axis, the trained range of the panel's position scale in
 # the stat's (transformed) space (`.stat_bin_ranges()`), which the bin stats
-# lay their breaks over, as ggplot2's do from `scale$dimension()` (VP-303,
-# VP-321). It swaps with the axes too. NULL (or a missing axis) bins over the
+# lay their breaks over, as ggplot2's do from `scale$dimension()`. It swaps
+# with the axes too. NULL (or a missing axis) bins over the
 # layer's own values.
 .apply_stat <- function(L, trans = NULL, warn = TRUE, range = NULL) {
   L <- .orient_bar(L)
@@ -301,7 +301,7 @@ NULL
   }
   out <- .merge_stat(L_data, .stat_trans_out(sdf, applied, stat), stat)
   # A `weight` feeds the stat only (`.stat_weights()`): its input-row values
-  # describe no output row, train no scale and draw no legend (VP-215).
+  # describe no output row, train no scale and draw no legend.
   out$values$weight <- NULL
   out$types$weight <- NULL
   out$stat_removed <- list(
@@ -321,7 +321,7 @@ NULL
 # * the bin and count stats (`mark_histogram()`, `mark_freqpoly()`,
 #   `mark_text(stat = "count")`, ...): a `y` with no `x` bins or counts along
 #   y, as ggplot2's `stat_bin()` and `stat_count()`;
-# * a point, text or label stacked or dodged (VP-293): a discrete `y` with a
+# * a point, text or label stacked or dodged: a discrete `y` with a
 #   numeric or date `x` stacks along x and dodges along y, as ggplot2's
 #   `position_stack()`, `position_dodge()` and `position_jitterdodge()`.
 # Everything else is vertical. `.orient_bar()` records the result in the
@@ -483,7 +483,7 @@ NULL
 }
 
 # A bin layer bins one continuous position, as ggplot2's `stat_bin()`
-# requires (VP-327): mapping both `x` and `y` is an error (the count goes on
+# requires: mapping both `x` and `y` is an error (the count goes on
 # the other axis), and so is a discrete position to bin (a factor's codes are
 # not values: count it with `mark_bar()`). Called inside
 # `.with_bar_orient()`, where the binned axis reads as x.
@@ -537,12 +537,12 @@ NULL
 # stays in data units. A window (`mark_line(window = )`) computes on the data
 # values in data order: ggplot2 has no such stat, and a running sum of a log
 # `y` should stay a sum. The smooth family fits, traces and outlines in
-# transformed space (VP-223): a smooth's prediction grid and band, a quantile
+# transformed space: a smooth's prediction grid and band, a quantile
 # line, an ellipse, a hull and a contour are computed from the transformed
 # values and their vertices mapped back, so a straight lm fit on a log axis is
 # straight on that axis and its band stays positive. A 2-D density's `level`
 # is per transformed unit squared, as in ggplot2.
-# The 2-D bins (VP-224) map their cell centres and (bin2d) edges back; a
+# The 2-D bins map their cell centres and (bin2d) edges back; a
 # cell's `width` / `height` stay in transformed units, the hexagon size its
 # emitter draws in the axis's native (transformed) units.
 .STAT_TRANS <- list(
@@ -565,7 +565,7 @@ NULL
 # `list(x =, y =)`; an entry is NULL for an identity, date or time, or
 # discrete axis. A reversed axis is drawn as a flipped identity axis
 # (`.TRANSFORMS$reverse`), but its stats compute on the negated values, as
-# in ggplot2, so it gets the negating transform here (VP-217).
+# in ggplot2, so it gets the negating transform here.
 .stat_trans <- function(spec) {
   list(x = .stat_axis_trans(spec, "x"), y = .stat_axis_trans(spec, "y"))
 }
@@ -594,13 +594,13 @@ NULL
 # The stats that lay bins over the trained range of the panel's position
 # scales (`.stat_bin_ranges()`), as ggplot2's `stat_bin()`, `stat_bin_2d()`,
 # `stat_bindot()` and `stat_bin_hex()` do from `scale$dimension()`: a
-# histogram's breaks, a dot plot's default bin width (VP-332), a hex
-# lattice's cell size (VP-333; the lattice itself is vellumplot's own).
+# histogram's breaks, a dot plot's default bin width, a hex lattice's cell
+# size (the lattice itself is vellumplot's own).
 .SCALE_RANGE_STATS <- c("bin", "bin2d", "dotplot", "hexbin")
 
 # Per panel, the trained range of its x and y position scales in the space
 # the stats compute in (`.stat_trans()`), as `list(x =, y =)`, for the bin
-# stats to lay their breaks over (VP-303, VP-321). `inputs` holds each
+# stats to lay their breaks over. `inputs` holds each
 # panel's layers resolved up to their stat (`.panel_inputs()`; NULL for a
 # panel that could not be resolved). As ggplot2 trains its scales before the
 # stats, a range covers the data positions of every layer (a second layer, or
@@ -615,7 +615,7 @@ NULL
 .stat_bin_ranges <- function(spec, inputs, fa = NULL, free = NULL) {
   np <- length(inputs)
   out <- rep(list(NULL), np)
-  # a marginal histogram bins over its panel's range too (VP-334)
+  # a marginal histogram bins over its panel's range too
   marg <- .marginal_bins(spec)
   binned <- vapply(
     inputs,
@@ -780,7 +780,7 @@ NULL
     raw <- as.numeric(raw)
     tv <- suppressWarnings(tr$transform(raw))
     # every value overflowing the transform (`exp(800)`) leaves nothing to
-    # compute and no axis: say why, as the position training does (VP-235)
+    # compute and no axis: say why, as the position training does
     if (!any(is.finite(tv)) && any(is.finite(raw))) {
       .abort_trans_overflow(axis, raw, tv, tr)
     }
@@ -823,7 +823,7 @@ NULL
 # A stat's output mapped back from the transformed space of the transforms in
 # `applied` (`L$stat_trans`): its position columns (`.STAT_TRANS[[stat]]`) in
 # data units. A decreasing transform (the reversal) swaps a range's ends, so
-# each `xmin`/`xmax` (`ymin`/`ymax`) pair is sorted back into order (VP-217).
+# each `xmin`/`xmax` (`ymin`/`ymax`) pair is sorted back into order.
 # A value outside the transform's range (a smooth band or an ellipse dipping
 # below 0 on a square-root axis) has no data value: it is held at a finite
 # edge of the transform's domain or left out (`.stat_trans_inverse()`).
@@ -1004,7 +1004,7 @@ NULL
 # Is every row of `L` one the stat leaves out for a non-finite input
 # (`.nonfinite_rows()`)? Those rows are reported by the "Removed n rows"
 # warning, so a stat left with nothing to compute drops its layer without a
-# second warning of its own (VP-235): an all-zero histogram on a log axis
+# second warning of its own: an all-zero histogram on a log axis
 # says only "Removed 3 rows containing non-finite values", as ggplot2 does.
 .all_rows_nonfinite <- function(L, stat) {
   bad <- .nonfinite_rows(L, stat)
@@ -1028,7 +1028,7 @@ NULL
 }
 
 # Say how many rows fall outside a bin stat's explicit `breaks` and so are in
-# no bin. ggplot2 leaves them out silently; vellumplot says so (VP-214).
+# no bin. ggplot2 leaves them out silently; vellumplot says so.
 .warn_outside_breaks <- function(L, n) {
   if (n > 0L) {
     fn <- .stat_fn(L, "bin")
@@ -1046,8 +1046,9 @@ NULL
 # value to paint it with. ggplot2 computes these shapes with a stat
 # (`stat_ydensity()`), which drops such an aesthetic with a warning; so do we,
 # before training, so no legend promises a gradient the shapes cannot show
-# (VP-37). Before, each shape silently took the fill of its first row. An
-# aesthetic constant within every shape (one value per category) is kept.
+# (without the drop, each shape would silently take the fill of its first
+# row). An aesthetic constant within every shape (one value per category) is
+# kept.
 .drop_varying_shape_style <- function(L) {
   n <- L$n %||% max(lengths(L$values))
   cat_axis <- if (identical(L$mark, "ridgeline")) {
@@ -1309,7 +1310,7 @@ NULL
 # Evaluate a layer's `after_stat()` interactivity (`tooltip =
 # after_stat(count)`, kept by `.resolve_interactivity()`) against the stat
 # output `sdf`, one value per output row, like an `after_stat()` aesthetic
-# (VP-236). The realigned meta (`.realign_meta()`) already has the output's
+# The realigned meta (`.realign_meta()`) already has the output's
 # row count; a layer whose key could not be realigned has no meta, and so no
 # interactivity to fill.
 .after_stat_meta <- function(L, sdf) {
@@ -1471,7 +1472,7 @@ NULL
   L
 }
 
-# The per-row `weight` of a counting or density stat (VP-215): the mapped
+# The per-row `weight` of a counting or density stat: the mapped
 # `weight` channel, or a constant `weight =`, as numbers (a missing weight
 # counts as 0, as in ggplot2), or NULL when the layer gives none (every row
 # counts once). `keep` subsets them to the rows the stat uses. A weight only
@@ -1514,7 +1515,7 @@ NULL
 }
 
 # The stats that weight their rows by a `weight` (`.stat_weights()`), as in
-# ggplot2 (VP-215, VP-234); `mark_boxplot()` weights its quartiles too.
+# ggplot2; `mark_boxplot()` weights its quartiles too.
 .WEIGHTED_STATS <- c(
   "bin",
   "count",
@@ -1529,7 +1530,7 @@ NULL
 # Stats and marks that ggplot2 weights but vellumplot does not yet.
 .WEIGHT_NOT_YET <- c("ellipse", "dotplot", "violin")
 
-# One warning for a layer given a `weight` it does not use (VP-234): ggplot2
+# One warning for a layer given a `weight` it does not use: ggplot2
 # weights only its counting, density, smoothing, box plot and ECDF stats, and
 # a weight elsewhere would otherwise vanish without a word. Said when the
 # layer is added (`.add_layer()`; `i` is its position), so once per layer
@@ -1630,7 +1631,7 @@ NULL
       count = n,
       y = n,
       prop = n / sum(n),
-      # `density` is the old name of `prop`, kept as an alias.
+      # `density` is an alias of `prop`, kept for code that reads it.
       density = n / sum(n),
       stringsAsFactors = FALSE
     )
@@ -1684,7 +1685,7 @@ NULL
   first <- !duplicated(key)
   w <- .stat_weights(L)
   # with a `weight`, a point counts the sum of its rows' weights, as in
-  # ggplot2 (VP-234)
+  # ggplot2
   cnt <- if (is.null(w)) {
     as.integer(table(key)[key[first]])
   } else {
@@ -1848,7 +1849,7 @@ NULL
 # k*sd. A user-mapped `label` is subset to the survivors (`.merge_stat` carries
 # it); when none is mapped, `.olab` (the formatted y value) is the default label.
 # On a transformed y the rule applies to the transformed values, as the box
-# plot's does (`.STAT_TRANS`, VP-225), and `.olab` formats the data value.
+# plot's does (`.STAT_TRANS`), and `.olab` formats the data value.
 .stat_outlier <- function(L) {
   n <- if (length(L$values)) max(lengths(L$values)) else 0L
   y <- as.numeric(rep_len(L$values$y, n))
@@ -1899,7 +1900,7 @@ NULL
 #     outer bins are centred on the smallest and largest values, unless a
 #     `boundary` or `center` is given to align them. A `boundary` that puts an
 #     end of the range on a bin edge makes the width `range / bins` instead,
-#     so that end opens no extra bin (VP-319). One bin spans the range.
+#     so that end opens no extra bin. One bin spans the range.
 # The range is `rng`, the trained range of the panel's scale
 # (`.stat_bin_ranges()`), or else the range of `x`.
 .bin_breaks <- function(x, sp, rng = NULL, fn = "mark_histogram") {
@@ -1964,7 +1965,7 @@ NULL
     breaks + c(-fuzz, rep(fuzz, nb - 1L))
   }
   # `cut(labels = FALSE)` without its checks, which cost as much as the
-  # binning on a large layer (VP-256): the breaks are sorted and distinct
+  # binning on a large layer: the breaks are sorted and distinct
   .bincode(x, fuzzy, right = !identical(closed, "left"), include.lowest = TRUE)
 }
 
@@ -1986,7 +1987,7 @@ NULL
 }
 
 # Bin a continuous x (per group) and count per bin. The breaks (`.bin_breaks()`)
-# are laid over the panel's scale range (`L$stat_range$x`, VP-303) and shared
+# are laid over the panel's scale range (`L$stat_range$x`) and shared
 # by every group. Per bin: its centre `x`, `width`, `count`,
 # `density` (count / (total * width), so each group integrates to 1),
 # `ncount` / `ndensity` (scaled to a maximum of 1). `pad = TRUE` (the frequency
@@ -2007,7 +2008,7 @@ NULL
   breaks <- .bin_breaks(x, sp, rng, fn)
   nb <- length(breaks) - 1L
   idx <- .bin_index(x, breaks, sp$closed %||% "right")
-  # Rows outside explicit `breaks` fall in no bin (VP-214): recorded as the
+  # Rows outside explicit `breaks` fall in no bin: recorded as the
   # result's "outside_breaks" attribute (indices into the layer's rows).
   outside <- which(ok)[is.na(idx)]
   centers <- (utils::head(breaks, -1L) + breaks[-1L]) / 2
@@ -2016,7 +2017,7 @@ NULL
   glevs <- if (is.null(grp)) "" else .cat_levels(grp)
   ng <- length(glevs)
   # the group of each row as an integer code (NA: no group level), so the
-  # counts are one `tabulate()` over bin x group cells (VP-256)
+  # counts are one `tabulate()` over bin x group cells
   gi <- if (is.null(grp)) {
     rep(1L, length(x))
   } else {
@@ -2074,9 +2075,9 @@ NULL
 # Bin a continuous (x, y) into a grid of about `bins` cells per axis; one row
 # per non-empty cell with its centre, count, edges (`xmin`, `xmax`, `ymin`,
 # `ymax`) and cell width/height. The breaks are ggplot2 4.0's
-# (`.bin2d_breaks()`, VP-304), laid over the panel's scale ranges
-# (`L$stat_range`, VP-321), and on a transformed axis they are laid in the
-# transform's space (VP-224), so the cells are regular on that axis. A row
+# (`.bin2d_breaks()`), laid over the panel's scale ranges
+# (`L$stat_range`), and on a transformed axis they are laid in the
+# transform's space, so the cells are regular on that axis. A row
 # outside the breaks (a scale's limits under `oob = "keep"`) is in no cell:
 # recorded as the result's "outside_breaks" attribute.
 #
@@ -2120,7 +2121,7 @@ NULL
       fy <- factor(iy[idx][ok], levels = seq_len(ny))
       tab <- table(fx, fy)
       # every occupied cell is drawn; with a `weight`, it counts the sum of
-      # its rows' weights, as ggplot2 does (VP-234)
+      # its rows' weights, as ggplot2 does
       cells <- which(tab > 0, arr.ind = TRUE)
       count <- if (is.null(w)) {
         tab
@@ -2238,7 +2239,7 @@ NULL
 # pretty cuts. Only levels strictly inside the field range are kept -- except,
 # with `lowest = TRUE` (filled bands), the highest break at or below the field's
 # minimum too: it bounds ggplot2's lowest band, `(b0, b1]`, which covers the
-# whole field below the first inner level (VP-45).
+# whole field below the first inner level.
 .contour_breaks <- function(gz, sp, lowest = FALSE) {
   rng <- range(gz, na.rm = TRUE)
   br <- if (!is.null(sp$breaks)) {
@@ -2483,7 +2484,7 @@ NULL
     # is uneven (a `z` surface regular in data units, on a log or sqrt axis)
     # is traced on its cell indices instead and each vertex placed by linear
     # interpolation between its cell's coordinates, which is where marching
-    # squares puts it on the uneven grid (VP-223).
+    # squares puts it on the uneven grid.
     uneven <- !.evenly_spaced(fld$gx) || !.evenly_spaced(fld$gy)
     gx <- if (uneven) seq_along(fld$gx) - 1 else fld$gx
     gy <- if (uneven) seq_along(fld$gy) - 1 else fld$gy
@@ -2510,7 +2511,7 @@ NULL
   })
   # The rows the density leaves out (a non-finite position, such as a zero on
   # a log axis, or a group too small to estimate), so the layer's "Removed n
-  # rows" warning counts them as the stat's own (VP-223).
+  # rows" warning counts them as the stat's own.
   if (is.null(L$values$z)) {
     x <- as.numeric(L$values$x)
     y <- as.numeric(L$values$y)
@@ -2548,7 +2549,7 @@ NULL
 # count, and circumradius `width` (in x-data units) used to size the hexagon.
 # Binning is done in an isotropic space (y scaled to the x range) so hexes are
 # regular there; they render geometrically exact under coord_fixed(). On a
-# transformed axis the lattice is laid in the transform's space (VP-224): the
+# transformed axis the lattice is laid in the transform's space: the
 # centres are mapped back to data units, while `width` and `height` stay in
 # transformed units, which are the axis's native units the emitter sizes each
 # hexagon in, so its vertices are the back-transformed lattice vertices.
@@ -2569,7 +2570,7 @@ NULL
     ))
   }
   bins <- L$stat_params$bins %||% 30L
-  # the lattice spans the panel's scale range (VP-333), as ggplot2 sizes its
+  # the lattice spans the panel's scale range, as ggplot2 sizes its
   # cells from `scale$dimension()`
   xr <- .pad_degenerate_range(L$stat_range$x %||% range(xy$x))
   yr <- .pad_degenerate_range(L$stat_range$y %||% range(xy$y))
@@ -2589,7 +2590,7 @@ NULL
       ax <- .hex_round((2 / 3 * px) / r, (-1 / 3 * px + sqrt(3) / 3 * py) / r)
       key <- paste(ax$q, ax$r, sep = ",")
       # every occupied hex is drawn; with a `weight`, it counts the sum of its
-      # rows' weights, as ggplot2 does (VP-234)
+      # rows' weights, as ggplot2 does
       tab <- if (is.null(w)) {
         table(key)
       } else {
@@ -2842,7 +2843,7 @@ NULL
       data.frame(x = d$x, y = d$y, density = d$y)
     },
     # When every group was skipped with its own warning, that is the whole
-    # story: no second, generic warning (VP-235).
+    # story: no second, generic warning.
     function() {
       if (n_skipped < n_groups) {
         "{.fn mark_density} needs at least 2 finite points."
@@ -3072,7 +3073,7 @@ NULL
   d <- data.frame(x = xi, y = yi)
   nd <- data.frame(x = xg)
   z <- stats::qnorm(1 - (1 - level) / 2)
-  # A `weight` reaches every fit as its `weights` (VP-234), as in ggplot2.
+  # A `weight` reaches every fit as its `weights`, as in ggplot2.
   if (!is.null(wi)) {
     method.args$weights <- wi
   }
@@ -3218,7 +3219,7 @@ NULL
       xg <- seq(min(xi), max(xi), length.out = 80)
       wi <- if (!is.null(w)) w[idx][ok]
       # Weights a fit cannot use skip the group with a warning, as ggplot2's
-      # "Failed to fit group" does, instead of aborting the plot (VP-234).
+      # "Failed to fit group" does, instead of aborting the plot.
       cause <- .weight_problem(wi)
       if (!is.null(cause)) {
         .skip_group_warn(gn, grouped, cause, "mark_smooth")
@@ -3294,7 +3295,7 @@ NULL
         return(NULL)
       }
       d <- data.frame(x = f$x, y = f$y)
-      # a `weight` weights each fit, as in ggplot2 (VP-234); weights rq
+      # a `weight` weights each fit, as in ggplot2; weights rq
       # cannot use skip the group
       wargs <- if (!is.null(w)) list(weights = w[idx][ok])
       cause <- .weight_problem(wargs$weights)
@@ -3350,7 +3351,7 @@ NULL
         y <- seq_len(n) / n
       } else {
         # Weighted, as ggplot2: each step rises by the row's share of the
-        # group's total weight (VP-234).
+        # group's total weight.
         o <- order(x[idx][ok])
         xi <- x[idx][ok][o]
         wi <- w[idx][ok][o]
@@ -3368,7 +3369,7 @@ NULL
       data.frame(x = xi, y = y, ecdf = y)
     },
     # Groups skipped with their own warning, and rows the "Removed n rows"
-    # warning reports, need no second message (VP-235).
+    # warning reports, need no second message.
     function() {
       if (n_skipped == n_groups || .all_rows_nonfinite(L, "ecdf")) {
         return(NULL)
@@ -3459,8 +3460,8 @@ NULL
       "{.fn mark_dotplot} needs at least one finite value."
     ))
   }
-  # the default bin width is a 30th of the panel's scale range, as ggplot2's
-  # (VP-332): a second layer or the limits widen it
+  # the default bin width is a 30th of the panel's scale range, as ggplot2's:
+  # a second layer or the limits widen it
   span <- diff(L$stat_range$x %||% range(x))
   bw <- L$stat_params$binwidth %||% (if (span > 0) span / 30 else 1)
   if (!is.finite(bw) || bw <= 0) {
@@ -3719,8 +3720,8 @@ NULL
 # outline ggforce's hull marks draw. The margin is `expand` of the layer's span
 # on each axis (`xspan`, `yspan`), so the offset is done in coordinates where
 # both spans are 1 and is the same on every side however long, thin or small
-# the hull is. (Scaling about the centroid, as before, barely thickened a long
-# thin hull and grew a large one more than a small one.) Each vertex becomes an
+# the hull is. (Scaling about the centroid would barely thicken a long thin
+# hull and grow a large one more than a small one.) Each vertex becomes an
 # arc between the outward normals of its two edges, with a point every
 # `step` radians at most.
 .offset_hull <- function(x, y, expand, xspan, yspan, step = pi / 18) {

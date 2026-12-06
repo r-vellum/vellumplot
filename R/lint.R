@@ -52,8 +52,8 @@ NULL
   attr(scene, "vellumplot_lint_scales", exact = TRUE)
 }
 
-# What a composition or table leaves on its scene for the grammar rules
-# (VP-254): the summary of each plot drawn (`cells`, each `unit`, its scope
+# What a composition or table leaves on its scene for the grammar rules:
+# the summary of each plot drawn (`cells`, each `unit`, its scope
 # name, and its `scales`), and the key counts of each collected legend
 # (`legends`), from the compile context's lint group (R/context.R). Cells
 # and insets report ("cell-2", "cell-1-inset-1"); a plot drawn as a mark does

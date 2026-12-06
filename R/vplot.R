@@ -36,7 +36,7 @@ vplot <- function(data, width = 6, height = 4, dpi = 96) {
     dpi = as.double(dpi)
   )
   # the dimensions left at their default, which a knitr chunk's figure size
-  # may set (`.knit_svg()`, VP-165)
+  # may set (`.knit_svg()`)
   if (missing(width) || missing(height)) {
     attr(p, "vp_default_size") <- c(
       width = missing(width),

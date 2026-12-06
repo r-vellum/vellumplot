@@ -2,8 +2,8 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# The aesthetic registry: one row per trained scale, read by every consumer that
-# used to keep its own list of aesthetics -- the trainer (`.train_scales()`), the
+# The aesthetic registry: one row per trained scale, read by every consumer
+# that needs the list of aesthetics -- the trainer (`.train_scales()`), the
 # legend builder (`.legend_guides()`), the provenance scale-ref lookup
 # (`.layer_channels()`) and the titles record (`.plot_titles()`). Adding a scale
 # means adding a row here; the consumers follow.

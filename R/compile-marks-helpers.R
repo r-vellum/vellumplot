@@ -23,7 +23,7 @@ NULL
     v <- rep_len(v, n)
     match(v, unique(v))
   })
-  # One id per style tuple (VP-69). The groups come in the order `split()`
+  # One id per style tuple. The groups come in the order `split()`
   # gives the tuples' code strings ("<code>\036<code>..."), built once per
   # tuple rather than per row: their first appearances are those of the rows,
   # so `as.factor()` orders them the same way.
@@ -167,7 +167,7 @@ NULL
 # fills and `color` outlines (no outline unless a `color` is given). A `color`
 # with no `fill` at all fills the shape instead -- vellumplot's long-standing
 # shorthand, kept for back-compat -- so `color = g` alone still paints the
-# shapes (VP-46). A paint `fill` (gradient/pattern) counts as a fill; the
+# shapes. A paint `fill` (gradient/pattern) counts as a fill; the
 # emitter substitutes it at the gp via `.paint_or()`. Returns `fill` and `col`
 # vectors of length `n` (`col` is NA where there is no outline).
 .fill_and_outline <- function(L, scales, default, n = L$n) {
@@ -214,12 +214,12 @@ NULL
 # The text element a mark's own labels (chord, sankey, treemap / sunburst /
 # circle-pack, scale bar) are set in at `fontsize`: the theme's base text
 # family, face and weight (`.text_font_of()`), unless the layer sets its own
-# `family` / `fontface` (VP-135). A layer's own `fontface` replaces the
+# `family` / `fontface`. A layer's own `fontface` replaces the
 # theme's face and its weight: `fontface = "plain"` on a light or heavy brand
 # draws the plain face, not the brand's weight.
 #
 # `face` is a face the label always draws in (venn set names and the compass
-# "N" are bold, VP-139): it replaces the theme's face but keeps its family and
+# "N" are bold): it replaces the theme's face but keeps its family and
 # weight, so a heavy brand stays heavy and a light one is lifted to bold
 # (`.el_weight()`). A layer's own `fontface` still wins.
 .mark_text_el <- function(fontsize, L = NULL, face = NULL) {
@@ -383,7 +383,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   if (!is.null(scales$shape) && !is.null(L$values$shape)) {
     return(scales$shape$map(L$values$shape))
   }
-  # a constant ggplot2 shape code (`shape = 1`) names its marker (VP-103)
+  # a constant ggplot2 shape code (`shape = 1`) names its marker
   .pch_to_shape(L$params$shape) %||% default
 }
 
@@ -398,7 +398,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   "cross",
   "triangle_down",
   "star",
-  # vellumplot's composite markers (`.marker_grobs()`, VP-115)
+  # vellumplot's composite markers (`.marker_grobs()`)
   "square_cross",
   "asterisk",
   "diamond_plus",
@@ -409,11 +409,11 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   "square_triangle"
 )
 
-# Split resolved shapes into vellum's marker and a paint style (VP-103):
+# Split resolved shapes into vellum's marker and a paint style:
 # "solid" for a plain marker (filled with the point colour), "open" for
 # "<marker> open" (outline only, in the point colour) and "filled" for
 # "<marker> filled" (ggplot2's bordered shapes 21-25: `fill` inside a `color`
-# outline). Two more styles keep ggplot2's solid pch codes apart (VP-106):
+# outline). Two more styles keep ggplot2's solid pch codes apart:
 # "bare" for "<marker> bare" (filled, with no outline: pch 15-18, which R
 # draws without a border) and "small" for "<marker> small" (pch 20, the
 # bullet: a solid marker at 2/3 the size of pch 19). Anything else (an SVG
@@ -443,7 +443,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 }
 
 # The outline of points drawn with `style` (`.shape_parts()`): `col`, or none
-# for a "bare" marker (pch 15-18, VP-106).
+# for a "bare" marker (pch 15-18).
 .shape_col <- function(style, col) {
   out <- rep_len(col, length(style))
   out[style == "bare"] <- NA_character_
@@ -453,7 +453,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # R's graphics engine (`GESymbol()`) draws its symbols from a radius `r`
 # (0.375 of the font size) that is the circle's radius and the open and solid
 # squares' half side -- as vellum's markers take their size -- but scales the
-# others (VP-111): every triangle (pch 2, 6, 17, 24, 25) has circumradius
+# others: every triangle (pch 2, 6, 17, 24, 25) has circumradius
 # `TRC0 * r`, sqrt(4 pi / (3 sqrt(3))), the size whose area matches the
 # circle's, where vellum's triangle has circumradius `r`; the open diamond
 # (5, 9) has half-diagonal sqrt(2) r and the bordered one (23) `DMDC * r`,
@@ -461,8 +461,8 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # has half side `SQRC * r`, sqrt(pi / 4), equal in area to the circle; and the
 # plus (3) and cross (4) reach sqrt(2) r and r along the axes and diagonals,
 # sqrt(2) times vellum's. The composite pch 7-14 size their parts themselves
-# (`.COMPOSITE_PARTS`, VP-115). The bullet (20, "small") has radius 0.25 against
-# 0.375, 2/3 of the circle's (VP-106).
+# (`.COMPOSITE_PARTS`). The bullet (20, "small") has radius 0.25 against
+# 0.375, 2/3 of the circle's.
 .PCH_SIZE_FACTORS <- c(
   "triangle open" = sqrt(4 * pi / (3 * sqrt(3))),
   "triangle bare" = sqrt(4 * pi / (3 * sqrt(3))),
@@ -490,7 +490,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   unname(f)
 }
 
-# vellumplot's composite markers, drawn from vellum primitives (VP-115): R's
+# vellumplot's composite markers, drawn from vellum primitives: R's
 # pch 7 to 14 overlay two glyphs. Each part is a vellum marker at a size
 # factor of the point's radius `r` -- R's sizes, as `.PCH_SIZE_FACTORS` gives
 # them for the single glyphs: an open square or circle of radius `r`, a
@@ -658,7 +658,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 
 # Edge-scoped colour / alpha / linetype: identical to the `.aes_*` resolvers
 # above but keyed on the edge channels + edge scales, so an edge's colour is
-# trained and mapped independently of the node colour scale (N1a). A constant
+# trained and mapped independently of the node colour scale. A constant
 # (e.g. `mark_edges(color = "grey60")`) lands in the matching edge param.
 .aes_edge_colour <- function(L, scales, default) {
   if (!is.null(scales$edge_color) && !is.null(L$values$edge_color)) {
@@ -712,8 +712,8 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
     if (length(ny) > 1L) ny <- ny[idx]
   }
   # The nudge follows the data axes, as in ggplot2: under coord_flip() the data
-  # x runs vertically, so `nudge_x` moves a label up/down and `nudge_y` across
-  # (VP-88), and on a reversed axis a positive nudge points toward larger data
+  # x runs vertically, so `nudge_x` moves a label up/down and `nudge_y` across,
+  # and on a reversed axis a positive nudge points toward larger data
   # values. `xy` is already in device orientation, so swap the two offsets.
   if (!is.null(scales) && is.null(scales$polar)) {
     nx <- nx * .axis_dir(scales$x)

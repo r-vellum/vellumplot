@@ -47,7 +47,7 @@ waiver <- function() structure(list(), class = "waiver")
 
 # A scale's `labels` argument as its spec stores it. `waiver()` (the default)
 # is NULL there, "compute the labels"; `NULL` hides them, as in ggplot2, and is
-# stored as FALSE so it survives serialization (VP-228, VP-229). Anything else
+# stored as FALSE so it survives serialization. Anything else
 # is kept as given.
 .scale_labels_arg <- function(labels) {
   if (.is_waiver(labels)) {
@@ -71,7 +71,7 @@ waiver <- function() structure(list(), class = "waiver")
 # Append a scale, replacing any existing scale for the same aesthetic
 # (last-one-wins).
 .add_scale <- function(plot, scale) {
-  # A plotmath name or guide title is typeset, as in `labs()` (VP-171).
+  # A plotmath name or guide title is typeset, as in `labs()`.
   scale@name <- .math_label(scale@name, "name", call = rlang::caller_env())
   scale@guide <- .guide_math_title(scale@guide, call = rlang::caller_env())
   keep <- !vapply(
@@ -91,7 +91,7 @@ waiver <- function() structure(list(), class = "waiver")
 
 # Set `drop` on the scale just declared for `aesthetic` (a discrete legend
 # scale): `TRUE` (the default, as in ggplot2) drops factor levels no row uses
-# from the legend and the palette, `FALSE` keeps every level (VP-91).
+# from the legend and the palette, `FALSE` keeps every level.
 .with_drop <- function(plot, aesthetic, drop, call = rlang::caller_env()) {
   if (!is.logical(drop) || length(drop) != 1L || is.na(drop)) {
     cli::cli_abort(
@@ -533,7 +533,7 @@ scale_y_reverse <- function(plot, ...) {
     cli::cli_abort("{.arg drop} must be {.code TRUE} or {.code FALSE}.")
   }
   # Levels are matched as text, so `limits = c(4, 6)` (or a factor) names the
-  # levels "4" and "6" (VP-212 review).
+  # levels "4" and "6".
   if (!is.null(limits) && !is.function(limits)) {
     limits <- as.character(limits)
   }
@@ -590,14 +590,14 @@ scale_y_reverse <- function(plot, ...) {
 }
 
 # Logical per row of `data`: does a position scale's `oob` (censor by
-# default, as in ggplot2, VP-336) map one of `layer`'s continuous position
+# default, as in ggplot2) map one of `layer`'s continuous position
 # channels outside its numeric limits to NA (`.position_oob()`)? Such rows are
 # removed before the stat, as ggplot2 censors before it computes its stats,
 # and counted into the "Removed n rows" warning, as for missing positions
 # (see `.missing_position_rows()`). This is the one rule for every layer
 # whose stat reads its rows (a histogram's bins, a boxplot, a density, a
 # smooth: they summarise the rows inside the limits only, and a bin stat lays
-# its bins over them, VP-321), for the marks that draw one element per row,
+# its bins over them), for the marks that draw one element per row,
 # and for a raster's cells.
 # A path under the identity stat keeps the row instead, as a gap: its scale
 # maps it to NA (`.oob_wrap()`) and it is counted as not shown
@@ -606,7 +606,7 @@ scale_y_reverse <- function(plot, ...) {
 # A discrete position scale with explicit `limits` drops the rows whose value
 # is not one of them (a missing value included) the same way, whatever its
 # `oob`: they have no place on the axis, and removing them before the stat
-# keeps them out of the other scales' ranges too (VP-200; ggplot2 still
+# keeps them out of the other scales' ranges too (ggplot2 still
 # trains the other scales on them). Only on the marks that draw rows: a path
 # keeps such a row as a gap (`.discrete_gap_rows()`).
 .censored_position_rows <- function(spec, layer, data) {
@@ -644,11 +644,11 @@ scale_y_reverse <- function(plot, ...) {
 
 # Per value of `v` (a continuous position on the axis of scale `sc`): `out`,
 # outside the scale's numeric limits, and what its `oob` handler
-# (`.pos_oob_fun()`, censor by default as in ggplot2, VP-336) makes of it:
+# (`.pos_oob_fun()`, censor by default as in ggplot2) makes of it:
 # `gone` (censored to `NA`) or `shown` (moved onto a limit). Compared in the
 # space the stats compute in (`.stat_limits()`), where an `NA` end of the
 # limits is open on its own side of the transformed axis, as ggplot2 fills
-# it (VP-335): on a reversed axis `limits = c(40, NA)` bounds only the values
+# it: on a reversed axis `limits = c(40, NA)` bounds only the values
 # above 40. A value the transform cannot map is not out of bounds (it is
 # reported as such), nor one within 1e-9 of the limits' range of a limit
 # (no tolerance for a range of 0).
@@ -690,8 +690,8 @@ scale_y_reverse <- function(plot, ...) {
 
 # Logical per row of `data`: is a position of `layer` on a discrete axis
 # with explicit `limits` not one of them (`.has_discrete_limits()`)? A
-# discrete value, or a number drawn as one (`.discrete_position_channels()`,
-# VP-212), counts; a date or a number the layer's stat reads does not.
+# discrete value, or a number drawn as one (`.discrete_position_channels()`),
+# counts; a date or a number the layer's stat reads does not.
 .outside_discrete_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)
@@ -726,7 +726,7 @@ scale_y_reverse <- function(plot, ...) {
 # row outside a discrete axis's explicit `limits` (`.outside_discrete_rows()`).
 # The path keeps the row as a gap, so it breaks there instead of joining its
 # neighbours across it, and the row trains no scale; it counts into the
-# "Removed n rows" warning (VP-209), as on the marks that draw rows (VP-200).
+# "Removed n rows" warning, as on the marks that draw rows.
 .discrete_gap_rows <- function(spec, layer, data) {
   if (!.path_drops_discrete(layer)) {
     return(rep(FALSE, nrow(data)))
@@ -756,8 +756,7 @@ scale_y_reverse <- function(plot, ...) {
 
 # The position channels of `layer` whose numbers are drawn as categories: on
 # an axis whose numbers are categories (`.discrete_numeric_axis()`), a numeric
-# column is a set of levels (ordered numerically), not a continuous range
-# (VP-212).
+# column is a set of levels (ordered numerically), not a continuous range.
 .discrete_position_channels <- function(spec, layer) {
   out <- character(0)
   for (axis in names(.DIAG_POS_CHANNELS)) {
@@ -835,13 +834,13 @@ scale_y_reverse <- function(plot, ...) {
 # (a path's censored gap)? These rows stay in the data, so the drawing is
 # unchanged, but they count into the "Removed n rows" warning, as
 # `spec_diagnose()` counts them (`.layer_drop_reasons()`, whose tests this
-# repeats) (VP-179). A row outside the limits under `oob = "keep"` is drawn
+# repeats). A row outside the limits under `oob = "keep"` is drawn
 # where it falls and the panel clips it; the limits are expanded, so it
 # often still shows, and it does not warn, as in ggplot2's `oob_keep`.
 # Under the identity stat only on the marks that draw rows
 # (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`; layout and graph marks compute their
 # own positions). A stat layer (a histogram, density or smooth on a log axis)
-# counts its input rows the same way, as `spec_diagnose()` does (VP-186); the
+# counts its input rows the same way, as `spec_diagnose()` does; the
 # rows its stat leaves out itself (a non-finite value, which it warns about,
 # or a group too small to summarise) are taken out again after the stat
 # (`.resolve_panels()`), so no row counts in two warnings.
@@ -959,7 +958,7 @@ dup_axis <- function(
     name = .math_label(name, "name"),
     breaks = breaks,
     # not given: the primary axis's labels (as ggplot2's `derive()`); an
-    # explicit waiver() stays, asking for the default labels (VP-228)
+    # explicit waiver() stays, asking for the default labels
     labels = if (missing(labels)) {
       NULL
     } else if (.is_waiver(labels)) {
@@ -3282,7 +3281,7 @@ scale_edge_alpha <- function(
 # The levels a discrete legend scale trains: its `limits` when set, else the
 # data's levels in factor order. As in ggplot2, a factor level no row uses is
 # dropped (`drop = TRUE`, the default), so it gets neither a legend key nor a
-# palette colour -- the colours go to the levels that remain (VP-91); the
+# palette colour -- the colours go to the levels that remain; the
 # scale's `drop = FALSE` keeps every level. `values` pools every panel, so a
 # level used in only some facet panels stays.
 .discrete_scale_levels <- function(scalespec, values) {
@@ -3337,9 +3336,9 @@ scale_edge_alpha <- function(
 # codes 0-14 become "<marker> open" (stroke only, in the point colour), the
 # solid codes 15-20 a marker filled with the point colour, and the bordered
 # codes 21-25 "<marker> filled" (`fill` inside a `color` outline), as ggplot2
-# draws them (VP-103). Of the solid codes R outlines only 19 and 20, so 15-18
+# draws them. Of the solid codes R outlines only 19 and 20, so 15-18
 # are "<marker> bare" (no outline), and 20, the bullet, is "circle small" (2/3
-# the size of 19, VP-106). Composite open glyphs (7, 9-14) take the nearest
+# the size of 19). Composite open glyphs (7, 9-14) take the nearest
 # open marker; 3 and 4 are the line glyphs "plus" and "cross"; the asterisk (8)
 # is an open star. Unknown codes are circles.
 .pch_to_shape <- function(x) {
@@ -3381,9 +3380,9 @@ scale_edge_alpha <- function(
 }
 
 # Every built-in shape name a scale accepts: the markers and their open and
-# bordered variants (VP-103), and the outline-free and small solid ones the
-# pch codes 15-18 and 20 name (VP-106), and the composite markers of pch
-# 7-14 (VP-115).
+# bordered variants, and the outline-free and small solid ones the
+# pch codes 15-18 and 20 name, and the composite markers of pch
+# 7-14.
 .SHAPE_VALID <- c(
   .SHAPE_PALETTE,
   paste(.SHAPE_PALETTE, "open"),

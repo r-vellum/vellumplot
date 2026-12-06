@@ -652,7 +652,7 @@ guide_axis_logticks <- function(
 
 # Which boundaries of a binned scale a stepped bar labels, in the order the
 # guide draws them: all or only the inner ones when `guide_coloursteps(
-# show.limits =)` says so, else the scale's own choice (`bin_shown`; VP-232).
+# show.limits =)` says so, else the scale's own choice (`bin_shown`).
 .steps_bin_shown <- function(trained, guide) {
   n <- length(trained$breaks)
   shown <- trained$bin_shown %||% rep(TRUE, n)
