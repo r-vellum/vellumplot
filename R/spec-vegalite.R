@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# Vega-Lite interop (GAPS-HORIZON Feature 2).
+# Vega-Lite interop.
 #
 # `spec_to_vegalite()` / `spec_from_vegalite()` translate a vellumplot spec IR
 # to and from a Vega-Lite specification. Both engines are layered grammars of
@@ -165,7 +165,7 @@ NULL
     }
     pal <- .named_from_ir(scale$palette)
     if (is.character(pal) && !is.null(names(pal))) {
-      # a named manual palette (VP-330): Vega-Lite pairs range with domain by
+      # a named manual palette: Vega-Lite pairs range with domain by
       # position, so write the levels as the domain (the scale's limits when
       # it has them) and the colours in its order. A level with no colour, or
       # an NA one, is grey50, as `.discrete_colours()` draws it.
@@ -259,7 +259,7 @@ NULL
   list(resolve = resolve, dropped = dropped)
 }
 
-# Does an exported x / y encoding need `scale: {zero: false}` (VP-124)? Yes for
+# Does an exported x / y encoding need `scale: {zero: false}`? Yes for
 # a continuous (linear / sqrt) position scale whose trained domain leaves zero
 # out, when the export sets no explicit domain (which Vega-Lite would honour
 # anyway). A log scale never includes zero in Vega-Lite either.
@@ -374,7 +374,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   notes <- new.env(parent = emptyenv())
   notes$dropped <- character(0)
   # Per-row interactivity is not part of the spec IR. A layer's `tooltip`
-  # becomes Vega-Lite's tooltip channel (VP-124); its other interactive
+  # becomes Vega-Lite's tooltip channel; its other interactive
   # arguments have no Vega-Lite channel and are reported.
   tips <- list()
   if (S7::S7_inherits(plot, PlotSpec)) {
@@ -391,7 +391,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
   }
   spec <- as_spec(plot)
-  # The trained position scales, for `scale.zero` (VP-124): vellumplot only
+  # The trained position scales, for `scale.zero`: vellumplot only
   # reaches zero when the data (or a bar / area) does, while Vega-Lite starts a
   # quantitative x / y at zero unless told not to.
   trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
@@ -421,7 +421,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         .vl_note(notes, paste0("encoding '", aes, "'"))
         next
       }
-      # fill has its own scale (VP-48), though both land on Vega-Lite's colour
+      # fill has its own scale, though both land on Vega-Lite's colour
       sc <- scales_by_aes[[aes]]
       # Several vellumplot aesthetics map onto one Vega-Lite channel (color + fill
       # -> "color"; y + ymin -> "y"). If two of them are set, the second would
@@ -468,8 +468,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       enc$tooltip <- .tooltip_to_vl(tip, notes)
     }
     lstat <- L[["stat"]] %||% "identity"
-    # a histogram counts along the axis it does not bin (x for a horizontal
-    # one, VP-226)
+    # a histogram counts along the axis it does not bin (x for a horizontal one)
     ca <- if (identical(.vl_bin_axis(L), "y")) "x" else "y"
     if (identical(lstat, "bin") && is.null(enc[[ca]])) {
       enc[[ca]] <- list(aggregate = "count")
@@ -479,7 +478,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     for (p in names(L$params)) {
       vlc <- .vl_get(.VL_CHANNEL, p)
       # Vega-Lite has no pattern fill: report it rather than write the recipe
-      # as a colour value (VP-261)
+      # as a colour value
       if (.is_pattern_ir(L$params[[p]])) {
         .vl_note(notes, paste0("pattern ", p))
         next
@@ -647,7 +646,7 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
       if (identical(vlc, "tooltip")) {
-        next # read above, into the layer's tooltip (VP-124)
+        next # read above, into the layer's tooltip
       }
       aes <- .vl_get(.VL_CHANNEL_INV, vlc) %||%
         {
@@ -751,7 +750,7 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
   }
   out <- from_spec(ir, data = data, env = env)
   # The tooltip channel is per-row interactivity, which the spec IR does not
-  # carry: set it on each layer once the plot is built (VP-124).
+  # carry: set it on each layer once the plot is built.
   for (i in seq_along(out@layers)) {
     e <- if (i <= length(tooltips)) tooltips[[i]]
     if (!is.null(e)) {

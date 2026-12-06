@@ -85,7 +85,7 @@ CoordSpec <- S7::new_class(
 # `panel_mm` (w / h, square) with the theme `rt`, labels that would reach
 # past the panel's edge there (a small panel: a plot drawn as a mark, a tiny
 # page) pull in, and the rim with them, so they keep inside the panel and
-# clear of the rim (`.polar_rim()`, VP-288); without either, or when they
+# clear of the rim (`.polar_rim()`); without either, or when they
 # fit, the rim stays at 0.8.
 .polar_ctx <- function(
   co,
@@ -137,8 +137,7 @@ CoordSpec <- S7::new_class(
     rmax = rmax,
     rlab = rim$rlab,
     rim_drop = rim$drop,
-    # the panel's half-width (mm), NA when unknown: the radius labels thin
-    # on it (VP-344)
+    # the panel's half-width (mm), NA when unknown: the radius labels thin on it
     half_mm = if (!is.null(panel_mm) && all(is.finite(panel_mm))) {
       min(panel_mm) / 2
     } else {
@@ -158,7 +157,7 @@ CoordSpec <- S7::new_class(
   )
 }
 
-# Where a polar panel's rim and angle labels go (VP-288): the rim at `rmax`
+# Where a polar panel's rim and angle labels go: the rim at `rmax`
 # and the labels' centres at `rlab` (panel-native, the panel's half-width
 # 1). By default 0.8 and 0.92, which leaves a large panel's labels room. On
 # a panel `panel_mm` (w / h mm, square) where a label of theta scale `tsc`
@@ -172,7 +171,7 @@ CoordSpec <- S7::new_class(
 # the outermost of them inside the panel. `room` (mm, `c(l, r, b, t)`) is
 # the room beside a lone aspect-locked panel inside its track: a label may
 # reach that far past the panel's edge before the labels pull in, so a
-# panel with room around it keeps its rim at 0.8 (VP-345).
+# panel with room around it keeps its rim at 0.8.
 .polar_rim <- function(
   tsc,
   el,
@@ -249,7 +248,7 @@ CoordSpec <- S7::new_class(
 
 # The gap (mm) between a polar panel's rim and its pulled-in angle labels,
 # and the smallest rim (of the panel's half-width) they may leave before
-# they are left out (VP-288).
+# they are left out.
 .POLAR_LABEL_GAP_MM <- 0.5
 .POLAR_MIN_RIM <- 0.4
 

@@ -96,14 +96,14 @@ NULL
       # A constant `if_true` (`alpha = condition(sel, 1, 0.2)`) is a setting,
       # as `alpha = 1` is: its value is a param, drawn as is, and the channel
       # stays only to carry the condition (no values, no scale, no legend;
-      # `.cond_constant()`, VP-86).
+      # `.cond_constant()`).
       if (.cond_constant(encoding[[nm]], nm)) {
         params[[nm]] <- rlang::eval_tidy(encoding[[nm]]@expr)
       }
     } else if (
       is.call(e) && identical(rlang::call_name(e), "I") && length(e) == 2L
     ) {
-      # I(x): force a setting (VP-126). The value is evaluated in the calling
+      # I(x): force a setting. The value is evaluated in the calling
       # environment now and kept as a constant, whatever `x` is: a variable
       # (`I(ink)`), a literal or a call. A positional constant stays a channel
       # (a constant coordinate trains the position scale, as `y = 0` does). If
@@ -412,7 +412,7 @@ after_stat <- function(x) x
     position <- rlang::eval_tidy(quos$position)
     quos <- quos[names(quos) != "position"]
   }
-  # A rule's `x` / `y` is its intercept (VP-156); renamed before the split, so
+  # A rule's `x` / `y` is its intercept; renamed before the split, so
   # a constant becomes the constant `xintercept` it means.
   quos <- .rule_intercepts(
     mark,
@@ -478,8 +478,9 @@ after_stat <- function(x) x
 
 # Reserved, per-row interactivity arguments (declared on any mark_*() via `...`).
 # `data_id` = the join key (SVG `data-key`); `tooltip` = per-row tooltip text;
-# `hover_group` = a field that groups elements for linked emphasis (consumed by a
-# host in a later phase). They flow into the vellum scene as element key/metadata.
+# `hover_group` = a field that groups elements for linked emphasis (a JS host
+# such as vellumwidget emphasises every element of the hovered element's group).
+# They flow into the vellum scene as element key/metadata.
 .INTERACT_ARGS <- c(
   "tooltip",
   "data_id",
@@ -524,14 +525,14 @@ after_stat <- function(x) x
   )
 }
 
-# Is `ch` a `condition()` channel whose `if_true` is a constant (VP-86)? One
+# Is `ch` a `condition()` channel whose `if_true` is a constant? One
 # that references no data column -- a literal, or a computed constant such as
 # `-1` or `rgb(1, 0, 0)` -- on a non-positional aesthetic. Such a channel only
 # carries the condition: its value is a layer param (set at split), and
 # `.resolve_layer()` gives it no values, so it trains no scale and adds no
 # legend. Decided from the expression alone, so a spec read back from its IR
 # (`.channel_from_ir()`) is treated the same way.
-# --- bare symbols that name R values, not columns (VP-126) -------------------
+# --- bare symbols that name R values, not columns -----------------------------
 #
 # A bare symbol in a mark argument is a mapping when it names a column of the
 # layer's data. When it does not, and it evaluates in the calling environment
@@ -550,7 +551,7 @@ after_stat <- function(x) x
 # alpha, line width / type, pattern, the edge channels) -- where a mapping draws
 # a legend and a setting does not. Positions, labels and the interactivity
 # arguments are untouched. A `condition()` whose `if_true` is such a symbol
-# gets the constant branch, so it is a setting too (VP-86).
+# gets the constant branch, so it is a setting too.
 .SETTLE_AES <- c(
   "color",
   "fill",
@@ -799,16 +800,17 @@ after_stat <- function(x) x
 #'   `tooltip = after_stat(count)` (any [after_stat()] expression, also for the
 #'   other arguments here) is evaluated against the stat's output, one value
 #'   per drawn bar, bin or curve.
-#' * `hover_group` — a field grouping elements for linked emphasis (consumed by a
-#'   host in a later phase).
+#' * `hover_group` — a field grouping elements for linked emphasis: hovering
+#'   one element in a JS host (such as `vellumwidget`) emphasises every element
+#'   with the same value.
 #' * `hover_color`, `selected_color` — per-element outline colours applied by the
 #'   host when the element is hovered / selected (a constant, or mapped from a
 #'   column so different marks highlight differently). They override the widget-wide
 #'   theme set by `vellumwidget::as_widget(hover_color=, selected_color=)`.
 #'
 #' These are inert for PNG/PDF and for an SVG opened without a JS host: a plot
-#' with none of them compiles and renders exactly as before. Declaring any of them
-#' without `data_id` gives the element a default key, so it is still
+#' with none of them compiles and renders as if they were absent. Declaring any
+#' of them without `data_id` gives the element a default key, so it is still
 #' addressable. A default key names the panel, the layer and the row
 #' (`"p1-1:l2:7"`: row 7 of layer 2 in the first panel), so it never matches
 #' another layer's keys; give two layers the same `data_id` to link them. They currently apply to `stat = "identity"` marks (points, bars,
@@ -1048,9 +1050,9 @@ mark_rule <- function(
 
 # A rule layer draws at `xintercept` / `yintercept`; an `x` / `y` given
 # instead names the same thing (`mark_rule(x = 0)`, or a Vega-Lite `rule` with
-# only an `x` field), so it is read as the intercept. Before, it was kept as a
-# position nothing drew, so the rule silently disappeared and the axis could be
-# titled "0" (VP-156). Applied to every rule layer as it is built
+# only an `x` field), so it is read as the intercept. Kept as a position, it
+# would be drawn by nothing, so the rule would silently disappear and the axis
+# could be titled "0". Applied to every rule layer as it is built
 # (`.add_layer()`, `from_spec()` and so the Vega-Lite importer), to its
 # mapped `encoding` and its constant `params` alike. A rule with a second
 # position (`xend`, `xmax`, ... -- a Vega-Lite segment) is left alone. Given
@@ -1905,7 +1907,7 @@ mark_ribbon <- function(
 # A ribbon needs one complete range: `ymin` and `ymax` (vertical, along `x`)
 # or `xmin` and `xmax` (horizontal, along `y`), not both and not half of one,
 # and an explicit `orientation` must name the range given. Returns the
-# orientation (`"x"` / `"y"`) so the emitter need not guess (VP-169 review).
+# orientation (`"x"` / `"y"`) so the emitter need not guess.
 .check_ribbon_ranges <- function(nm, orientation, call = rlang::caller_env()) {
   v <- c("ymin", "ymax") %in% nm
   h <- c("xmin", "xmax") %in% nm
@@ -3426,7 +3428,7 @@ mark_hex <- function(
 #'   90% of the band (the resolution on a continuous axis), the width of a
 #'   default bar, so error bars over bars span them. Dodged error bars share
 #'   it among the groups, as dodged bars do. For `mark_crossbar()`, the box
-#'   width, the same way (VP-105).
+#'   width, the same way.
 #' @param fun For `mark_summary()`, the aggregation function (default `mean`).
 #'   With `fun.min` / `fun.max` it gives the point of the range.
 #' @param fun.data For `mark_summary()`, a summary giving a point and a range
@@ -4681,7 +4683,7 @@ mark_node_pie <- function(
   }
   dots <- .with_default_aes(rlang::enquos(...), rlang::quos(x = x, y = y))
   # A literal size is the constant radius; anything else maps through the size
-  # scale (a single-value variable becomes a setting at compile, VP-126).
+  # scale (a single-value variable becomes a setting at compile).
   size_q <- rlang::enquo(size)
   size_e <- rlang::quo_get_expr(size_q)
   if (is.numeric(size_e)) {
@@ -4709,7 +4711,7 @@ mark_node_pie <- function(
     position = position
   )
   # Explicit wedge colours become the fill scale's values, so the legend shows
-  # them (VP-123); a fill scale the plot already declares is kept.
+  # them; a fill scale the plot already declares is kept.
   if (!is.null(fill) && is.null(.scale_for(plot, "fill"))) {
     plot <- scale_fill_manual(plot, values = stats::setNames(fill, cols))
   }

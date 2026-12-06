@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# LLM / agent tooling (GAPS-HORIZON Feature 1).
+# LLM / agent tooling.
 #
 # `spec_fields()` grounds a model in the actual data (column names + inferred
 # encoding types) before it generates. `spec_diagnose()` / `vplot_from_spec()`
@@ -194,12 +194,12 @@ spec_fields <- function(data, n_examples = 3L) {
   }
   stat_rows <- stat_rows[stat_rows >= 1L & stat_rows <= n]
   flag(seq_len(n) %in% stat_rows, "stat")
-  # Outside the limits: censored to NA (the default `oob`, VP-336), so not
+  # Outside the limits: censored to NA (the default `oob`), so not
   # shown, compared as the compile does (`.position_oob()`). Under "keep" the
   # row is drawn where it falls and the panel clips it (the limits are
   # expanded, so it often still shows), and a squished value is drawn on the
   # edge: both are only reported in `oob` (the "shown_oob" attribute), as the
-  # compile warning leaves them out (VP-185).
+  # compile warning leaves them out.
   shown_oob <- rep(FALSE, n)
   for (a in axes) {
     if (is.null(a$sc)) {
@@ -215,8 +215,8 @@ spec_fields <- function(data, n_examples = 3L) {
     }
   }
   # Outside a discrete scale's limits: removed before the stat on the marks
-  # that draw rows, as the compile does (`.censored_position_rows()`, VP-200),
-  # and kept as a gap by a path (`.discrete_gap_rows()`, VP-209).
+  # that draw rows, as the compile does (`.censored_position_rows()`),
+  # and kept as a gap by a path (`.discrete_gap_rows()`).
   if (layer@mark %in% .NA_REMOVE_MARKS || .path_drops_discrete(layer)) {
     for (a in axes) {
       if (.has_discrete_limits(a$sc)) {
@@ -363,7 +363,7 @@ spec_fields <- function(data, n_examples = 3L) {
 # (`.layer_dropped_rows()`, which feeds the "Removed n rows" warning), from the
 # `built` panels (`.report_panels()`), for the rows a missing or censored size
 # drops and the elements censored after the stat (the report finds the others
-# itself) (VP-149).
+# itself).
 .size_dropped_rows <- function(plot, built = NULL) {
   none <- list(
     missing = integer(0),
@@ -404,7 +404,7 @@ spec_fields <- function(data, n_examples = 3L) {
     if (is.data.frame(ld)) {
       # A row drawn without a mark for a missing or censored size, or for a
       # position censored after the stat, counted as the compile warning
-      # counts it (VP-149): a missing size is a missing value, a censored one
+      # counts it: a missing size is a missing value, a censored one
       # is outside the limits. A row keeps the first
       # reason that applies (one a log axis cannot map stays `transform`).
       shown_oob <- attr(why, "shown_oob") %||% FALSE

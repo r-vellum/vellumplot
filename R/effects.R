@@ -45,8 +45,8 @@ NULL
 #' @param size Halo spread in millimetres: the blur radius (and, for stroked/point
 #'   marks, how much the copy is widened before blurring).
 #' @param layers,blend Retained for compatibility and the neon look: `layers`
-#'   scales the halo opacity (it no longer stacks copies -- one blurred layer
-#'   replaces them), and `blend` (typically `"screen"`/`"lighten"`) composites
+#'   scales the halo opacity (the halo is one blurred layer, not a stack of
+#'   copies), and `blend` (typically `"screen"`/`"lighten"`) composites
 #'   the halo.
 #' @param alpha Base halo opacity (scaled by `layers`).
 #' @param color Halo colour, or `NULL` (default) to inherit the mark's own

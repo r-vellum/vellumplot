@@ -14,7 +14,7 @@ NULL
   xn <- rep_len(scales$x$map(L$values$x), n)
   yn <- rep_len(scales$y$map(L$values$y), n)
   # A dodge runs along the category axis: y beside horizontal bars and box
-  # plots (`.dodge_axis()`, VP-293). The positions are swapped so the steps
+  # plots (`.dodge_axis()`). The positions are swapped so the steps
   # below read it as x, and swapped back after.
   hz <- L$position %in%
     c("dodge", "dodge2", "jitterdodge") &&
@@ -28,7 +28,7 @@ NULL
   # jitterdodge first offsets each element into its group's dodged slot, then
   # jitters it. As in ggplot2, the default jitter is 40% of the resolution
   # divided by (the most groups at any x of the whole layer + 2), and none
-  # vertically (VP-63).
+  # vertically.
   jd <- identical(L$position, "jitterdodge")
   if (jd) {
     grp <- .group_key(L)
@@ -41,7 +41,7 @@ NULL
     }
   } else if (L$position %in% c("dodge", "dodge2") && !is.null(.dodge_span(L))) {
     # a point dodges only across a given `width`; with none it stays put, as
-    # in ggplot2 (VP-327). dodge2 gives every row its own slot (VP-325).
+    # in ggplot2. dodge2 gives every row its own slot.
     xn <- xn +
       if (identical(L$position, "dodge2")) {
         .dodge2_offsets(
@@ -108,7 +108,7 @@ NULL
   col <- rep_len(.aes_colour(L, scales, "black"), n)
   fillv <- col
   # A dot plot's dots are filled marks: `fill` fills and a `color` given with
-  # it outlines them; a lone `color` still paints the whole dot (VP-46).
+  # it outlines them; a lone `color` still paints the whole dot.
   if (identical(L$stat, "dotplot")) {
     fo <- .fill_and_outline(L, scales, "black", n)
     fillv <- fo$fill
@@ -118,8 +118,7 @@ NULL
   shape <- rep_len(.aes_shape(L, scales, "circle"), n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   # Open shapes draw only their outline in the point colour; bordered ones
-  # (ggplot2's 21-25) fill with `fill` inside it, unfilled without one
-  # (VP-103).
+  # (ggplot2's 21-25) fill with `fill` inside it, unfilled without one.
   sp <- .shape_parts(shape)
   if (any(sp$style != "solid")) {
     bfill <- if (!is.null(L$values$fill) && !is.null(scales$fill)) {
@@ -135,9 +134,9 @@ NULL
       bcol <- .aes_colour(L, scales, "black", fill_fallback = FALSE)
       col[hit] <- rep_len(bcol, n)[hit]
     }
-    # pch 15-18 have no outline, pch 20 is 2/3 the size of 19 (VP-106) and
-    # the triangles, diamonds, bordered square, plus and cross take R's sizes
-    # (VP-111), as in ggplot2
+    # pch 15-18 have no outline, pch 20 is 2/3 the size of 19 and
+    # the triangles, diamonds, bordered square, plus and cross take R's sizes,
+    # as in ggplot2
     col <- .shape_col(sp$style, col)
     size <- size * .shape_size_factor(sp$style, sp$marker)
     shape <- sp$marker
@@ -149,7 +148,7 @@ NULL
   dsvg <- .shape_svg_d(shape)
   # A row whose mapped size is missing (an `NA` under a continuous size scale,
   # or one `oob = "censor"` puts outside the limits) draws no point, as in
-  # ggplot2; `.warn_missing_positions()` reports them (VR-38).
+  # ggplot2; `.warn_missing_positions()` reports them.
   sized <- is.finite(size)
   svg_i <- which(!is.na(dsvg) & sized)
   pt_ok <- is.na(dsvg) & sized
@@ -167,7 +166,7 @@ NULL
     # PROVENANCE: `idx` are the layer rows in this style group -- the row-key
     # refinement (DESIGN §4). This is the canonical example; other grouped
     # emitters below should pass `rows = idx` the same way. A composite marker
-    # (pch 8, 11; VP-115) draws several grobs, each keyed to its own rows.
+    # (pch 8, 11) draws several grobs, each keyed to its own rows.
     parts <- .marker_grobs(
       xy$x,
       xy$y,
@@ -560,7 +559,7 @@ NULL
     if (is_plot) {
       # its own scope under its host's, "mark-<m>" numbered in draw order
       # within the host, so its names and keys do not repeat the host's
-      # (VP-257, R/scope.R); planned on its box, as an inset is (R-19)
+      # (R/scope.R); planned on its box, as an inset is.
       host <- .ctx_plot()
       m <- .ctx_next_mark_plot(host)
       scene <- .draw_plot(
@@ -583,7 +582,7 @@ NULL
 # the host plot's (its plot context's paint): a sparkline on a dark theme is
 # drawn in that theme's ink. Any other inset plot keeps its own theme.
 .inherit_sparkline_geom <- function(g) {
-  # deferred theme() tweaks (VP-133) resolve here, so a geom they set counts
+  # deferred theme() tweaks resolve here, so a geom they set counts
   if (.is_theme_tweak(g@theme)) {
     g@theme <- .theme_of(g)
   }
@@ -784,8 +783,8 @@ NULL
     # Under coord_polar() / coord_radial() a rule follows the warped grid: an
     # intercept on the radius aesthetic is a circle (an arc over a partial
     # sweep), one on the angle aesthetic a spoke from the inner to the outer
-    # radius (VP-121). Before, the cartesian segments landed outside the
-    # [-1, 1] polar panel and were clipped away.
+    # radius. Cartesian segments would land outside the [-1, 1] polar panel
+    # and be clipped away.
     return(.emit_rule_polar(scene, L, scales, xi, yi, col, lwd, lty, alpha, sk))
   }
   if (!is.null(yi)) {
@@ -1151,7 +1150,7 @@ NULL
 # category axis (`xp`: x positions, or y for a horizontal bar). The width
 # is a stat-provided or mapped `width` (histogram bins fill their bin so bars
 # touch), else a constant `mark_bar(width =)` in data units as in ggplot2's
-# geom_bar() (VP-98), else 90% of the band (`band`: the discrete band or the
+# geom_bar(), else 90% of the band (`band`: the discrete band or the
 # resolution), leaving a 10% gap. Shared by `.emit_bar()` and the x-extent
 # training (`.mark_extent_data()`), so the trained axis covers exactly the bars
 # drawn.
@@ -1186,7 +1185,7 @@ NULL
     xc <- xp + d$offset
   } else {
     # dodge2: the rows at each x share its full width `w`, one slot per row
-    # (ggplot2's `pos_dodge2()`, VP-325), separated by `padding` (a fraction
+    # (ggplot2's `pos_dodge2()`), separated by `padding` (a fraction
     # of the slot) -- so a ragged category gets wider bars centred on the
     # tick, not gaps for absent groups.
     d <- .dodge2_offsets(xp, grp, w, L$stat_params$dodge2_padding %||% 0.1)
@@ -1251,7 +1250,7 @@ NULL
   ca <- if (hz) "y" else "x"
   va <- if (hz) "x" else "y"
   xp <- rep_len(scales[[ca]]$map(L$values[[ca]]), n)
-  # `fill` fills and `color` outlines; a lone `color` still fills (VP-46)
+  # `fill` fills and `color` outlines; a lone `color` still fills
   fo <- .fill_and_outline(L, scales, "grey35", n)
   fill <- if (is.null(grad)) fo$fill
   lwd <- .aes_param(L, "linewidth", 0.5)
@@ -1378,7 +1377,7 @@ NULL
 # boundaries for `"both"` (ribbon) -- never down the closing sides.
 # `mark_density()` stays filled (ggplot2's `geom_density()` is unfilled), so
 # its fill is drawn slightly see-through: a single curve reads lighter, and
-# overlapping groups show the ones behind them (VP-66).
+# overlapping groups show the ones behind them.
 .DENSITY_FILL_ALPHA <- 0.8
 
 # Does the layer take the density's default fill alpha? A `mark_density()`
@@ -1402,7 +1401,7 @@ NULL
   n <- L$n
   # `xn` is the position along the band, `ya`/`yb` its two boundaries across
   # it: x and y for a vertical band, y and x for a horizontal one (a ribbon
-  # over `y` from `xmin` to `xmax`, VP-169), which `path()`/`area()` swap back.
+  # over `y` from `xmin` to `xmax`), which `path()`/`area()` swap back.
   xn <- rep_len(
     scales[[if (horizontal) "y" else "x"]]$map(
       L$values[[if (horizontal) "y" else "x"]]
@@ -1453,7 +1452,7 @@ NULL
   # One series' fill: a polygon, or -- split by missing values into several
   # runs -- one path with a sub-path per run, so the series is still a single
   # element (one key, one provenance record) that an animation tweens or
-  # switches whole instead of morphing into its first run (VP-162 review).
+  # switches whole instead of morphing into its first run.
   fill_series <- function(scene, runs, sketch, gp) {
     polys <- lapply(runs, function(o) {
       area(xn[o], ya[o], yb[o])
@@ -1524,7 +1523,7 @@ NULL
 # The runs of a band's x-ordered rows `o` between its missing values: a row
 # whose x or either boundary (`ya`, `yb`, mapped) is missing ends one run and
 # isn't drawn, so the band leaves a gap there, as a line does, instead of
-# joining across it (VP-162). Rows with every value present give one run, `o`.
+# joining across it. Rows with every value present give one run, `o`.
 .band_runs <- function(o, xn, ya, yb) {
   bad <- is.na(xn[o]) | is.na(ya[o]) | is.na(yb[o])
   if (!any(bad)) {
@@ -1603,7 +1602,7 @@ NULL
 # A filled ribbon between ymin and ymax, one polygon per style group; or,
 # horizontal, between xmin and xmax along y: a ribbon with an `xmin`/`xmax`
 # range and no `ymin`/`ymax` is horizontal, as `.range_orient()` reads a range
-# mark (VP-169).
+# mark.
 .emit_ribbon <- function(scene, L, scales) {
   n <- L$n
   va <- if (identical(.range_orient(L), "y")) "x" else "y"
@@ -1738,8 +1737,7 @@ NULL
 # PROVENANCE: `rows = idx` records the polygon's own vertices; when the layer
 # maps a discrete colour/fill, each vertex also carries its series key
 # ("<aes>:<value>") in `meta$legend` (via `.legend_membership`), which is the
-# cross-layer hook a host uses to link a region to its group's points
-# (GAP-ANALYSIS.md 12.1).
+# cross-layer hook a host uses to link a region to its group's points.
 .emit_region <- function(scene, L, scales) {
   n <- L$n
   if (!n) {

@@ -2,7 +2,7 @@
 NULL
 
 # ---------------------------------------------------------------------------
-# MCP adapter (GAPS-HORIZON Feature 1c).
+# MCP adapter.
 #
 # A thin, pure-R Model Context Protocol server so an agent (Claude Code, an SDK
 # client, ...) can generate *validated* vellumplot specs. It speaks newline-

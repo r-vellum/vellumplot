@@ -124,7 +124,7 @@ NULL
   hj <- L$values$hjust %||% .aes_param(L, "hjust", "centre")
   vj <- L$values$vjust %||% .aes_param(L, "vjust", "centre")
   just <- c(hj[[1]], vj[[1]])
-  # A missing size draws no label, as in ggplot2 (VR-38).
+  # A missing size draws no label, as in ggplot2.
   keep <- .repel_keep(
     repel_on,
     xn,
@@ -133,7 +133,7 @@ NULL
   ) &
     !missing &
     is.finite(fs)
-  # In an animation, a plain label may carry frame variables (VP-93):
+  # In an animation, a plain label may carry frame variables:
   # `label = "{round(frame_time)}"`. Each keyframe draws it filled in with
   # that keyframe's values; the render then swaps every frame's string in.
   tpl <- NULL
@@ -201,7 +201,7 @@ NULL
 }
 
 # Record how each templated label of rows `idx` was drawn, by its animation
-# key, so the render can shape every frame's string the same way (VP-93).
+# key, so the render can shape every frame's string the same way.
 # Only keyed (animation identity) labels can be swapped per frame.
 .note_label_templates <- function(idx, tpl, just, ang, gp) {
   actx <- .ctx_anim()
@@ -264,7 +264,7 @@ NULL
   pad <- vellum::vl_unit(1.2, "mm")
   # Build each text grob once, then take its width and height (two passes built
   # the grob twice).
-  # A missing size draws no label (VR-38); measure it at the default so the
+  # A missing size draws no label; measure it at the default so the
   # boxes can still be built, then leave it out below.
   sized <- is.finite(fs)
   txts <- lapply(seq_len(n), function(i) {
@@ -368,7 +368,7 @@ NULL
       next # a path needs a label and at least two points
     }
     if (!is.finite(fs[idx[1]])) {
-      next # a missing size draws no label (VR-38)
+      next # a missing size draws no label
     }
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(

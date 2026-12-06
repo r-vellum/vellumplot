@@ -77,7 +77,7 @@ NULL
 # The resolved-or-default complete theme for a spec. The single theme
 # resolver: a spec with no theme of its own gets the automatic default, and one
 # holding only deferred `theme()` / `set_theme()` tweaks gets them replayed onto
-# that default here, at compile time (VP-133).
+# that default here, at compile time.
 .theme_of <- function(spec) {
   th <- spec@theme
   if (is.null(th)) {
@@ -104,13 +104,13 @@ NULL
   axis.line.y = c("axis.line.y", "axis.line")
 )
 
-# A sparkline's theme `th` with its axes blank (VP-197): a full theme put on
+# A sparkline's theme `th` with its axes blank: a full theme put on
 # a `vsparkline()` (`theme_bw(sp)`) would give its few mm axis rows. Under
 # the user's own tweaks, though: an axis element they styled with `theme()`
 # (recorded as un-blanked, `.mark_unblank()`) is drawn. The theme's colours,
 # grid and background still apply. The sparkline's own `margin` (the room its
 # end dots need) stays too, where a full theme's 5.5 mm margin would squeeze
-# the few mm box and clip the dots (VP-241), unless `theme(plot.margin =)`
+# the few mm box and clip the dots, unless `theme(plot.margin =)`
 # set one (`.mark_settings()`).
 .sparkline_axes <- function(th, margin = NULL) {
   styled <- attr(th, "vp_unblank")
@@ -125,7 +125,7 @@ NULL
   th
 }
 
-# Deferred theme tweaks (VP-133). `theme()` on a plot with no theme of its own
+# Deferred theme tweaks. `theme()` on a plot with no theme of its own
 # does not merge onto `.theme_auto()` at call time -- that would freeze the
 # brand state (`options(vellumplot.brand)`) of the moment `theme()` ran. It
 # stores the tweak instead: an empty theme list whose `vp_tweaks` attribute
@@ -373,7 +373,7 @@ theme_void <- function(plot, base_size = 11, base_family = "") {
       axis.ticks = element_blank(),
       axis.line = element_blank(),
       strip.background = element_blank(),
-      # no margin, as in ggplot2: a void plot fills its box (VP-128)
+      # no margin, as in ggplot2: a void plot fills its box
       plot.margin = c(0, 0, 0, 0)
     )
   )
@@ -594,7 +594,7 @@ theme <- function(plot, ...) {
   }
   .check_plot(plot)
   # An unthemed plot stores the tweak, resolved onto the automatic (brand or
-  # gray) default at compile time (VP-133); a themed one merges now.
+  # gray) default at compile time; a themed one merges now.
   plot@theme <- if (is.null(plot@theme) || .is_theme_tweak(plot@theme)) {
     .theme_add_tweak(plot@theme, args)
   } else {

@@ -162,11 +162,11 @@ add_marginal <- function(
 # `values` carries the distribution's `x` (the panel variable), and `color` when
 # grouping. Reuses .apply_stat (compile-stat.R) so the density / bin computation
 # is identical to mark_density() / mark_histogram(), in the transformed space of
-# the axis transform `tr` (`.stat_trans()`, VP-208): a log axis gets a density
+# the axis transform `tr` (`.stat_trans()`): a log axis gets a density
 # estimated, and bins of equal width, on the log axis, as in the panel. A
 # histogram bins over `range`, the panel's scale range on that axis in the
 # same space (`.stat_bin_ranges()`), so its bins line up with the panel's
-# axis and its own histograms (VP-334).
+# axis and its own histograms.
 .marg_layer <- function(values, ms, tr = NULL, range = NULL) {
   hist <- identical(ms@type, "histogram")
   L <- list(
@@ -175,7 +175,7 @@ add_marginal <- function(
     types = list(),
     after = list(),
     # Grouped marginals take their fill from the mapped colour (a lone colour
-    # fills); a constant fill would turn that colour into an outline (VP-46).
+    # fills); a constant fill would turn that colour into an outline.
     params = if (ms@group) {
       list(alpha = 0.5)
     } else {
@@ -189,7 +189,7 @@ add_marginal <- function(
     sketch = NULL,
     meta = NULL
   )
-  # the panel layer already reports a row the axis cannot map (VP-208)
+  # the panel layer already reports a row the axis cannot map
   L2 <- .apply_stat(
     L,
     trans = list(x = tr),
@@ -279,7 +279,7 @@ add_marginal <- function(
       flip = TRUE,
       polar = NULL,
       # a seed one layer on from the top marginal's, so the two tracks do not
-      # share one wobble under theme_sketch() (VP-264)
+      # share one wobble under theme_sketch()
       sketch = .sketch_bump(plot_sketch, 100L)
     )
     scene <- vellum::push(

@@ -275,7 +275,7 @@ mark_compass <- function(
   ylab <- vellum::vl_unit(a$y0, "npc") +
     vellum::vl_unit(a$vdir * (pad + h + 1), "mm")
   lab_just <- c("centre", a$vjust)
-  gp_txt <- .mark_gpar_text(ts, color) # the theme's text font (VP-135)
+  gp_txt <- .mark_gpar_text(ts, color) # the theme's text font
   x_zero <- if (a$hdir > 0) xat(0) else xat(1)
   x_dist <- if (a$hdir > 0) xat(1) else xat(0)
   scene <- .draw(
@@ -466,7 +466,7 @@ mark_compass <- function(
   gp_lon <- .el_gpar_line(el_lon)
   gp_lat <- .el_gpar_line(el_lat)
   sk <- .el_sketch(el_lon, 8L)
-  # labels in the theme's base text font (VP-139), as the mark labels are
+  # labels in the theme's base text font, as the mark labels are
   gp_txt <- .mark_gpar_text(7, "grey30")
   do_labels <- !isFALSE(grat$labels)
   xr <- range(x_sc$domain)

@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# Layout mutations (R-15): check that the layout safety net catches typical
+# Layout mutations: check that the layout safety net catches typical
 # refactor slips.
 #
 #   Rscript tools/layout-mutations.R [--only M01,M07] [--corpus BASE --lib LIB]

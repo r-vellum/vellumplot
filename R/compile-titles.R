@@ -14,7 +14,7 @@ NULL
 
 # A single non-empty plain string, else NULL. A rich label stands in by its
 # plain text (`.rich_plain()`): an md() label's words without the markup, a
-# tex() label's formula read as Unicode text, not its TeX source (VP-172).
+# tex() label's formula read as Unicode text, not its TeX source.
 .plain_title <- function(x) {
   if (.is_rich(x)) {
     x <- .rich_plain(x)
@@ -24,7 +24,7 @@ NULL
 
 # The mapped expression of the first layer (in layer order) that maps
 # `channel`, as text; NULL when no layer maps it. A `condition()` with a
-# constant `if_true` maps nothing (VP-86).
+# constant `if_true` maps nothing.
 .mapped_title <- function(spec, channel) {
   for (layer in spec@layers) {
     ch <- layer@encoding[[channel]]
@@ -34,7 +34,7 @@ NULL
   }
   # A position axis no layer maps directly is titled by its mapped range
   # channel (`xmin`, then `xmax`), as ggplot2 titles a horizontal ribbon or
-  # interval by its `xmin` (VP-169 review). A constant range end (`ymin = 0`)
+  # interval by its `xmin`. A constant range end (`ymin = 0`)
   # maps no variable, so it names nothing.
   if (channel %in% c("x", "y")) {
     for (chan in paste0(channel, c("min", "max"))) {
@@ -72,7 +72,7 @@ NULL
 # the caller has them, else from the spec (a histogram or a y-less bar is a
 # `"bar"` layer in both; an x-less one counts along x). A bin or count stat on
 # another mark (`mark_freqpoly()`, `mark_text(stat = "count")`) counts too,
-# along x when it is horizontal (VP-226).
+# along x when it is horizontal.
 .counts_on <- function(spec, aes = "y", resolved = NULL) {
   mapped <- any(vapply(
     spec@layers,
@@ -154,7 +154,7 @@ NULL
     fallback <- if (key %in% c("x", "y") && counts[[key]]) {
       "count"
     } else if (is.null(mapped) && key == "fill" && .pie_fill(spec)) {
-      NULL # the wedge categories name themselves (VP-123)
+      NULL # the wedge categories name themselves
     } else {
       mapped %||% channel
     }
@@ -165,7 +165,7 @@ NULL
     named[key] <- list(name %||% lab)
     # A guide's own title (`guides(colour = guide_legend(title = ))`, or a
     # scale's `guide =`) is the one the legend or axis draws (`.apply_guide()`),
-    # so the description names it too (VP-178).
+    # so the description names it too.
     gtitle <- if (!is.null(sc) && is.list(sc@guide)) sc@guide$title
     text[key] <- list(
       .plain_title(gtitle) %||%

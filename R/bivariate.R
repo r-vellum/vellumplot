@@ -625,8 +625,8 @@ guide_bivariate <- function(
   )
 }
 
-# The swatch side (mm) the x break labels need so neighbours do not touch
-# (VP-125). The labels sit on the swatch edges, `s` apart: the first starts at
+# The swatch side (mm) the x break labels need so neighbours do not touch.
+# The labels sit on the swatch edges, `s` apart: the first starts at
 # its edge (left-justified, see `.draw_bi_body()`) and the rest are centred on
 # theirs, so the first pair needs w1 + w2 / 2 and any later pair
 # (w[k] + w[k + 1]) / 2, plus a gap. Sizing to the widest label alone let the

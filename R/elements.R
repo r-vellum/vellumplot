@@ -24,7 +24,7 @@ NULL
     angle = S7::class_any,
     lineheight = S7::class_any,
     margin = S7::class_any, # numeric length-4 (t, r, b, l) in mm
-    weight = S7::class_any # numeric font weight 100..900 (F-26)
+    weight = S7::class_any # numeric font weight 100..900
   )
 )
 
@@ -367,7 +367,7 @@ print.rel <- function(x, ...) {
 # Width or height (mm) of `label` set in a resolved text element's font: the
 # family, face, weight and `cex` the drawers pass through `.el_gpar_text()`, at
 # `fontsize` (default: the element's own size). Layout reserves text space
-# through this (VP-132), so a wide or heavy theme font gets the room it draws
+# through this, so a wide or heavy theme font gets the room it draws
 # at. `el = NULL` measures the default family in the plain face. Vectorised over
 # `label`; rich md() / tex() labels measure as they draw.
 .el_strwidth <- function(label, el = NULL, fontsize = NULL, features = NULL) {
@@ -386,7 +386,7 @@ print.rel <- function(x, ...) {
   cex <- el@cex %||% 1
   weight <- .el_weight(el)
   # Height is measured at the element's own line pitch, as the drawers set it
-  # through `.el_gpar_text()` (VP-337); width does not depend on it.
+  # through `.el_gpar_text()`; width does not depend on it.
   lineheight <- if (kind == "height") el@lineheight
   measure <- function(lab) {
     if (kind == "width") {
@@ -442,7 +442,7 @@ print.rel <- function(x, ...) {
   )
 }
 
-# Per-compile memo of plain-string text metrics (VP-219). The spacer solve
+# Per-compile memo of plain-string text metrics. The spacer solve
 # re-measures the same tick and strip labels in the same fonts many times per
 # compile, and each measurement shapes the string afresh. Each compile's
 # context (`.compile_ctx()`, R/context.R) opens a fresh memo, dropped with

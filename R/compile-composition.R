@@ -25,10 +25,10 @@ NULL
 # merge by id and number (`.comp_merge_tracks()`), which lines their panels up
 # directly when the cells of a composition row have as many panel rows, and
 # those of a composition column as many panel columns: a faceted cell aligns
-# then (R-19), its panel tracks merged with its neighbours' like any other;
+# then, its panel tracks merged with its neighbours' like any other;
 # with different counts a panel would span part of another's tracks, so the
 # composition falls back. A marginal cell aligns (its marginal tracks merge
-# like any other, VP-245), unless its row (or column) puts a secondary axis
+# like any other), unless its row (or column) puts a secondary axis
 # on its marginal's side (`.comp_marginal_sec_clash()`). An aspect-locked cell (polar, sf, fixed or a theme
 # `aspect.ratio`) still falls back: the shared null tracks would stretch its
 # panel (`.aspect_locked()`). So does a nested composition, a design, or an
@@ -106,7 +106,7 @@ NULL
 # Does a plot lock its panel's aspect (`coord_fixed()`, a Venn diagram, a
 # theme `aspect.ratio`)? The shared grid gives every cell in a row / column the
 # same panel track, so it would stretch such a panel to the track's shape (a
-# Venn's circles drew as ellipses, VP-154). Rather than letterbox the panel
+# Venn's circles drew as ellipses). Rather than letterbox the panel
 # inside the shared tracks -- which would break the alignment the grid is for
 # anyway -- these cells take the independent layout, where `.draw_plot()`
 # keeps the aspect inside its own cell, as polar and sf cells already do.
@@ -326,9 +326,9 @@ NULL
 # legend `figguides` (a column or row on the composition theme's
 # `legend.position` side; a column wraps its guides into columns that fit
 # the height its rows get of the figure's content height `avail_h` mm, as a
-# lone plot's does, VP-265; a row wraps them into rows that fit the width it
-# can take of the figure's content width `avail_w` mm, VP-283, and the bands
-# wrap to that width, VP-282). Returns the width / height track vectors, per cell
+# lone plot's does; a row wraps them into rows that fit the width it
+# can take of the figure's content width `avail_w` mm, and the bands
+# wrap to that width). Returns the width / height track vectors, per cell
 # its place (`map`: the global index of each of its own tracks, `rmap` /
 # `cmap`, its first panel row and column, its horizontal extent and its tag
 # band), the figure-band rows and the collected legend's track, and the
@@ -356,12 +356,12 @@ NULL
   })
   # The composition's own auto-tags (`tag_levels`) take a band above each row
   # of cells, as tall as the row's tallest tag measured as drawn (rotated by
-  # the plot.tag element's angle), like a plot's own tag track (VP-142).
+  # the plot.tag element's angle), like a plot's own tag track.
   ctags <- .comp_tags(comp, length(plans), rt0)
   gap <- vellum::vl_unit(rt0[["panel.spacing"]] %||% 5, "mm")
   # The collected legend goes where the composition theme's `legend.position`
   # puts it, as patchwork's does: a column left / right of the cells, or a row
-  # above / below them (VP-62).
+  # above / below them.
   figside <- .fig_legend_side(rt0)
   has_fig <- length(figguides) > 0L && !identical(figside, "none")
 
@@ -385,7 +385,7 @@ NULL
 
   # A collected legend above or below the cells spans their panel columns,
   # centred on them: its guides wrap into rows no wider than the room either
-  # side of that centre leaves inside the figure's content width (VP-283).
+  # side of that centre leaves inside the figure's content width.
   band_w <- if (is.finite(avail_w)) avail_w else NA_real_
   leg_w <- Inf
   if (has_fig && figside %in% c("top", "bottom")) {
@@ -446,7 +446,7 @@ NULL
       rmap = rmap,
       panel_row = rmap[lay$panel_row[1]],
       panel_col = cmap[lay$panel_col[1]],
-      # its last panel row and column (a faceted cell's, R-19)
+      # its last panel row and column (a faceted cell's)
       panel_row_last = rmap[lay$panel_row[lay$R]],
       panel_col_last = cmap[lay$panel_col[lay$C]],
       ctag_row = ctag_row[e$r],
@@ -462,7 +462,7 @@ NULL
   # its guides into columns that fit the height those rows get: the figure's
   # content height `avail_h` less the fixed rows above and below them (the
   # figure bands, a row's own title, axis and strip rows) and the legend's
-  # own margins (VP-265).
+  # own margins.
   leg_h <- avail_h
   if (!is.na(figlegend_col)) {
     span <- range(panel_rows)
@@ -508,7 +508,7 @@ NULL
 # is `wrapped`, whether its labels `thin`, and the first (most urgent) `drop`
 # priority. The figure's own tracks have `block` 0: its bands are named
 # `fig-title`, `fig-subtitle` and `fig-caption`, its collected legend
-# `fig-legend` (VP-272), the rest (gaps, tag bands) have no id.
+# `fig-legend`, the rest (gaps, tag bands) have no id.
 .comp_track_model <- function(glo, plans, comp) {
   cols <- glo$merged$cols
   rows <- glo$merged$rows
@@ -618,12 +618,12 @@ NULL
 # shared grid.
 .comp_placed_lay <- function(lay, gm, heights = NULL, widths = NULL) {
   # (the x tick-label row's height, for the axis of a facet_wrap column
-  # drawn under its last panel, VP-268: the merged row's in the grid of
+  # drawn under its last panel: the merged row's in the grid of
   # `heights`, which a neighbouring cell's taller labels may have grown,
-  # VP-271, else the cell's own)
+  # else the cell's own)
   own <- if (!is.na(lay$xlabels_row[1])) .lay_heights(lay)[lay$xlabels_row[1]]
   # (likewise the secondary y label column, for the secondary axis of a
-  # facet_wrap row drawn beside its last panel, VP-276)
+  # facet_wrap row drawn beside its last panel)
   own2 <- if (!is.na(lay$y2labels_col)) lay$widths[lay$y2labels_col]
   lay <- .remap_tracks(lay, gm$rmap, gm$cmap)
   if (!is.null(own2)) {
@@ -664,7 +664,7 @@ NULL
 
 # A declarative key for a guide, so identical guides across sub-plots collapse to
 # one (dedupe by spec, not by rendered grob, so robust to position/theme diffs).
-# Only identical guides merge, as in patchwork (VP-175): the key covers the
+# Only identical guides merge, as in patchwork: the key covers the
 # whole guide -- its kind, aesthetic and every value of its trained scale
 # (title, levels or breaks and limits, labels, the resolved palette / sizes /
 # shapes, the NA key, the key glyph and its style) -- so a manual palette
@@ -713,7 +713,7 @@ NULL
 # Figure-level title / subtitle / caption bands spanning the whole grid.
 .draw_figure_bands <- function(scene, comp, glo, rt0) {
   # (the bands wrap to the figure's width inside its margins, `band_w` mm,
-  # as a lone plot's do; NA: unknown, one line, VP-282)
+  # as a lone plot's do; NA: unknown, one line)
   band_w <- glo$band_w %||% NA_real_
   if (!is.na(glo$figtitle_row)) {
     scene <- .draw_title(
@@ -751,7 +751,7 @@ NULL
 # Draw a composition into the current viewport (so nesting works): push the
 # shared grid, draw figure bands, the collected legend, then each sub-plot.
 # `page` is the (width, height) in inches of the box it is drawn into: the
-# figure's for the top-level composition, its cell's for a nested one (VP-195);
+# figure's for the top-level composition, its cell's for a nested one;
 # NULL when that is unknown. `scope` is the composition's scope
 # (`.comp_scope()`), which names its cells and its collected legend; `place`
 # its placement in its parent (`.comp_place()`), NULL at the top level. `ctx`
@@ -768,7 +768,7 @@ NULL
   collect <- identical(comp@guides, "collect")
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`, and draws no legend of its own:
-  # its cells still leave the collected guides out, VP-194)
+  # its cells still leave the collected guides out)
   cp <- place$plans %||% .comp_plans(comp, scope, ctx)
   plans <- cp$plans
   figguides <- if (collect && !isTRUE(place$up)) cp$guides else list()
@@ -778,22 +778,21 @@ NULL
   # resolve their own theme in `.plan_plot`.
   rt0 <- .resolve_theme(.comp_figure_theme(comp))
   # The collected legend keys its swatches (a hoverable element per series)
-  # when any cell is interactive, as a single plot's legend does; before, it
-  # never did (VP-152 review).
+  # when any cell is interactive, as a single plot's legend does.
   rt0[[".interactive"]] <- any(vapply(
     plans,
     function(pl) .spec_interactive(pl$spec),
     NA
   ))
   # (a collected legend beside the cells wraps into columns that fit the
-  # height its rows get of the figure's content height, VP-265)
+  # height its rows get of the figure's content height)
   m_fig <- .comp_apply_band_trim(
     rep_len(rt0[["plot.margin"]] %||% 0, 4L),
     place$trim
   )
   avail_h <- if (!is.null(page)) page[2] * 25.4 - m_fig[1] - m_fig[3] else Inf
   # (and the bands and a collected legend above or below them wrap to its
-  # content width, VP-282, VP-283)
+  # content width)
   avail_w <- if (!is.null(page)) page[1] * 25.4 - m_fig[2] - m_fig[4] else Inf
   glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
   # Default mark colours: each cell takes its own theme's; the collected
@@ -812,14 +811,14 @@ NULL
   on.exit(.ctx_bind(old_ctx), add = TRUE)
 
   # The figure keeps the theme's `plot.margin` around its grid, as a single
-  # plot does (`.dp_push_frame()`); before, the first row's panels touched the
-  # top edge and the last column's the right edge (VP-50).
+  # plot does (`.dp_push_frame()`); without it the first row's panels would
+  # touch the top edge and the last column's the right edge.
   m <- rep_len(rt0[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
-  # nested next to its parent's figure band: no margin on that side (VP-168)
+  # nested next to its parent's figure band: no margin on that side
   m <- .comp_apply_band_trim(m, place$trim)
   # End tick labels of the cells on the figure's edge get the room the margin
-  # and the tracks outside them cannot give, as a single plot's do (VP-138,
-  # VP-140): the spacer widens the margin frame, so no grid index moves.
+  # and the tracks outside them cannot give, as a single plot's do:
+  # the spacer widens the margin frame, so no grid index moves.
   if (!is.null(page)) {
     solved <- .comp_solve(
       comp,
@@ -896,8 +895,8 @@ NULL
       scope = scope
     )
   }
-  # Each cell's panel mm size on the page, for emitters that fit text to it
-  # (VP-148); unknown (NULL) without a page.
+  # Each cell's panel mm size on the page, for emitters that fit text to it;
+  # unknown (NULL) without a page.
   one <- if (!is.null(page)) {
     as_list <- function(u) lapply(seq_along(u), function(i) u[i])
     wu <- as_list(glo$widths)
@@ -926,8 +925,8 @@ NULL
   # Each cell draws through the plot drawer into its tracks of the shared
   # grid, in its own plot context (the plan's), with its panel's size.
   # Whether a cell's legend beside its panels fits beside its panel rows (and
-  # a top marginal), where a vertical `legend.justification` places it
-  # (VP-361): NA without a page, which keeps it centred.
+  # a top marginal), where a vertical `legend.justification` places it:
+  # NA without a page, which keeps it centred.
   side_fit <- function(i, lay) {
     out <- c(left = NA, right = NA)
     if (is.null(one) || !is.finite(one$mm[["h"]])) {
@@ -968,7 +967,7 @@ NULL
 }
 
 # The end-tick spacer (mm per side, t / r / b / l) an aligned composition
-# needs around its grid (VP-140): each cell's end tick labels on a figure edge
+# needs around its grid: each cell's end tick labels on a figure edge
 # must fit in the figure margin `m`, the tracks between the cell's panel and
 # that edge, and the end gap of its panel, which the spacer itself shrinks.
 # The cell sizes come from the solved figure grid on the `page` (inches).
@@ -1049,11 +1048,11 @@ NULL
 
 # The plans of an aligned composition drawn on a `page` (inches) with their
 # long x tick labels wrapped to the width of their cell's panel, as a single
-# plot wraps them (`.build_layout()`, VP-188): each plan whose neighbouring
+# plot wraps them (`.build_layout()`): each plan whose neighbouring
 # labels collide gets its budgets (`lay$xwrap_mm`, which the axis drawer
 # reads) and the wrapped label row's height (`lay$xlabels_h`, which its
 # track model and so the merged grid read); the others have both cleared. A secondary x axis's
-# labels wrap the same way (`lay$x2wrap_mm`, `lay$x2labels_h`, VP-199). The
+# labels wrap the same way (`lay$x2wrap_mm`, `lay$x2labels_h`). The
 # panel widths come from the figure grid `glo` inside the margin `m` (mm,
 # t / r / b / l).
 .comp_wrap_x <- function(plans, glo, m, page, enabled = TRUE) {
@@ -1064,7 +1063,7 @@ NULL
     plans[[i]]$lay["x2labels_h"] <- list(NULL)
   }
   # (`enabled = FALSE`: a figure too short for its rows keeps them on one
-  # line, VP-197)
+  # line)
   if (!enabled) {
     return(.comp_refresh_tracks(plans))
   }
@@ -1117,7 +1116,7 @@ NULL
         )
       }
     }
-    # A secondary x axis (VP-199) wraps the same way; it keeps the plain
+    # A secondary x axis wraps the same way; it keeps the plain
     # guide, so only the theme's angle can rotate its labels.
     x2 <- hsc$sec
     if (
@@ -1151,19 +1150,19 @@ NULL
 #   the nearest cell above it that has a side legend too, else the figure's
 #   top edge, to the nearest such cell below it, else the bottom edge, `m`
 #   included) packs into key
-#   columns that fit, as a lone plot's does (VP-339). One that does not fit
+#   columns that fit, as a lone plot's does. One that does not fit
 #   even packed, or whose columns would take more than
-#   `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the cell's panels
-#   (VP-367), is left out of that cell (`legend_dropped`), rather than run
-#   into a neighbour's (VP-364). First, so the titles wrap to the panels it
+#   `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the cell's panels,
+#   is left out of that cell (`legend_dropped`), rather than run
+#   into a neighbour's. First, so the titles wrap to the panels it
 #   leaves.
-# * "x": an x-axis title wider than its panel columns wraps to their width
-#   (VP-366); one whose columns are narrower than three characters, or which
-#   wrapped would be taller than a panel row (VP-365), is left out
+# * "x": an x-axis title wider than its panel columns wraps to their width;
+#   one whose columns are narrower than three characters, or which
+#   wrapped would be taller than a panel row, is left out
 #   (`xtitle_dropped`). Before the y titles, whose room its rows take.
-# * "y": a y-axis title (and a secondary one, VP-359) longer than the panels
+# * "y": a y-axis title (and a secondary one) longer than the panels
 #   it spans are tall (its panel rows, with the rows between them) wraps to
-#   their height (VP-286); one still too long, or taking more than
+#   their height; one still too long, or taking more than
 #   `.YTITLE_WRAP_MAX_LINES` lines, is left out (`ytitle_dropped`,
 #   `y2title_dropped`).
 #
@@ -1282,7 +1281,7 @@ NULL
         } else {
           Inf
         }
-        # (taller than a panel row, as a lone plot's, VP-365)
+        # (taller than a panel row, as a lone plot's)
         row1 <- row_mm[gm$panel_row]
         fit$x <- if (isTRUE(h > row1)) "drop" else cols_w
       }
@@ -1393,7 +1392,7 @@ NULL
 # bands wrapped to the width of their composition column (the tracks
 # `first_col` to `last_col` of the grid `glo`, which the cell's bands span,
 # `.comp_placed_lay()`), on a `page` (inches) inside the margin `m` (mm), as
-# a lone plot's bands wrap to its page (VP-282): each band row takes the
+# a lone plot's bands wrap to its page: each band row takes the
 # height of its wrapped text and the layout records the width
 # (`lay$band_w`), which the drawer wraps to. Returns the plans (their track
 # models in step) and whether a band row's height changed.
@@ -1483,8 +1482,8 @@ NULL
 # tick labels of a squeezed cell thin (`.comp_tick_keep()`). Returns the
 # composition and plans as solved, the grid `glo` and the margin `m` with the
 # spacer. `avail_h` is the height (mm) a collected legend beside the cells
-# wraps its guides to (VP-265), `avail_w` the width (mm) the figure bands
-# and a collected legend above or below them wrap to (VP-282, VP-283).
+# wraps its guides to, `avail_w` the width (mm) the figure bands
+# and a collected legend above or below them wrap to.
 .comp_solve <- function(
   comp,
   plans,
@@ -1505,17 +1504,17 @@ NULL
   layout <- function(st) {
     plans <- st$plans
     comp <- st$comp
-    # (the collected legend, which a drop step can leave out, VP-272)
+    # (the collected legend, which a drop step can leave out)
     figguides <- st$figguides
     glo <- .composition_grid(plans, comp, rt0, figguides, avail_h, avail_w)
     # Long x tick labels wrap to their cell's panel width, as a single
-    # plot's do (VP-188); the label rows grow, so the grid is laid out
+    # plot's do; the label rows grow, so the grid is laid out
     # again. The spacer narrows the panels, so with a left / right one the
     # labels wrap once more to the narrower panels.
     rewrap <- function(mm) {
       before <- wraps(plans)
       # (a cell's title bands wrap to its column's width, as a lone plot's
-      # do to its page, VP-282)
+      # do to its page)
       bw <- .comp_wrap_bands(plans, glo, mm, page)
       plans <<- .comp_wrap_x(bw$plans, glo, mm, page, enabled = st$wrap_x)
       if (before || wraps(plans) || bw$changed) {
@@ -1531,8 +1530,8 @@ NULL
     }
     rewrap(m0)
     # A cell's legend beside its panels packs into the room it has (or
-    # goes, VP-364), then its x-axis title wraps to its panels' width
-    # (VP-366) and its y-axis titles to their height (VP-286, VP-359): each
+    # goes), then its x-axis title wraps to its panels' width
+    # and its y-axis titles to their height: each
     # stage on the grid the one before left, its rows wrapped again.
     for (what in c("legend", "x", "y")) {
       yw <- .comp_wrap_titles(plans, glo, m0, page, what)
@@ -1590,7 +1589,7 @@ NULL
   )
   lay <- solved$lay
   # (a cell's axis title too long for its room even wrapped was left out
-  # of that cell, `.comp_wrap_titles()`, VP-286, VP-359, VP-365)
+  # of that cell, `.comp_wrap_titles()`)
   dropped <- solved$dropped
   dirs <- solved$dirs
   gone <- list(
@@ -1620,7 +1619,7 @@ NULL
     comp = solved$state$comp,
     figguides = solved$state$figguides,
     # Tick labels of a cell squeezed too small for them thin, as a single
-    # plot's do (VP-189), and `check.overlap` applies, on the solved grid.
+    # plot's do, and `check.overlap` applies, on the solved grid.
     plans = thinned,
     glo = lay$glo,
     m = lay$m
@@ -1630,11 +1629,11 @@ NULL
 # The drop steps an aligned composition's state `st` (`comp`, `plans`) can
 # still take (see `.solve_overrun()`), in the order of the drop table
 # (`.DROP_TABLE`) with its own bands first: its caption, then its cells'
-# captions, and so on through the subtitles and titles (VP-197), then the
-# cells' other kinds: the secondary x axes (VP-243), x-axis titles, x tick
+# captions, and so on through the subtitles and titles, then the
+# cells' other kinds: the secondary x axes, x-axis titles, x tick
 # labels and legends above or below them; across, the secondary y axes, y-axis
-# titles, y tick labels and legends beside them (VP-239). The collected
-# legend goes just before the cells' legends on its side (VP-272): above or
+# titles, y tick labels and legends beside them. The collected
+# legend goes just before the cells' legends on its side: above or
 # below the cells with the legend rows, beside them with the legend
 # columns, after every axis kind of its direction. Each cell step
 # leaves the kind out of every cell at once (`.drop_kind()`), so cells in a
@@ -1744,10 +1743,10 @@ NULL
 # The plans of an aligned composition with their tick-label keep masks
 # (`.panel_keeps()`, the one thinning step of a plot) for their panel's size
 # in the solved figure grid `glo` on the `page` inside the margin `m`: the
-# labels of a cell squeezed far below what they need thin (VP-189), its
-# secondary axes' too (VP-249, VP-258), and `guide_axis(check.overlap =
-# TRUE)` applies, as in a single plot. Thinned labels keep inside their cell
-# (VP-237): towards a neighbouring cell, the tracks between the cell's panel
+# labels of a cell squeezed far below what they need thin, its
+# secondary axes' too, and `guide_axis(check.overlap =
+# TRUE)` applies, as in a single plot. Thinned labels keep inside their cell:
+# towards a neighbouring cell, the tracks between the cell's panel
 # and its composition column's (row's) edge and half the gap between cells;
 # towards the figure's edge, as much as they need (the spacer holds them).
 .comp_tick_keep <- function(plans, glo, m, page, comp) {
@@ -1873,9 +1872,9 @@ NULL
 }
 
 # Draw a sub-plot's auto-tag in the band reserved above its row
-# (`ctag_row`, VP-142), across the cell's own columns: at its top-left
+# (`ctag_row`), across the cell's own columns: at its top-left
 # corner, as ggplot2 / patchwork place plot.tag, and rotated by the element's
-# angle as the plot tag is (VP-137).
+# angle as the plot tag is.
 .draw_tag_corner <- function(scene, gm, text, rt) {
   ncol <- gm$last_col - gm$first_col + 1L
   .draw_tag(scene, gm$ctag_row, ncol, text, rt, col = gm$first_col)

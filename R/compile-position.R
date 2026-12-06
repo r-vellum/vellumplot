@@ -93,9 +93,8 @@ NULL
 #
 # `trans` holds the position scales' transforms (`.stat_trans()`). As in
 # ggplot2, a stack on a transformed value axis (log, square root, reversed)
-# adds the transformed heights and maps the stacked ends back to data units
-# (VP-326): bars on a log axis stack from 1 (log 0), each adding its log
-# height.
+# adds the transformed heights and maps the stacked ends back to data units:
+# bars on a log axis stack from 1 (log 0), each adding its log height.
 .apply_position <- function(L, trans = NULL) {
   tr <- if (.flips_xy(L)) trans$x else trans$y
   .with_bar_orient(L, function(L) .apply_position_xy(L, tr))
@@ -178,7 +177,7 @@ NULL
 # category's groups from the left: `(rank - 0.5) / n - 0.5` of the span.
 # ggplot2 takes that `n` over the whole layer, every facet panel included, not
 # just the categories drawn here: pass it as `n` (`L$dodge_n`, see
-# `.share_dodge_n()`) so every panel's slots are equally wide (VP-63).
+# `.share_dodge_n()`) so every panel's slots are equally wide.
 .dodge_offsets <- function(x, grp, span, preserve = "total", n_single = NULL) {
   n <- length(x)
   if (is.null(grp) || !n) {
@@ -203,7 +202,7 @@ NULL
 
 # dodge2 slots, as ggplot2's `pos_dodge2()` lays them out: every *row* at a
 # category gets its own slot, not every group, so two rows of one group at
-# one x sit side by side (VP-325). Element i at category `x[i]` (group
+# one x sit side by side. Element i at category `x[i]` (group
 # `grp[i]`) is `width[i]` wide (native units, scalar or per row); the `k`
 # rows at a category take `width / k` each, laid out from the left in group
 # order (rows of one group in data order) and centred on the category, so a
@@ -242,7 +241,7 @@ NULL
 
 # The marks that have no width of their own along the dodge axis: as in
 # ggplot2, a dodge without an explicit `width` has nothing to split, so it
-# warns (`.warn_dodge_width()`) and leaves them where they are (VP-327).
+# warns (`.warn_dodge_width()`) and leaves them where they are.
 .WIDTHLESS_DODGE_MARKS <- c("point", "text", "label", "linerange", "pointrange")
 
 # The span a dodged layer of `mark` dodges across, or NULL when it does not
@@ -255,7 +254,7 @@ NULL
 
 # Warn, when a layer is built, that a dodge of a width-less mark with no
 # `width` does nothing, as ggplot2's `position_dodge()` / `position_dodge2()`
-# do (VP-327).
+# do.
 .warn_dodge_width <- function(mark, type, args, call = rlang::caller_env()) {
   if (
     !type %in% c("dodge", "dodge2") ||
@@ -328,7 +327,7 @@ NULL
 # `position_jitterdodge()` layer's jitter, from the most groups at any (PANEL,
 # x) of the *whole* layer. Facet panels are resolved one by one, so count that
 # here, over every panel's copy of each such layer, and give each copy the
-# shared count as `L$dodge_n` (VP-63).
+# shared count as `L$dodge_n`.
 .share_dodge_n <- function(panels) {
   if (!length(panels)) {
     return(panels)
@@ -409,14 +408,14 @@ NULL
     scales$y <- sy
   } else if (L$mark %in% c("errorbar", "crossbar")) {
     # a dodged cap / box takes its slot, as a dodged bar's width does; both
-    # widths are in data units (VP-104, VP-105)
+    # widths are in data units
     g <- .errorbar_geometry(L, xn, band, n)
     off <- g$x - xn
     L$values$width <- g$width
   } else {
     span <- .dodge_span(L)
     if (is.null(span)) {
-      # a width-less mark with no dodge width stays put (VP-327)
+      # a width-less mark with no dodge width stays put
       return(list(L = L, scales = scales))
     }
     off <- if (identical(type, "dodge2")) {
@@ -491,7 +490,7 @@ NULL
   gap <- NULL
   height <- NULL
   if (identical(L$mark, "area")) {
-    # A missing height leaves a gap in its own series (VP-162). `.align_area()`
+    # A missing height leaves a gap in its own series. `.align_area()`
     # appends its rows after the input's, which are never gaps.
     gap <- is.na(rep_len(L$values$y, L$n))
     L <- .align_area(L)
@@ -519,7 +518,7 @@ NULL
 # is never drawn -- the series leaves a gap there -- but it is the baseline of
 # the groups stacked above it, and part of the total under `position =
 # "fill"`, so those keep their place instead of dropping to the axis or
-# spiking to 100% (VP-162 review). A missing height at a series end has no
+# spiking to 100%. A missing height at a series end has no
 # neighbour on one side, so it stays NA: `.stack_spans()` then breaks the
 # groups above it (under `fill`, every group) at that x too.
 .area_gap_heights <- function(L, gap) {
@@ -636,7 +635,7 @@ NULL
     return(L)
   }
   # A group's rows with a known x, its gap rows (a missing height) included:
-  # a gap row holds its x, so the group is not interpolated across it (VP-162).
+  # a gap row holds its x, so the group is not interpolated across it.
   grp_rows <- split(which(okx), factor(g[okx], levels = names(series)))
   ux <- sort(unique(x[ok]))
   shared <- vapply(

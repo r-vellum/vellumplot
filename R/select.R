@@ -4,8 +4,8 @@ NULL
 # ---------------------------------------------------------------------------
 # Declarative interactivity: the authoring verbs. All are pipe-first and return
 # a PlotSpec (or, for the free-standing selection form, a SelectionSpec). Every
-# node is inert on a static render (DECLARATIVE-INTERACTIVITY-DESIGN); a host
-# (vellumwidget) enacts them on the frozen scene.
+# node is inert on a static render; a host (vellumwidget) enacts them on the
+# frozen scene.
 # ---------------------------------------------------------------------------
 
 # A selection flag (`toggle`/`empty`) must be a single `TRUE`/`FALSE`. Without
@@ -621,11 +621,11 @@ interaction_model.default <- function(x) {
 # host matches a condition to its elements by. When two layers condition the
 # same aesthetic on the same selection (a point layer and a text layer, each
 # with its own `if_false`), that key would be shared and one layer's `if_false`
-# would style the other's elements (VP-72), so each of those layers' tags gets
+# would style the other's elements, so each of those layers' tags gets
 # its layer index: "<sel>:<aes>@<layer>". A list with one entry per layer, a
 # named character vector (aesthetic -> tag) or NULL. In a composition, two cells
 # that condition the same aesthetic on the same selection would share such a
-# tag too, and the last cell's condition would style both (VP-75): a tag in
+# tag too, and the last cell's condition would style both: a tag in
 # `shared_cells` (`.comp_shared_cond_tags()`) is prefixed with the cell id,
 # "<cell>:<sel>:<aes>[@<layer>]" ("cell-2:pick:color"). A tag no other cell
 # shares stays as it is.
@@ -644,7 +644,7 @@ interaction_model.default <- function(x) {
   })
 }
 
-# The tags any two cells of a composition share (VP-75): each leaf plot's
+# The tags any two cells of a composition share: each leaf plot's
 # `.condition_tags()` without a cell prefix, those appearing in more than one
 # cell. `cells` are the leaf PlotSpecs in cell order.
 .comp_shared_cond_tags <- function(cells) {
@@ -656,7 +656,7 @@ interaction_model.default <- function(x) {
 }
 
 # `.condition_tags()` within one plot: "<sel>:<aes>", with "@<layer>" where two
-# layers share it (VP-72).
+# layers share it.
 .layer_condition_tags <- function(layers) {
   base <- lapply(layers, function(layer) {
     nms <- Filter(
@@ -829,7 +829,7 @@ interaction_model.default <- function(x) {
     return(NULL)
   }
   # One name declared twice: an error when the declarations differ, one
-  # record when they are the same (as a composition keeps one, VP-206).
+  # record when they are the same (as a composition keeps one).
   .check_selection_conflicts(parts$selections)
   nm <- vapply(parts$selections, function(s) s$name, character(1))
   parts$selections <- parts$selections[!duplicated(nm)]
@@ -839,17 +839,19 @@ interaction_model.default <- function(x) {
 
 # Composition-level interaction model: collect declarations across all cells so a
 # selection defined in one cell can be referenced (filter/condition/bind) in
-# another. Cross-view scoping (which cell a gesture reads from / a reaction
-# targets) is refined in a later stage; the merged block already lets the single
-# runtime resolve references by name across the whole composition.
+# another. The merged block lets the single runtime resolve references by name
+# across the whole composition, and keeps each part's cell scope: a selection
+# record lists the `cells` that register it and a bind carries its `cell`
+# (`.plot_interaction_parts()`), so the host reads a gesture in, and applies a
+# bind to, the right cells; conflicting selections are reported by cell.
 .interaction_model_composition <- function(comp) {
-  # The leaf cells and the inset plots (VP-192: before, only the cells were
-  # walked, so a selection declared on an inset never reached the host), with
-  # the ids the compiler gives them (`.composition_units()`).
+  # The leaf cells and the inset plots (walking only the cells would lose a
+  # selection declared on an inset), with the ids the compiler gives them
+  # (`.composition_units()`).
   units <- .composition_units(comp)
   plots <- lapply(units, `[[`, "plot")
   # collect, DON'T validate per cell
-  # condition tags two units share take their id (VP-75)
+  # condition tags two units share take their id
   shared <- .comp_shared_cond_tags(plots)
   parts <- lapply(units, function(u) {
     .plot_interaction_parts(u$plot, cell = u$id, shared_cells = shared)
@@ -874,8 +876,8 @@ interaction_model.default <- function(x) {
   }
   # A selection may be registered on more than one cell (same object, same name);
   # keep one record per name, listing every cell that registers it. One name
-  # declared differently in two cells is an error (VP-206): the first record
-  # used to win silently.
+  # declared differently in two cells is an error, rather than the first
+  # record winning silently.
   .check_selection_conflicts(merged$selections)
   uniq <- list()
   for (s in merged$selections) {
@@ -890,7 +892,7 @@ interaction_model.default <- function(x) {
   merged
 }
 
-# Abort when one selection name carries two different declarations (VP-206):
+# Abort when one selection name carries two different declarations:
 # `select_point("s")` in one cell and `select_interval("s")` in another, or
 # the same type with different options (`on`, `fields`, `encodings`, ...).
 # Records are compared without `cells`. The message names the cells (an

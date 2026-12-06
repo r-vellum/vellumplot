@@ -90,8 +90,8 @@ labs <- function(
 }
 
 # A base-R plotmath expression (`expression(alpha^2)`, or a quoted call such as
-# `quote(alpha^2)`) is typeset through [plotmath()], as ggplot2 users expect.
-# Before, it was deparsed and drawn as its source text (VP-163). The label's
+# `quote(alpha^2)`) is typeset through [plotmath()], as ggplot2 users expect,
+# not deparsed and drawn as its source text. The label's
 # plain text -- what the alt text, the SVG <title>/<desc> and other text-only
 # outputs read -- is a readable rendering of the expression
 # (`.plotmath_plain()`), not the TeX it is typeset from. `alt` is plain text
@@ -115,7 +115,7 @@ labs <- function(
 # outputs; any other value is returned as it is. Shared by `labs()`, the scale
 # names (`.add_scale()`), the guide titles (`guide_*(title = )`, through
 # `.set_guide()` and a scale's `guide`) and `sec_axis(name = )`, so a title
-# reads the same wherever it is set (VP-163, VP-171). Only the first element of
+# reads the same wherever it is set. Only the first element of
 # an expression is drawn, as in ggplot2; more is a warning naming `fn` and
 # the argument `what`.
 .math_label <- function(v, what, fn = NULL, call = rlang::caller_env()) {
@@ -149,7 +149,7 @@ labs <- function(
 # element is typeset through [plotmath()] (`^`, `[]`, `*`, `%*%`, Greek letters,
 # `paste()`, ...) with its plain-text reading for text-only outputs; one that
 # plotmath() cannot typeset falls back to its deparsed text, and a number or
-# string stays plain text (VP-218). Returns a list of labels.
+# string stays plain text. Returns a list of labels.
 .expression_labels <- function(x) {
   lapply(seq_along(x), function(i) {
     e <- x[[i]]
@@ -372,7 +372,7 @@ labs <- function(
 # `sqrt(x)` reads "\u221ax", an accent (`hat()`, `bar()`, ...) becomes a
 # combining mark on its argument, styling functions (`bold()`, `italic()`,
 # ...) keep their argument, and any other function keeps its name, as
-# `f(x)` (VP-230). `alpha^2` reads "\u03b1^2", `beta[i]` "\u03b2_i",
+# `f(x)`. `alpha^2` reads "\u03b1^2", `beta[i]` "\u03b2_i",
 # `hat(beta)` "\u03b2\u0302", `degree*C` "\u00b0C".
 .plotmath_plain <- function(e) {
   sym <- c(.GREEK_PLAIN, .PLOTMATH_SYMBOLS)
@@ -487,7 +487,7 @@ labs <- function(
 # and a subscript becomes `_` (with parentheses around more than one
 # character), `\frac{a}{b}` reads "a/b" and `\sqrt{x}` "\u221a(x)", styling
 # and accent commands (`\mathrm{}`, `\hat{}`, ...) keep their argument, and
-# spacing commands become a space (VP-172). `\alpha^{2}` reads "\u03b1^2",
+# spacing commands become a space. `\alpha^{2}` reads "\u03b1^2",
 # `\beta_{i}` "\u03b2_i".
 .tex_plain <- function(x) {
   if (!is.character(x) || length(x) != 1L || is.na(x)) {
@@ -585,7 +585,7 @@ labs <- function(
 # label's formula read by `.tex_plain()` (unless it carries a reading of its
 # own, as an expression typeset by `.math_label()` does), an md() label's
 # words without the markup, from its parsed runs, with each math run read by
-# `.tex_plain()` (VP-172). Reading the runs, not re-scanning the text, keeps a
+# `.tex_plain()`. Reading the runs, not re-scanning the text, keeps a
 # literal or escaped `$` (a price) as text.
 .rich_plain <- function(x) {
   if (inherits(x, "vellum::vellum_tex_label")) {

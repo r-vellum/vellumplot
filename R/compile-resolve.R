@@ -38,7 +38,7 @@ NULL
     # transparently. The condition's selection + `if_false` (a constant, or a
     # per-row column) are then recorded for the interactive host.
     # A constant `if_true` is a setting (the layer param holds it): it gets no
-    # values, so it trains no scale and draws no legend (VP-86).
+    # values, so it trains no scale and draws no legend.
     if (!.cond_constant(ch, nm)) {
       v <- rlang::eval_tidy(ch@expr, data = data)
       if (nm %in% as_disc && is.numeric(v)) {
@@ -268,7 +268,7 @@ NULL
   }
 
   # Pie node glyphs: the wedge categories (the `cols`) train the fill scale, so
-  # the wedge colours get a legend and `scale_fill_*()` recolours them (VP-123).
+  # the wedge colours get a legend and `scale_fill_*()` recolours them.
   # Training reads only the levels; the emitter maps the categories itself.
   if (identical(layer@mark, "node_pie") && is.null(values$fill)) {
     cats <- as.character(layer@stat_params$categories)
@@ -290,7 +290,7 @@ NULL
   ) {
     graph_identity <- list(kind = "nodes", key = as.character(data$name))
   } else if (layer@mark %in% c("edges", "flow_map") && !is.null(data$from)) {
-    # A flow map's branches key by the edge they carry (VP-71).
+    # A flow map's branches key by the edge they carry.
     frm <- as.character(data$from)
     to <- as.character(data$to)
     graph_identity <- list(
@@ -342,7 +342,7 @@ NULL
 
 # Evaluate a layer's interactivity quosures (`tooltip`/`data_id`/`hover_group`)
 # per data row. Returns NULL when none are declared (so a non-interactive layer
-# stays exactly as before). Any interactive element needs an addressable key, so
+# gains nothing). Any interactive element needs an addressable key, so
 # `data_id` defaults to the row index when a tooltip/hover-group is given without
 # one. Scalars recycle to the row count.
 .resolve_interactivity <- function(interactivity, data) {
@@ -352,7 +352,7 @@ NULL
   n0 <- nrow(data)
   # An `after_stat()` value (`tooltip = after_stat(count)`) describes the
   # stat's output rows, not the data's: it is kept as a quosure and evaluated
-  # against the stat output (`.merge_stat()`, VP-236). Until then the element
+  # against the stat output (`.merge_stat()`). Until then the element
   # is interactive, with a placeholder value per data row.
   after <- list()
   for (nm in names(interactivity)) {
@@ -496,7 +496,7 @@ NULL
 .OUTLINE_MARKS <- c("boxplot", "violin", "ridgeline")
 
 # Filled marks where `fill` fills and a `color` given alongside it outlines,
-# while a lone `color` still fills (`.fill_and_outline()`, VP-46).
+# while a lone `color` still fills (`.fill_and_outline()`).
 .FILL_OUTLINE_MARKS <- c(
   "bar",
   "tile",
@@ -551,20 +551,20 @@ NULL
 
 # The point shape a legend key takes from the first point layer mapping
 # `aesthetic`: `list(shape =, fill =, col =, role =)`, the layer's constant
-# built-in shape, whatever it is -- open or bordered (VP-103), or a solid
-# square, triangle, ... (VP-107) -- (a mapped shape keys itself; an SVG icon
+# built-in shape, whatever it is -- open or bordered, or a solid
+# square, triangle, ... -- (a mapped shape keys itself; an SVG icon
 # is left to the default key), its constant plain `fill` and `color` (a
 # bordered shape's fill and outline), and `role` "fill" when `aesthetic` is
 # the fill (the key colour then fills the shape). A constant `color` alone
 # colours a size or shape legend's keys, as the points are (and a constant
-# `fill` does, as it colours the points, VP-109). `size` is the layer's
-# constant point size, which sizes its keys as ggplot2's do (VP-113). NULL when
+# `fill` does, as it colours the points). `size` is the layer's
+# constant point size, which sizes its keys as ggplot2's do. NULL when
 # the layer sets none of a shape, a colour or a size (the keys draw the default
 # circle).
 .key_point_for_aes <- function(resolved, aesthetic) {
   for (L in resolved) {
     # A pie's size keys are neutral discs: the wedge colours belong to the fill
-    # legend, and a black disc reads as a category of its own (VP-123).
+    # legend, and a black disc reads as a category of its own.
     if (
       identical(aesthetic, "size") &&
         identical(L$mark, "node_pie") &&
@@ -622,7 +622,7 @@ NULL
   NULL
 }
 
-# The ink a line, line-width or alpha legend key takes from its layer (VP-114),
+# The ink a line, line-width or alpha legend key takes from its layer,
 # as ggplot2's `draw_key_path()` / `draw_key_point()` draw in the layer's
 # colour: `list(col =, default =)` from the first layer mapping `aesthetic`
 # that draws a point or a line key -- its constant plain `color` (`edge_color`
@@ -654,7 +654,7 @@ NULL
 
 # The opacity a legend key takes from its layer, as ggplot2's key drawers
 # (`draw_key_rect()`, `draw_key_point()`, `draw_key_path()`, ...) take the
-# layer alpha (VP-67, VP-70). Read from the first layer mapping `aesthetic`
+# layer alpha. Read from the first layer mapping `aesthetic`
 # that draws the scale's key glyph (`glyph`: a point layer for a point key, a
 # line layer for a line key, a filled layer for a square or an outlined box):
 # `list(alpha = )` for a constant `alpha` (`edge_alpha` on an edge layer),
@@ -683,7 +683,7 @@ NULL
     if (.density_default_alpha(L)) {
       return(list(fill_alpha = .DENSITY_FILL_ALPHA))
     }
-    # a bundle's faint default opacity reaches its key too (VP-73)
+    # a bundle's faint default opacity reaches its key too
     a <- L$params[[ch]] %||%
       if (identical(L$mark, "edge_bundle")) .EDGE_BUNDLE_ALPHA
     if (is.numeric(a) && length(a) == 1L && !is.na(a)) {
@@ -698,7 +698,7 @@ NULL
 .EDGE_ALPHA_MARKS <- c("edges", "edge_bundle")
 
 # `mark_edge_bundle()`'s default opacity: bundled trunks overlap heavily, so a
-# faint stroke lets their density read. Its legend key uses it too (VP-73).
+# faint stroke lets their density read. Its legend key uses it too.
 .EDGE_BUNDLE_ALPHA <- 0.3
 
 .key_glyph_for_mark <- function(mark) {
@@ -717,7 +717,7 @@ NULL
       # A distribution mark whose `color` is mapped draws coloured outlines, so
       # the colour key is an outlined box. So does a filled mark (bar, tile,
       # area, ...) whose mapped `color` outlines a fill -- a constant one
-      # (VP-46) or a mapped one, which the fill scale keys (VP-48).
+      # or a mapped one, which the fill scale keys.
       outlines <- identical(aesthetic, "color") &&
         (L$mark %in%
           .OUTLINE_MARKS ||

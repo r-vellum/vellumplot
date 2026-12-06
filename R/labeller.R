@@ -157,7 +157,7 @@ as_labeller <- function(x, default = label_value, multi_line = TRUE) {
     function(v, fallback) as.character(x(v))
   } else if (is.character(x) && !is.null(names(x))) {
     # A lookup table over a declarative default is itself declarative, so the
-    # spec serializer can carry it (VP-44).
+    # spec serializer can carry it.
     default_spec <- .labeller_spec(default)
     if (!is.null(default_spec)) {
       spec <- list(
@@ -337,8 +337,8 @@ as_labeller <- function(x, default = label_value, multi_line = TRUE) {
 }
 
 # A probe string with as many lines as the tallest of `labs`, for sizing a
-# strip track. Rich labels are measured in the strip element's font `el`
-# (VP-136), all at once, and the tallest one is the probe.
+# strip track. Rich labels are measured in the strip element's font `el`,
+# all at once, and the tallest one is the probe.
 .strip_probe <- function(labs, el = NULL) {
   if (is.list(labs)) {
     # Rich strips: the tallest label itself (a plain one by its line count).

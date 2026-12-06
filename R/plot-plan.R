@@ -34,9 +34,9 @@ NULL
 #'   `lay`, below.
 #' * `insets`: where each inset aligned to this plot goes (`span`, the rows
 #'   and columns of the grid it covers, and `mm`, their size on the box), for
-#'   a one-plot composition's insets (VP-127).
-#' * `content_fit`: an aspect-locked plot's content box (`.content_fit()`,
-#'   VP-120), NULL for a free aspect.
+#'   a one-plot composition's insets.
+#' * `content_fit`: an aspect-locked plot's content box (`.content_fit()`),
+#'   NULL for a free aspect.
 #' * `page`: the box (inches) the plot is solved on, `dropped`: the optional
 #'   rows it gave up, `solved`: FALSE for an aligned composition cell's plan
 #'   (below).
@@ -50,7 +50,7 @@ NULL
 #'   ... for a role with a track per panel column, row or gap; 1 for the
 #'   others), together unique. The same role has the same id in every plot,
 #'   so a composition can match the tracks of its cells across a row or
-#'   column (R-19): `tag`, `title`, `subtitle`, `caption`;
+#'   column: `tag`, `title`, `subtitle`, `caption`;
 #'   `legend-left` / `-right` / `-top` / `-bottom`; `legend-panel-col` /
 #'   `legend-panel-row` (per-panel legends, `k` the panel column / row);
 #'   `axis-y-title`, `axis-y-labels` (one track for a shared scale, one per
@@ -61,7 +61,7 @@ NULL
 #'   `panel-col`, `panel-row` (the panel grid); `gap-col` / `gap-row` (the
 #'   panel spacing, one track per gap); `marginal-top` / `marginal-right` and
 #'   their gaps `gap-marginal-top` / `gap-marginal-right`; `spacer-top` /
-#'   `-right` / `-bottom` / `-left` (end-tick overhang spacers, VP-138).
+#'   `-right` / `-bottom` / `-left` (end-tick overhang spacers).
 #' * `dir` (`"col"` or `"row"`) and `index`: where the track sits in
 #'   `lay$widths` / `lay$heights`.
 #' * `draws`: what is drawn in it (`"panel"`, `"x tick labels"`, `"legend"`,
@@ -79,7 +79,7 @@ NULL
 #' * `wrap`: what wraps in it (`"x-labels"`, `"strip"`, `"band"`, NA) and
 #'   `wrapped` whether it is wrapped now (NA for a title band on a known
 #'   width, which wraps when its text needs it, unrecorded); `thin`: whether
-#'   its tick labels thin when squeezed (VP-189).
+#'   its tick labels thin when squeezed.
 #'
 #' The layout solve (R/layout-solve.R) decides its drops over `id`, `dir`,
 #' `index`, `mm`, `null` and `drop` (`.solve_drops()`); the other columns
@@ -87,7 +87,7 @@ NULL
 #' least size. The drawers read the role indices of `lay`, not `tracks`.
 #'
 #' **Composition cells.** Every composition cell is planned by
-#' `.plan_plot()` and drawn by `.draw_planned()` (R-19). An independent
+#' `.plan_plot()` and drawn by `.draw_planned()`. An independent
 #' composition first decides its figure bands (`.comp_indep_drop_bands()`:
 #' a band goes when a cell's solve, on its box with the band, would still
 #' leave its panels too short once it gave up its own earlier kinds), then
@@ -117,9 +117,9 @@ NULL
 # a compile). `page` is the box (inches, w / h) the plot is drawn into when
 # it is not its own (a composition cell), `frozen_scales` an animation's
 # trained scales, `collected` the keys of the guides its composition
-# collected (VP-152), which it leaves out, and `insets` the insets of a
-# one-plot composition aligned to it (`list(insets, which, box_mm, scopes)`,
-# VP-127). `solve = FALSE` plans an aligned composition cell, whose grid the
+# collected, which it leaves out, and `insets` the insets of a
+# one-plot composition aligned to it (`list(insets, which, box_mm, scopes)`).
+# `solve = FALSE` plans an aligned composition cell, whose grid the
 # composition solves (see above). `box` is the kind of box the plot is drawn
 # into, for the overrun warning (`.overrun_box()`; by default read off
 # `scope`).
@@ -156,7 +156,7 @@ NULL
   ctx,
   frozen_scales = NULL
 ) {
-  # Non-column single-value symbols are settings, not mappings (VP-126).
+  # Non-column single-value symbols are settings, not mappings.
   spec <- .settle_constants(spec)
   spec0 <- spec # as the user wrote it, for the alt text
   if (!length(spec@layers)) {
@@ -176,7 +176,7 @@ NULL
   old_ctx <- .ctx_bind(pctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   # Draw-order bands: layers sort by `z` (stable — insertion order within a band).
-  # Ordinary marks all sit at z = 0 (unchanged); graph marks fix edges (1) under
+  # Ordinary marks all sit at z = 0; graph marks fix edges (1) under
   # edge labels (2) under nodes (3) under node labels (4) regardless of pipe order.
   zz <- vapply(spec@layers, function(l) l@z, integer(1))
   if (any(zz != 0L)) {
@@ -191,8 +191,8 @@ NULL
   # Clip the panel unless *every* layer is a boundary mark (a pure graph plot,
   # whose decorations legitimately extend past the bbox). A mixed plot still
   # clips: `.dp_draw_panels` draws its boundary marks in an unclipped overlay, so
-  # one inset near the edge no longer un-clips the ordinary marks. (A plain plot
-  # has no boundary marks, so this stays TRUE -- unchanged.)
+  # one inset near the edge does not un-clip the ordinary marks. (A plain plot
+  # has no boundary marks, so this is TRUE.)
   panel_clip <- !all(vapply(
     spec@layers,
     function(l) l@mark %in% .BOUNDARY_MARKS,
@@ -289,11 +289,11 @@ NULL
 # lays an aligned composition cell out on no box: its natural track sizes,
 # which the composition merges into its grid and solves (wraps, thins,
 # drops) there. `provisional = TRUE` stops after the legends are placed (the
-# per-panel legends collected when they squeeze the panels, VP-59), with no
+# per-panel legends collected when they squeeze the panels), with no
 # message, no rows dropped and no panel size set: what a composition decides
 # its collected legend from (`.comp_collect_independent()`). `placed` is a
 # plan already solved on a larger box (an aspect-locked inset's, before it
-# shrinks to its shape, VP-120): the layout is placed again on `page` with
+# shrinks to its shape): the layout is placed again on `page` with
 # that plan's rows, legends and wrap decisions, dropping nothing more and
 # telling nothing again. `wrap_x = FALSE` keeps the long x labels on one line
 # (the layout solve's first step on a box too short, which a composition
@@ -344,7 +344,7 @@ NULL
     out$lay <- .plan_legend_boxes(lay, rt)
     out$tracks <- .plan_tracks(out$lay)
     out$insets <- .plan_insets(out$lay, rt, insets)
-    # an aspect-locked plot's content box, for vellum::scene_inset() (VP-120)
+    # an aspect-locked plot's content box, for vellum::scene_inset()
     out$content_fit <- .content_fit(out$lay, rt)
     out$page <- page
     out$dropped <- dropped
@@ -367,8 +367,8 @@ NULL
   }
   # The layout is solved on the box the plot is drawn into: a composition
   # cell's, not the plot's own `width` / `height`, so tick labels and strips
-  # wrap to the cell's width and a squeezed panel's labels thin (VP-188,
-  # VP-189), and legends and strips are capped by the cell's height.
+  # wrap to the cell's width and a squeezed panel's labels thin, and legends
+  # and strips are capped by the cell's height.
   # (a cell with no room left is a zero box, not the plot's own size)
   in_box <- length(page) == 2L && all(is.finite(page)) && all(page >= 0)
   page_w <- if (in_box) page[1] else spec@width
@@ -395,8 +395,7 @@ NULL
   }
   # Legends beside (or above / below) each facet panel (`position = "panel"`)
   # that would leave the panels too narrow (or too short) on this page are
-  # collected into the plot's legend instead, titled "title (panel)" (VP-59,
-  # VP-62).
+  # collected into the plot's legend instead, titled "title (panel)".
   if (isTRUE(lay$panel_legends_squeeze) && provisional) {
     guides <- drop_collected(.facet_legend_guides(built, collect = TRUE))
     lay <- relayout()
@@ -424,8 +423,8 @@ NULL
   # panels too short (or narrow) on this box would squeeze them away and push
   # the axes and caption off it. The layout solve (R/layout-solve.R) first
   # keeps the long x labels on one line (they thin), then leaves out optional
-  # tracks in `.DROP_TABLE` order until the panels get `.PANEL_MIN_MM`
-  # (VP-197, VP-239), and tells the user once, naming the box (VP-267).
+  # tracks in `.DROP_TABLE` order until the panels get `.PANEL_MIN_MM`, and
+  # tells the user once, naming the box.
   box <- box %||% .overrun_box(build$scope)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
   solved <- .solve_overrun(
@@ -459,8 +458,8 @@ NULL
     steps = function(st) .plot_drop_steps(st, flip, polar, box),
     # (a wrapped strip follows the panel width, which a drop can change)
     jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
-    # a legend that runs off the page even wrapped (VP-339) or whose key
-    # columns would squeeze the panels (VP-367) goes first
+    # a legend that runs off the page even wrapped or whose key columns
+    # would squeeze the panels goes first
     first = function(lay) {
       lo <- lay$legend_overrun
       out <- c(
@@ -474,32 +473,32 @@ NULL
       e <- .keeps_emptied(lay, .plan_tracks(lay))
       out <- names(e)[e == "empty"]
       # a y-axis title too long for the panels' height even wrapped
-      # (`.build_layout()`, VP-286) goes too, short of height
+      # (`.build_layout()`) goes too, short of height
       dirs <- character()
       if (isTRUE(lay$ytitle_overrun)) {
         out <- c(out, "y_title")
         dirs[["y_title"]] <- "row"
       }
       # an x-axis title too long for its room even wrapped goes, short of
-      # width (VP-277)
+      # width
       if (isTRUE(lay$xtitle_overrun)) {
         out <- c(out, "x_title")
         dirs[["x_title"]] <- "col"
       }
       # and one that wrapped would be taller than the panels, short of
-      # height (VP-365); judged once a legend beside the panels that goes
+      # height; judged once a legend beside the panels that goes
       # has gone, since the panels widen and the title takes fewer lines
       lo <- lay$legend_overrun
       if (isTRUE(lay$xtitle_tall) && !isTRUE(lo[["cols"]])) {
         out <- c(out, "x_title")
         dirs[["x_title"]] <- "row"
       }
-      # (and a secondary y title, VP-340)
+      # (and a secondary y title)
       if (isTRUE(lay$y2title_overrun)) {
         out <- c(out, "y_sec_title")
         dirs[["y_sec_title"]] <- "row"
       }
-      # a legend that runs off the page even wrapped goes too (VP-339): one
+      # a legend that runs off the page even wrapped goes too: one
       # beside the panels short of height, one above or below them of width
       if (isTRUE(lo[["cols"]])) {
         out <- c(out, "legend_cols")
@@ -519,24 +518,24 @@ NULL
   guides <- solved$state$guides
   wrap_x <- solved$state$wrap_x
   dropped <- solved$kinds
-  # The panel's mm size, for emitters that fit text to it (VP-148): on the box
+  # The panel's mm size, for emitters that fit text to it: on the box
   # the plot is drawn into when the caller knows it (`page`, inches: a
   # composition cell), else on the plot's own page.
   panel_page <- page %||% c(spec@width, spec@height)
   panel_mm <- .lay_panel_mm(lay, panel_page, rt)
   .ctx_set_panel_mm(pctx, panel_mm)
   # (and the room beside a lone aspect-locked panel, into which polar angle
-  # labels may reach, VP-345)
+  # labels may reach)
   panel_room <- .lay_panel_room(lay, panel_page, rt)
   .ctx_set_panel_room(pctx, panel_room)
   # A polar panel too small for its angle labels even pulled in
-  # (`.polar_rim()`, VP-288) leaves them out, and its radius labels with
-  # them (VP-344), and says so with the rows.
+  # (`.polar_rim()`) leaves them out, and its radius labels with them, and
+  # says so with the rows.
   told <- solved$dropped
   dirs <- solved$dirs
   still <- solved$still
   # (a polar panel left no room at all on a known box has collapsed: its
-  # labels go too, and the warning says it has almost no room, VP-341)
+  # labels go too, and the warning says it has almost no room)
   collapsed <- polar &&
     is.null(panel_mm) &&
     length(panel_page) == 2L &&
@@ -565,7 +564,7 @@ NULL
 # Does a polar plot (`co`, its built panels `built`, theme `rt`) on panels
 # `panel_mm` (mm), with `room` beside a lone panel (`.lay_panel_room()`),
 # leave out its angle labels, too small for them in some panel even pulled
-# in (`.polar_rim()`, VP-288)?
+# in (`.polar_rim()`)?
 .polar_labels_drop <- function(co, built, rt, panel_mm, room = NULL) {
   if (is.null(panel_mm)) {
     return(FALSE)
@@ -641,12 +640,11 @@ NULL
 }
 
 # An aligned cell's plan (`solve = FALSE`) whose spec, built panels or theme
-# its composition changed (a cell giving up a row, VP-197), laid out again on
+# its composition changed (a cell giving up a row), laid out again on
 # no box, with its tracks in step; `ytitle_wrap_mm` / `y2title_wrap_mm` wrap
-# its y-axis titles (`.comp_wrap_titles()`, VP-286, VP-359) and
-# `xtitle_wrap_mm` its x-axis title (`.comp_wrap_titles()`, VP-366), and
-# `legend_side_h` packs its legends beside the panels into that height
-# (VP-364).
+# its y-axis titles (`.comp_wrap_titles()`) and `xtitle_wrap_mm` its x-axis
+# title (`.comp_wrap_titles()`), and `legend_side_h` packs its legends beside
+# the panels into that height.
 .plan_relayout <- function(
   plan,
   ytitle_wrap_mm = NA_real_,
@@ -900,7 +898,7 @@ NULL
   out <- Map(c, cols, rows)
   # (a plain data frame, built without `data.frame()`'s checks: one row per
   # track, columns as above; `respect`: an aspect-locked panel, whose
-  # extent the layout solve reads as such, VP-287)
+  # extent the layout solve reads as such)
   structure(
     out,
     class = "data.frame",

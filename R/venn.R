@@ -91,7 +91,7 @@ NULL
 # aspect-locked), which takes the plot margin, titles and a composition cell's
 # size into account. When that is unknown, about the page's shorter side less
 # the default plot margins (5.5 mm a side), on the plot's own page or the 6in
-# default (VP-148).
+# default.
 .venn_box_mm <- function() {
   layout <- .ctx_plot()$layout
   pm <- layout$panel_mm
@@ -106,13 +106,13 @@ NULL
 # horizontal span of the panel: the whole width with three sets, its own half
 # with two (so the two names cannot run into each other). A name whose box fits
 # its span (and the panel's height) at the clamped anchor is the plain
-# single-line label, as before. A longer one is measured in the label font and
+# single-line label. A longer one is measured in the label font and
 # wraps -- with three sets to the room centred on its anchor, with two to its
 # half. A word longer than that room shrinks the font (to 60% at most), then
 # widens the box; the font shrinks further only for a word wider than the whole
 # span, or for a name taller than the room on its side of the circles. Extra
 # lines grow away from the circles, and the name moves inward as little as
-# needed so its box stays inside (VP-148). `up` is +1 for a name above the
+# needed so its box stays inside. `up` is +1 for a name above the
 # circles, -1 for one below.
 .venn_name_grob <- function(name, lab, k, gp, box_mm, up = 1) {
   npc <- function(u) vellum::vl_unit(u, "npc")
@@ -312,7 +312,7 @@ NULL
 
   # set-name labels. Two circles: above each (they sit low for the room). Three:
   # pushed radially outward from the diagram centre. A name that fits is drawn
-  # as before; a longer one wraps or moves to stay inside the box (VP-148).
+  # as it is; a longer one wraps or moves to stay inside the box.
   gp <- .mark_gpar_text(11, L = L, face = "bold")
   box_mm <- .venn_box_mm()
   for (j in seq_along(circ)) {

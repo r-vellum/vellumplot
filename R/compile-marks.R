@@ -210,7 +210,7 @@ NULL
 # Purely additive metadata -- raster/PDF output is unchanged. `elem` overrides a keyed
 # element's identity where it is not one of `rows`' own: `key` replaces its key,
 # `tooltip` sets its tooltip, and `source` / `target` / `join` replace those
-# meta fields (NA leaves the field out). A flow-map branch uses it (VP-71).
+# meta fields (NA leaves the field out). A flow-map branch uses it.
 .draw <- function(scene, grob, rows = NULL, elem = NULL) {
   ctx <- .ctx_plot()
   lc <- ctx$layer
@@ -233,7 +233,7 @@ NULL
   if (is.null(grob@role)) {
     grob@role <- "presentation"
   }
-  # Per-element interactivity (DESIGN-INTERACTIVITY.md Phase 2). Attach the data
+  # Per-element interactivity. Attach the data
   # key + tooltip/hover metadata only when the emitter refined `rows` to *this*
   # grob's own elements (so `data_id[rows]` aligns 1:1 with what is drawn) and
   # this is a real mark, not an effect halo. Gated on a declared `data_id` in the
@@ -303,7 +303,7 @@ NULL
   ) {
     # An effect underlay (glow, outline, shadow, motion trail) in an animation
     # keyframe is keyed with its mark plus the copy's place in the layer's
-    # underlays (VR-34), so it fades in and out with its mark instead of
+    # underlays, so it fades in and out with its mark instead of
     # switching at the midpoint. No metadata: a halo is not a data element.
     keys <- lc$data_id[rows]
     if (!is.null(lc$anim_series) && length(rows) && .is_single_shape(grob)) {
@@ -314,8 +314,8 @@ NULL
   vellum::draw(scene, grob)
 }
 
-# Default element keys for an interactive layer that declares no `data_id`
-# (VP-55). Keys must be unique across the whole scene: a host addresses
+# Default element keys for an interactive layer that declares no `data_id`.
+# Keys must be unique across the whole scene: a host addresses
 # elements by key, so a repeated key makes a hover/brush/selection in one place
 # light up every element sharing it. So every default key names its panel, its
 # layer and its row -- "p<r>-<c>:l<layer>:<row>", e.g. "p1-1:l2:7" for row 7 of
@@ -330,7 +330,7 @@ NULL
 #
 # Besides `key`, returns `join` -- the cross-view identity a host matches
 # filters on: the source row in a facet panel (so the same datum drawn in two
-# panels still links, VP-51), NULL otherwise -- and `cross`, the identity a
+# panels still links), NULL otherwise -- and `cross`, the identity a
 # composition cell falls back to when there is no `join` (the row, or
 # "<panel>:<row>" in a facet panel whose rows are not source rows).
 .default_keys <- function(L, panel, layer) {
@@ -368,8 +368,8 @@ NULL
 # A composition cell laid out on its own names its panels "panel-r-c" like a
 # lone plot, so those get the cell id in front ("cell-2-panel-1-1", the panel's
 # viewport name), and so do an inset's, with its scope ("cell-2-inset-1-
-# panel-1-1", VP-191); an aligned cell's "cell-<k>" and a lone plot's
-# "panel-r-c" (or NA) pass through (VP-167).
+# panel-1-1"); an aligned cell's "cell-<k>" and a lone plot's
+# "panel-r-c" (or NA) pass through.
 .mark_panel_id <- function() {
   ctx <- .ctx_plot()
   pn <- ctx$layer$panel
@@ -391,7 +391,7 @@ NULL
   )
 }
 
-# The keys of every row a single-shape element draws (X-15), for its
+# The keys of every row a single-shape element draws, for its
 # `row_keys` meta field, and their cross-view `join`s (`row_joins`) where the
 # layer has them. vellum keys a line, path or polygon by one key, so a host
 # matching rows (a crosstalk filter or selection, a cross-view filter_by())
@@ -427,21 +427,21 @@ NULL
   list(keys = k, joins = joins)
 }
 
-# Joins a multi-row mark's first row key to "s<layer>" in its own key (X-15).
+# Joins a multi-row mark's first row key to "s<layer>" in its own key.
 .SERIES_KEY_SEP <- "\u241fs"
 
 # Graph keys use printable separators, never a control character: U+0001 is
 # not allowed in XML, so a static SVG of an interactive graph carrying one in
-# its `data-vellum-id` did not parse (VP-181). An edge's key joins its source,
+# its `data-vellum-id` did not parse. An edge's key joins its source,
 # target and row with U+241E (the record separator symbol), and a flow-map
 # branch carrying one edge appends "\u241eflow" to that edge's key. Not
 # U+241F: the widget shows (and reports to Shiny's hover / click inputs) a
-# key only up to its first U+241F, the series-key separator (X-15), so an
+# key only up to its first U+241F, the series-key separator, so an
 # edge, or a branch, would be reported as part of its key.
 .EDGE_KEY_SEP <- "\u241e"
 .FLOW_KEY_SUFFIX <- "\u241eflow"
 
-# The most runs a multi-row mark's row keys may take (X-15, see
+# The most runs a multi-row mark's row keys may take (see
 # `.key_runs()`); above it the mark keeps its first row's key and ships no
 # `row_keys`.
 .ROW_KEYS_MAX_RUNS <- 1000L
@@ -512,7 +512,7 @@ NULL
 }
 
 # A per-row `if_false` of a colour aesthetic (`color = condition(sel, g, col)`)
-# as the colours a host paints non-members with (VW-46): taken through the
+# as the colours a host paints non-members with: taken through the
 # layer's trained scale for that aesthetic when the values lie in its domain (a
 # discrete scale's levels, or numbers on a continuous / binned one) -- the same
 # mapping `if_true` gets -- and otherwise read as colours, `NA` where a value is
@@ -583,8 +583,9 @@ NULL
   iv <- lc$interval_values
   # The "<sel>:<aes>" tags this layer's elements participate in (same for every
   # row of the layer, since a condition applies to the whole layer), with the
-  # layer index appended when another layer shares the tag (`.condition_tags()`,
-  # VP-72). A per-row `if_false` column is carried per element as `cond_value`;
+  # layer index appended when another layer shares the tag
+  # (`.condition_tags()`). A per-row `if_false` column is carried per element
+  # as `cond_value`;
   # a constant one lives in the plot-level block.
   cond_tags <- if (length(cond)) {
     own <- paste0(
@@ -652,7 +653,7 @@ NULL
   .elem_meta_df(rows, ctx)
 }
 
-# `.elem_meta()`'s columns (VR-19): a data frame with one row per element and
+# `.elem_meta()`'s columns: a data frame with one row per element and
 # one column per field, which vellum reads as one record per row (a NULL entry
 # of a list-column leaves its field out of that record). Built a field at a
 # time, so a big scatter never makes a record per point: vellum hands the
@@ -752,7 +753,7 @@ NULL
 # colour legend (`.fill_series_aes()`). A binned colour/fill scale keys each
 # row by its class's label, "<aes>:<interval>", binned by the scale's own
 # `class_label()` (the classes `map` paints), so it matches the binned legend's
-# swatch keys under `reverse` and `show.limits` alike (VP-255). A value with
+# swatch keys under `reverse` and `show.limits` alike. A value with
 # no class (missing, or censored by `oob`) keys "<aes>:NA" when the legend
 # draws an NA key (the data has missing values and the guide is not
 # `guide_bins()`, which draws none), and is left out of the series otherwise.
@@ -843,7 +844,7 @@ NULL
 
 # Paint an effect copy in one `colour` (NULL keeps the mark's own colours).
 # Dropping the mapped colour/fill would also drop the grouping it implied, and a
-# multi-series line would come out as one path joining every series (VP-97), so
+# multi-series line would come out as one path joining every series, so
 # the copy keeps the layer's group key as an explicit `group`.
 .fx_recolour <- function(L, colour) {
   if (is.null(colour)) {
@@ -913,8 +914,8 @@ NULL
   vellum::pop(scene)
 }
 
-# One soft copy of the layer inside a blurred group -- the real-blur replacement
-# for the old stack of N widened low-opacity copies. `blur` is the Gaussian
+# One soft copy of the layer inside a blurred group -- a real blur rather than a
+# stack of N widened low-opacity copies. `blur` is the Gaussian
 # radius (mm); the engine blurs the whole group once (cheaper, smoother, and it
 # works on text, unlike stroking N glyph copies). `widen` optionally fattens the
 # stroke/point first so the halo has body before the blur spreads it.
@@ -965,10 +966,10 @@ NULL
 }
 
 .emit_glow <- function(scene, L, scales, g) {
-  # A real Gaussian blur of one wider copy -- a soft neon halo -- instead of the
-  # old stack of `layers` widened copies. `alpha` accumulates the old per-copy
-  # opacity so brightness is comparable; `blend` (screen by default) keeps the
-  # additive neon look over a dark backdrop.
+  # A real Gaussian blur of one wider copy -- a soft neon halo -- instead of a
+  # stack of `layers` widened copies. `alpha` is the per-copy opacity times
+  # `layers`, so brightness matches what such a stack would give; `blend`
+  # (screen by default) keeps the additive neon look over a dark backdrop.
   .emit_soft(
     scene,
     L,
@@ -990,7 +991,7 @@ NULL
 
 .emit_shadow <- function(scene, L, scales, s) {
   # A real drop shadow: one blurred, offset copy in the shadow colour, instead of
-  # the old stack of widened copies.
+  # a stack of widened copies.
   .emit_soft(
     scene,
     L,
@@ -1047,8 +1048,8 @@ NULL
 }
 
 # A graph edge's endpoints name the node keys it joins; when a composition
-# prefixes this cell's keys, prefix the endpoints alike so they still match
-# (VP-63). `ends` holds `edge_source`, `edge_target` and `flow_prefix`.
+# prefixes this cell's keys, prefix the endpoints alike so they still match.
+# `ends` holds `edge_source`, `edge_target` and `flow_prefix`.
 .prefix_edge_ends <- function(ends, prefix) {
   lapply(ends, function(v) if (!is.null(v)) paste0(prefix, ":", v))
 }
@@ -1093,7 +1094,7 @@ NULL
   # declared -- a default key (see `.default_keys()`). `cond` carries, per row,
   # the "<sel>:<aes>" tags this element participates in (like `legend`), so a
   # host can style non-members; the `if_false` constant + `empty` live in the plot-level block.
-  # A per-row colour `if_false` is resolved to colours here (VW-46).
+  # A per-row colour `if_false` is resolved to colours here.
   conditions <- if (length(L$conditions)) {
     .cond_rowvals_resolve(L$conditions, scales)
   } else {
@@ -1101,7 +1102,7 @@ NULL
   }
   # Every default key -- a tooltip-only layer's (`meta$default_id`), or a
   # keyless layer made interactive by a condition or a plot-level selection
-  # (not an annotation, VW-24) -- comes from `.default_keys()`.
+  # (not an annotation) -- comes from `.default_keys()`.
   default_join <- NULL
   default_cross <- NULL
   if (
@@ -1117,7 +1118,7 @@ NULL
     default_cross <- dk$cross
     # A layer keyed for a plot-level selection, filter or bind, or by its
     # own conditions, joins its legend's series too, as its keyed swatches
-    # expect (`.spec_interactive()`, VP-193).
+    # expect (`.spec_interactive()`).
     if (
       is.null(legend) &&
         (isTRUE(ia$interactive) || length(L$conditions)) &&
@@ -1155,7 +1156,7 @@ NULL
     # repeat. Key each panel's copy uniquely ("p1-2:v1"), its edges'
     # endpoints with the same prefix so neighbours still link within the
     # panel, and keep the bare name as `join`, the cross-panel identity, as
-    # facet default keys do (VP-63).
+    # facet default keys do.
     pfx <- ""
     default_join <- NULL
     if (
@@ -1176,7 +1177,7 @@ NULL
       # A flow-map branch keys by the edge it carries, apart from that
       # edge's `mark_edges()` key ("<edge key>\u241eflow"), and carries the
       # edge key as `join`; a branch merging several flows keys in the emitter
-      # (`.flow_branch_ids()`, VP-71), under `flow_prefix`.
+      # (`.flow_branch_ids()`), under `flow_prefix`.
       data_id <- paste0(pfx, gi$key, .FLOW_KEY_SUFFIX)
       default_join <- gi$key
       ends$flow_prefix <- pfx
@@ -1212,8 +1213,8 @@ NULL
   # repeat from cell to cell. Prefix them with the plot's scope unit
   # ("cell-2:p1-1:l1:3"), keeping a cross-view identity as `join` (the facet
   # default's source row, a default key's row, or a declared value), as for
-  # an aligned cell (VP-51). An inset ("cell-1:inset-1:p1-1:l1:3", VP-182)
-  # and a plot drawn as a mark ("cell-2:mark-1:l1:3", VP-257) take theirs
+  # an aligned cell. An inset ("cell-1:inset-1:p1-1:l1:3")
+  # and a plot drawn as a mark ("cell-2:mark-1:l1:3") take theirs
   # the same way.
   unit <- .scope_unit(ctx$scope)
   if (
@@ -1226,7 +1227,7 @@ NULL
     data_id <- paste0(unit, ":", data_id)
     ends <- .prefix_edge_ends(ends, unit)
   }
-  # Animation identity (VR-32): in an `animate()` keyframe every mark is
+  # Animation identity: in an `animate()` keyframe every mark is
   # keyed by its data identity, so the tween matches marks across states by
   # key rather than by node and row position (`.anim_keys()`).
   anim_series <- NULL

@@ -127,9 +127,9 @@ vsparkline <- function(
       point_size = point_size
     )
   )
-  # a sparkline stays axis-free under any theme (`.theme_of()`, VP-197)
+  # a sparkline stays axis-free under any theme (`.theme_of()`)
   attr(p, "vp_sparkline") <- TRUE
-  # ... and keeps the room of its end dots (VP-241)
+  # ... and keeps the room of its end dots
   attr(p, "vp_sparkline_margin") <- c(0, hm, 0, hm)
   p
 }

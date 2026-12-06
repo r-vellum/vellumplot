@@ -11,8 +11,8 @@ glow(size = 6, layers = 6L, alpha = 0.12, blend = "screen", color = NULL)
 marks, how much the copy is widened before blurring).}
 
 \item{layers, blend}{Retained for compatibility and the neon look: \code{layers}
-scales the halo opacity (it no longer stacks copies -- one blurred layer
-replaces them), and \code{blend} (typically \code{"screen"}/\code{"lighten"}) composites
+scales the halo opacity (the halo is one blurred layer, not a stack of
+copies), and \code{blend} (typically \code{"screen"}/\code{"lighten"}) composites
 the halo.}
 
 \item{alpha}{Base halo opacity (scaled by \code{layers}).}

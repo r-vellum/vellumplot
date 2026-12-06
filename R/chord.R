@@ -181,7 +181,7 @@ NULL
 # ~5%-expanded domain of a panel `side_mm` wide. Clamped. This sets the scale
 # domain, before the layout exists, so the side is a guess: the page's shorter
 # side, or the 6in default. The emitter then fits the diagram to the real
-# panel (`.chord_fit()`, VP-155).
+# panel (`.chord_fit()`).
 .chord_extent <- function(labels, has_labels, side_mm = NULL) {
   base <- .CHORD_R_OUT + 0.06
   if (!has_labels || !length(labels)) {
@@ -199,7 +199,7 @@ NULL
 }
 
 # The longest sector label's width (mm) at the label font size, measured in the
-# font the labels draw in (VP-135).
+# font the labels draw in.
 .chord_label_mm <- function(labels) {
   el <- .mark_text_el(.CHORD_LABEL_FS)
   max(vapply(labels, .mm_tw, numeric(1), fs = .CHORD_LABEL_FS, el = el), 0)
@@ -222,7 +222,7 @@ NULL
 # ring (its floor still caps the ring for short labels). Below
 # `.CHORD_MIN_RING` the label font shrinks instead, down to `.CHORD_MIN_FONT`;
 # past that the ring stays at its minimum and the labels clip. `k = 1`,
-# `font = 1` when the panel size is unknown or there are no labels (VP-155).
+# `font = 1` when the panel size is unknown or there are no labels.
 .chord_fit <- function(ch, has_labels) {
   ext <- ch$ext
   pm <- .ctx_plot()$layout$panel_mm

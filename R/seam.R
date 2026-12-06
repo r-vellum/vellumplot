@@ -91,7 +91,7 @@ NULL
   if (!is.null(meta) && !is.null(rt)) {
     # Which gridlines the panel draws along each axis (`.draw_panel_bg()`), so a
     # host re-ticking the axes draws the same set: a cell themed with
-    # `panel.grid = element_blank()` keeps no gridlines under zoom (VW-66).
+    # `panel.grid = element_blank()` keeps no gridlines under zoom.
     grid <- function(sc, axis) {
       list(
         major = !.is_blank(rt[[paste0("panel.grid.major.", axis)]]),
@@ -241,7 +241,7 @@ NULL
 # system with shared position scales; reject the unsupported combinations up
 # front with a clear message rather than mis-drawing. A map (`sf`, coord_sf()
 # or an sf layer) has no secondary axis either: it would label the graticule's
-# degrees, or under a projected CRS its metres (VP-259).
+# degrees, or under a projected CRS its metres.
 .check_sec_axis_compat <- function(
   spec,
   built,
@@ -259,7 +259,7 @@ NULL
     return(invisible())
   }
   # Name the coord that is refused; coord_cartesian() and coord_fixed() take
-  # a secondary axis (VP-263).
+  # a secondary axis.
   ok <- "Secondary axes work with {.fn coord_cartesian} and {.fn coord_fixed}."
   if (flip || polar || trans) {
     coord <- if (flip) {
@@ -312,10 +312,10 @@ NULL
 # unnamed; in a composition
 # cell or inset the panel, axis, strip, legend and these frame names carry its
 # scope in front, "cell-2-axis-x-1", "cell-2-plot-background", see
-# `.scope_name()`; VP-222). Leaves three
+# `.scope_name()`). Leaves three
 # viewports pushed; the caller pops them after drawing.
 # `skeleton = TRUE` pushes the same grids unnamed and without the background:
-# the frame an inset drawn behind the plot is placed in (VP-127).
+# the frame an inset drawn behind the plot is placed in.
 .dp_push_frame <- function(
   scene,
   lay,
@@ -457,13 +457,13 @@ NULL
       nrow(spec@data),
       psc
     )
-    # node glyphs a repelled node label's leader stops at (VP-129)
+    # node glyphs a repelled node label's leader stops at
     psc$node_glyphs <- .node_glyphs(p$resolved, psc)
     pname <- sprintf("panel-%d-%d", p$r, p$c)
-    # The viewport name: unique per composition cell and inset (VP-191).
+    # The viewport name: unique per composition cell and inset.
     vname <- .scope_name(dp$scope, pname)
     # Mark keys keep `pname`, or the cell id an aligned composition's
-    # one-panel cell keys its marks by (`dp$panel_key`, VP-167).
+    # one-panel cell keys its marks by (`dp$panel_key`).
     mkey <- dp$panel_key %||% pname
     # Overlay descriptor (scales + clip flag) for the unclipped boundary-mark
     # sibling, filled per branch below and used by the shared tail.
@@ -566,7 +566,7 @@ NULL
       # Mixed plot: draw the ordinary marks clipped to the panel, then the
       # boundary marks (grob/sparkline annotations, graph decorations) in an
       # unclipped sibling overlay at the same cell + scales, so a single inset
-      # near the edge no longer disables clipping for the whole panel. Boundary
+      # near the edge does not disable clipping for the whole panel. Boundary
       # marks land on top of the ordinary ones (they are annotations/decorations).
       scene <- .compile_marks(
         scene,
@@ -662,7 +662,7 @@ NULL
     }
   } else {
     # A facet_wrap column whose last row is empty draws its axis under its
-    # last panel, as ggplot2 does, not at the foot of the grid (VP-268): in
+    # last panel, as ggplot2 does, not at the foot of the grid: in
     # the empty rows below that panel, as tall as the axis row.
     last_r <- vapply(
       seq_len(lay$C),
@@ -720,7 +720,7 @@ NULL
   # (free + sec is rejected above), so flip/polar/trans are already ruled out.
   # A facet_wrap row whose last column is empty draws its secondary y axis
   # beside its last panel, as the x axis of an incomplete column sits under
-  # its last panel (VP-268, VP-276): in the empty columns right of that
+  # its last panel: in the empty columns right of that
   # panel, as wide as the secondary label column.
   if (!is.null(vshared$sec)) {
     last_c <- vapply(
@@ -857,7 +857,7 @@ NULL
 # is drawn last, or first (`tag_first`, an aligned composition cell).
 .dp_draw_bands <- function(scene, lay, rt, labels, tag_first = FALSE) {
   col <- lay$band_col %||% 1
-  # (`band_ncol`: bands stepping off a legend column, VP-284)
+  # (`band_ncol`: bands stepping off a legend column)
   ncol <- lay$band_ncol %||% lay$ncol_total
   tag <- function(scene) {
     if (is.na(lay$tag_row)) {
@@ -946,8 +946,8 @@ NULL
     # A vertical legend takes its whole column, spanning every row, and centres
     # its content block within -- so a tall multi-guide legend has the full
     # figure height to work with instead of only the panel-row span. One
-    # justified up or down (`legend.justification`, VP-361) keeps to the
-    # panel rows (and a top marginal), clear of the title bands (VP-284),
+    # justified up or down (`legend.justification`) keeps to the
+    # panel rows (and a top marginal), clear of the title bands,
     # when it fits beside them; else (or not known to) it stays centred in
     # its column.
     vj <- lay$legend_side_vjust %||% 0.5
@@ -1059,9 +1059,9 @@ NULL
 }
 
 # The least height (mm) a panel row may keep before a plot too short for its
-# fixed rows gives up optional ones (VP-197), and the least width a panel
-# column may keep before a plot too narrow gives up optional columns
-# (VP-239). A panel squeezed below it is unreadable, so "some room" is not
+# fixed rows gives up optional ones, and the least width a panel
+# column may keep before a plot too narrow gives up optional columns. A panel
+# squeezed below it is unreadable, so "some room" is not
 # enough. (The layout solve, R/layout-solve.R.)
 .PANEL_MIN_MM <- 5
 
@@ -1073,8 +1073,8 @@ NULL
 # `describe = TRUE` (the single-plot compile) also sets the scene's alt text from
 # the titles record the panel build made, so it names the titles that are drawn.
 # `insets` (from `.compile_composition_independent()`) carries the insets of a
-# one-plot composition that are aligned to this plot's panel area or plot area
-# (VP-127): `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
+# one-plot composition that are aligned to this plot's panel area or plot area:
+# `list(insets, which, box_mm)`, drawn inside the plot's layout grid.
 # `page` is the size (inches, w / h) of the box the plot is drawn into when the
 # caller knows it and it is not the plot's own (a composition cell); it sizes
 # the panel the mark emitters fit text to (the plot context's `panel_mm`), and
@@ -1084,7 +1084,7 @@ NULL
 # a composition or table cell, an inset, a plot drawn as a mark); it names
 # every viewport the plot draws and prefixes its mark keys. `collected` holds
 # the keys of the guides its composition collected into the figure legend
-# (VP-152, `.comp_collect_independent()`), which this cell leaves out.
+# (`.comp_collect_independent()`), which this cell leaves out.
 # `ctx` is the compile context (`.compile_ctx()`, R/context.R), or the plot
 # context of the host a plot drawn as a mark sits in; the plot draws in a
 # plot context of its own, belonging to that compile. `box` is the kind of
@@ -1166,7 +1166,7 @@ NULL
     warp_v = plan$warp_v,
     scope = scope,
     ctx = pctx,
-    # an aligned cell of one panel keys its marks by its cell id (VP-167)
+    # an aligned cell of one panel keys its marks by its cell id
     panel_key = if (cell && length(built$panels) == 1L) {
       .scope_unit(scope) %||% NA_character_
     }
@@ -1189,8 +1189,8 @@ NULL
   # marginal distributions (add_marginal()): drawn into the reserved top/right
   # tracks, sharing the single panel's scales. Single panel, Cartesian only
   # (guarded in the plan), so `built$panels[[1]]` is the panel. The marginals
-  # draw with a layer record of their own, not the last panel layer's
-  # (VP-262): no element keys (a density curve or a histogram bar is no row
+  # draw with a layer record of their own, not the last panel layer's: no
+  # element keys (a density curve or a histogram bar is no row
   # of the data) and a sketch seed of their own.
   if (!is.null(spec@marginal)) {
     p1 <- built$panels[[1]]
@@ -1234,7 +1234,7 @@ NULL
     built$scales,
     built$titles
   )
-  # and kept per plot in the compile context, for a composition (VP-254)
+  # and kept per plot in the compile context, for a composition
   .ctx_add_lint(pctx$compile, scope, attr(scene, "vellumplot_lint_scales"))
   if (describe) {
     scene <- vellum::describe(
@@ -1244,14 +1244,14 @@ NULL
     )
     # An aspect-locked plot (coord_fixed / coord_sf / polar / aspect.ratio)
     # tells vellum::scene_inset() the shape of its content, so an inset of it
-    # hugs the map instead of framing empty bands (VP-120).
+    # hugs the map instead of framing empty bands.
     attr(scene, "vellum_content_fit") <- plan$content_fit
   }
   scene
 }
 
 # The first and last row and column of a plot's `panel-area` grid that an
-# inset aligned to `align_to` spans (VP-127), as patchwork's inset_element()
+# inset aligned to `align_to` spans, as patchwork's inset_element()
 # does: `"panel"` from the first panel to the last (strips and gaps between
 # panels included), `"plot"` every track but the tag, title, subtitle and
 # caption bands (which stack outermost, above and below).
@@ -1379,7 +1379,7 @@ NULL
 # frame plus the largest aspect-locked panel that fits. When the frame alone
 # overruns the box one way (an extreme aspect on a small box), the panel gets
 # no room and the box shrinks the other way to the frame, rather than keep
-# its whole size around a panel it cannot show (VP-269). NULL when the frame
+# its whole size around a panel it cannot show. NULL when the frame
 # overruns the box both ways.
 .fit_box <- function(cf, w, h) {
   aw <- w - cf[1]
@@ -1412,7 +1412,7 @@ NULL
 # compile context (`.compile_ctx()`, R/context.R): made here, or by the caller
 # when it reads it afterwards (the repel pass) or shares part of it with other
 # compiles (an animation's keyframes). It is bound for the compile and
-# dropped with it, so nothing of the compile outlives it (VP-242).
+# dropped with it, so nothing of the compile outlives it.
 .compile_plot <- function(spec, frozen_scales = NULL, ctx = .compile_ctx()) {
   # The rows the plot and the plots drawn as its marks drop are told in one
   # warning, at the end of the compile (unless a caller, an animation,
@@ -1640,7 +1640,7 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
 #' @export
 render_plot <- function(plot, path, text = "native", dpi = NULL, cvd = "none") {
   # An animation is not a still plot: point at `anim_save()` rather than the
-  # generic class error (VP-85).
+  # generic class error.
   if (S7::S7_inherits(plot, vellum_animation)) {
     cli::cli_abort(c(
       "{.fn render_plot} draws a still plot, and {.arg plot} is an animation.",

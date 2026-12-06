@@ -10,7 +10,7 @@ NULL
 # coordinate-system agnostic: faceted, polar and warped panels are just more
 # boxes to the solver, and every panel is solved together. So repel here is a
 # single post-compile pass over the built scene -- no second compile, no
-# per-panel affine, and none of the old "single cartesian panel only" limit.
+# per-panel affine, and no "single cartesian panel only" limit.
 #
 # Flow (`.repel_scene`): the marks compile once with each repel label emitted as
 # a NAMED node ("repel:<panel>:<layer>:<group>"; a mark_label's rounded
@@ -77,7 +77,7 @@ NULL
   )
 }
 
-# The node glyph under each repelled node label (VP-129), keyed by the label
+# The node glyph under each repelled node label, keyed by the label
 # node's name: per label element, the glyph radius (mm, 0 where no glyph sits at
 # the label's vertex) and the label's nudge off its vertex (device-oriented mm),
 # so the leader can stop at the glyph's rim instead of crossing it to the centre.
@@ -323,7 +323,7 @@ NULL
   }
   # A node label's leader runs from its vertex (the anchor less the label's
   # nudge) and stops at the node glyph's rim, plus the small gap edges leave,
-  # rather than crossing the glyph to its centre (VP-129).
+  # rather than crossing the glyph to its centre.
   gl <- .repel_glyph_lookup(sol)
   px_mm <- dpi / 25.4
   cx <- ax - gl$nx * px_mm
