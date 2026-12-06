@@ -159,9 +159,8 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included", 
   expect_gte(w(lay$y2labels_col), drawn)
 })
 
-# Axis gutters and strips measure every candidate label in the element font
-#; rotated title bands and the tag reserve their rotated extent
-#.
+# Axis gutters and strips measure every candidate label in the element font;
+# rotated title bands and the tag reserve their rotated extent.
 
 mm <- function(u) vellum::vl_convert(u, "mm")
 

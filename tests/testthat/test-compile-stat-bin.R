@@ -328,8 +328,7 @@ test_that("a break at 0 on a log axis keeps its bin", {
   expect_equal(r2$xmin, c(0.001, 1, 10, 100))
 })
 
-# A bin layer bins one continuous position, as ggplot2's stat_bin() requires
-#.
+# A bin layer bins one continuous position, as ggplot2's stat_bin() requires.
 
 test_that("a histogram of a discrete position aborts", {
   m <- mtcars

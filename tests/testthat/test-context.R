@@ -232,8 +232,8 @@ test_that("two compiles interleaved through a mark-plot share no interaction", {
 })
 
 test_that("lint scales are kept per plot draw with the plot's scope", {
-  # The composition planner and the lint read these: one entry per plot draw, in draw order, scoped
-  # as the plot's viewports are
+  # The grammar lint (.lint_cells()) reads these: one entry per plot draw, in
+  # draw order, scoped as the plot's viewports are
   scopes <- function(cc) lapply(cc$lint$cells, function(x) x$scope$path)
   p <- ctx_plot()
   q <- ctx_plot("hp", "qsec", keyed = FALSE)

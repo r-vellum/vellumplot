@@ -27,7 +27,7 @@ test_that("an edge bundle's colour key is a line at its default alpha", {
 # as `join`. A branch merging several flows keys as "flow\u241e<root>\u241eb<k>"
 # with no endpoints or join.
 
-vp71_graph <- function() {
+flow_star_graph <- function() {
   g <- igraph::make_star(5, mode = "undirected")
   igraph::V(g)$name <- paste0("v", 1:5)
   igraph::V(g)$grp <- c("a", "a", "a", "b", "b")
@@ -35,17 +35,17 @@ vp71_graph <- function() {
   g
 }
 
-vp71_meta <- function(el, field) {
+flow_meta <- function(el, field) {
   vapply(el$meta, function(m) m[[field]] %||% NA_character_, character(1))
 }
 
-vp71_elements <- function(p) {
+flow_keyed_elements <- function(p) {
   el <- vellum::scene_model(as_vellum_scene(p))$elements
   el[!is.na(el$key), , drop = FALSE]
 }
 
-vp71_plot <- function(...) {
-  vgraph(vp71_graph(), layout = "stress") |>
+flow_map_plot <- function(...) {
+  vgraph(flow_star_graph(), layout = "stress") |>
     mark_edges() |>
     mark_flow_map(root = "v1", weight = w, ...) |>
     mark_nodes(size = 3) |>
@@ -55,7 +55,7 @@ vp71_plot <- function(...) {
 test_that("flow branches key by the edge they carry", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  el <- vp71_elements(vp71_plot())
+  el <- flow_keyed_elements(flow_map_plot())
   expect_false(anyDuplicated(el$key) > 0)
   seg <- el[el$mark == "segment", ]
   pts <- el[el$mark == "point", ]
@@ -64,14 +64,14 @@ test_that("flow branches key by the edge they carry", {
   # one branch per destination, keyed apart from its edge's mark_edges() key
   expect_identical(nrow(by_edge), 4L)
   expect_setequal(by_edge$key, paste0(seg$key, "\u241eflow"))
-  expect_setequal(vp71_meta(by_edge, "join"), seg$key)
-  src <- vp71_meta(by_edge, "source")
-  tgt <- vp71_meta(by_edge, "target")
+  expect_setequal(flow_meta(by_edge, "join"), seg$key)
+  src <- flow_meta(by_edge, "source")
+  tgt <- flow_meta(by_edge, "target")
   expect_true(all(src == "v1"))
   expect_setequal(tgt, paste0("v", 2:5))
   expect_true(all(c(src, tgt) %in% pts$key))
   # the default tooltip names the flow
-  tt <- vp71_meta(by_edge, "tooltip")
+  tt <- flow_meta(by_edge, "tooltip")
   expect_identical(
     sort(tt),
     paste0("v1 \u2192 v", 2:5, ": ", c(10, 20, 30, 40))
@@ -81,22 +81,22 @@ test_that("flow branches key by the edge they carry", {
 test_that("a branch merging flows keys apart, with no endpoints or join", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  el <- vp71_elements(vp71_plot())
+  el <- flow_keyed_elements(flow_map_plot())
   fl <- el[el$mark == "line", ]
   merged <- fl[!endsWith(fl$key, "\u241eflow"), ]
   expect_gt(nrow(merged), 0L)
   expect_true(all(grepl("^flow\u241ev1\u241eb[0-9]+$", merged$key)))
-  expect_true(all(is.na(vp71_meta(merged, "source"))))
-  expect_true(all(is.na(vp71_meta(merged, "target"))))
-  expect_true(all(is.na(vp71_meta(merged, "join"))))
-  expect_true(all(startsWith(vp71_meta(merged, "tooltip"), "v1 \u2192 ")))
+  expect_true(all(is.na(flow_meta(merged, "source"))))
+  expect_true(all(is.na(flow_meta(merged, "target"))))
+  expect_true(all(is.na(flow_meta(merged, "join"))))
+  expect_true(all(startsWith(flow_meta(merged, "tooltip"), "v1 \u2192 ")))
 })
 
 test_that("a steiner flow map keys each destination path by its edge", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
   skip_if_not_installed("interp")
-  el <- suppressWarnings(vp71_elements(vp71_plot(type = "steiner")))
+  el <- suppressWarnings(flow_keyed_elements(flow_map_plot(type = "steiner")))
   expect_false(anyDuplicated(el$key) > 0)
   fl <- el[el$mark == "line", ]
   seg <- el[el$mark == "segment", ]
@@ -106,15 +106,15 @@ test_that("a steiner flow map keys each destination path by its edge", {
 test_that("a declared tooltip reaches the branches that carry an edge", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  el <- vp71_elements(vp71_plot(tooltip = paste("w =", w)))
+  el <- flow_keyed_elements(flow_map_plot(tooltip = paste("w =", w)))
   fl <- el[el$mark == "line" & endsWith(el$key, "\u241eflow"), ]
-  expect_setequal(vp71_meta(fl, "tooltip"), paste("w =", c(10, 20, 30, 40)))
+  expect_setequal(flow_meta(fl, "tooltip"), paste("w =", c(10, 20, 30, 40)))
 })
 
 test_that("faceted flow branches key per panel and link to their edge", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  el <- vp71_elements(vp71_plot() |> facet_wrap(~grp))
+  el <- flow_keyed_elements(flow_map_plot() |> facet_wrap(~grp))
   expect_false(anyDuplicated(el$key) > 0)
   fl <- el[el$mark == "line", ]
   pts <- el[el$mark == "point", ]
@@ -122,26 +122,26 @@ test_that("faceted flow branches key per panel and link to their edge", {
   expect_true(all(startsWith(fl$key, "p1-1:")))
   by_edge <- fl[endsWith(fl$key, "\u241eflow"), ]
   expect_identical(nrow(by_edge), 2L)
-  src <- vp71_meta(by_edge, "source")
-  tgt <- vp71_meta(by_edge, "target")
+  src <- flow_meta(by_edge, "source")
+  tgt <- flow_meta(by_edge, "target")
   expect_true(all(c(src, tgt) %in% pts$key))
   expect_true(all(startsWith(c(src, tgt), "p1-1:")))
   # the join is the bare edge key, as the faceted edge's own join
   seg <- el[el$mark == "segment", ]
-  expect_setequal(vp71_meta(by_edge, "join"), vp71_meta(seg, "join"))
+  expect_setequal(flow_meta(by_edge, "join"), flow_meta(seg, "join"))
 })
 
 test_that("a composition prefixes every flow key", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  p <- vp71_plot()
-  el <- vp71_elements(hconcat(p, p))
+  p <- flow_map_plot()
+  el <- flow_keyed_elements(hconcat(p, p))
   expect_false(anyDuplicated(el$key) > 0)
   fl <- el[el$mark == "line", ]
   pts <- el[el$mark == "point", ]
   # aspect-locked graph cells take the cell-by-cell layout
   expect_true(all(startsWith(fl$key, "cell-")))
-  ends <- c(vp71_meta(fl, "source"), vp71_meta(fl, "target"))
+  ends <- c(flow_meta(fl, "source"), flow_meta(fl, "target"))
   ends <- ends[!is.na(ends)]
   expect_gt(length(ends), 0L)
   expect_true(all(ends %in% pts$key))
@@ -150,7 +150,7 @@ test_that("a composition prefixes every flow key", {
 test_that("a static flow map stays unkeyed", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  p <- vgraph(vp71_graph(), layout = "stress") |>
+  p <- vgraph(flow_star_graph(), layout = "stress") |>
     mark_flow_map(root = "v1", weight = w)
   el <- vellum::scene_model(as_vellum_scene(p))$elements
   expect_true(all(is.na(el$key)))
@@ -159,10 +159,10 @@ test_that("a static flow map stays unkeyed", {
 test_that("a trunk's tooltip names the destinations it carries", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  el <- vp71_elements(vp71_plot())
+  el <- flow_keyed_elements(flow_map_plot())
   fl <- el[el$mark == "line", ]
   merged <- fl[!endsWith(fl$key, "\u241eflow"), ]
-  tt <- vp71_meta(merged, "tooltip")
+  tt <- flow_meta(merged, "tooltip")
   expect_false(any(grepl("…", tt, fixed = TRUE)))
   # "v1 -> v2, v3: 30": the listed destinations' flows add up to the trunk's;
   # past three, the rest are counted ("v1 -> v2, v3, v4 + 1 more: 100")
@@ -208,7 +208,7 @@ test_that("an interactive flow map's static SVG is well-formed XML", {
   skip_if_not_installed("edgebundle")
   # Graph keys used to carry U+0001, which XML does not allow, so the SVG of
   # an interactive graph (edges and flow branches keyed) did not parse.
-  plots <- list(vp71_plot(), vp71_plot() |> facet_wrap(~grp))
+  plots <- list(flow_map_plot(), flow_map_plot() |> facet_wrap(~grp))
   for (k in seq_along(plots)) {
     p <- plots[[k]]
     f <- withr::local_tempfile(fileext = ".svg")

@@ -653,17 +653,17 @@ test_that("other aesthetics and constants are unchanged", {
 # selection keep apart: each cell's tag takes its cell id, in the elements and
 # in interaction_model(). Tags no other cell shares stay as they are.
 
-vp75_df <- data.frame(
+cond_df <- data.frame(
   x = c(1, 2, 3, 4),
   y = c(2, 1, 4, 3),
   g = c("a", "b", "a", "b"),
   id = paste0("p", 1:4)
 )
 
-vp75_cell <- function(if_false, select = FALSE, aes = "color") {
+cond_cell <- function(if_false, select = FALSE, aes = "color") {
   enc <- list(x = quote(x), y = quote(y), data_id = quote(id))
   enc[[aes]] <- rlang::call2("condition", "s", quote(g), if_false)
-  p <- rlang::inject(mark_point(vplot(vp75_df), !!!enc))
+  p <- rlang::inject(mark_point(vplot(cond_df), !!!enc))
   if (select) select_point(p, "s") else p
 }
 
@@ -678,7 +678,7 @@ model_tags <- function(comp) {
 }
 
 test_that("a tag two cells share takes each cell's id (aligned cells)", {
-  comp <- hconcat(vp75_cell("grey80", select = TRUE), vp75_cell("tomato"))
+  comp <- hconcat(cond_cell("grey80", select = TRUE), cond_cell("tomato"))
   expect_identical(model_tags(comp), c("cell-1:s:color", "cell-2:s:color"))
   expect_identical(elem_tags(comp), c("cell-1:s:color", "cell-2:s:color"))
   ifs <- vapply(interaction_model(comp)$conditions, function(c) c$if_false, "")
@@ -687,8 +687,8 @@ test_that("a tag two cells share takes each cell's id (aligned cells)", {
 
 test_that("a cell drawn as a whole plot is prefixed the same way", {
   comp <- hconcat(
-    vp75_cell("grey80", select = TRUE),
-    vp75_cell("tomato") |> facet_wrap(~g)
+    cond_cell("grey80", select = TRUE),
+    cond_cell("tomato") |> facet_wrap(~g)
   )
   expect_identical(model_tags(comp), c("cell-1:s:color", "cell-2:s:color"))
   expect_identical(elem_tags(comp), c("cell-1:s:color", "cell-2:s:color"))
@@ -696,17 +696,17 @@ test_that("a cell drawn as a whole plot is prefixed the same way", {
 
 test_that("tags no other cell shares are unchanged", {
   comp <- hconcat(
-    vp75_cell("grey80", select = TRUE),
-    vp75_cell(1, aes = "shape")
+    cond_cell("grey80", select = TRUE),
+    cond_cell(1, aes = "shape")
   )
   expect_identical(model_tags(comp), c("s:color", "s:shape"))
   expect_identical(elem_tags(comp), c("s:color", "s:shape"))
   # a lone plot is untouched
-  expect_identical(model_tags(vp75_cell("grey80", select = TRUE)), "s:color")
+  expect_identical(model_tags(cond_cell("grey80", select = TRUE)), "s:color")
 })
 
 test_that("the cell id joins a per-layer suffix", {
-  two <- vp75_cell("grey80", select = TRUE) |>
+  two <- cond_cell("grey80", select = TRUE) |>
     mark_text(
       x = x,
       y = y,
@@ -714,7 +714,7 @@ test_that("the cell id joins a per-layer suffix", {
       data_id = id,
       color = condition("s", g, "red")
     )
-  comp <- hconcat(two, vp75_cell("tomato"))
+  comp <- hconcat(two, cond_cell("tomato"))
   expect_identical(
     model_tags(comp),
     c("s:color@1", "s:color@2", "s:color")

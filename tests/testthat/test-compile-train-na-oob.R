@@ -343,8 +343,8 @@ test_that("stat warnings name the 2-D density constructors", {
 # A position scale's default `oob` censors, as in ggplot2: every
 # layer drops the values outside the limits with the one "Removed n rows"
 # warning. Partial limits are filled in the transformed space, and
-# the dot plot, hex and marginal histogram stats follow the scale range
-#. Expected values are ggplot2 4.0.3's, compared
+# the dot plot, hex and marginal histogram stats follow the scale range.
+# Expected values are ggplot2 4.0.3's, compared
 # live where ggplot2 is installed.
 
 oc_warnings <- function(p) {

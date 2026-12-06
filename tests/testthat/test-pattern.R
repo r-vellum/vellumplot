@@ -70,7 +70,7 @@ test_that("a pattern fill embeds a real tiling pattern in PDF", {
   expect_gt(length(grepRaw("/Pattern", raw, fixed = TRUE)), 0L)
 })
 
-test_that("gradient fills render alongside pattern fills", {
+test_that("a gradient fill renders to PNG", {
   p <- vplot(data.frame(x = 1:10, y = cumsum(runif(10)))) |>
     mark_area(
       x = x,

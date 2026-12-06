@@ -405,8 +405,8 @@ test_that("a collected legend wraps to the rows it spans, not the page", {
 })
 
 # Insets, tables and plots drawn as marks are planned on their own
-# box; the grammar lint rules report on compositions and tables per cell
-#; faceted cells align when their panel grids line up.
+# box; the grammar lint rules report on compositions and tables per cell;
+# faceted cells align when their panel grids line up.
 
 cb_mt <- transform(mtcars, fcyl = factor(cyl), one = "only")
 cb_plot <- function(x = "wt", y = "mpg", ...) {

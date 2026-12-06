@@ -483,7 +483,7 @@ lm_build <- function(case) {
 
 # The extra containers for legend columns and rows, weighted rows, thinned
 # neighbours and rotated labels (see `lm_extra`), or NULL for another.
-lm_r20_container <- function(case) {
+lm_extra_container <- function(case) {
   keys <- function(i, n = 5) {
     d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
     vplot(d) |> mark_point(x = x, y = y, color = f)
@@ -549,9 +549,9 @@ lm_container <- function(case, p) {
   if (case$container == "vtable") {
     return(lm_table())
   }
-  r20 <- lm_r20_container(case)
-  if (!is.null(r20)) {
-    return(r20)
+  extra_case <- lm_extra_container(case)
+  if (!is.null(extra_case)) {
+    return(extra_case)
   }
   if (case$container == "mark_in_cell") {
     host <- function(x) {

@@ -1,6 +1,5 @@
-# Scale labels: `labels` on the continuous size / alpha / linewidth scales
-#, label functions on binned scales and plotmath labels
-#.
+# Scale labels: `labels` on the continuous size / alpha / linewidth scales,
+# label functions on binned scales and plotmath labels.
 
 pts <- vplot(mtcars) |>
   mark_point(x = wt, y = mpg, size = hp, alpha = qsec)

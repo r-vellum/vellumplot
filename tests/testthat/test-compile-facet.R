@@ -307,8 +307,8 @@ test_that("a composition prefixes graph edge endpoints like its node keys", {
   src <- vapply(seg$meta, function(m) m$source %||% NA_character_, "")
   tgt <- vapply(seg$meta, function(m) m$target %||% NA_character_, "")
   expect_true(all(c(src, tgt) %in% pts$key))
-  # a graph locks its aspect, so its cells take the cell-by-cell layout
-  #, whose keys carry the cell id
+  # a graph locks its aspect, so its cells take the cell-by-cell layout,
+  # whose keys carry the cell id
   expect_true(all(startsWith(src, "cell-")))
 })
 
@@ -390,7 +390,7 @@ test_that("a faceted graph caps each kept edge at its own endpoints", {
 
 # A faceted flow map keeps the panel's own edges too, with their own
 # weights; a panel without the root draws no flow.
-vp68_flow_graph <- function() {
+faceted_flow_graph <- function() {
   g <- igraph::make_star(9, mode = "undirected")
   # edges 9-12: v2-v3, v4-v5, v6-v7, v8-v9; edge 13 (v1-v6) crosses the groups
   g <- igraph::add_edges(g, c(2, 3, 4, 5, 6, 7, 8, 9, 1, 6))
@@ -401,7 +401,7 @@ vp68_flow_graph <- function() {
 }
 
 # The flow layer's lines_grob count per panel.
-vp68_panel_lines <- function(p) {
+panel_lines <- function(p) {
   s <- vellum::as_scene_spec(as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- character()
@@ -424,7 +424,7 @@ vp68_panel_lines <- function(p) {
 test_that("a vertex facet keeps a flow map's own edges and weights", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  g <- vp68_flow_graph()
+  g <- faceted_flow_graph()
   p <- vgraph(g, layout = "stress") |>
     mark_flow_map(root = "v1", weight = w) |>
     facet_wrap(~grp)
@@ -439,14 +439,14 @@ test_that("a vertex facet keeps a flow map's own edges and weights", {
   )
   expect_identical(vellumplot:::.flow_map_weights(L[[2]]), 10 * (11:12))
   # only the root's panel draws a flow
-  n <- vp68_panel_lines(p)
+  n <- panel_lines(p)
   expect_identical(names(n), "panel-1-1")
   expect_gt(n[["panel-1-1"]], 0L)
 })
 
 test_that("a constant flow weight recycles to a panel's edges", {
   skip_if_not_installed("igraph")
-  g <- vp68_flow_graph()
+  g <- faceted_flow_graph()
   g <- igraph::delete_edge_attr(g, "w")
   p <- vgraph(g, layout = "stress") |>
     mark_flow_map(root = "v1") |>
@@ -458,7 +458,7 @@ test_that("a constant flow weight recycles to a panel's edges", {
 test_that("a faceted flow map leaves the widget keys unique and linked", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
-  g <- vp68_flow_graph()
+  g <- faceted_flow_graph()
   p <- vgraph(g, layout = "stress") |>
     mark_edges() |>
     mark_flow_map(root = "v1", weight = w) |>
