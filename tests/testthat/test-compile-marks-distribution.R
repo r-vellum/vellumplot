@@ -132,7 +132,7 @@ test_that("mark_ridgeline() records its mark and renders", {
   ))
 })
 
-# Regression (H13): a per-category alpha must reach each shape, not collapse to
+# A per-category alpha must reach each shape, not collapse to
 # the first category's value. Comparing a mapped alpha (distinct per category)
 # against a flat constant alpha proves the mapping is threaded per category: if
 # alpha were collapsed to `[1]`, the two renders would be identical.
@@ -142,7 +142,7 @@ alpha_df <- data.frame(
   al = rep(c(0.15, 1), each = 50)
 )
 
-test_that("mark_violin() honours a per-category alpha (H13)", {
+test_that("mark_violin() honours a per-category alpha", {
   mapped <- vplot(alpha_df) |>
     mark_violin(x = g, y = v, fill = g, alpha = al) |>
     scale_alpha_identity()
@@ -154,7 +154,7 @@ test_that("mark_violin() honours a per-category alpha (H13)", {
   ))
 })
 
-test_that("mark_ridgeline() honours a per-category alpha (H13)", {
+test_that("mark_ridgeline() honours a per-category alpha", {
   mapped <- vplot(alpha_df) |>
     mark_ridgeline(x = v, y = g, fill = g, alpha = al) |>
     scale_alpha_identity()
@@ -183,7 +183,7 @@ test_that("mark_dotplot() renders", {
   expect_no_error(render_plot(vplot(df) |> mark_dotplot(x = v), f))
 })
 
-# Regression: density-shape marks draw geometry beyond the raw data range (the
+# Density-shape marks draw geometry beyond the raw data range (the
 # density support for a violin, the ridge height above the top category for a
 # ridgeline). Scale training must widen the panel to fit that footprint, else the
 # tallest ridge / density tails are clipped (see NEWS: "no longer clip").
@@ -284,10 +284,10 @@ test_that("explicit limits are not widened by the density footprint", {
   expect_lt(vio$y$domain[2], 8.5)
 })
 
-# VP-29: the density was estimated in data space and its support (padded ~3
-# bandwidths, so below zero for data near 0) mapped through the scale, giving NaN
-# outline vertices on a log/sqrt axis. It is now estimated on the transformed
-# values, so every drawn vertex is finite and training still covers the shape.
+# On a log/sqrt axis the density is estimated on the transformed values, not
+# in data space (whose support, padded ~3 bandwidths, goes below zero for data
+# near 0 and maps to NaN outline vertices), so every drawn vertex is finite
+# and training still covers the shape.
 drawn_polygons <- function(p) {
   cap <- list()
   local_mocked_bindings(
@@ -308,7 +308,7 @@ drawn_polygons <- function(p) {
 set.seed(29)
 near0 <- data.frame(g = rep(c("a", "b"), 100), v = stats::rexp(200))
 
-test_that("density shapes on log/sqrt axes draw only finite vertices (VP-29)", {
+test_that("density shapes on log/sqrt axes draw only finite vertices", {
   plots <- list(
     vplot(near0) |>
       mark_violin(x = g, y = v) |>
@@ -335,7 +335,7 @@ test_that("density shapes on log/sqrt axes draw only finite vertices (VP-29)", {
   }
 })
 
-test_that("the trained log axis covers the drawn violin outline (VP-29)", {
+test_that("the trained log axis covers the drawn violin outline", {
   p <- vplot(near0) |>
     mark_violin(x = g, y = v) |>
     scale_y_continuous(trans = "log10")
@@ -345,16 +345,16 @@ test_that("the trained log axis covers the drawn violin outline (VP-29)", {
   expect_gte(sc$y$domain[2], max(ys))
 })
 
-test_that("an identity-scale violin outline is the data-space density (VP-29)", {
+test_that("an identity-scale violin outline is the data-space density", {
   p <- vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, trim = FALSE)
   polys <- drawn_polygons(p)
   ref <- stats::density(iris$Sepal.Length[iris$Species == "setosa"])
   expect_equal(polys[[1]]$y, c(ref$x, rev(ref$x)))
 })
 
-# VP-28: the domain was widened for the footprint after breaks were picked for
-# the raw data range, so the tails ran past the last labelled tick.
-test_that("a footprint-widened axis is re-broken over its new extent (VP-28)", {
+# A domain widened for the footprint is re-broken over its new extent, so the
+# tails do not run past the last labelled tick.
+test_that("a footprint-widened axis is re-broken over its new extent", {
   sc <- train(
     vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, trim = FALSE)
   )$y
@@ -376,7 +376,7 @@ test_that("a footprint-widened axis is re-broken over its new extent (VP-28)", {
   expect_lte(rg$domain[2] - max(rg$breaks), min(diff(rg$breaks)))
 })
 
-test_that("explicit breaks survive the footprint widening (VP-28)", {
+test_that("explicit breaks survive the footprint widening", {
   sc <- train(
     vplot(iris) |>
       mark_violin(x = Species, y = Sepal.Length) |>
@@ -385,7 +385,7 @@ test_that("explicit breaks survive the footprint widening (VP-28)", {
   expect_equal(sc$breaks, c(5, 6, 7))
 })
 
-test_that("free facet axes are re-broken over their footprint too (VP-28)", {
+test_that("free facet axes are re-broken over their footprint too", {
   b <- .build_panels(
     vplot(mtcars) |>
       mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
@@ -397,7 +397,7 @@ test_that("free facet axes are re-broken over their footprint too (VP-28)", {
   }
 })
 
-test_that("mark_violin() trims each violin to its data range by default (VP-23)", {
+test_that("mark_violin() trims each violin to its data range by default", {
   p <- vplot(iris) |> mark_violin(x = Species, y = Sepal.Length)
   polys <- drawn_polygons(p)
   v <- iris$Sepal.Length[iris$Species == "setosa"]
@@ -449,7 +449,7 @@ test_that("mark_rug() draws alongside another layer", {
   )
 })
 
-test_that("mark_rug() honours a mapped colour per tick (H13)", {
+test_that("mark_rug() honours a mapped colour per tick", {
   # A mapped colour must produce distinct ticks, not one collapsed colour.
   dg <- data.frame(
     wt = mtcars$wt,
@@ -578,7 +578,7 @@ test_that("a category with < 2 finite observations is skipped with a warning", {
   expect_gt(file.info(f)$size, 0) # group a still draws
 })
 
-test_that("halfeye and interval infer and honour orientation (VP-42)", {
+test_that("halfeye and interval infer and honour orientation", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
   h <- vplot(d) |> mark_halfeye(x = v, y = g)
@@ -607,7 +607,7 @@ test_that("halfeye and interval infer and honour orientation (VP-42)", {
   }
 })
 
-test_that("a horizontal interval draws its bars along x (VP-42)", {
+test_that("a horizontal interval draws its bars along x", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b"), each = 200), v = rnorm(400))
   el <- vellum::scene_model(
@@ -619,7 +619,7 @@ test_that("a horizontal interval draws its bars along x (VP-42)", {
   expect_true(all(bars$h < 1e-6 & bars$w > 0))
 })
 
-# Phase 6: statistical-annotation layer (mark_signif).
+# Statistical-annotation layer (mark_signif).
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 panels <- function(p) vellumplot:::.build_panels(p)
@@ -708,7 +708,7 @@ test_that("no mapped label falls back to the outlier's y value", {
 })
 
 test_that("outliers are detected within each colour group", {
-  # fixed data (VP-144): no RNG, so the result can't depend on test order
+  # fixed data: no RNG, so the result can't depend on test order
   calm <- seq(-0.5, 0.5, length.out = 29)
   d <- data.frame(
     x = seq_len(60),
@@ -742,7 +742,7 @@ test_that("mark_outlier_label round-trips through a spec", {
   )))
 })
 
-# Phase 1b: sina position + raincloud composition.
+# Sina position + raincloud composition.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 panels <- function(p) vellumplot:::.build_panels(p)
@@ -798,10 +798,6 @@ test_that("mark_raincloud forwards colour and does not train a spurious alpha sc
   expect_false(is.null(b$scales$color)) # colour is mapped
   expect_null(b$scales$alpha) # the constant alpha must stay a param
 })
-
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
 
 test_that("a boxplot tolerates NA in y", {
   d <- data.frame(

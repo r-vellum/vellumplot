@@ -259,7 +259,7 @@ test_that("animate() rejects specs it cannot animate", {
   no_tr <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(animate(no_tr), "transition_states")
 
-  # (a faceted plot animates since VP-84; per-panel scales are refused, below)
+  # (a faceted plot animates; per-panel scales are refused, below)
 
   # a genuinely single-state column
   d1 <- transform(mtcars, only = 1)
@@ -318,7 +318,7 @@ reveal_elems <- function(scene) {
   vellum::scene_model(vellum::as_vellum_scene(scene))$elements
 }
 
-test_that("transition_reveal() reveals the rows along `along`, frame by frame (VP-81)", {
+test_that("transition_reveal() reveals the rows along `along`, frame by frame", {
   d <- data.frame(t = 1:10, y = (1:10)^2)
   p <- vplot(d) |>
     mark_line(x = t, y = y) |>
@@ -354,7 +354,7 @@ test_that("transition_reveal() reveals the rows along `along`, frame by frame (V
   expect_true(all(g == g[7]))
 })
 
-test_that("a revealed line ends on an interpolated leading point (VP-81)", {
+test_that("a revealed line ends on an interpolated leading point", {
   d <- data.frame(t = c(0, 10), x = c(0, 100), y = c(0, 50))
   r <- vellumplot:::.reveal_rows(d, d$t, 2.5, lead = c("", ""))
   expect_equal(nrow(r), 2L)
@@ -384,7 +384,7 @@ test_that("a revealed line ends on an interpolated leading point (VP-81)", {
   expect_equal(r3$t[2], as.Date("2020-01-06"))
 })
 
-test_that("transition_reveal() follows `along`, not the x axis (VP-81)", {
+test_that("transition_reveal() follows `along`, not the x axis", {
   # A spiral revealed along its parameter: the drawn ink grows outwards from
   # the centre instead of wiping in from the left edge.
   skip_if_not_installed("png")
@@ -419,7 +419,7 @@ test_that("transition_reveal() follows `along`, not the x axis (VP-81)", {
   expect_equal(max(spec_mid$t), 2 * pi)
 })
 
-test_that("transition_reveal() works under coord_flip() and a reversed scale (VP-81)", {
+test_that("transition_reveal() works under coord_flip() and a reversed scale", {
   d <- data.frame(t = 1:20, v = sin(1:20))
   for (p in list(
     vplot(d) |>
@@ -506,7 +506,7 @@ test_that("anim_save() writes an animated SVG", {
   expect_equal(anim_save(svg, a), svg)
   txt <- paste(readLines(svg, warn = FALSE), collapse = "\n")
   # a real, self-contained animated SVG: vector markup, a CSS frame cycle, and a
-  # reduced-motion fallback (the accessibility contract WI-11 promises)
+  # reduced-motion fallback (an accessibility requirement)
   expect_match(txt, "<svg")
   expect_match(txt, "@keyframes")
   expect_match(txt, "prefers-reduced-motion")
@@ -540,7 +540,7 @@ test_that("anim_save() validates its inputs", {
   expect_error(anim_save("x.gif", mtcars), "vellum_animation")
 })
 
-test_that("anim_save() writes .apng and explains video/WebP (VP-85)", {
+test_that("anim_save() writes .apng and explains video/WebP", {
   a <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     transition_states(cyl) |>
@@ -571,7 +571,7 @@ test_that("anim_save() writes .apng and explains video/WebP (VP-85)", {
   expect_match(err(".tiff"), "cannot write")
 })
 
-test_that("render_plot() on an animation points at anim_save() (VP-85)", {
+test_that("render_plot() on an animation points at anim_save()", {
   a <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     transition_states(cyl) |>
@@ -604,7 +604,7 @@ test_that("a layer's own data is filtered to each keyframe's state", {
   expect_null(vellumplot:::.layer_state_key(tr, data.frame(x = 1, y = 1)))
 })
 
-# ---- frame variables (VP-82) and Date/POSIXct times (VP-83) -----------------
+# ---- frame variables and Date/POSIXct times --------------------------------
 
 # The title text of every frame of an animated SVG, in frame order.
 svg_frame_titles <- function(a, pattern) {
@@ -626,7 +626,7 @@ svg_frame_titles <- function(a, pattern) {
   )
 }
 
-test_that("frame variables are substituted glue-style (VP-82)", {
+test_that("frame variables are substituted glue-style", {
   g <- vellumplot:::.glue_one
   e <- new.env()
   e$k <- 10
@@ -643,7 +643,7 @@ test_that("frame variables are substituted glue-style (VP-82)", {
   expect_error(g("{nope}", list(), e), "animation label")
 })
 
-test_that("a {frame_time} title updates on every frame, not only at keyframes (VP-82)", {
+test_that("a {frame_time} title updates on every frame, not only at keyframes", {
   skip_if_not_installed("xml2")
   d <- data.frame(
     t = rep(c(0, 10, 20), each = 2),
@@ -661,7 +661,7 @@ test_that("a {frame_time} title updates on every frame, not only at keyframes (V
   expect_identical(got, paste("t =", round(seq(0, 20, length.out = 9), 1)))
 })
 
-test_that("state frame variables follow the schedule (VP-82)", {
+test_that("state frame variables follow the schedule", {
   d <- data.frame(s = rep(c("a", "b", "c"), each = 2), x = rep(1:2, 3), y = 1:6)
   a <- vplot(d) |>
     mark_point(x = x, y = y) |>
@@ -701,7 +701,7 @@ test_that("state frame variables follow the schedule (VP-82)", {
   expect_identical(got, closest)
 })
 
-test_that("transition_time() accepts Date and POSIXct times (VP-83)", {
+test_that("transition_time() accepts Date and POSIXct times", {
   d <- data.frame(
     t = rep(as.Date("2020-01-01") + c(0, 31, 59), each = 3),
     x = rep(1:3, 3),
@@ -750,7 +750,7 @@ test_that("transition_time() accepts Date and POSIXct times (VP-83)", {
   )
 })
 
-test_that("a reveal's {frame_along} label is compiled into each frame (VP-82)", {
+test_that("a reveal's {frame_along} label is compiled into each frame", {
   d <- data.frame(t = 1:9, y = 1:9)
   a <- vplot(d) |>
     mark_line(x = t, y = y) |>
@@ -785,9 +785,9 @@ test_that("a plot without frame variables keeps no frame text", {
   expect_null(vellumplot:::.frame_text(a, sch))
 })
 
-# ---- facets (VP-84) ---------------------------------------------------------
+# ---- facets ----------------------------------------------------------------
 
-test_that("a faceted animation keeps every panel in every frame (VP-84)", {
+test_that("a faceted animation keeps every panel in every frame", {
   d <- data.frame(
     s = rep(c("A", "B", "C"), each = 4),
     p = c("x", "x", "y", "y", "x", "x", "x", "x", "y", "y", "y", "x"),
@@ -821,7 +821,7 @@ test_that("a faceted animation keeps every panel in every frame (VP-84)", {
   expect_equal(sum(grepl("\\|l1\\|3$", fr$key)), 2L)
 })
 
-test_that("a faceted gapminder-style animation tweens without cuts (VP-84)", {
+test_that("a faceted gapminder-style animation tweens without cuts", {
   skip_if_not_installed("gapminder")
   g <- as.data.frame(gapminder::gapminder)
   g <- g[g$year %in% c(1952, 1957, 1962), ]
@@ -842,7 +842,7 @@ test_that("a faceted gapminder-style animation tweens without cuts (VP-84)", {
   expect_true(all(pr$exited == 0L & pr$entered == 0L))
 })
 
-test_that("animate() refuses per-panel scales with a clear message (VP-84)", {
+test_that("animate() refuses per-panel scales with a clear message", {
   d <- data.frame(
     s = rep(1:2, each = 4),
     p = rep(c("x", "y"), 4),
@@ -861,7 +861,7 @@ test_that("animate() refuses per-panel scales with a clear message (VP-84)", {
   }
 })
 
-test_that("a faceted reveal reveals every panel along `along` (VP-84)", {
+test_that("a faceted reveal reveals every panel along `along`", {
   d <- data.frame(
     t = rep(1:10, 2),
     y = c(1:10, 10:1),
@@ -880,7 +880,7 @@ test_that("a faceted reveal reveals every panel along `along` (VP-84)", {
   expect_equal(npts, 2L * c(1L, 4L, 7L, 10L))
 })
 
-test_that("each series of a multi-group reveal leads toward its own next row (VP-94)", {
+test_that("each series of a multi-group reveal leads toward its own next row", {
   # Two flat series in ONE line layer, rows interleaved by `along` (and in the
   # reverse order): the leading point of each must stay on its own level, not
   # aim at the other series' next value (a vertical spike).
@@ -913,7 +913,7 @@ test_that("each series of a multi-group reveal leads toward its own next row (VP
   expect_length(a@scenes, 6L)
 })
 
-test_that("animate() suggests data_id when row order decides the pairing (VP-87)", {
+test_that("animate() suggests data_id when row order decides the pairing", {
   d <- data.frame(
     s = c(rep("A", 4), rep("B", 3)),
     g = c("x", "x", "y", "y", "x", "y", "y"),
@@ -960,7 +960,7 @@ test_that("animate() suggests data_id when row order decides the pairing (VP-87)
   )
 })
 
-test_that("the data_id hint fires for ungrouped layers, not one-state groups (VP-159)", {
+test_that("the data_id hint fires for ungrouped layers, not one-state groups", {
   # An ungrouped layer's identity group is "", which `tab[""]` never matched:
   # its changing size went unnoticed.
   d <- data.frame(s = c("A", "A", "A", "B", "B"), x = c(1, 2, 3, 1, 2), y = 1:5)
@@ -1062,7 +1062,7 @@ test_that("density shapes are one mark per group, so no row-order hint", {
   )
 })
 
-test_that("start_pause, end_pause and rewind hold and reverse frames (VP-95)", {
+test_that("start_pause, end_pause and rewind hold and reverse frames", {
   d <- data.frame(
     t = rep(1:3, each = 2),
     g = rep(c("a", "b"), 3),
@@ -1115,7 +1115,7 @@ test_that("start_pause, end_pause and rewind hold and reverse frames (VP-95)", {
   expect_length(vellumplot:::.anim_frame_schedule(rv)$seg, 10L)
 })
 
-test_that("anim_frame() saves the animation's own frame as a still (VP-96)", {
+test_that("anim_frame() saves the animation's own frame as a still", {
   skip_if_not_installed("png")
   d <- data.frame(
     t = rep(1:3, each = 2),
@@ -1158,7 +1158,7 @@ test_that("anim_frame() saves the animation's own frame as a still (VP-96)", {
   )
 })
 
-test_that("mark_text() labels can use frame variables (VP-93)", {
+test_that("mark_text() labels can use frame variables", {
   d <- data.frame(
     year = rep(c(2000, 2010), each = 2),
     g = c("a", "b", "a", "b"),
@@ -1190,7 +1190,7 @@ test_that("mark_text() labels can use frame variables (VP-93)", {
   expect_false(any(vellumplot:::.is_frame_template(c("{{a}}", "plain", NA))))
 })
 
-test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
+test_that("animate() gives the missing-rows warning once per layer", {
   removed <- function(expr) {
     w <- character(0)
     withCallingHandlers(
@@ -1280,10 +1280,7 @@ test_that("animate() gives the missing-rows warning once per layer (VP-150)", {
   )
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
-
-# GF2 -----------------------------------------------------------------------
+# Final keyframe of a reveal animation --------------------------------------
 test_that("a non-wrapping reveal animation reaches its final keyframe", {
   sched <- vellumplot:::.anim_schedule(
     k = 4,
@@ -1310,19 +1307,16 @@ test_that("a wrapping animation still stops short of duplicating the start", {
   expect_lt(sched$frac[10], 1)
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
 train <- function(p) {
   vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
 }
 
-test_that("C2: transition_time drops NA-time rows from every keyframe", {
+test_that("transition_time drops NA-time rows from every keyframe", {
   d <- data.frame(x = c(1, 2, 3, 4), y = c(1, 2, 3, 4), t = c(1, 2, 3, NA))
   d2 <- d[is.finite(d$t), ]
   p <- vplot(d) |> mark_point(x = x, y = y) |> transition_time(t)
   p2 <- vplot(d2) |> mark_point(x = x, y = y) |> transition_time(t)
-  # the NA-time row is dropped with the usual missing-values warning (VP-150)
+  # the NA-time row is dropped with the usual missing-values warning
   expect_warning(a <- animate(p, nframes = 6), "Removed 1 row")
   a2 <- animate(p2, nframes = 6)
   # Same states, and identical per-keyframe element counts: the NA-time row must

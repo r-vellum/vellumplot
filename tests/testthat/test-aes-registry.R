@@ -1,6 +1,5 @@
-# British spelling: mark_*(colour = ) must behave exactly like color = ; before
-# the fix the mapping was silently dropped and no colour scale was trained.
-# (Housekeeping audit P0 #1.)
+# British spelling: mark_*(colour = ) must behave exactly like color = ; the
+# mapping is not dropped silently, and it trains a colour scale.
 
 distinct_fills <- function(p) {
   f <- tempfile(fileext = ".svg")

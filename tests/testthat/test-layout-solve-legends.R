@@ -1,7 +1,6 @@
-# Layout items the post-refactor probe found (VP-281 to VP-288): rotated x
-# labels, wrapping composition bands, wrapped collected legends, side
-# legends clear of the title bands, equal independent cells, long y titles,
-# collapsed aspect-locked panels and polar angle labels.
+# Rotated x labels, wrapping composition bands, wrapped collected legends,
+# side legends clear of the title bands, equal independent cells, long y
+# titles, collapsed aspect-locked panels and polar angle labels.
 
 lb_warnings <- function(expr) {
   msg <- character()
@@ -45,7 +44,7 @@ lb_cars <- function() {
     mark_point(x = wt, y = mpg, color = cyl_f)
 }
 
-test_that("a collected bottom legend wider than the figure wraps into rows (VP-283)", {
+test_that("a collected bottom legend wider than the figure wraps into rows", {
   for (comp in list(
     hconcat(
       lb_keys(1),
@@ -94,7 +93,7 @@ test_that("a collected bottom legend wider than the figure wraps into rows (VP-2
   )
 })
 
-test_that("a side legend taller than the panels stays out of the title band (VP-284)", {
+test_that("a side legend taller than the panels stays out of the title band", {
   p <- lb_cars() |>
     labs(title = "Right aligned title") |>
     theme(plot.title = element_text(hjust = 1))
@@ -138,7 +137,7 @@ test_that("a side legend taller than the panels stays out of the title band (VP-
   expect_null(lb_plan(r)$lay$band_ncol)
 })
 
-test_that("identical independent cells beside a collected legend get identical panels (VP-285)", {
+test_that("identical independent cells beside a collected legend get identical panels", {
   des <- list(area(1, 1), area(1, 2), area(1, 3))
   for (w in c(6, 2.5)) {
     s <- lb_scene(concat(
@@ -173,7 +172,7 @@ test_that("identical independent cells beside a collected legend get identical p
   )
 })
 
-test_that("a nested composition beside a collected legend stays aligned with the plot cells (VP-285)", {
+test_that("a nested composition beside a collected legend stays aligned with the plot cells", {
   inner <- concat(lb_cars(), lb_cars(), ncol = 2) |>
     compose_annotation(title = "By cylinders")
   edge <- function(x, side) {
@@ -206,8 +205,7 @@ test_that("a nested composition beside a collected legend stays aligned with the
   }
 })
 
-# Layout follow-ups of the post-refactor probe (sprint 125): a lone legend
-# guide that wraps its keys, justified legend rows, a collected legend in an
+# A lone legend guide that wraps its keys, justified legend rows, a collected legend in an
 # aligned composition's drop order, rich / CJK / over-long titles, secondary
 # y titles, x titles in narrow boxes, rotated y labels, moved facet_wrap
 # axes, tick thinning at every width, secondary labels given back alone,
@@ -263,7 +261,7 @@ lf_keys <- function(n, prefix = "level") {
 
 # --- legends ------------------------------------------------------------------
 
-test_that("one guide taller than its page splits its keys into columns (VP-278, VP-339)", {
+test_that("one guide taller than its page splits its keys into columns", {
   p <- vplot(lf_keys(36), width = 5, height = 3) |>
     mark_point(x = x, y = y, color = f)
   s <- lf_scene(p)
@@ -304,7 +302,7 @@ test_that("one guide taller than its page splits its keys into columns (VP-278, 
   expect_null(.legend_fit_v(g, m, 500)[[1]]$key_cols)
 })
 
-test_that("the multi-guide probe cases keep their legends on the page (VP-339)", {
+test_that("the multi-guide probe cases keep their legends on the page", {
   d <- transform(mtcars, cyl_f = factor(cyl))
   p <- vplot(d, width = 4, height = 1.5) |>
     mark_point(x = wt, y = mpg, color = cyl_f, size = hp) |>
@@ -325,7 +323,7 @@ test_that("the multi-guide probe cases keep their legends on the page (VP-339)",
   }
 })
 
-test_that("a legend that cannot fit even split is left out with a warning (VP-339)", {
+test_that("a legend that cannot fit even split is left out with a warning", {
   d <- data.frame(x = 1:2, y = 1:2, f = c(strrep("verylonglabel", 8), "b"))
   p <- vplot(d, width = 3, height = 3) |>
     mark_point(x = x, y = y, color = f) |>
@@ -335,7 +333,7 @@ test_that("a legend that cannot fit even split is left out with a warning (VP-33
   expect_false("b" %in% lf_text(s)$label)
 })
 
-test_that("legend.justification places a legend row along its row (VP-343)", {
+test_that("legend.justification places a legend row along its row", {
   base <- vplot(transform(mtcars, cyl = factor(cyl)), width = 5, height = 3) |>
     mark_point(x = wt, y = mpg, color = cyl) |>
     theme(legend.position = "bottom")
@@ -358,7 +356,7 @@ test_that("legend.justification places a legend row along its row (VP-343)", {
   expect_identical(.legend_row_just(rt), 1)
 })
 
-test_that("an aligned composition's collected legend is in the drop order (VP-272)", {
+test_that("an aligned composition's collected legend is in the drop order", {
   mk <- function(i) {
     vplot(lf_keys(6, letters[i])) |> mark_point(x = x, y = y, color = f)
   }
@@ -390,7 +388,7 @@ test_that("an aligned composition's collected legend is in the drop order (VP-27
   expect_true(all(c("a1", "b6") %in% lf_text(s)$label))
 })
 
-# Layout follow-ups III (sprint 140): tall wrapped x titles, axis titles
+# Tall wrapped x titles, axis titles
 # wrapped in aligned compositions, secondary-axis ticks, the overrun warning
 # of aspect-locked cells, nested legends in the band drops, legends that pack
 # or go, an independent composition's figure legend, and side legends
@@ -430,7 +428,7 @@ l3_off_page <- function(s, w, h) {
 
 l3_mm <- function(px) px / 96 * 25.4
 
-test_that("a nested composition is measured without the legend it collects (VP-364)", {
+test_that("a nested composition is measured without the legend it collects", {
   d <- data.frame(x = 1:12, y = 1:12, f = factor(paste0("level", 1:12)))
   a <- vplot(d) |>
     mark_point(x = x, y = y, color = f) |>
@@ -450,7 +448,7 @@ test_that("a nested composition is measured without the legend it collects (VP-3
   expect_true("Figure title" %in% l3_text(s)$label)
 })
 
-test_that("stacked aligned cells' legends pack or go rather than overlap (VP-364)", {
+test_that("stacked aligned cells' legends pack or go rather than overlap", {
   d <- data.frame(
     x = 1:12,
     y = 1:12,
@@ -484,7 +482,7 @@ test_that("stacked aligned cells' legends pack or go rather than overlap (VP-364
 
 # --- legends ------------------------------------------------------------------
 
-test_that("a legend split into key columns wider than the panels goes (VP-367)", {
+test_that("a legend split into key columns wider than the panels goes", {
   d <- data.frame(
     x = 1:12,
     y = 1:12,
@@ -496,7 +494,7 @@ test_that("a legend split into key columns wider than the panels goes (VP-367)",
   pn <- l3_panel(s, "panel-1-1")
   expect_gt(l3_mm(pn$px1 - pn$px0), 80)
   # one whose columns leave the panels the most of the width keeps them
-  # (VP-339)
+  #
   s <- l3_scene(
     vplot(d, width = 6, height = 2) |> mark_point(x = x, y = y, color = f)
   )
@@ -504,7 +502,7 @@ test_that("a legend split into key columns wider than the panels goes (VP-367)",
   expect_identical(sum(grepl("^category", l3_text(s)$label)), 12L)
 })
 
-test_that("an independent composition's figure legend goes when it overruns (VP-360)", {
+test_that("an independent composition's figure legend goes when it overruns", {
   d <- data.frame(x = 1:150, y = 1:150, f = factor(sprintf("lev%03d", 1:150)))
   a <- vplot(d) |> mark_point(x = x, y = y, color = f)
   for (pos in c("right", "bottom")) {
@@ -522,7 +520,7 @@ test_that("an independent composition's figure legend goes when it overruns (VP-
     expect_length(l3_off_page(s, 6, 2.5), 0L)
     expect_false(any(grepl("^lev", l3_text(s)$label)))
   }
-  # a figure legend that fits wraps into columns and stays (VP-339)
+  # a figure legend that fits wraps into columns and stays
   d <- data.frame(x = 1:36, y = 1:36, f = factor(sprintf("level%02d", 1:36)))
   a <- vplot(d) |> mark_point(x = x, y = y, color = f)
   s <- l3_scene(concat(
@@ -537,7 +535,7 @@ test_that("an independent composition's figure legend goes when it overruns (VP-
   expect_identical(sum(grepl("^level", l3_text(s)$label)), 36L)
 })
 
-test_that("a side legend honours a vertical legend.justification (VP-361)", {
+test_that("a side legend honours a vertical legend.justification", {
   p <- vplot(mtcars, width = 5, height = 4) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(title = "A title", color = "Cylinders")
@@ -555,13 +553,13 @@ test_that("a side legend honours a vertical legend.justification (VP-361)", {
   bot <- at("bottom")
   expect_lt(top$top, mid$top - 10)
   expect_gt(bot$bottom, mid$bottom + 10)
-  # it keeps to the panels, clear of the title band (VP-284)
+  # it keeps to the panels, clear of the title band
   expect_gte(top$top, top$panel$py0 - 1)
   expect_lte(bot$bottom, bot$panel$py1 + 1)
   expect_equal(at(c(0, 1))$top, top$top)
 })
 
-test_that("a legend that goes leaves the x title it has room for (VP-367 review)", {
+test_that("a legend that goes leaves the x title it has room for", {
   d <- data.frame(
     x = 1:12,
     y = 1:12,
@@ -580,7 +578,7 @@ test_that("a legend that goes leaves the x title it has room for (VP-367 review)
   expect_true(any(grepl("^Gross", l3_text(s)$label)))
 })
 
-test_that("an aligned cell's legend is justified only when it fits (VP-361 review)", {
+test_that("an aligned cell's legend is justified only when it fits", {
   at <- function(n, j) {
     lv <- sprintf("lv%02d", seq_len(n))
     d <- data.frame(x = 1:12, y = 1:12, f = factor(lv)[rep_len(seq_len(n), 12)])

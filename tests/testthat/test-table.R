@@ -68,10 +68,7 @@ test_that(".fmt_col formats numeric, date, and character", {
   expect_identical(vellumplot:::.fmt_col(c("a", "b")), c("a", "b"))
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
-
-# GF6 -----------------------------------------------------------------------
+# Too-short sparkline series ----------------------------------------------
 test_that("vtable renders a blank cell for a too-short sparkline series", {
   d <- data.frame(g = c("a", "b"))
   d$s <- list(c(1, 2, 3, 2), numeric(0)) # second series is empty

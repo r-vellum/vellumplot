@@ -1,5 +1,5 @@
-# Stat follow-ups: density bandwidth, weights, one message per cause and
-# after_stat() tooltips (VP-233, VP-234, VP-235, VP-236).
+# Stats: density bandwidth, weights, one message per cause and
+# after_stat() tooltips.
 
 collect_warnings <- function(expr) {
   w <- character()
@@ -26,7 +26,7 @@ wd <- data.frame(
 )
 wd$y <- wd$y + wd$x
 
-# VP-233 ---------------------------------------------------------------------
+# Density bandwidth ----------------------------------------------------------
 
 test_that("mark_density(bw =) takes a number or a rule name, as ggplot2", {
   x <- wd$x
@@ -77,7 +77,7 @@ test_that("mark_density(bw =) matches ggplot2", {
   expect_equal(vd(bw = 0.5, adjust = 0.5), ld(bw = 0.5, adjust = 0.5))
 })
 
-# VP-234 ---------------------------------------------------------------------
+# Weighted stats -------------------------------------------------------------
 
 test_that("bin2d and hex count weights", {
   d <- data.frame(x = c(1, 1, 2, 3), y = c(1, 1, 2, 3), w = c(2, 3, 0, 4))
@@ -271,7 +271,7 @@ test_that("a weight a mark does not use warns once per layer", {
   }
 })
 
-# VP-235 ---------------------------------------------------------------------
+# One message per cause ------------------------------------------------------
 
 test_that("an all-zero histogram on a log axis warns once", {
   p <- vplot(data.frame(x = c(0, 0, 0))) |>
@@ -344,7 +344,7 @@ test_that("a value that overflows the transform says so", {
   expect_no_error(suppressWarnings(vellumplot:::.build_panels(p)))
 })
 
-# VP-236 ---------------------------------------------------------------------
+# after_stat() tooltips ------------------------------------------------------
 
 test_that("tooltip = after_stat() is evaluated against the stat output", {
   d <- data.frame(x = c(1, 2, 2, 3, 3, 3))
@@ -383,7 +383,7 @@ test_that("tooltip = after_stat() is evaluated against the stat output", {
   )
 })
 
-# Review follow-ups ------------------------------------------------------------
+# Weights per group, warnings once, overflow, unsupported after_stat() ---------
 
 test_that("weights a group cannot use skip that group, not the plot", {
   skip_if_not_installed("quantreg")

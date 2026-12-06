@@ -82,7 +82,7 @@ test_that(".node_table carries name + layout coords in vertex order", {
   expect_identical(nt$y, c(0, 10, 20))
 })
 
-test_that(".node_table warns when a vertex attribute collides with x/y and layout wins (H15)", {
+test_that(".node_table warns when a vertex attribute collides with x/y and layout wins", {
   skip_if_not_installed("igraph")
   g <- igraph::make_graph(~ a - b - c)
   igraph::V(g)$x <- c(99, 98, 97) # user attr shadows a reserved layout column
@@ -91,7 +91,7 @@ test_that(".node_table warns when a vertex attribute collides with x/y and layou
   expect_identical(nt$x, c(0, 1, 2)) # layout coordinates, not 99/98/97
 })
 
-test_that(".edge_table warns when an edge attribute collides with x/y/xend/yend (H15)", {
+test_that(".edge_table warns when an edge attribute collides with x/y/xend/yend", {
   skip_if_not_installed("igraph")
   g <- igraph::make_graph(~ a - b - c)
   igraph::E(g)$y <- c(5, 6) # user edge attr shadows a reserved layout column
@@ -398,9 +398,7 @@ test_that("mark_edges stores the resolved arrow spec", {
   expect_true(inherits(p@layers[[1]]@stat_params$arrow, "vellum_arrow"))
 })
 
-# --- N1 end to end -----------------------------------------------------------
-
-# --- N6: community hulls + pie glyphs ----------------------------------------
+# --- community hulls + pie glyphs --------------------------------------------
 
 test_that(".stat_hull(expand=) grows the hull outward", {
   L <- list(
@@ -476,7 +474,7 @@ test_that("pie and donut node glyphs render", {
   }
 })
 
-# --- N4: elbow routing + gradient edges --------------------------------------
+# --- elbow routing + gradient edges ------------------------------------------
 
 test_that(".elbow_points steps along the dominant axis", {
   # dy dominant -> vertical-major (x held, then y): a top-down tree bends down.
@@ -530,7 +528,7 @@ test_that("elbow and gradient edges compile and render", {
   }
 })
 
-# --- N3: data reduction (augment + filters) ---------------------------------
+# --- data reduction (augment + filters) -------------------------------------
 
 test_that("vgraph(augment=) attaches vertex metrics (opt-in only)", {
   skip_if_not_installed("igraph")
@@ -592,7 +590,7 @@ test_that("a reduced graph compiles and renders", {
   expect_true(file.exists(png))
 })
 
-# --- N2: label quality (repel, halo, radial offset, top-n) -------------------
+# --- label quality (repel, halo, radial offset, top-n) -----------------------
 
 test_that("mark_node_text(repel=) plumbs repel params", {
   skip_if_not_installed("igraph")
@@ -697,7 +695,7 @@ test_that("independent node/edge colour + edge label + arrow spec render", {
   expect_true(file.exists(png))
 })
 
-# --- N8: graph interaction substrate (node/edge keys + endpoint identity) -----
+# --- graph interaction substrate (node/edge keys + endpoint identity) ---------
 
 # Per-element meta from the compiled scene, for a given mark kind.
 .graph_elem_meta <- function(p) {
@@ -809,7 +807,7 @@ test_that("a two-vertex graph lays out without a recycling warning", {
   expect_no_warning(vellum::scene_svg(vellum::as_vellum_scene(p)))
 })
 
-# --- N8: select_neighbours() preset ------------------------------------------
+# --- select_neighbours() preset ----------------------------------------------
 
 test_that("select_neighbours() builds a point selection carrying an expand spec", {
   skip_if_not_installed("igraph")
@@ -851,7 +849,7 @@ test_that("select_neighbours() makes the graph interactive (keys are emitted)", 
   expect_gt(sum(!is.na(src)), 0L) # edges carry endpoints under the preset
 })
 
-# --- N13: edge bundling (mark_edge_bundle) ----------------------------------
+# --- edge bundling (mark_edge_bundle) ---------------------------------------
 
 test_that("mark_edge_bundle() is an edge-table layer scoped to edge channels", {
   skip_if_not_installed("igraph")
@@ -902,7 +900,7 @@ test_that("mark_edge_bundle() trains the edge colour/width scales", {
   expect_no_error(render_plot(p, local_tempfile(fileext = ".png")))
 })
 
-# --- N14: flow maps (mark_flow_map) -----------------------------------------
+# --- flow maps (mark_flow_map) ----------------------------------------------
 
 # a small one-to-many (star) flow graph rooted at "hub", with fixed coords.
 .flow_fixture <- function() {
@@ -1099,7 +1097,7 @@ pie_graph <- function() {
   g
 }
 
-test_that("a single-category pie is a disc, without a radial seam (VP-122)", {
+test_that("a single-category pie is a disc, without a radial seam", {
   skip_if_not_installed("igraph")
   p <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"))
   e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
@@ -1112,7 +1110,7 @@ test_that("a single-category pie is a disc, without a radial seam (VP-122)", {
   expect_no_error(vellum::scene_raster(vellum::as_vellum_scene(q)))
 })
 
-test_that("pie wedge colours get a legend and follow the fill scale (VP-123)", {
+test_that("pie wedge colours get a legend and follow the fill scale", {
   skip_if_not_installed("igraph")
   p <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"))
   b <- vellumplot:::.build_panels(p)
@@ -1131,7 +1129,7 @@ test_that("pie wedge colours get a legend and follow the fill scale (VP-123)", {
   expect_gt(count_near(px, c(0, 0, 0)), 50)
 })
 
-test_that("a pie's size can be mapped, with a size legend (VP-123)", {
+test_that("a pie's size can be mapped, with a size legend", {
   skip_if_not_installed("igraph")
   p <- vgraph(pie_graph()) |>
     mark_node_pie(cols = c("a", "b"), size = tot) |>
@@ -1144,7 +1142,7 @@ test_that("a pie's size can be mapped, with a size legend (VP-123)", {
   expect_gt(max(e$w), 2 * min(e$w))
 })
 
-test_that("a node-pie legend has no default title and grey size keys (VP-123)", {
+test_that("a node-pie legend has no default title and grey size keys", {
   skip_if_not_installed("igraph")
   g <- igraph::make_ring(4)
   igraph::V(g)$name <- letters[1:4]
@@ -1166,7 +1164,7 @@ test_that("a node-pie legend has no default title and grey size keys (VP-123)", 
   expect_identical(kp$col, "grey60")
 })
 
-test_that("a single-value R variable as a pie's size is a setting (VP-123, VP-126)", {
+test_that("a single-value R variable as a pie's size is a setting", {
   skip_if_not_installed("igraph")
   big <- 5
   p <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"), size = big)
@@ -1178,10 +1176,8 @@ test_that("a single-value R variable as a pie's size is a setting (VP-123, VP-12
   expect_equal(max(e$w), min(e$w), tolerance = 1e-4)
 })
 
-# Regression guards for REVIEW3 5J performance rewrites that are NOT covered by
-# the scene_model baseline (chord / graph traversal), confirming behaviour is
-# preserved by the O(n^2) -> O(n) changes.
-
+# Linear-time tree building, which the scene_model baseline does not cover,
+# keeps its behaviour.
 
 test_that("a dendrogram (BFS head-pointer + preallocated edges) still renders", {
   skip_if_not_installed("igraph")
@@ -1195,11 +1191,8 @@ test_that("a dendrogram (BFS head-pointer + preallocated edges) still renders", 
   expect_no_error(render_plot(p, f))
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
 compile <- function(p) vellumplot:::.compile_plot(p)
 
-# GF1 -----------------------------------------------------------------------
 test_that("a disconnected dendrogram layout fails with a clear message", {
   skip_if_not_installed("igraph")
   g <- igraph::add_edges(
@@ -1208,12 +1201,6 @@ test_that("a disconnected dendrogram layout fails with a clear message", {
   )
   expect_error(compile(vgraph(g, layout = "dendrogram")), "connected tree")
 })
-
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
 
 test_that("an over-deep dendrogram aborts instead of overflowing the stack", {
   skip_if_not_installed("igraph")
@@ -1225,12 +1212,6 @@ test_that("an over-deep dendrogram aborts instead of overflowing the stack", {
   )
 })
 
-# Regression tests for the review-remediation Phase 1: input validation turns
-# cryptic low-level failures / silent misbehaviour into clear errors.
-
-# --- B1: continuous scale limits / range must be length-2 -------------------
-
-
 test_that("vgraph() validates width/height like its siblings", {
   skip_if_not_installed("igraph")
   g <- igraph::make_ring(5)
@@ -1238,7 +1219,7 @@ test_that("vgraph() validates width/height like its siblings", {
   expect_error(vgraph(g, height = c(1, 2)), "single positive")
 })
 
-# Phase 2: theme presets, viridis/brewer scales, gradientn, limits=, layouts.
+# Theme presets, viridis/brewer scales, gradientn, limits=, layouts.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
@@ -1254,8 +1235,8 @@ test_that("the widened layout registry resolves the new igraph layouts", {
   }
 })
 
-# N10: dendrogram / unrooted layouts, hclust coercion, bracket routing,
-# vdendrogram() preset, and the mark_node_text() label-override fix.
+# Dendrogram / unrooted layouts, hclust coercion, bracket routing, the
+# vdendrogram() preset, and mark_node_text() label overrides.
 
 skip_if_not_installed("igraph")
 
@@ -1335,7 +1316,7 @@ test_that("unrooted layout is available via graphlayouts", {
   expect_equal(nrow(p@data), 15L)
 })
 
-# ---- mark_node_text label override (regression) ----------------------------
+# --- mark_node_text label override ------------------------------------------
 
 test_that("mark_node_text(label=) overrides the vertex-name default", {
   node_labels <- function(p) {
@@ -1402,7 +1383,7 @@ test_that("vdendrogram() labels only leaves, vertical for a top/bottom tree", {
 })
 
 test_that("leaf labels justify away from the tree (not centred on the leaf)", {
-  # regression: labels must clear the edges. A centred anchor would run the text
+  # Labels must clear the edges. A centred anchor would run the text
   # back over the edge; they should be end-/start-anchored so they sit outside.
   anchor <- function(p) {
     svg <- vellum::scene_svg(vellum::as_vellum_scene(p))

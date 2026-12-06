@@ -74,7 +74,7 @@ test_that("filled density bands close along the grid edge (no straight-chord wed
   # left triangular wedges across the panel; closing them along the boundary
   # guessed the wrong side for the band spanning both modes and flooded the
   # panel. Padding the field closes every band on the grid edge itself, so a
-  # corner whose density is below the lowest level stays uncovered (F-16).
+  # corner whose density is below the lowest level stays uncovered.
   Lf <- list(
     values = list(x = faithful$eruptions, y = faithful$waiting),
     stat_params = list(filled = TRUE),
@@ -85,7 +85,7 @@ test_that("filled density bands close along the grid edge (no straight-chord wed
   kd <- MASS::kde2d(faithful$eruptions, faithful$waiting, n = 100)
   expect_equal(range(bf$x), range(kd$x), tolerance = 1e-6)
   expect_equal(range(bf$y), range(kd$y), tolerance = 1e-6)
-  # the first inner level (the lowest band, VP-45, covers everything)
+  # the first inner level (the lowest band covers everything)
   first <- sort(unique(bf$level))[2]
   lowest <- bf[bf$level == first, ]
   expect_lt(kd$z[1, 100], first) # the top-left corner is below it
@@ -98,7 +98,7 @@ test_that("filled density bands close along the grid edge (no straight-chord wed
 test_that("filled contours paint ggplot2's lowest band over the whole grid", {
   skip_if_no_contour()
   # ggplot2's (0, b1] band covers the field below the first inner level, so
-  # the whole data grid is painted (VP-45)
+  # the whole data grid is painted
   Lf <- list(
     values = list(x = faithful$eruptions, y = faithful$waiting),
     stat_params = list(filled = TRUE),
@@ -201,7 +201,7 @@ test_that("a z surface is contoured when x/y form a regular grid", {
     ),
     "regular grid"
   )
-  # right row count but a duplicated (x,y) cell + a compensating gap (H27)
+  # right row count but a duplicated (x,y) cell + a compensating gap
   skip_if_no_contour()
   g2 <- expand.grid(x = 1:5, y = 1:5)
   g2$z <- with(g2, x + y)
@@ -229,7 +229,7 @@ test_that("the after_stat default channel yields to an explicit mapping", {
   expect_true("color" %in% names(enc(cl)))
 })
 
-# The stat-based marks of F-16: mark_density_2d() / mark_density_2d_filled(),
+# The stat-based marks mark_density_2d() / mark_density_2d_filled(),
 # mark_quantile(), and horizontal error bars (orientation on mark_errorbar()).
 
 test_that("mark_density_2d() traces ggplot2's geom_density_2d() contours", {
@@ -324,7 +324,7 @@ test_that("filled 2-D density bands close inside the data grid", {
   expect_equal(range(v$y), range(faithful$waiting), tolerance = 1e-4)
   # the empty top-left corner (eruptions 1.8, waiting 90) is painted by
   # ggplot2's lowest band, (0, b1], in the darkest colour -- not left as the
-  # light panel background (VP-45)
+  # light panel background
   img <- render_px(p)
   expect_lt(
     mean(img[round(dim(img)[1] * 0.12), round(dim(img)[2] * 0.2), 1:3]),

@@ -8,7 +8,7 @@ test_that("a Date column gets a date axis with no scale declared", {
   )
   b <- vellumplot:::.build_panels(vplot(df) |> mark_line(x = day, y = y))
   # labels are formatted dates, not raw numbers: a year of data reads by
-  # month, as pretty() and ggplot2 label it (VP-92)
+  # month, as pretty() and ggplot2 label it
   expect_true(any(grepl("Jan", b$scales$x$labels)))
   expect_length(b$scales$x$breaks, length(b$scales$x$labels))
 })
@@ -54,7 +54,7 @@ test_that("date scales render", {
   )
 })
 
-test_that("date breaks span the limits, not just the data (VP-8)", {
+test_that("date breaks span the limits, not just the data", {
   df <- data.frame(
     day = seq(as.Date("2020-03-01"), as.Date("2020-03-31"), by = "day"),
     y = 1:31
@@ -71,10 +71,10 @@ test_that("date breaks span the limits, not just the data (VP-8)", {
   expect_gt(max(br), as.Date("2021-01-01"))
 })
 
-test_that("an all-NA Date column renders a bare axis (VP-8)", {
+test_that("an all-NA Date column renders a bare axis", {
   df <- data.frame(day = as.Date(c(NA, NA)), y = 1:2)
   p <- vplot(df) |> mark_point(x = day, y = y)
-  # The rows have no x, so they are removed with VP-6's warning.
+  # The rows have no x, so they are removed with the missing-rows warning.
   expect_warning(b <- .build_panels(p), "Removed 2 rows")
   expect_length(b$scales$x$breaks, 0)
   expect_length(b$scales$x$labels, 0)
@@ -84,7 +84,7 @@ test_that("an all-NA Date column renders a bare axis (VP-8)", {
 })
 
 # Date axes choose their breaks by the available width, so the labels do not
-# overlap (VP-92), and label them as pretty() / ggplot2 do.
+# overlap, and label them as pretty() / ggplot2 do.
 
 .xlab <- function(p) vellumplot:::.build_panels(p)$scales$x$labels
 .ylab <- function(p) vellumplot:::.build_panels(p)$scales$y$labels
@@ -153,8 +153,8 @@ test_that("under coord_flip() the date axis is fitted vertically", {
   expect_equal(lab, c("Jan", "Feb", "Mar", "Apr", "May", "Jun"))
 })
 
-# The date-break fit (VP-92) reads the axis guide's angle and n.dodge and
-# estimates the panel as the layout sizes it, legends included (VP-101).
+# The date-break fit reads the axis guide's angle and n.dodge and
+# estimates the panel as the layout sizes it, legends included.
 # Assertions are on the chosen breaks, with margins wide enough for the text
 # metrics to differ between platforms.
 
@@ -172,7 +172,7 @@ hours <- function(width = 2.5) {
   vplot(hr, width = width, height = 2.5) |> mark_line(x = t, y = v)
 }
 
-test_that("rotated and dodged labels allow denser date breaks (VP-101)", {
+test_that("rotated and dodged labels allow denser date breaks", {
   three_hourly <- c("00:00", "03:00", "06:00", "09:00", "12:00", "15:00")
   # horizontal: "00:00" labels 3 hours apart do not fit 2.5 inches
   expect_lt(length(.xlabels(hours())), 6L)
@@ -195,7 +195,7 @@ test_that("rotated and dodged labels allow denser date breaks (VP-101)", {
   )
 })
 
-test_that("a wide legend narrows the panel the date labels must fit (VP-101)", {
+test_that("a wide legend narrows the panel the date labels must fit", {
   m <- data.frame(
     d = seq(as.Date("2024-01-01"), as.Date("2024-06-30"), by = "day")
   )
@@ -216,7 +216,7 @@ test_that("a wide legend narrows the panel the date labels must fit (VP-101)", {
   )
 })
 
-test_that("the panel estimate matches the laid-out panel (VP-101)", {
+test_that("the panel estimate matches the laid-out panel", {
   d <- data.frame(
     d = as.Date("2000-01-01") + 0:99,
     v = 1:100,
@@ -243,7 +243,7 @@ test_that("label clearance follows the rotation", {
   expect_equal(clr(10, 3, 90, FALSE), 11)
 })
 
-test_that("a date axis keeps two labels when no breaks fit (VP-102)", {
+test_that("a date axis keeps two labels when no breaks fit", {
   d <- data.frame(
     d = rep(
       seq(as.Date("2000-01-01"), as.Date("2019-12-31"), length.out = 80),
@@ -270,7 +270,7 @@ test_that("a date axis keeps two labels when no breaks fit (VP-102)", {
   expect_identical(one$labels, c("2000", "2005", "2010", "2015"))
 })
 
-test_that("each neighbour pair needs only its mean label width (VP-110)", {
+test_that("each neighbour pair needs only its mean label width", {
   wmm <- function(l) {
     vellum::vl_convert(vellum::grobwidth(vellumplot:::.txt(l, 8.8)), "mm")
   }
@@ -311,7 +311,7 @@ test_that("each neighbour pair needs only its mean label width (VP-110)", {
   expect_true(fits(0.1, n_dodge = 3L))
 })
 
-test_that("a sparser date candidate keeps its denser neighbour's short labels (VP-116)", {
+test_that("a sparser date candidate keeps its denser neighbour's short labels", {
   rng <- as.numeric(as.Date(c("2022-12-20", "2023-07-15")))
   proto <- as.Date("2023-01-01")
   # pretty(x, 2) labels its six-monthly breaks "2023-01 2023-07"; they are
@@ -357,7 +357,7 @@ test_that("a sparser date candidate keeps its denser neighbour's short labels (V
   expect_false(anyDuplicated(out3$labels) > 0)
 })
 
-test_that("a narrow date axis draws the short sparse labels (VP-116)", {
+test_that("a narrow date axis draws the short sparse labels", {
   d <- data.frame(x = seq(as.Date("2022-12-20"), as.Date("2023-07-15"), "day"))
   d$y <- seq_len(nrow(d))
   p <- vplot(d, width = 1, height = 2) |> mark_line(x = x, y = y)
@@ -365,7 +365,7 @@ test_that("a narrow date axis draws the short sparse labels (VP-116)", {
 })
 
 # Discrete legend scales drop unused factor levels by default, as ggplot2 does,
-# and `drop = FALSE` keeps them (VP-91).
+# and `drop = FALSE` keeps them.
 
 .legend_levels <- function(p, aes = "color") {
   vellumplot:::.build_panels(p)$scales[[aes]]$levels
@@ -382,7 +382,7 @@ d <- data.frame(
   f = c("p", "p", "q", "q")
 )
 
-test_that("unused factor levels get no legend key (VP-91)", {
+test_that("unused factor levels get no legend key", {
   p <- vplot(d) |> mark_point(x = x, y = y, color = g)
   expect_equal(.legend_levels(p), c("a", "c"))
   expect_equal(
@@ -448,7 +448,7 @@ test_that("a level used in only some facet panels stays", {
   expect_equal(.legend_levels(p), c("a", "b", "c"))
 })
 
-test_that("the discrete size and alpha scales take drop = (VP-100)", {
+test_that("the discrete size and alpha scales take drop =", {
   sz <- function(p) vellumplot:::.build_panels(p)$scales$size
   al <- function(p) vellumplot:::.build_panels(p)$scales$alpha
   ps <- vplot(d) |> mark_point(x = x, y = y, size = g)
@@ -675,7 +675,7 @@ test_that("a composition of a sec-bearing subplot renders without error", {
   expect_no_error(svg_of(hconcat(a, b)))
 })
 
-test_that("secondary breaks are kept on the range the primary breaks are (VP-250)", {
+test_that("secondary breaks are kept on the range the primary breaks are", {
   # wt runs from 1.513: a break at 1.5 lies in the expanded panel but outside
   # the data range. Both axes keep breaks inside the trained range only, so
   # the secondary axis drops 1.5 exactly as the primary does.
@@ -697,11 +697,11 @@ test_that("secondary breaks are kept on the range the primary breaks are (VP-250
   expect_equal(train(s)$x$sec$labels, "4")
 })
 
-# ggplot2 parity for scales and legends (VP-11, F-10).
+# ggplot2 parity for scales and legends.
 
 panels <- function(p) .build_panels(p)
 
-# --- VP-11 ---------------------------------------------------------------
+# --- discrete zoom, colour scale checks, infinite and missing values -------
 
 test_that("coord_cartesian(xlim) zooms a discrete axis in level positions", {
   d <- data.frame(g = letters[1:5], v = 1:5)
@@ -743,7 +743,7 @@ test_that("infinite positions sit on the panel edge", {
   )$scales$x
   expect_equal(rv$map(Inf), rv$domain[1])
   # a value a transform cannot show (0 on log10) is still dropped, not moved,
-  # and counts in the removed-rows warning (VP-179)
+  # and counts in the removed-rows warning
   expect_warning(
     lg <- panels(
       vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
@@ -757,7 +757,7 @@ test_that("infinite positions sit on the panel edge", {
 
 test_that("an all-missing continuous aesthetic draws no legend", {
   d <- data.frame(x = 1:3, y = 1:3, z = NA_real_)
-  # (no row has a size, so none draws, with a warning; VR-38)
+  # (no row has a size, so none draws, with a warning)
   b <- suppressWarnings(
     panels(vplot(d) |> mark_point(x = x, y = y, color = z, size = z)),
     classes = "vellumplot_missing_rows"
@@ -774,7 +774,7 @@ test_that("an all-missing continuous aesthetic draws no legend", {
   expect_length(.legend_guides(b2$scales), 1L)
 })
 
-# --- F-10: discrete position scales --------------------------------------
+# --- discrete position scales ----------------------------------------------
 
 test_that("scale_x_discrete() takes breaks, labels and drop", {
   d <- data.frame(
@@ -808,7 +808,7 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
   expect_error(scale_y_discrete(base, drop = NA), "drop")
 })
 
-test_that("a labels function is applied to the break values (VP-202)", {
+test_that("a labels function is applied to the break values", {
   d <- data.frame(x = 1:10 / 10, y = 1:10)
   base <- vplot(d) |> mark_point(x = x, y = y, color = y)
   pct <- panels(base |> scale_x_continuous(labels = scales::label_percent()))
@@ -838,7 +838,7 @@ test_that("a labels function is applied to the break values (VP-202)", {
       scale_x_date(labels = function(b) format(b, "%d/%m"))
   )$scales$x
   expect_true(all(grepl("^\\d{2}/03$", dt$labels)))
-  # no in-range break: no labels, the function is not called (VP-202 review)
+  # no in-range break: no labels, the function is not called
   sl <- panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
@@ -851,17 +851,17 @@ test_that("a labels function is applied to the break values (VP-202)", {
     panels(base |> scale_x_continuous(labels = function(b) "a")),
     "one entry per break"
   )
-  # binned legends apply a function to the class boundaries (VP-216)
+  # binned legends apply a function to the class boundaries
   bl <- panels(
     base |> scale_color_binned(labels = function(b) paste0(b, "u"))
   )$scales$color
-  # the outer classes are open (VP-232): "<= 100u" ... "> 300u"
+  # the outer classes are open: "<= 100u" ... "> 300u"
   k <- length(bl$labels)
   expect_true(all(grepl("^[[(]\\S+u, \\S+u[])]$", bl$labels[-c(1, k)])))
   expect_match(bl$labels[c(1, k)], "^(\u2264|>) \\S+u$")
 })
 
-# --- F-10: oob ------------------------------------------------------------
+# --- oob -------------------------------------------------------------------
 
 test_that("oob censors, squishes or keeps out-of-limits positions", {
   base <- vplot(data.frame(x = c(1, 5, 10), y = 1:3)) |>
@@ -874,12 +874,12 @@ test_that("oob censors, squishes or keeps out-of-limits positions", {
     )$scales$x$map
   }
   # censoring removes the rows (below); the map itself never censors, so a
-  # mark's own geometry a hair past a limit still draws (VP-336 review)
+  # mark's own geometry a hair past a limit still draws
   expect_equal(map_x("censor")(c(1, 5, 10)), c(1, 5, 10))
   expect_equal(map_x("squish")(c(1, 5, 10)), c(2, 5, 8))
   expect_equal(map_x("keep")(c(1, 5, 10)), c(1, 5, 10))
   expect_equal(map_x(scales::oob_squish)(c(1, 5, 10)), c(2, 5, 8))
-  # the default censors them, as ggplot2 (VP-336): the rows go, the map
+  # the default censors them, as ggplot2: the rows go, the map
   # stays whole
   expect_equal(map_x(NULL)(c(1, 5, 10)), c(1, 5, 10))
   expect_warning(
@@ -903,7 +903,7 @@ test_that("oob censors, squishes or keeps out-of-limits positions", {
   )
 })
 
-test_that("censored positions count into the one removed-rows warning (VP-41)", {
+test_that("censored positions count into the one removed-rows warning", {
   d <- data.frame(x = c(1, 5, 10, NA), y = c(1, 2, 3, 4))
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
@@ -968,7 +968,7 @@ test_that("oob on colour and size scales", {
   expect_identical(cc$map(0), cc$na_value)
   sq <- col("squish")
   expect_identical(sq$map(0), sq$map(2))
-  # (censored sizes draw no point, with a warning; VR-38)
+  # (censored sizes draw no point, with a warning)
   sz <- function(oob) {
     suppressWarnings(
       panels(
@@ -984,7 +984,7 @@ test_that("oob on colour and size scales", {
   expect_equal(sz(NULL)$map(10), 5) # extrapolated, as before
 })
 
-test_that("the named continuous colour scales take limits and oob (VP-41)", {
+test_that("the named continuous colour scales take limits and oob", {
   d <- data.frame(x = 1:3, y = 1:3, v = c(0, 5, 10))
   ctors <- list(
     gradient = function(p, ...) scale_color_gradient(p, ...),
@@ -996,7 +996,7 @@ test_that("the named continuous colour scales take limits and oob (VP-41)", {
     distiller = function(p, ...) scale_color_distiller(p, ...)
   )
   for (nm in names(ctors)) {
-    # a fill scale sets the fill scale only (VP-48)
+    # a fill scale sets the fill scale only
     aes <- if (nm %in% c("gradient2", "viridis_c")) "fill" else "color"
     sc <- function(...) {
       p <- vplot(d) |> mark_point(x = x, y = y, color = v, fill = v)
@@ -1032,7 +1032,7 @@ test_that("oob round-trips through the spec serializer", {
   expect_identical(.scale_from_ir(.scale_to_ir(s))@oob, "squish")
 })
 
-# --- F-10: inside legends -------------------------------------------------
+# --- inside legends --------------------------------------------------------
 
 test_that("legend.position = 'inside' / c(x, y) places the legend over the panels", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
@@ -1063,7 +1063,7 @@ test_that("legend.position = 'inside' / c(x, y) places the legend over the panel
   expect_error(theme(base, legend.justification = "middle"), "justification")
 })
 
-test_that("each composition cell honours its own legend position (VP-41)", {
+test_that("each composition cell honours its own legend position", {
   mt <- transform(mtcars, fcyl = factor(cyl), fam = factor(am))
   inside <- function(p, at) {
     theme(p, legend.position = "inside", legend.position.inside = at)
@@ -1111,7 +1111,7 @@ test_that("each composition cell honours its own legend position (VP-41)", {
   }
 })
 
-# G2 (finish): mark_bar() + discrete position scale, size scale + size legend,
+# mark_bar() + discrete position scale, size scale + size legend,
 # and stacked legends.
 
 bar_df <- data.frame(
@@ -1141,9 +1141,6 @@ test_that("a mapped size trains a size scale and is used by points", {
   rng <- range(mtcars$hp)
   expect_equal(sc$size$map(rng), vellumplot:::.SIZE_RANGE)
 })
-
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
 
 panels <- function(p) vellumplot:::.build_panels(p)
 
@@ -1181,9 +1178,9 @@ test_that("discrete colour labels ride along with their levels", {
   expect_identical(sc$labels, c("four", "six", "eight"))
 })
 
-test_that("C4: a continuous colour scale honours a `lims()` domain", {
-  # `lims(color = ...)` sets the colour scale domain; before the fix the
-  # continuous colour trainer derived its range from data only and dropped it.
+test_that("a continuous colour scale honours a `lims()` domain", {
+  # `lims(color = ...)` sets the colour scale domain; the continuous colour
+  # trainer must not derive its range from data only and drop it.
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     lims(color = c(0, 400))
@@ -1191,7 +1188,7 @@ test_that("C4: a continuous colour scale honours a `lims()` domain", {
   expect_equal(sc$range, c(0, 400))
 })
 
-test_that("C5: a guide-only scale (no `type`) does not crash the position path", {
+test_that("a guide-only scale (no `type`) does not crash the position path", {
   # guides(x = "none") appends a ScaleSpec with no `type`; the position trainer
   # must treat a zero-info type as "infer", not error on logical(0).
   p <- vplot(mtcars) |>
@@ -1203,18 +1200,16 @@ test_that("C5: a guide-only scale (no `type`) does not crash the position path",
   expect_identical(vellumplot:::ScaleSpec(aesthetic = "x")@type, "")
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
 panels <- function(p) vellumplot:::.build_panels(p)
 
-# CP2 / SC1 -----------------------------------------------------------------
+# One-sided limits ----------------------------------------------------------
 test_that("one-sided limits pin one end and train the other from data", {
   lo <- panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> ylim(0, NA))
   yr <- lo$scales$y$data_range
   expect_equal(yr[1], 0)
   expect_equal(yr[2], max(mtcars$mpg))
 
-  # (the cars heavier than 5 are censored, VP-336)
+  # (the cars heavier than 5 are censored)
   hi <- suppressWarnings(
     panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(NA, 5))
   )
@@ -1223,11 +1218,9 @@ test_that("one-sided limits pin one end and train the other from data", {
   expect_equal(xr[2], 5)
 })
 
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
 svg <- function(p) paste(plot_svg(p), collapse = "")
 
-# GC1 / GC5 (behavioural: still render) -------------------------------------
+# Discrete axes and single-value domains still render -----------------------
 test_that("a discrete axis and a single-value domain still render", {
   expect_no_error(svg(
     vplot(data.frame(g = c("a", "b", "c"), y = c(1, 2, 3))) |>

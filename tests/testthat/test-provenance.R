@@ -114,7 +114,7 @@ test_that("every consumer reads the one aesthetic registry", {
       expect_true(is.function(vellumplot:::.aes_trainer(e)))
     }
   }
-  # channel routing: fill has its own scale (VP-48); linewidth splits by mark
+  # channel routing: fill has its own scale; linewidth splits by mark
   expect_identical(
     vellumplot:::.aes_scale_for_channel("fill", "point"),
     "fill"
@@ -130,7 +130,7 @@ test_that("every consumer reads the one aesthetic registry", {
 })
 
 test_that("legend merge rules come from the registry", {
-  # the keyed legends join ggplot2's title-and-keys merge (VP-7)
+  # the keyed legends join ggplot2's title-and-keys merge
   merging <- names(Filter(
     function(e) isTRUE(e$legend_merge),
     .AES_REGISTRY
@@ -180,7 +180,7 @@ test_that("composition accumulates provenance across sub-plots", {
   )
 })
 
-test_that("cells laid out on their own name their panels per cell (VP-167)", {
+test_that("cells laid out on their own name their panels per cell", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   prov <- plot_provenance(hconcat(a, a |> facet_grid(am ~ vs)))
   expect_setequal(
@@ -195,7 +195,7 @@ test_that("cells laid out on their own name their panels per cell (VP-167)", {
   )
 })
 
-test_that("repel label names stay unique across composition cells (VP-167)", {
+test_that("repel label names stay unique across composition cells", {
   d <- data.frame(x = 1:6, y = c(2, 3, 1, 5, 4, 6), l = letters[1:6])
   rp <- vplot(d) |> mark_text(x = x, y = y, label = l, repel = TRUE)
   names_of <- function(x) {
@@ -329,7 +329,7 @@ test_that("NA rows do not shift the keys of the rows after them", {
     f = rep(c("p", "q"), each = 3)
   )
   p <- vplot(d) |> mark_point(x = x, y = y, color = g) |> facet_wrap(~f)
-  # rows 2 and 4 miss a position: removed, so no element keys them (VP-6)
+  # rows 2 and 4 miss a position: removed, so no element keys them
   expect_warning(
     prov <- Filter(function(e) e$kind == "mark", plot_provenance(p)),
     "Removed 2 rows"
@@ -443,7 +443,6 @@ test_that("plot_verify errors when no manifest is present", {
 # The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
 # tagged-PDF furniture roles, and font pinning in the reproducibility manifest.
 
-
 # ---- font pinning in the manifest -------------------------------------------
 
 test_that("plot_manifest() records the resolved fonts", {
@@ -467,9 +466,6 @@ test_that("plot_verify() reports a font mismatch distinctly from a data mismatch
   expect_false(v2$data_ok)
   expect_true(v2$fonts_ok)
 })
-
-# Regression tests for REVIEW3 5F: serialization / interop robustness.
-
 
 test_that("a manifest round-trips through an SVG even with `--` in a column name", {
   skip_if_not_installed("jsonlite")

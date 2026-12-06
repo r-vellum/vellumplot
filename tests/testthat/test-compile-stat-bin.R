@@ -1,5 +1,5 @@
 # Histogram binning with ggplot2's semantics, mark_freqpoly(), the summary
-# stat's fun.data, and horizontal box plots / violins (F-10).
+# stat's fun.data, and horizontal box plots / violins.
 
 bin_of <- function(...) {
   .resolve_layers(vplot(mtcars) |> mark_histogram(x = mpg, ...))[[
@@ -182,7 +182,7 @@ test_that("box plots and violins turn horizontal for a discrete y", {
   ))
 })
 
-test_that("a violin on a binned axis is estimated from the data, not the bin centres (VP-30)", {
+test_that("a violin on a binned axis is estimated from the data, not the bin centres", {
   p <- vplot(iris) |>
     mark_violin(x = Species, y = Sepal.Length) |>
     scale_y_binned(n = 5)
@@ -196,7 +196,7 @@ test_that("a violin on a binned axis is estimated from the data, not the bin cen
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
-test_that("a histogram on a transformed x bins in transformed space (VP-196)", {
+test_that("a histogram on a transformed x bins in transformed space", {
   vals <- function(p) .resolve_layers(p)[[1]]$values
   logh <- function(...) {
     vals(vplot(mtcars) |> mark_histogram(x = hp, ...) |> scale_x_log10())
@@ -230,7 +230,7 @@ test_that("a histogram on a transformed x bins in transformed space (VP-196)", {
   expect_equal(sq$y, c(5, 9, 5, 8, 4, 1))
 })
 
-test_that("a histogram on a reversed x bins on the reversed axis (VP-217)", {
+test_that("a histogram on a reversed x bins on the reversed axis", {
   vals <- function(p) .resolve_layers(p)[[1]]$values
   revh <- function(d, ...) {
     vals(vplot(d) |> mark_histogram(x = x, ...) |> scale_x_reverse())
@@ -269,7 +269,7 @@ test_that("a histogram on a reversed x bins on the reversed axis (VP-217)", {
   ))
 })
 
-test_that("zeros on a log histogram are left out with one warning (VP-196)", {
+test_that("zeros on a log histogram are left out with one warning", {
   d <- data.frame(x = c(0, 0, 1:20))
   w <- character(0)
   withCallingHandlers(
@@ -289,7 +289,7 @@ test_that("zeros on a log histogram are left out with one warning (VP-196)", {
   expect_identical(r$stat_dropped, 1:2)
   expect_true(all(is.finite(r$values$xmin)))
   expect_equal(sum(r$values$y), 20)
-  # all zeros: an empty panel (VP-210), no base R "NaNs produced"
+  # all zeros: an empty panel, no base R "NaNs produced"
   w <- character(0)
   expect_no_error(
     withCallingHandlers(
@@ -308,7 +308,7 @@ test_that("zeros on a log histogram are left out with one warning (VP-196)", {
   expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
 })
 
-test_that("a break at 0 on a log axis keeps its bin (VP-196 review)", {
+test_that("a break at 0 on a log axis keeps its bin", {
   set.seed(3)
   ln <- data.frame(x = stats::rlnorm(200, 2, 1))
   v <- function(br) {
@@ -329,7 +329,7 @@ test_that("a break at 0 on a log axis keeps its bin (VP-196 review)", {
 })
 
 # A bin layer bins one continuous position, as ggplot2's stat_bin() requires
-# (VP-327).
+#.
 
 test_that("a histogram of a discrete position aborts", {
   m <- mtcars
@@ -408,7 +408,7 @@ test_that("a time of day or a duration bins, as in ggplot2", {
 })
 
 # The bin stats lay their breaks over the trained range of the panel's
-# position scale, as ggplot2 does from `scale$dimension()` (VP-303, VP-321):
+# position scale, as ggplot2 does from `scale$dimension()`:
 # shared across fixed facets, widened by other layers, set by the scale's
 # limits (out-of-limits rows censored), in the axis transform's space. The
 # expected values are ggplot2 4.0.3's `layer_data()`, compared live where
@@ -491,7 +491,7 @@ sr_data <- function() {
   )
 }
 
-test_that("histogram bins are shared across fixed facets (VP-303)", {
+test_that("histogram bins are shared across fixed facets", {
   d <- data.frame(x = c(1, 2, 2, 3, 3, 3, 5, 6), f = rep(c("p", "q"), each = 4))
   v <- sr_vp(vplot(d) |> mark_histogram(x = x, bins = 3) |> facet_wrap(~f))
   # ggplot2: 3, 1, 0 and 0, 2, 2 at x = 1, 3.5, 6 in both panels
@@ -514,7 +514,7 @@ test_that("histogram bins are shared across fixed facets (VP-303)", {
   expect_equal(fy$y, v$y)
 })
 
-test_that("facet and layer ranges match ggplot2 (VP-303)", {
+test_that("facet and layer ranges match ggplot2", {
   skip_if_not_installed("ggplot2")
   m <- sr_data()
   gg <- ggplot2::ggplot(m, ggplot2::aes(v))
@@ -567,7 +567,7 @@ test_that("facet and layer ranges match ggplot2 (VP-303)", {
   }
 })
 
-test_that("groups, stacks and frequency polygons share the range (VP-303)", {
+test_that("groups, stacks and frequency polygons share the range", {
   skip_if_not_installed("ggplot2")
   m <- sr_data()
   g <- sr_gg(
@@ -598,7 +598,7 @@ test_that("groups, stacks and frequency polygons share the range (VP-303)", {
   )
 })
 
-test_that("a horizontal histogram bins over the y scale (VP-303)", {
+test_that("a horizontal histogram bins over the y scale", {
   skip_if_not_installed("ggplot2")
   m <- sr_data()
   gg <- ggplot2::ggplot(m, ggplot2::aes(y = v)) +
@@ -614,7 +614,7 @@ test_that("a horizontal histogram bins over the y scale (VP-303)", {
   )
 })
 
-test_that("scale limits set the bins and censor the rows outside (VP-321)", {
+test_that("scale limits set the bins and censor the rows outside", {
   skip_if_not_installed("ggplot2")
   m <- sr_data()
   gg <- ggplot2::ggplot(m, ggplot2::aes(v))
@@ -673,7 +673,7 @@ test_that("scale limits set the bins and censor the rows outside (VP-321)", {
   )
 })
 
-test_that("the range follows the axis transform (VP-303, VP-321)", {
+test_that("the range follows the axis transform", {
   skip_if_not_installed("ggplot2")
   m <- sr_data()
   inv <- list(
@@ -709,7 +709,7 @@ test_that("the range follows the axis transform (VP-303, VP-321)", {
   }
 })
 
-test_that("bin2d breaks come from the trained scales (VP-321)", {
+test_that("bin2d breaks come from the trained scales", {
   skip_if_not_installed("ggplot2")
   set.seed(2)
   dd <- data.frame(
@@ -795,7 +795,7 @@ test_that("bin2d breaks come from the trained scales (VP-321)", {
   )
 })
 
-test_that("bins with a boundary on the range follow bin_breaks_bins() (VP-319)", {
+test_that("bins with a boundary on the range follow bin_breaks_bins()", {
   r <- data.frame(x = c(0, 1, 2, 3, 4, 5, 6, 10))
   bins_of <- function(...) {
     .resolve_layers(vplot(r) |> mark_histogram(x = x, ...))[[1]]$values
@@ -823,7 +823,7 @@ test_that("bins with a boundary on the range follow bin_breaks_bins() (VP-319)",
   }
 })
 
-test_that("the counts are tabulated as before (VP-256)", {
+test_that("the counts are tabulated as before", {
   # integer bin codes and tabulate() give the factor / table counts, with
   # a missing group left out and an unused group level kept
   x <- c(0.5, 1.5, 1.5, 2.5, 2.5, 2.5, NA, 3)

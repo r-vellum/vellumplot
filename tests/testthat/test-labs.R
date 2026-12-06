@@ -20,7 +20,7 @@ test_that("repeated labs() calls merge, last value winning", {
   expect_identical(p@labels$subtitle, "b")
 })
 
-test_that("colour folds into the color key; fill keeps its own (VP-48)", {
+test_that("colour folds into the color key; fill keeps its own", {
   p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(colour = "X")
   p2 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(fill = "X")
   expect_identical(p1@labels$color, "X")
@@ -212,7 +212,7 @@ test_that("labs(x = NULL) blanks the axis title; an unpassed arg is untouched", 
   expect_identical(labs(p, colour = NULL)@labels$color, "") # alias, explicit NULL
 })
 
-test_that("labs() typesets a plotmath expression via plotmath() (VP-163)", {
+test_that("labs() typesets a plotmath expression via plotmath()", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(x = expression(alpha^2), y = quote(beta[i]), title = "Plain")
@@ -244,7 +244,7 @@ test_that("labs() refuses an expression for alt and warns on a long one", {
   )
 })
 
-test_that(".plotmath_plain() reads common plotmath (VP-163)", {
+test_that(".plotmath_plain() reads common plotmath", {
   pp <- vellumplot:::.plotmath_plain
   expect_identical(pp(quote(alpha^2)), "\u03b1^2")
   expect_identical(pp(quote(beta[i])), "\u03b2_i")
@@ -255,7 +255,7 @@ test_that(".plotmath_plain() reads common plotmath (VP-163)", {
   expect_identical(pp(quote(-x)), "-x")
 })
 
-test_that(".plotmath_plain() keeps the meaning of functions and symbols (VP-230)", {
+test_that(".plotmath_plain() keeps the meaning of functions and symbols", {
   pp <- vellumplot:::.plotmath_plain
   # roots, accents and other functions keep their meaning
   expect_identical(pp(quote(sqrt(x))), "\u221ax")
@@ -295,9 +295,9 @@ test_that(".plotmath_plain() keeps the meaning of functions and symbols (VP-230)
   expect_match(alt, "\u00b0C", fixed = TRUE)
 })
 
-# VP-171: a scale name or guide title given as an expression was drawn as its
-# source text; it is typeset as labs() typesets one.
-test_that("scale names and guide titles typeset plotmath (VP-171)", {
+# A scale name or guide title given as an expression is typeset as labs()
+# typesets one, not drawn as its source text.
+test_that("scale names and guide titles typeset plotmath", {
   b <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   p <- b |> scale_x_continuous(name = expression(alpha^2))
   nm <- p@scales[[1]]@name
@@ -333,9 +333,9 @@ test_that("scale names and guide titles typeset plotmath (VP-171)", {
   expect_identical(w@scales[[1]]@name@text, "a")
 })
 
-# VP-172: a tex() title leaked its TeX source into the alt text and the SVG's
-# <title>/<desc>; they read it as plain text now.
-test_that("tex() titles read as plain text in alt text and SVG (VP-172)", {
+# A tex() title must not leak its TeX source into the alt text and the SVG's
+# <title>/<desc>; they read it as plain text.
+test_that("tex() titles read as plain text in alt text and SVG", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(
@@ -357,7 +357,7 @@ test_that("tex() titles read as plain text in alt text and SVG (VP-172)", {
   expect_match(plot_alt(q), "\u03b1^2 (horizontal axis)", fixed = TRUE)
 })
 
-test_that(".tex_plain() reads common TeX (VP-172)", {
+test_that(".tex_plain() reads common TeX", {
   tp <- vellumplot:::.tex_plain
   expect_identical(tp("\\alpha^{2}"), "\u03b1^2")
   expect_identical(tp("\\beta_{i}"), "\u03b2_i")
@@ -373,7 +373,7 @@ test_that(".tex_plain() reads common TeX (VP-172)", {
   expect_identical(tp("E = mc^2"), "E = mc^2")
   expect_identical(tp("\\left( a \\right)"), "( a )")
   expect_identical(tp("\\unknown x"), "unknown x")
-  # Nested arguments keep their structure (VP-172 review).
+  # Nested arguments keep their structure.
   expect_identical(tp("\\frac{\\alpha}{x^{2}}"), "\u03b1/(x^2)")
   expect_identical(tp("\\sqrt{x^{2}+1}"), "\u221a(x^2+1)")
   expect_identical(tp("\\sqrt[3]{x}"), "\u221b(x)")
@@ -381,7 +381,7 @@ test_that(".tex_plain() reads common TeX (VP-172)", {
   expect_identical(tp("a \\\\ b"), "a b")
 })
 
-test_that("md() titles keep a literal or escaped $ as text (VP-172 review)", {
+test_that("md() titles keep a literal or escaped $ as text", {
   rp <- vellumplot:::.rich_plain
   expect_identical(
     rp(md("Costs from $5 to $10 per **unit**")),
@@ -403,7 +403,7 @@ test_that("md() titles keep a literal or escaped $ as text (VP-172 review)", {
 })
 
 # Math labels (tex(), plotmath(), md() with $...$) through every place a plot
-# draws text (F-31). The typesetting is vellum's; these tests check that
+# draws text. The typesetting is vellum's; these tests check that
 # vellumplot passes the labels through un-coerced and that the plain-text seams
 # (alt text, tooltips) carry the TeX source.
 
@@ -704,9 +704,9 @@ test_that("legend width is finite/positive with a rich legend name", {
 })
 
 test_that(".mm_tw_any() measures a rich md() title (not zero)", {
-  # Regression: a rich md() title used to measure as 0mm (as.character() on the
-  # md object threw and was swallowed), so the legend reserved no room for it and
-  # the drawn title clipped. It now measures via vl_strwidth()'s rich path.
+  # A rich md() title must not measure as 0mm (as.character() on the md
+  # object throws), or the legend reserves no room for it and the drawn title
+  # clips. It measures via vl_strwidth()'s rich path.
   fs <- 11
   w <- vellumplot:::.mm_tw_any(md("Power (hp m^2^)"), fs)
   expect_gt(w, 0)

@@ -226,7 +226,7 @@ test_that("marginal render smoke: density / histogram / single sides / grouped",
   ))
 })
 
-test_that("grouped marginals are filled by the group colour, not grey (VP-46)", {
+test_that("grouped marginals are filled by the group colour, not grey", {
   svg_fills <- function(p) {
     f <- local_tempfile(fileext = ".svg")
     render_plot(p, f)
@@ -246,13 +246,7 @@ test_that("grouped marginals are filled by the group colour, not grey (VP-46)", 
   }
 })
 
-# Regression tests for the review-remediation Phase 1: input validation turns
-# cryptic low-level failures / silent misbehaviour into clear errors.
-
-# --- B1: continuous scale limits / range must be length-2 -------------------
-
-
-# --- B4: add_marginal() must reject a factor x/y ----------------------------
+# --- add_marginal() must reject a factor x/y --------------------------------
 
 test_that("add_marginal() errors on a factor mapping instead of using codes", {
   d <- data.frame(x = factor(c("a", "b", "c")), y = 1:3)

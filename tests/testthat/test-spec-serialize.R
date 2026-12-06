@@ -29,8 +29,9 @@ test_that("layers preserve mark, stat, params, position, encoding", {
   s <- as_spec(p)
   expect_identical(s$layers[[1]]$mark, "bar")
   expect_identical(s$layers[[1]]$stat, "bin")
-  # `bins` is tagged in the IR so its integer type survives JSON (see
-  # test-review4-batch4.R); the guarantee is that the round-trip restores it.
+  # `bins` is tagged in the IR so its integer type survives JSON (see the
+  # integer stat param test below); the guarantee is that the round-trip
+  # restores it.
   expect_identical(from_spec(s)@layers[[1]]@stat_params$bins, 20L)
   expect_identical(s$layers[[2]]$position, "dodge")
   expect_identical(names(s$layers[[1]]$encoding), "x")
@@ -151,7 +152,7 @@ test_that("spec_schema is valid JSON and self-describes", {
   expect_true("layers" %in% names(sch$properties))
 })
 
-# --- REVIEW3 D1: slot-list constants drive both round-trip directions --------
+# --- slot-list constants drive both round-trip directions --------------------
 
 test_that("a polar coord round-trips every non-default slot", {
   p <- vplot(mtcars) |>
@@ -259,7 +260,7 @@ test_that("a JSON round-trip renders identically across constructors", {
   disc <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), size = hp)
   cases <- list(
-    # every coord (whole-number defaults are the regression)
+    # every coord (whole-number defaults included)
     coord_cartesian = pt |> coord_cartesian(),
     coord_cartesian_lims = pt |>
       coord_cartesian(xlim = c(2, 5), ylim = c(10, 30)),
@@ -356,7 +357,7 @@ test_that("an untagged whole-number param decodes as double, a tagged one as int
   expect_identical(p2@layers[[2]]@stat_params$bins, 20L)
 })
 
-test_that("deferred theme() tweaks on an unthemed plot serialize (VP-133)", {
+test_that("deferred theme() tweaks on an unthemed plot serialize", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     theme(legend.position = "bottom", panel.spacing = 3)
@@ -380,7 +381,7 @@ test_that("deferred theme() tweaks on an unthemed plot serialize (VP-133)", {
   expect_no_warning(as_spec(r))
 })
 
-test_that("rich scale names and guide titles get the rich-label message (VP-180)", {
+test_that("rich scale names and guide titles get the rich-label message", {
   b <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   bc <- vplot(transform(mtcars, cyl = factor(cyl))) |>
     mark_point(x = wt, y = mpg, color = cyl)
@@ -410,9 +411,9 @@ test_that("rich scale names and guide titles get the rich-label message (VP-180)
   ))
 })
 
-# --- pattern fills (VP-261) -------------------------------------------------
+# --- pattern fills ----------------------------------------------------------
 
-test_that("a pattern fill serializes as its recipe and renders identically (VP-261)", {
+test_that("a pattern fill serializes as its recipe and renders identically", {
   skip_if_not_installed("jsonlite")
   bars <- function(pat) vplot(mtcars) |> mark_bar(x = factor(cyl), fill = pat)
   # the gallery's spec-as-data scene
@@ -454,7 +455,7 @@ test_that("a pattern fill serializes as its recipe and renders identically (VP-2
   }
 })
 
-test_that("a scale_pattern() of pattern objects round-trips (VP-261)", {
+test_that("a scale_pattern() of pattern objects round-trips", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
   p <- vplot(d) |>
@@ -467,7 +468,7 @@ test_that("a scale_pattern() of pattern objects round-trips (VP-261)", {
   )
 })
 
-test_that("a constant pattern_hatch() fill round-trips (VP-331)", {
+test_that("a constant pattern_hatch() fill round-trips", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
   h <- pattern_hatch(angle = 30, spacing = 4, color = "navy")
@@ -479,7 +480,7 @@ test_that("a constant pattern_hatch() fill round-trips (VP-331)", {
   expect_identical(rt_svg(from_spec(as_spec(p))), rt_svg(p))
 })
 
-test_that("a named manual palette keeps its names through the spec (VP-330)", {
+test_that("a named manual palette keeps its names through the spec", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
   base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
@@ -512,7 +513,7 @@ test_that("a named manual palette keeps its names through the spec (VP-330)", {
   expect_identical(rt_svg(spec_from_json(spec_to_json(sized))), rt_svg(sized))
 })
 
-test_that("labels keyed by break keep their names through the spec (VP-330)", {
+test_that("labels keyed by break keep their names through the spec", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
   base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
@@ -524,7 +525,7 @@ test_that("labels keyed by break keep their names through the spec (VP-330)", {
   }
 })
 
-test_that("a partly or repeat-named palette is refused, by slot (VP-330)", {
+test_that("a partly or repeat-named palette is refused, by slot", {
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
   base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
   for (vals in list(c(a = "red", "blue"), c(a = "red", a = "blue"))) {
@@ -536,7 +537,7 @@ test_that("a partly or repeat-named palette is refused, by slot (VP-330)", {
   }
 })
 
-test_that("the schema takes a named palette and named labels (VP-330)", {
+test_that("the schema takes a named palette and named labels", {
   skip_if_not_installed("jsonlite")
   skip_if_not_installed("jsonvalidate")
   validator <- getExportedValue("jsonvalidate", "json_validator")
@@ -549,7 +550,7 @@ test_that("the schema takes a named palette and named labels (VP-330)", {
   expect_true(v(spec_to_json(p)))
 })
 
-test_that("Vega-Lite pairs a named palette with its levels (VP-330)", {
+test_that("Vega-Lite pairs a named palette with its levels", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
   p <- vplot(d) |>
@@ -574,7 +575,7 @@ test_that("Vega-Lite pairs a named palette with its levels (VP-330)", {
   expect_identical(unlist(sc$range), c("grey50", "green", "red", "grey50"))
 })
 
-test_that("a partly named non-colour palette is written as the array it is used as (VP-330)", {
+test_that("a partly named non-colour palette is written as the array it is used as", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b", "c"), y = 1:3)
   # names are used only when every value is named (`.palette_for_levels()`)
@@ -598,7 +599,7 @@ test_that("a partly named non-colour palette is written as the array it is used 
   )
 })
 
-test_that("a hand-built or edited pattern is still refused, by slot (VP-261)", {
+test_that("a hand-built or edited pattern is still refused, by slot", {
   raw <- vellum::vl_pattern(list(vellum::rect_grob()), width = 2, height = 2)
   expect_error(
     as_spec(vplot(mtcars) |> mark_bar(x = factor(cyl), fill = raw)),
@@ -621,7 +622,7 @@ test_that("a hand-built or edited pattern is still refused, by slot (VP-261)", {
   )
 })
 
-test_that("the schema takes a pattern fill; Vega-Lite drops it with a note (VP-261)", {
+test_that("the schema takes a pattern fill; Vega-Lite drops it with a note", {
   skip_if_not_installed("jsonvalidate")
   validator <- getExportedValue("jsonvalidate", "json_validator")
   v <- validator(spec_schema(as = "path"), engine = "ajv")
@@ -655,9 +656,7 @@ test_that("the schema takes a pattern fill; Vega-Lite drops it with a note (VP-2
   expect_null(vl$encoding$color)
 })
 
-# Regression tests for the REVIEW4 Batch 4 interop-fidelity fixes.
-
-# SR4 -----------------------------------------------------------------------
+# Integer stat params -------------------------------------------------------
 test_that("an integer stat param survives the round-trip as an integer", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 20L)
 
@@ -677,8 +676,6 @@ test_that("a double stat param stays a double", {
   expect_equal(span, 0.6)
 })
 
-# Regression tests for REVIEW3 5F: serialization / interop robustness.
-
 test_that(".channel_from_ir resolves a non-syntactic field name as a column", {
   ch <- vellumplot:::.channel_from_ir(
     list(field = "Sepal Width", type = "quantitative"),
@@ -689,9 +686,8 @@ test_that(".channel_from_ir resolves a non-syntactic field name as a column", {
   expect_identical(rlang::quo_get_expr(ch@expr), as.name("Sepal Width"))
 })
 
-# The stat-based marks of F-16: mark_density_2d() / mark_density_2d_filled(),
+# The stat-based marks: mark_density_2d() / mark_density_2d_filled(),
 # mark_quantile(), and horizontal error bars (orientation on mark_errorbar()).
-
 
 test_that("the stat marks round-trip through the spec serializer", {
   skip_if_not_installed("MASS")
@@ -711,11 +707,7 @@ test_that("the stat marks round-trip through the spec serializer", {
   }
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
-
-test_that("C8: integer and logical columns keep their type across a round-trip", {
+test_that("integer and logical columns keep their type across a round-trip", {
   d <- data.frame(
     i = 1:5,
     b = c(TRUE, FALSE, TRUE, FALSE, TRUE),
@@ -728,7 +720,7 @@ test_that("C8: integer and logical columns keep their type across a round-trip",
   expect_type(p2@data$x, "double")
 })
 
-test_that("C9: a constant `if_false` colour round-trips as a constant, not a var", {
+test_that("a constant `if_false` colour round-trips as a constant, not a var", {
   s <- list(
     selection = "sel",
     if_false = "red",
@@ -742,10 +734,7 @@ test_that("C9: a constant `if_false` colour round-trips as a constant, not a var
   expect_false(rlang::is_quosure(ch@condition$if_false))
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
-
-# SR1 -----------------------------------------------------------------------
+# Facets on non-syntactic column names --------------------------------------
 test_that("a facet on a non-syntactic column name round-trips", {
   d <- data.frame(x = 1:6, y = 1:6, grp = rep(c("p", "q"), 3))
   names(d)[3] <- "my group"

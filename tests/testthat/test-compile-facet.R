@@ -1,9 +1,9 @@
-# VW-11: default element keys (an interactive plot with no data_id) must be
+# Default element keys (an interactive plot with no data_id) must be
 # unique across facet panels. They used to be row positions within each panel's
 # layer, so they repeated: hovering or brushing in one panel lit up the marks
 # sharing those positions in every other panel.
 #
-# VP-55: every default key names its panel, layer and row --
+# Every default key names its panel, layer and row --
 # "p<r>-<c>:l<layer>:<row>" -- in single-panel plots too, so default keys never
 # collide across panels or layers; composition cells prefix it with their id.
 
@@ -86,7 +86,7 @@ test_that("an aggregated layer in facets gets unique keys without a join", {
 })
 
 test_that("faceted composition cells prefix their keys with the cell id", {
-  # VP-51: each faceted cell names its panels `panel-r-c`, so without the cell
+  # Each faceted cell names its panels `panel-r-c`, so without the cell
   # id two cells shared "panel-1-1:3" and a hover in one lit up the other.
   fp <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -125,9 +125,9 @@ test_that("a lone faceted plot's keys are unchanged by the cell prefix", {
 })
 
 test_that("default keys never equal another layer's user data_id", {
-  # VP-54: the line's default key was its first row, "1" -- the key of the
-  # point whose data_id is 1 -- so a host selected both together. A default key
-  # now always carries panel and layer, so it cannot look like a plain user id.
+  # A default key always carries panel and layer, so it cannot look like a
+  # plain user id: a line keyed by its first row, "1", would share the key of
+  # the point whose data_id is 1, and a host would select both together.
   ts <- data.frame(t = 1:5, v = c(2, 4, 3, 5, 1))
   for (p in list(
     vplot(ts) |>
@@ -142,13 +142,13 @@ test_that("default keys never equal another layer's user data_id", {
     line <- el$key[el$mark == "line"]
     pts <- el$key[el$mark == "point"]
     expect_identical(pts, as.character(ts$t)) # user ids as given
-    # a series key of its own (X-15): its first row's + "\u241fs<layer>"
+    # a series key of its own: its first row's + "\u241fs<layer>"
     expect_identical(line, "p1-1:l1:1\u241fs1")
     expect_length(intersect(line, pts), 0L)
   }
 })
 
-test_that("two default-keyed layers never share a key (VP-55)", {
+test_that("two default-keyed layers never share a key", {
   # a line series' key is its first row, so "1"/"4" used to equal point keys and
   # selecting a point selected a line too
   df <- data.frame(
@@ -194,7 +194,7 @@ test_that("an explicit data_id shared by two layers still links them", {
   expect_identical(el$key[el$mark == "point"], df$g)
 })
 
-test_that("tooltip-only default keys are unique across facet panels (VP-55)", {
+test_that("tooltip-only default keys are unique across facet panels", {
   # `meta$default_id` keys used to be row positions per panel, repeating
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, tooltip = cyl) |>
@@ -227,7 +227,7 @@ test_that("aligned composition cells prefix the default key, row as join", {
   expect_identical(.fk_join(el), as.character(rep(1:32, 2)))
 })
 
-test_that("aligned and cell-by-cell cells share one key prefix (VP-167)", {
+test_that("aligned and cell-by-cell cells share one key prefix", {
   sp <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> select_point("s")
   # the same plot, aligned and (beside a faceted cell) laid out cell by cell
   al <- .fk_keyed(hconcat(sp, sp))
@@ -241,7 +241,7 @@ test_that("aligned and cell-by-cell cells share one key prefix (VP-167)", {
   )
 })
 
-test_that("two aligned compositions nested in one keep their keys apart (VP-167)", {
+test_that("two aligned compositions nested in one keep their keys apart", {
   sp <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> select_point("s")
   # the outer layout is cell by cell (a title band); each inner one is aligned
   comp <- vconcat(hconcat(sp, sp), hconcat(sp, sp)) |>
@@ -267,7 +267,7 @@ test_that("annotate() layers stay unkeyed under a plot-level selection", {
   expect_identical(el$key, paste0("p1-1:l1:", seq_len(nrow(mtcars))))
 })
 
-# VP-63: a faceted graph keys each panel's copy of a node / edge uniquely, its
+# A faceted graph keys each panel's copy of a node / edge uniquely, its
 # edge endpoints with the same prefix, and keeps the vertex name as `join`.
 test_that("faceted graph keys are unique per panel and still link", {
   skip_if_not_installed("igraph")
@@ -308,11 +308,11 @@ test_that("a composition prefixes graph edge endpoints like its node keys", {
   tgt <- vapply(seg$meta, function(m) m$target %||% NA_character_, "")
   expect_true(all(c(src, tgt) %in% pts$key))
   # a graph locks its aspect, so its cells take the cell-by-cell layout
-  # (VP-154), whose keys carry the cell id
+  #, whose keys carry the cell id
   expect_true(all(startsWith(src, "cell-")))
 })
 
-# VP-64: a faceted graph draws, in each panel, only the edges whose two
+# A faceted graph draws, in each panel, only the edges whose two
 # endpoints are both among that panel's nodes, as ggraph's facet_nodes() does.
 test_that("a vertex facet keeps only the panel's own edges", {
   skip_if_not_installed("igraph")
@@ -388,7 +388,7 @@ test_that("a faceted graph caps each kept edge at its own endpoints", {
   expect_identical(caps(p |> facet_wrap(~grp)), whole[, c(1, 2, 4, 5)])
 })
 
-# VP-68: a faceted flow map keeps the panel's own edges too, with their own
+# A faceted flow map keeps the panel's own edges too, with their own
 # weights; a panel without the root draws no flow.
 vp68_flow_graph <- function() {
   g <- igraph::make_star(9, mode = "undirected")
@@ -476,7 +476,7 @@ test_that("a faceted flow map leaves the widget keys unique and linked", {
   expect_true(all(c(src, tgt) %in% pts$key))
 })
 
-# VP-69: `.facet_key_vals()`, `.facet_assign()` and `.style_groups()` work per
+# `.facet_key_vals()`, `.facet_assign()` and `.style_groups()` work per
 # distinct value instead of per row. The per-row versions they replaced are
 # kept here as references; the results must be identical.
 
@@ -612,13 +612,7 @@ test_that(".facet_assign() rows per panel match a per-panel which()", {
   expect_identical(fa$panels[[match("zz", lv)]]$idx, integer(0))
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
-
-# --- B16: .layer_panel_idx falls back only when the facet var is absent -----
+# --- .layer_panel_idx falls back only when the facet var is absent ----------
 
 test_that("a layer whose data lacks the facet variable draws on every panel", {
   p <- vplot(mtcars) |>
@@ -635,11 +629,8 @@ test_that(".layer_panel_idx still subsets when the facet variable is present", {
   expect_equal(idx, which(mtcars$cyl == 4))
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
 compile <- function(p) vellumplot:::.compile_plot(p)
 
-# CP1 -----------------------------------------------------------------------
 test_that("a structurally-empty facet_grid cell renders instead of aborting", {
   df <- data.frame(
     v = rnorm(60),
@@ -651,11 +642,7 @@ test_that("a structurally-empty facet_grid cell renders instead of aborting", {
   expect_no_error(compile(p))
 })
 
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
-
-# CP4 / CP6 -----------------------------------------------------------------
-test_that("an NA facet value gets its own trailing panel (VP-6)", {
+test_that("an NA facet value gets its own trailing panel", {
   df <- data.frame(x = 1:6, y = 1:6, f = c("a", "b", "a", "b", NA, "a"))
   fa <- vellumplot:::.facet_assign(
     vplot(df) |> mark_point(x = x, y = y) |> facet_wrap(~f)

@@ -1,4 +1,4 @@
-# The ggplot2-equivalent geometry marks of F-16: mark_rect(), mark_polygon(),
+# The ggplot2-equivalent geometry marks: mark_rect(), mark_polygon(),
 # mark_path(), mark_curve() and mark_spoke().
 
 prov_of <- function(p, mark) {
@@ -196,7 +196,7 @@ test_that("the new marks round-trip through the spec serializer", {
   }
 })
 
-# Phase 1a: reference / summary / count marks.
+# Reference / summary / count marks.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 compile <- function(p) vellumplot:::.compile_plot(p)
@@ -246,7 +246,7 @@ test_that("mark_count collapses coincident points and sizes by overlap", {
   expect_no_error(from_spec(as_spec(vplot(cc) |> mark_count(x = x, y = y))))
 })
 
-# VP-86: a constant `if_true` in `condition()` is a setting, not a mapping: no
+# A constant `if_true` in `condition()` is a setting, not a mapping: no
 # scale, no legend, drawn at its value; a mapped `if_true` still gets its scale.
 
 # The scene without the interactivity meta (`keys` / `meta`), which a
@@ -361,7 +361,7 @@ test_that("a constant if_true keeps the condition for the host", {
   expect_identical(im$conditions[[1]]$tag, "s:alpha")
   meta <- cc_point_meta(p)
   expect_true(all(vapply(meta$cond, identical, logical(1), "s:alpha")))
-  # the per-row if_false numbers are carried as they are (VW-56)
+  # the per-row if_false numbers are carried as they are
   expect_equal(
     vapply(meta$cond_value, function(e) e[["s:alpha"]], numeric(1)),
     d$af
@@ -384,7 +384,7 @@ test_that("a constant if_true survives a spec round trip", {
   expect_identical(cc_scene(q), cc_scene(p))
 })
 
-# VP-126: a bare symbol in a mark argument that is not a column of the layer's
+# A bare symbol in a mark argument that is not a column of the layer's
 # data and holds a single value is a setting (like the literal it holds), not a
 # mapping: no scale, no legend. A non-column symbol holding a longer vector
 # still maps; `I(x)` forces a setting, `.env$x` forces a mapping.
@@ -616,7 +616,7 @@ test_that("polar area and ribbon render (densified bands)", {
   ))
 })
 
-# G2 (finish): mark_bar() + discrete position scale, size scale + size legend,
+# mark_bar() + discrete position scale, size scale + size legend,
 # and stacked legends.
 
 bar_df <- data.frame(
@@ -630,18 +630,11 @@ test_that("mark_bar() appends a bar layer", {
   expect_identical(p@layers[[1]]@mark, "bar")
 })
 
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
-
 test_that("mark_datashade validates `how` at construction", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(mark_datashade(p, x = wt, y = mpg, how = "bogus"))
   expect_no_error(mark_datashade(p, x = wt, y = mpg, how = "log"))
 })
-
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
 
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
@@ -654,13 +647,7 @@ test_that("mark_rug validates sides and a rolling window validates k", {
   )
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
-
-# --- B12: a computed-constant if_false is carried; a column is not ----------
+# --- a computed-constant if_false is carried; a column is not ---------------
 
 conds <- function(p) interaction_model(p)$conditions
 

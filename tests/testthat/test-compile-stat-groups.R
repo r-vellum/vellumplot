@@ -103,7 +103,7 @@ test_that("a continuous colour keeps a line connected, coloured per segment", {
 })
 
 test_that("a continuous colour constant within each group draws one path per group", {
-  # contour-like data: one level per line (VP-76). Each line is one plain
+  # contour-like data: one level per line. Each line is one plain
   # polyline in its level's colour, not a segment record per vertex pair.
   d <- data.frame(
     t = rep(1:5, 3),
@@ -176,7 +176,7 @@ test_that("position = 'stack' stacks by group", {
 })
 
 # A layer groups by the interaction of all its discrete grouping aesthetics,
-# as ggplot2's add_group() does (VP-52).
+# as ggplot2's add_group() does.
 
 cars <- function() {
   d <- mtcars
@@ -316,7 +316,7 @@ test_that("densities and fits run per pair, and draw one series each", {
   )))
 })
 
-# --- alpha, size and linewidth group too (VP-57) -----------------------------
+# --- alpha, size and linewidth group too -----------------------------
 
 test_that("a discrete alpha, size or linewidth groups a layer", {
   d <- cars()
@@ -536,9 +536,9 @@ tooltips <- function(el) {
   vapply(el$meta, function(m) m$tooltip %||% NA_character_, character(1))
 }
 
-# VP-31 ---------------------------------------------------------------------
+# --- keys and values follow each element's own rows ------------------------
 
-test_that("a dot plot's keys and tooltips follow each dot's own row (VP-31)", {
+test_that("a dot plot's keys and tooltips follow each dot's own row", {
   # descending input: the stat sorts the dots ascending, reversing the rows
   d <- data.frame(v = c(5, 4, 3, 2, 1), id = c("a", "b", "c", "d", "e"))
   el <- keyed_elements(
@@ -556,7 +556,7 @@ test_that("a dot plot's keys and tooltips follow each dot's own row (VP-31)", {
   expect_identical(tooltips(el), paste("row", el$key))
 })
 
-test_that("an outlier callout keys only its surviving rows (VP-31)", {
+test_that("an outlier callout keys only its surviving rows", {
   d <- data.frame(x = 1:12, y = c(1:10, 100, -100), id = letters[1:12])
   L <- vellumplot:::.apply_stat(vellumplot:::.resolve_layer(
     (vplot(d) |>
@@ -567,7 +567,7 @@ test_that("an outlier callout keys only its surviving rows (VP-31)", {
   expect_identical(L$meta$tooltip, c("k", "l"))
 })
 
-test_that("bin2d/hex cells never carry per-row keys (VP-31)", {
+test_that("bin2d/hex cells never carry per-row keys", {
   # one point per bin: as many cells as rows, which used to slip past the length
   # guard and key each cell with an unrelated row
   d <- data.frame(
@@ -596,7 +596,7 @@ test_that("bin2d/hex cells never carry per-row keys (VP-31)", {
   expect_true(all(tooltips(el) == "a bin"))
 })
 
-test_that("a summarising stat keeps values constant within each group (VP-31)", {
+test_that("a summarising stat keeps values constant within each group", {
   set.seed(31)
   d <- data.frame(
     v = c(stats::rnorm(30), stats::rnorm(30, 3)),
@@ -620,7 +620,7 @@ test_that("a summarising stat keeps values constant within each group (VP-31)", 
   expect_identical(L2$meta$data_id, as.character(L2$values$fill))
 })
 
-# VP-32 ---------------------------------------------------------------------
+# --- dot-plot and count provenance -----------------------------------------
 
 set.seed(32)
 dots <- data.frame(
@@ -629,7 +629,7 @@ dots <- data.frame(
   f = rep(c("A", "B"), each = 20)
 )
 
-test_that("dot-plot provenance names each element's own source rows (VP-32)", {
+test_that("dot-plot provenance names each element's own source rows", {
   prov <- plot_provenance(vplot(dots) |> mark_dotplot(x = v, fill = g))
   expect_length(prov, 2L) # one point grob per fill level
   for (e in prov) {
@@ -639,7 +639,7 @@ test_that("dot-plot provenance names each element's own source rows (VP-32)", {
   expect_setequal(unlist(lapply(prov, `[[`, "rows")), seq_len(nrow(dots)))
 })
 
-test_that("faceted dot-plot provenance maps to the plot data's rows (VP-32)", {
+test_that("faceted dot-plot provenance maps to the plot data's rows", {
   prov <- plot_provenance(
     vplot(dots) |> mark_dotplot(x = v, fill = g) |> facet_wrap(~f)
   )
@@ -652,7 +652,7 @@ test_that("faceted dot-plot provenance maps to the plot data's rows (VP-32)", {
   expect_setequal(unlist(lapply(prov, `[[`, "rows")), seq_len(nrow(dots)))
 })
 
-test_that("layer-data dot-plot provenance keys the layer's own rows (VP-32)", {
+test_that("layer-data dot-plot provenance keys the layer's own rows", {
   prov <- plot_provenance(
     vplot(data.frame(a = 1, b = 1)) |>
       mark_point(x = a, y = b) |>
@@ -665,7 +665,7 @@ test_that("layer-data dot-plot provenance keys the layer's own rows (VP-32)", {
   }
 })
 
-test_that("a count bubble names every coincident row it merges (VP-32)", {
+test_that("a count bubble names every coincident row it merges", {
   d <- data.frame(
     x = c(1, 1, 2, 1),
     y = c(1, 1, 2, 1),

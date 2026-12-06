@@ -1,4 +1,4 @@
-# Phase 3: plot_data_uri() + adaptive knit_print.
+# plot_data_uri() + adaptive knit_print.
 
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
 
@@ -24,7 +24,7 @@ test_that("adaptive knit_print falls back to the device render otherwise", {
   expect_no_error(vellumplot:::.knit_print_plot(p))
 })
 
-# VP-165: knit `x` to HTML with the chunk options in `...`, under the
+# Knit `x` to HTML with the chunk options in `...`, under the
 # document defaults `doc` (`knitr::opts_chunk`). As knitr does, a `fig.asp`
 # (the chunk's, else the document's) sets the chunk's `fig.height`.
 knit_html <- function(x, ..., doc = list()) {
@@ -48,7 +48,7 @@ knit_html <- function(x, ..., doc = list()) {
 }
 svg_root <- function(svg) regmatches(svg, regexpr("<svg[^>]*>", svg))
 
-test_that("a plot without its own size takes the chunk's fig-width / fig-height (VP-165)", {
+test_that("a plot without its own size takes the chunk's fig-width / fig-height", {
   skip_if_not_installed("knitr")
   # no fig size in the chunk: it fills the column, as before
   root <- svg_root(knit_html(p))
@@ -79,7 +79,7 @@ test_that("a plot without its own size takes the chunk's fig-width / fig-height 
   expect_no_match(root, "max-width")
 })
 
-test_that("fig.asp sets the height from the width (VP-165)", {
+test_that("fig.asp sets the height from the width", {
   skip_if_not_installed("knitr")
   # a document-wide fig.asp leaves unsized plots alone
   root <- svg_root(knit_html(p, doc = list(fig.asp = 0.618)))
@@ -93,7 +93,7 @@ test_that("fig.asp sets the height from the width (VP-165)", {
   expect_match(root, 'viewBox="0 0 576 288"', fixed = TRUE)
   expect_no_match(root, "style=")
   # chunk fig.asp with fig.width
-  # (an inch tall, the plot drops its x-axis title and warns, VP-197)
+  # (an inch tall, the plot drops its x-axis title and warns)
   root <- suppressWarnings(svg_root(knit_html(
     p,
     fig.width = 4,
@@ -103,14 +103,14 @@ test_that("fig.asp sets the height from the width (VP-165)", {
   expect_match(root, 'style="max-width:384px"', fixed = TRUE)
 })
 
-test_that("the width cap is in CSS pixels at any dpi (VP-165)", {
+test_that("the width cap is in CSS pixels at any dpi", {
   skip_if_not_installed("knitr")
   hi <- vplot(mtcars, dpi = 300) |> mark_point(x = wt, y = mpg)
   root <- svg_root(knit_html(hi, fig.width = 4))
   expect_match(root, 'style="max-width:384px"', fixed = TRUE)
 })
 
-test_that("out.width becomes the figure's CSS width (VP-165)", {
+test_that("out.width becomes the figure's CSS width", {
   skip_if_not_installed("knitr")
   root <- svg_root(knit_html(p, out.width = "50%"))
   expect_match(root, 'style="width:50%"', fixed = TRUE)
@@ -125,7 +125,7 @@ test_that("out.width becomes the figure's CSS width (VP-165)", {
   expect_no_match(root, "style=")
 })
 
-test_that("a plot with its own size ignores the chunk's fig size (VP-165)", {
+test_that("a plot with its own size ignores the chunk's fig size", {
   skip_if_not_installed("knitr")
   sized <- vplot(mtcars, width = 5, height = 2) |> mark_point(x = wt, y = mpg)
   root <- svg_root(knit_html(sized, fig.width = 3, fig.height = 3))

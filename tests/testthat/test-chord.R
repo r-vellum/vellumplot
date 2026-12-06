@@ -128,7 +128,7 @@ test_that("a square matrix unrolls to from/to/value flows (diagonal = self)", {
 # ---- labels ----------------------------------------------------------------
 
 test_that("sector labels are anchored outward (justified, not centred on the ring)", {
-  # regression: centred labels overlapped the sector band; they must be
+  # centred labels would overlap the sector band; they must be
   # start-/end-anchored so they sit outside the ring.
   svg <- vellum::scene_svg(vellum::as_vellum_scene(vchord(
     flows,
@@ -206,7 +206,7 @@ chord_ring <- function(p) {
   out
 }
 
-test_that("chord labels fit the real panel: margin, titles, composition (VP-155)", {
+test_that("chord labels fit the real panel: margin, titles, composition", {
   flows <- data.frame(
     from = c("Northern Territories", "Basin and Range", "East"),
     to = c("Basin and Range", "Northern Territories", "Northern Territories"),
@@ -231,7 +231,7 @@ test_that("chord labels fit the real panel: margin, titles, composition (VP-155)
   )
 })
 
-test_that(".chord_fit() puts the longest label's end inside the panel (VP-155)", {
+test_that(".chord_fit() puts the longest label's end inside the panel", {
   labs <- c("Borussia Moenchengladbach", "X")
   ext <- vellumplot:::.chord_extent(labs, TRUE)
   ch <- list(ext = ext, sectors = data.frame(node = labs))
@@ -258,7 +258,7 @@ test_that(".chord_fit() puts the longest label's end inside the panel (VP-155)",
   }
 })
 
-test_that("a small chord panel shrinks the ring, then the label font (VP-155)", {
+test_that("a small chord panel shrinks the ring, then the label font", {
   labs <- c("Borussia Moenchengladbach", "X")
   ext <- vellumplot:::.chord_extent(labs, TRUE)
   ch <- list(ext = ext, sectors = data.frame(node = labs))
@@ -292,7 +292,7 @@ test_that("a small chord panel shrinks the ring, then the label font (VP-155)", 
   expect_gt(fit$k, 0)
 })
 
-test_that("chord labels fit three stacked cells (VP-155)", {
+test_that("chord labels fit three stacked cells", {
   flows <- data.frame(
     from = c("Northern Territories", "Basin and Range", "Coastal Plain Region"),
     to = c("Basin and Range", "Coastal Plain Region", "Northern Territories"),
@@ -305,13 +305,12 @@ test_that("chord labels fit three stacked cells (VP-155)", {
   expect_gt(small, 0)
 })
 
-# Regression guards for REVIEW3 5J performance rewrites that are NOT covered by
-# the scene_model baseline (chord / graph traversal), confirming behaviour is
-# preserved by the O(n^2) -> O(n) changes.
+# Guards for the O(n) chord / graph traversal that the scene_model baseline
+# does not cover: it must behave as the O(n^2) version did.
 
 test_that("chord per-node totals (tapply) match the per-node sum, incl. sink nodes", {
   # "c" appears only as a target -> its out-total must be 0 (tapply gives NA
-  # for an absent group; the fix restores the 0 that sum(numeric(0)) gave).
+  # for an absent group; it must be the 0 that sum(numeric(0)) gives).
   lay <- vellumplot:::.chord_layout(
     from = c("a", "b", "a"),
     to = c("b", "c", "c"),
@@ -323,11 +322,9 @@ test_that("chord per-node totals (tapply) match the per-node sum, incl. sink nod
   expect_true(all(is.finite(c(lay$sectors$theta0, lay$sectors$theta1))))
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
+# NA endpoint and robustness guards.
 
-
-test_that("C6: vchord drops NA endpoints with a warning instead of breaking", {
+test_that("vchord drops NA endpoints with a warning instead of breaking", {
   expect_warning(
     layout <- vellumplot:::.chord_layout(
       from = c("a", "b", NA),

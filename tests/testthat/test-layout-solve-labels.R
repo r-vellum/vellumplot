@@ -1,7 +1,6 @@
-# Layout items the post-refactor probe found (VP-281 to VP-288): rotated x
-# labels, wrapping composition bands, wrapped collected legends, side
-# legends clear of the title bands, equal independent cells, long y titles,
-# collapsed aspect-locked panels and polar angle labels.
+# Rotated x labels, wrapping composition bands, wrapped collected legends,
+# side legends clear of the title bands, equal independent cells, long y
+# titles, collapsed aspect-locked panels and polar angle labels.
 
 lb_warnings <- function(expr) {
   msg <- character()
@@ -47,7 +46,7 @@ lb_cars <- function() {
     mark_point(x = wt, y = mpg, color = cyl_f)
 }
 
-test_that("a rotated box's reach above and below its anchor (VP-281)", {
+test_that("a rotated box's reach above and below its anchor", {
   b <- c(w = 40, h = 4)
   # 90 degrees, end at the anchor, top at the anchor: hangs below it
   d <- .rot_label_drop(b, 90, c("right", "top"))
@@ -64,7 +63,7 @@ test_that("a rotated box's reach above and below its anchor (VP-281)", {
   expect_equal(d[["top"]], 0)
 })
 
-test_that("long rotated x labels hang from the ticks, clear of the x title (VP-281)", {
+test_that("long rotated x labels hang from the ticks, clear of the x title", {
   for (el in list(
     element_text(angle = 90, hjust = 1),
     element_text(angle = 45, hjust = 1),
@@ -93,7 +92,7 @@ test_that("long rotated x labels hang from the ticks, clear of the x title (VP-2
   )
 })
 
-test_that("rotated secondary x labels sit on the panel (VP-281)", {
+test_that("rotated secondary x labels sit on the panel", {
   p <- lb_bars() |>
     theme(axis.text.x = element_text(angle = 90, hjust = 0)) |>
     mark_point(x = k, y = v)
@@ -113,7 +112,7 @@ test_that("rotated secondary x labels sit on the panel (VP-281)", {
   expect_gte(min(above$y0), -0.5)
 })
 
-test_that("composition figure bands and cell titles wrap to their width (VP-282)", {
+test_that("composition figure bands and cell titles wrap to their width", {
   lt <- "A very long figure title that cannot fit on one line of this narrow figure"
   pq <- vplot(mtcars) |> mark_point(x = hp, y = qsec)
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -146,7 +145,7 @@ test_that("composition figure bands and cell titles wrap to their width (VP-282)
   expect_lt(bw, inner * 4.5 / 3 / 2 + 10)
 })
 
-test_that("leaving out a long y title keeps the secondary axis's title (VP-286)", {
+test_that("leaving out a long y title keeps the secondary axis's title", {
   p <- vplot(mtcars, width = 4, height = 1.8) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "SECNAME")) |>
@@ -166,7 +165,7 @@ test_that("leaving out a long y title keeps the secondary axis's title (VP-286)"
   expect_false(any(grepl("Fuel economy", tx)))
 })
 
-test_that("a y title longer than the panels wraps or is left out (VP-286)", {
+test_that("a y title longer than the panels wraps or is left out", {
   # two lines fit: it wraps to the panel height
   p <- lb_cars() |> labs(y = "miles per gallon of fuel")
   p@width <- 4
@@ -210,7 +209,7 @@ test_that("a y title longer than the panels wraps or is left out (VP-286)", {
   expect_true(is.na(lb_plan(ok)$lay$ytitle_wrap_mm))
 })
 
-test_that("an aspect-locked panel that would collapse frees rows or warns (VP-287)", {
+test_that("an aspect-locked panel that would collapse frees rows or warns", {
   # the extent of an aspect-locked panel follows the binding direction
   tk <- data.frame(
     id = c("axis", "panel-col", "title", "panel-row"),
@@ -241,7 +240,7 @@ test_that("an aspect-locked panel that would collapse frees rows or warns (VP-28
   expect_length(lb_warnings(lb_plan(q))$warnings, 0L)
 })
 
-test_that("polar angle labels get room on a small panel, or go (VP-288)", {
+test_that("polar angle labels get room on a small panel, or go", {
   co <- CoordSpec(kind = "polar", theta = "x")
   b <- .build_panels(vplot(mtcars) |> mark_point(x = hp, y = qsec))
   rt <- .resolve_theme(.theme_default())
@@ -279,8 +278,7 @@ test_that("polar angle labels get room on a small panel, or go (VP-288)", {
   expect_match(w, "left out the angle (and radius )?labels", all = FALSE)
 })
 
-# Layout follow-ups of the post-refactor probe (sprint 125): a lone legend
-# guide that wraps its keys, justified legend rows, a collected legend in an
+# A lone legend guide that wraps its keys, justified legend rows, a collected legend in an
 # aligned composition's drop order, rich / CJK / over-long titles, secondary
 # y titles, x titles in narrow boxes, rotated y labels, moved facet_wrap
 # axes, tick thinning at every width, secondary labels given back alone,
@@ -331,7 +329,7 @@ lf_off_page <- function(s, w, h) {
 
 # --- text wrapping ------------------------------------------------------------
 
-test_that("md() titles, spaceless CJK and over-long words wrap (VP-342)", {
+test_that("md() titles, spaceless CJK and over-long words wrap", {
   p <- vplot(mtcars, width = 3, height = 3) |> mark_point(x = wt, y = mpg)
   titles <- list(
     vellum::md("a **rich** title that is *long enough* to wrap twice or more"),
@@ -375,7 +373,7 @@ test_that("md() titles, spaceless CJK and over-long words wrap (VP-342)", {
   )
 })
 
-test_that("a long secondary y title wraps or is left out like the primary (VP-340)", {
+test_that("a long secondary y title wraps or is left out like the primary", {
   p <- vplot(mtcars, width = 4, height = 2.4) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(
@@ -404,7 +402,7 @@ test_that("a long secondary y title wraps or is left out like the primary (VP-34
   ))
 })
 
-test_that("an x title wider than a narrow inset wraps or goes (VP-277)", {
+test_that("an x title wider than a narrow inset wraps or goes", {
   base <- vplot(mtcars, width = 5, height = 4) |> mark_point(x = wt, y = mpg)
   qi <- function(title) {
     vplot(mtcars) |> mark_point(x = hp, y = qsec) |> labs(x = title)
@@ -465,7 +463,7 @@ test_that("an x title wider than a narrow inset wraps or goes (VP-277)", {
 
 # --- axes and facets ----------------------------------------------------------
 
-test_that("rotated y tick labels hang from the ticks (VP-338)", {
+test_that("rotated y tick labels hang from the ticks", {
   b <- c(w = 40, h = 4)
   r <- .rot_label_reach(b, 0, c("right", "centre"))
   expect_equal(r[["right"]], 0)
@@ -495,7 +493,7 @@ test_that("rotated y tick labels hang from the ticks (VP-338)", {
   }
 })
 
-test_that("a facet_wrap row's secondary y axis sits beside its last panel (VP-276)", {
+test_that("a facet_wrap row's secondary y axis sits beside its last panel", {
   p <- vplot(mtcars, width = 5, height = 4) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = dup_axis()) |>
@@ -513,7 +511,7 @@ test_that("a facet_wrap row's secondary y axis sits beside its last panel (VP-27
   expect_gte(sec$x0, p21$px1)
 })
 
-test_that("an aligned cell's moved facet_wrap axis takes the merged row's height (VP-271)", {
+test_that("an aligned cell's moved facet_wrap axis takes the merged row's height", {
   # (the cell's own x label row is 5 mm; the merged grid's, 12 mm)
   lay <- list(
     xlabels_row = 3L,
@@ -541,7 +539,7 @@ test_that("an aligned cell's moved facet_wrap axis takes the merged row's height
   expect_true("cell-1-panel-2-1" %in% lf_panels(s)$name)
 })
 
-test_that("tick labels that collide thin at every width (VP-273)", {
+test_that("tick labels that collide thin at every width", {
   # a y axis whose labels need about twice the panel's height: before,
   # labels needing less than four times the panel overprinted
   sc <- list(
@@ -575,7 +573,7 @@ test_that("tick labels that collide thin at every width (VP-273)", {
   }
 })
 
-test_that("a secondary axis whose labels thin away keeps its title (VP-280)", {
+test_that("a secondary axis whose labels thin away keeps its title", {
   lab <- function(b) paste0("label_without_spaces_", b)
   p <- vplot(mtcars, width = 1.3, height = 3) |>
     mark_point(x = wt, y = mpg) |>
@@ -596,7 +594,7 @@ test_that("a secondary axis whose labels thin away keeps its title (VP-280)", {
 
 # --- polar --------------------------------------------------------------------
 
-test_that("a small polar inset warns and leaves out its labels (VP-341)", {
+test_that("a small polar inset warns and leaves out its labels", {
   base <- vplot(mtcars, width = 5, height = 4) |> mark_point(x = wt, y = mpg)
   p <- inset(
     base,
@@ -623,7 +621,7 @@ test_that("a small polar inset warns and leaves out its labels (VP-341)", {
   expect_match(w, "almost no room", all = FALSE)
 })
 
-test_that("polar radius labels thin on a small panel (VP-344)", {
+test_that("polar radius labels thin on a small panel", {
   p <- vplot(mtcars, width = 1.4, height = 1.4) |>
     mark_point(x = wt, y = mpg) |>
     coord_polar()
@@ -642,7 +640,7 @@ test_that("polar radius labels thin on a small panel (VP-344)", {
   expect_true(all(c("15", "20", "25", "30") %in% tx$label))
 })
 
-test_that("polar angle labels pull in only when they would leave the plot (VP-345)", {
+test_that("polar angle labels pull in only when they would leave the plot", {
   tsc <- list(breaks = c(2, 3, 4, 5), labels = c("2", "3", "4", "5"))
   el <- .resolve_theme(.theme_default())[["axis.text.x"]]
   # (the labels on the spokes up, right, down and left)
@@ -678,7 +676,7 @@ test_that("polar angle labels pull in only when they would leave the plot (VP-34
   expect_equal(ctx$rmax, 0.8)
 })
 
-# Layout follow-ups III (sprint 140): tall wrapped x titles, axis titles
+# Tall wrapped x titles, axis titles
 # wrapped in aligned compositions, secondary-axis ticks, the overrun warning
 # of aspect-locked cells, nested legends in the band drops, legends that pack
 # or go, an independent composition's figure legend, and side legends
@@ -720,7 +718,7 @@ l3_mm <- function(px) px / 96 * 25.4
 
 # --- x titles -----------------------------------------------------------------
 
-test_that("a wrapped x title taller than the panels goes, with a warning (VP-365)", {
+test_that("a wrapped x title taller than the panels goes, with a warning", {
   long <- paste(
     rep(
       paste(
@@ -740,7 +738,7 @@ test_that("a wrapped x title taller than the panels goes, with a warning (VP-365
   # the panel keeps its height (it shrank to a fifth of it before)
   pn <- l3_panel(s, "panel-1-1")
   expect_gt(l3_mm(pn$py1 - pn$py0), 40)
-  # a title a few lines long still wraps under the panel (VP-277)
+  # a title a few lines long still wraps under the panel
   short <- paste(
     "Gross horsepower of the engine measured at the flywheel under",
     "standard test conditions in the lab, in units of hp"
@@ -751,7 +749,7 @@ test_that("a wrapped x title taller than the panels goes, with a warning (VP-365
   expect_match(t$label[grepl("^Gross", t$label)], "\n")
 })
 
-test_that("an aligned composition cell wraps its x title (VP-366)", {
+test_that("an aligned composition cell wraps its x title", {
   para <- paste(
     "Gross horsepower of the engine measured at the flywheel under",
     "standard test conditions in the lab in units of hp"
@@ -783,7 +781,7 @@ test_that("an aligned composition cell wraps its x title (VP-366)", {
 
 # --- secondary axes -----------------------------------------------------------
 
-test_that("an aligned composition cell wraps its secondary y title (VP-359)", {
+test_that("an aligned composition cell wraps its secondary y title", {
   para <- paste(
     "Miles per gallon measured on the highway in the standard driving",
     "cycle of the agency"
@@ -802,7 +800,7 @@ test_that("an aligned composition cell wraps its secondary y title (VP-359)", {
   expect_match(t$label, "\n")
 })
 
-test_that("secondary axes draw tick marks like the primary ones (VP-362, VP-308)", {
+test_that("secondary axes draw tick marks like the primary ones", {
   p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
   # the tick segments of the panel, by the edge they start on, each as its
   # signed length into the panel (px)
@@ -859,9 +857,9 @@ test_that("secondary axes draw tick marks like the primary ones (VP-362, VP-308)
   expect_length(c(t2$top, t2$right), 0L)
 })
 
-# --- review findings ----------------------------------------------------------
+# --- y title wrapping in an aligned cell -------------------------------------
 
-test_that("an aligned cell wraps its y title after its x title (VP-366 review)", {
+test_that("an aligned cell wraps its y title after its x title", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   xt <- paste(
     "Gross horsepower of the engine measured at the flywheel under",

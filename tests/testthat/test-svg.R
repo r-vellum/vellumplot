@@ -71,7 +71,7 @@ test_that("a sparkline has a transparent background (no white fill)", {
   expect_false(grepl("fill=\"#ffffff\"", s, fixed = TRUE))
 })
 
-test_that("an ordinary plot keeps its white background (no regression)", {
+test_that("an ordinary plot keeps its white background", {
   s <- plot_svg(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   expect_true(grepl("fill=\"#ffffff\"", s, fixed = TRUE))
 })
@@ -98,7 +98,7 @@ test_that("recolor accepts a hex source and requires names", {
   )
 })
 
-# Phase 3: plot_data_uri() + adaptive knit_print.
+# plot_data_uri() + adaptive knit_print.
 
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
 

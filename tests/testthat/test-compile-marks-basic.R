@@ -2,7 +2,7 @@
 # as a line does, rather than dipping to the baseline (stacked) or joining
 # across it with a malformed polygon (identity, ribbon). Each series stays one
 # element: a polygon, or a path with one sub-path per run. The missing rows
-# count once in the "Removed n rows" warning (VP-162).
+# count once in the "Removed n rows" warning.
 
 # The provenance rows of each `mark` element (one per series).
 band_rows <- function(p, mark) {
@@ -197,9 +197,9 @@ test_that("an animated area keeps one element when a state has a gap", {
   expect_false(identical(px(0), px(1)))
 })
 
-# VP-169: a ribbon over `y` from `xmin` to `xmax` drew nothing; it is now a
-# horizontal band, with the same gaps at missing values.
-test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal (VP-169)", {
+# A ribbon over `y` from `xmin` to `xmax` is a horizontal band, with the same
+# gaps at missing values.
+test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal", {
   dh <- data.frame(y = 1:7, lo = 0, hi = c(1, 2, 3, NA, 3, 4, 2))
   p <- vplot(dh) |> mark_ribbon(y = y, xmin = lo, xmax = hi)
   expect_warning(
@@ -246,9 +246,9 @@ test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal (VP-169)", {
   expect_identical(band_rows(g, "ribbon"), list(1:4, 5:8))
 })
 
-# VP-170: a line, path or step with a missing value leaves a gap and now counts
+# A line, path or step with a missing value leaves a gap and counts
 # the row in the "Removed n rows" warning, as spec_diagnose() reports it.
-test_that("lines, paths and steps count their gap rows in the warning (VP-170)", {
+test_that("lines, paths and steps count their gap rows in the warning", {
   for (mk in list(mark_line, mark_path, mark_step)) {
     p <- vplot(d1) |> mk(x = x, y = y)
     rep <- spec_diagnose(p)$report
@@ -269,7 +269,7 @@ test_that("lines, paths and steps count their gap rows in the warning (VP-170)",
   ))
 })
 
-test_that("a ribbon checks its ranges and titles a horizontal x axis (VP-169)", {
+test_that("a ribbon checks its ranges and titles a horizontal x axis", {
   dv <- data.frame(y = 1:4, lo = c(0, 1, 0, 1), hi = c(2, 3, 3, 2))
   b <- vplot(dv)
   expect_error(
@@ -290,7 +290,7 @@ test_that("a ribbon checks its ranges and titles a horizontal x axis (VP-169)", 
   expect_match(plot_alt(h), "lo (horizontal axis)", fixed = TRUE)
 })
 
-test_that("mark_path()'s warning names mark_path() (VP-170 review)", {
+test_that("mark_path()'s warning names mark_path()", {
   expect_warning(
     vellum::as_vellum_scene(vplot(d1) |> mark_path(x = x, y = y)),
     "`mark_path()`",
@@ -375,7 +375,7 @@ test_that("discrete fills and constant fills are unaffected", {
   expect_no_error(compile(vplot(d) |> mark_area(x = x, y = y, alpha = 0.5)))
 })
 
-test_that("violins and ridgelines never split on a continuous fill (VP-34)", {
+test_that("violins and ridgelines never split on a continuous fill", {
   # Unlike areas before #204, the density marks draw one polygon per category
   # cell (`.by_category()`), whatever the fill does within it -- so a fill that
   # varies along the cell cannot shatter the shape into slivers.
@@ -390,7 +390,7 @@ test_that("violins and ridgelines never split on a continuous fill (VP-34)", {
     pr <- attr(compile(p), "vellumplot_provenance")
     Filter(function(e) identical(e$mark, mark), pr)
   }
-  # (the varying fill itself is dropped with a warning, VP-37)
+  # (the varying fill itself is dropped with a warning)
   expect_length(
     suppressWarnings(
       grobs(vplot(dd) |> mark_violin(x = g, y = y, fill = z), "violin")
@@ -405,7 +405,7 @@ test_that("violins and ridgelines never split on a continuous fill (VP-34)", {
   )
 })
 
-test_that("a fill varying within a violin or ridge is dropped, as ggplot2 does (VP-37)", {
+test_that("a fill varying within a violin or ridge is dropped, as ggplot2 does", {
   set.seed(1)
   dd <- data.frame(
     g = rep(c("a", "b"), each = 30),
@@ -441,7 +441,7 @@ test_that("a fill varying within a violin or ridge is dropped, as ggplot2 does (
   expect_equal(unique(r2$values$fill), c(1, 5))
 })
 
-# VP-66: mark_density() stays filled (ggplot2's geom_density() is unfilled), so
+# mark_density() stays filled (ggplot2's geom_density() is unfilled), so
 # its fill takes a default alpha of 0.8: one curve reads lighter, and
 # overlapping groups show through. A set or mapped alpha wins; the outline
 # stays opaque.
@@ -557,14 +557,14 @@ test_that("area forces the y axis through zero", {
   expect_lte(sc$y$domain[1], 0)
 })
 
-test_that(".clamp_baseline pins a non-finite baseline to the domain floor (H21)", {
+test_that(".clamp_baseline pins a non-finite baseline to the domain floor", {
   expect_equal(vellumplot:::.clamp_baseline(c(-Inf, 1, 2), c(0, 3)), c(0, 1, 2))
   expect_equal(vellumplot:::.clamp_baseline(c(NaN, 1), c(1, 5)), c(1, 1))
   # a reversed (decreasing) domain clamps to its numeric min, not domain[1]
   expect_equal(vellumplot:::.clamp_baseline(c(-Inf, 2), c(4, 1)), c(1, 2))
 })
 
-test_that("a log-y area draws finite geometry from the axis floor (H21)", {
+test_that("a log-y area draws finite geometry from the axis floor", {
   dp <- data.frame(x = 1:5, y = c(1, 10, 100, 1000, 10000))
   # the baseline 0 maps to -Inf on log10; without the clamp the polygon is degenerate
   expect_no_error(render_px(
@@ -642,9 +642,9 @@ test_that("area and ribbon share .emit_band and honour a per-group fill", {
   expect_gt(count_near(ar, c(0, 0, 1), 0.15), 50)
 })
 
-# VP-156: `mark_rule(x = 0)` kept `x` as a position nothing drew, so the rule
-# silently disappeared (and the axis was titled "0"). An `x` / `y` given to
-# `mark_rule()` now means `xintercept` / `yintercept`.
+# An `x` / `y` given to `mark_rule()` means `xintercept` / `yintercept`, so
+# `mark_rule(x = 0)` draws its rule instead of keeping `x` as a position
+# nothing draws (with the axis titled "0").
 
 base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 
@@ -685,7 +685,7 @@ test_that("x given alongside xintercept is dropped with a warning", {
   expect_length(p@layers[[1]]@encoding, 0L)
 })
 
-test_that("from_spec() and Vega-Lite rules read x as the intercept (VP-156)", {
+test_that("from_spec() and Vega-Lite rules read x as the intercept", {
   nrule <- function(p) {
     prov <- suppressWarnings(plot_provenance(p))
     length(Filter(function(e) e$mark == "rule" && e$kind == "mark", prov))
@@ -737,9 +737,9 @@ test_that("a rule with a second position is left alone", {
   expect_named(ri2$encoding, "x")
 })
 
-# VP-173: a plot of rules alone errored "No layer maps y"; the axis the rules
+# A plot of rules alone does not error "No layer maps y"; the axis the rules
 # span is drawn empty, as for a rug alone.
-test_that("rules alone draw over an empty cross axis (VP-173)", {
+test_that("rules alone draw over an empty cross axis", {
   d <- data.frame(v = c(1, 3, 4))
   p <- vplot(d) |> mark_rule(x = v)
   expect_no_error(sc <- vellum::as_vellum_scene(p))
@@ -762,7 +762,7 @@ test_that("rules alone draw over an empty cross axis (VP-173)", {
   expect_no_error(vellum::as_vellum_scene(
     vplot(df) |> mark_rule(x = v) |> facet_wrap(~f, scales = "free")
   ))
-  # Another layer with no y still asks for one (VP-173 review).
+  # Another layer with no y still asks for one.
   expect_error(
     vellum::as_vellum_scene(
       vplot(df) |> mark_rule(x = v) |> mark_point(x = v)
@@ -785,9 +785,9 @@ test_that("rules alone draw over an empty cross axis (VP-173)", {
   )
 })
 
-# VP-121: mark_rule() under coord_polar() / coord_radial() used to emit
-# cartesian segments in data units, which fell outside the [-1, 1] polar panel
-# and were clipped away, so the layer drew nothing.
+# mark_rule() under coord_polar() / coord_radial() draws in the polar panel,
+# not as cartesian segments in data units, which fall outside the [-1, 1]
+# polar panel and are clipped away.
 
 polar_rule_base <- function() {
   d <- data.frame(m = 1:12, v = c(3, 4, 6, 8, 9, 11, 12, 11, 9, 7, 5, 3))
@@ -987,7 +987,7 @@ test_that("every touched stroked mark renders with a linetype set (#30)", {
   ))
 })
 
-test_that("a mapped colour / alpha styles each rule, not just the first (VP-19)", {
+test_that("a mapped colour / alpha styles each rule, not just the first", {
   r <- data.frame(yi = c(1, 2, 3), xi = c(1, 2, 3), g = c("a", "b", "a"))
   rule_grobs <- function(p) {
     pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
@@ -1339,11 +1339,11 @@ test_that("guides()/lims() on `linewidth` address the line-width scale", {
 })
 
 # Bars on a continuous x axis train the scale on their edges, not only their
-# centres, so the end bars are not clipped (VP-90), as in ggplot2.
+# centres, so the end bars are not clipped, as in ggplot2.
 
 .xdomain <- function(p) vellumplot:::.build_panels(p)$scales$x$domain
 
-test_that("bar edges widen a continuous x domain like ggplot2 (VP-90)", {
+test_that("bar edges widen a continuous x domain like ggplot2", {
   d <- data.frame(x = 1:4, y = c(3, 5, 2, 4))
   # edges 0.55..4.45, plus ggplot2's default 5% expansion of 3.9
   expect_equal(.xdomain(vplot(d) |> mark_bar(x = x, y = y)), c(0.355, 4.645))
@@ -1397,7 +1397,7 @@ test_that("explicit limits, discrete axes and other marks are unchanged", {
   r[order(r$x), ]
 }
 
-test_that("mark_bar(width =) sizes the bars in data units, like ggplot2 (VP-98)", {
+test_that("mark_bar(width =) sizes the bars in data units, like ggplot2", {
   d <- data.frame(x = c(10, 20, 40), y = c(3, 5, 2))
   p <- vplot(d) |> mark_bar(x = x, y = y, width = 4)
   # ggplot2: geom_col(width = 4) spans 8..42, then the 5% expansion of 34
@@ -1414,7 +1414,7 @@ test_that("mark_bar(width =) sizes the bars in data units, like ggplot2 (VP-98)"
   expect_equal(rc$w / diff(rc$x), c(0.5, 0.5))
 })
 
-test_that("a dodged bar width trains the extent ggplot2 draws (VP-98)", {
+test_that("a dodged bar width trains the extent ggplot2 draws", {
   dd <- data.frame(
     x = c(1, 2, 4, 1, 2),
     y = 1:5,
@@ -1439,17 +1439,17 @@ test_that("a dodged bar width trains the extent ggplot2 draws (VP-98)", {
   expect_equal(.xdomain(p2), c(0.7, 4.2) + c(-1, 1) * 0.05 * 3.5)
 })
 
-test_that("a date bar width is in days (VP-98)", {
+test_that("a date bar width is in days", {
   dt <- data.frame(t = as.Date("2024-01-01") + c(0, 30, 60), y = 1:3)
   dom <- .xdomain(vplot(dt) |> mark_bar(x = t, y = y, width = 10))
   t0 <- as.numeric(as.Date("2024-01-01"))
   expect_equal(dom, t0 + c(-5, 65) + c(-1, 1) * 0.05 * 70)
 })
 
-test_that("mark_bar() with a discrete y draws horizontal bars (VP-201, VP-207)", {
+test_that("mark_bar() with a discrete y draws horizontal bars", {
   scene <- function(p) vellum::as_vellum_scene(p)
   # a horizontal count (no x) failed deep in the stacking; a numeric or date x
-  # drew zero-height bars. Both now draw horizontal bars (test-bar-horizontal.R)
+  # drew zero-height bars. Both now draw horizontal bars (test-compile-stat-orientation.R)
   expect_no_error(scene(vplot(mtcars) |> mark_bar(y = factor(cyl))))
   expect_no_error(scene(vplot(mtcars) |> mark_bar(y = factor(cyl), x = mpg)))
   expect_no_error(
@@ -1463,7 +1463,7 @@ test_that("mark_bar() with a discrete y draws horizontal bars (VP-201, VP-207)",
   )
 })
 
-# G2 (finish): mark_bar() + discrete position scale, size scale + size legend,
+# mark_bar() + discrete position scale, size scale + size legend,
 # and stacked legends.
 
 bar_df <- data.frame(
@@ -1479,10 +1479,6 @@ test_that("a bar chart renders with bars on a zero baseline", {
   expect_gt(count_near(img, fill, tol = 0.05), 0.03 * prod(dim(img)[1:2]))
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
-
 test_that("a sqrt-scaled area renders", {
   d <- data.frame(x = 1:5, y = c(1, 4, 9, 16, 25))
   p <- vplot(d) |> mark_area(x = x, y = y) |> scale_y_continuous(trans = "sqrt")
@@ -1490,11 +1486,8 @@ test_that("a sqrt-scaled area renders", {
   expect_no_error(render_plot(p, f))
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
 compile <- function(p) vellumplot:::.compile_plot(p)
 
-# CM6 -----------------------------------------------------------------------
 test_that("a pie (theta = value) renders with a constant/short x", {
   d <- data.frame(cat = c("a", "b", "c"), val = c(3, 5, 2))
   expect_no_error(compile(vplot(d) |> mark_pie(value = val, fill = cat)))

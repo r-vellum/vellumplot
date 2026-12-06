@@ -70,7 +70,7 @@ test_that("a pattern fill embeds a real tiling pattern in PDF", {
   expect_gt(length(grepRaw("/Pattern", raw, fixed = TRUE)), 0L)
 })
 
-test_that("gradient fills still work (no paint-path regression)", {
+test_that("gradient fills render alongside pattern fills", {
   p <- vplot(data.frame(x = 1:10, y = cumsum(runif(10)))) |>
     mark_area(
       x = x,
@@ -147,7 +147,6 @@ test_that("a mapped pattern renders (bar + boxplot) with a legend", {
 # The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
 # tagged-PDF furniture roles, and font pinning in the reproducibility manifest.
 
-
 # ---- pattern_hatch() --------------------------------------------------------
 
 test_that("pattern_hatch() is a vellum_hatch usable as a fill", {
@@ -159,7 +158,7 @@ test_that("pattern_hatch() is a vellum_hatch usable as a fill", {
   expect_gt(file.info(f)$size, 0)
 })
 
-test_that("pattern_hatch() is a constant fill, inline or held in a variable (VP-331)", {
+test_that("pattern_hatch() is a constant fill, inline or held in a variable", {
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
   inline <- vplot(d) |> mark_bar(x = g, y = n, fill = pattern_hatch(angle = 30))
   h <- pattern_hatch(angle = 30)
@@ -191,9 +190,6 @@ test_that("pattern_hatch() works as a scale_pattern value (redundant encoding)",
   expect_no_error(render_plot(p, f))
   expect_gt(file.info(f)$size, 0)
 })
-
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
 
 test_that("pattern constructors reject non-positive dimensions", {
   expect_error(pattern_stripe(spacing = 0), "positive number")

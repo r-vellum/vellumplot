@@ -1,4 +1,4 @@
-# VP-73: mark_edge_bundle()'s legend key is a line, at the bundle's opacity.
+# mark_edge_bundle()'s legend key is a line, at the bundle's opacity.
 
 test_that("an edge bundle's colour key is a line at its default alpha", {
   skip_if_not_installed("igraph")
@@ -20,7 +20,7 @@ test_that("an edge bundle's colour key is a line at its default alpha", {
   expect_identical(key(p3), list(glyph = "line", alpha = NULL))
 })
 
-# VP-71: an interactive mark_flow_map() keys its branches, so flows get hover,
+# An interactive mark_flow_map() keys its branches, so flows get hover,
 # tooltips and selection. A branch reaching a vertex the root has an edge to
 # keys by that edge ("<edge key>\u241eflow", apart from the edge's own
 # mark_edges() key), carries the edge's endpoints (node keys) and the edge key
@@ -139,7 +139,7 @@ test_that("a composition prefixes every flow key", {
   expect_false(anyDuplicated(el$key) > 0)
   fl <- el[el$mark == "line", ]
   pts <- el[el$mark == "point", ]
-  # aspect-locked graph cells take the cell-by-cell layout (VP-154)
+  # aspect-locked graph cells take the cell-by-cell layout
   expect_true(all(startsWith(fl$key, "cell-")))
   ends <- c(vp71_meta(fl, "source"), vp71_meta(fl, "target"))
   ends <- ends[!is.na(ends)]
@@ -156,7 +156,7 @@ test_that("a static flow map stays unkeyed", {
   expect_true(all(is.na(el$key)))
 })
 
-test_that("a trunk's tooltip names the destinations it carries (VP-74)", {
+test_that("a trunk's tooltip names the destinations it carries", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
   el <- vp71_elements(vp71_plot())
@@ -203,7 +203,7 @@ test_that("flow destinations follow the branch links, truncated past three", {
   expect_identical(lab(character()), "…")
 })
 
-test_that("an interactive flow map's static SVG is well-formed XML (VP-181)", {
+test_that("an interactive flow map's static SVG is well-formed XML", {
   skip_if_not_installed("igraph")
   skip_if_not_installed("edgebundle")
   # Graph keys used to carry U+0001, which XML does not allow, so the SVG of
@@ -229,7 +229,7 @@ test_that("an interactive flow map's static SVG is well-formed XML (VP-181)", {
   }
 })
 
-# VP-130: edges stop at the rim of a node pie, as they do at a node marker, so
+# Edges stop at the rim of a node pie, as they do at a node marker, so
 # an arrowhead into a pie is not hidden under it.
 
 edge_caps <- function(p) {
@@ -276,7 +276,7 @@ test_that(".graph_caps takes the larger of a node marker and a pie", {
   expect_equal(caps$end_cap, 2)
 })
 
-test_that("edges into node pies stop at the pie rim (VP-130)", {
+test_that("edges into node pies stop at the pie rim", {
   skip_if_not_installed("igraph")
   p <- vgraph(pie_graph()) |>
     mark_edges(arrow = TRUE) |>
@@ -287,7 +287,7 @@ test_that("edges into node pies stop at the pie rim (VP-130)", {
   expect_true(all(abs(caps - 5.4) < 1e-6))
 })
 
-test_that("a pie over a smaller node marker caps at the pie (VP-130)", {
+test_that("a pie over a smaller node marker caps at the pie", {
   skip_if_not_installed("igraph")
   p <- vgraph(pie_graph()) |>
     mark_edges() |>

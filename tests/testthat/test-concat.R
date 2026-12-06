@@ -85,7 +85,7 @@ test_that("auto-tag formatting covers the styles", {
   expect_equal(fmt(2, "A", prefix = "(", suffix = ")"), c("(A)", "(B)"))
 })
 
-test_that("alphabetic auto-tags continue past 26 sub-plots (H28)", {
+test_that("alphabetic auto-tags continue past 26 sub-plots", {
   fmt <- function(n, lvl) vellumplot:::.format_tags(n, list(levels = lvl))
   up <- fmt(28, "A")
   expect_identical(up[26:28], c("Z", "AA", "AB")) # no NA past 26
@@ -142,7 +142,7 @@ test_that("plot_spacer and inset build the right objects", {
   expect_error(inset(a, b), NA) # default inset position is fine
 })
 
-test_that("theme() sets a composition's figure-level theme (H57)", {
+test_that("theme() sets a composition's figure-level theme", {
   a <- p_xy(wt, mpg)
   b <- p_xy(hp, mpg)
   base <- hconcat(a, b) |> compose_annotation(title = "Fig")
@@ -184,9 +184,9 @@ test_that("non-plot inputs are rejected with a clear error", {
 })
 
 test_that("an aligned composition keeps the plot margin around its grid", {
-  # VP-50: the first row's panels touched the top edge (py0 = 0) and the last
-  # column's the right edge; the theme's plot.margin now frames the figure as
-  # it frames a single plot.
+  # The first row's panels must not touch the top edge (py0 = 0) nor the last
+  # column's the right edge: the theme's plot.margin frames the figure as it
+  # frames a single plot.
   panels <- function(x) {
     p <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
     p[grepl("panel-", p$name), , drop = FALSE]
@@ -205,7 +205,7 @@ test_that("an aligned composition keeps the plot margin around its grid", {
   }
 })
 
-test_that("a panel's meta says which gridlines it draws (VW-66)", {
+test_that("a panel's meta says which gridlines it draws", {
   grid_meta <- function(x) {
     m <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
     m$meta[grepl("panel-1-1$", m$name)]
@@ -231,7 +231,7 @@ test_that("a panel's meta says which gridlines it draws (VW-66)", {
   expect_true(s$y$grid$minor)
 })
 
-test_that("an aligned composition draws each sub-plot's title, subtitle and caption (VP-119)", {
+test_that("an aligned composition draws each sub-plot's title, subtitle and caption", {
   # The aligned grid reserved rows for a cell's labs() bands but never drew
   # them, leaving a blank band where the title should be.
   svg_texts <- function(x) {
@@ -280,7 +280,7 @@ panels_of <- function(x) {
   sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
 }
 
-test_that("vconcat() takes heights and hconcat() takes widths (VP-151)", {
+test_that("vconcat() takes heights and hconcat() takes widths", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   b <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   v <- vconcat(a, b, heights = c(3, 1))
@@ -300,7 +300,7 @@ test_that("vconcat() takes heights and hconcat() takes widths (VP-151)", {
   expect_gt(ht[1] / ht[2], 2)
 })
 
-test_that("hconcat() / vconcat() reject non-plots and foreign arguments (VP-151)", {
+test_that("hconcat() / vconcat() reject non-plots and foreign arguments", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(hconcat(a, a, heights = c(3, 1)), "does not take")
   expect_error(vconcat(a, a, widths = c(3, 1)), "does not take")
@@ -309,7 +309,7 @@ test_that("hconcat() / vconcat() reject non-plots and foreign arguments (VP-151)
   expect_error(hconcat(a, "x"), "Argument 2")
 })
 
-test_that("concat() errors name the function the user called (VP-151 review)", {
+test_that("concat() errors name the function the user called", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   call_of <- function(expr) {
     deparse(conditionCall(tryCatch(expr, error = function(e) e)))[1]
@@ -325,7 +325,7 @@ test_that("concat() errors name the function the user called (VP-151 review)", {
   expect_lt(nchar(call_of(hconcat(a, a, dpi = -1))), 60)
 })
 
-test_that("widths and heights must be positive weights, one or one per track (VP-151 review)", {
+test_that("widths and heights must be positive weights, one or one per track", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(concat(a, a, ncol = 2, widths = "a"), "positive numbers")
   expect_error(concat(a, a, ncol = 2, widths = c(1, NA)), "positive numbers")
@@ -341,7 +341,7 @@ test_that("widths and heights must be positive weights, one or one per track (VP
   expect_identical(vconcat(a, a, heights = c(3, 1))@heights, c(3, 1))
 })
 
-test_that("a non-aligned composition draws its title, subtitle and caption (VP-152)", {
+test_that("a non-aligned composition draws its title, subtitle and caption", {
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   faceted <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -372,7 +372,7 @@ test_that("a non-aligned composition draws its title, subtitle and caption (VP-1
   )
 })
 
-test_that("a composition holding a nested one draws both titles (VP-152)", {
+test_that("a composition holding a nested one draws both titles", {
   p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   inner <- concat(p1, p1, ncol = 2) |> compose_annotation(title = "INNER")
@@ -388,7 +388,7 @@ test_that("a composition holding a nested one draws both titles (VP-152)", {
   expect_identical(n_text(svg2, "INCAP"), 1L)
 })
 
-test_that("a non-aligned composition collects identical legends (VP-152)", {
+test_that("a non-aligned composition collects identical legends", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   fac <- pc |> facet_wrap(~am, ncol = 1)
   comp <- concat(fac, pc, ncol = 2)
@@ -409,7 +409,7 @@ test_that("a non-aligned composition collects identical legends (VP-152)", {
   expect_identical(n_text(svg_of(none), "factor(cyl)"), 0L)
 })
 
-test_that("legends inside a panel or beside each facet panel stay put (VP-152)", {
+test_that("legends inside a panel or beside each facet panel stay put", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   fac <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(gear)) |>
@@ -428,7 +428,7 @@ test_that("legends inside a panel or beside each facet panel stay put (VP-152)",
   expect_length(col$figguides, 1L)
   # the faceted cell gives up nothing; the plain one its colour legend.
   # Both keep the build their legends were decided from, which they draw
-  # (R-19).
+  #.
   expect_null(vellumplot:::.place_cell(col$place, 1L)$collected)
   expect_length(vellumplot:::.place_cell(col$place, 2L)$collected, 1L)
   expect_s3_class(
@@ -437,7 +437,7 @@ test_that("legends inside a panel or beside each facet panel stay put (VP-152)",
   )
 })
 
-test_that("a cell with inside and outside legends gives up only the outside ones (VP-152)", {
+test_that("a cell with inside and outside legends gives up only the outside ones", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   fac <- pc |> facet_wrap(~am)
   mix <- vplot(mtcars) |>
@@ -453,7 +453,7 @@ test_that("a cell with inside and outside legends gives up only the outside ones
   expect_identical(n_text(al, "hp"), 1L)
 })
 
-test_that("the collected legend keys its swatches for interactive cells (VP-152)", {
+test_that("the collected legend keys its swatches for interactive cells", {
   d <- mtcars
   d$id <- rownames(d)
   a <- vplot(d) |>
@@ -474,7 +474,7 @@ test_that("the collected legend keys its swatches for interactive cells (VP-152)
   expect_length(swatches(hconcat(plain |> facet_wrap(~am), plain)), 0L)
 })
 
-test_that("a figure band takes the cells' margin on its side (VP-152 review)", {
+test_that("a figure band takes the cells' margin on its side", {
   p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   gap <- function(design) {
     base <- concat(p1, p1, ncol = 2, design = design)
@@ -490,7 +490,7 @@ test_that("a figure band takes the cells' margin on its side (VP-152 review)", {
   expect_equal(indep, aligned, tolerance = 1.5 / 50)
 })
 
-test_that("a nested composition next to a figure band drops its margin there (VP-168)", {
+test_that("a nested composition next to a figure band drops its margin there", {
   p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   ann <- function(x) compose_annotation(x, title = "Title", caption = "cap")
@@ -518,7 +518,7 @@ test_that("a nested composition next to a figure band drops its margin there (VP
   expect_equal(got[["bottom"]], plain[["bottom"]], tolerance = 1.5 / 600)
 })
 
-test_that("aligned compositions leave fixed-aspect cells unstretched (VP-154)", {
+test_that("aligned compositions leave fixed-aspect cells unstretched", {
   sets <- list(A = 1:10, B = 5:15)
   v <- vvenn(sets)
   expect_false(vellumplot:::.comp_alignable(hconcat(v, v)))
@@ -540,7 +540,7 @@ test_that("aligned compositions leave fixed-aspect cells unstretched (VP-154)", 
   )
 })
 
-test_that("a single-plot composition keeps its legend in its cell (VP-152)", {
+test_that("a single-plot composition keeps its legend in its cell", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   mini <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
   comp <- inset(pc, mini, left = 0.5, bottom = 0.5, right = 1, top = 1)
@@ -553,7 +553,7 @@ test_that("a single-plot composition keeps its legend in its cell (VP-152)", {
   expect_length(Filter(Negate(is.null), col$place$cells), 0L)
 })
 
-test_that("the collected legend sits as far from the cells in both layouts (VP-183)", {
+test_that("the collected legend sits as far from the cells in both layouts", {
   p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   pc2 <- pc |> facet_wrap(~am)
@@ -592,14 +592,14 @@ test_that("the collected legend sits as far from the cells in both layouts (VP-1
   }
 })
 
-test_that("two legends of one series share their swatch keys (VP-184)", {
+test_that("two legends of one series share their swatch keys", {
   d <- mtcars
   d$id <- rownames(d)
   a <- vplot(d) |>
     mark_point(x = wt, y = mpg, data_id = id, color = factor(cyl)) |>
     select_point("s")
   # (the outer composition keeps its guides, so each nested one draws its
-  # own collected legend, VP-194)
+  # own collected legend)
   el <- vellum::scene_model(vellum::as_vellum_scene(
     vconcat(
       hconcat(a, a, guides = "collect"),
@@ -620,7 +620,7 @@ test_that("two legends of one series share their swatch keys (VP-184)", {
   )
 })
 
-test_that("a collecting composition takes its nested ones' legends (VP-194)", {
+test_that("a collecting composition takes its nested ones' legends", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
   titles <- function(x) {
@@ -683,12 +683,12 @@ test_that("a collecting composition takes its nested ones' legends (VP-194)", {
   )
 })
 
-test_that("a nested single-plot inset gives its legend up (VP-205)", {
+test_that("a nested single-plot inset gives its legend up", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
   titles <- function(x) {
     js <- as.character(jsonlite::toJSON(
-      # (the default inset box is too narrow for its y axis, VP-239)
+      # (the default inset box is too narrow for its y axis)
       vellum::as_scene_spec(suppressWarnings(vellum::as_vellum_scene(x))),
       auto_unbox = TRUE
     ))
@@ -704,7 +704,7 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
   )
   expect_equal(titles(hconcat(inset(pc, ps), pc))[["cyl"]], 1L)
   # the inset plot keeps its own legend (on a box wide enough for it: on
-  # the default box it leaves the legend out on some fonts, VP-239)
+  # the default box it leaves the legend out on some fonts)
   expect_equal(
     titles(vconcat(
       inset(pc, ps, left = 0.3, bottom = 0.3),
@@ -727,7 +727,7 @@ test_that("a nested single-plot inset gives its legend up (VP-205)", {
   )
 })
 
-test_that("a collected nested composition is planned once (VP-194)", {
+test_that("a collected nested composition is planned once", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   # aligned: the plans made to pool its legend are kept for drawing it
   up <- vellumplot:::.comp_collect_up(hconcat(pc, pc), ctx = NULL)
@@ -751,10 +751,9 @@ test_that("a collected nested composition is planned once (VP-194)", {
   expect_length(again$figguides, 0L)
 })
 
-# VP-127: inset(align_to =) was ignored; every inset took fractions of the
-# whole base cell. "panel" (the default) now measures them in the base plot's
-# panel area, "plot" in the plot without its title / subtitle / caption, and
-# "full" in the whole cell.
+# inset(align_to =) sets what an inset's fractions are of: "panel" (the
+# default) measures them in the base plot's panel area, "plot" in the plot
+# without its title / subtitle / caption, and "full" in the whole cell.
 
 align_base <- function() {
   vplot(mtcars) |>
@@ -767,8 +766,8 @@ align_guest <- function() {
 
 # the inset's box in device px (x0, x1, y0, y1; y down): the guest's
 # plot.background rect, which fills its viewport (drawn after the base plot's,
-# or before it for an inset behind the plot); scoped by cell / inset since
-# VP-222 ("cell-1-inset-1-plot-background")
+# or before it for an inset behind the plot); scoped by cell / inset
+# ("cell-1-inset-1-plot-background")
 inset_box_px <- function(s, behind = FALSE) {
   m <- vellum::scene_model(s)$elements
   r <- m[m$mark == "rect" & grepl("(^|-)plot-background$", m$panel), ]
@@ -789,7 +788,7 @@ test_that("align_to = 'panel' (the default) spans the base panel", {
   )
   expect_equal(inset_box_px(s), pan, tolerance = 1e-3)
   # fractions are of the panel: the right half, top quarter
-  # (a quarter-high inset leaves out its x title with a warning, VP-238)
+  # (a quarter-high inset leaves out its x title with a warning)
   s2 <- suppressWarnings(vellum::as_vellum_scene(
     inset(base, align_guest(), left = 0.5, bottom = 0.75, right = 1, top = 1)
   ))
@@ -900,13 +899,13 @@ test_that("a composition of several plots places insets in the whole figure", {
   )
 })
 
-# VP-120: a fixed-aspect plot placed with inset() / vellum::scene_inset() kept
-# the full inset box, framing its letterboxed panel with empty bands; the box
-# now shrinks to the plot's own shape.
+# A fixed-aspect plot placed with inset() / vellum::scene_inset() shrinks the
+# inset box to the plot's own shape, rather than keeping the full box and
+# framing its letterboxed panel with empty bands.
 
 inset_panel <- function(x) {
   m <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
-  # the inset's panel, named with its scope (VP-191)
+  # the inset's panel, named with its scope
   m[m$name == "cell-1-inset-1-panel-1-1", ]
 }
 
@@ -1002,7 +1001,7 @@ test_that("vellum::scene_inset() fits a fixed-aspect vellumplot guest", {
     mark_point(x = wt, y = mpg) |>
     coord_fixed(ratio = 0.02)
   # the 0.02 lock squeezes the guest's panel to a sliver: the solve reads the
-  # lock and warns (VP-287)
+  # lock and warns
   expect_warning(
     s <- vellum::scene_inset(
       host,
@@ -1021,8 +1020,7 @@ test_that("vellum::scene_inset() fits a fixed-aspect vellumplot guest", {
   expect_lt(npc(vp@height), 0.5)
 })
 
-# G8: themes + concat composition.
-
+# Themes + concat composition.
 
 test_that("hconcat/vconcat/concat build a composition grid", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1051,8 +1049,7 @@ test_that("a composition renders and render_plot rejects non-plots", {
   expect_error(render_plot(mtcars, f), "PlotSpec")
 })
 
-# Regression tests for REVIEW3 5F: serialization / interop robustness.
-
+# Serialization / interop robustness.
 
 test_that("wrap_plots splices a named list positionally", {
   ps <- list(
@@ -1073,9 +1070,7 @@ test_that("a design list with a malformed area errors clearly", {
   )
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
+# Composition nesting, insets and design layout guards.
 
 test_that("a composition nesting a faceted sub-plot renders all panels", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1100,13 +1095,10 @@ test_that("ragged and mis-counted design layouts error clearly", {
   expect_error(concat(a, b, design = "AB\nCD"), "one area per plot")
 })
 
-# Regression tests for the review-remediation Phase 1: input validation turns
-# cryptic low-level failures / silent misbehaviour into clear errors.
+# Input validation turns cryptic low-level failures / silent misbehaviour
+# into clear errors.
 
-# --- B1: continuous scale limits / range must be length-2 -------------------
-
-
-# --- B18: area() rejects non-numeric / non-integer cell indices -------------
+# --- area() rejects non-numeric / non-integer cell indices -------------
 
 test_that("area() gives a clear error for a non-numeric cell index", {
   expect_error(area("a", 1), "positive integer")

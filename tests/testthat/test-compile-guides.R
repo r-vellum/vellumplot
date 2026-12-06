@@ -1,4 +1,4 @@
-# guide_axis() (F-17): staggered, rotated and thinned tick labels, minor ticks,
+# guide_axis(): staggered, rotated and thinned tick labels, minor ticks,
 # a capped axis line, and guides(x = "none").
 
 cars <- data.frame(model = rownames(mtcars), mpg = mtcars$mpg)
@@ -164,7 +164,7 @@ test_that("minor ticks, a capped axis line and guides(x = 'none')", {
   expect_lt(x_row_mm(none), x_row_mm(base))
 })
 
-test_that("a capped line with minor ticks reaches the outermost minor tick (VP-158)", {
+test_that("a capped line with minor ticks reaches the outermost minor tick", {
   # As ggplot2 does: the cap takes in the minor ticks, so none hangs past the
   # line's end.
   sc <- list(breaks = c(2, 3, 4, 5), domain = c(1.3, 5.6))
@@ -388,7 +388,7 @@ drawn_wrap <- function(p) {
   out
 }
 
-test_that("labels wrap only when neighbours collide, keeping a gap (VP-188)", {
+test_that("labels wrap only when neighbours collide, keeping a gap", {
   kw <- paste0("Pneu mono ultra micro scopi ", letters[1:12], "vol cano")
   d <- data.frame(k = factor(kw, levels = kw), v = 1:12)
   p <- vplot(d, width = 8, height = 4) |> mark_bar(x = k, y = v)
@@ -433,7 +433,7 @@ test_that("labels wrap only when neighbours collide, keeping a gap (VP-188)", {
   expect_true(all(is.na(w[3:4])))
 })
 
-test_that("secondary x axes and composition cells wrap their labels (VP-188)", {
+test_that("secondary x axes and composition cells wrap their labels", {
   labs3 <- c(
     "A long label for tick one",
     "Another long label two",
@@ -469,7 +469,7 @@ test_that("secondary x axes and composition cells wrap their labels (VP-188)", {
   expect_true(all(is.na(drawn_wrap(hconcat(f, f)))))
 })
 
-test_that("a composition cell is laid out on its cell's size, not the plot's own (VP-188)", {
+test_that("a composition cell is laid out on its cell's size, not the plot's own", {
   lab <- paste("A rather long facet label number", 1:3)
   p <- vplot(data.frame(x = 1:3, y = 1:3, g = lab), width = 9, height = 1) |>
     mark_point(x = x, y = y) |>
@@ -503,18 +503,18 @@ test_that("a composition cell is laid out on its cell's size, not the plot's own
   expect_gt(length(axis_text(big, "y")$label), 6L)
 })
 
-test_that("tick labels thin only on a squeezed panel (VP-189)", {
+test_that("tick labels thin only on a squeezed panel", {
   # six facet rows on a short page squeeze the panels away: their y labels
   # piled up on one spot; now none is drawn
   short <- vplot(mtcars, width = 4, height = 1.6) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~carb, ncol = 1)
-  # (it gives up its x rows first, VP-197, but still has no room)
+  # (it gives up its x rows first, but still has no room)
   lay <- suppressWarnings(layout_of(short))
   expect_false(any(lay$y_keep))
   expect_length(suppressWarnings(axis_text(short, "y")$label), 0L)
   # ordinary dense axes whose labels collide thin by the overlap rule too
-  # (VP-273: before, labels needing up to four times the panel overprinted)
+  # (labels needing up to four times the panel must not overprint)
   dense <- vplot(mtcars, width = 4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(breaks = seq(10, 35, 0.5))
@@ -531,7 +531,7 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
     theme_gray(base_size = 24)
   expect_null(layout_of(big)$y_keep)
   # labels whose glyphs only touch, overlapping by less than `.TOUCH_SHARE`,
-  # are all kept; ones overlapping by more thin (VP-273). Measured with the
+  # are all kept; ones overlapping by more thin. Measured with the
   # labels' own glyph height, so it holds with any font
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
@@ -548,7 +548,7 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
   expect_null(keep_at(1 - .TOUCH_SHARE / 2))
   k <- keep_at(0.6)
   expect_true(any(k) && !all(k))
-  # big labels that overlap thin (VP-273)
+  # big labels that overlap thin
   touch <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>
@@ -567,9 +567,9 @@ test_that("tick labels thin only on a squeezed panel (VP-189)", {
   expect_null(ok$x_keep)
 })
 
-test_that("an aligned composition thins a squeezed cell's labels (VP-189)", {
+test_that("an aligned composition thins a squeezed cell's labels", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  # (the cells give up their x rows first, VP-197, and keep a sliver)
+  # (the cells give up their x rows first, and keep a sliver)
   comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1)
   expect_warning(
     expect_length(axis_text(comp, "y")$label, 0L),
@@ -667,7 +667,7 @@ test_that("horizontal colour bars keep title and labels apart", {
   expect_equal(n_intersecting(hs), 0L)
 })
 
-test_that("a horizontal stepped bar centres its end labels on the bar ends (VP-227)", {
+test_that("a horizontal stepped bar centres its end labels on the bar ends", {
   wide <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp * 100) |>
     scale_color_binned(labels = scales::label_comma(), show.limits = TRUE) |>
@@ -698,7 +698,7 @@ test_that("a horizontal stepped bar centres its end labels on the bar ends (VP-2
   expect_true(sh$show[1] && sh$show[length(sh$show)])
 })
 
-# Facet strip text is clipped to its strip (VP-134), and label_wrap_gen()
+# Facet strip text is clipped to its strip, and label_wrap_gen()
 # strips reserve their lines.
 
 long_lab <- "A facet label far longer than its panel is wide, WWWWWWWW"
@@ -782,7 +782,7 @@ test_that("label_wrap_gen() strips reserve every wrapped line", {
   expect_no_error(vellum::as_vellum_scene(wrapped))
 })
 
-# VP-143: theme(strip.clip =) opts out of the clipping.
+# theme(strip.clip =) opts out of the clipping.
 
 clip_plot <- function(...) {
   d <- data.frame(x = 1:4, y = 1:4, g = rep(c(long_lab, "short"), 2))
@@ -849,9 +849,9 @@ test_that("a spec carrying an unknown strip.clip fails on read", {
   expect_error(from_spec(s), "strip.clip")
 })
 
-# VP-177: a plain strip label wider than its strip wraps to it.
+# A plain strip label wider than its strip wraps to it.
 
-test_that("a long strip label wraps to its strip and the strip grows (VP-177)", {
+test_that("a long strip label wraps to its strip and the strip grows", {
   strip_h <- function(p) {
     pl <- vellumplot:::.build_panels(p)
     rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
@@ -906,7 +906,7 @@ test_that("a long strip label wraps to its strip and the strip grows (VP-177)", 
   expect_identical(strip_h(mk("fits")), strip_h(short))
 })
 
-test_that("grid column strips wrap too (VP-177)", {
+test_that("grid column strips wrap too", {
   d <- transform(
     mtcars,
     g = ifelse(
@@ -922,7 +922,7 @@ test_that("grid column strips wrap too (VP-177)", {
   expect_identical(nrow(vellum::vl_lint(sc, rules = "truncated")), 0L)
 })
 
-test_that("wrapped strips respect free y gutters and a height cap (VP-177 review)", {
+test_that("wrapped strips respect free y gutters and a height cap", {
   lng <- c("A rather long facet label with several words", "b", "c", "d")
   d <- data.frame(x = 1:4, y = 1:4, g = factor(lng, levels = lng))
   # free y scales give each panel its own y gutter: the wrap width leaves it
@@ -1076,7 +1076,7 @@ test_that("rotated and wrapped axes render without error", {
 })
 
 # NA legend keys for mapped size / shape aesthetics. Also: NA in a shape
-# aesthetic no longer errors (it maps to a neutral shape). Phase 4.
+# aesthetic no longer errors (it maps to a neutral shape).
 
 resolved_one <- function(aes, values) {
   list(list(mark = "point", values = stats::setNames(list(values), aes)))
@@ -1096,7 +1096,7 @@ test_that("NA in a shape aesthetic renders (no crash) and adds an NA key", {
   )
 })
 
-test_that("a continuous size shows no NA key; a discrete one with na.value does (VR-38)", {
+test_that("a continuous size shows no NA key; a discrete one with na.value does", {
   df <- data.frame(x = 1:6, y = 1:6, s = c(1, 2, 3, 4, NA, NA))
   p <- vplot(df) |> mark_point(x = x, y = y, size = s)
   f <- local_tempfile(fileext = ".svg")
@@ -1122,7 +1122,7 @@ test_that("a continuous size shows no NA key; a discrete one with na.value does 
   expect_false("NA" %in% .guide_labels(list(kind = "size", sc = sn)))
 })
 
-test_that("a horizontal continuous colour legend draws the NA key (H30)", {
+test_that("a horizontal continuous colour legend draws the NA key", {
   df <- data.frame(x = 1:6, y = 1:6, z = c(1, 2, 3, 4, NA, NA))
   svg_of <- function(p) {
     f <- local_tempfile(fileext = ".svg")
@@ -1160,14 +1160,14 @@ test_that("no NA key when the aesthetic has no missing values (additive)", {
   expect_false("NA" %in% .guide_labels(list(kind = "size", sc = sc_sz)))
 })
 
-# VR-38: a missing mapped size drew a NaN-sized marker (a NaN path in SVG, a
-# crash in PDF). It is now left out, with ggplot2's "Removed n rows" warning.
+# A missing mapped size must not draw a NaN-sized marker (a NaN path in SVG, a
+# crash in PDF). It is left out, with ggplot2's "Removed n rows" warning.
 point_count <- function(p) {
   m <- vellum::scene_model(suppressWarnings(vellum::as_vellum_scene(p)))
   sum(m$elements$mark == "point" & grepl("^panel-", m$elements$panel))
 }
 
-test_that("rows with a missing size draw no point and warn (VR-38)", {
+test_that("rows with a missing size draw no point and warn", {
   df <- data.frame(x = 1:6, y = 1:6, s = c(1, 2, 3, 4, NA, NA))
   p <- vplot(df) |> mark_point(x = x, y = y, size = s)
   expect_warning(
@@ -1194,7 +1194,7 @@ test_that("rows with a missing size draw no point and warn (VR-38)", {
   expect_match(w, "Removed 2 rows", fixed = TRUE)
 })
 
-test_that("a size censored by the scale limits warns too (VR-38)", {
+test_that("a size censored by the scale limits warns too", {
   df <- data.frame(x = 1:4, y = 1:4, s = c(1, 2, 3, 10))
   p <- vplot(df) |>
     mark_point(x = x, y = y, size = s) |>
@@ -1207,7 +1207,7 @@ test_that("a size censored by the scale limits warns too (VR-38)", {
   )
 })
 
-test_that("a discrete size with na.value still draws its NA rows (VR-38)", {
+test_that("a discrete size with na.value still draws its NA rows", {
   df <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", NA, "a"))
   p <- vplot(df) |>
     mark_point(x = x, y = y, size = g) |>
@@ -1228,7 +1228,7 @@ test_that("a discrete size with na.value still draws its NA rows (VR-38)", {
   )
 })
 
-test_that("no warning without missing sizes (VR-38)", {
+test_that("no warning without missing sizes", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, size = hp)
   expect_no_warning(
     vellum::as_vellum_scene(p),
@@ -1249,7 +1249,7 @@ missing_row_warnings <- function(expr) {
   w
 }
 
-test_that("a missing position and a missing size give one warning (VR-38)", {
+test_that("a missing position and a missing size give one warning", {
   d <- mtcars
   d$hp[c(3, 7)] <- NA
   d$wt[1] <- NA
@@ -1262,7 +1262,7 @@ test_that("a missing position and a missing size give one warning (VR-38)", {
   )
 })
 
-test_that("every mark that maps size leaves out a missing size (VR-38)", {
+test_that("every mark that maps size leaves out a missing size", {
   df <- data.frame(
     x = 1:4,
     y = c(1, 3, 2, 4),
@@ -1291,7 +1291,7 @@ test_that("every mark that maps size leaves out a missing size (VR-38)", {
   expect_identical(sum(el$mark == "point"), 3L)
 })
 
-test_that("a constant missing size warns rather than drawing nothing silently (VR-38)", {
+test_that("a constant missing size warns rather than drawing nothing silently", {
   w <- missing_row_warnings(
     vellum::as_vellum_scene(
       vplot(head(mtcars)) |> mark_point(x = wt, y = mpg, size = NA)
@@ -1303,7 +1303,7 @@ test_that("a constant missing size warns rather than drawing nothing silently (V
   )
 })
 
-test_that("a node with a missing size keeps the edges drawn (VR-38)", {
+test_that("a node with a missing size keeps the edges drawn", {
   skip_if_not_installed("igraph")
   g <- igraph::make_ring(5)
   igraph::V(g)$w <- c(1, NA, 3, 4, 5)
@@ -1321,7 +1321,7 @@ test_that("a node with a missing size keeps the edges drawn (VR-38)", {
   expect_true(all(is.finite(c(edges$x0, edges$y0, edges$x1, edges$y1))))
 })
 
-test_that("sf point features and text paths leave out a missing size (VR-38)", {
+test_that("sf point features and text paths leave out a missing size", {
   skip_if_not_installed("sf")
   pts <- sf::st_sf(
     s = c(1, NA, 3),

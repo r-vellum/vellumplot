@@ -1,4 +1,4 @@
-# VR-16 / VR-19: `.elem_meta()` builds the element meta column-wise, as a data
+# `.elem_meta()` builds the element meta column-wise, as a data
 # frame vellum reads one record per row. Read back through
 # `vellum::scene_model()`, it must give exactly the records of the old per-row
 # build, kept here as the reference.
@@ -188,7 +188,7 @@ test_that("a normal-blend layer renders like an unwrapped layer (no error)", {
   expect_gt(file.info(f)$size, 0)
 })
 
-# Phase 2 interactivity declarations: `tooltip=` / `data_id=` / `hover_group=` on
+# Interactivity declarations: `tooltip=` / `data_id=` / `hover_group=` on
 # any mark flow per-row into the vellum scene as element keys/metadata (SVG
 # `data-key` + `scene_model()`), and are inert on a static render.
 
@@ -235,7 +235,7 @@ test_that("a plot with no interactivity declarations is unchanged (no data-key)"
 })
 
 test_that("tooltip without data_id defaults the key to row identity", {
-  # panel, layer and row (VP-55)
+  # panel, layer and row
   p <- vplot(df) |> mark_point(x = wt, y = mpg, tooltip = model)
   el <- data_points_of(p)
   expect_setequal(el$key, paste0("p1-1:l1:", seq_len(nrow(df))))
@@ -445,7 +445,7 @@ test_that("legend tagging is inert without interactivity declarations", {
   )))
 })
 
-test_that("a plot with only a selection keys its swatches and series (VP-193)", {
+test_that("a plot with only a selection keys its swatches and series", {
   # select_point() keys the marks (default keys) without data_id / tooltip;
   # its legend swatches and the marks' series membership follow, so a legend
   # click reaches the series
@@ -463,7 +463,7 @@ test_that("a plot with only a selection keys its swatches and series (VP-193)", 
   )
 })
 
-test_that("a layer keyed by its conditions joins its legend's series (VP-193)", {
+test_that("a layer keyed by its conditions joins its legend's series", {
   # a cell conditioning on a selection another cell declares: its marks and
   # swatches are keyed by the condition alone, and carry their series, so a
   # click on the collected legend reaches both cells
@@ -483,7 +483,7 @@ test_that("a layer keyed by its conditions joins its legend's series (VP-193)", 
   )))
 })
 
-test_that("merged colour+shape legend swatches carry the colour series key (H32)", {
+test_that("merged colour+shape legend swatches carry the colour series key", {
   # colour and shape mapped to the same discrete variable -> one merged guide.
   p <- vplot(legend_df) |>
     mark_point(x = wt, y = mpg, color = cyl, shape = cyl, data_id = model)
@@ -505,7 +505,7 @@ test_that("merged colour+shape legend swatches carry the colour series key (H32)
   expect_true("color:6" %in% el$meta[[i]][["legend"]])
 })
 
-# ---- binned colour legends (VP-255) ------------------------------------------
+# ---- binned colour legends ------------------------------------------
 
 binned_df <- data.frame(
   wt = mtcars$wt,
@@ -536,7 +536,7 @@ expect_binned_membership <- function(p, n = nrow(binned_df)) {
   invisible(list(points = pts, legend = lg, swatches = sw, legend_for = lf))
 }
 
-test_that("binned colour marks carry their class's legend key (VP-255)", {
+test_that("binned colour marks carry their class's legend key", {
   p <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
     scale_color_binned()
@@ -563,7 +563,7 @@ test_that("binned colour marks carry their class's legend key (VP-255)", {
   )
 })
 
-test_that("binned membership follows a reversed legend and show.limits (VP-255)", {
+test_that("binned membership follows a reversed legend and show.limits", {
   base <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp, data_id = model)
   ref <- expect_binned_membership(base |> scale_color_binned())
@@ -592,7 +592,7 @@ test_that("binned membership follows a reversed legend and show.limits (VP-255)"
   expect_false(any(grepl("\u2264|>", lim$legend)))
 })
 
-test_that("a stepped colour bar's segments are keyed swatches (VP-255)", {
+test_that("a stepped colour bar's segments are keyed swatches", {
   for (pos in c("right", "bottom")) {
     for (rev in c(FALSE, TRUE)) {
       p <- vplot(binned_df) |>
@@ -608,7 +608,7 @@ test_that("a stepped colour bar's segments are keyed swatches (VP-255)", {
   }
 })
 
-test_that("a binned fill beside a discrete colour legend keys fill:<class> (VP-255)", {
+test_that("a binned fill beside a discrete colour legend keys fill:<class>", {
   p <- vplot(binned_df) |>
     mark_point(
       x = wt,
@@ -626,7 +626,7 @@ test_that("a binned fill beside a discrete colour legend keys fill:<class> (VP-2
   expect_true("fill:(100, 150]" %in% legend_for_of(sw$meta))
 })
 
-test_that("a censored binned mark joins no series without an NA key (VP-255)", {
+test_that("a censored binned mark joins no series without an NA key", {
   d <- binned_df[!is.na(binned_df$hp), ]
   p <- vplot(d) |>
     mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
@@ -654,7 +654,7 @@ test_that("a censored binned mark joins no series without an NA key (VP-255)", {
   expect_true("color:NA" %in% legend_for_of(swatches_of(r)$meta))
 })
 
-test_that("binned membership is inert on a static plot (VP-255)", {
+test_that("binned membership is inert on a static plot", {
   p <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned()
@@ -791,8 +791,8 @@ test_that("keyed line / area / label are inert without interactivity", {
 })
 
 test_that("mark_interval / mark_halfeye key their interval bars to the datum", {
-  # regression: the interval bars used to be the one unkeyed piece while the slab
-  # and centre point were keyed -- so a bar could not be hovered.
+  # The interval bars are keyed like the slab and centre point, so a bar can
+  # be hovered.
   pi <- vplot(mtcars) |> mark_interval(x = factor(cyl), y = mpg, data_id = cyl)
   seg <- model_of(pi)$elements
   seg <- seg[seg$mark == "segment" & !is.na(seg$key), , drop = FALSE]
@@ -807,7 +807,7 @@ test_that("mark_interval / mark_halfeye key their interval bars to the datum", {
   expect_true(all(c("polygon", "segment", "point") %in% keyed$mark))
 })
 
-test_that("a multi-row mark lists the keys of the rows it draws (X-15)", {
+test_that("a multi-row mark lists the keys of the rows it draws", {
   d <- data.frame(
     id = paste0("r", 1:30),
     t = rep(1:10, 3),
@@ -856,7 +856,7 @@ test_that("a multi-row mark lists the keys of the rows it draws (X-15)", {
   expect_no_error(xml2::read_xml(svg))
 })
 
-test_that("a series key never collides with a point layer's row key (X-15)", {
+test_that("a series key never collides with a point layer's row key", {
   d <- data.frame(
     id = paste0("r", 1:12),
     t = rep(1:6, 2),
@@ -886,7 +886,7 @@ test_that("a series key never collides with a point layer's row key (X-15)", {
   }
 })
 
-test_that("row keys leave out rows a line does not draw (X-15)", {
+test_that("row keys leave out rows a line does not draw", {
   s <- data.frame(
     id = paste0("r", 1:6),
     t = 1:6,
@@ -903,7 +903,7 @@ test_that("row keys leave out rows a line does not draw (X-15)", {
   expect_setequal(unlist(e$meta$row_keys), c("r1", "r2", "r4", "r5", "r6"))
 })
 
-test_that("ids with no pattern above the cap keep the first-row key (X-15)", {
+test_that("ids with no pattern above the cap keep the first-row key", {
   n <- vellumplot:::.ROW_KEYS_MAX_RUNS + 1L
   set.seed(1)
   ids <- vapply(
@@ -931,7 +931,7 @@ test_that("ids with no pattern above the cap keep the first-row key (X-15)", {
   expect_identical(vellumplot:::.key_runs(c("a", "b", "x1", "x2", "y1")), 4L)
 })
 
-test_that("row keys follow a composition cell's key prefix, with joins (X-15)", {
+test_that("row keys follow a composition cell's key prefix, with joins", {
   d <- data.frame(
     id = paste0("r", 1:6),
     t = rep(1:3, 2),
@@ -949,17 +949,17 @@ test_that("row keys follow a composition cell's key prefix, with joins (X-15)", 
   for (i in which(keep)) {
     rk <- e$meta$row_keys[[i]]
     pre <- sub(":.*$", ":", e$key[[i]])
-    expect_match(pre, "^cell-[12]:$") # one prefix in every layout (VP-167)
+    expect_match(pre, "^cell-[12]:$") # one prefix in every layout
     expect_identical(paste0(rk[[1]], "\u241fs1"), e$key[[i]])
     expect_true(all(startsWith(rk, pre)))
     expect_identical(e$meta$row_joins[[i]], sub("^[^:]*:", "", rk))
   }
 })
 
-# Regression tests for the REVIEW4 Batch 2 "aesthetic-drop" fixes: several mark
-# emitters silently ignored alpha / linewidth / a mapped size. Each fix is proven
-# behaviourally — setting the aesthetic must change the rendered SVG; if it were
-# still dropped the two outputs would be byte-identical.
+# Mark emitters honour alpha / linewidth / a mapped size instead of silently
+# ignoring them. Each is proven behaviourally — setting the aesthetic must
+# change the rendered SVG; if it were dropped the two outputs would be
+# byte-identical.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 changes_output <- function(with, without) {
@@ -972,7 +972,6 @@ d <- data.frame(
   y = c(2, 4, 3, 6, 5, 7, 1, 3, 2, 5, 4, 6)
 )
 
-# CM4 -----------------------------------------------------------------------
 test_that("mark_boxplot honours alpha", {
   changes_output(
     vplot(d) |> mark_boxplot(x = g, y = y, alpha = 0.3),
@@ -988,7 +987,6 @@ test_that("mark_rule honours alpha", {
   )
 })
 
-# CM3 -----------------------------------------------------------------------
 test_that("mark_smooth honours alpha (band) and linewidth (line)", {
   base <- vplot(d) |> mark_point(x = x, y = y)
   changes_output(
@@ -1001,7 +999,6 @@ test_that("mark_smooth honours alpha (band) and linewidth (line)", {
   )
 })
 
-# CM2 -----------------------------------------------------------------------
 test_that("mark_errorbar and mark_linerange honour alpha", {
   eb <- data.frame(x = c("a", "b"), y = c(2, 3), ymin = c(1, 2), ymax = c(3, 4))
   changes_output(
@@ -1016,7 +1013,6 @@ test_that("mark_errorbar and mark_linerange honour alpha", {
   )
 })
 
-# CM1 -----------------------------------------------------------------------
 test_that("mark_halfeye honours alpha", {
   di <- data.frame(
     g = rep(c("a", "b"), each = 8),
@@ -1028,7 +1024,6 @@ test_that("mark_halfeye honours alpha", {
   )
 })
 
-# CM5 -----------------------------------------------------------------------
 test_that("text marks honour a mapped size", {
   tt <- data.frame(x = 1:3, y = 1:3, s = c(2, 6, 10), lab = c("a", "b", "c"))
   changes_output(

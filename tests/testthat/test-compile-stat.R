@@ -1,4 +1,4 @@
-# G5: data-space statistical transforms (bin, count, smooth) + after_stat().
+# Data-space statistical transforms (bin, count, smooth) + after_stat().
 
 test_that("mark_histogram() records a bin stat", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
@@ -39,7 +39,7 @@ test_that("the bin stat carries the bin width into the layer (bars touch)", {
   expect_equal(r$values$width[1], diff(sort(r$values$x))[1], tolerance = 1e-8)
 })
 
-test_that("grouped histogram density integrates to 1 per group (H26)", {
+test_that("grouped histogram density integrates to 1 per group", {
   set.seed(1)
   df <- data.frame(
     v = c(rnorm(200), rnorm(80) + 5), # unequal group sizes
@@ -66,7 +66,7 @@ test_that("grouped histogram density integrates to 1 per group (H26)", {
   }
 })
 
-test_that("binning stats drop the layer with one warning on all-NA input (H25, VP-22, VP-235)", {
+test_that("binning stats drop the layer with one warning on all-NA input", {
   na_df <- data.frame(v = rep(NA_real_, 5), w = rep(NA_real_, 5))
   drops <- function(p) {
     r <- suppressWarnings(vellumplot:::.resolve_layers(p))[[1]]
@@ -258,7 +258,7 @@ test_that("an empty facet cell does not crash an after_stat mark (renders blank)
   ))
 })
 
-# Stat parameter validation (VP-21) and stat edge cases (VP-22).
+# Stat parameter validation and stat edge cases.
 
 test_that("bad stat parameters fail in the constructor, naming the argument", {
   p <- vplot(mtcars)
@@ -290,7 +290,7 @@ test_that("valid stat parameters still pass", {
   expect_no_error(mark_smooth(p, x = wt, y = mpg, level = 0.9))
 })
 
-test_that("an ungrouped layer with too few points warns and is dropped (VP-22)", {
+test_that("an ungrouped layer with too few points warns and is dropped", {
   p <- vplot(data.frame(x = 1, y = 2)) |>
     mark_point(x = x, y = y) |>
     mark_density(x = x)
@@ -303,7 +303,7 @@ test_that("an ungrouped layer with too few points warns and is dropped (VP-22)",
   expect_warning(vellum::as_vellum_scene(q), class = "vellumplot_stat_dropped")
 })
 
-test_that("a plot of zero rows draws an empty panel (VP-22)", {
+test_that("a plot of zero rows draws an empty panel", {
   expect_no_error(vellum::as_vellum_scene(
     vplot(mtcars[0, ]) |> mark_histogram(x = mpg)
   ))
@@ -319,7 +319,7 @@ test_that("a plot with no y at all names the missing axis", {
   )
 })
 
-test_that("mark_rug() works on one axis alone (VP-22)", {
+test_that("mark_rug() works on one axis alone", {
   m <- vellum::scene_model(vellum::as_vellum_scene(
     vplot(mtcars) |> mark_rug(x = mpg)
   ))
@@ -328,7 +328,7 @@ test_that("mark_rug() works on one axis alone (VP-22)", {
   expect_no_error(vellum::as_vellum_scene(vplot(mtcars) |> mark_rug(y = mpg)))
 })
 
-test_that("stats report rows left out for a non-finite input (VP-22)", {
+test_that("stats report rows left out for a non-finite input", {
   d <- data.frame(x = c(1, 2, Inf, 3, -Inf))
   expect_warning(
     vellum::as_vellum_scene(vplot(d) |> mark_histogram(x = x, bins = 3)),
@@ -344,7 +344,7 @@ test_that("stats report rows left out for a non-finite input (VP-22)", {
   )
 })
 
-# Small stat mismatches against ggplot2 (VP-23).
+# Small stat mismatches against ggplot2.
 
 test_that("mark_count()'s prop is the share of the point's group", {
   r <- vellumplot:::.resolve_layers(
@@ -433,8 +433,7 @@ test_that("mark_hull(expand =) grows every hull by the same margin", {
   expect_equal(dist, rep(1, length(dist)), tolerance = 1e-6)
 })
 
-# Rows dropped by stats and discrete limits, empty log axes, and weights
-# (VP-209, VP-210, VP-212, VP-213, VP-214, VP-215).
+# Rows dropped by stats and discrete limits, empty log axes, and weights.
 
 collect_warnings <- function(expr) {
   w <- character()
@@ -448,7 +447,7 @@ collect_warnings <- function(expr) {
   w
 }
 
-# VP-209 ---------------------------------------------------------------------
+# Path marks and discrete limits ---------------------------------------------
 
 test_that("path marks drop rows outside discrete limits and count them", {
   d <- data.frame(g = c("a", "b", "c", "a"), v = c(1, 2, 10, 3))
@@ -481,7 +480,7 @@ test_that("a path breaks at a row outside discrete limits", {
   expect_identical(L$values$y[-3], c(1, 2, 3))
 })
 
-# VP-212 ---------------------------------------------------------------------
+# Numeric columns on an explicit discrete axis -------------------------------
 
 test_that("a numeric column on an explicit discrete axis is discrete", {
   p <- vplot(mtcars) |>
@@ -519,7 +518,7 @@ test_that("a stat that reads x as numbers keeps it numeric", {
   expect_equal(sum(b$panels[[1]]$resolved[[1]]$values$y), 32)
 })
 
-# VP-210 ---------------------------------------------------------------------
+# Empty or zero-width log ranges ---------------------------------------------
 
 test_that("an empty or zero-width log range draws an empty panel", {
   p <- vplot(data.frame(x = rep(0, 10))) |>
@@ -549,7 +548,7 @@ test_that("a zero-width linear range keeps its one-unit window", {
   expect_equal(b$scales$x$data_range, c(2.5, 3.5))
 })
 
-# VP-213 ---------------------------------------------------------------------
+# Non-finite stat rows -------------------------------------------------------
 
 test_that("stat non-finite rows warn once per layer across panels", {
   d <- data.frame(x = c(NA, 1:9, NA, 2:10), f = rep(c("a", "b"), c(10, 10)))
@@ -585,7 +584,6 @@ test_that("the merged warning carries both classes and its counts", {
   )
   expect_s3_class(cnd, "vellumplot_missing_rows")
   # the density reads log10(x), so the 0 is a non-finite input as the NA is
-  # (VP-208)
   expect_identical(cnd$n_nonfinite, 2L)
   expect_identical(cnd$n_rows, 2L)
 })
@@ -603,7 +601,7 @@ test_that("a stat run outside the compile still warns itself", {
   )
 })
 
-# VP-214 ---------------------------------------------------------------------
+# Explicit histogram breaks --------------------------------------------------
 
 test_that("rows outside explicit histogram breaks warn and are diagnosed", {
   set.seed(1)
@@ -623,7 +621,7 @@ test_that("rows outside explicit histogram breaks warn and are diagnosed", {
   expect_match(w, "Removed 2 rows containing values outside the bin breaks")
 })
 
-# VP-215 ---------------------------------------------------------------------
+# Weighted bin, count and density --------------------------------------------
 
 test_that("weight is respected by bin, count and density", {
   d <- data.frame(x = c(1, 2, 2, 3, 3, 3), w = c(10, 1, 1, 1, 1, 1))
@@ -671,7 +669,7 @@ test_that("a missing weight counts as 0 and weight stays out of scales", {
   )
 })
 
-# Review follow-ups -----------------------------------------------------------
+# Discrete axes, weights, merged warnings, empty log axes ---------------------
 
 test_that("one layer that needs numbers keeps the shared axis continuous", {
   p <- vplot(mtcars) |>
@@ -879,7 +877,6 @@ test_that("the placeholder fallback returns data units", {
     inverse = function(x) log(x)
   )
   # exp(800) overflows: the window on the positive side of 0 round-trips
-  # (VP-235)
   r <- vellumplot:::.placeholder_range(c(800, 800), tr)
   expect_equal(r, log(c(0.5, 1.5)))
   # with no window that round-trips, the plain one in data units
@@ -1058,7 +1055,7 @@ test_that("a grouped hull yields one piece per group", {
   expect_equal(length(unique(r$values$.piece)), 3)
 })
 
-test_that("regions need at least 3 points: too few drops the layer (VP-22)", {
+test_that("regions need at least 3 points: too few drops the layer", {
   p <- vplot(data.frame(x = 1:2, y = 1:2)) |> mark_hull(x = x, y = y)
   expect_warning(vellumplot:::.resolve_layers(p), "3 points")
   r <- suppressWarnings(vellumplot:::.resolve_layers(p))[[1]]
@@ -1084,9 +1081,8 @@ test_that("regions render", {
   expect_gt(file.info(f)$size, 0)
 })
 
-# G2 (finish): mark_bar() + discrete position scale, size scale + size legend,
+# mark_bar() + discrete position scale, size scale + size legend,
 # and stacked legends.
-
 
 test_that("a bar with no y counts rows per category", {
   d <- data.frame(g = factor(c("a", "a", "a", "b", "c", "c")))
@@ -1106,7 +1102,7 @@ test_that("a bar with no y counts per unique x value (stat = count)", {
   expect_equal(r$values$y[match("1", as.character(r$values$x))], 2)
 })
 
-# The stat-based marks of F-16: mark_density_2d() / mark_density_2d_filled(),
+# The stat-based marks: mark_density_2d() / mark_density_2d_filled(),
 # mark_quantile(), and horizontal error bars (orientation on mark_errorbar()).
 
 prov_of <- function(p, mark) {
@@ -1139,13 +1135,7 @@ test_that("mark_quantile() matches ggplot2's geom_quantile()", {
   expect_error(mark_quantile(vplot(mtcars), formula = "y ~ x"), "formula")
 })
 
-# Regression tests for the review-remediation Phase 2: silent wrong-output
-# correctness fixes.
-
-# --- B2: mark_point(auto=) must not datashade under a warped coord ----------
-
-
-# --- B5: a stat realigns both colour and fill ------------------------------
+# --- a stat realigns both colour and fill ----------------------------------
 
 test_that(".merge_stat realigns both colour and fill to the aggregated groups", {
   L <- list(
@@ -1163,7 +1153,7 @@ test_that(".merge_stat realigns both colour and fill to the aggregated groups", 
   expect_equal(out$values$fill, sdf$group)
 })
 
-# --- B10: aggregate drops NA-summary categories with a warning, consistently -
+# --- aggregate drops NA-summary categories with a warning, consistently ------
 
 test_that("mark_bar(stat) drops NA-summary categories with a warning", {
   d <- data.frame(cat = c("a", "a", "b", "b", "c"), y = c(1, 2, 3, NA, 5))
@@ -1205,7 +1195,7 @@ test_that("grouped and ungrouped aggregate treat NA identically", {
   expect_equal(as.character(u$x), "a")
 })
 
-# --- B15: a grouping aesthetic shorter than the data is recycled ------------
+# --- a grouping aesthetic shorter than the data is recycled -----------------
 
 test_that(".group_key recycles a constant grouping to the row count", {
   L <- list(values = list(x = c(1, 2, 3), color = "red"), n = 3)
@@ -1214,11 +1204,6 @@ test_that(".group_key recycles a constant grouping to the row count", {
   L2 <- list(values = list(x = 1:3, fill = c("a", "b", "c")), n = 3)
   expect_equal(vellumplot:::.group_key(L2), c("a", "b", "c"))
 })
-
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
 
 test_that(".merge_stat keeps an after_stat() mapping on x", {
   L <- list(
@@ -1232,13 +1217,7 @@ test_that(".merge_stat keeps an after_stat() mapping on x", {
   expect_identical(merged$values$x, c(20, 40, 60))
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
-
-# --- B9: a rolling window needs a positive integer k ------------------------
+# --- a rolling window needs a positive integer k ----------------------------
 
 test_that("window stats reject a non-positive / non-integer k", {
   d <- data.frame(x = 1:6, y = c(1, 3, 2, 5, 4, 6))

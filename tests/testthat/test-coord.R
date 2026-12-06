@@ -264,7 +264,7 @@ test_that("print shows the polar coord parameters", {
     coord_polar(theta = "x", direction = -1)
   # Capture the cli spec tree stream-agnostically: cli routes cli_*() output to
   # stdout unless stdout is sunk, so a fixed capture.output(type="message") only
-  # catches it in some run modes. cli_fmt() captures it regardless (as test-spec.R).
+  # catches it in some run modes. cli_fmt() captures it regardless (as test-vplot.R).
   out <- paste(cli::cli_fmt(summary(p)), collapse = " ")
   expect_match(out, "polar")
   expect_match(out, "theta=x")
@@ -373,7 +373,7 @@ test_that("a mapped fill still produces a legend column in polar", {
 
 # coord_trans(): a nonlinear *display* remap. The scale trains normally (breaks at
 # data values); coord_trans warps only where things are drawn, keeping the axis
-# labels at their original data values. Distinct from scale_*(trans=). Phase 5.
+# labels at their original data values. Distinct from scale_*(trans=).
 
 svg_of <- function(p) {
   f <- local_tempfile(fileext = ".svg")
@@ -389,7 +389,7 @@ test_that("coord_trans() renders point + line under a log-y display", {
   expect_no_error(svg_of(p))
 })
 
-test_that("a bar/area is rejected under a nonlinear coord_trans y (H22)", {
+test_that("a bar/area is rejected under a nonlinear coord_trans y", {
   # A zero-baseline mark has no defined baseline on a log axis; refuse it with a
   # clear message rather than aborting deep in the domain guard.
   db <- data.frame(g = c("a", "b", "c"), n = c(100, 200, 300))
@@ -413,7 +413,7 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y (H22)", {
   )
 })
 
-test_that("coord_trans() rejects a 'reverse' transform (H23)", {
+test_that("coord_trans() rejects a 'reverse' transform", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(coord_trans(p, y = "reverse"), "reverse")
   expect_error(coord_trans(p, x = "reverse"), "reverse")
@@ -575,8 +575,8 @@ test_that("coord_radial and scale_size_area render", {
   expect_gt(file.info(f2)$size, 0)
 })
 
-# coord_flip() and reversed position scales: nudges follow the data axes (VP-88)
-# and boxes on a reversed axis are drawn (VP-89).
+# coord_flip() and reversed position scales: nudges follow the data axes
+# and boxes on a reversed axis are drawn.
 
 .text_offsets <- function(p) {
   sc <- vellum::as_vellum_scene(p)
@@ -596,7 +596,7 @@ test_that("coord_radial and scale_size_area render", {
   c(x = vctrs_field(g@x, "offset")[1], y = vctrs_field(g@y, "offset")[1])
 }
 
-test_that("nudge_x / nudge_y follow the data axes under coord_flip() (VP-88)", {
+test_that("nudge_x / nudge_y follow the data axes under coord_flip()", {
   d <- data.frame(k = c("a", "b"), x = 1:2, y = c(3, 5))
   base <- vplot(d) |> mark_point(x = x, y = y)
   # unflipped: nudge_y moves up
@@ -646,7 +646,7 @@ test_that("a positive nudge points toward larger values on a reversed axis", {
   ))
 }
 
-test_that("bars draw on a reversed axis, flipped or not (VP-89)", {
+test_that("bars draw on a reversed axis, flipped or not", {
   d <- data.frame(x = 1:4, y = c(3, 5, 2, 4))
   dd <- data.frame(x = c("a", "b", "c", "d"), y = c(3, 5, 2, 4))
   b <- vplot(d) |> mark_bar(x = x, y = y, fill = "#123456")
@@ -669,7 +669,7 @@ test_that("bars draw on a reversed axis, flipped or not (VP-89)", {
   }
 })
 
-test_that("histograms, tiles and boxplots draw on a reversed axis (VP-89)", {
+test_that("histograms, tiles and boxplots draw on a reversed axis", {
   d <- data.frame(g = rep(1:3, each = 10), v = c(1:10, 3:12, 5:14))
   pairs <- list(
     list(
@@ -692,10 +692,7 @@ test_that("histograms, tiles and boxplots draw on a reversed axis (VP-89)", {
   }
 })
 
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
+# --- coord limit validation --------------------------------------------------
 
 test_that("coord constructors reject a malformed xlim/ylim early", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -707,7 +704,7 @@ test_that("coord constructors reject a malformed xlim/ylim early", {
   expect_no_error(coord_cartesian(p, xlim = c(0, 6), ylim = NULL))
 })
 
-# --- 5C: scale/coord/stat robustness ----------------------------------------
+# --- scale/coord/stat robustness --------------------------------------------
 
 test_that("coord_polar/coord_radial reject a non-scalar direction cleanly", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -716,11 +713,9 @@ test_that("coord_polar/coord_radial reject a non-scalar direction cleanly", {
   expect_no_error(coord_polar(p, direction = -1))
 })
 
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
-# GC2 -----------------------------------------------------------------------
+# Coord scalar validation ---------------------------------------------------
 test_that("coord scalars reject non-scalar / non-finite values", {
   expect_error(coord_fixed(vplot(d), ratio = c(1, 2)), "single positive finite")
   expect_error(coord_fixed(vplot(d), ratio = -1), "single positive finite")
@@ -728,9 +723,6 @@ test_that("coord scalars reject non-scalar / non-finite values", {
   expect_error(coord_radial(vplot(d), end = c(0, 1)), "single finite")
   expect_no_error(coord_radial(vplot(d), start = pi / 2, end = pi))
 })
-
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
 
 panels <- function(p) vellumplot:::.build_panels(p)
 
@@ -742,13 +734,7 @@ test_that("descending coord limits reverse the axis domain", {
   expect_gt(dom[1], dom[2])
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
-
-# --- B7: a degenerate (single-value) position domain does not collapse ------
+# --- a degenerate (single-value) position domain does not collapse ----------
 
 panel_px_w <- function(p) {
   m <- vellum::scene_model(vellum::as_vellum_scene(p))

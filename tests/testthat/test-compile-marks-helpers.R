@@ -1,4 +1,4 @@
-# VP-46: on the filled marks a `color` given alongside a `fill` outlines the
+# On the filled marks a `color` given alongside a `fill` outlines the
 # shapes (ggplot2's semantics), while a lone `color` still fills them.
 
 fo_svg <- function(p) paste(plot_svg(p), collapse = "")
@@ -61,7 +61,7 @@ fo_cases <- list(
   }
 )
 
-test_that("a color given with a fill outlines every filled mark (VP-46)", {
+test_that("a color given with a fill outlines every filled mark", {
   for (nm in names(fo_cases)) {
     pt <- fo_layer_paint(fo_cases[[nm]](fill = "#00ff00", color = "#ff0000"))
     expect_true("#00ff00" %in% pt$fill, info = paste(nm, "fills with fill"))
@@ -201,7 +201,7 @@ test_that("key style resolves from the first filled layer", {
   )
 })
 
-# VP-103: ggplot2's numeric shape codes draw as ggplot2 draws them -- the open
+# ggplot2's numeric shape codes draw as ggplot2 draws them -- the open
 # codes 0-14 as an outline in the point colour, the solid 15-20 filled with
 # it, and the bordered 21-25 with `fill` inside a `color` outline -- in the
 # plot and in the legend keys.
@@ -247,7 +247,7 @@ test_that("pch codes map to open, solid and bordered markers", {
       "triangle_down open"
     )
   )
-  # R draws 15-18 without an outline and 20 at 2/3 the size of 19 (VP-106)
+  # R draws 15-18 without an outline and 20 at 2/3 the size of 19
   expect_identical(
     .pch_to_shape(c(15, 16, 17, 18, 19, 20)),
     c(
@@ -323,7 +323,7 @@ test_that("bordered shapes fill with `fill` inside a `color` outline", {
 })
 
 test_that("solid codes and named shapes draw as before", {
-  # (16 has no outline since VP-106; 19 fills and outlines in one colour)
+  # (16 has no outline; 19 fills and outlines in one colour)
   p <- vplot(mt3) |> mark_point(x = wt, y = mpg, color = fcyl, shape = 19)
   pts <- pch_points(p)
   marks <- pts[!pts$legend, ]
@@ -360,11 +360,11 @@ test_that("override.aes shape codes draw as the plot does", {
   expect_true(all(keys$shape == "square" & keys$fill == "NA"))
 })
 
-# VP-106: ggplot2's solid pch codes differ in outline and size -- R draws 15-18
+# ggplot2's solid pch codes differ in outline and size -- R draws 15-18
 # without a border (so 16 is slightly smaller than 19) and 20, the bullet, at
 # 2/3 the size of 19 -- in the plot and in the legend keys.
-# VP-107: colour and size legend keys draw a layer's constant shape, whatever
-# it is (VP-103 did this only for open and bordered shapes).
+# Colour and size legend keys draw a layer's constant shape, whatever it is,
+# not only an open or bordered one.
 
 # Every grob_points of a plot: shape, outline, size (mm), and whether it sits
 # inside a legend.
@@ -404,7 +404,7 @@ test_that("pch 15-18 draw without an outline, 20 at 2/3 the size of 19", {
   pts <- pts[order(pts$shape, pts$size), ]
   bare <- pts[pts$col == "NA", ]
   expect_setequal(bare$shape, c("square", "circle", "triangle", "diamond"))
-  # the triangle (17) at R's size for it (VP-111)
+  # the triangle (17) at R's size for it
   expect_equal(
     bare$size[order(bare$shape)],
     3 * c(1, 1, 1, sqrt(4 * pi / (3 * sqrt(3))))
@@ -439,7 +439,7 @@ test_that("shape legend keys draw pch 16 and 20 as the plot does", {
   expect_true(all(keys$col == "NA"))
 })
 
-test_that("colour and size keys draw a constant solid shape (VP-107)", {
+test_that("colour and size keys draw a constant solid shape", {
   mt <- transform(mtcars, fcyl = factor(cyl))
   p <- vplot(mt) |> mark_point(x = wt, y = mpg, color = fcyl, shape = "square")
   keys <- pch_pts(p)
@@ -499,9 +499,9 @@ test_that("size and shape keys take a layer's constant colour", {
   expect_false(any(keys$col[keys$legend] == "red"))
 })
 
-# VP-109: point keys default to the points' colour (black), as ggplot2 keys
+# Point keys default to the points' colour (black), as ggplot2 keys
 # them, in every key path -- size, shape and merged size + shape legends.
-test_that("size and shape keys default to the points' black (VP-109)", {
+test_that("size and shape keys default to the points' black", {
   mt <- transform(mtcars, fcyl = factor(cyl))
   key_cols <- function(p) {
     k <- pch_pts(p)
@@ -534,7 +534,7 @@ test_that("size and shape keys default to the points' black (VP-109)", {
   expect_true(all(k$col == "steelblue"))
 })
 
-test_that("point keys follow the theme's ink (VP-109)", {
+test_that("point keys follow the theme's ink", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     theme(geom = element_geom(ink = "navy"))
@@ -542,12 +542,12 @@ test_that("point keys follow the theme's ink (VP-109)", {
   expect_true(all(k$col == "navy"))
 })
 
-# VP-111: R's graphics engine sizes its symbols from one radius r -- the
+# R's graphics engine sizes its symbols from one radius r -- the
 # circle's radius and the squares' (0, 15) half side, as vellum's markers --
 # but draws triangles with circumradius TRC0 r, the open diamond with
 # half-diagonal sqrt(2) r, the bordered diamond DMDC r, the bordered square
 # with half side SQRC r, and the plus and cross sqrt(2) times vellum's.
-test_that("pch codes draw at R's per-symbol sizes (VP-111)", {
+test_that("pch codes draw at R's per-symbol sizes", {
   trc0 <- sqrt(4 * pi / (3 * sqrt(3)))
   want <- c(
     "0" = 1,
@@ -587,7 +587,7 @@ test_that("pch codes draw at R's per-symbol sizes (VP-111)", {
   )
 })
 
-test_that("named markers keep their size; pch keys scale as the points (VP-111)", {
+test_that("named markers keep their size; pch keys scale as the points", {
   one <- data.frame(x = 1, y = 1)
   for (nm in c("triangle", "diamond", "square", "plus", "cross")) {
     pts <- pch_pts(
@@ -608,7 +608,7 @@ test_that("named markers keep their size; pch keys scale as the points (VP-111)"
   )
 })
 
-# VP-115: pch 8 draws R's asterisk (a plus over a cross, at pch 3 and 4's
+# pch 8 draws R's asterisk (a plus over a cross, at pch 3 and 4's
 # sizes) and pch 11 two overlaid triangles with R's vertices, stroke-only, in
 # the plot and the legend keys -- not an open star.
 test_that("pch 8 draws a plus over a cross, pch 11 two overlaid triangles", {
@@ -708,7 +708,7 @@ test_that("pch 7, 9, 10, 12, 13 and 14 overlay their two glyphs as R does", {
   expect_identical(parts(14), c("square 1.0000", "path"))
 })
 
-# VP-112: a mapped `shape` whose values are SVG paths is still a mapping (the
+# A mapped `shape` whose values are SVG paths is still a mapping (the
 # levels cycle through the shape palette), but it warns, pointing to the
 # literal-string form and scale_shape_identity().
 
@@ -750,7 +750,7 @@ test_that("mapping a column of SVG paths warns once and keeps the mapping", {
   expect_length(sh$levels, 2L)
 })
 
-test_that("an environment variable holding one path is that shape (VP-126)", {
+test_that("an environment variable holding one path is that shape", {
   # a non-column symbol with one value is a setting, like the literal string
   p <- star
   expect_no_warning(
@@ -765,7 +765,7 @@ test_that("an environment variable holding one path is that shape (VP-126)", {
       )
   )
   expect_identical(vellum::scene_svg(a), vellum::scene_svg(b))
-  # forcing the mapping with .env$ keeps the VP-112 warning
+  # forcing the mapping with .env$ keeps the SVG-path mapping warning
   expect_warning(
     scene_of(vplot(sd) |> mark_point(x = x, y = y, shape = .env$p)),
     "literal string"
@@ -902,13 +902,7 @@ test_that("alpha forces a split", {
   expect_length(g, 2)
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
-
-# --- REVIEW3 correctness patch (C1-C9) --------------------------------------
-
-test_that("C1: .bound_native tolerates NA bounds without an NA-subscript error", {
+test_that(".bound_native tolerates NA bounds without an NA-subscript error", {
   sc <- list(domain = c(0, 10), map = function(x) x)
   expect_no_error(out <- vellumplot:::.bound_native(c(-Inf, NA, 5, Inf), sc))
   expect_identical(out[1], 0) # -Inf -> lower bound

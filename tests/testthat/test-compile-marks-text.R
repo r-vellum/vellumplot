@@ -57,7 +57,7 @@ test_that("mark_label draws a light background behind text", {
   expect_gt(count_near(img, c(1, 1, 1), 0.04), 200)
 })
 
-test_that("a mapped fill colours the label background per group (H11)", {
+test_that("a mapped fill colours the label background per group", {
   d2 <- d
   d2$grp <- factor(rep(c("a", "b"), length.out = nrow(d2)))
   # fill is a mapped channel, not a constant param
@@ -143,7 +143,7 @@ test_that("a single-point group is skipped (a path needs >= 2 points)", {
 })
 
 # Mark-level labels (chord, sankey, hierarchy, scale bar, table) take the
-# theme's base text font (VP-135).
+# theme's base text font.
 
 heavy <- function(p) {
   theme(p, text = element_text(family = "Verdana", face = "bold"))
@@ -257,7 +257,7 @@ test_that("vtable cells use the default theme's font when drawn", {
   vt <- vtable(d)
   f0 <- text_fonts(vellum::as_vellum_scene(vt))
   expect_true(all(is.na(f0$family)))
-  # the brand turned on after the table was built still reaches it (VP-133)
+  # the brand turned on after the table was built still reaches it
   local_mocked_bindings(
     .theme_auto = function() {
       list(text = element_text(family = "Verdana", face = "bold"))
@@ -309,7 +309,7 @@ test_that("animated chord label room is measured in the theme font", {
   expect_null(vellumplot:::.ctx_now())
 })
 
-# VP-139: the last labels that ignored the theme font.
+# Labels follow the theme font.
 
 serif <- function(p) {
   theme(p, text = element_text(family = "Georgia", face = "italic"))
@@ -385,7 +385,7 @@ test_that("significance bracket labels draw in the theme font", {
   expect_identical(st$family, "Georgia")
 })
 
-# VP-141: the bold header is measured bold.
+# The bold header is measured bold.
 
 test_that("vtable measures its header in the bold face it draws", {
   d <- data.frame(Mileage = c(1, 2))
@@ -415,8 +415,8 @@ test_that("vtable measures its header in the bold face it draws", {
   expect_equal(rv$vt@col_widths[1], vb + 2 * vt@cell_pad, tolerance = 1e-9)
 })
 
-# mark_text() now carries rich (per-datum md()) and multi-line ("\n") labels
-# through to vellum instead of flattening them with as.character(). Phase 1.
+# mark_text() carries rich (per-datum md()) and multi-line ("\n") labels
+# through to vellum instead of flattening them with as.character().
 
 render_ok <- function(p) {
   f <- tempfile(fileext = ".svg")
@@ -436,13 +436,13 @@ test_that("mark_text() accepts a single md() label and multi-line plain labels",
   render_ok(vplot(df) |> mark_text(x = x, y = y, label = "line one\nline two"))
 })
 
-test_that("a plain single-line label is unchanged (regression)", {
+test_that("a plain single-line label is unchanged", {
   df <- data.frame(x = 1:3, y = 1:3, lab = letters[1:3])
   p <- vplot(df) |> mark_text(x = x, y = y, label = lab)
   render_ok(p)
 })
 
-# Consumers of vellum's compound `native + mm` / `npc + mm` unit (B1):
+# Consumers of vellum's compound `native + mm` / `npc + mm` unit:
 # device-exact drop shadows and mm label nudges.
 
 # Pull the drawable grobs out of a compiled plot's scene.
@@ -555,7 +555,7 @@ test_that("mark_series_label round-trips through a spec", {
   )))
 })
 
-# Regression: a series label belongs AT its line end, so the repel pass must
+# A series label belongs AT its line end, so the repel pass must
 # avoid only the other labels -- never the (diagonal-bbox) lines. Well-separated
 # ends must therefore not be displaced at all.
 repel_offsets <- function(p) {

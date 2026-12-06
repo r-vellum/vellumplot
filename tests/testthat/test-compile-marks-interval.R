@@ -1,5 +1,5 @@
-# VP-105: a cross-bar's `width` is in data units, as an error bar's caps
-# (VP-104) and a bar's width (VP-98) are, and as in ggplot2's geom_crossbar(),
+# A cross-bar's `width` is in data units, as an error bar's caps
+# and a bar's width are, and as in ggplot2's geom_crossbar(),
 # defaulting to 90% of the band, so cross-bars line up with bars and error
 # bars, dodged or not, on a discrete or a continuous x.
 
@@ -107,8 +107,8 @@ test_that("the middle line is 2.5 times the box outline, as in ggplot2", {
   expect_equal(unique(lwd$grob_segments), 2.5 * unique(lwd$grob_rect))
 })
 
-# VP-104: an error bar's `width` is in data units, as `mark_bar(width =)` is
-# since VP-98 and as in ggplot2's geom_errorbar(), defaulting to 90% of the
+# An error bar's `width` is in data units, as `mark_bar(width =)` is and as
+# in ggplot2's geom_errorbar(), defaulting to 90% of the
 # band, so bars and their error bars line up, dodged or not, on a discrete or
 # a continuous x.
 
@@ -221,9 +221,8 @@ test_that("bar and error-bar geometry agree at the defaults", {
   expect_equal(e, b)
 })
 
-# The stat-based marks of F-16: mark_density_2d() / mark_density_2d_filled(),
+# The stat-based marks mark_density_2d() / mark_density_2d_filled(),
 # mark_quantile(), and horizontal error bars (orientation on mark_errorbar()).
-
 
 test_that("error bars with xmin/xmax are horizontal (geom_errorbarh)", {
   est <- data.frame(
@@ -259,10 +258,7 @@ test_that("error bars with xmin/xmax are horizontal (geom_errorbarh)", {
   }
 })
 
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
+# Mapped error bar cap widths.
 
 test_that("mark_errorbar honours a mapped cap width without misplacing caps", {
   d <- data.frame(

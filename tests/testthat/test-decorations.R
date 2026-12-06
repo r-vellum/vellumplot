@@ -1,8 +1,3 @@
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
-
 test_that(".grat_breaks always yields at least one break", {
   for (rng in list(
     c(-100, 100),

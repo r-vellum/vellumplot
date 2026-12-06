@@ -1,5 +1,5 @@
 # Binned position scales: scale_x_binned() / scale_y_binned() bin a continuous
-# axis (ticks at boundaries, data at bin centres). Phase 2.
+# axis (ticks at boundaries, data at bin centres).
 
 test_that("scale_x/y_binned() declare a binned position scale", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6)
@@ -50,7 +50,7 @@ test_that("binned position renders (points and bars)", {
   ))
 })
 
-# Phase 4: scale_*_steps aliases for the binned colour scales.
+# scale_*_steps aliases for the binned colour scales.
 
 test_that("scale_color_steps / scale_fill_steps are ggplot2's two-colour scales", {
   expect_identical(scale_colour_steps, scale_color_steps)
@@ -58,11 +58,8 @@ test_that("scale_color_steps / scale_fill_steps are ggplot2's two-colour scales"
   expect_no_error(plot_svg(scale_color_steps(p, low = "white", n.breaks = 4)))
 })
 
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
-# SC2 / SC3 / SC4 -----------------------------------------------------------
 test_that("binned scales validate n and style up front", {
   base <- vplot(d) |> mark_point(x = x, y = y)
   expect_error(base |> scale_x_binned(n = -2), "positive integer")
@@ -74,11 +71,7 @@ test_that("binned scales validate n and style up front", {
   expect_no_error(base |> scale_x_binned(n = 5))
 })
 
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
-
-test_that("C7: binned 'pretty' breaks bracket the data extremes", {
+test_that("binned 'pretty' breaks bracket the data extremes", {
   brks <- vellumplot:::.binned_breaks(c(2, 15, 38), n = 4, style = "pretty")
   expect_lte(min(brks), 2) # a cut at/below the minimum
   expect_gte(max(brks), 38) # a cut at/above the maximum

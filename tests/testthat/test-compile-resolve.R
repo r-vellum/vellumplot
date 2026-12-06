@@ -1,6 +1,6 @@
-# VP-67: the legend keys of filled marks take the layer alpha, as ggplot2's
+# The legend keys of filled marks take the layer alpha, as ggplot2's
 # draw_key_rect() / draw_key_polygon() do. A density's default fill alpha
-# (VP-66) reaches the key's fill and leaves its outline opaque; a set alpha
+# reaches the key's fill and leaves its outline opaque; a set alpha
 # reaches fill and outline alike, as the mark draws them.
 
 # The legend's key rects (fill, col, alpha) in drawing order: every grob_rect
@@ -144,7 +144,7 @@ test_that("override.aes alpha still wins", {
   expect_identical(k$alpha, rep(1, 3))
 })
 
-# VP-70: point and line keys take a constant layer alpha too, as ggplot2's
+# Point and line keys take a constant layer alpha too, as ggplot2's
 # draw_key_point() / draw_key_path() do.
 
 # The legend's key grobs of `class` (alpha, col) in drawing order.
@@ -276,12 +276,12 @@ test_that("override.aes alpha still wins over a set alpha", {
   expect_true(all(k$alpha == 0.9))
 })
 
-# VP-113: point legend keys take the layer's constant point size (with its
+# Point legend keys take the layer's constant point size (with its
 # shape's size factor), capped at half the key side; a size legend keeps its
 # mapped sizes.
-# VP-118: a point key is no smaller than the theme's `legend.key.point.min`
+# A point key is no smaller than the theme's `legend.key.point.min`
 # (default 1 mm, an unsized point's radius), so tiny points keep readable keys.
-# VP-114: line, line-width, line-only merged and alpha keys draw in their
+# Line, line-width, line-only merged and alpha keys draw in their
 # layer's ink -- its constant colour, else its default (black, the theme's
 # ink) -- not grey35 / grey20.
 
@@ -325,7 +325,7 @@ test_that("shape and colour keys take the layer's constant point size", {
       mark_point(x = wt, y = mpg, shape = fcyl, size = 1) |>
       scale_shape_manual(values = c(16, 17, 15))
   )
-  # pch 16, 17 (at R's size for it, VP-111), 15
+  # pch 16, 17 (at R's size for it), 15
   expect_equal(
     k$size,
     c(1, sqrt(4 * pi / (3 * sqrt(3))), 1)
@@ -430,7 +430,7 @@ test_that("SVG icon shape keys keep the key size, whatever the layer size", {
   )
 })
 
-test_that("a tiny constant point size keys at the minimum key size (VP-118)", {
+test_that("a tiny constant point size keys at the minimum key size", {
   # colour keys
   k <- legend_keys(
     vplot(mt) |> mark_point(x = wt, y = mpg, color = fcyl, size = 0.4)
@@ -456,7 +456,7 @@ test_that("a tiny constant point size keys at the minimum key size (VP-118)", {
   expect_equal(unique(k$size), 1)
 })
 
-test_that("sizes above the minimum key unchanged (VP-118)", {
+test_that("sizes above the minimum key unchanged", {
   k <- legend_keys(
     vplot(mt) |> mark_point(x = wt, y = mpg, color = fcyl, size = 1)
   )
@@ -472,7 +472,7 @@ test_that("sizes above the minimum key unchanged (VP-118)", {
   expect_equal(unique(k$size), 2)
 })
 
-test_that("a size legend keeps tiny mapped sizes below the minimum (VP-118)", {
+test_that("a size legend keeps tiny mapped sizes below the minimum", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(range = c(0.1, 0.6))
@@ -491,7 +491,7 @@ test_that("a size legend keeps tiny mapped sizes below the minimum (VP-118)", {
   expect_equal(unique(k$size), 0.5)
 })
 
-test_that("legend.key.point.min is themeable and validated (VP-118)", {
+test_that("legend.key.point.min is themeable and validated", {
   p <- vplot(mt) |> mark_point(x = wt, y = mpg, color = fcyl, size = 0.4)
   k <- legend_keys(p |> theme(legend.key.point.min = 1.6))
   expect_equal(unique(k$size), 1.6)
@@ -588,10 +588,6 @@ test_that("the layer print marks an own-data layer", {
   )
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
-
-# CP3 -----------------------------------------------------------------------
 test_that("pooling a factor and a character keeps every category", {
   expect_setequal(
     vellumplot:::.cat_levels(list(factor(c("a", "b")), c("a", "b", "c"))),
@@ -599,7 +595,6 @@ test_that("pooling a factor and a character keeps every category", {
   )
 })
 
-# CP5 -----------------------------------------------------------------------
 test_that("numeric categories drawn discretely order numerically", {
   expect_identical(
     vellumplot:::.cat_levels(c(1, 2, 10, 10, 2)),

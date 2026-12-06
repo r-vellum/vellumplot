@@ -1,4 +1,4 @@
-# G7: datashaded density marks.
+# Datashaded density marks.
 
 test_that("mark_datashade() records a datashade layer", {
   p <- vplot(data.frame(x = 1:3, y = 1:3)) |> mark_datashade(x = x, y = y)
@@ -282,7 +282,7 @@ test_that("mark_hex sets mark/stat and a default count fill", {
   expect_true(L@encoding[["fill"]]@after)
 })
 
-test_that("a British `colour =` suppresses the default count fill (H12)", {
+test_that("a British `colour =` suppresses the default count fill", {
   # A user-supplied colour (either spelling) must switch off the auto-injected
   # `fill = after_stat(count)` so the two do not conflict.
   dg <- data.frame(
@@ -435,7 +435,7 @@ test_that("constructors set mark/stat", {
   expect_identical(dl@stat, "density")
 })
 
-test_that("a British `colour =` suppresses the default count fill on bin2d (H12)", {
+test_that("a British `colour =` suppresses the default count fill on bin2d", {
   fg <- data.frame(
     waiting = faithful$waiting,
     eruptions = faithful$eruptions,
@@ -500,7 +500,7 @@ test_that("mark_raster errors on an irregular grid and under coord_flip", {
   )
 })
 
-test_that("mark_raster rejects a duplicated cell with a compensating gap (H27)", {
+test_that("mark_raster rejects a duplicated cell with a compensating gap", {
   # Right row count (36) but cell (1,1) duplicated and (2,1) missing: the
   # count-only check would pass and leave a transparent hole.
   dd <- d
@@ -550,7 +550,7 @@ test_that("mark_raster() rejects categorical and irregular grids with a clear me
 })
 
 # Tiles and rasters on a continuous axis train on their edges, so the end
-# cells are not clipped (VP-99), as ggplot2 does.
+# cells are not clipped, as ggplot2 does.
 
 .domains <- function(p) {
   s <- vellumplot:::.build_panels(p)$scales
@@ -558,7 +558,7 @@ test_that("mark_raster() rejects categorical and irregular grids with a clear me
 }
 .exp5 <- function(r) r + c(-1, 1) * 0.05 * diff(r)
 
-test_that("tile edges widen continuous x and y like ggplot2 (VP-99)", {
+test_that("tile edges widen continuous x and y like ggplot2", {
   d <- data.frame(x = c(10, 20, 40), y = c(3, 5, 2))
   # ggplot2 layer_scales(): x 5..45, y 1.5..5.5 (resolution 10 and 1)
   expect_equal(
@@ -581,7 +581,7 @@ test_that("tile edges widen continuous x and y like ggplot2 (VP-99)", {
   expect_equal(.domains(p |> coord_flip()), .domains(p))
 })
 
-test_that("raster cells widen the domain, and limits still win (VP-99)", {
+test_that("raster cells widen the domain, and limits still win", {
   g <- expand.grid(x = 1:5, y = 1:5)
   expect_equal(
     .domains(vplot(g) |> mark_raster(x = x, y = y)),
@@ -596,7 +596,7 @@ test_that("raster cells widen the domain, and limits still win (VP-99)", {
   expect_equal(.domains(vplot(dc) |> mark_tile(x = x, y = y))$x, c(0.5, 2.5))
 })
 
-test_that("a constant tile width is drawn (VP-99)", {
+test_that("a constant tile width is drawn", {
   d <- data.frame(x = c(10, 20, 40), y = c(1, 1, 1))
   el <- vellum::scene_model(
     vellum::as_vellum_scene(vplot(d) |> mark_tile(x = x, y = y, width = 4))
@@ -607,17 +607,14 @@ test_that("a constant tile width is drawn (VP-99)", {
   expect_equal(r$w / (diff(r$x[1:2]) / 10), rep(4, 3))
 })
 
-test_that("date tiles keep a date axis (VP-99)", {
+test_that("date tiles keep a date axis", {
   d <- data.frame(t = as.Date("2024-01-01") + c(0, 10, 20), y = 1)
   dom <- .domains(vplot(d) |> mark_tile(x = t, y = y))$x
   t0 <- as.numeric(as.Date("2024-01-01"))
   expect_equal(dom, t0 + .exp5(c(-5, 25)))
 })
 
-# Regression tests for the review-remediation Phase 2: silent wrong-output
-# correctness fixes.
-
-# --- B2: mark_point(auto=) must not datashade under a warped coord ----------
+# --- mark_point(auto=) must not datashade under a warped coord ----------
 
 marks_of <- function(p) {
   m <- vellum::scene_model(vellum::as_vellum_scene(p))
@@ -651,10 +648,7 @@ test_that("auto point datashades under cartesian but not under polar/trans", {
   expect_equal(unname(tr["point"]), n)
 })
 
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
+# --- mapped alpha on mark_hex() ---------------------------------------------
 
 test_that("mark_hex honours a mapped alpha via the trained scale", {
   set.seed(1)

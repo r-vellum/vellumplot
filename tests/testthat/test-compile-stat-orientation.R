@@ -1,5 +1,5 @@
 # Horizontal bars, with the orientation inferred from a discrete y as in
-# ggplot2 (VP-207). The drawn bars are compared with ggplot2's in data units.
+# ggplot2. The drawn bars are compared with ggplot2's in data units.
 
 # The drawn bars of panel 1 as data-unit rectangles (xmin, xmax, ymin, ymax),
 # sorted, with the panel's x and y ranges.
@@ -71,7 +71,7 @@
   v = c(3, 2, 5, 1, 4, -2)
 )
 
-test_that("a discrete y draws horizontal bars like ggplot2 (VP-207)", {
+test_that("a discrete y draws horizontal bars like ggplot2", {
   skip_if_not_installed("ggplot2")
   gg <- ggplot2::ggplot
   ae <- ggplot2::aes
@@ -174,7 +174,7 @@ test_that("orientation is inferred as ggplot2 infers it", {
     orient(vplot(d) |> mark_bar(x = v, y = w, orientation = "y")),
     "y"
   )
-  # a histogram stays vertical (VP-226)
+  # a histogram stays vertical
   expect_identical(
     .bar_orient(.resolve_layers(vplot(d) |> mark_histogram(x = v))[[1]]),
     "x"
@@ -385,7 +385,7 @@ test_that("a weighted horizontal count bar uses its weight without a warning", {
 })
 
 # Horizontal histograms and frequency polygons, counts as text, and labels
-# and points stacked or dodged along horizontal bars (VP-226, VP-293). The
+# and points stacked or dodged along horizontal bars. The
 # reference values come from ggplot2::layer_data() on the same data
 # (ggplot2 4.0.3); on a transformed axis ggplot2 reports transformed units.
 
@@ -400,7 +400,7 @@ hb_d <- function() {
   )
 }
 
-test_that("a histogram or frequency polygon of y bins along y (VP-226)", {
+test_that("a histogram or frequency polygon of y bins along y", {
   orient <- function(p) .bar_orient(hb_layer(p))
   expect_identical(orient(vplot(mtcars) |> mark_histogram(y = hp)), "y")
   expect_identical(orient(vplot(mtcars) |> mark_freqpoly(y = hp)), "y")
@@ -427,7 +427,7 @@ test_that("a histogram or frequency polygon of y bins along y (VP-226)", {
   expect_error(mark_histogram(vplot(mtcars), y = hp, orientation = "z"))
 })
 
-test_that("horizontal histograms bin as ggplot2 on transformed y (VP-226)", {
+test_that("horizontal histograms bin as ggplot2 on transformed y", {
   base <- vplot(mtcars) |> mark_histogram(y = hp, bins = 6)
   h <- hb_vals(base)
   expect_equal(h$x, c(5, 12, 8, 5, 1, 1))
@@ -465,7 +465,7 @@ test_that("horizontal histograms bin as ggplot2 on transformed y (VP-226)", {
   }
 })
 
-test_that("grouped horizontal histograms stack along x (VP-226)", {
+test_that("grouped horizontal histograms stack along x", {
   h <- hb_vals(
     vplot(mtcars) |>
       mark_histogram(y = hp, fill = factor(am), bins = 4) |>
@@ -502,7 +502,7 @@ test_that("a horizontal frequency polygon runs through the bins in y order", {
   expect_true(all(diff(dev_y) < 0))
 })
 
-test_that("x = after_stat(density) draws horizontal densities (VP-226)", {
+test_that("x = after_stat(density) draws horizontal densities", {
   h <- hb_vals(
     vplot(mtcars) |>
       mark_histogram(y = hp, x = after_stat(density), bins = 5) |>
@@ -538,7 +538,7 @@ test_that("horizontal histograms bin per panel on free facet scales", {
   )
 })
 
-test_that("rows a log y cannot show are counted once (VP-226)", {
+test_that("rows a log y cannot show are counted once", {
   d <- data.frame(y = c(0, 1, 10, 100, 1000, 0, 0, 2, 20, 200, NA, Inf))
   for (mk in c(mark_histogram, mark_freqpoly)) {
     p <- vplot(d) |> mk(y = y, bins = 4) |> scale_y_log10()
@@ -588,7 +588,7 @@ test_that("a horizontal histogram under coord_polar() is a radial chart", {
   expect_equal(range(L$values$x), c(1, 12))
 })
 
-test_that("text counts rows per category, in either orientation (VP-226)", {
+test_that("text counts rows per category, in either orientation", {
   v <- hb_vals(
     vplot(mtcars) |>
       mark_text(x = factor(cyl), label = after_stat(count), stat = "count")
@@ -627,7 +627,7 @@ test_that("text counts rows per category, in either orientation (VP-226)", {
   )
 })
 
-test_that("text, labels and points stack along horizontal bars (VP-293)", {
+test_that("text, labels and points stack along horizontal bars", {
   d <- hb_d()
   st <- function(mk, pos) {
     hb_vals(vplot(d) |> mk(y = g, x = v, label = v, group = h, position = pos))
@@ -673,10 +673,10 @@ test_that("text, labels and points stack along horizontal bars (VP-293)", {
   expect_equal(nd$x, d$v + 1)
 })
 
-test_that("text, labels and points dodge along horizontal bars (VP-293)", {
+test_that("text, labels and points dodge along horizontal bars", {
   d <- hb_d()[-6, ]
   for (mk in c(mark_text, mark_label)) {
-    # text has no width of its own: dodge across a bar's (VP-327)
+    # text has no width of its own: dodge across a bar's
     for (pos in list(
       position_dodge(width = 0.9),
       position_dodge2(width = 0.9)
@@ -732,7 +732,7 @@ hb_y_units <- function(p, i, ref) {
   list(el = e, y = 1 + (r[1] - e$y) / (r[1] - r[2]), step = r[1] - r[2])
 }
 
-test_that("horizontal cross-bars draw along x and dodge along y (VP-293)", {
+test_that("horizontal cross-bars draw along x and dodge along y", {
   d <- hb_d()
   p <- vplot(d) |>
     mark_crossbar(
@@ -776,7 +776,7 @@ test_that("horizontal cross-bars draw along x and dodge along y (VP-293)", {
   expect_identical(.dodge_axis(v), "x")
 })
 
-test_that("jitterdodge follows a discrete y, as ggplot2 (VP-293)", {
+test_that("jitterdodge follows a discrete y, as ggplot2", {
   d <- hb_d()
   p <- vplot(d) |>
     mark_point(
@@ -812,7 +812,7 @@ test_that("jitterdodge follows a discrete y, as ggplot2 (VP-293)", {
   expect_length(unique(round(xs, 4)), length(unique(d$v)))
 })
 
-test_that("horizontal histograms export to Vega-Lite and back (VP-226)", {
+test_that("horizontal histograms export to Vega-Lite and back", {
   enc <- function(p) suppressWarnings(spec_to_vegalite(p))$encoding
   e <- enc(vplot(mtcars) |> mark_histogram(y = mpg, bins = 6))
   expect_identical(e$y$field, "mpg")

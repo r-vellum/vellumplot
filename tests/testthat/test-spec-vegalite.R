@@ -236,7 +236,7 @@ test_that("a facet-level Vega-Lite resolve imports as the resolve lattice", {
   expect_length(p3@resolve, 0L)
 })
 
-test_that("a position scale that leaves zero out exports scale.zero = false (VP-124)", {
+test_that("a position scale that leaves zero out exports scale.zero = false", {
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   enc <- spec_to_vegalite(pt)$encoding
   expect_false(enc$x$scale$zero)
@@ -261,7 +261,7 @@ test_that("a position scale that leaves zero out exports scale.zero = false (VP-
   expect_equal(unlist(enc$x$scale$domain), c(1, 6))
 })
 
-test_that("the tooltip channel imports and exports (VP-124)", {
+test_that("the tooltip channel imports and exports", {
   base <- '{"data": {"values": [{"a": 1, "b": 3, "n": "x"}, {"a": 2, "b": 5, "n": "y"}]},
     "mark": "point",
     "encoding": {"x": {"field": "a", "type": "quantitative"},
@@ -307,9 +307,6 @@ test_that("the tooltip channel imports and exports (VP-124)", {
   )
 })
 
-# Regression tests for REVIEW3 5F: serialization / interop robustness.
-
-
 test_that("VL inline data rebuilds a column whose first row is missing/NA", {
   skip_if_not_installed("jsonlite")
   vl <- list(
@@ -329,11 +326,7 @@ test_that("VL inline data rebuilds a column whose first row is missing/NA", {
   expect_equal(spec@data$a, c(NA, 2, 3))
 })
 
-# Regression tests for the REVIEW4 Batch 4 interop-fidelity fixes.
-
-# SR4 -----------------------------------------------------------------------
-
-# SR3 -----------------------------------------------------------------------
+# Vega-Lite channel collisions ----------------------------------------------
 test_that("a Vega-Lite channel collision is reported, not silently dropped", {
   # color and fill both map onto the one Vega-Lite "color" channel.
   p <- vplot(mtcars) |>

@@ -1,7 +1,6 @@
 # The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
 # tagged-PDF furniture roles, and font pinning in the reproducibility manifest.
 
-
 # ---- render_plot(cvd =) -----------------------------------------------------
 
 test_that("render_plot(cvd =) forwards CVD simulation and changes the pixels", {
@@ -130,7 +129,7 @@ test_that("a composition reports per cell rather than as its last cell", {
   # Cells are drawn through `.draw_plot()`, which leaves its summary behind, so
   # without clearing it a composition would report on whichever cell was drawn
   # last as though it were the whole figure. It reports per cell instead
-  # (vellumplot#147, VP-254; test-compose-plans-b.R has the rest).
+  # (vellumplot#147; test-compile-composition.R has the rest).
   one <- vplot(transform(mtcars, grp = "one group")) |>
     mark_point(x = wt, y = mpg, color = grp)
   scene <- vellum::as_vellum_scene(hconcat(

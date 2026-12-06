@@ -1,5 +1,5 @@
 # Stats compute in transformed space on a transformed position scale, as
-# ggplot2's do (VP-208): inputs are mapped by the axis transform, position
+# ggplot2's do: inputs are mapped by the axis transform, position
 # outputs mapped back to data units. The reference values come from
 # ggplot2::layer_data() on the same data (ggplot2 4.0.3).
 
@@ -26,7 +26,7 @@ test_that(".stat_trans() gives each axis's transform, reverse negated", {
   )
 })
 
-test_that("a density on a log x is estimated on the log axis (VP-208)", {
+test_that("a density on a log x is estimated on the log axis", {
   ln <- st_lognormal()
   d <- st_vals(vplot(ln) |> mark_density(x = x) |> scale_x_log10())
   # ggplot(ln, aes(x)) + geom_density() + scale_x_log10(): peak at 1.029329
@@ -41,7 +41,7 @@ test_that("a density on a log x is estimated on the log axis (VP-208)", {
   expect_equal(max(r$y), max(u$y), tolerance = 1e-3)
 })
 
-test_that("a summary on a log y summarises on the log axis (VP-208)", {
+test_that("a summary on a log y summarises on the log axis", {
   ln <- st_lognormal()
   s <- st_vals(
     vplot(ln) |>
@@ -83,7 +83,7 @@ test_that("a summary on a log y summarises on the log axis (VP-208)", {
   expect_equal(n$ymin, c(1, 3, 5))
 })
 
-test_that("rows a transform cannot map are counted once (VP-208)", {
+test_that("rows a transform cannot map are counted once", {
   d <- data.frame(
     g = rep(c("a", "b"), each = 5),
     y = c(0, 1, 10, 100, 1000, 0, 0, 2, 20, 200)
@@ -124,7 +124,7 @@ test_that("rows a transform cannot map are counted once (VP-208)", {
   )
 })
 
-test_that("a dot plot on a log x bins on the log axis (VP-208)", {
+test_that("a dot plot on a log x bins on the log axis", {
   d <- data.frame(x = c(1, 1.1, 10, 11, 100, 110))
   r <- st_vals(
     vplot(d) |> mark_dotplot(x = x, binwidth = 0.1) |> scale_x_log10()
@@ -134,7 +134,7 @@ test_that("a dot plot on a log x bins on the log axis (VP-208)", {
   expect_equal(log10(r$x), c(0.05, 0.05, 1.05, 1.05, 2.05, 2.05))
 })
 
-test_that("a window computes on the data values in data order (VP-208)", {
+test_that("a window computes on the data values in data order", {
   d <- data.frame(x = 1:4, y = c(1, 100, 1, 100))
   w <- function(p) st_vals(p)[c("x", "y")]
   base <- function(op) vplot(d) |> mark_line(x = x, y = y, window = op)
@@ -158,7 +158,7 @@ test_that("a window computes on the data values in data order (VP-208)", {
   expect_null(.STAT_TRANS$window)
 })
 
-test_that("marginals compute in the axis transform's space (VP-208)", {
+test_that("marginals compute in the axis transform's space", {
   ln <- st_lognormal()
   ln$y <- ln$x
   ml <- .marg_layer(
@@ -197,7 +197,7 @@ test_that("marginals compute in the axis transform's space (VP-208)", {
   }
 })
 
-test_that("a summary with no mappable row draws nothing (VP-208)", {
+test_that("a summary with no mappable row draws nothing", {
   d <- data.frame(g = c("a", "b"), x = 1:2, y = c(0, 0))
   cases <- list(
     vplot(d) |> mark_summary(x = g, y = y) |> scale_y_log10(),
@@ -212,7 +212,7 @@ test_that("a summary with no mappable row draws nothing (VP-208)", {
   }
 })
 
-test_that("a horizontal bar's stat gets the axis transforms swapped (VP-208)", {
+test_that("a horizontal bar's stat gets the axis transforms swapped", {
   seen <- list()
   local_mocked_bindings(
     .apply_stat_xy = function(L, trans = NULL, warn = TRUE) {
@@ -232,7 +232,7 @@ test_that("a horizontal bar's stat gets the axis transforms swapped (VP-208)", {
   expect_identical(seen[[2]], tr)
 })
 
-test_that("horizontal count bars draw on a log count axis (VP-208)", {
+test_that("horizontal count bars draw on a log count axis", {
   d <- data.frame(g = rep(c("a", "b", "c"), c(1, 10, 100)))
   p <- vplot(d) |> mark_bar(y = g) |> scale_x_log10()
   r <- .resolve_layers(p)[[1]]$values
@@ -240,7 +240,7 @@ test_that("horizontal count bars draw on a log count axis (VP-208)", {
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
-# 2-D bins on transformed position scales (VP-224): `mark_bin2d()` and
+# 2-D bins on transformed position scales: `mark_bin2d()` and
 # `mark_hex()` bin in the axis transform's space, as ggplot2 does, and map
 # their cell centres (and bin2d edges) back to data units. The bin2d cells
 # are compared with ggplot2::layer_data() (ggplot2 4.0.3), whose positions
@@ -300,7 +300,7 @@ b2_layer_data <- function(d, ..., mapping = ggplot2::aes(x, y), bins = 30) {
   )))
 }
 
-test_that("bin2d matches ggplot2 untransformed, at any bins (VP-304)", {
+test_that("bin2d matches ggplot2 untransformed, at any bins", {
   skip_if_not_installed("ggplot2")
   ln <- b2_lognormal()
   for (bins in c(5, 12, 30)) {
@@ -309,7 +309,7 @@ test_that("bin2d matches ggplot2 untransformed, at any bins (VP-304)", {
     ))[[1]]$values
     expect_equal(b2_vp(v), b2_gg(b2_layer_data(ln, bins = bins)))
   }
-  # mtcars at bins = 5, the case of the sprint 115 review
+  # mtcars at bins = 5
   v <- .resolve_layers(
     vplot(mtcars) |> mark_bin2d(x = wt, y = mpg, bins = 5)
   )[[1]]$values
@@ -327,7 +327,7 @@ test_that("bin2d matches ggplot2 untransformed, at any bins (VP-304)", {
   expect_equal(b2_vp(w), b2_gg(gw))
 })
 
-test_that("bin2d bins on log, sqrt and reversed axes as ggplot2 (VP-224)", {
+test_that("bin2d bins on log, sqrt and reversed axes as ggplot2", {
   skip_if_not_installed("ggplot2")
   ln <- b2_lognormal()
   base <- vplot(ln) |> mark_bin2d(x = x, y = y)
@@ -385,7 +385,7 @@ test_that("bin2d bins on log, sqrt and reversed axes as ggplot2 (VP-224)", {
   expect_equal(v$width, log10(v$xmax) - log10(v$xmin))
 })
 
-test_that("grouped and weighted bin2d on a log axis match ggplot2 (VP-224)", {
+test_that("grouped and weighted bin2d on a log axis match ggplot2", {
   skip_if_not_installed("ggplot2")
   ln <- b2_lognormal()
   ln$w <- seq_len(nrow(ln)) %% 4
@@ -426,7 +426,7 @@ test_that("grouped and weighted bin2d on a log axis match ggplot2 (VP-224)", {
   expect_equal(b2_vp(vw, log10, b2_neg), b2_gg(gw))
 })
 
-test_that("bin2d in free facets bins each panel on its log axis (VP-224)", {
+test_that("bin2d in free facets bins each panel on its log axis", {
   skip_if_not_installed("ggplot2")
   ln <- b2_lognormal()
   ln$x[ln$f == "q"] <- ln$x[ln$f == "q"] * 1000
@@ -451,7 +451,7 @@ test_that("bin2d in free facets bins each panel on its log axis (VP-224)", {
   }
 })
 
-test_that("bin2d and hex leave out the rows a log axis cannot map (VP-224)", {
+test_that("bin2d and hex leave out the rows a log axis cannot map", {
   d <- data.frame(
     x = c(0, -1, 1, 2, 5, 10, 20, 50, 100),
     y = c(1, 1, 0, 2, 3, 4, 5, 6, 7)
@@ -485,7 +485,7 @@ test_that("bin2d and hex leave out the rows a log axis cannot map (VP-224)", {
   }
 })
 
-test_that("hex bins on the log axis: the lattice of the logged data (VP-224)", {
+test_that("hex bins on the log axis: the lattice of the logged data", {
   ln <- b2_lognormal()
   res <- function(p) .resolve_layers(p)[[1]]$values
   lg <- res(
@@ -524,7 +524,7 @@ test_that("hex bins on the log axis: the lattice of the logged data (VP-224)", {
   expect_equal(sum(rv$fill), sum(ln$w))
 })
 
-test_that("bin2d cells draw from their edges on a log axis (VP-224)", {
+test_that("bin2d cells draw from their edges on a log axis", {
   d <- data.frame(x = c(1, 10, 100, 1000), y = c(1, 10, 100, 1000))
   p <- vplot(d) |>
     mark_bin2d(x = x, y = y, bins = 3) |>
@@ -543,7 +543,7 @@ test_that("bin2d cells draw from their edges on a log axis (VP-224)", {
   expect_no_error(vellum::as_vellum_scene(p |> coord_flip()))
 })
 
-test_that("hex on a sqrt axis draws edge centres below 0 unmirrored (VP-224)", {
+test_that("hex on a sqrt axis draws edge centres below 0 unmirrored", {
   set.seed(8)
   d <- data.frame(x = stats::runif(200, 0, 10), y = stats::runif(200, 0, 25))
   d$y[which.min(d$y)] <- 0
@@ -573,7 +573,7 @@ test_that("hex on a sqrt axis draws edge centres below 0 unmirrored (VP-224)", {
   ))
 })
 
-test_that("position_nudge() moves bin2d cells whole (VP-224)", {
+test_that("position_nudge() moves bin2d cells whole", {
   d <- data.frame(x = c(1, 2, 3, 4), y = c(1, 3, 2, 4))
   base <- .resolve_layers(
     vplot(d) |> mark_bin2d(x = x, y = y, bins = 3)
@@ -605,7 +605,7 @@ test_that("position_nudge() moves bin2d cells whole (VP-224)", {
   expect_equal(b$scales$x$domain, b0$scales$x$domain + 5)
 })
 
-test_that("bin2d of a range too narrow to split gets one column (VP-224)", {
+test_that("bin2d of a range too narrow to split gets one column", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(x = c(1e9, 1e9 + 1e-6, 1e9), y = 1:3)
   v <- .resolve_layers(vplot(d) |> mark_bin2d(x = x, y = y))[[1]]$values
@@ -616,7 +616,7 @@ test_that("bin2d of a range too narrow to split gets one column (VP-224)", {
 })
 
 # Box plots and point-intervals summarise in transformed space on a
-# transformed value axis, as ggplot2's stat_boxplot() and ggdist do (VP-225).
+# transformed value axis, as ggplot2's stat_boxplot() and ggdist do.
 # The box reference values come from ggplot2::layer_data() (ggplot2 4.0.3) on
 # the same data; they are in transformed units (log10 here), as are the
 # summaries the emitters compute.
@@ -682,7 +682,7 @@ GG_BOX_LOG <- data.frame(
   nout = c(0L, 0L)
 )
 
-test_that("a box plot on a log y summarises the log values (VP-225)", {
+test_that("a box plot on a log y summarises the log values", {
   ln <- dist_lognormal()
   b <- box_summaries(
     vplot(ln) |> mark_boxplot(x = g, y = x) |> scale_y_log10()
@@ -696,7 +696,7 @@ test_that("a box plot on a log y summarises the log values (VP-225)", {
   expect_identical(u$nout, c(7L, 4L))
 })
 
-test_that("a box plot on a sqrt or reversed y matches ggplot2 (VP-225)", {
+test_that("a box plot on a sqrt or reversed y matches ggplot2", {
   ln <- dist_lognormal()
   s <- box_summaries(
     vplot(ln) |> mark_boxplot(x = g, y = x) |> scale_y_sqrt()
@@ -718,7 +718,7 @@ test_that("a box plot on a sqrt or reversed y matches ggplot2 (VP-225)", {
   expect_identical(r$nout, c(7L, 4L))
 })
 
-test_that("a horizontal box plot on a log or reversed x matches (VP-225)", {
+test_that("a horizontal box plot on a log or reversed x matches", {
   ln <- dist_lognormal()
   # ggplot(ln, aes(x, g)) + geom_boxplot() + scale_x_log10(): the same boxes
   # as the vertical one, as xlower .. xmax
@@ -733,7 +733,7 @@ test_that("a horizontal box plot on a log or reversed x matches (VP-225)", {
   expect_identical(r$nout, c(7L, 4L))
 })
 
-test_that("dodged and weighted box plots summarise on the log axis (VP-225)", {
+test_that("dodged and weighted box plots summarise on the log axis", {
   ln <- dist_lognormal()
   # ggplot(ln, aes(g, x, fill = h)) + geom_boxplot() + scale_y_log10()
   g <- box_summaries(
@@ -767,7 +767,7 @@ test_that("dodged and weighted box plots summarise on the log axis (VP-225)", {
   expect_equal(w$ymax, c(2.031035, 2.012975), tolerance = 1e-6)
 })
 
-test_that("box plots in free-scale facets use each panel's axis (VP-225)", {
+test_that("box plots in free-scale facets use each panel's axis", {
   ln <- dist_lognormal()
   ln$f <- rep(c("p", "q"), each = 100)
   ln$x[ln$f == "q"] <- ln$x[ln$f == "q"] * 100
@@ -792,7 +792,7 @@ test_that("box plots in free-scale facets use each panel's axis (VP-225)", {
   expect_identical(b$nout, c(0L, 0L, 0L, 1L))
 })
 
-test_that("a box plot leaves out and counts the rows a log y drops (VP-225)", {
+test_that("a box plot leaves out and counts the rows a log y drops", {
   z <- dist_lognormal()[1:40, ]
   z$x[1:3] <- 0
   p <- vplot(z) |> mark_boxplot(x = g, y = x) |> scale_y_log10()
@@ -815,7 +815,7 @@ test_that("a box plot leaves out and counts the rows a log y drops (VP-225)", {
   expect_equal(b$ymax, c(1.433327, 1.419000), tolerance = 1e-6)
 })
 
-test_that("a halfeye on a log y summarises the log values (VP-225)", {
+test_that("a halfeye on a log y summarises the log values", {
   ln <- dist_lognormal()
   # ggdist summarises after the scale transform: the median and quantile
   # intervals of log10(x), and with point = "mean" the mean of log10(x)
@@ -891,7 +891,7 @@ drawn_boxes <- function(p) {
   })
 }
 
-test_that("a box plot on a binned y summarises the bin centres (VP-225)", {
+test_that("a box plot on a binned y summarises the bin centres", {
   ln <- dist_lognormal()
   p <- vplot(ln) |> mark_boxplot(x = g, y = x) |> scale_y_binned()
   # ggplot(ln, aes(g, x)) + geom_boxplot() + scale_y_binned(): the binned
@@ -923,14 +923,14 @@ test_that("a box plot on a binned y summarises the bin centres (VP-225)", {
   }
 })
 
-test_that(".summary_values() maps through the axis, binned too (VP-225)", {
+test_that(".summary_values() maps through the axis, binned too", {
   sc <- list(type = "binned", map = function(v) round(v))
   expect_identical(.summary_values(sc, c(2.4, 3.6)), c(2, 4))
   # a density estimates on the data values of a binned axis
   expect_identical(.native_values(sc, c(2.4, 3.6)), c(2.4, 3.6))
 })
 
-test_that("outlier labels agree with a log-axis box plot (VP-225)", {
+test_that("outlier labels agree with a log-axis box plot", {
   ln <- dist_lognormal()
   # on log10 the box plot flags none (ggplot2 too); the labels follow
   ln$i <- seq_len(nrow(ln))
@@ -957,7 +957,7 @@ test_that("outlier labels agree with a log-axis box plot (VP-225)", {
 })
 
 # The smooth family computes in transformed space on a transformed position
-# scale, as ggplot2's stats do (VP-223): smooths, quantile lines, ellipses,
+# scale, as ggplot2's stats do: smooths, quantile lines, ellipses,
 # hulls and 2-D densities read the transformed values, and their prediction
 # grids, bands and vertices are mapped back to data units. ggplot2's
 # layer_data() is in transformed units, so vellum's values are transformed by
@@ -1011,7 +1011,7 @@ expect_like_gg <- function(
   }
 }
 
-test_that("an lm smooth on a log y fits the logged values (VP-223)", {
+test_that("an lm smooth on a log y fits the logged values", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   v <- sts_vals(
@@ -1030,7 +1030,7 @@ test_that("an lm smooth on a log y fits the logged values (VP-223)", {
   expect_equal(diff(diff(log10(v$y))), rep(0, 78), tolerance = 1e-8)
 })
 
-test_that("smooths match ggplot2 on log, sqrt and reversed axes (VP-223)", {
+test_that("smooths match ggplot2 on log, sqrt and reversed axes", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   gg <- function(method, formula, ...) {
@@ -1088,7 +1088,7 @@ test_that("smooths match ggplot2 on log, sqrt and reversed axes (VP-223)", {
   )
 })
 
-test_that("a weighted, grouped smooth fits each group on the axes (VP-223)", {
+test_that("a weighted, grouped smooth fits each group on the axes", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   v <- sts_vals(
@@ -1106,7 +1106,7 @@ test_that("a weighted, grouped smooth fits each group on the axes (VP-223)", {
   expect_like_gg(v, g, c("x", "y", "ymin", "ymax"), "log10", "log10")
 })
 
-test_that("a smooth on free facet scales fits each panel on its axis (VP-223)", {
+test_that("a smooth on free facet scales fits each panel on its axis", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   d$y[d$g == "b"] <- d$y[d$g == "b"] * 100
@@ -1129,7 +1129,7 @@ test_that("a smooth on free facet scales fits each panel on its axis (VP-223)", 
   }
 })
 
-test_that("quantile lines match ggplot2 on transformed axes (VP-223)", {
+test_that("quantile lines match ggplot2 on transformed axes", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("quantreg")
   d <- sts_data()
@@ -1157,7 +1157,7 @@ test_that("quantile lines match ggplot2 on transformed axes (VP-223)", {
   expect_lt(mean(d$y > stats::approx(v$x[1:100], q25, d$x, rule = 2)$y), 0.3)
 })
 
-test_that("ellipses match ggplot2 on transformed axes (VP-223)", {
+test_that("ellipses match ggplot2 on transformed axes", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   base <- ggplot2::ggplot(d, ggplot2::aes(x, y, colour = g)) +
@@ -1193,7 +1193,7 @@ test_that("ellipses match ggplot2 on transformed axes (VP-223)", {
   expect_equal(v$y, g$y, tolerance = 1e-6)
 })
 
-test_that("a hull is the convex hull of the transformed points (VP-223)", {
+test_that("a hull is the convex hull of the transformed points", {
   d <- data.frame(x = c(1, 10, 100, 1000, 10, 100), y = c(1, 1, 1, 1, 5, 4))
   v <- sts_vals(vplot(d) |> mark_hull(x = x, y = y) |> scale_x_log10())
   # (100, 4) lies above the log-axis chord from (10, 5) to (1000, 1), so it
@@ -1211,7 +1211,7 @@ test_that("a hull is the convex hull of the transformed points (VP-223)", {
   expect_equal(range(log10(e$x)), c(-0.3, 3.3), tolerance = 1e-3)
 })
 
-test_that("2-D density contours match ggplot2 on transformed axes (VP-223)", {
+test_that("2-D density contours match ggplot2 on transformed axes", {
   skip_if_not_installed("ggplot2")
   skip_if_not_installed("MASS")
   d <- sts_data()
@@ -1272,7 +1272,7 @@ test_that("2-D density contours match ggplot2 on transformed axes (VP-223)", {
   ))
 })
 
-test_that("a z surface is contoured on the transformed grid (VP-223)", {
+test_that("a z surface is contoured on the transformed grid", {
   grid <- expand.grid(x = 10^(0:4), y = 1:5)
   grid$z <- log10(grid$x) + grid$y
   v <- sts_vals(
@@ -1285,7 +1285,7 @@ test_that("a z surface is contoured on the transformed grid (VP-223)", {
   expect_equal(log10(v$x), 3.5 - v$y, tolerance = 1e-9)
 })
 
-test_that("smooth-family rows a transform cannot map are counted once (VP-223)", {
+test_that("smooth-family rows a transform cannot map are counted once", {
   skip_if_not_installed("quantreg")
   skip_if_not_installed("MASS")
   set.seed(1)
@@ -1316,7 +1316,7 @@ test_that("smooth-family rows a transform cannot map are counted once (VP-223)",
   }
 })
 
-test_that(".stat_trans_inverse() never gives a non-finite value (VP-223)", {
+test_that(".stat_trans_inverse() never gives a non-finite value", {
   sq <- .TRANSFORMS$sqrt
   expect_equal(.stat_trans_clamp(c(-1, 0, 2, NA), sq), c(0, 0, 2, NA))
   expect_equal(.stat_trans_inverse(c(-0.5, 2), sq), c(0, 4))
@@ -1335,7 +1335,7 @@ test_that(".stat_trans_inverse() never gives a non-finite value (VP-223)", {
   expect_equal(.stat_trans_inverse(c(-1, 1), ex), c(NA, 0))
 })
 
-test_that("stats on a reciprocal axis stay finite and match ggplot2 (VP-223)", {
+test_that("stats on a reciprocal axis stay finite and match ggplot2", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   rec <- scales::transform_reciprocal()
@@ -1375,7 +1375,7 @@ test_that("stats on a reciprocal axis stay finite and match ggplot2 (VP-223)", {
   expect_equal(1 / s$y, gs$y, tolerance = 1e-6)
 })
 
-test_that("a band beyond exp()'s image is left out, not infinite (VP-223)", {
+test_that("a band beyond exp()'s image is left out, not infinite", {
   set.seed(3)
   e <- data.frame(x = 1:20, y = log(1:20) + stats::rnorm(20, 0, 0.2))
   p <- vplot(e) |>
@@ -1390,7 +1390,7 @@ test_that("a band beyond exp()'s image is left out, not infinite (VP-223)", {
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
-test_that("a sqrt axis holds band ends at the origin (VP-223)", {
+test_that("a sqrt axis holds band ends at the origin", {
   skip_if_not_installed("ggplot2")
   s <- data.frame(x = 1:30, y = c(rep(0, 10), (1:20)^1.5 / 5))
   v <- sts_vals(
@@ -1412,7 +1412,7 @@ test_that("a sqrt axis holds band ends at the origin (VP-223)", {
   expect_equal(h$xmin[1:2], c(0, 0.25))
 })
 
-test_that("a data-regular z surface is contoured right on a log or sqrt axis (VP-223)", {
+test_that("a data-regular z surface is contoured right on a log or sqrt axis", {
   gr <- expand.grid(
     x = seq(1, 100, length.out = 30),
     y = seq(1, 10, length.out = 20)

@@ -146,7 +146,7 @@ test_that("repelled text and label marks render", {
   expect_gt(file.info(f2)$size, 0)
 })
 
-test_that("repel survives NA positions and labels (VP-20)", {
+test_that("repel survives NA positions and labels", {
   d <- data.frame(
     x = c(1, 1.02, 1.04, NA, 2, 3),
     y = c(1, 1, 1, 2, NA, 3),
@@ -177,7 +177,7 @@ test_that("repel survives NA positions and labels (VP-20)", {
   }
 })
 
-test_that("solved offsets are scattered onto the node by index (VP-20)", {
+test_that("solved offsets are scattered onto the node by index", {
   sc <- vellum::vl_scene(width = 4, height = 3)
   sc <- vellum::draw(
     sc,
@@ -204,9 +204,9 @@ test_that("solved offsets are scattered onto the node by index (VP-20)", {
   expect_false(identical(format(node@x[3]), format(ref@x[3])))
 })
 
-# VP-129: a repelled node label's leader ran over the node glyph to the
-# vertex centre, so a single-colour pie looked as if it had a radial line. The
-# leader now stops at the glyph's rim (plus the 0.4 mm gap edges leave).
+# A repelled node label's leader must not run over the node glyph to the
+# vertex centre, or a single-colour pie looks as if it had a radial line. The
+# leader stops at the glyph's rim (plus the 0.4 mm gap edges leave).
 
 leader_graph <- function() {
   skip_if_not_installed("igraph")

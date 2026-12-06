@@ -1,4 +1,4 @@
-# The per-compile text-metric memo (VP-219): the spacer solve re-measures the
+# The per-compile text-metric memo: the spacer solve re-measures the
 # same labels many times per compile, so plain-string widths/heights and tick
 # label boxes are cached for the compile -- and only for the compile.
 
@@ -94,7 +94,7 @@ test_that("a label too long for a variable name is memoised by its hash", {
     height = 4
   ) |>
     mark_point(x = x, y = y, colour = g)
-  # (its legend leaves the panel no width: the plot drops it, VP-239)
+  # (its legend leaves the panel no width: the plot drops it)
   expect_warning(vellum::as_vellum_scene(p), "Not enough width")
 })
 
@@ -166,7 +166,7 @@ test_that("the memo is closed after an animation render", {
   expect_null(vellumplot:::.ctx_now())
 })
 
-test_that("text height is measured at the element's lineheight (VP-337)", {
+test_that("text height is measured at the element's lineheight", {
   lab <- "one\ntwo\nthree"
   tight <- element_text(size = 10, lineheight = 0.9)
   loose <- element_text(size = 10, lineheight = 2)

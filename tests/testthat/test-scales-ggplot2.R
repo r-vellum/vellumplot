@@ -1,4 +1,4 @@
-# The ggplot2-named scale constructors (VP-43): each trains the same breaks,
+# The ggplot2-named scale constructors: each trains the same breaks,
 # values and colours as its ggplot2 namesake. The comparisons run only where
 # ggplot2 is installed.
 
@@ -67,7 +67,7 @@ test_that("scale_shape_manual() matches ggplot2, numeric codes included", {
       ggplot2::scale_shape_manual(values = vals)
   ))
   expect_identical(sc$map(mt$fcyl), .pch_to_shape(g$shape))
-  # 15-17 draw without an outline, as in ggplot2 (VP-106)
+  # 15-17 draw without an outline, as in ggplot2
   expect_identical(sc$shapes, paste(c("circle", "triangle", "square"), "bare"))
   expect_identical(
     .guide_labels(list(kind = "shape", sc = sc)),
@@ -371,7 +371,7 @@ test_that("the ggplot2-named binned scales label right-closed classes", {
     scale_color_steps2(breaks = c(100, 200))
   sc <- train(p)$color
   # the data extremes bound the outer classes unlabelled, as in ggplot2
-  # (VP-232)
+  #
   expect_identical(sc$labels, c("\u2264 100", "(100, 200]", "> 200"))
   sl <- train(
     p |> scale_color_steps2(breaks = c(100, 200), show.limits = TRUE)
@@ -477,7 +477,7 @@ test_that("scale_x_reverse() / scale_y_reverse() flip the axis like ggplot2", {
   )
 })
 
-# --- the older binned scales, aligned with ggplot2 (VP-49) ---------------------
+# --- the older binned scales, aligned with ggplot2 ---------------------
 
 test_that("scale_*_steps() matches ggplot2's breaks and colours", {
   skip_if_not_installed("ggplot2")
@@ -577,7 +577,7 @@ test_that("manual size and alpha scales refuse a numeric variable", {
 
 # ggplot2 looks default scales and guides named by a string up by name along
 # the search path, where vellumplot's constructors of the same name mask its
-# own. Those constructors hand a call from ggplot2 back to ggplot2 (VP-49).
+# own. Those constructors hand a call from ggplot2 back to ggplot2.
 
 test_that("ggplot2 plots build with vellumplot's constructors in scope", {
   skip_if_not_installed("ggplot2")

@@ -130,11 +130,9 @@ test_that("a per-layer clip renders with other layers full-bleed", {
   expect_gt(file.info(f)$size, 0)
 })
 
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
-# MK2 / MK3 / MK5 / MK6 -----------------------------------------------------
+# set_mask() / clip_to() region validation ---------------------------------
 test_that("set_mask rejects a region", {
   expect_error(
     set_mask(vplot(d), region = data.frame(x = 1:3, y = 1:3)),

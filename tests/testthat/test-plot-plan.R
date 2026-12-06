@@ -1,4 +1,4 @@
-# R-18: one plot plan. `.plan_plot()` is the only code that measures a plot;
+# One plot plan. `.plan_plot()` is the only code that measures a plot;
 # `.draw_planned()` draws the plan without measuring. The plan's track model
 # names every track of the plot's grid (R/plot-plan.R).
 
@@ -106,7 +106,7 @@ test_that("facets: one panel track per panel, one gap per gap, strips", {
   expect_identical(pp_track(grid, "strip-row")$dir, "col")
   expect_gt(pp_track(grid, "strip-row")$mm, 0)
   # one-line labels: the rotated row strip is as wide as a column strip is
-  # tall (mutation R02 sized it by the label's width)
+  # tall (not sized by the label's width)
   expect_equal(pp_track(grid, "strip-row")$mm, pp_track(grid, "strip-col")$mm)
 
   # a free scale's label tracks share the role, numbered by panel column,
@@ -168,7 +168,7 @@ test_that("marginal tracks and secondary axes are planned", {
   expect_gt(pp_track(sec, "axis-x2-labels")$mm, 0)
   expect_identical(pp_track(sec, "axis-x2-labels")$drop, 4L)
   # an aligned composition's grid reads the secondary-axis tracks off the
-  # cell's plan (mutation R03 left one out of the track model)
+  # cell's plan (none left out of the track model)
   secp <- pp_base() |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice")) |>
     scale_y_continuous(sec.axis = dup_axis())
@@ -308,7 +308,7 @@ test_that("an aligned cell's plan is the same object, kept in step", {
   )
 })
 
-test_that("marginals draw with no keys of their own (VP-262)", {
+test_that("marginals draw with no keys of their own", {
   keyed <- function(p) {
     m <- vellum::scene_model(as_vellum_scene(p))$elements
     m[!is.na(m$key), , drop = FALSE]
@@ -328,7 +328,7 @@ test_that("marginals draw with no keys of their own (VP-262)", {
   expect_setequal(keyed(two)$key, pp_mt$car)
 })
 
-test_that("a map rejects a secondary axis (VP-259)", {
+test_that("a map rejects a secondary axis", {
   skip_if_not_installed("sf")
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
   map <- vplot(nc) |> mark_sf(fill = AREA)
@@ -376,7 +376,7 @@ test_that("a cell's wrapped x labels are in its track model", {
   )
 })
 
-test_that("the top and right marginals draw with different sketch seeds (VP-264)", {
+test_that("the top and right marginals draw with different sketch seeds", {
   seeds <- list()
   orig <- vellumplot:::.emit_layer
   local_mocked_bindings(

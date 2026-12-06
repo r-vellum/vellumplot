@@ -1,4 +1,4 @@
-# G6: position adjustments (stack / fill / dodge / jitter).
+# Position adjustments (stack / fill / dodge / jitter).
 
 mt <- transform(mtcars, cyl = factor(cyl), am = factor(am))
 
@@ -70,7 +70,7 @@ test_that("dodge and jitter are recorded and render", {
   expect_gt(file.info(fj)$size, 0)
 })
 
-# --- Area stacking (H14) --------------------------------------------------
+# --- Area stacking --------------------------------------------------
 # mark_area() with a mapped fill stacks into a band by default, mirroring bars.
 
 area_df <- data.frame(
@@ -86,7 +86,7 @@ test_that("mark_area() stacks by default", {
   )
 })
 
-test_that("stacked areas get non-overlapping [ymin, ymax] spans summing to the group total (H14)", {
+test_that("stacked areas get non-overlapping [ymin, ymax] spans summing to the group total", {
   p <- vplot(area_df) |> mark_area(x = x, y = y, fill = g)
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_false(is.null(r$values$ymin))
@@ -101,7 +101,7 @@ test_that("stacked areas get non-overlapping [ymin, ymax] spans summing to the g
   }
 })
 
-test_that("area position = 'fill' normalises each x to 1 (H14)", {
+test_that("area position = 'fill' normalises each x to 1", {
   p <- vplot(area_df) |> mark_area(x = x, y = y, fill = g, position = "fill")
   r <- vellumplot:::.resolve_layers(p)[[1]]
   x <- as.character(r$values$x)
@@ -113,9 +113,9 @@ test_that("area position = 'fill' normalises each x to 1 (H14)", {
   expect_equal(unname(tops), rep(1, length(tops)))
 })
 
-test_that("an area with no fill mapping is unaffected by the stack default (H14)", {
+test_that("an area with no fill mapping is unaffected by the stack default", {
   # One row per x and no group -> ymin = 0, ymax = y. (Rows sharing an x stack
-  # even when ungrouped, as in ggplot2; see the VP-17 tests.)
+  # even when ungrouped, as in ggplot2; see the signed-stack tests.)
   p <- vplot(area_df[area_df$g == "a", ]) |> mark_area(x = x, y = y)
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_equal(r$values$ymin, rep(0, r$n))
@@ -163,14 +163,14 @@ test_that("stack/dodge order follow factor levels, not alphabetical", {
   expect_equal(as.character(r$values$fill)[ord], c("hi", "mid", "lo"))
 })
 
-# --- VP-17: signed stacks, ungrouped duplicates, mismatched-x areas ----------
+# --- signed stacks, ungrouped duplicates, mismatched-x areas -----------------
 
 stack_of <- function(p) {
   r <- vellumplot:::.resolve_layers(p)[[1]]
   as.data.frame(r$values[c("x", "y", "ymin", "ymax")])
 }
 
-test_that("positive and negative heights stack separately (VP-17)", {
+test_that("positive and negative heights stack separately", {
   d <- data.frame(x = "a", y = c(2, -1, 3))
   s <- stack_of(vplot(d) |> mark_bar(x = x, y = y))
   expect_equal(s$ymin, c(0, -1, 2))
@@ -186,7 +186,7 @@ test_that("positive and negative heights stack separately (VP-17)", {
   expect_equal(s$ymax, c(5, -2, 3, 0))
 })
 
-test_that("position_fill() fills [0, 1] and [-1, 0] by sign (VP-17)", {
+test_that("position_fill() fills [0, 1] and [-1, 0] by sign", {
   d <- data.frame(
     x = "a",
     y = c(2, -1, 3, -2),
@@ -197,14 +197,14 @@ test_that("position_fill() fills [0, 1] and [-1, 0] by sign (VP-17)", {
   expect_equal(s$ymax - s$ymin, c(0.4, 1 / 3, 0.6, 2 / 3))
 })
 
-test_that("ungrouped rows sharing an x stack in data order (VP-17)", {
+test_that("ungrouped rows sharing an x stack in data order", {
   d <- data.frame(x = c("a", "a", "b"), y = c(1, 2, 4))
   s <- stack_of(vplot(d) |> mark_bar(x = x, y = y))
   expect_equal(s$ymin, c(0, 1, 0))
   expect_equal(s$ymax, c(1, 3, 4))
 })
 
-test_that("a stacked label sits inside its signed span (VP-17)", {
+test_that("a stacked label sits inside its signed span", {
   d <- data.frame(x = "a", y = c(2, -1), lab = c("u", "d"))
   r <- vellumplot:::.resolve_layers(
     vplot(d) |>
@@ -213,7 +213,7 @@ test_that("a stacked label sits inside its signed span (VP-17)", {
   expect_equal(r$values$y, c(1, -0.5))
 })
 
-test_that("areas at different x are interpolated onto the union and stack (VP-17)", {
+test_that("areas at different x are interpolated onto the union and stack", {
   d <- data.frame(
     x = c(1, 2, 3, 1.5, 2.5),
     y = c(1, 2, 3, 4, 4),
@@ -240,7 +240,7 @@ test_that("areas at different x are interpolated onto the union and stack (VP-17
   expect_length(r$meta$data_id, r$n)
 })
 
-test_that("areas sharing their x values are not re-gridded (VP-17)", {
+test_that("areas sharing their x values are not re-gridded", {
   r <- vellumplot:::.resolve_layers(
     vplot(area_df) |> mark_area(x = x, y = y, fill = g)
   )[[1]]
@@ -248,7 +248,7 @@ test_that("areas sharing their x values are not re-gridded (VP-17)", {
   expect_null(r$stat_map)
 })
 
-test_that("mismatched-x date areas keep their date x (VP-17)", {
+test_that("mismatched-x date areas keep their date x", {
   d <- data.frame(
     x = as.Date("2024-01-01") + c(0, 2, 4, 1, 3),
     y = 1,
@@ -295,7 +295,7 @@ test_that("dodged error bars sit over dodged bars", {
       ymax = m + se,
       group = g,
       # as in ggplot2, a narrow cap dodges across its own width unless given
-      # the bars' (VP-327)
+      # the bars'
       position = position_dodge(width = 0.9),
       width = 0.3
     )
@@ -339,7 +339,7 @@ test_that("horizontal range marks dodge along y, their category axis", {
         xmax = m + se,
         color = g,
         orientation = "y",
-        # a line / point range has no width of its own (VP-327)
+        # a line / point range has no width of its own
         position = position_dodge(width = 0.9)
       )
     out <- native(p)
@@ -549,7 +549,7 @@ test_that("box plots use ggplot2 colour semantics: color strokes, fill fills", {
   expect_identical(vellumplot:::.key_glyph_for_aes(r, "color"), "outline")
 })
 
-# --- dodge by the groups present at each x (VP-56) ---------------------------
+# --- dodge by the groups present at each x ---------------------------
 
 # Data-space centres and widths of layer 1's `mark` elements: a reference point
 # layer at the three cyl categories turns device x into category units.
@@ -691,7 +691,7 @@ test_that("position_dodge() checks `preserve`", {
   expect_error(position_dodge(preserve = "all"), "preserve")
 })
 
-# VP-63: ggplot2 counts preserve = "single" groups over the whole layer.
+# ggplot2 counts preserve = "single" groups over the whole layer.
 # Native (data-unit) xmin / xmax of a faceted plot's rects, per panel.
 facet_rects <- function(p) {
   m <- vellum::scene_model(as_vellum_scene(p))
@@ -771,8 +771,8 @@ test_that("jitterdodge jitters 0.4 * resolution / (groups + 2), not vertically",
   expect_identical(length(unique(round(e$y, 3))), length(unique(d$y)))
 })
 
-# position_dodge2() slots every row, not every group (VP-325), and a dodge of
-# a mark with no width of its own needs one (VP-327), as in ggplot2 4.0.3.
+# position_dodge2() slots every row, not every group, and a dodge of
+# a mark with no width of its own needs one, as in ggplot2 4.0.3.
 
 # The data-unit edges of layer 1's rects in the first panel, sorted.
 d2_rects <- function(p) {
@@ -867,7 +867,7 @@ d2_data <- function() {
   )
 }
 
-test_that("dodge2 gives every row its own slot (VP-325)", {
+test_that("dodge2 gives every row its own slot", {
   d <- d2_data()
   r <- d2_rects(
     vplot(d) |> mark_bar(x = x, y = y, fill = g, position = "dodge2")
@@ -927,7 +927,7 @@ test_that("dodge2 gives every row its own slot (VP-325)", {
   }
 })
 
-test_that("dodge2 boxes pad only when a category holds several (VP-325)", {
+test_that("dodge2 boxes pad only when a category holds several", {
   skip_if_not_installed("ggplot2")
   m <- mtcars
   m$cyl <- factor(m$cyl)
@@ -985,7 +985,7 @@ test_that("dodged error bars split their own width, per row under dodge2", {
   d <- d2_data()
   aes <- ggplot2::aes
   ge <- ggplot2::geom_errorbar
-  # dodge2: one slot per row (VP-325)
+  # dodge2: one slot per row
   expect_equal(
     d2_native(
       vplot(d) |>
@@ -1003,7 +1003,7 @@ test_that("dodged error bars split their own width, per row under dodge2", {
     ),
     ignore_attr = TRUE
   )
-  # dodge with no width: the groups share the bars' own width (VP-327)
+  # dodge with no width: the groups share the bars' own width
   expect_equal(
     d2_native(
       vplot(d) |>
@@ -1024,7 +1024,7 @@ test_that("dodged error bars split their own width, per row under dodge2", {
   )
 })
 
-test_that("a dodge without a width leaves width-less marks put (VP-327)", {
+test_that("a dodge without a width leaves width-less marks put", {
   m <- mtcars
   m$cyl <- factor(m$cyl)
   m$gear <- factor(m$gear)
@@ -1125,7 +1125,7 @@ test_that("dodged points and text match ggplot2's layer_data()", {
     sort(round(as.numeric(suppressWarnings(ggplot2::layer_data(g))[[axis]]), 3))
   }
   gp <- ggplot2::geom_point
-  # dodge2 with a width: one slot per point, as ggplot2 (VP-325)
+  # dodge2 with a width: one slot per point, as ggplot2
   expect_equal(
     pts(
       vplot(m) |>
@@ -1158,7 +1158,7 @@ test_that("dodged points and text match ggplot2's layer_data()", {
       "y"
     )
   )
-  # no width: they stay on their category (VP-327)
+  # no width: they stay on their category
   expect_equal(
     suppressWarnings(pts(
       vplot(m) |> mark_point(x = cyl, y = mpg, color = gear, position = "dodge")
@@ -1247,7 +1247,7 @@ test_that("grouped violins dodge without a gap by default, as ggplot2", {
   expect_equal(v[order(v$x), ], g[order(g$x), ], ignore_attr = TRUE)
 })
 
-# Stacks follow the group key, whichever aesthetic defines it (VP-38).
+# Stacks follow the group key, whichever aesthetic defines it.
 
 us_exp <- function() {
   u <- datasets::USPersonalExpenditure
@@ -1287,7 +1287,7 @@ test_that("pattern, linetype and shape group a layer without color or fill", {
     )[[1]]
     expect_identical(as.character(.group_key(L)), d$g)
   }
-  # with color too, the key is their interaction (VP-52)
+  # with color too, the key is their interaction
   L <- .resolve_layers(
     vplot(d) |> mark_point(x = x, y = x, color = x > 2, shape = g)
   )[[1]]
@@ -1298,7 +1298,7 @@ test_that("pattern, linetype and shape group a layer without color or fill", {
 })
 
 # A stack on a transformed value axis adds the transformed heights and maps
-# the ends back, as ggplot2 4.0.3 does (VP-326).
+# the ends back, as ggplot2 4.0.3 does.
 
 st_data <- function() {
   data.frame(
@@ -1330,7 +1330,7 @@ st_gg_spans <- function(g, axis, inv) {
   out
 }
 
-test_that("bars stack in log space (VP-326)", {
+test_that("bars stack in log space", {
   d <- st_data()
   s <- st_spans(
     vplot(d) |> mark_bar(x = g, y = v, fill = h) |> scale_y_log10()
@@ -1344,7 +1344,7 @@ test_that("bars stack in log space (VP-326)", {
   )
 })
 
-test_that("stacks on log, sqrt and reversed axes match ggplot2 (VP-326)", {
+test_that("stacks on log, sqrt and reversed axes match ggplot2", {
   skip_if_not_installed("ggplot2")
   d <- st_data()
   aes <- ggplot2::aes
@@ -1435,7 +1435,7 @@ test_that("stacks on log, sqrt and reversed axes match ggplot2 (VP-326)", {
   )
 })
 
-test_that("stacked text sits in its log-space span (VP-326)", {
+test_that("stacked text sits in its log-space span", {
   skip_if_not_installed("ggplot2")
   d <- st_data()
   L <- .resolve_layers(
@@ -1457,7 +1457,7 @@ test_that("stacked text sits in its log-space span (VP-326)", {
   expect_equal(sort(L$values$y), sort(10^g$y), tolerance = 1e-6)
 })
 
-test_that("a histogram on a transformed count axis draws (VP-326)", {
+test_that("a histogram on a transformed count axis draws", {
   # the count axis has no data values to train the bins' range on
   for (sc in list(scale_y_log10, scale_y_sqrt)) {
     expect_s3_class(
@@ -1483,8 +1483,6 @@ test_that("a height a log axis cannot map is left out, and counted", {
   expect_equal(r$values$ymin[c(1, 4, 5)], c(1, 1, 1))
   expect_equal(r$values$ymax[c(1, 4, 5)], c(10, 5, 3))
 })
-
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 

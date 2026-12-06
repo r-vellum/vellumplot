@@ -87,7 +87,7 @@ test_that("legend.key.size / legend.spacing / legend.margin resolve and validate
   expect_error(theme(p, legend.margin = c(1, 2)), "legend.margin")
 })
 
-test_that("layout settings are validated at theme() construction (H40)", {
+test_that("layout settings are validated at theme() construction", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   # panel.spacing / axis.ticks.length: single non-negative finite number
   expect_error(theme(p, panel.spacing = c(1, 2)), "panel.spacing")
@@ -125,8 +125,8 @@ test_that("a bigger legend.key.size widens the reserved legend column", {
   expect_true(big > small)
 })
 
-# VP-65: defaults that fell back to grey50 disappeared into theme_dark()'s
-# grey50 panel. A hex or waffle fill that close to the panel now takes the
+# Defaults falling back to grey50 would disappear into theme_dark()'s grey50
+# panel. A hex or waffle fill that close to the panel takes the
 # area fill col_mix(ink, paper, 0.2); light themes keep grey50. The colourbar
 # frame follows the theme's ink and paper.
 
@@ -252,7 +252,7 @@ test_that("theme_void removes the panel background", {
   expect_lt(count_near(img_void, c(0.92, 0.92, 0.92)), 1000)
 })
 
-# G8: themes + concat composition.
+# Themes + concat composition.
 
 test_that("themes set the visual settings", {
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(vplot(mtcars)))
@@ -285,7 +285,7 @@ test_that("themed plots render", {
   }
 })
 
-# Phase 2: theme presets, viridis/brewer scales, gradientn, limits=, layouts.
+# Theme presets, viridis/brewer scales, gradientn, limits=, layouts.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
@@ -298,11 +298,8 @@ test_that("new theme presets render and round-trip", {
   }
 })
 
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
-
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
-# SR2 -----------------------------------------------------------------------
 test_that("an element override on a preset warns; a pristine preset does not", {
   over <- vplot(d) |>
     mark_point(x = x, y = y) |>

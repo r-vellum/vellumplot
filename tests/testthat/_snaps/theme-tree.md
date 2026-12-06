@@ -1,4 +1,4 @@
-# base_size scales a complete theme (VP-10)
+# base_size scales a complete theme
 
     Code
       theme_gray(vplot(mtcars), base_size = -1)
@@ -6,7 +6,7 @@
       Error in `theme_gray()`:
       ! `base_size` must be a single positive number (points).
 
-# rel() resolves against the parent element (VP-10)
+# rel() resolves against the parent element
 
     Code
       rel("a")

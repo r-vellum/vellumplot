@@ -110,7 +110,7 @@ test_that("the compiled scene carries condition membership tags + keys", {
     select_point("hi", on = "hover")
   m <- vellum::scene_model(vellum::as_vellum_scene(p))
   el <- m$elements
-  # (marks; the legend's swatches are keyed too, VP-193)
+  # (marks; the legend's swatches are keyed too)
   keyed <- el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
   expect_equal(nrow(keyed), nrow(df))
   expect_identical(keyed$meta[[1]]$cond, "hi:color")
@@ -118,7 +118,7 @@ test_that("the compiled scene carries condition membership tags + keys", {
   expect_null(keyed$meta[[1]]$tooltip)
 })
 
-test_that("two layers conditioning one aesthetic on one selection keep apart (VP-72)", {
+test_that("two layers conditioning one aesthetic on one selection keep apart", {
   lab <- data.frame(x = c(1, 2), y = c(3, 4), g = c("a", "b"), l = c("p", "q"))
   p <- vplot(df) |>
     mark_point(x = x, y = y, color = condition("pick", g, "grey85")) |>
@@ -190,7 +190,7 @@ test_that("a composition resolves cross-cell selection references", {
 })
 
 test_that("composition cells get unique keys + a join id; single plots do not", {
-  # single plot: default keys are "p1-1:l<layer>:<row>" (VP-55), no join
+  # single plot: default keys are "p1-1:l<layer>:<row>", no join
   sp <- vellum::scene_model(vellum::as_vellum_scene(
     vplot(df) |> mark_point(x = x, y = y, tooltip = x)
   ))$elements
@@ -425,7 +425,7 @@ test_that("range marks carry the span of their extent", {
 })
 
 # bind_scale() / select_interval(bind = "scales") and the per-cell panel
-# descriptors a host needs to zoom the right cell of a composition (F-15).
+# descriptors a host needs to zoom the right cell of a composition.
 
 ts_df <- data.frame(t = 1:40, v = sin(1:40 / 5))
 
@@ -546,7 +546,7 @@ test_that("a selection registered on several cells lists them all", {
   expect_identical(unlist(im$selections[[1]]$cells), c("cell-1", "cell-2"))
 })
 
-# VW-46: a per-row `if_false` of a colour aesthetic reaches the element meta
+# A per-row `if_false` of a colour aesthetic reaches the element meta
 # (`cond_value`) as the colours a host paints non-members with.
 
 cond_values <- function(p) {
@@ -649,7 +649,7 @@ test_that("other aesthetics and constants are unchanged", {
   expect_equal(interaction_model(p2)$conditions[[1]]$if_false, "grey80")
 })
 
-# VP-75: two composition cells that condition the same aesthetic on the same
+# Two composition cells that condition the same aesthetic on the same
 # selection keep apart: each cell's tag takes its cell id, in the elements and
 # in interaction_model(). Tags no other cell shares stay as they are.
 
@@ -705,7 +705,7 @@ test_that("tags no other cell shares are unchanged", {
   expect_identical(model_tags(vp75_cell("grey80", select = TRUE)), "s:color")
 })
 
-test_that("the cell id joins a VP-72 layer suffix", {
+test_that("the cell id joins a per-layer suffix", {
   two <- vp75_cell("grey80", select = TRUE) |>
     mark_text(
       x = x,
@@ -785,13 +785,7 @@ test_that("inspect_source round-trips through a composition's interaction model"
   expect_identical(im$source$on, "click")
 })
 
-# Regression tests for the review-remediation Phase 1: input validation turns
-# cryptic low-level failures / silent misbehaviour into clear errors.
-
-# --- B1: continuous scale limits / range must be length-2 -------------------
-
-
-# --- B13: selection flags and vgraph() dimensions ---------------------------
+# --- selection flags and vgraph() dimensions --------------------------------
 
 test_that("select_point()/select_interval() reject non-logical flags", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

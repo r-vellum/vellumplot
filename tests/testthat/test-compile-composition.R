@@ -1,4 +1,4 @@
-# R-19: compositions place plot plans. An aligned composition merges its
+# Compositions place plot plans. An aligned composition merges its
 # cells' track models by id into one grid (`.composition_grid()`), and every
 # cell, aligned or not, draws through the plot drawer (`.draw_planned()`).
 
@@ -122,7 +122,7 @@ test_that("each cell's tracks map onto the merged grid in order", {
   )
 })
 
-test_that("the merged track model keeps the solver inputs of R-20", {
+test_that("the merged track model keeps the cells' solver inputs", {
   long <- function(b) paste("a long tick label", b)
   a <- cp_plot() |> labs(caption = "C")
   b <- cp_plot("hp", "qsec") |> scale_x_continuous(labels = long)
@@ -168,7 +168,7 @@ test_that("aligned and independent cells draw through one drawer", {
   expect_false(exists(".plot_bands", asNamespace("vellumplot")))
 })
 
-test_that("marginals draw in an aligned cell, its neighbours aligned (VP-245)", {
+test_that("marginals draw in an aligned cell, its neighbours aligned", {
   m <- cp_plot() |> add_marginal()
   q <- cp_plot("hp", "qsec")
   svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
@@ -241,7 +241,7 @@ test_that("a collected legend comes from the plans the cells draw from", {
     )
   }
   # independent: per-panel legends a narrow cell's plan collects into its
-  # own legend (VP-59) are pooled into the figure's, not drawn in the cell
+  # own legend are pooled into the figure's, not drawn in the cell
   df <- data.frame(
     x = 1:12,
     y = c(3, 1, 2, 5, 4, 6, 9, 7, 8, 2, 4, 6),
@@ -261,7 +261,7 @@ test_that("a collected legend comes from the plans the cells draw from", {
     widths = c(1, 2)
   )
   comp@width <- 5
-  # (the collected legend wraps into two columns, VP-265, and the narrower
+  # (the collected legend wraps into two columns, and the narrower
   # cell leaves out its y title)
   expect_message(
     expect_warning(pan <- cp_panels(comp), "left out the cell y-axis titles"),
@@ -365,7 +365,7 @@ test_that("an aligned marginal cell's legend spans its panel and marginal", {
   expect_lt(lay$legend_span[1], min(lay$panel_row))
 })
 
-test_that("a collected legend wraps to the rows it spans, not the page (VP-265)", {
+test_that("a collected legend wraps to the rows it spans, not the page", {
   keys <- function(i, n = 5) {
     d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
     vplot(d) |> mark_point(x = x, y = y, color = f)
@@ -404,9 +404,9 @@ test_that("a collected legend wraps to the rows it spans, not the page (VP-265)"
   ))))
 })
 
-# R-19 (b): insets, tables and plots drawn as marks are planned on their own
+# Insets, tables and plots drawn as marks are planned on their own
 # box; the grammar lint rules report on compositions and tables per cell
-# (VP-254); faceted cells align when their panel grids line up.
+#; faceted cells align when their panel grids line up.
 
 cb_mt <- transform(mtcars, fcyl = factor(cyl), one = "only")
 cb_plot <- function(x = "wt", y = "mpg", ...) {
@@ -416,7 +416,7 @@ cb_panels <- function(x) vellum::scene_model(vellum::as_vellum_scene(x))$panels
 cb_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
 cb_names <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
 
-test_that("an inset is laid out on its box (VP-238)", {
+test_that("an inset is laid out on its box", {
   pt <- cb_plot()
   q <- vplot(mtcars) |>
     mark_histogram(x = mpg, bins = 8) |>
@@ -497,11 +497,11 @@ test_that("an aspect-locked inset keeps the rows its box has room for", {
     coord_fixed() |>
     labs(title = "Wide map")
   ins <- inset(pt, wide, left = .5, bottom = .5, right = .98, top = .98)
-  # it shrinks to its shape (VP-120), placed with the rows it kept on its
+  # it shrinks to its shape, placed with the rows it kept on its
   # whole box: its title stays. Its panel, locked to a thin strip, gives up
   # the y-axis title to keep `.PANEL_MIN_MM` down (the solve reads the
-  # aspect lock, VP-287), or, where that would hardly grow it (with other
-  # fonts' metrics), says it has almost no room (VP-346); it is never left
+  # aspect lock), or, where that would hardly grow it (with other
+  # fonts' metrics), says it has almost no room; it is never left
   # smaller without a word
   w <- character()
   sc <- withCallingHandlers(
@@ -544,7 +544,7 @@ test_that("a table's sparklines are planned on their cells", {
   )
 })
 
-test_that("a vtable is not a composition cell (VP-247)", {
+test_that("a vtable is not a composition cell", {
   df <- data.frame(name = c("a", "b"))
   df$trend <- list(c(1, 3, 2, 5), c(2, 2, 4, 3))
   vt <- vtable(df, spark = list(trend = "line"))
@@ -552,7 +552,7 @@ test_that("a vtable is not a composition cell (VP-247)", {
   expect_error(inset(cb_plot(), vt))
 })
 
-# ---- lint (VP-254) ---------------------------------------------------------
+# ---- lint ---------------------------------------------------------
 
 test_that("grammar lint reports on a composition's cells, named in the node", {
   one <- cb_plot(color = one)
@@ -693,7 +693,7 @@ test_that("grammar lint reports on a table's sparklines", {
   }
   vt <- vtable(df, spark = list(trend = one_level))
   # (a full plot in a sparkline's cell leaves out its axes and legend: one
-  # warning for the table, naming its sizes, VP-267)
+  # warning for the table, naming its sizes)
   expect_warning(
     lt <- plot_lint(vt, rules = "single_level_scale"),
     "Not enough room.*sparkline legend.*row_height"
@@ -745,7 +745,7 @@ test_that("faceted cells align when their panel grids line up", {
   }
 })
 
-# VP-59: in an aligned composition each sub-plot's legends sit on the side
+# In an aligned composition each sub-plot's legends sit on the side
 # their guide (or the sub-plot's theme) asks for, not always on its right.
 
 cls_mt <- transform(mtcars, fcyl = factor(cyl), fam = factor(am))
@@ -789,13 +789,13 @@ test_that("a sub-plot's theme legend position is honoured when aligned", {
     theme(legend.position = "top")
   plain <- vplot(cls_mt) |> mark_point(x = hp, y = qsec)
   pan <- cls_panels(wrap_plots(list(top, plain), guides = "keep"))
-  # scoped by its cell (VP-222)
+  # scoped by its cell
   leg <- cls_row(pan, "cell-1-legend")
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   expect_identical(nrow(leg), 1L)
   expect_lt(leg$y1, c1$y0)
   # the cell's plan holds a top legend track and no right one, which the
-  # composition merges into its grid (R-19)
+  # composition merges into its grid
   ids <- vellumplot:::.plan_plot(top, ctx = NULL, solve = FALSE)$tracks$id
   expect_true("legend-top" %in% ids)
   expect_false("legend-right" %in% ids)
@@ -826,7 +826,7 @@ test_that("collecting pools legends from every side; inside stays put", {
   )
   pan <- cls_panels(wrap_plots(list(p1, p2), guides = "collect"))
   expect_true("legend" %in% pan$name)
-  # the inside legend stays with its cell (scoped, VP-222)
+  # the inside legend stays with its cell (scoped)
   expect_true("cell-2-legend-inside" %in% pan$name)
   expect_false(any(grepl("legend-(left|bottom)$", pan$name)))
 })
@@ -842,7 +842,7 @@ test_that("a right-hand legend is drawn as before", {
   expect_lt(leg$x1, c2$x0)
 })
 
-# VP-62: the collected legend follows the composition theme's legend.position,
+# The collected legend follows the composition theme's legend.position,
 # as patchwork's does.
 test_that("a collected legend honours the composition's legend.position", {
   p1 <- vplot(cls_mt) |> mark_point(x = wt, y = mpg, color = fcyl)
@@ -886,7 +886,7 @@ test_that("a collected legend honours the composition's legend.position", {
   expect_gt(cls_row(pan, "legend")$x0, cls_row(pan, "cell-2-panel-1-1")$x1)
 })
 
-# VP-175: a collected legend merges only guides that draw the same -- the
+# A collected legend merges only guides that draw the same -- the
 # same aesthetic, palette and key glyph, not just the same title and levels.
 
 gk_svg <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
@@ -969,7 +969,7 @@ test_that("the guide key ignores closures but not palettes or glyphs", {
   expect_false(identical(key(gk_default), key(gk_bar)))
 })
 
-test_that("a cell-by-cell layout collects two different legends (VP-175)", {
+test_that("a cell-by-cell layout collects two different legends", {
   # Before, two distinct collected legends in an independent layout failed to
   # combine their (named) sizes.
   comp <- hconcat(
@@ -981,8 +981,8 @@ test_that("a cell-by-cell layout collects two different legends (VP-175)", {
   expect_identical(gk_n(comp, "factor(gear)"), 1L)
 })
 
-# Secondary axes in aligned compositions (VP-199) and the rows a too-short
-# aligned composition gives up with them (VP-243).
+# Secondary axes in aligned compositions and the rows a too-short
+# aligned composition gives up with them.
 
 sec_text <- function(p) {
   x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
@@ -1017,14 +1017,14 @@ sec_y <- function() {
   sec_plain() |> scale_y_continuous(sec.axis = dup_axis(name = "RIGHTY"))
 }
 
-test_that("an aligned cell draws its secondary axes and titles (VP-199)", {
+test_that("an aligned cell draws its secondary axes and titles", {
   p <- hconcat(sec_both(), sec_plain())
   txt <- sec_text(p)
   expect_true(all(c("TOPX", "RIGHTY") %in% txt))
   # the sec_axis(~ . * 10) labels
   expect_true(all(c("10", "20", "30") %in% txt))
   nm <- sec_vp_names(p)
-  # scoped by the cell like its primary axes (VP-204)
+  # scoped by the cell like its primary axes
   expect_true(any(grepl("^cell-1-axis-x2-[0-9]+$", nm)))
   expect_true(any(grepl("^cell-1-axis-y2-[0-9]+$", nm)))
   expect_true(all(c("cell-1-axis-title-x2", "cell-1-axis-title-y2") %in% nm))
@@ -1032,7 +1032,7 @@ test_that("an aligned cell draws its secondary axes and titles (VP-199)", {
   expect_false(any(grepl("^axis-[xy]2", nm)))
 })
 
-test_that("cells without a secondary axis stay aligned with one (VP-199)", {
+test_that("cells without a secondary axis stay aligned with one", {
   # a top axis in one cell: the row's panels keep one top and bottom edge
   m <- sec_panels(hconcat(sec_x(), sec_plain()))
   expect_equal(m$y0[1], m$y0[2])
@@ -1058,7 +1058,7 @@ test_that("cells without a secondary axis stay aligned with one (VP-199)", {
   expect_identical(sum(sec_text(g) == "TOPX"), 2L)
 })
 
-test_that("compositions without secondary axes keep their grid (VP-199)", {
+test_that("compositions without secondary axes keep their grid", {
   glo <- function(comp) {
     plans <- vellumplot:::.comp_plans(comp, ctx = NULL)$plans
     rt0 <- vellumplot:::.resolve_theme(vellumplot:::.comp_figure_theme(comp))
@@ -1077,7 +1077,7 @@ test_that("compositions without secondary axes keep their grid (VP-199)", {
   expect_identical(sum(g1$model$id == "axis-x2-title", na.rm = TRUE), 1L)
 })
 
-test_that("guide_axis() on the primary axis leaves the secondary one plain (VP-199)", {
+test_that("guide_axis() on the primary axis leaves the secondary one plain", {
   p <- hconcat(sec_x() |> guides(x = guide_axis(angle = 45)), sec_plain())
   expect_true("TOPX" %in% sec_text(p))
   # the plain secondary labels keep a one-line row: the panels' top edge is
@@ -1097,7 +1097,7 @@ test_that("guide_axis() on the primary axis leaves the secondary one plain (VP-1
   expect_equal(top(px |> guides(x = guide_axis(angle = 90))), top(px))
 })
 
-test_that("custom secondary breaks and labels keep a column aligned (VP-199)", {
+test_that("custom secondary breaks and labels keep a column aligned", {
   py <- sec_plain() |>
     scale_y_continuous(
       sec.axis = sec_axis(
@@ -1117,7 +1117,7 @@ test_that("custom secondary breaks and labels keep a column aligned (VP-199)", {
   expect_equal(m$x1, rep(m$x1[1], 3))
 })
 
-test_that("secondary axes reach the widget under cell-scoped names (VP-199)", {
+test_that("secondary axes reach the widget under cell-scoped names", {
   svg <- vellum::scene_svg(vellum::as_vellum_scene(
     hconcat(sec_both(), sec_plain())
   ))
@@ -1139,7 +1139,7 @@ test_that("secondary axes reach the widget under cell-scoped names (VP-199)", {
   )
 })
 
-test_that("secondary axes survive collected guides and nesting (VP-199)", {
+test_that("secondary axes survive collected guides and nesting", {
   pc <- sec_plain() |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_y_continuous(sec.axis = sec_axis(~ . * 0.425, name = "km/l"))
@@ -1155,12 +1155,12 @@ test_that("secondary axes survive collected guides and nesting (VP-199)", {
   expect_true(any(grepl("^cell-2-axis-x2-", sec_vp_names(p))))
 })
 
-test_that("a faceted cell keeps its secondary axis (VP-199)", {
+test_that("a faceted cell keeps its secondary axis", {
   pf <- sec_x() |> facet_wrap(~am)
   expect_true("TOPX" %in% sec_text(hconcat(pf, sec_plain())))
 })
 
-test_that("an aligned cell rejects a secondary axis a single plot rejects (VP-199)", {
+test_that("an aligned cell rejects a secondary axis a single plot rejects", {
   expect_error(
     sec_text(hconcat(sec_x() |> coord_flip(), sec_plain())),
     "not supported with"
@@ -1175,7 +1175,7 @@ test_that("an aligned cell rejects a secondary axis a single plot rejects (VP-19
   )
 })
 
-test_that("long secondary x labels wrap in an aligned cell (VP-199)", {
+test_that("long secondary x labels wrap in an aligned cell", {
   kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
   p <- sec_plain() |>
     scale_x_continuous(
@@ -1220,7 +1220,7 @@ sec_wrapped <- function(p) {
   vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)
 }
 
-test_that("wrapped secondary end labels get no needless side spacer (VP-199)", {
+test_that("wrapped secondary end labels get no needless side spacer", {
   # One long top end label that wraps: the panels need only the room the
   # same label needs on the primary axis, in a cell and in a single plot.
   # (Its longest word cannot break, so with a wide font -- Linux CI's, or
@@ -1247,7 +1247,7 @@ test_that("wrapped secondary end labels get no needless side spacer (VP-199)", {
   expect_equal(sec_panels(s)$x1, sec_panels(q)$x1)
 })
 
-test_that("a too-short composition first un-wraps secondary x labels (VP-199)", {
+test_that("a too-short composition first un-wraps secondary x labels", {
   # wrapped, the labels leave the panels too short; on one line they fit, so
   # no row is dropped
   p <- hconcat(
@@ -1260,14 +1260,14 @@ test_that("a too-short composition first un-wraps secondary x labels (VP-199)", 
   p@height <- 2.8
   expect_no_warning(w <- sec_wrapped(p))
   # (on one line the six labels collide on the narrow panel, so they thin
-  # like primary labels, VP-249)
+  # like primary labels)
   expect_gte(length(w), 1L)
   expect_lt(length(w), 6L)
   expect_false(any(w))
   expect_true(all(c("Tt", "Ss", "Cc") %in% sec_text(p)))
 })
 
-test_that("a too-short aligned composition drops secondary x axes first (VP-243)", {
+test_that("a too-short aligned composition drops secondary x axes first", {
   a <- sec_x() |> labs(x = "weight")
   p <- hconcat(a, sec_plain() |> labs(x = "weight"), height = 1.3)
   expect_warning(txt <- sec_text(p), "cell\\s+secondary\\s+x\\s+axes")
@@ -1286,7 +1286,7 @@ test_that("a too-short aligned composition drops secondary x axes first (VP-243)
   expect_true(all(c("TOPX", "weight") %in% txt))
 })
 
-test_that("a too-short aligned composition keeps secondary y axes (VP-243)", {
+test_that("a too-short aligned composition keeps secondary y axes", {
   # as a single plot, which never drops its secondary y axis
   p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.9)
   expect_warning(txt <- sec_text(p), "cell\\s+x-axis\\s+titles")
@@ -1296,10 +1296,10 @@ test_that("a too-short aligned composition keeps secondary y axes (VP-243)", {
   expect_true(any(grepl("^cell-1-axis-y2-", nm)))
 })
 
-# Regression tests for REVIEW3 5E: an sf sub-plot is aspect-locked and needs
-# projection + graticule that the aligned composition path never runs, so it now
-# forces the composition onto the independent layout (each sub-plot drawn via
-# .draw_plot, which projects sf correctly).
+# An sf sub-plot is aspect-locked and needs projection + graticule that the
+# aligned composition path never runs, so it forces the composition onto the
+# independent layout (each sub-plot drawn via .draw_plot, which projects sf
+# correctly).
 
 test_that("a plain composition still uses the aligned path", {
   comp <- concat(

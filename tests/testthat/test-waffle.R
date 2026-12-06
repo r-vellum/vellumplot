@@ -1,4 +1,4 @@
-# Phase 1b: vwaffle() self-contained waffle chart.
+# vwaffle(): a self-contained waffle chart.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 

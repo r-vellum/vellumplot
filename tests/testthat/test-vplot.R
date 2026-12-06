@@ -182,7 +182,7 @@ test_that("an invalid dpi is rejected", {
   expect_error(concat(p, p, dpi = 0), "positive number")
 })
 
-test_that("an invalid width/height is rejected (H41)", {
+test_that("an invalid width/height is rejected", {
   expect_error(vplot(mtcars, width = 0), "width")
   expect_error(vplot(mtcars, width = -1), "width")
   expect_error(vplot(mtcars, height = NA), "height")

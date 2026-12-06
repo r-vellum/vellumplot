@@ -1,4 +1,4 @@
-# guide_bins() (VP-45): binned legends with the bin boundaries on an axis.
+# guide_bins(): binned legends with the bin boundaries on an axis.
 
 # The legend text labels drawn (in order), from the SVG (axis labels blanked).
 legend_texts <- function(p) {

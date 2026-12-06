@@ -1,4 +1,4 @@
-# VP-6: missing values follow ggplot2 -- a missing category is a trailing "NA"
+# Missing values follow ggplot2 -- a missing category is a trailing "NA"
 # level, a missing facet value a trailing "NA" panel, and a row missing a
 # continuous position is removed with one warning per layer.
 
@@ -28,7 +28,7 @@ test_that("a factor position appends NA after its declared levels", {
 
 test_that("explicit discrete limits decide what is shown, NA not added", {
   df <- data.frame(g = c("b", NA, "a"), y = 1:3)
-  # the NA row is outside the limits: removed with the usual warning (VP-200)
+  # the NA row is outside the limits: removed with the usual warning
   expect_warning(
     b <- .build_panels(
       vplot(df) |>
@@ -40,7 +40,7 @@ test_that("explicit discrete limits decide what is shown, NA not added", {
   expect_identical(b$scales$x$labels, c("a", "b"))
 })
 
-test_that("rows outside discrete limits are removed and counted (VP-200)", {
+test_that("rows outside discrete limits are removed and counted", {
   d <- data.frame(g = c("a", "b", "c", "a"), v = c(1, 2, 10, 3))
   p <- vplot(d) |>
     mark_point(x = g, y = v) |>
@@ -128,7 +128,7 @@ test_that("a missing continuous position is removed with one warning per layer",
 
 test_that("a line keeps its missing rows as a gap, counted in the warning", {
   # The row is not drawn, so it counts in "Removed n rows", as
-  # spec_diagnose() counts it (VP-170).
+  # spec_diagnose() counts it.
   df <- data.frame(x = 1:5, y = c(1, 2, NA, 4, 5))
   expect_warning(
     vellum::as_vellum_scene(vplot(df) |> mark_line(x = x, y = y)),
@@ -148,7 +148,7 @@ test_that("spec_diagnose counts the removed rows the compile removes", {
   )
 })
 
-test_that("rows a transform or a censoring scale hides count in the warning (VP-179)", {
+test_that("rows a transform or a censoring scale hides count in the warning", {
   # spec_diagnose() reported them, but no "Removed n rows" warning fired.
   # The rows stay in the data, so the drawing is unchanged.
   removed <- function(p) {
@@ -177,7 +177,7 @@ test_that("rows a transform or a censoring scale hides count in the warning (VP-
     scale_y_continuous(limits = c(0, 6), oob = "censor")
   expect_match(removed(p), wording, fixed = TRUE)
   expect_identical(spec_diagnose(p)$report$limits, 1L)
-  # the default oob censors the same way (VP-336)
+  # the default oob censors the same way
   for (mk in list(mark_point, mark_line, mark_bar)) {
     p <- vplot(d) |>
       mk(x = x, y = y) |>
@@ -202,10 +202,10 @@ test_that("rows a transform or a censoring scale hides count in the warning (VP-
   expect_lte(length(removed(p)), 1L)
 })
 
-test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropped (VP-185)", {
+test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropped", {
   # Under "keep" a row past the limits is drawn where it falls and the panel
   # clips it, and it does not warn: the report counts it in `oob`, like a
-  # squished one, and only a censored row (the default, VP-336) as dropped.
+  # squished one, and only a censored row (the default) as dropped.
   d <- data.frame(x = c(1, 2, 3, 4, 5.1), y = 1:5)
   rep_of <- function(oob) {
     p <- vplot(d) |>
@@ -243,7 +243,7 @@ test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropp
   expect_identical(c(r$missing, r$limits, r$oob), c(2L, 0L, 1L))
 })
 
-test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
+test_that("stat layers warn about the rows spec_diagnose() counts", {
   warnings_of <- function(p) {
     w <- character(0)
     withCallingHandlers(
@@ -304,7 +304,7 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
   )
   # a row the stat leaves out itself (a group too small for a density) is
   # not counted again; a row the axis cannot map is the stat's non-finite
-  # input (it estimates on the log axis, VP-208), counted once
+  # input (it estimates on the log axis), counted once
   d <- data.frame(x = c(4, 1, 2, 3, 5), g = c("lone", "a", "a", "a", "a"))
   w <- warnings_of(
     vplot(d) |> mark_density(x = x, color = g) |> scale_x_log10()
@@ -321,7 +321,7 @@ test_that("stat layers warn about the rows spec_diagnose() counts (VP-186)", {
   )
 })
 
-test_that("stat warnings name the 2-D density constructors (VP-186 review)", {
+test_that("stat warnings name the 2-D density constructors", {
   L <- function(mark, sp) vellumplot:::.stat_constructor("density_2d", mark, sp)
   expect_identical(L("contour", list(bins = 10)), "mark_contour")
   expect_identical(
@@ -340,11 +340,11 @@ test_that("stat warnings name the 2-D density constructors (VP-186 review)", {
   expect_identical(vellumplot:::.layer_fn_mark(p@layers[[1]]), "density_2d")
 })
 
-# A position scale's default `oob` censors, as in ggplot2 (VP-336): every
+# A position scale's default `oob` censors, as in ggplot2: every
 # layer drops the values outside the limits with the one "Removed n rows"
-# warning. Partial limits are filled in the transformed space (VP-335), and
+# warning. Partial limits are filled in the transformed space, and
 # the dot plot, hex and marginal histogram stats follow the scale range
-# (VP-332, VP-333, VP-334). Expected values are ggplot2 4.0.3's, compared
+#. Expected values are ggplot2 4.0.3's, compared
 # live where ggplot2 is installed.
 
 oc_warnings <- function(p) {
@@ -373,7 +373,7 @@ oc_count <- function(svg, pattern) {
   lengths(regmatches(svg, gregexpr(pattern, svg)))
 }
 
-test_that("the default oob censors every layer, as ggplot2 (VP-336)", {
+test_that("the default oob censors every layer, as ggplot2", {
   d <- data.frame(
     x = c(1, 2, 3, 4, 5),
     y = c(1, 2, 3, 6, 2),
@@ -433,7 +433,7 @@ test_that("the default oob censors every layer, as ggplot2 (VP-336)", {
   expect_equal(oc_removed(cases$point |> lims(x = c(2, 5))), 1L)
 })
 
-test_that("the warning fires as ggplot2's does (VP-336)", {
+test_that("the warning fires as ggplot2's does", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(x = c(1:9, 10), y = c(1, 2, 3, 6, 2, 3, 1, 2, 3, 2))
   set.seed(1)
@@ -479,7 +479,7 @@ test_that("the warning fires as ggplot2's does (VP-336)", {
   }
 })
 
-test_that("bars past the limits after the stat or a stack are left out (VP-336)", {
+test_that("bars past the limits after the stat or a stack are left out", {
   set.seed(1)
   n <- data.frame(y = stats::rnorm(100, 2, 1))
   h <- vplot(n) |> mark_histogram(x = y, bins = 10)
@@ -519,14 +519,14 @@ test_that("bars past the limits after the stat or a stack are left out (VP-336)"
     mark_bar(x = g, y = y)
   expect_equal(oc_removed(lg |> scale_y_log10(limits = c(10, 1000))), 2L)
   expect_length(oc_warnings(lg |> scale_y_log10(limits = c(0.5, 1000))), 0L)
-  # a histogram's end bins hanging past the x limits stay (VP-321)
+  # a histogram's end bins hanging past the x limits stay
   hx <- h |> scale_x_continuous(limits = c(0, 4))
   hv <- suppressWarnings(.build_panels(hx))$panels[[1]]$resolved[[1]]$values
   expect_false(anyNA(hv$xmin))
   expect_lt(min(hv$xmin), 0)
 })
 
-test_that("a dodged bar beyond the limit is censored, keeping its slot (VP-357)", {
+test_that("a dodged bar beyond the limit is censored, keeping its slot", {
   d <- data.frame(
     g = c("a", "a", "b", "b"),
     k = c("p", "q", "p", "q"),
@@ -556,7 +556,7 @@ test_that("a dodged bar beyond the limit is censored, keeping its slot (VP-357)"
   expect_true(all(x_of(rects(lim)) %in% x_of(rects(p))))
 })
 
-test_that("coord limits zoom without censoring (VP-336)", {
+test_that("coord limits zoom without censoring", {
   d <- data.frame(x = 1:5, y = c(1, 2, 3, 6, 2))
   p <- vplot(d) |> mark_point(x = x, y = y)
   expect_length(oc_warnings(p |> coord_cartesian(ylim = c(0, 4))), 0L)
@@ -576,7 +576,7 @@ test_that("coord limits zoom without censoring (VP-336)", {
   )
 })
 
-test_that("partial limits on a reversed axis are filled in its own space (VP-335)", {
+test_that("partial limits on a reversed axis are filled in its own space", {
   d <- data.frame(x = c(5, 10, 20, 30), y = 1:4)
   dom <- function(lim) {
     p <- vplot(d) |> mark_point(x = x, y = y) |> scale_x_reverse(limits = lim)
@@ -616,7 +616,7 @@ test_that("partial limits on a reversed axis are filled in its own space (VP-335
   }
 })
 
-test_that("mark_dotplot() bins over the scale range (VP-332)", {
+test_that("mark_dotplot() bins over the scale range", {
   d <- data.frame(v = c(1, 1.5, 2, 3, 4))
   # the dot centres sit on a grid of bin width `bw` from the smallest value
   on_grid <- function(p, bw) {
@@ -648,7 +648,7 @@ test_that("mark_dotplot() bins over the scale range (VP-332)", {
   expect_equal(unique(gd$binwidth), 29 / 30)
 })
 
-test_that("mark_hex() sizes its cells from the scale range (VP-333)", {
+test_that("mark_hex() sizes its cells from the scale range", {
   set.seed(1)
   d <- data.frame(x = stats::runif(50), y = stats::runif(50))
   r_of <- function(p) {
@@ -673,7 +673,7 @@ test_that("mark_hex() sizes its cells from the scale range (VP-333)", {
   expect_equal(more, (2 - min(d$x)) / 15)
 })
 
-test_that("a marginal histogram bins over the panel's range (VP-334)", {
+test_that("a marginal histogram bins over the panel's range", {
   d <- data.frame(x = c(1, 2, 2.5, 3, 4), y = c(1, 2, 3, 4, 5))
   marg <- function(p) {
     bp <- .build_panels(p)
@@ -708,7 +708,7 @@ test_that("a marginal histogram bins over the panel's range (VP-334)", {
   expect_no_error(oc_svg(p))
 })
 
-# --- the drawing: censoring happens once, on the data (VP-336 review) -----
+# --- the drawing: censoring happens once, on the data -----
 
 oc_fill <- function(svg) oc_count(svg, "fill=\"#595959\"")
 oc_paths <- function(svg) oc_count(svg, "<path")
@@ -720,7 +720,7 @@ oc_drawn <- function(p, keep) {
   )
 }
 
-test_that("a raster with limits draws, censoring the cells outside (VP-336)", {
+test_that("a raster with limits draws, censoring the cells outside", {
   rd <- transform(expand.grid(x = 1:5, y = 1:5), z = x * y)
   base <- vplot(rd) |> mark_raster(x = x, y = y, fill = z)
   # every cell inside: the cells' half-width past the limits still draws
@@ -738,7 +738,7 @@ test_that("a raster with limits draws, censoring the cells outside (VP-336)", {
   )
 })
 
-test_that("bins and cells a hair past the limits are drawn (VP-336)", {
+test_that("bins and cells a hair past the limits are drawn", {
   mt <- mtcars
   # the last bin centre is 33.900000000000006
   h <- vplot(mt) |> mark_histogram(x = mpg, bins = 10)
@@ -785,7 +785,7 @@ test_that("bins and cells a hair past the limits are drawn (VP-336)", {
   expect_equal(oc_count(oc_svg(dp), "<circle"), 32L)
 })
 
-test_that("a path's censored rows are gaps in the drawing (VP-336)", {
+test_that("a path's censored rows are gaps in the drawing", {
   d <- data.frame(x = 1:6, y = c(1, 2, 6, 2, 1, 2))
   p <- vplot(d) |> mark_line(x = x, y = y) |> ylim(0, 4)
   expect_equal(oc_removed(p), 1L)
@@ -796,7 +796,7 @@ test_that("a path's censored rows are gaps in the drawing (VP-336)", {
   expect_false(grepl("NaN", oc_svg(p), fixed = TRUE))
 })
 
-test_that("rows censored after the stat get their own warning (VP-336)", {
+test_that("rows censored after the stat get their own warning", {
   mt <- mtcars
   p <- vplot(mt) |>
     mark_histogram(x = mpg, bins = 10) |>
@@ -836,7 +836,7 @@ test_that("rows censored after the stat get their own warning (VP-336)", {
   expect_length(grep("after the stat", aw), 1L)
 })
 
-test_that("a marginal histogram is drawn over the panel's range (VP-334)", {
+test_that("a marginal histogram is drawn over the panel's range", {
   mt <- mtcars
   marg_bars <- function(p) {
     svg <- xml2::read_xml(oc_svg(p))
@@ -865,7 +865,7 @@ test_that("a marginal histogram is drawn over the panel's range (VP-334)", {
   expect_equal(marg_bars(pr), 9L)
 })
 
-test_that("a distribution mark with every row censored warns once (VP-336)", {
+test_that("a distribution mark with every row censored warns once", {
   d <- data.frame(g = c("a", "b", "a"), y = c(1, 2, 3))
   for (p in list(
     vplot(d) |> mark_violin(x = g, y = y) |> ylim(10, 20),
@@ -886,7 +886,7 @@ test_that("a distribution mark with every row censored warns once (VP-336)", {
   }
 })
 
-test_that("the roundoff tolerance scales with the limits' range (VP-336)", {
+test_that("the roundoff tolerance scales with the limits' range", {
   # a range below 1 gets no absolute floor
   tiny <- vplot(data.frame(x = 1:3, y = c(1e-12, 2e-12, 5e-12))) |>
     mark_point(x = x, y = y) |>

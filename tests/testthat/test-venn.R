@@ -62,7 +62,7 @@ test_that("a data frame with no logical columns errors clearly", {
   )
 })
 
-test_that("long set names stay inside the panel (VP-148)", {
+test_that("long set names stay inside the panel", {
   gp <- vellumplot:::.mark_gpar_text(11, face = "bold")
   box <- 116 # mm, a 5in plot's panel
   ext <- function(g) {
@@ -101,7 +101,7 @@ test_that("long set names stay inside the panel (VP-148)", {
   render_ok(vvenn(list(A = 1:5, B = 3:8) |> setNames(c(word, long))))
 })
 
-test_that("set names fit the laid-out panel: margin, titles, cells (VP-148)", {
+test_that("set names fit the laid-out panel: margin, titles, cells", {
   # the box the names are fitted to is the panel as laid out, not a guess
   # from the page
   orig <- vellumplot:::.venn_box_mm
@@ -130,7 +130,7 @@ test_that("set names fit the laid-out panel: margin, titles, cells (VP-148)", {
     expect_equal(got[1], side, tolerance = 0.02)
   }
   # in a composition of Venns (laid out cell by cell, since a Venn locks its
-  # aspect, VP-154): each cell's own panel, within its 4in x 4in cell
+  # aspect): each cell's own panel, within its 4in x 4in cell
   S2 <- S3[1:2]
   comp <- hconcat(vvenn(S3), vvenn(S2), width = 8, height = 4)
   got <- NULL
@@ -150,7 +150,7 @@ test_that("set names fit the laid-out panel: margin, titles, cells (VP-148)", {
   expect_lt(got[1], 4 * 25.4)
 })
 
-test_that("wrapped names above the circles grow upward (VP-148 review)", {
+test_that("wrapped names above the circles grow upward", {
   gp <- vellumplot:::.mark_gpar_text(11, face = "bold")
   long <- "A rather long set name that overflows the box"
   g <- vellumplot:::.venn_name_grob(long, c(0.36, 0.76), 2L, gp, 116, up = 1)

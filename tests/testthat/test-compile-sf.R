@@ -167,8 +167,8 @@ test_that(".aes_fill_colour prefers the fill channel; .aes_colour prefers color"
 test_that("mark_sf() with a constant fill + colour fills and strokes distinctly", {
   skip_if_not_installed("sf")
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
-  # A steelblue fill with a red border must not render like an all-red map (the
-  # regression: a constant `color` used to be painted as the fill too).
+  # A steelblue fill with a red border must not render like an all-red map (a
+  # constant `color` must stroke the border, not paint the fill too).
   fill_and_border <- vellum::scene_raster(
     vplot(nc) |> mark_sf(fill = "steelblue", color = "red") |> coord_sf()
   )
@@ -604,13 +604,7 @@ test_that("a merged choropleth renders to PNG, PDF, and a scene", {
   expect_identical(rawToChar(readBin(f, "raw", 5L)), "%PDF-")
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
-
-# --- B8: a pole-centred geographic map has a bounded aspect -----------------
+# --- a pole-centred geographic map has a bounded aspect ---------------------
 
 test_that("map aspect stays finite and bounded at the poles", {
   skip_if_not_installed("sf")

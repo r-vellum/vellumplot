@@ -113,7 +113,7 @@ test_that("auto-alt names the implicit count axis for a count bar", {
   expect_match(alt, "factor(cyl)", fixed = TRUE)
 })
 
-test_that("auto-alt names the drawn axes under coord_flip() (VP-11)", {
+test_that("auto-alt names the drawn axes under coord_flip()", {
   # coord_flip() draws the x scale up the side and y along the bottom, so the
   # description must say so -- it reads the same titles record as the axes.
   p <- vplot(mtcars) |>
@@ -166,7 +166,7 @@ test_that("the titles record resolves scale name > labs > mapping", {
   expect_identical(c(tt$flip), FALSE)
 })
 
-test_that("plot_alt() names a guide's own title (VP-178)", {
+test_that("plot_alt() names a guide's own title", {
   bc <- vplot(transform(mtcars, cyl = factor(cyl))) |>
     mark_point(x = wt, y = mpg, color = cyl)
   alt <- plot_alt(bc |> guides(colour = guide_legend(title = "MyTitle")))
@@ -219,7 +219,7 @@ pdf_alts <- function(f) {
 }
 
 test_that("marks are artifacts: no internal id/repel handle is read aloud", {
-  # Regression (#145): every mark used to be tagged as its own PDF Figure whose
+  # Issue #145: every mark used to be tagged as its own PDF Figure whose
   # /Alt was its provenance id (or, for a repel label, its vl_place handle name),
   # so a screen reader announced "layer-1-line-g1", "repel:panel-1-1:2:0", ....
   # Marks now carry role = "presentation" (artifacts), leaving a single Figure

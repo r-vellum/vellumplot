@@ -258,7 +258,7 @@ test_that("effects compose in one layer", {
   expect_no_error(render_px(p))
 })
 
-# --- WI-10: real blur effects on text, cex, tnum ----------------------------
+# --- real blur effects on text, cex, tnum -----------------------------------
 
 test_that("glow() and shadow() now apply to text marks (real blur)", {
   td <- data.frame(x = 1, y = 1, lab = "NEON")
@@ -307,7 +307,7 @@ test_that("axis tick labels carry the tabular-figures feature", {
   expect_true(grepl("tnum|font-feature", svg) || grepl("<text", svg))
 })
 
-test_that("a recoloured underlay keeps a multi-series line's series apart (VP-97)", {
+test_that("a recoloured underlay keeps a multi-series line's series apart", {
   d <- data.frame(
     t = rep(1:5, 3),
     y = c(1:5, 3:7, 5:9),
@@ -347,10 +347,7 @@ test_that("a recoloured underlay keeps a multi-series line's series apart (VP-97
   expect_identical(vellumplot:::.fx_recolour(L, NULL), L)
 })
 
-# Regression tests for the REVIEW4 Batch 1 correctness fixes.
-
-
-# MK1 -----------------------------------------------------------------------
+# Layer effects on graph marks ----------------------------------------------
 test_that("graph marks accept layer effects", {
   skip_if_not_installed("igraph")
   g <- igraph::make_ring(5)
@@ -361,10 +358,7 @@ test_that("graph marks accept layer effects", {
   )
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
+# --- ShadowSpec defaults match shadow() (mm offsets) ------------------------
 
 test_that("ShadowSpec class defaults are the mm offsets shadow() uses", {
   s <- vellumplot:::ShadowSpec()

@@ -1,4 +1,4 @@
-# G3 (resolve lattice) + G4 (faceting).
+# The resolve lattice and faceting.
 
 test_that("facet_wrap()/facet_grid() require a formula", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -25,14 +25,14 @@ test_that(".layer_panel_idx matches a layer's own data and falls back when the f
   )
 })
 
-test_that("numeric facets order numerically, not lexicographically (H20)", {
+test_that("numeric facets order numerically, not lexicographically", {
   d <- data.frame(x = 1:6, y = 1:6, f = c(2, 10, 1, 2, 10, 1))
   p <- vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f)
   fa <- vellumplot:::.facet_assign(p)
   expect_identical(fa$wrap_labels, c("1", "2", "10")) # not "1","10","2"
 })
 
-test_that("multi-variable grid facets order by each variable's type (H20)", {
+test_that("multi-variable grid facets order by each variable's type", {
   d <- data.frame(
     x = 1:4,
     y = 1:4,
@@ -170,10 +170,10 @@ test_that("a discrete colour scale keeps every level when the faceting variable 
   expect_equal(cs$colors, unfaceted$colors)
 })
 
-# VP-9: a layer's own data is split on whichever facet variables it carries,
+# A layer's own data is split on whichever facet variables it carries,
 # and facet levels are the union over the plot data and every layer's data.
 
-test_that("a layer with only some facet variables draws in its own row (VP-9)", {
+test_that("a layer with only some facet variables draws in its own row", {
   ann <- data.frame(am = c(0, 1), wt = 4, mpg = 30, lab = c("auto", "manual"))
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -191,7 +191,7 @@ test_that("a layer with only some facet variables draws in its own row (VP-9)", 
   expect_identical(labs[rows == 2L], rep("manual", 3))
 })
 
-test_that("a layer with only some wrap variables repeats across the rest (VP-9)", {
+test_that("a layer with only some wrap variables repeats across the rest", {
   ann <- data.frame(am = 1, wt = 4, mpg = 30)
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -203,7 +203,7 @@ test_that("a layer with only some wrap variables repeats across the rest (VP-9)"
   expect_true(all(n[!grepl(", 1$", b$fa$wrap_labels)] == 0L))
 })
 
-test_that("a facet level only a layer's data has gets its own panel (VP-9)", {
+test_that("a facet level only a layer's data has gets its own panel", {
   extra <- data.frame(cyl = c(5, 10), wt = 3, mpg = 20)
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -232,7 +232,7 @@ test_that("a facet level only a layer's data has gets its own panel (VP-9)", {
   expect_identical(g$col_labels, c("4", "6", "8"))
 })
 
-test_that("factor facet levels union across tables in level order (VP-9)", {
+test_that("factor facet levels union across tables in level order", {
   d <- data.frame(
     x = 1:2,
     y = 1:2,
@@ -248,7 +248,7 @@ test_that("factor facet levels union across tables in level order (VP-9)", {
   expect_identical(fa$wrap_labels, c("b", "a", "c"))
 })
 
-# VP-328: free discrete scales keep only the categories a panel (wrap), column
+# Free discrete scales keep only the categories a panel (wrap), column
 # or row (grid) uses, in the scale's level order, as ggplot2 4.0.3 does.
 test_that("free discrete facet scales drop the categories a panel lacks", {
   skip_if_not_installed("ggplot2")
@@ -314,9 +314,9 @@ test_that("free discrete facet scales drop the categories a panel lacks", {
   }
 })
 
-# Independent non-position scales across facet panels (F-8):
+# Independent non-position scales across facet panels:
 # `resolve_scale(color = "independent")` trains the colour scale per panel and
-# gives each panel its own legend, drawn beside the panel (VP-53) unless its
+# gives each panel its own legend, drawn beside the panel unless its
 # guide asks for another position.
 
 df <- data.frame(
@@ -474,10 +474,6 @@ test_that("an independent resolution round-trips through the spec", {
   norm <- function(s) gsub("vl[0-9]+", "vl", s)
   expect_identical(norm(svg_of(p2)), norm(svg_of(p)))
 })
-
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
-
 
 test_that("resolve_scale requires named arguments", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)

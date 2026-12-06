@@ -11,7 +11,7 @@ kinds <- function(p) {
   )
 }
 
-test_that("minor breaks extrapolate the local gap at each end (H33)", {
+test_that("minor breaks extrapolate the local gap at each end", {
   mb <- vellumplot:::.minor_breaks(c(0, 1, 10))
   # low end uses the first gap (1), high end uses the last gap (9)
   expect_equal(mb[1], 0 - 1 / 2)
@@ -163,7 +163,7 @@ test_that("different variables do not merge", {
   expect_identical(kinds(p), c("color_discrete", "shape"))
 })
 
-test_that("same title but different variables keep colour and size apart (VP-7)", {
+test_that("same title but different variables keep colour and size apart", {
   # Two variables under one labs() title: the size breaks are not the colour
   # breaks, so a merged legend would paint the size keys in the wrong colours.
   p <- vplot(mtcars) |>
@@ -172,7 +172,7 @@ test_that("same title but different variables keep colour and size apart (VP-7)"
   expect_identical(kinds(p), c("color_continuous", "size"))
 })
 
-test_that("colour + linetype on one variable merge into one line legend (VP-7)", {
+test_that("colour + linetype on one variable merge into one line legend", {
   d <- data.frame(
     t = rep(1:5, 3),
     v = c(1:5, 2:6, 3:7),
@@ -189,7 +189,7 @@ test_that("colour + linetype on one variable merge into one line legend (VP-7)",
   expect_no_error(render_plot(p, f))
 })
 
-test_that("any discrete legends sharing title and keys merge (VP-7)", {
+test_that("any discrete legends sharing title and keys merge", {
   d <- data.frame(
     t = rep(1:5, 2),
     v = c(1:5, 2:6),
@@ -336,7 +336,7 @@ test_that("guide_legend(reverse=) reverses the key order only", {
   expect_identical(b$scales$color$map("4"), base$scales$color$map("4"))
 })
 
-test_that("guide_legend(reverse=) flips a continuous colourbar (H31)", {
+test_that("guide_legend(reverse=) flips a continuous colourbar", {
   dc <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, hp = mtcars$hp)
   p <- vplot(dc) |>
     mark_point(x = wt, y = mpg, color = hp) |>
@@ -352,7 +352,7 @@ test_that("guide_legend(reverse=) flips a continuous colourbar (H31)", {
   ))
 })
 
-test_that("guide_legend(reverse=) on a binned colour scale keeps breaks aligned (H31)", {
+test_that("guide_legend(reverse=) on a binned colour scale keeps breaks aligned", {
   dc <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, hp = mtcars$hp)
   p <- vplot(dc) |>
     mark_point(x = wt, y = mpg, color = hp) |>
@@ -618,7 +618,7 @@ test_that("guide_coloursteps() renders a binned scale as a segmented bar", {
   )
   expect_identical(guides_list[[1]]$kind, "color_steps")
   # the bar labels the numeric bin boundaries (breaks), not the interval strings
-  # (the outer limits unlabelled, as ggplot2's show.limits = FALSE; VP-232)
+  # (the outer limits unlabelled, as ggplot2's show.limits = FALSE)
   expect_equal(
     vellumplot:::.guide_labels(guides_list[[1]]),
     replace(.steps_break_labels(cl), c(1, length(cl$breaks)), "")
@@ -668,7 +668,7 @@ test_that("guide_legend(nested = TRUE) draws a size scale as concentric circles"
   expect_false(isTRUE(guide_legend()$nested))
 })
 
-test_that("guide fixes: coloursteps reverse, horizontal measurement, NA, label.position", {
+test_that("guides handle coloursteps reverse, horizontal measurement, NA, label.position", {
   b <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned()
@@ -716,7 +716,7 @@ test_that("override.aes survives a merged colour+shape guide", {
   expect_equal(gl[[1]]$sc$override_aes, list(size = 6))
 })
 
-test_that("guide_coloursteps() labels each break on its own (VP-33)", {
+test_that("guide_coloursteps() labels each break on its own", {
   sc <- list(breaks = c(0.0002, 0.066, 2.32, 193, 806))
   expect_identical(
     .steps_break_labels(sc),
@@ -739,7 +739,7 @@ test_that("guide_coloursteps() labels each break on its own (VP-33)", {
   )
 })
 
-# A guide's own `position =` (VP-53): overrides theme(legend.position) for
+# A guide's own `position =`: overrides theme(legend.position) for
 # that legend only, as ggplot2 3.5's `guide_legend(position =)` does.
 
 pos_plot <- vplot(mtcars) |>
@@ -928,7 +928,7 @@ test_that("a guide position round-trips through the spec", {
   expect_identical(norm(svg(p2)), norm(svg(p)))
 })
 
-# Legends beside each facet panel (VP-53): `position = "panel"`, the default
+# Legends beside each facet panel: `position = "panel"`, the default
 # of a non-position scale resolved "independent".
 
 pl_df <- data.frame(
@@ -1022,7 +1022,7 @@ test_that("the theme's legend.position picks the side of panel legends", {
   expect_identical(inside$side, "inside")
   expect_false(is.null(inside$inside))
   expect_true(all(is.na(inside$cols)) && all(is.na(inside$rows)))
-  # (tall enough for legend rows above / below both panel rows, VP-62)
+  # (tall enough for legend rows above / below both panel rows)
   tall <- pl_wrap
   tall@height <- 7
   for (pos in c("left", "top", "bottom", "inside")) {
@@ -1048,8 +1048,8 @@ test_that("facet_grid gets per-column and per-row legend tracks", {
   expect_gt(cols[length(cols)], lay$rowstrip_col)
   lay_b <- pl_layout(p |> theme(legend.position = "bottom"))
   expect_false(anyNA(lay_b$panel_legends$rows))
-  # (wide enough for four panels beside their legends, VP-59, and tall enough
-  # for a legend row above each panel row, VP-62)
+  # (wide enough for four panels beside their legends, and tall enough for a
+  # legend row above each panel row)
   p@width <- 10
   p@height <- 7
   expect_no_message(vellum::as_vellum_scene(p))
@@ -1170,7 +1170,7 @@ test_that("a faceted plot with panel legends still composes", {
 
 test_that("a layout built outside a render measures legends at the theme size", {
   # an unthemed plot's NULL @theme resolves the default theme, so legend text
-  # has a size and a finite, positive width (VR-15: it was measured at no size)
+  # has a size and a finite, positive width (not one measured at no size)
   rt <- vellumplot:::.resolve_theme(NULL)
   expect_identical(
     rt,
@@ -1188,7 +1188,7 @@ test_that("a layout built outside a render measures legends at the theme size", 
   expect_true(is.finite(w) && w > 0 && w < 100)
 })
 
-test_that("per-panel legends that would squeeze the panels are collected (VP-59)", {
+test_that("per-panel legends that would squeeze the panels are collected", {
   narrow <- pl_wrap
   narrow@width <- 2.5
   expect_message(
@@ -1218,7 +1218,7 @@ test_that("per-panel legends that would squeeze the panels are collected (VP-59)
   expect_identical(sum(startsWith(nms, "legend")), 1L)
 })
 
-test_that("per-panel legends above / below that would squeeze panel heights are collected (VP-62)", {
+test_that("per-panel legends above / below that would squeeze panel heights are collected", {
   low <- pl_wrap |> theme(legend.position = "bottom")
   low@height <- 2.5
   expect_message(
@@ -1245,9 +1245,8 @@ test_that("per-panel legends above / below that would squeeze panel heights are 
   expect_no_message(pl_panels(narrow))
 })
 
-# G2 (finish): mark_bar() + discrete position scale, size scale + size legend,
+# mark_bar() + discrete position scale, size scale + size legend,
 # and stacked legends.
-
 
 test_that("colour + size produce two stacked legend guides", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = qsec, size = hp)
@@ -1260,9 +1259,7 @@ test_that("colour + size produce two stacked legend guides", {
   )
 })
 
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
+# --- guides(fill=) alias match ----------------------------------------------
 
 test_that("guides(fill=) updates the manual fill scale instead of shadowing it", {
   p <- vplot(mtcars) |>

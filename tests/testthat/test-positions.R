@@ -98,7 +98,7 @@ test_that("jitterdodge offsets by group and is reproducible", {
   expect_equal(s1$x, s2$x)
 })
 
-test_that("plain string positions still resolve (regression)", {
+test_that("plain string positions still resolve", {
   d <- data.frame(g = rep(c("a", "b"), each = 5), v = 1:10)
   expect_no_error(vellum::as_vellum_scene(
     vplot(d) |> mark_point(x = factor(g), y = v, position = "jitter")

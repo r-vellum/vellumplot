@@ -1,4 +1,4 @@
-# Layout measures text in the theme element's own font (VP-132).
+# Layout measures text in the theme element's own font.
 
 test_that(".el_strwidth() measures in the element's family, face, weight and cex", {
   el <- element_text(size = 10, face = "bold", weight = 900, cex = 1.2)
@@ -30,7 +30,7 @@ bold_is_wider <- function(s, fs) {
     vellum::vl_strwidth(s, "", "plain", fs, unit = "mm") + 0.5
 }
 
-test_that("the legend column fits a bold legend font (VP-132)", {
+test_that("the legend column fits a bold legend font", {
   lab <- "A long legend label WWWW"
   skip_if_not(
     bold_is_wider(lab, 9),
@@ -59,7 +59,7 @@ test_that("the legend column fits a bold legend font (VP-132)", {
   expect_identical(m$title_el@face, "bold")
 })
 
-test_that("axis title and tick-label gutters fit a bold font (VP-132)", {
+test_that("axis title and tick-label gutters fit a bold font", {
   lab <- "Toyota Corolla WWW"
   skip_if_not(
     bold_is_wider(lab, 9),
@@ -108,7 +108,7 @@ proportional_digit_family <- function() {
   NULL
 }
 
-test_that("secondary axis gutters measure tick labels as drawn, tnum included (VP-132)", {
+test_that("secondary axis gutters measure tick labels as drawn, tnum included", {
   fam <- proportional_digit_family()
   skip_if(is.null(fam), "no font with proportional digits installed")
   mm <- function(u) vellum::vl_convert(u, "mm")
@@ -132,7 +132,7 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included (V
   # a dup_axis() mirrors the primary labels: same gutter on both sides
   expect_equal(w(lay$y2labels_col), w(lay$ylabels_col), tolerance = 1e-6)
   # ... though the secondary x labels keep the plain guide, so their row is
-  # the primary's without `guide_axis(angle = 90)` (VP-199)
+  # the primary's without `guide_axis(angle = 90)`
   p0 <- vplot(d) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(sec.axis = dup_axis()) |>
@@ -160,8 +160,8 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included (V
 })
 
 # Axis gutters and strips measure every candidate label in the element font
-# (VP-136); rotated title bands and the tag reserve their rotated extent
-# (VP-137).
+#; rotated title bands and the tag reserve their rotated extent
+#.
 
 mm <- function(u) vellum::vl_convert(u, "mm")
 
@@ -195,7 +195,7 @@ test_that(".widest() picks the widest label, not the one with most characters", 
   )
 })
 
-test_that("the y tick gutter fits the widest label (VP-136)", {
+test_that("the y tick gutter fits the widest label", {
   d <- data.frame(x = 1:2, y = c("1111111", "WWWW"))
   p <- vplot(d) |> mark_point(x = x, y = y)
   r <- lay_of(p)
@@ -208,7 +208,7 @@ test_that("the y tick gutter fits the widest label (VP-136)", {
   expect_gte(mm(r$lay$widths[r$lay$ylabels_col]), drawn)
 })
 
-test_that("rich strips pick the tallest label in the strip font (VP-136)", {
+test_that("rich strips pick the tallest label in the strip font", {
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "strip.text"
   ]]
@@ -222,7 +222,7 @@ test_that("rich strips pick the tallest label in the strip font (VP-136)", {
   )
 })
 
-test_that("a rotated plot tag reserves its rotated height (VP-137)", {
+test_that("a rotated plot tag reserves its rotated height", {
   tag <- "A tag that is long"
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
@@ -237,7 +237,7 @@ test_that("a rotated plot tag reserves its rotated height (VP-137)", {
   expect_gte(h_up, w)
 })
 
-test_that("rotated composition title bands reserve their rotated height (VP-137)", {
+test_that("rotated composition title bands reserve their rotated height", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   title <- "A figure title"
@@ -305,7 +305,7 @@ test_that("dodged multi-line x labels keep their stagger", {
   expect_false(identical(ys[["Alpha\nBeta\nGamma"]], ys[["WWWWWWW"]]))
 })
 
-test_that("composition auto-tags get a track above each row (VP-142)", {
+test_that("composition auto-tags get a track above each row", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   comp <- concat(a, b, a, ncol = 2) |>
@@ -343,7 +343,7 @@ test_that("composition auto-tags get a track above each row (VP-142)", {
   expect_true(all(is.na(vapply(none$map, `[[`, integer(1), "ctag_row"))))
 })
 
-test_that("a composition tag no longer overlaps its panel (VP-142)", {
+test_that("a composition tag no longer overlaps its panel", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   comp <- hconcat(a, a) |>
     compose_annotation(tag_levels = "A") |>
@@ -356,7 +356,7 @@ test_that("a composition tag no longer overlaps its panel (VP-142)", {
   expect_true(all(pan$py0 > plain$py0 + 5))
 })
 
-test_that("a non-aligned composition draws its tags too (VP-145)", {
+test_that("a non-aligned composition draws its tags too", {
   faceted <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
   bar <- vplot(mtcars) |> mark_bar(x = factor(gear))
   comp <- concat(faceted, bar, plot_spacer(), bar, ncol = 2) |>
@@ -388,7 +388,7 @@ test_that("a non-aligned composition draws its tags too (VP-145)", {
 })
 
 # End tick labels that hang past the panel get room when the plot margin
-# cannot hold them (VP-138).
+# cannot hold them.
 
 mm <- function(u) vellum::vl_convert(u, "mm")
 
@@ -511,7 +511,7 @@ test_that("coord_trans places the end breaks where the warped axis draws them", 
   expect_gt(right_spacer(coord_trans(p, x = "log10")), 0)
 })
 
-# VP-140: opposite sides solved together, budgets refreshed, composition cells.
+# Opposite sides solved together, budgets refreshed, composition cells.
 
 conv_mm <- function(u) {
   vapply(
@@ -599,7 +599,7 @@ test_that("a left / right spacer narrows the x wrap budget", {
   spacers <- w[1] + w[length(w)]
   expect_gt(spacers, 0)
   # the distance between two ticks (the limits expanded by 2% a side) less
-  # the gap wrapped labels keep (VP-188)
+  # the gap wrapped labels keep
   # (evenly spaced ticks: every wrapped label gets the same budget)
   expect_equal(
     unique(round(lay$xwrap_mm[is.finite(lay$xwrap_mm)], 9)),
@@ -654,11 +654,11 @@ test_that("an uncomputable need keeps the spacers found so far", {
   expect_identical(s, c(t = 3, r = 0, b = 1, l = 0))
 })
 
-test_that("spacers that eat the page never error (VP-140 review)", {
+test_that("spacers that eat the page never error", {
   p <- vplot(mtcars, width = 3, height = 0.75) |>
     mark_point(x = wt, y = mpg) |>
     theme(plot.margin = 0, axis.text = element_text(size = 30))
-  # (too short for its rows, it drops some and warns, VP-197)
+  # (too short for its rows, it drops some and warns)
   expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
   # a compact sweep of small pages, big text and facets at zero margin
   for (fac in c("none", "wrap", "grid")) {
@@ -726,7 +726,7 @@ test_that("end breaks well inside the panel converge with no residual clip", {
   expect_lte(ex$e[2] - (h[1] + ex$g[2] * panel), 2e-3)
 })
 
-# VP-146: a spacer that narrowed the wrap budget shrinks back to what the
+# A spacer that narrowed the wrap budget shrinks back to what the
 # wrapped end labels need.
 
 test_that(".solve_overhang() shrinks to the need when it falls as it grows", {
@@ -762,7 +762,7 @@ test_that(".solve_overhang() shrinks to the need when it falls as it grows", {
   expect_identical(vellumplot:::.solve_overhang(step)[["r"]], 3)
 })
 
-test_that("wrapped end labels get the spacer they need, no more (VP-146)", {
+test_that("wrapped end labels get the spacer they need, no more", {
   p <- vplot(data.frame(x = 1:4, y = 1:4), width = 3.2, height = 2.5) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(
@@ -800,7 +800,7 @@ test_that("wrapped end labels get the spacer they need, no more (VP-146)", {
   expect_equal(ex$e[2], r + ex$g[2] * panel, tolerance = 1e-2)
 })
 
-test_that("long end labels at both ends share the wrap budget (VP-146 review)", {
+test_that("long end labels at both ends share the wrap budget", {
   labs <- c(
     "A long label one",
     "Another long label",
@@ -838,9 +838,9 @@ test_that("long end labels at both ends share the wrap budget (VP-146 review)", 
     c(l + ex$g[1] * panel - ex$e[1], r + ex$g[2] * panel - ex$e[2])
   }
   # Over a sweep of widths (so the test does not hang on one font's metrics):
-  # the end labels always fit, and the spacers are mostly tight (the
-  # grow-then-shrink-down search left r ~2.3 mm over here, and the shared
-  # offset up to ~3 mm over where an end label's wrap switches, VP-203).
+  # the end labels always fit, and the spacers are mostly tight (a
+  # grow-then-shrink-down search would leave r ~2.3 mm over here, and the
+  # shared offset up to ~3 mm over where an end label's wrap switches).
   # Where keeping a label wrapped pins the spacers' total (wider panels
   # unwrap it, and its single line needs more), the spare room is left on
   # both sides: no spacer fits exactly there.
@@ -849,7 +849,7 @@ test_that("long end labels at both ends share the wrap budget (VP-146 review)", 
   expect_gte(mean(apply(sl <= 0.1, 2, all)), 0.8)
 })
 
-# VP-203: an end label whose wrap flips near the solution. A model of the
+# An end label whose wrap flips near the solution. A model of the
 # geometry, with no glyph widths: an x axis with end breaks at the panel
 # edges, whose first and last labels reach half their width past them, and
 # wrap (to a narrower width) once the panel is narrower than a threshold.
@@ -881,7 +881,7 @@ overhang_min_total <- function(need, page) {
   tot[which(ok)[1]]
 }
 
-test_that(".solve_overhang() shrinks the side a wrap flip held up (VP-203)", {
+test_that(".solve_overhang() shrinks the side a wrap flip held up", {
   # The grown spacers wrap both end labels; the shared offset search then
   # lands where the first label is single-line again and covers its need
   # with the last label still wrapped, leaving r ~3 mm over.
@@ -898,7 +898,7 @@ test_that(".solve_overhang() shrinks the side a wrap flip held up (VP-203)", {
   expect_equal(sum(s94), overhang_min_total(need94, 94), tolerance = 0.1)
 })
 
-test_that("an infinite shortfall in the offset search bisects (VP-203 review)", {
+test_that("an infinite shortfall in the offset search bisects", {
   # A side not in play (t) starts needing room at a trial offset, so the
   # shortfall there is infinite; false position gave NaN spacers.
   step <- function(p, th, lv, g) max(0, lv[findInterval(p, th) + 1] - g * p)
@@ -925,7 +925,7 @@ test_that("an infinite shortfall in the offset search bisects (VP-203 review)", 
   expect_true(all(need(s) <= s + 1e-3))
 })
 
-test_that("end-label spacers are tight across a page sweep (VP-203)", {
+test_that("end-label spacers are tight across a page sweep", {
   # Never clipped, and no more in total than the smallest covering total
   # (to the search's 0.05 mm per side), at every page width: the wraps flip
   # at different widths across the sweep.
@@ -948,7 +948,7 @@ test_that("end-label spacers are tight across a page sweep (VP-203)", {
   }
 })
 
-test_that("a wrapped end label reaches half its widest line (VP-153)", {
+test_that("a wrapped end label reaches half its widest line", {
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   el <- rt[["axis.text.x"]]
   lab <- "last break here wrapped"
@@ -967,7 +967,7 @@ test_that("a wrapped end label reaches half its widest line (VP-153)", {
   # Not wrapped, or not a plain string: nothing to measure.
   expect_true(is.na(vellumplot:::.wrapped_line_mm(lab, el, NA_real_)))
   expect_true(is.na(vellumplot:::.wrapped_line_mm(NA_character_, el, wrap)))
-  # A word wider than the box is broken to fit it (VP-174), when it can be
+  # A word wider than the box is broken to fit it, when it can be
   # in three lines; else it keeps a line of its own, as vellum wraps it.
   long <- "Antidisestablishmentarianism x"
   expect_lte(vellumplot:::.wrapped_line_mm(long, el, 25), 25)
@@ -990,7 +990,7 @@ test_that("a wrapped end label reaches half its widest line (VP-153)", {
   )
   expect_equal(ex$e[2], lw / 2)
   # A word wider than the box is broken to fit it, so it reaches no further
-  # than half the box (VP-174); one too long for three lines in the box
+  # than half the box; one too long for three lines in the box
   # reserves its full width, past the box, as before.
   big <- "Supercalifragilisticexpialidocious"
   sc2 <- list(breaks = c(1, 10), labels = c("first", big), domain = c(1, 10))
@@ -1025,10 +1025,10 @@ test_that("a wrapped end label reaches half its widest line (VP-153)", {
   )
 })
 
-# VP-174: a word wider than its wrap box ran into the neighbouring tick's
+# A word wider than its wrap box must not run into the neighbouring tick's
 # label. It is broken across lines (at its own hyphen, else between letters
 # with a hyphen added) so every piece fits the box.
-test_that("an overlong word in a wrapped tick label is hyphenated (VP-174)", {
+test_that("an overlong word in a wrapped tick label is hyphenated", {
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   el <- rt[["axis.text.x"]]
   w <- function(x) {
@@ -1087,7 +1087,7 @@ test_that("an overlong word in a wrapped tick label is hyphenated (VP-174)", {
   expect_identical(hy(m, 3), m)
 })
 
-test_that("wrapped tick labels with an overlong word no longer overlap (VP-174)", {
+test_that("wrapped tick labels with an overlong word no longer overlap", {
   d <- data.frame(
     k = c("Antidisestablishment of the old regime", "b", "c", "d", "e", "f"),
     v = 1:6
@@ -1118,7 +1118,7 @@ test_that("wrapped tick labels with an overlong word no longer overlap (VP-174)"
   expect_false(any(grepl("-\n", labs)))
 })
 
-test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-176)", {
+test_that("wrapped tick labels hang from the panel, clear of the axis title", {
   k <- paste0(
     "Pneu mono ultra micro scopi csili ",
     letters[1:8],
@@ -1127,7 +1127,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title (VP-
   d <- data.frame(k = factor(k, levels = k), v = seq_along(k))
   for (sz in c(8.8, 11)) {
     # (tall enough that the 11 pt labels' ~45 mm wrapped row stays well under
-    # the wrap cap, half the page height, VP-195, whatever the fonts' metrics)
+    # the wrap cap, half the page height, whatever the fonts' metrics)
     p <- vplot(d, width = 6, height = 6) |>
       mark_bar(x = k, y = v) |>
       theme(axis.text.x = element_text(size = sz))

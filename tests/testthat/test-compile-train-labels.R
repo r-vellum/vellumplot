@@ -1,6 +1,6 @@
 # Scale labels: `labels` on the continuous size / alpha / linewidth scales
-# (VP-211), label functions on binned scales (VP-216) and plotmath labels
-# (VP-218).
+#, label functions on binned scales and plotmath labels
+#.
 
 build <- function(p) vellumplot:::.build_panels(p)
 pts <- vplot(mtcars) |>
@@ -273,7 +273,7 @@ test_that("stepped and bins legends label boundaries with the function", {
   }
 })
 
-test_that("plotmath labels are typeset as math (VP-218)", {
+test_that("plotmath labels are typeset as math", {
   d <- data.frame(x = 10^(1:6), y = 1:6)
   base <- vplot(d) |> mark_point(x = x, y = y)
   x <- build(base |> scale_x_log10(labels = scales::label_math()))$scales$x
@@ -308,7 +308,7 @@ test_that("plotmath labels are typeset as math (VP-218)", {
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
-test_that("plotmath labels on discrete and manual scales (VP-218)", {
+test_that("plotmath labels on discrete and manual scales", {
   p <- vplot(mtcars) |>
     mark_point(
       x = factor(cyl),
@@ -382,7 +382,7 @@ test_that("math axis labels reach the panel meta as plain text", {
   expect_identical(dd$levels, c("4", "6", "8"))
 })
 
-test_that("labels = waiver() gives the default labels on every scale (VP-228)", {
+test_that("labels = waiver() gives the default labels on every scale", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = qsec)
   def <- build(p)$scales
@@ -430,7 +430,7 @@ test_that("labels = waiver() gives the default labels on every scale (VP-228)", 
   expect_s3_class(waiver(), "waiver")
 })
 
-test_that("labels = NULL hides the labels, keeping ticks and keys (VP-229)", {
+test_that("labels = NULL hides the labels, keeping ticks and keys", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = qsec)
   sc <- build(
@@ -474,7 +474,7 @@ test_that("labels = NULL hides the labels, keeping ticks and keys (VP-229)", {
   expect_true(all(build(r)$scales$x$labels == ""))
 })
 
-test_that("hidden tick labels give up their gutter (VP-229)", {
+test_that("hidden tick labels give up their gutter", {
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   el <- rt[["axis.text.x"]]
   # all-blank labels measure as the ticks alone, an empty axis keeps a floor
@@ -490,7 +490,7 @@ test_that("hidden tick labels give up their gutter (VP-229)", {
   )
 })
 
-test_that("plotmath boundary labels are typeset on stepped and bins guides (VP-231)", {
+test_that("plotmath boundary labels are typeset on stepped and bins guides", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(labels = scales::label_math(10^.x))
@@ -511,7 +511,7 @@ test_that("plotmath boundary labels are typeset on stepped and bins guides (VP-2
   }
 })
 
-test_that("binned scales label only user breaks unless show.limits (VP-232)", {
+test_that("binned scales label only user breaks unless show.limits", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   steps <- function(q) {
     sc <- build(q |> guides(color = guide_coloursteps()))$scales$color
@@ -601,7 +601,7 @@ test_that("binned scales label only user breaks unless show.limits (VP-232)", {
   )
 })
 
-test_that("dup_axis(labels = waiver()) formats its own labels (VP-228)", {
+test_that("dup_axis(labels = waiver()) formats its own labels", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   sec <- function(q) build(q)$scales$x$sec$labels
   # an explicit waiver(): default labels, though the primary hides its own
@@ -642,7 +642,7 @@ test_that("dup_axis(labels = waiver()) formats its own labels (VP-228)", {
   )
 })
 
-test_that("labels = NULL hides the NA key's label too (VP-229)", {
+test_that("labels = NULL hides the NA key's label too", {
   d <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"), v = c(1, NA, 3))
   na_text <- function(q) {
     svg <- vellum::scene_svg(as_vellum_scene(q))

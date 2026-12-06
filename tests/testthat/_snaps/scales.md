@@ -9,7 +9,7 @@
       i Layers share one color scale, so every layer mapping it must use the same kind of variable.
       i Convert one of them (e.g. with `factor()` or `as.numeric()`), or set the scale type explicitly.
 
-# single-channel colour / fill plots are unchanged by VP-48
+# single-channel colour / fill plots are unchanged by split scales
 
     Code
       sigs

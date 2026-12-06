@@ -105,7 +105,7 @@ test_that("presets resolve every drawn leaf to blank or the right element", {
   }
 })
 
-# VP-10: text size cascades through the tree via rel().
+# Text size cascades through the tree via rel().
 text_sizes <- function(rt) {
   leaves <- c(
     "plot.title",
@@ -123,7 +123,7 @@ text_sizes <- function(rt) {
   vapply(leaves, function(s) rt[[s]]@size, numeric(1))
 }
 
-test_that("default text sizes are unchanged by the rel() cascade (VP-10)", {
+test_that("default text sizes are unchanged by the rel() cascade", {
   expect_identical(
     text_sizes(resolve(gray())),
     c(
@@ -142,7 +142,7 @@ test_that("default text sizes are unchanged by the rel() cascade (VP-10)", {
   )
 })
 
-test_that("theme(text = size) scales every text element (VP-10)", {
+test_that("theme(text = size) scales every text element", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     theme(text = element_text(size = 22))
@@ -150,7 +150,7 @@ test_that("theme(text = size) scales every text element (VP-10)", {
   expect_equal(sz, text_sizes(resolve(gray())) * 2)
 })
 
-test_that("base_size scales a complete theme (VP-10)", {
+test_that("base_size scales a complete theme", {
   for (preset in list(theme_gray, theme_minimal, theme_bw, theme_cyberpunk)) {
     p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> preset(base_size = 22)
     expect_equal(text_sizes(resolve(p@theme)), text_sizes(resolve(gray())) * 2)
@@ -162,7 +162,7 @@ test_that("base_size scales a complete theme (VP-10)", {
   expect_snapshot(error = TRUE, theme_gray(vplot(mtcars), base_size = -1))
 })
 
-test_that("rel() resolves against the parent element (VP-10)", {
+test_that("rel() resolves against the parent element", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     theme(
@@ -183,7 +183,7 @@ test_that("rel() resolves against the parent element (VP-10)", {
   expect_snapshot(error = TRUE, rel("a"))
 })
 
-test_that("a text colour still inherits where no preset colour is set (VP-10)", {
+test_that("a text colour still inherits where no preset colour is set", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     theme(text = element_text(colour = "red"))
@@ -192,7 +192,7 @@ test_that("a text colour still inherits where no preset colour is set (VP-10)", 
   expect_identical(rt[["legend.title"]]@colour, "red")
 })
 
-test_that("theme_void() has no plot margin, as in ggplot2 (VP-128)", {
+test_that("theme_void() has no plot margin, as in ggplot2", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_void()
   expect_equal(resolve(p@theme)[["plot.margin"]], c(0, 0, 0, 0))
   # so the panel fills the page edge to edge
@@ -205,7 +205,7 @@ test_that("theme_void() has no plot margin, as in ggplot2 (VP-128)", {
   expect_equal(resolve(q@theme)[["plot.margin"]], c(2, 2, 2, 2))
 })
 
-# VP-58: a theme's default mark colours (`theme(geom = element_geom())`), so a
+# A theme's default mark colours (`theme(geom = element_geom())`), so a
 # dark theme draws unmapped marks in a light ink.
 
 # The distinct stroke / fill colours drawn inside the plot's layer groups
@@ -352,7 +352,7 @@ test_that("legend keys of unmapped colour follow the theme", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     theme_cyberpunk()
-  # point keys take the points' default, the theme's ink (VP-109)
+  # point keys take the points' default, the theme's ink
   expect_true(tolower(cp_ink) %in% scene_paints(p))
   expect_false("grey35" %in% scene_paints(p))
 })
@@ -369,7 +369,7 @@ test_that(".col_mix() matches ggplot2's col_mix()", {
   expect_identical(vellumplot:::.col_mix("black", "white", 1), "white")
 })
 
-# VP-60: areas, ribbons, densities, tiles and rasters fill with ggplot2's
+# Areas, ribbons, densities, tiles and rasters fill with ggplot2's
 # col_mix(ink, paper, 0.2), not grey50 (theme_dark's panel colour).
 vp60_df <- data.frame(x = 1:5, y = c(1, 3, 2, 4, 3))
 vp60_grid <- expand.grid(x = 1:3, y = 1:3)
@@ -424,7 +424,7 @@ test_that("default band and tile fills match ggplot2's layer_data()", {
   }
 })
 
-# VP-61: drawn defaults outside the data marks (legend NA keys, sparklines,
+# Drawn defaults outside the data marks (legend NA keys, sparklines,
 # hierarchy / chord chrome, graph pies and label leaders, the outline effect)
 # follow the theme's ink / paper / accent; light themes draw them as before.
 
@@ -471,7 +471,7 @@ test_that("legend NA keys follow the theme", {
   d <- mtcars
   d$cyl[c(2, 7)] <- NA
   # A size NA key needs a discrete scale with `na.value`: a continuous size
-  # draws no mark for NA and so shows no key (VR-38).
+  # draws no mark for NA and so shows no key.
   p <- vplot(d) |>
     mark_point(x = wt, y = mpg, size = factor(cyl)) |>
     scale_size_manual(values = c(2, 3, 4), na.value = 1)
@@ -483,7 +483,7 @@ test_that("legend NA keys follow the theme", {
 
 test_that("sparklines take the theme's ink mix and accent", {
   # (a full theme gives a sparkline axis rows its few mm cannot hold: it
-  # drops them and warns, VP-197)
+  # drops them and warns)
   local_mocked_bindings(.warn_overrun_drops = function(...) NULL)
   sp <- vsparkline(c(3, 5, 2, 8, 6, 9, 4))
   expect_true(all(c("grey30", "firebrick") %in% chrome_paints(sp)))

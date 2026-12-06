@@ -372,13 +372,7 @@ test_that("all four hierarchy types render", {
   }
 })
 
-# Regression tests for the review-remediation Phase 3: degenerate-input
-# hardening and doc/robustness fixes.
-
-# --- B6: ShadowSpec defaults match shadow() (mm, not the old npc numbers) ---
-
-
-# --- B17: collinear circle centres do not produce NaN coordinates -----------
+# --- collinear circle centres do not produce NaN coordinates ----------------
 
 test_that("a circlepack of equal collinear leaves has finite coordinates", {
   d <- data.frame(
@@ -400,7 +394,7 @@ test_that("a circlepack of equal collinear leaves has finite coordinates", {
   expect_true(all(is.finite(el$x) & is.finite(el$y)))
 })
 
-# --- T7: a pathologically deep tree aborts clearly --------------------------
+# --- a pathologically deep tree aborts clearly ------------------------------
 
 test_that("an over-deep hierarchy aborts instead of overflowing the stack", {
   n <- vellumplot:::.MAX_TREE_DEPTH + 2L

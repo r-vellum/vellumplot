@@ -1,4 +1,4 @@
-# Layout safety net (R-15): a pairwise combination matrix over the layout and
+# Layout safety net: a pairwise combination matrix over the layout and
 # composition features, snapshotting each case twice.
 #
 # * Structure: the named-viewport tree with the grob ids each viewport holds,
@@ -15,10 +15,10 @@
 # * Ink (local macOS only): an md5 per case of the whole SVG. Every position
 #   downstream of a text measurement depends on the system fonts.
 #
-# The layout refactor (R-16 to R-20) must leave both snapshots unchanged,
-# except for the cases a stage's absorbed board items fix. A diff here is a
-# regression to explain, not a snapshot to accept. Cases whose current output
-# is known to be wrong keep that output; `lm_known()` names the board item.
+# A layout change must leave both snapshots unchanged, except for the cases
+# it is meant to change. A diff here is a behaviour change to explain, not a
+# snapshot to accept. Cases whose current output is known to be wrong keep
+# that output; `lm_known()` notes what is wrong in them.
 # tools/layout-mutations.R checks that typical refactor slips fail here.
 #
 # Combinations the package rejects are recorded as expected errors (the
@@ -55,7 +55,7 @@ lm_factors <- list(
 
 # hconcat and vconcat are kept on the shared (aligned) grid; "fallback" is an
 # hconcat with a faceted second cell (two panel rows), which the aligned
-# layout refuses unless the first cell has as many panel rows (R-19:
+# layout refuses unless the first cell has as many panel rows (see
 # `lm_fallback_aligns()`).
 lm_comps <- c("hconcat", "vconcat", "fallback", "indep", "nested")
 # containers only extra cases use
@@ -196,7 +196,7 @@ lm_extra <- lapply(
     # the x-label wrap cap binds: a tall page, narrow cells, very long labels
     list(container = "hconcat", xlab = "xlong", page = "tall"),
     list(xlab = "xlong", page = "tall", facet = "wrap"),
-    # NEW-2: a nested composition of aligned cells with secondary x axes and
+    # a nested composition of aligned cells with secondary x axes and
     # long labels
     list(container = "nested", sec = "x", xlab = "long"),
     # a collected legend the composition's own theme puts at the bottom, on
@@ -205,24 +205,24 @@ lm_extra <- lapply(
     list(container = "indep", legend = "collect_bottom"),
     # an inset on cell 2, whose plot is keyed (inset key scope)
     list(container = "inset_cell2"),
-    # R-16 scopes: a keyed plot drawn as a mark in each cell of an aligned
+    # key scopes: a keyed plot drawn as a mark in each cell of an aligned
     # composition (its scope under its cell's, its count per cell), and an
     # inset conditioning on the selection its composition's cells condition
     # on (the shared condition tags reach the inset's scope)
     list(container = "mark_in_cell"),
     list(container = "inset_shared_cond", interact = "selection"),
-    # R-17: a scale labeller of cell 2 compiles another (keyed) plot while
+    # a scale labeller of cell 2 compiles another (keyed) plot while
     # the composition compiles; the nested compile has its own context, so
     # the outer grob ids and keys do not move
     list(container = "nested_compile", interact = "keys"),
-    # R-18: a map with a secondary axis is rejected (VP-259)
+    # a map with a secondary axis is rejected
     list(sec = "x", coord = "sf", map_sec = "kept"),
-    # R-18: a lone plot that keeps its title, subtitle and caption bands
+    # a lone plot that keeps its title, subtitle and caption bands
     # (the pairwise cases with titles squeeze them away or are compositions)
     list(titles = "titles"),
-    # R-18: the pairs only the pairwise cases above that pair a secondary
+    # the pairs only the pairwise cases above that pair a secondary
     # axis with coord_sf() covered, which now draw the map without one
-    # (VP-259, `lm_sec()`)
+    # (`lm_sec()`)
     list(sec = "x", anim = "states"),
     list(sec = "y", facet = "wrap"),
     list(sec = "y", container = "fallback"),
@@ -230,22 +230,22 @@ lm_extra <- lapply(
     list(sec = "y", legend = "none"),
     list(sec = "y", inset = "panel"),
     list(sec = "both", container = "as_mark"),
-    # R-19 (b): a composition that falls back only because its cells' panel
+    # a composition that falls back only because its cells' panel
     # counts differ (a two-column facet over a one-panel plot in a column)
     list(container = "facet_mismatch", facet = "wrap"),
-    # R-20: a collected legend of three guides that wraps into columns
+    # a collected legend of three guides that wraps into columns
     # fitting the rows it spans, between the figure's title and caption
-    # (VP-265; aligned and independent); an aligned column whose rows take
+    # (aligned and independent); an aligned column whose rows take
     # unequal heights, on a page short enough to drop (the solve reads the
     # smallest panel); long labels kept on one line in side-by-side cells,
-    # which thin inside the room beside their cell (VP-237, VP-258)
+    # which thin inside the room beside their cell
     list(container = "legend_columns", page = "h3"),
     list(container = "legend_columns_indep", page = "h3"),
     list(container = "weighted_rows", titles = "titles", page = "h2.8"),
     list(container = "thin_neighbour", page = "h2.2"),
-    # sprint 126: long x labels turned 90 degrees, hanging from the ticks
-    # clear of the x title (VP-281); a collected legend below the cells
-    # wider than the figure, wrapped into rows (VP-283; aligned and
+    # long x labels turned 90 degrees, hanging from the ticks
+    # clear of the x title; a collected legend below the cells
+    # wider than the figure, wrapped into rows (aligned and
     # independent)
     list(container = "rotated_labels"),
     list(container = "legend_rows"),
@@ -286,74 +286,17 @@ lm_labels <- function(case) {
   )
 }
 
-# Board items whose current output is known to be wrong in a case. The
-# snapshot keeps today's output, and the case's snapshot names the item, so
-# the stage that fixes it knows which diffs to expect. Some items show in the
-# structure snapshot; the others show in the ink (an SVG hash) and in a
-# rendered picture.
-#
-# Fixed by R-16 (the scope value, R/scope.R), whose cases' names changed:
-# VP-244 (nested compositions each collecting a legend both named it
-# "legend"; now "comp-<n>-legend"), VP-246 (the inset wrapper "inset-1" was
-# not scoped by cell; now "cell-<k>-inset-<j>") and VP-257, found here as
-# NEW-1 (a plot drawn as a mark repeated its host's viewport names and keys;
-# now "mark-<m>-..." under its host). VP-242 (the old `.mark_ctx` global kept
-# the last compile's state) was not visible in any one case's output.
-# R-17 (the draw contexts, R/context.R) changed case 16 only: a coord_sf()
-# plot drawn as a mark took its host layer's provenance id for its graticule
-# labels ("layer-2-grob-g2", ...), which now carry none, as a lone plot's do.
-# R-18 (the plot plan, R/plot-plan.R) fixed VP-262: the marginals of cases 42
-# (an animation keyed by identity) and 45 (tooltips) took the last panel
-# layer's keys, and now carry none. VP-259: the cases pairing a secondary axis
-# with coord_sf() (03, 07, 16, 30, 56) now draw the map without one
-# (`lm_sec()`), and case 86 pins the rejection. Cases 88-94 put back the
-# secondary-axis pairs only those five cases covered. Case 87 was added for
-# R-18: a lone plot that draws all three title bands (mutation R01).
-# R-19 (compositions place plot plans) fixed VP-245: the marginals of the
-# aligned cells of cases 43 and 44 vanished, and are now drawn into marginal
-# tracks merged like any other. Case 83 (a plot drawn as a mark in each cell
-# of an aligned composition) changed because the aligned cells now draw
-# through the plot drawer: the plot-mark sits in the unclipped overlay a lone
-# host plot gives its boundary marks ("cell-1-panel-1-1-overlay"), so its
-# own panel is pannable, as under a lone host.
-# R-19 (b): an inset is planned on its box (VP-238), so on the small boxes of
-# the inset cases (07, 09, 11, 13, 28, 29, 31, 33, 46, 47, 82, 93 and 02) its
-# own overrun handling leaves out its title (and, on the smallest, its x
-# title and tick labels) and warns, where before it was laid out on its own
-# 2 x 1.5 in page and squeezed into the box (case 84's inset changes in its
-# ink only). A plot drawn as a mark is
-# planned on its box too: cases 16, 18 and 35 (a 90 x 60 mm box, larger than
-# the short or mid page the plot was planned on) keep what they dropped, and
-# case 83 (a 50 x 35 mm box) leaves out its title. Case 08 now aligns: its
-# first cell's facet has as many panel rows as the faceted second cell
-# (`.comp_alignable()` widened), so the composition drops its figure bands
-# before its cells' rows and VP-240 no longer applies. Compositions and
-# tables now carry the lint scales of each cell and inset (VP-254). Case 95
-# falls back only because its cells' panel counts differ.
-#
-# R-20 (the one layout solve, R/layout-solve.R) fixed every item still
-# listed here. VP-239: a plot (a lone plot, a cell, an inset, a plot drawn
-# as a mark, an aligned composition's cells) too narrow for its panels
-# leaves out its secondary y axis, y-axis title, y tick labels and then its
-# legends beside the panels, and one too short its legends above or below
-# them after its x tick labels (the narrow and short cases with those rows,
-# among them 03, 04, 05, 06, 13, 23, 24, 28, 30, 34, 44, 45, 53, 76).
-# VP-240: an independent composition drops its figure bands before its
-# cells' rows, as an aligned one does (74, 76). VP-237, VP-249 and NEW-2
-# (VP-258): thinned labels keep inside their panel or cell, secondary axes
-# thin, and long labels the layout keeps on one line thin rather than
-# overprint (ink only). VP-267: the overrun warnings name the inset, plot
-# drawn as a mark or sparkline that dropped rows (the inset and as_mark
-# cases). VP-268: an incomplete facet_wrap column draws its axis under its
-# last panel (ink only).
+# Output known to be wrong in a case: the lines its snapshot starts with
+# ("known wrong: ..."), naming what is wrong. The snapshot keeps today's
+# output, so a change that corrects it knows which diffs to expect. No case
+# is known to be wrong.
 lm_known <- function(case) {
   character()
 }
 
 # Does the fallback container align? Its first cell, faceted (two panel rows,
 # as its faceted second cell has) on a coord that does not lock the aspect,
-# lines up with the second (R-19 widened `.comp_alignable()`); an inset still
-# makes it fall back.
+# lines up with the second; an inset still makes it fall back.
 lm_fallback_aligns <- function(case) {
   case$container == "fallback" &&
     case$facet != "none" &&
@@ -361,7 +304,7 @@ lm_fallback_aligns <- function(case) {
     case$inset == "none"
 }
 
-# The secondary axes a case's plots take. A map rejects them (VP-259, R-18),
+# The secondary axes a case's plots take. A map rejects them,
 # so the pairwise cases that pair a secondary axis with coord_sf() draw the
 # map without one (their snapshots say so, `lm_sec_note()`), keeping the
 # other factors' pairs and the case numbers; the extra case with
@@ -440,7 +383,7 @@ lm_plot <- function(case, x = "wt", y = "mpg", cell = TRUE, facet = cell) {
   }
   sec <- lm_sec(case)
   if (sec %in% c("x", "both")) {
-    # long secondary labels too, so they could thin (VP-249)
+    # long secondary labels too, so they could thin
     xs$sec.axis <- sec_axis(
       ~ . * 2,
       name = "twice",
@@ -538,8 +481,8 @@ lm_build <- function(case) {
   obj
 }
 
-# The containers R-20 and sprint 126 added (see `lm_extra`), or NULL for
-# another.
+# The extra containers for legend columns and rows, weighted rows, thinned
+# neighbours and rotated labels (see `lm_extra`), or NULL for another.
 lm_r20_container <- function(case) {
   keys <- function(i, n = 5) {
     d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
@@ -636,7 +579,7 @@ lm_container <- function(case, p) {
   q <- lm_plot(case, x = "hp", y = "qsec", cell = FALSE)
   # "collect": the outer composition collects; "nested_collect": each inner
   # composition of the nested container collects its own and the outer one
-  # keeps them (VP-244); "collect_bottom": the outer composition collects
+  # keeps them; "collect_bottom": the outer composition collects
   # and its theme puts the legend at the bottom
   collect <- if (case$legend %in% c("collect", "collect_bottom")) {
     "collect"
@@ -803,7 +746,7 @@ lm_structure_lines <- function(res) {
 # The lint-scale summary a scene carries for the grammar lint rules: a lone
 # plot's own ("lint scales: color(3)"), or a composition's or table's per
 # cell ("lint scales: cell-1 color(3); cell-2 none") with its collected
-# legends' key counts (VP-254).
+# legends' key counts.
 lm_lint <- function(scene) {
   scales <- function(sc) {
     n <- vapply(sc, function(s) length(s$levels), integer(1))

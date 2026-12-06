@@ -328,7 +328,7 @@ test_that("a continuous colour encoding produces a range of hues", {
 # platform-stable structure of a reference plot (element counts per mark, panel
 # names, data-space scale ranges) via `scene_digest()` (see helper.R). A
 # behaviour-preserving refactor must leave these byte-identical; a diff here on a
-# refactor PR is a regression to explain, not a snapshot to bless blindly.
+# refactor PR is a behaviour change to explain, not a snapshot to bless blindly.
 #
 # Reference plots use only base-package data and hard-dependency marks (no
 # Suggests), so they always run — never skip — and the snapshot always applies.
@@ -383,7 +383,7 @@ test_that("scene_model() exposes the element columns vellumplot reads", {
     mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
   m <- vellum::scene_model(vellum::as_vellum_scene(p))
 
-  # vellum >= 0.18.0.9000 adds `panel_instance` (VL-23); either shape is fine
+  # vellum >= 0.18.0.9000 adds `panel_instance`; either shape is fine
   expect_named(
     m$elements[setdiff(names(m$elements), "panel_instance")],
     c(
@@ -456,7 +456,7 @@ test_that("provenance id joins to the SVG data-vellum-id (the documented join ke
   expect_true(all(ids %in% model_ids))
 })
 
-# Regression tests for REVIEW3 5D: panel clipping is decided per-layer, so a
+# Panel clipping is decided per-layer, so a
 # single boundary-mark annotation (grob/sparkline) no longer disables clipping
 # for the whole panel. Boundary marks draw in an unclipped sibling overlay.
 

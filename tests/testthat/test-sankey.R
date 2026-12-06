@@ -261,13 +261,7 @@ test_that("flow_color = 'gradient' carries endpoint colours and renders", {
   expect_gt(file.info(f)$size, 0)
 })
 
-# Regression tests for the review-remediation Phase 2: silent wrong-output
-# correctness fixes.
-
-# --- B2: mark_point(auto=) must not datashade under a warped coord ----------
-
-
-# --- B3: a sankey column too wide for its gaps aborts clearly ---------------
+# --- a sankey column too wide for its gaps aborts clearly ---------------
 
 test_that("a fat sankey column aborts instead of drawing inverted geometry", {
   flows <- data.frame(from = paste0("s", 1:60), to = "t", value = 1)

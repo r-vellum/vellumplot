@@ -1,4 +1,4 @@
-# The one layout solve (R-20, R/layout-solve.R): its order, the drop table it
+# The one layout solve (R/layout-solve.R): its order, the drop table it
 # reads, and the items it absorbed.
 
 ls_warning <- function(expr) {
@@ -33,7 +33,7 @@ ls_titled <- function(width = 4, height = 1.6) {
 }
 
 test_that("the drop table lists each track once, rows before columns", {
-  # (a give-back kind is part of the kind before it, VP-280)
+  # (a give-back kind is part of the kind before it)
   back <- vapply(.DROP_TABLE, function(d) isTRUE(d$give_back), NA)
   expect_identical(
     names(.DROP_TABLE)[back],
@@ -71,7 +71,7 @@ test_that("the drop table lists each track once, rows before columns", {
   expect_true(is.na(.track_drop("strip-wrap")))
 })
 
-test_that("a plot drops in the order the drop table gives (VP-260)", {
+test_that("a plot drops in the order the drop table gives", {
   plan <- suppressWarnings(ls_plan(ls_titled(height = 1.2)))
   expect_identical(plan$dropped[1:3], c("caption", "subtitle", "title"))
   # the order is the one table's: reorder it and the drops follow
@@ -190,7 +190,7 @@ test_that("the overrun solve tries unwrapping, then the steps, in order", {
   expect_identical(calls, c("apply-a", "apply-b", "apply-c"))
 })
 
-test_that("drops are decided over the measured tracks: one layout more (VP-270)", {
+test_that("drops are decided over the measured tracks: one layout more", {
   n <- 0L
   real <- .build_layout
   local_mocked_bindings(.build_layout = function(...) {
@@ -203,7 +203,7 @@ test_that("drops are decided over the measured tracks: one layout more (VP-270)"
   expect_identical(n, 2L)
 })
 
-test_that("text is measured once per compile (VP-270)", {
+test_that("text is measured once per compile", {
   el <- .resolve_theme(.theme_default())[["plot.title"]]
   ctx <- .compile_ctx()
   old <- .ctx_bind(ctx)
@@ -221,7 +221,7 @@ test_that("text is measured once per compile (VP-270)", {
   )
 })
 
-test_that("a short plot drops its bottom legend last (VP-239)", {
+test_that("a short plot drops its bottom legend last", {
   p <- vplot(mtcars, width = 4, height = 1) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     theme(legend.position = "bottom")
@@ -232,7 +232,7 @@ test_that("a short plot drops its bottom legend last (VP-239)", {
   expect_length(plan$lay$legend_groups$bottom, 0L)
 })
 
-test_that("a narrow plot drops its y rows, then its legend (VP-239)", {
+test_that("a narrow plot drops its y rows, then its legend", {
   p <- vplot(mtcars, width = 1.2, height = 3) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(y = "Miles per gallon")
@@ -249,7 +249,7 @@ test_that("a narrow plot drops its y rows, then its legend (VP-239)", {
   )
 })
 
-test_that("the overrun warning names the box the plot is drawn into (VP-267)", {
+test_that("the overrun warning names the box the plot is drawn into", {
   q <- vplot(mtcars) |>
     mark_point(x = hp, y = qsec) |>
     labs(title = "Inset title", x = "Horsepower")
@@ -285,7 +285,7 @@ test_that("the overrun warning names the box the plot is drawn into (VP-267)", {
   )
 })
 
-test_that("a fixed-aspect inset whose frame overruns its box one way shrinks the other (VP-269)", {
+test_that("a fixed-aspect inset whose frame overruns its box one way shrinks the other", {
   # frame 25 x 30 mm, a panel 311 x 9.24 null: the box is too short for the
   # frame, so the panel gets nothing and the box shrinks to the frame's width
   cf <- c(25, 30, 311, 9.24)
@@ -312,7 +312,7 @@ test_that("a fixed-aspect inset whose frame overruns its box one way shrinks the
   expect_lt(bg$x1 - bg$x0, 0.18 * (panel$x1 - panel$x0))
 })
 
-# --- compositions and the remaining items (R-20 b) ---------------------------
+# --- compositions and the remaining items ------------------------------------
 
 ls_long <- function(b) {
   paste("an extremely long tick label that has to wrap at", b)
@@ -350,7 +350,7 @@ test_that("an aligned composition drops in the drop table's order, figure bands 
   )
 })
 
-test_that("an independent composition drops its figure bands first (VP-240)", {
+test_that("an independent composition drops its figure bands first", {
   pt <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "Cell title", caption = "Cell caption")
@@ -375,7 +375,7 @@ test_that("an independent composition drops its figure bands first (VP-240)", {
   )
 })
 
-test_that("thinned x labels keep inside the room beside their panel (VP-237)", {
+test_that("thinned x labels keep inside the room beside their panel", {
   kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
   dd <- data.frame(
     k = factor(kw, levels = kw),
@@ -404,7 +404,7 @@ test_that("thinned x labels keep inside the room beside their panel (VP-237)", {
   expect_false(plan$lay$x_keep[8])
 })
 
-test_that("secondary axis labels thin like the primary ones (VP-249)", {
+test_that("secondary axis labels thin like the primary ones", {
   # 21 secondary labels on a panel far narrower than they need
   p <- vplot(mtcars, width = 1.4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
@@ -418,7 +418,7 @@ test_that("secondary axis labels thin like the primary ones (VP-249)", {
   expect_false(all(plan$lay$x2_keep))
 })
 
-test_that("long labels kept on one line thin in nested aligned cells (VP-258)", {
+test_that("long labels kept on one line thin in nested aligned cells", {
   nested <- function(w, h) {
     hconcat(
       vconcat(ls_sec("wt", "mpg"), ls_sec("hp", "qsec")),
@@ -448,7 +448,7 @@ test_that("long labels kept on one line thin in nested aligned cells (VP-258)", 
   # on a 7 x 3 in page no label fits beside its cell: the label rows are
   # given back, and the warning says so, rather than keep empty rows
   w <- ls_warning(vellum::as_vellum_scene(nested(7, 3)))
-  # (the secondary axes keep their titles, VP-280)
+  # (the secondary axes keep their titles)
   expect_match(w, "cell secondary x tick labels and cell x\\s+tick labels")
   for (pl in plans) {
     expect_true(.is_blank(pl$rt[["axis.text.x"]]))
@@ -470,8 +470,8 @@ test_that("an axis whose labels all thin away gives its label row back", {
   expect_match(w, "left out the x tick labels")
   expect_false("axis-x-labels" %in% plan$tracks$id[plan$tracks$mm > 0])
   # a secondary axis on panels too short for it goes, title and all (a
-  # drop for room; one whose labels only thin away keeps its title, VP-280,
-  # test-layout-followups.R)
+  # drop for room; one whose labels only thin away keeps its title, see
+  # test-layout-solve-labels.R)
   q <- ls_sec() |> facet_wrap(~cyl)
   q@width <- 7
   q@height <- 2.2
@@ -496,7 +496,7 @@ test_that("an axis whose labels all thin away gives its label row back", {
   expect_identical(.keeps_emptied(lay, tk)[["x_labels"]], "shown")
 })
 
-test_that("the collected legend wraps into columns when it overruns (VP-265)", {
+test_that("the collected legend wraps into columns when it overruns", {
   df <- data.frame(
     x = 1:12,
     y = c(3, 1, 2, 5, 4, 6, 9, 7, 8, 2, 4, 6),
@@ -525,7 +525,7 @@ test_that("the collected legend wraps into columns when it overruns (VP-265)", {
   expect_gte(lg$y0, lg$py0)
 })
 
-test_that("a cell with a marginal wraps its x labels as a lone plot does (VP-266)", {
+test_that("a cell with a marginal wraps its x labels as a lone plot does", {
   kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
   dd <- data.frame(x = seq_along(kw), y = seq_along(kw))
   lab <- function(b) paste("a long tick label number", b)
@@ -545,7 +545,7 @@ test_that("a cell with a marginal wraps its x labels as a lone plot does (VP-266
   expect_identical(wrapped, rep(.any_wrap(lone$lay$xwrap_mm), 2L))
 })
 
-test_that("an incomplete facet_wrap column draws its x axis under its last panel (VP-268)", {
+test_that("an incomplete facet_wrap column draws its x axis under its last panel", {
   m3 <- transform(mtcars, g3 = factor(cyl))
   w3 <- vplot(m3) |>
     mark_point(x = wt, y = mpg) |>
@@ -581,7 +581,7 @@ test_that("a compile that errors does not warn for the rows it dropped", {
   expect_length(w, 0L)
 })
 
-test_that("an extreme-aspect inset shrinks its box and gives back its empty label rows (VP-269)", {
+test_that("an extreme-aspect inset shrinks its box and gives back its empty label rows", {
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   box_of <- function(d) {
     q <- vplot(d) |> mark_point(x = x, y = y) |> coord_fixed()
@@ -603,7 +603,7 @@ test_that("an extreme-aspect inset shrinks its box and gives back its empty labe
   }
   # a tall aspect: the box keeps its height and narrows to the frame; the
   # sliver of a panel gives up the x rows it cannot show (the solve reads
-  # the aspect lock, VP-287)
+  # the aspect lock)
   tall <- box_of(data.frame(x = c(0, 1), y = c(0, 40)))
   expect_lt(tall$share[["w"]], 0.5)
   expect_match(tall$w, "inset x tick labels", all = FALSE)
@@ -613,8 +613,8 @@ test_that("an extreme-aspect inset shrinks its box and gives back its empty labe
   expect_match(wide$w, "inset y tick labels", all = FALSE)
 })
 
-# Nested compositions laid out on their cell's box (VP-195), and the optional
-# rows a too-short plot or composition gives up (VP-197).
+# Nested compositions laid out on their cell's box, and the optional
+# rows a too-short plot or composition gives up.
 
 scene_text <- function(p) {
   x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
@@ -650,7 +650,7 @@ panel_heights <- function(p) {
   stats::setNames(m$y1 - m$y0, m$name)
 }
 
-test_that("a nested aligned composition wraps its long x labels (VP-195)", {
+test_that("a nested aligned composition wraps its long x labels", {
   b <- long_bars()
   p <- hconcat(vconcat(b, b), b)
   p@height <- 6
@@ -660,11 +660,11 @@ test_that("a nested aligned composition wraps its long x labels (VP-195)", {
   expect_true(all(wrapped))
 })
 
-test_that("labels too tall to wrap stay on one line, not sliver panels (VP-195)", {
+test_that("labels too tall to wrap stay on one line, not sliver panels", {
   b <- long_bars()
   p <- hconcat(vconcat(b, b), b)
   # wrapped, the nested cells' labels would take most of their row: they stay
-  # on one line and thin (VP-189), and the panels keep their height
+  # on one line and thin, and the panels keep their height
   wrapped <- ticks_wrapped(p)
   # (the nested cells keep two thinned labels each; the right-hand cell
   # still wraps its eight)
@@ -679,7 +679,7 @@ test_that("labels too tall to wrap stay on one line, not sliver panels (VP-195)"
   expect_false(any(ticks_wrapped(long_bars(height = 1.5))))
 })
 
-test_that("a nested independent composition is laid out on its cell (VP-195)", {
+test_that("a nested independent composition is laid out on its cell", {
   b <- long_bars()
   p <- hconcat(vconcat(b, b |> facet_wrap(~ v > 4)), b)
   # the nested cells are laid out on their own box, not on their plot's
@@ -687,7 +687,7 @@ test_that("a nested independent composition is laid out on its cell (VP-195)", {
   h <- panel_heights(p)
   expect_length(h, 4L)
   expect_true(all(h > 20))
-  # a nested figure too short for its cells' rows drops them (VP-197)
+  # a nested figure too short for its cells' rows drops them
   q <- hconcat(vconcat(b, b |> facet_wrap(~ v > 4)), b)
   q@height <- 1.6
   w <- character()
@@ -711,7 +711,7 @@ test_that("a plot that fits keeps every row and does not warn", {
   expect_true(all(c("A title", "sub", "cap", "weight") %in% txt))
 })
 
-test_that("a too-short plot drops optional rows until its panel fits (VP-197)", {
+test_that("a too-short plot drops optional rows until its panel fits", {
   p <- vplot(mtcars, width = 4, height = 1) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "A title", subtitle = "sub", caption = "cap", x = "weight")
@@ -739,7 +739,7 @@ test_that("a too-short plot drops optional rows until its panel fits (VP-197)", 
   )
 })
 
-test_that("the drop stops once the panel has height (VP-197)", {
+test_that("the drop stops once the panel has height", {
   p <- vplot(mtcars, width = 4, height = 1.4) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "A title", subtitle = "sub", caption = "cap", x = "weight")
@@ -758,7 +758,7 @@ test_that("the drop stops once the panel has height (VP-197)", {
   expect_false("cap" %in% txt)
 })
 
-test_that("a secondary x axis goes before the x-axis title (VP-197)", {
+test_that("a secondary x axis goes before the x-axis title", {
   p <- vplot(mtcars, width = 4, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "double")) |>
@@ -770,7 +770,7 @@ test_that("a secondary x axis goes before the x-axis title (VP-197)", {
     guides = list()
   )
   steps <- vellumplot:::.plot_drop_steps(st, FALSE, FALSE)
-  # (the secondary labels alone are only given back, VP-280)
+  # (the secondary labels alone are only given back)
   steps <- Filter(function(s) !isTRUE(s$give_back), steps)
   expect_identical(steps[[1]]$kind, "x_sec")
   expect_identical(steps[[2]]$kind, "x_title")
@@ -782,7 +782,7 @@ test_that("a secondary x axis goes before the x-axis title (VP-197)", {
   )
 })
 
-test_that("strips and the tag are never dropped (VP-197)", {
+test_that("strips and the tag are never dropped", {
   p <- vplot(mtcars, width = 4, height = 1.6) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~carb, ncol = 1) |>
@@ -793,7 +793,7 @@ test_that("strips and the tag are never dropped (VP-197)", {
   expect_true(any(c("1", "2", "3", "4", "6", "8") %in% txt))
 })
 
-test_that("a too-short aligned composition drops rows too (VP-197)", {
+test_that("a too-short aligned composition drops rows too", {
   a <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(caption = "cell cap", x = "weight")
@@ -808,7 +808,7 @@ test_that("a too-short aligned composition drops rows too (VP-197)", {
   expect_true(all(c("fig cap", "cell cap", "Figure") %in% txt))
 })
 
-test_that("a sparkline under a full theme keeps its axes blank (VP-197)", {
+test_that("a sparkline under a full theme keeps its axes blank", {
   themes <- list(
     theme_gray,
     theme_minimal,
@@ -853,7 +853,7 @@ warnings_of <- function(expr) {
   w
 }
 
-test_that("long x labels stop wrapping before any band goes (VP-197)", {
+test_that("long x labels stop wrapping before any band goes", {
   bt <- long_bars() |>
     labs(title = "A fairly long title", subtitle = "sub", caption = "cap")
   short <- bt
@@ -875,7 +875,7 @@ test_that("long x labels stop wrapping before any band goes (VP-197)", {
   expect_true("cap" %in% txt)
 })
 
-test_that("panels keep a minimum height, and taller plots drop fewer rows (VP-197)", {
+test_that("panels keep a minimum height, and taller plots drop fewer rows", {
   p <- vplot(mtcars, width = 4) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "A title", subtitle = "sub", caption = "cap", x = "weight")
@@ -903,7 +903,7 @@ test_that("panels keep a minimum height, and taller plots drop fewer rows (VP-19
   }
 })
 
-test_that("coord_flip names the horizontal axis rows it drops (VP-197)", {
+test_that("coord_flip names the horizontal axis rows it drops", {
   p <- vplot(mtcars, width = 4, height = 0.9) |>
     mark_point(x = wt, y = mpg) |>
     coord_flip() |>
@@ -913,7 +913,7 @@ test_that("coord_flip names the horizontal axis rows it drops (VP-197)", {
   expect_false(grepl("x-axis", w))
 })
 
-test_that("an independent composition drops figure bands, warning once (VP-197)", {
+test_that("an independent composition drops figure bands, warning once", {
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   p <- hconcat(pt |> labs(caption = "cc"), pt |> facet_wrap(~am)) |>
     compose_annotation(title = "FIG", caption = "FCAP")
@@ -928,7 +928,7 @@ test_that("an independent composition drops figure bands, warning once (VP-197)"
   expect_no_error(suppressWarnings(scene_text(p)))
 })
 
-test_that("an animation warns once, not once per keyframe (VP-197)", {
+test_that("an animation warns once, not once per keyframe", {
   d <- data.frame(x = rep(1:5, 4), y = seq_len(20), s = rep(1:4, each = 5))
   p <- vplot(d, width = 4, height = 0.9) |>
     mark_point(x = x, y = y) |>
@@ -938,7 +938,7 @@ test_that("an animation warns once, not once per keyframe (VP-197)", {
   expect_length(w, 1L)
 })
 
-test_that("a sparkline keeps axis styling its user asked for (VP-197)", {
+test_that("a sparkline keeps axis styling its user asked for", {
   v <- c(1, 3, 2, 5, 4, 6)
   big <- vsparkline(v, width = 80, height = 40)
   styled <- big |> theme(axis.text.y = element_text())
@@ -959,12 +959,11 @@ test_that("a sparkline keeps axis styling its user asked for (VP-197)", {
   expect_false(".v" %in% txt)
 })
 
-# Layout follow-ups of the post-refactor probe (sprint 125): a lone legend
-# guide that wraps its keys, justified legend rows, a collected legend in an
-# aligned composition's drop order, rich / CJK / over-long titles, secondary
-# y titles, x titles in narrow boxes, rotated y labels, moved facet_wrap
-# axes, tick thinning at every width, secondary labels given back alone,
-# nested cells in band drops, the overrun warning's grouping and header,
+# A lone legend guide that wraps its keys, justified legend rows, a collected
+# legend in an aligned composition's drop order, rich / CJK / over-long titles,
+# secondary y titles, x titles in narrow boxes, rotated y labels, moved
+# facet_wrap axes, tick thinning at every width, secondary labels given back
+# alone, nested cells in band drops, the overrun warning's grouping and header,
 # aspect-locked drops, and polar labels.
 
 lf_warnings <- function(expr) {
@@ -998,7 +997,7 @@ lf_panels <- function(s) vellum::scene_model(s)$panels
 
 # --- drops and warnings -------------------------------------------------------
 
-test_that("nested composition cells count in an independent figure's band drops (VP-275)", {
+test_that("nested composition cells count in an independent figure's band drops", {
   d <- transform(mtcars, cyl_f = factor(cyl))
   pt <- function() vplot(d) |> mark_point(x = wt, y = mpg, color = cyl_f)
   for (p in list(
@@ -1013,13 +1012,13 @@ test_that("nested composition cells count in an independent figure's band drops 
   )) {
     p <- p |> compose_annotation(title = "FIGT", subtitle = "FIGS")
     s <- lf_scene(p)
-    # the figure bands go before the cells' own rows (VP-240)
+    # the figure bands go before the cells' own rows
     expect_match(lf_ws(s), "figure subtitle and figure\\s+title")
     expect_false(any(c("FIGT", "FIGS") %in% lf_text(s)$label))
   }
 })
 
-test_that("a warning over several boxes groups each box's rows (VP-274)", {
+test_that("a warning over several boxes groups each box's rows", {
   expect_identical(
     .overrun_group(c(
       "cell y-axis titles",
@@ -1039,7 +1038,7 @@ test_that("a warning over several boxes groups each box's rows (VP-274)", {
   expect_identical(.overrun_group(x), x)
 })
 
-test_that("y tick labels thinned away say the panels ran short of height (VP-279)", {
+test_that("y tick labels thinned away say the panels ran short of height", {
   p <- vplot(mtcars, width = 4, height = 1.6) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(cyl ~ .) |>
@@ -1053,7 +1052,7 @@ test_that("y tick labels thinned away say the panels ran short of height (VP-279
   expect_identical(.EMPTIED_DIR[["x_labels"]], "col")
 })
 
-test_that("an aspect-locked panel skips drops that hardly grow it (VP-346)", {
+test_that("an aspect-locked panel skips drops that hardly grow it", {
   # a panel locked twenty times wider than tall, on a page whose width
   # binds: its y title and tick labels freed a few millimetres of a 70 mm
   # wide panel, growing its height by a sixth; they stay now
@@ -1123,11 +1122,10 @@ test_that("an aspect-locked panel skips drops that hardly grow it (VP-346)", {
   expect_length(.solve_drops(tk, c(w = 100, h = 2), steps, pnl), 1L)
 })
 
-# Layout follow-ups III (sprint 140): tall wrapped x titles, axis titles
-# wrapped in aligned compositions, secondary-axis ticks, the overrun warning
-# of aspect-locked cells, nested legends in the band drops, legends that pack
-# or go, an independent composition's figure legend, and side legends
-# justified up or down.
+# Tall wrapped x titles, axis titles wrapped in aligned compositions,
+# secondary-axis ticks, the overrun warning of aspect-locked cells, nested
+# legends in the band drops, legends that pack or go, an independent
+# composition's figure legend, and side legends justified up or down.
 
 l3_scene <- function(x) {
   msg <- character()
@@ -1146,7 +1144,7 @@ l3_ws <- function(s) attr(s, "l3_warnings")
 
 # --- warnings and measures ----------------------------------------------------
 
-test_that("aspect-locked cells that skip their drops warn once (VP-363)", {
+test_that("aspect-locked cells that skip their drops warn once", {
   d <- data.frame(x = c(0, 160), y = c(0, 8))
   a <- vplot(d) |>
     mark_point(x = x, y = y) |>

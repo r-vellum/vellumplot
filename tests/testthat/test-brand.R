@@ -1,4 +1,4 @@
-# theme_brand() and brand.yml auto-apply (F-26).
+# theme_brand() and brand.yml auto-apply.
 
 train_brand <- function(p) {
   vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
@@ -398,7 +398,7 @@ test_that("auto-apply never overrides an explicit theme", {
   expect_identical(th$legend.position, "none")
 })
 
-test_that("theme() on an unthemed plot resolves the brand at compile time (VP-133)", {
+test_that("theme() on an unthemed plot resolves the brand at compile time", {
   skip_if_not_installed("brand.yml")
   local_brand_state()
   path <- local_brand(palette_brand)
@@ -537,7 +537,7 @@ test_that("a bad auto brand warns and falls back instead of failing", {
   expect_identical(th, vellumplot:::.theme_default())
 })
 
-# --- review fixes ---------------------------------------------------------------
+# --- brand edge cases -----------------------------------------------------------
 
 test_that("brands without a primary colour work (no accent lookup error)", {
   skip_if_not_installed("brand.yml")

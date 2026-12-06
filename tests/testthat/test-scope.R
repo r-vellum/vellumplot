@@ -1,8 +1,7 @@
-# R-16: one scope value names every viewport and key prefix (R/scope.R). It
-# fixes by construction VP-242 (the draw state outlived a compile), VP-244
-# (nested collected legends both named "legend"), VP-246 (the inset wrapper
-# was not scoped by cell) and VP-257 (a plot drawn as a mark repeated its
-# host's names and keys).
+# One scope value names every viewport and key prefix (R/scope.R). By
+# construction the draw state does not outlive a compile, nested collected
+# legends are not both named "legend", the inset wrapper is scoped by cell,
+# and a plot drawn as a mark does not repeat its host's names and keys.
 
 scope_names <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
 
@@ -50,7 +49,7 @@ test_that("a composition's scopes number cells, insets and nested ones", {
   )
 })
 
-test_that("an inset's wrapper viewport is scoped by its cell (VP-246)", {
+test_that("an inset's wrapper viewport is scoped by its cell", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   q <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
   nn <- scope_names(hconcat(inset(p, q), inset(p, q)))
@@ -61,7 +60,7 @@ test_that("an inset's wrapper viewport is scoped by its cell (VP-246)", {
   expect_true("cell-1-inset-1" %in% scope_names(inset(p, q)))
 })
 
-test_that("nested compositions' collected legends get their own names (VP-244)", {
+test_that("nested compositions' collected legends get their own names", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   q <- vplot(mtcars) |> mark_point(x = hp, y = mpg, color = factor(cyl))
   nn <- scope_names(hconcat(
@@ -83,7 +82,7 @@ test_that("nested compositions' collected legends get their own names (VP-244)",
   expect_true("legend" %in% scope_names(hconcat(p, q, guides = "collect")))
 })
 
-test_that("a plot drawn as a mark gets a scope under its host (VP-257)", {
+test_that("a plot drawn as a mark gets a scope under its host", {
   mt <- mtcars
   mt$nm <- rownames(mtcars)
   inner <- vplot(mt) |> mark_point(x = wt, y = mpg, data_id = nm)
@@ -108,7 +107,7 @@ test_that("a plot drawn as a mark gets a scope under its host (VP-257)", {
   expect_false(anyDuplicated(k) > 0L)
 })
 
-test_that("the draw state does not outlive a compile (VP-242)", {
+test_that("the draw state does not outlive a compile", {
   # it lives in the compile's own context (R/context.R, test-context.R)
   state <- function() vellumplot:::.ctx_now()
   before <- state()
@@ -123,9 +122,10 @@ test_that("the draw state does not outlive a compile (VP-242)", {
   }
 })
 
-# VP-182: an inset plot is no composition cell, so its mark keys took no cell
-# prefix and repeated from inset to inset. Each inset now has a scope,
-# "<first cell of its composition>:inset-<j>", in front of its keys.
+# An inset plot is no composition cell, so without a scope of its own its
+# mark keys would take no cell prefix and repeat from inset to inset. Each
+# inset has a scope, "<first cell of its composition>:inset-<j>", in front of
+# its keys.
 
 inset_keys_spec <- function() {
   mt <- mtcars
@@ -136,7 +136,7 @@ inset_keys_spec <- function() {
 }
 
 # (a small inset is laid out on its box and leaves out its axis titles or
-# labels with a warning, VP-238: not what these tests are about)
+# labels with a warning: not what these tests are about)
 keyed_elements <- function(x) {
   e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
     x
@@ -203,16 +203,16 @@ test_that("an inset over a composition sharing a first cell stays unique", {
   )
 })
 
-# VP-191: an inset's panels were named "panel-1-1" like a lone plot's, so two
-# insets shared panel names and a host finding a pan group by name zoomed the
-# wrong one. They now take the inset's scope.
-test_that("inset panels are named and celled by their scope (VP-191)", {
+# An inset's panels take the inset's scope, not "panel-1-1" like a lone
+# plot's, so two insets never share panel names and a host finding a pan group
+# by name zooms the right one.
+test_that("inset panels are named and celled by their scope", {
   sp <- inset_keys_spec()
   ins <- function() {
     inset(sp, sp, left = 0.6, bottom = 0.6, right = 0.95, top = 0.95)
   }
   x <- hconcat(ins(), ins())
-  # (on some fonts the small insets leave out their x title, VP-238)
+  # (on some fonts the small insets leave out their x title)
   sc <- suppressWarnings(vellum::as_vellum_scene(x))
   pn <- vellum::scene_model(sc)$panels
   pn <- pn[grepl("panel-", pn$name), ]
@@ -244,10 +244,10 @@ test_that("inset panels are named and celled by their scope (VP-191)", {
   expect_true("panel-1-1" %in% pn$name)
 })
 
-# VP-192: only a composition's leaf cells were walked for its interaction
-# model, so a selection declared on an inset never reached the host, and an
-# inset's condition tags took no scope.
-test_that("an inset's selections and conditions join the model (VP-192)", {
+# A composition's interaction model walks its insets as well as its leaf
+# cells, so a selection declared on an inset reaches the host and an inset's
+# condition tags take its scope.
+test_that("an inset's selections and conditions join the model", {
   plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   top <- vplot(mtcars) |>
     mark_point(
@@ -276,7 +276,7 @@ test_that("an inset's selections and conditions join the model (VP-192)", {
   expect_setequal(unique(unlist(lapply(e$meta, `[[`, "cond"))), tags)
 })
 
-test_that("unit ids follow the compiled key scopes (VP-192)", {
+test_that("unit ids follow the compiled key scopes", {
   sp <- inset_keys_spec()
   ins <- function(p = sp, ...) {
     inset(p, sp, left = 0.6, bottom = 0.6, right = 0.95, top = 0.95, ...)
@@ -294,7 +294,7 @@ test_that("unit ids follow the compiled key scopes (VP-192)", {
   }
 })
 
-test_that("strip and axis viewports are scoped by cell and inset (VP-204)", {
+test_that("strip and axis viewports are scoped by cell and inset", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   pf <- pc |> facet_wrap(~am)
   nn <- vellum::node_names(vellum::as_vellum_scene(
@@ -327,7 +327,7 @@ test_that("strip and axis viewports are scoped by cell and inset (VP-204)", {
   expect_true("axis-title-x" %in% nl)
 })
 
-test_that("vtable sparklines are each scoped as a cell (VP-220)", {
+test_that("vtable sparklines are each scoped as a cell", {
   df <- data.frame(name = c("a", "b", "c"))
   df$trend <- list(1:5, c(2, 1, 3), c(5, 4, 4, 2))
   nn <- vellum::node_names(vellum::as_vellum_scene(
@@ -361,7 +361,7 @@ test_that("vtable sparklines are each scoped as a cell (VP-220)", {
   expect_identical(sort(nn2), sort(nn))
 })
 
-test_that("free facet axes are named by panel track (VP-221)", {
+test_that("free facet axes are named by panel track", {
   pw <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   axes <- function(p) {
     nn <- vellum::node_names(vellum::as_vellum_scene(p))
@@ -388,7 +388,7 @@ test_that("free facet axes are named by panel track (VP-221)", {
   expect_length(grep("^cell-2-axis-y-[0-9]+-[0-9]+$", nc), 2L)
 })
 
-test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
+test_that("frame and legend viewports are scoped by cell and inset", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(cyl))
   q <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(gear))
   nn <- function(x) {
@@ -398,7 +398,7 @@ test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
   # a lone plot keeps its names
   expect_true(all(c(frame, "legend") %in% nn(p)))
   # the cell-by-cell layout, an inset and a marginal plot
-  # (an inset wide enough to keep its legend, VP-239)
+  # (an inset wide enough to keep its legend)
   ni <- nn(hconcat(
     inset(p |> add_marginal(), q, left = 0.2, bottom = 0.4),
     q |> facet_wrap(~am),
@@ -461,7 +461,7 @@ test_that("frame and legend viewports are scoped by cell and inset (VP-222)", {
   ))
 })
 
-test_that("a selection name declared two ways is an error (VP-206)", {
+test_that("a selection name declared two ways is an error", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   a <- pc |> select_point("s")
   b <- pc |> select_interval("s")

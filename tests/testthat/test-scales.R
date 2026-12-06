@@ -245,7 +245,7 @@ test_that("scale_color_binned cuts a continuous colour aesthetic into classes", 
   expect_identical(cl$type, "binned")
 })
 
-test_that("a binned colour scale with too-few breaks errors clearly (H43)", {
+test_that("a binned colour scale with too-few breaks errors clearly", {
   # user breaks skip .binned_breaks; a length-1 (or empty) breaks used to crash
   # in colorRampPalette(...)(0).
   p1 <- vplot(mtcars) |>
@@ -389,9 +389,9 @@ test_that("a diverging colorbar reports midpoint in its descriptor", {
 })
 
 test_that("the fill scale trains on every fill value when a layer maps color", {
-  # VP-1 / #195: tiles filled by z under points coloured by a subset of z. With
-  # one shared scale the subset once set the range; the fill scale now trains
-  # on all of z, the colour scale on the points' values alone (as ggplot2).
+  # #195: tiles filled by z under points coloured by a subset of z. The subset
+  # must not set the range: the fill scale trains on all of z, the colour
+  # scale on the points' values alone (as ggplot2).
   d <- data.frame(x = rep(1:10, 10), y = rep(1:10, each = 10), z = 1:100)
   p <- vplot(d) |>
     mark_tile(x = x, y = y, fill = z) |>
@@ -404,7 +404,7 @@ test_that("the fill scale trains on every fill value when a layer maps color", {
   expect_false(identical(sc$fill$map(1), sc$fill$map(50)))
 })
 
-test_that("discrete color and fill layers train separate scales (VP-48)", {
+test_that("discrete color and fill layers train separate scales", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     mark_point(x = wt, y = qsec, fill = factor(gear))
@@ -518,7 +518,7 @@ test_that("a larger range renders larger points", {
   expect_gt(ink(big), ink(small))
 })
 
-# --- VP-39: categorical size / alpha ----------------------------------------
+# --- categorical size / alpha -----------------------------------------------
 
 test_that("a factor mapped to size trains a discrete scale keyed by its levels", {
   d <- transform(mtcars, cyl = factor(cyl))
@@ -606,14 +606,14 @@ test_that("a mapped alpha trains a continuous opacity scale with a legend", {
   expect_true(any(vapply(guides, function(g) g$kind == "alpha", logical(1))))
 })
 
-test_that("size / edge_width / alpha trainers are unified and consistent (H50)", {
+test_that("size / edge_width / alpha trainers are unified and consistent", {
   # All three now flow through .train_continuous_aes and carry the `na` flag
   # (alpha and edge_width previously omitted it). Guards against re-drift.
   dna <- data.frame(x = 1:5, y = 1:5, w = c(1, 2, NA, 4, 5))
   a <- vellumplot:::.build_panels(
     vplot(dna) |> mark_point(x = x, y = y, alpha = w)
   )$scales$alpha
-  # (the NA row draws no point, with a warning; VR-38)
+  # (the NA row draws no point, with a warning)
   s <- suppressWarnings(
     vellumplot:::.build_panels(
       vplot(dna) |> mark_point(x = x, y = y, size = w)
@@ -621,7 +621,7 @@ test_that("size / edge_width / alpha trainers are unified and consistent (H50)",
     classes = "vellumplot_missing_rows"
   )$scales$size
   expect_true(isTRUE(a$na))
-  # a continuous size alone has no NA key: its NA rows draw no mark (VR-38)
+  # a continuous size alone has no NA key: its NA rows draw no mark
   expect_false(isTRUE(s$na))
   # the continuous rescale still works after unification
   expect_equal(a$map(range(dna$w, na.rm = TRUE)), c(0.1, 1))
@@ -657,7 +657,7 @@ test_that("scale_linetype(values=) sets the line types and rejects unknown ones"
   )
 })
 
-test_that("more linetype levels than the palette errors, not silent recycling (H42)", {
+test_that("more linetype levels than the palette errors, not silent recycling", {
   d <- data.frame(x = 1:7, y = 1:7, g = factor(letters[1:7]))
   p <- vplot(d) |> mark_line(x = x, y = y, linetype = g)
   expect_error(vellumplot:::.build_panels(p), "Not enough line types")
@@ -726,7 +726,7 @@ test_that("scale_shape(values=) overrides the default shapes", {
   expect_identical(train(p)$shape$shapes, c("plus", "cross", "diamond"))
 })
 
-test_that("more shape levels than the palette errors, not silent recycling (H42)", {
+test_that("more shape levels than the palette errors, not silent recycling", {
   # The default palette has 8 shapes, so 9 levels overflow it.
   d <- data.frame(x = 1:9, y = 1:9, g = factor(letters[1:9]))
   p <- vplot(d) |> mark_point(x = x, y = y, shape = g)
@@ -825,10 +825,10 @@ test_that("identity-scaled plots render", {
 })
 
 # Single-channel plots (only `color`, or only `fill`) must render exactly as
-# they did when colour and fill shared one scale (VP-48). The signature keeps
+# they did when colour and fill shared one scale. The signature keeps
 # every paint attribute, text node and element tag of the SVG, in order, but no
-# coordinates. The snapshot was recorded on macOS before VP-48; the SVG still
-# differs in detail between platforms (and vellum builds), so it is checked
+# coordinates. The snapshot was recorded on macOS with the shared scale; the
+# SVG still differs in detail between platforms (and vellum builds), so it is checked
 # locally only.
 svg_signature <- function(plot) {
   svg <- plot_svg(plot)
@@ -842,7 +842,7 @@ svg_signature <- function(plot) {
   rlang::hash(svg)
 }
 
-test_that("single-channel colour / fill plots are unchanged by VP-48", {
+test_that("single-channel colour / fill plots are unchanged by split scales", {
   skip_on_ci()
   skip_on_os(c("windows", "linux", "solaris"))
   df <- data.frame(
@@ -897,7 +897,7 @@ test_that("single-channel colour / fill plots are unchanged by VP-48", {
   expect_snapshot(sigs)
 })
 
-# VP-48: `color` and `fill` are separate scales with separate legends, merged
+# `color` and `fill` are separate scales with separate legends, merged
 # into one legend when they map the same variable under the same title and
 # keys -- as ggplot2.
 
@@ -992,7 +992,7 @@ test_that("a merged legend keeps a filled mark's constant outline (#243)", {
 
 test_that("interactive legend keys stay unique with two discrete legends", {
   d <- data.frame(x = c("a", "b", "a", "b"), y = 1:4, g = c("p", "q", "q", "p"))
-  # a lone fill keys "color:<level>", as before VP-48
+  # a lone fill keys "color:<level>", as with a shared scale
   lone <- vplot(d) |>
     mark_bar(x = x, y = y, fill = x, stat = "identity", data_id = x)
   expect_identical(train(lone)$fill$series_aes, NULL)
@@ -1235,7 +1235,7 @@ test_that("lims() dispatches per named aesthetic", {
 test_that("a character xlim sets discrete levels (order/subset)", {
   df <- data.frame(g = c("a", "b", "c"), y = c(1, 2, 3))
   p <- vplot(df) |> mark_bar(x = g, y = y) |> xlim("c", "a")
-  # the "b" row is outside the levels: removed with a warning (VP-200)
+  # the "b" row is outside the levels: removed with a warning
   expect_warning(b <- vellumplot:::.build_panels(p), "Removed 1 row")
   expect_equal(b$scales$x$labels, c("c", "a"))
 })
@@ -1246,7 +1246,7 @@ test_that("a descending continuous limit reverses the axis", {
   expect_gt(b$scales$x$domain[1], b$scales$x$domain[2])
 })
 
-test_that("a bar's zero baseline does not un-reverse a descending user limit (H24)", {
+test_that("a bar's zero baseline does not un-reverse a descending user limit", {
   # mark_bar forces include_zero; range(c(rng, 0)) used to sort ascending and
   # cancel the reverse. Explicit limits must win, order preserved.
   df <- data.frame(g = c("a", "b", "c"), y = c(3, 1, 2))
@@ -1273,10 +1273,10 @@ test_that("a plot with limits still renders", {
   )
 })
 
-# Regression tests for the review-remediation Phase 1: input validation turns
-# cryptic low-level failures / silent misbehaviour into clear errors.
+# Input validation turns cryptic low-level failures / silent misbehaviour
+# into clear errors.
 
-# --- B1: continuous scale limits / range must be length-2 -------------------
+# --- continuous scale limits / range must be length-2 -------------------
 
 test_that("scale_x/y_continuous(limits=) rejects a non-length-2 vector", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1319,7 +1319,7 @@ test_that("the shortcut path (xlim) already-validated behaviour is unchanged", {
   expect_error(xlim(p, 1, 2, 3), "length-2")
 })
 
-# Phase 2: theme presets, viridis/brewer scales, gradientn, limits=, layouts.
+# Theme presets, viridis/brewer scales, gradientn, limits=, layouts.
 
 svg <- function(p) paste(plot_svg(p), collapse = "")
 panels <- function(p) vellumplot:::.build_panels(p)
@@ -1352,10 +1352,7 @@ test_that("limits= fixes the continuous colour domain", {
   expect_error(scale_color_continuous(p, limits = c(1, 2, 3)), "length-2")
 })
 
-# Regression tests for REVIEW3 Batch 5 (opportunistic correctness/robustness).
-
-# --- 5A: guides(fill=) alias match + coord limit validation ------------------
-
+# Output range and shape validation.
 
 test_that("scale_alpha/size reject an out-of-bounds output range", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -1365,8 +1362,6 @@ test_that("scale_alpha/size reject an out-of-bounds output range", {
   expect_no_error(scale_alpha(p, range = c(0.1, 0.9)))
   expect_no_error(scale_size(p, range = c(1, 6)))
 })
-
-# Regression tests for the REVIEW4 Batch 3 validation & robustness fixes.
 
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
 
@@ -1378,9 +1373,6 @@ test_that("a numeric output range rejects a non-finite bound clearly", {
     "finite"
   )
 })
-
-# Regression tests for the audit pass (scale training edge cases, composition
-# nesting, insets, robustness guards).
 
 
 test_that("scale_shape rejects unknown shape names at declaration", {
