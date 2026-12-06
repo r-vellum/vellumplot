@@ -2,11 +2,6 @@
 # position and connected mark derives series from.
 
 # Provenance entries (one per emitted grob) of the given mark type.
-prov_of <- function(p, mark) {
-  pr <- attr(as_vellum_scene(p), "vellumplot_provenance")
-  Filter(function(e) identical(e$mark, mark), pr)
-}
-
 # The first layer's values after its stat and position ran.
 layer_values <- function(p) vellumplot:::.resolve_layers(p)[[1]]$values
 
@@ -35,21 +30,24 @@ test_that(".group_key: explicit group wins, continuous colour never groups", {
 
 test_that("mark_line(group =) draws one polyline per group", {
   p <- vplot(grp_df) |> mark_line(x = t, y = y, group = id)
-  lines <- prov_of(p, "line")
+  lines <- provenance_of(p, "line")
   expect_length(lines, 3L)
   # each polyline keys exactly its own group's rows, in x order
   expect_equal(lapply(lines, `[[`, "rows"), list(1:5, 6:10, 11:15))
   # ungrouped it is one zig-zag through every row, as before
-  expect_length(prov_of(vplot(grp_df) |> mark_line(x = t, y = y), "line"), 1L)
+  expect_length(
+    provenance_of(vplot(grp_df) |> mark_line(x = t, y = y), "line"),
+    1L
+  )
 })
 
 test_that("group splits step, area, ribbon and text_path series", {
   expect_length(
-    prov_of(vplot(grp_df) |> mark_step(x = t, y = y, group = id), "step"),
+    provenance_of(vplot(grp_df) |> mark_step(x = t, y = y, group = id), "step"),
     3L
   )
   expect_length(
-    prov_of(
+    provenance_of(
       vplot(grp_df) |>
         mark_area(x = t, y = y, group = id, position = "identity"),
       "area"
@@ -57,7 +55,7 @@ test_that("group splits step, area, ribbon and text_path series", {
     3L
   )
   expect_length(
-    prov_of(
+    provenance_of(
       vplot(grp_df) |>
         mark_ribbon(x = t, ymin = y - 1, ymax = y + 1, group = id),
       "ribbon"
@@ -66,7 +64,7 @@ test_that("group splits step, area, ribbon and text_path series", {
   )
   d <- transform(grp_df, lab = "path label")
   expect_length(
-    prov_of(
+    provenance_of(
       vplot(d) |> mark_text_path(x = t, y = y, label = lab, group = id),
       "text_path"
     ),
@@ -77,13 +75,13 @@ test_that("group splits step, area, ribbon and text_path series", {
 test_that("a discrete colour varying within a group still splits it by style", {
   d <- transform(grp_df, half = rep(rep(c("u", "v"), c(3, 2)), 3))
   p <- vplot(d) |> mark_line(x = t, y = y, group = id, color = half)
-  expect_length(prov_of(p, "line"), 6L)
+  expect_length(provenance_of(p, "line"), 6L)
 })
 
 test_that("a continuous colour keeps a line connected, coloured per segment", {
   p <- vplot(pressure) |>
     mark_line(x = temperature, y = pressure, color = pressure)
-  lines <- prov_of(p, "line")
+  lines <- provenance_of(p, "line")
   # one connected series: a single segments grob over every consecutive pair,
   # not one invisible single-point series per quantised colour
   expect_length(lines, 1L)
@@ -94,7 +92,7 @@ test_that("a continuous colour keeps a line connected, coloured per segment", {
   ]])
   expect_gt(length(strokes), 5L)
   # the same holds for a step
-  st <- prov_of(
+  st <- provenance_of(
     vplot(pressure) |>
       mark_step(x = temperature, y = pressure, color = pressure),
     "step"
@@ -115,7 +113,7 @@ test_that("a continuous colour constant within each group draws one path per gro
     mark_fn <- switch(mk, path = mark_path, line = mark_line, step = mark_step)
     p <- mark_fn(vplot(d), x = t, y = y, group = id, color = level)
     # mark_path() is a line mark that keeps data order
-    lines <- prov_of(p, if (mk == "step") "step" else "line")
+    lines <- provenance_of(p, if (mk == "step") "step" else "line")
     expect_length(lines, 3L)
     expect_equal(lengths(lapply(lines, `[[`, "rows")), rep(5L, 3))
     svg <- vellum::scene_svg(as_vellum_scene(p))
@@ -129,7 +127,7 @@ test_that("a continuous colour constant within each group draws one path per gro
   }
   # one varying group still colours per segment; the constant ones stay whole
   d2 <- transform(d, level = replace(level, 1:5, c(1, 2, 3, 4, 5)))
-  lines <- prov_of(
+  lines <- provenance_of(
     vplot(d2) |> mark_path(x = t, y = y, group = id, color = level),
     "line"
   )
@@ -139,7 +137,7 @@ test_that("a continuous colour constant within each group draws one path per gro
 test_that("stats run per group and keep each group's own colour", {
   p <- vplot(grp_df) |>
     mark_smooth(x = t, y = y, group = id, method = "lm", se = FALSE)
-  expect_length(prov_of(p, "smooth"), 3L)
+  expect_length(provenance_of(p, "smooth"), 3L)
   # group = id, colour = a per-id treatment shared by two ids: three fits, each
   # painted by its own treatment, not by the id label
   d <- transform(grp_df, trt = rep(c("ctl", "drug", "drug"), each = 5))
@@ -161,7 +159,10 @@ test_that("stats run per group and keep each group's own colour", {
       method = "lm",
       se = FALSE
     )
-  expect_warning(expect_length(prov_of(p1, "smooth"), 1L), "Dropped.*color")
+  expect_warning(
+    expect_length(provenance_of(p1, "smooth"), 1L),
+    "Dropped.*color"
+  )
 })
 
 test_that("position = 'stack' stacks by group", {

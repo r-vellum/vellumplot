@@ -1,18 +1,6 @@
 # Stats: density bandwidth, weights, one message per cause and
 # after_stat() tooltips.
 
-collect_warnings <- function(expr) {
-  w <- character()
-  withCallingHandlers(
-    expr,
-    warning = function(c) {
-      w <<- c(w, conditionMessage(c))
-      invokeRestart("muffleWarning")
-    }
-  )
-  w
-}
-
 resolved <- function(p, i = 1L) {
   vellumplot:::.build_panels(p)$panels[[1]]$resolved[[i]]
 }

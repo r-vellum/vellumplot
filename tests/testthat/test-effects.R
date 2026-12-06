@@ -1,9 +1,5 @@
 # Layer effects (glow), gradient fill paints, and theme_cyberpunk.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 line_df <- data.frame(x = 1:20, y = cumsum(c(0, rep(1, 19))))
 
 # --- glow() constructor -----------------------------------------------------
@@ -157,19 +153,22 @@ test_that("theme_cyberpunk supplies the default palette, overridable by a scale"
   neon <- vplot(bars) |>
     mark_bar(x = cat, y = n, fill = cat) |>
     theme_cyberpunk()
-  expect_identical(train(neon)$fill$map("a"), vellumplot:::.NEON_QUAL[[1]])
+  expect_identical(
+    train_scales(neon)$fill$map("a"),
+    vellumplot:::.NEON_QUAL[[1]]
+  )
 
   # an explicit scale palette still wins over the theme default
   overridden <- neon |> scale_fill_discrete(palette = "Blues")
   expect_false(identical(
-    train(overridden)$fill$map("a"),
+    train_scales(overridden)$fill$map("a"),
     vellumplot:::.NEON_QUAL[[1]]
   ))
 
   # without the theme, the default palette is unchanged
   plain <- vplot(bars) |> mark_bar(x = cat, y = n, fill = cat)
   expect_false(identical(
-    train(plain)$fill$map("a"),
+    train_scales(plain)$fill$map("a"),
     vellumplot:::.NEON_QUAL[[1]]
   ))
 })

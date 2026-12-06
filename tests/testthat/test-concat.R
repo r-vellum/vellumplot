@@ -162,9 +162,7 @@ test_that("the full feature set renders without error", {
   c <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
   d <- p_xy(drat, qsec)
   render_ok <- function(x) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(x, f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(x)
   }
   render_ok(hconcat(a, b)) # collected legend + alignment
   render_ok(
@@ -268,7 +266,6 @@ test_that("an aligned composition draws each sub-plot's title, subtitle and capt
 # Compositions laid out cell by cell (the independent path) and the
 # hconcat() / vconcat() sizing arguments.
 
-svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
 n_text <- function(svg, txt) {
   lengths(regmatches(
     svg,
@@ -355,7 +352,7 @@ test_that("a non-aligned composition draws its title, subtitle and caption", {
       tag_levels = "A"
     )
   expect_false(vellumplot:::.comp_alignable(comp))
-  svg <- svg_of(comp)
+  svg <- scene_svg_of(comp)
   for (txt in c("FIGTITLE", "FIGSUB", "FIGCAP", "A", "B")) {
     expect_identical(n_text(svg, txt), 1L, label = txt)
   }
@@ -378,13 +375,13 @@ test_that("a composition holding a nested one draws both titles", {
   inner <- concat(p1, p1, ncol = 2) |> compose_annotation(title = "INNER")
   outer <- concat(inner, p3, ncol = 1) |> compose_annotation(title = "OUTER")
   expect_false(vellumplot:::.comp_alignable(outer))
-  svg <- svg_of(outer)
+  svg <- scene_svg_of(outer)
   expect_identical(n_text(svg, "OUTER"), 1L)
   expect_identical(n_text(svg, "INNER"), 1L)
   # a non-alignable nested composition draws its own title too
   fac <- p1 |> facet_wrap(~am)
   inner2 <- concat(fac, p3, ncol = 2) |> compose_annotation(caption = "INCAP")
-  svg2 <- svg_of(concat(inner2, p3, ncol = 1))
+  svg2 <- scene_svg_of(concat(inner2, p3, ncol = 1))
   expect_identical(n_text(svg2, "INCAP"), 1L)
 })
 
@@ -393,12 +390,12 @@ test_that("a non-aligned composition collects identical legends", {
   fac <- pc |> facet_wrap(~am, ncol = 1)
   comp <- concat(fac, pc, ncol = 2)
   expect_false(vellumplot:::.comp_alignable(comp))
-  expect_identical(n_text(svg_of(comp), "factor(cyl)"), 1L)
+  expect_identical(n_text(scene_svg_of(comp), "factor(cyl)"), 1L)
   keep <- concat(fac, pc, ncol = 2, guides = "keep")
-  expect_identical(n_text(svg_of(keep), "factor(cyl)"), 2L)
+  expect_identical(n_text(scene_svg_of(keep), "factor(cyl)"), 2L)
   # the collected legend follows the composition's legend.position ...
   bottom <- comp |> theme(legend.position = "bottom")
-  expect_identical(n_text(svg_of(bottom), "factor(cyl)"), 1L)
+  expect_identical(n_text(scene_svg_of(bottom), "factor(cyl)"), 1L)
   pb <- panels_of(bottom)
   pr <- panels_of(comp)
   # ... a row under the cells (wider, shorter panels than a right column)
@@ -406,7 +403,7 @@ test_that("a non-aligned composition collects identical legends", {
   expect_lt(max(pb$py1), max(pr$py1))
   # and "none" drops it
   none <- comp |> theme(legend.position = "none")
-  expect_identical(n_text(svg_of(none), "factor(cyl)"), 0L)
+  expect_identical(n_text(scene_svg_of(none), "factor(cyl)"), 0L)
 })
 
 test_that("legends inside a panel or beside each facet panel stay put", {
@@ -416,7 +413,7 @@ test_that("legends inside a panel or beside each facet panel stay put", {
     facet_wrap(~am) |>
     resolve_scale(color = "independent")
   comp <- concat(fac, pc, ncol = 2)
-  svg <- svg_of(comp)
+  svg <- scene_svg_of(comp)
   # the per-panel legends stay beside their panels, one per facet panel
   expect_identical(n_text(svg, "factor(gear)"), 2L)
   expect_identical(n_text(svg, "factor(cyl)"), 1L)
@@ -443,12 +440,12 @@ test_that("a cell with inside and outside legends gives up only the outside ones
   mix <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), size = hp) |>
     guides(size = guide_legend(position = "inside"))
-  svg <- svg_of(concat(fac, mix, ncol = 2))
+  svg <- scene_svg_of(concat(fac, mix, ncol = 2))
   # one collected colour legend, the size legend still inside its panel
   expect_identical(n_text(svg, "factor(cyl)"), 1L)
   expect_identical(n_text(svg, "hp"), 1L)
   # as in the aligned layout
-  al <- svg_of(concat(pc, mix, ncol = 2))
+  al <- scene_svg_of(concat(pc, mix, ncol = 2))
   expect_identical(n_text(al, "factor(cyl)"), 1L)
   expect_identical(n_text(al, "hp"), 1L)
 })
@@ -1043,9 +1040,7 @@ test_that("composition page size scales with the grid", {
 test_that("a composition renders and render_plot rejects non-plots", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   b <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
-  f <- local_tempfile(fileext = ".png")
-  render_plot(hconcat(a, b), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(hconcat(a, b))
   expect_error(render_plot(mtcars, f), "PlotSpec")
 })
 

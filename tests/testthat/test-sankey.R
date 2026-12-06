@@ -234,8 +234,7 @@ test_that("sankey parameters are validated", {
 })
 
 test_that("show_values / flow_color / node sizing render", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vsankey(
       flows,
       from,
@@ -244,10 +243,8 @@ test_that("show_values / flow_color / node sizing render", {
       show_values = TRUE,
       flow_color = "target",
       node_width = 0.06
-    ),
-    f
+    )
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 test_that("flow_color = 'gradient' carries endpoint colours and renders", {
@@ -256,9 +253,7 @@ test_that("flow_color = 'gradient' carries endpoint colours and renders", {
   ti <- match(flows$to, lay$nodes$name)
   expect_equal(lay$ribbons$colour_src, lay$nodes$colour[fi])
   expect_equal(lay$ribbons$colour_tgt, lay$nodes$colour[ti])
-  f <- local_tempfile(fileext = ".png")
-  render_plot(vsankey(flows, from, to, value, flow_color = "gradient"), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vsankey(flows, from, to, value, flow_color = "gradient"))
 })
 
 # --- a sankey column too wide for its gaps aborts clearly ---------------

@@ -435,18 +435,6 @@ test_that("mark_hull(expand =) grows every hull by the same margin", {
 
 # Rows dropped by stats and discrete limits, empty log axes, and weights.
 
-collect_warnings <- function(expr) {
-  w <- character()
-  withCallingHandlers(
-    expr,
-    warning = function(c) {
-      w <<- c(w, conditionMessage(c))
-      invokeRestart("muffleWarning")
-    }
-  )
-  w
-}
-
 # Path marks and discrete limits ---------------------------------------------
 
 test_that("path marks drop rows outside discrete limits and count them", {
@@ -887,10 +875,6 @@ test_that("the placeholder fallback returns data units", {
 
 # mark_line(window=): rolling / cumulative / offset transforms.
 
-train <- function(p) {
-  vellumplot:::.resolve_layers(p)[[1]]
-}
-
 test_that("no window leaves the line as an identity stat", {
   L <- (vplot(mtcars) |> mark_line(x = wt, y = mpg))@layers[[1]]
   expect_identical(L@stat, "identity")
@@ -908,7 +892,7 @@ test_that("a window op sets the window stat", {
 test_that("a trailing mean smooths the series and keeps every x (partial edges)", {
   d <- data.frame(x = 1:30, y = c(1:15, 15:1) + rep(c(-1, 1), 15))
   raw <- d$y
-  r <- train(
+  r <- resolve1(
     vplot(d) |> mark_line(x = x, y = y, window = list(op = "mean", k = 5))
   )
   expect_equal(r$n, 30) # partial = TRUE fills the edges, so no rows dropped
@@ -919,7 +903,7 @@ test_that("a trailing mean smooths the series and keeps every x (partial edges)"
 
 test_that("a non-partial window drops the incomplete leading edge", {
   d <- data.frame(x = 1:10, y = 1:10)
-  r <- train(
+  r <- resolve1(
     vplot(d) |>
       mark_line(
         x = x,
@@ -934,13 +918,13 @@ test_that("a non-partial window drops the incomplete leading edge", {
 
 test_that("cumsum accumulates and preserves length", {
   d <- data.frame(x = 1:5, y = c(1, 2, 3, 4, 5))
-  r <- train(vplot(d) |> mark_line(x = x, y = y, window = "cumsum"))
+  r <- resolve1(vplot(d) |> mark_line(x = x, y = y, window = "cumsum"))
   expect_equal(r$values$y, cumsum(d$y))
 })
 
 test_that("lag shifts by k and drops the undefined head", {
   d <- data.frame(x = 1:5, y = c(10, 20, 30, 40, 50))
-  r <- train(
+  r <- resolve1(
     vplot(d) |> mark_line(x = x, y = y, window = list(op = "lag", k = 1))
   )
   # y[i] becomes previous y; the first (NA) row is dropped
@@ -955,7 +939,7 @@ test_that("the window runs per group, ordered by x", {
     y = c(30, 10, 20, 300, 100, 200),
     g = rep(c("a", "b"), each = 3)
   )
-  r <- train(
+  r <- resolve1(
     vplot(d) |>
       mark_line(x = x, y = y, color = g, window = "cumsum")
   )
@@ -978,12 +962,9 @@ test_that("an unknown window op errors clearly", {
 
 test_that("a windowed line renders", {
   d <- data.frame(x = 1:50, y = sin(1:50 / 5))
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(d) |> mark_line(x = x, y = y, window = list(op = "mean", k = 5)),
-    f
+  expect_renders(
+    vplot(d) |> mark_line(x = x, y = y, window = list(op = "mean", k = 5))
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # Group summary regions: mark_ellipse() and mark_hull().
@@ -1070,15 +1051,12 @@ test_that("mark_ellipse / mark_hull need x and y", {
 })
 
 test_that("regions render", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(iris) |>
       mark_point(x = Sepal.Length, y = Sepal.Width, color = Species) |>
       mark_ellipse(x = Sepal.Length, y = Sepal.Width, color = Species) |>
-      mark_hull(x = Sepal.Length, y = Sepal.Width, fill = Species),
-    f
+      mark_hull(x = Sepal.Length, y = Sepal.Width, fill = Species)
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # mark_bar() + discrete position scale, size scale + size legend,
@@ -1105,11 +1083,6 @@ test_that("a bar with no y counts per unique x value (stat = count)", {
 # The stat-based marks: mark_density_2d() / mark_density_2d_filled(),
 # mark_quantile(), and horizontal error bars (orientation on mark_errorbar()).
 
-prov_of <- function(p, mark) {
-  pr <- attr(as_vellum_scene(p), "vellumplot_provenance")
-  Filter(function(e) identical(e$mark, mark), pr)
-}
-
 test_that("mark_quantile() matches ggplot2's geom_quantile()", {
   skip_if_not_installed("quantreg")
   p <- vplot(mtcars) |>
@@ -1123,10 +1096,10 @@ test_that("mark_quantile() matches ggplot2's geom_quantile()", {
     tolerance = 1e-6
   )
   expect_equal(range(v$x), range(mtcars$disp))
-  expect_length(prov_of(p, "line"), 2L)
+  expect_length(provenance_of(p, "line"), 2L)
   # one line per (group, quantile)
   g <- vplot(mtcars) |> mark_quantile(x = disp, y = mpg, color = factor(am))
-  expect_length(prov_of(g, "line"), 6L)
+  expect_length(provenance_of(g, "line"), 6L)
   # after_stat(quantile) maps
   q <- vplot(mtcars) |>
     mark_quantile(x = disp, y = mpg, linetype = after_stat(factor(quantile)))

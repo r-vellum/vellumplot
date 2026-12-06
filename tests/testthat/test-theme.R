@@ -279,21 +279,18 @@ test_that("set_theme() overrides on top of the current theme", {
 
 test_that("themed plots render", {
   for (thm in list(theme_minimal, theme_bw, theme_gray)) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(thm(vplot(mtcars) |> mark_point(x = wt, y = mpg)), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(thm(vplot(mtcars) |> mark_point(x = wt, y = mpg)))
   }
 })
 
 # Theme presets, viridis/brewer scales, gradientn, limits=, layouts.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
 pd <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
 
 test_that("new theme presets render and round-trip", {
   for (f in list(theme_light, theme_dark, theme_linedraw)) {
-    expect_no_error(svg(f(pd)))
+    expect_no_error(svg_text(f(pd)))
     expect_no_error(suppressWarnings(from_spec(as_spec(f(pd)))))
   }
 })

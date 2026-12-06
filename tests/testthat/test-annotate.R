@@ -42,9 +42,7 @@ test_that("annotate geoms render (and flipped)", {
     }
   )
   for (b in builds) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(b(base()), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(b(base()))
     f2 <- local_tempfile(fileext = ".png")
     render_plot(b(base()) |> coord_flip(), f2)
     expect_gt(file.info(f2)$size, 0)
@@ -93,9 +91,7 @@ test_that("annotate('rect') with infinite bounds renders a full-panel band (#29)
     }
   )
   for (b in builds) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(b(base()), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(b(base()))
   }
 })
 
@@ -118,12 +114,9 @@ test_that("mark_segment draws x/y -> xend/yend", {
     ]]@mark,
     "segment"
   )
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(d) |> mark_segment(x = x, y = y, xend = xend, yend = yend),
-    f
+  expect_renders(
+    vplot(d) |> mark_segment(x = x, y = y, xend = xend, yend = yend)
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # --- grob / sparkline annotations -------------------------------------------

@@ -629,8 +629,6 @@ test_that(".layer_panel_idx still subsets when the facet variable is present", {
   expect_equal(idx, which(mtcars$cyl == 4))
 })
 
-compile <- function(p) vellumplot:::.compile_plot(p)
-
 test_that("a structurally-empty facet_grid cell renders instead of aborting", {
   df <- data.frame(
     v = rnorm(60),
@@ -639,7 +637,7 @@ test_that("a structurally-empty facet_grid cell renders instead of aborting", {
   )
   df <- df[!(df$r == "B" & df$c == "x"), ] # leave the (B, x) cell empty
   p <- vplot(df) |> mark_histogram(x = v) |> facet_grid(r ~ c)
-  expect_no_error(compile(p))
+  expect_no_error(compile_plot(p))
 })
 
 test_that("an NA facet value gets its own trailing panel", {

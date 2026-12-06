@@ -329,8 +329,6 @@ df <- data.frame(
 base <- vplot(df) |>
   mark_point(x = x, y = y, color = k) |>
   facet_wrap(~g)
-svg_of <- function(p) vellum::scene_svg(as_vellum_scene(p))
-
 test_that("resolve_scale() accepts non-position aesthetics and aliases", {
   p <- resolve_scale(base, colour = "independent", size = "independent")
   expect_identical(vellumplot:::.resolve_for(p, "color"), "independent")
@@ -355,7 +353,10 @@ test_that("the default (shared) colour scale is unchanged", {
     vellumplot:::.legend_guides(built$scales)
   )
   # an explicit "shared" draws the same SVG as the default
-  expect_identical(svg_of(resolve_scale(base, color = "shared")), svg_of(base))
+  expect_identical(
+    scene_svg_of(resolve_scale(base, color = "shared")),
+    scene_svg_of(base)
+  )
 })
 
 test_that("an independent colour scale trains per panel", {
@@ -385,7 +386,7 @@ test_that("each panel gets its own legend, beside its panel", {
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_identical(titles, c("k", "k", "k"))
   expect_identical(vapply(guides, function(g) g$panel, 1L), 1:3)
-  svg <- svg_of(p)
+  svg <- scene_svg_of(p)
   expect_no_match(svg, "k (a)", fixed = TRUE)
 })
 
@@ -396,7 +397,7 @@ test_that("a collected per-panel legend is titled with its strip", {
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_identical(titles, c("k (a)", "k (b)", "k (c)"))
   expect_true(all(vapply(guides, function(g) is.null(g$panel), TRUE)))
-  svg <- svg_of(p)
+  svg <- scene_svg_of(p)
   expect_match(svg, "k (a)", fixed = TRUE)
   expect_match(svg, "k (c)", fixed = TRUE)
 })
@@ -431,7 +432,7 @@ test_that("grid panels are titled by their column and row strips", {
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_length(titles, 6)
   expect_true("k (a, top)" %in% titles)
-  expect_no_error(svg_of(p))
+  expect_no_error(scene_svg_of(p))
 })
 
 test_that("guides(color = 'none') hides the per-panel legends too", {
@@ -446,8 +447,8 @@ test_that("a single panel or an unfaceted plot ignores the resolution", {
     resolve_scale(color = "independent")
   expect_identical(vellumplot:::.build_panels(p)$independent, character(0))
   expect_identical(
-    svg_of(p),
-    svg_of(vplot(df) |> mark_point(x = x, y = y, color = k))
+    scene_svg_of(p),
+    scene_svg_of(vplot(df) |> mark_point(x = x, y = y, color = k))
   )
 })
 
@@ -472,7 +473,7 @@ test_that("an independent resolution round-trips through the spec", {
   p2 <- spec_from_json(spec_to_json(p))
   expect_identical(vellumplot:::.resolve_for(p2, "color"), "independent")
   norm <- function(s) gsub("vl[0-9]+", "vl", s)
-  expect_identical(norm(svg_of(p2)), norm(svg_of(p)))
+  expect_identical(norm(scene_svg_of(p2)), norm(scene_svg_of(p)))
 })
 
 test_that("resolve_scale requires named arguments", {

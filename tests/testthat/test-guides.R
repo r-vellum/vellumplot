@@ -1,11 +1,8 @@
 # Generalized guide list: colour, size, shape.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
 kinds <- function(p) {
   vapply(
-    vellumplot:::.legend_guides(train(p)),
+    vellumplot:::.legend_guides(train_scales(p)),
     function(g) g$kind,
     character(1)
   )
@@ -37,9 +34,7 @@ test_that("only mapped channels produce guides", {
 test_that("a plot with three guides renders", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = disp, shape = factor(cyl))
-  f <- local_tempfile(fileext = ".png")
-  render_plot(p, f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(p)
 })
 
 test_that(".legend_width handles a shape guide without error", {
@@ -108,9 +103,7 @@ test_that("each legend position renders", {
     p <- vplot(mtcars) |>
       mark_point(x = wt, y = mpg, color = hp, size = disp) |>
       theme(legend.position = pos)
-    f <- local_tempfile(fileext = ".png")
-    render_plot(p, f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -121,14 +114,14 @@ test_that("legend.position rejects unknown values", {
 
 test_that("the colour key glyph matches the mark that maps colour", {
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
-  expect_identical(train(pt)$color$key_glyph, "point")
+  expect_identical(train_scales(pt)$color$key_glyph, "point")
 
   ln <- vplot(mtcars) |> mark_line(x = wt, y = mpg, color = factor(cyl))
-  expect_identical(train(ln)$color$key_glyph, "line")
+  expect_identical(train_scales(ln)$color$key_glyph, "line")
 
   df <- data.frame(g = c("a", "b"), h = c(1, 2), k = c("x", "y"))
   br <- vplot(df) |> mark_bar(x = g, y = h, fill = k)
-  expect_identical(train(br)$fill$key_glyph, "square")
+  expect_identical(train_scales(br)$fill$key_glyph, "square")
 })
 
 test_that("colour + shape on one variable merge into a single guide", {
@@ -136,7 +129,7 @@ test_that("colour + shape on one variable merge into a single guide", {
     mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(cyl))
   expect_identical(kinds(p), "merged")
   # the merged pseudo-scale carries aligned per-key style vectors
-  g <- vellumplot:::.legend_guides(train(p))[[1]]$sc
+  g <- vellumplot:::.legend_guides(train_scales(p))[[1]]$sc
   expect_length(g$fills, length(g$labels))
   expect_length(g$shapes, length(g$labels))
   expect_null(g$sizes_mm)
@@ -145,7 +138,7 @@ test_that("colour + shape on one variable merge into a single guide", {
 test_that("continuous colour + size on one variable merge into a single guide", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp, size = hp)
   expect_identical(kinds(p), "merged")
-  g <- vellumplot:::.legend_guides(train(p))[[1]]$sc
+  g <- vellumplot:::.legend_guides(train_scales(p))[[1]]$sc
   expect_length(g$sizes_mm, length(g$labels))
   expect_length(g$fills, length(g$labels))
 })
@@ -180,7 +173,7 @@ test_that("colour + linetype on one variable merge into one line legend", {
   )
   p <- vplot(d) |> mark_line(x = t, y = v, color = g, linetype = g)
   expect_identical(kinds(p), "merged")
-  g <- .legend_guides(train(p))[[1]]$sc
+  g <- .legend_guides(train_scales(p))[[1]]$sc
   expect_identical(g$glyph, "line")
   expect_identical(g$linetypes, c("solid", "dashed", "dotted"))
   expect_length(g$cols, 3)
@@ -200,7 +193,7 @@ test_that("any discrete legends sharing title and keys merge", {
     mark_line(x = t, y = v, linetype = g) |>
     mark_point(x = t, y = v, shape = g)
   expect_identical(kinds(p), "merged")
-  sc <- .legend_guides(train(p))[[1]]$sc
+  sc <- .legend_guides(train_scales(p))[[1]]$sc
   expect_identical(sc$glyph, "line+point")
   expect_identical(sc$series_aes, "shape")
   f <- local_tempfile(fileext = ".png")
@@ -220,9 +213,7 @@ test_that("a merged legend still renders in every position", {
     p <- vplot(mtcars) |>
       mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(cyl)) |>
       theme(legend.position = pos)
-    f <- local_tempfile(fileext = ".png")
-    render_plot(p, f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -649,7 +640,8 @@ test_that("guide_coloursteps() round-trips and is graceful off a binned scale", 
 })
 
 test_that("guide_legend(nested = TRUE) draws a size scale as concentric circles", {
-  base <- vplot(mtcars) |>
+  # wide enough for the horizontal legend row to fit (and be drawn)
+  base <- vplot(mtcars, width = 8) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(range = c(2, 12))
   p <- base |> guides(size = guide_legend(nested = TRUE))

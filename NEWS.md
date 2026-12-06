@@ -1577,6 +1577,12 @@
 
 ## Internal
 
+* The tests follow the R files: `tests/testthat/test-<file>.R` tests
+  `R/<file>.R` (a large one splits as `test-<file>-<topic>.R`), with shared
+  helpers in `helper-*.R`. Test names and comments describe behaviour, not
+  tracker ids or review rounds, and `devtools::test()` runs without
+  warnings.
+
 * `tools/jarl.sh` runs jarl at the version CI pins (0.7.1), installing it
   once outside the package, so a local finding count matches CI's
   (tools/README.md, X-22).

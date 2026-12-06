@@ -1,10 +1,6 @@
 # The ggplot2-equivalent geometry marks: mark_rect(), mark_polygon(),
 # mark_path(), mark_curve() and mark_spoke().
 
-prov_of <- function(p, mark) {
-  pr <- attr(as_vellum_scene(p), "vellumplot_provenance")
-  Filter(function(e) identical(e$mark, mark), pr)
-}
 layer_values <- function(p) vellumplot:::.resolve_layers(p)[[1]]$values
 data_keys <- function(p) {
   el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
@@ -29,7 +25,7 @@ test_that("mark_rect() is a layer mark with corner bounds", {
   sc <- vellumplot:::.build_panels(p)$scales
   expect_true(sc$y$domain[1] <= 0 && sc$y$domain[2] >= 1)
   expect_true(sc$x$domain[1] <= 1 && sc$x$domain[2] >= 10)
-  expect_length(prov_of(p, "rect"), 2L) # one rect grob per fill group
+  expect_length(provenance_of(p, "rect"), 2L) # one rect grob per fill group
   # interactive keys, one per rectangle
   k <- vplot(recs) |>
     mark_rect(xmin = start, xmax = end, ymin = 0, ymax = 1, data_id = id)
@@ -83,12 +79,12 @@ tri <- data.frame(
 
 test_that("mark_polygon() draws one shape per group", {
   p <- vplot(tri) |> mark_polygon(x = x, y = y, group = id)
-  pr <- prov_of(p, "polygon")
+  pr <- provenance_of(p, "polygon")
   expect_length(pr, 2L)
   expect_identical(lapply(pr, `[[`, "rows"), list(1:3, 4:6))
   # a mapped fill groups too, and keys each polygon by its rows
   q <- vplot(tri) |> mark_polygon(x = x, y = y, fill = id, data_id = id)
-  expect_length(prov_of(q, "polygon"), 2L)
+  expect_length(provenance_of(q, "polygon"), 2L)
   expect_setequal(unique(data_keys(q)), c("a", "b"))
   expect_no_error(vellum::as_vellum_scene(
     vplot(tri) |> mark_polygon(x = x, y = y, fill = id) |> facet_wrap(~id)
@@ -105,7 +101,7 @@ test_that("mark_polygon() cuts holes with subgroup", {
     ring = rep(1:2, each = 4)
   )
   p <- vplot(sq) |> mark_polygon(x = x, y = y, subgroup = ring)
-  expect_length(prov_of(p, "polygon"), 1L) # one path, two rings
+  expect_length(provenance_of(p, "polygon"), 1L) # one path, two rings
   img <- render_px(p)
   # the centre of the hole shows the panel, the frame is the dark fill
   H <- dim(img)[1]
@@ -116,13 +112,13 @@ test_that("mark_polygon() cuts holes with subgroup", {
 
 test_that("mark_path() keeps the data order; mark_line() sorts by x", {
   d <- data.frame(x = c(3, 1, 2), y = c(1, 2, 3))
-  path <- prov_of(vplot(d) |> mark_path(x = x, y = y), "line")
-  line <- prov_of(vplot(d) |> mark_line(x = x, y = y), "line")
+  path <- provenance_of(vplot(d) |> mark_path(x = x, y = y), "line")
+  line <- provenance_of(vplot(d) |> mark_line(x = x, y = y), "line")
   expect_identical(path[[1]]$rows, 1:3)
   expect_identical(line[[1]]$rows, c(2L, 3L, 1L))
   p <- vplot(rbind(d, d)) |>
     mark_path(x = x, y = y, group = rep(1:2, each = 3))
-  expect_length(prov_of(p, "line"), 2L)
+  expect_length(provenance_of(p, "line"), 2L)
 })
 
 test_that(".curve_points() bends like grid's curveGrob()", {
@@ -148,7 +144,7 @@ test_that("mark_curve() draws one curve per row and validates its arguments", {
   p <- vplot(d) |> mark_curve(x = x, y = y, xend = xend, yend = yend)
   expect_identical(p@layers[[1]]@mark, "segment")
   expect_identical(p@layers[[1]]@stat_params$curvature, 0.5)
-  pr <- prov_of(p, "segment")
+  pr <- provenance_of(p, "segment")
   expect_length(pr, 2L)
   expect_identical(lapply(pr, `[[`, "rows"), list(1L, 2L))
   expect_error(mark_curve(vplot(d), curvature = NA), "curvature")
@@ -198,9 +194,6 @@ test_that("the new marks round-trip through the spec serializer", {
 
 # Reference / summary / count marks.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
-compile <- function(p) vellumplot:::.compile_plot(p)
-
 d <- data.frame(x = 1:20, y = (1:20) + c(-1, 1))
 pr <- data.frame(
   g = c("a", "b", "c"),
@@ -211,8 +204,10 @@ pr <- data.frame(
 
 test_that("mark_abline draws sloped reference lines and round-trips", {
   base <- vplot(d) |> mark_point(x = x, y = y)
-  expect_no_error(compile(base |> mark_abline(slope = 1, intercept = 0)))
-  expect_no_error(compile(base |> mark_abline(slope = c(1, -1), intercept = 0)))
+  expect_no_error(compile_plot(base |> mark_abline(slope = 1, intercept = 0)))
+  expect_no_error(compile_plot(
+    base |> mark_abline(slope = c(1, -1), intercept = 0)
+  ))
   expect_no_error(from_spec(as_spec(
     base |> mark_abline(slope = 2, intercept = 1)
   )))
@@ -220,16 +215,16 @@ test_that("mark_abline draws sloped reference lines and round-trips", {
 
 test_that("mark_function draws y = f(x) over the panel", {
   base <- vplot(d) |> mark_point(x = x, y = y)
-  expect_no_error(compile(base |> mark_function(fun = function(x) x)))
-  expect_no_error(compile(base |> mark_function(fun = sqrt, n = 51)))
+  expect_no_error(compile_plot(base |> mark_function(fun = function(x) x)))
+  expect_no_error(compile_plot(base |> mark_function(fun = sqrt, n = 51)))
   expect_error(vplot(d) |> mark_function(), "needs a .*fun")
 })
 
 test_that("mark_pointrange and mark_crossbar draw identity summaries", {
-  expect_no_error(compile(
+  expect_no_error(compile_plot(
     vplot(pr) |> mark_pointrange(x = g, y = y, ymin = lo, ymax = hi)
   ))
-  expect_no_error(compile(
+  expect_no_error(compile_plot(
     vplot(pr) |> mark_crossbar(x = g, y = y, ymin = lo, ymax = hi)
   ))
   expect_no_error(from_spec(as_spec(

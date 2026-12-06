@@ -1191,15 +1191,13 @@ test_that("a dendrogram (BFS head-pointer + preallocated edges) still renders", 
   expect_no_error(render_plot(p, f))
 })
 
-compile <- function(p) vellumplot:::.compile_plot(p)
-
 test_that("a disconnected dendrogram layout fails with a clear message", {
   skip_if_not_installed("igraph")
   g <- igraph::add_edges(
     igraph::make_empty_graph(5, directed = FALSE),
     c(1, 2, 2, 3)
   )
-  expect_error(compile(vgraph(g, layout = "dendrogram")), "connected tree")
+  expect_error(compile_plot(vgraph(g, layout = "dendrogram")), "connected tree")
 })
 
 test_that("an over-deep dendrogram aborts instead of overflowing the stack", {
@@ -1221,7 +1219,6 @@ test_that("vgraph() validates width/height like its siblings", {
 
 # Theme presets, viridis/brewer scales, gradientn, limits=, layouts.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
 
 test_that("the widened layout registry resolves the new igraph layouts", {
@@ -1229,7 +1226,7 @@ test_that("the widened layout registry resolves the new igraph layouts", {
   # a fixed connected graph: LGL warns on disconnected input
   g <- igraph::make_graph("Zachary")
   for (lay in c("gem", "graphopt", "dh", "lgl")) {
-    expect_no_error(svg(
+    expect_no_error(svg_text(
       vgraph(g, layout = lay) |> mark_edges() |> mark_nodes()
     ))
   }
@@ -1387,7 +1384,9 @@ test_that("leaf labels justify away from the tree (not centred on the leaf)", {
   # back over the edge; they should be end-/start-anchored so they sit outside.
   anchor <- function(p) {
     svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
-    t <- regmatches(svg, gregexpr("<text[^>]*>[^<]+</text>", svg))[[1]][1]
+    t <- regmatches(svg, gregexpr("<text[^>]*>[^<]+</text>", svg))[[
+      1
+    ]][1]
     sub('.*text-anchor="([a-z]+)".*', "\\1", t)
   }
   expect_identical(anchor(vdendrogram(hc, direction = "right")), "end")
@@ -1405,9 +1404,7 @@ test_that("vdendrogram(k=) cuts the tree and carries clusters", {
   ends <- igraph::ends(g, igraph::E(g), names = FALSE)
   expect_identical(igraph::E(g)$cluster, igraph::V(g)$cluster[ends[, 2]])
   # rendering with a cut is a drawable
-  f <- local_tempfile(fileext = ".png")
-  render_plot(vdendrogram(hc, k = 3), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vdendrogram(hc, k = 3))
 })
 
 test_that("vdendrogram() rejects non-clustering input", {

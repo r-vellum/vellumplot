@@ -183,9 +183,7 @@ test_that("multiply compositing of two overlapping layers darkens the overlap", 
 })
 
 test_that("a normal-blend layer renders like an unwrapped layer (no error)", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(vplot(mtcars) |> mark_point(x = wt, y = mpg, blend = "normal"), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vplot(mtcars) |> mark_point(x = wt, y = mpg, blend = "normal"))
 })
 
 # Interactivity declarations: `tooltip=` / `data_id=` / `hover_group=` on
@@ -193,7 +191,6 @@ test_that("a normal-blend layer renders like an unwrapped layer (no error)", {
 # `data-key` + `scene_model()`), and are inert on a static render.
 
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
-svg_of <- function(p) vellum::scene_svg(as_vellum_scene(p))
 model_of <- function(p) vellum::scene_model(as_vellum_scene(p))
 points_of <- function(p) {
   el <- model_of(p)$elements
@@ -210,7 +207,7 @@ data_points_of <- function(p) {
 
 test_that("data_id becomes a per-element data-key in the SVG", {
   p <- vplot(df) |> mark_point(x = wt, y = mpg, data_id = model)
-  svg <- svg_of(p)
+  svg <- scene_svg_of(p)
   expect_match(svg, "data-key=")
   expect_match(svg, 'data-key="Mazda RX4"', fixed = TRUE)
   expect_match(svg, 'data-key="Valiant"', fixed = TRUE)
@@ -229,7 +226,7 @@ test_that("tooltip + data_id surface per element in scene_model()", {
 
 test_that("a plot with no interactivity declarations is unchanged (no data-key)", {
   p <- vplot(df) |> mark_point(x = wt, y = mpg)
-  expect_no_match(svg_of(p), "data-key")
+  expect_no_match(scene_svg_of(p), "data-key")
   # every element carries an NA key (geometry only)
   expect_true(all(is.na(points_of(p)$key)))
 })
@@ -239,7 +236,7 @@ test_that("tooltip without data_id defaults the key to row identity", {
   p <- vplot(df) |> mark_point(x = wt, y = mpg, tooltip = model)
   el <- data_points_of(p)
   expect_setequal(el$key, paste0("p1-1:l1:", seq_len(nrow(df))))
-  expect_match(svg_of(p), 'data-key="p1-1:l1:1"', fixed = TRUE)
+  expect_match(scene_svg_of(p), 'data-key="p1-1:l1:1"', fixed = TRUE)
 })
 
 test_that("a constant tooltip recycles to every element", {
@@ -435,7 +432,7 @@ test_that("data marks carry their colour-series membership in meta$legend", {
 
 test_that("legend tagging is inert without interactivity declarations", {
   p <- vplot(legend_df) |> mark_point(x = wt, y = mpg, color = cyl)
-  expect_no_match(svg_of(p), "legend:")
+  expect_no_match(scene_svg_of(p), "legend:")
   expect_equal(nrow(swatches_of(p)), 0L)
   el <- points_of(p)
   expect_true(all(vapply(
@@ -658,7 +655,7 @@ test_that("binned membership is inert on a static plot", {
   p <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned()
-  expect_no_match(svg_of(p), "legend:")
+  expect_no_match(scene_svg_of(p), "legend:")
   expect_true(all(is.na(legend_of(points_of(p)$meta))))
 })
 
@@ -679,7 +676,7 @@ test_that("mark_errorbar keys each bar's segments to its datum", {
   # the datum's key
   expect_setequal(unique(seg$key), c("a", "b", "c"))
   expect_equal(as.integer(table(seg$key)), c(3L, 3L, 3L))
-  expect_match(svg_of(p), 'data-key="b"', fixed = TRUE)
+  expect_match(scene_svg_of(p), 'data-key="b"', fixed = TRUE)
 })
 
 test_that("mark_linerange keys one segment per datum (no caps)", {
@@ -700,7 +697,7 @@ test_that("errorbar tooltip surfaces per bar in scene_model()", {
 
 test_that("a non-interactive errorbar is unchanged (no data-key)", {
   p <- vplot(ebar) |> mark_errorbar(x = g, ymin = lo, ymax = hi)
-  expect_no_match(svg_of(p), "data-key")
+  expect_no_match(scene_svg_of(p), "data-key")
 })
 
 test_that("mark_boxplot keys each box by its category", {
@@ -709,7 +706,7 @@ test_that("mark_boxplot keys each box by its category", {
   # the box rects carry their category as key (data_id is constant per category)
   rects <- el[el$mark == "rect" & !is.na(el$key), , drop = FALSE]
   expect_setequal(rects$key, c("4", "6", "8"))
-  expect_match(svg_of(p), "data-key=")
+  expect_match(scene_svg_of(p), "data-key=")
 })
 
 # ---- keyed line / area / text / label marks (vellum 0.6.x key support) -------
@@ -733,7 +730,7 @@ test_that("mark_line keys a whole series as one hoverable object", {
   # exactly one keyed line element for the series (not one per vertex)
   expect_equal(nrow(lines), 1L)
   expect_equal(lines$key, "series-1")
-  expect_match(svg_of(p), 'data-key="series-1"', fixed = TRUE)
+  expect_match(scene_svg_of(p), 'data-key="series-1"', fixed = TRUE)
 })
 
 test_that("mark_line splits a colour mapping into one keyed line per series", {
@@ -775,14 +772,20 @@ test_that("mark_label keys each label by its rounded background box", {
   expect_setequal(keyed$key, line_df$lab)
   i <- match("c", keyed$key)
   expect_equal(keyed$meta[[i]]$tooltip, "c")
-  expect_match(svg_of(p), 'data-key="c"', fixed = TRUE)
+  expect_match(scene_svg_of(p), 'data-key="c"', fixed = TRUE)
 })
 
 test_that("keyed line / area / label are inert without interactivity", {
-  expect_no_match(svg_of(vplot(line_df) |> mark_line(x = x, y = y)), "data-key")
-  expect_no_match(svg_of(vplot(line_df) |> mark_area(x = x, y = y)), "data-key")
   expect_no_match(
-    svg_of(vplot(line_df) |> mark_label(x = x, y = y, label = lab)),
+    scene_svg_of(vplot(line_df) |> mark_line(x = x, y = y)),
+    "data-key"
+  )
+  expect_no_match(
+    scene_svg_of(vplot(line_df) |> mark_area(x = x, y = y)),
+    "data-key"
+  )
+  expect_no_match(
+    scene_svg_of(vplot(line_df) |> mark_label(x = x, y = y, label = lab)),
     "data-key"
   )
   # and no phantom rows: unkeyed lines/polygons/labels contribute no keyed element
@@ -961,9 +964,8 @@ test_that("row keys follow a composition cell's key prefix, with joins", {
 # change the rendered SVG; if it were dropped the two outputs would be
 # byte-identical.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
 changes_output <- function(with, without) {
-  expect_false(identical(svg(with), svg(without)))
+  expect_false(identical(svg_text(with), svg_text(without)))
 }
 
 d <- data.frame(
@@ -1038,7 +1040,7 @@ test_that("text marks honour a mapped size", {
 
 test_that("a constant text size still renders", {
   tt <- data.frame(x = 1:3, y = 1:3, lab = c("a", "b", "c"))
-  expect_no_error(svg(
+  expect_no_error(svg_text(
     vplot(tt) |> mark_text(x = x, y = y, label = lab, size = 14)
   ))
 })

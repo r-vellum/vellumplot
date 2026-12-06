@@ -1,14 +1,10 @@
 # Position scale breadth: discrete limits, transforms, explicit breaks.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 test_that("scale_x_discrete(limits=) reorders / subsets levels", {
   p <- vplot(mtcars) |>
     mark_bar(x = factor(cyl)) |>
     scale_x_discrete(limits = c("8", "4", "6"))
-  x <- train(p)$x
+  x <- train_scales(p)$x
   expect_identical(x$labels, c("8", "4", "6"))
   expect_identical(x$map("8"), 1L)
   expect_identical(x$map("6"), 3L)
@@ -18,7 +14,7 @@ test_that("scale_y_discrete(limits=) reorders / subsets levels on the y axis", {
   p <- vplot(mtcars) |>
     mark_point(x = mpg, y = factor(cyl)) |>
     scale_y_discrete(limits = c("8", "4", "6"))
-  y <- train(p)$y
+  y <- train_scales(p)$y
   expect_identical(y$labels, c("8", "4", "6"))
   expect_identical(y$map("8"), 1L)
   expect_identical(y$map("6"), 3L)
@@ -29,7 +25,7 @@ test_that("default continuous labels don't group thousands (#27)", {
   # grouped "2 010" scales inserts by default.
   df <- data.frame(year = 2007:2025, n = seq_along(2007:2025))
   p <- vplot(df) |> mark_line(x = year, y = n)
-  x <- train(p)$x
+  x <- train_scales(p)$x
   expect_true("2010" %in% x$labels)
   expect_false(any(grepl("[[:space:],]", x$labels)))
 })
@@ -38,7 +34,7 @@ test_that("trans='sqrt' transforms the map and is continuous", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(trans = "sqrt")
-  y <- train(p)$y
+  y <- train_scales(p)$y
   expect_equal(y$map(16), 4)
   expect_false(y$discrete)
 })
@@ -47,7 +43,7 @@ test_that("trans='symlog' is symmetric, linear through zero, log in the tails", 
   p <- vplot(data.frame(x = c(-100, -1, 0, 1, 100), y = 1:5)) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(trans = "symlog")
-  x <- train(p)$x
+  x <- train_scales(p)$x
   # sign(x) * log10(1 + |x|): zero stays put, and it is odd-symmetric
   expect_equal(x$map(0), 0)
   expect_equal(x$map(9), -x$map(-9))
@@ -80,7 +76,7 @@ test_that("trans='reverse' flips the axis via a decreasing domain", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(trans = "reverse")
-  x <- train(p)$x
+  x <- train_scales(p)$x
   # The data mapping stays identity; the domain decreases so the axis reverses
   # (negating the data too would double-flip and cancel out).
   expect_equal(x$map(3), 3)
@@ -93,7 +89,7 @@ test_that("segment endpoints (yend) and a literal baseline both train the axis",
   # collapses onto 0 and the sticks render off-panel.
   d <- data.frame(i = 1:4, v = c(2, 5, 9, 12))
   p <- vplot(d) |> mark_segment(x = i, y = 0, xend = i, yend = v)
-  y <- train(p)$y
+  y <- train_scales(p)$y
   expect_lte(y$domain[1], 0)
   expect_gte(y$domain[2], 12)
 })
@@ -102,14 +98,14 @@ test_that("an unknown transform errors", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(trans = "wobble")
-  expect_error(train(p), "transform")
+  expect_error(train_scales(p), "transform")
 })
 
 test_that("explicit position breaks/labels are honoured", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(breaks = c(2, 4), labels = c("two", "four"))
-  x <- train(p)$x
+  x <- train_scales(p)$x
   expect_equal(x$breaks, c(2, 4))
   expect_identical(x$labels, c("two", "four"))
 })
@@ -119,7 +115,7 @@ test_that("log10 transform is preserved (breaks within range, log-mapped)", {
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(trans = "log10")
-  x <- train(p)$x
+  x <- train_scales(p)$x
   expect_equal(x$map(100), 2) # log10(100)
   expect_true(all(x$breaks >= log10(1) - 1e-9 & x$breaks <= log10(1000) + 1e-9))
 })
@@ -148,22 +144,24 @@ test_that("scale_x/y_continuous(expand=) controls axis padding and round-trips",
 
 # Colour scale breadth: palettes, manual, gradient, fill mirror.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 test_that("a named palette resolves via hcl.colors and differs from default", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
-  def <- train(base)$color$pal256
-  blues <- train(base |> scale_color_continuous(palette = "Blues"))$color$pal256
+  def <- train_scales(base)$color$pal256
+  blues <- train_scales(
+    base |> scale_color_continuous(palette = "Blues")
+  )$color$pal256
   expect_length(blues, 256)
   expect_false(identical(def, blues))
 })
 
 test_that("palette names match case/space-insensitively", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
-  a <- train(base |> scale_color_continuous(palette = "viridis"))$color$pal256
-  b <- train(base |> scale_color_continuous(palette = "Viridis"))$color$pal256
+  a <- train_scales(
+    base |> scale_color_continuous(palette = "viridis")
+  )$color$pal256
+  b <- train_scales(
+    base |> scale_color_continuous(palette = "Viridis")
+  )$color$pal256
   expect_identical(a, b)
 })
 
@@ -171,7 +169,7 @@ test_that("scale_color_manual maps named values to levels", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_manual(values = c("4" = "red", "6" = "blue", "8" = "green"))
-  cl <- train(p)$color
+  cl <- train_scales(p)$color
   expect_identical(cl$levels, c("4", "6", "8"))
   expect_identical(cl$colors, c("red", "blue", "green"))
 })
@@ -180,7 +178,7 @@ test_that("unnamed manual values recycle by level order; missing named -> grey",
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_manual(values = c("4" = "red"))
-  cl <- train(p)$color
+  cl <- train_scales(p)$color
   expect_identical(cl$colors[1], "red")
   expect_true(all(cl$colors[2:3] == "grey50"))
 })
@@ -189,11 +187,13 @@ test_that("scale_color_gradient sets a two-point ramp", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_gradient(low = "white", high = "black")
-  pal <- train(p)$color$pal256
+  pal <- train_scales(p)$color$pal256
   expect_length(pal, 256)
   expect_false(identical(
     pal,
-    train(vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp))$color$pal256
+    train_scales(
+      vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+    )$color$pal256
   ))
 })
 
@@ -201,47 +201,49 @@ test_that("scale_fill_manual() trains the fill scale", {
   p <- vplot(mtcars) |>
     mark_bar(x = factor(cyl), fill = factor(cyl)) |>
     scale_fill_manual(values = c("4" = "red", "6" = "blue", "8" = "green"))
-  expect_identical(train(p)$fill$colors, c("red", "blue", "green"))
-  expect_null(train(p)$color)
+  expect_identical(train_scales(p)$fill$colors, c("red", "blue", "green"))
+  expect_null(train_scales(p)$color)
 })
 
 test_that("an unknown palette name errors", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_continuous(palette = "definitelynotapalette")
-  expect_error(train(p), "palette")
+  expect_error(train_scales(p), "palette")
 })
 
 test_that("explicit colour breaks/labels are honoured", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_continuous(breaks = c(100, 200), labels = c("lo", "hi"))
-  cl <- train(p)$color
+  cl <- train_scales(p)$color
   expect_identical(cl$legend_labels, c("lo", "hi"))
 })
 
 test_that("scale_fill_continuous applies a palette to a fill aesthetic", {
   base <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, fill = hp)
-  def <- train(base)$fill$pal256
-  blues <- train(base |> scale_fill_continuous(palette = "Blues"))$fill$pal256
+  def <- train_scales(base)$fill$pal256
+  blues <- train_scales(
+    base |> scale_fill_continuous(palette = "Blues")
+  )$fill$pal256
   expect_length(blues, 256)
   expect_false(identical(def, blues))
 })
 
 test_that("scale_fill_gradient sets a two-point fill ramp", {
   base <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, fill = hp)
-  pal <- train(
+  pal <- train_scales(
     base |> scale_fill_gradient(low = "white", high = "black")
   )$fill$pal256
   expect_length(pal, 256)
-  expect_false(identical(pal, train(base)$fill$pal256))
+  expect_false(identical(pal, train_scales(base)$fill$pal256))
 })
 
 test_that("scale_color_binned cuts a continuous colour aesthetic into classes", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(n = 4)
-  cl <- train(p)$color
+  cl <- train_scales(p)$color
   expect_identical(cl$type, "binned")
 })
 
@@ -251,16 +253,16 @@ test_that("a binned colour scale with too-few breaks errors clearly", {
   p1 <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(style = "quantile", breaks = 100)
-  expect_error(train(p1), "at least 2 breaks")
+  expect_error(train_scales(p1), "at least 2 breaks")
   p0 <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(style = "quantile", breaks = numeric(0))
-  expect_error(train(p0), "at least 2 breaks")
+  expect_error(train_scales(p0), "at least 2 breaks")
   # two breaks (one class) is the minimum and still trains
   p2 <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(breaks = c(100, 200))
-  expect_identical(train(p2)$color$type, "binned")
+  expect_identical(train_scales(p2)$color$type, "binned")
 })
 
 test_that("scale_color_manual / scale_fill_manual reject missing or bad values", {
@@ -279,7 +281,7 @@ test_that("scale_color_manual / scale_fill_manual reject missing or bad values",
 test_that("a two-point continuous ramp blends perceptually (Oklab) by default", {
   withr::local_options(vellumplot.color.interpolation = NULL) # default
   df <- data.frame(x = 1:3, y = 1:3, z = c(0, 0.5, 1))
-  cl <- train(
+  cl <- train_scales(
     vplot(df) |>
       mark_point(x = x, y = y, color = z) |>
       scale_color_gradient(low = "black", high = "white")
@@ -297,7 +299,7 @@ test_that("options(vellumplot.color.interpolation='srgb') restores sRGB blending
     mark_point(x = x, y = y, color = z) |>
     scale_color_gradient(low = "black", high = "white")
   withr::local_options(vellumplot.color.interpolation = "srgb")
-  midR <- as.integer(grDevices::col2rgb(train(p)$color$pal256[128]))[1]
+  midR <- as.integer(grDevices::col2rgb(train_scales(p)$color$pal256[128]))[1]
   expect_true(abs(midR - 127L) < 6L)
 })
 
@@ -305,18 +307,18 @@ test_that("a designed perceptual palette (batlow default) is unchanged by the sp
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   ok <- withr::with_options(
     list(vellumplot.color.interpolation = "oklab"),
-    train(base)$color$pal256
+    train_scales(base)$color$pal256
   )
   sr <- withr::with_options(
     list(vellumplot.color.interpolation = "srgb"),
-    train(base)$color$pal256
+    train_scales(base)$color$pal256
   )
   expect_identical(ok, sr) # already 256 dense perceptual stops -> resample is a no-op
 })
 
 test_that("binned colour scales also use the perceptual ramp", {
   df <- data.frame(x = 1:20, y = 1:20, z = 1:20)
-  cl <- train(
+  cl <- train_scales(
     vplot(df) |>
       mark_point(x = x, y = y, color = z) |>
       scale_color_binned(palette = c("black", "white"), n = 4)
@@ -329,7 +331,7 @@ test_that("binned colour scales also use the perceptual ramp", {
 
 test_that("scale_color_gradient2 centres the mid colour on the midpoint", {
   df <- data.frame(x = 1:5, y = 1:5, z = c(-2, -1, 0, 1, 2))
-  cl <- train(
+  cl <- train_scales(
     vplot(df) |>
       mark_point(x = x, y = y, color = z) |>
       scale_color_gradient2(
@@ -353,7 +355,7 @@ test_that("gradient2 rescales about the midpoint, not the data centre", {
   # asymmetric range about 0: the midpoint colour must still land on value 0,
   # not on the data mean (which is positive here).
   df <- data.frame(x = 1:4, y = 1:4, z = c(-1, 2, 4, 8))
-  cl <- train(
+  cl <- train_scales(
     vplot(df) |>
       mark_point(x = x, y = y, color = z) |>
       scale_color_gradient2(low = "blue", mid = "white", high = "red")
@@ -364,7 +366,7 @@ test_that("gradient2 rescales about the midpoint, not the data centre", {
 
 test_that("scale_fill_gradient2 mirrors the colour version", {
   df <- data.frame(x = 1:3, y = 1:3, z = c(-1, 0, 1))
-  cl <- train(
+  cl <- train_scales(
     vplot(df) |>
       mark_tile(x = x, y = y, fill = z) |>
       scale_fill_gradient2(midpoint = 0)
@@ -396,7 +398,7 @@ test_that("the fill scale trains on every fill value when a layer maps color", {
   p <- vplot(d) |>
     mark_tile(x = x, y = y, fill = z) |>
     mark_point(data = subset(d, z > 50), x = x, y = y, color = z)
-  sc <- train(p)
+  sc <- train_scales(p)
   expect_identical(sc$fill$type, "continuous")
   expect_identical(sc$fill$range, c(1, 100))
   expect_identical(sc$color$range, c(51, 100))
@@ -408,7 +410,7 @@ test_that("discrete color and fill layers train separate scales", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     mark_point(x = wt, y = qsec, fill = factor(gear))
-  sc <- train(p)
+  sc <- train_scales(p)
   expect_identical(sc$color$levels, c("4", "6", "8"))
   expect_identical(sc$fill$levels, c("3", "4", "5"))
   # two variables, two legends; the fill keys keep their own namespace
@@ -420,7 +422,7 @@ test_that("a quantitative fill beside a discrete color is two scales", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     mark_point(x = wt, y = qsec, fill = hp)
-  sc <- train(p)
+  sc <- train_scales(p)
   expect_identical(sc$color$type, "discrete")
   expect_identical(sc$fill$type, "continuous")
 })
@@ -429,7 +431,8 @@ test_that("one channel mapped to mixed variable types is a clear error", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     mark_point(x = wt, y = qsec, color = hp)
-  expect_error(train(p), "incompatible variable types")
+  expect_error(train_scales(p), "incompatible variable types")
+  train <- train_scales # the snapshot records the call as `train(p)`
   expect_snapshot(train(p), error = TRUE)
 })
 
@@ -438,7 +441,7 @@ test_that("an explicit colour scale kind settles mixed color types", {
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     mark_point(x = wt, y = qsec, color = carb) |>
     scale_color_discrete()
-  cl <- train(p)$color
+  cl <- train_scales(p)$color
   expect_identical(cl$type, "discrete")
   expect_true(all(c("4", "6", "8", "1", "2") %in% cl$levels))
 })
@@ -466,15 +469,11 @@ test_that("colour and fill bars fold into one only with the same keys and palett
 
 # Size scale: range/limits/breaks overrides.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 test_that("scale_size(range=) sets the output mm range", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(range = c(2, 10))
-  sz <- train(p)$size
+  sz <- train_scales(p)$size
   expect_gte(min(sz$legend_sizes), 2 - 1e-9)
   expect_lte(max(sz$map(range(mtcars$hp))), 10 + 1e-9)
 })
@@ -483,7 +482,7 @@ test_that("default size range is c(1, 4) via scale_size", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size()
-  rng <- range(train(p)$size$map(range(mtcars$hp)))
+  rng <- range(train_scales(p)$size$map(range(mtcars$hp)))
   expect_equal(rng, c(1, 4), tolerance = 1e-6)
 })
 
@@ -491,14 +490,14 @@ test_that("scale_size(limits=) sets the data domain", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(limits = c(0, 400))
-  expect_identical(train(p)$size$range, c(0, 400))
+  expect_identical(train_scales(p)$size$range, c(0, 400))
 })
 
 test_that("explicit size breaks are honoured", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(breaks = c(100, 200, 300))
-  expect_identical(train(p)$size$legend_breaks, c(100, 200, 300))
+  expect_identical(train_scales(p)$size$legend_breaks, c(100, 200, 300))
 })
 
 test_that("a larger range renders larger points", {
@@ -700,13 +699,9 @@ test_that("alpha- and linetype-mapped plots render", {
 
 # Shape as a mapped aesthetic.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 test_that("a mapped shape trains a discrete shape scale", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(cyl))
-  sh <- train(p)$shape
+  sh <- train_scales(p)$shape
   expect_false(is.null(sh))
   expect_identical(sh$type, "discrete")
   expect_identical(sh$levels, c("4", "6", "8"))
@@ -716,21 +711,21 @@ test_that("a mapped shape trains a discrete shape scale", {
 
 test_that("shape is NULL when unmapped", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  expect_null(train(p)$shape)
+  expect_null(train_scales(p)$shape)
 })
 
 test_that("scale_shape(values=) overrides the default shapes", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, shape = factor(cyl)) |>
     scale_shape(values = c("plus", "cross", "diamond"))
-  expect_identical(train(p)$shape$shapes, c("plus", "cross", "diamond"))
+  expect_identical(train_scales(p)$shape$shapes, c("plus", "cross", "diamond"))
 })
 
 test_that("more shape levels than the palette errors, not silent recycling", {
   # The default palette has 8 shapes, so 9 levels overflow it.
   d <- data.frame(x = 1:9, y = 1:9, g = factor(letters[1:9]))
   p <- vplot(d) |> mark_point(x = x, y = y, shape = g)
-  expect_error(train(p), "Not enough shapes")
+  expect_error(train_scales(p), "Not enough shapes")
 })
 
 test_that("triangle_down and star extend the default palette and are valid values", {
@@ -740,24 +735,23 @@ test_that("triangle_down and star extend the default palette and are valid value
     c("triangle_down", "star")
   )
   d <- data.frame(x = 1:8, y = 1:8, g = factor(letters[1:8]))
-  sh <- train(vplot(d) |> mark_point(x = x, y = y, shape = g))$shape
+  sh <- train_scales(vplot(d) |> mark_point(x = x, y = y, shape = g))$shape
   expect_identical(sh$shapes[7:8], c("triangle_down", "star"))
   # accepted as explicit scale_shape() values, and render without error
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, shape = factor(cyl)) |>
     scale_shape(values = c("triangle_down", "star", "circle"))
-  expect_identical(train(p)$shape$shapes, c("triangle_down", "star", "circle"))
-  f <- local_tempfile(fileext = ".png")
-  render_plot(p, f)
-  expect_gt(file.info(f)$size, 0)
+  expect_identical(
+    train_scales(p)$shape$shapes,
+    c("triangle_down", "star", "circle")
+  )
+  expect_renders(p)
 })
 
 test_that("a constant shape param still works (no scale)", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = "square")
-  expect_null(train(p)$shape)
-  f <- local_tempfile(fileext = ".png")
-  render_plot(p, f)
-  expect_gt(file.info(f)$size, 0)
+  expect_null(train_scales(p)$shape)
+  expect_renders(p)
 })
 
 test_that("mapped shapes render distinct glyphs", {
@@ -901,15 +895,16 @@ test_that("single-channel colour / fill plots are unchanged by split scales", {
 # into one legend when they map the same variable under the same title and
 # keys -- as ggplot2.
 
-train <- function(p) .train_scales(p, .resolve_layers(p))
-kinds <- function(p) vapply(.legend_guides(train(p)), function(g) g$kind, "")
+kinds <- function(p) {
+  vapply(.legend_guides(train_scales(p)), function(g) g$kind, "")
+}
 
 test_that("scale_fill_*() and scale_color_*() set their scales independently", {
   p <- vplot(mtcars) |>
     mark_bar(x = factor(cyl), fill = factor(gear), color = factor(gear)) |>
     scale_fill_manual(values = c("white", "grey70", "grey30")) |>
     scale_color_manual(values = c("red", "darkgreen", "blue"))
-  sc <- train(p)
+  sc <- train_scales(p)
   expect_identical(sc$fill$colors, c("white", "grey70", "grey30"))
   expect_identical(sc$color$colors, c("red", "darkgreen", "blue"))
   # one variable, one title, the same keys: one legend whose keys carry both
@@ -930,7 +925,7 @@ test_that("a fill scale does not reach a colour mapping (as ggplot2)", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_fill_manual(values = c("red", "blue", "green"))
-  sc <- train(p)
+  sc <- train_scales(p)
   expect_null(sc$fill)
   expect_false(identical(sc$color$colors, c("red", "blue", "green")))
 })
@@ -967,7 +962,7 @@ test_that("a merged colour + fill + shape key keeps every encoding", {
       shape = factor(cyl)
     ) |>
     scale_color_manual(values = c("black", "grey40", "grey70"))
-  g <- .legend_guides(train(p))
+  g <- .legend_guides(train_scales(p))
   expect_length(g, 1L)
   expect_identical(g[[1]]$sc$cols, c("black", "grey40", "grey70"))
   expect_length(unique(g[[1]]$sc$fills), 3L)
@@ -982,7 +977,7 @@ test_that("a merged legend keeps a filled mark's constant outline (#243)", {
       alpha = factor(gear),
       color = "black"
     )
-  g <- suppressWarnings(.legend_guides(train(p)))
+  g <- suppressWarnings(.legend_guides(train_scales(p)))
   expect_length(g, 1L)
   expect_identical(g[[1]]$sc$cols, rep("black", 3))
   expect_true(g[[1]]$sc$outlined)
@@ -995,7 +990,7 @@ test_that("interactive legend keys stay unique with two discrete legends", {
   # a lone fill keys "color:<level>", as with a shared scale
   lone <- vplot(d) |>
     mark_bar(x = x, y = y, fill = x, stat = "identity", data_id = x)
-  expect_identical(train(lone)$fill$series_aes, NULL)
+  expect_identical(train_scales(lone)$fill$series_aes, NULL)
   expect_match(plot_svg(lone), "legend:color:a", fixed = TRUE)
   # beside a separate colour legend, the fill keys are "fill:<level>"
   both <- vplot(d) |>
@@ -1019,11 +1014,11 @@ test_that("guides(fill =) and lims(fill =) reach the fill scale", {
     mark_point(x = wt, y = mpg, fill = factor(gear), color = factor(am)) |>
     guides(fill = "none")
   expect_identical(kinds(p), "color_discrete")
-  expect_identical(.legend_guides(train(p))[[1]]$sc$name, "factor(am)")
+  expect_identical(.legend_guides(train_scales(p))[[1]]$sc$name, "factor(am)")
   l <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, fill = hp, color = hp) |>
     lims(fill = c(0, 400))
-  sc <- train(l)
+  sc <- train_scales(l)
   expect_identical(sc$fill$range, c(0, 400))
   expect_identical(sc$color$range, range(mtcars$hp))
 })
@@ -1046,16 +1041,12 @@ test_that("a plot with both scales round-trips through the spec", {
     c("fill", "color")
   )
   expect_identical(p2@labels$fill, "Gears")
-  expect_identical(train(p2)$fill$colors, train(p)$fill$colors)
-  expect_identical(train(p2)$color$colors, c("red", "darkgreen", "blue"))
+  expect_identical(train_scales(p2)$fill$colors, train_scales(p)$fill$colors)
+  expect_identical(train_scales(p2)$color$colors, c("red", "darkgreen", "blue"))
 })
 
 # scale_*_brewer() / scale_*_distiller() draw real ColorBrewer palettes (via
 # scales::pal_brewer()), not only the hcl.pals() names.
-
-train <- function(p) {
-  .train_scales(p, .resolve_layers(p))
-}
 
 brewer_names <- c(
   "Blues",
@@ -1100,7 +1091,10 @@ test_that("scale_color_brewer() accepts Set1 (the reported repro)", {
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_brewer(palette = "Set1")
   expect_no_error(vellum::as_vellum_scene(p))
-  expect_identical(train(p)$color$colors, c("#E41A1C", "#377EB8", "#4DAF4A"))
+  expect_identical(
+    train_scales(p)$color$colors,
+    c("#E41A1C", "#377EB8", "#4DAF4A")
+  )
 })
 
 test_that("every ColorBrewer palette compiles with k distinct colours", {
@@ -1116,27 +1110,31 @@ test_that("every ColorBrewer palette compiles with k distinct colours", {
         scale_fill_brewer(palette = pal)
       expect_no_error(vellum::as_vellum_scene(pc))
       expect_no_error(vellum::as_vellum_scene(pf))
-      cols <- train(pc)$color$colors
+      cols <- train_scales(pc)$color$colors
       expect_identical(cols, scales::pal_brewer(palette = pal)(k), info = pal)
       expect_length(unique(cols), k)
-      expect_identical(train(pf)$fill$colors, cols, info = pal)
+      expect_identical(train_scales(pf)$fill$colors, cols, info = pal)
     }
   }
 })
 
 test_that("ColorBrewer names match loosely; type/palette index and direction", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
-  set1 <- train(base |> scale_color_brewer(palette = "Set1"))$color$colors
+  set1 <- train_scales(
+    base |> scale_color_brewer(palette = "Set1")
+  )$color$colors
   expect_identical(
-    train(base |> scale_color_brewer(palette = "set 1"))$color$colors,
+    train_scales(base |> scale_color_brewer(palette = "set 1"))$color$colors,
     set1
   )
   expect_identical(
-    train(base |> scale_color_brewer(type = "qual", palette = 6))$color$colors,
+    train_scales(
+      base |> scale_color_brewer(type = "qual", palette = 6)
+    )$color$colors,
     set1
   )
   expect_identical(
-    train(
+    train_scales(
       base |> scale_color_brewer(palette = "Set1", direction = -1)
     )$color$colors,
     rev(set1)
@@ -1152,7 +1150,7 @@ test_that("more levels than a ColorBrewer palette has recycle with a warning", {
   p <- vplot(d) |>
     mark_point(x = x, y = y, color = g) |>
     scale_color_brewer(palette = "Set2")
-  expect_warning(cols <- train(p)$color$colors, "at most 8")
+  expect_warning(cols <- train_scales(p)$color$colors, "at most 8")
   expect_length(cols, 10)
 })
 
@@ -1161,11 +1159,13 @@ test_that("scale_*_distiller() interpolates the ColorBrewer ramp", {
   for (pal in c("Spectral", "RdBu", "YlOrRd", "Set1")) {
     p <- base |> scale_color_distiller(palette = pal)
     expect_no_error(vellum::as_vellum_scene(p))
-    pal256 <- train(p)$color$pal256
+    pal256 <- train_scales(p)$color$pal256
     stops <- rev(scales::pal_brewer(palette = pal)(7))
     expect_identical(toupper(pal256[c(1, 256)]), stops[c(1, 7)], info = pal)
   }
-  up <- train(base |> scale_color_distiller(palette = "Blues", direction = 1))
+  up <- train_scales(
+    base |> scale_color_distiller(palette = "Blues", direction = 1)
+  )
   expect_identical(toupper(up$color$pal256[1]), "#EFF3FF")
   pf <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, fill = hp, shape = "circle") |>
@@ -1177,13 +1177,16 @@ test_that("hcl.pals() names still work in the brewer/distiller scales", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   p <- base |> scale_color_brewer(palette = "Dark 3")
   expect_no_error(vellum::as_vellum_scene(p))
-  expect_identical(train(p)$color$colors, grDevices::hcl.colors(3, "Dark 3"))
+  expect_identical(
+    train_scales(p)$color$colors,
+    grDevices::hcl.colors(3, "Dark 3")
+  )
   pc <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_distiller(palette = "Batlow")
   expect_identical(
-    train(pc)$color$pal256,
-    train(
+    train_scales(pc)$color$pal256,
+    train_scales(
       vplot(mtcars) |>
         mark_point(x = wt, y = mpg, color = hp) |>
         scale_color_continuous(palette = "Batlow")
@@ -1196,7 +1199,7 @@ test_that("scale_color_discrete() also accepts a ColorBrewer-only name", {
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_discrete(palette = "Paired")
   expect_identical(
-    train(p)$color$colors,
+    train_scales(p)$color$colors,
     scales::pal_brewer(palette = "Paired")(3)
   )
 })
@@ -1207,7 +1210,7 @@ test_that("a brewer scale survives spec serialization", {
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_brewer(palette = "Set1")
   rt <- spec_from_json(spec_to_json(p), data = mtcars)
-  expect_identical(train(rt)$color$colors, train(p)$color$colors)
+  expect_identical(train_scales(rt)$color$colors, train_scales(p)$color$colors)
 })
 
 # lims()/xlim()/ylim(): shortcuts that declare a scale carrying only its limits.
@@ -1321,25 +1324,23 @@ test_that("the shortcut path (xlim) already-validated behaviour is unchanged", {
 
 # Theme presets, viridis/brewer scales, gradientn, limits=, layouts.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
-panels <- function(p) vellumplot:::.build_panels(p)
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
 pd <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
 
 test_that("viridis / brewer / distiller scales render", {
-  expect_no_error(svg(scale_color_viridis_c(p)))
-  expect_no_error(svg(scale_color_viridis_c(p, option = "inferno")))
-  expect_no_error(svg(scale_color_viridis_d(pd)))
-  expect_no_error(svg(scale_fill_viridis_d(
+  expect_no_error(svg_text(scale_color_viridis_c(p)))
+  expect_no_error(svg_text(scale_color_viridis_c(p, option = "inferno")))
+  expect_no_error(svg_text(scale_color_viridis_d(pd)))
+  expect_no_error(svg_text(scale_fill_viridis_d(
     pd |> mark_point(x = wt, y = mpg, fill = factor(cyl))
   )))
-  expect_no_error(svg(scale_color_brewer(pd, palette = "Set 2")))
-  expect_no_error(svg(scale_color_distiller(p, palette = "Blues")))
-  expect_no_error(svg(scale_colour_viridis_c(p))) # British alias
+  expect_no_error(svg_text(scale_color_brewer(pd, palette = "Set 2")))
+  expect_no_error(svg_text(scale_color_distiller(p, palette = "Blues")))
+  expect_no_error(svg_text(scale_colour_viridis_c(p))) # British alias
 })
 
 test_that("gradientn interpolates an n-stop ramp", {
-  expect_no_error(svg(scale_color_gradientn(
+  expect_no_error(svg_text(scale_color_gradientn(
     p,
     colours = c("navy", "white", "firebrick")
   )))
@@ -1347,7 +1348,7 @@ test_that("gradientn interpolates an n-stop ramp", {
 })
 
 test_that("limits= fixes the continuous colour domain", {
-  b <- panels(scale_color_continuous(p, limits = c(50, 250)))
+  b <- build_panels(scale_color_continuous(p, limits = c(50, 250)))
   expect_equal(b$scales$color$range, c(50, 250))
   expect_error(scale_color_continuous(p, limits = c(1, 2, 3)), "length-2")
 })

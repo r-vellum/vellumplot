@@ -215,9 +215,7 @@ test_that("dense lines / steps datashade above the threshold, draw vectors below
     y = as.vector(apply(matrix(rnorm(k * m), m, k), 2, cumsum)),
     s = rep(seq_len(k), each = m)
   )
-  f <- local_tempfile(fileext = ".png")
-  render_plot(vplot(d) |> mark_line(x = t, y = y, color = s, auto = TRUE), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vplot(d) |> mark_line(x = t, y = y, color = s, auto = TRUE))
   fs <- local_tempfile(fileext = ".png")
   render_plot(vplot(d) |> mark_step(x = t, y = y, color = s, auto = TRUE), fs)
   expect_gt(file.info(fs)$size, 0)
@@ -234,13 +232,10 @@ test_that("dense segments datashade above the threshold", {
   set.seed(1)
   n <- 60000
   e <- data.frame(x = rnorm(n), y = rnorm(n), xend = rnorm(n), yend = rnorm(n))
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(e) |>
-      mark_segment(x = x, y = y, xend = xend, yend = yend, auto = TRUE),
-    f
+      mark_segment(x = x, y = y, xend = xend, yend = yend, auto = TRUE)
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 test_that("the auto fallback is skipped under a warped coordinate system", {
@@ -267,8 +262,6 @@ test_that("the auto fallback is skipped under a warped coordinate system", {
 })
 
 # Hexbin: stat hexbin + mark_hex (uses vellum's hexagon_grob).
-
-resolve1 <- function(p) vellumplot:::.resolve_layers(p)[[1]]
 
 set.seed(1)
 d <- data.frame(x = rnorm(2000), y = rnorm(2000))
@@ -315,9 +308,7 @@ test_that(".hex_round preserves the axial constraint and is integer", {
 })
 
 test_that("mark_hex renders (default and coord_fixed)", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(vplot(d) |> mark_hex(x = x, y = y, bins = 20), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vplot(d) |> mark_hex(x = x, y = y, bins = 20))
   f2 <- local_tempfile(fileext = ".png")
   render_plot(
     vplot(d) |> mark_hex(x = x, y = y, bins = 20) |> coord_fixed(),
@@ -375,9 +366,7 @@ test_that("mapped src, constant src, and coord_flip all render", {
       coord_flip()
   )
   for (p in plots) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(p, f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -409,11 +398,6 @@ test_that("mark_image rejects a sketch aesthetic", {
 })
 
 # Heatmaps + 2-D bin / 1-D density.
-
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-resolve1 <- function(p) vellumplot:::.resolve_layers(p)[[1]]
 
 d <- expand.grid(x = 1:6, y = 1:6)
 d$z <- d$x * d$y
@@ -463,7 +447,7 @@ test_that("stat density produces a dense (x, y) curve, y >= 0", {
 })
 
 test_that("density forces the y axis through zero", {
-  sc <- train(vplot(mtcars) |> mark_density(x = mpg))
+  sc <- train_scales(vplot(mtcars) |> mark_density(x = mpg))
   expect_lte(sc$y$domain[1], 0)
 })
 
@@ -479,9 +463,7 @@ test_that("tile / raster / bin2d / density render (tile/bin2d also flipped)", {
     }
   )
   for (mk in renders) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(mk(), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(mk())
   }
 })
 

@@ -58,9 +58,7 @@ test_that("dodge and jitter are recorded and render", {
     "dodge"
   )
   for (pos in c("dodge", "fill", "stack")) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(vplot(mt) |> mark_bar(x = cyl, fill = am, position = pos), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(vplot(mt) |> mark_bar(x = cyl, fill = am, position = pos))
   }
   fj <- local_tempfile(fileext = ".png")
   render_plot(
@@ -124,12 +122,9 @@ test_that("an area with no fill mapping is unaffected by the stack default", {
 
 test_that("stacked / filled / identity areas render", {
   for (pos in c("stack", "fill", "identity")) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(
-      vplot(area_df) |> mark_area(x = x, y = y, fill = g, position = pos),
-      f
+    expect_renders(
+      vplot(area_df) |> mark_area(x = x, y = y, fill = g, position = pos)
     )
-    expect_gt(file.info(f)$size, 0)
   }
 })
 
@@ -259,9 +254,7 @@ test_that("mismatched-x date areas keep their date x", {
   )[[1]]
   expect_s3_class(r$values$x, "Date")
   expect_gt(r$n, nrow(d))
-  f <- local_tempfile(fileext = ".png")
-  render_plot(vplot(d) |> mark_area(x = x, y = y, fill = g), f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vplot(d) |> mark_area(x = x, y = y, fill = g))
 })
 
 # Positions on every mark: the shared dodge math, the generic draw-time step,
@@ -272,11 +265,6 @@ layer_x <- function(p, prefix, mark) {
   el <- vellum::scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id) & startsWith(el$id, prefix) & el$mark == mark, ]
   round(el$x, 3)
-}
-
-prov_mark <- function(p, mark) {
-  pr <- attr(as_vellum_scene(p), "vellumplot_provenance")
-  Filter(function(e) identical(e$mark, mark), pr)
 }
 
 summ <- data.frame(
@@ -504,7 +492,7 @@ test_that("grouped box plots draw one dodged box per sub-group", {
   boxes <- layer_x(p, "layer-1-boxplot", "rect")
   expect_length(boxes, 6L)
   # each box keys exactly its (cyl, am) cell's rows
-  pr <- prov_mark(p, "boxplot")
+  pr <- provenance_of(p, "boxplot")
   cells <- split(
     seq_len(nrow(mtcars)),
     list(mtcars$am, mtcars$cyl),
@@ -519,11 +507,11 @@ test_that("grouped box plots draw one dodged box per sub-group", {
   # violins and slab-intervals split the same way
   pv <- vplot(mtcars) |>
     mark_violin(x = factor(cyl), y = mpg, fill = factor(am))
-  expect_length(prov_mark(pv, "violin"), 6L)
+  expect_length(provenance_of(pv, "violin"), 6L)
   # a ridgeline overlays its sub-groups on the shared baseline
   pr2 <- vplot(mtcars) |>
     mark_ridgeline(x = mpg, y = factor(cyl), fill = factor(am))
-  expect_length(prov_mark(pr2, "ridgeline"), 6L)
+  expect_length(provenance_of(pr2, "ridgeline"), 6L)
 })
 
 test_that("box plots use ggplot2 colour semantics: color strokes, fill fills", {
@@ -1484,8 +1472,6 @@ test_that("a height a log axis cannot map is left out, and counted", {
   expect_equal(r$values$ymax[c(1, 4, 5)], c(10, 5, 3))
 })
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
-
 test_that("position stack tolerates an NA height", {
   df <- data.frame(
     x = c("a", "a", "b", "b"),
@@ -1493,7 +1479,7 @@ test_that("position stack tolerates an NA height", {
     g = c("p", "q", "p", "q")
   )
   expect_warning(
-    svg(vplot(df) |> mark_bar(x = x, y = y, fill = g)),
+    svg_text(vplot(df) |> mark_bar(x = x, y = y, fill = g)),
     "Removed 1 row"
   )
 })

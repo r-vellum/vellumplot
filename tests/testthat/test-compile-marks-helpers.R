@@ -1,11 +1,9 @@
 # On the filled marks a `color` given alongside a `fill` outlines the
 # shapes (ggplot2's semantics), while a lone `color` still fills them.
 
-fo_svg <- function(p) paste(plot_svg(p), collapse = "")
-
 # The fill / stroke hex colours used inside the first layer's mark group(s).
 fo_layer_paint <- function(p) {
-  s <- fo_svg(p)
+  s <- svg_text(p)
   # the layer groups (`data-vellum-id="layer-1-..."`) up to the panel close
   parts <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]][-1]
   body <- paste(sub("</g></g>.*", "", parts), collapse = " ")
@@ -113,7 +111,7 @@ test_that("a lone fill draws no outline on bars, areas and tiles", {
 
 test_that("an area outlines its top only, a ribbon both edges", {
   count_lines <- function(p) {
-    s <- fo_svg(p)
+    s <- svg_text(p)
     lengths(regmatches(s, gregexpr('fill="none" stroke="#ff0000"', s)))
   }
   expect_identical(
@@ -155,7 +153,7 @@ test_that("a mapped fill and a mapped color stroke and fill separately", {
 
 test_that("legend keys show the constant outline / fill of a filled mark", {
   legend_paths <- function(p) {
-    s <- fo_svg(p)
+    s <- svg_text(p)
     leg <- sub('.*data-vellum-panel="legend', "", s)
     regmatches(leg, gregexpr("<path[^>]*/>", leg))[[1]]
   }
@@ -791,8 +789,7 @@ test_that("the literal string, scale_shape_identity() and plain levels don't war
 star <- "M12 2l3 7h7l-5.5 4.5 2 7-6.5-4.5-6.5 4.5 2-7L2 9h7z"
 heart <- "M12 21s-7-4.35-9.5-8.5C1 9 2.5 5 6 5c2 0 3.5 1.5 4 2.5C10.5 6.5 12 5 14 5c3.5 0 5 4 3.5 7.5C19 16.65 12 21 12 21z"
 
-svg_of <- function(p) vellum::scene_svg(vellum::as_vellum_scene(p))
-n_paths <- function(p) lengths(gregexpr("<path", svg_of(p)))
+n_paths <- function(p) lengths(gregexpr("<path", scene_svg_of(p)))
 
 test_that(".shape_svg_d distinguishes built-in markers from SVG icons", {
   expect_true(all(is.na(vellumplot:::.shape_svg_d(c(
@@ -815,7 +812,7 @@ test_that("a literal-`d` constant shape trains no scale or legend", {
   # a literal string is a constant param (a bare symbol like `shape = star`
   # would be a mapping, exactly as `color = somevar` is)
   d <- data.frame(x = 1:3, y = 1:3)
-  svg <- svg_of(
+  svg <- scene_svg_of(
     vplot(d) |> mark_point(x = x, y = y, shape = "M0 0 L10 0 L5 10 Z")
   )
   expect_no_match(svg, "legend")

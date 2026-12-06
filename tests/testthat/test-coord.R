@@ -1,14 +1,10 @@
 # coord_cartesian(): view-window zoom (clip, not drop).
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 test_that("coord_cartesian(xlim=) zooms the trained x domain", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     coord_cartesian(xlim = c(2, 4))
-  x <- train(p)$x
+  x <- train_scales(p)$x
   # 5% expansion around c(2, 4)
   expect_equal(x$domain, scales::expand_range(c(2, 4), mul = 0.05))
   expect_true(all(x$breaks >= 2 & x$breaks <= 4))
@@ -21,9 +17,7 @@ test_that("zoom clips but does not drop data, and renders", {
   # all rows still resolve (no filtering)
   res <- vellumplot:::.resolve_layers(p)
   expect_identical(res[[1]]$n, nrow(mtcars))
-  f <- local_tempfile(fileext = ".png")
-  render_plot(p, f)
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(p)
 })
 
 test_that("coord limits take precedence over scale limits", {
@@ -31,25 +25,28 @@ test_that("coord limits take precedence over scale limits", {
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(limits = c(0, 6)) |>
     coord_cartesian(xlim = c(2, 4))
-  expect_equal(train(p)$x$domain, scales::expand_range(c(2, 4), mul = 0.05))
+  expect_equal(
+    train_scales(p)$x$domain,
+    scales::expand_range(c(2, 4), mul = 0.05)
+  )
 })
 
 test_that("coord_cartesian without limits is a no-op vs default", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   same <- base |> coord_cartesian()
-  expect_equal(train(base)$x$domain, train(same)$x$domain)
+  expect_equal(train_scales(base)$x$domain, train_scales(same)$x$domain)
 })
 
-test_that("coord zoom works under faceting", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
+test_that("faceted plots render under a zoom, coord_flip() and coord_polar()", {
+  pts <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  expect_renders(pts |> coord_cartesian(xlim = c(2, 4)))
+  expect_renders(pts |> coord_flip())
+  expect_renders(
     vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
-      facet_wrap(~cyl) |>
-      coord_cartesian(xlim = c(2, 4)),
-    f
+      mark_bar(x = factor(cyl)) |>
+      facet_wrap(~am) |>
+      coord_polar(theta = "x")
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # coord_fixed()/coord_equal() + theme(aspect.ratio=): aspect lock via vellum's
@@ -130,17 +127,11 @@ test_that("coord_fixed renders (incl. a custom ratio and faceting)", {
       facet_wrap(~cyl) |>
       coord_fixed()
   )) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(p, f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
 # coord_flip(): swap the x and y axes at render time.
-
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
 
 # Near-black ink count in a fractional region of a rendered image.
 ink_in <- function(img, rows, cols) {
@@ -155,8 +146,8 @@ ink_in <- function(img, rows, cols) {
 test_that("coord_flip leaves the trained scales unchanged", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   pf <- p |> coord_flip()
-  expect_equal(train(p)$x$domain, train(pf)$x$domain)
-  expect_equal(train(p)$y$domain, train(pf)$y$domain)
+  expect_equal(train_scales(p)$x$domain, train_scales(pf)$x$domain)
+  expect_equal(train_scales(p)$y$domain, train_scales(pf)$y$domain)
 })
 
 test_that("flipped bars extend horizontally, not vertically", {
@@ -198,22 +189,8 @@ test_that("flipped point/line/smooth/rule render", {
     },
     function(x) x |> mark_point(x = wt, y = mpg) |> mark_rule(xintercept = 3)
   )) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(build(vplot(mtcars)) |> coord_flip(), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(build(vplot(mtcars)) |> coord_flip())
   }
-})
-
-test_that("faceted flip with shared scales renders", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
-      facet_wrap(~cyl) |>
-      coord_flip(),
-    f
-  )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # coord_polar(): bars -> wedges (pie / rose), a square aspect-locked panel with
@@ -312,18 +289,6 @@ test_that("polar gridlines draw circles (ink off the cardinal axes)", {
     cols = c(0.2, 0.4),
     thresh = 0.97
   ))
-})
-
-test_that("faceted coord_polar renders to a file", {
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(mtcars) |>
-      mark_bar(x = factor(cyl)) |>
-      facet_wrap(~am) |>
-      coord_polar(theta = "x"),
-    f
-  )
-  expect_gt(file.info(f)$size, 0)
 })
 
 test_that("a polar line is densified into a smooth arc (curve, not chord)", {
@@ -724,13 +689,11 @@ test_that("coord scalars reject non-scalar / non-finite values", {
   expect_no_error(coord_radial(vplot(d), start = pi / 2, end = pi))
 })
 
-panels <- function(p) vellumplot:::.build_panels(p)
-
 test_that("descending coord limits reverse the axis domain", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     coord_cartesian(xlim = c(4, 2))
-  dom <- panels(p)$scales$x$domain
+  dom <- build_panels(p)$scales$x$domain
   expect_gt(dom[1], dom[2])
 })
 

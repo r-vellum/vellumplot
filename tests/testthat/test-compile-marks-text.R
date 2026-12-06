@@ -35,9 +35,7 @@ test_that("mark_text / mark_label render (incl. flipped)", {
     function(p) mark_text(p, x = wt, y = mpg, label = nm),
     function(p) mark_label(p, x = wt, y = mpg, label = nm)
   )) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(b(vplot(d)), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(b(vplot(d)))
     f2 <- local_tempfile(fileext = ".png")
     render_plot(b(vplot(d)) |> coord_flip(), f2)
     expect_gt(file.info(f2)$size, 0)
@@ -513,9 +511,6 @@ test_that("shadow() offset is now an absolute mm distance (device-exact)", {
 # Direct series labels (mark_series_label): one label per colour series at its
 # line end, in place of a legend.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
-panels <- function(p) vellumplot:::.build_panels(p)
-
 d <- data.frame(
   t = rep(1:10, 3),
   v = c(1:10, (1:10) * 1.5, 10:1),
@@ -524,8 +519,8 @@ d <- data.frame(
 base <- vplot(d) |> mark_line(x = t, y = v, color = s)
 
 test_that("mark_series_label renders and labels each series at its line end", {
-  expect_no_error(svg(base |> mark_series_label(x = t, y = v, color = s)))
-  L <- panels(base |> mark_series_label(x = t, y = v, color = s))$panels[[
+  expect_no_error(svg_text(base |> mark_series_label(x = t, y = v, color = s)))
+  L <- build_panels(base |> mark_series_label(x = t, y = v, color = s))$panels[[
     1
   ]]$resolved[[2]]
   expect_equal(L$n, 3L) # one label per series
@@ -537,7 +532,7 @@ test_that("mark_series_label renders and labels each series at its line end", {
 })
 
 test_that("the label inherits its series colour", {
-  L <- panels(base |> mark_series_label(x = t, y = v, color = s))$panels[[
+  L <- build_panels(base |> mark_series_label(x = t, y = v, color = s))$panels[[
     1
   ]]$resolved[[2]]
   # the stat realigns `group` so the colour scale keeps mapping the series
@@ -546,7 +541,7 @@ test_that("the label inherits its series colour", {
 
 test_that("a single (ungrouped) series still labels its end", {
   one <- vplot(d[d$s == "alpha", ]) |> mark_line(x = t, y = v)
-  expect_no_error(svg(one |> mark_series_label(x = t, y = v)))
+  expect_no_error(svg_text(one |> mark_series_label(x = t, y = v)))
 })
 
 test_that("mark_series_label round-trips through a spec", {

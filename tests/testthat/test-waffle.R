@@ -1,12 +1,10 @@
 # vwaffle(): a self-contained waffle chart.
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
-
 test_that("vwaffle renders from values and from row counts", {
   df <- data.frame(part = c("a", "b", "c"), n = c(50, 30, 20))
-  expect_no_error(svg(vwaffle(df, category = part, value = n)))
+  expect_no_error(svg_text(vwaffle(df, category = part, value = n)))
   raw <- data.frame(g = rep(c("x", "y"), c(30, 70)))
-  expect_no_error(svg(vwaffle(raw, category = g)))
+  expect_no_error(svg_text(vwaffle(raw, category = g)))
 })
 
 test_that("vwaffle allocates cells by share, summing to n_cells", {

@@ -2,48 +2,10 @@
 # side legends clear of the title bands, equal independent cells, long y
 # titles, collapsed aspect-locked panels and polar angle labels.
 
-lb_warnings <- function(expr) {
-  msg <- character()
-  val <- withCallingHandlers(
-    expr,
-    warning = function(w) {
-      msg <<- c(msg, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    }
-  )
-  list(value = val, warnings = msg)
-}
-
-lb_scene <- function(x) {
-  r <- lb_warnings(suppressMessages(vellum::as_vellum_scene(x)))
-  attr(r$value, "lb_warnings") <- r$warnings
-  r$value
-}
-
-# The drawn text of a scene with its page box (px): vellum's resolved nodes.
-lb_text <- function(s) {
-  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
-  tx <- nodes[nodes$kind == "text", , drop = FALSE]
-  tx[!is.na(tx$label) & nzchar(tx$label), , drop = FALSE]
-}
-
-lb_panels <- function(s) vellum::scene_model(s)$panels
-
-lb_plan <- function(p, page = NULL) {
-  ctx <- .compile_ctx()
-  old <- .ctx_bind(ctx)
-  on.exit(.ctx_bind(old))
-  .plan_solve(.plan_build(p, ctx = ctx), page = page)
-}
-
 lb_words <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
 lb_bars <- function(width = 6, height = 4) {
   d <- data.frame(k = factor(lb_words, levels = lb_words), v = 1:8)
   vplot(d, width = width, height = height) |> mark_bar(x = k, y = v)
-}
-lb_cars <- function() {
-  vplot(transform(mtcars, cyl_f = factor(cyl))) |>
-    mark_point(x = wt, y = mpg, color = cyl_f)
 }
 
 test_that("a rotated box's reach above and below its anchor", {
@@ -69,11 +31,11 @@ test_that("long rotated x labels hang from the ticks, clear of the x title", {
     element_text(angle = 45, hjust = 1),
     element_text(angle = 90, hjust = 1, vjust = 0.5)
   )) {
-    s <- lb_scene(lb_bars() |> theme(axis.text.x = el) |> labs(x = "Xname"))
-    tx <- lb_text(s)
+    s <- layout_scene(lb_bars() |> theme(axis.text.x = el) |> labs(x = "Xname"))
+    tx <- drawn_text(s)
     lab <- tx[grepl("ultra", tx$label), ]
     title <- tx[tx$label == "Xname", ]
-    pan <- lb_panels(s)
+    pan <- scene_panels(s)
     bottom <- pan$py1[pan$name == "panel-1-1"]
     # the labels start just below the panel, where unrotated ones do (they
     # sat a fifth of the tall row lower before), and end above the title
@@ -83,9 +45,9 @@ test_that("long rotated x labels hang from the ticks, clear of the x title", {
     expect_gte(min(lab$x0), -0.5)
   }
   # unrotated labels are unchanged by the rotated placement
-  s0 <- lb_scene(lb_bars() |> labs(x = "Xname"))
-  tx <- lb_text(s0)
-  pan <- lb_panels(s0)
+  s0 <- layout_scene(lb_bars() |> labs(x = "Xname"))
+  tx <- drawn_text(s0)
+  pan <- scene_panels(s0)
   expect_lt(
     min(tx$y0[grepl("ultra", tx$label)]) - pan$py1[pan$name == "panel-1-1"],
     8
@@ -101,9 +63,9 @@ test_that("rotated secondary x labels sit on the panel", {
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(labels = lab, sec.axis = dup_axis(labels = lab)) |>
     theme(axis.text.x = element_text(angle = 90))
-  s <- lb_scene(q)
-  tx <- lb_text(s)
-  pan <- lb_panels(s)
+  s <- layout_scene(q)
+  tx <- drawn_text(s)
+  pan <- scene_panels(s)
   top <- pan$py0[pan$name == "panel-1-1"]
   above <- tx[grepl("long tick", tx$label) & tx$y1 <= top + 0.5, ]
   expect_gt(nrow(above), 0L)
@@ -133,13 +95,13 @@ test_that("composition figure bands and cell titles wrap to their width", {
     concat(pt, pq, design = list(area(1, 1), area(1, 2)), width = 3, height = 3)
   )) {
     widths <- list()
-    lb_scene(compose_annotation(comp, title = lt, caption = "a caption"))
+    layout_scene(compose_annotation(comp, title = lt, caption = "a caption"))
     bw <- widths[[which(vapply(widths, `[[`, "", "text") == lt)]][[2]]
     expect_equal(bw, inner, tolerance = 1e-6)
   }
   # a cell's own title wraps to its column, narrower than the figure
   widths <- list()
-  lb_scene(hconcat(pt |> labs(title = lt), pq, width = 4.5, height = 3))
+  layout_scene(hconcat(pt |> labs(title = lt), pq, width = 4.5, height = 3))
   bw <- widths[[which(vapply(widths, `[[`, "", "text") == lt)]][[2]]
   expect_true(is.finite(bw))
   expect_lt(bw, inner * 4.5 / 3 / 2 + 10)
@@ -150,63 +112,63 @@ test_that("leaving out a long y title keeps the secondary axis's title", {
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "SECNAME")) |>
     labs(y = "Fuel economy in miles per US gallon")
-  s <- lb_scene(p)
-  expect_match(attr(s, "lb_warnings"), "left out the y-axis title\\.")
-  tx <- lb_text(s)$label
+  s <- layout_scene(p)
+  expect_match(attr(s, "warnings"), "left out the y-axis title\\.")
+  tx <- drawn_text(s)$label
   expect_true("SECNAME" %in% tx)
   expect_false(any(grepl("Fuel economy", tx)))
   # in an aligned composition only that cell's title goes, and the warning
   # names one title
   q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  s <- lb_scene(concat(p, q, ncol = 2, width = 6, height = 1.8))
-  expect_match(attr(s, "lb_warnings"), "left out the cell y-axis title\\.")
-  tx <- lb_text(s)$label
+  s <- layout_scene(concat(p, q, ncol = 2, width = 6, height = 1.8))
+  expect_match(attr(s, "warnings"), "left out the cell y-axis title\\.")
+  tx <- drawn_text(s)$label
   expect_true(all(c("SECNAME", "mpg") %in% tx))
   expect_false(any(grepl("Fuel economy", tx)))
 })
 
 test_that("a y title longer than the panels wraps or is left out", {
   # two lines fit: it wraps to the panel height
-  p <- lb_cars() |> labs(y = "miles per gallon of fuel")
+  p <- cars_by_cyl() |> labs(y = "miles per gallon of fuel")
   p@width <- 4
   p@height <- 2.2
-  r <- lb_warnings(lb_plan(p))
+  r <- layout_warnings(solved_plan(p))
   expect_true(is.finite(r$value$lay$ytitle_wrap_mm))
   expect_length(r$warnings, 0L)
-  s <- lb_scene(p)
-  tx <- lb_text(s)
+  s <- layout_scene(p)
+  tx <- drawn_text(s)
   yt <- tx[grepl("gallon", tx$label), ]
-  pan <- lb_panels(s)
+  pan <- scene_panels(s)
   pn <- pan[pan$name == "panel-1-1", ]
   expect_gte(min(yt$y0), pn$py0 - 0.5)
   expect_lte(max(yt$y1), pn$py1 + 0.5)
   # far too long: left out, and said so
-  q <- lb_cars() |>
+  q <- cars_by_cyl() |>
     labs(y = "a very long y axis title that is longer than the panel")
   q@width <- 4
   q@height <- 1.6
-  w <- lb_warnings(lb_plan(q))$warnings
+  w <- layout_warnings(solved_plan(q))$warnings
   expect_match(w, "left out the y-axis title", all = FALSE)
   expect_match(w, "Not enough height", all = FALSE)
   # in an aligned composition only the cell whose title is too long loses it
   comp <- vconcat(
-    lb_cars() |> labs(title = "TA"),
+    cars_by_cyl() |> labs(title = "TA"),
     vplot(mtcars) |>
       mark_point(x = hp, y = qsec) |>
       labs(title = "TB", y = "a much longer y title"),
     width = 6,
     height = 3
   )
-  s <- lb_scene(comp)
-  tx <- lb_text(s)
+  s <- layout_scene(comp)
+  tx <- drawn_text(s)
   expect_true("mpg" %in% tx$label)
   expect_false("a much longer y title" %in% tx$label)
-  expect_match(attr(s, "lb_warnings"), "y-axis title", all = FALSE)
+  expect_match(attr(s, "warnings"), "y-axis title", all = FALSE)
   # a title that fits is left alone
-  ok <- lb_cars()
+  ok <- cars_by_cyl()
   ok@width <- 5
   ok@height <- 4
-  expect_true(is.na(lb_plan(ok)$lay$ytitle_wrap_mm))
+  expect_true(is.na(solved_plan(ok)$lay$ytitle_wrap_mm))
 })
 
 test_that("an aspect-locked panel that would collapse frees rows or warns", {
@@ -227,17 +189,17 @@ test_that("an aspect-locked panel that would collapse frees rows or warns", {
   expect_equal(locked[["h"]], 10 / 6)
   expect_true(.panel_short(locked[["h"]]))
   expect_false(.panel_short(locked[["w"]]))
-  p <- lb_cars() |> coord_fixed() |> labs(title = "T")
+  p <- cars_by_cyl() |> coord_fixed() |> labs(title = "T")
   p@width <- 5
   p@height <- 1.4
-  w <- lb_warnings(lb_plan(p))$warnings
+  w <- layout_warnings(solved_plan(p))$warnings
   expect_match(w, "Not enough height", all = FALSE)
   expect_match(w, "almost no room", all = FALSE)
   # a roomy coord_fixed plot drops nothing
-  q <- lb_cars() |> coord_fixed()
+  q <- cars_by_cyl() |> coord_fixed()
   q@width <- 5
   q@height <- 5
-  expect_length(lb_warnings(lb_plan(q))$warnings, 0L)
+  expect_length(layout_warnings(solved_plan(q))$warnings, 0L)
 })
 
 test_that("polar angle labels get room on a small panel, or go", {
@@ -264,8 +226,8 @@ test_that("polar angle labels get room on a small panel, or go", {
       width = 40,
       height = 40
     )
-  s <- lb_scene(host)
-  tx <- lb_text(s)
+  s <- layout_scene(host)
+  tx <- drawn_text(s)
   t100 <- tx[tx$label == "100", ]
   expect_gt(nrow(t100), 0L)
   expect_true(all(t100$x1 <= t100$clip_x1 + 0.5))
@@ -274,7 +236,7 @@ test_that("polar angle labels get room on a small panel, or go", {
     mark_point(x = wt, y = mpg) |>
     coord_polar() |>
     labs(title = "Qtitle")
-  w <- attr(lb_scene(tiny), "lb_warnings")
+  w <- attr(layout_scene(tiny), "warnings")
   expect_match(w, "left out the angle (and radius )?labels", all = FALSE)
 })
 
@@ -284,48 +246,6 @@ test_that("polar angle labels get room on a small panel, or go", {
 # axes, tick thinning at every width, secondary labels given back alone,
 # nested cells in band drops, the overrun warning's grouping and header,
 # aspect-locked drops, and polar labels.
-
-lf_warnings <- function(expr) {
-  msg <- character()
-  val <- withCallingHandlers(
-    expr,
-    warning = function(w) {
-      msg <<- c(msg, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    }
-  )
-  list(value = val, warnings = msg)
-}
-
-lf_scene <- function(x) {
-  r <- lf_warnings(suppressMessages(vellum::as_vellum_scene(x)))
-  attr(r$value, "lf_warnings") <- r$warnings
-  r$value
-}
-
-lf_ws <- function(s) attr(s, "lf_warnings")
-
-# The drawn text of a scene with its page box (px): vellum's resolved nodes.
-lf_text <- function(s) {
-  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
-  tx <- nodes[nodes$kind == "text", , drop = FALSE]
-  tx[!is.na(tx$label) & nzchar(tx$label), , drop = FALSE]
-}
-
-lf_panels <- function(s) vellum::scene_model(s)$panels
-
-lf_plan <- function(p, page = NULL) {
-  ctx <- .compile_ctx()
-  old <- .ctx_bind(ctx)
-  on.exit(.ctx_bind(old))
-  .plan_solve(.plan_build(p, ctx = ctx), page = page)
-}
-
-# text drawn past the page (px; 96 px to the inch)
-lf_off_page <- function(s, w, h) {
-  tx <- lf_text(s)
-  tx$label[tx$x0 < -1 | tx$y0 < -1 | tx$x1 > w * 96 + 1 | tx$y1 > h * 96 + 1]
-}
 
 # --- text wrapping ------------------------------------------------------------
 
@@ -337,10 +257,10 @@ test_that("md() titles, spaceless CJK and over-long words wrap", {
     "Pneumonoultramicroscopicsilicovolcanoconiosisxxxxxxxxxx and more"
   )
   for (t in titles) {
-    pl <- lf_plan(p |> labs(title = t))
-    s <- lf_scene(p |> labs(title = t))
-    expect_length(lf_off_page(s, 3, 3), 0L)
-    tx <- lf_text(s)
+    pl <- solved_plan(p |> labs(title = t))
+    s <- layout_scene(p |> labs(title = t))
+    expect_length(off_page(s, 3, 3), 0L)
+    tx <- drawn_text(s)
     title <- tx[tx$y0 < 60 & !tx$label %in% c("wt", "mpg"), ]
     expect_lte(max(title$x1), 3 * 96 + 0.5)
     # more than one line tall
@@ -379,10 +299,10 @@ test_that("a long secondary y title wraps or is left out like the primary", {
     scale_y_continuous(
       sec.axis = dup_axis(name = "A long secondary y title here")
     )
-  s <- lf_scene(p)
-  expect_length(lf_ws(s), 0L)
-  expect_length(lf_off_page(s, 4, 2.4), 0L)
-  pl <- lf_plan(p)
+  s <- layout_scene(p)
+  expect_length(scene_warnings(s), 0L)
+  expect_length(off_page(s, 4, 2.4), 0L)
+  pl <- solved_plan(p)
   expect_true(is.finite(pl$lay$y2title_wrap_mm))
   # one too long for the panels' height even wrapped is left out, alone
   q <- vplot(mtcars, width = 4, height = 2) |>
@@ -392,13 +312,13 @@ test_that("a long secondary y title wraps or is left out like the primary", {
         name = "A long secondary y title that should wrap on to more lines than three"
       )
     )
-  s <- lf_scene(q)
-  expect_match(lf_ws(s), "left out the secondary y-axis title")
-  expect_match(lf_ws(s), "Not enough height")
-  expect_length(lf_off_page(s, 4, 2), 0L)
+  s <- layout_scene(q)
+  expect_match(scene_warnings(s), "left out the secondary y-axis title")
+  expect_match(scene_warnings(s), "Not enough height")
+  expect_length(off_page(s, 4, 2), 0L)
   # its tick labels stay
   expect_true(all(
-    c("20", "30") %in% lf_text(s)$label[duplicated(lf_text(s)$label)]
+    c("20", "30") %in% drawn_text(s)$label[duplicated(drawn_text(s)$label)]
   ))
 })
 
@@ -417,11 +337,11 @@ test_that("an x title wider than a narrow inset wraps or goes", {
     right = 0.85,
     top = 0.95
   )
-  s <- lf_scene(p)
-  expect_length(lf_ws(s), 0L)
-  pn <- lf_panels(s)
+  s <- layout_scene(p)
+  expect_length(scene_warnings(s), 0L)
+  pn <- scene_panels(s)
   box <- pn[grepl("inset-1-plot-background", pn$name), ]
-  tx <- lf_text(s)
+  tx <- drawn_text(s)
   t <- tx[grepl("^Gross horse", tx$label), ]
   expect_identical(nrow(t), 1L)
   expect_match(t$label, "\n")
@@ -437,9 +357,9 @@ test_that("an x title wider than a narrow inset wraps or goes", {
     right = 0.85,
     top = 0.95
   )
-  s <- lf_scene(p)
-  expect_match(lf_ws(s), "inset x-axis title", fixed = TRUE)
-  expect_false(any(grepl("flywheel", lf_text(s)$label)))
+  s <- layout_scene(p)
+  expect_match(scene_warnings(s), "inset x-axis title", fixed = TRUE)
+  expect_false(any(grepl("flywheel", drawn_text(s)$label)))
   # on a small lone plot, a long title wraps on as many lines as it takes,
   # and a word wider than the room breaks, rather than go
   long <- paste(
@@ -451,13 +371,13 @@ test_that("an x title wider than a narrow inset wraps or goes", {
     p <- vplot(mtcars, width = 3, height = 3) |>
       mark_point(x = wt, y = mpg) |>
       labs(x = t)
-    s <- lf_scene(p)
-    expect_length(lf_ws(s), 0L)
-    tx <- lf_text(s)
+    s <- layout_scene(p)
+    expect_length(scene_warnings(s), 0L)
+    tx <- drawn_text(s)
     t <- tx[grepl("^(Gross|Super)", tx$label), ]
     expect_identical(nrow(t), 1L)
     expect_match(t$label, "\n")
-    expect_length(lf_off_page(s, 3, 3), 0L)
+    expect_length(off_page(s, 3, 3), 0L)
   }
 })
 
@@ -480,8 +400,8 @@ test_that("rotated y tick labels hang from the ticks", {
       mark_point(x = v, y = k) |>
       scale_x_continuous(limits = c(-2, 6)) |>
       theme(axis.text.y = element_text(angle = 45, hjust = hj))
-    s <- lf_scene(p)
-    pn <- lf_panels(s)
+    s <- layout_scene(p)
+    pn <- scene_panels(s)
     pn <- pn[pn$name == "panel-1-1", ]
     # rendered: no label's ink reaches into the panel (before, a label
     # anchored at its start ran into it)
@@ -498,11 +418,11 @@ test_that("a facet_wrap row's secondary y axis sits beside its last panel", {
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = dup_axis()) |>
     facet_wrap(~cyl)
-  s <- lf_scene(p)
-  pn <- lf_panels(s)
+  s <- layout_scene(p)
+  pn <- scene_panels(s)
   p21 <- pn[pn$name == "panel-2-1", ]
   p12 <- pn[pn$name == "panel-1-2", ]
-  tx <- lf_text(s)
+  tx <- drawn_text(s)
   row2 <- tx[tx$label == "20" & tx$y0 > p21$py0 & tx$y1 < p21$py1, ]
   # the primary axis left of the panel, the secondary right of it
   expect_identical(nrow(row2), 2L)
@@ -535,8 +455,8 @@ test_that("an aligned cell's moved facet_wrap axis takes the merged row's height
     facet_wrap(~cyl, ncol = 2)
   comp <- hconcat(a, a, width = 7, height = 5)
   expect_true(.comp_alignable(comp))
-  s <- lf_scene(comp)
-  expect_true("cell-1-panel-2-1" %in% lf_panels(s)$name)
+  s <- layout_scene(comp)
+  expect_true("cell-1-panel-2-1" %in% scene_panels(s)$name)
 })
 
 test_that("tick labels that collide thin at every width", {
@@ -557,9 +477,9 @@ test_that("tick labels that collide thin at every width", {
   p <- vplot(mtcars, width = 3, height = 2.4) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(cyl ~ am)
-  s <- lf_scene(p)
-  tx <- lf_text(s)
-  pn <- lf_panels(s)
+  s <- layout_scene(p)
+  tx <- drawn_text(s)
+  pn <- scene_panels(s)
   p11 <- pn[pn$name == "panel-1-1", ]
   ylab <- tx[
     tx$x1 <= p11$px0 + 1 &
@@ -581,13 +501,13 @@ test_that("a secondary axis whose labels thin away keeps its title", {
       labels = lab,
       sec.axis = sec_axis(~ . * 2, name = "twice", labels = lab)
     )
-  s <- lf_scene(p)
-  expect_match(lf_ws(s), "secondary x tick labels", fixed = TRUE)
-  expect_false(grepl("secondary x axis", lf_ws(s), fixed = TRUE))
-  tx <- lf_text(s)
+  s <- layout_scene(p)
+  expect_match(scene_warnings(s), "secondary x tick labels", fixed = TRUE)
+  expect_false(grepl("secondary x axis", scene_warnings(s), fixed = TRUE))
+  tx <- drawn_text(s)
   expect_true("twice" %in% tx$label)
   expect_false(any(grepl("label_without_spaces_", tx$label)))
-  pl <- suppressWarnings(lf_plan(p))
+  pl <- suppressWarnings(solved_plan(p))
   expect_true("x_sec_labels" %in% pl$dropped)
   expect_true(isTRUE(pl$hshared$sec$labels_gone))
 })
@@ -604,7 +524,7 @@ test_that("a small polar inset warns and leaves out its labels", {
     right = 0.9,
     top = 0.9
   )
-  w <- lf_ws(lf_scene(p))
+  w <- scene_warnings(layout_scene(p))
   expect_match(w, "inset angle and radius labels", all = FALSE)
   # one whose box leaves the panel no room at all warns too: it was an
   # empty box without a word
@@ -616,7 +536,7 @@ test_that("a small polar inset warns and leaves out its labels", {
     right = 0.9,
     top = 0.9
   )
-  w <- lf_ws(lf_scene(p))
+  w <- scene_warnings(layout_scene(p))
   expect_match(w, "inset angle and radius labels", all = FALSE)
   expect_match(w, "almost no room", all = FALSE)
 })
@@ -625,8 +545,8 @@ test_that("polar radius labels thin on a small panel", {
   p <- vplot(mtcars, width = 1.4, height = 1.4) |>
     mark_point(x = wt, y = mpg) |>
     coord_polar()
-  s <- lf_scene(p)
-  tx <- lf_text(s)
+  s <- layout_scene(p)
+  tx <- drawn_text(s)
   r <- tx[tx$label %in% c("10", "15", "20", "25", "30", "35"), ]
   expect_gt(nrow(r), 0L)
   r <- r[order(r$y0), ]
@@ -636,7 +556,7 @@ test_that("polar radius labels thin on a small panel", {
   q <- p
   q@width <- 5
   q@height <- 5
-  tx <- lf_text(lf_scene(q))
+  tx <- drawn_text(layout_scene(q))
   expect_true(all(c("15", "20", "25", "30") %in% tx$label))
 })
 
@@ -662,7 +582,7 @@ test_that("polar angle labels pull in only when they would leave the plot", {
   p <- vplot(mtcars, width = 6, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     coord_polar()
-  pl <- lf_plan(p)
+  pl <- solved_plan(p)
   room <- .lay_panel_room(pl$lay, c(6, 3), pl$rt)
   expect_gt(room[["l"]], 10)
   ctx <- .polar_ctx(
@@ -682,40 +602,6 @@ test_that("polar angle labels pull in only when they would leave the plot", {
 # or go, an independent composition's figure legend, and side legends
 # justified up or down.
 
-l3_scene <- function(x) {
-  msg <- character()
-  s <- withCallingHandlers(
-    suppressMessages(vellum::as_vellum_scene(x)),
-    warning = function(w) {
-      msg <<- c(msg, conditionMessage(w))
-      invokeRestart("muffleWarning")
-    }
-  )
-  attr(s, "l3_warnings") <- msg
-  s
-}
-
-l3_ws <- function(s) attr(s, "l3_warnings")
-
-l3_text <- function(s) {
-  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
-  tx <- nodes[nodes$kind == "text", , drop = FALSE]
-  tx[!is.na(tx$label) & nzchar(tx$label), , drop = FALSE]
-}
-
-l3_panel <- function(s, name) {
-  pn <- vellum::scene_model(s)$panels
-  pn[pn$name == name, , drop = FALSE]
-}
-
-# text drawn past the page (px; 96 px to the inch)
-l3_off_page <- function(s, w, h) {
-  tx <- l3_text(s)
-  tx$label[tx$x0 < -1 | tx$y0 < -1 | tx$x1 > w * 96 + 1 | tx$y1 > h * 96 + 1]
-}
-
-l3_mm <- function(px) px / 96 * 25.4
-
 # --- x titles -----------------------------------------------------------------
 
 test_that("a wrapped x title taller than the panels goes, with a warning", {
@@ -732,20 +618,20 @@ test_that("a wrapped x title taller than the panels goes, with a warning", {
   p <- vplot(mtcars, width = 3, height = 3) |>
     mark_point(x = wt, y = mpg) |>
     labs(x = long)
-  s <- l3_scene(p)
-  expect_match(l3_ws(s), "left out the x-axis title", fixed = TRUE)
-  expect_false(any(grepl("^Gross", l3_text(s)$label)))
+  s <- layout_scene(p)
+  expect_match(scene_warnings(s), "left out the x-axis title", fixed = TRUE)
+  expect_false(any(grepl("^Gross", drawn_text(s)$label)))
   # the panel keeps its height (it shrank to a fifth of it before)
-  pn <- l3_panel(s, "panel-1-1")
-  expect_gt(l3_mm(pn$py1 - pn$py0), 40)
+  pn <- scene_panel(s, "panel-1-1")
+  expect_gt(px_mm(pn$py1 - pn$py0), 40)
   # a title a few lines long still wraps under the panel
   short <- paste(
     "Gross horsepower of the engine measured at the flywheel under",
     "standard test conditions in the lab, in units of hp"
   )
-  s <- l3_scene(labs(p, x = short))
-  expect_length(l3_ws(s), 0L)
-  t <- l3_text(s)
+  s <- layout_scene(labs(p, x = short))
+  expect_length(scene_warnings(s), 0L)
+  t <- drawn_text(s)
   expect_match(t$label[grepl("^Gross", t$label)], "\n")
 })
 
@@ -756,15 +642,15 @@ test_that("an aligned composition cell wraps its x title", {
   )
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   p <- hconcat(labs(base, x = para), base, base, width = 8, height = 4)
-  s <- l3_scene(p)
-  expect_length(l3_ws(s), 0L)
-  expect_length(l3_off_page(s, 8, 4), 0L)
-  t <- l3_text(s)
+  s <- layout_scene(p)
+  expect_length(scene_warnings(s), 0L)
+  expect_length(off_page(s, 8, 4), 0L)
+  t <- drawn_text(s)
   t <- t[grepl("^Gross", t$label), ]
   expect_identical(nrow(t), 1L)
   expect_match(t$label, "\n")
   # under its own cell's panel, not its neighbour's
-  pn <- l3_panel(s, "cell-1-panel-1-1")
+  pn <- scene_panel(s, "cell-1-panel-1-1")
   expect_lte(t$x1, pn$px1 + 1)
   # on a page too short for it, it goes from that cell alone
   p <- hconcat(
@@ -773,10 +659,10 @@ test_that("an aligned composition cell wraps its x title", {
     width = 5,
     height = 2.5
   )
-  s <- l3_scene(p)
-  expect_match(l3_ws(s), "cell x-axis title", fixed = TRUE)
-  expect_true("Weight" %in% l3_text(s)$label)
-  expect_false(any(grepl("^Gross", l3_text(s)$label)))
+  s <- layout_scene(p)
+  expect_match(scene_warnings(s), "cell x-axis title", fixed = TRUE)
+  expect_true("Weight" %in% drawn_text(s)$label)
+  expect_false(any(grepl("^Gross", drawn_text(s)$label)))
 })
 
 # --- secondary axes -----------------------------------------------------------
@@ -791,10 +677,10 @@ test_that("an aligned composition cell wraps its secondary y title", {
     scale_y_continuous(sec.axis = dup_axis(name = para))
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   # (tall enough for two or three lines with any font)
-  s <- l3_scene(hconcat(b2, base, width = 8, height = 4.5))
-  expect_length(l3_ws(s), 0L)
-  expect_length(l3_off_page(s, 8, 4.5), 0L)
-  t <- l3_text(s)
+  s <- layout_scene(hconcat(b2, base, width = 8, height = 4.5))
+  expect_length(scene_warnings(s), 0L)
+  expect_length(off_page(s, 8, 4.5), 0L)
+  t <- drawn_text(s)
   t <- t[grepl("^Miles", t$label), ]
   expect_identical(nrow(t), 1L)
   expect_match(t$label, "\n")
@@ -806,7 +692,7 @@ test_that("secondary axes draw tick marks like the primary ones", {
   # signed length into the panel (px)
   ticks <- function(p) {
     s <- vellum::as_vellum_scene(p)
-    pn <- l3_panel(s, "panel-1-1")
+    pn <- scene_panel(s, "panel-1-1")
     svg <- vellum::scene_svg(s)
     pan <- regmatches(
       svg,
@@ -867,16 +753,16 @@ test_that("an aligned cell wraps its y title after its x title", {
   )
   yt <- "Fuel economy in miles per gallon on the highway driving cycle of the agency"
   p <- hconcat(labs(base, x = xt, y = yt), base, base, width = 8, height = 3)
-  s <- l3_scene(p)
+  s <- layout_scene(p)
   # the y title fits the panels the wrapped x title leaves, or goes
-  expect_length(l3_off_page(s, 8, 3), 0L)
-  t <- l3_text(s)
+  expect_length(off_page(s, 8, 3), 0L)
+  t <- drawn_text(s)
   y <- t[grepl("^Fuel", t$label), ]
   if (nrow(y)) {
-    pn <- l3_panel(s, "cell-1-panel-1-1")
+    pn <- scene_panel(s, "cell-1-panel-1-1")
     expect_gte(y$y0, pn$py0 - 1)
     expect_lte(y$y1, pn$py1 + 1)
   } else {
-    expect_match(l3_ws(s), "cell y-axis title", fixed = TRUE)
+    expect_match(scene_warnings(s), "cell y-axis title", fixed = TRUE)
   }
 })

@@ -889,9 +889,8 @@ test_that("a collected legend honours the composition's legend.position", {
 # A collected legend merges only guides that draw the same -- the
 # same aesthetic, palette and key glyph, not just the same title and levels.
 
-gk_svg <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
 gk_n <- function(x, txt) {
-  svg <- gk_svg(x)
+  svg <- scene_svg_of(x)
   lengths(regmatches(svg, gregexpr(paste0(">", txt, "<"), svg, fixed = TRUE)))
 }
 gk_manual <- vplot(mtcars) |>
@@ -977,7 +976,7 @@ test_that("a cell-by-cell layout collects two different legends", {
     vplot(mtcars) |> mark_point(x = wt, y = hp, color = factor(gear)),
     guides = "collect"
   )
-  expect_no_error(gk_svg(comp))
+  expect_no_error(scene_svg_of(comp))
   expect_identical(gk_n(comp, "factor(gear)"), 1L)
 })
 

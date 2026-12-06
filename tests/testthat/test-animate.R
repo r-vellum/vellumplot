@@ -1307,10 +1307,6 @@ test_that("a wrapping animation still stops short of duplicating the start", {
   expect_lt(sched$frac[10], 1)
 })
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 test_that("transition_time drops NA-time rows from every keyframe", {
   d <- data.frame(x = c(1, 2, 3, 4), y = c(1, 2, 3, 4), t = c(1, 2, 3, NA))
   d2 <- d[is.finite(d$t), ]

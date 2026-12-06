@@ -363,12 +363,9 @@ test_that("lighten and mapped fill change the rendered fills", {
 
 test_that("all four hierarchy types render", {
   for (ty in c("sunburst", "icicle", "treemap", "circlepack")) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(
-      vhierarchy(h, id, parent, value, type = ty, show_values = TRUE),
-      f
+    expect_renders(
+      vhierarchy(h, id, parent, value, type = ty, show_values = TRUE)
     )
-    expect_gt(file.info(f)$size, 0)
   }
 })
 

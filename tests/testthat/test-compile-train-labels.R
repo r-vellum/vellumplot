@@ -2,25 +2,28 @@
 #, label functions on binned scales and plotmath labels
 #.
 
-build <- function(p) vellumplot:::.build_panels(p)
 pts <- vplot(mtcars) |>
   mark_point(x = wt, y = mpg, size = hp, alpha = qsec)
 
 test_that("scale_size(), scale_size_area() and scale_alpha() take labels", {
-  sz <- build(pts |> scale_size(labels = scales::label_dollar()))$scales$size
+  sz <- build_panels(
+    pts |> scale_size(labels = scales::label_dollar())
+  )$scales$size
   expect_identical(sz$legend_labels, scales::label_dollar()(sz$legend_breaks))
 
-  area <- build(
+  area <- build_panels(
     pts |> scale_size_area(breaks = c(100, 200, 300), labels = c("a", "b", "c"))
   )$scales$size
   expect_identical(area$legend_labels, c("a", "b", "c"))
 
-  al <- build(
+  al <- build_panels(
     pts |> scale_alpha(labels = scales::label_number(suffix = " s"))
   )$scales$alpha
   expect_true(all(endsWith(al$legend_labels, " s")))
 
-  rad <- build(pts |> scale_radius(labels = scales::label_comma()))$scales$size
+  rad <- build_panels(
+    pts |> scale_radius(labels = scales::label_comma())
+  )$scales$size
   expect_length(rad$legend_labels, length(rad$legend_breaks))
 })
 
@@ -28,7 +31,7 @@ test_that("scale_linewidth() takes labels", {
   p <- vplot(mtcars) |>
     mark_line(x = wt, y = mpg, linewidth = hp) |>
     scale_linewidth(labels = function(b) paste(b, "hp"))
-  lw <- build(p)$scales$linewidth
+  lw <- build_panels(p)$scales$linewidth
   expect_identical(lw$legend_labels, paste(lw$legend_breaks, "hp"))
 })
 
@@ -36,19 +39,21 @@ test_that("the range scales refuse labels of the wrong kind", {
   expect_error(scale_size(pts, labels = mean ~ x), "labels")
   # a vector must still match the breaks
   expect_error(
-    build(pts |> scale_size(breaks = c(100, 200), labels = "a")),
+    build_panels(pts |> scale_size(breaks = c(100, 200), labels = "a")),
     "one entry per break"
   )
   expect_error(
-    build(pts |> scale_size_area(breaks = c(100, 200), labels = "a")),
+    build_panels(pts |> scale_size_area(breaks = c(100, 200), labels = "a")),
     "one entry per break"
   )
   expect_error(
-    build(pts |> scale_alpha(breaks = c(16, 18, 20), labels = c("a", "b"))),
+    build_panels(
+      pts |> scale_alpha(breaks = c(16, 18, 20), labels = c("a", "b"))
+    ),
     "one entry per break"
   )
   expect_error(
-    build(
+    build_panels(
       vplot(mtcars) |>
         mark_line(x = wt, y = mpg, linewidth = hp) |>
         scale_linewidth(breaks = c(100, 200), labels = "a")
@@ -58,16 +63,16 @@ test_that("the range scales refuse labels of the wrong kind", {
 })
 
 test_that("factor labels and NA from a labelling function", {
-  sz <- build(
+  sz <- build_panels(
     pts |> scale_size(breaks = c(100, 200), labels = factor(c("lo", "hi")))
   )$scales$size
   expect_identical(sz$legend_labels, c("lo", "hi"))
   # a missing label is drawn blank, as in ggplot2
-  na <- build(
+  na <- build_panels(
     pts |> scale_size(labels = function(b) ifelse(b > 200, NA, b))
   )$scales$size
   expect_identical(na$legend_labels[na$legend_breaks > 200], c("", ""))
-  rich <- build(
+  rich <- build_panels(
     pts |>
       scale_size(
         breaks = c(100, 200),
@@ -79,19 +84,19 @@ test_that("factor labels and NA from a labelling function", {
 
 test_that("binned colour scales apply a label function to the boundaries", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp * 100)
-  sc <- build(
+  sc <- build_panels(
     p |> scale_color_binned(labels = scales::label_comma(), show.limits = TRUE)
   )$scales$color
   expect_identical(sc$labels[1:2], c("[5,000, 10,000]", "(10,000, 15,000]"))
   expect_identical(sc$bin_labels, scales::label_comma()(sc$breaks))
 
-  st <- build(
+  st <- build_panels(
     p |> scale_color_steps(labels = scales::label_comma(), show.limits = TRUE)
   )$scales$color
   expect_identical(st$labels, sc$labels)
 
   # a classic style closes classes on the left
-  q <- build(
+  q <- build_panels(
     p |>
       scale_color_binned(style = "equal", n = 2, labels = function(b) b / 100)
   )$scales$color
@@ -100,14 +105,14 @@ test_that("binned colour scales apply a label function to the boundaries", {
 
   # a function must give one label per boundary
   expect_error(
-    build(p |> scale_color_binned(labels = function(b) "x")),
+    build_panels(p |> scale_color_binned(labels = function(b) "x")),
     "one label per boundary"
   )
 })
 
 test_that("binned default labels avoid scientific notation", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp * 100)
-  sc <- build(p |> scale_color_binned())$scales$color
+  sc <- build_panels(p |> scale_color_binned())$scales$color
   expect_false(any(grepl("e+", sc$labels, fixed = TRUE)))
   expect_identical(sc$labels[2], "(10000, 15000]")
   expect_null(sc$bin_labels)
@@ -135,7 +140,7 @@ test_that("binned default labels avoid scientific notation", {
 test_that("user breaks are labelled exactly, computed ones as before", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = wt)
   # decimal user breaks keep every digit (3.697 sits in "[3.695, 4.22)")
-  ub <- build(
+  ub <- build_panels(
     p |>
       scale_color_binned(
         style = "quantile",
@@ -148,7 +153,7 @@ test_that("user breaks are labelled exactly, computed ones as before", {
   )
   expect_identical(ub$bin_labels, c("1.5", "3.075", "3.695", "4.22", "5.5"))
   # extended style: user breaks exact, the data-range extremes computed
-  ul <- build(
+  ul <- build_panels(
     p |>
       scale_color_steps(breaks = c(3.075, 3.695, 4.22)) |>
       guides(color = guide_coloursteps())
@@ -165,7 +170,7 @@ test_that("user breaks are labelled exactly, computed ones as before", {
   q <- p |>
     scale_color_binned(style = "quantile", n = 3) |>
     guides(color = guide_coloursteps())
-  qs <- build(q)$scales$color
+  qs <- build_panels(q)$scales$color
   expect_null(qs$bin_labels)
   expect_identical(
     qs$labels,
@@ -182,7 +187,7 @@ test_that("user breaks are labelled exactly, computed ones as before", {
   # default (nice) boundaries read as on main (formatC "g", four digits)
   # wherever main was not scientific
   for (v in list(mtcars$mpg, mtcars$hp, faithful$waiting, mtcars$wt)) {
-    sc <- build(
+    sc <- build_panels(
       vplot(data.frame(x = seq_along(v), v = v)) |>
         mark_point(x = x, y = v, color = v) |>
         scale_color_binned()
@@ -197,13 +202,13 @@ test_that("user breaks are labelled exactly, computed ones as before", {
 })
 
 test_that("missing labels in a literal vector are blank", {
-  x <- build(
+  x <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
       scale_x_continuous(breaks = 2:4, labels = c("a", NA, "c"))
   )$scales$x
   expect_identical(x$labels, c("a", "", "c"))
-  d <- build(
+  d <- build_panels(
     vplot(mtcars) |>
       mark_point(x = factor(cyl), y = mpg) |>
       scale_x_discrete(labels = c(`4` = "four", `6` = NA))
@@ -215,7 +220,7 @@ test_that("scale_size_binned() applies a label function", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp * 100) |>
     scale_size_binned(labels = scales::label_comma(), show.limits = TRUE)
-  sz <- build(p)$scales$size
+  sz <- build_panels(p)$scales$size
   expect_identical(sz$legend_labels[1], "[5,000, 10,000]")
   expect_identical(sz$bin_labels, scales::label_comma()(sz$bin_breaks))
 })
@@ -224,12 +229,12 @@ test_that("stepped and bins legends label boundaries with the function", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp * 100) |>
     scale_color_binned(labels = scales::label_comma(), show.limits = TRUE)
-  steps <- build(p |> guides(color = guide_coloursteps()))$scales$color
+  steps <- build_panels(p |> guides(color = guide_coloursteps()))$scales$color
   expect_identical(
     vellumplot:::.steps_break_labels(steps),
     scales::label_comma()(steps$breaks)
   )
-  rev <- build(
+  rev <- build_panels(
     p |> guides(color = guide_coloursteps(reverse = TRUE))
   )$scales$color
   expect_identical(rev$bin_labels, rev(steps$bin_labels))
@@ -248,11 +253,13 @@ test_that("stepped and bins legends label boundaries with the function", {
   )
 
   # a reversed swatch legend keeps the boundary labels in boundary order
-  sw <- build(p |> guides(color = guide_legend(reverse = TRUE)))$scales$color
+  sw <- build_panels(
+    p |> guides(color = guide_legend(reverse = TRUE))
+  )$scales$color
   expect_identical(sw$bin_labels, scales::label_comma()(sw$breaks))
-  expect_identical(sw$labels, rev(build(p)$scales$color$labels))
+  expect_identical(sw$labels, rev(build_panels(p)$scales$color$labels))
 
-  bins <- build(
+  bins <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp * 100) |>
       scale_size_binned(labels = scales::label_comma()) |>
@@ -276,11 +283,13 @@ test_that("stepped and bins legends label boundaries with the function", {
 test_that("plotmath labels are typeset as math", {
   d <- data.frame(x = 10^(1:6), y = 1:6)
   base <- vplot(d) |> mark_point(x = x, y = y)
-  x <- build(base |> scale_x_log10(labels = scales::label_math()))$scales$x
+  x <- build_panels(
+    base |> scale_x_log10(labels = scales::label_math())
+  )$scales$x
   expect_true(all(vapply(x$labels, inherits, NA, "vellum::vellum_tex_label")))
   expect_identical(x$labels[[1]]@text, "10^10")
 
-  y <- build(
+  y <- build_panels(
     base |>
       scale_y_continuous(
         breaks = 1:4,
@@ -293,7 +302,7 @@ test_that("plotmath labels are typeset as math", {
   )
 
   # numbers stay text; an expression plotmath() cannot typeset is deparsed
-  z <- build(
+  z <- build_panels(
     base |>
       scale_y_continuous(breaks = 1:2, labels = expression(5, symbol("a")))
   )$scales$y
@@ -303,7 +312,7 @@ test_that("plotmath labels are typeset as math", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size(breaks = c(100, 200), labels = expression(10^2, 2 %*% 10^2))
-  sz <- build(p)$scales$size
+  sz <- build_panels(p)$scales$size
   expect_true(inherits(sz$legend_labels[[2]], "vellum::vellum_tex_label"))
   expect_no_error(vellum::as_vellum_scene(p))
 })
@@ -318,13 +327,13 @@ test_that("plotmath labels on discrete and manual scales", {
     )
   is_tex <- function(l) inherits(l, "vellum::vellum_tex_label")
   # from a labelling function
-  x <- build(
+  x <- build_panels(
     p |> scale_x_discrete(labels = function(l) parse(text = paste0(l, "^2")))
   )$scales$x
   expect_true(all(vapply(x$labels, is_tex, NA)))
   expect_identical(x$labels[[1]]@text, "4^2")
   # a vector named by level: unnamed levels keep their text
-  nm <- build(
+  nm <- build_panels(
     p |> scale_x_discrete(labels = c(`4` = expression(alpha)))
   )$scales$x
   expect_true(is_tex(nm$labels[[1]]))
@@ -332,16 +341,16 @@ test_that("plotmath labels on discrete and manual scales", {
   # literal expression() vectors on discrete, manual, hue and shape scales
   ex <- expression(a^1, b[2], gamma)
   expect_true(all(vapply(
-    build(p |> scale_x_discrete(labels = ex))$scales$x$labels,
+    build_panels(p |> scale_x_discrete(labels = ex))$scales$x$labels,
     is_tex,
     NA
   )))
-  man <- build(
+  man <- build_panels(
     p |> scale_color_manual(values = c("red", "blue", "green"), labels = ex)
   )$scales$color
   expect_true(all(vapply(man$labels, is_tex, NA)))
   # a vector named by level on a manual scale
-  nmm <- build(
+  nmm <- build_panels(
     p |>
       scale_color_manual(
         values = c("red", "blue", "green"),
@@ -351,9 +360,9 @@ test_that("plotmath labels on discrete and manual scales", {
   expect_true(is_tex(nmm$labels[[2]]))
   expect_identical(nmm$labels[c(1, 3)], list("3", "5"))
   expect_identical(nmm$labels[[2]]@text, "\u03b2^2")
-  hue <- build(p |> scale_color_hue(labels = ex))$scales$color
+  hue <- build_panels(p |> scale_color_hue(labels = ex))$scales$color
   expect_true(all(vapply(hue$labels, is_tex, NA)))
-  sh <- build(
+  sh <- build_panels(
     p |> scale_shape_manual(values = c(1, 2), labels = ex[1:2])
   )$scales$shape
   expect_true(all(vapply(sh$labels, is_tex, NA)))
@@ -364,7 +373,7 @@ test_that("plotmath labels on discrete and manual scales", {
 
 test_that("math axis labels reach the panel meta as plain text", {
   d <- data.frame(x = 10^(1:6), y = 1:6)
-  x <- build(
+  x <- build_panels(
     vplot(d) |>
       mark_point(x = x, y = y) |>
       scale_x_log10(labels = scales::label_math())
@@ -372,7 +381,7 @@ test_that("math axis labels reach the panel meta as plain text", {
   desc <- vellumplot:::.axis_scale_desc(x)
   expect_type(desc$labels, "character")
   expect_identical(desc$labels[1], "10^10")
-  dx <- build(
+  dx <- build_panels(
     vplot(mtcars) |>
       mark_point(x = factor(cyl), y = mpg) |>
       scale_x_discrete(labels = expression(a^1, b[2], gamma))
@@ -385,8 +394,8 @@ test_that("math axis labels reach the panel meta as plain text", {
 test_that("labels = waiver() gives the default labels on every scale", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = qsec)
-  def <- build(p)$scales
-  w <- build(
+  def <- build_panels(p)$scales
+  w <- build_panels(
     p |>
       scale_x_continuous(labels = waiver()) |>
       scale_y_continuous(labels = ggplot2::waiver()) |>
@@ -400,30 +409,30 @@ test_that("labels = waiver() gives the default labels on every scale", {
   # discrete, binned, date and manual scales and the secondary axis too
   d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg, color = factor(am))
   expect_identical(
-    build(d |> scale_x_discrete(labels = waiver()))$scales$x$labels,
+    build_panels(d |> scale_x_discrete(labels = waiver()))$scales$x$labels,
     c("4", "6", "8")
   )
   expect_identical(
-    build(
+    build_panels(
       d |> scale_color_manual(values = c("red", "blue"), labels = waiver())
     )$scales$color$labels %||%
       c("0", "1"),
     c("0", "1")
   )
-  b <- build(
+  b <- build_panels(
     p |> scale_color_binned(labels = waiver())
   )$scales$color
   expect_identical(
     b$labels,
-    build(p |> scale_color_binned())$scales$color$labels
+    build_panels(p |> scale_color_binned())$scales$color$labels
   )
   dt <- vplot(data.frame(d = as.Date("2020-01-01") + 0:99, v = 1:100)) |>
     mark_line(x = d, y = v)
   expect_identical(
-    build(dt |> scale_x_date(labels = waiver()))$scales$x$labels,
-    build(dt)$scales$x$labels
+    build_panels(dt |> scale_x_date(labels = waiver()))$scales$x$labels,
+    build_panels(dt)$scales$x$labels
   )
-  s <- build(
+  s <- build_panels(
     p |> scale_y_continuous(sec.axis = sec_axis(~ . * 2, labels = waiver()))
   )$scales$y
   expect_true(all(nzchar(s$sec$labels)))
@@ -433,7 +442,7 @@ test_that("labels = waiver() gives the default labels on every scale", {
 test_that("labels = NULL hides the labels, keeping ticks and keys", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = qsec)
-  sc <- build(
+  sc <- build_panels(
     p |>
       scale_x_continuous(labels = NULL) |>
       scale_color_continuous(labels = NULL) |>
@@ -447,31 +456,31 @@ test_that("labels = NULL hides the labels, keeping ticks and keys", {
   expect_true(all(sc$size$legend_labels == ""))
   # discrete position and legend scales
   d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg, color = factor(am))
-  ds <- build(
+  ds <- build_panels(
     d |> scale_x_discrete(labels = NULL) |> scale_color_hue(labels = NULL)
   )$scales
   expect_identical(ds$x$labels, c("", "", ""))
   expect_identical(ds$color$labels, c("", ""))
   # a binned scale keeps its classes (one key each), unlabelled
-  b <- build(p |> scale_color_binned(labels = NULL))$scales$color
+  b <- build_panels(p |> scale_color_binned(labels = NULL))$scales$color
   expect_false(anyDuplicated(b$levels) > 0)
   expect_true(all(b$labels == ""))
   expect_true(all(b$bin_labels == ""))
-  bs <- build(
+  bs <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
       scale_size_binned(labels = NULL)
   )$scales$size
   expect_true(all(bs$legend_labels == ""))
   # a secondary axis
-  s <- build(
+  s <- build_panels(
     p |> scale_y_continuous(sec.axis = dup_axis(labels = NULL))
   )$scales$y
   expect_true(all(s$sec$labels == ""))
   # the hidden marker survives a JSON round trip
   q <- p |> scale_x_continuous(labels = NULL)
   r <- spec_from_json(spec_to_json(q))
-  expect_true(all(build(r)$scales$x$labels == ""))
+  expect_true(all(build_panels(r)$scales$x$labels == ""))
 })
 
 test_that("hidden tick labels give up their gutter", {
@@ -494,7 +503,7 @@ test_that("plotmath boundary labels are typeset on stepped and bins guides", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(labels = scales::label_math(10^.x))
-  sc <- build(p)$scales$color
+  sc <- build_panels(p)$scales$color
   expect_true(vellumplot:::.is_rich_list(sc$bin_labels))
   expect_identical(
     sc$bin_labels[[2]]@text,
@@ -514,7 +523,7 @@ test_that("plotmath boundary labels are typeset on stepped and bins guides", {
 test_that("binned scales label only user breaks unless show.limits", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   steps <- function(q) {
-    sc <- build(q |> guides(color = guide_coloursteps()))$scales$color
+    sc <- build_panels(q |> guides(color = guide_coloursteps()))$scales$color
     sl <- vellumplot:::.steps_labels(sc)
     sl$labs[sl$shown]
   }
@@ -522,14 +531,14 @@ test_that("binned scales label only user breaks unless show.limits", {
   ub <- p |> scale_color_steps(breaks = c(100, 200, 300))
   expect_identical(steps(ub), c("100", "200", "300"))
   # the data extremes still bound the outer classes, open in the class legend
-  sc <- build(ub)$scales$color
+  sc <- build_panels(ub)$scales$color
   expect_identical(sc$breaks, c(52, 100, 200, 300, 335))
   expect_identical(sc$labels[c(1, 4)], c("\u2264 100", "> 300"))
   # show.limits = TRUE (scale or guide): 52 | 100 | 200 | 300 | 335
   sl <- p |> scale_color_steps(breaks = c(100, 200, 300), show.limits = TRUE)
   expect_identical(steps(sl), c("52", "100", "200", "300", "335"))
-  expect_identical(build(sl)$scales$color$labels[1], "[52, 100]")
-  gl <- build(
+  expect_identical(build_panels(sl)$scales$color$labels[1], "[52, 100]")
+  gl <- build_panels(
     ub |> guides(color = guide_coloursteps(show.limits = TRUE))
   )$scales$color
   expect_true(all(gl$bin_shown))
@@ -539,7 +548,7 @@ test_that("binned scales label only user breaks unless show.limits", {
     c("52", "200", "300")
   )
   # guide_bins() follows the scale's show.limits unless it says otherwise
-  bins <- function(q) build(q)$scales$color$bins_limits
+  bins <- function(q) build_panels(q)$scales$color$bins_limits
   expect_false(bins(ub |> guides(color = guide_bins())))
   expect_true(bins(sl |> guides(color = guide_bins())))
   expect_false(bins(sl |> guides(color = guide_bins(show.limits = FALSE))))
@@ -571,25 +580,25 @@ test_that("binned scales label only user breaks unless show.limits", {
     c("100", "150", "200", "250", "300")
   )
   expect_identical(
-    build(p |> scale_color_steps())$scales$color$labels[c(1, 6)],
+    build_panels(p |> scale_color_steps())$scales$color$labels[c(1, 6)],
     c("\u2264 100", "> 300")
   )
   # the classic styles label every boundary
-  q <- build(
+  q <- build_panels(
     p |>
       scale_color_binned(style = "quantile", n = 4) |>
       guides(color = guide_coloursteps())
   )$scales$color
   expect_true(all(q$bin_shown))
   # reversed bar: the shown flags follow the labels
-  rv <- build(
+  rv <- build_panels(
     ub |> guides(color = guide_coloursteps(reverse = TRUE))
   )$scales$color
   expect_identical(rv$bin_shown, c(FALSE, TRUE, TRUE, TRUE, FALSE))
   expect_error(scale_color_steps(p, show.limits = NA), "show.limits")
   expect_error(guide_coloursteps(show.limits = "yes"), "show.limits")
   # scale_size_binned() and the classic binned scales take it too
-  sz <- build(
+  sz <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
       scale_size_binned(breaks = c(100, 200, 300))
@@ -603,7 +612,7 @@ test_that("binned scales label only user breaks unless show.limits", {
 
 test_that("dup_axis(labels = waiver()) formats its own labels", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  sec <- function(q) build(q)$scales$x$sec$labels
+  sec <- function(q) build_panels(q)$scales$x$sec$labels
   # an explicit waiver(): default labels, though the primary hides its own
   expect_identical(
     sec(

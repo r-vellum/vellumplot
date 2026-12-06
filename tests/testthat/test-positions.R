@@ -1,8 +1,6 @@
 # Parameterised position adjustments: nudge / dodge(width) / dodge2 /
 # jitter(width,height) / jitterdodge.
 
-resolve1 <- function(p) vellumplot:::.resolve_layers(p)[[1]]
-
 test_that("position_*() constructors carry their type + params", {
   expect_s3_class(position_nudge(1, 2), "vellumplot_position")
   expect_identical(position_dodge(0.5)$type, "dodge")
@@ -116,16 +114,13 @@ test_that("the parameterised positions render", {
     g = rep(c("x", "y"), 12),
     v = rnorm(24)
   )
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(d) |>
       mark_point(
         x = cat,
         y = v,
         color = g,
         position = position_jitterdodge(seed = 1)
-      ),
-    f
+      )
   )
-  expect_gt(file.info(f)$size, 0)
 })

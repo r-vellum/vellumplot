@@ -2,8 +2,6 @@
 # values and colours as its ggplot2 namesake. The comparisons run only where
 # ggplot2 is installed.
 
-train <- function(p) .train_scales(p, .resolve_layers(p))
-
 # Build a ggplot in an environment that cannot see vellumplot: ggplot2 looks
 # its default scales up from the plot's environment, and would otherwise find
 # vellumplot's `scale_x_continuous()` and friends. Variables of the calling
@@ -60,7 +58,7 @@ test_that("scale_shape_manual() matches ggplot2, numeric codes included", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, shape = fcyl) |>
     scale_shape_manual(values = vals, labels = c("four", "six", "eight"))
-  sc <- train(p)$shape
+  sc <- train_scales(p)$shape
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, shape = fcyl)) +
       ggplot2::geom_point() +
@@ -85,7 +83,7 @@ test_that("scale_shape_manual() honours breaks, limits and na.value", {
       breaks = "6",
       na.value = "cross"
     )
-  sc <- train(p)$shape
+  sc <- train_scales(p)$shape
   expect_identical(sc$levels, "6")
   expect_identical(sc$map(c("4", "6", "8")), c("square", "triangle", "cross"))
   expect_error(
@@ -99,7 +97,7 @@ test_that("scale_linetype_manual() matches ggplot2", {
   p <- vplot(mt) |>
     mark_line(x = wt, y = mpg, linetype = fam) |>
     scale_linetype_manual(values = c("1" = "dotted", "0" = "solid"))
-  sc <- train(p)$linetype
+  sc <- train_scales(p)$linetype
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, linetype = fam)) +
       ggplot2::geom_point() +
@@ -110,7 +108,7 @@ test_that("scale_linetype_manual() matches ggplot2", {
   p2 <- vplot(mt) |>
     mark_line(x = wt, y = mpg, linetype = fam) |>
     scale_linetype_manual(values = c(2, 3))
-  expect_identical(train(p2)$linetype$linetypes, c("dashed", "dotted"))
+  expect_identical(train_scales(p2)$linetype$linetypes, c("dashed", "dotted"))
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
@@ -119,7 +117,7 @@ test_that("scale_size_manual() matches ggplot2 and does not warn", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, size = fcyl) |>
     scale_size_manual(values = c(2, 4, 8))
-  expect_no_warning(sc <- train(p)$size)
+  expect_no_warning(sc <- train_scales(p)$size)
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, size = fcyl)) +
       ggplot2::geom_point() +
@@ -138,7 +136,7 @@ test_that("scale_alpha_manual() matches ggplot2", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, alpha = fcyl) |>
     scale_alpha_manual(values = c("8" = 1, "6" = 0.5, "4" = 0.2))
-  sc <- train(p)$alpha
+  sc <- train_scales(p)$alpha
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, alpha = fcyl)) +
       ggplot2::geom_point() +
@@ -157,7 +155,7 @@ test_that("scale_alpha_ordinal() / scale_size_ordinal() match ggplot2", {
     mark_point(x = wt, y = mpg, alpha = fcyl, size = fcyl) |>
     scale_alpha_ordinal(range = c(0.1, 1)) |>
     scale_size_ordinal(range = c(2, 6))
-  expect_no_warning(sc <- train(p))
+  expect_no_warning(sc <- train_scales(p))
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, alpha = fcyl, size = fcyl)) +
       ggplot2::geom_point() +
@@ -172,12 +170,15 @@ test_that("scale_alpha_discrete() / scale_size_discrete() warn like ggplot2", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, alpha = fcyl) |>
     scale_alpha_discrete()
-  expect_warning(sc <- train(p)$alpha, class = "vellumplot_discrete_sized_aes")
+  expect_warning(
+    sc <- train_scales(p)$alpha,
+    class = "vellumplot_discrete_sized_aes"
+  )
   expect_equal(sc$legend_alphas, c(0.1, 0.55, 1))
   p2 <- vplot(mt) |>
     mark_point(x = wt, y = mpg, size = fcyl) |>
     scale_size_discrete()
-  expect_warning(train(p2), class = "vellumplot_discrete_sized_aes")
+  expect_warning(train_scales(p2), class = "vellumplot_discrete_sized_aes")
 })
 
 test_that("scale_color_manual() takes breaks, limits and na.value", {
@@ -190,7 +191,7 @@ test_that("scale_color_manual() takes breaks, limits and na.value", {
       labels = function(x) paste("cyl", x),
       na.value = "black"
     )
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   expect_identical(sc$levels, "6")
   expect_identical(sc$labels, "cyl 6")
   expect_identical(sc$map(c("4", "6", "8")), c("red", "blue", "black"))
@@ -208,13 +209,13 @@ test_that("scale_color_hue() / scale_fill_hue() match ggplot2", {
       ggplot2::geom_point() +
       ggplot2::scale_colour_hue(l = 45, direction = -1)
   ))
-  expect_identical(hex(train(p)$color$map(mt$fcyl)), hex(g$colour))
+  expect_identical(hex(train_scales(p)$color$map(mt$fcyl)), hex(g$colour))
   pf <- vplot(mt) |>
     mark_point(x = wt, y = mpg, fill = fcyl) |>
     scale_fill_hue()
-  expect_identical(train(pf)$fill$colors, scales::pal_hue()(3))
+  expect_identical(train_scales(pf)$fill$colors, scales::pal_hue()(3))
   expect_identical(
-    train(
+    train_scales(
       vplot(mt) |>
         mark_point(x = wt, y = mpg, color = fcyl) |>
         scale_colour_hue()
@@ -234,12 +235,12 @@ test_that("scale_color_grey() / scale_fill_grey() match ggplot2", {
       ggplot2::geom_point() +
       ggplot2::scale_fill_grey(start = 0.1, end = 0.9)
   ))
-  expect_identical(hex(train(p)$fill$map(mt$fcyl)), hex(g$fill))
+  expect_identical(hex(train_scales(p)$fill$map(mt$fcyl)), hex(g$fill))
   pc <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = fcyl) |>
     scale_color_grey()
-  expect_identical(train(pc)$color$colors, scales::pal_grey()(3))
-  expect_identical(train(pc)$color$na_value, "red")
+  expect_identical(train_scales(pc)$color$colors, scales::pal_grey()(3))
+  expect_identical(train_scales(pc)$color$na_value, "red")
   expect_error(vplot(mt) |> scale_color_grey(start = 2), "in \\[0, 1\\]")
 })
 
@@ -255,11 +256,11 @@ test_that("scale_color_ordinal() / scale_fill_ordinal() match ggplot2", {
       ggplot2::geom_point() +
       ggplot2::scale_colour_ordinal()
   ))
-  expect_lt(max_colour_diff(train(p)$color$map(d$ocyl), g$colour), 10)
+  expect_lt(max_colour_diff(train_scales(p)$color$map(d$ocyl), g$colour), 10)
   pf <- vplot(d) |>
     mark_point(x = wt, y = mpg, fill = ocyl) |>
     scale_fill_ordinal()
-  expect_identical(train(pf)$fill$colors, train(p)$color$colors)
+  expect_identical(train_scales(pf)$fill$colors, train_scales(p)$color$colors)
 })
 
 # --- binned colour scales -----------------------------------------------------
@@ -284,7 +285,7 @@ test_that("scale_color_steps2() / scale_fill_steps2() match ggplot2", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_steps2(midpoint = 150)
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   g <- gg_binned("colour", ggplot2::scale_colour_steps2(midpoint = 150))
   expect_equal(sc$breaks, g$breaks)
   expect_lt(max_colour_diff(sc$map(mt$hp), g$data$colour), 6)
@@ -295,7 +296,7 @@ test_that("scale_color_steps2() / scale_fill_steps2() match ggplot2", {
     "fill",
     ggplot2::scale_fill_steps2(midpoint = 150, n.breaks = 3)
   )
-  expect_equal(train(pf)$fill$breaks, gf$breaks)
+  expect_equal(train_scales(pf)$fill$breaks, gf$breaks)
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
@@ -309,7 +310,7 @@ test_that("scale_color_stepsn() / scale_fill_stepsn() match ggplot2", {
       limits = c(0, 400),
       breaks = c(100, 200, 300)
     )
-  sc <- train(p)$fill
+  sc <- train_scales(p)$fill
   g <- gg_binned(
     "fill",
     ggplot2::scale_fill_stepsn(
@@ -325,7 +326,7 @@ test_that("scale_color_stepsn() / scale_fill_stepsn() match ggplot2", {
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_colour_stepsn(colours = cols)
   expect_equal(
-    train(pc)$color$breaks,
+    train_scales(pc)$color$breaks,
     gg_binned("colour", ggplot2::scale_colour_stepsn(colours = cols))$breaks
   )
 })
@@ -335,7 +336,7 @@ test_that("scale_color_fermenter() / scale_fill_fermenter() match ggplot2", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_fermenter(palette = "Greens")
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   g <- gg_binned("colour", ggplot2::scale_colour_fermenter(palette = "Greens"))
   expect_equal(sc$breaks, g$breaks)
   expect_identical(hex(sc$map(mt$hp)), hex(g$data$colour))
@@ -346,7 +347,7 @@ test_that("scale_color_fermenter() / scale_fill_fermenter() match ggplot2", {
     "fill",
     ggplot2::scale_fill_fermenter(palette = 2, type = "div", direction = 1)
   )
-  expect_identical(hex(train(pf)$fill$map(mt$hp)), hex(gf$data$fill))
+  expect_identical(hex(train_scales(pf)$fill$map(mt$hp)), hex(gf$data$fill))
 })
 
 test_that("scale_color_viridis_b() / scale_fill_viridis_b() match ggplot2", {
@@ -354,7 +355,7 @@ test_that("scale_color_viridis_b() / scale_fill_viridis_b() match ggplot2", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_viridis_b()
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   g <- gg_binned("colour", ggplot2::scale_colour_viridis_b())
   expect_equal(sc$breaks, g$breaks)
   expect_lt(max_colour_diff(sc$map(mt$hp), g$data$colour), 10)
@@ -362,18 +363,18 @@ test_that("scale_color_viridis_b() / scale_fill_viridis_b() match ggplot2", {
     mark_point(x = wt, y = mpg, fill = hp) |>
     scale_fill_viridis_b(direction = -1)
   gf <- gg_binned("fill", ggplot2::scale_fill_viridis_b(direction = -1))
-  expect_lt(max_colour_diff(train(pf)$fill$map(mt$hp), gf$data$fill), 10)
+  expect_lt(max_colour_diff(train_scales(pf)$fill$map(mt$hp), gf$data$fill), 10)
 })
 
 test_that("the ggplot2-named binned scales label right-closed classes", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_steps2(breaks = c(100, 200))
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   # the data extremes bound the outer classes unlabelled, as in ggplot2
   #
   expect_identical(sc$labels, c("\u2264 100", "(100, 200]", "> 200"))
-  sl <- train(
+  sl <- train_scales(
     p |> scale_color_steps2(breaks = c(100, 200), show.limits = TRUE)
   )$color
   expect_identical(sl$labels, c("[52, 100]", "(100, 200]", "(200, 335]"))
@@ -388,7 +389,7 @@ test_that("scale_size_binned() matches ggplot2", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size_binned(range = c(1, 6))
-  sc <- train(p)$size
+  sc <- train_scales(p)$size
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, size = hp)) +
       ggplot2::geom_point() +
@@ -410,7 +411,7 @@ test_that("scale_radius() matches ggplot2", {
       ggplot2::geom_point() +
       ggplot2::scale_radius()
   ))
-  expect_equal(train(p)$size$map(mt$hp), g$size)
+  expect_equal(train_scales(p)$size$map(mt$hp), g$size)
 })
 
 # --- position transform shortcuts ----------------------------------------------
@@ -421,7 +422,7 @@ test_that("scale_x_log10() / scale_y_log10() match ggplot2", {
     mark_point(x = hp, y = disp) |>
     scale_x_log10() |>
     scale_y_log10()
-  sc <- train(p)
+  sc <- train_scales(p)
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(hp, disp)) +
       ggplot2::geom_point() +
@@ -438,7 +439,7 @@ test_that("scale_x_sqrt() / scale_y_sqrt() match ggplot2", {
     mark_point(x = hp, y = disp) |>
     scale_x_sqrt() |>
     scale_y_sqrt()
-  sc <- train(p)
+  sc <- train_scales(p)
   g <- gg_data(gg(
     ggplot2::ggplot(mt, ggplot2::aes(hp, disp)) +
       ggplot2::geom_point() +
@@ -455,7 +456,7 @@ test_that("scale_x_reverse() / scale_y_reverse() flip the axis like ggplot2", {
     mark_point(x = hp, y = disp) |>
     scale_x_reverse(name = "HP") |>
     scale_y_reverse()
-  sc <- train(p)
+  sc <- train_scales(p)
   b <- ggplot2::ggplot_build(gg(
     ggplot2::ggplot(mt, ggplot2::aes(hp, disp)) +
       ggplot2::geom_point() +
@@ -468,7 +469,7 @@ test_that("scale_x_reverse() / scale_y_reverse() flip the axis like ggplot2", {
   expect_gt(sc$y$domain[1], sc$y$domain[2])
   expect_identical(sc$x$name, "HP")
   expect_identical(
-    train(
+    train_scales(
       vplot(mt) |>
         mark_point(x = hp, y = disp) |>
         scale_x_continuous(trans = "reverse")
@@ -484,7 +485,7 @@ test_that("scale_*_steps() matches ggplot2's breaks and colours", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_steps()
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   g <- gg_binned("colour", ggplot2::scale_colour_steps())
   expect_equal(sc$breaks, g$breaks)
   expect_identical(hex(sc$map(mt$hp)), hex(g$data$colour))
@@ -495,8 +496,8 @@ test_that("scale_*_steps() matches ggplot2's breaks and colours", {
     "fill",
     ggplot2::scale_fill_steps(low = "white", high = "darkred", n.breaks = 3)
   )
-  expect_equal(train(pf)$fill$breaks, gf$breaks)
-  expect_lt(max_colour_diff(train(pf)$fill$map(mt$hp), gf$data$fill), 10)
+  expect_equal(train_scales(pf)$fill$breaks, gf$breaks)
+  expect_lt(max_colour_diff(train_scales(pf)$fill$map(mt$hp), gf$data$fill), 10)
   expect_identical(scale_colour_steps, scale_color_steps)
 })
 
@@ -505,13 +506,13 @@ test_that("scale_*_binned() bins like ggplot2 by default", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_binned(palette = c("#132B43", "#56B1F7"))
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   g <- gg_binned("colour", ggplot2::scale_colour_binned())
   expect_equal(sc$breaks, g$breaks)
   expect_identical(hex(sc$map(mt$hp)), hex(g$data$colour))
   expect_identical(sc$labels[1:2], c("\u2264 100", "(100, 150]"))
   # the classic classification styles are still there
-  q <- train(
+  q <- train_scales(
     vplot(mt) |>
       mark_point(x = wt, y = mpg, fill = hp) |>
       scale_fill_binned(style = "quantile", n = 4)
@@ -526,14 +527,14 @@ test_that("scale_*_stepsn() takes the colours' positions in values", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_stepsn(colours = cols, values = c(0, 0.3, 1))
-  sc <- train(p)$color
+  sc <- train_scales(p)$color
   g <- gg_binned(
     "colour",
     ggplot2::scale_colour_stepsn(colours = cols, values = c(0, 0.3, 1))
   )
   expect_equal(sc$breaks, g$breaks)
   expect_lt(max_colour_diff(sc$map(mt$hp), g$data$colour), 6)
-  even <- train(
+  even <- train_scales(
     vplot(mt) |>
       mark_point(x = wt, y = mpg, fill = hp) |>
       scale_fill_stepsn(colours = cols)
@@ -553,11 +554,11 @@ test_that("manual size and alpha scales refuse a numeric variable", {
   p <- vplot(mt) |>
     mark_point(x = wt, y = mpg, size = cyl) |>
     scale_size_manual(values = c(1, 2, 3))
-  expect_error(train(p), "Continuous values supplied to a discrete")
+  expect_error(train_scales(p), "Continuous values supplied to a discrete")
   pa <- vplot(mt) |>
     mark_point(x = wt, y = mpg, alpha = cyl) |>
     scale_alpha_manual(values = c(0.2, 0.5, 1))
-  expect_error(train(pa), "Continuous values supplied to a discrete")
+  expect_error(train_scales(pa), "Continuous values supplied to a discrete")
   if (rlang::is_installed("ggplot2")) {
     expect_error(
       ggplot2::layer_data(gg(
@@ -572,7 +573,7 @@ test_that("manual size and alpha scales refuse a numeric variable", {
   ok <- vplot(mt) |>
     mark_point(x = wt, y = mpg, size = fcyl) |>
     scale_size_manual(values = c(1, 2, 3))
-  expect_identical(train(ok)$size$legend_sizes, c(1, 2, 3))
+  expect_identical(train_scales(ok)$size$legend_sizes, c(1, 2, 3))
 })
 
 # ggplot2 looks default scales and guides named by a string up by name along

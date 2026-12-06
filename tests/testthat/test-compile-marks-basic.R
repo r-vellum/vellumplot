@@ -526,10 +526,6 @@ test_that("other filled bands keep their opaque default", {
 
 # Geometry marks: area / ribbon / step.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 d <- data.frame(
   x = 1:10,
   y = c(3, 5, 4, 7, 6, 8, 7, 9, 8, 10),
@@ -553,7 +549,7 @@ test_that("constructors set the right mark", {
 })
 
 test_that("area forces the y axis through zero", {
-  sc <- train(vplot(d) |> mark_area(x = x, y = y))
+  sc <- train_scales(vplot(d) |> mark_area(x = x, y = y))
   expect_lte(sc$y$domain[1], 0)
 })
 
@@ -579,7 +575,7 @@ test_that("a log-y area draws finite geometry from the axis floor", {
 })
 
 test_that("ribbon pools ymin/ymax into the y domain", {
-  sc <- train(vplot(d) |> mark_ribbon(x = x, ymin = lo, ymax = hi))
+  sc <- train_scales(vplot(d) |> mark_ribbon(x = x, ymin = lo, ymax = hi))
   expect_lte(sc$y$domain[1], min(d$lo))
   expect_gte(sc$y$domain[2], max(d$hi))
 })
@@ -592,9 +588,7 @@ test_that("area / ribbon / step render (incl. flipped)", {
     function(p) mark_step(p, x = x, y = y, direction = "vh")
   )
   for (b in builds) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(b(vplot(d)), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(b(vplot(d)))
     f2 <- local_tempfile(fileext = ".png")
     render_plot(b(vplot(d)) |> coord_flip(), f2)
     expect_gt(file.info(f2)$size, 0)
@@ -612,12 +606,9 @@ test_that("grouped ribbon (per colour) renders", {
     cbind(d, grp = "a"),
     cbind(transform(d, lo = lo + 2, hi = hi + 2), grp = "b")
   )
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(g) |> mark_ribbon(x = x, ymin = lo, ymax = hi, fill = grp),
-    f
+  expect_renders(
+    vplot(g) |> mark_ribbon(x = x, ymin = lo, ymax = hi, fill = grp)
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 test_that("area and ribbon share .emit_band and honour a per-group fill", {

@@ -182,9 +182,7 @@ test_that("chord renders (data frame, matrix, sorted, target-coloured)", {
     vchord(m),
     vchord(flows, from, to, value, label = FALSE)
   )) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(p, f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 

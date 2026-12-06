@@ -87,7 +87,6 @@ test_that("an all-NA Date column renders a bare axis", {
 # overlap, and label them as pretty() / ggplot2 do.
 
 .xlab <- function(p) vellumplot:::.build_panels(p)$scales$x$labels
-.ylab <- function(p) vellumplot:::.build_panels(p)$scales$y$labels
 
 ten_years <- data.frame(
   date = seq(as.Date("2000-01-01"), as.Date("2009-12-31"), length.out = 60),
@@ -478,10 +477,6 @@ test_that("the discrete size and alpha scales take drop =", {
 # opposite edge, a 1:1 monotonic transform of the primary axis. v1 scope:
 # continuous position scales, default Cartesian coords, shared facet scales.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 svg_of <- function(p) {
   f <- local_tempfile(fileext = ".svg")
   render_plot(p, f)
@@ -525,7 +520,7 @@ test_that("sec_axis(~ . * 2) places doubled labels at primary-native positions",
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "double"))
-  sec <- train(p)$x$sec
+  sec <- train_scales(p)$x$sec
   expect_false(is.null(sec))
   expect_equal(sec$name, "double")
   # each label is twice the wt value at its native break position
@@ -536,7 +531,7 @@ test_that("dup_axis() reuses the primary breaks and labels exactly", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = dup_axis())
-  ty <- train(p)$y
+  ty <- train_scales(p)$y
   expect_identical(ty$sec$breaks, ty$breaks)
   expect_identical(ty$sec$labels, ty$labels)
 })
@@ -545,7 +540,7 @@ test_that("a scales::transform_*() object drives the secondary axis", {
   p <- vplot(data.frame(x = 1:100, y = 1:100)) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(sec.axis = sec_axis(scales::transform_sqrt()))
-  sec <- train(p)$x$sec
+  sec <- train_scales(p)$x$sec
   expect_false(is.null(sec))
   expect_true(length(sec$breaks) > 0)
 })
@@ -560,7 +555,7 @@ test_that("a user breaks/labels override on the secondary axis is honoured", {
         labels = c("lo", "mid", "hi")
       )
     )
-  sec <- train(p)$x$sec
+  sec <- train_scales(p)$x$sec
   expect_identical(sec$labels, c("lo", "mid", "hi"))
   # sec breaks 0.25/0.5/0.75 map back to native x positions 25/50/75
   expect_equal(sec$breaks, c(25, 50, 75), tolerance = 0.5)
@@ -576,7 +571,7 @@ test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
       trans = "log10",
       sec.axis = sec_axis(~ . * 2.20462, name = "lb")
     )
-  sec <- train(p)$x$sec
+  sec <- train_scales(p)$x$sec
   lab <- as.numeric(sec$labels)
   expect_true(length(lab) >= 3)
   expect_true(all(abs(log10(lab) - round(log10(lab))) < 1e-9))
@@ -588,15 +583,15 @@ test_that("a non-monotonic secondary transform errors clearly", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ .^2 - 6 * .))
-  expect_error(train(p), "monotonic")
+  expect_error(train_scales(p), "monotonic")
 })
 
 # --- additivity: the no-sec path is unchanged -------------------------------
 
 test_that("a plot without a secondary axis has no $sec and renders unchanged", {
   plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  expect_null(train(plain)$x$sec)
-  expect_null(train(plain)$y$sec)
+  expect_null(train_scales(plain)$x$sec)
+  expect_null(train_scales(plain)$y$sec)
   # a dup_axis(guide-off) equivalent is not asserted here; instead pin that the
   # default render is byte-stable against itself (the feature is inert when off).
   expect_identical(
@@ -685,7 +680,7 @@ test_that("secondary breaks are kept on the range the primary breaks are", {
       breaks = c(1.5, 2, 3, 4, 5),
       sec.axis = dup_axis(breaks = c(1.5, 2, 3, 4, 5))
     )
-  x <- train(p)$x
+  x <- train_scales(p)$x
   expect_identical(x$labels, c("2", "3", "4", "5"))
   expect_equal(x$sec$breaks, x$breaks)
   expect_identical(x$sec$labels, x$labels)
@@ -694,12 +689,10 @@ test_that("secondary breaks are kept on the range the primary breaks are", {
   s <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, breaks = c(3, 4)))
-  expect_equal(train(s)$x$sec$labels, "4")
+  expect_equal(train_scales(s)$x$sec$labels, "4")
 })
 
 # ggplot2 parity for scales and legends.
-
-panels <- function(p) .build_panels(p)
 
 # --- discrete zoom, colour scale checks, infinite and missing values -------
 
@@ -708,7 +701,7 @@ test_that("coord_cartesian(xlim) zooms a discrete axis in level positions", {
   p <- vplot(d) |>
     mark_bar(x = g, y = v, stat = "identity") |>
     coord_cartesian(xlim = c(2, 4))
-  x <- panels(p)$scales$x
+  x <- build_panels(p)$scales$x
   expect_equal(x$domain, c(1.5, 4.5))
   expect_identical(x$labels, c("b", "c", "d"))
   expect_identical(x$levels, letters[1:5])
@@ -719,16 +712,16 @@ test_that("a discrete colour scale on a numeric variable errors", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_manual(values = c("red", "blue"))
-  expect_error(panels(p), "Continuous values supplied to a discrete")
+  expect_error(build_panels(p), "Continuous values supplied to a discrete")
   p2 <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_manual(values = c("red", "blue", "green"))
-  expect_no_error(panels(p2))
+  expect_no_error(build_panels(p2))
 })
 
 test_that("infinite positions sit on the panel edge", {
   d <- data.frame(x = c(1, 2, 3, Inf, -Inf), y = c(1, 2, 3, 2, Inf))
-  sc <- panels(vplot(d) |> mark_point(x = x, y = y))$scales
+  sc <- build_panels(vplot(d) |> mark_point(x = x, y = y))$scales
   dom <- sc$x$domain
   expect_equal(sc$x$map(c(Inf, -Inf)), c(max(dom), min(dom)))
   expect_equal(sc$y$map(Inf), max(sc$y$domain))
@@ -736,7 +729,7 @@ test_that("infinite positions sit on the panel edge", {
   expect_equal(sc$x$data_range, c(1, 3))
   # a reversed axis mirrors them: Inf is on the left, where the (descending)
   # domain starts, as under ggplot2's scale_x_reverse()
-  rv <- panels(
+  rv <- build_panels(
     vplot(d) |>
       mark_point(x = x, y = y) |>
       scale_x_continuous(trans = "reverse")
@@ -745,7 +738,7 @@ test_that("infinite positions sit on the panel edge", {
   # a value a transform cannot show (0 on log10) is still dropped, not moved,
   # and counts in the removed-rows warning
   expect_warning(
-    lg <- panels(
+    lg <- build_panels(
       vplot(data.frame(x = c(0, 1, 10), y = 1:3)) |>
         mark_point(x = x, y = y) |>
         scale_x_continuous(trans = "log10")
@@ -759,14 +752,14 @@ test_that("an all-missing continuous aesthetic draws no legend", {
   d <- data.frame(x = 1:3, y = 1:3, z = NA_real_)
   # (no row has a size, so none draws, with a warning)
   b <- suppressWarnings(
-    panels(vplot(d) |> mark_point(x = x, y = y, color = z, size = z)),
+    build_panels(vplot(d) |> mark_point(x = x, y = y, color = z, size = z)),
     classes = "vellumplot_missing_rows"
   )
   expect_true(b$scales$color$no_guide)
   expect_true(b$scales$size$no_guide)
   expect_length(.legend_guides(b$scales), 0L)
   # with limits there is something to show
-  b2 <- panels(
+  b2 <- build_panels(
     vplot(d) |>
       mark_point(x = x, y = y, color = z) |>
       scale_color_continuous(limits = c(0, 10))
@@ -783,26 +776,28 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
   )
   base <- vplot(d) |> mark_point(x = g, y = v)
   # unused levels drop by default, as in ggplot2
-  expect_identical(panels(base)$scales$x$levels, c("a", "b", "c"))
-  kept <- panels(base |> scale_x_discrete(drop = FALSE))$scales$x
+  expect_identical(build_panels(base)$scales$x$levels, c("a", "b", "c"))
+  kept <- build_panels(base |> scale_x_discrete(drop = FALSE))$scales$x
   expect_identical(kept$levels, c("a", "b", "c", "z"))
   # breaks pick the ticks
-  br <- panels(base |> scale_x_discrete(breaks = c("a", "c")))$scales$x
+  br <- build_panels(base |> scale_x_discrete(breaks = c("a", "c")))$scales$x
   expect_equal(br$breaks, c(1, 3))
   expect_identical(br$labels, c("a", "c"))
   # labels: a vector, a named vector, or a function
-  lab <- panels(base |> scale_x_discrete(labels = c("A", "B", "C")))$scales$x
+  lab <- build_panels(
+    base |> scale_x_discrete(labels = c("A", "B", "C"))
+  )$scales$x
   expect_identical(lab$labels, c("A", "B", "C"))
-  nm <- panels(base |> scale_x_discrete(labels = c(b = "Bee")))$scales$x
+  nm <- build_panels(base |> scale_x_discrete(labels = c(b = "Bee")))$scales$x
   expect_identical(nm$labels, c("a", "Bee", "c"))
-  fn <- panels(base |> scale_x_discrete(labels = toupper))$scales$x
+  fn <- build_panels(base |> scale_x_discrete(labels = toupper))$scales$x
   expect_identical(fn$labels, c("A", "B", "C"))
-  both <- panels(
+  both <- build_panels(
     base |> scale_x_discrete(breaks = c("a", "c"), labels = c("first", "last"))
   )$scales$x
   expect_identical(both$labels, c("first", "last"))
   expect_error(
-    panels(base |> scale_x_discrete(labels = c("A", "B"))),
+    build_panels(base |> scale_x_discrete(labels = c("A", "B"))),
     "one entry per break"
   )
   expect_error(scale_y_discrete(base, drop = NA), "drop")
@@ -811,7 +806,9 @@ test_that("scale_x_discrete() takes breaks, labels and drop", {
 test_that("a labels function is applied to the break values", {
   d <- data.frame(x = 1:10 / 10, y = 1:10)
   base <- vplot(d) |> mark_point(x = x, y = y, color = y)
-  pct <- panels(base |> scale_x_continuous(labels = scales::label_percent()))
+  pct <- build_panels(
+    base |> scale_x_continuous(labels = scales::label_percent())
+  )
   expect_identical(pct$scales$x$labels, c("25%", "50%", "75%", "100%"))
   # only the in-range breaks reach the function
   seen <- NULL
@@ -819,12 +816,14 @@ test_that("a labels function is applied to the break values", {
     seen <<- b
     paste0(b, "!")
   }
-  y <- panels(base |> scale_y_continuous(labels = fn))$scales$y
+  y <- build_panels(base |> scale_y_continuous(labels = fn))$scales$y
   expect_identical(seen, y$breaks)
   expect_identical(y$labels, paste0(y$breaks, "!"))
-  log <- panels(base |> scale_y_log10(labels = function(b) paste0("~", b)))
+  log <- build_panels(
+    base |> scale_y_log10(labels = function(b) paste0("~", b))
+  )
   expect_true(all(startsWith(log$scales$y$labels, "~")))
-  col <- panels(
+  col <- build_panels(
     base |> scale_color_continuous(labels = function(b) paste0(b, "u"))
   )
   expect_identical(
@@ -832,14 +831,14 @@ test_that("a labels function is applied to the break values", {
     paste0(col$scales$color$legend_breaks, "u")
   )
   dd <- data.frame(d = seq(as.Date("2024-03-01"), by = "day", length.out = 10))
-  dt <- panels(
+  dt <- build_panels(
     vplot(dd) |>
       mark_point(x = d, y = 1) |>
       scale_x_date(labels = function(b) format(b, "%d/%m"))
   )$scales$x
   expect_true(all(grepl("^\\d{2}/03$", dt$labels)))
   # no in-range break: no labels, the function is not called
-  sl <- panels(
+  sl <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
       scale_y_continuous(trans = "symlog", labels = function(b) paste0(b, "u"))
@@ -848,11 +847,11 @@ test_that("a labels function is applied to the break values", {
   expect_identical(sl$labels, character(0))
   # a function must still give one label per break
   expect_error(
-    panels(base |> scale_x_continuous(labels = function(b) "a")),
+    build_panels(base |> scale_x_continuous(labels = function(b) "a")),
     "one entry per break"
   )
   # binned legends apply a function to the class boundaries
-  bl <- panels(
+  bl <- build_panels(
     base |> scale_color_binned(labels = function(b) paste0(b, "u"))
   )$scales$color
   # the outer classes are open: "<= 100u" ... "> 300u"
@@ -869,7 +868,7 @@ test_that("oob censors, squishes or keeps out-of-limits positions", {
   map_x <- function(oob) {
     # (censoring warns about the removed rows; tested below)
     suppressWarnings(
-      panels(base |> scale_x_continuous(limits = c(2, 8), oob = oob)),
+      build_panels(base |> scale_x_continuous(limits = c(2, 8), oob = oob)),
       classes = "vellumplot_missing_rows"
     )$scales$x$map
   }
@@ -890,7 +889,7 @@ test_that("oob censors, squishes or keeps out-of-limits positions", {
   expect_equal(map_x(scales::oob_censor_any)(c(1, 5, 10)), c(1, 5, 10))
   # Inf is never out of bounds: it still goes to the edge
   dom <- suppressWarnings(
-    panels(base |> scale_x_continuous(limits = c(2, 8)))
+    build_panels(base |> scale_x_continuous(limits = c(2, 8)))
   )$scales$x$domain
   expect_equal(map_x("censor")(Inf), max(dom))
   expect_equal(map_x(NULL)(Inf), max(dom))
@@ -954,7 +953,7 @@ test_that("censored positions count into the one removed-rows warning", {
 test_that("oob on colour and size scales", {
   d <- data.frame(x = 1:3, y = 1:3, v = c(0, 5, 10))
   col <- function(oob) {
-    panels(
+    build_panels(
       vplot(d) |>
         mark_point(x = x, y = y, color = v) |>
         scale_color_continuous(
@@ -971,7 +970,7 @@ test_that("oob on colour and size scales", {
   # (censored sizes draw no point, with a warning)
   sz <- function(oob) {
     suppressWarnings(
-      panels(
+      build_panels(
         vplot(d) |>
           mark_point(x = x, y = y, size = v) |>
           scale_size(limits = c(2, 8), range = c(1, 4), oob = oob)
@@ -1000,7 +999,7 @@ test_that("the named continuous colour scales take limits and oob", {
     aes <- if (nm %in% c("gradient2", "viridis_c")) "fill" else "color"
     sc <- function(...) {
       p <- vplot(d) |> mark_point(x = x, y = y, color = v, fill = v)
-      panels(ctors[[nm]](p, ...))$scales[[aes]]
+      build_panels(ctors[[nm]](p, ...))$scales[[aes]]
     }
     # the default is unchanged: no limits, the data range, nothing out of bounds
     expect_equal(sc()$range, c(0, 10), info = nm)
@@ -1103,7 +1102,10 @@ test_that("each composition cell honours its own legend position", {
   expect_length(pooled, 1L)
   expect_identical(pooled[[1]]$kind, "shape")
   count_inside <- function(svg) {
-    lengths(regmatches(svg, gregexpr("legend-inside", svg, fixed = TRUE)))
+    lengths(regmatches(
+      svg,
+      gregexpr("legend-inside", svg, fixed = TRUE)
+    ))
   }
   for (guides in c("keep", "collect")) {
     comp <- wrap_plots(list(p1, p2, p3, p4), ncol = 2, guides = guides)
@@ -1142,21 +1144,19 @@ test_that("a mapped size trains a size scale and is used by points", {
   expect_equal(sc$size$map(rng), vellumplot:::.SIZE_RANGE)
 })
 
-panels <- function(p) vellumplot:::.build_panels(p)
-
 test_that("a log-scaled bar drops the 0 baseline instead of erroring", {
   d <- data.frame(x = c("a", "b", "c"), y = c(10, 100, 1000))
   p <- vplot(d) |> mark_bar(x = x, y = y) |> scale_y_continuous(trans = "log10")
   f <- local_tempfile(fileext = ".png")
   expect_no_error(render_plot(p, f))
-  ysc <- panels(p)$scales$y
+  ysc <- build_panels(p)$scales$y
   expect_true(all(is.finite(ysc$domain)))
 })
 
 test_that("labels without matching breaks error rather than recycle", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   expect_error(
-    panels(base |> scale_color_continuous(labels = c("a", "b"))),
+    build_panels(base |> scale_color_continuous(labels = c("a", "b"))),
     "one entry per break"
   )
 })
@@ -1165,7 +1165,7 @@ test_that("discrete colour breaks select and order the legend levels", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_discrete(breaks = c("8", "4"))
-  sc <- panels(p)$scales$color
+  sc <- build_panels(p)$scales$color
   expect_identical(sc$levels, c("8", "4"))
   expect_length(sc$colors, 2L)
 })
@@ -1174,7 +1174,7 @@ test_that("discrete colour labels ride along with their levels", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_discrete(labels = c("four", "six", "eight"))
-  sc <- panels(p)$scales$color
+  sc <- build_panels(p)$scales$color
   expect_identical(sc$labels, c("four", "six", "eight"))
 })
 
@@ -1184,7 +1184,7 @@ test_that("a continuous colour scale honours a `lims()` domain", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
     lims(color = c(0, 400))
-  sc <- panels(p)$scales$color
+  sc <- build_panels(p)$scales$color
   expect_equal(sc$range, c(0, 400))
 })
 
@@ -1200,29 +1200,27 @@ test_that("a guide-only scale (no `type`) does not crash the position path", {
   expect_identical(vellumplot:::ScaleSpec(aesthetic = "x")@type, "")
 })
 
-panels <- function(p) vellumplot:::.build_panels(p)
-
 # One-sided limits ----------------------------------------------------------
 test_that("one-sided limits pin one end and train the other from data", {
-  lo <- panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> ylim(0, NA))
+  lo <- build_panels(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> ylim(0, NA)
+  )
   yr <- lo$scales$y$data_range
   expect_equal(yr[1], 0)
   expect_equal(yr[2], max(mtcars$mpg))
 
   # (the cars heavier than 5 are censored)
   hi <- suppressWarnings(
-    panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(NA, 5))
+    build_panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(NA, 5))
   )
   xr <- hi$scales$x$data_range
   expect_equal(xr[1], min(mtcars$wt))
   expect_equal(xr[2], 5)
 })
 
-svg <- function(p) paste(plot_svg(p), collapse = "")
-
 # Discrete axes and single-value domains still render -----------------------
 test_that("a discrete axis and a single-value domain still render", {
-  expect_no_error(svg(
+  expect_no_error(svg_text(
     vplot(data.frame(g = c("a", "b", "c"), y = c(1, 2, 3))) |>
       mark_bar(x = g, y = y)
   ))

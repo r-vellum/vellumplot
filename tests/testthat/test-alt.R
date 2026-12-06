@@ -189,12 +189,10 @@ test_that("plot_alt() names a guide's own title", {
 # The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
 # tagged-PDF furniture roles, and font pinning in the reproducibility manifest.
 
-svg_of <- function(p) vellum::scene_svg(vellum::as_vellum_scene(p))
-
 # ---- tagged-PDF furniture roles ---------------------------------------------
 
 test_that("furniture carries decorative roles (PDF artifacts, not read aloud)", {
-  svg <- svg_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  svg <- scene_svg_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   # ticks + panel/plot backgrounds are role="presentation"; gridlines role="grid"
   # (both are treated as decorative by the PDF backend)
   expect_match(svg, 'role="presentation"')
