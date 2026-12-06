@@ -114,7 +114,7 @@ test_that("point_size is a diameter: a bigger value draws a bigger dot", {
   expect_gt(count_red(4), count_red(2) * 2)
 })
 
-test_that("a complete theme keeps the sparkline's end-dot margin (VP-241)", {
+test_that("a complete theme keeps the sparkline's end-dot margin", {
   sp <- vsparkline(c(3, 1, 4, 1, 5, 9, 2, 6))
   margin <- function(p) {
     vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))[["plot.margin"]]
@@ -124,7 +124,7 @@ test_that("a complete theme keeps the sparkline's end-dot margin (VP-241)", {
   # theme_bw()'s 5.5 mm margin would squeeze the 6 mm box and clip the dots
   expect_identical(margin(theme_bw(sp)), own)
   expect_identical(margin(theme_minimal(sp)), own)
-  # the axes stay blank too (VP-197)
+  # the axes stay blank too
   expect_true(vellumplot:::.is_blank(
     vellumplot:::.theme_of(theme_bw(sp))$axis.text.x
   ))
@@ -134,4 +134,17 @@ test_that("a complete theme keeps the sparkline's end-dot margin (VP-241)", {
     c(1, 2, 3, 4)
   )
   expect_equal(rep_len(margin(theme(sp, plot.margin = 0)), 4L), rep(0, 4))
+})
+
+# --- mark-emitter robustness ------------------------------------------------
+
+test_that("a bar sparkline with an NA in the series still draws its bars", {
+  # Only the NA bar drops: max(rawy) without na.rm would make `top` NA, every
+  # bar height NA, and the sparkline blank.
+  spk <- vsparkline(c(3, 1, NA, 5, 2), type = "bar")
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(spk, f))
+  px <- render_px(spk)
+  # bars are drawn in grey30 -> some clearly non-white pixels exist.
+  expect_gt(mean(px[,, 1] < 0.6), 0)
 })

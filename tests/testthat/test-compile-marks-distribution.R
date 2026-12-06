@@ -1,0 +1,795 @@
+# Statistical marks: boxplot / errorbar / linerange / summary.
+
+eb <- data.frame(
+  g = c("a", "b", "c"),
+  m = c(2, 4, 3),
+  lo = c(1, 3, 2.5),
+  hi = c(3, 5, 3.5)
+)
+
+test_that("constructors set mark/stat", {
+  expect_identical(
+    (vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg))@layers[[1]]@mark,
+    "boxplot"
+  )
+  expect_identical(
+    (vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi))@layers[[1]]@mark,
+    "errorbar"
+  )
+  expect_identical(
+    (vplot(eb) |> mark_linerange(x = g, ymin = lo, ymax = hi))@layers[[1]]@mark,
+    "linerange"
+  )
+  sl <- (vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg))@layers[[1]]
+  expect_identical(sl@mark, "point")
+  expect_identical(sl@stat, "aggregate")
+})
+
+test_that("stat aggregate computes the per-group function", {
+  r <- resolve1(vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg))
+  expect_identical(r$n, 3L)
+  expect_equal(
+    sort(round(r$values$y, 2)),
+    sort(round(tapply(mtcars$mpg, mtcars$cyl, mean), 2)),
+    ignore_attr = TRUE
+  )
+  r2 <- resolve1(
+    vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg, fun = median)
+  )
+  expect_equal(
+    sort(r2$values$y),
+    sort(as.numeric(tapply(mtcars$mpg, mtcars$cyl, median)))
+  )
+})
+
+test_that("boxplot y axis covers the raw data (not forced to zero)", {
+  sc <- train_scales(vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg))
+  expect_gt(sc$y$domain[1], 0) # mpg minimum is ~10, so the axis need not include 0
+})
+
+test_that("errorbar pools ymin/ymax into the y domain", {
+  sc <- train_scales(vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi))
+  expect_lte(sc$y$domain[1], min(eb$lo))
+  expect_gte(sc$y$domain[2], max(eb$hi))
+})
+
+test_that("boxplot / errorbar / linerange / summary render (incl. flipped)", {
+  builds <- list(
+    function() vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg),
+    function() vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi),
+    function() vplot(eb) |> mark_linerange(x = g, ymin = lo, ymax = hi),
+    function() vplot(mtcars) |> mark_summary(x = factor(cyl), y = mpg),
+    function() {
+      vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg) |> coord_flip()
+    },
+    function() {
+      vplot(eb) |> mark_errorbar(x = g, ymin = lo, ymax = hi) |> coord_flip()
+    }
+  )
+  for (mk in builds) {
+    expect_renders(mk())
+  }
+})
+
+test_that("boxplot draws ink across the panel (boxes + whiskers)", {
+  img <- render_px(vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg))
+  expect_true(has_ink(img, rows = c(0.2, 0.8), cols = c(0.1, 0.9)))
+})
+
+test_that("a boxplot + jittered points overlay renders", {
+  expect_renders(
+    vplot(mtcars) |>
+      mark_boxplot(x = factor(cyl), y = mpg) |>
+      mark_point(x = factor(cyl), y = mpg, position = "jitter")
+  )
+})
+
+# Density-shape marks: mark_violin, mark_ridgeline, mark_dotplot (new in 0.2.0).
+
+set.seed(1)
+df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))
+
+test_that("mark_violin() records its mark and renders (plain and filled)", {
+  expect_identical(
+    (vplot(df) |> mark_violin(x = g, y = v))@layers[[1]]@mark,
+    "violin"
+  )
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(vplot(df) |> mark_violin(x = g, y = v), f))
+  expect_no_error(render_plot(
+    vplot(df) |> mark_violin(x = g, y = v, fill = g),
+    f
+  ))
+})
+
+test_that("mark_violin() provenance ties each violin to its category's rows", {
+  prov <- plot_provenance(vplot(df) |> mark_violin(x = g, y = v))
+  vio <- Filter(function(e) e$mark == "violin", prov)
+  expect_length(vio, 3L)
+  expect_true(all(vapply(vio, function(e) length(e$rows) == 50L, logical(1))))
+})
+
+test_that("mark_ridgeline() records its mark and renders", {
+  expect_identical(
+    (vplot(df) |> mark_ridgeline(x = v, y = g))@layers[[1]]@mark,
+    "ridgeline"
+  )
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(vplot(df) |> mark_ridgeline(x = v, y = g), f))
+  expect_no_error(render_plot(
+    vplot(df) |> mark_ridgeline(x = v, y = g, fill = g),
+    f
+  ))
+})
+
+# A per-category alpha must reach each shape, not collapse to
+# the first category's value. Comparing a mapped alpha (distinct per category)
+# against a flat constant alpha proves the mapping is threaded per category: if
+# alpha were collapsed to `[1]`, the two renders would be identical.
+alpha_df <- data.frame(
+  g = rep(c("a", "b"), each = 50),
+  v = rnorm(100),
+  al = rep(c(0.15, 1), each = 50)
+)
+
+test_that("mark_violin() honours a per-category alpha", {
+  mapped <- vplot(alpha_df) |>
+    mark_violin(x = g, y = v, fill = g, alpha = al) |>
+    scale_alpha_identity()
+  flat <- vplot(alpha_df) |>
+    mark_violin(x = g, y = v, fill = g, alpha = 0.15)
+  expect_false(identical(
+    vellum::scene_raster(mapped),
+    vellum::scene_raster(flat)
+  ))
+})
+
+test_that("mark_ridgeline() honours a per-category alpha", {
+  mapped <- vplot(alpha_df) |>
+    mark_ridgeline(x = v, y = g, fill = g, alpha = al) |>
+    scale_alpha_identity()
+  flat <- vplot(alpha_df) |>
+    mark_ridgeline(x = v, y = g, fill = g, alpha = 0.15)
+  expect_false(identical(
+    vellum::scene_raster(mapped),
+    vellum::scene_raster(flat)
+  ))
+})
+
+test_that("mark_dotplot() bins and stacks one dot per observation", {
+  d <- data.frame(v = c(1, 1, 1, 2, 5))
+  L <- vellumplot:::.resolve_layer(
+    (vplot(d) |> mark_dotplot(x = v, binwidth = 0.5))@layers[[1]],
+    d
+  )
+  sdf <- vellumplot:::.apply_stat(L)
+  # one row per observation, y = stack height within the bin
+  expect_equal(nrow(sdf$values$x |> as.data.frame()), 5L)
+  expect_equal(max(sdf$values$y), 2.5) # three 1's stacked -> heights 0.5,1.5,2.5
+})
+
+test_that("mark_dotplot() renders", {
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(vplot(df) |> mark_dotplot(x = v), f))
+})
+
+# Density-shape marks draw geometry beyond the raw data range (the
+# density support for a violin, the ridge height above the top category for a
+# ridgeline). Scale training must widen the panel to fit that footprint, else the
+# tallest ridge / density tails are clipped (see NEWS: "no longer clip").
+test_that("mark_violin() trains y to cover the full density support", {
+  sc <- train_scales(
+    vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, trim = FALSE)
+  )
+  supp <- unlist(lapply(levels(iris$Species), function(l) {
+    range(stats::density(iris$Sepal.Length[iris$Species == l])$x)
+  }))
+  expect_lte(sc$y$domain[1], min(supp))
+  expect_gte(sc$y$domain[2], max(supp))
+})
+
+test_that("mark_ridgeline() trains y above the top ridge and x over the support", {
+  sc <- train_scales(
+    vplot(iris) |> mark_ridgeline(x = Sepal.Length, y = Species)
+  )
+  k <- nlevels(iris$Species)
+  # top ridge rises `scale` (default 1.4) above the top category baseline (k)
+  expect_gte(sc$y$domain[2], k + 1.4)
+  supp <- unlist(lapply(levels(iris$Species), function(l) {
+    range(stats::density(iris$Sepal.Length[iris$Species == l])$x)
+  }))
+  expect_lte(sc$x$domain[1], min(supp))
+  expect_gte(sc$x$domain[2], max(supp))
+})
+
+# The footprint lives in data space but the domain in native (transformed)
+# space: it must go through the scale transform, and the union must keep a
+# reversed axis reversed.
+vio_supp <- function() {
+  unlist(lapply(c(4, 6, 8), function(l) {
+    range(stats::density(mtcars$mpg[mtcars$cyl == l])$x)
+  }))
+}
+
+test_that("a log10 violin axis covers the density support in log units", {
+  sc <- train_scales(
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
+      scale_y_continuous(trans = "log10")
+  )
+  # the density is estimated on the transformed values (as ggplot2 does)
+  supp <- unlist(lapply(c(4, 6, 8), function(l) {
+    range(stats::density(log10(mtcars$mpg[mtcars$cyl == l]))$x)
+  }))
+  expect_lte(sc$y$domain[1], min(supp))
+  expect_gte(sc$y$domain[2], max(supp))
+  # a sane log domain (mpg ~ 10^0.9 .. 10^1.6), not raw values in log space
+  expect_lt(sc$y$domain[2], 2)
+})
+
+test_that("a reversed violin axis stays reversed after the footprint union", {
+  sc <- train_scales(
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
+      scale_y_continuous(trans = "reverse")
+  )
+  expect_gt(sc$y$domain[1], sc$y$domain[2])
+  expect_gte(sc$y$domain[1], max(vio_supp()))
+  expect_lte(sc$y$domain[2], min(vio_supp()))
+})
+
+test_that("free facet scales are widened by the density footprint too", {
+  b <- .build_panels(
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
+      facet_wrap(~am, scales = "free_y")
+  )
+  for (q in b$panels) {
+    d <- mtcars[q$idx, , drop = FALSE]
+    supp <- unlist(lapply(split(d$mpg, d$cyl), function(v) {
+      if (length(v) >= 2) range(stats::density(v)$x)
+    }))
+    expect_lte(q$y_sc$domain[1], min(supp))
+    expect_gte(q$y_sc$domain[2], max(supp))
+  }
+})
+
+test_that("explicit limits are not widened by the density footprint", {
+  vio <- train_scales(
+    vplot(iris) |>
+      mark_violin(x = Species, y = Sepal.Length) |>
+      coord_cartesian(ylim = c(4, 8))
+  )
+  # With the axis pinned, the violin footprint must add nothing: the y domain
+  # matches a footprint-free mark under the same limits, and stays clear of the
+  # density support top (~8.52) it would otherwise expand to.
+  ref <- train_scales(
+    vplot(iris) |>
+      mark_boxplot(x = Species, y = Sepal.Length) |>
+      coord_cartesian(ylim = c(4, 8))
+  )
+  expect_equal(vio$y$domain, ref$y$domain)
+  expect_lt(vio$y$domain[2], 8.5)
+})
+
+# On a log/sqrt axis the density is estimated on the transformed values, not
+# in data space (whose support, padded ~3 bandwidths, goes below zero for data
+# near 0 and maps to NaN outline vertices), so every drawn vertex is finite
+# and training still covers the shape.
+drawn_polygons <- function(p) {
+  cap <- list()
+  local_mocked_bindings(
+    .draw = function(scene, grob, rows = NULL) {
+      if (inherits(grob, "vellum::grob_polygon")) {
+        cap[[length(cap) + 1L]] <<- list(
+          x = vctrs::field(grob@x, "value"),
+          y = vctrs::field(grob@y, "value")
+        )
+      }
+      scene
+    }
+  )
+  vellumplot:::.compile_plot(p)
+  cap
+}
+
+set.seed(29)
+near0 <- data.frame(g = rep(c("a", "b"), 100), v = stats::rexp(200))
+
+test_that("density shapes on log/sqrt axes draw only finite vertices", {
+  plots <- list(
+    vplot(near0) |>
+      mark_violin(x = g, y = v) |>
+      scale_y_continuous(trans = "log10"),
+    vplot(near0) |>
+      mark_violin(x = g, y = v) |>
+      scale_y_continuous(trans = "sqrt"),
+    vplot(near0) |>
+      mark_halfeye(x = g, y = v) |>
+      scale_y_continuous(trans = "log10"),
+    vplot(near0) |>
+      mark_ridgeline(x = v, y = g) |>
+      scale_x_continuous(trans = "log10"),
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
+      scale_y_continuous(trans = "log10")
+  )
+  for (p in plots) {
+    polys <- expect_no_warning(drawn_polygons(p))
+    expect_gt(length(polys), 0L)
+    for (pg in polys) {
+      expect_true(all(is.finite(pg$x)) && all(is.finite(pg$y)))
+    }
+  }
+})
+
+test_that("the trained log axis covers the drawn violin outline", {
+  p <- vplot(near0) |>
+    mark_violin(x = g, y = v) |>
+    scale_y_continuous(trans = "log10")
+  sc <- train_scales(p)
+  ys <- unlist(lapply(drawn_polygons(p), `[[`, "y"))
+  expect_lte(sc$y$domain[1], min(ys))
+  expect_gte(sc$y$domain[2], max(ys))
+})
+
+test_that("an identity-scale violin outline is the data-space density", {
+  p <- vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, trim = FALSE)
+  polys <- drawn_polygons(p)
+  ref <- stats::density(iris$Sepal.Length[iris$Species == "setosa"])
+  expect_equal(polys[[1]]$y, c(ref$x, rev(ref$x)))
+})
+
+# A domain widened for the footprint is re-broken over its new extent, so the
+# tails do not run past the last labelled tick.
+test_that("a footprint-widened axis is re-broken over its new extent", {
+  sc <- train_scales(
+    vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, trim = FALSE)
+  )$y
+  step <- min(diff(sc$breaks))
+  expect_lte(sc$domain[2] - max(sc$breaks), step)
+  expect_lte(min(sc$breaks) - sc$domain[1], step)
+  expect_identical(sc$labels, format(sc$breaks, trim = TRUE))
+
+  lg <- train_scales(
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
+      scale_y_continuous(trans = "log10")
+  )$y
+  lstep <- min(diff(lg$breaks))
+  expect_lte(lg$domain[2] - max(lg$breaks), lstep)
+  expect_lte(min(lg$breaks) - lg$domain[1], lstep)
+
+  rg <- train_scales(
+    vplot(iris) |> mark_ridgeline(x = Sepal.Length, y = Species)
+  )$x
+  expect_lte(rg$domain[2] - max(rg$breaks), min(diff(rg$breaks)))
+})
+
+test_that("explicit breaks survive the footprint widening", {
+  sc <- train_scales(
+    vplot(iris) |>
+      mark_violin(x = Species, y = Sepal.Length) |>
+      scale_y_continuous(breaks = c(5, 6, 7))
+  )$y
+  expect_equal(sc$breaks, c(5, 6, 7))
+})
+
+test_that("free facet axes are re-broken over their footprint too", {
+  b <- .build_panels(
+    vplot(mtcars) |>
+      mark_violin(x = factor(cyl), y = mpg, trim = FALSE) |>
+      facet_wrap(~am, scales = "free_y")
+  )
+  for (q in b$panels) {
+    sc <- q$y_sc
+    expect_lte(sc$domain[2] - max(sc$breaks), min(diff(sc$breaks)))
+  }
+})
+
+test_that("mark_violin() trims each violin to its data range by default", {
+  p <- vplot(iris) |> mark_violin(x = Species, y = Sepal.Length)
+  polys <- drawn_polygons(p)
+  v <- iris$Sepal.Length[iris$Species == "setosa"]
+  expect_equal(range(polys[[1]]$y), range(v))
+  ref <- stats::density(v, from = min(v), to = max(v))
+  expect_equal(polys[[1]]$y, c(ref$x, rev(ref$x)))
+  # the trained axis is not padded past the data
+  sc <- train_scales(p)
+  expect_lte(sc$y$domain[2], max(iris$Sepal.Length) + 0.5)
+})
+
+# Distribution marks: mark_ecdf, mark_rug, mark_qq, mark_qq_line (new in 0.2.0).
+
+test_that("mark_ecdf() computes a cumulative step", {
+  df <- data.frame(v = c(3, 1, 2, 4))
+  p <- vplot(df) |> mark_ecdf(x = v)
+  L <- vellumplot:::.resolve_layer(p@layers[[1]], df)
+  sdf <- vellumplot:::.apply_stat(L)
+  # x is sorted; y is the cumulative proportion 1/n..1
+  expect_equal(sdf$values$x, c(1, 2, 3, 4))
+  expect_equal(sdf$values$y, c(0.25, 0.5, 0.75, 1))
+})
+
+test_that("mark_ecdf() records its mark/stat and renders (incl. grouped)", {
+  df <- data.frame(v = rnorm(60), g = rep(c("a", "b"), 30))
+  expect_identical(
+    vplot(df) |> mark_ecdf(x = v) |> (\(p) p@layers[[1]]@stat)(),
+    "ecdf"
+  )
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(vplot(df) |> mark_ecdf(x = v, color = g), f))
+})
+
+test_that("mark_rug() draws alongside another layer", {
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(
+    render_plot(
+      vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_rug(x = wt, y = mpg),
+      f
+    )
+  )
+  expect_no_error(
+    render_plot(
+      vplot(mtcars) |>
+        mark_point(x = wt, y = mpg) |>
+        mark_rug(x = wt, sides = "b"),
+      f
+    )
+  )
+})
+
+test_that("mark_rug() honours a mapped colour per tick", {
+  # A mapped colour must produce distinct ticks, not one collapsed colour.
+  dg <- data.frame(
+    wt = mtcars$wt,
+    mpg = mtcars$mpg,
+    grp = factor(ifelse(mtcars$cyl == 8, "hi", "lo"))
+  )
+  img <- render_px(
+    vplot(dg) |>
+      mark_rug(x = wt, y = mpg, color = grp, sides = "b") |>
+      scale_color_manual(values = c(hi = "red", lo = "blue"))
+  )
+  expect_gt(count_near(img, c(1, 0, 0), 0.15), 3) # red ticks
+  expect_gt(count_near(img, c(0, 0, 1), 0.15), 3) # blue ticks
+})
+
+test_that("mark_qq() maps sample to theoretical vs observed quantiles", {
+  df <- data.frame(s = qnorm(ppoints(50)) * 2 + 1) # linear in normal quantiles
+  L <- vellumplot:::.resolve_layer(
+    (vplot(df) |> mark_qq(sample = s))@layers[[1]],
+    df
+  )
+  sdf <- vellumplot:::.apply_stat(L)
+  # x = theoretical quantiles (roughly symmetric about 0), y = sorted sample
+  expect_equal(mean(sdf$values$x), 0, tolerance = 0.01)
+  expect_equal(sdf$values$y, sort(df$s))
+})
+
+test_that("mark_qq() + mark_qq_line() render", {
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(
+    render_plot(
+      vplot(mtcars) |> mark_qq(sample = mpg) |> mark_qq_line(sample = mpg),
+      f
+    )
+  )
+})
+
+# Uncertainty marks: mark_halfeye() (slab + interval) and mark_interval().
+
+test_that("the marks record their type and params", {
+  he <- (vplot(mtcars) |>
+    mark_halfeye(x = factor(cyl), y = mpg, .width = c(0.5, 0.9)))@layers[[1]]
+  expect_identical(he@mark, "halfeye")
+  expect_equal(he@stat_params$width, c(0.5, 0.9))
+  iv <- (vplot(mtcars) |>
+    mark_interval(x = factor(cyl), y = mpg, point = "mean"))@layers[[1]]
+  expect_identical(iv@mark, "interval")
+  expect_identical(iv@stat_params$point, "mean")
+})
+
+test_that("the point-interval is a median + nested equal-tailed quantiles", {
+  set.seed(1)
+  v <- rnorm(20000)
+  pit <- vellumplot:::.point_interval(v, c(0.66, 0.95), "median")
+  expect_equal(pit$point, stats::median(v))
+  # 95% interval strictly contains the 66% interval
+  expect_lt(pit$ints[[2]][1], pit$ints[[1]][1])
+  expect_gt(pit$ints[[2]][2], pit$ints[[1]][2])
+  # equal-tailed 95% ~ +/- 1.96
+  expect_equal(unname(pit$ints[[2]]), c(-1.96, 1.96), tolerance = 0.1)
+})
+
+test_that("point = 'mean' uses the mean as the centre", {
+  v <- c(rep(0, 9), 100) # mean 10, median 0
+  pit <- vellumplot:::.point_interval(v, 0.5, "mean")
+  expect_equal(pit$point, mean(v))
+})
+
+test_that("a halfeye extends the x domain to the right of the last category", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
+  sc <- vellumplot:::.build_panels(
+    vplot(d) |> mark_halfeye(x = g, y = v)
+  )$scales
+  # three band positions are 1..3; the one-sided slab pushes the max past 3
+  expect_gt(sc$x$domain[2], 3)
+})
+
+test_that("mark_interval does not widen the x domain (no slab)", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
+  sc <- vellumplot:::.build_panels(
+    vplot(d) |> mark_interval(x = g, y = v)
+  )$scales
+  expect_lte(sc$x$domain[2], 3.5) # stays within the band grid (no rightward slab)
+})
+
+test_that("halfeye and interval render, plain and grouped", {
+  set.seed(1)
+  d <- data.frame(
+    g = rep(c("a", "b", "c"), each = 300),
+    v = rnorm(900, rep(0:2, each = 300))
+  )
+  for (p in list(
+    vplot(d) |> mark_halfeye(x = g, y = v),
+    vplot(d) |> mark_interval(x = g, y = v),
+    vplot(d) |> mark_halfeye(x = g, y = v, color = g)
+  )) {
+    expect_renders(p)
+  }
+})
+
+test_that("width = is rejected (a likely typo for .width)", {
+  expect_error(
+    vplot(mtcars) |> mark_halfeye(x = factor(cyl), y = mpg, width = 0.9),
+    "\\.width"
+  )
+  expect_error(
+    vplot(mtcars) |> mark_interval(x = factor(cyl), y = mpg, width = 0.9),
+    "\\.width"
+  )
+})
+
+test_that("a category with < 2 finite observations is skipped with a warning", {
+  d <- data.frame(
+    g = c("a", "a", "a", "a", "b"), # b has a single observation
+    v = c(1, 2, 3, 4, 5)
+  )
+  f <- local_tempfile(fileext = ".png")
+  expect_warning(
+    render_plot(vplot(d) |> mark_interval(x = g, y = v), f),
+    "Skipping.*b"
+  )
+  expect_gt(file.info(f)$size, 0) # group a still draws
+})
+
+test_that("halfeye and interval infer and honour orientation", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
+  h <- vplot(d) |> mark_halfeye(x = v, y = g)
+  expect_identical(
+    vellumplot:::.dist_orient(vellumplot:::.resolve_layers(h)[[1]]),
+    "y"
+  )
+  # the slab widens the discrete y axis upwards, the value axis is x
+  sc <- vellumplot:::.build_panels(h)$scales
+  expect_gt(sc$y$domain[2], 3)
+  expect_lt(sc$x$domain[1], min(d$v))
+  iv <- vplot(d) |> mark_interval(x = v, y = g)
+  expect_identical(
+    vellumplot:::.dist_orient(vellumplot:::.resolve_layers(iv)[[1]]),
+    "y"
+  )
+  forced <- vplot(d) |> mark_interval(x = g, y = v, orientation = "x")
+  expect_identical(
+    vellumplot:::.dist_orient(vellumplot:::.resolve_layers(forced)[[1]]),
+    "x"
+  )
+  expect_error(mark_halfeye(vplot(d), orientation = "z"), "orientation")
+  expect_error(mark_interval(vplot(d), orientation = "z"), "orientation")
+  for (p in list(h, iv, vplot(d) |> mark_halfeye(x = v, y = g, fill = g))) {
+    expect_no_error(vellum::as_vellum_scene(p))
+  }
+})
+
+test_that("a horizontal interval draws its bars along x", {
+  set.seed(1)
+  d <- data.frame(g = rep(c("a", "b"), each = 200), v = rnorm(400))
+  el <- vellum::scene_model(
+    vellum::as_vellum_scene(vplot(d) |> mark_interval(x = v, y = g))
+  )$elements
+  bars <- el[grepl("interval", el$id) & el$mark == "segment", ]
+  # two categories x two widths, each a horizontal bar
+  expect_identical(nrow(bars), 4L)
+  expect_true(all(bars$h < 1e-6 & bars$w > 0))
+})
+
+# Statistical-annotation layer (mark_signif).
+
+set.seed(1)
+d <- data.frame(
+  g = rep(c("a", "b", "c"), each = 30),
+  y = c(rnorm(30), rnorm(30, 2), rnorm(30, 0.3))
+)
+base <- vplot(d) |> mark_boxplot(x = g, y = y)
+
+test_that("mark_signif renders with default, explicit, stars, and t.test", {
+  expect_no_error(svg_text(base |> mark_signif(x = g, y = y)))
+  expect_no_error(svg_text(
+    base |>
+      mark_signif(x = g, y = y, comparisons = list(c("a", "b"), c("a", "c")))
+  ))
+  expect_no_error(svg_text(base |> mark_signif(x = g, y = y, label = "stars")))
+  expect_no_error(svg_text(
+    base |> mark_signif(x = g, y = y, method = "t.test")
+  ))
+})
+
+test_that("the signif stat computes one bracket per comparison, stacked upward", {
+  p <- base |>
+    mark_signif(x = g, y = y, comparisons = list(c("a", "b"), c("a", "c")))
+  L <- build_panels(p)$panels[[1]]$resolved[[2]]
+  expect_equal(L$n, 2L)
+  expect_identical(L$values$x, c("a", "a")) # left endpoints
+  expect_identical(L$values$.x2, c("b", "c")) # right endpoints
+  expect_true(all(diff(L$values$y) > 0)) # stacked heights increase
+  expect_true(all(grepl("^p = ", L$values$.blabel)))
+})
+
+test_that("the y-axis expands to fit the brackets", {
+  b <- build_panels(base |> mark_signif(x = g, y = y))
+  expect_gt(b$scales$y$data_range[2], max(d$y))
+})
+
+test_that("stars labels and a real difference read as significant", {
+  L <- build_panels(
+    base |>
+      mark_signif(
+        x = g,
+        y = y,
+        comparisons = list(c("a", "b")),
+        label = "stars"
+      )
+  )$panels[[1]]$resolved[[2]]
+  expect_true(L$values$.blabel %in% c("*", "**", "***", "****")) # a vs b (mean +2) is significant
+})
+
+test_that("mark_signif errors when a group has too few values, and round-trips", {
+  thin <- data.frame(g = c("a", "b"), y = c(1, 2))
+  expect_error(
+    build_panels(vplot(thin) |> mark_signif(x = g, y = y)),
+    "no comparable groups|finite"
+  )
+  expect_no_error(from_spec(as_spec(
+    base |> mark_signif(x = g, y = y, comparisons = list(c("a", "b")))
+  )))
+})
+
+# Outlier callout (mark_outlier_label): keep and label only the y-outliers.
+
+resolved2 <- function(p) build_panels(p)$panels[[1]]$resolved[[2]]
+
+test_that("iqr flags the high mpg outlier and labels it", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_outlier_label(x = wt, y = mpg, label = rownames(mtcars))
+  expect_no_error(svg_text(p))
+  L <- resolved2(p)
+  expect_equal(L$n, 1L)
+  expect_identical(L$values$label, "Toyota Corolla") # 33.9 mpg, the extreme
+})
+
+test_that("no mapped label falls back to the outlier's y value", {
+  L <- resolved2(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_outlier_label(x = wt, y = mpg)
+  )
+  expect_equal(L$n, 1L)
+  expect_identical(L$values$label, "33.9")
+})
+
+test_that("outliers are detected within each colour group", {
+  # fixed data: no RNG, so the result can't depend on test order
+  calm <- seq(-0.5, 0.5, length.out = 29)
+  d <- data.frame(
+    x = seq_len(60),
+    y = c(calm, 20, rev(calm), -20),
+    g = rep(c("a", "b"), each = 30)
+  )
+  L <- resolved2(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = g) |>
+      mark_outlier_label(x = x, y = y, color = g, label = x)
+  )
+  expect_equal(L$n, 2L) # one spike per group
+  expect_setequal(as.character(L$values$color), c("a", "b"))
+})
+
+test_that("the sd method and k threshold both work", {
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_no_error(svg_text(
+    base |> mark_outlier_label(x = wt, y = mpg, method = "sd")
+  ))
+  # a huge k flags nothing -> an empty (blank) layer, still renders
+  L <- resolved2(base |> mark_outlier_label(x = wt, y = mpg, k = 100))
+  expect_equal(L$n, 0L)
+})
+
+test_that("mark_outlier_label round-trips through a spec", {
+  expect_no_error(from_spec(as_spec(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_outlier_label(x = wt, y = mpg, label = rownames(mtcars))
+  )))
+})
+
+# Sina position + raincloud composition.
+
+set.seed(1)
+d <- data.frame(
+  g = rep(c("a", "b", "c"), each = 60),
+  y = c(rnorm(60), rnorm(60, 1.5), rgamma(60, 2))
+)
+
+test_that("sina position spreads points and accepts a constructor", {
+  expect_no_error(svg_text(
+    vplot(d) |> mark_point(x = g, y = y, position = "sina")
+  ))
+  expect_no_error(svg_text(
+    vplot(d) |> mark_point(x = g, y = y, position = position_sina(width = 0.9))
+  ))
+  # the offset actually moves points off the category centre
+  base <- build_panels(vplot(d) |> mark_point(x = g, y = y))
+  # (a plain point layer keeps x at the category; a sina layer is applied in the
+  #  emitter, so just assert it renders differently)
+  expect_false(identical(
+    svg_text(vplot(d) |> mark_point(x = g, y = y)),
+    svg_text(vplot(d) |> mark_point(x = g, y = y, position = "sina"))
+  ))
+})
+
+test_that("mark_raincloud composes a halfeye and sina points", {
+  p <- vplot(d) |> mark_raincloud(x = g, y = y)
+  expect_length(p@layers, 2L)
+  expect_identical(p@layers[[1]]@mark, "halfeye")
+  expect_identical(p@layers[[2]]@mark, "point")
+  expect_no_error(svg_text(p))
+})
+
+test_that("sina and raincloud tolerate NA values in y", {
+  dn <- data.frame(
+    g = rep(c("a", "b"), each = 20),
+    y = c(rnorm(19), NA, rnorm(20))
+  )
+  # the NA row is removed with a warning, once per layer
+  expect_warning(
+    svg_text(vplot(dn) |> mark_point(x = g, y = y, position = "sina")),
+    "Removed 1 row"
+  )
+  expect_no_error(suppressWarnings(
+    svg_text(vplot(dn) |> mark_raincloud(x = g, y = y)),
+    classes = "vellumplot_missing_rows"
+  ))
+})
+
+test_that("mark_raincloud forwards colour and does not train a spurious alpha scale", {
+  p <- vplot(d) |> mark_raincloud(x = g, y = y, color = g)
+  b <- build_panels(p)
+  expect_false(is.null(b$scales$color)) # colour is mapped
+  expect_null(b$scales$alpha) # the constant alpha must stay a param
+})
+
+test_that("a boxplot tolerates NA in y", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 5),
+    y = c(1, 2, NA, 4, 5, 2, 3, 4, NA, 6)
+  )
+  p <- vplot(d) |> mark_boxplot(x = g, y = y)
+  f <- local_tempfile(fileext = ".png")
+  # the NA rows are removed (with ggplot2's warning) before the stat
+  expect_warning(render_plot(p, f), "Removed 2 rows")
+})

@@ -158,7 +158,7 @@ test_that("the bivariate legend measures and draws in every legend position", {
   m <- vellumplot:::.legend_metrics(rt)
   geo <- vellumplot:::.bi_geom(g, m)
   # the swatch is 1.5 x the key size, or wider when the break labels need it
-  # (VP-125; label widths depend on the platform's fonts)
+  # (label widths depend on the platform's fonts)
   expect_equal(
     geo$side,
     3 * max(1.5 * m$key, vellumplot:::.bi_tick_span(geo$ticks$x, geo$lab_fs))
@@ -217,7 +217,7 @@ test_that("bivariate choropleth structure snapshot", {
   expect_snapshot(scene_digest(p))
 })
 
-# --- VP-35: break labels and the rotated grid ---------------------------------
+# --- break labels and the rotated grid ----------------------------------------
 
 test_that("guide_bivariate labels both edges with bi_class's breaks", {
   d <- bi_class(mtcars, hp, wt)
@@ -266,7 +266,7 @@ test_that("guide_bivariate(rotate = TRUE) draws a diamond in a square cell", {
   expect_error(guide_bivariate(labels = "yes"), "labels")
 })
 
-test_that("the automatic key size keeps the x break labels apart (VP-125)", {
+test_that("the automatic key size keeps the x break labels apart", {
   # Wide break labels (one decimal): the first label starts at its edge and the
   # rest are centred, so sizing the swatch to the widest label alone let the
   # first two touch.

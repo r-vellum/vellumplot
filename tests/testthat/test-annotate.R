@@ -42,9 +42,7 @@ test_that("annotate geoms render (and flipped)", {
     }
   )
   for (b in builds) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(b(base()), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(b(base()))
     f2 <- local_tempfile(fileext = ".png")
     render_plot(b(base()) |> coord_flip(), f2)
     expect_gt(file.info(f2)$size, 0)
@@ -93,9 +91,7 @@ test_that("annotate('rect') with infinite bounds renders a full-panel band (#29)
     }
   )
   for (b in builds) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(b(base()), f)
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(b(base()))
   }
 })
 
@@ -118,12 +114,9 @@ test_that("mark_segment draws x/y -> xend/yend", {
     ]]@mark,
     "segment"
   )
-  f <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(d) |> mark_segment(x = x, y = y, xend = xend, yend = yend),
-    f
+  expect_renders(
+    vplot(d) |> mark_segment(x = x, y = y, xend = xend, yend = yend)
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # --- grob / sparkline annotations -------------------------------------------
@@ -189,7 +182,7 @@ test_that("grob and sparkline annotations render", {
   }
 })
 
-test_that("a nested plot does not leak its context into the outer layers (VP-12)", {
+test_that("a nested plot does not leak its context into the outer layers", {
   # An inset sub-plot is drawn through `.draw_plot()`, which sets the interaction
   # context for itself. Panel 1's inset is drawn before panel 2's points, which
   # must keep the outer plot's context: the outer plot filters on "br", so every
@@ -221,7 +214,7 @@ test_that("a nested plot does not leak its context into the outer layers (VP-12)
   )
 })
 
-test_that("annotations get no default keys from a plot-level selection (VW-24)", {
+test_that("annotations get no default keys from a plot-level selection", {
   df <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "a"))
   p <- vplot(df) |>
     mark_point(x = x, y = y, color = condition("pick", g, "grey80")) |>
@@ -234,7 +227,7 @@ test_that("annotations get no default keys from a plot-level selection (VW-24)",
   )
   sc <- as_vellum_scene(p)
   ids <- vellum::scene_model(sc)$elements$key
-  # (the legend's swatches are keyed too, VP-193)
+  # (the legend's swatches are keyed too)
   ids <- ids[!is.na(ids) & !startsWith(ids, "legend:")]
   expect_length(ids, 3L)
 })

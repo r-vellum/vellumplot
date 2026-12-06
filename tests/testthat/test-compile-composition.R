@@ -1,0 +1,1328 @@
+# Compositions place plot plans. An aligned composition merges its
+# cells' track models by id into one grid (`.composition_grid()`), and every
+# cell, aligned or not, draws through the plot drawer (`.draw_planned()`).
+
+cp_mt <- transform(mtcars, car = rownames(mtcars), fcyl = factor(cyl))
+cp_plot <- function(x = "wt", y = "mpg", ...) {
+  vplot(cp_mt) |> mark_point(x = .data[[x]], y = .data[[y]], ...)
+}
+cp_plans <- function(comp) {
+  .comp_plans(comp, .comp_scope(comp), .compile_ctx())$plans
+}
+cp_grid <- function(comp) {
+  plans <- cp_plans(comp)
+  rt0 <- .resolve_theme(.comp_figure_theme(comp))
+  list(plans = plans, glo = .composition_grid(plans, comp, rt0))
+}
+cp_mm <- function(u) vellum::vl_convert(u, "mm")
+# the merged track (id, k) of composition column / row `b`
+cp_merged <- function(g, dir, b, id, k = 1L) {
+  tk <- .comp_track_model(g$glo, g$plans, g$comp)
+  tk[tk$dir == dir & tk$block == b & tk$id == id & tk$k == k, , drop = FALSE]
+}
+cp_size <- function(g, dir, b, id, k = 1L) {
+  at <- cp_merged(g, dir, b, id, k)$index
+  units <- if (dir == "col") g$glo$widths else g$glo$heights
+  cp_mm(units[at])
+}
+cp_own <- function(plan, id, k = 1L) {
+  tk <- plan$tracks
+  tk$mm[tk$id == id & tk$k == k]
+}
+cp_panels <- function(x) vellum::scene_model(vellum::as_vellum_scene(x))$panels
+cp_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
+
+test_that("a merged track is the largest of its cells' (rows and columns)", {
+  narrow <- cp_plot("wt", "mpg")
+  wide <- cp_plot("wt", "disp") |> labs(y = "a much longer y-axis title")
+  tall <- cp_plot("wt", "mpg") |> labs(x = "x\nover\nthree lines")
+  # a column: the widths of its cells merge
+  comp <- vconcat(narrow, wide)
+  g <- cp_grid(comp)
+  g$comp <- comp
+  for (id in c("axis-y-labels", "axis-y-title")) {
+    own <- vapply(g$plans, cp_own, 0, id = id)
+    expect_equal(cp_size(g, "col", 1L, id), max(own))
+  }
+  expect_gt(
+    cp_own(g$plans[[2]], "axis-y-labels"),
+    cp_own(g$plans[[1]], "axis-y-labels")
+  )
+  # a row: the heights of its cells merge
+  comp <- hconcat(narrow, tall)
+  g <- cp_grid(comp)
+  g$comp <- comp
+  own <- vapply(g$plans, cp_own, 0, id = "axis-x-title")
+  expect_gt(own[2], own[1])
+  expect_equal(cp_size(g, "row", 1L, "axis-x-title"), max(own))
+  # and the panels line up
+  pan <- cp_panels(comp)
+  expect_equal(
+    cp_row(pan, "cell-1-panel-1-1")$py1,
+    cp_row(pan, "cell-2-panel-1-1")$py1
+  )
+})
+
+test_that("a track only some cells have is padded for the others", {
+  left <- cp_plot(color = fcyl) |>
+    guides(color = guide_legend(position = "left"))
+  plain <- cp_plot("hp", "qsec")
+  comp <- vconcat(left, plain, guides = "keep")
+  g <- cp_grid(comp)
+  g$comp <- comp
+  expect_true("legend-left" %in% g$plans[[1]]$tracks$id)
+  expect_false("legend-left" %in% g$plans[[2]]$tracks$id)
+  # one merged left-legend track, as wide as the first cell's legend
+  expect_equal(
+    cp_size(g, "col", 1L, "legend-left"),
+    cp_own(g$plans[[1]], "legend-left")
+  )
+  # the second cell is placed past the empty track, so the panels align
+  m1 <- g$glo$map[[1]]
+  m2 <- g$glo$map[[2]]
+  expect_identical(m1$panel_col, m2$panel_col)
+  pan <- cp_panels(comp)
+  expect_equal(
+    cp_row(pan, "cell-1-panel-1-1")$px0,
+    cp_row(pan, "cell-2-panel-1-1")$px0
+  )
+  # the tracks every block keeps exist even when no cell has them (empty)
+  expect_identical(cp_size(g, "row", 1L, "caption"), 0)
+  expect_identical(cp_size(g, "col", 1L, "legend-right"), 0)
+})
+
+test_that("each cell's tracks map onto the merged grid in order", {
+  a <- cp_plot() |> labs(title = "T")
+  b <- cp_plot("hp", "qsec") |>
+    scale_y_continuous(sec.axis = dup_axis())
+  comp <- hconcat(a, b)
+  g <- cp_grid(comp)
+  for (i in 1:2) {
+    gm <- g$glo$map[[i]]
+    expect_length(gm$cmap, length(g$plans[[i]]$lay$widths))
+    expect_length(gm$rmap, length(g$plans[[i]]$lay$heights))
+    expect_false(is.unsorted(gm$cmap, strictly = TRUE))
+    expect_false(is.unsorted(gm$rmap, strictly = TRUE))
+  }
+  # both cells' panel rows are one merged track
+  expect_identical(g$glo$map[[1]]$panel_row, g$glo$map[[2]]$panel_row)
+  # a secondary y axis is merged after the panel column it belongs to
+  tk <- .comp_track_model(g$glo, g$plans, comp)
+  col2 <- tk[tk$dir == "col" & tk$block == 2L, ]
+  expect_identical(
+    col2$id,
+    c(
+      "axis-y-title",
+      "axis-y-labels",
+      "panel-col",
+      "axis-y2-labels",
+      "axis-y2-title",
+      "legend-right"
+    )
+  )
+})
+
+test_that("the merged track model keeps the cells' solver inputs", {
+  long <- function(b) paste("a long tick label", b)
+  a <- cp_plot() |> labs(caption = "C")
+  b <- cp_plot("hp", "qsec") |> scale_x_continuous(labels = long)
+  comp <- hconcat(a, b)
+  g <- cp_grid(comp)
+  tk <- .comp_track_model(g$glo, g$plans, comp)
+  row <- tk[tk$dir == "row", ]
+  expect_identical(row$drop[row$id == "caption"], 1L)
+  expect_identical(row$drop[row$id == "axis-x-labels"], 6L)
+  expect_identical(row$wrap[row$id == "axis-x-labels"], "x-labels")
+  expect_true(row$thin[row$id == "axis-x-labels"])
+  expect_identical(row$min_mm[row$id == "panel-row"], .PANEL_MIN_MM)
+  nat <- vapply(
+    g$plans,
+    function(pl) {
+      tk <- pl$tracks
+      tk$natural_mm[tk$id == "axis-x-labels"]
+    },
+    0
+  )
+  expect_equal(row$natural_mm[row$id == "axis-x-labels"], max(nat))
+})
+
+test_that("aligned and independent cells draw through one drawer", {
+  drawn <- character()
+  real <- .draw_planned
+  local_mocked_bindings(
+    .draw_planned = function(scene, plan, ...) {
+      drawn <<- c(drawn, .scope_name(plan$scope) %||% "")
+      real(scene, plan, ...)
+    }
+  )
+  a <- cp_plot()
+  f <- cp_plot("hp", "qsec") |> facet_wrap(~am)
+  as_vellum_scene(hconcat(a, a))
+  expect_identical(drawn, c("cell-1", "cell-2"))
+  drawn <- character()
+  # a faceted cell takes the independent layout: still the one drawer
+  as_vellum_scene(hconcat(a, f))
+  expect_identical(drawn, c("cell-1", "cell-2"))
+  expect_false(exists(".draw_subplot_aligned", asNamespace("vellumplot")))
+  expect_false(exists(".plan_aligned_cell", asNamespace("vellumplot")))
+  expect_false(exists(".plot_bands", asNamespace("vellumplot")))
+})
+
+test_that("marginals draw in an aligned cell, its neighbours aligned", {
+  m <- cp_plot() |> add_marginal()
+  q <- cp_plot("hp", "qsec")
+  svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+  comp <- hconcat(m, q)
+  expect_true(.comp_alignable(comp))
+  # the marginals are drawn into their tracks (they used to vanish)
+  svg <- svg_of(comp)
+  expect_match(svg, "cell-1-marginal-top", fixed = TRUE)
+  expect_match(svg, "cell-1-marginal-right", fixed = TRUE)
+  # the second cell gets an empty marginal-top row: its panel lines up
+  pan <- cp_panels(comp)
+  c1 <- cp_row(pan, "cell-1-panel-1-1")
+  c2 <- cp_row(pan, "cell-2-panel-1-1")
+  expect_equal(c1$py0, c2$py0)
+  expect_equal(c1$py1, c2$py1)
+  g <- cp_grid(comp)
+  g$comp <- comp
+  expect_gt(cp_merged(g, "row", 1L, "marginal-top")$index, 0)
+  expect_identical(g$glo$map[[1]]$panel_row, g$glo$map[[2]]$panel_row)
+  # in a column, the marginal-right column pads the cell below
+  comp <- vconcat(m, q)
+  expect_match(svg_of(comp), "cell-1-marginal-right", fixed = TRUE)
+  pan <- cp_panels(comp)
+  c1 <- cp_row(pan, "cell-1-panel-1-1")
+  c2 <- cp_row(pan, "cell-2-panel-1-1")
+  expect_equal(c1$px0, c2$px0)
+  expect_equal(c1$px1, c2$px1)
+})
+
+test_that("a collected legend comes from the plans the cells draw from", {
+  # aligned: a cell's plan leaves out the guides it gave up
+  a <- cp_plot(color = fcyl)
+  b <- cp_plot("hp", "qsec", color = fcyl)
+  cp <- .comp_plans(
+    hconcat(a, b, guides = "collect"),
+    .comp_scope(hconcat(a, b)),
+    .compile_ctx()
+  )
+  expect_length(cp$guides, 1L)
+  for (pl in cp$plans) {
+    expect_false("legend-right" %in% pl$tracks$id)
+    lg <- .plan_legend_groups(pl)
+    expect_length(unlist(lg[.LEGEND_SIDES], recursive = FALSE), 0L)
+  }
+  # they are the legends the cell's plan places outside: what a build
+  # places on no box is what its plan reads (every side, inside, a single
+  # panel's per-panel legend, none)
+  plots <- list(
+    cp_plot(color = fcyl),
+    cp_plot(color = fcyl) |> theme(legend.position = "left"),
+    cp_plot(color = fcyl, shape = factor(am)) |>
+      guides(shape = guide_legend(position = "bottom")),
+    cp_plot(color = fcyl) |> theme(legend.position = "inside"),
+    cp_plot(color = fcyl) |> guides(color = guide_legend(position = "panel")),
+    cp_plot(color = fcyl) |>
+      guides(color = guide_legend(position = "panel")) |>
+      theme(legend.position = "top"),
+    cp_plot(color = fcyl) |> theme(legend.position = "none")
+  )
+  for (p in plots) {
+    plan <- .plan_plot(p, ctx = NULL, solve = FALSE)
+    lg <- .plan_legend_groups(plan)
+    expect_identical(
+      vapply(.build_outside_guides(plan$build), .guide_key, ""),
+      unname(vapply(
+        unlist(lg[.LEGEND_SIDES], recursive = FALSE),
+        .guide_key,
+        ""
+      ))
+    )
+  }
+  # independent: per-panel legends a narrow cell's plan collects into its
+  # own legend are pooled into the figure's, not drawn in the cell
+  df <- data.frame(
+    x = 1:12,
+    y = c(3, 1, 2, 5, 4, 6, 9, 7, 8, 2, 4, 6),
+    g = rep(c("a", "b", "c", "d"), each = 3),
+    k = c("p", "q", "r", "q", "s", "t", "u", "u", "v", "p", "p", "w")
+  )
+  fp <- vplot(df) |>
+    mark_point(x = x, y = y, color = k) |>
+    facet_wrap(~g, ncol = 2) |>
+    resolve_scale(color = "independent")
+  q <- cp_plot("hp", "qsec", color = fcyl)
+  comp <- concat(
+    fp,
+    q,
+    design = list(area(1, 1), area(1, 2)),
+    guides = "collect",
+    widths = c(1, 2)
+  )
+  comp@width <- 5
+  # (the collected legend wraps into two columns, and the narrower
+  # cell leaves out its y title)
+  expect_message(
+    expect_warning(pan <- cp_panels(comp), "left out the cell y-axis titles"),
+    "Collecting the per-panel legends"
+  )
+  expect_true("legend" %in% pan$name)
+  expect_false(any(grepl("^cell-1-legend", pan$name)))
+  # on a wider figure the cell's box squeezes the per-panel legends only once
+  # the collected legend takes its share: the cell is solved again on that
+  # box, and its legend still joins the figure's
+  comp@widths <- c(1, 1)
+  comp@width <- 8
+  expect_message(
+    pan <- cp_panels(comp),
+    "Collecting the per-panel legends"
+  )
+  expect_true("legend" %in% pan$name)
+  expect_false(any(grepl("^cell-1-legend", pan$name)))
+  # a single panel's per-panel legend joins the collected legend too
+  nm <- vellum::node_names(vellum::as_vellum_scene(hconcat(
+    cp_plot(color = fcyl) |> guides(color = guide_legend(position = "panel")),
+    cp_plot(color = fcyl) |> facet_wrap(~am),
+    guides = "collect"
+  )))
+  expect_true("legend" %in% nm)
+  expect_false(any(grepl("^cell-1-legend", nm)))
+})
+
+test_that("an aligned cell draws as a lone plot does (one drawer)", {
+  p <- cp_plot()
+  q <- cp_plot("hp", "qsec")
+  scene <- function(x) vellum::as_vellum_scene(x)
+  panel <- function(x, name) {
+    pan <- vellum::scene_model(scene(x))$panels
+    pan[pan$name == name, , drop = FALSE]
+  }
+  # coord_trans(): the cell's panel is on the transformed scale (main drew
+  # it linear)
+  tr <- p |> coord_trans(y = "log10")
+  expect_true(.comp_alignable(hconcat(tr, q)))
+  expect_equal(
+    panel(hconcat(tr, q), "cell-1-panel-1-1")$yscale_lo,
+    panel(tr, "panel-1-1")$yscale_lo
+  )
+  # theme_sketch(): the cell's panel is sketched as the lone plot's is
+  n_sketch <- function(g) {
+    own <- "sketch" %in% S7::prop_names(g) && !is.null(g@sketch)
+    kids <- if ("children" %in% S7::prop_names(g)) g@children else list()
+    own + sum(vapply(kids, n_sketch, 1))
+  }
+  sk <- p |> theme_sketch()
+  expect_equal(
+    n_sketch(vellum::get_node(scene(hconcat(sk, q)), "cell-1-panel-1-1")),
+    n_sketch(vellum::get_node(scene(sk), "panel-1-1"))
+  )
+  # set_mask() / clip_to(): the cell's marks are masked as the lone plot's
+  svg <- function(x) vellum::scene_svg(scene(x))
+  n_mask <- function(x) lengths(regmatches(svg(x), gregexpr("<mask", svg(x))))
+  reg <- data.frame(x = c(2, 4, 4, 2), y = c(15, 15, 30, 30))
+  for (m in list(p |> set_mask(), p |> clip_to(reg))) {
+    expect_true(.comp_alignable(hconcat(m, q)))
+    expect_equal(n_mask(hconcat(m, q)), n_mask(m))
+    expect_gt(n_mask(m), 0L)
+  }
+})
+
+test_that("a marginal and a secondary axis on one side do not align", {
+  m <- cp_plot() |> add_marginal(type = "density")
+  q <- cp_plot("hp", "disp") |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2)) |>
+    scale_y_continuous(sec.axis = dup_axis())
+  # a top marginal and a secondary x axis in one row, a right marginal and a
+  # secondary y axis in one column: the merged grid would float one away
+  # from its panel, so the composition takes the independent layout
+  expect_false(.comp_alignable(hconcat(m, q)))
+  expect_false(.comp_alignable(vconcat(
+    cp_plot() |> add_marginal(type = "histogram"),
+    cp_plot("hp", "disp") |> scale_y_continuous(sec.axis = dup_axis())
+  )))
+  # on other sides they align
+  expect_true(.comp_alignable(vconcat(
+    m,
+    cp_plot("hp", "disp") |> scale_x_continuous(sec.axis = sec_axis(~ . * 2))
+  )))
+  expect_true(.comp_alignable(hconcat(
+    cp_plot() |> add_marginal(sides = "r"),
+    cp_plot("hp", "disp") |> scale_x_continuous(sec.axis = sec_axis(~ . * 2))
+  )))
+  # drawn in cells of their own (each with its own frame)
+  nm <- vellum::node_names(vellum::as_vellum_scene(hconcat(m, q)))
+  expect_true(all(c("cell-1-plot", "cell-2-plot") %in% nm))
+})
+
+test_that("an aligned marginal cell's legend spans its panel and marginal", {
+  m <- cp_plot(color = fcyl) |> add_marginal(type = "density")
+  comp <- hconcat(m, cp_plot("hp", "qsec"), guides = "keep")
+  expect_true(.comp_alignable(comp))
+  g <- cp_grid(comp)
+  lay <- .comp_placed_lay(g$plans[[1]]$lay, g$glo$map[[1]])
+  expect_identical(lay$legend_span, range(lay$panel_row, lay$marg_top_row))
+  expect_lt(lay$legend_span[1], min(lay$panel_row))
+})
+
+test_that("a collected legend wraps to the rows it spans, not the page", {
+  keys <- function(i, n = 5) {
+    d <- data.frame(x = 1:n, y = 1:n, f = factor(paste0(letters[i], 1:n)))
+    vplot(d) |> mark_point(x = x, y = y, color = f)
+  }
+  titled <- function(x) {
+    compose_annotation(
+      x,
+      title = "Figure title",
+      subtitle = "A subtitle",
+      caption = "cap"
+    )
+  }
+  inside <- function(comp) {
+    pan <- cp_panels(comp)
+    lg <- pan[pan$name == "legend", ]
+    lg$y0 >= lg$py0 - 0.5 && lg$y1 <= lg$py1 + 0.5
+  }
+  # three guides of five keys: two stacked fit the page, not the rows
+  # between the figure's title and caption, so they take three columns
+  expect_true(inside(titled(hconcat(
+    keys(1),
+    keys(2),
+    keys(3),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ))))
+  expect_true(inside(titled(concat(
+    keys(1),
+    keys(2),
+    keys(3),
+    design = list(area(1, 1), area(1, 2), area(2, 1, 2, 2)),
+    guides = "collect",
+    width = 6,
+    height = 3
+  ))))
+})
+
+# Insets, tables and plots drawn as marks are planned on their own
+# box; the grammar lint rules report on compositions and tables per cell;
+# faceted cells align when their panel grids line up.
+
+cb_mt <- transform(mtcars, fcyl = factor(cyl), one = "only")
+cb_plot <- function(x = "wt", y = "mpg", ...) {
+  vplot(cb_mt) |> mark_point(x = .data[[x]], y = .data[[y]], ...)
+}
+cb_panels <- function(x) vellum::scene_model(vellum::as_vellum_scene(x))$panels
+cb_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
+cb_names <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
+
+test_that("an inset is laid out on its box", {
+  pt <- cb_plot()
+  q <- vplot(mtcars) |>
+    mark_histogram(x = mpg, bins = 8) |>
+    labs(title = "Inset title", x = "mpg value")
+  p <- inset(pt, q, left = .6, bottom = .6, right = .95, top = .8)
+  # the box (0.35 x 0.2 of the plot) leaves no room for the inset's title
+  # and x title: its own overrun handling leaves them out, and warns
+  expect_warning(
+    pan <- cb_panels(p),
+    "Not enough height for the panels"
+  )
+  inner <- cb_row(pan, "cell-1-inset-1-panel-1-1")
+  expect_equal(nrow(inner), 1L)
+  # the panel keeps a real share of the box (it collapsed to a sliver when
+  # the inset was laid out on its own page and squeezed into the box)
+  box <- cb_row(pan, "cell-1-inset-1-plot-background")
+  expect_gt(inner$py1 - inner$py0, 0.25 * (box$py1 - box$py0))
+  # on a box with room it keeps them
+  big <- inset(pt, q, left = .3, bottom = .3, right = .95, top = .95)
+  expect_no_warning(nm <- cb_names(big))
+  expect_true("cell-1-inset-1-axis-title-x" %in% nm)
+})
+
+test_that("an inset's plan is solved on its box", {
+  pt <- cb_plot()
+  q <- cb_plot("hp", "qsec") |> labs(title = "Inset")
+  p <- inset(pt, q, left = .5, bottom = .5, right = 1, top = 1)
+  pages <- list()
+  solve <- .plan_solve
+  local_mocked_bindings(
+    .plan_solve = function(build, page = NULL, ...) {
+      if (identical(build$scope$path, c("cell-1", "inset-1"))) {
+        pages[[length(pages) + 1L]] <<- page
+      }
+      solve(build, page = page, ...)
+    }
+  )
+  suppressWarnings(vellum::as_vellum_scene(p))
+  expect_gte(length(pages), 1L)
+  # half the 6 x 4 in figure each way, less nothing: it is the box, not the
+  # inset plot's own 6 x 4 in page
+  page <- pages[[length(pages)]]
+  expect_length(page, 2L)
+  expect_lt(page[1], 3.01)
+  expect_lt(page[2], 2.01)
+})
+
+test_that("a plot drawn as a mark is planned on its box", {
+  q <- cb_plot("hp", "qsec") |> labs(title = "Mark title", x = "hp")
+  host <- function(w, h) {
+    vplot(data.frame(x = c(0, 10), y = c(0, 10))) |>
+      mark_point(x = x, y = y) |>
+      annotate("grob", x = 5, y = 5, grob = q, width = w, height = h)
+  }
+  # a roomy box keeps the title; a small one leaves it out, as an inset does
+  expect_no_warning(nm <- cb_names(host(90, 60)))
+  expect_true("mark-1-axis-title-x" %in% nm)
+  expect_warning(cb_names(host(40, 22)), "Not enough height")
+  # several small mark plots: one warning for the compile
+  three <- vplot(data.frame(x = c(0, 10), y = c(0, 10))) |>
+    mark_point(x = x, y = y) |>
+    annotate("grob", x = c(2, 5, 8), y = 5, grob = q, width = 40, height = 22)
+  w <- character()
+  withCallingHandlers(
+    cb_names(three),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(grep("Not enough height", w), 1L)
+})
+
+test_that("an aspect-locked inset keeps the rows its box has room for", {
+  pt <- cb_plot()
+  wide <- vplot(data.frame(x = c(0, 100), y = c(0, 12))) |>
+    mark_point(x = x, y = y) |>
+    coord_fixed() |>
+    labs(title = "Wide map")
+  ins <- inset(pt, wide, left = .5, bottom = .5, right = .98, top = .98)
+  # it shrinks to its shape, placed with the rows it kept on its
+  # whole box: its title stays. Its panel, locked to a thin strip, gives up
+  # the y-axis title to keep `.PANEL_MIN_MM` down (the solve reads the
+  # aspect lock), or, where that would hardly grow it (with other
+  # fonts' metrics), says it has almost no room; it is never left
+  # smaller without a word
+  w <- character()
+  sc <- withCallingHandlers(
+    vellum::as_vellum_scene(ins),
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  pan <- vellum::scene_model(sc)$panels
+  p1 <- pan[grepl("inset-1-panel-1-1$", pan$name), ]
+  side_mm <- min(p1$px1 - p1$px0, p1$py1 - p1$py0) * 25.4 / 96
+  if (side_mm < 5) {
+    expect_match(
+      w,
+      "left out the inset y-axis title|almost no room",
+      all = FALSE
+    )
+  }
+  expect_true(grepl("Wide map", vellum::scene_svg(sc), fixed = TRUE))
+})
+
+test_that("a table's sparklines are planned on their cells", {
+  df <- data.frame(name = c("a", "b"))
+  df$trend <- list(c(1, 3, 2, 5), c(2, 2, 4, 3))
+  vt <- vtable(df, spark = list(trend = "line"))
+  pages <- list()
+  draw <- .draw_plot
+  local_mocked_bindings(
+    .draw_plot = function(scene, spec, ..., page = NULL) {
+      pages[[length(pages) + 1L]] <<- page
+      draw(scene, spec, ..., page = page)
+    }
+  )
+  vellum::as_vellum_scene(vt)
+  expect_length(pages, 2L)
+  expect_equal(
+    pages[[1]],
+    c(vt@col_widths[2] * 0.94, vt@row_heights[2] * 0.78) / 25.4
+  )
+})
+
+test_that("a vtable is not a composition cell", {
+  df <- data.frame(name = c("a", "b"))
+  df$trend <- list(c(1, 3, 2, 5), c(2, 2, 4, 3))
+  vt <- vtable(df, spark = list(trend = "line"))
+  expect_error(hconcat(cb_plot(), vt))
+  expect_error(inset(cb_plot(), vt))
+})
+
+# ---- lint ---------------------------------------------------------
+
+test_that("grammar lint reports on a composition's cells, named in the node", {
+  one <- cb_plot(color = one)
+  lots <- vplot(data.frame(x = 1:30, y = 1:30, g = sprintf("g%02d", 1:30))) |>
+    mark_point(x = x, y = y, color = g)
+  lt <- plot_lint(hconcat(one, lots, guides = "keep"))
+  single <- lt[lt$rule == "single_level_scale", ]
+  over <- lt[lt$rule == "legend_overflow", ]
+  expect_identical(single$node, "cell-1/scale:color")
+  expect_match(single$message, "^cell-1: ")
+  expect_identical(over$node, "cell-2/scale:color")
+  # exclude= matches the cell's node, and nothing else
+  lt2 <- plot_lint(
+    hconcat(one, lots, guides = "keep"),
+    exclude = "cell-1/scale:color"
+  )
+  expect_false("single_level_scale" %in% lt2$rule)
+  expect_true("legend_overflow" %in% lt2$rule)
+  # vellumplot#147's report: the default (collecting) composition reports
+  # both, as each plot alone does
+  rules <- plot_lint(hconcat(one, lots))$rule
+  expect_true(all(c("single_level_scale", "legend_overflow") %in% rules))
+  # a lone plot keeps its plain node
+  expect_identical(
+    plot_lint(one, rules = "single_level_scale")$node,
+    "scale:color"
+  )
+})
+
+test_that("a finding several cells share keeps its name per cell", {
+  one <- cb_plot(color = one)
+  other <- vplot(transform(mtcars, g = "other")) |>
+    mark_point(x = wt, y = mpg, color = g)
+  lt <- plot_lint(hconcat(one, one, other), rules = "single_level_scale")
+  # one row per cell, its node the same whether or not another cell shares
+  # it; the shared finding is collapsed in the message
+  expect_identical(
+    lt$node,
+    c("cell-1/scale:color", "cell-2/scale:color", "cell-3/scale:color")
+  )
+  expect_match(lt$message[1], "^cell-1: .*\\(the same in cell-2\\)$")
+  expect_match(lt$message[2], "^cell-2: .*\\(the same in cell-1\\)$")
+  expect_false(grepl("the same in", lt$message[3]))
+  expect_identical(
+    plot_lint(hconcat(one, other), rules = "single_level_scale")$node[1],
+    "cell-1/scale:color"
+  )
+  # excluding one cell leaves the cell that shares its finding, and warns of
+  # nothing stale
+  expect_no_warning(
+    lt <- plot_lint(
+      hconcat(one, one),
+      rules = "single_level_scale",
+      exclude = "cell-1/scale:color"
+    )
+  )
+  expect_identical(lt$node, "cell-2/scale:color")
+  # a long list of cells is cut short
+  many <- do.call(hconcat, rep(list(one), 6))
+  msg <- plot_lint(many, rules = "single_level_scale")$message[1]
+  expect_match(msg, "the same in cell-2, cell-3, cell-4 and 2 more\\)$")
+})
+
+test_that("insets are linted under their own name, plots drawn as marks not", {
+  one <- cb_plot(color = one)
+  lots <- vplot(data.frame(x = 1:30, y = 1:30, g = sprintf("g%02d", 1:30))) |>
+    mark_point(x = x, y = y, color = g)
+  # a one-cell composition (an inset() base) names its plot's findings as
+  # the plot alone does; the inset under its own name
+  lt <- suppressWarnings(plot_lint(inset(one, lots)))
+  expect_identical(lt$node[lt$rule == "single_level_scale"], "scale:color")
+  expect_identical(
+    lt$node[lt$rule == "legend_overflow"],
+    "cell-1-inset-1/scale:color"
+  )
+  # in a composition of several cells, the base cell is named
+  lt <- suppressWarnings(plot_lint(
+    hconcat(cb_plot(), inset(cb_plot(), one)),
+    rules = "single_level_scale"
+  ))
+  expect_identical(lt$node, "cell-2-inset-1/scale:color")
+  # a plot drawn as a mark is not linted
+  host <- cb_plot() |>
+    annotate("grob", x = 3, y = 25, grob = one, width = 90, height = 60)
+  expect_equal(nrow(plot_lint(host, rules = "single_level_scale")), 0L)
+})
+
+test_that("nested, independent and inset compositions report their cells", {
+  one <- cb_plot(color = one)
+  lt <- plot_lint(
+    hconcat(cb_plot(), vconcat(cb_plot(), one)),
+    rules = "single_level_scale"
+  )
+  expect_identical(lt$node, "cell-3/scale:color")
+  lt <- plot_lint(
+    concat(cb_plot(), one, design = list(area(1, 1), area(1, 2))),
+    rules = "single_level_scale"
+  )
+  expect_identical(lt$node, "cell-2/scale:color")
+})
+
+test_that("legend_overflow judges the collected legend as a whole", {
+  pts <- function(lev) {
+    vplot(data.frame(x = seq_along(lev), y = seq_along(lev), g = lev)) |>
+      mark_point(x = x, y = y, color = g)
+  }
+  a <- pts(sprintf("a%02d", 1:15))
+  b <- pts(sprintf("b%02d", 1:15))
+  # 30 keys in one collected legend, though neither scale has too many
+  lt <- plot_lint(hconcat(a, b, guides = "collect"), rules = "legend_overflow")
+  expect_identical(lt$node, "legend")
+  expect_match(lt$message, "30 keys across 2 guides")
+  # kept legends are judged one by one
+  expect_equal(
+    nrow(plot_lint(hconcat(a, b, guides = "keep"), rules = "legend_overflow")),
+    0L
+  )
+  # an independent composition's collected legend too
+  lt <- plot_lint(
+    concat(a, b, design = list(area(1, 1), area(1, 2)), guides = "collect"),
+    rules = "legend_overflow"
+  )
+  expect_identical(lt$node, "legend")
+  # and a nested one's, under its own name
+  lt <- plot_lint(
+    hconcat(cb_plot(), vconcat(a, b, guides = "collect"), guides = "keep"),
+    rules = "legend_overflow"
+  )
+  expect_identical(lt$node, "comp-1-legend")
+})
+
+test_that("grammar lint reports on a table's sparklines", {
+  df <- data.frame(name = c("a", "b"))
+  df$trend <- list(c(1, 3, 2, 5), c(2, 2, 4, 3))
+  one_level <- function(v) {
+    vplot(data.frame(x = seq_along(v), y = v, g = "k")) |>
+      mark_line(x = x, y = y, color = g)
+  }
+  vt <- vtable(df, spark = list(trend = one_level))
+  # (a full plot in a sparkline's cell leaves out its axes and legend: one
+  # warning for the table, naming its sizes)
+  expect_warning(
+    lt <- plot_lint(vt, rules = "single_level_scale"),
+    "Not enough room.*sparkline legend.*row_height"
+  )
+  expect_identical(lt$node, c("cell-1/scale:color", "cell-2/scale:color"))
+  expect_match(lt$message[1], "^cell-1: .*the same in cell-2")
+})
+
+test_that("a collected size legend counts its keys", {
+  g <- list(kind = "size", sc = list(legend_breaks = 1:5, legend_labels = 1:5))
+  expect_identical(.lint_guide_keys(g), 5L)
+  expect_identical(
+    .lint_guide_keys(list(kind = "color_continuous", sc = list())),
+    0L
+  )
+  b <- .plan_build(
+    cb_plot(size = hp),
+    scope = .scope_root(),
+    ctx = .compile_ctx()
+  )
+  keys <- vapply(.build_outside_guides(b), .lint_guide_keys, 1L)
+  expect_true(all(keys > 0L))
+})
+
+# ---- alignment -------------------------------------------------------------
+
+test_that("faceted cells align when their panel grids line up", {
+  a <- cb_plot() |> facet_wrap(~am)
+  b <- cb_plot("hp", "qsec") |>
+    facet_wrap(~vs) |>
+    labs(y = "a much longer y title")
+  plain <- cb_plot("hp", "qsec")
+  # a column of cells with as many panel columns, a row with as many rows
+  expect_true(.comp_alignable(vconcat(a, b)))
+  expect_true(.comp_alignable(hconcat(a, plain)))
+  # different counts fall back
+  expect_false(.comp_alignable(vconcat(a, plain)))
+  expect_false(.comp_alignable(hconcat(a, cb_plot() |> facet_grid(gear ~ .))))
+  # aspect-locked cells still fall back
+  expect_false(.comp_alignable(hconcat(plain, plain |> coord_fixed())))
+  expect_false(.comp_alignable(hconcat(plain, plain |> coord_polar())))
+  # the aligned faceted cells share their panel columns
+  pan <- cb_panels(vconcat(a, b))
+  for (p in c("1-1", "1-2")) {
+    c1 <- cb_row(pan, paste0("cell-1-panel-", p))
+    c2 <- cb_row(pan, paste0("cell-2-panel-", p))
+    expect_equal(c1$px0, c2$px0)
+    expect_equal(c1$px1, c2$px1)
+  }
+})
+
+# In an aligned composition each sub-plot's legends sit on the side
+# their guide (or the sub-plot's theme) asks for, not always on its right.
+
+cls_mt <- transform(mtcars, fcyl = factor(cyl), fam = factor(am))
+cls_panels <- function(x) {
+  vellum::scene_model(vellum::as_vellum_scene(x))$panels
+}
+cls_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
+
+test_that("a sub-plot's guide positions are honoured when aligned", {
+  p1 <- vplot(cls_mt) |>
+    mark_point(x = wt, y = mpg, color = fcyl) |>
+    guides(color = guide_legend(position = "bottom"))
+  p2 <- vplot(cls_mt) |>
+    mark_point(x = hp, y = qsec, shape = fam) |>
+    guides(shape = guide_legend(position = "left"))
+  comp <- wrap_plots(list(p1, p2), guides = "keep")
+  expect_true(vellumplot:::.comp_alignable(comp))
+  pan <- cls_panels(comp)
+  c1 <- cls_row(pan, "cell-1-panel-1-1")
+  c2 <- cls_row(pan, "cell-2-panel-1-1")
+  bottom <- cls_row(pan, "cell-1-legend-bottom")
+  left <- cls_row(pan, "cell-2-legend-left")
+  expect_identical(nrow(bottom), 1L)
+  expect_identical(nrow(left), 1L)
+  # below the first panel, within its columns; left of the second panel
+  expect_gt(bottom$y0, c1$y1)
+  expect_gte(bottom$x0, c1$px0)
+  expect_lte(bottom$x1, c1$px1)
+  expect_lt(left$x1, c2$x0)
+  expect_gt(left$x0, c1$x1)
+  # panels still line up across the row
+  expect_equal(c1$py0, c2$py0)
+  expect_equal(c1$py1, c2$py1)
+  # no legend went to a right band
+  expect_false(any(grepl("(^|-)legend$", pan$name)))
+})
+
+test_that("a sub-plot's theme legend position is honoured when aligned", {
+  top <- vplot(cls_mt) |>
+    mark_point(x = wt, y = mpg, color = fcyl) |>
+    theme(legend.position = "top")
+  plain <- vplot(cls_mt) |> mark_point(x = hp, y = qsec)
+  pan <- cls_panels(wrap_plots(list(top, plain), guides = "keep"))
+  # scoped by its cell
+  leg <- cls_row(pan, "cell-1-legend")
+  c1 <- cls_row(pan, "cell-1-panel-1-1")
+  expect_identical(nrow(leg), 1L)
+  expect_lt(leg$y1, c1$y0)
+  # the cell's plan holds a top legend track and no right one, which the
+  # composition merges into its grid
+  ids <- vellumplot:::.plan_plot(top, ctx = NULL, solve = FALSE)$tracks$id
+  expect_true("legend-top" %in% ids)
+  expect_false("legend-right" %in% ids)
+})
+
+test_that("collecting pools legends from every side; inside stays put", {
+  p1 <- vplot(cls_mt) |>
+    mark_point(x = wt, y = mpg, color = fcyl) |>
+    guides(color = guide_legend(position = "bottom"))
+  p2 <- vplot(cls_mt) |>
+    mark_point(x = hp, y = qsec, shape = fam, color = fcyl) |>
+    guides(
+      shape = guide_legend(position = "left"),
+      color = guide_legend(position = "inside")
+    )
+  plans <- lapply(
+    list(p1, p2),
+    vellumplot:::.plan_plot,
+    ctx = NULL,
+    solve = FALSE
+  )
+  pooled <- vellumplot:::.pool_guides(lapply(plans, function(pl) {
+    vellumplot:::.build_outside_guides(pl$build)
+  }))
+  expect_setequal(
+    vapply(pooled, function(g) g$kind, ""),
+    c("color_discrete", "shape")
+  )
+  pan <- cls_panels(wrap_plots(list(p1, p2), guides = "collect"))
+  expect_true("legend" %in% pan$name)
+  # the inside legend stays with its cell (scoped)
+  expect_true("cell-2-legend-inside" %in% pan$name)
+  expect_false(any(grepl("legend-(left|bottom)$", pan$name)))
+})
+
+test_that("a right-hand legend is drawn as before", {
+  p <- vplot(cls_mt) |> mark_point(x = wt, y = mpg, color = fcyl)
+  q <- vplot(cls_mt) |> mark_point(x = hp, y = qsec)
+  pan <- cls_panels(wrap_plots(list(p, q), guides = "keep"))
+  leg <- cls_row(pan, "cell-1-legend")
+  c1 <- cls_row(pan, "cell-1-panel-1-1")
+  c2 <- cls_row(pan, "cell-2-panel-1-1")
+  expect_gt(leg$x0, c1$x1)
+  expect_lt(leg$x1, c2$x0)
+})
+
+# The collected legend follows the composition theme's legend.position,
+# as patchwork's does.
+test_that("a collected legend honours the composition's legend.position", {
+  p1 <- vplot(cls_mt) |> mark_point(x = wt, y = mpg, color = fcyl)
+  p2 <- vplot(cls_mt) |> mark_point(x = hp, y = qsec, color = fcyl)
+  at <- function(pos) {
+    comp <- wrap_plots(list(p1, p2), guides = "collect")
+    if (!is.null(pos)) {
+      comp <- theme(comp, legend.position = pos)
+    }
+    pan <- cls_panels(comp)
+    list(
+      leg = cls_row(pan, "legend"),
+      c1 = cls_row(pan, "cell-1-panel-1-1"),
+      c2 = cls_row(pan, "cell-2-panel-1-1")
+    )
+  }
+  right <- at(NULL)
+  expect_identical(nrow(right$leg), 1L)
+  expect_gt(right$leg$x0, right$c2$x1)
+  left <- at("left")
+  expect_lt(left$leg$x1, left$c1$x0)
+  top <- at("top")
+  expect_lt(top$leg$y1, top$c1$y0)
+  expect_gte(top$leg$x0, top$c1$x0)
+  expect_lte(top$leg$x1, top$c2$x1)
+  bottom <- at("bottom")
+  expect_gt(bottom$leg$y0, bottom$c1$y1)
+  expect_gte(bottom$leg$x0, bottom$c1$x0)
+  expect_lte(bottom$leg$x1, bottom$c2$x1)
+  # panels still line up, and a top / bottom legend takes no column
+  expect_equal(top$c1$py0, top$c2$py0)
+  expect_gt(top$c2$x1, right$c2$x1)
+  none <- at("none")
+  expect_identical(nrow(none$leg), 0L)
+  # the sub-plots' own themes do not move the collected legend (as patchwork)
+  sub <- wrap_plots(
+    list(p1 |> theme(legend.position = "bottom"), p2),
+    guides = "collect"
+  )
+  pan <- cls_panels(sub)
+  expect_gt(cls_row(pan, "legend")$x0, cls_row(pan, "cell-2-panel-1-1")$x1)
+})
+
+# A collected legend merges only guides that draw the same -- the
+# same aesthetic, palette and key glyph, not just the same title and levels.
+
+gk_n <- function(x, txt) {
+  svg <- scene_svg_of(x)
+  lengths(regmatches(svg, gregexpr(paste0(">", txt, "<"), svg, fixed = TRUE)))
+}
+gk_manual <- vplot(mtcars) |>
+  mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+  scale_color_manual(values = c("red", "green", "blue"))
+gk_default <- vplot(mtcars) |> mark_point(x = wt, y = hp, color = factor(cyl))
+gk_bar <- vplot(mtcars) |> mark_bar(x = factor(gear), fill = factor(cyl))
+
+test_that("a manual palette next to the default palette gives two legends", {
+  comp <- hconcat(gk_manual, gk_default, guides = "collect")
+  expect_true(vellumplot:::.comp_alignable(comp))
+  expect_identical(gk_n(comp, "factor(cyl)"), 2L)
+  # laid out cell by cell too
+  indep <- hconcat(
+    gk_manual |> facet_wrap(~am, ncol = 1),
+    gk_default,
+    guides = "collect"
+  )
+  expect_false(vellumplot:::.comp_alignable(indep))
+  expect_identical(gk_n(indep, "factor(cyl)"), 2L)
+})
+
+test_that("a point colour legend next to a bar fill legend gives two legends", {
+  comp <- hconcat(gk_default, gk_bar, guides = "collect")
+  expect_identical(gk_n(comp, "factor(cyl)"), 2L)
+})
+
+test_that("identical guides still merge into one legend", {
+  other <- vplot(mtcars) |> mark_point(x = wt, y = qsec, color = factor(cyl))
+  expect_identical(
+    gk_n(hconcat(gk_default, other, guides = "collect"), "factor(cyl)"),
+    1L
+  )
+  expect_identical(
+    gk_n(hconcat(gk_manual, gk_manual, guides = "collect"), "factor(cyl)"),
+    1L
+  )
+  # and across the two layouts' plans: a faceted cell beside a plain one
+  expect_identical(
+    gk_n(
+      hconcat(gk_default |> facet_wrap(~am), other, guides = "collect"),
+      "factor(cyl)"
+    ),
+    1L
+  )
+})
+
+test_that("a guide's position does not keep identical guides apart", {
+  # the collected legend sits on the composition's side either way
+  bottom <- vplot(mtcars) |>
+    mark_point(x = wt, y = qsec, color = factor(cyl)) |>
+    guides(color = guide_legend(position = "bottom"))
+  expect_identical(
+    gk_n(hconcat(gk_default, bottom, guides = "collect"), "factor(cyl)"),
+    1L
+  )
+  expect_identical(
+    gk_n(
+      hconcat(gk_default |> facet_wrap(~am), bottom, guides = "collect"),
+      "factor(cyl)"
+    ),
+    1L
+  )
+})
+
+test_that("the guide key ignores closures but not palettes or glyphs", {
+  plan <- function(p) {
+    lay <- vellumplot:::.plan_plot(p, ctx = NULL)$lay
+    unlist(lay$legend_groups[vellumplot:::.LEGEND_SIDES], recursive = FALSE)
+  }
+  key <- function(p) vellumplot:::.guide_key(plan(p)[[1]])
+  other <- vplot(mtcars) |> mark_point(x = wt, y = qsec, color = factor(cyl))
+  expect_identical(key(gk_default), key(other))
+  expect_false(identical(key(gk_default), key(gk_manual)))
+  expect_false(identical(key(gk_default), key(gk_bar)))
+})
+
+test_that("a cell-by-cell layout collects two different legends", {
+  # Before, two distinct collected legends in an independent layout failed to
+  # combine their (named) sizes.
+  comp <- hconcat(
+    gk_default |> facet_wrap(~am),
+    vplot(mtcars) |> mark_point(x = wt, y = hp, color = factor(gear)),
+    guides = "collect"
+  )
+  expect_no_error(scene_svg_of(comp))
+  expect_identical(gk_n(comp, "factor(gear)"), 1L)
+})
+
+# Secondary axes in aligned compositions and the rows a too-short
+# aligned composition gives up with them.
+
+sec_text <- function(p) {
+  x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  unname(x[grepl("label\\.v[0-9]*$", names(x))])
+}
+
+sec_vp_names <- function(p) {
+  x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  unique(unname(x[grepl("vp\\.name\\.v$", names(x))]))
+}
+
+sec_panels <- function(p) {
+  m <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  m <- m[grepl("panel-", m$name), , drop = FALSE]
+  # (the panel viewports' own extents)
+  m <- m[order(m$name), c("name", "px0", "py0", "px1", "py1")]
+  names(m) <- c("name", "x0", "y0", "x1", "y1")
+  m
+}
+
+sec_both <- function() {
+  vplot(data.frame(x = 1:3, y = 1:3)) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(sec.axis = dup_axis(name = "TOPX")) |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 10, name = "RIGHTY"))
+}
+sec_plain <- function() vplot(mtcars) |> mark_point(x = wt, y = mpg)
+sec_x <- function() {
+  sec_plain() |> scale_x_continuous(sec.axis = dup_axis(name = "TOPX"))
+}
+sec_y <- function() {
+  sec_plain() |> scale_y_continuous(sec.axis = dup_axis(name = "RIGHTY"))
+}
+
+test_that("an aligned cell draws its secondary axes and titles", {
+  p <- hconcat(sec_both(), sec_plain())
+  txt <- sec_text(p)
+  expect_true(all(c("TOPX", "RIGHTY") %in% txt))
+  # the sec_axis(~ . * 10) labels
+  expect_true(all(c("10", "20", "30") %in% txt))
+  nm <- sec_vp_names(p)
+  # scoped by the cell like its primary axes
+  expect_true(any(grepl("^cell-1-axis-x2-[0-9]+$", nm)))
+  expect_true(any(grepl("^cell-1-axis-y2-[0-9]+$", nm)))
+  expect_true(all(c("cell-1-axis-title-x2", "cell-1-axis-title-y2") %in% nm))
+  expect_false(any(grepl("^cell-2-axis-[xy]2", nm)))
+  expect_false(any(grepl("^axis-[xy]2", nm)))
+})
+
+test_that("cells without a secondary axis stay aligned with one", {
+  # a top axis in one cell: the row's panels keep one top and bottom edge
+  m <- sec_panels(hconcat(sec_x(), sec_plain()))
+  expect_equal(m$y0[1], m$y0[2])
+  expect_equal(m$y1[1], m$y1[2])
+  # and they sit lower than without the top axis
+  m0 <- sec_panels(hconcat(sec_plain(), sec_plain()))
+  expect_gt(m$y0[1], m0$y0[1])
+  # a right axis in one cell of a column: the panels keep one right edge
+  m <- sec_panels(vconcat(sec_y(), sec_plain()))
+  expect_equal(m$x0[1], m$x0[2])
+  expect_equal(m$x1[1], m$x1[2])
+  # a 2 x 2 grid where only some cells have one
+  g <- wrap_plots(
+    list(sec_both(), sec_plain(), sec_plain(), sec_x()),
+    ncol = 2,
+    guides = "keep"
+  )
+  m <- sec_panels(g)
+  expect_equal(m$y0[1], m$y0[2])
+  expect_equal(m$y0[3], m$y0[4])
+  expect_equal(m$x1[1], m$x1[3])
+  expect_equal(m$x1[2], m$x1[4])
+  expect_identical(sum(sec_text(g) == "TOPX"), 2L)
+})
+
+test_that("compositions without secondary axes keep their grid", {
+  glo <- function(comp) {
+    plans <- vellumplot:::.comp_plans(comp, ctx = NULL)$plans
+    rt0 <- vellumplot:::.resolve_theme(vellumplot:::.comp_figure_theme(comp))
+    g <- vellumplot:::.composition_grid(plans, comp, rt0)
+    g$model <- vellumplot:::.comp_track_model(g, plans, comp)
+    g
+  }
+  sec_ids <- c("axis-x2-labels", "axis-x2-title", "axis-y2-labels")
+  g0 <- glo(hconcat(sec_plain(), sec_plain()))
+  expect_false(any(sec_ids %in% g0$model$id))
+  g1 <- glo(hconcat(sec_x(), sec_plain()))
+  expect_length(g1$heights, length(g0$heights) + 2L)
+  expect_length(g1$widths, length(g0$widths))
+  # both cells share the row's secondary tracks: one merged pair
+  expect_identical(sum(g1$model$id == "axis-x2-labels", na.rm = TRUE), 1L)
+  expect_identical(sum(g1$model$id == "axis-x2-title", na.rm = TRUE), 1L)
+})
+
+test_that("guide_axis() on the primary axis leaves the secondary one plain", {
+  p <- hconcat(sec_x() |> guides(x = guide_axis(angle = 45)), sec_plain())
+  expect_true("TOPX" %in% sec_text(p))
+  # the plain secondary labels keep a one-line row: the panels' top edge is
+  # where it is without the primary guide's angle
+  lab <- c("aaaaaaaaaa", "bbbbbbbbbb", "cccccccccc", "dddddddddd")
+  px <- sec_plain() |>
+    scale_x_continuous(sec.axis = sec_axis(~., breaks = 2:5, labels = lab))
+  m0 <- sec_panels(hconcat(px, sec_plain()))
+  m90 <- sec_panels(hconcat(
+    px |> guides(x = guide_axis(angle = 90)),
+    sec_plain()
+  ))
+  expect_equal(m90$y0, m0$y0)
+  expect_equal(m90$y0[1], m90$y0[2])
+  # and so in a single plot
+  top <- function(p) sec_panels(p)$y0
+  expect_equal(top(px |> guides(x = guide_axis(angle = 90))), top(px))
+})
+
+test_that("custom secondary breaks and labels keep a column aligned", {
+  py <- sec_plain() |>
+    scale_y_continuous(
+      sec.axis = sec_axis(
+        ~ . * 0.425,
+        name = "km per litre",
+        breaks = c(5, 10, 14),
+        labels = c("five km/l", "ten km/l", "fourteen km/l")
+      )
+    )
+  p <- vconcat(py, sec_plain(), sec_plain())
+  txt <- sec_text(p)
+  expect_true(all(
+    c("km per litre", "five km/l", "ten km/l", "fourteen km/l") %in% txt
+  ))
+  m <- sec_panels(p)
+  expect_equal(m$x0, rep(m$x0[1], 3))
+  expect_equal(m$x1, rep(m$x1[1], 3))
+})
+
+test_that("secondary axes reach the widget under cell-scoped names", {
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+    hconcat(sec_both(), sec_plain())
+  ))
+  for (nm in c(
+    "cell-1-axis-x2-3",
+    "cell-1-axis-y2-6",
+    "cell-1-axis-title-x2",
+    "cell-1-axis-title-y2"
+  )) {
+    expect_match(svg, paste0('data-vellum-panel="', nm, '"'), fixed = TRUE)
+  }
+  # vellumwidget finds secondary axis groups by this pattern
+  # (`AXIS_SEC_RE`, srcts/features/constants.ts)
+  groups <- regmatches(svg, gregexpr('data-vellum-panel="[^"]*"', svg))[[1]]
+  groups <- sub('^data-vellum-panel="(.*)"$', "\\1", groups)
+  expect_setequal(
+    groups[grepl("(^|-)axis-[xy]2-", groups)],
+    c("cell-1-axis-x2-3", "cell-1-axis-y2-6")
+  )
+})
+
+test_that("secondary axes survive collected guides and nesting", {
+  pc <- sec_plain() |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 0.425, name = "km/l"))
+  p <- hconcat(
+    pc,
+    sec_plain() |> mark_point(color = factor(cyl)),
+    guides = "collect"
+  )
+  expect_true("km/l" %in% sec_text(p))
+  p <- hconcat(sec_plain(), vconcat(sec_both(), sec_plain()))
+  txt <- sec_text(p)
+  expect_true(all(c("TOPX", "RIGHTY") %in% txt))
+  expect_true(any(grepl("^cell-2-axis-x2-", sec_vp_names(p))))
+})
+
+test_that("a faceted cell keeps its secondary axis", {
+  pf <- sec_x() |> facet_wrap(~am)
+  expect_true("TOPX" %in% sec_text(hconcat(pf, sec_plain())))
+})
+
+test_that("an aligned cell rejects a secondary axis a single plot rejects", {
+  expect_error(
+    sec_text(hconcat(sec_x() |> coord_flip(), sec_plain())),
+    "not supported with"
+  )
+  expect_error(
+    sec_text(hconcat(sec_x() |> coord_trans(x = "log10"), sec_plain())),
+    "not supported with"
+  )
+  expect_error(
+    sec_text(hconcat(sec_x() |> add_marginal(), sec_plain())),
+    "not supported together with"
+  )
+})
+
+test_that("long secondary x labels wrap in an aligned cell", {
+  kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
+  p <- sec_plain() |>
+    scale_x_continuous(
+      sec.axis = sec_axis(~., breaks = 1:6 * 0.7 + 1, labels = kw)
+    )
+  comp <- hconcat(p, sec_plain(), width = 6, height = 4)
+  walk <- function(x) {
+    if (!is.list(x)) {
+      return(NULL)
+    }
+    if (identical(x$class, "grob_text")) {
+      return(list(x))
+    }
+    do.call(c, lapply(x, walk))
+  }
+  g <- walk(vellum::as_scene_spec(vellum::as_vellum_scene(comp)))
+  g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
+  expect_length(g, 6L)
+  expect_true(all(vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)))
+})
+
+# The long secondary x labels of `sec_wrap_plot()`, wrapped or not.
+sec_wrap_plot <- function() {
+  kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
+  sec_plain() |>
+    scale_x_continuous(
+      sec.axis = sec_axis(~., breaks = 1:6 * 0.7 + 1, labels = kw)
+    )
+}
+sec_wrapped <- function(p) {
+  walk <- function(x) {
+    if (!is.list(x)) {
+      return(NULL)
+    }
+    if (identical(x$class, "grob_text")) {
+      return(list(x))
+    }
+    do.call(c, lapply(x, walk))
+  }
+  g <- walk(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
+  vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)
+}
+
+test_that("wrapped secondary end labels get no needless side spacer", {
+  # One long top end label that wraps: the panels need only the room the
+  # same label needs on the primary axis, in a cell and in a single plot.
+  # (Its longest word cannot break, so with a wide font -- Linux CI's, or
+  # Verdana -- it still reaches past the panel and a small spacer is right;
+  # measured unwrapped, the cell's panel shrank to under half its width.)
+  kw <- c(
+    "short",
+    "short",
+    "short",
+    "Pneumonoultramicroscopic silicovolcanoconiosis disease name"
+  )
+  s <- sec_plain() |>
+    scale_x_continuous(sec.axis = sec_axis(~., breaks = 2:5, labels = kw))
+  q <- sec_plain() |> scale_x_continuous(breaks = 2:5, labels = kw)
+  m <- sec_panels(hconcat(sec_plain(), s, width = 6, height = 4))
+  mq <- sec_panels(hconcat(sec_plain(), q, width = 6, height = 4))
+  m0 <- sec_panels(hconcat(sec_plain(), sec_plain(), width = 6, height = 4))
+  expect_equal(m$x1, mq$x1)
+  expect_gt(m$x1[2] - m$x0[2], 0.75 * (m0$x1[2] - m0$x0[2]))
+  s@width <- 3
+  s@height <- 4
+  q@width <- 3
+  q@height <- 4
+  expect_equal(sec_panels(s)$x1, sec_panels(q)$x1)
+})
+
+test_that("a too-short composition first un-wraps secondary x labels", {
+  # wrapped, the labels leave the panels too short; on one line they fit, so
+  # no row is dropped
+  p <- hconcat(
+    sec_wrap_plot() |> labs(title = "Tt", subtitle = "Ss", caption = "Cc"),
+    sec_plain(),
+    width = 6,
+    height = 3.6
+  )
+  expect_true(all(sec_wrapped(p)))
+  p@height <- 2.8
+  expect_no_warning(w <- sec_wrapped(p))
+  # (on one line the six labels collide on the narrow panel, so they thin
+  # like primary labels)
+  expect_gte(length(w), 1L)
+  expect_lt(length(w), 6L)
+  expect_false(any(w))
+  expect_true(all(c("Tt", "Ss", "Cc") %in% sec_text(p)))
+})
+
+test_that("a too-short aligned composition drops secondary x axes first", {
+  a <- sec_x() |> labs(x = "weight")
+  p <- hconcat(a, sec_plain() |> labs(x = "weight"), height = 1.3)
+  expect_warning(txt <- sec_text(p), "cell\\s+secondary\\s+x\\s+axes")
+  expect_false("TOPX" %in% txt)
+  expect_true("weight" %in% txt)
+  # shorter still: the x-axis titles follow, after the secondary axes
+  p@height <- 0.9
+  expect_warning(
+    txt <- sec_text(p),
+    "cell\\s+secondary\\s+x\\s+axes\\s+and\\s+cell\\s+x-axis\\s+titles"
+  )
+  expect_false(any(c("TOPX", "weight") %in% txt))
+  # one that fits keeps them
+  p@height <- 4
+  expect_no_warning(txt <- sec_text(p))
+  expect_true(all(c("TOPX", "weight") %in% txt))
+})
+
+test_that("a too-short aligned composition keeps secondary y axes", {
+  # as a single plot, which never drops its secondary y axis
+  p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.9)
+  expect_warning(txt <- sec_text(p), "cell\\s+x-axis\\s+titles")
+  expect_false("weight" %in% txt)
+  expect_true("RIGHTY" %in% txt)
+  nm <- suppressWarnings(sec_vp_names(p))
+  expect_true(any(grepl("^cell-1-axis-y2-", nm)))
+})
+
+# An sf sub-plot is aspect-locked and needs projection + graticule that the
+# aligned composition path never runs, so it forces the composition onto the
+# independent layout (each sub-plot drawn via .draw_plot, which projects sf
+# correctly).
+
+test_that("a plain composition still uses the aligned path", {
+  comp <- concat(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg),
+    vplot(mtcars) |> mark_point(x = hp, y = mpg)
+  )
+  expect_true(vellumplot:::.comp_alignable(comp))
+})
+
+test_that("an explicit coord_sf sub-plot forces the independent (projected) path", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  m <- vplot(nc) |> mark_sf() |> coord_sf(crs = 3857, graticule = TRUE)
+  s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  comp <- concat(m, s)
+  expect_false(vellumplot:::.comp_alignable(comp))
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(comp, f))
+})
+
+test_that("an sf layer alone (auto-adopted coord) also excludes alignment", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  m <- vplot(nc) |> mark_sf()
+  s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_false(vellumplot:::.comp_alignable(concat(m, s)))
+})

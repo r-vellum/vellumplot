@@ -71,7 +71,7 @@ test_that("a sparkline has a transparent background (no white fill)", {
   expect_false(grepl("fill=\"#ffffff\"", s, fixed = TRUE))
 })
 
-test_that("an ordinary plot keeps its white background (no regression)", {
+test_that("an ordinary plot keeps its white background", {
   s <- plot_svg(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   expect_true(grepl("fill=\"#ffffff\"", s, fixed = TRUE))
 })
@@ -96,4 +96,28 @@ test_that("recolor accepts a hex source and requires names", {
     plot_svg(vsparkline(1:8), recolor = "currentColor"),
     "must be a named vector"
   )
+})
+
+# plot_data_uri() + adaptive knit_print.
+
+p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+
+test_that("plot_data_uri encodes a valid svg data URI", {
+  uri <- plot_data_uri(p)
+  expect_match(uri, "^data:image/svg\\+xml;base64,")
+  svg <- rawToChar(jsonlite::base64_dec(sub(
+    "^data:image/svg\\+xml;base64,",
+    "",
+    uri
+  )))
+  expect_match(svg, "<svg")
+})
+
+test_that("plot_data_uri encodes a valid png data URI", {
+  skip_if_not_installed("png")
+  uri <- plot_data_uri(p, format = "png", dpi = 72)
+  expect_match(uri, "^data:image/png;base64,")
+  bytes <- jsonlite::base64_dec(sub("^data:image/png;base64,", "", uri))
+  # PNG magic number
+  expect_equal(as.integer(bytes[1:4]), c(137L, 80L, 78L, 71L))
 })

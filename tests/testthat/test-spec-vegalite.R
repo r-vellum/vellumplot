@@ -236,7 +236,7 @@ test_that("a facet-level Vega-Lite resolve imports as the resolve lattice", {
   expect_length(p3@resolve, 0L)
 })
 
-test_that("a position scale that leaves zero out exports scale.zero = false (VP-124)", {
+test_that("a position scale that leaves zero out exports scale.zero = false", {
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   enc <- spec_to_vegalite(pt)$encoding
   expect_false(enc$x$scale$zero)
@@ -261,7 +261,7 @@ test_that("a position scale that leaves zero out exports scale.zero = false (VP-
   expect_equal(unlist(enc$x$scale$domain), c(1, 6))
 })
 
-test_that("the tooltip channel imports and exports (VP-124)", {
+test_that("the tooltip channel imports and exports", {
   base <- '{"data": {"values": [{"a": 1, "b": 3, "n": "x"}, {"a": 2, "b": 5, "n": "y"}]},
     "mark": "point",
     "encoding": {"x": {"field": "a", "type": "quantitative"},
@@ -304,5 +304,35 @@ test_that("the tooltip channel imports and exports (VP-124)", {
   expect_identical(
     vl$encoding$tooltip,
     list(list(field = "cyl"), list(field = "gear"))
+  )
+})
+
+test_that("VL inline data rebuilds a column whose first row is missing/NA", {
+  skip_if_not_installed("jsonlite")
+  vl <- list(
+    mark = "point",
+    encoding = list(x = list(field = "a"), y = list(field = "b")),
+    data = list(
+      values = list(
+        list(b = 10), # row 1 has no "a"
+        list(a = 2, b = 20),
+        list(a = 3, b = 30)
+      )
+    )
+  )
+  spec <- spec_from_vegalite(vl)
+  # "a" is numeric c(NA, 2, 3), not a vapply type error keyed off row 1.
+  expect_type(spec@data$a, "double")
+  expect_equal(spec@data$a, c(NA, 2, 3))
+})
+
+# Vega-Lite channel collisions ----------------------------------------------
+test_that("a Vega-Lite channel collision is reported, not silently dropped", {
+  # color and fill both map onto the one Vega-Lite "color" channel.
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(gear))
+  expect_warning(
+    r <- spec_to_vegalite(p),
+    "already used"
   )
 })

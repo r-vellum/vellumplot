@@ -1,4 +1,4 @@
-# Facet strip labellers (F-10).
+# Facet strip labellers.
 
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 fa <- function(plot) .facet_assign(plot)
@@ -123,7 +123,7 @@ test_that("a bad labeller is refused; a custom function is not serialized", {
   )
 })
 
-test_that("declarative labellers round-trip through the spec (VP-44)", {
+test_that("declarative labellers round-trip through the spec", {
   skip_if_not_installed("jsonlite")
   strip_svg <- function(q) {
     gsub("vl[0-9]+", "vl", vellum::scene_svg(vellum::as_vellum_scene(q)))

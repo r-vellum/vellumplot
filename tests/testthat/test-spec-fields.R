@@ -163,8 +163,8 @@ test_that("the report counts rows not shown per layer, and why", {
   expect_identical(r$mark, c("point", "line"))
   # layer 1: row 4 has no x; row 1 is <= 0 on the log axis -- each row
   # counted once, under its first reason. Row 5 is above the limits but
-  # `oob = "keep"` keeps it (drawn, clipped by the panel): `oob`, not dropped
-  # (VP-185); the default censors it (VP-336)
+  # `oob = "keep"` keeps it (drawn, clipped by the panel): `oob`, not dropped;
+  # the default censors it
   expect_identical(r$missing, c(1L, 1L))
   expect_identical(r$transform, c(1L, 0L))
   expect_identical(r$limits, c(0L, 0L))
@@ -191,7 +191,7 @@ test_that("partial limits bound only the end they name; coord limits zoom", {
       scale_x_continuous(limits = c(0, NA), oob = "keep")
   )
   expect_identical(part$report$oob, 1L)
-  # xlim() censors by default (VP-336)
+  # xlim() censors by default
   part <- spec_diagnose(vplot(df) |> mark_point(x = x, y = y) |> xlim(0, NA))
   expect_identical(part$report$limits, 1L)
   part <- spec_diagnose(
@@ -313,8 +313,8 @@ test_that("values outside colour / size limits are counted as oob, not dropped",
 test_that("limits counts follow each scale's oob handler", {
   df <- data.frame(x = 1:6, y = 1:6, v = c(0, 50, 100, 150, 200, 300))
   rep_for <- function(p) suppressWarnings(spec_diagnose(p))$report
-  # a position: censored (the default, VP-336) -> not shown; kept (drawn and
-  # clipped by the panel) or squished -> drawn (VP-185)
+  # a position: censored (the default) -> not shown; kept (drawn and
+  # clipped by the panel) or squished -> drawn
   keep <- rep_for(
     vplot(df) |>
       mark_point(x = v, y = y) |>
@@ -406,7 +406,7 @@ test_that("one colour channel of different types across layers is caught", {
   w <- diag_msgs(ex, "warning")
   expect_true(any(grepl("share one color scale", w, fixed = TRUE)))
 
-  # color and fill are separate scales (VP-48): their types may differ
+  # color and fill are separate scales: their types may differ
   ok <- spec_diagnose(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, color = factor(cyl)) |>
@@ -420,7 +420,7 @@ test_that("a manual palette on a continuous channel is caught", {
     mark_point(x = wt, y = mpg, color = hp) |>
     scale_color_manual(values = c("red", "blue"))
   d <- spec_diagnose(p)
-  # the compile refuses it, as ggplot2 does (VP-11), so the pre-compile check
+  # the compile refuses it, as ggplot2 does, so the pre-compile check
   # reports it as an error and the dry-run compile is skipped
   expect_false(d$ok)
   e <- diag_msgs(d, "error")
@@ -458,7 +458,7 @@ test_that("a diagnosis prints a summary", {
   expect_true(any(grepl("Rows not shown, per layer", out, fixed = TRUE)))
 })
 
-test_that("the report counts the rows a missing or censored size drops, as the warning does (VP-149)", {
+test_that("the report counts the rows a missing or censored size drops, as the warning does", {
   removed <- function(p) {
     n <- 0L
     withCallingHandlers(
@@ -518,7 +518,7 @@ test_that("the report counts the rows a missing or censored size drops, as the w
   expect_identical(spec_diagnose(ind)$report$missing, removed(ind))
 })
 
-test_that("graph and sf marks report their missing sizes too (VP-149)", {
+test_that("graph and sf marks report their missing sizes too", {
   skip_if_not_installed("igraph")
   g <- igraph::make_ring(5)
   igraph::V(g)$w <- c(1, NA, 3, 4, 5)
@@ -563,7 +563,7 @@ test_that("graph and sf marks report their missing sizes too (VP-149)", {
   expect_identical(spec_diagnose(p)$report$missing, 5L)
 })
 
-test_that("a layer repeated in every panel counts its rows once, in the warning and the report (VP-149)", {
+test_that("a layer repeated in every panel counts its rows once, in the warning and the report", {
   removed <- function(p) {
     n <- 0L
     withCallingHandlers(
@@ -590,7 +590,7 @@ test_that("a layer repeated in every panel counts its rows once, in the warning 
   }
 })
 
-test_that("a row both off a log axis and missing its size keeps its first reason (VP-149)", {
+test_that("a row both off a log axis and missing its size keeps its first reason", {
   df <- data.frame(x = c(1, -1, 3, 4), y = 1:4, s = c(1, NA, 3, 4))
   r <- suppressWarnings(spec_diagnose(
     vplot(df) |> mark_point(x = x, y = y, size = s) |> scale_x_log10()

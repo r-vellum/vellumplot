@@ -100,3 +100,48 @@ count_ink_grey <- function(img, rows, cols, rgb = 0.349, tol = 0.06) {
   b <- img[rr, cc, 3]
   sum(abs(r - rgb) < tol & abs(g - rgb) < tol & abs(b - rgb) < tol)
 }
+
+# Shared shortcuts into the compile pipeline, used across the test files.
+
+# The trained scales of a plot (resolve its layers, then train).
+train_scales <- function(p) {
+  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
+}
+
+# The built panels of a plot (layout, trained scales, resolved layers).
+build_panels <- function(p) vellumplot:::.build_panels(p)
+
+# The first resolved layer of a plot.
+resolve1 <- function(p) vellumplot:::.resolve_layers(p)[[1]]
+
+compile_plot <- function(p) vellumplot:::.compile_plot(p)
+
+# A plot's SVG as one string, through plot_svg() or through the vellum scene.
+svg_text <- function(p) paste(plot_svg(p), collapse = "")
+scene_svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+
+# The provenance records of a plot's elements of one mark.
+provenance_of <- function(p, mark) {
+  pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
+  Filter(function(e) identical(e$mark, mark), pr)
+}
+
+# Evaluate `expr`, muffling its warnings; returns their messages.
+collect_warnings <- function(expr) {
+  w <- character()
+  withCallingHandlers(
+    expr,
+    warning = function(c) {
+      w <<- c(w, conditionMessage(c))
+      invokeRestart("muffleWarning")
+    }
+  )
+  w
+}
+
+# Render a plot to a PNG and expect a non-empty file.
+expect_renders <- function(p) {
+  f <- local_tempfile(fileext = ".png")
+  render_plot(p, f)
+  expect_gt(file.info(f)$size, 0)
+}

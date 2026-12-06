@@ -137,8 +137,8 @@ test_that("mcp_serve survives a malformed request and keeps serving", {
 })
 
 test_that("mcp_serve() handles more than one request per stream (unopened connection)", {
-  # Regression: an unopened connection was reopened by each readLines(), so the
-  # loop saw EOF after line 1 and a client died right after `initialize`.
+  # An unopened connection is opened once, not reopened by each readLines()
+  # (the loop would see EOF after line 1 and end the client after `initialize`).
   reqs <- c(
     '{"jsonrpc":"2.0","id":1,"method":"initialize"}',
     '{"jsonrpc":"2.0","id":2,"method":"ping"}',
@@ -149,9 +149,14 @@ test_that("mcp_serve() handles more than one request per stream (unopened connec
   outf <- withr::local_tempfile()
   out <- file(outf, open = "w+")
   on.exit(close(out), add = TRUE)
-  # pass an UNOPENED file connection as input -> exercises the open-once fix
+  # pass an UNOPENED file connection as input -> exercises the open-once path
   mcp_serve(input = file(inf), output = out)
   responses <- readLines(outf)
   ids <- vapply(responses, function(l) jsonlite::fromJSON(l)$id, numeric(1))
   expect_setequal(ids, c(1, 2, 3))
+})
+
+test_that("an MCP tools/call with no tool name returns a clean error", {
+  res <- vellumplot:::.mcp_call_tool(NULL, list())
+  expect_true(isTRUE(res$isError))
 })

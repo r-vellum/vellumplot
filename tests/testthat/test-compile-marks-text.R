@@ -1,0 +1,618 @@
+# Text marks: mark_text / mark_label.
+
+d <- head(mtcars, 8)
+d$nm <- rownames(d)
+
+test_that("constructors set the right mark", {
+  expect_identical(
+    (vplot(d) |> mark_text(x = wt, y = mpg, label = nm))@layers[[1]]@mark,
+    "text"
+  )
+  expect_identical(
+    (vplot(d) |> mark_label(x = wt, y = mpg, label = nm))@layers[[1]]@mark,
+    "label"
+  )
+})
+
+test_that("label is resolved as a mapped channel", {
+  res <- vellumplot:::.resolve_layers(
+    vplot(d) |> mark_text(x = wt, y = mpg, label = nm)
+  )
+  expect_identical(res[[1]]$values$label, d$nm)
+})
+
+test_that("size/family/hjust become params; angle can map", {
+  L <- (vplot(d) |>
+    mark_text(x = wt, y = mpg, label = nm, size = 10, hjust = "left"))@layers[[
+    1
+  ]]
+  expect_identical(L@params$size, 10)
+  expect_identical(L@params$hjust, "left")
+})
+
+test_that("mark_text / mark_label render (incl. flipped)", {
+  for (b in list(
+    function(p) mark_text(p, x = wt, y = mpg, label = nm),
+    function(p) mark_label(p, x = wt, y = mpg, label = nm)
+  )) {
+    expect_renders(b(vplot(d)))
+    f2 <- local_tempfile(fileext = ".png")
+    render_plot(b(vplot(d)) |> coord_flip(), f2)
+    expect_gt(file.info(f2)$size, 0)
+  }
+})
+
+test_that("text renders ink (the labels)", {
+  img <- render_px(vplot(d) |> mark_text(x = wt, y = mpg, label = nm))
+  expect_gt(count_near(img, c(0, 0, 0), 0.3), 50) # dark text pixels
+})
+
+test_that("mark_label draws a light background behind text", {
+  img <- render_px(
+    vplot(d) |> mark_label(x = wt, y = mpg, label = nm, fill = "white")
+  )
+  # white label boxes sit over the grey panel -> many near-white pixels inside
+  expect_gt(count_near(img, c(1, 1, 1), 0.04), 200)
+})
+
+test_that("a mapped fill colours the label background per group", {
+  d2 <- d
+  d2$grp <- factor(rep(c("a", "b"), length.out = nrow(d2)))
+  # fill is a mapped channel, not a constant param
+  L <- (vplot(d2) |>
+    mark_label(x = wt, y = mpg, label = nm, fill = grp))@layers[[1]]
+  expect_true("fill" %in% names(L@encoding))
+  expect_null(L@params$fill)
+  # ...and the two groups render as two distinct, saturated backgrounds.
+  img <- render_px(
+    vplot(d2) |>
+      mark_label(x = wt, y = mpg, label = nm, fill = grp) |>
+      scale_fill_manual(values = c(a = "red", b = "blue"))
+  )
+  expect_gt(count_near(img, c(1, 0, 0), 0.15), 50) # red boxes
+  expect_gt(count_near(img, c(0, 0, 1), 0.15), 50) # blue boxes
+})
+
+test_that("mark_text() errors clearly when no label is mapped", {
+  expect_error(
+    plot_svg(vplot(mtcars) |> mark_text(x = wt, y = mpg)),
+    "needs a .*label"
+  )
+})
+
+# mark_text_path(): one label per group, set along the group's polyline.
+
+test_that("mark_text_path stores a text_path layer with identity stat", {
+  d <- data.frame(x = 1:5, y = 1:5, lab = "hi")
+  p <- vplot(d) |> mark_text_path(x = x, y = y, label = lab)
+  L <- p@layers[[length(p@layers)]]
+  expect_identical(L@mark, "text_path")
+  expect_identical(L@stat, "identity")
+})
+
+test_that("a text-path label renders as real, selectable <text> in the SVG", {
+  t <- seq(pi, 0, length.out = 30)
+  d <- data.frame(x = cos(t), y = sin(t), lab = "arc label")
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+    vplot(d) |> mark_text_path(x = x, y = y, label = lab)
+  ))
+  expect_match(svg, "<text|<tspan|textPath")
+})
+
+test_that("one run per group: a colour mapping splits into separate labels", {
+  t <- seq(pi, 0, length.out = 20)
+  d <- rbind(
+    data.frame(x = cos(t), y = sin(t), g = "a"),
+    data.frame(x = cos(t), y = 0.5 * sin(t), g = "b")
+  )
+  # a text_path grob carries no per-element key, so assert via the compiled
+  # node tree: exactly one textpath node per group.
+  sc <- vellum::as_vellum_scene(
+    vplot(d) |> mark_text_path(x = x, y = y, label = g, color = g)
+  )
+  f <- withr::local_tempfile(fileext = ".svg")
+  vellum::render(sc, f)
+  svg <- paste(readLines(f, warn = FALSE), collapse = "\n")
+  # both group labels appear
+  expect_match(svg, "a")
+  expect_match(svg, "b")
+  expect_gt(file.info(f)$size, 0)
+})
+
+test_that("mark_text_path renders under coord_flip and coord_polar", {
+  t <- seq(pi, 0, length.out = 30)
+  d <- data.frame(x = cos(t), y = sin(t), lab = "on the arc")
+  base <- function() vplot(d) |> mark_text_path(x = x, y = y, label = lab)
+  for (p in list(base(), coord_flip(base()), coord_polar(base()))) {
+    f <- withr::local_tempfile(fileext = ".png")
+    expect_no_error(render_plot(p, f))
+    expect_gt(file.info(f)$size, 0)
+  }
+})
+
+test_that("a single-point group is skipped (a path needs >= 2 points)", {
+  d <- data.frame(x = 1, y = 1, lab = "x")
+  # no error, just nothing drawn for the degenerate path
+  expect_no_error(
+    vellum::scene_svg(vellum::as_vellum_scene(
+      vplot(d) |> mark_text_path(x = x, y = y, label = lab)
+    ))
+  )
+})
+
+# Mark-level labels (chord, sankey, hierarchy, scale bar, table) take the
+# theme's base text font.
+
+heavy <- function(p) {
+  theme(p, text = element_text(family = "Verdana", face = "bold"))
+}
+
+# The gpar font fields of every text grob in a scene, as a data frame.
+text_fonts <- function(scene) {
+  ss <- vellum::as_scene_spec(scene)
+  out <- list()
+  walk <- function(n) {
+    if (!is.list(n)) {
+      return()
+    }
+    if (identical(n$class, "grob_text")) {
+      v <- function(x) if (is.list(x)) x$v else NA_character_
+      out[[length(out) + 1L]] <<- data.frame(
+        label = v(n$label)[1],
+        family = v(n$gp$fontfamily),
+        face = v(n$gp$fontface)
+      )
+    }
+    for (k in n) {
+      walk(k)
+    }
+  }
+  walk(ss$root)
+  do.call(rbind, out)
+}
+
+flows <- data.frame(
+  from = c("A", "A", "B", "C"),
+  to = c("B", "C", "C", "A"),
+  value = c(3, 2, 4, 1)
+)
+
+test_that("chord labels draw in the theme font", {
+  f <- text_fonts(vellum::as_vellum_scene(heavy(vchord(
+    flows,
+    from,
+    to,
+    value
+  ))))
+  lab <- f[f$label %in% c("A", "B", "C"), ]
+  expect_equal(nrow(lab), 3L)
+  expect_true(all(lab$family == "Verdana"))
+  expect_true(all(lab$face == "bold"))
+  # the default theme leaves the font fields unset
+  f0 <- text_fonts(vellum::as_vellum_scene(vchord(flows, from, to, value)))
+  expect_true(all(is.na(f0$family[f0$label %in% c("A", "B", "C")])))
+})
+
+test_that("chord label room is measured in the theme font", {
+  wide <- data.frame(
+    from = c("A rather long node name", "b"),
+    to = c("b", "A rather long node name"),
+    value = c(1, 2)
+  )
+  ext <- function(font) {
+    local_draw_ctx(font = font)
+    vellumplot:::.chord_extent(unique(wide$from), TRUE, side_mm = 6 * 25.4)
+  }
+  w_plain <- vellumplot:::.el_strwidth("A rather long node name", NULL, 8)
+  w_bold <- vellumplot:::.el_strwidth(
+    "A rather long node name",
+    element_text(face = "bold"),
+    8
+  )
+  skip_if_not(w_bold > w_plain + 0.5, "no wider bold face here")
+  expect_gt(ext(list(face = "bold")), ext(NULL))
+})
+
+test_that("sankey and hierarchy labels draw in the theme font", {
+  dag <- data.frame(from = c("A", "A", "B"), to = c("B", "C", "C"), value = 1:3)
+  sk <- text_fonts(vellum::as_vellum_scene(heavy(vsankey(
+    dag,
+    from,
+    to,
+    value
+  ))))
+  expect_gt(nrow(sk), 0L)
+  expect_true(all(sk$family == "Verdana"))
+  h <- data.frame(
+    id = c("root", "A", "B", "A1", "A2", "B1"),
+    parent = c(NA, "root", "root", "A", "A", "B"),
+    value = c(NA, NA, NA, 3, 2, 4)
+  )
+  for (type in c("treemap", "sunburst", "circlepack")) {
+    p <- vhierarchy(h, id, parent, value, type = type)
+    f <- text_fonts(vellum::as_vellum_scene(heavy(p)))
+    expect_gt(nrow(f), 0L)
+    expect_true(all(f$family == "Verdana"), label = type)
+  }
+})
+
+test_that("the scale bar text draws in the theme font", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  p <- vplot(nc) |>
+    mark_sf() |>
+    coord_sf(crs = 3857) |>
+    mark_scalebar(unit = "km") |>
+    heavy()
+  f <- text_fonts(vellum::as_vellum_scene(p))
+  bar <- f[f$label == "0" | grepl("km$", f$label), ]
+  expect_gte(nrow(bar), 2L)
+  expect_true(all(bar$family == "Verdana"))
+})
+
+test_that("vtable cells use the default theme's font when drawn", {
+  d <- data.frame(name = c("alpha", "beta"), n = c(1, 22))
+  vt <- vtable(d)
+  f0 <- text_fonts(vellum::as_vellum_scene(vt))
+  expect_true(all(is.na(f0$family)))
+  # the brand turned on after the table was built still reaches it
+  local_mocked_bindings(
+    .theme_auto = function() {
+      list(text = element_text(family = "Verdana", face = "bold"))
+    }
+  )
+  rv <- vellumplot:::.vtable_font(vt)
+  expect_identical(rv$font, list(family = "Verdana", face = "bold"))
+  f <- text_fonts(vellum::as_vellum_scene(vt))
+  expect_true(all(f$family == "Verdana"))
+  expect_true(all(f$face == "bold"))
+  # text columns are re-measured in that font; the page follows
+  w <- vellum::vl_strwidth("alpha", "Verdana", "bold", 9, unit = "mm")
+  expect_gte(rv$vt@col_widths[1], w)
+  expect_equal(
+    rv$vt@width - vt@width,
+    (sum(rv$vt@col_widths) - sum(vt@col_widths)) / 25.4
+  )
+})
+
+test_that("a layer's own fontface replaces the theme's face and weight", {
+  local_draw_ctx(font = list(family = "Verdana", face = "bold", weight = 300L))
+  themed <- vellumplot:::.mark_text_el(8)
+  expect_identical(themed@face, "bold")
+  expect_identical(vellumplot:::.el_weight(themed), 700L)
+  own <- vellumplot:::.mark_text_el(8, list(params = list(fontface = "plain")))
+  expect_identical(own@face, "plain")
+  expect_null(own@weight)
+  expect_identical(own@family, "Verdana")
+})
+
+test_that("animated chord label room is measured in the theme font", {
+  # frozen-scale panels are built outside the draw; they still see the font
+  seen <- NULL
+  local_mocked_bindings(
+    .chord_extent = function(labels, has_labels) {
+      seen <<- c(seen, list(vellumplot:::.ctx_plot()$paint$font))
+      1.2
+    }
+  )
+  p <- heavy(vchord(flows, from, to, value))
+  vellumplot:::.build_panels(p)
+  expect_true(length(seen) > 0L)
+  expect_true(all(vapply(
+    seen,
+    function(f) identical(f$family, "Verdana"),
+    TRUE
+  )))
+  # and nothing is left bound
+  expect_null(vellumplot:::.ctx_now())
+})
+
+# Labels follow the theme font.
+
+serif <- function(p) {
+  theme(p, text = element_text(family = "Georgia", face = "italic"))
+}
+
+test_that("venn counts and set names draw in the theme font", {
+  v <- vvenn(list(Coffee = c("Ann", "Bo", "Cy"), Tea = c("Bo", "Di")))
+  f0 <- text_fonts(vellum::as_vellum_scene(v))
+  nm0 <- f0[f0$label %in% c("Coffee", "Tea"), ]
+  expect_true(all(is.na(nm0$family)))
+  expect_true(all(nm0$face == "bold"))
+  f <- text_fonts(vellum::as_vellum_scene(serif(v)))
+  nm <- f[f$label %in% c("Coffee", "Tea"), ]
+  ct <- f[f$label %in% c("1", "2"), ]
+  expect_identical(nrow(nm), 2L)
+  expect_true(all(nm$family == "Georgia"))
+  # set names stay bold: the fixed face replaces the theme's italic
+  expect_true(all(nm$face == "bold"))
+  expect_gte(nrow(ct), 2L)
+  expect_true(all(ct$family == "Georgia"))
+  expect_true(all(ct$face == "italic"))
+})
+
+test_that("a fixed face keeps the theme's family and lifts a light weight", {
+  local({
+    local_draw_ctx(font = list(family = "Verdana", weight = 300L))
+    el <- vellumplot:::.mark_text_el(8, face = "bold")
+    expect_identical(el@family, "Verdana")
+    expect_identical(el@face, "bold")
+    expect_identical(vellumplot:::.el_weight(el), 700L)
+  })
+  # with no theme font the gpar is the plain bold one it always was
+  local_draw_ctx()
+  expect_identical(
+    vellumplot:::.mark_gpar_text(11, face = "bold"),
+    vellum::vl_gpar(fontsize = 11, fontface = "bold")
+  )
+})
+
+test_that("compass N and graticule labels draw in the theme font", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  p <- vplot(nc) |>
+    mark_sf() |>
+    coord_sf(graticule = TRUE) |>
+    mark_compass() |>
+    serif()
+  f <- text_fonts(vellum::as_vellum_scene(p))
+  n <- f[f$label == "N", ]
+  expect_identical(nrow(n), 1L)
+  expect_identical(n$family, "Georgia")
+  expect_identical(n$face, "bold")
+  grat <- f[grepl("°", f$label), ]
+  expect_gte(nrow(grat), 2L)
+  expect_true(all(grat$family == "Georgia"))
+})
+
+test_that("significance bracket labels draw in the theme font", {
+  # a local seed, so later test files see the same random stream as before
+  d <- withr::with_seed(1, {
+    data.frame(
+      g = rep(c("a", "b"), each = 20),
+      y = c(rnorm(20), rnorm(20, 1))
+    )
+  })
+  p <- vplot(d) |>
+    mark_boxplot(x = g, y = y) |>
+    mark_signif(x = g, y = y, label = "stars") |>
+    serif()
+  f <- text_fonts(vellum::as_vellum_scene(p))
+  st <- f[grepl("^(\\*+|ns)$", f$label), ]
+  expect_identical(nrow(st), 1L)
+  expect_identical(st$family, "Georgia")
+})
+
+# The bold header is measured bold.
+
+test_that("vtable measures its header in the bold face it draws", {
+  d <- data.frame(Mileage = c(1, 2))
+  vt <- vtable(d)
+  bold <- vellum::vl_strwidth("Mileage", "", "bold", 9, unit = "mm")
+  plain <- vellum::vl_strwidth("Mileage", "", "plain", 9, unit = "mm")
+  expect_gt(bold, plain)
+  expect_equal(vt@col_widths[1], bold + 2 * vt@cell_pad, tolerance = 1e-9)
+  # no header row: the undrawn name keeps the cells' face
+  nh <- vtable(d, header = FALSE)
+  expect_equal(nh@col_widths[1], plain + 2 * nh@cell_pad, tolerance = 1e-9)
+  # a theme font re-measures the header in its bold
+  local_mocked_bindings(
+    .theme_auto = function() {
+      list(text = element_text(family = "Verdana", weight = 300L))
+    }
+  )
+  rv <- vellumplot:::.vtable_font(vt)
+  vb <- vellum::vl_strwidth(
+    "Mileage",
+    "Verdana",
+    "bold",
+    9,
+    unit = "mm",
+    fontweight = 700L
+  )
+  expect_equal(rv$vt@col_widths[1], vb + 2 * vt@cell_pad, tolerance = 1e-9)
+})
+
+# mark_text() carries rich (per-datum md()) and multi-line ("\n") labels
+# through to vellum instead of flattening them with as.character().
+
+render_ok <- function(p) {
+  f <- tempfile(fileext = ".svg")
+  on.exit(unlink(f), add = TRUE)
+  expect_no_error(render_plot(p, f))
+}
+
+test_that("mark_text() accepts a per-datum md() label column", {
+  df <- data.frame(x = 1:3, y = 1:3, lab = c("aa", "bb", "cc"))
+  p <- vplot(df) |> mark_text(x = x, y = y, label = md(sprintf("**%s**", lab)))
+  render_ok(p)
+})
+
+test_that("mark_text() accepts a single md() label and multi-line plain labels", {
+  df <- data.frame(x = 1:2, y = 1:2)
+  render_ok(vplot(df) |> mark_text(x = x, y = y, label = md("R^2^")))
+  render_ok(vplot(df) |> mark_text(x = x, y = y, label = "line one\nline two"))
+})
+
+test_that("a plain single-line label is unchanged", {
+  df <- data.frame(x = 1:3, y = 1:3, lab = letters[1:3])
+  p <- vplot(df) |> mark_text(x = x, y = y, label = lab)
+  render_ok(p)
+})
+
+# Consumers of vellum's compound `native + mm` / `npc + mm` unit:
+# device-exact drop shadows and mm label nudges.
+
+# Pull the drawable grobs out of a compiled plot's scene.
+.grobs_of <- function(p) {
+  sc <- vellum::as_vellum_scene(p)
+  root <- vellum:::.materialize(sc)
+  walk <- function(node, acc) {
+    if (S7::S7_inherits(node, vellum:::gtree)) {
+      for (ch in node@children) {
+        acc <- walk(ch, acc)
+      }
+    } else {
+      acc <- c(acc, node)
+    }
+    acc
+  }
+  walk(root, list())
+}
+
+.text_grobs <- function(p) {
+  Filter(function(g) S7::S7_inherits(g, vellum:::grob_text), .grobs_of(p))
+}
+
+test_that("mark_text(nudge_x/nudge_y) offsets the label by an exact mm amount", {
+  df <- data.frame(x = 1, y = 1, lab = "hi")
+  g <- .text_grobs(
+    vplot(df) |>
+      mark_text(label = lab, x = x, y = y, nudge_x = 10, nudge_y = -3)
+  )[[1]]
+  expect_equal(vctrs_field(g@x, "offset"), 10)
+  expect_equal(vctrs_field(g@y, "offset"), -3)
+  # the base stays the data anchor (native), only the offset carries the nudge
+  expect_equal(vctrs_field(g@x, "unit"), 1L) # native
+})
+
+test_that("no nudge leaves the label offset at zero (byte-identical)", {
+  df <- data.frame(x = 1, y = 1, lab = "hi")
+  g <- .text_grobs(vplot(df) |> mark_text(label = lab, x = x, y = y))[[1]]
+  expect_equal(vctrs_field(g@x, "offset"), 0)
+})
+
+test_that("mark_label(nudge_*) and mark_text(nudge_*) render", {
+  df <- data.frame(x = 1:3, y = 1:3, lab = letters[1:3])
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(
+    vplot(df) |> mark_text(label = lab, x = x, y = y, nudge_y = 2),
+    f
+  ))
+  expect_no_error(render_plot(
+    vplot(df) |> mark_label(label = lab, x = x, y = y, nudge_x = 2),
+    f
+  ))
+})
+
+test_that("shadow() offset is now an absolute mm distance (device-exact)", {
+  s <- shadow(x = 2, y = -1)
+  expect_equal(s@x, 2)
+  expect_equal(s@y, -1)
+  # renders through the compound-unit copy viewport
+  df <- data.frame(x = 1:20, y = cumsum(rnorm(20)))
+  f <- local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(
+    vplot(df) |> mark_line(x = x, y = y, effects = list(shadow())),
+    f
+  ))
+})
+
+# Direct series labels (mark_series_label): one label per colour series at its
+# line end, in place of a legend.
+
+d <- data.frame(
+  t = rep(1:10, 3),
+  v = c(1:10, (1:10) * 1.5, 10:1),
+  s = rep(c("alpha", "beta", "gamma"), each = 10)
+)
+base <- vplot(d) |> mark_line(x = t, y = v, color = s)
+
+test_that("mark_series_label renders and labels each series at its line end", {
+  expect_no_error(svg_text(base |> mark_series_label(x = t, y = v, color = s)))
+  L <- build_panels(base |> mark_series_label(x = t, y = v, color = s))$panels[[
+    1
+  ]]$resolved[[2]]
+  expect_equal(L$n, 3L) # one label per series
+  expect_setequal(L$values$label, c("alpha", "beta", "gamma"))
+  expect_true(all(L$values$x == 10)) # each at its largest x
+  # v at t == 10 is 10 (alpha), 15 (beta), 1 (gamma)
+  labs <- stats::setNames(L$values$y, L$values$label)
+  expect_equal(unname(labs[c("alpha", "beta", "gamma")]), c(10, 15, 1))
+})
+
+test_that("the label inherits its series colour", {
+  L <- build_panels(base |> mark_series_label(x = t, y = v, color = s))$panels[[
+    1
+  ]]$resolved[[2]]
+  # the stat realigns `group` so the colour scale keeps mapping the series
+  expect_setequal(as.character(L$values$color), c("alpha", "beta", "gamma"))
+})
+
+test_that("a single (ungrouped) series still labels its end", {
+  one <- vplot(d[d$s == "alpha", ]) |> mark_line(x = t, y = v)
+  expect_no_error(svg_text(one |> mark_series_label(x = t, y = v)))
+})
+
+test_that("mark_series_label round-trips through a spec", {
+  expect_no_error(from_spec(as_spec(
+    base |> mark_series_label(x = t, y = v, color = s)
+  )))
+})
+
+# A series label belongs AT its line end, so the repel pass must
+# avoid only the other labels -- never the (diagonal-bbox) lines. Well-separated
+# ends must therefore not be displaced at all.
+repel_offsets <- function(p) {
+  scene <- vellumplot:::.compile_plot(p)
+  labs <- grep("^repel:", vellum::node_names(scene), value = TRUE)
+  pr <- vellumplot:::.repel_scene_params(p)
+  avoid <- if (vellumplot:::.repel_avoid_labels_only(p)) labs else NULL
+  vellum::vl_place(
+    scene,
+    labels = labs,
+    avoid = avoid,
+    padding = pr$padding,
+    max_shift = pr$max_shift
+  )
+}
+
+test_that("series labels repel off each other only (not the lines)", {
+  expect_true(vellumplot:::.repel_avoid_labels_only(
+    base |> mark_series_label(x = t, y = v, color = s)
+  ))
+  # distinct line ends (v = 10, 15, 1) -> no spurious displacement off the lines
+  sol <- repel_offsets(
+    base |> mark_series_label(x = t, y = v, color = s) |> xlim(1, 12)
+  )
+  expect_true(all(sol$dx == 0 & sol$dy == 0))
+})
+
+test_that("crowded series ends are still separated", {
+  d2 <- data.frame(
+    t = rep(1:10, 3),
+    v = c(1:10, (1:10) + 0.3, (1:10) - 0.3),
+    s = rep(c("a", "b", "c"), each = 10)
+  )
+  sol <- repel_offsets(
+    vplot(d2) |>
+      mark_line(x = t, y = v, color = s) |>
+      mark_series_label(x = t, y = v, color = s) |>
+      xlim(1, 12)
+  )
+  expect_true(any(sol$dx != 0 | sol$dy != 0)) # near-coincident ends get spread
+})
+
+test_that("scatter-text repel is unchanged (still avoids marks)", {
+  expect_false(vellumplot:::.repel_avoid_labels_only(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_text(x = wt, y = mpg, label = rownames(mtcars), repel = TRUE)
+  ))
+})
+
+test_that("mark_series_label() errors clearly on a discrete x", {
+  d <- data.frame(
+    x = rep(c("a", "b", "c"), 3),
+    y = 1:9,
+    g = rep(c("s1", "s2", "s3"), each = 3)
+  )
+  expect_error(
+    plot_svg(
+      vplot(d) |>
+        mark_line(x = x, y = y, color = g) |>
+        mark_series_label(x = x, y = y, color = g)
+    ),
+    "continuous"
+  )
+})

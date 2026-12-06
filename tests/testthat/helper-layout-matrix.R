@@ -1,4 +1,4 @@
-# Layout safety net (R-15): helpers for test-layout-matrix.R and for
+# Layout safety net: helpers for test-layout-matrix.R and for
 # tools/layout-corpus.R, which sources this file from the repository checkout.
 #
 # Read-outs of a rendered scene:
@@ -215,7 +215,7 @@ lm_model_structure <- function(scene) {
       }
     }
     # the condition tags, which a shared tag takes its plot's scope in
-    # front of (VP-75, VP-192)
+    # front of
     if (!is.null(meta$cond)) {
       tags <- sort(unique(unlist(meta$cond)))
       tags <- tags[!is.na(tags)]

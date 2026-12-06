@@ -1,7 +1,7 @@
-# Mid-transition behaviour of animate() + anim_save(), end to end (VP-80).
+# Mid-transition behaviour of animate() + anim_save(), end to end.
 # The keyframe tests in test-animate.R only look at the states themselves; these
 # render the in-between frames and compare them with the keyframes, which is
-# where structural mismatches (VR-26..28) used to hide.
+# where structural mismatches between states would hide.
 
 skip_if_not_installed("png")
 
@@ -59,7 +59,7 @@ test_that("equal states tween: a mid frame is neither keyframe", {
   expect_true(same_png(fr[[5]], keyframe_png(a, 2)))
 })
 
-test_that("a colour group missing from a state fades out instead of cutting (VR-32)", {
+test_that("a colour group missing from a state fades out instead of cutting", {
   d <- data.frame(
     s = rep(c("A", "B"), each = 6),
     g = c("p", "p", "q", "q", "r", "r", "p", "p", "p", "q", "q", "q"),
@@ -103,7 +103,7 @@ test_that("a colour group appearing later is shown in the final frame", {
   expect_true(same_png(fr[[6]], keyframe_png(a, 2)))
 })
 
-test_that("a line whose vertex count changes morphs into the later line (VR-37)", {
+test_that("a line whose vertex count changes morphs into the later line", {
   l <- rbind(
     data.frame(s = "A", x = 1:5, y = c(1, 3, 2, 4, 3)),
     data.frame(s = "B", x = 1:6, y = c(5, 4, 5, 4, 5, 4))
@@ -118,7 +118,7 @@ test_that("a line whose vertex count changes morphs into the later line (VR-37)"
   expect_true(same_png(fr[[1]], keyframe_png(a, 1)))
   expect_false(same_png(fr[[5]], keyframe_png(a, 1)))
   expect_false(same_png(fr[[5]], keyframe_png(a, 2)))
-  # Before VR-27 the last frame drew B's first five vertices only.
+  # The last frame must draw all of B's vertices, not its first five only.
   expect_true(same_png(fr[[9]], keyframe_png(a, 2)))
 })
 
@@ -133,7 +133,7 @@ test_that("a changing text label reaches the last state's string", {
     transition_states(s, wrap = FALSE) |>
     animate(nframes = 12)
   fr <- anim_frames(a)
-  # Before VR-28 the label stayed "second" through the final hold.
+  # The label must not stay "second" through the final hold.
   expect_true(same_png(fr[[12]], keyframe_png(a, 3)))
 })
 
@@ -194,7 +194,7 @@ test_that("nframes must be a positive whole number", {
   expect_identical(animate(p, nframes = 3)@nframes, 3)
 })
 
-test_that("integer times keep every keyframe's rows (VP-77)", {
+test_that("integer times keep every keyframe's rows", {
   tt <- data.frame(t = rep(c(50000L, 100000L), each = 3), x = 1:6, y = 1:6)
   en <- vellumplot:::.enumerate_states(
     (vplot(tt) |> transition_time(t))@transition,
@@ -205,7 +205,7 @@ test_that("integer times keep every keyframe's rows (VP-77)", {
   expect_false(anyNA(en$key))
 })
 
-test_that("reordered rows tween by identity, not by position (VR-32)", {
+test_that("reordered rows tween by identity, not by position", {
   # Two points swap row order between states but keep their places: matched by
   # their group, nothing moves, so a mid frame equals both keyframes.
   d <- data.frame(
@@ -270,7 +270,7 @@ colour_at <- function(a, key, i = 1L, frac = 0.5) {
   s$pixel(round(m[key, "cx"]), round(m[key, "cy"]))[1:3]
 }
 
-test_that("gapminder with one row dropped: every other country still tweens (VR-32)", {
+test_that("gapminder with one row dropped: every other country still tweens", {
   g <- mini_gap()
   g2 <- g[!(g$country == "c05" & g$year == 2), ] # an Asian country-year
   expect_no_warning(a <- gap_anim(g2, data_id = country))
@@ -295,7 +295,7 @@ test_that("gapminder with one row dropped: every other country still tweens (VR-
   expect_midway(b, africa, 1)
 })
 
-test_that("gapminder with a year's rows shuffled tweens as if sorted (VR-32)", {
+test_that("gapminder with a year's rows shuffled tweens as if sorted", {
   g <- mini_gap()
   set.seed(3)
   i2 <- which(g$year == 2)
@@ -311,7 +311,7 @@ test_that("gapminder with a year's rows shuffled tweens as if sorted (VR-32)", {
   expect_identical(vellum::vl_tween_pairing(b@scenes)$exited, c(0L, 0L))
 })
 
-test_that("a bar race sorted by rank slides its bars and keeps their colours (VR-32)", {
+test_that("a bar race sorted by rank slides its bars and keeps their colours", {
   d <- data.frame(
     year = rep(1:2, each = 4),
     country = c("A", "B", "C", "D", "C", "A", "D", "B"),
@@ -344,7 +344,7 @@ test_that("a bar race sorted by rank slides its bars and keeps their colours (VR
   )
 })
 
-test_that("a colour group appearing fades in, and a point changing group slides (VR-32)", {
+test_that("a colour group appearing fades in, and a point changing group slides", {
   d <- data.frame(
     s = c("A", "A", "B", "B", "B"),
     id = c("u", "v", "u", "v", "w"),
@@ -369,7 +369,7 @@ test_that("a colour group appearing fades in, and a point changing group slides 
   expect_false(isTRUE(all.equal(vm, v1)))
 })
 
-test_that("an effect underlay fades with its mark instead of switching (VR-34)", {
+test_that("an effect underlay fades with its mark instead of switching", {
   d <- data.frame(
     s = c(rep("A", 6), rep("B", 3)),
     g = c(rep(c("x", "y"), each = 3), rep("x", 3)),

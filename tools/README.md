@@ -155,7 +155,7 @@ the unmutated package. Every slip must fail a structure snapshot, except a
 pure layout constant (M17), which must fail the ink or the corpus, and a
 slip in a track model that no output shows (R03), which must fail the unit tests of the plot plan and of the
 compositions' merged track models the script also runs
-(`test-plot-plan.R`, `test-compose-plans.R`, its `unit` column). Only the
+(`test-plot-plan.R`, `test-compile-composition.R`, its `unit` column). Only the
 slips listed in the script's `unit_only` may be caught by those tests
 alone; the script exits 1 and names any slip nothing caught. When a refactor moves the
 code a mutation patches, the script says it does not apply: update its

@@ -1,4 +1,4 @@
-# a map rejects a secondary axis (VP-259)
+# a map rejects a secondary axis
 
     Code
       as_vellum_scene(scale_x_continuous(map, sec.axis = dup_axis()))

@@ -363,11 +363,45 @@ test_that("lighten and mapped fill change the rendered fills", {
 
 test_that("all four hierarchy types render", {
   for (ty in c("sunburst", "icicle", "treemap", "circlepack")) {
-    f <- local_tempfile(fileext = ".png")
-    render_plot(
-      vhierarchy(h, id, parent, value, type = ty, show_values = TRUE),
-      f
+    expect_renders(
+      vhierarchy(h, id, parent, value, type = ty, show_values = TRUE)
     )
-    expect_gt(file.info(f)$size, 0)
   }
+})
+
+# --- collinear circle centres do not produce NaN coordinates ----------------
+
+test_that("a circlepack of equal collinear leaves has finite coordinates", {
+  d <- data.frame(
+    id = c("r", "a", "b", "c"),
+    parent = c(NA, "r", "r", "r"),
+    value = c(NA, 1, 1, 1)
+  )
+  m <- vellum::scene_model(
+    vellum::as_vellum_scene(vhierarchy(
+      d,
+      id,
+      parent,
+      value,
+      type = "circlepack"
+    ))
+  )
+  el <- m$elements
+  expect_false(any(is.nan(el$x) | is.nan(el$y)))
+  expect_true(all(is.finite(el$x) & is.finite(el$y)))
+})
+
+# --- a pathologically deep tree aborts clearly ------------------------------
+
+test_that("an over-deep hierarchy aborts instead of overflowing the stack", {
+  n <- vellumplot:::.MAX_TREE_DEPTH + 2L
+  dd <- data.frame(
+    id = as.character(seq_len(n)),
+    parent = c(NA, as.character(seq_len(n - 1L))),
+    value = c(rep(NA_real_, n - 1L), 1)
+  )
+  expect_error(
+    vellum::as_vellum_scene(vhierarchy(dd, id, parent, value)),
+    "too deep"
+  )
 })

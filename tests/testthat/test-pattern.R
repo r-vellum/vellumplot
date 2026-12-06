@@ -70,7 +70,7 @@ test_that("a pattern fill embeds a real tiling pattern in PDF", {
   expect_gt(length(grepRaw("/Pattern", raw, fixed = TRUE)), 0L)
 })
 
-test_that("gradient fills still work (no paint-path regression)", {
+test_that("a gradient fill renders to PNG", {
   p <- vplot(data.frame(x = 1:10, y = cumsum(runif(10)))) |>
     mark_area(
       x = x,
@@ -142,4 +142,59 @@ test_that("a mapped pattern renders (bar + boxplot) with a legend", {
     mark_boxplot(x = grp, y = y, pattern = grp) |>
     scale_pattern(values = c("stripe", "dot", "crosshatch"), name = "grp")
   expect_no_error(render_plot(p2, local_tempfile(fileext = ".png")))
+})
+
+# The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
+# tagged-PDF furniture roles, and font pinning in the reproducibility manifest.
+
+# ---- pattern_hatch() --------------------------------------------------------
+
+test_that("pattern_hatch() is a vellum_hatch usable as a fill", {
+  h <- pattern_hatch(angle = 30, spacing = 4)
+  expect_s3_class(h, "vellum_hatch")
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  f <- withr::local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(vplot(d) |> mark_bar(x = g, y = n, fill = h), f))
+  expect_gt(file.info(f)$size, 0)
+})
+
+test_that("pattern_hatch() is a constant fill, inline or held in a variable", {
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  inline <- vplot(d) |> mark_bar(x = g, y = n, fill = pattern_hatch(angle = 30))
+  h <- pattern_hatch(angle = 30)
+  held <- vplot(d) |> mark_bar(x = g, y = n, fill = h)
+  for (p in list(inline, held)) {
+    L <- p@layers[[1]]
+    expect_s3_class(L@params$fill, "vellum_hatch")
+    expect_null(L@encoding$fill)
+  }
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(held))
+  expect_identical(vellum::scene_svg(vellum::as_vellum_scene(inline)), svg)
+  # a constant paint draws no fill legend (it used to be mapped as data and
+  # list the hatch's fields as levels)
+  expect_false(grepl(">grey20<", svg, fixed = TRUE))
+  # a counting bar aborted in the stat's length check
+  counted <- vplot(data.frame(g = c("a", "b", "b"))) |>
+    mark_bar(x = g, fill = h)
+  expect_no_error(vellum::scene_svg(vellum::as_vellum_scene(counted)))
+})
+
+test_that("pattern_hatch() works as a scale_pattern value (redundant encoding)", {
+  d <- data.frame(g = c("a", "b"), n = c(3, 5))
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n, pattern = g) |>
+    scale_pattern(
+      values = list(pattern_hatch(angle = 0), pattern_hatch(angle = 90))
+    )
+  f <- withr::local_tempfile(fileext = ".png")
+  expect_no_error(render_plot(p, f))
+  expect_gt(file.info(f)$size, 0)
+})
+
+test_that("pattern constructors reject non-positive dimensions", {
+  expect_error(pattern_stripe(spacing = 0), "positive number")
+  expect_error(pattern_crosshatch(linewidth = -1), "positive number")
+  expect_error(pattern_checker(size = 0), "positive number")
+  expect_error(pattern_dot(spacing = -2), "positive number")
+  expect_no_error(pattern_stripe(spacing = 4, linewidth = 1))
 })

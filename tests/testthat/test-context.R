@@ -1,4 +1,4 @@
-# R-17: the draw contexts (R/context.R). A compile's state lives in a context
+# The draw contexts (R/context.R). A compile's state lives in a context
 # owned by the compile, a plot's in a child context owned by its draw; nothing
 # is kept in the package between compiles, and a compile nested in another
 # (a plot compiled inside a mark) neither wipes nor joins the outer one.
@@ -83,7 +83,7 @@ test_that("no draw state survives a compile, even one that fails", {
   before <- ctx_pkg_state()
   expect_null(vellumplot:::.ctx_now())
   for (x in list(p, host, hconcat(p, inset(p, p)), spark)) {
-    # (the small inset leaves out its axis titles with a warning, VP-238)
+    # (the small inset leaves out its axis titles with a warning)
     suppressWarnings(vellum::as_vellum_scene(x))
     expect_identical(ctx_pkg_state(), before)
   }
@@ -232,14 +232,14 @@ test_that("two compiles interleaved through a mark-plot share no interaction", {
 })
 
 test_that("lint scales are kept per plot draw with the plot's scope", {
-  # R-19 / VP-254 read these: one entry per plot draw, in draw order, scoped
-  # as the plot's viewports are
+  # The grammar lint (.lint_cells()) reads these: one entry per plot draw, in
+  # draw order, scoped as the plot's viewports are
   scopes <- function(cc) lapply(cc$lint$cells, function(x) x$scope$path)
   p <- ctx_plot()
   q <- ctx_plot("hp", "qsec", keyed = FALSE)
   comp_scopes <- function(comp) {
     cc <- vellumplot:::.compile_ctx(overrun = vellumplot:::.ctx_overrun())
-    # (a small inset leaves out its x title with a warning, VP-238)
+    # (a small inset leaves out its x title with a warning)
     suppressWarnings(vellumplot:::.compile_composition(comp, ctx = cc))
     scopes(cc)
   }

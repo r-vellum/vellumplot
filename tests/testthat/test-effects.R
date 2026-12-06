@@ -1,9 +1,5 @@
 # Layer effects (glow), gradient fill paints, and theme_cyberpunk.
 
-train <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
-}
-
 line_df <- data.frame(x = 1:20, y = cumsum(c(0, rep(1, 19))))
 
 # --- glow() constructor -----------------------------------------------------
@@ -157,19 +153,22 @@ test_that("theme_cyberpunk supplies the default palette, overridable by a scale"
   neon <- vplot(bars) |>
     mark_bar(x = cat, y = n, fill = cat) |>
     theme_cyberpunk()
-  expect_identical(train(neon)$fill$map("a"), vellumplot:::.NEON_QUAL[[1]])
+  expect_identical(
+    train_scales(neon)$fill$map("a"),
+    vellumplot:::.NEON_QUAL[[1]]
+  )
 
   # an explicit scale palette still wins over the theme default
   overridden <- neon |> scale_fill_discrete(palette = "Blues")
   expect_false(identical(
-    train(overridden)$fill$map("a"),
+    train_scales(overridden)$fill$map("a"),
     vellumplot:::.NEON_QUAL[[1]]
   ))
 
   # without the theme, the default palette is unchanged
   plain <- vplot(bars) |> mark_bar(x = cat, y = n, fill = cat)
   expect_false(identical(
-    train(plain)$fill$map("a"),
+    train_scales(plain)$fill$map("a"),
     vellumplot:::.NEON_QUAL[[1]]
   ))
 })
@@ -258,7 +257,7 @@ test_that("effects compose in one layer", {
   expect_no_error(render_px(p))
 })
 
-# --- WI-10: real blur effects on text, cex, tnum ----------------------------
+# --- real blur effects on text, cex, tnum -----------------------------------
 
 test_that("glow() and shadow() now apply to text marks (real blur)", {
   td <- data.frame(x = 1, y = 1, lab = "NEON")
@@ -307,7 +306,7 @@ test_that("axis tick labels carry the tabular-figures feature", {
   expect_true(grepl("tnum|font-feature", svg) || grepl("<text", svg))
 })
 
-test_that("a recoloured underlay keeps a multi-series line's series apart (VP-97)", {
+test_that("a recoloured underlay keeps a multi-series line's series apart", {
   d <- data.frame(
     t = rep(1:5, 3),
     y = c(1:5, 3:7, 5:9),
@@ -345,4 +344,26 @@ test_that("a recoloured underlay keeps a multi-series line's series apart (VP-97
   expect_identical(L2$values$group, d$g)
   expect_null(L2$values$color)
   expect_identical(vellumplot:::.fx_recolour(L, NULL), L)
+})
+
+# Layer effects on graph marks ----------------------------------------------
+test_that("graph marks accept layer effects", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(5)
+  expect_no_error(vgraph(g) |> mark_edge_bundle(effects = list(shadow())))
+  expect_no_error(
+    vgraph(g) |>
+      mark_flow_map(root = 1, effects = list(glow()))
+  )
+})
+
+# --- ShadowSpec defaults match shadow() (mm offsets) ------------------------
+
+test_that("ShadowSpec class defaults are the mm offsets shadow() uses", {
+  s <- vellumplot:::ShadowSpec()
+  expect_equal(s@x, 0.5)
+  expect_equal(s@y, -0.5)
+  # and the constructor still builds a usable effect
+  eff <- shadow()
+  expect_equal(eff@x, 0.5)
 })

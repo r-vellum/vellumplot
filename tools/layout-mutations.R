@@ -23,7 +23,7 @@
 # Every slip should fail at least one structure snapshot; a slip that only
 # changes a layout constant (M17) should fail the ink or the corpus, and one
 # in a track model that no output shows yet (R03) the plan's and the
-# compositions' unit tests (`unit`, test-plot-plan.R, test-compose-plans.R).
+# compositions' unit tests (`unit`, test-plot-plan.R, test-compile-composition.R).
 
 args <- commandArgs(trailingOnly = TRUE)
 script <- sub("^--file=", "", grep("^--file=", commandArgs(), value = TRUE)[1])
@@ -107,7 +107,7 @@ apply_mut <- function(dir, files, expr) {
 # not show fails those.
 test_code <- function(dir) {
   sprintf(
-    'r <- as.data.frame(devtools::test(%s, filter = "layout-matrix|plot-plan|compose-plans", reporter = "silent", stop_on_failure = FALSE))
+    'r <- as.data.frame(devtools::test(%s, filter = "layout-matrix|plot-plan|compile-composition", reporter = "silent", stop_on_failure = FALSE))
     bad <- r$failed > 0 | r$error
     mx <- grepl("layout-matrix", r$file)
     ink <- mx & grepl("^ink", r$test)
