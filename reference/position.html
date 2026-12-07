@@ -84,11 +84,16 @@ the result to a mark's <code>position</code> argument (e.g.
 <span></span>
 <span><span class="fu">position_dodge</span><span class="op">(</span>width <span class="op">=</span> <span class="cn">NULL</span>, preserve <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"total"</span>, <span class="st">"single"</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">position_dodge2</span><span class="op">(</span>padding <span class="op">=</span> <span class="fl">0.1</span>, width <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu">position_dodge2</span><span class="op">(</span></span>
+<span>  width <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  preserve <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"total"</span>, <span class="st">"single"</span><span class="op">)</span>,</span>
+<span>  padding <span class="op">=</span> <span class="fl">0.1</span>,</span>
+<span>  reverse <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">position_stack</span><span class="op">(</span>vjust <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu">position_stack</span><span class="op">(</span>vjust <span class="op">=</span> <span class="fl">1</span>, reverse <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">position_fill</span><span class="op">(</span>vjust <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="fu">position_fill</span><span class="op">(</span>vjust <span class="op">=</span> <span class="fl">1</span>, reverse <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">position_sina</span><span class="op">(</span>width <span class="op">=</span> <span class="fl">0.8</span>, seed <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
@@ -125,12 +130,20 @@ label, line range or point range, which has none, is not dodged.</p></dd>
 <dd><p><code>position_dodge()</code>: <code>"total"</code> splits the dodge width
 between the groups present at each x; <code>"single"</code> gives each element the
 width of one group at the x with the most groups, counted over the whole
-layer (every facet panel), as in ggplot2.</p></dd>
+layer (every facet panel), as in ggplot2. <code>position_dodge2()</code>: <code>"single"</code>
+gives every element the width of one slot at the x with the most
+elements, and keeps a sparser x's elements centred on it.</p></dd>
 
 
 <dt id="arg-padding">padding<a class="anchor" aria-label="anchor" href="#arg-padding"></a></dt>
 <dd><p><code>position_dodge2()</code> gap between dodged elements, as a fraction
 of the element width.</p></dd>
+
+
+<dt id="arg-reverse">reverse<a class="anchor" aria-label="anchor" href="#arg-reverse"></a></dt>
+<dd><p><code>position_dodge2()</code>: <code>TRUE</code> dodges the groups in reverse
+order. <code>position_stack()</code> / <code>position_fill()</code>: <code>TRUE</code> stacks the first
+group at the bottom instead of the top.</p></dd>
 
 
 <dt id="arg-vjust">vjust<a class="anchor" aria-label="anchor" href="#arg-vjust"></a></dt>
@@ -164,9 +177,12 @@ element as wide as one group at the fullest x.</p></li>
 <li><p><code>position_dodge2()</code> gives every element at an x its own slot (every
 row, not every group, as ggplot2's) and splits the band between them with
 a <code>padding</code> gap — so ragged groupings stay centred and evenly spaced. The
-gap is left out when no x holds more than one element. A bar, box or
+gap is left out when no x holds more than one element. Elements dodge
+together when their extents overlap, so on a continuous axis bars of
+different widths still sit side by side. A bar, box or
 error bar dodges across its own width; a point, text, label, line range
-or point range has none, so it needs <code>width</code>.</p></li>
+or point range has none, so it needs <code>width</code>. Its arguments follow
+ggplot2's order: <code>width</code>, <code>preserve</code>, <code>padding</code>, <code>reverse</code>.</p></li>
 <li><p>As in ggplot2, <code>position_dodge()</code> and <code>position_dodge2()</code> without a
 <code>width</code> leave a point, text, label, line range or point range where it
 is, with a warning.</p></li>

@@ -91,6 +91,7 @@ with a range instead, like ggplot2's <code>stat_summary()</code>.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  varwidth <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -181,6 +182,15 @@ point, text, label or line/point range has no width of its own and needs
 <code>"jitter"</code> on points, text and labels; <code>"jitterdodge"</code> and <code>"sina"</code> on
 points. A position a mark does not support is an error naming the ones it
 does.</p></dd>
+
+
+<dt id="arg-varwidth">varwidth<a class="anchor" aria-label="anchor" href="#arg-varwidth"></a></dt>
+<dd><p>For <code>mark_boxplot()</code>, <code>TRUE</code> makes each box's width
+proportional to the square root of its number of values (their total
+weight when weighted), as ggplot2's <code>varwidth</code>; the box with the most
+values, over the whole layer, keeps the full width. Under
+<code>position = "dodge"</code> each group keeps its slot and its box is narrowed
+inside it, where ggplot2 dodges the narrowed boxes themselves.</p></dd>
 
 
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>

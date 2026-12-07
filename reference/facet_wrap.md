@@ -24,6 +24,7 @@ facet_grid(
   plot,
   facets,
   scales = c("fixed", "free_x", "free_y", "free"),
+  space = c("fixed", "free_x", "free_y", "free"),
   labeller = NULL
 )
 ```
@@ -61,6 +62,15 @@ facet_grid(
   [`as_labeller()`](https://r-vellum.github.io/vellumplot/reference/labellers.md)).
   The default, `NULL`, shows the values, several variables on one side
   joined by `", "`.
+
+- space:
+
+  For `facet_grid()`, one of `"fixed"` (default: every panel the same
+  size), `"free_x"`, `"free_y"` or `"free"`: a free direction sizes each
+  column's width (each row's height) by the range of its scale, so one
+  data unit takes the same room in every panel, as in ggplot2. Pair it
+  with the matching free `scales`; with shared scales every range is the
+  same. It cannot be combined with a theme `aspect.ratio`.
 
 ## Value
 

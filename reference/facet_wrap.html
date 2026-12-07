@@ -97,6 +97,7 @@ Colour, size and the other non-position scales are shared too (one legend);
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">facets</span>,</span>
 <span>  scales <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"free_x"</span>, <span class="st">"free_y"</span>, <span class="st">"free"</span><span class="op">)</span>,</span>
+<span>  space <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"free_x"</span>, <span class="st">"free_y"</span>, <span class="st">"free"</span><span class="op">)</span>,</span>
 <span>  labeller <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -129,6 +130,15 @@ two-sided <code>rows ~ cols</code> (use <code>.</code> for no faceting on a side
 vector looking values up (<code>c("4" = "Four")</code>), or a function from values to
 labels (see <code><a href="labellers.html">as_labeller()</a></code>). The default, <code>NULL</code>, shows the values,
 several variables on one side joined by <code>", "</code>.</p></dd>
+
+
+<dt id="arg-space">space<a class="anchor" aria-label="anchor" href="#arg-space"></a></dt>
+<dd><p>For <code>facet_grid()</code>, one of <code>"fixed"</code> (default: every panel the
+same size), <code>"free_x"</code>, <code>"free_y"</code> or <code>"free"</code>: a free direction sizes
+each column's width (each row's height) by the range of its scale, so one
+data unit takes the same room in every panel, as in ggplot2. Pair it with
+the matching free <code>scales</code>; with shared scales every range is the same.
+It cannot be combined with a theme <code>aspect.ratio</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

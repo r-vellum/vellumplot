@@ -238,7 +238,29 @@
   arguments (`ncol`, `nrow`, the other axis’s weights), on non-plots in
   `...` and on invalid weights.
 
+- A bar, cross-bar or tile whose drawn edge reaches past a continuous
+  limit is removed with the warning, as in ggplot2. A dodged element
+  censored after the stat leaves its neighbours in their slots.
+
+- [`position_dodge2()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  takes ggplot2’s arguments in ggplot2’s order (`width`, `preserve`,
+  `padding`, `reverse`): `position_dodge2(0.2)` now sets the width, not
+  the padding.
+
 ### New features
+
+- [`position_dodge2()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  gains `preserve` and `reverse`, and
+  [`position_stack()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  and
+  [`position_fill()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  gain `reverse`, as in ggplot2.
+
+- [`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  gains `varwidth`, sizing boxes by the square root of n.
+
+- [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  gains `space`, sizing panels by their scale ranges.
 
 - [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
   and
@@ -309,6 +331,16 @@
   gains `oob`.
 
 ### Minor improvements and fixes
+
+- [`position_dodge2()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  dodges elements whose extents overlap, as ggplot2 does, not only those
+  at the same x.
+
+- A violin with `position = "identity"` is no longer dodged and padded:
+  grouped violins overlap at full width, as in ggplot2.
+
+- A category whose every row is missing a value keeps its slot on a
+  discrete axis, as in ggplot2.
 
 - [`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
   and

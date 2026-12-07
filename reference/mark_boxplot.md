@@ -16,6 +16,7 @@ mark_boxplot(
   plot,
   ...,
   position = "identity",
+  varwidth = FALSE,
   orientation = NA,
   blend = NULL,
   sketch = NULL,
@@ -112,6 +113,15 @@ mark_crossbar(
   `position_dodge(width =)`, as in ggplot2); `"jitter"` on points, text
   and labels; `"jitterdodge"` and `"sina"` on points. A position a mark
   does not support is an error naming the ones it does.
+
+- varwidth:
+
+  For `mark_boxplot()`, `TRUE` makes each box's width proportional to
+  the square root of its number of values (their total weight when
+  weighted), as ggplot2's `varwidth`; the box with the most values, over
+  the whole layer, keeps the full width. Under `position = "dodge"` each
+  group keeps its slot and its box is narrowed inside it, where ggplot2
+  dodges the narrowed boxes themselves.
 
 - orientation:
 
