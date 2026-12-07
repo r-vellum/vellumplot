@@ -707,7 +707,7 @@ test_that("elements left after an edge is censored keep their widths, as ggplot2
   )
 })
 
-test_that("an error bar whose cap reaches past a limit is kept, as ggplot2", {
+test_that("an error bar whose cap reaches past a limit is kept rather than removed", {
   d <- data.frame(x = 1:3, lo = c(0.5, 1.5, 2.5), hi = c(1.5, 2.5, 3.5))
   p <- vplot(d) |>
     mark_errorbar(x = x, ymin = lo, ymax = hi) |>

@@ -993,8 +993,6 @@ NULL
   )
 }
 
-# Smallest positive gap between sorted unique positions (the bar width unit on a
-# continuous x); 1 if there is only one bar.
 # The resolution a layer's elements are sized by along `axis`, from its
 # native positions `vp`: the one kept from before its censored rows were
 # blanked (`.native_resolutions()`), else `vp`'s own.
@@ -1002,6 +1000,8 @@ NULL
   L$native_res[[axis]] %||% .resolution(vp)
 }
 
+# Smallest positive gap between sorted unique positions (the bar width unit on a
+# continuous x); 1 if there is only one bar.
 .resolution <- function(x) {
   u <- sort(unique(x[is.finite(x)]))
   if (length(u) < 2) {
