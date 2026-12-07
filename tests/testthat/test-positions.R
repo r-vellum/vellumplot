@@ -4,7 +4,7 @@
 test_that("position_*() constructors carry their type + params", {
   expect_s3_class(position_nudge(1, 2), "vellumplot_position")
   expect_identical(position_dodge(0.5)$type, "dodge")
-  expect_identical(position_dodge2(0.2)$dodge2_padding, 0.2)
+  expect_identical(position_dodge2(padding = 0.2)$dodge2_padding, 0.2)
   expect_identical(position_jitter(0.1, seed = 3)$seed, 3)
 })
 
@@ -123,4 +123,31 @@ test_that("the parameterised positions render", {
         position = position_jitterdodge(seed = 1)
       )
   )
+})
+
+test_that("position_dodge2() takes ggplot2's arguments in ggplot2's order", {
+  expect_named(
+    formals(position_dodge2),
+    c("width", "preserve", "padding", "reverse")
+  )
+  # the first positional argument is the width, as in ggplot2
+  p <- position_dodge2(0.2)
+  expect_identical(p$dodge_width, 0.2)
+  expect_identical(p$dodge2_padding, 0.1)
+  expect_identical(
+    position_dodge2(preserve = "single")$dodge_preserve,
+    "single"
+  )
+  expect_true(position_dodge2(reverse = TRUE)$position_reverse)
+  expect_error(position_dodge2(preserve = "one"), "preserve")
+  expect_error(position_dodge2(reverse = NA), "reverse")
+})
+
+test_that("position_stack() and position_fill() take reverse", {
+  expect_named(formals(position_stack), c("vjust", "reverse"))
+  expect_named(formals(position_fill), c("vjust", "reverse"))
+  expect_true(position_stack(reverse = TRUE)$position_reverse)
+  expect_true(position_fill(reverse = TRUE)$position_reverse)
+  expect_null(position_stack()$position_reverse)
+  expect_error(position_stack(reverse = "yes"), "reverse")
 })

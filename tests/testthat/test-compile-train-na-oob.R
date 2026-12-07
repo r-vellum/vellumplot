@@ -105,6 +105,62 @@ test_that("a missing facet value gets its own trailing panel", {
   expect_identical(g$row_labels, c("0", "1"))
 })
 
+test_that("a category whose every row is missing a value keeps its place on the axis", {
+  levels_of <- function(p) {
+    b <- suppressWarnings(.build_panels(p))
+    b$scales$x$labels
+  }
+  d <- data.frame(x = c("a", "b", "c"), y = c(1, NA, 3))
+  expect_identical(
+    levels_of(vplot(d) |> mark_point(x = x, y = y)),
+    c("a", "b", "c")
+  )
+  expect_identical(
+    levels_of(vplot(d) |> mark_bar(x = x, y = y)),
+    c("a", "b", "c")
+  )
+  # a factor keeps its level order
+  f <- data.frame(
+    x = factor(c("c", "b", "a"), levels = c("c", "b", "a")),
+    y = c(1, NA, 3)
+  )
+  expect_identical(
+    levels_of(vplot(f) |> mark_point(x = x, y = y)),
+    c("c", "b", "a")
+  )
+  # and so does a category whose rows a y limit censors, as ggplot2 trains
+  # its scales before it censors
+  o <- data.frame(x = c("a", "b", "c"), y = c(1, 9, 3))
+  expect_identical(
+    levels_of(
+      vplot(o) |>
+        mark_point(x = x, y = y) |>
+        scale_y_continuous(limits = c(0, 4))
+    ),
+    c("a", "b", "c")
+  )
+  # a stat layer too: an all-missing box plot leaves an empty slot
+  bx <- data.frame(
+    x = rep(c("a", "b", "c"), each = 3),
+    y = c(1:3, rep(NA, 3), 4:6)
+  )
+  expect_identical(
+    levels_of(vplot(bx) |> mark_boxplot(x = x, y = y)),
+    c("a", "b", "c")
+  )
+  skip_if_not_installed("ggplot2")
+  gl <- function(g) suppressWarnings(ggplot2::layer_scales(g)$x$get_limits())
+  aes <- ggplot2::aes
+  expect_identical(
+    gl(ggplot2::ggplot(d, aes(x, y)) + ggplot2::geom_point()),
+    c("a", "b", "c")
+  )
+  expect_identical(
+    gl(ggplot2::ggplot(bx, aes(x, y)) + ggplot2::geom_boxplot()),
+    c("a", "b", "c")
+  )
+})
+
 test_that("a missing continuous position is removed with one warning per layer", {
   df <- data.frame(
     x = c(1, NA, 3, 4, NA, 6),
@@ -554,6 +610,53 @@ test_that("a dodged bar beyond the limit is censored, keeping its slot", {
   expect_length(rects(lim), length(rects(p)) - 1L)
   x_of <- function(r) as.numeric(sub("^<path d=\"M([0-9.]+) .*", "\\1", r))
   expect_true(all(x_of(rects(lim)) %in% x_of(rects(p))))
+})
+
+test_that("bars censored after the position adjustment keep their dodge slots, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  aes <- ggplot2::aes
+  m <- transform(mtcars, cyl = factor(cyl), gear = factor(gear))
+  drawn <- function(r) {
+    r <- r[stats::complete.cases(r), ]
+    rownames(r) <- NULL
+    r
+  }
+  # a count taller than the limit goes; its neighbour keeps its slot
+  expect_equal(
+    drawn(suppressWarnings(d2_rects(
+      vplot(m) |>
+        mark_bar(x = cyl, fill = gear, position = "dodge") |>
+        scale_y_continuous(limits = c(0, 10))
+    ))),
+    drawn(suppressWarnings(d2_gg_rects(
+      ggplot2::ggplot(m, aes(cyl, fill = gear)) +
+        ggplot2::geom_bar(position = "dodge") +
+        ggplot2::scale_y_continuous(limits = c(0, 10))
+    ))),
+    tolerance = 1e-3
+  )
+  # a dodged bar whose edge reaches past a continuous x limit goes too
+  d <- data.frame(
+    x = c(1, 1, 2, 2),
+    g = c("p", "q", "p", "q"),
+    y = c(1, 3, 2, 3)
+  )
+  for (pos in c("dodge", "dodge2")) {
+    p <- vplot(d) |>
+      mark_bar(x = x, y = y, fill = g, position = pos) |>
+      scale_x_continuous(limits = c(0.5, 2.2))
+    expect_equal(oc_removed(p), 1L, info = pos)
+    expect_equal(
+      drawn(suppressWarnings(d2_rects(p))),
+      drawn(suppressWarnings(d2_gg_rects(
+        ggplot2::ggplot(d, aes(x, y, fill = g)) +
+          ggplot2::geom_col(position = pos) +
+          ggplot2::scale_x_continuous(limits = c(0.5, 2.2))
+      ))),
+      tolerance = 1e-3,
+      info = pos
+    )
+  }
 })
 
 test_that("coord limits zoom without censoring", {

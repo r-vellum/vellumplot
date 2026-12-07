@@ -793,3 +793,54 @@ test_that("a boxplot tolerates NA in y", {
   # the NA rows are removed (with ggplot2's warning) before the stat
   expect_warning(render_plot(p, f), "Removed 2 rows")
 })
+
+test_that("mark_boxplot(varwidth = TRUE) sizes boxes by the square root of n, as ggplot2", {
+  expect_null(
+    (vplot(mtcars) |> mark_boxplot(x = cyl, y = mpg))@layers[[
+      1
+    ]]@stat_params$varwidth
+  )
+  expect_error(
+    vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg, varwidth = "yes"),
+    "varwidth"
+  )
+  skip_if_not_installed("ggplot2")
+  m <- transform(mtcars, cyl = factor(cyl), am = factor(am))
+  aes <- ggplot2::aes
+  gb <- ggplot2::geom_boxplot
+  cases <- list(
+    plain = list(
+      vplot(m) |> mark_boxplot(x = cyl, y = mpg, varwidth = TRUE),
+      ggplot2::ggplot(m, aes(cyl, mpg)) + gb(varwidth = TRUE)
+    ),
+    # dodged boxes of unequal widths sit side by side
+    grouped = list(
+      vplot(m) |> mark_boxplot(x = cyl, y = mpg, fill = am, varwidth = TRUE),
+      ggplot2::ggplot(m, aes(cyl, mpg, fill = am)) + gb(varwidth = TRUE)
+    )
+  )
+  for (nm in names(cases)) {
+    expect_equal(
+      d2_x(d2_rects(cases[[nm]][[1]])),
+      d2_x(d2_gg_rects(cases[[nm]][[2]])),
+      tolerance = 1e-3,
+      info = nm
+    )
+  }
+  # the widest box of the whole layer, over every facet panel, sets the scale
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(m, aes(cyl, mpg)) +
+      gb(varwidth = TRUE) +
+      ggplot2::facet_wrap(~am)
+  )
+  g <- g[g$PANEL == 1, ]
+  expect_equal(
+    d2_x(d2_rects(
+      vplot(m) |>
+        mark_boxplot(x = cyl, y = mpg, varwidth = TRUE) |>
+        facet_wrap(~am)
+    )),
+    d2_x(data.frame(xmin = round(g$xmin, 4), xmax = round(g$xmax, 4))),
+    tolerance = 1e-3
+  )
+})

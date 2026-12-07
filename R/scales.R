@@ -742,10 +742,12 @@ scale_y_reverse <- function(plot, ...) {
 }
 
 # `L` (a resolved layer) with every position of the rows `rows` missing, so a
-# path breaks there and the rows train no scale.
-.blank_positions <- function(L, rows) {
+# path breaks there and the rows train no scale. The positions along axis
+# `keep` ("x" or "y"), when given, stay.
+.blank_positions <- function(L, rows, keep = NULL) {
   n <- length(rows)
-  for (nm in intersect(unlist(.DIAG_POS_CHANNELS), names(L$values))) {
+  chans <- unlist(.DIAG_POS_CHANNELS[setdiff(names(.DIAG_POS_CHANNELS), keep)])
+  for (nm in intersect(chans, names(L$values))) {
     v <- L$values[[nm]]
     if (length(v) == n) {
       v[rows] <- NA

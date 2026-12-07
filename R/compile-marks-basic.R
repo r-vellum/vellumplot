@@ -44,12 +44,7 @@ NULL
     # in ggplot2. dodge2 gives every row its own slot.
     xn <- xn +
       if (identical(L$position, "dodge2")) {
-        .dodge2_offsets(
-          xn,
-          .group_key(L),
-          .dodge_span(L),
-          L$stat_params$dodge2_padding %||% 0.1
-        )$offset
+        .dodge2_layer(L, xn, .dodge_span(L))$offset
       } else {
         .dodge_offsets(
           xn,
@@ -1211,7 +1206,7 @@ NULL
     # (ggplot2's `pos_dodge2()`), separated by `padding` (a fraction
     # of the slot) -- so a ragged category gets wider bars centred on the
     # tick, not gaps for absent groups.
-    d <- .dodge2_offsets(xp, grp, w, L$stat_params$dodge2_padding %||% 0.1)
+    d <- .dodge2_layer(L, xp, w, grp = grp)
     xc <- xp + d$offset
     w <- d$width
   }

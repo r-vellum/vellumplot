@@ -123,12 +123,7 @@ NULL
     w <- w * d$share
   } else if (identical(L$position, "dodge2")) {
     # one slot per row of the element's own width
-    d <- .dodge2_offsets(
-      xp,
-      .group_key(L),
-      w,
-      L$stat_params$dodge2_padding %||% 0.1
-    )
+    d <- .dodge2_layer(L, xp, w)
     xc <- xp + d$offset
     w <- d$width
   }

@@ -18,11 +18,16 @@ position_jitter(width = NULL, height = NULL, seed = NULL)
 
 position_dodge(width = NULL, preserve = c("total", "single"))
 
-position_dodge2(padding = 0.1, width = NULL)
+position_dodge2(
+  width = NULL,
+  preserve = c("total", "single"),
+  padding = 0.1,
+  reverse = FALSE
+)
 
-position_stack(vjust = 1)
+position_stack(vjust = 1, reverse = FALSE)
 
-position_fill(vjust = 1)
+position_fill(vjust = 1, reverse = FALSE)
 
 position_sina(width = 0.8, seed = NULL)
 
@@ -48,10 +53,16 @@ label, line range or point range, which has none, is not dodged.}
 \item{preserve}{\code{position_dodge()}: \code{"total"} splits the dodge width
 between the groups present at each x; \code{"single"} gives each element the
 width of one group at the x with the most groups, counted over the whole
-layer (every facet panel), as in ggplot2.}
+layer (every facet panel), as in ggplot2. \code{position_dodge2()}: \code{"single"}
+gives every element the width of one slot at the x with the most
+elements, and keeps a sparser x's elements centred on it.}
 
 \item{padding}{\code{position_dodge2()} gap between dodged elements, as a fraction
 of the element width.}
+
+\item{reverse}{\code{position_dodge2()}: \code{TRUE} dodges the groups in reverse
+order. \code{position_stack()} / \code{position_fill()}: \code{TRUE} stacks the first
+group at the bottom instead of the top.}
 
 \item{vjust}{\code{position_stack()} / \code{position_fill()}: where a point, text or
 label sits inside its stacked span, from \code{0} (bottom) to \code{1} (top).}
@@ -84,9 +95,12 @@ element as wide as one group at the fullest x.
 \item \code{position_dodge2()} gives every element at an x its own slot (every
 row, not every group, as ggplot2's) and splits the band between them with
 a \code{padding} gap — so ragged groupings stay centred and evenly spaced. The
-gap is left out when no x holds more than one element. A bar, box or
+gap is left out when no x holds more than one element. Elements dodge
+together when their extents overlap, so on a continuous axis bars of
+different widths still sit side by side. A bar, box or
 error bar dodges across its own width; a point, text, label, line range
-or point range has none, so it needs \code{width}.
+or point range has none, so it needs \code{width}. Its arguments follow
+ggplot2's order: \code{width}, \code{preserve}, \code{padding}, \code{reverse}.
 \item As in ggplot2, \code{position_dodge()} and \code{position_dodge2()} without a
 \code{width} leave a point, text, label, line range or point range where it
 is, with a warning.

@@ -200,43 +200,97 @@ NULL
   list(offset = ((r - 0.5) / k - 0.5) * span, share = 1 / k)
 }
 
-# dodge2 slots, as ggplot2's `pos_dodge2()` lays them out: every *row* at a
-# category gets its own slot, not every group, so two rows of one group at
-# one x sit side by side. Element i at category `x[i]` (group
-# `grp[i]`) is `width[i]` wide (native units, scalar or per row); the `k`
-# rows at a category take `width / k` each, laid out from the left in group
-# order (rows of one group in data order) and centred on the category, so a
-# row of a wider element (a mapped `width`) gets a wider slot. Each element is
-# then narrowed by `padding` (a fraction of its slot), but only when some
-# category holds more than one row: with none to dodge, ggplot2 leaves every
-# element its full width. Returns each element's `offset` from its category
-# and its drawn `width`.
-.dodge2_offsets <- function(x, grp, width, padding = 0.1) {
-  n <- length(x)
-  width <- rep_len(width, n)
-  if (!n) {
+# dodge2 slots, as ggplot2's `pos_dodge2()` lays them out: every *row* gets
+# its own slot, not every group, so two rows of one group at one x sit side by
+# side. Element i, centred at `x[i]` (native units) in group `grp[i]`, is
+# `width[i]` wide (scalar or per row). Elements dodge together when their
+# extents `[x - width / 2, x + width / 2]` overlap, as ggplot2's
+# `find_x_overlaps()` groups them: on a discrete axis that is every element at
+# one category, on a continuous one any run of overlapping elements, whatever
+# their centres. The `k` elements of a run take `width / k` each (`width / n`
+# with `n`, `position_dodge2(preserve = "single")`'s most elements at any x),
+# laid out side by side from the left in x, then group order (rows of one
+# group in data order; groups reversed with `reverse`), centred on the run's
+# overall extent. Each element is then narrowed by `padding` (a fraction of
+# its slot), but only when some run holds more than one element: with none to
+# dodge, ggplot2 leaves every element its full width. Returns each element's
+# `offset` from its own centre and its drawn `width`.
+.dodge2_offsets <- function(
+  x,
+  grp,
+  width,
+  padding = 0.1,
+  n = NULL,
+  reverse = FALSE
+) {
+  ne <- length(x)
+  width <- rep_len(width, ne)
+  if (!ne) {
     return(list(offset = numeric(0), width = width))
   }
+  x <- as.numeric(x)
   rank <- if (is.null(grp)) {
-    rep(1L, n)
+    rep(1L, ne)
   } else {
-    match(as.character(rep_len(grp, n)), .cat_levels(grp))
+    match(as.character(rep_len(grp, ne)), .cat_levels(grp))
   }
-  key <- as.character(x)
-  cells <- split(seq_len(n), factor(key, levels = unique(key)))
-  offset <- numeric(n)
+  if (isTRUE(reverse)) {
+    rank <- -rank
+  }
+  lo <- x - width / 2
+  hi <- x + width / 2
+  ord <- order(x, rank, seq_len(ne))
+  ord <- ord[is.finite(lo[ord]) & is.finite(hi[ord])]
+  offset <- numeric(ne)
   slot <- width
-  for (rows in cells) {
-    if (length(rows) < 2L) {
+  if (!length(ord)) {
+    return(list(offset = offset, width = slot))
+  }
+  # A run breaks where an element starts at or past the furthest end so far;
+  # a zero-width element only past it, so elements at one x stay together.
+  # The tolerance keeps two elements that merely touch (a mapped `x` a hair
+  # off its neighbour's edge) apart.
+  s <- lo[ord]
+  e <- hi[ord]
+  reach <- cummax(c(e[1], e[-length(e)]))
+  tol <- 1e-9 * max(1, abs(range(c(s, e))))
+  brk <- s > reach + tol | (s > reach - tol & e != s)
+  runs <- split(ord, cumsum(brk))
+  for (rows in runs) {
+    if (length(rows) < 2L && is.null(n)) {
       next
     }
-    rows <- rows[order(rank[rows], rows)]
-    s <- width[rows] / length(rows)
-    offset[rows] <- cumsum(s) - s / 2 - sum(s) / 2
-    slot[rows] <- s
+    w <- width[rows] / (n %||% length(rows))
+    centre <- (min(lo[rows]) + max(hi[rows])) / 2
+    offset[rows] <- centre - sum(w) / 2 + cumsum(w) - w / 2 - x[rows]
+    slot[rows] <- w
   }
-  pad <- if (any(lengths(cells) > 1L)) 1 - padding else 1
+  pad <- if (any(lengths(runs) > 1L)) 1 - padding else 1
   list(offset = offset, width = slot * pad)
+}
+
+# `.dodge2_offsets()` with a dodge2 layer's own parameters: its `padding`,
+# `reverse`, and under `preserve = "single"` the most elements at any x of the
+# whole layer (`L$dodge_n`, `.share_dodge_n()`), else of the elements given.
+.dodge2_layer <- function(L, x, width, grp = .group_key(L)) {
+  n <- if (identical(.dodge_preserve(L), "single")) {
+    max(1L, L$dodge_n %||% .max_per_x(x))
+  }
+  .dodge2_offsets(
+    x,
+    grp,
+    width,
+    padding = L$stat_params$dodge2_padding %||% 0.1,
+    n = n,
+    reverse = isTRUE(L$stat_params$position_reverse)
+  )
+}
+
+# The most values of `x` sharing one value (0 for none).
+.max_per_x <- function(x) {
+  x <- as.character(x)
+  x <- x[!is.na(x)]
+  if (length(x)) max(tabulate(match(x, unique(x)))) else 0L
 }
 
 # The marks that have no width of their own along the dodge axis: as in
@@ -278,10 +332,10 @@ NULL
 # centres of dodged bars.
 .DODGE_WIDTH <- 0.9
 
-# How a dodged layer sizes its slots: `position_dodge(preserve =)`, else
-# "total". dodge2 always splits between the groups present.
+# How a dodged layer sizes its slots: `position_dodge(preserve =)` or
+# `position_dodge2(preserve =)`, else "total".
 .dodge_preserve <- function(L) {
-  if (identical(L$position, "dodge")) {
+  if (L$position %in% c("dodge", "dodge2")) {
     L$stat_params$dodge_preserve %||% "total"
   } else {
     "total"
@@ -323,11 +377,26 @@ NULL
   max(tabulate(match(x[pair], unique(x[pair]))))
 }
 
-# ggplot2 sizes a `position_dodge(preserve = "single")` layer's slots, and a
-# `position_jitterdodge()` layer's jitter, from the most groups at any (PANEL,
-# x) of the *whole* layer. Facet panels are resolved one by one, so count that
-# here, over every panel's copy of each such layer, and give each copy the
-# shared count as `L$dodge_n`.
+# The most elements a dodge2 layer has at any one category of its dodge axis:
+# rows, one slot each, or for a distribution mark (one shape per group at a
+# category) its groups.
+.dodge2_cell_max <- function(L) {
+  if (L$mark %in% c("boxplot", "violin", "halfeye", "interval")) {
+    return(.dodge_cell_max(L))
+  }
+  x <- L$values[[.dodge_axis(L)]]
+  if (!L$n || is.null(x)) {
+    return(as.integer(L$n > 0L))
+  }
+  .max_per_x(rep_len(x, L$n))
+}
+
+# ggplot2 sizes a `position_dodge(preserve = "single")` or
+# `position_dodge2(preserve = "single")` layer's slots, and a
+# `position_jitterdodge()` layer's jitter, from the most groups (dodge2: rows)
+# at any (PANEL, x) of the *whole* layer. Facet panels are resolved one by
+# one, so count that here, over every panel's copy of each such layer, and
+# give each copy the shared count as `L$dodge_n`.
 .share_dodge_n <- function(panels) {
   if (!length(panels)) {
     return(panels)
@@ -342,13 +411,16 @@ NULL
     pos <- L1$position %||% "identity"
     if (
       !identical(pos, "jitterdodge") &&
-        !(identical(pos, "dodge") && identical(.dodge_preserve(L1), "single"))
+        !(pos %in%
+          c("dodge", "dodge2") &&
+          identical(.dodge_preserve(L1), "single"))
     ) {
       next
     }
+    count <- if (identical(pos, "dodge2")) .dodge2_cell_max else .dodge_cell_max
     n <- max(vapply(
       panels,
-      function(p) as.integer(.dodge_cell_max(p$resolved[[j]])),
+      function(p) as.integer(count(p$resolved[[j]])),
       integer(1)
     ))
     for (i in seq_along(panels)) {
@@ -419,12 +491,7 @@ NULL
       return(list(L = L, scales = scales))
     }
     off <- if (identical(type, "dodge2")) {
-      .dodge2_offsets(
-        xn,
-        .group_key(L),
-        span,
-        L$stat_params$dodge2_padding %||% 0.1
-      )$offset
+      .dodge2_layer(L, xn, span)$offset
     } else {
       .dodge_offsets(
         xn,
@@ -580,6 +647,10 @@ NULL
   }
   start <- numeric(n)
   end <- numeric(n)
+  # ggplot2 stacks the last group at the bottom; `reverse` the first
+  if (isTRUE(L$stat_params$position_reverse)) {
+    rank <- -rank
+  }
   for (rows in split(seq_len(n), match(x, unique(x)))) {
     rows <- rows[order(-rank[rows], rows)]
     for (neg in c(FALSE, TRUE)) {

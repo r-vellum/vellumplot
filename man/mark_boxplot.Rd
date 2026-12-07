@@ -13,6 +13,7 @@ mark_boxplot(
   plot,
   ...,
   position = "identity",
+  varwidth = FALSE,
   orientation = NA,
   blend = NULL,
   sketch = NULL,
@@ -94,6 +95,11 @@ point, text, label or line/point range has no width of its own and needs
 \code{"jitter"} on points, text and labels; \code{"jitterdodge"} and \code{"sina"} on
 points. A position a mark does not support is an error naming the ones it
 does.}
+
+\item{varwidth}{For \code{mark_boxplot()}, \code{TRUE} makes each box's width
+proportional to the square root of its number of values (their total
+weight when weighted), as ggplot2's \code{varwidth}; the box with the most
+values, over the whole layer, keeps the full width.}
 
 \item{orientation}{For \code{mark_boxplot()}, \code{NA} (default) to infer it from the
 data (horizontal when \code{y} is discrete and \code{x} is not), \code{"x"} for vertical

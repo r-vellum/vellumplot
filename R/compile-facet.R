@@ -250,6 +250,7 @@ NULL
       type = "grid",
       R = R,
       C = C,
+      space = facet@space,
       panels = panels,
       col_labels = if (length(facet@cols)) {
         .strip_labels(facet@labeller, facet@cols, cdim$parts, clevs)
@@ -470,6 +471,7 @@ NULL
     # widen the range the bin stats bin over (`.stat_bin_ranges()`)
     censored_data <- if (any(cens)) d[cens, , drop = FALSE]
     ghost <- .dodge_ghosts(layer, d, miss | cens)
+    seen <- .discrete_seen(layer, d, miss | cens)
     if (any(miss | cens)) {
       keep <- !(miss | cens)
       d <- d[keep, , drop = FALSE]
@@ -484,6 +486,7 @@ NULL
     # a path's positions outside the limits are gaps (`unshown` counts them)
     L <- .blank_censored_path(spec, layer, L)
     L$dodge_ghost <- ghost
+    L$discrete_seen <- seen
     list(
       i = i,
       layer = layer,
@@ -647,6 +650,27 @@ NULL
   )
 }
 
+# The discrete positions of a layer's rows, those about to be removed
+# (`gone`: a missing or censored continuous position) included, per axis
+# ("x", "y"), for the discrete axes to train on (`.axis_pool()`): ggplot2
+# trains its scales before it removes such rows, so a category whose every
+# row is missing a value keeps its place on the axis. NULL when no row goes
+# or no position is discrete.
+.discrete_seen <- function(layer, data, gone) {
+  if (!any(gone)) {
+    return(NULL)
+  }
+  Lf <- .resolve_layer(layer, data)
+  out <- list()
+  for (axis in c("x", "y")) {
+    v <- Lf$values[[axis]]
+    if (!is.null(v) && !.is_continuous_position(v)) {
+      out[[axis]] <- v
+    }
+  }
+  if (length(out)) out
+}
+
 # `L` (resolved layer `layer`, before its stat) with each continuous
 # position its scale's `oob` censors (`.position_oob()`) made missing, when
 # the layer is a path under the identity stat (`.NA_GAP_MARKS`): the path
@@ -703,9 +727,11 @@ NULL
 # summary point outside them. The rows censored before the stat are
 # gone already (`.censored_position_rows()`). A bin's position along its
 # binned axis is not checked: the bins are laid over the limits, and an end
-# bin hanging past them stays (ggplot2 drops it). NULL when
-# none is.
-.censored_elements <- function(spec, L) {
+# bin hanging past them stays (ggplot2 drops it). Given the panel's trained
+# position `scales`, a mark drawn wider than its centre is checked by its
+# drawn extent too (`.censored_extents()`): a bar, dodged or not, reaching
+# past a limit of its continuous category axis. NULL when none is.
+.censored_elements <- function(spec, L, scales = NULL) {
   n <- L$n
   if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .ELEMENT_MARKS)) {
     return(NULL)
@@ -738,24 +764,91 @@ NULL
       gone <- gone | .position_oob(sc, rep(0, n))$gone
     }
   }
+  if (!is.null(scales)) {
+    gone <- gone | .censored_extents(spec, L, scales)
+  }
   if (any(gone)) gone
 }
 
-# `L` with the elements `.censored_elements()` finds left undrawn: their
-# positions missing (`.blank_positions()`), and flagged in `L$oob_gone` for
-# the "Removed n rows" count (`.layer_dropped_rows()`).
-.drop_censored_elements <- function(spec, L) {
+# Per row of resolved layer `L`: does the drawn extent of its element along a
+# continuous axis -- a bar's, error bar's or cross-bar's width along its
+# category axis after any dodge (`.bar_geometry()`, `.errorbar_geometry()`),
+# a tile's width and height (`.tile_native()`) -- reach past that axis's
+# limits? ggplot2 checks these elements' `xmin` / `xmax` (`ymin` / `ymax`)
+# against the limits after the position adjustment, as it does every other
+# position, so a dodged bar beyond a limit is dropped. The extent is
+# computed with the panel's trained `scales` as the emitters draw it, then
+# taken back to data units through the scale's transform. A histogram's or
+# a binned tile's bins are laid over the limits and are not checked.
+.censored_extents <- function(spec, L, scales) {
+  n <- L$n
+  gone <- rep(FALSE, n)
+  if (
+    !L$mark %in% c("bar", "errorbar", "crossbar", "tile") ||
+      L$stat %in% c("bin", "bin2d")
+  ) {
+    return(gone)
+  }
+  for (axis in c("x", "y")) {
+    ss <- .scale_for(spec, axis)
+    sc <- scales[[axis]]
+    v <- L$values[[axis]]
+    if (
+      is.null(ss) ||
+        identical(ss@type, "discrete") ||
+        is.null(sc) ||
+        isTRUE(sc$discrete) ||
+        !is.null(sc$band_width) ||
+        is.null(v) ||
+        !.is_continuous_position(v) ||
+        (!identical(L$mark, "tile") && !identical(axis, .dodge_axis(L)))
+    ) {
+      next
+    }
+    vp <- rep_len(sc$map(v), n)
+    ends <- switch(
+      L$mark,
+      bar = {
+        g <- .bar_geometry(L, vp, .resolution(vp), n, map = sc$map)
+        list(g$x - g$width / 2, g$x + g$width / 2)
+      },
+      tile = {
+        t <- .tile_native(L, axis, sc$map, n)
+        list(t$centre - t$size / 2, t$centre + t$size / 2)
+      },
+      {
+        g <- .errorbar_geometry(L, vp, .resolution(vp), n)
+        list(g$x - g$width / 2, g$x + g$width / 2)
+      }
+    )
+    inv <- if (is.null(sc$time_unit)) .resolve_trans(ss)$inverse else identity
+    for (e in ends) {
+      gone <- gone | .position_oob(ss, suppressWarnings(inv(e)))$gone
+    }
+  }
+  gone
+}
+
+# `L` with the elements `.censored_elements()` finds left undrawn (against
+# the panel's trained position `scales`): their positions missing
+# (`.blank_positions()`), and flagged in `L$oob_gone` for the "Removed n rows"
+# count (`.layer_dropped_rows()`).
+.drop_censored_elements <- function(spec, L, scales = NULL) {
   if (is.null(L)) {
     return(L)
   }
   if (identical(L$mark, "rule")) {
     return(.drop_censored_rules(spec, L))
   }
-  gone <- .censored_elements(spec, L)
+  gone <- .censored_elements(spec, L, scales)
   if (is.null(gone)) {
     return(L)
   }
-  L <- .blank_positions(L, gone)
+  # A dodged element keeps its place along the dodge axis, so the others
+  # keep their slots, as ggplot2 dodges before it censors; its other
+  # positions go, so it is not drawn.
+  keep <- if (L$position %in% c("dodge", "dodge2")) .dodge_axis(L)
+  L <- .blank_positions(L, gone, keep = keep)
   L$oob_gone <- gone
   L
 }
@@ -1190,6 +1283,7 @@ NULL
     p
   })
   panels <- .share_dodge_n(panels)
+  panels <- .share_varwidth_max(panels)
 
   all_res <- unlist(lapply(panels, function(p) p$resolved), recursive = FALSE)
   zero_x <- .needs_zero(all_res, "x")
@@ -1312,9 +1406,13 @@ NULL
   # The elements a position scale censors after the stat and position, once
   # the scales are trained (as ggplot2 maps them again then): not drawn.
   for (i in seq_along(panels)) {
+    psc <- list(
+      x = panels[[i]]$x_sc %||% shared$x,
+      y = panels[[i]]$y_sc %||% shared$y
+    )
     panels[[i]]$resolved <- lapply(
       panels[[i]]$resolved,
-      function(L) .drop_censored_elements(spec, L)
+      function(L) .drop_censored_elements(spec, L, psc)
     )
   }
 

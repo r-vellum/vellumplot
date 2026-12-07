@@ -179,7 +179,22 @@
   (`ncol`, `nrow`, the other axis's weights), on non-plots in `...` and on
   invalid weights.
 
+* A bar, error bar, cross-bar or tile whose drawn edge reaches past a
+  continuous limit is removed with the warning, dodged or not, as in
+  ggplot2.
+
+* `position_dodge2()` takes ggplot2's arguments in ggplot2's order (`width`,
+  `preserve`, `padding`, `reverse`): `position_dodge2(0.2)` now sets the
+  width, not the padding.
+
 ## New features
+
+* `position_dodge2()` gains `preserve` and `reverse`, and `position_stack()`
+  and `position_fill()` gain `reverse`, as in ggplot2.
+
+* `mark_boxplot()` gains `varwidth`, sizing boxes by the square root of n.
+
+* `facet_grid()` gains `space`, sizing panels by their scale ranges.
 
 * `mark_histogram()` and `mark_freqpoly()` draw horizontally when `y` is
   mapped, and `mark_bar()` when `y` holds the categories (with no `x` or a
@@ -220,6 +235,18 @@
 * `scale_linewidth()` gains `oob`.
 
 ## Minor improvements and fixes
+
+* `position_dodge2()` dodges elements whose extents overlap, as ggplot2
+  does, not only those at the same x.
+
+* A violin with `position = "identity"` is no longer dodged and padded:
+  grouped violins overlap at full width, as in ggplot2.
+
+* A category whose every row is missing a value keeps its slot on a
+  discrete axis, as in ggplot2.
+
+* A dodged bar censored by a limit after the stat leaves its neighbours in
+  their slots, as in ggplot2.
 
 * `scale_x_reverse()` and `scale_y_reverse()` reverse the axis for
   descending `limits` too, as ggplot2 does.

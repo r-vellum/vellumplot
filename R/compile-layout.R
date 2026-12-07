@@ -22,6 +22,35 @@ NULL
 # degenerate (zero / non-finite) span to 1 so the panel keeps a finite extent.
 .nonzero_span <- function(x) if (!is.finite(x) || x == 0) 1 else x
 
+# The scale ranges a `facet_grid(space =)` layout sizes its panels by: `w`,
+# one per column, the range of the column's horizontal scale (its first
+# panel's, as ggplot2 takes the top row's), and `w0` the shared horizontal
+# scale's; `h` and `h0` the same for the rows and the vertical scales. NULL
+# for a direction `space` keeps fixed. Under `coord_flip()` the horizontal
+# scale is y's.
+.free_space_spans <- function(built, flip, space, C, R) {
+  span <- function(sc) {
+    .nonzero_span(abs(diff(range(as.numeric(sc$domain), na.rm = TRUE))))
+  }
+  panels <- built$panels
+  sh <- built$scales
+  hsc <- function(p) if (flip) p$y_sc %||% sh$y else p$x_sc %||% sh$x
+  vsc <- function(p) if (flip) p$x_sc %||% sh$x else p$y_sc %||% sh$y
+  first <- function(key, k) {
+    Find(function(p) identical(as.integer(p[[key]]), as.integer(k)), panels)
+  }
+  out <- list()
+  if (space %in% c("free_x", "free")) {
+    out$w <- vapply(seq_len(C), function(k) span(hsc(first("c", k))), 1)
+    out$w0 <- span(if (flip) sh$y else sh$x)
+  }
+  if (space %in% c("free_y", "free")) {
+    out$h <- vapply(seq_len(R), function(k) span(vsc(first("r", k))), 1)
+    out$h0 <- span(if (flip) sh$x else sh$y)
+  }
+  out
+}
+
 # The longest string in a vector (by character count). For an empty vector it
 # returns "0" -- a one-character width floor so an axis with no labels still
 # reserves a sane gutter. Labels that are all blank (`labels = NULL` hides
@@ -1334,6 +1363,7 @@ NULL
   panel_w <- vellum::vl_unit(1, "null")
   panel_h <- vellum::vl_unit(1, "null")
   respect <- FALSE
+  asp_locked <- FALSE
   asp <- rt[["aspect.ratio"]]
   polar <- !is.null(coord) && identical(coord@kind, "polar")
   if (polar) {
@@ -1366,6 +1396,46 @@ NULL
   } else if (!is.null(asp)) {
     panel_h <- vellum::vl_unit(asp, "null")
     respect <- TRUE
+    asp_locked <- TRUE
+  }
+  # facet_grid(space =): a free direction sizes each column (row) by its
+  # scale's range (`.free_space_spans()`). `panel_w` / `panel_h` become the
+  # mean weight, so the mm a panel gets on average -- what the label fitting
+  # below budgets with -- is unchanged.
+  col_u <- rep(list(panel_w), C)
+  row_u <- rep(list(panel_h), R)
+  space <- if (identical(fa$type, "grid")) fa$space %||% "fixed" else "fixed"
+  if (!identical(space, "fixed")) {
+    if (polar) {
+      cli::cli_abort(
+        "{.code facet_grid(space = \"{space}\")} cannot be used with a polar coord.",
+        call = NULL
+      )
+    }
+    if (asp_locked) {
+      cli::cli_abort(
+        "Free scales cannot be mixed with a fixed aspect ratio.",
+        call = NULL
+      )
+    }
+    # Each span relative to the mean span; aspect-locked (coord_fixed(),
+    # coord_sf()) to the shared scale's span instead, so the panels keep the
+    # coord's units per mm.
+    fw <- .free_space_spans(built, flip, space, C, R)
+    if (!is.null(fw$w)) {
+      col_w <- .null_weight(panel_w) *
+        fw$w /
+        (if (respect) fw$w0 else mean(fw$w))
+      col_u <- lapply(col_w, vellum::vl_unit, units = "null")
+      panel_w <- vellum::vl_unit(mean(col_w), "null")
+    }
+    if (!is.null(fw$h)) {
+      row_h <- .null_weight(panel_h) *
+        fw$h /
+        (if (respect) fw$h0 else mean(fw$h))
+      row_u <- lapply(row_h, vellum::vl_unit, units = "null")
+      panel_h <- vellum::vl_unit(mean(row_h), "null")
+    }
   }
 
   # Gutter sizes (measured from the widest labels across all panels) using the
@@ -1868,7 +1938,7 @@ NULL
       add_pleg_col(c)
     }
     ylabels_col[c] <- if (free_y) .tk_add(W, yl) else shared_yl
-    panel_col[c] <- .tk_add(W, panel_w)
+    panel_col[c] <- .tk_add(W, col_u[[c]])
     if (pside == "right" && c < C) {
       add_pleg_col(c)
     }
@@ -1989,7 +2059,7 @@ NULL
       marg_top_row <- .tk_add(H, marg)
       .tk_add(H, gap)
     }
-    panel_row[r] <- .tk_add(H, panel_h)
+    panel_row[r] <- .tk_add(H, row_u[[r]])
     if (free_x) {
       xlabels_row[r] <- .tk_add(H, xl)
     }
