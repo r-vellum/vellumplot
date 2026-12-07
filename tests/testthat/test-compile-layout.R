@@ -1203,7 +1203,7 @@ test_that("facet_grid(space = \"free\") sizes panels by their scale ranges, as g
   expect_equal(free$w[1:3] / sum(free$w[1:3]), gw / sum(gw), tolerance = 1e-6)
 })
 
-test_that("facet_grid(space =) refuses a fixed aspect ratio and a polar coord", {
+test_that("facet_grid(space =) refuses a fixed aspect ratio, a polar coord and coord_flip()", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(am ~ cyl, scales = "free", space = "free")
@@ -1211,5 +1211,22 @@ test_that("facet_grid(space =) refuses a fixed aspect ratio and a polar coord", 
     vellum::as_vellum_scene(p |> theme(aspect.ratio = 1)),
     "fixed aspect ratio"
   )
-  expect_error(vellum::as_vellum_scene(p |> coord_polar()), "polar")
+  expect_error(vellum::as_vellum_scene(p |> coord_polar()), "coord_polar")
+  # under coord_flip() each column would need the y scale, which stays free
+  # per row, so any free space is refused rather than ignored
+  for (sp in c("free", "free_x", "free_y")) {
+    flipped <- vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      facet_grid(am ~ cyl, scales = "free", space = sp) |>
+      coord_flip()
+    expect_error(vellum::as_vellum_scene(flipped), "coord_flip", info = sp)
+  }
+  expect_no_error(
+    vellum::as_vellum_scene(
+      vplot(mtcars) |>
+        mark_point(x = wt, y = mpg) |>
+        facet_grid(am ~ cyl, scales = "free") |>
+        coord_flip()
+    )
+  )
 })

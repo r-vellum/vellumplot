@@ -33,7 +33,7 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 1)
   lty <- .resolve_lty(L, scales, n)
-  band <- scales[[ca]]$band_width %||% .resolution(xn)
+  band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xn)
   half <- .errorbar_width(L, band, n) / 2
   sk <- .mark_sketch(L, scales)
 
@@ -194,7 +194,7 @@ NULL
   fill <- fo$fill
   col <- ifelse(is.na(fo$col), .geom_paint("grey20"), fo$col)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
-  band <- scales[[ca]]$band_width %||% .resolution(xn)
+  band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xn)
   hw <- .errorbar_width(L, band, n) / 2
   sk <- .mark_sketch(L, scales)
   for (i in seq_len(n)) {

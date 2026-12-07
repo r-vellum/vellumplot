@@ -729,8 +729,8 @@ NULL
 # binned axis is not checked: the bins are laid over the limits, and an end
 # bin hanging past them stays (ggplot2 drops it). Given the panel's trained
 # position `scales`, a mark drawn wider than its centre is checked by its
-# drawn extent too (`.censored_extents()`): a bar, dodged or not, reaching
-# past a limit of its continuous category axis. NULL when none is.
+# drawn extent too (`.censored_extents()`): a bar, cross-bar or tile, dodged
+# or not, reaching past a limit of a continuous axis. NULL when none is.
 .censored_elements <- function(spec, L, scales = NULL) {
   n <- L$n
   if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .ELEMENT_MARKS)) {
@@ -771,12 +771,13 @@ NULL
 }
 
 # Per row of resolved layer `L`: does the drawn extent of its element along a
-# continuous axis -- a bar's, error bar's or cross-bar's width along its
-# category axis after any dodge (`.bar_geometry()`, `.errorbar_geometry()`),
-# a tile's width and height (`.tile_native()`) -- reach past that axis's
-# limits? ggplot2 checks these elements' `xmin` / `xmax` (`ymin` / `ymax`)
-# against the limits after the position adjustment, as it does every other
-# position, so a dodged bar beyond a limit is dropped. The extent is
+# continuous axis -- a bar's or cross-bar's width along its category axis
+# after any dodge (`.bar_geometry()`, `.errorbar_geometry()`), a tile's width
+# and height (`.tile_native()`) -- reach past that axis's limits? ggplot2
+# checks these elements' `xmin` / `xmax` (`ymin` / `ymax`) against the limits
+# after the position adjustment, as it does every other position, so a
+# dodged bar beyond a limit is dropped. An error bar is not: ggplot2 draws
+# its stem and the part of its cap inside the limits. The extent is
 # computed with the panel's trained `scales` as the emitters draw it, then
 # taken back to data units through the scale's transform. A histogram's or
 # a binned tile's bins are laid over the limits and are not checked.
@@ -784,7 +785,7 @@ NULL
   n <- L$n
   gone <- rep(FALSE, n)
   if (
-    !L$mark %in% c("bar", "errorbar", "crossbar", "tile") ||
+    !L$mark %in% c("bar", "crossbar", "tile") ||
       L$stat %in% c("bin", "bin2d")
   ) {
     return(gone)
@@ -848,9 +849,38 @@ NULL
   # keep their slots, as ggplot2 dodges before it censors; its other
   # positions go, so it is not drawn.
   keep <- if (L$position %in% c("dodge", "dodge2")) .dodge_axis(L)
+  # ggplot2 sizes bars, cross-bars and tiles from the data's resolution
+  # before it censors: keep the resolution of every row, removed ones
+  # included, so the elements left keep their widths (`.layer_resolution()`)
+  if (
+    !is.null(scales) && L$mark %in% c("bar", "crossbar", "errorbar", "tile")
+  ) {
+    L$native_res <- .native_resolutions(L, scales)
+  }
   L <- .blank_positions(L, gone, keep = keep)
   L$oob_gone <- gone
   L
+}
+
+# The resolution (`.resolution()`) of layer `L`'s positions along each
+# continuous axis of its trained `scales`, in native units; NULL for none.
+.native_resolutions <- function(L, scales) {
+  out <- list()
+  for (axis in c("x", "y")) {
+    sc <- scales[[axis]]
+    v <- L$values[[axis]]
+    if (
+      is.null(sc) ||
+        isTRUE(sc$discrete) ||
+        !is.null(sc$band_width) ||
+        is.null(v) ||
+        !.is_continuous_position(v)
+    ) {
+      next
+    }
+    out[[axis]] <- .resolution(rep_len(sc$map(v), L$n))
+  }
+  if (length(out)) out
 }
 
 # Rule layer `L` with each intercept a position scale's `oob` (censor by

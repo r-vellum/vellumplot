@@ -179,9 +179,9 @@
   (`ncol`, `nrow`, the other axis's weights), on non-plots in `...` and on
   invalid weights.
 
-* A bar, error bar, cross-bar or tile whose drawn edge reaches past a
-  continuous limit is removed with the warning, dodged or not, as in
-  ggplot2.
+* A bar, cross-bar or tile whose drawn edge reaches past a continuous limit
+  is removed with the warning, as in ggplot2. A dodged element censored
+  after the stat leaves its neighbours in their slots.
 
 * `position_dodge2()` takes ggplot2's arguments in ggplot2's order (`width`,
   `preserve`, `padding`, `reverse`): `position_dodge2(0.2)` now sets the
@@ -244,9 +244,6 @@
 
 * A category whose every row is missing a value keeps its slot on a
   discrete axis, as in ggplot2.
-
-* A dodged bar censored by a limit after the stat leaves its neighbours in
-  their slots, as in ggplot2.
 
 * `scale_x_reverse()` and `scale_y_reverse()` reverse the axis for
   descending `limits` too, as ggplot2 does.

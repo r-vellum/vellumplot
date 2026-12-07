@@ -995,6 +995,13 @@ NULL
 
 # Smallest positive gap between sorted unique positions (the bar width unit on a
 # continuous x); 1 if there is only one bar.
+# The resolution a layer's elements are sized by along `axis`, from its
+# native positions `vp`: the one kept from before its censored rows were
+# blanked (`.native_resolutions()`), else `vp`'s own.
+.layer_resolution <- function(L, axis, vp) {
+  L$native_res[[axis]] %||% .resolution(vp)
+}
+
 .resolution <- function(x) {
   u <- sort(unique(x[is.finite(x)]))
   if (length(u) < 2) {
@@ -1273,7 +1280,7 @@ NULL
   fill <- if (is.null(grad)) fo$fill
   lwd <- .aes_param(L, "linewidth", 0.5)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
-  band <- scales[[ca]]$band_width %||% .resolution(xp)
+  band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xp)
 
   # the length: a stacked [ymin, ymax] (xmin / xmax), else 0 -> y (x). The
   # baseline is clamped into the finite domain so a log/sqrt scale (where

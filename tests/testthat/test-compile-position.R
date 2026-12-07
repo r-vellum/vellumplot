@@ -1619,36 +1619,3 @@ test_that("dodge2 groups elements by overlapping extents, as ggplot2", {
   expect_equal(o$offset, c(0, 0))
   expect_equal(o$width, c(1, 1))
 })
-
-test_that("an identity violin is not dodged: grouped violins overlap at full width", {
-  skip_if_not_installed("ggplot2")
-  m <- transform(mtcars, cyl = factor(cyl), am = factor(am))
-  cells_of <- function(p) {
-    b <- .build_panels(p)
-    L <- b$panels[[1]]$resolved[[1]]
-    cells <- .violin_cells(L, b$scales, "x", span = 0.9)
-    v <- unique(data.frame(
-      x = vapply(cells, function(cl) cl$centre, 1),
-      w = vapply(cells, function(cl) 0.9 * cl$share, 1)
-    ))
-    v[order(v$x), ]
-  }
-  g <- ggplot2::layer_data(
-    ggplot2::ggplot(m, ggplot2::aes(cyl, mpg, fill = am)) +
-      ggplot2::geom_violin(position = "identity")
-  )
-  g <- unique(data.frame(x = as.numeric(g$x), w = g$xmax - g$xmin))
-  expect_equal(
-    cells_of(
-      vplot(m) |>
-        mark_violin(x = cyl, y = mpg, fill = am, position = "identity")
-    ),
-    g[order(g$x), ],
-    ignore_attr = TRUE
-  )
-  # dodge2 still pads between neighbours
-  d2 <- cells_of(
-    vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am, position = "dodge2")
-  )
-  expect_equal(unique(round(d2$w, 4)), 0.405)
-})

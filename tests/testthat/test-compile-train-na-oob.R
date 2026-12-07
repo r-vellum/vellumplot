@@ -659,6 +659,64 @@ test_that("bars censored after the position adjustment keep their dodge slots, a
   }
 })
 
+test_that("elements left after an edge is censored keep their widths, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  aes <- ggplot2::aes
+  drawn <- function(r) {
+    r <- r[stats::complete.cases(r), ]
+    rownames(r) <- NULL
+    r
+  }
+  d <- data.frame(x = c(1, 1.5, 3), y = 1:3)
+  lim <- c(0.9, 3.5)
+  expect_equal(
+    drawn(suppressWarnings(d2_rects(
+      vplot(d) |> mark_bar(x = x, y = y) |> scale_x_continuous(limits = lim)
+    ))),
+    drawn(suppressWarnings(d2_gg_rects(
+      ggplot2::ggplot(d, aes(x, y)) +
+        ggplot2::geom_col() +
+        ggplot2::scale_x_continuous(limits = lim)
+    ))),
+    tolerance = 1e-3
+  )
+  expect_equal(
+    drawn(suppressWarnings(d2_rects(
+      vplot(d) |> mark_tile(x = x, y = y) |> scale_x_continuous(limits = lim)
+    ))),
+    drawn(suppressWarnings(d2_gg_rects(
+      ggplot2::ggplot(d, aes(x, y)) +
+        ggplot2::geom_tile() +
+        ggplot2::scale_x_continuous(limits = lim)
+    ))),
+    tolerance = 1e-3
+  )
+  cb <- transform(d, lo = y - 0.5, hi = y + 0.5)
+  expect_equal(
+    d2_x(drawn(suppressWarnings(d2_rects(
+      vplot(cb) |>
+        mark_crossbar(x = x, y = y, ymin = lo, ymax = hi) |>
+        scale_x_continuous(limits = lim)
+    )))),
+    d2_x(drawn(suppressWarnings(d2_gg_rects(
+      ggplot2::ggplot(cb, aes(x, y, ymin = lo, ymax = hi)) +
+        ggplot2::geom_crossbar() +
+        ggplot2::scale_x_continuous(limits = lim)
+    )))),
+    tolerance = 1e-3
+  )
+})
+
+test_that("an error bar whose cap reaches past a limit is kept, as ggplot2", {
+  d <- data.frame(x = 1:3, lo = c(0.5, 1.5, 2.5), hi = c(1.5, 2.5, 3.5))
+  p <- vplot(d) |>
+    mark_errorbar(x = x, ymin = lo, ymax = hi) |>
+    scale_x_continuous(limits = c(0.8, 3.5))
+  expect_length(oc_warnings(p), 0L)
+  b <- .build_panels(p)
+  expect_false(anyNA(b$panels[[1]]$resolved[[1]]$values$x))
+})
+
 test_that("coord limits zoom without censoring", {
   d <- data.frame(x = 1:5, y = c(1, 2, 3, 6, 2))
   p <- vplot(d) |> mark_point(x = x, y = y)

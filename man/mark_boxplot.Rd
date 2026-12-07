@@ -99,7 +99,9 @@ does.}
 \item{varwidth}{For \code{mark_boxplot()}, \code{TRUE} makes each box's width
 proportional to the square root of its number of values (their total
 weight when weighted), as ggplot2's \code{varwidth}; the box with the most
-values, over the whole layer, keeps the full width.}
+values, over the whole layer, keeps the full width. Under
+\code{position = "dodge"} each group keeps its slot and its box is narrowed
+inside it, where ggplot2 dodges the narrowed boxes themselves.}
 
 \item{orientation}{For \code{mark_boxplot()}, \code{NA} (default) to infer it from the
 data (horizontal when \code{y} is discrete and \code{x} is not), \code{"x"} for vertical

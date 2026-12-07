@@ -23,30 +23,35 @@ NULL
 .nonzero_span <- function(x) if (!is.finite(x) || x == 0) 1 else x
 
 # The scale ranges a `facet_grid(space =)` layout sizes its panels by: `w`,
-# one per column, the range of the column's horizontal scale (its first
-# panel's, as ggplot2 takes the top row's), and `w0` the shared horizontal
-# scale's; `h` and `h0` the same for the rows and the vertical scales. NULL
-# for a direction `space` keeps fixed. Under `coord_flip()` the horizontal
-# scale is y's.
-.free_space_spans <- function(built, flip, space, C, R) {
+# one per column, the range of the column's x scale (its first panel's, as
+# ggplot2 takes the top row's), and `w0` the shared x scale's; `h` and `h0`
+# the same for the rows and the y scales. NULL for a direction `space` keeps
+# fixed.
+.free_space_spans <- function(built, space, C, R) {
   span <- function(sc) {
     .nonzero_span(abs(diff(range(as.numeric(sc$domain), na.rm = TRUE))))
   }
   panels <- built$panels
   sh <- built$scales
-  hsc <- function(p) if (flip) p$y_sc %||% sh$y else p$x_sc %||% sh$x
-  vsc <- function(p) if (flip) p$x_sc %||% sh$x else p$y_sc %||% sh$y
   first <- function(key, k) {
     Find(function(p) identical(as.integer(p[[key]]), as.integer(k)), panels)
   }
   out <- list()
   if (space %in% c("free_x", "free")) {
-    out$w <- vapply(seq_len(C), function(k) span(hsc(first("c", k))), 1)
-    out$w0 <- span(if (flip) sh$y else sh$x)
+    out$w <- vapply(
+      seq_len(C),
+      function(k) span(first("c", k)$x_sc %||% sh$x),
+      1
+    )
+    out$w0 <- span(sh$x)
   }
   if (space %in% c("free_y", "free")) {
-    out$h <- vapply(seq_len(R), function(k) span(vsc(first("r", k))), 1)
-    out$h0 <- span(if (flip) sh$x else sh$y)
+    out$h <- vapply(
+      seq_len(R),
+      function(k) span(first("r", k)$y_sc %||% sh$y),
+      1
+    )
+    out$h0 <- span(sh$y)
   }
   out
 }
@@ -1406,9 +1411,13 @@ NULL
   row_u <- rep(list(panel_h), R)
   space <- if (identical(fa$type, "grid")) fa$space %||% "fixed" else "fixed"
   if (!identical(space, "fixed")) {
-    if (polar) {
+    if (polar || flip) {
+      # Under coord_flip() each column would need the free y scale, which
+      # vellumplot keeps free per row; refuse rather than size the panels
+      # by the wrong ranges.
+      cfn <- if (polar) "coord_polar" else "coord_flip"
       cli::cli_abort(
-        "{.code facet_grid(space = \"{space}\")} cannot be used with a polar coord.",
+        "{.code facet_grid(space = \"{space}\")} cannot be used with {.fn {cfn}}.",
         call = NULL
       )
     }
@@ -1421,7 +1430,7 @@ NULL
     # Each span relative to the mean span; aspect-locked (coord_fixed(),
     # coord_sf()) to the shared scale's span instead, so the panels keep the
     # coord's units per mm.
-    fw <- .free_space_spans(built, flip, space, C, R)
+    fw <- .free_space_spans(built, space, C, R)
     if (!is.null(fw$w)) {
       col_w <- .null_weight(panel_w) *
         fw$w /
