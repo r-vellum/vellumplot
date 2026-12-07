@@ -1,5 +1,7 @@
 # Changelog
 
+## vellumplot (development version)
+
 ## vellumplot 0.26.0
 
 ### Breaking changes
