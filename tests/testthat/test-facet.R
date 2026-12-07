@@ -480,3 +480,13 @@ test_that("resolve_scale requires named arguments", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
   expect_error(resolve_scale(p, "independent"), "must be named")
 })
+
+test_that("facet_grid() records its space", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_identical((p |> facet_grid(am ~ cyl))@facet@space, "fixed")
+  expect_identical(
+    (p |> facet_grid(am ~ cyl, scales = "free", space = "free"))@facet@space,
+    "free"
+  )
+  expect_error(p |> facet_grid(am ~ cyl, space = "loose"), "should be one of")
+})

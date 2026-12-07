@@ -29,9 +29,12 @@ NULL
 #' * `position_dodge2()` gives every element at an x its own slot (every
 #'   row, not every group, as ggplot2's) and splits the band between them with
 #'   a `padding` gap — so ragged groupings stay centred and evenly spaced. The
-#'   gap is left out when no x holds more than one element. A bar, box or
+#'   gap is left out when no x holds more than one element. Elements dodge
+#'   together when their extents overlap, so on a continuous axis bars of
+#'   different widths still sit side by side. A bar, box or
 #'   error bar dodges across its own width; a point, text, label, line range
-#'   or point range has none, so it needs `width`.
+#'   or point range has none, so it needs `width`. Its arguments follow
+#'   ggplot2's order: `width`, `preserve`, `padding`, `reverse`.
 #' * As in ggplot2, `position_dodge()` and `position_dodge2()` without a
 #'   `width` leave a point, text, label, line range or point range where it
 #'   is, with a warning.
@@ -64,7 +67,12 @@ NULL
 #' @param preserve `position_dodge()`: `"total"` splits the dodge width
 #'   between the groups present at each x; `"single"` gives each element the
 #'   width of one group at the x with the most groups, counted over the whole
-#'   layer (every facet panel), as in ggplot2.
+#'   layer (every facet panel), as in ggplot2. `position_dodge2()`: `"single"`
+#'   gives every element the width of one slot at the x with the most
+#'   elements, and keeps a sparser x's elements centred on it.
+#' @param reverse `position_dodge2()`: `TRUE` dodges the groups in reverse
+#'   order. `position_stack()` / `position_fill()`: `TRUE` stacks the first
+#'   group at the bottom instead of the top.
 #' @param seed Optional integer seed for the random jitter.
 #' @param vjust `position_stack()` / `position_fill()`: where a point, text or
 #'   label sits inside its stacked span, from `0` (bottom) to `1` (top).
@@ -105,20 +113,53 @@ position_dodge <- function(width = NULL, preserve = c("total", "single")) {
 
 #' @rdname position
 #' @export
-position_dodge2 <- function(padding = 0.1, width = NULL) {
-  .new_position("dodge2", dodge2_padding = padding, dodge_width = width)
+position_dodge2 <- function(
+  width = NULL,
+  preserve = c("total", "single"),
+  padding = 0.1,
+  reverse = FALSE
+) {
+  preserve <- rlang::arg_match(preserve)
+  .new_position(
+    "dodge2",
+    dodge_width = width,
+    dodge_preserve = preserve,
+    dodge2_padding = padding,
+    position_reverse = .check_reverse(reverse)
+  )
 }
 
 #' @rdname position
 #' @export
-position_stack <- function(vjust = 1) {
-  .new_position("stack", stack_vjust = .check_vjust(vjust))
+position_stack <- function(vjust = 1, reverse = FALSE) {
+  .new_position(
+    "stack",
+    stack_vjust = .check_vjust(vjust),
+    position_reverse = .check_reverse(reverse)
+  )
 }
 
 #' @rdname position
 #' @export
-position_fill <- function(vjust = 1) {
-  .new_position("fill", stack_vjust = .check_vjust(vjust))
+position_fill <- function(vjust = 1, reverse = FALSE) {
+  .new_position(
+    "fill",
+    stack_vjust = .check_vjust(vjust),
+    position_reverse = .check_reverse(reverse)
+  )
+}
+
+# `reverse` as a layer parameter: TRUE, or NULL (dropped by
+# `.normalize_position()`) for the default, so a layer that keeps the default
+# order carries nothing extra.
+.check_reverse <- function(reverse, call = rlang::caller_env()) {
+  if (!rlang::is_bool(reverse)) {
+    cli::cli_abort(
+      "{.arg reverse} must be {.code TRUE} or {.code FALSE}.",
+      call = call
+    )
+  }
+  if (reverse) TRUE
 }
 
 .check_vjust <- function(vjust, call = rlang::caller_env()) {

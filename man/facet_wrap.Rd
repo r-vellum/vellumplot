@@ -18,6 +18,7 @@ facet_grid(
   plot,
   facets,
   scales = c("fixed", "free_x", "free_y", "free"),
+  space = c("fixed", "free_x", "free_y", "free"),
   labeller = NULL
 )
 }
@@ -37,6 +38,13 @@ two-sided \code{rows ~ cols} (use \code{.} for no faceting on a side).}
 vector looking values up (\code{c("4" = "Four")}), or a function from values to
 labels (see \code{\link[=as_labeller]{as_labeller()}}). The default, \code{NULL}, shows the values,
 several variables on one side joined by \code{", "}.}
+
+\item{space}{For \code{facet_grid()}, one of \code{"fixed"} (default: every panel the
+same size), \code{"free_x"}, \code{"free_y"} or \code{"free"}: a free direction sizes
+each column's width (each row's height) by the range of its scale, so one
+data unit takes the same room in every panel, as in ggplot2. Pair it with
+the matching free \code{scales}; with shared scales every range is the same.
+It cannot be combined with a theme \code{aspect.ratio}.}
 }
 \value{
 The modified \link{PlotSpec}.

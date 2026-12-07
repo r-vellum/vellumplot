@@ -9,7 +9,10 @@ NULL
 # abut. Shared by `.emit_tile()` and the extent training.
 .tile_size <- function(L, aes, vp, n) {
   nm <- if (identical(aes, "x")) "width" else "height"
-  rep_len(L$values[[nm]] %||% L$params[[nm]] %||% .resolution(vp), n)
+  rep_len(
+    L$values[[nm]] %||% L$params[[nm]] %||% .layer_resolution(L, aes, vp),
+    n
+  )
 }
 
 # A tile's native centres and sizes along axis `aes` ("x" or "y"), one per row,

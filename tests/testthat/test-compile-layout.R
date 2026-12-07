@@ -1153,3 +1153,80 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title", {
     expect_gt(0.18 * row_mm + tall, row_mm)
   }
 })
+
+# Each data panel's mm per data unit along x and y, and its width and height.
+panel_units <- function(p) {
+  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  pn <- m$panels[grepl("^panel-", m$panels$name), ]
+  data.frame(
+    name = pn$name,
+    w = pn$px1 - pn$px0,
+    h = pn$py1 - pn$py0,
+    per_x = (pn$px1 - pn$px0) / (pn$xscale_hi - pn$xscale_lo),
+    per_y = (pn$py1 - pn$py0) / (pn$yscale_hi - pn$yscale_lo)
+  )
+}
+
+test_that("facet_grid(space = \"free\") sizes panels by their scale ranges, as ggplot2", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  free <- panel_units(
+    p |> facet_grid(am ~ cyl, scales = "free", space = "free")
+  )
+  # one data unit takes the same room in every panel
+  expect_equal(free$per_x, rep(free$per_x[1], 6), tolerance = 1e-6)
+  expect_equal(free$per_y, rep(free$per_y[1], 6), tolerance = 1e-6)
+  # the fixed default keeps equal panels
+  fixed <- panel_units(p |> facet_grid(am ~ cyl, scales = "free"))
+  expect_equal(fixed$w, rep(fixed$w[1], 6), tolerance = 1e-6)
+  # free_x frees only the widths
+  fx <- panel_units(
+    p |> facet_grid(am ~ cyl, scales = "free", space = "free_x")
+  )
+  expect_equal(fx$per_x, rep(fx$per_x[1], 6), tolerance = 1e-6)
+  expect_equal(fx$h, rep(fx$h[1], 6), tolerance = 1e-6)
+  # discrete axes: a column with more categories is wider
+  m <- transform(mtcars, gear = factor(gear), carb = factor(carb))
+  d <- panel_units(
+    vplot(m) |>
+      mark_point(x = carb, y = mpg) |>
+      facet_grid(. ~ am, scales = "free_x", space = "free_x")
+  )
+  # (am = 0 has four carb levels, am = 1 five)
+  expect_equal(d$w[2] / d$w[1], 5 / 4, tolerance = 1e-6)
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplotGrob(
+    ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+      ggplot2::geom_point() +
+      ggplot2::facet_grid(am ~ cyl, scales = "free", space = "free")
+  )
+  gw <- as.numeric(g$widths[unique(g$layout$l[grepl("^panel", g$layout$name)])])
+  expect_equal(free$w[1:3] / sum(free$w[1:3]), gw / sum(gw), tolerance = 1e-6)
+})
+
+test_that("facet_grid(space =) refuses a fixed aspect ratio, a polar coord and coord_flip()", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(am ~ cyl, scales = "free", space = "free")
+  expect_error(
+    vellum::as_vellum_scene(p |> theme(aspect.ratio = 1)),
+    "fixed aspect ratio"
+  )
+  expect_error(vellum::as_vellum_scene(p |> coord_polar()), "coord_polar")
+  # under coord_flip() each column would need the y scale, which stays free
+  # per row, so any free space is refused rather than ignored
+  for (sp in c("free", "free_x", "free_y")) {
+    flipped <- vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      facet_grid(am ~ cyl, scales = "free", space = sp) |>
+      coord_flip()
+    expect_error(vellum::as_vellum_scene(flipped), "coord_flip", info = sp)
+  }
+  expect_no_error(
+    vellum::as_vellum_scene(
+      vplot(mtcars) |>
+        mark_point(x = wt, y = mpg) |>
+        facet_grid(am ~ cyl, scales = "free") |>
+        coord_flip()
+    )
+  )
+})

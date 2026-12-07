@@ -44,12 +44,7 @@ NULL
     # in ggplot2. dodge2 gives every row its own slot.
     xn <- xn +
       if (identical(L$position, "dodge2")) {
-        .dodge2_offsets(
-          xn,
-          .group_key(L),
-          .dodge_span(L),
-          L$stat_params$dodge2_padding %||% 0.1
-        )$offset
+        .dodge2_layer(L, xn, .dodge_span(L))$offset
       } else {
         .dodge_offsets(
           xn,
@@ -998,6 +993,13 @@ NULL
   )
 }
 
+# The resolution a layer's elements are sized by along `axis`, from its
+# native positions `vp`: the one kept from before its censored rows were
+# blanked (`.native_resolutions()`), else `vp`'s own.
+.layer_resolution <- function(L, axis, vp) {
+  L$native_res[[axis]] %||% .resolution(vp)
+}
+
 # Smallest positive gap between sorted unique positions (the bar width unit on a
 # continuous x); 1 if there is only one bar.
 .resolution <- function(x) {
@@ -1211,7 +1213,7 @@ NULL
     # (ggplot2's `pos_dodge2()`), separated by `padding` (a fraction
     # of the slot) -- so a ragged category gets wider bars centred on the
     # tick, not gaps for absent groups.
-    d <- .dodge2_offsets(xp, grp, w, L$stat_params$dodge2_padding %||% 0.1)
+    d <- .dodge2_layer(L, xp, w, grp = grp)
     xc <- xp + d$offset
     w <- d$width
   }
@@ -1278,7 +1280,7 @@ NULL
   fill <- if (is.null(grad)) fo$fill
   lwd <- .aes_param(L, "linewidth", 0.5)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
-  band <- scales[[ca]]$band_width %||% .resolution(xp)
+  band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xp)
 
   # the length: a stacked [ymin, ymax] (xmin / xmax), else 0 -> y (x). The
   # baseline is clamped into the finite domain so a log/sqrt scale (where

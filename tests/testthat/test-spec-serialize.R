@@ -73,6 +73,18 @@ test_that("coord and facet round-trip", {
   expect_identical(s1$facet, s2$facet)
 })
 
+test_that("a facet_grid() space round-trips, and fixed is left out", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  free <- as_spec(p |> facet_grid(am ~ cyl, scales = "free", space = "free_x"))
+  expect_identical(free$facet$space, "free_x")
+  expect_identical(from_spec(free)@facet@space, "free_x")
+  expect_null(as_spec(p |> facet_grid(am ~ cyl))$facet$space)
+  expect_identical(
+    from_spec(as_spec(p |> facet_grid(am ~ cyl)))@facet@space,
+    "fixed"
+  )
+})
+
 test_that("theme round-trips by preset name plus settings", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>

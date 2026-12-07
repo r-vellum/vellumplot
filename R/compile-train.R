@@ -2426,6 +2426,13 @@ NULL
 .axis_pool <- function(resolved, channel, intercept) {
   vs <- list()
   for (L in resolved) {
+    # the discrete positions of the rows removed before the stat train the
+    # axis too, ahead of the layer's own so a factor keeps its level order
+    # (`.discrete_seen()`)
+    seen <- L$discrete_seen[[channel]]
+    if (!is.null(seen)) {
+      vs <- c(vs, list(seen))
+    }
     v <- L$values[[channel]] %||%
       L$values[[intercept]] %||%
       L$params[[intercept]]

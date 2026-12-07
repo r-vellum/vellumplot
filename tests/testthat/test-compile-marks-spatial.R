@@ -569,10 +569,13 @@ test_that("raster cells widen the domain, and limits still win", {
     .domains(vplot(g) |> mark_raster(x = x, y = y)),
     list(x = .exp5(c(0.5, 5.5)), y = .exp5(c(0.5, 5.5)))
   )
-  expect_equal(
-    .domains(vplot(g) |> mark_tile(x = x, y = y) |> xlim(1, 5))$x,
-    .exp5(c(1, 5))
+  # the end columns reach past the limits and are censored, 10 tiles, as
+  # ggplot2 removes them
+  expect_warning(
+    dom <- .domains(vplot(g) |> mark_tile(x = x, y = y) |> xlim(1, 5))$x,
+    "Removed 10 rows"
   )
+  expect_equal(dom, .exp5(c(1, 5)))
   # a categorical axis already pads half a band
   dc <- data.frame(x = c("a", "b"), y = c(1, 2))
   expect_equal(.domains(vplot(dc) |> mark_tile(x = x, y = y))$x, c(0.5, 2.5))

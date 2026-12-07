@@ -221,7 +221,8 @@
         "cols": { "type": "array", "items": { "type": "string" } },
         "ncol": { "type": "integer" },
         "nrow": { "type": "integer" },
-        "labeller": { "$ref": "#/$defs/labeller" }
+        "labeller": { "$ref": "#/$defs/labeller" },
+        "space": { "enum": ["fixed", "free_x", "free_y", "free"], "description": "facet_grid(space =): free directions size panels by their scale ranges." }
       }
     },
     "labeller": {

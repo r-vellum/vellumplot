@@ -3442,6 +3442,12 @@ mark_hex <- function(
 #' @param fun.args For `mark_summary()`, a list of extra arguments to the
 #'   summary functions, e.g. `list(mult = 2)` for `"mean_se"` or
 #'   `list(conf.int = 0.9)` for `"mean_cl_normal"`.
+#' @param varwidth For `mark_boxplot()`, `TRUE` makes each box's width
+#'   proportional to the square root of its number of values (their total
+#'   weight when weighted), as ggplot2's `varwidth`; the box with the most
+#'   values, over the whole layer, keeps the full width. Under
+#'   `position = "dodge"` each group keeps its slot and its box is narrowed
+#'   inside it, where ggplot2 dodges the narrowed boxes themselves.
 #' @param orientation For `mark_boxplot()`, `NA` (default) to infer it from the
 #'   data (horizontal when `y` is discrete and `x` is not), `"x"` for vertical
 #'   boxes along a discrete `x`, or `"y"` for horizontal boxes along `y`. For
@@ -3464,17 +3470,24 @@ mark_boxplot <- function(
   plot,
   ...,
   position = "identity",
+  varwidth = FALSE,
   orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
 ) {
   .check_plot(plot)
+  if (!rlang::is_bool(varwidth)) {
+    cli::cli_abort("{.arg varwidth} must be {.code TRUE} or {.code FALSE}.")
+  }
   .add_layer(
     plot,
     "boxplot",
     rlang::enquos(...),
-    stat_params = list(orientation = .check_orientation(orientation)),
+    stat_params = c(
+      list(orientation = .check_orientation(orientation)),
+      if (varwidth) list(varwidth = TRUE)
+    ),
     blend = blend,
     sketch = sketch,
     data = data,

@@ -791,65 +791,6 @@ test_that("jitterdodge jitters 0.4 * resolution / (groups + 2), not vertically",
 # position_dodge2() slots every row, not every group, and a dodge of
 # a mark with no width of its own needs one, as in ggplot2 4.0.3.
 
-# The data-unit edges of layer 1's rects in the first panel, sorted.
-d2_rects <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
-  pn <- m$panels[m$panels$name == "panel-1-1", ]
-  el <- m$elements
-  r <- el[
-    el$mark == "rect" &
-      el$panel == "panel-1-1" &
-      !is.na(el$id) &
-      startsWith(el$id, "layer-1"),
-  ]
-  fx <- function(v) {
-    pn$xscale_lo +
-      (v - pn$px0) / (pn$px1 - pn$px0) * (pn$xscale_hi - pn$xscale_lo)
-  }
-  fy <- function(v) {
-    pn$yscale_lo +
-      (pn$py1 - v) / (pn$py1 - pn$py0) * (pn$yscale_hi - pn$yscale_lo)
-  }
-  out <- round(
-    data.frame(
-      xmin = fx(r$x0),
-      xmax = fx(r$x1),
-      ymin = fy(r$y1),
-      ymax = fy(r$y0)
-    ),
-    4
-  )
-  out <- out[do.call(order, out), ]
-  rownames(out) <- NULL
-  out
-}
-
-d2_gg_rects <- function(g) {
-  d <- ggplot2::layer_data(g)
-  out <- round(
-    data.frame(xmin = d$xmin, xmax = d$xmax, ymin = d$ymin, ymax = d$ymax),
-    4
-  )
-  out <- out[do.call(order, out), ]
-  rownames(out) <- NULL
-  out
-}
-
-# just the edges along x (box plots: the box, not ggplot2's whiskers, on y)
-d2_x <- function(r) {
-  r <- unique(r[c("xmin", "xmax")])
-  r <- r[do.call(order, r), ]
-  rownames(r) <- NULL
-  r
-}
-
-d2_y <- function(r) {
-  r <- unique(r[c("ymin", "ymax")])
-  r <- r[do.call(order, r), ]
-  rownames(r) <- NULL
-  r
-}
-
 # the draw-time positions (native) and widths of a mark that dodges in the
 # generic step (error bars, text)
 d2_native <- function(p) {
@@ -1207,7 +1148,8 @@ test_that("dodged points and text match ggplot2's layer_data()", {
 test_that("position_dodge2() takes a width", {
   expect_null(position_dodge2()$dodge_width)
   expect_identical(position_dodge2(width = 0.5)$dodge_width, 0.5)
-  expect_identical(position_dodge2(0.2)$dodge2_padding, 0.2)
+  expect_identical(position_dodge2(width = 0.2)$dodge_width, 0.2)
+  expect_identical(position_dodge2(padding = 0.2)$dodge2_padding, 0.2)
 })
 
 test_that("a bar with a missing length keeps its dodge slot, as ggplot2", {
@@ -1511,4 +1453,169 @@ test_that("position stack tolerates an NA height", {
     svg_text(vplot(df) |> mark_bar(x = x, y = y, fill = g)),
     "Removed 1 row"
   )
+})
+
+# Each layer-1 rect's left edge (data units) and group number, for checking
+# which group lands where, sorted by edge.
+d2_group_edges <- function(p) {
+  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  pn <- m$panels[m$panels$name == "panel-1-1", ]
+  el <- m$elements
+  r <- el[
+    el$mark == "rect" &
+      el$panel == "panel-1-1" &
+      !is.na(el$id) &
+      startsWith(el$id, "layer-1"),
+  ]
+  x <- pn$xscale_lo +
+    (r$x0 - pn$px0) / (pn$px1 - pn$px0) * (pn$xscale_hi - pn$xscale_lo)
+  out <- data.frame(
+    xmin = round(x, 4),
+    group = as.integer(sub(".*-g", "", r$id))
+  )
+  out <- out[order(out$xmin), ]
+  rownames(out) <- NULL
+  out
+}
+
+# ggplot2's groups also split by a discrete x, so number them by fill
+# legend key instead
+d2_gg_group_edges <- function(g) {
+  d <- ggplot2::layer_data(g)
+  keys <- ggplot2::get_guide_data(g, "fill")
+  out <- data.frame(xmin = round(d$xmin, 4), group = match(d$fill, keys$fill))
+  out <- out[order(out$xmin), ]
+  rownames(out) <- NULL
+  out
+}
+
+test_that("position_dodge2(reverse = TRUE) dodges the groups in reverse, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  m <- transform(mtcars, cyl = factor(cyl), gear = factor(gear))
+  aes <- ggplot2::aes
+  for (rev in c(FALSE, TRUE)) {
+    expect_equal(
+      d2_group_edges(
+        vplot(m) |>
+          mark_bar(
+            x = cyl,
+            fill = gear,
+            position = position_dodge2(reverse = rev)
+          )
+      ),
+      d2_gg_group_edges(
+        ggplot2::ggplot(m, aes(cyl, fill = gear)) +
+          ggplot2::geom_bar(position = ggplot2::position_dodge2(reverse = rev))
+      ),
+      tolerance = 1e-3,
+      info = paste("reverse:", rev)
+    )
+  }
+})
+
+test_that("position_stack(reverse = TRUE) and position_fill(reverse = TRUE) stack the first group at the bottom", {
+  d <- us_exp()
+  for (pos in list(
+    position_stack(reverse = TRUE),
+    position_fill(reverse = TRUE)
+  )) {
+    expect_identical(
+      stack_order(
+        vplot(d) |>
+          mark_bar(x = year, y = value, fill = category, position = pos)
+      ),
+      levels(d$category)
+    )
+  }
+  skip_if_not_installed("ggplot2")
+  m <- transform(mtcars, cyl = factor(cyl), gear = factor(gear))
+  aes <- ggplot2::aes
+  expect_equal(
+    d2_rects(
+      vplot(m) |>
+        mark_bar(x = cyl, fill = gear, position = position_fill(reverse = TRUE))
+    ),
+    d2_gg_rects(
+      ggplot2::ggplot(m, aes(cyl, fill = gear)) +
+        ggplot2::geom_bar(position = ggplot2::position_fill(reverse = TRUE))
+    ),
+    tolerance = 1e-3
+  )
+})
+
+test_that("position_dodge2(preserve = \"single\") keeps every slot one element wide, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  m <- transform(mtcars, cyl = factor(cyl), gear = factor(gear))
+  aes <- ggplot2::aes
+  single <- ggplot2::position_dodge2(preserve = "single")
+  expect_equal(
+    d2_rects(
+      vplot(m) |>
+        mark_bar(
+          x = cyl,
+          fill = gear,
+          position = position_dodge2(preserve = "single")
+        )
+    ),
+    d2_gg_rects(
+      ggplot2::ggplot(m, aes(cyl, fill = gear)) +
+        ggplot2::geom_bar(position = single)
+    ),
+    tolerance = 1e-3
+  )
+  expect_equal(
+    d2_x(d2_rects(
+      vplot(m) |>
+        mark_boxplot(
+          x = cyl,
+          y = mpg,
+          fill = gear,
+          position = position_dodge2(preserve = "single")
+        )
+    )),
+    d2_x(d2_gg_rects(
+      ggplot2::ggplot(m, aes(cyl, mpg, fill = gear)) +
+        ggplot2::geom_boxplot(position = single)
+    )),
+    tolerance = 1e-3
+  )
+  # counted over every facet panel, as ggplot2: the first panel (vs = 0) has
+  # at most two bars at an x, the second three, so both get slots a third wide
+  f <- vplot(m) |>
+    mark_bar(
+      x = cyl,
+      fill = gear,
+      position = position_dodge2(preserve = "single")
+    ) |>
+    facet_wrap(~vs)
+  r <- d2_rects(f)
+  expect_equal(unique(round(r$xmax - r$xmin, 3)), round(0.9 / 3 * 0.9, 3))
+})
+
+test_that("dodge2 groups elements by overlapping extents, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  # on a continuous x, bars at 1 and 1.3 overlap and dodge together; the
+  # bars at 3 share an x
+  d <- data.frame(
+    x = c(1, 1.3, 3, 3),
+    w = c(0.8, 0.4, 0.5, 0.5),
+    g = factor(c("a", "b", "a", "b")),
+    y = c(1, 2, 3, 4)
+  )
+  aes <- ggplot2::aes
+  expect_equal(
+    d2_rects(
+      vplot(d) |>
+        mark_bar(x = x, y = y, fill = g, width = w, position = "dodge2")
+    ),
+    d2_gg_rects(
+      ggplot2::ggplot(d, aes(x, y, fill = g, width = w)) +
+        ggplot2::geom_col(position = "dodge2")
+    ),
+    tolerance = 1e-3
+  )
+  # elements that only touch do not dodge
+  o <- .dodge2_offsets(c(1, 2), NULL, 1)
+  expect_equal(o$offset, c(0, 0))
+  expect_equal(o$width, c(1, 1))
 })

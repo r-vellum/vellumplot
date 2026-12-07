@@ -13,7 +13,10 @@ FacetSpec <- S7::new_class(
     cols = S7::new_property(S7::class_list, default = list()),
     ncol = S7::new_property(S7::class_any, default = NULL),
     nrow = S7::new_property(S7::class_any, default = NULL),
-    labeller = S7::new_property(S7::class_any, default = NULL) # labeller | NULL
+    labeller = S7::new_property(S7::class_any, default = NULL), # labeller | NULL
+    # grid: "fixed" | "free_x" | "free_y" | "free" -- panel sizes follow
+    # their scales' ranges along the free direction(s)
+    space = S7::new_property(S7::class_character, default = "fixed")
   )
 )
 
@@ -73,6 +76,12 @@ FacetSpec <- S7::new_class(
 #'   two-sided `rows ~ cols` (use `.` for no faceting on a side).
 #' @param ncol,nrow Number of columns/rows for `facet_wrap()`.
 #' @param scales One of `"fixed"` (default), `"free_x"`, `"free_y"`, `"free"`.
+#' @param space For `facet_grid()`, one of `"fixed"` (default: every panel the
+#'   same size), `"free_x"`, `"free_y"` or `"free"`: a free direction sizes
+#'   each column's width (each row's height) by the range of its scale, so one
+#'   data unit takes the same room in every panel, as in ggplot2. Pair it with
+#'   the matching free `scales`; with shared scales every range is the same.
+#'   It cannot be combined with a theme `aspect.ratio`.
 #' @param labeller How to label the facet strips: a labeller such as
 #'   [label_both()], [label_value()] or [label_wrap_gen()], a named character
 #'   vector looking values up (`c("4" = "Four")`), or a function from values to
@@ -123,10 +132,12 @@ facet_grid <- function(
   plot,
   facets,
   scales = c("fixed", "free_x", "free_y", "free"),
+  space = c("fixed", "free_x", "free_y", "free"),
   labeller = NULL
 ) {
   .check_plot(plot)
   scales <- match.arg(scales)
+  space <- match.arg(space)
   labeller <- .as_facet_labeller(labeller)
   if (!rlang::is_formula(facets)) {
     cli::cli_abort("{.arg facets} must be a formula like {.code rows ~ cols}.")
@@ -143,7 +154,8 @@ facet_grid <- function(
     type = "grid",
     rows = rows,
     cols = cols,
-    labeller = labeller
+    labeller = labeller,
+    space = space
   )
   .apply_free(plot, scales)
 }

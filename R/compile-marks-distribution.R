@@ -12,47 +12,39 @@ NULL
 
 # The drawing cells of a distribution mark (boxplot, violin, ridgeline,
 # slab-interval): one per category level on `axis`, each split into one cell per
-# `.group_key()` sub-group present there. Sub-groups are dodged across `span`
-# (native units -- the mark's full width at one category) with `.dodge_offsets()`
-# -- the groups present at each category share it, with a gap between them
-# (ggplot2's dodge2 for boxes) or, with `position = "dodge"`, without one
-# (`position_dodge(preserve = "single")` keeps every slot one group wide). A
-# `dodge = FALSE` mark (ridgeline) overlays its sub-groups on the shared baseline
-# instead. Each cell carries its rows (provenance keys), its native `centre`, and
-# `share`, the fraction of the mark's usual width it may take.
+# `.group_key()` sub-group present there. With `dodge`, sub-groups are dodged
+# across `span` (native units -- the mark's full width at one category): with
+# `position = "dodge"` by `.dodge_offsets()`, the groups present at each
+# category sharing it without a gap (`position_dodge(preserve = "single")`
+# keeps every slot one group wide); otherwise as ggplot2's dodge2 lays out
+# boxes (`.dodge2_layer()`), one slot per cell with a `padding` gap between
+# neighbours when some category holds more than one. Without `dodge` (a
+# ridgeline, an identity violin) the sub-groups overlay each other at full
+# width. `rel`, when given, is a function of a cell's rows giving its relative
+# width (`mark_boxplot(varwidth = TRUE)`'s square root of n): each cell is
+# that fraction of the largest (`L$varwidth_max`, over the whole layer, else
+# over these cells) before it is dodged. Each cell carries its rows
+# (provenance keys), its native `centre`, and `share`, the fraction of the
+# mark's usual width it may take.
 .DIST_DODGE_PAD <- 0.1 # gap between dodged sub-groups, as a fraction of a slot
 
-.by_category <- function(L, scales, axis = "x", span = 1, dodge = TRUE) {
+.by_category <- function(
+  L,
+  scales,
+  axis = "x",
+  span = 1,
+  dodge = TRUE,
+  rel = NULL
+) {
   n <- L$n
   cv <- rep_len(L$values[[axis]], n)
   levs <- .cat_levels(cv)
   centres <- scales[[axis]]$map(levs)
-  cchar <- as.character(cv)
-  by_level <- .idx_by_level(cchar, levs)
+  by_level <- .idx_by_level(as.character(cv), levs)
   g <- .group_key(L)
-  d <- NULL
   if (!is.null(g)) {
     gch <- as.character(g)
     glevs <- .cat_levels(g)
-    if (dodge) {
-      d <- .dodge_offsets(
-        cchar,
-        g,
-        span,
-        preserve = .dodge_preserve(L),
-        n_single = L$dodge_n
-      )
-    }
-  }
-  # dodge2 (the default) leaves a gap between neighbours, but only when some
-  # category holds more than one cell (ggplot2's `pos_dodge2()` pads nothing
-  # with nothing to dodge); position_dodge() gives each group its
-  # whole slot, as ggplot2 does
-  crowded <- !is.null(d) && any(d$share < 1)
-  pad <- if (identical(L$position, "dodge") || !crowded) {
-    1
-  } else {
-    1 - (L$stat_params$dodge2_padding %||% .DIST_DODGE_PAD)
   }
   cells <- list()
   for (j in seq_along(levs)) {
@@ -66,17 +58,119 @@ NULL
       Filter(length, split(sel, factor(gch[sel], levels = glevs)))
     }
     for (rows in parts) {
-      i0 <- rows[1]
       cells[[length(cells) + 1L]] <- list(
         level = j,
         label = levs[j],
         rows = rows,
-        centre = centres[j] + if (is.null(d)) 0 else d$offset[i0],
-        share = if (is.null(d)) 1 else d$share[i0] * pad
+        centre = centres[j],
+        share = 1
       )
     }
   }
+  if (!length(cells)) {
+    return(cells)
+  }
+  vw <- rep(1, length(cells))
+  if (!is.null(rel)) {
+    r <- vapply(cells, function(cl) as.numeric(rel(cl$rows)), numeric(1))
+    top <- L$varwidth_max %||% max(r[is.finite(r)], 0)
+    if (is.finite(top) && top > 0) {
+      vw <- ifelse(is.finite(r), r / top, 1)
+    }
+  }
+  if (!dodge || is.null(g)) {
+    for (k in seq_along(cells)) {
+      cells[[k]]$share <- vw[k]
+    }
+    return(cells)
+  }
+  first <- vapply(cells, function(cl) cl$rows[1], integer(1))
+  cg <- g[first]
+  if (identical(L$position, "dodge")) {
+    # position_dodge() gives each group its whole slot, as ggplot2 does
+    d <- .dodge_offsets(
+      vapply(cells, function(cl) cl$label, character(1)),
+      cg,
+      span,
+      preserve = .dodge_preserve(L),
+      n_single = L$dodge_n
+    )
+    share <- d$share * vw
+  } else {
+    d <- .dodge2_layer(
+      L,
+      vapply(cells, function(cl) cl$centre, numeric(1)),
+      span * vw,
+      grp = cg
+    )
+    share <- d$width / span
+  }
+  for (k in seq_along(cells)) {
+    cells[[k]]$centre <- cells[[k]]$centre + d$offset[k]
+    cells[[k]]$share <- share[k]
+  }
   cells
+}
+
+# A box's relative width under `mark_boxplot(varwidth = TRUE)`: the square
+# root of its number of values (their total weight when weighted), as
+# ggplot2's `stat_boxplot()` counts them -- the values its axis can show.
+.box_relwidth <- function(v, w = NULL) {
+  ok <- is.finite(v)
+  if (!is.null(w)) {
+    ok <- ok & is.finite(w)
+    return(sqrt(sum(w[ok])))
+  }
+  sqrt(sum(ok))
+}
+
+# The most relative width (`.box_relwidth()`) of any box of each varwidth box
+# plot layer, over every facet panel's copy of it, as ggplot2 scales every box
+# of a layer against its widest: given to each copy as `L$varwidth_max`.
+.share_varwidth_max <- function(panels) {
+  if (!length(panels)) {
+    return(panels)
+  }
+  nl <- length(panels[[1]]$resolved)
+  same <- vapply(panels, function(p) length(p$resolved) == nl, logical(1))
+  if (!nl || !all(same)) {
+    return(panels)
+  }
+  for (j in seq_len(nl)) {
+    L1 <- panels[[1]]$resolved[[j]]
+    if (!identical(L1$mark, "boxplot") || !isTRUE(L1$stat_params$varwidth)) {
+      next
+    }
+    top <- max(vapply(
+      panels,
+      function(p) .box_relwidth_max(p$resolved[[j]]),
+      1
+    ))
+    for (i in seq_along(panels)) {
+      panels[[i]]$resolved[[j]]$varwidth_max <- top
+    }
+  }
+  panels
+}
+
+# The largest `.box_relwidth()` of box plot layer `L`'s boxes (0 for none),
+# its boxes split as `.by_category()` splits them.
+.box_relwidth_max <- function(L) {
+  if (!isTRUE(L$n > 0L)) {
+    return(0)
+  }
+  ca <- .dist_axes(.dist_orient(L))
+  cv <- as.character(rep_len(L$values[[ca[["cat"]]]], L$n))
+  v <- as.numeric(rep_len(L$values[[ca[["val"]]]], L$n))
+  g <- .group_key(L)
+  key <- if (is.null(g)) cv else paste(cv, as.character(g), sep = "\r")
+  w <- .stat_weights(L)
+  r <- vapply(
+    split(seq_len(L$n), key),
+    function(rows) .box_relwidth(v[rows], w[rows]),
+    numeric(1)
+  )
+  max(r, 0)
 }
 
 # The orientation of a box plot / violin / slab-interval: `"x"` when the categories run along
@@ -252,11 +346,19 @@ NULL
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   hw0 <- 0.375 * band
-  cells <- .by_category(L, scales, ca, span = 2 * hw0)
   w <- .stat_weights(L)
   if (!is.null(w)) {
     .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")
   }
+  cells <- .by_category(
+    L,
+    scales,
+    ca,
+    span = 2 * hw0,
+    rel = if (isTRUE(L$stat_params$varwidth)) {
+      function(rows) .box_relwidth(yv[rows], w[rows])
+    }
+  )
 
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
@@ -484,7 +586,7 @@ NULL
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   hw0 <- .VIOLIN_HALFWIDTH * band
   sk <- .mark_sketch(L, scales)
-  cells <- .by_category(L, scales, ca, span = 2 * hw0)
+  cells <- .violin_cells(L, scales, ca, span = 2 * hw0)
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
@@ -519,6 +621,18 @@ NULL
     )
   }
   scene
+}
+
+# The cells of a violin layer (`.by_category()`). An identity violin is not
+# dodged: grouped violins overlap at full width, as in ggplot2.
+.violin_cells <- function(L, scales, ca, span) {
+  .by_category(
+    L,
+    scales,
+    ca,
+    span = span,
+    dodge = L$position %in% c("dodge", "dodge2")
+  )
 }
 
 # A ridgeline plot: a kernel-density of `x` per `y` category, each drawn as a

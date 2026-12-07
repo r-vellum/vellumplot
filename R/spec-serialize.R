@@ -686,6 +686,9 @@ NULL
   if (!is.null(labeller)) {
     out$labeller <- labeller
   }
+  if (!identical(f@space, "fixed")) {
+    out$space <- f@space
+  }
   out
 }
 
@@ -709,7 +712,8 @@ NULL
     cols = .facet_side_from_ir(rec$cols, env),
     ncol = if (!is.null(rec$ncol)) as.integer(rec$ncol) else NULL,
     nrow = if (!is.null(rec$nrow)) as.integer(rec$nrow) else NULL,
-    labeller = if (!is.null(rec$labeller)) .labeller_from_spec(rec$labeller)
+    labeller = if (!is.null(rec$labeller)) .labeller_from_spec(rec$labeller),
+    space = rec$space %||% "fixed"
   )
 }
 

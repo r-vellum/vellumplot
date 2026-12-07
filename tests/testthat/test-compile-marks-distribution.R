@@ -793,3 +793,100 @@ test_that("a boxplot tolerates NA in y", {
   # the NA rows are removed (with ggplot2's warning) before the stat
   expect_warning(render_plot(p, f), "Removed 2 rows")
 })
+
+test_that("mark_boxplot(varwidth = TRUE) sizes boxes by the square root of n, as ggplot2", {
+  expect_null(
+    (vplot(mtcars) |> mark_boxplot(x = cyl, y = mpg))@layers[[
+      1
+    ]]@stat_params$varwidth
+  )
+  expect_error(
+    vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg, varwidth = "yes"),
+    "varwidth"
+  )
+  skip_if_not_installed("ggplot2")
+  m <- transform(mtcars, cyl = factor(cyl), am = factor(am))
+  aes <- ggplot2::aes
+  gb <- ggplot2::geom_boxplot
+  cases <- list(
+    plain = list(
+      vplot(m) |> mark_boxplot(x = cyl, y = mpg, varwidth = TRUE),
+      ggplot2::ggplot(m, aes(cyl, mpg)) + gb(varwidth = TRUE)
+    ),
+    # dodged boxes of unequal widths sit side by side
+    grouped = list(
+      vplot(m) |> mark_boxplot(x = cyl, y = mpg, fill = am, varwidth = TRUE),
+      ggplot2::ggplot(m, aes(cyl, mpg, fill = am)) + gb(varwidth = TRUE)
+    )
+  )
+  for (nm in names(cases)) {
+    expect_equal(
+      d2_x(d2_rects(cases[[nm]][[1]])),
+      d2_x(d2_gg_rects(cases[[nm]][[2]])),
+      tolerance = 1e-3,
+      info = nm
+    )
+  }
+  # the widest box of the whole layer, over every facet panel, sets the scale
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(m, aes(cyl, mpg)) +
+      gb(varwidth = TRUE) +
+      ggplot2::facet_wrap(~am)
+  )
+  g <- g[g$PANEL == 1, ]
+  expect_equal(
+    d2_x(d2_rects(
+      vplot(m) |>
+        mark_boxplot(x = cyl, y = mpg, varwidth = TRUE) |>
+        facet_wrap(~am)
+    )),
+    d2_x(data.frame(xmin = round(g$xmin, 4), xmax = round(g$xmax, 4))),
+    tolerance = 1e-3
+  )
+})
+
+# Each drawn violin's centre and width along x, in data units, from the
+# outlines in the SVG (the violins are the only paths with many vertices).
+violin_spans <- function(p) {
+  sc <- vellum::as_vellum_scene(p)
+  m <- vellum::scene_model(sc)
+  pn <- m$panels[m$panels$name == "panel-1-1", ]
+  svg <- vellum::scene_svg(sc)
+  d <- regmatches(svg, gregexpr("<path d=\"[^\"]+\"", svg))[[1]]
+  xs <- lapply(d, function(s) {
+    n <- as.numeric(regmatches(s, gregexpr("-?[0-9.]+", s))[[1]])
+    n[seq(1, length(n), 2)]
+  })
+  xs <- xs[lengths(xs) > 20]
+  fx <- function(v) {
+    pn$xscale_lo +
+      (v - pn$px0) / (pn$px1 - pn$px0) * (pn$xscale_hi - pn$xscale_lo)
+  }
+  out <- t(vapply(
+    xs,
+    function(x) {
+      r <- fx(range(x))
+      c(centre = mean(r), width = diff(r))
+    },
+    numeric(2)
+  ))
+  out[order(out[, 1]), , drop = FALSE]
+}
+
+test_that("an identity violin is not dodged: grouped violins overlap at full width", {
+  m <- transform(mtcars, cyl = factor(cyl), am = factor(am))
+  full <- 2 * .VIOLIN_HALFWIDTH
+  id <- violin_spans(
+    vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am, position = "identity")
+  )
+  expect_equal(unname(id[, "centre"]), rep(1:3, each = 2), tolerance = 1e-3)
+  expect_equal(unname(id[, "width"]), rep(full, 6), tolerance = 1e-2)
+  # the default dodge splits the band between the two groups, without a gap
+  dg <- violin_spans(vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am))
+  expect_equal(unname(dg[, "width"]), rep(full / 2, 6), tolerance = 1e-2)
+  # dodge2 pads between neighbours
+  d2 <- violin_spans(
+    vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am, position = "dodge2")
+  )
+  expect_equal(unname(d2[, "width"]), rep(full / 2 * 0.9, 6), tolerance = 1e-2)
+})
