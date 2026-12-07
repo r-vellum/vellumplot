@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.25.1.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.26.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,9 +63,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellumplot-development-version">vellumplot (development version)<a class="anchor" aria-label="anchor" href="#vellumplot-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.26.0" id="vellumplot-0260">vellumplot 0.26.0<a class="anchor" aria-label="anchor" href="#vellumplot-0260"></a></h2>
 <div class="section level3">
-<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<h3 id="breaking-changes-0-26-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-26-0"></a></h3>
 <ul><li><p>A scale’s default <code>oob</code> censors, as in ggplot2. On a position scale, rows outside <code>limits</code> are removed with a warning before the stat, and lines and areas break there. Use <code>oob = "keep"</code> for the old behaviour, or <code><a href="../reference/coord_cartesian.html">coord_cartesian()</a></code>, which no longer censors, to zoom. A continuous colour or fill outside <code>limits</code> takes <code>na.value</code>, a size, or a segment’s linewidth, outside them draws nothing (the row is removed with the warning), and an alpha outside them draws the mark opaque. A line or step keeps a censored linewidth inside a series and drops it at the ends (see below). Binned scales still squish.</p></li>
 <li><p>After the stat, only layers that draw one element per row (bars, points, text, tiles) are censored again; lines, areas, densities, smooth bands and contours are clipped. A <code><a href="../reference/mark_point.html">mark_rule()</a></code> outside the limits is removed with the warning, as ggplot2 removes a <code>geom_hline()</code>; <code><a href="../reference/mark_abline.html">mark_abline()</a></code> is not censored, and <code><a href="../reference/spec_to_vegalite.html">spec_to_vegalite()</a></code> does not export the censoring.</p></li>
 <li><p>Fill legend entries are keyed by their aesthetic: a fill legend’s swatch keys (<code>legend:color:&lt;v&gt;</code>, as reported to Shiny inputs) become <code>legend:fill:&lt;v&gt;</code>, bivariate and binned fill included, so a screen reader names the series “fill”. A fill legend merged with a colour legend keeps <code>legend:color:&lt;v&gt;</code>. Collected legends of one variable on colour in one cell and on fill in another no longer highlight each other’s marks.</p></li>
@@ -116,7 +116,7 @@
 <li><p><code><a href="../reference/position.html">position_dodge2()</a></code> takes ggplot2’s arguments in ggplot2’s order (<code>width</code>, <code>preserve</code>, <code>padding</code>, <code>reverse</code>): <code>position_dodge2(0.2)</code> now sets the width, not the padding.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
+<h3 id="new-features-0-26-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-26-0"></a></h3>
 <ul><li><p><code><a href="../reference/position.html">position_dodge2()</a></code> gains <code>preserve</code> and <code>reverse</code>, and <code><a href="../reference/position.html">position_stack()</a></code> and <code><a href="../reference/position.html">position_fill()</a></code> gain <code>reverse</code>, as in ggplot2.</p></li>
 <li><p><code><a href="../reference/mark_boxplot.html">mark_boxplot()</a></code> gains <code>varwidth</code>, sizing boxes by the square root of n.</p></li>
 <li><p><code><a href="../reference/facet_wrap.html">facet_grid()</a></code> gains <code>space</code>, sizing panels by their scale ranges.</p></li>
@@ -135,7 +135,7 @@
 <li><p><code><a href="../reference/scale_linewidth.html">scale_linewidth()</a></code> gains <code>oob</code>.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="minor-improvements-and-fixes-development-version">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-development-version"></a></h3>
+<h3 id="minor-improvements-and-fixes-0-26-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-26-0"></a></h3>
 <ul><li><p><code><a href="../reference/position.html">position_dodge2()</a></code> dodges elements whose extents overlap, as ggplot2 does, not only those at the same x.</p></li>
 <li><p>A violin with <code>position = "identity"</code> is no longer dodged and padded: grouped violins overlap at full width, as in ggplot2.</p></li>
 <li><p>A category whose every row is missing a value keeps its slot on a discrete axis, as in ggplot2.</p></li>
@@ -244,7 +244,7 @@
 <li><p>Rows outside a discrete position scale’s <code>limits</code> are removed with the “Removed n rows” warning before the stat and before other scales train, and <code><a href="../reference/spec_diagnose.html">spec_diagnose()</a></code> counts them under <code>limits</code>.</p></li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<h3 id="documentation-0-26-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-26-0"></a></h3>
 <ul><li><p><code><a href="../reference/facet_wrap.html">?facet_wrap</a></code> and <code><a href="../reference/guide_axis.html">?guide_axis</a></code> explain that long strip and tick labels wrap to the width the plot is compiled at.</p></li>
 <li><p><code><a href="../reference/vtable.html">?vtable</a></code> no longer says a table can go into a composition.</p></li>
 <li><p>The default <code>"grey40"</code> edge colour of <code><a href="../reference/mark_graph.html">mark_edges()</a></code> and <code><a href="../reference/mark_graph.html">mark_edge_bundle()</a></code> is documented.</p></li>
