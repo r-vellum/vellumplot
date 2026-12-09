@@ -1586,7 +1586,7 @@ test_that("hidden breaks survive the JSON round trip and reach Vega-Lite", {
     scale_y_continuous() |>
     scale_color_continuous(breaks = NULL)
   json <- spec_to_json(p)
-  if (requireNamespace("jsonvalidate", quietly = TRUE)) {
+  if (rlang::is_installed("jsonvalidate")) {
     validator <- getExportedValue("jsonvalidate", "json_validator")
     v <- validator(spec_schema(as = "path"), engine = "ajv")
     expect_true(v(json))
