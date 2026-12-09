@@ -1550,6 +1550,56 @@ test_that("a missing rule intercept is removed with the warning, as ggplot2", {
   )
 })
 
+test_that("an abline missing its slope or intercept is removed with the warning, as ggplot2", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "a", "b", "b"))
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  na_intercept <- base |> mark_abline(intercept = c(NA, 3))
+  expect_identical(
+    oc_warnings(na_intercept),
+    "Removed 1 row containing missing values or values outside the scale range (layer 2, `mark_abline()`)."
+  )
+  expect_identical(spec_diagnose(na_intercept)$report$missing, c(0L, 1L))
+  # only the line with both a slope and an intercept is drawn
+  expect_identical(
+    oc_svg(na_intercept),
+    oc_svg(base |> mark_abline(intercept = 3))
+  )
+  # a row missing both counts once; a missing slope counts too
+  expect_identical(
+    oc_removed(
+      base |> mark_abline(slope = c(NA, 1, NA), intercept = c(NA, 0, 1))
+    ),
+    2L
+  )
+  # a constant abline repeated in every facet panel counts in each
+  expect_identical(oc_removed(na_intercept |> facet_wrap(~g)), 2L)
+  expect_length(oc_warnings(base |> mark_abline(intercept = c(1, 3))), 0L)
+  skip_if_not_installed("ggplot2")
+  gg_removed <- function(g) {
+    w <- character()
+    withCallingHandlers(
+      ggplot2::ggplotGrob(g),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
+    sum(as.integer(m))
+  }
+  gg <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + ggplot2::geom_point()
+  expect_identical(
+    oc_removed(na_intercept),
+    gg_removed(gg + ggplot2::geom_abline(intercept = c(NA, 3)))
+  )
+  expect_identical(
+    oc_removed(na_intercept |> facet_wrap(~g)),
+    gg_removed(
+      gg + ggplot2::geom_abline(intercept = c(NA, 3)) + ggplot2::facet_wrap(~g)
+    )
+  )
+})
+
 test_that("rows missing a position are worded as in ggplot2", {
   d <- data.frame(x = c(1, 2, NA), y = 1:3)
   expect_identical(
