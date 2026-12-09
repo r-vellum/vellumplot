@@ -70,7 +70,7 @@
 <code>tests/testthat/test-&lt;file&gt;.R</code> tests <code>R/&lt;file&gt;.R</code>. A file that would pass about 1,500 lines splits as <code>test-&lt;file&gt;-&lt;topic&gt;.R</code>. End-to-end suites that cross many files keep their own names (<code>test-layout-matrix.R</code>).</li>
 <li>Name each test after the behaviour it checks. Test names, comments and file names carry no tracker ids, sprint or review rounds, or “fix”/“regression” wording; a GitHub issue link (<code>#123</code>) may stay where it explains why.</li>
 <li>Shared setup and helpers live in <code>tests/testthat/helper-*.R</code>; do not copy a helper into a test file.</li>
-<li>A snapshot moves and renames with its test (<code>_snaps/&lt;file&gt;.md</code>, one entry per test name). Run the layout matrix only through <code>devtools::test()</code>, never <code>test_file()</code> alone (see <code>tools/README.md</code>).</li>
+<li>A snapshot moves and renames with its test (<code>_snaps/&lt;file&gt;.md</code>, one entry per test name). A skip at the top of a test file that snapshots makes testthat delete its snapshot file when the file runs skipped; skip inside each test instead (see <code>test-layout-matrix.R</code> and <code>tools/README.md</code>).</li>
 </ul></div>
 <div class="section level2">
 <h2 id="source-comments">Source comments<a class="anchor" aria-label="anchor" href="#source-comments"></a></h2>

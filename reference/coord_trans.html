@@ -112,7 +112,8 @@ on, say, a log display without relabelling the axis in powers of ten.</p>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The transform is separable per axis. Each of <code>x</code>/<code>y</code> is a transform name
-(<code>"identity"</code>, <code>"log10"</code>, <code>"sqrt"</code>) or a <code>scales::transform_*()</code> object. It is
+(<code>"identity"</code>, <code>"log10"</code>, <code>"sqrt"</code>, or another name scales knows, such as
+<code>"log2"</code>) or a <code>scales::transform_*()</code> object. It is
 intended for continuous position axes; <code>"reverse"</code> is better expressed as
 <code>scale_*(trans = "reverse")</code>.</p>
     </div>

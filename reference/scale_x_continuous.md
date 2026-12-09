@@ -100,7 +100,8 @@ scale_y_discrete(
   Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
   `"symlog"` (symmetric log — linear through zero, logarithmic in the
   tails, so signed data and zero/negatives read on one axis),
-  `"reverse"`, or a
+  `"reverse"`, any other transform name scales knows (`"exp"`,
+  `"reciprocal"`, `"log2"`, `"pseudo_log"`, ...), or a
   [`scales::transform_log10()`](https://scales.r-lib.org/reference/transform_log.html)-style
   transform object.
 

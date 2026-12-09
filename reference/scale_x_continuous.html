@@ -186,8 +186,10 @@ trains from the data.</p></dd>
 <dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>
 <dd><p>Transformation: <code>"identity"</code> (default), <code>"log10"</code>, <code>"sqrt"</code>,
 <code>"symlog"</code> (symmetric log — linear through zero, logarithmic in the tails,
-so signed data and zero/negatives read on one axis), <code>"reverse"</code>, or a
-<code><a href="https://scales.r-lib.org/reference/transform_log.html" class="external-link">scales::transform_log10()</a></code>-style transform object.</p></dd>
+so signed data and zero/negatives read on one axis), <code>"reverse"</code>, any
+other transform name scales knows (<code>"exp"</code>, <code>"reciprocal"</code>, <code>"log2"</code>,
+<code>"pseudo_log"</code>, ...), or a <code><a href="https://scales.r-lib.org/reference/transform_log.html" class="external-link">scales::transform_log10()</a></code>-style transform
+object.</p></dd>
 
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>

@@ -35,9 +35,10 @@ The modified
 ## Details
 
 The transform is separable per axis. Each of `x`/`y` is a transform name
-(`"identity"`, `"log10"`, `"sqrt"`) or a `scales::transform_*()` object.
-It is intended for continuous position axes; `"reverse"` is better
-expressed as `scale_*(trans = "reverse")`.
+(`"identity"`, `"log10"`, `"sqrt"`, or another name scales knows, such
+as `"log2"`) or a `scales::transform_*()` object. It is intended for
+continuous position axes; `"reverse"` is better expressed as
+`scale_*(trans = "reverse")`.
 
 ## Examples
 

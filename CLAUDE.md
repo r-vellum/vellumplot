@@ -13,8 +13,10 @@
 - Shared setup and helpers live in `tests/testthat/helper-*.R`; do not
   copy a helper into a test file.
 - A snapshot moves and renames with its test (`_snaps/<file>.md`, one
-  entry per test name). Run the layout matrix only through
-  `devtools::test()`, never `test_file()` alone (see `tools/README.md`).
+  entry per test name). A skip at the top of a test file that snapshots
+  makes testthat delete its snapshot file when the file runs skipped;
+  skip inside each test instead (see `test-layout-matrix.R` and
+  `tools/README.md`).
 
 ## Source comments
 
