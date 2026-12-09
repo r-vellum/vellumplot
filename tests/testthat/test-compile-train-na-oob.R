@@ -1376,6 +1376,180 @@ test_that("edge-width and edge-alpha scales censor values outside their limits, 
   expect_identical(oc_count(oc_svg(alpha), "stroke-opacity"), 4L)
 })
 
+test_that("a colour scale with na.value = NA removes the points and line ends it hides, as ggplot2", {
+  d <- data.frame(x = 1:6, y = 1:6, v = c(1, 2, 10, 4, 3, NA))
+  hidden <- function(mk, sc) {
+    vplot(d) |>
+      mk(x = x, y = y, color = v) |>
+      sc(limits = c(0, 5), na.value = NA)
+  }
+  # a point is removed for its censored and its missing colour
+  pt <- hidden(mark_point, scale_color_gradient)
+  expect_identical(
+    oc_warnings(pt),
+    "Removed 2 rows containing missing values or values outside the scale range (layer 1, `mark_point()`)."
+  )
+  expect_identical(oc_count(oc_svg(pt), "<circle"), 4L)
+  rep <- spec_diagnose(pt)$report
+  expect_identical(c(rep$missing, rep$limits), c(1L, 1L))
+  expect_identical(oc_removed(hidden(mark_point, scale_color_continuous)), 2L)
+  # a line or step only at its ends: the interior censored row stays
+  expect_identical(oc_removed(hidden(mark_line, scale_color_gradient)), 1L)
+  expect_identical(oc_removed(hidden(mark_step, scale_color_gradient)), 1L)
+  # the default na.value draws the rows grey, without a warning
+  expect_length(
+    oc_warnings(
+      vplot(d) |>
+        mark_point(x = x, y = y, color = v) |>
+        scale_color_gradient(limits = c(0, 5))
+    ),
+    0L
+  )
+  # a segment and a bar need no colour, as in ggplot2
+  expect_length(
+    oc_warnings(
+      vplot(d) |>
+        mark_segment(x = x, y = y, xend = x + 1, yend = y, color = v) |>
+        scale_color_gradient(limits = c(0, 5), na.value = NA)
+    ),
+    0L
+  )
+  expect_length(
+    oc_warnings(
+      vplot(d) |>
+        mark_bar(x = x, y = y, fill = v) |>
+        scale_fill_gradient(limits = c(0, 5), na.value = NA)
+    ),
+    0L
+  )
+  skip_if_not_installed("ggplot2")
+  gg_removed <- function(geom) {
+    w <- character()
+    withCallingHandlers(
+      ggplot2::ggplotGrob(
+        ggplot2::ggplot(d, ggplot2::aes(x, y, colour = v)) +
+          geom +
+          ggplot2::scale_colour_gradient(limits = c(0, 5), na.value = NA)
+      ),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
+    sum(as.integer(m))
+  }
+  expect_identical(oc_removed(pt), gg_removed(ggplot2::geom_point()))
+  expect_identical(
+    oc_removed(hidden(mark_line, scale_color_gradient)),
+    gg_removed(ggplot2::geom_line())
+  )
+  expect_identical(
+    oc_removed(hidden(mark_step, scale_color_gradient)),
+    gg_removed(ggplot2::geom_step())
+  )
+})
+
+test_that("a line or step drops a removed end row before it is drawn, as ggplot2", {
+  # every drawn path or segment, on fixed axes and without the legend (whose
+  # NA key comes and goes with the removed row) so the plots compare
+  geometry <- function(p) {
+    svg <- oc_svg(
+      p |> xlim(0, 5) |> ylim(0, 5) |> theme(legend.position = "none")
+    )
+    regmatches(svg, gregexpr(" d=\"[^\"]*\"", svg))[[1]]
+  }
+  colour_step <- function(d, direction = "hv") {
+    vplot(d) |>
+      mark_step(x = x, y = y, color = v, direction = direction) |>
+      scale_color_gradient(limits = c(0, 5), na.value = NA)
+  }
+  width_step <- function(d, direction = "hv") {
+    vplot(d) |>
+      mark_step(x = x, y = y, linewidth = v, direction = direction) |>
+      scale_linewidth(limits = c(0, 5))
+  }
+  last_na <- data.frame(x = 1:4, y = 1:4, v = c(1, 2, 3, NA))
+  first_na <- data.frame(x = 1:4, y = 1:4, v = c(NA, 2, 3, 4))
+  for (dir in c("hv", "vh")) {
+    for (step in list(colour_step, width_step)) {
+      # the step ends at (3, 3): no tread or riser reaches the removed row
+      expect_identical(
+        geometry(step(last_na, dir)),
+        geometry(step(last_na[1:3, ], dir)),
+        info = dir
+      )
+      expect_identical(
+        geometry(step(first_na, dir)),
+        geometry(step(first_na[2:4, ], dir)),
+        info = dir
+      )
+    }
+  }
+  # a line whose first row is removed still draws the rest
+  colour_line <- function(d) {
+    vplot(d) |>
+      mark_line(x = x, y = y, color = v) |>
+      scale_color_gradient(limits = c(0, 5), na.value = NA)
+  }
+  expect_identical(
+    geometry(colour_line(first_na)),
+    geometry(colour_line(first_na[2:4, ]))
+  )
+  expect_identical(oc_removed(colour_step(last_na)), 1L)
+  expect_identical(oc_removed(width_step(first_na, "vh")), 1L)
+})
+
+test_that("a dot plot's dots draw whatever their colour, without a warning", {
+  d <- data.frame(x = c(1, 1, 2, 3, 3, 3), g = c(1, 1, 2, 9, 9, 9))
+  p <- vplot(d) |>
+    mark_dotplot(x = x, color = g) |>
+    scale_color_gradient(limits = c(0, 5), na.value = NA)
+  expect_length(oc_warnings(p), 0L)
+  expect_identical(spec_diagnose(p)$report$dropped, 0L)
+})
+
+test_that("a missing rule intercept is removed with the warning, as ggplot2", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "a", "b", "b"))
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  removed <- "Removed 1 row containing missing values or values outside the scale range (layer 2, `mark_rule()`)."
+  constant <- base |> mark_rule(y = c(NA, 3))
+  expect_identical(oc_warnings(constant), removed)
+  expect_identical(oc_warnings(base |> mark_rule(x = c(NA, 3))), removed)
+  expect_identical(spec_diagnose(constant)$report$missing, c(0L, 1L))
+  # a mapped intercept counts its rows
+  r <- data.frame(v = c(NA, 2, NA))
+  mapped <- base |> mark_rule(yintercept = v, data = r)
+  expect_identical(oc_removed(mapped), 2L)
+  expect_identical(spec_diagnose(mapped)$report$missing, c(0L, 2L))
+  # a constant rule repeated in every facet panel counts in each
+  expect_identical(oc_removed(constant |> facet_wrap(~g)), 2L)
+  skip_if_not_installed("ggplot2")
+  gg_removed <- function(g) {
+    w <- character()
+    withCallingHandlers(
+      ggplot2::ggplotGrob(g),
+      warning = function(cnd) {
+        w <<- c(w, conditionMessage(cnd))
+        invokeRestart("muffleWarning")
+      }
+    )
+    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
+    sum(as.integer(m))
+  }
+  gg <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + ggplot2::geom_point()
+  expect_identical(
+    oc_removed(constant),
+    gg_removed(gg + ggplot2::geom_hline(yintercept = c(NA, 3)))
+  )
+  expect_identical(
+    oc_removed(constant |> facet_wrap(~g)),
+    gg_removed(
+      gg + ggplot2::geom_hline(yintercept = c(NA, 3)) + ggplot2::facet_wrap(~g)
+    )
+  )
+})
+
 test_that("rows missing a position are worded as in ggplot2", {
   d <- data.frame(x = c(1, 2, NA), y = 1:3)
   expect_identical(

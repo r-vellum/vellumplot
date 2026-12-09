@@ -146,6 +146,19 @@ NULL
   }
 }
 
+# Per row of layer `L` (`n` rows), is its mapped colour missing through the
+# colour scale `sc`: an `NA` the scale's `na.value = NA` gives a missing or
+# censored value? NULL when `L` maps no colour. The marks ggplot2 needs a
+# colour for (a point; a line or step at a series end) draw no such row, and
+# `.panel_size_drops()` counts it in the "Removed n rows" warning.
+.colour_missing <- function(L, sc, n = L$n) {
+  v <- L$values$color
+  if (is.null(sc) || is.null(v) || !length(v) %in% c(1L, n)) {
+    return(NULL)
+  }
+  is.na(rep_len(sc$map(v), n))
+}
+
 # Resolve a per-row *fill* colour, preferring the `fill` channel over `color`
 # (the mirror of `.aes_colour`, which prefers `color`). For a polygon the fill
 # and stroke are distinct channels: a constant `color` sets the border and must

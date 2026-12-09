@@ -321,22 +321,30 @@ spec_fields <- function(data, n_examples = 3L) {
   list(oob = oob)
 }
 
-# Can a layer drop rows for a missing or censored size or linewidth: a point
-# or text mark with a mapped size, or a constant missing one, or a line, step
-# or segment with a mapped linewidth (`.panel_size_drops()`)?
+# Can a layer drop rows for a missing or censored size, linewidth or colour:
+# a point or text mark with a mapped size, or a constant missing one, a line,
+# step or segment with a mapped linewidth, or a point, line or step with a
+# mapped colour (`.panel_size_drops()`)?
 .can_drop_size <- function(layer) {
+  enc <- names(layer@encoding)
   (layer@mark %in%
     .SIZE_DROP_MARKS &&
-    ("size" %in% names(layer@encoding) || anyNA(layer@params$size))) ||
-    (layer@mark %in% .LINEWIDTH_MARKS && "linewidth" %in% names(layer@encoding))
+    ("size" %in% enc || anyNA(layer@params$size))) ||
+    (layer@mark %in% .LINEWIDTH_MARKS && "linewidth" %in% enc) ||
+    (layer@mark %in% c("point", "line", "step") && "color" %in% enc)
 }
 
 # Can `layer` lose rows only the built panels know of: for its size
 # (`.can_drop_size()`), an element whose position a scale with limits
-# censors after the stat (`.censored_elements()`), or a rule outside them
-# (`.drop_censored_rules()`)?
+# censors after the stat (`.censored_elements()`), or a rule intercept
+# outside them or missing (`.drop_censored_rules()`)?
 .can_drop_late <- function(plot, layer) {
   .can_drop_size(layer) ||
+    (identical(layer@mark, "rule") &&
+      any(
+        c("xintercept", "yintercept") %in%
+          c(names(layer@encoding), names(layer@params))
+      )) ||
     (layer@mark %in%
       c(.ELEMENT_MARKS, "rule") &&
       any(vapply(

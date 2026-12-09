@@ -1389,7 +1389,10 @@ ylim <- function(plot, ...) {
 #'   ggplot2.
 #' @param na.value For the continuous and gradient scales, the colour of
 #'   missing (and censored) values; for `scale_*_manual()`, also of levels
-#'   outside `limits`. `NULL` keeps the default grey.
+#'   outside `limits`. `NULL` keeps the default grey. `NA` draws nothing for
+#'   those rows: a point, or a row at either end of a line or step, is then
+#'   removed with a "Removed n rows" warning, as in ggplot2; a filled mark or a
+#'   segment simply draws nothing there.
 #' @param drop For the discrete scales, drop factor levels that no row uses
 #'   (default `TRUE`, as in ggplot2): they get no legend key and no palette
 #'   entry, so the colours go to the levels that remain. `FALSE` keeps every

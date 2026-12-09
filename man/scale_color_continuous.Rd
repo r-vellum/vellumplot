@@ -253,7 +253,10 @@ ggplot2.}
 
 \item{na.value}{For the continuous and gradient scales, the colour of
 missing (and censored) values; for \verb{scale_*_manual()}, also of levels
-outside \code{limits}. \code{NULL} keeps the default grey.}
+outside \code{limits}. \code{NULL} keeps the default grey. \code{NA} draws nothing for
+those rows: a point, or a row at either end of a line or step, is then
+removed with a "Removed n rows" warning, as in ggplot2; a filled mark or a
+segment simply draws nothing there.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette
