@@ -1,5 +1,7 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
+# vellumplot (development version)
+
 # vellumplot 0.27.0
 
 ## Breaking changes
