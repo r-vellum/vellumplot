@@ -340,9 +340,9 @@ waiver <- function() structure(list(), class = "waiver")
 #' @param breaks,labels Explicit break positions (data units) and their labels.
 #'   `breaks = NULL` (or `waiver()`) computes the breaks. `labels = waiver()`
 #'   (the default) computes the labels and `labels = NULL` hides them, keeping
-#'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one per break)
-#'   or a labelling function such as [scales::label_percent()], which is given
-#'   the break values and returns one label each. On a discrete scale `breaks`
+#'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
+#'   per break) or a labelling function such as [scales::label_percent()],
+#'   which is given the break values and returns one label each. On a discrete scale `breaks`
 #'   is the levels that get a tick, and `labels` a character vector (one per
 #'   break, or named by level) or a function of the levels. Labels given as
 #'   plotmath (an [expression()], or a function returning one, such as
@@ -1377,9 +1377,10 @@ ylim <- function(plot, ...) {
 #' @param midpoint For `scale_*_gradient2()`, the data value placed at `mid`
 #'   (default `0`); values above and below diverge to `high` and `low`.
 #' @param breaks,labels Explicit legend breaks / labels. `breaks = NULL`
-#'   (or `waiver()`) computes the breaks; `labels = waiver()` (the default) computes the
-#'   labels and `labels = NULL` hides them (the keys stay). `labels` may be a
-#'   vector (one per break) or a labelling function of the breaks.
+#'   (or `waiver()`) computes the breaks; `labels = waiver()` (the default)
+#'   computes the labels and `labels = NULL` hides them (the keys stay).
+#'   `labels` may be a vector (one per break) or a labelling function of the
+#'   breaks.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob For the continuous scales (`scale_*_continuous()`,
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
