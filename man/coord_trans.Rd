@@ -26,7 +26,8 @@ on, say, a log display without relabelling the axis in powers of ten.
 }
 \details{
 The transform is separable per axis. Each of \code{x}/\code{y} is a transform name
-(\code{"identity"}, \code{"log10"}, \code{"sqrt"}) or a \verb{scales::transform_*()} object. It is
+(\code{"identity"}, \code{"log10"}, \code{"sqrt"}, or another name scales knows, such as
+\code{"log2"}) or a \verb{scales::transform_*()} object. It is
 intended for continuous position axes; \code{"reverse"} is better expressed as
 \code{scale_*(trans = "reverse")}.
 }

@@ -101,6 +101,60 @@ test_that("an unknown transform errors", {
   expect_error(train_scales(p), "transform")
 })
 
+test_that("a scales transform name works as its transform object", {
+  d <- data.frame(x = c(0.5, 1, 2, 3), y = 1:4)
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  for (nm in c("exp", "reciprocal", "log", "log2", "log1p", "pseudo_log")) {
+    by_name <- train_scales(p |> scale_x_continuous(trans = nm))$x
+    by_obj <- train_scales(
+      p |> scale_x_continuous(trans = scales::as.transform(nm))
+    )$x
+    expect_equal(by_name$map(d$x), by_obj$map(d$x), info = nm)
+    expect_equal(by_name$domain, by_obj$domain, info = nm)
+    expect_equal(by_name$breaks, by_obj$breaks, info = nm)
+    expect_identical(by_name$labels, by_obj$labels, info = nm)
+    expect_identical(by_name$transform, by_obj$transform, info = nm)
+  }
+  # the y axis and the plotted scene too
+  s <- vellum::scene_model(
+    vellum::as_vellum_scene(p |> scale_y_continuous(trans = "reciprocal"))
+  )$panels
+  i <- match("panel-1-1", s$name)
+  expect_equal(s$meta[[i]]$scales$y$transform, "reciprocal")
+})
+
+test_that("a decreasing transform runs its axis as ggplot2 does", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = c(0.5, 3), y = 1:2)
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  x <- train_scales(p |> scale_x_continuous(trans = "reciprocal"))$x
+  g <- ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_continuous(trans = "reciprocal")
+  )
+  expect_equal(x$domain, g$layout$panel_params[[1]]$x.range)
+  # so x = 0.5 (1/x = 2) is drawn right of x = 3
+  expect_gt(x$map(0.5), x$map(3))
+  # the transform object too
+  xo <- train_scales(
+    p |> scale_x_continuous(trans = scales::transform_reciprocal())
+  )$x
+  expect_equal(xo$domain, x$domain)
+  # limits given high-to-low still reverse the axis, and "reverse" still
+  # reverses it
+  lim <- train_scales(
+    p |> scale_x_continuous(trans = "reciprocal", limits = c(3, 0.5))
+  )$x
+  expect_gt(lim$domain[1], lim$domain[2])
+  desc <- train_scales(p |> scale_x_continuous(limits = c(3, 0.5)))$x
+  expect_gt(desc$domain[1], desc$domain[2])
+  for (rv in list("reverse", scales::transform_reverse())) {
+    r <- train_scales(p |> scale_x_continuous(trans = rv))$x
+    expect_gt(r$domain[1], r$domain[2])
+  }
+})
+
 test_that("explicit position breaks/labels are honoured", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>

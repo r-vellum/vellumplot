@@ -266,13 +266,7 @@ CoordSpec <- S7::new_class(
     return(function(x) x)
   }
   if (is.character(t)) {
-    tr <- .TRANSFORMS[[t]]
-    if (is.null(tr)) {
-      cli::cli_abort(c(
-        "Unknown {.arg {arg}} transform {.val {t}}.",
-        i = "Use one of {.or {.val {names(.TRANSFORMS)}}} or a {.fn scales::transform_*} object."
-      ))
-    }
+    tr <- .TRANSFORMS[[t]] %||% .scales_trans(t, arg)
     return(tr$transform)
   }
   if (is.list(t) && is.function(t$transform)) {
@@ -494,7 +488,8 @@ coord_radial <- function(
 #' on, say, a log display without relabelling the axis in powers of ten.
 #'
 #' The transform is separable per axis. Each of `x`/`y` is a transform name
-#' (`"identity"`, `"log10"`, `"sqrt"`) or a `scales::transform_*()` object. It is
+#' (`"identity"`, `"log10"`, `"sqrt"`, or another name scales knows, such as
+#' `"log2"`) or a `scales::transform_*()` object. It is
 #' intended for continuous position axes; `"reverse"` is better expressed as
 #' `scale_*(trans = "reverse")`.
 #'
