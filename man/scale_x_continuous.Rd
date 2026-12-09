@@ -17,7 +17,7 @@ scale_x_continuous(
   plot,
   limits = NULL,
   trans = "identity",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   expand = NULL,
@@ -30,7 +30,7 @@ scale_y_continuous(
   plot,
   limits = NULL,
   trans = "identity",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   expand = NULL,
@@ -55,7 +55,7 @@ scale_x_discrete(
   plot,
   limits = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
   guide = NULL
@@ -65,7 +65,7 @@ scale_y_discrete(
   plot,
   limits = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
   guide = NULL
@@ -88,7 +88,8 @@ other transform name scales knows (\code{"exp"}, \code{"reciprocal"}, \code{"log
 object.}
 
 \item{breaks, labels}{Explicit break positions (data units) and their labels.
-\code{breaks = NULL} (or \code{waiver()}) computes the breaks. \code{labels = waiver()}
+\code{breaks = waiver()} (the default) computes the breaks and \code{breaks = NULL}
+hides them: no ticks, labels or grid lines. \code{labels = waiver()}
 (the default) computes the labels and \code{labels = NULL} hides them, keeping
 the ticks, as in ggplot2. Otherwise \code{labels} is a character vector (one
 per break) or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}},

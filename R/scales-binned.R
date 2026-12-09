@@ -481,7 +481,7 @@ NULL
 #' @param breaks Explicit class boundaries, overriding `style`/`n`. Under
 #'   `"extended"` the data range is added as the outer boundaries (as ggplot2
 #'   adds its limits); under the other styles they are every boundary (length =
-#'   number of classes + 1).
+#'   number of classes + 1). `breaks = NULL` drops the legend.
 #' @param show.limits Under `"extended"`, also label the outer class
 #'   boundaries: the limits, the data range around explicit `breaks`, or the
 #'   rounded bin edges around computed ones. `FALSE` (default) labels only
@@ -518,7 +518,7 @@ scale_fill_binned <- function(
   plot,
   style = "extended",
   n = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
@@ -548,7 +548,7 @@ scale_color_binned <- function(
   plot,
   style = "extended",
   n = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
@@ -604,7 +604,7 @@ scale_color_binned <- function(
 #' @param limits For the ggplot2-named scales, a length-2 numeric
 #'   `c(min, max)`: the outer class boundaries.
 #' @param n.breaks For the ggplot2-named scales, the approximate number of
-#'   class boundaries when `breaks` is `NULL` (default 5).
+#'   class boundaries when `breaks` is not given (default 5).
 #' @param na.value For the ggplot2-named scales, the colour of missing values.
 #' @param oob For the ggplot2-named scales, what to do with values outside the
 #'   outer boundaries: `"squish"` (the default, as in ggplot2) colours them as
@@ -619,7 +619,7 @@ scale_color_steps <- function(
   low = "#132B43",
   high = "#56B1F7",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -653,7 +653,7 @@ scale_fill_steps <- function(
   low = "#132B43",
   high = "#56B1F7",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -685,7 +685,7 @@ scale_color_steps2 <- function(
   high = "#3A3A98",
   midpoint = 0,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -716,7 +716,7 @@ scale_color_stepsn <- function(
   colours,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -748,7 +748,7 @@ scale_color_fermenter <- function(
   type = "seq",
   direction = -1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -778,7 +778,7 @@ scale_color_viridis_b <- function(
   option = "viridis",
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -810,7 +810,7 @@ scale_fill_steps2 <- function(
   high = "#3A3A98",
   midpoint = 0,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -841,7 +841,7 @@ scale_fill_stepsn <- function(
   colours,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -873,7 +873,7 @@ scale_fill_fermenter <- function(
   type = "seq",
   direction = -1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -903,7 +903,7 @@ scale_fill_viridis_b <- function(
   option = "viridis",
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -969,7 +969,7 @@ scale_colour_viridis_b <- scale_color_viridis_b
       aesthetic = aesthetic,
       type = "binned",
       palette = palette,
-      breaks = breaks,
+      breaks = .scale_breaks_arg(breaks),
       labels = .scale_labels_arg(labels),
       domain = limits,
       style = "extended",
@@ -1043,9 +1043,11 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #' @param style Binning style: `"pretty"` (default), `"equal"`, `"quantile"`, or a
 #'   `classInt` style.
 #' @param n Target number of bins.
-#' @param breaks Explicit bin boundaries (overrides `style`/`n`), or `NULL`.
-#'   As in ggplot2, they are framed by `range(data, breaks)`: every break is
-#'   kept, and the outer bins run to the data's extremes beyond them.
+#' @param breaks Explicit bin boundaries (overrides `style`/`n`), [waiver()]
+#'   (the default) to compute them, or `NULL` for no ticks, labels or grid
+#'   lines. As in ggplot2, explicit breaks are framed by `range(data, breaks)`:
+#'   every break is kept, and the outer bins run to the data's extremes beyond
+#'   them.
 #' @param labels Explicit boundary labels, [waiver()] (the default) to format
 #'   the boundaries, or `NULL` for no tick labels (the ticks stay).
 #' @param name Axis title, or `NULL` to derive from the encoding.
@@ -1068,7 +1070,7 @@ scale_x_binned <- function(
   plot,
   style = "pretty",
   n = 10,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL,
@@ -1096,7 +1098,7 @@ scale_y_binned <- function(
   plot,
   style = "pretty",
   n = 10,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL,
@@ -1138,7 +1140,7 @@ scale_y_binned <- function(
     ScaleSpec(
       aesthetic = aesthetic,
       type = "binned",
-      breaks = breaks,
+      breaks = .scale_breaks_arg(breaks),
       labels = .scale_labels_arg(labels),
       style = style,
       n = n,
@@ -1171,7 +1173,7 @@ scale_y_binned <- function(
       aesthetic = aesthetic,
       type = "binned",
       palette = palette,
-      breaks = breaks,
+      breaks = .scale_breaks_arg(breaks),
       labels = .scale_labels_arg(labels),
       style = style,
       n = n,

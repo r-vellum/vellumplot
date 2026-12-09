@@ -5,9 +5,9 @@
 \alias{dup_axis}
 \title{Secondary axes}
 \usage{
-sec_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
+sec_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
 
-dup_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
+dup_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
 }
 \arguments{
 \item{transform}{The primary-to-secondary mapping: a formula using \code{.}
@@ -17,8 +17,8 @@ identity, \code{~ .}.}
 
 \item{name}{Secondary axis title, or \code{NULL} for none.}
 
-\item{breaks}{Break positions in \strong{secondary} units, or \code{NULL} (or
-\code{waiver()}) to compute them.}
+\item{breaks}{Break positions in \strong{secondary} units, \code{\link[=waiver]{waiver()}} (the
+default) to compute them, or \code{NULL} for none.}
 
 \item{labels}{A character vector of labels (one per break) or a labelling
 function, \code{\link[=waiver]{waiver()}} for the default number format, or \code{NULL} for no

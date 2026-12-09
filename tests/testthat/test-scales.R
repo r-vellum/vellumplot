@@ -1506,10 +1506,96 @@ test_that("breaks = waiver() gives the default breaks on every scale", {
     build_panels(dt |> scale_x_date(breaks = waiver()))$scales$x$breaks,
     build_panels(dt)$scales$x$breaks
   )
-  sec <- function(b) {
+  sec <- function(...) {
     build_panels(
-      p |> scale_y_continuous(sec.axis = sec_axis(~ . * 2, breaks = b))
+      p |> scale_y_continuous(sec.axis = sec_axis(~ . * 2, ...))
     )$scales$y$sec$breaks
   }
-  expect_identical(sec(waiver()), sec(NULL))
+  expect_identical(sec(breaks = waiver()), sec())
+  expect_gt(length(sec()), 0L)
+})
+
+test_that("breaks = NULL hides the breaks on every scale, as in ggplot2", {
+  skip_if_not_installed("ggplot2")
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = factor(cyl), color = hp, shape = factor(am))
+  sc <- build_panels(
+    p |>
+      scale_x_continuous(breaks = NULL) |>
+      scale_y_discrete(breaks = NULL) |>
+      scale_color_continuous(breaks = NULL) |>
+      scale_shape(breaks = NULL)
+  )$scales
+  g <- ggplot2::ggplot_build(
+    ggplot2::ggplot(mtcars, ggplot2::aes(wt, factor(cyl))) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_continuous(breaks = NULL) +
+      ggplot2::scale_y_discrete(breaks = NULL)
+  )$layout$panel_params[[1]]
+  # position axes: no ticks or labels (and so no grid lines)
+  expect_length(sc$x$breaks, 0L)
+  expect_length(sc$x$labels, 0L)
+  expect_length(g$x$breaks, 0L)
+  expect_length(sc$y$breaks, 0L)
+  expect_true(all(is.na(g$y$breaks)))
+  # the axes keep their range and mapping
+  def <- build_panels(p)$scales
+  expect_equal(sc$x$domain, def$x$domain)
+  expect_equal(sc$x$map(3), def$x$map(3))
+  # legend scales: no legend, as ggplot2 drops it, but the marks keep the
+  # mapping
+  expect_true(sc$color$no_guide)
+  expect_true(sc$shape$no_guide)
+  expect_identical(sc$color$map(150), def$color$map(150))
+  s <- layout_scene(
+    p |> scale_color_continuous(breaks = NULL) |> scale_shape(breaks = NULL)
+  )
+  expect_false(any(c("hp", "factor(am)") %in% drawn_text(s)$label))
+  # date, binned and secondary axes too
+  dt <- vplot(data.frame(d = as.Date("2020-01-01") + 0:99, v = 1:100)) |>
+    mark_line(x = d, y = v)
+  expect_length(
+    build_panels(dt |> scale_x_date(breaks = NULL))$scales$x$breaks,
+    0L
+  )
+  q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_length(
+    build_panels(q |> scale_x_binned(breaks = NULL))$scales$x$breaks,
+    0L
+  )
+  sec <- build_panels(
+    q |> scale_y_continuous(sec.axis = sec_axis(~ . * 2, breaks = NULL))
+  )$scales$y
+  expect_length(sec$sec$breaks, 0L)
+  expect_gt(length(sec$breaks), 0L)
+  dup <- build_panels(
+    q |> scale_y_continuous(breaks = NULL, sec.axis = dup_axis())
+  )$scales$y
+  expect_length(dup$sec$breaks, 0L)
+  # omitting breaks, or waiver(), still computes them
+  expect_identical(
+    build_panels(q |> scale_x_continuous())$scales$x$breaks,
+    build_panels(q)$scales$x$breaks
+  )
+})
+
+test_that("hidden breaks survive the JSON round trip and reach Vega-Lite", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    scale_x_continuous(breaks = NULL) |>
+    scale_y_continuous() |>
+    scale_color_continuous(breaks = NULL)
+  back <- spec_from_json(spec_to_json(p), data = mtcars)
+  by_aes <- function(spec, a) {
+    Filter(function(s) identical(s@aesthetic, a), spec@scales)[[1]]@breaks
+  }
+  expect_false(by_aes(back, "x"))
+  expect_null(by_aes(back, "y"))
+  expect_false(by_aes(back, "color"))
+  expect_length(build_panels(back)$scales$x$breaks, 0L)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$axis$values, list())
+  expect_true("legend" %in% names(vl$encoding$color))
+  expect_null(vl$encoding$color$legend)
+  expect_null(vl$encoding$y$axis)
 })

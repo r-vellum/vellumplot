@@ -11,7 +11,7 @@
 scale_edge_color(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   midpoint = NULL
@@ -20,7 +20,7 @@ scale_edge_color(
 scale_edge_colour(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   midpoint = NULL
@@ -30,7 +30,7 @@ scale_edge_alpha(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL
 )
@@ -52,8 +52,9 @@ midpoint (a diverging scale); \code{NULL} for an ordinary ramp.}
 or \code{NULL} for the default.}
 
 \item{limits, breaks, labels}{Data limits, explicit legend breaks, and explicit
-labels. \code{limits} and \code{breaks} derive from the data when \code{NULL}; \code{labels}
-does when \code{\link[=waiver]{waiver()}} (the default), and \code{labels = NULL} hides them.}
+labels. \code{limits} derives from the data when \code{NULL}; \code{breaks} and \code{labels}
+do when \code{\link[=waiver]{waiver()}} (the default). \code{breaks = NULL} drops the legend and
+\code{labels = NULL} hides the labels.}
 
 \item{oob}{For \code{scale_edge_alpha()}, what to do with values outside
 \code{limits}: \code{"censor"} (the edge is drawn opaque), \code{"squish"} (the opacity

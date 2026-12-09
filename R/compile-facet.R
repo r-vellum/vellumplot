@@ -1541,7 +1541,7 @@ NULL
   out <- list()
   for (k in keys) {
     e <- .AES_REGISTRY[[k]]
-    sc <- .aes_trainer(e)(spec, resolved, titles = titles)
+    sc <- .train_aes_scale(e, spec, resolved, titles)
     if (is.null(sc)) {
       next
     }

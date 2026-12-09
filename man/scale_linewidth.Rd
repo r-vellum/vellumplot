@@ -9,7 +9,7 @@ scale_linewidth(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   labels = waiver(),
   oob = NULL
@@ -19,7 +19,7 @@ scale_linewidth_continuous(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   labels = waiver(),
   oob = NULL
@@ -33,7 +33,8 @@ default \code{c(0.5, 4)}.}
 
 \item{limits}{Data limits \code{c(min, max)}, or \code{NULL} to train from the data.}
 
-\item{breaks}{Explicit legend breaks, or \code{NULL}.}
+\item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
+them, or \code{NULL} for no legend.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

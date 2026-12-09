@@ -21,7 +21,7 @@ scale_color_hue(
   h.start = 0,
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -36,7 +36,7 @@ scale_colour_hue(
   h.start = 0,
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -51,7 +51,7 @@ scale_fill_hue(
   h.start = 0,
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -63,7 +63,7 @@ scale_color_grey(
   start = 0.2,
   end = 0.8,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "red",
@@ -75,7 +75,7 @@ scale_colour_grey(
   start = 0.2,
   end = 0.8,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "red",
@@ -87,7 +87,7 @@ scale_fill_grey(
   start = 0.2,
   end = 0.8,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "red",
@@ -98,7 +98,7 @@ scale_color_ordinal(
   plot,
   option = "viridis",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -109,7 +109,7 @@ scale_colour_ordinal(
   plot,
   option = "viridis",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -120,7 +120,7 @@ scale_fill_ordinal(
   plot,
   option = "viridis",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -141,8 +141,8 @@ scale_fill_ordinal(
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
 \item{breaks, labels}{The levels the legend shows and their labels (one per
-shown level, a vector named by level, or a function). \code{breaks = NULL}
-shows every level; \code{labels = waiver()} (the default) labels each key with
+shown level, a vector named by level, or a function). \code{breaks = waiver()}
+(the default) shows every level and \code{breaks = NULL} drops the legend; \code{labels = waiver()} (the default) labels each key with
 its level and \code{labels = NULL} leaves the keys unlabelled.}
 
 \item{limits}{The levels the scale covers, or \code{NULL} for those in the data.}
