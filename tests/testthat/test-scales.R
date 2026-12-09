@@ -101,6 +101,28 @@ test_that("an unknown transform errors", {
   expect_error(train_scales(p), "transform")
 })
 
+test_that("a scales transform name works as its transform object", {
+  d <- data.frame(x = c(0.5, 1, 2, 3), y = 1:4)
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  for (nm in c("exp", "reciprocal", "log", "log2", "log1p", "pseudo_log")) {
+    by_name <- train_scales(p |> scale_x_continuous(trans = nm))$x
+    by_obj <- train_scales(
+      p |> scale_x_continuous(trans = scales::as.transform(nm))
+    )$x
+    expect_equal(by_name$map(d$x), by_obj$map(d$x), info = nm)
+    expect_equal(by_name$domain, by_obj$domain, info = nm)
+    expect_equal(by_name$breaks, by_obj$breaks, info = nm)
+    expect_identical(by_name$labels, by_obj$labels, info = nm)
+    expect_identical(by_name$transform, by_obj$transform, info = nm)
+  }
+  # the y axis and the plotted scene too
+  s <- vellum::scene_model(
+    vellum::as_vellum_scene(p |> scale_y_continuous(trans = "reciprocal"))
+  )$panels
+  i <- match("panel-1-1", s$name)
+  expect_equal(s$meta[[i]]$scales$y$transform, "reciprocal")
+})
+
 test_that("explicit position breaks/labels are honoured", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>

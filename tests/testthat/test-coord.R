@@ -386,6 +386,14 @@ test_that("coord_trans() rejects a 'reverse' transform", {
   expect_error(coord_trans(p, y = scales::transform_reverse()), "reverse")
 })
 
+test_that("coord_trans() takes any scales transform name, as its object", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_identical(
+    svg_of(p |> coord_trans(y = "log2")),
+    svg_of(p |> coord_trans(y = scales::transform_log2()))
+  )
+})
+
 test_that(".warp_scale warps break/domain positions but keeps labels", {
   sc <- trained_scale(
     "x",

@@ -335,8 +335,10 @@ waiver <- function() structure(list(), class = "waiver")
 #'   trains from the data.
 #' @param trans Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
-#'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
-#'   [scales::transform_log10()]-style transform object.
+#'   so signed data and zero/negatives read on one axis), `"reverse"`, any
+#'   other transform name scales knows (`"exp"`, `"reciprocal"`, `"log2"`,
+#'   `"pseudo_log"`, ...), or a [scales::transform_log10()]-style transform
+#'   object.
 #' @param breaks,labels Explicit break positions (data units) and their labels.
 #'   `breaks = NULL` computes the breaks. `labels = waiver()` (the default)
 #'   computes the labels and `labels = NULL` hides them, keeping the ticks, as

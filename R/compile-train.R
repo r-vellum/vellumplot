@@ -367,13 +367,10 @@ NULL
   tr <- tr %||% "identity"
   if (is.character(tr)) {
     out <- .TRANSFORMS[[tr]]
-    if (is.null(out)) {
-      cli::cli_abort(c(
-        "Unknown transform {.val {tr}}.",
-        i = "Use one of {.val {names(.TRANSFORMS)}} or a {.fn scales::transform_*} object."
-      ))
+    if (!is.null(out)) {
+      return(out)
     }
-    return(out)
+    tr <- .scales_trans(tr)
   }
   # a scales transform object. A reverse transform is handled by our flip path
   # (identity map + flipped domain), so route it through the registry entry
@@ -391,6 +388,24 @@ NULL
   )
 }
 
+# A transform name outside the registry, resolved by scales as ggplot2 does
+# (`"exp"`, `"reciprocal"`, `"log2"`, ...), so a name behaves exactly like its
+# `scales::transform_*()` object.
+.scales_trans <- function(name, arg = NULL, call = rlang::caller_env()) {
+  out <- tryCatch(scales::as.transform(name), error = function(e) NULL)
+  if (is.null(out)) {
+    what <- if (is.null(arg)) "transform" else "{.arg {arg}} transform"
+    cli::cli_abort(
+      c(
+        paste0("Unknown ", what, " {.val {name}}."),
+        i = "Use one of {.or {.val {names(.TRANSFORMS)}}}, another {.pkg scales} transform name such as {.val reciprocal}, or a {.fn scales::transform_*} object."
+      ),
+      call = call
+    )
+  }
+  out
+}
+
 # The transform's name (identity/log10/sqrt/reverse, or a scales object's name),
 # mirroring `.resolve_trans`'s resolution. Recorded on the trained scale so a host
 # knows how to invert native -> data (e.g. `10^native` for log10). `reverse` maps
@@ -404,7 +419,10 @@ NULL
   }
   tr <- tr %||% "identity"
   if (is.character(tr)) {
-    return(if (tr %in% names(.TRANSFORMS)) tr else "identity")
+    if (tr %in% names(.TRANSFORMS)) {
+      return(tr)
+    }
+    tr <- .scales_trans(tr)
   }
   if (identical(tr$name, "reverse")) {
     return("reverse")

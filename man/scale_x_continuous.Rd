@@ -82,8 +82,10 @@ trains from the data.}
 
 \item{trans}{Transformation: \code{"identity"} (default), \code{"log10"}, \code{"sqrt"},
 \code{"symlog"} (symmetric log --- linear through zero, logarithmic in the tails,
-so signed data and zero/negatives read on one axis), \code{"reverse"}, or a
-\code{\link[scales:transform_log10]{scales::transform_log10()}}-style transform object.}
+so signed data and zero/negatives read on one axis), \code{"reverse"}, any
+other transform name scales knows (\code{"exp"}, \code{"reciprocal"}, \code{"log2"},
+\code{"pseudo_log"}, ...), or a \code{\link[scales:transform_log10]{scales::transform_log10()}}-style transform
+object.}
 
 \item{breaks, labels}{Explicit break positions (data units) and their labels.
 \code{breaks = NULL} computes the breaks. \code{labels = waiver()} (the default)
