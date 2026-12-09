@@ -1336,7 +1336,13 @@ NULL
   ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
   ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
   vsc <- scales[[va]]
-  y0 <- rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
+  # A discrete length (bars measured in levels) runs from position 0, below
+  # the first level, as in ggplot2.
+  y0 <- if (is.null(vmin) && isTRUE(vsc$discrete)) {
+    rep(0, n)
+  } else {
+    rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
+  }
   y1 <- rep_len(vsc$map(ymax_d), n)
 
   g <- .bar_geometry(L, xp, band, n, map = scales[[ca]]$map)
