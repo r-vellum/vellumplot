@@ -9,7 +9,14 @@ edge-width legend is drawn automatically.
 ## Usage
 
 ``` r
-scale_edge_width(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
+scale_edge_width(
+  plot,
+  range = NULL,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  oob = NULL
+)
 ```
 
 ## Arguments
@@ -35,6 +42,13 @@ scale_edge_width(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
 - name:
 
   Legend title, or `NULL` to derive from the encoding.
+
+- oob:
+
+  What to do with values outside `limits`: `"censor"` (the edge gets no
+  width and is not drawn), `"squish"` (the width of the nearest limit),
+  `"keep"` (extrapolated past the range), or a `function(x, range)`.
+  `NULL` (default) censors, as in ggraph.
 
 ## Value
 

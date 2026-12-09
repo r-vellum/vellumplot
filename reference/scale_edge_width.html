@@ -75,7 +75,14 @@ rescaled to a line-width range and an edge-width legend is drawn automatically.<
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">scale_edge_width</span><span class="op">(</span><span class="va">plot</span>, range <span class="op">=</span> <span class="cn">NULL</span>, limits <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">scale_edge_width</span><span class="op">(</span></span>
+<span>  <span class="va">plot</span>,</span>
+<span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -101,6 +108,13 @@ default <code>c(0.3, 3)</code>.</p></dd>
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
 <dd><p>Legend title, or <code>NULL</code> to derive from the encoding.</p></dd>
+
+
+<dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
+<dd><p>What to do with values outside <code>limits</code>: <code>"censor"</code> (the edge
+gets no width and is not drawn), <code>"squish"</code> (the width of the nearest
+limit), <code>"keep"</code> (extrapolated past the range), or a <code>function(x, range)</code>.
+<code>NULL</code> (default) censors, as in ggraph.</p></dd>
 
 </dl></div>
     <div class="section level2">

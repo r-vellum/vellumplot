@@ -21,7 +21,8 @@ scale_color_continuous(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 )
 
 scale_color_discrete(
@@ -77,7 +78,8 @@ scale_fill_continuous(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 )
 
 scale_color_gradientn(
@@ -166,7 +168,8 @@ scale_colour_continuous(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 )
 
 scale_colour_discrete(
@@ -257,6 +260,15 @@ scale_colour_gradient2(
   ends), or a `function(x, range)`. `NULL` (default) censors, as in
   ggplot2.
 
+- na.value:
+
+  For the continuous and gradient scales, the colour of missing (and
+  censored) values; for `scale_*_manual()`, also of levels outside
+  `limits`. `NULL` keeps the default grey. `NA` draws nothing for those
+  rows: a point, or a row at either end of a line or step, is then
+  removed with a "Removed n rows" warning, as in ggplot2; a filled mark
+  or a segment simply draws nothing there.
+
 - drop:
 
   For the discrete scales, drop factor levels that no row uses (default
@@ -268,12 +280,6 @@ scale_colour_gradient2(
 
   For `scale_*_manual()`, a vector of colours; if named, matched to data
   levels by name (unmatched levels draw grey).
-
-- na.value:
-
-  For the gradient scales, the colour of missing (and censored) values;
-  for `scale_*_manual()`, also of levels outside `limits`. `NULL` keeps
-  the default grey.
 
 - low, high:
 

@@ -100,7 +100,8 @@ legend is drawn automatically when colour or fill is mapped.</p>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_color_discrete</span><span class="op">(</span></span>
@@ -156,7 +157,8 @@ legend is drawn automatically when colour or fill is mapped.</p>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_color_gradientn</span><span class="op">(</span></span>
@@ -245,7 +247,8 @@ legend is drawn automatically when colour or fill is mapped.</p>
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  na.value <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_colour_discrete</span><span class="op">(</span></span>
@@ -336,6 +339,15 @@ its ends), or a <code>function(x, range)</code>. <code>NULL</code> (default) cen
 ggplot2.</p></dd>
 
 
+<dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
+<dd><p>For the continuous and gradient scales, the colour of
+missing (and censored) values; for <code>scale_*_manual()</code>, also of levels
+outside <code>limits</code>. <code>NULL</code> keeps the default grey. <code>NA</code> draws nothing for
+those rows: a point, or a row at either end of a line or step, is then
+removed with a "Removed n rows" warning, as in ggplot2; a filled mark or a
+segment simply draws nothing there.</p></dd>
+
+
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
 <dd><p>For the discrete scales, drop factor levels that no row uses
 (default <code>TRUE</code>, as in ggplot2): they get no legend key and no palette
@@ -346,12 +358,6 @@ level. <code>limits</code> overrides it.</p></dd>
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
 <dd><p>For <code>scale_*_manual()</code>, a vector of colours; if named, matched to
 data levels by name (unmatched levels draw grey).</p></dd>
-
-
-<dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
-<dd><p>For the gradient scales, the colour of missing (and
-censored) values; for <code>scale_*_manual()</code>, also of levels outside
-<code>limits</code>. <code>NULL</code> keeps the default grey.</p></dd>
 
 
 <dt id="arg-low-high">low, high<a class="anchor" aria-label="anchor" href="#arg-low-high"></a></dt>

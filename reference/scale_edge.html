@@ -108,7 +108,14 @@ own legend automatically.</p>
 <span>  midpoint <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">scale_edge_alpha</span><span class="op">(</span><span class="va">plot</span>, range <span class="op">=</span> <span class="cn">NULL</span>, limits <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="cn">NULL</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu">scale_edge_alpha</span><span class="op">(</span></span>
+<span>  <span class="va">plot</span>,</span>
+<span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_edge_linetype</span><span class="op">(</span><span class="va">plot</span>, values <span class="op">=</span> <span class="cn">NULL</span>, name <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -144,6 +151,13 @@ or <code>NULL</code> for the default.</p></dd>
 <dd><p>Data limits, explicit legend breaks, and explicit
 labels. <code>limits</code> and <code>breaks</code> derive from the data when <code>NULL</code>; <code>labels</code>
 does when <code><a href="waiver.html">waiver()</a></code> (the default), and <code>labels = NULL</code> hides them.</p></dd>
+
+
+<dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
+<dd><p>For <code>scale_edge_alpha()</code>, what to do with values outside
+<code>limits</code>: <code>"censor"</code> (the edge is drawn opaque), <code>"squish"</code> (the opacity
+of the nearest limit), <code>"keep"</code> (extrapolated past the range), or a
+<code>function(x, range)</code>. <code>NULL</code> (default) censors, as in ggraph.</p></dd>
 
 
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>

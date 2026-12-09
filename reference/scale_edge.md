@@ -36,7 +36,14 @@ scale_edge_colour(
   midpoint = NULL
 )
 
-scale_edge_alpha(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
+scale_edge_alpha(
+  plot,
+  range = NULL,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  oob = NULL
+)
 
 scale_edge_linetype(plot, values = NULL, name = NULL)
 ```
@@ -77,6 +84,13 @@ scale_edge_linetype(plot, values = NULL, name = NULL)
   `breaks` derive from the data when `NULL`; `labels` does when
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   (the default), and `labels = NULL` hides them.
+
+- oob:
+
+  For `scale_edge_alpha()`, what to do with values outside `limits`:
+  `"censor"` (the edge is drawn opaque), `"squish"` (the opacity of the
+  nearest limit), `"keep"` (extrapolated past the range), or a
+  `function(x, range)`. `NULL` (default) censors, as in ggraph.
 
 - values:
 
