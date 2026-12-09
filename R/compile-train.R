@@ -1866,9 +1866,10 @@ NULL
   # proportional to the value. Otherwise the aesthetic rescales linearly.
   area_mode <- !is.null(scalespec) && identical(scalespec@type, "area")
   # `oob` (scale_size(oob =) and friends) acts on values outside the range
-  # before they are mapped. Size, alpha and linewidth censor by default, as
-  # ggplot2's `continuous_scale()` does: the row then draws no mark (size,
-  # linewidth) or an opaque one (alpha). The edge scales extrapolate.
+  # before they are mapped. Size, alpha and the widths censor by default, as
+  # ggplot2's `continuous_scale()` and ggraph's edge scales do: the row then
+  # draws no mark (size, linewidth, edge width) or an opaque one (alpha, edge
+  # alpha).
   oob <- .oob_fun(scalespec) %||%
     if (aes %in% .CENSORED_AES) scales::oob_censor else scales::oob_keep
   map <- if (area_mode) {
@@ -2017,7 +2018,7 @@ NULL
 
 # The continuous non-position scales whose default `oob` censors
 # (`.train_continuous_aes()`).
-.CENSORED_AES <- c("size", "alpha", "linewidth")
+.CENSORED_AES <- c("size", "alpha", "linewidth", "edge_width", "edge_alpha")
 
 # Train the size scale (if any layer maps `size` to data). Maps values to a
 # point-size range in mm and carries representative breaks for a size legend.

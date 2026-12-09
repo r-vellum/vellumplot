@@ -3093,6 +3093,10 @@ scale_linewidth_continuous <- scale_linewidth
 #' @param limits Data limits `c(min, max)`, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, or `NULL`.
 #' @param name Legend title, or `NULL` to derive from the encoding.
+#' @param oob What to do with values outside `limits`: `"censor"` (the edge
+#'   gets no width and is not drawn), `"squish"` (the width of the nearest
+#'   limit), `"keep"` (extrapolated past the range), or a `function(x, range)`.
+#'   `NULL` (default) censors, as in ggraph.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_edges()], [vgraph()]
 #' @examples
@@ -3107,9 +3111,18 @@ scale_edge_width <- function(
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  name = NULL
+  name = NULL,
+  oob = NULL
 ) {
-  .continuous_range_scale(plot, "edge_width", range, limits, breaks, name)
+  .continuous_range_scale(
+    plot,
+    "edge_width",
+    range,
+    limits,
+    breaks,
+    name,
+    oob = oob
+  )
 }
 
 #' Edge colour / alpha / line-type scales
@@ -3141,6 +3154,10 @@ scale_edge_width <- function(
 #' @param midpoint For `scale_edge_color()`, the data value placed at the ramp's
 #'   midpoint (a diverging scale); `NULL` for an ordinary ramp.
 #' @param name Legend title, or `NULL` to derive from the encoding.
+#' @param oob For `scale_edge_alpha()`, what to do with values outside
+#'   `limits`: `"censor"` (the edge is drawn opaque), `"squish"` (the opacity
+#'   of the nearest limit), `"keep"` (extrapolated past the range), or a
+#'   `function(x, range)`. `NULL` (default) censors, as in ggraph.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_edges()], [scale_edge_width()], [vgraph()]
 #' @examples
@@ -3188,7 +3205,8 @@ scale_edge_alpha <- function(
   range = NULL,
   limits = NULL,
   breaks = NULL,
-  name = NULL
+  name = NULL,
+  oob = NULL
 ) {
   .continuous_range_scale(
     plot,
@@ -3197,7 +3215,8 @@ scale_edge_alpha <- function(
     limits,
     breaks,
     name,
-    upper = 1
+    upper = 1,
+    oob = oob
   )
 }
 

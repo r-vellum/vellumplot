@@ -1335,6 +1335,47 @@ test_that("a rule outside the limits is removed with the warning", {
   expect_match(w, "Removed 1 row", fixed = TRUE)
 })
 
+test_that("edge-width and edge-alpha scales censor values outside their limits, as ggraph", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_ring(5)
+  igraph::E(g)$w <- c(1, 2, 3, 8, 4)
+  base <- vgraph(g, layout = "circle")
+  scale_of <- function(p, aes) .build_panels(p)$scales[[aes]]
+  edges_drawn <- function(p) {
+    pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
+    sum(vapply(
+      Filter(function(e) identical(e$mark, "edges"), pr),
+      function(e) length(e$rows),
+      integer(1)
+    ))
+  }
+
+  width <- base |>
+    mark_edges(linewidth = w) |>
+    scale_edge_width(limits = c(0, 5))
+  expect_true(is.na(scale_of(width, "edge_width")$map(8)))
+  # the censored edge is not drawn, and (as in ggraph) not warned about
+  expect_length(oc_warnings(width), 0L)
+  expect_identical(edges_drawn(width), 4L)
+  expect_identical(
+    edges_drawn(
+      base |>
+        mark_edges(linewidth = w) |>
+        scale_edge_width(limits = c(0, 5), oob = "squish")
+    ),
+    5L
+  )
+
+  alpha <- base |>
+    mark_edges(alpha = w) |>
+    scale_edge_alpha(limits = c(0, 5))
+  expect_true(is.na(scale_of(alpha, "edge_alpha")$map(8)))
+  # a censored alpha draws the edge opaque
+  expect_length(oc_warnings(alpha), 0L)
+  expect_identical(edges_drawn(alpha), 5L)
+  expect_identical(oc_count(oc_svg(alpha), "stroke-opacity"), 4L)
+})
+
 test_that("rows missing a position are worded as in ggplot2", {
   d <- data.frame(x = c(1, 2, NA), y = 1:3)
   expect_identical(

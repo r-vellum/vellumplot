@@ -158,7 +158,10 @@ NULL
   gap <- 0.4
 
   loop <- x0 == x1 & y0 == y1
-  si <- which(!loop)
+  # An edge whose mapped width is missing (an `NA`, or one the edge-width
+  # scale censors) is not drawn, as ggraph draws it with an `NA` line width.
+  shown <- is.finite(lwd)
+  si <- which(!loop & shown)
   # Bundle the resolved per-edge arrays for the routing helpers below. Non-loop
   # edges are drawn straight (default), as an orthogonal elbow (hierarchies), or
   # as a source->target gradient -- each still made of straight segments (no
@@ -196,7 +199,7 @@ NULL
   # (the igraph "flower-petal" placement, precomputed in .loop_geometry), so loops
   # land in empty space; several on a vertex spread across the gap. A directed
   # loop carries an arrowhead tangent at the returning foot.
-  li <- which(loop)
+  li <- which(loop & shown)
   if (length(li)) {
     cx <- mean(c(x0, x1))
     cy <- mean(c(y0, y1))
@@ -517,6 +520,10 @@ NULL
   paths <- split(seq_len(nrow(b)), b$group)
   for (idx in paths) {
     e <- edge_of[idx[1L]]
+    # a missing (or censored) width draws no trunk, as in `.emit_edges()`
+    if (!is.finite(lwd[e])) {
+      next
+    }
     xy <- .xy_path(scales, b$x[idx], b$y[idx])
     scene <- .draw(
       scene,

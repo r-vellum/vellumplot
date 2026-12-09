@@ -26,7 +26,14 @@ scale_edge_colour(
   midpoint = NULL
 )
 
-scale_edge_alpha(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
+scale_edge_alpha(
+  plot,
+  range = NULL,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  oob = NULL
+)
 
 scale_edge_linetype(plot, values = NULL, name = NULL)
 }
@@ -47,6 +54,11 @@ or \code{NULL} for the default.}
 \item{limits, breaks, labels}{Data limits, explicit legend breaks, and explicit
 labels. \code{limits} and \code{breaks} derive from the data when \code{NULL}; \code{labels}
 does when \code{\link[=waiver]{waiver()}} (the default), and \code{labels = NULL} hides them.}
+
+\item{oob}{For \code{scale_edge_alpha()}, what to do with values outside
+\code{limits}: \code{"censor"} (the edge is drawn opaque), \code{"squish"} (the opacity
+of the nearest limit), \code{"keep"} (extrapolated past the range), or a
+\verb{function(x, range)}. \code{NULL} (default) censors, as in ggraph.}
 
 \item{values}{For \code{scale_edge_linetype()}, a character vector of line types
 (as in \code{\link[=scale_linetype]{scale_linetype()}}); \code{NULL} for the default palette.}

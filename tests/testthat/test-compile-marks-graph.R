@@ -301,3 +301,52 @@ test_that("a pie over a smaller node marker caps at the pie", {
     mark_node_pie(cols = c("a", "b"), size = 4)
   expect_true(all(abs(edge_caps(p2) - 6.4) < 1e-6))
 })
+
+# The edge rows a mark draws, from the scene's provenance.
+edge_rows_drawn <- function(p, mark) {
+  pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
+  sort(unique(unlist(lapply(
+    Filter(function(e) identical(e$mark, mark), pr),
+    function(e) e$rows
+  ))))
+}
+
+test_that("a self-loop whose width the edge-width scale censors is not drawn", {
+  skip_if_not_installed("igraph")
+  g <- igraph::make_graph(c(1, 2, 2, 3, 3, 3), directed = FALSE)
+  igraph::E(g)$w <- c(1, 2, 9)
+  base <- vgraph(g, layout = "circle") |> mark_edges(linewidth = w)
+  expect_identical(
+    edge_rows_drawn(base |> scale_edge_width(limits = c(0, 5)), "edges"),
+    1:2
+  )
+  expect_identical(
+    edge_rows_drawn(
+      base |> scale_edge_width(limits = c(0, 5), oob = "squish"),
+      "edges"
+    ),
+    1:3
+  )
+})
+
+test_that("a bundled edge whose width the edge-width scale censors draws no trunk", {
+  skip_if_not_installed("igraph")
+  skip_if_not_installed("graphlayouts")
+  skip_if_not_installed("edgebundle")
+  set.seed(1)
+  g <- igraph::sample_gnp(20, 0.2)
+  m <- igraph::ecount(g)
+  igraph::E(g)$w <- c(9, rep(1, m - 1))
+  base <- vgraph(g, layout = "stress") |>
+    mark_edge_bundle(type = "force", linewidth = w)
+  kept <- edge_rows_drawn(
+    base |> scale_edge_width(limits = c(0, 5)),
+    "edge_bundle"
+  )
+  all <- edge_rows_drawn(
+    base |> scale_edge_width(limits = c(0, 5), oob = "squish"),
+    "edge_bundle"
+  )
+  expect_true(1L %in% all)
+  expect_identical(kept, setdiff(all, 1L))
+})
