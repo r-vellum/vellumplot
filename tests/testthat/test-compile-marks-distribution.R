@@ -736,6 +736,26 @@ test_that("outliers are detected within each colour group", {
   expect_setequal(as.character(L$values$color), c("a", "b"))
 })
 
+test_that("on a discrete x, outliers are judged and placed per category", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 10),
+    y = c(1:9, 30, 101:109, 200)
+  )
+  for (xg in list(quote(g), quote(factor(g)))) {
+    p <- rlang::inject(
+      vplot(d) |>
+        mark_point(x = !!xg, y = y) |>
+        mark_outlier_label(x = !!xg, y = y)
+    )
+    L <- resolved2(p)
+    # pooled, neither spike is an outlier of the two-humped whole
+    expect_equal(L$n, 2L)
+    expect_identical(sort(L$values$label), c("200", "30"))
+    expect_identical(as.character(L$values$x), c("a", "b"))
+    expect_no_warning(svg_text(p))
+  }
+})
+
 test_that("the sd method and k threshold both work", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_no_error(svg_text(

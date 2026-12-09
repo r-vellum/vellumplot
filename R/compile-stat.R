@@ -1855,7 +1855,7 @@ NULL
 }
 
 # Outlier callout: keep only the rows whose y is an outlier (per colour/fill
-# group), so the text/repel emitter labels just the extremes. `"iqr"` flags y
+# group, and per category of a discrete x), so the text/repel emitter labels just the extremes. `"iqr"` flags y
 # outside [Q1 - k*IQR, Q3 + k*IQR] (the boxplot rule); `"sd"` flags |y - mean| >
 # k*sd. A user-mapped `label` is subset to the survivors (`.merge_stat` carries
 # it); when none is mapped, `.olab` (the formatted y value) is the default label.
@@ -1864,14 +1864,22 @@ NULL
 .stat_outlier <- function(L) {
   n <- if (length(L$values)) max(lengths(L$values)) else 0L
   y <- as.numeric(rep_len(L$values$y, n))
-  x <- as.numeric(rep_len(L$values$x, n))
+  # A discrete x keeps its categories, which the axis places.
+  x <- rep_len(L$values$x, n)
+  x_disc <- is.factor(x) || is.character(x) || is.logical(x)
+  if (!x_disc) {
+    x <- as.numeric(x)
+  }
   method <- L$stat_params$method %||% "iqr"
   k <- L$stat_params$k %||% 1.5
   grp <- .group_key(L, .OUTLIER_GROUP_AES)
   gvec <- if (is.null(grp)) rep_len("", n) else as.character(rep_len(grp, n))
+  # On a discrete x each category is its own distribution, as each box of a
+  # box plot is: an outlier is judged within its category (and group).
+  cell <- if (x_disc) paste(as.character(x), gvec, sep = "\r") else gvec
   is_out <- logical(n)
-  for (lev in unique(gvec)) {
-    sel <- which(gvec == lev & is.finite(y))
+  for (lev in unique(cell)) {
+    sel <- which(cell == lev & is.finite(y))
     yy <- y[sel]
     if (length(yy) < 3L) {
       next # too few to judge an outlier

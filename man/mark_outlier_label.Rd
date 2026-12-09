@@ -68,7 +68,8 @@ The modified \link{PlotSpec}.
 \description{
 \code{mark_outlier_label()} labels only the \strong{outlying} points — the extremes,
 where the story usually is — instead of every datum. It keeps the rows whose
-\code{y} is an outlier (per colour/fill group) and labels just those, repelled
+\code{y} is an outlier (per colour/fill group, and on a discrete \code{x} per
+category, as each box of \code{\link[=mark_boxplot]{mark_boxplot()}} is judged) and labels just those, repelled
 apart with the same solver as \code{\link[=mark_text]{mark_text()}}. Layer it over the raw points.
 A discrete \code{alpha}, \code{size} or \code{linewidth} styles the labels without
 splitting the groups outliers are judged within.
