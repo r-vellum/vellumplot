@@ -181,6 +181,15 @@ NULL
     if (!is.null(scale$name)) {
       def$title <- scale$name
     }
+    # hidden breaks (`breaks = NULL`): an axis with no tick values (so no
+    # ticks, labels or grid lines), or no legend
+    if (isFALSE(scale$breaks)) {
+      if (aes %in% c("x", "y")) {
+        def$axis <- list(values = list())
+      } else {
+        def["legend"] <- list(NULL)
+      }
+    }
   }
   def
 }

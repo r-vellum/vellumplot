@@ -248,6 +248,15 @@ NULL
   aesthetic,
   tr = .TRANSFORMS$identity
 ) {
+  # `breaks = NULL` hides the secondary axis's breaks, as in ggplot2.
+  if (isFALSE(sec@breaks)) {
+    return(list(
+      domain = domain,
+      breaks = numeric(0),
+      labels = character(0),
+      name = sec@name
+    ))
+  }
   # A plain duplicate with no overrides reuses the primary breaks/labels exactly.
   if (isTRUE(sec@dup) && is.null(sec@breaks) && is.null(sec@labels)) {
     return(list(
@@ -2623,6 +2632,10 @@ NULL
   fit_ctx = NULL
 ) {
   scalespec <- .scale_for(spec, aes)
+  # `breaks = NULL` trains the axis as usual and then drops its breaks: no
+  # ticks, labels or grid lines, as in ggplot2.
+  hidden <- .breaks_hidden(scalespec)
+  scalespec <- .breaks_computed(scalespec)
   # A labelling function on numbers drawn as categories gets the numbers, as
   # in ggplot2 (`.discrete_axis_labels()`).
   if (
@@ -2660,7 +2673,31 @@ NULL
   if (!isTRUE(sc$discrete)) {
     sc <- .scale_set(sc, map = .inf_to_edge(sc$map, sc$domain))
   }
+  if (hidden) {
+    sc <- .scale_set(sc, breaks = numeric(0), labels = character(0))
+    # a duplicate secondary axis derives its breaks from the primary's
+    sec <- scalespec@sec_axis
+    if (!is.null(sc$sec) && isTRUE(sec@dup) && is.null(sec@breaks)) {
+      sc$sec$breaks <- numeric(0)
+      sc$sec$labels <- character(0)
+    }
+  }
   .attach_axis_guide(sc, scalespec)
+}
+
+# Train the legend scale of registry row `e` (its trainer). A scale with
+# hidden breaks (`breaks = NULL`) trains as usual but draws no legend, as in
+# ggplot2; the marks keep the mapping.
+.train_aes_scale <- function(e, spec, resolved, titles) {
+  hidden <- .breaks_hidden(.scale_for(spec, e$name))
+  if (hidden) {
+    spec@scales <- lapply(spec@scales, .breaks_computed)
+  }
+  sc <- .aes_trainer(e)(spec, resolved, titles = titles)
+  if (hidden && !is.null(sc)) {
+    sc <- .scale_set(sc, no_guide = TRUE)
+  }
+  sc
 }
 
 # The extent along position axis `aes` of the marks drawn wider than their
@@ -2837,7 +2874,7 @@ NULL
     if (is.null(e$trainer)) {
       next
     }
-    sc <- .aes_trainer(e)(spec, resolved, titles = titles)
+    sc <- .train_aes_scale(e, spec, resolved, titles)
     ss <- .scale_for(spec, e$name)
     g <- if (!is.null(ss)) ss@guide else NULL
     if (!is.null(sc) && !is.null(g)) {

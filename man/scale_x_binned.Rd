@@ -9,7 +9,7 @@ scale_x_binned(
   plot,
   style = "pretty",
   n = 10,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL,
@@ -20,7 +20,7 @@ scale_y_binned(
   plot,
   style = "pretty",
   n = 10,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL,
@@ -35,9 +35,11 @@ scale_y_binned(
 
 \item{n}{Target number of bins.}
 
-\item{breaks}{Explicit bin boundaries (overrides \code{style}/\code{n}), or \code{NULL}.
-As in ggplot2, they are framed by \code{range(data, breaks)}: every break is
-kept, and the outer bins run to the data's extremes beyond them.}
+\item{breaks}{Explicit bin boundaries (overrides \code{style}/\code{n}), \code{\link[=waiver]{waiver()}}
+(the default) to compute them, or \code{NULL} for no ticks, labels or grid
+lines. As in ggplot2, explicit breaks are framed by \code{range(data, breaks)}:
+every break is kept, and the outer bins run to the data's extremes beyond
+them.}
 
 \item{labels}{Explicit boundary labels, \code{\link[=waiver]{waiver()}} (the default) to format
 the boundaries, or \code{NULL} for no tick labels (the ticks stay).}

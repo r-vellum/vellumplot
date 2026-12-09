@@ -177,7 +177,13 @@
         "name": { "type": "string" },
         "trans": { "type": "string", "description": "A transform *name*, e.g. log10, sqrt, reverse." },
         "range": { "type": "array" },
-        "breaks": { "type": "array" },
+        "breaks": {
+          "oneOf": [
+            { "type": "array" },
+            { "const": false }
+          ],
+          "description": "Explicit breaks; false hides them (breaks = NULL). Absent: computed breaks."
+        },
         "labels": {
           "oneOf": [
             { "type": "array" },

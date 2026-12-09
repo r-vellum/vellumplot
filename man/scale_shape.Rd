@@ -10,7 +10,7 @@ scale_shape(
   plot,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -20,7 +20,7 @@ scale_shape(
 scale_shape_manual(
   plot,
   values,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -32,7 +32,7 @@ scale_shape_discrete(
   plot,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -66,8 +66,8 @@ by name.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
-\item{breaks}{The levels the legend shows (and their order), or \code{NULL} for
-all of them.}
+\item{breaks}{The levels the legend shows (and their order), \code{\link[=waiver]{waiver()}}
+(the default) for all of them, or \code{NULL} for no legend.}
 
 \item{labels}{Legend labels: one per shown level, a vector named by level,
 or a function of the levels; \code{\link[=waiver]{waiver()}} (the default) keeps the levels

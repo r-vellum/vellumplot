@@ -10,9 +10,11 @@ waiver()
 An empty object of class \code{"waiver"}.
 }
 \description{
-\code{waiver()} is the default of every scale's \code{labels}: it asks the scale to
-compute its labels from the breaks. It differs from \code{NULL}, which hides the
-labels (the ticks or keys stay). The object is the same as ggplot2's
+\code{waiver()} is the default of every scale's \code{breaks} and \code{labels}: it asks
+the scale to compute them. It differs from \code{NULL}, which hides them:
+\code{labels = NULL} hides the labels (the ticks or keys stay), and
+\code{breaks = NULL} the breaks (no ticks, labels or grid lines on an axis, no
+legend for a legend scale), as in ggplot2. The object is the same as ggplot2's
 \code{waiver()}, so code ported from ggplot2 that spells it out works unchanged.
 }
 \examples{

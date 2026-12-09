@@ -12,7 +12,7 @@ scale_alpha(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -22,7 +22,7 @@ scale_alpha_continuous(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -31,7 +31,7 @@ scale_alpha_continuous(
 scale_alpha_manual(
   plot,
   values,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -42,7 +42,7 @@ scale_alpha_manual(
 scale_alpha_discrete(
   plot,
   range = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -53,7 +53,7 @@ scale_alpha_discrete(
 scale_alpha_ordinal(
   plot,
   range = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -69,7 +69,8 @@ default \code{c(0.1, 1)}.}
 
 \item{limits}{Numeric length-2 data domain, or \code{NULL} to train from the data.}
 
-\item{breaks}{Explicit legend breaks, or \code{NULL}.}
+\item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
+them, or \code{NULL} for no legend.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

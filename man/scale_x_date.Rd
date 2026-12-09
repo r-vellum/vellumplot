@@ -14,7 +14,7 @@ scale_x_date(
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL
@@ -25,7 +25,7 @@ scale_y_date(
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL
@@ -36,7 +36,7 @@ scale_x_datetime(
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL
@@ -47,7 +47,7 @@ scale_y_datetime(
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL
@@ -58,7 +58,7 @@ scale_x_time(
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL
@@ -69,7 +69,7 @@ scale_y_time(
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL
@@ -88,7 +88,8 @@ or \code{NULL} to train from the data.}
 \code{"\%b \%Y"}. \code{NULL} uses the default format.}
 
 \item{breaks, labels}{Explicit break positions / labels (override
-\code{date_breaks}/\code{date_labels}), or \code{NULL} for \code{breaks}. \code{labels} may also
+\code{date_breaks}/\code{date_labels}); \code{breaks = NULL} hides the breaks and
+\code{\link[=waiver]{waiver()}} (the default) computes them. \code{labels} may also
 be a labelling function of the break dates, such as
 \code{\link[scales:label_date]{scales::label_date()}}; \code{\link[=waiver]{waiver()}} (the default) formats the dates and
 \code{NULL} hides the tick labels.}
