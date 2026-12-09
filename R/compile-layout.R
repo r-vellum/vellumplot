@@ -639,10 +639,25 @@ NULL
 
 # A horizontal legend's `guides` with every keyed guide wider than `avail_w`
 # (mm) alone split into as few key rows as fit that width:
-# `g$key_rows`. One key per row is as far as it goes.
+# `g$key_rows`. One key per row is as far as it goes. A stepped colour bar
+# sized to its labels and too long for `avail_w` is capped to fit instead
+# (`g$max_len`), and thins its labels (`.steps_h_geom()`).
 .legend_fit_h <- function(guides, m, avail_w) {
   lapply(guides, function(g) {
     g$key_rows <- NULL
+    g$max_len <- NULL
+    if (
+      is.finite(avail_w) &&
+        identical(g$kind, "color_steps") &&
+        !isTRUE(g$sc$bins) &&
+        is.null(g$sc$bar_width)
+    ) {
+      over <- .steps_h_width_mm(g, m) - avail_w
+      if (over > 0) {
+        g$max_len <- .steps_h_geom(g, m)$len - over
+      }
+      return(g)
+    }
     if (
       !is.finite(avail_w) ||
         !.guide_keylist(g) ||

@@ -698,6 +698,27 @@ test_that("a horizontal stepped bar centres its end labels on the bar ends", {
   expect_true(sh$show[1] && sh$show[length(sh$show)])
 })
 
+test_that("a horizontal stepped bar too long for the page shortens and thins its labels", {
+  d <- data.frame(x = 1:200, y = 1:200, v = seq(1000, 2e6, length.out = 200))
+  p <- vplot(d, width = 6, height = 4) |>
+    mark_point(x = x, y = y, color = v) |>
+    scale_color_steps(n.breaks = 12, labels = scales::label_comma()) |>
+    guides(color = guide_coloursteps()) |>
+    theme(legend.position = "bottom")
+  s <- layout_scene(p)
+  # the legend stays, inside the page, rather than being left out
+  expect_false(any(grepl("left out the legend", scene_warnings(s))))
+  expect_length(off_page(s, 6, 4), 0L)
+  b <- legend_text_boxes(p)
+  expect_gt(nrow(b), 2L)
+  expect_equal(n_intersecting(b), 0L)
+  lg <- scene_panel(s, "legend")
+  expect_lte(lg$px1 - lg$px0, 6 * 96 + 0.5)
+  # the bar ends keep their labels: the first and last boundaries
+  labs <- drawn_text(s)$label
+  expect_true(all(c("200,000", "1,800,000") %in% labs))
+})
+
 # Facet strip text is clipped to its strip, and label_wrap_gen()
 # strips reserve their lines.
 
