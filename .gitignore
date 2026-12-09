@@ -20,4 +20,5 @@ census2010.parq.zip
 
 docs/
 
-.claude/tests/testthat/Rplots.pdf
+.claude/
+tests/testthat/Rplots.pdf
