@@ -342,10 +342,11 @@ waiver <- function() structure(list(), class = "waiver")
 #'   (the default) computes the labels and `labels = NULL` hides them, keeping
 #'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
 #'   per break) or a labelling function such as [scales::label_percent()],
-#'   which is given the break values and returns one label each. On a discrete scale `breaks`
-#'   is the levels that get a tick, and `labels` a character vector (one per
-#'   break, or named by level) or a function of the levels. Labels given as
-#'   plotmath (an [expression()], or a function returning one, such as
+#'   which is given the break values and returns one label each. On a
+#'   discrete scale `breaks` is the levels that get a tick, and `labels` a
+#'   character vector (one per break, or named by level) or a function of the
+#'   levels. Labels given as plotmath (an [expression()], or a function
+#'   returning one, such as
 #'   [scales::label_math()]) are typeset as math.
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual

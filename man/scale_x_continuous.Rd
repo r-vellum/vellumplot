@@ -90,10 +90,11 @@ so signed data and zero/negatives read on one axis), \code{"reverse"}, or a
 (the default) computes the labels and \code{labels = NULL} hides them, keeping
 the ticks, as in ggplot2. Otherwise \code{labels} is a character vector (one
 per break) or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}},
-which is given the break values and returns one label each. On a discrete scale \code{breaks}
-is the levels that get a tick, and \code{labels} a character vector (one per
-break, or named by level) or a function of the levels. Labels given as
-plotmath (an \code{\link[=expression]{expression()}}, or a function returning one, such as
+which is given the break values and returns one label each. On a
+discrete scale \code{breaks} is the levels that get a tick, and \code{labels} a
+character vector (one per break, or named by level) or a function of the
+levels. Labels given as plotmath (an \code{\link[=expression]{expression()}}, or a function
+returning one, such as
 \code{\link[scales:label_math]{scales::label_math()}}) are typeset as math.}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
