@@ -302,6 +302,14 @@ test_that(".plotmath_plain() reads braces, compound fractions and n-th roots", {
   expect_identical(pp(quote(frac(a + b, c))), "(a + b)/c")
   expect_identical(pp(quote(frac(1, 2 * pi))), "1/(2\u03c0)")
   expect_identical(pp(quote(over(x, y))), "x/y")
+  # but not a plain number, nor an operand already in parentheses
+  expect_identical(pp(quote(frac(10, 2))), "10/2")
+  expect_identical(pp(quote(frac(-1.5, 20))), "-1.5/20")
+  expect_identical(pp(quote(frac((a + b), c))), "(a + b)/c")
+  # a fraction as a base is parenthesised, and a factor after it kept apart
+  expect_identical(pp(quote(frac(a + b, c)^2)), "((a + b)/c)^2")
+  expect_identical(pp(quote(frac(1, 2) * x)), "1/2 x")
+  expect_identical(pp(quote(x * frac(1, 2))), "x 1/2")
   # an n-th root carries its index as a superscript
   expect_identical(pp(quote(sqrt(x, n))), "\u207f\u221ax")
   expect_identical(pp(quote(sqrt(x + 1, 5))), "\u2075\u221a(x + 1)")

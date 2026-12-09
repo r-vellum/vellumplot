@@ -459,6 +459,9 @@ labs <- function(
     mk <- grepl("^[\\p{L}\\p{N}]$", ch, perl = TRUE)
     paste0(ch, ifelse(mk, mark, ""), collapse = "")
   }
+  is_frac <- function(x) {
+    is.call(x) && as.character(x[[1]])[1] %in% c("frac", "over")
+  }
   walk <- function(e) {
     if (is.symbol(e)) {
       nm <- as.character(e)
@@ -471,7 +474,13 @@ labs <- function(
     args <- lapply(as.list(e)[-1], walk)
     n <- length(args)
     if (fn %in% c("paste", "*")) {
-      return(paste0(unlist(args), collapse = ""))
+      # a space either side of a fraction keeps its neighbours out of it:
+      # `frac(1, 2) * x` reads "1/2 x", not "1/2x"
+      parts <- unlist(args)
+      fr <- vapply(as.list(e)[-1], is_frac, NA)
+      sep <- (fr[-n] | fr[-1]) & nzchar(parts[-n]) & nzchar(parts[-1])
+      gap <- c(ifelse(sep, " ", ""), "")
+      return(paste0(parts, gap, collapse = ""))
     }
     if (identical(fn, "list")) {
       return(paste(unlist(args), collapse = ", "))
@@ -487,7 +496,9 @@ labs <- function(
       if (is.call(e[[3]]) && identical(e[[3]][[1]], as.name("{"))) {
         script <- wrap(script)
       }
-      return(paste0(args[[1]], if (fn == "^") "^" else "_", script))
+      # a fraction as the base is parenthesised: "((a + b)/c)^2"
+      base <- if (is_frac(e[[2]])) paste0("(", args[[1]], ")") else args[[1]]
+      return(paste0(base, if (fn == "^") "^" else "_", script))
     }
     if (identical(fn, "(") && n == 1L) {
       return(paste0("(", args[[1]], ")"))
@@ -497,9 +508,20 @@ labs <- function(
       return(paste0(unlist(args), collapse = ""))
     }
     # a numerator or denominator longer than one character is parenthesised,
-    # so `frac(a + b, c)` reads "(a + b)/c", not "a + b/c"
+    # so `frac(a + b, c)` reads "(a + b)/c", not "a + b/c"; a plain number or
+    # an operand already in parentheses is not
     if (fn %in% c("frac", "over") && n == 2L) {
-      return(paste0(wrap(args[[1]]), "/", wrap(args[[2]])))
+      part <- function(i) {
+        a <- args[[i]]
+        if (
+          grepl("^-?[0-9.]+$", a) ||
+            (is.call(e[[i + 1L]]) && identical(e[[i + 1L]][[1]], as.name("(")))
+        ) {
+          return(a)
+        }
+        wrap(a)
+      }
+      return(paste0(part(1L), "/", part(2L)))
     }
     if (identical(fn, "atop") && n == 2L) {
       return(paste(args[[1]], args[[2]]))
