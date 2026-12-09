@@ -408,9 +408,11 @@ NULL
 # The per-segment fallback for `.draw_var_width_line()`. The gpar's own `lwd` is
 # overridden per element by `segments_grob(lwd = )`, so it only carries the
 # colour / alpha / line type the group shares. `cv`, when given, is a continuous
-# colour value at each vertex: each segment is then coloured by the mean of its
-# two endpoint values (the same rule as the width), so a line mapped to a
-# continuous colour stays one connected path whose colour shifts along it.
+# colour value at each vertex: each segment then takes the colour of the vertex
+# it starts at, as ggplot2's `geom_path()` does, so a line mapped to a
+# continuous colour stays one connected path whose colour shifts along it, and
+# a segment starting at a vertex whose colour the scale makes `NA` (a missing
+# or censored value with `na.value = NA`) is not drawn.
 .draw_var_width_segments <- function(
   scene,
   scales,
@@ -428,11 +430,16 @@ NULL
   }
   seg_col <- NULL
   if (!is.null(cv)) {
-    m <- length(cv)
-    mid <- rowMeans(cbind(cv[-m], cv[-1L]), na.rm = TRUE)
-    mid[!is.finite(mid)] <- NA_real_
     # `cv` is the layer's `color`, or its `fill` when it maps no colour
-    seg_col <- (scales$color %||% scales$fill)$map(mid)[s$row]
+    seg_col <- (scales$color %||% scales$fill)$map(cv[-length(cv)])[s$row]
+    shown <- !is.na(seg_col)
+    if (!any(shown)) {
+      return(scene)
+    }
+    if (!all(shown)) {
+      s <- lapply(s, function(e) e[shown])
+      seg_col <- seg_col[shown]
+    }
   }
   .draw(
     scene,
@@ -1760,7 +1767,11 @@ NULL
         if (!is.null(ew)) {
           ew <- c(ew[1], rep(ew[-1], each = 2))
         }
-        if (!is.null(ec)) ec <- c(ec[1], rep(ec[-1], each = 2))
+        # The colour follows the x coordinate, as ggplot2's `stairstep()`
+        # carries the other columns, so with each segment coloured from its
+        # start (`.draw_var_width_segments()`) a riser and the tread after it
+        # take the datum the riser leaves.
+        if (!is.null(ec)) ec <- c(rep(ec[-m], each = 2), ec[m])
       } else {
         ex <- c(sx[1], rep(sx[-1], each = 2))
         ey <- c(rep(sy[-m], each = 2), sy[m])
@@ -1768,7 +1779,9 @@ NULL
         if (!is.null(ew)) {
           ew <- c(rep(ew[-m], each = 2), ew[m])
         }
-        if (!is.null(ec)) ec <- c(rep(ec[-m], each = 2), ec[m])
+        # the colour follows the x coordinate (see "vh" above): a tread takes
+        # its own datum's colour and a riser the datum it rises to
+        if (!is.null(ec)) ec <- c(ec[1], rep(ec[-1], each = 2))
       }
     } else {
       ex <- sx
