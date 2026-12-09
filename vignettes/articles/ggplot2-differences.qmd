@@ -72,8 +72,8 @@ For the ggplot2 result, set `limits = range(x)` on the scale.
 ### `oob = scales::oob_squish` moves values, not bar edges
 
 A bar at `x = 1` with x limits `c(0.8, 3.5)` keeps its full width in
-vellumplot, reaching left to 0.55; the panel clips what falls outside it. ggplot2 squishes the bar's
-left edge onto 0.8.
+vellumplot, reaching left to 0.55; the panel clips what falls outside it.
+ggplot2 squishes the bar's left edge onto 0.8.
 
 Why: `oob` acts on data values. The bar's value, 1, is inside the limits, so
 there is nothing to squish.
@@ -203,7 +203,8 @@ finite").
 
 Why: one rule for every mark.
 
-For ggplot2's results, drop the rows with missing weights before plotting.
+To match ggplot2's loess and boxplot results, drop the rows with missing
+weights before plotting.
 
 ### `mark_summary()` groups numeric x by its printed value
 
@@ -256,8 +257,6 @@ outline. ggplot2 removes every point, with a "Removed rows" warning, because it
 reads a missing colour as missing data.
 
 Why: `color = NA` is the usual way to draw filled shapes without an outline.
-
-For the ggplot2 result, leave those rows out of the data.
 
 ```{r}
 vplot(mtcars) |>
