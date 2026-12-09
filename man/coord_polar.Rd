@@ -53,6 +53,10 @@ smooth arcs.
 (e.g. a half-circle gauge) and \code{inner_radius} to open a \strong{donut hole}. With
 \code{end = NULL} and \code{inner_radius = 0} it is identical to \code{coord_polar()}.
 }
+\details{
+Bars on the angle axis fill their whole band, so wedges meet without the
+gaps ggplot2 draws; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
+}
 \examples{
 vplot(mtcars) |> mark_bar(x = factor(cyl)) |> coord_polar(theta = "x")
 vplot(mtcars) |>

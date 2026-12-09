@@ -167,6 +167,11 @@ median); needs the \pkg{quantreg} package and draws the fitted line only
 (no confidence ribbon). For several quantiles, add one layer per \code{tau}.
 }
 
+Unlike ggplot2, \code{mark_histogram()} keeps end bins that hang past a scale
+limit, \code{mark_freqpoly()} holds a padding point below zero at zero on a
+sqrt axis, and a missing weight counts as 0 without a warning; see
+\href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
+
 \code{mark_freqpoly()} draws the same bin counts as a line through the bin
 centres (a frequency polygon), one line per group. Like ggplot2's
 \code{geom_freqpoly()} it adds an empty bin at each end, so each line starts and

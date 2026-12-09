@@ -106,6 +106,10 @@ the filled bands map \code{fill = after_stat(level)}. A discrete \code{color}/\c
 density is estimated on the transformed values, as in ggplot2, and \code{h} is
 in transformed units. Needs the \pkg{MASS} package.
 }
+\details{
+Unlike ggplot2, \code{bins} picks round contour levels with \code{\link[=pretty]{pretty()}}, so it
+is a target rather than an exact count; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
+}
 \examples{
 vplot(faithful) |>
   mark_point(x = eruptions, y = waiting) |>

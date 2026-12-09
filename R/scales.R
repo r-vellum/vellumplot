@@ -359,6 +359,11 @@ waiver <- function() structure(list(), class = "waiver")
 #' histogram's or a smooth's `x`) or draws its own geometry from it (a
 #' polygon) keeps the whole axis continuous.
 #'
+#' Continuous position scales differ from ggplot2 in a few places: breaks
+#' stay inside the data range, descending `limits` reverse the axis, rows
+#' dropped for a missing other position do not train the axis, and `oob`
+#' acts on data values rather than drawn bar or box edges; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+#'
 #' @param plot A [PlotSpec].
 #' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;
 #'   for discrete scales a vector of levels, matched as text (sets order / subset;
