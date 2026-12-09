@@ -703,3 +703,39 @@ test_that("the spec schema takes hidden labels and show_limits", {
     scale_color_steps(breaks = c(100, 200, 300), show.limits = TRUE)
   expect_true(v(spec_to_json(p)))
 })
+
+test_that("default labels switch to scientific notation for huge and tiny values", {
+  lab <- function(x, scale = identity) {
+    p <- vplot(data.frame(x = x, y = seq_along(x))) |> mark_point(x = x, y = y)
+    build_panels(scale(p))$scales$x$labels
+  }
+  # a log axis around 1e300 does not spell out 300 digits
+  huge <- lab(1e300, scale_x_log10)
+  expect_true(all(nchar(huge) < 10))
+  expect_match(huge, "e\\+", all = TRUE)
+  expect_match(
+    lab(c(1e299, 1e300), scale_x_log10),
+    "^[1-9]e\\+(299|300)$",
+    all = TRUE
+  )
+  expect_identical(
+    lab(c(1e20, 5e20)),
+    c("1e+20", "2e+20", "3e+20", "4e+20", "5e+20")
+  )
+  # tiny values neither collapse to "0" nor run to a dozen zeros
+  expect_identical(
+    lab(c(1e-12, 5e-12)),
+    c("1e-12", "2e-12", "3e-12", "4e-12", "5e-12")
+  )
+  expect_identical(
+    lab(c(1e-12, 1e-9), scale_x_log10),
+    c("1e-12", "1e-11", "1e-10", "1e-09")
+  )
+  # everyday magnitudes keep plain numbers
+  expect_identical(
+    lab(c(1, 1e6), scale_x_log10),
+    c("1", "100", "10000", "1000000")
+  )
+  expect_identical(lab(c(1e-6, 5e-6))[1], "0.000001")
+  expect_identical(lab(c(2007, 2025))[1], "2010")
+})

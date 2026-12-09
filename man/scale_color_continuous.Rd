@@ -241,7 +241,8 @@ the scale covers.}
 (or \code{waiver()}) computes the breaks; \code{labels = waiver()} (the default)
 computes the labels and \code{labels = NULL} hides them (the keys stay).
 \code{labels} may be a vector (one per break) or a labelling function of the
-breaks.}
+breaks. The default labels are plain numbers, in scientific notation only
+for extreme breaks, as on \code{\link[=scale_x_continuous]{scale_x_continuous()}}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

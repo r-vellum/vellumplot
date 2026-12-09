@@ -96,8 +96,11 @@ which is given the break values and returns one label each. On a
 discrete scale \code{breaks} is the levels that get a tick, and \code{labels} a
 character vector (one per break, or named by level) or a function of the
 levels. Labels given as plotmath (an \code{\link[=expression]{expression()}}, or a function
-returning one, such as
-\code{\link[scales:label_math]{scales::label_math()}}) are typeset as math.}
+returning one, such as \code{\link[scales:label_math]{scales::label_math()}}) are typeset as math. The
+default labels are plain numbers without a thousands separator ("2010");
+only when the largest break is 1e15 or more, or below 1e-6, do they
+switch to scientific notation ("1e+20"). That is vellumplot's choice:
+ggplot2 formats with \code{\link[=format]{format()}}, which turns scientific far sooner.}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 

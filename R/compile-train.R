@@ -205,8 +205,28 @@ NULL
 
 # Default continuous label formatter: no thousands grouping, so 4-digit values
 # such as years or IDs stay "2010" rather than "2 010" (scales' default inserts
-# a grouping separator). See #27.
-.label_number_default <- function(b) scales::label_number(big.mark = "")(b)
+# a grouping separator). See #27. Breaks of extreme magnitude read in
+# scientific notation (`.label_scientific_needed()`).
+.label_number_default <- function(b) {
+  if (.label_scientific_needed(b)) {
+    return(scales::label_scientific()(b))
+  }
+  scales::label_number(big.mark = "")(b)
+}
+
+# Do breaks `b` need scientific notation? Plain digits stop being readable, and
+# past about 15 significant digits stop being exact, once the largest break
+# reaches 1e15 ("1e+300" rather than 301 digits); below 1e-6 they run to many
+# leading zeros, and scales' fixed-point labels round them to "0".
+.label_scientific_needed <- function(b) {
+  b <- abs(suppressWarnings(as.numeric(b)))
+  b <- b[is.finite(b) & b > 0]
+  if (!length(b)) {
+    return(FALSE)
+  }
+  m <- max(b)
+  m >= 1e15 || m < 1e-6
+}
 
 # Derive a secondary-axis companion for a continuous position scale. A secondary
 # axis places secondary-space breaks at the primary's NATIVE coordinates, with
@@ -319,7 +339,12 @@ NULL
     transform = function(x) log10(x),
     inverse = function(x) 10^x,
     breaks = function(rng) scales::breaks_log()(rng),
-    format = function(b) format(b, trim = TRUE, scientific = FALSE)
+    format = function(b) {
+      if (.label_scientific_needed(b)) {
+        return(scales::label_scientific()(b))
+      }
+      format(b, trim = TRUE, scientific = FALSE)
+    }
   ),
   sqrt = list(
     transform = function(x) sqrt(x),

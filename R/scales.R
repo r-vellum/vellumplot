@@ -348,8 +348,11 @@ waiver <- function() structure(list(), class = "waiver")
 #'   discrete scale `breaks` is the levels that get a tick, and `labels` a
 #'   character vector (one per break, or named by level) or a function of the
 #'   levels. Labels given as plotmath (an [expression()], or a function
-#'   returning one, such as
-#'   [scales::label_math()]) are typeset as math.
+#'   returning one, such as [scales::label_math()]) are typeset as math. The
+#'   default labels are plain numbers without a thousands separator ("2010");
+#'   only when the largest break is 1e15 or more, or below 1e-6, do they
+#'   switch to scientific notation ("1e+20"). That is vellumplot's choice:
+#'   ggplot2 formats with [format()], which turns scientific far sooner.
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range
@@ -1383,7 +1386,8 @@ ylim <- function(plot, ...) {
 #'   (or `waiver()`) computes the breaks; `labels = waiver()` (the default)
 #'   computes the labels and `labels = NULL` hides them (the keys stay).
 #'   `labels` may be a vector (one per break) or a labelling function of the
-#'   breaks.
+#'   breaks. The default labels are plain numbers, in scientific notation only
+#'   for extreme breaks, as on [scale_x_continuous()].
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob For the continuous scales (`scale_*_continuous()`,
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
