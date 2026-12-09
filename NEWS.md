@@ -1,6 +1,67 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellumplot (development version)
+# vellumplot 0.27.0
+
+## Breaking changes
+
+- `breaks = NULL` hides the breaks on every scale, as in ggplot2: no ticks,
+  labels or grid lines on an axis, and no legend for a legend scale. It used
+  to compute the default breaks; omit the argument or pass `waiver()` for those
+  (#426).
+
+- Free facet scales under `coord_flip()` free the axis as drawn, as in
+  ggplot2: `scales = "free_x"` now frees the horizontal axis, which shows the
+  `y` aesthetic. Swap `"free_x"` and `"free_y"` on flipped plots to keep the
+  old result; `resolve_scale(x =, y =)` also refers to the drawn axes.
+  `facet_grid(space =)` now works with `coord_flip()` (#411).
+
+- `scale_x_binned()` and `scale_y_binned()` gain `show.limits` and, as in
+  ggplot2, no longer tick the outer bin edges by default; use
+  `show.limits = TRUE` for the old look. Explicit `breaks` are framed by
+  `range(data, breaks)`: every break is kept and the outer bins run to the
+  data's extremes (#418).
+
+- Edge-width and edge-alpha scales drop values outside their limits, as in
+  ggraph: an edge with an out-of-limits width is no longer drawn. The new
+  `oob` argument of `scale_edge_width()` and `scale_edge_alpha()` brings back
+  the old look with `oob = "squish"` (#413).
+
+## New features
+
+- `scale_color_continuous()` and `scale_fill_continuous()` take `na.value`
+  (#412).
+
+- Scale and `coord_trans()` transforms accept every scales transform name,
+  such as `"exp"` and `"reciprocal"`; decreasing transforms run their axis as
+  in ggplot2 (#417).
+
+- New article "Differences from ggplot2" lists where vellumplot deliberately
+  differs from ggplot2 and how to get the ggplot2 result (#415).
+
+## Minor improvements and fixes
+
+- Lines, paths, steps and frequency polygons with a continuous colour colour
+  each segment from its start vertex, as in ggplot2, so colours along such
+  lines shift by half a segment (#425).
+
+- Colours mapped to `NA` and `NA` `mark_rule()` intercepts are removed with
+  the "Removed n rows" warning, and a line or step drops a removed end row
+  before it is drawn (#414).
+
+- `mark_abline()` removes a line missing its slope or intercept with a warning
+  (#423).
+
+- Scales accept `breaks = waiver()` and compute the default breaks (#416).
+
+- Default axis and legend labels switch to scientific notation for huge and
+  tiny values (#420).
+
+- A horizontal `guide_coloursteps()` without `barwidth` shortens to fit the
+  legend and thins its labels instead of dropping the legend (#421).
+
+- The alt text of a math label reads braces, compound fractions and n-th roots
+  correctly (#419).
+
 
 # vellumplot 0.26.0
 
