@@ -95,6 +95,9 @@ the field's low-lying parts are painted rather than left as background.
 On a transformed axis (\code{scale_x_log10()}, a reversal, ...) the density is
 estimated on the transformed values and a \code{z} surface interpolated in
 them, as in ggplot2, so the levels of a density are per transformed unit.
+
+Unlike ggplot2, \code{bins} picks round contour levels with \code{\link[=pretty]{pretty()}}, so it
+is a target rather than an exact count; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
 }
 \examples{
 vplot(faithful) |>

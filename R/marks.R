@@ -704,6 +704,9 @@ after_stat <- function(x) x
 #' `pattern` and the graph `edge_*` channels. Positions, `label` and the
 #' interactivity arguments (`tooltip`, `data_id`, ...) keep their meaning.
 #'
+#' Unlike ggplot2, a constant `color = NA` on a filled shape (`shape = 21`
+#' to `25`) draws the point without an outline; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+#'
 #' @param plot A [PlotSpec] (from [vplot()]).
 #' @param ... Encodings: named channel expressions such as `x`, `y`, `color`,
 #'   `fill`, `size`, `shape`, `alpha`. Stroked marks (line, step, segment, rule,
@@ -1196,6 +1199,11 @@ mark_function <- function(
 #' (`mark_bar(x = n, y = class)`). Stacking, `"fill"` and dodging then run
 #' along y, and the zero baseline and the "count" title move to the x axis.
 #' `orientation` forces either.
+#'
+#' `mark_bar()` differs from ggplot2 in three places: counting a numeric `x`
+#' draws a discrete axis, bars in free-scale facets are sized per panel, and
+#' bars under [coord_polar()] fill the whole band; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+#'
 #' @param orientation For `mark_bar()`, `NA` (default) to infer it from the
 #'   data, `"x"` for vertical bars along `x`, or `"y"` for horizontal bars
 #'   along `y`.
@@ -1462,6 +1470,11 @@ mark_histogram <- function(
 #' `geom_freqpoly()` it adds an empty bin at each end, so each line starts and
 #' ends at zero. It takes the same binning arguments as `mark_histogram()`, and
 #' `y = after_stat(density)` draws densities instead of counts.
+#'
+#' Unlike ggplot2, `mark_histogram()` keeps end bins that hang past a scale
+#' limit, `mark_freqpoly()` holds a padding point below zero at zero on a
+#' sqrt axis, and a missing weight counts as 0 without a warning; see
+#' [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #' @export
 mark_freqpoly <- function(
   plot,
@@ -2420,6 +2433,9 @@ mark_text_path <- function(
 #' This differs from ggplot2, which draws grey50 hexes on `theme_dark()`'s
 #' grey50 panel.
 #'
+#' `mark_hex()` bins on its own flat-topped lattice, so its cells differ from
+#' ggplot2's `geom_hex()`; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+#'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y`, `fill` for tile/raster; `x`, `y`
 #'   for bin2d; `x` (+ `fill`/`color`) for density. `mark_tile()` also takes
@@ -2628,6 +2644,9 @@ mark_density <- function(
 #' estimated on the transformed values and a `z` surface interpolated in
 #' them, as in ggplot2, so the levels of a density are per transformed unit.
 #'
+#' Unlike ggplot2, `bins` picks round contour levels with [pretty()], so it
+#' is a target rather than an exact count; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+#'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ optional `z` surface, `color` /
 #'   `fill`, `linewidth`, `linetype`).
@@ -2813,6 +2832,9 @@ mark_quantile <- function(
 #' (or `group`) estimates one density per group. On a transformed axis the
 #' density is estimated on the transformed values, as in ggplot2, and `h` is
 #' in transformed units. Needs the \pkg{MASS} package.
+#'
+#' Unlike ggplot2, `bins` picks round contour levels with [pretty()], so it
+#' is a target rather than an exact count; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
 #' @inheritParams mark_contour
 #' @param ... Encodings (tidy-eval): `x`, `y` (+ `color`/`fill`, `group`,
@@ -3111,6 +3133,9 @@ mark_qq_line <- function(
 #' stacks one dot per observation. `mark_violin()` and `mark_dotplot()` do
 #' not support a `weight` yet (ggplot2 weights them); one is ignored with a
 #' warning, as on any mark that does not use it.
+#'
+#' `mark_violin()` draws a violin at most 0.8 of the band wide, where
+#' ggplot2 uses 0.9; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
@@ -3418,6 +3443,12 @@ mark_hex <- function(
 #' them. `mark_summary()` ignores a `weight`, as ggplot2 does, with a warning.
 #' Error bars and ranges are horizontal when they map `xmin`/`xmax` at each `y`
 #' instead: `mark_errorbar(y = g, xmin = lo, xmax = hi)`.
+#'
+#' `mark_boxplot()` differs from ggplot2 in a few places: `position =
+#' "identity"` places groups side by side, a box that passes a continuous
+#' limit is kept, and `varwidth` narrows boxes inside their dodge slots; see
+#' [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html). Unlike ggplot2, `mark_summary()` groups a numeric `x` by its value
+#' printed to 15 significant digits.
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y` for boxplot/summary; `x`, `ymin`,

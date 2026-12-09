@@ -170,6 +170,11 @@ them. \code{mark_summary()} ignores a \code{weight}, as ggplot2 does, with a war
 Error bars and ranges are horizontal when they map \code{xmin}/\code{xmax} at each \code{y}
 instead: \code{mark_errorbar(y = g, xmin = lo, xmax = hi)}.
 
+\code{mark_boxplot()} differs from ggplot2 in a few places: \code{position = "identity"} places groups side by side, a box that passes a continuous
+limit is kept, and \code{varwidth} narrows boxes inside their dodge slots; see
+\href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}. Unlike ggplot2, \code{mark_summary()} groups a numeric \code{x} by its value
+printed to 15 significant digits.
+
 \code{mark_pointrange()} draws a point at \verb{(x, y)} with a vertical line from \code{ymin}
 to \code{ymax} (an identity mark — supply the summary values yourself, e.g. from a
 model). \code{mark_crossbar()} draws a box spanning \code{ymin}..\code{ymax} with a

@@ -172,6 +172,11 @@ centres (a frequency polygon), one line per group. Like ggplot2's
 \code{geom_freqpoly()} it adds an empty bin at each end, so each line starts and
 ends at zero. It takes the same binning arguments as \code{mark_histogram()}, and
 \code{y = after_stat(density)} draws densities instead of counts.
+
+Unlike ggplot2, \code{mark_histogram()} keeps end bins that hang past a scale
+limit, \code{mark_freqpoly()} holds a padding point below zero at zero on a
+sqrt axis, and a missing weight counts as 0 without a warning; see
+\href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
 }
 \examples{
 vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)

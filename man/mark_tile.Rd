@@ -149,6 +149,9 @@ theme whose panel is that same grey, such as \code{\link[=theme_dark]{theme_dark
 \code{col_mix(ink, paper, 0.2)} (\code{"grey20"}) instead, so the hexes stay visible.
 This differs from ggplot2, which draws grey50 hexes on \code{theme_dark()}'s
 grey50 panel.
+
+\code{mark_hex()} bins on its own flat-topped lattice, so its cells differ from
+ggplot2's \code{geom_hex()}; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
 }
 \examples{
 d <- expand.grid(x = 1:5, y = 1:5)

@@ -83,6 +83,10 @@ stacks one dot per observation. \code{mark_violin()} and \code{mark_dotplot()} d
 not support a \code{weight} yet (ggplot2 weights them); one is ignored with a
 warning, as on any mark that does not use it.
 }
+\details{
+\code{mark_violin()} draws a violin at most 0.8 of the band wide, where
+ggplot2 uses 0.9; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
+}
 \examples{
 df <- data.frame(g = rep(letters[1:3], each = 50), v = rnorm(150))
 vplot(df) |> mark_violin(x = g, y = v)

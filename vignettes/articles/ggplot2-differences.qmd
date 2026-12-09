@@ -1,0 +1,264 @@
+---
+title: "Differences from ggplot2"
+description: >
+  Where vellumplot deliberately draws something other than ggplot2 would, why,
+  and how to get the ggplot2 result when there is a way.
+---
+
+```{r}
+#| include: false
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.retina = 2,
+  out.width = "100%",
+  fig.height = 3.5,
+  eval = requireNamespace("vellumplot", quietly = TRUE)
+)
+library(vellumplot)
+```
+
+vellumplot follows ggplot2's defaults wherever it can, and most plots come out
+the same. This page lists the places where it does not, on purpose. Each entry
+says what vellumplot does, what ggplot2 does, why vellumplot keeps its
+behaviour, and how to get the ggplot2 result if there is a way.
+
+For a broader guide to moving code over from ggplot2, see
+[Coming from ggplot2](https://r-vellum.github.io/vellumverse/articles/coming-from-ggplot2.html)
+in vellumverse.
+
+## Scales
+
+### Axis breaks stay inside the data range
+
+vellumplot draws breaks only inside the range of the data. ggplot2 also draws
+breaks in the padding around the data: `mtcars$mpg` runs from 10.4 to 33.9, so
+ggplot2 labels 10 and 35 and vellumplot labels 15 to 30. This holds for breaks
+you pass to `breaks =` as well.
+
+Why: ticks label the data, not the padding, and changing it would move the
+ticks on most existing plots.
+
+To get ticks beyond the data, widen the limits:
+
+```{r}
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg) |>
+  scale_y_continuous(limits = c(10, 35))
+```
+
+### Descending limits reverse the axis
+
+`scale_x_continuous(limits = c(40, 5))` (and the same on `scale_x_log10()` and
+the other continuous position scales) draws the axis from 40 down to 5.
+ggplot2 sorts the limits and draws 5 to 40; only `xlim(40, 5)` reverses there.
+
+Why: the limits read as "from, to" in every vellumplot function that takes
+them, so one rule covers `limits =`, `xlim()` and `lims()`.
+
+For the ggplot2 result, give the limits in increasing order.
+
+### Rows dropped for a missing position do not train the other axis
+
+With `x = c(1, 2, 10)` and `y = c(1, 2, NA)`, vellumplot drops the third row
+and the x axis covers 1 to 2. ggplot2 trains the x axis on all three rows
+before dropping the row, so its axis runs to 10 with nothing drawn there.
+
+Why: the axis covers what is drawn. A row that is not drawn does not stretch
+it.
+
+For the ggplot2 result, set `limits = range(x)` on the scale.
+
+### `oob = scales::oob_squish` moves values, not bar edges
+
+A bar at `x = 1` with x limits `c(0.8, 3.5)` keeps its full width in
+vellumplot, reaching left to 0.55; the panel clips what falls outside it.
+ggplot2 squishes the bar's left edge onto 0.8.
+
+Why: `oob` acts on data values. The bar's value, 1, is inside the limits, so
+there is nothing to squish.
+
+There is no option for the ggplot2 result.
+
+### A box plot whose box passes a limit keeps its box
+
+When a box (for example a box at `x = 4` with limits starting at 3.8) reaches
+past a continuous limit, vellumplot draws the box and the panel clips it.
+ggplot2 drops the box, draws only the whiskers, and warns.
+
+Why: limits remove data values outside them. The values behind this box are
+inside the limits, so the box is drawn.
+
+There is no option for the ggplot2 result.
+
+### Histogram end bins that hang past a limit are kept
+
+vellumplot keeps a histogram's end bins when their outer edge passes a scale
+limit; the panel clips them. ggplot2 removes those bins.
+
+Why: an end bin holds counts from data inside the limits. Removing it would
+hide them.
+
+To avoid end bins past the limits, give `breaks =` that end at the limits.
+
+## Positions
+
+### `mark_boxplot(position = "identity")` still places groups side by side
+
+`"identity"` is the box plot's default and lays out several groups at one `x`
+side by side, the same as `"dodge2"` and ggplot2's default `position_dodge2()`.
+ggplot2's `position = "identity"` instead draws each group at full width on
+top of the others.
+
+Why: full-width boxes on top of each other hide all but the last one.
+
+There is no option to overlap the boxes.
+
+### `varwidth = TRUE` with `position = "dodge"`
+
+vellumplot dodges the boxes into equal slots and then narrows each box inside
+its slot by its group size. ggplot2 applies `varwidth` before dodging, so the
+slots themselves vary in width and the boxes sit at other positions.
+
+Why: equal slots keep each box centred over its own place in the group, and
+boxes never overlap.
+
+There is no option for the ggplot2 layout.
+
+### Bars in free-scale facets are sized per panel
+
+With `facet_wrap(scales = "free_x")`, vellumplot sizes each panel's bars from
+the gaps between bars in that panel. ggplot2 takes the smallest gap across all
+panels, so bars in a panel with wide gaps come out thin.
+
+Why: each panel has its own scale, and bars fill it the same way they would in
+a plot of their own.
+
+For the ggplot2 result, set `width =` to 0.9 times the smallest gap between
+bars across all panels.
+
+## Stats
+
+### Counting a numeric variable draws a discrete axis
+
+`mark_bar(x = cyl)` with numeric `cyl` counts each distinct value and draws one
+band per value, labelled 4, 6 and 8. ggplot2 keeps a continuous axis with bars
+at 4, 6 and 8.
+
+Why: a count is a summary per category, so the counted values become
+categories.
+
+For a continuous axis, count first and draw the counts:
+
+```{r}
+counts <- as.data.frame(table(cyl = mtcars$cyl))
+counts$cyl <- as.numeric(as.character(counts$cyl))
+vplot(counts) |> mark_bar(x = cyl, y = Freq)
+```
+
+### Contour levels from `bins =` are rounded
+
+For `bins =`, vellumplot picks round contour levels with `pretty()`, so
+`bins` is a target, not an exact count. ggplot2 splits the range into exactly
+`bins` equal steps: for the density of `faithful` with `bins = 3`, vellumplot
+draws levels 0.01 and 0.02, and ggplot2 levels 0.009 and 0.018.
+This applies to `mark_contour()`, `mark_contour_filled()`,
+`mark_density_2d()` and `mark_density_2d_filled()`.
+
+Why: round levels are easier to read in a legend.
+
+For exact levels, pass `breaks =` (or `binwidth =`).
+
+### A frequency polygon on a sqrt axis ends at zero
+
+A frequency polygon adds a zero-count point one bin beyond each end. On a
+`scale_x_sqrt()` axis that padding point can fall below zero; vellumplot holds
+it at zero, while ggplot2 places it at its negative position in square-root
+space.
+
+Why: a sqrt axis has no values below zero.
+
+There is no option for the ggplot2 result.
+
+### Hexagon cells differ from ggplot2's
+
+`mark_hex()` bins on its own hexagonal lattice, with flat-topped cells.
+ggplot2 uses the hexbin package's lattice with pointy-topped cells. The cells
+sit at other positions, so their number and counts do not match ggplot2's for
+the same `bins`.
+
+Why: the lattice is vellumplot's own and needs no extra package. Neither
+lattice is more correct.
+
+There is no option for ggplot2's lattice.
+
+### Missing weights count as zero, without a warning
+
+vellumplot treats an `NA` weight as 0 on every mark that takes a `weight`.
+ggplot2 handles them differently from stat to stat: `stat_ecdf()` also
+replaces them by 0 but warns, a loess smooth drops those rows before fitting
+(which changes the fit), `stat_boxplot()` drops them with a "Removed rows"
+warning, and `stat_density()` fails the whole layer ("'weights' must all be
+finite").
+
+Why: one rule for every mark.
+
+To match ggplot2's loess and boxplot results, drop the rows with missing
+weights before plotting.
+
+### `mark_summary()` groups numeric x by its printed value
+
+`mark_summary()` groups a numeric `x` by its value printed to 15 significant
+digits, so two values that differ only beyond that are summarised together.
+ggplot2 groups by the exact value.
+
+Why: the difference shows only for values that print the same, where merging
+them is what you would expect.
+
+To group by the exact value, number the distinct values and group by that
+number. `factor(x)` does not help, since its levels are the same printed
+values.
+
+```{r}
+d <- data.frame(x = c(1, 1 + 1e-15, 2), y = c(1, 3, 5))
+d$id <- match(d$x, unique(d$x))
+vplot(d) |> mark_summary(x = x, y = y, group = id)
+```
+
+## Coordinates
+
+### Polar bars fill the whole band
+
+Under `coord_polar()` and `coord_radial()`, bars on the angle axis fill their
+whole band, so the wedges of a rose or coxcomb chart meet without gaps.
+ggplot2 draws them at 90% of the band, with gaps between wedges.
+
+Why: wedges that tile the circle are the usual look for these charts.
+
+A constant `mark_bar(width =)`, which would add the gaps, is currently ignored
+under `coord_polar()` and `coord_radial()`, so there is no way to get the
+ggplot2 result yet.
+
+## Marks
+
+### Violins are 80% of the band wide
+
+`mark_violin()` draws a violin at most 0.8 of the band wide. ggplot2's default
+width is 0.9.
+
+Why: the gap keeps neighbouring violins apart.
+
+There is no option to change the width.
+
+### `color = NA` on points draws them without an outline
+
+`mark_point(shape = 21, fill = "red", color = NA)` draws red points with no
+outline. ggplot2 removes every point, with a "Removed rows" warning, because it
+reads a missing colour as missing data.
+
+Why: `color = NA` is the usual way to draw filled shapes without an outline.
+
+```{r}
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg, shape = 21, fill = "tomato", color = NA, size = 3)
+```
