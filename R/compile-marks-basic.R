@@ -946,7 +946,9 @@ NULL
   lty <- .aes_linetype(L, scales, NULL)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), k)
   sk <- .mark_sketch(L, scales)
-  for (i in seq_len(k)) {
+  # a line missing its slope or intercept is not drawn
+  # (`.count_missing_ablines()` counts it)
+  for (i in which(!is.na(slope) & !is.na(intercept))) {
     y0 <- scales$y$map(slope[i] * xd[1] + intercept[i])
     y1 <- scales$y$map(slope[i] * xd[2] + intercept[i])
     s <- .seg_units(

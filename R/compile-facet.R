@@ -841,6 +841,9 @@ NULL
   if (identical(L$mark, "rule")) {
     return(.drop_censored_rules(spec, L))
   }
+  if (identical(L$mark, "abline")) {
+    return(.count_missing_ablines(L))
+  }
   gone <- .censored_elements(spec, L, scales)
   if (is.null(gone)) {
     return(L)
@@ -926,6 +929,25 @@ NULL
   L
 }
 
+# Abline layer `L` with each line missing its slope or intercept counted in
+# `L$missing_loose`, once in every panel, as ggplot2 removes a
+# `geom_abline()` row missing either with the "Removed n rows" warning
+# (`.layer_dropped_rows()`). `.emit_abline()` does not draw such a line. A
+# sloped line is not censored: the panel clips it.
+.count_missing_ablines <- function(L) {
+  slope <- .intercept(L, "slope") %||% 1
+  intercept <- .intercept(L, "intercept") %||% 0
+  k <- max(length(slope), length(intercept))
+  if (!k) {
+    return(L)
+  }
+  n_na <- sum(is.na(rep_len(slope, k)) | is.na(rep_len(intercept, k)))
+  if (n_na > 0L) {
+    L$missing_loose <- (L$missing_loose %||% 0L) + n_na
+  }
+  L
+}
+
 # One warning per layer for the rows not drawn, in ggplot2's wording: the rows
 # `.resolve_panels()` removed (a missing position, or one a position scale's
 # `oob` censors) and, given the trained `shared` scales, the rows whose size is
@@ -998,6 +1020,7 @@ NULL
     nonfin <- c(nonfin, L$nonfinite_rows)
     brk <- c(brk, L$outside_break_rows)
     # rule intercepts missing or outside the limits (`.drop_censored_rules()`)
+    # and ablines missing a slope or intercept (`.count_missing_ablines()`)
     loose_miss <- loose_miss + (L$missing_loose %||% 0L)
     loose_cens <- loose_cens + (L$censored_loose %||% 0L)
     # the elements a position scale censored after the stat (`.censored_elements()`)
