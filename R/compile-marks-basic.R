@@ -1763,24 +1763,26 @@ NULL
         ey <- c(sy[1], rep(sy[-1], each = 2))
         # The width expands like the coordinate that holds across a tread, so a
         # tread is drawn at its own datum's width and only the riser blends.
-        er <- c(o[1], rep(o[-1], each = 2))
         if (!is.null(ew)) {
           ew <- c(ew[1], rep(ew[-1], each = 2))
         }
-        # The colour follows the x coordinate, as ggplot2's `stairstep()`
-        # carries the other columns, so with each segment coloured from its
-        # start (`.draw_var_width_segments()`) a riser and the tread after it
-        # take the datum the riser leaves.
+        # The colour and the row each vertex reports follow the x coordinate,
+        # as ggplot2's `stairstep()` carries the other columns, so with each
+        # segment coloured and reported from its start
+        # (`.draw_var_width_segments()`) a riser and the tread after it take
+        # the datum the riser leaves, and a tooltip names the datum whose
+        # colour it shows.
+        er <- c(rep(o[-m], each = 2), o[m])
         if (!is.null(ec)) ec <- c(rep(ec[-m], each = 2), ec[m])
       } else {
         ex <- c(sx[1], rep(sx[-1], each = 2))
         ey <- c(rep(sy[-m], each = 2), sy[m])
-        er <- c(rep(o[-m], each = 2), o[m])
         if (!is.null(ew)) {
           ew <- c(rep(ew[-m], each = 2), ew[m])
         }
-        # the colour follows the x coordinate (see "vh" above): a tread takes
-        # its own datum's colour and a riser the datum it rises to
+        # the colour and the reported row follow the x coordinate (see "vh"
+        # above): a tread takes its own datum and a riser the datum it rises to
+        er <- c(o[1], rep(o[-1], each = 2))
         if (!is.null(ec)) ec <- c(ec[1], rep(ec[-1], each = 2))
       }
     } else {

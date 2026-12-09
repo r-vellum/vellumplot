@@ -1242,6 +1242,14 @@ test_that("mark_step() colours each tread and riser as ggplot2's stairs", {
   # vh: riser 1, tread 1, riser 2, tread 2 -- a riser and the tread after it
   # take the datum the riser leaves
   expect_identical(mark_strokes(step("vh")), toupper(map(d$v[c(1, 1, 2, 2)])))
+  # each segment reports the row its colour comes from, so a tooltip agrees
+  seg_rows <- function(p) {
+    g <- Filter(function(g) length(g$rows) == 4L, drawn_grobs(p))
+    expect_length(g, 1L)
+    g[[1]]$rows
+  }
+  expect_identical(seg_rows(step("hv")), c(1L, 2L, 2L, 3L))
+  expect_identical(seg_rows(step("vh")), c(1L, 1L, 2L, 2L))
 })
 
 test_that("mark_segment() takes a mapped linewidth per element", {
