@@ -1367,7 +1367,7 @@ NULL
 # map each datum to its bin centre. `band_width` (the bin width) lets mark_bar
 # size bars to a bin; unequal bins use the median width. As in ggplot2, the
 # outer edges of the bins are the scale's limits (the rounded edges of
-# computed bins, or the data range around explicit breaks) and get no tick
+# computed bins, or range(data, breaks) around explicit ones) and get no tick
 # unless `show.limits = TRUE` or they are explicit breaks themselves.
 .train_position_binned <- function(aesthetic, raw, scalespec, name) {
   v <- as.numeric(raw)
@@ -1379,10 +1379,10 @@ NULL
   }
   ub <- if (!is.null(scalespec)) scalespec@breaks
   brks <- if (!is.null(ub)) {
-    # as ggplot2, the data range frames explicit breaks: they bin inside it
-    lim <- range(v)
+    # as ggplot2, the limits are range(data, breaks): explicit breaks are
+    # all kept, and the data range frames those inside it
     ub <- sort(unique(as.numeric(ub)))
-    ub <- ub[ub >= lim[1] & ub <= lim[2]]
+    lim <- range(c(v, ub))
     sort(unique(c(lim, ub)))
   } else {
     n <- if (!is.null(scalespec@n)) as.integer(scalespec@n) else 10L

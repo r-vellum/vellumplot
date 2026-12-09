@@ -36,8 +36,8 @@ scale_y_binned(
 \item{n}{Target number of bins.}
 
 \item{breaks}{Explicit bin boundaries (overrides \code{style}/\code{n}), or \code{NULL}.
-As in ggplot2, the data range frames them: breaks outside it are
-dropped, and the outer bins run to the data's extremes.}
+As in ggplot2, they are framed by \code{range(data, breaks)}: every break is
+kept, and the outer bins run to the data's extremes beyond them.}
 
 \item{labels}{Explicit boundary labels, \code{\link[=waiver]{waiver()}} (the default) to format
 the boundaries, or \code{NULL} for no tick labels (the ticks stay).}
@@ -49,8 +49,8 @@ labels, \code{"none"} for no labels or ticks, or \code{NULL} (default) for the p
 axis. Same as \code{guides(x = )} / \code{guides(y = )}.}
 
 \item{show.limits}{Also tick and label the outer edges of the first and
-last bins (the scale's limits: the rounded edges of computed bins, or the
-data range around explicit \code{breaks}). \code{FALSE} (default) ticks only the
+last bins (the scale's limits: the rounded edges of computed bins, or
+\code{range(data, breaks)} around explicit \code{breaks}). \code{FALSE} (default) ticks only the
 inner boundaries, as ggplot2 does; the outer bins still extend to their
 edges. A limit that is itself one of the \code{breaks} keeps its tick.}
 }
