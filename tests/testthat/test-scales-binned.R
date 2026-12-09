@@ -13,7 +13,13 @@ test_that("a binned position scale ticks at boundaries and maps to bin centres",
   sc <- .train_position_binned(
     "x",
     mtcars$wt,
-    ScaleSpec(aesthetic = "x", type = "binned", style = "equal", n = 5),
+    ScaleSpec(
+      aesthetic = "x",
+      type = "binned",
+      style = "equal",
+      n = 5,
+      show_limits = TRUE
+    ),
     "wt"
   )
   expect_identical(sc$type, "binned")
@@ -34,7 +40,60 @@ test_that("explicit breaks override style/n", {
     ScaleSpec(aesthetic = "x", type = "binned", breaks = c(0, 25, 50, 100)),
     "x"
   )
+  # framed by range(data, breaks) = 0..100, whose ends are both breaks
   expect_equal(sc$breaks, c(0, 25, 50, 100))
+  expect_equal(sc$map(10), 12.5)
+})
+
+test_that("binned position scales tick their outer limits only under show.limits", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  # as in ggplot2: the outer bin edges (1.5 and 5.5) bound the bins but get no
+  # tick or label by default
+  x <- build_panels(p |> scale_x_binned())$scales$x
+  expect_equal(x$breaks, seq(2, 5, by = 0.5))
+  expect_identical(x$labels, format(seq(2, 5, by = 0.5), trim = TRUE))
+  expect_equal(x$data_range, c(1.5, 5.5))
+  expect_equal(x$map(1.6), 1.75)
+  shown <- build_panels(p |> scale_x_binned(show.limits = TRUE))$scales$x
+  expect_equal(shown$breaks, seq(1.5, 5.5, by = 0.5))
+  expect_identical(shown$labels, format(seq(1.5, 5.5, by = 0.5), trim = TRUE))
+  # the y axis too, with labels given for the shown breaks only
+  y <- build_panels(
+    p |> scale_y_binned(n = 4, labels = c("a", "b", "c", "d"))
+  )$scales$y
+  expect_equal(y$breaks, c(15, 20, 25, 30))
+  expect_identical(y$labels, c("a", "b", "c", "d"))
+  # explicit breaks are framed by the data range (1.513 to 5.424), which is
+  # ticked only under show.limits, as in ggplot2
+  ub <- build_panels(p |> scale_x_binned(breaks = c(2, 3, 4)))$scales$x
+  expect_equal(ub$breaks, c(2, 3, 4))
+  expect_equal(ub$data_range, range(mtcars$wt))
+  expect_equal(ub$map(1.6), mean(c(min(mtcars$wt), 2)))
+  ubl <- build_panels(
+    p |> scale_x_binned(breaks = c(2, 3, 4), show.limits = TRUE)
+  )$scales$x
+  expect_equal(ubl$breaks, c(min(mtcars$wt), 2, 3, 4, max(mtcars$wt)))
+  # breaks beyond the data widen the limits to range(data, breaks) and keep
+  # their ticks, as ggplot2 4.0 does
+  gg <- function(b) {
+    x <- build_panels(p |> scale_x_binned(breaks = b))$scales$x
+    list(breaks = x$breaks, centres = sort(unique(x$map(mtcars$wt))))
+  }
+  expect_equal(gg(c(1, 3, 6)), list(breaks = c(1, 3, 6), centres = c(2, 4.5)))
+  expect_equal(
+    gg(c(1, 3, max(mtcars$wt), 6))$breaks,
+    c(1, 3, max(mtcars$wt), 6)
+  )
+  expect_equal(gg(c(1, 2, 3, 4))$breaks, 1:4)
+  expect_equal(gg(c(0, 10)), list(breaks = c(0, 10), centres = 5))
+  expect_equal(gg(0:6)$breaks, 0:6)
+  wide <- build_panels(p |> scale_x_binned(breaks = c(1, 3, 6)))$scales$x
+  expect_equal(wide$domain, c(0.75, 6.25))
+  top <- build_panels(
+    p |> scale_x_binned(breaks = c(1, 2, 3, 4), show.limits = TRUE)
+  )$scales$x
+  expect_equal(top$breaks, c(1, 2, 3, 4, max(mtcars$wt)))
+  expect_error(scale_x_binned(p, show.limits = NA), "show.limits")
 })
 
 test_that("binned position renders (points and bars)", {
