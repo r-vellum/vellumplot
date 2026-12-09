@@ -1176,7 +1176,10 @@ NULL
     labels = labels,
     sec = sec_list,
     transform = trans_name,
-    time_unit = time_unit
+    time_unit = time_unit,
+    # whether `domain` carries the default 5% padding (no `expand =`), which
+    # coord_polar() takes off a continuous angle axis
+    expand_default = is.null(scalespec) || is.null(scalespec@expand)
   )
 }
 

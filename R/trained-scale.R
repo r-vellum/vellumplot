@@ -28,7 +28,9 @@ NULL
 # Position fields (x / y): `discrete` (TRUE exactly for type "discrete"),
 #   `band_width` (a positive number for a discrete or binned axis, else NULL),
 #   `data_range` and `domain` (length 2), `breaks` and `labels` (one label per
-#   break); optionally `levels` (discrete only), `sec`, `transform`, `time_unit`.
+#   break); optionally `levels` (discrete only), `sec`, `transform`, `time_unit`,
+#   and the flag `expand_default` (continuous only: `domain` is the data range
+#   with the default 5% padding, which coord_polar() removes on its angle).
 #
 # Legend fields, by guide and type (absent on an identity scale, which draws no
 # guide):
@@ -71,7 +73,8 @@ NULL
   "breaks_asked",
   "labels_asked",
   "show_limits",
-  "discrete"
+  "discrete",
+  "expand_default"
 )
 
 .GUIDE_FLAGS <- c(

@@ -21,6 +21,10 @@ CoordSpec <- S7::new_class(
     end = S7::new_property(S7::class_any, default = NULL), # polar/radial arc end angle (rad); NULL = full circle
     direction = S7::new_property(S7::class_double, default = 1),
     rmin = S7::new_property(S7::class_double, default = 0),
+    # polar: does a continuous angle axis keep its scale's default padding?
+    # coord_radial() keeps it; coord_polar() (and the pie) do not, as in
+    # ggplot2, so a full turn spans exactly the data range.
+    theta_expand = S7::new_property(S7::class_logical, default = FALSE),
     crs = S7::new_property(S7::class_any, default = NULL), # coord_sf target CRS
     graticule = S7::new_property(S7::class_any, default = NULL), # coord_sf lon/lat grid spec (list) or NULL
     # coord_trans per-axis display transform (name or scales::transform_* object).
@@ -100,6 +104,9 @@ CoordSpec <- S7::new_class(
   rsc <- if (theta_aes == "x") y_sc else x_sc
   start <- co@start
   dir <- co@direction
+  if (!isTRUE(co@theta_expand) && isTRUE(tsc$expand_default)) {
+    tsc <- .polar_theta_unpadded(tsc, is.null(co@end))
+  }
   tdom <- tsc$domain
   rdom <- rsc$domain
   # Angular sweep: a full turn (coord_polar), or `end - start` for a partial arc
@@ -155,6 +162,35 @@ CoordSpec <- S7::new_class(
       rmin + frac * (rmax - rmin)
     }
   )
+}
+
+# coord_polar()'s continuous angle axis, as in ggplot2: the trained scale
+# `tsc` without its default 5% padding (`.expand_domain()`), so the data
+# range spans the whole sweep. On a full turn the two ends of the range meet
+# at the start angle; breaks at both ends would print one label over the
+# other, so the last carries both ("1/4") and the first is dropped. A
+# discrete axis keeps its half-band padding, as ggplot2's does.
+.polar_theta_unpadded <- function(tsc, full_turn = TRUE) {
+  if (isTRUE(tsc$discrete) || !identical(length(tsc$domain), 2L)) {
+    return(tsc)
+  }
+  d <- tsc$domain
+  mid <- (d[1] + d[2]) / 2
+  half <- (d[2] - d[1]) / 2 / 1.1
+  dom <- c(mid - half, mid + half)
+  brk <- tsc$breaks
+  lab <- tsc$labels
+  n <- length(brk)
+  if (full_turn && n > 1L && is.character(lab) && length(lab) == n) {
+    span <- abs(dom[2] - dom[1])
+    ends_apart <- abs(brk[n] - brk[1]) / span
+    if (span > 0 && is.finite(ends_apart) && 1 - ends_apart < 0.05 / (2 * pi)) {
+      lab[n] <- paste(lab[1], lab[n], sep = "/")
+      brk <- brk[-1]
+      lab <- lab[-1]
+    }
+  }
+  .scale_set(tsc, domain = dom, breaks = brk, labels = lab)
 }
 
 # Where a polar panel's rim and angle labels go: the rim at `rmax`
@@ -401,6 +437,10 @@ coord_equal <- function(plot, ratio = 1, xlim = NULL, ylim = NULL) {
 #' panel is locked to a square. Lines, areas, and ribbons are interpolated into
 #' smooth arcs.
 #'
+#' A continuous angle axis spans exactly its data range, without the usual
+#' padding, so its two ends meet at the start angle; breaks at both ends share
+#' one label (`"1/4"`). This matches ggplot2's `coord_polar()`.
+#'
 #' Bars on the angle axis fill their whole band, so wedges meet without the
 #' gaps ggplot2 draws; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
@@ -438,7 +478,9 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #' `coord_radial()` is a fuller polar system (ggplot2 3.5's name): besides
 #' `theta`/`start`/`direction` it takes `end` to sweep only a **partial arc**
 #' (e.g. a half-circle gauge) and `inner_radius` to open a **donut hole**. With
-#' `end = NULL` and `inner_radius = 0` it is identical to `coord_polar()`.
+#' `end = NULL` and `inner_radius = 0` it matches `coord_polar()`, except that
+#' a continuous angle axis keeps its scale's padding, as ggplot2's
+#' `coord_radial()` does.
 #'
 #' @param end Arc end angle in radians; `NULL` (default) sweeps a full turn from
 #'   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2` for a
@@ -474,7 +516,8 @@ coord_radial <- function(
     start = as.double(start),
     end = if (is.null(end)) NULL else as.double(end),
     direction = as.double(direction),
-    rmin = as.double(inner_radius)
+    rmin = as.double(inner_radius),
+    theta_expand = TRUE
   )
   plot
 }

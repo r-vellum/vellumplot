@@ -315,6 +315,63 @@ test_that("a polar line is densified into a smooth arc (curve, not chord)", {
   expect_no_error(render_px(p))
 })
 
+# The polar context of a plot's first panel.
+polar_ctx_of <- function(p) {
+  b <- vellumplot:::.build_panels(p)
+  vellumplot:::.polar_ctx(
+    vellumplot:::.coord_of(p),
+    b$panels[[1]]$x_sc,
+    b$panels[[1]]$y_sc
+  )
+}
+
+test_that("coord_polar() spans a continuous angle axis over its data range", {
+  d <- data.frame(a = 1:4, r = 1:4)
+  base <- vplot(d) |> mark_point(x = a, y = r)
+  ctx <- polar_ctx_of(base |> coord_polar())
+  expect_equal(ctx$theta_dom, c(1, 4))
+  # the ends of the range meet at the start angle
+  ang <- ctx$theta_map(c(1, 4))
+  expect_equal(cos(ang[1]), cos(ang[2]))
+  expect_equal(sin(ang[1]), sin(ang[2]))
+  # and the breaks there share one label, as ggplot2 prints them
+  expect_identical(ctx$theta_sc$labels, c("2", "3", "1/4"))
+  expect_equal(ctx$theta_sc$breaks, c(2, 3, 4))
+  # theta = "y" too
+  expect_equal(
+    polar_ctx_of(base |> coord_polar(theta = "y"))$theta_dom,
+    c(1, 4)
+  )
+})
+
+test_that("a set expand and coord_radial() keep the angle axis padding", {
+  d <- data.frame(a = 1:4, r = 1:4)
+  base <- vplot(d) |> mark_point(x = a, y = r)
+  expect_equal(polar_ctx_of(base |> coord_radial())$theta_dom, c(0.85, 4.15))
+  expect_equal(
+    polar_ctx_of(
+      base |> scale_x_continuous(expand = c(0.1, 0)) |> coord_polar()
+    )$theta_dom,
+    c(0.7, 4.3)
+  )
+  # a discrete angle axis keeps its half band each side
+  ctx <- polar_ctx_of(
+    vplot(mtcars) |> mark_bar(x = factor(cyl)) |> coord_polar()
+  )
+  expect_equal(ctx$theta_dom, c(0.5, 3.5))
+})
+
+test_that("coord_radial()'s padding survives a spec round trip", {
+  p <- vplot(data.frame(a = 1:4, r = 1:4)) |>
+    mark_point(x = a, y = r) |>
+    coord_radial()
+  back <- spec_from_json(spec_to_json(p))
+  expect_true(back@coord@theta_expand)
+  expect_false(
+    spec_from_json(spec_to_json(p |> coord_polar()))@coord@theta_expand
+  )
+})
+
 test_that("polar points render (mapped to angle/radius)", {
   d <- data.frame(a = 0:3, r = c(1, 2, 3, 4))
   p <- vplot(d) |>

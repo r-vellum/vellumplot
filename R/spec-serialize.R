@@ -594,6 +594,7 @@ NULL
   "end",
   "direction",
   "rmin",
+  "theta_expand",
   "crs",
   "graticule",
   "xtrans",
