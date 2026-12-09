@@ -26,8 +26,11 @@
 # ones that are rejected or meaningless (see `lm_valid()`) so that every
 # other pair is really drawn, and `lm_extra` adds the rejections back as
 # single cases, with a few targeted cases the pairs do not guarantee.
-
-skip_on_cran()
+#
+# Each test skips on CRAN from inside its own body, not with one skip at the
+# top of the file: testthat keeps the snapshots of a skipped test, but deletes
+# the snapshot file of a test file that skips before registering any test, as
+# `testthat::test_file()` on this file alone (NOT_CRAN unset) would.
 
 lm_factors <- list(
   container = c(
@@ -810,6 +813,7 @@ for (i in seq_along(lm_all)) {
     case <- lm_all[[i]]
     id <- lm_ids[[i]]
     test_that(paste0(id, ": ", lm_case_label(case)), {
+      skip_on_cran()
       if (case$coord == "sf") {
         skip_if_not_installed("sf")
       }
@@ -837,6 +841,7 @@ for (i in seq_along(lm_all)) {
 }
 
 test_that("ink: an SVG hash per case (macOS only)", {
+  skip_on_cran()
   skip_if(
     nzchar(Sys.getenv("CI")),
     "SVG hashes depend on the system fonts; they are pinned on a local macOS run, not on CI"
