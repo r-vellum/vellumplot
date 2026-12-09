@@ -1500,6 +1500,36 @@ test_that("a line or step drops a removed end row before it is drawn, as ggplot2
   expect_identical(oc_removed(width_step(first_na, "vh")), 1L)
 })
 
+test_that("a line whose colour holds constant over the rows left after a removed end is one path", {
+  colour_line <- function(d) {
+    vplot(d) |>
+      mark_line(x = x, y = y, color = v) |>
+      scale_color_gradient(limits = c(0, 5), na.value = NA) |>
+      xlim(0, 5) |>
+      ylim(0, 5) |>
+      theme(legend.position = "none")
+  }
+  # a missing or censored end row; the plot of the rows left draws one path
+  cases <- list(
+    list(v = c(NA, 2, 2, 2), kept = 2:4),
+    list(v = c(2, 2, 2, NA), kept = 1:3),
+    list(v = c(9, 2, 2, 9), kept = 2:3)
+  )
+  # every drawn path element, with its stroke
+  paths <- function(p) {
+    svg <- oc_svg(p)
+    regmatches(svg, gregexpr("<path [^>]*>", svg))[[1]]
+  }
+  for (case in cases) {
+    d <- data.frame(x = 1:4, y = c(1, 3, 2, 4), v = case$v)
+    expect_identical(
+      paths(colour_line(d)),
+      paths(colour_line(d[case$kept, ])),
+      info = toString(case$v)
+    )
+  }
+})
+
 test_that("a dot plot's dots draw whatever their colour, without a warning", {
   d <- data.frame(x = c(1, 1, 2, 3, 3, 3), g = c(1, 1, 2, 9, 9, 9))
   p <- vplot(d) |>
