@@ -405,6 +405,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # reaches zero when the data (or a bar / area) does, while Vega-Lite starts a
   # quantitative x / y at zero unless told not to.
   trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  # The resolved layers, for the bars' orientation, which can hang on the
+  # data (a discrete y with a continuous x runs horizontal).
+  resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
 
   scales_by_aes <- list()
   for (sc in spec$scales %||% list()) {
@@ -478,12 +481,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       enc$tooltip <- .tooltip_to_vl(tip, notes)
     }
     lstat <- L[["stat"]] %||% "identity"
-    # a histogram counts along the axis it does not bin (x for a horizontal one)
+    # a histogram counts along the axis it does not bin (x for a horizontal
+    # one), as does a bar with no length mapped (`mark_bar(x = )` counts its
+    # rows along y, `mark_bar(y = )` along x)
     ca <- if (identical(.vl_bin_axis(L), "y")) "x" else "y"
-    if (identical(lstat, "bin") && is.null(enc[[ca]])) {
+    counts <- identical(lstat, "bin") ||
+      (identical(L$mark, "bar") &&
+        identical(lstat, "identity") &&
+        !ca %in% names(L$encoding))
+    if (counts && is.null(enc[[ca]])) {
       enc[[ca]] <- list(aggregate = "count")
     } else if (!lstat %in% c("identity", "bin")) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
+    }
+    RL <- if (i <= length(resolved)) resolved[[i]]
+    if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
+      mark_def$orient <- "horizontal"
     }
     for (p in names(L$params)) {
       vlc <- .vl_get(.VL_CHANNEL, p)
@@ -670,12 +683,18 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       if (isTRUE(def$bin)) {
         stat <- "bin"
       }
-      if (!is.null(def$aggregate) && identical(def$aggregate, "count")) {
-        stat <- "bin"
-      }
-      # count on y is implied by stat="bin"; skip an explicit y count channel.
-      if (identical(def$aggregate, "count") && vlc == "y") {
-        next
+      # A count is implied by the bar: binned (a histogram) when the other
+      # position bins, else counted per category (`mark_bar(x = )` or
+      # `mark_bar(y = )`). Its channel is left out, except a histogram's count
+      # on x, which marks it horizontal.
+      if (identical(def$aggregate, "count")) {
+        binned <- any(vapply(v$encoding, function(d) isTRUE(d$bin), logical(1)))
+        if (binned) {
+          stat <- "bin"
+        }
+        if (vlc == "y" || !binned) {
+          next
+        }
       }
       enc[[aes]] <- .channel_from_vl(def, aes)
       if (!is.null(def$scale) || !is.null(def$title)) {
