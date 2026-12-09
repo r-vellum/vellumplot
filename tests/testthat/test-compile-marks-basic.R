@@ -1191,6 +1191,67 @@ test_that("a continuous colour keeps per-segment colour and width", {
   expect_length(mark_widths(p), nrow(df) - 1L)
 })
 
+# The stroke colours of the mark layer's own paths, in draw order (see
+# `mark_widths()`).
+mark_strokes <- function(plot, layer = "layer-1") {
+  parts <- strsplit(svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
+  mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
+  s <- regmatches(mine, gregexpr('stroke="#[0-9a-fA-F]+"', mine))
+  toupper(sub('"$', "", sub('stroke="', "", unlist(s))))
+}
+
+test_that("a continuous colour colours each segment from the vertex it starts at, as ggplot2", {
+  d <- data.frame(x = 1:4, y = c(1, 3, 2, 4), v = c(1, 2, 4, 3))
+  colour <- function(p) .build_panels(p)$scales$color$map
+  p <- vplot(d) |> mark_line(x = x, y = y, color = v)
+  expect_identical(mark_strokes(p), toupper(colour(p)(d$v[1:3])))
+  # with a mapped linewidth too
+  pw <- vplot(d) |> mark_line(x = x, y = y, color = v, linewidth = v)
+  expect_identical(mark_strokes(pw), toupper(colour(pw)(d$v[1:3])))
+  # a path keeps its data order
+  dp <- d[c(3, 1, 4, 2), ]
+  pp <- vplot(dp) |> mark_path(x = x, y = y, color = v)
+  expect_identical(mark_strokes(pp), toupper(colour(pp)(dp$v[1:3])))
+})
+
+test_that("a segment starting at a censored interior row is not drawn, as ggplot2", {
+  d <- data.frame(x = 1:4, y = 1:4, v = c(1, 9, 2, 3))
+  p <- vplot(d) |>
+    mark_line(x = x, y = y, color = v) |>
+    scale_color_gradient(limits = c(0, 5), na.value = NA)
+  map <- .build_panels(p)$scales$color$map
+  # the segment from x = 2 to 3 starts at the censored row
+  expect_identical(mark_strokes(p), toupper(map(c(1, 2))))
+  expect_length(mark_widths(p), 2L)
+  # the default na.value draws it grey instead
+  pg <- vplot(d) |>
+    mark_line(x = x, y = y, color = v) |>
+    scale_color_gradient(limits = c(0, 5))
+  expect_identical(mark_strokes(pg), toupper(c(map(1), "#7F7F7F", map(2))))
+})
+
+test_that("mark_step() colours each tread and riser as ggplot2's stairs", {
+  d <- data.frame(x = 1:3, y = c(1, 3, 2), v = c(1, 2, 4))
+  step <- function(direction) {
+    vplot(d) |> mark_step(x = x, y = y, color = v, direction = direction)
+  }
+  map <- .build_panels(step("hv"))$scales$color$map
+  # hv: tread 1, riser to 2, tread 2, riser to 3 -- a riser takes the datum
+  # it rises to
+  expect_identical(mark_strokes(step("hv")), toupper(map(d$v[c(1, 2, 2, 3)])))
+  # vh: riser 1, tread 1, riser 2, tread 2 -- a riser and the tread after it
+  # take the datum the riser leaves
+  expect_identical(mark_strokes(step("vh")), toupper(map(d$v[c(1, 1, 2, 2)])))
+  # each segment reports the row its colour comes from, so a tooltip agrees
+  seg_rows <- function(p) {
+    g <- Filter(function(g) length(g$rows) == 4L, drawn_grobs(p))
+    expect_length(g, 1L)
+    g[[1]]$rows
+  }
+  expect_identical(seg_rows(step("hv")), c(1L, 2L, 2L, 3L))
+  expect_identical(seg_rows(step("vh")), c(1L, 1L, 2L, 2L))
+})
+
 test_that("mark_segment() takes a mapped linewidth per element", {
   d <- data.frame(x = 1:4, y = 1:4, xend = 2:5, yend = 2:5, w = c(1, 2, 3, 4))
   p <- vplot(d) |>
