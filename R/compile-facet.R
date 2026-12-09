@@ -888,18 +888,27 @@ NULL
 # ggplot2 censors a `geom_hline()` / `geom_vline()`. Each intercept is
 # counted in every panel it is censored in (`L$censored_loose`), as ggplot2
 # counts a rule repeated across facet panels once per panel, mapped or
-# constant. The count feeds the "Removed n rows" warning
-# (`.layer_dropped_rows()`).
+# constant. A missing intercept is not drawn either and is counted the same
+# way (`L$missing_loose`), as ggplot2 removes it with the same warning. The
+# counts feed the "Removed n rows" warning (`.layer_dropped_rows()`).
 .drop_censored_rules <- function(spec, L) {
   for (axis in c("x", "y")) {
     nm <- paste0(axis, "intercept")
-    sc <- .scale_for(spec, axis)
-    if (is.null(sc) || identical(sc@type, "discrete")) {
-      next
-    }
     mapped <- !is.null(L$values[[nm]])
     v <- if (mapped) L$values[[nm]] else L$params[[nm]]
-    if (!length(v) || !.is_continuous_position(v)) {
+    if (!length(v)) {
+      next
+    }
+    n_na <- sum(is.na(v))
+    if (n_na > 0L) {
+      L$missing_loose <- (L$missing_loose %||% 0L) + n_na
+    }
+    sc <- .scale_for(spec, axis)
+    if (
+      is.null(sc) ||
+        identical(sc@type, "discrete") ||
+        !.is_continuous_position(v)
+    ) {
       next
     }
     gone <- .position_oob(sc, v)$gone
@@ -988,7 +997,8 @@ NULL
     cens <- c(cens, L$censored_rows)
     nonfin <- c(nonfin, L$nonfinite_rows)
     brk <- c(brk, L$outside_break_rows)
-    # constant rule intercepts outside the limits (`.drop_censored_rules()`)
+    # rule intercepts missing or outside the limits (`.drop_censored_rules()`)
+    loose_miss <- loose_miss + (L$missing_loose %||% 0L)
     loose_cens <- loose_cens + (L$censored_loose %||% 0L)
     # the elements a position scale censored after the stat (`.censored_elements()`)
     og <- L$oob_gone %||% logical(0)
@@ -1128,11 +1138,13 @@ NULL
 # report, so the two count the same rows.
 .panel_size_drops <- function(p, i, shared) {
   L <- p$resolved[[i]]
-  sz <- .missing_size_rows(L, p$aes_sc$size %||% shared$size)
+  csc <- p$aes_sc$color %||% shared$color
+  sz <- .missing_size_rows(L, p$aes_sc$size %||% shared$size, csc)
   lw <- .missing_linewidth_rows(
     L,
     p$aes_sc$linewidth %||% shared$linewidth,
-    list(x = p$x_sc %||% shared$x, y = p$y_sc %||% shared$y)
+    list(x = p$x_sc %||% shared$x, y = p$y_sc %||% shared$y),
+    csc
   )
   if (!length(lw$missing)) {
     return(sz)
@@ -1143,28 +1155,46 @@ NULL
   list(missing = sz$missing | lw$missing, censored = sz$censored | lw$censored)
 }
 
+# The rows of layer `L` whose mapped colour is missing through the colour
+# scale `csc` (`.colour_missing()`), as `missing` (the value is `NA`) and
+# `censored` (a value outside the limits); NULL when `L` maps no colour.
+.missing_colour_split <- function(L, csc, n) {
+  gone <- .colour_missing(L, csc, n)
+  if (is.null(gone)) {
+    return(NULL)
+  }
+  raw <- is.na(rep_len(L$values$color, n))
+  list(missing = gone & raw, censored = gone & !raw)
+}
+
 # Per row of resolved layer `L`, is its mapped linewidth (through the
 # linewidth scale `sc`) missing, so that it is not drawn? `missing`: the
 # value is `NA`; `censored`: a value the scale's `oob` censors. A segment
 # drops such a row; a line or a step only at either end of a series, as
 # ggplot2 removes them there and keeps an interior one (`.draw_var_width_line()`
-# thins the line there instead). The series are ordered as the emitter
-# orders them, on the positions the panel scales `pos` map.
-.missing_linewidth_rows <- function(L, sc, pos) {
+# thins the line there instead). A line or step likewise drops a row at a
+# series end whose colour is missing through the colour scale `csc`
+# (`.colour_missing()`); a segment needs no colour. The series are ordered as
+# the emitter orders them, on the positions the panel scales `pos` map.
+.missing_linewidth_rows <- function(L, sc, pos, csc = NULL) {
   none <- list(missing = logical(0), censored = logical(0))
   n <- L$n
   v <- L$values$linewidth
-  if (
-    !isTRUE(n > 0L) ||
-      !isTRUE(L$mark %in% .LINEWIDTH_MARKS) ||
-      is.null(sc) ||
-      is.null(v) ||
-      !length(v) %in% c(1L, n)
-  ) {
+  if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .LINEWIDTH_MARKS)) {
     return(none)
   }
-  v <- rep_len(v, n)
-  gone <- !is.finite(rep_len(as.numeric(sc$map(v)), n))
+  lw <- if (!is.null(sc) && !is.null(v) && length(v) %in% c(1L, n)) {
+    v <- rep_len(v, n)
+    gone <- !is.finite(rep_len(as.numeric(sc$map(v)), n))
+    list(missing = gone & is.na(v), censored = gone & !is.na(v))
+  }
+  cl <- if (!identical(L$mark, "segment")) .missing_colour_split(L, csc, n)
+  if (is.null(lw) && is.null(cl)) {
+    return(none)
+  }
+  miss <- (lw$missing %||% FALSE) | (cl$missing %||% FALSE)
+  cens <- ((lw$censored %||% FALSE) | (cl$censored %||% FALSE)) & !miss
+  gone <- rep_len(miss | cens, n)
   if (!any(gone)) {
     return(list(missing = gone, censored = gone))
   }
@@ -1188,19 +1218,38 @@ NULL
     }
     gone <- gone & ends
   }
-  list(missing = gone & is.na(v), censored = gone & !is.na(v))
+  list(missing = gone & miss, censored = gone & !miss)
 }
 
 # Per row of resolved layer `L`, is its size missing, so that its emitter draws
 # nothing for it? `missing`: the value is `NA` (or a constant
 # `size = NA`); `censored`: a value the size scale `sc` maps to `NA`, i.e. one
-# its `oob = "censor"` puts outside the limits. Mirrors `.aes_size()`.
-.missing_size_rows <- function(L, sc) {
+# its `oob = "censor"` puts outside the limits. Mirrors `.aes_size()`. A point
+# (not a dot plot's dot) is also not drawn when its colour is missing through
+# the colour scale `csc` (`.colour_missing()`), as `.emit_point()` skips it.
+.missing_size_rows <- function(L, sc, csc = NULL) {
   none <- list(missing = logical(0), censored = logical(0))
   n <- L$n
   if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .SIZE_DROP_MARKS)) {
     return(none)
   }
+  cl <- if (identical(L$mark, "point") && !identical(L$stat, "dotplot")) {
+    .missing_colour_split(L, csc, n)
+  }
+  sz <- .missing_size_only(L, sc, n)
+  if (is.null(cl)) {
+    return(sz)
+  }
+  if (!length(sz$missing)) {
+    return(cl)
+  }
+  miss <- sz$missing | cl$missing
+  list(missing = miss, censored = (sz$censored | cl$censored) & !miss)
+}
+
+# The size half of `.missing_size_rows()`.
+.missing_size_only <- function(L, sc, n) {
+  none <- list(missing = logical(0), censored = logical(0))
   v <- L$values$size
   if (!is.null(sc) && !is.null(v)) {
     if (!length(v) %in% c(1L, n)) {
