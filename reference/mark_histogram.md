@@ -231,6 +231,12 @@ and ends at zero. It takes the same binning arguments as
 `mark_histogram()`, and `y = after_stat(density)` draws densities
 instead of counts.
 
+Unlike ggplot2, `mark_histogram()` keeps end bins that hang past a scale
+limit, `mark_freqpoly()` holds a padding point below zero at zero on a
+sqrt axis, and a missing weight counts as 0 without a warning; see
+[Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## Examples
 
 ``` r

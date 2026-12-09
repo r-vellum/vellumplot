@@ -106,6 +106,12 @@ mark_dotplot(
 The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Details
+
+`mark_violin()` draws a violin at most 0.8 of the band wide, where
+ggplot2 uses 0.9; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## Examples
 
 ``` r

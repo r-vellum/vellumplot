@@ -197,6 +197,15 @@ scale_y_discrete(
 The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Details
+
+Continuous position scales differ from ggplot2 in a few places: breaks
+stay inside the data range, descending `limits` reverse the axis, rows
+dropped for a missing other position do not train the axis, `oob`
+squishes data values but not bar edges, and a box plot box or histogram
+end bin that reaches past a limit is kept; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## Examples
 
 ``` r

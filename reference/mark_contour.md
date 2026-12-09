@@ -133,6 +133,11 @@ a reversal, ...) the density is estimated on the transformed values and
 a `z` surface interpolated in them, as in ggplot2, so the levels of a
 density are per transformed unit.
 
+Unlike ggplot2, `bins` picks round contour levels with
+[`pretty()`](https://rdrr.io/r/base/pretty.html), so it is a target
+rather than an exact count; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## Examples
 
 ``` r

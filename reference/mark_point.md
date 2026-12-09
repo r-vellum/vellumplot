@@ -252,6 +252,13 @@ discrete `y` with a numeric or date `x` draws bars of length `x`
 along y, and the zero baseline and the "count" title move to the x axis.
 `orientation` forces either.
 
+`mark_bar()` differs from ggplot2 in three places: counting a numeric
+`x` draws a discrete axis, bars in free-scale facets are sized per
+panel, and bars under
+[`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+fill the whole band; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## Mappings and settings
 
 A mark argument is either a *mapping*, whose values go through a scale
@@ -284,6 +291,10 @@ scale: `color`, `fill`, `size`, `shape`, `alpha`, `linewidth`,
 `linetype`, `pattern` and the graph `edge_*` channels. Positions,
 `label` and the interactivity arguments (`tooltip`, `data_id`, ...) keep
 their meaning.
+
+Unlike ggplot2, a constant `color = NA` on a filled shape (`shape = 21`
+to `25`) draws the point without an outline; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 
 ## Interactivity
 

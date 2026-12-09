@@ -111,3 +111,9 @@
   PDF, a generated text alternative, and a keyboard- and
   screen-reader-navigable interactive widget), what that baseline does
   not cover, and how to author the rest.
+
+- [Differences from
+  ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.md):
+
+  Where vellumplot deliberately draws something other than ggplot2
+  would, why, and how to get the ggplot2 result when there is a way.

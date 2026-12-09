@@ -208,6 +208,14 @@ warning. Error bars and ranges are horizontal when they map
 `xmin`/`xmax` at each `y` instead:
 `mark_errorbar(y = g, xmin = lo, xmax = hi)`.
 
+`mark_boxplot()` differs from ggplot2 in a few places:
+`position = "identity"` places groups side by side, a box that passes a
+continuous limit is kept, and `varwidth` narrows boxes inside their
+dodge slots; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+Unlike ggplot2, `mark_summary()` groups a numeric `x` by its value
+printed to 15 significant digits.
+
 `mark_pointrange()` draws a point at `(x, y)` with a vertical line from
 `ymin` to `ymax` (an identity mark — supply the summary values yourself,
 e.g. from a model). `mark_crossbar()` draws a box spanning

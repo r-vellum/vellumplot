@@ -70,6 +70,12 @@ coord_radial(
 The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Details
+
+Bars on the angle axis fill their whole band, so wedges meet without the
+gaps ggplot2 draws; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## See also
 
 [`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md),

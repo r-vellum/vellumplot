@@ -62,6 +62,7 @@ in transformed units. Needs the MASS package."><meta property="og:image" content
     <li><h6 class="dropdown-header" data-toc-skip>Background</h6></li>
     <li><a class="dropdown-item" href="../articles/the-compiler.html">The compiler: spec to scene</a></li>
     <li><a class="dropdown-item" href="../articles/accessibility.html">Accessibility</a></li>
+    <li><a class="dropdown-item" href="../articles/ggplot2-differences.html">Differences from ggplot2</a></li>
     <li><a class="external-link dropdown-item" href="https://r-vellum.github.io/vellumverse/articles/coming-from-ggplot2.html">Coming from ggplot2 (vellumverse)</a></li>
   </ul></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://r-vellum.github.io/vellumgallery/">Gallery</a></li>
@@ -219,6 +220,11 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The modified <a href="PlotSpec.html">PlotSpec</a>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Unlike ggplot2, <code>bins</code> picks round contour levels with <code><a href="https://rdrr.io/r/base/pretty.html" class="external-link">pretty()</a></code>, so it
+is a target rather than an exact count; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

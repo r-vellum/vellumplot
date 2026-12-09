@@ -48,6 +48,7 @@ mappings."><meta property="og:image" content="https://r-vellum.github.io/vellump
     <li><h6 class="dropdown-header" data-toc-skip>Background</h6></li>
     <li><a class="dropdown-item" href="../articles/the-compiler.html">The compiler: spec to scene</a></li>
     <li><a class="dropdown-item" href="../articles/accessibility.html">Accessibility</a></li>
+    <li><a class="dropdown-item" href="../articles/ggplot2-differences.html">Differences from ggplot2</a></li>
     <li><a class="external-link dropdown-item" href="https://r-vellum.github.io/vellumverse/articles/coming-from-ggplot2.html">Coming from ggplot2 (vellumverse)</a></li>
   </ul></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://r-vellum.github.io/vellumgallery/">Gallery</a></li>
@@ -279,6 +280,9 @@ discrete <code>y</code> with a numeric or date <code>x</code> draws bars of leng
 (<code>mark_bar(x = n, y = class)</code>). Stacking, <code>"fill"</code> and dodging then run
 along y, and the zero baseline and the "count" title move to the x axis.
 <code>orientation</code> forces either.</p>
+<p><code>mark_bar()</code> differs from ggplot2 in three places: counting a numeric <code>x</code>
+draws a discrete axis, bars in free-scale facets are sized per panel, and
+bars under <code><a href="coord_polar.html">coord_polar()</a></code> fill the whole band; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="mappings-and-settings">Mappings and settings<a class="anchor" aria-label="anchor" href="#mappings-and-settings"></a></h2>
@@ -303,6 +307,8 @@ one-entry legend titled "label"), and <code>.data$x</code> always reads a column
 <code>color</code>, <code>fill</code>, <code>size</code>, <code>shape</code>, <code>alpha</code>, <code>linewidth</code>, <code>linetype</code>,
 <code>pattern</code> and the graph <code>edge_*</code> channels. Positions, <code>label</code> and the
 interactivity arguments (<code>tooltip</code>, <code>data_id</code>, ...) keep their meaning.</p>
+<p>Unlike ggplot2, a constant <code>color = NA</code> on a filled shape (<code>shape = 21</code>
+to <code>25</code>) draws the point without an outline; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
     </div>
     <div class="section level2">
     <h2 id="interactivity">Interactivity<a class="anchor" aria-label="anchor" href="#interactivity"></a></h2>

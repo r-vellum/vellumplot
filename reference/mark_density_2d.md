@@ -147,6 +147,13 @@ mark_density_2d_filled(
 The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Details
+
+Unlike ggplot2, `bins` picks round contour levels with
+[`pretty()`](https://rdrr.io/r/base/pretty.html), so it is a target
+rather than an exact count; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## See also
 
 [`mark_contour()`](https://r-vellum.github.io/vellumplot/reference/mark_contour.md)

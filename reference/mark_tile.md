@@ -190,6 +190,10 @@ stay visible. This differs from ggplot2, which draws grey50 hexes on
 [`theme_dark()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)'s
 grey50 panel.
 
+`mark_hex()` bins on its own flat-topped lattice, so its cells differ
+from ggplot2's `geom_hex()`; see [Differences from
+ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
 ## Examples
 
 ``` r

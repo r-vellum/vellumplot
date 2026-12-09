@@ -54,6 +54,7 @@ needed for the lines; a density field additionally needs MASS."><meta property="
     <li><h6 class="dropdown-header" data-toc-skip>Background</h6></li>
     <li><a class="dropdown-item" href="../articles/the-compiler.html">The compiler: spec to scene</a></li>
     <li><a class="dropdown-item" href="../articles/accessibility.html">Accessibility</a></li>
+    <li><a class="dropdown-item" href="../articles/ggplot2-differences.html">Differences from ggplot2</a></li>
     <li><a class="external-link dropdown-item" href="https://r-vellum.github.io/vellumverse/articles/coming-from-ggplot2.html">Coming from ggplot2 (vellumverse)</a></li>
   </ul></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://r-vellum.github.io/vellumgallery/">Gallery</a></li>
@@ -195,6 +196,8 @@ the field's low-lying parts are painted rather than left as background.</p>
 <p>On a transformed axis (<code><a href="scale_x_continuous.html">scale_x_log10()</a></code>, a reversal, ...) the density is
 estimated on the transformed values and a <code>z</code> surface interpolated in
 them, as in ggplot2, so the levels of a density are per transformed unit.</p>
+<p>Unlike ggplot2, <code>bins</code> picks round contour levels with <code><a href="https://rdrr.io/r/base/pretty.html" class="external-link">pretty()</a></code>, so it
+is a target rather than an exact count; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
     </div>
 
     <div class="section level2">
