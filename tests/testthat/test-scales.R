@@ -1585,7 +1585,13 @@ test_that("hidden breaks survive the JSON round trip and reach Vega-Lite", {
     scale_x_continuous(breaks = NULL) |>
     scale_y_continuous() |>
     scale_color_continuous(breaks = NULL)
-  back <- spec_from_json(spec_to_json(p), data = mtcars)
+  json <- spec_to_json(p)
+  if (requireNamespace("jsonvalidate", quietly = TRUE)) {
+    validator <- getExportedValue("jsonvalidate", "json_validator")
+    v <- validator(spec_schema(as = "path"), engine = "ajv")
+    expect_true(v(json))
+  }
+  back <- spec_from_json(json, data = mtcars)
   by_aes <- function(spec, a) {
     Filter(function(s) identical(s@aesthetic, a), spec@scales)[[1]]@breaks
   }
