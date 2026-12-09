@@ -230,6 +230,30 @@ test_that("scale_fill_continuous applies a palette to a fill aesthetic", {
   expect_false(identical(def, blues))
 })
 
+test_that("scale_color_continuous() and scale_fill_continuous() take na.value", {
+  d <- data.frame(x = 1:3, y = 1:3, v = c(1, NA, 10))
+  col <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = v) |>
+      scale_color_continuous(limits = c(0, 5), na.value = "#ff0000")
+  )$color
+  # a missing and a censored value both take na.value
+  expect_identical(col$map(c(NA, 10)), c("#ff0000", "#ff0000"))
+  fill <- train_scales(
+    vplot(d) |>
+      mark_bar(x = x, y = y, fill = v) |>
+      scale_fill_continuous(limits = c(0, 5), na.value = "#00ff00")
+  )$fill
+  expect_identical(fill$map(c(NA, 10)), c("#00ff00", "#00ff00"))
+  # the default stays grey
+  def <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y, color = v) |>
+      scale_color_continuous(limits = c(0, 5))
+  )$color
+  expect_identical(def$map(10), "grey50")
+})
+
 test_that("scale_fill_gradient sets a two-point fill ramp", {
   base <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, fill = hp)
   pal <- train_scales(
