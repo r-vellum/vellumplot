@@ -49,6 +49,10 @@ facet_grid(
 - scales:
 
   One of `"fixed"` (default), `"free_x"`, `"free_y"`, `"free"`.
+  `"free_x"` frees the horizontal axis and `"free_y"` the vertical one,
+  so under
+  [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
+  `"free_x"` frees the `y` scale, as in ggplot2.
 
 - labeller:
 
@@ -70,7 +74,8 @@ facet_grid(
   column's width (each row's height) by the range of its scale, so one
   data unit takes the same room in every panel, as in ggplot2. Pair it
   with the matching free `scales`; with shared scales every range is the
-  same. It cannot be combined with a theme `aspect.ratio`.
+  same. It cannot be combined with a theme `aspect.ratio` or
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md).
 
 ## Value
 

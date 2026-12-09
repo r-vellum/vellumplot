@@ -8,10 +8,14 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Resolve scales as shared or independent across panels — resolve_scale"><meta name="description" content="The scale-resolution lattice (after Vega-Lite): for each aesthetic, choose
 whether faceted panels share one trained scale or train independent ones.
 Every scale defaults to &quot;shared&quot;; facet_*(scales = &quot;free_*&quot;) is sugar
-for setting x/y to &quot;independent&quot;."><meta property="og:description" content="The scale-resolution lattice (after Vega-Lite): for each aesthetic, choose
+for setting x/y to &quot;independent&quot;. x and y name the axes as drawn:
+under coord_flip() x = &quot;independent&quot; frees the horizontal axis, which
+shows the y aesthetic, as scales = &quot;free_x&quot; does in ggplot2."><meta property="og:description" content="The scale-resolution lattice (after Vega-Lite): for each aesthetic, choose
 whether faceted panels share one trained scale or train independent ones.
 Every scale defaults to &quot;shared&quot;; facet_*(scales = &quot;free_*&quot;) is sugar
-for setting x/y to &quot;independent&quot;."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+for setting x/y to &quot;independent&quot;. x and y name the axes as drawn:
+under coord_flip() x = &quot;independent&quot; frees the horizontal axis, which
+shows the y aesthetic, as scales = &quot;free_x&quot; does in ggplot2."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -73,7 +77,9 @@ for setting x/y to &quot;independent&quot;."><meta property="og:image" content="
     <p>The scale-resolution lattice (after Vega-Lite): for each aesthetic, choose
 whether faceted panels share one trained scale or train independent ones.
 Every scale defaults to <code>"shared"</code>; <code>facet_*(scales = "free_*")</code> is sugar
-for setting <code>x</code>/<code>y</code> to <code>"independent"</code>.</p>
+for setting <code>x</code>/<code>y</code> to <code>"independent"</code>. <code>x</code> and <code>y</code> name the axes as drawn:
+under <code><a href="coord_cartesian.html">coord_flip()</a></code> <code>x = "independent"</code> frees the horizontal axis, which
+shows the <code>y</code> aesthetic, as <code>scales = "free_x"</code> does in ggplot2.</p>
     </div>
 
     <div class="section level2">

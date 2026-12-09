@@ -121,7 +121,9 @@ two-sided <code>rows ~ cols</code> (use <code>.</code> for no faceting on a side
 
 
 <dt id="arg-scales">scales<a class="anchor" aria-label="anchor" href="#arg-scales"></a></dt>
-<dd><p>One of <code>"fixed"</code> (default), <code>"free_x"</code>, <code>"free_y"</code>, <code>"free"</code>.</p></dd>
+<dd><p>One of <code>"fixed"</code> (default), <code>"free_x"</code>, <code>"free_y"</code>, <code>"free"</code>.
+<code>"free_x"</code> frees the horizontal axis and <code>"free_y"</code> the vertical one, so
+under <code><a href="coord_cartesian.html">coord_flip()</a></code> <code>"free_x"</code> frees the <code>y</code> scale, as in ggplot2.</p></dd>
 
 
 <dt id="arg-labeller">labeller<a class="anchor" aria-label="anchor" href="#arg-labeller"></a></dt>
@@ -138,7 +140,7 @@ same size), <code>"free_x"</code>, <code>"free_y"</code> or <code>"free"</code>:
 each column's width (each row's height) by the range of its scale, so one
 data unit takes the same room in every panel, as in ggplot2. Pair it with
 the matching free <code>scales</code>; with shared scales every range is the same.
-It cannot be combined with a theme <code>aspect.ratio</code>.</p></dd>
+It cannot be combined with a theme <code>aspect.ratio</code> or <code><a href="coord_polar.html">coord_polar()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

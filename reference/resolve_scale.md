@@ -4,7 +4,10 @@ The scale-resolution lattice (after Vega-Lite): for each aesthetic,
 choose whether faceted panels share one trained scale or train
 independent ones. Every scale defaults to `"shared"`;
 `facet_*(scales = "free_*")` is sugar for setting `x`/`y` to
-`"independent"`.
+`"independent"`. `x` and `y` name the axes as drawn: under
+[`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
+`x = "independent"` frees the horizontal axis, which shows the `y`
+aesthetic, as `scales = "free_x"` does in ggplot2.
 
 ## Usage
 
