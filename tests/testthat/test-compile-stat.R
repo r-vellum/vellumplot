@@ -194,6 +194,28 @@ test_that("gam smoothing needs mgcv and fits a smooth", {
   expect_false(is.null(r$values$ymin))
 })
 
+test_that("a smooth group the model cannot fit is skipped with a warning", {
+  d <- data.frame(
+    x = c(1:10, 1, 2),
+    y = c(sin(1:10), 1, 2),
+    g = rep(c("a", "b"), c(10, 2))
+  )
+  w <- character()
+  r <- withCallingHandlers(
+    vellumplot:::.resolve_layers(
+      vplot(d) |> mark_smooth(x = x, y = y, color = g, method = "loess")
+    )[[1]],
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_match(w, "Skipping b: the fit failed", all = FALSE)
+  # the group that fits is still drawn
+  expect_equal(r$n, 80)
+  expect_setequal(as.character(unique(r$values$color)), "a")
+})
+
 test_that("quantile regression draws a line only, one tau per layer", {
   skip_if_not_installed("quantreg")
   p <- vplot(mtcars) |>
