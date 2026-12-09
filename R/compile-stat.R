@@ -600,16 +600,16 @@ NULL
 
 # Per panel, the trained range of its x and y position scales in the space
 # the stats compute in (`.stat_trans()`), as `list(x =, y =)`, for the bin
-# stats to lay their breaks over. `inputs` holds each
-# panel's layers resolved up to their stat (`.panel_inputs()`; NULL for a
-# panel that could not be resolved). As ggplot2 trains its scales before the
-# stats, a range covers the data positions of every layer (a second layer, or
-# a rule's intercept, widens it), of every panel sharing the scale: all of
-# them on a fixed axis, the panel itself (a grid: its column for x, its row
-# for y) on a free axis (`free`, by axis; by default the spec's resolve). A
-# scale's `limits` replace the range (an `NA` end keeps the data's); a range
-# carries the scale's `oob` handler as attribute `oob` when it is one that
-# moves values (`.stat_range_oob()`). An axis is NULL when the panel has no
+# stats to lay their breaks over. `inputs` holds each panel's layers resolved
+# up to their stat (`.panel_inputs()`; NULL for a panel that could not be
+# resolved). As ggplot2 trains its scales before the stats, a range covers the
+# data positions of every layer (a second layer, or a rule's intercept, widens
+# it), of every panel sharing the scale: all of them on a fixed axis, the
+# panel itself (a grid: its column or row, `.free_grid_side()`) on a free axis
+# (`free`, by aesthetic; by default `.free_position_aes()`). A scale's
+# `limits` replace the range (an `NA` end keeps the data's); a range carries
+# the scale's `oob` handler as attribute `oob` when it is one that moves
+# values (`.stat_range_oob()`). An axis is NULL when the panel has no
 # continuous value on it, or is discrete; so is every panel's range when no
 # layer has a bin stat.
 .stat_bin_ranges <- function(spec, inputs, fa = NULL, free = NULL) {
@@ -632,17 +632,13 @@ NULL
   if (!any(binned)) {
     return(out)
   }
-  free <- free %||%
-    c(
-      x = .resolve_for(spec, "x") == "independent",
-      y = .resolve_for(spec, "y") == "independent"
-    )
+  free <- free %||% .free_position_aes(spec)
   trans <- .stat_trans(spec)
   for (axis in c("x", "y")) {
     key <- if (!isTRUE(free[[axis]]) || np < 2L) {
       rep(1L, np)
     } else if (identical(fa$type, "grid")) {
-      side <- if (axis == "x") "c" else "r"
+      side <- .free_grid_side(spec, axis)
       vapply(fa$panels, function(p) as.integer(p[[side]] %||% 1L), integer(1))
     } else {
       seq_len(np)

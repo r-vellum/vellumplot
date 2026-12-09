@@ -649,3 +649,107 @@ test_that("an NA facet value gets its own trailing panel", {
   expect_identical(levs, c("a", "b", "NA"))
   expect_identical(fa$panels[[3]]$idx, 5L)
 })
+
+# Each panel's horizontal and vertical scale range (lo, hi), in panel order.
+.panel_ranges <- function(p) {
+  pn <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  pn <- pn[grepl("^panel-", pn$name), ]
+  pn <- pn[order(pn$name), ]
+  unname(as.matrix(pn[, c("xscale_lo", "xscale_hi", "yscale_lo", "yscale_hi")]))
+}
+
+test_that("free facet scales under coord_flip() free the axis as drawn, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  gg_ranges <- function(facet) {
+    b <- ggplot2::ggplot_build(
+      ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+        ggplot2::geom_point() +
+        facet +
+        ggplot2::coord_flip()
+    )
+    do.call(
+      rbind,
+      lapply(b$layout$panel_params, function(pp) c(pp$x.range, pp$y.range))
+    )
+  }
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  for (sc in c("free_x", "free_y", "free")) {
+    wrap <- .panel_ranges(base |> facet_wrap(~cyl, scales = sc) |> coord_flip())
+    expect_equal(
+      wrap,
+      gg_ranges(ggplot2::facet_wrap(~cyl, scales = sc)),
+      tolerance = 1e-6,
+      info = paste("wrap", sc)
+    )
+    grid <- .panel_ranges(
+      base |> facet_grid(am ~ cyl, scales = sc) |> coord_flip()
+    )
+    expect_equal(
+      grid,
+      gg_ranges(ggplot2::facet_grid(am ~ cyl, scales = sc)),
+      tolerance = 1e-6,
+      info = paste("grid", sc)
+    )
+  }
+  # free_x frees the horizontal axis, which shows mpg: the vertical wt axis
+  # stays shared
+  fx <- .panel_ranges(
+    base |> facet_wrap(~cyl, scales = "free_x") |> coord_flip()
+  )
+  expect_equal(fx[, 3], rep(fx[1, 3], 3))
+  expect_gt(length(unique(round(fx[, 1], 6))), 1L)
+})
+
+test_that("bins stay shared when free_x frees the count axis under coord_flip()", {
+  b <- .build_panels(
+    vplot(mtcars) |>
+      mark_histogram(x = mpg, bins = 5) |>
+      facet_grid(. ~ cyl, scales = "free_x") |>
+      coord_flip()
+  )
+  breaks <- lapply(b$panels, function(p) {
+    v <- p$resolved[[1]]$values
+    sort(unique(c(v$xmin, v$xmax)))
+  })
+  expect_equal(breaks[[2]], breaks[[1]])
+  expect_equal(breaks[[3]], breaks[[1]])
+  skip_if_not_installed("ggplot2")
+  gd <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+      ggplot2::geom_histogram(bins = 5) +
+      ggplot2::facet_grid(. ~ cyl, scales = "free_x") +
+      ggplot2::coord_flip()
+  )
+  expect_equal(breaks[[1]], sort(unique(c(gd$xmin, gd$xmax))), tolerance = 1e-6)
+})
+
+test_that("bins follow each panel when free_y frees the binned axis under coord_flip()", {
+  b <- .build_panels(
+    vplot(mtcars) |>
+      mark_histogram(x = mpg, bins = 5) |>
+      facet_wrap(~cyl, scales = "free_y") |>
+      coord_flip()
+  )
+  breaks <- lapply(b$panels, function(p) {
+    v <- p$resolved[[1]]$values
+    sort(unique(c(v$xmin, v$xmax)))
+  })
+  # each panel bins over its own mpg range
+  expect_false(isTRUE(all.equal(breaks[[1]], breaks[[2]])))
+  skip_if_not_installed("ggplot2")
+  gd <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+      ggplot2::geom_histogram(bins = 5) +
+      ggplot2::facet_wrap(~cyl, scales = "free_y") +
+      ggplot2::coord_flip()
+  )
+  for (k in 1:3) {
+    g <- gd[gd$PANEL == k, ]
+    expect_equal(
+      breaks[[k]],
+      sort(unique(c(g$xmin, g$xmax))),
+      tolerance = 1e-6,
+      info = k
+    )
+  }
+})

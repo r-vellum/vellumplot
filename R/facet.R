@@ -76,12 +76,14 @@ FacetSpec <- S7::new_class(
 #'   two-sided `rows ~ cols` (use `.` for no faceting on a side).
 #' @param ncol,nrow Number of columns/rows for `facet_wrap()`.
 #' @param scales One of `"fixed"` (default), `"free_x"`, `"free_y"`, `"free"`.
+#'   `"free_x"` frees the horizontal axis and `"free_y"` the vertical one, so
+#'   under [coord_flip()] `"free_x"` frees the `y` scale, as in ggplot2.
 #' @param space For `facet_grid()`, one of `"fixed"` (default: every panel the
 #'   same size), `"free_x"`, `"free_y"` or `"free"`: a free direction sizes
 #'   each column's width (each row's height) by the range of its scale, so one
 #'   data unit takes the same room in every panel, as in ggplot2. Pair it with
 #'   the matching free `scales`; with shared scales every range is the same.
-#'   It cannot be combined with a theme `aspect.ratio`.
+#'   It cannot be combined with a theme `aspect.ratio` or [coord_polar()].
 #' @param labeller How to label the facet strips: a labeller such as
 #'   [label_both()], [label_value()] or [label_wrap_gen()], a named character
 #'   vector looking values up (`c("4" = "Four")`), or a function from values to
@@ -165,7 +167,9 @@ facet_grid <- function(
 #' The scale-resolution lattice (after Vega-Lite): for each aesthetic, choose
 #' whether faceted panels share one trained scale or train independent ones.
 #' Every scale defaults to `"shared"`; `facet_*(scales = "free_*")` is sugar
-#' for setting `x`/`y` to `"independent"`.
+#' for setting `x`/`y` to `"independent"`. `x` and `y` name the axes as drawn:
+#' under [coord_flip()] `x = "independent"` frees the horizontal axis, which
+#' shows the `y` aesthetic, as `scales = "free_x"` does in ggplot2.
 #'
 #' A non-position aesthetic (`color`, `fill`, `size`, `alpha`, `shape`, `linetype`,
 #' `linewidth`, `pattern`, ...) set to `"independent"` is trained in each panel
@@ -243,4 +247,28 @@ resolve_scale <- function(plot, ...) {
 # The resolution for an aesthetic ("shared" unless set otherwise).
 .resolve_for <- function(spec, aesthetic) {
   spec@resolve[[aesthetic]] %||% "shared"
+}
+
+# Is each position aesthetic's scale free across panels (`c(x =, y =)`)? The
+# resolve lattice (`scales =`) names the axes as drawn, so under coord_flip(),
+# whose horizontal axis shows y, a free x axis frees the y aesthetic and a
+# free y axis the x one, as ggplot2's `CoordFlip$setup_layout()` swaps the
+# layout's scale columns.
+.free_position_aes <- function(spec) {
+  free <- c(
+    x = .resolve_for(spec, "x") == "independent",
+    y = .resolve_for(spec, "y") == "independent"
+  )
+  if (identical(.coord_of(spec)@kind, "flip")) {
+    free <- c(x = free[["y"]], y = free[["x"]])
+  }
+  free
+}
+
+# The facet_grid() side along which a free position aesthetic's scale is
+# shared: a column ("c") for the aesthetic on the horizontal axis, a row ("r")
+# for the one on the vertical axis (x and y swap under coord_flip()).
+.free_grid_side <- function(spec, aesthetic) {
+  flip <- identical(.coord_of(spec)@kind, "flip")
+  if (xor(identical(aesthetic, "x"), flip)) "c" else "r"
 }
