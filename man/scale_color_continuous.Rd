@@ -28,7 +28,8 @@ scale_color_continuous(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 )
 
 scale_color_discrete(
@@ -84,7 +85,8 @@ scale_fill_continuous(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 )
 
 scale_color_gradientn(
@@ -173,7 +175,8 @@ scale_colour_continuous(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 )
 
 scale_colour_discrete(
@@ -248,6 +251,10 @@ colour of the nearest limit, \code{"keep"} the same (a ramp cannot extend past
 its ends), or a \verb{function(x, range)}. \code{NULL} (default) censors, as in
 ggplot2.}
 
+\item{na.value}{For the continuous and gradient scales, the colour of
+missing (and censored) values; for \verb{scale_*_manual()}, also of levels
+outside \code{limits}. \code{NULL} keeps the default grey.}
+
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette
 entry, so the colours go to the levels that remain. \code{FALSE} keeps every
@@ -255,10 +262,6 @@ level. \code{limits} overrides it.}
 
 \item{values}{For \verb{scale_*_manual()}, a vector of colours; if named, matched to
 data levels by name (unmatched levels draw grey).}
-
-\item{na.value}{For the gradient scales, the colour of missing (and
-censored) values; for \verb{scale_*_manual()}, also of levels outside
-\code{limits}. \code{NULL} keeps the default grey.}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}

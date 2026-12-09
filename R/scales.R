@@ -258,7 +258,8 @@ waiver <- function() structure(list(), class = "waiver")
   name,
   midpoint = NULL,
   domain = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 ) {
   .check_plot(plot)
   .add_scale(
@@ -272,6 +273,7 @@ waiver <- function() structure(list(), class = "waiver")
       name = name,
       midpoint = midpoint,
       domain = domain,
+      na_value = na.value,
       oob = oob
     )
   )
@@ -1385,9 +1387,9 @@ ylim <- function(plot, ...) {
 #'   colour of the nearest limit, `"keep"` the same (a ramp cannot extend past
 #'   its ends), or a `function(x, range)`. `NULL` (default) censors, as in
 #'   ggplot2.
-#' @param na.value For the gradient scales, the colour of missing (and
-#'   censored) values; for `scale_*_manual()`, also of levels outside
-#'   `limits`. `NULL` keeps the default grey.
+#' @param na.value For the continuous and gradient scales, the colour of
+#'   missing (and censored) values; for `scale_*_manual()`, also of levels
+#'   outside `limits`. `NULL` keeps the default grey.
 #' @param drop For the discrete scales, drop factor levels that no row uses
 #'   (default `TRUE`, as in ggplot2): they get no legend key and no palette
 #'   entry, so the colours go to the levels that remain. `FALSE` keeps every
@@ -1405,7 +1407,8 @@ scale_color_continuous <- function(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_continuous"))
@@ -1420,7 +1423,8 @@ scale_color_continuous <- function(
     labels,
     name,
     domain = limits,
-    oob = .check_oob(oob)
+    oob = .check_oob(oob),
+    na.value = na.value
   )
 }
 
@@ -1548,7 +1552,8 @@ scale_fill_continuous <- function(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  oob = NULL
+  oob = NULL,
+  na.value = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_continuous"))
@@ -1563,7 +1568,8 @@ scale_fill_continuous <- function(
     labels,
     name,
     domain = limits,
-    oob = .check_oob(oob)
+    oob = .check_oob(oob),
+    na.value = na.value
   )
 }
 
