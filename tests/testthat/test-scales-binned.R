@@ -40,7 +40,10 @@ test_that("explicit breaks override style/n", {
     ScaleSpec(aesthetic = "x", type = "binned", breaks = c(0, 25, 50, 100)),
     "x"
   )
-  expect_equal(sc$breaks, c(0, 25, 50, 100))
+  # framed by the data range 1..100: 0 falls outside it, 100 is a limit
+  # and a break
+  expect_equal(sc$breaks, c(25, 50, 100))
+  expect_equal(sc$map(10), 13)
 })
 
 test_that("binned position scales tick their outer limits only under show.limits", {
@@ -61,9 +64,21 @@ test_that("binned position scales tick their outer limits only under show.limits
   )$scales$y
   expect_equal(y$breaks, c(15, 20, 25, 30))
   expect_identical(y$labels, c("a", "b", "c", "d"))
-  # explicit breaks are all ticked: the outer ones are the user's
-  ub <- build_panels(p |> scale_x_binned(breaks = c(1, 3, 6)))$scales$x
-  expect_equal(ub$breaks, c(1, 3, 6))
+  # explicit breaks are framed by the data range (1.513 to 5.424), which is
+  # ticked only under show.limits, as in ggplot2
+  ub <- build_panels(p |> scale_x_binned(breaks = c(2, 3, 4)))$scales$x
+  expect_equal(ub$breaks, c(2, 3, 4))
+  expect_equal(ub$data_range, range(mtcars$wt))
+  expect_equal(ub$map(1.6), mean(c(min(mtcars$wt), 2)))
+  ubl <- build_panels(
+    p |> scale_x_binned(breaks = c(2, 3, 4), show.limits = TRUE)
+  )$scales$x
+  expect_equal(ubl$breaks, c(min(mtcars$wt), 2, 3, 4, max(mtcars$wt)))
+  # breaks outside the data range are dropped; one on a limit keeps its tick
+  out <- build_panels(
+    p |> scale_x_binned(breaks = c(1, 3, max(mtcars$wt), 6))
+  )$scales$x
+  expect_equal(out$breaks, c(3, max(mtcars$wt)))
   expect_error(scale_x_binned(p, show.limits = NA), "show.limits")
 })
 

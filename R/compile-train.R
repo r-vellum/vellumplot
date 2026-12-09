@@ -1366,8 +1366,9 @@ NULL
 # A binned position scale: bin the continuous data, tick at bin boundaries, and
 # map each datum to its bin centre. `band_width` (the bin width) lets mark_bar
 # size bars to a bin; unequal bins use the median width. As in ggplot2, the
-# outer edges of computed bins are the scale's limits and get no tick unless
-# `show.limits = TRUE`; explicit breaks are the user's and are all ticked.
+# outer edges of the bins are the scale's limits (the rounded edges of
+# computed bins, or the data range around explicit breaks) and get no tick
+# unless `show.limits = TRUE` or they are explicit breaks themselves.
 .train_position_binned <- function(aesthetic, raw, scalespec, name) {
   v <- as.numeric(raw)
   v <- v[is.finite(v)]
@@ -1376,8 +1377,13 @@ NULL
       "A binned {.field {aesthetic}} scale needs at least one finite value."
     )
   }
-  brks <- if (!is.null(scalespec) && !is.null(scalespec@breaks)) {
-    sort(unique(as.numeric(scalespec@breaks)))
+  ub <- if (!is.null(scalespec)) scalespec@breaks
+  brks <- if (!is.null(ub)) {
+    # as ggplot2, the data range frames explicit breaks: they bin inside it
+    lim <- range(v)
+    ub <- sort(unique(as.numeric(ub)))
+    ub <- ub[ub >= lim[1] & ub <= lim[2]]
+    sort(unique(c(lim, ub)))
   } else {
     n <- if (!is.null(scalespec@n)) as.integer(scalespec@n) else 10L
     style <- if (!is.null(scalespec@style)) scalespec@style else "pretty"
@@ -1396,13 +1402,13 @@ NULL
     stats::median(widths)
   }
   ticks <- brks
-  if (
-    !is.null(scalespec) &&
-      is.null(scalespec@breaks) &&
-      !isTRUE(scalespec@show_limits) &&
-      length(brks) > 2L
-  ) {
-    ticks <- brks[-c(1L, length(brks))]
+  if (!isTRUE(scalespec@show_limits) && length(brks) > 2L) {
+    # an outer edge that is itself an explicit break keeps its tick
+    ends <- c(1L, length(brks))
+    drop <- ends[!brks[ends] %in% ub]
+    if (length(drop)) {
+      ticks <- brks[-drop]
+    }
   }
   ulab <- if (!is.null(scalespec)) scalespec@labels else NULL
   labs <- .match_labels(ulab, ticks, aesthetic) %||% format(ticks, trim = TRUE)

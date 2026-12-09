@@ -1044,6 +1044,8 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #'   `classInt` style.
 #' @param n Target number of bins.
 #' @param breaks Explicit bin boundaries (overrides `style`/`n`), or `NULL`.
+#'   As in ggplot2, the data range frames them: breaks outside it are
+#'   dropped, and the outer bins run to the data's extremes.
 #' @param labels Explicit boundary labels, [waiver()] (the default) to format
 #'   the boundaries, or `NULL` for no tick labels (the ticks stay).
 #' @param name Axis title, or `NULL` to derive from the encoding.
@@ -1051,9 +1053,10 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
 #'   axis. Same as `guides(x = )` / `guides(y = )`.
 #' @param show.limits Also tick and label the outer edges of the first and
-#'   last bins (the scale's limits). `FALSE` (default) ticks only the inner
-#'   boundaries, as ggplot2 does; the outer bins still extend to their edges.
-#'   Explicit `breaks` are always all ticked.
+#'   last bins (the scale's limits: the rounded edges of computed bins, or the
+#'   data range around explicit `breaks`). `FALSE` (default) ticks only the
+#'   inner boundaries, as ggplot2 does; the outer bins still extend to their
+#'   edges. A limit that is itself one of the `breaks` keeps its tick.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6)
