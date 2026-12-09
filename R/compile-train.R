@@ -398,7 +398,7 @@ NULL
     cli::cli_abort(
       c(
         paste0("Unknown ", what, " {.val {name}}."),
-        i = "Use one of {.or {.val {names(.TRANSFORMS)}}}, another {.pkg scales} transform name such as {.val reciprocal}, or a {.fn scales::transform_*} object."
+        i = "Use {.or {.val {names(.TRANSFORMS)}}}, a {.pkg scales} transform name, or a {.fn scales::transform_*} object."
       ),
       call = call
     )
@@ -1090,7 +1090,11 @@ NULL
         i = "Range {.val {rng}} is not valid for this transform (e.g. a log scale needs positive values)."
       ))
     }
-    # Order-preserving so a reversed `rng` keeps the axis reversed.
+    # A decreasing transform (reciprocal) maps the range high-to-low; as in
+    # ggplot2 its axis still runs low-to-high in transformed space, so sort
+    # it. Only a descending `rng` (limits given high-to-low) reverses the
+    # axis, for every transform.
+    tdom <- sort(tdom, decreasing = rng[1] > rng[2])
     domain <- .expand_domain(tdom, scalespec)
     # A reverse transform flips the axis direction by decreasing the domain.
     if (isTRUE(tr$flip)) {
