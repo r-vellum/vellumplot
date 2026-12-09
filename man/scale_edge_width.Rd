@@ -4,7 +4,14 @@
 \alias{scale_edge_width}
 \title{Edge-width scale}
 \usage{
-scale_edge_width(plot, range = NULL, limits = NULL, breaks = NULL, name = NULL)
+scale_edge_width(
+  plot,
+  range = NULL,
+  limits = NULL,
+  breaks = NULL,
+  name = NULL,
+  oob = NULL
+)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
@@ -17,6 +24,11 @@ default \code{c(0.3, 3)}.}
 \item{breaks}{Explicit legend breaks, or \code{NULL}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+
+\item{oob}{What to do with values outside \code{limits}: \code{"censor"} (the edge
+gets no width and is not drawn), \code{"squish"} (the width of the nearest
+limit), \code{"keep"} (extrapolated past the range), or a \verb{function(x, range)}.
+\code{NULL} (default) censors, as in ggraph.}
 }
 \value{
 The modified \link{PlotSpec}.
