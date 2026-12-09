@@ -426,6 +426,34 @@ test_that("mark_violin() and mark_ridgeline() take a bandwidth `bw`", {
   )
 })
 
+test_that("mark_violin() weights its density, with the bandwidth from the values", {
+  d <- data.frame(
+    g = "a",
+    y = c(1, 2, 2.5, 3, 4, 6),
+    w = c(1, 1, 1, 1, 1, 5)
+  )
+  polys <- drawn_polygons(vplot(d) |> mark_violin(x = g, y = y, weight = w))
+  ref <- stats::density(
+    d$y,
+    bw = stats::bw.nrd0(d$y),
+    weights = d$w / sum(d$w),
+    from = min(d$y),
+    to = max(d$y)
+  )
+  m <- length(ref$x)
+  half <- polys[[1]]$x[seq_len(m)]
+  expect_equal(polys[[1]]$y[seq_len(m)], ref$x)
+  # the half-width follows the weighted density, peak at the heavy value
+  expect_equal((half - 1) / max(half - 1), ref$y / max(ref$y))
+  # weights that sum to 0 leave that violin out with a warning
+  d2 <- rbind(d, data.frame(g = "b", y = 1:4, w = 0))
+  expect_warning(
+    polys <- drawn_polygons(vplot(d2) |> mark_violin(x = g, y = y, weight = w)),
+    "Skipping b: its weights sum to 0"
+  )
+  expect_length(polys, 1L)
+})
+
 # Distribution marks: mark_ecdf, mark_rug, mark_qq, mark_qq_line (new in 0.2.0).
 
 test_that("mark_ecdf() computes a cumulative step", {

@@ -1659,9 +1659,8 @@ mark_smooth <- function(
 #'
 #' Both are unfilled by default (a boundary), matching ggplot2; map or set a
 #' `fill` to shade the region. A region needs at least 3 points per group;
-#' smaller groups are skipped with a warning. `mark_ellipse()` does not
-#' support a `weight` yet (ggplot2 weights the covariance); one is ignored
-#' with a warning.
+#' smaller groups are skipped with a warning. A mapped `weight` weights
+#' `mark_ellipse()`'s centre and covariance, as in ggplot2.
 #'
 #' On a transformed axis (`scale_x_log10()`, `scale_y_sqrt()`, a reversal)
 #' both are computed from the transformed values, as ggplot2's
@@ -3132,9 +3131,10 @@ mark_qq_line <- function(
 #' `mark_violin()` draws a mirrored kernel density of `y` per categorical `x`
 #' (like a boxplot's footprint); `mark_ridgeline()` draws a kernel density of `x`
 #' per categorical `y` as overlapping ridges. `mark_dotplot()` bins `x` and
-#' stacks one dot per observation. `mark_violin()` and `mark_dotplot()` do
-#' not support a `weight` yet (ggplot2 weights them); one is ignored with a
-#' warning, as on any mark that does not use it.
+#' stacks one dot per observation. As in ggplot2, a mapped `weight` weights
+#' `mark_violin()`'s density (its bandwidth is still chosen from the values
+#' alone), and on `mark_dotplot()` is the number of dots a row stands for, so
+#' it must be a whole number.
 #'
 #' `mark_violin()` draws a violin at most 0.8 of the band wide, where
 #' ggplot2 uses 0.9; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).

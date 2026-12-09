@@ -1522,13 +1522,14 @@ NULL
   "smooth",
   "quantile",
   "ecdf",
-  "sum"
+  "sum",
+  "dotplot",
+  "ellipse"
 )
-# Stats and marks that ggplot2 weights but vellumplot does not yet.
-.WEIGHT_NOT_YET <- c("ellipse", "dotplot", "violin")
 
 # One warning for a layer given a `weight` it does not use: ggplot2
-# weights only its counting, density, smoothing, box plot and ECDF stats, and
+# weights only its counting, density, smoothing, box plot, violin, dot plot,
+# ellipse and ECDF stats, and
 # a weight elsewhere would otherwise vanish without a word. Said when the
 # layer is added (`.add_layer()`; `i` is its position), so once per layer
 # however many facet panels, groups or animation states it is drawn in.
@@ -1543,7 +1544,10 @@ NULL
   "mark_quantile",
   "mark_ecdf",
   "mark_count",
-  "mark_boxplot"
+  "mark_boxplot",
+  "mark_violin",
+  "mark_dotplot",
+  "mark_ellipse"
 )
 
 # Does a bar layer count its rows (`.apply_stat()`)? It does when its value
@@ -1579,7 +1583,12 @@ NULL
   }
   stat <- layer@stat
   counts <- .bar_counts_spec(layer)
-  if (stat %in% .WEIGHTED_STATS || identical(layer@mark, "boxplot") || counts) {
+  if (
+    stat %in%
+      .WEIGHTED_STATS ||
+      layer@mark %in% c("boxplot", "violin") ||
+      counts
+  ) {
     return(invisible())
   }
   fn <- if (stat %in% c("summary", "aggregate")) {
@@ -1587,15 +1596,10 @@ NULL
   } else {
     paste0("mark_", .layer_fn_mark(layer))
   }
-  not_yet <- stat %in% .WEIGHT_NOT_YET || layer@mark %in% .WEIGHT_NOT_YET
   marks <- .MARKS_USING_WEIGHT
   cli::cli_warn(
     c(
-      if (not_yet) {
-        "{.fn {fn}} does not support {.field weight} yet; it is ignored (layer {i})."
-      } else {
-        "{.fn {fn}} ignores {.field weight} (layer {i})."
-      },
+      "{.fn {fn}} ignores {.field weight} (layer {i}).",
       i = "Marks that use a {.field weight}: {.fn {marks}}."
     ),
     class = "vellumplot_weight_ignored"
@@ -3488,6 +3492,21 @@ NULL
     match(as.character(grp), .cat_levels(grp))
   }
   rows <- ok[order(x0[ok], gk[ok])]
+  # A `weight` is a number of dots, as in ggplot2: a row stands for that many
+  # observations (none for a weight of 0), so it must be a whole number.
+  w <- .stat_weights(L)
+  if (!is.null(w)) {
+    if (any(w < 0 | w != round(w))) {
+      cli::cli_abort(
+        c(
+          "{.fn mark_dotplot}: {.field weight} must be whole non-negative numbers.",
+          i = "Each row is drawn as {.field weight} dots."
+        ),
+        call = NULL
+      )
+    }
+    rows <- rep(rows, w[rows])
+  }
   x <- x0[rows]
   if (!length(x)) {
     return(.stat_drop_layer(
@@ -3640,26 +3659,30 @@ NULL
 # ggplot2's `stat_ellipse`: a unit circle transformed by the Cholesky factor of
 # the (robust `t`, normal, or Euclidean) covariance, scaled by an F-quantile
 # radius, and translated to the centre. Returns a `segments+1 x 2` matrix.
-.ellipse_points <- function(x, y, type, level, segments) {
+# `w` (or NULL) weights the centre and covariance, as ggplot2 does; the
+# degrees of freedom still count every row.
+.ellipse_points <- function(x, y, type, level, segments, w = NULL) {
   n <- length(x)
   dfn <- 2
   dfd <- n - 1
   angles <- (0:segments) * 2 * pi / segments
   unit <- cbind(cos(angles), sin(angles))
+  w <- if (is.null(w)) rep(1 / n, n) else w / sum(w)
   if (type == "euclid") {
     # A circle of radius `level` (data units) about the mean -- no covariance.
-    centre <- c(mean(x), mean(y))
+    centre <- c(sum(w * x), sum(w * y))
     pts <- sweep(level * unit, 2, centre, "+")
     return(pts)
   }
   if (type == "t") {
     .need_pkg("MASS", "{.code mark_ellipse(type = \"t\")}")
-    fit <- MASS::cov.trob(cbind(x, y))
+    fit <- MASS::cov.trob(cbind(x, y), wt = w * n)
     cov <- fit$cov
     centre <- fit$center
   } else {
-    cov <- stats::cov(cbind(x, y))
-    centre <- c(mean(x), mean(y))
+    fit <- stats::cov.wt(cbind(x, y), wt = w)
+    cov <- fit$cov
+    centre <- unname(fit$center)
   }
   radius <- sqrt(dfn * stats::qf(level, dfn, dfd))
   chol_decomp <- chol(cov)
@@ -3682,13 +3705,15 @@ NULL
   segments <- L$stat_params$segments %||% 51L
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
+  w <- .stat_weights(L)
+  n_skipped <- 0L
   .per_group(
     L,
     length(x),
     function(idx, gn, grouped, k) {
-      f <- .finite_xy(x[idx], y[idx])
-      xi <- f$x
-      yi <- f$y
+      ok <- is.finite(x[idx]) & is.finite(y[idx])
+      xi <- x[idx][ok]
+      yi <- y[idx][ok]
       if (length(xi) < 3) {
         if (grouped) {
           cli::cli_warn(
@@ -3697,10 +3722,21 @@ NULL
         }
         return(NULL)
       }
-      pts <- .ellipse_points(xi, yi, type, level, segments)
+      wi <- if (!is.null(w)) w[idx][ok]
+      cause <- .weight_problem(wi)
+      if (!is.null(cause)) {
+        .skip_group_warn(gn, grouped, cause, "mark_ellipse")
+        n_skipped <<- n_skipped + 1L
+        return(NULL)
+      }
+      pts <- .ellipse_points(xi, yi, type, level, segments, wi)
       data.frame(x = pts[, 1], y = pts[, 2], .piece = k)
     },
-    "{.fn mark_ellipse} needs at least 3 points to fit.",
+    function() {
+      if (n_skipped == 0L) {
+        "{.fn mark_ellipse} needs at least 3 points to fit."
+      }
+    },
     usable = is.finite(x) & is.finite(y)
   )
 }

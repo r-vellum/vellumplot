@@ -2548,7 +2548,8 @@ NULL
       adjust,
       .group_key(L),
       trim = isTRUE(L$stat_params$trim),
-      bw = L$stat_params$bw %||% "nrd0"
+      bw = L$stat_params$bw %||% "nrd0",
+      w = if (identical(L$mark, "violin")) .stat_weights(L)
     )
     .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
   }

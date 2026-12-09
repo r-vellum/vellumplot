@@ -211,6 +211,47 @@ test_that("mark_boxplot() weights its quartiles as ggplot2", {
   expect_false(identical(m$elements, plain$elements))
 })
 
+test_that("mark_ellipse() weights its centre and covariance as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("MASS")
+  for (type in c("norm", "t", "euclid")) {
+    v <- resolved(
+      vplot(wd) |> mark_ellipse(x = x, y = y, weight = w, type = type)
+    )
+    g <- ggplot2::layer_data(
+      ggplot2::ggplot(wd, ggplot2::aes(x, y, weight = w)) +
+        ggplot2::stat_ellipse(type = type)
+    )
+    expect_equal(v$values$x, g$x)
+    expect_equal(v$values$y, g$y)
+  }
+  # an unweighted ellipse is unchanged
+  v <- resolved(vplot(wd) |> mark_ellipse(x = x, y = y, type = "norm"))
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(wd, ggplot2::aes(x, y)) +
+      ggplot2::stat_ellipse(type = "norm")
+  )
+  expect_equal(v$values$x, g$x)
+  # weights that sum to 0 skip the group with a warning
+  wd0 <- transform(wd, w = ifelse(g == "a", 0, w))
+  w <- collect_warnings(resolved(
+    vplot(wd0) |> mark_ellipse(x = x, y = y, color = g, weight = w)
+  ))
+  expect_equal(w, "Skipping a: its weights sum to 0 (`mark_ellipse()`).")
+})
+
+test_that("mark_dotplot() draws a row as `weight` dots", {
+  d <- data.frame(x = c(1, 1, 2, 3), w = c(2, 1, 3, 0))
+  v <- resolved(vplot(d) |> mark_dotplot(x = x, weight = w, binwidth = 0.5))
+  expect_equal(v$n, 6L)
+  expect_equal(as.vector(table(v$values$x)), c(3L, 3L))
+  expect_equal(max(v$values$y), 2.5)
+  expect_error(
+    resolved(vplot(d) |> mark_dotplot(x = x, weight = w / 2)),
+    "whole non-negative"
+  )
+})
+
 test_that("mark_count() sums weights", {
   d <- data.frame(x = c(1, 1, 2), y = c(1, 1, 2), w = c(2, 3, 4))
   v <- resolved(vplot(d) |> mark_count(x = x, y = y, weight = w))
@@ -233,12 +274,6 @@ test_that("a weight a mark does not use warns once per layer", {
   expect_match(w, "^`mark_point\\(\\)` ignores weight \\(layer 1\\)\\.")
   w <- collect_warnings(
     vellumplot:::.build_panels(
-      vplot(d) |> mark_violin(x = f, y = y, weight = w)
-    )
-  )
-  expect_match(w, "`mark_violin\\(\\)` does not support weight yet")
-  w <- collect_warnings(
-    vellumplot:::.build_panels(
       vplot(d) |> mark_summary(x = f, y = y, weight = w)
     )
   )
@@ -253,7 +288,10 @@ test_that("a weight a mark does not use warns once per layer", {
     vplot(d) |> mark_histogram(x = x, weight = w),
     vplot(d) |> mark_smooth(x = x, y = y, weight = w, method = "lm"),
     vplot(d) |> mark_ecdf(x = x, weight = 2),
-    vplot(d) |> mark_bin2d(x = x, y = y, weight = w)
+    vplot(d) |> mark_bin2d(x = x, y = y, weight = w),
+    vplot(d) |> mark_violin(x = f, y = y, weight = w),
+    vplot(d) |> mark_dotplot(x = x, weight = w),
+    vplot(d) |> mark_ellipse(x = x, y = y, weight = w, type = "norm")
   )) {
     expect_no_warning(vellumplot:::.build_panels(p))
   }
