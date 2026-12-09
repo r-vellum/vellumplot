@@ -1362,7 +1362,8 @@ mark_donut <- function(
 #'   `family` via `method.args`, e.g. `binomial()` for logistic).
 #' * `"loess"` — local regression, controlled by `span`.
 #' * `"gam"` — a generalised additive model with a smooth term (default
-#'   `y ~ s(x)`); needs the \pkg{mgcv} package.
+#'   `y ~ s(x, bs = "cs")`, fitted by REML unless `method.args` gives another
+#'   `method`, as in ggplot2); needs the \pkg{mgcv} package.
 #' * `"rq"` — quantile regression at a single `method.args$tau` (default the
 #'   median); needs the \pkg{quantreg} package and draws the fitted line only
 #'   (no confidence ribbon). For several quantiles, add one layer per `tau`.
@@ -1403,7 +1404,8 @@ mark_donut <- function(
 #' @param method Smoothing method: one of `"auto"`, `"lm"`, `"loess"`, `"glm"`,
 #'   `"gam"`, `"rq"`.
 #' @param formula Model formula in terms of `x` and `y` (e.g. `y ~ poly(x, 2)`,
-#'   `y ~ s(x)` for `gam`). Defaults to `y ~ x` (`y ~ s(x)` for `gam`).
+#'   `y ~ s(x)` for `gam`). Defaults to `y ~ x` (`y ~ s(x, bs = "cs")` for
+#'   `gam`).
 #' @param span `loess` neighbourhood size (larger = smoother).
 #' @param se Draw a confidence ribbon around the smooth? Ignored for `"rq"`.
 #' @param level Confidence level for the ribbon.

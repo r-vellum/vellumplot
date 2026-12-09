@@ -117,7 +117,8 @@ accept it; text, raster, hex and datashade marks do not.}
 \code{"gam"}, \code{"rq"}.}
 
 \item{formula}{Model formula in terms of \code{x} and \code{y} (e.g. \code{y ~ poly(x, 2)},
-\code{y ~ s(x)} for \code{gam}). Defaults to \code{y ~ x} (\code{y ~ s(x)} for \code{gam}).}
+\code{y ~ s(x)} for \code{gam}). Defaults to \code{y ~ x} (\code{y ~ s(x, bs = "cs")} for
+\code{gam}).}
 
 \item{span}{\code{loess} neighbourhood size (larger = smoother).}
 
@@ -161,7 +162,8 @@ the axis cannot show (a zero on a log axis) is left out with a warning.
 \code{family} via \code{method.args}, e.g. \code{binomial()} for logistic).
 \item \code{"loess"} — local regression, controlled by \code{span}.
 \item \code{"gam"} — a generalised additive model with a smooth term (default
-\code{y ~ s(x)}); needs the \pkg{mgcv} package.
+\code{y ~ s(x, bs = "cs")}, fitted by REML unless \code{method.args} gives another
+\code{method}, as in ggplot2); needs the \pkg{mgcv} package.
 \item \code{"rq"} — quantile regression at a single \code{method.args$tau} (default the
 median); needs the \pkg{quantreg} package and draws the fitted line only
 (no confidence ribbon). For several quantiles, add one layer per \code{tau}.

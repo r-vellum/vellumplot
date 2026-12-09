@@ -3139,7 +3139,9 @@ NULL
 
   if (method == "gam") {
     .need_pkg("mgcv", "{.code mark_smooth(method = \"gam\")}")
-    fo <- formula %||% (y ~ s(x))
+    # ggplot2's defaults: a shrinkage cubic regression spline, with the
+    # smoothness chosen by REML rather than mgcv's own GCV.
+    fo <- formula %||% (y ~ s(x, bs = "cs"))
     # gam looks up smooth constructors (`s`, `te`, ...) in the formula's
     # environment; point it at mgcv's namespace so the default (and a bare
     # `y ~ s(x)` from the caller) resolves without mgcv being attached.
@@ -3148,6 +3150,7 @@ NULL
     if (is.null(args$family)) {
       args$family <- stats::gaussian()
     }
+    args[["method"]] <- args[["method"]] %||% "REML"
     fit <- do.call(mgcv::gam, c(list(formula = fo, data = d), args))
     pr <- mgcv::predict.gam(fit, newdata = nd, se.fit = se, type = "link")
     linkinv <- fit$family$linkinv
