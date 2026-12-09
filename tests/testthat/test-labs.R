@@ -290,6 +290,25 @@ test_that(".plotmath_plain() keeps the meaning of functions and symbols", {
   expect_match(alt, "\u00b0C", fixed = TRUE)
 })
 
+test_that(".plotmath_plain() reads braces, compound fractions and n-th roots", {
+  pp <- vellumplot:::.plotmath_plain
+  # braces group without showing; a grouped script longer than one character
+  # is parenthesised
+  expect_identical(pp(str2lang("x^{2}")), "x^2")
+  expect_identical(pp(str2lang("x^{a + b}")), "x^(a + b)")
+  expect_identical(pp(str2lang("beta[{ij}]")), "\u03b2_(ij)")
+  expect_identical(pp(str2lang("{a} * b")), "ab")
+  # a compound numerator or denominator is parenthesised
+  expect_identical(pp(quote(frac(a + b, c))), "(a + b)/c")
+  expect_identical(pp(quote(frac(1, 2 * pi))), "1/(2\u03c0)")
+  expect_identical(pp(quote(over(x, y))), "x/y")
+  # an n-th root carries its index as a superscript
+  expect_identical(pp(quote(sqrt(x, n))), "\u207f\u221ax")
+  expect_identical(pp(quote(sqrt(x + 1, 5))), "\u2075\u221a(x + 1)")
+  expect_identical(pp(quote(sqrt(x, 3))), "\u221bx")
+  expect_identical(pp(quote(sqrt(x, q))), "(q)\u221ax")
+})
+
 # A scale name or guide title given as an expression is typeset as labs()
 # typesets one, not drawn as its source text.
 test_that("scale names and guide titles typeset plotmath", {
@@ -372,7 +391,7 @@ test_that(".tex_plain() reads common TeX", {
   expect_identical(tp("\\frac{\\alpha}{x^{2}}"), "\u03b1/(x^2)")
   expect_identical(tp("\\sqrt{x^{2}+1}"), "\u221a(x^2+1)")
   expect_identical(tp("\\sqrt[3]{x}"), "\u221b(x)")
-  expect_identical(tp("\\sqrt[n]{x}"), "rootn(x)")
+  expect_identical(tp("\\sqrt[n]{x}"), "\u207f\u221a(x)")
   expect_identical(tp("a \\\\ b"), "a b")
 })
 

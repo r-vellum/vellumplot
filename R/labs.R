@@ -363,16 +363,79 @@ labs <- function(
   "scriptscriptstyle"
 )
 
+# Superscript forms of the characters a root index is written with. Unicode
+# has no superscript q (nor most capitals), so not every index has one.
+.SUPERSCRIPT_PLAIN <- c(
+  "0" = "\u2070",
+  "1" = "\u00b9",
+  "2" = "\u00b2",
+  "3" = "\u00b3",
+  "4" = "\u2074",
+  "5" = "\u2075",
+  "6" = "\u2076",
+  "7" = "\u2077",
+  "8" = "\u2078",
+  "9" = "\u2079",
+  "+" = "\u207a",
+  "-" = "\u207b",
+  "=" = "\u207c",
+  "(" = "\u207d",
+  ")" = "\u207e",
+  a = "\u1d43",
+  b = "\u1d47",
+  c = "\u1d9c",
+  d = "\u1d48",
+  e = "\u1d49",
+  f = "\u1da0",
+  g = "\u1d4d",
+  h = "\u02b0",
+  i = "\u2071",
+  j = "\u02b2",
+  k = "\u1d4f",
+  l = "\u02e1",
+  m = "\u1d50",
+  n = "\u207f",
+  o = "\u1d52",
+  p = "\u1d56",
+  r = "\u02b3",
+  s = "\u02e2",
+  t = "\u1d57",
+  u = "\u1d58",
+  v = "\u1d5b",
+  w = "\u02b7",
+  x = "\u02e3",
+  y = "\u02b8",
+  z = "\u1dbb"
+)
+
+# The radical sign of a root with index `index` (plain text): the cube and
+# fourth roots have their own signs, any other index sits before the square
+# root sign as a superscript ("\u207f\u221a" for an n-th root), or in
+# parentheses when it has no superscript form.
+.root_plain <- function(index) {
+  index <- gsub("\\s+", "", index)
+  own <- c("2" = "\u221a", "3" = "\u221b", "4" = "\u221c")
+  if (index %in% names(own)) {
+    return(own[[index]])
+  }
+  ch <- strsplit(index, "", fixed = TRUE)[[1]]
+  if (length(ch) && all(ch %in% names(.SUPERSCRIPT_PLAIN))) {
+    return(paste0(paste(.SUPERSCRIPT_PLAIN[ch], collapse = ""), "\u221a"))
+  }
+  paste0("(", index, ")\u221a")
+}
+
 # A plain-text reading of a plotmath expression, for text-only outputs (alt
 # text, tooltips, widget payloads): Greek letter names and symbols
 # (`infinity`, `degree`, ...) become their Unicode characters, `paste()` / `*`
 # join their parts, `~` is a space, `list()` separates with commas, a
 # superscript keeps `^`, a subscript becomes `_`, an operator reads as its
 # sign (`%+-%` as a plus-minus sign, `<=` as a less-than-or-equal sign),
-# `sqrt(x)` reads "\u221ax", an accent (`hat()`, `bar()`, ...) becomes a
-# combining mark on its argument, styling functions (`bold()`, `italic()`,
-# ...) keep their argument, and any other function keeps its name, as
-# `f(x)`. `alpha^2` reads "\u03b1^2", `beta[i]` "\u03b2_i",
+# `sqrt(x)` reads "\u221ax" and `sqrt(x, n)` "\u207f\u221ax", `frac(a + b, c)`
+# reads "(a + b)/c", braces group without showing, an accent (`hat()`,
+# `bar()`, ...) becomes a combining mark on its argument, styling functions
+# (`bold()`, `italic()`, ...) keep their argument, and any other function
+# keeps its name, as `f(x)`. `alpha^2` reads "\u03b1^2", `beta[i]` "\u03b2_i",
 # `hat(beta)` "\u03b2\u0302", `degree*C` "\u00b0C".
 .plotmath_plain <- function(e) {
   sym <- c(.GREEK_PLAIN, .PLOTMATH_SYMBOLS)
@@ -417,31 +480,33 @@ labs <- function(
     if (identical(fn, "~")) {
       return(trimws(paste(unlist(args), collapse = " ")))
     }
-    if (identical(fn, "^") && n == 2L) {
-      return(paste0(args[[1]], "^", args[[2]]))
-    }
-    if (identical(fn, "[") && n == 2L) {
-      return(paste0(args[[1]], "_", args[[2]]))
+    # a script grouped in braces (`x^{a + b}`) is parenthesised when longer
+    # than one character, as the TeX reading does
+    if (fn %in% c("^", "[") && n == 2L) {
+      script <- args[[2]]
+      if (is.call(e[[3]]) && identical(e[[3]][[1]], as.name("{"))) {
+        script <- wrap(script)
+      }
+      return(paste0(args[[1]], if (fn == "^") "^" else "_", script))
     }
     if (identical(fn, "(") && n == 1L) {
       return(paste0("(", args[[1]], ")"))
     }
+    # braces group invisibly
+    if (identical(fn, "{")) {
+      return(paste0(unlist(args), collapse = ""))
+    }
+    # a numerator or denominator longer than one character is parenthesised,
+    # so `frac(a + b, c)` reads "(a + b)/c", not "a + b/c"
     if (fn %in% c("frac", "over") && n == 2L) {
-      return(paste0(args[[1]], "/", args[[2]]))
+      return(paste0(wrap(args[[1]]), "/", wrap(args[[2]])))
     }
     if (identical(fn, "atop") && n == 2L) {
       return(paste(args[[1]], args[[2]]))
     }
     if (identical(fn, "sqrt") && n %in% 1:2) {
       root <- if (n == 1L) "2" else args[[2]]
-      pre <- switch(
-        root,
-        "2" = "\u221a",
-        "3" = "\u221b",
-        "4" = "\u221c",
-        paste0("root", root)
-      )
-      return(paste0(pre, wrap(args[[1]])))
+      return(paste0(.root_plain(root), wrap(args[[1]])))
     }
     if (identical(fn, "abs") && n == 1L) {
       return(paste0("|", args[[1]], "|"))
@@ -520,7 +585,6 @@ labs <- function(
     ifelse(nm %in% names(sym), unname(sym[nm]), cmd)
   })
   wrap <- function(a) if (nchar(a) > 1L) paste0("(", a, ")") else a
-  roots <- c("2" = "\u221a", "3" = "\u221b", "4" = "\u221c")
   # Innermost brace groups first, until none is left. `\frac` and `\sqrt`
   # read once their arguments are flat, so a nested argument keeps its
   # structure (`\frac{\alpha}{x^{2}}` reads "\u03b1/(x^2)").
@@ -530,9 +594,7 @@ labs <- function(
       paste0(wrap(trimws(g[1])), "/", wrap(trimws(g[2])))
     })
     x <- .gsub_fn("\\\\sqrt\\[([^][{}]*)\\]\\{([^{}]*)\\}", x, function(g) {
-      n <- trimws(g[1])
-      pre <- if (n %in% names(roots)) roots[[n]] else paste0("root", n)
-      paste0(pre, "(", trimws(g[2]), ")")
+      paste0(.root_plain(trimws(g[1])), "(", trimws(g[2]), ")")
     })
     x <- .gsub_fn("\\\\sqrt\\{([^{}]*)\\}", x, function(g) {
       paste0("\u221a(", trimws(g[1]), ")")
