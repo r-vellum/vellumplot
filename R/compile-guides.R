@@ -2114,7 +2114,8 @@ NULL
 # (`labs`) and which are drawn (`show`), the bar length `len`, and the
 # overhangs `over_l` / `over_r` past the bar ends. Each label is centred on its
 # boundary, the end ones on the bar ends, as on the vertical bar. The
-# bar is long enough that no two drawn labels touch; a fixed `barwidth` too
+# bar is long enough that no two drawn labels touch, up to `g$max_len` (the
+# room the legend has, `.legend_fit_h()`); a fixed `barwidth` or that cap too
 # short for them thins them instead, keeping the ends first.
 .steps_h_geom <- function(g, m) {
   sl <- .steps_labels(g$sc)
@@ -2138,7 +2139,8 @@ NULL
   }
   len <- max(
     .LEGEND_MIN_BAR_MM,
-    g$sc$bar_width %||% max(sum(w[idx] + m$lab_gap), need)
+    g$sc$bar_width %||%
+      min(max(sum(w[idx] + m$lab_gap), need), g$max_len %||% Inf)
   )
   if (length(idx) >= 2L) {
     keep <- .overlap_keep(fr[idx] * len, w[idx] + m$lab_gap)
@@ -2151,6 +2153,18 @@ NULL
     over_l = if (n && show[1]) w[1] / 2 else 0,
     over_r = if (n && show[n]) w[n] / 2 else 0
   )
+}
+
+# The width (mm) of a horizontal stepped colour bar without its title: the bar,
+# its end labels' overhangs and the NA key.
+.steps_h_width_mm <- function(g, m) {
+  na <- if (isTRUE(g$sc$na)) {
+    m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
+  } else {
+    0
+  }
+  geo <- .steps_h_geom(g, m)
+  geo$over_l + geo$len + geo$over_r + na
 }
 
 # One user-supplied class boundary as a label: at least four significant digits, more
@@ -2224,13 +2238,7 @@ NULL
     0
   }
   if (g$kind == "color_steps") {
-    na <- if (isTRUE(g$sc$na)) {
-      m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
-    } else {
-      0
-    }
-    geo <- .steps_h_geom(g, m)
-    body <- geo$over_l + geo$len + geo$over_r + na
+    body <- .steps_h_width_mm(g, m)
   } else if (g$kind == "color_continuous") {
     na <- if (isTRUE(g$sc$na)) {
       m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
