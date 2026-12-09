@@ -1415,3 +1415,47 @@ test_that("scale_shape rejects unknown shape names at declaration", {
     "Unknown shape"
   )
 })
+
+test_that("breaks = waiver() gives the default breaks on every scale", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp, size = qsec)
+  def <- build_panels(p)$scales
+  w <- build_panels(
+    p |>
+      scale_x_continuous(breaks = waiver()) |>
+      scale_y_continuous(breaks = ggplot2::waiver()) |>
+      scale_color_continuous(breaks = waiver()) |>
+      scale_size(breaks = waiver())
+  )$scales
+  expect_identical(w$x$breaks, def$x$breaks)
+  expect_identical(w$y$breaks, def$y$breaks)
+  expect_identical(w$color$legend_breaks, def$color$legend_breaks)
+  expect_identical(w$size$legend_breaks, def$size$legend_breaks)
+  # discrete, binned and date scales and the secondary axis too
+  d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg)
+  expect_identical(
+    build_panels(d |> scale_x_discrete(breaks = waiver()))$scales$x$breaks,
+    build_panels(d)$scales$x$breaks
+  )
+  expect_identical(
+    build_panels(p |> scale_color_binned(breaks = waiver()))$scales$color,
+    build_panels(p |> scale_color_binned())$scales$color,
+    ignore_function_env = TRUE
+  )
+  expect_identical(
+    build_panels(p |> scale_x_binned(breaks = waiver()))$scales$x$breaks,
+    build_panels(p |> scale_x_binned())$scales$x$breaks
+  )
+  dt <- vplot(data.frame(d = as.Date("2020-01-01") + 0:99, v = 1:100)) |>
+    mark_line(x = d, y = v)
+  expect_identical(
+    build_panels(dt |> scale_x_date(breaks = waiver()))$scales$x$breaks,
+    build_panels(dt)$scales$x$breaks
+  )
+  sec <- function(b) {
+    build_panels(
+      p |> scale_y_continuous(sec.axis = sec_axis(~ . * 2, breaks = b))
+    )$scales$y$sec$breaks
+  }
+  expect_identical(sec(waiver()), sec(NULL))
+})

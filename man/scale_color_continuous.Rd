@@ -238,9 +238,10 @@ direct form of \code{lims(color = ...)}). For \verb{scale_*_manual()}, the level
 the scale covers.}
 
 \item{breaks, labels}{Explicit legend breaks / labels. \code{breaks = NULL}
-computes the breaks; \code{labels = waiver()} (the default) computes the
-labels and \code{labels = NULL} hides them (the keys stay). \code{labels} may be a
-vector (one per break) or a labelling function of the breaks.}
+(or \code{waiver()}) computes the breaks; \code{labels = waiver()} (the default)
+computes the labels and \code{labels = NULL} hides them (the keys stay).
+\code{labels} may be a vector (one per break) or a labelling function of the
+breaks.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

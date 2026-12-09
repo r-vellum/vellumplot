@@ -17,8 +17,8 @@ identity, \code{~ .}.}
 
 \item{name}{Secondary axis title, or \code{NULL} for none.}
 
-\item{breaks}{Break positions in \strong{secondary} units, or \code{NULL} to compute
-them.}
+\item{breaks}{Break positions in \strong{secondary} units, or \code{NULL} (or
+\code{waiver()}) to compute them.}
 
 \item{labels}{A character vector of labels (one per break) or a labelling
 function, \code{\link[=waiver]{waiver()}} for the default number format, or \code{NULL} for no
