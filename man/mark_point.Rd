@@ -248,9 +248,16 @@ with none of them compiles and renders as if they were absent. Declaring any
 of them without \code{data_id} gives the element a default key, so it is still
 addressable. A default key names the panel, the layer and the row
 (\code{"p1-1:l2:7"}: row 7 of layer 2 in the first panel), so it never matches
-another layer's keys; give two layers the same \code{data_id} to link them. They currently apply to \code{stat = "identity"} marks (points, bars,
-tiles, segments, edges, hexbins, sf features, …); aggregating stats
-(histogram/count/density) drop them, since rows no longer map 1:1 to elements.
+another layer's keys; give two layers the same \code{data_id} to link them.
+
+On a mark whose stat summarises rows (a histogram's bins, a density curve,
+hexagons), an element stands for many rows. A value constant within each
+group (\code{tooltip = species} on a per-species density), or within the whole
+layer, is kept on that group's elements, and an \code{\link[=after_stat]{after_stat()}} value is
+computed per element. A value that varies within the rows of one element
+has no single value for it and is dropped with a warning; a \code{data_id}
+dropped so leaves the elements a default key, so the values that are kept
+still reach them.
 
 How these flow into the vellum scene (the \code{scene_model()} element table, the
 SVG \code{data-key} / \verb{data-vellum-*} attributes, and the reserved \code{meta} key

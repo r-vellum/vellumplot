@@ -576,18 +576,20 @@ test_that("bin2d/hex cells never carry per-row keys", {
     y = c(4, 1, 3, 2),
     id = c("d", "a", "c", "b")
   )
-  expect_equal(
-    nrow(keyed_elements(
+  expect_warning(
+    el <- keyed_elements(
       vplot(d) |> mark_bin2d(x = x, y = y, data_id = id, tooltip = id, bins = 4)
-    )),
-    0L
+    ),
+    "drops `data_id` and `tooltip`"
   )
-  expect_equal(
-    nrow(keyed_elements(
+  expect_equal(nrow(el), 0L)
+  expect_warning(
+    el <- keyed_elements(
       vplot(d) |> mark_hex(x = x, y = y, data_id = id, bins = 4)
-    )),
-    0L
+    ),
+    "drops `data_id`"
   )
+  expect_equal(nrow(el), 0L)
   # a constant tooltip still reaches every cell, keyed by cell index
   el <- keyed_elements(
     vplot(d) |> mark_bin2d(x = x, y = y, tooltip = "a bin", bins = 4)
@@ -619,6 +621,30 @@ test_that("a summarising stat keeps values constant within each group", {
   ))
   expect_null(L2$meta$tooltip)
   expect_identical(L2$meta$data_id, as.character(L2$values$fill))
+})
+
+test_that("a data_id that varies within an element is dropped with a warning, keeping the rest", {
+  set.seed(33)
+  d <- data.frame(
+    v = c(stats::rnorm(30), stats::rnorm(30, 3)),
+    g = rep(c("p", "q"), each = 30),
+    id = paste0("r", 1:60)
+  )
+  p <- vplot(d) |>
+    mark_density(x = v, fill = g, data_id = id, tooltip = g) |>
+    facet_wrap(~g)
+  w <- collect_warnings(el <- keyed_elements(p))
+  # one warning for the layer, however many panels
+  expect_length(w, 1L)
+  expect_match(w, "`mark_density()` drops `data_id` (layer 1)", fixed = TRUE)
+  expect_match(w, "default key", fixed = TRUE)
+  # the per-group tooltip still reaches each curve, under a default key
+  expect_setequal(tooltips(el), c("p", "q"))
+  expect_true(all(grepl("^p1-[12]:l1:", el$key)))
+  # a value that can be kept warns nothing
+  expect_no_warning(keyed_elements(
+    vplot(d) |> mark_density(x = v, fill = g, data_id = g, tooltip = g)
+  ))
 })
 
 # --- dot-plot and count provenance -----------------------------------------

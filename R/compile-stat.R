@@ -1264,20 +1264,27 @@ NULL
 
 # Realign a layer's interactivity (`L$meta`, from `.resolve_interactivity()`)
 # and the per-row `if_false` of its conditional encodings to a stat's output rows
-# (see `.realign_row_value()` for the rule). The data key decides: when it cannot
-# be realigned the elements are unkeyed and the whole set is dropped -- except a
-# default key (no `data_id` declared), which is rebuilt over the output rows so
-# constant or per-group tooltips still reach the summary elements.
+# (see `.realign_row_value()` for the rule). A value that cannot be realigned
+# (it varies within the rows one output row stands for) is dropped on its own
+# and named in `L$dropped_interactivity`, for the layer's one warning
+# (`.warn_lost_interactivity()`); the values that can be kept still reach the
+# elements. A `data_id` dropped so leaves the elements a default key, rebuilt
+# over the output rows like the key of a layer that declares none.
 .realign_meta <- function(L, map) {
   if (is.null(map)) {
     return(L) # an empty stat output draws nothing
   }
   m <- L$meta
   if (!is.null(m)) {
+    lost <- character()
     fields <- c("tooltip", "hover_group", "hover_color", "selected_color")
     for (nm in fields) {
       if (!is.null(m[[nm]])) {
-        m[nm] <- list(.realign_row_value(m[[nm]], map))
+        v <- .realign_row_value(m[[nm]], map)
+        if (is.null(v) && is.null(m$after[[nm]])) {
+          lost <- c(lost, nm)
+        }
+        m[nm] <- list(v)
       }
     }
     # A default key is a placeholder until `.default_keys()` builds the real
@@ -1288,12 +1295,23 @@ NULL
       .realign_row_value(m$data_id, map)
     }
     if (is.null(id)) {
+      if (is.null(m$after$data_id)) {
+        lost <- c("data_id", lost)
+      }
+      m$default_id <- TRUE
+      id <- as.character(seq_len(map$n_out))
+    }
+    m$data_id <- id
+    m$n <- map$n_out
+    # Nothing left to make the elements interactive: no key either.
+    kept <- c(fields, if (!isTRUE(m$default_id)) "data_id")
+    if (!any(vapply(m[kept], Negate(is.null), logical(1)))) {
       m <- NULL
-    } else {
-      m$data_id <- id
-      m$n <- map$n_out
     }
     L$meta <- m
+    if (length(lost)) {
+      L$dropped_interactivity <- union(L$dropped_interactivity, lost)
+    }
   }
   for (nm in names(L$conditions)) {
     f <- L$conditions[[nm]]$if_false
@@ -1306,10 +1324,8 @@ NULL
 
 # Evaluate a layer's `after_stat()` interactivity (`tooltip =
 # after_stat(count)`, kept by `.resolve_interactivity()`) against the stat
-# output `sdf`, one value per output row, like an `after_stat()` aesthetic
-# The realigned meta (`.realign_meta()`) already has the output's
-# row count; a layer whose key could not be realigned has no meta, and so no
-# interactivity to fill.
+# output `sdf`, one value per output row, like an `after_stat()` aesthetic.
+# The realigned meta (`.realign_meta()`) already has the output's row count.
 .after_stat_meta <- function(L, sdf) {
   m <- L$meta
   if (is.null(m) || !length(m$after)) {
@@ -1339,6 +1355,34 @@ NULL
   m$after <- NULL
   L$meta <- m
   L
+}
+
+# One warning per layer for the interactivity arguments its stat dropped
+# (`L$dropped_interactivity`, from `.realign_meta()`, gathered over the facet panels):
+# a value that varies within the rows one element stands for (a bin, a
+# density curve) has no single value for that element.
+.warn_lost_interactivity <- function(spec, panels) {
+  for (i in seq_along(spec@layers)) {
+    lost <- unique(unlist(lapply(panels, function(p) {
+      p$resolved[[i]]$dropped_interactivity
+    })))
+    if (!length(lost)) {
+      next
+    }
+    lost <- intersect(c("data_id", .INTERACT_ARGS), lost)
+    fn <- paste0("mark_", .layer_fn_mark(spec@layers[[i]]))
+    cli::cli_warn(
+      c(
+        "{.fn {fn}} drops {.arg {lost}} (layer {i}): {cli::qty(length(lost))}{?it varies/they vary} within the rows one element stands for.",
+        i = "A value constant within each group, or an {.fn after_stat} value, is kept.",
+        i = if ("data_id" %in% lost) {
+          "The elements get a default key instead."
+        }
+      ),
+      class = "vellumplot_interactivity_dropped"
+    )
+  }
+  invisible()
 }
 
 # The internal-consistency guard after a stat: every carried aesthetic is now a
