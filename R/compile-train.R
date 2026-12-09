@@ -1365,7 +1365,9 @@ NULL
 
 # A binned position scale: bin the continuous data, tick at bin boundaries, and
 # map each datum to its bin centre. `band_width` (the bin width) lets mark_bar
-# size bars to a bin; unequal bins use the median width.
+# size bars to a bin; unequal bins use the median width. As in ggplot2, the
+# outer edges of computed bins are the scale's limits and get no tick unless
+# `show.limits = TRUE`; explicit breaks are the user's and are all ticked.
 .train_position_binned <- function(aesthetic, raw, scalespec, name) {
   v <- as.numeric(raw)
   v <- v[is.finite(v)]
@@ -1393,8 +1395,17 @@ NULL
   } else {
     stats::median(widths)
   }
+  ticks <- brks
+  if (
+    !is.null(scalespec) &&
+      is.null(scalespec@breaks) &&
+      !isTRUE(scalespec@show_limits) &&
+      length(brks) > 2L
+  ) {
+    ticks <- brks[-c(1L, length(brks))]
+  }
   ulab <- if (!is.null(scalespec)) scalespec@labels else NULL
-  labs <- .match_labels(ulab, brks, aesthetic) %||% format(brks, trim = TRUE)
+  labs <- .match_labels(ulab, ticks, aesthetic) %||% format(ticks, trim = TRUE)
   trained_scale(
     aesthetic,
     "binned",
@@ -1412,7 +1423,7 @@ NULL
     band_width = bw,
     data_range = c(lo, hi),
     domain = .expand_domain(c(lo, hi), scalespec),
-    breaks = brks,
+    breaks = ticks,
     labels = labs,
     transform = "identity",
     time_unit = NULL

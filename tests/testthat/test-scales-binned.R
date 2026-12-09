@@ -13,7 +13,13 @@ test_that("a binned position scale ticks at boundaries and maps to bin centres",
   sc <- .train_position_binned(
     "x",
     mtcars$wt,
-    ScaleSpec(aesthetic = "x", type = "binned", style = "equal", n = 5),
+    ScaleSpec(
+      aesthetic = "x",
+      type = "binned",
+      style = "equal",
+      n = 5,
+      show_limits = TRUE
+    ),
     "wt"
   )
   expect_identical(sc$type, "binned")
@@ -35,6 +41,30 @@ test_that("explicit breaks override style/n", {
     "x"
   )
   expect_equal(sc$breaks, c(0, 25, 50, 100))
+})
+
+test_that("binned position scales tick their outer limits only under show.limits", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  # as in ggplot2: the outer bin edges (1.5 and 5.5) bound the bins but get no
+  # tick or label by default
+  x <- build_panels(p |> scale_x_binned())$scales$x
+  expect_equal(x$breaks, seq(2, 5, by = 0.5))
+  expect_identical(x$labels, format(seq(2, 5, by = 0.5), trim = TRUE))
+  expect_equal(x$data_range, c(1.5, 5.5))
+  expect_equal(x$map(1.6), 1.75)
+  shown <- build_panels(p |> scale_x_binned(show.limits = TRUE))$scales$x
+  expect_equal(shown$breaks, seq(1.5, 5.5, by = 0.5))
+  expect_identical(shown$labels, format(seq(1.5, 5.5, by = 0.5), trim = TRUE))
+  # the y axis too, with labels given for the shown breaks only
+  y <- build_panels(
+    p |> scale_y_binned(n = 4, labels = c("a", "b", "c", "d"))
+  )$scales$y
+  expect_equal(y$breaks, c(15, 20, 25, 30))
+  expect_identical(y$labels, c("a", "b", "c", "d"))
+  # explicit breaks are all ticked: the outer ones are the user's
+  ub <- build_panels(p |> scale_x_binned(breaks = c(1, 3, 6)))$scales$x
+  expect_equal(ub$breaks, c(1, 3, 6))
+  expect_error(scale_x_binned(p, show.limits = NA), "show.limits")
 })
 
 test_that("binned position renders (points and bars)", {

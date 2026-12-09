@@ -1050,9 +1050,16 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
 #'   axis. Same as `guides(x = )` / `guides(y = )`.
+#' @param show.limits Also tick and label the outer edges of the first and
+#'   last bins (the scale's limits). `FALSE` (default) ticks only the inner
+#'   boundaries, as ggplot2 does; the outer bins still extend to their edges.
+#'   Explicit `breaks` are always all ticked.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6)
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   scale_x_binned(n = 6, show.limits = TRUE)
 #' @export
 scale_x_binned <- function(
   plot,
@@ -1061,12 +1068,23 @@ scale_x_binned <- function(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_binned"))
   }
-  .binned_position_scale(plot, "x", style, n, breaks, labels, name, guide)
+  .binned_position_scale(
+    plot,
+    "x",
+    style,
+    n,
+    breaks,
+    labels,
+    name,
+    guide,
+    show.limits
+  )
 }
 
 #' @rdname scale_x_binned
@@ -1078,12 +1096,23 @@ scale_y_binned <- function(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_binned"))
   }
-  .binned_position_scale(plot, "y", style, n, breaks, labels, name, guide)
+  .binned_position_scale(
+    plot,
+    "y",
+    style,
+    n,
+    breaks,
+    labels,
+    name,
+    guide,
+    show.limits
+  )
 }
 
 .binned_position_scale <- function(
@@ -1094,10 +1123,13 @@ scale_y_binned <- function(
   breaks,
   labels,
   name,
-  guide = NULL
+  guide = NULL,
+  show_limits = FALSE,
+  call = rlang::caller_env()
 ) {
   .check_plot(plot)
   .check_binned_args(n, style)
+  .check_show_limits(show_limits, call = call)
   plot <- .add_scale(
     plot,
     ScaleSpec(
@@ -1107,7 +1139,8 @@ scale_y_binned <- function(
       labels = .scale_labels_arg(labels),
       style = style,
       n = n,
-      name = name
+      name = name,
+      show_limits = show_limits
     )
   )
   .with_axis_guide(plot, aesthetic, guide)
