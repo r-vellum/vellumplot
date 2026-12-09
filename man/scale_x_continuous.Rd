@@ -166,8 +166,9 @@ as in ggplot2; \code{...} takes the other arguments of \code{scale_x_continuous(
 \details{
 Continuous position scales differ from ggplot2 in a few places: breaks
 stay inside the data range, descending \code{limits} reverse the axis, rows
-dropped for a missing other position do not train the axis, and \code{oob}
-acts on data values rather than drawn bar or box edges; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
+dropped for a missing other position do not train the axis, \code{oob} squishes
+data values but not bar edges, and a box plot box or histogram end bin
+that reaches past a limit is kept; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.
 }
 \examples{
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_continuous(limits = c(0, 6))

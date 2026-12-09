@@ -361,8 +361,9 @@ waiver <- function() structure(list(), class = "waiver")
 #'
 #' Continuous position scales differ from ggplot2 in a few places: breaks
 #' stay inside the data range, descending `limits` reverse the axis, rows
-#' dropped for a missing other position do not train the axis, and `oob`
-#' acts on data values rather than drawn bar or box edges; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+#' dropped for a missing other position do not train the axis, `oob` squishes
+#' data values but not bar edges, and a box plot box or histogram end bin
+#' that reaches past a limit is kept; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
 #' @param plot A [PlotSpec].
 #' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;

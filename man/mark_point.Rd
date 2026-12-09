@@ -184,6 +184,7 @@ discrete \code{y} with a numeric or date \code{x} draws bars of length \code{x}
 (\code{mark_bar(x = n, y = class)}). Stacking, \code{"fill"} and dodging then run
 along y, and the zero baseline and the "count" title move to the x axis.
 \code{orientation} forces either.
+
 \code{mark_bar()} differs from ggplot2 in three places: counting a numeric \code{x}
 draws a discrete axis, bars in free-scale facets are sized per panel, and
 bars under \code{\link[=coord_polar]{coord_polar()}} fill the whole band; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.

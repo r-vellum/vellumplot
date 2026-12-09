@@ -72,7 +72,7 @@ For the ggplot2 result, set `limits = range(x)` on the scale.
 ### `oob = scales::oob_squish` moves values, not bar edges
 
 A bar at `x = 1` with x limits `c(0.8, 3.5)` keeps its full width in
-vellumplot; the panel clips the part left of 0.8. ggplot2 squishes the bar's
+vellumplot, reaching left to 0.55; the panel clips what falls outside it. ggplot2 squishes the bar's
 left edge onto 0.8.
 
 Why: `oob` acts on data values. The bar's value, 1, is inside the limits, so
@@ -134,8 +134,8 @@ panels, so bars in a panel with wide gaps come out thin.
 Why: each panel has its own scale, and bars fill it the same way they would in
 a plot of their own.
 
-For the ggplot2 result, set the bar width yourself, for example
-`mark_bar(width = 0.36)`.
+For the ggplot2 result, set `width =` to 0.9 times the smallest gap between
+bars across all panels.
 
 ## Stats
 
@@ -160,8 +160,8 @@ vplot(counts) |> mark_bar(x = cyl, y = Freq)
 
 For `bins =`, vellumplot picks round contour levels with `pretty()`, so
 `bins` is a target, not an exact count. ggplot2 splits the range into exactly
-`bins` equal steps: for `faithful` with `bins = 5`, vellumplot draws levels
-0.01, 0.02 and 0.03, and ggplot2 levels 0.0054, 0.0108, 0.0162 and 0.0216.
+`bins` equal steps: for the density of `faithful` with `bins = 3`, vellumplot
+draws levels 0.01 and 0.02, and ggplot2 levels 0.009 and 0.018.
 This applies to `mark_contour()`, `mark_contour_filled()`,
 `mark_density_2d()` and `mark_density_2d_filled()`.
 
@@ -195,12 +195,15 @@ There is no option for ggplot2's lattice.
 ### Missing weights count as zero, without a warning
 
 vellumplot treats an `NA` weight as 0 on every mark that takes a `weight`.
-ggplot2 does the same with a warning in `stat_ecdf()`, and drops rows with
-missing weights before fitting a loess smooth, which changes the fit.
+ggplot2 handles them differently from stat to stat: `stat_ecdf()` also
+replaces them by 0 but warns, a loess smooth drops those rows before fitting
+(which changes the fit), `stat_boxplot()` drops them with a "Removed rows"
+warning, and `stat_density()` fails the whole layer ("'weights' must all be
+finite").
 
 Why: one rule for every mark.
 
-For ggplot2's loess fit, drop the rows with missing weights before plotting.
+For ggplot2's results, drop the rows with missing weights before plotting.
 
 ### `mark_summary()` groups numeric x by its printed value
 
@@ -211,8 +214,15 @@ ggplot2 groups by the exact value.
 Why: the difference shows only for values that print the same, where merging
 them is what you would expect.
 
-To group by the exact value, give each group its own label, for example
-`x = factor(x)`.
+To group by the exact value, number the distinct values and group by that
+number. `factor(x)` does not help, since its levels are the same printed
+values.
+
+```{r}
+d <- data.frame(x = c(1, 1 + 1e-15, 2), y = c(1, 3, 5))
+d$id <- match(d$x, unique(d$x))
+vplot(d) |> mark_summary(x = x, y = y, group = id)
+```
 
 ## Coordinates
 
@@ -224,7 +234,9 @@ ggplot2 draws them at 90% of the band, with gaps between wedges.
 
 Why: wedges that tile the circle are the usual look for these charts.
 
-There is no option to add the gaps.
+A constant `mark_bar(width =)`, which would add the gaps, is currently ignored
+under `coord_polar()` and `coord_radial()`, so there is no way to get the
+ggplot2 result yet.
 
 ## Marks
 
@@ -244,6 +256,8 @@ outline. ggplot2 removes every point, with a "Removed rows" warning, because it
 reads a missing colour as missing data.
 
 Why: `color = NA` is the usual way to draw filled shapes without an outline.
+
+For the ggplot2 result, leave those rows out of the data.
 
 ```{r}
 vplot(mtcars) |>
