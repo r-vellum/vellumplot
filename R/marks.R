@@ -3141,6 +3141,10 @@ mark_qq_line <- function(
 #' @param ... Encodings. `mark_violin()` needs categorical `x` and numeric `y`;
 #'   `mark_ridgeline()` needs numeric `x` and categorical `y`; `mark_dotplot()`
 #'   needs `x`. A mapped `color`/`fill` sets the shape fill.
+#' @param bw For `mark_violin()` and `mark_ridgeline()`, the smoothing
+#'   bandwidth, as in ggplot2: a positive number, or the name of a rule that
+#'   picks it from each violin's or ridge's values (`"nrd0"`, the default,
+#'   `"nrd"`, `"ucv"`, `"bcv"`, `"sj"` and `"sj-dpi"`; see [mark_density()]).
 #' @param adjust Kernel-density bandwidth multiplier (violin/ridgeline).
 #' @param orientation For `mark_violin()`, `NA` (default) to infer it from the
 #'   data (horizontal when `y` is discrete and `x` is not, as in ggplot2), `"x"`
@@ -3171,6 +3175,7 @@ mark_violin <- function(
   plot,
   ...,
   position = "dodge",
+  bw = "nrd0",
   adjust = 1,
   trim = TRUE,
   orientation = NA,
@@ -3179,6 +3184,7 @@ mark_violin <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  bw <- .check_bw(bw)
   .check_positive(adjust)
   .add_layer(
     plot,
@@ -3186,6 +3192,7 @@ mark_violin <- function(
     rlang::enquos(...),
     stat = "identity",
     stat_params = list(
+      bw = bw,
       adjust = adjust,
       trim = isTRUE(trim),
       orientation = .check_orientation(orientation)
@@ -3203,6 +3210,7 @@ mark_ridgeline <- function(
   plot,
   ...,
   position = "identity",
+  bw = "nrd0",
   adjust = 1,
   height = 1.4,
   blend = NULL,
@@ -3210,6 +3218,7 @@ mark_ridgeline <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  bw <- .check_bw(bw)
   .check_positive(adjust)
   .check_positive(height)
   .add_layer(
@@ -3217,7 +3226,7 @@ mark_ridgeline <- function(
     "ridgeline",
     rlang::enquos(...),
     stat = "identity",
-    stat_params = list(adjust = adjust, height = height),
+    stat_params = list(bw = bw, adjust = adjust, height = height),
     blend = blend,
     sketch = sketch,
     data = data,

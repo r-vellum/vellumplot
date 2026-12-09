@@ -2547,7 +2547,8 @@ NULL
       .cat_levels(cats),
       adjust,
       .group_key(L),
-      trim = isTRUE(L$stat_params$trim)
+      trim = isTRUE(L$stat_params$trim),
+      bw = L$stat_params$bw %||% "nrd0"
     )
     .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
   }
