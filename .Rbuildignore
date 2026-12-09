@@ -1,6 +1,7 @@
 ^_docs$
 ^LICENSE\.md$
 ^README\.Rmd$
+^\.git$
 ^\.github$
 ^\.vscode$
 ^.*\.Rproj$

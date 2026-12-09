@@ -22,8 +22,12 @@ shares.
 
 ### 1. The combination matrix: `tests/testthat/test-layout-matrix.R`
 
-It runs with the rest of the suite (`devtools::test()`), about 30 s. A
-generated pairwise design over twelve factors gives 62 cases:
+It runs with the rest of the suite (`devtools::test()`), about 30 s, or on
+its own (`devtools::test(filter = "layout-matrix")`, or
+`testthat::test_file()`). Each case skips on CRAN from inside its test, so a
+run without `NOT_CRAN=true` skips them all but keeps their snapshots; a skip
+at the top of the file would make testthat delete `_snaps/layout-matrix.md`.
+A generated pairwise design over twelve factors gives 62 cases:
 
 * composition: single plot, hconcat and vconcat (always on the aligned
   grid), fallback (an hconcat the aligned grid refuses: a faceted cell),
