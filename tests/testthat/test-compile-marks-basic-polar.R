@@ -41,3 +41,43 @@ test_that("a constant width sets the rings when the bars run round, as ggplot2",
   )
   expect_equal(pie, cbind(rep(0, 3), rep(1, 3)))
 })
+
+dodge_bar_data <- data.frame(
+  g = rep(c("a", "b", "c"), each = 2),
+  h = rep(c("u", "v"), 3),
+  v = 1:6
+)
+
+test_that("dodged polar bars split their band side by side", {
+  w <- polar_sectors(
+    vplot(dodge_bar_data) |>
+      mark_bar(x = g, y = v, fill = h, position = "dodge") |>
+      coord_polar()
+  )
+  # each of the six bars sweeps half its category's third of the circle,
+  # and no two bars overlap
+  expect_equal(w$theta1 - w$theta0, rep(pi / 3, 6))
+  expect_length(unique(round(w$theta0, 6)), 6L)
+  # mark_bar(width = 0.9) splits 90% of the band, as ggplot2 does
+  w9 <- polar_sectors(
+    vplot(dodge_bar_data) |>
+      mark_bar(x = g, y = v, fill = h, position = "dodge", width = 0.9) |>
+      coord_radial()
+  )
+  expect_equal(w9$theta1 - w9$theta0, rep(0.45 * 2 * pi / 3, 6))
+})
+
+test_that("dodged polar bars split their ring when the length runs round", {
+  w <- polar_sectors(
+    vplot(dodge_bar_data) |>
+      mark_bar(x = g, y = v, fill = h, position = "dodge") |>
+      coord_polar(theta = "y")
+  )
+  # six rings of equal width, one per bar
+  expect_equal(w$r1 - w$r0, rep(0.8 / 6, 6))
+  expect_length(unique(round(w$r0, 6)), 6L)
+  # each bar sweeps its own value on the theta scale, not a share of its
+  # category's total
+  sweep <- w$theta1 - w$theta0
+  expect_equal(sweep / sweep[1], c(1, 3, 5, 2, 4, 6))
+})

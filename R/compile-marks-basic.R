@@ -1079,6 +1079,15 @@ NULL
   lwd <- .aes_param(L, "linewidth", 0.5)
   band <- scales[[ca]]$band_width %||% .resolution(xp)
   w <- .polar_bar_width(L, band, n)
+  # Dodged bars split their band as on the Cartesian path, from the full band
+  # rather than its 90%.
+  dodged <- L$position %in% c("dodge", "dodge2")
+  if (dodged) {
+    L$params$width <- L$params$width %||% band
+    g <- .bar_geometry(L, xp, band, n, map = scales[[ca]]$map)
+    xp <- g$x
+    w <- g$width
+  }
 
   vmin <- L$values[[paste0(va, "min")]]
   vmax <- L$values[[paste0(va, "max")]]
@@ -1092,7 +1101,9 @@ NULL
     a1 <- ctx$theta_map(xp + w / 2)
     r0 <- ctx$r_map(ymin)
     r1 <- ctx$r_map(ymax)
-  } else if (hz) {
+  } else if (hz || dodged) {
+    # Each bar sweeps its own share of the theta scale; only stacked slices
+    # (a pie) close the circle per category.
     a0 <- ctx$theta_map(ymin)
     a1 <- ctx$theta_map(ymax)
     r0 <- ctx$r_map(xp - w / 2)
