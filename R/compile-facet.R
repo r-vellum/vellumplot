@@ -1292,10 +1292,7 @@ NULL
   # a frozen-scale compile (an animation's keyframe) shares every scale (see
   # below), and its bins the range of every state (`.frozen_bin_range()`)
   free <- if (is.null(frozen_scales)) {
-    c(
-      x = .resolve_for(spec, "x") == "independent",
-      y = .resolve_for(spec, "y") == "independent"
-    )
+    .free_position_aes(spec)
   } else {
     c(x = FALSE, y = FALSE)
   }
@@ -1322,6 +1319,8 @@ NULL
   # read by the trainers, the alt text and the lint summary. See .plot_titles().
   titles <- .plot_titles(spec, all_res)
 
+  # Whether the horizontal (`free_x`) and vertical (`free_y`) axes as drawn
+  # vary by panel, which the layout reads; `free` above names the aesthetics.
   free_x <- .resolve_for(spec, "x") == "independent"
   free_y <- .resolve_for(spec, "y") == "independent"
 
@@ -1338,11 +1337,9 @@ NULL
     free_x <- FALSE
     free_y <- FALSE
   }
-  shared_x <- shared$x
-  shared_y <- shared$y
 
-  # Group resolved layers for free training: per panel (wrap) or per column
-  # (free x, grid) / per row (free y, grid).
+  # Group resolved layers for free training: per panel (wrap) or per grid
+  # column / row (`.free_grid_side()`).
   group_res <- function(sel) {
     unlist(lapply(panels[sel], function(p) p$resolved), recursive = FALSE)
   }
@@ -1375,41 +1372,31 @@ NULL
   tx <- train_free("x", "xintercept", titles$title[["x"]], zero_x, co@xlim)
   ty <- train_free("y", "yintercept", titles$title[["y"]], zero_y, co@ylim)
 
-  # A grid free scale is shared down a column (x) / across a row (y), so train it
-  # once per column/row and reuse it rather than retraining for every panel.
-  col_x <- list()
-  row_y <- list()
+  # A grid free scale is shared down a column (the horizontal axis's
+  # aesthetic) / across a row (the vertical one's), so train it once per
+  # column/row and reuse it rather than retraining for every panel.
+  trainer <- list(x = tx, y = ty)
+  side_sc <- list(x = list(), y = list())
   for (i in seq_along(panels)) {
     p <- panels[[i]]
-    if (!free_x) {
-      p$x_sc <- shared_x
-    } else if (fa$type == "grid") {
-      key <- as.character(p$c)
-      if (is.null(col_x[[key]])) {
-        col_x[[key]] <- tx(group_res(vapply(
-          panels,
-          function(q) q$c == p$c,
-          logical(1)
-        )))
+    for (aes in c("x", "y")) {
+      sc <- if (!free[[aes]]) {
+        shared[[aes]]
+      } else if (fa$type == "grid") {
+        side <- .free_grid_side(spec, aes)
+        key <- as.character(p[[side]])
+        if (is.null(side_sc[[aes]][[key]])) {
+          side_sc[[aes]][[key]] <- trainer[[aes]](group_res(vapply(
+            panels,
+            function(q) q[[side]] == p[[side]],
+            logical(1)
+          )))
+        }
+        side_sc[[aes]][[key]]
+      } else {
+        trainer[[aes]](p$resolved)
       }
-      p$x_sc <- col_x[[key]]
-    } else {
-      p$x_sc <- tx(p$resolved)
-    }
-    if (!free_y) {
-      p$y_sc <- shared_y
-    } else if (fa$type == "grid") {
-      key <- as.character(p$r)
-      if (is.null(row_y[[key]])) {
-        row_y[[key]] <- ty(group_res(vapply(
-          panels,
-          function(q) q$r == p$r,
-          logical(1)
-        )))
-      }
-      p$y_sc <- row_y[[key]]
-    } else {
-      p$y_sc <- ty(p$resolved)
+      p[[paste0(aes, "_sc")]] <- sc
     }
     panels[[i]] <- p
   }

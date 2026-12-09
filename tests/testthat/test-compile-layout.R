@@ -1203,7 +1203,7 @@ test_that("facet_grid(space = \"free\") sizes panels by their scale ranges, as g
   expect_equal(free$w[1:3] / sum(free$w[1:3]), gw / sum(gw), tolerance = 1e-6)
 })
 
-test_that("facet_grid(space =) refuses a fixed aspect ratio, a polar coord and coord_flip()", {
+test_that("facet_grid(space =) refuses a fixed aspect ratio and a polar coord", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(am ~ cyl, scales = "free", space = "free")
@@ -1212,21 +1212,31 @@ test_that("facet_grid(space =) refuses a fixed aspect ratio, a polar coord and c
     "fixed aspect ratio"
   )
   expect_error(vellum::as_vellum_scene(p |> coord_polar()), "coord_polar")
-  # under coord_flip() each column would need the y scale, which stays free
-  # per row, so any free space is refused rather than ignored
-  for (sp in c("free", "free_x", "free_y")) {
-    flipped <- vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
-      facet_grid(am ~ cyl, scales = "free", space = sp) |>
-      coord_flip()
-    expect_error(vellum::as_vellum_scene(flipped), "coord_flip", info = sp)
-  }
-  expect_no_error(
-    vellum::as_vellum_scene(
+})
+
+test_that("facet_grid(space =) under coord_flip() sizes panels by the flipped scales, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  for (sp in c("free_x", "free_y", "free")) {
+    u <- panel_units(
       vplot(mtcars) |>
         mark_point(x = wt, y = mpg) |>
-        facet_grid(am ~ cyl, scales = "free") |>
+        facet_grid(am ~ cyl, scales = "free", space = sp) |>
         coord_flip()
     )
-  )
+    u <- u[order(u$name), ]
+    g <- ggplot2::ggplotGrob(
+      ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+        ggplot2::geom_point() +
+        ggplot2::facet_grid(am ~ cyl, scales = "free", space = sp) +
+        ggplot2::coord_flip()
+    )
+    pl <- g$layout[grepl("^panel", g$layout$name), ]
+    gw <- as.numeric(g$widths[sort(unique(pl$l))])
+    gh <- as.numeric(g$heights[sort(unique(pl$t))])
+    # (panels in row-major order: the first row's three, then the second's)
+    w <- u$w[1:3]
+    h <- u$h[c(1, 4)]
+    expect_equal(w / sum(w), gw / sum(gw), tolerance = 1e-6, info = sp)
+    expect_equal(h / sum(h), gh / sum(gh), tolerance = 1e-6, info = sp)
+  }
 })

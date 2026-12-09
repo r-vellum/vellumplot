@@ -31,7 +31,9 @@ two-sided \code{rows ~ cols} (use \code{.} for no faceting on a side).}
 
 \item{ncol, nrow}{Number of columns/rows for \code{facet_wrap()}.}
 
-\item{scales}{One of \code{"fixed"} (default), \code{"free_x"}, \code{"free_y"}, \code{"free"}.}
+\item{scales}{One of \code{"fixed"} (default), \code{"free_x"}, \code{"free_y"}, \code{"free"}.
+\code{"free_x"} frees the horizontal axis and \code{"free_y"} the vertical one, so
+under \code{\link[=coord_flip]{coord_flip()}} \code{"free_x"} frees the \code{y} scale, as in ggplot2.}
 
 \item{labeller}{How to label the facet strips: a labeller such as
 \code{\link[=label_both]{label_both()}}, \code{\link[=label_value]{label_value()}} or \code{\link[=label_wrap_gen]{label_wrap_gen()}}, a named character
@@ -44,7 +46,7 @@ same size), \code{"free_x"}, \code{"free_y"} or \code{"free"}: a free direction 
 each column's width (each row's height) by the range of its scale, so one
 data unit takes the same room in every panel, as in ggplot2. Pair it with
 the matching free \code{scales}; with shared scales every range is the same.
-It cannot be combined with a theme \code{aspect.ratio}.}
+It cannot be combined with a theme \code{aspect.ratio} or \code{\link[=coord_polar]{coord_polar()}}.}
 }
 \value{
 The modified \link{PlotSpec}.

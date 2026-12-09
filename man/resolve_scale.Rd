@@ -19,7 +19,9 @@ The modified \link{PlotSpec}.
 The scale-resolution lattice (after Vega-Lite): for each aesthetic, choose
 whether faceted panels share one trained scale or train independent ones.
 Every scale defaults to \code{"shared"}; \code{facet_*(scales = "free_*")} is sugar
-for setting \code{x}/\code{y} to \code{"independent"}.
+for setting \code{x}/\code{y} to \code{"independent"}. \code{x} and \code{y} name the axes as drawn:
+under \code{\link[=coord_flip]{coord_flip()}} \code{x = "independent"} frees the horizontal axis, which
+shows the \code{y} aesthetic, as \code{scales = "free_x"} does in ggplot2.
 }
 \details{
 A non-position aesthetic (\code{color}, \code{fill}, \code{size}, \code{alpha}, \code{shape}, \code{linetype},
