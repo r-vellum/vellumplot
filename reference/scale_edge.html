@@ -93,7 +93,7 @@ own legend automatically.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">scale_edge_color</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
 <span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  midpoint <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -102,7 +102,7 @@ own legend automatically.</p>
 <span><span class="fu">scale_edge_colour</span><span class="op">(</span></span>
 <span>  <span class="va">plot</span>,</span>
 <span>  palette <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  midpoint <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -112,7 +112,7 @@ own legend automatically.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  range <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  oob <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
@@ -149,8 +149,9 @@ or <code>NULL</code> for the default.</p></dd>
 
 <dt id="arg-limits-breaks-labels">limits, breaks, labels<a class="anchor" aria-label="anchor" href="#arg-limits-breaks-labels"></a></dt>
 <dd><p>Data limits, explicit legend breaks, and explicit
-labels. <code>limits</code> and <code>breaks</code> derive from the data when <code>NULL</code>; <code>labels</code>
-does when <code><a href="waiver.html">waiver()</a></code> (the default), and <code>labels = NULL</code> hides them.</p></dd>
+labels. <code>limits</code> derives from the data when <code>NULL</code>; <code>breaks</code> and <code>labels</code>
+do when <code><a href="waiver.html">waiver()</a></code> (the default). <code>breaks = NULL</code> drops the legend and
+<code>labels = NULL</code> hides the labels.</p></dd>
 
 
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>

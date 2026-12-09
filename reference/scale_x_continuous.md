@@ -25,7 +25,7 @@ scale_x_continuous(
   plot,
   limits = NULL,
   trans = "identity",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   expand = NULL,
@@ -38,7 +38,7 @@ scale_y_continuous(
   plot,
   limits = NULL,
   trans = "identity",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   expand = NULL,
@@ -63,7 +63,7 @@ scale_x_discrete(
   plot,
   limits = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
   guide = NULL
@@ -73,7 +73,7 @@ scale_y_discrete(
   plot,
   limits = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
   guide = NULL
@@ -108,11 +108,11 @@ scale_y_discrete(
 - breaks, labels:
 
   Explicit break positions (data units) and their labels.
-  `breaks = NULL` (or
-  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
-  computes the breaks. `labels = waiver()` (the default) computes the
-  labels and `labels = NULL` hides them, keeping the ticks, as in
-  ggplot2. Otherwise `labels` is a character vector (one per break) or a
+  `breaks = waiver()` (the default) computes the breaks and
+  `breaks = NULL` hides them: no ticks, labels or grid lines.
+  `labels = waiver()` (the default) computes the labels and
+  `labels = NULL` hides them, keeping the ticks, as in ggplot2.
+  Otherwise `labels` is a character vector (one per break) or a
   labelling function such as
   [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html),
   which is given the break values and returns one label each. On a

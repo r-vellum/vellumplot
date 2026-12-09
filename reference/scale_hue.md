@@ -13,7 +13,7 @@ scale_color_hue(
   h.start = 0,
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -28,7 +28,7 @@ scale_colour_hue(
   h.start = 0,
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -43,7 +43,7 @@ scale_fill_hue(
   h.start = 0,
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -55,7 +55,7 @@ scale_color_grey(
   start = 0.2,
   end = 0.8,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "red",
@@ -67,7 +67,7 @@ scale_colour_grey(
   start = 0.2,
   end = 0.8,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "red",
@@ -79,7 +79,7 @@ scale_fill_grey(
   start = 0.2,
   end = 0.8,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "red",
@@ -90,7 +90,7 @@ scale_color_ordinal(
   plot,
   option = "viridis",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -101,7 +101,7 @@ scale_colour_ordinal(
   plot,
   option = "viridis",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -112,7 +112,7 @@ scale_fill_ordinal(
   plot,
   option = "viridis",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = "grey50",
@@ -150,9 +150,10 @@ scale_fill_ordinal(
 - breaks, labels:
 
   The levels the legend shows and their labels (one per shown level, a
-  vector named by level, or a function). `breaks = NULL` shows every
-  level; `labels = waiver()` (the default) labels each key with its
-  level and `labels = NULL` leaves the keys unlabelled.
+  vector named by level, or a function). `breaks = waiver()` (the
+  default) shows every level and `breaks = NULL` drops the legend;
+  `labels = waiver()` (the default) labels each key with its level and
+  `labels = NULL` leaves the keys unlabelled.
 
 - limits:
 

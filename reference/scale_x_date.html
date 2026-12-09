@@ -86,7 +86,7 @@ label format.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -97,7 +97,7 @@ label format.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -108,7 +108,7 @@ label format.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -119,7 +119,7 @@ label format.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -130,7 +130,7 @@ label format.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -141,7 +141,7 @@ label format.</p>
 <span>  limits <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  date_labels <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -173,7 +173,8 @@ or <code>NULL</code> to train from the data.</p></dd>
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
 <dd><p>Explicit break positions / labels (override
-<code>date_breaks</code>/<code>date_labels</code>), or <code>NULL</code> for <code>breaks</code>. <code>labels</code> may also
+<code>date_breaks</code>/<code>date_labels</code>); <code>breaks = NULL</code> hides the breaks and
+<code><a href="waiver.html">waiver()</a></code> (the default) computes them. <code>labels</code> may also
 be a labelling function of the break dates, such as
 <code><a href="https://scales.r-lib.org/reference/label_date.html" class="external-link">scales::label_date()</a></code>; <code><a href="waiver.html">waiver()</a></code> (the default) formats the dates and
 <code>NULL</code> hides the tick labels.</p></dd>

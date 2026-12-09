@@ -13,7 +13,7 @@ scale_edge_width(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL
 )
@@ -37,7 +37,9 @@ scale_edge_width(
 
 - breaks:
 
-  Explicit legend breaks, or `NULL`.
+  Explicit legend breaks,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to compute them, or `NULL` for no legend.
 
 - name:
 

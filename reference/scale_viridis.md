@@ -15,7 +15,7 @@ name works there directly).
 scale_color_viridis_c(
   plot,
   option = "viridis",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -26,7 +26,7 @@ scale_color_viridis_c(
 scale_color_viridis_d(
   plot,
   option = "viridis",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   drop = TRUE
@@ -35,7 +35,7 @@ scale_color_viridis_d(
 scale_fill_viridis_c(
   plot,
   option = "viridis",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -46,7 +46,7 @@ scale_fill_viridis_c(
 scale_fill_viridis_d(
   plot,
   option = "viridis",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   drop = TRUE
@@ -55,7 +55,7 @@ scale_fill_viridis_d(
 scale_color_brewer(
   plot,
   palette = "Blues",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   type = "seq",
@@ -66,7 +66,7 @@ scale_color_brewer(
 scale_fill_brewer(
   plot,
   palette = "Blues",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   type = "seq",
@@ -77,7 +77,7 @@ scale_fill_brewer(
 scale_color_distiller(
   plot,
   palette = "Blues",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   type = "seq",
@@ -90,7 +90,7 @@ scale_color_distiller(
 scale_fill_distiller(
   plot,
   palette = "Blues",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   type = "seq",
@@ -103,7 +103,7 @@ scale_fill_distiller(
 scale_colour_viridis_c(
   plot,
   option = "viridis",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -114,7 +114,7 @@ scale_colour_viridis_c(
 scale_colour_viridis_d(
   plot,
   option = "viridis",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   drop = TRUE
@@ -123,7 +123,7 @@ scale_colour_viridis_d(
 scale_colour_brewer(
   plot,
   palette = "Blues",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   type = "seq",
@@ -134,7 +134,7 @@ scale_colour_brewer(
 scale_colour_distiller(
   plot,
   palette = "Blues",
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   type = "seq",

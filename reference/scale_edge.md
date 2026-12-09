@@ -21,7 +21,7 @@ one legend. Each draws its own legend automatically.
 scale_edge_color(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   midpoint = NULL
@@ -30,7 +30,7 @@ scale_edge_color(
 scale_edge_colour(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   midpoint = NULL
@@ -40,7 +40,7 @@ scale_edge_alpha(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL
 )
@@ -80,10 +80,11 @@ scale_edge_linetype(plot, values = NULL, name = NULL)
 
 - limits, breaks, labels:
 
-  Data limits, explicit legend breaks, and explicit labels. `limits` and
-  `breaks` derive from the data when `NULL`; `labels` does when
+  Data limits, explicit legend breaks, and explicit labels. `limits`
+  derives from the data when `NULL`; `breaks` and `labels` do when
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
-  (the default), and `labels = NULL` hides them.
+  (the default). `breaks = NULL` drops the legend and `labels = NULL`
+  hides the labels.
 
 - oob:
 

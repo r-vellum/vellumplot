@@ -14,9 +14,9 @@ second axis with its own data.
 ## Usage
 
 ``` r
-sec_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
+sec_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
 
-dup_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
+dup_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
 ```
 
 ## Arguments
@@ -35,9 +35,9 @@ dup_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
 
 - breaks:
 
-  Break positions in **secondary** units, or `NULL` (or
-  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
-  to compute them.
+  Break positions in **secondary** units,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to compute them, or `NULL` for none.
 
 - labels:
 

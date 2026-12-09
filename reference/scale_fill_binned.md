@@ -39,7 +39,7 @@ scale_fill_binned(
   plot,
   style = "extended",
   n = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
@@ -51,7 +51,7 @@ scale_color_binned(
   plot,
   style = "extended",
   n = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
@@ -64,7 +64,7 @@ scale_color_steps(
   low = "#132B43",
   high = "#56B1F7",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -78,7 +78,7 @@ scale_colour_steps(
   low = "#132B43",
   high = "#56B1F7",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -92,7 +92,7 @@ scale_fill_steps(
   low = "#132B43",
   high = "#56B1F7",
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -108,7 +108,7 @@ scale_color_steps2(
   high = "#3A3A98",
   midpoint = 0,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -122,7 +122,7 @@ scale_color_stepsn(
   colours,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -137,7 +137,7 @@ scale_color_fermenter(
   type = "seq",
   direction = -1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -151,7 +151,7 @@ scale_color_viridis_b(
   option = "viridis",
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -167,7 +167,7 @@ scale_fill_steps2(
   high = "#3A3A98",
   midpoint = 0,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -181,7 +181,7 @@ scale_fill_stepsn(
   colours,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -196,7 +196,7 @@ scale_fill_fermenter(
   type = "seq",
   direction = -1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -210,7 +210,7 @@ scale_fill_viridis_b(
   option = "viridis",
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -226,7 +226,7 @@ scale_colour_steps2(
   high = "#3A3A98",
   midpoint = 0,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -240,7 +240,7 @@ scale_colour_stepsn(
   colours,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -255,7 +255,7 @@ scale_colour_fermenter(
   type = "seq",
   direction = -1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -269,7 +269,7 @@ scale_colour_viridis_b(
   option = "viridis",
   direction = 1,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   n.breaks = NULL,
@@ -304,7 +304,7 @@ scale_colour_viridis_b(
   Explicit class boundaries, overriding `style`/`n`. Under `"extended"`
   the data range is added as the outer boundaries (as ggplot2 adds its
   limits); under the other styles they are every boundary (length =
-  number of classes + 1).
+  number of classes + 1). `breaks = NULL` drops the legend.
 
 - palette:
 
@@ -361,7 +361,7 @@ scale_colour_viridis_b(
 - n.breaks:
 
   For the ggplot2-named scales, the approximate number of class
-  boundaries when `breaks` is `NULL` (default 5).
+  boundaries when `breaks` is not given (default 5).
 
 - na.value:
 

@@ -11,7 +11,7 @@ scale_shape(
   plot,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -21,7 +21,7 @@ scale_shape(
 scale_shape_manual(
   plot,
   values,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -33,7 +33,7 @@ scale_shape_discrete(
   plot,
   values = NULL,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -78,8 +78,9 @@ scale_shape_discrete(
 
 - breaks:
 
-  The levels the legend shows (and their order), or `NULL` for all of
-  them.
+  The levels the legend shows (and their order),
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) for all of them, or `NULL` for no legend.
 
 - labels:
 

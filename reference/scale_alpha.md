@@ -16,7 +16,7 @@ scale_alpha(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -26,7 +26,7 @@ scale_alpha_continuous(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -35,7 +35,7 @@ scale_alpha_continuous(
 scale_alpha_manual(
   plot,
   values,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -46,7 +46,7 @@ scale_alpha_manual(
 scale_alpha_discrete(
   plot,
   range = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -57,7 +57,7 @@ scale_alpha_discrete(
 scale_alpha_ordinal(
   plot,
   range = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -84,7 +84,9 @@ scale_alpha_ordinal(
 
 - breaks:
 
-  Explicit legend breaks, or `NULL`.
+  Explicit legend breaks,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to compute them, or `NULL` for no legend.
 
 - name:
 

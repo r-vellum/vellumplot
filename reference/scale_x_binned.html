@@ -85,7 +85,7 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 <span>  <span class="va">plot</span>,</span>
 <span>  style <span class="op">=</span> <span class="st">"pretty"</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -96,7 +96,7 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 <span>  <span class="va">plot</span>,</span>
 <span>  style <span class="op">=</span> <span class="st">"pretty"</span>,</span>
 <span>  n <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -122,9 +122,11 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
-<dd><p>Explicit bin boundaries (overrides <code>style</code>/<code>n</code>), or <code>NULL</code>.
-As in ggplot2, they are framed by <code>range(data, breaks)</code>: every break is
-kept, and the outer bins run to the data's extremes beyond them.</p></dd>
+<dd><p>Explicit bin boundaries (overrides <code>style</code>/<code>n</code>), <code><a href="waiver.html">waiver()</a></code>
+(the default) to compute them, or <code>NULL</code> for no ticks, labels or grid
+lines. As in ggplot2, explicit breaks are framed by <code>range(data, breaks)</code>:
+every break is kept, and the outer bins run to the data's extremes beyond
+them.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>

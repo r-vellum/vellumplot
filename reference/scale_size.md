@@ -33,7 +33,7 @@ scale_size(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -43,7 +43,7 @@ scale_size_area(
   plot,
   max_size = 6,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   labels = waiver()
 )
@@ -52,7 +52,7 @@ scale_size_continuous(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -62,7 +62,7 @@ scale_radius(
   plot,
   range = c(1, 6),
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   oob = NULL,
   labels = waiver()
@@ -72,7 +72,7 @@ scale_size_binned(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   n.breaks = NULL,
@@ -82,7 +82,7 @@ scale_size_binned(
 scale_size_manual(
   plot,
   values,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -93,7 +93,7 @@ scale_size_manual(
 scale_size_discrete(
   plot,
   range = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -104,7 +104,7 @@ scale_size_discrete(
 scale_size_ordinal(
   plot,
   range = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   limits = NULL,
@@ -131,7 +131,9 @@ scale_size_ordinal(
 
 - breaks:
 
-  Explicit legend breaks, or `NULL`.
+  Explicit legend breaks,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to compute them, or `NULL` for no legend.
 
 - name:
 
@@ -162,7 +164,7 @@ scale_size_ordinal(
 - n.breaks:
 
   For `scale_size_binned()`, the approximate number of class boundaries
-  (default 5) when `breaks` is `NULL`.
+  (default 5) when `breaks` is not given.
 
 - show.limits:
 

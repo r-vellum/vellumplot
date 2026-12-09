@@ -18,7 +18,7 @@ scale_color_continuous(
   plot,
   palette = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   oob = NULL,
@@ -28,7 +28,7 @@ scale_color_continuous(
 scale_color_discrete(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   drop = TRUE
@@ -38,7 +38,7 @@ scale_color_manual(
   plot,
   values,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -51,7 +51,7 @@ scale_color_gradient(
   high = "#56B1F7",
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -65,7 +65,7 @@ scale_color_gradient2(
   midpoint = 0,
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -75,7 +75,7 @@ scale_fill_continuous(
   plot,
   palette = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   oob = NULL,
@@ -87,7 +87,7 @@ scale_color_gradientn(
   colours,
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -98,7 +98,7 @@ scale_fill_gradientn(
   colours,
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -109,7 +109,7 @@ scale_colour_gradientn(
   colours,
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -118,7 +118,7 @@ scale_colour_gradientn(
 scale_fill_discrete(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   drop = TRUE
@@ -128,7 +128,7 @@ scale_fill_manual(
   plot,
   values,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -141,7 +141,7 @@ scale_fill_gradient(
   high = "#56B1F7",
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -155,7 +155,7 @@ scale_fill_gradient2(
   midpoint = 0,
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -165,7 +165,7 @@ scale_colour_continuous(
   plot,
   palette = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   oob = NULL,
@@ -175,7 +175,7 @@ scale_colour_continuous(
 scale_colour_discrete(
   plot,
   palette = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   drop = TRUE
@@ -185,7 +185,7 @@ scale_colour_manual(
   plot,
   values,
   name = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   limits = NULL,
   na.value = NULL,
@@ -198,7 +198,7 @@ scale_colour_gradient(
   high = "#56B1F7",
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -212,7 +212,7 @@ scale_colour_gradient2(
   midpoint = 0,
   name = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   na.value = NULL,
   oob = NULL
@@ -242,13 +242,13 @@ scale_colour_gradient2(
 
 - breaks, labels:
 
-  Explicit legend breaks / labels. `breaks = NULL` (or
-  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
-  computes the breaks; `labels = waiver()` (the default) computes the
-  labels and `labels = NULL` hides them (the keys stay). `labels` may be
-  a vector (one per break) or a labelling function of the breaks. The
-  default labels are plain numbers, in scientific notation only for
-  extreme breaks, as on
+  Explicit legend breaks / labels. `breaks = waiver()` (the default)
+  computes the breaks and `breaks = NULL` drops the legend;
+  `labels = waiver()` (the default) computes the labels and
+  `labels = NULL` hides them (the keys stay). `labels` may be a vector
+  (one per break) or a labelling function of the breaks. The default
+  labels are plain numbers, in scientific notation only for extreme
+  breaks, as on
   [`scale_x_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md).
 
 - name:

@@ -15,7 +15,7 @@ scale_x_binned(
   plot,
   style = "pretty",
   n = 10,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL,
@@ -26,7 +26,7 @@ scale_y_binned(
   plot,
   style = "pretty",
   n = 10,
-  breaks = NULL,
+  breaks = waiver(),
   labels = waiver(),
   name = NULL,
   guide = NULL,
@@ -52,9 +52,12 @@ scale_y_binned(
 
 - breaks:
 
-  Explicit bin boundaries (overrides `style`/`n`), or `NULL`. As in
-  ggplot2, they are framed by `range(data, breaks)`: every break is
-  kept, and the outer bins run to the data's extremes beyond them.
+  Explicit bin boundaries (overrides `style`/`n`),
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to compute them, or `NULL` for no ticks, labels or grid
+  lines. As in ggplot2, explicit breaks are framed by
+  `range(data, breaks)`: every break is kept, and the outer bins run to
+  the data's extremes beyond them.
 
 - labels:
 

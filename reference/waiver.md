@@ -1,8 +1,10 @@
 # A default marker for scale arguments
 
-`waiver()` is the default of every scale's `labels`: it asks the scale
-to compute its labels from the breaks. It differs from `NULL`, which
-hides the labels (the ticks or keys stay). The object is the same as
+`waiver()` is the default of every scale's `breaks` and `labels`: it
+asks the scale to compute them. It differs from `NULL`, which hides
+them: `labels = NULL` hides the labels (the ticks or keys stay), and
+`breaks = NULL` the breaks (no ticks, labels or grid lines on an axis,
+no legend for a legend scale), as in ggplot2. The object is the same as
 ggplot2's `waiver()`, so code ported from ggplot2 that spells it out
 works unchanged.
 

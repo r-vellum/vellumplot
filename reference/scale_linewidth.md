@@ -16,7 +16,7 @@ scale_linewidth(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   labels = waiver(),
   oob = NULL
@@ -26,7 +26,7 @@ scale_linewidth_continuous(
   plot,
   range = NULL,
   limits = NULL,
-  breaks = NULL,
+  breaks = waiver(),
   name = NULL,
   labels = waiver(),
   oob = NULL
@@ -51,7 +51,9 @@ scale_linewidth_continuous(
 
 - breaks:
 
-  Explicit legend breaks, or `NULL`.
+  Explicit legend breaks,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
+  (the default) to compute them, or `NULL` for no legend.
 
 - name:
 
