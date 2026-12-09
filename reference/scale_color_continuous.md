@@ -242,10 +242,11 @@ scale_colour_gradient2(
 
 - breaks, labels:
 
-  Explicit legend breaks / labels. `breaks = NULL` computes the breaks;
-  `labels = waiver()` (the default) computes the labels and
-  `labels = NULL` hides them (the keys stay). `labels` may be a vector
-  (one per break) or a labelling function of the breaks.
+  Explicit legend breaks / labels. `breaks = NULL` (or
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
+  computes the breaks; `labels = waiver()` (the default) computes the
+  labels and `labels = NULL` hides them (the keys stay). `labels` may be
+  a vector (one per break) or a labelling function of the breaks.
 
 - name:
 

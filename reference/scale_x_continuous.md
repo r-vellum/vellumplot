@@ -107,10 +107,12 @@ scale_y_discrete(
 - breaks, labels:
 
   Explicit break positions (data units) and their labels.
-  `breaks = NULL` computes the breaks. `labels = waiver()` (the default)
-  computes the labels and `labels = NULL` hides them, keeping the ticks,
-  as in ggplot2. Otherwise `labels` is a character vector (one per
-  break) or a labelling function such as
+  `breaks = NULL` (or
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
+  computes the breaks. `labels = waiver()` (the default) computes the
+  labels and `labels = NULL` hides them, keeping the ticks, as in
+  ggplot2. Otherwise `labels` is a character vector (one per break) or a
+  labelling function such as
   [`scales::label_percent()`](https://scales.r-lib.org/reference/label_percent.html),
   which is given the break values and returns one label each. On a
   discrete scale `breaks` is the levels that get a tick, and `labels` a

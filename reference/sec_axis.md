@@ -35,7 +35,9 @@ dup_axis(transform = ~., name = NULL, breaks = NULL, labels = waiver())
 
 - breaks:
 
-  Break positions in **secondary** units, or `NULL` to compute them.
+  Break positions in **secondary** units, or `NULL` (or
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
+  to compute them.
 
 - labels:
 

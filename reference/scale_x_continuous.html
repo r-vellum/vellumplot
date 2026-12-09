@@ -192,14 +192,15 @@ so signed data and zero/negatives read on one axis), <code>"reverse"</code>, or 
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
 <dd><p>Explicit break positions (data units) and their labels.
-<code>breaks = NULL</code> computes the breaks. <code>labels = waiver()</code> (the default)
-computes the labels and <code>labels = NULL</code> hides them, keeping the ticks, as
-in ggplot2. Otherwise <code>labels</code> is a character vector (one per break)
-or a labelling function such as <code><a href="https://scales.r-lib.org/reference/label_percent.html" class="external-link">scales::label_percent()</a></code>, which is given
-the break values and returns one label each. On a discrete scale <code>breaks</code>
-is the levels that get a tick, and <code>labels</code> a character vector (one per
-break, or named by level) or a function of the levels. Labels given as
-plotmath (an <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code>, or a function returning one, such as
+<code>breaks = NULL</code> (or <code><a href="waiver.html">waiver()</a></code>) computes the breaks. <code>labels = waiver()</code>
+(the default) computes the labels and <code>labels = NULL</code> hides them, keeping
+the ticks, as in ggplot2. Otherwise <code>labels</code> is a character vector (one
+per break) or a labelling function such as <code><a href="https://scales.r-lib.org/reference/label_percent.html" class="external-link">scales::label_percent()</a></code>,
+which is given the break values and returns one label each. On a
+discrete scale <code>breaks</code> is the levels that get a tick, and <code>labels</code> a
+character vector (one per break, or named by level) or a function of the
+levels. Labels given as plotmath (an <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code>, or a function
+returning one, such as
 <code><a href="https://scales.r-lib.org/reference/label_parse.html" class="external-link">scales::label_math()</a></code>) are typeset as math.</p></dd>
 
 
