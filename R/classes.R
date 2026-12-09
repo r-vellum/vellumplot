@@ -136,6 +136,23 @@ LayerSpec <- S7::new_class(
   )
 )
 
+# A scale's `breaks` property. `waiver()`, ggplot2's spelling of "compute the
+# breaks", is stored as NULL, which is what computes them here, so ported code
+# that spells it out gets the default breaks rather than none.
+.breaks_property <- function() {
+  S7::new_property(
+    S7::class_any,
+    default = NULL,
+    setter = function(self, value) {
+      if (inherits(value, "waiver")) {
+        value <- NULL
+      }
+      S7::prop(self, "breaks", check = FALSE) <- value
+      self
+    }
+  )
+}
+
 # A secondary-axis declaration (from `sec_axis()` / `dup_axis()`), attached to a
 # continuous position `ScaleSpec` via its `sec_axis` slot. `transform` is a
 # normalised forward function mapping primary data values to secondary data
@@ -146,7 +163,7 @@ SecAxisSpec <- S7::new_class(
   properties = list(
     transform = S7::class_function, # primary data -> secondary data (monotonic)
     name = S7::new_property(S7::class_any, default = NULL), # secondary axis title
-    breaks = S7::new_property(S7::class_any, default = NULL), # secondary-unit breaks
+    breaks = .breaks_property(), # secondary-unit breaks
     labels = S7::new_property(S7::class_any, default = NULL), # explicit labels / fn
     dup = S7::new_property(S7::class_logical, default = FALSE) # a plain duplicate
   )
@@ -168,7 +185,7 @@ ScaleSpec <- S7::new_class(
     name = S7::new_property(S7::class_any, default = NULL),
     trans = S7::new_property(S7::class_any, default = NULL), # transform name / object
     range = S7::new_property(S7::class_any, default = NULL), # output range (size)
-    breaks = S7::new_property(S7::class_any, default = NULL), # explicit breaks
+    breaks = .breaks_property(), # explicit breaks
     labels = S7::new_property(S7::class_any, default = NULL), # explicit labels
     style = S7::new_property(S7::class_any, default = NULL), # binned: classInt style
     n = S7::new_property(S7::class_any, default = NULL), # binned: class count

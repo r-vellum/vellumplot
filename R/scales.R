@@ -338,9 +338,9 @@ waiver <- function() structure(list(), class = "waiver")
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, or a
 #'   [scales::transform_log10()]-style transform object.
 #' @param breaks,labels Explicit break positions (data units) and their labels.
-#'   `breaks = NULL` computes the breaks. `labels = waiver()` (the default)
-#'   computes the labels and `labels = NULL` hides them, keeping the ticks, as
-#'   in ggplot2. Otherwise `labels` is a character vector (one per break)
+#'   `breaks = NULL` (or `waiver()`) computes the breaks. `labels = waiver()`
+#'   (the default) computes the labels and `labels = NULL` hides them, keeping
+#'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one per break)
 #'   or a labelling function such as [scales::label_percent()], which is given
 #'   the break values and returns one label each. On a discrete scale `breaks`
 #'   is the levels that get a tick, and `labels` a character vector (one per
@@ -914,8 +914,8 @@ scale_y_reverse <- function(plot, ...) {
 #'   transform object. Must be monotonic over the axis range. Defaults to the
 #'   identity, `~ .`.
 #' @param name Secondary axis title, or `NULL` for none.
-#' @param breaks Break positions in **secondary** units, or `NULL` to compute
-#'   them.
+#' @param breaks Break positions in **secondary** units, or `NULL` (or
+#'   `waiver()`) to compute them.
 #' @param labels A character vector of labels (one per break) or a labelling
 #'   function, [waiver()] for the default number format, or `NULL` for no
 #'   labels. Not given, `sec_axis()` uses the default number format and
@@ -1377,7 +1377,7 @@ ylim <- function(plot, ...) {
 #' @param midpoint For `scale_*_gradient2()`, the data value placed at `mid`
 #'   (default `0`); values above and below diverge to `high` and `low`.
 #' @param breaks,labels Explicit legend breaks / labels. `breaks = NULL`
-#'   computes the breaks; `labels = waiver()` (the default) computes the
+#'   (or `waiver()`) computes the breaks; `labels = waiver()` (the default) computes the
 #'   labels and `labels = NULL` hides them (the keys stay). `labels` may be a
 #'   vector (one per break) or a labelling function of the breaks.
 #' @param name Legend title, or `NULL` to derive from the encoding.
