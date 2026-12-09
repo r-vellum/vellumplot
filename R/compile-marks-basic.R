@@ -246,12 +246,25 @@ NULL
     list(col = if (is.null(cv)) col, alpha = alpha, lty = lty)
   )) {
     o <- .line_vertex_order(L, idx, xn, yn)
-    # a series whose continuous colour holds constant is one plain path
-    gcv <- .varying_colour(cv, idx)
-    if (!is.null(lwv) || !is.null(gcv) || any(cm[idx])) {
-      # the shared stroke takes a row whose colour is not missing, so a
-      # removed first row does not make the whole series invisible
-      s1 <- if (any(cm[o])) o[!cm[o]][1L] else idx[1L]
+    # Rows at either end of the series whose width or colour is missing are
+    # not drawn, as ggplot2 removes them, so the rest of the series is judged
+    # without them: a series whose continuous colour holds constant over the
+    # rows left is one plain path (as in `.emit_step()`), and the shared
+    # stroke takes a row whose colour is not missing.
+    known <- rep_len(
+      (if (is.null(lwv)) TRUE else is.finite(lwv[o])) &
+        !(if (is.null(cm)) FALSE else cm[o]),
+      length(o)
+    )
+    if (!any(known)) {
+      gi <- gi + 1L
+      next
+    }
+    kept <- which(known)
+    trimmed <- kept[1L] > 1L || kept[length(kept)] < length(o)
+    o <- o[kept[1L]:kept[length(kept)]]
+    gcv <- .varying_colour(cv, o)
+    if (!is.null(lwv) || !is.null(gcv) || any(cm[o])) {
       scene <- .draw_var_width_line(
         scene,
         scales,
@@ -259,11 +272,16 @@ NULL
         yn[o],
         if (is.null(lwv)) rep(lwd, length(o)) else lwv[o],
         o,
-        .gp_stroke(col, alpha, if (is.na(s1)) idx[1L] else s1, lwd, lty),
+        .gp_stroke(col, alpha, o[1L], lwd, lty),
         .sketch_bump(sk, gi),
         cv = if (!is.null(gcv)) gcv[o],
         gone = cm[o]
       )
+      gi <- gi + 1L
+      next
+    }
+    # a series trimmed to one row has no segment left to draw
+    if (trimmed && length(o) < 2L) {
       gi <- gi + 1L
       next
     }
@@ -274,7 +292,7 @@ NULL
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
-        gp = .gp_stroke(col, alpha, idx[1], lwd, lty)
+        gp = .gp_stroke(col, alpha, o[1L], lwd, lty)
       ),
       # PROVENANCE: `o` are the layer rows this polyline draws (x-ordered).
       rows = o
