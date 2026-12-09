@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.26.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.27.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,30 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellumplot-development-version">vellumplot (development version)<a class="anchor" aria-label="anchor" href="#vellumplot-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.27.0" id="vellumplot-0270">vellumplot 0.27.0<a class="anchor" aria-label="anchor" href="#vellumplot-0270"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-27-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-27-0"></a></h3>
+<ul><li><p><code>breaks = NULL</code> hides the breaks on every scale, as in ggplot2: no ticks, labels or grid lines on an axis, and no legend for a legend scale. It used to compute the default breaks; omit the argument or pass <code><a href="../reference/waiver.html">waiver()</a></code> for those (<a href="https://github.com/r-vellum/vellumplot/issues/426" class="external-link">#426</a>).</p></li>
+<li><p>Free facet scales under <code><a href="../reference/coord_cartesian.html">coord_flip()</a></code> free the axis as drawn, as in ggplot2: <code>scales = "free_x"</code> now frees the horizontal axis, which shows the <code>y</code> aesthetic. Swap <code>"free_x"</code> and <code>"free_y"</code> on flipped plots to keep the old result; <code>resolve_scale(x =, y =)</code> also refers to the drawn axes. <code>facet_grid(space =)</code> now works with <code><a href="../reference/coord_cartesian.html">coord_flip()</a></code> (<a href="https://github.com/r-vellum/vellumplot/issues/411" class="external-link">#411</a>).</p></li>
+<li><p><code><a href="../reference/scale_x_binned.html">scale_x_binned()</a></code> and <code><a href="../reference/scale_x_binned.html">scale_y_binned()</a></code> gain <code>show.limits</code> and, as in ggplot2, no longer tick the outer bin edges by default; use <code>show.limits = TRUE</code> for the old look. Explicit <code>breaks</code> are framed by <code>range(data, breaks)</code>: every break is kept and the outer bins run to the data’s extremes (<a href="https://github.com/r-vellum/vellumplot/issues/418" class="external-link">#418</a>).</p></li>
+<li><p>Edge-width and edge-alpha scales drop values outside their limits, as in ggraph: an edge with an out-of-limits width is no longer drawn. The new <code>oob</code> argument of <code><a href="../reference/scale_edge_width.html">scale_edge_width()</a></code> and <code><a href="../reference/scale_edge.html">scale_edge_alpha()</a></code> brings back the old look with <code>oob = "squish"</code> (<a href="https://github.com/r-vellum/vellumplot/issues/413" class="external-link">#413</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="new-features-0-27-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-27-0"></a></h3>
+<ul><li><p><code><a href="../reference/scale_color_continuous.html">scale_color_continuous()</a></code> and <code><a href="../reference/scale_color_continuous.html">scale_fill_continuous()</a></code> take <code>na.value</code> (<a href="https://github.com/r-vellum/vellumplot/issues/412" class="external-link">#412</a>).</p></li>
+<li><p>Scale and <code><a href="../reference/coord_trans.html">coord_trans()</a></code> transforms accept every scales transform name, such as <code>"exp"</code> and <code>"reciprocal"</code>; decreasing transforms run their axis as in ggplot2 (<a href="https://github.com/r-vellum/vellumplot/issues/417" class="external-link">#417</a>).</p></li>
+<li><p>New article “Differences from ggplot2” lists where vellumplot deliberately differs from ggplot2 and how to get the ggplot2 result (<a href="https://github.com/r-vellum/vellumplot/issues/415" class="external-link">#415</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="minor-improvements-and-fixes-0-27-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-27-0"></a></h3>
+<ul><li><p>Lines, paths, steps and frequency polygons with a continuous colour colour each segment from its start vertex, as in ggplot2, so colours along such lines shift by half a segment (<a href="https://github.com/r-vellum/vellumplot/issues/425" class="external-link">#425</a>).</p></li>
+<li><p>Colours mapped to <code>NA</code> and <code>NA</code> <code><a href="../reference/mark_point.html">mark_rule()</a></code> intercepts are removed with the “Removed n rows” warning, and a line or step drops a removed end row before it is drawn (<a href="https://github.com/r-vellum/vellumplot/issues/414" class="external-link">#414</a>).</p></li>
+<li><p><code><a href="../reference/mark_abline.html">mark_abline()</a></code> removes a line missing its slope or intercept with a warning (<a href="https://github.com/r-vellum/vellumplot/issues/423" class="external-link">#423</a>).</p></li>
+<li><p>Scales accept <code>breaks = waiver()</code> and compute the default breaks (<a href="https://github.com/r-vellum/vellumplot/issues/416" class="external-link">#416</a>).</p></li>
+<li><p>Default axis and legend labels switch to scientific notation for huge and tiny values (<a href="https://github.com/r-vellum/vellumplot/issues/420" class="external-link">#420</a>).</p></li>
+<li><p>A horizontal <code><a href="../reference/guides.html">guide_coloursteps()</a></code> without <code>barwidth</code> shortens to fit the legend and thins its labels instead of dropping the legend (<a href="https://github.com/r-vellum/vellumplot/issues/421" class="external-link">#421</a>).</p></li>
+<li><p>The alt text of a math label reads braces, compound fractions and n-th roots correctly (<a href="https://github.com/r-vellum/vellumplot/issues/419" class="external-link">#419</a>).</p></li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.26.0" id="vellumplot-0260">vellumplot 0.26.0<a class="anchor" aria-label="anchor" href="#vellumplot-0260"></a></h2>
