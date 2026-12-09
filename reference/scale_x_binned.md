@@ -18,7 +18,8 @@ scale_x_binned(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  show.limits = FALSE
 )
 
 scale_y_binned(
@@ -28,7 +29,8 @@ scale_y_binned(
   breaks = NULL,
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  show.limits = FALSE
 )
 ```
 
@@ -50,7 +52,9 @@ scale_y_binned(
 
 - breaks:
 
-  Explicit bin boundaries (overrides `style`/`n`), or `NULL`.
+  Explicit bin boundaries (overrides `style`/`n`), or `NULL`. As in
+  ggplot2, they are framed by `range(data, breaks)`: every break is
+  kept, and the outer bins run to the data's extremes beyond them.
 
 - labels:
 
@@ -71,6 +75,15 @@ scale_y_binned(
   ticks, or `NULL` (default) for the plain axis. Same as `guides(x = )`
   / `guides(y = )`.
 
+- show.limits:
+
+  Also tick and label the outer edges of the first and last bins (the
+  scale's limits: the rounded edges of computed bins, or
+  `range(data, breaks)` around explicit `breaks`). `FALSE` (default)
+  ticks only the inner boundaries, as ggplot2 does; the outer bins still
+  extend to their edges. A limit that is itself one of the `breaks`
+  keeps its tick.
+
 ## Value
 
 The modified
@@ -80,4 +93,8 @@ The modified
 
 ``` r
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_binned(n = 6)
+
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg) |>
+  scale_x_binned(n = 6, show.limits = TRUE)
 ```

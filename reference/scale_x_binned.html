@@ -88,7 +88,8 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show.limits <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_binned</span><span class="op">(</span></span>
@@ -98,7 +99,8 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 <span>  breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  show.limits <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -120,7 +122,9 @@ dense continuous axis, or to place <code><a href="mark_point.html">mark_bar()</a
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
-<dd><p>Explicit bin boundaries (overrides <code>style</code>/<code>n</code>), or <code>NULL</code>.</p></dd>
+<dd><p>Explicit bin boundaries (overrides <code>style</code>/<code>n</code>), or <code>NULL</code>.
+As in ggplot2, they are framed by <code>range(data, breaks)</code>: every break is
+kept, and the outer bins run to the data's extremes beyond them.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
@@ -137,6 +141,14 @@ the boundaries, or <code>NULL</code> for no tick labels (the ticks stay).</p></d
 labels, <code>"none"</code> for no labels or ticks, or <code>NULL</code> (default) for the plain
 axis. Same as <code>guides(x = )</code> / <code>guides(y = )</code>.</p></dd>
 
+
+<dt id="arg-show-limits">show.limits<a class="anchor" aria-label="anchor" href="#arg-show-limits"></a></dt>
+<dd><p>Also tick and label the outer edges of the first and
+last bins (the scale's limits: the rounded edges of computed bins, or
+<code>range(data, breaks)</code> around explicit <code>breaks</code>). <code>FALSE</code> (default) ticks only the
+inner boundaries, as ggplot2 does; the outer bins still extend to their
+edges. A limit that is itself one of the <code>breaks</code> keeps its tick.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -147,6 +159,10 @@ axis. Same as <code>guides(x = )</code> / <code>guides(y = )</code>.</p></dd>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">scale_x_binned</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="scale_x_binned-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">scale_x_binned</span><span class="op">(</span>n <span class="op">=</span> <span class="fl">6</span>, show.limits <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="scale_x_binned-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -246,7 +246,10 @@ scale_colour_gradient2(
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md))
   computes the breaks; `labels = waiver()` (the default) computes the
   labels and `labels = NULL` hides them (the keys stay). `labels` may be
-  a vector (one per break) or a labelling function of the breaks.
+  a vector (one per break) or a labelling function of the breaks. The
+  default labels are plain numbers, in scientific notation only for
+  extreme breaks, as on
+  [`scale_x_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md).
 
 - name:
 

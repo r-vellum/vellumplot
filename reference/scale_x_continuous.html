@@ -202,8 +202,11 @@ which is given the break values and returns one label each. On a
 discrete scale <code>breaks</code> is the levels that get a tick, and <code>labels</code> a
 character vector (one per break, or named by level) or a function of the
 levels. Labels given as plotmath (an <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code>, or a function
-returning one, such as
-<code><a href="https://scales.r-lib.org/reference/label_parse.html" class="external-link">scales::label_math()</a></code>) are typeset as math.</p></dd>
+returning one, such as <code><a href="https://scales.r-lib.org/reference/label_parse.html" class="external-link">scales::label_math()</a></code>) are typeset as math. The
+default labels are plain numbers without a thousands separator ("2010");
+only when the largest break is 1e15 or more, or below 1e-6, do they
+switch to scientific notation ("1e+20"). That is vellumplot's choice:
+ggplot2 formats with <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code>, which turns scientific far sooner.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>

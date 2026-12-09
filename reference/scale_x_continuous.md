@@ -122,7 +122,12 @@ scale_y_discrete(
   [`expression()`](https://rdrr.io/r/base/expression.html), or a
   function returning one, such as
   [`scales::label_math()`](https://scales.r-lib.org/reference/label_parse.html))
-  are typeset as math.
+  are typeset as math. The default labels are plain numbers without a
+  thousands separator ("2010"); only when the largest break is 1e15 or
+  more, or below 1e-6, do they switch to scientific notation ("1e+20").
+  That is vellumplot's choice: ggplot2 formats with
+  [`format()`](https://rdrr.io/r/base/format.html), which turns
+  scientific far sooner.
 
 - name:
 
