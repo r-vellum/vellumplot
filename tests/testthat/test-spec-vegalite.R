@@ -617,7 +617,6 @@ test_that("an exported spec validates against the Vega-Lite schema", {
     warning = function(w) FALSE
   )
   skip_if_not(ok, "Vega-Lite schema not downloadable")
-  # looked up at run time so the optional validator is no declared dependency
   json_validator <- getExportedValue("jsonvalidate", "json_validator")
   validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
   d <- data.frame(
