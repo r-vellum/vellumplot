@@ -2570,9 +2570,10 @@ NULL
   support <- function(vals, cats) {
     nv <- .native_values(sc, vals)
     bw <- L$stat_params$bw %||% "nrd0"
-    # a ridgeline's ridges share one bandwidth, as `.emit_ridgeline()` draws
+    # a ridgeline's ridges share one bandwidth and one range, as
+    # `.emit_ridgeline()` draws them
     if (identical(L$mark, "ridgeline")) {
-      bw <- .ridge_bw(nv, cats, .group_key(L), bw)
+      return(.ridge_range(nv, .ridge_bw(nv, cats, .group_key(L), bw), adjust))
     }
     dens <- .density_by_cat(
       nv,

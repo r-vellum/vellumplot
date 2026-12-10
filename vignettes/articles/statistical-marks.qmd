@@ -273,7 +273,9 @@ vplot(penguins) |>
 
 `mark_ridgeline()` turns that on its side: a density of `x` per categorical `y`,
 with the ridges overlapping so many groups fit in little vertical space. Use the
-`height` argument to tune how much they overlap.
+`height` argument to tune how much they overlap: it sets the height of the
+tallest ridge, and the others are drawn to the same scale, as in ggridges. Like
+ggridges, the ridges share one bandwidth, and a message says which.
 
 ```{r}
 vplot(penguins) |>

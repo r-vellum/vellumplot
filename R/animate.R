@@ -582,6 +582,9 @@ animate <- function(
   # A smooth's "auto" method (and default formula) is settled once over every
   # state, so the keyframes fit one method and say so once.
   base <- .freeze_smooth(base, lapply(states, state_spec))
+  # So is a ridgeline's joint bandwidth, so its ridges keep their smoothness
+  # from state to state.
+  base <- .freeze_ridge(base, lapply(states, state_spec))
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
   # every other warning of these passes and the keyframes, once each
@@ -1275,6 +1278,7 @@ animate <- function(
   # A smooth's "auto" method (and default formula) is settled once over the
   # whole data, so the frames fit one method and say so once.
   base <- .freeze_smooth(base, list(base))
+  base <- .freeze_ridge(base, list(base))
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
   # every other warning of the base build and the frames, once each

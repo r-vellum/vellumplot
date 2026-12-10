@@ -59,7 +59,8 @@ bandwidth, as in ggplot2: a positive number, or the name of a rule
 see \code{\link[=mark_density]{mark_density()}}). \code{mark_violin()} applies the rule to each violin's
 values. \code{mark_ridgeline()} gives all its ridges one bandwidth, as ggridges
 does: the mean of the rule's bandwidths of the ridges with at least two
-values, chosen per facet panel.}
+values, chosen per facet panel (in an animation, per panel once over all
+its states), with a message per panel saying which.}
 
 \item{adjust}{Kernel-density bandwidth multiplier (violin/ridgeline).}
 
@@ -74,8 +75,11 @@ along \code{y}.}
 
 \item{blend, sketch, data}{Standard layer arguments (see \code{\link[=mark_point]{mark_point()}}).}
 
-\item{height}{Ridge height as a multiple of the row band (ridgeline; default
-\code{1.4}, so adjacent ridges overlap slightly).}
+\item{height}{Height of the tallest ridge as a multiple of the row band
+(ridgeline; default \code{1.4}, so adjacent ridges overlap slightly). As in
+ggridges (its \code{scale}), every ridge of a panel shares that scale, so a
+ridge drawn lower than another has a lower density, and all of them run
+over the panel's whole range of \code{x}.}
 
 \item{binwidth}{Dot-plot bin width, or \code{NULL} for a 30th of the position
 scale's range, as in ggplot2: every layer's values on the axis (shared

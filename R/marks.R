@@ -3373,7 +3373,8 @@ mark_qq_line <- function(
 #'   see [mark_density()]). `mark_violin()` applies the rule to each violin's
 #'   values. `mark_ridgeline()` gives all its ridges one bandwidth, as ggridges
 #'   does: the mean of the rule's bandwidths of the ridges with at least two
-#'   values, chosen per facet panel.
+#'   values, chosen per facet panel (in an animation, per panel once over all
+#'   its states), with a message per panel saying which.
 #' @param adjust Kernel-density bandwidth multiplier (violin/ridgeline).
 #' @param orientation For `mark_violin()`, `NA` (default) to infer it from the
 #'   data (horizontal when `y` is discrete and `x` is not, as in ggplot2), `"x"`
@@ -3382,8 +3383,11 @@ mark_qq_line <- function(
 #' @param trim For `mark_violin()`, `TRUE` (default, as ggplot2) ends each violin
 #'   at the smallest and largest value of its data; `FALSE` lets the kernel's
 #'   tails run on past them.
-#' @param height Ridge height as a multiple of the row band (ridgeline; default
-#'   `1.4`, so adjacent ridges overlap slightly).
+#' @param height Height of the tallest ridge as a multiple of the row band
+#'   (ridgeline; default `1.4`, so adjacent ridges overlap slightly). As in
+#'   ggridges (its `scale`), every ridge of a panel shares that scale, so a
+#'   ridge drawn lower than another has a lower density, and all of them run
+#'   over the panel's whole range of `x`.
 #' @param binwidth Dot-plot bin width, or `NULL` for a 30th of the position
 #'   scale's range, as in ggplot2: every layer's values on the axis (shared
 #'   across fixed facets) or the scale's `limits`.

@@ -115,11 +115,13 @@ test_that("mark_ridgeline() records its mark and renders", {
     "ridgeline"
   )
   f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vplot(df) |> mark_ridgeline(x = v, y = g), f))
-  expect_no_error(render_plot(
+  expect_no_error(quiet_ridges(
+    render_plot(vplot(df) |> mark_ridgeline(x = v, y = g), f)
+  ))
+  expect_no_error(quiet_ridges(render_plot(
     vplot(df) |> mark_ridgeline(x = v, y = g, fill = g),
     f
-  ))
+  )))
 })
 
 # A per-category alpha must reach each shape, not collapse to
@@ -151,8 +153,8 @@ test_that("mark_ridgeline() honours a per-category alpha", {
   flat <- vplot(alpha_df) |>
     mark_ridgeline(x = v, y = g, fill = g, alpha = 0.15)
   expect_false(identical(
-    vellum::scene_raster(mapped),
-    vellum::scene_raster(flat)
+    quiet_ridges(vellum::scene_raster(mapped)),
+    quiet_ridges(vellum::scene_raster(flat))
   ))
 })
 
@@ -317,7 +319,7 @@ test_that("density shapes on log/sqrt axes draw only finite vertices", {
       scale_y_continuous(trans = "log10")
   )
   for (p in plots) {
-    polys <- expect_no_warning(drawn_polygons(p))
+    polys <- expect_no_warning(quiet_ridges(drawn_polygons(p)))
     expect_gt(length(polys), 0L)
     for (pg in polys) {
       expect_true(all(is.finite(pg$x)) && all(is.finite(pg$y)))
@@ -413,10 +415,11 @@ test_that("mark_violin() and mark_ridgeline() take a bandwidth `bw`", {
   # rule's per-ridge bandwidths); ridges draw back to front, so setosa's
   # comes last
   bw <- mean(tapply(iris$Sepal.Length, iris$Species, stats::bw.SJ))
-  sj <- stats::density(v, bw = bw)
-  polys <- drawn_polygons(
+  rng <- range(iris$Sepal.Length) + c(-3, 3) * bw
+  sj <- stats::density(v, bw = bw, from = rng[1], to = rng[2])
+  polys <- suppressMessages(drawn_polygons(
     vplot(iris) |> mark_ridgeline(x = Sepal.Length, y = Species, bw = "SJ")
-  )
+  ))
   expect_equal(polys[[3]]$x, c(sj$x, rev(sj$x)))
   # the trained axis covers the wider support
   sc <- train_scales(
@@ -438,18 +441,81 @@ test_that("mark_ridgeline() smooths every ridge with one joint bandwidth", {
   )
   # as ggridges: the mean of the ridges' nrd0 bandwidths
   bw <- mean(c(stats::bw.nrd0(d$v[1:200]), stats::bw.nrd0(d$v[201:215])))
+  rng <- range(d$v) + c(-3, 3) * bw
   p <- vplot(d) |> mark_ridgeline(x = v, y = g)
-  polys <- drawn_polygons(p)
+  polys <- suppressMessages(drawn_polygons(p))
   # "narrow" sorts first, so draws last
-  ref <- stats::density(d$v[d$g == "narrow"], bw = bw)
+  ref <- stats::density(
+    d$v[d$g == "narrow"],
+    bw = bw,
+    from = rng[1],
+    to = rng[2]
+  )
   expect_equal(polys[[2]]$x, c(ref$x, rev(ref$x)))
   # the trained x axis covers the joint-bandwidth support
-  sc <- train_scales(p)
+  sc <- suppressMessages(train_scales(p))
   expect_lte(sc$x$domain[1], min(ref$x))
   # a numeric bandwidth is used as given for every ridge
-  ref1 <- stats::density(d$v[d$g == "narrow"], bw = 0.3)
+  rng1 <- range(d$v) + c(-3, 3) * 0.3
+  ref1 <- stats::density(
+    d$v[d$g == "narrow"],
+    bw = 0.3,
+    from = rng1[1],
+    to = rng1[2]
+  )
   polys <- drawn_polygons(vplot(d) |> mark_ridgeline(x = v, y = g, bw = 0.3))
   expect_equal(polys[[2]]$x, c(ref1$x, rev(ref1$x)))
+})
+
+test_that("mark_ridgeline() scales every ridge against the panel's tallest density", {
+  set.seed(2)
+  d <- data.frame(
+    v = c(rnorm(200, sd = 3), rnorm(15)),
+    g = rep(c("wide", "narrow"), c(200, 15))
+  )
+  bw <- mean(c(stats::bw.nrd0(d$v[1:200]), stats::bw.nrd0(d$v[201:215])))
+  rng <- range(d$v) + c(-3, 3) * bw
+  dens <- lapply(c("narrow", "wide"), function(l) {
+    stats::density(d$v[d$g == l], bw = bw, from = rng[1], to = rng[2])
+  })
+  peak <- max(dens[[1]]$y, dens[[2]]$y)
+  polys <- suppressMessages(drawn_polygons(
+    vplot(d) |> mark_ridgeline(x = v, y = g, height = 1.4)
+  ))
+  # back to front: "wide" (level 2) first, then "narrow" (level 1)
+  m <- length(dens[[1]]$x)
+  for (k in 1:2) {
+    poly <- polys[[3 - k]]
+    expect_equal(poly$x[seq_len(m)], dens[[k]]$x)
+    expect_equal(poly$y[seq_len(m)] - k, 1.4 * dens[[k]]$y / peak)
+  }
+  # the wide ridge, the lower density, stays well below the band height
+  expect_lt(max(polys[[1]]$y) - 2, 0.6)
+})
+
+test_that("mark_ridgeline() says which joint bandwidth it picks, once per panel", {
+  set.seed(2)
+  d <- data.frame(
+    v = c(rnorm(200, sd = 3), rnorm(15)),
+    g = rep(c("wide", "narrow"), c(200, 15)),
+    f = rep(c("p", "q"), c(100, 115))
+  )
+  bw <- mean(c(stats::bw.nrd0(d$v[1:200]), stats::bw.nrd0(d$v[201:215])))
+  msgs <- collect_messages(
+    compile_plot(vplot(d) |> mark_ridgeline(x = v, y = g)),
+    "vellumplot_ridge_bandwidth"
+  )
+  expect_identical(msgs, paste0("Picking joint bandwidth of ", signif(bw, 3)))
+  # each facet panel picks its own, as ggridges does
+  msgs <- collect_messages(
+    compile_plot(vplot(d) |> mark_ridgeline(x = v, y = g) |> facet_wrap(~f)),
+    "vellumplot_ridge_bandwidth"
+  )
+  expect_length(msgs, 2L)
+  # a bandwidth given as a number is not announced
+  expect_no_message(
+    compile_plot(vplot(d) |> mark_ridgeline(x = v, y = g, bw = 0.5))
+  )
 })
 
 test_that("mark_violin() weights its density, with the bandwidth from the values", {

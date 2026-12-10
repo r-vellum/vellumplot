@@ -399,7 +399,10 @@ test_that("violins and ridgelines never split on a continuous fill", {
   )
   expect_length(
     suppressWarnings(
-      grobs(vplot(dd) |> mark_ridgeline(x = y, y = g, fill = z), "ridgeline")
+      quiet_ridges(grobs(
+        vplot(dd) |> mark_ridgeline(x = y, y = g, fill = z),
+        "ridgeline"
+      ))
     ),
     2L
   )

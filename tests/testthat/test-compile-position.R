@@ -540,7 +540,7 @@ test_that("grouped box plots draw one dodged box per sub-group", {
   # a ridgeline overlays its sub-groups on the shared baseline
   pr2 <- vplot(mtcars) |>
     mark_ridgeline(x = mpg, y = factor(cyl), fill = factor(am))
-  expect_length(provenance_of(pr2, "ridgeline"), 6L)
+  expect_length(quiet_ridges(provenance_of(pr2, "ridgeline")), 6L)
 })
 
 test_that("box plots use ggplot2 colour semantics: color strokes, fill fills", {

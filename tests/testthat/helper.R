@@ -139,6 +139,27 @@ collect_warnings <- function(expr) {
   w
 }
 
+# Evaluate `expr`, muffling its messages of class `class`; returns their text.
+collect_messages <- function(expr, class = "message") {
+  m <- character()
+  withCallingHandlers(
+    expr,
+    message = function(c) {
+      if (inherits(c, class)) {
+        m <<- c(m, conditionMessage(c))
+        invokeRestart("muffleMessage")
+      }
+    }
+  )
+  m
+}
+
+# Evaluate `expr` without the message a ridgeline gives when it picks its
+# joint bandwidth.
+quiet_ridges <- function(expr) {
+  suppressMessages(expr, classes = "vellumplot_ridge_bandwidth")
+}
+
 # Render a plot to a PNG and expect a non-empty file.
 expect_renders <- function(p) {
   f <- local_tempfile(fileext = ".png")

@@ -3,7 +3,7 @@
 
 # The fill / stroke hex colours used inside the first layer's mark group(s).
 fo_layer_paint <- function(p) {
-  s <- svg_text(p)
+  s <- quiet_ridges(svg_text(p))
   # the layer groups (`data-vellum-id="layer-1-..."`) up to the panel close
   parts <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]][-1]
   body <- paste(sub("</g></g>.*", "", parts), collapse = " ")
