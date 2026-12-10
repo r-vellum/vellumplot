@@ -1,9 +1,7 @@
 # coord_cartesian(): view-window zoom (clip, not drop).
 
 test_that("coord_cartesian(xlim=) zooms the trained x domain", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_cartesian(xlim = c(2, 4))
+  p <- cars_pts() |> coord_cartesian(xlim = c(2, 4))
   x <- train_scales(p)$x
   # 5% expansion around c(2, 4)
   expect_equal(x$domain, scales::expand_range(c(2, 4), mul = 0.05))
@@ -11,9 +9,7 @@ test_that("coord_cartesian(xlim=) zooms the trained x domain", {
 })
 
 test_that("zoom clips but does not drop data, and renders", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_cartesian(ylim = c(20, 30))
+  p <- cars_pts() |> coord_cartesian(ylim = c(20, 30))
   # all rows still resolve (no filtering)
   res <- vellumplot:::.resolve_layers(p)
   expect_identical(res[[1]]$n, nrow(mtcars))
@@ -21,8 +17,7 @@ test_that("zoom clips but does not drop data, and renders", {
 })
 
 test_that("coord limits take precedence over scale limits", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     scale_x_continuous(limits = c(0, 6)) |>
     coord_cartesian(xlim = c(2, 4))
   expect_equal(
@@ -32,13 +27,13 @@ test_that("coord limits take precedence over scale limits", {
 })
 
 test_that("coord_cartesian without limits is a no-op vs default", {
-  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts()
   same <- base |> coord_cartesian()
   expect_equal(train_scales(base)$x$domain, train_scales(same)$x$domain)
 })
 
 test_that("faceted plots render under a zoom, coord_flip() and coord_polar()", {
-  pts <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  pts <- cars_pts() |> facet_wrap(~cyl)
   expect_renders(pts |> coord_cartesian(xlim = c(2, 4)))
   expect_renders(pts |> coord_flip())
   expect_renders(
@@ -53,7 +48,7 @@ test_that("faceted plots render under a zoom, coord_flip() and coord_polar()", {
 # grid_layout(respect=).
 
 lay_of <- function(p) {
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
   vellumplot:::.build_layout(
     built,
@@ -69,25 +64,23 @@ lay_of <- function(p) {
 trackval <- function(u, i) vctrs_field(u, "value")[i]
 
 test_that("coord_fixed sets respect and weights the panel by the data ranges", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed()
+  p <- cars_pts() |> coord_fixed()
   l <- lay_of(p)
   expect_true(l$respect)
   # default coord (no fixed) leaves respect off
-  expect_false(lay_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))$respect)
+  expect_false(lay_of(cars_pts())$respect)
 })
 
 test_that("coord_equal is coord_fixed(ratio = 1)", {
-  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed()
-  b <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_equal()
+  a <- cars_pts() |> coord_fixed()
+  b <- cars_pts() |> coord_equal()
   expect_identical(a@coord@kind, "fixed")
   expect_identical(b@coord@kind, "fixed")
   expect_equal(b@coord@ratio, 1)
 })
 
 test_that("the panel null-weight ratio encodes ratio * yrange : xrange", {
-  built <- vellumplot:::.build_panels(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed(ratio = 2)
-  )
+  built <- build_panels(cars_pts() |> coord_fixed(ratio = 2))
   sx <- built$scales$x$domain
   sy <- built$scales$y$domain
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
@@ -98,7 +91,7 @@ test_that("the panel null-weight ratio encodes ratio * yrange : xrange", {
     rt,
     FALSE,
     vellumplot:::.coord_of(
-      vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed(ratio = 2)
+      cars_pts() |> coord_fixed(ratio = 2)
     )
   )
   # the single panel column/row carry weights xr and ratio*yr
@@ -109,9 +102,7 @@ test_that("the panel null-weight ratio encodes ratio * yrange : xrange", {
 })
 
 test_that("theme(aspect.ratio=) locks aspect without coord_fixed", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(aspect.ratio = 0.5)
+  p <- cars_pts() |> theme(aspect.ratio = 0.5)
   l <- lay_of(p)
   expect_true(l$respect)
   expect_equal(trackval(l$heights, l$panel_row[1]), 0.5, tolerance = 1e-6)
@@ -120,10 +111,9 @@ test_that("theme(aspect.ratio=) locks aspect without coord_fixed", {
 
 test_that("coord_fixed renders (incl. a custom ratio and faceting)", {
   for (p in list(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed(),
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed(ratio = 0.1),
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
+    cars_pts() |> coord_fixed(),
+    cars_pts() |> coord_fixed(ratio = 0.1),
+    cars_pts() |>
       facet_wrap(~cyl) |>
       coord_fixed()
   )) {
@@ -144,7 +134,7 @@ ink_in <- function(img, rows, cols) {
 }
 
 test_that("coord_flip leaves the trained scales unchanged", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   pf <- p |> coord_flip()
   expect_equal(train_scales(p)$x$domain, train_scales(pf)$x$domain)
   expect_equal(train_scales(p)$y$domain, train_scales(pf)$y$domain)
@@ -170,9 +160,7 @@ test_that("flipped bars extend horizontally, not vertically", {
 
 test_that("flip swaps which scale drives each axis title", {
   # bottom-axis title becomes the y-scale's name, left becomes the x-scale's.
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(x = "WEIGHT", y = "MILES")
+  p <- cars_pts() |> labs(x = "WEIGHT", y = "MILES")
   f <- local_tempfile(fileext = ".svg")
   render_plot(p |> coord_flip(), f)
   svg <- paste(readLines(f), collapse = "\n")
@@ -197,7 +185,7 @@ test_that("flipped point/line/smooth/rule render", {
 # collapsed gutters, and concentric/radial gridlines + labels drawn in-panel.
 
 lay_polar <- function(p) {
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
   vellumplot:::.build_layout(
     built,
@@ -317,7 +305,7 @@ test_that("a polar line is densified into a smooth arc (curve, not chord)", {
 
 # The polar context of a plot's first panel.
 polar_ctx_of <- function(p) {
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   vellumplot:::.polar_ctx(
     vellumplot:::.coord_of(p),
     b$panels[[1]]$x_sc,
@@ -457,7 +445,7 @@ test_that("a mapped fill still produces a legend column in polar", {
     mark_bar(x = factor(1), y = n, fill = cat, position = "stack") |>
     coord_polar(theta = "y")
   l <- lay_polar(p)
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   guides <- vellumplot:::.legend_guides(built$scales)
   expect_true(length(guides) > 0)
 })
@@ -505,7 +493,7 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y", {
 })
 
 test_that("coord_trans() rejects a 'reverse' transform", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(coord_trans(p, y = "reverse"), "reverse")
   expect_error(coord_trans(p, x = "reverse"), "reverse")
   # a scales::transform object named "reverse" is caught too
@@ -513,7 +501,7 @@ test_that("coord_trans() rejects a 'reverse' transform", {
 })
 
 test_that("coord_trans() takes any scales transform name, as its object", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_identical(
     svg_of(p |> coord_trans(y = "log2")),
     svg_of(p |> coord_trans(y = scales::transform_log2()))
@@ -551,10 +539,8 @@ test_that("nonlinear axes densify straight polylines; linear axes do not", {
 })
 
 test_that("an identity coord_trans is byte-for-byte the plain plot (additive)", {
-  plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  ident <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_trans(x = "identity", y = "identity")
+  plain <- cars_pts()
+  ident <- cars_pts() |> coord_trans(x = "identity", y = "identity")
   expect_identical(svg_of(ident), svg_of(plain))
 })
 
@@ -576,7 +562,7 @@ test_that("coord_trans errors clearly on unsupported marks and out-of-domain dat
     "transform"
   )
   expect_error(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "nope"),
+    cars_pts() |> coord_trans(y = "nope"),
     "Unknown"
   )
 })
@@ -584,7 +570,7 @@ test_that("coord_trans errors clearly on unsupported marks and out-of-domain dat
 # coord_radial() (partial arc + donut) and scale_size_area() (area-proportional).
 
 sm_xy <- function(p) {
-  e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  e <- scene_model_of(p)$elements
   e[, c("x", "y")]
 }
 
@@ -638,7 +624,7 @@ test_that("inner_radius must be in [0, 1)", {
 })
 
 test_that("scale_size_area maps value to area with 0 at 0", {
-  sc <- vellumplot:::.build_panels(
+  sc <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
       scale_size_area(max_size = 10)
@@ -655,7 +641,7 @@ test_that("scale_size_area maps value to area with 0 at 0", {
 })
 
 test_that("scale_size_area defaults to max_size 6", {
-  sc <- vellumplot:::.build_panels(
+  sc <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
       scale_size_area()
@@ -802,7 +788,7 @@ test_that("histograms, tiles and boxplots draw on a reversed axis", {
 # --- coord limit validation --------------------------------------------------
 
 test_that("coord constructors reject a malformed xlim/ylim early", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(coord_cartesian(p, xlim = c(1, 2, 3)), "length-2")
   expect_error(coord_flip(p, ylim = c(1, 2, 3)), "length-2")
   expect_error(coord_fixed(p, xlim = 5), "length-2")
@@ -814,7 +800,7 @@ test_that("coord constructors reject a malformed xlim/ylim early", {
 # --- scale/coord/stat robustness --------------------------------------------
 
 test_that("coord_polar/coord_radial reject a non-scalar direction cleanly", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(coord_polar(p, direction = c(1, -1)), "direction")
   expect_error(coord_radial(p, direction = c(1, -1)), "direction")
   expect_no_error(coord_polar(p, direction = -1))
@@ -832,9 +818,7 @@ test_that("coord scalars reject non-scalar / non-finite values", {
 })
 
 test_that("descending coord limits reverse the axis domain", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_cartesian(xlim = c(4, 2))
+  p <- cars_pts() |> coord_cartesian(xlim = c(4, 2))
   dom <- build_panels(p)$scales$x$domain
   expect_gt(dom[1], dom[2])
 })
@@ -842,7 +826,7 @@ test_that("descending coord limits reverse the axis domain", {
 # --- a degenerate (single-value) position domain does not collapse ----------
 
 panel_px_w <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
   pan <- m$panels[m$panels$name == "panel-1-1", ]
   pan$px1 - pan$px0
 }

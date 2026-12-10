@@ -3,8 +3,7 @@
 resolve_of <- function(p) vellumplot:::.resolve_theme(p@theme)
 
 test_that("theme() merges element-wise onto the current theme", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     theme_bw() |>
     theme(axis.title = element_text(size = 20))
   rt <- resolve_of(p)
@@ -15,8 +14,7 @@ test_that("theme() merges element-wise onto the current theme", {
 })
 
 test_that("theme() accumulates across chained calls", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     theme(plot.title = element_text(size = 30)) |>
     theme(legend.position = "none")
   rt <- resolve_of(p)
@@ -25,15 +23,13 @@ test_that("theme() accumulates across chained calls", {
 })
 
 test_that("theme() rejects unknown names and wrong element classes", {
-  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts()
   expect_error(theme(base, not.a.slot = element_text()), "Unknown")
   expect_error(theme(base, panel.grid = element_text()), "panel.grid")
 })
 
 test_that("set_theme() maps the legacy 4 keys onto element slots", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    set_theme(panel_bg = "ivory", label_col = "navy")
+  p <- cars_pts() |> set_theme(panel_bg = "ivory", label_col = "navy")
   rt <- resolve_of(p)
   expect_identical(rt[["panel.background"]]@fill, "ivory")
   expect_identical(rt[["axis.text.x"]]@colour, "navy")
@@ -41,9 +37,7 @@ test_that("set_theme() maps the legacy 4 keys onto element slots", {
 })
 
 test_that("set_theme() legacy NA maps to element_blank", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    set_theme(panel_bg = NA, grid_col = NA)
+  p <- cars_pts() |> set_theme(panel_bg = NA, grid_col = NA)
   rt <- resolve_of(p)
   expect_true(vellumplot:::.is_blank(rt[["panel.background"]]))
   expect_true(vellumplot:::.is_blank(rt[["panel.grid.major.x"]]))
@@ -61,8 +55,8 @@ test_that("legend.position = none drops the legend column", {
     mark_point(x = wt, y = mpg, color = hp) |>
     theme(legend.position = "none")
   lay <- vellumplot:::.build_layout(
-    vellumplot:::.build_panels(p),
-    vellumplot:::.legend_guides(vellumplot:::.build_panels(p)$scales),
+    build_panels(p),
+    vellumplot:::.legend_guides(build_panels(p)$scales),
     p@labels,
     vellumplot:::.resolve_theme(p@theme)
   )
@@ -88,7 +82,7 @@ test_that("legend.key.size / legend.spacing / legend.margin resolve and validate
 })
 
 test_that("layout settings are validated at theme() construction", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   # panel.spacing / axis.ticks.length: single non-negative finite number
   expect_error(theme(p, panel.spacing = c(1, 2)), "panel.spacing")
   expect_error(theme(p, axis.ticks.length = NA), "axis.ticks.length")
@@ -116,7 +110,7 @@ test_that("a bigger legend.key.size widens the reserved legend column", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(color = "c")
-  g <- vellumplot:::.legend_guides(vellumplot:::.build_panels(p)$scales)
+  g <- vellumplot:::.legend_guides(build_panels(p)$scales)
   small <- vellumplot:::.legend_width(g, resolve_of(p))
   big <- vellumplot:::.legend_width(
     g,
@@ -219,7 +213,7 @@ diff_px <- function(p1, p2) {
   sum(vellum::scene_raster(p1) != vellum::scene_raster(p2))
 }
 
-base <- function() vplot(mtcars) |> mark_point(x = wt, y = mpg)
+base <- function() cars_pts()
 
 test_that("axis ticks draw ink (gray has ticks)", {
   expect_gt(diff_px(base(), base() |> theme(axis.ticks = element_blank())), 0)
@@ -257,18 +251,17 @@ test_that("theme_void removes the panel background", {
 test_that("themes set the visual settings", {
   rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(vplot(mtcars)))
   expect_identical(rt0[["panel.background"]]@fill, "grey92")
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_minimal()
+  p <- cars_pts() |> theme_minimal()
   rt <- vellumplot:::.resolve_theme(p@theme)
   expect_true(vellumplot:::.is_blank(rt[["panel.background"]]))
   expect_identical(rt[["panel.grid.major.x"]]@colour, "grey92")
-  p2 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_bw()
+  p2 <- cars_pts() |> theme_bw()
   rt2 <- vellumplot:::.resolve_theme(p2@theme)
   expect_identical(rt2[["panel.background"]]@fill, "white")
 })
 
 test_that("set_theme() overrides on top of the current theme", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     theme_bw() |>
     set_theme(panel_bg = "ivory")
   rt <- vellumplot:::.resolve_theme(p@theme)
@@ -279,7 +272,7 @@ test_that("set_theme() overrides on top of the current theme", {
 
 test_that("themed plots render", {
   for (thm in list(theme_minimal, theme_bw, theme_gray)) {
-    expect_renders(thm(vplot(mtcars) |> mark_point(x = wt, y = mpg)))
+    expect_renders(thm(cars_pts()))
   }
 })
 

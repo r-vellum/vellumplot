@@ -22,7 +22,7 @@ test_that("render_plot(cvd =) forwards CVD simulation and changes the pixels", {
 # ---- plot_lint() ------------------------------------------------------------
 
 test_that("plot_lint() returns the vellum_lint shape and is empty for a clean plot", {
-  lt <- plot_lint(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  lt <- plot_lint(cars_pts())
   expect_s3_class(lt, "vellum_lint")
   # Findings carry the box they refer to, which is what lets
   # `vellum::vl_lint_overlay()` draw them back onto the plot.
@@ -56,9 +56,7 @@ test_that("plot_lint() passes the engine's arguments through", {
 })
 
 test_that("a plot's findings can be drawn back onto it", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(axis.text = element_text(size = 2))
+  p <- cars_pts() |> theme(axis.text = element_text(size = 2))
   scene <- vellum::as_vellum_scene(p)
   ov <- vellum::vl_lint_overlay(scene, plot_lint(p))
   expect_true(any(grepl("^lint_box_", vellum::node_names(ov))))
@@ -134,8 +132,7 @@ test_that("a composition reports per cell rather than as its last cell", {
     mark_point(x = wt, y = mpg, color = grp)
   scene <- vellum::as_vellum_scene(hconcat(
     one,
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg)
+    cars_pts()
   ))
   expect_null(attr(scene, "vellumplot_lint_scales", exact = TRUE))
   found <- vellum::vl_lint(scene, rules = "single_level_scale")
@@ -143,9 +140,7 @@ test_that("a composition reports per cell rather than as its last cell", {
 })
 
 test_that("plot_lint() flags tiny text (geometric rule from the engine)", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(axis.text = element_text(size = 2))
+  p <- cars_pts() |> theme(axis.text = element_text(size = 2))
   lt <- plot_lint(p)
   expect_true("tiny_text" %in% lt$rule)
 })

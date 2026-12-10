@@ -31,9 +31,7 @@ test_that("default continuous labels don't group thousands (#27)", {
 })
 
 test_that("trans='sqrt' transforms the map and is continuous", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_y_continuous(trans = "sqrt")
+  p <- cars_pts() |> scale_y_continuous(trans = "sqrt")
   y <- train_scales(p)$y
   expect_equal(y$map(16), 4)
   expect_false(y$discrete)
@@ -61,21 +59,17 @@ test_that("symlog breaks sit at zero and signed powers of ten within range", {
 })
 
 test_that("a symlog axis reports its transform in the panel scales descriptor", {
-  s <- vellum::scene_model(
-    vellum::as_vellum_scene(
-      vplot(data.frame(x = c(-10, 0, 10), y = 1:3)) |>
-        mark_point(x = x, y = y) |>
-        scale_x_continuous(trans = "symlog")
-    )
+  s <- scene_model_of(
+    vplot(data.frame(x = c(-10, 0, 10), y = 1:3)) |>
+      mark_point(x = x, y = y) |>
+      scale_x_continuous(trans = "symlog")
   )$panels
   i <- match("panel-1-1", s$name)
   expect_equal(s$meta[[i]]$scales$x$transform, "symlog")
 })
 
 test_that("trans='reverse' flips the axis via a decreasing domain", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(trans = "reverse")
+  p <- cars_pts() |> scale_x_continuous(trans = "reverse")
   x <- train_scales(p)$x
   # The data mapping stays identity; the domain decreases so the axis reverses
   # (negating the data too would double-flip and cancel out).
@@ -95,9 +89,7 @@ test_that("segment endpoints (yend) and a literal baseline both train the axis",
 })
 
 test_that("an unknown transform errors", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(trans = "wobble")
+  p <- cars_pts() |> scale_x_continuous(trans = "wobble")
   expect_error(train_scales(p), "transform")
 })
 
@@ -116,9 +108,7 @@ test_that("a scales transform name works as its transform object", {
     expect_identical(by_name$transform, by_obj$transform, info = nm)
   }
   # the y axis and the plotted scene too
-  s <- vellum::scene_model(
-    vellum::as_vellum_scene(p |> scale_y_continuous(trans = "reciprocal"))
-  )$panels
+  s <- scene_model_of(p |> scale_y_continuous(trans = "reciprocal"))$panels
   i <- match("panel-1-1", s$name)
   expect_equal(s$meta[[i]]$scales$y$transform, "reciprocal")
 })
@@ -156,8 +146,7 @@ test_that("a decreasing transform runs its axis as ggplot2 does", {
 })
 
 test_that("explicit position breaks/labels are honoured", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     scale_x_continuous(breaks = c(2, 4), labels = c("two", "four"))
   x <- train_scales(p)$x
   expect_equal(x$breaks, c(2, 4))
@@ -176,9 +165,9 @@ test_that("log10 transform is preserved (breaks within range, log-mapped)", {
 
 test_that("scale_x/y_continuous(expand=) controls axis padding and round-trips", {
   dom <- function(p, aes = "x") {
-    vellumplot:::.build_panels(p)$scales[[aes]]$domain
+    build_panels(p)$scales[[aes]]$domain
   }
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   # default keeps ~5% breathing room beyond the data
   expect_gt(diff(dom(p)), diff(range(mtcars$wt)))
   # expand = c(0, 0) clamps exactly to the data range
@@ -456,12 +445,10 @@ test_that("scale_fill_gradient2 mirrors the colour version", {
 
 test_that("a diverging colorbar reports midpoint in its descriptor", {
   df <- data.frame(x = 1:5, y = 1:5, z = c(-2, -1, 0, 1, 2))
-  bars <- vellum::scene_model(
-    vellum::as_vellum_scene(
-      vplot(df) |>
-        mark_point(x = x, y = y, color = z) |>
-        scale_color_gradient2(midpoint = 0)
-    )
+  bars <- scene_model_of(
+    vplot(df) |>
+      mark_point(x = x, y = y, color = z) |>
+      scale_color_gradient2(midpoint = 0)
   )$elements
   metas <- bars$meta[!vapply(bars$meta, is.null, logical(1))]
   cbars <- Filter(function(m) !is.null(m$colorbar), metas)
@@ -677,7 +664,7 @@ df <- data.frame(
 
 test_that("a mapped alpha trains a continuous opacity scale with a legend", {
   p <- vplot(df) |> mark_point(x = x, y = y, alpha = w)
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$alpha$type, "continuous")
   # data range maps into the [0.1, 1] default opacity range
   expect_equal(b$scales$alpha$map(range(df$w)), c(0.1, 1))
@@ -689,14 +676,12 @@ test_that("size / edge_width / alpha trainers are unified and consistent", {
   # All three now flow through .train_continuous_aes and carry the `na` flag
   # (alpha and edge_width previously omitted it). Guards against re-drift.
   dna <- data.frame(x = 1:5, y = 1:5, w = c(1, 2, NA, 4, 5))
-  a <- vellumplot:::.build_panels(
+  a <- build_panels(
     vplot(dna) |> mark_point(x = x, y = y, alpha = w)
   )$scales$alpha
   # (the NA row draws no point, with a warning)
   s <- suppressWarnings(
-    vellumplot:::.build_panels(
-      vplot(dna) |> mark_point(x = x, y = y, size = w)
-    ),
+    build_panels(vplot(dna) |> mark_point(x = x, y = y, size = w)),
     classes = "vellumplot_missing_rows"
   )$scales$size
   expect_true(isTRUE(a$na))
@@ -710,13 +695,13 @@ test_that("scale_alpha(range=) sets the opacity output range", {
   p <- vplot(df) |>
     mark_point(x = x, y = y, alpha = w) |>
     scale_alpha(range = c(0.4, 0.8))
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_equal(b$scales$alpha$map(range(df$w)), c(0.4, 0.8))
 })
 
 test_that("a mapped linetype trains a discrete scale cycling line types", {
   p <- vplot(df) |> mark_line(x = x, y = y, linetype = grp)
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$linetype$map(c("a", "b")), c("solid", "dashed"))
   guides <- vellumplot:::.legend_guides(b$scales)
   expect_true(any(vapply(guides, function(g) g$kind == "linetype", logical(1))))
@@ -726,7 +711,7 @@ test_that("scale_linetype(values=) sets the line types and rejects unknown ones"
   p <- vplot(df) |>
     mark_line(x = x, y = y, linetype = grp) |>
     scale_linetype(values = c("dotted", "dashed"))
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$linetype$map(c("a", "b")), c("dotted", "dashed"))
   expect_error(
     vplot(df) |>
@@ -739,7 +724,7 @@ test_that("scale_linetype(values=) sets the line types and rejects unknown ones"
 test_that("more linetype levels than the palette errors, not silent recycling", {
   d <- data.frame(x = 1:7, y = 1:7, g = factor(letters[1:7]))
   p <- vplot(d) |> mark_line(x = x, y = y, linetype = g)
-  expect_error(vellumplot:::.build_panels(p), "Not enough line types")
+  expect_error(build_panels(p), "Not enough line types")
 })
 
 test_that("identity alpha/linetype use values verbatim and draw no legend", {
@@ -752,7 +737,7 @@ test_that("identity alpha/linetype use values verbatim and draw no legend", {
   pa <- vplot(d) |>
     mark_point(x = x, y = y, alpha = a) |>
     scale_alpha_identity()
-  ba <- vellumplot:::.build_panels(pa)
+  ba <- build_panels(pa)
   expect_equal(ba$scales$alpha$map(c(0.2, 0.9)), c(0.2, 0.9))
   expect_length(vellumplot:::.legend_guides(ba$scales), 0L)
 })
@@ -790,7 +775,7 @@ test_that("a mapped shape trains a discrete shape scale", {
 })
 
 test_that("shape is NULL when unmapped", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_null(train_scales(p)$shape)
 })
 
@@ -856,7 +841,7 @@ test_that("scale_color_identity() maps colours verbatim and draws no legend", {
   p <- vplot(df) |>
     mark_point(x = x, y = y, color = col) |>
     scale_color_identity()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$color$type, "identity")
   expect_identical(b$scales$color$map(c("red", "blue")), c("red", "blue"))
   expect_length(vellumplot:::.legend_guides(b$scales), 0L)
@@ -866,13 +851,13 @@ test_that("scale_fill_identity() behaves like the colour identity", {
   p <- vplot(df) |>
     mark_point(x = x, y = y, fill = col) |>
     scale_fill_identity()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$fill$type, "identity")
 })
 
 test_that("scale_size_identity() uses raw sizes and draws no legend", {
   p <- vplot(df) |> mark_point(x = x, y = y, size = sz) |> scale_size_identity()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$size$map(c(2, 9)), c(2, 9))
   expect_length(vellumplot:::.legend_guides(b$scales), 0L)
 })
@@ -881,7 +866,7 @@ test_that("scale_shape_identity() uses shape names verbatim and draws no legend"
   p <- vplot(df) |>
     mark_point(x = x, y = y, shape = shp) |>
     scale_shape_identity()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(
     b$scales$shape$map(c("circle", "diamond")),
     c("circle", "diamond")
@@ -1074,7 +1059,7 @@ test_that("interactive legend keys stay unique with two discrete legends", {
   svg <- plot_svg(lone)
   expect_match(svg, "legend:fill:a", fixed = TRUE)
   expect_false(grepl("legend:color:", svg, fixed = TRUE))
-  m <- vellum::scene_model(vellum::as_vellum_scene(lone))$elements
+  m <- scene_model_of(lone)$elements
   expect_setequal(
     unlist(lapply(m$meta, function(x) x$legend)),
     c("fill:a", "fill:b")
@@ -1085,7 +1070,7 @@ test_that("interactive legend keys stay unique with two discrete legends", {
   svg <- plot_svg(both)
   expect_match(svg, "legend:fill:a", fixed = TRUE)
   expect_match(svg, "legend:color:p", fixed = TRUE)
-  m <- vellum::scene_model(vellum::as_vellum_scene(both))$elements
+  m <- scene_model_of(both)$elements
   legend <- unlist(lapply(m$meta, function(x) x$legend))
   expect_true(all(c("fill:a", "color:p") %in% legend))
   # merged (one variable): one set of "color:<level>" keys
@@ -1303,21 +1288,19 @@ test_that("a brewer scale survives spec serialization", {
 # lims()/xlim()/ylim(): shortcuts that declare a scale carrying only its limits.
 
 test_that("xlim()/ylim() set a continuous position window", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6)
-  b <- vellumplot:::.build_panels(p)
+  p <- cars_pts() |> xlim(0, 6)
+  b <- build_panels(p)
   # expanded 5% around c(0, 6)
   expect_equal(b$scales$x$domain, scales::expand_range(c(0, 6), mul = 0.05))
 
-  p2 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> ylim(10, 35)
-  b2 <- vellumplot:::.build_panels(p2)
+  p2 <- cars_pts() |> ylim(10, 35)
+  b2 <- build_panels(p2)
   expect_equal(b2$scales$y$domain, scales::expand_range(c(10, 35), mul = 0.05))
 })
 
 test_that("lims() dispatches per named aesthetic", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    lims(x = c(0, 6), y = c(10, 35))
-  b <- vellumplot:::.build_panels(p)
+  p <- cars_pts() |> lims(x = c(0, 6), y = c(10, 35))
+  b <- build_panels(p)
   expect_equal(b$scales$x$domain, scales::expand_range(c(0, 6), mul = 0.05))
   expect_equal(b$scales$y$domain, scales::expand_range(c(10, 35), mul = 0.05))
 })
@@ -1326,13 +1309,13 @@ test_that("a character xlim sets discrete levels (order/subset)", {
   df <- data.frame(g = c("a", "b", "c"), y = c(1, 2, 3))
   p <- vplot(df) |> mark_bar(x = g, y = y) |> xlim("c", "a")
   # the "b" row is outside the levels: removed with a warning
-  expect_warning(b <- vellumplot:::.build_panels(p), "Removed 1 row")
+  expect_warning(b <- build_panels(p), "Removed 1 row")
   expect_equal(b$scales$x$labels, c("c", "a"))
 })
 
 test_that("a descending continuous limit reverses the axis", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(6, 0)
-  b <- vellumplot:::.build_panels(p)
+  p <- cars_pts() |> xlim(6, 0)
+  b <- build_panels(p)
   expect_gt(b$scales$x$domain[1], b$scales$x$domain[2])
 })
 
@@ -1341,17 +1324,17 @@ test_that("a bar's zero baseline does not un-reverse a descending user limit", {
   # cancel the reverse. Explicit limits must win, order preserved.
   df <- data.frame(g = c("a", "b", "c"), y = c(3, 1, 2))
   p <- vplot(df) |> mark_bar(x = g, y = y) |> ylim(10, 0)
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_gt(b$scales$y$domain[1], b$scales$y$domain[2]) # stays descending
 })
 
 test_that("continuous limits must be length 2, and lims args must be named", {
   expect_error(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(1, 2, 3),
+    cars_pts() |> xlim(1, 2, 3),
     "length-2"
   )
   expect_error(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> lims(c(0, 1)),
+    cars_pts() |> lims(c(0, 1)),
     "named"
   )
 })
@@ -1359,7 +1342,7 @@ test_that("continuous limits must be length 2, and lims args must be named", {
 test_that("a plot with limits still renders", {
   f <- local_tempfile(fileext = ".png")
   expect_no_error(
-    render_plot(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6), f)
+    render_plot(cars_pts() |> xlim(0, 6), f)
   )
 })
 
@@ -1369,7 +1352,7 @@ test_that("a plot with limits still renders", {
 # --- continuous scale limits / range must be length-2 -------------------
 
 test_that("scale_x/y_continuous(limits=) rejects a non-length-2 vector", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(
     scale_x_continuous(p, limits = c(1, 2, 3)),
     "length-2"
@@ -1381,9 +1364,7 @@ test_that("scale_x/y_continuous(limits=) rejects a non-length-2 vector", {
 })
 
 test_that("valid length-2 continuous limits still work", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(limits = c(0, 6))
+  p <- cars_pts() |> scale_x_continuous(limits = c(0, 6))
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
@@ -1405,7 +1386,7 @@ test_that("scale_size_area validates limits and max_size", {
 })
 
 test_that("the shortcut path (xlim) already-validated behaviour is unchanged", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(xlim(p, 1, 2, 3), "length-2")
 })
 
@@ -1443,7 +1424,7 @@ test_that("limits= fixes the continuous colour domain", {
 # Output range and shape validation.
 
 test_that("scale_alpha/size reject an out-of-bounds output range", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(scale_alpha(p, range = c(-0.2, 1)))
   expect_error(scale_alpha(p, range = c(0, 2)))
   expect_error(scale_size(p, range = c(-1, 5)))
@@ -1560,7 +1541,7 @@ test_that("breaks = NULL hides the breaks on every scale, as in ggplot2", {
     build_panels(dt |> scale_x_date(breaks = NULL))$scales$x$breaks,
     0L
   )
-  q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  q <- cars_pts()
   expect_length(
     build_panels(q |> scale_x_binned(breaks = NULL))$scales$x$breaks,
     0L

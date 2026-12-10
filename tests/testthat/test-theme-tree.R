@@ -43,8 +43,7 @@ test_that("element_blank on an intermediate propagates to all descendants", {
 })
 
 test_that("a theme() element under a blank parent is drawn, as in ggplot2", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     theme_void() |>
     theme(axis.text.x = element_text(colour = "red"))
   rt <- resolve(p@theme)
@@ -88,7 +87,7 @@ test_that("presets resolve every drawn leaf to blank or the right element", {
     theme_classic,
     theme_void
   )) {
-    p <- preset(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+    p <- preset(cars_pts())
     rt <- resolve(p@theme)
     for (slot in vellumplot:::.DRAWN_LEAVES) {
       el <- rt[[slot]]
@@ -143,28 +142,23 @@ test_that("default text sizes are unchanged by the rel() cascade", {
 })
 
 test_that("theme(text = size) scales every text element", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(text = element_text(size = 22))
+  p <- cars_pts() |> theme(text = element_text(size = 22))
   sz <- text_sizes(resolve(p@theme))
   expect_equal(sz, text_sizes(resolve(gray())) * 2)
 })
 
 test_that("base_size scales a complete theme", {
   for (preset in list(theme_gray, theme_minimal, theme_bw, theme_cyberpunk)) {
-    p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> preset(base_size = 22)
+    p <- cars_pts() |> preset(base_size = 22)
     expect_equal(text_sizes(resolve(p@theme)), text_sizes(resolve(gray())) * 2)
   }
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme_bw(base_family = "serif")
+  p <- cars_pts() |> theme_bw(base_family = "serif")
   expect_identical(resolve(p@theme)[["axis.text.x"]]@family, "serif")
   expect_snapshot(error = TRUE, theme_gray(vplot(mtcars), base_size = -1))
 })
 
 test_that("rel() resolves against the parent element", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     theme(
       text = element_text(size = 20),
       axis.text = element_text(size = rel(0.5)),
@@ -175,28 +169,24 @@ test_that("rel() resolves against the parent element", {
   expect_equal(rt[["axis.text.x"]]@size, 20) # rel(2) of axis.text's 10
   expect_equal(rt[["plot.title"]]@size, 20 * 14 / 11) # title still cascades
   # rel() over an absolute size scales it
-  p2 <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(text = element_text(size = rel(2)))
+  p2 <- cars_pts() |> theme(text = element_text(size = rel(2)))
   expect_equal(resolve(p2@theme)[["axis.title.x"]]@size, 22)
   expect_s3_class(rel(1.5), "rel")
   expect_snapshot(error = TRUE, rel("a"))
 })
 
 test_that("a text colour still inherits where no preset colour is set", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(text = element_text(colour = "red"))
+  p <- cars_pts() |> theme(text = element_text(colour = "red"))
   rt <- resolve(p@theme)
   expect_identical(rt[["axis.title.x"]]@colour, "red")
   expect_identical(rt[["legend.title"]]@colour, "red")
 })
 
 test_that("theme_void() has no plot margin, as in ggplot2", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_void()
+  p <- cars_pts() |> theme_void()
   expect_equal(resolve(p@theme)[["plot.margin"]], c(0, 0, 0, 0))
   # so the panel fills the page edge to edge
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  m <- scene_model_of(p)$panels
   pan <- m[m$name == "panel-1-1", ]
   expect_equal(c(pan$px0, pan$py0), c(0, 0), tolerance = 1e-6)
   expect_equal(c(pan$px1, pan$py1), c(6, 4) * 96, tolerance = 1e-6)
@@ -246,7 +236,7 @@ scene_paints <- function(p) {
   unique(tolower(s[grepl("gp\\.(col|fill)(\\.v)?$", names(s))]))
 }
 
-geom_pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+geom_pt <- cars_pts()
 geom_bar <- vplot(mtcars) |> mark_bar(x = factor(cyl))
 cp_ink <- "#c7d0f0"
 cp_paper <- "#0d0f18"
@@ -498,8 +488,7 @@ test_that("sparklines take the theme's ink mix and accent", {
   red <- vsparkline(c(1, 3, 2), color = "red", point_color = "blue")
   expect_true(all(c("red", "blue") %in% chrome_paints(theme_cyberpunk(red))))
   # an annotated sparkline follows its host plot's theme
-  host <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  host <- cars_pts() |>
     annotate("sparkline", x = 4, y = 30, values = c(1, 3, 2, 5, 4))
   expect_true("grey30" %in% chrome_paints(host))
   expect_true(ck_mix(0.3) %in% chrome_paints(theme_cyberpunk(host)))
