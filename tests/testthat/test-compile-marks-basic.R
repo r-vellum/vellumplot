@@ -303,8 +303,9 @@ test_that("mark_path()'s warning names mark_path()", {
 # the band into one sliver polygon per vertex; it now errors, as in ggplot2. A
 # continuous value constant within each series is legitimate and still draws.
 
+compile <- function(p) vellum::as_vellum_scene(p)
 polygons <- function(p) {
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::scene_model(compile(p))$elements
   el[el$mark == "polygon", ]
 }
 
@@ -319,25 +320,23 @@ d2 <- data.frame(
 
 test_that("a continuous fill varying along an area or ribbon errors", {
   expect_snapshot(error = TRUE, {
-    vellum::as_vellum_scene(vplot(d) |> mark_area(x = x, y = y, fill = v))
-    vellum::as_vellum_scene(
-      vplot(d) |> mark_ribbon(x = x, ymin = lo, ymax = y, fill = v)
-    )
+    compile(vplot(d) |> mark_area(x = x, y = y, fill = v))
+    compile(vplot(d) |> mark_ribbon(x = x, ymin = lo, ymax = y, fill = v))
   })
   # `color` paints an area's fill too, so it is refused the same way.
   expect_error(
-    vellum::as_vellum_scene(vplot(d) |> mark_area(x = x, y = y, color = v)),
+    compile(vplot(d) |> mark_area(x = x, y = y, color = v)),
     "can't vary color continuously"
   )
   # A mapped continuous alpha is one opacity per polygon as well.
   expect_error(
-    vellum::as_vellum_scene(vplot(d) |> mark_area(x = x, y = y, alpha = v)),
+    compile(vplot(d) |> mark_area(x = x, y = y, alpha = v)),
     "can't vary alpha continuously"
   )
   # Varying within one of several groups still errors.
   d3 <- transform(d2, v = c(1, 1, 1, 1, 1, 2:6))
   expect_error(
-    vellum::as_vellum_scene(
+    compile(
       vplot(d3) |>
         mark_ribbon(x = x, ymin = lo, ymax = hi, fill = v, group = id)
     ),
@@ -355,11 +354,11 @@ test_that("a continuous fill constant within each group draws one band per group
       group = id,
       data_id = id
     )
-  expect_no_error(vellum::as_vellum_scene(p))
+  expect_no_error(compile(p))
   expect_identical(polygons(p)$key, c("a", "b"))
   pa <- vplot(d2) |>
     mark_area(x = x, y = hi, fill = v, group = id, position = "identity")
-  expect_no_error(vellum::as_vellum_scene(pa))
+  expect_no_error(compile(pa))
   # One continuous value over the whole layer is also fine.
   one <- vplot(transform(d, v = 5)) |>
     mark_area(x = x, y = y, fill = v, data_id = "all")
@@ -370,12 +369,10 @@ test_that("discrete fills and constant fills are unaffected", {
   p <- vplot(d2) |>
     mark_ribbon(x = x, ymin = lo, ymax = hi, fill = id, data_id = id)
   expect_identical(polygons(p)$key, c("a", "b"))
-  expect_no_error(vellum::as_vellum_scene(
+  expect_no_error(compile(
     vplot(d) |> mark_area(x = x, y = y, fill = "steelblue")
   ))
-  expect_no_error(vellum::as_vellum_scene(
-    vplot(d) |> mark_area(x = x, y = y, alpha = 0.5)
-  ))
+  expect_no_error(compile(vplot(d) |> mark_area(x = x, y = y, alpha = 0.5)))
 })
 
 test_that("violins and ridgelines never split on a continuous fill", {
@@ -390,7 +387,7 @@ test_that("violins and ridgelines never split on a continuous fill", {
   )
   # Provenance records one entry per emitted grob.
   grobs <- function(p, mark) {
-    pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
+    pr <- attr(compile(p), "vellumplot_provenance")
     Filter(function(e) identical(e$mark, mark), pr)
   }
   # (the varying fill itself is dropped with a warning)
