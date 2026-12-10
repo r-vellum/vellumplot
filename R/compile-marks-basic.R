@@ -1061,8 +1061,9 @@ NULL
 # vertical bars (pie / bullseye) the stacked [ymin, ymax] sets the angular span
 # -- normalized per x-group so a slice set always closes the full circle --
 # and the x band sets the radial ring. A horizontal bar's length on theta
-# (theta = "x": a radial bar chart) is not normalized: as in ggplot2 each bar
-# sweeps its own share of the theta scale, in a ring set by its category band.
+# (theta = "x": a radial bar chart), and an unstacked or dodged bar's, is not
+# normalized: as in ggplot2 each bar sweeps its own share of the theta scale,
+# in a ring set by its category band.
 # By default the wedges fill their band and tile the circle (no inter-bar
 # gap); a constant `mark_bar(width =)`, in data units as on the Cartesian
 # path, narrows them (`width = 0.9` gives ggplot2's gaps).
@@ -1108,9 +1109,10 @@ NULL
     a1 <- ctx$theta_map(xp + w / 2)
     r0 <- ctx$r_map(ymin)
     r1 <- ctx$r_map(ymax)
-  } else if (hz || dodged || vdisc) {
+  } else if (hz || dodged || vdisc || !L$position %in% c("stack", "fill")) {
     # Each bar sweeps its own share of the theta scale; only stacked slices
-    # (a pie) close the circle per category.
+    # (a pie) close the circle per category. Unstacked bars at one x overlap
+    # rather than add up, so their angle shows each value, as in ggplot2.
     a0 <- ctx$theta_map(ymin)
     a1 <- ctx$theta_map(ymax)
     r0 <- ctx$r_map(xp - w / 2)
