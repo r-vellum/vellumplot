@@ -66,6 +66,12 @@ names, justified along the panel edge by \code{legend.justification} (e.g.
 \code{"top"} aligns a legend right of a panel with the panel's top).
 \code{geom = element_geom(ink, paper, accent)} sets the default colours of
 unmapped marks (see \code{\link[=element_geom]{element_geom()}}).
+Axis ticks have an element per side, as in ggplot2: \code{axis.ticks.x.bottom}
+and \code{axis.ticks.y.left} for the primary axes, \code{axis.ticks.x.top} and
+\code{axis.ticks.y.right} for a secondary axis (\verb{sec.axis =}), each inheriting
+from \code{axis.ticks.x} or \code{axis.ticks.y}, so
+\code{theme(axis.ticks.x.top = element_blank())} removes only the ticks of a
+secondary x axis.
 Legend geometry is tunable via \code{legend.key.size} (key/swatch side, mm),
 \code{legend.key.point.min} (the smallest radius, mm, a point key of a layer
 with a constant \code{size} is drawn at, default 1 -- an unsized point's

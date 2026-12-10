@@ -123,8 +123,11 @@ NULL
   if (identical(gya$kind, "none")) {
     yb <- numeric(0)
   }
-  tx <- rt[["axis.ticks.x"]]
-  ty0 <- rt[["axis.ticks.y"]]
+  # The primary axes tick the bottom and left edges, a secondary axis the top
+  # and right ones, each styled by the element of its side (as ggplot2's
+  # `axis.ticks.x.top`, which inherits from `axis.ticks.x`).
+  tx <- rt[["axis.ticks.x.bottom"]]
+  ty0 <- rt[["axis.ticks.y.left"]]
   # guide_axis_logticks(): log10 ticks replace the plain major ticks.
   if (!is.null(gxa$logticks) && !isTRUE(x_sc$discrete)) {
     if (!.is_blank(tx)) {
@@ -160,7 +163,7 @@ NULL
       )
     )
   }
-  ty <- rt[["axis.ticks.y"]]
+  ty <- ty0
   if (!.is_blank(ty) && length(yb)) {
     b <- yb
     k <- length(b)
@@ -180,10 +183,11 @@ NULL
   # A secondary axis ticks the opposite edge as the primary ticks its own:
   # inward from the top (secondary x) and right (secondary y) edges, at its
   # breaks (placed at the primary's native positions, `.train_sec_axis()`),
-  # with the axis's tick element. Its labels sit beside the panel as the
+  # with the tick element of its side. Its labels sit beside the panel as the
   # primary's do; a secondary axis whose labels the layout solve gave back
   # keeps its ticks.
-  if (!.is_blank(tx) && !is.null(x_sc$sec)) {
+  txs <- rt[["axis.ticks.x.top"]]
+  if (!.is_blank(txs) && !is.null(x_sc$sec)) {
     b <- x_sc$sec$breaks[is.finite(x_sc$sec$breaks)]
     k <- length(b)
     if (k) {
@@ -195,14 +199,15 @@ NULL
           vellum::vl_unit(b, "native"),
           vellum::vl_unit(rep(1, k), "npc") -
             vellum::vl_unit(rep(tlen, k), "mm"),
-          sketch = .el_sketch(tx, 13L),
-          gp = .el_gpar_line(tx),
+          sketch = .el_sketch(txs, 13L),
+          gp = .el_gpar_line(txs),
           role = "presentation"
         )
       )
     }
   }
-  if (!.is_blank(ty) && !is.null(y_sc$sec)) {
+  tys <- rt[["axis.ticks.y.right"]]
+  if (!.is_blank(tys) && !is.null(y_sc$sec)) {
     b <- y_sc$sec$breaks[is.finite(y_sc$sec$breaks)]
     k <- length(b)
     if (k) {
@@ -214,8 +219,8 @@ NULL
           vellum::vl_unit(rep(1, k), "npc") -
             vellum::vl_unit(rep(tlen, k), "mm"),
           vellum::vl_unit(b, "native"),
-          sketch = .el_sketch(ty, 14L),
-          gp = .el_gpar_line(ty),
+          sketch = .el_sketch(tys, 14L),
+          gp = .el_gpar_line(tys),
           role = "presentation"
         )
       )

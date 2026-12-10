@@ -100,6 +100,10 @@ NULL
   axis.title.y = c("axis.title.y", "axis.title"),
   axis.ticks.x = c("axis.ticks.x", "axis.ticks"),
   axis.ticks.y = c("axis.ticks.y", "axis.ticks"),
+  axis.ticks.x.bottom = c("axis.ticks.x.bottom", "axis.ticks.x", "axis.ticks"),
+  axis.ticks.x.top = c("axis.ticks.x.top", "axis.ticks.x", "axis.ticks"),
+  axis.ticks.y.left = c("axis.ticks.y.left", "axis.ticks.y", "axis.ticks"),
+  axis.ticks.y.right = c("axis.ticks.y.right", "axis.ticks.y", "axis.ticks"),
   axis.line.x = c("axis.line.x", "axis.line"),
   axis.line.y = c("axis.line.y", "axis.line")
 )
@@ -266,6 +270,12 @@ NULL
 #'   `"top"` aligns a legend right of a panel with the panel's top).
 #'   `geom = element_geom(ink, paper, accent)` sets the default colours of
 #'   unmapped marks (see [element_geom()]).
+#'   Axis ticks have an element per side, as in ggplot2: `axis.ticks.x.bottom`
+#'   and `axis.ticks.y.left` for the primary axes, `axis.ticks.x.top` and
+#'   `axis.ticks.y.right` for a secondary axis (`sec.axis =`), each inheriting
+#'   from `axis.ticks.x` or `axis.ticks.y`, so
+#'   `theme(axis.ticks.x.top = element_blank())` removes only the ticks of a
+#'   secondary x axis.
 #'   Legend geometry is tunable via `legend.key.size` (key/swatch side, mm),
 #'   `legend.key.point.min` (the smallest radius, mm, a point key of a layer
 #'   with a constant `size` is drawn at, default 1 -- an unsized point's

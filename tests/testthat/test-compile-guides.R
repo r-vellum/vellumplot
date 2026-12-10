@@ -1373,3 +1373,54 @@ test_that("sf point features and text paths leave out a missing size", {
   expect_match(w, "Removed 5 rows containing missing values", fixed = TRUE)
   expect_no_error(vellum::render(sc, local_tempfile(fileext = ".pdf")))
 })
+
+test_that("secondary-axis ticks take the axis.ticks.x.top and axis.ticks.y.right elements", {
+  p <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis()) |>
+    scale_y_continuous(sec.axis = dup_axis())
+  # the tick paths of the panel: their start point and stroke colour
+  ticks <- function(p) {
+    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    pan <- regmatches(
+      svg,
+      regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
+    )
+    tk <- regmatches(
+      pan,
+      gregexpr(
+        '<g role="presentation"><path d="M[^"]*"[^>]*stroke="[^"]*"',
+        pan
+      )
+    )[[1]]
+    data.frame(
+      x = as.numeric(sub('.*d="M([0-9.]+) .*', "\\1", tk)),
+      y = as.numeric(sub('.*d="M[0-9.]+ ([0-9.]+) .*', "\\1", tk)),
+      col = sub('.*stroke="([^"]*)"$', "\\1", tk)
+    )
+  }
+  t0 <- ticks(p)
+  expect_identical(nrow(t0), 4L)
+  expect_true(all(t0$col == t0$col[1]))
+  # one side styled, one removed; the primary ticks keep the inherited style
+  t1 <- ticks(theme(
+    p,
+    axis.ticks.x.top = element_line(colour = "red"),
+    axis.ticks.y.right = element_blank()
+  ))
+  expect_identical(nrow(t1), 3L)
+  top <- t1$y == min(t0$y)
+  expect_identical(t1$col[top], "#ff0000")
+  expect_true(all(t1$col[!top] == t0$col[1]))
+  expect_false(any(t1$x == max(t0$x)))
+  # the side elements inherit from axis.ticks.x / axis.ticks.y, and the
+  # primary axes have their own: axis.ticks.x.bottom, axis.ticks.y.left
+  t2 <- ticks(theme(
+    p,
+    axis.ticks.x = element_line(colour = "blue"),
+    axis.ticks.y.left = element_blank()
+  ))
+  expect_identical(nrow(t2), 3L)
+  expect_identical(sort(t2$col[t2$x != max(t0$x)]), rep("#0000ff", 2L))
+  expect_false(any(t2$x == min(t0$x) & t2$y > min(t0$y)))
+})
