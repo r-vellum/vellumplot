@@ -150,6 +150,8 @@ test_that("a plot with its own size ignores the chunk's fig size", {
 
 test_that("summary() names a constant paint by the call that builds it", {
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  # wide enough that a long call stays on one line
+  withr::local_options(cli.width = 200)
   layer_line <- function(fill) {
     out <- cli::cli_fmt(summary(
       vplot(d) |> mark_bar(x = g, y = n, fill = fill)
@@ -179,6 +181,31 @@ test_that("summary() names a constant paint by the call that builds it", {
   expect_match(
     layer_line(radial_gradient(c("white", "black"))),
     "[fill = radial_gradient(c(\"white\", \"black\"))]",
+    fixed = TRUE
+  )
+  # a gradient shows every argument that differs from its default
+  expect_match(
+    layer_line(linear_gradient(
+      c("red", "blue"),
+      stops = c(0, 0.3),
+      x2 = 0,
+      y2 = 1,
+      extend = "reflect"
+    )),
+    paste0(
+      "[fill = linear_gradient(c(\"red\", \"blue\"), stops = c(0, 0.3), ",
+      "x2 = 0, y2 = 1, extend = \"reflect\")]"
+    ),
+    fixed = TRUE
+  )
+  expect_match(
+    layer_line(radial_gradient(c("red", "white", "blue"), fx = 0.2, fr = 0.1)),
+    "[fill = radial_gradient(c(\"red\", \"white\", \"blue\"), fx = 0.2, fr = 0.1)]",
+    fixed = TRUE
+  )
+  expect_match(
+    layer_line(radial_gradient(c("red", "blue"), cx = 0.3)),
+    "[fill = radial_gradient(c(\"red\", \"blue\"), cx = 0.3)]",
     fixed = TRUE
   )
   # a hatch or pattern built in vellum has no recipe: its own constructor

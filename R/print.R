@@ -61,7 +61,7 @@ NULL
     return(.format_call(ctor, args, formals(get(ctor))))
   }
   if (inherits(v, "vellum_gradient")) {
-    return(paste0(v$kind, "_gradient(", deparse1(v$colours), ")"))
+    return(.format_gradient(v))
   }
   if (inherits(v, "vellum_hatch")) {
     args <- list(
@@ -77,6 +77,43 @@ NULL
     return("vl_pattern()")
   }
   paste(format(v), collapse = ", ")
+}
+
+# A gradient as the `linear_gradient()` / `radial_gradient()` call that builds
+# it: its colours, then every stored setting that differs from the
+# constructor's default. The object keeps the resolved values, so the
+# defaults that depend on other arguments (evenly spaced stops, a radial focus
+# at the centre) are worked out here the way vellum works them out.
+.format_gradient <- function(v) {
+  ctor <- paste0(v$kind, "_gradient")
+  radial <- identical(v$kind, "radial")
+  coord_names <- if (radial) {
+    c("cx", "cy", "r", "fx", "fy", "fr")
+  } else {
+    c("x1", "y1", "x2", "y2")
+  }
+  coords <- as.list(v$coords)
+  names(coords) <- coord_names[seq_along(coords)]
+  args <- c(
+    list(stops = v$stops),
+    coords,
+    list(units = v$units, extend = v$extend, interpolation = v$interpolation)
+  )
+  args <- args[!vapply(args, is.null, logical(1))]
+  defaults <- formals(get(ctor))
+  n <- length(v$colours)
+  defaults$stops <- if (n == 1L) 0 else seq(0, 1, length.out = n)
+  if (radial) {
+    defaults$fx <- coords$cx
+    defaults$fy <- coords$cy
+  }
+  inner <- sub("^\\((.*)\\)$", "\\1", .format_call("", args, defaults))
+  paste0(
+    ctor,
+    "(",
+    paste(c(deparse1(v$colours), if (nzchar(inner)) inner), collapse = ", "),
+    ")"
+  )
 }
 
 # `ctor(name = value, ...)` for the `args` whose value is not the default in
