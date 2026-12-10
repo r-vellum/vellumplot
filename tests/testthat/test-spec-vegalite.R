@@ -67,6 +67,31 @@ test_that("a counted bar chart round-trips through Vega-Lite", {
   expect_identical(h@layers[[1]]@stat, "bin")
 })
 
+test_that("a Vega-Lite bar's orient imports as its orientation", {
+  # two numeric axes: only `orient` says the bars run horizontal
+  d <- data.frame(a = c(1, 2, 3), b = c(4, 6, 5))
+  p <- vplot(d) |> mark_bar(x = b, y = a, orientation = "y")
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$mark$orient, "horizontal")
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@layers[[1]]@stat_params$orientation, "y")
+  expect_equal(d2_rects(back), d2_rects(p))
+  expect_identical(spec_to_vegalite(back)$mark, vl$mark)
+  # an explicit vertical orient keeps bars along a discrete y upright
+  g <- data.frame(g = c("u", "v"), v = c(3, 4))
+  back <- spec_from_vegalite(
+    list(
+      mark = list(type = "bar", orient = "vertical"),
+      encoding = list(
+        x = list(field = "v", type = "quantitative"),
+        y = list(field = "g", type = "nominal")
+      )
+    ),
+    data = g
+  )
+  expect_identical(back@layers[[1]]@stat_params$orientation, "x")
+})
+
 test_that("a weighted bar chart exports and imports a sum", {
   d <- data.frame(g = c("a", "b", "a"), w = c(1, 2, 3))
   p <- vplot(d) |> mark_bar(x = g, weight = w)
