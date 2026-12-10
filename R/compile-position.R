@@ -116,6 +116,11 @@ NULL
     return(L)
   }
   y <- L$values$y
+  # A discrete height has no sum before its scale gives the levels positions;
+  # each bar is drawn from 0 to its level instead (`.emit_bar()`).
+  if (is.character(y) || is.factor(y) || is.logical(y)) {
+    return(L)
+  }
   tr <- if (is.numeric(y) && !inherits(y, c("Date", "POSIXt"))) tr
   unmapped <- NULL
   if (!is.null(tr)) {

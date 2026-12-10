@@ -645,7 +645,14 @@ NULL
       fit = fit
     )
   } else {
-    .train_position_discrete(aesthetic, values, scalespec, name, lim)
+    .train_position_discrete(
+      aesthetic,
+      values,
+      scalespec,
+      name,
+      lim,
+      include_zero
+    )
   }
 }
 
@@ -1281,7 +1288,8 @@ NULL
   values,
   scalespec,
   name,
-  lim = NULL
+  lim = NULL,
+  include_zero = FALSE
 ) {
   user_limits <- !is.null(scalespec) && !is.null(scalespec@domain)
   levs <- if (user_limits) {
@@ -1306,6 +1314,11 @@ NULL
   }
   k <- length(levs)
   domain <- c(0.5, k + 0.5)
+  # Bars measured in levels start at position 0, below the first level; as
+  # in ggplot2 the axis reaches down to it.
+  if (include_zero) {
+    domain[1] <- 0
+  }
   breaks <- seq_len(k)
   labels <- .discrete_axis_labels(levs, scalespec, aesthetic)
   # scale_*_discrete(breaks =): only these levels get a tick (in level order).
