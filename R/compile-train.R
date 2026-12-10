@@ -1212,6 +1212,11 @@ NULL
         aesthetic,
         tr
       )
+      # a dup_axis() takes the primary's guide, minor ticks included (as
+      # ggplot2's `derive()`)
+      if (!is.null(sec_list)) {
+        sec_list$dup <- isTRUE(sec_spec@dup)
+      }
     }
   }
 

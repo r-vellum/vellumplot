@@ -42,6 +42,9 @@ its own data.
 \details{
 \code{sec_axis()} maps the primary axis through \code{transform}; \code{dup_axis()} is the
 identity special case (a plain duplicate) with tidy defaults.
+
+As in ggplot2, \code{dup_axis()} also repeats the primary's minor ticks
+(\code{guide_axis(minor.ticks = TRUE)}); \code{sec_axis()} draws major ticks only.
 }
 \section{Limitations (current version)}{
 
