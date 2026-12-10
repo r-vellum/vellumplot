@@ -415,7 +415,7 @@ test_that("a named manual palette draws unmatched and NA levels in na.value", {
     scale_color_manual(values = c(a = "red", b = "blue"), na.value = "black")
   sc <- train_scales(p)$color
   expect_identical(sc$map(d$g), c("red", "blue", "black", "black"))
-  expect_identical(sc$colors[sc$levels == "c"], "black")
+  expect_false("c" %in% sc$levels)
   # a level named with an NA colour is drawn in na.value too
   p <- vplot(d) |>
     mark_point(x = x, y = y, fill = g) |>
@@ -427,6 +427,56 @@ test_that("a named manual palette draws unmatched and NA levels in na.value", {
     train_scales(p)$fill$map(d$g),
     c("red", "orange", "green", "orange")
   )
+})
+
+test_that("a named manual palette keeps only the levels it names in the legend", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
+  manual <- list(
+    color = function(p) {
+      scale_color_manual(p, values = c(b = "blue", a = "red"))
+    },
+    fill = function(p) scale_fill_manual(p, values = c(b = "blue", a = "red")),
+    shape = function(p) scale_shape_manual(p, values = c(b = 2, a = 1)),
+    linetype = function(p) {
+      scale_linetype_manual(p, values = c(b = "dashed", a = "dotted"))
+    },
+    size = function(p) scale_size_manual(p, values = c(b = 4, a = 2)),
+    alpha = function(p) scale_alpha_manual(p, values = c(b = 0.4, a = 0.2))
+  )
+  for (aes in names(manual)) {
+    p <- vplot(d) |>
+      mark_point(x = x, y = y, !!rlang::sym(aes) := g) |>
+      manual[[aes]]()
+    sc <- suppressWarnings(train_scales(p))[[aes]]
+    # in the data's order, as ggplot2's limits are; c has no legend key
+    expect_identical(sc$levels, c("a", "b"), info = aes)
+  }
+  # an NA key stays when the data has NA, as in ggplot2; c is drawn in
+  # na.value
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(a = "red", b = "blue"), na.value = "black")
+  sc <- train_scales(p)$color
+  expect_true(sc$na)
+  expect_identical(sc$map(d$g), c("red", "blue", "black", "black"))
+  expect_identical(sc$colors, c("red", "blue"))
+  # explicit limits and breaks still win
+  lim <- p |>
+    scale_color_manual(values = c(a = "red", b = "blue"), limits = c("c", "a"))
+  expect_identical(train_scales(lim)$color$levels, c("c", "a"))
+  brk <- p |>
+    scale_color_manual(values = c(a = "red", b = "blue"), breaks = "b")
+  expect_identical(train_scales(brk)$color$levels, "b")
+  # an unnamed palette keeps every level
+  plain <- p |> scale_color_manual(values = c("red", "blue", "green"))
+  expect_identical(train_scales(plain)$color$levels, c("a", "b", "c"))
+  # names the data never uses: no legend keys, with ggplot2's warning
+  none <- p |> scale_color_manual(values = c(u = "red", v = "blue"))
+  expect_warning(
+    sc <- train_scales(none)$color,
+    class = "vellumplot_manual_no_shared_levels"
+  )
+  expect_identical(sc$levels, character(0))
 })
 
 test_that("drop = FALSE keeps every level; limits win", {

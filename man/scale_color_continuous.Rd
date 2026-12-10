@@ -267,7 +267,8 @@ entry, so the colours go to the levels that remain. \code{FALSE} keeps every
 level. \code{limits} overrides it.}
 
 \item{values}{For \verb{scale_*_manual()}, a vector of colours; if named, matched to
-data levels by name (a level with no colour draws in \code{na.value}).}
+data levels by name, and the names are the default \code{limits}: a level
+with no colour draws in \code{na.value} and gets no legend key, as in ggplot2.}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}
