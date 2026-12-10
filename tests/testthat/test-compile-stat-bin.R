@@ -285,13 +285,11 @@ test_that("zeros on a log histogram are left out with one warning", {
   expect_true(all(is.finite(r$values$xmin)))
   expect_equal(sum(r$values$y), 20)
   # all zeros: an empty panel, no base R "NaNs produced"
-  expect_no_error(
-    w <- collect_warnings(vellum::as_vellum_scene(
-      vplot(data.frame(x = c(0, 0, 0))) |>
-        mark_histogram(x = x) |>
-        scale_x_log10()
-    ))
-  )
+  w <- collect_warnings(vellum::as_vellum_scene(
+    vplot(data.frame(x = c(0, 0, 0))) |>
+      mark_histogram(x = x) |>
+      scale_x_log10()
+  ))
   expect_match(w, "Removed 3 rows containing non-finite values", all = FALSE)
   expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
 })

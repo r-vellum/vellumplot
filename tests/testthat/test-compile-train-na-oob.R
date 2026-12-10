@@ -168,7 +168,14 @@ test_that("a missing continuous position is removed with one warning per layer",
     f = rep(c("a", "b"), 3)
   )
   p <- vplot(df) |> mark_point(x = x, y = y) |> facet_wrap(~f)
-  w <- collect_warnings(rows <- prov_rows(p))
+  w <- character()
+  rows <- withCallingHandlers(
+    prov_rows(p),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
   expect_length(w, 1L) # summed over both panels
   expect_match(w, "Removed 3 rows containing missing values", fixed = TRUE)
   # provenance does not count the removed rows as drawn
