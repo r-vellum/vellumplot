@@ -2112,8 +2112,16 @@ NULL
       (!identical(aes, "size") || !is.null(na_out)),
     legend_breaks = levels,
     legend_labels = labels,
-    !!!rlang::set_names(list(map(levels)), legend_field)
+    !!!rlang::set_names(list(.key_values(map(levels))), legend_field)
   )
+}
+
+# A discrete size or alpha legend's key values: a level with no value (a
+# partly named or limited manual scale) draws no mark in the plot, so its key
+# draws none either, at 0, rather than an NA the legend cannot measure.
+.key_values <- function(x) {
+  x[is.na(x)] <- 0
+  x
 }
 
 # The continuous non-position scales whose default `oob` censors
@@ -2455,6 +2463,9 @@ NULL
     if (!is.null(na_lty)) {
       out[is.na(out)] <- na_lty
     }
+    # a missing value, a level the palette gives no line type, or an NA one
+    # draws no line, as ggplot2 drops it; the renderer has no NA line type
+    out[is.na(out)] <- "blank"
     out
   }
   keys <- .discrete_legend_keys(scalespec, levels, aes)

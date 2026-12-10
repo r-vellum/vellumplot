@@ -3306,7 +3306,8 @@ scale_edge_alpha <- function(
     if (is.null(v)) {
       next
     }
-    bad <- setdiff(as.character(v), valid)
+    # NA is a level (or missing value) drawn with no mark, as in ggplot2
+    bad <- setdiff(as.character(v[!is.na(v)]), valid)
     # For `shape`, a value that is not a built-in marker is an SVG icon -- a
     # `.svg` file, or a path `d` (which begins with a moveto). Both are
     # legitimate, so don't reject them; a genuine typo still errors.

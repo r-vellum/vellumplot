@@ -484,7 +484,7 @@ test_that("a named manual palette keeps only the levels it names in the legend",
   # names the data never uses: no legend keys, and ggplot2's warning unless
   # the data has missing values (whose NA key ggplot2's limits keep)
   none <- p |> scale_color_manual(values = c(u = "red", v = "blue"))
-  expect_no_warning(sc <- train_scales(none)$color)
+  sc <- expect_no_warning(train_scales(none))$color
   expect_identical(sc$levels, character(0))
   complete <- vplot(d[1:3, ]) |>
     mark_point(x = x, y = y, color = g) |>
@@ -493,6 +493,49 @@ test_that("a named manual palette keeps only the levels it names in the legend",
     train_scales(complete),
     class = "vellumplot_manual_no_shared_levels"
   )
+})
+
+test_that("a level with no line type, size or opacity draws no mark", {
+  d <- data.frame(
+    x = c(1:3, 1:3),
+    y = c(1:3, 2:4),
+    g = rep(c("a", "b", "c"), 2)
+  )
+  draws <- function(p) {
+    expect_no_error(suppressWarnings(
+      vellum::scene_svg(vellum::as_vellum_scene(p))
+    ))
+  }
+  # a partly named palette leaves a and c without a line type
+  lt <- vplot(d) |>
+    mark_line(x = x, y = y, linetype = g) |>
+    scale_linetype_manual(values = c(b = "dashed", "solid", "dotted"))
+  draws(lt)
+  expect_identical(
+    train_scales(lt)$linetype$map(c("a", "b", NA)),
+    c("blank", "dashed", "blank")
+  )
+  # missing values in the data, with the default scale or na.value = NA
+  na <- transform(d, g = c("a", "b", NA, "a", "b", NA))
+  draws(vplot(na) |> mark_line(x = x, y = y, linetype = g))
+  draws(
+    vplot(na) |>
+      mark_line(x = x, y = y, linetype = g) |>
+      scale_linetype_manual(values = c("solid", "dashed"), na.value = NA)
+  )
+  # limits naming levels the palette gives no size: no point, and an empty
+  # legend key
+  sized <- vplot(d) |>
+    mark_point(x = x, y = y, size = g) |>
+    scale_size_manual(values = c(b = 5, 1, 2), limits = c("a", "b", "c"))
+  draws(sized)
+  sc <- train_scales(sized)$size
+  expect_identical(sc$levels, c("a", "b", "c"))
+  expect_true(is.na(sc$map("a")))
+  faded <- vplot(d) |>
+    mark_point(x = x, y = y, alpha = g) |>
+    scale_alpha_manual(values = c(b = 0.5, 1), limits = c("a", "b", "c"))
+  draws(faded)
 })
 
 test_that("drop = FALSE keeps every level; limits win", {
