@@ -357,8 +357,10 @@ NULL
 # layers up to their stat, `.panel_stats()` runs their stats over the ranges
 # of `.stat_bin_ranges()`: shared by every panel, or per panel (a grid: per
 # column / row) on a free axis (`free`, by axis), or the given `bin_range`
-# (`list(x =, y =)`) in every panel. Without a bin layer each panel is
-# resolved in one go, so only one panel's inputs are held at a time. With
+# (`list(x =, y =)`) in every panel. A `mark_smooth(method = "auto")` layer
+# needs every panel's inputs too, to choose its method once
+# (`.settle_smooth_auto()`). Without either each panel is resolved in one go,
+# so only one panel's inputs are held at a time. With
 # `safe = TRUE` a panel that cannot be resolved gives NULL.
 .resolve_panels <- function(
   spec,
@@ -373,13 +375,17 @@ NULL
     }
     tryCatch(expr, error = function(e) NULL)
   }
-  if (!.has_scale_range_stat(spec)) {
+  range_stat <- .has_scale_range_stat(spec)
+  if (!range_stat && !any(.auto_smooth_layers(spec))) {
     return(lapply(fa$panels, function(p) {
       try_or_null(.panel_stats(spec, .panel_inputs(spec, p)))
     }))
   }
   inputs <- lapply(fa$panels, function(p) try_or_null(.panel_inputs(spec, p)))
-  ranges <- if (!is.null(bin_range)) {
+  inputs <- try_or_null(.settle_smooth_auto(spec, inputs)) %||% inputs
+  ranges <- if (!range_stat) {
+    vector("list", length(inputs))
+  } else if (!is.null(bin_range)) {
     rep(list(bin_range), length(inputs))
   } else {
     try_or_null(.stat_bin_ranges(spec, inputs, fa, free))

@@ -164,8 +164,9 @@ vplot(mtcars) |>
 The `method` chooses the fit: `"lm"` (linear), `"loess"` (local regression, with
 `span` controlling the neighbourhood), `"glm"` (a `family` via `method.args`,
 e.g. logistic), `"gam"` (a penalised smooth, needs \pkg{mgcv}), and `"rq"`
-(quantile regression, needs \pkg{quantreg}). The default `"auto"` picks `loess`
-for small groups and `gam` for large ones.
+(quantile regression, needs \pkg{quantreg}). The default `"auto"` picks once per layer, as
+ggplot2 does: `loess` when the largest group has fewer than 1,000 rows, `gam`
+otherwise, and a message says which.
 
 ```{r}
 vplot(mtcars) |>

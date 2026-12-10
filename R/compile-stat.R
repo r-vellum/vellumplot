@@ -3198,13 +3198,78 @@ NULL
   if (any(skip)) .stat_dropped(out, which(skip)) else out
 }
 
-# Supported smoothing methods. "auto" resolves per group by point count
-# (loess for small n, gam for large) -- ggplot2's rule.
+# Supported smoothing methods. "auto" resolves once per layer by the row count
+# of its largest group (loess below 1000 rows, gam from there) -- ggplot2's
+# rule (`.smooth_resolve_auto()`).
 .SMOOTH_METHODS <- c("auto", "lm", "loess", "glm", "gam", "rq")
 
-# Resolve "auto" to a concrete method given a group's finite-point count.
+# Resolve "auto" to a concrete method given the row count of a layer's largest
+# group.
 .smooth_auto <- function(n) {
   if (n < 1000) "loess" else "gam"
+}
+
+# The method `mark_smooth(method = "auto")` resolves to for a layer whose
+# largest group, over all its panels, has `n_max` rows. ggplot2 chooses once per
+# layer, so every group of a layer is fitted the same way, and says which
+# method (and default formula) it chose; so does this.
+.smooth_resolve_auto <- function(n_max, formula = NULL) {
+  m <- .smooth_auto(n_max)
+  fo <- if (is.null(formula)) {
+    if (identical(m, "gam")) "y ~ s(x, bs = \"cs\")" else "y ~ x"
+  }
+  what <- c(
+    paste0("method = '", m, "'"),
+    if (!is.null(fo)) paste0("formula = '", fo, "'")
+  )
+  cli::cli_inform(
+    "{.fn mark_smooth} using {what}",
+    class = "vellumplot_smooth_method"
+  )
+  m
+}
+
+# The row count of the largest group of the resolved layer `L` (all its rows
+# when it is ungrouped), as ggplot2 counts a group for `method = "auto"`.
+.largest_group <- function(L) {
+  grp <- .group_key(L)
+  if (is.null(grp)) {
+    return(as.integer(L$n %||% max(0L, lengths(L$values))))
+  }
+  max(0L, tabulate(match(as.character(grp), unique(as.character(grp)))))
+}
+
+# `inputs` (`.panel_inputs()`, one list of layers per panel; NULL for a panel
+# that could not be resolved) with every `mark_smooth(method = "auto")` layer's
+# method resolved once over all the panels (`.smooth_resolve_auto()`), as
+# ggplot2 resolves it from the whole layer before splitting it into panels.
+.settle_smooth_auto <- function(spec, inputs) {
+  for (i in which(.auto_smooth_layers(spec))) {
+    Ls <- lapply(Filter(Negate(is.null), inputs), function(inp) inp[[i]]$L)
+    n_max <- max(0L, vapply(Ls, .largest_group, integer(1)))
+    if (n_max == 0L) {
+      next
+    }
+    m <- .smooth_resolve_auto(n_max, spec@layers[[i]]@stat_params$formula)
+    for (p in seq_along(inputs)) {
+      if (!is.null(inputs[[p]])) {
+        inputs[[p]][[i]]$L$stat_params$method <- m
+      }
+    }
+  }
+  inputs
+}
+
+# Per layer of `spec`, is it a `mark_smooth()` whose method is "auto"?
+.auto_smooth_layers <- function(spec) {
+  vapply(
+    spec@layers,
+    function(l) {
+      identical(l@stat, "smooth") &&
+        identical(l@stat_params$method %||% "auto", "auto")
+    },
+    logical(1)
+  )
 }
 
 # Fit one group with `method` and predict on the dense grid `xg`, returning a
@@ -3352,6 +3417,11 @@ NULL
   method.args <- L$stat_params$method.args %||% list()
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
+  # A layer built into panels arrives with "auto" already resolved over all of
+  # them (`.settle_smooth_auto()`); one resolved on its own resolves it here.
+  if (identical(method, "auto")) {
+    method <- .smooth_resolve_auto(.largest_group(L), formula)
+  }
   w <- .stat_weights(L)
   n_skipped <- 0L
   grp <- .group_key(L)
@@ -3371,7 +3441,6 @@ NULL
         }
         return(NULL)
       }
-      m <- if (identical(method, "auto")) .smooth_auto(length(xi)) else method
       xg <- seq(min(xi), max(xi), length.out = 80)
       wi <- if (!is.null(w)) w[idx][ok]
       # Weights a fit cannot use skip the group with a warning, as ggplot2's
@@ -3384,7 +3453,7 @@ NULL
       }
       fit <- function() {
         .smooth_fit(
-          m,
+          method,
           xi,
           yi,
           xg,

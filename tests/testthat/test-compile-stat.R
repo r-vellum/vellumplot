@@ -167,6 +167,75 @@ test_that("auto smoothing resolves to loess for a small group", {
   expect_equal(auto$values$y, loess$values$y)
 })
 
+test_that("auto smoothing fits every group with the method of the largest group", {
+  skip_if_not_installed("mgcv")
+  set.seed(1)
+  d <- data.frame(
+    x = c(seq(0, 1, length.out = 1000), seq(0, 1, length.out = 40)),
+    g = rep(c("big", "small"), c(1000, 40))
+  )
+  d$y <- sin(d$x * 6) + rnorm(nrow(d), sd = 0.3)
+  fit <- function(method) {
+    r <- suppressMessages(vellumplot:::.resolve_layers(
+      vplot(d) |> mark_smooth(x = x, y = y, color = g, method = method)
+    ))[[1]]
+    r$values$y[r$values$color == "small"]
+  }
+  # 1000 rows in the largest group: gam for the small group too
+  expect_equal(fit("auto"), fit("gam"))
+  expect_false(isTRUE(all.equal(fit("auto"), fit("loess"))))
+})
+
+test_that("auto smoothing chooses one method over all facet panels", {
+  skip_if_not_installed("mgcv")
+  d <- data.frame(
+    x = c(seq(0, 1, length.out = 1000), seq(0, 1, length.out = 40)),
+    f = rep(c("big", "small"), c(1000, 40))
+  )
+  d$y <- cos(d$x * 5)
+  small_fit <- function(method) {
+    p <- vplot(d) |>
+      mark_smooth(x = x, y = y, method = method, se = FALSE) |>
+      facet_wrap(~f)
+    b <- vellumplot:::.build_panels(p)
+    b$panels[[2]]$resolved[[1]]$values$y
+  }
+  expect_message(auto <- small_fit("auto"), "method = 'gam'")
+  expect_equal(auto, small_fit("gam"))
+})
+
+test_that("auto smoothing says once which method and formula it chose", {
+  p <- vplot(iris) |>
+    mark_smooth(x = Sepal.Length, y = Sepal.Width, color = Species)
+  msgs <- character()
+  withCallingHandlers(
+    vellum::as_vellum_scene(p),
+    message = function(m) {
+      msgs <<- c(msgs, conditionMessage(m))
+      invokeRestart("muffleMessage")
+    }
+  )
+  expect_length(msgs, 1L)
+  expect_match(
+    msgs,
+    "`mark_smooth()` using method = 'loess' and formula = 'y ~ x'",
+    fixed = TRUE
+  )
+  # a formula given is not repeated back
+  expect_message(
+    vellum::as_vellum_scene(
+      vplot(mtcars) |> mark_smooth(x = wt, y = mpg, formula = y ~ x)
+    ),
+    "method = 'loess'$"
+  )
+  # nor is a method given
+  expect_no_message(
+    vellum::as_vellum_scene(
+      vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "lm")
+    )
+  )
+})
+
 test_that("glm smoothing back-transforms a logistic fit into (0, 1)", {
   skip_if_not_installed("MASS")
   withr::with_seed(1, {

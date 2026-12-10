@@ -114,7 +114,10 @@ accept it; text, raster, hex and datashade marks do not.}
 \item{data}{Optional layer data frame; overrides the plot data for this layer.}
 
 \item{method}{Smoothing method: one of \code{"auto"}, \code{"lm"}, \code{"loess"}, \code{"glm"},
-\code{"gam"}, \code{"rq"}.}
+\code{"gam"}, \code{"rq"}. \code{"auto"} chooses once per layer, as ggplot2 does:
+\code{"loess"} when the layer's largest group (over all facet panels) has fewer
+than 1,000 rows, \code{"gam"} otherwise, so every group is fitted the same way.
+A message says which method was chosen.}
 
 \item{formula}{Model formula in terms of \code{x} and \code{y} (e.g. \code{y ~ poly(x, 2)},
 \code{y ~ s(x)} for \code{gam}). Defaults to \code{y ~ x} (\code{y ~ s(x, bs = "cs")} for
