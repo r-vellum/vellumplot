@@ -1093,15 +1093,22 @@ NULL
   vmax <- L$values[[paste0(va, "max")]]
   ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
   ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
+  # A discrete length (bars measured in levels) runs from position 0, below
+  # the first level, to its level's position, as on the Cartesian path.
+  vdisc <- is.null(vmin) && isTRUE(scales[[va]]$discrete)
   ymin <- rep_len(as.numeric(ymin_d), n)
-  ymax <- rep_len(as.numeric(ymax_d), n)
+  ymax <- if (vdisc) {
+    rep_len(scales[[va]]$map(ymax_d), n)
+  } else {
+    rep_len(as.numeric(ymax_d), n)
+  }
 
   if (identical(ctx$theta_aes, ca)) {
     a0 <- ctx$theta_map(xp - w / 2)
     a1 <- ctx$theta_map(xp + w / 2)
     r0 <- ctx$r_map(ymin)
     r1 <- ctx$r_map(ymax)
-  } else if (hz || dodged) {
+  } else if (hz || dodged || vdisc) {
     # Each bar sweeps its own share of the theta scale; only stacked slices
     # (a pie) close the circle per category.
     a0 <- ctx$theta_map(ymin)
