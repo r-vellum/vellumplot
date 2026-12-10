@@ -2640,7 +2640,10 @@ NULL
   gc <- as.character(grp)
   # One pass in level order, instead of a which() scan per level (O(n * groups)).
   groups <- split(seq_len(n), factor(gc, levels = glevs))
-  list(groups = groups, levels = glevs)
+  # A level with no rows (an unused factor level, or one a facet panel does
+  # not hold) is no group at all, as in ggplot2: it is neither computed nor
+  # warned about.
+  list(groups = groups[lengths(groups) > 0L], levels = glevs)
 }
 
 # The shared per-group scaffold for the grouped stats (density/ecdf/qq/qq_line/

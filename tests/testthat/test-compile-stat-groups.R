@@ -677,3 +677,23 @@ test_that("a count bubble names every coincident row it merges", {
   expect_true(list(c(1L, 2L, 4L)) %in% rows)
   expect_true(list(3L) %in% rows)
 })
+
+test_that("an unused factor level forms no group and warns nothing", {
+  d <- data.frame(
+    x = c(1, 2, 3, 5, 2, 4, 6, 7),
+    y = c(2, 1, 4, 3, 5, 2, 6, 4),
+    g = factor(rep(c("a", "b"), 4), levels = c("a", "b", "c"))
+  )
+  plots <- list(
+    vplot(d) |> mark_density(x = x, fill = g),
+    vplot(d) |> mark_smooth(x = x, y = y, color = g, method = "lm"),
+    vplot(d) |> mark_ecdf(x = x, color = g),
+    vplot(d) |> mark_qq(sample = x, color = g)
+  )
+  for (p in plots) {
+    expect_no_warning(plot_svg(p))
+  }
+  # the two used levels are still drawn
+  v <- layer_values(plots[[1]])
+  expect_setequal(as.character(unique(v$fill)), c("a", "b"))
+})
