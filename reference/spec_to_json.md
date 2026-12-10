@@ -47,6 +47,12 @@ spec_from_json(json, data = NULL, env = globalenv())
 returns a
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
+## Details
+
+Numbers are written in the fewest digits that read back to the same
+double, so inline data, limits and breaks survive a round trip bit for
+bit.
+
 ## See also
 
 [`as_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md),
