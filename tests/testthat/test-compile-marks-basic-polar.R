@@ -102,3 +102,22 @@ test_that("polar bars measured in levels run from 0 to their level", {
   b <- vellumplot:::.build_panels(pts)
   expect_equal(b$panels[[1]]$y_sc$domain, c(1, 3))
 })
+
+test_that("unstacked polar bars sweep their value on the theta scale", {
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 4))
+  for (pos in c("identity", "nudge")) {
+    w <- polar_sectors(
+      vplot(d) |>
+        mark_bar(x = g, y = v, position = pos) |>
+        coord_polar(theta = "y")
+    )
+    # the angle shows the value: the longest bar closes the circle, the
+    # others sweep their share of it, as ggplot2 maps them through y
+    expect_equal(w$theta1 - w$theta0, 2 * pi * c(1, 2, 4) / 4)
+  }
+  # stacked slices of a pie still close the circle
+  pie <- polar_sectors(
+    vplot(d) |> mark_bar(x = "", y = v, fill = g) |> coord_polar(theta = "y")
+  )
+  expect_equal(sum(pie$theta1 - pie$theta0), 2 * pi)
+})
