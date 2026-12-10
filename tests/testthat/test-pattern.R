@@ -191,6 +191,42 @@ test_that("pattern_hatch() works as a scale_pattern value (redundant encoding)",
   expect_gt(file.info(f)$size, 0)
 })
 
+test_that("pattern_hatch() and pattern_stripe() slant the same way at one angle", {
+  # the on-page slope sign (y up) of a stripe tile's line and of the first
+  # hatch rule drawn in a square, read from the SVG path (with no grid lines,
+  # the hatch is the only path of several move-line segments)
+  stripe_slope <- function(angle) {
+    g <- pattern_stripe(angle = angle)$grob[[1]]
+    x <- unclass(g@x)$value
+    y <- unclass(g@y)$value
+    sign(diff(y) / diff(x))
+  }
+  hatch_slope <- function(angle) {
+    d <- data.frame(x0 = 0, x1 = 1, y0 = 0, y1 = 1)
+    p <- vplot(d) |>
+      mark_rect(
+        xmin = x0,
+        xmax = x1,
+        ymin = y0,
+        ymax = y1,
+        fill = pattern_hatch(angle = angle, spacing = 4)
+      ) |>
+      theme_void()
+    svg <- plot_svg(p)
+    num <- "(-?[0-9.]+)"
+    m <- regmatches(
+      svg,
+      regexec(paste0("M", num, " ", num, " L", num, " ", num, " M"), svg)
+    )[[1]]
+    xy <- as.numeric(m[-1])
+    sign(-(xy[4] - xy[2]) / (xy[3] - xy[1]))
+  }
+  for (a in c(45, 135)) {
+    expect_identical(hatch_slope(a), stripe_slope(a))
+  }
+  expect_identical(stripe_slope(45), 1)
+})
+
 test_that("pattern constructors reject non-positive dimensions", {
   expect_error(pattern_stripe(spacing = 0), "positive number")
   expect_error(pattern_crosshatch(linewidth = -1), "positive number")

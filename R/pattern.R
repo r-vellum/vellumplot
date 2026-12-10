@@ -25,8 +25,9 @@ NULL
 #' @param color Line/dot colour (any R colour). Default `"grey20"`.
 #' @param bg Background fill painted behind the motif, or `NA` (default) for a
 #'   transparent tile so whatever is under the shape shows through.
-#' @param angle Stripe orientation in degrees, restricted to `0`, `45`, `90`, or
-#'   `135` (the orientations that tile seamlessly). Other values error.
+#' @param angle Stripe orientation in degrees counter-clockwise from
+#'   horizontal (`45` rises from left to right), restricted to `0`, `45`, `90`,
+#'   or `135` (the orientations that tile seamlessly). Other values error.
 #' @param spacing Distance between repeats, in `units`. Default `4`.
 #' @param linewidth Stripe / grid line width (as elsewhere in the package).
 #'   Default `1`.
@@ -275,9 +276,10 @@ pattern_checker <- function(
 #' @param color Line colour (any R colour). Default `"grey20"`.
 #' @param bg Background fill painted behind the lines, or `NA` (default) for a
 #'   transparent field so what is under the shape shows through.
-#' @param angle Line orientation in degrees. Any angle is allowed (unlike the
-#'   tile patterns, vector hatch has no seamless-tiling restriction). Default
-#'   `45`.
+#' @param angle Line orientation in degrees counter-clockwise from horizontal,
+#'   as in [pattern_stripe()]: `45` rises from left to right. Any angle is
+#'   allowed (unlike the tile patterns, vector hatch has no seamless-tiling
+#'   restriction). Default `45`.
 #' @param spacing Distance between lines, in millimetres. Default `3`.
 #' @param linewidth Line width. Default `0.75`.
 #' @return A `vellum_hatch` object, usable as a `fill` value.

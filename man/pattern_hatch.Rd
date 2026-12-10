@@ -18,9 +18,10 @@ pattern_hatch(
 \item{bg}{Background fill painted behind the lines, or \code{NA} (default) for a
 transparent field so what is under the shape shows through.}
 
-\item{angle}{Line orientation in degrees. Any angle is allowed (unlike the
-tile patterns, vector hatch has no seamless-tiling restriction). Default
-\code{45}.}
+\item{angle}{Line orientation in degrees counter-clockwise from horizontal,
+as in \code{\link[=pattern_stripe]{pattern_stripe()}}: \code{45} rises from left to right. Any angle is
+allowed (unlike the tile patterns, vector hatch has no seamless-tiling
+restriction). Default \code{45}.}
 
 \item{spacing}{Distance between lines, in millimetres. Default \code{3}.}
 
