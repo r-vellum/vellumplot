@@ -1190,6 +1190,43 @@ test_that("mark_text() labels can use frame variables", {
   expect_false(any(vellumplot:::.is_frame_template(c("{{a}}", "plain", NA))))
 })
 
+test_that("animate() gives each stat warning once per animation", {
+  mt <- transform(mtcars, nm = rownames(mtcars))
+  hist <- vplot(mt) |> mark_histogram(x = mpg, data_id = nm, bins = 5)
+  dropped <- function(w) sum(grepl("drops `data_id`", w, fixed = TRUE))
+  # a static compile warns once, and so does every animation of it
+  expect_equal(dropped(collect_warnings(plot_svg(hist))), 1L)
+  expect_equal(
+    dropped(collect_warnings(animate(
+      hist |> transition_states(cyl),
+      nframes = 6
+    ))),
+    1L
+  )
+  expect_equal(
+    dropped(collect_warnings(animate(
+      hist |> transition_reveal(mpg),
+      nframes = 6
+    ))),
+    1L
+  )
+  # a warning one state raises and another does not still comes through, once
+  d <- data.frame(
+    x = c(1, 1, 2, 2, 3, 3),
+    y = 1:6,
+    g = c("a", "a", "b", "b", "a", "a"),
+    s = rep(1:3, each = 2)
+  )
+  w <- collect_warnings(animate(
+    vplot(d) |>
+      mark_smooth(x = x, y = y, color = g, method = "lm") |>
+      transition_states(s),
+    nframes = 6
+  ))
+  expect_equal(sum(grepl("Skipping a:", w, fixed = TRUE)), 1L)
+  expect_equal(sum(grepl("Skipping b:", w, fixed = TRUE)), 1L)
+})
+
 test_that("animate() gives the missing-rows warning once per layer", {
   removed <- function(expr) {
     w <- character(0)
