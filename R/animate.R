@@ -581,15 +581,17 @@ animate <- function(
   # a state's own scales) is still reported.
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
-  pooled <- pool$collect(unlist(
+  # every other warning of these passes and the keyframes, once each
+  once <- .once_each()
+  pooled <- once$collect(pool$collect(unlist(
     lapply(states, function(level) {
       bp <- .build_panels(state_spec(level))
       unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
     }),
     recursive = FALSE
-  ))
+  )))
   frozen <- .train_scales(base, pooled)
-  attr(frozen, "bin_range") <- .frozen_bin_range(base)
+  attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
 
   # Each keyframe is its own compile, sharing `actx` and the overrun
   # collector.
@@ -601,11 +603,11 @@ animate <- function(
       k = k,
       kvars = .keyframe_vars(fvars, k)
     )
-    removed$collect(.compile_plot(
+    once$collect(removed$collect(.compile_plot(
       state_spec(level),
       frozen_scales = frozen,
       ctx = .compile_ctx(actx, overrun)
-    ))
+    )))
   })
   # One "Removed n rows" warning per layer. Each state's rows are
   # drawn in one keyframe only, so a layer's counts add up over the states,
@@ -1269,10 +1271,12 @@ animate <- function(
   # the frozen scales. Each layer reports the larger.
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
-  bp <- pool$collect(.build_panels(base))
+  # every other warning of the base build and the frames, once each
+  once <- .once_each()
+  bp <- once$collect(pool$collect(.build_panels(base)))
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   frozen <- .train_scales(base, pooled)
-  attr(frozen, "bin_range") <- .frozen_bin_range(base)
+  attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   # A data label's frame variables are filled in per frame too.
   scenes <- lapply(seq_along(cuts), function(i) {
     .ctx_anim_keyframe(
@@ -1284,11 +1288,11 @@ animate <- function(
         frame_along = restore(cuts[[i]])
       )
     )
-    removed$collect(.compile_plot(
+    once$collect(removed$collect(.compile_plot(
       frame_spec(cuts[[i]], i),
       frozen_scales = frozen,
       ctx = .compile_ctx(actx, overrun)
-    ))
+    )))
   })
   # One "Removed n rows" warning per layer. The frames accumulate
   # rows, so a row dropped from one is dropped from every later one: a layer's
@@ -1458,6 +1462,38 @@ animate <- function(
     }
   }
   row
+}
+
+# The warnings and messages an animation's compiles raise, each given once per
+# animation. Every state (or reveal frame) is compiled on its own, after a
+# pass over every state that freezes the scales, so a stat's warning about a
+# layer (a `data_id` it drops, a group it skips) would otherwise repeat once
+# per pass and keyframe. `collect(expr)` evaluates `expr` and lets through
+# only the first condition of each class and message; a later state's
+# different message still comes through. The "Removed n rows" warnings are
+# counted by `.removed_rows_tally()` instead, which sums them over the states.
+.once_each <- function() {
+  seen <- character()
+  first <- function(cnd) {
+    key <- paste(class(cnd)[[1L]], conditionMessage(cnd), sep = "\r")
+    if (key %in% seen) {
+      return(FALSE)
+    }
+    seen <<- c(seen, key)
+    TRUE
+  }
+  collect <- function(expr) {
+    withCallingHandlers(
+      expr,
+      warning = function(cnd) {
+        if (!first(cnd)) tryInvokeRestart("muffleWarning")
+      },
+      message = function(cnd) {
+        if (!first(cnd)) tryInvokeRestart("muffleMessage")
+      }
+    )
+  }
+  list(collect = collect)
 }
 
 # The compile's "Removed n rows" warnings (`vellumplot_missing_rows`) while an
