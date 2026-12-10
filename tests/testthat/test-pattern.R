@@ -45,9 +45,7 @@ test_that("pattern fills render across the filled marks", {
       mark_hull(x = x, y = y, fill = pattern_checker())
   )
   for (p in plots) {
-    f <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, f))
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -83,8 +81,7 @@ test_that("a gradient fill renders to PNG", {
         y2 = 0
       )
     )
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 # --- mapped pattern aesthetic + scale_pattern() -----------------------------
@@ -141,7 +138,7 @@ test_that("a mapped pattern renders (bar + boxplot) with a legend", {
   p2 <- vplot(df) |>
     mark_boxplot(x = grp, y = y, pattern = grp) |>
     scale_pattern(values = c("stripe", "dot", "crosshatch"), name = "grp")
-  expect_no_error(render_plot(p2, local_tempfile(fileext = ".png")))
+  expect_renders(p2)
 })
 
 # The accessibility arc: CVD-simulated render, plot_lint(), pattern_hatch(),
@@ -153,9 +150,7 @@ test_that("pattern_hatch() is a vellum_hatch usable as a fill", {
   h <- pattern_hatch(angle = 30, spacing = 4)
   expect_s3_class(h, "vellum_hatch")
   d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
-  f <- withr::local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vplot(d) |> mark_bar(x = g, y = n, fill = h), f))
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vplot(d) |> mark_bar(x = g, y = n, fill = h))
 })
 
 test_that("pattern_hatch() is a constant fill, inline or held in a variable", {
@@ -186,9 +181,7 @@ test_that("pattern_hatch() works as a scale_pattern value (redundant encoding)",
     scale_pattern(
       values = list(pattern_hatch(angle = 0), pattern_hatch(angle = 90))
     )
-  f <- withr::local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(p)
 })
 
 test_that("pattern_hatch() and pattern_stripe() slant the same way at one angle", {

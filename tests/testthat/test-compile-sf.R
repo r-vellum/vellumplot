@@ -141,9 +141,7 @@ test_that("a choropleth compiles and renders without error", {
   p <- vplot(nc) |> mark_sf(fill = BIR74) |> coord_sf(crs = 32119)
   scene <- vellum::as_vellum_scene(p)
   expect_true(inherits(scene, "vellum::vellum_scene"))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_true(file.exists(f))
+  expect_renders(p)
 })
 
 test_that(".aes_fill_colour prefers the fill channel; .aes_colour prefers color", {
@@ -360,9 +358,7 @@ test_that("mark_scalebar / mark_compass compile and render on a map", {
   prov <- plot_provenance(p)
   expect_gt(length(Filter(function(e) e$mark == "scalebar", prov)), 0L)
   expect_gt(length(Filter(function(e) e$mark == "compass", prov)), 0L)
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_true(file.exists(f))
+  expect_renders(p)
 })
 
 test_that("scale bar labels read 0-to-distance left-to-right in every corner", {
@@ -432,10 +428,8 @@ test_that("coord_sf(graticule=) renders projected and geographic maps", {
   geo <- vplot(nc) |>
     mark_sf(fill = BIR74) |>
     coord_sf(crs = "OGC:CRS84", graticule = list(lon = c(-82, -80, -78)))
-  f1 <- local_tempfile(fileext = ".png")
-  f2 <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(proj, f1))
-  expect_no_error(render_plot(geo, f2))
+  expect_renders(proj)
+  expect_renders(geo)
 })
 
 # --- mark_sf_label() --------------------------------------------------------

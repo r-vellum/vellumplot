@@ -268,6 +268,5 @@ test_that("mark_errorbar honours a mapped cap width without misplacing caps", {
     w = c(0.2, 0.8)
   )
   p <- vplot(d) |> mark_errorbar(x = x, ymin = lo, ymax = hi, width = w)
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })

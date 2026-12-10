@@ -120,30 +120,22 @@ test_that("repel works under coord_polar (previously an error)", {
     mark_point(x = x, y = y) |>
     mark_text(x = x, y = y, label = lab, repel = TRUE) |>
     coord_polar()
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(sp, f))
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(sp)
 })
 
 test_that("repelled text and label marks render", {
   set.seed(1)
   d <- data.frame(x = rnorm(12), y = rnorm(12), lab = paste0("i", 1:12))
-  f1 <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(d) |>
       mark_point(x = x, y = y) |>
-      mark_text(x = x, y = y, label = lab, repel = TRUE),
-    f1
+      mark_text(x = x, y = y, label = lab, repel = TRUE)
   )
-  expect_gt(file.info(f1)$size, 0)
-  f2 <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(d) |>
       mark_point(x = x, y = y) |>
-      mark_label(x = x, y = y, label = lab, repel = TRUE),
-    f2
+      mark_label(x = x, y = y, label = lab, repel = TRUE)
   )
-  expect_gt(file.info(f2)$size, 0)
 })
 
 test_that("repel survives NA positions and labels", {

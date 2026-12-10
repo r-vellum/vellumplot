@@ -104,12 +104,8 @@ test_that("labels widen the x domain so outer-column labels stay on-panel", {
 })
 
 test_that("vsankey renders, with and without labels", {
-  f1 <- local_tempfile(fileext = ".png")
-  render_plot(vsankey(flows, from, to, value), f1)
-  expect_gt(file.info(f1)$size, 0)
-  f2 <- local_tempfile(fileext = ".png")
-  render_plot(vsankey(flows, from, to, value, label = FALSE), f2)
-  expect_gt(file.info(f2)$size, 0)
+  expect_renders(vsankey(flows, from, to, value))
+  expect_renders(vsankey(flows, from, to, value, label = FALSE))
 })
 
 # --- crossing minimization -------------------------------------------------
@@ -272,6 +268,5 @@ test_that("an ordinary sankey still renders", {
     to = c("B", "C", "D", "D"),
     value = c(4, 6, 4, 4)
   )
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vsankey(flows, from, to, value), f))
+  expect_renders(vsankey(flows, from, to, value))
 })

@@ -247,9 +247,7 @@ test_that("a weighted directed graph compiles and renders", {
     mark_node_text(label = name) |>
     scale_edge_width(range = c(0.5, 3))
   expect_no_error(vellum::as_vellum_scene(p))
-  png <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, png))
-  expect_true(file.exists(png))
+  expect_renders(p)
 })
 
 # --- N1a: independent edge colour / alpha / line-type scales -----------------
@@ -429,9 +427,7 @@ test_that("mark_node_hull draws a hull behind the graph (z = 0)", {
   expect_identical(L@mark, "hull")
   expect_identical(L@z, 0L) # behind edges (z = 1)
   expect_true("fill" %in% names(L@encoding))
-  png <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, png))
-  expect_true(file.exists(png))
+  expect_renders(p)
 })
 
 test_that("mark_node_pie builds a node_pie layer and validates cols", {
@@ -468,9 +464,7 @@ test_that("pie and donut node glyphs render", {
       mark_edges(alpha = 0.3) |>
       mark_node_pie(cols = c("a", "b", "c"), size = 5, inner = inner)
     expect_no_error(vellum::as_vellum_scene(p))
-    png <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, png))
-    expect_true(file.exists(png))
+    expect_renders(p)
   }
 })
 
@@ -522,9 +516,7 @@ test_that("elbow and gradient edges compile and render", {
   p_grad <- vgraph(g) |> mark_edges(gradient = TRUE) |> mark_nodes(size = 4)
   for (p in list(p_elbow, p_grad)) {
     expect_no_error(vellum::as_vellum_scene(p))
-    png <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, png))
-    expect_true(file.exists(png))
+    expect_renders(p)
   }
 })
 
@@ -585,9 +577,7 @@ test_that("a reduced graph compiles and renders", {
     mark_edges(alpha = 0.3) |>
     mark_nodes(size = degree)
   expect_lt(nrow(p@data), 34L) # the 2-core is a strict subgraph
-  png <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, png))
-  expect_true(file.exists(png))
+  expect_renders(p)
 })
 
 # --- label quality (repel, halo, radial offset, top-n) -----------------------
@@ -669,9 +659,7 @@ test_that("label-quality features render end to end", {
       effects = list(shadow())
     )
   expect_no_error(vellum::as_vellum_scene(p))
-  png <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, png))
-  expect_true(file.exists(png))
+  expect_renders(p)
 })
 
 test_that("independent node/edge colour + edge label + arrow spec render", {
@@ -690,9 +678,7 @@ test_that("independent node/edge colour + edge label + arrow spec render", {
     mark_edge_text(label = w, angle = "along") |>
     scale_edge_color(palette = "Grays")
   expect_no_error(vellum::as_vellum_scene(p))
-  png <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, png))
-  expect_true(file.exists(png))
+  expect_renders(p)
 })
 
 # --- graph interaction substrate (node/edge keys + endpoint identity) ---------
@@ -791,9 +777,7 @@ test_that("elbow edges are keyed; self-loops stay unkeyed but render", {
     mark_edges() |>
     mark_nodes(size = 4) |>
     select_point("s", on = "hover")
-  png <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, png))
-  expect_true(file.exists(png))
+  expect_renders(p)
 })
 
 test_that("a two-vertex graph lays out without a recycling warning", {
@@ -881,9 +865,7 @@ test_that("every bundling type reconstructs the graph and renders", {
       mark_edge_bundle(type = ty) |>
       mark_nodes(size = 2)
     expect_no_error(vellum::as_vellum_scene(p))
-    png <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, png))
-    expect_gt(file.info(png)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -897,7 +879,7 @@ test_that("mark_edge_bundle() trains the edge colour/width scales", {
     mark_edge_bundle(type = "hammer", color = w, linewidth = w) |>
     mark_nodes(size = 2) |>
     scale_edge_width(range = c(0.5, 3))
-  expect_no_error(render_plot(p, local_tempfile(fileext = ".png")))
+  expect_renders(p)
 })
 
 # --- flow maps (mark_flow_map) ----------------------------------------------
@@ -950,13 +932,13 @@ test_that("spiral and steiner flow maps render", {
     mark_flow_map(root = "hub", type = "spiral") |>
     mark_nodes(size = 2)
   expect_no_error(vellum::as_vellum_scene(spiral))
-  expect_no_error(render_plot(spiral, local_tempfile(fileext = ".png")))
+  expect_renders(spiral)
 
   skip_if_not_installed("interp")
   steiner <- vgraph(fx$g, layout = fx$xy) |>
     mark_flow_map(root = "hub", type = "steiner") |>
     mark_nodes(size = 2)
-  expect_no_error(render_plot(steiner, local_tempfile(fileext = ".png")))
+  expect_renders(steiner)
 })
 
 # --- N14b: flow-map drawn geometry -------------------------------------------
@@ -1187,8 +1169,7 @@ test_that("a dendrogram (BFS head-pointer + preallocated edges) still renders", 
   g <- vellumplot:::.hclust_to_igraph(hc)
   expect_equal(igraph::ecount(g), 2L * nrow(hc$merge))
   p <- vgraph(hc, layout = "dendrogram") |> mark_edges() |> mark_nodes()
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 test_that("a disconnected dendrogram layout fails with a clear message", {

@@ -43,14 +43,10 @@ test_that("scale_x_datetime() formats POSIXct labels", {
 
 test_that("date scales render", {
   df <- data.frame(day = as.Date("2020-01-01") + 0:364, y = seq_len(365))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(
-    render_plot(
-      vplot(df) |>
-        mark_line(x = day, y = y) |>
-        scale_x_date(date_breaks = "2 months"),
-      f
-    )
+  expect_renders(
+    vplot(df) |>
+      mark_line(x = day, y = y) |>
+      scale_x_date(date_breaks = "2 months")
   )
 })
 
@@ -1286,8 +1282,7 @@ test_that("a mapped size trains a size scale and is used by points", {
 test_that("a log-scaled bar drops the 0 baseline instead of erroring", {
   d <- data.frame(x = c("a", "b", "c"), y = c(10, 100, 1000))
   p <- vplot(d) |> mark_bar(x = x, y = y) |> scale_y_continuous(trans = "log10")
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
   ysc <- build_panels(p)$scales$y
   expect_true(all(is.finite(ysc$domain)))
 })
@@ -1333,8 +1328,7 @@ test_that("a guide-only scale (no `type`) does not crash the position path", {
   p <- vplot(mtcars) |>
     mark_point(x = factor(cyl), y = mpg) |>
     guides(x = "none")
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
   # And the default itself is length-1, not character(0).
   expect_identical(vellumplot:::ScaleSpec(aesthetic = "x")@type, "")
 })

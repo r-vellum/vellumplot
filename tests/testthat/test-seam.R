@@ -260,9 +260,7 @@ test_that("each geom layer carries a per-layer data-vellum-id in SVG", {
 test_that("the layer id is stamped without disturbing raster output", {
   # A plain render still works; id/role is additive metadata only.
   p <- vplot(mtcars) |> mark_bar(x = factor(cyl), fill = factor(cyl))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(p)
 })
 
 # Pixel tests: probe the rendered raster (via vellum::scene_raster()). These
@@ -476,8 +474,7 @@ test_that("a mixed plot clips the panel and overlays only the boundary mark", {
   expect_error(vellum::why_size(sc_plain, "panel-1-1-overlay"))
 
   # The plot still renders and both marks are present.
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(mixed, f))
+  expect_renders(mixed)
 })
 
 test_that("a pure graph plot stays fully unclipped (no overlay split, unchanged)", {

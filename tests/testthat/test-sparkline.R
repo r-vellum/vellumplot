@@ -44,9 +44,7 @@ test_that("all sparkline shapes and point modes render", {
   )
   for (p in plots) {
     expect_no_error(vellum::as_vellum_scene(p))
-    f <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, f))
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -142,8 +140,7 @@ test_that("a bar sparkline with an NA in the series still draws its bars", {
   # Only the NA bar drops: max(rawy) without na.rm would make `top` NA, every
   # bar height NA, and the sparkline blank.
   spk <- vsparkline(c(3, 1, NA, 5, 2), type = "bar")
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(spk, f))
+  expect_renders(spk)
   px <- render_px(spk)
   # bars are drawn in grey30 -> some clearly non-white pixels exist.
   expect_gt(mean(px[,, 1] < 0.6), 0)

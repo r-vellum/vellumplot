@@ -1071,15 +1071,13 @@ test_that("a composition nesting a faceted sub-plot renders all panels", {
   fac <- a |> facet_wrap(~cyl)
   comp <- hconcat(a, vconcat(a, fac))
   expect_false(vellumplot:::.comp_alignable(comp))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(comp, f))
+  expect_renders(comp)
 })
 
 test_that("an inset drawn below the base still renders", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(inset(a, b, on_top = FALSE), f))
+  expect_renders(inset(a, b, on_top = FALSE))
 })
 
 test_that("ragged and mis-counted design layouts error clearly", {

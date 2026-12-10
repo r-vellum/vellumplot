@@ -36,9 +36,7 @@ test_that("mark_text / mark_label render (incl. flipped)", {
     function(p) mark_label(p, x = wt, y = mpg, label = nm)
   )) {
     expect_renders(b(vplot(d)))
-    f2 <- local_tempfile(fileext = ".png")
-    render_plot(b(vplot(d)) |> coord_flip(), f2)
-    expect_gt(file.info(f2)$size, 0)
+    expect_renders(b(vplot(d)) |> coord_flip())
   }
 })
 
@@ -124,9 +122,7 @@ test_that("mark_text_path renders under coord_flip and coord_polar", {
   d <- data.frame(x = cos(t), y = sin(t), lab = "on the arc")
   base <- function() vplot(d) |> mark_text_path(x = x, y = y, label = lab)
   for (p in list(base(), coord_flip(base()), coord_polar(base()))) {
-    f <- withr::local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, f))
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -484,15 +480,10 @@ test_that("no nudge leaves the label offset at zero (byte-identical)", {
 
 test_that("mark_label(nudge_*) and mark_text(nudge_*) render", {
   df <- data.frame(x = 1:3, y = 1:3, lab = letters[1:3])
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(
-    vplot(df) |> mark_text(label = lab, x = x, y = y, nudge_y = 2),
-    f
-  ))
-  expect_no_error(render_plot(
-    vplot(df) |> mark_label(label = lab, x = x, y = y, nudge_x = 2),
-    f
-  ))
+  expect_renders(vplot(df) |> mark_text(label = lab, x = x, y = y, nudge_y = 2))
+  expect_renders(
+    vplot(df) |> mark_label(label = lab, x = x, y = y, nudge_x = 2)
+  )
 })
 
 test_that("shadow() offset is now an absolute mm distance (device-exact)", {
@@ -501,11 +492,7 @@ test_that("shadow() offset is now an absolute mm distance (device-exact)", {
   expect_equal(s@y, -1)
   # renders through the compound-unit copy viewport
   df <- data.frame(x = 1:20, y = cumsum(rnorm(20)))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(
-    vplot(df) |> mark_line(x = x, y = y, effects = list(shadow())),
-    f
-  ))
+  expect_renders(vplot(df) |> mark_line(x = x, y = y, effects = list(shadow())))
 })
 
 # Direct series labels (mark_series_label): one label per colour series at its

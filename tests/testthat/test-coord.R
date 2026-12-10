@@ -664,22 +664,16 @@ test_that("scale_size_area defaults to max_size 6", {
 })
 
 test_that("coord_radial and scale_size_area render", {
-  f1 <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(mtcars) |>
       mark_bar(x = factor(cyl)) |>
-      coord_radial(inner_radius = 0.4),
-    f1
+      coord_radial(inner_radius = 0.4)
   )
-  expect_gt(file.info(f1)$size, 0)
-  f2 <- local_tempfile(fileext = ".png")
-  render_plot(
+  expect_renders(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, size = hp) |>
-      scale_size_area(max_size = 10),
-    f2
+      scale_size_area(max_size = 10)
   )
-  expect_gt(file.info(f2)$size, 0)
 })
 
 # coord_flip() and reversed position scales: nudges follow the data axes
