@@ -1855,10 +1855,11 @@ NULL
 }
 
 # Outlier callout: keep only the rows whose y is an outlier (per colour/fill
-# group, and per category of a discrete x), so the text/repel emitter labels just the extremes. `"iqr"` flags y
-# outside [Q1 - k*IQR, Q3 + k*IQR] (the boxplot rule); `"sd"` flags |y - mean| >
-# k*sd. A user-mapped `label` is subset to the survivors (`.merge_stat` carries
-# it); when none is mapped, `.olab` (the formatted y value) is the default label.
+# group, and per category of a discrete x), so the text/repel emitter labels
+# just the extremes. `"iqr"` flags y outside [Q1 - k*IQR, Q3 + k*IQR] (the
+# boxplot rule); `"sd"` flags |y - mean| > k*sd. A user-mapped `label` is
+# subset to the survivors (`.merge_stat` carries it); when none is mapped,
+# `.olab` (the formatted y value) is the default label.
 # On a transformed y the rule applies to the transformed values, as the box
 # plot's does (`.STAT_TRANS`), and `.olab` formats the data value.
 .stat_outlier <- function(L) {
