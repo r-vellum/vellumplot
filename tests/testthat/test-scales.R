@@ -1288,8 +1288,8 @@ test_that("a brewer scale survives spec serialization", {
 # lims()/xlim()/ylim(): shortcuts that declare a scale carrying only its limits.
 
 test_that("xlim()/ylim() set a continuous position window", {
-  p <- cars_pts() |> xlim(0, 6)
-  b <- build_panels(p)
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6)
+  b <- vellumplot:::.build_panels(p)
   # expanded 5% around c(0, 6)
   expect_equal(b$scales$x$domain, scales::expand_range(c(0, 6), mul = 0.05))
 
@@ -1342,7 +1342,7 @@ test_that("continuous limits must be length 2, and lims args must be named", {
 test_that("a plot with limits still renders", {
   f <- local_tempfile(fileext = ".png")
   expect_no_error(
-    render_plot(cars_pts() |> xlim(0, 6), f)
+    render_plot(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6), f)
   )
 })
 
