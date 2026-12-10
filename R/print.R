@@ -49,6 +49,55 @@ NULL
   )
 }
 
+# A constant setting as summary text. A paint is a list of drawing fields
+# (or grobs, which have no format() method), so it is shown as the call that
+# builds it, with the arguments that differ from the defaults:
+# `pattern_hatch(angle = 30)`, `linear_gradient(c("red", "blue"))`.
+.format_param <- function(v) {
+  rec <- attr(v, "vellumplot_pattern", exact = TRUE)
+  if (!is.null(rec) && is.character(rec$type)) {
+    ctor <- paste0("pattern_", rec$type)
+    args <- rec[setdiff(names(rec), "type")]
+    return(.format_call(ctor, args, formals(get(ctor))))
+  }
+  if (inherits(v, "vellum_gradient")) {
+    return(paste0(v$kind, "_gradient(", deparse1(v$colours), ")"))
+  }
+  if (inherits(v, "vellum_hatch")) {
+    args <- list(
+      angle = v$angle,
+      spacing = v$spacing,
+      width = v$width,
+      col = v$col,
+      bg = v$bg
+    )
+    return(.format_call("vl_hatch", args, formals(vellum::vl_hatch)))
+  }
+  if (inherits(v, "vellum_pattern")) {
+    return("vl_pattern()")
+  }
+  paste(format(v), collapse = ", ")
+}
+
+# `ctor(name = value, ...)` for the `args` whose value is not the default in
+# `defaults` (a formals() list).
+.format_call <- function(ctor, args, defaults) {
+  keep <- vapply(
+    names(args),
+    function(nm) {
+      def <- defaults[[nm]]
+      !(is.atomic(def) && identical(as.vector(def), as.vector(args[[nm]])))
+    },
+    logical(1)
+  )
+  bits <- vapply(
+    names(args)[keep],
+    function(nm) paste0(nm, " = ", deparse1(args[[nm]])),
+    character(1)
+  )
+  paste0(ctor, "(", paste(bits, collapse = ", "), ")")
+}
+
 # One line per layer: `mark_point(x = wt, y = mpg, color = hp)  [size = 3]`.
 .format_layer <- function(layer) {
   enc <- vapply(
@@ -58,9 +107,7 @@ NULL
   )
   par <- vapply(
     names(layer@params),
-    function(nm) {
-      paste0(nm, " = ", paste(format(layer@params[[nm]]), collapse = ", "))
-    },
+    function(nm) paste0(nm, " = ", .format_param(layer@params[[nm]])),
     character(1)
   )
   out <- paste0("mark_", layer@mark, "(", paste(enc, collapse = ", "), ")")

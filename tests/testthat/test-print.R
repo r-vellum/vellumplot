@@ -147,3 +147,57 @@ test_that("a plot with its own size ignores the chunk's fig size", {
   root <- svg_root(knit_html(p, fig.width = knitr::opts_chunk$get("fig.width")))
   expect_no_match(root, "style=")
 })
+
+test_that("summary() names a constant paint by the call that builds it", {
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  layer_line <- function(fill) {
+    out <- cli::cli_fmt(summary(
+      vplot(d) |> mark_bar(x = g, y = n, fill = fill)
+    ))
+    grep("mark_bar", out, value = TRUE)
+  }
+  expect_match(
+    layer_line(pattern_hatch(angle = 30)),
+    "[fill = pattern_hatch(angle = 30)]",
+    fixed = TRUE
+  )
+  expect_match(
+    layer_line(pattern_stripe()),
+    "[fill = pattern_stripe()]",
+    fixed = TRUE
+  )
+  expect_match(
+    layer_line(pattern_dot(color = "red", size = 2)),
+    "[fill = pattern_dot(color = \"red\", size = 2)]",
+    fixed = TRUE
+  )
+  expect_match(
+    layer_line(linear_gradient(c("red", "blue"))),
+    "[fill = linear_gradient(c(\"red\", \"blue\"))]",
+    fixed = TRUE
+  )
+  expect_match(
+    layer_line(radial_gradient(c("white", "black"))),
+    "[fill = radial_gradient(c(\"white\", \"black\"))]",
+    fixed = TRUE
+  )
+  # a hatch or pattern built in vellum has no recipe: its own constructor
+  expect_match(
+    layer_line(vellum::vl_hatch(angle = 0)),
+    "[fill = vl_hatch(angle = 0)]",
+    fixed = TRUE
+  )
+  tile <- list(vellum::rect_grob(gp = vellum::vl_gpar(fill = "red")))
+  expect_match(
+    layer_line(vellum::vl_pattern(tile, width = 2, height = 2)),
+    "[fill = vl_pattern()]",
+    fixed = TRUE
+  )
+  # a plain colour is unchanged
+  out <- cli::cli_fmt(summary(vplot(d) |> mark_bar(x = g, y = n, fill = "red")))
+  expect_match(
+    grep("mark_bar", out, value = TRUE),
+    "[fill = red]",
+    fixed = TRUE
+  )
+})
