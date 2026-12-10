@@ -408,6 +408,27 @@ test_that("colours go to the remaining levels, as in ggplot2", {
   expect_equal(unname(two), unname(all4[1:2]))
 })
 
+test_that("a named manual palette draws unmatched and NA levels in na.value", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(a = "red", b = "blue"), na.value = "black")
+  sc <- train_scales(p)$color
+  expect_identical(sc$map(d$g), c("red", "blue", "black", "black"))
+  expect_identical(sc$colors[sc$levels == "c"], "black")
+  # a level named with an NA colour is drawn in na.value too
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, fill = g) |>
+    scale_fill_manual(
+      values = c(a = "red", b = NA, c = "green"),
+      na.value = "orange"
+    )
+  expect_identical(
+    train_scales(p)$fill$map(d$g),
+    c("red", "orange", "green", "orange")
+  )
+})
+
 test_that("drop = FALSE keeps every level; limits win", {
   for (p in list(
     vplot(d) |>

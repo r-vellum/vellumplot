@@ -168,10 +168,10 @@ NULL
       # a named manual palette: Vega-Lite pairs range with domain by
       # position, so write the levels as the domain (the scale's limits when
       # it has them) and the colours in its order. A level with no colour, or
-      # an NA one, is grey50, as `.discrete_colours()` draws it.
+      # an NA one, is the scale's na.value, as `.discrete_colours()` draws it.
       lv <- as.character(sc$domain %||% names(pal))
       col <- unname(pal[lv])
-      col[is.na(col)] <- "grey50"
+      col[is.na(col)] <- scale$na_value %||% "grey50"
       sc$domain <- lv
       sc$range <- col
     }

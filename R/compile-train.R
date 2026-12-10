@@ -561,9 +561,10 @@ NULL
 }
 
 # Discrete colours for `levels`: NULL -> vellum qualitative; an hcl.pals() name
-# -> that palette at k colours; a named colour vector -> mapped by name (manual,
-# missing levels grey50); else a colour vector recycled to k.
-.discrete_colours <- function(palette, levels) {
+# -> that palette at k colours; a named colour vector -> mapped by name (manual;
+# a level it does not name, or names with an NA colour, takes `na_value`, as
+# ggplot2 draws it); else a colour vector recycled to k.
+.discrete_colours <- function(palette, levels, na_value = "grey50") {
   k <- length(levels)
   if (is.null(palette)) {
     return(.qual_palette(k))
@@ -585,7 +586,7 @@ NULL
   }
   if (!is.null(names(palette))) {
     cols <- unname(palette[levels])
-    cols[is.na(cols)] <- "grey50"
+    cols[is.na(cols)] <- na_value
     return(cols)
   }
   rep_len(palette, k)
@@ -1724,7 +1725,7 @@ NULL
     )
   } else {
     all_levels <- .discrete_scale_levels(scalespec, values)
-    cols <- .discrete_colours(pal, all_levels)
+    cols <- .discrete_colours(pal, all_levels, na_value)
     names(cols) <- all_levels
     map <- function(x) {
       out <- unname(cols[as.character(x)])
