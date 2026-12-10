@@ -388,6 +388,7 @@ after_stat <- function(x) x
       "Layer {.arg data} must be a data frame, not {.obj_type_friendly {data}}."
     )
   }
+  .check_dots_named(dots, call = rlang::caller_env())
   quos <- c(dots, extra)
   # Normalise British spelling up front (`colour` -> `color`, incl. compounds
   # like `hover_colour`) so the interactivity split below -- keyed on the
@@ -481,6 +482,39 @@ after_stat <- function(x) x
   .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
   plot
+}
+
+# Abort when a mark's `...` (`dots`, its quosures) holds an unnamed argument,
+# such as the `3` of `mark_point(x = wt, y = mpg, 3)`. Every encoding and
+# setting in `...` is matched by name, so an unnamed one means nothing; caught
+# here, the error names the mark and the argument, where the encoding split
+# would fail on it with an internal error.
+.check_dots_named <- function(dots, call = rlang::caller_env()) {
+  nm <- names(dots) %||% rep("", length(dots))
+  bad <- which(!nzchar(nm))
+  if (!length(bad)) {
+    return(invisible())
+  }
+  fn <- tryCatch(rlang::frame_call(call), error = function(e) NULL)
+  fn <- if (is.call(fn)) rlang::call_name(fn)
+  fn <- fn %||% "mark_*"
+  # each as its position in `...` and its code, e.g. "3 (`3`)"
+  what <- vapply(dots[bad], rlang::as_label, character(1))
+  items <- cli::ansi_collapse(paste0(
+    bad,
+    " (",
+    vapply(what, function(w) cli::format_inline("{.code {w}}"), character(1)),
+    ")"
+  ))
+  n <- length(bad)
+  cli::cli_abort(
+    c(
+      "Every argument in {.arg ...} of {.fn {fn}} must be named.",
+      x = "{cli::qty(n)}Unnamed argument{?s} at position{?s} {items} of {.arg ...}.",
+      i = "Name each encoding or setting, for example {.code size = 3} or {.code color = cyl}."
+    ),
+    call = call
+  )
 }
 
 # The names a mark takes through `...`: the aesthetics and settings some
@@ -1445,6 +1479,7 @@ mark_pie <- function(
   sketch = NULL,
   data = NULL
 ) {
+  .check_dots_named(rlang::enquos(...))
   .pie_layer(
     plot,
     rlang::enquos(value = value, fill = fill, ...),
@@ -1468,6 +1503,7 @@ mark_donut <- function(
   data = NULL
 ) {
   .check_inner_radius(inner_radius)
+  .check_dots_named(rlang::enquos(...))
   .pie_layer(
     plot,
     rlang::enquos(value = value, fill = fill, ...),
@@ -3046,6 +3082,7 @@ mark_density_2d <- function(
   sketch = NULL,
   data = NULL
 ) {
+  .check_dots_named(rlang::enquos(...))
   .density_2d_layer(
     plot,
     rlang::enquos(...),
@@ -3082,6 +3119,7 @@ mark_density_2d_filled <- function(
   data = NULL
 ) {
   dots <- rlang::enquos(...)
+  .check_dots_named(dots)
   dots <- .default_channel(dots, "fill", rlang::quo(after_stat(level)))
   .density_2d_layer(
     plot,
@@ -3571,6 +3609,7 @@ mark_raincloud <- function(plot, x, y, ..., width = 0.4, alpha = 0.5) {
   x <- rlang::enquo(x)
   y <- rlang::enquo(y)
   dots <- rlang::enquos(...)
+  .check_dots_named(dots)
   plot |>
     mark_halfeye(x = !!x, y = !!y, !!!dots) |>
     mark_point(
@@ -4087,6 +4126,8 @@ mark_spoke <- function(
 ) {
   .check_plot(plot)
   dots <- rlang::enquos(...)
+  # checked before the unnamed quosure is dropped with angle and radius
+  .check_dots_named(dots)
   names(dots) <- sub("colour", "color", names(dots), fixed = TRUE)
   need <- c("x", "y", "angle", "radius")
   miss <- setdiff(need, names(dots))
