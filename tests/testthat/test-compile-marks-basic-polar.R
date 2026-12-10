@@ -176,17 +176,48 @@ test_that("stacked polar bars sweep their total on the theta scale", {
     )),
     c(1, 2, 3, 4) / 7
   )
-  # under coord_radial() too, whose padding does not reach the stacked bars
-  expect_equal(
-    sweep(vplot(d) |> mark_bar(x = g, y = v) |> coord_radial(theta = "y")),
-    c(1, 2, 4) / 4
+  # under coord_radial() the rings follow the padded theta scale, as in
+  # ggplot2: the longest bar stops short of the circle by the padding, and
+  # the stacked bars sweep what unstacked ones do
+  for (end in list(NULL, pi / 2)) {
+    radial <- function(pos) {
+      vplot(d) |>
+        mark_bar(x = g, y = v, position = pos) |>
+        coord_radial(theta = "y", start = -pi / 2, end = end)
+    }
+    full <- if (is.null(end)) 2 * pi else pi
+    w <- polar_sectors(radial("stack"))
+    expect_equal((w$theta1 - w$theta0) / full, c(1, 2, 4) / 4.4)
+    expect_equal(polar_sectors(radial("identity")), w)
+  }
+})
+
+test_that("polar bars follow a reversed scale, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 4))
+  # a reversed radius: the bars run in from the rim, ggplot2's inner radii
+  # 0.75, 0.5 and 0 of it
+  rose <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = v) |> scale_y_reverse() |> coord_polar()
   )
-  half <- polar_sectors(
-    vplot(d) |>
-      mark_bar(x = g, y = v) |>
-      coord_radial(theta = "y", start = -pi / 2, end = pi / 2)
+  rim <- max(rose$r1)
+  expect_equal(rose$r0 / rim, c(0.75, 0.5, 0))
+  expect_equal(rose$r1 / rim, rep(1, 3))
+  # under coord_radial() the radius keeps its padding at both ends
+  radial <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = v) |> scale_y_reverse() |> coord_radial()
   )
-  expect_equal((half$theta1 - half$theta0) / pi, c(1, 2, 4) / 4)
+  expect_equal(radial$r0 / max(radial$r1), (0.2 + c(0.75, 0.5, 0) * 4) / 4.2)
+  # a reversed angle: a pie still closes, its slices sized by their values
+  p <- data.frame(g = c("a", "b"), v = c(1, 2))
+  for (co in list(coord_polar, coord_radial)) {
+    w <- polar_sectors(
+      vplot(p) |>
+        mark_bar(x = "", y = v, fill = g) |>
+        scale_y_reverse() |>
+        co(theta = "y")
+    )
+    expect_equal(w$theta1 - w$theta0, 2 * pi * c(1, 2) / 3)
+  }
 })
 
 test_that("a pie closes the circle under coord_polar() and coord_radial()", {

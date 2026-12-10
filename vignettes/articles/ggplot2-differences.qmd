@@ -255,16 +255,19 @@ in ggplot2, with the gaps between them.
 
 ### A pie under `coord_radial()` closes the circle
 
-Under `coord_radial(theta = "y")`, stacked bars sweep the angle scale without
-its padding, so a pie closes the circle as it does under `coord_polar()`.
-ggplot2's `coord_radial()` pads the angle scale, so its pie leaves a gap
-where the slices end. Other marks on the angle axis keep the padding, as in
-ggplot2.
+Under `coord_radial(theta = "y")`, a pie (stacked bars in a single ring, or
+`mark_pie()` and `mark_donut()`) sweeps the angle scale without its padding,
+so it closes the circle as it does under `coord_polar()`. ggplot2's
+`coord_radial()` pads the angle scale, so its pie leaves a gap where the
+slices end. Bars in several rings, such as a radial bar chart or a bullseye,
+keep the padding, as in ggplot2.
 
 Why: a pie with a gap does not read as parts of a whole.
 
-There is no option for the ggplot2 result. ggplot2's
-`coord_radial(expand = FALSE)` draws the closed pie that vellumplot draws.
+For the ggplot2 result, draw the pie with `mark_bar()` and give the angle
+scale its padding explicitly:
+`scale_y_continuous(expand = c(0.05, 0))`. An explicit `expand` is always
+kept, even when it equals the default.
 
 ## Marks
 

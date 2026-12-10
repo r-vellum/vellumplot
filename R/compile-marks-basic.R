@@ -1062,8 +1062,9 @@ NULL
 # sweeps its [ymin, ymax] on the theta scale, as in ggplot2, in a ring set by
 # its category band: coord_polar()'s theta spans exactly the data, so a pie
 # closes the circle and a ring with a smaller total sweeps its share of the
-# largest. Stacked bars under coord_radial() sweep the theta scale without
-# its padding (`ctx$theta_stack_map`), so a pie there closes too. A
+# largest. A pie (stacked slices in a single ring) under coord_radial()
+# sweeps the theta scale without its padding (`ctx$theta_stack_map`), so it
+# closes too; other bars there follow the padded scale and its axis. A
 # mark_pie() / mark_donut() layer (`stat_params$pie`) is normalized per
 # x-group instead, so each of its pies closes the circle whatever the other
 # panels hold.
@@ -1107,8 +1108,14 @@ NULL
     # Each bar sweeps its own share of the theta scale. Unstacked bars at one
     # x overlap rather than add up, so their angle shows each value, as in
     # ggplot2.
-    stacked <- !hz && !dodged && !vdisc && L$position %in% c("stack", "fill")
-    tmap <- if (stacked) ctx$theta_stack_map else ctx$theta_map
+    # A pie (stacked slices in a single ring) sweeps the unpadded theta
+    # scale, so it closes the circle under coord_radial() too.
+    pie <- !hz &&
+      !dodged &&
+      !vdisc &&
+      L$position %in% c("stack", "fill") &&
+      length(unique(xp[is.finite(xp)])) <= 1L
+    tmap <- if (pie) ctx$theta_stack_map else ctx$theta_map
     a0 <- tmap(ymin)
     a1 <- tmap(ymax)
     r0 <- ctx$r_map(xp - w / 2)
@@ -1131,6 +1138,10 @@ NULL
   }
   theta0 <- pmin(a0, a1)
   theta1 <- pmax(a0, a1)
+  # A reversed radius maps a bar's baseline outside its end.
+  rr <- r0
+  r0 <- pmin(rr, r1)
+  r1 <- pmax(rr, r1)
   sk <- .mark_sketch(L, scales)
 
   for (idx in .style_groups(
