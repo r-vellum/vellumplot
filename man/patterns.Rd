@@ -45,8 +45,9 @@ pattern_checker(color = "grey20", bg = NA, size = 4, units = "mm")
 \item{bg}{Background fill painted behind the motif, or \code{NA} (default) for a
 transparent tile so whatever is under the shape shows through.}
 
-\item{angle}{Stripe orientation in degrees, restricted to \code{0}, \code{45}, \code{90}, or
-\code{135} (the orientations that tile seamlessly). Other values error.}
+\item{angle}{Stripe orientation in degrees counter-clockwise from
+horizontal (\code{45} rises from left to right), restricted to \code{0}, \code{45}, \code{90},
+or \code{135} (the orientations that tile seamlessly). Other values error.}
 
 \item{spacing}{Distance between repeats, in \code{units}. Default \code{4}.}
 
