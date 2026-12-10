@@ -21,10 +21,10 @@ CoordSpec <- S7::new_class(
     end = S7::new_property(S7::class_any, default = NULL), # polar/radial arc end angle (rad); NULL = full circle
     direction = S7::new_property(S7::class_double, default = 1),
     rmin = S7::new_property(S7::class_double, default = 0),
-    # polar: does a continuous angle axis keep its scale's default padding?
+    # polar: do the angle and radius axes keep their scales' default padding?
     # coord_radial() keeps it; coord_polar() (and the pie) do not, as in
-    # ggplot2, so a full turn spans exactly the data range.
-    theta_expand = S7::new_property(S7::class_logical, default = FALSE),
+    # ggplot2, so the axes span exactly their data (`.polar_unpad()`).
+    expand = S7::new_property(S7::class_logical, default = FALSE),
     crs = S7::new_property(S7::class_any, default = NULL), # coord_sf target CRS
     graticule = S7::new_property(S7::class_any, default = NULL), # coord_sf lon/lat grid spec (list) or NULL
     # coord_trans per-axis display transform (name or scales::transform_* object).
@@ -104,8 +104,8 @@ CoordSpec <- S7::new_class(
   rsc <- if (theta_aes == "x") y_sc else x_sc
   start <- co@start
   dir <- co@direction
-  if (!isTRUE(co@theta_expand) && isTRUE(tsc$expand_default)) {
-    tsc <- .polar_theta_unpadded(tsc, is.null(co@end))
+  if (!isTRUE(co@expand) && is.null(co@end)) {
+    tsc <- .polar_theta_ends(tsc)
   }
   tdom <- tsc$domain
   rdom <- rsc$domain
@@ -164,33 +164,87 @@ CoordSpec <- S7::new_class(
   )
 }
 
-# coord_polar()'s continuous angle axis, as in ggplot2: the trained scale
-# `tsc` without its default 5% padding (`.expand_domain()`), so the data
-# range spans the whole sweep. On a full turn the two ends of the range meet
-# at the start angle; breaks at both ends would print one label over the
-# other, so the last carries both ("1/4") and the first is dropped. A
-# discrete axis keeps its half-band padding, as ggplot2's does.
-.polar_theta_unpadded <- function(tsc, full_turn = TRUE) {
-  if (isTRUE(tsc$discrete) || !identical(length(tsc$domain), 2L)) {
-    return(tsc)
+# coord_polar()'s position axes, as in ggplot2, which expands neither the
+# radius nor a continuous angle: trained scale `sc` of axis `aes` spans
+# exactly its data. A continuous axis drops its default padding (its
+# `unpadded` domain; a scale with its own `expand` keeps it). A discrete
+# radius spans its levels and the bars along it (each centre +/- half its
+# width, `.polar_bar_width()`), so a pie's or bullseye's rings run from the
+# centre to the rim whatever their width. A discrete angle keeps its
+# half-band padding, as ggplot2's does. coord_radial() keeps the usual
+# padding on both, as ggplot2's `coord_radial(expand = TRUE)` does, and
+# explicit limits (`lim`) always win.
+.polar_unpad <- function(sc, spec, resolved, aes, lim = NULL) {
+  co <- .coord_of(spec)
+  if (!identical(co@kind, "polar") || isTRUE(co@expand) || !is.null(lim)) {
+    return(sc)
   }
-  d <- tsc$domain
-  mid <- (d[1] + d[2]) / 2
-  half <- (d[2] - d[1]) / 2 / 1.1
-  dom <- c(mid - half, mid + half)
+  if (!isTRUE(sc$discrete)) {
+    if (is.null(sc$unpadded)) {
+      return(sc)
+    }
+    return(.scale_set(sc, domain = sc$unpadded))
+  }
+  if (identical(aes, co@theta)) {
+    return(sc)
+  }
+  k <- length(sc$levels)
+  if (!k) {
+    return(sc)
+  }
+  ext <- c(1, k)
+  for (L in resolved) {
+    if (!identical(L$mark, "bar") || is.null(L$n) || !L$n) {
+      next
+    }
+    ca <- if (.bar_horizontal(L)) "y" else "x"
+    if (!identical(ca, aes) || is.null(L$values[[ca]])) {
+      next
+    }
+    xp <- rep_len(sc$map(L$values[[ca]]), L$n)
+    w <- .polar_bar_width(L, 1, L$n)
+    ext <- c(ext, xp - w / 2, xp + w / 2)
+  }
+  dom <- range(ext, finite = TRUE)
+  if (sc$domain[1] > sc$domain[2]) {
+    dom <- rev(dom)
+  }
+  .scale_set(sc, domain = dom)
+}
+
+# The width of each of a layer's `n` polar bars on a category axis of band
+# `band`: a stat-provided or mapped `width`, else the full band, so the
+# wedges tile the circle.
+.polar_bar_width <- function(L, band, n) {
+  rep_len(L$values$width %||% band, n)
+}
+
+# The breaks of coord_polar()'s continuous angle scale `tsc`, as ggplot2
+# labels them: on a full turn the two ends of the range meet at the start
+# angle, so breaks at both ends would print one label over the other; the
+# last carries both ("1/4") and the first is dropped.
+.polar_theta_ends <- function(tsc) {
   brk <- tsc$breaks
   lab <- tsc$labels
   n <- length(brk)
-  if (full_turn && n > 1L && is.character(lab) && length(lab) == n) {
-    span <- abs(dom[2] - dom[1])
-    ends_apart <- abs(brk[n] - brk[1]) / span
-    if (span > 0 && is.finite(ends_apart) && 1 - ends_apart < 0.05 / (2 * pi)) {
-      lab[n] <- paste(lab[1], lab[n], sep = "/")
-      brk <- brk[-1]
-      lab <- lab[-1]
-    }
+  d <- tsc$domain
+  if (
+    isTRUE(tsc$discrete) ||
+      n < 2L ||
+      !is.character(lab) ||
+      length(lab) != n ||
+      length(d) != 2L
+  ) {
+    return(tsc)
   }
-  .scale_set(tsc, domain = dom, breaks = brk, labels = lab)
+  span <- abs(d[2] - d[1])
+  ends_apart <- abs(brk[n] - brk[1]) / span
+  if (span > 0 && is.finite(ends_apart) && 1 - ends_apart < 0.05 / (2 * pi)) {
+    lab[n] <- paste(lab[1], lab[n], sep = "/")
+    .scale_set(tsc, breaks = brk[-1], labels = lab[-1])
+  } else {
+    tsc
+  }
 }
 
 # Where a polar panel's rim and angle labels go: the rim at `rmax`
@@ -437,9 +491,11 @@ coord_equal <- function(plot, ratio = 1, xlim = NULL, ylim = NULL) {
 #' panel is locked to a square. Lines, areas, and ribbons are interpolated into
 #' smooth arcs.
 #'
-#' A continuous angle axis spans exactly its data range, without the usual
-#' padding, so its two ends meet at the start angle; breaks at both ends share
-#' one label (`"1/4"`). This matches ggplot2's `coord_polar()`.
+#' The angle and radius axes span exactly their data, without the usual
+#' padding, as in ggplot2's `coord_polar()`: the radius runs from the centre
+#' to the rim, and a continuous angle's two ends meet at the start angle,
+#' where breaks at both ends share one label (`"1/4"`). A discrete angle
+#' keeps half a band each side. A scale's own `expand =` is kept.
 #'
 #' Bars on the angle axis fill their whole band, so wedges meet without the
 #' gaps ggplot2 draws; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
@@ -479,8 +535,8 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #' `theta`/`start`/`direction` it takes `end` to sweep only a **partial arc**
 #' (e.g. a half-circle gauge) and `inner_radius` to open a **donut hole**. With
 #' `end = NULL` and `inner_radius = 0` it matches `coord_polar()`, except that
-#' a continuous angle axis keeps its scale's padding, as ggplot2's
-#' `coord_radial()` does.
+#' its axes keep their scales' usual padding, as ggplot2's `coord_radial()`
+#' does.
 #'
 #' @param end Arc end angle in radians; `NULL` (default) sweeps a full turn from
 #'   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2` for a
@@ -517,7 +573,7 @@ coord_radial <- function(
     end = if (is.null(end)) NULL else as.double(end),
     direction = as.double(direction),
     rmin = as.double(inner_radius),
-    theta_expand = TRUE
+    expand = TRUE
   )
   plot
 }

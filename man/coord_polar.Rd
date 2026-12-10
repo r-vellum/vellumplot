@@ -52,13 +52,15 @@ smooth arcs.
 \code{theta}/\code{start}/\code{direction} it takes \code{end} to sweep only a \strong{partial arc}
 (e.g. a half-circle gauge) and \code{inner_radius} to open a \strong{donut hole}. With
 \code{end = NULL} and \code{inner_radius = 0} it matches \code{coord_polar()}, except that
-a continuous angle axis keeps its scale's padding, as ggplot2's
-\code{coord_radial()} does.
+its axes keep their scales' usual padding, as ggplot2's \code{coord_radial()}
+does.
 }
 \details{
-A continuous angle axis spans exactly its data range, without the usual
-padding, so its two ends meet at the start angle; breaks at both ends share
-one label (\code{"1/4"}). This matches ggplot2's \code{coord_polar()}.
+The angle and radius axes span exactly their data, without the usual
+padding, as in ggplot2's \code{coord_polar()}: the radius runs from the centre
+to the rim, and a continuous angle's two ends meet at the start angle,
+where breaks at both ends share one label (\code{"1/4"}). A discrete angle
+keeps half a band each side. A scale's own \verb{expand =} is kept.
 
 Bars on the angle axis fill their whole band, so wedges meet without the
 gaps ggplot2 draws; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.

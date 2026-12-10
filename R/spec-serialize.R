@@ -594,7 +594,7 @@ NULL
   "end",
   "direction",
   "rmin",
-  "theta_expand",
+  "expand",
   "crs",
   "graticule",
   "xtrans",
@@ -642,6 +642,12 @@ NULL
     if (is.integer(args[[slot]])) {
       args[[slot]] <- as.double(args[[slot]])
     }
+  }
+  # A spec saved before coords recorded `expand` came from coord_radial()
+  # when it sweeps a partial arc or opens a hole, and keeps that coord's
+  # padding; any other polar coord reads as coord_polar().
+  if (identical(args$kind, "polar") && is.null(args$expand)) {
+    args$expand <- !is.null(args$end) || isTRUE(args$rmin > 0)
   }
   do.call(CoordSpec, args)
 }

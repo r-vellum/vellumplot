@@ -325,12 +325,13 @@ polar_ctx_of <- function(p) {
   )
 }
 
-test_that("coord_polar() spans a continuous angle axis over its data range", {
+test_that("coord_polar() spans its angle and radius axes over their data range", {
   d <- data.frame(a = 1:4, r = 1:4)
   base <- vplot(d) |> mark_point(x = a, y = r)
   ctx <- polar_ctx_of(base |> coord_polar())
   expect_equal(ctx$theta_dom, c(1, 4))
-  # the ends of the range meet at the start angle
+  expect_equal(ctx$r_dom, c(1, 4))
+  # the ends of the angle range meet at the start angle
   ang <- ctx$theta_map(c(1, 4))
   expect_equal(cos(ang[1]), cos(ang[2]))
   expect_equal(sin(ang[1]), sin(ang[2]))
@@ -338,16 +339,40 @@ test_that("coord_polar() spans a continuous angle axis over its data range", {
   expect_identical(ctx$theta_sc$labels, c("2", "3", "1/4"))
   expect_equal(ctx$theta_sc$breaks, c(2, 3, 4))
   # theta = "y" too
-  expect_equal(
-    polar_ctx_of(base |> coord_polar(theta = "y"))$theta_dom,
-    c(1, 4)
+  ty <- polar_ctx_of(base |> coord_polar(theta = "y"))
+  expect_equal(ty$theta_dom, c(1, 4))
+  expect_equal(ty$r_dom, c(1, 4))
+  # a single value keeps a window around it, with no doubled labels
+  one <- polar_ctx_of(
+    vplot(data.frame(a = 5, r = 1:2)) |>
+      mark_point(x = a, y = r) |>
+      coord_polar()
   )
+  expect_false(any(grepl("/", one$theta_sc$labels)))
 })
 
-test_that("a set expand and coord_radial() keep the angle axis padding", {
+test_that("coord_polar() draws bars from the centre to the rim, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 3))
+  # a rose: the radius runs from 0 to the longest bar, which reaches the rim
+  rose <- polar_sectors(vplot(d) |> mark_bar(x = g, y = v) |> coord_polar())
+  ctx <- polar_ctx_of(vplot(d) |> mark_bar(x = g, y = v) |> coord_polar())
+  expect_equal(ctx$r_dom, c(0, 3))
+  expect_equal(rose$r0, rep(0, 3))
+  expect_equal(rose$r1, ctx$rmax * c(1, 2, 3) / 3)
+  # a bullseye: the discrete radius spans the rings, centre to rim
+  eye <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = v) |> coord_polar(theta = "y")
+  )
+  expect_equal(min(eye$r0), 0)
+  expect_equal(max(eye$r1), ctx$rmax)
+})
+
+test_that("a set expand and coord_radial() keep the axis padding", {
   d <- data.frame(a = 1:4, r = 1:4)
   base <- vplot(d) |> mark_point(x = a, y = r)
-  expect_equal(polar_ctx_of(base |> coord_radial())$theta_dom, c(0.85, 4.15))
+  radial <- polar_ctx_of(base |> coord_radial())
+  expect_equal(radial$theta_dom, c(0.85, 4.15))
+  expect_equal(radial$r_dom, c(0.85, 4.15))
   expect_equal(
     polar_ctx_of(
       base |> scale_x_continuous(expand = c(0.1, 0)) |> coord_polar()
@@ -366,10 +391,18 @@ test_that("coord_radial()'s padding survives a spec round trip", {
     mark_point(x = a, y = r) |>
     coord_radial()
   back <- spec_from_json(spec_to_json(p))
-  expect_true(back@coord@theta_expand)
+  expect_true(back@coord@expand)
   expect_false(
-    spec_from_json(spec_to_json(p |> coord_polar()))@coord@theta_expand
+    spec_from_json(spec_to_json(p |> coord_polar()))@coord@expand
   )
+  # a spec saved without `expand`: a partial arc or a hole is coord_radial()
+  ir <- vellumplot:::.coord_to_ir(
+    (p |> coord_radial(inner_radius = 0.3))@coord
+  )
+  ir$expand <- NULL
+  expect_true(vellumplot:::.coord_from_ir(ir)@expand)
+  ir$rmin <- 0
+  expect_false(vellumplot:::.coord_from_ir(ir)@expand)
 })
 
 test_that("polar points render (mapped to angle/radius)", {
@@ -528,12 +561,20 @@ test_that("coord_radial sets the polar coord with end + inner_radius", {
   expect_equal(co@rmin, 0.3)
 })
 
-test_that("coord_radial() with defaults matches coord_polar() geometry", {
+test_that("coord_radial() with defaults is coord_polar() with padded axes", {
   base <- vplot(mtcars) |> mark_bar(x = factor(cyl))
   expect_equal(
     sm_xy(base |> coord_radial(theta = "x")),
-    sm_xy(base |> coord_polar(theta = "x"))
+    sm_xy(
+      base |>
+        scale_y_continuous(expand = c(0.05, 0)) |>
+        coord_polar(theta = "x")
+    )
   )
+  expect_false(isTRUE(all.equal(
+    sm_xy(base |> coord_radial(theta = "x")),
+    sm_xy(base |> coord_polar(theta = "x"))
+  )))
 })
 
 test_that("a partial arc changes the geometry", {

@@ -1076,7 +1076,7 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
   band <- scales[[ca]]$band_width %||% .resolution(xp)
-  w <- rep_len(L$values$width %||% band, n)
+  w <- .polar_bar_width(L, band, n)
 
   vmin <- L$values[[paste0(va, "min")]]
   vmax <- L$values[[paste0(va, "max")]]

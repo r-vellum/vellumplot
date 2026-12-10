@@ -542,7 +542,7 @@ test_that("a small polar inset warns and leaves out its labels", {
 })
 
 test_that("polar radius labels thin on a small panel", {
-  p <- vplot(mtcars, width = 1.4, height = 1.4) |>
+  p <- vplot(mtcars, width = 1.3, height = 1.3) |>
     mark_point(x = wt, y = mpg) |>
     coord_polar()
   s <- layout_scene(p)
