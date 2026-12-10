@@ -1965,7 +1965,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels, cell y-axis titles, and cell y tick labels.
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels, cell y-axis titles, cell y tick labels, and figure legend.
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger to keep them.
       cell-1-plot
@@ -1999,7 +1999,6 @@
         cell-4-plot-background
         cell-4-panel-area
           cell-4-panel-1-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
-      comp-3-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-2-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A | B
       text cell-1-strip-1-1: 3
@@ -2009,12 +2008,11 @@
       text cell-1-inset-1-axis-title-x: mpg
       text cell-1-inset-1-panel-area: Inset
       text comp-1-legend: cyl_f | 4 | 6 | 8
-      text comp-3-legend: cyl_f | 4 | 6 | 8
       key cell-1 (32)
       key cell-2 (32)
       key cell-3 (32)
       key cell-4 (32)
-      key legend:color (6)
+      key legend:color (3)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -2045,14 +2043,13 @@
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
-      model comp-3-legend (no meta)
       meta cell-1: legend=32 join=32
       meta cell-2: legend=32 join=32
       meta cell-3: legend=32 join=32
       meta cell-4: legend=32 join=32
-      meta legend:color: legend_for=6 tooltip=6
+      meta legend:color: legend_for=3 tooltip=3
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
-      lint legends: comp-1-legend(3) comp-3-legend(3)
+      lint legends: comp-1-legend(3)
 
 # case 53: container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
 
@@ -2481,7 +2478,8 @@
       cat(lines, sep = "\n")
     Output
       container=legend_columns facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h3 titles=none interact=none anim=none
-      legend
+      warning: Not enough width for the panels: left out the figure legend.
+      i Make the plot (or its composition cell) wider to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-1-point-g4, layer-1-point-g5}
       cell-1-axis-y-6
       cell-1-axis-x-3
@@ -2499,14 +2497,12 @@
       cell-3-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1
       text <root>: Figure title | A subtitle | cap
-      text legend: f | a1 | a2 | a3 | a4 | a5 | f | b1 | b2 | b3 | b4 | b5 | f | c1 | c2 | c3 | c4 | c5
       text cell-1-axis-title-y: y
       text cell-1-axis-title-x: x
       text cell-2-axis-title-y: y
       text cell-2-axis-title-x: x
       text cell-3-axis-title-y: y
       text cell-3-axis-title-x: x
-      model legend (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
@@ -2517,7 +2513,6 @@
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
       lint scales: cell-1 color(5); cell-2 color(5); cell-3 color(5)
-      lint legends: legend(5+5+5)
 
 # case 97: container=legend_columns_indep facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h3 titles=none interact=none anim=none
 

@@ -385,12 +385,14 @@ test_that("a collected legend wraps to the rows it spans, not the page", {
   }
   # three guides of five keys: two stacked fit the page, not the rows
   # between the figure's title and caption, so they take three columns
+  # (wide enough that the cells' panels keep twice the legend's width on
+  # any system's fonts, else it would go rather than wrap)
   expect_true(inside(titled(hconcat(
     keys(1),
     keys(2),
     keys(3),
     guides = "collect",
-    width = 6,
+    width = 8,
     height = 3
   ))))
   expect_true(inside(titled(concat(
