@@ -325,7 +325,12 @@ NULL
   # a labelling function is applied to the surviving breaks (as the primary).
   # an explicit waiver() on dup_axis(): the default labels
   sec_labels <- if (.is_waiver(sec@labels)) NULL else sec@labels
-  fb <- .filter_match_labels(sbreaks, sec_labels, srng, aesthetic)
+  # (compared in the primary's transformed space, where its break function
+  # works, unless the secondary range lies outside that transform's domain)
+  str <- if (all(is.finite(suppressWarnings(tr$transform(srng))))) {
+    tr$transform
+  }
+  fb <- .filter_match_labels(sbreaks, sec_labels, srng, aesthetic, str)
   sbreaks <- fb$breaks
   lab_vec <- fb$labels
   # `approx` needs an increasing x; flip both together for a decreasing transform.
@@ -333,7 +338,14 @@ NULL
     sec_g <- rev(sec_g)
     native_g <- rev(native_g)
   }
-  pos <- stats::approx(x = sec_g, y = native_g, xout = sbreaks)$y
+  # A break kept at an end of the range by the filter's tolerance can sit a
+  # rounding error outside `sec_g`, where `approx()` gives NA: place it at
+  # that end.
+  pos <- stats::approx(
+    x = sec_g,
+    y = native_g,
+    xout = pmin(pmax(sbreaks, sec_g[1]), sec_g[length(sec_g)])
+  )$y
   labels <- lab_vec %||% .label_number_default(sbreaks)
   fin <- is.finite(pos)
   list(

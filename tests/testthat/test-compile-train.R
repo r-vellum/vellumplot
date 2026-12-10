@@ -1323,6 +1323,24 @@ test_that("a break at either end of the data range is kept on log2, log10 and sq
   }
 })
 
+test_that("a secondary axis keeps a break at either end of the data range, labelled like the primary", {
+  # a break the range filter keeps at an end can sit a rounding error outside
+  # the secondary's lookup grid; it is still placed and labelled
+  cases <- list(
+    list(x = c(5e-6, 5e-5), scale = scale_x_log10),
+    list(x = c(0.1, 0.7), scale = scale_x_continuous),
+    list(x = c(0.03, 0.3), scale = scale_x_sqrt)
+  )
+  for (cs in cases) {
+    p <- vplot(data.frame(x = cs$x, y = 1:2)) |>
+      mark_point(x = x, y = y) |>
+      cs$scale(sec.axis = sec_axis(~ . * 1))
+    xsc <- build_panels(p)$scales$x
+    expect_equal(xsc$sec$breaks, xsc$breaks)
+    expect_identical(xsc$sec$labels, xsc$labels)
+  }
+})
+
 test_that("labels without matching breaks error rather than recycle", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   expect_error(
