@@ -29,6 +29,10 @@ returns a \link{PlotSpec}.
 is the portable wire format for the LLM / agent tooling and the Vega-Lite
 bridge. See \code{\link[=as_spec]{as_spec()}} for the serializable subset and its guarantees.
 }
+\details{
+Numbers are written in the fewest digits that read back to the same
+double, so inline data, limits and breaks survive a round trip bit for bit.
+}
 \examples{
 \dontshow{if (requireNamespace("jsonlite", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
