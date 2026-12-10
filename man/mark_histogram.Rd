@@ -168,7 +168,9 @@ the axis cannot show (a zero on a log axis) is left out with a warning.
 \item \code{"loess"} — local regression, controlled by \code{span}.
 \item \code{"gam"} — a generalised additive model with a smooth term (default
 \code{y ~ s(x, bs = "cs")}, fitted by REML unless \code{method.args} gives another
-\code{method}, as in ggplot2); needs the \pkg{mgcv} package.
+\code{method}, as in ggplot2); needs the \pkg{mgcv} package. Without it,
+\code{"gam"} (asked for, or chosen by \code{"auto"}) falls back to \code{"lm"} with a
+message, as in ggplot2.
 \item \code{"rq"} — quantile regression at a single \code{method.args$tau} (default the
 median); needs the \pkg{quantreg} package and draws the fitted line only
 (no confidence ribbon). For several quantiles, add one layer per \code{tau}.
