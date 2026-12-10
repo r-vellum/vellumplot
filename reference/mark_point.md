@@ -87,6 +87,13 @@ mark_bar(
   mapped to one stays connected and changes colour along its length.
   `group = 1` makes the whole layer one group.
 
+  An argument no mark reads (a typo such as `colr = cyl`, or a ggplot2
+  aesthetic vellumplot does not draw, such as `stroke`) is left out with
+  ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown
+  parameters" warning. The check knows every mark's arguments at once,
+  so a real aesthetic on a mark that does not draw it (`linetype` on a
+  point) is not reported, unlike in ggplot2.
+
   `mark_rule()` takes `yintercept` (horizontal lines) and `xintercept`
   (vertical lines), a constant (`yintercept = 0`) or a mapped column
   (one line per row), and draws each across the whole panel. An `x` or
