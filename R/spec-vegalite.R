@@ -156,6 +156,27 @@ NULL
   }
 }
 
+# The level order of a discrete channel as a Vega-Lite `sort` array, or NULL.
+# Vega-Lite sorts a nominal or ordinal field's values ascending, which loses a
+# factor's level order (and may differ from R's locale order for text), so the
+# trained scale's levels are written whenever they are in any other order.
+# Numbers drawn as categories keep their numeric order in both and are left
+# alone, as their levels are text but the field's values are not.
+.vl_level_order <- function(trained, values) {
+  if (
+    !.is_trained_scale(trained) ||
+      !(identical(trained$type, "discrete") || isTRUE(trained$discrete)) ||
+      !(is.factor(values) || is.character(values))
+  ) {
+    return(NULL)
+  }
+  lv <- .discrete_levels(trained)
+  if (length(lv) < 2L || identical(lv, sort(lv, method = "radix"))) {
+    return(NULL)
+  }
+  lv
+}
+
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 .channel_to_vl <- function(ch, aes, scale, notes) {
   def <- list()
@@ -420,7 +441,9 @@ NULL
 #' Every field carries its Vega-Lite `type`, read from the trained scale:
 #' `quantitative` for a continuous or binned scale, `temporal` for a date or
 #' date-time one, `ordinal` for a discrete scale over an ordered factor and
-#' `nominal` for any other discrete scale. Date-times export as ISO 8601 in
+#' `nominal` for any other discrete scale. A discrete field whose levels run
+#' in another order than Vega-Lite's ascending one (a factor's) carries them
+#' as its `sort`. Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
@@ -562,6 +585,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       ) {
         pos <- .vl_get(c(xmin = "x", ymin = "y"), aes) %||% aes
         d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
+        if (is.null(d$scale$domain) && is.null(d$sort)) {
+          d$sort <- .vl_level_order(trained[[pos]], RL$values[[aes]])
+        }
       }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         d$bin <- TRUE
