@@ -1450,7 +1450,8 @@ mark_bar <- function(
 #' `fill`. `mark_donut()` is a pie with a hollow centre (`inner_radius`, a
 #' fraction of the radius). Both are shorthand for a stacked bar projected through
 #' [coord_polar()] with `theta = "y"`, which they set on the plot; they error if
-#' the plot already carries a non-polar coordinate.
+#' the plot already carries a non-polar coordinate. Unlike that stacked bar,
+#' each pie closes the circle, also in facet panels whose totals differ.
 #'
 #' @param plot A [PlotSpec].
 #' @param value Encoding (tidy-eval) for each slice's magnitude.
@@ -1531,6 +1532,9 @@ mark_donut <- function(
     "bar",
     enc,
     extra = rlang::quos(x = factor(1)),
+    # marks the layer as a pie, whose slices close the circle in every panel
+    # (`.emit_bar_polar()`)
+    stat_params = list(pie = TRUE),
     position = "stack",
     blend = blend,
     sketch = sketch,

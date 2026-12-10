@@ -122,6 +122,14 @@ CoordSpec <- S7::new_class(
   theta_map <- function(v) {
     ang_frac(if (tpos) (v - tdom[1]) / tspan else 0)
   }
+  # Stacked bars on the angle sweep the theta scale without coord_radial()'s
+  # padding, so a pie there closes the circle as it does under coord_polar(),
+  # whose theta is already unpadded.
+  sdom <- if (isTRUE(co@expand)) tsc$unpadded %||% tdom else tdom
+  sspan <- sdom[2] - sdom[1]
+  theta_stack_map <- function(v) {
+    ang_frac(if (isTRUE(sspan > 0)) (v - sdom[1]) / sspan else 0)
+  }
   r_aes <- if (theta_aes == "x") "y" else "x"
   rim <- .polar_rim(
     tsc,
@@ -157,6 +165,7 @@ CoordSpec <- S7::new_class(
     # otherwise divide by zero and emit non-finite angles/radii. Map everything
     # to the domain start (fraction 0) in that case.
     theta_map = theta_map,
+    theta_stack_map = theta_stack_map,
     r_map = function(v) {
       frac <- if (rpos) (v - rdom[1]) / rspan else 0
       rmin + frac * (rmax - rmin)
@@ -545,7 +554,8 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #' (e.g. a half-circle gauge) and `inner_radius` to open a **donut hole**. With
 #' `end = NULL` and `inner_radius = 0` it matches `coord_polar()`, except that
 #' its axes keep their scales' usual padding, as ggplot2's `coord_radial()`
-#' does.
+#' does. Stacked bars on the angle ignore that padding, so a pie still closes
+#' the circle.
 #'
 #' @param end Arc end angle in radians; `NULL` (default) sweeps a full turn from
 #'   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2` for a

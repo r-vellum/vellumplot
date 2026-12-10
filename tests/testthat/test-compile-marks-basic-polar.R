@@ -151,3 +151,76 @@ test_that("polar bar lengths follow a transformed length scale", {
     2 * pi * sqrt(c(1, 3, 5, 2, 4, 6)) / sqrt(6)
   )
 })
+
+test_that("stacked polar bars sweep their total on the theta scale", {
+  sweep <- function(p) {
+    w <- polar_sectors(p)
+    (w$theta1 - w$theta0) / (2 * pi)
+  }
+  # a radial bar chart: each ring sweeps its share of the longest bar
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 4))
+  expect_equal(
+    sweep(vplot(d) |> mark_bar(x = g, y = v) |> coord_polar(theta = "y")),
+    c(1, 2, 4) / 4
+  )
+  # a bullseye with unequal totals: the smaller ring stops short of the
+  # circle, as in ggplot2
+  b <- data.frame(
+    g = rep(c("a", "b"), each = 2),
+    h = rep(c("u", "w"), 2),
+    v = c(1, 2, 3, 4)
+  )
+  expect_equal(
+    sort(sweep(
+      vplot(b) |> mark_bar(x = g, y = v, fill = h) |> coord_polar(theta = "y")
+    )),
+    c(1, 2, 3, 4) / 7
+  )
+  # under coord_radial() too, whose padding does not reach the stacked bars
+  expect_equal(
+    sweep(vplot(d) |> mark_bar(x = g, y = v) |> coord_radial(theta = "y")),
+    c(1, 2, 4) / 4
+  )
+  half <- polar_sectors(
+    vplot(d) |>
+      mark_bar(x = g, y = v) |>
+      coord_radial(theta = "y", start = -pi / 2, end = pi / 2)
+  )
+  expect_equal((half$theta1 - half$theta0) / pi, c(1, 2, 4) / 4)
+})
+
+test_that("a pie closes the circle under coord_polar() and coord_radial()", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  for (co in list(coord_polar, coord_radial)) {
+    w <- polar_sectors(
+      vplot(d) |> mark_bar(x = "", y = n, fill = g) |> co(theta = "y")
+    )
+    expect_equal(w$theta1 - w$theta0, 2 * pi * c(3, 5, 2) / 10)
+  }
+})
+
+test_that("mark_pie() and mark_donut() close the circle in every facet panel", {
+  d <- data.frame(
+    f = rep(c("p", "q"), each = 3),
+    g = rep(c("a", "b", "c"), 2),
+    n = c(3, 5, 2, 1, 1, 2)
+  )
+  share <- c(3, 5, 2, 1, 1, 2) / rep(c(10, 4), each = 3)
+  for (pie in list(
+    vplot(d) |> mark_pie(value = n, fill = g),
+    vplot(d) |> mark_donut(value = n, fill = g),
+    vplot(d) |> coord_radial(theta = "y") |> mark_pie(value = n, fill = g)
+  )) {
+    w <- polar_sectors(pie |> facet_wrap(~f))
+    expect_equal((w$theta1 - w$theta0) / (2 * pi), share)
+  }
+  # a stacked bar pie under coord_polar() shares the facets' theta scale, as
+  # in ggplot2: the smaller total stops short of the circle
+  w <- polar_sectors(
+    vplot(d) |>
+      mark_bar(x = "", y = n, fill = g) |>
+      coord_polar(theta = "y") |>
+      facet_wrap(~f)
+  )
+  expect_equal((w$theta1 - w$theta0) / (2 * pi), c(3, 5, 2, 1, 1, 2) / 10)
+})

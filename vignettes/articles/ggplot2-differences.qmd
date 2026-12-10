@@ -253,6 +253,19 @@ the disc at any width, as in ggplot2. The rings of a bullseye
 (`coord_polar(theta = "y")` with several categories) take the same width as
 in ggplot2, with the gaps between them.
 
+### A pie under `coord_radial()` closes the circle
+
+Under `coord_radial(theta = "y")`, stacked bars sweep the angle scale without
+its padding, so a pie closes the circle as it does under `coord_polar()`.
+ggplot2's `coord_radial()` pads the angle scale, so its pie leaves a gap
+where the slices end. Other marks on the angle axis keep the padding, as in
+ggplot2.
+
+Why: a pie with a gap does not read as parts of a whole.
+
+There is no option for the ggplot2 result. ggplot2's
+`coord_radial(expand = FALSE)` draws the closed pie that vellumplot draws.
+
 ## Marks
 
 ### Violins are 80% of the band wide
