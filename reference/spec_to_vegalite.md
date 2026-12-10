@@ -67,9 +67,11 @@ alpha scales: values outside their limits export as they are.
 Every field carries its Vega-Lite `type`, read from the trained scale:
 `quantitative` for a continuous or binned scale, `temporal` for a date
 or date-time one, `ordinal` for a discrete scale over an ordered factor
-and `nominal` for any other discrete scale. Date-times export as ISO
-8601 in UTC. On import, inline values of a `temporal` field become a
-`Date` (bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
+and `nominal` for any other discrete scale. A discrete field whose
+levels run in another order than Vega-Lite's ascending one (a factor's)
+carries them as its `sort`. Date-times export as ISO 8601 in UTC. On
+import, inline values of a `temporal` field become a `Date` (bare
+`YYYY-MM-DD` values) or a UTC `POSIXct`.
 
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
