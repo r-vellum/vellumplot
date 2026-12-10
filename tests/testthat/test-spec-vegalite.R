@@ -92,6 +92,16 @@ test_that("a Vega-Lite bar's orient imports as its orientation", {
   expect_identical(back@layers[[1]]@stat_params$orientation, "x")
 })
 
+test_that("a weighted bar chart exports and imports a sum", {
+  d <- data.frame(g = c("a", "b", "a"), w = c(1, 2, 3))
+  p <- vplot(d) |> mark_bar(x = g, weight = w)
+  expect_no_warning(vl <- spec_to_vegalite(p))
+  expect_identical(vl$encoding$y, list(aggregate = "sum", field = "w"))
+  back <- spec_from_vegalite(vl, data = d)
+  expect_identical(names(back@layers[[1]]@encoding), c("x", "weight"))
+  expect_equal(d2_rects(back), d2_rects(p))
+})
+
 test_that("factor levels export as the Vega-Lite sort order", {
   d <- data.frame(
     g = factor(c("a", "b", "c"), levels = c("c", "a", "b")),
@@ -124,16 +134,6 @@ test_that("factor levels export as the Vega-Lite sort order", {
   k <- data.frame(k = c(10, 4, 6), n = 1:3)
   p <- vplot(k) |> mark_point(x = k, y = n) |> scale_x_discrete()
   expect_null(spec_to_vegalite(p)$encoding$x$sort)
-})
-
-test_that("a weighted bar chart exports and imports a sum", {
-  d <- data.frame(g = c("a", "b", "a"), w = c(1, 2, 3))
-  p <- vplot(d) |> mark_bar(x = g, weight = w)
-  expect_no_warning(vl <- spec_to_vegalite(p))
-  expect_identical(vl$encoding$y, list(aggregate = "sum", field = "w"))
-  back <- spec_from_vegalite(vl, data = d)
-  expect_identical(names(back@layers[[1]]@encoding), c("x", "weight"))
-  expect_equal(d2_rects(back), d2_rects(p))
 })
 
 test_that("a count on a mark other than a bar still imports as binned", {
