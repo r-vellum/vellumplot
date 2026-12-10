@@ -349,6 +349,35 @@ test_that("a JSON round-trip renders identically across constructors", {
   }
 })
 
+test_that("a JSON round-trip keeps every double bit for bit", {
+  skip_if_not_installed("jsonlite")
+  set.seed(1)
+  d <- data.frame(
+    v = c(stats::rnorm(40), 0.1, 1 / 3, 1e5, -2.5e-20, NA),
+    g = rep(c("a", "b"), length.out = 45)
+  )
+  back <- spec_from_json(spec_to_json(vplot(d) |> mark_point(x = g, y = v)))
+  expect_identical(back@data$v, d$v)
+  # a computed scale range keeps its last digit too
+  lim <- range(d$v, na.rm = TRUE) / 3
+  for (p in list(
+    vplot(d) |> mark_density(x = v),
+    vplot(d) |> mark_violin(x = g, y = v),
+    vplot(d) |> mark_boxplot(x = g, y = v),
+    vplot(d) |> mark_point(x = g, y = v) |> scale_y_continuous(limits = lim)
+  )) {
+    p <- suppressWarnings(p)
+    expect_identical(
+      suppressWarnings(rt_svg(spec_from_json(spec_to_json(p)))),
+      suppressWarnings(rt_svg(p))
+    )
+  }
+  # whole and short numbers are written as before
+  json <- spec_to_json(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  expect_match(json, "2.62,")
+  expect_no_match(json, "2.6200000")
+})
+
 test_that("a JSON round-trip restores double coord slots", {
   skip_if_not_installed("jsonlite")
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_flip()

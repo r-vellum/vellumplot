@@ -35,6 +35,9 @@ NULL
 #' is the portable wire format for the LLM / agent tooling and the Vega-Lite
 #' bridge. See [as_spec()] for the serializable subset and its guarantees.
 #'
+#' Numbers are written in the fewest digits that read back to the same
+#' double, so inline data, limits and breaks survive a round trip bit for bit.
+#'
 #' @param plot A [PlotSpec].
 #' @param json A JSON spec string (or a path to a `.json` file).
 #' @param pretty Whether to pretty-print (default `TRUE`).
@@ -51,13 +54,52 @@ NULL
 spec_to_json <- function(plot, pretty = TRUE) {
   .need_pkg("jsonlite", "spec_to_json()")
   jsonlite::toJSON(
-    as_spec(plot),
+    .json_exact_doubles(as_spec(plot)),
     auto_unbox = TRUE,
     null = "null",
     na = "null",
     pretty = pretty,
-    digits = NA
+    digits = NA,
+    json_verbatim = TRUE
   )
+}
+
+# `digits = NA` writes 15 significant digits, which reads most doubles back
+# exactly but not all (`rnorm()` data, a computed limit): their last bit
+# changes and with it ticks and statistics. A double vector holding such a
+# value is written ahead of time as verbatim JSON, each number in the fewest
+# digits (15 to 17) that read back to the same double; every other vector is
+# left to jsonlite and keeps its usual short form.
+.json_exact_doubles <- function(x) {
+  if (is.list(x)) {
+    if (length(x)) {
+      x[] <- lapply(x, .json_exact_doubles)
+    }
+    return(x)
+  }
+  asis <- inherits(x, "AsIs")
+  plain <- is.null(oldClass(x)) || identical(oldClass(x), "AsIs")
+  if (!is.double(x) || !plain || !is.null(dim(x))) {
+    return(x)
+  }
+  fin <- is.finite(x)
+  v <- x[fin]
+  num <- sprintf("%.15g", v)
+  off <- as.numeric(num) != v
+  if (!any(off)) {
+    return(x)
+  }
+  num[off] <- sprintf("%.16g", v[off])
+  off <- as.numeric(num) != v
+  num[off] <- sprintf("%.17g", v[off])
+  out <- rep("null", length(x))
+  out[fin] <- num
+  txt <- if (length(x) == 1L && !asis) {
+    out
+  } else {
+    paste0("[", paste(out, collapse = ","), "]")
+  }
+  structure(txt, class = "json")
 }
 
 #' @rdname spec_to_json

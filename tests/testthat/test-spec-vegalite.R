@@ -175,6 +175,21 @@ test_that("spec_to_vegalite can emit JSON", {
   expect_match(json, "vega-lite")
 })
 
+test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(a = c(pi, 2, NA), b = c(1 / 3, 1e5, 2))
+  # the missing row warns as it is removed from the trained scales
+  vl <- suppressWarnings(
+    spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b), json = TRUE)
+  )
+  back <- jsonlite::fromJSON(vl, simplifyVector = FALSE)
+  rows <- back$data$values
+  expect_identical(rows[[1]]$a, pi)
+  expect_identical(rows[[1]]$b, 1 / 3)
+  expect_equal(rows[[2]]$b, 1e5)
+  expect_null(rows[[3]]$a)
+})
+
 test_that("spec_to_vegalite() degrades gracefully (never crashes) off the happy path", {
   df <- data.frame(x = 1:6, y = 1:6, g = rep(c("a", "b"), 3))
   # an unmapped mark, aesthetic, and scale transform each warn + drop, not crash
