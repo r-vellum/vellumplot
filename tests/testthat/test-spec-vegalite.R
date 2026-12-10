@@ -92,6 +92,57 @@ test_that("a Vega-Lite bar's orient imports as its orientation", {
   expect_identical(back@layers[[1]]@stat_params$orientation, "x")
 })
 
+test_that("a Vega-Lite orient yields to an aggregate or pre-binned channel", {
+  # Vega-Lite ignores `orient` when an aggregate on one axis (or a "binned"
+  # field) fixes the direction, so the bars stay vertical here
+  g <- data.frame(g = c("u", "v", "u"), w = c(1, 2, 3))
+  counted <- list(
+    mark = list(type = "bar", orient = "horizontal"),
+    encoding = list(
+      x = list(field = "g", type = "nominal"),
+      y = list(aggregate = "count")
+    )
+  )
+  back <- spec_from_vegalite(counted, data = g)
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  expect_equal(d2_rects(back), d2_rects(vplot(g) |> mark_bar(x = g)))
+  summed <- counted
+  summed$encoding$y <- list(aggregate = "sum", field = "w")
+  back <- spec_from_vegalite(summed, data = g)
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  hist <- list(
+    mark = list(type = "bar", orient = "horizontal"),
+    encoding = list(
+      x = list(field = "mpg", type = "quantitative", bin = TRUE),
+      y = list(aggregate = "count")
+    )
+  )
+  back <- spec_from_vegalite(hist, data = mtcars)
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  # a pre-binned x fixes vertical bars too
+  d <- data.frame(a = c(1, 2, 3), b = c(4, 6, 5))
+  prebinned <- list(
+    mark = list(type = "bar", orient = "horizontal"),
+    encoding = list(
+      x = list(field = "a", type = "quantitative", bin = "binned"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  back <- suppressWarnings(spec_from_vegalite(prebinned, data = d))
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  # the mirror case: an aggregate on x makes the bars horizontal whatever
+  # orient says
+  mirrored <- list(
+    mark = list(type = "bar", orient = "vertical"),
+    encoding = list(
+      y = list(field = "g", type = "nominal"),
+      x = list(aggregate = "sum", field = "w")
+    )
+  )
+  back <- spec_from_vegalite(mirrored, data = g)
+  expect_false(identical(back@layers[[1]]@stat_params$orientation, "x"))
+})
+
 test_that("a weighted bar chart exports and imports a sum", {
   d <- data.frame(g = c("a", "b", "a"), w = c(1, 2, 3))
   p <- vplot(d) |> mark_bar(x = g, weight = w)

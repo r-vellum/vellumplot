@@ -735,6 +735,32 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   out
 }
 
+# The direction a Vega-Lite bar's encoding fixes, whatever `mark.orient`
+# says: vertical when x is a pre-binned field, or a field with no aggregate
+# against an aggregated y; horizontal for the mirror case; else NULL. This
+# follows Vega-Lite's own `orient()` (src/compile/mark/init.ts), where a count
+# counts as a field definition.
+.vl_bar_fixed_orient <- function(enc) {
+  field_def <- function(d) {
+    is.list(d) && (!is.null(d$field) || identical(d$aggregate, "count"))
+  }
+  binned <- function(d) {
+    identical(d$bin, "binned") || (is.list(d$bin) && isTRUE(d$bin$binned))
+  }
+  fixes <- function(a, b) {
+    field_def(a) &&
+      (binned(a) ||
+        (field_def(b) && !is.null(b$aggregate) && is.null(a$aggregate)))
+  }
+  x <- enc$x
+  y <- enc$y
+  if (fixes(x, y)) {
+    "vertical"
+  } else if (fixes(y, x)) {
+    "horizontal"
+  }
+}
+
 # One Vega-Lite encoding def -> an IR channel + (optionally) a scale record.
 .channel_from_vl <- function(def, aes) {
   ch <- list()
@@ -907,10 +933,13 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       L$stat <- stat
     }
     # `mark.orient` decides what the data cannot: bars over two continuous
-    # axes run vertical unless told otherwise
+    # axes run vertical unless told otherwise. Vega-Lite ignores it when an
+    # aggregate or a pre-binned field fixes the direction, and so does this.
     orient <- if (is.list(v$mark)) v$mark$orient
     if (
-      identical(mark, "bar") && isTRUE(orient %in% c("horizontal", "vertical"))
+      identical(mark, "bar") &&
+        isTRUE(orient %in% c("horizontal", "vertical")) &&
+        is.null(.vl_bar_fixed_orient(v$encoding))
     ) {
       L$stat_params <- list(
         orientation = if (identical(orient, "horizontal")) "y" else "x"
