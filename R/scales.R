@@ -1412,6 +1412,8 @@ ylim <- function(plot, ...) {
 #' @param values For `scale_*_manual()`, a vector of colours; if named, matched to
 #'   data levels by name, and the names are the default `limits`: a level
 #'   with no colour draws in `na.value` and gets no legend key, as in ggplot2.
+#'   A vector that names only some colours is matched by name too, and its
+#'   unnamed colours go unused.
 #' @param colours For `scale_*_gradientn()`, an n-stop vector of colours the
 #'   continuous ramp interpolates through.
 #' @param limits For the continuous colour scales (including the gradient
@@ -3383,7 +3385,8 @@ scale_edge_alpha <- function(
 # level used in only some facet panels stays. A manual scale whose `values`
 # are named keeps only the levels it names, as ggplot2's default limits for a
 # named manual palette do: a level it gives no value is drawn in `na.value`
-# and gets no legend key.
+# and gets no legend key. As there, a palette with only some values named is
+# a named one (the unnamed values go unused).
 .discrete_scale_levels <- function(scalespec, values) {
   dom <- if (!is.null(scalespec)) scalespec@domain else NULL
   if (is.character(dom) || is.factor(dom)) {
@@ -3398,7 +3401,9 @@ scale_edge_alpha <- function(
   named <- .named_palette_levels(scalespec)
   if (!is.null(named)) {
     shared <- levs[levs %in% named]
-    if (length(levs) && !length(shared)) {
+    # ggplot2's limits keep NA, so a column with missing values never warns
+    has_na <- anyNA(unlist(values, use.names = FALSE))
+    if (length(levs) && !length(shared) && !has_na) {
       cli::cli_warn(
         c(
           "No shared levels found between {.code names(values)} of the manual
@@ -3412,18 +3417,22 @@ scale_edge_alpha <- function(
   levs
 }
 
-# The names of a manual scale's `values` when every value is named (an atomic
-# vector: colours, shapes, line types, sizes or opacities), else NULL.
+# The names of a manual scale's `values` (an atomic vector: colours, shapes,
+# line types, sizes or opacities) when any value is named, else NULL.
 .named_palette_levels <- function(scalespec) {
   pal <- if (!is.null(scalespec)) scalespec@palette else NULL
-  if (
-    !is.atomic(pal) ||
-      is.null(names(pal)) ||
-      !all(nzchar(names(pal)))
-  ) {
+  if (!is.atomic(pal)) {
     return(NULL)
   }
-  names(pal)
+  .palette_names(pal)
+}
+
+# The non-empty names of a palette, or NULL when it names no value. As in
+# ggplot2, a palette that names any value is looked up by name.
+.palette_names <- function(pal) {
+  nms <- names(pal)
+  nms <- nms[!is.na(nms) & nzchar(nms)]
+  if (length(nms)) nms
 }
 
 # The legend keys of a discrete scale: the levels `breaks` selects (unknown
@@ -3450,12 +3459,13 @@ scale_edge_alpha <- function(
   list(levels = levels, labels = .match_labels(ul, levels, aes) %||% levels)
 }
 
-# Palette values for `levels`: a vector named by level is looked up by name
-# (an unmatched level gets NA, drawn as the scale's `na.value`); an unnamed one
-# is taken in order. The caller has already checked there are enough values.
+# Palette values for `levels`: a vector that names any value is looked up by
+# name (an unmatched level gets NA, drawn as the scale's `na.value`; an
+# unnamed value goes unused, as in ggplot2); an unnamed one is taken in
+# order. The caller has already checked there are enough values.
 .palette_for_levels <- function(pal, levels) {
-  if (!is.null(names(pal)) && all(nzchar(names(pal)))) {
-    return(unname(pal[levels]))
+  if (!is.null(.palette_names(pal))) {
+    return(unname(pal[match(levels, names(pal))]))
   }
   rep_len(unname(pal), length(levels))
 }

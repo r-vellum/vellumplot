@@ -53,7 +53,8 @@ Every field carries its Vega-Lite \code{type}, read from the trained scale:
 date-time one, \code{ordinal} for a discrete scale over an ordered factor and
 \code{nominal} for any other discrete scale. A discrete field whose levels run
 in another order than Vega-Lite's ascending one (a factor's) carries them
-as its \code{sort}. Date-times export as ISO 8601 in
+as its \code{sort}. Colours in a scale's \code{range} export as hex, as Vega reads
+no R colour names ("grey50"). Date-times export as ISO 8601 in
 UTC. On import, inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
 

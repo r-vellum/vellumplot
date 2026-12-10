@@ -156,6 +156,30 @@ NULL
   }
 }
 
+# R colours as CSS ones for a Vega-Lite range: R's own names ("grey50",
+# "red3") are no CSS colours, and Vega draws them black or not at all, so
+# every colour is written as hex (#RRGGBB, or #RRGGBBAA when translucent).
+# "transparent" and NA pass through.
+.vl_css_colours <- function(x) {
+  ok <- !is.na(x) & x != "transparent"
+  if (!any(ok)) {
+    return(x)
+  }
+  rgba <- grDevices::col2rgb(x[ok], alpha = TRUE)
+  opaque <- rgba[4, ] == 255
+  hex <- grDevices::rgb(
+    rgba[1, ],
+    rgba[2, ],
+    rgba[3, ],
+    rgba[4, ],
+    maxColorValue = 255
+  )
+  hex[opaque] <- substr(hex[opaque], 1L, 7L)
+  out <- unname(x)
+  out[ok] <- hex
+  out
+}
+
 # The level order of a discrete channel as a Vega-Lite `sort` array, or NULL.
 # Vega-Lite sorts a nominal or ordinal field's values ascending, which loses a
 # factor's level order (and may differ from R's locale order for text), so the
@@ -215,16 +239,24 @@ NULL
         sc$type <- t
       }
     }
+    colour <- aes %in% c("color", "fill")
     if (
       !is.null(scale$palette) &&
         is.character(scale$palette) &&
         length(scale$palette) > 1
     ) {
-      sc$range <- scale$palette
+      sc$range <- if (colour) .vl_css_colours(scale$palette) else scale$palette
     }
     pal <- .named_from_ir(scale$palette)
     legend_values <- NULL
-    if (is.character(pal) && !is.null(names(pal))) {
+    if (is.character(pal) && !is.null(names(pal)) && !colour) {
+      # a named palette of another aesthetic (shapes): its levels with a
+      # value, paired by position; there is no colour to give the rest
+      lv <- as.character(sc$domain %||% names(pal))
+      lv <- lv[lv %in% names(pal)]
+      sc$domain <- lv
+      sc$range <- unname(pal[lv])
+    } else if (is.character(pal) && !is.null(names(pal))) {
       # a named manual palette: Vega-Lite pairs range with domain by
       # position, so write the levels as the domain and the colours in its
       # order. The legend's levels lead: the scale's limits, else the levels
@@ -256,7 +288,7 @@ NULL
       }
       col[is.na(col)] <- na
       sc$domain <- lv
-      sc$range <- col
+      sc$range <- .vl_css_colours(col)
       if (length(lv) > length(shown)) {
         legend_values <- shown
       }
@@ -476,7 +508,8 @@ NULL
 #' date-time one, `ordinal` for a discrete scale over an ordered factor and
 #' `nominal` for any other discrete scale. A discrete field whose levels run
 #' in another order than Vega-Lite's ascending one (a factor's) carries them
-#' as its `sort`. Date-times export as ISO 8601 in
+#' as its `sort`. Colours in a scale's `range` export as hex, as Vega reads
+#' no R colour names ("grey50"). Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'

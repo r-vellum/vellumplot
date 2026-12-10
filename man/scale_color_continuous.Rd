@@ -268,7 +268,9 @@ level. \code{limits} overrides it.}
 
 \item{values}{For \verb{scale_*_manual()}, a vector of colours; if named, matched to
 data levels by name, and the names are the default \code{limits}: a level
-with no colour draws in \code{na.value} and gets no legend key, as in ggplot2.}
+with no colour draws in \code{na.value} and gets no legend key, as in ggplot2.
+A vector that names only some colours is matched by name too, and its
+unnamed colours go unused.}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}

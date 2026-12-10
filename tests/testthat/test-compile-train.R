@@ -470,13 +470,29 @@ test_that("a named manual palette keeps only the levels it names in the legend",
   # an unnamed palette keeps every level
   plain <- p |> scale_color_manual(values = c("red", "blue", "green"))
   expect_identical(train_scales(plain)$color$levels, c("a", "b", "c"))
-  # names the data never uses: no legend keys, with ggplot2's warning
+  # a palette that names only some values is a named one: its unnamed
+  # values go unused, as in ggplot2
+  partly <- p |> scale_color_manual(values = c(b = "blue", "red", "green"))
+  sc <- train_scales(partly)$color
+  expect_identical(sc$levels, "b")
+  expect_true(sc$na)
+  expect_identical(sc$map(d$g), c("grey50", "blue", "grey50", "grey50"))
+  shaped <- vplot(d) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(values = c(c = 1, 16, 17))
+  expect_identical(train_scales(shaped)$shape$levels, "c")
+  # names the data never uses: no legend keys, and ggplot2's warning unless
+  # the data has missing values (whose NA key ggplot2's limits keep)
   none <- p |> scale_color_manual(values = c(u = "red", v = "blue"))
+  expect_no_warning(sc <- train_scales(none)$color)
+  expect_identical(sc$levels, character(0))
+  complete <- vplot(d[1:3, ]) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(u = "red", v = "blue"))
   expect_warning(
-    sc <- train_scales(none)$color,
+    train_scales(complete),
     class = "vellumplot_manual_no_shared_levels"
   )
-  expect_identical(sc$levels, character(0))
 })
 
 test_that("drop = FALSE keeps every level; limits win", {

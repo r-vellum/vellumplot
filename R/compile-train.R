@@ -584,8 +584,8 @@ NULL
       "{.arg palette}/{.arg values} are not colours or a palette name."
     )
   }
-  if (!is.null(names(palette))) {
-    cols <- unname(palette[levels])
+  if (!is.null(.palette_names(palette))) {
+    cols <- unname(palette[match(levels, names(palette))])
     cols[is.na(cols)] <- na_value
     return(cols)
   }

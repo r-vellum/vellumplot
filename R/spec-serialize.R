@@ -509,7 +509,7 @@ NULL
       v <- .named_to_ir(
         v,
         paste0("scale(", s@aesthetic, ")$", slot),
-        positional = slot == "palette" && !s@aesthetic %in% c("color", "fill")
+        palette = slot == "palette"
       )
     }
     out[[slot]] <- v
@@ -524,15 +524,21 @@ NULL
 .NAMED_SCALE_SLOTS <- c("palette", "labels")
 
 # A named atomic vector -> a named list (a JSON object), refusing names an
-# object cannot hold faithfully: empty, missing or repeated keys. A
-# `positional` slot (a non-colour palette, matched by name only when every
-# value is named, `.palette_for_levels()`) ignores partial names, so a partly
-# named one is written as the plain array it is used as.
-.named_to_ir <- function(v, slot, positional = FALSE) {
+# object cannot hold faithfully: empty, missing or repeated keys. A manual
+# `palette` that names some values is looked up by name and leaves its
+# unnamed values unused (`.palette_for_levels()`, as in ggplot2), so only
+# its named values are written; one that names none stays a plain array.
+.named_to_ir <- function(v, slot, palette = FALSE) {
   nms <- names(v)
   partial <- anyNA(nms) || !all(nzchar(nms))
-  if (positional && partial) {
-    return(unname(v))
+  if (palette && partial) {
+    keep <- !is.na(nms) & nzchar(nms)
+    if (!any(keep)) {
+      return(unname(v))
+    }
+    v <- v[keep]
+    nms <- names(v)
+    partial <- FALSE
   }
   if (partial || anyDuplicated(nms)) {
     .unserializable(
@@ -961,10 +967,10 @@ NULL
 #' written as its constructor and arguments, `{".pattern": {"type": "stripe",
 #' "angle": 45, ...}}`, and rebuilt from them. A manual palette named by level
 #' (`scale_fill_manual(values = c(a = "red", b = "blue"))`) or labels named by
-#' break are written as a JSON object, so the names survive; a colour palette or
-#' labels with only some values named, or a name repeated, is refused (a partly
-#' named palette of another aesthetic is used by position and written as an
-#' array). The single exception is theme
+#' break are written as a JSON object, so the names survive. A palette that
+#' names only some values writes just those (its unnamed values are unused,
+#' as in ggplot2); labels with only some values named, or a name repeated in
+#' either, are refused. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
