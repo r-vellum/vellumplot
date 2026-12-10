@@ -1729,6 +1729,10 @@ NULL
       # scale (the Vega-Lite export reads it as a temporal field)
       time_unit = if (!is.null(time_proto)) {
         if (inherits(time_proto, "POSIXct")) "second" else "day"
+      },
+      # the zone a date-time's labels are formatted in
+      time_zone = if (inherits(time_proto, "POSIXct")) {
+        attr(time_proto, "tzone")[1] %||% ""
       }
     )
   } else {

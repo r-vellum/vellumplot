@@ -716,6 +716,7 @@ test_that("an exported spec validates against the Vega-Lite schema", {
   plots <- list(
     vplot(d) |> mark_point(x = a, y = b, color = g) |> labs(title = "t"),
     vplot(d) |> mark_line(x = day, y = b),
+    vplot(d) |> mark_point(x = a, y = b, color = day),
     vplot(d) |> mark_bar(y = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),
     vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free")
@@ -874,14 +875,43 @@ test_that("a date legend exports the format vellumplot labels it with", {
     day = as.Date("2020-01-01") + c(0, 30, 60, 90, 120),
     at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:4)
   )
-  # hourly data: Vega-Lite's default "%b %d, %Y" would label every key alike
-  hourly <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = at))
-  expect_identical(
-    hourly$encoding$color$legend,
-    list(format = "%H:%M", formatType = "utc")
+  # hourly data: Vega-Lite's default "%b %d, %Y" would label every key alike.
+  # The format goes on the legend with the default (time) format type, and
+  # the scale reads the UTC date-times in UTC; this is the structure that
+  # renders 00:00, 01:00, ... in vega 5.33 (a "utc" formatType is dropped)
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, color = at)
+  )$encoding$color
+  expect_identical(enc$legend, list(format = "%H:%M"))
+  expect_identical(enc$scale$type, "utc")
+  expect_identical(enc$type, "temporal")
+  legend_format <- function(df, var) {
+    p <- vplot(df) |> mark_point(x = x, y = y, color = !!rlang::sym(var))
+    spec_to_vegalite(p)$encoding$color$legend$format
+  }
+  expect_identical(legend_format(d, "day"), "%b")
+  # the breaks are matched in the scale's own zone
+  zoned <- data.frame(
+    x = 1:5,
+    y = 1:5,
+    ny = as.POSIXct("2020-01-01", tz = "America/New_York") + 3600 * (0:4),
+    tokyo = seq(
+      as.POSIXct("2020-01-01", tz = "Asia/Tokyo"),
+      by = "month",
+      length.out = 5
+    )
   )
-  monthly <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = day))
-  expect_identical(monthly$encoding$color$legend$format, "%b")
+  expect_identical(legend_format(zoned, "ny"), "%H:%M")
+  expect_identical(legend_format(zoned, "tokyo"), "%b")
+  # pretty()'s year-month and seconds labels
+  spans <- data.frame(
+    x = 1:2,
+    y = 1:2,
+    months = as.Date("2020-01-01") + c(0, 730),
+    secs = as.POSIXct("2020-01-01", tz = "UTC") + c(0, 20)
+  )
+  expect_identical(legend_format(spans, "months"), "%Y-%m")
+  expect_identical(legend_format(spans, "secs"), "%S")
   # hidden breaks keep their hidden legend
   hidden <- vplot(d) |>
     mark_point(x = x, y = y, color = at) |>
