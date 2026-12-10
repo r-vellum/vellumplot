@@ -48,6 +48,13 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.
 
+Every field carries its Vega-Lite \code{type}, read from the trained scale:
+\code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
+date-time one, \code{ordinal} for a discrete scale over an ordered factor and
+\code{nominal} for any other discrete scale. Date-times export as ISO 8601 in
+UTC. On import, inline values of a \code{temporal} field become a \code{Date} (bare
+\code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
+
 A continuous x or y scale whose data leaves zero out exports
 \code{scale: {zero: false}}, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's \verb{tooltip =} is Vega-Lite's \code{tooltip}

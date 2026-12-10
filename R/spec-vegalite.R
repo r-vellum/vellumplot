@@ -127,6 +127,35 @@ NULL
   env$dropped <- c(env$dropped, what)
 }
 
+.VL_FIELD_TYPES <- c("quantitative", "temporal", "ordinal", "nominal")
+
+# The Vega-Lite field `type` of one exported channel. Vega-Lite reads a field
+# with no type as nominal, so a numeric column would get a discrete axis or
+# legend. The trained scale decides: a discrete scale is ordinal for an
+# ordered factor (Vega-Lite then keeps the order and a sequential palette)
+# and nominal otherwise; a continuous or binned one is temporal for a date or
+# date-time and quantitative otherwise. A channel with no trained scale
+# (`label`, `group`) or an identity one reads the class of its values.
+.vl_field_type <- function(trained, values) {
+  if (.is_trained_scale(trained) && !identical(trained$type, "identity")) {
+    if (identical(trained$type, "discrete") || isTRUE(trained$discrete)) {
+      return(if (is.ordered(values)) "ordinal" else "nominal")
+    }
+    temporal <- !is.null(trained$time_unit) ||
+      inherits(values, c("Date", "POSIXt"))
+    return(if (temporal) "temporal" else "quantitative")
+  }
+  if (inherits(values, c("Date", "POSIXt"))) {
+    "temporal"
+  } else if (is.ordered(values)) {
+    "ordinal"
+  } else if (is.numeric(values)) {
+    "quantitative"
+  } else {
+    "nominal"
+  }
+}
+
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 .channel_to_vl <- function(ch, aes, scale, notes) {
   def <- list()
@@ -200,6 +229,22 @@ NULL
     return(NULL)
   }
   cols <- data_ir$values
+  types <- data_ir$value_types %||% list()
+  for (nm in names(cols)) {
+    if (identical(types[[nm]], "POSIXct")) {
+      # the spec stores a date-time as UTC wall-clock text with a space, which
+      # a browser's date parser reads as local time (or rejects); ISO 8601 with
+      # a `Z` is the instant everywhere
+      x <- cols[[nm]]
+      ok <- !is.na(x)
+      x[ok] <- format(
+        as.POSIXct(x[ok], tz = "UTC"),
+        "%Y-%m-%dT%H:%M:%OS3Z",
+        tz = "UTC"
+      )
+      cols[[nm]] <- x
+    }
+  }
   n <- length(cols[[1]])
   rows <- lapply(seq_len(n), function(i) {
     lapply(cols, function(col) col[[i]])
@@ -314,6 +359,20 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# Type the field entries of an exported tooltip (one definition or a list
+# of them) from their data columns, as the other channels are typed; an entry
+# that already has a type keeps it.
+.vl_type_tooltip <- function(tt, data) {
+  type1 <- function(d) {
+    if (is.list(d) && is.character(d$field) && is.null(d$type)) {
+      col <- if (is.data.frame(data)) data[[d$field]]
+      d$type <- .vl_field_type(NULL, col)
+    }
+    d
+  }
+  if (is.list(tt) && is.null(names(tt))) lapply(tt, type1) else type1(tt)
+}
+
 # The axis a serialised bin layer bins along: y for a horizontal histogram or
 # frequency polygon (an explicit `orientation = "y"`, or a `y` with no data
 # `x`, as `.bar_orient()` infers it), else x.
@@ -351,6 +410,13 @@ NULL
 #' (or squishes them, with `oob = "squish"`). Filter the data first for the
 #' same counts. Nor is the censoring of the colour, fill, size and alpha
 #' scales: values outside their limits export as they are.
+#'
+#' Every field carries its Vega-Lite `type`, read from the trained scale:
+#' `quantitative` for a continuous or binned scale, `temporal` for a date or
+#' date-time one, `ordinal` for a discrete scale over an ordered factor and
+#' `nominal` for any other discrete scale. Date-times export as ISO 8601 in
+#' UTC. On import, inline values of a `temporal` field become a `Date` (bare
+#' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -428,6 +494,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       .vl_note(notes, "layer effects")
     }
     enc <- list()
+    RL <- if (i <= length(resolved)) resolved[[i]]
     lstat <- L[["stat"]] %||% "identity"
     # a histogram counts along the axis it does not bin (x for a horizontal
     # one), as does a bar with no length mapped (`mark_bar(x = )` counts its
@@ -481,6 +548,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       d <- .channel_to_vl(ch, aes, sc, notes)
+      # x2 / y2 take the type of x / y and accept none of their own
+      if (
+        !is.null(d$field) &&
+          !vlc %in% c("x2", "y2") &&
+          !isTRUE(d$type %in% .VL_FIELD_TYPES)
+      ) {
+        pos <- .vl_get(c(xmin = "x", ymin = "y"), aes) %||% aes
+        d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
+      }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         d$bin <- TRUE
       }
@@ -491,7 +567,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     tip <- if (i <= length(tips)) tips[[i]]
     if (!is.null(tip)) {
-      enc$tooltip <- .tooltip_to_vl(tip, notes)
+      lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
+        plot@layers[[i]]@data %||% plot@data
+      }
+      enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
     }
     if (counts && is.null(enc[[ca]])) {
       enc[[ca]] <- if (is.null(wfield)) {
@@ -502,7 +581,6 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else if (!lstat %in% c("identity", "bin")) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
     }
-    RL <- if (i <= length(resolved)) resolved[[i]]
     if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
       mark_def$orient <- "horizontal"
     }
@@ -598,6 +676,59 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   out
 }
 
+# Inline values of a temporal Vega-Lite field -> a Date (every value a bare
+# `YYYY-MM-DD`), a UTC POSIXct (every value an ISO 8601 date-time, or numbers
+# as Vega-Lite's epoch milliseconds), or the values unchanged. A `Z` or
+# `+HH:MM` / `-HH:MM` suffix is applied to reach the instant; a date-time with
+# no suffix is read as UTC, the zone `spec_to_vegalite()` writes. Any value of
+# another shape (a partial date, a date among date-times) leaves the column
+# as text rather than risk reading it wrongly.
+.vl_parse_temporal <- function(x) {
+  if (is.numeric(x)) {
+    return(as.POSIXct(x / 1000, origin = "1970-01-01", tz = "UTC"))
+  }
+  if (!is.character(x)) {
+    return(x)
+  }
+  ok <- !is.na(x)
+  if (all(grepl("^\\d{4}-\\d{2}-\\d{2}$", x[ok]))) {
+    out <- as.Date(x, format = "%Y-%m-%d")
+    return(if (any(ok & is.na(out))) x else out)
+  }
+  re <- paste0(
+    "^(\\d{4}-\\d{2}-\\d{2})[T ]",
+    "(\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)",
+    "(Z|[+-]\\d{2}:?\\d{2})?$"
+  )
+  if (!all(grepl(re, x[ok]))) {
+    return(x)
+  }
+  day <- sub(re, "\\1", x[ok])
+  clock <- sub(re, "\\2", x[ok])
+  clock <- ifelse(nchar(clock) == 5L, paste0(clock, ":00"), clock)
+  zone <- sub(re, "\\5", x[ok])
+  wall <- as.POSIXct(
+    paste(day, clock),
+    tz = "UTC",
+    format = "%Y-%m-%d %H:%M:%OS"
+  )
+  # the offset is local time minus UTC, so subtract it to reach UTC
+  off <- rep(0, length(zone))
+  signed <- grepl("^[+-]", zone)
+  digits <- gsub(":", "", zone[signed])
+  off[signed] <- ifelse(startsWith(zone[signed], "-"), -1, 1) *
+    (as.numeric(substr(digits, 2, 3)) *
+      3600 +
+      as.numeric(substr(digits, 4, 5)) * 60)
+  utc <- wall - off
+  if (anyNA(utc)) {
+    return(x)
+  }
+  out <- as.POSIXct(rep(NA_real_, length(x)), tz = "UTC")
+  out[ok] <- utc
+  out
+}
+
 # One Vega-Lite encoding def -> an IR channel + (optionally) a scale record.
 .channel_from_vl <- function(def, aes) {
   ch <- list()
@@ -667,6 +798,7 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
 
   tooltips <- list()
   tooltip_defs <- list()
+  temporal <- character(0)
   view_to_layer <- function(v) {
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
@@ -727,11 +859,18 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
         next
       }
       enc[[aes]] <- .channel_from_vl(def, aes)
-      if (!is.null(def$scale) || !is.null(def$title)) {
+      if (identical(def$type, "temporal") && is.character(def$field)) {
+        temporal <<- union(temporal, def$field)
+      }
+      # a nominal or ordinal field is discrete whatever its values: numbers
+      # would otherwise train a continuous scale
+      categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
+        aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
+      if (!is.null(def$scale) || !is.null(def$title) || categorical) {
         aesthetic <- if (aes %in% c("color", "fill")) "color" else aes
         srec <- list(
           aesthetic = aesthetic,
-          type = if (identical(def$type, "nominal")) {
+          type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
             "discrete"
           } else {
             "continuous"
@@ -792,6 +931,11 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       unlist(vals, use.names = FALSE)
     })
     names(cols) <- nm
+    # a temporal field arrives as date text or epoch milliseconds; read it
+    # back as a date or date-time so its scale is continuous again
+    for (k in intersect(temporal, nm)) {
+      cols[[k]] <- .vl_parse_temporal(cols[[k]])
+    }
     data <- as.data.frame(cols, stringsAsFactors = FALSE)
   }
 
