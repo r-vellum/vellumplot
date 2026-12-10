@@ -213,10 +213,11 @@ CoordSpec <- S7::new_class(
 }
 
 # The width of each of a layer's `n` polar bars on a category axis of band
-# `band`: a stat-provided or mapped `width`, else the full band, so the
-# wedges tile the circle.
+# `band`: a stat-provided or mapped `width`, else a constant
+# `mark_bar(width =)` in data units as on the Cartesian path, else the full
+# band, so the wedges tile the circle.
 .polar_bar_width <- function(L, band, n) {
-  rep_len(L$values$width %||% band, n)
+  rep_len(L$values$width %||% L$params$width %||% band, n)
 }
 
 # The breaks of coord_polar()'s continuous angle scale `tsc`, as ggplot2
