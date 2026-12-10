@@ -45,6 +45,7 @@ Suggests:
     igraph,
     interp,
     jsonlite,
+    jsonvalidate,
     knitr,
     magick,
     MASS,
