@@ -152,7 +152,7 @@ test_that("legend membership lists every series key per element", {
 
 test_that("blend defaults to normal and is recorded", {
   expect_identical(
-    (vplot(mtcars) |> mark_point(x = wt, y = mpg))@layers[[1]]@blend,
+    (cars_pts())@layers[[1]]@blend,
     "normal"
   )
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, blend = "multiply")
@@ -191,7 +191,7 @@ test_that("a normal-blend layer renders like an unwrapped layer (no error)", {
 # `data-key` + `scene_model()`), and are inert on a static render.
 
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
-model_of <- function(p) vellum::scene_model(as_vellum_scene(p))
+model_of <- function(p) scene_model_of(p)
 points_of <- function(p) {
   el <- model_of(p)$elements
   el[el$mark == "point", ]
@@ -484,7 +484,7 @@ test_that("merged colour+shape legend swatches carry the colour series key", {
   # colour and shape mapped to the same discrete variable -> one merged guide.
   p <- vplot(legend_df) |>
     mark_point(x = wt, y = mpg, color = cyl, shape = cyl, data_id = model)
-  guides <- vellumplot:::.legend_guides(vellumplot:::.build_panels(p)$scales)
+  guides <- vellumplot:::.legend_guides(build_panels(p)$scales)
   expect_identical(guides[[1]]$kind, "merged")
   sw <- swatches_of(p)
   expect_equal(nrow(sw), nlevels(legend_df$cyl))
@@ -818,7 +818,7 @@ test_that("a multi-row mark lists the keys of the rows it draws", {
     g = rep(c("a", "b", "c"), each = 10)
   )
   els <- function(p) {
-    m <- vellum::scene_model(vellum::as_vellum_scene(p), meta = "columns")
+    m <- scene_model_of(p, meta = "columns")
     e <- m$elements
     e[!is.na(e$key) & !startsWith(e$key, "legend:"), , drop = FALSE]
   }
@@ -846,8 +846,8 @@ test_that("a multi-row mark lists the keys of the rows it draws", {
   expect_false("row_keys" %in% names(e$meta))
   expect_identical(e$key, c("a", "b", "c"))
   # a static plot is unchanged: no keys, no meta
-  m <- vellum::scene_model(
-    vellum::as_vellum_scene(vplot(d) |> mark_line(x = t, y = y, color = g)),
+  m <- scene_model_of(
+    vplot(d) |> mark_line(x = t, y = y, color = g),
     meta = "columns"
   )
   expect_false("row_keys" %in% names(m$elements$meta))
@@ -877,7 +877,7 @@ test_that("a series key never collides with a point layer's row key", {
         mark_point(x = t, y = y, color = g, data_id = id) |>
         mark_line(x = t, y = y, color = g, data_id = id)
     }
-    m <- vellum::scene_model(vellum::as_vellum_scene(p), meta = "columns")
+    m <- scene_model_of(p, meta = "columns")
     e <- m$elements[!is.na(m$elements$key), , drop = FALSE]
     e <- e[!startsWith(e$key, "legend:"), , drop = FALSE]
     has <- lengths(e$meta$row_keys) > 0L
@@ -895,10 +895,8 @@ test_that("row keys leave out rows a line does not draw", {
     t = 1:6,
     y = c(1, 2, NA, 4, 5, 6)
   )
-  m <- suppressWarnings(vellum::scene_model(
-    vellum::as_vellum_scene(
-      vplot(s) |> mark_line(x = t, y = y, data_id = id)
-    ),
+  m <- suppressWarnings(scene_model_of(
+    vplot(s) |> mark_line(x = t, y = y, data_id = id),
     meta = "columns"
   ))
   e <- m$elements[!is.na(m$elements$key), , drop = FALSE]
@@ -915,8 +913,8 @@ test_that("ids with no pattern above the cap keep the first-row key", {
     ""
   )
   d <- data.frame(t = seq_len(n), y = seq_len(n), id = ids)
-  m <- vellum::scene_model(
-    vellum::as_vellum_scene(vplot(d) |> mark_line(x = t, y = y, data_id = id)),
+  m <- scene_model_of(
+    vplot(d) |> mark_line(x = t, y = y, data_id = id),
     meta = "columns"
   )
   e <- m$elements[!is.na(m$elements$key), , drop = FALSE]
@@ -924,8 +922,8 @@ test_that("ids with no pattern above the cap keep the first-row key", {
   expect_false("row_keys" %in% names(e$meta))
   # shuffled integer ids compress to one run whatever their order
   d$id <- paste0("r", sample(n))
-  m <- vellum::scene_model(
-    vellum::as_vellum_scene(vplot(d) |> mark_line(x = t, y = y, data_id = id)),
+  m <- scene_model_of(
+    vplot(d) |> mark_line(x = t, y = y, data_id = id),
     meta = "columns"
   )
   e <- m$elements[!is.na(m$elements$key), , drop = FALSE]
@@ -942,10 +940,7 @@ test_that("row keys follow a composition cell's key prefix, with joins", {
     g = rep(c("a", "b"), each = 3)
   )
   p <- vplot(d) |> mark_line(x = t, y = y, color = g, data_id = id)
-  m <- vellum::scene_model(
-    vellum::as_vellum_scene(hconcat(p, p)),
-    meta = "columns"
-  )
+  m <- scene_model_of(hconcat(p, p), meta = "columns")
   e <- m$elements
   keep <- !is.na(e$key) & lengths(e$meta$row_keys) > 0L
   expect_identical(sum(keep), 4L)

@@ -124,7 +124,7 @@ test_that("smooth respects se = FALSE", {
 
 test_that("the y axis covers the smooth ribbon extent", {
   p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg)
-  sc <- vellumplot:::.build_panels(p)$scales
+  sc <- build_panels(p)$scales
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_lte(sc$y$domain[1], min(r$values$ymin))
   expect_gte(sc$y$domain[2], max(r$values$ymax))
@@ -197,7 +197,7 @@ test_that("auto smoothing chooses one method over all facet panels", {
     p <- vplot(d) |>
       mark_smooth(x = x, y = y, method = method, se = FALSE) |>
       facet_wrap(~f)
-    b <- vellumplot:::.build_panels(p)
+    b <- build_panels(p)
     b$panels[[2]]$resolved[[1]]$values$y
   }
   expect_message(auto <- small_fit("auto"), "method = 'gam'")
@@ -475,7 +475,7 @@ test_that("an ungrouped layer with too few points warns and is dropped", {
     mark_point(x = x, y = y) |>
     mark_density(x = x)
   expect_warning(vellum::as_vellum_scene(p), "at least 2")
-  m <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(p)))
+  m <- suppressWarnings(scene_model_of(p))
   # the point layer still draws
   expect_true("point" %in% m$elements$mark)
   # a smooth through one x value is dropped the same way
@@ -500,9 +500,7 @@ test_that("a plot with no y at all names the missing axis", {
 })
 
 test_that("mark_rug() works on one axis alone", {
-  m <- vellum::scene_model(vellum::as_vellum_scene(
-    vplot(mtcars) |> mark_rug(x = mpg)
-  ))
+  m <- scene_model_of(vplot(mtcars) |> mark_rug(x = mpg))
   # one tick per row
   expect_gte(sum(m$elements$mark == "segment"), nrow(mtcars))
   expect_no_error(vellum::as_vellum_scene(vplot(mtcars) |> mark_rug(y = mpg)))
@@ -652,7 +650,7 @@ test_that("path marks drop rows outside discrete limits and count them", {
     p <- vplot(d) |>
       f(x = g, y = v, group = 1) |>
       scale_x_discrete(limits = c("a", "b"))
-    w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+    w <- collect_warnings(b <- build_panels(p))
     expect_length(w, 1L)
     expect_match(
       w,
@@ -670,7 +668,7 @@ test_that("a path breaks at a row outside discrete limits", {
   p <- vplot(d) |>
     mark_path(x = t, y = v) |>
     scale_x_discrete(limits = c("a", "b", "d"))
-  b <- suppressWarnings(vellumplot:::.build_panels(p))
+  b <- suppressWarnings(build_panels(p))
   L <- b$panels[[1]]$resolved[[1]]
   expect_true(is.na(L$values$y[3]))
   expect_identical(L$values$y[-3], c(1, 2, 3))
@@ -682,7 +680,7 @@ test_that("a numeric column on an explicit discrete axis is discrete", {
   p <- vplot(mtcars) |>
     mark_point(x = cyl, y = mpg) |>
     scale_x_discrete(limits = c("4", "6"))
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_identical(b$scales$x$type, "discrete")
   expect_identical(b$scales$x$labels, c("4", "6"))
   expect_match(w, "Removed 14 rows", fixed = TRUE)
@@ -691,7 +689,7 @@ test_that("a numeric column on an explicit discrete axis is discrete", {
   p <- vplot(data.frame(x = c(10, 2, 1), y = 1:3)) |>
     mark_point(x = x, y = y) |>
     scale_x_discrete()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$x$type, "discrete")
   # numeric order, not text order
   expect_identical(b$scales$x$labels, c("1", "2", "10"))
@@ -701,7 +699,7 @@ test_that("a missing number on a discrete axis gets the NA band", {
   p <- vplot(data.frame(x = c(1, NA, 2), y = 1:3)) |>
     mark_point(x = x, y = y) |>
     scale_x_discrete()
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_length(w, 0L)
   expect_identical(b$scales$x$labels, c("1", "2", "NA"))
 })
@@ -710,7 +708,7 @@ test_that("a stat that reads x as numbers keeps it numeric", {
   p <- vplot(mtcars) |>
     mark_histogram(x = mpg, bins = 5) |>
     scale_x_discrete()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_equal(sum(b$panels[[1]]$resolved[[1]]$values$y), 32)
 })
 
@@ -720,7 +718,7 @@ test_that("an empty or zero-width log range draws an empty panel", {
   p <- vplot(data.frame(x = rep(0, 10))) |>
     mark_histogram(x = x) |>
     scale_x_log10()
-  b <- suppressWarnings(vellumplot:::.build_panels(p))
+  b <- suppressWarnings(build_panels(p))
   expect_true(all(is.finite(b$scales$x$domain)))
   expect_equal(b$scales$x$data_range, 10^c(-0.5, 0.5))
   expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
@@ -728,19 +726,19 @@ test_that("an empty or zero-width log range draws an empty panel", {
   p <- vplot(data.frame(x = 0.2, y = 1)) |>
     mark_point(x = x, y = y) |>
     scale_x_log10()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_equal(log10(b$scales$x$data_range), log10(0.2) + c(-0.5, 0.5))
 
   p <- vplot(data.frame(x = c(-1, -2), y = 1)) |>
     mark_point(x = x, y = y) |>
     scale_x_sqrt()
-  b <- suppressWarnings(vellumplot:::.build_panels(p))
+  b <- suppressWarnings(build_panels(p))
   expect_equal(b$scales$x$data_range, c(0, 1))
 })
 
 test_that("a zero-width linear range keeps its one-unit window", {
   p <- vplot(data.frame(x = c(3, 3), y = 1)) |> mark_point(x = x, y = y)
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_equal(b$scales$x$data_range, c(2.5, 3.5))
 })
 
@@ -803,7 +801,7 @@ test_that("rows outside explicit histogram breaks warn and are diagnosed", {
   set.seed(1)
   d <- data.frame(x = c(0.5, 0.7, exp(runif(198, 0.1, 6.5))))
   p <- vplot(d) |> mark_histogram(x = x, breaks = c(1, 10, 100, 1000))
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_identical(
     w,
     "Removed 2 rows containing values outside the bin breaks (layer 1, `mark_histogram()`)."
@@ -813,7 +811,7 @@ test_that("rows outside explicit histogram breaks warn and are diagnosed", {
   expect_identical(rep$stat, 2L)
   expect_identical(rep$dropped, 2L)
   # on a log axis too
-  w <- collect_warnings(vellumplot:::.build_panels(p |> scale_x_log10()))
+  w <- collect_warnings(build_panels(p |> scale_x_log10()))
   expect_match(w, "Removed 2 rows containing values outside the bin breaks")
 })
 
@@ -822,7 +820,7 @@ test_that("rows outside explicit histogram breaks warn and are diagnosed", {
 test_that("weight is respected by bin, count and density", {
   d <- data.frame(x = c(1, 2, 2, 3, 3, 3), w = c(10, 1, 1, 1, 1, 1))
   yv <- function(p) {
-    vellumplot:::.build_panels(p)$panels[[1]]$resolved[[1]]$values$y
+    build_panels(p)$panels[[1]]$resolved[[1]]$values$y
   }
   expect_equal(
     yv(vplot(d) |> mark_histogram(x = x, weight = w, bins = 3)),
@@ -835,7 +833,7 @@ test_that("weight is respected by bin, count and density", {
   expect_equal(yv(vplot(d) |> mark_bar(x = x, weight = w)), c(10, 2, 3))
   # grouped counts
   d$g <- c("a", "a", "b", "b", "a", "b")
-  b <- vellumplot:::.build_panels(
+  b <- build_panels(
     vplot(d) |> mark_bar(x = x, weight = w, fill = g, position = "dodge")
   )
   L <- b$panels[[1]]$resolved[[1]]
@@ -854,13 +852,13 @@ test_that("weight is respected by bin, count and density", {
 
 test_that("a missing weight counts as 0 and weight stays out of scales", {
   d <- data.frame(x = c(1, 1, 2), w = c(2, NA, 5), g = c("a", "b", "a"))
-  b <- vellumplot:::.build_panels(vplot(d) |> mark_bar(x = x, weight = w))
+  b <- build_panels(vplot(d) |> mark_bar(x = x, weight = w))
   L <- b$panels[[1]]$resolved[[1]]
   expect_equal(L$values$y, c(2, 5))
   expect_null(L$values$weight)
   expect_false("weight" %in% names(b$scales))
   expect_error(
-    vellumplot:::.build_panels(vplot(d) |> mark_histogram(x = x, weight = g)),
+    build_panels(vplot(d) |> mark_histogram(x = x, weight = g)),
     "must be numeric"
   )
 })
@@ -872,7 +870,7 @@ test_that("one layer that needs numbers keeps the shared axis continuous", {
     mark_point(x = cyl, y = mpg) |>
     mark_smooth(x = cyl, y = mpg, method = "lm") |>
     scale_x_discrete()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$x$type, "continuous")
   expect_true(is.numeric(b$panels[[1]]$resolved[[1]]$values$x))
 
@@ -880,7 +878,7 @@ test_that("one layer that needs numbers keeps the shared axis continuous", {
     mark_histogram(x = cyl) |>
     mark_point(x = cyl, y = 1) |>
     scale_x_discrete()
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$x$type, "continuous")
 
   # a polygon draws its own geometry from the numbers
@@ -892,7 +890,7 @@ test_that("one layer that needs numbers keeps the shared axis continuous", {
       mark_polygon(x = x, y = y) |>
       scale_x_discrete()
   )) {
-    expect_identical(vellumplot:::.build_panels(p)$scales$x$type, "continuous")
+    expect_identical(build_panels(p)$scales$x$type, "continuous")
   }
 
   # every layer can take categories: discrete
@@ -900,14 +898,14 @@ test_that("one layer that needs numbers keeps the shared axis continuous", {
     mark_point(x = cyl, y = mpg) |>
     mark_line(x = cyl, y = mpg) |>
     scale_x_discrete()
-  expect_identical(vellumplot:::.build_panels(p)$scales$x$type, "discrete")
+  expect_identical(build_panels(p)$scales$x$type, "discrete")
 })
 
 test_that("numeric discrete limits name levels as text", {
   p <- vplot(mtcars) |>
     mark_point(x = cyl, y = mpg) |>
     scale_x_discrete(limits = c(4, 6))
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_identical(b$scales$x$labels, c("4", "6"))
   expect_match(w, "Removed 14 rows", fixed = TRUE)
   expect_identical(spec_diagnose(p)$report$limits, 14L)
@@ -915,7 +913,7 @@ test_that("numeric discrete limits name levels as text", {
   p <- vplot(transform(mtcars, f = factor(cyl))) |>
     mark_point(x = f, y = mpg) |>
     scale_x_discrete(limits = c(4, 6))
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_identical(b$scales$x$labels, c("4", "6"))
   expect_match(w, "Removed 14 rows", fixed = TRUE)
 })
@@ -925,13 +923,13 @@ test_that("a labelling function gets numeric levels as numbers", {
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
     scale_x_discrete(labels = scales::label_percent())
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   expect_identical(b$scales$x$labels, c("10%", "25%", "NA"))
   # text levels still reach it as text
   p <- vplot(data.frame(x = c("a", "b"), y = 1:2)) |>
     mark_point(x = x, y = y) |>
     scale_x_discrete(labels = toupper)
-  expect_identical(vellumplot:::.build_panels(p)$scales$x$labels, c("A", "B"))
+  expect_identical(build_panels(p)$scales$x$labels, c("A", "B"))
 })
 
 test_that("weights are validated", {
@@ -941,27 +939,27 @@ test_that("weights are validated", {
     g = c("a", "a", "b", "b")
   )
   expect_error(
-    vellumplot:::.build_panels(vplot(d) |> mark_histogram(x = x, weight = w)),
+    build_panels(vplot(d) |> mark_histogram(x = x, weight = w)),
     "`mark_histogram\\(\\)`: weight must be finite"
   )
   d$w <- c(1, NaN, 1, 1)
   expect_error(
-    vellumplot:::.build_panels(vplot(d) |> mark_bar(x = g, weight = w)),
+    build_panels(vplot(d) |> mark_bar(x = g, weight = w)),
     "must be finite"
   )
   d$w <- c(1, -1, 1, 1)
   w <- collect_warnings(
-    b <- vellumplot:::.build_panels(vplot(d) |> mark_density(x = x, weight = w))
+    b <- build_panels(vplot(d) |> mark_density(x = x, weight = w))
   )
   expect_match(w, "needs non-negative weight", all = FALSE)
   expect_length(b$panels[[1]]$resolved[[1]]$values$y, 0L)
   d$w <- c(0, 0, 1, 1)
-  w <- collect_warnings(vellumplot:::.build_panels(
+  w <- collect_warnings(build_panels(
     vplot(d) |> mark_density(x = x, weight = w, fill = g)
   ))
   expect_match(w, "Skipping a: its weights sum to 0", all = FALSE)
   d$w <- 0
-  w <- collect_warnings(vellumplot:::.build_panels(
+  w <- collect_warnings(build_panels(
     vplot(d) |> mark_density(x = x, weight = w)
   ))
   expect_match(w, "the weights sum to 0", all = FALSE)
@@ -969,7 +967,7 @@ test_that("weights are validated", {
 
 test_that("a weighted count works with after_stat()", {
   d <- data.frame(w = c(5, 1, 2), g = c("a", "b", "c"))
-  b <- vellumplot:::.build_panels(
+  b <- build_panels(
     vplot(d) |> mark_bar(x = g, weight = w, y = after_stat(prop))
   )
   expect_equal(b$panels[[1]]$resolved[[1]]$values$y, c(5, 1, 2) / 8)
@@ -1058,7 +1056,7 @@ test_that("an empty log axis works with free-scale facets", {
     mark_histogram(x = x) |>
     scale_x_log10() |>
     facet_wrap(~g, scales = "free_x")
-  b <- suppressWarnings(vellumplot:::.build_panels(p))
+  b <- suppressWarnings(build_panels(p))
   doms <- lapply(b$panels, function(P) P$x_sc$domain)
   expect_true(all(is.finite(unlist(doms))))
   expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
@@ -1067,7 +1065,7 @@ test_that("an empty log axis works with free-scale facets", {
     mark_point(x = x, y = y) |>
     scale_x_log10()
   expect_equal(
-    vellumplot:::.build_panels(p)$scales$x$data_range,
+    build_panels(p)$scales$x$data_range,
     10^c(1.5, 2.5)
   )
 })
@@ -1204,7 +1202,7 @@ test_that("an ellipse is a closed dense polygon, one piece per group", {
 
 test_that("the ellipse extends the position domain beyond the raw points", {
   p <- vplot(mtcars) |> mark_ellipse(x = wt, y = mpg)
-  sc <- vellumplot:::.build_panels(p)$scales
+  sc <- build_panels(p)$scales
   r <- vellumplot:::.resolve_layers(p)[[1]]
   # the trained domain covers the whole ellipse boundary (which is what is
   # drawn), and the boundary bulges past the raw data on its lower side

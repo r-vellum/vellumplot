@@ -321,9 +321,7 @@ test_that("lines batch when non-interactive, split per feature when keyed", {
   # keyed -> one line grob per feature, each a keyed `line` element
   recs <- sf_records(vplot(d) |> mark_sf(data_id = id))
   expect_length(recs, 3L)
-  el <- vellum::scene_model(vellum::as_vellum_scene(
-    vplot(d) |> mark_sf(data_id = id)
-  ))$elements
+  el <- scene_model_of(vplot(d) |> mark_sf(data_id = id))$elements
   keyed <- el[!is.na(el$key), ]
   expect_equal(nrow(keyed), 3L)
   expect_true(all(keyed$mark == "line"))
@@ -619,7 +617,7 @@ test_that("map aspect stays finite and bounded at the poles", {
   )
   spec <- vplot(g) |> mark_sf() |> coord_sf()
   proj <- vellumplot:::.project_sf_data(spec)
-  built <- vellumplot:::.build_panels(proj$spec)
+  built <- build_panels(proj$spec)
   built$sf_geographic <- proj$geographic
   lay <- vellumplot:::.build_layout(
     built,

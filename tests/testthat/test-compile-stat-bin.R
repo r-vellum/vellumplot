@@ -140,7 +140,7 @@ test_that("mark_summary(fun.data = ) draws a point range per category", {
 
 test_that("box plots and violins turn horizontal for a discrete y", {
   drawn <- function(p) {
-    m <- vellum::scene_model(vellum::as_vellum_scene(p))
+    m <- scene_model_of(p)
     m$elements
   }
   expect_identical(
@@ -919,9 +919,7 @@ test_that("an animation's keyframes bin over every state's range", {
 test_that("the million-bin guard names the mark", {
   d <- data.frame(x = c(0, 1e7), y = c(0, 1))
   expect_error(
-    .build_panels(
-      vplot(d) |> mark_histogram(x = x, binwidth = 1)
-    ),
+    .build_panels(vplot(d) |> mark_histogram(x = x, binwidth = 1)),
     "mark_histogram"
   )
   expect_error(

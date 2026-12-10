@@ -658,9 +658,7 @@ test_that("point = 'mean' uses the mean as the centre", {
 test_that("a halfeye extends the x domain to the right of the last category", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
-  sc <- vellumplot:::.build_panels(
-    vplot(d) |> mark_halfeye(x = g, y = v)
-  )$scales
+  sc <- build_panels(vplot(d) |> mark_halfeye(x = g, y = v))$scales
   # three band positions are 1..3; the one-sided slab pushes the max past 3
   expect_gt(sc$x$domain[2], 3)
 })
@@ -668,9 +666,7 @@ test_that("a halfeye extends the x domain to the right of the last category", {
 test_that("mark_interval does not widen the x domain (no slab)", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b", "c"), each = 200), v = rnorm(600))
-  sc <- vellumplot:::.build_panels(
-    vplot(d) |> mark_interval(x = g, y = v)
-  )$scales
+  sc <- build_panels(vplot(d) |> mark_interval(x = g, y = v))$scales
   expect_lte(sc$x$domain[2], 3.5) # stays within the band grid (no rightward slab)
 })
 
@@ -722,7 +718,7 @@ test_that("halfeye and interval infer and honour orientation", {
     "y"
   )
   # the slab widens the discrete y axis upwards, the value axis is x
-  sc <- vellumplot:::.build_panels(h)$scales
+  sc <- build_panels(h)$scales
   expect_gt(sc$y$domain[2], 3)
   expect_lt(sc$x$domain[1], min(d$v))
   iv <- vplot(d) |> mark_interval(x = v, y = g)
@@ -745,9 +741,7 @@ test_that("halfeye and interval infer and honour orientation", {
 test_that("a horizontal interval draws its bars along x", {
   set.seed(1)
   d <- data.frame(g = rep(c("a", "b"), each = 200), v = rnorm(400))
-  el <- vellum::scene_model(
-    vellum::as_vellum_scene(vplot(d) |> mark_interval(x = v, y = g))
-  )$elements
+  el <- scene_model_of(vplot(d) |> mark_interval(x = v, y = g))$elements
   bars <- el[grepl("interval", el$id) & el$mark == "segment", ]
   # two categories x two widths, each a horizontal bar
   expect_identical(nrow(bars), 4L)
@@ -877,7 +871,7 @@ test_that("on a discrete x, outliers are judged and placed per category", {
 })
 
 test_that("the sd method and k threshold both work", {
-  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts()
   expect_no_error(svg_text(
     base |> mark_outlier_label(x = wt, y = mpg, method = "sd")
   ))

@@ -202,9 +202,7 @@ test_that("user breaks are labelled exactly, computed ones as before", {
 
 test_that("missing labels in a literal vector are blank", {
   x <- build_panels(
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
-      scale_x_continuous(breaks = 2:4, labels = c("a", NA, "c"))
+    cars_pts() |> scale_x_continuous(breaks = 2:4, labels = c("a", NA, "c"))
   )$scales$x
   expect_identical(x$labels, c("a", "", "c"))
   d <- build_panels(
@@ -418,9 +416,7 @@ test_that("labels = waiver() gives the default labels on every scale", {
       c("0", "1"),
     c("0", "1")
   )
-  b <- build_panels(
-    p |> scale_color_binned(labels = waiver())
-  )$scales$color
+  b <- build_panels(p |> scale_color_binned(labels = waiver()))$scales$color
   expect_identical(
     b$labels,
     build_panels(p |> scale_color_binned())$scales$color$labels
@@ -610,7 +606,7 @@ test_that("binned scales label only user breaks unless show.limits", {
 })
 
 test_that("dup_axis(labels = waiver()) formats its own labels", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   sec <- function(q) build_panels(q)$scales$x$sec$labels
   # an explicit waiver(): default labels, though the primary hides its own
   expect_identical(

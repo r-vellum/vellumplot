@@ -548,22 +548,20 @@ test_that("an own-data layer expands the shared scales", {
 
 test_that("under faceting, own-data WITH the facet var is subset per panel", {
   d2 <- data.frame(wt = c(2, 3, 4), mpg = c(30, 20, 15), cyl = c(4, 6, 8))
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     facet_wrap(~cyl) |>
     mark_point(data = d2, x = wt, y = mpg, color = "red")
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   ns <- vapply(built$panels, function(pp) pp$resolved[[2]]$n, integer(1))
   expect_identical(ns, c(1L, 1L, 1L))
 })
 
 test_that("under faceting, own-data WITHOUT the facet var draws on every panel", {
   d3 <- data.frame(wt = 4, mpg = 30) # no cyl
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     facet_wrap(~cyl) |>
     mark_text(data = d3, x = wt, y = mpg, label = "*")
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   ns <- vapply(built$panels, function(pp) pp$resolved[[2]]$n, integer(1))
   expect_true(all(ns == 1L))
 })

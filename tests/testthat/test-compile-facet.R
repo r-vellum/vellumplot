@@ -8,7 +8,7 @@
 # collide across panels or layers; composition cells prefix it with their id.
 
 .fk_keyed <- function(p) {
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   el[!is.na(el$key), , drop = FALSE]
 }
 
@@ -17,8 +17,7 @@
 }
 
 test_that("default keys are unique across facet_wrap panels", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     facet_wrap(~cyl) |>
     select_point("s")
   el <- .fk_keyed(p)
@@ -57,7 +56,7 @@ test_that("a layer repeated in every panel still gets unique keys", {
 })
 
 test_that("a single-panel plot keys by panel, layer and row, with no join", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> select_point("s")
+  p <- cars_pts() |> select_point("s")
   el <- .fk_keyed(p)
   expect_identical(el$key, paste0("p1-1:l1:", seq_len(nrow(mtcars))))
   expect_true(all(is.na(.fk_join(el))))
@@ -88,8 +87,7 @@ test_that("an aggregated layer in facets gets unique keys without a join", {
 test_that("faceted composition cells prefix their keys with the cell id", {
   # Each faceted cell names its panels `panel-r-c`, so without the cell
   # id two cells shared "panel-1-1:3" and a hover in one lit up the other.
-  fp <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  fp <- cars_pts() |>
     facet_wrap(~am) |>
     select_point("s")
   el <- .fk_keyed(hconcat(fp, fp))
@@ -116,8 +114,7 @@ test_that("an unaligned single-panel cell next to a faceted one is prefixed too"
 })
 
 test_that("a lone faceted plot's keys are unchanged by the cell prefix", {
-  fp <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  fp <- cars_pts() |>
     facet_wrap(~am) |>
     select_point("s")
   el <- .fk_keyed(fp)
@@ -216,7 +213,7 @@ test_that("tooltip-only default keys are unique across facet panels", {
 })
 
 test_that("aligned composition cells prefix the default key, row as join", {
-  sp <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> select_point("s")
+  sp <- cars_pts() |> select_point("s")
   el <- .fk_keyed(hconcat(sp, sp))
   expect_equal(nrow(el), 2L * nrow(mtcars))
   expect_false(anyDuplicated(el$key) > 0L)
@@ -228,7 +225,7 @@ test_that("aligned composition cells prefix the default key, row as join", {
 })
 
 test_that("aligned and cell-by-cell cells share one key prefix", {
-  sp <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> select_point("s")
+  sp <- cars_pts() |> select_point("s")
   # the same plot, aligned and (beside a faceted cell) laid out cell by cell
   al <- .fk_keyed(hconcat(sp, sp))
   cb <- .fk_keyed(hconcat(sp, sp |> facet_wrap(~am)))
@@ -242,7 +239,7 @@ test_that("aligned and cell-by-cell cells share one key prefix", {
 })
 
 test_that("two aligned compositions nested in one keep their keys apart", {
-  sp <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> select_point("s")
+  sp <- cars_pts() |> select_point("s")
   # the outer layout is cell by cell (a title band); each inner one is aligned
   comp <- vconcat(hconcat(sp, sp), hconcat(sp, sp)) |>
     compose_annotation(title = "nested")
@@ -258,8 +255,7 @@ test_that("two aligned compositions nested in one keep their keys apart", {
 
 test_that("annotate() layers stay unkeyed under a plot-level selection", {
   el <- .fk_keyed(
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
+    cars_pts() |>
       annotate("text", x = 3, y = 30, label = "note") |>
       select_point("s")
   )
@@ -279,7 +275,7 @@ test_that("faceted graph keys are unique per panel and still link", {
     mark_nodes(size = 3) |>
     select_neighbours() |>
     facet_wrap(~grp)
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   keyed <- el[!is.na(el$key), ]
   expect_false(anyDuplicated(keyed$key) > 0)
   pts <- keyed[keyed$mark == "point", ]
@@ -292,7 +288,7 @@ test_that("faceted graph keys are unique per panel and still link", {
   expect_identical(joins, sub("^p1-[12]:", "", pts$key))
   # an unfaceted graph keeps the bare vertex names
   q <- vgraph(g) |> mark_edges() |> mark_nodes() |> select_neighbours()
-  el <- vellum::scene_model(as_vellum_scene(q))$elements
+  el <- scene_model_of(q)$elements
   expect_setequal(el$key[!is.na(el$key) & el$mark == "point"], paste0("v", 1:6))
 })
 
@@ -301,7 +297,7 @@ test_that("a composition prefixes graph edge endpoints like its node keys", {
   g <- igraph::make_ring(4)
   igraph::V(g)$name <- paste0("v", 1:4)
   p <- vgraph(g) |> mark_edges() |> mark_nodes() |> select_neighbours()
-  el <- vellum::scene_model(as_vellum_scene(hconcat(p, p)))$elements
+  el <- scene_model_of(hconcat(p, p))$elements
   pts <- el[!is.na(el$key) & el$mark == "point", ]
   seg <- el[!is.na(el$key) & el$mark == "segment", ]
   src <- vapply(seg$meta, function(m) m$source %||% NA_character_, "")
@@ -324,7 +320,7 @@ test_that("a vertex facet keeps only the panel's own edges", {
     mark_nodes(size = 3) |>
     select_neighbours() |>
     facet_wrap(~grp)
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   seg <- el[!is.na(el$key) & el$mark == "segment", ]
   pts <- el[!is.na(el$key) & el$mark == "point", ]
   # v3-v4 and v6-v1 cross the two groups, so neither panel draws them
@@ -342,9 +338,9 @@ test_that("a vertex facet keeps only the panel's own edges", {
   expect_true(all(c(src, tgt) %in% pts$key))
   expect_false(anyDuplicated(c(seg$key, pts$key)) > 0)
   # the static render draws the same edges: 2 per panel
-  st <- vellum::scene_model(as_vellum_scene(
+  st <- scene_model_of(
     vgraph(g) |> mark_edges() |> mark_nodes() |> facet_wrap(~grp)
-  ))$elements
+  )$elements
   expect_identical(sum(st$mark == "segment"), 4L)
 })
 
@@ -352,9 +348,7 @@ test_that("an unfaceted graph still draws every edge", {
   skip_if_not_installed("igraph")
   g <- igraph::make_ring(6)
   igraph::V(g)$grp <- rep(c("a", "b"), 3)
-  el <- vellum::scene_model(as_vellum_scene(
-    vgraph(g) |> mark_edges() |> mark_nodes()
-  ))$elements
+  el <- scene_model_of(vgraph(g) |> mark_edges() |> mark_nodes())$elements
   expect_identical(sum(el$mark == "segment"), 6L)
 })
 
@@ -428,7 +422,7 @@ test_that("a vertex facet keeps a flow map's own edges and weights", {
   p <- vgraph(g, layout = "stress") |>
     mark_flow_map(root = "v1", weight = w) |>
     facet_wrap(~grp)
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   L <- lapply(b$panels, function(pn) pn$resolved[[1]])
   # group a: the star edges to v2..v5, v2-v3 and v4-v5; group b: v6-v7, v8-v9
   expect_identical(L[[1]]$source$rows, c(1:4, 9L, 10L))
@@ -451,7 +445,7 @@ test_that("a constant flow weight recycles to a panel's edges", {
   p <- vgraph(g, layout = "stress") |>
     mark_flow_map(root = "v1") |>
     facet_wrap(~grp)
-  L <- vellumplot:::.build_panels(p)$panels[[1]]$resolved[[1]]
+  L <- build_panels(p)$panels[[1]]$resolved[[1]]
   expect_identical(vellumplot:::.flow_map_weights(L), rep(1, 6))
 })
 
@@ -465,7 +459,7 @@ test_that("a faceted flow map leaves the widget keys unique and linked", {
     mark_nodes(size = 3) |>
     select_neighbours() |>
     facet_wrap(~grp)
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   el <- el[!is.na(el$key), ]
   expect_false(anyDuplicated(el$key) > 0)
   seg <- el[el$mark == "segment", ]
@@ -615,15 +609,14 @@ test_that(".facet_assign() rows per panel match a per-panel which()", {
 # --- .layer_panel_idx falls back only when the facet var is absent ----------
 
 test_that("a layer whose data lacks the facet variable draws on every panel", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     facet_wrap(~cyl) |>
     mark_rule(yintercept = 20, data = data.frame(yintercept = 20))
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
 test_that(".layer_panel_idx still subsets when the facet variable is present", {
-  facet <- facet_wrap(vplot(mtcars) |> mark_point(x = wt, y = mpg), ~cyl)@facet
+  facet <- facet_wrap(cars_pts(), ~cyl)@facet
   panel <- list(lvl = list(wrap = "4"))
   idx <- vellumplot:::.layer_panel_idx(facet, mtcars, panel)
   expect_equal(idx, which(mtcars$cyl == 4))
@@ -652,7 +645,7 @@ test_that("an NA facet value gets its own trailing panel", {
 
 # Each panel's horizontal and vertical scale range (lo, hi), in panel order.
 .panel_ranges <- function(p) {
-  pn <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  pn <- scene_model_of(p)$panels
   pn <- pn[grepl("^panel-", pn$name), ]
   pn <- pn[order(pn$name), ]
   unname(as.matrix(pn[, c("xscale_lo", "xscale_hi", "yscale_lo", "yscale_hi")]))
@@ -672,7 +665,7 @@ test_that("free facet scales under coord_flip() free the axis as drawn, as ggplo
       lapply(b$layout$panel_params, function(pp) c(pp$x.range, pp$y.range))
     )
   }
-  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts()
   for (sc in c("free_x", "free_y", "free")) {
     wrap <- .panel_ranges(base |> facet_wrap(~cyl, scales = sc) |> coord_flip())
     expect_equal(

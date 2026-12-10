@@ -79,9 +79,7 @@ test_that("mark_bar counts missing categories as an NA bar", {
 
 test_that("a missing colour category gets the NA legend key in na_value", {
   df <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"))
-  b <- .build_panels(
-    vplot(df) |> mark_point(x = x, y = y, color = g)
-  )
+  b <- .build_panels(vplot(df) |> mark_point(x = x, y = y, color = g))
   sc <- b$scales$color
   expect_identical(sc$levels, c("a", "b"))
   expect_true(sc$na)
@@ -1280,9 +1278,9 @@ test_that("a rule outside the limits is removed with the warning", {
   expect_identical(spec_diagnose(faceted)$report$limits, c(0L, 2L))
   # the rule is not drawn
   keys <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(suppressWarnings(
+    el <- scene_model_of(suppressWarnings(
       p
-    )))$elements
+    ))$elements
     sum(el$mark == "segment")
   }
   expect_identical(

@@ -15,7 +15,7 @@ test_that("mark_point(auto = TRUE) records the auto flag", {
 test_that("a datashade layer still trains position scales from the data", {
   d <- data.frame(x = c(0, 10), y = c(-5, 5))
   p <- vplot(d) |> mark_datashade(x = x, y = y)
-  sc <- vellumplot:::.build_panels(p)$scales
+  sc <- build_panels(p)$scales
   expect_lt(sc$x$domain[1], 0)
   expect_gt(sc$x$domain[2], 10)
 })
@@ -78,7 +78,7 @@ test_that("user scale limits short-circuit the position scan (no data-derived ra
   p <- vplot(df) |>
     mark_datashade(x = x, y = y) |>
     scale_x_continuous(limits = c(-10, 200))
-  b <- vellumplot:::.build_panels(p)
+  b <- build_panels(p)
   # domain comes from the user limits (expanded), not the data range
   expect_lt(b$scales$x$domain[1], 0)
   expect_gt(b$scales$x$domain[2], 100)
@@ -108,9 +108,7 @@ test_that("mark_datashade(color=) trains a discrete colour scale with a square-k
   set.seed(1)
   n <- 2000
   df <- data.frame(x = rnorm(n), y = rnorm(n), g = sample(c("a", "b"), n, TRUE))
-  b <- vellumplot:::.build_panels(
-    vplot(df) |> mark_datashade(x = x, y = y, color = g)
-  )
+  b <- build_panels(vplot(df) |> mark_datashade(x = x, y = y, color = g))
   expect_identical(b$scales$color$type, "discrete")
   expect_setequal(b$scales$color$levels, c("a", "b"))
   expect_identical(b$scales$color$key_glyph, "square")
@@ -535,7 +533,7 @@ test_that("mark_raster() rejects categorical and irregular grids with a clear me
 # cells are not clipped, as ggplot2 does.
 
 .domains <- function(p) {
-  s <- vellumplot:::.build_panels(p)$scales
+  s <- build_panels(p)$scales
   list(x = s$x$domain, y = s$y$domain)
 }
 .exp5 <- function(r) r + c(-1, 1) * 0.05 * diff(r)
@@ -583,9 +581,7 @@ test_that("raster cells widen the domain, and limits still win", {
 
 test_that("a constant tile width is drawn", {
   d <- data.frame(x = c(10, 20, 40), y = c(1, 1, 1))
-  el <- vellum::scene_model(
-    vellum::as_vellum_scene(vplot(d) |> mark_tile(x = x, y = y, width = 4))
-  )$elements
+  el <- scene_model_of(vplot(d) |> mark_tile(x = x, y = y, width = 4))$elements
   r <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
   r <- r[-which.max(r$w * r$h), ]
   r <- r[order(r$x), ]
@@ -602,7 +598,7 @@ test_that("date tiles keep a date axis", {
 # --- mark_point(auto=) must not datashade under a warped coord ----------
 
 marks_of <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
   table(m$elements$mark)
 }
 
