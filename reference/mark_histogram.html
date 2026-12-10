@@ -223,7 +223,12 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 
 <dt id="arg-method">method<a class="anchor" aria-label="anchor" href="#arg-method"></a></dt>
 <dd><p>Smoothing method: one of <code>"auto"</code>, <code>"lm"</code>, <code>"loess"</code>, <code>"glm"</code>,
-<code>"gam"</code>, <code>"rq"</code>.</p></dd>
+<code>"gam"</code>, <code>"rq"</code>. <code>"auto"</code> chooses once per layer, as ggplot2 does:
+<code>"loess"</code> when the layer's largest group (over all facet panels) has fewer
+than 1,000 rows, <code>"gam"</code> otherwise, so every group is fitted the same way
+(in an animation, over all its states). As in ggplot2, a message says
+which method was chosen, and which default formula when <code>formula</code> is not
+given.</p></dd>
 
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
@@ -301,11 +306,13 @@ sqrt axis, and a missing weight counts as 0 without a warning; see
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_histogram</span><span class="op">(</span>y <span class="op">=</span> <span class="va">mpg</span>, bins <span class="op">=</span> <span class="fl">10</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mark_histogram-4.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_smooth</span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> `mark_smooth()` using method = 'loess' and formula = 'y ~ x'</span>
 <span class="r-plt img"><img src="mark_histogram-5.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># local regression with a wider neighbourhood</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu">mark_smooth</span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span>, method <span class="op">=</span> <span class="st">"loess"</span>, span <span class="op">=</span> <span class="fl">0.9</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> `mark_smooth()` using formula = 'y ~ x'</span>
 <span class="r-plt img"><img src="mark_histogram-6.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>

@@ -158,7 +158,12 @@ mark_smooth(
 - method:
 
   Smoothing method: one of `"auto"`, `"lm"`, `"loess"`, `"glm"`,
-  `"gam"`, `"rq"`.
+  `"gam"`, `"rq"`. `"auto"` chooses once per layer, as ggplot2 does:
+  `"loess"` when the layer's largest group (over all facet panels) has
+  fewer than 1,000 rows, `"gam"` otherwise, so every group is fitted the
+  same way (in an animation, over all its states). As in ggplot2, a
+  message says which method was chosen, and which default formula when
+  `formula` is not given.
 
 - formula:
 
@@ -253,9 +258,11 @@ vplot(mtcars) |> mark_freqpoly(x = mpg, color = factor(cyl), binwidth = 2)
 vplot(mtcars) |> mark_histogram(y = mpg, bins = 10)
 
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_smooth(x = wt, y = mpg)
+#> `mark_smooth()` using method = 'loess' and formula = 'y ~ x'
 
 # local regression with a wider neighbourhood
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
   mark_smooth(x = wt, y = mpg, method = "loess", span = 0.9)
+#> `mark_smooth()` using formula = 'y ~ x'
 ```
