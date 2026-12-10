@@ -223,7 +223,7 @@ test_that("a panel's meta says which gridlines it draws", {
   expect_identical(m[[3]]$scales$x$grid, list(major = TRUE, minor = FALSE))
   expect_identical(m[[3]]$scales$y$grid, list(major = FALSE, minor = TRUE))
   # a single plot too; a discrete axis has no minor gridlines
-  d <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, stat = "summary")
+  d <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg)
   s <- grid_meta(d)[[1]]$scales
   expect_false(s$x$grid$minor)
   expect_true(s$y$grid$minor)

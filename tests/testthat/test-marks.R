@@ -669,3 +669,55 @@ test_that("a per-row column if_false is NOT treated as a constant", {
     select_point("s")
   expect_null(conds(p)[[1]]$if_false)
 })
+
+test_that("an argument no mark reads is ignored with ggplot2's warning", {
+  expect_warning(
+    p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colr = cyl),
+    "Ignoring unknown aesthetics: colr",
+    class = "vellumplot_unknown_args"
+  )
+  expect_named(p@layers[[1]]@encoding, c("x", "y"))
+  expect_warning(
+    p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, stroke = 2),
+    "Ignoring unknown parameters: `stroke`",
+    fixed = TRUE
+  )
+  expect_null(p@layers[[1]]@params$stroke)
+  # valid pass-through arguments stay silent, in either spelling
+  expect_no_warning(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, colour = cyl, alpha = 0.5, group = 1) |>
+      mark_text(x = wt, y = mpg, label = cyl, hjust = 0, family = "serif") |>
+      mark_histogram(x = mpg, weight = cyl) |>
+      mark_segment(x = wt, y = mpg, xend = wt, yend = 0, tooltip = cyl)
+  )
+  # ggplot2's `stat = "identity"` is what a bar with a `y` does already
+  expect_no_warning(
+    vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, stat = "identity")
+  )
+  expect_no_warning(vplot(mtcars) |> mark_bar(x = factor(cyl), stat = "count"))
+  # each mark's own stat, by its vellumplot or ggplot2 name
+  expect_no_warning(
+    vplot(mtcars) |>
+      mark_histogram(x = mpg, stat = "bin") |>
+      mark_density(x = mpg, stat = "density") |>
+      mark_hex(x = wt, y = mpg, stat = "binhex") |>
+      mark_violin(x = factor(cyl), y = mpg, stat = "ydensity")
+  )
+  # ggplot2-only layer arguments warn with a hint
+  w <- collect_warnings(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg, na.rm = TRUE)
+  )
+  expect_match(w, "unknown parameters: `na.rm`", fixed = TRUE)
+  expect_match(w, "reports missing values itself", fixed = TRUE)
+  expect_warning(
+    vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, stat = "count"),
+    "unknown parameters: `stat`",
+    fixed = TRUE
+  )
+  expect_warning(
+    vplot(mtcars) |> mark_bar(x = factor(cyl), stat = "bin"),
+    "unknown parameters: `stat`",
+    fixed = TRUE
+  )
+})
