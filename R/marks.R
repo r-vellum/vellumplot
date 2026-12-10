@@ -1611,7 +1611,12 @@ mark_donut <- function(
 #' @param closed Which side of each bin is closed: `"right"` (default, `(a, b]`)
 #'   or `"left"` (`[a, b)`). The outermost edges always count.
 #' @param method Smoothing method: one of `"auto"`, `"lm"`, `"loess"`, `"glm"`,
-#'   `"gam"`, `"rq"`.
+#'   `"gam"`, `"rq"`. `"auto"` chooses once per layer, as ggplot2 does:
+#'   `"loess"` when the layer's largest group (over all facet panels) has fewer
+#'   than 1,000 rows, `"gam"` otherwise, so every group is fitted the same way
+#'   (in an animation, over all its states). As in ggplot2, a message says
+#'   which method was chosen, and which default formula when `formula` is not
+#'   given.
 #' @param formula Model formula in terms of `x` and `y` (e.g. `y ~ poly(x, 2)`,
 #'   `y ~ s(x)` for `gam`). Defaults to `y ~ x` (`y ~ s(x, bs = "cs")` for
 #'   `gam`).

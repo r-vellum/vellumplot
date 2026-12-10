@@ -1227,6 +1227,30 @@ test_that("animate() gives each stat warning once per animation", {
   expect_equal(sum(grepl("Skipping b:", w, fixed = TRUE)), 1L)
 })
 
+test_that("animate() settles an auto smooth once over every state", {
+  skip_if_not_installed("mgcv")
+  set.seed(1)
+  d <- data.frame(x = runif(1250), s = rep(c("A", "B"), c(1200, 50)))
+  d$y <- sin(6 * d$x) + rnorm(1250, sd = 0.2)
+  msgs <- character()
+  withCallingHandlers(
+    animate(
+      vplot(d) |> mark_smooth(x = x, y = y) |> transition_states(s),
+      nframes = 4
+    ),
+    message = function(m) {
+      if (inherits(m, "vellumplot_smooth_method")) {
+        msgs <<- c(msgs, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    }
+  )
+  # the largest group, over the states, has 1200 rows: gam for both states,
+  # said once
+  expect_length(msgs, 1L)
+  expect_match(msgs, "method = 'gam'", fixed = TRUE)
+})
+
 test_that("animate() gives the missing-rows warning once per layer", {
   removed <- function(expr) {
     w <- character(0)
