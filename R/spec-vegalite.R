@@ -180,6 +180,46 @@ NULL
   out
 }
 
+# The d3 time format of a continuous date or date-time legend, or NULL: the
+# first of the formats pretty() labels date breaks with that reproduces the
+# trained scale's labels, with the breaks read in the scale's own zone (as
+# vellumplot labels them). Labels of another shape (a `labels =` the user
+# gave) get none.
+.vl_time_format <- function(trained) {
+  if (
+    !.is_trained_scale(trained) ||
+      is.null(trained$time_unit) ||
+      !length(trained$legend_breaks)
+  ) {
+    return(NULL)
+  }
+  brk <- as.numeric(trained$legend_breaks)
+  at <- if (identical(trained$time_unit, "day")) {
+    structure(brk, class = "Date")
+  } else {
+    .POSIXct(brk, tz = trained$time_zone %||% "UTC")
+  }
+  labels <- .label_text(trained$legend_labels)
+  formats <- c(
+    "%Y",
+    "%Y-%m",
+    "%b",
+    "%b %d",
+    "%H:%M",
+    "%S",
+    "%H:%M:%S",
+    "%b %d %H:%M",
+    "%Y-%m-%d",
+    "%Y-%m-%d %H:%M:%S"
+  )
+  for (f in formats) {
+    if (identical(format(at, f), labels)) {
+      return(f)
+    }
+  }
+  NULL
+}
+
 # The level order of a discrete channel as a Vega-Lite `sort` array, or NULL.
 # Vega-Lite sorts a nominal or ordinal field's values ascending, which loses a
 # factor's level order (and may differ from R's locale order for text), so the
@@ -660,6 +700,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
         if (is.null(d$scale$domain) && is.null(d$sort)) {
           d$sort <- .vl_level_order(trained[[pos]], RL$values[[aes]])
+        }
+        # a date legend: Vega-Lite's default format ("%b %d, %Y") would give
+        # hourly data identical labels, so write the one vellumplot labels
+        # its keys with. The export writes date-times in UTC, so the scale
+        # reads them in UTC too (`scale.type: "utc"`); `legend.formatType`
+        # has no "utc" and would drop the format. Vega-Lite has no named
+        # zone, so a date-time in another zone shows its UTC clock time.
+        fmt <- if (!aes %in% c("x", "y") && !"legend" %in% names(d)) {
+          .vl_time_format(trained[[pos]])
+        }
+        if (!is.null(fmt)) {
+          d$legend <- list(format = fmt)
+          d$scale$type <- "utc"
         }
       }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {

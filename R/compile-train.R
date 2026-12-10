@@ -1519,9 +1519,13 @@ NULL
     length(scalespec@type) &&
     nzchar(scalespec@type)
   chan_type <- .colour_channel_type(resolved, channel, explicit_type)
+  # A date or date-time trains a continuous scale with date labels, as
+  # ggplot2's default scale_colour_date() / scale_colour_datetime() do; an
+  # explicit discrete scale still draws one key per value.
+  time_proto <- .time_values(values)
   type <- if (explicit_type) {
     scalespec@type
-  } else if (identical(chan_type, "quantitative")) {
+  } else if (identical(chan_type, "quantitative") || !is.null(time_proto)) {
     "continuous"
   } else {
     "discrete"
@@ -1693,14 +1697,13 @@ NULL
       out[!is.finite(x)] <- na_value
       out
     }
-    lbrk <- if (!is.null(user_breaks)) {
-      as.numeric(user_breaks)
-    } else {
-      scales::breaks_extended()(rng)
-    }
-    fb <- .filter_match_labels(lbrk, user_labels, rng, aes)
-    lbrk <- fb$breaks
-    llab <- fb$labels
+    keys <- .continuous_legend_keys(
+      rng,
+      user_breaks,
+      user_labels,
+      aes,
+      time_proto
+    )
     trained_scale(
       aes,
       "continuous",
@@ -1709,8 +1712,8 @@ NULL
       range = rng,
       pal256 = pal256,
       midpoint = midpoint,
-      legend_breaks = lbrk,
-      legend_labels = llab %||% .label_number_default(lbrk),
+      legend_breaks = keys$breaks,
+      legend_labels = keys$labels,
       # Whether the breaks/labels above were *asked for* rather than derived.
       # `guide_colourbar(n.breaks =)` re-derives the tick positions, so it needs
       # to know when not to: an explicit `breaks =`/`labels =` on the scale is a
@@ -1721,7 +1724,16 @@ NULL
       # Only missing values (and no limits): no colourbar, as in ggplot2.
       no_guide = if (.all_missing(v, scalespec)) TRUE,
       na_value = na_value,
-      key_glyph = key_glyph
+      key_glyph = key_glyph,
+      # days or seconds since 1970 for a date or date-time, as on a position
+      # scale (the Vega-Lite export reads it as a temporal field)
+      time_unit = if (!is.null(time_proto)) {
+        if (inherits(time_proto, "POSIXct")) "second" else "day"
+      },
+      # the zone a date-time's labels are formatted in
+      time_zone = if (inherits(time_proto, "POSIXct")) {
+        attr(time_proto, "tzone")[1] %||% ""
+      }
     )
   } else {
     all_levels <- .discrete_scale_levels(scalespec, values)
@@ -1755,6 +1767,67 @@ NULL
       key_alpha = key_alpha
     )
   }
+}
+
+# The legend breaks and labels of a continuous colour, size or alpha scale
+# over the range `rng`: the scale's own `breaks` and `labels` when it has
+# them, else extended breaks with number labels -- or, for a date or
+# date-time (`time_proto`), pretty() breaks with its date labels ("Jan",
+# "Feb", "06:00"), as ggplot2's date scales label them.
+.continuous_legend_keys <- function(
+  rng,
+  user_breaks,
+  user_labels,
+  aes,
+  time_proto = NULL
+) {
+  auto <- NULL
+  lbrk <- if (!is.null(user_breaks)) {
+    as.numeric(user_breaks)
+  } else if (!is.null(time_proto)) {
+    auto <- .pretty_time_breaks(rng, time_proto, NULL)
+    as.numeric(auto$breaks)
+  } else {
+    scales::breaks_extended()(rng)
+  }
+  fb <- if (is.function(user_labels) && !is.null(time_proto)) {
+    # a labelling function of a date scale gets dates, as in ggplot2
+    kept <- .filter_breaks_labels(lbrk, NULL, rng)
+    kept$labels <- .match_labels(
+      user_labels,
+      .as_like_time(kept$breaks, time_proto),
+      aes
+    )
+    kept
+  } else {
+    .filter_match_labels(lbrk, user_labels, rng, aes)
+  }
+  lbrk <- fb$breaks
+  labels <- fb$labels %||%
+    if (!is.null(auto)) {
+      as.character(auto$labels[match(lbrk, as.numeric(auto$breaks))])
+    } else if (!is.null(time_proto)) {
+      format(.as_like_time(lbrk, time_proto))
+    } else {
+      .label_number_default(lbrk)
+    }
+  list(breaks = lbrk, labels = labels)
+}
+
+# The pooled values of a channel as one Date or POSIXct vector when every
+# layer that maps it with data maps a date or every one a date-time, else
+# NULL.
+.time_values <- function(values) {
+  vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
+  if (!length(vals)) {
+    return(NULL)
+  }
+  for (cls in c("Date", "POSIXct")) {
+    if (all(vapply(vals, inherits, logical(1), what = cls))) {
+      return(do.call(c, unname(vals)))
+    }
+  }
+  NULL
 }
 
 # Abort when every layer that maps a colour channel maps a quantitative
@@ -1995,19 +2068,14 @@ NULL
     }
   }
   name <- titles$title[[aes]]
-  lbrk <- if (!is.null(scalespec) && !is.null(scalespec@breaks)) {
-    as.numeric(scalespec@breaks)
-  } else {
-    scales::breaks_extended()(rng)
-  }
-  fb <- .filter_match_labels(
-    lbrk,
-    if (!is.null(scalespec)) scalespec@labels else NULL,
+  keys <- .continuous_legend_keys(
     rng,
-    aes
+    if (!is.null(scalespec)) scalespec@breaks,
+    if (!is.null(scalespec)) scalespec@labels,
+    aes,
+    .time_values(values)
   )
-  lbrk <- fb$breaks
-  llab <- fb$labels
+  lbrk <- keys$breaks
   rlang::exec(
     trained_scale,
     aes,
@@ -2020,7 +2088,7 @@ NULL
     # in ggplot2 -- not a 0-1 legend for a range the data never had.
     no_guide = if (.all_missing(v, scalespec)) TRUE,
     legend_breaks = lbrk,
-    legend_labels = llab %||% .label_number_default(lbrk),
+    legend_labels = keys$labels,
     !!!rlang::set_names(list(map(lbrk)), legend_field)
   )
 }

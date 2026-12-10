@@ -1364,3 +1364,65 @@ test_that("a discrete axis and a single-value domain still render", {
       mark_bar(x = g, y = y)
   ))
 })
+
+test_that("a date or date-time on colour, fill, size or alpha trains a continuous scale with date labels", {
+  d <- data.frame(
+    x = 1:5,
+    y = 1:5,
+    day = as.Date("2020-01-01") + c(0, 30, 60, 90, 120),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:4)
+  )
+  for (aes in c("color", "fill", "size", "alpha")) {
+    p <- vplot(d) |> mark_point(x = x, y = y, !!rlang::sym(aes) := day)
+    sc <- suppressWarnings(train_scales(p))[[aes]]
+    expect_identical(sc$type, "continuous", info = aes)
+    expect_identical(
+      sc$legend_labels,
+      c("Jan", "Feb", "Mar", "Apr"),
+      info = aes
+    )
+  }
+  sc <- train_scales(vplot(d) |> mark_point(x = x, y = y, color = at))$color
+  expect_identical(sc$type, "continuous")
+  expect_identical(
+    sc$legend_labels,
+    c("00:00", "01:00", "02:00", "03:00", "04:00")
+  )
+  # one colour per value along the ramp, not a qualitative palette
+  expect_length(unique(sc$map(d$at)), 5L)
+  expect_identical(sc$time_unit, "second")
+  # the legend is a colourbar labelled with the dates
+  s <- layout_scene(vplot(d) |> mark_point(x = x, y = y, color = day))
+  expect_true(all(c("Jan", "Apr") %in% drawn_text(s)$label))
+  expect_false("2020-01-31" %in% drawn_text(s)$label)
+  # an explicit discrete scale still draws one key per value
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = day) |>
+    scale_color_manual(values = c("red", "blue", "green", "orange", "grey"))
+  expect_identical(train_scales(p)$color$type, "discrete")
+})
+
+test_that("a labelling function on a date colour, size or alpha scale gets dates", {
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    day = as.Date("2020-01-01") + c(0, 30, 60)
+  )
+  fmt <- function(x) format(x, "%b %d")
+  coloured <- vplot(d) |>
+    mark_point(x = x, y = y, color = day) |>
+    scale_color_continuous(labels = fmt)
+  sc <- train_scales(coloured)$color
+  expect_identical(
+    sc$legend_labels,
+    format(structure(sc$legend_breaks, class = "Date"), "%b %d")
+  )
+  sized <- vplot(d) |>
+    mark_point(x = x, y = y, size = day) |>
+    scale_size(labels = fmt)
+  sc <- train_scales(sized)$size
+  expect_identical(
+    sc$legend_labels,
+    format(structure(sc$legend_breaks, class = "Date"), "%b %d")
+  )
+})
