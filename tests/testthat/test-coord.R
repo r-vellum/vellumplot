@@ -367,6 +367,32 @@ test_that("coord_polar() draws bars from the centre to the rim, as ggplot2", {
   expect_equal(max(eye$r1), ctx$rmax)
 })
 
+test_that("a pie from one bar at a constant x fills the disc", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  p <- vplot(d) |> mark_bar(x = 1, y = n, fill = g) |> coord_polar(theta = "y")
+  pie <- polar_sectors(p)
+  ctx <- polar_ctx_of(p)
+  expect_equal(pie$r0, rep(0, 3))
+  expect_equal(pie$r1, rep(ctx$rmax, 3))
+  expect_equal(sum(pie$theta1 - pie$theta0), 2 * pi)
+  expect_equal(sort(pie$theta1 - pie$theta0), 2 * pi * c(2, 3, 5) / 10)
+})
+
+test_that("polar bars on a continuous x train the axis on their drawn width", {
+  d <- data.frame(x = c(1, 2, 3), v = c(1, 2, 3))
+  base <- vplot(d) |> mark_bar(x = x, y = v)
+  # on the angle, the full-width wedges tile exactly one turn
+  rose <- polar_sectors(base |> coord_polar())
+  expect_equal(polar_ctx_of(base |> coord_polar())$theta_dom, c(0.5, 3.5))
+  expect_equal(sum(rose$theta1 - rose$theta0), 2 * pi)
+  # on the radius, the rings run from the centre to the rim
+  p <- base |> coord_polar(theta = "y")
+  rings <- polar_sectors(p)
+  ctx <- polar_ctx_of(p)
+  expect_equal(ctx$r_dom, c(0.5, 3.5))
+  expect_equal(range(c(rings$r0, rings$r1)), c(0, ctx$rmax))
+})
+
 test_that("a set expand and coord_radial() keep the axis padding", {
   d <- data.frame(a = 1:4, r = 1:4)
   base <- vplot(d) |> mark_point(x = a, y = r)
