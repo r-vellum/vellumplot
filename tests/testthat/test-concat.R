@@ -1106,3 +1106,28 @@ test_that("area() gives a clear error for a non-numeric cell index", {
 test_that("valid area() still builds", {
   expect_equal(area(1, 1, 2, 3), list(t = 1, l = 1, b = 2, r = 3))
 })
+
+test_that("an independent composition's collected legend leaves the cells' panels at least half its width", {
+  d <- data.frame(x = 1:40, y = 1:40, g = sprintf("level %02d", 1:40))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  des <- list(area(1, 1), area(1, 2))
+  for (w in c(6, 7, 8, 10)) {
+    s <- layout_scene(concat(
+      p,
+      p,
+      design = des,
+      guides = "collect",
+      width = w,
+      height = 2.5
+    ))
+    pn <- scene_panels(s)
+    leg <- pn$name == "legend"
+    if (any(leg)) {
+      lw <- pn$px1[leg] - pn$px0[leg]
+      cells <- pn[grepl("panel-1-1$", pn$name), ]
+      expect_lte(lw, 2 * sum(cells$px1 - cells$px0) + 4, label = paste(w, "in"))
+    } else {
+      expect_match(scene_warnings(s), "figure legend", fixed = TRUE)
+    }
+  }
+})

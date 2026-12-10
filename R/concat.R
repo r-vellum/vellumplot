@@ -901,10 +901,9 @@ compose_annotation <- function(
     )
     lapply(seq_along(cells), function(i) tr$place$cells[[i]]$margin)
   }
-  # is some plot cell still too short with the composition's bands as they
-  # are, once it dropped its own kinds before `kind`?
-  cells_short <- function(kind) {
-    margin <- margins()
+  # the cells' boxes (inches) with the composition's bands and collected
+  # legend as they are, beside the cells' `margin`s
+  cell_boxes <- function(margin) {
     w <- box_mm[1]
     if (length(figguides) && side %in% c("left", "right")) {
       w <- w -
@@ -932,7 +931,60 @@ compose_annotation <- function(
     }
     h <- box_mm[2] -
       .comp_indep_band_mm(comp, figguides, side, rt0, place$trim, box_mm[1])
-    boxes <- .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
+    .comp_cell_boxes(comp, pmax(c(w, h), 0), rt0)
+  }
+  # The width (mm) the cells' panels get side by side, beside the collected
+  # legend: each plot cell laid out on its box (its plan before drops,
+  # as a lone plot's legend is judged), its panels' width summed over the
+  # cells across each composition row, the widest row counting. A nested
+  # composition counts its whole box, being judged on its own.
+  panels_w <- function() {
+    margin <- margins()
+    boxes <- cell_boxes(margin)
+    pw <- vapply(
+      seq_along(comp@plots),
+      function(i) {
+        if (is.null(boxes[[i]])) {
+          return(0)
+        }
+        if (!plot_cell(comp@plots[[i]])) {
+          return(boxes[[i]][1] * 25.4)
+        }
+        plan <- .plan_solve(
+          build_of(i),
+          page = boxes[[i]],
+          collected = cells[[i]]$collected,
+          margin = margin[[i]],
+          provisional = TRUE
+        )
+        pm <- rep_len(plan$rt[["plot.margin"]] %||% 0, 4L)
+        tk <- plan$tracks
+        cols <- tk[tk$dir == "col", , drop = FALSE]
+        max(
+          boxes[[i]][1] * 25.4 - pm[2] - pm[4] - sum(cols$mm[cols$null == 0]),
+          0
+        )
+      },
+      0
+    )
+    areas <- lapply(seq_along(comp@plots), function(i) .comp_cell_area(comp, i))
+    rows <- unique(unlist(lapply(areas, function(a) {
+      seq(a$r, length.out = a$rs)
+    })))
+    max(vapply(
+      rows,
+      function(r) {
+        on <- vapply(areas, function(a) r >= a$r && r < a$r + a$rs, NA)
+        sum(pw[on])
+      },
+      0
+    ))
+  }
+  # is some plot cell still too short with the composition's bands as they
+  # are, once it dropped its own kinds before `kind`?
+  cells_short <- function(kind) {
+    margin <- margins()
+    boxes <- cell_boxes(margin)
     before <- names(.DROP_TABLE)[seq_len(match(kind, names(.DROP_TABLE)) - 1L)]
     # (short in the direction `kind` frees: height for the bands and a
     # legend above or below the cells, width for one beside them)
@@ -1116,10 +1168,16 @@ compose_annotation <- function(
       lw <- vellum::vl_convert(.legend_width(figguides, rt0, h), "mm")
       w1 <- vellum::vl_convert(.legend_width(figguides, rt0), "mm")
       # (or wrapped into key columns that take more than
-      # `.LEGEND_SPLIT_MAX_SHARE` of the width, as a lone plot's)
+      # `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the cells'
+      # panels, as a lone plot's; the panels, not the box, since each cell
+      # beside the legend has its own axis gutters)
       .legend_tallest_mm(figguides, m, h) > h + 0.01 ||
         box_mm[1] - lw < .PANEL_MIN_MM ||
-        (lw > w1 + 0.01 && lw > .LEGEND_SPLIT_MAX_SHARE * box_mm[1])
+        (lw > w1 + 0.01 &&
+          lw >
+            .LEGEND_SPLIT_MAX_SHARE /
+              (1 - .LEGEND_SPLIT_MAX_SHARE) *
+              panels_w())
     } else {
       aw <- box_mm[1] - m$margin[2] - m$margin[4]
       g <- .legend_fit_h(figguides, m, aw)

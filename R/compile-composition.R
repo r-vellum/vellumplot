@@ -1470,6 +1470,36 @@ NULL
   )
 }
 
+# Would the collected legend beside an aligned composition's cells (grid
+# `glo`, on the `page` inside the margin `m`, figure theme `rt0`) squeeze
+# their panels? As a lone plot's (`.legend_overruns()`): it does when packing
+# its guides into key columns made it wider and it takes more than
+# `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the panels. Those are
+# all the cells' panels side by side, not the figure's width: every cell
+# in a row has its own axis gutters, so the more cells share the row, the
+# less of the width their panels get.
+.comp_fig_legend_squeezes <- function(glo, rt0, m, page) {
+  col <- glo$figlegend_col %||% NA
+  if (!length(glo$figguides) || is.na(col)) {
+    return(FALSE)
+  }
+  one <- .comp_null_mm(glo, m, page, overflow = TRUE)
+  if (!is.finite(one[["w"]])) {
+    return(FALSE)
+  }
+  wp <- .unit_parts(glo$widths)
+  lw <- wp$mm[col]
+  w1 <- vellum::vl_convert(.legend_width(glo$figguides, rt0), "mm")
+  pcols <- unique(unlist(lapply(glo$map, function(g) {
+    g$panel_col:g$panel_col_last
+  })))
+  panels_w <- sum(wp$weight[pcols]) * max(one[["w"]], 0)
+  isTRUE(
+    lw > w1 + 0.01 &&
+      lw > .LEGEND_SPLIT_MAX_SHARE / (1 - .LEGEND_SPLIT_MAX_SHARE) * panels_w
+  )
+}
+
 # Solve an aligned composition's grid on its `page` (inches) inside the
 # margin `m0` (mm, t / r / b / l), in the order of the layout solve
 # (R/layout-solve.R), from its cells' `plans`, the figure theme `rt0` and its
@@ -1568,6 +1598,15 @@ NULL
       }
     },
     steps = function(st) .comp_drop_steps(st, rt0),
+    # a collected legend beside the cells whose key columns would squeeze
+    # their panels goes first, as a lone plot's does
+    first = function(lay) {
+      if (.comp_fig_legend_squeezes(lay$glo, rt0, lay$m, page)) {
+        structure("fig_legend_cols", dirs = c(fig_legend_cols = "col"))
+      } else {
+        character()
+      }
+    },
     # a kind whose labels thin away in every cell that draws them
     # (the solve asks last of the layout it returns, so the cells thinned
     # here are the ones drawn)

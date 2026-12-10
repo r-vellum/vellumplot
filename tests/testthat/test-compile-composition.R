@@ -1326,3 +1326,27 @@ test_that("an sf layer alone (auto-adopted coord) also excludes alignment", {
   s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_false(vellumplot:::.comp_alignable(concat(m, s)))
 })
+
+test_that("a collected legend packed into key columns leaves the cells' panels at least half its width", {
+  # as a lone plot's legend: one that would take more goes, with a warning
+  d <- data.frame(x = 1:40, y = 1:40, g = sprintf("level %02d", 1:40))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  for (w in c(7, 8, 10, 12)) {
+    s <- layout_scene(hconcat(
+      p,
+      p,
+      guides = "collect",
+      width = w,
+      height = 2.5
+    ))
+    pn <- scene_panels(s)
+    leg <- pn$name == "legend"
+    if (any(leg)) {
+      lw <- pn$px1[leg] - pn$px0[leg]
+      cells <- sum(pn$px1[!leg] - pn$px0[!leg])
+      expect_lte(lw, 2 * cells + 4, label = paste(w, "in"))
+    } else {
+      expect_match(scene_warnings(s), "figure legend", fixed = TRUE)
+    }
+  }
+})
