@@ -1336,7 +1336,8 @@ test_that("a secondary axis keeps a break at either end of the data range, label
       mark_point(x = x, y = y) |>
       cs$scale(sec.axis = sec_axis(~ . * 1))
     xsc <- build_panels(p)$scales$x
-    expect_equal(xsc$sec$breaks, xsc$breaks)
+    # (the secondary places its breaks by interpolating a lookup grid)
+    expect_equal(xsc$sec$breaks, xsc$breaks, tolerance = 1e-5)
     expect_identical(xsc$sec$labels, xsc$labels)
   }
 })
