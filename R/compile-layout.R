@@ -554,11 +554,15 @@ NULL
 }
 
 # Can guide `g` split its keys into a grid: a legend of keys with labels,
-# not a colour bar, binned bar, nested bubbles or a bivariate square?
-.guide_keylist <- function(g) {
-  !isTRUE(g$sc$bins) &&
-    !g$kind %in%
-      c("color_continuous", "color_steps", "size_nested", "color_bivariate")
+# not a colour bar, binned bar or a bivariate square? Nested bubbles share one
+# baseline in a vertical legend and cannot split there; a `horizontal` legend
+# draws them as a row of plain size keys, which wrap like any other.
+.guide_keylist <- function(g, horizontal = FALSE) {
+  no_grid <- c("color_continuous", "color_steps", "color_bivariate")
+  if (!horizontal) {
+    no_grid <- c(no_grid, "size_nested")
+  }
+  !isTRUE(g$sc$bins) && !g$kind %in% no_grid
 }
 
 # Where the `k` keys of guide `g` sit in its key grid: a vertical guide
@@ -660,7 +664,7 @@ NULL
     }
     if (
       !is.finite(avail_w) ||
-        !.guide_keylist(g) ||
+        !.guide_keylist(g, horizontal = TRUE) ||
         .guide_width_mm(g, m) <= avail_w
     ) {
       return(g)
