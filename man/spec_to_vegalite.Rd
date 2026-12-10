@@ -51,7 +51,9 @@ scales: values outside their limits export as they are.
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
 date-time one, \code{ordinal} for a discrete scale over an ordered factor and
-\code{nominal} for any other discrete scale. Date-times export as ISO 8601 in
+\code{nominal} for any other discrete scale. A discrete field whose levels run
+in another order than Vega-Lite's ascending one (a factor's) carries them
+as its \code{sort}. Date-times export as ISO 8601 in
 UTC. On import, inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
 

@@ -102,6 +102,40 @@ test_that("a weighted bar chart exports and imports a sum", {
   expect_equal(d2_rects(back), d2_rects(p))
 })
 
+test_that("factor levels export as the Vega-Lite sort order", {
+  d <- data.frame(
+    g = factor(c("a", "b", "c"), levels = c("c", "a", "b")),
+    n = 1:3,
+    s = factor(c("x", "y", "x"), levels = c("y", "x"))
+  )
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = g, y = n, color = s, shape = s)
+  )$encoding
+  expect_identical(enc$x$sort, c("c", "a", "b"))
+  expect_identical(enc$color$sort, c("y", "x"))
+  expect_identical(enc$shape$sort, c("y", "x"))
+  # an unused level is dropped, as the trained scale drops it
+  d$g <- factor(d$g, levels = c("z", "c", "a", "b"))
+  enc <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n))$encoding
+  expect_identical(enc$x$sort, c("c", "a", "b"))
+  # levels already in Vega-Lite's ascending order need no sort
+  d$g <- factor(c("a", "b", "c"))
+  expect_null(
+    spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n))$encoding$x$sort
+  )
+  # a scale's limits are the domain, which fixes the order already
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n) |>
+    scale_x_discrete(limits = c("b", "a", "c"))
+  enc <- spec_to_vegalite(p)$encoding
+  expect_null(enc$x$sort)
+  expect_identical(unlist(enc$x$scale$domain), c("b", "a", "c"))
+  # numbers drawn as categories keep their numeric order unwritten
+  k <- data.frame(k = c(10, 4, 6), n = 1:3)
+  p <- vplot(k) |> mark_point(x = k, y = n) |> scale_x_discrete()
+  expect_null(spec_to_vegalite(p)$encoding$x$sort)
+})
+
 test_that("a count on a mark other than a bar still imports as binned", {
   vl <- list(
     mark = "point",
