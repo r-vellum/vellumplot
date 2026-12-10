@@ -167,6 +167,11 @@
 <p>vellumplot dodges the boxes into equal slots and then narrows each box inside its slot by its group size. ggplot2 applies <code>varwidth</code> before dodging, so the slots themselves vary in width and the boxes sit at other positions.</p>
 <p>Why: equal slots keep each box centred over its own place in the group, and boxes never overlap.</p>
 <p>There is no option for the ggplot2 layout.</p>
+</section><section class="level3"><h3 id="bars-with-a-discrete-length-do-not-stack">Bars with a discrete length do not stack<a class="anchor" aria-label="anchor" href="#bars-with-a-discrete-length-do-not-stack"></a>
+</h3>
+<p><code>mark_bar(x = f, y = g)</code> with a discrete <code>y</code> draws each bar from 0 to its level’s position, as ggplot2 does. Two bars at the same <code>x</code> overlap there. ggplot2 stacks them by their level positions: levels 1 and 2 at one <code>x</code> become bars from 0 to 2 and from 2 to 3.</p>
+<p>Why: level positions do not add up to anything a discrete axis can label.</p>
+<p>There is no option to stack them.</p>
 </section><section class="level3"><h3 id="bars-in-free-scale-facets-are-sized-per-panel">Bars in free-scale facets are sized per panel<a class="anchor" aria-label="anchor" href="#bars-in-free-scale-facets-are-sized-per-panel"></a>
 </h3>
 <p>With <code>facet_wrap(scales = "free_x")</code>, vellumplot sizes each panel’s bars from the gaps between bars in that panel. ggplot2 takes the smallest gap across all panels, so bars in a panel with wide gaps come out thin.</p>

@@ -119,6 +119,18 @@ and boxes never overlap.
 
 There is no option for the ggplot2 layout.
 
+### Bars with a discrete length do not stack
+
+`mark_bar(x = f, y = g)` with a discrete `y` draws each bar from 0 to
+its level’s position, as ggplot2 does. Two bars at the same `x` overlap
+there. ggplot2 stacks them by their level positions: levels 1 and 2 at
+one `x` become bars from 0 to 2 and from 2 to 3.
+
+Why: level positions do not add up to anything a discrete axis can
+label.
+
+There is no option to stack them.
+
 ### Bars in free-scale facets are sized per panel
 
 With `facet_wrap(scales = "free_x")`, vellumplot sizes each panel’s bars
