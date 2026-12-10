@@ -10,12 +10,14 @@ value becomes a wedge whose angle is its share of the total, coloured by
 fill. mark_donut() is a pie with a hollow centre (inner_radius, a
 fraction of the radius). Both are shorthand for a stacked bar projected through
 coord_polar() with theta = &quot;y&quot;, which they set on the plot; they error if
-the plot already carries a non-polar coordinate."><meta property="og:description" content="Convenience marks for part-of-whole charts. mark_pie() draws a pie: each
+the plot already carries a non-polar coordinate. Unlike that stacked bar,
+each pie closes the circle, also in facet panels whose totals differ."><meta property="og:description" content="Convenience marks for part-of-whole charts. mark_pie() draws a pie: each
 value becomes a wedge whose angle is its share of the total, coloured by
 fill. mark_donut() is a pie with a hollow centre (inner_radius, a
 fraction of the radius). Both are shorthand for a stacked bar projected through
 coord_polar() with theta = &quot;y&quot;, which they set on the plot; they error if
-the plot already carries a non-polar coordinate."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+the plot already carries a non-polar coordinate. Unlike that stacked bar,
+each pie closes the circle, also in facet panels whose totals differ."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -80,7 +82,8 @@ the plot already carries a non-polar coordinate."><meta property="og:image" cont
 <code>fill</code>. <code>mark_donut()</code> is a pie with a hollow centre (<code>inner_radius</code>, a
 fraction of the radius). Both are shorthand for a stacked bar projected through
 <code><a href="coord_polar.html">coord_polar()</a></code> with <code>theta = "y"</code>, which they set on the plot; they error if
-the plot already carries a non-polar coordinate.</p>
+the plot already carries a non-polar coordinate. Unlike that stacked bar,
+each pie closes the circle, also in facet panels whose totals differ.</p>
     </div>
 
     <div class="section level2">

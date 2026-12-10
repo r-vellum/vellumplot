@@ -7,7 +7,8 @@ coloured by `fill`. `mark_donut()` is a pie with a hollow centre
 stacked bar projected through
 [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
 with `theta = "y"`, which they set on the plot; they error if the plot
-already carries a non-polar coordinate.
+already carries a non-polar coordinate. Unlike that stacked bar, each
+pie closes the circle, also in facet panels whose totals differ.
 
 ## Usage
 

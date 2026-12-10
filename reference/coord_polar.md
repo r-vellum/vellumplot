@@ -17,7 +17,8 @@ are interpolated into smooth arcs.
 arc** (e.g. a half-circle gauge) and `inner_radius` to open a **donut
 hole**. With `end = NULL` and `inner_radius = 0` it matches
 `coord_polar()`, except that its axes keep their scales' usual padding,
-as ggplot2's `coord_radial()` does.
+as ggplot2's `coord_radial()` does. A pie (stacked bars in a single
+ring) ignores the angle's padding, so it still closes the circle.
 
 ## Usage
 

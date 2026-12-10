@@ -267,6 +267,30 @@ fills the disc at any width, as in ggplot2. The rings of a bullseye
 (`coord_polar(theta = "y")` with several categories) take the same width
 as in ggplot2, with the gaps between them.
 
+### A pie under `coord_radial()` closes the circle
+
+Under `coord_radial(theta = "y")`, a pie (stacked bars in a single ring,
+or
+[`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md)
+and
+[`mark_donut()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md))
+sweeps the angle scale without its padding, so it closes the circle as
+it does under
+[`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md).
+ggplot2’s
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+pads the angle scale, so its pie leaves a gap where the slices end. Bars
+in several rings, such as a radial bar chart or a bullseye, keep the
+padding, as in ggplot2.
+
+Why: a pie with a gap does not read as parts of a whole.
+
+For the ggplot2 result, draw the pie with
+[`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+and give the angle scale its padding explicitly:
+`scale_y_continuous(expand = c(0.05, 0))`. An explicit `expand` is
+always kept, even when it equals the default.
+
 ## Marks
 
 ### Violins are 80% of the band wide
