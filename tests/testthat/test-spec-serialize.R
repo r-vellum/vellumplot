@@ -597,6 +597,20 @@ test_that("Vega-Lite pairs a named palette with its levels", {
   )
   sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
   expect_identical(unlist(sc$range), c("black", "green", "red", "black"))
+  # `na.value = NA` draws nothing: a transparent colour, never a null one
+  vl <- spec_to_vegalite(
+    lim |>
+      scale_fill_manual(
+        values = c(c = "red", a = NA, b = "green"),
+        limits = c("a", "b", "c", "z"),
+        na.value = NA
+      )
+  )
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(
+    sc$range,
+    c("transparent", "green", "red", "transparent")
+  )
 })
 
 test_that("a partly named non-colour palette is written as the array it is used as", {
