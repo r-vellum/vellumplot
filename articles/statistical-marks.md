@@ -195,7 +195,8 @@ regression, with `span` controlling the neighbourhood), `"glm"` (a
 needs ), and `"rq"` (quantile regression, needs ). The default `"auto"`
 picks once per layer, as ggplot2 does: `loess` when the largest group
 has fewer than 1,000 rows, `gam` otherwise. A message says which method
-and default formula were chosen.
+and default formula were chosen. Without mgcv, a `gam` fit falls back to
+`lm` with a message, as in ggplot2.
 
 ``` r
 

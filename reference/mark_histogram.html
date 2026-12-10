@@ -278,7 +278,9 @@ the axis cannot show (a zero on a log axis) is left out with a warning.</p>
 <li><p><code>"loess"</code> — local regression, controlled by <code>span</code>.</p></li>
 <li><p><code>"gam"</code> — a generalised additive model with a smooth term (default
 <code>y ~ s(x, bs = "cs")</code>, fitted by REML unless <code>method.args</code> gives another
-<code>method</code>, as in ggplot2); needs the <span class="pkg">mgcv</span> package.</p></li>
+<code>method</code>, as in ggplot2); needs the <span class="pkg">mgcv</span> package. Without it,
+<code>"gam"</code> (asked for, or chosen by <code>"auto"</code>) falls back to <code>"lm"</code> with a
+message, as in ggplot2.</p></li>
 <li><p><code>"rq"</code> — quantile regression at a single <code>method.args$tau</code> (default the
 median); needs the <span class="pkg">quantreg</span> package and draws the fitted line only
 (no confidence ribbon). For several quantiles, add one layer per <code>tau</code>.</p></li>

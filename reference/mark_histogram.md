@@ -224,7 +224,9 @@ left out with a warning.
 
 - `"gam"` — a generalised additive model with a smooth term (default
   `y ~ s(x, bs = "cs")`, fitted by REML unless `method.args` gives
-  another `method`, as in ggplot2); needs the mgcv package.
+  another `method`, as in ggplot2); needs the mgcv package. Without it,
+  `"gam"` (asked for, or chosen by `"auto"`) falls back to `"lm"` with a
+  message, as in ggplot2.
 
 - `"rq"` — quantile regression at a single `method.args$tau` (default
   the median); needs the quantreg package and draws the fitted line only
