@@ -155,7 +155,8 @@ bandwidth, as in ggplot2: a positive number, or the name of a rule
 see <code><a href="mark_tile.html">mark_density()</a></code>). <code>mark_violin()</code> applies the rule to each violin's
 values. <code>mark_ridgeline()</code> gives all its ridges one bandwidth, as ggridges
 does: the mean of the rule's bandwidths of the ridges with at least two
-values, chosen per facet panel.</p></dd>
+values, chosen per facet panel (in an animation, per panel once over all
+its states), with a message per panel saying which.</p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>
@@ -180,8 +181,11 @@ along <code>y</code>.</p></dd>
 
 
 <dt id="arg-height">height<a class="anchor" aria-label="anchor" href="#arg-height"></a></dt>
-<dd><p>Ridge height as a multiple of the row band (ridgeline; default
-<code>1.4</code>, so adjacent ridges overlap slightly).</p></dd>
+<dd><p>Height of the tallest ridge as a multiple of the row band
+(ridgeline; default <code>1.4</code>, so adjacent ridges overlap slightly). As in
+ggridges (its <code>scale</code>), every ridge of a panel shares that scale, so a
+ridge drawn lower than another has a lower density, and all of them run
+over the panel's whole range of <code>x</code>.</p></dd>
 
 
 <dt id="arg-binwidth">binwidth<a class="anchor" aria-label="anchor" href="#arg-binwidth"></a></dt>
@@ -208,6 +212,7 @@ ggplot2 uses 0.9; see <a href="https://r-vellum.github.io/vellumplot/articles/gg
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_violin</span><span class="op">(</span>x <span class="op">=</span> <span class="va">v</span>, y <span class="op">=</span> <span class="va">g</span><span class="op">)</span> <span class="co"># horizontal</span></span></span>
 <span class="r-plt img"><img src="mark_violin-2.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_ridgeline</span><span class="op">(</span>x <span class="op">=</span> <span class="va">v</span>, y <span class="op">=</span> <span class="va">g</span><span class="op">)</span></span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Picking joint bandwidth of 0.394</span>
 <span class="r-plt img"><img src="mark_violin-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">df</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">mark_dotplot</span><span class="op">(</span>x <span class="op">=</span> <span class="va">v</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="mark_violin-4.png" alt="" width="700" height="433"></span>

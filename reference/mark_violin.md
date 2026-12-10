@@ -80,7 +80,8 @@ mark_dotplot(
   `mark_violin()` applies the rule to each violin's values.
   `mark_ridgeline()` gives all its ridges one bandwidth, as ggridges
   does: the mean of the rule's bandwidths of the ridges with at least
-  two values, chosen per facet panel.
+  two values, chosen per facet panel (in an animation, per panel once
+  over all its states), with a message per panel saying which.
 
 - adjust:
 
@@ -106,8 +107,11 @@ mark_dotplot(
 
 - height:
 
-  Ridge height as a multiple of the row band (ridgeline; default `1.4`,
-  so adjacent ridges overlap slightly).
+  Height of the tallest ridge as a multiple of the row band (ridgeline;
+  default `1.4`, so adjacent ridges overlap slightly). As in ggridges
+  (its `scale`), every ridge of a panel shares that scale, so a ridge
+  drawn lower than another has a lower density, and all of them run over
+  the panel's whole range of `x`.
 
 - binwidth:
 
@@ -135,6 +139,7 @@ vplot(df) |> mark_violin(x = g, y = v)
 vplot(df) |> mark_violin(x = v, y = g) # horizontal
 
 vplot(df) |> mark_ridgeline(x = v, y = g)
+#> Picking joint bandwidth of 0.394
 
 vplot(df) |> mark_dotplot(x = v)
 ```
