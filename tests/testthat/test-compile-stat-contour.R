@@ -186,6 +186,26 @@ test_that("contour marks render and are coloured by level", {
   ))
 })
 
+test_that("a z surface leaves out grid positions a log axis cannot show", {
+  skip_if_no_contour()
+  g <- expand.grid(x = -5:5, y = 1:10)
+  g$z <- with(g, x * y)
+  for (mk in list(mark_contour, mark_contour_filled)) {
+    p <- vplot(g) |> mk(x = x, y = y, z = z) |> scale_x_log10()
+    expect_warning(plot_svg(p), "Removed 60 rows")
+    # the positive half of the grid is still contoured
+    r <- suppressWarnings(vellumplot:::.resolve_layers(p))[[1]]
+    expect_gt(r$n, 0)
+    expect_true(all(is.finite(r$values$x)))
+  }
+  # a surface with no position the axis can show draws nothing
+  neg <- expand.grid(x = -5:-1, y = 1:5)
+  neg$z <- with(neg, x + y)
+  expect_no_error(suppressWarnings(plot_svg(
+    vplot(neg) |> mark_contour(x = x, y = y, z = z) |> scale_x_log10()
+  )))
+})
+
 test_that("a z surface is contoured when x/y form a regular grid", {
   skip_if_no_contour()
   g <- expand.grid(x = 1:15, y = 1:15)

@@ -2187,6 +2187,13 @@ NULL
   y <- as.numeric(L$values$y)
   z <- L$values$z
   if (!is.null(z)) {
+    # A grid position the axis cannot show (a zero or negative value on a log
+    # axis) is left out with its cells, and the rest of the surface contoured,
+    # as in ggplot2; the "Removed n rows" warning counts those rows.
+    ok <- is.finite(x) & is.finite(y)
+    z <- rep_len(z, length(x))[ok]
+    x <- x[ok]
+    y <- y[ok]
     ux <- sort(unique(x))
     uy <- sort(unique(y))
     # A complete regular grid needs the right row count AND one z per cell; a
@@ -2428,6 +2435,11 @@ NULL
 # one KDE of every point pooled. The break levels are shared, computed over all
 # the groups' fields, so a level means the same density in every group.
 .stat_density_2d <- function(L) {
+  # Every row at a position the axis cannot show: the "Removed n rows"
+  # warning says so, and the layer draws nothing.
+  if (.all_rows_nonfinite(L, "density_2d")) {
+    return(data.frame())
+  }
   grp <- .group_key(L)
   g <- .stat_groups(grp, L$n %||% length(L$values$x))
   lims <- NULL
