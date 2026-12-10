@@ -421,6 +421,12 @@ after_stat <- function(x) x
     call = rlang::caller_env()
   )$encoding
   split <- .split_encodings(quos)
+  split <- .drop_unknown_args(
+    split,
+    setdiff(names(quos), names(extra)),
+    mark,
+    call = rlang::caller_env()
+  )
   # Pre-evaluated always-constant params (e.g. mm nudges) bypass encoding
   # splitting, so a negative literal like `nudge_y = -3` is not mistaken for a
   # data channel.
@@ -474,6 +480,121 @@ after_stat <- function(x) x
   .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
   plot
+}
+
+# The names a mark takes through `...`: the aesthetics and settings some
+# mark's compile step reads. A name outside them is read by no mark, so it
+# would vanish without effect (a typo such as `colr = cyl`, or a ggplot2
+# aesthetic vellumplot does not draw, such as `stroke`). The list is shared by
+# every mark rather than kept per mark, so a real aesthetic given to a mark
+# that does not draw it (`linetype` on a point) is not caught.
+.MARK_ARGS <- c(
+  .COORD_AES,
+  "color",
+  "fill",
+  "alpha",
+  "size",
+  "shape",
+  "linewidth",
+  "linetype",
+  "pattern",
+  "group",
+  "label",
+  "weight",
+  "z",
+  "sample",
+  "subgroup",
+  "width",
+  "height",
+  "xintercept",
+  "yintercept",
+  "slope",
+  "intercept",
+  "angle",
+  "radius",
+  "hjust",
+  "vjust",
+  "family",
+  "fontface",
+  "parse",
+  "nudge_x",
+  "nudge_y",
+  "src",
+  "interpolate",
+  "orientation",
+  "value",
+  "from",
+  "to",
+  "parent",
+  "id",
+  "edge_color",
+  "edge_alpha",
+  "edge_linetype",
+  "edge_width",
+  "direction",
+  "flow",
+  "flow_color",
+  "link_color",
+  "inner_radius",
+  "lighten",
+  "root_label",
+  "node_width",
+  "node_gap",
+  "show_values",
+  "offset",
+  "gap",
+  "pad",
+  "fun",
+  "n",
+  "type",
+  "sort",
+  "flip",
+  "venn",
+  "rows"
+)
+
+# Warn about, and leave out, the arguments of `...` (`dots`, already in the
+# American spelling) that no mark reads (`.MARK_ARGS`), in ggplot2's wording:
+# a mapped one is an unknown aesthetic, a constant an unknown parameter.
+# A ggplot2 `stat` that names what the mark does already is accepted without
+# a word: `"identity"` (every mark draws its values as given), and `"count"`
+# on a bar given only one position, which it counts.
+.drop_unknown_args <- function(split, dots, mark, call = rlang::caller_env()) {
+  # `effects` and `sketch` arriving here have errors of their own
+  unknown <- setdiff(dots, c(.MARK_ARGS, .INTERACT_ARGS, "effects", "sketch"))
+  enc <- names(split$encoding)
+  counts <- identical(mark, "bar") && sum(c("x", "y") %in% enc) == 1L
+  stat <- split$params$stat
+  if (
+    "stat" %in%
+      unknown &&
+      (identical(stat, "identity") || (counts && identical(stat, "count")))
+  ) {
+    unknown <- setdiff(unknown, "stat")
+    split$params$stat <- NULL
+  }
+  if (!length(unknown)) {
+    return(split)
+  }
+  aes <- intersect(unknown, names(split$encoding))
+  par <- intersect(unknown, names(split$params))
+  if (length(par)) {
+    cli::cli_warn(
+      "Ignoring unknown parameters: {.code {par}}",
+      class = "vellumplot_unknown_args",
+      call = call
+    )
+  }
+  if (length(aes)) {
+    cli::cli_warn(
+      "Ignoring unknown aesthetics: {.field {aes}}",
+      class = "vellumplot_unknown_args",
+      call = call
+    )
+  }
+  split$encoding <- split$encoding[setdiff(names(split$encoding), unknown)]
+  split$params <- split$params[setdiff(names(split$params), unknown)]
+  split
 }
 
 # Reserved, per-row interactivity arguments (declared on any mark_*() via `...`).
@@ -721,6 +842,13 @@ after_stat <- function(x) x
 #'   groups; a continuous colour never does, so a line mapped to one stays
 #'   connected and changes colour along its length.
 #'   `group = 1` makes the whole layer one group.
+#'
+#'   An argument no mark reads (a typo such as `colr = cyl`, or a ggplot2
+#'   aesthetic vellumplot does not draw, such as `stroke`) is left out with
+#'   ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown parameters"
+#'   warning. The check knows every mark's arguments at once, so a real
+#'   aesthetic on a mark that does not draw it (`linetype` on a point) is not
+#'   reported, unlike in ggplot2.
 #'
 #'   `mark_rule()` takes `yintercept` (horizontal lines) and `xintercept`
 #'   (vertical lines), a constant (`yintercept = 0`) or a mapped column (one

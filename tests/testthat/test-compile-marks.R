@@ -275,7 +275,7 @@ test_that("segments carry per-element keys", {
     id = c("s1", "s2")
   )
   p <- vplot(ds) |>
-    mark_segment(x = x, y = y, x2 = xe, y2 = ye, data_id = id)
+    mark_segment(x = x, y = y, xend = xe, yend = ye, data_id = id)
   el <- model_of(p)$elements
   segs <- el[el$mark == "segment" & !is.na(el$key), ]
   expect_setequal(segs$key, c("s1", "s2"))
