@@ -396,13 +396,17 @@ test_that("a smooth group the model cannot fit is skipped with a warning", {
 })
 
 test_that("statistical marks render", {
-  expect_renders(vplot(mtcars) |> mark_histogram(x = mpg, bins = 10))
-  expect_renders(
+  f1 <- local_tempfile(fileext = ".png")
+  render_plot(vplot(mtcars) |> mark_histogram(x = mpg, bins = 10), f1)
+  expect_gt(file.info(f1)$size, 0)
+  f2 <- local_tempfile(fileext = ".png")
+  render_plot(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
       mark_smooth(x = wt, y = mpg),
     f2
   )
+  expect_gt(file.info(f2)$size, 0)
 })
 
 test_that("an empty facet cell does not crash an after_stat mark (renders blank)", {
