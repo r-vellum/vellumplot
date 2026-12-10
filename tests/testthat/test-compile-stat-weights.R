@@ -342,7 +342,7 @@ test_that("a value that overflows the transform says so", {
     build_panels(p),
     "800 maps to infinity"
   )
-  expect_snapshot(build_panels(p), error = TRUE)
+  expect_snapshot(vellumplot:::.build_panels(p), error = TRUE)
   # one value left: an axis around it, with distinct breaks
   p <- vplot(data.frame(x = c(700, 800), y = 1)) |>
     mark_point(x = x, y = y) |>
