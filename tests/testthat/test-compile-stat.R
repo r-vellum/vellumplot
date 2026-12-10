@@ -194,6 +194,33 @@ test_that("gam smoothing needs mgcv and fits a smooth", {
   expect_false(is.null(r$values$ymin))
 })
 
+test_that("gam smoothing fits by REML with a shrinkage spline, as ggplot2 does", {
+  skip_if_not_installed("mgcv")
+  r <- vellumplot:::.resolve_layers(
+    vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "gam", se = FALSE)
+  )[[1]]
+  fit <- mgcv::gam(
+    mpg ~ s(wt, bs = "cs"),
+    data = mtcars,
+    method = "REML"
+  )
+  nd <- data.frame(wt = seq(min(mtcars$wt), max(mtcars$wt), length.out = 80))
+  expect_equal(r$values$y, unname(as.numeric(predict(fit, nd))))
+  # an explicit fitting method in `method.args` still wins
+  gcv <- vellumplot:::.resolve_layers(
+    vplot(mtcars) |>
+      mark_smooth(
+        x = wt,
+        y = mpg,
+        method = "gam",
+        se = FALSE,
+        method.args = list(method = "GCV.Cp")
+      )
+  )[[1]]
+  fit_gcv <- mgcv::gam(mpg ~ s(wt, bs = "cs"), data = mtcars)
+  expect_equal(gcv$values$y, unname(as.numeric(predict(fit_gcv, nd))))
+})
+
 test_that("quantile regression draws a line only, one tau per layer", {
   skip_if_not_installed("quantreg")
   p <- vplot(mtcars) |>
