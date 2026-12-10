@@ -124,9 +124,8 @@ The modified
 
 Both are unfilled by default (a boundary), matching ggplot2; map or set
 a `fill` to shade the region. A region needs at least 3 points per
-group; smaller groups are skipped with a warning. `mark_ellipse()` does
-not support a `weight` yet (ggplot2 weights the covariance); one is
-ignored with a warning.
+group; smaller groups are skipped with a warning. A mapped `weight`
+weights `mark_ellipse()`'s centre and covariance, as in ggplot2.
 
 On a transformed axis
 ([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
