@@ -255,10 +255,11 @@ ggplot2.}
 
 \item{na.value}{For the continuous and gradient scales, the colour of
 missing (and censored) values; for \verb{scale_*_manual()}, also of levels
-outside \code{limits}. \code{NULL} keeps the default grey. \code{NA} draws nothing for
-those rows: a point, or a row at either end of a line or step, is then
-removed with a "Removed n rows" warning, as in ggplot2; a filled mark or a
-segment simply draws nothing there.}
+outside \code{limits} and of levels a named \code{values} gives no colour.
+\code{NULL} keeps the default grey. \code{NA} draws nothing for those rows: a
+point, or a row at either end of a line or step, is then removed with a
+"Removed n rows" warning, as in ggplot2; a filled mark or a segment
+simply draws nothing there.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette
@@ -266,7 +267,7 @@ entry, so the colours go to the levels that remain. \code{FALSE} keeps every
 level. \code{limits} overrides it.}
 
 \item{values}{For \verb{scale_*_manual()}, a vector of colours; if named, matched to
-data levels by name (unmatched levels draw grey).}
+data levels by name (a level with no colour draws in \code{na.value}).}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}

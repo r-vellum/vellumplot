@@ -1410,7 +1410,7 @@ ylim <- function(plot, ...) {
 #'   [grDevices::hcl.colors()] (e.g. `"Batlow"`, `"Blues"`, `"Set 2"`; matched
 #'   case/space-insensitively). `NULL` uses a sensible default.
 #' @param values For `scale_*_manual()`, a vector of colours; if named, matched to
-#'   data levels by name (unmatched levels draw grey).
+#'   data levels by name (a level with no colour draws in `na.value`).
 #' @param colours For `scale_*_gradientn()`, an n-stop vector of colours the
 #'   continuous ramp interpolates through.
 #' @param limits For the continuous colour scales (including the gradient
@@ -1437,10 +1437,11 @@ ylim <- function(plot, ...) {
 #'   ggplot2.
 #' @param na.value For the continuous and gradient scales, the colour of
 #'   missing (and censored) values; for `scale_*_manual()`, also of levels
-#'   outside `limits`. `NULL` keeps the default grey. `NA` draws nothing for
-#'   those rows: a point, or a row at either end of a line or step, is then
-#'   removed with a "Removed n rows" warning, as in ggplot2; a filled mark or a
-#'   segment simply draws nothing there.
+#'   outside `limits` and of levels a named `values` gives no colour.
+#'   `NULL` keeps the default grey. `NA` draws nothing for those rows: a
+#'   point, or a row at either end of a line or step, is then removed with a
+#'   "Removed n rows" warning, as in ggplot2; a filled mark or a segment
+#'   simply draws nothing there.
 #' @param drop For the discrete scales, drop factor levels that no row uses
 #'   (default `TRUE`, as in ggplot2): they get no legend key and no palette
 #'   entry, so the colours go to the levels that remain. `FALSE` keeps every

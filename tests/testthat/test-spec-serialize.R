@@ -602,7 +602,8 @@ test_that("Vega-Lite pairs a named palette with its levels", {
   expect_identical(unlist(sc$domain), c("c", "a", "b"))
   expect_identical(unlist(sc$range), c("red", "blue", "green"))
   # the scale's limits stay the domain, in their order; a level with no
-  # colour, or an NA one, is grey50, as vellumplot draws it
+  # colour, or an NA one, is the scale's na.value (grey50 by default), as
+  # vellumplot draws it
   d2 <- data.frame(g = factor(c("a", "b", "c"), levels = c("c", "b", "a")))
   lim <- vplot(transform(d2, y = 1:3)) |>
     mark_bar(x = g, y = y, fill = g) |>
@@ -614,6 +615,31 @@ test_that("Vega-Lite pairs a named palette with its levels", {
   sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
   expect_identical(unlist(sc$domain), c("a", "b", "c", "z"))
   expect_identical(unlist(sc$range), c("grey50", "green", "red", "grey50"))
+  # the scale's na.value takes grey50's place
+  vl <- spec_to_vegalite(
+    lim |>
+      scale_fill_manual(
+        values = c(c = "red", a = NA, b = "green"),
+        limits = c("a", "b", "c", "z"),
+        na.value = "black"
+      )
+  )
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(unlist(sc$range), c("black", "green", "red", "black"))
+  # `na.value = NA` draws nothing: a transparent colour, never a null one
+  vl <- spec_to_vegalite(
+    lim |>
+      scale_fill_manual(
+        values = c(c = "red", a = NA, b = "green"),
+        limits = c("a", "b", "c", "z"),
+        na.value = NA
+      )
+  )
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(
+    sc$range,
+    c("transparent", "green", "red", "transparent")
+  )
 })
 
 test_that("a partly named non-colour palette is written as the array it is used as", {
