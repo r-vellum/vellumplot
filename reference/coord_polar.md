@@ -15,8 +15,9 @@ are interpolated into smooth arcs.
 `coord_radial()` is a fuller polar system (ggplot2 3.5's name): besides
 `theta`/`start`/`direction` it takes `end` to sweep only a **partial
 arc** (e.g. a half-circle gauge) and `inner_radius` to open a **donut
-hole**. With `end = NULL` and `inner_radius = 0` it is identical to
-`coord_polar()`.
+hole**. With `end = NULL` and `inner_radius = 0` it matches
+`coord_polar()`, except that its axes keep their scales' usual padding,
+as ggplot2's `coord_radial()` does.
 
 ## Usage
 
@@ -71,6 +72,12 @@ The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
 ## Details
+
+The angle and radius axes span exactly their data, without the usual
+padding, as in ggplot2's `coord_polar()`: the radius runs from the
+centre to the rim, and a continuous angle's two ends meet at the start
+angle, where breaks at both ends share one label (`"1/4"`). A discrete
+angle keeps half a band each side. A scale's own `expand =` is kept.
 
 Bars on the angle axis fill their whole band, so wedges meet without the
 gaps ggplot2 draws; see [Differences from

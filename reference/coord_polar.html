@@ -16,7 +16,9 @@ smooth arcs.
 coord_radial() is a fuller polar system (ggplot2 3.5's name): besides
 theta/start/direction it takes end to sweep only a partial arc
 (e.g. a half-circle gauge) and inner_radius to open a donut hole. With
-end = NULL and inner_radius = 0 it is identical to coord_polar()."><meta property="og:description" content="coord_polar() projects the panel into polar space: one position aesthetic
+end = NULL and inner_radius = 0 it matches coord_polar(), except that
+its axes keep their scales' usual padding, as ggplot2's coord_radial()
+does."><meta property="og:description" content="coord_polar() projects the panel into polar space: one position aesthetic
 becomes the angle and the other the radius. With theta = &quot;x&quot; (the default)
 the x aesthetic maps to angle and y to radius — a categorical bar chart
 becomes a wind-rose / coxcomb, a line becomes a radar/spider trace, a point
@@ -27,7 +29,9 @@ smooth arcs.
 coord_radial() is a fuller polar system (ggplot2 3.5's name): besides
 theta/start/direction it takes end to sweep only a partial arc
 (e.g. a half-circle gauge) and inner_radius to open a donut hole. With
-end = NULL and inner_radius = 0 it is identical to coord_polar()."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+end = NULL and inner_radius = 0 it matches coord_polar(), except that
+its axes keep their scales' usual padding, as ggplot2's coord_radial()
+does."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -98,7 +102,9 @@ smooth arcs.</p>
 <p><code>coord_radial()</code> is a fuller polar system (ggplot2 3.5's name): besides
 <code>theta</code>/<code>start</code>/<code>direction</code> it takes <code>end</code> to sweep only a <strong>partial arc</strong>
 (e.g. a half-circle gauge) and <code>inner_radius</code> to open a <strong>donut hole</strong>. With
-<code>end = NULL</code> and <code>inner_radius = 0</code> it is identical to <code>coord_polar()</code>.</p>
+<code>end = NULL</code> and <code>inner_radius = 0</code> it matches <code>coord_polar()</code>, except that
+its axes keep their scales' usual padding, as ggplot2's <code>coord_radial()</code>
+does.</p>
     </div>
 
     <div class="section level2">
@@ -155,7 +161,12 @@ radius (<code>0</code>–<code>1</code>); <code>0</code> (default) is a filled d
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Bars on the angle axis fill their whole band, so wedges meet without the
+    <p>The angle and radius axes span exactly their data, without the usual
+padding, as in ggplot2's <code>coord_polar()</code>: the radius runs from the centre
+to the rim, and a continuous angle's two ends meet at the start angle,
+where breaks at both ends share one label (<code>"1/4"</code>). A discrete angle
+keeps half a band each side. A scale's own <code>expand =</code> is kept.</p>
+<p>Bars on the angle axis fill their whole band, so wedges meet without the
 gaps ggplot2 draws; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>
     </div>
     <div class="section level2">
