@@ -126,17 +126,26 @@ provenance_of <- function(p, mark) {
   Filter(function(e) identical(e$mark, mark), pr)
 }
 
-# Evaluate `expr`, muffling its warnings; returns their messages.
-collect_warnings <- function(expr) {
+# Evaluate `expr`, muffling its warnings of class `class`; returns their
+# messages.
+collect_warnings <- function(expr, class = "warning") {
   w <- character()
   withCallingHandlers(
     expr,
     warning = function(c) {
-      w <<- c(w, conditionMessage(c))
-      invokeRestart("muffleWarning")
+      if (inherits(c, class)) {
+        w <<- c(w, conditionMessage(c))
+        invokeRestart("muffleWarning")
+      }
     }
   )
   w
+}
+
+# The rows the "Removed n rows" warnings `w` count, summed.
+removed_count <- function(w) {
+  m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
+  sum(as.integer(m))
 }
 
 # Evaluate `expr`, muffling its messages of class `class`; returns their text.

@@ -542,14 +542,7 @@ test_that("rows a log y cannot show are counted once", {
   d <- data.frame(y = c(0, 1, 10, 100, 1000, 0, 0, 2, 20, 200, NA, Inf))
   for (mk in c(mark_histogram, mark_freqpoly)) {
     p <- vplot(d) |> mk(y = y, bins = 4) |> scale_y_log10()
-    w <- character(0)
-    withCallingHandlers(
-      as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(as_vellum_scene(p))
     expect_length(w, 1L)
     expect_match(w, "Removed 5 rows")
     expect_identical(hb_layer(p)$stat_dropped, c(1L, 6L, 7L, 11L, 12L))
@@ -632,14 +625,7 @@ test_that("text, labels and points stack along horizontal bars", {
   st <- function(mk, pos) {
     hb_vals(vplot(d) |> mk(y = g, x = v, label = v, group = h, position = pos))
   }
-  w <- character(0)
-  withCallingHandlers(
-    top <- st(mark_text, "stack"),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(top <- st(mark_text, "stack"))
   expect_length(w, 0L)
   expect_equal(top$x, c(3, 2, 7, 4, 7, 5))
   expect_identical(top$y, d$g)

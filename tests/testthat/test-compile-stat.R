@@ -379,15 +379,10 @@ test_that("a smooth group the model cannot fit is skipped with a warning", {
     y = c(sin(1:10), 1, 2),
     g = rep(c("a", "b"), c(10, 2))
   )
-  w <- character()
-  r <- withCallingHandlers(
-    vellumplot:::.resolve_layers(
+  w <- collect_warnings(
+    r <- vellumplot:::.resolve_layers(
       vplot(d) |> mark_smooth(x = x, y = y, color = g, method = "loess")
-    )[[1]],
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
+    )[[1]]
   )
   expect_match(w, "Skipping b: the fit failed", all = FALSE)
   # the group that fits is still drawn

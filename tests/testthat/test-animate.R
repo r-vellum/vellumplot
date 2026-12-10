@@ -4,10 +4,7 @@
 # mtcars by cyl draws a different number of points per state, so animate()
 # warns that the states cut rather than tween; these tests are about other things.
 quiet_animate <- function(...) {
-  withCallingHandlers(
-    animate(...),
-    vellumplot_anim_cut = function(w) invokeRestart("muffleWarning")
-  )
+  suppressWarnings(animate(...), classes = "vellumplot_anim_cut")
 }
 
 # Sorted unique text drawn in a scene's SVG (axis tick labels, titles, ...).
@@ -1315,16 +1312,10 @@ test_that("animate() picks one ridgeline bandwidth per facet panel over every st
 
 test_that("animate() gives the missing-rows warning once per layer", {
   removed <- function(expr) {
-    w <- character(0)
-    withCallingHandlers(
-      expr,
-      vellumplot_missing_rows = function(c) {
-        w <<- c(w, conditionMessage(c))
-        invokeRestart("muffleWarning")
-      },
-      vellumplot_anim_cut = function(c) invokeRestart("muffleWarning")
+    suppressWarnings(
+      collect_warnings(expr, "vellumplot_missing_rows"),
+      classes = "vellumplot_anim_cut"
     )
-    w
   }
   msg <- function(n, i, mark) {
     sprintf(

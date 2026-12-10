@@ -1203,14 +1203,7 @@ test_that("rows with a missing size draw no point and warn", {
   expect_false(any(grepl("NaN", readLines(f, warn = FALSE), fixed = TRUE)))
   # the warning is summed over panels: one per layer
   pf <- p |> facet_wrap(~ x > 3)
-  w <- character(0)
-  withCallingHandlers(
-    vellum::as_vellum_scene(pf),
-    vellumplot_missing_rows = function(c) {
-      w <<- c(w, conditionMessage(c))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(vellum::as_vellum_scene(pf), "vellumplot_missing_rows")
   expect_length(w, 1L)
   expect_match(w, "Removed 2 rows", fixed = TRUE)
 })
@@ -1259,15 +1252,7 @@ test_that("no warning without missing sizes", {
 
 # Every "Removed n rows" warning a compile raises, muffled.
 missing_row_warnings <- function(expr) {
-  w <- character(0)
-  withCallingHandlers(
-    expr,
-    vellumplot_missing_rows = function(c) {
-      w <<- c(w, conditionMessage(c))
-      invokeRestart("muffleWarning")
-    }
-  )
-  w
+  collect_warnings(expr, "vellumplot_missing_rows")
 }
 
 test_that("a missing position and a missing size give one warning", {

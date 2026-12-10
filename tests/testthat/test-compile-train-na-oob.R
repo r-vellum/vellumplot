@@ -168,14 +168,7 @@ test_that("a missing continuous position is removed with one warning per layer",
     f = rep(c("a", "b"), 3)
   )
   p <- vplot(df) |> mark_point(x = x, y = y) |> facet_wrap(~f)
-  w <- character(0)
-  rows <- withCallingHandlers(
-    prov_rows(p),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(rows <- prov_rows(p))
   expect_length(w, 1L) # summed over both panels
   expect_match(w, "Removed 3 rows containing missing values", fixed = TRUE)
   # provenance does not count the removed rows as drawn
@@ -208,14 +201,7 @@ test_that("rows a transform or a censoring scale hides count in the warning", {
   # spec_diagnose() reported them, but no "Removed n rows" warning fired.
   # The rows stay in the data, so the drawing is unchanged.
   removed <- function(p) {
-    w <- character(0)
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(vellum::as_vellum_scene(p))
     w[grepl("^Removed", w)]
   }
   wording <- "Removed 1 row containing missing values or values outside the scale range"
@@ -301,23 +287,7 @@ test_that("spec_diagnose() reports kept out-of-limit positions as oob, not dropp
 
 test_that("stat layers warn about the rows spec_diagnose() counts", {
   warnings_of <- function(p) {
-    w <- character(0)
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
-    w
-  }
-  # the rows the warnings count: "Removed n row(s)" from each warning
-  removed_n <- function(w) {
-    sum(as.integer(sub(
-      "^Removed (\\d+) rows?.*$",
-      "\\1",
-      grep("^Removed \\d+", w, value = TRUE)
-    )))
+    collect_warnings(vellum::as_vellum_scene(p))
   }
   set.seed(1)
   h <- data.frame(
@@ -343,7 +313,7 @@ test_that("stat layers warn about the rows spec_diagnose() counts", {
   for (p in cases) {
     w <- warnings_of(p)
     expect_identical(
-      removed_n(w),
+      removed_count(w),
       suppressWarnings(spec_diagnose(p))$report$dropped
     )
     # base R's "NaNs produced" from the transform no longer leaks
@@ -404,21 +374,14 @@ test_that("stat warnings name the 2-D density constructors", {
 # live where ggplot2 is installed.
 
 oc_warnings <- function(p) {
-  w <- character()
-  withCallingHandlers(
-    .build_panels(p),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
-  w
+  collect_warnings(.build_panels(p))
 }
 
-oc_removed <- function(p) {
-  w <- oc_warnings(p)
-  m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-  sum(as.integer(m))
+oc_removed <- function(p) removed_count(oc_warnings(p))
+
+# The rows ggplot2 says it removed while building the ggplot `g`.
+gg_removed <- function(g) {
+  removed_count(collect_warnings(suppressMessages(ggplot2::ggplotGrob(g))))
 }
 
 oc_svg <- function(p) {
@@ -494,19 +457,6 @@ test_that("the warning fires as ggplot2's does", {
   d <- data.frame(x = c(1:9, 10), y = c(1, 2, 3, 6, 2, 3, 1, 2, 3, 2))
   set.seed(1)
   n <- data.frame(y = stats::rnorm(100, 2, 1))
-  gg_removed <- function(g) {
-    w <- character()
-    withCallingHandlers(
-      ggplot2::ggplotGrob(g),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      },
-      message = function(cnd) invokeRestart("muffleMessage")
-    )
-    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-    sum(as.integer(m))
-  }
   ylim_gg <- ggplot2::scale_y_continuous(limits = c(0, 4))
   pairs <- list(
     point = list(
@@ -986,14 +936,7 @@ test_that("rows censored after the stat get their own warning", {
     mark_bar(x = x, y = y, fill = k) |>
     ylim(0, 4) |>
     transition_states(s)
-  aw <- character()
-  withCallingHandlers(
-    animate(a, nframes = 4),
-    warning = function(cnd) {
-      aw <<- c(aw, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  aw <- collect_warnings(animate(a, nframes = 4))
   expect_length(grep("after the stat", aw), 1L)
 })
 
@@ -1033,14 +976,7 @@ test_that("a distribution mark with every row censored warns once", {
     vplot(d) |> mark_ridgeline(x = y, y = g) |> xlim(10, 20),
     vplot(d) |> mark_halfeye(x = g, y = y) |> ylim(10, 20)
   )) {
-    w <- character()
-    withCallingHandlers(
-      oc_svg(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(oc_svg(p))
     w2 <- oc_warnings(p)
     expect_length(w2, 1L)
     expect_match(w2, "Removed 3 rows")
@@ -1065,14 +1001,7 @@ test_that("the roundoff tolerance scales with the limits' range", {
   g <- ggplot2::ggplot(dt, ggplot2::aes(t, y)) +
     ggplot2::geom_point() +
     ggplot2::scale_x_datetime(limits = c(lim, NA))
-  w <- character()
-  withCallingHandlers(
-    ggplot2::ggplotGrob(g),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(ggplot2::ggplotGrob(g))
   expect_match(w, "Removed 1 row", all = FALSE)
 })
 
@@ -1189,18 +1118,6 @@ test_that("a line drops a censored linewidth at its ends only", {
 test_that("non-position censoring matches ggplot2's removed rows", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(x = 1:6, y = 1:6, v = c(1, 2, 10, 4, 3, 12))
-  gg_removed <- function(g) {
-    w <- character()
-    withCallingHandlers(
-      ggplot2::ggplotGrob(g),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
-    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-    sum(as.integer(m))
-  }
   gg <- ggplot2::ggplot(d, ggplot2::aes(x, y))
   pairs <- list(
     size = list(
@@ -1319,18 +1236,13 @@ test_that("a rule outside the limits is removed with the warning", {
     0L
   )
   skip_if_not_installed("ggplot2")
-  w <- character()
-  withCallingHandlers(
+  w <- collect_warnings(
     ggplot2::ggplotGrob(
       ggplot2::ggplot(d, ggplot2::aes(x, y)) +
         ggplot2::geom_point() +
         ggplot2::geom_hline(yintercept = c(2, 10)) +
         ggplot2::ylim(0, 8)
-    ),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
+    )
   )
   expect_match(w, "Removed 1 row", fixed = TRUE)
 })
@@ -1423,30 +1335,21 @@ test_that("a colour scale with na.value = NA removes the points and line ends it
     0L
   )
   skip_if_not_installed("ggplot2")
-  gg_removed <- function(geom) {
-    w <- character()
-    withCallingHandlers(
-      ggplot2::ggplotGrob(
-        ggplot2::ggplot(d, ggplot2::aes(x, y, colour = v)) +
-          geom +
-          ggplot2::scale_colour_gradient(limits = c(0, 5), na.value = NA)
-      ),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
+  gg_geom_removed <- function(geom) {
+    gg_removed(
+      ggplot2::ggplot(d, ggplot2::aes(x, y, colour = v)) +
+        geom +
+        ggplot2::scale_colour_gradient(limits = c(0, 5), na.value = NA)
     )
-    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-    sum(as.integer(m))
   }
-  expect_identical(oc_removed(pt), gg_removed(ggplot2::geom_point()))
+  expect_identical(oc_removed(pt), gg_geom_removed(ggplot2::geom_point()))
   expect_identical(
     oc_removed(hidden(mark_line, scale_color_gradient)),
-    gg_removed(ggplot2::geom_line())
+    gg_geom_removed(ggplot2::geom_line())
   )
   expect_identical(
     oc_removed(hidden(mark_step, scale_color_gradient)),
-    gg_removed(ggplot2::geom_step())
+    gg_geom_removed(ggplot2::geom_step())
   )
 })
 
@@ -1555,18 +1458,6 @@ test_that("a missing rule intercept is removed with the warning, as ggplot2", {
   # a constant rule repeated in every facet panel counts in each
   expect_identical(oc_removed(constant |> facet_wrap(~g)), 2L)
   skip_if_not_installed("ggplot2")
-  gg_removed <- function(g) {
-    w <- character()
-    withCallingHandlers(
-      ggplot2::ggplotGrob(g),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
-    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-    sum(as.integer(m))
-  }
   gg <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + ggplot2::geom_point()
   expect_identical(
     oc_removed(constant),
@@ -1605,18 +1496,6 @@ test_that("an abline missing its slope or intercept is removed with the warning,
   expect_identical(oc_removed(na_intercept |> facet_wrap(~g)), 2L)
   expect_length(oc_warnings(base |> mark_abline(intercept = c(1, 3))), 0L)
   skip_if_not_installed("ggplot2")
-  gg_removed <- function(g) {
-    w <- character()
-    withCallingHandlers(
-      ggplot2::ggplotGrob(g),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
-    m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-    sum(as.integer(m))
-  }
   gg <- ggplot2::ggplot(d, ggplot2::aes(x, y)) + ggplot2::geom_point()
   expect_identical(
     oc_removed(na_intercept),

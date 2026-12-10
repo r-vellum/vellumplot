@@ -1041,14 +1041,7 @@ test_that("censored positions count into the one removed-rows warning", {
   p <- vplot(d) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(limits = c(2, 8), oob = "censor")
-  w <- character()
-  b <- withCallingHandlers(
-    .build_panels(p),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(b <- .build_panels(p))
   # one warning, counting the missing row and the two censored ones
   expect_length(w, 1L)
   expect_match(w, "Removed 3 rows containing missing values or values outside")
