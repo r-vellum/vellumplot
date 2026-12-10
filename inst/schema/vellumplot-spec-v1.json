@@ -213,6 +213,7 @@
         "end": { "type": ["number", "null"] },
         "direction": { "type": "number" },
         "rmin": { "type": "number" },
+        "expand": { "type": "boolean" },
         "crs": { "description": "An EPSG code or CRS string." },
         "xtrans": { "type": "string" },
         "ytrans": { "type": "string" }

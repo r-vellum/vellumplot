@@ -1034,7 +1034,9 @@ NULL
       rng <- cand
     }
   }
-  if (!all(is.finite(rng)) || diff(rng) == 0) {
+  # a single value (or none) trains a placeholder window around it
+  degenerate <- !all(is.finite(rng)) || diff(rng) == 0
+  if (degenerate) {
     rng <- .placeholder_range(rng, tr)
   }
 
@@ -1060,6 +1062,7 @@ NULL
     is_classed <- inherits(raw, c("Date", "POSIXct"))
     tfun <- .oob_wrap(function(v) as.numeric(v), scalespec, oob_rng)
     domain <- .expand_domain(rng, scalespec)
+    unpadded <- rng
     # Breaks span the trained range `rng` (which honours explicit limits), not
     # the raw data: a month of data under 2019-2022 limits gets yearly ticks,
     # not weekly ones crammed into that month. An axis with no finite data and
@@ -1137,9 +1140,11 @@ NULL
     # axis, for every transform.
     tdom <- sort(tdom, decreasing = rng[1] > rng[2])
     domain <- .expand_domain(tdom, scalespec)
+    unpadded <- tdom
     # A reverse transform flips the axis direction by decreasing the domain.
     if (isTRUE(tr$flip)) {
       domain <- rev(domain)
+      unpadded <- rev(unpadded)
     }
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
@@ -1183,7 +1188,15 @@ NULL
     labels = labels,
     sec = sec_list,
     transform = trans_name,
-    time_unit = time_unit
+    time_unit = time_unit,
+    # The domain without the default padding, which coord_polar() drops
+    # (`.polar_unpad()`); NULL when the scale sets its own `expand` or the
+    # data is a single value, whose placeholder window has nothing to span.
+    unpadded = if (
+      !degenerate && (is.null(scalespec) || is.null(scalespec@expand))
+    ) {
+      unpadded
+    }
   )
 }
 
@@ -2684,6 +2697,7 @@ NULL
     title,
     lim
   )
+  sc <- .polar_unpad(sc, spec, resolved, aes, lim)
   # Infinite positions land on the (final) panel edge.
   if (!isTRUE(sc$discrete)) {
     sc <- .scale_set(sc, map = .inf_to_edge(sc$map, sc$domain))
