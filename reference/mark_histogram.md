@@ -163,7 +163,8 @@ mark_smooth(
 - formula:
 
   Model formula in terms of `x` and `y` (e.g. `y ~ poly(x, 2)`,
-  `y ~ s(x)` for `gam`). Defaults to `y ~ x` (`y ~ s(x)` for `gam`).
+  `y ~ s(x)` for `gam`). Defaults to `y ~ x` (`y ~ s(x, bs = "cs")` for
+  `gam`).
 
 - span:
 
@@ -217,7 +218,8 @@ left out with a warning.
 - `"loess"` — local regression, controlled by `span`.
 
 - `"gam"` — a generalised additive model with a smooth term (default
-  `y ~ s(x)`); needs the mgcv package.
+  `y ~ s(x, bs = "cs")`, fitted by REML unless `method.args` gives
+  another `method`, as in ggplot2); needs the mgcv package.
 
 - `"rq"` — quantile regression at a single `method.args$tau` (default
   the median); needs the quantreg package and draws the fitted line only

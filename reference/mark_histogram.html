@@ -228,7 +228,8 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
 
 <dt id="arg-formula">formula<a class="anchor" aria-label="anchor" href="#arg-formula"></a></dt>
 <dd><p>Model formula in terms of <code>x</code> and <code>y</code> (e.g. <code>y ~ poly(x, 2)</code>,
-<code>y ~ s(x)</code> for <code>gam</code>). Defaults to <code>y ~ x</code> (<code>y ~ s(x)</code> for <code>gam</code>).</p></dd>
+<code>y ~ s(x)</code> for <code>gam</code>). Defaults to <code>y ~ x</code> (<code>y ~ s(x, bs = "cs")</code> for
+<code>gam</code>).</p></dd>
 
 
 <dt id="arg-span">span<a class="anchor" aria-label="anchor" href="#arg-span"></a></dt>
@@ -271,7 +272,8 @@ the axis cannot show (a zero on a log axis) is left out with a warning.</p>
 <code>family</code> via <code>method.args</code>, e.g. <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code> for logistic).</p></li>
 <li><p><code>"loess"</code> — local regression, controlled by <code>span</code>.</p></li>
 <li><p><code>"gam"</code> — a generalised additive model with a smooth term (default
-<code>y ~ s(x)</code>); needs the <span class="pkg">mgcv</span> package.</p></li>
+<code>y ~ s(x, bs = "cs")</code>, fitted by REML unless <code>method.args</code> gives another
+<code>method</code>, as in ggplot2); needs the <span class="pkg">mgcv</span> package.</p></li>
 <li><p><code>"rq"</code> — quantile regression at a single <code>method.args$tau</code> (default the
 median); needs the <span class="pkg">quantreg</span> package and draws the fitted line only
 (no confidence ribbon). For several quantiles, add one layer per <code>tau</code>.</p></li>
