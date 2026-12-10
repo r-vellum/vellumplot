@@ -6,7 +6,7 @@
 scope_names <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
 
 scope_keys <- function(x) {
-  e <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+  e <- scene_model_of(x)$elements
   e$key[!is.na(e$key) & !startsWith(e$key, "legend:")]
 }
 
@@ -29,7 +29,7 @@ test_that("the naming function derives names and key units from the path", {
 })
 
 test_that("a composition's scopes number cells, insets and nested ones", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   comp <- hconcat(inset(p, p), vconcat(p, plot_spacer(), inset(p, p)))
   sc <- vellumplot:::.comp_scope(comp)
   expect_identical(sc$path, character())
@@ -50,7 +50,7 @@ test_that("a composition's scopes number cells, insets and nested ones", {
 })
 
 test_that("an inset's wrapper viewport is scoped by its cell", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   q <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
   nn <- scope_names(hconcat(inset(p, q), inset(p, q)))
   expect_true(all(c("cell-1-inset-1", "cell-2-inset-1") %in% nn))
@@ -111,7 +111,7 @@ test_that("the draw state does not outlive a compile", {
   # it lives in the compile's own context (R/context.R, test-context.R)
   state <- function() vellumplot:::.ctx_now()
   before <- state()
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   df <- data.frame(g = c("a", "b"))
   df$v <- list(1:5, 5:1)
   spark <- vtable(df, spark = list(v = "line"))
@@ -138,9 +138,7 @@ inset_keys_spec <- function() {
 # (a small inset is laid out on its box and leaves out its axis titles or
 # labels with a warning: not what these tests are about)
 keyed_elements <- function(x) {
-  e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
-    x
-  )))$elements
+  e <- suppressWarnings(scene_model_of(x))$elements
   e[!is.na(e$key) & !startsWith(e$key, "legend:"), ]
 }
 
@@ -233,14 +231,15 @@ test_that("inset panels are named and celled by their scope", {
   pr <- attr(sc, "vellumplot_provenance")
   expect_true("cell-2-inset-1-panel-1-1" %in% unlist(lapply(pr, `[[`, "panel")))
   # a faceted inset scopes each of its panels
-  pn <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
-    inset(sp, sp |> facet_wrap(~am))
+  pn <- suppressWarnings(scene_model_of(inset(
+    sp,
+    sp |> facet_wrap(~am)
   )))$panels
   expect_true(all(
     c("cell-1-inset-1-panel-1-1", "cell-1-inset-1-panel-1-2") %in% pn$name
   ))
   # a lone plot's panels are unchanged
-  pn <- vellum::scene_model(vellum::as_vellum_scene(sp))$panels
+  pn <- scene_model_of(sp)$panels
   expect_true("panel-1-1" %in% pn$name)
 })
 
@@ -248,7 +247,7 @@ test_that("inset panels are named and celled by their scope", {
 # cells, so a selection declared on an inset reaches the host and an inset's
 # condition tags take its scope.
 test_that("an inset's selections and conditions join the model", {
-  plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  plain <- cars_pts()
   top <- vplot(mtcars) |>
     mark_point(
       x = hp,
@@ -270,9 +269,7 @@ test_that("an inset's selections and conditions join the model", {
   # the tag both share takes each one's id, in the model and on the marks
   tags <- vapply(im$conditions, `[[`, "", "tag")
   expect_setequal(tags, c("cell-1:ins:color", "cell-2:inset-1:ins:color"))
-  e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
-    x
-  )))$elements
+  e <- suppressWarnings(scene_model_of(x))$elements
   expect_setequal(unique(unlist(lapply(e$meta, `[[`, "cond"))), tags)
 })
 
@@ -295,7 +292,7 @@ test_that("unit ids follow the compiled key scopes", {
 })
 
 test_that("strip and axis viewports are scoped by cell and inset", {
-  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pc <- cars_pts()
   pf <- pc |> facet_wrap(~am)
   nn <- vellum::node_names(vellum::as_vellum_scene(
     hconcat(inset(pf, pf, left = 0.3, bottom = 0.3), pf, width = 12, height = 8)
@@ -347,8 +344,9 @@ test_that("vtable sparklines are each scoped as a cell", {
     )) |>
       mark_point(x = i, y = v, data_id = id)
   }
-  el <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
-    vtable(df, spark = list(trend = spark))
+  el <- suppressWarnings(scene_model_of(vtable(
+    df,
+    spark = list(trend = spark)
   )))$elements
   keys <- el$key[!is.na(el$key)]
   expect_false(anyDuplicated(keys) > 0L)
@@ -362,7 +360,7 @@ test_that("vtable sparklines are each scoped as a cell", {
 })
 
 test_that("free facet axes are named by panel track", {
-  pw <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pw <- cars_pts()
   axes <- function(p) {
     nn <- vellum::node_names(vellum::as_vellum_scene(p))
     grep("^axis-[xy]-", nn, value = TRUE)
@@ -462,7 +460,7 @@ test_that("frame and legend viewports are scoped by cell and inset", {
 })
 
 test_that("a selection name declared two ways is an error", {
-  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pc <- cars_pts()
   a <- pc |> select_point("s")
   b <- pc |> select_interval("s")
   expect_error(interaction_model(hconcat(a, b)), "cell-1.*cell-2")

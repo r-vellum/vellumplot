@@ -205,9 +205,7 @@ test_that("a count on a mark other than a bar still imports as binned", {
 })
 
 test_that("facet_wrap maps to the Vega-Lite facet operator", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl, ncol = 2L)
+  p <- cars_pts() |> facet_wrap(~cyl, ncol = 2L)
   vl <- spec_to_vegalite(p)
   expect_identical(vl$facet$field, "cyl")
   expect_identical(vl$columns, 2L)
@@ -258,7 +256,7 @@ test_that("unmappable features are reported, not silently dropped", {
 
 test_that("spec_to_vegalite can emit JSON", {
   skip_if_not_installed("jsonlite")
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   json <- spec_to_vegalite(p, json = TRUE)
   expect_match(json, "vega-lite")
 })
@@ -429,7 +427,7 @@ test_that("a facet-level Vega-Lite resolve imports as the resolve lattice", {
 })
 
 test_that("a position scale that leaves zero out exports scale.zero = false", {
-  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pt <- cars_pts()
   enc <- spec_to_vegalite(pt)$encoding
   expect_false(enc$x$scale$zero)
   expect_false(enc$y$scale$zero)

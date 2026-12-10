@@ -1,6 +1,6 @@
 # Multi-page PDF output (pdf_pages) and parallel batch rendering (render_all).
 
-p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+p1 <- cars_pts()
 p2 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
 
 # ---- pdf_pages -------------------------------------------------------------
@@ -14,9 +14,7 @@ test_that("pdf_pages() writes a multi-page PDF from a list of plots", {
 })
 
 test_that("pdf_pages() splits a faceted plot into one page per facet cell", {
-  faceted <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl)
+  faceted <- cars_pts() |> facet_wrap(~cyl)
   pages <- vellumplot:::.facet_split(faceted)
   expect_length(pages, 3L) # cyl 4/6/8
   expect_equal(vapply(pages, function(p) p@labels$title, ""), c("4", "6", "8"))

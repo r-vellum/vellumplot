@@ -377,15 +377,13 @@ test_that("a circlepack of equal collinear leaves has finite coordinates", {
     parent = c(NA, "r", "r", "r"),
     value = c(NA, 1, 1, 1)
   )
-  m <- vellum::scene_model(
-    vellum::as_vellum_scene(vhierarchy(
-      d,
-      id,
-      parent,
-      value,
-      type = "circlepack"
-    ))
-  )
+  m <- scene_model_of(vhierarchy(
+    d,
+    id,
+    parent,
+    value,
+    type = "circlepack"
+  ))
   el <- m$elements
   expect_false(any(is.nan(el$x) | is.nan(el$y)))
   expect_true(all(is.finite(el$x) & is.finite(el$y)))
