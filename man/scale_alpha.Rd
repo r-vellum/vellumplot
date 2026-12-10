@@ -86,7 +86,8 @@ For the discrete forms, one label per key, a vector named by level, or
 a function of the levels.}
 
 \item{values}{For \code{scale_alpha_manual()}, opacities in \verb{[0, 1]}, one per
-level (or named by level).}
+level (or named by level, when the names are the default \code{limits}: a
+level with no opacity gets no legend key, as in ggplot2).}
 
 \item{na.value}{For the discrete forms, the opacity drawn for missing
 values, or \code{NULL} to drop them.}

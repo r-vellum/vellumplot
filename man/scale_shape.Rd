@@ -62,7 +62,8 @@ little smaller than the open and solid ones, and so on. By name, these are
 \code{"circle open"}, \code{"circle filled"}, \code{"circle bare"} (no outline),
 \code{"circle small"} and so on for every built-in marker; the plain names
 (\code{"triangle"}) keep vellum's own sizes. Named values are matched to levels
-by name.}
+by name, and the names are the default \code{limits}: a level with no shape
+gets no legend key, as in ggplot2.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

@@ -566,16 +566,14 @@ test_that("labels keyed by break keep their names through the spec", {
   }
 })
 
-test_that("a partly or repeat-named palette is refused, by slot", {
+test_that("a repeat-named palette is refused, by slot", {
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
   base <- vplot(d) |> mark_bar(x = g, y = n, fill = g)
-  for (vals in list(c(a = "red", "blue"), c(a = "red", a = "blue"))) {
-    expect_error(
-      as_spec(base |> scale_fill_manual(values = vals)),
-      "scale\\(fill\\)\\$palette",
-      class = "vellumplot_unserializable"
-    )
-  }
+  expect_error(
+    as_spec(base |> scale_fill_manual(values = c(a = "red", a = "blue"))),
+    "scale\\(fill\\)\\$palette",
+    class = "vellumplot_unserializable"
+  )
 })
 
 test_that("the schema takes a named palette and named labels", {
@@ -591,70 +589,32 @@ test_that("the schema takes a named palette and named labels", {
   expect_true(v(spec_to_json(p)))
 })
 
-test_that("Vega-Lite pairs a named palette with its levels", {
-  skip_if_not_installed("jsonlite")
-  d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
-  p <- vplot(d) |>
-    mark_bar(x = g, y = n, fill = g) |>
-    scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))
-  sc <- spec_to_vegalite(p)$encoding$fill$scale %||%
-    spec_to_vegalite(p)$encoding$color$scale
-  expect_identical(unlist(sc$domain), c("c", "a", "b"))
-  expect_identical(unlist(sc$range), c("red", "blue", "green"))
-  # the scale's limits stay the domain, in their order; a level with no
-  # colour, or an NA one, is the scale's na.value (grey50 by default), as
-  # vellumplot draws it
-  d2 <- data.frame(g = factor(c("a", "b", "c"), levels = c("c", "b", "a")))
-  lim <- vplot(transform(d2, y = 1:3)) |>
-    mark_bar(x = g, y = y, fill = g) |>
-    scale_fill_manual(
-      values = c(c = "red", a = NA, b = "green"),
-      limits = c("a", "b", "c", "z")
-    )
-  vl <- spec_to_vegalite(lim)
-  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
-  expect_identical(unlist(sc$domain), c("a", "b", "c", "z"))
-  expect_identical(unlist(sc$range), c("grey50", "green", "red", "grey50"))
-  # the scale's na.value takes grey50's place
-  vl <- spec_to_vegalite(
-    lim |>
-      scale_fill_manual(
-        values = c(c = "red", a = NA, b = "green"),
-        limits = c("a", "b", "c", "z"),
-        na.value = "black"
-      )
-  )
-  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
-  expect_identical(unlist(sc$range), c("black", "green", "red", "black"))
-  # `na.value = NA` draws nothing: a transparent colour, never a null one
-  vl <- spec_to_vegalite(
-    lim |>
-      scale_fill_manual(
-        values = c(c = "red", a = NA, b = "green"),
-        limits = c("a", "b", "c", "z"),
-        na.value = NA
-      )
-  )
-  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
-  expect_identical(
-    sc$range,
-    c("transparent", "green", "red", "transparent")
-  )
-})
-
-test_that("a partly named non-colour palette is written as the array it is used as", {
+test_that("a partly named palette is written as its named values", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b", "c"), y = 1:3)
-  # names are used only when every value is named (`.palette_for_levels()`)
+  # as in ggplot2, a palette that names any value is looked up by name and
+  # its unnamed values go unused
   p <- vplot(d) |>
     mark_point(x = g, y = y, shape = g) |>
     scale_shape_manual(values = c(c = 1, 16, 17))
-  expect_null(names(as_spec(p)$scales[[1]]$palette))
+  expect_identical(as_spec(p)$scales[[1]]$palette, list(c = "circle open"))
   expect_identical(rt_svg(spec_from_json(spec_to_json(p))), rt_svg(p))
+  filled <- vplot(d) |>
+    mark_bar(x = g, y = y, fill = g) |>
+    scale_fill_manual(values = c(b = "blue", "red", "green"))
+  expect_identical(as_spec(filled)$scales[[1]]$palette, list(b = "blue"))
+  expect_identical(
+    rt_svg(spec_from_json(spec_to_json(filled))),
+    rt_svg(filled)
+  )
   sized <- vplot(d) |>
     mark_point(x = g, y = y, size = g) |>
     scale_size_manual(values = c(b = 2, 6, 4))
-  expect_identical(rt_svg(spec_from_json(spec_to_json(sized))), rt_svg(sized))
+  # a and c have no size, so their points are removed (with a warning)
+  expect_identical(
+    suppressWarnings(rt_svg(spec_from_json(spec_to_json(sized)))),
+    suppressWarnings(rt_svg(sized))
+  )
   # a repeated name on a fully named one is still refused
   expect_error(
     as_spec(

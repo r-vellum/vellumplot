@@ -43,10 +43,10 @@ never silently dropped. A pattern fill from one of the \link{patterns} construct
 \code{\link[=pattern_hatch]{pattern_hatch()}} (a constant \code{fill}, or a \code{\link[=scale_pattern]{scale_pattern()}} value) is
 written as its constructor and arguments, \verb{\{".pattern": \{"type": "stripe", "angle": 45, ...\}\}}, and rebuilt from them. A manual palette named by level
 (\code{scale_fill_manual(values = c(a = "red", b = "blue"))}) or labels named by
-break are written as a JSON object, so the names survive; a colour palette or
-labels with only some values named, or a name repeated, is refused (a partly
-named palette of another aesthetic is used by position and written as an
-array). The single exception is theme
+break are written as a JSON object, so the names survive. A palette that
+names only some values writes just those (its unnamed values are unused,
+as in ggplot2); labels with only some values named, or a name repeated in
+either, are refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.

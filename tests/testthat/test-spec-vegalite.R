@@ -15,7 +15,10 @@ test_that("a colour scale folds into the encoding (range + title)", {
     mark_point(x = wt, y = mpg, color = gear) |>
     scale_color_manual(values = c("red", "green", "blue"), name = "Gears")
   vl <- spec_to_vegalite(p)
-  expect_identical(vl$encoding$color$scale$range, c("red", "green", "blue"))
+  expect_identical(
+    vl$encoding$color$scale$range,
+    c("#FF0000", "#00FF00", "#0000FF")
+  )
   expect_identical(vl$encoding$color$title, "Gears")
 })
 
@@ -720,4 +723,133 @@ test_that("an exported spec validates against the Vega-Lite schema", {
   for (p in plots) {
     expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   }
+})
+
+test_that("Vega-Lite pairs a named palette with its levels", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n, fill = g) |>
+    scale_fill_manual(values = c(c = "red", a = "blue", b = "green"))
+  sc <- spec_to_vegalite(p)$encoding$fill$scale %||%
+    spec_to_vegalite(p)$encoding$color$scale
+  # the levels in the legend's order (the data's), each with its colour
+  expect_identical(unlist(sc$domain), c("a", "b", "c"))
+  expect_identical(unlist(sc$range), c("#0000FF", "#00FF00", "#FF0000"))
+  # the scale's limits stay the domain, in their order; a level with no
+  # colour, or an NA one, is the scale's na.value (grey50 by default), as
+  # vellumplot draws it, written as hex
+  d2 <- data.frame(g = factor(c("a", "b", "c"), levels = c("c", "b", "a")))
+  lim <- vplot(transform(d2, y = 1:3)) |>
+    mark_bar(x = g, y = y, fill = g) |>
+    scale_fill_manual(
+      values = c(c = "red", a = NA, b = "green"),
+      limits = c("a", "b", "c", "z")
+    )
+  vl <- spec_to_vegalite(lim)
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(unlist(sc$domain), c("a", "b", "c", "z"))
+  expect_identical(
+    unlist(sc$range),
+    c("#7F7F7F", "#00FF00", "#FF0000", "#7F7F7F")
+  )
+  # the scale's na.value takes grey50's place
+  vl <- spec_to_vegalite(
+    lim |>
+      scale_fill_manual(
+        values = c(c = "red", a = NA, b = "green"),
+        limits = c("a", "b", "c", "z"),
+        na.value = "black"
+      )
+  )
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(
+    unlist(sc$range),
+    c("#000000", "#00FF00", "#FF0000", "#000000")
+  )
+  # `na.value = NA` draws nothing: a transparent colour, never a null one
+  vl <- spec_to_vegalite(
+    lim |>
+      scale_fill_manual(
+        values = c(c = "red", a = NA, b = "green"),
+        limits = c("a", "b", "c", "z"),
+        na.value = NA
+      )
+  )
+  sc <- vl$encoding$fill$scale %||% vl$encoding$color$scale
+  expect_identical(
+    unlist(sc$range),
+    c("transparent", "#00FF00", "#FF0000", "transparent")
+  )
+})
+
+test_that("Vega-Lite keeps the levels a named palette leaves out of its legend", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(b = "blue", a = "red"), na.value = "black")
+  enc <- spec_to_vegalite(p)$encoding$color
+  # c is drawn in na.value rather than taking the next colour of the range,
+  # and the legend lists only the named levels
+  expect_identical(unlist(enc$scale$domain), c("a", "b", "c"))
+  expect_identical(unlist(enc$scale$range), c("#FF0000", "#0000FF", "#000000"))
+  expect_identical(unlist(enc$legend$values), c("a", "b"))
+  # every level named: no legend values
+  all_named <- p |>
+    scale_color_manual(values = c(b = "blue", a = "red", c = "green"))
+  expect_null(spec_to_vegalite(all_named)$encoding$color$legend)
+})
+
+test_that("a one-level named palette exports its domain and range as arrays", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:3, y = 1:3, g = c("u", "u", NA))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(u = "red"))
+  vl <- jsonlite::fromJSON(
+    spec_to_vegalite(p, json = TRUE),
+    simplifyVector = FALSE
+  )
+  sc <- vl$encoding$color$scale
+  expect_identical(sc$domain, list("u"))
+  expect_identical(sc$range, list("#FF0000"))
+  # so does a one-level limit
+  lim <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = "red", limits = "u")
+  vl <- jsonlite::fromJSON(
+    spec_to_vegalite(lim, json = TRUE),
+    simplifyVector = FALSE
+  )
+  expect_identical(vl$encoding$color$scale$domain, list("u"))
+})
+
+test_that("an exported colour range holds only CSS colours", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
+  css <- "^(#[0-9A-F]{6}([0-9A-F]{2})?|transparent)$"
+  # R's own colour names ("grey80", "red3") are no CSS colours, nor is the
+  # grey50 that fills a level the palette does not name
+  named <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(a = "grey80", b = "red3"))
+  rng <- unlist(spec_to_vegalite(named)$encoding$color$scale$range)
+  expect_identical(rng, c("#CCCCCC", "#CD0000", "#7F7F7F"))
+  plain <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c("grey80", "red3", "#00FF0080"))
+  rng <- unlist(spec_to_vegalite(plain)$encoding$color$scale$range)
+  expect_true(all(grepl(css, rng)))
+  expect_identical(rng[3], "#00FF0080")
+})
+
+test_that("a named shape palette exports only the levels it gives a shape", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(values = c(b = 2, a = 1))
+  sc <- suppressWarnings(spec_to_vegalite(p))$encoding$shape$scale
+  expect_identical(unlist(sc$domain), c("b", "a"))
+  expect_length(unlist(sc$range), 2L)
+  expect_false(any(grepl("grey|#", unlist(sc$range))))
 })

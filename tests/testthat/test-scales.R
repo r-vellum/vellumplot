@@ -233,8 +233,10 @@ test_that("unnamed manual values recycle by level order; missing named -> grey",
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     scale_color_manual(values = c("4" = "red"))
   cl <- train_scales(p)$color
-  expect_identical(cl$colors[1], "red")
-  expect_true(all(cl$colors[2:3] == "grey50"))
+  # the unnamed levels draw grey50 and get no legend key
+  expect_identical(cl$levels, "4")
+  expect_identical(cl$colors, "red")
+  expect_identical(cl$map(c("4", "6", "8")), c("red", "grey50", "grey50"))
 })
 
 test_that("scale_color_gradient sets a two-point ramp", {

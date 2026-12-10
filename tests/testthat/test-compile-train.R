@@ -415,7 +415,7 @@ test_that("a named manual palette draws unmatched and NA levels in na.value", {
     scale_color_manual(values = c(a = "red", b = "blue"), na.value = "black")
   sc <- train_scales(p)$color
   expect_identical(sc$map(d$g), c("red", "blue", "black", "black"))
-  expect_identical(sc$colors[sc$levels == "c"], "black")
+  expect_false("c" %in% sc$levels)
   # a level named with an NA colour is drawn in na.value too
   p <- vplot(d) |>
     mark_point(x = x, y = y, fill = g) |>
@@ -427,6 +427,119 @@ test_that("a named manual palette draws unmatched and NA levels in na.value", {
     train_scales(p)$fill$map(d$g),
     c("red", "orange", "green", "orange")
   )
+})
+
+test_that("a named manual palette keeps only the levels it names in the legend", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
+  manual <- list(
+    color = function(p) {
+      scale_color_manual(p, values = c(b = "blue", a = "red"))
+    },
+    fill = function(p) scale_fill_manual(p, values = c(b = "blue", a = "red")),
+    shape = function(p) scale_shape_manual(p, values = c(b = 2, a = 1)),
+    linetype = function(p) {
+      scale_linetype_manual(p, values = c(b = "dashed", a = "dotted"))
+    },
+    size = function(p) scale_size_manual(p, values = c(b = 4, a = 2)),
+    alpha = function(p) scale_alpha_manual(p, values = c(b = 0.4, a = 0.2))
+  )
+  for (aes in names(manual)) {
+    p <- vplot(d) |>
+      mark_point(x = x, y = y, !!rlang::sym(aes) := g) |>
+      manual[[aes]]()
+    sc <- suppressWarnings(train_scales(p))[[aes]]
+    # in the data's order, as ggplot2's limits are; c has no legend key
+    expect_identical(sc$levels, c("a", "b"), info = aes)
+  }
+  # an NA key stays when the data has NA, as in ggplot2; c is drawn in
+  # na.value
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(a = "red", b = "blue"), na.value = "black")
+  sc <- train_scales(p)$color
+  expect_true(sc$na)
+  expect_identical(sc$map(d$g), c("red", "blue", "black", "black"))
+  expect_identical(sc$colors, c("red", "blue"))
+  # explicit limits and breaks still win
+  lim <- p |>
+    scale_color_manual(values = c(a = "red", b = "blue"), limits = c("c", "a"))
+  expect_identical(train_scales(lim)$color$levels, c("c", "a"))
+  brk <- p |>
+    scale_color_manual(values = c(a = "red", b = "blue"), breaks = "b")
+  expect_identical(train_scales(brk)$color$levels, "b")
+  # an unnamed palette keeps every level
+  plain <- p |> scale_color_manual(values = c("red", "blue", "green"))
+  expect_identical(train_scales(plain)$color$levels, c("a", "b", "c"))
+  # a palette that names only some values is a named one: its unnamed
+  # values go unused, as in ggplot2
+  partly <- p |> scale_color_manual(values = c(b = "blue", "red", "green"))
+  sc <- train_scales(partly)$color
+  expect_identical(sc$levels, "b")
+  expect_true(sc$na)
+  expect_identical(sc$map(d$g), c("grey50", "blue", "grey50", "grey50"))
+  shaped <- vplot(d) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(values = c(c = 1, 16, 17))
+  expect_identical(train_scales(shaped)$shape$levels, "c")
+  # names the data never uses: no legend keys, and ggplot2's warning unless
+  # the data has missing values (whose NA key ggplot2's limits keep)
+  none <- p |> scale_color_manual(values = c(u = "red", v = "blue"))
+  sc <- expect_no_warning(train_scales(none))$color
+  expect_identical(sc$levels, character(0))
+  complete <- vplot(d[1:3, ]) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c(u = "red", v = "blue"))
+  expect_warning(
+    train_scales(complete),
+    class = "vellumplot_manual_no_shared_levels"
+  )
+})
+
+test_that("a level with no line type, size or opacity draws no mark", {
+  d <- data.frame(
+    x = c(1:3, 1:3),
+    y = c(1:3, 2:4),
+    g = rep(c("a", "b", "c"), 2)
+  )
+  draws <- function(p) {
+    expect_no_error(suppressWarnings(
+      vellum::scene_svg(vellum::as_vellum_scene(p))
+    ))
+  }
+  # a partly named palette leaves a and c without a line type
+  lt <- vplot(d) |>
+    mark_line(x = x, y = y, linetype = g) |>
+    scale_linetype_manual(values = c(b = "dashed", "solid", "dotted"))
+  draws(lt)
+  expect_identical(
+    train_scales(lt)$linetype$map(c("a", "b", NA)),
+    c("blank", "dashed", "blank")
+  )
+  # missing values in the data, with the default scale or na.value = NA
+  na <- transform(d, g = c("a", "b", NA, "a", "b", NA))
+  draws(vplot(na) |> mark_line(x = x, y = y, linetype = g))
+  draws(
+    vplot(na) |>
+      mark_line(x = x, y = y, linetype = g) |>
+      scale_linetype_manual(values = c("solid", "dashed"), na.value = NA)
+  )
+  # limits naming levels the palette gives no size: no point, and an empty
+  # legend key
+  sized <- vplot(d) |>
+    mark_point(x = x, y = y, size = g) |>
+    scale_size_manual(values = c(b = 5, 1, 2), limits = c("a", "b", "c"))
+  draws(sized)
+  sc <- train_scales(sized)$size
+  expect_identical(sc$levels, c("a", "b", "c"))
+  expect_true(is.na(sc$map("a")))
+  faded <- vplot(d) |>
+    mark_point(x = x, y = y, alpha = g) |>
+    scale_alpha_manual(values = c(b = 0.5, 1), limits = c("a", "b", "c"))
+  draws(faded)
+  # the point with no size has an empty key; the point with no opacity is
+  # drawn opaque, and so is its key
+  expect_identical(sc$legend_sizes[c(1, 3)], c(0, 0))
+  expect_identical(train_scales(faded)$alpha$legend_alphas, c(1, 0.5, 1))
 })
 
 test_that("drop = FALSE keeps every level; limits win", {

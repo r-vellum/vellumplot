@@ -156,6 +156,30 @@ NULL
   }
 }
 
+# R colours as CSS ones for a Vega-Lite range: R's own names ("grey50",
+# "red3") are no CSS colours, and Vega draws them black or not at all, so
+# every colour is written as hex (#RRGGBB, or #RRGGBBAA when translucent).
+# "transparent" and NA pass through.
+.vl_css_colours <- function(x) {
+  ok <- !is.na(x) & x != "transparent"
+  if (!any(ok)) {
+    return(x)
+  }
+  rgba <- grDevices::col2rgb(x[ok], alpha = TRUE)
+  opaque <- rgba[4, ] == 255
+  hex <- grDevices::rgb(
+    rgba[1, ],
+    rgba[2, ],
+    rgba[3, ],
+    rgba[4, ],
+    maxColorValue = 255
+  )
+  hex[opaque] <- substr(hex[opaque], 1L, 7L)
+  out <- unname(x)
+  out[ok] <- hex
+  out
+}
+
 # The level order of a discrete channel as a Vega-Lite `sort` array, or NULL.
 # Vega-Lite sorts a nominal or ordinal field's values ascending, which loses a
 # factor's level order (and may differ from R's locale order for text), so the
@@ -178,7 +202,16 @@ NULL
 }
 
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
-.channel_to_vl <- function(ch, aes, scale, notes) {
+# `values` are the layer's resolved values of the channel and `trained` its
+# trained scale, when known.
+.channel_to_vl <- function(
+  ch,
+  aes,
+  scale,
+  notes,
+  values = NULL,
+  trained = NULL
+) {
   def <- list()
   def$field <- ch$field %||% ch$expr
   if (is.null(ch$field) && !is.null(ch$expr)) {
@@ -206,22 +239,48 @@ NULL
         sc$type <- t
       }
     }
+    colour <- aes %in% c("color", "fill")
     if (
       !is.null(scale$palette) &&
         is.character(scale$palette) &&
         length(scale$palette) > 1
     ) {
-      sc$range <- scale$palette
+      sc$range <- if (colour) .vl_css_colours(scale$palette) else scale$palette
     }
     pal <- .named_from_ir(scale$palette)
-    if (is.character(pal) && !is.null(names(pal))) {
-      # a named manual palette: Vega-Lite pairs range with domain by
-      # position, so write the levels as the domain (the scale's limits when
-      # it has them) and the colours in its order. A level with no colour, or
-      # an NA one, is the scale's na.value, as `.discrete_colours()` draws it;
-      # `na.value = NA` draws nothing, which Vega-Lite spells "transparent"
-      # (it rejects a null colour).
+    legend_values <- NULL
+    if (is.character(pal) && !is.null(names(pal)) && !colour) {
+      # a named palette of another aesthetic (shapes): its levels with a
+      # value, paired by position; there is no colour to give the rest
       lv <- as.character(sc$domain %||% names(pal))
+      lv <- lv[lv %in% names(pal)]
+      sc$domain <- lv
+      sc$range <- unname(pal[lv])
+    } else if (is.character(pal) && !is.null(names(pal))) {
+      # a named manual palette: Vega-Lite pairs range with domain by
+      # position, so write the levels as the domain and the colours in its
+      # order. The legend's levels lead: the scale's limits, else the levels
+      # the trained scale keeps (those the palette names, in data order).
+      # Vega-Lite's ordinal scale would give a value outside its domain the
+      # next colour of the range, so the data's other levels follow, in
+      # na.value, and the legend lists only the first. A level with no
+      # colour, or an NA one, is the scale's na.value, as
+      # `.discrete_colours()` draws it; `na.value = NA` draws nothing, which
+      # Vega-Lite spells "transparent" (it rejects a null colour).
+      shown <- if (!is.null(sc$domain)) {
+        as.character(sc$domain)
+      } else if (
+        .is_trained_scale(trained) && identical(trained$type, "discrete")
+      ) {
+        as.character(trained$levels)
+      } else {
+        names(pal)
+      }
+      data_lv <- if (!is.null(values)) {
+        lv <- .cat_levels(values)
+        lv[lv %in% as.character(values)]
+      }
+      lv <- c(shown, setdiff(data_lv, shown))
       col <- unname(pal[lv])
       na <- scale$na_value %||% "grey50"
       if (length(na) != 1L || is.na(na)) {
@@ -229,10 +288,16 @@ NULL
       }
       col[is.na(col)] <- na
       sc$domain <- lv
-      sc$range <- col
+      sc$range <- .vl_css_colours(col)
+      if (length(lv) > length(shown)) {
+        legend_values <- shown
+      }
     }
     if (length(sc)) {
       def$scale <- sc
+    }
+    if (!is.null(legend_values)) {
+      def$legend <- list(values = legend_values)
     }
     if (!is.null(scale$name)) {
       def$title <- scale$name
@@ -443,7 +508,8 @@ NULL
 #' date-time one, `ordinal` for a discrete scale over an ordered factor and
 #' `nominal` for any other discrete scale. A discrete field whose levels run
 #' in another order than Vega-Lite's ascending one (a factor's) carries them
-#' as its `sort`. Date-times export as ISO 8601 in
+#' as its `sort`. Colours in a scale's `range` export as hex, as Vega reads
+#' no R colour names ("grey50"). Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
@@ -576,7 +642,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         )
         next
       }
-      d <- .channel_to_vl(ch, aes, sc, notes)
+      d <- .channel_to_vl(
+        ch,
+        aes,
+        sc,
+        notes,
+        values = RL$values[[aes]],
+        trained = trained[[aes]]
+      )
       # x2 / y2 take the type of x / y and accept none of their own
       if (
         !is.null(d$field) &&
@@ -696,7 +769,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # numbers in full (jsonlite's default keeps four digits) and a missing
     # value as JSON null, not the string "NA"
     return(jsonlite::toJSON(
-      .json_exact_doubles(out),
+      .json_exact_doubles(.vl_keep_arrays(out)),
       auto_unbox = TRUE,
       null = "null",
       na = "null",
@@ -706,6 +779,30 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     ))
   }
   out
+}
+
+# jsonlite's `auto_unbox` writes a length-one vector as a scalar, but a
+# scale's `domain` and `range` and a legend's `values` must be arrays in the
+# Vega-Lite schema: mark them with I() wherever they appear.
+.vl_keep_arrays <- function(x) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  arrays <- c(scale = "domain", scale = "range", legend = "values")
+  for (nm in names(x)) {
+    el <- x[[nm]]
+    if (!is.list(el)) {
+      next
+    }
+    for (k in unname(arrays[names(arrays) == nm])) {
+      if (is.atomic(el[[k]]) && !is.null(el[[k]])) {
+        el[[k]] <- I(el[[k]])
+      }
+    }
+    x[[nm]] <- el
+  }
+  x[] <- lapply(x, .vl_keep_arrays)
+  x
 }
 
 # Inline values of a temporal Vega-Lite field -> a Date (every value a bare
