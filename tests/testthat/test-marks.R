@@ -696,6 +696,20 @@ test_that("an argument no mark reads is ignored with ggplot2's warning", {
     vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, stat = "identity")
   )
   expect_no_warning(vplot(mtcars) |> mark_bar(x = factor(cyl), stat = "count"))
+  # each mark's own stat, by its vellumplot or ggplot2 name
+  expect_no_warning(
+    vplot(mtcars) |>
+      mark_histogram(x = mpg, stat = "bin") |>
+      mark_density(x = mpg, stat = "density") |>
+      mark_hex(x = wt, y = mpg, stat = "binhex") |>
+      mark_violin(x = factor(cyl), y = mpg, stat = "ydensity")
+  )
+  # ggplot2-only layer arguments warn with a hint
+  w <- collect_warnings(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg, na.rm = TRUE)
+  )
+  expect_match(w, "unknown parameters: `na.rm`", fixed = TRUE)
+  expect_match(w, "reports missing values itself", fixed = TRUE)
   expect_warning(
     vplot(mtcars) |> mark_bar(x = factor(cyl), y = mpg, stat = "count"),
     "unknown parameters: `stat`",

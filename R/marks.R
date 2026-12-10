@@ -425,6 +425,7 @@ after_stat <- function(x) x
     split,
     setdiff(names(quos), names(extra)),
     mark,
+    stat,
     call = rlang::caller_env()
   )
   # Pre-evaluated always-constant params (e.g. mm nudges) bypass encoding
@@ -553,22 +554,53 @@ after_stat <- function(x) x
   "rows"
 )
 
+# The ggplot2 names of the stat each vellumplot stat (or mark) computes, for
+# code ported from ggplot2 that names it (`mark_hex(stat = "binhex")`).
+.GGPLOT2_STATS <- list(
+  hexbin = c("binhex", "bin_hex"),
+  bin2d = c("bin_2d", "bin2d"),
+  density_2d = c("density2d", "contour", "contour_filled", "density_2d_filled"),
+  dotplot = "bindot",
+  violin = "ydensity",
+  boxplot = "boxplot",
+  aggregate = "summary"
+)
+
+# The ggplot2 layer arguments that have no vellumplot counterpart.
+.GGPLOT2_ONLY_ARGS <- c("na.rm", "show.legend", "inherit.aes", "key_glyph")
+
 # Warn about, and leave out, the arguments of `...` (`dots`, already in the
 # American spelling) that no mark reads (`.MARK_ARGS`), in ggplot2's wording:
 # a mapped one is an unknown aesthetic, a constant an unknown parameter.
 # A ggplot2 `stat` that names what the mark does already is accepted without
-# a word: `"identity"` (every mark draws its values as given), and `"count"`
-# on a bar given only one position, which it counts.
-.drop_unknown_args <- function(split, dots, mark, call = rlang::caller_env()) {
+# a word: `"identity"`, the mark's own stat (`stat`, or its ggplot2 name in
+# `.GGPLOT2_STATS`), and `"count"` on a bar given only one position, which it
+# counts.
+.drop_unknown_args <- function(
+  split,
+  dots,
+  mark,
+  stat,
+  call = rlang::caller_env()
+) {
   # `effects` and `sketch` arriving here have errors of their own
   unknown <- setdiff(dots, c(.MARK_ARGS, .INTERACT_ARGS, "effects", "sketch"))
   enc <- names(split$encoding)
   counts <- identical(mark, "bar") && sum(c("x", "y") %in% enc) == 1L
-  stat <- split$params$stat
+  own <- c(
+    "identity",
+    stat,
+    .GGPLOT2_STATS[[stat]],
+    .GGPLOT2_STATS[[mark]],
+    if (counts) "count"
+  )
+  given <- split$params$stat
   if (
     "stat" %in%
       unknown &&
-      (identical(stat, "identity") || (counts && identical(stat, "count")))
+      is.character(given) &&
+      length(given) == 1L &&
+      given %in% own
   ) {
     unknown <- setdiff(unknown, "stat")
     split$params$stat <- NULL
@@ -580,7 +612,12 @@ after_stat <- function(x) x
   par <- intersect(unknown, names(split$params))
   if (length(par)) {
     cli::cli_warn(
-      "Ignoring unknown parameters: {.code {par}}",
+      c(
+        "Ignoring unknown parameters: {.code {par}}",
+        i = if (any(par %in% .GGPLOT2_ONLY_ARGS)) {
+          "vellumplot reports missing values itself, and legends follow the scales and {.fn guides}."
+        }
+      ),
       class = "vellumplot_unknown_args",
       call = call
     )
