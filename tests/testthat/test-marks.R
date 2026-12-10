@@ -1,7 +1,6 @@
 # The ggplot2-equivalent geometry marks: mark_rect(), mark_polygon(),
 # mark_path(), mark_curve() and mark_spoke().
 
-layer_values <- function(p) vellumplot:::.resolve_layers(p)[[1]]$values
 data_keys <- function(p) {
   el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
   k <- el$key[!is.na(el$key)]
@@ -384,9 +383,6 @@ test_that("a constant if_true survives a spec round trip", {
 # mapping: no scale, no legend. A non-column symbol holding a longer vector
 # still maps; `I(x)` forces a setting, `.env$x` forces a mapping.
 
-has_legend <- function(p) {
-  "legend" %in% vellum::node_names(vellum::as_vellum_scene(p))
-}
 color_scale <- function(p) vellumplot:::.build_panels(p)$scales$color
 
 test_that("a single-value R variable is a setting, not a mapping", {

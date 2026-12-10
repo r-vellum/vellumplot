@@ -611,12 +611,6 @@ test_that("the discrete size and alpha scales take drop =", {
 # opposite edge, a 1:1 monotonic transform of the primary axis. v1 scope:
 # continuous position scales, default Cartesian coords, shared facet scales.
 
-svg_of <- function(p) {
-  f <- local_tempfile(fileext = ".svg")
-  render_plot(p, f)
-  gsub("vl[0-9]+", "vlID", paste(readLines(f), collapse = "\n")) # drop a11y id counter
-}
-
 # --- constructors -----------------------------------------------------------
 
 test_that("sec_axis()/dup_axis() build a SecAxisSpec and attach via sec.axis", {
@@ -729,8 +723,8 @@ test_that("a plot without a secondary axis has no $sec and renders unchanged", {
   # a dup_axis(guide-off) equivalent is not asserted here; instead pin that the
   # default render is byte-stable against itself (the feature is inert when off).
   expect_identical(
-    svg_of(plain),
-    svg_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+    svg_file_of(plain),
+    svg_file_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   )
 })
 
@@ -757,7 +751,7 @@ test_that("a faceted shared-scale plot with a secondary axis renders", {
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2))
-  expect_no_error(svg_of(p))
+  expect_no_error(svg_file_of(p))
 })
 
 # --- guardrails: unsupported combinations error clearly ---------------------
@@ -766,16 +760,16 @@ test_that("sec.axis errors under coord_flip / coord_polar / coord_trans", {
   base <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = dup_axis())
-  expect_error(svg_of(base |> coord_flip()), "with `coord_flip\\(\\)`")
+  expect_error(svg_file_of(base |> coord_flip()), "with `coord_flip\\(\\)`")
   expect_error(
-    svg_of(base |> coord_trans(y = "log10")),
+    svg_file_of(base |> coord_trans(y = "log10")),
     "with `coord_trans\\(\\)`"
   )
   pol <- vplot(mtcars) |>
     mark_bar(x = factor(cyl)) |>
     scale_y_continuous(sec.axis = dup_axis()) |>
     coord_polar()
-  expect_error(svg_of(pol), "coord_polar")
+  expect_error(svg_file_of(pol), "coord_polar")
 })
 
 test_that("sec.axis errors with free facet scales on the sec'd dimension", {
@@ -783,7 +777,7 @@ test_that("sec.axis errors with free facet scales on the sec'd dimension", {
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, scales = "free_x") |>
     scale_x_continuous(sec.axis = dup_axis())
-  expect_error(svg_of(p), "shared")
+  expect_error(svg_file_of(p), "shared")
 })
 
 test_that("sec.axis errors together with add_marginal()", {
@@ -791,7 +785,7 @@ test_that("sec.axis errors together with add_marginal()", {
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = dup_axis()) |>
     add_marginal()
-  expect_error(svg_of(p), "add_marginal")
+  expect_error(svg_file_of(p), "add_marginal")
 })
 
 # --- composition: secondary axis is dropped, but must not crash --------------
@@ -801,7 +795,7 @@ test_that("a composition of a sec-bearing subplot renders without error", {
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = dup_axis())
   b <- vplot(mtcars) |> mark_point(x = wt, y = hp)
-  expect_no_error(svg_of(hconcat(a, b)))
+  expect_no_error(svg_file_of(hconcat(a, b)))
 })
 
 test_that("secondary breaks are kept on the range the primary breaks are", {

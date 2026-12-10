@@ -975,10 +975,6 @@ test_that("single-channel colour / fill plots are unchanged by split scales", {
 # into one legend when they map the same variable under the same title and
 # keys -- as ggplot2.
 
-kinds <- function(p) {
-  vapply(.legend_guides(train_scales(p)), function(g) g$kind, "")
-}
-
 test_that("scale_fill_*() and scale_color_*() set their scales independently", {
   p <- vplot(mtcars) |>
     mark_bar(x = factor(cyl), fill = factor(gear), color = factor(gear)) |>
@@ -1013,14 +1009,17 @@ test_that("a fill scale does not reach a colour mapping (as ggplot2)", {
 test_that("colour and fill legends merge only on the same title and keys", {
   base <- vplot(mtcars) |>
     mark_bar(x = factor(cyl), fill = factor(gear), color = factor(gear))
-  expect_identical(kinds(base), "merged")
+  expect_identical(guide_kinds(base), "merged")
   # another title keeps them apart
   expect_identical(
-    kinds(base |> labs(fill = "Gears")),
+    guide_kinds(base |> labs(fill = "Gears")),
     c("color_discrete", "color_discrete")
   )
   # so do other breaks
-  expect_length(kinds(base |> scale_fill_discrete(breaks = c("3", "4"))), 2L)
+  expect_length(
+    guide_kinds(base |> scale_fill_discrete(breaks = c("3", "4"))),
+    2L
+  )
   # and another variable
   other <- vplot(mtcars) |>
     mark_boxplot(
@@ -1029,7 +1028,7 @@ test_that("colour and fill legends merge only on the same title and keys", {
       fill = factor(cyl),
       color = factor(am)
     )
-  expect_length(kinds(other), 2L)
+  expect_length(guide_kinds(other), 2L)
 })
 
 test_that("a merged colour + fill + shape key keeps every encoding", {
@@ -1100,7 +1099,7 @@ test_that("guides(fill =) and lims(fill =) reach the fill scale", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, fill = factor(gear), color = factor(am)) |>
     guides(fill = "none")
-  expect_identical(kinds(p), "color_discrete")
+  expect_identical(guide_kinds(p), "color_discrete")
   expect_identical(.legend_guides(train_scales(p))[[1]]$sc$name, "factor(am)")
   l <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, fill = hp, color = hp) |>

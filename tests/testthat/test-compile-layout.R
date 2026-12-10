@@ -389,8 +389,6 @@ test_that("a non-aligned composition draws its tags too", {
 # End tick labels that hang past the panel get room when the plot margin
 # cannot hold them.
 
-mm <- function(u) vellum::vl_convert(u, "mm")
-
 edge_plot <- function(margin) {
   vplot(mtcars, width = 4, height = 2.5) |>
     mark_point(x = wt, y = mpg) |>

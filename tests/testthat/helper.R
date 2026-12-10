@@ -114,11 +114,33 @@ build_panels <- function(p) vellumplot:::.build_panels(p)
 # The first resolved layer of a plot.
 resolve1 <- function(p) vellumplot:::.resolve_layers(p)[[1]]
 
+# The resolved values of a plot's first layer.
+layer_values <- function(p) resolve1(p)$values
+
 compile_plot <- function(p) vellumplot:::.compile_plot(p)
+
+# The kinds of a plot's legend guides, in order.
+guide_kinds <- function(p) {
+  vapply(vellumplot:::.legend_guides(train_scales(p)), function(g) g$kind, "")
+}
+
+# The keyed elements of a plot or composition's scene, legend keys left out.
+keyed_elements <- function(x) {
+  el <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+  el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
+}
 
 # A plot's SVG as one string, through plot_svg() or through the vellum scene.
 svg_text <- function(p) paste(plot_svg(p), collapse = "")
 scene_svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+
+# A plot's SVG as render_plot() writes it, with the per-render ids made
+# stable so two renders compare equal.
+svg_file_of <- function(p) {
+  f <- local_tempfile(fileext = ".svg")
+  render_plot(p, f)
+  gsub("vl[0-9]+", "vlID", paste(readLines(f), collapse = "\n"))
+}
 
 # The provenance records of a plot's elements of one mark.
 provenance_of <- function(p, mark) {

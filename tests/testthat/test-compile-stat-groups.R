@@ -3,7 +3,6 @@
 
 # Provenance entries (one per emitted grob) of the given mark type.
 # The first layer's values after its stat and position ran.
-layer_values <- function(p) vellumplot:::.resolve_layers(p)[[1]]$values
 
 grp_df <- data.frame(
   t = rep(1:5, 3),
@@ -529,10 +528,6 @@ test_that(".merge_stat aborts on a carried aesthetic it cannot align", {
 # count) reorders or filters rows and records `.rows`; a summarising stat (bin,
 # hex, density) has no single input row per output row.
 
-keyed_elements <- function(p) {
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
-  el[!is.na(el$key) & !grepl("^legend:", el$key), , drop = FALSE]
-}
 tooltips <- function(el) {
   vapply(el$meta, function(m) m$tooltip %||% NA_character_, character(1))
 }

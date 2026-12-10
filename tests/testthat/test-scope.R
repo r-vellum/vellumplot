@@ -137,12 +137,6 @@ inset_keys_spec <- function() {
 
 # (a small inset is laid out on its box and leaves out its axis titles or
 # labels with a warning: not what these tests are about)
-keyed_elements <- function(x) {
-  e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
-    x
-  )))$elements
-  e[!is.na(e$key) & !startsWith(e$key, "legend:"), ]
-}
 
 key_scopes <- function(k) unique(sub(":p[0-9]+-[0-9]+:l.*$", "", k))
 
@@ -176,13 +170,16 @@ test_that("chained insets count up; a lone plot's keys are unchanged", {
       top = 0.3,
       align_to = "full"
     )
-  e <- keyed_elements(x)
+  e <- suppressWarnings(keyed_elements(x))
   expect_false(anyDuplicated(e$key) > 0)
   expect_setequal(
     key_scopes(e$key),
     c("cell-1", "cell-1:inset-1", "cell-1:inset-2")
   )
-  expect_true(all(startsWith(keyed_elements(sp)$key, "p1-1:l1:")))
+  expect_true(all(startsWith(
+    suppressWarnings(keyed_elements(sp))$key,
+    "p1-1:l1:"
+  )))
 })
 
 test_that("an inset over a composition sharing a first cell stays unique", {
@@ -195,7 +192,7 @@ test_that("an inset over a composition sharing a first cell stays unique", {
     bottom = 0.4,
     top = 0.6
   )
-  e <- keyed_elements(x)
+  e <- suppressWarnings(keyed_elements(x))
   expect_false(anyDuplicated(e$key) > 0)
   expect_setequal(
     key_scopes(e$key),
@@ -290,7 +287,7 @@ test_that("unit ids follow the compiled key scopes", {
   )
   for (x in layouts) {
     ids <- vapply(vellumplot:::.composition_units(x), `[[`, "", "id")
-    expect_setequal(ids, key_scopes(keyed_elements(x)$key))
+    expect_setequal(ids, key_scopes(suppressWarnings(keyed_elements(x))$key))
   }
 })
 

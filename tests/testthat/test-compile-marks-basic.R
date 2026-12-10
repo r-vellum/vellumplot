@@ -303,9 +303,8 @@ test_that("mark_path()'s warning names mark_path()", {
 # the band into one sliver polygon per vertex; it now errors, as in ggplot2. A
 # continuous value constant within each series is legitimate and still draws.
 
-compile <- function(p) vellum::as_vellum_scene(p)
 polygons <- function(p) {
-  el <- vellum::scene_model(compile(p))$elements
+  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
   el[el$mark == "polygon", ]
 }
 
@@ -320,23 +319,25 @@ d2 <- data.frame(
 
 test_that("a continuous fill varying along an area or ribbon errors", {
   expect_snapshot(error = TRUE, {
-    compile(vplot(d) |> mark_area(x = x, y = y, fill = v))
-    compile(vplot(d) |> mark_ribbon(x = x, ymin = lo, ymax = y, fill = v))
+    vellum::as_vellum_scene(vplot(d) |> mark_area(x = x, y = y, fill = v))
+    vellum::as_vellum_scene(
+      vplot(d) |> mark_ribbon(x = x, ymin = lo, ymax = y, fill = v)
+    )
   })
   # `color` paints an area's fill too, so it is refused the same way.
   expect_error(
-    compile(vplot(d) |> mark_area(x = x, y = y, color = v)),
+    vellum::as_vellum_scene(vplot(d) |> mark_area(x = x, y = y, color = v)),
     "can't vary color continuously"
   )
   # A mapped continuous alpha is one opacity per polygon as well.
   expect_error(
-    compile(vplot(d) |> mark_area(x = x, y = y, alpha = v)),
+    vellum::as_vellum_scene(vplot(d) |> mark_area(x = x, y = y, alpha = v)),
     "can't vary alpha continuously"
   )
   # Varying within one of several groups still errors.
   d3 <- transform(d2, v = c(1, 1, 1, 1, 1, 2:6))
   expect_error(
-    compile(
+    vellum::as_vellum_scene(
       vplot(d3) |>
         mark_ribbon(x = x, ymin = lo, ymax = hi, fill = v, group = id)
     ),
@@ -354,11 +355,11 @@ test_that("a continuous fill constant within each group draws one band per group
       group = id,
       data_id = id
     )
-  expect_no_error(compile(p))
+  expect_no_error(vellum::as_vellum_scene(p))
   expect_identical(polygons(p)$key, c("a", "b"))
   pa <- vplot(d2) |>
     mark_area(x = x, y = hi, fill = v, group = id, position = "identity")
-  expect_no_error(compile(pa))
+  expect_no_error(vellum::as_vellum_scene(pa))
   # One continuous value over the whole layer is also fine.
   one <- vplot(transform(d, v = 5)) |>
     mark_area(x = x, y = y, fill = v, data_id = "all")
@@ -369,10 +370,12 @@ test_that("discrete fills and constant fills are unaffected", {
   p <- vplot(d2) |>
     mark_ribbon(x = x, ymin = lo, ymax = hi, fill = id, data_id = id)
   expect_identical(polygons(p)$key, c("a", "b"))
-  expect_no_error(compile(
+  expect_no_error(vellum::as_vellum_scene(
     vplot(d) |> mark_area(x = x, y = y, fill = "steelblue")
   ))
-  expect_no_error(compile(vplot(d) |> mark_area(x = x, y = y, alpha = 0.5)))
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(d) |> mark_area(x = x, y = y, alpha = 0.5)
+  ))
 })
 
 test_that("violins and ridgelines never split on a continuous fill", {
@@ -387,7 +390,7 @@ test_that("violins and ridgelines never split on a continuous fill", {
   )
   # Provenance records one entry per emitted grob.
   grobs <- function(p, mark) {
-    pr <- attr(compile(p), "vellumplot_provenance")
+    pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
     Filter(function(e) identical(e$mark, mark), pr)
   }
   # (the varying fill itself is dropped with a warning)
@@ -1034,13 +1037,11 @@ df <- data.frame(
   grp = rep(c("a", "b"), each = 3)
 )
 
-svg_of <- function(plot) vellum::scene_svg(vellum::as_vellum_scene(plot))
-
 # The stroke widths of the mark layer's own paths, in draw order. Split on the
 # vellum group tags and keep the pieces belonging to this layer, so a polar
 # panel (whose mark group wraps its paths in a clip `<g>`) counts the same way.
 mark_widths <- function(plot, layer = "layer-1") {
-  parts <- strsplit(svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
+  parts <- strsplit(scene_svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
   w <- regmatches(mine, gregexpr('stroke-width="[0-9.]+"', mine))
   as.numeric(sub('"$', "", sub('stroke-width="', "", unlist(w))))
@@ -1076,7 +1077,7 @@ profiles <- function(plot) {
 
 # The SVG with its per-render element-id counter normalised away, so two
 # compiles of the same plot compare equal.
-stable_svg <- function(plot) gsub("vl[0-9]+-", "vl-", svg_of(plot))
+stable_svg <- function(plot) gsub("vl[0-9]+-", "vl-", scene_svg_of(plot))
 
 test_that("a mapped linewidth trains a linewidth scale with a legend", {
   p <- vplot(df) |> mark_line(x = x, y = y, linewidth = w)
@@ -1125,7 +1126,7 @@ test_that("a mapped linewidth draws one tapered stroke, one width per vertex", {
   )
   expect_identical(pr[[1]]$rows, seq_len(nrow(df)))
   # in SVG it is one filled outline, not a per-segment batch of strokes
-  parts <- strsplit(svg_of(p), "<g data-vellum-", fixed = TRUE)[[1]]
+  parts <- strsplit(scene_svg_of(p), "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, 'id="layer-1-')]
   expect_identical(sum(lengths(regmatches(mine, gregexpr("<path", mine)))), 1L)
   expect_length(mark_widths(p), 0L)
@@ -1197,7 +1198,7 @@ test_that("a continuous colour keeps per-segment colour and width", {
 # The stroke colours of the mark layer's own paths, in draw order (see
 # `mark_widths()`).
 mark_strokes <- function(plot, layer = "layer-1") {
-  parts <- strsplit(svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
+  parts <- strsplit(scene_svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
   s <- regmatches(mine, gregexpr('stroke="#[0-9a-fA-F]+"', mine))
   toupper(sub('"$', "", sub('stroke="', "", unlist(s))))
@@ -1551,10 +1552,8 @@ test_that("a sqrt-scaled area renders", {
   expect_no_error(render_plot(p, f))
 })
 
-compile <- function(p) vellumplot:::.compile_plot(p)
-
 test_that("a pie (theta = value) renders with a constant/short x", {
   d <- data.frame(cat = c("a", "b", "c"), val = c(3, 5, 2))
-  expect_no_error(compile(vplot(d) |> mark_pie(value = val, fill = cat)))
-  expect_no_error(compile(vplot(d) |> mark_donut(value = val, fill = cat)))
+  expect_no_error(compile_plot(vplot(d) |> mark_pie(value = val, fill = cat)))
+  expect_no_error(compile_plot(vplot(d) |> mark_donut(value = val, fill = cat)))
 })
