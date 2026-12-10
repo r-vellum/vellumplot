@@ -1240,3 +1240,24 @@ test_that("facet_grid(space =) under coord_flip() sizes panels by the flipped sc
     expect_equal(h / sum(h), gh / sum(gh), tolerance = 1e-6, info = sp)
   }
 })
+
+test_that("a bottom nested size legend wraps into rows like a plain size legend", {
+  # Below the panels nested bubbles draw as a row of plain size keys, so they
+  # wrap into rows wherever the plain legend does, rather than being left out.
+  for (w in c(5, 6, 7)) {
+    base <- vplot(mtcars, width = w, height = 4) |>
+      mark_point(x = wt, y = mpg, size = hp) |>
+      scale_size(range = c(2, 12)) |>
+      theme(legend.position = "bottom")
+    plain <- layout_scene(base)
+    nested <- layout_scene(base |> guides(size = guide_legend(nested = TRUE)))
+    expect_true("hp" %in% drawn_text(plain)$label)
+    expect_identical(scene_warnings(nested), scene_warnings(plain))
+    keys <- c("hp", "100", "150", "200", "250", "300")
+    at <- function(s) {
+      tx <- drawn_text(s)
+      tx[tx$label %in% keys, c("label", "x0", "y0")]
+    }
+    expect_equal(at(nested), at(plain), ignore_attr = TRUE)
+  }
+})
