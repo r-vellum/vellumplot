@@ -1326,3 +1326,18 @@ test_that("an sf layer alone (auto-adopted coord) also excludes alignment", {
   s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_false(vellumplot:::.comp_alignable(concat(m, s)))
 })
+
+test_that("a stacked cell's legend keeps to the page when the cell above leaves its legend out", {
+  # the lower cell may take the room the upper one gave up only as far as
+  # its legend, centred on its panel rows, reaches
+  d <- data.frame(x = 1:12, y = 1:12, g = sprintf("group %02d", 1:12))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  for (h in c(3, 4)) {
+    s <- layout_scene(vconcat(p, p, width = 4, height = h, guides = "keep"))
+    t <- drawn_text(s)
+    expect_length(off_page(s, 4, h), 0L)
+    # every legend drawn is drawn whole
+    expect_identical(sum(t$label == "group 12"), sum(t$label == "g"))
+    expect_identical(sum(t$label == "group 01"), sum(t$label == "g"))
+  }
+})

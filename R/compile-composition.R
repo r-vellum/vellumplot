@@ -1193,6 +1193,9 @@ NULL
     length(c(g$left, g$right)) > 0L
   }
   changed <- FALSE
+  # (the plans as this stage found them, to tell which neighbours left
+  # their legends out in it)
+  plans0 <- plans
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     if (isTRUE(pl$polar)) {
@@ -1214,9 +1217,14 @@ NULL
       lo <- -m[1]
       hi <- top_of[length(top_of)] + m[3]
       grow <- glo$merged$grow
+      freed <- FALSE
       for (j in seq_along(plans)[-i]) {
         gj <- glo$map[[j]]
-        if (gj$cell$c != gm$cell$c || !side_legend(plans[[j]])) {
+        if (gj$cell$c != gm$cell$c) {
+          next
+        }
+        if (!side_legend(plans[[j]])) {
+          freed <- freed || side_legend(plans0[[j]])
           next
         }
         rj <- range(grow[[gj$cell$r]])
@@ -1225,6 +1233,17 @@ NULL
         } else if (gj$cell$r > gm$cell$r) {
           hi <- min(hi, top_of[rj[1]])
         }
+      }
+      # Room a neighbour gave up in this stage is not all usable: a legend
+      # taller than its panel rows is drawn centred on them, so it reaches
+      # as far as the nearer of `lo` and `hi`, twice over. Counting the
+      # whole span would let a low cell keep a legend that then runs off the
+      # bottom of the page.
+      if (freed) {
+        mid <- (top_of[gm$panel_row] + top_of[gm$panel_row_last + 1L]) / 2
+        half <- min(mid - lo, hi - mid)
+        lo <- mid - half
+        hi <- mid + half
       }
       avail <- hi - lo - lmet$margin[1] - lmet$margin[3]
       tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
