@@ -195,8 +195,10 @@ test_that("mark_ridgeline() trains y above the top ridge and x over the support"
   k <- nlevels(iris$Species)
   # top ridge rises `scale` (default 1.4) above the top category baseline (k)
   expect_gte(sc$y$domain[2], k + 1.4)
+  # the ridges share one bandwidth (see the joint-bandwidth test below)
+  bw <- mean(tapply(iris$Sepal.Length, iris$Species, stats::bw.nrd0))
   supp <- unlist(lapply(levels(iris$Species), function(l) {
-    range(stats::density(iris$Sepal.Length[iris$Species == l])$x)
+    range(stats::density(iris$Sepal.Length[iris$Species == l], bw = bw)$x)
   }))
   expect_lte(sc$x$domain[1], min(supp))
   expect_gte(sc$x$domain[2], max(supp))
@@ -407,9 +409,11 @@ test_that("mark_violin() and mark_ridgeline() take a bandwidth `bw`", {
       mark_violin(x = Species, y = Sepal.Length, bw = 0.5, adjust = 2)
   )
   expect_equal(polys[[1]]$y, c(ref$x, rev(ref$x)))
-  # a rule name picks the bandwidth from each group's values; ridges draw
-  # back to front, so setosa's comes last
-  sj <- stats::density(v, bw = stats::bw.SJ(v))
+  # a rule name picks one bandwidth for all the ridges (the mean of the
+  # rule's per-ridge bandwidths); ridges draw back to front, so setosa's
+  # comes last
+  bw <- mean(tapply(iris$Sepal.Length, iris$Species, stats::bw.SJ))
+  sj <- stats::density(v, bw = bw)
   polys <- drawn_polygons(
     vplot(iris) |> mark_ridgeline(x = Sepal.Length, y = Species, bw = "SJ")
   )
@@ -424,6 +428,28 @@ test_that("mark_violin() and mark_ridgeline() take a bandwidth `bw`", {
     vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, bw = -1),
     "bw"
   )
+})
+
+test_that("mark_ridgeline() smooths every ridge with one joint bandwidth", {
+  set.seed(2)
+  d <- data.frame(
+    v = c(rnorm(200, sd = 3), rnorm(15)),
+    g = rep(c("wide", "narrow"), c(200, 15))
+  )
+  # as ggridges: the mean of the ridges' nrd0 bandwidths
+  bw <- mean(c(stats::bw.nrd0(d$v[1:200]), stats::bw.nrd0(d$v[201:215])))
+  p <- vplot(d) |> mark_ridgeline(x = v, y = g)
+  polys <- drawn_polygons(p)
+  # "narrow" sorts first, so draws last
+  ref <- stats::density(d$v[d$g == "narrow"], bw = bw)
+  expect_equal(polys[[2]]$x, c(ref$x, rev(ref$x)))
+  # the trained x axis covers the joint-bandwidth support
+  sc <- train_scales(p)
+  expect_lte(sc$x$domain[1], min(ref$x))
+  # a numeric bandwidth is used as given for every ridge
+  ref1 <- stats::density(d$v[d$g == "narrow"], bw = 0.3)
+  polys <- drawn_polygons(vplot(d) |> mark_ridgeline(x = v, y = g, bw = 0.3))
+  expect_equal(polys[[2]]$x, c(ref1$x, rev(ref1$x)))
 })
 
 test_that("mark_violin() weights its density, with the bandwidth from the values", {

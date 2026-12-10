@@ -684,15 +684,13 @@ NULL
   # Sub-groups share their category's baseline and overlap (ridges are compared
   # by outline, not set side by side).
   cells <- .by_category(L, scales, "y", dodge = FALSE)
+  xn <- .native_values(scales$x, xv)
+  bw <- .ridge_bw(xn, L$values$y, .group_key(L), L$stat_params$bw %||% "nrd0")
   # back-to-front, so nearer (lower) ridges overlap farther ones
   for (k in rev(seq_along(cells))) {
     cl <- cells[[k]]
     sel <- cl$rows
-    d <- .density_of(
-      .native_values(scales$x, xv[sel]),
-      adjust,
-      bw = L$stat_params$bw %||% "nrd0"
-    )
+    d <- .density_of(xn[sel], adjust, bw = bw)
     if (is.null(d)) {
       next
     }
@@ -722,6 +720,29 @@ NULL
     )
   }
   scene
+}
+
+# The one bandwidth every ridge of a ridgeline layer (in one panel) shares, as
+# ggridges chooses it: the mean of the rule `bw`'s bandwidths of the ridges
+# (cells of category `cats` and sub-group `group`) with at least two finite
+# values `vals`. A shared bandwidth keeps the ridges' smoothness comparable; a
+# ridge with few values is not drawn smoother than its neighbours. A numeric
+# `bw` is used as given.
+.ridge_bw <- function(vals, cats, group, bw) {
+  if (is.numeric(bw)) {
+    return(bw)
+  }
+  n <- length(vals)
+  key <- as.character(rep_len(cats, n))
+  if (!is.null(group)) {
+    key <- paste(key, as.character(rep_len(group, n)), sep = "\r")
+  }
+  ok <- is.finite(vals)
+  cells <- Filter(function(v) length(v) > 1L, split(vals[ok], key[ok]))
+  bws <- vapply(cells, function(v) .density_bw(v, bw), numeric(1))
+  bws <- bws[is.finite(bws)]
+  # no ridge to draw: each cell falls back to its own rule
+  if (!length(bws)) bw else mean(bws)
 }
 
 # Equal-tailed quantile point-interval of a sample: the centre (median or mean)
