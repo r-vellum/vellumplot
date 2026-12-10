@@ -3017,7 +3017,7 @@ NULL
 
 # Summarise y per x category (per group) with `fun` (default mean). `fun` sees
 # every value in a category (including NAs); a category whose summary is `NA` is
-# dropped with a warning. The grouped path uses `na.action = na.pass` so it feeds
+# dropped with a warning, and a category with no rows is left out. The grouped path uses `na.action = na.pass` so it feeds
 # `fun` the same NA-inclusive values the ungrouped `tapply` path does.
 #
 # A row the y transform cannot map (`L$stat_skip`, e.g. a 0 on a log axis) is
@@ -3036,10 +3036,15 @@ NULL
     return(.stat_dropped(data.frame(), which(skip)))
   }
   out <- if (is.null(grp)) {
-    yv <- tapply(y[use], xf[use], fun)
+    # A level with no rows (an unused factor level, or one a facet panel does
+    # not hold) is no category at all, as in ggplot2: `tapply()` gives it an
+    # `NA` summary, which is neither drawn nor warned about. The grouped
+    # path's `aggregate()` leaves it out by itself.
+    present <- xlevs %in% as.character(x[use])
+    yv <- tapply(y[use], xf[use], fun)[present]
     keep <- .drop_na_summary(is.na(yv))
     data.frame(
-      x = factor(xlevs[keep], levels = xlevs),
+      x = factor(xlevs[present][keep], levels = xlevs),
       y = as.numeric(yv[keep])
     )
   } else {
