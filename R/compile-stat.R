@@ -3257,14 +3257,19 @@ NULL
           wi = wi
         )
       }
-      if (is.null(wi)) {
-        return(fit())
-      }
+      # A group the model cannot fit (a loess through two points) is skipped
+      # with a warning and the other groups drawn, as ggplot2's "Failed to
+      # fit group" does. vellumplot's own argument errors (a missing package,
+      # several `tau`s) still abort.
       tryCatch(fit(), error = function(e) {
+        if (inherits(e, "rlang_error")) {
+          stop(e)
+        }
+        what <- if (is.null(wi)) "the fit" else "the weighted fit"
         .skip_group_warn(
           gn,
           grouped,
-          paste("the weighted fit failed:", conditionMessage(e)),
+          paste(what, "failed:", conditionMessage(e)),
           "mark_smooth"
         )
         n_skipped <<- n_skipped + 1L
