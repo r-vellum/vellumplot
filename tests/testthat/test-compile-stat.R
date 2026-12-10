@@ -400,7 +400,8 @@ test_that("statistical marks render", {
   expect_renders(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
-      mark_smooth(x = wt, y = mpg)
+      mark_smooth(x = wt, y = mpg),
+    f2
   )
 })
 
