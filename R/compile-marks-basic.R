@@ -1063,7 +1063,9 @@ NULL
 # and the x band sets the radial ring. A horizontal bar's length on theta
 # (theta = "x": a radial bar chart) is not normalized: as in ggplot2 each bar
 # sweeps its own share of the theta scale, in a ring set by its category band.
-# Wedges tile the full circle (no inter-bar gap).
+# By default the wedges fill their band and tile the circle (no inter-bar
+# gap); a constant `mark_bar(width =)`, in data units as on the Cartesian
+# path, narrows them (`width = 0.9` gives ggplot2's gaps).
 .emit_bar_polar <- function(scene, L, scales) {
   ctx <- scales$polar
   n <- L$n
