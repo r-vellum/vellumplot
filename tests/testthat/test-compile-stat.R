@@ -1250,6 +1250,21 @@ test_that("grouped and ungrouped aggregate treat NA identically", {
   expect_equal(as.character(u$x), "a")
 })
 
+test_that("mark_summary() leaves out an unused factor level without a warning", {
+  d <- data.frame(
+    g = factor(c("a", "a", "b", "b"), levels = c("a", "b", "c")),
+    y = c(1, 3, 2, 6),
+    f = c("p", "p", "p", "q")
+  )
+  p <- vplot(d) |> mark_summary(x = g, y = y)
+  expect_no_warning(plot_svg(p))
+  r <- vellumplot:::.resolve_layers(p)[[1]]
+  expect_equal(as.character(r$values$x), c("a", "b"))
+  expect_equal(r$values$y, c(2, 4))
+  # nor a level a facet panel does not hold
+  expect_no_warning(plot_svg(p |> facet_wrap(~f)))
+})
+
 # --- a grouping aesthetic shorter than the data is recycled -----------------
 
 test_that(".group_key recycles a constant grouping to the row count", {
