@@ -576,18 +576,20 @@ test_that("bin2d/hex cells never carry per-row keys", {
     y = c(4, 1, 3, 2),
     id = c("d", "a", "c", "b")
   )
-  expect_equal(
-    nrow(keyed_elements(
+  expect_warning(
+    el <- keyed_elements(
       vplot(d) |> mark_bin2d(x = x, y = y, data_id = id, tooltip = id, bins = 4)
-    )),
-    0L
+    ),
+    "drops `data_id` and `tooltip`"
   )
-  expect_equal(
-    nrow(keyed_elements(
+  expect_equal(nrow(el), 0L)
+  expect_warning(
+    el <- keyed_elements(
       vplot(d) |> mark_hex(x = x, y = y, data_id = id, bins = 4)
-    )),
-    0L
+    ),
+    "drops `data_id`"
   )
+  expect_equal(nrow(el), 0L)
   # a constant tooltip still reaches every cell, keyed by cell index
   el <- keyed_elements(
     vplot(d) |> mark_bin2d(x = x, y = y, tooltip = "a bin", bins = 4)
@@ -619,6 +621,91 @@ test_that("a summarising stat keeps values constant within each group", {
   ))
   expect_null(L2$meta$tooltip)
   expect_identical(L2$meta$data_id, as.character(L2$values$fill))
+})
+
+test_that("a data_id that varies within an element is dropped with a warning, keeping the rest", {
+  set.seed(33)
+  d <- data.frame(
+    v = c(stats::rnorm(30), stats::rnorm(30, 3)),
+    g = rep(c("p", "q"), each = 30),
+    id = paste0("r", 1:60)
+  )
+  p <- vplot(d) |>
+    mark_density(x = v, fill = g, data_id = id, tooltip = g) |>
+    facet_wrap(~g)
+  w <- collect_warnings(el <- keyed_elements(p))
+  # one warning for the layer, however many panels
+  expect_length(w, 1L)
+  expect_match(w, "`mark_density()` drops `data_id` (layer 1)", fixed = TRUE)
+  expect_match(w, "default key", fixed = TRUE)
+  # the per-group tooltip still reaches each curve, under a default key
+  expect_setequal(tooltips(el), c("p", "q"))
+  expect_true(all(grepl("^p1-[12]:l1:", el$key)))
+  # a value that can be kept warns nothing
+  expect_no_warning(keyed_elements(
+    vplot(d) |> mark_density(x = v, fill = g, data_id = g, tooltip = g)
+  ))
+})
+
+test_that("a data_id constant within each bar or bin keys it, with no warning", {
+  mt <- mtcars
+  for (p in list(
+    vplot(mt) |> mark_bar(x = factor(cyl), data_id = factor(cyl)),
+    vplot(mt) |> mark_bar(y = factor(cyl), data_id = cyl),
+    vplot(mt) |> mark_histogram(x = cyl, data_id = cyl, bins = 3)
+  )) {
+    expect_no_warning(el <- keyed_elements(p))
+    expect_setequal(el$key, c("4", "6", "8"))
+  }
+  # within each bar of a fill group too
+  expect_no_warning(
+    el <- keyed_elements(
+      vplot(mt) |>
+        mark_bar(x = factor(cyl), fill = factor(am), data_id = paste(cyl, am))
+    )
+  )
+  expect_length(el$key, 6L)
+  # on a log axis each bin keeps its key, as the stat binned it
+  d2 <- data.frame(
+    x = c(1, 2, 10, 20, 100, 200),
+    b = rep(c("a", "b", "c"), each = 2)
+  )
+  for (p in list(
+    vplot(d2) |>
+      mark_histogram(
+        x = x,
+        breaks = c(0.5, 5, 50, 500),
+        data_id = b,
+        tooltip = after_stat(count)
+      ) |>
+      scale_x_log10(),
+    vplot(d2) |>
+      mark_histogram(x = x, bins = 3, boundary = 0, data_id = b) |>
+      scale_x_log10()
+  )) {
+    expect_no_warning(el <- keyed_elements(p))
+    expect_setequal(el$key, c("a", "b", "c"))
+  }
+  # a squished row is compared within the bin it is counted in
+  d3 <- data.frame(x = c(-5, 0.5, 1.5, 2.5), id = c("z", "a", "b", "c"))
+  expect_warning(
+    keyed_elements(
+      vplot(d3) |>
+        mark_histogram(x = x, breaks = 0:3, data_id = id) |>
+        scale_x_continuous(limits = c(0, 3), oob = scales::squish)
+    ),
+    "drops `data_id`"
+  )
+  # a per-row id spans a bin: dropped, and with nothing else declared, no
+  # default key is promised
+  w <- collect_warnings(
+    el <- keyed_elements(
+      vplot(mt) |> mark_histogram(x = mpg, data_id = rownames(mt), bins = 3)
+    )
+  )
+  expect_match(w, "drops `data_id`")
+  expect_no_match(w, "default key")
+  expect_equal(nrow(el), 0L)
 })
 
 # --- dot-plot and count provenance -----------------------------------------

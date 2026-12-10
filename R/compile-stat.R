@@ -1201,8 +1201,10 @@ NULL
 #               several input rows (`.stat_sum()`'s coincident points);
 #   `sgroup`, `out_group`, `in_group`, `glevs`  a grouped stat's output group
 #               and the layer's `.group_key()` levels it indexes;
+#   `elements`  for a counting stat, the output row each input row is counted
+#               in (`.stat_elements()`);
 #   `n_in`, `n_out`  input and output row counts.
-.stat_row_map <- function(L, g_in, sdf) {
+.stat_row_map <- function(L, g_in, sdf, stat = L$stat, x_in = L$values$x) {
   rows <- sdf$.rows
   sgroup <- sdf$group
   glevs <- if (!is.null(g_in)) .cat_levels(g_in)
@@ -1216,9 +1218,55 @@ NULL
     out_group = if (!is.null(sgroup) && !is.null(g_in)) {
       match(as.character(sgroup), glevs)
     },
+    elements = if (is.null(rows)) .stat_elements(x_in, L, g_in, sdf, stat),
     n_in = L$n,
     n_out = nrow(sdf)
   )
+}
+
+# For the counting stats, the output row (bar or bin) each input row (with
+# position `x`) is counted in, NA for a row counted in none; NULL for any
+# other stat. A bar counts the rows of its x category and group; a bin's rows
+# are the ones the bin stat recorded (its "elements" attribute). Interactivity is realigned per element with it, so a
+# `data_id = cyl` on `mark_bar(x = factor(cyl))` keys each bar by its category.
+.stat_elements <- function(x, L, g_in, sdf, stat) {
+  n <- L$n %||% length(x)
+  if (
+    !isTRUE(stat %in% c("count", "bin")) || is.null(x) || is.null(sdf$x) || !n
+  ) {
+    return(NULL)
+  }
+  x <- rep_len(x, n)
+  gin <- if (is.null(g_in)) rep("", n) else as.character(rep_len(g_in, n))
+  gout <- if (is.null(sdf$group)) {
+    rep("", nrow(sdf))
+  } else {
+    as.character(sdf$group)
+  }
+  if (identical(stat, "bin")) {
+    # the bin stat records each row's bin as it counted it (after any `oob`
+    # squish, in the scale's transformed space)
+    el <- attr(sdf, "elements")
+    return(if (length(el) == n) el)
+  }
+  key_in <- as.character(x)
+  key_out <- as.character(sdf$x)
+  match(paste(key_in, gin, sep = "\r"), paste(key_out, gout, sep = "\r"))
+}
+
+# The value of a per-input-row vector `v` for each output row, when `v` is
+# constant within every element (`map$elements`); NULL when it varies within
+# one. An element no input row is counted in gets NA.
+.per_element_value <- function(v, map) {
+  el <- map$elements
+  ok <- !is.na(el)
+  pairs <- unique(data.frame(el = el[ok], v = v[ok]))
+  if (anyDuplicated(pairs$el)) {
+    return(NULL)
+  }
+  out <- v[NA_integer_][rep(1L, map$n_out)]
+  out[pairs$el] <- pairs$v
+  out
 }
 
 # The value of a per-input-row vector `v` for each output row of a grouped stat,
@@ -1238,6 +1286,8 @@ NULL
 # group, ...) to a stat's output rows. The rule, shared by every such value:
 #   * a row-preserving stat (`.rows`): each output row takes its own input row's
 #     value -- a dot's tooltip is its own observation's, whatever the stat's order;
+#   * a counting stat (`elements`): a value constant within each bar or bin is
+#     kept per bar or bin (`data_id = cyl` on bars of `cyl`);
 #   * a grouped summarising stat: a value constant within each `.group_key()`
 #     group is kept per group (a `tooltip = species` on a per-species density);
 #   * an ungrouped summarising stat: a value constant across the layer is kept;
@@ -1252,6 +1302,9 @@ NULL
   if (!is.null(map$rows)) {
     return(v[map$rows])
   }
+  if (!is.null(map$elements)) {
+    return(.per_element_value(v, map))
+  }
   og <- map$out_group
   if (!is.null(og) && !anyNA(og)) {
     return(.per_group_value(v, map))
@@ -1264,20 +1317,27 @@ NULL
 
 # Realign a layer's interactivity (`L$meta`, from `.resolve_interactivity()`)
 # and the per-row `if_false` of its conditional encodings to a stat's output rows
-# (see `.realign_row_value()` for the rule). The data key decides: when it cannot
-# be realigned the elements are unkeyed and the whole set is dropped -- except a
-# default key (no `data_id` declared), which is rebuilt over the output rows so
-# constant or per-group tooltips still reach the summary elements.
+# (see `.realign_row_value()` for the rule). A value that cannot be realigned
+# (it varies within the rows one output row stands for) is dropped on its own
+# and named in `L$dropped_interactivity`, for the layer's one warning
+# (`.warn_lost_interactivity()`); the values that can be kept still reach the
+# elements. A `data_id` dropped so leaves the elements a default key, rebuilt
+# over the output rows like the key of a layer that declares none.
 .realign_meta <- function(L, map) {
   if (is.null(map)) {
     return(L) # an empty stat output draws nothing
   }
   m <- L$meta
   if (!is.null(m)) {
+    lost <- character()
     fields <- c("tooltip", "hover_group", "hover_color", "selected_color")
     for (nm in fields) {
       if (!is.null(m[[nm]])) {
-        m[nm] <- list(.realign_row_value(m[[nm]], map))
+        v <- .realign_row_value(m[[nm]], map)
+        if (is.null(v) && is.null(m$after[[nm]])) {
+          lost <- c(lost, nm)
+        }
+        m[nm] <- list(v)
       }
     }
     # A default key is a placeholder until `.default_keys()` builds the real
@@ -1288,12 +1348,23 @@ NULL
       .realign_row_value(m$data_id, map)
     }
     if (is.null(id)) {
+      if (is.null(m$after$data_id)) {
+        lost <- c("data_id", lost)
+      }
+      m$default_id <- TRUE
+      id <- as.character(seq_len(map$n_out))
+    }
+    m$data_id <- id
+    m$n <- map$n_out
+    # Nothing left to make the elements interactive: no key either.
+    kept <- c(fields, if (!isTRUE(m$default_id)) "data_id")
+    if (!any(vapply(m[kept], Negate(is.null), logical(1)))) {
       m <- NULL
-    } else {
-      m$data_id <- id
-      m$n <- map$n_out
     }
     L$meta <- m
+    if (length(lost)) {
+      L$dropped_interactivity <- union(L$dropped_interactivity, lost)
+    }
   }
   for (nm in names(L$conditions)) {
     f <- L$conditions[[nm]]$if_false
@@ -1306,10 +1377,8 @@ NULL
 
 # Evaluate a layer's `after_stat()` interactivity (`tooltip =
 # after_stat(count)`, kept by `.resolve_interactivity()`) against the stat
-# output `sdf`, one value per output row, like an `after_stat()` aesthetic
-# The realigned meta (`.realign_meta()`) already has the output's
-# row count; a layer whose key could not be realigned has no meta, and so no
-# interactivity to fill.
+# output `sdf`, one value per output row, like an `after_stat()` aesthetic.
+# The realigned meta (`.realign_meta()`) already has the output's row count.
 .after_stat_meta <- function(L, sdf) {
   m <- L$meta
   if (is.null(m) || !length(m$after)) {
@@ -1341,6 +1410,36 @@ NULL
   L
 }
 
+# One warning per layer for the interactivity arguments its stat dropped
+# (`L$dropped_interactivity`, from `.realign_meta()`, gathered over the facet panels):
+# a value that varies within the rows one element stands for (a bin, a
+# density curve) has no single value for that element.
+.warn_lost_interactivity <- function(spec, panels) {
+  for (i in seq_along(spec@layers)) {
+    lost <- unique(unlist(lapply(panels, function(p) {
+      p$resolved[[i]]$dropped_interactivity
+    })))
+    if (!length(lost)) {
+      next
+    }
+    lost <- intersect(c("data_id", .INTERACT_ARGS), lost)
+    # with nothing else declared left, the elements get no key at all
+    kept <- setdiff(names(spec@layers[[i]]@interactivity), lost)
+    fn <- paste0("mark_", .layer_fn_mark(spec@layers[[i]]))
+    cli::cli_warn(
+      c(
+        "{.fn {fn}} drops {.arg {lost}} (layer {i}): {cli::qty(length(lost))}{?it varies/they vary} within the rows one element stands for.",
+        i = "A value constant within each bar, bin or group, or an {.fn after_stat} value, is kept.",
+        i = if ("data_id" %in% lost && length(kept)) {
+          "The elements get a default key instead."
+        }
+      ),
+      class = "vellumplot_interactivity_dropped"
+    )
+  }
+  invisible()
+}
+
 # The internal-consistency guard after a stat: every carried aesthetic is now a
 # constant or one value per output row. Anything else would be recycled with
 # `rep_len()` and silently paint output rows from unrelated input rows.
@@ -1369,6 +1468,9 @@ NULL
   # The pre-stat grouping, taken before any `after_stat()` channel replaces an
   # aesthetic with a stat-output-length vector.
   g_in <- .group_key(L)
+  # The pre-stat positions, which a counting stat's elements are found from
+  # (`.stat_elements()`) after the stat's `x` replaces them below.
+  x_in <- L$values$x
   # An empty stat output (an unpopulated facet cell short-circuits `.apply_stat`
   # with a column-less `data.frame()`) has none of the columns the `after_stat()`
   # channels reference, so evaluating them would abort with "object '<col>' not
@@ -1396,7 +1498,7 @@ NULL
   if (!("x" %in% after_names) && !is.null(sdf$x)) {
     L$values$x <- sdf$x
   }
-  map <- if (!empty) .stat_row_map(L, g_in, sdf)
+  map <- if (!empty) .stat_row_map(L, g_in, sdf, stat, x_in)
   # Input rows the stat left out; a stat that dropped the whole layer (an
   # empty result from non-empty input) left out every row.
   L$stat_dropped <- attr(sdf, "dropped") %||%
@@ -2093,6 +2195,13 @@ NULL
   })
   out <- do.call(rbind, parts)
   attr(out, "outside_breaks") <- outside
+  # The output row each input row is counted in (NA for none), for realigning
+  # per-row interactivity per bin (`.stat_elements()`): each group's rows are
+  # one block of bins, padded by an empty bin at each end with `pad`.
+  per_group <- nb + if (isTRUE(sp$pad)) 2L else 0L
+  el <- rep(NA_integer_, length(x0))
+  el[ok] <- (gi - 1L) * per_group + idx + if (isTRUE(sp$pad)) 1L else 0L
+  attr(out, "elements") <- el
   out
 }
 

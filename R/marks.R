@@ -981,9 +981,17 @@ after_stat <- function(x) x
 #' of them without `data_id` gives the element a default key, so it is still
 #' addressable. A default key names the panel, the layer and the row
 #' (`"p1-1:l2:7"`: row 7 of layer 2 in the first panel), so it never matches
-#' another layer's keys; give two layers the same `data_id` to link them. They currently apply to `stat = "identity"` marks (points, bars,
-#' tiles, segments, edges, hexbins, sf features, …); aggregating stats
-#' (histogram/count/density) drop them, since rows no longer map 1:1 to elements.
+#' another layer's keys; give two layers the same `data_id` to link them.
+#'
+#' On a mark whose stat summarises rows (a histogram's bins, a density curve,
+#' hexagons), an element stands for many rows. A value constant within each
+#' bar or bin of a counting mark (`data_id = cyl` on `mark_bar(x = factor(cyl))`),
+#' within each group (`tooltip = species` on a per-species density), or within
+#' the whole layer, is kept on those elements, and an [after_stat()] value is
+#' computed per element. A value that varies within the rows of one element
+#' has no single value for it and is dropped with a warning; a `data_id`
+#' dropped so leaves the elements a default key, so the values that are kept
+#' still reach them.
 #'
 #' How these flow into the vellum scene (the `scene_model()` element table, the
 #' SVG `data-key` / `data-vellum-*` attributes, and the reserved `meta` key

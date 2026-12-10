@@ -1510,6 +1510,7 @@ NULL
   # those drawn without a mark because their size is missing, which needs the
   # trained scales.
   .warn_missing_positions(spec, panels, shared)
+  .warn_lost_interactivity(spec, panels)
 
   list(
     fa = fa,
