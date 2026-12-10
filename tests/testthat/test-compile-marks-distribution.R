@@ -115,11 +115,13 @@ test_that("mark_ridgeline() records its mark and renders", {
     "ridgeline"
   )
   f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vplot(df) |> mark_ridgeline(x = v, y = g), f))
-  expect_no_error(render_plot(
+  expect_no_error(quiet_ridges(
+    render_plot(vplot(df) |> mark_ridgeline(x = v, y = g), f)
+  ))
+  expect_no_error(quiet_ridges(render_plot(
     vplot(df) |> mark_ridgeline(x = v, y = g, fill = g),
     f
-  ))
+  )))
 })
 
 # A per-category alpha must reach each shape, not collapse to
@@ -151,8 +153,8 @@ test_that("mark_ridgeline() honours a per-category alpha", {
   flat <- vplot(alpha_df) |>
     mark_ridgeline(x = v, y = g, fill = g, alpha = 0.15)
   expect_false(identical(
-    vellum::scene_raster(mapped),
-    vellum::scene_raster(flat)
+    quiet_ridges(vellum::scene_raster(mapped)),
+    quiet_ridges(vellum::scene_raster(flat))
   ))
 })
 
@@ -317,7 +319,7 @@ test_that("density shapes on log/sqrt axes draw only finite vertices", {
       scale_y_continuous(trans = "log10")
   )
   for (p in plots) {
-    polys <- expect_no_warning(drawn_polygons(p))
+    polys <- expect_no_warning(quiet_ridges(drawn_polygons(p)))
     expect_gt(length(polys), 0L)
     for (pg in polys) {
       expect_true(all(is.finite(pg$x)) && all(is.finite(pg$y)))

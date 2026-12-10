@@ -59,8 +59,8 @@ bandwidth, as in ggplot2: a positive number, or the name of a rule
 see \code{\link[=mark_density]{mark_density()}}). \code{mark_violin()} applies the rule to each violin's
 values. \code{mark_ridgeline()} gives all its ridges one bandwidth, as ggridges
 does: the mean of the rule's bandwidths of the ridges with at least two
-values, chosen per facet panel (in an animation, once over all its
-states), with a message saying which.}
+values, chosen per facet panel (in an animation, per panel once over all
+its states), with a message per panel saying which.}
 
 \item{adjust}{Kernel-density bandwidth multiplier (violin/ridgeline).}
 

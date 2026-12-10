@@ -486,6 +486,9 @@ NULL
       dgap <- dgap[keep]
     }
     L <- .resolve_layer(layer, d)
+    # an animation's ridgeline draws each panel with the bandwidth settled for
+    # it over every keyframe
+    L <- .ridge_panel_bw(L, panel)
     if (any(dgap)) {
       L <- .blank_positions(L, dgap)
     }

@@ -804,11 +804,14 @@ NULL
 }
 
 # `base` (an animation's spec, before it is split into states or frames) with
-# every ridgeline layer's bandwidth rule settled to one bandwidth over all the
-# `specs` its keyframes compile: the mean of the rule's bandwidths of every
-# ridge they draw (`.ridge_bw()`), in any panel. The keyframes then draw with
-# one bandwidth, so a ridge keeps its smoothness from state to state, and the
-# choice is announced once per animation, not once per keyframe.
+# every ridgeline layer's bandwidth rule settled, per facet panel, to one
+# bandwidth over all the `specs` its keyframes compile: the mean of the rule's
+# bandwidths of every ridge the panel draws in any of them (`.ridge_bw()`), as
+# a static plot chooses one per panel. They are kept by panel in the layer's
+# `panel_bw` (`.ridge_panel_key()`), which `.panel_inputs()` hands each
+# panel's layer as its `bw`. The keyframes then draw with one bandwidth per
+# panel, so a ridge keeps its smoothness from state to state, and each choice
+# is announced once per animation, not once per keyframe.
 .freeze_ridge <- function(base, specs) {
   todo <- which(vapply(
     base@layers,
@@ -824,18 +827,42 @@ NULL
   native <- .ridge_native(base)
   for (i in todo) {
     rule <- base@layers[[i]]@stat_params$bw %||% "nrd0"
-    bws <- unlist(lapply(specs, function(s) {
-      lapply(.facet_assign(s)$panels, function(p) {
+    pooled <- list()
+    for (s in specs) {
+      for (p in .facet_assign(s)$panels) {
         L <- .panel_inputs(s, p)[[i]]$L
-        .ridge_cell_bws(native(L$values$x), L$values$y, .group_key(L), rule)
-      })
-    }))
-    if (length(bws)) {
-      base@layers[[i]]@stat_params$bw <- mean(bws)
-      .inform_ridge_bw(mean(bws))
+        key <- .ridge_panel_key(p)
+        pooled[[key]] <- c(
+          pooled[[key]],
+          .ridge_cell_bws(native(L$values$x), L$values$y, .group_key(L), rule)
+        )
+      }
+    }
+    pooled <- Filter(length, pooled)
+    if (length(pooled)) {
+      panel_bw <- vapply(pooled, mean, numeric(1))
+      base@layers[[i]]@stat_params$panel_bw <- panel_bw
+      for (bw in panel_bw) {
+        .inform_ridge_bw(bw)
+      }
     }
   }
   base
+}
+
+# The key of a facet panel `panel` (`.facet_assign()`) under which
+# `.freeze_ridge()` keeps its bandwidth: its grid cell, which an animation
+# keeps for every keyframe, as each lays its panels out from the whole data.
+.ridge_panel_key <- function(panel) paste(panel$r, panel$c)
+
+# The resolved ridgeline layer `L` of facet panel `panel` with the bandwidth
+# `.freeze_ridge()` settled for that panel as its `bw`, if any.
+.ridge_panel_bw <- function(L, panel) {
+  bw <- L$stat_params$panel_bw[.ridge_panel_key(panel)]
+  if (identical(L$mark, "ridgeline") && length(bw) && !is.na(bw)) {
+    L$stat_params$bw <- unname(bw)
+  }
+  L
 }
 
 # A function taking a ridgeline's `x` values to the native units its density

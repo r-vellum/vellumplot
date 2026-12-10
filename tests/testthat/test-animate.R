@@ -1047,10 +1047,12 @@ test_that("density shapes are one mark per group, so no row-order hint", {
     v = rnorm(150)
   )
   expect_no_message(
-    vplot(d) |>
-      mark_ridgeline(x = v, y = g) |>
-      transition_states(s) |>
-      animate(nframes = 4),
+    quiet_ridges(
+      vplot(d) |>
+        mark_ridgeline(x = v, y = g) |>
+        transition_states(s) |>
+        animate(nframes = 4)
+    ),
     class = "vellumplot_anim_row_order"
   )
   expect_no_message(
@@ -1232,18 +1234,12 @@ test_that("animate() settles an auto smooth once over every state", {
   set.seed(1)
   d <- data.frame(x = runif(1250), s = rep(c("A", "B"), c(1200, 50)))
   d$y <- sin(6 * d$x) + rnorm(1250, sd = 0.2)
-  msgs <- character()
-  withCallingHandlers(
+  msgs <- collect_messages(
     animate(
       vplot(d) |> mark_smooth(x = x, y = y) |> transition_states(s),
       nframes = 4
     ),
-    message = function(m) {
-      if (inherits(m, "vellumplot_smooth_method")) {
-        msgs <<- c(msgs, conditionMessage(m))
-        invokeRestart("muffleMessage")
-      }
-    }
+    "vellumplot_smooth_method"
   )
   # the largest group, over the states, has 1200 rows: gam for both states,
   # said once
@@ -1277,6 +1273,44 @@ test_that("animate() draws a ridgeline with one joint bandwidth over every state
   # both states' ridges, with the mean bandwidth of all four, said once
   expect_equal(unique(bws), bw)
   expect_identical(msgs, paste0("Picking joint bandwidth of ", signif(bw, 3)))
+})
+
+test_that("animate() picks one ridgeline bandwidth per facet panel over every state", {
+  d <- iris
+  d$s <- rep(1:2, 75)
+  # per panel, the mean bandwidth of its ridges in both states
+  per_panel <- vapply(
+    split(d, d$Species),
+    function(x) mean(tapply(x$Sepal.Length, x$s, stats::bw.nrd0)),
+    numeric(1)
+  )
+  want <- paste0("Picking joint bandwidth of ", signif(per_panel, 3))
+  p <- vplot(d) |>
+    mark_ridgeline(x = Sepal.Length, y = Species) |>
+    facet_wrap(~Species)
+  bws <- numeric()
+  local_mocked_bindings(
+    .density_of = function(v, adjust, trim = FALSE, bw = "nrd0", ...) {
+      bws <<- c(bws, bw)
+      stats::density(v, bw = bw)
+    }
+  )
+  msgs <- collect_messages(
+    animate(p |> transition_states(s), nframes = 2),
+    "vellumplot_ridge_bandwidth"
+  )
+  expect_identical(msgs, unname(want))
+  expect_setequal(unique(bws), unname(per_panel))
+  # a reveal settles them over the whole data, as the static plot picks them
+  msgs <- collect_messages(
+    animate(p |> transition_reveal(s), nframes = 2),
+    "vellumplot_ridge_bandwidth"
+  )
+  static <- tapply(d$Sepal.Length, d$Species, stats::bw.nrd0)
+  expect_identical(
+    msgs,
+    unname(paste0("Picking joint bandwidth of ", signif(static, 3)))
+  )
 })
 
 test_that("animate() gives the missing-rows warning once per layer", {

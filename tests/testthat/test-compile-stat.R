@@ -205,22 +205,11 @@ test_that("auto smoothing chooses one method over all facet panels", {
 })
 
 test_that("smoothing says once which method and formula it chose", {
-  messages_of <- function(p) {
-    msgs <- character()
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      message = function(m) {
-        msgs <<- c(msgs, conditionMessage(m))
-        invokeRestart("muffleMessage")
-      }
-    )
-    msgs
-  }
-  msgs <- messages_of(
+  msgs <- collect_messages(vellum::as_vellum_scene(
     vplot(iris) |>
       mark_smooth(x = Sepal.Length, y = Sepal.Width, color = Species) |>
       facet_wrap(~Species)
-  )
+  ))
   expect_identical(
     msgs,
     "`mark_smooth()` using method = 'loess' and formula = 'y ~ x'"
@@ -235,11 +224,11 @@ test_that("smoothing says once which method and formula it chose", {
   # a method given without a formula names the default formula, as ggplot2
   # does, once over the panels
   expect_identical(
-    messages_of(
+    collect_messages(vellum::as_vellum_scene(
       vplot(mtcars) |>
         mark_smooth(x = wt, y = mpg, method = "lm") |>
         facet_wrap(~am)
-    ),
+    )),
     "`mark_smooth()` using formula = 'y ~ x'"
   )
   # with both given there is nothing to say
@@ -272,17 +261,6 @@ test_that("gam smoothing falls back to lm with a message when mgcv is missing", 
     },
     .package = "rlang"
   )
-  messages_of <- function(p) {
-    msgs <- character()
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      message = function(m) {
-        msgs <<- c(msgs, conditionMessage(m))
-        invokeRestart("muffleMessage")
-      }
-    )
-    msgs
-  }
   fallback <- paste0(
     "The `method` was set to \"gam\", but mgcv is not installed.\n",
     "! Falling back to `method = \"lm\"`.\n",
@@ -295,7 +273,7 @@ test_that("gam smoothing falls back to lm with a message when mgcv is missing", 
   )
   # asked for, once over the facet panels
   p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "gam")
-  msgs <- messages_of(p |> facet_wrap(~am))
+  msgs <- collect_messages(vellum::as_vellum_scene(p |> facet_wrap(~am)))
   expect_identical(
     plain(msgs),
     c(fallback, "`mark_smooth()` using formula = 'y ~ x'")
@@ -306,7 +284,9 @@ test_that("gam smoothing falls back to lm with a message when mgcv is missing", 
   set.seed(1)
   d <- data.frame(x = runif(1000))
   d$y <- d$x + rnorm(1000, sd = 0.1)
-  msgs <- messages_of(vplot(d) |> mark_smooth(x = x, y = y))
+  msgs <- collect_messages(vellum::as_vellum_scene(
+    vplot(d) |> mark_smooth(x = x, y = y)
+  ))
   expect_identical(
     plain(msgs),
     c(fallback, "`mark_smooth()` using method = 'gam' and formula = 'y ~ x'")

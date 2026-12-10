@@ -154,6 +154,12 @@ collect_messages <- function(expr, class = "message") {
   m
 }
 
+# Evaluate `expr` without the message a ridgeline gives when it picks its
+# joint bandwidth.
+quiet_ridges <- function(expr) {
+  suppressMessages(expr, classes = "vellumplot_ridge_bandwidth")
+}
+
 # Render a plot to a PNG and expect a non-empty file.
 expect_renders <- function(p) {
   f <- local_tempfile(fileext = ".png")
