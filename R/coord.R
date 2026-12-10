@@ -170,7 +170,8 @@ CoordSpec <- S7::new_class(
 # `unpadded` domain; a scale with its own `expand` keeps it). A discrete
 # radius spans its levels and the bars along it (each centre +/- half its
 # width, `.polar_bar_width()`), so a pie's or bullseye's rings run from the
-# centre to the rim whatever their width. A discrete angle keeps its
+# centre to the rim whatever their width; bars measured in its levels reach
+# down to position 0, as ggplot2's radius does. A discrete angle keeps its
 # half-band padding, as ggplot2's does. coord_radial() keeps the usual
 # padding on both, as ggplot2's `coord_radial(expand = TRUE)` does, and
 # explicit limits (`lim`) always win.
@@ -198,7 +199,14 @@ CoordSpec <- S7::new_class(
       next
     }
     ca <- if (.bar_horizontal(L)) "y" else "x"
-    if (!identical(ca, aes) || is.null(L$values[[ca]])) {
+    # bars measured in levels along this radius run from position 0
+    if (!identical(ca, aes) && is.null(L$values[[paste0(aes, "min")]])) {
+      if (!is.null(L$values[[aes]])) {
+        ext <- c(0, ext)
+      }
+      next
+    }
+    if (is.null(L$values[[ca]])) {
       next
     }
     xp <- rep_len(sc$map(L$values[[ca]]), L$n)

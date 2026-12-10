@@ -81,3 +81,24 @@ test_that("dodged polar bars split their ring when the length runs round", {
   sweep <- w$theta1 - w$theta0
   expect_equal(sweep / sweep[1], c(1, 3, 5, 2, 4, 6))
 })
+
+test_that("polar bars measured in levels run from 0 to their level", {
+  d <- data.frame(g = c("p", "q", "r"), lv = c("lo", "mid", "hi"))
+  # the length on the radius: rings from the centre, as ggplot2's r range
+  # runs from 0 to the last level
+  p <- vplot(d) |> mark_bar(x = g, y = lv) |> coord_polar()
+  expect_no_warning(rose <- polar_sectors(p))
+  rim <- max(rose$r1)
+  expect_equal(rose$r0, rep(0, 3))
+  expect_equal(rose$r1 / rim, c(2, 3, 1) / 3)
+  # the length on the angle: each bar sweeps from the start to its level
+  w <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = lv) |> coord_polar(theta = "y")
+  )
+  expect_equal(w$theta1 - w$theta0, 2 * pi * c(2, 3, 1) / 3.5)
+  # points on a discrete radius sit on rings, the first level at the centre
+  pts <- vplot(d) |> mark_point(x = g, y = lv) |> coord_polar()
+  expect_no_warning(vellum::as_vellum_scene(pts))
+  b <- vellumplot:::.build_panels(pts)
+  expect_equal(b$panels[[1]]$y_sc$domain, c(1, 3))
+})
