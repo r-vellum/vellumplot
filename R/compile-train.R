@@ -2682,7 +2682,14 @@ NULL
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a
   # cell past their centres: train on those edges too, as ggplot2 does, so the
   # end bars and tiles are not clipped.
-  ext <- .mark_extent_data(sc, resolved, aes, scalespec, lim)
+  ext <- .mark_extent_data(
+    sc,
+    resolved,
+    aes,
+    scalespec,
+    lim,
+    polar = identical(.coord_of(spec)@kind, "polar")
+  )
   if (!is.null(ext)) {
     values <- c(values, list(ext))
     sc <- .train_position(aes, values, scalespec, title, include_zero, lim, fit)
@@ -2740,8 +2747,17 @@ NULL
 # ggplot2 trains on these xmin/xmax/ymin/ymax edges too. The native extent is
 # taken back through the transform's inverse (a date axis keeps its class).
 # NULL when there are no such marks, the axis is discrete or binned (cells fill
-# their bands), or the user pinned the limits, which must win.
-.mark_extent_data <- function(sc, resolved, aes, scalespec, lim) {
+# their bands), or the user pinned the limits, which must win. Under a
+# `polar` coord bars fill their whole band (`.emit_bar_polar()`), so they
+# train on that width: a pie's or rose's outer wedges then end on the axis.
+.mark_extent_data <- function(
+  sc,
+  resolved,
+  aes,
+  scalespec,
+  lim,
+  polar = FALSE
+) {
   if (
     !aes %in% c("x", "y") ||
       isTRUE(sc$discrete) ||
@@ -2774,7 +2790,11 @@ NULL
     edges <- switch(
       L$mark,
       bar = {
-        g <- .bar_geometry(L, vp, .resolution(vp), length(vp), map = sc$map)
+        band <- .resolution(vp)
+        if (polar) {
+          L$params$width <- L$params$width %||% band
+        }
+        g <- .bar_geometry(L, vp, band, length(vp), map = sc$map)
         c(g$x[ok] - g$width[ok] / 2, g$x[ok] + g$width[ok] / 2)
       },
       errorbar = ,
