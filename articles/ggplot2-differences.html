@@ -234,7 +234,7 @@
 </h3>
 <p>Under <code><a href="../reference/coord_polar.html">coord_polar()</a></code> and <code><a href="../reference/coord_polar.html">coord_radial()</a></code>, bars on the angle axis fill their whole band, so the wedges of a rose or coxcomb chart meet without gaps. ggplot2 draws them at 90% of the band, with gaps between wedges.</p>
 <p>Why: wedges that tile the circle are the usual look for these charts.</p>
-<p>A constant <code>mark_bar(width =)</code>, which would add the gaps, is currently ignored under <code><a href="../reference/coord_polar.html">coord_polar()</a></code> and <code><a href="../reference/coord_polar.html">coord_radial()</a></code>, so there is no way to get the ggplot2 result yet.</p>
+<p>For the ggplot2 result on a rose or coxcomb chart, set <code>mark_bar(width = 0.9)</code>: a constant width narrows polar bars as it does Cartesian ones. A pie needs nothing: its radius spans the bars, so it fills the disc at any width, as in ggplot2. The rings of a bullseye (<code>coord_polar(theta = "y")</code> with several categories) take the same width as in ggplot2, with the gaps between them.</p>
 </section></section><section class="level2"><h2 id="marks">Marks<a class="anchor" aria-label="anchor" href="#marks"></a>
 </h2>
 <section class="level3"><h3 id="violins-are-80-of-the-band-wide">Violins are 80% of the band wide<a class="anchor" aria-label="anchor" href="#violins-are-80-of-the-band-wide"></a>

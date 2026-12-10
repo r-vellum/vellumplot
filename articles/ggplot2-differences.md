@@ -260,12 +260,12 @@ with gaps between wedges.
 
 Why: wedges that tile the circle are the usual look for these charts.
 
-A constant `mark_bar(width =)`, which would add the gaps, is currently
-ignored under
-[`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
-and
-[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
-so there is no way to get the ggplot2 result yet.
+For the ggplot2 result on a rose or coxcomb chart, set
+`mark_bar(width = 0.9)`: a constant width narrows polar bars as it does
+Cartesian ones. A pie needs nothing: its radius spans the bars, so it
+fills the disc at any width, as in ggplot2. The rings of a bullseye
+(`coord_polar(theta = "y")` with several categories) take the same width
+as in ggplot2, with the gaps between them.
 
 ## Marks
 
