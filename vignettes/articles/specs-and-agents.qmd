@@ -114,7 +114,7 @@ warning), never silently diverged.
 | encodings `x/y/color/fill/size/shape/alpha/label`, `xmin/xmax/ymin/ymax` | `x/y/color/size/shape/opacity/text`, `x2/y2` | ✅ |
 | `scale_*` domain, `trans` (log/sqrt), categorical range, `name` | `encoding.scale.{domain,type,range}`, `.title` | ✅ |
 | `mark_histogram` (`stat="bin"`) | `bin` + `aggregate:"count"` | ✅ both ways |
-| counted `mark_bar(x =)` / `mark_bar(y =)`, horizontal bars | `aggregate:"count"` without `bin`, `mark.orient:"horizontal"` | ✅ both ways (`orient`: export) |
+| counted `mark_bar(x =)` / `mark_bar(y =)` (`weight =`), horizontal bars | `aggregate:"count"` (`"sum"`) without `bin`, `mark.orient:"horizontal"` | ✅ both ways (`orient`: export) |
 | `facet_wrap` / `facet_grid` | `facet` / `row` + `column` | ✅ |
 | free facet scales, `resolve_scale(... = "independent")` | `resolve.scale` + `resolve.axis` (x/y) / `resolve.legend` | ✅ both ways (facets only) |
 | inline data, plot title | `data.values`, `title` | ✅ |
