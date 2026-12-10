@@ -1292,6 +1292,37 @@ test_that("a log-scaled bar drops the 0 baseline instead of erroring", {
   expect_true(all(is.finite(ysc$domain)))
 })
 
+test_that("a break at either end of the data range is kept on log2, log10 and sqrt axes", {
+  # The break generators build values by arithmetic, so a break meant to equal
+  # a data end can miss it by a rounding error: 0.3 as data is
+  # 0.29999999999999999, the log10 and sqrt breaks give 0.30000000000000004.
+  # log2 breaks are powers of two, exact either way.
+  ends <- list(
+    log10 = list(min = c(5e-6, 5e-5), max = c(0.03, 0.3)),
+    log2 = list(min = c(1, 64), max = c(1, 64)),
+    sqrt = list(min = c(1e-5, 3e-5), max = c(0.03, 0.3))
+  )
+  for (tn in names(ends)) {
+    tr <- scales::as.transform(tn)
+    for (side in c("min", "max")) {
+      x <- ends[[tn]][[side]]
+      end <- if (side == "min") min(x) else max(x)
+      what <- paste(tn, side, end)
+      # the break generator offers the end point ...
+      expect_true(any(abs(tr$breaks(x) / end - 1) < 1e-12), label = what)
+      # ... and the axis keeps it
+      p <- vplot(data.frame(x = x, y = 1:2)) |>
+        mark_point(x = x, y = y) |>
+        scale_x_continuous(trans = tn)
+      xsc <- build_panels(p)$scales$x
+      expect_true(
+        any(abs(xsc$breaks - tr$transform(end)) < 1e-9),
+        label = paste(what, "kept")
+      )
+    }
+  }
+})
+
 test_that("labels without matching breaks error rather than recycle", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   expect_error(
