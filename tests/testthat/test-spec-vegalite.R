@@ -376,23 +376,33 @@ test_that("the tooltip channel imports and exports", {
   p4 <- spec_from_vegalite(with_tt('"tooltip": {"value": "hi"}'))
   expect_identical(tip(p4), "hi")
 
-  # the imported plot renders, and its tooltip goes back out unchanged
+  # the imported plot renders, and its tooltip goes back out as it came in,
+  # each field typed
   expect_no_error(vellum::as_vellum_scene(p2))
   expect_identical(
     spec_to_vegalite(p2)$encoding$tooltip,
-    list(list(field = "n", title = "Name"), list(field = "b"))
+    list(
+      list(field = "n", title = "Name", type = "nominal"),
+      list(field = "b", type = "quantitative")
+    )
   )
   expect_true(spec_to_vegalite(p3)$encoding$tooltip)
 
   # a vellumplot tooltip exports: a column as is, an expression as its fields
   pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = mpg)
-  expect_identical(spec_to_vegalite(pt)$encoding$tooltip, list(field = "mpg"))
+  expect_identical(
+    spec_to_vegalite(pt)$encoding$tooltip,
+    list(field = "mpg", type = "quantitative")
+  )
   pe <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, tooltip = paste(cyl, gear))
   expect_warning(vl <- spec_to_vegalite(pe), "tooltip expression")
   expect_identical(
     vl$encoding$tooltip,
-    list(list(field = "cyl"), list(field = "gear"))
+    list(
+      list(field = "cyl", type = "quantitative"),
+      list(field = "gear", type = "quantitative")
+    )
   )
 })
 
@@ -500,6 +510,78 @@ test_that("spec_from_vegalite() reads a temporal field back as dates", {
     hand@data$t,
     as.POSIXct(c("1970-01-01", "1970-01-02"), tz = "UTC")
   )
+})
+
+test_that("a temporal field's UTC offset is applied on import", {
+  read <- function(t) {
+    spec_from_vegalite(list(
+      data = list(
+        values = lapply(seq_along(t), function(i) {
+          list(t = t[[i]], v = i)
+        })
+      ),
+      mark = "point",
+      encoding = list(
+        x = list(field = "t", type = "temporal"),
+        y = list(field = "v", type = "quantitative")
+      )
+    ))@data$t
+  }
+  utc <- function(x) as.POSIXct(x, tz = "UTC")
+  expect_equal(
+    read(c(
+      "2020-01-01T10:00:00+01:00",
+      "2020-01-01T10:00:00-05:00",
+      "2020-01-01T10:00:00Z",
+      "2020-01-01T10:00:00"
+    )),
+    utc(c(
+      "2020-01-01 09:00:00",
+      "2020-01-01 15:00:00",
+      "2020-01-01 10:00:00",
+      "2020-01-01 10:00:00"
+    ))
+  )
+  expect_equal(read("2020-01-01T10:00+0530"), utc("2020-01-01 04:30:00"))
+  # a partial date, or a date among date-times, stays text rather than
+  # being read wrongly
+  expect_identical(read(c("2020-01", "2020-02")), c("2020-01", "2020-02"))
+  expect_identical(
+    read(c("2020-01-01", "2020-01-01T10:00:00Z")),
+    c("2020-01-01", "2020-01-01T10:00:00Z")
+  )
+})
+
+test_that("an exported tooltip types its fields", {
+  d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))
+  expect_identical(vl$encoding$tooltip, list(field = "g", type = "nominal"))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, tooltip = paste(g, a))
+  ))
+  expect_identical(
+    vl$encoding$tooltip,
+    list(
+      list(field = "g", type = "nominal"),
+      list(field = "a", type = "quantitative")
+    )
+  )
+})
+
+test_that("a nominal or ordinal field over numbers imports as discrete", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 3, b = 5))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "ordinal"),
+      y = list(field = "b", type = "quantitative"),
+      color = list(field = "a", type = "nominal")
+    )
+  )
+  sc <- .build_panels(spec_from_vegalite(vl))$scales
+  expect_true(sc$x$discrete)
+  expect_false(sc$y$discrete)
+  expect_identical(sc$color$type, "discrete")
 })
 
 test_that("an exported spec validates against the Vega-Lite schema", {

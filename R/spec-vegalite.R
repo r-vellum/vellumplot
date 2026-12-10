@@ -359,6 +359,20 @@ NULL
   lapply(vars, function(v) list(field = v))
 }
 
+# Type the field entries of an exported tooltip (one definition or a list
+# of them) from their data columns, as the other channels are typed; an entry
+# that already has a type keeps it.
+.vl_type_tooltip <- function(tt, data) {
+  type1 <- function(d) {
+    if (is.list(d) && is.character(d$field) && is.null(d$type)) {
+      col <- if (is.data.frame(data)) data[[d$field]]
+      d$type <- .vl_field_type(NULL, col)
+    }
+    d
+  }
+  if (is.list(tt) && is.null(names(tt))) lapply(tt, type1) else type1(tt)
+}
+
 # The axis a serialised bin layer bins along: y for a horizontal histogram or
 # frequency polygon (an explicit `orientation = "y"`, or a `y` with no data
 # `x`, as `.bar_orient()` infers it), else x.
@@ -553,7 +567,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     tip <- if (i <= length(tips)) tips[[i]]
     if (!is.null(tip)) {
-      enc$tooltip <- .tooltip_to_vl(tip, notes)
+      lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
+        plot@layers[[i]]@data %||% plot@data
+      }
+      enc$tooltip <- .vl_type_tooltip(.tooltip_to_vl(tip, notes), lyr_data)
     }
     if (counts && is.null(enc[[ca]])) {
       enc[[ca]] <- if (is.null(wfield)) {
@@ -655,8 +672,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 }
 
 # Inline values of a temporal Vega-Lite field -> a Date (every value a bare
-# `YYYY-MM-DD`), a UTC POSIXct (ISO 8601 date-times, or numbers as Vega-Lite's
-# epoch milliseconds), or the values unchanged when any of them do not parse.
+# `YYYY-MM-DD`), a UTC POSIXct (every value an ISO 8601 date-time, or numbers
+# as Vega-Lite's epoch milliseconds), or the values unchanged. A `Z` or
+# `+HH:MM` / `-HH:MM` suffix is applied to reach the instant; a date-time with
+# no suffix is read as UTC, the zone `spec_to_vegalite()` writes. Any value of
+# another shape (a partial date, a date among date-times) leaves the column
+# as text rather than risk reading it wrongly.
 .vl_parse_temporal <- function(x) {
   if (is.numeric(x)) {
     return(as.POSIXct(x / 1000, origin = "1970-01-01", tz = "UTC"))
@@ -666,13 +687,41 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
   ok <- !is.na(x)
   if (all(grepl("^\\d{4}-\\d{2}-\\d{2}$", x[ok]))) {
-    return(as.Date(x))
+    out <- as.Date(x, format = "%Y-%m-%d")
+    return(if (any(ok & is.na(out))) x else out)
   }
-  txt <- sub("Z$", "", sub("T", " ", x))
-  out <- as.POSIXct(txt, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
-  short <- ok & is.na(out)
-  out[short] <- as.POSIXct(txt[short], tz = "UTC", format = "%Y-%m-%d %H:%M")
-  if (any(ok & is.na(out))) x else out
+  re <- paste0(
+    "^(\\d{4}-\\d{2}-\\d{2})[T ]",
+    "(\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)",
+    "(Z|[+-]\\d{2}:?\\d{2})?$"
+  )
+  if (!all(grepl(re, x[ok]))) {
+    return(x)
+  }
+  day <- sub(re, "\\1", x[ok])
+  clock <- sub(re, "\\2", x[ok])
+  clock <- ifelse(nchar(clock) == 5L, paste0(clock, ":00"), clock)
+  zone <- sub(re, "\\5", x[ok])
+  wall <- as.POSIXct(
+    paste(day, clock),
+    tz = "UTC",
+    format = "%Y-%m-%d %H:%M:%OS"
+  )
+  # the offset is local time minus UTC, so subtract it to reach UTC
+  off <- rep(0, length(zone))
+  signed <- grepl("^[+-]", zone)
+  digits <- gsub(":", "", zone[signed])
+  off[signed] <- ifelse(startsWith(zone[signed], "-"), -1, 1) *
+    (as.numeric(substr(digits, 2, 3)) *
+      3600 +
+      as.numeric(substr(digits, 4, 5)) * 60)
+  utc <- wall - off
+  if (anyNA(utc)) {
+    return(x)
+  }
+  out <- as.POSIXct(rep(NA_real_, length(x)), tz = "UTC")
+  out[ok] <- utc
+  out
 }
 
 # One Vega-Lite encoding def -> an IR channel + (optionally) a scale record.
@@ -808,7 +857,11 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       if (identical(def$type, "temporal") && is.character(def$field)) {
         temporal <<- union(temporal, def$field)
       }
-      if (!is.null(def$scale) || !is.null(def$title)) {
+      # a nominal or ordinal field is discrete whatever its values: numbers
+      # would otherwise train a continuous scale
+      categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
+        aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
+      if (!is.null(def$scale) || !is.null(def$title) || categorical) {
         aesthetic <- if (aes %in% c("color", "fill")) "color" else aes
         srec <- list(
           aesthetic = aesthetic,
