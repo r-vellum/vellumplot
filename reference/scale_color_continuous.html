@@ -345,10 +345,11 @@ ggplot2.</p></dd>
 <dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
 <dd><p>For the continuous and gradient scales, the colour of
 missing (and censored) values; for <code>scale_*_manual()</code>, also of levels
-outside <code>limits</code>. <code>NULL</code> keeps the default grey. <code>NA</code> draws nothing for
-those rows: a point, or a row at either end of a line or step, is then
-removed with a "Removed n rows" warning, as in ggplot2; a filled mark or a
-segment simply draws nothing there.</p></dd>
+outside <code>limits</code> and of levels a named <code>values</code> gives no colour.
+<code>NULL</code> keeps the default grey. <code>NA</code> draws nothing for those rows: a
+point, or a row at either end of a line or step, is then removed with a
+"Removed n rows" warning, as in ggplot2; a filled mark or a segment
+simply draws nothing there.</p></dd>
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>
@@ -360,7 +361,7 @@ level. <code>limits</code> overrides it.</p></dd>
 
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
 <dd><p>For <code>scale_*_manual()</code>, a vector of colours; if named, matched to
-data levels by name (unmatched levels draw grey).</p></dd>
+data levels by name (a level with no colour draws in <code>na.value</code>).</p></dd>
 
 
 <dt id="arg-low-high">low, high<a class="anchor" aria-label="anchor" href="#arg-low-high"></a></dt>

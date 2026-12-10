@@ -194,9 +194,9 @@
 <span><span class="co">#&gt;  $ mark    :List of 1</span></span>
 <span><span class="co">#&gt;   ..$ type: chr "point"</span></span>
 <span><span class="co">#&gt;  $ encoding:List of 3</span></span>
-<span><span class="co">#&gt;   ..$ x    :List of 2</span></span>
-<span><span class="co">#&gt;   ..$ y    :List of 2</span></span>
-<span><span class="co">#&gt;   ..$ color:List of 1</span></span></code></pre></div>
+<span><span class="co">#&gt;   ..$ x    :List of 3</span></span>
+<span><span class="co">#&gt;   ..$ y    :List of 3</span></span>
+<span><span class="co">#&gt;   ..$ color:List of 2</span></span></code></pre></div>
 </div>
 <section class="level3"><h3 id="coverage">Coverage<a class="anchor" aria-label="anchor" href="#coverage"></a>
 </h3>
@@ -235,6 +235,12 @@
 <td>✅</td>
 </tr>
 <tr class="even">
+<td>field type from the trained scale: continuous, date / date-time, discrete, ordered factor</td>
+<td>
+<code>type</code>: <code>quantitative</code>, <code>temporal</code>, <code>nominal</code>, <code>ordinal</code> (temporal fields import as dates)</td>
+<td>✅ both ways</td>
+</tr>
+<tr class="odd">
 <td>
 <code>scale_*</code> domain, <code>trans</code> (log/sqrt), categorical range, <code>name</code>
 </td>
@@ -243,7 +249,7 @@
 </td>
 <td>✅</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>mark_histogram</code> (<code>stat="bin"</code>)</td>
 <td>
@@ -251,14 +257,14 @@
 </td>
 <td>✅ both ways</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>counted <code>mark_bar(x =)</code> / <code>mark_bar(y =)</code> (<code>weight =</code>), horizontal bars</td>
 <td>
 <code>aggregate:"count"</code> (<code>"sum"</code>) without <code>bin</code>, <code>mark.orient:"horizontal"</code>
 </td>
 <td>✅ both ways (<code>orient</code> imports as <code>orientation =</code>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>facet_wrap</code> / <code>facet_grid</code>
 </td>
@@ -267,7 +273,7 @@
 </td>
 <td>✅</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>free facet scales, <code>resolve_scale(... = "independent")</code>
 </td>
 <td>
@@ -275,24 +281,24 @@
 </td>
 <td>✅ both ways (facets only)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>inline data, plot title</td>
 <td>
 <code>data.values</code>, <code>title</code>
 </td>
 <td>✅</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>layer effects, patterns, sketch</td>
 <td>—</td>
 <td>⚠ dropped (reported)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>polar / flipped coordinates</td>
 <td>—</td>
 <td>⚠ dropped (reported)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>statistical stats (<code>smooth</code>, <code>density</code>, …)</td>
 <td>—</td>
 <td>⚠ dropped (reported)</td>

@@ -35,7 +35,9 @@ pattern_hatch(
 
 - angle:
 
-  Line orientation in degrees. Any angle is allowed (unlike the tile
+  Line orientation in degrees counter-clockwise from horizontal, as in
+  [`pattern_stripe()`](https://r-vellum.github.io/vellumplot/reference/patterns.md):
+  `45` rises from left to right. Any angle is allowed (unlike the tile
   patterns, vector hatch has no seamless-tiling restriction). Default
   `45`.
 

@@ -56,7 +56,8 @@ pattern_checker(color = "grey20", bg = NA, size = 4, units = "mm")
 
 - angle:
 
-  Stripe orientation in degrees, restricted to `0`, `45`, `90`, or `135`
+  Stripe orientation in degrees counter-clockwise from horizontal (`45`
+  rises from left to right), restricted to `0`, `45`, `90`, or `135`
   (the orientations that tile seamlessly). Other values error.
 
 - spacing:

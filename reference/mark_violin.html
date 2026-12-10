@@ -150,9 +150,12 @@ on a position it does not support, naming the ones it does.
 
 <dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>
 <dd><p>For <code>mark_violin()</code> and <code>mark_ridgeline()</code>, the smoothing
-bandwidth, as in ggplot2: a positive number, or the name of a rule that
-picks it from each violin's or ridge's values (<code>"nrd0"</code>, the default,
-<code>"nrd"</code>, <code>"ucv"</code>, <code>"bcv"</code>, <code>"sj"</code> and <code>"sj-dpi"</code>; see <code><a href="mark_tile.html">mark_density()</a></code>).</p></dd>
+bandwidth, as in ggplot2: a positive number, or the name of a rule
+(<code>"nrd0"</code>, the default, <code>"nrd"</code>, <code>"ucv"</code>, <code>"bcv"</code>, <code>"sj"</code> and <code>"sj-dpi"</code>;
+see <code><a href="mark_tile.html">mark_density()</a></code>). <code>mark_violin()</code> applies the rule to each violin's
+values. <code>mark_ridgeline()</code> gives all its ridges one bandwidth, as ggridges
+does: the mean of the rule's bandwidths of the ridges with at least two
+values, chosen per facet panel.</p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>

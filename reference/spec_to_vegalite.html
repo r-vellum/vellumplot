@@ -134,6 +134,12 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 (or squishes them, with <code>oob = "squish"</code>). Filter the data first for the
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.</p>
+<p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:
+<code>quantitative</code> for a continuous or binned scale, <code>temporal</code> for a date or
+date-time one, <code>ordinal</code> for a discrete scale over an ordered factor and
+<code>nominal</code> for any other discrete scale. Date-times export as ISO 8601 in
+UTC. On import, inline values of a <code>temporal</code> field become a <code>Date</code> (bare
+<code>YYYY-MM-DD</code> values) or a UTC <code>POSIXct</code>.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
 <code>scale: {zero: false}</code>, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's <code>tooltip =</code> is Vega-Lite's <code>tooltip</code>

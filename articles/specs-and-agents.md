@@ -141,9 +141,9 @@ str(vl, max.level = 2)
 #>  $ mark    :List of 1
 #>   ..$ type: chr "point"
 #>  $ encoding:List of 3
-#>   ..$ x    :List of 2
-#>   ..$ y    :List of 2
-#>   ..$ color:List of 1
+#>   ..$ x    :List of 3
+#>   ..$ y    :List of 3
+#>   ..$ color:List of 2
 ```
 
 ### Coverage
@@ -156,6 +156,7 @@ reported (a warning), never silently diverged.
 | `mark_point/line/area/bar/rule/text/boxplot/rug/errorbar` | `point/line/area/bar/rule/text/boxplot/tick/errorbar` | ✅ both ways |
 | `mark_tile`, `mark_pie`/`donut`, `mark_step` | `rect`, `arc`, `line` (`step-after`) | ✅ export |
 | encodings `x/y/color/fill/size/shape/alpha/label`, `xmin/xmax/ymin/ymax` | `x/y/color/size/shape/opacity/text`, `x2/y2` | ✅ |
+| field type from the trained scale: continuous, date / date-time, discrete, ordered factor | `type`: `quantitative`, `temporal`, `nominal`, `ordinal` (temporal fields import as dates) | ✅ both ways |
 | `scale_*` domain, `trans` (log/sqrt), categorical range, `name` | `encoding.scale.{domain,type,range}`, `.title` | ✅ |
 | `mark_histogram` (`stat="bin"`) | `bin` + `aggregate:"count"` | ✅ both ways |
 | counted `mark_bar(x =)` / `mark_bar(y =)` (`weight =`), horizontal bars | `aggregate:"count"` (`"sum"`) without `bin`, `mark.orient:"horizontal"` | ✅ both ways (`orient` imports as `orientation =`) |

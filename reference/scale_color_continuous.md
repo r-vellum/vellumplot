@@ -268,10 +268,11 @@ scale_colour_gradient2(
 
   For the continuous and gradient scales, the colour of missing (and
   censored) values; for `scale_*_manual()`, also of levels outside
-  `limits`. `NULL` keeps the default grey. `NA` draws nothing for those
-  rows: a point, or a row at either end of a line or step, is then
-  removed with a "Removed n rows" warning, as in ggplot2; a filled mark
-  or a segment simply draws nothing there.
+  `limits` and of levels a named `values` gives no colour. `NULL` keeps
+  the default grey. `NA` draws nothing for those rows: a point, or a row
+  at either end of a line or step, is then removed with a "Removed n
+  rows" warning, as in ggplot2; a filled mark or a segment simply draws
+  nothing there.
 
 - drop:
 
@@ -283,7 +284,7 @@ scale_colour_gradient2(
 - values:
 
   For `scale_*_manual()`, a vector of colours; if named, matched to data
-  levels by name (unmatched levels draw grey).
+  levels by name (a level with no colour draws in `na.value`).
 
 - low, high:
 
