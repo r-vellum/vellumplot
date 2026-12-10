@@ -647,6 +647,36 @@ test_that("a data_id that varies within an element is dropped with a warning, ke
   ))
 })
 
+test_that("a data_id constant within each bar or bin keys it, with no warning", {
+  mt <- mtcars
+  for (p in list(
+    vplot(mt) |> mark_bar(x = factor(cyl), data_id = factor(cyl)),
+    vplot(mt) |> mark_bar(y = factor(cyl), data_id = cyl),
+    vplot(mt) |> mark_histogram(x = cyl, data_id = cyl, bins = 3)
+  )) {
+    expect_no_warning(el <- keyed_elements(p))
+    expect_setequal(el$key, c("4", "6", "8"))
+  }
+  # within each bar of a fill group too
+  expect_no_warning(
+    el <- keyed_elements(
+      vplot(mt) |>
+        mark_bar(x = factor(cyl), fill = factor(am), data_id = paste(cyl, am))
+    )
+  )
+  expect_length(el$key, 6L)
+  # a per-row id spans a bin: dropped, and with nothing else declared, no
+  # default key is promised
+  w <- collect_warnings(
+    el <- keyed_elements(
+      vplot(mt) |> mark_histogram(x = mpg, data_id = rownames(mt), bins = 3)
+    )
+  )
+  expect_match(w, "drops `data_id`")
+  expect_no_match(w, "default key")
+  expect_equal(nrow(el), 0L)
+})
+
 # --- dot-plot and count provenance -----------------------------------------
 
 set.seed(32)

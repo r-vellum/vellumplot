@@ -1201,8 +1201,10 @@ NULL
 #               several input rows (`.stat_sum()`'s coincident points);
 #   `sgroup`, `out_group`, `in_group`, `glevs`  a grouped stat's output group
 #               and the layer's `.group_key()` levels it indexes;
+#   `elements`  for a counting stat, the output row each input row is counted
+#               in (`.stat_elements()`);
 #   `n_in`, `n_out`  input and output row counts.
-.stat_row_map <- function(L, g_in, sdf) {
+.stat_row_map <- function(L, g_in, sdf, stat = L$stat, x_in = L$values$x) {
   rows <- sdf$.rows
   sgroup <- sdf$group
   glevs <- if (!is.null(g_in)) .cat_levels(g_in)
@@ -1216,9 +1218,59 @@ NULL
     out_group = if (!is.null(sgroup) && !is.null(g_in)) {
       match(as.character(sgroup), glevs)
     },
+    elements = if (is.null(rows)) .stat_elements(x_in, L, g_in, sdf, stat),
     n_in = L$n,
     n_out = nrow(sdf)
   )
+}
+
+# For the counting stats, the output row (bar or bin) each input row (with
+# position `x`) is counted in, NA for a row counted in none; NULL for any other stat. A bar counts the
+# rows of its x category and group, a bin those whose x falls in it (closed as
+# the stat closes it). Interactivity is realigned per element with it, so a
+# `data_id = cyl` on `mark_bar(x = factor(cyl))` keys each bar by its category.
+.stat_elements <- function(x, L, g_in, sdf, stat) {
+  n <- L$n %||% length(x)
+  if (
+    !isTRUE(stat %in% c("count", "bin")) || is.null(x) || is.null(sdf$x) || !n
+  ) {
+    return(NULL)
+  }
+  x <- rep_len(x, n)
+  gin <- if (is.null(g_in)) rep("", n) else as.character(rep_len(g_in, n))
+  gout <- if (is.null(sdf$group)) {
+    rep("", nrow(sdf))
+  } else {
+    as.character(sdf$group)
+  }
+  if (identical(stat, "count")) {
+    key_in <- as.character(x)
+    key_out <- as.character(sdf$x)
+  } else {
+    if (is.null(sdf$xmin) || is.null(sdf$xmax)) {
+      return(NULL)
+    }
+    breaks <- sort(unique(c(sdf$xmin, sdf$xmax)))
+    closed <- L$stat_params$closed %||% "right"
+    key_in <- as.character(.bin_index(as.numeric(x), breaks, closed))
+    key_out <- as.character(match(sdf$xmin, breaks))
+  }
+  match(paste(key_in, gin, sep = "\r"), paste(key_out, gout, sep = "\r"))
+}
+
+# The value of a per-input-row vector `v` for each output row, when `v` is
+# constant within every element (`map$elements`); NULL when it varies within
+# one. An element no input row is counted in gets NA.
+.per_element_value <- function(v, map) {
+  el <- map$elements
+  ok <- !is.na(el)
+  pairs <- unique(data.frame(el = el[ok], v = v[ok]))
+  if (anyDuplicated(pairs$el)) {
+    return(NULL)
+  }
+  out <- v[NA_integer_][rep(1L, map$n_out)]
+  out[pairs$el] <- pairs$v
+  out
 }
 
 # The value of a per-input-row vector `v` for each output row of a grouped stat,
@@ -1238,6 +1290,8 @@ NULL
 # group, ...) to a stat's output rows. The rule, shared by every such value:
 #   * a row-preserving stat (`.rows`): each output row takes its own input row's
 #     value -- a dot's tooltip is its own observation's, whatever the stat's order;
+#   * a counting stat (`elements`): a value constant within each bar or bin is
+#     kept per bar or bin (`data_id = cyl` on bars of `cyl`);
 #   * a grouped summarising stat: a value constant within each `.group_key()`
 #     group is kept per group (a `tooltip = species` on a per-species density);
 #   * an ungrouped summarising stat: a value constant across the layer is kept;
@@ -1251,6 +1305,9 @@ NULL
   }
   if (!is.null(map$rows)) {
     return(v[map$rows])
+  }
+  if (!is.null(map$elements)) {
+    return(.per_element_value(v, map))
   }
   og <- map$out_group
   if (!is.null(og) && !anyNA(og)) {
@@ -1370,12 +1427,14 @@ NULL
       next
     }
     lost <- intersect(c("data_id", .INTERACT_ARGS), lost)
+    # with nothing else declared left, the elements get no key at all
+    kept <- setdiff(names(spec@layers[[i]]@interactivity), lost)
     fn <- paste0("mark_", .layer_fn_mark(spec@layers[[i]]))
     cli::cli_warn(
       c(
         "{.fn {fn}} drops {.arg {lost}} (layer {i}): {cli::qty(length(lost))}{?it varies/they vary} within the rows one element stands for.",
-        i = "A value constant within each group, or an {.fn after_stat} value, is kept.",
-        i = if ("data_id" %in% lost) {
+        i = "A value constant within each bar, bin or group, or an {.fn after_stat} value, is kept.",
+        i = if ("data_id" %in% lost && length(kept)) {
           "The elements get a default key instead."
         }
       ),
@@ -1413,6 +1472,9 @@ NULL
   # The pre-stat grouping, taken before any `after_stat()` channel replaces an
   # aesthetic with a stat-output-length vector.
   g_in <- .group_key(L)
+  # The pre-stat positions, which a counting stat's elements are found from
+  # (`.stat_elements()`) after the stat's `x` replaces them below.
+  x_in <- L$values$x
   # An empty stat output (an unpopulated facet cell short-circuits `.apply_stat`
   # with a column-less `data.frame()`) has none of the columns the `after_stat()`
   # channels reference, so evaluating them would abort with "object '<col>' not
@@ -1440,7 +1502,7 @@ NULL
   if (!("x" %in% after_names) && !is.null(sdf$x)) {
     L$values$x <- sdf$x
   }
-  map <- if (!empty) .stat_row_map(L, g_in, sdf)
+  map <- if (!empty) .stat_row_map(L, g_in, sdf, stat, x_in)
   # Input rows the stat left out; a stat that dropped the whole layer (an
   # empty result from non-empty input) left out every row.
   L$stat_dropped <- attr(sdf, "dropped") %||%

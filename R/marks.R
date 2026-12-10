@@ -820,8 +820,9 @@ after_stat <- function(x) x
 #'
 #' On a mark whose stat summarises rows (a histogram's bins, a density curve,
 #' hexagons), an element stands for many rows. A value constant within each
-#' group (`tooltip = species` on a per-species density), or within the whole
-#' layer, is kept on that group's elements, and an [after_stat()] value is
+#' bar or bin of a counting mark (`data_id = cyl` on `mark_bar(x = factor(cyl))`),
+#' within each group (`tooltip = species` on a per-species density), or within
+#' the whole layer, is kept on those elements, and an [after_stat()] value is
 #' computed per element. A value that varies within the rows of one element
 #' has no single value for it and is dropped with a warning; a `data_id`
 #' dropped so leaves the elements a default key, so the values that are kept

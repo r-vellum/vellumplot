@@ -252,8 +252,9 @@ another layer's keys; give two layers the same \code{data_id} to link them.
 
 On a mark whose stat summarises rows (a histogram's bins, a density curve,
 hexagons), an element stands for many rows. A value constant within each
-group (\code{tooltip = species} on a per-species density), or within the whole
-layer, is kept on that group's elements, and an \code{\link[=after_stat]{after_stat()}} value is
+bar or bin of a counting mark (\code{data_id = cyl} on \code{mark_bar(x = factor(cyl))}),
+within each group (\code{tooltip = species} on a per-species density), or within
+the whole layer, is kept on those elements, and an \code{\link[=after_stat]{after_stat()}} value is
 computed per element. A value that varies within the rows of one element
 has no single value for it and is dropped with a warning; a \code{data_id}
 dropped so leaves the elements a default key, so the values that are kept
