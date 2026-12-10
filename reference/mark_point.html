@@ -343,9 +343,16 @@ with none of them compiles and renders as if they were absent. Declaring any
 of them without <code>data_id</code> gives the element a default key, so it is still
 addressable. A default key names the panel, the layer and the row
 (<code>"p1-1:l2:7"</code>: row 7 of layer 2 in the first panel), so it never matches
-another layer's keys; give two layers the same <code>data_id</code> to link them. They currently apply to <code>stat = "identity"</code> marks (points, bars,
-tiles, segments, edges, hexbins, sf features, …); aggregating stats
-(histogram/count/density) drop them, since rows no longer map 1:1 to elements.</p>
+another layer's keys; give two layers the same <code>data_id</code> to link them.</p>
+<p>On a mark whose stat summarises rows (a histogram's bins, a density curve,
+hexagons), an element stands for many rows. A value constant within each
+bar or bin of a counting mark (<code>data_id = cyl</code> on <code>mark_bar(x = factor(cyl))</code>),
+within each group (<code>tooltip = species</code> on a per-species density), or within
+the whole layer, is kept on those elements, and an <code><a href="after_stat.html">after_stat()</a></code> value is
+computed per element. A value that varies within the rows of one element
+has no single value for it and is dropped with a warning; a <code>data_id</code>
+dropped so leaves the elements a default key, so the values that are kept
+still reach them.</p>
 <p>How these flow into the vellum scene (the <code>scene_model()</code> element table, the
 SVG <code>data-key</code> / <code>data-vellum-*</code> attributes, and the reserved <code>meta</code> key
 vocabulary) is described in vellum's "The scene contract" vignette
