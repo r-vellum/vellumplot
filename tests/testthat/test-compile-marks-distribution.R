@@ -399,6 +399,33 @@ test_that("mark_violin() trims each violin to its data range by default", {
   expect_lte(sc$y$domain[2], max(iris$Sepal.Length) + 0.5)
 })
 
+test_that("mark_violin() and mark_ridgeline() take a bandwidth `bw`", {
+  v <- iris$Sepal.Length[iris$Species == "setosa"]
+  ref <- stats::density(v, bw = 0.5, adjust = 2, from = min(v), to = max(v))
+  polys <- drawn_polygons(
+    vplot(iris) |>
+      mark_violin(x = Species, y = Sepal.Length, bw = 0.5, adjust = 2)
+  )
+  expect_equal(polys[[1]]$y, c(ref$x, rev(ref$x)))
+  # a rule name picks the bandwidth from each group's values; ridges draw
+  # back to front, so setosa's comes last
+  sj <- stats::density(v, bw = stats::bw.SJ(v))
+  polys <- drawn_polygons(
+    vplot(iris) |> mark_ridgeline(x = Sepal.Length, y = Species, bw = "SJ")
+  )
+  expect_equal(polys[[3]]$x, c(sj$x, rev(sj$x)))
+  # the trained axis covers the wider support
+  sc <- train_scales(
+    vplot(iris) |>
+      mark_violin(x = Species, y = Sepal.Length, bw = 1, trim = FALSE)
+  )
+  expect_lte(sc$y$domain[1], min(iris$Sepal.Length) - 3)
+  expect_error(
+    vplot(iris) |> mark_violin(x = Species, y = Sepal.Length, bw = -1),
+    "bw"
+  )
+})
+
 # Distribution marks: mark_ecdf, mark_rug, mark_qq, mark_qq_line (new in 0.2.0).
 
 test_that("mark_ecdf() computes a cumulative step", {

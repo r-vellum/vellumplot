@@ -482,7 +482,8 @@ NULL
   levs,
   adjust,
   group = NULL,
-  trim = FALSE
+  trim = FALSE,
+  bw = "nrd0"
 ) {
   ch <- as.character(cats)
   if (!is.null(group)) {
@@ -490,10 +491,10 @@ NULL
     # footprint only needs their supports, so the flat list is enough.
     key <- paste(ch, as.character(group), sep = "\r")
     return(lapply(unique(key), function(k) {
-      .density_of(vals[key == k], adjust, trim)
+      .density_of(vals[key == k], adjust, trim, bw)
     }))
   }
-  lapply(levs, function(l) .density_of(vals[ch == l], adjust, trim))
+  lapply(levs, function(l) .density_of(vals[ch == l], adjust, trim, bw))
 }
 
 # The values of a density-shape mark's value axis in native units, as its
@@ -523,16 +524,18 @@ NULL
 # The kernel density of one cell's values, or NULL with fewer than two finite
 # observations -- the per-cell form of `.density_by_cat()`. `trim = TRUE` ends
 # the curve at the cell's smallest and largest value (ggplot2's violin default)
-# instead of running on into the kernel's tails.
-.density_of <- function(v, adjust, trim = FALSE) {
+# instead of running on into the kernel's tails. `bw` is a bandwidth or the
+# name of a rule (`.check_bw()`) applied to the cell's own values.
+.density_of <- function(v, adjust, trim = FALSE, bw = "nrd0") {
   v <- v[is.finite(v)]
   if (length(v) < 2) {
     return(NULL)
   }
+  bw <- .density_bw(v, bw)
   if (trim) {
-    stats::density(v, adjust = adjust, from = min(v), to = max(v))
+    stats::density(v, bw = bw, adjust = adjust, from = min(v), to = max(v))
   } else {
-    stats::density(v, adjust = adjust)
+    stats::density(v, bw = bw, adjust = adjust)
   }
 }
 
@@ -590,7 +593,12 @@ NULL
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
-    d <- .density_of(.native_values(scales[[va]], yv[sel]), adjust, trim)
+    d <- .density_of(
+      .native_values(scales[[va]], yv[sel]),
+      adjust,
+      trim,
+      L$stat_params$bw %||% "nrd0"
+    )
     if (is.null(d)) {
       next
     }
@@ -654,7 +662,11 @@ NULL
   for (k in rev(seq_along(cells))) {
     cl <- cells[[k]]
     sel <- cl$rows
-    d <- .density_of(.native_values(scales$x, xv[sel]), adjust)
+    d <- .density_of(
+      .native_values(scales$x, xv[sel]),
+      adjust,
+      bw = L$stat_params$bw %||% "nrd0"
+    )
     if (is.null(d)) {
       next
     }

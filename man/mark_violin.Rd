@@ -10,6 +10,7 @@ mark_violin(
   plot,
   ...,
   position = "dodge",
+  bw = "nrd0",
   adjust = 1,
   trim = TRUE,
   orientation = NA,
@@ -22,6 +23,7 @@ mark_ridgeline(
   plot,
   ...,
   position = "identity",
+  bw = "nrd0",
   adjust = 1,
   height = 1.4,
   blend = NULL,
@@ -50,6 +52,11 @@ needs \code{x}. A mapped \code{color}/\code{fill} sets the shape fill.}
 on a position it does not support, naming the ones it does.
 \code{mark_violin()} dodges its groups by default (\code{"dodge"}, as ggplot2's
 \code{geom_violin()}): side by side, with no gap between them.}
+
+\item{bw}{For \code{mark_violin()} and \code{mark_ridgeline()}, the smoothing
+bandwidth, as in ggplot2: a positive number, or the name of a rule that
+picks it from each violin's or ridge's values (\code{"nrd0"}, the default,
+\code{"nrd"}, \code{"ucv"}, \code{"bcv"}, \code{"sj"} and \code{"sj-dpi"}; see \code{\link[=mark_density]{mark_density()}}).}
 
 \item{adjust}{Kernel-density bandwidth multiplier (violin/ridgeline).}
 
