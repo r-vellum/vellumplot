@@ -756,6 +756,16 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
     if (!identical(stat, "identity")) {
       L$stat <- stat
     }
+    # `mark.orient` decides what the data cannot: bars over two continuous
+    # axes run vertical unless told otherwise
+    orient <- if (is.list(v$mark)) v$mark$orient
+    if (
+      identical(mark, "bar") && isTRUE(orient %in% c("horizontal", "vertical"))
+    ) {
+      L$stat_params <- list(
+        orientation = if (identical(orient, "horizontal")) "y" else "x"
+      )
+    }
     if (length(params)) {
       L$params <- params
     }
