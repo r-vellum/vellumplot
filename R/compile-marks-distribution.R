@@ -483,7 +483,8 @@ NULL
   adjust,
   group = NULL,
   trim = FALSE,
-  bw = "nrd0"
+  bw = "nrd0",
+  w = NULL
 ) {
   ch <- as.character(cats)
   if (!is.null(group)) {
@@ -491,10 +492,12 @@ NULL
     # footprint only needs their supports, so the flat list is enough.
     key <- paste(ch, as.character(group), sep = "\r")
     return(lapply(unique(key), function(k) {
-      .density_of(vals[key == k], adjust, trim, bw)
+      .density_of(vals[key == k], adjust, trim, bw, w[key == k])
     }))
   }
-  lapply(levs, function(l) .density_of(vals[ch == l], adjust, trim, bw))
+  lapply(levs, function(l) {
+    .density_of(vals[ch == l], adjust, trim, bw, w[ch == l])
+  })
 }
 
 # The values of a density-shape mark's value axis in native units, as its
@@ -526,16 +529,36 @@ NULL
 # the curve at the cell's smallest and largest value (ggplot2's violin default)
 # instead of running on into the kernel's tails. `bw` is a bandwidth or the
 # name of a rule (`.check_bw()`) applied to the cell's own values.
-.density_of <- function(v, adjust, trim = FALSE, bw = "nrd0") {
-  v <- v[is.finite(v)]
+#
+# `w` (one weight per value, or NULL) weights the estimate, as ggplot2's
+# violin does: the bandwidth is still chosen from the values alone, and the
+# weights are scaled to sum to 1. Weights the estimate cannot use (negative, or
+# summing to 0; `.weight_problem()`) leave the cell undrawn.
+.density_of <- function(v, adjust, trim = FALSE, bw = "nrd0", w = NULL) {
+  ok <- is.finite(v)
+  v <- v[ok]
   if (length(v) < 2) {
     return(NULL)
   }
+  if (!is.null(w)) {
+    w <- w[ok]
+    if (!is.null(.weight_problem(w))) {
+      return(NULL)
+    }
+    w <- w / sum(w)
+  }
   bw <- .density_bw(v, bw)
   if (trim) {
-    stats::density(v, bw = bw, adjust = adjust, from = min(v), to = max(v))
+    stats::density(
+      v,
+      bw = bw,
+      adjust = adjust,
+      weights = w,
+      from = min(v),
+      to = max(v)
+    )
   } else {
-    stats::density(v, bw = bw, adjust = adjust)
+    stats::density(v, bw = bw, adjust = adjust, weights = w)
   }
 }
 
@@ -585,6 +608,7 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), L$n)
   adjust <- L$stat_params$adjust %||% 1
   trim <- isTRUE(L$stat_params$trim)
+  w <- .stat_weights(L)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
   hw0 <- .VIOLIN_HALFWIDTH * band
@@ -593,12 +617,14 @@ NULL
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
     sel <- cl$rows
-    d <- .density_of(
-      .native_values(scales[[va]], yv[sel]),
-      adjust,
-      trim,
-      L$stat_params$bw %||% "nrd0"
-    )
+    vals <- .native_values(scales[[va]], yv[sel])
+    wi <- w[sel]
+    cause <- if (!is.null(wi)) .weight_problem(wi[is.finite(vals)])
+    if (!is.null(cause)) {
+      .skip_group_warn(cl$label, TRUE, cause, "mark_violin")
+      next
+    }
+    d <- .density_of(vals, adjust, trim, L$stat_params$bw %||% "nrd0", wi)
     if (is.null(d)) {
       next
     }
