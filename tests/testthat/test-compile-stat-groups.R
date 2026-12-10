@@ -665,6 +665,37 @@ test_that("a data_id constant within each bar or bin keys it, with no warning", 
     )
   )
   expect_length(el$key, 6L)
+  # on a log axis each bin keeps its key, as the stat binned it
+  d2 <- data.frame(
+    x = c(1, 2, 10, 20, 100, 200),
+    b = rep(c("a", "b", "c"), each = 2)
+  )
+  for (p in list(
+    vplot(d2) |>
+      mark_histogram(
+        x = x,
+        breaks = c(0.5, 5, 50, 500),
+        data_id = b,
+        tooltip = after_stat(count)
+      ) |>
+      scale_x_log10(),
+    vplot(d2) |>
+      mark_histogram(x = x, bins = 3, boundary = 0, data_id = b) |>
+      scale_x_log10()
+  )) {
+    expect_no_warning(el <- keyed_elements(p))
+    expect_setequal(el$key, c("a", "b", "c"))
+  }
+  # a squished row is compared within the bin it is counted in
+  d3 <- data.frame(x = c(-5, 0.5, 1.5, 2.5), id = c("z", "a", "b", "c"))
+  expect_warning(
+    keyed_elements(
+      vplot(d3) |>
+        mark_histogram(x = x, breaks = 0:3, data_id = id) |>
+        scale_x_continuous(limits = c(0, 3), oob = scales::squish)
+    ),
+    "drops `data_id`"
+  )
   # a per-row id spans a bin: dropped, and with nothing else declared, no
   # default key is promised
   w <- collect_warnings(

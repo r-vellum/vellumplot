@@ -1225,9 +1225,9 @@ NULL
 }
 
 # For the counting stats, the output row (bar or bin) each input row (with
-# position `x`) is counted in, NA for a row counted in none; NULL for any other stat. A bar counts the
-# rows of its x category and group, a bin those whose x falls in it (closed as
-# the stat closes it). Interactivity is realigned per element with it, so a
+# position `x`) is counted in, NA for a row counted in none; NULL for any
+# other stat. A bar counts the rows of its x category and group; a bin's rows
+# are the ones the bin stat recorded (its "elements" attribute). Interactivity is realigned per element with it, so a
 # `data_id = cyl` on `mark_bar(x = factor(cyl))` keys each bar by its category.
 .stat_elements <- function(x, L, g_in, sdf, stat) {
   n <- L$n %||% length(x)
@@ -1243,18 +1243,14 @@ NULL
   } else {
     as.character(sdf$group)
   }
-  if (identical(stat, "count")) {
-    key_in <- as.character(x)
-    key_out <- as.character(sdf$x)
-  } else {
-    if (is.null(sdf$xmin) || is.null(sdf$xmax)) {
-      return(NULL)
-    }
-    breaks <- sort(unique(c(sdf$xmin, sdf$xmax)))
-    closed <- L$stat_params$closed %||% "right"
-    key_in <- as.character(.bin_index(as.numeric(x), breaks, closed))
-    key_out <- as.character(match(sdf$xmin, breaks))
+  if (identical(stat, "bin")) {
+    # the bin stat records each row's bin as it counted it (after any `oob`
+    # squish, in the scale's transformed space)
+    el <- attr(sdf, "elements")
+    return(if (length(el) == n) el)
   }
+  key_in <- as.character(x)
+  key_out <- as.character(sdf$x)
   match(paste(key_in, gin, sep = "\r"), paste(key_out, gout, sep = "\r"))
 }
 
@@ -2195,6 +2191,13 @@ NULL
   })
   out <- do.call(rbind, parts)
   attr(out, "outside_breaks") <- outside
+  # The output row each input row is counted in (NA for none), for realigning
+  # per-row interactivity per bin (`.stat_elements()`): each group's rows are
+  # one block of bins, padded by an empty bin at each end with `pad`.
+  per_group <- nb + if (isTRUE(sp$pad)) 2L else 0L
+  el <- rep(NA_integer_, length(x0))
+  el[ok] <- (gi - 1L) * per_group + idx + if (isTRUE(sp$pad)) 1L else 0L
+  attr(out, "elements") <- el
   out
 }
 
