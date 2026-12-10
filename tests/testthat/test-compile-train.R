@@ -6,7 +6,7 @@ test_that("a Date column gets a date axis with no scale declared", {
     day = as.Date("2020-01-01") + seq(0, 364, by = 7),
     y = seq_len(53)
   )
-  b <- build_panels(vplot(df) |> mark_line(x = day, y = y))
+  b <- vellumplot:::.build_panels(vplot(df) |> mark_line(x = day, y = y))
   # labels are formatted dates, not raw numbers: a year of data reads by
   # month, as pretty() and ggplot2 label it
   expect_true(any(grepl("Jan", b$scales$x$labels)))
@@ -21,7 +21,7 @@ test_that("scale_x_date() honours date_breaks and date_labels", {
   p <- vplot(df) |>
     mark_line(x = day, y = y) |>
     scale_x_date(date_breaks = "3 months", date_labels = "%b %Y")
-  b <- build_panels(p)
+  b <- vellumplot:::.build_panels(p)
   expect_equal(
     b$scales$x$labels,
     c("Jan 2020", "Apr 2020", "Jul 2020", "Oct 2020")
@@ -37,7 +37,7 @@ test_that("scale_x_datetime() formats POSIXct labels", {
   p <- vplot(df) |>
     mark_line(x = t, y = y) |>
     scale_x_datetime(date_labels = "%d %b")
-  b <- build_panels(p)
+  b <- vellumplot:::.build_panels(p)
   expect_true(all(grepl("Jan", b$scales$x$labels)))
 })
 
@@ -86,7 +86,7 @@ test_that("an all-NA Date column renders a bare axis", {
 # Date axes choose their breaks by the available width, so the labels do not
 # overlap, and label them as pretty() / ggplot2 do.
 
-.xlab <- function(p) build_panels(p)$scales$x$labels
+.xlab <- function(p) vellumplot:::.build_panels(p)$scales$x$labels
 
 ten_years <- data.frame(
   date = seq(as.Date("2000-01-01"), as.Date("2009-12-31"), length.out = 60),
@@ -157,7 +157,7 @@ test_that("under coord_flip() the date axis is fitted vertically", {
 # Assertions are on the chosen breaks, with margins wide enough for the text
 # metrics to differ between platforms.
 
-.xlabels <- function(p) build_panels(p)$scales$x$labels
+.xlabels <- function(p) vellumplot:::.build_panels(p)$scales$x$labels
 
 hr <- data.frame(
   t = seq(
@@ -222,11 +222,11 @@ test_that("the panel estimate matches the laid-out panel", {
     g = c("long label", "b")
   )
   p <- vplot(d, width = 5, height = 3) |> mark_line(x = d, y = v, color = g)
-  b <- build_panels(p)
+  b <- vellumplot:::.build_panels(p)
   ctx <- vellumplot:::.axis_fit_ctx(p, b$scales, list(title = list()))
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
   est <- vellumplot:::.axis_fit_len_mm(p, rt, TRUE, ctx)
-  el <- scene_model_of(p)$elements
+  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
   pn <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
   real <- max(pn$w) / 96 * 25.4
   expect_equal(est, real, tolerance = 0.01)
@@ -367,10 +367,10 @@ test_that("a narrow date axis draws the short sparse labels", {
 # and `drop = FALSE` keeps them.
 
 .legend_levels <- function(p, aes = "color") {
-  build_panels(p)$scales[[aes]]$levels
+  vellumplot:::.build_panels(p)$scales[[aes]]$levels
 }
 .legend_colours <- function(p, aes = "color") {
-  s <- build_panels(p)$scales[[aes]]
+  s <- vellumplot:::.build_panels(p)$scales[[aes]]
   stats::setNames(s$colors, s$levels)
 }
 
@@ -582,8 +582,8 @@ test_that("a level used in only some facet panels stays", {
 })
 
 test_that("the discrete size and alpha scales take drop =", {
-  sz <- function(p) build_panels(p)$scales$size
-  al <- function(p) build_panels(p)$scales$alpha
+  sz <- function(p) vellumplot:::.build_panels(p)$scales$size
+  al <- function(p) vellumplot:::.build_panels(p)$scales$alpha
   ps <- vplot(d) |> mark_point(x = x, y = y, size = g)
   pa <- vplot(d) |> mark_point(x = x, y = y, alpha = g)
   expect_equal(suppressWarnings(sz(ps))$levels, c("a", "c"))
@@ -625,7 +625,9 @@ test_that("sec_axis()/dup_axis() build a SecAxisSpec and attach via sec.axis", {
   expect_false(s@dup)
   expect_true(dup_axis()@dup)
 
-  p <- cars_pts() |> scale_x_continuous(sec.axis = s)
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = s)
   xs <- Filter(function(sc) sc@aesthetic == "x", p@scales)[[1]]
   expect_true(S7::S7_inherits(xs@sec_axis, vellumplot:::SecAxisSpec))
 })
@@ -639,7 +641,8 @@ test_that(".as_sec_fun accepts a formula, function, or transform object; rejects
 
 test_that(".check_sec_axis rejects a non-SecAxisSpec sec.axis", {
   expect_error(
-    cars_pts() |>
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
       scale_x_continuous(sec.axis = "oops"),
     "sec_axis"
   )
@@ -648,7 +651,8 @@ test_that(".check_sec_axis rejects a non-SecAxisSpec sec.axis", {
 # --- training: the correctness core -----------------------------------------
 
 test_that("sec_axis(~ . * 2) places doubled labels at primary-native positions", {
-  p <- cars_pts() |>
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "double"))
   sec <- train_scales(p)$x$sec
   expect_false(is.null(sec))
@@ -658,7 +662,9 @@ test_that("sec_axis(~ . * 2) places doubled labels at primary-native positions",
 })
 
 test_that("dup_axis() reuses the primary breaks and labels exactly", {
-  p <- cars_pts() |> scale_y_continuous(sec.axis = dup_axis())
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(sec.axis = dup_axis())
   ty <- train_scales(p)$y
   expect_identical(ty$sec$breaks, ty$breaks)
   expect_identical(ty$sec$labels, ty$labels)
@@ -708,21 +714,23 @@ test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
 })
 
 test_that("a non-monotonic secondary transform errors clearly", {
-  p <- cars_pts() |> scale_x_continuous(sec.axis = sec_axis(~ .^2 - 6 * .))
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = sec_axis(~ .^2 - 6 * .))
   expect_error(train_scales(p), "monotonic")
 })
 
 # --- additivity: the no-sec path is unchanged -------------------------------
 
 test_that("a plot without a secondary axis has no $sec and renders unchanged", {
-  plain <- cars_pts()
+  plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_null(train_scales(plain)$x$sec)
   expect_null(train_scales(plain)$y$sec)
   # a dup_axis(guide-off) equivalent is not asserted here; instead pin that the
   # default render is byte-stable against itself (the feature is inert when off).
   expect_identical(
     svg_of(plain),
-    svg_of(cars_pts())
+    svg_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   )
 })
 
@@ -738,14 +746,15 @@ test_that("a secondary x-axis draws ink in the top gutter (absent without it)", 
 })
 
 test_that("a secondary y-axis (dup) draws ink in the right gutter", {
-  base <- cars_pts()
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   with_sec <- base |> scale_y_continuous(sec.axis = dup_axis())
   right <- c(0.92, 1)
   expect_gt(count_ink(render_px(with_sec), c(0.1, 0.9), right), 5)
 })
 
 test_that("a faceted shared-scale plot with a secondary axis renders", {
-  p <- cars_pts() |>
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2))
   expect_no_error(svg_of(p))
@@ -754,7 +763,9 @@ test_that("a faceted shared-scale plot with a secondary axis renders", {
 # --- guardrails: unsupported combinations error clearly ---------------------
 
 test_that("sec.axis errors under coord_flip / coord_polar / coord_trans", {
-  base <- cars_pts() |> scale_x_continuous(sec.axis = dup_axis())
+  base <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis())
   expect_error(svg_of(base |> coord_flip()), "with `coord_flip\\(\\)`")
   expect_error(
     svg_of(base |> coord_trans(y = "log10")),
@@ -768,14 +779,16 @@ test_that("sec.axis errors under coord_flip / coord_polar / coord_trans", {
 })
 
 test_that("sec.axis errors with free facet scales on the sec'd dimension", {
-  p <- cars_pts() |>
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, scales = "free_x") |>
     scale_x_continuous(sec.axis = dup_axis())
   expect_error(svg_of(p), "shared")
 })
 
 test_that("sec.axis errors together with add_marginal()", {
-  p <- cars_pts() |>
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = dup_axis()) |>
     add_marginal()
   expect_error(svg_of(p), "add_marginal")
@@ -784,7 +797,9 @@ test_that("sec.axis errors together with add_marginal()", {
 # --- composition: secondary axis is dropped, but must not crash --------------
 
 test_that("a composition of a sec-bearing subplot renders without error", {
-  a <- cars_pts() |> scale_x_continuous(sec.axis = dup_axis())
+  a <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis())
   b <- vplot(mtcars) |> mark_point(x = wt, y = hp)
   expect_no_error(svg_of(hconcat(a, b)))
 })
@@ -793,7 +808,8 @@ test_that("secondary breaks are kept on the range the primary breaks are", {
   # wt runs from 1.513: a break at 1.5 lies in the expanded panel but outside
   # the data range. Both axes keep breaks inside the trained range only, so
   # the secondary axis drops 1.5 exactly as the primary does.
-  p <- cars_pts() |>
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     scale_x_continuous(
       breaks = c(1.5, 2, 3, 4, 5),
       sec.axis = dup_axis(breaks = c(1.5, 2, 3, 4, 5))
@@ -804,7 +820,8 @@ test_that("secondary breaks are kept on the range the primary breaks are", {
   expect_identical(x$sec$labels, x$labels)
   # a transformed secondary axis: its break just below the data's image
   # (1.5 * 2 = 3 < 2 * 1.513) is dropped, the next kept
-  s <- cars_pts() |>
+  s <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ . * 2, breaks = c(3, 4)))
   expect_equal(train_scales(s)$x$sec$labels, "4")
 })
@@ -956,7 +973,8 @@ test_that("a labels function is applied to the break values", {
   expect_true(all(grepl("^\\d{2}/03$", dt$labels)))
   # no in-range break: no labels, the function is not called
   sl <- build_panels(
-    cars_pts() |>
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
       scale_y_continuous(trans = "symlog", labels = function(b) paste0(b, "u"))
   )$scales$y
   expect_length(sl$breaks, 0L)
@@ -1143,7 +1161,8 @@ test_that("the named continuous colour scales take limits and oob", {
 })
 
 test_that("oob round-trips through the spec serializer", {
-  p <- cars_pts() |>
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
     scale_x_continuous(limits = c(2, 4), oob = scales::oob_squish) |>
     scale_y_discrete(drop = FALSE)
   s <- p@scales[[1]]
@@ -1322,14 +1341,16 @@ test_that("a guide-only scale (no `type`) does not crash the position path", {
 
 # One-sided limits ----------------------------------------------------------
 test_that("one-sided limits pin one end and train the other from data", {
-  lo <- build_panels(cars_pts() |> ylim(0, NA))
+  lo <- build_panels(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> ylim(0, NA)
+  )
   yr <- lo$scales$y$data_range
   expect_equal(yr[1], 0)
   expect_equal(yr[2], max(mtcars$mpg))
 
   # (the cars heavier than 5 are censored)
   hi <- suppressWarnings(
-    build_panels(cars_pts() |> xlim(NA, 5))
+    build_panels(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(NA, 5))
   )
   xr <- hi$scales$x$data_range
   expect_equal(xr[1], min(mtcars$wt))
