@@ -284,7 +284,10 @@ scale_colour_gradient2(
 - values:
 
   For `scale_*_manual()`, a vector of colours; if named, matched to data
-  levels by name (a level with no colour draws in `na.value`).
+  levels by name, and the names are the default `limits`: a level with
+  no colour draws in `na.value` and gets no legend key, as in ggplot2. A
+  vector that names only some colours is matched by name too, and its
+  unnamed colours go unused.
 
 - low, high:
 

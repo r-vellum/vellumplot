@@ -70,7 +70,9 @@ scale_shape_discrete(
   solid ones, and so on. By name, these are `"circle open"`,
   `"circle filled"`, `"circle bare"` (no outline), `"circle small"` and
   so on for every built-in marker; the plain names (`"triangle"`) keep
-  vellum's own sizes. Named values are matched to levels by name.
+  vellum's own sizes. Named values are matched to levels by name, and
+  the names are the default `limits`: a level with no shape gets no
+  legend key, as in ggplot2.
 
 - name:
 

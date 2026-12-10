@@ -361,7 +361,10 @@ level. <code>limits</code> overrides it.</p></dd>
 
 <dt id="arg-values">values<a class="anchor" aria-label="anchor" href="#arg-values"></a></dt>
 <dd><p>For <code>scale_*_manual()</code>, a vector of colours; if named, matched to
-data levels by name (a level with no colour draws in <code>na.value</code>).</p></dd>
+data levels by name, and the names are the default <code>limits</code>: a level
+with no colour draws in <code>na.value</code> and gets no legend key, as in ggplot2.
+A vector that names only some colours is matched by name too, and its
+unnamed colours go unused.</p></dd>
 
 
 <dt id="arg-low-high">low, high<a class="anchor" aria-label="anchor" href="#arg-low-high"></a></dt>

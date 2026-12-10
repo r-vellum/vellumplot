@@ -56,7 +56,9 @@ scale_linetype_discrete(
   `"dotted"`, `"dotdash"`, `"longdash"`, `"twodash"`), or `NULL` for the
   default set. For `scale_linetype_manual()` `values` is required, and
   may also be ggplot2's numeric line types (`1` solid, `2` dashed, ...
-  `6` twodash). Named values are matched to levels by name.
+  `6` twodash). Named values are matched to levels by name, and the
+  names are the default `limits`: a level with no line type gets no
+  legend key, as in ggplot2.
 
 - name:
 

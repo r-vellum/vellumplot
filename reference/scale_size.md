@@ -176,7 +176,8 @@ scale_size_ordinal(
 - values:
 
   For `scale_size_manual()`, the sizes in mm, one per level (or named by
-  level).
+  level, when the names are the default `limits`: a level with no size
+  gets no legend key, as in ggplot2).
 
 - na.value:
 

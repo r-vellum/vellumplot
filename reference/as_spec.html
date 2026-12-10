@@ -129,10 +129,10 @@ never silently dropped. A pattern fill from one of the <a href="patterns.html">p
 <code><a href="pattern_hatch.html">pattern_hatch()</a></code> (a constant <code>fill</code>, or a <code><a href="scale_pattern.html">scale_pattern()</a></code> value) is
 written as its constructor and arguments, <code>{".pattern": {"type": "stripe", "angle": 45, ...}}</code>, and rebuilt from them. A manual palette named by level
 (<code>scale_fill_manual(values = c(a = "red", b = "blue"))</code>) or labels named by
-break are written as a JSON object, so the names survive; a colour palette or
-labels with only some values named, or a name repeated, is refused (a partly
-named palette of another aesthetic is used by position and written as an
-array). The single exception is theme
+break are written as a JSON object, so the names survive. A palette that
+names only some values writes just those (its unnamed values are unused,
+as in ggplot2); labels with only some values named, or a name repeated in
+either, are refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme <em>preset</em> name and its scalar settings round-trip, but custom
 <code>element_*()</code> overrides are dropped with a warning.</p>

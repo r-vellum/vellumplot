@@ -139,7 +139,8 @@ scales: values outside their limits export as they are.</p>
 date-time one, <code>ordinal</code> for a discrete scale over an ordered factor and
 <code>nominal</code> for any other discrete scale. A discrete field whose levels run
 in another order than Vega-Lite's ascending one (a factor's) carries them
-as its <code>sort</code>. Date-times export as ISO 8601 in
+as its <code>sort</code>. Colours in a scale's <code>range</code> export as hex, as Vega reads
+no R colour names ("grey50"). Date-times export as ISO 8601 in
 UTC. On import, inline values of a <code>temporal</code> field become a <code>Date</code> (bare
 <code>YYYY-MM-DD</code> values) or a UTC <code>POSIXct</code>.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
