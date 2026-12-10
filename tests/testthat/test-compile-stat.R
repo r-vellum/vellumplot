@@ -204,22 +204,26 @@ test_that("auto smoothing chooses one method over all facet panels", {
   expect_equal(auto, small_fit("gam"))
 })
 
-test_that("auto smoothing says once which method and formula it chose", {
-  p <- vplot(iris) |>
-    mark_smooth(x = Sepal.Length, y = Sepal.Width, color = Species)
-  msgs <- character()
-  withCallingHandlers(
-    vellum::as_vellum_scene(p),
-    message = function(m) {
-      msgs <<- c(msgs, conditionMessage(m))
-      invokeRestart("muffleMessage")
-    }
+test_that("smoothing says once which method and formula it chose", {
+  messages_of <- function(p) {
+    msgs <- character()
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      message = function(m) {
+        msgs <<- c(msgs, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    msgs
+  }
+  msgs <- messages_of(
+    vplot(iris) |>
+      mark_smooth(x = Sepal.Length, y = Sepal.Width, color = Species) |>
+      facet_wrap(~Species)
   )
-  expect_length(msgs, 1L)
-  expect_match(
+  expect_identical(
     msgs,
-    "`mark_smooth()` using method = 'loess' and formula = 'y ~ x'",
-    fixed = TRUE
+    "`mark_smooth()` using method = 'loess' and formula = 'y ~ x'"
   )
   # a formula given is not repeated back
   expect_message(
@@ -228,11 +232,35 @@ test_that("auto smoothing says once which method and formula it chose", {
     ),
     "method = 'loess'$"
   )
-  # nor is a method given
+  # a method given without a formula names the default formula, as ggplot2
+  # does, once over the panels
+  expect_identical(
+    messages_of(
+      vplot(mtcars) |>
+        mark_smooth(x = wt, y = mpg, method = "lm") |>
+        facet_wrap(~am)
+    ),
+    "`mark_smooth()` using formula = 'y ~ x'"
+  )
+  # with both given there is nothing to say
   expect_no_message(
     vellum::as_vellum_scene(
-      vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "lm")
+      vplot(mtcars) |>
+        mark_smooth(x = wt, y = mpg, method = "lm", formula = y ~ x)
     )
+  )
+})
+
+test_that("auto smoothing counts rows with a missing position in a group", {
+  skip_if_not_installed("mgcv")
+  # 990 finite rows and 20 missing ones: 1010 rows, so gam, as in ggplot2
+  set.seed(3)
+  d <- data.frame(x = c(runif(990), rep(NA, 20)), y = rnorm(1010))
+  expect_message(
+    suppressWarnings(vellum::as_vellum_scene(
+      vplot(d) |> mark_smooth(x = x, y = y)
+    )),
+    "method = 'gam'"
   )
 })
 

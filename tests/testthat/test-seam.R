@@ -358,7 +358,7 @@ test_that("boxplot grouped by a discrete x", {
 test_that("loess smooth over a scatter", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
-    mark_smooth(x = wt, y = mpg, method = "loess")
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   expect_snapshot(scene_digest(p))
 })
 

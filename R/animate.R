@@ -579,6 +579,9 @@ animate <- function(
   # The rows this pass drops are mostly dropped again by the keyframe compiles
   # below; its own count is kept too, so a drop no keyframe repeats (one under
   # a state's own scales) is still reported.
+  # A smooth's "auto" method (and default formula) is settled once over every
+  # state, so the keyframes fit one method and say so once.
+  base <- .freeze_smooth(base, lapply(states, state_spec))
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
   # every other warning of these passes and the keyframes, once each
@@ -1269,6 +1272,9 @@ animate <- function(
   # The base build counts every row once, revealed or not (a row whose `along`
   # value is missing is in no frame); the frames count what they drop against
   # the frozen scales. Each layer reports the larger.
+  # A smooth's "auto" method (and default formula) is settled once over the
+  # whole data, so the frames fit one method and say so once.
+  base <- .freeze_smooth(base, list(base))
   pool <- .removed_rows_tally()
   removed <- .removed_rows_tally()
   # every other warning of the base build and the frames, once each

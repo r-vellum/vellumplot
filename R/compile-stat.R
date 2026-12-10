@@ -3200,7 +3200,7 @@ NULL
 
 # Supported smoothing methods. "auto" resolves once per layer by the row count
 # of its largest group (loess below 1000 rows, gam from there) -- ggplot2's
-# rule (`.smooth_resolve_auto()`).
+# rule (`.smooth_resolve()`).
 .SMOOTH_METHODS <- c("auto", "lm", "loess", "glm", "gam", "rq")
 
 # Resolve "auto" to a concrete method given the row count of a layer's largest
@@ -3209,28 +3209,39 @@ NULL
   if (n < 1000) "loess" else "gam"
 }
 
-# The method `mark_smooth(method = "auto")` resolves to for a layer whose
-# largest group, over all its panels, has `n_max` rows. ggplot2 chooses once per
-# layer, so every group of a layer is fitted the same way, and says which
-# method (and default formula) it chose; so does this.
-.smooth_resolve_auto <- function(n_max, formula = NULL) {
-  m <- .smooth_auto(n_max)
-  fo <- if (is.null(formula)) {
-    if (identical(m, "gam")) "y ~ s(x, bs = \"cs\")" else "y ~ x"
+# The stat params `sp` of a `mark_smooth()` layer with its method and formula
+# settled: "auto" becomes the method for a largest group of `n_max` rows, and
+# a missing formula the method's default (`y ~ s(x, bs = "cs")` for gam,
+# `y ~ x` otherwise). ggplot2 settles both once per layer and says what it
+# chose; so does this. Settled params pass through silently, so the stat can
+# settle again whatever reached it unsettled.
+.smooth_resolve <- function(sp, n_max = NULL) {
+  method <- sp$method %||% "auto"
+  what <- character()
+  if (identical(method, "auto")) {
+    method <- .smooth_auto(n_max)
+    what <- paste0("method = '", method, "'")
   }
-  what <- c(
-    paste0("method = '", m, "'"),
-    if (!is.null(fo)) paste0("formula = '", fo, "'")
-  )
-  cli::cli_inform(
-    "{.fn mark_smooth} using {what}",
-    class = "vellumplot_smooth_method"
-  )
-  m
+  if (is.null(sp$formula)) {
+    sp$formula <- if (identical(method, "gam")) {
+      y ~ s(x, bs = "cs")
+    } else {
+      y ~ x
+    }
+    what <- c(what, paste0("formula = '", deparse(sp$formula), "'"))
+  }
+  sp$method <- method
+  if (length(what)) {
+    cli::cli_inform(
+      "{.fn mark_smooth} using {what}",
+      class = "vellumplot_smooth_method"
+    )
+  }
+  sp
 }
 
 # The row count of the largest group of the resolved layer `L` (all its rows
-# when it is ungrouped), as ggplot2 counts a group for `method = "auto"`.
+# when it is ungrouped).
 .largest_group <- function(L) {
   grp <- .group_key(L)
   if (is.null(grp)) {
@@ -3239,25 +3250,92 @@ NULL
   max(0L, tabulate(match(as.character(grp), unique(as.character(grp)))))
 }
 
-# `inputs` (`.panel_inputs()`, one list of layers per panel; NULL for a panel
-# that could not be resolved) with every `mark_smooth(method = "auto")` layer's
-# method resolved once over all the panels (`.smooth_resolve_auto()`), as
-# ggplot2 resolves it from the whole layer before splitting it into panels.
-.settle_smooth_auto <- function(spec, inputs) {
-  for (i in which(.auto_smooth_layers(spec))) {
-    Ls <- lapply(Filter(Negate(is.null), inputs), function(inp) inp[[i]]$L)
-    n_max <- max(0L, vapply(Ls, .largest_group, integer(1)))
-    if (n_max == 0L) {
+# The row count of the largest group of one panel's layer `inp`
+# (`.panel_inputs()`), counting the rows removed before the stat for a missing
+# or censored position too: ggplot2 counts a group for `method = "auto"`
+# before it removes them.
+.smooth_panel_rows <- function(spec, inp) {
+  data <- inp$layer@data %||% spec@data
+  rows <- sort(unique(c(inp$idx, inp$missing_rows, inp$censored_rows)))
+  if (!length(rows)) {
+    return(0L)
+  }
+  if (length(rows) == length(inp$idx)) {
+    return(.largest_group(inp$L))
+  }
+  .largest_group(.resolve_layer(inp$layer, data[rows, , drop = FALSE]))
+}
+
+# Per layer of `spec`, the row count of its largest group over the panels'
+# `inputs` (`.panel_inputs()`; NULL for a panel that could not be resolved),
+# for the layers `which`.
+.smooth_largest <- function(spec, inputs, which) {
+  inputs <- Filter(Negate(is.null), inputs)
+  vapply(
+    which,
+    function(i) {
+      max(
+        0L,
+        vapply(inputs, function(inp) .smooth_panel_rows(spec, inp[[i]]), 0L)
+      )
+    },
+    integer(1)
+  )
+}
+
+# `inputs` (`.panel_inputs()`, one list of layers per panel) with every
+# `mark_smooth()` layer's method and formula settled once over all the panels
+# (`.smooth_resolve()`), as ggplot2 settles them from the whole layer before
+# splitting it into panels.
+.settle_smooth <- function(spec, inputs) {
+  todo <- which(.unsettled_smooth_layers(spec))
+  auto <- .auto_smooth_layers(spec)
+  n_max <- .smooth_largest(spec, inputs, todo[auto[todo]])
+  names(n_max) <- todo[auto[todo]]
+  for (i in todo) {
+    if (auto[[i]] && n_max[[as.character(i)]] == 0L) {
       next
     }
-    m <- .smooth_resolve_auto(n_max, spec@layers[[i]]@stat_params$formula)
+    sp <- .smooth_resolve(
+      spec@layers[[i]]@stat_params,
+      if (auto[[i]]) n_max[[as.character(i)]]
+    )
     for (p in seq_along(inputs)) {
       if (!is.null(inputs[[p]])) {
-        inputs[[p]][[i]]$L$stat_params$method <- m
+        inputs[[p]][[i]]$L$stat_params <- sp
       }
     }
   }
   inputs
+}
+
+# `base` (an animation's spec, before it is split into states or frames) with
+# every `mark_smooth()` layer's method and formula settled once over all the
+# `specs` its keyframes compile, as ggplot2 settles them over the whole layer:
+# one method and one message per animation, not one per keyframe.
+.freeze_smooth <- function(base, specs) {
+  todo <- which(.unsettled_smooth_layers(base))
+  if (!length(todo)) {
+    return(base)
+  }
+  auto <- .auto_smooth_layers(base)
+  n_max <- rep(0L, length(base@layers))
+  for (s in specs) {
+    fa <- .facet_assign(s)
+    inputs <- lapply(fa$panels, function(p) .panel_inputs(s, p))
+    got <- .smooth_largest(s, inputs, todo[auto[todo]])
+    n_max[todo[auto[todo]]] <- pmax(n_max[todo[auto[todo]]], got)
+  }
+  for (i in todo) {
+    if (auto[[i]] && n_max[[i]] == 0L) {
+      next
+    }
+    base@layers[[i]]@stat_params <- .smooth_resolve(
+      base@layers[[i]]@stat_params,
+      if (auto[[i]]) n_max[[i]]
+    )
+  }
+  base
 }
 
 # Per layer of `spec`, is it a `mark_smooth()` whose method is "auto"?
@@ -3267,6 +3345,24 @@ NULL
     function(l) {
       identical(l@stat, "smooth") &&
         identical(l@stat_params$method %||% "auto", "auto")
+    },
+    logical(1)
+  )
+}
+
+# Per layer of `spec`, is it a `mark_smooth()` with a known method whose
+# method ("auto") or formula (none given) is still to be settled?
+.unsettled_smooth_layers <- function(spec) {
+  vapply(
+    spec@layers,
+    function(l) {
+      sp <- l@stat_params
+      m <- sp$method %||% "auto"
+      identical(l@stat, "smooth") &&
+        is.character(m) &&
+        length(m) == 1L &&
+        m %in% .SMOOTH_METHODS &&
+        (identical(m, "auto") || is.null(sp$formula))
     },
     logical(1)
   )
@@ -3417,11 +3513,14 @@ NULL
   method.args <- L$stat_params$method.args %||% list()
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
-  # A layer built into panels arrives with "auto" already resolved over all of
-  # them (`.settle_smooth_auto()`); one resolved on its own resolves it here.
-  if (identical(method, "auto")) {
-    method <- .smooth_resolve_auto(.largest_group(L), formula)
-  }
+  # A layer built into panels arrives settled over all of them
+  # (`.settle_smooth()`); one resolved on its own is settled here.
+  sp <- .smooth_resolve(
+    L$stat_params,
+    if (identical(method, "auto")) .largest_group(L)
+  )
+  method <- sp$method
+  formula <- sp$formula
   w <- .stat_weights(L)
   n_skipped <- 0L
   grp <- .group_key(L)
