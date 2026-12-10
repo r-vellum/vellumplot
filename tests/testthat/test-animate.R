@@ -1251,6 +1251,34 @@ test_that("animate() settles an auto smooth once over every state", {
   expect_match(msgs, "method = 'gam'", fixed = TRUE)
 })
 
+test_that("animate() draws a ridgeline with one joint bandwidth over every state", {
+  set.seed(3)
+  d <- data.frame(
+    s = rep(c("A", "B"), c(100, 100)),
+    g = rep(c("x", "y", "x", "y"), each = 50),
+    v = c(rnorm(100, sd = 0.2), rnorm(100, sd = 3))
+  )
+  cells <- split(d$v, list(d$s, d$g))
+  bw <- mean(vapply(cells, stats::bw.nrd0, numeric(1)))
+  bws <- numeric()
+  local_mocked_bindings(
+    .density_of = function(v, adjust, trim = FALSE, bw = "nrd0", ...) {
+      bws <<- c(bws, bw)
+      stats::density(v, bw = bw)
+    }
+  )
+  msgs <- collect_messages(
+    animate(
+      vplot(d) |> mark_ridgeline(x = v, y = g) |> transition_states(s),
+      nframes = 4
+    ),
+    "vellumplot_ridge_bandwidth"
+  )
+  # both states' ridges, with the mean bandwidth of all four, said once
+  expect_equal(unique(bws), bw)
+  expect_identical(msgs, paste0("Picking joint bandwidth of ", signif(bw, 3)))
+})
+
 test_that("animate() gives the missing-rows warning once per layer", {
   removed <- function(expr) {
     w <- character(0)

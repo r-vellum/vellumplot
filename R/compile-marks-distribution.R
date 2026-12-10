@@ -534,7 +534,17 @@ NULL
 # violin does: the bandwidth is still chosen from the values alone, and the
 # weights are scaled to sum to 1. Weights the estimate cannot use (negative, or
 # summing to 0; `.weight_problem()`) leave the cell undrawn.
-.density_of <- function(v, adjust, trim = FALSE, bw = "nrd0", w = NULL) {
+#
+# `range` (`c(from, to)`, or NULL) evaluates the curve over that range instead,
+# so several cells can share one grid (a ridgeline panel's ridges).
+.density_of <- function(
+  v,
+  adjust,
+  trim = FALSE,
+  bw = "nrd0",
+  w = NULL,
+  range = NULL
+) {
   ok <- is.finite(v)
   v <- v[ok]
   if (length(v) < 2) {
@@ -557,6 +567,15 @@ NULL
       from = min(v),
       to = max(v)
     )
+  } else if (!is.null(range)) {
+    stats::density(
+      v,
+      bw = bw,
+      adjust = adjust,
+      weights = w,
+      from = range[1],
+      to = range[2]
+    )
   } else {
     stats::density(v, bw = bw, adjust = adjust, weights = w)
   }
@@ -571,7 +590,8 @@ NULL
 .SLAB_WIDTH <- 0.9 # default halfeye slab width as a fraction of the band
 
 # Normalise a kernel density's heights to a drawable extent (peak maps to
-# `extent`); the shared first step of every density-shape polygon.
+# `extent`); the first step of a violin or slab polygon, each scaled to its own
+# peak.
 .density_offset <- function(d, extent) (d$y / max(d$y)) * extent
 
 # Native-coordinate vertices of a filled density polygon. `support` is the
@@ -670,9 +690,12 @@ NULL
 }
 
 # A ridgeline plot: a kernel-density of `x` per `y` category, each drawn as a
-# filled ridge whose baseline sits at the category's position and whose height
-# is the density scaled to (a multiple of) the band. Drawn back-to-front so
-# nearer ridges overlap farther ones.
+# filled ridge whose baseline sits at the category's position. As in ggridges,
+# the ridges of a panel share one bandwidth and one range (`.ridge_bw()`,
+# `.ridge_range()`), and their heights share one scale: the tallest density of
+# the panel rises `height` bands above its baseline, and every other ridge is
+# drawn in proportion to it, so ridges compare by area as densities do. Drawn
+# back-to-front so nearer ridges overlap farther ones.
 .emit_ridgeline <- function(scene, L, scales) {
   xv <- rep_len(as.numeric(L$values$x), L$n)
   pt <- .dist_paint(L, scales, "grey70")
@@ -685,12 +708,21 @@ NULL
   # by outline, not set side by side).
   cells <- .by_category(L, scales, "y", dodge = FALSE)
   xn <- .native_values(scales$x, xv)
-  bw <- .ridge_bw(xn, L$values$y, .group_key(L), L$stat_params$bw %||% "nrd0")
+  rule <- L$stat_params$bw %||% "nrd0"
+  bw <- .ridge_bw(xn, L$values$y, .group_key(L), rule)
+  if (is.character(rule) && is.numeric(bw)) {
+    .inform_ridge_bw(bw)
+  }
+  rng <- .ridge_range(xn, bw, adjust)
+  dens <- lapply(cells, function(cl) {
+    .density_of(xn[cl$rows], adjust, bw = bw, range = rng)
+  })
+  peak <- max(0, unlist(lapply(dens, function(d) d$y)))
   # back-to-front, so nearer (lower) ridges overlap farther ones
   for (k in rev(seq_along(cells))) {
     cl <- cells[[k]]
     sel <- cl$rows
-    d <- .density_of(xn[sel], adjust, bw = bw)
+    d <- dens[[k]]
     if (is.null(d)) {
       next
     }
@@ -698,7 +730,7 @@ NULL
     poly <- .density_polygon(
       d$x,
       cl$centre,
-      .density_offset(d, scale_h),
+      d$y / peak * scale_h,
       "ridge"
     )
     xy <- .xy_units(scales, poly$supp, poly$perp)
@@ -732,6 +764,14 @@ NULL
   if (is.numeric(bw)) {
     return(bw)
   }
+  bws <- .ridge_cell_bws(vals, cats, group, bw)
+  # no ridge to draw: each cell falls back to its own rule
+  if (!length(bws)) bw else mean(bws)
+}
+
+# The rule `bw`'s bandwidth of each ridge (`.ridge_bw()`) with at least two
+# finite values, dropping those the rule cannot choose.
+.ridge_cell_bws <- function(vals, cats, group, bw) {
   n <- length(vals)
   key <- as.character(rep_len(cats, n))
   if (!is.null(group)) {
@@ -740,9 +780,75 @@ NULL
   ok <- is.finite(vals)
   cells <- Filter(function(v) length(v) > 1L, split(vals[ok], key[ok]))
   bws <- vapply(cells, function(v) .density_bw(v, bw), numeric(1))
-  bws <- bws[is.finite(bws)]
-  # no ridge to draw: each cell falls back to its own rule
-  if (!length(bws)) bw else mean(bws)
+  unname(bws[is.finite(bws)])
+}
+
+# The range every ridge of a ridgeline panel is drawn over, as ggridges draws
+# it: from the panel's smallest to its largest value `vals`, padded by the
+# three (adjusted) bandwidths `stats::density()` pads a curve by. NULL without
+# a bandwidth (`.ridge_bw()` found no ridge to draw) or finite values.
+.ridge_range <- function(vals, bw, adjust) {
+  rng <- .finite_range(vals)
+  if (!is.numeric(bw) || is.null(rng)) {
+    return(NULL)
+  }
+  rng + c(-3, 3) * bw * adjust
+}
+
+# The message ggridges gives when it chooses a ridgeline's joint bandwidth.
+.inform_ridge_bw <- function(bw) {
+  rlang::inform(
+    paste0("Picking joint bandwidth of ", signif(bw, 3)),
+    class = "vellumplot_ridge_bandwidth"
+  )
+}
+
+# `base` (an animation's spec, before it is split into states or frames) with
+# every ridgeline layer's bandwidth rule settled to one bandwidth over all the
+# `specs` its keyframes compile: the mean of the rule's bandwidths of every
+# ridge they draw (`.ridge_bw()`), in any panel. The keyframes then draw with
+# one bandwidth, so a ridge keeps its smoothness from state to state, and the
+# choice is announced once per animation, not once per keyframe.
+.freeze_ridge <- function(base, specs) {
+  todo <- which(vapply(
+    base@layers,
+    function(l) {
+      identical(l@mark, "ridgeline") &&
+        is.character(l@stat_params$bw %||% "nrd0")
+    },
+    logical(1)
+  ))
+  if (!length(todo)) {
+    return(base)
+  }
+  native <- .ridge_native(base)
+  for (i in todo) {
+    rule <- base@layers[[i]]@stat_params$bw %||% "nrd0"
+    bws <- unlist(lapply(specs, function(s) {
+      lapply(.facet_assign(s)$panels, function(p) {
+        L <- .panel_inputs(s, p)[[i]]$L
+        .ridge_cell_bws(native(L$values$x), L$values$y, .group_key(L), rule)
+      })
+    }))
+    if (length(bws)) {
+      base@layers[[i]]@stat_params$bw <- mean(bws)
+      .inform_ridge_bw(mean(bws))
+    }
+  }
+  base
+}
+
+# A function taking a ridgeline's `x` values to the native units its density
+# is estimated in (`.native_values()`), from the x scale `spec` sets, before
+# that scale is trained: through the scale's transform, or as they are on a
+# binned axis.
+.ridge_native <- function(spec) {
+  ss <- .scale_for(spec, "x")
+  if (!is.null(ss) && identical(ss@type, "binned")) {
+    return(as.numeric)
+  }
+  tr <- .resolve_trans(ss)$transform
+  function(v) suppressWarnings(tr(as.numeric(v)))
 }
 
 # Equal-tailed quantile point-interval of a sample: the centre (median or mean)
