@@ -584,7 +584,10 @@ test_that("the collected legend sits as far from the cells in both layouts", {
       concat(p1, pc2, ncol = 1)
     }
     expect_false(vellumplot:::.comp_alignable(indep))
-    expect_equal(gap(indep, side), gap(aligned, side), tolerance = 1e-6)
+    # text metrics, and so the two gaps, can differ by a few 1e-5 mm between
+    # systemfonts and textshaping versions; 1e-3 mm is far below anything
+    # visible
+    expect_lt(abs(gap(indep, side) - gap(aligned, side)), 1e-3)
   }
 })
 
