@@ -421,14 +421,24 @@ test_that("coord_radial()'s padding survives a spec round trip", {
   expect_false(
     spec_from_json(spec_to_json(p |> coord_polar()))@coord@expand
   )
-  # a spec saved without `expand`: a partial arc or a hole is coord_radial()
+})
+
+test_that("a polar spec saved without `expand` keeps its padded axes", {
+  p <- vplot(data.frame(a = 1:4, r = 1:4)) |>
+    mark_point(x = a, y = r) |>
+    coord_polar()
+  # a full circle, as coord_polar() saved it before coords recorded `expand`
+  old <- sub(',\\s*"expand": false', "", spec_to_json(p))
+  expect_false(grepl('"expand"', old))
+  back <- spec_from_json(old)
+  expect_true(back@coord@expand)
+  expect_equal(polar_ctx_of(back)$theta_dom, c(0.85, 4.15))
+  # a partial arc or a hole as well
   ir <- vellumplot:::.coord_to_ir(
-    (p |> coord_radial(inner_radius = 0.3))@coord
+    (p |> coord_radial(inner_radius = 0.3, end = pi))@coord
   )
   ir$expand <- NULL
   expect_true(vellumplot:::.coord_from_ir(ir)@expand)
-  ir$rmin <- 0
-  expect_false(vellumplot:::.coord_from_ir(ir)@expand)
 })
 
 test_that("polar points render (mapped to angle/radius)", {

@@ -643,11 +643,11 @@ NULL
       args[[slot]] <- as.double(args[[slot]])
     }
   }
-  # A spec saved before coords recorded `expand` came from coord_radial()
-  # when it sweeps a partial arc or opens a hole, and keeps that coord's
-  # padding; any other polar coord reads as coord_polar().
+  # A polar spec saved before coords recorded `expand` drew both axes
+  # padded, coord_polar() as well as coord_radial(); it loads with the
+  # padding it was saved with.
   if (identical(args$kind, "polar") && is.null(args$expand)) {
-    args$expand <- !is.null(args$end) || isTRUE(args$rmin > 0)
+    args$expand <- TRUE
   }
   do.call(CoordSpec, args)
 }
