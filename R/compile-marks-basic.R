@@ -1057,13 +1057,17 @@ NULL
 
 # Bars in polar space become annular sectors (wedges). With the category axis
 # on theta (theta = "x" for vertical bars: rose / coxcomb) the category band
-# sets the angular span and the length the radius. With theta = "y" for
-# vertical bars (pie / bullseye) the stacked [ymin, ymax] sets the angular span
-# -- normalized per x-group so a slice set always closes the full circle --
-# and the x band sets the radial ring. A horizontal bar's length on theta
-# (theta = "x": a radial bar chart), and an unstacked or dodged bar's, is not
-# normalized: as in ggplot2 each bar sweeps its own share of the theta scale,
-# in a ring set by its category band.
+# sets the angular span and the length the radius. With the length on theta
+# (theta = "y" for vertical bars: pie, bullseye, radial bar chart) each bar
+# sweeps its [ymin, ymax] on the theta scale, as in ggplot2, in a ring set by
+# its category band: coord_polar()'s theta spans exactly the data, so a pie
+# closes the circle and a ring with a smaller total sweeps its share of the
+# largest. A pie (stacked slices in a single ring) under coord_radial()
+# sweeps the theta scale without its padding (`ctx$theta_stack_map`), so it
+# closes too; other bars there follow the padded scale and its axis. A
+# mark_pie() / mark_donut() layer (`stat_params$pie`) is normalized per
+# x-group instead, so each of its pies closes the circle whatever the other
+# panels hold.
 # By default the wedges fill their band and tile the circle (no inter-bar
 # gap); a constant `mark_bar(width =)`, in data units as on the Cartesian
 # path, narrows them (`width = 0.9` gives ggplot2's gaps).
@@ -1100,19 +1104,27 @@ NULL
     a1 <- ctx$theta_map(xp + w / 2)
     r0 <- ctx$r_map(ymin)
     r1 <- ctx$r_map(ymax)
-  } else if (hz || dodged || vdisc || !L$position %in% c("stack", "fill")) {
-    # Each bar sweeps its own share of the theta scale; only stacked slices
-    # (a pie) close the circle per category. Unstacked bars at one x overlap
-    # rather than add up, so their angle shows each value, as in ggplot2.
-    a0 <- ctx$theta_map(ymin)
-    a1 <- ctx$theta_map(ymax)
+  } else if (!isTRUE(L$stat_params$pie) || hz || dodged || vdisc) {
+    # Each bar sweeps its own share of the theta scale. Unstacked bars at one
+    # x overlap rather than add up, so their angle shows each value, as in
+    # ggplot2.
+    # A pie (stacked slices in a single ring) sweeps the unpadded theta
+    # scale, so it closes the circle under coord_radial() too.
+    pie <- !hz &&
+      !dodged &&
+      !vdisc &&
+      L$position %in% c("stack", "fill") &&
+      length(unique(xp[is.finite(xp)])) <= 1L
+    tmap <- if (pie) ctx$theta_stack_map else ctx$theta_map
+    a0 <- tmap(ymin)
+    a1 <- tmap(ymax)
     r0 <- ctx$r_map(xp - w / 2)
     r1 <- ctx$r_map(xp + w / 2)
   } else {
-    # Normalize by the sum of the per-slice spans within an x-group. For the
-    # stacked input this path expects (ymin/ymax cumulative from 0) this equals
-    # max(ymax); summing the spans keeps the total correct if the slices are not
-    # pre-stacked.
+    # A pie layer: normalize by the sum of the per-slice spans within an
+    # x-group. For the stacked input this path expects (ymin/ymax cumulative
+    # from 0) this equals max(ymax); summing the spans keeps the total
+    # correct if the slices are not pre-stacked.
     total <- stats::ave(
       ymax - ymin,
       as.character(rep_len(L$values$x, n)),
@@ -1126,6 +1138,10 @@ NULL
   }
   theta0 <- pmin(a0, a1)
   theta1 <- pmax(a0, a1)
+  # A reversed radius maps a bar's baseline outside its end.
+  rr <- r0
+  r0 <- pmin(rr, r1)
+  r1 <- pmax(rr, r1)
   sk <- .mark_sketch(L, scales)
 
   for (idx in .style_groups(

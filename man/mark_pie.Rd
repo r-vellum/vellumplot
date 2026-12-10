@@ -55,7 +55,8 @@ Convenience marks for part-of-whole charts. \code{mark_pie()} draws a pie: each
 \code{fill}. \code{mark_donut()} is a pie with a hollow centre (\code{inner_radius}, a
 fraction of the radius). Both are shorthand for a stacked bar projected through
 \code{\link[=coord_polar]{coord_polar()}} with \code{theta = "y"}, which they set on the plot; they error if
-the plot already carries a non-polar coordinate.
+the plot already carries a non-polar coordinate. Unlike that stacked bar,
+each pie closes the circle, also in facet panels whose totals differ.
 }
 \examples{
 df <- data.frame(part = c("a", "b", "c"), n = c(3, 5, 2))

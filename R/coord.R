@@ -113,14 +113,25 @@ CoordSpec <- S7::new_class(
   # (coord_radial(end=), e.g. a half-circle gauge).
   sweep <- if (is.null(co@end)) 2 * pi else (co@end - start)
   ang_frac <- function(frac) pi / 2 - dir * (start + sweep * frac)
-  # Domain spans (and their positivity) are constant across the panel's points;
-  # compute once rather than per `theta_map`/`r_map` call.
+  # Domain spans (and whether they are usable) are constant across the
+  # panel's points; compute once rather than per `theta_map`/`r_map` call. A
+  # reversed scale has a decreasing domain and a negative span, which maps
+  # its first end to fraction 0 just the same.
   tspan <- tdom[2] - tdom[1]
   rspan <- rdom[2] - rdom[1]
-  tpos <- isTRUE(tspan > 0)
-  rpos <- isTRUE(rspan > 0)
+  tok <- isTRUE(is.finite(tspan) && tspan != 0)
+  rok <- isTRUE(is.finite(rspan) && rspan != 0)
   theta_map <- function(v) {
-    ang_frac(if (tpos) (v - tdom[1]) / tspan else 0)
+    ang_frac(if (tok) (v - tdom[1]) / tspan else 0)
+  }
+  # A pie's stacked slices sweep the theta scale without coord_radial()'s
+  # padding, so it closes the circle as it does under coord_polar(), whose
+  # theta is already unpadded.
+  sdom <- if (isTRUE(co@expand)) tsc$unpadded %||% tdom else tdom
+  sspan <- sdom[2] - sdom[1]
+  sok <- isTRUE(is.finite(sspan) && sspan != 0)
+  theta_stack_map <- function(v) {
+    ang_frac(if (sok) (v - sdom[1]) / sspan else 0)
   }
   r_aes <- if (theta_aes == "x") "y" else "x"
   rim <- .polar_rim(
@@ -157,8 +168,9 @@ CoordSpec <- S7::new_class(
     # otherwise divide by zero and emit non-finite angles/radii. Map everything
     # to the domain start (fraction 0) in that case.
     theta_map = theta_map,
+    theta_stack_map = theta_stack_map,
     r_map = function(v) {
-      frac <- if (rpos) (v - rdom[1]) / rspan else 0
+      frac <- if (rok) (v - rdom[1]) / rspan else 0
       rmin + frac * (rmax - rmin)
     }
   )
@@ -545,7 +557,8 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #' (e.g. a half-circle gauge) and `inner_radius` to open a **donut hole**. With
 #' `end = NULL` and `inner_radius = 0` it matches `coord_polar()`, except that
 #' its axes keep their scales' usual padding, as ggplot2's `coord_radial()`
-#' does.
+#' does. A pie (stacked bars in a single ring) ignores the angle's padding,
+#' so it still closes the circle.
 #'
 #' @param end Arc end angle in radians; `NULL` (default) sweeps a full turn from
 #'   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2` for a

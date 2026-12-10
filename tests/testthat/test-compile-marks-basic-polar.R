@@ -151,3 +151,107 @@ test_that("polar bar lengths follow a transformed length scale", {
     2 * pi * sqrt(c(1, 3, 5, 2, 4, 6)) / sqrt(6)
   )
 })
+
+test_that("stacked polar bars sweep their total on the theta scale", {
+  sweep <- function(p) {
+    w <- polar_sectors(p)
+    (w$theta1 - w$theta0) / (2 * pi)
+  }
+  # a radial bar chart: each ring sweeps its share of the longest bar
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 4))
+  expect_equal(
+    sweep(vplot(d) |> mark_bar(x = g, y = v) |> coord_polar(theta = "y")),
+    c(1, 2, 4) / 4
+  )
+  # a bullseye with unequal totals: the smaller ring stops short of the
+  # circle, as in ggplot2
+  b <- data.frame(
+    g = rep(c("a", "b"), each = 2),
+    h = rep(c("u", "w"), 2),
+    v = c(1, 2, 3, 4)
+  )
+  expect_equal(
+    sort(sweep(
+      vplot(b) |> mark_bar(x = g, y = v, fill = h) |> coord_polar(theta = "y")
+    )),
+    c(1, 2, 3, 4) / 7
+  )
+  # under coord_radial() the rings follow the padded theta scale, as in
+  # ggplot2: the longest bar stops short of the circle by the padding, and
+  # the stacked bars sweep what unstacked ones do
+  for (end in list(NULL, pi / 2)) {
+    radial <- function(pos) {
+      vplot(d) |>
+        mark_bar(x = g, y = v, position = pos) |>
+        coord_radial(theta = "y", start = -pi / 2, end = end)
+    }
+    full <- if (is.null(end)) 2 * pi else pi
+    w <- polar_sectors(radial("stack"))
+    expect_equal((w$theta1 - w$theta0) / full, c(1, 2, 4) / 4.4)
+    expect_equal(polar_sectors(radial("identity")), w)
+  }
+})
+
+test_that("polar bars follow a reversed scale, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 2, 4))
+  # a reversed radius: the bars run in from the rim, ggplot2's inner radii
+  # 0.75, 0.5 and 0 of it
+  rose <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = v) |> scale_y_reverse() |> coord_polar()
+  )
+  rim <- max(rose$r1)
+  expect_equal(rose$r0 / rim, c(0.75, 0.5, 0))
+  expect_equal(rose$r1 / rim, rep(1, 3))
+  # under coord_radial() the radius keeps its padding at both ends
+  radial <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = v) |> scale_y_reverse() |> coord_radial()
+  )
+  expect_equal(radial$r0 / max(radial$r1), (0.2 + c(0.75, 0.5, 0) * 4) / 4.2)
+  # a reversed angle: a pie still closes, its slices sized by their values
+  p <- data.frame(g = c("a", "b"), v = c(1, 2))
+  for (co in list(coord_polar, coord_radial)) {
+    w <- polar_sectors(
+      vplot(p) |>
+        mark_bar(x = "", y = v, fill = g) |>
+        scale_y_reverse() |>
+        co(theta = "y")
+    )
+    expect_equal(w$theta1 - w$theta0, 2 * pi * c(1, 2) / 3)
+  }
+})
+
+test_that("a pie closes the circle under coord_polar() and coord_radial()", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  for (co in list(coord_polar, coord_radial)) {
+    w <- polar_sectors(
+      vplot(d) |> mark_bar(x = "", y = n, fill = g) |> co(theta = "y")
+    )
+    expect_equal(w$theta1 - w$theta0, 2 * pi * c(3, 5, 2) / 10)
+  }
+})
+
+test_that("mark_pie() and mark_donut() close the circle in every facet panel", {
+  d <- data.frame(
+    f = rep(c("p", "q"), each = 3),
+    g = rep(c("a", "b", "c"), 2),
+    n = c(3, 5, 2, 1, 1, 2)
+  )
+  share <- c(3, 5, 2, 1, 1, 2) / rep(c(10, 4), each = 3)
+  for (pie in list(
+    vplot(d) |> mark_pie(value = n, fill = g),
+    vplot(d) |> mark_donut(value = n, fill = g),
+    vplot(d) |> coord_radial(theta = "y") |> mark_pie(value = n, fill = g)
+  )) {
+    w <- polar_sectors(pie |> facet_wrap(~f))
+    expect_equal((w$theta1 - w$theta0) / (2 * pi), share)
+  }
+  # a stacked bar pie under coord_polar() shares the facets' theta scale, as
+  # in ggplot2: the smaller total stops short of the circle
+  w <- polar_sectors(
+    vplot(d) |>
+      mark_bar(x = "", y = n, fill = g) |>
+      coord_polar(theta = "y") |>
+      facet_wrap(~f)
+  )
+  expect_equal((w$theta1 - w$theta0) / (2 * pi), c(3, 5, 2, 1, 1, 2) / 10)
+})
