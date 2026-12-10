@@ -401,6 +401,20 @@ test_that("mark_count() without x or y names the missing aesthetic", {
   expect_snapshot(.build_panels(vplot(d) |> mark_count(x = g)), error = TRUE)
 })
 
+test_that("mark_count() messages name mark_count()", {
+  d <- data.frame(x = c(1, 1, 2, NA), y = c(1, 1, 2, 3), w = letters[1:4])
+  expect_warning(
+    plot_svg(vplot(d) |> mark_count(x = x, y = y)),
+    "mark_count()",
+    fixed = TRUE
+  )
+  expect_error(
+    .build_panels(vplot(d) |> mark_count(x = x, y = y, weight = w)),
+    "mark_count()",
+    fixed = TRUE
+  )
+})
+
 test_that("the count stat computes prop, with density kept as an alias", {
   p <- vplot(mtcars) |> mark_bar(x = factor(cyl), y = after_stat(prop))
   r <- vellumplot:::.resolve_layers(p)[[1]]

@@ -947,7 +947,8 @@ NULL
   ellipse = "mark_ellipse",
   hull = "mark_hull",
   summary = "mark_summary",
-  aggregate = "mark_summary"
+  aggregate = "mark_summary",
+  sum = "mark_count"
 )
 
 # The constructor to name in a stat's message: `.STAT_FN`, except where
