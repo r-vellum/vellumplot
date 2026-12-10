@@ -121,3 +121,33 @@ test_that("unstacked polar bars sweep their value on the theta scale", {
   )
   expect_equal(sum(pie$theta1 - pie$theta0), 2 * pi)
 })
+
+test_that("polar bar lengths follow a transformed length scale", {
+  d <- data.frame(g = c("a", "b", "c"), v = c(1, 4, 9))
+  # on the radius: ggplot2's outer radii are sqrt(v) / 3 of the rim
+  rose <- polar_sectors(
+    vplot(d) |> mark_bar(x = g, y = v) |> scale_y_sqrt() |> coord_polar()
+  )
+  expect_equal(rose$r0, rep(0, 3))
+  expect_equal(rose$r1 / max(rose$r1), c(1, 2, 3) / 3)
+  # on the angle: each unstacked bar sweeps sqrt(v) / 3 of the turn
+  for (pos in c("identity", "nudge")) {
+    w <- polar_sectors(
+      vplot(d) |>
+        mark_bar(x = g, y = v, position = pos) |>
+        scale_y_sqrt() |>
+        coord_polar(theta = "y")
+    )
+    expect_equal(w$theta1 - w$theta0, 2 * pi * c(1, 2, 3) / 3)
+  }
+  dodged <- polar_sectors(
+    vplot(dodge_bar_data) |>
+      mark_bar(x = g, y = v, fill = h, position = "dodge") |>
+      scale_y_sqrt() |>
+      coord_polar(theta = "y")
+  )
+  expect_equal(
+    dodged$theta1 - dodged$theta0,
+    2 * pi * sqrt(c(1, 3, 5, 2, 4, 6)) / sqrt(6)
+  )
+})

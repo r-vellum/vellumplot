@@ -1090,19 +1090,10 @@ NULL
     w <- g$width
   }
 
-  vmin <- L$values[[paste0(va, "min")]]
-  vmax <- L$values[[paste0(va, "max")]]
-  ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
-  ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
-  # A discrete length (bars measured in levels) runs from position 0, below
-  # the first level, to its level's position, as on the Cartesian path.
-  vdisc <- is.null(vmin) && isTRUE(scales[[va]]$discrete)
-  ymin <- rep_len(as.numeric(ymin_d), n)
-  ymax <- if (vdisc) {
-    rep_len(scales[[va]]$map(ymax_d), n)
-  } else {
-    rep_len(as.numeric(ymax_d), n)
-  }
+  len <- .bar_length(L, scales[[va]], va, n)
+  ymin <- len$y0
+  ymax <- len$y1
+  vdisc <- len$discrete
 
   if (identical(ctx$theta_aes, ca)) {
     a0 <- ctx$theta_map(xp - w / 2)
@@ -1324,6 +1315,29 @@ NULL
   )
 }
 
+# The two ends of each of a layer's `n` bars along its length axis `va`
+# ("y" for a vertical bar), mapped through that axis's trained scale `vsc`
+# to native units: a stacked [ymin, ymax] (xmin / xmax), else 0 -> y (x).
+# Mapping through the scale keeps a transformed length (sqrt, log) in step
+# with its axis, and the baseline is clamped into the finite domain so a
+# log/sqrt scale (where map(0) = -Inf) still draws bars from the axis floor
+# rather than a degenerate rect or wedge. A discrete length (bars measured in
+# levels) runs from position 0, below the first level, as in ggplot2;
+# `discrete` flags it. Shared by the Cartesian and polar bar emitters.
+.bar_length <- function(L, vsc, va, n) {
+  vmin <- L$values[[paste0(va, "min")]]
+  vmax <- L$values[[paste0(va, "max")]]
+  ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
+  ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
+  disc <- is.null(vmin) && isTRUE(vsc$discrete)
+  y0 <- if (disc) {
+    rep(0, n)
+  } else {
+    rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
+  }
+  list(y0 = y0, y1 = rep_len(vsc$map(ymax_d), n), discrete = disc)
+}
+
 .emit_bar <- function(scene, L, scales) {
   grad <- .paint_fill(L)
   if (!is.null(scales$polar)) {
@@ -1349,23 +1363,9 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   band <- scales[[ca]]$band_width %||% .layer_resolution(L, ca, xp)
 
-  # the length: a stacked [ymin, ymax] (xmin / xmax), else 0 -> y (x). The
-  # baseline is clamped into the finite domain so a log/sqrt scale (where
-  # map(0) = -Inf) still draws bars from the axis floor rather than a
-  # degenerate rect.
-  vmin <- L$values[[paste0(va, "min")]]
-  vmax <- L$values[[paste0(va, "max")]]
-  ymin_d <- if (!is.null(vmin)) vmin else rep(0, n)
-  ymax_d <- if (!is.null(vmax)) vmax else L$values[[va]]
-  vsc <- scales[[va]]
-  # A discrete length (bars measured in levels) runs from position 0, below
-  # the first level, as in ggplot2.
-  y0 <- if (is.null(vmin) && isTRUE(vsc$discrete)) {
-    rep(0, n)
-  } else {
-    rep_len(.clamp_baseline(vsc$map(ymin_d), vsc$domain), n)
-  }
-  y1 <- rep_len(vsc$map(ymax_d), n)
+  len <- .bar_length(L, scales[[va]], va, n)
+  y0 <- len$y0
+  y1 <- len$y1
 
   g <- .bar_geometry(L, xp, band, n, map = scales[[ca]]$map)
   # the rects' centres and sizes in (x, y) order
