@@ -276,7 +276,8 @@ test_that("light themes keep the built-in mark colours", {
   expect_identical(geom_paints(geom_bar)$fill, "grey35")
   box <- vplot(mtcars) |> mark_boxplot(x = factor(cyl), y = mpg)
   expect_true("white" %in% geom_paints(box)$fill)
-  sm <- geom_pt |> mark_smooth(x = wt, y = mpg)
+  sm <- geom_pt |>
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   expect_true("#3366cc" %in% geom_paints(sm)$col)
   for (th in list(theme_minimal, theme_bw, theme_classic, theme_dark)) {
     expect_identical(geom_paints(th(geom_pt))$col, "black")
@@ -293,7 +294,9 @@ test_that("theme_cyberpunk() draws unmapped marks in its light ink", {
     geom_paints(theme_cyberpunk(geom_bar))$fill,
     tolower(vellumplot:::.col_mix(cp_ink, cp_paper, 0.35))
   )
-  sm <- geom_pt |> mark_smooth(x = wt, y = mpg) |> theme_cyberpunk()
+  sm <- geom_pt |>
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x) |>
+    theme_cyberpunk()
   expect_true("#08f7fe" %in% geom_paints(sm)$col)
   # text in ink; a label's background in paper
   lab <- vplot(head(mtcars)) |>
@@ -336,7 +339,7 @@ test_that("element_geom(colour =, fill =) override every unmapped default", {
   expect_false("grey35" %in% pt$fill)
   # accent alone recolours smooths, leaving the rest as is
   sm <- geom_pt |>
-    mark_smooth(x = wt, y = mpg) |>
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x) |>
     theme(geom = element_geom(accent = "darkgreen"))
   sp <- geom_paints(sm)
   expect_true(all(c("black", "darkgreen") %in% sp$col))

@@ -231,7 +231,14 @@ test_that("point and line keys stay opaque without a set alpha", {
   # a smooth's alpha is its band's: the fitted line, the key, stays opaque
   k <- ka_keys(
     vplot(ka_df) |>
-      mark_smooth(x = x, y = y, color = g, alpha = 0.4, method = "lm")
+      mark_smooth(
+        x = x,
+        y = y,
+        color = g,
+        alpha = 0.4,
+        method = "lm",
+        formula = y ~ x
+      )
   )
   expect_true(all(is.na(k$alpha)))
 })

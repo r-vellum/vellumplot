@@ -992,12 +992,20 @@ test_that("mark_rule honours alpha", {
 test_that("mark_smooth honours alpha (band) and linewidth (line)", {
   base <- vplot(d) |> mark_point(x = x, y = y)
   changes_output(
-    base |> mark_smooth(x = x, y = y, alpha = 0.5),
-    base |> mark_smooth(x = x, y = y)
+    base |>
+      mark_smooth(x = x, y = y, alpha = 0.5, method = "loess", formula = y ~ x),
+    base |> mark_smooth(x = x, y = y, method = "loess", formula = y ~ x)
   )
   changes_output(
-    base |> mark_smooth(x = x, y = y, linewidth = 3),
-    base |> mark_smooth(x = x, y = y)
+    base |>
+      mark_smooth(
+        x = x,
+        y = y,
+        linewidth = 3,
+        method = "loess",
+        formula = y ~ x
+      ),
+    base |> mark_smooth(x = x, y = y, method = "loess", formula = y ~ x)
   )
 })
 

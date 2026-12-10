@@ -185,7 +185,9 @@ test_that("flipped point/line/smooth/rule render", {
     function(x) x |> mark_point(x = wt, y = mpg),
     function(x) x |> mark_line(x = wt, y = mpg),
     function(x) {
-      x |> mark_point(x = wt, y = mpg) |> mark_smooth(x = wt, y = mpg)
+      x |>
+        mark_point(x = wt, y = mpg) |>
+        mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
     },
     function(x) x |> mark_point(x = wt, y = mpg) |> mark_rule(xintercept = 3)
   )) {

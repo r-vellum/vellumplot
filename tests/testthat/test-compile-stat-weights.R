@@ -98,7 +98,8 @@ test_that("mark_smooth() and mark_quantile() weight their fits as ggplot2", {
   }
   for (m in c("lm", "loess")) {
     v <- resolved(
-      vplot(wd) |> mark_smooth(x = x, y = y, weight = w, method = m)
+      vplot(wd) |>
+        mark_smooth(x = x, y = y, weight = w, method = m, formula = y ~ x)
     )
     g <- gg(ggplot2::geom_smooth, method = m, formula = y ~ x)
     expect_equal(v$values$y, g$y)
@@ -111,7 +112,8 @@ test_that("mark_smooth() and mark_quantile() weight their fits as ggplot2", {
         y = y,
         weight = w,
         method = "glm",
-        method.args = list(family = stats::gaussian())
+        method.args = list(family = stats::gaussian()),
+        formula = y ~ x
       )
   )
   g <- gg(
@@ -129,7 +131,8 @@ test_that("mark_smooth() and mark_quantile() weight their fits as ggplot2", {
         y = y,
         weight = w,
         method = "rq",
-        method.args = list(tau = 0.5)
+        method.args = list(tau = 0.5),
+        formula = y ~ x
       )
   )
   fit <- quantreg::rq(y ~ x, tau = 0.5, data = wd, weights = w)
@@ -286,7 +289,8 @@ test_that("a weight a mark does not use warns once per layer", {
   for (p in list(
     vplot(d) |> mark_bar(x = f, weight = w),
     vplot(d) |> mark_histogram(x = x, weight = w),
-    vplot(d) |> mark_smooth(x = x, y = y, weight = w, method = "lm"),
+    vplot(d) |>
+      mark_smooth(x = x, y = y, weight = w, method = "lm", formula = y ~ x),
     vplot(d) |> mark_ecdf(x = x, weight = 2),
     vplot(d) |> mark_bin2d(x = x, y = y, weight = w),
     vplot(d) |> mark_violin(x = f, y = y, weight = w),
@@ -436,14 +440,24 @@ test_that("weights a group cannot use skip that group, not the plot", {
   w <- collect_warnings(
     L <- resolved(
       vplot(wd) |>
-        mark_smooth(x = x, y = y, color = g, weight = sw, method = "lm")
+        mark_smooth(
+          x = x,
+          y = y,
+          color = g,
+          weight = sw,
+          method = "lm",
+          formula = y ~ x
+        )
     )
   )
   expect_equal(w, "Skipping a: its weights sum to 0 (`mark_smooth()`).")
   expect_setequal(as.character(unique(L$values$color)), "b")
   sw <- ifelse(seq_len(nrow(wd)) == 1L, -1, wd$w)
   w <- collect_warnings(
-    resolved(vplot(wd) |> mark_smooth(x = x, y = y, weight = sw, method = "lm"))
+    resolved(
+      vplot(wd) |>
+        mark_smooth(x = x, y = y, weight = sw, method = "lm", formula = y ~ x)
+    )
   )
   expect_length(w, 1L)
   expect_match(

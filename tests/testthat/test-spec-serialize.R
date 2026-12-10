@@ -19,7 +19,7 @@ test_that("reconstructed plot compiles to a scene", {
     mark_point(x = wt, y = mpg) |>
     mark_smooth(x = wt, y = mpg)
   p2 <- from_spec(as_spec(p))
-  expect_no_error(vellum::as_vellum_scene(p2))
+  expect_no_error(quiet_smooth(vellum::as_vellum_scene(p2)))
 })
 
 test_that("layers preserve mark, stat, params, position, encoding", {

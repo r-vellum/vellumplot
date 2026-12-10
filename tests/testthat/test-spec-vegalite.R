@@ -282,7 +282,9 @@ test_that("spec_to_vegalite() degrades gracefully (never crashes) off the happy 
   df <- data.frame(x = 1:6, y = 1:6, g = rep(c("a", "b"), 3))
   # an unmapped mark, aesthetic, and scale transform each warn + drop, not crash
   expect_warning(
-    vl <- spec_to_vegalite(vplot(mtcars) |> mark_smooth(x = wt, y = mpg)),
+    vl <- quiet_smooth(spec_to_vegalite(
+      vplot(mtcars) |> mark_smooth(x = wt, y = mpg)
+    )),
     "dropped"
   )
   expect_equal(vl$mark$type, "point") # unmapped mark falls back to point

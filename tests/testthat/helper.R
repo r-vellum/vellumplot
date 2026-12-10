@@ -103,9 +103,29 @@ count_ink_grey <- function(img, rows, cols, rgb = 0.349, tol = 0.06) {
 
 # Shared shortcuts into the compile pipeline, used across the test files.
 
-# The trained scales of a plot (resolve its layers, then train).
-train_scales <- function(p) {
-  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
+# The trained scales of a plot (resolve its layers, then train). A faceted
+# plot trains its position scales per panel, so it needs `panel` (an index
+# into `build_panels(p)$panels`): its x and y are that panel's scales and the
+# other aesthetics the plot-wide ones.
+train_scales <- function(p, panel = NULL) {
+  if (is.null(p@facet)) {
+    if (!is.null(panel)) {
+      stop("`panel` applies only to a faceted plot.", call. = FALSE)
+    }
+    return(vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p)))
+  }
+  if (is.null(panel)) {
+    stop(
+      "A faceted plot trains x and y per panel: pass `panel`.",
+      call. = FALSE
+    )
+  }
+  built <- build_panels(p)
+  pn <- built$panels[[panel]]
+  sc <- built$scales
+  sc$x <- pn$x_sc %||% sc$x
+  sc$y <- pn$y_sc %||% sc$y
+  sc
 }
 
 # The built panels of a plot (layout, trained scales, resolved layers).
@@ -152,6 +172,12 @@ collect_messages <- function(expr, class = "message") {
     }
   )
   m
+}
+
+# Evaluate `expr` without the message `mark_smooth()` gives when it settles
+# a default method or formula, for tests about those defaults.
+quiet_smooth <- function(expr) {
+  suppressMessages(expr, classes = "vellumplot_smooth_method")
 }
 
 # Evaluate `expr` without the message a ridgeline gives when it picks its

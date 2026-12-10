@@ -329,7 +329,9 @@ test_that("stat layers warn about the rows spec_diagnose() counts", {
     vplot(h) |> mark_density(x = x) |> scale_x_log10(),
     vplot(h) |> mark_freqpoly(x = x) |> scale_x_log10(),
     vplot(h) |> mark_ecdf(x = x) |> scale_x_log10(),
-    vplot(h) |> mark_smooth(x = x, y = y) |> scale_y_log10(),
+    vplot(h) |>
+      mark_smooth(x = x, y = y, method = "loess", formula = y ~ x) |>
+      scale_y_log10(),
     vplot(h) |> mark_hex(x = x, y = y) |> scale_x_log10(),
     # an Inf the stat drops (its own warning) and a 0 the axis cannot map
     vplot(data.frame(x = c(0, Inf, 1:20))) |>
@@ -443,7 +445,8 @@ test_that("the default oob censors every layer, as ggplot2", {
     bar = vplot(d) |> mark_bar(x = x, y = y),
     tile = vplot(d) |> mark_tile(x = x, y = y),
     boxplot = vplot(d) |> mark_boxplot(x = g, y = y),
-    smooth = vplot(d) |> mark_smooth(x = x, y = y, method = "lm")
+    smooth = vplot(d) |>
+      mark_smooth(x = x, y = y, method = "lm", formula = y ~ x)
   )
   for (nm in names(cases)) {
     p <- cases[[nm]] |> scale_y_continuous(limits = c(0, 4))

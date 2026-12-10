@@ -1221,7 +1221,7 @@ test_that("animate() gives each stat warning once per animation", {
   )
   w <- collect_warnings(animate(
     vplot(d) |>
-      mark_smooth(x = x, y = y, color = g, method = "lm") |>
+      mark_smooth(x = x, y = y, color = g, method = "lm", formula = y ~ x) |>
       transition_states(s),
     nframes = 6
   ))

@@ -40,7 +40,7 @@ test_that("refined emitters carry per-row keys, not the whole layer", {
 test_that("every emitted mark grob gets a provenance record with a stable id", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-    mark_smooth(x = wt, y = mpg)
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   prov <- plot_provenance(p)
   expect_gt(length(prov), 0)
   ids <- vapply(prov, `[[`, character(1), "id")

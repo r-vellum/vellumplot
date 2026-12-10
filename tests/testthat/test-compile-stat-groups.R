@@ -136,14 +136,28 @@ test_that("a continuous colour constant within each group draws one path per gro
 
 test_that("stats run per group and keep each group's own colour", {
   p <- vplot(grp_df) |>
-    mark_smooth(x = t, y = y, group = id, method = "lm", se = FALSE)
+    mark_smooth(
+      x = t,
+      y = y,
+      group = id,
+      method = "lm",
+      se = FALSE,
+      formula = y ~ x
+    )
   expect_length(provenance_of(p, "smooth"), 3L)
   # group = id, colour = a per-id treatment shared by two ids: three fits, each
   # painted by its own treatment, not by the id label
   d <- transform(grp_df, trt = rep(c("ctl", "drug", "drug"), each = 5))
   L <- layer_values(
     vplot(d) |>
-      mark_smooth(x = t, y = y, group = id, color = trt, method = "lm")
+      mark_smooth(
+        x = t,
+        y = y,
+        group = id,
+        color = trt,
+        method = "lm",
+        formula = y ~ x
+      )
   )
   expect_setequal(unique(as.character(L$color)), c("ctl", "drug"))
   per_group <- tapply(as.character(L$color), as.character(L$group), unique)
@@ -157,7 +171,8 @@ test_that("stats run per group and keep each group's own colour", {
       color = Species,
       group = 1,
       method = "lm",
-      se = FALSE
+      se = FALSE,
+      formula = y ~ x
     )
   expect_warning(
     expect_length(provenance_of(p1, "smooth"), 1L),
@@ -302,7 +317,14 @@ test_that("densities and fits run per pair, and draw one series each", {
 
   L <- quiet_layer(
     vplot(d) |>
-      mark_smooth(x = wt, y = mpg, color = am, linetype = vs, method = "lm")
+      mark_smooth(
+        x = wt,
+        y = mpg,
+        color = am,
+        linetype = vs,
+        method = "lm",
+        formula = y ~ x
+      )
   )
   expect_false(is.null(L$values$linetype))
   # a smooth styles its ribbon by colour only; the key still keeps the four
@@ -378,7 +400,14 @@ test_that("alpha / size / linewidth groups match ggplot2's layer_data()", {
   L <- suppressWarnings(
     .resolve_layers(
       vplot(d) |>
-        mark_smooth(x = wt, y = mpg, color = vs, linewidth = am, method = "lm")
+        mark_smooth(
+          x = wt,
+          y = mpg,
+          color = vs,
+          linewidth = am,
+          method = "lm",
+          formula = y ~ x
+        )
     )[[1]]
   )
   ld <- suppressWarnings(ggplot2::layer_data(
@@ -485,7 +514,8 @@ test_that("row-filtering stats carry aesthetics by row", {
 test_that("an aesthetic varying within a group is dropped with a warning", {
   expect_warning(
     v <- stat_values(
-      vplot(mtcars) |> mark_smooth(x = wt, y = mpg, color = hp, method = "lm")
+      vplot(mtcars) |>
+        mark_smooth(x = wt, y = mpg, color = hp, method = "lm", formula = y ~ x)
     ),
     "Dropped.*color"
   )
@@ -498,7 +528,15 @@ test_that("an aesthetic varying within a group is dropped with a warning", {
     w = rep(c(0.3, 0.9), each = 5)
   )
   v <- stat_values(
-    vplot(d) |> mark_smooth(x = x, y = y, color = g, alpha = w, method = "lm")
+    vplot(d) |>
+      mark_smooth(
+        x = x,
+        y = y,
+        color = g,
+        alpha = w,
+        method = "lm",
+        formula = y ~ x
+      )
   )
   expect_equal(
     c(tapply(v$alpha, as.character(v$color), unique)),
@@ -773,7 +811,8 @@ test_that("an unused factor level forms no group and warns nothing", {
   )
   plots <- list(
     vplot(d) |> mark_density(x = x, fill = g),
-    vplot(d) |> mark_smooth(x = x, y = y, color = g, method = "lm"),
+    vplot(d) |>
+      mark_smooth(x = x, y = y, color = g, method = "lm", formula = y ~ x),
     vplot(d) |> mark_ecdf(x = x, color = g),
     vplot(d) |> mark_qq(sample = x, color = g)
   )
