@@ -536,6 +536,10 @@ test_that("a level with no line type, size or opacity draws no mark", {
     mark_point(x = x, y = y, alpha = g) |>
     scale_alpha_manual(values = c(b = 0.5, 1), limits = c("a", "b", "c"))
   draws(faded)
+  # the point with no size has an empty key; the point with no opacity is
+  # drawn opaque, and so is its key
+  expect_identical(sc$legend_sizes[c(1, 3)], c(0, 0))
+  expect_identical(train_scales(faded)$alpha$legend_alphas, c(1, 0.5, 1))
 })
 
 test_that("drop = FALSE keeps every level; limits win", {

@@ -2112,15 +2112,17 @@ NULL
       (!identical(aes, "size") || !is.null(na_out)),
     legend_breaks = levels,
     legend_labels = labels,
-    !!!rlang::set_names(list(.key_values(map(levels))), legend_field)
+    !!!rlang::set_names(list(.key_values(map(levels), aes)), legend_field)
   )
 }
 
-# A discrete size or alpha legend's key values: a level with no value (a
-# partly named or limited manual scale) draws no mark in the plot, so its key
-# draws none either, at 0, rather than an NA the legend cannot measure.
-.key_values <- function(x) {
-  x[is.na(x)] <- 0
+# A discrete size or alpha legend's key values for a level with no value (a
+# partly named or limited manual scale), which the legend cannot measure as
+# NA. Such a point has no size, so its size key draws no mark (0); an NA
+# opacity leaves the point fully opaque, so its alpha key is opaque (1), as
+# ggplot2's key is.
+.key_values <- function(x, aes) {
+  x[is.na(x)] <- if (identical(aes, "alpha")) 1 else 0
   x
 }
 
