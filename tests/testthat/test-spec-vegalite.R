@@ -27,6 +27,70 @@ test_that("histogram maps to bar + bin + count", {
   expect_identical(vl$encoding$y$aggregate, "count")
 })
 
+test_that("a counted bar chart exports its count and orientation", {
+  vl <- spec_to_vegalite(vplot(mtcars) |> mark_bar(x = cyl))
+  expect_identical(vl$encoding$x$field, "cyl")
+  expect_identical(vl$encoding$y$aggregate, "count")
+  expect_null(vl$mark$orient)
+  # mark_bar(y = ) counts along x, in horizontal bars
+  vl <- spec_to_vegalite(vplot(mtcars) |> mark_bar(y = cyl))
+  expect_identical(vl$encoding$y$field, "cyl")
+  expect_identical(vl$encoding$x$aggregate, "count")
+  expect_identical(vl$mark$orient, "horizontal")
+})
+
+test_that("bars along a discrete y export as horizontal", {
+  d <- data.frame(g = c("a", "b"), v = c(3, 4))
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(y = g, x = v))
+  expect_identical(vl$mark$orient, "horizontal")
+  expect_identical(vl$encoding$x$field, "v")
+  expect_null(vl$encoding$x$aggregate)
+  expect_null(spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = v))$mark$orient)
+})
+
+test_that("a counted bar chart round-trips through Vega-Lite", {
+  for (p in list(
+    vplot(mtcars) |> mark_bar(x = cyl),
+    vplot(mtcars) |> mark_bar(y = cyl)
+  )) {
+    back <- spec_from_vegalite(spec_to_vegalite(p), data = mtcars)
+    L <- back@layers[[1]]
+    expect_identical(L@stat, "identity")
+    expect_identical(names(L@encoding), names(p@layers[[1]]@encoding))
+    expect_equal(d2_rects(back), d2_rects(p))
+  }
+  # a histogram's count still implies its bins
+  h <- spec_from_vegalite(
+    spec_to_vegalite(vplot(mtcars) |> mark_histogram(y = mpg)),
+    data = mtcars
+  )
+  expect_identical(h@layers[[1]]@stat, "bin")
+})
+
+test_that("a weighted bar chart exports and imports a sum", {
+  d <- data.frame(g = c("a", "b", "a"), w = c(1, 2, 3))
+  p <- vplot(d) |> mark_bar(x = g, weight = w)
+  expect_no_warning(vl <- spec_to_vegalite(p))
+  expect_identical(vl$encoding$y, list(aggregate = "sum", field = "w"))
+  back <- spec_from_vegalite(vl, data = d)
+  expect_identical(names(back@layers[[1]]@encoding), c("x", "weight"))
+  expect_equal(d2_rects(back), d2_rects(p))
+})
+
+test_that("a count on a mark other than a bar still imports as binned", {
+  vl <- list(
+    mark = "point",
+    encoding = list(
+      x = list(field = "mpg", type = "quantitative"),
+      y = list(aggregate = "count")
+    )
+  )
+  expect_identical(
+    spec_from_vegalite(vl, data = mtcars)@layers[[1]]@stat,
+    "bin"
+  )
+})
+
 test_that("facet_wrap maps to the Vega-Lite facet operator", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>

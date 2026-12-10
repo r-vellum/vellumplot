@@ -405,6 +405,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # reaches zero when the data (or a bar / area) does, while Vega-Lite starts a
   # quantitative x / y at zero unless told not to.
   trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  # The resolved layers, for the bars' orientation, which can hang on the
+  # data (a discrete y with a continuous x runs horizontal).
+  resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
 
   scales_by_aes <- list()
   for (sc in spec$scales %||% list()) {
@@ -425,7 +428,20 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       .vl_note(notes, "layer effects")
     }
     enc <- list()
+    lstat <- L[["stat"]] %||% "identity"
+    # a histogram counts along the axis it does not bin (x for a horizontal
+    # one), as does a bar with no length mapped (`mark_bar(x = )` counts its
+    # rows along y, `mark_bar(y = )` along x); a `weight` sums instead
+    ca <- if (identical(.vl_bin_axis(L), "y")) "x" else "y"
+    counts <- identical(lstat, "bin") ||
+      (identical(L$mark, "bar") &&
+        identical(lstat, "identity") &&
+        !ca %in% names(L$encoding))
+    wfield <- if (counts) L$encoding$weight$field
     for (aes in names(L$encoding)) {
+      if (identical(aes, "weight") && !is.null(wfield)) {
+        next
+      }
       vlc <- .vl_get(.VL_CHANNEL, aes)
       if (is.null(vlc)) {
         .vl_note(notes, paste0("encoding '", aes, "'"))
@@ -477,13 +493,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!is.null(tip)) {
       enc$tooltip <- .tooltip_to_vl(tip, notes)
     }
-    lstat <- L[["stat"]] %||% "identity"
-    # a histogram counts along the axis it does not bin (x for a horizontal one)
-    ca <- if (identical(.vl_bin_axis(L), "y")) "x" else "y"
-    if (identical(lstat, "bin") && is.null(enc[[ca]])) {
-      enc[[ca]] <- list(aggregate = "count")
+    if (counts && is.null(enc[[ca]])) {
+      enc[[ca]] <- if (is.null(wfield)) {
+        list(aggregate = "count")
+      } else {
+        list(aggregate = "sum", field = wfield)
+      }
     } else if (!lstat %in% c("identity", "bin")) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
+    }
+    RL <- if (i <= length(resolved)) resolved[[i]]
+    if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
+      mark_def$orient <- "horizontal"
     }
     for (p in names(L$params)) {
       vlc <- .vl_get(.VL_CHANNEL, p)
@@ -670,11 +691,34 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       if (isTRUE(def$bin)) {
         stat <- "bin"
       }
-      if (!is.null(def$aggregate) && identical(def$aggregate, "count")) {
-        stat <- "bin"
+      # A count is implied by the mark: a bar with no binned position counts
+      # per category (`mark_bar(x = )` or `mark_bar(y = )`), and its channel
+      # is left out; any other count bins (a histogram), and only a count on
+      # x is kept, which marks the histogram horizontal. A bar's sum of a
+      # field is that count weighted by the field.
+      binned <- any(vapply(
+        v$encoding,
+        function(d) is.list(d) && isTRUE(d$bin),
+        logical(1)
+      ))
+      counted_bar <- identical(mark, "bar") && !binned
+      if (identical(def$aggregate, "count")) {
+        if (!counted_bar) {
+          stat <- "bin"
+        }
+        if (vlc == "y" || counted_bar) {
+          next
+        }
       }
-      # count on y is implied by stat="bin"; skip an explicit y count channel.
-      if (identical(def$aggregate, "count") && vlc == "y") {
+      if (
+        identical(def$aggregate, "sum") &&
+          identical(mark, "bar") &&
+          !is.null(def$field)
+      ) {
+        if (binned) {
+          stat <- "bin"
+        }
+        enc$weight <- list(field = def$field)
         next
       }
       enc[[aes]] <- .channel_from_vl(def, aes)
