@@ -2,8 +2,10 @@
 
 `mark_outlier_label()` labels only the **outlying** points — the
 extremes, where the story usually is — instead of every datum. It keeps
-the rows whose `y` is an outlier (per colour/fill group) and labels just
-those, repelled apart with the same solver as
+the rows whose `y` is an outlier (per colour/fill group, and on a
+discrete `x` per category, as each box of
+[`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+is judged) and labels just those, repelled apart with the same solver as
 [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md).
 Layer it over the raw points. A discrete `alpha`, `size` or `linewidth`
 styles the labels without splitting the groups outliers are judged
