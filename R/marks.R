@@ -1572,7 +1572,9 @@ mark_donut <- function(
 #' * `"loess"` — local regression, controlled by `span`.
 #' * `"gam"` — a generalised additive model with a smooth term (default
 #'   `y ~ s(x, bs = "cs")`, fitted by REML unless `method.args` gives another
-#'   `method`, as in ggplot2); needs the \pkg{mgcv} package.
+#'   `method`, as in ggplot2); needs the \pkg{mgcv} package. Without it,
+#'   `"gam"` (asked for, or chosen by `"auto"`) falls back to `"lm"` with a
+#'   message, as in ggplot2.
 #' * `"rq"` — quantile regression at a single `method.args$tau` (default the
 #'   median); needs the \pkg{quantreg} package and draws the fitted line only
 #'   (no confidence ribbon). For several quantiles, add one layer per `tau`.

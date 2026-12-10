@@ -264,6 +264,60 @@ test_that("auto smoothing counts rows with a missing position in a group", {
   )
 })
 
+test_that("gam smoothing falls back to lm with a message when mgcv is missing", {
+  is_installed <- rlang::is_installed
+  local_mocked_bindings(
+    is_installed = function(pkg, ...) {
+      !identical(pkg, "mgcv") && is_installed(pkg, ...)
+    },
+    .package = "rlang"
+  )
+  messages_of <- function(p) {
+    msgs <- character()
+    withCallingHandlers(
+      vellum::as_vellum_scene(p),
+      message = function(m) {
+        msgs <<- c(msgs, conditionMessage(m))
+        invokeRestart("muffleMessage")
+      }
+    )
+    msgs
+  }
+  fallback <- paste0(
+    "The `method` was set to \"gam\", but mgcv is not installed.\n",
+    "! Falling back to `method = \"lm\"`.\n",
+    "i Install mgcv or change the `method` argument to resolve this issue."
+  )
+  plain <- function(m) cli::ansi_strip(gsub("\u2139", "i", m))
+  lm_fit <- resolve1(
+    vplot(mtcars) |>
+      mark_smooth(x = wt, y = mpg, method = "lm", formula = y ~ x)
+  )
+  # asked for, once over the facet panels
+  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "gam")
+  msgs <- messages_of(p |> facet_wrap(~am))
+  expect_identical(
+    plain(msgs),
+    c(fallback, "`mark_smooth()` using formula = 'y ~ x'")
+  )
+  gam <- suppressMessages(resolve1(p))
+  expect_equal(gam$values$y, lm_fit$values$y)
+  # chosen by "auto" for a group of 1,000 rows or more
+  set.seed(1)
+  d <- data.frame(x = runif(1000))
+  d$y <- d$x + rnorm(1000, sd = 0.1)
+  msgs <- messages_of(vplot(d) |> mark_smooth(x = x, y = y))
+  expect_identical(
+    plain(msgs),
+    c(fallback, "`mark_smooth()` using method = 'gam' and formula = 'y ~ x'")
+  )
+  auto <- suppressMessages(resolve1(vplot(d) |> mark_smooth(x = x, y = y)))
+  lm_d <- resolve1(
+    vplot(d) |> mark_smooth(x = x, y = y, method = "lm", formula = y ~ x)
+  )
+  expect_equal(auto$values$y, lm_d$values$y)
+})
+
 test_that("glm smoothing back-transforms a logistic fit into (0, 1)", {
   skip_if_not_installed("MASS")
   withr::with_seed(1, {

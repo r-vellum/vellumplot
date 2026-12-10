@@ -3214,13 +3214,25 @@ NULL
 # a missing formula the method's default (`y ~ s(x, bs = "cs")` for gam,
 # `y ~ x` otherwise). ggplot2 settles both once per layer and says what it
 # chose; so does this. Settled params pass through silently, so the stat can
-# settle again whatever reached it unsettled.
+# settle again whatever reached it unsettled. Without mgcv, gam (asked for or
+# chosen) falls back to lm with ggplot2's message, rather than failing the fit.
 .smooth_resolve <- function(sp, n_max = NULL) {
   method <- sp$method %||% "auto"
   what <- character()
   if (identical(method, "auto")) {
     method <- .smooth_auto(n_max)
     what <- paste0("method = '", method, "'")
+  }
+  if (.gam_unavailable(method)) {
+    cli::cli_inform(
+      c(
+        "The {.arg method} was set to {.val gam}, but {.pkg mgcv} is not installed.",
+        "!" = "Falling back to {.code method = \"lm\"}.",
+        "i" = "Install {.pkg mgcv} or change the {.arg method} argument to resolve this issue."
+      ),
+      class = "vellumplot_smooth_fallback"
+    )
+    method <- "lm"
   }
   if (is.null(sp$formula)) {
     sp$formula <- if (identical(method, "gam")) {
@@ -3338,6 +3350,11 @@ NULL
   base
 }
 
+# Is `method` gam, without mgcv to fit it?
+.gam_unavailable <- function(method) {
+  identical(method, "gam") && !rlang::is_installed("mgcv")
+}
+
 # Per layer of `spec`, is it a `mark_smooth()` whose method is "auto"?
 .auto_smooth_layers <- function(spec) {
   vapply(
@@ -3351,7 +3368,8 @@ NULL
 }
 
 # Per layer of `spec`, is it a `mark_smooth()` with a known method whose
-# method ("auto") or formula (none given) is still to be settled?
+# method ("auto", or gam without mgcv) or formula (none given) is still to be
+# settled?
 .unsettled_smooth_layers <- function(spec) {
   vapply(
     spec@layers,
@@ -3362,7 +3380,7 @@ NULL
         is.character(m) &&
         length(m) == 1L &&
         m %in% .SMOOTH_METHODS &&
-        (identical(m, "auto") || is.null(sp$formula))
+        (identical(m, "auto") || is.null(sp$formula) || .gam_unavailable(m))
     },
     logical(1)
   )
