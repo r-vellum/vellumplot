@@ -425,3 +425,118 @@ test_that("a Vega-Lite channel collision is reported, not silently dropped", {
     "already used"
   )
 })
+
+test_that("spec_to_vegalite() types each field from its trained scale", {
+  d <- data.frame(
+    a = c(1, 2, 3),
+    b = c(2, 5, 3),
+    g = c("u", "v", "u"),
+    o = factor(c("lo", "hi", "lo"), levels = c("lo", "hi"), ordered = TRUE),
+    day = as.Date("2020-01-01") + 0:2
+  )
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, color = g, shape = o, size = a)
+  )$encoding
+  types <- vapply(enc, function(e) e$type, character(1))
+  expect_mapequal(
+    types,
+    c(
+      x = "quantitative",
+      y = "quantitative",
+      color = "nominal",
+      shape = "ordinal",
+      size = "quantitative"
+    )
+  )
+  # a date axis is temporal; numbers on a discrete scale are nominal
+  enc <- spec_to_vegalite(vplot(d) |> mark_line(x = day, y = b))$encoding
+  expect_identical(enc$x$type, "temporal")
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b) |> scale_x_discrete()
+  )$encoding
+  expect_identical(enc$x$type, "nominal")
+  # an identity scale's colours are categories
+  d$col <- c("red", "blue", "red")
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, color = col) |> scale_color_identity()
+  )$encoding
+  expect_identical(enc$color$type, "nominal")
+  # a count carries no field and needs no type; x2 takes the type of x
+  enc <- spec_to_vegalite(vplot(d) |> mark_bar(x = g))$encoding
+  expect_identical(enc$x$type, "nominal")
+  expect_null(enc$y$type)
+  enc <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_rect(xmin = a, xmax = b, ymin = a, ymax = b)
+  ))$encoding
+  expect_identical(enc$x$type, "quantitative")
+  expect_null(enc$x2$type)
+})
+
+test_that("spec_from_vegalite() reads a temporal field back as dates", {
+  d <- data.frame(
+    day = as.Date("2020-01-01") + 0:2,
+    at = as.POSIXct("2020-01-01 10:30:00", tz = "UTC") + c(0, 3600, 7200),
+    v = c(2, 5, 3)
+  )
+  p <- vplot(d) |> mark_line(x = day, y = v) |> mark_point(x = at, y = v)
+  vl <- spec_to_vegalite(p)
+  # a date-time is written as ISO 8601 in UTC, which browsers parse alike
+  expect_identical(vl$data$values[[1]]$at, "2020-01-01T10:30:00.000Z")
+  back <- spec_from_vegalite(vl)
+  expect_s3_class(back@data$day, "Date")
+  expect_equal(back@data$day, d$day)
+  expect_equal(as.numeric(back@data$at), as.numeric(d$at))
+  expect_identical(spec_to_vegalite(back), vl)
+  # Vega-Lite also takes a temporal field as epoch milliseconds
+  hand <- spec_from_vegalite(list(
+    data = list(values = list(list(t = 0, v = 1), list(t = 864e5, v = 2))),
+    mark = "line",
+    encoding = list(
+      x = list(field = "t", type = "temporal"),
+      y = list(field = "v", type = "quantitative")
+    )
+  ))
+  expect_equal(
+    hand@data$t,
+    as.POSIXct(c("1970-01-01", "1970-01-02"), tz = "UTC")
+  )
+})
+
+test_that("an exported spec validates against the Vega-Lite schema", {
+  skip_on_cran()
+  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
+  skip_if_offline("vega.github.io")
+  schema <- withr::local_tempfile(fileext = ".json")
+  ok <- tryCatch(
+    {
+      utils::download.file(
+        "https://vega.github.io/schema/vega-lite/v5.json",
+        schema,
+        quiet = TRUE
+      )
+      TRUE
+    },
+    error = function(e) FALSE,
+    warning = function(w) FALSE
+  )
+  skip_if_not(ok, "Vega-Lite schema not downloadable")
+  # looked up at run time so the optional validator is no declared dependency
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  d <- data.frame(
+    a = c(1, 2, 3),
+    b = c(2, 5, 3),
+    g = c("u", "v", "u"),
+    day = as.Date("2020-01-01") + 0:2
+  )
+  plots <- list(
+    vplot(d) |> mark_point(x = a, y = b, color = g) |> labs(title = "t"),
+    vplot(d) |> mark_line(x = day, y = b),
+    vplot(d) |> mark_bar(y = g),
+    vplot(d) |> mark_histogram(x = a, bins = 3),
+    vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free")
+  )
+  for (p in plots) {
+    expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
+  }
+})
