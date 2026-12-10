@@ -152,6 +152,11 @@
 <p>vellumplot keeps a histogram’s end bins when their outer edge passes a scale limit; the panel clips them. ggplot2 removes those bins.</p>
 <p>Why: an end bin holds counts from data inside the limits. Removing it would hide them.</p>
 <p>To avoid end bins past the limits, give <code>breaks =</code> that end at the limits.</p>
+</section><section class="level3"><h3 id="a-discrete-colour-scale-over-dates-draws-one-key-per-date">A discrete colour scale over dates draws one key per date<a class="anchor" aria-label="anchor" href="#a-discrete-colour-scale-over-dates-draws-one-key-per-date"></a>
+</h3>
+<p>A date or date-time mapped to <code>color</code> or <code>fill</code> gets a continuous scale with date labels, as in ggplot2. With an explicit discrete scale (<code><a href="../reference/scale_color_continuous.html">scale_color_manual()</a></code>, <code><a href="../reference/scale_color_continuous.html">scale_color_discrete()</a></code>, …) vellumplot draws one legend key per date. ggplot2 refuses that with “Continuous values supplied to discrete scale”.</p>
+<p>Why: an explicit discrete scale says that each date is a category, so vellumplot draws it as one.</p>
+<p>For ggplot2’s behaviour, drop the discrete scale. For a key per date in either package, map <code>factor(date)</code>.</p>
 </section></section><section class="level2"><h2 id="positions">Positions<a class="anchor" aria-label="anchor" href="#positions"></a>
 </h2>
 <section class="level3"><h3 id="mark_boxplotposition-identity-still-places-groups-side-by-side">
