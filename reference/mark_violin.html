@@ -92,6 +92,7 @@ warning, as on any mark that does not use it.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"dodge"</span>,</span>
+<span>  bw <span class="op">=</span> <span class="st">"nrd0"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
@@ -104,6 +105,7 @@ warning, as on any mark that does not use it.</p>
 <span>  <span class="va">plot</span>,</span>
 <span>  <span class="va">...</span>,</span>
 <span>  position <span class="op">=</span> <span class="st">"identity"</span>,</span>
+<span>  bw <span class="op">=</span> <span class="st">"nrd0"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  height <span class="op">=</span> <span class="fl">1.4</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -141,6 +143,13 @@ needs <code>x</code>. A mapped <code>color</code>/<code>fill</code> sets the sha
 on a position it does not support, naming the ones it does.
 <code>mark_violin()</code> dodges its groups by default (<code>"dodge"</code>, as ggplot2's
 <code>geom_violin()</code>): side by side, with no gap between them.</p></dd>
+
+
+<dt id="arg-bw">bw<a class="anchor" aria-label="anchor" href="#arg-bw"></a></dt>
+<dd><p>For <code>mark_violin()</code> and <code>mark_ridgeline()</code>, the smoothing
+bandwidth, as in ggplot2: a positive number, or the name of a rule that
+picks it from each violin's or ridge's values (<code>"nrd0"</code>, the default,
+<code>"nrd"</code>, <code>"ucv"</code>, <code>"bcv"</code>, <code>"sj"</code> and <code>"sj-dpi"</code>; see <code><a href="mark_tile.html">mark_density()</a></code>).</p></dd>
 
 
 <dt id="arg-adjust">adjust<a class="anchor" aria-label="anchor" href="#arg-adjust"></a></dt>

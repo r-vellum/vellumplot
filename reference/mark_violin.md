@@ -16,6 +16,7 @@ mark_violin(
   plot,
   ...,
   position = "dodge",
+  bw = "nrd0",
   adjust = 1,
   trim = TRUE,
   orientation = NA,
@@ -28,6 +29,7 @@ mark_ridgeline(
   plot,
   ...,
   position = "identity",
+  bw = "nrd0",
   adjust = 1,
   height = 1.4,
   blend = NULL,
@@ -67,6 +69,14 @@ mark_dotplot(
   A mark errors on a position it does not support, naming the ones it
   does. `mark_violin()` dodges its groups by default (`"dodge"`, as
   ggplot2's `geom_violin()`): side by side, with no gap between them.
+
+- bw:
+
+  For `mark_violin()` and `mark_ridgeline()`, the smoothing bandwidth,
+  as in ggplot2: a positive number, or the name of a rule that picks it
+  from each violin's or ridge's values (`"nrd0"`, the default, `"nrd"`,
+  `"ucv"`, `"bcv"`, `"sj"` and `"sj-dpi"`; see
+  [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)).
 
 - adjust:
 
