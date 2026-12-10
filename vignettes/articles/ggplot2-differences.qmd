@@ -101,6 +101,20 @@ hide them.
 
 To avoid end bins past the limits, give `breaks =` that end at the limits.
 
+### A discrete colour scale over dates draws one key per date
+
+A date or date-time mapped to `color` or `fill` gets a continuous scale with
+date labels, as in ggplot2. With an explicit discrete scale
+(`scale_color_manual()`, `scale_color_discrete()`, ...) vellumplot draws one
+legend key per date. ggplot2 refuses that with "Continuous values supplied
+to discrete scale".
+
+Why: an explicit discrete scale says that each date is a category, so
+vellumplot draws it as one.
+
+For ggplot2's behaviour, drop the discrete scale. For a key per date in
+either package, map `factor(date)`.
+
 ## Positions
 
 ### `mark_boxplot(position = "identity")` still places groups side by side

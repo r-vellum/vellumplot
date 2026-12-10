@@ -853,3 +853,40 @@ test_that("a named shape palette exports only the levels it gives a shape", {
   expect_length(unlist(sc$range), 2L)
   expect_false(any(grepl("grey|#", unlist(sc$range))))
 })
+
+test_that("a date on colour exports as a temporal field", {
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    day = as.Date("2020-01-01") + c(0, 30, 60),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:2)
+  )
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = day))
+  expect_identical(vl$encoding$color$type, "temporal")
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, fill = at))
+  expect_identical(vl$encoding$color$type, "temporal")
+})
+
+test_that("a date legend exports the format vellumplot labels it with", {
+  d <- data.frame(
+    x = 1:5,
+    y = 1:5,
+    day = as.Date("2020-01-01") + c(0, 30, 60, 90, 120),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:4)
+  )
+  # hourly data: Vega-Lite's default "%b %d, %Y" would label every key alike
+  hourly <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = at))
+  expect_identical(
+    hourly$encoding$color$legend,
+    list(format = "%H:%M", formatType = "utc")
+  )
+  monthly <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = day))
+  expect_identical(monthly$encoding$color$legend$format, "%b")
+  # hidden breaks keep their hidden legend
+  hidden <- vplot(d) |>
+    mark_point(x = x, y = y, color = at) |>
+    scale_color_continuous(breaks = NULL)
+  enc <- spec_to_vegalite(hidden)$encoding$color
+  expect_true("legend" %in% names(enc))
+  expect_null(enc$legend)
+})

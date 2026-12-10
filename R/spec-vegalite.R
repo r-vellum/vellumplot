@@ -180,6 +180,43 @@ NULL
   out
 }
 
+# The d3 time format of a continuous date or date-time legend, or NULL: the
+# first of the formats pretty() labels date breaks with that reproduces the
+# trained scale's labels, read in UTC (the zone the export writes date-times
+# in). Labels of another shape (a `labels =` the user gave) get none.
+.vl_time_format <- function(trained) {
+  if (
+    !.is_trained_scale(trained) ||
+      is.null(trained$time_unit) ||
+      !length(trained$legend_breaks)
+  ) {
+    return(NULL)
+  }
+  brk <- as.numeric(trained$legend_breaks)
+  at <- if (identical(trained$time_unit, "day")) {
+    structure(brk, class = "Date")
+  } else {
+    .POSIXct(brk, tz = "UTC")
+  }
+  labels <- .label_text(trained$legend_labels)
+  formats <- c(
+    "%Y",
+    "%b",
+    "%b %d",
+    "%H:%M",
+    "%H:%M:%S",
+    "%b %d %H:%M",
+    "%Y-%m-%d",
+    "%Y-%m-%d %H:%M:%S"
+  )
+  for (f in formats) {
+    if (identical(format(at, f, tz = "UTC"), labels)) {
+      return(f)
+    }
+  }
+  NULL
+}
+
 # The level order of a discrete channel as a Vega-Lite `sort` array, or NULL.
 # Vega-Lite sorts a nominal or ordinal field's values ascending, which loses a
 # factor's level order (and may differ from R's locale order for text), so the
@@ -660,6 +697,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
         if (is.null(d$scale$domain) && is.null(d$sort)) {
           d$sort <- .vl_level_order(trained[[pos]], RL$values[[aes]])
+        }
+        # a date legend: Vega-Lite's default format ("%b %d, %Y") would give
+        # hourly data identical labels, so write the one vellumplot labels
+        # its keys with
+        fmt <- if (!aes %in% c("x", "y") && !"legend" %in% names(d)) {
+          .vl_time_format(trained[[pos]])
+        }
+        if (!is.null(fmt)) {
+          d$legend <- list(format = fmt, formatType = "utc")
         }
       }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
