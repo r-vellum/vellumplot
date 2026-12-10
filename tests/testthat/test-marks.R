@@ -681,6 +681,30 @@ test_that("an unnamed argument in a mark's dots errors naming the mark and its p
     regexp = "`...` of `mark_smooth()` must be named",
     fixed = TRUE
   )
+  # marks built on another constructor name themselves, and a mark that
+  # rewrites its dots checks them first
+  d <- data.frame(x = 1:5, y = 1:5)
+  named <- function(fn) paste0("`...` of `", fn, "()` must be named")
+  expect_error(
+    vplot(d) |> mark_spoke(x = x, y = y, angle = 1, radius = 0.1, 3),
+    named("mark_spoke"),
+    fixed = TRUE
+  )
+  expect_error(
+    vplot(d) |> mark_density_2d(x = x, y = y, 3),
+    named("mark_density_2d"),
+    fixed = TRUE
+  )
+  expect_error(
+    vplot(d) |> mark_density_2d_filled(x = x, y = y, 3),
+    named("mark_density_2d_filled"),
+    fixed = TRUE
+  )
+  expect_error(
+    vplot(d) |> mark_raincloud(x, y, 3),
+    named("mark_raincloud"),
+    fixed = TRUE
+  )
   # a pie counts the arguments of its own `...`, after `value` and `fill`
   expect_error(
     vplot(mtcars) |> mark_pie(mpg, factor(cyl), 3),

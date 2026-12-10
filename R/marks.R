@@ -3082,6 +3082,7 @@ mark_density_2d <- function(
   sketch = NULL,
   data = NULL
 ) {
+  .check_dots_named(rlang::enquos(...))
   .density_2d_layer(
     plot,
     rlang::enquos(...),
@@ -3118,6 +3119,7 @@ mark_density_2d_filled <- function(
   data = NULL
 ) {
   dots <- rlang::enquos(...)
+  .check_dots_named(dots)
   dots <- .default_channel(dots, "fill", rlang::quo(after_stat(level)))
   .density_2d_layer(
     plot,
@@ -3607,6 +3609,7 @@ mark_raincloud <- function(plot, x, y, ..., width = 0.4, alpha = 0.5) {
   x <- rlang::enquo(x)
   y <- rlang::enquo(y)
   dots <- rlang::enquos(...)
+  .check_dots_named(dots)
   plot |>
     mark_halfeye(x = !!x, y = !!y, !!!dots) |>
     mark_point(
@@ -4123,6 +4126,8 @@ mark_spoke <- function(
 ) {
   .check_plot(plot)
   dots <- rlang::enquos(...)
+  # checked before the unnamed quosure is dropped with angle and radius
+  .check_dots_named(dots)
   names(dots) <- sub("colour", "color", names(dots), fixed = TRUE)
   need <- c("x", "y", "angle", "radius")
   miss <- setdiff(need, names(dots))
