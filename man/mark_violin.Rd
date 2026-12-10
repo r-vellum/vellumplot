@@ -54,9 +54,12 @@ on a position it does not support, naming the ones it does.
 \code{geom_violin()}): side by side, with no gap between them.}
 
 \item{bw}{For \code{mark_violin()} and \code{mark_ridgeline()}, the smoothing
-bandwidth, as in ggplot2: a positive number, or the name of a rule that
-picks it from each violin's or ridge's values (\code{"nrd0"}, the default,
-\code{"nrd"}, \code{"ucv"}, \code{"bcv"}, \code{"sj"} and \code{"sj-dpi"}; see \code{\link[=mark_density]{mark_density()}}).}
+bandwidth, as in ggplot2: a positive number, or the name of a rule
+(\code{"nrd0"}, the default, \code{"nrd"}, \code{"ucv"}, \code{"bcv"}, \code{"sj"} and \code{"sj-dpi"};
+see \code{\link[=mark_density]{mark_density()}}). \code{mark_violin()} applies the rule to each violin's
+values. \code{mark_ridgeline()} gives all its ridges one bandwidth, as ggridges
+does: the mean of the rule's bandwidths of the ridges with at least two
+values, chosen per facet panel.}
 
 \item{adjust}{Kernel-density bandwidth multiplier (violin/ridgeline).}
 

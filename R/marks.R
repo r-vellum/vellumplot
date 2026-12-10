@@ -3319,9 +3319,12 @@ mark_qq_line <- function(
 #'   `mark_ridgeline()` needs numeric `x` and categorical `y`; `mark_dotplot()`
 #'   needs `x`. A mapped `color`/`fill` sets the shape fill.
 #' @param bw For `mark_violin()` and `mark_ridgeline()`, the smoothing
-#'   bandwidth, as in ggplot2: a positive number, or the name of a rule that
-#'   picks it from each violin's or ridge's values (`"nrd0"`, the default,
-#'   `"nrd"`, `"ucv"`, `"bcv"`, `"sj"` and `"sj-dpi"`; see [mark_density()]).
+#'   bandwidth, as in ggplot2: a positive number, or the name of a rule
+#'   (`"nrd0"`, the default, `"nrd"`, `"ucv"`, `"bcv"`, `"sj"` and `"sj-dpi"`;
+#'   see [mark_density()]). `mark_violin()` applies the rule to each violin's
+#'   values. `mark_ridgeline()` gives all its ridges one bandwidth, as ggridges
+#'   does: the mean of the rule's bandwidths of the ridges with at least two
+#'   values, chosen per facet panel.
 #' @param adjust Kernel-density bandwidth multiplier (violin/ridgeline).
 #' @param orientation For `mark_violin()`, `NA` (default) to infer it from the
 #'   data (horizontal when `y` is discrete and `x` is not, as in ggplot2), `"x"`

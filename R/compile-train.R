@@ -2567,14 +2567,20 @@ NULL
   adjust <- L$stat_params$adjust %||% 1
   # the density support of `vals` per category of `cats`, mapped to native
   support <- function(vals, cats) {
+    nv <- .native_values(sc, vals)
+    bw <- L$stat_params$bw %||% "nrd0"
+    # a ridgeline's ridges share one bandwidth, as `.emit_ridgeline()` draws
+    if (identical(L$mark, "ridgeline")) {
+      bw <- .ridge_bw(nv, cats, .group_key(L), bw)
+    }
     dens <- .density_by_cat(
-      .native_values(sc, vals),
+      nv,
       cats,
       .cat_levels(cats),
       adjust,
       .group_key(L),
       trim = isTRUE(L$stat_params$trim),
-      bw = L$stat_params$bw %||% "nrd0",
+      bw = bw,
       w = if (identical(L$mark, "violin")) .stat_weights(L)
     )
     .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
