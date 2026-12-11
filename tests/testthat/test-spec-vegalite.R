@@ -190,6 +190,63 @@ test_that("factor levels export as the Vega-Lite sort order", {
   expect_null(spec_to_vegalite(p)$encoding$x$sort)
 })
 
+test_that("a discrete axis with missing values leaves NA out of its sort", {
+  d <- data.frame(
+    g = factor(c("b", NA, "a"), levels = c("b", "a")),
+    n = 1:3
+  )
+  enc <- spec_to_vegalite(vplot(d) |> mark_point(x = g, y = n))$encoding
+  # Vega-Lite places the values a sort array leaves out after it, so the
+  # missing values keep their place at the end
+  expect_identical(enc$x$sort, c("b", "a"))
+  # and labels them "NA", where Vega would write "null"
+  expect_match(enc$x$axis$labelExpr, "null")
+  expect_match(enc$x$axis$labelExpr, "'NA'")
+  expect_null(
+    spec_to_vegalite(vplot(d[-2, ]) |> mark_point(x = g, y = n))$encoding$x$axis
+  )
+  # levels already ascending still need the array, as Vega would put null
+  # first without one
+  s <- data.frame(s = c("p", "q", "p", "q", NA, "p"), y = 1:6)
+  enc <- spec_to_vegalite(vplot(s) |> mark_point(x = s, y = y))$encoding
+  expect_identical(enc$x$sort, c("p", "q"))
+  # a logical: booleans in the array, and labelled as R prints them
+  b <- data.frame(b = c(TRUE, FALSE, NA, TRUE), y = 1:4)
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = b, y = y) |> scale_x_discrete()
+  )$encoding
+  expect_identical(enc$x$sort, c(FALSE, TRUE))
+  expect_match(enc$x$axis$labelExpr, "'TRUE'")
+  expect_match(enc$x$axis$labelExpr, "'FALSE'")
+  expect_match(enc$x$axis$labelExpr, "'NA'")
+})
+
+test_that("a logical colour or shape legend labels its keys as R prints them", {
+  b <- data.frame(x = 1:4, y = 1:4, b = c(TRUE, FALSE, TRUE, FALSE))
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, color = b, shape = b)
+  )$encoding
+  for (ch in c("color", "shape")) {
+    expect_match(enc[[ch]]$legend$labelExpr, "'TRUE'")
+    expect_match(enc[[ch]]$legend$labelExpr, "'FALSE'")
+  }
+  # with missing values, the same expression labels the null key "NA"
+  b$b[2] <- NA
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, color = b, shape = b)
+  )$encoding
+  for (ch in c("color", "shape")) {
+    expect_match(enc[[ch]]$legend$labelExpr, "'TRUE'")
+    expect_match(enc[[ch]]$legend$labelExpr, "'NA'")
+  }
+  # text keeps Vega's own labels apart from NA
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"))
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, color = g)
+  )$encoding
+  expect_identical(enc$color$legend$labelExpr, .VL_NA_LABEL)
+})
+
 test_that("a count on a mark other than a bar still imports as binned", {
   vl <- list(
     mark = "point",
@@ -210,6 +267,41 @@ test_that("facet_wrap maps to the Vega-Lite facet operator", {
   expect_identical(vl$facet$field, "cyl")
   expect_identical(vl$columns, 2L)
   expect_identical(vl$spec$mark$type, "point")
+})
+
+test_that("a facet exports its panel order as the Vega-Lite sort", {
+  d <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    f = factor(c("b", "c", "a", NA), levels = c("c", "b", "a"))
+  )
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f))
+  expect_identical(vl$facet$sort, c("c", "b", "a"))
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y) |> facet_grid(f ~ .)
+  )
+  expect_identical(vl$facet$row$sort, c("c", "b", "a"))
+  # the panel of the missing values is headed "NA", where Vega would write
+  # "null"
+  expect_match(vl$facet$row$header$labelExpr, "'NA'")
+  # panels already in Vega-Lite's ascending order need no sort
+  d$f <- c("b", "c", "a", "a")
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f))
+  expect_null(vl$facet$sort)
+  expect_null(vl$facet$header)
+  # ascending panels with missing values still need the array, which keeps
+  # the NA panel last
+  d$f <- factor(c("a", "b", NA, "a"))
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f))
+  expect_identical(vl$facet$sort, c("a", "b"))
+  d$f <- c("a", "b", NA, "a")
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f))
+  expect_identical(vl$facet$sort, c("a", "b"))
+  # a logical facet: booleans, labelled as R prints them
+  d$f <- c(TRUE, FALSE, NA, TRUE)
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f))
+  expect_identical(vl$facet$sort, c(FALSE, TRUE))
+  expect_match(vl$facet$header$labelExpr, "'TRUE'")
 })
 
 test_that("round-trip preserves marks and field encodings", {
@@ -729,7 +821,10 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       scale_color_manual(values = c("red", "blue")),
     vplot(d) |> mark_bar(y = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),
-    vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free")
+    vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free"),
+    vplot(transform(d, g = factor(g, levels = c("v", "u")))) |>
+      mark_point(x = g, y = b) |>
+      facet_wrap(~g)
   )
   for (p in plots) {
     expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
