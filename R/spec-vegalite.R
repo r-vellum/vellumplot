@@ -224,17 +224,39 @@ NULL
 # Vega-Lite sorts a nominal or ordinal field's values ascending, which loses a
 # factor's level order (and may differ from R's locale order for text), so the
 # trained scale's levels are written whenever they are in any other order.
-# Numbers drawn as categories keep their numeric order in both and are left
-# alone, as their levels are text but the field's values are not.
+# Numbers and logicals drawn as categories keep their order in both and are
+# left alone unless they have missing values, which need the array to come
+# last (then written as numbers or booleans).
 .vl_level_order <- function(trained, values) {
   if (
     !.is_trained_scale(trained) ||
-      !(identical(trained$type, "discrete") || isTRUE(trained$discrete)) ||
-      !(is.factor(values) || is.character(values))
+      !(identical(trained$type, "discrete") || isTRUE(trained$discrete))
   ) {
     return(NULL)
   }
   lv <- .discrete_levels(trained)
+  # a position scale trains missing values as a trailing "NA" level, which is
+  # no value of the field; Vega-Lite places the values a sort array leaves
+  # out after it, where vellumplot draws them
+  na_at <- which(lv == "NA")
+  if (anyNA(values) && length(na_at)) {
+    lv <- lv[-max(na_at)]
+  }
+  if (is.factor(values) || is.character(values)) {
+    .vl_sort_array(lv, force = anyNA(values))
+  } else if ((is.numeric(values) || is.logical(values)) && anyNA(values)) {
+    .vl_sort_array(.vl_typed_domain(lv, values), force = TRUE)
+  }
+}
+
+# Levels as a Vega-Lite `sort` array, or NULL when Vega-Lite's ascending
+# order already gives them. With no sort array Vega puts null first, so
+# `force` (the field has missing values) writes the array whatever its
+# order: the values it leaves out, null among them, then follow it.
+.vl_sort_array <- function(lv, force = FALSE) {
+  if (force && length(lv)) {
+    return(lv)
+  }
   if (length(lv) < 2L || identical(lv, sort(lv, method = "radix"))) {
     return(NULL)
   }
@@ -387,16 +409,76 @@ NULL
     sh$scale$domain <- c(sh$scale$domain, NA)
     sh$scale$range <- c(sh$scale$range, .vl_shapes(na_shape, filled))
     if (!hidden && isTRUE(trained$na) && is.null(sh$legend$values)) {
-      sh$legend$labelExpr <- "datum.value === null ? 'NA' : datum.label"
+      sh$legend$labelExpr <- .vl_label_expr(values)
     } else if (!hidden && is.null(sh$legend$values)) {
       sh$legend$values <- shown
     }
+  }
+  # a logical's keys read FALSE / TRUE, as vellumplot labels them
+  if (
+    ok &&
+      is.logical(values) &&
+      is.null(sh$legend$labelExpr) &&
+      !("legend" %in% names(sh) && is.null(sh$legend))
+  ) {
+    sh$legend$labelExpr <- .vl_label_expr(values)
   }
   if (!is.null(sh)) {
     enc$shape <- sh
   }
   list(mark = mark_def, encoding = enc)
 }
+
+# The label expression of a discrete axis, facet header or legend over
+# `values`, or NULL. Vega labels null "null" and booleans "false" / "true",
+# where vellumplot writes "NA", "FALSE" and "TRUE".
+.vl_label_expr <- function(values) {
+  if (is.logical(values)) {
+    paste(
+      "datum.value === null ? 'NA' :",
+      "datum.value === true ? 'TRUE' :",
+      "datum.value === false ? 'FALSE' : datum.label"
+    )
+  } else if (anyNA(values)) {
+    .VL_NA_LABEL
+  }
+}
+
+# The panel order of a facet field as a Vega-Lite `sort` array, or NULL. The
+# panels follow a factor's levels, which Vega-Lite's ascending sort of the
+# headers would lose. The levels are pooled over the plot's and the layers'
+# data, as the panels are. Missing values are left out of the array, which
+# is then written whatever its order, so their panel follows it, last, as
+# in vellumplot; Vega puts null first when there is no array. Numbers and
+# text with no missing values sort the same way in both and get none.
+.vl_facet_sort <- function(vals) {
+  if (!length(vals)) {
+    return(NULL)
+  }
+  pooled <- .facet_pool(vals)
+  na <- anyNA(pooled)
+  if (!na && !is.factor(pooled)) {
+    return(NULL)
+  }
+  lv <- levels(.facet_key_vals(list(pooled), na_level = FALSE))
+  .vl_sort_array(.vl_typed_domain(lv, pooled), force = na)
+}
+
+# The values of a facet field in the plot's and the layers' data, one
+# vector per table that has the field.
+.vl_facet_values <- function(plot, field) {
+  if (!S7::S7_inherits(plot, PlotSpec) || !is.character(field)) {
+    return(list())
+  }
+  datas <- c(list(plot@data), lapply(plot@layers, function(l) l@data))
+  lapply(
+    Filter(function(d) is.data.frame(d) && field %in% names(d), datas),
+    function(d) d[[field]]
+  )
+}
+
+# Vega labels a null value "null"; vellumplot labels a missing category "NA".
+.VL_NA_LABEL <- "datum.value === null ? 'NA' : datum.label"
 
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 # `values` are the layer's resolved values of the channel and `trained` its
@@ -573,7 +655,7 @@ NULL
     def$scale$domain <- c(def$scale$domain, NA)
     def$scale$range <- c(def$scale$range, na)
     if (!hidden && isTRUE(trained$na)) {
-      def$legend$labelExpr <- "datum.value === null ? 'NA' : datum.label"
+      def$legend$labelExpr <- .vl_label_expr(values)
       # a legend's `values` array cannot hold null, but an expression can
       if (!is.null(def$legend$values)) {
         def$legend$values <- list(
@@ -583,6 +665,10 @@ NULL
     } else if (!hidden) {
       def$legend$values <- .vl_typed_domain(shown, values)
     }
+  }
+  # a logical's keys read FALSE / TRUE, as vellumplot labels them
+  if (!hidden && is.logical(values) && is.null(def$legend$labelExpr)) {
+    def$legend$labelExpr <- .vl_label_expr(values)
   }
   if (length(def$scale$domain)) {
     def$scale$domain <- .vl_typed_domain(def$scale$domain, values)
@@ -810,7 +896,8 @@ NULL
 #' date-time one, `ordinal` for a discrete scale over an ordered factor and
 #' `nominal` for any other discrete scale. A discrete field whose levels run
 #' in another order than Vega-Lite's ascending one (a factor's) carries them
-#' as its `sort`. Colours in a scale's `range` export as hex, as Vega reads
+#' as its `sort`, and so does a facet field whose panels follow a factor's
+#' levels. Colours in a scale's `range` export as hex, as Vega reads
 #' no R colour names ("grey50"). A discrete colour or fill scale with a
 #' palette, or over data with missing values, writes its levels as the
 #' scale's `domain` with the colours vellumplot draws them in as its
@@ -974,6 +1061,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         if (is.null(d$scale$domain) && is.null(d$sort)) {
           d$sort <- .vl_level_order(trained[[pos]], RL$values[[aes]])
         }
+        # a discrete axis labels its missing values "NA", as vellumplot does
+        if (
+          aes %in%
+            c("x", "y") &&
+            d$type %in% c("nominal", "ordinal") &&
+            !is.null(.vl_label_expr(RL$values[[aes]])) &&
+            !identical(d$axis$values, list())
+        ) {
+          d$axis$labelExpr <- .vl_label_expr(RL$values[[aes]])
+        }
         # a date legend: Vega-Lite's default format ("%b %d, %Y") would give
         # hourly data identical labels, so write the one vellumplot labels
         # its keys with. The export writes date-times in UTC, so the scale
@@ -1062,23 +1159,29 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     inner <- out[c("mark", "encoding", "layer")]
     inner <- inner[!vapply(inner, is.null, logical(1))]
     out[c("mark", "encoding", "layer")] <- NULL
+    facet_def <- function(field) {
+      def <- list(field = field, type = "nominal")
+      vals <- .vl_facet_values(plot, field)
+      def$sort <- .vl_facet_sort(vals)
+      if (length(vals)) {
+        lab <- .vl_label_expr(.facet_pool(vals))
+        if (!is.null(lab)) {
+          def$header <- list(labelExpr = lab)
+        }
+      }
+      def
+    }
     if (identical(spec$facet$type, "wrap")) {
-      out$facet <- list(field = unlist(spec$facet$cols)[1], type = "nominal")
+      out$facet <- facet_def(unlist(spec$facet$cols)[1])
       if (!is.null(spec$facet$ncol)) {
         out$columns <- spec$facet$ncol
       }
     } else {
       if (length(spec$facet$rows)) {
-        out$facet$row <- list(
-          field = unlist(spec$facet$rows)[1],
-          type = "nominal"
-        )
+        out$facet$row <- facet_def(unlist(spec$facet$rows)[1])
       }
       if (length(spec$facet$cols)) {
-        out$facet$column <- list(
-          field = unlist(spec$facet$cols)[1],
-          type = "nominal"
-        )
+        out$facet$column <- facet_def(unlist(spec$facet$cols)[1])
       }
     }
     out$spec <- inner
