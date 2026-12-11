@@ -1104,3 +1104,25 @@ test_that("area() gives a clear error for a non-numeric cell index", {
 test_that("valid area() still builds", {
   expect_equal(area(1, 1, 2, 3), list(t = 1, l = 1, b = 2, r = 3))
 })
+
+test_that("a collected nested size legend below the cells keeps to the page as a plain one does", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, size = hp) |>
+    scale_size(range = c(2, 12))
+  nested <- p |> guides(size = guide_legend(nested = TRUE))
+  for (w in c(3, 5)) {
+    comp <- function(a) {
+      hconcat(a, a, guides = "collect", width = w, height = 4) |>
+        theme(legend.position = "bottom")
+    }
+    s_plain <- layout_scene(comp(p))
+    s_nested <- layout_scene(comp(nested))
+    expect_length(off_page(s_nested, w, 4), 0L)
+    # drawn below the cells as plain size keys, it wraps, fits or goes as
+    # the plain legend does
+    expect_identical(
+      "hp" %in% drawn_text(s_nested)$label,
+      "hp" %in% drawn_text(s_plain)$label
+    )
+  }
+})
