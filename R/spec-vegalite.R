@@ -897,7 +897,9 @@ NULL
 #' `nominal` for any other discrete scale. A discrete field whose levels run
 #' in another order than Vega-Lite's ascending one (a factor's) carries them
 #' as its `sort`, and so does a facet field whose panels follow a factor's
-#' levels. Colours in a scale's `range` export as hex, as Vega reads
+#' levels. On import, a `sort` array orders its field as a factor: the
+#' array's values first, then the field's other values in ascending order,
+#' as Vega-Lite draws them. Colours in a scale's `range` export as hex, as Vega reads
 #' no R colour names ("grey50"). A discrete colour or fill scale with a
 #' palette, or over data with missing values, writes its levels as the
 #' scale's `domain` with the colours vellumplot draws them in as its
@@ -1353,6 +1355,46 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   srec
 }
 
+# The levels a Vega-Lite field definition's `sort` array names, or NULL for
+# no sort or a sort order (`"ascending"`, a channel, a sort by another
+# field), none of which is an array of two or more values. A quantitative or
+# temporal field keeps its continuous scale and gets none.
+.vl_sort_levels <- function(def) {
+  srt <- def$sort
+  if (
+    !is.list(def) ||
+      !is.character(def$field) ||
+      isTRUE(def$type %in% c("quantitative", "temporal")) ||
+      !is.null(names(srt))
+  ) {
+    return(NULL)
+  }
+  if (is.list(srt)) {
+    if (
+      !all(vapply(srt, function(v) is.atomic(v) && length(v) == 1L, logical(1)))
+    ) {
+      return(NULL)
+    }
+    srt <- unlist(srt, use.names = FALSE)
+  }
+  if (!is.atomic(srt) || length(srt) < 2L) {
+    return(NULL)
+  }
+  as.character(srt)
+}
+
+# A column ordered by a Vega-Lite sort array: a factor whose levels are the
+# array's values, then the column's other values in ascending order, which
+# is where Vega-Lite draws them; an ordered factor for an ordinal field.
+.vl_apply_sort <- function(x, srt) {
+  vals <- as.character(x)
+  rest <- sort(
+    setdiff(unique(vals[!is.na(vals)]), srt$levels),
+    method = "radix"
+  )
+  factor(vals, levels = c(srt$levels, rest), ordered = srt$ordered)
+}
+
 # One Vega-Lite encoding def -> an IR channel + (optionally) a scale record.
 .channel_from_vl <- function(def, aes) {
   ch <- list()
@@ -1377,11 +1419,28 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
   }
   dropped <- character(0)
 
+  # The level order of each field a sort array orders, applied to the data
+  # once it is built.
+  sorts <- list()
+  # Fields a channel reads as numbers or dates: a factor would make every
+  # channel on them discrete, so a sort array elsewhere leaves them alone.
+  continuous <- character(0)
+  add_sort <- function(def) {
+    lv <- .vl_sort_levels(def)
+    if (!is.null(lv)) {
+      sorts[[def$field]] <<- list(
+        levels = lv,
+        ordered = identical(def$type, "ordinal")
+      )
+    }
+  }
+
   # unwrap a facet operator to reach the view spec.
   facet_ir <- NULL
   if (!is.null(vl$facet) && !is.null(vl$spec)) {
     if (!is.null(vl$facet$field)) {
       facet_ir <- list(type = "wrap", cols = list(vl$facet$field))
+      add_sort(vl$facet)
       if (!is.null(vl$columns)) {
         facet_ir$ncol <- vl$columns
       }
@@ -1389,9 +1448,11 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       facet_ir <- list(type = "grid")
       if (!is.null(vl$facet$row)) {
         facet_ir$rows <- list(vl$facet$row$field)
+        add_sort(vl$facet$row)
       }
       if (!is.null(vl$facet$column)) {
         facet_ir$cols <- list(vl$facet$column$field)
+        add_sort(vl$facet$column)
       }
     }
     view <- vl$spec
@@ -1483,6 +1544,10 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
         next
       }
       enc[[aes]] <- .channel_from_vl(def, aes)
+      add_sort(def)
+      if (isTRUE(def$type %in% c("quantitative", "temporal"))) {
+        continuous <<- union(continuous, def$field)
+      }
       if (identical(def$type, "temporal") && is.character(def$field)) {
         temporal <<- union(temporal, def$field)
       }
@@ -1565,6 +1630,9 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       cols[[k]] <- .vl_parse_temporal(cols[[k]])
     }
     data <- as.data.frame(cols, stringsAsFactors = FALSE)
+  }
+  for (k in setdiff(intersect(names(sorts), names(data)), continuous)) {
+    data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])
   }
 
   ir <- list(version = .SPEC_VERSION, layers = layers)

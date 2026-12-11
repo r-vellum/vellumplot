@@ -54,7 +54,9 @@ date-time one, \code{ordinal} for a discrete scale over an ordered factor and
 \code{nominal} for any other discrete scale. A discrete field whose levels run
 in another order than Vega-Lite's ascending one (a factor's) carries them
 as its \code{sort}, and so does a facet field whose panels follow a factor's
-levels. Colours in a scale's \code{range} export as hex, as Vega reads
+levels. On import, a \code{sort} array orders its field as a factor: the
+array's values first, then the field's other values in ascending order,
+as Vega-Lite draws them. Colours in a scale's \code{range} export as hex, as Vega reads
 no R colour names ("grey50"). A discrete colour or fill scale with a
 palette, or over data with missing values, writes its levels as the
 scale's \code{domain} with the colours vellumplot draws them in as its

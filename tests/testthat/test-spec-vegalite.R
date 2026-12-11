@@ -247,6 +247,73 @@ test_that("a logical colour or shape legend labels its keys as R prints them", {
   expect_identical(enc$color$legend$labelExpr, .VL_NA_LABEL)
 })
 
+test_that("spec_from_vegalite() reads a sort array back as the level order", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(g = "a", n = 1, s = "x"),
+        list(g = "b", n = 2, s = "y"),
+        list(g = "c", n = 3, s = "x"),
+        list(g = "d", n = 4, s = "y")
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(field = "g", type = "nominal", sort = list("c", "a", "b")),
+      y = list(field = "n", type = "quantitative"),
+      color = list(field = "s", type = "ordinal", sort = list("y", "x"))
+    )
+  )
+  p <- spec_from_vegalite(vl)
+  # values the array leaves out follow it, as Vega-Lite draws them
+  expect_identical(levels(p@data$g), c("c", "a", "b", "d"))
+  expect_true(is.ordered(p@data$s))
+  expect_identical(levels(p@data$s), c("y", "x"))
+  expect_identical(build_panels(p)$scales$x$levels, c("c", "a", "b", "d"))
+  # a sort order rather than an array leaves the column alone
+  vl$encoding$x$sort <- "descending"
+  expect_type(spec_from_vegalite(vl)@data$g, "character")
+  # the export's level order comes back
+  d <- data.frame(
+    g = factor(c("a", "b", "c"), levels = c("c", "a", "b")),
+    n = 1:3
+  )
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(d) |> mark_point(x = g, y = n), json = TRUE)
+  )
+  expect_identical(levels(back@data$g), c("c", "a", "b"))
+  # a facet's sort array orders its panels
+  fv <- list(
+    data = list(values = list(list(f = "a", n = 1), list(f = "b", n = 2))),
+    facet = list(field = "f", type = "nominal", sort = list("b", "a")),
+    spec = list(
+      mark = "point",
+      encoding = list(
+        x = list(field = "n", type = "quantitative"),
+        y = list(field = "n", type = "quantitative")
+      )
+    )
+  )
+  expect_identical(levels(spec_from_vegalite(fv)@data$f), c("b", "a"))
+  fv$facet <- NULL
+  fv$facet$row <- list(field = "f", sort = list("b", "a"))
+  expect_identical(levels(spec_from_vegalite(fv)@data$f), c("b", "a"))
+})
+
+test_that("a sort array leaves a field another channel reads as numbers alone", {
+  vl <- list(
+    data = list(values = list(list(a = 3), list(a = 1), list(a = 2))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "nominal", sort = list(3, 1, 2)),
+      y = list(field = "a", type = "quantitative")
+    )
+  )
+  p <- spec_from_vegalite(vl)
+  expect_type(p@data$a, "double")
+  expect_identical(build_panels(p)$scales$y$type, "continuous")
+})
+
 test_that("a count on a mark other than a bar still imports as binned", {
   vl <- list(
     mark = "point",
