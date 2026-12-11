@@ -205,6 +205,21 @@ NULL
         )
       )
     }
+    # a dup_axis() mirrors the primary's minor ticks, between its own breaks
+    if (
+      isTRUE(x_sc$sec$dup) &&
+        isTRUE(gxa$minor.ticks) &&
+        !isTRUE(x_sc$discrete)
+    ) {
+      scene <- .minor_ticks(
+        scene,
+        list(breaks = b, domain = x_sc$domain),
+        tlen,
+        txs,
+        "x",
+        far = TRUE
+      )
+    }
   }
   tys <- rt[["axis.ticks.y.right"]]
   if (!.is_blank(tys) && !is.null(y_sc$sec)) {
@@ -225,22 +240,41 @@ NULL
         )
       )
     }
+    if (
+      isTRUE(y_sc$sec$dup) &&
+        isTRUE(gya$minor.ticks) &&
+        !isTRUE(y_sc$discrete)
+    ) {
+      scene <- .minor_ticks(
+        scene,
+        list(breaks = b, domain = y_sc$domain),
+        tlen,
+        tys,
+        "y",
+        far = TRUE
+      )
+    }
   }
   scene
 }
 
 # Minor axis ticks (`guide_axis(minor.ticks = TRUE)`): three quarters of the
 # major tick length, halfway between the breaks, inside the panel like the
-# major ones.
-.minor_ticks <- function(scene, sc, tlen, el, axis) {
+# major ones. `far`: from the top (x) or right (y) edge, a secondary axis's.
+.minor_ticks <- function(scene, sc, tlen, el, axis, far = FALSE) {
   m <- .minor_in_domain(sc)
   k <- length(m)
   if (!k) {
     return(scene)
   }
-  len <- vellum::vl_unit(rep(0.75 * tlen, k), "mm")
   pos <- vellum::vl_unit(m, "native")
-  zero <- vellum::vl_unit(rep(0, k), "npc")
+  if (far) {
+    zero <- vellum::vl_unit(rep(1, k), "npc")
+    len <- zero - vellum::vl_unit(rep(0.75 * tlen, k), "mm")
+  } else {
+    len <- vellum::vl_unit(rep(0.75 * tlen, k), "mm")
+    zero <- vellum::vl_unit(rep(0, k), "npc")
+  }
   g <- if (axis == "x") {
     vellum::segments_grob(
       pos,

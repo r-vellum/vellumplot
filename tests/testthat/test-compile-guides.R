@@ -1409,3 +1409,52 @@ test_that("secondary-axis ticks take the axis.ticks.x.top and axis.ticks.y.right
   expect_identical(sort(t2$col[t2$x != max(t0$x)]), rep("#0000ff", 2L))
   expect_false(any(t2$x == min(t0$x) & t2$y > min(t0$y)))
 })
+
+test_that("dup_axis() repeats the primary axis's minor ticks and sec_axis() does not", {
+  # ggplot2's dup_axis() derives its guide from the primary's
+  q <- function(sec) {
+    vplot(mtcars, width = 4, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(sec.axis = sec, guide = guide_axis(minor.ticks = TRUE))
+  }
+  # the start points (px) of the panel's tick paths
+  starts <- function(p) {
+    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    pan <- regmatches(
+      svg,
+      regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
+    )
+    tk <- regmatches(
+      pan,
+      gregexpr('<g role="presentation"><path d="M[^"]*"[^>]*stroke=', pan)
+    )[[1]]
+    as.numeric(sub('.*d="M[0-9.]+ ([0-9.]+) .*', "\\1", tk))
+  }
+  dup <- starts(q(dup_axis()))
+  sec <- starts(q(sec_axis(~.)))
+  top <- min(dup)
+  # bottom: major and minor ticks either way; top: both for dup_axis()
+  expect_identical(sum(dup == top), 2L)
+  expect_identical(sum(sec == top), 1L)
+  expect_identical(sum(dup == max(dup)), 2L)
+  expect_identical(sum(sec == max(sec)), 2L)
+  # the mirrored minor ticks take the top axis's tick style
+  styled <- q(dup_axis()) |>
+    theme(
+      axis.ticks.x.top = element_line(colour = "red"),
+      axis.ticks.x.bottom = element_line(colour = "blue")
+    )
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(styled))
+  pan <- regmatches(
+    svg,
+    regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
+  )
+  tk <- regmatches(
+    pan,
+    gregexpr('<g role="presentation"><path d="M[^"]*"[^>]*stroke="[^"]*"', pan)
+  )[[1]]
+  y0 <- as.numeric(sub('.*d="M[0-9.]+ ([0-9.]+) .*', "\\1", tk))
+  col <- sub('.*stroke="([^"]*)"$', "\\1", tk)
+  expect_identical(unique(col[y0 == min(y0)]), "#ff0000")
+  expect_identical(unique(col[y0 == max(y0)]), "#0000ff")
+})
