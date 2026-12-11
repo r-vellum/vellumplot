@@ -804,6 +804,19 @@ test_that("Vega-Lite pairs an unnamed palette with the levels in order", {
   # them, rather than to Vega-Lite's sorted domain
   expect_identical(unlist(sc$domain), c("c", "b", "a"))
   expect_identical(unlist(sc$range), c("#FF0000", "#00FF00", "#0000FF"))
+  # a level `breaks` leaves out of the legend keeps its colour
+  h <- data.frame(x = 1:6, y = 1:6, h = c("a", "b", "c", "a", "b", "b"))
+  enc <- spec_to_vegalite(
+    vplot(h) |>
+      mark_point(x = x, y = y, color = h) |>
+      scale_color_manual(
+        values = c("red", "blue", "green"),
+        breaks = c("c", "a")
+      )
+  )$encoding$color
+  expect_identical(unlist(enc$scale$domain), c("c", "a", "b"))
+  expect_identical(unlist(enc$scale$range), c("#00FF00", "#FF0000", "#0000FF"))
+  expect_identical(unlist(enc$legend$values), c("c", "a"))
   # a palette name resolves to the colours vellumplot draws
   tr <- build_panels(p |> scale_color_discrete(palette = "Set 2"))$scales$color
   sc <- spec_to_vegalite(
@@ -864,6 +877,41 @@ test_that("Vega-Lite draws missing values in na.value with an NA legend key", {
   vl <- jsonlite::fromJSON(json, simplifyVector = FALSE)
   expect_null(vl$encoding$color$scale$domain[[3]])
   expect_length(vl$encoding$color$scale$domain, 3L)
+  # the export imports back: null is the scale's na.value, not a level, and
+  # the plot exports the same scale again
+  d6 <- data.frame(x = 1:6, y = 1:6, g = c("a", "b", "c", "a", NA, "b"))
+  p <- vplot(d6) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c("red", "green", "blue"), na.value = "black")
+  vl1 <- spec_to_vegalite(p)
+  back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+  sc <- Filter(
+    function(s) identical(s$aesthetic, "color"),
+    as_spec(back)$scales
+  )[[1]]
+  expect_identical(sc$domain, c("a", "b", "c"))
+  expect_identical(sc$na_value, "#000000")
+  vl2 <- spec_to_vegalite(back)
+  expect_identical(
+    vl2$encoding$color$scale$domain,
+    vl1$encoding$color$scale$domain
+  )
+  expect_identical(
+    vl2$encoding$color$scale$range,
+    vl1$encoding$color$scale$range
+  )
+  # na.value = NA comes back as NA
+  # (vellumplot removes the point it cannot draw, with a warning)
+  json <- suppressWarnings(spec_to_vegalite(
+    p |> scale_color_manual(values = c("red", "green", "blue"), na.value = NA),
+    json = TRUE
+  ))
+  back <- spec_from_vegalite(json)
+  sc <- Filter(
+    function(s) identical(s$aesthetic, "color"),
+    as_spec(back)$scales
+  )[[1]]
+  expect_true(is.na(sc$na_value))
   # no missing values, no null
   enc <- spec_to_vegalite(
     vplot(d[-2, ]) |> mark_point(x = x, y = y, color = g)
