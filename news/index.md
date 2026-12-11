@@ -1,6 +1,176 @@
 # Changelog
 
-## vellumplot (development version)
+## vellumplot 0.28.0
+
+### Breaking changes
+
+- A named `scale_*_manual()` palette uses its names as the default
+  limits, as in ggplot2: levels it does not name are left out of the
+  legend and drawn in `na.value`. To keep every level in the legend,
+  name every level in `values` or pass `limits`. A partly named `values`
+  is now matched by name and its unnamed values are ignored; name every
+  value, or drop all names to match by position
+  ([\#460](https://github.com/r-vellum/vellumplot/issues/460),
+  [\#450](https://github.com/r-vellum/vellumplot/issues/450)).
+
+- A date or date-time mapped to `color` or `fill` gets a continuous
+  scale with a colourbar and date labels, as in ggplot2, instead of one
+  key per value. Use `factor(date)` or an explicit discrete scale to
+  keep one key per date
+  ([\#461](https://github.com/r-vellum/vellumplot/issues/461)).
+
+- [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md)
+  turns its lines counter-clockwise from horizontal, as
+  [`pattern_stripe()`](https://r-vellum.github.io/vellumplot/reference/patterns.md)
+  does at the same `angle`. A hatch at an angle other than 0 or 90 is
+  mirrored compared with before; negate the angle to keep the old look.
+  This needs vellum 0.20.0, which vellumplot now requires
+  ([\#451](https://github.com/r-vellum/vellumplot/issues/451),
+  [\#483](https://github.com/r-vellum/vellumplot/issues/483)).
+
+### New features
+
+- [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+  styles secondary-axis ticks on their own with `axis.ticks.x.top` and
+  `axis.ticks.y.right`, and
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  repeats the primary axis’s minor ticks, as in ggplot2
+  ([\#478](https://github.com/r-vellum/vellumplot/issues/478),
+  [\#482](https://github.com/r-vellum/vellumplot/issues/482)).
+
+- [`mark_violin()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md),
+  [`mark_dotplot()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  and
+  [`mark_ellipse()`](https://r-vellum.github.io/vellumplot/reference/mark_ellipse.md)
+  use a mapped `weight`, as in ggplot2
+  ([\#440](https://github.com/r-vellum/vellumplot/issues/440)).
+
+- [`mark_violin()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  and
+  [`mark_ridgeline()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  take a bandwidth `bw`
+  ([\#434](https://github.com/r-vellum/vellumplot/issues/434)).
+
+### Minor improvements and fixes
+
+- [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  spans its angle and radius axes over exactly their data range, as
+  ggplot2 does
+  ([\#431](https://github.com/r-vellum/vellumplot/issues/431)).
+
+- Stacked bars under `coord_polar(theta = "y")` sweep their total on the
+  angle scale, and unstacked bars sweep an angle that shows their value,
+  as in ggplot2
+  ([\#466](https://github.com/r-vellum/vellumplot/issues/466),
+  [\#444](https://github.com/r-vellum/vellumplot/issues/444)).
+
+- Polar bars follow a transformed length scale such as
+  [`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  ([\#465](https://github.com/r-vellum/vellumplot/issues/465)).
+
+- A pie from `mark_bar(x = 1)` under `coord_polar(theta = "y")` draws
+  instead of failing
+  ([\#442](https://github.com/r-vellum/vellumplot/issues/442)).
+
+- `mark_bar(position = "dodge")` and `"dodge2"` place bars side by side,
+  and a constant `mark_bar(width =)` narrows bars, under
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  and
+  [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  ([\#428](https://github.com/r-vellum/vellumplot/issues/428),
+  [\#427](https://github.com/r-vellum/vellumplot/issues/427)).
+
+- [`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+  with a discrete `y` draws each bar from 0 to its level, in Cartesian
+  and polar coordinates
+  ([\#429](https://github.com/r-vellum/vellumplot/issues/429),
+  [\#443](https://github.com/r-vellum/vellumplot/issues/443)).
+
+- [`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  loads a polar spec saved without `expand` with its padded axes
+  ([\#445](https://github.com/r-vellum/vellumplot/issues/445)).
+
+- [`mark_smooth()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  chooses its method and default formula once per layer and says which;
+  `method = "gam"` fits by REML with a shrinkage spline; it falls back
+  to `lm` with a message when mgcv is not installed; and it skips a
+  group its model cannot fit with a warning, all as ggplot2 does
+  ([\#447](https://github.com/r-vellum/vellumplot/issues/447),
+  [\#432](https://github.com/r-vellum/vellumplot/issues/432),
+  [\#464](https://github.com/r-vellum/vellumplot/issues/464),
+  [\#436](https://github.com/r-vellum/vellumplot/issues/436)).
+
+- [`mark_ridgeline()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  smooths all its ridges with one joint bandwidth and scales them
+  against the panel’s tallest density, as ggridges does
+  ([\#455](https://github.com/r-vellum/vellumplot/issues/455),
+  [\#463](https://github.com/r-vellum/vellumplot/issues/463)).
+
+- An unused factor level no longer warns that a grouped stat or
+  [`mark_summary()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  skips it ([\#435](https://github.com/r-vellum/vellumplot/issues/435),
+  [\#448](https://github.com/r-vellum/vellumplot/issues/448)).
+
+- [`mark_outlier_label()`](https://r-vellum.github.io/vellumplot/reference/mark_outlier_label.md)
+  on a discrete x judges and places outliers per x category
+  ([\#438](https://github.com/r-vellum/vellumplot/issues/438)).
+
+- [`mark_contour()`](https://r-vellum.github.io/vellumplot/reference/mark_contour.md)
+  with a `z` surface leaves out grid positions a log axis cannot show
+  instead of failing
+  ([\#437](https://github.com/r-vellum/vellumplot/issues/437)).
+
+- A stat mark keeps its other interactivity arguments when `data_id`
+  varies within an element, and warns that it drops it
+  ([\#439](https://github.com/r-vellum/vellumplot/issues/439)).
+
+- [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md)
+  gives each stat warning once per animation instead of once per
+  keyframe ([\#456](https://github.com/r-vellum/vellumplot/issues/456)).
+
+- [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  writes each field’s Vega-Lite `type`, so numeric and date axes stay
+  continuous; keeps the order of factor levels; and exports a bar
+  chart’s counts, weighted sums and horizontal orientation
+  ([\#446](https://github.com/r-vellum/vellumplot/issues/446),
+  [\#462](https://github.com/r-vellum/vellumplot/issues/462),
+  [\#430](https://github.com/r-vellum/vellumplot/issues/430)).
+
+- [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  reads a bar’s `mark.orient`, and ignores it when an aggregate or
+  binned channel fixes the bar direction
+  ([\#449](https://github.com/r-vellum/vellumplot/issues/449),
+  [\#457](https://github.com/r-vellum/vellumplot/issues/457)).
+
+- [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  and `spec_to_vegalite(json = TRUE)` write every number exactly
+  ([\#453](https://github.com/r-vellum/vellumplot/issues/453)).
+
+- [`summary()`](https://rdrr.io/r/base/summary.html) shows a pattern or
+  gradient fill as the call that builds it, with its stops, coordinates
+  and other non-default arguments
+  ([\#454](https://github.com/r-vellum/vellumplot/issues/454),
+  [\#458](https://github.com/r-vellum/vellumplot/issues/458)).
+
+- An axis keeps a break that sits exactly on either end of the data
+  range ([\#470](https://github.com/r-vellum/vellumplot/issues/470)).
+
+- `guide_legend(nested = TRUE)` above or below the panels wraps into
+  rows instead of being left out
+  ([\#477](https://github.com/r-vellum/vellumplot/issues/477)).
+
+- `mark_*()` ignores arguments no mark reads, with ggplot2’s warning,
+  and an unnamed argument in a mark’s `...` gives an error naming the
+  mark and the argument’s position
+  ([\#441](https://github.com/r-vellum/vellumplot/issues/441),
+  [\#452](https://github.com/r-vellum/vellumplot/issues/452)).
+
+- [`mark_count()`](https://r-vellum.github.io/vellumplot/reference/mark_count.md)
+  messages name
+  [`mark_count()`](https://r-vellum.github.io/vellumplot/reference/mark_count.md)
+  instead of
+  [`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+  ([\#433](https://github.com/r-vellum/vellumplot/issues/433)).
 
 ## vellumplot 0.27.0
 
