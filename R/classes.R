@@ -157,6 +157,8 @@ LayerSpec <- S7::new_class(
 # continuous position `ScaleSpec` via its `sec_axis` slot. `transform` is a
 # normalised forward function mapping primary data values to secondary data
 # values (monotonic); `dup = TRUE` marks a plain duplicate (`dup_axis()`).
+# `guide` is the axis guide a duplicate derives from its scale's own `guide =`
+# (as ggplot2's `derive()`, which reads the scale's guide, not `guides()`).
 SecAxisSpec <- S7::new_class(
   "SecAxisSpec",
   package = "vellumplot",
@@ -165,7 +167,8 @@ SecAxisSpec <- S7::new_class(
     name = S7::new_property(S7::class_any, default = NULL), # secondary axis title
     breaks = .breaks_property(), # secondary-unit breaks
     labels = S7::new_property(S7::class_any, default = NULL), # explicit labels / fn
-    dup = S7::new_property(S7::class_logical, default = FALSE) # a plain duplicate
+    dup = S7::new_property(S7::class_logical, default = FALSE), # a plain duplicate
+    guide = S7::new_property(S7::class_any, default = NULL) # derived axis guide
   )
 )
 

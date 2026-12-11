@@ -1410,8 +1410,9 @@ test_that("secondary-axis ticks take the axis.ticks.x.top and axis.ticks.y.right
   expect_false(any(t2$x == min(t0$x) & t2$y > min(t0$y)))
 })
 
-test_that("dup_axis() repeats the primary axis's minor ticks and sec_axis() does not", {
-  # ggplot2's dup_axis() derives its guide from the primary's
+test_that("dup_axis() repeats the minor ticks of its scale's own guide", {
+  # ggplot2's dup_axis() derives its guide from the scale's `guide`; a guide
+  # set with guides() styles the primary axis only, and sec_axis() derives none
   q <- function(sec) {
     vplot(mtcars, width = 4, height = 3) |>
       mark_point(x = wt, y = mpg) |>
@@ -1438,6 +1439,18 @@ test_that("dup_axis() repeats the primary axis's minor ticks and sec_axis() does
   expect_identical(sum(sec == top), 1L)
   expect_identical(sum(dup == max(dup)), 2L)
   expect_identical(sum(sec == max(sec)), 2L)
+  via_guides <- starts(
+    vplot(mtcars, width = 4, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(sec.axis = dup_axis()) |>
+      guides(x = guide_axis(minor.ticks = TRUE))
+  )
+  expect_identical(sum(via_guides == top), 1L)
+  expect_identical(sum(via_guides == max(via_guides)), 2L)
+  # guides() replaces the primary's guide; the top axis keeps the scale's
+  replaced <- starts(q(dup_axis()) |> guides(x = guide_axis()))
+  expect_identical(sum(replaced == top), 2L)
+  expect_identical(sum(replaced == max(replaced)), 1L)
   # the mirrored minor ticks take the top axis's tick style
   styled <- q(dup_axis()) |>
     theme(
