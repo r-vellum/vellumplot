@@ -3383,6 +3383,12 @@ mark_qq_line <- function(
 #' @param trim For `mark_violin()`, `TRUE` (default, as ggplot2) ends each violin
 #'   at the smallest and largest value of its data; `FALSE` lets the kernel's
 #'   tails run on past them.
+#' @param scale For `mark_violin()`, how the violins of a panel are sized
+#'   against each other, as ggplot2's `geom_violin()`: `"area"` (default)
+#'   draws the densest violin at the full width and every other in proportion
+#'   to its peak density, so all violins have the same area; `"count"` also
+#'   weighs each violin by its number of values; `"width"` draws every violin
+#'   at the full width.
 #' @param height Height of the tallest ridge as a multiple of the row band
 #'   (ridgeline; default `1.4`, so adjacent ridges overlap slightly). As in
 #'   ggridges (its `scale`), every ridge of a panel shares that scale, so a
@@ -3411,6 +3417,7 @@ mark_violin <- function(
   bw = "nrd0",
   adjust = 1,
   trim = TRUE,
+  scale = c("area", "count", "width"),
   orientation = NA,
   blend = NULL,
   sketch = NULL,
@@ -3419,6 +3426,7 @@ mark_violin <- function(
   .check_plot(plot)
   bw <- .check_bw(bw)
   .check_positive(adjust)
+  scale <- rlang::arg_match(scale)
   .add_layer(
     plot,
     "violin",
@@ -3428,6 +3436,7 @@ mark_violin <- function(
       bw = bw,
       adjust = adjust,
       trim = isTRUE(trim),
+      scale = scale,
       orientation = .check_orientation(orientation)
     ),
     blend = blend,

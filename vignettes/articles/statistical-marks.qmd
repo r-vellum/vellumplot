@@ -264,7 +264,10 @@ vplot(faithful) |>
 ## Density shapes
 
 `mark_violin()` draws a mirrored kernel density of `y` for each categorical
-`x`, a boxplot's silhouette that shows the full shape of each group.
+`x`, a boxplot's silhouette that shows the full shape of each group. As in
+ggplot2, the violins share one scale (`scale = "area"`): the densest is drawn
+at the full width and the others in proportion, so a widely spread group draws
+a narrow violin. `scale = "width"` draws every violin at the full width.
 
 ```{r}
 vplot(penguins) |>

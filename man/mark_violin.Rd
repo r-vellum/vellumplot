@@ -13,6 +13,7 @@ mark_violin(
   bw = "nrd0",
   adjust = 1,
   trim = TRUE,
+  scale = c("area", "count", "width"),
   orientation = NA,
   blend = NULL,
   sketch = NULL,
@@ -67,6 +68,13 @@ its states), with a message per panel saying which.}
 \item{trim}{For \code{mark_violin()}, \code{TRUE} (default, as ggplot2) ends each violin
 at the smallest and largest value of its data; \code{FALSE} lets the kernel's
 tails run on past them.}
+
+\item{scale}{For \code{mark_violin()}, how the violins of a panel are sized
+against each other, as ggplot2's \code{geom_violin()}: \code{"area"} (default)
+draws the densest violin at the full width and every other in proportion
+to its peak density, so all violins have the same area; \code{"count"} also
+weighs each violin by its number of values; \code{"width"} draws every violin
+at the full width.}
 
 \item{orientation}{For \code{mark_violin()}, \code{NA} (default) to infer it from the
 data (horizontal when \code{y} is discrete and \code{x} is not, as in ggplot2), \code{"x"}

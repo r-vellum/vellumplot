@@ -590,8 +590,7 @@ NULL
 .SLAB_WIDTH <- 0.9 # default halfeye slab width as a fraction of the band
 
 # Normalise a kernel density's heights to a drawable extent (peak maps to
-# `extent`); the first step of a violin or slab polygon, each scaled to its own
-# peak.
+# `extent`); the first step of a halfeye slab polygon, scaled to its own peak.
 .density_offset <- function(d, extent) (d$y / max(d$y)) * extent
 
 # Native-coordinate vertices of a filled density polygon. `support` is the
@@ -617,7 +616,8 @@ NULL
 
 # A violin: a mirrored kernel-density of `y` per `x` category, drawn as a filled
 # polygon whose half-width is the density scaled to the category band. Mirrors
-# the boxplot layout (categorical x, value y).
+# the boxplot layout (categorical x, value y). The densities are estimated
+# first so the half-widths can share one scale (`.violin_widths()`).
 .emit_violin <- function(scene, L, scales) {
   orient <- .dist_orient(L)
   ax <- .dist_axes(orient)
@@ -634,26 +634,37 @@ NULL
   hw0 <- .VIOLIN_HALFWIDTH * band
   sk <- .mark_sketch(L, scales)
   cells <- .violin_cells(L, scales, ca, span = 2 * hw0)
+  dens <- vector("list", length(cells))
+  counts <- numeric(length(cells))
   for (k in seq_along(cells)) {
     cl <- cells[[k]]
-    sel <- cl$rows
-    vals <- .native_values(scales[[va]], yv[sel])
-    wi <- w[sel]
+    vals <- .native_values(scales[[va]], yv[cl$rows])
+    wi <- w[cl$rows]
     cause <- if (!is.null(wi)) .weight_problem(wi[is.finite(vals)])
     if (!is.null(cause)) {
       .skip_group_warn(cl$label, TRUE, cause, "mark_violin")
       next
     }
     d <- .density_of(vals, adjust, trim, L$stat_params$bw %||% "nrd0", wi)
+    if (!is.null(d)) {
+      dens[k] <- list(d)
+      counts[k] <- sum(is.finite(vals))
+    }
+  }
+  widths <- .violin_widths(dens, counts, L$stat_params$scale %||% "area")
+  for (k in seq_along(cells)) {
+    d <- dens[[k]]
     if (is.null(d)) {
       next
     }
+    cl <- cells[[k]]
+    sel <- cl$rows
     i0 <- sel[1]
     # up the right side, then down the mirrored left side
     poly <- .density_polygon(
       d$x,
       cl$centre,
-      .density_offset(d, hw0 * cl$share),
+      widths[[k]] * hw0 * cl$share,
       "violin"
     )
     xy <- .dist_xy(scales, orient, poly$perp, poly$supp)
@@ -675,6 +686,32 @@ NULL
     )
   }
   scene
+}
+
+# Each violin's half-width profile as a fraction of the full half-band, by
+# ggplot2's `scale` rule over the violins of one panel: "area" divides every
+# density by the panel's largest, so violins compare by area as densities do;
+# "count" also weighs each by its number of values `counts`; "width" scales
+# each violin to its own peak. `dens` holds NULL for a violin not drawn.
+.violin_widths <- function(dens, counts, scale) {
+  drawn <- !vapply(dens, is.null, logical(1))
+  if (!any(drawn)) {
+    return(dens)
+  }
+  peak <- max(unlist(lapply(dens[drawn], function(d) d$y)))
+  most <- max(counts[drawn])
+  lapply(seq_along(dens), function(k) {
+    d <- dens[[k]]
+    if (is.null(d)) {
+      return(NULL)
+    }
+    switch(
+      scale,
+      area = d$y / peak,
+      count = d$y / peak * counts[k] / most,
+      width = d$y / max(d$y)
+    )
+  })
 }
 
 # The cells of a violin layer (`.by_category()`). An identity violin is not

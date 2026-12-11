@@ -541,6 +541,63 @@ test_that("mark_violin() weights its density, with the bandwidth from the values
   expect_length(polys, 1L)
 })
 
+# Each violin's widest half-width, as a fraction of the band's 0.4 maximum.
+violin_peaks <- function(p, centres) {
+  polys <- drawn_polygons(p)
+  mapply(
+    function(poly, ctr) max(abs(poly$x - ctr)) / 0.4,
+    polys,
+    centres
+  )
+}
+
+wide_narrow <- data.frame(
+  g = rep(c("a", "b", "c"), c(40, 40, 10)),
+  v = c(
+    stats::qnorm(stats::ppoints(40)),
+    4 * stats::qnorm(stats::ppoints(40)),
+    stats::qnorm(stats::ppoints(10))
+  )
+)
+
+test_that("mark_violin() scales its violins by area by default, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  ref <- function(scale) {
+    ld <- ggplot2::layer_data(
+      ggplot2::ggplot(wide_narrow, ggplot2::aes(g, v)) +
+        ggplot2::geom_violin(scale = scale)
+    )
+    as.numeric(tapply(ld$violinwidth, ld$group, max))
+  }
+  peaks <- function(...) {
+    violin_peaks(vplot(wide_narrow) |> mark_violin(x = g, y = v, ...), 1:3)
+  }
+  # the densest violin spans the full width; the others in proportion to
+  # their peak density
+  expect_equal(peaks(), ref("area"), tolerance = 1e-6)
+  expect_equal(peaks(scale = "area"), ref("area"), tolerance = 1e-6)
+  expect_lt(peaks()[2], 0.3)
+  # "count" also weighs each violin by its number of values
+  expect_equal(peaks(scale = "count"), ref("count"), tolerance = 1e-6)
+  # "width" draws every violin at the full width
+  expect_equal(peaks(scale = "width"), c(1, 1, 1))
+  expect_error(
+    vplot(wide_narrow) |> mark_violin(x = g, y = v, scale = "peak"),
+    "scale"
+  )
+})
+
+test_that("dodged violins share the area scale of their panel", {
+  d <- wide_narrow[wide_narrow$g != "c", ]
+  d$h <- rep(c("p", "q"), length.out = nrow(d))
+  polys <- drawn_polygons(vplot(d) |> mark_violin(x = g, y = v, fill = h))
+  half <- vapply(polys, function(poly) diff(range(poly$x)) / 2, numeric(1))
+  # each dodged violin has half the band; the wide-spread category's violins
+  # are much narrower than the full half-band
+  expect_equal(max(half), 0.2, tolerance = 1e-6)
+  expect_lt(max(half[3:4]), 0.1)
+})
+
 # Distribution marks: mark_ecdf, mark_rug, mark_qq, mark_qq_line (new in 0.2.0).
 
 test_that("mark_ecdf() computes a cumulative step", {
@@ -1020,17 +1077,35 @@ violin_spans <- function(p) {
 test_that("an identity violin is not dodged: grouped violins overlap at full width", {
   m <- transform(mtcars, cyl = factor(cyl), am = factor(am))
   full <- 2 * .VIOLIN_HALFWIDTH
+  # scale = "width" draws every violin at its full width, so the spans
+  # measure the position alone
   id <- violin_spans(
-    vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am, position = "identity")
+    vplot(m) |>
+      mark_violin(
+        x = cyl,
+        y = mpg,
+        fill = am,
+        position = "identity",
+        scale = "width"
+      )
   )
   expect_equal(unname(id[, "centre"]), rep(1:3, each = 2), tolerance = 1e-3)
   expect_equal(unname(id[, "width"]), rep(full, 6), tolerance = 1e-2)
   # the default dodge splits the band between the two groups, without a gap
-  dg <- violin_spans(vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am))
+  dg <- violin_spans(
+    vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am, scale = "width")
+  )
   expect_equal(unname(dg[, "width"]), rep(full / 2, 6), tolerance = 1e-2)
   # dodge2 pads between neighbours
   d2 <- violin_spans(
-    vplot(m) |> mark_violin(x = cyl, y = mpg, fill = am, position = "dodge2")
+    vplot(m) |>
+      mark_violin(
+        x = cyl,
+        y = mpg,
+        fill = am,
+        position = "dodge2",
+        scale = "width"
+      )
   )
   expect_equal(unname(d2[, "width"]), rep(full / 2 * 0.9, 6), tolerance = 1e-2)
 })
