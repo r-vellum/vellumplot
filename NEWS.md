@@ -1,6 +1,111 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellumplot (development version)
+# vellumplot 0.28.0
+
+## Breaking changes
+
+- A named `scale_*_manual()` palette uses its names as the default limits, as
+  in ggplot2: levels it does not name are left out of the legend and drawn in
+  `na.value`. To keep every level in the legend, name every level in `values`
+  or pass `limits`. A partly named `values` is now matched by name and its
+  unnamed values are ignored; name every value, or drop all names to match by
+  position (#460, #450).
+
+- A date or date-time mapped to `color` or `fill` gets a continuous scale with
+  a colourbar and date labels, as in ggplot2, instead of one key per value. Use
+  `factor(date)` or an explicit discrete scale to keep one key per date
+  (#461).
+
+- `pattern_hatch()` turns its lines counter-clockwise from horizontal, as
+  `pattern_stripe()` does at the same `angle`. A hatch at an angle other than
+  0 or 90 is mirrored compared with before; negate the angle to keep the old
+  look. This needs vellum 0.20.0, which vellumplot now requires (#451, #483).
+
+## New features
+
+- `theme()` styles secondary-axis ticks on their own with `axis.ticks.x.top`
+  and `axis.ticks.y.right`, and `dup_axis()` repeats the primary axis's minor
+  ticks, as in ggplot2 (#478, #482).
+
+- `mark_violin()`, `mark_dotplot()` and `mark_ellipse()` use a mapped
+  `weight`, as in ggplot2 (#440).
+
+- `mark_violin()` and `mark_ridgeline()` take a bandwidth `bw` (#434).
+
+## Minor improvements and fixes
+
+- `coord_polar()` spans its angle and radius axes over exactly their data
+  range, as ggplot2 does (#431).
+
+- Stacked bars under `coord_polar(theta = "y")` sweep their total on the angle
+  scale, and unstacked bars sweep an angle that shows their value, as in
+  ggplot2 (#466, #444).
+
+- Polar bars follow a transformed length scale such as `scale_y_sqrt()` (#465).
+
+- A pie from `mark_bar(x = 1)` under `coord_polar(theta = "y")` draws instead
+  of failing (#442).
+
+- `mark_bar(position = "dodge")` and `"dodge2"` place bars side by side, and a
+  constant `mark_bar(width =)` narrows bars, under `coord_polar()` and
+  `coord_radial()` (#428, #427).
+
+- `mark_bar()` with a discrete `y` draws each bar from 0 to its level, in
+  Cartesian and polar coordinates (#429, #443).
+
+- `spec_from_json()` loads a polar spec saved without `expand` with its padded
+  axes (#445).
+
+- `mark_smooth()` chooses its method and default formula once per layer and
+  says which; `method = "gam"` fits by REML with a shrinkage spline; it falls
+  back to `lm` with a message when mgcv is not installed; and it skips a group
+  its model cannot fit with a warning, all as ggplot2 does (#447, #432, #464,
+  #436).
+
+- `mark_ridgeline()` smooths all its ridges with one joint bandwidth and scales
+  them against the panel's tallest density, as ggridges does (#455, #463).
+
+- An unused factor level no longer warns that a grouped stat or
+  `mark_summary()` skips it (#435, #448).
+
+- `mark_outlier_label()` on a discrete x judges and places outliers per x
+  category (#438).
+
+- `mark_contour()` with a `z` surface leaves out grid positions a log axis
+  cannot show instead of failing (#437).
+
+- A stat mark keeps its other interactivity arguments when `data_id` varies
+  within an element, and warns that it drops it (#439).
+
+- `animate()` gives each stat warning once per animation instead of once per
+  keyframe (#456).
+
+- `spec_to_vegalite()` writes each field's Vega-Lite `type`, so numeric and
+  date axes stay continuous; keeps the order of factor levels; and exports a
+  bar chart's counts, weighted sums and horizontal orientation (#446, #462,
+  #430).
+
+- `spec_from_vegalite()` reads a bar's `mark.orient`, and ignores it when an
+  aggregate or binned channel fixes the bar direction (#449, #457).
+
+- `spec_to_json()` and `spec_to_vegalite(json = TRUE)` write every number
+  exactly (#453).
+
+- `summary()` shows a pattern or gradient fill as the call that builds it,
+  with its stops, coordinates and other non-default arguments (#454, #458).
+
+- An axis keeps a break that sits exactly on either end of the data range
+  (#470).
+
+- `guide_legend(nested = TRUE)` above or below the panels wraps into rows
+  instead of being left out (#477).
+
+- `mark_*()` ignores arguments no mark reads, with ggplot2's warning, and an
+  unnamed argument in a mark's `...` gives an error naming the mark and the
+  argument's position (#441, #452).
+
+- `mark_count()` messages name `mark_count()` instead of `mark_point()` (#433).
+
 
 # vellumplot 0.27.0
 
