@@ -10,11 +10,14 @@ test_that("polar bars fill their band by default", {
 })
 
 test_that("a constant mark_bar(width =) narrows polar bars", {
-  for (co in list(coord_polar, coord_radial)) {
+  # coord_radial() pads the discrete angle 0.6 of a band each side, so its
+  # turn spans 3.2 bands
+  turns <- list(list(coord_polar, 3), list(coord_radial, 3.2))
+  for (co in turns) {
     w <- polar_sectors(
-      vplot(polar_bar_data) |> mark_bar(x = g, y = v, width = 0.9) |> co()
+      vplot(polar_bar_data) |> mark_bar(x = g, y = v, width = 0.9) |> co[[1]]()
     )
-    expect_equal(w$theta1 - w$theta0, rep(0.9 * 2 * pi / 3, 3))
+    expect_equal(w$theta1 - w$theta0, rep(0.9 * 2 * pi / co[[2]], 3))
   }
 })
 
@@ -64,7 +67,7 @@ test_that("dodged polar bars split their band side by side", {
       mark_bar(x = g, y = v, fill = h, position = "dodge", width = 0.9) |>
       coord_radial()
   )
-  expect_equal(w9$theta1 - w9$theta0, rep(0.45 * 2 * pi / 3, 6))
+  expect_equal(w9$theta1 - w9$theta0, rep(0.45 * 2 * pi / 3.2, 6))
 })
 
 test_that("dodged polar bars split their ring when the length runs round", {

@@ -53,8 +53,10 @@ smooth arcs.
 (e.g. a half-circle gauge) and \code{inner_radius} to open a \strong{donut hole}. With
 \code{end = NULL} and \code{inner_radius = 0} it matches \code{coord_polar()}, except that
 its axes keep their scales' usual padding, as ggplot2's \code{coord_radial()}
-does. A pie (stacked bars in a single ring) ignores the angle's padding,
-so it still closes the circle.
+does: a discrete angle or radius reaches 0.6 of a band past its first and
+last level. A pie (stacked bars in a single ring) ignores the angle's
+padding, so it still closes the circle, and spans the whole radius, so it
+fills the disc.
 }
 \details{
 The angle and radius axes span exactly their data, without the usual
