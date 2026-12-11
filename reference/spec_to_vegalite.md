@@ -70,9 +70,14 @@ or date-time one, `ordinal` for a discrete scale over an ordered factor
 and `nominal` for any other discrete scale. A discrete field whose
 levels run in another order than Vega-Lite's ascending one (a factor's)
 carries them as its `sort`. Colours in a scale's `range` export as hex,
-as Vega reads no R colour names ("grey50"). Date-times export as ISO
-8601 in UTC. On import, inline values of a `temporal` field become a
-`Date` (bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
+as Vega reads no R colour names ("grey50"). A discrete colour or fill
+scale with a palette, or over data with missing values, writes its
+levels as the scale's `domain` with the colours vellumplot draws them in
+as its `range`; missing values are a null level drawn in `na.value`,
+with an "NA" legend key; on import, that null level becomes the scale's
+`na.value` again. Date-times export as ISO 8601 in UTC. On import,
+inline values of a `temporal` field become a `Date` (bare `YYYY-MM-DD`
+values) or a UTC `POSIXct`.
 
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
