@@ -2405,15 +2405,15 @@ NULL
 # `sketch` is the plot-wide hand-drawn spec (from theme_sketch()), or NULL: it
 # makes the legend keys match a hand-drawn plot. A per-key seed bump keeps
 # stacked keys from sharing an identical wobble.
-# The key for an NA row of a size/shape guide: a neutral grey circle (mirrors the
-# grey NA swatch a colour guide draws), signalling "missing" without a value.
-# The greys follow the theme's ink / paper.
 # Key `i`'s value from a legend's per-level `values`, or `na` for the NA key
 # that follows them.
 .key_at <- function(values, i, na) {
   if (i > length(values)) na else values[[i]]
 }
 
+# The key for an NA row of a shape guide: a neutral grey circle (mirrors the
+# grey NA swatch a colour guide draws), signalling "missing" without a value.
+# The greys follow the theme's ink / paper.
 .na_key_grob <- function(m, sketch = NULL) {
   vellum::points_grob(
     vellum::vl_unit(0.5, "npc"),
@@ -2541,15 +2541,9 @@ NULL
       )
     },
     size_nested = ,
-    # the NA key of a size with `na.value` is the neutral NA glyph; without
-    # one the NA rows draw no mark, so their key is empty (size 0)
-    size = if (
-      isTRUE(sc$na) &&
-        i > length(sc$legend_sizes) &&
-        isTRUE(sc$na_key_value > 0)
-    ) {
-      .na_key_grob(m, sk)
-    } else {
+    # the NA key draws the NA rows' size (`na.value`); without one they draw
+    # no mark, so their key is empty (size 0)
+    size = {
       kp <- sc$key_point
       sp <- .shape_parts(
         .pch_to_shape(ov$shape %||% kp$shape %||% sc$key_glyph %||% "circle")
@@ -2560,7 +2554,7 @@ NULL
         ov$fill %||% kp$fill %||% NA_character_
       )
       .key_marker_grob(
-        (ov$size %||% .key_at(sc$legend_sizes, i, 0)) *
+        (ov$size %||% .key_at(sc$legend_sizes, i, sc$na_key_value %||% 0)) *
           .shape_size_factor(sp$style, sp$marker),
         sp$marker,
         sk,

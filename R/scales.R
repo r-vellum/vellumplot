@@ -3394,7 +3394,10 @@ scale_edge_alpha <- function(
 .discrete_scale_levels <- function(scalespec, values) {
   dom <- if (!is.null(scalespec)) scalespec@domain else NULL
   if (is.character(dom) || is.factor(dom)) {
-    return(as.character(dom))
+    # NA named in `limits` keeps the legend's NA key (`.discrete_na_key()`),
+    # which draws after the levels, so it is not a level itself
+    dom <- as.character(dom)
+    return(dom[!is.na(dom)])
   }
   levs <- .cat_levels(values)
   if (is.null(scalespec) || !isFALSE(scalespec@drop)) {

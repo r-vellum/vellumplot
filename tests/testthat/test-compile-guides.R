@@ -1181,6 +1181,14 @@ test_that("every discrete legend keys NA unless its limits or breaks leave it ou
     expect_false(legend_has_na(sc(p, limits = c("a", "b"))), info = aes)
     expect_false(legend_has_na(sc(p, breaks = "a")), info = aes)
     expect_true(legend_has_na(sc(p, breaks = c("a", NA))), info = aes)
+    # limits that name NA keep the NA key after the levels, with no blank
+    # key for an NA level, as ggplot2's a, b, NA
+    lim <- suppressWarnings(train_scales(sc(p, limits = c("a", "b", NA))))
+    g <- Filter(
+      function(g) identical(g$key, aes),
+      .legend_guides(lim)
+    )[[1]]
+    expect_identical(.guide_labels(g), c("a", "b", "NA"), info = aes)
   }
 })
 
@@ -1199,6 +1207,16 @@ test_that("an NA key draws what the NA rows draw", {
   expect_identical(.guide_labels(g), c("a", "b", "NA"))
   m <- list(key = 5)
   expect_identical(.key_grob(g, 3L, m)@gp@lty, "blank")
+})
+
+test_that("a size NA key draws the size `na.value` gives the NA rows", {
+  p <- na_key_plot("size") |>
+    scale_size_manual(values = c(a = 6, b = 2), na.value = 6)
+  g <- list(kind = "size", sc = train_scales(p)$size)
+  m <- list(key = 5)
+  expect_identical(g$sc$na_key_value, 6)
+  # the NA key is the same marker as level a's, both drawn at size 6
+  expect_equal(.key_grob(g, 3L, m), .key_grob(g, 1L, m))
 })
 
 test_that("a colour and a size legend of one variable merge with their NA key", {
