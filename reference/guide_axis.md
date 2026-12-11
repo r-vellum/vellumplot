@@ -81,7 +81,9 @@ guide_axis_logticks(
 - long, mid, short:
 
   Lengths of the ticks at 10^k, 5 x 10^k and the other multiples,
-  relative to the theme's `axis.ticks.length`.
+  relative to the tick length of the axis's side (`axis.ticks.length`
+  and its per-side forms, see
+  [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)).
 
 - prescale.base:
 

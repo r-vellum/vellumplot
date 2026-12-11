@@ -21,7 +21,9 @@ rel(x)
 ## Value
 
 A number of class `rel`, for the `size` of
-[`element_text()`](https://r-vellum.github.io/vellumplot/reference/element.md).
+[`element_text()`](https://r-vellum.github.io/vellumplot/reference/element.md)
+or a tick length in
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md).
 
 ## Details
 
@@ -30,6 +32,11 @@ A `rel()` size is resolved against the parent element in the theme tree
 already holds an absolute size, such as the `text` root, it scales that
 size instead: `theme(text = element_text(size = rel(2)))` doubles every
 text size.
+
+Tick lengths below `axis.ticks.length` take a `rel()` too (see
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)):
+`theme(axis.minor.ticks.length = rel(0.5))` draws minor ticks at half
+the major length of their side.
 
 ## Examples
 

@@ -81,19 +81,37 @@ set_theme(
   `axis.ticks.x.top` and `axis.ticks.y.right` for a secondary axis
   (`sec.axis =`), each inheriting from `axis.ticks.x` or `axis.ticks.y`,
   so `theme(axis.ticks.x.top = element_blank())` removes only the ticks
-  of a secondary x axis. Legend geometry is tunable via
-  `legend.key.size` (key/swatch side, mm), `legend.key.point.min` (the
-  smallest radius, mm, a point key of a layer with a constant `size` is
-  drawn at, default 1 – an unsized point's radius – so tiny points keep
-  readable keys; a size legend keeps its mapped sizes), `legend.spacing`
-  (gap between stacked guides, mm), and `legend.margin` (inset around
-  the legend block, one or four millimetres, `t, r, b, l`). `strip.clip`
-  sets whether facet strip text is clipped to its strip, as in ggplot2:
-  `"inherit"` (the default) and `"on"` clip it at the strip's edge;
-  `"off"` lets it run past the strip (a neighbouring strip drawn after
-  it still paints over it, as in ggplot2). With clipping on, a plain
-  label wider than its wrap or column strip wraps to the strip's width,
-  and the strip grows to fit it (see "Long strip labels" in
+  of a secondary x axis. Minor ticks (`guide_axis(minor.ticks = TRUE)`)
+  have their own elements, `axis.minor.ticks.x.bottom`,
+  `axis.minor.ticks.x.top`, `axis.minor.ticks.y.left` and
+  `axis.minor.ticks.y.right`, each inheriting from the tick element of
+  its side. `axis.ticks.length` sets the length of all ticks (mm,
+  default 1.5); as in ggplot2, `axis.ticks.length.x` and
+  `axis.ticks.length.y` override it per axis, and
+  `axis.ticks.length.x.bottom`, `axis.ticks.length.x.top`,
+  `axis.ticks.length.y.left` and `axis.ticks.length.y.right` per side.
+  Minor ticks take `axis.minor.ticks.length` (default `rel(0.75)`), with
+  the same `.x`, `.y` and per-side forms. Each of these takes a length
+  in mm or a
+  [`rel()`](https://r-vellum.github.io/vellumplot/reference/rel.md) of
+  the length it inherits; a relative minor length scales the major
+  length of its side, so `axis.minor.ticks.length = rel(0.5)` makes
+  every minor tick half as long as the major ticks beside it. `NULL`
+  unsets one, so it inherits again. The layout makes room for each
+  side's own length, or for its minor ticks when they are longer. Legend
+  geometry is tunable via `legend.key.size` (key/swatch side, mm),
+  `legend.key.point.min` (the smallest radius, mm, a point key of a
+  layer with a constant `size` is drawn at, default 1 – an unsized
+  point's radius – so tiny points keep readable keys; a size legend
+  keeps its mapped sizes), `legend.spacing` (gap between stacked guides,
+  mm), and `legend.margin` (inset around the legend block, one or four
+  millimetres, `t, r, b, l`). `strip.clip` sets whether facet strip text
+  is clipped to its strip, as in ggplot2: `"inherit"` (the default) and
+  `"on"` clip it at the strip's edge; `"off"` lets it run past the strip
+  (a neighbouring strip drawn after it still paints over it, as in
+  ggplot2). With clipping on, a plain label wider than its wrap or
+  column strip wraps to the strip's width, and the strip grows to fit it
+  (see "Long strip labels" in
   [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   for when it cannot); with `"off"` it stays on one line.
   `labeller = label_wrap_gen()` wraps by character count instead.

@@ -92,7 +92,8 @@ axis text at 80% of the base text size, so it follows a later
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A number of class <code>rel</code>, for the <code>size</code> of <code><a href="element.html">element_text()</a></code>.</p>
+    <p>A number of class <code>rel</code>, for the <code>size</code> of <code><a href="element.html">element_text()</a></code> or a
+tick length in <code><a href="theme_gray.html">theme()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -101,6 +102,9 @@ axis text at 80% of the base text size, so it follows a later
 already holds an absolute size, such as the <code>text</code> root, it scales that
 size instead: <code>theme(text = element_text(size = rel(2)))</code> doubles every
 text size.</p>
+<p>Tick lengths below <code>axis.ticks.length</code> take a <code>rel()</code> too (see <code><a href="theme_gray.html">theme()</a></code>):
+<code>theme(axis.minor.ticks.length = rel(0.5))</code> draws minor ticks at half the
+major length of their side.</p>
     </div>
 
     <div class="section level2">
