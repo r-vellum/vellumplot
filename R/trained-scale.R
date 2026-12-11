@@ -44,8 +44,11 @@ NULL
 #   continuous colour         range, pal256, legend_breaks, legend_labels
 #   continuous size / alpha / widths
 #                             range, legend_breaks, legend_labels
-#   discrete size / alpha     levels, legend_breaks (= levels), legend_labels
-#   shape / linetype /pattern levels plus shapes / linetypes / patterns
+#   discrete size / alpha     levels, legend_breaks (= levels), legend_labels,
+#                             and `na_key_value`, the NA key's size or opacity
+#   shape / linetype /pattern levels plus shapes / linetypes / patterns; a
+#                             linetype also has `na_key_value`, the NA key's
+#                             line type
 #
 # Flags: `identity` (data values pass through verbatim; TRUE exactly for type
 #   "identity", and implies `no_guide`), and the guide flags `.apply_guide()`

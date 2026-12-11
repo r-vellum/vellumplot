@@ -1807,7 +1807,7 @@ NULL
       levels = levels,
       labels = labels,
       colors = unname(cols[levels]),
-      na = has_na,
+      na = .discrete_na_key(scalespec, values),
       na_value = na_value,
       key_glyph = key_glyph,
       key_style = key_style,
@@ -2222,13 +2222,30 @@ NULL
     map = map,
     name = titles$title[[aes]],
     levels = levels,
-    # A size with no `na.value` draws no mark for NA, so no key for it.
-    na = anyNA(unlist(values, use.names = FALSE)) &&
-      (!identical(aes, "size") || !is.null(na_out)),
+    na = .discrete_na_key(scalespec, values),
+    # the NA key's size or opacity: a size with no `na.value` draws no mark
+    # for NA, so its key is empty, as ggplot2's is
+    na_key_value = .key_values(map(NA), aes),
     legend_breaks = levels,
     legend_labels = labels,
     !!!rlang::set_names(list(.key_values(map(levels), aes)), legend_field)
   )
+}
+
+# Does a discrete legend end in an NA key? ggplot2's rule: when the pooled
+# `values` have missing values, unless the scale's explicit `limits` or
+# `breaks` leave NA out (both keep it when they name NA).
+.discrete_na_key <- function(scalespec, values) {
+  if (!anyNA(unlist(values, use.names = FALSE))) {
+    return(FALSE)
+  }
+  if (is.null(scalespec)) {
+    return(TRUE)
+  }
+  dom <- scalespec@domain
+  limits <- if (is.character(dom) || is.factor(dom)) dom
+  keeps <- function(x) is.null(x) || anyNA(x)
+  keeps(limits) && keeps(scalespec@breaks)
 }
 
 # A discrete size or alpha legend's key values for a level with no value (a
@@ -2374,7 +2391,6 @@ NULL
   }
   levels <- .discrete_scale_levels(scalespec, values)
   .warn_shape_paths(levels)
-  has_na <- anyNA(unlist(values, use.names = FALSE))
   pal <- if (!is.null(scalespec) && !is.null(scalespec@palette)) {
     scalespec@palette
   } else {
@@ -2408,7 +2424,7 @@ NULL
     name = titles$title[["shape"]],
     levels = keys$levels,
     labels = keys$labels,
-    na = has_na,
+    na = .discrete_na_key(scalespec, values),
     shapes = map(keys$levels)
   )
 }
@@ -2593,6 +2609,9 @@ NULL
     name = titles$title[[aes]],
     levels = keys$levels,
     labels = keys$labels,
+    na = .discrete_na_key(scalespec, values),
+    # the NA key's line type: the scale's `na.value`, else none
+    na_key_value = map(NA),
     linetypes = map(keys$levels)
   )
 }

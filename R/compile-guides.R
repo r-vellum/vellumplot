@@ -1783,6 +1783,16 @@ NULL
   identical(a$sc$pal256, b$sc$pal256) && identical(a$sc$range, b$sc$range)
 }
 
+# A legend's per-level key `values` followed by its NA key's value, when the
+# scale draws an NA key and gives it a value (`na_key_value`).
+.with_na_key <- function(sc, values) {
+  if (isTRUE(sc$na) && !is.null(sc$na_key_value)) {
+    c(values, sc$na_key_value)
+  } else {
+    values
+  }
+}
+
 # Pseudo-scale for a merged legend: one row per shared key, carrying each
 # member's per-key style -- `fills` and `cols` (the fill and the stroke colour),
 # `shapes`, `sizes_mm`, `linetypes`, `alphas`, `linewidths` -- aligned to
@@ -1847,13 +1857,13 @@ NULL
         series_aes <- series_aes %||% "shape"
       },
       linetype = {
-        style$linetypes <- pad(sc$linetypes, "solid")
+        style$linetypes <- pad(.with_na_key(sc, sc$linetypes), "solid")
       },
       size = {
-        style$sizes_mm <- pad(sc$legend_sizes, NA)
+        style$sizes_mm <- pad(.with_na_key(sc, sc$legend_sizes), NA)
       },
       alpha = {
-        style$alphas <- pad(sc$legend_alphas, NA)
+        style$alphas <- pad(.with_na_key(sc, sc$legend_alphas), NA)
       },
       linewidth = {
         style$linewidths <- pad(sc$legend_widths, NA)
@@ -2004,9 +2014,10 @@ NULL
   if (.all_blank_labels(sc$legend_labels %||% sc$labels)) "" else "NA"
 }
 
-# The row labels a guide shows. A discrete/binned colour, size, or shape guide
-# appends an "NA" row where the data has missing values (its key is drawn in the
-# NA colour / neutral glyph).
+# The row labels a guide shows. A discrete/binned colour guide, and a discrete
+# size, alpha, shape or linetype guide, appends an "NA" row where the scale
+# keys missing values (`.discrete_na_key()`; its key is drawn in the NA
+# colour, size, opacity or line type, or the neutral NA glyph).
 .guide_labels <- function(g) {
   sc <- g$sc
   switch(
@@ -2032,8 +2043,18 @@ NULL
     pattern = sc$levels,
     edge_width = ,
     linewidth = sc$legend_labels,
-    alpha = sc$legend_labels,
-    linetype = sc$labels %||% sc$levels,
+    alpha = {
+      l <- sc$legend_labels
+      if (isTRUE(sc$na) && identical(sc$type, "discrete")) {
+        c(l, .na_label(sc))
+      } else {
+        l
+      }
+    },
+    linetype = {
+      l <- sc$labels %||% sc$levels
+      if (isTRUE(sc$na)) c(l, .na_label(sc)) else l
+    },
     merged = sc$labels,
     color_bivariate = c(sc$bivariate$xlab, sc$bivariate$ylab)
   )
@@ -2376,7 +2397,13 @@ NULL
 # `sketch` is the plot-wide hand-drawn spec (from theme_sketch()), or NULL: it
 # makes the legend keys match a hand-drawn plot. A per-key seed bump keeps
 # stacked keys from sharing an identical wobble.
-# The key for an NA row of a size/shape guide: a neutral grey circle (mirrors the
+# Key `i`'s value from a legend's per-level `values`, or `na` for the NA key
+# that follows them.
+.key_at <- function(values, i, na) {
+  if (i > length(values)) na else values[[i]]
+}
+
+# The key for an NA row of a shape guide: a neutral grey circle (mirrors the
 # grey NA swatch a colour guide draws), signalling "missing" without a value.
 # The greys follow the theme's ink / paper.
 .na_key_grob <- function(m, sketch = NULL) {
@@ -2506,9 +2533,9 @@ NULL
       )
     },
     size_nested = ,
-    size = if (isTRUE(sc$na) && i > length(sc$legend_sizes)) {
-      .na_key_grob(m, sk)
-    } else {
+    # the NA key draws the NA rows' size (`na.value`); without one they draw
+    # no mark, so their key is empty (size 0)
+    size = {
       kp <- sc$key_point
       sp <- .shape_parts(
         .pch_to_shape(ov$shape %||% kp$shape %||% sc$key_glyph %||% "circle")
@@ -2519,7 +2546,7 @@ NULL
         ov$fill %||% kp$fill %||% NA_character_
       )
       .key_marker_grob(
-        (ov$size %||% sc$legend_sizes[i]) *
+        (ov$size %||% .key_at(sc$legend_sizes, i, sc$na_key_value %||% 0)) *
           .shape_size_factor(sp$style, sp$marker),
         sp$marker,
         sk,
@@ -2587,7 +2614,8 @@ NULL
           ov$color %||%
           .key_ink(sc$key_ink, "grey20", "fill"),
         col = NA,
-        alpha = ov$alpha %||% sc$legend_alphas[i]
+        alpha = ov$alpha %||%
+          .key_at(sc$legend_alphas, i, sc$na_key_value %||% 1)
       )
     ),
     linetype = vellum::segments_grob(
@@ -2599,7 +2627,8 @@ NULL
       gp = vellum::vl_gpar(
         col = ov$color %||% .key_ink(sc$key_ink, "grey35"),
         lwd = ov$linewidth %||% 1.5,
-        lty = ov$linetype %||% sc$linetypes[i],
+        lty = ov$linetype %||%
+          .key_at(sc$linetypes, i, sc$na_key_value %||% "blank"),
         alpha = ka
       )
     ),

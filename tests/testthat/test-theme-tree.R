@@ -463,11 +463,9 @@ test_that(".geom_paint() neutral and accent roles", {
 test_that("legend NA keys follow the theme", {
   d <- mtcars
   d$cyl[c(2, 7)] <- NA
-  # A size NA key needs a discrete scale with `na.value`: a continuous size
-  # draws no mark for NA and so shows no key.
+  # the NA key of a shape legend is the neutral NA glyph
   p <- vplot(d) |>
-    mark_point(x = wt, y = mpg, size = factor(cyl)) |>
-    scale_size_manual(values = c(2, 3, 4), na.value = 1)
+    mark_point(x = wt, y = mpg, shape = factor(cyl))
   expect_true(all(c("grey70", "grey50") %in% chrome_paints(p)))
   cp <- chrome_paints(theme_cyberpunk(p))
   expect_true(all(c(ck_mix(0.7), ck_mix(0.5)) %in% cp))
