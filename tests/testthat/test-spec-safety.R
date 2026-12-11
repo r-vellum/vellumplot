@@ -578,6 +578,11 @@ test_that("settings that size a computation are capped", {
   pts <- list(x = list(field = "wt"), y = list(field = "mpg"))
   layers <- list(
     list(mark = "bar", stat = "bin", stat_params = list(bins = 1e9)),
+    list(
+      mark = "bar",
+      stat = "bin",
+      stat_params = list(bins = list(.integer = 1e9))
+    ),
     list(mark = "fun", params = list(fun = "dnorm", n = 1e9)),
     list(mark = "area", stat = "density", stat_params = list(n = 1e9)),
     list(mark = "text", stat = "outlier", stat_params = list(k = 1e9)),

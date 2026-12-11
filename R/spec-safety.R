@@ -711,6 +711,13 @@ NULL
   for (nm in names(vals)) {
     v <- vals[[nm]]
     at <- paste0(where, "$", nm)
+    # an integer arrives tagged (`{".integer": 20}`) and is checked as its value
+    if (is.list(v) && identical(names(v), ".integer")) {
+      v <- v[[".integer"]]
+      if (!is.numeric(v)) {
+        .unsafe_spec(at, "an `.integer` record holds numbers.")
+      }
+    }
     is_formula_rec <- is.list(v) && identical(names(v), ".formula")
     if (is_formula_rec) {
       .parse_safe_expr(v[[".formula"]], at, columns = columns, formula = TRUE)
