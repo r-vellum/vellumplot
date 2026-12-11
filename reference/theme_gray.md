@@ -76,19 +76,24 @@ set_theme(
   with the panel's top). `geom = element_geom(ink, paper, accent)` sets
   the default colours of unmapped marks (see
   [`element_geom()`](https://r-vellum.github.io/vellumplot/reference/element_geom.md)).
-  Legend geometry is tunable via `legend.key.size` (key/swatch side,
-  mm), `legend.key.point.min` (the smallest radius, mm, a point key of a
-  layer with a constant `size` is drawn at, default 1 – an unsized
-  point's radius – so tiny points keep readable keys; a size legend
-  keeps its mapped sizes), `legend.spacing` (gap between stacked guides,
-  mm), and `legend.margin` (inset around the legend block, one or four
-  millimetres, `t, r, b, l`). `strip.clip` sets whether facet strip text
-  is clipped to its strip, as in ggplot2: `"inherit"` (the default) and
-  `"on"` clip it at the strip's edge; `"off"` lets it run past the strip
-  (a neighbouring strip drawn after it still paints over it, as in
-  ggplot2). With clipping on, a plain label wider than its wrap or
-  column strip wraps to the strip's width, and the strip grows to fit it
-  (see "Long strip labels" in
+  Axis ticks have an element per side, as in ggplot2:
+  `axis.ticks.x.bottom` and `axis.ticks.y.left` for the primary axes,
+  `axis.ticks.x.top` and `axis.ticks.y.right` for a secondary axis
+  (`sec.axis =`), each inheriting from `axis.ticks.x` or `axis.ticks.y`,
+  so `theme(axis.ticks.x.top = element_blank())` removes only the ticks
+  of a secondary x axis. Legend geometry is tunable via
+  `legend.key.size` (key/swatch side, mm), `legend.key.point.min` (the
+  smallest radius, mm, a point key of a layer with a constant `size` is
+  drawn at, default 1 – an unsized point's radius – so tiny points keep
+  readable keys; a size legend keeps its mapped sizes), `legend.spacing`
+  (gap between stacked guides, mm), and `legend.margin` (inset around
+  the legend block, one or four millimetres, `t, r, b, l`). `strip.clip`
+  sets whether facet strip text is clipped to its strip, as in ggplot2:
+  `"inherit"` (the default) and `"on"` clip it at the strip's edge;
+  `"off"` lets it run past the strip (a neighbouring strip drawn after
+  it still paints over it, as in ggplot2). With clipping on, a plain
+  label wider than its wrap or column strip wraps to the strip's width,
+  and the strip grows to fit it (see "Long strip labels" in
   [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   for when it cannot); with `"off"` it stays on one line.
   `labeller = label_wrap_gen()` wraps by character count instead.
