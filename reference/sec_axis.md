@@ -58,6 +58,9 @@ A `SecAxisSpec` to pass to `sec.axis`.
 `sec_axis()` maps the primary axis through `transform`; `dup_axis()` is
 the identity special case (a plain duplicate) with tidy defaults.
 
+As in ggplot2, `dup_axis()` also repeats the primary's minor ticks
+(`guide_axis(minor.ticks = TRUE)`); `sec_axis()` draws major ticks only.
+
 ## Limitations (current version)
 
 Secondary axes are supported only on continuous position scales under
