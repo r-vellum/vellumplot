@@ -1048,9 +1048,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 }
 
 # An imported discrete scale record whose domain holds null (the missing
-# values, as `spec_to_vegalite()` writes them): null is no level, so it
-# leaves the domain, and its colour in the range becomes the scale's
-# na.value ("transparent" is `na.value = NA`).
+# values, as `spec_to_vegalite()` writes them): its colour in the range
+# becomes the scale's na.value ("transparent" is `na.value = NA`), and the
+# domain, which becomes the scale's limits, keeps NA as its last entry, as
+# limits that include NA show the missing values' legend key.
 .vl_null_level_from_vl <- function(srec) {
   dom <- srec$domain
   if (is.null(dom) || !identical(srec$type, "discrete")) {
@@ -1073,7 +1074,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     srec$palette <- pal[!miss]
   }
   dom <- dom[!miss]
-  srec$domain <- if (is.list(dom)) unlist(dom, use.names = FALSE) else dom
+  dom <- if (is.list(dom)) unlist(dom, use.names = FALSE) else dom
+  srec$domain <- c(dom, NA)
   srec
 }
 

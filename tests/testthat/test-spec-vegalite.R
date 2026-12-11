@@ -889,8 +889,16 @@ test_that("Vega-Lite draws missing values in na.value with an NA legend key", {
     function(s) identical(s$aesthetic, "color"),
     as_spec(back)$scales
   )[[1]]
-  expect_identical(sc$domain, c("a", "b", "c"))
+  expect_identical(sc$domain, c("a", "b", "c", NA))
   expect_identical(sc$na_value, "#000000")
+  # the missing values keep their legend key
+  expect_true(train_scales(back)$color$na)
+  expect_true(
+    train_scales(spec_from_vegalite(spec_to_vegalite(
+      vplot(d6) |> mark_point(x = x, y = y, color = g)
+    )))$color$na
+  )
+  expect_match(plot_svg(back), ">NA<")
   vl2 <- spec_to_vegalite(back)
   expect_identical(
     vl2$encoding$color$scale$domain,
