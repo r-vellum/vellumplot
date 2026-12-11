@@ -1476,10 +1476,10 @@ NULL
     function(p) (if (flip) p$y_sc else p$x_sc)$labels
   )))
   # each gutter makes room for the ticks of its own side
-  tick_b <- .tick_length(rt, "x.bottom")
-  tick_t <- .tick_length(rt, "x.top")
-  tick_l <- .tick_length(rt, "y.left")
-  tick_r <- .tick_length(rt, "y.right")
+  tick_b <- .axis_tick_room(rt, "x.bottom", hsc)
+  tick_t <- .axis_tick_room(rt, "x.top", hsc$sec, sec = TRUE)
+  tick_l <- .axis_tick_room(rt, "y.left", vsc)
+  tick_r <- .axis_tick_room(rt, "y.right", vsc$sec, sec = TRUE)
   # Tick labels honour the element's rotation (`axis.text.x/y` angle), so the
   # gutter/row is sized from the *rotated* extent. The x tick-label row height is
   # deferred to below (it also depends on the wrap budget, which needs the legend

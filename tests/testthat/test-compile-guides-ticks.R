@@ -64,3 +64,69 @@ test_that("the layout makes room for each axis side's own tick length", {
     expect_equal(box[-i], base[-i], tolerance = 1e-6, info = side)
   }
 })
+
+test_that("minor ticks longer than the major ones get their room, as ggplot2's", {
+  # ggplot2's axis guide measures the longer of its major and minor ticks
+  q <- function(minor = TRUE, ...) {
+    vplot(mtcars, width = 4, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(
+        sec.axis = dup_axis(),
+        guide = guide_axis(minor.ticks = minor)
+      ) |>
+      theme(axis.ticks.length = 1.5, ...)
+  }
+  mm <- function(px) px * 25.4 / 96
+  base <- panel_ticks(q())$panel
+  # the default minor ticks (0.75) are shorter: nothing moves without them
+  expect_equal(panel_ticks(q(minor = FALSE))$panel, base, tolerance = 1e-6)
+  # rel(3) replaces the default rel(0.75): 4.5 mm minor ticks, 3 mm more
+  # than the 1.5 mm major ones, at the bottom and at the top, where the
+  # dup_axis() mirrors them (ggplot2's axis row grows by the same 3 mm)
+  long <- panel_ticks(q(axis.minor.ticks.length = rel(3)))$panel
+  expect_equal(mm(base[4] - long[4]), 3, tolerance = 0.01)
+  expect_equal(mm(long[2] - base[2]), 3, tolerance = 0.01)
+  expect_equal(long[c(1, 3)], base[c(1, 3)], tolerance = 1e-6)
+  # an axis without minor ticks keeps its room, whatever their length
+  plain <- panel_ticks(
+    q(minor = FALSE, axis.minor.ticks.length = rel(3))
+  )$panel
+  expect_equal(plain, base, tolerance = 1e-6)
+})
+
+test_that("a composition's cells make room for their longer minor ticks", {
+  cell <- function(...) {
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      guides(x = guide_axis(minor.ticks = TRUE)) |>
+      theme(axis.ticks.length = 1.5, ...)
+  }
+  # the bottom edge (px) of each cell's panel
+  bottoms <- function(comp) {
+    svg <- vellum::scene_svg(vellum::as_vellum_scene(comp))
+    d <- regmatches(
+      svg,
+      gregexpr('data-vellum-pan="cell-[0-9]+-panel-1-1"><path d="[^"]*"', svg)
+    )[[1]]
+    vapply(
+      d,
+      function(x) {
+        v <- as.numeric(strsplit(trimws(gsub(".*d=\"|[MLZ\"]", " ", x)), " +")[[
+          1
+        ]])
+        max(v[c(2, 4, 6, 8)])
+      },
+      numeric(1),
+      USE.NAMES = FALSE
+    )
+  }
+  base <- bottoms(concat(cell(), cell(), width = 6, height = 3))
+  long <- bottoms(concat(
+    cell(axis.minor.ticks.length = rel(3)),
+    cell(axis.minor.ticks.length = rel(3)),
+    width = 6,
+    height = 3
+  ))
+  expect_length(base, 2L)
+  expect_equal((base - long) * 25.4 / 96, c(3, 3), tolerance = 0.01)
+})

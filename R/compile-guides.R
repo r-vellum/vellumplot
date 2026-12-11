@@ -280,6 +280,21 @@ NULL
   scene
 }
 
+# The room (mm) an axis side's ticks take from its gutter: the major length,
+# or the minor one when that side draws longer minor ticks, as ggplot2's axis
+# guide measures the longer of the two. `sc` is the side's trained scale, or
+# for a secondary axis (`sec = TRUE`) its companion (`sc$sec`), whose
+# `minor.ticks` says whether a dup_axis() mirrors the minor ticks.
+.axis_tick_room <- function(rt, side, sc, sec = FALSE) {
+  major <- .tick_length(rt, side)
+  minor <- if (sec) {
+    isTRUE(sc$minor.ticks)
+  } else {
+    isTRUE(.axis_guide_of(sc)$minor.ticks) && !isTRUE(sc$discrete)
+  }
+  if (minor) max(major, .tick_length(rt, side, minor = TRUE)) else major
+}
+
 # Minor axis ticks (`guide_axis(minor.ticks = TRUE)`), `len` mm long (the
 # side's minor tick length), halfway between the breaks, inside the panel like
 # the major ones. `far`: from the top (x) or right (y) edge, a secondary axis's.
@@ -780,8 +795,8 @@ NULL
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
   aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
-  # the tick length of this axis's side, which its gutter makes room for
-  tick <- .tick_length(
+  # the tick room of this axis's side, which its gutter makes room for
+  tick <- .axis_tick_room(
     rt,
     if (is_y) {
       if (sec) "y.right" else "y.left"
@@ -789,7 +804,9 @@ NULL
       "x.top"
     } else {
       "x.bottom"
-    }
+    },
+    sc,
+    sec
   )
   if (.is_blank(el) && .is_blank(aline)) {
     return(scene)

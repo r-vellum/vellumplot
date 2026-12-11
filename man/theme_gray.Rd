@@ -83,8 +83,9 @@ ticks take \code{axis.minor.ticks.length} (default \code{rel(0.75)}), with the s
 \code{.x}, \code{.y} and per-side forms. Each of these takes a length in mm or a
 \code{\link[=rel]{rel()}} of the length it inherits; a relative minor length scales the
 major length of its side, so \code{axis.minor.ticks.length = rel(0.5)} makes
-every minor tick half as long as the major ticks beside it. The layout
-makes room for each side's own length.
+every minor tick half as long as the major ticks beside it. \code{NULL}
+unsets one, so it inherits again. The layout makes room for each side's
+own length, or for its minor ticks when they are longer.
 Legend geometry is tunable via \code{legend.key.size} (key/swatch side, mm),
 \code{legend.key.point.min} (the smallest radius, mm, a point key of a layer
 with a constant \code{size} is drawn at, default 1 -- an unsized point's
