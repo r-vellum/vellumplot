@@ -541,23 +541,39 @@ test_that("a small polar inset warns and leaves out its labels", {
   expect_match(w, "almost no room", all = FALSE)
 })
 
-test_that("polar radius labels thin on a small panel", {
-  p <- vplot(mtcars, width = 1.3, height = 1.3) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_polar()
-  s <- layout_scene(p)
-  tx <- drawn_text(s)
-  r <- tx[tx$label %in% c("10", "15", "20", "25", "30", "35"), ]
-  expect_gt(nrow(r), 0L)
-  r <- r[order(r$y0), ]
-  # none overlaps the next
-  expect_true(all(r$y0[-1] >= r$y1[-nrow(r)] - 0.5))
-  # a large panel keeps them all
-  q <- p
-  q@width <- 5
-  q@height <- 5
-  tx <- drawn_text(layout_scene(q))
+test_that("polar radius labels thin on a small panel by their glyph heights", {
+  el <- .resolve_theme(.theme_default())[["axis.text.y"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  # the drawn radius labels of a square polar plot `size` inches wide, in
+  # order up the spoke
+  radius_labels <- function(size) {
+    p <- vplot(mtcars, width = size, height = size) |>
+      mark_point(x = wt, y = mpg) |>
+      coord_polar()
+    tx <- drawn_text(layout_scene(p))
+    r <- tx[tx$label %in% c("10", "15", "20", "25", "30", "35"), ]
+    r[order(r$y0), ]
+  }
+  # a label's room up the spoke is its glyphs' height, not its line box, less
+  # the share by which neighbours may touch: what `.polar_radius_keep()` uses
+  glyph_mm <- function(label) {
+    box <- .tick_label_box(label, el, NA_real_)[["h"]]
+    max(box - em + .GLYPH_EM * em, 0) * (1 - .TOUCH_SHARE)
+  }
+  # (near the thinning limit the kept labels' line boxes can overlap while
+  # their glyphs do not: on macOS fonts, from 1.4 in to 1.8 in)
+  for (size in c(1.3, 1.5, 1.7)) {
+    r <- radius_labels(size)
+    expect_gt(nrow(r), 1L)
+    h <- vapply(r$label, glyph_mm, 0)
+    centre <- px_mm((r$y0 + r$y1) / 2)
+    gap <- diff(centre) - (h[-1] + h[-length(h)]) / 2
+    expect_true(all(gap >= -1e-6))
+  }
+  # the small panel thins some of them; a large panel keeps them all
+  tx <- radius_labels(5)
   expect_true(all(c("15", "20", "25", "30") %in% tx$label))
+  expect_lt(nrow(radius_labels(1.3)), nrow(tx))
 })
 
 test_that("polar angle labels pull in only when they would leave the plot", {
