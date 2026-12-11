@@ -271,15 +271,10 @@ test_that("a histogram on a reversed x bins on the reversed axis", {
 
 test_that("zeros on a log histogram are left out with one warning", {
   d <- data.frame(x = c(0, 0, 1:20))
-  w <- character(0)
-  withCallingHandlers(
+  w <- collect_warnings(
     s <- vellum::as_vellum_scene(
       vplot(d) |> mark_histogram(x = x, bins = 5) |> scale_x_log10()
-    ),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
+    )
   )
   expect_length(w, 1L)
   expect_match(w, "Removed 2 rows containing non-finite values")
@@ -290,20 +285,11 @@ test_that("zeros on a log histogram are left out with one warning", {
   expect_true(all(is.finite(r$values$xmin)))
   expect_equal(sum(r$values$y), 20)
   # all zeros: an empty panel, no base R "NaNs produced"
-  w <- character(0)
-  expect_no_error(
-    withCallingHandlers(
-      vellum::as_vellum_scene(
-        vplot(data.frame(x = c(0, 0, 0))) |>
-          mark_histogram(x = x) |>
-          scale_x_log10()
-      ),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
-  )
+  w <- collect_warnings(vellum::as_vellum_scene(
+    vplot(data.frame(x = c(0, 0, 0))) |>
+      mark_histogram(x = x) |>
+      scale_x_log10()
+  ))
   expect_match(w, "Removed 3 rows containing non-finite values", all = FALSE)
   expect_false(any(grepl("NaNs produced", w, fixed = TRUE)))
 })

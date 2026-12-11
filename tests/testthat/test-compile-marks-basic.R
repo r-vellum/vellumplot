@@ -153,14 +153,7 @@ test_that("the missing rows count once in spec_diagnose() and the warning", {
   p <- vplot(d1) |> mark_area(x = x, y = y)
   rep <- spec_diagnose(p)$report
   expect_identical(rep$missing[rep$layer == 1L], 1L)
-  w <- character()
-  withCallingHandlers(
-    vellum::as_vellum_scene(p),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(vellum::as_vellum_scene(p))
   expect_length(grep("Removed", w), 1L)
 })
 
@@ -253,14 +246,7 @@ test_that("lines, paths and steps count their gap rows in the warning", {
     p <- vplot(d1) |> mk(x = x, y = y)
     rep <- spec_diagnose(p)$report
     expect_identical(rep$missing[rep$layer == 1L], 1L)
-    w <- character()
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(vellum::as_vellum_scene(p))
     expect_length(grep("Removed 1 row containing missing values", w), 1L)
   }
   # A line with no missing value gives no warning.

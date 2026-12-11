@@ -97,14 +97,7 @@ test_that("rows a transform cannot map are counted once", {
     vplot(d) |> mark_dotplot(x = y) |> scale_x_log10()
   )
   for (p in cases) {
-    w <- character(0)
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(vellum::as_vellum_scene(p))
     expect_length(w, 1L)
     expect_match(w, "Removed 3 rows containing non-finite values")
     r <- suppressWarnings(.resolve_layers(p))[[1]]
@@ -183,14 +176,7 @@ test_that("marginals compute in the axis transform's space", {
       mark_point(x = x, y = y) |>
       add_marginal(type = ty) |>
       scale_x_log10()
-    w <- character(0)
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(vellum::as_vellum_scene(p))
     expect_length(w, 1L)
     expect_match(w, "^Removed 1 row .*mark_point")
     expect_equal(sum(spec_diagnose(p)$report$dropped), 1L)
@@ -461,14 +447,7 @@ test_that("bin2d and hex leave out the rows a log axis cannot map", {
       mk(x = x, y = y, bins = 4) |>
       scale_x_log10() |>
       scale_y_log10()
-    w <- character(0)
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(vellum::as_vellum_scene(p))
     expect_length(w, 1L)
     expect_match(w, "Removed 3 rows containing non-finite values")
     r <- suppressWarnings(.resolve_layers(p))[[1]]
@@ -796,14 +775,7 @@ test_that("a box plot leaves out and counts the rows a log y drops", {
   z <- dist_lognormal()[1:40, ]
   z$x[1:3] <- 0
   p <- vplot(z) |> mark_boxplot(x = g, y = x) |> scale_y_log10()
-  w <- character(0)
-  withCallingHandlers(
-    vellum::as_vellum_scene(p),
-    warning = function(cnd) {
-      w <<- c(w, conditionMessage(cnd))
-      invokeRestart("muffleWarning")
-    }
-  )
+  w <- collect_warnings(vellum::as_vellum_scene(p))
   expect_length(w, 1L)
   expect_match(w, "Removed 3 rows")
   # ggplot(z, aes(g, x)) + geom_boxplot() + scale_y_log10(): the zeros left
@@ -1315,14 +1287,7 @@ test_that("smooth-family rows a transform cannot map are counted once", {
     vplot(d) |> mark_density_2d(x = x, y = y) |> scale_x_log10()
   )
   for (p in cases) {
-    w <- character(0)
-    withCallingHandlers(
-      vellum::as_vellum_scene(p),
-      warning = function(cnd) {
-        w <<- c(w, conditionMessage(cnd))
-        invokeRestart("muffleWarning")
-      }
-    )
+    w <- collect_warnings(vellum::as_vellum_scene(p))
     expect_length(w, 1L)
     expect_match(w, "Removed 3 rows containing non-finite values")
     r <- suppressWarnings(.resolve_layers(p))[[1]]
