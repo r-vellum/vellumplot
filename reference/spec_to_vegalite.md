@@ -69,12 +69,13 @@ Every field carries its Vega-Lite `type`, read from the trained scale:
 or date-time one, `ordinal` for a discrete scale over an ordered factor
 and `nominal` for any other discrete scale. A discrete field whose
 levels run in another order than Vega-Lite's ascending one (a factor's)
-carries them as its `sort`. Colours in a scale's `range` export as hex,
-as Vega reads no R colour names ("grey50"). A discrete colour or fill
-scale with a palette, or over data with missing values, writes its
-levels as the scale's `domain` with the colours vellumplot draws them in
-as its `range`; missing values are a null level drawn in `na.value`,
-with an "NA" legend key; on import, that null level becomes the scale's
+carries them as its `sort`, and so does a facet field whose panels
+follow a factor's levels. Colours in a scale's `range` export as hex, as
+Vega reads no R colour names ("grey50"). A discrete colour or fill scale
+with a palette, or over data with missing values, writes its levels as
+the scale's `domain` with the colours vellumplot draws them in as its
+`range`; missing values are a null level drawn in `na.value`, with an
+"NA" legend key; on import, that null level becomes the scale's
 `na.value` again. A point mark says whether it is `filled` (Vega-Lite's
 point is hollow by default): hollow when every shape it draws is open
 (`"circle open"`, pch 0-14), filled otherwise, with each open shape
