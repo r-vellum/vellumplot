@@ -1135,12 +1135,80 @@ test_that("a continuous size shows no NA key; a discrete one with na.value does"
     scale_size_manual(values = c(a = 2, b = 4), na.value = 1)
   sg <- .train_size(pg, resolved_one("size", dg$g))
   expect_identical(tail(.guide_labels(list(kind = "size", sc = sg)), 1L), "NA")
-  # without na.value the NA level draws nothing, and has no key
+  # without na.value the NA level draws nothing, and its key is empty, as
+  # ggplot2's is
   pn <- vplot(dg) |>
     mark_point(x = x, y = y, size = g) |>
     scale_size_manual(values = c(a = 2, b = 4))
   sn <- .train_size(pn, resolved_one("size", dg$g))
-  expect_false("NA" %in% .guide_labels(list(kind = "size", sc = sn)))
+  expect_identical(tail(.guide_labels(list(kind = "size", sc = sn)), 1L), "NA")
+  expect_identical(sn$na_key_value, 0)
+})
+
+# The legend of each discrete aesthetic over data with a missing value, as
+# ggplot2 4.0.3 draws it (`get_guide_data()`): an NA key by default, none
+# when explicit limits or breaks leave NA out, one when they name it.
+na_key_plot <- function(aes) {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", NA, "a"))
+  p <- vplot(d)
+  if (aes == "linetype") {
+    mark_line(p, x = x, y = y, linetype = g, group = 1)
+  } else {
+    mark_point(p, x = x, y = y, !!rlang::sym(aes) := g)
+  }
+}
+
+na_key_scale <- list(
+  color = scale_color_hue,
+  fill = scale_fill_hue,
+  shape = scale_shape,
+  alpha = scale_alpha_discrete,
+  size = scale_size_discrete,
+  linetype = scale_linetype
+)
+
+legend_has_na <- function(p) {
+  f <- withr::local_tempfile(fileext = ".svg")
+  suppressWarnings(render_plot(p, f))
+  any(grepl(">NA<", readLines(f, warn = FALSE), fixed = TRUE))
+}
+
+test_that("every discrete legend keys NA unless its limits or breaks leave it out", {
+  for (aes in names(na_key_scale)) {
+    p <- na_key_plot(aes)
+    sc <- na_key_scale[[aes]]
+    expect_true(legend_has_na(p), info = aes)
+    expect_false(legend_has_na(sc(p, limits = c("a", "b"))), info = aes)
+    expect_false(legend_has_na(sc(p, breaks = "a")), info = aes)
+    expect_true(legend_has_na(sc(p, breaks = c("a", NA))), info = aes)
+  }
+})
+
+test_that("an NA key draws what the NA rows draw", {
+  sc <- suppressWarnings(train_scales(na_key_plot("alpha")))
+  # an NA opacity leaves the point opaque
+  expect_identical(sc$alpha$na_key_value, 1)
+  # a line with no line type is not drawn; `na.value` gives it one
+  sc <- train_scales(na_key_plot("linetype"))
+  expect_identical(sc$linetype$na_key_value, "blank")
+  dashed <- train_scales(
+    na_key_plot("linetype") |> scale_linetype(na.value = "dashed")
+  )
+  expect_identical(dashed$linetype$na_key_value, "dashed")
+  g <- list(kind = "linetype", sc = sc$linetype)
+  expect_identical(.guide_labels(g), c("a", "b", "NA"))
+  m <- list(key = 5)
+  expect_identical(.key_grob(g, 3L, m)@gp@lty, "blank")
+})
+
+test_that("a colour and a size legend of one variable merge with their NA key", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", NA, "a"))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = g, size = g)
+  guides <- .legend_guides(suppressWarnings(train_scales(p)))
+  expect_length(guides, 1L)
+  expect_identical(guides[[1]]$sc$labels, c("a", "b", "NA"))
+  # the missing size draws no point in the NA row
+  expect_identical(guides[[1]]$sc$sizes_mm[[3]], 0)
 })
 
 test_that("a horizontal continuous colour legend draws the NA key", {
