@@ -100,10 +100,17 @@ namespace and reads them as \code{ns()} and so on, so \code{::} is never
 evaluated.
 }
 
-The arguments of \code{cut()}, \code{format()} and the basis functions after the
-first must be variables or literal values, and a single number there at
-most 10,000, so that a spec cannot ask for a billion intervals or
-characters.
+Some arguments set how much is computed, so they are capped. The arguments
+of \code{cut()}, \code{format()} and the basis functions after the first must be
+literal values (a data column could hold any number), a single number at
+most 10,000 and a \code{c()} of values at most 10,000 long; only \code{s()}, \code{te()}
+and \code{ti()} take further covariates by name. \code{interaction()} combines at
+most four variables. In a layer's settings, \code{n} and \code{bins} may be at most
+100,000, \code{k} and \code{breaks} (a count, or as many values) at most 10,000, and
+every number in \code{method.args}, \code{fun.args}, \code{args} and \code{params} at most
+10,000 in size. These caps stop a spec from asking for a billion of
+something; they are not a time limit, which \code{\link[=mcp_serve]{mcp_serve()}} adds for its
+own tool calls and a direct caller of \code{\link[=spec_from_json]{spec_from_json()}} does not get.
 
 Anything else is refused: braces, assignment, \code{function}, \code{::} and \code{:::}
 (outside the five basis functions above), \code{$} and \code{@} on anything but
@@ -123,8 +130,8 @@ of the functions above, \code{"mad"}, \code{"IQR"}, \code{"quantile"}, a summary
 d/p/q distribution function (\code{"qnorm"}, \code{"dexp"}, ...) or a test
 (\code{"t.test"}, \code{"wilcox.test"}, \code{"var.test"}, \code{"ks.test"},
 \code{"kruskal.test"});
-\item the arguments passed on in \code{method.args}, \code{fun.args} and \code{args} may be
-numbers and logicals, and text only for these arguments: \code{family}
+\item the arguments passed on in \code{method.args}, \code{fun.args}, \code{args} and
+\code{params} may be numbers and logicals, and text only for these arguments: \code{family}
 (\code{"gaussian"}, \code{"binomial"}, \code{"poisson"}, \code{"Gamma"},
 \code{"inverse.gaussian"}, \code{"quasi"}, \code{"quasibinomial"}, \code{"quasipoisson"},
 and loess's \code{"symmetric"}), \code{na.action} (\code{"na.omit"}, \code{"na.exclude"},

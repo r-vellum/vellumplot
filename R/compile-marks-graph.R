@@ -509,7 +509,7 @@ NULL
   type <- L$stat_params$type %||% "force"
   args <- c(
     list(object = g, xy = pts, type = type),
-    L$stat_params$params %||% list()
+    L$stat_params[["params"]] %||% list()
   )
   b <- do.call(edgebundle::edge_bundle, args)
 
@@ -582,7 +582,7 @@ NULL
     return(scene)
   }
 
-  fm <- .flow_paths(type, g, pts, root_i, sp$params %||% list())
+  fm <- .flow_paths(type, g, pts, root_i, sp[["params"]] %||% list())
   if (is.null(fm) || !nrow(fm)) {
     return(scene)
   }

@@ -383,7 +383,11 @@ NULL
 #' * `list_fields` and `render_spec` read `data_path` only inside `data_dir`,
 #'   in the same way, and only a `.csv` file of at most a million rows.
 #' * A tool call that runs longer than 30 seconds is stopped, and a request
-#'   line longer than ten million characters is refused.
+#'   line longer than ten million bytes is refused before it is parsed. The
+#'   line is still read whole first, so this caps parsing, not memory. The
+#'   time limit belongs to the server: [spec_from_json()] and the other
+#'   readers called directly check and cap a spec the same way, but do not
+#'   stop a slow one.
 #'
 #' These checks guard against a steered agent, not against another user of
 #' the same machine: a file swapped for a link between the check and the

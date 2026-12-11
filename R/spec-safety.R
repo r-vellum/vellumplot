@@ -152,9 +152,19 @@ NULL
 
 # Calls whose extra arguments set a size: a number of intervals, basis
 # functions or characters. Those arguments must be literals no larger than
-# `.MAX_SIZE_ARG`, so a spec cannot ask for a billion of them.
+# `.MAX_SIZE_ARG`, so a spec cannot ask for a billion of them, and
+# `interaction()` may combine only a few variables, as the number of its
+# levels is their product.
 .SIZE_CALLS <- c("cut", "ns", "bs", "poly", "s", "te", "ti", "format")
 .MAX_SIZE_ARG <- 1e4
+.MAX_INTERACTION <- 4L
+
+# Caps on the numeric settings that set how much a stat computes: grid points
+# (`n`), bins, neighbours (`k`) and breaks (a count, or as many values). A
+# number among the arguments passed on to a function (`method.args`,
+# `fun.args`, `args`, `params`, `control$maxit` among them) is capped at
+# `.MAX_SIZE_ARG`.
+.MAX_SIZE_PARAMS <- c(n = 1e5, bins = 1e5, k = 1e4, breaks = 1e4)
 
 # Symbols that are constants rather than data.
 .SAFE_SYMBOLS <- c(
@@ -214,10 +224,10 @@ NULL
 # Parameters whose text value is looked up as a function.
 .FUN_NAME_PARAMS <- c("fun", "fun.min", "fun.max", "fun.data", "distribution")
 
-# Parameters holding extra arguments passed on to a model or summary
-# function (`mark_smooth(method.args = )`, `mark_summary(fun.args = )`,
-# `mark_function(args = )`).
-.FUN_ARG_PARAMS <- c("method.args", "fun.args", "args")
+# Parameters holding extra arguments passed on to a model, summary or
+# layout function (`mark_smooth(method.args = )`, `mark_summary(fun.args = )`,
+# `mark_function(args = )`, `mark_edge_bundle(params = )`).
+.FUN_ARG_PARAMS <- c("method.args", "fun.args", "args", "params")
 
 # The text values an argument in `.FUN_ARG_PARAMS` may take, by argument
 # name. A model function resolves some of them by name (`glm()` calls
@@ -448,10 +458,17 @@ NULL
   )
 }
 
-# Is `e` a literal: a constant, a signed constant, or `c()` of them?
-.is_literal <- function(e) {
+# Is `e` a small literal? A single number (a count) must be at most
+# `.MAX_SIZE_ARG`; a `c()` of several values lists values (break points,
+# knots), so its length is capped instead and each element need only be a
+# constant (`-Inf` included). A name is never one: a data column could hold
+# any size.
+.is_small_literal <- function(e, value = FALSE) {
   if (is.atomic(e) && length(e) <= 1L) {
-    return(TRUE)
+    return(value || !is.numeric(e) || is.na(e) || abs(e) <= .MAX_SIZE_ARG)
+  }
+  if (is.symbol(e)) {
+    return(value && as.character(e) %in% c("Inf", "NaN", "pi"))
   }
   if (!is.call(e) || !is.symbol(e[[1]])) {
     return(FALSE)
@@ -459,21 +476,16 @@ NULL
   name <- as.character(e[[1]])
   args <- as.list(e)[-1]
   if (name %in% c("-", "+") && length(args) == 1L) {
-    return(is.atomic(args[[1]]) && length(args[[1]]) == 1L)
+    return(.is_small_literal(args[[1]], value))
   }
-  identical(name, "c") && all(vapply(args, .is_literal, logical(1)))
-}
-
-# The single number a literal stands for, or NA when it is not one number
-# (`c()` of several values lists break points, not a count).
-.literal_number <- function(e) {
-  if (is.call(e) && identical(e[[1]], quote(c)) && length(e) == 2L) {
-    e <- e[[2]]
+  if (!identical(name, "c")) {
+    return(FALSE)
   }
-  if (is.call(e) && length(e) == 2L) {
-    e <- e[[2]]
+  if (length(args) == 1L) {
+    return(.is_small_literal(args[[1]], value))
   }
-  if (is.numeric(e) && length(e) == 1L) e else NA_real_
+  length(args) <= .MAX_SIZE_ARG &&
+    all(vapply(args, .is_small_literal, logical(1), value = TRUE))
 }
 
 # Check a parsed expression against the allowlist. `columns` are the data's
@@ -546,24 +558,37 @@ NULL
     }
     args <- as.list(e)[-1]
     if (name %in% .SIZE_CALLS) {
-      for (arg in args[-1]) {
-        n <- .literal_number(arg)
-        # a symbol is a variable (`te(x, z)`); anything computed is refused
-        literal <- is.symbol(arg) || .is_literal(arg)
-        if (!literal || (!is.na(n) && abs(n) > .MAX_SIZE_ARG)) {
+      nms <- names(args) %||% rep("", length(args))
+      for (i in seq_along(args)[-1]) {
+        # `s()`, `te()` and `ti()` take further covariates unnamed; every
+        # other argument after the first sets an option or a size
+        covariate <- name %in%
+          c("s", "te", "ti") &&
+          !nzchar(nms[[i]]) &&
+          is.symbol(args[[i]])
+        if (!covariate && !.is_small_literal(args[[i]])) {
           .unsafe_spec(
             where,
             paste0(
               "the arguments of `",
               name,
-              "()` after the first must be variables or literal values, with any ",
-              "single number at most ",
+              "()` after the first must be literal values, each number at most ",
               format(.MAX_SIZE_ARG, scientific = FALSE),
               "."
             )
           )
         }
       }
+    }
+    if (identical(name, "interaction") && length(args) > .MAX_INTERACTION) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "`interaction()` may combine at most ",
+          .MAX_INTERACTION,
+          " variables."
+        )
+      )
     }
     for (arg in args) {
       walk(arg, stat)
@@ -630,7 +655,20 @@ NULL
 # logicals pass, a text value must be one `.SAFE_ARG_OPTIONS` lists for its
 # argument, and a nested list is checked the same way.
 .check_safe_fun_args <- function(args, where, key = NULL) {
-  if (is.null(args) || is.numeric(args) || is.logical(args)) {
+  if (is.null(args) || is.logical(args)) {
+    return(invisible())
+  }
+  if (is.numeric(args)) {
+    if (any(abs(args) > .MAX_SIZE_ARG, na.rm = TRUE)) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "a number passed on to a function must be at most ",
+          format(.MAX_SIZE_ARG, scientific = FALSE),
+          "."
+        )
+      )
+    }
     return(invisible())
   }
   if (is.character(args)) {
@@ -686,6 +724,21 @@ NULL
       .check_safe_fun_name(v, at)
     } else if (nm %in% .FUN_ARG_PARAMS) {
       .check_safe_fun_args(v, at)
+    } else if (nm %in% names(.MAX_SIZE_PARAMS)) {
+      cap <- .MAX_SIZE_PARAMS[[nm]]
+      size <- if (identical(nm, "breaks") && length(v) > 1L) length(v) else v
+      if (!is.numeric(size) || any(abs(size) > cap, na.rm = TRUE)) {
+        .unsafe_spec(
+          at,
+          paste0(
+            "`",
+            nm,
+            "` must be a number of at most ",
+            format(cap, big.mark = ",", scientific = FALSE),
+            "."
+          )
+        )
+      }
     }
   }
   invisible()

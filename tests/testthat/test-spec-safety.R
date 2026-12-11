@@ -471,19 +471,162 @@ test_that("size arguments must be small literals", {
 
 test_that("every position's settings pass the key check", {
   skip_if_not_installed("jsonlite")
-  positions <- list(
-    position_dodge(width = 1),
-    position_dodge2(width = 0.5, padding = 0.2, reverse = TRUE),
-    position_stack(vjust = 0.5, reverse = TRUE),
-    position_fill(),
-    position_jitter(width = 0.1, height = 0.1, seed = 1),
-    position_jitterdodge(jitter.width = 0.1, dodge.width = 0.5, seed = 1),
-    position_nudge(x = 0.1, y = 0.1),
-    position_sina(width = 0.5, seed = 1)
-  )
-  for (pos in positions) {
-    p <- vplot(mtcars) |>
-      mark_point(x = factor(cyl), y = mpg, color = factor(am), position = pos)
-    expect_no_error(spec_from_json(spec_to_json(p)), message = pos$type)
+  ns <- asNamespace("vellumplot")
+  for (fn in grep(
+    "^position_",
+    getNamespaceExports("vellumplot"),
+    value = TRUE
+  )) {
+    pos <- get(fn, ns)()
+    # the names the position object stores, which the layer keeps in
+    # `stat_params` and the serializer writes
+    expect_true(
+      all(
+        setdiff(names(unclass(pos)), "type") %in% vellumplot:::.STAT_PARAM_KEYS
+      ),
+      info = fn
+    )
+    p <- suppressWarnings(
+      vplot(mtcars) |>
+        mark_point(x = factor(cyl), y = mpg, color = factor(am), position = pos)
+    )
+    expect_no_error(spec_from_json(spec_to_json(p)), message = fn)
   }
+  dodged <- vplot(mtcars) |>
+    mark_point(
+      x = factor(cyl),
+      y = mpg,
+      color = factor(am),
+      position = position_dodge2(width = 0.5, padding = 0.2, reverse = TRUE)
+    )
+  expect_no_error(spec_from_json(spec_to_json(dodged)))
+})
+
+test_that("every mark that serializes reads back under the untrusted default", {
+  skip_if_not_installed("jsonlite")
+  d <- mtcars
+  d$cyl_f <- factor(d$cyl)
+  d$name <- rownames(mtcars)
+  tries <- list(
+    function(f) f(vplot(d), x = wt, y = mpg),
+    function(f) f(vplot(d), x = mpg),
+    function(f) f(vplot(d), x = cyl_f, y = mpg),
+    function(f) f(vplot(d), x = wt, y = mpg, label = name),
+    function(f) f(vplot(d), x = wt, y = mpg, xend = wt + 1, yend = mpg + 1),
+    function(f) f(vplot(d), x = wt, ymin = mpg - 1, ymax = mpg + 1),
+    function(f) f(vplot(d), x = wt, y = mpg, angle = 1, radius = 0.2)
+  )
+  plots <- list()
+  ns <- asNamespace("vellumplot")
+  for (m in sort(grep(
+    "^mark_",
+    getNamespaceExports("vellumplot"),
+    value = TRUE
+  ))) {
+    f <- get(m, ns)
+    for (t in tries) {
+      p <- tryCatch(
+        suppressWarnings(suppressMessages(t(f))),
+        error = function(e) NULL
+      )
+      if (
+        !is.null(p) && !is.null(tryCatch(as_spec(p), error = function(e) NULL))
+      ) {
+        plots[[m]] <- p
+        break
+      }
+    }
+  }
+  flows <- data.frame(
+    from = c("a", "a", "b"),
+    to = c("b", "c", "c"),
+    value = c(3, 2, 1)
+  )
+  tree <- data.frame(
+    id = c("r", "a", "b"),
+    parent = c(NA, "r", "r"),
+    value = c(0, 2, 3)
+  )
+  plots$chord <- vplot(flows) |> mark_chord(from = from, to = to, value = value)
+  plots$sankey <- vplot(flows) |>
+    mark_sankey(from = from, to = to, value = value)
+  plots$hierarchy <- vplot(tree) |>
+    mark_hierarchy(id = id, parent = parent, value = value)
+  plots$smooth_glm <- vplot(d) |>
+    mark_smooth(
+      x = wt,
+      y = am,
+      method = "glm",
+      method.args = list(family = "binomial")
+    )
+  plots$window <- vplot(d) |>
+    mark_line(x = wt, y = mpg, window = list(op = "mean", k = 3))
+  plots$histogram <- vplot(d) |>
+    mark_histogram(x = mpg, breaks = c(10, 20, 30, 40), closed = "left")
+  plots$boxplot <- vplot(d) |> mark_boxplot(x = cyl_f, y = mpg, varwidth = TRUE)
+  expect_gt(length(plots), 60L)
+  for (nm in names(plots)) {
+    expect_no_error(
+      spec_from_json(spec_to_json(plots[[nm]])),
+      class = "vellumplot_unsafe_spec",
+      message = nm
+    )
+  }
+})
+
+test_that("settings that size a computation are capped", {
+  pts <- list(x = list(field = "wt"), y = list(field = "mpg"))
+  layers <- list(
+    list(mark = "bar", stat = "bin", stat_params = list(bins = 1e9)),
+    list(mark = "fun", params = list(fun = "dnorm", n = 1e9)),
+    list(mark = "area", stat = "density", stat_params = list(n = 1e9)),
+    list(mark = "text", stat = "outlier", stat_params = list(k = 1e9)),
+    list(
+      mark = "bar",
+      stat = "bin",
+      stat_params = list(breaks = seq_len(20001))
+    ),
+    list(
+      mark = "smooth",
+      stat = "smooth",
+      stat_params = list(
+        method = "glm",
+        method.args = list(control = list(maxit = 1e9))
+      )
+    ),
+    list(mark = "fun", params = list(fun = "dnorm", args = list(sd = 1e9))),
+    list(
+      mark = "edge_bundle",
+      stat_params = list(params = list(iterations = 1e9))
+    ),
+    list(mark = "edge_bundle", stat_params = list(params = list(fun = "zz_fn")))
+  )
+  for (layer in layers) {
+    layer$encoding <- pts
+    expect_error(
+      from_spec(unsafe_spec(layer)),
+      class = "vellumplot_unsafe_spec",
+      info = deparse(c(layer$params, layer$stat_params))
+    )
+  }
+})
+
+test_that("a data column cannot set a size, and interaction() takes few variables", {
+  spec <- unsafe_spec(list(
+    encoding = list(x = list(expr = "cut(wt, mpg)"), y = list(field = "mpg"))
+  ))
+  expect_error(from_spec(spec), class = "vellumplot_unsafe_spec")
+  check <- function(e, ...) {
+    vellumplot:::.check_safe_expr(e, "x", columns = c("x", "y", "g"), ...)
+  }
+  expect_no_error(check(quote(interaction(x, y, g))))
+  expect_error(
+    check(quote(interaction(x, y, g, x, y))),
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_error(
+    check(quote(y ~ s(x, by = g)), formula = TRUE),
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_no_error(check(quote(cut(x, c(0, 5e4, Inf)))))
 })

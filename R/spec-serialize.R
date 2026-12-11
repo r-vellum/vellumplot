@@ -1035,10 +1035,17 @@ NULL
 #'   namespace and reads them as `ns()` and so on, so `::` is never
 #'   evaluated.
 #'
-#' The arguments of `cut()`, `format()` and the basis functions after the
-#' first must be variables or literal values, and a single number there at
-#' most 10,000, so that a spec cannot ask for a billion intervals or
-#' characters.
+#' Some arguments set how much is computed, so they are capped. The arguments
+#' of `cut()`, `format()` and the basis functions after the first must be
+#' literal values (a data column could hold any number), a single number at
+#' most 10,000 and a `c()` of values at most 10,000 long; only `s()`, `te()`
+#' and `ti()` take further covariates by name. `interaction()` combines at
+#' most four variables. In a layer's settings, `n` and `bins` may be at most
+#' 100,000, `k` and `breaks` (a count, or as many values) at most 10,000, and
+#' every number in `method.args`, `fun.args`, `args` and `params` at most
+#' 10,000 in size. These caps stop a spec from asking for a billion of
+#' something; they are not a time limit, which [mcp_serve()] adds for its
+#' own tool calls and a direct caller of [spec_from_json()] does not get.
 #'
 #' Anything else is refused: braces, assignment, `function`, `::` and `:::`
 #' (outside the five basis functions above), `$` and `@` on anything but
@@ -1058,8 +1065,8 @@ NULL
 #'   d/p/q distribution function (`"qnorm"`, `"dexp"`, ...) or a test
 #'   (`"t.test"`, `"wilcox.test"`, `"var.test"`, `"ks.test"`,
 #'   `"kruskal.test"`);
-#' * the arguments passed on in `method.args`, `fun.args` and `args` may be
-#'   numbers and logicals, and text only for these arguments: `family`
+#' * the arguments passed on in `method.args`, `fun.args`, `args` and
+#'   `params` may be numbers and logicals, and text only for these arguments: `family`
 #'   (`"gaussian"`, `"binomial"`, `"poisson"`, `"Gamma"`,
 #'   `"inverse.gaussian"`, `"quasi"`, `"quasibinomial"`, `"quasipoisson"`,
 #'   and loess's `"symmetric"`), `na.action` (`"na.omit"`, `"na.exclude"`,
