@@ -3,7 +3,7 @@
 diamond <- data.frame(x = c(10, 18, 10, 2), y = c(2, 10, 18, 10))
 
 test_that("clip_to() attaches a hard-clip ClipSpec", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> clip_to(diamond)
+  p <- cars_pts() |> clip_to(diamond)
   cs <- p@clip
   expect_s3_class(cs, "vellumplot::ClipSpec")
   expect_identical(cs@kind, "clip")
@@ -14,7 +14,7 @@ test_that("clip_to() attaches a hard-clip ClipSpec", {
 })
 
 test_that("set_mask() attaches a soft-mask ClipSpec (NULL region = vignette)", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> set_mask(feather = 0.5)
+  p <- cars_pts() |> set_mask(feather = 0.5)
   cs <- p@clip
   expect_identical(cs@kind, "mask")
   expect_identical(cs@type, "luminance")
@@ -23,7 +23,7 @@ test_that("set_mask() attaches a soft-mask ClipSpec (NULL region = vignette)", {
 })
 
 test_that("clip_to() requires a region; feather is clamped", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(clip_to(p), "region.*is required")
   expect_equal((p |> set_mask(feather = 5))@clip@feather, 0.9) # clamped
 })
@@ -88,14 +88,13 @@ test_that("a clip under polar coordinates warns and is ignored", {
 })
 
 test_that("no clip leaves the render path untouched", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_null(p@clip)
   expect_renders(p)
 })
 
 test_that("clip_layer() clips only the most-recent layer", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     clip_to(diamond) # <- would be plot-level; ensure layer clip is separate
   p2 <- vplot(mtcars) |>
     mark_tile(x = wt, y = mpg) |>
@@ -111,7 +110,7 @@ test_that("clip_layer() clips only the most-recent layer", {
 test_that("clip_layer() needs a layer and a region", {
   expect_error(clip_layer(vplot(mtcars), diamond), "needs a layer")
   expect_error(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> clip_layer(),
+    cars_pts() |> clip_layer(),
     "region.*is required"
   )
 })

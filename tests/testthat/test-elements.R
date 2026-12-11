@@ -35,7 +35,7 @@ test_that("memoised text metrics equal direct measurement", {
 })
 
 test_that("the memo lives only for the compile", {
-  p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts(width = 4, height = 3)
   seen <- NULL
   orig <- vellumplot:::.el_text_metric
   local_mocked_bindings(
@@ -60,8 +60,7 @@ test_that("the memo lives only for the compile", {
 })
 
 test_that("a theme font change between compiles is measured anew", {
-  p <- vplot(mtcars, width = 4, height = 3) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts(width = 4, height = 3) |>
     scale_x_continuous(
       breaks = 2:5,
       labels = c("A long label one", "Another long label", "Third", "End W")
@@ -104,8 +103,7 @@ test_that("a font re-registered between compiles is measured anew", {
   mono <- systemfonts::match_fonts("mono")$path
   skip_if(identical(serif, mono), "serif and mono resolve to one file")
   on.exit(systemfonts::clear_registry(), add = TRUE)
-  p <- vplot(mtcars, width = 4, height = 3) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts(width = 4, height = 3) |>
     scale_x_continuous(
       breaks = 2:5,
       labels = c("A long label one", "Another long label", "Third", "End W")
@@ -278,7 +276,7 @@ test_that("sketch = rides a geometry layer", {
   expect_true(is.na(p2@layers[[1]]@sketch))
 
   # default: NULL (inherit)
-  p3 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p3 <- cars_pts()
   expect_null(p3@layers[[1]]@sketch)
 })
 
@@ -339,9 +337,7 @@ test_that(".el_sketch resolves an element to a sketch-or-NULL", {
 # --- theme_sketch() ----------------------------------------------------------
 
 test_that("theme_sketch() sets a plot-wide default + hand-drawn elements", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme_sketch(roughness = 1.2, seed = 4)
+  p <- cars_pts() |> theme_sketch(roughness = 1.2, seed = 4)
   expect_s3_class(vellumplot:::.theme_sketch_default(p), "vellum_sketch")
   expect_equal(vellumplot:::.theme_sketch_default(p)$roughness, 1.2)
   # gridlines / axis lines carry the sketch element slot
@@ -350,7 +346,7 @@ test_that("theme_sketch() sets a plot-wide default + hand-drawn elements", {
 })
 
 test_that("a plot without theme_sketch has no plot-wide sketch", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_null(vellumplot:::.theme_sketch_default(p))
 })
 
@@ -409,7 +405,7 @@ test_that("theme_sketch() keeps an axis-free chart axis-free", {
     vellumplot:::.resolve_slot(slot, p@theme, new.env(parent = emptyenv()))
   }
   # a normal (axis) plot gets the full hand-drawn frame
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> theme_sketch()
+  p <- cars_pts() |> theme_sketch()
   expect_false(isb(res(p, "panel.grid.major")))
   expect_false(isb(res(p, "axis.line")))
   expect_false(isb(res(p, "axis.text")))

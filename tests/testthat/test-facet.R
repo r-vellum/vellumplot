@@ -1,7 +1,7 @@
 # The resolve lattice and faceting.
 
 test_that("facet_wrap()/facet_grid() require a formula", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(facet_wrap(p, "cyl"), "formula")
   expect_error(facet_grid(p, "x"), "formula")
 })
@@ -48,26 +48,22 @@ test_that("multi-variable grid facets order by each variable's type", {
 })
 
 test_that("facet_wrap() records a wrap FacetSpec", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  p <- cars_pts() |> facet_wrap(~cyl)
   expect_true(S7::S7_inherits(p@facet, vellumplot:::FacetSpec))
   expect_identical(p@facet@type, "wrap")
 })
 
 test_that("scales='free' sets the resolve lattice to independent", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl, scales = "free")
+  p <- cars_pts() |> facet_wrap(~cyl, scales = "free")
   expect_identical(vellumplot:::.resolve_for(p, "x"), "independent")
   expect_identical(vellumplot:::.resolve_for(p, "y"), "independent")
-  p2 <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl, scales = "free_x")
+  p2 <- cars_pts() |> facet_wrap(~cyl, scales = "free_x")
   expect_identical(vellumplot:::.resolve_for(p2, "x"), "independent")
   expect_identical(vellumplot:::.resolve_for(p2, "y"), "shared")
 })
 
 test_that("resolve_scale() sets resolutions and defaults to shared", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_identical(vellumplot:::.resolve_for(p, "y"), "shared")
   p <- resolve_scale(p, y = "independent")
   expect_identical(vellumplot:::.resolve_for(p, "y"), "independent")
@@ -75,16 +71,14 @@ test_that("resolve_scale() sets resolutions and defaults to shared", {
 })
 
 test_that("resolve_scale() rejects unknown aesthetics", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(resolve_scale(p, label = "independent"), "aesthetic")
   expect_error(resolve_scale(p, Y = "shared"), "aesthetic")
 })
 
 test_that("facet_wrap() builds one panel per level on a wrapped grid", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl, ncol = 2)
-  built <- vellumplot:::.build_panels(p)
+  p <- cars_pts() |> facet_wrap(~cyl, ncol = 2)
+  built <- build_panels(p)
   expect_length(built$panels, 3) # cyl in {4,6,8}
   expect_equal(built$fa$C, 2)
   expect_equal(built$fa$R, 2)
@@ -96,17 +90,15 @@ test_that("facet_wrap() builds one panel per level on a wrapped grid", {
 })
 
 test_that("facet_grid() builds an R x C panel grid", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl)
-  built <- vellumplot:::.build_panels(p)
+  p <- cars_pts() |> facet_grid(am ~ cyl)
+  built <- build_panels(p)
   expect_equal(built$fa$R, 2) # am in {0,1}
   expect_equal(built$fa$C, 3) # cyl in {4,6,8}
   expect_length(built$panels, 6)
 })
 
 test_that("shared scales give every panel the same domain; free gives different", {
-  shared <- vellumplot:::.build_panels(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
-  )
+  shared <- build_panels(cars_pts() |> facet_wrap(~cyl))
   dom <- lapply(shared$panels, function(p) p$x_sc$domain)
   expect_true(all(vapply(
     dom,
@@ -114,11 +106,7 @@ test_that("shared scales give every panel the same domain; free gives different"
     logical(1)
   )))
 
-  free <- vellumplot:::.build_panels(
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
-      facet_wrap(~cyl, scales = "free_x")
-  )
+  free <- build_panels(cars_pts() |> facet_wrap(~cyl, scales = "free_x"))
   fdom <- lapply(free$panels, function(p) p$x_sc$domain)
   expect_false(isTRUE(all.equal(fdom[[1]], fdom[[2]])))
 })
@@ -134,9 +122,7 @@ test_that("faceted plots render to a PNG", {
 })
 
 test_that("a single-panel plot is a 1x1 grid", {
-  built <- vellumplot:::.build_panels(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  )
+  built <- build_panels(cars_pts())
   expect_equal(built$fa$R, 1)
   expect_equal(built$fa$C, 1)
   expect_length(built$panels, 1)
@@ -146,7 +132,7 @@ test_that("a discrete colour scale keeps every level when the faceting variable 
   # facet_wrap(~cyl) evaluates factor(cyl) per panel, so each panel's resolved
   # layer carries a factor with only its own level; pooling must still recover
   # every level -- not collapse to the first panel's, greying out the rest.
-  built <- vellumplot:::.build_panels(
+  built <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg, color = factor(cyl)) |>
       facet_wrap(~cyl)
@@ -157,7 +143,7 @@ test_that("a discrete colour scale keeps every level when the faceting variable 
   expect_false(anyNA(cs$colors))
 
   # identical to the unfaceted training (same levels, same colours)
-  unfaceted <- vellumplot:::.build_panels(
+  unfaceted <- build_panels(
     vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
   )$scales$color
   expect_equal(cs$levels, unfaceted$levels)
@@ -339,7 +325,7 @@ test_that("resolve_scale() accepts non-position aesthetics and aliases", {
 })
 
 test_that("the default (shared) colour scale is unchanged", {
-  built <- vellumplot:::.build_panels(base)
+  built <- build_panels(base)
   expect_identical(built$independent, character(0))
   expect_null(built$panels[[1]]$aes_sc)
   expect_identical(
@@ -355,7 +341,7 @@ test_that("the default (shared) colour scale is unchanged", {
 
 test_that("an independent colour scale trains per panel", {
   p <- resolve_scale(base, color = "independent")
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   expect_identical(built$independent, "color")
   lv <- lapply(built$panels, function(q) q$aes_sc$color$levels)
   expect_identical(lv, list(c("p", "q", "r"), c("q", "s", "t"), c("u", "v")))
@@ -376,7 +362,7 @@ test_that("an independent colour scale trains per panel", {
 
 test_that("each panel gets its own legend, beside its panel", {
   p <- resolve_scale(base, color = "independent")
-  guides <- vellumplot:::.facet_legend_guides(vellumplot:::.build_panels(p))
+  guides <- vellumplot:::.facet_legend_guides(build_panels(p))
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_identical(titles, c("k", "k", "k"))
   expect_identical(vapply(guides, function(g) g$panel, 1L), 1:3)
@@ -387,7 +373,7 @@ test_that("each panel gets its own legend, beside its panel", {
 test_that("a collected per-panel legend is titled with its strip", {
   p <- resolve_scale(base, color = "independent") |>
     guides(color = guide_legend(position = "right"))
-  guides <- vellumplot:::.facet_legend_guides(vellumplot:::.build_panels(p))
+  guides <- vellumplot:::.facet_legend_guides(build_panels(p))
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_identical(titles, c("k (a)", "k (b)", "k (c)"))
   expect_true(all(vapply(guides, function(g) is.null(g$panel), TRUE)))
@@ -402,7 +388,7 @@ test_that("shared and independent legends coexist; labellers title them", {
     facet_wrap(~g, labeller = label_both) |>
     resolve_scale(color = "independent") |>
     guides(color = guide_colourbar(position = "right"))
-  guides <- vellumplot:::.facet_legend_guides(vellumplot:::.build_panels(p))
+  guides <- vellumplot:::.facet_legend_guides(build_panels(p))
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_identical(titles, c("v", "v (g: a)", "v (g: b)", "v (g: c)"))
   # colour + size independent and of one variable merge within each panel
@@ -410,7 +396,7 @@ test_that("shared and independent legends coexist; labellers title them", {
     mark_point(x = x, y = y, color = k, shape = k) |>
     facet_wrap(~g) |>
     resolve_scale(color = "independent", shape = "independent")
-  g2 <- vellumplot:::.facet_legend_guides(vellumplot:::.build_panels(p2))
+  g2 <- vellumplot:::.facet_legend_guides(build_panels(p2))
   expect_length(g2, 3)
 })
 
@@ -422,7 +408,7 @@ test_that("grid panels are titled by their column and row strips", {
     facet_grid(h ~ g) |>
     resolve_scale(color = "independent") |>
     guides(color = guide_legend(position = "bottom"))
-  guides <- vellumplot:::.facet_legend_guides(vellumplot:::.build_panels(p))
+  guides <- vellumplot:::.facet_legend_guides(build_panels(p))
   titles <- vapply(guides, function(g) g$sc$name, character(1))
   expect_length(titles, 6)
   expect_true("k (a, top)" %in% titles)
@@ -431,7 +417,7 @@ test_that("grid panels are titled by their column and row strips", {
 
 test_that("guides(color = 'none') hides the per-panel legends too", {
   p <- resolve_scale(base, color = "independent") |> guides(color = "none")
-  guides <- vellumplot:::.facet_legend_guides(vellumplot:::.build_panels(p))
+  guides <- vellumplot:::.facet_legend_guides(build_panels(p))
   expect_length(guides, 0)
 })
 
@@ -439,7 +425,7 @@ test_that("a single panel or an unfaceted plot ignores the resolution", {
   p <- vplot(df) |>
     mark_point(x = x, y = y, color = k) |>
     resolve_scale(color = "independent")
-  expect_identical(vellumplot:::.build_panels(p)$independent, character(0))
+  expect_identical(build_panels(p)$independent, character(0))
   expect_identical(
     scene_svg_of(p),
     scene_svg_of(vplot(df) |> mark_point(x = x, y = y, color = k))
@@ -451,7 +437,7 @@ test_that("mark keys are unchanged by an independent colour scale", {
     mark_point(x = x, y = y, color = k, data_id = paste0("r", x)) |>
     facet_wrap(~g)
   marks_of <- function(p) {
-    el <- vellum::scene_model(as_vellum_scene(p))$elements
+    el <- scene_model_of(p)$elements
     k <- el$key[!is.na(el$key)]
     sort(k[!grepl("^legend:", k)])
   }
@@ -471,12 +457,12 @@ test_that("an independent resolution round-trips through the spec", {
 })
 
 test_that("resolve_scale requires named arguments", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+  p <- cars_pts() |> facet_wrap(~cyl)
   expect_error(resolve_scale(p, "independent"), "must be named")
 })
 
 test_that("facet_grid() records its space", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_identical((p |> facet_grid(am ~ cyl))@facet@space, "fixed")
   expect_identical(
     (p |> facet_grid(am ~ cyl, scales = "free", space = "free"))@facet@space,

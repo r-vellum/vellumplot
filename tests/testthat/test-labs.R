@@ -1,9 +1,7 @@
 # ---- spec storage ----------------------------------------------------------
 
 test_that("labs() stores plot-level labels", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = "T", subtitle = "S", caption = "C", tag = "A")
+  p <- cars_pts() |> labs(title = "T", subtitle = "S", caption = "C", tag = "A")
   expect_identical(p@labels$title, "T")
   expect_identical(p@labels$subtitle, "S")
   expect_identical(p@labels$caption, "C")
@@ -11,8 +9,7 @@ test_that("labs() stores plot-level labels", {
 })
 
 test_that("repeated labs() calls merge, last value winning", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     labs(title = "a") |>
     labs(subtitle = "b") |>
     labs(title = "c")
@@ -21,8 +18,8 @@ test_that("repeated labs() calls merge, last value winning", {
 })
 
 test_that("colour folds into the color key; fill keeps its own", {
-  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(colour = "X")
-  p2 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(fill = "X")
+  p1 <- cars_pts() |> labs(colour = "X")
+  p2 <- cars_pts() |> labs(fill = "X")
   expect_identical(p1@labels$color, "X")
   expect_identical(p2@labels$fill, "X")
   expect_null(p2@labels$color)
@@ -32,7 +29,7 @@ test_that("colour folds into the color key; fill keeps its own", {
 
 test_that("labs() validates its inputs", {
   expect_error(labs(1, title = "x"), "PlotSpec")
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(labs(p, foo = "x"))
 })
 
@@ -58,8 +55,7 @@ test_that("labs(fill =) titles the fill scale, not the colour scale", {
 })
 
 test_that("scale_*(name =) takes precedence over labs()", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     scale_x_continuous(name = "FromScale") |>
     labs(x = "FromLabs")
   sc <- vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
@@ -82,9 +78,9 @@ test_that("labs(y =) overrides the bar 'count' default title", {
 # ---- layout bands ----------------------------------------------------------
 
 test_that("absent labels add no band tracks", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   lay <- vellumplot:::.build_layout(
-    vellumplot:::.build_panels(p),
+    build_panels(p),
     list(),
     p@labels
   )
@@ -96,11 +92,9 @@ test_that("absent labels add no band tracks", {
 })
 
 test_that("present labels add bands that span the full width", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = "T", caption = "C")
+  p <- cars_pts() |> labs(title = "T", caption = "C")
   lay <- vellumplot:::.build_layout(
-    vellumplot:::.build_panels(p),
+    build_panels(p),
     list(),
     p@labels
   )
@@ -113,11 +107,9 @@ test_that("present labels add bands that span the full width", {
 })
 
 test_that("a tag sits in its own row above the title", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = "T", tag = "A")
+  p <- cars_pts() |> labs(title = "T", tag = "A")
   lay <- vellumplot:::.build_layout(
-    vellumplot:::.build_panels(p),
+    build_panels(p),
     list(),
     p@labels
   )
@@ -129,17 +121,13 @@ test_that("a tag sits in its own row above the title", {
 # ---- rendering -------------------------------------------------------------
 
 test_that("a title renders ink in the top band", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = "A Title")
+  p <- cars_pts() |> labs(title = "A Title")
   img <- render_px(p)
   expect_true(has_ink(img, rows = c(0, 0.08), cols = c(0, 0.6)))
 })
 
 test_that("a caption renders ink in the bottom band", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(caption = "a caption")
+  p <- cars_pts() |> labs(caption = "a caption")
   img <- render_px(p)
   # caption sits in the bottom band, just above the plot.margin
   expect_true(has_ink(img, rows = c(0.85, 0.92), cols = c(0.4, 1)))
@@ -155,7 +143,7 @@ test_that("faceted plots with labs render", {
 })
 
 test_that("concat carries per-plot labs", {
-  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(title = "A")
+  a <- cars_pts() |> labs(title = "A")
   b <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8) |> labs(title = "B")
   expect_renders(hconcat(a, b))
 })
@@ -172,7 +160,7 @@ first_ink_row <- function(img, thresh = 0.3) {
 
 test_that("a long subtitle wraps and reserves height (pushes content down)", {
   long <- paste(rep("wrap", 60), collapse = " ")
-  base <- vplot(mtcars, width = 6, height = 4) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts(width = 6, height = 4)
   short_top <- first_ink_row(render_px(base |> labs(subtitle = "short")))
   long_top <- first_ink_row(render_px(base |> labs(subtitle = long)))
   # the wrapped (multi-line) subtitle reserves noticeably more vertical space
@@ -181,7 +169,7 @@ test_that("a long subtitle wraps and reserves height (pushes content down)", {
 
 test_that("a long caption wraps upward, reserving height below the panel", {
   long <- paste(rep("wrap", 60), collapse = " ")
-  base <- vplot(mtcars, width = 6, height = 4) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts(width = 6, height = 4)
   # a long caption itself inks low, so measure the panel's grey floor: its
   # bottom edge rises when the caption band grows. Detect it as the last
   # *mostly-grey* row (the full-width panel band) rather than sampling one
@@ -199,7 +187,7 @@ test_that("a long caption wraps upward, reserving height below the panel", {
 })
 
 test_that("labs(x = NULL) blanks the axis title; an unpassed arg is untouched", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_identical(labs(p, x = NULL)@labels$x, "") # explicit NULL -> blank
   expect_identical(labs(p, x = "")@labels$x, "") # "" also blanks
   expect_identical(labs(p, x = "Weight")@labels$x, "Weight")
@@ -208,8 +196,7 @@ test_that("labs(x = NULL) blanks the axis title; an unpassed arg is untouched", 
 })
 
 test_that("labs() typesets a plotmath expression via plotmath()", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     labs(x = expression(alpha^2), y = quote(beta[i]), title = "Plain")
   expect_s3_class(p@labels$x, "vellum::vellum_label")
   expect_identical(p@labels$x@tex, vellum::plotmath(expression(alpha^2))@tex)
@@ -226,7 +213,7 @@ test_that("labs() typesets a plotmath expression via plotmath()", {
 })
 
 test_that("labs() refuses an expression for alt and warns on a long one", {
-  b <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  b <- cars_pts()
   expect_error(labs(b, alt = expression(alpha)), "must be plain text")
   expect_warning(
     p <- labs(b, x = expression(a, b)),
@@ -282,8 +269,7 @@ test_that(".plotmath_plain() keeps the meaning of functions and symbols", {
   expect_identical(pp(quote(x != y)), "x \u2260 y")
   expect_identical(pp(quote(x %->% y)), "x \u2192 y")
   # the reading reaches the alt text
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     labs(x = expression(sqrt(bar(x))), y = expression(degree * C))
   alt <- plot_alt(p)
   expect_match(alt, "\u221ax\u0304", fixed = TRUE)
@@ -358,8 +344,7 @@ test_that("scale names and guide titles typeset plotmath", {
 # A tex() title must not leak its TeX source into the alt text and the SVG's
 # <title>/<desc>; they read it as plain text.
 test_that("tex() titles read as plain text in alt text and SVG", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     labs(
       title = tex("\\alpha^{2} + \\frac{a}{b}"),
       x = tex("\\mathrm{wt}\\ (10^3\\,\\mathrm{lb})"),
@@ -373,9 +358,7 @@ test_that("tex() titles read as plain text in alt text and SVG", {
   expect_false(grepl("\\alpha", svg, fixed = TRUE))
   expect_false(grepl("\\mathrm", svg, fixed = TRUE))
   # plotmath() labels read the same way.
-  q <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(x = plotmath("alpha^2"))
+  q <- cars_pts() |> labs(x = plotmath("alpha^2"))
   expect_match(plot_alt(q), "\u03b1^2 (horizontal axis)", fixed = TRUE)
 })
 
@@ -414,9 +397,7 @@ test_that("md() titles keep a literal or escaped $ as text", {
     rp(md("Growth $\\alpha^{2}$ in *2020*")),
     "Growth \u03b1^2 in 2020"
   )
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = md("Costs from $5 to $10 per **unit**"))
+  p <- cars_pts() |> labs(title = md("Costs from $5 to $10 per **unit**"))
   expect_match(
     plot_svg(p),
     ">Costs from $5 to $10 per unit</title>",
@@ -516,7 +497,7 @@ test_that("legend swatch tooltips carry the label's text", {
   p <- vplot(d) |>
     mark_point(x = x, y = y, colour = g, data_id = id) |>
     scale_colour_discrete(labels = list(tex("\\alpha"), "b*c*"))
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   sw <- el[!is.na(el$key) & grepl("^legend:", el$key), ]
   tt <- vapply(sw$meta, function(m) m[["tooltip"]] %||% NA_character_, "")
   expect_setequal(tt, c("\\alpha", "b*c*"))
@@ -682,34 +663,26 @@ test_that("md() is re-exported and yields a rich-text label", {
 })
 
 test_that("scale_*(name = md()) reaches the trained scale un-coerced", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(name = md("*weight*"))
+  p <- cars_pts() |> scale_x_continuous(name = md("*weight*"))
   sc <- vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
   expect_false(is.character(sc$x$name))
   expect_true(inherits(sc$x$name, "vellum::vellum_md_label"))
 })
 
 test_that("labs(title = md()) reaches spec@labels un-coerced", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = md("**Fuel** economy"))
+  p <- cars_pts() |> labs(title = md("**Fuel** economy"))
   expect_false(is.character(p@labels$title))
   expect_true(inherits(p@labels$title, "vellum::vellum_md_label"))
 })
 
 test_that("a rich title renders ink in the top band", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = md("**A** rich title"))
+  p <- cars_pts() |> labs(title = md("**A** rich title"))
   img <- render_px(p)
   expect_true(has_ink(img, rows = c(0, 0.08), cols = c(0, 0.6)))
 })
 
 test_that("a rich axis title renders the plot without error", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(y = md("Efficiency (mi gal^-1^)"))
+  p <- cars_pts() |> labs(y = md("Efficiency (mi gal^-1^)"))
   expect_no_error(render_px(p))
 })
 
@@ -717,7 +690,7 @@ test_that("legend width is finite/positive with a rich legend name", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(color = md("*cylinders*"))
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   guides <- vellumplot:::.legend_guides(built$scales)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   w <- vellumplot:::.legend_width(guides, rt)
@@ -746,7 +719,7 @@ test_that("a wide rich legend title widens the legend column", {
     labs(color = md("Power (hp m^2^) per unit **mass**"))
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   lw <- function(p) {
-    built <- vellumplot:::.build_panels(p)
+    built <- build_panels(p)
     guides <- vellumplot:::.legend_guides(built$scales)
     vctrs_field(vellumplot:::.legend_width(guides, rt), "value")
   }
@@ -763,9 +736,7 @@ test_that("summary()/print() tolerate rich labels", {
 })
 
 test_that("plain-string titles still render ink (fast path unchanged)", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(title = "A Plain Title")
+  p <- cars_pts() |> labs(title = "A Plain Title")
   img <- render_px(p)
   expect_true(has_ink(img, rows = c(0, 0.08), cols = c(0, 0.6)))
 })

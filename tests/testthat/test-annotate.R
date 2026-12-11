@@ -1,6 +1,6 @@
 # annotate() + mark_segment.
 
-base <- function() vplot(mtcars) |> mark_point(x = wt, y = mpg)
+base <- function() cars_pts()
 lastlayer <- function(p) p@layers[[length(p@layers)]]
 
 test_that("each geom builds an own-data layer with the right mark", {
@@ -97,7 +97,7 @@ test_that("an annotation appears on every facet panel", {
   p <- base() |>
     facet_wrap(~cyl) |>
     annotate("text", x = 4, y = 30, label = "*")
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   ns <- vapply(built$panels, function(pp) pp$resolved[[2]]$n, integer(1))
   expect_true(all(ns == 1L))
 })
@@ -121,8 +121,7 @@ test_that("mark_segment draws x/y -> xend/yend", {
 
 test_that('annotate("grob") adds a grob layer carrying the grob + box spec', {
   g <- vellum::circle_grob(r = 0.4)
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     annotate(
       "grob",
       x = 3,
@@ -140,8 +139,7 @@ test_that('annotate("grob") adds a grob layer carrying the grob + box spec', {
 })
 
 test_that('annotate("sparkline") builds and places a vsparkline', {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     annotate("sparkline", x = 4, y = 30, values = 1:20, type = "bar")
   L <- p@layers[[length(p@layers)]]
   expect_identical(L@mark, "grob")
@@ -153,13 +151,13 @@ test_that('annotate("sparkline") builds and places a vsparkline', {
 })
 
 test_that("the grob/sparkline annotations validate their payload", {
-  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts()
   expect_error(annotate(base, "grob", x = 1, y = 1), "needs a")
   expect_error(annotate(base, "sparkline", x = 1, y = 1), "needs")
 })
 
 test_that("grob and sparkline annotations render", {
-  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  base <- cars_pts()
   plots <- list(
     base |>
       annotate("grob", x = 3, y = 20, grob = vellum::circle_grob(r = 0.4)),
@@ -233,6 +231,6 @@ test_that("an annotation with its own data_id is still keyed", {
     mark_point(x = x, y = y) |>
     select_point("pick") |>
     annotate("text", x = 1, y = 2, label = "note", data_id = "n1")
-  ids <- vellum::scene_model(as_vellum_scene(p))$elements$key
+  ids <- scene_model_of(p)$elements$key
   expect_true("n1" %in% ids)
 })
