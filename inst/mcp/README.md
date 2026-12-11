@@ -3,8 +3,8 @@
 A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an
 agent generate **validated** vellumplot charts from data. It is pure R (no Node,
 no SDK) — newline-delimited JSON-RPC 2.0 over stdio — and delegates entirely to
-the package's serializer, so a generated chart is *data* (a spec), never executed
-code.
+the package's serializer, so a generated chart is *data* (a spec) whose few
+expressions are checked against an allowlist before they run.
 
 ## Tools
 
@@ -19,6 +19,39 @@ code.
 ```sh
 Rscript -e 'vellumplot::mcp_serve()'
 ```
+
+`render_spec` writes only inside the server's output directory, by default the
+R session's temporary directory, and the tools read CSV files only inside its
+data directory, by default the working directory. To keep the files, pass a
+folder that exists:
+
+```sh
+Rscript -e 'vellumplot::mcp_serve(out_dir = "figures", data_dir = "data")'
+```
+
+## Security
+
+The agent driving the server may have been steered by text it read (prompt
+injection), so the server treats every request as untrusted:
+
+- A spec's channel expressions, facet variables, formulas, function names and
+  options are checked against allowlists, and unknown keys are refused (see
+  `?vellumplot::from_spec`), before anything runs. A spec that would call
+  anything else comes back as a diagnostic with the class
+  `vellumplot_unsafe_spec`, and none of it runs. The server never reads a spec
+  with `trusted = TRUE`, and `spec` must be the JSON itself, not a file path.
+- `out_path` must name a `.png`, `.svg`, `.pdf` or `.pptx` file inside the
+  output directory: a relative path is resolved against it, and an absolute
+  path outside it, a `..` escape, a symbolic link out of it, or an existing
+  file the server did not write in this session is refused.
+- `data_path` must name a `.csv` file inside the data directory
+  (`mcp_serve(data_dir = )`, by default the working directory), with at most a
+  million rows.
+- A tool call is stopped after 30 seconds, and a request line over ten million
+  characters is refused.
+
+These checks are about a steered agent, not another user on the same machine:
+give the server directories only you can write to.
 
 ## Configure a client
 

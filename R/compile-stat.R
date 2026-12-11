@@ -1876,7 +1876,7 @@ NULL
   if (!length(comparisons)) {
     cli::cli_abort("{.fn mark_signif} needs at least two {.field x} groups.")
   }
-  testfun <- match.fun(sp$method %||% "wilcox.test")
+  testfun <- match.fun(sp[["method"]] %||% "wilcox.test")
   span <- diff(range(y))
   if (!is.finite(span) || span == 0) {
     span <- 1
@@ -1977,7 +1977,7 @@ NULL
   if (!x_disc) {
     x <- as.numeric(x)
   }
-  method <- L$stat_params$method %||% "iqr"
+  method <- L$stat_params[["method"]] %||% "iqr"
   k <- L$stat_params$k %||% 1.5
   grp <- .group_key(L, .OUTLIER_GROUP_AES)
   gvec <- if (is.null(grp)) rep_len("", n) else as.character(rep_len(grp, n))
@@ -3025,7 +3025,7 @@ NULL
 .stat_aggregate <- function(L) {
   x <- L$values$x
   y <- as.numeric(L$values$y)
-  fun <- match.fun(L$stat_params$fun %||% "mean")
+  fun <- match.fun(L$stat_params[["fun"]] %||% "mean")
   xlevs <- .cat_levels(x)
   xf <- factor(as.character(x), levels = xlevs)
   grp <- .group_key(L)
@@ -3131,13 +3131,13 @@ NULL
   x <- L$values$x
   y <- as.numeric(L$values$y)
   sp <- L$stat_params
-  args <- sp$fun.args %||% list()
-  summ <- if (!is.null(sp$fun.data)) {
-    .summary_fun_data(sp$fun.data, args)
+  args <- sp[["fun.args"]] %||% list()
+  summ <- if (!is.null(sp[["fun.data"]])) {
+    .summary_fun_data(sp[["fun.data"]], args)
   } else {
-    centre <- match.fun(sp$fun %||% "mean")
-    lo <- if (!is.null(sp$fun.min)) match.fun(sp$fun.min)
-    hi <- if (!is.null(sp$fun.max)) match.fun(sp$fun.max)
+    centre <- match.fun(sp[["fun"]] %||% "mean")
+    lo <- if (!is.null(sp[["fun.min"]])) match.fun(sp[["fun.min"]])
+    hi <- if (!is.null(sp[["fun.max"]])) match.fun(sp[["fun.max"]])
     function(v) {
       yc <- do.call(centre, c(list(v), args))
       c(
@@ -3217,7 +3217,7 @@ NULL
 # settle again whatever reached it unsettled. Without mgcv, gam (asked for or
 # chosen) falls back to lm with ggplot2's message, rather than failing the fit.
 .smooth_resolve <- function(sp, n_max = NULL) {
-  method <- sp$method %||% "auto"
+  method <- sp[["method"]] %||% "auto"
   what <- character()
   if (identical(method, "auto")) {
     method <- .smooth_auto(n_max)
@@ -3234,15 +3234,15 @@ NULL
     )
     method <- "lm"
   }
-  if (is.null(sp$formula)) {
-    sp$formula <- if (identical(method, "gam")) {
+  if (is.null(sp[["formula"]])) {
+    sp[["formula"]] <- if (identical(method, "gam")) {
       y ~ s(x, bs = "cs")
     } else {
       y ~ x
     }
-    what <- c(what, paste0("formula = '", deparse(sp$formula), "'"))
+    what <- c(what, paste0("formula = '", deparse(sp[["formula"]]), "'"))
   }
-  sp$method <- method
+  sp[["method"]] <- method
   if (length(what)) {
     cli::cli_inform(
       "{.fn mark_smooth} using {what}",
@@ -3361,7 +3361,7 @@ NULL
     spec@layers,
     function(l) {
       identical(l@stat, "smooth") &&
-        identical(l@stat_params$method %||% "auto", "auto")
+        identical(l@stat_params[["method"]] %||% "auto", "auto")
     },
     logical(1)
   )
@@ -3375,12 +3375,14 @@ NULL
     spec@layers,
     function(l) {
       sp <- l@stat_params
-      m <- sp$method %||% "auto"
+      m <- sp[["method"]] %||% "auto"
       identical(l@stat, "smooth") &&
         is.character(m) &&
         length(m) == 1L &&
         m %in% .SMOOTH_METHODS &&
-        (identical(m, "auto") || is.null(sp$formula) || .gam_unavailable(m))
+        (identical(m, "auto") ||
+          is.null(sp[["formula"]]) ||
+          .gam_unavailable(m))
     },
     logical(1)
   )
@@ -3444,8 +3446,8 @@ NULL
   if (method == "glm") {
     fo <- formula %||% (y ~ x)
     args <- method.args
-    if (is.null(args$family)) {
-      args$family <- stats::gaussian()
+    if (is.null(args[["family"]])) {
+      args[["family"]] <- stats::gaussian()
     }
     fit <- do.call(stats::glm, c(list(formula = fo, data = d), args))
     pr <- stats::predict(fit, newdata = nd, se.fit = se, type = "link")
@@ -3466,11 +3468,17 @@ NULL
     fo <- formula %||% (y ~ s(x, bs = "cs"))
     # gam looks up smooth constructors (`s`, `te`, ...) in the formula's
     # environment; point it at mgcv's namespace so the default (and a bare
-    # `y ~ s(x)` from the caller) resolves without mgcv being attached.
-    environment(fo) <- asNamespace("mgcv")
+    # `y ~ s(x)` from the caller) resolves without mgcv being attached. A
+    # formula from an untrusted spec keeps its sandbox and gets only
+    # `s()`, `te()` and `ti()` added, never the whole namespace.
+    environment(fo) <- if (identical(environment(fo), .spec_formula_env())) {
+      .spec_gam_env()
+    } else {
+      asNamespace("mgcv")
+    }
     args <- method.args
-    if (is.null(args$family)) {
-      args$family <- stats::gaussian()
+    if (is.null(args[["family"]])) {
+      args[["family"]] <- stats::gaussian()
     }
     args[["method"]] <- args[["method"]] %||% "REML"
     fit <- do.call(mgcv::gam, c(list(formula = fo, data = d), args))
@@ -3512,7 +3520,7 @@ NULL
 # Fit y ~ x (per group) with the requested method and predict on a dense grid,
 # with a confidence ribbon where the method supports one.
 .stat_smooth <- function(L) {
-  method <- L$stat_params$method %||% "auto"
+  method <- L$stat_params[["method"]] %||% "auto"
   ok_methods <- .SMOOTH_METHODS
   if (!method %in% ok_methods) {
     cli::cli_abort(c(
@@ -3527,8 +3535,8 @@ NULL
   }
   level <- L$stat_params$level %||% 0.95
   span <- L$stat_params$span %||% 0.75
-  formula <- L$stat_params$formula
-  method.args <- L$stat_params$method.args %||% list()
+  formula <- L$stat_params[["formula"]]
+  method.args <- L$stat_params[["method.args"]] %||% list()
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   # A layer built into panels arrives settled over all of them
@@ -3537,8 +3545,8 @@ NULL
     L$stat_params,
     if (identical(method, "auto")) .largest_group(L)
   )
-  method <- sp$method
-  formula <- sp$formula
+  method <- sp[["method"]]
+  formula <- sp[["formula"]]
   w <- .stat_weights(L)
   n_skipped <- 0L
   grp <- .group_key(L)
@@ -3619,8 +3627,8 @@ NULL
   .need_pkg("quantreg", "{.fn mark_quantile}")
   sp <- L$stat_params
   qs <- sp$quantiles %||% c(0.25, 0.5, 0.75)
-  fo <- sp$formula %||% (y ~ x)
-  margs <- sp$method.args %||% list()
+  fo <- sp[["formula"]] %||% (y ~ x)
+  margs <- sp[["method.args"]] %||% list()
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   w <- .stat_weights(L)
@@ -3736,7 +3744,7 @@ NULL
 .stat_qq <- function(L) {
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
-  dist <- match.fun(L$stat_params$distribution %||% "qnorm")
+  dist <- match.fun(L$stat_params[["distribution"]] %||% "qnorm")
   .per_group(
     L,
     length(s0),
@@ -3760,7 +3768,7 @@ NULL
 .stat_qq_line <- function(L) {
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
-  dist <- match.fun(L$stat_params$distribution %||% "qnorm")
+  dist <- match.fun(L$stat_params[["distribution"]] %||% "qnorm")
   .per_group(
     L,
     length(s0),

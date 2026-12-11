@@ -712,7 +712,14 @@ spec_fields <- function(data, n_examples = 3L) {
 #' @param data The data frame the spec is drawn from. Required when the spec
 #'   stores data by reference; optional (for field validation) when inlined.
 #'   Ignored for a [PlotSpec], which carries its own data.
-#' @param env Environment channel expressions are re-quoted in.
+#' @param env Environment channel expressions are re-quoted in (used only when
+#'   `trusted = TRUE`).
+#' @param trusted Whether a serialized spec is trusted code; passed to
+#'   [from_spec()]. By default (`FALSE`) every expression, formula and
+#'   function name in it is checked against an allowlist before anything is
+#'   evaluated, and a refusal is reported as an error diagnostic naming the
+#'   field (class `vellumplot_unsafe_spec` in its hint). Ignored for a
+#'   [PlotSpec], which is code you already ran.
 #' @return `spec_diagnose()` returns a list of class `vellumplot_diagnosis` with
 #'   `ok` (logical), `plot` (the [PlotSpec] or `NULL`), `diagnostics` (a list of
 #'   records with `severity`, `field`, `message`, `hint`), and `report` (a data
@@ -734,7 +741,12 @@ spec_fields <- function(data, n_examples = 3L) {
 #'   scale_y_continuous(trans = "log10")
 #' spec_diagnose(p)
 #' @export
-spec_diagnose <- function(spec, data = NULL, env = globalenv()) {
+spec_diagnose <- function(
+  spec,
+  data = NULL,
+  env = globalenv(),
+  trusted = FALSE
+) {
   diags <- list()
   add <- function(
     severity,
@@ -784,12 +796,13 @@ spec_diagnose <- function(spec, data = NULL, env = globalenv()) {
     spec
   } else {
     tryCatch(
-      from_spec(spec, data = data, env = env),
+      from_spec(spec, data = data, env = env, trusted = trusted),
       error = function(e) {
         cls <- setdiff(class(e), c("rlang_error", "error", "condition"))[1]
         add(
           "error",
           conditionMessage(e),
+          field = if (is.character(e$field)) e$field else NA_character_,
           hint = if (!is.na(cls)) paste0("(", cls, ")")
         )
         NULL
@@ -886,8 +899,13 @@ spec_diagnose <- function(spec, data = NULL, env = globalenv()) {
 
 #' @rdname spec_diagnose
 #' @export
-vplot_from_spec <- function(spec, data = NULL, env = globalenv()) {
-  res <- spec_diagnose(spec, data = data, env = env)
+vplot_from_spec <- function(
+  spec,
+  data = NULL,
+  env = globalenv(),
+  trusted = FALSE
+) {
+  res <- spec_diagnose(spec, data = data, env = env, trusted = trusted)
   if (!res$ok) {
     msgs <- vapply(
       res$diagnostics,
@@ -926,7 +944,11 @@ vplot_from_spec <- function(spec, data = NULL, env = globalenv()) {
 #' @param data The data frame to plot.
 #' @param responder A function `function(payload) -> json_string`. `payload` is a
 #'   list with `prompt`, `fields` (from [spec_fields()]), and `schema`.
-#' @param env Environment channel expressions are re-quoted in.
+#' @param env Environment channel expressions are re-quoted in (used only when
+#'   `trusted = TRUE`).
+#' @param trusted Whether to trust the responder's spec as code; passed to
+#'   [from_spec()]. Keep the default, `FALSE`: model output is untrusted
+#'   input, so its expressions are checked against an allowlist.
 #' @return A [PlotSpec].
 #' @seealso [spec_fields()], [vplot_from_spec()], [spec_schema()]
 #' @examplesIf requireNamespace("jsonlite", quietly = TRUE)
@@ -936,7 +958,13 @@ vplot_from_spec <- function(spec, data = NULL, env = globalenv()) {
 #' }
 #' p <- vplot_ask("scatter of weight vs mpg", mtcars, responder)
 #' @export
-vplot_ask <- function(prompt, data, responder, env = globalenv()) {
+vplot_ask <- function(
+  prompt,
+  data,
+  responder,
+  env = globalenv(),
+  trusted = FALSE
+) {
   if (!is.function(responder)) {
     cli::cli_abort(c(
       "{.arg responder} must be a function {.code function(payload) -> json}.",
@@ -952,5 +980,5 @@ vplot_ask <- function(prompt, data, responder, env = globalenv()) {
   if (!is.character(json) || length(json) != 1) {
     cli::cli_abort("{.arg responder} must return a length-1 JSON string.")
   }
-  vplot_from_spec(json, data = data, env = env)
+  vplot_from_spec(json, data = data, env = env, trusted = trusted)
 }

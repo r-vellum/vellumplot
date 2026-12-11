@@ -1,4 +1,4 @@
-#' @include classes.R
+#' @include classes.R spec-safety.R
 NULL
 
 # ---------------------------------------------------------------------------
@@ -112,18 +112,18 @@ NULL
   # A `field` is a plain column reference: use it as a symbol so a non-syntactic
   # name ("Sepal Width", routine from Vega-Lite import) resolves as a column
   # rather than failing to `parse_expr()` as code. Only `expr` is parsed.
-  if (!is.null(rec$field)) {
-    expr <- rlang::sym(rec$field)
-  } else if (!is.null(rec$expr)) {
-    expr <- rlang::parse_expr(rec$expr)
+  if (!is.null(rec[["field"]])) {
+    expr <- rlang::sym(rec[["field"]])
+  } else if (!is.null(rec[["expr"]])) {
+    expr <- rlang::parse_expr(rec[["expr"]])
   } else {
     cli::cli_abort("A channel needs a {.field field} or {.field expr}.")
   }
   q <- rlang::new_quosure(expr, env = env)
   condition <- NULL
-  if (!is.null(rec$condition)) {
-    c_ir <- rec$condition
-    if_false <- c_ir$if_false
+  if (!is.null(rec[["condition"]])) {
+    c_ir <- rec[["condition"]]
+    if_false <- c_ir[["if_false"]]
     if (is.character(if_false) && length(if_false) == 1) {
       # A bare colour/number string stays a constant; only a genuine *call*
       # (e.g. `rgb(...)`, `x > 3`) is re-quoted. A bare symbol like "red" is a
@@ -136,15 +136,15 @@ NULL
       }
     }
     condition <- list(
-      selection = c_ir$selection,
+      selection = c_ir[["selection"]],
       if_false = if_false,
-      empty = c_ir$empty %||% TRUE
+      empty = c_ir[["empty"]] %||% TRUE
     )
   }
   channel(
     expr = q,
-    type = rec$type %||% "",
-    after = isTRUE(rec$after_stat),
+    type = rec[["type"]] %||% "",
+    after = isTRUE(rec[["after_stat"]]),
     condition = condition
   )
 }
@@ -309,12 +309,22 @@ NULL
   out
 }
 
-.values_from_ir <- function(ir) {
+# A trusted spec rebuilds a formula in the global environment. An untrusted
+# one (already checked by `.check_spec_safety()`) rebuilds it in the formula
+# sandbox, a `formula` given as text included, so that a model function
+# never turns text into a formula in a frame of its own.
+.values_from_ir <- function(ir, trusted = TRUE) {
   out <- list()
   for (nm in names(ir)) {
     v <- ir[[nm]]
     if (is.list(v) && !is.null(v[[".formula"]])) {
-      out[[nm]] <- stats::as.formula(v[[".formula"]], env = globalenv())
+      out[[nm]] <- if (trusted) {
+        stats::as.formula(v[[".formula"]], env = globalenv())
+      } else {
+        .safe_formula(v[[".formula"]])
+      }
+    } else if (!trusted && identical(nm, "formula") && is.character(v)) {
+      out[[nm]] <- .safe_formula(v)
     } else if (.is_pattern_ir(v)) {
       out[[nm]] <- .pattern_from_ir(v[[".pattern"]])
     } else if (is.list(v) && !is.null(v[[".integer"]])) {
@@ -391,23 +401,26 @@ NULL
   out
 }
 
-.layer_from_ir <- function(rec, env) {
+.layer_from_ir <- function(rec, env, trusted = TRUE) {
   enc <- list()
-  for (nm in names(rec$encoding)) {
-    enc[[nm]] <- .channel_from_ir(rec$encoding[[nm]], env)
+  for (nm in names(rec[["encoding"]])) {
+    enc[[nm]] <- .channel_from_ir(rec[["encoding"]][[nm]], env)
   }
   # A rule's `x` / `y` is its intercept, as in `mark_rule()`.
   ri <- .rule_intercepts(
     rec[["mark"]],
     enc,
-    .values_from_ir(rec[["params"]] %||% list())
+    .values_from_ir(rec[["params"]] %||% list(), trusted)
   )
   LayerSpec(
     mark = rec[["mark"]],
     encoding = ri$encoding,
     params = ri$params,
     stat = rec[["stat"]] %||% "identity",
-    stat_params = .values_from_ir(rec[["stat_params"]] %||% list()),
+    stat_params = .values_from_ir(
+      rec[["stat_params"]] %||% list(),
+      trusted
+    ),
     position = rec[["position"]] %||% "identity",
     blend = rec[["blend"]] %||% "normal",
     z = as.integer(rec[["z"]] %||% 0L),
@@ -720,13 +733,15 @@ NULL
 
 .facet_from_ir <- function(rec, env) {
   FacetSpec(
-    type = rec$type,
-    rows = .facet_side_from_ir(rec$rows, env),
-    cols = .facet_side_from_ir(rec$cols, env),
-    ncol = if (!is.null(rec$ncol)) as.integer(rec$ncol) else NULL,
-    nrow = if (!is.null(rec$nrow)) as.integer(rec$nrow) else NULL,
-    labeller = if (!is.null(rec$labeller)) .labeller_from_spec(rec$labeller),
-    space = rec$space %||% "fixed"
+    type = rec[["type"]],
+    rows = .facet_side_from_ir(rec[["rows"]], env),
+    cols = .facet_side_from_ir(rec[["cols"]], env),
+    ncol = if (!is.null(rec[["ncol"]])) as.integer(rec[["ncol"]]) else NULL,
+    nrow = if (!is.null(rec[["nrow"]])) as.integer(rec[["nrow"]]) else NULL,
+    labeller = if (!is.null(rec[["labeller"]])) {
+      .labeller_from_spec(rec[["labeller"]])
+    },
+    space = rec[["space"]] %||% "fixed"
   )
 }
 
@@ -986,6 +1001,93 @@ NULL
 #' `log(x)`); the quosure's captured environment is dropped, so an encoding that
 #' closes over a local variable will not round-trip.
 #'
+#' @section Security:
+#' A spec carries R code as text: channel expressions (`"log(x)"`), facet
+#' variables, formulas (`"y ~ poly(x, 2)"`) and function names in parameters
+#' (`fun = "mean"`). A spec from outside the session, such as JSON an LLM agent
+#' wrote, could hold any code, so `from_spec()` treats it as untrusted unless
+#' `trusted = TRUE`. Before anything is evaluated, each expression is checked
+#' against an allowlist. It may use:
+#'
+#' * data columns, and inside `after_stat()` the stat's variables;
+#' * constants, and `pi`, `T`, `F`, `LETTERS`, `letters`, `month.abb`,
+#'   `month.name`;
+#' * arithmetic, comparison and logical operators, `%in%` and parentheses;
+#' * the pure functions `abs()`, `sqrt()`, `exp()`, `expm1()`, `log()`,
+#'   `log2()`, `log10()`, `log1p()`, `round()`, `signif()`, `floor()`,
+#'   `ceiling()`, `trunc()`, `sign()`, the trigonometric and hyperbolic
+#'   functions, `pmin()`, `pmax()`, `min()`, `max()`, `sum()`, `prod()`,
+#'   `mean()`, `median()`, `range()`, `sd()`, `var()`, `length()`,
+#'   `seq_along()`, `cumsum()`,
+#'   `cumprod()`, `cummin()`, `cummax()`, `rank()`, `rev()`, `c()`,
+#'   `factor()`, `as.factor()`, `ordered()`, `as.ordered()`, `levels()`,
+#'   `as.character()`, `as.numeric()`, `as.double()`, `as.integer()`,
+#'   `as.logical()`, `as.Date()`, `interaction()`, `cut()`, `ifelse()`,
+#'   `is.na()`, `is.finite()`, `xor()`, `I()`, `paste()`, `paste0()`,
+#'   `sprintf()`, `format()`, `nchar()`, `toupper()`, `tolower()`, `substr()`,
+#'   `substring()`, `trimws()`, `startsWith()`, `endsWith()` and
+#'   [after_stat()];
+#' * the `.data` pronoun (`.data$x`, `.data[["x"]]`);
+#' * in a formula, which must be written with `~`, also `:`, the variables
+#'   `x`, `y` and `.`, and the basis functions `poly()`, `ns()`, `bs()`,
+#'   `s()`, `te()` and `ti()`. `splines::ns()`, `splines::bs()`, `mgcv::s()`,
+#'   `mgcv::te()` and `mgcv::ti()` may be named in full; the reader drops the
+#'   namespace and reads them as `ns()` and so on, so `::` is never
+#'   evaluated.
+#'
+#' Some arguments set how much is computed, so they are capped. The arguments
+#' of `cut()`, `format()` and the basis functions after the first must be
+#' literal values (a data column could hold any number), a single number at
+#' most 10,000 and a `c()` of values at most 10,000 long; only `s()`, `te()`
+#' and `ti()` take further covariates by name. `interaction()` combines at
+#' most four variables. In a layer's settings, `n` and `bins` may be at most
+#' 100,000, `k` and `breaks` (a count, or as many values) at most 10,000, and
+#' every number in `method.args`, `fun.args`, `args` and `params` at most
+#' 10,000 in size. These caps stop a spec from asking for a billion of
+#' something; they are not a time limit, which [mcp_serve()] adds for its
+#' own tool calls and a direct caller of [spec_from_json()] does not get.
+#'
+#' Anything else is refused: braces, assignment, `function`, `::` and `:::`
+#' (outside the five basis functions above), `$` and `@` on anything but
+#' `.data`, and every other call, including `get()`, `eval()`, `do.call()`,
+#' `system()`, file and `Sys.*()` functions.
+#'
+#' Parameters are checked too:
+#'
+#' * a layer, channel, condition and facet may hold only the keys
+#'   [as_spec()] writes, and a layer's `params` and `stat_params` only
+#'   settings some mark or stat takes. An unknown key is refused, because a
+#'   reader that looks up `fun` would otherwise find a key named `funX`;
+#' * a function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
+#'   `distribution`, and `mark_signif()`'s `method`) must be one string: one
+#'   of the functions above, `"mad"`, `"IQR"`, `"quantile"`, a summary
+#'   (`"mean_se"`, `"mean_cl_normal"`, `"mean_sdl"`, `"median_hilow"`), a
+#'   d/p/q distribution function (`"qnorm"`, `"dexp"`, ...) or a test
+#'   (`"t.test"`, `"wilcox.test"`, `"var.test"`, `"ks.test"`,
+#'   `"kruskal.test"`);
+#' * the arguments passed on in `method.args`, `fun.args`, `args` and
+#'   `params` may be numbers and logicals, and text only for these arguments: `family`
+#'   (`"gaussian"`, `"binomial"`, `"poisson"`, `"Gamma"`,
+#'   `"inverse.gaussian"`, `"quasi"`, `"quasibinomial"`, `"quasipoisson"`,
+#'   and loess's `"symmetric"`), `na.action` (`"na.omit"`, `"na.exclude"`,
+#'   `"na.fail"`, `"na.pass"`), `method` (mgcv's `"REML"`, `"ML"`,
+#'   `"GCV.Cp"`, `"P-REML"`, `"P-ML"`, `"fREML"`, and quantreg's `"br"`,
+#'   `"fn"`, `"pfn"`, `"sfn"`, `"fnc"`, `"conquer"`, `"ppro"`, `"lasso"`),
+#'   `surface` (`"interpolate"`, `"direct"`) and `statistics`
+#'   (`"approximate"`, `"exact"`, `"none"`). Any other text value is refused;
+#' * a `formula` must be text or a `{".formula": "..."}` record, never another
+#'   object.
+#'
+#' The refusal is a `vellumplot_unsafe_spec` error naming the field and the
+#' offending piece; [spec_diagnose()] reports it as a diagnostic. An
+#' expression that passes is evaluated in a sandbox holding only the allowed
+#' functions, never in the global environment, and a formula in a child of it
+#' that adds the basis functions.
+#'
+#' A spec built in R ([vplot()] and the `mark_*()` functions) is code you ran
+#' yourself and is not checked. To read a spec you wrote that uses other
+#' functions, pass `trusted = TRUE`.
+#'
 #' Data is **inlined** when small (at most a few thousand cells and all-atomic
 #' columns) and otherwise stored **by reference** (name + content hash + column
 #' schema); a by-reference spec needs `from_spec(spec, data = )` to recompile.
@@ -996,7 +1098,15 @@ NULL
 #'   spec stores its data by reference; for a spec that inlines its data (or has
 #'   no data block), a supplied `data` takes precedence over the inlined copy.
 #' @param env The environment channel expressions are re-quoted in (default the
-#'   global environment).
+#'   global environment). Used only when `trusted = TRUE`; an untrusted spec is
+#'   evaluated in a sandbox that holds just the allowed functions.
+#' @param trusted Whether the spec is trusted code. The default, `FALSE`,
+#'   checks every expression, formula and function name in the spec against
+#'   an allowlist before anything is evaluated, and refuses the spec with a
+#'   `vellumplot_unsafe_spec` error otherwise (see the Security section).
+#'   Set `TRUE` only for a spec you wrote yourself or read from a source you
+#'   trust: its expressions then run as ordinary R code in `env`, with every
+#'   function available.
 #' @return `as_spec()` returns a named list; `from_spec()` returns a [PlotSpec].
 #' @seealso [spec_to_json()], [spec_to_vegalite()], [vplot_from_spec()]
 #' @examples
@@ -1124,17 +1234,20 @@ as_spec <- function(plot) {
 
 #' @rdname as_spec
 #' @export
-from_spec <- function(spec, data = NULL, env = globalenv()) {
+from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   if (!is.list(spec)) {
     cli::cli_abort("{.arg spec} must be a spec list from {.fn as_spec}.")
   }
-  v <- spec$version %||% .SPEC_VERSION
+  if (!rlang::is_bool(trusted)) {
+    cli::cli_abort("{.arg trusted} must be {.code TRUE} or {.code FALSE}.")
+  }
+  v <- spec[["version"]] %||% .SPEC_VERSION
   if (!identical(as.character(v), .SPEC_VERSION)) {
     cli::cli_warn(
       "Spec version {.val {v}} differs from this package's {.val {.SPEC_VERSION}}; reading best-effort."
     )
   }
-  df <- .data_from_ir(spec$data, data)
+  df <- .data_from_ir(spec[["data"]], data)
   # A spec that maps data fields but carries (and was given) no data would fail
   # deep in compile with an opaque error. Name the missing references instead.
   if (is.null(df)) {
@@ -1151,28 +1264,39 @@ from_spec <- function(spec, data = NULL, env = globalenv()) {
       )
     }
   }
+  # Every piece that becomes code is checked before any of it is parsed into
+  # a quosure, and what passes is evaluated among the allowed functions only.
+  if (!trusted) {
+    .check_spec_safety(spec, columns = names(df))
+    env <- .spec_sandbox()
+  }
   p <- PlotSpec(
     data = df,
-    width = as.double(spec$width %||% 6),
-    height = as.double(spec$height %||% 4),
-    dpi = as.double(spec$dpi %||% 96)
+    width = as.double(spec[["width"]] %||% 6),
+    height = as.double(spec[["height"]] %||% 4),
+    dpi = as.double(spec[["dpi"]] %||% 96)
   )
-  p@layers <- lapply(spec$layers %||% list(), .layer_from_ir, env = env)
-  p@scales <- lapply(spec$scales %||% list(), .scale_from_ir)
-  if (!is.null(spec$coord)) {
-    p@coord <- .coord_from_ir(spec$coord)
+  p@layers <- lapply(
+    spec[["layers"]] %||% list(),
+    .layer_from_ir,
+    env = env,
+    trusted = trusted
+  )
+  p@scales <- lapply(spec[["scales"]] %||% list(), .scale_from_ir)
+  if (!is.null(spec[["coord"]])) {
+    p@coord <- .coord_from_ir(spec[["coord"]])
   }
-  if (!is.null(spec$facet)) {
-    p@facet <- .facet_from_ir(spec$facet, env = env)
+  if (!is.null(spec[["facet"]])) {
+    p@facet <- .facet_from_ir(spec[["facet"]], env = env)
   }
-  if (length(spec$resolve)) {
-    p@resolve <- spec$resolve
+  if (length(spec[["resolve"]])) {
+    p@resolve <- spec[["resolve"]]
   }
-  if (length(spec$labels)) {
-    p@labels <- spec$labels
+  if (length(spec[["labels"]])) {
+    p@labels <- spec[["labels"]]
   }
-  if (!is.null(spec$marginal)) {
-    m <- spec$marginal
+  if (!is.null(spec[["marginal"]])) {
+    m <- spec[["marginal"]]
     args <- m[intersect(names(m), .MARGINAL_FIELDS)]
     # JSON widens these; restore the types MarginalSpec's props expect. Absent
     # fields are left out so the constructor supplies its own defaults.
@@ -1190,8 +1314,8 @@ from_spec <- function(spec, data = NULL, env = globalenv()) {
     }
     p@marginal <- do.call(MarginalSpec, args)
   }
-  if (!is.null(spec$theme)) {
-    p@theme <- .theme_from_ir(spec$theme)
+  if (!is.null(spec[["theme"]])) {
+    p@theme <- .theme_from_ir(spec[["theme"]])
   }
   p
 }

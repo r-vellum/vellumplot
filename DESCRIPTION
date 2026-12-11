@@ -113,6 +113,7 @@ Collate:
     'labs.R'
     'layout-solve.R'
     'lint.R'
+    'spec-safety.R'
     'spec-serialize.R'
     'spec-json.R'
     'spec-fields.R'

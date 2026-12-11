@@ -4,7 +4,7 @@
 \alias{vplot_ask}
 \title{Generate a plot from a natural-language request}
 \usage{
-vplot_ask(prompt, data, responder, env = globalenv())
+vplot_ask(prompt, data, responder, env = globalenv(), trusted = FALSE)
 }
 \arguments{
 \item{prompt}{A natural-language description of the desired plot.}
@@ -14,7 +14,12 @@ vplot_ask(prompt, data, responder, env = globalenv())
 \item{responder}{A function \verb{function(payload) -> json_string}. \code{payload} is a
 list with \code{prompt}, \code{fields} (from \code{\link[=spec_fields]{spec_fields()}}), and \code{schema}.}
 
-\item{env}{Environment channel expressions are re-quoted in.}
+\item{env}{Environment channel expressions are re-quoted in (used only when
+\code{trusted = TRUE}).}
+
+\item{trusted}{Whether to trust the responder's spec as code; passed to
+\code{\link[=from_spec]{from_spec()}}. Keep the default, \code{FALSE}: model output is untrusted
+input, so its expressions are checked against an allowlist.}
 }
 \value{
 A \link{PlotSpec}.

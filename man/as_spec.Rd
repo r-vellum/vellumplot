@@ -7,7 +7,7 @@
 \usage{
 as_spec(plot)
 
-from_spec(spec, data = NULL, env = globalenv())
+from_spec(spec, data = NULL, env = globalenv(), trusted = FALSE)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
@@ -19,7 +19,16 @@ spec stores its data by reference; for a spec that inlines its data (or has
 no data block), a supplied \code{data} takes precedence over the inlined copy.}
 
 \item{env}{The environment channel expressions are re-quoted in (default the
-global environment).}
+global environment). Used only when \code{trusted = TRUE}; an untrusted spec is
+evaluated in a sandbox that holds just the allowed functions.}
+
+\item{trusted}{Whether the spec is trusted code. The default, \code{FALSE},
+checks every expression, formula and function name in the spec against
+an allowlist before anything is evaluated, and refuses the spec with a
+\code{vellumplot_unsafe_spec} error otherwise (see the Security section).
+Set \code{TRUE} only for a spec you wrote yourself or read from a source you
+trust: its expressions then run as ordinary R code in \code{env}, with every
+function available.}
 }
 \value{
 \code{as_spec()} returns a named list; \code{from_spec()} returns a \link{PlotSpec}.
@@ -54,11 +63,102 @@ theme \emph{preset} name and its scalar settings round-trip, but custom
 Channel expressions are stored as text (a column name, or an expression like
 \code{log(x)}); the quosure's captured environment is dropped, so an encoding that
 closes over a local variable will not round-trip.
+}
+\section{Security}{
+
+A spec carries R code as text: channel expressions (\code{"log(x)"}), facet
+variables, formulas (\code{"y ~ poly(x, 2)"}) and function names in parameters
+(\code{fun = "mean"}). A spec from outside the session, such as JSON an LLM agent
+wrote, could hold any code, so \code{from_spec()} treats it as untrusted unless
+\code{trusted = TRUE}. Before anything is evaluated, each expression is checked
+against an allowlist. It may use:
+\itemize{
+\item data columns, and inside \code{after_stat()} the stat's variables;
+\item constants, and \code{pi}, \code{T}, \code{F}, \code{LETTERS}, \code{letters}, \code{month.abb},
+\code{month.name};
+\item arithmetic, comparison and logical operators, \code{\%in\%} and parentheses;
+\item the pure functions \code{abs()}, \code{sqrt()}, \code{exp()}, \code{expm1()}, \code{log()},
+\code{log2()}, \code{log10()}, \code{log1p()}, \code{round()}, \code{signif()}, \code{floor()},
+\code{ceiling()}, \code{trunc()}, \code{sign()}, the trigonometric and hyperbolic
+functions, \code{pmin()}, \code{pmax()}, \code{min()}, \code{max()}, \code{sum()}, \code{prod()},
+\code{mean()}, \code{median()}, \code{range()}, \code{sd()}, \code{var()}, \code{length()},
+\code{seq_along()}, \code{cumsum()},
+\code{cumprod()}, \code{cummin()}, \code{cummax()}, \code{rank()}, \code{rev()}, \code{c()},
+\code{factor()}, \code{as.factor()}, \code{ordered()}, \code{as.ordered()}, \code{levels()},
+\code{as.character()}, \code{as.numeric()}, \code{as.double()}, \code{as.integer()},
+\code{as.logical()}, \code{as.Date()}, \code{interaction()}, \code{cut()}, \code{ifelse()},
+\code{is.na()}, \code{is.finite()}, \code{xor()}, \code{I()}, \code{paste()}, \code{paste0()},
+\code{sprintf()}, \code{format()}, \code{nchar()}, \code{toupper()}, \code{tolower()}, \code{substr()},
+\code{substring()}, \code{trimws()}, \code{startsWith()}, \code{endsWith()} and
+\code{\link[=after_stat]{after_stat()}};
+\item the \code{.data} pronoun (\code{.data$x}, \code{.data[["x"]]});
+\item in a formula, which must be written with \code{~}, also \code{:}, the variables
+\code{x}, \code{y} and \code{.}, and the basis functions \code{poly()}, \code{ns()}, \code{bs()},
+\code{s()}, \code{te()} and \code{ti()}. \code{splines::ns()}, \code{splines::bs()}, \code{mgcv::s()},
+\code{mgcv::te()} and \code{mgcv::ti()} may be named in full; the reader drops the
+namespace and reads them as \code{ns()} and so on, so \code{::} is never
+evaluated.
+}
+
+Some arguments set how much is computed, so they are capped. The arguments
+of \code{cut()}, \code{format()} and the basis functions after the first must be
+literal values (a data column could hold any number), a single number at
+most 10,000 and a \code{c()} of values at most 10,000 long; only \code{s()}, \code{te()}
+and \code{ti()} take further covariates by name. \code{interaction()} combines at
+most four variables. In a layer's settings, \code{n} and \code{bins} may be at most
+100,000, \code{k} and \code{breaks} (a count, or as many values) at most 10,000, and
+every number in \code{method.args}, \code{fun.args}, \code{args} and \code{params} at most
+10,000 in size. These caps stop a spec from asking for a billion of
+something; they are not a time limit, which \code{\link[=mcp_serve]{mcp_serve()}} adds for its
+own tool calls and a direct caller of \code{\link[=spec_from_json]{spec_from_json()}} does not get.
+
+Anything else is refused: braces, assignment, \code{function}, \code{::} and \code{:::}
+(outside the five basis functions above), \code{$} and \code{@} on anything but
+\code{.data}, and every other call, including \code{get()}, \code{eval()}, \code{do.call()},
+\code{system()}, file and \verb{Sys.*()} functions.
+
+Parameters are checked too:
+\itemize{
+\item a layer, channel, condition and facet may hold only the keys
+\code{\link[=as_spec]{as_spec()}} writes, and a layer's \code{params} and \code{stat_params} only
+settings some mark or stat takes. An unknown key is refused, because a
+reader that looks up \code{fun} would otherwise find a key named \code{funX};
+\item a function named as text (\code{fun}, \code{fun.min}, \code{fun.max}, \code{fun.data},
+\code{distribution}, and \code{mark_signif()}'s \code{method}) must be one string: one
+of the functions above, \code{"mad"}, \code{"IQR"}, \code{"quantile"}, a summary
+(\code{"mean_se"}, \code{"mean_cl_normal"}, \code{"mean_sdl"}, \code{"median_hilow"}), a
+d/p/q distribution function (\code{"qnorm"}, \code{"dexp"}, ...) or a test
+(\code{"t.test"}, \code{"wilcox.test"}, \code{"var.test"}, \code{"ks.test"},
+\code{"kruskal.test"});
+\item the arguments passed on in \code{method.args}, \code{fun.args}, \code{args} and
+\code{params} may be numbers and logicals, and text only for these arguments: \code{family}
+(\code{"gaussian"}, \code{"binomial"}, \code{"poisson"}, \code{"Gamma"},
+\code{"inverse.gaussian"}, \code{"quasi"}, \code{"quasibinomial"}, \code{"quasipoisson"},
+and loess's \code{"symmetric"}), \code{na.action} (\code{"na.omit"}, \code{"na.exclude"},
+\code{"na.fail"}, \code{"na.pass"}), \code{method} (mgcv's \code{"REML"}, \code{"ML"},
+\code{"GCV.Cp"}, \code{"P-REML"}, \code{"P-ML"}, \code{"fREML"}, and quantreg's \code{"br"},
+\code{"fn"}, \code{"pfn"}, \code{"sfn"}, \code{"fnc"}, \code{"conquer"}, \code{"ppro"}, \code{"lasso"}),
+\code{surface} (\code{"interpolate"}, \code{"direct"}) and \code{statistics}
+(\code{"approximate"}, \code{"exact"}, \code{"none"}). Any other text value is refused;
+\item a \code{formula} must be text or a \code{{".formula": "..."}} record, never another
+object.
+}
+
+The refusal is a \code{vellumplot_unsafe_spec} error naming the field and the
+offending piece; \code{\link[=spec_diagnose]{spec_diagnose()}} reports it as a diagnostic. An
+expression that passes is evaluated in a sandbox holding only the allowed
+functions, never in the global environment, and a formula in a child of it
+that adds the basis functions.
+
+A spec built in R (\code{\link[=vplot]{vplot()}} and the \verb{mark_*()} functions) is code you ran
+yourself and is not checked. To read a spec you wrote that uses other
+functions, pass \code{trusted = TRUE}.
 
 Data is \strong{inlined} when small (at most a few thousand cells and all-atomic
 columns) and otherwise stored \strong{by reference} (name + content hash + column
 schema); a by-reference spec needs \code{from_spec(spec, data = )} to recompile.
 }
+
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = cyl)
 spec <- as_spec(p)

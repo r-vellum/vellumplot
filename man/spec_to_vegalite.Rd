@@ -7,7 +7,7 @@
 \usage{
 spec_to_vegalite(plot, json = FALSE)
 
-spec_from_vegalite(vl, data = NULL, env = globalenv())
+spec_from_vegalite(vl, data = NULL, env = globalenv(), trusted = FALSE)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
@@ -19,7 +19,14 @@ spec_from_vegalite(vl, data = NULL, env = globalenv())
 \item{data}{Optional data frame for a Vega-Lite spec whose data is external.}
 
 \item{env}{Environment channel expressions are re-quoted in (for
-\code{spec_from_vegalite()}).}
+\code{spec_from_vegalite()}, and only when \code{trusted = TRUE}).}
+
+\item{trusted}{For \code{spec_from_vegalite()}, whether the Vega-Lite spec is
+trusted code. By default (\code{FALSE}) it is untrusted input, read like
+\code{\link[=spec_from_json]{spec_from_json()}} reads one: field names that become expressions (a
+facet field) are checked against an allowlist before anything is
+evaluated, and refused with a \code{vellumplot_unsafe_spec} error otherwise.
+See the Security section of \code{\link[=from_spec]{from_spec()}}.}
 }
 \value{
 \code{spec_to_vegalite()} returns a Vega-Lite spec (a list, or JSON string

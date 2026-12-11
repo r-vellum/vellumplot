@@ -42,7 +42,28 @@ NULL
 #' @param json A JSON spec string (or a path to a `.json` file).
 #' @param pretty Whether to pretty-print (default `TRUE`).
 #' @param data,env Passed to [from_spec()] — a data frame for a by-reference
-#'   spec, and the environment channel expressions are re-quoted in.
+#'   spec, and the environment channel expressions are re-quoted in (used only
+#'   when `trusted = TRUE`).
+#' @param trusted Passed to [from_spec()]. By default (`FALSE`) the spec is
+#'   untrusted input: every expression, formula and function name in it is
+#'   checked against an allowlist before anything is evaluated (see the
+#'   Security section). `TRUE` runs them as ordinary R code; use it only for
+#'   a spec you wrote yourself.
+#' @section Security:
+#' A JSON spec can hold R code as text (a channel `"expr"`, a facet variable,
+#' a formula, a function name such as `"fun": "mean"`), and JSON often comes
+#' from outside the session: an LLM agent, a file, a web request. So
+#' `spec_from_json()` reads it as untrusted. Each expression may only use data
+#' columns, constants, operators and a fixed set of pure functions (`log()`,
+#' `factor()`, `paste()`, [after_stat()], ...; the full list is under
+#' Security in [from_spec()]), and is evaluated in a sandbox that holds just
+#' those. Anything else, such as `{`, `<-`, `system()`, `get()` or `::`, is
+#' refused with a `vellumplot_unsafe_spec` error that names the field and the
+#' function, before any of the spec runs. Function names and options given
+#' as text in a layer's parameters must come from fixed lists too, and a key
+#' a spec record does not have is refused. If you wrote the spec yourself and
+#' it calls other functions, read it with `trusted = TRUE`.
+#'
 #' @return `spec_to_json()` returns a length-1 JSON string; `spec_from_json()`
 #'   returns a [PlotSpec].
 #' @seealso [as_spec()], [spec_schema()], [vplot_from_spec()]
@@ -104,9 +125,14 @@ spec_to_json <- function(plot, pretty = TRUE) {
 
 #' @rdname spec_to_json
 #' @export
-spec_from_json <- function(json, data = NULL, env = globalenv()) {
+spec_from_json <- function(
+  json,
+  data = NULL,
+  env = globalenv(),
+  trusted = FALSE
+) {
   spec <- .read_json_spec(json, "spec_from_json()")
-  from_spec(spec, data = data, env = env)
+  from_spec(spec, data = data, env = env, trusted = trusted)
 }
 
 #' The vellumplot spec JSON Schema
