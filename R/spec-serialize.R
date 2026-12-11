@@ -759,6 +759,10 @@ NULL
   }
   preset <- attr(theme, "vp_preset") %||% "gray"
   settings <- theme[intersect(names(theme), .theme_setting_names)]
+  # a relative tick length (`rel()`) is written as `list(rel = x)`
+  settings <- lapply(settings, function(v) {
+    if (.is_rel(v)) list(rel = unclass(v)) else v
+  })
   # keep only plain settings (all are, defensively).
   settings <- settings[vapply(settings, .is_plain, logical(1))]
   out <- list(preset = preset, settings = settings)
@@ -796,6 +800,9 @@ NULL
   if (!is.null(rec$settings[["strip.clip"]])) {
     .check_strip_clip(rec$settings[["strip.clip"]], call = NULL)
   }
+  rec$settings <- lapply(rec$settings, function(v) {
+    if (is.list(v) && identical(names(v), "rel")) rel(unlist(v$rel)) else v
+  })
   # A deferred tweak comes back as one: its settings on no base theme.
   if (isTRUE(rec$deferred)) {
     if (!length(rec$settings)) {

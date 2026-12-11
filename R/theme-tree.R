@@ -34,6 +34,10 @@ NULL
   axis.ticks.x.top = "axis.ticks.x",
   axis.ticks.y.left = "axis.ticks.y",
   axis.ticks.y.right = "axis.ticks.y",
+  axis.minor.ticks.x.bottom = "axis.ticks.x.bottom",
+  axis.minor.ticks.x.top = "axis.ticks.x.top",
+  axis.minor.ticks.y.left = "axis.ticks.y.left",
+  axis.minor.ticks.y.right = "axis.ticks.y.right",
   axis.line = "line",
   axis.line.x = "axis.line",
   axis.line.y = "axis.line",
@@ -71,6 +75,10 @@ NULL
   "axis.ticks.x.top",
   "axis.ticks.y.left",
   "axis.ticks.y.right",
+  "axis.minor.ticks.x.bottom",
+  "axis.minor.ticks.x.top",
+  "axis.minor.ticks.y.left",
+  "axis.minor.ticks.y.right",
   "axis.line.x",
   "axis.line.y",
   "panel.grid.major.x",
@@ -100,8 +108,96 @@ NULL
   plot.margin = c(5.5, 5.5, 5.5, 5.5), # mm (t, r, b, l) padding around the plot
   aspect.ratio = NULL, # carried for coord_fixed
   axis.ticks.length = 1.5, # mm
+  # per-side tick lengths (mm, or rel() of the length they inherit); unset
+  # ones inherit (`.TICK_LENGTH_PARENTS`)
+  axis.ticks.length.x = NULL,
+  axis.ticks.length.x.bottom = NULL,
+  axis.ticks.length.x.top = NULL,
+  axis.ticks.length.y = NULL,
+  axis.ticks.length.y.left = NULL,
+  axis.ticks.length.y.right = NULL,
+  axis.minor.ticks.length = rel(0.75),
+  axis.minor.ticks.length.x = NULL,
+  axis.minor.ticks.length.x.bottom = NULL,
+  axis.minor.ticks.length.x.top = NULL,
+  axis.minor.ticks.length.y = NULL,
+  axis.minor.ticks.length.y.left = NULL,
+  axis.minor.ticks.length.y.right = NULL,
   strip.clip = "inherit" # "on" / "off": clip strip text to its strip
 )
+
+# The tick-length settings each length inherits from, in order, as ggplot2's
+# element tree: a side's minor length takes the minor chain first, then its
+# side's major length, so a `rel()` minor length (the default
+# `axis.minor.ticks.length = rel(0.75)`) scales the major length of its side.
+.TICK_LENGTH_PARENTS <- list(
+  axis.ticks.length = character(),
+  axis.ticks.length.x = "axis.ticks.length",
+  axis.ticks.length.x.bottom = "axis.ticks.length.x",
+  axis.ticks.length.x.top = "axis.ticks.length.x",
+  axis.ticks.length.y = "axis.ticks.length",
+  axis.ticks.length.y.left = "axis.ticks.length.y",
+  axis.ticks.length.y.right = "axis.ticks.length.y",
+  axis.minor.ticks.length = character(),
+  axis.minor.ticks.length.x = "axis.minor.ticks.length",
+  axis.minor.ticks.length.x.bottom = c(
+    "axis.minor.ticks.length.x",
+    "axis.ticks.length.x.bottom"
+  ),
+  axis.minor.ticks.length.x.top = c(
+    "axis.minor.ticks.length.x",
+    "axis.ticks.length.x.top"
+  ),
+  axis.minor.ticks.length.y = "axis.minor.ticks.length",
+  axis.minor.ticks.length.y.left = c(
+    "axis.minor.ticks.length.y",
+    "axis.ticks.length.y.left"
+  ),
+  axis.minor.ticks.length.y.right = c(
+    "axis.minor.ticks.length.y",
+    "axis.ticks.length.y.right"
+  )
+)
+
+# The tick lengths the drawers read: each side's major and minor length (mm).
+.TICK_LENGTH_SIDES <- c(
+  "axis.ticks.length.x.bottom",
+  "axis.ticks.length.x.top",
+  "axis.ticks.length.y.left",
+  "axis.ticks.length.y.right",
+  "axis.minor.ticks.length.x.bottom",
+  "axis.minor.ticks.length.x.top",
+  "axis.minor.ticks.length.y.left",
+  "axis.minor.ticks.length.y.right"
+)
+
+# Resolve tick-length setting `nm` of theme `theme` against its parents: an
+# absolute length holds, a `rel()` one multiplies the first absolute length up
+# its chain (`.combine_size()`).
+.resolve_tick_length <- function(nm, theme) {
+  v <- theme[[nm]] %||% .SETTINGS_DEFAULTS[[nm]]
+  for (parent in .TICK_LENGTH_PARENTS[[nm]]) {
+    pv <- .resolve_tick_length(parent, theme)
+    v <- if (is.null(v)) pv else .combine_size(pv, v)
+  }
+  v
+}
+
+# The length a side's ticks are drawn at (mm): `side` is "x.bottom",
+# "x.top", "y.left" or "y.right"; `minor` asks for its minor ticks'.
+.tick_length <- function(rt, side, minor = FALSE) {
+  nm <- paste0(
+    if (minor) "axis.minor.ticks.length." else "axis.ticks.length.",
+    side
+  )
+  len <- rt[[nm]]
+  if (is.numeric(len) && !.is_rel(len)) {
+    return(len)
+  }
+  major <- rt[["axis.ticks.length"]] %||%
+    .SETTINGS_DEFAULTS[["axis.ticks.length"]]
+  if (minor) 0.75 * major else major
+}
 
 # The values `strip.clip` takes (ggplot2's): "inherit" (the default) and "on"
 # clip strip text to its strip, "off" lets it overflow.
@@ -255,6 +351,9 @@ NULL
   for (nm in .theme_setting_names) {
     out[[nm]] <- theme[[nm]] %||% .SETTINGS_DEFAULTS[[nm]]
   }
+  for (nm in .TICK_LENGTH_SIDES) {
+    out[[nm]] <- .resolve_tick_length(nm, theme)
+  }
   out
 }
 
@@ -329,6 +428,21 @@ NULL
             call = call
           )
         }
+      } else if (nm %in% names(.TICK_LENGTH_PARENTS)[-1]) {
+        # a length below the root may be relative to the one it inherits
+        val <- args[[nm]]
+        if (
+          !.is_rel(val) &&
+            (!is.numeric(val) ||
+              length(val) != 1L ||
+              !is.finite(val) ||
+              val < 0)
+        ) {
+          cli::cli_abort(
+            "{.field {nm}} must be a single non-negative number (mm) or a {.fn rel}.",
+            call = call
+          )
+        }
       } else if (
         nm %in%
           c(
@@ -341,7 +455,11 @@ NULL
       ) {
         val <- args[[nm]]
         if (
-          !is.numeric(val) || length(val) != 1L || !is.finite(val) || val < 0
+          !is.numeric(val) ||
+            .is_rel(val) ||
+            length(val) != 1L ||
+            !is.finite(val) ||
+            val < 0
         ) {
           cli::cli_abort(
             "{.field {nm}} must be a single non-negative number (mm).",

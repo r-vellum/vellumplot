@@ -275,7 +275,20 @@ NULL
 #'   `axis.ticks.y.right` for a secondary axis (`sec.axis =`), each inheriting
 #'   from `axis.ticks.x` or `axis.ticks.y`, so
 #'   `theme(axis.ticks.x.top = element_blank())` removes only the ticks of a
-#'   secondary x axis.
+#'   secondary x axis. Minor ticks (`guide_axis(minor.ticks = TRUE)`) have
+#'   their own elements, `axis.minor.ticks.x.bottom`, `axis.minor.ticks.x.top`,
+#'   `axis.minor.ticks.y.left` and `axis.minor.ticks.y.right`, each inheriting
+#'   from the tick element of its side.
+#'   `axis.ticks.length` sets the length of all ticks (mm, default 1.5); as in
+#'   ggplot2, `axis.ticks.length.x` and `axis.ticks.length.y` override it per
+#'   axis, and `axis.ticks.length.x.bottom`, `axis.ticks.length.x.top`,
+#'   `axis.ticks.length.y.left` and `axis.ticks.length.y.right` per side. Minor
+#'   ticks take `axis.minor.ticks.length` (default `rel(0.75)`), with the same
+#'   `.x`, `.y` and per-side forms. Each of these takes a length in mm or a
+#'   [rel()] of the length it inherits; a relative minor length scales the
+#'   major length of its side, so `axis.minor.ticks.length = rel(0.5)` makes
+#'   every minor tick half as long as the major ticks beside it. The layout
+#'   makes room for each side's own length.
 #'   Legend geometry is tunable via `legend.key.size` (key/swatch side, mm),
 #'   `legend.key.point.min` (the smallest radius, mm, a point key of a layer
 #'   with a constant `size` is drawn at, default 1 -- an unsized point's

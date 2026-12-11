@@ -10,7 +10,8 @@ rel(x)
 \item{x}{A single positive number, the multiplier.}
 }
 \value{
-A number of class \code{rel}, for the \code{size} of \code{\link[=element_text]{element_text()}}.
+A number of class \code{rel}, for the \code{size} of \code{\link[=element_text]{element_text()}} or a
+tick length in \code{\link[=theme]{theme()}}.
 }
 \description{
 \code{rel()} gives a theme element size as a multiple of the size it inherits,
@@ -24,6 +25,10 @@ A \code{rel()} size is resolved against the parent element in the theme tree
 already holds an absolute size, such as the \code{text} root, it scales that
 size instead: \code{theme(text = element_text(size = rel(2)))} doubles every
 text size.
+
+Tick lengths below \code{axis.ticks.length} take a \code{rel()} too (see \code{\link[=theme]{theme()}}):
+\code{theme(axis.minor.ticks.length = rel(0.5))} draws minor ticks at half the
+major length of their side.
 }
 \examples{
 vplot(mtcars) |>

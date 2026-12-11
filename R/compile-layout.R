@@ -197,7 +197,7 @@ NULL
   if (!.any_wrap(wrap_mm) || !is.finite(avail_h)) {
     return(TRUE)
   }
-  h <- .x_track_h(rt, labs, rt[["axis.ticks.length"]], 0, wrap_mm)
+  h <- .x_track_h(rt, labs, .tick_length(rt, "x.bottom"), 0, wrap_mm)
   vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
 }
 
@@ -1475,7 +1475,11 @@ NULL
     built$panels,
     function(p) (if (flip) p$y_sc else p$x_sc)$labels
   )))
-  tick <- rt[["axis.ticks.length"]]
+  # each gutter makes room for the ticks of its own side
+  tick_b <- .tick_length(rt, "x.bottom")
+  tick_t <- .tick_length(rt, "x.top")
+  tick_l <- .tick_length(rt, "y.left")
+  tick_r <- .tick_length(rt, "y.right")
   # Tick labels honour the element's rotation (`axis.text.x/y` angle), so the
   # gutter/row is sized from the *rotated* extent. The x tick-label row height is
   # deferred to below (it also depends on the wrap budget, which needs the legend
@@ -1508,7 +1512,7 @@ NULL
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(v_labs, rt[["axis.text.y"]]),
-      tick + .PAD_MM,
+      tick_l + .PAD_MM,
       rot = yrot,
       n_dodge = ydodge
     )
@@ -1531,7 +1535,7 @@ NULL
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(y_sec$labels, rt[["axis.text.y"]]),
-      tick + .PAD_MM,
+      tick_r + .PAD_MM,
       rot = .el_rot(rt[["axis.text.y"]])
     )
   }
@@ -1560,7 +1564,7 @@ NULL
     .track_h_axis(
       rt[["axis.text.x"]],
       .axis_probe(x_sec$labels, rt[["axis.text.x"]]),
-      tick + .PAD_MM,
+      tick_t + .PAD_MM,
       rot = .el_rot(rt[["axis.text.x"]])
     )
   }
@@ -1895,7 +1899,7 @@ NULL
       return(vellum::vl_unit(0, "mm"))
     }
     labs <- if (.any_wrap(wrap_mm)) hsc$labels else h_labs
-    .x_track_h(rt, labs, tick, xrot, wrap_mm, xdodge)
+    .x_track_h(rt, labs, tick_b, xrot, wrap_mm, xdodge)
   }
   xwrap_mm <- x_wrap(per_panel_mm)
   # The x tick-label row height, now that the wrap budget is known (deferred from
@@ -1934,7 +1938,7 @@ NULL
   }
   x2wrap_mm <- x2_wrap(per_panel_mm)
   if (.any_wrap(x2wrap_mm)) {
-    x2l <- .x_track_h(rt, x_sec$labels, tick, 0, x2wrap_mm)
+    x2l <- .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm)
   }
 
   # --- columns: [ legend(left)? | ytitle | (ylabels panel gap)xC |
@@ -2239,7 +2243,7 @@ NULL
       if (can_wrap_x2) {
         x2wrap_mm <<- x2_wrap(per_mm)
         H$u[[x2labels_row]] <<- if (.any_wrap(x2wrap_mm)) {
-          .x_track_h(rt, x_sec$labels, tick, 0, x2wrap_mm)
+          .x_track_h(rt, x_sec$labels, tick_t, 0, x2wrap_mm)
         } else {
           x2l1
         }

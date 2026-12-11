@@ -95,6 +95,18 @@ test_that("theme round-trips by preset name plus settings", {
   expect_identical(as_spec(p2)$theme$preset, "minimal")
 })
 
+test_that("relative tick lengths round-trip through a spec and its JSON", {
+  skip_if_not_installed("jsonlite")
+  p <- cars_pts() |>
+    theme_minimal() |>
+    theme(axis.ticks.length.x = 3, axis.minor.ticks.length.x.top = rel(0.5))
+  for (q in list(from_spec(as_spec(p)), spec_from_json(spec_to_json(p)))) {
+    th <- q@theme
+    expect_equal(th[["axis.ticks.length.x"]], 3)
+    expect_identical(th[["axis.minor.ticks.length.x.top"]], rel(0.5))
+  }
+})
+
 test_that("JSON round-trip is idempotent", {
   skip_if_not_installed("jsonlite")
   p <- vplot(mtcars) |>
