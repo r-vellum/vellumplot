@@ -1020,13 +1020,11 @@ df <- data.frame(
   grp = rep(c("a", "b"), each = 3)
 )
 
-svg_of <- function(plot) vellum::scene_svg(vellum::as_vellum_scene(plot))
-
 # The stroke widths of the mark layer's own paths, in draw order. Split on the
 # vellum group tags and keep the pieces belonging to this layer, so a polar
 # panel (whose mark group wraps its paths in a clip `<g>`) counts the same way.
 mark_widths <- function(plot, layer = "layer-1") {
-  parts <- strsplit(svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
+  parts <- strsplit(scene_svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
   w <- regmatches(mine, gregexpr('stroke-width="[0-9.]+"', mine))
   as.numeric(sub('"$', "", sub('stroke-width="', "", unlist(w))))
@@ -1062,7 +1060,7 @@ profiles <- function(plot) {
 
 # The SVG with its per-render element-id counter normalised away, so two
 # compiles of the same plot compare equal.
-stable_svg <- function(plot) gsub("vl[0-9]+-", "vl-", svg_of(plot))
+stable_svg <- function(plot) gsub("vl[0-9]+-", "vl-", scene_svg_of(plot))
 
 test_that("a mapped linewidth trains a linewidth scale with a legend", {
   p <- vplot(df) |> mark_line(x = x, y = y, linewidth = w)
@@ -1111,7 +1109,7 @@ test_that("a mapped linewidth draws one tapered stroke, one width per vertex", {
   )
   expect_identical(pr[[1]]$rows, seq_len(nrow(df)))
   # in SVG it is one filled outline, not a per-segment batch of strokes
-  parts <- strsplit(svg_of(p), "<g data-vellum-", fixed = TRUE)[[1]]
+  parts <- strsplit(scene_svg_of(p), "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, 'id="layer-1-')]
   expect_identical(sum(lengths(regmatches(mine, gregexpr("<path", mine)))), 1L)
   expect_length(mark_widths(p), 0L)
@@ -1183,7 +1181,7 @@ test_that("a continuous colour keeps per-segment colour and width", {
 # The stroke colours of the mark layer's own paths, in draw order (see
 # `mark_widths()`).
 mark_strokes <- function(plot, layer = "layer-1") {
-  parts <- strsplit(svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
+  parts <- strsplit(scene_svg_of(plot), "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, paste0('id="', layer, "-"))]
   s <- regmatches(mine, gregexpr('stroke="#[0-9a-fA-F]+"', mine))
   toupper(sub('"$', "", sub('stroke="', "", unlist(s))))
@@ -1537,10 +1535,8 @@ test_that("a sqrt-scaled area renders", {
   expect_no_error(render_plot(p, f))
 })
 
-compile <- function(p) vellumplot:::.compile_plot(p)
-
 test_that("a pie (theta = value) renders with a constant/short x", {
   d <- data.frame(cat = c("a", "b", "c"), val = c(3, 5, 2))
-  expect_no_error(compile(vplot(d) |> mark_pie(value = val, fill = cat)))
-  expect_no_error(compile(vplot(d) |> mark_donut(value = val, fill = cat)))
+  expect_no_error(compile_plot(vplot(d) |> mark_pie(value = val, fill = cat)))
+  expect_no_error(compile_plot(vplot(d) |> mark_donut(value = val, fill = cat)))
 })

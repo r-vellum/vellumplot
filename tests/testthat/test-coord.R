@@ -210,8 +210,6 @@ lay_polar <- function(p) {
     vellumplot:::.coord_of(p)
   )
 }
-trackval <- function(u, i) vctrs_field(u, "value")[i]
-
 # ---- spec-level ------------------------------------------------------------
 
 test_that("coord_polar sets the polar coord with sane defaults", {
@@ -468,18 +466,12 @@ test_that("a mapped fill still produces a legend column in polar", {
 # data values); coord_trans warps only where things are drawn, keeping the axis
 # labels at their original data values. Distinct from scale_*(trans=).
 
-svg_of <- function(p) {
-  f <- local_tempfile(fileext = ".svg")
-  render_plot(p, f)
-  gsub("vl[0-9]+", "vlID", paste(readLines(f), collapse = "\n")) # drop a11y id counter
-}
-
 test_that("coord_trans() renders point + line under a log-y display", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     mark_line(x = wt, y = mpg) |>
     coord_trans(y = "log10")
-  expect_no_error(svg_of(p))
+  expect_no_error(svg_file_of(p))
 })
 
 test_that("a bar/area is rejected under a nonlinear coord_trans y", {
@@ -487,11 +479,13 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y", {
   # clear message rather than aborting deep in the domain guard.
   db <- data.frame(g = c("a", "b", "c"), n = c(100, 200, 300))
   expect_error(
-    svg_of(vplot(db) |> mark_bar(x = g, y = n) |> coord_trans(y = "log10")),
+    svg_file_of(
+      vplot(db) |> mark_bar(x = g, y = n) |> coord_trans(y = "log10")
+    ),
     "zero baseline"
   )
   expect_error(
-    svg_of(
+    svg_file_of(
       vplot(db) |>
         mark_area(x = seq_along(g), y = n) |>
         coord_trans(y = "log10")
@@ -500,7 +494,7 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y", {
   )
   # an x-only warp leaves the y baseline linear, so bars are still allowed
   expect_no_error(
-    svg_of(
+    svg_file_of(
       vplot(db) |> mark_bar(x = seq_along(g), y = n) |> coord_trans(x = "sqrt")
     )
   )
@@ -517,8 +511,8 @@ test_that("coord_trans() rejects a 'reverse' transform", {
 test_that("coord_trans() takes any scales transform name, as its object", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_identical(
-    svg_of(p |> coord_trans(y = "log2")),
-    svg_of(p |> coord_trans(y = scales::transform_log2()))
+    svg_file_of(p |> coord_trans(y = "log2")),
+    svg_file_of(p |> coord_trans(y = scales::transform_log2()))
   )
 })
 
@@ -557,12 +551,12 @@ test_that("an identity coord_trans is byte-for-byte the plain plot (additive)", 
   ident <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     coord_trans(x = "identity", y = "identity")
-  expect_identical(svg_of(ident), svg_of(plain))
+  expect_identical(svg_file_of(ident), svg_file_of(plain))
 })
 
 test_that("coord_trans errors clearly on unsupported marks and out-of-domain data", {
   expect_error(
-    svg_of(
+    svg_file_of(
       vplot(mtcars) |>
         mark_boxplot(x = factor(cyl), y = mpg) |>
         coord_trans(y = "log10")
@@ -570,7 +564,7 @@ test_that("coord_trans errors clearly on unsupported marks and out-of-domain dat
     "does not yet support"
   )
   expect_error(
-    svg_of(
+    svg_file_of(
       vplot(data.frame(x = 1:3, y = c(-1, 0, 1))) |>
         mark_point(x = x, y = y) |>
         coord_trans(y = "log10")

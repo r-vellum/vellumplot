@@ -1,13 +1,5 @@
 # Generalized guide list: colour, size, shape.
 
-kinds <- function(p) {
-  vapply(
-    vellumplot:::.legend_guides(train_scales(p)),
-    function(g) g$kind,
-    character(1)
-  )
-}
-
 test_that("minor breaks extrapolate the local gap at each end", {
   mb <- vellumplot:::.minor_breaks(c(0, 1, 10))
   # low end uses the first gap (1), high end uses the last gap (9)
@@ -21,14 +13,14 @@ test_that("minor breaks extrapolate the local gap at each end", {
 test_that("guides are built per mapped channel in colour/size/shape order", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = disp, shape = factor(cyl))
-  expect_identical(kinds(p), c("color_continuous", "size", "shape"))
+  expect_identical(guide_kinds(p), c("color_continuous", "size", "shape"))
 })
 
 test_that("only mapped channels produce guides", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(cyl))
-  expect_identical(kinds(p), "shape")
+  expect_identical(guide_kinds(p), "shape")
   p0 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  expect_length(kinds(p0), 0)
+  expect_length(guide_kinds(p0), 0)
 })
 
 test_that("a plot with three guides renders", {
@@ -127,7 +119,7 @@ test_that("the colour key glyph matches the mark that maps colour", {
 test_that("colour + shape on one variable merge into a single guide", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(cyl))
-  expect_identical(kinds(p), "merged")
+  expect_identical(guide_kinds(p), "merged")
   # the merged pseudo-scale carries aligned per-key style vectors
   g <- vellumplot:::.legend_guides(train_scales(p))[[1]]$sc
   expect_length(g$fills, length(g$labels))
@@ -137,7 +129,7 @@ test_that("colour + shape on one variable merge into a single guide", {
 
 test_that("continuous colour + size on one variable merge into a single guide", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp, size = hp)
-  expect_identical(kinds(p), "merged")
+  expect_identical(guide_kinds(p), "merged")
   g <- vellumplot:::.legend_guides(train_scales(p))[[1]]$sc
   expect_length(g$sizes_mm, length(g$labels))
   expect_length(g$fills, length(g$labels))
@@ -147,13 +139,13 @@ test_that("distinct scale names keep colour and its partner separate", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(cyl)) |>
     scale_shape(name = "Cylinders")
-  expect_identical(kinds(p), c("color_discrete", "shape"))
+  expect_identical(guide_kinds(p), c("color_discrete", "shape"))
 })
 
 test_that("different variables do not merge", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(gear))
-  expect_identical(kinds(p), c("color_discrete", "shape"))
+  expect_identical(guide_kinds(p), c("color_discrete", "shape"))
 })
 
 test_that("same title but different variables keep colour and size apart", {
@@ -162,7 +154,7 @@ test_that("same title but different variables keep colour and size apart", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp, size = disp) |>
     labs(color = "Engine", size = "Engine")
-  expect_identical(kinds(p), c("color_continuous", "size"))
+  expect_identical(guide_kinds(p), c("color_continuous", "size"))
 })
 
 test_that("colour + linetype on one variable merge into one line legend", {
@@ -172,7 +164,7 @@ test_that("colour + linetype on one variable merge into one line legend", {
     g = rep(c("a", "b", "c"), each = 5)
   )
   p <- vplot(d) |> mark_line(x = t, y = v, color = g, linetype = g)
-  expect_identical(kinds(p), "merged")
+  expect_identical(guide_kinds(p), "merged")
   g <- .legend_guides(train_scales(p))[[1]]$sc
   expect_identical(g$glyph, "line")
   expect_identical(g$linetypes, c("solid", "dashed", "dotted"))
@@ -192,7 +184,7 @@ test_that("any discrete legends sharing title and keys merge", {
   p <- vplot(d) |>
     mark_line(x = t, y = v, linetype = g) |>
     mark_point(x = t, y = v, shape = g)
-  expect_identical(kinds(p), "merged")
+  expect_identical(guide_kinds(p), "merged")
   sc <- .legend_guides(train_scales(p))[[1]]$sc
   expect_identical(sc$glyph, "line+point")
   expect_identical(sc$series_aes, "shape")
@@ -205,7 +197,7 @@ test_that("any discrete legends sharing title and keys merge", {
     mark_point(x = t, y = v, shape = g) |>
     scale_linetype(name = "group") |>
     scale_shape(name = "group")
-  expect_identical(kinds(p2), c("shape", "linetype"))
+  expect_identical(guide_kinds(p2), c("shape", "linetype"))
 })
 
 test_that("a merged legend still renders in every position", {

@@ -1,11 +1,6 @@
 # Bivariate choropleths: bi_class(), bi_pal(), scale_fill_bivariate(),
 # guide_bivariate().
 
-guide_kinds <- function(p) {
-  b <- vellumplot:::.build_panels(p)
-  vapply(vellumplot:::.legend_guides(b$scales), `[[`, "", "kind")
-}
-
 test_that("bi_pal() returns dim^2 colours named by class", {
   p3 <- bi_pal()
   expect_length(p3, 9L)
