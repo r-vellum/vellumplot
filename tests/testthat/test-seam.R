@@ -2,13 +2,13 @@
 # scales (no pixel inspection here).
 
 test_that("as_vellum_scene() returns a vellum scene", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   sc <- vellum::as_vellum_scene(p)
   expect_true(inherits(sc, "vellum::vellum_scene"))
 })
 
 test_that("render_plot() writes a PNG; render() dispatches through the seam", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   f1 <- local_tempfile(fileext = ".png")
   render_plot(p, f1)
   expect_true(file.exists(f1) && file.info(f1)$size > 0)
@@ -23,7 +23,7 @@ test_that("an empty plot (no layers) errors clearly", {
 })
 
 test_that("continuous position scales train range + expansion + breaks", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   sc <- vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
   rng <- range(mtcars$wt)
   # expanded domain brackets the data range by ~5% each side
@@ -72,7 +72,7 @@ test_that("a discrete colour scale maps each level to a distinct colour", {
 
 # The scales descriptor of the "panel-1-1" data panel, or NULL.
 panel_scales <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  m <- scene_model_of(p)$panels
   i <- which(m$name == "panel-1-1")
   if (!length(i)) {
     return(NULL)
@@ -145,9 +145,9 @@ test_that("a continuous colour scale attaches per-mark filter_value + a colorbar
     z = c(10, 20, 30, 40, 50),
     id = letters[1:5]
   )
-  m <- vellum::scene_model(vellum::as_vellum_scene(
+  m <- scene_model_of(
     vplot(df) |> mark_point(x = x, y = y, color = z, data_id = id)
-  ))
+  )
   e <- m$elements
   # per-mark value on the continuous colour scale
   i <- which(e$key == "c")
@@ -169,9 +169,9 @@ test_that("a discrete colour scale attaches no colorbar descriptor / filter_valu
     g = factor(c("a", "b", "c")),
     id = letters[1:3]
   )
-  m <- vellum::scene_model(vellum::as_vellum_scene(
+  m <- scene_model_of(
     vplot(df) |> mark_point(x = x, y = y, color = g, data_id = id)
-  ))
+  )
   e <- m$elements
   has_cb <- any(vapply(e$meta, function(md) !is.null(md$colorbar), logical(1)))
   has_fv <- any(vapply(
@@ -231,16 +231,14 @@ test_that("structural viewports are named and resolvable via why_size", {
 })
 
 test_that("facet_grid strips are named by row/col", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_grid(am ~ cyl)
+  p <- cars_pts() |> facet_grid(am ~ cyl)
   scene <- vellum::as_vellum_scene(p)
   expect_gt(vellum::why_size(scene, "strip-col-1")$width_mm, 0)
   expect_gt(vellum::why_size(scene, "strip-row-1")$height_mm, 0)
 })
 
 test_that("render(debug = TRUE) draws the layout overlay", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   f <- local_tempfile(fileext = ".png")
   expect_no_error(vellum::render(vellum::as_vellum_scene(p), f, debug = TRUE))
   expect_gt(file.info(f)$size, 0)
@@ -268,7 +266,7 @@ test_that("the layer id is stamped without disturbing raster output", {
 # actually paint.
 
 test_that("the panel has a grey background", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   img <- render_px(p)
   # grey92 background should cover a large share of the panel area
   expect_gt(count_near(img, c(0.92, 0.92, 0.92)), 0.1 * prod(dim(img)[1:2]))
@@ -361,9 +359,7 @@ test_that("loess smooth over a scatter", {
 })
 
 test_that("facet_wrap over a discrete variable", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl)
+  p <- cars_pts() |> facet_wrap(~cyl)
   expect_snapshot(scene_digest(p))
 })
 
@@ -379,7 +375,7 @@ df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 test_that("scene_model() exposes the element columns vellumplot reads", {
   p <- vplot(df) |>
     mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
 
   # vellum >= 0.18.0.9000 adds `panel_instance`; either shape is fine
   expect_named(
@@ -420,17 +416,17 @@ test_that("vellumplot emits marks in vellum's documented `mark` vocabulary", {
   )
 
   # a scatter -> point elements
-  mp <- vellum::scene_model(vellum::as_vellum_scene(
+  mp <- scene_model_of(
     vplot(df) |> mark_point(x = wt, y = mpg, data_id = model)
-  ))$elements
+  )$elements
   expect_true(all(mp$mark %in% vocab))
   expect_true("point" %in% mp$mark)
 
   # bars -> rect elements
-  mb <- vellum::scene_model(vellum::as_vellum_scene(
+  mb <- scene_model_of(
     vplot(data.frame(g = c("a", "b", "c"), y = c(1, 2, 3))) |>
       mark_bar(x = g, y = y, data_id = g)
-  ))$elements
+  )$elements
   expect_true(all(mb$mark %in% vocab))
   expect_true("rect" %in% mb$mark)
 })
@@ -460,10 +456,9 @@ test_that("provenance id joins to the SVG data-vellum-id (the documented join ke
 
 test_that("a mixed plot clips the panel and overlays only the boundary mark", {
   set.seed(1)
-  mixed <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  mixed <- cars_pts() |>
     annotate("sparkline", x = 4, y = 30, values = cumsum(rnorm(20)))
-  plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  plain <- cars_pts()
 
   sc_mixed <- vellum::as_vellum_scene(mixed)
   sc_plain <- vellum::as_vellum_scene(plain)

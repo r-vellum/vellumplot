@@ -15,8 +15,7 @@ axis_text <- function(scene) {
 }
 
 test_that("transition_states() records a TransitionSpec", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     transition_states(
       cyl,
       transition_length = 2,
@@ -31,20 +30,20 @@ test_that("transition_states() records a TransitionSpec", {
 })
 
 test_that("transition_states() validates its arguments", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(transition_states(p, cyl, transition_length = 0), "positive")
   expect_error(transition_states(p, cyl, state_length = -1), "non-negative")
 })
 
 test_that("ease_aes() sets and validates the easing", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> ease_aes("cubic-in-out")
+  p <- cars_pts() |> ease_aes("cubic-in-out")
   expect_equal(p@ease@default, "cubic-in-out")
   expect_error(ease_aes(p, "wobble"), "Unknown easing")
   expect_error(ease_aes(p, "cubic-sideways"), "Unknown easing")
 })
 
 test_that("ease_aes() takes per-class easings and validates each", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   e <- ease_aes(p, "cubic-in-out", color = "linear", size = "sine-out")@ease
   expect_equal(e@default, "cubic-in-out")
   expect_equal(e@color, "linear")
@@ -60,7 +59,7 @@ test_that("ease_aes() takes per-class easings and validates each", {
 })
 
 test_that("ease_aes() accepts colour as an alias but not both spellings", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_equal(ease_aes(p, colour = "sine-in")@ease@color, "sine-in")
   expect_error(ease_aes(p, color = "linear", colour = "linear"), "not both")
 })
@@ -116,8 +115,7 @@ test_that(".anim_schedule emits one fraction vector per class", {
 })
 
 test_that("animate() carries per-class easings onto the animation", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     transition_states(cyl) |>
     ease_aes("cubic-in-out", alpha = "linear")
   a <- quiet_animate(p, nframes = 6, fps = 10)
@@ -128,9 +126,7 @@ test_that("animate() carries per-class easings onto the animation", {
 test_that("an animation with no easing_aes resolves to a single curve", {
   # `easing_aes` is empty on a hand-built animation (and on any object made
   # before per-class easing existed); every class falls back to `easing`.
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    transition_states(cyl)
+  p <- cars_pts() |> transition_states(cyl)
   a <- quiet_animate(p, nframes = 4, fps = 10)
   a@easing <- "sine-in"
   a@easing_aes <- list()
@@ -253,7 +249,7 @@ test_that("animate() compiles one keyframe per state", {
 })
 
 test_that("animate() rejects specs it cannot animate", {
-  no_tr <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  no_tr <- cars_pts()
   expect_error(animate(no_tr), "transition_states")
 
   # (a faceted plot animates; per-panel scales are refused, below)
@@ -265,9 +261,7 @@ test_that("animate() rejects specs it cannot animate", {
 })
 
 test_that("scales are frozen across keyframes (the non-reactive guardrail)", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    transition_states(cyl)
+  p <- cars_pts() |> transition_states(cyl)
   a <- quiet_animate(p, nframes = 6)
 
   # Every keyframe shares one frozen set of axis breaks, even though the per-state
@@ -312,7 +306,7 @@ test_that("data_id carries element identity through to the keyframes (enter/exit
 
 # Elements of a keyframe scene, by mark kind (scene model).
 reveal_elems <- function(scene) {
-  vellum::scene_model(vellum::as_vellum_scene(scene))$elements
+  scene_model_of(scene)$elements
 }
 
 test_that("transition_reveal() reveals the rows along `along`, frame by frame", {
@@ -479,8 +473,7 @@ test_that("a revealed animation renders its frames", {
 
 test_that("anim_save() writes a GIF and an APNG", {
   skip_if_not_installed("magick")
-  a <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  a <- cars_pts() |>
     transition_states(cyl) |>
     quiet_animate(nframes = 15, fps = 10)
 
@@ -526,8 +519,7 @@ test_that("anim_save() advises a raster format for a dense .svg scene", {
 })
 
 test_that("anim_save() validates its inputs", {
-  a <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  a <- cars_pts() |>
     transition_states(cyl) |>
     quiet_animate(nframes = 6)
   expect_error(
@@ -538,8 +530,7 @@ test_that("anim_save() validates its inputs", {
 })
 
 test_that("anim_save() writes .apng and explains video/WebP", {
-  a <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  a <- cars_pts() |>
     transition_states(cyl) |>
     quiet_animate(nframes = 4)
   f <- withr::local_tempfile(fileext = ".apng")
@@ -569,8 +560,7 @@ test_that("anim_save() writes .apng and explains video/WebP", {
 })
 
 test_that("render_plot() on an animation points at anim_save()", {
-  a <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  a <- cars_pts() |>
     transition_states(cyl) |>
     quiet_animate(nframes = 4)
   expect_error(

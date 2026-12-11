@@ -14,16 +14,12 @@ test_that("plot_alt() auto-describes chart type, mappings, and n", {
 
 test_that("labs(alt=) overrides the auto description", {
   manual <- "Heavier cars get fewer miles per gallon."
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(alt = manual)
+  p <- cars_pts() |> labs(alt = manual)
   expect_identical(plot_alt(p), manual)
 })
 
 test_that("axis-title overrides from labs() flow into the alt text", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    labs(x = "Weight (1000 lbs)", y = "Miles per gallon")
+  p <- cars_pts() |> labs(x = "Weight (1000 lbs)", y = "Miles per gallon")
   alt <- plot_alt(p)
   expect_match(alt, "Weight (1000 lbs)", fixed = TRUE)
   expect_match(alt, "Miles per gallon", fixed = TRUE)
@@ -39,22 +35,17 @@ test_that("multiple marks are all named", {
 })
 
 test_that("faceting is reported", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl)
+  p <- cars_pts() |> facet_wrap(~cyl)
   expect_match(plot_alt(p), "Faceted by cyl", fixed = TRUE)
 })
 
 test_that("grid faceting keeps rows and columns distinct in the alt text", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    facet_grid(cyl ~ am)
+  p <- cars_pts() |> facet_grid(cyl ~ am)
   expect_match(plot_alt(p), "Faceted by rows cyl, columns am", fixed = TRUE)
 })
 
 test_that("a compiled plot carries title (name) and alt (desc) in its SVG", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     labs(
       title = "Fuel economy",
       alt = "Weight versus fuel economy for 32 cars."
@@ -68,7 +59,7 @@ test_that("a compiled plot carries title (name) and alt (desc) in its SVG", {
 })
 
 test_that("an untitled plot still gets an auto description (accessible by default)", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   svg <- vellum::scene_svg(as_vellum_scene(p))
   # no plot title -> no accessible name, but the auto alt is always present
   expect_no_match(svg, "<title", fixed = TRUE)
@@ -77,7 +68,7 @@ test_that("an untitled plot still gets an auto description (accessible by defaul
 })
 
 test_that("plot_alt() summarises a composition", {
-  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p1 <- cars_pts()
   p2 <- vplot(mtcars) |> mark_bar(x = cyl)
   alt <- plot_alt(hconcat(p1, p2))
   expect_match(alt, "composition of 2 plots", fixed = TRUE)
@@ -100,9 +91,7 @@ test_that("auto-alt reports node/edge counts for a graph, not x/y axes", {
 })
 
 test_that("auto-alt mirrors scale_*(name=) in the axis title", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(name = "Weight (tons)")
+  p <- cars_pts() |> scale_x_continuous(name = "Weight (tons)")
   expect_match(plot_alt(p), "Weight (tons)", fixed = TRUE)
 })
 
@@ -116,9 +105,7 @@ test_that("auto-alt names the implicit count axis for a count bar", {
 test_that("auto-alt names the drawn axes under coord_flip()", {
   # coord_flip() draws the x scale up the side and y along the bottom, so the
   # description must say so -- it reads the same titles record as the axes.
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_flip()
+  p <- cars_pts() |> coord_flip()
   alt <- plot_alt(p)
   expect_match(
     alt,
@@ -146,7 +133,7 @@ test_that("auto-alt and the legend share one title, a lone fill included", {
     mark_point(x = wt, y = mpg, fill = factor(cyl)) |>
     labs(fill = "Cylinders")
   expect_match(plot_alt(p), "colour shows Cylinders", fixed = TRUE)
-  built <- vellumplot:::.build_panels(p)
+  built <- build_panels(p)
   expect_identical(built$scales$fill$name, "Cylinders")
   expect_identical(built$titles$text[["fill"]], "Cylinders")
 })
@@ -192,7 +179,7 @@ test_that("plot_alt() names a guide's own title", {
 # ---- tagged-PDF furniture roles ---------------------------------------------
 
 test_that("furniture carries decorative roles (PDF artifacts, not read aloud)", {
-  svg <- scene_svg_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  svg <- scene_svg_of(cars_pts())
   # ticks + panel/plot backgrounds are role="presentation"; gridlines role="grid"
   # (both are treated as decorative by the PDF backend)
   expect_match(svg, 'role="presentation"')

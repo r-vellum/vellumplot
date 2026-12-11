@@ -108,7 +108,7 @@ test_that("the compiled scene carries condition membership tags + keys", {
   p <- vplot(df) |>
     mark_point(x = x, y = y, color = condition("hi", g, "grey80")) |>
     select_point("hi", on = "hover")
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
   el <- m$elements
   # (marks; the legend's swatches are keyed too)
   keyed <- el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
@@ -137,7 +137,7 @@ test_that("two layers conditioning one aesthetic on one selection keep apart", {
   expect_identical(falses, c("grey85", "tomato"))
   # each layer's elements carry their own layer's tag, so a host styles a
   # point with the point layer's `if_false` and a label with the text layer's
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   keyed <- el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
   cond <- vapply(keyed$meta, function(m) paste(m$cond, collapse = ","), "")
   expect_setequal(unique(cond), c("pick:color@1", "pick:color@2"))
@@ -167,12 +167,10 @@ test_that("a plot that declares interaction keys its marks (for a host to addres
     mark_point(x = x, y = y) |>
     select_interval("br", on = "x") |>
     filter_by("br")
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
   expect_equal(sum(!is.na(m$elements$key)), nrow(df))
   # a plot with no declared interaction stays unkeyed (SVG unchanged)
-  m0 <- vellum::scene_model(vellum::as_vellum_scene(
-    vplot(df) |> mark_point(x = x, y = y)
-  ))
+  m0 <- scene_model_of(vplot(df) |> mark_point(x = x, y = y))
   expect_equal(sum(!is.na(m0$elements$key)), 0L)
 })
 
@@ -191,9 +189,9 @@ test_that("a composition resolves cross-cell selection references", {
 
 test_that("composition cells get unique keys + a join id; single plots do not", {
   # single plot: default keys are "p1-1:l<layer>:<row>", no join
-  sp <- vellum::scene_model(vellum::as_vellum_scene(
+  sp <- scene_model_of(
     vplot(df) |> mark_point(x = x, y = y, tooltip = x)
-  ))$elements
+  )$elements
   sp <- sp[!is.na(sp$key), , drop = FALSE]
   expect_true(all(startsWith(sp$key, "p1-1:l1:")))
   expect_null(sp$meta[[1]]$join)
@@ -204,7 +202,7 @@ test_that("composition cells get unique keys + a join id; single plots do not", 
     vplot(df) |> mark_point(x = x, y = y) |> add_selection(sel),
     vplot(df) |> mark_point(x = x, y = y) |> filter_by(sel)
   )
-  kc <- vellum::scene_model(vellum::as_vellum_scene(comp))$elements
+  kc <- scene_model_of(comp)$elements
   kc <- kc[!is.na(kc$key), , drop = FALSE]
   expect_equal(length(unique(kc$key)), nrow(kc)) # all keys unique
   expect_true(all(grepl("^cell-", kc$key)))
@@ -218,7 +216,7 @@ test_that("a cross-view filter tags only the filtering cell's elements", {
     vplot(df) |> mark_point(x = x, y = y) |> add_selection(sel), # source
     vplot(df) |> mark_point(x = x, y = y) |> filter_by(sel) # filtered
   )
-  m <- vellum::scene_model(vellum::as_vellum_scene(comp))
+  m <- scene_model_of(comp)
   keyed <- m$elements[!is.na(m$elements$key), , drop = FALSE]
   # both cells keyed (shared row-index keys), only the filtered cell carries `filt`
   expect_equal(nrow(keyed), 2L * nrow(df))
@@ -238,7 +236,7 @@ test_that("select_point(group_by=) emits the field value as hover_group", {
   p <- vplot(d) |>
     mark_point(x = x, y = y, color = condition("hi", g, "grey80")) |>
     select_point("hi", on = "hover", group_by = "g")
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
   el <- m$elements[
     !is.na(m$elements$key) & !startsWith(m$elements$key, "legend:"),
     ,
@@ -266,7 +264,7 @@ test_that("select_point(group_by=) emits the field value as hover_group", {
   p2 <- vplot(d) |>
     mark_point(x = x, y = y, hover_group = y) |>
     select_point("hi", on = "hover", group_by = "g")
-  m2 <- vellum::scene_model(vellum::as_vellum_scene(p2))
+  m2 <- scene_model_of(p2)
   el2 <- m2$elements[!is.na(m2$elements$key), , drop = FALSE]
   hg2 <- vapply(
     el2$meta,
@@ -324,7 +322,7 @@ test_that("an interval selection serialises as {name, type, encodings}", {
 })
 
 interval_meta <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- scene_model_of(p)
   keyed <- !is.na(m$elements$key)
   list(meta = m$elements$meta[keyed], panels = m$panels)
 }
@@ -391,9 +389,9 @@ test_that("panel axis descriptors name their aesthetic and discrete levels", {
 })
 
 test_that("data values are emitted only for plots with an interval selection", {
-  m <- vellum::scene_model(vellum::as_vellum_scene(
+  m <- scene_model_of(
     vplot(df) |> mark_point(x = x, y = y) |> select_point("p")
-  ))
+  )
   meta <- m$elements$meta[!is.na(m$elements$key)]
   expect_false(any(vapply(meta, function(r) "ix" %in% names(r), logical(1))))
 })
@@ -430,7 +428,7 @@ test_that("range marks carry the span of their extent", {
 ts_df <- data.frame(t = 1:40, v = sin(1:40 / 5))
 
 panel_rows <- function(x) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(x))
+  m <- scene_model_of(x)
   p <- m$panels
   p[grepl("panel-", p$name), , drop = FALSE]
 }
@@ -550,7 +548,7 @@ test_that("a selection registered on several cells lists them all", {
 # (`cond_value`) as the colours a host paints non-members with.
 
 cond_values <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p), meta = "columns")
+  m <- scene_model_of(p, meta = "columns")
   el <- m$elements
   keep <- !is.na(el$key) & !startsWith(el$key, "legend")
   cv <- el$meta$cond_value[keep]
@@ -630,7 +628,7 @@ test_that("other aesthetics and constants are unchanged", {
   p <- vplot(cv_data) |>
     mark_point(x = x, y = y, data_id = id, size = condition("s", v, rev(v))) |>
     select_point("s")
-  m <- vellum::scene_model(vellum::as_vellum_scene(p), meta = "columns")
+  m <- scene_model_of(p, meta = "columns")
   k <- match(cv_data$id, m$elements$key)
   expect_equal(
     vapply(m$elements$meta$cond_value[k], function(e) e[[1]], 1),
@@ -644,7 +642,7 @@ test_that("other aesthetics and constants are unchanged", {
       color = condition("s", g, "grey80")
     ) |>
     select_point("s")
-  m2 <- vellum::scene_model(vellum::as_vellum_scene(p2), meta = "columns")
+  m2 <- scene_model_of(p2, meta = "columns")
   expect_null(m2$elements$meta$cond_value)
   expect_equal(interaction_model(p2)$conditions[[1]]$if_false, "grey80")
 })
@@ -668,7 +666,7 @@ cond_cell <- function(if_false, select = FALSE, aes = "color") {
 }
 
 elem_tags <- function(comp) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(comp), meta = "columns")
+  m <- scene_model_of(comp, meta = "columns")
   k <- !is.na(m$elements$key) & !startsWith(m$elements$key, "legend")
   sort(unique(unlist(m$elements$meta$cond[k])))
 }
@@ -737,20 +735,18 @@ test_that("the cell id joins a per-layer suffix", {
 # inspect_source(): the click-to-source opt-in, surfaced through interaction_model().
 
 test_that("inspect_source sets a SourceSpec on the plot", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> inspect_source()
+  p <- cars_pts() |> inspect_source()
   expect_s7_class(p@source, SourceSpec)
   expect_identical(p@source@on, "click")
   expect_false(p@source@values)
 
-  p2 <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    inspect_source(on = "hover", values = TRUE)
+  p2 <- cars_pts() |> inspect_source(on = "hover", values = TRUE)
   expect_identical(p2@source@on, "hover")
   expect_true(p2@source@values)
 })
 
 test_that("inspect_source surfaces in the interaction model", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> inspect_source()
+  p <- cars_pts() |> inspect_source()
   im <- interaction_model(p)
   expect_false(is.null(im))
   expect_identical(im$source$on, "click")
@@ -759,10 +755,10 @@ test_that("inspect_source surfaces in the interaction model", {
 
 test_that("a plot with only inspect_source still has a non-null interaction model", {
   # (guards .parts_empty accounting for source)
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> inspect_source()
+  p <- cars_pts() |> inspect_source()
   expect_false(is.null(interaction_model(p)))
 
-  plain <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  plain <- cars_pts()
   expect_null(interaction_model(plain))
 })
 
@@ -779,7 +775,7 @@ test_that("inspect_source pairs with the provenance payload a host consumes", {
 })
 
 test_that("inspect_source round-trips through a composition's interaction model", {
-  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> inspect_source()
+  p1 <- cars_pts() |> inspect_source()
   p2 <- vplot(mtcars) |> mark_point(x = wt, y = qsec)
   im <- interaction_model(concat(p1, p2))
   expect_identical(im$source$on, "click")
@@ -788,13 +784,13 @@ test_that("inspect_source round-trips through a composition's interaction model"
 # --- selection flags and vgraph() dimensions --------------------------------
 
 test_that("select_point()/select_interval() reject non-logical flags", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_error(select_point(p, "s", toggle = "yes"), "TRUE.*FALSE")
   expect_error(select_point(p, "s", empty = 1), "TRUE.*FALSE")
   expect_error(select_interval(p, "s", empty = NA), "TRUE.*FALSE")
 })
 
 test_that("valid selection flags are accepted", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   expect_no_error(select_point(p, "s", toggle = FALSE, empty = FALSE))
 })

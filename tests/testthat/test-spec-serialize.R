@@ -61,8 +61,7 @@ test_that("scales round-trip (continuous, manual, gradient2)", {
 })
 
 test_that("coord and facet round-trip", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     coord_flip() |>
     facet_wrap(~cyl, ncol = 2L)
   s1 <- as_spec(p)
@@ -74,7 +73,7 @@ test_that("coord and facet round-trip", {
 })
 
 test_that("a facet_grid() space round-trips, and fixed is left out", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   free <- as_spec(p |> facet_grid(am ~ cyl, scales = "free", space = "free_x"))
   expect_identical(free$facet$space, "free_x")
   expect_identical(from_spec(free)@facet@space, "free_x")
@@ -86,8 +85,7 @@ test_that("a facet_grid() space round-trips, and fixed is left out", {
 })
 
 test_that("theme round-trips by preset name plus settings", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     theme_minimal() |>
     theme(legend.position = "bottom")
   s <- as_spec(p)
@@ -136,9 +134,7 @@ test_that("large data stores by reference and needs from_spec(data=)", {
 
 test_that("unserializable pieces are refused with a classed error, not dropped", {
   # a secondary axis carries a transform closure
-  p_sec <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    scale_y_continuous(sec.axis = sec_axis(~ . * 2))
+  p_sec <- cars_pts() |> scale_y_continuous(sec.axis = sec_axis(~ . * 2))
   expect_error(as_spec(p_sec), class = "vellumplot_unserializable")
 
   # per-layer data is not serializable
@@ -186,9 +182,7 @@ test_that("a polar coord round-trips every non-default slot", {
 })
 
 test_that("a coord_trans round-trips its per-axis transforms", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    coord_trans(x = "log10", y = "sqrt")
+  p <- cars_pts() |> coord_trans(x = "log10", y = "sqrt")
   co <- from_spec(as_spec(p))@coord
   expect_identical(co@kind, "trans")
   expect_identical(co@xtrans, "log10")
@@ -196,8 +190,7 @@ test_that("a coord_trans round-trips its per-axis transforms", {
 })
 
 test_that("marginal distributions round-trip with their field types intact", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     add_marginal(
       type = "histogram",
       sides = "t",
@@ -267,7 +260,7 @@ rt_svg <- function(p) {
 
 test_that("a JSON round-trip renders identically across constructors", {
   skip_if_not_installed("jsonlite")
-  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  pt <- cars_pts()
   cont <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   disc <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), size = hp)
@@ -373,14 +366,14 @@ test_that("a JSON round-trip keeps every double bit for bit", {
     )
   }
   # whole and short numbers are written as before
-  json <- spec_to_json(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  json <- spec_to_json(cars_pts())
   expect_match(json, "2.62,")
   expect_no_match(json, "2.6200000")
 })
 
 test_that("a JSON round-trip restores double coord slots", {
   skip_if_not_installed("jsonlite")
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_flip()
+  p <- cars_pts() |> coord_flip()
   co <- spec_from_json(spec_to_json(p))@coord
   expect_identical(co@kind, "flip")
   expect_type(co@start, "double")
@@ -399,9 +392,7 @@ test_that("an untagged whole-number param decodes as double, a tagged one as int
 })
 
 test_that("deferred theme() tweaks on an unthemed plot serialize", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
-    theme(legend.position = "bottom", panel.spacing = 3)
+  p <- cars_pts() |> theme(legend.position = "bottom", panel.spacing = 3)
   expect_no_warning(s <- as_spec(p))
   expect_true(s$theme$deferred)
   expect_identical(s$theme$preset, "gray")
@@ -423,7 +414,7 @@ test_that("deferred theme() tweaks on an unthemed plot serialize", {
 })
 
 test_that("rich scale names and guide titles get the rich-label message", {
-  b <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  b <- cars_pts()
   bc <- vplot(transform(mtcars, cyl = factor(cyl))) |>
     mark_point(x = wt, y = mpg, color = cyl)
   rich <- "a rich label .* is not serializable; use a plain string"

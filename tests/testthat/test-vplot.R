@@ -78,8 +78,7 @@ test_that("multiple marks stack into multiple layers", {
 })
 
 test_that("scale_*() appends and overrides last-wins per aesthetic", {
-  p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg) |>
+  p <- cars_pts() |>
     scale_x_continuous(limits = c(0, 6)) |>
     scale_x_continuous(limits = c(1, 5))
   xs <- Filter(function(s) s@aesthetic == "x", p@scales)
@@ -105,7 +104,7 @@ test_that("summary() shows a readable spec tree", {
 })
 
 test_that("print() draws the plot and returns the spec invisibly", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   f <- local_tempfile(fileext = ".png")
   grDevices::png(f, width = 400, height = 300)
   on.exit(grDevices::dev.off(), add = TRUE)
@@ -131,13 +130,12 @@ test_that("the spec round-trips through serialize()", {
 # dimensions (width * dpi by height * dpi), and render_plot() can override it.
 
 test_that("authored dpi scales the rendered pixel dimensions", {
-  p <- vplot(mtcars, width = 6, height = 4) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts(width = 6, height = 4)
   # scene_raster() returns [channel, x, y]; default 96 dpi -> 6*96 by 4*96.
   d <- dim(vellum::scene_raster(p))
   expect_equal(d, c(4, 576, 384))
 
-  p2 <- vplot(mtcars, width = 6, height = 4, dpi = 150) |>
-    mark_point(x = wt, y = mpg)
+  p2 <- cars_pts(width = 6, height = 4, dpi = 150)
   expect_equal(dim(vellum::scene_raster(p2)), c(4, 900, 600))
 })
 
@@ -147,7 +145,7 @@ test_that("vplot() stores dpi on the spec", {
 })
 
 test_that("render_plot(dpi =) overrides the authored resolution", {
-  p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts(width = 4, height = 3)
   lo <- local_tempfile(fileext = ".png")
   hi <- local_tempfile(fileext = ".png")
   expect_equal(render_plot(p, lo, dpi = 72), lo)
@@ -158,13 +156,13 @@ test_that("render_plot(dpi =) overrides the authored resolution", {
 })
 
 test_that("render_plot() returns the path invisibly", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   f <- local_tempfile(fileext = ".png")
   expect_invisible(render_plot(p, f))
 })
 
 test_that("a composition inherits its first sub-plot's dpi", {
-  a <- vplot(mtcars, dpi = 150) |> mark_point(x = wt, y = mpg)
+  a <- cars_pts(dpi = 150)
   b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
   expect_equal(hconcat(a, b)@dpi, 150)
   # explicit dpi wins over inheritance
@@ -176,7 +174,7 @@ test_that("an invalid dpi is rejected", {
   expect_error(vplot(mtcars, dpi = -10), "positive number")
   expect_error(vplot(mtcars, dpi = c(96, 150)), "single positive number")
   expect_error(vplot(mtcars, dpi = Inf), "positive number") # now rejected too
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  p <- cars_pts()
   f <- local_tempfile(fileext = ".png")
   expect_error(render_plot(p, f, dpi = "hi"), "positive number")
   expect_error(concat(p, p, dpi = 0), "positive number")
