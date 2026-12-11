@@ -1,4 +1,4 @@
-#' @include classes.R
+#' @include classes.R spec-safety.R
 NULL
 
 # ---------------------------------------------------------------------------
@@ -309,12 +309,15 @@ NULL
   out
 }
 
-.values_from_ir <- function(ir) {
+# `formula_env` is the environment a formula is rebuilt in: the global
+# environment for a trusted spec, the sandbox of allowed functions for an
+# untrusted one.
+.values_from_ir <- function(ir, formula_env = globalenv()) {
   out <- list()
   for (nm in names(ir)) {
     v <- ir[[nm]]
     if (is.list(v) && !is.null(v[[".formula"]])) {
-      out[[nm]] <- stats::as.formula(v[[".formula"]], env = globalenv())
+      out[[nm]] <- stats::as.formula(v[[".formula"]], env = formula_env)
     } else if (.is_pattern_ir(v)) {
       out[[nm]] <- .pattern_from_ir(v[[".pattern"]])
     } else if (is.list(v) && !is.null(v[[".integer"]])) {
@@ -391,7 +394,7 @@ NULL
   out
 }
 
-.layer_from_ir <- function(rec, env) {
+.layer_from_ir <- function(rec, env, formula_env = globalenv()) {
   enc <- list()
   for (nm in names(rec$encoding)) {
     enc[[nm]] <- .channel_from_ir(rec$encoding[[nm]], env)
@@ -400,14 +403,17 @@ NULL
   ri <- .rule_intercepts(
     rec[["mark"]],
     enc,
-    .values_from_ir(rec[["params"]] %||% list())
+    .values_from_ir(rec[["params"]] %||% list(), formula_env)
   )
   LayerSpec(
     mark = rec[["mark"]],
     encoding = ri$encoding,
     params = ri$params,
     stat = rec[["stat"]] %||% "identity",
-    stat_params = .values_from_ir(rec[["stat_params"]] %||% list()),
+    stat_params = .values_from_ir(
+      rec[["stat_params"]] %||% list(),
+      formula_env
+    ),
     position = rec[["position"]] %||% "identity",
     blend = rec[["blend"]] %||% "normal",
     z = as.integer(rec[["z"]] %||% 0L),
@@ -986,6 +992,55 @@ NULL
 #' `log(x)`); the quosure's captured environment is dropped, so an encoding that
 #' closes over a local variable will not round-trip.
 #'
+#' @section Security:
+#' A spec carries R code as text: channel expressions (`"log(x)"`), facet
+#' variables, formulas (`"y ~ poly(x, 2)"`) and function names in parameters
+#' (`fun = "mean"`). A spec from outside the session, such as JSON an LLM agent
+#' wrote, could hold any code, so `from_spec()` treats it as untrusted unless
+#' `trusted = TRUE`. Before anything is evaluated, each expression is checked
+#' against an allowlist. It may use:
+#'
+#' * data columns, and inside `after_stat()` the stat's variables;
+#' * constants, and `pi`, `T`, `F`, `LETTERS`, `letters`, `month.abb`,
+#'   `month.name`;
+#' * arithmetic, comparison and logical operators, `%in%` and parentheses;
+#' * the pure functions `abs()`, `sqrt()`, `exp()`, `expm1()`, `log()`,
+#'   `log2()`, `log10()`, `log1p()`, `round()`, `signif()`, `floor()`,
+#'   `ceiling()`, `trunc()`, `sign()`, the trigonometric and hyperbolic
+#'   functions, `pmin()`, `pmax()`, `min()`, `max()`, `sum()`, `prod()`,
+#'   `mean()`, `median()`, `range()`, `sd()`, `var()`, `length()`,
+#'   `seq_along()`, `cumsum()`,
+#'   `cumprod()`, `cummin()`, `cummax()`, `rank()`, `rev()`, `c()`,
+#'   `factor()`, `as.factor()`, `ordered()`, `as.ordered()`, `levels()`,
+#'   `as.character()`, `as.numeric()`, `as.double()`, `as.integer()`,
+#'   `as.logical()`, `as.Date()`, `interaction()`, `cut()`, `ifelse()`,
+#'   `is.na()`, `is.finite()`, `xor()`, `I()`, `paste()`, `paste0()`,
+#'   `sprintf()`, `format()`, `nchar()`, `toupper()`, `tolower()`, `substr()`,
+#'   `substring()`, `trimws()`, `startsWith()`, `endsWith()` and
+#'   [after_stat()];
+#' * the `.data` pronoun (`.data$x`, `.data[["x"]]`);
+#' * in a formula, also `~`, `:`, the variables `x`, `y` and `.`, and the
+#'   basis functions `poly()`, `ns()`, `bs()`, `s()`, `te()`, `ti()`
+#'   (`splines::ns()`, `splines::bs()`, `mgcv::s()` and `mgcv::te()` by full
+#'   name).
+#'
+#' Anything else is refused: braces, assignment, `function`, `::` and `:::`,
+#' `$` and `@` on anything but `.data`, and every other call, including
+#' `get()`, `eval()`, `do.call()`, `system()`, file and `Sys.*()` functions.
+#' A function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
+#' `distribution`, `mark_signif()`'s `method`) must be one of the functions
+#' above, a summary such as `"mean_se"`, a d/p/q distribution function or a
+#' test such as `"t.test"`; a text value in `method.args`, `fun.args` or
+#' `args` that names any other function is refused too. The refusal is a
+#' `vellumplot_unsafe_spec` error naming the field and the offending piece;
+#' [spec_diagnose()] reports it as a diagnostic. An expression that passes is
+#' evaluated in a sandbox holding only the allowed functions, never in the
+#' global environment.
+#'
+#' A spec built in R ([vplot()] and the `mark_*()` functions) is code you ran
+#' yourself and is not checked. To read a spec you wrote that uses other
+#' functions, pass `trusted = TRUE`.
+#'
 #' Data is **inlined** when small (at most a few thousand cells and all-atomic
 #' columns) and otherwise stored **by reference** (name + content hash + column
 #' schema); a by-reference spec needs `from_spec(spec, data = )` to recompile.
@@ -996,7 +1051,15 @@ NULL
 #'   spec stores its data by reference; for a spec that inlines its data (or has
 #'   no data block), a supplied `data` takes precedence over the inlined copy.
 #' @param env The environment channel expressions are re-quoted in (default the
-#'   global environment).
+#'   global environment). Used only when `trusted = TRUE`; an untrusted spec is
+#'   evaluated in a sandbox that holds just the allowed functions.
+#' @param trusted Whether the spec is trusted code. The default, `FALSE`,
+#'   checks every expression, formula and function name in the spec against
+#'   an allowlist before anything is evaluated, and refuses the spec with a
+#'   `vellumplot_unsafe_spec` error otherwise (see the Security section).
+#'   Set `TRUE` only for a spec you wrote yourself or read from a source you
+#'   trust: its expressions then run as ordinary R code in `env`, with every
+#'   function available.
 #' @return `as_spec()` returns a named list; `from_spec()` returns a [PlotSpec].
 #' @seealso [spec_to_json()], [spec_to_vegalite()], [vplot_from_spec()]
 #' @examples
@@ -1124,9 +1187,12 @@ as_spec <- function(plot) {
 
 #' @rdname as_spec
 #' @export
-from_spec <- function(spec, data = NULL, env = globalenv()) {
+from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   if (!is.list(spec)) {
     cli::cli_abort("{.arg spec} must be a spec list from {.fn as_spec}.")
+  }
+  if (!rlang::is_bool(trusted)) {
+    cli::cli_abort("{.arg trusted} must be {.code TRUE} or {.code FALSE}.")
   }
   v <- spec$version %||% .SPEC_VERSION
   if (!identical(as.character(v), .SPEC_VERSION)) {
@@ -1151,13 +1217,25 @@ from_spec <- function(spec, data = NULL, env = globalenv()) {
       )
     }
   }
+  # Every piece that becomes code is checked before any of it is parsed into
+  # a quosure, and what passes is evaluated among the allowed functions only.
+  formula_env <- globalenv()
+  if (!trusted) {
+    .check_spec_safety(spec, columns = names(df))
+    env <- formula_env <- .spec_sandbox()
+  }
   p <- PlotSpec(
     data = df,
     width = as.double(spec$width %||% 6),
     height = as.double(spec$height %||% 4),
     dpi = as.double(spec$dpi %||% 96)
   )
-  p@layers <- lapply(spec$layers %||% list(), .layer_from_ir, env = env)
+  p@layers <- lapply(
+    spec$layers %||% list(),
+    .layer_from_ir,
+    env = env,
+    formula_env = formula_env
+  )
   p@scales <- lapply(spec$scales %||% list(), .scale_from_ir)
   if (!is.null(spec$coord)) {
     p@coord <- .coord_from_ir(spec$coord)

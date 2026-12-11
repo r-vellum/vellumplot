@@ -4,11 +4,18 @@
 \alias{mcp_serve}
 \title{Run the vellumplot MCP server}
 \usage{
-mcp_serve(input = "stdin", output = stdout())
+mcp_serve(input = "stdin", output = stdout(), out_dir = tempdir())
 }
 \arguments{
 \item{input, output}{Connections to read requests from / write responses to
 (defaults: standard input / output).}
+
+\item{out_dir}{The directory \code{render_spec} writes its output files to, and
+the only one it writes to. Defaults to the R session's temporary
+directory (\code{\link[=tempdir]{tempdir()}}), which is private to the server process, is
+removed when it exits, and holds none of the user's files that a
+steered agent could overwrite. Pass a project folder (for example
+\code{out_dir = "figures"}) to keep the files; it must exist.}
 }
 \value{
 Invisibly \code{NULL}, when the input stream closes.
@@ -27,6 +34,29 @@ Node or SDK. Point an MCP client at it with:
 \verb{Rscript -e 'vellumplot::mcp_serve()'}, or the bundled launcher
 \code{system.file("mcp/server.R", package = "vellumplot")}.
 }
+\section{Security}{
+
+The client is an LLM agent, and an agent can be steered by text it read
+(prompt injection), so the server treats every request as untrusted:
+\itemize{
+\item \code{render_spec} reads the spec with \code{\link[=spec_from_json]{spec_from_json()}}'s untrusted default
+and never with \code{trusted = TRUE}. Each channel expression, facet variable,
+formula and function name in the spec is checked against an allowlist
+(data columns, constants, operators and a fixed set of pure functions;
+see Security in \code{\link[=from_spec]{from_spec()}}) before anything is evaluated. A spec that
+would run other code, such as \code{system()}, \code{writeLines()} or \verb{\{}, comes
+back as an error diagnostic and nothing of it runs.
+\item \code{render_spec} writes only inside \code{out_dir}. A relative \code{out_path} is
+resolved against \code{out_dir}, not the working directory; an absolute path
+outside it, a \code{..} escape, a folder that does not exist, and a symbolic
+link (as the file, or a folder pointing outside) are refused.
+}
+
+\code{data_path} is read as given: the tools read any CSV file the server
+process can read, and \code{list_fields} returns its column names and example
+values to the agent.
+}
+
 \seealso{
 \code{\link[=spec_schema]{spec_schema()}}, \code{\link[=spec_fields]{spec_fields()}}, \code{\link[=vplot_from_spec]{vplot_from_spec()}}
 }

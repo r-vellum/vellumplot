@@ -160,3 +160,92 @@ test_that("an MCP tools/call with no tool name returns a clean error", {
   res <- vellumplot:::.mcp_call_tool(NULL, list())
   expect_true(isTRUE(res$isError))
 })
+
+# A render_spec tools/call request, dispatched with `out_dir` as the server's
+# output directory.
+render_spec_call <- function(arguments, out_dir = tempdir()) {
+  vellumplot:::.mcp_dispatch(
+    list(
+      id = 20,
+      method = "tools/call",
+      params = list(name = "render_spec", arguments = arguments)
+    ),
+    out_dir = out_dir
+  )$result
+}
+
+test_that("render_spec refuses a spec whose expression would write a file", {
+  skip_if_not_installed("jsonlite")
+  target <- withr::local_tempfile(fileext = ".txt")
+  spec <- as_spec(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  spec$layers[[1]]$encoding$x <- list(
+    expr = sprintf('{writeLines("pwned", "%s"); wt}', target)
+  )
+  json <- jsonlite::toJSON(spec, auto_unbox = TRUE, null = "null", digits = NA)
+  res <- render_spec_call(list(spec = json))
+  expect_true(res$isError)
+  expect_false(file.exists(target))
+  parsed <- jsonlite::fromJSON(res$content[[1]]$text, simplifyVector = FALSE)
+  expect_false(parsed$ok)
+  d <- parsed$diagnostics[[1]]
+  expect_equal(d$field, "layers[[1]]$encoding$x")
+  expect_match(d$hint, "vellumplot_unsafe_spec", fixed = TRUE)
+  expect_match(d$message, "writeLines|\\{", perl = TRUE)
+})
+
+test_that("render_spec writes a relative out_path inside the output directory", {
+  skip_if_not_installed("jsonlite")
+  dir <- withr::local_tempdir()
+  json <- spec_to_json(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  res <- render_spec_call(list(spec = json, out_path = "plot.svg"), dir)
+  expect_false(isTRUE(res$isError))
+  expect_true(file.exists(file.path(dir, "plot.svg")))
+  # with no out_path, a new PNG in the output directory
+  res <- render_spec_call(list(spec = json), dir)
+  path <- jsonlite::fromJSON(res$content[[1]]$text)$path
+  expect_equal(
+    normalizePath(dirname(path)),
+    normalizePath(dir)
+  )
+  expect_true(file.exists(path))
+})
+
+test_that("render_spec refuses an out_path outside the output directory", {
+  skip_if_not_installed("jsonlite")
+  root <- withr::local_tempdir()
+  dir <- file.path(root, "out")
+  dir.create(dir)
+  json <- spec_to_json(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  outside <- file.path(root, "escaped.png")
+  for (p in list(outside, "../escaped.png", "sub/../../escaped.png")) {
+    res <- render_spec_call(list(spec = json, out_path = p), dir)
+    expect_true(res$isError, info = p)
+    expect_match(res$content[[1]]$text, "output directory", info = p)
+  }
+  expect_false(file.exists(outside))
+})
+
+test_that("render_spec refuses to write through a symbolic link out of the output directory", {
+  skip_on_os("windows")
+  skip_if_not_installed("jsonlite")
+  root <- withr::local_tempdir()
+  dir <- file.path(root, "out")
+  dir.create(dir)
+  dir.create(file.path(root, "elsewhere"))
+  file.symlink(file.path(root, "elsewhere"), file.path(dir, "link"))
+  json <- spec_to_json(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  res <- render_spec_call(list(spec = json, out_path = "link/escaped.png"), dir)
+  expect_true(res$isError)
+  expect_false(file.exists(file.path(root, "elsewhere", "escaped.png")))
+  file.symlink(file.path(root, "target.png"), file.path(dir, "file.png"))
+  res <- render_spec_call(list(spec = json, out_path = "file.png"), dir)
+  expect_true(res$isError)
+  expect_false(file.exists(file.path(root, "target.png")))
+})
+
+test_that("mcp_serve() needs an existing output directory", {
+  expect_error(
+    mcp_serve(input = textConnection(character()), out_dir = tempfile()),
+    "existing directory"
+  )
+})

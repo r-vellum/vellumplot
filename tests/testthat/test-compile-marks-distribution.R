@@ -921,11 +921,16 @@ test_that("the sd method and k threshold both work", {
 })
 
 test_that("mark_outlier_label round-trips through a spec", {
-  expect_no_error(from_spec(as_spec(
-    vplot(mtcars) |>
-      mark_point(x = wt, y = mpg) |>
-      mark_outlier_label(x = wt, y = mpg, label = rownames(mtcars))
-  )))
+  # `rownames(mtcars)` reads an object outside the data, so only a trusted
+  # read evaluates it
+  expect_no_error(from_spec(
+    as_spec(
+      vplot(mtcars) |>
+        mark_point(x = wt, y = mpg) |>
+        mark_outlier_label(x = wt, y = mpg, label = rownames(mtcars))
+    ),
+    trusted = TRUE
+  ))
 })
 
 # Sina position + raincloud composition.

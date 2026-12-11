@@ -934,7 +934,13 @@ NULL
 #' @param json For `spec_to_vegalite()`, return a JSON string instead of a list.
 #' @param data Optional data frame for a Vega-Lite spec whose data is external.
 #' @param env Environment channel expressions are re-quoted in (for
-#'   `spec_from_vegalite()`).
+#'   `spec_from_vegalite()`, and only when `trusted = TRUE`).
+#' @param trusted For `spec_from_vegalite()`, whether the Vega-Lite spec is
+#'   trusted code. By default (`FALSE`) it is untrusted input, read like
+#'   [spec_from_json()] reads one: field names that become expressions (a
+#'   facet field) are checked against an allowlist before anything is
+#'   evaluated, and refused with a `vellumplot_unsafe_spec` error otherwise.
+#'   See the Security section of [from_spec()].
 #' @return `spec_to_vegalite()` returns a Vega-Lite spec (a list, or JSON string
 #'   if `json = TRUE`); `spec_from_vegalite()` returns a [PlotSpec].
 #' @seealso [as_spec()], [spec_to_json()]
@@ -1412,7 +1418,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 
 #' @rdname spec_to_vegalite
 #' @export
-spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
+spec_from_vegalite <- function(
+  vl,
+  data = NULL,
+  env = globalenv(),
+  trusted = FALSE
+) {
   if (is.character(vl)) {
     # Also accepts a file path (matching spec_from_json), via the shared reader.
     vl <- .read_json_spec(vl, "spec_from_vegalite()")
@@ -1657,7 +1668,10 @@ spec_from_vegalite <- function(vl, data = NULL, env = globalenv()) {
       "x" = "{unique(dropped)}"
     ))
   }
-  out <- from_spec(ir, data = data, env = env)
+  out <- from_spec(ir, data = data, env = env, trusted = trusted)
+  if (!trusted) {
+    env <- .spec_sandbox()
+  }
   # The tooltip channel is per-row interactivity, which the spec IR does not
   # carry: set it on each layer once the plot is built.
   for (i in seq_along(out@layers)) {

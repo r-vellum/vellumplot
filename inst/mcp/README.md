@@ -3,8 +3,8 @@
 A [Model Context Protocol](https://modelcontextprotocol.io) server that lets an
 agent generate **validated** vellumplot charts from data. It is pure R (no Node,
 no SDK) — newline-delimited JSON-RPC 2.0 over stdio — and delegates entirely to
-the package's serializer, so a generated chart is *data* (a spec), never executed
-code.
+the package's serializer, so a generated chart is *data* (a spec) whose few
+expressions are checked against an allowlist before they run.
 
 ## Tools
 
@@ -19,6 +19,30 @@ code.
 ```sh
 Rscript -e 'vellumplot::mcp_serve()'
 ```
+
+`render_spec` writes only inside the server's output directory, by default the
+R session's temporary directory. To keep the files, pass a folder that exists:
+
+```sh
+Rscript -e 'vellumplot::mcp_serve(out_dir = "figures")'
+```
+
+## Security
+
+The agent driving the server may have been steered by text it read (prompt
+injection), so the server treats every request as untrusted:
+
+- A spec's channel expressions, facet variables, formulas and function names
+  are checked against an allowlist (data columns, constants, operators and a
+  fixed set of pure functions; see `?vellumplot::from_spec`) before anything
+  runs. A spec that would call anything else comes back as a diagnostic with
+  the class `vellumplot_unsafe_spec`, and none of it runs. The server never
+  reads a spec with `trusted = TRUE`.
+- `out_path` must name a file inside the output directory: a relative path is
+  resolved against it, and an absolute path outside it, a `..` escape or a
+  symbolic link out of it is refused.
+- `data_path` is read as given, so the agent can read (and `list_fields` shows
+  examples from) any CSV file the server process can read.
 
 ## Configure a client
 

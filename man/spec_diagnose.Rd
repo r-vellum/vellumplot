@@ -5,9 +5,9 @@
 \alias{vplot_from_spec}
 \title{Diagnose a spec against its data}
 \usage{
-spec_diagnose(spec, data = NULL, env = globalenv())
+spec_diagnose(spec, data = NULL, env = globalenv(), trusted = FALSE)
 
-vplot_from_spec(spec, data = NULL, env = globalenv())
+vplot_from_spec(spec, data = NULL, env = globalenv(), trusted = FALSE)
 }
 \arguments{
 \item{spec}{A spec list (from \code{\link[=as_spec]{as_spec()}}), a JSON string, a \code{.json} path, or
@@ -17,7 +17,15 @@ a \link{PlotSpec}.}
 stores data by reference; optional (for field validation) when inlined.
 Ignored for a \link{PlotSpec}, which carries its own data.}
 
-\item{env}{Environment channel expressions are re-quoted in.}
+\item{env}{Environment channel expressions are re-quoted in (used only when
+\code{trusted = TRUE}).}
+
+\item{trusted}{Whether a serialized spec is trusted code; passed to
+\code{\link[=from_spec]{from_spec()}}. By default (\code{FALSE}) every expression, formula and
+function name in it is checked against an allowlist before anything is
+evaluated, and a refusal is reported as an error diagnostic naming the
+field (class \code{vellumplot_unsafe_spec} in its hint). Ignored for a
+\link{PlotSpec}, which is code you already ran.}
 }
 \value{
 \code{spec_diagnose()} returns a list of class \code{vellumplot_diagnosis} with

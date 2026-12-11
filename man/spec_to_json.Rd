@@ -7,7 +7,7 @@
 \usage{
 spec_to_json(plot, pretty = TRUE)
 
-spec_from_json(json, data = NULL, env = globalenv())
+spec_from_json(json, data = NULL, env = globalenv(), trusted = FALSE)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
@@ -17,7 +17,14 @@ spec_from_json(json, data = NULL, env = globalenv())
 \item{json}{A JSON spec string (or a path to a \code{.json} file).}
 
 \item{data, env}{Passed to \code{\link[=from_spec]{from_spec()}} — a data frame for a by-reference
-spec, and the environment channel expressions are re-quoted in.}
+spec, and the environment channel expressions are re-quoted in (used only
+when \code{trusted = TRUE}).}
+
+\item{trusted}{Passed to \code{\link[=from_spec]{from_spec()}}. By default (\code{FALSE}) the spec is
+untrusted input: every expression, formula and function name in it is
+checked against an allowlist before anything is evaluated (see the
+Security section). \code{TRUE} runs them as ordinary R code; use it only for
+a spec you wrote yourself.}
 }
 \value{
 \code{spec_to_json()} returns a length-1 JSON string; \code{spec_from_json()}
@@ -33,6 +40,21 @@ bridge. See \code{\link[=as_spec]{as_spec()}} for the serializable subset and it
 Numbers are written in the fewest digits that read back to the same
 double, so inline data, limits and breaks survive a round trip bit for bit.
 }
+\section{Security}{
+
+A JSON spec can hold R code as text (a channel \code{"expr"}, a facet variable,
+a formula, a function name such as \code{"fun": "mean"}), and JSON often comes
+from outside the session: an LLM agent, a file, a web request. So
+\code{spec_from_json()} reads it as untrusted. Each expression may only use data
+columns, constants, operators and a fixed set of pure functions (\code{log()},
+\code{factor()}, \code{paste()}, \code{\link[=after_stat]{after_stat()}}, ...; the full list is under
+Security in \code{\link[=from_spec]{from_spec()}}), and is evaluated in a sandbox that holds just
+those. Anything else, such as \verb{\{}, \verb{<-}, \code{system()}, \code{get()} or \code{::}, is
+refused with a \code{vellumplot_unsafe_spec} error that names the field and the
+function, before any of the spec runs. If you wrote the spec yourself and
+it calls other functions, read it with \code{trusted = TRUE}.
+}
+
 \examples{
 \dontshow{if (requireNamespace("jsonlite", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
