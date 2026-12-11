@@ -70,19 +70,21 @@ or date-time one, `ordinal` for a discrete scale over an ordered factor
 and `nominal` for any other discrete scale. A discrete field whose
 levels run in another order than Vega-Lite's ascending one (a factor's)
 carries them as its `sort`, and so does a facet field whose panels
-follow a factor's levels. Colours in a scale's `range` export as hex, as
-Vega reads no R colour names ("grey50"). A discrete colour or fill scale
-with a palette, or over data with missing values, writes its levels as
-the scale's `domain` with the colours vellumplot draws them in as its
-`range`; missing values are a null level drawn in `na.value`, with an
-"NA" legend key; on import, that null level becomes the scale's
-`na.value` again. A point mark says whether it is `filled` (Vega-Lite's
-point is hollow by default): hollow when every shape it draws is open
-(`"circle open"`, pch 0-14), filled otherwise, with each open shape
-among filled ones written as an outline path. Shapes Vega has no name
-for (`"cross"`, `"star"`) export as SVG paths, and a shape scale writes
-vellumplot's shapes for its levels. Date-times export as ISO 8601 in
-UTC. On import, inline values of a `temporal` field become a `Date`
+follow a factor's levels. On import, a `sort` array orders its field as
+a factor: the array's values first, then the field's other values in
+ascending order, as Vega-Lite draws them. Colours in a scale's `range`
+export as hex, as Vega reads no R colour names ("grey50"). A discrete
+colour or fill scale with a palette, or over data with missing values,
+writes its levels as the scale's `domain` with the colours vellumplot
+draws them in as its `range`; missing values are a null level drawn in
+`na.value`, with an "NA" legend key; on import, that null level becomes
+the scale's `na.value` again. A point mark says whether it is `filled`
+(Vega-Lite's point is hollow by default): hollow when every shape it
+draws is open (`"circle open"`, pch 0-14), filled otherwise, with each
+open shape among filled ones written as an outline path. Shapes Vega has
+no name for (`"cross"`, `"star"`) export as SVG paths, and a shape scale
+writes vellumplot's shapes for its levels. Date-times export as ISO 8601
+in UTC. On import, inline values of a `temporal` field become a `Date`
 (bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
 
 A continuous x or y scale whose data leaves zero out exports
