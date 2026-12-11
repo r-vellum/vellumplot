@@ -398,19 +398,6 @@ NULL
   list(mark = mark_def, encoding = enc)
 }
 
-# Domain levels in the type of the field's values: Vega matches a domain
-# value to a datum by strict equality, so the levels of a number or logical
-# drawn as a category are written as numbers or booleans, not text.
-.vl_typed_domain <- function(lv, values) {
-  if (is.numeric(values)) {
-    suppressWarnings(as.numeric(lv))
-  } else if (is.logical(values)) {
-    as.logical(lv)
-  } else {
-    lv
-  }
-}
-
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 # `values` are the layer's resolved values of the channel and `trained` its
 # trained scale, when known.
