@@ -185,12 +185,16 @@ CoordSpec <- S7::new_class(
 # centre to the rim whatever their width; bars measured in its levels reach
 # down to position 0, as ggplot2's radius does. A discrete angle keeps its
 # half-band padding, as ggplot2's does. coord_radial() keeps the usual
-# padding on both, as ggplot2's `coord_radial(expand = TRUE)` does, and
-# explicit limits (`lim`) always win.
+# padding on both, as ggplot2's `coord_radial(expand = TRUE)` does, and pads
+# a discrete axis further (`.radial_pad_discrete()`); explicit limits (`lim`)
+# always win.
 .polar_unpad <- function(sc, spec, resolved, aes, lim = NULL) {
   co <- .coord_of(spec)
-  if (!identical(co@kind, "polar") || isTRUE(co@expand) || !is.null(lim)) {
+  if (!identical(co@kind, "polar") || !is.null(lim)) {
     return(sc)
+  }
+  if (isTRUE(co@expand)) {
+    return(.radial_pad_discrete(sc, co, resolved, aes))
   }
   if (!isTRUE(sc$discrete)) {
     if (is.null(sc$unpadded)) {
@@ -230,6 +234,48 @@ CoordSpec <- S7::new_class(
     dom <- rev(dom)
   }
   .scale_set(sc, domain = dom)
+}
+
+# How far past its first and last level coord_radial() pads a discrete axis,
+# in bands: ggplot2's default discrete expansion (`expansion(add = 0.6)`).
+.RADIAL_DISCRETE_PAD <- 0.6
+
+# coord_radial()'s discrete axis `aes` (trained scale `sc`), padded as
+# ggplot2 pads it: 0.6 of a band past the first and last level, where the
+# trained axis stops half a band out, so a rose's wedges no longer start at
+# the start angle. A domain that already reaches further (bars measured in
+# levels, which run from position 0) keeps its reach. A pie's radius (one
+# ring of stacked slices) keeps its half band, so the pie fills the disc
+# just as its slices close the circle (`theta_stack_map`).
+.radial_pad_discrete <- function(sc, co, resolved, aes) {
+  k <- length(sc$levels)
+  if (!isTRUE(sc$discrete) || !k) {
+    return(sc)
+  }
+  if (!identical(aes, co@theta) && k == 1L && .has_pie_layer(resolved)) {
+    return(sc)
+  }
+  pad <- .RADIAL_DISCRETE_PAD
+  dom <- sort(sc$domain)
+  dom <- c(min(dom[1], 1 - pad), max(dom[2], k + pad))
+  if (sc$domain[1] > sc$domain[2]) {
+    dom <- rev(dom)
+  }
+  .scale_set(sc, domain = dom)
+}
+
+# Does any of the `resolved` layers draw a pie: bars that stack (or a
+# `mark_pie()` / `mark_donut()` layer)?
+.has_pie_layer <- function(resolved) {
+  any(vapply(
+    resolved,
+    function(L) {
+      identical(L$mark, "bar") &&
+        (isTRUE(L$stat_params$pie) ||
+          isTRUE(L$position %in% c("stack", "fill")))
+    },
+    logical(1)
+  ))
 }
 
 # The width of each of a layer's `n` polar bars on a category axis of band
@@ -557,8 +603,10 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #' (e.g. a half-circle gauge) and `inner_radius` to open a **donut hole**. With
 #' `end = NULL` and `inner_radius = 0` it matches `coord_polar()`, except that
 #' its axes keep their scales' usual padding, as ggplot2's `coord_radial()`
-#' does. A pie (stacked bars in a single ring) ignores the angle's padding,
-#' so it still closes the circle.
+#' does: a discrete angle or radius reaches 0.6 of a band past its first and
+#' last level. A pie (stacked bars in a single ring) ignores the angle's
+#' padding, so it still closes the circle, and spans the whole radius, so it
+#' fills the disc.
 #'
 #' @param end Arc end angle in radians; `NULL` (default) sweeps a full turn from
 #'   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2` for a

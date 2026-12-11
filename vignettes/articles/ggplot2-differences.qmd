@@ -273,8 +273,11 @@ Under `coord_radial(theta = "y")`, a pie (stacked bars in a single ring, or
 `mark_pie()` and `mark_donut()`) sweeps the angle scale without its padding,
 so it closes the circle as it does under `coord_polar()`. ggplot2's
 `coord_radial()` pads the angle scale, so its pie leaves a gap where the
-slices end. Bars in several rings, such as a radial bar chart or a bullseye,
-keep the padding, as in ggplot2.
+slices end. The pie's single ring also spans the whole radius, so it fills
+the disc; ggplot2's `coord_radial()` pads its discrete radius 0.6 of a band
+each side, which leaves a hole at the centre and a gap at the rim. Bars in
+several rings, such as a radial bar chart or a bullseye, keep the padding, as
+in ggplot2.
 
 Why: a pie with a gap does not read as parts of a whole.
 

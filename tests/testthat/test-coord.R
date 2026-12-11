@@ -412,6 +412,49 @@ test_that("a set expand and coord_radial() keep the axis padding", {
   expect_equal(ctx$theta_dom, c(0.5, 3.5))
 })
 
+test_that("coord_radial() pads a discrete axis by 0.6 of a band, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  base <- vplot(d) |> mark_bar(x = g, y = n)
+  # a rose: each wedge takes 1 / 3.2 of the turn, the first starting 0.1 / 3.2
+  # past the start angle, as ggplot2's theta range of [0.4, 3.6]
+  rose <- base |> coord_radial()
+  expect_equal(polar_ctx_of(rose)$theta_dom, c(0.4, 3.6))
+  wedges <- polar_sectors(rose)
+  expect_equal(abs(wedges$theta1 - wedges$theta0), rep(2 * pi / 3.2, 3))
+  expect_equal(
+    pi / 2 - max(wedges$theta0[1], wedges$theta1[1]),
+    2 * pi * 0.1 / 3.2
+  )
+  # a discrete radius (rings) likewise
+  rings <- polar_ctx_of(base |> coord_radial(theta = "y"))
+  expect_equal(rings$r_dom, c(0.4, 3.6))
+  # bars measured in levels along a discrete radius still reach down to 0
+  lev <- data.frame(g = c("a", "b", "c"), h = c("x", "y", "y"))
+  low <- polar_ctx_of(
+    vplot(lev) |> mark_bar(x = h, y = g) |> coord_radial()
+  )
+  expect_equal(low$r_dom, c(0, 3.6))
+  # coord_polar() keeps the half band, as ggplot2's does
+  expect_equal(polar_ctx_of(base |> coord_polar())$theta_dom, c(0.5, 3.5))
+})
+
+test_that("a pie under coord_radial() stays closed and fills the disc", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  stacked <- vplot(d) |>
+    mark_bar(x = "", y = n, fill = g) |>
+    coord_radial(theta = "y")
+  pie <- vplot(d) |>
+    mark_pie(value = n, fill = g) |>
+    coord_radial(theta = "y")
+  for (p in list(stacked, pie)) {
+    s <- polar_sectors(p)
+    ctx <- polar_ctx_of(p)
+    expect_equal(abs(sum(s$theta1 - s$theta0)), 2 * pi)
+    expect_equal(s$r0, rep(0, 3))
+    expect_equal(s$r1, rep(ctx$rmax, 3))
+  }
+})
+
 test_that("coord_radial()'s padding survives a spec round trip", {
   p <- vplot(data.frame(a = 1:4, r = 1:4)) |>
     mark_point(x = a, y = r) |>
@@ -594,15 +637,18 @@ test_that("coord_radial sets the polar coord with end + inner_radius", {
 })
 
 test_that("coord_radial() with defaults is coord_polar() with padded axes", {
-  base <- vplot(mtcars) |> mark_bar(x = factor(cyl))
+  # (a discrete axis pads further, `.radial_pad_discrete()`)
+  pts <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_equal(
-    sm_xy(base |> coord_radial(theta = "x")),
+    sm_xy(pts |> coord_radial(theta = "x")),
     sm_xy(
-      base |>
+      pts |>
+        scale_x_continuous(expand = c(0.05, 0)) |>
         scale_y_continuous(expand = c(0.05, 0)) |>
         coord_polar(theta = "x")
     )
   )
+  base <- vplot(mtcars) |> mark_bar(x = factor(cyl))
   expect_false(isTRUE(all.equal(
     sm_xy(base |> coord_radial(theta = "x")),
     sm_xy(base |> coord_polar(theta = "x"))
