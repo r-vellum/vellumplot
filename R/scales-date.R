@@ -7,8 +7,17 @@ NULL
 #' (`_datetime`) variable mapped to `color`, `fill`, `size` or `alpha`. A
 #' date on these aesthetics already trains a continuous scale with date
 #' labels; declare one of these to set the break interval, the label format,
-#' the limits as dates, or the palette. They take the arguments of their
-#' ggplot2 namesakes.
+#' the limits as dates, or the palette.
+#'
+#' Of their ggplot2 namesakes' arguments they take `name`, `limits`,
+#' `date_breaks`, `date_labels`, `breaks`, `labels`, `oob`, `low`, `high` and
+#' `na.value` (colour and fill) and `range` (size and alpha). They have no
+#' `timezone` (date-times are labelled in their own zone), `minor_breaks` or
+#' `date_minor_breaks` (a legend has no minor breaks), `guide` (set it with
+#' [guides()]), `space` (ramps blend in Oklab, see [scale_color_continuous()])
+#' or `aesthetics` (each constructor sets one aesthetic). A date scale maps
+#' only its own class: a number, or a `Date` on a `_datetime` scale, is an
+#' error, as in ggplot2.
 #'
 #' The colour and fill forms ramp from `low` to `high` and draw a colourbar.
 #' The size and alpha forms map the dates linearly onto `range`, as
@@ -18,7 +27,7 @@ NULL
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param limits A length-2 `Date` (for `_date`) or `POSIXct` (for
 #'   `_datetime`) vector fixing the mapped range, or `NULL` to train from the
-#'   data.
+#'   data. An `NA` end is taken from the data.
 #' @param date_breaks A break interval string, e.g. `"1 month"`, `"2 weeks"`
 #'   or `"6 hours"` (passed to [scales::breaks_width()]). `NULL` uses
 #'   `pretty()`.
@@ -357,7 +366,9 @@ scale_alpha_datetime <- function(
     plot,
     ScaleSpec(
       aesthetic = aesthetic,
-      type = "continuous",
+      # "date" / "datetime" mark the class the scale maps, checked against
+      # the data when it trains; it trains as a continuous scale
+      type = if (identical(cls, "Date")) "date" else "datetime",
       domain = limits,
       palette = palette,
       range = range,
@@ -372,21 +383,23 @@ scale_alpha_datetime <- function(
   )
 }
 
-# Validate the limits of a date scale: NULL, or two non-missing values of
-# class `cls` ("Date" or "POSIXct").
+# Validate the limits of a date scale: NULL, or two values of class `cls`
+# ("Date" or "POSIXct"). An NA end is taken from the data, as in ggplot2.
 .check_date_limits <- function(x, cls, call = rlang::caller_env()) {
   if (is.null(x)) {
     return(invisible(x))
   }
-  .check_continuous_limits(x, "limits", call = call)
-  if (!inherits(x, cls) || anyNA(x)) {
+  if (!inherits(x, cls) || length(x) != 2L) {
     cli::cli_abort(
       c(
-        "{.arg limits} must be two non-missing {.cls {cls}} values.",
+        "{.arg limits} must be two {.cls {cls}} values.",
         i = "Got {.obj_type_friendly {x}}."
       ),
       call = call
     )
+  }
+  if (!anyNA(x)) {
+    .check_continuous_limits(x, "limits", call = call)
   }
   invisible(x)
 }

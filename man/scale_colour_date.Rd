@@ -152,7 +152,7 @@ scale_alpha_datetime(
 
 \item{limits}{A length-2 \code{Date} (for \verb{_date}) or \code{POSIXct} (for
 \verb{_datetime}) vector fixing the mapped range, or \code{NULL} to train from the
-data.}
+data. An \code{NA} end is taken from the data.}
 
 \item{date_breaks}{A break interval string, e.g. \code{"1 month"}, \code{"2 weeks"}
 or \code{"6 hours"} (passed to \code{\link[scales:breaks_width]{scales::breaks_width()}}). \code{NULL} uses
@@ -188,10 +188,19 @@ Declare the scale of a \code{Date} (\verb{_date}) or date-time \code{POSIXct}
 (\verb{_datetime}) variable mapped to \code{color}, \code{fill}, \code{size} or \code{alpha}. A
 date on these aesthetics already trains a continuous scale with date
 labels; declare one of these to set the break interval, the label format,
-the limits as dates, or the palette. They take the arguments of their
-ggplot2 namesakes.
+the limits as dates, or the palette.
 }
 \details{
+Of their ggplot2 namesakes' arguments they take \code{name}, \code{limits},
+\code{date_breaks}, \code{date_labels}, \code{breaks}, \code{labels}, \code{oob}, \code{low}, \code{high} and
+\code{na.value} (colour and fill) and \code{range} (size and alpha). They have no
+\code{timezone} (date-times are labelled in their own zone), \code{minor_breaks} or
+\code{date_minor_breaks} (a legend has no minor breaks), \code{guide} (set it with
+\code{\link[=guides]{guides()}}), \code{space} (ramps blend in Oklab, see \code{\link[=scale_color_continuous]{scale_color_continuous()}})
+or \code{aesthetics} (each constructor sets one aesthetic). A date scale maps
+only its own class: a number, or a \code{Date} on a \verb{_datetime} scale, is an
+error, as in ggplot2.
+
 The colour and fill forms ramp from \code{low} to \code{high} and draw a colourbar.
 The size and alpha forms map the dates linearly onto \code{range}, as
 \code{\link[=scale_size]{scale_size()}} and \code{\link[=scale_alpha]{scale_alpha()}} do.

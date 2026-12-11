@@ -123,10 +123,59 @@ test_that("the date scales check their limits and range", {
   )
   expect_error(
     scale_fill_date(p, limits = as.Date("2020-01-01")),
-    "length-2"
+    "two"
   )
   expect_error(scale_alpha_date(p, range = c(0, 2)), "<= 1")
   expect_error(scale_size_datetime(p, range = c("a", "b")), "numeric")
+})
+
+test_that("an NA end of a date scale's limits comes from the data", {
+  d <- date_df()
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = day) |>
+    scale_colour_date(limits = as.Date(c(NA, "2020-12-31")))
+  sc <- train_scales(p)$color
+  expect_equal(sc$range, as.numeric(c(min(d$day), as.Date("2020-12-31"))))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, size = at) |>
+    scale_size_datetime(
+      limits = as.POSIXct(c("2020-01-01 02:00", NA), tz = "UTC")
+    )
+  sc <- train_scales(p)$size
+  expect_equal(
+    sc$range,
+    as.numeric(c(as.POSIXct("2020-01-01 02:00", tz = "UTC"), max(d$at)))
+  )
+})
+
+test_that("a date scale refuses data of another class, as ggplot2 does", {
+  d <- date_df()
+  expect_error(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, color = y) |> scale_colour_date()
+    ),
+    "Date"
+  )
+  expect_error(
+    train_scales(
+      vplot(d) |>
+        mark_point(x = x, y = y, color = day) |>
+        scale_colour_datetime()
+    ),
+    "POSIXct"
+  )
+  expect_error(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, alpha = y) |> scale_alpha_date()
+    ),
+    "Date"
+  )
+  expect_error(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, size = day) |> scale_size_datetime()
+    ),
+    "POSIXct"
+  )
 })
 
 test_that("scale_color_date() and scale_color_datetime() are the colour forms", {
@@ -138,11 +187,23 @@ test_that("a date colour scale survives the JSON round trip", {
   p <- vplot(date_df()) |>
     mark_point(x = x, y = y, color = day) |>
     scale_colour_date(date_breaks = "3 months", date_labels = "%b")
-  back <- spec_from_json(spec_to_json(p), data = date_df())
+  json <- spec_to_json(p)
+  back <- spec_from_json(json, data = date_df())
   expect_identical(
     train_scales(back)$color$legend_labels,
     train_scales(p)$color$legend_labels
   )
+})
+
+test_that("the spec schema takes a date colour scale and a date axis", {
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  p <- vplot(date_df()) |>
+    mark_point(x = day, y = y, color = day) |>
+    scale_colour_date() |>
+    scale_x_date()
+  expect_true(v(spec_to_json(p)))
 })
 
 test_that("the date colour scales match ggplot2's breaks and labels", {

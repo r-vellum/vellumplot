@@ -163,7 +163,7 @@
       "required": ["aesthetic", "type"],
       "properties": {
         "aesthetic": { "enum": ["x", "y", "color", "fill", "size", "shape", "alpha", "linetype", "linewidth", "pattern"] },
-        "type": { "enum": ["continuous", "discrete", "binned", "area", "identity"] },
+        "type": { "enum": ["continuous", "discrete", "binned", "area", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale)." },
         "domain": { "type": "array", "description": "Limits." },
         "palette": {
           "description": "A colour/shape vector, a palette-name string, an object of values keyed by level (a named manual palette, e.g. {\"c\": \"red\", \"a\": \"blue\"}), or (a pattern scale) an array of pattern records, or an object of them keyed by level.",

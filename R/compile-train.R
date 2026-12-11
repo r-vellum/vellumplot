@@ -1581,6 +1581,10 @@ NULL
   } else {
     "discrete"
   }
+  if (type %in% c("date", "datetime")) {
+    .check_date_scale_values(values, type, aes)
+    type <- "continuous"
+  }
   # A discrete scale (scale_*_manual(), _discrete(), _brewer(), ...) on a
   # numeric variable: ggplot2 refuses it, rather than giving every distinct
   # number its own colour.
@@ -1708,13 +1712,7 @@ NULL
     v <- v[is.finite(v)]
     # A user-set `limits` (domain) fixes the colour range, matching the size /
     # alpha trainer; without it the range is the observed data extent.
-    rng <- if (!is.null(scalespec) && !is.null(scalespec@domain)) {
-      as.numeric(scalespec@domain)
-    } else if (length(v)) {
-      range(v)
-    } else {
-      c(0, 1)
-    }
+    rng <- .limits_or_range(scalespec, v)
     single <- diff(rng) == 0
     if (single) {
       rng <- rng + c(-0.5, 0.5)
@@ -1887,6 +1885,39 @@ NULL
 # The pooled values of a channel as one Date or POSIXct vector when every
 # layer that maps it with data maps a date or every one a date-time, else
 # NULL.
+# The range a continuous colour, size or alpha scale maps: the scale's
+# `limits`, an NA end of them taken from the data (as ggplot2 fills it), or
+# the data's range, or c(0, 1) with no data.
+.limits_or_range <- function(scalespec, v) {
+  data_rng <- if (length(v)) range(v) else c(0, 1)
+  if (is.null(scalespec) || is.null(scalespec@domain)) {
+    return(data_rng)
+  }
+  rng <- as.numeric(scalespec@domain)
+  rng[is.na(rng)] <- data_rng[is.na(rng)]
+  rng
+}
+
+# A date scale (`scale_colour_date()`, `scale_size_datetime()`, ...) maps
+# only its own class, as ggplot2's refuses any other: a number would be read
+# as days or seconds since 1970, and a Date on a date-time scale as seconds.
+.check_date_scale_values <- function(values, type, aes) {
+  cls <- if (identical(type, "date")) "Date" else "POSIXct"
+  vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
+  if (all(vapply(vals, inherits, logical(1), what = cls))) {
+    return(invisible())
+  }
+  bad <- Filter(function(v) !inherits(v, cls), vals)[[1]]
+  cli::cli_abort(
+    c(
+      "A {.fn scale_{aes}_{type}} scale needs {.cls {cls}} values.",
+      x = "{.field {aes}} is mapped to {.obj_type_friendly {bad}}.",
+      i = "Map a {.cls {cls}} column, or use another {aes} scale."
+    ),
+    call = NULL
+  )
+}
+
 .time_values <- function(values) {
   vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
   if (!length(vals)) {
@@ -2044,6 +2075,9 @@ NULL
     out_default
   }
   stype <- if (!is.null(scalespec)) scalespec@type else ""
+  if (stype %in% c("date", "datetime")) {
+    .check_date_scale_values(values, stype, aes)
+  }
   # scale_size_binned(): classes of the data, one size per class.
   if (identical(stype, "binned")) {
     return(.train_binned_aes(
@@ -2094,13 +2128,7 @@ NULL
   # its key, which `na.value` gives a mark.
   has_na <- anyNA(v) && !identical(aes, "size")
   v <- v[is.finite(v)]
-  rng <- if (!is.null(scalespec) && !is.null(scalespec@domain)) {
-    as.numeric(scalespec@domain)
-  } else if (length(v)) {
-    range(v)
-  } else {
-    c(0, 1)
-  }
+  rng <- .limits_or_range(scalespec, v)
   single <- diff(rng) == 0
   if (single) {
     rng <- rng + c(-0.5, 0.5)
