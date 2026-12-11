@@ -1480,3 +1480,38 @@ test_that("a single date or date-time on colour or size is labelled in full", {
   sc <- train_scales(vplot(d) |> mark_point(x = x, y = y, color = at))$color
   expect_identical(sc$legend_labels, "2020-01-01 10:30:00")
 })
+
+test_that("binned colour, fill and size scales refuse dates, as ggplot2 does", {
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    day = as.Date("2020-01-01") + c(0, 50, 100),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:2)
+  )
+  msg <- "Binned scales only support continuous data"
+  expect_error(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, color = day) |> scale_color_binned()
+    ),
+    msg
+  )
+  expect_error(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, fill = at) |> scale_fill_steps()
+    ),
+    msg
+  )
+  expect_error(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, size = day) |> scale_size_binned()
+    ),
+    msg
+  )
+  # numbers still bin
+  expect_identical(
+    train_scales(
+      vplot(d) |> mark_point(x = x, y = y, color = y) |> scale_color_binned()
+    )$color$type,
+    "binned"
+  )
+})

@@ -1650,6 +1650,7 @@ NULL
   }
 
   if (identical(type, "binned")) {
+    .check_binned_values(values)
     v <- as.numeric(unlist(values, use.names = FALSE))
     v <- v[is.finite(v)]
     brks <- .binned_class_breaks(v, scalespec, user_breaks)
@@ -1918,6 +1919,22 @@ NULL
 # The pooled values of a channel as one Date or POSIXct vector when every
 # layer that maps it with data maps a date or every one a date-time, else
 # NULL.
+# A binned colour, fill or size scale classes numbers only. Dates
+# and date-times would be classed, and labelled, as day or second counts,
+# so they are refused with ggplot2's message.
+.check_binned_values <- function(values) {
+  if (any(vapply(values, inherits, logical(1), what = c("Date", "POSIXt")))) {
+    cli::cli_abort(
+      c(
+        "Binned scales only support continuous data.",
+        i = "A date or date-time is mapped to a binned scale."
+      ),
+      call = NULL
+    )
+  }
+  invisible()
+}
+
 .time_values <- function(values) {
   vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
   if (!length(vals)) {
@@ -2080,6 +2097,7 @@ NULL
   }
   # scale_size_binned(): classes of the data, one size per class.
   if (identical(stype, "binned")) {
+    .check_binned_values(values)
     return(.train_binned_aes(
       scalespec,
       values,
