@@ -1916,9 +1916,6 @@ NULL
   )
 }
 
-# The pooled values of a channel as one Date or POSIXct vector when every
-# layer that maps it with data maps a date or every one a date-time, else
-# NULL.
 # A binned colour, fill or size scale classes numbers only. Dates
 # and date-times would be classed, and labelled, as day or second counts,
 # so they are refused with ggplot2's message.
@@ -1935,6 +1932,9 @@ NULL
   invisible()
 }
 
+# The pooled values of a channel as one Date or POSIXct vector when every
+# layer that maps it with data maps a date or every one a date-time, else
+# NULL.
 .time_values <- function(values) {
   vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
   if (!length(vals)) {
