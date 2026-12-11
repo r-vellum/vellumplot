@@ -1464,3 +1464,19 @@ test_that("a labelling function on a date colour, size or alpha scale gets dates
     format(structure(sc$legend_breaks, class = "Date"), "%b %d")
   )
 })
+
+test_that("a single date or date-time on colour or size is labelled in full", {
+  d <- data.frame(
+    x = 1,
+    y = 1,
+    day = as.Date("2020-01-01"),
+    at = as.POSIXct("2020-01-01 10:30", tz = "UTC")
+  )
+  sc <- train_scales(vplot(d) |> mark_point(x = x, y = y, color = day))$color
+  expect_identical(sc$legend_labels, "2020-01-01")
+  expect_equal(sc$legend_breaks, as.numeric(d$day))
+  sc <- train_scales(vplot(d) |> mark_point(x = x, y = y, size = day))$size
+  expect_identical(sc$legend_labels, "2020-01-01")
+  sc <- train_scales(vplot(d) |> mark_point(x = x, y = y, color = at))$color
+  expect_identical(sc$legend_labels, "2020-01-01 10:30:00")
+})

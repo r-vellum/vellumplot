@@ -1715,7 +1715,8 @@ NULL
     } else {
       c(0, 1)
     }
-    if (diff(rng) == 0) {
+    single <- diff(rng) == 0
+    if (single) {
       rng <- rng + c(-0.5, 0.5)
     }
     pal256 <- .ramp_pal(.continuous_stops(pal), 256)
@@ -1753,7 +1754,9 @@ NULL
       user_breaks,
       user_labels,
       aes,
-      time_proto
+      time_proto,
+      scalespec,
+      single
     )
     trained_scale(
       aes,
@@ -1824,19 +1827,35 @@ NULL
 # over the range `rng`: the scale's own `breaks` and `labels` when it has
 # them, else extended breaks with number labels -- or, for a date or
 # date-time (`time_proto`), pretty() breaks with its date labels ("Jan",
-# "Feb", "06:00"), as ggplot2's date scales label them.
+# "Feb", "06:00"), as ggplot2's date scales label them. A date scale's
+# `date_breaks` interval and `date_labels` format (`scalespec`) replace
+# pretty()'s. A `single` date (the data's one value, which `rng` pads) is
+# its own break, labelled in full ("2020-01-01"), as ggplot2 does.
 .continuous_legend_keys <- function(
   rng,
   user_breaks,
   user_labels,
   aes,
-  time_proto = NULL
+  time_proto = NULL,
+  scalespec = NULL,
+  single = FALSE
 ) {
+  dated <- !is.null(time_proto) && !is.null(scalespec)
+  dbreaks <- if (dated) scalespec@date_breaks
+  dlabels <- if (dated) scalespec@date_labels
+  fmt_time <- function(b) {
+    at <- .as_like_time(b, time_proto)
+    if (is.null(dlabels)) format(at) else format(at, dlabels)
+  }
   auto <- NULL
   lbrk <- if (!is.null(user_breaks)) {
     as.numeric(user_breaks)
+  } else if (!is.null(time_proto) && single) {
+    mean(rng)
+  } else if (!is.null(time_proto) && !is.null(dbreaks)) {
+    as.numeric(scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)))
   } else if (!is.null(time_proto)) {
-    auto <- .pretty_time_breaks(rng, time_proto, NULL)
+    auto <- .pretty_time_breaks(rng, time_proto, NULL, dlabels)
     as.numeric(auto$breaks)
   } else {
     scales::breaks_extended()(rng)
@@ -1858,7 +1877,7 @@ NULL
     if (!is.null(auto)) {
       as.character(auto$labels[match(lbrk, as.numeric(auto$breaks))])
     } else if (!is.null(time_proto)) {
-      format(.as_like_time(lbrk, time_proto))
+      fmt_time(lbrk)
     } else {
       .label_number_default(lbrk)
     }
@@ -2082,7 +2101,8 @@ NULL
   } else {
     c(0, 1)
   }
-  if (diff(rng) == 0) {
+  single <- diff(rng) == 0
+  if (single) {
     rng <- rng + c(-0.5, 0.5)
   }
   # `scale_size_area()` (type "area") maps value -> marker *area*: size 0 at
@@ -2124,7 +2144,9 @@ NULL
     if (!is.null(scalespec)) scalespec@breaks,
     if (!is.null(scalespec)) scalespec@labels,
     aes,
-    .time_values(values)
+    .time_values(values),
+    scalespec,
+    single
   )
   lbrk <- keys$breaks
   rlang::exec(
