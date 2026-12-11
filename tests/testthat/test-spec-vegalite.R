@@ -1017,8 +1017,9 @@ test_that("a named shape palette exports only the levels it gives a shape", {
     mark_point(x = x, y = y, shape = g) |>
     scale_shape_manual(values = c(b = 2, a = 1))
   sc <- suppressWarnings(spec_to_vegalite(p))$encoding$shape$scale
-  expect_identical(unlist(sc$domain), c("b", "a"))
-  expect_length(unlist(sc$range), 2L)
+  # (and a null level for the missing value)
+  expect_identical(sc$domain, c("b", "a", NA))
+  expect_length(unlist(sc$range), 3L)
   expect_false(any(grepl("grey|#", unlist(sc$range))))
 })
 
@@ -1084,6 +1085,37 @@ test_that("point shapes export as shapes Vega can draw", {
     c("circle", "square", "triangle-up")
   )
   expect_identical(enc$sort, c("c", "b", "a"))
+  # the open line and star markers among filled ones are outlines too
+  p <- vplot(data.frame(x = 1:4, y = 1, g = c("a", "b", "c", "d"))) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(
+      values = c("star open", "plus open", "cross open", "circle")
+    )
+  rng <- unlist(spec_to_vegalite(p)$encoding$shape$scale$range)
+  expect_true(all(grepl("^M", rng[1:3])))
+  expect_false(any(rng[1:3] %in% unname(.VL_SHAPE)))
+  expect_match(rng[1], "Z.*M.*Z$")
+  # a logical writes its domain as booleans, which match its values
+  b <- data.frame(x = 1:4, y = 1:4, b = c(TRUE, FALSE, TRUE, FALSE))
+  sc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, shape = b)
+  )$encoding$shape$scale
+  expect_identical(sc$domain, c(FALSE, TRUE))
+  sc <- spec_to_vegalite(
+    vplot(b) |>
+      mark_point(x = x, y = y, shape = b) |>
+      scale_shape_manual(values = c("triangle", "square"))
+  )$encoding$shape$scale
+  expect_identical(sc$domain, c(FALSE, TRUE))
+  expect_identical(unlist(sc$range), c("triangle-up", "square"))
+  # a missing value is a null level in vellumplot's NA shape, keyed "NA"
+  b$b[2] <- NA
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, shape = b)
+  )$encoding$shape
+  expect_identical(enc$scale$domain, c(FALSE, TRUE, NA))
+  expect_identical(unlist(enc$scale$range)[3], "circle")
+  expect_match(enc$legend$labelExpr, "'NA'")
 })
 
 test_that("a date on colour exports as a temporal field", {

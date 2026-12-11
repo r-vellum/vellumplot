@@ -281,7 +281,22 @@ NULL
   square = "M-1,-1H1V1H-1ZM-0.75,-0.75V0.75H0.75V-0.75Z",
   diamond = "M0,-1L1,0L0,1L-1,0ZM0,-0.7L-0.7,0L0,0.7L0.7,0Z",
   `triangle-up` = "M0,-1L1,0.8L-1,0.8ZM0,-0.52L-0.6,0.56L0.6,0.56Z",
-  `triangle-down` = "M0,1L-1,-0.8L1,-0.8ZM0,0.52L0.6,-0.56L-0.6,-0.56Z"
+  `triangle-down` = "M0,1L-1,-0.8L1,-0.8ZM0,0.52L0.6,-0.56L-0.6,-0.56Z",
+  # the line glyphs of pch 3 and 4: thin bars, as R strokes them
+  cross = paste0(
+    "M-1,-0.1L-0.1,-0.1L-0.1,-1L0.1,-1L0.1,-0.1L1,-0.1",
+    "L1,0.1L0.1,0.1L0.1,1L-0.1,1L-0.1,0.1L-1,0.1Z"
+  ),
+  x = paste0(
+    "M-0.8,-0.97L0,-0.18L0.8,-0.97L0.97,-0.8L0.18,0L0.97,0.8",
+    "L0.8,0.97L0,0.18L-0.8,0.97L-0.97,0.8L-0.18,0L-0.97,-0.8Z"
+  ),
+  star = paste0(
+    "M0,-1L0.235,-0.324L0.951,-0.309L0.38,0.124L0.588,0.809",
+    "L0,0.4L-0.588,0.809L-0.38,0.124L-0.951,-0.309L-0.235,-0.324Z",
+    "M-0.129,-0.178L-0.523,-0.17L-0.209,0.068L-0.323,0.445L0,0.22",
+    "L0.323,0.445L0.209,0.068L0.523,-0.17L0.129,-0.178L0,-0.55Z"
+  )
 )
 
 # Split vellumplot shape names into their marker and variant ("open",
@@ -311,8 +326,12 @@ NULL
   out <- unname(.VL_SHAPE[parts$base])
   out[is.na(out)] <- parts$base[is.na(out)]
   if (filled) {
-    open <- parts$variant == "open" & out %in% names(.VL_SHAPE_OUTLINE)
-    out[open] <- unname(.VL_SHAPE_OUTLINE[out[open]])
+    # the outline of the marker, keyed by the Vega shape it maps to, or by
+    # its own name where that is a path (the x-shaped cross, the star)
+    key <- ifelse(parts$base %in% c("cross", "star"), parts$base, out)
+    key[key == "cross" & parts$base == "cross"] <- "x"
+    open <- parts$variant == "open" & key %in% names(.VL_SHAPE_OUTLINE)
+    out[open] <- unname(.VL_SHAPE_OUTLINE[key[open]])
   }
   out
 }
@@ -323,23 +342,34 @@ NULL
 # otherwise. A shape scale with no palette writes the trained shapes, as
 # Vega-Lite's default shapes run in another order; the domain keeps them on
 # their levels.
-.vl_point_shapes <- function(mark_def, enc, trained) {
+.vl_point_shapes <- function(mark_def, enc, trained, values = NULL) {
   sh <- enc$shape
-  if (!is.null(sh$field) && is.null(sh$scale$range)) {
-    if (
-      .is_trained_scale(trained) &&
-        identical(trained$type, "discrete") &&
-        length(trained$shapes) == length(trained$levels) &&
-        length(trained$levels)
-    ) {
-      sh$scale$domain <- as.character(trained$levels)
-      sh$scale$range <- trained$shapes
+  ok <- !is.null(sh$field) &&
+    .is_trained_scale(trained) &&
+    identical(trained$type, "discrete") &&
+    length(trained$shapes) == length(trained$levels) &&
+    length(trained$levels)
+  if (ok && (is.null(sh$scale$range) || is.null(sh$scale$domain))) {
+    # no palette, or an unnamed one Vega-Lite would pair with its sorted
+    # domain: the trained levels and the shapes drawn for them
+    sh$scale$domain <- as.character(trained$levels)
+    sh$scale$range <- trained$shapes
+  }
+  if (!is.null(sh$scale$domain)) {
+    sh$scale$domain <- .vl_typed_domain(unlist(sh$scale$domain), values)
+  }
+  na_shape <- NULL
+  if (ok && anyNA(values) && !is.null(sh$scale$domain)) {
+    # missing values: a null level drawn in the shape vellumplot gives them
+    na_shape <- tryCatch(trained$map(NA), error = function(e) NULL)
+    if (length(na_shape) != 1L || is.na(na_shape)) {
+      na_shape <- .SHAPE_NA
     }
   }
   drawn <- if (!is.null(sh$value)) {
     sh$value
   } else if (!is.null(sh$scale$range)) {
-    unlist(sh$scale$range)
+    c(unlist(sh$scale$range), na_shape)
   } else if (is.null(sh)) {
     "circle"
   }
@@ -351,10 +381,34 @@ NULL
   if (!is.null(sh$scale$range)) {
     sh$scale$range <- .vl_shapes(unlist(sh$scale$range), filled)
   }
+  if (!is.null(na_shape)) {
+    hidden <- "legend" %in% names(sh) && is.null(sh$legend)
+    shown <- sh$legend$values %||% sh$scale$domain
+    sh$scale$domain <- c(sh$scale$domain, NA)
+    sh$scale$range <- c(sh$scale$range, .vl_shapes(na_shape, filled))
+    if (!hidden && isTRUE(trained$na) && is.null(sh$legend$values)) {
+      sh$legend$labelExpr <- "datum.value === null ? 'NA' : datum.label"
+    } else if (!hidden && is.null(sh$legend$values)) {
+      sh$legend$values <- shown
+    }
+  }
   if (!is.null(sh)) {
     enc$shape <- sh
   }
   list(mark = mark_def, encoding = enc)
+}
+
+# Domain levels in the type of the field's values: Vega matches a domain
+# value to a datum by strict equality, so the levels of a number or logical
+# drawn as a category are written as numbers or booleans, not text.
+.vl_typed_domain <- function(lv, values) {
+  if (is.numeric(values)) {
+    suppressWarnings(as.numeric(lv))
+  } else if (is.logical(values)) {
+    as.logical(lv)
+  } else {
+    lv
+  }
 }
 
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
@@ -987,7 +1041,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     if (identical(mk, "point") && identical(L$mark, "point")) {
-      return(.vl_point_shapes(mark_def, enc, trained[["shape"]]))
+      return(.vl_point_shapes(
+        mark_def,
+        enc,
+        trained[["shape"]],
+        RL$values[["shape"]]
+      ))
     }
     list(mark = mark_def, encoding = enc)
   }
