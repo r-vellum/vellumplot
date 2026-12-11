@@ -130,8 +130,10 @@ breaks afresh, so a primary <code>labels = NULL</code> does not hide them.</p></
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>sec_axis()</code> maps the primary axis through <code>transform</code>; <code>dup_axis()</code> is the
 identity special case (a plain duplicate) with tidy defaults.</p>
-<p>As in ggplot2, <code>dup_axis()</code> also repeats the primary's minor ticks
-(<code>guide_axis(minor.ticks = TRUE)</code>); <code>sec_axis()</code> draws major ticks only.</p>
+<p>As in ggplot2, <code>dup_axis()</code> also repeats the minor ticks of its scale's
+own guide (<code>scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))</code>);
+a guide set with <code>guides(x = )</code> styles the primary axis only, and
+<code>sec_axis()</code> draws major ticks only.</p>
     </div>
     <div class="section level2">
     <h2 id="limitations-current-version-">Limitations (current version)<a class="anchor" aria-label="anchor" href="#limitations-current-version-"></a></h2>
