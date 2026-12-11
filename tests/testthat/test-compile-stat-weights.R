@@ -2,7 +2,7 @@
 # after_stat() tooltips.
 
 resolved <- function(p, i = 1L) {
-  vellumplot:::.build_panels(p)$panels[[1]]$resolved[[i]]
+  build_panels(p)$panels[[1]]$resolved[[i]]
 }
 
 set.seed(115)
@@ -202,15 +202,11 @@ test_that("mark_boxplot() weights its quartiles as ggplot2", {
   }
   # the drawn box follows the weighted quartiles
   d <- data.frame(g = "a", y = c(1, 2, 3, 4, 5), w = c(1, 1, 1, 1, 3))
-  m <- vellum::scene_model(
-    as_vellum_scene(vplot(d) |> mark_boxplot(x = g, y = y, weight = w))
-  )
+  m <- scene_model_of(vplot(d) |> mark_boxplot(x = g, y = y, weight = w))
   expect_no_warning(
     as_vellum_scene(vplot(d) |> mark_boxplot(x = g, y = y, weight = w))
   )
-  plain <- vellum::scene_model(
-    as_vellum_scene(vplot(d) |> mark_boxplot(x = g, y = y))
-  )
+  plain <- scene_model_of(vplot(d) |> mark_boxplot(x = g, y = y))
   expect_false(identical(m$elements, plain$elements))
 })
 
@@ -269,21 +265,19 @@ test_that("a weight a mark does not use warns once per layer", {
     f = c("p", "p", "q", "q")
   )
   w <- collect_warnings(
-    vellumplot:::.build_panels(
+    build_panels(
       vplot(d) |> mark_point(x = x, y = y, weight = w) |> facet_wrap(~f)
     )
   )
   expect_length(w, 1L)
   expect_match(w, "^`mark_point\\(\\)` ignores weight \\(layer 1\\)\\.")
   w <- collect_warnings(
-    vellumplot:::.build_panels(
-      vplot(d) |> mark_summary(x = f, y = y, weight = w)
-    )
+    build_panels(vplot(d) |> mark_summary(x = f, y = y, weight = w))
   )
   expect_match(w, "`mark_summary\\(\\)` ignores weight")
   # a bar with a `y` draws its heights; with none, it counts the weights
   w <- collect_warnings(
-    vellumplot:::.build_panels(vplot(d) |> mark_bar(x = f, y = y, weight = w))
+    build_panels(vplot(d) |> mark_bar(x = f, y = y, weight = w))
   )
   expect_match(w, "`mark_bar\\(\\)` ignores weight")
   for (p in list(
@@ -297,7 +291,7 @@ test_that("a weight a mark does not use warns once per layer", {
     vplot(d) |> mark_dotplot(x = x, weight = w),
     vplot(d) |> mark_ellipse(x = x, y = y, weight = w, type = "norm")
   )) {
-    expect_no_warning(vellumplot:::.build_panels(p))
+    expect_no_warning(build_panels(p))
   }
 })
 
@@ -307,7 +301,7 @@ test_that("an all-zero histogram on a log axis warns once", {
   p <- vplot(data.frame(x = c(0, 0, 0))) |>
     mark_histogram(x = x) |>
     scale_x_log10()
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_equal(
     w,
     "Removed 3 rows containing non-finite values (layer 1, `mark_histogram()`)."
@@ -315,9 +309,7 @@ test_that("an all-zero histogram on a log axis warns once", {
   # the same for the 2-D bins
   d <- data.frame(x = c(Inf, -Inf), y = c(1, 2))
   for (f in list(mark_bin2d, mark_hex)) {
-    w <- collect_warnings(vellumplot:::.build_panels(
-      vplot(d) |> f(x = x, y = y)
-    ))
+    w <- collect_warnings(build_panels(vplot(d) |> f(x = x, y = y)))
     expect_length(w, 1L)
     expect_match(w, "^Removed 2 rows containing non-finite values")
   }
@@ -325,7 +317,7 @@ test_that("an all-zero histogram on a log axis warns once", {
 
 test_that("a grouped density with no usable group warns once per group", {
   d <- data.frame(x = c(1, 2, 3, 4), g = c("a", "a", "b", "b"))
-  w <- collect_warnings(vellumplot:::.build_panels(
+  w <- collect_warnings(build_panels(
     vplot(d) |> mark_density(x = x, weight = 0, fill = g)
   ))
   expect_equal(
@@ -336,13 +328,11 @@ test_that("a grouped density with no usable group warns once per group", {
     )
   )
   d$g <- c("a", "b", "c", "d")
-  w <- collect_warnings(vellumplot:::.build_panels(
-    vplot(d) |> mark_density(x = x, fill = g)
-  ))
+  w <- collect_warnings(build_panels(vplot(d) |> mark_density(x = x, fill = g)))
   expect_length(w, 4L)
   expect_match(w, "needs at least 2 points")
   # ungrouped, the one message stays
-  w <- collect_warnings(vellumplot:::.build_panels(
+  w <- collect_warnings(build_panels(
     vplot(data.frame(x = 1)) |> mark_density(x = x)
   ))
   expect_match(w, "needs at least 2 finite points")
@@ -353,7 +343,7 @@ test_that("a value that overflows the transform says so", {
     mark_point(x = x, y = y) |>
     scale_x_continuous(trans = scales::transform_exp())
   expect_error(
-    vellumplot:::.build_panels(p),
+    build_panels(p),
     "800 maps to infinity"
   )
   expect_snapshot(vellumplot:::.build_panels(p), error = TRUE)
@@ -361,7 +351,7 @@ test_that("a value that overflows the transform says so", {
   p <- vplot(data.frame(x = c(700, 800), y = 1)) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(trans = scales::transform_exp())
-  w <- collect_warnings(b <- vellumplot:::.build_panels(p))
+  w <- collect_warnings(b <- build_panels(p))
   expect_length(w, 1L)
   expect_match(w, "Removed 1 row")
   lab <- b$scales$x$labels
@@ -371,7 +361,7 @@ test_that("a value that overflows the transform says so", {
   p <- vplot(data.frame(x = c(0, 0), y = 1)) |>
     mark_point(x = x, y = y) |>
     scale_x_log10()
-  expect_no_error(suppressWarnings(vellumplot:::.build_panels(p)))
+  expect_no_error(suppressWarnings(build_panels(p)))
 })
 
 # after_stat() tooltips ------------------------------------------------------
@@ -382,7 +372,7 @@ test_that("tooltip = after_stat() is evaluated against the stat output", {
   L <- resolved(p)
   expect_equal(L$meta$tooltip, c(1, 2, 3))
   expect_length(L$meta$data_id, 3L)
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- scene_model_of(p)$elements
   el <- el[!is.na(el$key), ]
   tips <- vapply(el$meta, function(m) as.character(m$tooltip), "")
   expect_setequal(tips, c("1", "2", "3"))
@@ -406,7 +396,7 @@ test_that("tooltip = after_stat() is evaluated against the stat output", {
   expect_equal(L$meta$data_id, as.character(c(1, 2, 3)))
   # a mark with no stat cannot use it
   expect_error(
-    vellumplot:::.build_panels(
+    build_panels(
       vplot(d) |> mark_point(x = x, y = x, tooltip = after_stat(count))
     ),
     "needs a statistical mark"
@@ -422,7 +412,7 @@ test_that("weights a group cannot use skip that group, not the plot", {
     y = c(1:10, 11:20),
     w = c(rep(0, 10), 1:10)
   )
-  scn <- function(p) vellum::scene_model(as_vellum_scene(p))
+  scn <- function(p) scene_model_of(p)
   w <- collect_warnings(scn(vplot(d) |> mark_boxplot(x = g, y = y, weight = w)))
   expect_equal(w, "Skipping a: its weights sum to 0 (`mark_boxplot()`).")
   d$w <- c(-1, rep(1, 19))
@@ -510,7 +500,7 @@ test_that("the weight warning is given once, also in an animation", {
 
 test_that("overflowing transforms: near the largest number, binned, many", {
   ex <- scales::transform_exp()
-  b <- vellumplot:::.build_panels(
+  b <- build_panels(
     vplot(data.frame(x = 709.5, y = 1)) |>
       mark_point(x = x, y = y) |>
       scale_x_continuous(trans = ex)
@@ -519,7 +509,7 @@ test_that("overflowing transforms: near the largest number, binned, many", {
   expect_gt(length(lab), 1L)
   expect_equal(anyDuplicated(lab), 0L)
   expect_error(
-    vellumplot:::.build_panels(
+    build_panels(
       vplot(data.frame(x = c(800, 801))) |>
         mark_histogram(x = x) |>
         scale_x_continuous(trans = ex)
@@ -527,7 +517,7 @@ test_that("overflowing transforms: near the largest number, binned, many", {
     "800 and 801 map to infinity"
   )
   expect_error(
-    vellumplot:::.build_panels(
+    build_panels(
       vplot(data.frame(x = 1, y = c(800, 900, 1000, 1e4, 2e4))) |>
         mark_point(x = x, y = y) |>
         scale_y_continuous(trans = ex)
@@ -539,13 +529,13 @@ test_that("overflowing transforms: near the largest number, binned, many", {
 test_that("distribution marks say they do not support after_stat()", {
   d <- data.frame(g = c("a", "a", "b"), y = c(1, 2, 3))
   expect_error(
-    vellumplot:::.build_panels(
+    build_panels(
       vplot(d) |> mark_boxplot(x = g, y = y, tooltip = after_stat(count))
     ),
     "`mark_boxplot\\(\\)` does not support `after_stat\\(\\)` yet"
   )
   expect_error(
-    vellumplot:::.build_panels(
+    build_panels(
       vplot(d) |> mark_violin(x = g, y = y, tooltip = after_stat(n))
     ),
     "`mark_violin\\(\\)` does not support"
