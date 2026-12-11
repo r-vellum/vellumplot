@@ -416,16 +416,17 @@ NULL
   "grob",
   "halign",
   "valign",
-  # position_*() arguments
-  "preserve",
-  "padding",
-  "reverse",
-  "vjust",
-  "jitter.width",
-  "jitter.height",
-  "dodge.width",
-  "x",
-  "y"
+  # position_*() settings, as the position objects name them
+  "dodge_width",
+  "dodge_preserve",
+  "dodge2_padding",
+  "position_reverse",
+  "stack_vjust",
+  "jitter_width",
+  "jitter_height",
+  "sina_width",
+  "nudge_x",
+  "nudge_y"
 )
 
 # Raise the classed refusal. `where` names the spec field (as a path into the

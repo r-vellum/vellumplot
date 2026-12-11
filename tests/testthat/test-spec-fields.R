@@ -90,15 +90,18 @@ test_that("MCP render_spec returns diagnostics on a bad spec", {
   spec <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   spec$layers[[1]]$encoding$x$field <- "nope" # a hallucinated column
   bad <- jsonlite::toJSON(spec, auto_unbox = TRUE, null = "null")
-  resp <- .mcp_dispatch(list(
-    jsonrpc = "2.0",
-    id = 3,
-    method = "tools/call",
-    params = list(
-      name = "render_spec",
-      arguments = list(spec = bad, data_path = csv)
-    )
-  ))
+  resp <- .mcp_dispatch(
+    list(
+      jsonrpc = "2.0",
+      id = 3,
+      method = "tools/call",
+      params = list(
+        name = "render_spec",
+        arguments = list(spec = bad, data_path = basename(csv))
+      )
+    ),
+    ctx = .mcp_context(data_dir = dirname(csv))
+  )
   expect_true(resp$result$isError)
   expect_match(resp$result$content[[1]]$text, "Unknown field")
 })

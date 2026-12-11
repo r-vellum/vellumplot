@@ -468,3 +468,22 @@ test_that("size arguments must be small literals", {
     class = "vellumplot_unsafe_spec"
   )
 })
+
+test_that("every position's settings pass the key check", {
+  skip_if_not_installed("jsonlite")
+  positions <- list(
+    position_dodge(width = 1),
+    position_dodge2(width = 0.5, padding = 0.2, reverse = TRUE),
+    position_stack(vjust = 0.5, reverse = TRUE),
+    position_fill(),
+    position_jitter(width = 0.1, height = 0.1, seed = 1),
+    position_jitterdodge(jitter.width = 0.1, dodge.width = 0.5, seed = 1),
+    position_nudge(x = 0.1, y = 0.1),
+    position_sina(width = 0.5, seed = 1)
+  )
+  for (pos in positions) {
+    p <- vplot(mtcars) |>
+      mark_point(x = factor(cyl), y = mpg, color = factor(am), position = pos)
+    expect_no_error(spec_from_json(spec_to_json(p)), message = pos$type)
+  }
+})
