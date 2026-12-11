@@ -59,7 +59,13 @@ palette, or over data with missing values, writes its levels as the
 scale's \code{domain} with the colours vellumplot draws them in as its
 \code{range}; missing values are a null level drawn in \code{na.value}, with an "NA"
 legend key; on import, that null level becomes the scale's \code{na.value}
-again. Date-times export as ISO 8601 in
+again.
+A point mark says whether it is \code{filled}
+(Vega-Lite's point is hollow by default): hollow when every shape it
+draws is open (\code{"circle open"}, pch 0-14), filled otherwise, with each open
+shape among filled ones written as an outline path. Shapes Vega has no
+name for (\code{"cross"}, \code{"star"}) export as SVG paths, and a shape scale
+writes vellumplot's shapes for its levels. Date-times export as ISO 8601 in
 UTC. On import, inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
 

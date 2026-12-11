@@ -241,6 +241,122 @@ NULL
   lv
 }
 
+# vellumplot's markers as Vega symbol shapes. Vega names a plus "cross" and
+# has no x-shaped cross or star, which are written as SVG paths in Vega's
+# unit box (-1 to 1 on both axes, y down). The composite markers (pch 7-14)
+# take the marker they are drawn around.
+.VL_SHAPE <- c(
+  circle = "circle",
+  square = "square",
+  triangle = "triangle-up",
+  diamond = "diamond",
+  plus = "cross",
+  cross = paste0(
+    "M-1,-0.6L-0.6,-1L0,-0.4L0.6,-1L1,-0.6L0.4,0",
+    "L1,0.6L0.6,1L0,0.4L-0.6,1L-1,0.6L-0.4,0Z"
+  ),
+  triangle_down = "triangle-down",
+  star = paste0(
+    "M0,-1L0.235,-0.324L0.951,-0.309L0.38,0.124L0.588,0.809",
+    "L0,0.4L-0.588,0.809L-0.38,0.124L-0.951,-0.309L-0.235,-0.324Z"
+  ),
+  square_cross = "square",
+  asterisk = "cross",
+  diamond_plus = "diamond",
+  circle_plus = "circle",
+  triangles = "triangle-up",
+  square_plus = "square",
+  circle_cross = "circle",
+  square_triangle = "square"
+)
+
+# The outlines of the open markers as Vega paths: the marker with a hole cut
+# out (the inner contour runs the other way), for a filled point mark that
+# also draws solid shapes, as Vega fills or strokes a whole mark.
+.VL_SHAPE_OUTLINE <- c(
+  circle = paste0(
+    "M0,-1A1,1,0,1,1,0,1A1,1,0,1,1,0,-1Z",
+    "M0,-0.75A0.75,0.75,0,1,0,0,0.75A0.75,0.75,0,1,0,0,-0.75Z"
+  ),
+  square = "M-1,-1H1V1H-1ZM-0.75,-0.75V0.75H0.75V-0.75Z",
+  diamond = "M0,-1L1,0L0,1L-1,0ZM0,-0.7L-0.7,0L0,0.7L0.7,0Z",
+  `triangle-up` = "M0,-1L1,0.8L-1,0.8ZM0,-0.52L-0.6,0.56L0.6,0.56Z",
+  `triangle-down` = "M0,1L-1,-0.8L1,-0.8ZM0,0.52L0.6,-0.56L-0.6,-0.56Z"
+)
+
+# Split vellumplot shape names into their marker and variant ("open",
+# "filled", "bare", "small" or ""). Any other value (an SVG path) is its
+# own marker.
+.vl_shape_parts <- function(x) {
+  x <- as.character(.pch_to_shape(x))
+  variant <- sub("^.* ", "", x)
+  known <- grepl(" ", x) & variant %in% c("open", "filled", "bare", "small")
+  base <- ifelse(known, sub(" [^ ]*$", "", x), x)
+  list(base = base, variant = ifelse(known, variant, ""))
+}
+
+# Are all of these shapes open (drawn as an outline)?
+.vl_all_open <- function(x) {
+  length(x) > 0L && all(.vl_shape_parts(x)$variant == "open")
+}
+
+# vellumplot shapes as Vega ones. On a hollow mark (`filled = FALSE`, every
+# shape open) each is its marker; on a filled mark an open marker is its
+# outline path where it has one. An SVG path the user gave passes through.
+.vl_shapes <- function(x, filled) {
+  if (is.null(x)) {
+    return(x)
+  }
+  parts <- .vl_shape_parts(x)
+  out <- unname(.VL_SHAPE[parts$base])
+  out[is.na(out)] <- parts$base[is.na(out)]
+  if (filled) {
+    open <- parts$variant == "open" & out %in% names(.VL_SHAPE_OUTLINE)
+    out[open] <- unname(.VL_SHAPE_OUTLINE[out[open]])
+  }
+  out
+}
+
+# A point layer's shapes in Vega's terms. Vega-Lite's point mark is hollow
+# by default, where vellumplot fills its default point, so the mark says
+# `filled` either way: hollow when every shape it draws is open, filled
+# otherwise. A shape scale with no palette writes the trained shapes, as
+# Vega-Lite's default shapes run in another order; the domain keeps them on
+# their levels.
+.vl_point_shapes <- function(mark_def, enc, trained) {
+  sh <- enc$shape
+  if (!is.null(sh$field) && is.null(sh$scale$range)) {
+    if (
+      .is_trained_scale(trained) &&
+        identical(trained$type, "discrete") &&
+        length(trained$shapes) == length(trained$levels) &&
+        length(trained$levels)
+    ) {
+      sh$scale$domain <- as.character(trained$levels)
+      sh$scale$range <- trained$shapes
+    }
+  }
+  drawn <- if (!is.null(sh$value)) {
+    sh$value
+  } else if (!is.null(sh$scale$range)) {
+    unlist(sh$scale$range)
+  } else if (is.null(sh)) {
+    "circle"
+  }
+  filled <- !.vl_all_open(drawn)
+  mark_def$filled <- filled
+  if (!is.null(sh$value)) {
+    sh$value <- .vl_shapes(sh$value, filled)
+  }
+  if (!is.null(sh$scale$range)) {
+    sh$scale$range <- .vl_shapes(unlist(sh$scale$range), filled)
+  }
+  if (!is.null(sh)) {
+    enc$shape <- sh
+  }
+  list(mark = mark_def, encoding = enc)
+}
+
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 # `values` are the layer's resolved values of the channel and `trained` its
 # trained scale, when known.
@@ -659,7 +775,13 @@ NULL
 #' scale's `domain` with the colours vellumplot draws them in as its
 #' `range`; missing values are a null level drawn in `na.value`, with an "NA"
 #' legend key; on import, that null level becomes the scale's `na.value`
-#' again. Date-times export as ISO 8601 in
+#' again.
+#' A point mark says whether it is `filled`
+#' (Vega-Lite's point is hollow by default): hollow when every shape it
+#' draws is open (`"circle open"`, pch 0-14), filled otherwise, with each open
+#' shape among filled ones written as an outline path. Shapes Vega has no
+#' name for (`"cross"`, `"star"`) export as SVG paths, and a shape scale
+#' writes vellumplot's shapes for its levels. Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
@@ -863,6 +985,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (!is.null(vlc) && is.null(enc[[vlc]])) {
         enc[[vlc]] <- list(value = L$params[[p]])
       }
+    }
+    if (identical(mk, "point") && identical(L$mark, "point")) {
+      return(.vl_point_shapes(mark_def, enc, trained[["shape"]]))
     }
     list(mark = mark_def, encoding = enc)
   }
