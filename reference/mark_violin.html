@@ -98,6 +98,7 @@ it must be a whole number.</p>
 <span>  bw <span class="op">=</span> <span class="st">"nrd0"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"area"</span>, <span class="st">"count"</span>, <span class="st">"width"</span><span class="op">)</span>,</span>
 <span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -167,6 +168,15 @@ its states), with a message per panel saying which.</p></dd>
 <dd><p>For <code>mark_violin()</code>, <code>TRUE</code> (default, as ggplot2) ends each violin
 at the smallest and largest value of its data; <code>FALSE</code> lets the kernel's
 tails run on past them.</p></dd>
+
+
+<dt id="arg-scale">scale<a class="anchor" aria-label="anchor" href="#arg-scale"></a></dt>
+<dd><p>For <code>mark_violin()</code>, how the violins of a panel are sized
+against each other, as ggplot2's <code>geom_violin()</code>: <code>"area"</code> (default)
+draws the densest violin at the full width and every other in proportion
+to its peak density, so all violins have the same area; <code>"count"</code> also
+weighs each violin by its number of values; <code>"width"</code> draws every violin
+at the full width.</p></dd>
 
 
 <dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
