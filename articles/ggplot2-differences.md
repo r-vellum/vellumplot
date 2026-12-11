@@ -294,9 +294,13 @@ it does under
 [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md).
 ggplot2’s
 [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
-pads the angle scale, so its pie leaves a gap where the slices end. Bars
-in several rings, such as a radial bar chart or a bullseye, keep the
-padding, as in ggplot2.
+pads the angle scale, so its pie leaves a gap where the slices end. The
+pie’s single ring also spans the whole radius, so it fills the disc;
+ggplot2’s
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+pads its discrete radius 0.6 of a band each side, which leaves a hole at
+the centre and a gap at the rim. Bars in several rings, such as a radial
+bar chart or a bullseye, keep the padding, as in ggplot2.
 
 Why: a pie with a gap does not read as parts of a whole.
 
