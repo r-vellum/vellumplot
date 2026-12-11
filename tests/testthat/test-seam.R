@@ -249,7 +249,7 @@ test_that("render(debug = TRUE) draws the layout overlay", {
 test_that("each geom layer carries a per-layer data-vellum-id in SVG", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
-    mark_smooth(x = wt, y = mpg)
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   f <- local_tempfile(fileext = ".svg")
   render_plot(p, f)
   svg <- paste(readLines(f), collapse = "")

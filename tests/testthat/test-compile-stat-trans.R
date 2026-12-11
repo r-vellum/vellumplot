@@ -1015,7 +1015,9 @@ test_that("an lm smooth on a log y fits the logged values", {
   skip_if_not_installed("ggplot2")
   d <- sts_data()
   v <- sts_vals(
-    vplot(d) |> mark_smooth(x = x, y = y, method = "lm") |> scale_y_log10()
+    vplot(d) |>
+      mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
+      scale_y_log10()
   )
   g <- sts_gg(
     ggplot2::ggplot(d, ggplot2::aes(x, y)) +
@@ -1046,7 +1048,7 @@ test_that("smooths match ggplot2 on log, sqrt and reversed axes", {
   expect_like_gg(
     sts_vals(
       vplot(d) |>
-        mark_smooth(x = x, y = y, method = "lm") |>
+        mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
         scale_x_log10() |>
         scale_y_log10()
     ),
@@ -1058,7 +1060,9 @@ test_that("smooths match ggplot2 on log, sqrt and reversed axes", {
   # loess on a sqrt x
   expect_like_gg(
     sts_vals(
-      vplot(d) |> mark_smooth(x = x, y = y, method = "loess") |> scale_x_sqrt()
+      vplot(d) |>
+        mark_smooth(x = x, y = y, method = "loess", formula = y ~ x) |>
+        scale_x_sqrt()
     ),
     sts_gg(gg("loess", y ~ x, ggplot2::scale_x_sqrt())),
     cols,
@@ -1066,7 +1070,9 @@ test_that("smooths match ggplot2 on log, sqrt and reversed axes", {
   )
   # glm on a reversed y: the band's ends come back in order
   v <- sts_vals(
-    vplot(d) |> mark_smooth(x = x, y = y, method = "glm") |> scale_y_reverse()
+    vplot(d) |>
+      mark_smooth(x = x, y = y, method = "glm", formula = y ~ x) |>
+      scale_y_reverse()
   )
   expect_true(all(v$ymin <= v$y & v$y <= v$ymax))
   expect_like_gg(
@@ -1078,7 +1084,9 @@ test_that("smooths match ggplot2 on log, sqrt and reversed axes", {
   # lm on a reversed x: the same line as on the identity axis, the grid
   # mirrored
   r <- sts_vals(
-    vplot(d) |> mark_smooth(x = x, y = y, method = "lm") |> scale_x_reverse()
+    vplot(d) |>
+      mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
+      scale_x_reverse()
   )
   expect_like_gg(
     r,
@@ -1093,7 +1101,14 @@ test_that("a weighted, grouped smooth fits each group on the axes", {
   d <- sts_data()
   v <- sts_vals(
     vplot(d) |>
-      mark_smooth(x = x, y = y, weight = w, color = g, method = "lm") |>
+      mark_smooth(
+        x = x,
+        y = y,
+        weight = w,
+        color = g,
+        method = "lm",
+        formula = y ~ x
+      ) |>
       scale_x_log10() |>
       scale_y_log10()
   )
@@ -1112,7 +1127,7 @@ test_that("a smooth on free facet scales fits each panel on its axis", {
   d$y[d$g == "b"] <- d$y[d$g == "b"] * 100
   b <- .build_panels(
     vplot(d) |>
-      mark_smooth(x = x, y = y, method = "lm") |>
+      mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
       scale_y_log10() |>
       facet_wrap(~g, scales = "free")
   )
@@ -1291,7 +1306,9 @@ test_that("smooth-family rows a transform cannot map are counted once", {
   set.seed(1)
   d <- data.frame(x = c(0, 0, 0, stats::rlnorm(30)), y = stats::rlnorm(33))
   cases <- list(
-    vplot(d) |> mark_smooth(x = x, y = y, method = "lm") |> scale_x_log10(),
+    vplot(d) |>
+      mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
+      scale_x_log10(),
     vplot(d) |> mark_quantile(x = x, y = y) |> scale_x_log10(),
     vplot(d) |> mark_ellipse(x = x, y = y) |> scale_x_log10(),
     vplot(d) |> mark_hull(x = x, y = y) |> scale_x_log10(),
@@ -1351,7 +1368,7 @@ test_that("stats on a reciprocal axis stay finite and match ggplot2", {
   expect_equal(1 / v$x, g$x, tolerance = 1e-6)
   v <- sts_vals(
     vplot(d) |>
-      mark_smooth(x = x, y = y, method = "lm") |>
+      mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
       scale_y_continuous(trans = rec)
   )
   g <- sts_gg(
@@ -1379,7 +1396,7 @@ test_that("a band beyond exp()'s image is left out, not infinite", {
   set.seed(3)
   e <- data.frame(x = 1:20, y = log(1:20) + stats::rnorm(20, 0, 0.2))
   p <- vplot(e) |>
-    mark_smooth(x = x, y = y, method = "lm") |>
+    mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
     scale_y_continuous(trans = scales::transform_exp())
   v <- sts_vals(p)
   expect_false(any(is.infinite(c(v$y, v$ymin, v$ymax))))
@@ -1394,7 +1411,9 @@ test_that("a sqrt axis holds band ends at the origin", {
   skip_if_not_installed("ggplot2")
   s <- data.frame(x = 1:30, y = c(rep(0, 10), (1:20)^1.5 / 5))
   v <- sts_vals(
-    vplot(s) |> mark_smooth(x = x, y = y, method = "loess") |> scale_y_sqrt()
+    vplot(s) |>
+      mark_smooth(x = x, y = y, method = "loess", formula = y ~ x) |>
+      scale_y_sqrt()
   )
   g <- sts_gg(
     ggplot2::ggplot(s, ggplot2::aes(x, y)) +

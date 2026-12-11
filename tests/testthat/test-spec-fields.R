@@ -261,7 +261,9 @@ test_that("stat drops are mapped back to source rows across facet panels", {
     y = c(1, 3, 2, 4, 6, 5, 7, Inf),
     f = rep(c("p", "q"), each = 4)
   )
-  p <- vplot(df) |> mark_smooth(x = x, y = y, method = "lm") |> facet_wrap(~f)
+  p <- vplot(df) |>
+    mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
+    facet_wrap(~f)
   d <- suppressWarnings(spec_diagnose(p))
   # row 7 (NA x) is removed before the stat; rows 3 and 8 are infinite
   expect_identical(d$report$missing, 1L)

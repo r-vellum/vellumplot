@@ -107,7 +107,8 @@ test_that("the count stat tallies rows per category", {
 })
 
 test_that("the smooth stat fits a dense line with a ribbon", {
-  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "lm")
+  p <- vplot(mtcars) |>
+    mark_smooth(x = wt, y = mpg, method = "lm", formula = y ~ x)
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_equal(r$n, 80) # dense prediction grid
   expect_false(is.null(r$values$ymin))
@@ -117,13 +118,15 @@ test_that("the smooth stat fits a dense line with a ribbon", {
 })
 
 test_that("smooth respects se = FALSE", {
-  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, se = FALSE)
+  p <- vplot(mtcars) |>
+    mark_smooth(x = wt, y = mpg, se = FALSE, method = "loess", formula = y ~ x)
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_null(r$values$ymin)
 })
 
 test_that("the y axis covers the smooth ribbon extent", {
-  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg)
+  p <- vplot(mtcars) |>
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   sc <- vellumplot:::.build_panels(p)$scales
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_lte(sc$y$domain[1], min(r$values$ymin))
@@ -149,7 +152,8 @@ test_that("an unknown smoothing method errors", {
 })
 
 test_that("loess smoothing fits a dense line with a ribbon", {
-  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "loess")
+  p <- vplot(mtcars) |>
+    mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_equal(r$n, 80)
   expect_false(is.null(r$values$ymin))
@@ -158,11 +162,12 @@ test_that("loess smoothing fits a dense line with a ribbon", {
 
 test_that("auto smoothing resolves to loess for a small group", {
   # auto (< 1000 points) == loess: same fitted line as an explicit loess.
-  auto <- vellumplot:::.resolve_layers(
+  auto <- quiet_smooth(vellumplot:::.resolve_layers(
     vplot(mtcars) |> mark_smooth(x = wt, y = mpg)
-  )[[1]]
+  ))[[1]]
   loess <- vellumplot:::.resolve_layers(
-    vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "loess")
+    vplot(mtcars) |>
+      mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x)
   )[[1]]
   expect_equal(auto$values$y, loess$values$y)
 })
@@ -201,7 +206,7 @@ test_that("auto smoothing chooses one method over all facet panels", {
     b$panels[[2]]$resolved[[1]]$values$y
   }
   expect_message(auto <- small_fit("auto"), "method = 'gam'")
-  expect_equal(auto, small_fit("gam"))
+  expect_equal(auto, quiet_smooth(small_fit("gam")))
 })
 
 test_that("smoothing says once which method and formula it chose", {
@@ -309,7 +314,8 @@ test_that("glm smoothing back-transforms a logistic fit into (0, 1)", {
       x = x,
       y = y,
       method = "glm",
-      method.args = list(family = binomial())
+      method.args = list(family = binomial()),
+      formula = y ~ x
     )
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_true(all(r$values$y > 0 & r$values$y < 1))
@@ -319,7 +325,8 @@ test_that("glm smoothing back-transforms a logistic fit into (0, 1)", {
 
 test_that("gam smoothing needs mgcv and fits a smooth", {
   skip_if_not_installed("mgcv")
-  p <- vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "gam")
+  p <- vplot(mtcars) |>
+    mark_smooth(x = wt, y = mpg, method = "gam", formula = y ~ s(x, bs = "cs"))
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_equal(r$n, 80)
   expect_false(is.null(r$values$ymin))
@@ -327,9 +334,10 @@ test_that("gam smoothing needs mgcv and fits a smooth", {
 
 test_that("gam smoothing fits by REML with a shrinkage spline, as ggplot2 does", {
   skip_if_not_installed("mgcv")
-  r <- vellumplot:::.resolve_layers(
+  # (the default gam formula is part of what this checks)
+  r <- quiet_smooth(vellumplot:::.resolve_layers(
     vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "gam", se = FALSE)
-  )[[1]]
+  ))[[1]]
   fit <- mgcv::gam(
     mpg ~ s(wt, bs = "cs"),
     data = mtcars,
@@ -338,7 +346,7 @@ test_that("gam smoothing fits by REML with a shrinkage spline, as ggplot2 does",
   nd <- data.frame(wt = seq(min(mtcars$wt), max(mtcars$wt), length.out = 80))
   expect_equal(r$values$y, unname(as.numeric(predict(fit, nd))))
   # an explicit fitting method in `method.args` still wins
-  gcv <- vellumplot:::.resolve_layers(
+  gcv <- quiet_smooth(vellumplot:::.resolve_layers(
     vplot(mtcars) |>
       mark_smooth(
         x = wt,
@@ -347,7 +355,7 @@ test_that("gam smoothing fits by REML with a shrinkage spline, as ggplot2 does",
         se = FALSE,
         method.args = list(method = "GCV.Cp")
       )
-  )[[1]]
+  ))[[1]]
   fit_gcv <- mgcv::gam(mpg ~ s(wt, bs = "cs"), data = mtcars)
   expect_equal(gcv$values$y, unname(as.numeric(predict(fit_gcv, nd))))
 })
@@ -355,7 +363,13 @@ test_that("gam smoothing fits by REML with a shrinkage spline, as ggplot2 does",
 test_that("quantile regression draws a line only, one tau per layer", {
   skip_if_not_installed("quantreg")
   p <- vplot(mtcars) |>
-    mark_smooth(x = wt, y = mpg, method = "rq", method.args = list(tau = 0.9))
+    mark_smooth(
+      x = wt,
+      y = mpg,
+      method = "rq",
+      method.args = list(tau = 0.9),
+      formula = y ~ x
+    )
   r <- vellumplot:::.resolve_layers(p)[[1]]
   expect_equal(r$n, 80)
   expect_null(r$values$ymin) # no confidence ribbon for rq
@@ -366,7 +380,8 @@ test_that("quantile regression draws a line only, one tau per layer", {
           x = wt,
           y = mpg,
           method = "rq",
-          method.args = list(tau = c(0.1, 0.9))
+          method.args = list(tau = c(0.1, 0.9)),
+          formula = y ~ x
         )
     ),
     "single"
@@ -382,7 +397,8 @@ test_that("a smooth group the model cannot fit is skipped with a warning", {
   w <- character()
   r <- withCallingHandlers(
     vellumplot:::.resolve_layers(
-      vplot(d) |> mark_smooth(x = x, y = y, color = g, method = "loess")
+      vplot(d) |>
+        mark_smooth(x = x, y = y, color = g, method = "loess", formula = y ~ x)
     )[[1]],
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
@@ -403,7 +419,7 @@ test_that("statistical marks render", {
   render_plot(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
-      mark_smooth(x = wt, y = mpg),
+      mark_smooth(x = wt, y = mpg, method = "loess", formula = y ~ x),
     f2
   )
   expect_gt(file.info(f2)$size, 0)
@@ -479,7 +495,8 @@ test_that("an ungrouped layer with too few points warns and is dropped", {
   # the point layer still draws
   expect_true("point" %in% m$elements$mark)
   # a smooth through one x value is dropped the same way
-  q <- vplot(data.frame(x = c(1, 1), y = 1:2)) |> mark_smooth(x = x, y = y)
+  q <- vplot(data.frame(x = c(1, 1), y = 1:2)) |>
+    mark_smooth(x = x, y = y, method = "loess", formula = y ~ x)
   expect_warning(vellum::as_vellum_scene(q), class = "vellumplot_stat_dropped")
 })
 
@@ -870,7 +887,7 @@ test_that("a missing weight counts as 0 and weight stays out of scales", {
 test_that("one layer that needs numbers keeps the shared axis continuous", {
   p <- vplot(mtcars) |>
     mark_point(x = cyl, y = mpg) |>
-    mark_smooth(x = cyl, y = mpg, method = "lm") |>
+    mark_smooth(x = cyl, y = mpg, method = "lm", formula = y ~ x) |>
     scale_x_discrete()
   b <- vellumplot:::.build_panels(p)
   expect_identical(b$scales$x$type, "continuous")
