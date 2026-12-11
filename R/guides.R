@@ -841,5 +841,18 @@ guide_axis_logticks <- function(
       call = rlang::caller_env()
     )
   }
-  .set_guide(plot, aesthetic, guide)
+  plot <- .set_guide(plot, aesthetic, guide)
+  # A dup_axis() derives its guide from this one; `guides()` does not reach it.
+  i <- which(vapply(
+    plot@scales,
+    function(s) identical(s@aesthetic, aesthetic),
+    logical(1)
+  ))
+  i <- i[length(i)]
+  sec <- plot@scales[[i]]@sec_axis
+  if (S7::S7_inherits(sec, SecAxisSpec) && isTRUE(sec@dup)) {
+    sec@guide <- guide
+    plot@scales[[i]]@sec_axis <- sec
+  }
+  plot
 }

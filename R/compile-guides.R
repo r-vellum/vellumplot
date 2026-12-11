@@ -205,12 +205,8 @@ NULL
         )
       )
     }
-    # a dup_axis() mirrors the primary's minor ticks, between its own breaks
-    if (
-      isTRUE(x_sc$sec$dup) &&
-        isTRUE(gxa$minor.ticks) &&
-        !isTRUE(x_sc$discrete)
-    ) {
+    # a dup_axis() mirrors its scale guide's minor ticks, between its own breaks
+    if (isTRUE(x_sc$sec$minor.ticks) && !isTRUE(x_sc$discrete)) {
       scene <- .minor_ticks(
         scene,
         list(breaks = b, domain = x_sc$domain),
@@ -240,11 +236,7 @@ NULL
         )
       )
     }
-    if (
-      isTRUE(y_sc$sec$dup) &&
-        isTRUE(gya$minor.ticks) &&
-        !isTRUE(y_sc$discrete)
-    ) {
+    if (isTRUE(y_sc$sec$minor.ticks) && !isTRUE(y_sc$discrete)) {
       scene <- .minor_ticks(
         scene,
         list(breaks = b, domain = y_sc$domain),
