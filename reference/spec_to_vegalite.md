@@ -75,9 +75,14 @@ scale with a palette, or over data with missing values, writes its
 levels as the scale's `domain` with the colours vellumplot draws them in
 as its `range`; missing values are a null level drawn in `na.value`,
 with an "NA" legend key; on import, that null level becomes the scale's
-`na.value` again. Date-times export as ISO 8601 in UTC. On import,
-inline values of a `temporal` field become a `Date` (bare `YYYY-MM-DD`
-values) or a UTC `POSIXct`.
+`na.value` again. A point mark says whether it is `filled` (Vega-Lite's
+point is hollow by default): hollow when every shape it draws is open
+(`"circle open"`, pch 0-14), filled otherwise, with each open shape
+among filled ones written as an outline path. Shapes Vega has no name
+for (`"cross"`, `"star"`) export as SVG paths, and a shape scale writes
+vellumplot's shapes for its levels. Date-times export as ISO 8601 in
+UTC. On import, inline values of a `temporal` field become a `Date`
+(bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
 
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -107,5 +112,8 @@ vl <- spec_to_vegalite(p)
 vl$mark
 #> $type
 #> [1] "point"
+#> 
+#> $filled
+#> [1] TRUE
 #> 
 ```

@@ -145,7 +145,13 @@ palette, or over data with missing values, writes its levels as the
 scale's <code>domain</code> with the colours vellumplot draws them in as its
 <code>range</code>; missing values are a null level drawn in <code>na.value</code>, with an "NA"
 legend key; on import, that null level becomes the scale's <code>na.value</code>
-again. Date-times export as ISO 8601 in
+again.
+A point mark says whether it is <code>filled</code>
+(Vega-Lite's point is hollow by default): hollow when every shape it
+draws is open (<code>"circle open"</code>, pch 0-14), filled otherwise, with each open
+shape among filled ones written as an outline path. Shapes Vega has no
+name for (<code>"cross"</code>, <code>"star"</code>) export as SVG paths, and a shape scale
+writes vellumplot's shapes for its levels. Date-times export as ISO 8601 in
 UTC. On import, inline values of a <code>temporal</code> field become a <code>Date</code> (bare
 <code>YYYY-MM-DD</code> values) or a UTC <code>POSIXct</code>.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
@@ -173,6 +179,9 @@ silently diverged.</p>
 <span class="r-in"><span><span class="va">vl</span><span class="op">$</span><span class="va">mark</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $type</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "point"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $filled</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>
