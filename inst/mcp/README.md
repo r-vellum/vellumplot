@@ -21,10 +21,12 @@ Rscript -e 'vellumplot::mcp_serve()'
 ```
 
 `render_spec` writes only inside the server's output directory, by default the
-R session's temporary directory. To keep the files, pass a folder that exists:
+R session's temporary directory, and the tools read CSV files only inside its
+data directory, by default the working directory. To keep the files, pass a
+folder that exists:
 
 ```sh
-Rscript -e 'vellumplot::mcp_serve(out_dir = "figures")'
+Rscript -e 'vellumplot::mcp_serve(out_dir = "figures", data_dir = "data")'
 ```
 
 ## Security
@@ -32,17 +34,24 @@ Rscript -e 'vellumplot::mcp_serve(out_dir = "figures")'
 The agent driving the server may have been steered by text it read (prompt
 injection), so the server treats every request as untrusted:
 
-- A spec's channel expressions, facet variables, formulas and function names
-  are checked against an allowlist (data columns, constants, operators and a
-  fixed set of pure functions; see `?vellumplot::from_spec`) before anything
-  runs. A spec that would call anything else comes back as a diagnostic with
-  the class `vellumplot_unsafe_spec`, and none of it runs. The server never
-  reads a spec with `trusted = TRUE`.
-- `out_path` must name a file inside the output directory: a relative path is
-  resolved against it, and an absolute path outside it, a `..` escape or a
-  symbolic link out of it is refused.
-- `data_path` is read as given, so the agent can read (and `list_fields` shows
-  examples from) any CSV file the server process can read.
+- A spec's channel expressions, facet variables, formulas, function names and
+  options are checked against allowlists, and unknown keys are refused (see
+  `?vellumplot::from_spec`), before anything runs. A spec that would call
+  anything else comes back as a diagnostic with the class
+  `vellumplot_unsafe_spec`, and none of it runs. The server never reads a spec
+  with `trusted = TRUE`, and `spec` must be the JSON itself, not a file path.
+- `out_path` must name a `.png`, `.svg`, `.pdf` or `.pptx` file inside the
+  output directory: a relative path is resolved against it, and an absolute
+  path outside it, a `..` escape, a symbolic link out of it, or an existing
+  file the server did not write in this session is refused.
+- `data_path` must name a `.csv` file inside the data directory
+  (`mcp_serve(data_dir = )`, by default the working directory), with at most a
+  million rows.
+- A tool call is stopped after 30 seconds, and a request line over ten million
+  characters is refused.
+
+These checks are about a steered agent, not another user on the same machine:
+give the server directories only you can write to.
 
 ## Configure a client
 

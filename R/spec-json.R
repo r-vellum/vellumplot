@@ -59,7 +59,9 @@ NULL
 #' Security in [from_spec()]), and is evaluated in a sandbox that holds just
 #' those. Anything else, such as `{`, `<-`, `system()`, `get()` or `::`, is
 #' refused with a `vellumplot_unsafe_spec` error that names the field and the
-#' function, before any of the spec runs. If you wrote the spec yourself and
+#' function, before any of the spec runs. Function names and options given
+#' as text in a layer's parameters must come from fixed lists too, and a key
+#' a spec record does not have is refused. If you wrote the spec yourself and
 #' it calls other functions, read it with `trusted = TRUE`.
 #'
 #' @return `spec_to_json()` returns a length-1 JSON string; `spec_from_json()`

@@ -1002,14 +1002,14 @@ NULL
 # path. `fun` is a param (a function), `args` extra arguments to it. Assumes a
 # linear x axis; pairs with `after_stat`-free overlays (e.g. a `dnorm` fit).
 .emit_function <- function(scene, L, scales) {
-  fun <- L$params$fun
+  fun <- L$params[["fun"]]
   if (is.null(fun)) {
     cli::cli_abort("{.fn mark_function} needs a {.arg fun}.")
   }
   fun <- match.fun(fun)
-  n <- as.integer(L$params$n %||% 101L)
+  n <- as.integer(L$params[["n"]] %||% 101L)
   xg <- seq(scales$x$domain[1], scales$x$domain[2], length.out = n)
-  yg <- as.numeric(do.call(fun, c(list(xg), L$params$args %||% list())))
+  yg <- as.numeric(do.call(fun, c(list(xg), L$params[["args"]] %||% list())))
   ok <- is.finite(xg) & is.finite(yg)
   xg <- xg[ok]
   yg <- yg[ok]

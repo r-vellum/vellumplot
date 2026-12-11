@@ -92,24 +92,56 @@ functions, \code{pmin()}, \code{pmax()}, \code{min()}, \code{max()}, \code{sum()
 \code{substring()}, \code{trimws()}, \code{startsWith()}, \code{endsWith()} and
 \code{\link[=after_stat]{after_stat()}};
 \item the \code{.data} pronoun (\code{.data$x}, \code{.data[["x"]]});
-\item in a formula, also \code{~}, \code{:}, the variables \code{x}, \code{y} and \code{.}, and the
-basis functions \code{poly()}, \code{ns()}, \code{bs()}, \code{s()}, \code{te()}, \code{ti()}
-(\code{splines::ns()}, \code{splines::bs()}, \code{mgcv::s()} and \code{mgcv::te()} by full
-name).
+\item in a formula, which must be written with \code{~}, also \code{:}, the variables
+\code{x}, \code{y} and \code{.}, and the basis functions \code{poly()}, \code{ns()}, \code{bs()},
+\code{s()}, \code{te()} and \code{ti()}. \code{splines::ns()}, \code{splines::bs()}, \code{mgcv::s()},
+\code{mgcv::te()} and \code{mgcv::ti()} may be named in full; the reader drops the
+namespace and reads them as \code{ns()} and so on, so \code{::} is never
+evaluated.
 }
 
-Anything else is refused: braces, assignment, \code{function}, \code{::} and \code{:::},
-\code{$} and \code{@} on anything but \code{.data}, and every other call, including
-\code{get()}, \code{eval()}, \code{do.call()}, \code{system()}, file and \verb{Sys.*()} functions.
-A function named as text (\code{fun}, \code{fun.min}, \code{fun.max}, \code{fun.data},
-\code{distribution}, \code{mark_signif()}'s \code{method}) must be one of the functions
-above, a summary such as \code{"mean_se"}, a d/p/q distribution function or a
-test such as \code{"t.test"}; a text value in \code{method.args}, \code{fun.args} or
-\code{args} that names any other function is refused too. The refusal is a
-\code{vellumplot_unsafe_spec} error naming the field and the offending piece;
-\code{\link[=spec_diagnose]{spec_diagnose()}} reports it as a diagnostic. An expression that passes is
-evaluated in a sandbox holding only the allowed functions, never in the
-global environment.
+The arguments of \code{cut()}, \code{format()} and the basis functions after the
+first must be variables or literal values, and a single number there at
+most 10,000, so that a spec cannot ask for a billion intervals or
+characters.
+
+Anything else is refused: braces, assignment, \code{function}, \code{::} and \code{:::}
+(outside the five basis functions above), \code{$} and \code{@} on anything but
+\code{.data}, and every other call, including \code{get()}, \code{eval()}, \code{do.call()},
+\code{system()}, file and \verb{Sys.*()} functions.
+
+Parameters are checked too:
+\itemize{
+\item a layer, channel, condition and facet may hold only the keys
+\code{\link[=as_spec]{as_spec()}} writes, and a layer's \code{params} and \code{stat_params} only
+settings some mark or stat takes. An unknown key is refused, because a
+reader that looks up \code{fun} would otherwise find a key named \code{funX};
+\item a function named as text (\code{fun}, \code{fun.min}, \code{fun.max}, \code{fun.data},
+\code{distribution}, and \code{mark_signif()}'s \code{method}) must be one string: one
+of the functions above, \code{"mad"}, \code{"IQR"}, \code{"quantile"}, a summary
+(\code{"mean_se"}, \code{"mean_cl_normal"}, \code{"mean_sdl"}, \code{"median_hilow"}), a
+d/p/q distribution function (\code{"qnorm"}, \code{"dexp"}, ...) or a test
+(\code{"t.test"}, \code{"wilcox.test"}, \code{"var.test"}, \code{"ks.test"},
+\code{"kruskal.test"});
+\item the arguments passed on in \code{method.args}, \code{fun.args} and \code{args} may be
+numbers and logicals, and text only for these arguments: \code{family}
+(\code{"gaussian"}, \code{"binomial"}, \code{"poisson"}, \code{"Gamma"},
+\code{"inverse.gaussian"}, \code{"quasi"}, \code{"quasibinomial"}, \code{"quasipoisson"},
+and loess's \code{"symmetric"}), \code{na.action} (\code{"na.omit"}, \code{"na.exclude"},
+\code{"na.fail"}, \code{"na.pass"}), \code{method} (mgcv's \code{"REML"}, \code{"ML"},
+\code{"GCV.Cp"}, \code{"P-REML"}, \code{"P-ML"}, \code{"fREML"}, and quantreg's \code{"br"},
+\code{"fn"}, \code{"pfn"}, \code{"sfn"}, \code{"fnc"}, \code{"conquer"}, \code{"ppro"}, \code{"lasso"}),
+\code{surface} (\code{"interpolate"}, \code{"direct"}) and \code{statistics}
+(\code{"approximate"}, \code{"exact"}, \code{"none"}). Any other text value is refused;
+\item a \code{formula} must be text or a \code{{".formula": "..."}} record, never another
+object.
+}
+
+The refusal is a \code{vellumplot_unsafe_spec} error naming the field and the
+offending piece; \code{\link[=spec_diagnose]{spec_diagnose()}} reports it as a diagnostic. An
+expression that passes is evaluated in a sandbox holding only the allowed
+functions, never in the global environment, and a formula in a child of it
+that adds the basis functions.
 
 A spec built in R (\code{\link[=vplot]{vplot()}} and the \verb{mark_*()} functions) is code you ran
 yourself and is not checked. To read a spec you wrote that uses other

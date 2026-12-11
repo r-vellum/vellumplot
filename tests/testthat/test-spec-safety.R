@@ -255,3 +255,216 @@ test_that("Vega-Lite facet fields are checked", {
     class = "vellumplot_unsafe_spec"
   )
 })
+
+test_that("a key that a reader would match by its prefix is refused", {
+  pts <- list(x = list(field = "wt"), y = list(field = "mpg"))
+  layers <- list(
+    list(mark = "fun", params = list(funX = "nlevels", n = 2)),
+    list(mark = "fun", params = list(fun = "dnorm", argsX = list(sd = 1))),
+    list(
+      mark = "point",
+      stat = "aggregate",
+      stat_params = list(funX = "zz_fn")
+    ),
+    list(
+      mark = "point",
+      stat = "summary",
+      stat_params = list(fun.minX = "zz_fn")
+    ),
+    list(
+      mark = "point",
+      stat = "summary",
+      stat_params = list(fun.maxX = "zz_fn")
+    ),
+    list(
+      mark = "point",
+      stat = "summary",
+      stat_params = list(fun.argsX = list(na.action = "zz_fn"))
+    ),
+    list(
+      mark = "point",
+      stat = "qq",
+      stat_params = list(distributionX = "zz_fn")
+    ),
+    list(
+      mark = "signif",
+      stat = "signif",
+      stat_params = list(methodX = "zz_fn")
+    ),
+    list(
+      mark = "smooth",
+      stat = "smooth",
+      stat_params = list(method = "lm", formulaX = "y ~ zz_fn(x)")
+    ),
+    list(
+      mark = "smooth",
+      stat = "smooth",
+      stat_params = list(
+        method = "lm",
+        formulaX = list(.formula = "y ~ zz_fn(x)")
+      )
+    ),
+    list(
+      mark = "smooth",
+      stat = "smooth",
+      stat_params = list(method = "glm", method.argsX = list(family = "zz_fn"))
+    ),
+    list(mark = "point", stat_paramsX = list(fun = "zz_fn"))
+  )
+  for (layer in layers) {
+    layer$encoding <- pts
+    expect_error(
+      from_spec(unsafe_spec(layer)),
+      class = "vellumplot_unsafe_spec",
+      info = paste(
+        names(c(layer$params, layer$stat_params, layer)),
+        collapse = " "
+      )
+    )
+  }
+  channels <- list(
+    list(exprX = "zz_fn(wt)"),
+    list(fieldX = "wt"),
+    list(
+      field = "cyl",
+      condition = list(selection = "s", if_falseX = "zz_fn(1)")
+    )
+  )
+  for (ch in channels) {
+    spec <- unsafe_spec(list(encoding = list(x = ch, y = list(field = "mpg"))))
+    expect_error(from_spec(spec), class = "vellumplot_unsafe_spec")
+  }
+  for (side in c("rowsX", "colsX")) {
+    facet <- list(type = "grid")
+    facet[[side]] <- list("zz_fn(cyl)")
+    spec <- unsafe_spec(list(encoding = pts), extra = list(facet = facet))
+    expect_error(from_spec(spec), class = "vellumplot_unsafe_spec", info = side)
+  }
+})
+
+test_that("a facet expression cannot reach a namespace, even past the check", {
+  skip_if_not_installed("jsonlite")
+  json <- '{"version":"1","data":{"name":"data","columns":["x","y","g"],
+   "values":{"x":[1,2,3,4],"y":[1,3,2,5],"g":["a","a","b","b"]}},
+   "layers":[{"mark":"point","encoding":{"x":{"field":"x"},"y":{"field":"y"}}}],
+   "facet":{"type":"wrap","colsX":["base::casefold(g, upper = TRUE)"]}}'
+  expect_error(spec_from_json(json), class = "vellumplot_unsafe_spec")
+  sandbox <- vellumplot:::.spec_sandbox()
+  expect_false(exists("::", envir = sandbox))
+  expect_false(exists("list", envir = sandbox))
+  expect_error(eval(quote(base::casefold("g", upper = TRUE)), sandbox))
+  fenv <- vellumplot:::.spec_formula_env()
+  expect_false(exists("::", envir = fenv))
+  expect_false(exists(":::", envir = fenv))
+})
+
+test_that("a namespaced basis function is read as its bare name in the formula sandbox", {
+  f <- vellumplot:::.safe_formula("y ~ splines::ns(x, 3)")
+  expect_identical(f[[3]][[1]], quote(ns))
+  expect_identical(environment(f), vellumplot:::.spec_formula_env())
+})
+
+test_that("a gam smooth from an untrusted spec fits with mgcv's smooths only", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("mgcv")
+  df <- data.frame(x = 1:40, y = sin((1:40) / 4) + (1:40) / 10)
+  p <- vplot(df) |>
+    mark_smooth(x = x, y = y, method = "gam", formula = y ~ s(x, bs = "cs"))
+  p2 <- spec_from_json(spec_to_json(p))
+  expect_no_warning(vellum::as_vellum_scene(p2))
+  genv <- vellumplot:::.spec_gam_env()
+  expect_true(exists("s", envir = genv, inherits = FALSE))
+  expect_false(exists("gam", envir = genv))
+})
+
+test_that("text options passed on to a model come from a list per argument", {
+  ok <- list(
+    list(family = "poisson"),
+    list(family = "symmetric", degree = 1),
+    list(na.action = "na.omit"),
+    list(method = "REML", select = TRUE),
+    list(control = list(maxit = 10))
+  )
+  for (a in ok) {
+    expect_no_error(vellumplot:::.check_safe_fun_args(a, "method.args"))
+  }
+  bad <- list(
+    list(family = ".spec_sandbox"),
+    list(family = "nlevels"),
+    list(na.action = "casefold"),
+    list(method = "zz_fn"),
+    list(link = "log"),
+    list("poisson")
+  )
+  for (a in bad) {
+    expect_error(
+      vellumplot:::.check_safe_fun_args(a, "method.args"),
+      class = "vellumplot_unsafe_spec",
+      info = deparse(a)
+    )
+  }
+})
+
+test_that("a function named by anything but a single allowed string is refused", {
+  for (v in list(list("mean"), c("mean", "max"), 1, TRUE, list(fun = "mean"))) {
+    layer <- list(
+      mark = "point",
+      stat = "summary",
+      encoding = list(x = list(field = "cyl"), y = list(field = "mpg")),
+      stat_params = list(fun = v)
+    )
+    expect_error(
+      from_spec(unsafe_spec(layer)),
+      class = "vellumplot_unsafe_spec",
+      info = deparse(v)
+    )
+  }
+})
+
+test_that("a formula given as an object, or without `~`, is refused", {
+  base <- list(
+    mark = "smooth",
+    stat = "smooth",
+    encoding = list(x = list(field = "wt"), y = list(field = "mpg"))
+  )
+  for (f in list(
+    list(formula = "y ~ x"),
+    list(.formula = "y ~ x", extra = 1),
+    "log(x)",
+    list(.formula = "nlevels(x)")
+  )) {
+    layer <- base
+    layer$stat_params <- list(method = "lm", formula = f)
+    expect_error(
+      from_spec(unsafe_spec(layer)),
+      class = "vellumplot_unsafe_spec",
+      info = deparse(f)
+    )
+  }
+})
+
+test_that("size arguments must be small literals", {
+  check <- function(e, ...) {
+    vellumplot:::.check_safe_expr(e, "x", columns = c("x", "y"), ...)
+  }
+  expect_no_error(check(quote(cut(x, 5))))
+  expect_no_error(check(quote(cut(x, c(-Inf, 0, Inf)))))
+  expect_no_error(check(quote(format(x, nsmall = 2))))
+  expect_no_error(check(quote(y ~ ns(x, df = 3)), formula = TRUE))
+  expect_no_error(check(quote(y ~ s(x, k = 10, bs = "cs")), formula = TRUE))
+  expect_no_error(check(quote(y ~ te(x, y)), formula = TRUE))
+  bad <- list(
+    quote(cut(x, 1e5)),
+    quote(cut(x, c(1e5))),
+    quote(cut(x, max(x))),
+    quote(cut(x, 2 * 1e4)),
+    quote(format(x, width = 1e6))
+  )
+  for (e in bad) {
+    expect_error(check(e), class = "vellumplot_unsafe_spec", info = deparse(e))
+  }
+  expect_error(
+    check(quote(y ~ poly(x, 1e5)), formula = TRUE),
+    class = "vellumplot_unsafe_spec"
+  )
+})

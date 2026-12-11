@@ -102,8 +102,10 @@ A spec still carries R code as text: a channel expression such as
 Every expression is checked against an allowlist before anything runs: data
 columns, constants, operators, and a fixed set of pure functions (`log()`,
 `sqrt()`, `round()`, `factor()`, `cut()`, `ifelse()`, `paste()`,
-`after_stat()`, ...; the full list is in `?from_spec`). Whatever passes is
-evaluated in a sandbox that holds only those functions. Anything else is
+`after_stat()`, ...; the full list is in `?from_spec`). Function names and
+options given as text in a layer's settings come from fixed lists as well, and
+a key a spec record does not have is refused. Whatever passes is evaluated in
+a sandbox that holds only the allowed functions. Anything else is
 refused before it runs, with a `vellumplot_unsafe_spec` error that names the
 field and the function:
 
@@ -114,9 +116,10 @@ d <- spec_diagnose(evil, data = mtcars)
 d$diagnostics[[1]]$message
 ```
 
-The MCP server never relaxes this, and `render_spec` writes only inside the
+The MCP server never relaxes this. `render_spec` writes only inside the
 directory given as `mcp_serve(out_dir = )` (by default the session's temporary
-directory). For a spec you wrote yourself that calls other functions, pass
+directory), and the tools read CSV files only inside `mcp_serve(data_dir = )`
+(by default the working directory). For a spec you wrote yourself that calls other functions, pass
 `trusted = TRUE`:
 
 ```{r}

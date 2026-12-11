@@ -137,10 +137,24 @@ NULL
 
 # A formula additionally builds model terms: `~`, interactions, and the
 # basis functions model formulas commonly use.
-.SAFE_FORMULA_CALLS <- c("~", ":", "poly", "s", "te", "ti", "ns", "bs")
+.SAFE_FORMULA_CALLS <- c("~", ":", "poly", "ns", "bs", "s", "te", "ti")
 
-# Namespaced basis functions a formula may name in full.
-.SAFE_NS_CALLS <- c("splines::ns", "splines::bs", "mgcv::s", "mgcv::te")
+# Namespaced basis functions a formula may name in full. The reader drops the
+# namespace (`splines::ns(x, 3)` is read as `ns(x, 3)`) and binds the bare
+# name to that function, so `::` itself is never evaluated.
+.SAFE_NS_CALLS <- c(
+  "splines::ns",
+  "splines::bs",
+  "mgcv::s",
+  "mgcv::te",
+  "mgcv::ti"
+)
+
+# Calls whose extra arguments set a size: a number of intervals, basis
+# functions or characters. Those arguments must be literals no larger than
+# `.MAX_SIZE_ARG`, so a spec cannot ask for a billion of them.
+.SIZE_CALLS <- c("cut", "ns", "bs", "poly", "s", "te", "ti", "format")
+.MAX_SIZE_ARG <- 1e4
 
 # Symbols that are constants rather than data.
 .SAFE_SYMBOLS <- c(
@@ -156,9 +170,9 @@ NULL
 )
 
 # Functions a parameter may name as text: the summaries a stat applies
-# (`fun`, `fun.min`, `fun.max`), distributions (`distribution`), tests
-# (`mark_signif(method = )`), the curve of `mark_function()`, and the model
-# families and missing-value handlers passed in `method.args`.
+# (`fun`, `fun.min`, `fun.max`, `fun.data`), distributions
+# (`distribution`), tests (`mark_signif(method = )`) and the curve of
+# `mark_function()`.
 .SAFE_FUN_NAMES <- c(
   .SAFE_FUNCTIONS,
   "mad",
@@ -194,27 +208,225 @@ NULL
   "wilcox.test",
   "var.test",
   "ks.test",
-  "kruskal.test",
-  "gaussian",
-  "binomial",
-  "poisson",
-  "Gamma",
-  "inverse.gaussian",
-  "quasi",
-  "quasibinomial",
-  "quasipoisson",
-  "na.omit",
-  "na.exclude",
-  "na.fail",
-  "na.pass"
+  "kruskal.test"
 )
 
 # Parameters whose text value is looked up as a function.
 .FUN_NAME_PARAMS <- c("fun", "fun.min", "fun.max", "fun.data", "distribution")
 
-# Parameters holding extra arguments that are passed on to a function, where
-# a text value can name another function (`glm(family = )`, `na.action`).
+# Parameters holding extra arguments passed on to a model or summary
+# function (`mark_smooth(method.args = )`, `mark_summary(fun.args = )`,
+# `mark_function(args = )`).
 .FUN_ARG_PARAMS <- c("method.args", "fun.args", "args")
+
+# The text values an argument in `.FUN_ARG_PARAMS` may take, by argument
+# name. A model function resolves some of them by name (`glm()` calls
+# `get()` on a `family`, `model.frame()` on an `na.action`), from a frame
+# that sees this package's internals, so a text value is accepted only from
+# this list and every other text value is refused.
+.SAFE_ARG_OPTIONS <- list(
+  family = c(
+    "gaussian",
+    "binomial",
+    "poisson",
+    "Gamma",
+    "inverse.gaussian",
+    "quasi",
+    "quasibinomial",
+    "quasipoisson",
+    "symmetric"
+  ),
+  na.action = c("na.omit", "na.exclude", "na.fail", "na.pass"),
+  method = c(
+    "REML",
+    "ML",
+    "GCV.Cp",
+    "P-REML",
+    "P-ML",
+    "fREML",
+    "br",
+    "fn",
+    "pfn",
+    "sfn",
+    "fnc",
+    "conquer",
+    "ppro",
+    "lasso"
+  ),
+  surface = c("interpolate", "direct"),
+  statistics = c("approximate", "exact", "none")
+)
+
+# The keys each record of a spec may hold. A reader that looks a key up
+# with `$` matches a longer name by its prefix (`rec$fun` finds `funX`),
+# so a key outside these lists is refused rather than left for a partial
+# match to pick up.
+.SPEC_RECORD_KEYS <- list(
+  layer = c(
+    "mark",
+    "encoding",
+    "params",
+    "stat",
+    "stat_params",
+    "position",
+    "blend",
+    "z",
+    "effects"
+  ),
+  channel = c("field", "expr", "type", "after_stat", "condition"),
+  condition = c("selection", "empty", "if_false"),
+  facet = c("type", "rows", "cols", "ncol", "nrow", "labeller", "space")
+)
+
+# The constant settings a layer's `params` may hold beyond the names
+# every mark takes through `...` (`.MARK_ARGS`): the ones a constructor sets
+# itself.
+.CONST_PARAM_KEYS <- c(
+  "slope",
+  "intercept",
+  "fun",
+  "n",
+  "args",
+  "gap",
+  "sort",
+  "link_color",
+  "direction",
+  "label",
+  "type",
+  "lighten",
+  "inner_radius",
+  "flow",
+  "show_values",
+  "orientation",
+  "root_label",
+  "nudge_x",
+  "nudge_y",
+  "parse",
+  "hjust",
+  "interpolate",
+  "flow_color",
+  "node_width",
+  "node_gap",
+  "venn",
+  "rows",
+  "flip",
+  "pad"
+)
+
+# The settings a layer's `stat_params` may hold: every stat and geometry
+# setting a constructor stores there, and the arguments of the
+# `position_*()` objects, which are merged in.
+.STAT_PARAM_KEYS <- c(
+  # bins, densities and contours
+  "bins",
+  "binwidth",
+  "breaks",
+  "boundary",
+  "center",
+  "closed",
+  "bw",
+  "adjust",
+  "trim",
+  "n",
+  "h",
+  "contour_var",
+  "filled",
+  "scale",
+  # models and summaries
+  "method",
+  "formula",
+  "span",
+  "se",
+  "level",
+  "method.args",
+  "quantiles",
+  "distribution",
+  "fun",
+  "fun.data",
+  "fun.min",
+  "fun.max",
+  "fun.args",
+  "k",
+  "comparisons",
+  "label",
+  "step",
+  "tip_length",
+  # windows
+  "op",
+  "align",
+  "partial",
+  # geometry
+  "orientation",
+  "auto",
+  "seed",
+  "repel",
+  "pie",
+  "varwidth",
+  "width",
+  "height",
+  "point",
+  "type",
+  "segments",
+  "expand",
+  "direction",
+  "sides",
+  "length",
+  "curvature",
+  "angle",
+  "ncp",
+  "sort",
+  "arrow",
+  "routing",
+  "elbow_at",
+  "elbow_axis",
+  "gradient",
+  "params",
+  "root_xy",
+  "weight",
+  "width_range",
+  "color",
+  "fill",
+  "alpha",
+  "size",
+  "linewidth",
+  "weights",
+  "categories",
+  "inner",
+  "na_value",
+  "merge",
+  # datashade, sparkline and annotation layers
+  "colors",
+  "how",
+  "clip",
+  "spread",
+  "points",
+  "point_color",
+  "baseline",
+  "win_color",
+  "loss_color",
+  "point_size",
+  "distance",
+  "unit",
+  "units",
+  "position",
+  "pad",
+  "text_size",
+  "rotation",
+  "text",
+  "grob",
+  "halign",
+  "valign",
+  # position_*() arguments
+  "preserve",
+  "padding",
+  "reverse",
+  "vjust",
+  "jitter.width",
+  "jitter.height",
+  "dodge.width",
+  "x",
+  "y"
+)
 
 # Raise the classed refusal. `where` names the spec field (as a path into the
 # spec), `what` the offending piece.
@@ -233,6 +445,34 @@ NULL
     field = where,
     call = call
   )
+}
+
+# Is `e` a literal: a constant, a signed constant, or `c()` of them?
+.is_literal <- function(e) {
+  if (is.atomic(e) && length(e) <= 1L) {
+    return(TRUE)
+  }
+  if (!is.call(e) || !is.symbol(e[[1]])) {
+    return(FALSE)
+  }
+  name <- as.character(e[[1]])
+  args <- as.list(e)[-1]
+  if (name %in% c("-", "+") && length(args) == 1L) {
+    return(is.atomic(args[[1]]) && length(args[[1]]) == 1L)
+  }
+  identical(name, "c") && all(vapply(args, .is_literal, logical(1)))
+}
+
+# The single number a literal stands for, or NA when it is not one number
+# (`c()` of several values lists break points, not a count).
+.literal_number <- function(e) {
+  if (is.call(e) && identical(e[[1]], quote(c)) && length(e) == 2L) {
+    e <- e[[2]]
+  }
+  if (is.call(e) && length(e) == 2L) {
+    e <- e[[2]]
+  }
+  if (is.numeric(e) && length(e) == 1L) e else NA_real_
 }
 
 # Check a parsed expression against the allowlist. `columns` are the data's
@@ -277,6 +517,7 @@ NULL
       if (!(formula && name %in% .SAFE_NS_CALLS)) {
         .unsafe_spec(where, paste0("`", name, "` is not an allowed function."))
       }
+      name <- as.character(fn[[3]])
     } else if (!is.symbol(fn)) {
       .unsafe_spec(where, "it is not a plain expression.")
     } else {
@@ -302,7 +543,28 @@ NULL
         stat <- TRUE
       }
     }
-    for (arg in as.list(e)[-1]) {
+    args <- as.list(e)[-1]
+    if (name %in% .SIZE_CALLS) {
+      for (arg in args[-1]) {
+        n <- .literal_number(arg)
+        # a symbol is a variable (`te(x, z)`); anything computed is refused
+        literal <- is.symbol(arg) || .is_literal(arg)
+        if (!literal || (!is.na(n) && abs(n) > .MAX_SIZE_ARG)) {
+          .unsafe_spec(
+            where,
+            paste0(
+              "the arguments of `",
+              name,
+              "()` after the first must be variables or literal values, with any ",
+              "single number at most ",
+              format(.MAX_SIZE_ARG, scientific = FALSE),
+              "."
+            )
+          )
+        }
+      }
+    }
+    for (arg in args) {
       walk(arg, stat)
     }
     invisible()
@@ -311,63 +573,114 @@ NULL
 }
 
 # Parse `text` from field `where` and check it; a parse failure is reported
-# as the refusal too, so no partial evaluation happens.
-.parse_safe_expr <- function(text, where, ...) {
+# as the refusal too, so no partial evaluation happens. A `formula` must be a
+# `~` call.
+.parse_safe_expr <- function(text, where, formula = FALSE, ...) {
+  if (!is.character(text) || length(text) != 1L || is.na(text)) {
+    .unsafe_spec(where, "it must be a single string.")
+  }
   e <- tryCatch(rlang::parse_expr(text), error = function(err) NULL)
   if (is.null(e)) {
     .unsafe_spec(where, "it does not parse as a single R expression.")
   }
-  .check_safe_expr(e, where, ...)
+  if (formula && !(is.call(e) && identical(e[[1]], quote(`~`)))) {
+    .unsafe_spec(where, "a formula must be written with `~`.")
+  }
+  .check_safe_expr(e, where, formula = formula, ...)
   e
 }
 
-# Check a function given by name.
+# Refuse a record holding keys outside `allowed`, or unnamed elements.
+.check_spec_keys <- function(rec, allowed, where) {
+  if (is.null(rec) || !length(rec)) {
+    return(invisible())
+  }
+  if (!is.list(rec)) {
+    .unsafe_spec(where, "it must be a JSON object.")
+  }
+  nms <- names(rec)
+  if (is.null(nms) || !all(nzchar(nms))) {
+    .unsafe_spec(where, "every element must be named.")
+  }
+  bad <- setdiff(nms, allowed)
+  if (length(bad)) {
+    .unsafe_spec(
+      where,
+      paste0("unknown key ", paste0("`", bad, "`", collapse = ", "), ".")
+    )
+  }
+  invisible()
+}
+
+# Check a function given by name: a single string from the list.
 .check_safe_fun_name <- function(v, where) {
-  if (is.character(v) && length(v) == 1L && !v %in% .SAFE_FUN_NAMES) {
-    .unsafe_spec(where, paste0("`", v, "` is not an allowed function."))
+  if (!is.character(v) || length(v) != 1L || !v %in% .SAFE_FUN_NAMES) {
+    shown <- if (is.character(v) && length(v) == 1L) {
+      paste0("`", v, "` is not an allowed function.")
+    } else {
+      "a function must be named by a single string."
+    }
+    .unsafe_spec(where, shown)
   }
   invisible()
 }
 
-# Check text values in a list of arguments passed on to a function: a value
-# that names a function must be on the list (option strings like
-# `method = "REML"` name none and pass).
-.check_safe_fun_args <- function(args, where) {
+# Check the arguments passed on to a model or summary function: numbers and
+# logicals pass, a text value must be one `.SAFE_ARG_OPTIONS` lists for its
+# argument, and a nested list is checked the same way.
+.check_safe_fun_args <- function(args, where, key = NULL) {
+  if (is.null(args) || is.numeric(args) || is.logical(args)) {
+    return(invisible())
+  }
   if (is.character(args)) {
-    for (v in args) {
-      if (
-        !is.na(v) &&
-          exists(v, envir = globalenv(), mode = "function") &&
-          !v %in% .SAFE_FUN_NAMES
-      ) {
-        .unsafe_spec(where, paste0("`", v, "` is not an allowed function."))
-      }
+    ok <- !is.null(key) && all(args %in% .SAFE_ARG_OPTIONS[[key]])
+    if (!ok) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "text value ",
+          paste0("\"", args, "\"", collapse = ", "),
+          " is not an allowed option",
+          if (!is.null(key)) paste0(" for `", key, "`"),
+          "."
+        )
+      )
     }
-  } else if (is.list(args)) {
-    nms <- names(args) %||% rep("", length(args))
-    for (i in seq_along(args)) {
-      key <- if (nzchar(nms[[i]])) {
-        paste0("$", nms[[i]])
-      } else {
-        paste0("[[", i, "]]")
-      }
-      .check_safe_fun_args(args[[i]], paste0(where, key))
+    return(invisible())
+  }
+  if (!is.list(args) || is.object(args)) {
+    .unsafe_spec(where, "it must hold numbers, logicals or option strings.")
+  }
+  nms <- names(args) %||% rep("", length(args))
+  for (i in seq_along(args)) {
+    named <- !is.na(nms[[i]]) && nzchar(nms[[i]])
+    at <- if (named) {
+      paste0(where, "$", nms[[i]])
+    } else {
+      paste0(where, "[[", i, "]]")
     }
+    .check_safe_fun_args(args[[i]], at, key = if (named) nms[[i]])
   }
   invisible()
 }
 
-# Check a layer's `params` or `stat_params` record. `signif` says whether the
-# layer is `mark_signif()`, whose `method` names its test function; every
-# other `method` picks an option by name.
-.check_safe_values <- function(vals, where, columns, signif = FALSE) {
+# Check a layer's `params` or `stat_params` record against `keys`. `signif`
+# says whether the layer is `mark_signif()`, whose `method` names its test
+# function; every other `method` picks an option by name.
+.check_safe_values <- function(vals, where, columns, keys, signif = FALSE) {
+  .check_spec_keys(vals, keys, where)
   for (nm in names(vals)) {
     v <- vals[[nm]]
     at <- paste0(where, "$", nm)
-    if (is.list(v) && !is.null(v[[".formula"]])) {
+    is_formula_rec <- is.list(v) && identical(names(v), ".formula")
+    if (is_formula_rec) {
       .parse_safe_expr(v[[".formula"]], at, columns = columns, formula = TRUE)
-    } else if (identical(nm, "formula") && is.character(v)) {
+    } else if (identical(nm, "formula")) {
+      # text, or a `{".formula": ...}` record; a model function would read a
+      # formula out of any other object
       .parse_safe_expr(v, at, columns = columns, formula = TRUE)
+    } else if (is.list(v) && !is.null(names(v)) && ".formula" %in% names(v)) {
+      .unsafe_spec(at, "a formula record holds `.formula` and nothing else.")
     } else if (nm %in% .FUN_NAME_PARAMS || (signif && nm == "method")) {
       .check_safe_fun_name(v, at)
     } else if (nm %in% .FUN_ARG_PARAMS) {
@@ -381,21 +694,44 @@ NULL
 # builds anything from it. `columns` are the names of the data it is drawn
 # from.
 .check_spec_safety <- function(spec, columns) {
-  for (i in seq_along(spec$layers)) {
-    L <- spec$layers[[i]]
+  layers <- spec[["layers"]]
+  if (!is.null(layers) && !is.list(layers)) {
+    .unsafe_spec("layers", "it must be a JSON array of layers.")
+  }
+  param_keys <- unique(c(.MARK_ARGS, .CONST_PARAM_KEYS))
+  for (i in seq_along(layers)) {
+    L <- layers[[i]]
     at <- paste0("layers[[", i, "]]")
-    for (nm in names(L$encoding)) {
-      ch <- L$encoding[[nm]]
+    .check_spec_keys(L, .SPEC_RECORD_KEYS$layer, at)
+    enc <- L[["encoding"]]
+    if (
+      !is.null(enc) && (!is.list(enc) || (length(enc) && is.null(names(enc))))
+    ) {
+      .unsafe_spec(paste0(at, "$encoding"), "it must be a JSON object.")
+    }
+    for (nm in names(enc)) {
+      ch <- enc[[nm]]
       where <- paste0(at, "$encoding$", nm)
-      if (is.null(ch$field) && !is.null(ch$expr)) {
+      .check_spec_keys(ch, .SPEC_RECORD_KEYS$channel, where)
+      field <- ch[["field"]]
+      if (!is.null(field) && !(is.character(field) && length(field) == 1L)) {
+        .unsafe_spec(paste0(where, "$field"), "it must be a single string.")
+      }
+      if (is.null(field) && !is.null(ch[["expr"]])) {
         .parse_safe_expr(
-          ch$expr,
+          ch[["expr"]],
           where,
           columns = columns,
-          stat = isTRUE(ch$after_stat)
+          stat = isTRUE(ch[["after_stat"]])
         )
       }
-      iff <- ch$condition$if_false
+      cond <- ch[["condition"]]
+      .check_spec_keys(
+        cond,
+        .SPEC_RECORD_KEYS$condition,
+        paste0(where, "$condition")
+      )
+      iff <- cond[["if_false"]]
       if (is.character(iff) && length(iff) == 1L) {
         parsed <- tryCatch(rlang::parse_expr(iff), error = function(e) NULL)
         if (rlang::is_call(parsed)) {
@@ -405,18 +741,42 @@ NULL
             columns = columns
           )
         }
+      } else if (!is.null(iff) && !(is.atomic(iff) && length(iff) == 1L)) {
+        .unsafe_spec(
+          paste0(where, "$condition$if_false"),
+          "it must be a single value or expression string."
+        )
       }
     }
-    .check_safe_values(L$params, paste0(at, "$params"), columns)
     .check_safe_values(
-      L$stat_params,
+      L[["params"]],
+      paste0(at, "$params"),
+      columns,
+      keys = param_keys
+    )
+    .check_safe_values(
+      L[["stat_params"]],
       paste0(at, "$stat_params"),
       columns,
-      signif = identical(L$stat, "signif")
+      keys = .STAT_PARAM_KEYS,
+      signif = identical(L[["stat"]], "signif")
     )
   }
+  facet <- spec[["facet"]]
+  .check_spec_keys(facet, .SPEC_RECORD_KEYS$facet, "facet")
   for (side in c("rows", "cols")) {
-    vars <- unlist(spec$facet[[side]], use.names = FALSE)
+    vars <- facet[[side]]
+    if (is.list(vars)) {
+      if (
+        !all(vapply(vars, function(v) is.character(v) && length(v) == 1L, NA))
+      ) {
+        .unsafe_spec(paste0("facet$", side), "it must list variable names.")
+      }
+      vars <- unlist(vars, use.names = FALSE)
+    }
+    if (!is.null(vars) && !is.character(vars)) {
+      .unsafe_spec(paste0("facet$", side), "it must list variable names.")
+    }
     for (j in seq_along(vars)) {
       e <- tryCatch(rlang::parse_expr(vars[[j]]), error = function(err) NULL)
       # a name that does not parse is read as a column name, not as code
@@ -432,30 +792,42 @@ NULL
   invisible()
 }
 
+# A checked formula text -> the formula, rebuilt in the formula sandbox. A
+# namespaced basis function (`splines::ns`) is read as its bare name, which
+# the sandbox binds to that function.
+.safe_formula <- function(text) {
+  strip <- function(e) {
+    if (!is.call(e)) {
+      return(e)
+    }
+    fn <- e[[1]]
+    if (is.call(fn) && identical(fn[[1]], quote(`::`))) {
+      e[[1]] <- fn[[3]]
+    }
+    e[-1] <- lapply(as.list(e)[-1], strip)
+    e
+  }
+  e <- strip(rlang::parse_expr(text))
+  # `~` builds the formula without evaluating its sides
+  f <- eval(e, baseenv())
+  environment(f) <- .spec_formula_env()
+  f
+}
+
+# Look up an allowed function by name in base or stats, never through the
+# search path.
+.base_fun <- function(nm) {
+  get0(nm, envir = baseenv(), inherits = FALSE) %||%
+    get0(nm, envir = asNamespace("stats"), inherits = FALSE)
+}
+
 # The environment untrusted expressions are evaluated in: the allowed
 # functions and constants, and nothing else, not even the base environment.
-# `list()` and `::` are there for `model.frame()`, which gathers a formula's
-# variables by evaluating `list(...)` in the formula's environment, terms
-# such as `splines::ns(x, 3)` among them; the check never lets a spec call
-# `list()`, and allows `::` only for the basis functions in `.SAFE_NS_CALLS`.
 .spec_sandbox <- function() {
   if (is.null(.spec_sandbox_env$env)) {
     env <- new.env(parent = emptyenv())
-    fns <- c(.SAFE_CALLS, .SAFE_FORMULA_CALLS, .SAFE_SYMBOLS, "list", "::")
-    for (nm in fns) {
-      val <- switch(
-        nm,
-        after_stat = after_stat,
-        s = ,
-        te = ,
-        ti = NULL,
-        ns = ,
-        bs = if (requireNamespace("splines", quietly = TRUE)) {
-          getExportedValue("splines", nm)
-        },
-        get0(nm, envir = baseenv(), inherits = FALSE) %||%
-          get0(nm, envir = asNamespace("stats"), inherits = FALSE)
-      )
+    for (nm in c(.SAFE_CALLS, .SAFE_SYMBOLS)) {
+      val <- if (identical(nm, "after_stat")) after_stat else .base_fun(nm)
       if (!is.null(val)) {
         assign(nm, val, envir = env)
       }
@@ -464,6 +836,38 @@ NULL
     .spec_sandbox_env$env <- env
   }
   .spec_sandbox_env$env
+}
+
+# The environment an untrusted formula is evaluated in, a child of the
+# sandbox that adds the basis functions. `model.frame()` gathers a
+# formula's variables by evaluating `list(...)` in it, so `list()` sits in a
+# parent between the two: channel expressions, evaluated in the sandbox,
+# cannot reach it, and the check refuses it in a formula.
+.spec_formula_env <- function() {
+  if (is.null(.spec_sandbox_env$formula)) {
+    private <- new.env(parent = .spec_sandbox())
+    assign("list", base::list, envir = private)
+    lockEnvironment(private, bindings = TRUE)
+    env <- new.env(parent = private)
+    assign("poly", stats::poly, envir = env)
+    if (requireNamespace("splines", quietly = TRUE)) {
+      assign("ns", getExportedValue("splines", "ns"), envir = env)
+      assign("bs", getExportedValue("splines", "bs"), envir = env)
+    }
+    lockEnvironment(env, bindings = TRUE)
+    .spec_sandbox_env$formula <- env
+  }
+  .spec_sandbox_env$formula
+}
+
+# The environment `mgcv::gam()` evaluates an untrusted formula in: the
+# formula sandbox plus mgcv's smooth constructors `s()`, `te()` and `ti()`.
+.spec_gam_env <- function() {
+  env <- new.env(parent = .spec_formula_env())
+  for (nm in c("s", "te", "ti")) {
+    assign(nm, getExportedValue("mgcv", nm), envir = env)
+  }
+  env
 }
 
 .spec_sandbox_env <- new.env(parent = emptyenv())

@@ -4,7 +4,12 @@
 \alias{mcp_serve}
 \title{Run the vellumplot MCP server}
 \usage{
-mcp_serve(input = "stdin", output = stdout(), out_dir = tempdir())
+mcp_serve(
+  input = "stdin",
+  output = stdout(),
+  out_dir = tempdir(),
+  data_dir = getwd()
+)
 }
 \arguments{
 \item{input, output}{Connections to read requests from / write responses to
@@ -16,6 +21,11 @@ directory (\code{\link[=tempdir]{tempdir()}}), which is private to the server pr
 removed when it exits, and holds none of the user's files that a
 steered agent could overwrite. Pass a project folder (for example
 \code{out_dir = "figures"}) to keep the files; it must exist.}
+
+\item{data_dir}{The directory the tools may read CSV files from (a
+\code{data_path} is resolved against it). Defaults to the working directory,
+where an agent working on a project finds its data; only \code{.csv} files
+inside it are read. It must exist.}
 }
 \value{
 Invisibly \code{NULL}, when the input stream closes.
@@ -41,20 +51,29 @@ The client is an LLM agent, and an agent can be steered by text it read
 \itemize{
 \item \code{render_spec} reads the spec with \code{\link[=spec_from_json]{spec_from_json()}}'s untrusted default
 and never with \code{trusted = TRUE}. Each channel expression, facet variable,
-formula and function name in the spec is checked against an allowlist
-(data columns, constants, operators and a fixed set of pure functions;
-see Security in \code{\link[=from_spec]{from_spec()}}) before anything is evaluated. A spec that
+formula, function name and option in the spec is checked against an
+allowlist, and keys a spec record does not have are refused (see
+Security in \code{\link[=from_spec]{from_spec()}}), before anything is evaluated. A spec that
 would run other code, such as \code{system()}, \code{writeLines()} or \verb{\{}, comes
-back as an error diagnostic and nothing of it runs.
+back as an error diagnostic and nothing of it runs. The \code{spec} argument
+must be the JSON itself; a file path is refused.
 \item \code{render_spec} writes only inside \code{out_dir}. A relative \code{out_path} is
-resolved against \code{out_dir}, not the working directory; an absolute path
-outside it, a \code{..} escape, a folder that does not exist, and a symbolic
-link (as the file, or a folder pointing outside) are refused.
+resolved against \code{out_dir}, not the working directory. Refused: an
+absolute path outside it, a \code{..} escape, a folder that does not exist, a
+symbolic link (as the file, or a folder pointing outside), a file type
+other than \code{.png}, \code{.svg}, \code{.pdf} and \code{.pptx}, and an existing file this
+server did not write in this session.
+\item \code{list_fields} and \code{render_spec} read \code{data_path} only inside \code{data_dir},
+in the same way, and only a \code{.csv} file of at most a million rows.
+\item A tool call that runs longer than 30 seconds is stopped, and a request
+line longer than ten million characters is refused.
 }
 
-\code{data_path} is read as given: the tools read any CSV file the server
-process can read, and \code{list_fields} returns its column names and example
-values to the agent.
+These checks guard against a steered agent, not against another user of
+the same machine: a file swapped for a link between the check and the
+write, or a hard link to a file elsewhere that the server is allowed to
+overwrite, can still redirect a write. Give the server directories that
+only you can write to.
 }
 
 \seealso{

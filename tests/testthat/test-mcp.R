@@ -161,17 +161,27 @@ test_that("an MCP tools/call with no tool name returns a clean error", {
   expect_true(isTRUE(res$isError))
 })
 
-# A render_spec tools/call request, dispatched with `out_dir` as the server's
-# output directory.
-render_spec_call <- function(arguments, out_dir = tempdir()) {
+# A tools/call request for `tool`, dispatched in a server session `ctx`
+# (by default one writing to `out_dir` and reading from `data_dir`).
+mcp_tool_call <- function(
+  tool,
+  arguments,
+  out_dir = tempdir(),
+  data_dir = tempdir(),
+  ctx = vellumplot:::.mcp_context(out_dir, data_dir)
+) {
   vellumplot:::.mcp_dispatch(
     list(
       id = 20,
       method = "tools/call",
-      params = list(name = "render_spec", arguments = arguments)
+      params = list(name = tool, arguments = arguments)
     ),
-    out_dir = out_dir
+    ctx = ctx
   )$result
+}
+
+render_spec_call <- function(arguments, ...) {
+  mcp_tool_call("render_spec", arguments, ...)
 }
 
 test_that("render_spec refuses a spec whose expression would write a file", {
@@ -248,4 +258,138 @@ test_that("mcp_serve() needs an existing output directory", {
     mcp_serve(input = textConnection(character()), out_dir = tempfile()),
     "existing directory"
   )
+  expect_error(
+    mcp_serve(input = textConnection(character()), data_dir = tempfile()),
+    "existing directory"
+  )
+})
+
+test_that("render_spec takes the spec as JSON text, not as a file path", {
+  skip_if_not_installed("jsonlite")
+  dir <- withr::local_tempdir()
+  secret <- file.path(dir, "notes.txt")
+  writeLines("SECRET-LINE-123", secret)
+  res <- render_spec_call(list(spec = secret), dir, dir)
+  expect_true(res$isError)
+  expect_match(res$content[[1]]$text, "JSON object")
+  expect_no_match(res$content[[1]]$text, "SECRET-LINE-123")
+})
+
+test_that("render_spec writes only the file types it supports", {
+  skip_if_not_installed("jsonlite")
+  dir <- withr::local_tempdir()
+  json <- spec_to_json(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  for (p in c("a.R", ".Rprofile", "plot")) {
+    res <- render_spec_call(list(spec = json, out_path = p), dir)
+    expect_true(res$isError, info = p)
+    expect_false(file.exists(file.path(dir, p)), info = p)
+  }
+})
+
+test_that("render_spec overwrites only files its own session wrote", {
+  skip_if_not_installed("jsonlite")
+  dir <- withr::local_tempdir()
+  writeLines("keep", file.path(dir, "existing.png"))
+  json <- spec_to_json(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  ctx <- vellumplot:::.mcp_context(dir, dir)
+  res <- render_spec_call(
+    list(spec = json, out_path = "existing.png"),
+    ctx = ctx
+  )
+  expect_true(res$isError)
+  expect_identical(readLines(file.path(dir, "existing.png")), "keep")
+  # a file it wrote itself can be drawn again
+  res <- render_spec_call(list(spec = json, out_path = "mine.svg"), ctx = ctx)
+  expect_false(isTRUE(res$isError))
+  res <- render_spec_call(list(spec = json, out_path = "mine.svg"), ctx = ctx)
+  expect_false(isTRUE(res$isError))
+  # another session cannot
+  res <- render_spec_call(list(spec = json, out_path = "mine.svg"), dir, dir)
+  expect_true(res$isError)
+})
+
+test_that("the tools read data only from .csv files inside the data directory", {
+  skip_if_not_installed("jsonlite")
+  root <- withr::local_tempdir()
+  data_dir <- file.path(root, "data")
+  dir.create(data_dir)
+  utils::write.csv(
+    mtcars[1:5, 1:3],
+    file.path(data_dir, "cars.csv"),
+    row.names = FALSE
+  )
+  utils::write.csv(
+    mtcars[1:5, 1:3],
+    file.path(root, "outside.csv"),
+    row.names = FALSE
+  )
+  writeLines("SECRET=1", file.path(data_dir, ".Renviron"))
+  res <- mcp_tool_call(
+    "list_fields",
+    list(data_path = "cars.csv"),
+    data_dir = data_dir
+  )
+  expect_false(isTRUE(res$isError))
+  expect_match(res$content[[1]]$text, "mpg")
+  bad <- list(
+    file.path(root, "outside.csv"),
+    "../outside.csv",
+    ".Renviron",
+    "missing.csv"
+  )
+  for (p in bad) {
+    res <- mcp_tool_call(
+      "list_fields",
+      list(data_path = p),
+      data_dir = data_dir
+    )
+    expect_true(res$isError, info = p)
+    expect_match(res$content[[1]]$text, "data directory", info = p)
+    expect_no_match(res$content[[1]]$text, "SECRET", info = p)
+  }
+  json <- spec_to_json(vplot(mtcars[1:5, ]) |> mark_point(x = wt, y = mpg))
+  res <- render_spec_call(
+    list(spec = json, data_path = "../outside.csv"),
+    data_dir = data_dir
+  )
+  expect_true(res$isError)
+})
+
+test_that("the tools refuse a symbolic link out of the data directory", {
+  skip_on_os("windows")
+  skip_if_not_installed("jsonlite")
+  root <- withr::local_tempdir()
+  data_dir <- file.path(root, "data")
+  dir.create(data_dir)
+  utils::write.csv(
+    mtcars[1:5, 1:3],
+    file.path(root, "outside.csv"),
+    row.names = FALSE
+  )
+  file.symlink(file.path(root, "outside.csv"), file.path(data_dir, "link.csv"))
+  res <- mcp_tool_call(
+    "list_fields",
+    list(data_path = "link.csv"),
+    data_dir = data_dir
+  )
+  expect_true(res$isError)
+})
+
+test_that("mcp_serve() refuses an oversized request line and keeps serving", {
+  skip_if_not_installed("jsonlite")
+  local_mocked_bindings(.MCP_MAX_REQUEST = 200)
+  big <- sprintf(
+    '{"jsonrpc":"2.0","id":1,"method":"ping","pad":"%s"}',
+    strrep("x", 300)
+  )
+  input <- textConnection(c(big, '{"jsonrpc":"2.0","id":2,"method":"ping"}'))
+  on.exit(try(close(input), silent = TRUE), add = TRUE)
+  outcon <- textConnection("captured", open = "w", local = TRUE)
+  on.exit(try(close(outcon), silent = TRUE), add = TRUE)
+  mcp_serve(input = input, output = outcon)
+  close(outcon)
+  resps <- lapply(captured, jsonlite::fromJSON)
+  expect_length(resps, 2L)
+  expect_equal(resps[[1]]$error$code, -32600)
+  expect_equal(resps[[2]]$id, 2)
 })
