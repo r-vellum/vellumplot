@@ -14,7 +14,7 @@ canned fixture) — and validates the result with
 ## Usage
 
 ``` r
-vplot_ask(prompt, data, responder, env = globalenv())
+vplot_ask(prompt, data, responder, env = globalenv(), trusted = FALSE)
 ```
 
 ## Arguments
@@ -36,7 +36,15 @@ vplot_ask(prompt, data, responder, env = globalenv())
 
 - env:
 
-  Environment channel expressions are re-quoted in.
+  Environment channel expressions are re-quoted in (used only when
+  `trusted = TRUE`).
+
+- trusted:
+
+  Whether to trust the responder's spec as code; passed to
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md).
+  Keep the default, `FALSE`: model output is untrusted input, so its
+  expressions are checked against an allowlist.
 
 ## Value
 

@@ -81,7 +81,7 @@ bridge. See <code><a href="as_spec.html">as_spec()</a></code> for the serializab
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">spec_to_json</span><span class="op">(</span><span class="va">plot</span>, pretty <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">spec_from_json</span><span class="op">(</span><span class="va">json</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">spec_from_json</span><span class="op">(</span><span class="va">json</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>, trusted <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -102,7 +102,16 @@ bridge. See <code><a href="as_spec.html">as_spec()</a></code> for the serializab
 
 <dt id="arg-data-env">data, env<a class="anchor" aria-label="anchor" href="#arg-data-env"></a></dt>
 <dd><p>Passed to <code><a href="as_spec.html">from_spec()</a></code> — a data frame for a by-reference
-spec, and the environment channel expressions are re-quoted in.</p></dd>
+spec, and the environment channel expressions are re-quoted in (used only
+when <code>trusted = TRUE</code>).</p></dd>
+
+
+<dt id="arg-trusted">trusted<a class="anchor" aria-label="anchor" href="#arg-trusted"></a></dt>
+<dd><p>Passed to <code><a href="as_spec.html">from_spec()</a></code>. By default (<code>FALSE</code>) the spec is
+untrusted input: every expression, formula and function name in it is
+checked against an allowlist before anything is evaluated (see the
+Security section). <code>TRUE</code> runs them as ordinary R code; use it only for
+a spec you wrote yourself.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -114,6 +123,24 @@ returns a <a href="PlotSpec.html">PlotSpec</a>.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>Numbers are written in the fewest digits that read back to the same
 double, so inline data, limits and breaks survive a round trip bit for bit.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="security">Security<a class="anchor" aria-label="anchor" href="#security"></a></h2>
+
+
+<p>A JSON spec can hold R code as text (a channel <code>"expr"</code>, a facet variable,
+a formula, a function name such as <code>"fun": "mean"</code>), and JSON often comes
+from outside the session: an LLM agent, a file, a web request. So
+<code>spec_from_json()</code> reads it as untrusted. Each expression may only use data
+columns, constants, operators and a fixed set of pure functions (<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>,
+<code><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor()</a></code>, <code><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste()</a></code>, <code><a href="after_stat.html">after_stat()</a></code>, ...; the full list is under
+Security in <code><a href="as_spec.html">from_spec()</a></code>), and is evaluated in a sandbox that holds just
+those. Anything else, such as <code>{</code>, <code>&lt;-</code>, <code><a href="https://rdrr.io/r/base/system.html" class="external-link">system()</a></code>, <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code> or <code>::</code>, is
+refused with a <code>vellumplot_unsafe_spec</code> error that names the field and the
+function, before any of the spec runs. Function names and options given
+as text in a layer's parameters must come from fixed lists too, and a key
+a spec record does not have is refused. If you wrote the spec yourself and
+it calls other functions, read it with <code>trusted = TRUE</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

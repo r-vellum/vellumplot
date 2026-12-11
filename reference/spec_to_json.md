@@ -16,7 +16,7 @@ for the serializable subset and its guarantees.
 ``` r
 spec_to_json(plot, pretty = TRUE)
 
-spec_from_json(json, data = NULL, env = globalenv())
+spec_from_json(json, data = NULL, env = globalenv(), trusted = FALSE)
 ```
 
 ## Arguments
@@ -39,7 +39,16 @@ spec_from_json(json, data = NULL, env = globalenv())
   Passed to
   [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
   — a data frame for a by-reference spec, and the environment channel
-  expressions are re-quoted in.
+  expressions are re-quoted in (used only when `trusted = TRUE`).
+
+- trusted:
+
+  Passed to
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md).
+  By default (`FALSE`) the spec is untrusted input: every expression,
+  formula and function name in it is checked against an allowlist before
+  anything is evaluated (see the Security section). `TRUE` runs them as
+  ordinary R code; use it only for a spec you wrote yourself.
 
 ## Value
 
@@ -52,6 +61,28 @@ returns a
 Numbers are written in the fewest digits that read back to the same
 double, so inline data, limits and breaks survive a round trip bit for
 bit.
+
+## Security
+
+A JSON spec can hold R code as text (a channel `"expr"`, a facet
+variable, a formula, a function name such as `"fun": "mean"`), and JSON
+often comes from outside the session: an LLM agent, a file, a web
+request. So `spec_from_json()` reads it as untrusted. Each expression
+may only use data columns, constants, operators and a fixed set of pure
+functions ([`log()`](https://rdrr.io/r/base/Log.html),
+[`factor()`](https://rdrr.io/r/base/factor.html),
+[`paste()`](https://rdrr.io/r/base/paste.html),
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md),
+...; the full list is under Security in
+[`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)),
+and is evaluated in a sandbox that holds just those. Anything else, such
+as `{`, `<-`, [`system()`](https://rdrr.io/r/base/system.html),
+[`get()`](https://rdrr.io/r/base/get.html) or `::`, is refused with a
+`vellumplot_unsafe_spec` error that names the field and the function,
+before any of the spec runs. Function names and options given as text in
+a layer's parameters must come from fixed lists too, and a key a spec
+record does not have is refused. If you wrote the spec yourself and it
+calls other functions, read it with `trusted = TRUE`.
 
 ## See also
 

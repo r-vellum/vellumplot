@@ -20,7 +20,7 @@ and the Vega-Lite bridge
 ``` r
 as_spec(plot)
 
-from_spec(spec, data = NULL, env = globalenv())
+from_spec(spec, data = NULL, env = globalenv(), trusted = FALSE)
 ```
 
 ## Arguments
@@ -44,7 +44,18 @@ from_spec(spec, data = NULL, env = globalenv())
 - env:
 
   The environment channel expressions are re-quoted in (default the
-  global environment).
+  global environment). Used only when `trusted = TRUE`; an untrusted
+  spec is evaluated in a sandbox that holds just the allowed functions.
+
+- trusted:
+
+  Whether the spec is trusted code. The default, `FALSE`, checks every
+  expression, formula and function name in the spec against an allowlist
+  before anything is evaluated, and refuses the spec with a
+  `vellumplot_unsafe_spec` error otherwise (see the Security section).
+  Set `TRUE` only for a spec you wrote yourself or read from a source
+  you trust: its expressions then run as ordinary R code in `env`, with
+  every function available.
 
 ## Value
 
@@ -84,6 +95,177 @@ customisation, which is styling orthogonal to the data spec: the theme
 Channel expressions are stored as text (a column name, or an expression
 like `log(x)`); the quosure's captured environment is dropped, so an
 encoding that closes over a local variable will not round-trip.
+
+## Security
+
+A spec carries R code as text: channel expressions (`"log(x)"`), facet
+variables, formulas (`"y ~ poly(x, 2)"`) and function names in
+parameters (`fun = "mean"`). A spec from outside the session, such as
+JSON an LLM agent wrote, could hold any code, so `from_spec()` treats it
+as untrusted unless `trusted = TRUE`. Before anything is evaluated, each
+expression is checked against an allowlist. It may use:
+
+- data columns, and inside
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+  the stat's variables;
+
+- constants, and `pi`, `T`, `F`, `LETTERS`, `letters`, `month.abb`,
+  `month.name`;
+
+- arithmetic, comparison and logical operators, `%in%` and parentheses;
+
+- the pure functions [`abs()`](https://rdrr.io/r/base/MathFun.html),
+  [`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+  [`exp()`](https://rdrr.io/r/base/Log.html),
+  [`expm1()`](https://rdrr.io/r/base/Log.html),
+  [`log()`](https://rdrr.io/r/base/Log.html),
+  [`log2()`](https://rdrr.io/r/base/Log.html),
+  [`log10()`](https://rdrr.io/r/base/Log.html),
+  [`log1p()`](https://rdrr.io/r/base/Log.html),
+  [`round()`](https://rdrr.io/r/base/Round.html),
+  [`signif()`](https://rdrr.io/r/base/Round.html),
+  [`floor()`](https://rdrr.io/r/base/Round.html),
+  [`ceiling()`](https://rdrr.io/r/base/Round.html),
+  [`trunc()`](https://rdrr.io/r/base/Round.html),
+  [`sign()`](https://rdrr.io/r/base/sign.html), the trigonometric and
+  hyperbolic functions,
+  [`pmin()`](https://rdrr.io/r/base/Extremes.html),
+  [`pmax()`](https://rdrr.io/r/base/Extremes.html),
+  [`min()`](https://rdrr.io/r/base/Extremes.html),
+  [`max()`](https://rdrr.io/r/base/Extremes.html),
+  [`sum()`](https://rdrr.io/r/base/sum.html),
+  [`prod()`](https://rdrr.io/r/base/prod.html),
+  [`mean()`](https://rdrr.io/r/base/mean.html),
+  [`median()`](https://rdrr.io/r/stats/median.html),
+  [`range()`](https://rdrr.io/r/base/range.html),
+  [`sd()`](https://rdrr.io/r/stats/sd.html),
+  [`var()`](https://rdrr.io/r/stats/cor.html),
+  [`length()`](https://rdrr.io/r/base/length.html),
+  [`seq_along()`](https://rdrr.io/r/base/seq.html),
+  [`cumsum()`](https://rdrr.io/r/base/cumsum.html),
+  [`cumprod()`](https://rdrr.io/r/base/cumsum.html),
+  [`cummin()`](https://rdrr.io/r/base/cumsum.html),
+  [`cummax()`](https://rdrr.io/r/base/cumsum.html),
+  [`rank()`](https://rdrr.io/r/base/rank.html),
+  [`rev()`](https://rdrr.io/r/base/rev.html),
+  [`c()`](https://rdrr.io/r/base/c.html),
+  [`factor()`](https://rdrr.io/r/base/factor.html),
+  [`as.factor()`](https://rdrr.io/r/base/factor.html),
+  [`ordered()`](https://rdrr.io/r/base/factor.html),
+  [`as.ordered()`](https://rdrr.io/r/base/factor.html),
+  [`levels()`](https://rdrr.io/r/base/levels.html),
+  [`as.character()`](https://rdrr.io/r/base/character.html),
+  [`as.numeric()`](https://rdrr.io/r/base/numeric.html),
+  [`as.double()`](https://rdrr.io/r/base/double.html),
+  [`as.integer()`](https://rdrr.io/r/base/integer.html),
+  [`as.logical()`](https://rdrr.io/r/base/logical.html),
+  [`as.Date()`](https://rdrr.io/r/base/as.Date.html),
+  [`interaction()`](https://rdrr.io/r/base/interaction.html),
+  [`cut()`](https://rdrr.io/r/base/cut.html),
+  [`ifelse()`](https://rdrr.io/r/base/ifelse.html),
+  [`is.na()`](https://rdrr.io/r/base/NA.html),
+  [`is.finite()`](https://rdrr.io/r/base/is.finite.html),
+  [`xor()`](https://rdrr.io/r/base/Logic.html),
+  [`I()`](https://rdrr.io/r/base/AsIs.html),
+  [`paste()`](https://rdrr.io/r/base/paste.html),
+  [`paste0()`](https://rdrr.io/r/base/paste.html),
+  [`sprintf()`](https://rdrr.io/r/base/sprintf.html),
+  [`format()`](https://rdrr.io/r/base/format.html),
+  [`nchar()`](https://rdrr.io/r/base/nchar.html),
+  [`toupper()`](https://rdrr.io/r/base/chartr.html),
+  [`tolower()`](https://rdrr.io/r/base/chartr.html),
+  [`substr()`](https://rdrr.io/r/base/substr.html),
+  [`substring()`](https://rdrr.io/r/base/substr.html),
+  [`trimws()`](https://rdrr.io/r/base/trimws.html),
+  [`startsWith()`](https://rdrr.io/r/base/startsWith.html),
+  [`endsWith()`](https://rdrr.io/r/base/startsWith.html) and
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md);
+
+- the `.data` pronoun (`.data$x`, `.data[["x"]]`);
+
+- in a formula, which must be written with `~`, also `:`, the variables
+  `x`, `y` and `.`, and the basis functions
+  [`poly()`](https://rdrr.io/r/stats/poly.html), `ns()`, `bs()`, `s()`,
+  `te()` and `ti()`.
+  [`splines::ns()`](https://rdrr.io/r/splines/ns.html),
+  [`splines::bs()`](https://rdrr.io/r/splines/bs.html),
+  [`mgcv::s()`](https://rdrr.io/pkg/mgcv/man/s.html),
+  [`mgcv::te()`](https://rdrr.io/pkg/mgcv/man/te.html) and
+  [`mgcv::ti()`](https://rdrr.io/pkg/mgcv/man/te.html) may be named in
+  full; the reader drops the namespace and reads them as `ns()` and so
+  on, so `::` is never evaluated.
+
+Some arguments set how much is computed, so they are capped. The
+arguments of [`cut()`](https://rdrr.io/r/base/cut.html),
+[`format()`](https://rdrr.io/r/base/format.html) and the basis functions
+after the first must be literal values (a data column could hold any
+number), a single number at most 10,000 and a
+[`c()`](https://rdrr.io/r/base/c.html) of values at most 10,000 long;
+only `s()`, `te()` and `ti()` take further covariates by name.
+[`interaction()`](https://rdrr.io/r/base/interaction.html) combines at
+most four variables. In a layer's settings, `n` and `bins` may be at
+most 100,000, `k` and `breaks` (a count, or as many values) at most
+10,000, and every number in `method.args`, `fun.args`, `args` and
+`params` at most 10,000 in size. These caps stop a spec from asking for
+a billion of something; they are not a time limit, which
+[`mcp_serve()`](https://r-vellum.github.io/vellumplot/reference/mcp_serve.md)
+adds for its own tool calls and a direct caller of
+[`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+does not get.
+
+Anything else is refused: braces, assignment, `function`, `::` and `:::`
+(outside the five basis functions above), `$` and `@` on anything but
+`.data`, and every other call, including
+[`get()`](https://rdrr.io/r/base/get.html),
+[`eval()`](https://rdrr.io/r/base/eval.html),
+[`do.call()`](https://rdrr.io/r/base/do.call.html),
+[`system()`](https://rdrr.io/r/base/system.html), file and `Sys.*()`
+functions.
+
+Parameters are checked too:
+
+- a layer, channel, condition and facet may hold only the keys
+  `as_spec()` writes, and a layer's `params` and `stat_params` only
+  settings some mark or stat takes. An unknown key is refused, because a
+  reader that looks up `fun` would otherwise find a key named `funX`;
+
+- a function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
+  `distribution`, and
+  [`mark_signif()`](https://r-vellum.github.io/vellumplot/reference/mark_signif.md)'s
+  `method`) must be one string: one of the functions above, `"mad"`,
+  `"IQR"`, `"quantile"`, a summary (`"mean_se"`, `"mean_cl_normal"`,
+  `"mean_sdl"`, `"median_hilow"`), a d/p/q distribution function
+  (`"qnorm"`, `"dexp"`, ...) or a test (`"t.test"`, `"wilcox.test"`,
+  `"var.test"`, `"ks.test"`, `"kruskal.test"`);
+
+- the arguments passed on in `method.args`, `fun.args`, `args` and
+  `params` may be numbers and logicals, and text only for these
+  arguments: `family` (`"gaussian"`, `"binomial"`, `"poisson"`,
+  `"Gamma"`, `"inverse.gaussian"`, `"quasi"`, `"quasibinomial"`,
+  `"quasipoisson"`, and loess's `"symmetric"`), `na.action`
+  (`"na.omit"`, `"na.exclude"`, `"na.fail"`, `"na.pass"`), `method`
+  (mgcv's `"REML"`, `"ML"`, `"GCV.Cp"`, `"P-REML"`, `"P-ML"`, `"fREML"`,
+  and quantreg's `"br"`, `"fn"`, `"pfn"`, `"sfn"`, `"fnc"`, `"conquer"`,
+  `"ppro"`, `"lasso"`), `surface` (`"interpolate"`, `"direct"`) and
+  `statistics` (`"approximate"`, `"exact"`, `"none"`). Any other text
+  value is refused;
+
+- a `formula` must be text or a `{".formula": "..."}` record, never
+  another object.
+
+The refusal is a `vellumplot_unsafe_spec` error naming the field and the
+offending piece;
+[`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
+reports it as a diagnostic. An expression that passes is evaluated in a
+sandbox holding only the allowed functions, never in the global
+environment, and a formula in a child of it that adds the basis
+functions.
+
+A spec built in R
+([`vplot()`](https://r-vellum.github.io/vellumplot/reference/vplot.md)
+and the `mark_*()` functions) is code you ran yourself and is not
+checked. To read a spec you wrote that uses other functions, pass
+`trusted = TRUE`.
 
 Data is **inlined** when small (at most a few thousand cells and
 all-atomic columns) and otherwise stored **by reference** (name +

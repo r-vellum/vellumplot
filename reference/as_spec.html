@@ -87,7 +87,7 @@ vplot_from_spec()) and the Vega-Lite bridge (spec_to_vegalite())."><meta propert
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">as_spec</span><span class="op">(</span><span class="va">plot</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">from_spec</span><span class="op">(</span><span class="va">spec</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">from_spec</span><span class="op">(</span><span class="va">spec</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>, trusted <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -110,7 +110,18 @@ no data block), a supplied <code>data</code> takes precedence over the inlined c
 
 <dt id="arg-env">env<a class="anchor" aria-label="anchor" href="#arg-env"></a></dt>
 <dd><p>The environment channel expressions are re-quoted in (default the
-global environment).</p></dd>
+global environment). Used only when <code>trusted = TRUE</code>; an untrusted spec is
+evaluated in a sandbox that holds just the allowed functions.</p></dd>
+
+
+<dt id="arg-trusted">trusted<a class="anchor" aria-label="anchor" href="#arg-trusted"></a></dt>
+<dd><p>Whether the spec is trusted code. The default, <code>FALSE</code>,
+checks every expression, formula and function name in the spec against
+an allowlist before anything is evaluated, and refuses the spec with a
+<code>vellumplot_unsafe_spec</code> error otherwise (see the Security section).
+Set <code>TRUE</code> only for a spec you wrote yourself or read from a source you
+trust: its expressions then run as ordinary R code in <code>env</code>, with every
+function available.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -139,6 +150,87 @@ theme <em>preset</em> name and its scalar settings round-trip, but custom
 <p>Channel expressions are stored as text (a column name, or an expression like
 <code>log(x)</code>); the quosure's captured environment is dropped, so an encoding that
 closes over a local variable will not round-trip.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="security">Security<a class="anchor" aria-label="anchor" href="#security"></a></h2>
+
+
+<p>A spec carries R code as text: channel expressions (<code>"log(x)"</code>), facet
+variables, formulas (<code>"y ~ poly(x, 2)"</code>) and function names in parameters
+(<code>fun = "mean"</code>). A spec from outside the session, such as JSON an LLM agent
+wrote, could hold any code, so <code>from_spec()</code> treats it as untrusted unless
+<code>trusted = TRUE</code>. Before anything is evaluated, each expression is checked
+against an allowlist. It may use:</p><ul><li><p>data columns, and inside <code><a href="after_stat.html">after_stat()</a></code> the stat's variables;</p></li>
+<li><p>constants, and <code>pi</code>, <code>T</code>, <code>F</code>, <code>LETTERS</code>, <code>letters</code>, <code>month.abb</code>,
+<code>month.name</code>;</p></li>
+<li><p>arithmetic, comparison and logical operators, <code>%in%</code> and parentheses;</p></li>
+<li><p>the pure functions <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs()</a></code>, <code><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">sqrt()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">expm1()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log()</a></code>,
+<code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log2()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log10()</a></code>, <code><a href="https://rdrr.io/r/base/Log.html" class="external-link">log1p()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">round()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">floor()</a></code>,
+<code><a href="https://rdrr.io/r/base/Round.html" class="external-link">ceiling()</a></code>, <code><a href="https://rdrr.io/r/base/Round.html" class="external-link">trunc()</a></code>, <code><a href="https://rdrr.io/r/base/sign.html" class="external-link">sign()</a></code>, the trigonometric and hyperbolic
+functions, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmin()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">pmax()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min()</a></code>, <code><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max()</a></code>, <code><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum()</a></code>, <code><a href="https://rdrr.io/r/base/prod.html" class="external-link">prod()</a></code>,
+<code><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean()</a></code>, <code><a href="https://rdrr.io/r/stats/median.html" class="external-link">median()</a></code>, <code><a href="https://rdrr.io/r/base/range.html" class="external-link">range()</a></code>, <code><a href="https://rdrr.io/r/stats/sd.html" class="external-link">sd()</a></code>, <code><a href="https://rdrr.io/r/stats/cor.html" class="external-link">var()</a></code>, <code><a href="https://rdrr.io/r/base/length.html" class="external-link">length()</a></code>,
+<code><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_along()</a></code>, <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum()</a></code>,
+<code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumprod()</a></code>, <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cummin()</a></code>, <code><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cummax()</a></code>, <code><a href="https://rdrr.io/r/base/rank.html" class="external-link">rank()</a></code>, <code><a href="https://rdrr.io/r/base/rev.html" class="external-link">rev()</a></code>, <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code>,
+<code><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor()</a></code>, <code><a href="https://rdrr.io/r/base/factor.html" class="external-link">as.factor()</a></code>, <code><a href="https://rdrr.io/r/base/factor.html" class="external-link">ordered()</a></code>, <code><a href="https://rdrr.io/r/base/factor.html" class="external-link">as.ordered()</a></code>, <code><a href="https://rdrr.io/r/base/levels.html" class="external-link">levels()</a></code>,
+<code><a href="https://rdrr.io/r/base/character.html" class="external-link">as.character()</a></code>, <code><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric()</a></code>, <code><a href="https://rdrr.io/r/base/double.html" class="external-link">as.double()</a></code>, <code><a href="https://rdrr.io/r/base/integer.html" class="external-link">as.integer()</a></code>,
+<code><a href="https://rdrr.io/r/base/logical.html" class="external-link">as.logical()</a></code>, <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code>, <code><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction()</a></code>, <code><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut()</a></code>, <code><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse()</a></code>,
+<code><a href="https://rdrr.io/r/base/NA.html" class="external-link">is.na()</a></code>, <code><a href="https://rdrr.io/r/base/is.finite.html" class="external-link">is.finite()</a></code>, <code><a href="https://rdrr.io/r/base/Logic.html" class="external-link">xor()</a></code>, <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code>, <code><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste()</a></code>, <code><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0()</a></code>,
+<code><a href="https://rdrr.io/r/base/sprintf.html" class="external-link">sprintf()</a></code>, <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code>, <code><a href="https://rdrr.io/r/base/nchar.html" class="external-link">nchar()</a></code>, <code><a href="https://rdrr.io/r/base/chartr.html" class="external-link">toupper()</a></code>, <code><a href="https://rdrr.io/r/base/chartr.html" class="external-link">tolower()</a></code>, <code><a href="https://rdrr.io/r/base/substr.html" class="external-link">substr()</a></code>,
+<code><a href="https://rdrr.io/r/base/substr.html" class="external-link">substring()</a></code>, <code><a href="https://rdrr.io/r/base/trimws.html" class="external-link">trimws()</a></code>, <code><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith()</a></code>, <code><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">endsWith()</a></code> and
+<code><a href="after_stat.html">after_stat()</a></code>;</p></li>
+<li><p>the <code>.data</code> pronoun (<code>.data$x</code>, <code>.data[["x"]]</code>);</p></li>
+<li><p>in a formula, which must be written with <code>~</code>, also <code>:</code>, the variables
+<code>x</code>, <code>y</code> and <code>.</code>, and the basis functions <code><a href="https://rdrr.io/r/stats/poly.html" class="external-link">poly()</a></code>, <code>ns()</code>, <code>bs()</code>,
+<code>s()</code>, <code>te()</code> and <code>ti()</code>. <code><a href="https://rdrr.io/r/splines/ns.html" class="external-link">splines::ns()</a></code>, <code><a href="https://rdrr.io/r/splines/bs.html" class="external-link">splines::bs()</a></code>, <code><a href="https://rdrr.io/pkg/mgcv/man/s.html" class="external-link">mgcv::s()</a></code>,
+<code><a href="https://rdrr.io/pkg/mgcv/man/te.html" class="external-link">mgcv::te()</a></code> and <code><a href="https://rdrr.io/pkg/mgcv/man/te.html" class="external-link">mgcv::ti()</a></code> may be named in full; the reader drops the
+namespace and reads them as <code>ns()</code> and so on, so <code>::</code> is never
+evaluated.</p></li>
+</ul><p>Some arguments set how much is computed, so they are capped. The arguments
+of <code><a href="https://rdrr.io/r/base/cut.html" class="external-link">cut()</a></code>, <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code> and the basis functions after the first must be
+literal values (a data column could hold any number), a single number at
+most 10,000 and a <code><a href="https://rdrr.io/r/base/c.html" class="external-link">c()</a></code> of values at most 10,000 long; only <code>s()</code>, <code>te()</code>
+and <code>ti()</code> take further covariates by name. <code><a href="https://rdrr.io/r/base/interaction.html" class="external-link">interaction()</a></code> combines at
+most four variables. In a layer's settings, <code>n</code> and <code>bins</code> may be at most
+100,000, <code>k</code> and <code>breaks</code> (a count, or as many values) at most 10,000, and
+every number in <code>method.args</code>, <code>fun.args</code>, <code>args</code> and <code>params</code> at most
+10,000 in size. These caps stop a spec from asking for a billion of
+something; they are not a time limit, which <code><a href="mcp_serve.html">mcp_serve()</a></code> adds for its
+own tool calls and a direct caller of <code><a href="spec_to_json.html">spec_from_json()</a></code> does not get.</p>
+<p>Anything else is refused: braces, assignment, <code>function</code>, <code>::</code> and <code>:::</code>
+(outside the five basis functions above), <code>$</code> and <code>@</code> on anything but
+<code>.data</code>, and every other call, including <code><a href="https://rdrr.io/r/base/get.html" class="external-link">get()</a></code>, <code><a href="https://rdrr.io/r/base/eval.html" class="external-link">eval()</a></code>, <code><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call()</a></code>,
+<code><a href="https://rdrr.io/r/base/system.html" class="external-link">system()</a></code>, file and <code>Sys.*()</code> functions.</p>
+<p>Parameters are checked too:</p><ul><li><p>a layer, channel, condition and facet may hold only the keys
+<code>as_spec()</code> writes, and a layer's <code>params</code> and <code>stat_params</code> only
+settings some mark or stat takes. An unknown key is refused, because a
+reader that looks up <code>fun</code> would otherwise find a key named <code>funX</code>;</p></li>
+<li><p>a function named as text (<code>fun</code>, <code>fun.min</code>, <code>fun.max</code>, <code>fun.data</code>,
+<code>distribution</code>, and <code><a href="mark_signif.html">mark_signif()</a></code>'s <code>method</code>) must be one string: one
+of the functions above, <code>"mad"</code>, <code>"IQR"</code>, <code>"quantile"</code>, a summary
+(<code>"mean_se"</code>, <code>"mean_cl_normal"</code>, <code>"mean_sdl"</code>, <code>"median_hilow"</code>), a
+d/p/q distribution function (<code>"qnorm"</code>, <code>"dexp"</code>, ...) or a test
+(<code>"t.test"</code>, <code>"wilcox.test"</code>, <code>"var.test"</code>, <code>"ks.test"</code>,
+<code>"kruskal.test"</code>);</p></li>
+<li><p>the arguments passed on in <code>method.args</code>, <code>fun.args</code>, <code>args</code> and
+<code>params</code> may be numbers and logicals, and text only for these arguments: <code>family</code>
+(<code>"gaussian"</code>, <code>"binomial"</code>, <code>"poisson"</code>, <code>"Gamma"</code>,
+<code>"inverse.gaussian"</code>, <code>"quasi"</code>, <code>"quasibinomial"</code>, <code>"quasipoisson"</code>,
+and loess's <code>"symmetric"</code>), <code>na.action</code> (<code>"na.omit"</code>, <code>"na.exclude"</code>,
+<code>"na.fail"</code>, <code>"na.pass"</code>), <code>method</code> (mgcv's <code>"REML"</code>, <code>"ML"</code>,
+<code>"GCV.Cp"</code>, <code>"P-REML"</code>, <code>"P-ML"</code>, <code>"fREML"</code>, and quantreg's <code>"br"</code>,
+<code>"fn"</code>, <code>"pfn"</code>, <code>"sfn"</code>, <code>"fnc"</code>, <code>"conquer"</code>, <code>"ppro"</code>, <code>"lasso"</code>),
+<code>surface</code> (<code>"interpolate"</code>, <code>"direct"</code>) and <code>statistics</code>
+(<code>"approximate"</code>, <code>"exact"</code>, <code>"none"</code>). Any other text value is refused;</p></li>
+<li><p>a <code>formula</code> must be text or a <code>{".formula": "..."}</code> record, never another
+object.</p></li>
+</ul><p>The refusal is a <code>vellumplot_unsafe_spec</code> error naming the field and the
+offending piece; <code><a href="spec_diagnose.html">spec_diagnose()</a></code> reports it as a diagnostic. An
+expression that passes is evaluated in a sandbox holding only the allowed
+functions, never in the global environment, and a formula in a child of it
+that adds the basis functions.</p>
+<p>A spec built in R (<code><a href="vplot.html">vplot()</a></code> and the <code>mark_*()</code> functions) is code you ran
+yourself and is not checked. To read a spec you wrote that uses other
+functions, pass <code>trusted = TRUE</code>.</p>
 <p>Data is <strong>inlined</strong> when small (at most a few thousand cells and all-atomic
 columns) and otherwise stored <strong>by reference</strong> (name + content hash + column
 schema); a by-reference spec needs <code>from_spec(spec, data = )</code> to recompile.</p>

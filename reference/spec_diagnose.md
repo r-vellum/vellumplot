@@ -15,9 +15,9 @@ on success and raises a classed `vellumplot_spec_invalid` error
 ## Usage
 
 ``` r
-spec_diagnose(spec, data = NULL, env = globalenv())
+spec_diagnose(spec, data = NULL, env = globalenv(), trusted = FALSE)
 
-vplot_from_spec(spec, data = NULL, env = globalenv())
+vplot_from_spec(spec, data = NULL, env = globalenv(), trusted = FALSE)
 ```
 
 ## Arguments
@@ -39,7 +39,19 @@ vplot_from_spec(spec, data = NULL, env = globalenv())
 
 - env:
 
-  Environment channel expressions are re-quoted in.
+  Environment channel expressions are re-quoted in (used only when
+  `trusted = TRUE`).
+
+- trusted:
+
+  Whether a serialized spec is trusted code; passed to
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md).
+  By default (`FALSE`) every expression, formula and function name in it
+  is checked against an allowlist before anything is evaluated, and a
+  refusal is reported as an error diagnostic naming the field (class
+  `vellumplot_unsafe_spec` in its hint). Ignored for a
+  [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md),
+  which is code you already ran.
 
 ## Value
 

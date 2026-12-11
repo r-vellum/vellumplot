@@ -57,9 +57,9 @@ otherwise.
 
 The serializable spec makes vellumplot a safe target for LLM / agent
 generation: the agent emits *data* (a spec) that you validate and render
-with your own trusted code — never
-[`eval()`](https://rdrr.io/r/base/eval.html)-d R. Three pieces support
-the loop.
+with your own trusted code, and the few expressions in it are checked
+against an allowlist before they are evaluated (see
+[Security](#security)). Three pieces support the loop.
 
 [`spec_fields()`](https://r-vellum.github.io/vellumplot/reference/spec_fields.md)
 grounds the model in the real columns and inferred types:
@@ -119,6 +119,60 @@ Rscript -e 'vellumplot::mcp_serve()'
 is a model-agnostic convenience: give it a `responder` function
 (wrapping any model or MCP client) and it assembles the grounding
 payload and validates the result.
+
+### Security
+
+A spec still carries R code as text: a channel expression such as
+`"factor(cyl)"`, a facet variable, a smoothing formula, a function name
+such as `fun = "mean"`. An agent can be steered by text it read (prompt
+injection), so
+[`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md),
+[`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md),
+[`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md),
+[`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md),
+[`vplot_from_spec()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
+and
+[`vplot_ask()`](https://r-vellum.github.io/vellumplot/reference/vplot_ask.md)
+read a spec as **untrusted** by default. Every expression is checked
+against an allowlist before anything runs: data columns, constants,
+operators, and a fixed set of pure functions
+([`log()`](https://rdrr.io/r/base/Log.html),
+[`sqrt()`](https://rdrr.io/r/base/MathFun.html),
+[`round()`](https://rdrr.io/r/base/Round.html),
+[`factor()`](https://rdrr.io/r/base/factor.html),
+[`cut()`](https://rdrr.io/r/base/cut.html),
+[`ifelse()`](https://rdrr.io/r/base/ifelse.html),
+[`paste()`](https://rdrr.io/r/base/paste.html),
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md),
+…; the full list is in
+[`?from_spec`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)).
+Function names and options given as text in a layer’s settings come from
+fixed lists as well, and a key a spec record does not have is refused.
+Whatever passes is evaluated in a sandbox that holds only the allowed
+functions. Anything else is refused before it runs, with a
+`vellumplot_unsafe_spec` error that names the field and the function:
+
+``` r
+
+evil <- spec
+evil$layers[[1]]$encoding$x <- list(expr = 'system("echo pwned")')
+d <- spec_diagnose(evil, data = mtcars)
+d$diagnostics[[1]]$message
+#> [1] "Refusing to evaluate layers[[1]]$encoding$x in an untrusted spec.\n✖ `system()` is not an allowed function.\nℹ A spec read from JSON may only use data columns, constants, operators and a\n  fixed set of pure functions.\nℹ If you wrote this spec yourself, read it with `trusted = TRUE`."
+```
+
+The MCP server never relaxes this. `render_spec` writes only inside the
+directory given as `mcp_serve(out_dir = )` (by default the session’s
+temporary directory), and the tools read CSV files only inside
+`mcp_serve(data_dir = )` (by default the working directory). For a spec
+you wrote yourself that calls other functions, pass `trusted = TRUE`:
+
+``` r
+
+mine <- spec
+mine$layers[[1]]$encoding$x <- list(expr = "vapply(wt, sqrt, numeric(1))")
+p_mine <- from_spec(mine, trusted = TRUE)
+```
 
 ## Vega-Lite interoperability
 

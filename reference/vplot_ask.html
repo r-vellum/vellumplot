@@ -85,7 +85,7 @@ the result with <code><a href="spec_diagnose.html">vplot_from_spec()</a></code>.
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">vplot_ask</span><span class="op">(</span><span class="va">prompt</span>, <span class="va">data</span>, <span class="va">responder</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">vplot_ask</span><span class="op">(</span><span class="va">prompt</span>, <span class="va">data</span>, <span class="va">responder</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>, trusted <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -106,7 +106,14 @@ list with <code>prompt</code>, <code>fields</code> (from <code><a href="spec_fie
 
 
 <dt id="arg-env">env<a class="anchor" aria-label="anchor" href="#arg-env"></a></dt>
-<dd><p>Environment channel expressions are re-quoted in.</p></dd>
+<dd><p>Environment channel expressions are re-quoted in (used only when
+<code>trusted = TRUE</code>).</p></dd>
+
+
+<dt id="arg-trusted">trusted<a class="anchor" aria-label="anchor" href="#arg-trusted"></a></dt>
+<dd><p>Whether to trust the responder's spec as code; passed to
+<code><a href="as_spec.html">from_spec()</a></code>. Keep the default, <code>FALSE</code>: model output is untrusted
+input, so its expressions are checked against an allowlist.</p></dd>
 
 </dl></div>
     <div class="section level2">

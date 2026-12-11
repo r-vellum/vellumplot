@@ -13,7 +13,7 @@ encodings, scales (domain / log-sqrt type / categorical range / title),
 ``` r
 spec_to_vegalite(plot, json = FALSE)
 
-spec_from_vegalite(vl, data = NULL, env = globalenv())
+spec_from_vegalite(vl, data = NULL, env = globalenv(), trusted = FALSE)
 ```
 
 ## Arguments
@@ -38,7 +38,18 @@ spec_from_vegalite(vl, data = NULL, env = globalenv())
 - env:
 
   Environment channel expressions are re-quoted in (for
-  `spec_from_vegalite()`).
+  `spec_from_vegalite()`, and only when `trusted = TRUE`).
+
+- trusted:
+
+  For `spec_from_vegalite()`, whether the Vega-Lite spec is trusted
+  code. By default (`FALSE`) it is untrusted input, read like
+  [`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  reads one: field names that become expressions (a facet field) are
+  checked against an allowlist before anything is evaluated, and refused
+  with a `vellumplot_unsafe_spec` error otherwise. See the Security
+  section of
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md).
 
 ## Value
 

@@ -88,9 +88,9 @@ same diagnostics) on failure.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">spec_diagnose</span><span class="op">(</span><span class="va">spec</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">spec_diagnose</span><span class="op">(</span><span class="va">spec</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>, trusted <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">vplot_from_spec</span><span class="op">(</span><span class="va">spec</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">vplot_from_spec</span><span class="op">(</span><span class="va">spec</span>, data <span class="op">=</span> <span class="cn">NULL</span>, env <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">globalenv</a></span><span class="op">(</span><span class="op">)</span>, trusted <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -109,7 +109,17 @@ Ignored for a <a href="PlotSpec.html">PlotSpec</a>, which carries its own data.<
 
 
 <dt id="arg-env">env<a class="anchor" aria-label="anchor" href="#arg-env"></a></dt>
-<dd><p>Environment channel expressions are re-quoted in.</p></dd>
+<dd><p>Environment channel expressions are re-quoted in (used only when
+<code>trusted = TRUE</code>).</p></dd>
+
+
+<dt id="arg-trusted">trusted<a class="anchor" aria-label="anchor" href="#arg-trusted"></a></dt>
+<dd><p>Whether a serialized spec is trusted code; passed to
+<code><a href="as_spec.html">from_spec()</a></code>. By default (<code>FALSE</code>) every expression, formula and
+function name in it is checked against an allowlist before anything is
+evaluated, and a refusal is reported as an error diagnostic naming the
+field (class <code>vellumplot_unsafe_spec</code> in its hint). Ignored for a
+<a href="PlotSpec.html">PlotSpec</a>, which is code you already ran.</p></dd>
 
 </dl></div>
     <div class="section level2">
