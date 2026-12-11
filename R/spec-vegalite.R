@@ -352,7 +352,104 @@ NULL
       }
     }
   }
+  if (aes %in% c("color", "fill")) {
+    def <- .vl_colour_levels(def, scale, trained, values)
+  }
   def
+}
+
+# The colour of a discrete scale's missing values as a Vega colour: the
+# scale's na.value, grey50 by default; `na.value = NA` draws nothing, which
+# Vega-Lite spells "transparent" (it rejects a null colour).
+.vl_na_colour <- function(scale, trained) {
+  na <- scale$na_value %||% trained$na_value %||% "grey50"
+  if (length(na) != 1L || is.na(na)) "transparent" else .vl_css_colours(na)
+}
+
+# A discrete colour channel's domain and range, paired level by level.
+# Vega-Lite pairs a range with its domain by position, and with no domain it
+# sorts the field's values (null first), so an unnamed palette would land on
+# the wrong levels: its levels and colours are written as the trained scale
+# has them, with any other levels of the data after them in na.value (as
+# vellumplot draws a level outside the limits) and kept out of the legend.
+# A palette name resolves to its colours the same way. Missing values are a
+# null level at the end of the domain, in na.value; their legend key reads
+# "NA", as vellumplot labels it, or is left out when vellumplot draws none.
+.vl_colour_levels <- function(def, scale, trained, values) {
+  if (
+    !.is_trained_scale(trained) ||
+      !identical(trained$type, "discrete") ||
+      is.null(values)
+  ) {
+    return(def)
+  }
+  na <- .vl_na_colour(scale, trained)
+  hidden <- "legend" %in% names(def) && is.null(def$legend)
+  named <- !is.null(names(.named_from_ir(scale$palette)))
+  if (
+    !named &&
+      (!is.null(scale$palette) || anyNA(values)) &&
+      length(trained$colors) == length(trained$levels)
+  ) {
+    lv <- as.character(trained$levels)
+    data_lv <- .cat_levels(values)
+    extra <- setdiff(data_lv[data_lv %in% as.character(values)], lv)
+    def$scale$domain <- c(lv, extra)
+    def$scale$range <- c(
+      .vl_css_colours(trained$colors),
+      rep(na, length(extra))
+    )
+    if (length(extra) && !hidden) {
+      def$legend$values <- lv
+    }
+  }
+  if (anyNA(values) && length(def$scale$domain)) {
+    shown <- def$legend$values %||% def$scale$domain
+    def$scale$domain <- c(def$scale$domain, NA)
+    def$scale$range <- c(def$scale$range, na)
+    if (!hidden && isTRUE(trained$na)) {
+      def$legend$labelExpr <- "datum.value === null ? 'NA' : datum.label"
+      # a legend's `values` array cannot hold null, but an expression can
+      if (!is.null(def$legend$values)) {
+        def$legend$values <- list(
+          expr = .vl_expr_array(.vl_typed_domain(c(shown, NA), values))
+        )
+      }
+    } else if (!hidden) {
+      def$legend$values <- .vl_typed_domain(shown, values)
+    }
+  }
+  if (length(def$scale$domain)) {
+    def$scale$domain <- .vl_typed_domain(def$scale$domain, values)
+  }
+  def
+}
+
+# A vector as a Vega expression array literal: text in single quotes,
+# logicals as booleans, NA as null.
+.vl_expr_array <- function(x) {
+  el <- if (is.logical(x)) {
+    ifelse(x, "true", "false")
+  } else if (is.numeric(x)) {
+    format(x, digits = 15, trim = TRUE)
+  } else {
+    paste0("'", gsub("'", "\\\\'", gsub("\\\\", "\\\\\\\\", x)), "'")
+  }
+  el[is.na(x)] <- "null"
+  paste0("[", paste(el, collapse = ","), "]")
+}
+
+# Domain levels in the type of the field's values: Vega matches a domain
+# value to a datum by strict equality, so the levels of a number or logical
+# drawn as a category are written as numbers or booleans, not text.
+.vl_typed_domain <- function(lv, values) {
+  if (is.numeric(values)) {
+    suppressWarnings(as.numeric(lv))
+  } else if (is.logical(values)) {
+    as.logical(lv)
+  } else {
+    lv
+  }
 }
 
 # Column-wise inline values -> Vega-Lite row-wise `values`.
@@ -549,7 +646,11 @@ NULL
 #' `nominal` for any other discrete scale. A discrete field whose levels run
 #' in another order than Vega-Lite's ascending one (a factor's) carries them
 #' as its `sort`. Colours in a scale's `range` export as hex, as Vega reads
-#' no R colour names ("grey50"). Date-times export as ISO 8601 in
+#' no R colour names ("grey50"). A discrete colour or fill scale with a
+#' palette, or over data with missing values, writes its levels as the
+#' scale's `domain` with the colours vellumplot draws them in as its
+#' `range`; missing values are a null level drawn in `na.value`, with an "NA"
+#' legend key. Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
