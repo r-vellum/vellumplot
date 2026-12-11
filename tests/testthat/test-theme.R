@@ -104,6 +104,45 @@ test_that("layout settings are validated at theme() construction", {
   expect_no_error(theme(p, aspect.ratio = NULL))
 })
 
+test_that("per-side tick lengths take a non-negative number of mm or rel()", {
+  p <- cars_pts()
+  expect_error(
+    theme(p, axis.ticks.length.x.bottom = -1),
+    "axis.ticks.length.x.bottom"
+  )
+  expect_error(theme(p, axis.minor.ticks.length = "a"), "axis.minor.ticks")
+  expect_error(theme(p, axis.ticks.length.y = c(1, 2)), "axis.ticks.length.y")
+  # the root length has no parent for rel() to scale
+  expect_error(theme(p, axis.ticks.length = rel(2)), "axis.ticks.length")
+  expect_no_error(theme(
+    p,
+    axis.ticks.length.x = 2,
+    axis.ticks.length.y.right = rel(2),
+    axis.minor.ticks.length = 0.5,
+    axis.minor.ticks.length.x.top = rel(0.5)
+  ))
+  expect_error(
+    theme(p, axis.minor.ticks.x.bottom = element_text()),
+    "element_line"
+  )
+  # a grid unit gets a message that says what to give instead
+  expect_error(
+    theme(p, axis.ticks.length.x = grid::unit(2, "mm")),
+    "number of mm"
+  )
+})
+
+test_that("theme() with a NULL tick length makes the side inherit again", {
+  side <- function(p) {
+    vellumplot:::.resolve_theme(p@theme)[["axis.ticks.length.x.bottom"]]
+  }
+  for (base in list(cars_pts(), theme_bw(cars_pts()))) {
+    p <- theme(base, axis.ticks.length = 2, axis.ticks.length.x = 5)
+    expect_identical(side(p), 5)
+    expect_identical(side(theme(p, axis.ticks.length.x = NULL)), 2)
+  }
+})
+
 test_that("a bigger legend.key.size widens the reserved legend column", {
   # a one-letter title, so the key column (not the title) sets the legend width;
   # "factor(cyl)" is wider than the keys + labels with Linux fonts

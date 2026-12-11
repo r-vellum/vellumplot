@@ -353,7 +353,8 @@ guide_axis <- function(
 #'   `trans = "log10"` axis, or with `prescale.base = 10` on an axis whose data
 #'   are already log10 values.
 #' @param long,mid,short Lengths of the ticks at 10^k, 5 x 10^k and the other
-#'   multiples, relative to the theme's `axis.ticks.length`.
+#'   multiples, relative to the tick length of the axis's side (`axis.ticks.length`
+#'   and its per-side forms, see [theme()]).
 #' @param prescale.base The base the data were already log-transformed with
 #'   (e.g. `10` for `log10(x)` plotted on a linear axis), or `NULL` (default)
 #'   when the axis itself transforms (or the data are on their own scale).

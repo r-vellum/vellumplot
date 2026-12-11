@@ -71,7 +71,21 @@ and \code{axis.ticks.y.left} for the primary axes, \code{axis.ticks.x.top} and
 \code{axis.ticks.y.right} for a secondary axis (\verb{sec.axis =}), each inheriting
 from \code{axis.ticks.x} or \code{axis.ticks.y}, so
 \code{theme(axis.ticks.x.top = element_blank())} removes only the ticks of a
-secondary x axis.
+secondary x axis. Minor ticks (\code{guide_axis(minor.ticks = TRUE)}) have
+their own elements, \code{axis.minor.ticks.x.bottom}, \code{axis.minor.ticks.x.top},
+\code{axis.minor.ticks.y.left} and \code{axis.minor.ticks.y.right}, each inheriting
+from the tick element of its side.
+\code{axis.ticks.length} sets the length of all ticks (mm, default 1.5); as in
+ggplot2, \code{axis.ticks.length.x} and \code{axis.ticks.length.y} override it per
+axis, and \code{axis.ticks.length.x.bottom}, \code{axis.ticks.length.x.top},
+\code{axis.ticks.length.y.left} and \code{axis.ticks.length.y.right} per side. Minor
+ticks take \code{axis.minor.ticks.length} (default \code{rel(0.75)}), with the same
+\code{.x}, \code{.y} and per-side forms. Each of these takes a length in mm or a
+\code{\link[=rel]{rel()}} of the length it inherits; a relative minor length scales the
+major length of its side, so \code{axis.minor.ticks.length = rel(0.5)} makes
+every minor tick half as long as the major ticks beside it. \code{NULL}
+unsets one, so it inherits again. The layout makes room for each side's
+own length, or for its minor ticks when they are longer.
 Legend geometry is tunable via \code{legend.key.size} (key/swatch side, mm),
 \code{legend.key.point.min} (the smallest radius, mm, a point key of a layer
 with a constant \code{size} is drawn at, default 1 -- an unsized point's

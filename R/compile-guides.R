@@ -112,7 +112,10 @@ NULL
   if (!.is_blank(gy)) {
     scene <- .hlines(scene, yb, .el_gpar_line(gy), .el_sketch(gy, 5L))
   }
-  tlen <- rt[["axis.ticks.length"]]
+  # Each side draws its ticks at its own length, as ggplot2's
+  # `axis.ticks.length.x.bottom` and so on.
+  tlen_b <- .tick_length(rt, "x.bottom")
+  tlen_l <- .tick_length(rt, "y.left")
   # `guides(x = "none")` drops the ticks; `guide_axis(minor.ticks = TRUE)` adds
   # shorter ones between the breaks.
   gxa <- .axis_guide_of(x_sc)
@@ -131,21 +134,37 @@ NULL
   # guide_axis_logticks(): log10 ticks replace the plain major ticks.
   if (!is.null(gxa$logticks) && !isTRUE(x_sc$discrete)) {
     if (!.is_blank(tx)) {
-      scene <- .draw_log_ticks(scene, x_sc, gxa$logticks, tlen, tx, "x")
+      scene <- .draw_log_ticks(scene, x_sc, gxa$logticks, tlen_b, tx, "x")
     }
     xb <- numeric(0)
   }
   if (!is.null(gya$logticks) && !isTRUE(y_sc$discrete)) {
     if (!.is_blank(ty0)) {
-      scene <- .draw_log_ticks(scene, y_sc, gya$logticks, tlen, ty0, "y")
+      scene <- .draw_log_ticks(scene, y_sc, gya$logticks, tlen_l, ty0, "y")
     }
     yb <- numeric(0)
   }
-  if (!.is_blank(tx) && isTRUE(gxa$minor.ticks) && !isTRUE(x_sc$discrete)) {
-    scene <- .minor_ticks(scene, x_sc, tlen, tx, "x")
+  # Minor ticks take their side's own element and length
+  # (`axis.minor.ticks.x.bottom`, `axis.minor.ticks.length.x.bottom`, ...).
+  mtx <- rt[["axis.minor.ticks.x.bottom"]]
+  if (!.is_blank(mtx) && isTRUE(gxa$minor.ticks) && !isTRUE(x_sc$discrete)) {
+    scene <- .minor_ticks(
+      scene,
+      x_sc,
+      .tick_length(rt, "x.bottom", minor = TRUE),
+      mtx,
+      "x"
+    )
   }
-  if (!.is_blank(ty0) && isTRUE(gya$minor.ticks) && !isTRUE(y_sc$discrete)) {
-    scene <- .minor_ticks(scene, y_sc, tlen, ty0, "y")
+  mty <- rt[["axis.minor.ticks.y.left"]]
+  if (!.is_blank(mty) && isTRUE(gya$minor.ticks) && !isTRUE(y_sc$discrete)) {
+    scene <- .minor_ticks(
+      scene,
+      y_sc,
+      .tick_length(rt, "y.left", minor = TRUE),
+      mty,
+      "y"
+    )
   }
   if (!.is_blank(tx) && length(xb)) {
     b <- xb
@@ -156,7 +175,7 @@ NULL
         vellum::vl_unit(b, "native"),
         vellum::vl_unit(rep(0, k), "npc"),
         vellum::vl_unit(b, "native"),
-        vellum::vl_unit(rep(tlen, k), "mm"),
+        vellum::vl_unit(rep(tlen_b, k), "mm"),
         sketch = .el_sketch(tx, 6L),
         gp = .el_gpar_line(tx),
         role = "presentation"
@@ -172,7 +191,7 @@ NULL
       vellum::segments_grob(
         vellum::vl_unit(rep(0, k), "npc"),
         vellum::vl_unit(b, "native"),
-        vellum::vl_unit(rep(tlen, k), "mm"),
+        vellum::vl_unit(rep(tlen_l, k), "mm"),
         vellum::vl_unit(b, "native"),
         sketch = .el_sketch(ty, 7L),
         gp = .el_gpar_line(ty),
@@ -187,10 +206,11 @@ NULL
   # primary's do; a secondary axis whose labels the layout solve gave back
   # keeps its ticks.
   txs <- rt[["axis.ticks.x.top"]]
-  if (!.is_blank(txs) && !is.null(x_sc$sec)) {
+  mtxs <- rt[["axis.minor.ticks.x.top"]]
+  if (!is.null(x_sc$sec)) {
     b <- x_sc$sec$breaks[is.finite(x_sc$sec$breaks)]
     k <- length(b)
-    if (k) {
+    if (!.is_blank(txs) && k) {
       scene <- vellum::draw(
         scene,
         vellum::segments_grob(
@@ -198,37 +218,43 @@ NULL
           vellum::vl_unit(rep(1, k), "npc"),
           vellum::vl_unit(b, "native"),
           vellum::vl_unit(rep(1, k), "npc") -
-            vellum::vl_unit(rep(tlen, k), "mm"),
+            vellum::vl_unit(rep(.tick_length(rt, "x.top"), k), "mm"),
           sketch = .el_sketch(txs, 13L),
           gp = .el_gpar_line(txs),
           role = "presentation"
         )
       )
     }
-    # a dup_axis() mirrors its scale guide's minor ticks, between its own breaks
-    if (isTRUE(x_sc$sec$minor.ticks) && !isTRUE(x_sc$discrete)) {
+    # a dup_axis() mirrors its scale guide's minor ticks, between its own
+    # breaks, with the minor tick element and length of its side
+    if (
+      !.is_blank(mtxs) &&
+        isTRUE(x_sc$sec$minor.ticks) &&
+        !isTRUE(x_sc$discrete)
+    ) {
       scene <- .minor_ticks(
         scene,
         list(breaks = b, domain = x_sc$domain),
-        tlen,
-        txs,
+        .tick_length(rt, "x.top", minor = TRUE),
+        mtxs,
         "x",
         far = TRUE
       )
     }
   }
   tys <- rt[["axis.ticks.y.right"]]
-  if (!.is_blank(tys) && !is.null(y_sc$sec)) {
+  mtys <- rt[["axis.minor.ticks.y.right"]]
+  if (!is.null(y_sc$sec)) {
     b <- y_sc$sec$breaks[is.finite(y_sc$sec$breaks)]
     k <- length(b)
-    if (k) {
+    if (!.is_blank(tys) && k) {
       scene <- vellum::draw(
         scene,
         vellum::segments_grob(
           vellum::vl_unit(rep(1, k), "npc"),
           vellum::vl_unit(b, "native"),
           vellum::vl_unit(rep(1, k), "npc") -
-            vellum::vl_unit(rep(tlen, k), "mm"),
+            vellum::vl_unit(rep(.tick_length(rt, "y.right"), k), "mm"),
           vellum::vl_unit(b, "native"),
           sketch = .el_sketch(tys, 14L),
           gp = .el_gpar_line(tys),
@@ -236,12 +262,16 @@ NULL
         )
       )
     }
-    if (isTRUE(y_sc$sec$minor.ticks) && !isTRUE(y_sc$discrete)) {
+    if (
+      !.is_blank(mtys) &&
+        isTRUE(y_sc$sec$minor.ticks) &&
+        !isTRUE(y_sc$discrete)
+    ) {
       scene <- .minor_ticks(
         scene,
         list(breaks = b, domain = y_sc$domain),
-        tlen,
-        tys,
+        .tick_length(rt, "y.right", minor = TRUE),
+        mtys,
         "y",
         far = TRUE
       )
@@ -250,10 +280,25 @@ NULL
   scene
 }
 
-# Minor axis ticks (`guide_axis(minor.ticks = TRUE)`): three quarters of the
-# major tick length, halfway between the breaks, inside the panel like the
-# major ones. `far`: from the top (x) or right (y) edge, a secondary axis's.
-.minor_ticks <- function(scene, sc, tlen, el, axis, far = FALSE) {
+# The room (mm) an axis side's ticks take from its gutter: the major length,
+# or the minor one when that side draws longer minor ticks, as ggplot2's axis
+# guide measures the longer of the two. `sc` is the side's trained scale, or
+# for a secondary axis (`sec = TRUE`) its companion (`sc$sec`), whose
+# `minor.ticks` says whether a dup_axis() mirrors the minor ticks.
+.axis_tick_room <- function(rt, side, sc, sec = FALSE) {
+  major <- .tick_length(rt, side)
+  minor <- if (sec) {
+    isTRUE(sc$minor.ticks)
+  } else {
+    isTRUE(.axis_guide_of(sc)$minor.ticks) && !isTRUE(sc$discrete)
+  }
+  if (minor) max(major, .tick_length(rt, side, minor = TRUE)) else major
+}
+
+# Minor axis ticks (`guide_axis(minor.ticks = TRUE)`), `len` mm long (the
+# side's minor tick length), halfway between the breaks, inside the panel like
+# the major ones. `far`: from the top (x) or right (y) edge, a secondary axis's.
+.minor_ticks <- function(scene, sc, len, el, axis, far = FALSE) {
   m <- .minor_in_domain(sc)
   k <- length(m)
   if (!k) {
@@ -262,9 +307,9 @@ NULL
   pos <- vellum::vl_unit(m, "native")
   if (far) {
     zero <- vellum::vl_unit(rep(1, k), "npc")
-    len <- zero - vellum::vl_unit(rep(0.75 * tlen, k), "mm")
+    len <- zero - vellum::vl_unit(rep(len, k), "mm")
   } else {
-    len <- vellum::vl_unit(rep(0.75 * tlen, k), "mm")
+    len <- vellum::vl_unit(rep(len, k), "mm")
     zero <- vellum::vl_unit(rep(0, k), "npc")
   }
   g <- if (axis == "x") {
@@ -750,6 +795,19 @@ NULL
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
   aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
+  # the tick room of this axis's side, which its gutter makes room for
+  tick <- .axis_tick_room(
+    rt,
+    if (is_y) {
+      if (sec) "y.right" else "y.left"
+    } else if (sec) {
+      "x.top"
+    } else {
+      "x.bottom"
+    },
+    sc,
+    sec
+  )
   if (.is_blank(el) && .is_blank(aline)) {
     return(scene)
   }
@@ -859,7 +917,6 @@ NULL
     step_mm <- 0
     base_mm <- 0
     if (nd > 1L || wrapped) {
-      tick <- rt[["axis.ticks.length"]]
       # the widest and the most-lined label, as the layout sized the track
       # (unwrapped: the gutter the default anchor fraction is relative to)
       ext <- max(vapply(
@@ -895,7 +952,7 @@ NULL
         numeric(1)
       ))
       line_mm <- max(vapply(boxes, `[[`, numeric(1), "h"))
-      base_mm <- line_mm + rt[["axis.ticks.length"]] + .PAD_MM
+      base_mm <- line_mm + tick + .PAD_MM
     }
     # Rotated y labels, the same across the column: each sits in
     # the band an unrotated label would end at, placed by where its anchor
@@ -913,7 +970,7 @@ NULL
         numeric(1)
       ))
       base_mm <- max(vapply(boxes, `[[`, numeric(1), "w")) +
-        rt[["axis.ticks.length"]] +
+        tick +
         .PAD_MM
     }
     for (i in seq_along(sc$breaks)) {

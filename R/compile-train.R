@@ -913,8 +913,8 @@ NULL
   leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
   mm <- function(u) vellum::vl_convert(u, "mm")
   gap <- rt[["panel.spacing"]] %||% 0
-  tick <- rt[["axis.ticks.length"]] %||% 0
   if (horiz) {
+    tick <- .tick_length(rt, "y.left")
     v <- ctx$vertical
     yl <- if (isFALSE(v$shows_labels)) {
       0
@@ -950,7 +950,11 @@ NULL
         mm(.track_h(rt[[el]], label, pad))
       }
     }
-    xl <- mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
+    xl <- mm(.track_h(
+      rt[["axis.text.x"]],
+      "0",
+      .tick_length(rt, "x.bottom") + .PAD_MM
+    ))
     xt <- band("axis.title.x", ctx$horizontal_name, .PAD_MM)
     total <- spec@height *
       25.4 -

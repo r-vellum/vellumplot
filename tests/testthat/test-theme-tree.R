@@ -554,3 +554,64 @@ test_that("graph pie borders and label leaders follow the theme", {
   expect_true(ck_mix(0.5) %in% cp)
   expect_false("grey50" %in% cp)
 })
+
+test_that("tick lengths inherit per side as ggplot2's, rel() scaling the inherited length", {
+  # the expected lengths are ggplot2 4.0.3's calc_element() for the same theme
+  side_lengths <- function(...) {
+    rt <- resolve(vellumplot:::.merge_theme(gray(), list(...)))
+    sides <- c("x.bottom", "x.top", "y.left", "y.right")
+    list(
+      major = vapply(
+        sides,
+        function(s) rt[[paste0("axis.ticks.length.", s)]],
+        numeric(1)
+      ),
+      minor = vapply(
+        sides,
+        function(s) rt[[paste0("axis.minor.ticks.length.", s)]],
+        numeric(1)
+      )
+    )
+  }
+  # the defaults: every side 1.5 mm, minor ticks three quarters of it
+  d <- side_lengths()
+  expect_equal(unname(d$major), rep(1.5, 4))
+  expect_equal(unname(d$minor), rep(1.125, 4))
+  got <- side_lengths(
+    axis.ticks.length = 2,
+    axis.ticks.length.x = 3,
+    axis.ticks.length.y.right = 4,
+    axis.minor.ticks.length.x.bottom = rel(0.5),
+    axis.minor.ticks.length.y = 1,
+    axis.minor.ticks.length.y.right = rel(2)
+  )
+  expect_equal(unname(got$major), c(3, 3, 2, 4))
+  # a minor length first takes the minor chain, then its side's major length
+  expect_equal(unname(got$minor), c(1.125, 2.25, 1, 2))
+  got <- side_lengths(
+    axis.ticks.length = 2,
+    axis.minor.ticks.length = rel(2),
+    axis.minor.ticks.length.x = rel(0.5),
+    axis.ticks.length.y.left = rel(2)
+  )
+  expect_equal(unname(got$major), c(2, 2, 4, 2))
+  expect_equal(unname(got$minor), c(2, 2, 8, 4))
+})
+
+test_that("minor tick elements inherit from their side's tick element", {
+  th <- vellumplot:::.merge_theme(
+    gray(),
+    list(
+      axis.ticks.x.top = element_line(colour = "red"),
+      axis.minor.ticks.y.left = element_line(linewidth = 3)
+    )
+  )
+  rt <- resolve(th)
+  expect_identical(rt[["axis.minor.ticks.x.top"]]@colour, "red")
+  expect_identical(rt[["axis.minor.ticks.x.bottom"]]@colour, "grey20")
+  expect_identical(rt[["axis.minor.ticks.y.left"]]@linewidth, 3)
+  expect_identical(
+    rt[["axis.minor.ticks.y.right"]]@linewidth,
+    rt[["axis.ticks.y.right"]]@linewidth
+  )
+})

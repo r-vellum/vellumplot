@@ -1110,7 +1110,7 @@ NULL
         plans[[i]]$lay$xlabels_h <- .x_track_h(
           rt,
           hsc$labels,
-          rt[["axis.ticks.length"]],
+          .axis_tick_room(rt, "x.bottom", hsc),
           0,
           wrap
         )
@@ -1129,7 +1129,7 @@ NULL
         plans[[i]]$lay$x2labels_h <- .x_track_h(
           rt,
           x2$labels,
-          rt[["axis.ticks.length"]],
+          .axis_tick_room(rt, "x.top", x2, sec = TRUE),
           0,
           wrap
         )

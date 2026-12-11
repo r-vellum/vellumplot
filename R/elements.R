@@ -273,8 +273,13 @@ element_blank <- S7::new_class(
 #' size instead: `theme(text = element_text(size = rel(2)))` doubles every
 #' text size.
 #'
+#' Tick lengths below `axis.ticks.length` take a `rel()` too (see [theme()]):
+#' `theme(axis.minor.ticks.length = rel(0.5))` draws minor ticks at half the
+#' major length of their side.
+#'
 #' @param x A single positive number, the multiplier.
-#' @return A number of class `rel`, for the `size` of [element_text()].
+#' @return A number of class `rel`, for the `size` of [element_text()] or a
+#'   tick length in [theme()].
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>

@@ -50,7 +50,8 @@ or \code{"lower"}. \code{TRUE} / \code{FALSE} mean \code{"both"} / \code{"none"}
 as in ggplot2.}
 
 \item{long, mid, short}{Lengths of the ticks at 10^k, 5 x 10^k and the other
-multiples, relative to the theme's \code{axis.ticks.length}.}
+multiples, relative to the tick length of the axis's side (\code{axis.ticks.length}
+and its per-side forms, see \code{\link[=theme]{theme()}}).}
 
 \item{prescale.base}{The base the data were already log-transformed with
 (e.g. \code{10} for \code{log10(x)} plotted on a linear axis), or \code{NULL} (default)
