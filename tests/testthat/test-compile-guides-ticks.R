@@ -23,7 +23,7 @@ test_that("each axis side draws its ticks at its own length, as ggplot2's theme 
   lens <- function(side) sort(unique(tk$mm[tk$side == side]))
   # major, then minor: three quarters of the side's major length by default
   expect_equal(lens("bottom"), c(3, 4), tolerance = 0.01)
-  # rel() scales the inherited minor length (0.75 of the top's 2 mm)
+  # rel(0.5) scales the inherited rel(0.75) of the top's 2 mm: 0.5 x 0.75 x 2
   expect_equal(lens("top"), c(0.75, 2), tolerance = 0.01)
   # an absolute minor length holds whatever the major length
   expect_equal(lens("left"), c(1, 2), tolerance = 0.01)

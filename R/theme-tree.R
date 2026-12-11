@@ -191,12 +191,13 @@ NULL
     side
   )
   len <- rt[[nm]]
-  if (is.numeric(len) && !.is_rel(len)) {
-    return(len)
+  if (!is.numeric(len) || .is_rel(len)) {
+    cli::cli_abort(
+      "The resolved theme has no length for {.field {nm}}.",
+      .internal = TRUE
+    )
   }
-  major <- rt[["axis.ticks.length"]] %||%
-    .SETTINGS_DEFAULTS[["axis.ticks.length"]]
-  if (minor) 0.75 * major else major
+  len
 }
 
 # The values `strip.clip` takes (ggplot2's): "inherit" (the default) and "on"
@@ -428,18 +429,28 @@ NULL
             call = call
           )
         }
-      } else if (nm %in% names(.TICK_LENGTH_PARENTS)[-1]) {
-        # a length below the root may be relative to the one it inherits
+      } else if (
+        nm %in% setdiff(names(.TICK_LENGTH_PARENTS), "axis.ticks.length")
+      ) {
+        # a length below the root may be relative to the one it inherits;
+        # NULL unsets it, so it inherits again
         val <- args[[nm]]
         if (
-          !.is_rel(val) &&
-            (!is.numeric(val) ||
+          !is.null(val) &&
+            !.is_rel(val) &&
+            (inherits(val, "unit") ||
+              !is.numeric(val) ||
               length(val) != 1L ||
               !is.finite(val) ||
               val < 0)
         ) {
           cli::cli_abort(
-            "{.field {nm}} must be a single non-negative number (mm) or a {.fn rel}.",
+            c(
+              "{.field {nm}} must be a single non-negative number of mm or a {.fn rel}.",
+              i = if (inherits(val, "unit")) {
+                "Give a grid unit as a number of mm: {.code 2} for {.code unit(2, \"mm\")}."
+              }
+            ),
             call = call
           )
         }

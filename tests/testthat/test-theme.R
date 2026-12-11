@@ -125,6 +125,22 @@ test_that("per-side tick lengths take a non-negative number of mm or rel()", {
     theme(p, axis.minor.ticks.x.bottom = element_text()),
     "element_line"
   )
+  # a grid unit gets a message that says what to give instead
+  expect_error(
+    theme(p, axis.ticks.length.x = grid::unit(2, "mm")),
+    "number of mm"
+  )
+})
+
+test_that("theme() with a NULL tick length makes the side inherit again", {
+  side <- function(p) {
+    vellumplot:::.resolve_theme(p@theme)[["axis.ticks.length.x.bottom"]]
+  }
+  for (base in list(cars_pts(), theme_bw(cars_pts()))) {
+    p <- theme(base, axis.ticks.length = 2, axis.ticks.length.x = 5)
+    expect_identical(side(p), 5)
+    expect_identical(side(theme(p, axis.ticks.length.x = NULL)), 2)
+  }
 })
 
 test_that("a bigger legend.key.size widens the reserved legend column", {
