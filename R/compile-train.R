@@ -1882,9 +1882,6 @@ NULL
   list(breaks = lbrk, labels = labels)
 }
 
-# The pooled values of a channel as one Date or POSIXct vector when every
-# layer that maps it with data maps a date or every one a date-time, else
-# NULL.
 # The range a continuous colour, size or alpha scale maps: the scale's
 # `limits`, an NA end of them taken from the data (as ggplot2 fills it), or
 # the data's range, or c(0, 1) with no data.
@@ -1918,6 +1915,9 @@ NULL
   )
 }
 
+# The pooled values of a channel as one Date or POSIXct vector when every
+# layer that maps it with data maps a date or every one a date-time, else
+# NULL.
 .time_values <- function(values) {
   vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
   if (!length(vals)) {
