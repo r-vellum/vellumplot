@@ -58,7 +58,8 @@ no R colour names ("grey50"). A discrete colour or fill scale with a
 palette, or over data with missing values, writes its levels as the
 scale's \code{domain} with the colours vellumplot draws them in as its
 \code{range}; missing values are a null level drawn in \code{na.value}, with an "NA"
-legend key. Date-times export as ISO 8601 in
+legend key; on import, that null level becomes the scale's \code{na.value}
+again. Date-times export as ISO 8601 in
 UTC. On import, inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
 

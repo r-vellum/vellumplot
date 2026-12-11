@@ -658,7 +658,8 @@ NULL
 #' palette, or over data with missing values, writes its levels as the
 #' scale's `domain` with the colours vellumplot draws them in as its
 #' `range`; missing values are a null level drawn in `na.value`, with an "NA"
-#' legend key. Date-times export as ISO 8601 in
+#' legend key; on import, that null level becomes the scale's `na.value`
+#' again. Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
