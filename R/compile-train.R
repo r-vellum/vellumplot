@@ -125,26 +125,53 @@ NULL
   as.character(x)
 }
 
-# Keep only the legend breaks (and their paired labels) that are finite and
-# inside `rng`. Shared by every continuous trainer's break/label filter.
-.filter_breaks_labels <- function(breaks, labels, rng) {
-  keep <- is.finite(breaks) & breaks >= min(rng) & breaks <= max(rng)
+# Keep only the breaks (and their paired labels) that are finite and inside
+# `rng`. Shared by every continuous trainer's break/label filter. A break
+# generator builds its values by arithmetic (`3 * 10^-1` is
+# 0.30000000000000004), so a break meant to sit on a data end point can miss it
+# by a rounding error; the ends get a tolerance of 1e-9 of the range's span.
+# `trans` (a scale's transform) compares in transformed space: in data units
+# a log axis's span is set by its top decade, and a tolerance of that size
+# would keep breaks decades below its lower end.
+.filter_breaks_labels <- function(breaks, labels, rng, trans = NULL) {
+  keep <- is.finite(breaks) & .in_range_tol(breaks, rng, trans)
   list(
     breaks = breaks[keep],
     labels = if (!is.null(labels)) labels[keep] else NULL
   )
 }
 
+# Is each of `x` inside `rng`, ends included up to 1e-9 of the span, compared
+# after `trans` (identity when NULL)? A value the transform cannot map is out.
+.in_range_tol <- function(x, rng, trans = NULL) {
+  if (!is.null(trans)) {
+    x <- suppressWarnings(trans(x))
+    rng <- suppressWarnings(trans(rng))
+  }
+  lo <- min(rng)
+  hi <- max(rng)
+  tol <- 1e-9 * (hi - lo)
+  if (!is.finite(tol)) {
+    tol <- 0
+  }
+  !is.na(x) & x >= lo - tol & x <= hi + tol
+}
+
 # Filter breaks to `rng` and pair them with the user's labels: a vector aligns
 # to the unfiltered breaks and is filtered alongside; a labelling function is
 # applied to the surviving breaks only (ggplot2 labels the in-range breaks).
-.filter_match_labels <- function(breaks, user_labels, rng, aes) {
+.filter_match_labels <- function(breaks, user_labels, rng, aes, trans = NULL) {
   if (is.function(user_labels)) {
-    fb <- .filter_breaks_labels(breaks, NULL, rng)
+    fb <- .filter_breaks_labels(breaks, NULL, rng, trans)
     fb$labels <- .match_labels(user_labels, fb$breaks, aes)
     return(fb)
   }
-  .filter_breaks_labels(breaks, .match_labels(user_labels, breaks, aes), rng)
+  .filter_breaks_labels(
+    breaks,
+    .match_labels(user_labels, breaks, aes),
+    rng,
+    trans
+  )
 }
 
 # An identity scale: values pass through verbatim (coerced), with no guide.
@@ -298,7 +325,12 @@ NULL
   # a labelling function is applied to the surviving breaks (as the primary).
   # an explicit waiver() on dup_axis(): the default labels
   sec_labels <- if (.is_waiver(sec@labels)) NULL else sec@labels
-  fb <- .filter_match_labels(sbreaks, sec_labels, srng, aesthetic)
+  # (compared in the primary's transformed space, where its break function
+  # works, unless the secondary range lies outside that transform's domain)
+  str <- if (all(is.finite(suppressWarnings(tr$transform(srng))))) {
+    tr$transform
+  }
+  fb <- .filter_match_labels(sbreaks, sec_labels, srng, aesthetic, str)
   sbreaks <- fb$breaks
   lab_vec <- fb$labels
   # `approx` needs an increasing x; flip both together for a decreasing transform.
@@ -306,7 +338,14 @@ NULL
     sec_g <- rev(sec_g)
     native_g <- rev(native_g)
   }
-  pos <- stats::approx(x = sec_g, y = native_g, xout = sbreaks)$y
+  # A break kept at an end of the range by the filter's tolerance can sit a
+  # rounding error outside `sec_g`, where `approx()` gives NA: place it at
+  # that end.
+  pos <- stats::approx(
+    x = sec_g,
+    y = native_g,
+    xout = pmin(pmax(sbreaks, sec_g[1]), sec_g[length(sec_g)])
+  )$y
   labels <- lab_vec %||% .label_number_default(sbreaks)
   fin <- is.finite(pos)
   list(
@@ -1082,7 +1121,7 @@ NULL
       auto <- .pretty_time_breaks(rng, raw, domain, dlabels, fit)
       auto$breaks
     }
-    keep <- as.numeric(braw) >= min(rng) & as.numeric(braw) <= max(rng)
+    keep <- .in_range_tol(as.numeric(braw), as.numeric(rng))
     if (is.function(user_labels)) {
       # A labelling function sees the in-range breaks only.
       braw <- braw[keep]
@@ -1152,7 +1191,7 @@ NULL
     } else {
       tr$breaks(rng)
     }
-    fb <- .filter_match_labels(braw, user_labels, rng, aesthetic)
+    fb <- .filter_match_labels(braw, user_labels, rng, aesthetic, tr$transform)
     braw <- fb$breaks
     lab <- fb$labels
     breaks <- tr$transform(braw)
