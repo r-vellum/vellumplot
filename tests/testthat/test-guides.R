@@ -170,8 +170,7 @@ test_that("colour + linetype on one variable merge into one line legend", {
   expect_identical(g$linetypes, c("solid", "dashed", "dotted"))
   expect_length(g$cols, 3)
   expect_identical(g$series_aes, "color")
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 test_that("any discrete legends sharing title and keys merge", {
@@ -188,8 +187,7 @@ test_that("any discrete legends sharing title and keys merge", {
   sc <- .legend_guides(train_scales(p))[[1]]$sc
   expect_identical(sc$glyph, "line+point")
   expect_identical(sc$series_aes, "shape")
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
   # the same title over different keys keeps them apart, as in ggplot2
   d$h <- rep(c("x", "y"), 5)
   p2 <- vplot(d) |>
@@ -374,11 +372,10 @@ test_that("guides() applies to size/shape/alpha/linetype and requires named args
 })
 
 test_that("guided plots render", {
-  f <- local_tempfile(fileext = ".png")
   p <- vplot(df) |>
     mark_point(x = wt, y = mpg, color = cyl) |>
     guides(color = guide_legend(reverse = TRUE))
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 test_that("guide_legend(override.aes=) forces key aesthetics without touching marks", {

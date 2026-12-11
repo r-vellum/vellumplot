@@ -43,9 +43,7 @@ test_that("annotate geoms render (and flipped)", {
   )
   for (b in builds) {
     expect_renders(b(base()))
-    f2 <- local_tempfile(fileext = ".png")
-    render_plot(b(base()) |> coord_flip(), f2)
-    expect_gt(file.info(f2)$size, 0)
+    expect_renders(b(base()) |> coord_flip())
   }
 })
 
@@ -176,9 +174,7 @@ test_that("grob and sparkline annotations render", {
       )
   )
   for (p in plots) {
-    f <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, f))
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 

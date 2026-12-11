@@ -2,11 +2,6 @@
 # boolean geometry via vellum::vl_path_op().
 
 venn_of <- function(p) p@layers[[length(p@layers)]]@params$venn
-render_ok <- function(p) {
-  f <- withr::local_tempfile(fileext = ".png")
-  render_plot(p, f)
-  expect_gt(file.info(f)$size, 0)
-}
 
 test_that("region counts are the exactly-this-subset memberships", {
   v <- venn_of(vvenn(list(
@@ -38,8 +33,8 @@ test_that("a data frame of logical columns is read as set membership", {
 })
 
 test_that("2- and 3-set diagrams render", {
-  render_ok(vvenn(list(A = 1:5, B = 3:8)))
-  render_ok(vvenn(list(A = 1:5, B = 3:8, C = c(2, 4, 6, 8))))
+  expect_renders(vvenn(list(A = 1:5, B = 3:8)))
+  expect_renders(vvenn(list(A = 1:5, B = 3:8, C = c(2, 4, 6, 8))))
 })
 
 test_that("regions are drawn as solid geometry (paths), not translucent circles", {
@@ -98,7 +93,7 @@ test_that("long set names stay inside the panel", {
   expect_gte(right[["l"]], 0.5)
   expect_lte(right[["r"]], 1)
   # and the diagram renders
-  render_ok(vvenn(list(A = 1:5, B = 3:8) |> setNames(c(word, long))))
+  expect_renders(vvenn(list(A = 1:5, B = 3:8) |> setNames(c(word, long))))
 })
 
 test_that("set names fit the laid-out panel: margin, titles, cells", {

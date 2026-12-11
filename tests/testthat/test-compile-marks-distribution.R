@@ -94,12 +94,8 @@ test_that("mark_violin() records its mark and renders (plain and filled)", {
     (vplot(df) |> mark_violin(x = g, y = v))@layers[[1]]@mark,
     "violin"
   )
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vplot(df) |> mark_violin(x = g, y = v), f))
-  expect_no_error(render_plot(
-    vplot(df) |> mark_violin(x = g, y = v, fill = g),
-    f
-  ))
+  expect_renders(vplot(df) |> mark_violin(x = g, y = v))
+  expect_renders(vplot(df) |> mark_violin(x = g, y = v, fill = g))
 })
 
 test_that("mark_violin() provenance ties each violin to its category's rows", {
@@ -171,8 +167,7 @@ test_that("mark_dotplot() bins and stacks one dot per observation", {
 })
 
 test_that("mark_dotplot() renders", {
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vplot(df) |> mark_dotplot(x = v), f))
+  expect_renders(vplot(df) |> mark_dotplot(x = v))
 })
 
 # Density-shape marks draw geometry beyond the raw data range (the
@@ -564,25 +559,17 @@ test_that("mark_ecdf() records its mark/stat and renders (incl. grouped)", {
     vplot(df) |> mark_ecdf(x = v) |> (\(p) p@layers[[1]]@stat)(),
     "ecdf"
   )
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vplot(df) |> mark_ecdf(x = v, color = g), f))
+  expect_renders(vplot(df) |> mark_ecdf(x = v, color = g))
 })
 
 test_that("mark_rug() draws alongside another layer", {
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(
-    render_plot(
-      vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_rug(x = wt, y = mpg),
-      f
-    )
+  expect_renders(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> mark_rug(x = wt, y = mpg)
   )
-  expect_no_error(
-    render_plot(
-      vplot(mtcars) |>
-        mark_point(x = wt, y = mpg) |>
-        mark_rug(x = wt, sides = "b"),
-      f
-    )
+  expect_renders(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_rug(x = wt, sides = "b")
   )
 })
 
@@ -615,12 +602,8 @@ test_that("mark_qq() maps sample to theoretical vs observed quantiles", {
 })
 
 test_that("mark_qq() + mark_qq_line() render", {
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(
-    render_plot(
-      vplot(mtcars) |> mark_qq(sample = mpg) |> mark_qq_line(sample = mpg),
-      f
-    )
+  expect_renders(
+    vplot(mtcars) |> mark_qq(sample = mpg) |> mark_qq_line(sample = mpg)
   )
 })
 

@@ -57,9 +57,7 @@ test_that("a vtable renders (and render_plot accepts it)", {
   df$vol <- list(rpois(12, 5), rpois(12, 5))
   vt <- vtable(df, spark = list(trend = "line", vol = "bar"))
   expect_no_error(vellum::as_vellum_scene(vt))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(vt, f))
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(vt)
 })
 
 test_that(".fmt_col formats numeric, date, and character", {

@@ -758,23 +758,12 @@ test_that("identity alpha/linetype use values verbatim and draw no legend", {
 })
 
 test_that("a constant alpha param still works (mapping is opt-in)", {
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(
-    vplot(df) |> mark_point(x = x, y = y, alpha = 0.3),
-    f
-  ))
+  expect_renders(vplot(df) |> mark_point(x = x, y = y, alpha = 0.3))
 })
 
 test_that("alpha- and linetype-mapped plots render", {
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(
-    vplot(df) |> mark_point(x = x, y = y, alpha = w),
-    f
-  ))
-  expect_no_error(render_plot(
-    vplot(df) |> mark_line(x = x, y = y, linetype = grp),
-    f
-  ))
+  expect_renders(vplot(df) |> mark_point(x = x, y = y, alpha = w))
+  expect_renders(vplot(df) |> mark_line(x = x, y = y, linetype = grp))
 })
 
 # Shape as a mapped aesthetic.
@@ -890,12 +879,11 @@ test_that("scale_shape_identity() uses shape names verbatim and draws no legend"
 })
 
 test_that("identity-scaled plots render", {
-  f <- local_tempfile(fileext = ".png")
   p <- vplot(df) |>
     mark_point(x = x, y = y, color = col, size = sz) |>
     scale_color_identity() |>
     scale_size_identity()
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 # Single-channel plots (only `color`, or only `fill`) must render exactly as
@@ -1356,10 +1344,7 @@ test_that("continuous limits must be length 2, and lims args must be named", {
 })
 
 test_that("a plot with limits still renders", {
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(
-    render_plot(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6), f)
-  )
+  expect_renders(vplot(mtcars) |> mark_point(x = wt, y = mpg) |> xlim(0, 6))
 })
 
 # Input validation turns cryptic low-level failures / silent misbehaviour

@@ -24,13 +24,9 @@ test_that("datashade renders, and auto falls back to markers below the threshold
   set.seed(1)
   n <- 20000
   df <- data.frame(x = rnorm(n), y = rnorm(n))
-  f1 <- local_tempfile(fileext = ".png")
-  render_plot(vplot(df) |> mark_datashade(x = x, y = y), f1)
-  expect_gt(file.info(f1)$size, 0)
+  expect_renders(vplot(df) |> mark_datashade(x = x, y = y))
   # small data with auto = TRUE just draws normal points (no error)
-  f2 <- local_tempfile(fileext = ".png")
-  render_plot(vplot(mtcars) |> mark_point(x = wt, y = mpg, auto = TRUE), f2)
-  expect_gt(file.info(f2)$size, 0)
+  expect_renders(vplot(mtcars) |> mark_point(x = wt, y = mpg, auto = TRUE))
 })
 
 test_that("mark_datashade(blend=) wires the layer blend (per-category overlay)", {
@@ -56,8 +52,7 @@ test_that("mark_datashade(blend=) wires the layer blend (per-category overlay)",
     vapply(p@layers, function(L) L@blend, ""),
     c("screen", "screen")
   )
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 test_that("datashade feeds training only a coordinate range, keeps full coords for the emitter", {
@@ -124,19 +119,9 @@ test_that("categorical datashade renders (one raster + legend), fill= also works
     y = c(rnorm(n, -2, 0.3), rnorm(n, 2, 0.3)),
     g = rep(c("a", "b"), each = n)
   )
-  f1 <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(
-    vplot(df) |> mark_datashade(x = x, y = y, color = g),
-    f1
-  ))
-  expect_gt(file.info(f1)$size, 0)
+  expect_renders(vplot(df) |> mark_datashade(x = x, y = y, color = g))
   # fill maps to the same colour scale
-  f2 <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(
-    vplot(df) |> mark_datashade(x = x, y = y, fill = g),
-    f2
-  ))
-  expect_gt(file.info(f2)$size, 0)
+  expect_renders(vplot(df) |> mark_datashade(x = x, y = y, fill = g))
 })
 
 test_that("span / clip are recorded and passed through without error", {
@@ -145,12 +130,8 @@ test_that("span / clip are recorded and passed through without error", {
   df <- data.frame(x = rnorm(n), y = rnorm(n))
   p <- vplot(df) |> mark_datashade(x = x, y = y, clip = c(0.02, 0.98))
   expect_equal(p@layers[[1]]@stat_params$clip, c(0.02, 0.98))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_no_error(render_plot(
-    vplot(df) |> mark_datashade(x = x, y = y, span = c(1, 20)),
-    f
-  ))
+  expect_renders(p)
+  expect_renders(vplot(df) |> mark_datashade(x = x, y = y, span = c(1, 20)))
 })
 
 # --- spread control -------------------------------------------------------------
@@ -165,12 +146,8 @@ test_that("mark_datashade(spread=) is recorded and passed through", {
   p0 <- vplot(df) |> mark_datashade(x = x, y = y)
   expect_null(p0@layers[[1]]@stat_params$spread)
   # both a fixed radius and "auto" render without error
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_no_error(render_plot(
-    vplot(df) |> mark_datashade(x = x, y = y, spread = "auto"),
-    f
-  ))
+  expect_renders(p)
+  expect_renders(vplot(df) |> mark_datashade(x = x, y = y, spread = "auto"))
 })
 
 # --- auto datashade fallback for lines / segments / edges -----------------------
@@ -216,16 +193,11 @@ test_that("dense lines / steps datashade above the threshold, draw vectors below
     s = rep(seq_len(k), each = m)
   )
   expect_renders(vplot(d) |> mark_line(x = t, y = y, color = s, auto = TRUE))
-  fs <- local_tempfile(fileext = ".png")
-  render_plot(vplot(d) |> mark_step(x = t, y = y, color = s, auto = TRUE), fs)
-  expect_gt(file.info(fs)$size, 0)
+  expect_renders(vplot(d) |> mark_step(x = t, y = y, color = s, auto = TRUE))
   # below the threshold, auto = TRUE just draws the ordinary vector line
-  fb <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(head(d, 1000)) |> mark_line(x = t, y = y, color = s, auto = TRUE),
-    fb
+  expect_renders(
+    vplot(head(d, 1000)) |> mark_line(x = t, y = y, color = s, auto = TRUE)
   )
-  expect_gt(file.info(fb)$size, 0)
 })
 
 test_that("dense segments datashade above the threshold", {
@@ -249,16 +221,11 @@ test_that("the auto fallback is skipped under a warped coordinate system", {
   )
   # coord_polar / coord_trans refuse raster/datashade marks; the guard must fall
   # back to the vector line rather than error.
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(
-    render_plot(
-      vplot(d) |>
-        mark_line(x = t, y = y, color = s, auto = TRUE) |>
-        coord_polar(),
-      f
-    )
+  expect_renders(
+    vplot(d) |>
+      mark_line(x = t, y = y, color = s, auto = TRUE) |>
+      coord_polar()
   )
-  expect_gt(file.info(f)$size, 0)
 })
 
 # Hexbin: stat hexbin + mark_hex (uses vellum's hexagon_grob).
@@ -309,12 +276,7 @@ test_that(".hex_round preserves the axial constraint and is integer", {
 
 test_that("mark_hex renders (default and coord_fixed)", {
   expect_renders(vplot(d) |> mark_hex(x = x, y = y, bins = 20))
-  f2 <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(d) |> mark_hex(x = x, y = y, bins = 20) |> coord_fixed(),
-    f2
-  )
-  expect_gt(file.info(f2)$size, 0)
+  expect_renders(vplot(d) |> mark_hex(x = x, y = y, bins = 20) |> coord_fixed())
 })
 
 test_that("hexbin fills the central region with ink", {
@@ -639,6 +601,5 @@ test_that("mark_hex honours a mapped alpha via the trained scale", {
   set.seed(1)
   d <- data.frame(x = rnorm(200), y = rnorm(200))
   p <- vplot(d) |> mark_hex(x = x, y = y, alpha = after_stat(count))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })

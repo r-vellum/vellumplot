@@ -124,19 +124,13 @@ test_that("shared scales give every panel the same domain; free gives different"
 })
 
 test_that("faceted plots render to a PNG", {
-  f1 <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl),
-    f1
+  expect_renders(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
   )
-  expect_gt(file.info(f1)$size, 0)
 
-  f2 <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl),
-    f2
+  expect_renders(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl)
   )
-  expect_gt(file.info(f2)$size, 0)
 })
 
 test_that("a single-panel plot is a 1x1 grid", {

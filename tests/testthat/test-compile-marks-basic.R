@@ -578,9 +578,7 @@ test_that("area / ribbon / step render (incl. flipped)", {
   )
   for (b in builds) {
     expect_renders(b(vplot(d)))
-    f2 <- local_tempfile(fileext = ".png")
-    render_plot(b(vplot(d)) |> coord_flip(), f2)
-    expect_gt(file.info(f2)$size, 0)
+    expect_renders(b(vplot(d)) |> coord_flip())
   }
 })
 
@@ -1531,8 +1529,7 @@ test_that("a bar chart renders with bars on a zero baseline", {
 test_that("a sqrt-scaled area renders", {
   d <- data.frame(x = 1:5, y = c(1, 4, 9, 16, 25))
   p <- vplot(d) |> mark_area(x = x, y = y) |> scale_y_continuous(trans = "sqrt")
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
+  expect_renders(p)
 })
 
 test_that("a pie (theta = value) renders with a constant/short x", {

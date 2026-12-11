@@ -60,12 +60,7 @@ test_that("dodge and jitter are recorded and render", {
   for (pos in c("dodge", "fill", "stack")) {
     expect_renders(vplot(mt) |> mark_bar(x = cyl, fill = am, position = pos))
   }
-  fj <- local_tempfile(fileext = ".png")
-  render_plot(
-    vplot(mt) |> mark_point(x = cyl, y = mpg, position = "jitter"),
-    fj
-  )
-  expect_gt(file.info(fj)$size, 0)
+  expect_renders(vplot(mt) |> mark_point(x = cyl, y = mpg, position = "jitter"))
 })
 
 # --- Area stacking --------------------------------------------------

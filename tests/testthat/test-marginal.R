@@ -212,18 +212,16 @@ test_that("a partly-numeric column is rejected rather than skewing the marginal"
 })
 
 test_that("marginal render smoke: density / histogram / single sides / grouped", {
-  f <- local_tempfile(fileext = ".png")
   base <- vplot(faithful) |> mark_point(x = eruptions, y = waiting)
-  expect_no_error(render_plot(base |> add_marginal(), f))
-  expect_no_error(render_plot(base |> add_marginal(type = "histogram"), f))
-  expect_no_error(render_plot(base |> add_marginal(sides = "t"), f))
-  expect_no_error(render_plot(base |> add_marginal(sides = "r"), f))
-  expect_no_error(render_plot(
+  expect_renders(base |> add_marginal())
+  expect_renders(base |> add_marginal(type = "histogram"))
+  expect_renders(base |> add_marginal(sides = "t"))
+  expect_renders(base |> add_marginal(sides = "r"))
+  expect_renders(
     vplot(iris) |>
       mark_point(x = Sepal.Length, y = Sepal.Width, color = Species) |>
-      add_marginal(type = "histogram", group = TRUE),
-    f
-  ))
+      add_marginal(type = "histogram", group = TRUE)
+  )
 })
 
 test_that("grouped marginals are filled by the group colour, not grey", {

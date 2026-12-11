@@ -1315,8 +1315,7 @@ test_that("an explicit coord_sf sub-plot forces the independent (projected) path
   s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   comp <- concat(m, s)
   expect_false(vellumplot:::.comp_alignable(comp))
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(comp, f))
+  expect_renders(comp)
 })
 
 test_that("an sf layer alone (auto-adopted coord) also excludes alignment", {

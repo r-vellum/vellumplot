@@ -62,9 +62,7 @@ test_that("clip, invert, and vignette all render", {
     vplot(grid) |> mark_tile(x = x, y = y, fill = z) |> set_mask(feather = 0.4)
   )
   for (p in plots) {
-    f <- local_tempfile(fileext = ".png")
-    expect_no_error(render_plot(p, f))
-    expect_gt(file.info(f)$size, 0)
+    expect_renders(p)
   }
 })
 
@@ -92,7 +90,7 @@ test_that("a clip under polar coordinates warns and is ignored", {
 test_that("no clip leaves the render path untouched", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_null(p@clip)
-  expect_no_error(render_plot(p, local_tempfile(fileext = ".png")))
+  expect_renders(p)
 })
 
 test_that("clip_layer() clips only the most-recent layer", {
@@ -125,9 +123,7 @@ test_that("a per-layer clip renders with other layers full-bleed", {
     mark_tile(x = x, y = y, fill = z) |>
     clip_layer(diamond) |>
     mark_point(x = x, y = y, size = 1)
-  f <- local_tempfile(fileext = ".png")
-  expect_no_error(render_plot(p, f))
-  expect_gt(file.info(f)$size, 0)
+  expect_renders(p)
 })
 
 d <- data.frame(x = 1:10, y = 1:10, g = rep(c("a", "b"), 5))
