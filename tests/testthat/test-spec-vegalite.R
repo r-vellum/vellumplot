@@ -715,6 +715,10 @@ test_that("an exported spec validates against the Vega-Lite schema", {
   )
   plots <- list(
     vplot(d) |> mark_point(x = a, y = b, color = g) |> labs(title = "t"),
+    vplot(d) |>
+      mark_point(x = a, y = b, shape = g) |>
+      scale_shape_manual(values = c("circle open", "star")),
+    vplot(d) |> mark_point(x = a, y = b, shape = "diamond open"),
     vplot(d) |> mark_line(x = day, y = b),
     vplot(d) |> mark_point(x = a, y = b, color = day),
     vplot(transform(d, g = c("u", NA, "v"))) |>
@@ -1013,9 +1017,105 @@ test_that("a named shape palette exports only the levels it gives a shape", {
     mark_point(x = x, y = y, shape = g) |>
     scale_shape_manual(values = c(b = 2, a = 1))
   sc <- suppressWarnings(spec_to_vegalite(p))$encoding$shape$scale
-  expect_identical(unlist(sc$domain), c("b", "a"))
-  expect_length(unlist(sc$range), 2L)
+  # (and a null level for the missing value)
+  expect_identical(sc$domain, c("b", "a", NA))
+  expect_length(unlist(sc$range), 3L)
   expect_false(any(grepl("grey|#", unlist(sc$range))))
+})
+
+test_that("point shapes export as shapes Vega can draw", {
+  vega <- c(
+    "circle",
+    "square",
+    "cross",
+    "diamond",
+    "triangle-up",
+    "triangle-down",
+    "triangle-right",
+    "triangle-left",
+    "stroke",
+    "arrow",
+    "wedge",
+    "triangle"
+  )
+  drawable <- function(x) x %in% vega | grepl("^M", x)
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  # a solid point is filled, as vellumplot draws it; Vega-Lite's point
+  # mark is hollow unless told otherwise
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y))
+  expect_true(vl$mark$filled)
+  # an open shape is the hollow mark with its marker, by name or pch code
+  for (open in list("circle open", 1)) {
+    vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, shape = open))
+    expect_false(vl$mark$filled)
+    expect_identical(vl$encoding$shape$value, "circle")
+  }
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, shape = "triangle_down open")
+  )
+  expect_identical(vl$encoding$shape$value, "triangle-down")
+  # open and solid shapes in one scale: the mark stays filled and the open
+  # ones are outlines drawn as paths
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(values = c("circle open", "square", "triangle open"))
+  vl <- spec_to_vegalite(p)
+  rng <- unlist(vl$encoding$shape$scale$range)
+  expect_true(vl$mark$filled)
+  expect_true(all(drawable(rng)))
+  expect_identical(rng[2], "square")
+  expect_match(rng[c(1, 3)], "^M.*Z.*M.*Z$")
+  # every built-in marker has a Vega shape
+  shapes <- unique(.SHAPE_VALID)
+  dd <- data.frame(x = seq_along(shapes), y = 1, g = shapes)
+  vl <- spec_to_vegalite(
+    vplot(dd) |>
+      mark_point(x = x, y = y, shape = g) |>
+      scale_shape_manual(values = stats::setNames(shapes, shapes))
+  )
+  expect_true(all(drawable(unlist(vl$encoding$shape$scale$range))))
+  # the default shapes are written in vellumplot's order, keeping the sort
+  d$g <- factor(d$g, levels = c("c", "b", "a"))
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, shape = g)
+  )$encoding$shape
+  expect_identical(unlist(enc$scale$domain), c("c", "b", "a"))
+  expect_identical(
+    unlist(enc$scale$range),
+    c("circle", "square", "triangle-up")
+  )
+  expect_identical(enc$sort, c("c", "b", "a"))
+  # the open line and star markers among filled ones are outlines too
+  p <- vplot(data.frame(x = 1:4, y = 1, g = c("a", "b", "c", "d"))) |>
+    mark_point(x = x, y = y, shape = g) |>
+    scale_shape_manual(
+      values = c("star open", "plus open", "cross open", "circle")
+    )
+  rng <- unlist(spec_to_vegalite(p)$encoding$shape$scale$range)
+  expect_true(all(grepl("^M", rng[1:3])))
+  expect_false(any(rng[1:3] %in% unname(.VL_SHAPE)))
+  expect_match(rng[1], "Z.*M.*Z$")
+  # a logical writes its domain as booleans, which match its values
+  b <- data.frame(x = 1:4, y = 1:4, b = c(TRUE, FALSE, TRUE, FALSE))
+  sc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, shape = b)
+  )$encoding$shape$scale
+  expect_identical(sc$domain, c(FALSE, TRUE))
+  sc <- spec_to_vegalite(
+    vplot(b) |>
+      mark_point(x = x, y = y, shape = b) |>
+      scale_shape_manual(values = c("triangle", "square"))
+  )$encoding$shape$scale
+  expect_identical(sc$domain, c(FALSE, TRUE))
+  expect_identical(unlist(sc$range), c("triangle-up", "square"))
+  # a missing value is a null level in vellumplot's NA shape, keyed "NA"
+  b$b[2] <- NA
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, shape = b)
+  )$encoding$shape
+  expect_identical(enc$scale$domain, c(FALSE, TRUE, NA))
+  expect_identical(unlist(enc$scale$range)[3], "circle")
+  expect_match(enc$legend$labelExpr, "'NA'")
 })
 
 test_that("a date on colour exports as a temporal field", {
