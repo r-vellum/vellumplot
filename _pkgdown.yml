@@ -212,6 +212,7 @@ reference:
   - scale_x_binned
   - scale_x_date
   - scale_color_continuous
+  - scale_colour_date
   - scale_viridis
   - scale_hue
   - scale_fill_binned

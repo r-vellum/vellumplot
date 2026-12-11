@@ -1581,6 +1581,10 @@ NULL
   } else {
     "discrete"
   }
+  if (type %in% c("date", "datetime")) {
+    .check_date_scale_values(values, type, aes)
+    type <- "continuous"
+  }
   # A discrete scale (scale_*_manual(), _discrete(), _brewer(), ...) on a
   # numeric variable: ggplot2 refuses it, rather than giving every distinct
   # number its own colour.
@@ -1708,14 +1712,9 @@ NULL
     v <- v[is.finite(v)]
     # A user-set `limits` (domain) fixes the colour range, matching the size /
     # alpha trainer; without it the range is the observed data extent.
-    rng <- if (!is.null(scalespec) && !is.null(scalespec@domain)) {
-      as.numeric(scalespec@domain)
-    } else if (length(v)) {
-      range(v)
-    } else {
-      c(0, 1)
-    }
-    if (diff(rng) == 0) {
+    rng <- .limits_or_range(scalespec, v)
+    single <- diff(rng) == 0
+    if (single) {
       rng <- rng + c(-0.5, 0.5)
     }
     pal256 <- .ramp_pal(.continuous_stops(pal), 256)
@@ -1753,7 +1752,9 @@ NULL
       user_breaks,
       user_labels,
       aes,
-      time_proto
+      time_proto,
+      scalespec,
+      single
     )
     trained_scale(
       aes,
@@ -1824,19 +1825,35 @@ NULL
 # over the range `rng`: the scale's own `breaks` and `labels` when it has
 # them, else extended breaks with number labels -- or, for a date or
 # date-time (`time_proto`), pretty() breaks with its date labels ("Jan",
-# "Feb", "06:00"), as ggplot2's date scales label them.
+# "Feb", "06:00"), as ggplot2's date scales label them. A date scale's
+# `date_breaks` interval and `date_labels` format (`scalespec`) replace
+# pretty()'s. A `single` date (the data's one value, which `rng` pads) is
+# its own break, labelled in full ("2020-01-01"), as ggplot2 does.
 .continuous_legend_keys <- function(
   rng,
   user_breaks,
   user_labels,
   aes,
-  time_proto = NULL
+  time_proto = NULL,
+  scalespec = NULL,
+  single = FALSE
 ) {
+  dated <- !is.null(time_proto) && !is.null(scalespec)
+  dbreaks <- if (dated) scalespec@date_breaks
+  dlabels <- if (dated) scalespec@date_labels
+  fmt_time <- function(b) {
+    at <- .as_like_time(b, time_proto)
+    if (is.null(dlabels)) format(at) else format(at, dlabels)
+  }
   auto <- NULL
   lbrk <- if (!is.null(user_breaks)) {
     as.numeric(user_breaks)
+  } else if (!is.null(time_proto) && single) {
+    mean(rng)
+  } else if (!is.null(time_proto) && !is.null(dbreaks)) {
+    as.numeric(scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)))
   } else if (!is.null(time_proto)) {
-    auto <- .pretty_time_breaks(rng, time_proto, NULL)
+    auto <- .pretty_time_breaks(rng, time_proto, NULL, dlabels)
     as.numeric(auto$breaks)
   } else {
     scales::breaks_extended()(rng)
@@ -1858,11 +1875,44 @@ NULL
     if (!is.null(auto)) {
       as.character(auto$labels[match(lbrk, as.numeric(auto$breaks))])
     } else if (!is.null(time_proto)) {
-      format(.as_like_time(lbrk, time_proto))
+      fmt_time(lbrk)
     } else {
       .label_number_default(lbrk)
     }
   list(breaks = lbrk, labels = labels)
+}
+
+# The range a continuous colour, size or alpha scale maps: the scale's
+# `limits`, an NA end of them taken from the data (as ggplot2 fills it), or
+# the data's range, or c(0, 1) with no data.
+.limits_or_range <- function(scalespec, v) {
+  data_rng <- if (length(v)) range(v) else c(0, 1)
+  if (is.null(scalespec) || is.null(scalespec@domain)) {
+    return(data_rng)
+  }
+  rng <- as.numeric(scalespec@domain)
+  rng[is.na(rng)] <- data_rng[is.na(rng)]
+  rng
+}
+
+# A date scale (`scale_colour_date()`, `scale_size_datetime()`, ...) maps
+# only its own class, as ggplot2's refuses any other: a number would be read
+# as days or seconds since 1970, and a Date on a date-time scale as seconds.
+.check_date_scale_values <- function(values, type, aes) {
+  cls <- if (identical(type, "date")) "Date" else "POSIXct"
+  vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
+  if (all(vapply(vals, inherits, logical(1), what = cls))) {
+    return(invisible())
+  }
+  bad <- Filter(function(v) !inherits(v, cls), vals)[[1]]
+  cli::cli_abort(
+    c(
+      "A {.fn scale_{aes}_{type}} scale needs {.cls {cls}} values.",
+      x = "{.field {aes}} is mapped to {.obj_type_friendly {bad}}.",
+      i = "Map a {.cls {cls}} column, or use another {aes} scale."
+    ),
+    call = NULL
+  )
 }
 
 # The pooled values of a channel as one Date or POSIXct vector when every
@@ -2025,6 +2075,9 @@ NULL
     out_default
   }
   stype <- if (!is.null(scalespec)) scalespec@type else ""
+  if (stype %in% c("date", "datetime")) {
+    .check_date_scale_values(values, stype, aes)
+  }
   # scale_size_binned(): classes of the data, one size per class.
   if (identical(stype, "binned")) {
     return(.train_binned_aes(
@@ -2075,14 +2128,9 @@ NULL
   # its key, which `na.value` gives a mark.
   has_na <- anyNA(v) && !identical(aes, "size")
   v <- v[is.finite(v)]
-  rng <- if (!is.null(scalespec) && !is.null(scalespec@domain)) {
-    as.numeric(scalespec@domain)
-  } else if (length(v)) {
-    range(v)
-  } else {
-    c(0, 1)
-  }
-  if (diff(rng) == 0) {
+  rng <- .limits_or_range(scalespec, v)
+  single <- diff(rng) == 0
+  if (single) {
     rng <- rng + c(-0.5, 0.5)
   }
   # `scale_size_area()` (type "area") maps value -> marker *area*: size 0 at
@@ -2124,7 +2172,9 @@ NULL
     if (!is.null(scalespec)) scalespec@breaks,
     if (!is.null(scalespec)) scalespec@labels,
     aes,
-    .time_values(values)
+    .time_values(values),
+    scalespec,
+    single
   )
   lbrk <- keys$breaks
   rlang::exec(
