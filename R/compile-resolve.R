@@ -37,8 +37,9 @@ NULL
 # split with the rows. Left as they are: bare columns and single constants
 # (row-wise already), `after_stat()` mappings
 # (evaluated on the stat's output), mappings already evaluated, and any whose
-# evaluation fails or returns some other length (they are evaluated on each
-# subset, as before, where the error is reported in context).
+# evaluation fails (they are evaluated on each subset, as before, where the
+# error is reported in context). A mapping of any other length aborts, as in
+# ggplot2: recycled over a panel's rows it would draw wrong values silently.
 .materialise_mappings <- function(spec) {
   if (!S7::S7_inherits(spec, PlotSpec) || !length(spec@layers)) {
     return(spec)
@@ -56,7 +57,9 @@ NULL
     n <- nrow(data)
     # the per-row values, by hidden column name
     cols <- new.env(parent = emptyenv())
-    pre <- function(q, key) {
+    # the mappings whose length is neither 1 nor the row count
+    bad <- new.env(parent = emptyenv())
+    pre <- function(q, key, label = key) {
       if (
         !rlang::is_quosure(q) ||
           !is.null(attr(q, "vp_pre", exact = TRUE)) ||
@@ -81,6 +84,10 @@ NULL
         attr(q, "vp_pre") <- list(col = col)
       } else if (length(v) == 1L) {
         attr(q, "vp_pre") <- list(value = v)
+      } else if (
+        !(layer@mark %in% .REFERENCE_LINE_MARKS && !length(all.vars(e)))
+      ) {
+        assign(label, length(v), envir = bad)
       }
       q
     }
@@ -93,15 +100,20 @@ NULL
       ch@expr <- pre(ch@expr, nm)
       if (!is.null(ch@condition$if_false)) {
         cnd <- ch@condition
-        cnd$if_false <- pre(cnd$if_false, paste0(nm, "_if_false"))
+        cnd$if_false <- pre(
+          cnd$if_false,
+          paste0(nm, "_if_false"),
+          paste0(nm, " (condition() if_false)")
+        )
         ch@condition <- cnd
       }
       enc[[nm]] <- ch
     }
     inter <- layer@interactivity
     for (nm in names(inter)) {
-      inter[[nm]] <- pre(inter[[nm]], paste0("interactivity_", nm))
+      inter[[nm]] <- pre(inter[[nm]], paste0("interactivity_", nm), nm)
     }
+    .check_mapping_lengths(bad, n, i, layer@mark)
     if (
       !identical(enc, layer@encoding) || !identical(inter, layer@interactivity)
     ) {
@@ -129,6 +141,31 @@ NULL
   }
   spec@layers <- layers
   spec
+}
+
+# Marks that take a constant vector, one line per value, whatever the data's
+# row count (`mark_rule(yintercept = c(2, 10))`), as ggplot2's `geom_hline()`
+# and `geom_abline()` take one as a parameter.
+.REFERENCE_LINE_MARKS <- c("rule", "abline")
+
+# Abort on the mappings of layer `i` (`bad`: an environment, mapping ->
+# length) whose length is neither 1 nor the layer's row count `n`, with
+# ggplot2's wording.
+.check_mapping_lengths <- function(bad, n, i, mark) {
+  bad <- mget(sort(ls(bad, all.names = TRUE)), envir = bad)
+  if (!length(bad)) {
+    return(invisible())
+  }
+  what <- sprintf("`%s` (length %d)", names(bad), unlist(bad))
+  cli::cli_abort(
+    c(
+      "Aesthetics must be either length 1 or the same as the data ({n}).",
+      x = "Fix the following {cli::qty(length(what))}mapping{?s} of layer {i} (a {mark} mark): {what}.",
+      i = "Map a column of the data, or compute the values in the data first."
+    ),
+    class = "vellumplot_error_mapping_length",
+    call = NULL
+  )
 }
 
 # A mapping's values on `data`: the values `.materialise_mappings()` evaluated

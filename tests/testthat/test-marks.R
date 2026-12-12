@@ -539,8 +539,11 @@ test_that("mark_pie and mark_donut without a value abort naming `value`", {
   expect_snapshot(error = TRUE, {
     vplot(mtcars) |> mark_pie(fill = factor(cyl))
   })
+  expect_snapshot(error = TRUE, {
+    vplot(mtcars) |> mark_donut(value = NULL, fill = factor(cyl))
+  })
   expect_error(
-    vplot(mtcars) |> mark_donut(fill = factor(cyl)),
+    vplot(mtcars) |> mark_pie(value = NULL, fill = factor(cyl)),
     class = "rlang_error",
     regexp = "value"
   )

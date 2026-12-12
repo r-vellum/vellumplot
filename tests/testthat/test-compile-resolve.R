@@ -603,3 +603,28 @@ test_that("numeric categories drawn discretely order numerically", {
     c("1", "2", "10")
   )
 })
+
+test_that("a mapping of neither length 1 nor the row count aborts, as in ggplot2", {
+  expect_snapshot(error = TRUE, {
+    vellum::as_vellum_scene(
+      vplot(mtcars) |> mark_point(x = wt, y = c(1, 2, 3))
+    )
+  })
+  # under facets too, where each panel would otherwise recycle it
+  expect_error(
+    vellum::as_vellum_scene(
+      vplot(mtcars) |> mark_point(x = wt, y = 1:11) |> facet_wrap(~cyl)
+    ),
+    class = "vellumplot_error_mapping_length"
+  )
+  # length 1 and the row count are fine, and so is a constant vector of
+  # reference lines, as ggplot2's `geom_hline(yintercept = c(15, 25))`
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(mtcars) |> mark_point(x = wt, y = mean(mpg)) |> facet_wrap(~cyl)
+  ))
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_rule(yintercept = c(15, 25))
+  ))
+})
