@@ -150,8 +150,9 @@ scale_fill_ordinal(
 - breaks, labels:
 
   The levels the legend shows and their labels (one per shown level, a
-  vector named by level, or a function). `breaks = waiver()` (the
-  default) shows every level and `breaks = NULL` drops the legend;
+  vector named by level, or a function). `breaks` may also be a function
+  given the levels that returns the ones to show. `breaks = waiver()`
+  (the default) shows every level and `breaks = NULL` drops the legend;
   `labels = waiver()` (the default) labels each key with its level and
   `labels = NULL` leaves the keys unlabelled.
 

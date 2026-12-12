@@ -215,8 +215,10 @@
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
 <dd><p>The levels the legend shows and their labels (one per
-shown level, a vector named by level, or a function). <code>breaks = waiver()</code>
-(the default) shows every level and <code>breaks = NULL</code> drops the legend; <code>labels = waiver()</code> (the default) labels each key with
+shown level, a vector named by level, or a function). <code>breaks</code> may also
+be a function given the levels that returns the ones to show.
+<code>breaks = waiver()</code> (the default) shows every level and <code>breaks = NULL</code>
+drops the legend; <code>labels = waiver()</code> (the default) labels each key with
 its level and <code>labels = NULL</code> leaves the keys unlabelled.</p></dd>
 
 
