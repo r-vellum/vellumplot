@@ -505,6 +505,10 @@ NULL
         )
       )
     }
+    if (slot %in% .TIME_SCALE_SLOTS && inherits(v, c("Date", "POSIXct"))) {
+      out[[slot]] <- .time_to_ir(v)
+      next
+    }
     if (!.is_plain(v)) {
       hint <- if (.has_rich_label(v)) {
         # a rich name, guide title or break label: the message labs() gets
@@ -576,8 +580,60 @@ NULL
   unlist(v)
 }
 
+# Scale slots that may hold dates or date-times: the limits and breaks of a
+# date scale (`scale_x_date(limits = <Date>)`, `scale_colour_datetime(breaks
+# = <POSIXct>)`).
+.TIME_SCALE_SLOTS <- c("domain", "breaks")
+
+# A Date or POSIXct vector -> a record tagged with its class, the values as
+# text, as inline data columns are written (`.data_to_ir()`): a date as
+# `YYYY-MM-DD`, a date-time as its UTC wall clock with its display zone
+# alongside, so the instant and the axis labels both survive.
+.time_to_ir <- function(v) {
+  if (inherits(v, "Date")) {
+    return(list(.Date = as.character(v)))
+  }
+  out <- list(.POSIXct = format(v, "%Y-%m-%d %H:%M:%OS6", tz = "UTC"))
+  tz <- attr(v, "tzone")
+  if (!is.null(tz) && length(tz) == 1L && nzchar(tz)) {
+    out$tz <- tz
+  }
+  out
+}
+
+# Is `v` a record `.time_to_ir()` wrote?
+.is_time_ir <- function(v) {
+  is.list(v) &&
+    !is.null(names(v)) &&
+    length(intersect(names(v), c(".Date", ".POSIXct"))) == 1L &&
+    all(names(v) %in% c(".Date", ".POSIXct", "tz"))
+}
+
+# The reverse: a tagged record -> the Date or POSIXct vector (a `null` entry,
+# an open limit, back to NA).
+.time_from_ir <- function(v) {
+  vals <- v[[".Date"]] %||% v[[".POSIXct"]]
+  if (is.list(vals)) {
+    vals <- vapply(vals, function(e) e %||% NA_character_, character(1))
+  }
+  vals <- as.character(vals)
+  if (!is.null(v[[".Date"]])) {
+    return(as.Date(vals))
+  }
+  x <- as.POSIXct(vals, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
+  if (is.character(v[["tz"]]) && length(v[["tz"]]) == 1L) {
+    attr(x, "tzone") <- v[["tz"]]
+  }
+  x
+}
+
 .scale_from_ir <- function(rec) {
   args <- rec[intersect(names(rec), c("aesthetic", "type", .SCALE_SLOTS))]
+  for (slot in intersect(names(args), .TIME_SCALE_SLOTS)) {
+    if (.is_time_ir(args[[slot]])) {
+      args[[slot]] <- .time_from_ir(args[[slot]])
+    }
+  }
   pal <- args$palette
   if (is.list(pal) && length(pal) && all(vapply(pal, .is_pattern_ir, NA))) {
     args$palette <- lapply(pal, function(p) .pattern_from_ir(p[[".pattern"]]))

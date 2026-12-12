@@ -571,7 +571,9 @@ NULL
   }
   if (!is.null(scale)) {
     sc <- list()
-    if (!is.null(scale$domain)) {
+    if (.is_time_ir(scale$domain)) {
+      sc$domain <- .vl_time_values(.time_from_ir(scale$domain))
+    } else if (!is.null(scale$domain)) {
       sc$domain <- scale$domain
     }
     if (!is.null(scale$trans)) {
@@ -770,6 +772,16 @@ NULL
   } else {
     lv
   }
+}
+
+# Dates or date-times as Vega-Lite reads them: a date as `YYYY-MM-DD`, which
+# Vega parses as UTC midnight, and a date-time as ISO 8601 in UTC, the forms
+# the inline data takes (`.values_to_vl()`).
+.vl_time_values <- function(x) {
+  if (inherits(x, "Date")) {
+    return(as.character(x))
+  }
+  format(x, "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
 }
 
 # Column-wise inline values -> Vega-Lite row-wise `values`.
@@ -1654,6 +1666,19 @@ spec_from_vegalite <- function(
         )
         if (!is.null(def$scale$domain)) {
           srec$domain <- def$scale$domain
+        }
+        # a temporal domain arrives as date text or epoch milliseconds: read
+        # it as the dates or date-times the field's values become
+        if (identical(def$type, "temporal") && !is.null(srec$domain)) {
+          dom <- srec$domain
+          if (is.list(dom)) {
+            dom <- unlist(lapply(dom, function(e) e %||% NA), use.names = FALSE)
+          }
+          dom <- .vl_parse_temporal(dom)
+          if (inherits(dom, c("Date", "POSIXct"))) {
+            srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
+            srec$domain <- .time_to_ir(dom)
+          }
         }
         if (!is.null(def$scale$type)) {
           srec$trans <- switch(
