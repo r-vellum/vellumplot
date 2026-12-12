@@ -1181,7 +1181,10 @@ NULL
 #' the `stroke` around it (black by default). Point sizes, vellumplot's
 #' marker radius in mm, export as the symbol areas Vega-Lite reads (a size
 #' scale writes the areas it draws at stops over its range), and read back
-#' in mm on import. Date-times export as ISO 8601 in
+#' in mm on import. A field name's dots, brackets
+#' and backslashes are escaped (`Sepal\.Length`), as Vega-Lite would read
+#' them as a nested property; the import reads them back. Date-times export as
+#' ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
@@ -1520,6 +1523,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     .vl_note(notes, paste0("coord '", spec$coord$kind, "'"))
   }
 
+  out <- .vl_fields(out, .vl_escape_field)
   if (length(notes$dropped)) {
     cli::cli_warn(c(
       "Vega-Lite export dropped {length(unique(notes$dropped))} unsupported feature{?s}:",
@@ -1541,6 +1545,37 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     ))
   }
   out
+}
+
+# Vega-Lite reads a dot in a field name as a nested property and brackets as
+# an index, so a column such as `Sepal.Length` names nothing unless the dots,
+# brackets and backslashes are escaped with a backslash. Expressions
+# (`datum['Sepal.Length']`) take the name as it is.
+.vl_escape_field <- function(x) {
+  gsub("([][.\\\\])", "\\\\\\1", x, perl = TRUE)
+}
+
+.vl_unescape_field <- function(x) {
+  gsub("\\\\([][.\\\\])", "\\1", x, perl = TRUE)
+}
+
+# A Vega-Lite spec with `f` applied to every field name: each `field` string
+# in it (encodings, sorts, facets, filters, tooltips), but not the inline
+# `data`, whose row keys are the column names themselves.
+.vl_fields <- function(x, f) {
+  if (!is.list(x)) {
+    return(x)
+  }
+  for (nm in setdiff(names(x) %||% character(), "data")) {
+    el <- x[[nm]]
+    if (identical(nm, "field") && is.character(el) && length(el) == 1L) {
+      x[[nm]] <- f(el)
+    }
+  }
+  keep <- names(x) %||% rep("", length(x))
+  todo <- which(keep != "data" & vapply(x, is.list, logical(1)))
+  x[todo] <- lapply(x[todo], .vl_fields, f = f)
+  x
 }
 
 # jsonlite's `auto_unbox` writes a length-one vector as a scalar, but a
@@ -1744,6 +1779,9 @@ spec_from_vegalite <- function(
   if (is.character(vl)) {
     # Also accepts a file path (matching spec_from_json), via the shared reader.
     vl <- .read_json_spec(vl, "spec_from_vegalite()")
+  }
+  if (is.list(vl)) {
+    vl <- .vl_fields(vl, .vl_unescape_field)
   }
   dropped <- character(0)
 
@@ -2025,7 +2063,7 @@ spec_from_vegalite <- function(
     for (k in intersect(temporal, nm)) {
       cols[[k]] <- .vl_parse_temporal(cols[[k]])
     }
-    data <- as.data.frame(cols, stringsAsFactors = FALSE)
+    data <- as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
   }
   for (k in setdiff(intersect(names(sorts), names(data)), continuous)) {
     data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])

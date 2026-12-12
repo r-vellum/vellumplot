@@ -1608,3 +1608,39 @@ test_that("a bordered point draws a missing continuous fill in na.value", {
     list(fill = "independent", color = "independent")
   )
 })
+
+test_that("field names with dots or brackets are escaped for Vega-Lite", {
+  # Vega-Lite reads `Sepal.Length` as the property `Length` of `Sepal` and
+  # draws no point; `Sepal\.Length` is the column
+  p <- vplot(iris) |>
+    mark_point(x = Sepal.Length, y = Petal.Width, color = Species) |>
+    facet_wrap(~Species)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$spec$encoding$x$field, "Sepal\\.Length")
+  expect_identical(vl$spec$encoding$y$field, "Petal\\.Width")
+  expect_identical(vl$facet$field, "Species")
+  # the inline rows keep the column names as they are
+  expect_true("Sepal.Length" %in% names(vl$data$values[[1]]))
+  # brackets and backslashes too, and the import reads the names back
+  d <- data.frame(`a[1]` = 1:3, `b\\c` = c(2, NA, 4), check.names = FALSE)
+  q <- vplot(d) |>
+    mark_point(x = `a[1]`, y = `a[1]`, color = `b\\c`)
+  vl <- spec_to_vegalite(q)
+  expect_identical(vl$encoding$x$field, "a\\[1\\]")
+  expect_identical(vl$encoding$color$field, "b\\\\c")
+  # an expression names the column as it is
+  expect_identical(
+    vl$encoding$color$condition$test,
+    "!isValid(datum['b\\\\c'])"
+  )
+  for (r in list(p, q)) {
+    vl <- spec_to_vegalite(r)
+    back <- spec_from_vegalite(vl)
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(
+    rlang::as_label(back@layers[[1]]@encoding$x@expr),
+    "Sepal.Length"
+  )
+})
