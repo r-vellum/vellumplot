@@ -126,7 +126,8 @@ fills the disc.</p>
 <span>  start <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  end <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  direction <span class="op">=</span> <span class="fl">1</span>,</span>
-<span>  inner_radius <span class="op">=</span> <span class="fl">0</span></span>
+<span>  inner_radius <span class="op">=</span> <span class="fl">0</span>,</span>
+<span>  expand <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -162,6 +163,17 @@ semicircular gauge.</p></dd>
 <dt id="arg-inner-radius">inner_radius<a class="anchor" aria-label="anchor" href="#arg-inner-radius"></a></dt>
 <dd><p>Radius of the central hole as a fraction of the outer
 radius (<code>0</code>–<code>1</code>); <code>0</code> (default) is a filled disc, <code>&gt; 0</code> a donut/ring.</p></dd>
+
+
+<dt id="arg-expand">expand<a class="anchor" aria-label="anchor" href="#arg-expand"></a></dt>
+<dd><p>If <code>TRUE</code> (default), the angle and radius axes keep their
+scales' usual padding, as described above. If <code>FALSE</code>, they span exactly
+their data, as in ggplot2, even when a scale sets its own <code>expand =</code>:
+the radius runs from the centre to the rim and a continuous angle's ends
+meet. A discrete angle still keeps half a band each side, as under
+<code>coord_polar()</code>, so its first and last levels do not share an angle
+(ggplot2's <code>coord_radial(expand = FALSE)</code> puts them on one); see
+<a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p></dd>
 
 </dl></div>
     <div class="section level2">

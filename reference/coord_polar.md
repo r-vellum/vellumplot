@@ -33,7 +33,8 @@ coord_radial(
   start = 0,
   end = NULL,
   direction = 1,
-  inner_radius = 0
+  inner_radius = 0,
+  expand = TRUE
 )
 ```
 
@@ -68,6 +69,18 @@ coord_radial(
 
   Radius of the central hole as a fraction of the outer radius
   (`0`–`1`); `0` (default) is a filled disc, `> 0` a donut/ring.
+
+- expand:
+
+  If `TRUE` (default), the angle and radius axes keep their scales'
+  usual padding, as described above. If `FALSE`, they span exactly their
+  data, as in ggplot2, even when a scale sets its own `expand =`: the
+  radius runs from the centre to the rim and a continuous angle's ends
+  meet. A discrete angle still keeps half a band each side, as under
+  `coord_polar()`, so its first and last levels do not share an angle
+  (ggplot2's `coord_radial(expand = FALSE)` puts them on one); see
+  [Differences from
+  ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 
 ## Value
 
