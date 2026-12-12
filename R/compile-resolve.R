@@ -84,7 +84,9 @@ NULL
         attr(q, "vp_pre") <- list(col = col)
       } else if (length(v) == 1L) {
         attr(q, "vp_pre") <- list(value = v)
-      } else {
+      } else if (
+        !(layer@mark %in% .REFERENCE_LINE_MARKS && !length(all.vars(e)))
+      ) {
         assign(label, length(v), envir = bad)
       }
       q
@@ -140,6 +142,11 @@ NULL
   spec@layers <- layers
   spec
 }
+
+# Marks that take a constant vector, one line per value, whatever the data's
+# row count (`mark_rule(yintercept = c(2, 10))`), as ggplot2's `geom_hline()`
+# and `geom_abline()` take one as a parameter.
+.REFERENCE_LINE_MARKS <- c("rule", "abline")
 
 # Abort on the mappings of layer `i` (`bad`: an environment, mapping ->
 # length) whose length is neither 1 nor the layer's row count `n`, with

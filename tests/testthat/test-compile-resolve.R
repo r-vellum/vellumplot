@@ -617,8 +617,14 @@ test_that("a mapping of neither length 1 nor the row count aborts, as in ggplot2
     ),
     class = "vellumplot_error_mapping_length"
   )
-  # length 1 and the row count are fine
+  # length 1 and the row count are fine, and so is a constant vector of
+  # reference lines, as ggplot2's `geom_hline(yintercept = c(15, 25))`
   expect_no_error(vellum::as_vellum_scene(
     vplot(mtcars) |> mark_point(x = wt, y = mean(mpg)) |> facet_wrap(~cyl)
+  ))
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_rule(yintercept = c(15, 25))
   ))
 })
