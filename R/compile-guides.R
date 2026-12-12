@@ -1910,7 +1910,13 @@ NULL
     switch(
       g$kind,
       shape = {
-        style$shapes <- pad(sc$shapes, "circle")
+        # the NA row's shape is the scale's na.value; with none, the NA
+        # points are not drawn and the row's key is blank
+        na_shape <- if (isTRUE(sc$na)) sc$na_key_value
+        style$shapes <- pad(c(sc$shapes, na_shape), "circle")
+        if (isTRUE(sc$na) && is.na(na_shape %||% NA)) {
+          style$shape_blank <- pad(rep(FALSE, length(sc$shapes)), TRUE)
+        }
         series_aes <- series_aes %||% "shape"
       },
       linetype = {
@@ -1991,6 +1997,7 @@ NULL
     outlined = outlined,
     filled = filled && !is.null(style$cols),
     shapes = style$shapes,
+    shape_blank = style$shape_blank,
     sizes_mm = style$sizes_mm,
     linetypes = style$linetypes,
     alphas = style$alphas,
@@ -2460,23 +2467,6 @@ NULL
   if (i > length(values)) na else values[[i]]
 }
 
-# The key for an NA row of a shape guide: a neutral grey circle (mirrors the
-# grey NA swatch a colour guide draws), signalling "missing" without a value.
-# The greys follow the theme's ink / paper.
-.na_key_grob <- function(m, sketch = NULL) {
-  vellum::points_grob(
-    vellum::vl_unit(0.5, "npc"),
-    vellum::vl_unit(0.5, "npc"),
-    size = vellum::vl_unit(m$key / 2, "mm"),
-    shape = "circle",
-    sketch = sketch,
-    gp = vellum::vl_gpar(
-      fill = .geom_paint("grey70", "neutral"),
-      col = .geom_paint("grey50", "neutral")
-    )
-  )
-}
-
 # A legend key glyph for a `shape`: an `svg_grob()` icon when the shape is an
 # SVG (a `d` path or `.svg` file), otherwise the usual `points_grob()` marker.
 # `size_mm` is the marker size for the built-in case (the icon uses a slightly
@@ -2618,14 +2608,18 @@ NULL
         )
       )
     },
-    shape = if (isTRUE(sc$na) && i > length(sc$shapes)) {
-      .na_key_grob(m, sk)
-    } else {
-      sh <- ov$shape %||% sc$shapes[i]
+    shape = {
+      sh <- ov$shape %||% .key_at(sc$shapes, i, sc$na_key_value)
       kp <- sc$key_point
+      # the NA key draws the NA points' shape (`na.value`); without one they
+      # are not drawn, so their key is empty, as in ggplot2
+      blank <- is.null(sh) || is.na(sh)
+      if (blank) {
+        sh <- "circle"
+      }
       .shape_key_grob(
         sh,
-        ov$size %||% .key_point_size(kp, m, sh),
+        if (blank) 0 else ov$size %||% .key_point_size(kp, m, sh),
         ov$fill %||% ov$color %||% kp$col %||% .geom_paint("black"),
         ov$color %||% kp$col %||% .geom_paint("black"),
         sk,
@@ -2708,9 +2702,15 @@ NULL
   point <- function() {
     sh <- ov$shape %||% pick(sc$shapes, NULL) %||% kp$shape %||% "circle"
     plain <- .shape_plain(.shape_parts(.pch_to_shape(sh))$style)
+    # a row whose shape is missing draws no point (`.merged_legend()`)
+    blank <- is.null(ov$shape) && isTRUE(sc$shape_blank[i])
     .shape_key_grob(
       sh,
-      ov$size %||% pick(sc$sizes_mm, .key_point_size(kp, m, sh)),
+      if (blank) {
+        0
+      } else {
+        ov$size %||% pick(sc$sizes_mm, .key_point_size(kp, m, sh))
+      },
       ov$fill %||% ov$color %||% sc$fills[i],
       # an open / bordered shape's outline: the colour scale's, else the
       # layer's constant colour

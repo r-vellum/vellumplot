@@ -3622,7 +3622,9 @@ scale_edge_linetype <- function(plot, values = NULL, name = NULL) {
 #'   [expression()] is typeset as math.
 #' @param limits The levels the scale covers (a character vector), or `NULL`
 #'   for the levels in the data. Data outside `limits` draws as `na.value`.
-#' @param na.value The shape drawn for missing values (default a circle).
+#' @param na.value The shape drawn for missing values and for levels outside
+#'   `limits`. `NULL` (the default) draws none, as in ggplot2: those points
+#'   are removed with a warning and the legend's NA key is blank.
 #' @param drop For the discrete scales, drop factor levels that no row uses
 #'   (default `TRUE`, as in ggplot2): they get no legend key and no palette
 #'   entry, so the colours go to the levels that remain. `FALSE` keeps every

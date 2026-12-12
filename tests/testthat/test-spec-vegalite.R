@@ -230,11 +230,12 @@ test_that("a logical colour or shape legend labels its keys as R prints them", {
     expect_match(enc[[ch]]$legend$labelExpr, "'TRUE'")
     expect_match(enc[[ch]]$legend$labelExpr, "'FALSE'")
   }
-  # with missing values, the same expression labels the null key "NA"
+  # with missing values, the same expression labels the null key "NA" (the
+  # point with no shape is removed)
   b$b[2] <- NA
-  enc <- spec_to_vegalite(
+  enc <- suppressWarnings(spec_to_vegalite(
     vplot(b) |> mark_point(x = x, y = y, color = b, shape = b)
-  )$encoding
+  ))$encoding
   for (ch in c("color", "shape")) {
     expect_match(enc[[ch]]$legend$labelExpr, "'TRUE'")
     expect_match(enc[[ch]]$legend$labelExpr, "'NA'")
@@ -1271,14 +1272,21 @@ test_that("point shapes export as shapes Vega can draw", {
   )$encoding$shape$scale
   expect_identical(sc$domain, c(FALSE, TRUE))
   expect_identical(unlist(sc$range), c("triangle-up", "square"))
-  # a missing value is a null level in vellumplot's NA shape, keyed "NA"
+  # a missing value is a null level keyed "NA": an empty path, as
+  # vellumplot draws no such point, or the scale's na.value
   b$b[2] <- NA
-  enc <- spec_to_vegalite(
+  enc <- suppressWarnings(spec_to_vegalite(
     vplot(b) |> mark_point(x = x, y = y, shape = b)
-  )$encoding$shape
+  ))$encoding$shape
   expect_identical(enc$scale$domain, c(FALSE, TRUE, NA))
-  expect_identical(unlist(enc$scale$range)[3], "circle")
+  expect_identical(unlist(enc$scale$range)[3], "M0,0Z")
   expect_match(enc$legend$labelExpr, "'NA'")
+  enc <- spec_to_vegalite(
+    vplot(b) |>
+      mark_point(x = x, y = y, shape = b) |>
+      scale_shape(na.value = "square")
+  )$encoding$shape
+  expect_identical(unlist(enc$scale$range)[3], "square")
 })
 
 test_that("a date on colour exports as a temporal field", {

@@ -643,8 +643,6 @@ NULL
   "triangle_down",
   "star"
 )
-# Shape drawn for NA-valued data (and the NA legend key): a neutral circle.
-.SHAPE_NA <- "circle"
 
 # Train a position scale. Dispatches to a continuous (numeric/temporal) or a
 # discrete (factor/character/logical) scale. Returns a `trained_scale()`: the
@@ -2483,10 +2481,10 @@ NULL
   }
   shapes <- .palette_for_levels(pal, levels)
   names(shapes) <- levels
-  na_shape <- (if (!is.null(scalespec)) scalespec@na_value) %||% .SHAPE_NA
-  # NA values (and levels outside `limits`) map to the NA shape (a neutral
-  # circle) rather than to NA, which would otherwise reach points_grob and
-  # error; the legend shows an NA key.
+  # NA values (and levels outside `limits`) map to `na.value`, NA by default
+  # as in ggplot2: such a point is not drawn and its row is reported removed
+  # (`.missing_size_rows()`), and the legend's NA key is blank.
+  na_shape <- (if (!is.null(scalespec)) scalespec@na_value) %||% NA_character_
   map <- function(x) {
     s <- unname(shapes[as.character(x)])
     s[is.na(s)] <- na_shape
@@ -2501,6 +2499,7 @@ NULL
     levels = keys$levels,
     labels = keys$labels,
     na = .discrete_na_key(scalespec, values),
+    na_key_value = na_shape,
     shapes = map(keys$levels)
   )
 }

@@ -1361,6 +1361,57 @@ test_that("a colour scale with na.value = NA removes the points and line ends it
   )
 })
 
+test_that("a missing shape removes its point and keys NA blank, as ggplot2", {
+  d <- data.frame(x = 1:5, y = 1:5, g = c("a", NA, "b", "a", "c"))
+  p <- vplot(d) |> mark_point(x = x, y = y, shape = g)
+  expect_identical(
+    oc_warnings(p),
+    "Removed 1 row containing missing values or values outside the scale range (layer 1, `mark_point()`)."
+  )
+  sc <- train_scales(p)$shape
+  expect_identical(sc$map(c("a", NA)), c("circle", NA))
+  # the legend keeps its NA row, with an empty key: four points and the
+  # keys of a, b and c are drawn, nothing for the NA row
+  expect_identical(
+    .guide_labels(list(kind = "shape", sc = sc)),
+    c("a", "b", "c", "NA")
+  )
+  svg <- oc_svg(p |> scale_shape_manual(values = rep("circle", 3)))
+  expect_identical(oc_count(svg, "<circle"), 7L)
+  # a shape outside the limits is removed too, counted as censored
+  lim <- p |> scale_shape(limits = c("a", "b"))
+  expect_identical(oc_removed(lim), 2L)
+  expect_identical(
+    unname(unlist(spec_diagnose(lim)$report[c("missing", "limits")])),
+    c(1L, 1L)
+  )
+  # na.value draws the missing points and their key, without a warning
+  crossed <- p |> scale_shape(na.value = "cross")
+  expect_length(oc_warnings(crossed), 0L)
+  expect_identical(train_scales(crossed)$shape$map(NA), "cross")
+  # a merged colour and shape legend's NA row draws no point either
+  both <- vplot(d) |> mark_point(x = x, y = y, shape = g, color = g)
+  guides <- .legend_guides(suppressWarnings(train_scales(both)))
+  expect_length(guides, 1L)
+  expect_true(guides[[1]]$sc$shape_blank[[4]])
+  expect_identical(oc_removed(both), 1L)
+  skip_if_not_installed("ggplot2")
+  expect_identical(
+    oc_removed(p),
+    gg_removed(
+      ggplot2::ggplot(d, ggplot2::aes(x, y, shape = g)) + ggplot2::geom_point()
+    )
+  )
+  expect_identical(
+    oc_removed(lim),
+    gg_removed(
+      ggplot2::ggplot(d, ggplot2::aes(x, y, shape = g)) +
+        ggplot2::geom_point() +
+        ggplot2::scale_shape(limits = c("a", "b"))
+    )
+  )
+})
+
 test_that("a line or step drops a removed end row before it is drawn, as ggplot2", {
   # every drawn path or segment, on fixed axes and without the legend (whose
   # NA key comes and goes with the removed row) so the plots compare

@@ -153,6 +153,8 @@ NULL
       sized <- sized & !cm
     }
   }
+  # a missing shape (no `na.value`) draws no point, as in ggplot2
+  sized <- sized & !is.na(shape)
   svg_i <- which(!is.na(dsvg) & sized)
   pt_ok <- is.na(dsvg) & sized
 

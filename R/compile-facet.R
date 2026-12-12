@@ -1171,7 +1171,12 @@ NULL
 .panel_size_drops <- function(p, i, shared) {
   L <- p$resolved[[i]]
   csc <- p$aes_sc$color %||% shared$color
-  sz <- .missing_size_rows(L, p$aes_sc$size %||% shared$size, csc)
+  sz <- .missing_size_rows(
+    L,
+    p$aes_sc$size %||% shared$size,
+    csc,
+    p$aes_sc$shape %||% shared$shape
+  )
   lw <- .missing_linewidth_rows(
     L,
     p$aes_sc$linewidth %||% shared$linewidth,
@@ -1191,12 +1196,28 @@ NULL
 # scale `csc` (`.colour_missing()`), as `missing` (the value is `NA`) and
 # `censored` (a value outside the limits); NULL when `L` maps no colour.
 .missing_colour_split <- function(L, csc, n) {
-  gone <- .colour_missing(L, csc, n)
+  .missing_split(.colour_missing(L, csc, n), L$values$color, n)
+}
+
+# Rows `gone` (or NULL) split by their values `v` into `missing` (the value is
+# `NA`) and `censored` (a value outside the limits).
+.missing_split <- function(gone, v, n) {
   if (is.null(gone)) {
     return(NULL)
   }
-  raw <- is.na(rep_len(L$values$color, n))
+  raw <- is.na(rep_len(v, n))
   list(missing = gone & raw, censored = gone & !raw)
+}
+
+# Two `missing` / `censored` splits (either NULL) as one: a row is missing
+# when either says so, and censored when either censors it and neither
+# finds it missing.
+.or_split <- function(a, b) {
+  if (is.null(a) || is.null(b)) {
+    return(a %||% b)
+  }
+  miss <- a$missing | b$missing
+  list(missing = miss, censored = (a$censored | b$censored) & !miss)
 }
 
 # Per row of resolved layer `L`, is its mapped linewidth (through the
@@ -1258,15 +1279,19 @@ NULL
 # `size = NA`); `censored`: a value the size scale `sc` maps to `NA`, i.e. one
 # its `oob = "censor"` puts outside the limits. Mirrors `.aes_size()`. A point
 # (not a dot plot's dot) is also not drawn when its colour is missing through
-# the colour scale `csc` (`.colour_missing()`), as `.emit_point()` skips it.
-.missing_size_rows <- function(L, sc, csc = NULL) {
+# the colour scale `csc` (`.colour_missing()`) or its shape through the shape
+# scale `ssc` (`.shape_missing()`), as `.emit_point()` skips it.
+.missing_size_rows <- function(L, sc, csc = NULL, ssc = NULL) {
   none <- list(missing = logical(0), censored = logical(0))
   n <- L$n
   if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .SIZE_DROP_MARKS)) {
     return(none)
   }
   cl <- if (identical(L$mark, "point") && !identical(L$stat, "dotplot")) {
-    .missing_colour_split(L, csc, n)
+    .or_split(
+      .missing_colour_split(L, csc, n),
+      .missing_split(.shape_missing(L, ssc, n), L$values$shape, n)
+    )
   }
   sz <- .missing_size_only(L, sc, n)
   if (is.null(cl)) {

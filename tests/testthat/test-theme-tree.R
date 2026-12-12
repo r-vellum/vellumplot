@@ -460,16 +460,18 @@ test_that(".geom_paint() neutral and accent roles", {
   )
 })
 
-test_that("legend NA keys follow the theme", {
+test_that("a shape legend's NA key draws no glyph in any theme", {
   d <- mtcars
   d$cyl[c(2, 7)] <- NA
-  # the NA key of a shape legend is the neutral NA glyph
+  # the missing shapes are not drawn, so their key is blank: no neutral
+  # glyph in the default theme's greys or in another theme's ink mix
   p <- vplot(d) |>
     mark_point(x = wt, y = mpg, shape = factor(cyl))
-  expect_true(all(c("grey70", "grey50") %in% chrome_paints(p)))
-  cp <- chrome_paints(theme_cyberpunk(p))
-  expect_true(all(c(ck_mix(0.7), ck_mix(0.5)) %in% cp))
-  expect_false("grey70" %in% cp)
+  expect_false(any(
+    c("grey70", "grey50") %in% suppressWarnings(chrome_paints(p))
+  ))
+  cp <- suppressWarnings(chrome_paints(theme_cyberpunk(p)))
+  expect_false(any(c(ck_mix(0.7), ck_mix(0.5)) %in% cp))
 })
 
 test_that("sparklines take the theme's ink mix and accent", {
