@@ -267,6 +267,20 @@ the disc at any width, as in ggplot2. The rings of a bullseye
 (`coord_polar(theta = "y")` with several categories) take the same width as
 in ggplot2, with the gaps between them.
 
+### A discrete angle keeps its half band under `coord_radial(expand = FALSE)`
+
+Under `coord_radial(expand = FALSE)`, a discrete angle axis still reaches
+half a band past its first and last level, as it does under
+`coord_polar()`, in ggplot2 as in vellumplot. ggplot2's
+`coord_radial(expand = FALSE)` spans the angle from the first level to the
+last, so on a full circle those two levels share one angle and their
+points draw on top of each other. Continuous axes, and the radius, span
+exactly their data in both.
+
+Why: a full turn has no ends, so a level at each end would collide.
+
+For ggplot2's angles, map the levels to numbers on a continuous axis.
+
 ### A pie under `coord_radial()` closes the circle
 
 Under `coord_radial(theta = "y")`, a pie (stacked bars in a single ring, or

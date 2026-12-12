@@ -725,6 +725,7 @@ NULL
   "direction",
   "rmin",
   "expand",
+  "radial",
   "crs",
   "graticule",
   "xtrans",

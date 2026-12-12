@@ -438,6 +438,55 @@ test_that("coord_radial() pads a discrete axis by 0.6 of a band, as ggplot2", {
   expect_equal(polar_ctx_of(base |> coord_polar())$theta_dom, c(0.5, 3.5))
 })
 
+test_that("coord_radial(expand = FALSE) spans the data, as ggplot2", {
+  d <- data.frame(a = c(1, 2, 4), r = c(1, 3, 2))
+  base <- vplot(d) |> mark_point(x = a, y = r)
+  # ggplot2's theta.range and r.range are both the data range
+  ctx <- polar_ctx_of(base |> coord_radial(expand = FALSE))
+  expect_equal(ctx$theta_dom, c(1, 4))
+  expect_equal(ctx$r_dom, c(1, 3))
+  expect_equal(
+    polar_ctx_of(base |> coord_radial(expand = FALSE, end = pi))$theta_dom,
+    c(1, 4)
+  )
+  # bars on a discrete angle fill the turn; the rings reach the centre
+  g <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  bars <- vplot(g) |> mark_bar(x = g, y = n)
+  ctx <- polar_ctx_of(bars |> coord_radial(expand = FALSE))
+  expect_equal(ctx$theta_dom, c(0.5, 3.5))
+  expect_equal(ctx$r_dom[1], 0)
+  expect_error(base |> coord_radial(expand = NA), "TRUE.*FALSE")
+  # a scale's own expand gives way too, as ggplot2's theta.range [1, 4]
+  # and r.range [1, 3] show; coord_polar() keeps it, as ggplot2's does
+  own <- base |>
+    scale_x_continuous(expand = c(0.2, 0)) |>
+    scale_y_continuous(expand = c(0, 1))
+  tight <- polar_ctx_of(own |> coord_radial(expand = FALSE))
+  expect_equal(tight$theta_dom, c(1, 4))
+  expect_equal(tight$r_dom, c(1, 3))
+  polar <- polar_ctx_of(own |> coord_polar())
+  expect_equal(polar$theta_dom, c(0.4, 4.6))
+  expect_equal(polar$r_dom, c(0, 4))
+  expect_equal(
+    polar_ctx_of(own |> coord_radial())$theta_dom,
+    c(0.4, 4.6)
+  )
+  # the setting survives a spec round trip
+  back <- spec_from_json(spec_to_json(own |> coord_radial(expand = FALSE)))
+  expect_false(back@coord@expand)
+  expect_equal(polar_ctx_of(back)$theta_dom, c(1, 4))
+  skip_if_not_installed("ggplot2")
+  b <- ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(a, r)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = 0.2)) +
+      ggplot2::scale_y_continuous(expand = ggplot2::expansion(add = 1)) +
+      ggplot2::coord_radial(expand = FALSE)
+  )$layout$panel_params[[1]]
+  expect_equal(tight$theta_dom, b$theta.range)
+  expect_equal(tight$r_dom, b$r.range)
+})
+
 test_that("a pie under coord_radial() stays closed and fills the disc", {
   d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
   stacked <- vplot(d) |>
@@ -446,7 +495,10 @@ test_that("a pie under coord_radial() stays closed and fills the disc", {
   pie <- vplot(d) |>
     mark_pie(value = n, fill = g) |>
     coord_radial(theta = "y")
-  for (p in list(stacked, pie)) {
+  tight <- vplot(d) |>
+    mark_pie(value = n, fill = g) |>
+    coord_radial(theta = "y", expand = FALSE)
+  for (p in list(stacked, pie, tight)) {
     s <- polar_sectors(p)
     ctx <- polar_ctx_of(p)
     expect_equal(abs(sum(s$theta1 - s$theta0)), 2 * pi)
