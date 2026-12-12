@@ -777,3 +777,98 @@ test_that("a facet on a non-syntactic column name round-trips", {
     facet_wrap(~`my group`)
   expect_no_error(from_spec(as_spec(p)))
 })
+
+test_that("date and date-time limits and breaks round-trip through JSON", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(
+    day = as.Date("2020-01-01") + c(0, 10, 20),
+    at = as.POSIXct("2020-01-01 06:00:00", tz = "America/New_York") +
+      3600 * c(0, 5, 10),
+    y = c(1, 3, 2)
+  )
+  lim <- as.Date(c("2019-12-15", "2020-02-01"))
+  brk <- as.Date(c("2020-01-01", "2020-01-15"))
+  dates <- vplot(d) |>
+    mark_point(x = day, y = y, color = day) |>
+    scale_x_date(limits = lim, breaks = brk) |>
+    scale_colour_date(limits = as.Date(c("2020-01-01", NA)))
+  q <- spec_from_json(spec_to_json(dates))
+  expect_identical(q@scales[[1]]@domain, lim)
+  expect_identical(q@scales[[1]]@breaks, brk)
+  expect_identical(q@scales[[2]]@domain, as.Date(c("2020-01-01", NA)))
+  expect_identical(rt_svg(q), rt_svg(dates))
+  expect_identical(rt_svg(from_spec(as_spec(dates))), rt_svg(dates))
+
+  tlim <- as.POSIXct(
+    c("2020-01-01 00:00:00", "2020-01-02 00:00:00"),
+    tz = "America/New_York"
+  )
+  times <- vplot(d) |>
+    mark_point(x = at, y = y) |>
+    scale_x_datetime(limits = tlim, breaks = tlim[1] + 3600 * c(6, 12))
+  q <- spec_from_json(spec_to_json(times))
+  expect_equal(as.numeric(q@scales[[1]]@domain), as.numeric(tlim))
+  expect_identical(attr(q@scales[[1]]@domain, "tzone"), "America/New_York")
+  expect_identical(rt_svg(q), rt_svg(times))
+})
+
+test_that("the schema takes date limits and breaks", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  d <- data.frame(day = as.Date("2020-01-01") + 0:2, y = 1:3)
+  p <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    scale_x_date(
+      limits = as.Date(c("2019-12-15", NA)),
+      breaks = as.Date(c("2020-01-01", "2020-01-02"))
+    )
+  expect_true(v(spec_to_json(p)))
+})
+
+test_that("a date record in an untrusted spec is checked before it is read", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(day = as.Date("2020-01-01") + 0:2, y = 1:3)
+  p <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    scale_x_date(limits = as.Date(c("2019-12-15", "2020-02-01")))
+  ir <- as_spec(p)
+  with_domain <- function(dom) {
+    ir$scales[[1]]$domain <- dom
+    json <- jsonlite::toJSON(ir, auto_unbox = TRUE, na = "null", digits = NA)
+    jsonlite::fromJSON(json, simplifyVector = TRUE, simplifyDataFrame = FALSE)
+  }
+  refused <- function(dom, msg) {
+    expect_error(
+      from_spec(with_domain(dom)),
+      msg,
+      class = "vellumplot_unsafe_spec"
+    )
+  }
+  refused(
+    list(.Date = "2020-01-01", code = "x"),
+    "scales\\[\\[1\\]\\]\\$domain"
+  )
+  refused(list(.Date = "2020-01-01", .POSIXct = "2020-01-01"), "one of")
+  refused(list(.Date = c(20200101, 20200102)), "strings or null")
+  refused(list(.Date = list(list(year = 2020))), "strings or null")
+  refused(
+    list(.POSIXct = "2020-01-01 00:00:00", tz = "Mars/Base"),
+    "OlsonNames"
+  )
+  refused(list(.Date = c("2020-01-01", "soon")), "`soon` is not a date")
+  # a trusted spec gets the same located message, as a reading error
+  expect_error(
+    from_spec(with_domain(list(.Date = "soon")), trusted = TRUE),
+    "scales\\[\\[1\\]\\]\\$domain",
+    class = "vellumplot_bad_spec"
+  )
+  # a well-formed record reads back
+  expect_identical(
+    from_spec(with_domain(list(.Date = c("2019-12-15", NA))))@scales[[
+      1
+    ]]@domain,
+    as.Date(c("2019-12-15", NA))
+  )
+})

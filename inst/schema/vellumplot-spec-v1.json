@@ -135,6 +135,20 @@
         "decay": { "type": "number" }
       }
     },
+    "time_values": {
+      "type": "object",
+      "description": "Dates ({\".Date\": [\"2020-01-01\", ...]}) or date-times ({\".POSIXct\": [\"2020-01-01 06:00:00\", ...], \"tz\": \"America/New_York\"}): the values as text, a date-time as its UTC clock time, tz the zone it displays in; null for an open limit.",
+      "properties": {
+        ".Date": { "type": ["array", "string"], "items": { "type": ["string", "null"] } },
+        ".POSIXct": { "type": ["array", "string"], "items": { "type": ["string", "null"] } },
+        "tz": { "type": "string" }
+      },
+      "oneOf": [
+        { "required": [".Date"], "not": { "required": [".POSIXct"] } },
+        { "required": [".POSIXct"], "not": { "required": [".Date"] } }
+      ],
+      "additionalProperties": false
+    },
     "pattern": {
       "type": "object",
       "description": "A pattern fill, as the vellumplot constructor that builds it (pattern_stripe(), pattern_crosshatch(), pattern_grid(), pattern_dot(), pattern_checker(), pattern_hatch()) and its arguments; an omitted argument takes the constructor's default.",
@@ -164,7 +178,13 @@
       "properties": {
         "aesthetic": { "enum": ["x", "y", "color", "fill", "size", "shape", "alpha", "linetype", "linewidth", "pattern"] },
         "type": { "enum": ["continuous", "discrete", "binned", "area", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale)." },
-        "domain": { "type": "array", "description": "Limits." },
+        "domain": {
+          "anyOf": [
+            { "type": "array" },
+            { "$ref": "#/$defs/time_values" }
+          ],
+          "description": "Limits; dates or date-times as a time_values record."
+        },
         "palette": {
           "description": "A colour/shape vector, a palette-name string, an object of values keyed by level (a named manual palette, e.g. {\"c\": \"red\", \"a\": \"blue\"}), or (a pattern scale) an array of pattern records, or an object of them keyed by level.",
           "anyOf": [
@@ -180,9 +200,10 @@
         "breaks": {
           "oneOf": [
             { "type": "array" },
+            { "$ref": "#/$defs/time_values" },
             { "const": false }
           ],
-          "description": "Explicit breaks; false hides them (breaks = NULL). Absent: computed breaks."
+          "description": "Explicit breaks (dates or date-times as a time_values record); false hides them (breaks = NULL). Absent: computed breaks."
         },
         "labels": {
           "oneOf": [

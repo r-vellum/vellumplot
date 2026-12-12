@@ -1381,3 +1381,102 @@ test_that("a continuous colour draws its missing values in na.value", {
   expect_null(full$encoding$color$condition)
   expect_null(full$transform)
 })
+
+test_that("date limits export as a temporal domain and import as dates", {
+  d <- data.frame(day = as.Date("2020-01-01") + c(0, 10, 20), y = c(1, 3, 2))
+  lim <- as.Date(c("2019-12-15", "2020-02-01"))
+  p <- vplot(d) |>
+    mark_point(x = day, y = y, color = day) |>
+    scale_x_date(limits = lim) |>
+    scale_colour_date(limits = lim)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$scale$domain, c("2019-12-15", "2020-02-01"))
+  expect_identical(
+    vl$encoding$color$scale$domain,
+    c("2019-12-15", "2020-02-01")
+  )
+  back <- spec_from_vegalite(vl)
+  x <- Filter(function(s) identical(s@aesthetic, "x"), back@scales)[[1]]
+  expect_identical(x@domain, lim)
+  expect_identical(x@type, "date")
+
+  at <- as.POSIXct(c("2020-01-01 00:00", "2020-01-02 00:00"), tz = "UTC")
+  times <- vplot(data.frame(t = at[1] + 3600 * 1:3, y = 1:3)) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(limits = at)
+  vl <- spec_to_vegalite(times)
+  expect_identical(
+    vl$encoding$x$scale$domain,
+    c("2020-01-01T00:00:00.000Z", "2020-01-02T00:00:00.000Z")
+  )
+  x <- spec_from_vegalite(vl)@scales[[1]]
+  expect_equal(as.numeric(x@domain), as.numeric(at))
+  expect_s3_class(x@domain, "POSIXct")
+})
+
+test_that("an open date limit exports only its finite end", {
+  d <- data.frame(day = as.Date("2020-01-01") + c(0, 10, 20), y = c(1, 3, 2))
+  p <- vplot(d) |>
+    mark_point(x = day, y = y, color = day) |>
+    scale_x_date(limits = as.Date(c("2019-12-15", NA))) |>
+    scale_colour_date(limits = as.Date(c(NA, "2020-02-01")))
+  vl <- spec_to_vegalite(p)
+  # a null in `domain` collapses Vega's domain onto the other end, so the
+  # finite end is written alone, as a UTC DateTime
+  expect_null(vl$encoding$x$scale[["domain"]])
+  expect_identical(
+    vl$encoding$x$scale$domainMin,
+    list(year = 2019L, month = 12L, date = 15L, utc = TRUE)
+  )
+  expect_null(vl$encoding$color$scale[["domain"]])
+  expect_identical(
+    vl$encoding$color$scale$domainMax,
+    list(year = 2020L, month = 2L, date = 1L, utc = TRUE)
+  )
+  back <- spec_from_vegalite(vl)
+  x <- Filter(function(s) identical(s@aesthetic, "x"), back@scales)[[1]]
+  expect_identical(x@domain, as.Date(c("2019-12-15", NA)))
+  expect_identical(
+    spec_to_vegalite(back)$encoding$x$scale,
+    vl$encoding$x$scale
+  )
+  # a date-time keeps its clock time, to the millisecond
+  at <- as.POSIXct(c(NA, "2020-01-01 12:00:00.250"), tz = "UTC")
+  times <- vplot(data.frame(t = at[2] - 3600 * 1:3, y = 1:3)) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(limits = at)
+  vl <- spec_to_vegalite(times)
+  expect_identical(
+    vl$encoding$x$scale,
+    list(
+      domainMax = list(
+        year = 2020L,
+        month = 1L,
+        date = 1L,
+        hours = 12L,
+        minutes = 0L,
+        seconds = 0,
+        milliseconds = 250,
+        utc = TRUE
+      )
+    )
+  )
+  x <- spec_from_vegalite(vl)@scales[[1]]
+  expect_equal(as.numeric(x@domain), as.numeric(at))
+  # the schema takes the ends
+  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  validate <- suppressWarnings(getExportedValue(
+    "jsonvalidate",
+    "json_validator"
+  )(
+    schema,
+    engine = "ajv"
+  ))
+  expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
+  expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
+})
