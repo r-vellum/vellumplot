@@ -626,7 +626,7 @@ NULL
   }
   tags <- intersect(names(v), c(".Date", ".POSIXct"))
   extra <- setdiff(names(v), c(".Date", ".POSIXct", "tz"))
-  if (length(tags) != 1L || length(extra) || any(!nzchar(names(v)))) {
+  if (length(tags) != 1L || length(extra) || !all(nzchar(names(v)))) {
     bad(paste(
       "a date record holds one of `.Date` or `.POSIXct`, and `tz`;",
       "it has",

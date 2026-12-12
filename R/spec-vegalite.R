@@ -1739,7 +1739,7 @@ spec_from_vegalite <- function(
         if (
           identical(def$type, "temporal") &&
             is.null(srec$domain) &&
-            any(!vapply(ends, is.null, logical(1)))
+            !all(vapply(ends, is.null, logical(1)))
         ) {
           ends <- lapply(ends, function(e) {
             if (!is.null(e)) .vl_datetime_from(e)
