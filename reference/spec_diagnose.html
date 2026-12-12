@@ -150,7 +150,12 @@ variable's panels);</p></li>
 layers (one continuous, one discrete), although the layers share one scale
 and legend (an error, or a warning when the scale kind is set explicitly);</p></li>
 <li><p>a <strong>manual or discrete palette</strong> (<code><a href="scale_color_continuous.html">scale_color_manual()</a></code>, ...) on a
-continuous colour channel, which the compile refuses (an error).</p></li>
+continuous colour channel, which the compile refuses (an error);</p></li>
+<li><p>a <strong>selection used but declared nowhere</strong>: a <code><a href="condition.html">condition()</a></code>, <code><a href="filter_by.html">filter_by()</a></code>
+or <code><a href="bind_scale.html">bind_scale()</a></code> naming a selection that no <code>select_*()</code> or
+<code><a href="add_selection.html">add_selection()</a></code> declares (a warning: the static plot draws, but
+<code><a href="interaction_model.html">interaction_model()</a></code> refuses it, so a widget cannot wire the
+interaction).</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="compile-report">Compile report<a class="anchor" aria-label="anchor" href="#compile-report"></a></h2>

@@ -9,14 +9,20 @@
 hides from a green test suite: text too small to read, colour contrast below
 the WCAG threshold, two palette colours a colour-blind reader cannot tell
 apart, labels that overlap or fall off the panel, and grammar-level mistakes
-such as an encoding with a single level or a legend too long to read. It is
+such as an encoding with a single level, a legend too long to read, or an
+interaction (condition(), filter_by(), bind_scale()) that uses a
+selection the plot never declares (in a composition, any cell or inset may
+declare it). It is
 the &quot;flag it&quot; step of the accessibility workflow — pair it with
 render_plot(cvd = ) to see a failing palette and scale_pattern() /
 pattern_hatch() to fix it with a redundant non-colour encoding."><meta property="og:description" content="plot_lint() compiles a plot and reports the design problems a static render
 hides from a green test suite: text too small to read, colour contrast below
 the WCAG threshold, two palette colours a colour-blind reader cannot tell
 apart, labels that overlap or fall off the panel, and grammar-level mistakes
-such as an encoding with a single level or a legend too long to read. It is
+such as an encoding with a single level, a legend too long to read, or an
+interaction (condition(), filter_by(), bind_scale()) that uses a
+selection the plot never declares (in a composition, any cell or inset may
+declare it). It is
 the &quot;flag it&quot; step of the accessibility workflow — pair it with
 render_plot(cvd = ) to see a failing palette and scale_pattern() /
 pattern_hatch() to fix it with a redundant non-colour encoding."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
@@ -83,7 +89,10 @@ pattern_hatch() to fix it with a redundant non-colour encoding."><meta property=
 hides from a green test suite: text too small to read, colour contrast below
 the WCAG threshold, two palette colours a colour-blind reader cannot tell
 apart, labels that overlap or fall off the panel, and grammar-level mistakes
-such as an encoding with a single level or a legend too long to read. It is
+such as an encoding with a single level, a legend too long to read, or an
+interaction (<code><a href="condition.html">condition()</a></code>, <code><a href="filter_by.html">filter_by()</a></code>, <code><a href="bind_scale.html">bind_scale()</a></code>) that uses a
+selection the plot never declares (in a composition, any cell or inset may
+declare it). It is
 the "flag it" step of the accessibility workflow — pair it with
 <code>render_plot(cvd = )</code> to <em>see</em> a failing palette and <code><a href="scale_pattern.html">scale_pattern()</a></code> /
 <code><a href="pattern_hatch.html">pattern_hatch()</a></code> to <em>fix</em> it with a redundant non-colour encoding.</p>

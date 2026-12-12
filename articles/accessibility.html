@@ -247,12 +247,14 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_lint_rule.html" class="external-link">vl_lint_rules</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">tags</span> <span class="op">==</span> <span class="st">"grammar"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"rule"</span>, <span class="st">"description"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;                  rule</span></span>
-<span><span class="co">#&gt; 14    legend_overflow</span></span>
-<span><span class="co">#&gt; 19 single_level_scale</span></span>
+<span><span class="co">#&gt;                    rule</span></span>
+<span><span class="co">#&gt; 14      legend_overflow</span></span>
+<span><span class="co">#&gt; 19   single_level_scale</span></span>
+<span><span class="co">#&gt; 23 undeclared_selection</span></span>
 <span><span class="co">#&gt;                                                    description</span></span>
 <span><span class="co">#&gt; 14 A discrete encoding has more levels than a legend can show.</span></span>
-<span><span class="co">#&gt; 19   A discrete encoding has one level, so it encodes nothing.</span></span></code></pre></div>
+<span><span class="co">#&gt; 19   A discrete encoding has one level, so it encodes nothing.</span></span>
+<span><span class="co">#&gt; 23  An interaction uses a selection the plot declares nowhere.</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="fix-it-a-redundant-non-colour-encoding">Fix it: a redundant, non-colour encoding<a class="anchor" aria-label="anchor" href="#fix-it-a-redundant-non-colour-encoding"></a>
 </h3>

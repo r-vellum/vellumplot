@@ -243,12 +243,14 @@ ones:
 ``` r
 
 subset(vellum::vl_lint_rules(), tags == "grammar", c("rule", "description"))
-#>                  rule
-#> 14    legend_overflow
-#> 19 single_level_scale
+#>                    rule
+#> 14      legend_overflow
+#> 19   single_level_scale
+#> 23 undeclared_selection
 #>                                                    description
 #> 14 A discrete encoding has more levels than a legend can show.
 #> 19   A discrete encoding has one level, so it encodes nothing.
+#> 23  An interaction uses a selection the plot declares nowhere.
 ```
 
 ### Fix it: a redundant, non-colour encoding

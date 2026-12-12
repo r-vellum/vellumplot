@@ -4,10 +4,15 @@
 render hides from a green test suite: text too small to read, colour
 contrast below the WCAG threshold, two palette colours a colour-blind
 reader cannot tell apart, labels that overlap or fall off the panel, and
-grammar-level mistakes such as an encoding with a single level or a
-legend too long to read. It is the "flag it" step of the accessibility
-workflow — pair it with `render_plot(cvd = )` to *see* a failing palette
-and
+grammar-level mistakes such as an encoding with a single level, a legend
+too long to read, or an interaction
+([`condition()`](https://r-vellum.github.io/vellumplot/reference/condition.md),
+[`filter_by()`](https://r-vellum.github.io/vellumplot/reference/filter_by.md),
+[`bind_scale()`](https://r-vellum.github.io/vellumplot/reference/bind_scale.md))
+that uses a selection the plot never declares (in a composition, any
+cell or inset may declare it). It is the "flag it" step of the
+accessibility workflow — pair it with `render_plot(cvd = )` to *see* a
+failing palette and
 [`scale_pattern()`](https://r-vellum.github.io/vellumplot/reference/scale_pattern.md)
 /
 [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md)

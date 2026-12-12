@@ -89,7 +89,18 @@ a wrong plot or fail with an opaque error:
 - a **manual or discrete palette**
   ([`scale_color_manual()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md),
   ...) on a continuous colour channel, which the compile refuses (an
-  error).
+  error);
+
+- a **selection used but declared nowhere**: a
+  [`condition()`](https://r-vellum.github.io/vellumplot/reference/condition.md),
+  [`filter_by()`](https://r-vellum.github.io/vellumplot/reference/filter_by.md)
+  or
+  [`bind_scale()`](https://r-vellum.github.io/vellumplot/reference/bind_scale.md)
+  naming a selection that no `select_*()` or
+  [`add_selection()`](https://r-vellum.github.io/vellumplot/reference/add_selection.md)
+  declares (a warning: the static plot draws, but
+  [`interaction_model()`](https://r-vellum.github.io/vellumplot/reference/interaction_model.md)
+  refuses it, so a widget cannot wire the interaction).
 
 ## Compile report
 

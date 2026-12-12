@@ -119,7 +119,9 @@ each pie closes the circle, also in facet panels whose totals differ.</p>
 
 
 <dt id="arg-value">value<a class="anchor" aria-label="anchor" href="#arg-value"></a></dt>
-<dd><p>Encoding (tidy-eval) for each slice's magnitude.</p></dd>
+<dd><p>Encoding (tidy-eval) for each slice's magnitude. Required:
+unlike ggplot2's <code>geom_bar() + coord_polar("y")</code> idiom, a pie does not
+count rows, so count them first (e.g. with <code><a href="https://dplyr.tidyverse.org/reference/count.html" class="external-link">dplyr::count()</a></code>).</p></dd>
 
 
 <dt id="arg-fill">fill<a class="anchor" aria-label="anchor" href="#arg-fill"></a></dt>

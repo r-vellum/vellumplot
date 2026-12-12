@@ -44,7 +44,10 @@ mark_donut(
 
 - value:
 
-  Encoding (tidy-eval) for each slice's magnitude.
+  Encoding (tidy-eval) for each slice's magnitude. Required: unlike
+  ggplot2's `geom_bar() + coord_polar("y")` idiom, a pie does not count
+  rows, so count them first (e.g. with
+  [`dplyr::count()`](https://dplyr.tidyverse.org/reference/count.html)).
 
 - fill:
 
