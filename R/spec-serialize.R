@@ -601,37 +601,92 @@ NULL
   out
 }
 
-# Is `v` a record `.time_to_ir()` wrote?
+# Is `v` a record tagged as `.time_to_ir()` tags one (`.Date` or
+# `.POSIXct`)? `.time_from_ir()` then checks the rest of it.
 .is_time_ir <- function(v) {
   is.list(v) &&
     !is.null(names(v)) &&
-    length(intersect(names(v), c(".Date", ".POSIXct"))) == 1L &&
-    all(names(v) %in% c(".Date", ".POSIXct", "tz"))
+    any(names(v) %in% c(".Date", ".POSIXct"))
 }
 
 # The reverse: a tagged record -> the Date or POSIXct vector (a `null` entry,
-# an open limit, back to NA).
-.time_from_ir <- function(v) {
-  vals <- v[[".Date"]] %||% v[[".POSIXct"]]
+# an open limit, back to NA). The record may come from an untrusted spec, so
+# its shape is checked first: one tag, an optional `tz` that names an Olson
+# time zone, and text that parses as a date (`YYYY-MM-DD`) or a date-time.
+# `where` locates it in an error.
+.time_from_ir <- function(v, where = "scale", trusted = TRUE) {
+  bad <- function(what) {
+    if (trusted) {
+      cli::cli_abort(
+        c("Cannot read {.field {where}}.", "x" = what),
+        class = "vellumplot_bad_spec"
+      )
+    }
+    .unsafe_spec(where, what)
+  }
+  tags <- intersect(names(v), c(".Date", ".POSIXct"))
+  extra <- setdiff(names(v), c(".Date", ".POSIXct", "tz"))
+  if (length(tags) != 1L || length(extra) || any(!nzchar(names(v)))) {
+    bad(paste(
+      "a date record holds one of `.Date` or `.POSIXct`, and `tz`;",
+      "it has",
+      paste0("`", names(v), "`", collapse = ", "),
+      "."
+    ))
+  }
+  vals <- v[[tags]]
   if (is.list(vals)) {
+    ok <- vapply(
+      vals,
+      function(e) is.null(e) || (is.character(e) && length(e) == 1L),
+      logical(1)
+    )
+    if (!all(ok)) {
+      bad("dates must be strings or null.")
+    }
     vals <- vapply(vals, function(e) e %||% NA_character_, character(1))
   }
-  vals <- as.character(vals)
-  if (!is.null(v[[".Date"]])) {
-    return(as.Date(vals))
+  if (!(is.character(vals) || (is.logical(vals) && all(is.na(vals))))) {
+    bad("dates must be strings or null.")
   }
-  x <- as.POSIXct(vals, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
-  if (is.character(v[["tz"]]) && length(v[["tz"]]) == 1L) {
-    attr(x, "tzone") <- v[["tz"]]
+  vals <- as.character(vals)
+  tz <- v[["tz"]]
+  if (
+    !is.null(tz) &&
+      !(is.character(tz) && length(tz) == 1L && tz %in% OlsonNames())
+  ) {
+    bad("`tz` must name a time zone in `OlsonNames()`.")
+  }
+  if (identical(tags, ".Date")) {
+    x <- as.Date(vals, format = "%Y-%m-%d")
+  } else {
+    x <- as.POSIXct(vals, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
+  }
+  unread <- !is.na(vals) & is.na(x)
+  if (any(unread)) {
+    bad(paste0(
+      "`",
+      vals[unread][1],
+      "` is not a ",
+      if (identical(tags, ".Date")) "date (YYYY-MM-DD)" else "date-time",
+      "."
+    ))
+  }
+  if (!is.null(tz)) {
+    attr(x, "tzone") <- tz
   }
   x
 }
 
-.scale_from_ir <- function(rec) {
+.scale_from_ir <- function(rec, i = 1L, trusted = TRUE) {
   args <- rec[intersect(names(rec), c("aesthetic", "type", .SCALE_SLOTS))]
   for (slot in intersect(names(args), .TIME_SCALE_SLOTS)) {
     if (.is_time_ir(args[[slot]])) {
-      args[[slot]] <- .time_from_ir(args[[slot]])
+      args[[slot]] <- .time_from_ir(
+        args[[slot]],
+        paste0("scales[[", i, "]]$", slot),
+        trusted
+      )
     }
   }
   pal <- args$palette
@@ -1338,7 +1393,10 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
     env = env,
     trusted = trusted
   )
-  p@scales <- lapply(spec[["scales"]] %||% list(), .scale_from_ir)
+  scales <- spec[["scales"]] %||% list()
+  p@scales <- lapply(seq_along(scales), function(i) {
+    .scale_from_ir(scales[[i]], i, trusted)
+  })
   if (!is.null(spec[["coord"]])) {
     p@coord <- .coord_from_ir(spec[["coord"]])
   }

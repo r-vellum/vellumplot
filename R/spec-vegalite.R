@@ -572,7 +572,7 @@ NULL
   if (!is.null(scale)) {
     sc <- list()
     if (.is_time_ir(scale$domain)) {
-      sc$domain <- .vl_time_values(.time_from_ir(scale$domain))
+      sc <- c(sc, .vl_time_domain(.time_from_ir(scale$domain)))
     } else if (!is.null(scale$domain)) {
       sc$domain <- scale$domain
     }
@@ -777,6 +777,70 @@ NULL
 # Dates or date-times as Vega-Lite reads them: a date as `YYYY-MM-DD`, which
 # Vega parses as UTC midnight, and a date-time as ISO 8601 in UTC, the forms
 # the inline data takes (`.values_to_vl()`).
+# Date or date-time limits as Vega-Lite scale properties: both ends as the
+# `domain`, or an open (NA) end left out, the other written as `domainMin`
+# or `domainMax` (a null in `domain` would be read as a collapsed domain).
+# An end alone is a DateTime object in UTC, as Vega-Lite takes no date text
+# there.
+.vl_time_domain <- function(x) {
+  if (!anyNA(x)) {
+    return(list(domain = .vl_time_values(x)))
+  }
+  out <- list()
+  if (length(x) == 2L && !is.na(x[1])) {
+    out$domainMin <- .vl_datetime(x[1])
+  }
+  if (length(x) == 2L && !is.na(x[2])) {
+    out$domainMax <- .vl_datetime(x[2])
+  }
+  out
+}
+
+# A date or date-time as a Vega-Lite DateTime object in UTC; a date has no
+# time of day.
+.vl_datetime <- function(x) {
+  lt <- as.POSIXlt(if (inherits(x, "Date")) x else as.POSIXct(x), tz = "UTC")
+  out <- list(year = lt$year + 1900L, month = lt$mon + 1L, date = lt$mday)
+  if (!inherits(x, "Date")) {
+    sec <- as.numeric(lt$sec)
+    out$hours <- lt$hour
+    out$minutes <- lt$min
+    out$seconds <- floor(sec)
+    out$milliseconds <- round((sec - floor(sec)) * 1000)
+  }
+  out$utc <- TRUE
+  out
+}
+
+# The reverse of `.vl_datetime()`: a DateTime object -> a Date (no time of
+# day) or a UTC POSIXct; epoch milliseconds or date text as
+# `.vl_parse_temporal()` reads them; NULL for anything else.
+.vl_datetime_from <- function(d) {
+  if (is.numeric(d) || is.character(d)) {
+    out <- .vl_parse_temporal(d)
+    return(if (inherits(out, c("Date", "POSIXct"))) out)
+  }
+  num <- function(k, default) {
+    v <- d[[k]]
+    if (is.numeric(v) && length(v) == 1L && is.finite(v)) v else default
+  }
+  if (!is.list(d) || is.null(num("year", NULL))) {
+    return(NULL)
+  }
+  day <- sprintf("%04d-%02d-%02d", num("year"), num("month", 1), num("date", 1))
+  clock <- c("hours", "minutes", "seconds", "milliseconds")
+  if (!any(clock %in% names(d))) {
+    out <- as.Date(day, format = "%Y-%m-%d")
+    return(if (!is.na(out)) out)
+  }
+  out <- as.POSIXct(day, tz = "UTC", format = "%Y-%m-%d") +
+    num("hours", 0) * 3600 +
+    num("minutes", 0) * 60 +
+    num("seconds", 0) +
+    num("milliseconds", 0) / 1000
+  if (!is.na(out)) out
+}
+
 .vl_time_values <- function(x) {
   if (inherits(x, "Date")) {
     return(as.character(x))
@@ -1664,12 +1728,36 @@ spec_from_vegalite <- function(
             "continuous"
           }
         )
-        if (!is.null(def$scale$domain)) {
-          srec$domain <- def$scale$domain
+        # `[[` matches exactly, where `$domain` would also take `domainMin`
+        if (!is.null(def$scale[["domain"]])) {
+          srec$domain <- def$scale[["domain"]]
         }
         # a temporal domain arrives as date text or epoch milliseconds: read
         # it as the dates or date-times the field's values become
-        if (identical(def$type, "temporal") && !is.null(srec$domain)) {
+        # an end alone (`domainMin` / `domainMax`) leaves the other open
+        ends <- def$scale[c("domainMin", "domainMax")]
+        if (
+          identical(def$type, "temporal") &&
+            is.null(srec$domain) &&
+            any(!vapply(ends, is.null, logical(1)))
+        ) {
+          ends <- lapply(ends, function(e) {
+            if (!is.null(e)) .vl_datetime_from(e)
+          })
+          known <- Filter(Negate(is.null), ends)
+          cls <- unique(vapply(known, function(e) class(e)[1], ""))
+          if (length(known) && length(cls) == 1L) {
+            na <- known[[1]][NA_integer_]
+            dom <- c(ends[[1]] %||% na, ends[[2]] %||% na)
+            srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
+            srec$domain <- .time_to_ir(dom)
+          }
+        }
+        if (
+          identical(def$type, "temporal") &&
+            !is.null(srec$domain) &&
+            !.is_time_ir(srec$domain)
+        ) {
           dom <- srec$domain
           if (is.list(dom)) {
             dom <- unlist(lapply(dom, function(e) e %||% NA), use.names = FALSE)

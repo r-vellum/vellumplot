@@ -826,3 +826,49 @@ test_that("the schema takes date limits and breaks", {
     )
   expect_true(v(spec_to_json(p)))
 })
+
+test_that("a date record in an untrusted spec is checked before it is read", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(day = as.Date("2020-01-01") + 0:2, y = 1:3)
+  p <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    scale_x_date(limits = as.Date(c("2019-12-15", "2020-02-01")))
+  ir <- as_spec(p)
+  with_domain <- function(dom) {
+    ir$scales[[1]]$domain <- dom
+    json <- jsonlite::toJSON(ir, auto_unbox = TRUE, na = "null", digits = NA)
+    jsonlite::fromJSON(json, simplifyVector = TRUE, simplifyDataFrame = FALSE)
+  }
+  refused <- function(dom, msg) {
+    expect_error(
+      from_spec(with_domain(dom)),
+      msg,
+      class = "vellumplot_unsafe_spec"
+    )
+  }
+  refused(
+    list(.Date = "2020-01-01", code = "x"),
+    "scales\\[\\[1\\]\\]\\$domain"
+  )
+  refused(list(.Date = "2020-01-01", .POSIXct = "2020-01-01"), "one of")
+  refused(list(.Date = c(20200101, 20200102)), "strings or null")
+  refused(list(.Date = list(list(year = 2020))), "strings or null")
+  refused(
+    list(.POSIXct = "2020-01-01 00:00:00", tz = "Mars/Base"),
+    "OlsonNames"
+  )
+  refused(list(.Date = c("2020-01-01", "soon")), "`soon` is not a date")
+  # a trusted spec gets the same located message, as a reading error
+  expect_error(
+    from_spec(with_domain(list(.Date = "soon")), trusted = TRUE),
+    "scales\\[\\[1\\]\\]\\$domain",
+    class = "vellumplot_bad_spec"
+  )
+  # a well-formed record reads back
+  expect_identical(
+    from_spec(with_domain(list(.Date = c("2019-12-15", NA))))@scales[[
+      1
+    ]]@domain,
+    as.Date(c("2019-12-15", NA))
+  )
+})
