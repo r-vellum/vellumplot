@@ -2230,6 +2230,11 @@ S7::method(.as_vellum_scene, PlotComposition) <- function(x, ...) {
   # cell as though it were the whole figure. A composition carries every cell's
   # instead (`vellumplot_lint_cells`). See R/lint.R and vellumplot#147.
   attr(scene, "vellumplot_lint_scales") <- NULL
+  # selections pooled over every cell and inset, as `interaction_model()` does
+  undeclared <- .undeclared_selections(x)
+  if (length(undeclared)) {
+    attr(scene, "vellumplot_lint_selections") <- undeclared
+  }
   scene
 }
 

@@ -38,6 +38,37 @@ test_that("spec_diagnose flags an unknown field with a suggestion, no throw", {
   expect_true(any(grepl("wt", vapply(errs, function(e) e$hint, character(1)))))
 })
 
+test_that("spec_diagnose warns about a selection used but declared nowhere", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = condition("brushh", cyl, "grey")) |>
+    select_interval("brush")
+  d <- spec_diagnose(p)
+  # the static plot still draws, so the verdict stays ok
+  expect_true(d$ok)
+  warns <- Filter(function(x) x$severity == "warning", d$diagnostics)
+  msgs <- vapply(warns, function(x) x$message, character(1))
+  hit <- grepl("'brushh'", msgs, fixed = TRUE)
+  expect_equal(sum(hit), 1L)
+  expect_match(msgs[hit], "condition() on color", fixed = TRUE)
+  expect_match(warns[hit][[1]]$hint, "Did you mean: brush?", fixed = TRUE)
+
+  d2 <- spec_diagnose(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> filter_by("nothing")
+  )
+  msgs2 <- vapply(d2$diagnostics, function(x) x$message, character(1))
+  expect_true(any(grepl(
+    "'nothing' is used by filter_by()",
+    msgs2,
+    fixed = TRUE
+  )))
+
+  # a declared selection is not reported
+  ok <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = condition("brush", cyl, "grey")) |>
+    select_interval("brush")
+  expect_length(spec_diagnose(ok)$diagnostics, 0L)
+})
+
 test_that("vplot_from_spec returns a plot or throws classed error", {
   good <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
   expect_s7_class(vplot_from_spec(good, data = mtcars), PlotSpec)

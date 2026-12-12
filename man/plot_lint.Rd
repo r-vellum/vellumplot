@@ -32,7 +32,10 @@ about a scale and so has no box. Zero rows when the plot is clean.
 hides from a green test suite: text too small to read, colour contrast below
 the WCAG threshold, two palette colours a colour-blind reader cannot tell
 apart, labels that overlap or fall off the panel, and grammar-level mistakes
-such as an encoding with a single level or a legend too long to read. It is
+such as an encoding with a single level, a legend too long to read, or an
+interaction (\code{\link[=condition]{condition()}}, \code{\link[=filter_by]{filter_by()}}, \code{\link[=bind_scale]{bind_scale()}}) that uses a
+selection the plot never declares (in a composition, any cell or inset may
+declare it). It is
 the "flag it" step of the accessibility workflow — pair it with
 \code{render_plot(cvd = )} to \emph{see} a failing palette and \code{\link[=scale_pattern]{scale_pattern()}} /
 \code{\link[=pattern_hatch]{pattern_hatch()}} to \emph{fix} it with a redundant non-colour encoding.

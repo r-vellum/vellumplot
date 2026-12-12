@@ -534,6 +534,11 @@ spec_fields <- function(data, n_examples = 3L) {
       hint = hint
     )
   }
+  # A selection used but declared nowhere. The static render draws the plot,
+  # but `interaction_model()` (and so a widget) cannot wire it.
+  for (m in .undeclared_selection_messages(.undeclared_selections(plot))) {
+    add("warning", m$message, hint = m$hint)
+  }
   # 1. A facet variable missing from a layer's data. From the plot data that is
   # an error (the facet cannot be built); from a layer's own data the layer is
   # split on the facet variables it has and repeated across the values of the
@@ -666,7 +671,12 @@ spec_fields <- function(data, n_examples = 3L) {
 #'   layers (one continuous, one discrete), although the layers share one scale
 #'   and legend (an error, or a warning when the scale kind is set explicitly);
 #' * a **manual or discrete palette** (`scale_color_manual()`, ...) on a
-#'   continuous colour channel, which the compile refuses (an error).
+#'   continuous colour channel, which the compile refuses (an error);
+#' * a **selection used but declared nowhere**: a [condition()], [filter_by()]
+#'   or [bind_scale()] naming a selection that no `select_*()` or
+#'   [add_selection()] declares (a warning: the static plot draws, but
+#'   [interaction_model()] refuses it, so a widget cannot wire the
+#'   interaction).
 #'
 #' @section Compile report:
 #' Some rows produce no visible mark. The `report` element counts them per

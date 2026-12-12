@@ -977,6 +977,71 @@ interaction_model.default <- function(x) {
   })
 }
 
+# The selection names a plot's interactions use (a `condition()` encoding, a
+# `filter_by()`, a `bind_scale()`) that no `select_*()` / `add_selection()`
+# declares: a named list, selection name -> what uses it. `interaction_model()`
+# refuses such a plot, but a static render draws it as if the interaction were
+# absent, so `spec_diagnose()` and `plot_lint()` report the names instead. A
+# composition pools the declarations of its cells and insets, as
+# `interaction_model()` does, so a selection declared in one cell may be used
+# in another.
+.undeclared_selections <- function(x) {
+  plots <- if (S7::S7_inherits(x, PlotComposition)) {
+    lapply(.composition_units(x), `[[`, "plot")
+  } else if (S7::S7_inherits(x, PlotSpec)) {
+    list(x)
+  } else {
+    list()
+  }
+  defined <- character()
+  uses <- list()
+  use <- function(name, what) {
+    uses[[name]] <<- unique(c(uses[[name]], what))
+  }
+  for (p in plots) {
+    defined <- c(defined, vapply(p@selections, function(s) s@name, ""))
+    for (layer in p@layers) {
+      for (nm in names(layer@encoding)) {
+        cnd <- layer@encoding[[nm]]@condition
+        if (!is.null(cnd)) {
+          use(cnd$selection, sprintf("condition() on %s", nm))
+        }
+      }
+    }
+    for (f in p@filters) {
+      use(f@selection, "filter_by()")
+    }
+    for (b in p@binds) {
+      use(b@selection, sprintf("bind_scale(aes = \"%s\")", b@aes))
+    }
+  }
+  out <- uses[setdiff(names(uses), defined)]
+  attr(out, "defined") <- unique(defined)
+  out
+}
+
+# One sentence and a hint per undeclared selection (`.undeclared_selections()`),
+# naming a declared selection whose name is close when there is one.
+.undeclared_selection_messages <- function(undeclared) {
+  defined <- attr(undeclared, "defined")
+  lapply(names(undeclared), function(nm) {
+    near <- defined[utils::adist(nm, defined)[1, ] <= 2]
+    list(
+      name = nm,
+      message = sprintf(
+        "Selection '%s' is used by %s but declared nowhere in the plot, so the interaction does nothing.",
+        nm,
+        paste(undeclared[[nm]], collapse = ", ")
+      ),
+      hint = if (length(near)) {
+        paste0("Did you mean: ", paste(near, collapse = ", "), "?")
+      } else {
+        "Declare it with select_point() / select_interval() or add_selection()."
+      }
+    )
+  })
+}
+
 # Flatten a (possibly nested) composition to its leaf PlotSpecs.
 .composition_leaf_plots <- function(comp) {
   out <- list()
