@@ -13,7 +13,8 @@ coord_radial(
   start = 0,
   end = NULL,
   direction = 1,
-  inner_radius = 0
+  inner_radius = 0,
+  expand = TRUE
 )
 }
 \arguments{
@@ -34,6 +35,13 @@ semicircular gauge.}
 
 \item{inner_radius}{Radius of the central hole as a fraction of the outer
 radius (\code{0}–\code{1}); \code{0} (default) is a filled disc, \verb{> 0} a donut/ring.}
+
+\item{expand}{If \code{TRUE} (default), the angle and radius axes keep their
+scales' usual padding, as described above. If \code{FALSE}, they span exactly
+their data, as under \code{coord_polar()}: the radius runs from the centre to
+the rim and a continuous angle's ends meet. A discrete angle still keeps
+half a band each side, so its first and last levels do not share an
+angle. A scale's own \verb{expand =} is kept either way.}
 }
 \value{
 The modified \link{PlotSpec}.

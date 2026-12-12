@@ -438,6 +438,29 @@ test_that("coord_radial() pads a discrete axis by 0.6 of a band, as ggplot2", {
   expect_equal(polar_ctx_of(base |> coord_polar())$theta_dom, c(0.5, 3.5))
 })
 
+test_that("coord_radial(expand = FALSE) spans the data, as ggplot2", {
+  d <- data.frame(a = c(1, 2, 4), r = c(1, 3, 2))
+  base <- vplot(d) |> mark_point(x = a, y = r)
+  # ggplot2's theta.range and r.range are both the data range
+  ctx <- polar_ctx_of(base |> coord_radial(expand = FALSE))
+  expect_equal(ctx$theta_dom, c(1, 4))
+  expect_equal(ctx$r_dom, c(1, 3))
+  expect_equal(
+    polar_ctx_of(base |> coord_radial(expand = FALSE, end = pi))$theta_dom,
+    c(1, 4)
+  )
+  # bars on a discrete angle fill the turn; the rings reach the centre
+  g <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  bars <- vplot(g) |> mark_bar(x = g, y = n)
+  ctx <- polar_ctx_of(bars |> coord_radial(expand = FALSE))
+  expect_equal(ctx$theta_dom, c(0.5, 3.5))
+  expect_equal(ctx$r_dom[1], 0)
+  expect_error(base |> coord_radial(expand = NA), "TRUE.*FALSE")
+  # the setting survives a spec round trip
+  back <- spec_from_json(spec_to_json(base |> coord_radial(expand = FALSE)))
+  expect_false(back@coord@expand)
+})
+
 test_that("a pie under coord_radial() stays closed and fills the disc", {
   d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
   stacked <- vplot(d) |>
@@ -446,7 +469,10 @@ test_that("a pie under coord_radial() stays closed and fills the disc", {
   pie <- vplot(d) |>
     mark_pie(value = n, fill = g) |>
     coord_radial(theta = "y")
-  for (p in list(stacked, pie)) {
+  tight <- vplot(d) |>
+    mark_pie(value = n, fill = g) |>
+    coord_radial(theta = "y", expand = FALSE)
+  for (p in list(stacked, pie, tight)) {
     s <- polar_sectors(p)
     ctx <- polar_ctx_of(p)
     expect_equal(abs(sum(s$theta1 - s$theta0)), 2 * pi)

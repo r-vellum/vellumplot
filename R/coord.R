@@ -613,6 +613,12 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #'   semicircular gauge.
 #' @param inner_radius Radius of the central hole as a fraction of the outer
 #'   radius (`0`–`1`); `0` (default) is a filled disc, `> 0` a donut/ring.
+#' @param expand If `TRUE` (default), the angle and radius axes keep their
+#'   scales' usual padding, as described above. If `FALSE`, they span exactly
+#'   their data, as under `coord_polar()`: the radius runs from the centre to
+#'   the rim and a continuous angle's ends meet. A discrete angle still keeps
+#'   half a band each side, so its first and last levels do not share an
+#'   angle. A scale's own `expand =` is kept either way.
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_bar(x = factor(cyl)) |>
@@ -624,7 +630,8 @@ coord_radial <- function(
   start = 0,
   end = NULL,
   direction = 1,
-  inner_radius = 0
+  inner_radius = 0,
+  expand = TRUE
 ) {
   .check_plot(plot)
   theta <- rlang::arg_match0(theta, c("x", "y"))
@@ -636,6 +643,9 @@ coord_radial <- function(
     cli::cli_abort("{.arg direction} must be {.val 1} or {.val -1}.")
   }
   .check_inner_radius(inner_radius)
+  if (!rlang::is_bool(expand)) {
+    cli::cli_abort("{.arg expand} must be {.code TRUE} or {.code FALSE}.")
+  }
   plot@coord <- CoordSpec(
     kind = "polar",
     theta = theta,
@@ -643,7 +653,7 @@ coord_radial <- function(
     end = if (is.null(end)) NULL else as.double(end),
     direction = as.double(direction),
     rmin = as.double(inner_radius),
-    expand = TRUE
+    expand = expand
   )
   plot
 }
