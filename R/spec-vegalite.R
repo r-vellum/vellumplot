@@ -1971,6 +1971,17 @@ spec_from_vegalite <- function(
         params$shape <- paste(base, "filled")
       }
     }
+    # the export scales a constant size by its constant shape's size factor
+    # (`.vl_point_size()`): undo it, so the size reads back as given
+    if (
+      identical(mark, "point") &&
+        is.numeric(params$size) &&
+        is.character(params$shape) &&
+        length(params$shape) == 1L
+    ) {
+      sp <- .shape_parts(params$shape)
+      params$size <- params$size / .shape_size_factor(sp$style, sp$marker)
+    }
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat

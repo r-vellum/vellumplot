@@ -1550,6 +1550,20 @@ test_that("point sizes export as the areas vellumplot draws", {
     spec_from_vegalite(const)@layers[[1]]@params$size,
     6
   )
+  # a bordered square or triangle, drawn at R's size for it, reads back at
+  # the size given, and exports the same area again
+  for (pch in c(22, 24)) {
+    bordered <- vplot(d) |>
+      mark_point(x = x, y = y, size = 4, shape = pch, fill = "red")
+    vl <- spec_to_vegalite(bordered)
+    back <- spec_from_vegalite(vl)
+    expect_equal(back@layers[[1]]@params$size, 4, info = pch)
+    expect_equal(
+      spec_to_vegalite(back)$encoding$size$value,
+      vl$encoding$size$value,
+      info = pch
+    )
+  }
   back <- spec_from_vegalite(spec_to_vegalite(p))
   expect_equal(back@scales[[3]]@range, c(1, 4))
 })
