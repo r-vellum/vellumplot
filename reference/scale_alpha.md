@@ -113,7 +113,8 @@ scale_alpha_ordinal(
 
   For `scale_alpha_manual()`, opacities in `[0, 1]`, one per level (or
   named by level, when the names are the default `limits`: a level with
-  no opacity gets no legend key, as in ggplot2).
+  no opacity gets no legend key, as in ggplot2). Unnamed opacities given
+  with explicit `breaks` pair with the breaks in order.
 
 - na.value:
 

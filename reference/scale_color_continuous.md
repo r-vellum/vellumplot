@@ -287,7 +287,9 @@ scale_colour_gradient2(
   levels by name, and the names are the default `limits`: a level with
   no colour draws in `na.value` and gets no legend key, as in ggplot2. A
   vector that names only some colours is matched by name too, and its
-  unnamed colours go unused.
+  unnamed colours go unused. Unnamed colours given with explicit
+  `breaks` pair with the breaks in order, and a level no break names
+  draws in `na.value`, as in ggplot2.
 
 - low, high:
 

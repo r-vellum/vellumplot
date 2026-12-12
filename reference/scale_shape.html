@@ -126,7 +126,8 @@ icon</strong> — a path <code>d</code> string (what icon sets ship) or a path t
 file. SVG values are drawn as crisp vector markers (via
 <code><a href="https://r-vellum.github.io/vellum/reference/vl_svg_path.html" class="external-link">vellum::svg_grob()</a></code>) and the legend shows the icon; the <code>size</code> aesthetic
 scales them.</p>
-<p>For <code>scale_shape_manual()</code> <code>values</code> is required, and may also be
+<p>For <code>scale_shape_manual()</code> <code>values</code> is required (unnamed values given
+with explicit <code>breaks</code> pair with the breaks in order), and may also be
 ggplot2's numeric shape codes (<code>16</code>, <code>17</code>, ...), which map to the nearest
 marker. As in ggplot2, the open codes (0-14) draw an outline in the point
 colour, the solid ones (15-20) fill with it, and the bordered ones (21-25)
@@ -164,7 +165,9 @@ for the levels in the data. Data outside <code>limits</code> draws as <code>na.v
 
 
 <dt id="arg-na-value">na.value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
-<dd><p>The shape drawn for missing values (default a circle).</p></dd>
+<dd><p>The shape drawn for missing values and for levels outside
+<code>limits</code>. <code>NULL</code> (the default) draws none, as in ggplot2: those points
+are removed with a warning and the legend's NA key is blank.</p></dd>
 
 
 <dt id="arg-drop">drop<a class="anchor" aria-label="anchor" href="#arg-drop"></a></dt>

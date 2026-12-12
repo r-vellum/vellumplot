@@ -58,7 +58,8 @@ scale_shape_discrete(
   [`vellum::svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.html))
   and the legend shows the icon; the `size` aesthetic scales them.
 
-  For `scale_shape_manual()` `values` is required, and may also be
+  For `scale_shape_manual()` `values` is required (unnamed values given
+  with explicit `breaks` pair with the breaks in order), and may also be
   ggplot2's numeric shape codes (`16`, `17`, ...), which map to the
   nearest marker. As in ggplot2, the open codes (0-14) draw an outline
   in the point colour, the solid ones (15-20) fill with it, and the
@@ -100,7 +101,9 @@ scale_shape_discrete(
 
 - na.value:
 
-  The shape drawn for missing values (default a circle).
+  The shape drawn for missing values and for levels outside `limits`.
+  `NULL` (the default) draws none, as in ggplot2: those points are
+  removed with a warning and the legend's NA key is blank.
 
 - drop:
 

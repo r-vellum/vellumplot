@@ -364,7 +364,9 @@ level. <code>limits</code> overrides it.</p></dd>
 data levels by name, and the names are the default <code>limits</code>: a level
 with no colour draws in <code>na.value</code> and gets no legend key, as in ggplot2.
 A vector that names only some colours is matched by name too, and its
-unnamed colours go unused.</p></dd>
+unnamed colours go unused. Unnamed colours given with explicit <code>breaks</code>
+pair with the breaks in order, and a level no break names draws in
+<code>na.value</code>, as in ggplot2.</p></dd>
 
 
 <dt id="arg-low-high">low, high<a class="anchor" aria-label="anchor" href="#arg-low-high"></a></dt>
