@@ -51,7 +51,8 @@ NULL
       next
     }
     n <- nrow(data)
-    cols <- list()
+    # the per-row values, by hidden column name
+    cols <- new.env(parent = emptyenv())
     pre <- function(q, key) {
       if (
         !rlang::is_quosure(q) ||
@@ -70,7 +71,7 @@ NULL
       }
       if (length(v) == n) {
         col <- paste0(.MAPPING_COL, i, "_", key)
-        cols[[col]] <<- v
+        assign(col, v, envir = cols)
         attr(q, "vp_pre") <- list(col = col)
       } else if (length(v) == 1L) {
         attr(q, "vp_pre") <- list(value = v)
@@ -102,6 +103,7 @@ NULL
       layer@encoding <- enc
       layer@interactivity <- inter
     }
+    cols <- mget(sort(ls(cols, all.names = TRUE)), envir = cols)
     if (length(cols)) {
       if (own) {
         for (col in names(cols)) {
