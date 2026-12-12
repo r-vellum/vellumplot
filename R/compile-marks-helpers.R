@@ -447,14 +447,21 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # icon) is passed through as a solid marker.
 .shape_parts <- function(shape) {
   shape <- as.character(shape)
-  m <- regmatches(shape, regexec("^(.+) (open|filled|bare|small)$", shape))
+  # A layer holds few distinct shapes but may hold millions of rows: parse each
+  # distinct value once and index the result back onto the rows.
+  u <- unique(shape)
+  m <- regmatches(u, regexec("^(.+) (open|filled|bare|small)$", u))
   base <- vapply(m, function(z) if (length(z)) z[2] else NA_character_, "")
   ok <- !is.na(base) & base %in% .BUILTIN_SHAPES
-  style <- rep("solid", length(shape))
+  style <- rep("solid", length(u))
   style[ok] <- vapply(m[ok], `[`, "", 3L)
-  marker <- shape
+  marker <- u
   marker[ok] <- base[ok]
-  list(marker = marker, style = style)
+  if (length(u) == length(shape)) {
+    return(list(marker = marker, style = style))
+  }
+  i <- match(shape, u)
+  list(marker = marker[i], style = style[i])
 }
 
 # The fill of points drawn with `style` (`.shape_parts()`): the solid fill
