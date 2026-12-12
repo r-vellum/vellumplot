@@ -1419,7 +1419,9 @@ ylim <- function(plot, ...) {
 #'   data levels by name, and the names are the default `limits`: a level
 #'   with no colour draws in `na.value` and gets no legend key, as in ggplot2.
 #'   A vector that names only some colours is matched by name too, and its
-#'   unnamed colours go unused.
+#'   unnamed colours go unused. Unnamed colours given with explicit `breaks`
+#'   pair with the breaks in order, and a level no break names draws in
+#'   `na.value`, as in ggplot2.
 #' @param colours For `scale_*_gradientn()`, an n-stop vector of colours the
 #'   continuous ramp interpolates through.
 #' @param limits For the continuous colour scales (including the gradient
@@ -1539,7 +1541,7 @@ scale_color_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "color",
-    values,
+    .name_values_by_breaks(values, breaks),
     name,
     breaks,
     labels,
@@ -1723,7 +1725,7 @@ scale_fill_manual <- function(
   plot <- .discrete_colour_scale(
     plot,
     "fill",
-    values,
+    .name_values_by_breaks(values, breaks),
     name,
     breaks,
     labels,
@@ -2890,7 +2892,8 @@ scale_size_binned <- function(
 #'
 #' @param values For `scale_size_manual()`, the sizes in mm, one per level (or
 #'   named by level, when the names are the default `limits`: a level with no
-#'   size gets no legend key, as in ggplot2).
+#'   size gets no legend key, as in ggplot2). Unnamed sizes given with
+#'   explicit `breaks` pair with the breaks in order.
 #' @param na.value For the discrete forms, the size drawn for missing values,
 #'   or `NULL` to drop them.
 #' @param drop For the discrete forms, drop factor levels that no row uses
@@ -2917,7 +2920,10 @@ scale_size_manual <- function(
     plot,
     "size",
     "discrete",
-    values = .check_manual_numbers(values, lower = 0),
+    values = .name_values_by_breaks(
+      .check_manual_numbers(values, lower = 0),
+      breaks
+    ),
     breaks = breaks,
     labels = labels,
     name = name,
@@ -3592,7 +3598,8 @@ scale_edge_linetype <- function(plot, values = NULL, name = NULL) {
 #'   [vellum::svg_grob()]) and the legend shows the icon; the `size` aesthetic
 #'   scales them.
 #'
-#'   For `scale_shape_manual()` `values` is required, and may also be
+#'   For `scale_shape_manual()` `values` is required (unnamed values given
+#'   with explicit `breaks` pair with the breaks in order), and may also be
 #'   ggplot2's numeric shape codes (`16`, `17`, ...), which map to the nearest
 #'   marker. As in ggplot2, the open codes (0-14) draw an outline in the point
 #'   colour, the solid ones (15-20) fill with it, and the bordered ones (21-25)
@@ -3676,7 +3683,7 @@ scale_shape_manual <- function(
   .check_manual_present(values)
   plot <- scale_shape(
     plot,
-    values = values,
+    values = .name_values_by_breaks(values, breaks),
     name = name,
     breaks = breaks,
     labels = labels,
@@ -3696,6 +3703,25 @@ scale_shape_discrete <- scale_shape
     cli::cli_abort("{.arg values} must be a non-empty vector.", call = call)
   }
   invisible(values)
+}
+
+# A `_manual()` scale's unnamed `values` paired with its explicit `breaks`, in
+# order, as ggplot2's `manual_scale()` does: the first value goes to the first
+# break, and a level no break names gets no value (it draws in `na.value`).
+# More breaks than values name only as many as there are values. Named values,
+# a breaks function and computed or hidden breaks leave `values` as given.
+.name_values_by_breaks <- function(values, breaks) {
+  if (
+    !is.vector(values) ||
+      !is.null(names(values)) ||
+      .is_waiver(breaks) ||
+      is.null(breaks) ||
+      is.function(breaks)
+  ) {
+    return(values)
+  }
+  names(values) <- as.character(breaks)[seq_along(values)]
+  values
 }
 
 #' Pattern (texture) scale
@@ -3876,7 +3902,8 @@ scale_alpha_continuous <- scale_alpha
 #'
 #' @param values For `scale_alpha_manual()`, opacities in `[0, 1]`, one per
 #'   level (or named by level, when the names are the default `limits`: a
-#'   level with no opacity gets no legend key, as in ggplot2).
+#'   level with no opacity gets no legend key, as in ggplot2). Unnamed
+#'   opacities given with explicit `breaks` pair with the breaks in order.
 #' @param na.value For the discrete forms, the opacity drawn for missing
 #'   values, or `NULL` to drop them.
 #' @param drop For the discrete forms, drop factor levels that no row uses
@@ -3903,7 +3930,10 @@ scale_alpha_manual <- function(
     plot,
     "alpha",
     "discrete",
-    values = .check_manual_numbers(values, lower = 0, upper = 1),
+    values = .name_values_by_breaks(
+      .check_manual_numbers(values, lower = 0, upper = 1),
+      breaks
+    ),
     breaks = breaks,
     labels = labels,
     name = name,
@@ -3989,7 +4019,8 @@ scale_alpha_ordinal <- function(
 #'   ggplot2's numeric line types (`1` solid, `2` dashed, ... `6` twodash).
 #'   Named values are matched to levels by name, and the names are the
 #'   default `limits`: a level with no line type gets no legend key, as in
-#'   ggplot2.
+#'   ggplot2. Unnamed values given with explicit `breaks` pair with the
+#'   breaks in order.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param breaks,labels,limits As for [scale_shape()].
 #' @param na.value The line type drawn for missing values, or `NULL`.
@@ -4048,7 +4079,7 @@ scale_linetype_manual <- function(
   .check_manual_present(values)
   plot <- scale_linetype(
     plot,
-    values = values,
+    values = .name_values_by_breaks(values, breaks),
     name = name,
     breaks = breaks,
     labels = labels,

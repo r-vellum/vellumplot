@@ -50,7 +50,8 @@ file. SVG values are drawn as crisp vector markers (via
 \code{\link[vellum:svg_grob]{vellum::svg_grob()}}) and the legend shows the icon; the \code{size} aesthetic
 scales them.
 
-For \code{scale_shape_manual()} \code{values} is required, and may also be
+For \code{scale_shape_manual()} \code{values} is required (unnamed values given
+with explicit \code{breaks} pair with the breaks in order), and may also be
 ggplot2's numeric shape codes (\code{16}, \code{17}, ...), which map to the nearest
 marker. As in ggplot2, the open codes (0-14) draw an outline in the point
 colour, the solid ones (15-20) fill with it, and the bordered ones (21-25)
