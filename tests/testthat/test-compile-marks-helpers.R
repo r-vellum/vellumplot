@@ -272,6 +272,19 @@ test_that("pch codes map to open, solid and bordered markers", {
   )
 })
 
+test_that("shape parts of repeated and missing shapes follow each row", {
+  sh <- factor(c("square bare", "circle open", NA, "square bare", "M0 0"))
+  sp <- .shape_parts(rep(sh, 3))
+  expect_identical(
+    sp$style,
+    rep(c("bare", "open", "solid", "bare", "solid"), 3)
+  )
+  expect_identical(
+    sp$marker,
+    rep(c("square", "circle", NA, "square", "M0 0"), 3)
+  )
+})
+
 test_that("open shapes draw stroke-only, in the plot and the shape legend", {
   p <- vplot(mt3) |>
     mark_point(x = wt, y = mpg, shape = fam) |>
