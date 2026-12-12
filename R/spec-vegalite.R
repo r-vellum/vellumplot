@@ -1251,7 +1251,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   scales_by_aes <- list()
   # the Vega-Lite channels each mapped colour aesthetic lands on (a bordered
   # point's fill and stroke, else colour), for the facet-level `resolve`
-  colour_channels <- list()
+  colour_channels <- new.env(parent = emptyenv())
   for (sc in spec$scales %||% list()) {
     scales_by_aes[[sc$aesthetic]] <- sc
   }
@@ -1302,7 +1302,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       if (aes %in% c("color", "fill")) {
-        colour_channels[[aes]] <<- union(colour_channels[[aes]], vlc)
+        assign(aes, union(colour_channels[[aes]], vlc), envir = colour_channels)
       }
       # fill has its own scale, though both land on Vega-Lite's colour
       sc <- scales_by_aes[[aes]]
@@ -1507,7 +1507,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     out$spec <- inner
     # free facet scales / resolve_scale() -> the facet-level resolve
-    res <- .resolve_to_vl(spec$resolve %||% list(), notes, colour_channels)
+    res <- .resolve_to_vl(
+      spec$resolve %||% list(),
+      notes,
+      as.list(colour_channels)
+    )
     if (!is.null(res)) {
       out$resolve <- res
     }
