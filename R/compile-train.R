@@ -1372,6 +1372,7 @@ NULL
     )))
     levs <- levs[levs %in% seen]
   }
+  scalespec <- .with_discrete_breaks(scalespec, levs)
   na_pos <- NULL
   if (!user_limits && anyNA(unlist(values, use.names = FALSE))) {
     levs <- c(levs, "NA")
@@ -1790,6 +1791,7 @@ NULL
     )
   } else {
     all_levels <- .discrete_scale_levels(scalespec, values)
+    scalespec <- .with_discrete_breaks(scalespec, all_levels)
     cols <- .discrete_colours(pal, all_levels, na_value)
     names(cols) <- all_levels
     map <- function(x) {
@@ -2246,6 +2248,7 @@ NULL
   titles
 ) {
   all_levels <- .discrete_scale_levels(scalespec, values)
+  scalespec <- .with_discrete_breaks(scalespec, all_levels)
   # Manual values (scale_size_manual(), scale_alpha_manual()) set each level's
   # output directly, so they imply no order and never warn.
   pal <- if (!is.null(scalespec)) scalespec@palette else NULL
@@ -2462,6 +2465,7 @@ NULL
     ))
   }
   levels <- .discrete_scale_levels(scalespec, values)
+  scalespec <- .with_discrete_breaks(scalespec, levels)
   .warn_shape_paths(levels)
   pal <- if (!is.null(scalespec) && !is.null(scalespec@palette)) {
     scalespec@palette
@@ -2646,6 +2650,7 @@ NULL
     ))
   }
   levels <- .discrete_scale_levels(scalespec, values)
+  scalespec <- .with_discrete_breaks(scalespec, levels)
   pal <- if (!is.null(scalespec) && !is.null(scalespec@palette)) {
     scalespec@palette
   } else {

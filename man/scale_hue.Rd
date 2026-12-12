@@ -141,8 +141,10 @@ scale_fill_ordinal(
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
 \item{breaks, labels}{The levels the legend shows and their labels (one per
-shown level, a vector named by level, or a function). \code{breaks = waiver()}
-(the default) shows every level and \code{breaks = NULL} drops the legend; \code{labels = waiver()} (the default) labels each key with
+shown level, a vector named by level, or a function). \code{breaks} may also
+be a function given the levels that returns the ones to show.
+\code{breaks = waiver()} (the default) shows every level and \code{breaks = NULL}
+drops the legend; \code{labels = waiver()} (the default) labels each key with
 its level and \code{labels = NULL} leaves the keys unlabelled.}
 
 \item{limits}{The levels the scale covers, or \code{NULL} for those in the data.}

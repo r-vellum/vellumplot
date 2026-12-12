@@ -197,6 +197,53 @@ test_that("scale_color_manual() takes breaks, limits and na.value", {
   expect_identical(sc$map(c("4", "6", "8")), c("red", "blue", "black"))
 })
 
+# --- discrete breaks functions -----------------------------------------------
+
+test_that("a discrete scale calls a breaks function with its levels", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  first_two <- function(x) x[1:2]
+  p <- vplot(d) |>
+    mark_point(x = g, y = y, color = g, shape = g, size = g, alpha = g) |>
+    mark_line(x = g, y = y, linetype = g) |>
+    scale_x_discrete(breaks = function(x) x[2:3]) |>
+    scale_color_hue(breaks = first_two) |>
+    scale_shape(breaks = first_two) |>
+    scale_size_discrete(breaks = first_two) |>
+    scale_alpha_discrete(breaks = first_two) |>
+    scale_linetype(breaks = first_two)
+  sc <- suppressWarnings(train_scales(p))
+  for (aes in c("color", "shape", "size", "alpha", "linetype")) {
+    expect_identical(sc[[aes]]$levels, c("a", "b"), label = aes)
+  }
+  expect_identical(sc$x$breaks, c(2L, 3L))
+  expect_identical(sc$x$labels, c("b", "c"))
+  # the mapping still covers every level
+  expect_length(unique(sc$color$map(d$g)), 3L)
+  expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
+  # a function that returns NULL leaves the legend no keys
+  none <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_hue(breaks = function(x) NULL)
+  expect_length(train_scales(none)$color$levels, 0L)
+  expect_no_error(vellum::as_vellum_scene(none))
+
+  skip_if_not_installed("ggplot2")
+  b <- ggplot2::ggplot_build(gg(
+    ggplot2::ggplot(d, ggplot2::aes(g, y, colour = g)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_x_discrete(breaks = function(x) x[2:3]) +
+      ggplot2::scale_colour_hue(breaks = first_two)
+  ))
+  expect_identical(
+    as.character(b$plot$scales$get_scales("colour")$get_breaks()),
+    sc$color$levels
+  )
+  expect_identical(
+    as.character(b$layout$panel_params[[1]]$x$get_breaks()),
+    sc$x$labels
+  )
+})
+
 # --- hue / grey / ordinal ----------------------------------------------------
 
 test_that("scale_color_hue() / scale_fill_hue() match ggplot2", {
