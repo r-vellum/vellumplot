@@ -87,7 +87,8 @@ NULL
 
 # vellumplot aesthetic <-> the Vega-Lite channel its scale resolves on (for the
 # facet-level `resolve`). `fill` shares Vega-Lite's `color` channel, as in the
-# encoding map.
+# encoding map, except on a bordered point, whose `fill` and `color` are
+# Vega-Lite's `fill` and `stroke` (`.resolve_to_vl()` is told so).
 .VL_RESOLVE <- c(
   x = "x",
   y = "y",
@@ -103,7 +104,7 @@ NULL
   x = "x",
   y = "y",
   color = "color",
-  fill = "color",
+  fill = "fill",
   stroke = "color",
   size = "size",
   shape = "shape",
@@ -598,32 +599,45 @@ NULL
 # field of the layer filters its invalid values out as before (vellumplot
 # removes those rows). Returns the mark, the encoding and the layer's
 # `transform` (NULL when there is nothing to filter).
-.vl_continuous_na <- function(mark_def, enc, L, RL, trained, scales_by_aes) {
+.vl_continuous_na <- function(
+  mark_def,
+  enc,
+  L,
+  RL,
+  trained,
+  scales_by_aes,
+  channels = c(color = "color", fill = "color")
+) {
   out <- list(mark = mark_def, encoding = enc, transform = NULL)
-  col <- enc$color
   continuous <- function(d) isTRUE(d$type %in% c("quantitative", "temporal"))
-  aes <- intersect(c("color", "fill"), names(L$encoding))
-  aes <- aes[vapply(
-    aes,
-    function(a) identical(L$encoding[[a]]$field, col$field),
-    logical(1)
-  )]
-  if (
-    !length(aes) ||
-      !is.character(col$field) ||
-      !continuous(col) ||
-      !is.null(col$aggregate) ||
-      !anyNA(RL$values[[aes[1]]])
-  ) {
+  shown <- character()
+  for (aes in intersect(names(channels), names(L$encoding))) {
+    vlc <- channels[[aes]]
+    d <- out$encoding[[vlc]]
+    if (
+      vlc %in%
+        shown ||
+        !is.list(d) ||
+        !is.character(d$field) ||
+        !identical(L$encoding[[aes]]$field, d$field) ||
+        !continuous(d) ||
+        !is.null(d$aggregate) ||
+        !anyNA(RL$values[[aes]])
+    ) {
+      next
+    }
+    out$encoding[[vlc]]$condition <- list(
+      test = paste0("!isValid(datum[", .vl_expr_quote(d$field), "])"),
+      value = .vl_na_colour(scales_by_aes[[aes]], trained[[aes]])
+    )
+    shown <- c(shown, vlc)
+  }
+  if (!length(shown)) {
     return(out)
   }
-  out$encoding$color$condition <- list(
-    test = paste0("!isValid(datum[", .vl_expr_quote(col$field), "])"),
-    value = .vl_na_colour(scales_by_aes[[aes[1]]], trained[[aes[1]]])
-  )
   out$mark$invalid <- "show"
   filters <- list()
-  for (vlc in setdiff(names(enc), c("color", "tooltip"))) {
+  for (vlc in setdiff(names(enc), c(shown, "tooltip"))) {
     d <- enc[[vlc]]
     # x2 / y2 have no type of their own: they share x's / y's
     typed <- if (vlc %in% c("x2", "y2")) enc[[substr(vlc, 1, 1)]] else d
@@ -984,20 +998,24 @@ NULL
 # rest (one legend per panel). Shared is Vega-Lite's facet default, so shared
 # entries are left out. An aesthetic with no Vega-Lite channel is reported.
 # NULL when nothing is independent.
-.resolve_to_vl <- function(resolve, notes) {
+.resolve_to_vl <- function(resolve, notes, channels = list()) {
   out <- list()
   for (aes in names(resolve)) {
     if (!identical(resolve[[aes]], "independent")) {
       next
     }
-    ch <- .vl_get(.VL_RESOLVE, aes)
-    if (is.null(ch)) {
+    # a colour aesthetic resolves on the channels its layers drew it on (a
+    # bordered point's `fill` and `stroke`)
+    chs <- channels[[aes]] %||% .vl_get(.VL_RESOLVE, aes)
+    if (is.null(chs)) {
       .vl_note(notes, paste0("resolve '", aes, "'"))
       next
     }
-    out$scale[[ch]] <- "independent"
-    guide <- if (ch %in% c("x", "y")) "axis" else "legend"
-    out[[guide]][[ch]] <- "independent"
+    for (ch in chs) {
+      out$scale[[ch]] <- "independent"
+      guide <- if (ch %in% c("x", "y")) "axis" else "legend"
+      out[[guide]][[ch]] <- "independent"
+    }
   }
   if (length(out)) out[intersect(c("scale", "axis", "legend"), names(out))]
 }
@@ -1231,6 +1249,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
 
   scales_by_aes <- list()
+  # the Vega-Lite channels each mapped colour aesthetic lands on (a bordered
+  # point's fill and stroke, else colour), for the facet-level `resolve`
+  colour_channels <- list()
   for (sc in spec$scales %||% list()) {
     scales_by_aes[[sc$aesthetic]] <- sc
   }
@@ -1279,6 +1300,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (is.null(vlc)) {
         .vl_note(notes, paste0("encoding '", aes, "'"))
         next
+      }
+      if (aes %in% c("color", "fill")) {
+        colour_channels[[aes]] <<- union(colour_channels[[aes]], vlc)
       }
       # fill has its own scale, though both land on Vega-Lite's colour
       sc <- scales_by_aes[[aes]]
@@ -1408,7 +1432,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         RL$values[["size"]]
       )
     }
-    na <- .vl_continuous_na(mark_def, enc, L, RL, trained, scales_by_aes)
+    na <- .vl_continuous_na(
+      mark_def,
+      enc,
+      L,
+      RL,
+      trained,
+      scales_by_aes,
+      c(color = channel_of("color"), fill = channel_of("fill"))
+    )
     res <- if (identical(mk, "point") && identical(L$mark, "point")) {
       .vl_point_shapes(
         na$mark,
@@ -1475,7 +1507,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     out$spec <- inner
     # free facet scales / resolve_scale() -> the facet-level resolve
-    res <- .resolve_to_vl(spec$resolve %||% list(), notes)
+    res <- .resolve_to_vl(spec$resolve %||% list(), notes, colour_channels)
     if (!is.null(res)) {
       out$resolve <- res
     }

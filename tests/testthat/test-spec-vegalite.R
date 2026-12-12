@@ -1553,3 +1553,44 @@ test_that("point sizes export as the areas vellumplot draws", {
   back <- spec_from_vegalite(spec_to_vegalite(p))
   expect_equal(back@scales[[3]]@range, c(1, 4))
 })
+
+test_that("a bordered point draws a missing continuous fill in na.value", {
+  d <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    v = c(1, NA, 3, 4),
+    g = c("a", "a", "b", "b")
+  )
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, fill = v, shape = 21, color = "black")
+  vl <- spec_to_vegalite(p)
+  # the fill channel carries the condition; Vega draws the row in grey50
+  expect_identical(vl$mark$invalid, "show")
+  expect_identical(
+    vl$encoding$fill$condition,
+    list(test = "!isValid(datum['v'])", value = "#7F7F7F")
+  )
+  expect_identical(vl$encoding$stroke, list(value = "black"))
+  # a mapped outline with missing values likewise, on the stroke
+  out <- vplot(d) |>
+    mark_point(x = x, y = y, color = v, shape = 21, fill = "white") |>
+    scale_color_continuous(na.value = "red")
+  expect_identical(
+    spec_to_vegalite(out)$encoding$stroke$condition$value,
+    "#FF0000"
+  )
+  # independent colour scales resolve on the channels the points use
+  q <- vplot(d) |>
+    mark_point(x = x, y = y, fill = v, color = g, shape = 21) |>
+    facet_wrap(~g) |>
+    resolve_scale(fill = "independent", color = "independent")
+  res <- spec_to_vegalite(q)$resolve
+  expect_identical(
+    res$scale,
+    list(fill = "independent", stroke = "independent")
+  )
+  expect_identical(
+    spec_from_vegalite(spec_to_vegalite(q))@resolve[c("fill", "color")],
+    list(fill = "independent", color = "independent")
+  )
+})
