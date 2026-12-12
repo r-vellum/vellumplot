@@ -994,28 +994,31 @@ interaction_model.default <- function(x) {
     list()
   }
   defined <- character()
-  uses <- list()
-  use <- function(name, what) {
-    uses[[name]] <<- unique(c(uses[[name]], what))
-  }
+  # one entry per use: the selection it names and what uses it
+  used <- character()
+  by <- character()
   for (p in plots) {
     defined <- c(defined, vapply(p@selections, function(s) s@name, ""))
     for (layer in p@layers) {
       for (nm in names(layer@encoding)) {
         cnd <- layer@encoding[[nm]]@condition
         if (!is.null(cnd)) {
-          use(cnd$selection, sprintf("condition() on %s", nm))
+          used <- c(used, cnd$selection)
+          by <- c(by, sprintf("condition() on %s", nm))
         }
       }
     }
     for (f in p@filters) {
-      use(f@selection, "filter_by()")
+      used <- c(used, f@selection)
+      by <- c(by, "filter_by()")
     }
     for (b in p@binds) {
-      use(b@selection, sprintf("bind_scale(aes = \"%s\")", b@aes))
+      used <- c(used, b@selection)
+      by <- c(by, sprintf("bind_scale(aes = \"%s\")", b@aes))
     }
   }
-  out <- uses[setdiff(names(uses), defined)]
+  miss <- !used %in% defined
+  out <- lapply(split(by[miss], factor(used[miss], unique(used[miss]))), unique)
   attr(out, "defined") <- unique(defined)
   out
 }
