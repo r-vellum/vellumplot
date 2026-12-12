@@ -332,7 +332,8 @@ spec_fields <- function(data, n_examples = 3L) {
     ("size" %in% enc || anyNA(layer@params$size))) ||
     (layer@mark %in% .LINEWIDTH_MARKS && "linewidth" %in% enc) ||
     (layer@mark %in% c("point", "line", "step") && "color" %in% enc) ||
-    (identical(layer@mark, "point") && "shape" %in% enc)
+    (identical(layer@mark, "point") &&
+      ("shape" %in% enc || .is_na_constant(layer@params$shape)))
 }
 
 # Can `layer` lose rows only the built panels know of: for its size
