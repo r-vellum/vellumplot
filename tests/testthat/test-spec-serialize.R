@@ -601,7 +601,11 @@ test_that("a partly named palette is written as its named values", {
     mark_point(x = g, y = y, shape = g) |>
     scale_shape_manual(values = c(c = 1, 16, 17))
   expect_identical(as_spec(p)$scales[[1]]$palette, list(c = "circle open"))
-  expect_identical(rt_svg(spec_from_json(spec_to_json(p))), rt_svg(p))
+  # levels a and b have no shape, so their points are removed with a warning
+  expect_identical(
+    suppressWarnings(rt_svg(spec_from_json(spec_to_json(p)))),
+    suppressWarnings(rt_svg(p))
+  )
   filled <- vplot(d) |>
     mark_bar(x = g, y = y, fill = g) |>
     scale_fill_manual(values = c(b = "blue", "red", "green"))

@@ -1096,18 +1096,19 @@ test_that("rotated and wrapped axes render without error", {
   ))
 })
 
-# NA legend keys for mapped size / shape aesthetics. Also: NA in a shape
-# aesthetic no longer errors (it maps to a neutral shape).
+# NA legend keys for mapped size / shape aesthetics. A missing shape draws no
+# point, as in ggplot2.
 
 resolved_one <- function(aes, values) {
   list(list(mark = "point", values = stats::setNames(list(values), aes)))
 }
 
-test_that("NA in a shape aesthetic renders (no crash) and adds an NA key", {
+test_that("NA in a shape aesthetic removes its points and keeps an NA key", {
   df <- data.frame(x = 1:6, y = 1:6, g = c("a", "b", "a", "b", NA, NA))
   p <- vplot(df) |> mark_point(x = x, y = y, shape = g)
   f <- local_tempfile(fileext = ".svg")
-  expect_no_error(render_plot(p, f)) # previously errored: "Unknown point shape: NA"
+  # the two NA rows draw no point, with ggplot2's warning
+  expect_warning(render_plot(p, f), class = "vellumplot_missing_rows")
 
   sc <- .train_shape(p, resolved_one("shape", df$g))
   expect_true(isTRUE(sc$na))
