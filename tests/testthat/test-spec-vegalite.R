@@ -1480,3 +1480,76 @@ test_that("an open date limit exports only its finite end", {
   expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
 })
+
+test_that("a bordered point exports its fill and outline as fill and stroke", {
+  d <- data.frame(x = 1:3, y = 1:3, f = c("a", "b", "c"))
+  p <- vplot(d) |> mark_point(x = x, y = y, fill = f, shape = 21, color = "red")
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$fill$field, "f")
+  expect_identical(vl$encoding$stroke, list(value = "red"))
+  expect_null(vl$encoding$color)
+  expect_true(vl$mark$filled)
+  # the outline is black, and the inside empty, unless given
+  plain <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, shape = 22)
+  )$encoding
+  expect_identical(plain$stroke, list(value = "black"))
+  expect_identical(plain$fill, list(value = "transparent"))
+  # a shape scale of bordered shapes, with a mapped outline
+  mapped <- spec_to_vegalite(
+    vplot(d) |>
+      mark_point(x = x, y = y, shape = f, color = f, fill = "white") |>
+      scale_shape_manual(values = c(21, 22, 24))
+  )$encoding
+  expect_identical(mapped$stroke$field, "f")
+  expect_identical(mapped$fill, list(value = "white"))
+  # a solid point keeps the colour channel
+  solid <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, fill = f))
+  expect_identical(solid$encoding$color$field, "f")
+  # on import, fill and stroke read back as a bordered point
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@layers[[1]]@params$shape, "circle filled")
+  expect_identical(back@layers[[1]]@params$color, "red")
+  expect_identical(spec_to_vegalite(back), vl)
+})
+
+test_that("point sizes export as the areas vellumplot draws", {
+  d <- data.frame(x = 1:3, y = 1:3, v = c(1, 2, 3), g = c("a", "b", "c"))
+  # Vega's size is the area of the symbol's bounding box in px^2: a circle
+  # of radius 6 mm (22.68 px at 96 px to the inch) has size 45.35^2
+  area <- function(r_mm) (2 * r_mm * 96 / 25.4)^2
+  const <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, size = 6))
+  expect_equal(const$encoding$size$value, area(6))
+  # pch 20 is drawn at 2/3 the size of pch 19
+  small <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, size = 6, shape = 20)
+  )
+  expect_equal(small$encoding$size$value, area(4))
+  # a mapped size writes the radii its scale draws, as areas
+  p <- vplot(d) |> mark_point(x = x, y = y, size = v)
+  sc <- spec_to_vegalite(p)$encoding$size$scale
+  r <- train_scales(p)$size$map(sc$domain)
+  expect_equal(range(sc$domain), c(1, 3))
+  expect_equal(sc$range, area(r))
+  manual <- vplot(d) |>
+    mark_point(x = x, y = y, size = g) |>
+    scale_size_manual(values = c(1, 2, 3))
+  sc <- spec_to_vegalite(manual)$encoding$size$scale
+  expect_identical(sc$domain, c("a", "b", "c"))
+  expect_equal(sc$range, area(1:3))
+  # the sizes read back in mm
+  for (q in list(
+    vplot(d) |> mark_point(x = x, y = y, size = 6),
+    p,
+    manual
+  )) {
+    vl <- spec_to_vegalite(q)
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
+  expect_equal(
+    spec_from_vegalite(const)@layers[[1]]@params$size,
+    6
+  )
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_equal(back@scales[[3]]@range, c(1, 4))
+})
