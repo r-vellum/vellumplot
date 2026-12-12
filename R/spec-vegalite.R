@@ -358,6 +358,10 @@ NULL
   out
 }
 
+# An SVG path that draws nothing: the shape of a point vellumplot does not
+# draw (a missing shape with no `na.value`) and of its blank legend key.
+.VL_NO_SHAPE <- "M0,0Z"
+
 # A point layer's shapes in Vega's terms. Vega-Lite's point mark is hollow
 # by default, where vellumplot fills its default point, so the mark says
 # `filled` either way: hollow when every shape it draws is open, filled
@@ -383,15 +387,17 @@ NULL
   na_shape <- NULL
   if (ok && anyNA(values) && !is.null(sh$scale$domain)) {
     # missing values: a null level drawn in the shape vellumplot gives them
+    # (the scale's na.value), or, with none, in an empty path, as vellumplot
+    # draws no such point and keys it blank
     na_shape <- tryCatch(trained$map(NA), error = function(e) NULL)
-    if (length(na_shape) != 1L || is.na(na_shape)) {
-      na_shape <- .SHAPE_NA
+    if (length(na_shape) != 1L) {
+      na_shape <- NA_character_
     }
   }
   drawn <- if (!is.null(sh$value)) {
     sh$value
   } else if (!is.null(sh$scale$range)) {
-    c(unlist(sh$scale$range), na_shape)
+    c(unlist(sh$scale$range), na_shape[!is.na(na_shape)])
   } else if (is.null(sh)) {
     "circle"
   }
@@ -407,7 +413,10 @@ NULL
     hidden <- "legend" %in% names(sh) && is.null(sh$legend)
     shown <- sh$legend$values %||% sh$scale$domain
     sh$scale$domain <- c(sh$scale$domain, NA)
-    sh$scale$range <- c(sh$scale$range, .vl_shapes(na_shape, filled))
+    sh$scale$range <- c(
+      sh$scale$range,
+      if (is.na(na_shape)) .VL_NO_SHAPE else .vl_shapes(na_shape, filled)
+    )
     if (!hidden && isTRUE(trained$na) && is.null(sh$legend$values)) {
       sh$legend$labelExpr <- .vl_label_expr(values)
     } else if (!hidden && is.null(sh$legend$values)) {

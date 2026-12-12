@@ -152,7 +152,21 @@ NULL
 # colour for (a point; a line or step at a series end) draw no such row, and
 # `.panel_size_drops()` counts it in the "Removed n rows" warning.
 .colour_missing <- function(L, sc, n = L$n) {
-  v <- L$values$color
+  .mapped_missing(L$values$color, sc, n)
+}
+
+# Per row of layer `L` (`n` rows), is its mapped shape missing through the
+# shape scale `sc`: a missing value, or one outside the limits, with no
+# `na.value`? NULL when `L` maps no shape. A point draws no such row, as in
+# ggplot2, and `.panel_size_drops()` counts it in the "Removed n rows"
+# warning.
+.shape_missing <- function(L, sc, n = L$n) {
+  .mapped_missing(L$values$shape, sc, n)
+}
+
+# Per row, does the scale `sc` map the values `v` (one, or one per row of
+# `n`) to NA? NULL without a scale or values.
+.mapped_missing <- function(v, sc, n) {
   if (is.null(sc) || is.null(v) || !length(v) %in% c(1L, n)) {
     return(NULL)
   }

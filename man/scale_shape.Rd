@@ -78,7 +78,9 @@ and \code{NULL} leaves the keys unlabelled. A plotmath
 \item{limits}{The levels the scale covers (a character vector), or \code{NULL}
 for the levels in the data. Data outside \code{limits} draws as \code{na.value}.}
 
-\item{na.value}{The shape drawn for missing values (default a circle).}
+\item{na.value}{The shape drawn for missing values and for levels outside
+\code{limits}. \code{NULL} (the default) draws none, as in ggplot2: those points
+are removed with a warning and the legend's NA key is blank.}
 
 \item{drop}{For the discrete scales, drop factor levels that no row uses
 (default \code{TRUE}, as in ggplot2): they get no legend key and no palette
