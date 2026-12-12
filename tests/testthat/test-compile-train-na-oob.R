@@ -1603,6 +1603,10 @@ test_that("a constant shape = NA removes the points with the warning, as ggplot2
   )
   expect_identical(oc_count(oc_svg(p), "<circle"), 0L)
   expect_identical(spec_diagnose(p)$report$missing, 3L)
+  # the setting survives the JSON round trip, written as null
+  q <- spec_from_json(spec_to_json(p))
+  expect_identical(q@layers[[1]]@params$shape, NA)
+  expect_identical(oc_removed(q), 3L)
   skip_if_not_installed("ggplot2")
   expect_identical(
     oc_removed(p),
