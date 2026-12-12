@@ -29,7 +29,9 @@ mark_donut(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{value}{Encoding (tidy-eval) for each slice's magnitude.}
+\item{value}{Encoding (tidy-eval) for each slice's magnitude. Required:
+unlike ggplot2's \code{geom_bar() + coord_polar("y")} idiom, a pie does not
+count rows, so count them first (e.g. with \code{dplyr::count()}).}
 
 \item{fill}{Encoding (tidy-eval) for the slice colour. Omit for a single
 slice.}

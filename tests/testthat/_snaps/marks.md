@@ -1,3 +1,13 @@
+# mark_pie and mark_donut without a value abort naming `value`
+
+    Code
+      mark_pie(vplot(mtcars), fill = factor(cyl))
+    Condition
+      Error in `mark_pie()`:
+      ! `mark_pie()` / `mark_donut()` need a `value` for the slice sizes.
+      i Map `value` to a column, e.g. `mark_pie(value = n, fill = part)`.
+      i To count rows per slice, count them first, e.g. with `dplyr::count()`.
+
 # an unnamed argument in a mark's dots errors naming the mark and its position
 
     Code

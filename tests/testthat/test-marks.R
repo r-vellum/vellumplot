@@ -535,6 +535,17 @@ test_that("mark_donut sets the inner-hole radius", {
   expect_error(vplot(df) |> mark_donut(value = n, inner_radius = 1.5))
 })
 
+test_that("mark_pie and mark_donut without a value abort naming `value`", {
+  expect_snapshot(error = TRUE, {
+    vplot(mtcars) |> mark_pie(fill = factor(cyl))
+  })
+  expect_error(
+    vplot(mtcars) |> mark_donut(fill = factor(cyl)),
+    class = "rlang_error",
+    regexp = "value"
+  )
+})
+
 test_that("mark_pie errors on a conflicting non-polar coord", {
   expect_error(
     vplot(df) |> coord_cartesian() |> mark_pie(value = n, fill = part),
