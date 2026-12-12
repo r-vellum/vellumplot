@@ -970,7 +970,8 @@ test_that("Vega-Lite pairs an unnamed palette with the levels in order", {
   # them, rather than to Vega-Lite's sorted domain
   expect_identical(unlist(sc$domain), c("c", "b", "a"))
   expect_identical(unlist(sc$range), c("#FF0000", "#00FF00", "#0000FF"))
-  # a level `breaks` leaves out of the legend keeps its colour
+  # unnamed values pair with `breaks`, as in ggplot2: a level no break
+  # names is drawn in na.value, and stays out of the legend
   h <- data.frame(x = 1:6, y = 1:6, h = c("a", "b", "c", "a", "b", "b"))
   enc <- spec_to_vegalite(
     vplot(h) |>
@@ -981,7 +982,7 @@ test_that("Vega-Lite pairs an unnamed palette with the levels in order", {
       )
   )$encoding$color
   expect_identical(unlist(enc$scale$domain), c("c", "a", "b"))
-  expect_identical(unlist(enc$scale$range), c("#00FF00", "#FF0000", "#0000FF"))
+  expect_identical(unlist(enc$scale$range), c("#FF0000", "#0000FF", "#7F7F7F"))
   expect_identical(unlist(enc$legend$values), c("c", "a"))
   # a palette name resolves to the colours vellumplot draws
   tr <- build_panels(p |> scale_color_discrete(palette = "Set 2"))$scales$color
