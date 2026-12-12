@@ -1611,28 +1611,31 @@ test_that("a bordered point draws a missing continuous fill in na.value", {
 
 test_that("field names with dots or brackets are escaped for Vega-Lite", {
   # Vega-Lite reads `Sepal.Length` as the property `Length` of `Sepal` and
-  # draws no point; `Sepal\.Length` is the column
+  # draws no point; `Sepal\\.Length` is the column. The title is the name
+  # as it is, where Vega-Lite would print the escapes.
   p <- vplot(iris) |>
-    mark_point(x = Sepal.Length, y = Petal.Width, color = Species) |>
-    facet_wrap(~Species)
+    mark_point(x = Sepal.Length, y = Petal.Width, color = Species)
   vl <- spec_to_vegalite(p)
-  expect_identical(vl$spec$encoding$x$field, "Sepal\\.Length")
-  expect_identical(vl$spec$encoding$y$field, "Petal\\.Width")
-  expect_identical(vl$facet$field, "Species")
+  expect_identical(vl$encoding$x$field, "Sepal\\.Length")
+  expect_identical(vl$encoding$x$title, "Sepal.Length")
+  expect_identical(vl$encoding$y$field, "Petal\\.Width")
+  expect_identical(vl$encoding$y$title, "Petal.Width")
+  # a plain name keeps Vega-Lite's own title
+  expect_identical(vl$encoding$color$field, "Species")
+  expect_null(vl$encoding$color$title)
   # the inline rows keep the column names as they are
   expect_true("Sepal.Length" %in% names(vl$data$values[[1]]))
-  # brackets and backslashes too, and the import reads the names back
-  d <- data.frame(`a[1]` = 1:3, `b\\c` = c(2, NA, 4), check.names = FALSE)
-  q <- vplot(d) |>
-    mark_point(x = `a[1]`, y = `a[1]`, color = `b\\c`)
+  # a scale's name stays the title
+  named <- spec_to_vegalite(p |> scale_x_continuous(name = "Sepal length"))
+  expect_identical(named$encoding$x$title, "Sepal length")
+  # brackets too, and an expression names the column as it is
+  d <- data.frame(`a[1]` = 1:3, `b.c` = c(2, NA, 4), check.names = FALSE)
+  q <- vplot(d) |> mark_point(x = `a[1]`, y = `a[1]`, color = b.c)
   vl <- spec_to_vegalite(q)
   expect_identical(vl$encoding$x$field, "a\\[1\\]")
-  expect_identical(vl$encoding$color$field, "b\\\\c")
-  # an expression names the column as it is
-  expect_identical(
-    vl$encoding$color$condition$test,
-    "!isValid(datum['b\\\\c'])"
-  )
+  expect_identical(vl$encoding$x$title, "a[1]")
+  expect_identical(vl$encoding$color$condition$test, "!isValid(datum['b.c'])")
+  # the import reads the names back, without the titles
   for (r in list(p, q)) {
     vl <- spec_to_vegalite(r)
     back <- spec_from_vegalite(vl)
@@ -1643,4 +1646,40 @@ test_that("field names with dots or brackets are escaped for Vega-Lite", {
     rlang::as_label(back@layers[[1]]@encoding$x@expr),
     "Sepal.Length"
   )
+  expect_false(any(vapply(back@scales, function(s) !is.null(s@name), NA)))
+})
+
+test_that("a dotted discrete field keeps its level order in Vega-Lite", {
+  d <- data.frame(
+    g.x = factor(c("p", "q", "p", NA), levels = c("q", "p")),
+    y = c(1, 2, 3, 4),
+    h = 1:4
+  )
+  # Vega-Lite's sort array breaks on an escaped field, so the levels are
+  # the scale's domain, the missing values last, and the colours follow
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = g.x, y = y, color = g.x)
+  )$encoding
+  expect_null(enc$x$sort)
+  expect_identical(enc$x$scale$domain, c("q", "p", NA))
+  expect_identical(enc$color$scale$domain, c("q", "p", NA))
+  tr <- train_scales(vplot(d) |> mark_point(x = g.x, y = y, color = g.x))
+  expect_identical(
+    unlist(enc$color$scale$range)[1:2],
+    .vl_css_colours(tr$color$colors)
+  )
+  # a facet on it facets on a plain copy of the column, which sorts, titled
+  # with the column's name; the import facets on the column again
+  f <- vplot(d) |> mark_point(x = h, y = y) |> facet_wrap(~g.x)
+  vl <- spec_to_vegalite(f)
+  expect_identical(
+    vl$transform,
+    list(list(calculate = "datum['g.x']", as = "vellumplot_facet_1"))
+  )
+  expect_identical(vl$facet$field, "vellumplot_facet_1")
+  expect_identical(vl$facet$title, "g.x")
+  expect_identical(vl$facet$sort, c("q", "p"))
+  back <- spec_from_vegalite(vl)
+  expect_identical(levels(back@data$g.x), c("q", "p"))
+  expect_identical(spec_to_vegalite(back), vl)
 })

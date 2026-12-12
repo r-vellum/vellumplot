@@ -1181,9 +1181,12 @@ NULL
 #' the `stroke` around it (black by default). Point sizes, vellumplot's
 #' marker radius in mm, export as the symbol areas Vega-Lite reads (a size
 #' scale writes the areas it draws at stops over its range), and read back
-#' in mm on import. A field name's dots, brackets
-#' and backslashes are escaped (`Sepal\.Length`), as Vega-Lite would read
-#' them as a nested property; the import reads them back. Date-times export as
+#' in mm on import. A field name's dots and brackets are escaped
+#' (`Sepal\.Length`), as Vega-Lite would read them as a nested property, and
+#' the field is titled with its name as it is; a discrete one writes its
+#' levels as the scale's domain, and a facet on one facets on a copy of the
+#' column under a plain name. The import reads them all back. (Vega-Lite reads
+#' no field whose name holds a backslash.) Date-times export as
 #' ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
@@ -1357,7 +1360,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         pos <- .vl_get(c(xmin = "x", ymin = "y"), aes) %||% aes
         d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
         if (is.null(d$scale$domain) && is.null(d$sort)) {
-          d$sort <- .vl_level_order(trained[[pos]], RL$values[[aes]])
+          srt <- .vl_level_order(trained[[pos]], RL$values[[aes]])
+          if (!is.null(srt) && .vl_needs_escape(d$field)) {
+            # Vega-Lite's sort array names its index field after the escaped
+            # field and then misreads it, so the levels lose their order:
+            # write them as the scale's domain, missing values last
+            d$scale$domain <- c(srt, if (anyNA(RL$values[[aes]])) NA)
+          } else {
+            d$sort <- srt
+          }
         }
         # a discrete axis labels its missing values "NA", as vellumplot does
         if (
@@ -1483,10 +1494,29 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     inner <- out[c("mark", "encoding", "layer")]
     inner <- inner[!vapply(inner, is.null, logical(1))]
     out[c("mark", "encoding", "layer")] <- NULL
+    facet_calc <- new.env(parent = emptyenv())
+    facet_calc$transform <- list()
     facet_def <- function(field) {
       def <- list(field = field, type = "nominal")
       vals <- .vl_facet_values(plot, field)
       def$sort <- .vl_facet_sort(vals)
+      if (!is.null(def$sort) && .vl_needs_escape(field)) {
+        # Vega-Lite names the fields it derives to sort the panels after the
+        # escaped field and then misreads them, so the panels lose their
+        # order: facet on a copy of the column under a plain name instead,
+        # titled with the column's own (`spec_from_vegalite()` reads the copy
+        # back as the column)
+        copy <- paste0(.VL_FACET_COPY, length(facet_calc$transform) + 1L)
+        facet_calc$transform <- c(
+          facet_calc$transform,
+          list(list(
+            calculate = paste0("datum[", .vl_expr_quote(field), "]"),
+            as = copy
+          ))
+        )
+        def$field <- copy
+        def$title <- field
+      }
       if (length(vals)) {
         lab <- .vl_label_expr(.facet_pool(vals))
         if (!is.null(lab)) {
@@ -1509,6 +1539,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
     }
     out$spec <- inner
+    if (length(facet_calc$transform)) {
+      out$transform <- c(out$transform, facet_calc$transform)
+    }
     # free facet scales / resolve_scale() -> the facet-level resolve
     res <- .resolve_to_vl(
       spec$resolve %||% list(),
@@ -1551,6 +1584,55 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # an index, so a column such as `Sepal.Length` names nothing unless the dots,
 # brackets and backslashes are escaped with a backslash. Expressions
 # (`datum['Sepal.Length']`) take the name as it is.
+# The plain name a facet field is copied to when its own needs escaping.
+.VL_FACET_COPY <- "vellumplot_facet_"
+
+# The reverse of that copy: a facet on a column `spec_to_vegalite()` copied
+# (a top-level `calculate` of `datum['<column>']` as `vellumplot_facet_<n>`)
+# facets on the column again, and the copy and its title go.
+.vl_facet_copies_from_vl <- function(vl) {
+  tr <- vl$transform
+  if (!is.list(tr) || !is.list(vl$facet)) {
+    return(vl)
+  }
+  re <- "^datum\\['((?:[^'\\\\]|\\\\.)*)'\\]$"
+  keep <- rep(TRUE, length(tr))
+  for (i in seq_along(tr)) {
+    t <- tr[[i]]
+    as <- t$as
+    if (
+      !is.character(t$calculate) ||
+        !is.character(as) ||
+        !startsWith(as, .VL_FACET_COPY) ||
+        !grepl(re, t$calculate, perl = TRUE)
+    ) {
+      next
+    }
+    col <- gsub("\\\\(.)", "\\1", sub(re, "\\1", t$calculate, perl = TRUE))
+    restore <- function(def) {
+      if (is.list(def) && identical(def$field, as)) {
+        def$field <- col
+        if (identical(def$title, col)) {
+          def$title <- NULL
+        }
+      }
+      def
+    }
+    vl$facet <- if (!is.null(vl$facet$field)) {
+      restore(vl$facet)
+    } else {
+      lapply(vl$facet, restore)
+    }
+    keep[i] <- FALSE
+  }
+  vl$transform <- if (any(keep)) tr[keep]
+  vl
+}
+
+.vl_needs_escape <- function(x) {
+  is.character(x) && length(x) == 1L && grepl("[][.\\\\]", x, perl = TRUE)
+}
+
 .vl_escape_field <- function(x) {
   gsub("([][.\\\\])", "\\\\\\1", x, perl = TRUE)
 }
@@ -1566,10 +1648,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (!is.list(x)) {
     return(x)
   }
-  for (nm in setdiff(names(x) %||% character(), "data")) {
-    el <- x[[nm]]
-    if (identical(nm, "field") && is.character(el) && length(el) == 1L) {
-      x[[nm]] <- f(el)
+  fld <- x[["field"]]
+  if (is.character(fld) && length(fld) == 1L) {
+    x[["field"]] <- f(fld)
+    # Vega-Lite titles a field definition (an axis, legend or facet header)
+    # with its field, escapes and all: an escaped field gets its name as the
+    # title, and that title is dropped again on import
+    if (!is.null(x[["type"]]) && !identical(x[["field"]], fld)) {
+      if (identical(f, .vl_escape_field) && is.null(x[["title"]])) {
+        x[["title"]] <- fld
+      } else if (identical(x[["title"]], x[["field"]])) {
+        x[["title"]] <- NULL
+      }
     }
   }
   keep <- names(x) %||% rep("", length(x))
@@ -1781,7 +1871,7 @@ spec_from_vegalite <- function(
     vl <- .read_json_spec(vl, "spec_from_vegalite()")
   }
   if (is.list(vl)) {
-    vl <- .vl_fields(vl, .vl_unescape_field)
+    vl <- .vl_facet_copies_from_vl(.vl_fields(vl, .vl_unescape_field))
   }
   dropped <- character(0)
 
