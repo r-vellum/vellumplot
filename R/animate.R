@@ -467,6 +467,9 @@ animate <- function(
       Filter(Negate(is.null), lapply(plot@layers, function(L) L@data))
     )
   }
+  # The mappings are evaluated on the whole data, before it is split into
+  # states or revealed, as gganimate evaluates them before its transition does.
+  plot <- .materialise_mappings(plot)
 
   # A reveal is not a state tween: each frame is its own keyframe, compiled
   # from the rows revealed so far (see `.animate_reveal()`).
@@ -1376,7 +1379,7 @@ animate <- function(
     if (is.null(ch) || isTRUE(ch@after)) {
       return(NULL)
     }
-    v <- tryCatch(rlang::eval_tidy(ch@expr, data), error = function(e) NULL)
+    v <- tryCatch(.eval_mapping(ch@expr, data), error = function(e) NULL)
     if (length(v) == n) v else NULL
   }
   parts <- list()

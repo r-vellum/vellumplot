@@ -748,7 +748,7 @@ NULL
     if (isTRUE(ch@after)) {
       return(NULL)
     }
-    v <- rlang::eval_tidy(ch@expr, data = cd)
+    v <- .eval_mapping(ch@expr, cd)
     if (length(v) == nrow(cd) && .is_continuous_position(v)) as.numeric(v)
   })
   unlist(out, use.names = FALSE)

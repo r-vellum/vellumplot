@@ -15,6 +15,131 @@ NULL
   out
 }
 
+# The prefix of the hidden data columns `.materialise_mappings()` adds.
+.MAPPING_COL <- "..vellumplot_mapping_"
+
+# Each layer's mappings evaluated once on the layer's whole data, before the
+# data is split into facet panels or animation states. ggplot2 evaluates
+# aesthetics on the whole layer data (`compute_aesthetics()`), and gganimate
+# splits its states after that, so `y = mpg - mean(mpg)` centres on the mean
+# of every row and `color = cut(hp, 3)` cuts the whole range into one set of
+# bins, whichever panel or state a row lands in. The stats still run per panel,
+# on the already evaluated values.
+#
+# A mapping that yields one value per row is kept as a hidden column of the
+# layer's data (or the plot's, for a layer without its own), so it is subset
+# with the rows; one that yields a single value is kept as that value. Either
+# way the quosure gets a `vp_pre` attribute that `.eval_mapping()` reads in
+# place of evaluating it again; its expression is unchanged, so titles and
+# serialisation still read the mapping as written. Left as they are: bare
+# columns and constants (row-wise already), `after_stat()` mappings
+# (evaluated on the stat's output), mappings already evaluated, and any whose
+# evaluation fails or returns some other length (they are evaluated on each
+# subset, as before, where the error is reported in context).
+.materialise_mappings <- function(spec) {
+  if (!S7::S7_inherits(spec, PlotSpec) || !length(spec@layers)) {
+    return(spec)
+  }
+  plot_cols <- list()
+  changed <- FALSE
+  layers <- spec@layers
+  for (i in seq_along(layers)) {
+    layer <- layers[[i]]
+    own <- !is.null(layer@data)
+    data <- if (own) layer@data else spec@data
+    if (!is.data.frame(data) || !nrow(data)) {
+      next
+    }
+    n <- nrow(data)
+    cols <- list()
+    pre <- function(q, key) {
+      if (
+        !rlang::is_quosure(q) ||
+          !is.null(attr(q, "vp_pre", exact = TRUE)) ||
+          !is.null(.after_stat_inner(q))
+      ) {
+        return(q)
+      }
+      e <- rlang::quo_get_expr(q)
+      if (is.symbol(e) || !length(all.vars(e))) {
+        return(q)
+      }
+      v <- tryCatch(rlang::eval_tidy(q, data = data), error = function(e) NULL)
+      if (is.null(v) || !is.null(dim(v)) || inherits(v, "POSIXlt")) {
+        return(q)
+      }
+      if (length(v) == n) {
+        col <- paste0(.MAPPING_COL, i, "_", key)
+        cols[[col]] <<- v
+        attr(q, "vp_pre") <- list(col = col)
+      } else if (length(v) == 1L) {
+        attr(q, "vp_pre") <- list(value = v)
+      }
+      q
+    }
+    enc <- layer@encoding
+    for (nm in names(enc)) {
+      ch <- enc[[nm]]
+      if (isTRUE(ch@after)) {
+        next
+      }
+      ch@expr <- pre(ch@expr, nm)
+      if (!is.null(ch@condition$if_false)) {
+        cnd <- ch@condition
+        cnd$if_false <- pre(cnd$if_false, paste0(nm, "_if_false"))
+        ch@condition <- cnd
+      }
+      enc[[nm]] <- ch
+    }
+    inter <- layer@interactivity
+    for (nm in names(inter)) {
+      inter[[nm]] <- pre(inter[[nm]], paste0("interactivity_", nm))
+    }
+    if (
+      !identical(enc, layer@encoding) || !identical(inter, layer@interactivity)
+    ) {
+      changed <- TRUE
+      layer@encoding <- enc
+      layer@interactivity <- inter
+    }
+    if (length(cols)) {
+      if (own) {
+        for (col in names(cols)) {
+          layer@data[[col]] <- cols[[col]]
+        }
+      } else {
+        plot_cols <- c(plot_cols, cols)
+      }
+    }
+    layers[[i]] <- layer
+  }
+  if (!changed) {
+    return(spec)
+  }
+  for (col in names(plot_cols)) {
+    spec@data[[col]] <- plot_cols[[col]]
+  }
+  spec@layers <- layers
+  spec
+}
+
+# A mapping's values on `data`: the values `.materialise_mappings()` evaluated
+# on the whole data (the rows of `data`, or the single value), else the
+# mapping evaluated on `data` itself.
+.eval_mapping <- function(q, data) {
+  pre <- attr(q, "vp_pre", exact = TRUE)
+  if (!is.null(pre)) {
+    if (is.null(pre$col)) {
+      return(pre$value)
+    }
+    v <- data[[pre$col]]
+    if (!is.null(v)) {
+      return(v)
+    }
+  }
+  rlang::eval_tidy(q, data = data)
+}
+
 # Evaluate one layer's stage-1 (data) channel expressions against the data.
 # `after_stat()` channels are deferred (kept as quosures in `after`) and
 # evaluated later against the stat output. Returns the resolved values, types,
@@ -40,7 +165,7 @@ NULL
     # A constant `if_true` is a setting (the layer param holds it): it gets no
     # values, so it trains no scale and draws no legend.
     if (!.cond_constant(ch, nm)) {
-      v <- rlang::eval_tidy(ch@expr, data = data)
+      v <- .eval_mapping(ch@expr, data)
       if (nm %in% as_disc && is.numeric(v)) {
         v <- .as_discrete_numbers(v)
         disc_numbers <- c(disc_numbers, nm)
@@ -51,7 +176,7 @@ NULL
     if (!is.null(ch@condition)) {
       cnd <- ch@condition
       if_false <- if (!is.null(cnd$if_false)) {
-        rlang::eval_tidy(cnd$if_false, data = data)
+        .eval_mapping(cnd$if_false, data)
       } else {
         NULL
       }
@@ -369,7 +494,7 @@ NULL
     if (!is.null(after[[nm]])) {
       return(rep(NA, n0))
     }
-    v <- rlang::eval_tidy(q, data = data)
+    v <- .eval_mapping(q, data)
     if (length(v) == 1L && n0 != 1L) {
       v <- rep(v, n0)
     }

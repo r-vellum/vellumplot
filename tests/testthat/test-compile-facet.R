@@ -746,3 +746,82 @@ test_that("bins follow each panel when free_y frees the binned axis under coord_
     )
   }
 })
+
+# The y values of the first layer in each panel of `p`.
+panel_ys <- function(p) {
+  lapply(.build_panels(p)$panels, function(pn) pn$resolved[[1]]$values$y)
+}
+
+test_that("an aggregating mapping is evaluated on the whole data, not per panel", {
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg - mean(mpg))
+  wrap <- vapply(panel_ys(base |> facet_wrap(~cyl)), mean, numeric(1))
+  grid <- vapply(
+    panel_ys(base |> facet_grid(am ~ cyl, scales = "free")),
+    mean,
+    numeric(1)
+  )
+  skip_if_not_installed("ggplot2")
+  gp <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg - mean(mpg))) +
+    ggplot2::geom_point()
+  gw <- ggplot2::layer_data(gp + ggplot2::facet_wrap(~cyl))
+  gg <- ggplot2::layer_data(
+    gp + ggplot2::facet_grid(am ~ cyl, scales = "free")
+  )
+  expect_equal(wrap, as.numeric(tapply(gw$y, gw$PANEL, mean)))
+  expect_equal(grid, as.numeric(tapply(gg$y, gg$PANEL, mean)))
+})
+
+test_that("a binning mapping gives one set of bins across the panels", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = cut(hp, 3)) |>
+    facet_wrap(~cyl)
+  lv <- .build_panels(p)$scales$color$levels
+  expect_identical(
+    as.character(lv),
+    c("(51.7,146]", "(146,241]", "(241,335]")
+  )
+})
+
+test_that("a mapping is evaluated once per build, whatever the panel count", {
+  calls <- 0L
+  centre <- function(v) {
+    calls <<- calls + 1L
+    v - mean(v)
+  }
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = centre(mpg)) |>
+    facet_wrap(~cyl)
+  .build_panels(p)
+  expect_identical(calls, 1L)
+})
+
+test_that("a per-panel stat runs on the values mapped over the whole data", {
+  p <- vplot(mtcars) |>
+    mark_histogram(x = mpg - mean(mpg), bins = 5) |>
+    facet_wrap(~am)
+  b <- .build_panels(p)
+  skip_if_not_installed("ggplot2")
+  gd <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(mpg - mean(mpg))) +
+      ggplot2::geom_histogram(bins = 5) +
+      ggplot2::facet_wrap(~am)
+  )
+  for (k in 1:2) {
+    v <- b$panels[[k]]$resolved[[1]]$values
+    g <- gd[gd$PANEL == k, ]
+    expect_equal(v$xmin, g$xmin, tolerance = 1e-6, info = k)
+    expect_equal(v$y, g$count, info = k)
+  }
+})
+
+test_that("a layer's own data is mapped on its whole data too", {
+  own <- transform(mtcars, g = cyl)
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg - mean(mpg), data = own) |>
+    facet_wrap(~cyl)
+  ys <- vapply(panel_ys(p), mean, numeric(1))
+  expect_equal(
+    ys,
+    as.numeric(tapply(mtcars$mpg - mean(mtcars$mpg), mtcars$cyl, mean))
+  )
+})
