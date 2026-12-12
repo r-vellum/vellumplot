@@ -1489,7 +1489,8 @@ mark_pie <- function(
     0,
     blend,
     sketch,
-    data
+    data,
+    "mark_pie"
   )
 }
 
@@ -1513,28 +1514,32 @@ mark_donut <- function(
     inner_radius,
     blend,
     sketch,
-    data
+    data,
+    "mark_donut"
   )
 }
 
 # Shared body of mark_pie/mark_donut: a stacked bar (value -> y, a constant
 # single-band x) forced through polar theta = "y".
-.pie_layer <- function(plot, enc, inner_radius, blend, sketch, data) {
+.pie_layer <- function(plot, enc, inner_radius, blend, sketch, data, fn) {
   .check_plot(plot)
   if (!is.null(plot@coord) && !identical(plot@coord@kind, "polar")) {
-    cli::cli_abort(c(
-      "{.fn mark_pie} / {.fn mark_donut} imply a polar coordinate.",
-      x = "The plot already has a {.val {plot@coord@kind}} coordinate.",
-      i = "Remove the conflicting {.fn coord_*} call."
-    ))
+    cli::cli_abort(
+      c(
+        "{.fn {fn}} implies a polar coordinate.",
+        x = "The plot already has a {.val {plot@coord@kind}} coordinate.",
+        i = "Remove the conflicting {.fn coord_*} call."
+      ),
+      call = rlang::caller_env()
+    )
   }
   # each wedge's angle is its `value`'s share of the total, so a pie without
   # one has nothing to draw (count rows first, e.g. with `dplyr::count()`)
-  if (rlang::quo_is_missing(enc$value)) {
+  if (rlang::quo_is_missing(enc$value) || rlang::quo_is_null(enc$value)) {
     cli::cli_abort(
       c(
-        "{.fn mark_pie} / {.fn mark_donut} need a {.arg value} for the slice sizes.",
-        i = "Map {.arg value} to a column, e.g. {.code mark_pie(value = n, fill = part)}.",
+        "{.fn {fn}} needs a {.arg value} for the slice sizes.",
+        i = "Map {.arg value} to a column, e.g. {.code {fn}(value = n, fill = part)}.",
         i = "To count rows per slice, count them first, e.g. with {.code dplyr::count()}."
       ),
       call = rlang::caller_env()

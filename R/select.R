@@ -1032,7 +1032,7 @@ interaction_model.default <- function(x) {
     list(
       name = nm,
       message = sprintf(
-        "Selection '%s' is used by %s but declared nowhere in the plot, so the interaction does nothing.",
+        "Selection '%s' is used by %s but declared nowhere in the plot: the static plot ignores it and a widget refuses it.",
         nm,
         paste(undeclared[[nm]], collapse = ", ")
       ),
