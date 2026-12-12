@@ -69,7 +69,9 @@ palette, or over data with missing values, writes its levels as the
 scale's \code{domain} with the colours vellumplot draws them in as its
 \code{range}; missing values are a null level drawn in \code{na.value}, with an "NA"
 legend key; on import, that null level becomes the scale's \code{na.value}
-again.
+again. A continuous colour or fill draws its missing values in
+\code{na.value} too (Vega-Lite would leave those rows out), with no legend
+key, as in vellumplot.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it
 draws is open (\code{"circle open"}, pch 0-14), filled otherwise, with each open
