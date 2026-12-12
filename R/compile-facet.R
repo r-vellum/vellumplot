@@ -621,7 +621,7 @@ NULL
     if (isTRUE(ch@after)) {
       next
     }
-    v <- rlang::eval_tidy(ch@expr, data = data)
+    v <- .eval_mapping(ch@expr, data)
     if (length(v) == n && .is_continuous_position(v)) {
       miss <- miss | is.na(v)
     }
@@ -1384,6 +1384,8 @@ NULL
 # trained per panel, into `p$aes_sc`.
 .build_panels <- function(spec, frozen_scales = NULL) {
   spec <- .settle_constants(spec)
+  # the mappings evaluated on each layer's whole data, before the facet split
+  spec <- .materialise_mappings(spec)
   # Mark labels measured while resolving (a chord's label room) take this
   # plot's theme font, whoever builds the panels: the draw, a
   # composition plan, an animation's frozen scales. So the build runs in a

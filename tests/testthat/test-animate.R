@@ -248,6 +248,16 @@ test_that("animate() compiles one keyframe per state", {
   expect_length(a@scenes, 3L)
 })
 
+test_that("an animation evaluates its mappings on the whole data, not per state", {
+  # as gganimate does: the bins of `cut(hp, 3)` span every state
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = cut(hp, 3)) |>
+    transition_states(cyl)
+  a <- quiet_animate(p, nframes = 6)
+  bins <- grep("^\\(", axis_text(a@scenes[[1]]), value = TRUE)
+  expect_setequal(bins, c("(51.7,146]", "(146,241]", "(241,335]"))
+})
+
 test_that("animate() rejects specs it cannot animate", {
   no_tr <- cars_pts()
   expect_error(animate(no_tr), "transition_states")

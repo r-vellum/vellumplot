@@ -682,7 +682,7 @@ scale_y_reverse <- function(plot, ...) {
       if (isTRUE(ch@after)) {
         next
       }
-      v <- rlang::eval_tidy(ch@expr, data = data)
+      v <- .eval_mapping(ch@expr, data)
       if (length(v) == n && .is_continuous_position(v)) {
         out <- out | .position_oob(sc, v)$gone
       }
@@ -759,7 +759,7 @@ scale_y_reverse <- function(plot, ...) {
       if (isTRUE(ch@after)) {
         next
       }
-      v <- rlang::eval_tidy(ch@expr, data = data)
+      v <- .eval_mapping(ch@expr, data)
       if (
         length(v) == n &&
           (!.is_continuous_position(v) || (is.numeric(v) && nm %in% as_disc))
@@ -919,7 +919,7 @@ scale_y_reverse <- function(plot, ...) {
       if (isTRUE(ch@after)) {
         next
       }
-      v <- rlang::eval_tidy(ch@expr, data = data)
+      v <- .eval_mapping(ch@expr, data)
       if (length(v) != n || !is_num(v)) {
         next
       }
