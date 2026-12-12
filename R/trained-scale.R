@@ -29,7 +29,9 @@ NULL
 #   `band_width` (a positive number for a discrete or binned axis, else NULL),
 #   `data_range` and `domain` (length 2), `breaks` and `labels` (one label per
 #   break); optionally `levels` (discrete only), `sec`, `transform`, `time_unit`,
-#   and `unpadded` (continuous only: the domain without the default padding).
+#   `unpadded` (continuous only: the domain without the default padding) and
+#   `bare` (continuous only: the domain without any padding, a scale's own
+#   `expand` included).
 #
 # Legend fields, by guide and type (absent on an identity scale, which draws no
 # guide):

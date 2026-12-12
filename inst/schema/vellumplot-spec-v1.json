@@ -214,6 +214,7 @@
         "direction": { "type": "number" },
         "rmin": { "type": "number" },
         "expand": { "type": "boolean" },
+        "radial": { "type": "boolean", "description": "Polar: coord_radial() rather than coord_polar(); without expand, it drops a scale's own expand too." },
         "crs": { "description": "An EPSG code or CRS string." },
         "xtrans": { "type": "string" },
         "ytrans": { "type": "string" }

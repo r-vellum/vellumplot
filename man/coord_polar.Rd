@@ -38,10 +38,12 @@ radius (\code{0}–\code{1}); \code{0} (default) is a filled disc, \verb{> 0} a 
 
 \item{expand}{If \code{TRUE} (default), the angle and radius axes keep their
 scales' usual padding, as described above. If \code{FALSE}, they span exactly
-their data, as under \code{coord_polar()}: the radius runs from the centre to
-the rim and a continuous angle's ends meet. A discrete angle still keeps
-half a band each side, so its first and last levels do not share an
-angle. A scale's own \verb{expand =} is kept either way.}
+their data, as in ggplot2, even when a scale sets its own \verb{expand =}:
+the radius runs from the centre to the rim and a continuous angle's ends
+meet. A discrete angle still keeps half a band each side, as under
+\code{coord_polar()}, so its first and last levels do not share an angle
+(ggplot2's \code{coord_radial(expand = FALSE)} puts them on one); see
+\href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.}
 }
 \value{
 The modified \link{PlotSpec}.

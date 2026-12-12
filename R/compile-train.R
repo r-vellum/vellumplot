@@ -1246,7 +1246,10 @@ NULL
       !degenerate && (is.null(scalespec) || is.null(scalespec@expand))
     ) {
       unpadded
-    }
+    },
+    # without any padding, the scale's own `expand` too, which
+    # coord_radial(expand = FALSE) drops
+    bare = if (!degenerate) unpadded
   )
 }
 

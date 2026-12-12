@@ -25,6 +25,10 @@ CoordSpec <- S7::new_class(
     # coord_radial() keeps it; coord_polar() (and the pie) do not, as in
     # ggplot2, so the axes span exactly their data (`.polar_unpad()`).
     expand = S7::new_property(S7::class_logical, default = FALSE),
+    # polar: coord_radial() rather than coord_polar(). Without `expand`,
+    # coord_radial() drops a scale's own `expand` too, as ggplot2's does;
+    # coord_polar() keeps it, as ggplot2's does.
+    radial = S7::new_property(S7::class_logical, default = FALSE),
     crs = S7::new_property(S7::class_any, default = NULL), # coord_sf target CRS
     graticule = S7::new_property(S7::class_any, default = NULL), # coord_sf lon/lat grid spec (list) or NULL
     # coord_trans per-axis display transform (name or scales::transform_* object).
@@ -179,7 +183,9 @@ CoordSpec <- S7::new_class(
 # coord_polar()'s position axes, as in ggplot2, which expands neither the
 # radius nor a continuous angle: trained scale `sc` of axis `aes` spans
 # exactly its data. A continuous axis drops its default padding (its
-# `unpadded` domain; a scale with its own `expand` keeps it). A discrete
+# `unpadded` domain; a scale with its own `expand` keeps it, as in ggplot2,
+# except under coord_radial(expand = FALSE), which drops that too: its `bare`
+# domain). A discrete
 # radius spans its levels and the bars along it (each centre +/- half its
 # width, `.polar_bar_width()`), so a pie's or bullseye's rings run from the
 # centre to the rim whatever their width; bars measured in its levels reach
@@ -197,10 +203,11 @@ CoordSpec <- S7::new_class(
     return(.radial_pad_discrete(sc, co, resolved, aes))
   }
   if (!isTRUE(sc$discrete)) {
-    if (is.null(sc$unpadded)) {
+    dom <- if (isTRUE(co@radial)) sc$bare else sc$unpadded
+    if (is.null(dom)) {
       return(sc)
     }
-    return(.scale_set(sc, domain = sc$unpadded))
+    return(.scale_set(sc, domain = dom))
   }
   if (identical(aes, co@theta)) {
     return(sc)
@@ -615,10 +622,12 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #'   radius (`0`–`1`); `0` (default) is a filled disc, `> 0` a donut/ring.
 #' @param expand If `TRUE` (default), the angle and radius axes keep their
 #'   scales' usual padding, as described above. If `FALSE`, they span exactly
-#'   their data, as under `coord_polar()`: the radius runs from the centre to
-#'   the rim and a continuous angle's ends meet. A discrete angle still keeps
-#'   half a band each side, so its first and last levels do not share an
-#'   angle. A scale's own `expand =` is kept either way.
+#'   their data, as in ggplot2, even when a scale sets its own `expand =`:
+#'   the radius runs from the centre to the rim and a continuous angle's ends
+#'   meet. A discrete angle still keeps half a band each side, as under
+#'   `coord_polar()`, so its first and last levels do not share an angle
+#'   (ggplot2's `coord_radial(expand = FALSE)` puts them on one); see
+#'   [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_bar(x = factor(cyl)) |>
@@ -653,7 +662,8 @@ coord_radial <- function(
     end = if (is.null(end)) NULL else as.double(end),
     direction = as.double(direction),
     rmin = as.double(inner_radius),
-    expand = expand
+    expand = expand,
+    radial = TRUE
   )
   plot
 }
