@@ -825,3 +825,25 @@ test_that("a layer's own data is mapped on its whole data too", {
     as.numeric(tapply(mtcars$mpg - mean(mtcars$mpg), mtcars$cyl, mean))
   )
 })
+
+test_that("a one-column matrix mapping such as scale() is evaluated on the whole data", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = scale(mpg)) |> facet_wrap(~cyl)
+  ys <- vapply(panel_ys(p), mean, numeric(1))
+  skip_if_not_installed("ggplot2")
+  gd <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(wt, scale(mpg))) +
+      ggplot2::geom_point() +
+      ggplot2::facet_wrap(~cyl)
+  )
+  expect_equal(ys, as.numeric(tapply(gd$y, gd$PANEL, mean)))
+  expect_equal(ys, c(1.091, -0.058, -0.828), tolerance = 1e-3)
+})
+
+test_that("an injected per-row vector is split with the rows across panels", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = !!mtcars$mpg) |>
+    facet_wrap(~cyl)
+  ys <- panel_ys(p)
+  expect_identical(lengths(ys), as.integer(table(mtcars$cyl)))
+  expect_equal(ys[[1]], mtcars$mpg[mtcars$cyl == 4])
+})

@@ -31,8 +31,11 @@ NULL
 # with the rows; one that yields a single value is kept as that value. Either
 # way the quosure gets a `vp_pre` attribute that `.eval_mapping()` reads in
 # place of evaluating it again; its expression is unchanged, so titles and
-# serialisation still read the mapping as written. Left as they are: bare
-# columns and constants (row-wise already), `after_stat()` mappings
+# serialisation still read the mapping as written. A one-column matrix (what
+# `scale()` returns) is taken as its column. An injected vector
+# (`y = !!mtcars$mpg`) is evaluated like any other mapping, so it too is
+# split with the rows. Left as they are: bare columns and single constants
+# (row-wise already), `after_stat()` mappings
 # (evaluated on the stat's output), mappings already evaluated, and any whose
 # evaluation fails or returns some other length (they are evaluated on each
 # subset, as before, where the error is reported in context).
@@ -62,10 +65,13 @@ NULL
         return(q)
       }
       e <- rlang::quo_get_expr(q)
-      if (is.symbol(e) || !length(all.vars(e))) {
+      if (is.symbol(e) || (is.atomic(e) && length(e) <= 1L)) {
         return(q)
       }
       v <- tryCatch(rlang::eval_tidy(q, data = data), error = function(e) NULL)
+      if (is.matrix(v) && ncol(v) == 1L) {
+        v <- v[, 1L]
+      }
       if (is.null(v) || !is.null(dim(v)) || inherits(v, "POSIXlt")) {
         return(q)
       }
