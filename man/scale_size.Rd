@@ -131,7 +131,8 @@ boundaries (the limits), as \code{\link[=scale_color_steps]{scale_color_steps()}
 
 \item{values}{For \code{scale_size_manual()}, the sizes in mm, one per level (or
 named by level, when the names are the default \code{limits}: a level with no
-size gets no legend key, as in ggplot2).}
+size gets no legend key, as in ggplot2). Unnamed sizes given with
+explicit \code{breaks} pair with the breaks in order.}
 
 \item{na.value}{For the discrete forms, the size drawn for missing values,
 or \code{NULL} to drop them.}

@@ -49,7 +49,8 @@ For \code{scale_linetype_manual()} \code{values} is required, and may also be
 ggplot2's numeric line types (\code{1} solid, \code{2} dashed, ... \code{6} twodash).
 Named values are matched to levels by name, and the names are the
 default \code{limits}: a level with no line type gets no legend key, as in
-ggplot2.}
+ggplot2. Unnamed values given with explicit \code{breaks} pair with the
+breaks in order.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 

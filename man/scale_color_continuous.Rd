@@ -270,7 +270,9 @@ level. \code{limits} overrides it.}
 data levels by name, and the names are the default \code{limits}: a level
 with no colour draws in \code{na.value} and gets no legend key, as in ggplot2.
 A vector that names only some colours is matched by name too, and its
-unnamed colours go unused.}
+unnamed colours go unused. Unnamed colours given with explicit \code{breaks}
+pair with the breaks in order, and a level no break names draws in
+\code{na.value}, as in ggplot2.}
 
 \item{low, high}{For \verb{scale_*_gradient()}/\verb{scale_*_gradient2()}, the endpoint
 colours.}

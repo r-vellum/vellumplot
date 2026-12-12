@@ -85,7 +85,8 @@ test_that("scale_shape_manual() honours breaks, limits and na.value", {
     )
   sc <- train_scales(p)$shape
   expect_identical(sc$levels, "6")
-  expect_identical(sc$map(c("4", "6", "8")), c("square", "triangle", "cross"))
+  # unnamed values pair with the breaks: "6" gets the first, "4" none
+  expect_identical(sc$map(c("4", "6", "8")), c("cross", "square", "cross"))
   expect_error(
     vplot(mt) |> scale_shape_manual(values = "blob"),
     "Unknown shape"
@@ -194,7 +195,65 @@ test_that("scale_color_manual() takes breaks, limits and na.value", {
   sc <- train_scales(p)$color
   expect_identical(sc$levels, "6")
   expect_identical(sc$labels, "cyl 6")
-  expect_identical(sc$map(c("4", "6", "8")), c("red", "blue", "black"))
+  expect_identical(sc$map(c("4", "6", "8")), c("black", "red", "black"))
+})
+
+test_that("unnamed manual values pair with the breaks in order, as in ggplot2", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c("red", "blue", "green"), breaks = c("c", "a"))
+  sc <- train_scales(p)$color
+  expect_identical(sc$map(d$g), c("blue", "grey50", "red"))
+  expect_identical(sc$levels, c("c", "a"))
+  # every manual scale pairs them alike
+  q <- vplot(d) |>
+    mark_point(x = x, y = y, fill = g, shape = g, size = g, alpha = g) |>
+    mark_line(x = x, y = y, linetype = g) |>
+    scale_fill_manual(values = c("red", "blue"), breaks = c("b", "c")) |>
+    scale_shape_manual(
+      values = c("square", "triangle"),
+      breaks = c("b", "c")
+    ) |>
+    scale_size_manual(values = c(2, 4), breaks = c("b", "c")) |>
+    scale_alpha_manual(values = c(0.2, 0.4), breaks = c("b", "c")) |>
+    scale_linetype_manual(values = c("dashed", "dotted"), breaks = c("b", "c"))
+  sq <- train_scales(q)
+  expect_identical(sq$fill$map(c("b", "c")), c("red", "blue"))
+  expect_identical(sq$shape$map(c("b", "c")), c("square", "triangle"))
+  expect_identical(sq$size$map(c("b", "c")), c(2, 4))
+  expect_identical(sq$alpha$map(c("b", "c")), c(0.2, 0.4))
+  expect_identical(sq$linetype$map(c("b", "c")), c("dashed", "dotted"))
+  # more breaks than values: the values name the first breaks
+  more <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(values = c("red", "blue"), breaks = c("c", "b", "a"))
+  expect_identical(
+    train_scales(more)$color$map(d$g),
+    c("grey50", "blue", "red")
+  )
+  # named values, and no breaks, are untouched
+  named <- vplot(d) |>
+    mark_point(x = x, y = y, color = g) |>
+    scale_color_manual(
+      values = c(a = "red", b = "blue", c = "green"),
+      breaks = c("c", "a")
+    )
+  expect_identical(
+    train_scales(named)$color$map(d$g),
+    c("red", "blue", "green")
+  )
+
+  skip_if_not_installed("ggplot2")
+  g <- gg_data(gg(
+    ggplot2::ggplot(d, ggplot2::aes(x, y, colour = g)) +
+      ggplot2::geom_point() +
+      ggplot2::scale_colour_manual(
+        values = c("red", "blue", "green"),
+        breaks = c("c", "a")
+      )
+  ))
+  expect_identical(g$colour, sc$map(d$g))
 })
 
 # --- hue / grey / ordinal ----------------------------------------------------
