@@ -384,7 +384,8 @@ waiver <- function() structure(list(), class = "waiver")
 #'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
 #'   per break) or a labelling function such as [scales::label_percent()],
 #'   which is given the break values and returns one label each. On a
-#'   discrete scale `breaks` is the levels that get a tick, and `labels` a
+#'   discrete scale `breaks` is the levels that get a tick (or a function
+#'   given the levels that returns them), and `labels` a
 #'   character vector (one per break, or named by level) or a function of the
 #'   levels. Labels given as plotmath (an [expression()], or a function
 #'   returning one, such as [scales::label_math()]) are typeset as math. The
@@ -1811,8 +1812,10 @@ scale_fill_gradient2 <- function(
 #'   [scale_color_viridis_d()]).
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param breaks,labels The levels the legend shows and their labels (one per
-#'   shown level, a vector named by level, or a function). `breaks = waiver()`
-#'   (the default) shows every level and `breaks = NULL` drops the legend; `labels = waiver()` (the default) labels each key with
+#'   shown level, a vector named by level, or a function). `breaks` may also
+#'   be a function given the levels that returns the ones to show.
+#'   `breaks = waiver()` (the default) shows every level and `breaks = NULL`
+#'   drops the legend; `labels = waiver()` (the default) labels each key with
 #'   its level and `labels = NULL` leaves the keys unlabelled.
 #' @param limits The levels the scale covers, or `NULL` for those in the data.
 #' @param na.value Colour for missing values (and levels outside `limits`).
@@ -3442,6 +3445,17 @@ scale_edge_alpha <- function(
   nms <- names(pal)
   nms <- nms[!is.na(nms) & nzchar(nms)]
   if (length(nms)) nms
+}
+
+# `scalespec` with a breaks function replaced by the breaks it gives for the
+# scale's `levels`: ggplot2 calls a discrete scale's breaks function with its
+# limits. A function that returns NULL leaves no breaks.
+.with_discrete_breaks <- function(scalespec, levels) {
+  if (is.null(scalespec) || !is.function(scalespec@breaks)) {
+    return(scalespec)
+  }
+  scalespec@breaks <- scalespec@breaks(levels) %||% character()
+  scalespec
 }
 
 # The legend keys of a discrete scale: the levels `breaks` selects (unknown

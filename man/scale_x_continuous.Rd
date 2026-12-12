@@ -94,7 +94,8 @@ hides them: no ticks, labels or grid lines. \code{labels = waiver()}
 the ticks, as in ggplot2. Otherwise \code{labels} is a character vector (one
 per break) or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}},
 which is given the break values and returns one label each. On a
-discrete scale \code{breaks} is the levels that get a tick, and \code{labels} a
+discrete scale \code{breaks} is the levels that get a tick (or a function
+given the levels that returns them), and \code{labels} a
 character vector (one per break, or named by level) or a function of the
 levels. Labels given as plotmath (an \code{\link[=expression]{expression()}}, or a function
 returning one, such as \code{\link[scales:label_math]{scales::label_math()}}) are typeset as math. The
