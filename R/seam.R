@@ -1517,6 +1517,12 @@ S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
   if (.any_repel(x)) {
     scene <- .repel_scene(scene, x, ctx)
   }
+  # the selections its interactions use but nobody declares, for the
+  # undeclared_selection lint rule
+  undeclared <- .undeclared_selections(x)
+  if (length(undeclared)) {
+    attr(scene, "vellumplot_lint_selections") <- undeclared
+  }
   scene
 }
 

@@ -62,7 +62,12 @@ variable's panels);
 layers (one continuous, one discrete), although the layers share one scale
 and legend (an error, or a warning when the scale kind is set explicitly);
 \item a \strong{manual or discrete palette} (\code{scale_color_manual()}, ...) on a
-continuous colour channel, which the compile refuses (an error).
+continuous colour channel, which the compile refuses (an error);
+\item a \strong{selection used but declared nowhere}: a \code{\link[=condition]{condition()}}, \code{\link[=filter_by]{filter_by()}}
+or \code{\link[=bind_scale]{bind_scale()}} naming a selection that no \verb{select_*()} or
+\code{\link[=add_selection]{add_selection()}} declares (a warning: the static plot draws, but
+\code{\link[=interaction_model]{interaction_model()}} refuses it, so a widget cannot wire the
+interaction).
 }
 }
 

@@ -65,7 +65,10 @@ test_that("a plot's findings can be drawn back onto it", {
 
 test_that("the grammar rules live in the engine's registry", {
   reg <- vellum::vl_lint_rules()
-  expect_true(all(c("single_level_scale", "legend_overflow") %in% reg$rule))
+  expect_true(all(
+    c("single_level_scale", "legend_overflow", "undeclared_selection") %in%
+      reg$rule
+  ))
   expect_equal(reg$tags[reg$rule == "single_level_scale"], "grammar")
   # So a plain engine lint of a compiled plot reports the encoding too, without
   # going through plot_lint() at all.
@@ -137,6 +140,38 @@ test_that("a composition reports per cell rather than as its last cell", {
   expect_null(attr(scene, "vellumplot_lint_scales", exact = TRUE))
   found <- vellum::vl_lint(scene, rules = "single_level_scale")
   expect_identical(found$node, "cell-1/scale:color")
+})
+
+test_that("plot_lint() flags a selection used but declared nowhere", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = condition("brushh", cyl, "grey")) |>
+    select_interval("brush")
+  hit <- plot_lint(p, rules = "undeclared_selection")
+  expect_identical(hit$node, "selection:brushh")
+  expect_identical(hit$severity, "warning")
+  expect_match(hit$message, "Did you mean: brush?", fixed = TRUE)
+
+  p2 <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> filter_by("nothing")
+  hit2 <- plot_lint(p2, rules = "undeclared_selection")
+  expect_identical(hit2$node, "selection:nothing")
+  expect_match(hit2$message, "filter_by()", fixed = TRUE)
+})
+
+test_that("a selection declared in another composition cell is not flagged", {
+  sel <- select_interval("br", encodings = "x")
+  cross <- vconcat(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> add_selection(sel),
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, color = condition("br", cyl, "grey")) |>
+      filter_by("br")
+  )
+  expect_equal(nrow(plot_lint(cross, rules = "undeclared_selection")), 0L)
+  bad <- vconcat(
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> add_selection(sel),
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> filter_by("bx")
+  )
+  hit <- plot_lint(bad, rules = "undeclared_selection")
+  expect_identical(hit$node, "selection:bx")
 })
 
 test_that("plot_lint() flags tiny text (geometric rule from the engine)", {

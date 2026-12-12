@@ -222,6 +222,36 @@ NULL
     "A discrete encoding has more levels than a legend can show.",
     tags = "grammar"
   )
+
+  vellum::vl_lint_rule(
+    "undeclared_selection",
+    function(scene, nodes, ctx) .lint_undeclared_selections(scene),
+    "An interaction uses a selection the plot declares nowhere.",
+    tags = "grammar"
+  )
+}
+
+# undeclared_selection: a selection a `condition()`, `filter_by()` or
+# `bind_scale()` uses that the plot (or its composition) declares nowhere,
+# left on the scene by the PlotSpec and PlotComposition compiles. The node is
+# `selection:<name>`, one per name, plot-wide like the selection itself.
+.lint_undeclared_selections <- function(scene) {
+  msgs <- .undeclared_selection_messages(
+    attr(scene, "vellumplot_lint_selections", exact = TRUE) %||% list()
+  )
+  if (!length(msgs)) {
+    return(NULL)
+  }
+  data.frame(
+    rule = "undeclared_selection",
+    severity = "warning",
+    node = paste0("selection:", vapply(msgs, `[[`, "", "name")),
+    message = paste(
+      vapply(msgs, `[[`, "", "message"),
+      vapply(msgs, `[[`, "", "hint")
+    ),
+    stringsAsFactors = FALSE
+  )
 }
 
 # legend_overflow on a composition's collected legend (`guides = "collect"`),
@@ -256,7 +286,10 @@ NULL
 #' hides from a green test suite: text too small to read, colour contrast below
 #' the WCAG threshold, two palette colours a colour-blind reader cannot tell
 #' apart, labels that overlap or fall off the panel, and grammar-level mistakes
-#' such as an encoding with a single level or a legend too long to read. It is
+#' such as an encoding with a single level, a legend too long to read, or an
+#' interaction ([condition()], [filter_by()], [bind_scale()]) that uses a
+#' selection the plot never declares (in a composition, any cell or inset may
+#' declare it). It is
 #' the "flag it" step of the accessibility workflow — pair it with
 #' `render_plot(cvd = )` to *see* a failing palette and [scale_pattern()] /
 #' [pattern_hatch()] to *fix* it with a redundant non-colour encoding.
