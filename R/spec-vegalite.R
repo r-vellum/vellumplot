@@ -435,7 +435,7 @@ NULL
 .vl_label_expr <- function(values) {
   if (is.logical(values)) {
     paste(
-      "datum.value === null ? 'NA' :",
+      .VL_NA_TEST,
       "datum.value === true ? 'TRUE' :",
       "datum.value === false ? 'FALSE' : datum.label"
     )
@@ -478,7 +478,62 @@ NULL
 }
 
 # Vega labels a null value "null"; vellumplot labels a missing category "NA".
-.VL_NA_LABEL <- "datum.value === null ? 'NA' : datum.label"
+# The test leads every label expression that relabels values.
+.VL_NA_TEST <- "datum.value === null ? 'NA' :"
+.VL_NA_LABEL <- paste(.VL_NA_TEST, "datum.label")
+
+# A layer's missing values of a continuous colour, drawn as vellumplot draws
+# them: in the scale's na.value. Vega-Lite leaves out a row whose value on a
+# continuous scale is invalid, so the mark is told to show invalid values,
+# the colour gives them na.value by a condition, and every other continuous
+# field of the layer filters its invalid values out as before (vellumplot
+# removes those rows). Returns the mark, the encoding and the layer's
+# `transform` (NULL when there is nothing to filter).
+.vl_continuous_na <- function(mark_def, enc, L, RL, trained, scales_by_aes) {
+  out <- list(mark = mark_def, encoding = enc, transform = NULL)
+  col <- enc$color
+  continuous <- function(d) isTRUE(d$type %in% c("quantitative", "temporal"))
+  aes <- intersect(c("color", "fill"), names(L$encoding))
+  aes <- aes[vapply(
+    aes,
+    function(a) identical(L$encoding[[a]]$field, col$field),
+    logical(1)
+  )]
+  if (
+    !length(aes) ||
+      !is.character(col$field) ||
+      !continuous(col) ||
+      !is.null(col$aggregate) ||
+      !anyNA(RL$values[[aes[1]]])
+  ) {
+    return(out)
+  }
+  out$encoding$color$condition <- list(
+    test = paste0("!isValid(datum[", .vl_expr_quote(col$field), "])"),
+    value = .vl_na_colour(scales_by_aes[[aes[1]]], trained[[aes[1]]])
+  )
+  out$mark$invalid <- "show"
+  filters <- list()
+  for (vlc in setdiff(names(enc), c("color", "tooltip"))) {
+    d <- enc[[vlc]]
+    # x2 / y2 have no type of their own: they share x's / y's
+    typed <- if (vlc %in% c("x2", "y2")) enc[[substr(vlc, 1, 1)]] else d
+    if (
+      is.list(d) &&
+        is.character(d$field) &&
+        is.null(d$aggregate) &&
+        continuous(typed)
+    ) {
+      filters[[length(filters) + 1L]] <- list(
+        filter = list(field = d$field, valid = TRUE)
+      )
+    }
+  }
+  if (length(filters)) {
+    out$transform <- filters
+  }
+  out
+}
 
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 # `values` are the layer's resolved values of the channel and `trained` its
@@ -684,10 +739,15 @@ NULL
   } else if (is.numeric(x)) {
     format(x, digits = 15, trim = TRUE)
   } else {
-    paste0("'", gsub("'", "\\\\'", gsub("\\\\", "\\\\\\\\", x)), "'")
+    .vl_expr_quote(x)
   }
   el[is.na(x)] <- "null"
   paste0("[", paste(el, collapse = ","), "]")
+}
+
+# Text as a Vega expression string literal, in single quotes.
+.vl_expr_quote <- function(x) {
+  paste0("'", gsub("'", "\\\\'", gsub("\\\\", "\\\\\\\\", x)), "'")
 }
 
 # Domain levels in the type of the field's values: Vega matches a domain
@@ -905,7 +965,9 @@ NULL
 #' scale's `domain` with the colours vellumplot draws them in as its
 #' `range`; missing values are a null level drawn in `na.value`, with an "NA"
 #' legend key; on import, that null level becomes the scale's `na.value`
-#' again.
+#' again. A continuous colour or fill draws its missing values in
+#' `na.value` too (Vega-Lite would leave those rows out), with no legend
+#' key, as in vellumplot.
 #' A point mark says whether it is `filled`
 #' (Vega-Lite's point is hollow by default): hollow when every shape it
 #' draws is open (`"circle open"`, pch 0-14), filled otherwise, with each open
@@ -1132,15 +1194,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         enc[[vlc]] <- list(value = L$params[[p]])
       }
     }
-    if (identical(mk, "point") && identical(L$mark, "point")) {
-      return(.vl_point_shapes(
-        mark_def,
-        enc,
+    na <- .vl_continuous_na(mark_def, enc, L, RL, trained, scales_by_aes)
+    res <- if (identical(mk, "point") && identical(L$mark, "point")) {
+      .vl_point_shapes(
+        na$mark,
+        na$encoding,
         trained[["shape"]],
         RL$values[["shape"]]
-      ))
+      )
+    } else {
+      na[c("mark", "encoding")]
     }
-    list(mark = mark_def, encoding = enc)
+    res$transform <- na$transform
+    res
   }
 
   layers_vl <- lapply(seq_along(spec$layers), function(i) {
@@ -1159,6 +1225,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (length(layers_vl) == 1) {
     out$mark <- layers_vl[[1]]$mark
     out$encoding <- layers_vl[[1]]$encoding
+    out$transform <- layers_vl[[1]]$transform
   } else {
     out$layer <- layers_vl
   }

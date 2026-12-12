@@ -849,21 +849,13 @@ test_that("a nominal or ordinal field over numbers imports as discrete", {
 test_that("an exported spec validates against the Vega-Lite schema", {
   skip_on_cran()
   skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
-  skip_if_offline("vega.github.io")
+  # the Vega-Lite 5.23.0 schema, as https://vega.github.io/schema/vega-lite/v5.json
+  # serves it, kept here so the test runs offline
   schema <- withr::local_tempfile(fileext = ".json")
-  ok <- tryCatch(
-    {
-      utils::download.file(
-        "https://vega.github.io/schema/vega-lite/v5.json",
-        schema,
-        quiet = TRUE
-      )
-      TRUE
-    },
-    error = function(e) FALSE,
-    warning = function(w) FALSE
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
   )
-  skip_if_not(ok, "Vega-Lite schema not downloadable")
   json_validator <- getExportedValue("jsonvalidate", "json_validator")
   validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
   d <- data.frame(
@@ -888,6 +880,8 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       scale_color_manual(values = c("red", "blue")),
     vplot(d) |> mark_bar(y = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),
+    vplot(transform(d, a = c(1, NA, 3))) |>
+      mark_point(x = b, y = day, color = a),
     vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free"),
     vplot(transform(d, g = factor(g, levels = c("v", "u")))) |>
       mark_point(x = g, y = b) |>
@@ -1344,4 +1338,37 @@ test_that("a date legend exports the format vellumplot labels it with", {
   enc <- spec_to_vegalite(hidden)$encoding$color
   expect_true("legend" %in% names(enc))
   expect_null(enc$legend)
+})
+
+test_that("a continuous colour draws its missing values in na.value", {
+  d <- data.frame(x = c(1, 2, 3, NA), y = 1:4, v = c(1, NA, 3, 4))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = v)
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  # Vega-Lite would leave the row out: the mark shows it, in na.value
+  expect_identical(vl$mark$invalid, "show")
+  expect_identical(
+    vl$encoding$color$condition,
+    list(test = "!isValid(datum['v'])", value = "#7F7F7F")
+  )
+  # a missing position is still left out, as vellumplot removes it
+  expect_identical(
+    vl$transform,
+    list(
+      list(filter = list(field = "x", valid = TRUE)),
+      list(filter = list(field = "y", valid = TRUE))
+    )
+  )
+  # the scale's na.value, on fill too, and in each layer
+  red <- vplot(d) |>
+    mark_point(x = y, y = y, fill = v) |>
+    mark_line(x = y, y = y) |>
+    scale_fill_continuous(na.value = "red")
+  vl <- spec_to_vegalite(red)
+  expect_identical(vl$layer[[1]]$encoding$color$condition$value, "#FF0000")
+  expect_null(vl$layer[[2]]$mark$invalid)
+  # with no missing colour the export is as before
+  full <- spec_to_vegalite(vplot(d) |> mark_point(x = y, y = y, color = y))
+  expect_null(full$mark$invalid)
+  expect_null(full$encoding$color$condition)
+  expect_null(full$transform)
 })
