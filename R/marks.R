@@ -1454,7 +1454,9 @@ mark_bar <- function(
 #' each pie closes the circle, also in facet panels whose totals differ.
 #'
 #' @param plot A [PlotSpec].
-#' @param value Encoding (tidy-eval) for each slice's magnitude.
+#' @param value Encoding (tidy-eval) for each slice's magnitude. Required:
+#'   unlike ggplot2's `geom_bar() + coord_polar("y")` idiom, a pie does not
+#'   count rows, so count them first (e.g. with `dplyr::count()`).
 #' @param fill Encoding (tidy-eval) for the slice colour. Omit for a single
 #'   slice.
 #' @param inner_radius For `mark_donut()`, the inner-hole radius as a fraction of
@@ -1525,6 +1527,18 @@ mark_donut <- function(
       x = "The plot already has a {.val {plot@coord@kind}} coordinate.",
       i = "Remove the conflicting {.fn coord_*} call."
     ))
+  }
+  # each wedge's angle is its `value`'s share of the total, so a pie without
+  # one has nothing to draw (count rows first, e.g. with `dplyr::count()`)
+  if (rlang::quo_is_missing(enc$value)) {
+    cli::cli_abort(
+      c(
+        "{.fn mark_pie} / {.fn mark_donut} need a {.arg value} for the slice sizes.",
+        i = "Map {.arg value} to a column, e.g. {.code mark_pie(value = n, fill = part)}.",
+        i = "To count rows per slice, count them first, e.g. with {.code dplyr::count()}."
+      ),
+      call = rlang::caller_env()
+    )
   }
   names(enc)[names(enc) == "value"] <- "y"
   plot <- .add_layer(
