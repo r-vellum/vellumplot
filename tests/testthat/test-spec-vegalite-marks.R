@@ -1,0 +1,461 @@
+# spec_to_vegalite() / spec_from_vegalite(): Vega-Lite marks, bars and histograms, JSON output and the spec as a whole.
+
+test_that("a basic plot maps to a Vega-Lite single view", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = cyl)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$mark$type, "point")
+  expect_identical(vl$encoding$x$field, "wt")
+  expect_identical(vl$encoding$y$field, "mpg")
+  # fill/color aesthetic collapses to the Vega-Lite `color` channel
+  expect_identical(vl$encoding$color$field, "cyl")
+})
+
+test_that("a mark exports the stroke width and opacity vellumplot draws it with", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  # Vega-Lite draws a point at opacity 0.7 with a 2 px outline, a line 2 px
+  # wide; vellumplot draws them opaque, 1 px and 1.5 px
+  m <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b))$mark
+  expect_identical(m$opacity, 1)
+  expect_identical(m$strokeWidth, 1)
+  m <- spec_to_vegalite(vplot(d) |> mark_line(x = a, y = b))$mark
+  expect_identical(m$strokeWidth, 1.5)
+  expect_null(m$opacity)
+  # a rug's ticks take the width as their thickness
+  m <- spec_to_vegalite(vplot(d) |> mark_rug(x = a))$mark
+  expect_identical(
+    m[c("thickness", "opacity")],
+    list(thickness = 0.5, opacity = 1)
+  )
+  # a constant linewidth is the stroke width; a constant alpha stays the
+  # opacity encoding, so the mark sets none
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_line(x = a, y = b, linewidth = 3)
+  )
+  expect_identical(vl$mark$strokeWidth, 3)
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, alpha = 0.4))
+  expect_null(vl$mark$opacity)
+  expect_identical(vl$encoding$opacity$value, 0.4)
+  # the import reads a width other than the default back as `linewidth`,
+  # and leaves the default alone
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(d) |> mark_line(x = a, y = b, linewidth = 3))
+  )
+  expect_identical(back@layers[[1]]@params$linewidth, 3)
+  back <- spec_from_vegalite(spec_to_vegalite(vplot(d) |> mark_rug(x = a)))
+  expect_null(back@layers[[1]]@params$linewidth)
+  expect_null(back@layers[[1]]@params$alpha)
+  # a hand-written mark opacity is the layer's alpha
+  back <- spec_from_vegalite(list(
+    data = list(values = list(list(a = 1, b = 2))),
+    mark = list(type = "point", opacity = 0.5),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    )
+  ))
+  expect_identical(back@layers[[1]]@params$alpha, 0.5)
+})
+
+test_that("histogram maps to bar + bin + count", {
+  p <- vplot(mtcars) |> mark_histogram(x = mpg)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$mark$type, "bar")
+  expect_true(isTRUE(vl$encoding$x$bin))
+  expect_identical(vl$encoding$y$aggregate, "count")
+})
+
+test_that("a counted bar chart exports its count and orientation", {
+  vl <- spec_to_vegalite(vplot(mtcars) |> mark_bar(x = cyl))
+  expect_identical(vl$encoding$x$field, "cyl")
+  expect_identical(vl$encoding$y$aggregate, "count")
+  expect_null(vl$mark$orient)
+  # mark_bar(y = ) counts along x, in horizontal bars
+  vl <- spec_to_vegalite(vplot(mtcars) |> mark_bar(y = cyl))
+  expect_identical(vl$encoding$y$field, "cyl")
+  expect_identical(vl$encoding$x$aggregate, "count")
+  expect_identical(vl$mark$orient, "horizontal")
+})
+
+test_that("bars along a discrete y export as horizontal", {
+  d <- data.frame(g = c("a", "b"), v = c(3, 4))
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(y = g, x = v))
+  expect_identical(vl$mark$orient, "horizontal")
+  expect_identical(vl$encoding$x$field, "v")
+  expect_null(vl$encoding$x$aggregate)
+  expect_null(spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = v))$mark$orient)
+})
+
+test_that("a counted bar chart round-trips through Vega-Lite", {
+  for (p in list(
+    vplot(mtcars) |> mark_bar(x = cyl),
+    vplot(mtcars) |> mark_bar(y = cyl)
+  )) {
+    back <- spec_from_vegalite(spec_to_vegalite(p), data = mtcars)
+    L <- back@layers[[1]]
+    expect_identical(L@stat, "identity")
+    expect_identical(names(L@encoding), names(p@layers[[1]]@encoding))
+    expect_equal(d2_rects(back), d2_rects(p))
+  }
+  # a histogram's count still implies its bins
+  h <- spec_from_vegalite(
+    spec_to_vegalite(vplot(mtcars) |> mark_histogram(y = mpg)),
+    data = mtcars
+  )
+  expect_identical(h@layers[[1]]@stat, "bin")
+})
+
+test_that("a Vega-Lite bar's orient imports as its orientation", {
+  # two numeric axes: only `orient` says the bars run horizontal
+  d <- data.frame(a = c(1, 2, 3), b = c(4, 6, 5))
+  p <- vplot(d) |> mark_bar(x = b, y = a, orientation = "y")
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$mark$orient, "horizontal")
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@layers[[1]]@stat_params$orientation, "y")
+  expect_equal(d2_rects(back), d2_rects(p))
+  expect_identical(spec_to_vegalite(back)$mark, vl$mark)
+  # an explicit vertical orient keeps bars along a discrete y upright
+  g <- data.frame(g = c("u", "v"), v = c(3, 4))
+  back <- spec_from_vegalite(
+    list(
+      mark = list(type = "bar", orient = "vertical"),
+      encoding = list(
+        x = list(field = "v", type = "quantitative"),
+        y = list(field = "g", type = "nominal")
+      )
+    ),
+    data = g
+  )
+  expect_identical(back@layers[[1]]@stat_params$orientation, "x")
+})
+
+test_that("a Vega-Lite orient yields to an aggregate or pre-binned channel", {
+  # Vega-Lite ignores `orient` when an aggregate on one axis (or a "binned"
+  # field) fixes the direction, so the bars stay vertical here
+  g <- data.frame(g = c("u", "v", "u"), w = c(1, 2, 3))
+  counted <- list(
+    mark = list(type = "bar", orient = "horizontal"),
+    encoding = list(
+      x = list(field = "g", type = "nominal"),
+      y = list(aggregate = "count")
+    )
+  )
+  back <- spec_from_vegalite(counted, data = g)
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  expect_equal(d2_rects(back), d2_rects(vplot(g) |> mark_bar(x = g)))
+  summed <- counted
+  summed$encoding$y <- list(aggregate = "sum", field = "w")
+  back <- spec_from_vegalite(summed, data = g)
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  hist <- list(
+    mark = list(type = "bar", orient = "horizontal"),
+    encoding = list(
+      x = list(field = "mpg", type = "quantitative", bin = TRUE),
+      y = list(aggregate = "count")
+    )
+  )
+  back <- spec_from_vegalite(hist, data = mtcars)
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  # a pre-binned x fixes vertical bars too
+  d <- data.frame(a = c(1, 2, 3), b = c(4, 6, 5))
+  prebinned <- list(
+    mark = list(type = "bar", orient = "horizontal"),
+    encoding = list(
+      x = list(field = "a", type = "quantitative", bin = "binned"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  back <- suppressWarnings(spec_from_vegalite(prebinned, data = d))
+  expect_null(back@layers[[1]]@stat_params$orientation)
+  # the mirror case: an aggregate on x makes the bars horizontal whatever
+  # orient says
+  mirrored <- list(
+    mark = list(type = "bar", orient = "vertical"),
+    encoding = list(
+      y = list(field = "g", type = "nominal"),
+      x = list(aggregate = "sum", field = "w")
+    )
+  )
+  back <- spec_from_vegalite(mirrored, data = g)
+  expect_false(identical(back@layers[[1]]@stat_params$orientation, "x"))
+})
+
+test_that("a weighted bar chart exports and imports a sum", {
+  d <- data.frame(g = c("a", "b", "a"), w = c(1, 2, 3))
+  p <- vplot(d) |> mark_bar(x = g, weight = w)
+  expect_no_warning(vl <- spec_to_vegalite(p))
+  expect_identical(vl$encoding$y, list(aggregate = "sum", field = "w"))
+  back <- spec_from_vegalite(vl, data = d)
+  expect_identical(names(back@layers[[1]]@encoding), c("x", "weight"))
+  expect_equal(d2_rects(back), d2_rects(p))
+})
+
+test_that("a count on a mark other than a bar still imports as binned", {
+  vl <- list(
+    mark = "point",
+    encoding = list(
+      x = list(field = "mpg", type = "quantitative"),
+      y = list(aggregate = "count")
+    )
+  )
+  expect_identical(
+    spec_from_vegalite(vl, data = mtcars)@layers[[1]]@stat,
+    "bin"
+  )
+})
+
+test_that("round-trip preserves marks and field encodings", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = cyl) |>
+    mark_line(x = wt, y = mpg)
+  vl <- spec_to_vegalite(p)
+  p2 <- spec_from_vegalite(vl, data = mtcars)
+  s2 <- as_spec(p2)
+  expect_length(s2$layers, 2)
+  expect_identical(s2$layers[[1]]$mark, "point")
+  expect_identical(s2$layers[[2]]$mark, "line")
+  expect_identical(s2$layers[[1]]$encoding$x$field, "wt")
+  expect_identical(s2$layers[[1]]$encoding$color$field, "cyl")
+})
+
+test_that("importing a hand-written Vega-Lite spec yields a compilable plot", {
+  skip_if_not_installed("jsonlite")
+  vl <- '{
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": {"values": [
+      {"a": 1, "b": 2, "g": "x"},
+      {"a": 2, "b": 5, "g": "y"},
+      {"a": 3, "b": 4, "g": "x"}
+    ]},
+    "mark": "point",
+    "encoding": {
+      "x": {"field": "a", "type": "quantitative"},
+      "y": {"field": "b", "type": "quantitative"},
+      "color": {"field": "g", "type": "nominal"}
+    }
+  }'
+  p <- spec_from_vegalite(vl)
+  expect_s7_class(p, PlotSpec)
+  expect_no_error(vellum::as_vellum_scene(p))
+})
+
+test_that("unmappable features are reported, not silently dropped", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, effects = list(glow())) |>
+    coord_polar()
+  expect_warning(spec_to_vegalite(p), "dropped")
+})
+
+test_that("spec_to_vegalite can emit JSON", {
+  skip_if_not_installed("jsonlite")
+  p <- cars_pts()
+  json <- spec_to_vegalite(p, json = TRUE)
+  expect_match(json, "vega-lite")
+})
+
+test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(a = c(pi, 2, NA), b = c(1 / 3, 1e5, 2))
+  # the missing row warns as it is removed from the trained scales
+  vl <- suppressWarnings(
+    spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b), json = TRUE)
+  )
+  back <- jsonlite::fromJSON(vl, simplifyVector = FALSE)
+  rows <- back$data$values
+  expect_identical(rows[[1]]$a, pi)
+  expect_identical(rows[[1]]$b, 1 / 3)
+  expect_equal(rows[[2]]$b, 1e5)
+  expect_null(rows[[3]]$a)
+})
+
+test_that("spec_to_vegalite() degrades gracefully (never crashes) off the happy path", {
+  df <- data.frame(x = 1:6, y = 1:6, g = rep(c("a", "b"), 3))
+  # an unmapped mark, aesthetic, and scale transform each warn + drop, not crash
+  expect_warning(
+    vl <- quiet_smooth(spec_to_vegalite(
+      vplot(mtcars) |> mark_smooth(x = wt, y = mpg)
+    )),
+    "dropped"
+  )
+  expect_equal(vl$mark$type, "point") # unmapped mark falls back to point
+  expect_warning(
+    spec_to_vegalite(vplot(df) |> mark_line(x = x, y = y, linetype = g)),
+    "linetype"
+  )
+  expect_warning(
+    spec_to_vegalite(
+      vplot(df) |>
+        mark_point(x = x, y = y) |>
+        scale_y_continuous(trans = "reverse")
+    ),
+    "transform"
+  )
+  # happy path is unchanged (no warning)
+  expect_no_warning(spec_to_vegalite(
+    vplot(df) |> mark_point(x = x, y = y, color = g)
+  ))
+  # import likewise degrades an unmapped mark/channel rather than aborting
+  vl_in <- list(
+    mark = list(type = "trail"),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      theta = list(field = "b")
+    ),
+    data = list(values = list(list(a = 1, b = 2)))
+  )
+  expect_warning(spec_from_vegalite(vl_in), "trail|theta")
+})
+
+test_that("the tooltip channel imports and exports", {
+  base <- '{"data": {"values": [{"a": 1, "b": 3, "n": "x"}, {"a": 2, "b": 5, "n": "y"}]},
+    "mark": "point",
+    "encoding": {"x": {"field": "a", "type": "quantitative"},
+                 "y": {"field": "b", "type": "quantitative"}, TT}}'
+  with_tt <- function(tt) sub("TT", tt, base, fixed = TRUE)
+  tip <- function(p) rlang::quo_get_expr(p@layers[[1]]@interactivity$tooltip)
+
+  # one field: that column
+  p1 <- expect_silent(spec_from_vegalite(with_tt('"tooltip": {"field": "n"}')))
+  expect_identical(tip(p1), quote(n))
+
+  # an array: a "title: value" line per field
+  p2 <- spec_from_vegalite(with_tt(
+    '"tooltip": [{"field": "n", "title": "Name"}, {"field": "b"}]'
+  ))
+  expect_identical(tip(p2), quote(paste0("Name: ", n, "\n", "b: ", b)))
+
+  # `true`: every encoded field
+  p3 <- spec_from_vegalite(with_tt('"tooltip": true'))
+  expect_identical(tip(p3), quote(paste0("a: ", a, "\n", "b: ", b)))
+
+  # a constant
+  p4 <- spec_from_vegalite(with_tt('"tooltip": {"value": "hi"}'))
+  expect_identical(tip(p4), "hi")
+
+  # the imported plot renders, and its tooltip goes back out as it came in,
+  # each field typed
+  expect_no_error(vellum::as_vellum_scene(p2))
+  expect_identical(
+    spec_to_vegalite(p2)$encoding$tooltip,
+    list(
+      list(field = "n", title = "Name", type = "nominal"),
+      list(field = "b", type = "quantitative")
+    )
+  )
+  expect_true(spec_to_vegalite(p3)$encoding$tooltip)
+
+  # a vellumplot tooltip exports: a column as is, an expression as its fields
+  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = mpg)
+  expect_identical(
+    spec_to_vegalite(pt)$encoding$tooltip,
+    list(field = "mpg", type = "quantitative")
+  )
+  pe <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, tooltip = paste(cyl, gear))
+  expect_warning(vl <- spec_to_vegalite(pe), "tooltip expression")
+  expect_identical(
+    vl$encoding$tooltip,
+    list(
+      list(field = "cyl", type = "quantitative"),
+      list(field = "gear", type = "quantitative")
+    )
+  )
+})
+
+test_that("VL inline data rebuilds a column whose first row is missing/NA", {
+  skip_if_not_installed("jsonlite")
+  vl <- list(
+    mark = "point",
+    encoding = list(x = list(field = "a"), y = list(field = "b")),
+    data = list(
+      values = list(
+        list(b = 10), # row 1 has no "a"
+        list(a = 2, b = 20),
+        list(a = 3, b = 30)
+      )
+    )
+  )
+  spec <- spec_from_vegalite(vl)
+  # "a" is numeric c(NA, 2, 3), not a vapply type error keyed off row 1.
+  expect_type(spec@data$a, "double")
+  expect_equal(spec@data$a, c(NA, 2, 3))
+})
+
+test_that("a Vega-Lite channel collision is reported, not silently dropped", {
+  # color and fill both map onto the one Vega-Lite "color" channel.
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(gear))
+  expect_warning(
+    r <- spec_to_vegalite(p),
+    "already used"
+  )
+})
+
+test_that("an exported tooltip types its fields", {
+  d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))
+  expect_identical(vl$encoding$tooltip, list(field = "g", type = "nominal"))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, tooltip = paste(g, a))
+  ))
+  expect_identical(
+    vl$encoding$tooltip,
+    list(
+      list(field = "g", type = "nominal"),
+      list(field = "a", type = "quantitative")
+    )
+  )
+})
+
+test_that("an exported spec validates against the Vega-Lite schema", {
+  skip_on_cran()
+  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
+  # the Vega-Lite 5.23.0 schema, as https://vega.github.io/schema/vega-lite/v5.json
+  # serves it, kept here so the test runs offline
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  d <- data.frame(
+    a = c(1, 2, 3),
+    b = c(2, 5, 3),
+    g = c("u", "v", "u"),
+    day = as.Date("2020-01-01") + 0:2
+  )
+  plots <- list(
+    vplot(d) |> mark_point(x = a, y = b, color = g) |> labs(title = "t"),
+    vplot(d) |>
+      mark_point(x = a, y = b, shape = g) |>
+      scale_shape_manual(values = c("circle open", "star")),
+    vplot(d) |> mark_point(x = a, y = b, shape = "diamond open"),
+    vplot(d) |> mark_line(x = day, y = b),
+    vplot(d) |>
+      mark_line(x = day, y = b, color = g) |>
+      scale_x_date(breaks = as.Date("2020-01-02")) |>
+      scale_y_continuous(breaks = 3) |>
+      scale_color_discrete(breaks = "u"),
+    vplot(d) |> mark_point(x = a, y = b, color = day),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, color = g) |>
+      scale_color_manual(values = c(u = "red")),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, color = g) |>
+      scale_color_manual(values = c("red", "blue")),
+    vplot(d) |> mark_bar(y = g),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, size = g),
+    vplot(d) |> mark_histogram(x = a, bins = 3),
+    vplot(transform(d, a = c(1, NA, 3))) |>
+      mark_point(x = b, y = day, color = a),
+    vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free"),
+    vplot(transform(d, g = factor(g, levels = c("v", "u")))) |>
+      mark_point(x = g, y = b) |>
+      facet_wrap(~g)
+  )
+  for (p in plots) {
+    expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
+  }
+})
