@@ -90,6 +90,17 @@ test_that("labs() titles export as the channels' titles", {
   )
   expect_identical(vl$encoding$x$title, "Length")
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a blank title draws none: a null title, not Vega-Lite's field name
+  for (blank in list(
+    vplot(d) |> mark_point(x = a, y = b) |> labs(x = NULL),
+    vplot(d2) |> mark_point(x = Sepal.Length, y = y) |> labs(x = NULL)
+  )) {
+    vl <- spec_to_vegalite(blank)
+    expect_true("title" %in% names(vl$encoding$x))
+    expect_null(vl$encoding$x$title)
+    expect_match(spec_to_vegalite(blank, json = TRUE), '"title": null')
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
 })
 
 test_that("histogram maps to bar + bin + count", {
