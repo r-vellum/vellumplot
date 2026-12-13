@@ -827,6 +827,21 @@ NULL
     ) {
       sc$range <- if (colour) .vl_css_colours(scale$palette) else scale$palette
     }
+    # a diverging colour (`scale_*_gradient2()`) puts its middle colour on
+    # the midpoint, which Vega-Lite would put at the middle of the domain.
+    # Blended in RGB: Vega's default HCL blending tints the white middle of
+    # the default palette pink and oversaturates the sides.
+    mid <- scale$midpoint
+    if (
+      colour &&
+        !is.null(sc$range) &&
+        is.numeric(mid) &&
+        length(mid) == 1L &&
+        is.finite(mid)
+    ) {
+      sc$domainMid <- mid
+      sc$interpolate <- "rgb"
+    }
     pal <- .named_from_ir(scale$palette)
     legend_values <- NULL
     if (is.character(pal) && !is.null(names(pal)) && !colour) {
@@ -1292,7 +1307,8 @@ NULL
 #' [Vega-Lite](https://vega.github.io/vega-lite/) specification;
 #' `spec_from_vegalite()` translates one back. Both are layered grammars of
 #' graphics, so the mapping is direct for the common cases — marks, encodings,
-#' scales (domain / log-sqrt type / categorical range / title), `bin` +
+#' scales (domain / log-sqrt type / categorical range / title / a diverging
+#' colour's midpoint as `domainMid`), `bin` +
 #' `count`, faceting, inline data, and the plot title.
 #'
 #' Free facet scales and [resolve_scale()] map to the facet's Vega-Lite
@@ -2310,6 +2326,10 @@ spec_from_vegalite <- function(
         }
         if (!is.null(def$scale$range)) {
           srec$palette <- def$scale$range
+        }
+        mid <- def$scale$domainMid
+        if (is.numeric(mid) && length(mid) == 1L && is.finite(mid)) {
+          srec$midpoint <- mid
         }
         srec <- .vl_null_level_from_vl(srec)
         if (identical(aes, "size") && identical(mark, "point")) {

@@ -1427,6 +1427,32 @@ test_that("point shapes export as shapes Vega can draw", {
   expect_identical(unlist(enc$scale$range)[3], "square")
 })
 
+test_that("a diverging colour exports its midpoint as domainMid", {
+  d <- data.frame(x = 1:4, y = 1:4, v = c(-2, 5, 3, 1))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = v) |>
+    scale_color_gradient2(midpoint = 1)
+  sc <- spec_to_vegalite(p)$encoding$color$scale
+  # the middle colour sits on the midpoint, not the middle of the data
+  expect_identical(sc$domainMid, 1)
+  expect_identical(sc$interpolate, "rgb")
+  expect_identical(unlist(sc$range), c("#832424", "#FFFFFF", "#3A3A98"))
+  # the import reads it back as the scale's midpoint
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(back@scales[[length(back@scales)]]@midpoint, 1)
+  expect_identical(spec_to_vegalite(back), spec_to_vegalite(p))
+  # the schema takes it
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
 test_that("a date on colour exports as a temporal field", {
   d <- data.frame(
     x = 1:3,

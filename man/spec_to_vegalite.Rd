@@ -37,7 +37,8 @@ if \code{json = TRUE}); \code{spec_from_vegalite()} returns a \link{PlotSpec}.
 \href{https://vega.github.io/vega-lite/}{Vega-Lite} specification;
 \code{spec_from_vegalite()} translates one back. Both are layered grammars of
 graphics, so the mapping is direct for the common cases — marks, encodings,
-scales (domain / log-sqrt type / categorical range / title), \code{bin} +
+scales (domain / log-sqrt type / categorical range / title / a diverging
+colour's midpoint as \code{domainMid}), \code{bin} +
 \code{count}, faceting, inline data, and the plot title.
 }
 \details{
