@@ -115,6 +115,27 @@ vellumplot draws it as one.
 For ggplot2's behaviour, drop the discrete scale. For a key per date in
 either package, map `factor(date)`.
 
+### A discrete axis is padded by half a band
+
+A discrete position axis with `k` levels runs from 0.5 to `k + 0.5`, half a
+band past its first and last level. ggplot2 pads it by 0.6 of a band
+(`expansion(add = 0.6)`), so its axis runs from 0.4 to `k + 0.6`: for
+`geom_col()` over three levels, from 0.4 to 3.6. The bars are the same
+width in both; ggplot2 leaves a little more room beside the outer ones.
+
+Why: half a band gives the outer levels the same band as the inner ones,
+and changing it would move the bars on most existing bar charts.
+
+For ggplot2's padding, give the coordinate limits 0.1 inside the outer
+levels: a discrete axis keeps its half band past them.
+
+```{r}
+d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+vplot(d) |>
+  mark_bar(x = g, y = n) |>
+  coord_cartesian(xlim = c(0.9, 3.1))
+```
+
 ## Positions
 
 ### `mark_boxplot(position = "identity")` still places groups side by side
