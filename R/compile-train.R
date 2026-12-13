@@ -317,9 +317,9 @@ NULL
       c(
         "Transformation for secondary axes must be strictly monotonic.",
         x = if (any(nan)) {
-          "The {.field {aesthetic}} secondary axis {.arg transform} gives no value over part of the range from {.val {lo}} to {.val {hi}}."
+          "The {.field {aesthetic}} secondary axis {.arg transform} gives no value over part of the range from {.val {signif(lo, 4)}} to {.val {signif(hi, 4)}}."
         } else {
-          "The {.field {aesthetic}} secondary axis {.arg transform} is not strictly increasing or decreasing over the range from {.val {lo}} to {.val {hi}}."
+          "The {.field {aesthetic}} secondary axis {.arg transform} is not strictly increasing or decreasing over the range from {.val {signif(lo, 4)}} to {.val {signif(hi, 4)}}."
         },
         i = "Use a transformation that is defined and monotonic over the whole range, or narrow the range with the primary scale's {.arg limits}."
       ),
