@@ -1510,6 +1510,38 @@ test_that("a date legend exports the format vellumplot labels it with", {
   expect_null(enc$legend)
 })
 
+test_that("a continuous colour exports the gradient vellumplot draws", {
+  d <- data.frame(x = 1:4, y = 1:4, v = c(-2, 5, 3, 1))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = v)
+  sc <- spec_to_vegalite(p)$encoding$color$scale
+  rng <- unlist(sc$range)
+  # 17 colours along vellumplot's ramp, blended in RGB, not Vega-Lite's
+  # blues
+  tr <- .build_panels(p)$scales$color
+  expect_length(rng, 17L)
+  expect_identical(sc$interpolate, "rgb")
+  expect_identical(rng[c(1, 17)], tr$map(c(-2, 5)))
+  expect_true(all(grepl("^#[0-9A-F]{6}$", rng)))
+  # a named palette too
+  vir <- spec_to_vegalite(p |> scale_color_viridis_c())$encoding$color$scale
+  expect_identical(
+    unlist(vir$range)[c(1, 17)],
+    .build_panels(p |> scale_color_viridis_c())$scales$color$map(c(-2, 5))
+  )
+  # the colours read back as the scale's palette
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(
+    .build_panels(back)$scales$color$map(c(-2, 5)),
+    tr$map(c(-2, 5))
+  )
+  # a palette the scale gives is written as it is
+  two <- p |> scale_color_gradient(low = "white", high = "black")
+  expect_identical(
+    unlist(spec_to_vegalite(two)$encoding$color$scale$range),
+    c("#FFFFFF", "#000000")
+  )
+})
+
 test_that("a continuous colour draws its missing values in na.value", {
   d <- data.frame(x = c(1, 2, 3, NA), y = 1:4, v = c(1, NA, 3, 4))
   p <- vplot(d) |> mark_point(x = x, y = y, color = v)

@@ -894,6 +894,7 @@ NULL
   }
   if (aes %in% c("color", "fill")) {
     def <- .vl_colour_levels(def, scale, trained, values)
+    def <- .vl_colour_ramp(def, trained)
   }
   .vl_breaks(def, aes, scale, values)
 }
@@ -930,6 +931,38 @@ NULL
   }
   def
 }
+
+# A continuous colour channel with no colours of its own exports the
+# gradient vellumplot draws, where Vega-Lite would use its blues: 17
+# colours sampled evenly from the trained ramp, which Vega spreads evenly
+# over the scale's domain, as vellumplot spreads the ramp over its range.
+# A range that dense (one the scale gives, or one read back on import) is
+# blended in RGB: between close stops that is nearest the OKLab ramp
+# vellumplot draws. Measured against the trained scale, every colour is then
+# within 3 CIELAB units (nine colours, or Vega's default HCL blending, reach
+# 5 to 8). A diverging ramp (a `midpoint`) is not spread evenly and is left
+# alone.
+.vl_colour_ramp <- function(def, trained) {
+  if (
+    !.is_trained_scale(trained) ||
+      !identical(trained$type, "continuous") ||
+      !is.null(trained$midpoint) ||
+      length(trained$pal256) != 256L
+  ) {
+    return(def)
+  }
+  if (is.null(def$scale$range)) {
+    at <- round(seq(1, 256, length.out = .VL_RAMP_STOPS))
+    def$scale$range <- .vl_css_colours(trained$pal256[at])
+  }
+  if (length(def$scale$range) >= .VL_RAMP_STOPS) {
+    def$scale$interpolate <- "rgb"
+  }
+  def
+}
+
+# The number of colours a continuous colour's ramp is written with.
+.VL_RAMP_STOPS <- 17L
 
 # The colour of a discrete scale's missing values as a Vega colour: the
 # scale's na.value, grey50 by default; `na.value = NA` draws nothing, which
@@ -1328,7 +1361,9 @@ NULL
 #' legend key; on import, that null level becomes the scale's `na.value` again.
 #' A continuous colour or fill draws its missing values in
 #' `na.value` too (Vega-Lite would leave those rows out), with no legend
-#' key, as in vellumplot.
+#' key, as in vellumplot. A continuous colour or fill with no colours of its
+#' own writes the gradient vellumplot draws as 17 colours in its `range`
+#' (Vega-Lite would draw its blues), except a diverging one (a `midpoint`).
 #' A point mark says whether it is `filled`
 #' (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 #' open (`"circle open"`, pch 0-14), filled otherwise, with each open shape
