@@ -879,7 +879,11 @@ NULL
     if (!is.null(legend_values)) {
       def$legend <- list(values = legend_values)
     }
-    if (!is.null(scale$name)) {
+    # a blank name draws no title: a null one, where Vega-Lite would fall
+    # back to the field
+    if (identical(scale$name, "")) {
+      def["title"] <- list(NULL)
+    } else if (!is.null(scale$name)) {
       def$title <- scale$name
     }
     # hidden breaks (`breaks = NULL`): an axis with no tick values (so no
@@ -1335,6 +1339,11 @@ NULL
 #' legend over a shared scale, and a resolve between the layers of one view
 #' (e.g. a dual axis), have no vellumplot equivalent and are reported.
 #'
+#' A channel is titled as the plot titles its axis or legend: by the
+#' scale's `name`, else its [labs()] entry, else (Vega-Lite's default) its
+#' field. A blank one (`labs(x = NULL)`) is a null title, which draws none.
+#' A title imports as the scale's `name`.
+#'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
 #' them stay in the data (drawn past the axis), where vellumplot removes them
@@ -1455,6 +1464,25 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # The resolved layers, for the bars' orientation, which can hang on the
   # data (a discrete y with a continuous x runs horizontal).
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
+  # The titles the user gave, as the renderer resolves them: a scale's name,
+  # else its `labs()` entry. Vega-Lite titles the rest with their field, as
+  # vellumplot titles them with the mapped column. A blank one
+  # (`labs(x = NULL)`) draws no title: `title_to()` writes it as a null
+  # title, where Vega-Lite would fall back to the field.
+  user_titles <- if (S7::S7_inherits(plot, PlotSpec)) {
+    tryCatch(.plot_titles(plot)$named, error = function(e) NULL)
+  }
+  title_to <- function(d, aes) {
+    key <- .vl_get(c(xmin = "x", xmax = "x", ymin = "y", ymax = "y"), aes) %||%
+      aes
+    t <- user_titles[[key]]
+    if (identical(t, "")) {
+      d["title"] <- list(NULL)
+    } else if (!is.null(.plain_title(t))) {
+      d$title <- .plain_title(t)
+    }
+    d
+  }
 
   scales_by_aes <- list()
   # the Vega-Lite channels each mapped colour aesthetic lands on (a bordered
@@ -1597,6 +1625,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           d$scale$type <- "utc"
         }
       }
+      if (!"title" %in% names(d) && !vlc %in% c("x2", "y2")) {
+        d <- title_to(d, aes)
+      }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         d$bin <- TRUE
       }
@@ -1619,6 +1650,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       } else {
         list(aggregate = "sum", field = wfield)
       }
+      enc[[ca]] <- title_to(enc[[ca]], ca)
     } else if (!lstat %in% c("identity", "bin")) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
     }
@@ -1864,9 +1896,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     x[["field"]] <- f(fld)
     # Vega-Lite titles a field definition (an axis, legend or facet header)
     # with its field, escapes and all: an escaped field gets its name as the
-    # title, and that title is dropped again on import
+    # title, and that title is dropped again on import (a null title, no
+    # title at all, stays)
     if (!is.null(x[["type"]]) && !identical(x[["field"]], fld)) {
-      if (identical(f, .vl_escape_field) && is.null(x[["title"]])) {
+      if (identical(f, .vl_escape_field) && !"title" %in% names(x)) {
         x[["title"]] <- fld
       } else if (identical(x[["title"]], x[["field"]])) {
         x[["title"]] <- NULL
@@ -2272,7 +2305,7 @@ spec_from_vegalite <- function(
       brk <- .vl_breaks_from_vl(def, aes)
       if (
         !is.null(def$scale) ||
-          !is.null(def$title) ||
+          "title" %in% names(def) ||
           categorical ||
           !is.null(brk)
       ) {
@@ -2358,6 +2391,9 @@ spec_from_vegalite <- function(
         }
         if (!is.null(def$title)) {
           srec$name <- def$title
+        } else if ("title" %in% names(def)) {
+          # a null title draws none, as a blank name does
+          srec$name <- ""
         }
         if (!is.null(brk)) {
           srec$breaks <- brk

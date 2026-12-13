@@ -68,6 +68,41 @@ test_that("a colour scale folds into the encoding (range + title)", {
   expect_identical(vl$encoding$color$title, "Gears")
 })
 
+test_that("labs() titles export as the channels' titles", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "u"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, color = g) |>
+    labs(x = "Width", colour = "Group", y = "ignored") |>
+    scale_y_continuous(name = "Height")
+  vl <- spec_to_vegalite(p)
+  # a scale's name outranks labs(), as in the plot
+  expect_identical(vl$encoding$x$title, "Width")
+  expect_identical(vl$encoding$y$title, "Height")
+  expect_identical(vl$encoding$color$title, "Group")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a counted axis takes its labs() title
+  bars <- spec_to_vegalite(vplot(d) |> mark_bar(x = g) |> labs(y = "n"))
+  expect_identical(bars$encoding$y, list(aggregate = "count", title = "n"))
+  # an escaped field keeps the title it is given, not its name
+  d2 <- data.frame(Sepal.Length = 1:3, y = 1:3)
+  vl <- spec_to_vegalite(
+    vplot(d2) |> mark_point(x = Sepal.Length, y = y) |> labs(x = "Length")
+  )
+  expect_identical(vl$encoding$x$title, "Length")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a blank title draws none: a null title, not Vega-Lite's field name
+  for (blank in list(
+    vplot(d) |> mark_point(x = a, y = b) |> labs(x = NULL),
+    vplot(d2) |> mark_point(x = Sepal.Length, y = y) |> labs(x = NULL)
+  )) {
+    vl <- spec_to_vegalite(blank)
+    expect_true("title" %in% names(vl$encoding$x))
+    expect_null(vl$encoding$x$title)
+    expect_match(spec_to_vegalite(blank, json = TRUE), '"title": null')
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
+})
+
 test_that("histogram maps to bar + bin + count", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg)
   vl <- spec_to_vegalite(p)
