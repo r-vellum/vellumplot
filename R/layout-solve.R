@@ -93,8 +93,8 @@ NULL
   x_sec_labels = list(
     dir = "row",
     tracks = "axis-x2-labels",
-    one = "secondary x tick labels",
-    flip = "secondary horizontal tick labels",
+    one = "secondary x tick labels (with their ticks)",
+    flip = "secondary horizontal tick labels (with their ticks)",
     give_back = TRUE
   ),
   x_title = list(
@@ -106,8 +106,8 @@ NULL
   x_labels = list(
     dir = "row",
     tracks = "axis-x-labels",
-    one = "x tick labels",
-    flip = "horizontal tick labels"
+    one = "x tick labels (with their ticks)",
+    flip = "horizontal tick labels (with their ticks)"
   ),
   legend_rows = list(
     dir = "row",
@@ -123,8 +123,8 @@ NULL
   y_sec_labels = list(
     dir = "col",
     tracks = "axis-y2-labels",
-    one = "secondary y tick labels",
-    flip = "secondary vertical tick labels",
+    one = "secondary y tick labels (with their ticks)",
+    flip = "secondary vertical tick labels (with their ticks)",
     give_back = TRUE
   ),
   y_sec_title = list(
@@ -143,8 +143,8 @@ NULL
   y_labels = list(
     dir = "col",
     tracks = "axis-y-labels",
-    one = "y tick labels",
-    flip = "vertical tick labels"
+    one = "y tick labels (with their ticks)",
+    flip = "vertical tick labels (with their ticks)"
   ),
   legend_cols = list(
     dir = "col",

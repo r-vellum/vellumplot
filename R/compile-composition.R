@@ -1090,7 +1090,9 @@ NULL
     # The wrap budgets for scale `sc`'s labels, NA when they keep one line
     # (they fit, or wrap too tall for the figure), measured as a single
     # plot's are (`.x_wrap_at()`).
-    wrap_of <- function(sc) .x_wrap_at(sc, rt, w, row_h)
+    wrap_of <- function(sc, tick) {
+      .x_wrap_at(sc, rt, w, row_h, tick = tick)
+    }
     # (the one wrap rule of a plot, `.x_wrap_allowed()`)
     if (
       .axis_shows_labels(hsc) &&
@@ -1104,7 +1106,7 @@ NULL
           pl$built$free_x
         )
     ) {
-      wrap <- wrap_of(hsc)
+      wrap <- wrap_of(hsc, .axis_tick_room(rt, "x.bottom", hsc))
       if (.any_wrap(wrap)) {
         plans[[i]]$lay$xwrap_mm <- wrap
         plans[[i]]$lay$xlabels_h <- .x_track_h(
@@ -1123,7 +1125,7 @@ NULL
       !is.null(x2) &&
         .x_wrap_allowed(x2, rt, .el_rot(el), 1L, pl$lay$respect)
     ) {
-      wrap <- wrap_of(x2)
+      wrap <- wrap_of(x2, .axis_tick_room(rt, "x.top", x2, sec = TRUE))
       if (.any_wrap(wrap)) {
         plans[[i]]$lay$x2wrap_mm <- wrap
         plans[[i]]$lay$x2labels_h <- .x_track_h(

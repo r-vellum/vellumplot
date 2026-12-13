@@ -4,7 +4,7 @@
       cat(lines, sep = "\n")
     Output
       container=single facet=wrap legend=right sec=x coord=fixed marginal=none inset=panel xlab=long page=mid titles=titles interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell captions, cell subtitles, cell titles, cell secondary x axes, cell x-axis titles, cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell captions, cell subtitles, cell titles, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller, or the inset larger, to keep them.
       cell-1-plot
@@ -64,7 +64,7 @@
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell x-axis titles, cell x tick labels, cell legends, cell y tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller, or the inset larger, to keep them.
       cell-1-plot
@@ -150,7 +150,7 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
-      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels, and cell legends.
+      warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels (with their ticks), and cell legends.
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
       cell-1-axis-x-3
@@ -182,7 +182,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell secondary x axes, cell x-axis titles, cell x tick labels, and cell legends.
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
       cell-1-axis-y-4
@@ -214,7 +214,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=inside sec=both coord=fixed marginal=none inset=plot xlab=short page=narrow titles=none interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -304,7 +304,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=grid legend=right sec=none coord=flip marginal=none inset=none xlab=long page=short titles=titles interact=none anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, cell horizontal tick labels, and cell vertical tick labels.
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, cell horizontal tick labels (with their ticks), and cell vertical tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
@@ -386,7 +386,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=collect sec=none coord=polar marginal=none inset=panel xlab=short page=short titles=tags interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the cell angle and radius labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell angle and radius labels, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-plot
@@ -430,7 +430,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=grid legend=none sec=x coord=fixed marginal=none inset=plot xlab=long page=normal titles=tags interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x tick labels, cell y-axis titles, cell y tick labels, inset title, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), inset title, inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-plot
@@ -533,7 +533,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=nested_collect sec=none coord=sf marginal=none inset=none xlab=short page=mid titles=none interact=tooltip anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels.
+      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels (with their ticks).
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
@@ -613,7 +613,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=inside sec=none coord=flip marginal=none inset=plot xlab=short page=narrow titles=titles interact=none anim=none
-      warning: Not enough room for the panels: left out the figure caption, figure subtitle, figure title, cell vertical axis titles, cell vertical tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the figure caption, figure subtitle, figure title, cell vertical axis titles, cell vertical tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-plot
@@ -709,7 +709,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
-      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels, cell secondary y tick labels, cell y-axis titles, and cell y tick labels.
+      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), cell y-axis titles, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
@@ -867,7 +867,7 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=grid legend=inside sec=x coord=cartesian marginal=none inset=none xlab=long page=short titles=none interact=none anim=none
-      warning: Not enough room for the panels: left out the x-axis title, mark plot secondary x tick labels, and mark plot x tick labels.
+      warning: Not enough room for the panels: left out the x-axis title, mark plot secondary x tick labels (with their ticks), and mark plot x tick labels (with their ticks).
       i Make the plot (or its composition cell) taller, or the plot drawn as a mark wider (its `width` / `height`), to keep them.
       plot
         plot-background
@@ -953,7 +953,7 @@
       warning: Some keyframes will cut rather than tween.
       * "3 -> 4", "4 -> 5", and "5 -> 3": some marks cannot be matched between the states (an unkeyed decoration that comes and goes, or a line or path whose number of points changes and cannot be morphed), so they switch halfway through instead of moving.
       i Marks are matched by their identity (see `animate()`); one that is only in one state fades in or out.
-      warning: Not enough height for the panels: left out the caption, subtitle, title, x-axis title, and x tick labels.
+      warning: Not enough height for the panels: left out the caption, subtitle, title, x-axis title, and x tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       -- frame 1
@@ -1051,7 +1051,7 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=collect sec=x coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
-      warning: Not enough width for the panels: left out the cell y-axis titles and cell y tick labels.
+      warning: Not enough width for the panels: left out the cell y-axis titles and cell y tick labels (with their ticks).
       i Make the plot (or its composition cell) wider to keep them.
       legend
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
@@ -1097,7 +1097,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=tags interact=keys anim=none
-      warning: Not enough width for the panels: left out the cell vertical axis titles and cell vertical tick labels.
+      warning: Not enough width for the panels: left out the cell vertical axis titles and cell vertical tick labels (with their ticks).
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
       cell-1-axis-x-3
@@ -1129,7 +1129,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=inside sec=y coord=cartesian marginal=none inset=none xlab=short page=short titles=tags interact=none anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels, cell secondary y tick labels, and cell y tick labels.
+      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
@@ -1162,7 +1162,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=bottom sec=x coord=cartesian marginal=none inset=panel xlab=short page=narrow titles=tags interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the cell legends, cell y-axis titles, cell y tick labels, inset title, inset x-axis title, inset y-axis title, inset y tick labels, and inset x tick labels.
+      warning: Not enough room for the panels: left out the cell legends, cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset y-axis title, inset y tick labels (with their ticks), and inset x tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -1247,7 +1247,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=wrap legend=collect sec=none coord=fixed marginal=none inset=plot xlab=short page=mid titles=tags interact=none anim=none
-      warning: Not enough room for the panels: left out the cell x-axis titles, cell x tick labels, cell y-axis titles, cell y tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-plot
@@ -1330,7 +1330,7 @@
     Output
       container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels, cell legends, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -1377,7 +1377,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=none legend=inside sec=none coord=flip marginal=none inset=panel xlab=short page=mid titles=none interact=selection anim=none
-      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
       cell-1-plot
@@ -1445,7 +1445,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=none sec=x coord=fixed marginal=none inset=none xlab=short page=short titles=none interact=selection anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels, cell y-axis titles, and cell y tick labels.
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger to keep them.
       cell-1-plot
@@ -1506,7 +1506,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=bottom sec=none coord=polar marginal=none inset=plot xlab=short page=mid titles=titles interact=none anim=none
-      warning: Not enough room for the panels: left out the figure caption, figure subtitle, figure title, cell legends, cell angle and radius labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the figure caption, figure subtitle, figure title, cell legends, cell angle and radius labels, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger, or the inset larger, to keep them.
       cell-1-plot
@@ -1551,7 +1551,7 @@
       cat(lines, sep = "\n")
     Output
       container=as_mark facet=none legend=bottom sec=y coord=fixed marginal=none inset=none xlab=short page=mid titles=tags interact=tooltip anim=none
-      warning: Not enough height for the panels: left out the mark plot x-axis title, mark plot x tick labels, and mark plot legend.
+      warning: Not enough height for the panels: left out the mark plot x-axis title, mark plot x tick labels (with their ticks), and mark plot legend.
       i Make the plot drawn as a mark taller (its `width` / `height`) to keep them.
       plot
         plot-background
@@ -1870,7 +1870,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=bottom sec=none coord=cartesian marginal=density inset=none xlab=short page=short titles=tags interact=selection anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels, cell legends, and cell y tick labels.
+      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
@@ -1902,7 +1902,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=inside sec=none coord=cartesian marginal=density inset=panel xlab=short page=narrow titles=none interact=tooltip anim=none
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels, inset title, inset x-axis title, inset y-axis title, inset y tick labels, and inset x tick labels.
+      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels (with their ticks), inset title, inset x-axis title, inset y-axis title, inset y tick labels (with their ticks), and inset x tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -2070,7 +2070,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=wrap legend=nested_collect sec=x coord=fixed marginal=none inset=plot xlab=short page=short titles=tags interact=keys anim=none
-      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels, cell y-axis titles, and cell y tick labels.
+      warning: Not enough room for the panels: left out the cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell y-axis titles, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger to keep them.
       cell-1-plot
@@ -2167,7 +2167,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=nested_collect sec=y coord=cartesian marginal=none inset=none xlab=short page=narrow titles=none interact=selection anim=none
-      warning: Not enough width for the panels: left out the figure legend, cell secondary y axes, cell y-axis titles, and cell y tick labels.
+      warning: Not enough width for the panels: left out the figure legend, cell secondary y axes, cell y-axis titles, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-plot
@@ -2276,7 +2276,7 @@
       warning: Some keyframes will cut rather than tween.
       * "3 -> 4", "4 -> 5", and "5 -> 3": some marks cannot be matched between the states (an unkeyed decoration that comes and goes, or a line or path whose number of points changes and cannot be morphed), so they switch halfway through instead of moving.
       i Marks are matched by their identity (see `animate()`); one that is only in one state fades in or out.
-      warning: Not enough height for the panels: left out the x-axis title and x tick labels.
+      warning: Not enough height for the panels: left out the x-axis title and x tick labels (with their ticks).
       i Make the plot (or its composition cell) taller to keep them.
       -- frame 1
       plot
@@ -2476,7 +2476,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
-      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell x-axis titles, cell x tick labels, and cell legends.
+      warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background

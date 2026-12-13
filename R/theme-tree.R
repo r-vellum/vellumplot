@@ -458,13 +458,19 @@ NULL
         # (negative: the ticks point into the panel, as in ggplot2)
         val <- args[[nm]]
         if (
-          !is.numeric(val) ||
+          inherits(val, "unit") ||
+            !is.numeric(val) ||
             .is_rel(val) ||
             length(val) != 1L ||
             !is.finite(val)
         ) {
           cli::cli_abort(
-            "{.field {nm}} must be a single number (mm).",
+            c(
+              "{.field {nm}} must be a single number (mm).",
+              i = if (inherits(val, "unit")) {
+                "Give a grid unit as a number of mm: {.code 2} for {.code unit(2, \"mm\")}."
+              }
+            ),
             call = call
           )
         }

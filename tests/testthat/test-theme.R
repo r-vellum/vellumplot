@@ -110,6 +110,11 @@ test_that("per-side tick lengths take a number of mm or rel()", {
   # a negative length points the ticks into the panel, as in ggplot2
   expect_no_error(theme(p, axis.ticks.length.x.bottom = -1))
   expect_no_error(theme(p, axis.ticks.length = -1))
+  # a grid unit is refused at theme(), with the number of mm to give instead
+  expect_error(
+    theme(p, axis.ticks.length = grid::unit(2, "mm")),
+    "number of mm"
+  )
   expect_error(
     theme(p, axis.ticks.length.x.bottom = Inf),
     "axis.ticks.length.x.bottom"

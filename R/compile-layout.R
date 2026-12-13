@@ -197,12 +197,19 @@ NULL
 # Do x tick labels wrapped to budgets `wrap_mm` (`.x_wrap_budget()`) fit in
 # `.X_WRAP_MAX_SHARE` of `avail_h` (mm: the page height less its margins, or
 # a composition row's share of it)? The row is measured as `.x_track_h()`
-# sizes it.
-.x_wrap_fits <- function(rt, labs, wrap_mm, avail_h) {
+# sizes it, with `tick` (mm) the room of the axis's ticks
+# (`.axis_tick_room()`).
+.x_wrap_fits <- function(
+  rt,
+  labs,
+  wrap_mm,
+  avail_h,
+  tick = .axis_tick_room(rt, "x.bottom", list())
+) {
   if (!.any_wrap(wrap_mm) || !is.finite(avail_h)) {
     return(TRUE)
   }
-  h <- .x_track_h(rt, labs, .tick_length(rt, "x.bottom"), 0, wrap_mm)
+  h <- .x_track_h(rt, labs, tick, 0, wrap_mm)
   vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
 }
 
@@ -210,7 +217,8 @@ NULL
 # `per_mm` wide (`.x_wrap_budget()`), or NA when they keep one line: they
 # fit, or wrapped they would take more than their share of `avail_h`
 # (`.x_wrap_fits()`). `natural` and `widths` as for `.x_wrap_budget()`
-# (measured only when needed); `engaged` keeps wrapping once engaged. The
+# (measured only when needed); `engaged` keeps wrapping once engaged; `tick`
+# the room of the axis's ticks (a secondary axis's: the top side's). The
 # one wrap measure of a plot (`.build_layout()`) and of an aligned
 # composition's cells (`.comp_wrap_x()`).
 .x_wrap_at <- function(
@@ -220,10 +228,11 @@ NULL
   avail_h,
   natural = .tick_natural_mm(sc$labels, rt[["axis.text.x"]]),
   widths = function() .tick_widths_mm(sc$labels, rt[["axis.text.x"]]),
-  engaged = FALSE
+  engaged = FALSE,
+  tick = .axis_tick_room(rt, "x.bottom", sc)
 ) {
   out <- .x_wrap_budget(sc, per_mm, natural, widths, engaged = engaged)
-  if (!.x_wrap_fits(rt, sc$labels, out, avail_h)) {
+  if (!.x_wrap_fits(rt, sc$labels, out, avail_h, tick)) {
     return(NA_real_)
   }
   out
@@ -1950,7 +1959,8 @@ NULL
       function() {
         x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
       },
-      engaged = x2_engaged
+      engaged = x2_engaged,
+      tick = tick_t
     )
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
