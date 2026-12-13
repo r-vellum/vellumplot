@@ -302,24 +302,38 @@ NULL
   pg[c(1L, 1000L)] <- c(lo, hi)
   native_g <- tfun(pg)
   sec_g <- suppressWarnings(as.numeric(sec@transform(pg)))
+  # A transform with no value over part of the range (`sqrt(. - 50)` below
+  # 50) has no secondary axis there: ggplot2 counts it as not monotonic.
+  nan <- is.na(sec_g) & is.finite(native_g)
   ok <- is.finite(native_g) & is.finite(sec_g)
   native_g <- native_g[ok]
   sec_g <- sec_g[ok]
+  dsec <- diff(sec_g)
+  if (
+    any(nan) ||
+      (length(sec_g) >= 2L && !(all(dsec > 0) || all(dsec < 0)))
+  ) {
+    cli::cli_abort(
+      c(
+        "Transformation for secondary axes must be strictly monotonic.",
+        x = if (any(nan)) {
+          "The {.field {aesthetic}} secondary axis {.arg transform} gives no value over part of the range from {.val {lo}} to {.val {hi}}."
+        } else {
+          "The {.field {aesthetic}} secondary axis {.arg transform} is not strictly increasing or decreasing over the range from {.val {lo}} to {.val {hi}}."
+        },
+        i = "Use a transformation that is defined and monotonic over the whole range, or narrow the range with the primary scale's {.arg limits}."
+      ),
+      call = NULL
+    )
+  }
   if (length(sec_g) < 2L) {
     return(NULL)
-  }
-  dsec <- diff(sec_g)
-  if (!(all(dsec > 0) || all(dsec < 0))) {
-    cli::cli_abort(c(
-      "The {.field {aesthetic}} secondary axis {.arg transform} must be monotonic.",
-      i = "It is not strictly increasing or decreasing over the range {.val {c(lo, hi)}}."
-    ))
   }
   srng <- range(sec_g)
   sbreaks <- if (!is.null(sec@breaks)) {
     as.numeric(sec@breaks)
   } else {
-    tr$breaks(srng)
+    .sec_default_breaks(tr, srng, aesthetic)
   }
   # A vector of labels aligns to the unfiltered breaks and is filtered alongside;
   # a labelling function is applied to the surviving breaks (as the primary).
@@ -354,6 +368,28 @@ NULL
     labels = labels[fin],
     name = sec@name
   )
+}
+
+# The default breaks of a secondary axis over its range `srng`, from the
+# primary's break function `tr$breaks`, as in ggplot2. A range outside that
+# function's domain (a log10 primary with `sec_axis(~ -.)`) has none: the
+# axis then needs its breaks set.
+.sec_default_breaks <- function(tr, srng, aesthetic) {
+  inside <- all(is.finite(suppressWarnings(tr$transform(srng))))
+  b <- if (inside) {
+    tryCatch(suppressWarnings(tr$breaks(srng)), error = function(e) NULL)
+  }
+  if (!inside || !is.numeric(b)) {
+    cli::cli_abort(
+      c(
+        "Can't compute the default breaks of the {.field {aesthetic}} secondary axis.",
+        x = "Its range, from {.val {signif(srng[1], 4)}} to {.val {signif(srng[2], 4)}}, is outside the domain of the primary scale's transformation.",
+        i = "Set its breaks with {.code sec_axis(breaks = )}."
+      ),
+      call = NULL
+    )
+  }
+  b
 }
 
 # Breaks for a symlog axis: zero plus signed powers of ten (1, 10, 100, ...) that
