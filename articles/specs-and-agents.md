@@ -192,9 +192,11 @@ str(vl, max.level = 2)
 #>  $ $schema : chr "https://vega.github.io/schema/vega-lite/v5.json"
 #>  $ data    :List of 1
 #>   ..$ values:List of 32
-#>  $ mark    :List of 2
-#>   ..$ type  : chr "point"
-#>   ..$ filled: logi TRUE
+#>  $ mark    :List of 4
+#>   ..$ type       : chr "point"
+#>   ..$ strokeWidth: num 1
+#>   ..$ opacity    : num 1
+#>   ..$ filled     : logi TRUE
 #>  $ encoding:List of 3
 #>   ..$ x    :List of 3
 #>   ..$ y    :List of 3

@@ -111,6 +111,12 @@ Date-times export as ISO 8601 in UTC. On import, inline values of a
 `temporal` field become a `Date` (bare `YYYY-MM-DD` values) or a UTC
 `POSIXct`.
 
+Each mark carries the stroke width vellumplot draws it with (a constant
+`linewidth`, else the mark's default) and a point or rug its opacity, as
+Vega-Lite's defaults differ (a 2 px line, points at 70% opacity); on
+import, a width other than the default reads back as `linewidth` and a
+mark's opacity as `alpha`.
+
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's `tooltip =` is Vega-Lite's `tooltip`
@@ -139,6 +145,12 @@ vl <- spec_to_vegalite(p)
 vl$mark
 #> $type
 #> [1] "point"
+#> 
+#> $strokeWidth
+#> [1] 1
+#> 
+#> $opacity
+#> [1] 1
 #> 
 #> $filled
 #> [1] TRUE
