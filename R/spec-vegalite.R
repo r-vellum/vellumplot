@@ -849,6 +849,39 @@ NULL
   if (aes %in% c("color", "fill")) {
     def <- .vl_colour_levels(def, scale, trained, values)
   }
+  .vl_breaks(def, aes, scale, values)
+}
+
+# A scale's explicit breaks as the values its axis (x / y) or legend shows:
+# numbers or levels as they are, dates and date-times as Vega-Lite DateTime
+# objects in UTC. A hidden legend, and the empty axis of `breaks = NULL`,
+# stay as they are.
+.vl_breaks <- function(def, aes, scale, values) {
+  brk <- scale$breaks
+  if (is.null(brk) || is.logical(brk) && !length(brk)) {
+    return(def)
+  }
+  if (.is_time_ir(brk)) {
+    x <- .time_from_ir(brk)
+    brk <- lapply(x[!is.na(x)], .vl_datetime)
+  } else if (is.numeric(brk) || is.character(brk)) {
+    brk <- brk[!is.na(brk)]
+    if (is.character(brk)) {
+      brk <- .vl_typed_domain(brk, values)
+    }
+  } else {
+    return(def)
+  }
+  if (!length(brk)) {
+    return(def)
+  }
+  if (aes %in% c("x", "y")) {
+    if (!identical(def$axis$values, list())) {
+      def$axis$values <- brk
+    }
+  } else if (!("legend" %in% names(def) && is.null(def$legend))) {
+    def$legend$values <- brk
+  }
   def
 }
 
@@ -1280,6 +1313,9 @@ NULL
 #' an array of fields (or `tooltip: true`) a "title: value" line per field.
 #' Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
+#' A scale's explicit `breaks` are the `values` of its axis or legend (dates
+#' as DateTime objects in UTC), and read back as its breaks on import.
+#'
 #' The bridge covers a **documented subset** (see the "Specs, agents, and
 #' interoperability" article). Anything it cannot map — polar/flipped
 #' coordinates, layer effects, patterns, statistical marks without a Vega-Lite
@@ -1482,7 +1518,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (aes %in% c("x", "y") && .vl_zero_false(trained[[aes]], d)) {
         d$scale$zero <- FALSE
       }
-      enc[[vlc]] <- d
+      # the type follows the field, where an imported channel has it
+      enc[[vlc]] <- d[union(intersect(c("field", "type"), names(d)), names(d))]
     }
     tip <- if (i <= length(tips)) tips[[i]]
     if (!is.null(tip)) {
@@ -1752,12 +1789,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 
 # jsonlite's `auto_unbox` writes a length-one vector as a scalar, but a
 # scale's `domain` and `range` and a legend's `values` must be arrays in the
-# Vega-Lite schema: mark them with I() wherever they appear.
+# Vega-Lite schema, as must an axis's `values`: mark them with I() wherever
+# they appear.
 .vl_keep_arrays <- function(x) {
   if (!is.list(x)) {
     return(x)
   }
-  arrays <- c(scale = "domain", scale = "range", legend = "values")
+  arrays <- c(
+    scale = "domain",
+    scale = "range",
+    legend = "values",
+    axis = "values"
+  )
   for (nm in names(x)) {
     el <- x[[nm]]
     if (!is.list(el)) {
@@ -1923,6 +1966,41 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     method = "radix"
   )
   factor(vals, levels = c(srt$levels, rest), ordered = srt$ordered)
+}
+
+# The values an imported axis (x / y) or legend shows, as the scale's
+# breaks, or NULL: numbers or text as they are, dates and date-times (a
+# temporal field's DateTime objects, date text or epoch milliseconds) as a
+# tagged time record. An empty axis, or values of any other form (an
+# expression), give none.
+.vl_breaks_from_vl <- function(def, aes) {
+  vals <- if (aes %in% c("x", "y")) def$axis$values else def$legend$values
+  if (!length(vals) || (is.list(vals) && !is.null(names(vals)))) {
+    return(NULL)
+  }
+  if (identical(def$type, "temporal")) {
+    x <- lapply(if (is.list(vals)) vals else as.list(vals), .vl_datetime_from)
+    if (any(vapply(x, is.null, logical(1)))) {
+      return(NULL)
+    }
+    cls <- unique(vapply(x, function(e) class(e)[1], ""))
+    if (length(cls) != 1L) {
+      return(NULL)
+    }
+    return(.time_to_ir(do.call(c, x)))
+  }
+  if (is.list(vals)) {
+    scalar <- vapply(vals, function(v) is.atomic(v) && length(v) == 1L, NA)
+    if (!all(scalar)) {
+      return(NULL)
+    }
+    vals <- unlist(vals, use.names = FALSE)
+  }
+  if (is.numeric(vals)) {
+    as.numeric(vals)
+  } else if (is.character(vals) || is.logical(vals)) {
+    as.character(vals)
+  }
 }
 
 # One Vega-Lite encoding def -> an IR channel + (optionally) a scale record.
@@ -2099,7 +2177,13 @@ spec_from_vegalite <- function(
       # would otherwise train a continuous scale
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
-      if (!is.null(def$scale) || !is.null(def$title) || categorical) {
+      brk <- .vl_breaks_from_vl(def, aes)
+      if (
+        !is.null(def$scale) ||
+          !is.null(def$title) ||
+          categorical ||
+          !is.null(brk)
+      ) {
         srec <- list(
           aesthetic = aes,
           type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
@@ -2165,6 +2249,9 @@ spec_from_vegalite <- function(
         }
         if (!is.null(def$title)) {
           srec$name <- def$title
+        }
+        if (!is.null(brk)) {
+          srec$breaks <- brk
         }
         scales[[length(scales) + 1]] <<- srec
       }

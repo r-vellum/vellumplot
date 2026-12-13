@@ -659,6 +659,46 @@ test_that("a position scale that leaves zero out exports scale.zero = false", {
   expect_equal(unlist(enc$x$scale$domain), c(1, 6))
 })
 
+test_that("a scale's explicit breaks export as its axis or legend values", {
+  d <- data.frame(
+    b = c(2, 5, 3),
+    g = c("u", "v", "w"),
+    t = as.Date("2020-01-01") + 0:2
+  )
+  p <- vplot(d) |>
+    mark_point(x = t, y = b, color = g) |>
+    scale_x_date(breaks = as.Date("2020-01-02")) |>
+    scale_y_continuous(breaks = c(2, 4)) |>
+    scale_color_discrete(breaks = c("v", "w"))
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$y$axis$values, c(2, 4))
+  # a date as a DateTime object in UTC
+  expect_identical(
+    vl$encoding$x$axis$values,
+    list(list(year = 2020L, month = 1L, date = 2L, utc = TRUE))
+  )
+  expect_identical(vl$encoding$color$legend$values, c("v", "w"))
+  # one break is still an array
+  json <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = b, y = b) |> scale_x_continuous(breaks = 3),
+    json = TRUE
+  )
+  expect_match(json, '"values": [3]', fixed = TRUE)
+  # hidden breaks keep their empty axis
+  none <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = b, y = b) |> scale_x_continuous(breaks = NULL)
+  )
+  expect_identical(none$encoding$x$axis$values, list())
+  # the import reads them back as the scales' breaks
+  back <- spec_from_vegalite(vl)
+  brk <- lapply(back@scales, function(s) s@breaks)
+  names(brk) <- vapply(back@scales, function(s) s@aesthetic, "")
+  expect_identical(brk$x, as.Date("2020-01-02"))
+  expect_identical(brk$y, c(2, 4))
+  expect_identical(brk$color, c("v", "w"))
+  expect_identical(spec_to_vegalite(back), vl)
+})
+
 test_that("the tooltip channel imports and exports", {
   base <- '{"data": {"values": [{"a": 1, "b": 3, "n": "x"}, {"a": 2, "b": 5, "n": "y"}]},
     "mark": "point",
@@ -918,6 +958,11 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       scale_shape_manual(values = c("circle open", "star")),
     vplot(d) |> mark_point(x = a, y = b, shape = "diamond open"),
     vplot(d) |> mark_line(x = day, y = b),
+    vplot(d) |>
+      mark_line(x = day, y = b, color = g) |>
+      scale_x_date(breaks = as.Date("2020-01-02")) |>
+      scale_y_continuous(breaks = 3) |>
+      scale_color_discrete(breaks = "u"),
     vplot(d) |> mark_point(x = a, y = b, color = day),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, color = g) |>
