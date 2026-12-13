@@ -100,6 +100,9 @@ it reads (reported). On import, one tooltip field becomes that column, and
 an array of fields (or \code{tooltip: true}) a "title: value" line per field.
 Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
 
+A scale's explicit \code{breaks} are the \code{values} of its axis or legend (dates
+as DateTime objects in UTC), and read back as its breaks on import.
+
 The bridge covers a \strong{documented subset} (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
