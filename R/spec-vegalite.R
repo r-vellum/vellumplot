@@ -67,6 +67,8 @@ NULL
   x2 = "xmax",
   y2 = "ymax",
   color = "color",
+  fill = "fill",
+  stroke = "color",
   size = "size",
   shape = "shape",
   opacity = "alpha",
@@ -85,7 +87,8 @@ NULL
 
 # vellumplot aesthetic <-> the Vega-Lite channel its scale resolves on (for the
 # facet-level `resolve`). `fill` shares Vega-Lite's `color` channel, as in the
-# encoding map.
+# encoding map, except on a bordered point, whose `fill` and `color` are
+# Vega-Lite's `fill` and `stroke` (`.resolve_to_vl()` is told so).
 .VL_RESOLVE <- c(
   x = "x",
   y = "y",
@@ -101,7 +104,7 @@ NULL
   x = "x",
   y = "y",
   color = "color",
-  fill = "color",
+  fill = "fill",
   stroke = "color",
   size = "size",
   shape = "shape",
@@ -362,6 +365,104 @@ NULL
 # draw (a missing shape with no `na.value`) and of its blank legend key.
 .VL_NO_SHAPE <- "M0,0Z"
 
+# Vega's symbol shapes that have a bordered vellumplot shape.
+.VL_SHAPE_INV <- c(
+  circle = "circle",
+  square = "square",
+  diamond = "diamond",
+  `triangle-up` = "triangle",
+  `triangle-down` = "triangle_down"
+)
+
+# An imported size scale of a point layer, from Vega's areas back to
+# vellumplot's radii in mm: a discrete scale's range is its palette, a
+# continuous one's the ends of its range, over the ends of its domain (the
+# export writes nine stops).
+.vl_point_size_from_vl <- function(srec) {
+  rng <- srec$palette
+  if (is.list(rng)) {
+    rng <- unlist(rng, use.names = FALSE)
+  }
+  if (!is.numeric(rng) || !length(rng)) {
+    return(srec)
+  }
+  r <- .vl_point_radius(rng)
+  if (identical(srec$type, "discrete")) {
+    srec$palette <- r
+    return(srec)
+  }
+  srec$palette <- NULL
+  srec$range <- r[c(1L, length(r))]
+  dom <- srec$domain
+  if (is.list(dom)) {
+    dom <- unlist(dom, use.names = FALSE)
+  }
+  if (is.numeric(dom) && length(dom) > 2L) {
+    srec$domain <- dom[c(1L, length(dom))]
+  }
+  srec
+}
+
+# Does a point layer draw every point in a bordered shape (pch 21-25, "circle
+# filled" and its siblings), filled with `fill` inside a `color` outline?
+# The shapes are the constant `shape`, or those the shape scale draws.
+.vl_bordered_point <- function(L, trained) {
+  shapes <- if (!is.null(L$encoding$shape)) {
+    if (.is_trained_scale(trained) && identical(trained$type, "discrete")) {
+      trained$shapes
+    }
+  } else {
+    L$params$shape
+  }
+  if (!length(shapes) || is.list(shapes)) {
+    return(FALSE)
+  }
+  all(.shape_parts(.pch_to_shape(shapes))$style == "filled")
+}
+
+# Vega's symbol size is the area of its bounding box in px^2 (a circle of
+# size s has radius sqrt(s) / 2), where vellumplot's point size is the
+# marker's radius in mm. These convert between the two, at 96 px to the inch.
+.vl_point_area <- function(r_mm) (2 * r_mm * 96 / 25.4)^2
+.vl_point_radius <- function(area) sqrt(area) / 2 * 25.4 / 96
+
+# A point layer's size encoding in Vega's area: a constant size, scaled as
+# vellumplot draws its constant shape (`.shape_size_factor()`: pch 20 is 2/3
+# of pch 19, ...), or a mapped one, whose scale writes the areas vellumplot
+# draws: a discrete scale one per level, a continuous one at nine stops
+# over its range, which Vega-Lite interpolates piecewise (vellumplot scales
+# the radius, so the area grows faster than linearly).
+.vl_point_size <- function(def, L, trained, values = NULL) {
+  if (is.numeric(def$value)) {
+    sp <- .shape_parts(.pch_to_shape(L$params$shape %||% "circle"))
+    def$value <- .vl_point_area(
+      def$value * .shape_size_factor(sp$style, sp$marker)
+    )
+    return(def)
+  }
+  if (!.is_trained_scale(trained) || !is.function(trained$map)) {
+    return(def)
+  }
+  at <- if (identical(trained$type, "discrete")) {
+    trained$levels
+  } else if (length(trained$range) == 2L && all(is.finite(trained$range))) {
+    seq(trained$range[1], trained$range[2], length.out = 9L)
+  }
+  r <- if (length(at)) {
+    tryCatch(trained$map(at), error = function(e) NULL)
+  }
+  if (length(r) != length(at) || !all(is.finite(r))) {
+    return(def)
+  }
+  def$scale$domain <- if (identical(trained$type, "discrete")) {
+    .vl_typed_domain(as.character(at), values)
+  } else {
+    at
+  }
+  def$scale$range <- .vl_point_area(r)
+  def
+}
+
 # A point layer's shapes in Vega's terms. Vega-Lite's point mark is hollow
 # by default, where vellumplot fills its default point, so the mark says
 # `filled` either way: hollow when every shape it draws is open, filled
@@ -498,32 +599,45 @@ NULL
 # field of the layer filters its invalid values out as before (vellumplot
 # removes those rows). Returns the mark, the encoding and the layer's
 # `transform` (NULL when there is nothing to filter).
-.vl_continuous_na <- function(mark_def, enc, L, RL, trained, scales_by_aes) {
+.vl_continuous_na <- function(
+  mark_def,
+  enc,
+  L,
+  RL,
+  trained,
+  scales_by_aes,
+  channels = c(color = "color", fill = "color")
+) {
   out <- list(mark = mark_def, encoding = enc, transform = NULL)
-  col <- enc$color
   continuous <- function(d) isTRUE(d$type %in% c("quantitative", "temporal"))
-  aes <- intersect(c("color", "fill"), names(L$encoding))
-  aes <- aes[vapply(
-    aes,
-    function(a) identical(L$encoding[[a]]$field, col$field),
-    logical(1)
-  )]
-  if (
-    !length(aes) ||
-      !is.character(col$field) ||
-      !continuous(col) ||
-      !is.null(col$aggregate) ||
-      !anyNA(RL$values[[aes[1]]])
-  ) {
+  shown <- character()
+  for (aes in intersect(names(channels), names(L$encoding))) {
+    vlc <- channels[[aes]]
+    d <- out$encoding[[vlc]]
+    if (
+      vlc %in%
+        shown ||
+        !is.list(d) ||
+        !is.character(d$field) ||
+        !identical(L$encoding[[aes]]$field, d$field) ||
+        !continuous(d) ||
+        !is.null(d$aggregate) ||
+        !anyNA(RL$values[[aes]])
+    ) {
+      next
+    }
+    out$encoding[[vlc]]$condition <- list(
+      test = paste0("!isValid(datum[", .vl_expr_quote(d$field), "])"),
+      value = .vl_na_colour(scales_by_aes[[aes]], trained[[aes]])
+    )
+    shown <- c(shown, vlc)
+  }
+  if (!length(shown)) {
     return(out)
   }
-  out$encoding$color$condition <- list(
-    test = paste0("!isValid(datum[", .vl_expr_quote(col$field), "])"),
-    value = .vl_na_colour(scales_by_aes[[aes[1]]], trained[[aes[1]]])
-  )
   out$mark$invalid <- "show"
   filters <- list()
-  for (vlc in setdiff(names(enc), c("color", "tooltip"))) {
+  for (vlc in setdiff(names(enc), c(shown, "tooltip"))) {
     d <- enc[[vlc]]
     # x2 / y2 have no type of their own: they share x's / y's
     typed <- if (vlc %in% c("x2", "y2")) enc[[substr(vlc, 1, 1)]] else d
@@ -884,20 +998,24 @@ NULL
 # rest (one legend per panel). Shared is Vega-Lite's facet default, so shared
 # entries are left out. An aesthetic with no Vega-Lite channel is reported.
 # NULL when nothing is independent.
-.resolve_to_vl <- function(resolve, notes) {
+.resolve_to_vl <- function(resolve, notes, channels = list()) {
   out <- list()
   for (aes in names(resolve)) {
     if (!identical(resolve[[aes]], "independent")) {
       next
     }
-    ch <- .vl_get(.VL_RESOLVE, aes)
-    if (is.null(ch)) {
+    # a colour aesthetic resolves on the channels its layers drew it on (a
+    # bordered point's `fill` and `stroke`)
+    chs <- channels[[aes]] %||% .vl_get(.VL_RESOLVE, aes)
+    if (is.null(chs)) {
       .vl_note(notes, paste0("resolve '", aes, "'"))
       next
     }
-    out$scale[[ch]] <- "independent"
-    guide <- if (ch %in% c("x", "y")) "axis" else "legend"
-    out[[guide]][[ch]] <- "independent"
+    for (ch in chs) {
+      out$scale[[ch]] <- "independent"
+      guide <- if (ch %in% c("x", "y")) "axis" else "legend"
+      out[[guide]][[ch]] <- "independent"
+    }
   }
   if (length(out)) out[intersect(c("scale", "axis", "legend"), names(out))]
 }
@@ -1058,7 +1176,12 @@ NULL
 #' draws is open (`"circle open"`, pch 0-14), filled otherwise, with each open
 #' shape among filled ones written as an outline path. Shapes Vega has no
 #' name for (`"cross"`, `"star"`) export as SVG paths, and a shape scale
-#' writes vellumplot's shapes for its levels. Date-times export as ISO 8601 in
+#' writes vellumplot's shapes for its levels. A point in a bordered shape
+#' (pch 21-25) exports its `fill` as Vega-Lite's `fill` and its `color` as
+#' the `stroke` around it (black by default). Point sizes, vellumplot's
+#' marker radius in mm, export as the symbol areas Vega-Lite reads (a size
+#' scale writes the areas it draws at stops over its range), and read back
+#' in mm on import. Date-times export as ISO 8601 in
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
@@ -1126,6 +1249,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
 
   scales_by_aes <- list()
+  # the Vega-Lite channels each mapped colour aesthetic lands on (a bordered
+  # point's fill and stroke, else colour), for the facet-level `resolve`
+  colour_channels <- new.env(parent = emptyenv())
   for (sc in spec$scales %||% list()) {
     scales_by_aes[[sc$aesthetic]] <- sc
   }
@@ -1155,14 +1281,28 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         identical(lstat, "identity") &&
         !ca %in% names(L$encoding))
     wfield <- if (counts) L$encoding$weight$field
+    # a point in a bordered shape (pch 21-25) fills with `fill` inside a
+    # `color` outline: Vega-Lite's fill and stroke, not its colour
+    bordered <- identical(L$mark, "point") &&
+      .vl_bordered_point(L, trained[["shape"]])
+    channel_of <- function(aes) {
+      if (bordered && aes %in% c("color", "fill")) {
+        c(color = "stroke", fill = "fill")[[aes]]
+      } else {
+        .vl_get(.VL_CHANNEL, aes)
+      }
+    }
     for (aes in names(L$encoding)) {
       if (identical(aes, "weight") && !is.null(wfield)) {
         next
       }
-      vlc <- .vl_get(.VL_CHANNEL, aes)
+      vlc <- channel_of(aes)
       if (is.null(vlc)) {
         .vl_note(notes, paste0("encoding '", aes, "'"))
         next
+      }
+      if (aes %in% c("color", "fill")) {
+        assign(aes, union(colour_channels[[aes]], vlc), envir = colour_channels)
       }
       # fill has its own scale, though both land on Vega-Lite's colour
       sc <- scales_by_aes[[aes]]
@@ -1268,7 +1408,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       mark_def$orient <- "horizontal"
     }
     for (p in names(L$params)) {
-      vlc <- .vl_get(.VL_CHANNEL, p)
+      vlc <- channel_of(p)
       # Vega-Lite has no pattern fill: report it rather than write the recipe
       # as a colour value
       if (.is_pattern_ir(L$params[[p]])) {
@@ -1279,7 +1419,28 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         enc[[vlc]] <- list(value = L$params[[p]])
       }
     }
-    na <- .vl_continuous_na(mark_def, enc, L, RL, trained, scales_by_aes)
+    if (bordered) {
+      # the outline is black and the inside empty unless given
+      enc$stroke <- enc$stroke %||% list(value = "black")
+      enc$fill <- enc$fill %||% list(value = "transparent")
+    }
+    if (identical(L$mark, "point") && !is.null(enc$size)) {
+      enc$size <- .vl_point_size(
+        enc$size,
+        L,
+        trained[["size"]],
+        RL$values[["size"]]
+      )
+    }
+    na <- .vl_continuous_na(
+      mark_def,
+      enc,
+      L,
+      RL,
+      trained,
+      scales_by_aes,
+      c(color = channel_of("color"), fill = channel_of("fill"))
+    )
     res <- if (identical(mk, "point") && identical(L$mark, "point")) {
       .vl_point_shapes(
         na$mark,
@@ -1346,7 +1507,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     out$spec <- inner
     # free facet scales / resolve_scale() -> the facet-level resolve
-    res <- .resolve_to_vl(spec$resolve %||% list(), notes)
+    res <- .resolve_to_vl(
+      spec$resolve %||% list(),
+      notes,
+      as.list(colour_channels)
+    )
     if (!is.null(res)) {
       out$resolve <- res
     }
@@ -1670,7 +1835,13 @@ spec_from_vegalite <- function(
           next
         }
       if (!is.null(def$value)) {
-        params[[aes]] <- def$value
+        params[[aes]] <- if (
+          identical(aes, "size") && identical(mark, "point")
+        ) {
+          .vl_point_radius(def$value)
+        } else {
+          def$value
+        }
         next
       }
       if (isTRUE(def$bin)) {
@@ -1719,9 +1890,8 @@ spec_from_vegalite <- function(
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       if (!is.null(def$scale) || !is.null(def$title) || categorical) {
-        aesthetic <- if (aes %in% c("color", "fill")) "color" else aes
         srec <- list(
-          aesthetic = aesthetic,
+          aesthetic = aes,
           type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
             "discrete"
           } else {
@@ -1780,11 +1950,37 @@ spec_from_vegalite <- function(
           srec$palette <- def$scale$range
         }
         srec <- .vl_null_level_from_vl(srec)
+        if (identical(aes, "size") && identical(mark, "point")) {
+          srec <- .vl_point_size_from_vl(srec)
+        }
         if (!is.null(def$title)) {
           srec$name <- def$title
         }
         scales[[length(scales) + 1]] <<- srec
       }
+    }
+    # a point with a fill inside a stroke is a bordered one (pch 21-25)
+    if (
+      identical(mark, "point") &&
+        all(c("fill", "stroke") %in% names(v$encoding)) &&
+        is.null(enc$shape)
+    ) {
+      shp <- params$shape %||% "circle"
+      base <- .vl_get(.VL_SHAPE_INV, shp)
+      if (!is.null(base)) {
+        params$shape <- paste(base, "filled")
+      }
+    }
+    # the export scales a constant size by its constant shape's size factor
+    # (`.vl_point_size()`): undo it, so the size reads back as given
+    if (
+      identical(mark, "point") &&
+        is.numeric(params$size) &&
+        is.character(params$shape) &&
+        length(params$shape) == 1L
+    ) {
+      sp <- .shape_parts(params$shape)
+      params$size <- params$size / .shape_size_factor(sp$style, sp$marker)
     }
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
