@@ -1320,35 +1320,33 @@ NULL
 #' as its `sort`, and so does a facet field whose panels follow a factor's
 #' levels. On import, a `sort` array orders its field as a factor: the
 #' array's values first, then the field's other values in ascending order,
-#' as Vega-Lite draws them. Colours, constant or in a scale's `range`,
-#' export as hex, as Vega reads no R colour names ("grey50"). A discrete
-#' colour or fill scale with a palette, or over data with missing values,
-#' writes its levels as the scale's `domain` with the colours vellumplot
-#' draws them in as its
+#' as Vega-Lite draws them. Colours, constant or in a scale's `range`, export as
+#' hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
+#' scale with a palette, or over data with missing values, writes its levels as
+#' the scale's `domain` with the colours vellumplot draws them in as its
 #' `range`; missing values are a null level drawn in `na.value`, with an "NA"
-#' legend key; on import, that null level becomes the scale's `na.value`
-#' again. A continuous colour or fill draws its missing values in
+#' legend key; on import, that null level becomes the scale's `na.value` again.
+#' A continuous colour or fill draws its missing values in
 #' `na.value` too (Vega-Lite would leave those rows out), with no legend
 #' key, as in vellumplot.
 #' A point mark says whether it is `filled`
-#' (Vega-Lite's point is hollow by default): hollow when every shape it
-#' draws is open (`"circle open"`, pch 0-14), filled otherwise, with each open
-#' shape among filled ones written as an outline path. Shapes Vega has no
-#' name for (`"cross"`, `"star"`) export as SVG paths, and a shape scale
-#' writes vellumplot's shapes for its levels. A point in a bordered shape
-#' (pch 21-25) exports its `fill` as Vega-Lite's `fill` and its `color` as
-#' the `stroke` around it (black by default). Point sizes, vellumplot's
-#' marker radius in mm, export as the symbol areas Vega-Lite reads (a size
-#' scale writes the areas it draws at stops over its range, a discrete one
-#' an ordinal scale of one area per level, with missing values a null level
-#' at the area of its `na.value`), and read back in mm on import. A field name's dots and brackets are escaped
-#' (`Sepal\.Length`), as Vega-Lite would read them as a nested property, and
-#' the field is titled with its name as it is; a discrete one writes its
-#' levels as the scale's domain, and a facet on one facets on a copy of the
-#' column under a plain name. The import reads them all back. (Vega-Lite reads
-#' no field whose name holds a backslash.) Date-times export as
-#' ISO 8601 in
-#' UTC. On import, inline values of a `temporal` field become a `Date` (bare
+#' (Vega-Lite's point is hollow by default): hollow when every shape it draws is
+#' open (`"circle open"`, pch 0-14), filled otherwise, with each open shape
+#' among filled ones written as an outline path. Shapes Vega has no name for
+#' (`"cross"`, `"star"`) export as SVG paths, and a shape scale writes
+#' vellumplot's shapes for its levels. A point in a bordered shape (pch 21-25)
+#' exports its `fill` as Vega-Lite's `fill` and its `color` as the `stroke`
+#' around it (black by default). Point sizes, vellumplot's marker radius in mm,
+#' export as the symbol areas Vega-Lite reads (a size scale writes the areas it
+#' draws at stops over its range, a discrete one an ordinal scale of one area
+#' per level, with missing values a null level at the area of its `na.value`),
+#' and read back in mm on import. A field name's dots and brackets are escaped
+#' (`Sepal\.Length`), as Vega-Lite would read them as a nested property, and the
+#' field is titled with its name as it is; a discrete one writes its levels as
+#' the scale's domain, and a facet on one facets on a copy of the column under a
+#' plain name. The import reads them all back. (Vega-Lite reads no field whose
+#' name holds a backslash.) Date-times export as ISO 8601 in UTC. On import,
+#' inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
 #' Each mark carries the stroke width vellumplot draws it with (a constant
@@ -1605,8 +1603,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         # a constant colour as hex, as Vega reads no R colour name
         # ("grey40"); hex the user gave stays as written
         if (p %in% c("color", "fill") && is.character(val)) {
-          named <- !grepl("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$", val)
-          val[named] <- .vl_css_colours(val[named])
+          not_hex <- !grepl("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$", val)
+          val[not_hex] <- .vl_css_colours(val[not_hex])
         }
         enc[[vlc]] <- list(value = val)
       }
