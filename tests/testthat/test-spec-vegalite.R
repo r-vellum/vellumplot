@@ -1656,6 +1656,31 @@ test_that("a time of day exports as a temporal field labelled with its clock tim
   expect_identical(back@scales[[1]]@domain, hms::hms(hours = c(0, 12)))
   expect_identical(spec_to_vegalite(back), vl)
   expect_identical(spec_to_vegalite(spec_from_vegalite(plain)), plain)
+  # breaks and limits up to 24:00:00 read back as times of day, labelled as
+  # the plot labels them
+  day <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(
+      limits = hms::hms(hours = c(0, 24)),
+      breaks = hms::hms(hours = c(0, 6, 12, 24))
+    )
+  back <- spec_from_vegalite(spec_to_vegalite(day))
+  expect_identical(back@scales[[1]]@breaks, hms::hms(hours = c(0, 6, 12, 24)))
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    c("00:00:00", "06:00:00", "12:00:00", "24:00:00")
+  )
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    .build_panels(day)$scales$x$labels
+  )
+  # a time past 24 hours reads back as a date-time, its scale not a time one
+  late <- data.frame(t = hms::hms(hours = c(1, 30)), b = 1:2)
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(late) |> mark_point(x = t, y = b))
+  )
+  expect_s3_class(back@data$t, "POSIXct")
+  expect_false(any(vapply(back@scales, function(s) s@type == "time", NA)))
   # a discrete channel over times of day reads them as hms prints them
   disc <- suppressWarnings(spec_to_vegalite(
     vplot(d) |> mark_point(x = b, y = b, color = t)

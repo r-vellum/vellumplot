@@ -2363,11 +2363,10 @@ spec_from_vegalite <- function(
         if (!is.null(def$scale[["domain"]])) {
           srec$domain <- def$scale[["domain"]]
         }
-        # a temporal domain arrives as date text or epoch milliseconds: read
-        # it as the dates or date-times the field's values become
-        # an end alone (`domainMin` / `domainMax`) leaves the other open
+        # One end alone (`domainMin` or `domainMax`) leaves the other open.
+        # Only a position scale takes an open end, so a quantitative field
+        # on any other scale imports limits only when both ends are given.
         ends <- def$scale[c("domainMin", "domainMax")]
-        # (only a position scale takes an open end)
         num_ends <- vapply(
           ends,
           function(e) is.numeric(e) && length(e) == 1L,
@@ -2384,6 +2383,9 @@ spec_from_vegalite <- function(
             numeric(1)
           )
         }
+        # a temporal field's ends, and its domain below, arrive as date text
+        # or epoch milliseconds: read them as the dates or date-times the
+        # field's values become
         if (
           identical(def$type, "temporal") &&
             is.null(srec$domain) &&
