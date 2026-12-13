@@ -894,6 +894,7 @@ NULL
   }
   if (aes %in% c("color", "fill")) {
     def <- .vl_colour_levels(def, scale, trained, values)
+    def <- .vl_colour_ramp(def, trained)
   }
   .vl_breaks(def, aes, scale, values)
 }
@@ -928,6 +929,26 @@ NULL
   } else if (!("legend" %in% names(def) && is.null(def$legend))) {
     def$legend$values <- brk
   }
+  def
+}
+
+# A continuous colour channel with no colours of its own exports the
+# gradient vellumplot draws, where Vega-Lite would use its blues: nine
+# colours sampled evenly from the trained ramp, which Vega spreads evenly
+# over the scale's domain, as vellumplot spreads the ramp over its range. A
+# diverging ramp (a `midpoint`) is not spread evenly and is left alone.
+.vl_colour_ramp <- function(def, trained) {
+  if (
+    !is.null(def$scale$range) ||
+      !.is_trained_scale(trained) ||
+      !identical(trained$type, "continuous") ||
+      !is.null(trained$midpoint) ||
+      length(trained$pal256) != 256L
+  ) {
+    return(def)
+  }
+  at <- round(seq(1, 256, length.out = 9L))
+  def$scale$range <- .vl_css_colours(trained$pal256[at])
   def
 }
 
@@ -1328,7 +1349,9 @@ NULL
 #' legend key; on import, that null level becomes the scale's `na.value`
 #' again. A continuous colour or fill draws its missing values in
 #' `na.value` too (Vega-Lite would leave those rows out), with no legend
-#' key, as in vellumplot.
+#' key, as in vellumplot. A continuous colour or fill with no colours of its
+#' own writes the gradient vellumplot draws as nine colours in its `range`
+#' (Vega-Lite would draw its blues), except a diverging one (a `midpoint`).
 #' A point mark says whether it is `filled`
 #' (Vega-Lite's point is hollow by default): hollow when every shape it
 #' draws is open (`"circle open"`, pch 0-14), filled otherwise, with each open
