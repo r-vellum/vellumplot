@@ -75,6 +75,10 @@ them (or squishes them, with `oob = "squish"`). Filter the data first
 for the same counts. Nor is the censoring of the colour, fill, size and
 alpha scales: values outside their limits export as they are.
 
+Limits with an open end (`limits = c(NA, 10)`) export the other end
+alone, as the scale's `domainMin` or `domainMax`, and import as such
+limits.
+
 Every field carries its Vega-Lite `type`, read from the trained scale:
 `quantitative` for a continuous or binned scale, `temporal` for a date
 or date-time one, `ordinal` for a discrete scale over an ordered factor
@@ -101,15 +105,16 @@ a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's `fill`
 and its `color` as the `stroke` around it (black by default). Point
 sizes, vellumplot's marker radius in mm, export as the symbol areas
 Vega-Lite reads (a size scale writes the areas it draws at stops over
-its range), and read back in mm on import. A field name's dots and
-brackets are escaped (`Sepal\.Length`), as Vega-Lite would read them as
-a nested property, and the field is titled with its name as it is; a
-discrete one writes its levels as the scale's domain, and a facet on one
-facets on a copy of the column under a plain name. The import reads them
-all back. (Vega-Lite reads no field whose name holds a backslash.)
-Date-times export as ISO 8601 in UTC. On import, inline values of a
-`temporal` field become a `Date` (bare `YYYY-MM-DD` values) or a UTC
-`POSIXct`.
+its range, a discrete one an ordinal scale of one area per level, with
+missing values a null level at the area of its `na.value`), and read
+back in mm on import. A field name's dots and brackets are escaped
+(`Sepal\.Length`), as Vega-Lite would read them as a nested property,
+and the field is titled with its name as it is; a discrete one writes
+its levels as the scale's domain, and a facet on one facets on a copy of
+the column under a plain name. The import reads them all back.
+(Vega-Lite reads no field whose name holds a backslash.) Date-times
+export as ISO 8601 in UTC. On import, inline values of a `temporal`
+field become a `Date` (bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
 
 Each mark carries the stroke width vellumplot draws it with (a constant
 `linewidth`, else the mark's default) and a point or rug its opacity, as
@@ -125,6 +130,10 @@ fields it reads (reported). On import, one tooltip field becomes that
 column, and an array of fields (or `tooltip: true`) a "title: value"
 line per field. Other interactive arguments (`data_id`, `onclick`, ...)
 are reported.
+
+A scale's explicit `breaks` are the `values` of its axis or legend
+(dates as DateTime objects in UTC), and read back as its breaks on
+import.
 
 The bridge covers a **documented subset** (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped

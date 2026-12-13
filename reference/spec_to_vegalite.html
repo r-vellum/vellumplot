@@ -143,6 +143,8 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 (or squishes them, with <code>oob = "squish"</code>). Filter the data first for the
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.</p>
+<p>Limits with an open end (<code>limits = c(NA, 10)</code>) export the other end alone,
+as the scale's <code>domainMin</code> or <code>domainMax</code>, and import as such limits.</p>
 <p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:
 <code>quantitative</code> for a continuous or binned scale, <code>temporal</code> for a date or
 date-time one, <code>ordinal</code> for a discrete scale over an ordered factor and
@@ -169,8 +171,9 @@ writes vellumplot's shapes for its levels. A point in a bordered shape
 (pch 21-25) exports its <code>fill</code> as Vega-Lite's <code>fill</code> and its <code>color</code> as
 the <code>stroke</code> around it (black by default). Point sizes, vellumplot's
 marker radius in mm, export as the symbol areas Vega-Lite reads (a size
-scale writes the areas it draws at stops over its range), and read back
-in mm on import. A field name's dots and brackets are escaped
+scale writes the areas it draws at stops over its range, a discrete one
+an ordinal scale of one area per level, with missing values a null level
+at the area of its <code>na.value</code>), and read back in mm on import. A field name's dots and brackets are escaped
 (<code>Sepal\.Length</code>), as Vega-Lite would read them as a nested property, and
 the field is titled with its name as it is; a discrete one writes its
 levels as the scale's domain, and a facet on one facets on a copy of the
@@ -191,6 +194,8 @@ channel: a column exports as that field, any other expression as the fields
 it reads (reported). On import, one tooltip field becomes that column, and
 an array of fields (or <code>tooltip: true</code>) a "title: value" line per field.
 Other interactive arguments (<code>data_id</code>, <code>onclick</code>, ...) are reported.</p>
+<p>A scale's explicit <code>breaks</code> are the <code>values</code> of its axis or legend (dates
+as DateTime objects in UTC), and read back as its breaks on import.</p>
 <p>The bridge covers a <strong>documented subset</strong> (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
