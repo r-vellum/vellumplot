@@ -9,12 +9,14 @@
 Vega-Lite specification;
 spec_from_vegalite() translates one back. Both are layered grammars of
 graphics, so the mapping is direct for the common cases — marks, encodings,
-scales (domain / log-sqrt type / categorical range / title), bin +
+scales (domain / log-sqrt type / categorical range / title / a diverging
+colour's midpoint as domainMid), bin +
 count, faceting, inline data, and the plot title."><meta property="og:description" content="spec_to_vegalite() translates a PlotSpec into a
 Vega-Lite specification;
 spec_from_vegalite() translates one back. Both are layered grammars of
 graphics, so the mapping is direct for the common cases — marks, encodings,
-scales (domain / log-sqrt type / categorical range / title), bin +
+scales (domain / log-sqrt type / categorical range / title / a diverging
+colour's midpoint as domainMid), bin +
 count, faceting, inline data, and the plot title."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -79,7 +81,8 @@ count, faceting, inline data, and the plot title."><meta property="og:image" con
 <a href="https://vega.github.io/vega-lite/" class="external-link">Vega-Lite</a> specification;
 <code>spec_from_vegalite()</code> translates one back. Both are layered grammars of
 graphics, so the mapping is direct for the common cases — marks, encodings,
-scales (domain / log-sqrt type / categorical range / title), <code>bin</code> +
+scales (domain / log-sqrt type / categorical range / title / a diverging
+colour's midpoint as <code>domainMid</code>), <code>bin</code> +
 <code>count</code>, faceting, inline data, and the plot title.</p>
     </div>
 
@@ -131,12 +134,21 @@ if <code>json = TRUE</code>); <code>spec_from_vegalite()</code> returns a <a hre
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Free facet scales and <code><a href="resolve_scale.html">resolve_scale()</a></code> map to the facet's Vega-Lite
+    <p>A time of day (<code>hms</code>) exports as a <code>temporal</code> field, its clock time on
+1 January 1970 UTC on a <code>utc</code> scale labelled <code>%H:%M:%S</code>, and imports as
+<code>hms</code> on a time scale again. Vega-Lite has no time-of-day type: a time
+past 24 hours is labelled with its hour of the day, and imports as a
+date-time. A discrete channel over times of day reads them as text.</p>
+<p>Free facet scales and <code><a href="resolve_scale.html">resolve_scale()</a></code> map to the facet's Vega-Lite
 <code>resolve</code>: an independent scale becomes <code>resolve.scale</code>, with its axis
 (<code>x</code>/<code>y</code>) or legend made independent too. On import, a facet-level
 <code>resolve.scale</code> comes back as the resolve lattice; an independent axis or
 legend over a shared scale, and a resolve between the layers of one view
 (e.g. a dual axis), have no vellumplot equivalent and are reported.</p>
+<p>A channel is titled as the plot titles its axis or legend: by the
+scale's <code>name</code>, else its <code><a href="labs.html">labs()</a></code> entry, else (Vega-Lite's default) its
+field. A blank one (<code>labs(x = NULL)</code>) is a null title, which draws none.
+A title imports as the scale's <code>name</code>.</p>
 <p>A position scale's <code>oob</code> is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's <code>domain</code> and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them
@@ -161,7 +173,9 @@ the scale's <code>domain</code> with the colours vellumplot draws them in as its
 legend key; on import, that null level becomes the scale's <code>na.value</code> again.
 A continuous colour or fill draws its missing values in
 <code>na.value</code> too (Vega-Lite would leave those rows out), with no legend
-key, as in vellumplot.
+key, as in vellumplot. A continuous colour or fill with no colours of its
+own writes the gradient vellumplot draws as 17 colours in its <code>range</code>
+(Vega-Lite would draw its blues), except a diverging one (a <code>midpoint</code>).
 A point mark says whether it is <code>filled</code>
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (<code>"circle open"</code>, pch 0-14), filled otherwise, with each open shape

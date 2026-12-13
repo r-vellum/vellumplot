@@ -200,7 +200,7 @@ str(vl, max.level = 2)
 #>  $ encoding:List of 3
 #>   ..$ x    :List of 3
 #>   ..$ y    :List of 3
-#>   ..$ color:List of 2
+#>   ..$ color:List of 3
 ```
 
 ### Coverage

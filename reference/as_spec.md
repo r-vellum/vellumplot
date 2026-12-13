@@ -87,10 +87,13 @@ them. A manual palette named by level
 by break are written as a JSON object, so the names survive. A palette
 that names only some values writes just those (its unnamed values are
 unused, as in ggplot2); labels with only some values named, or a name
-repeated in either, are refused. The single exception is theme element
-customisation, which is styling orthogonal to the data spec: the theme
-*preset* name and its scalar settings round-trip, but custom
-`element_*()` overrides are dropped with a warning.
+repeated in either, are refused. Dates, date-times and times of day
+(`hms`), as data or as a scale's limits and breaks, are written with
+their class (a time of day as its seconds) and read back as such. The
+single exception is theme element customisation, which is styling
+orthogonal to the data spec: the theme *preset* name and its scalar
+settings round-trip, but custom `element_*()` overrides are dropped with
+a warning.
 
 Channel expressions are stored as text (a column name, or an expression
 like `log(x)`); the quosure's captured environment is dropped, so an

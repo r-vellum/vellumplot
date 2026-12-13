@@ -5,8 +5,9 @@
 into a [Vega-Lite](https://vega.github.io/vega-lite/) specification;
 `spec_from_vegalite()` translates one back. Both are layered grammars of
 graphics, so the mapping is direct for the common cases — marks,
-encodings, scales (domain / log-sqrt type / categorical range / title),
-`bin` + `count`, faceting, inline data, and the plot title.
+encodings, scales (domain / log-sqrt type / categorical range / title /
+a diverging colour's midpoint as `domainMid`), `bin` + `count`,
+faceting, inline data, and the plot title.
 
 ## Usage
 
@@ -59,6 +60,12 @@ spec_from_vegalite(vl, data = NULL, env = globalenv(), trusted = FALSE)
 
 ## Details
 
+A time of day (`hms`) exports as a `temporal` field, its clock time on 1
+January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, and imports as
+`hms` on a time scale again. Vega-Lite has no time-of-day type: a time
+past 24 hours is labelled with its hour of the day, and imports as a
+date-time. A discrete channel over times of day reads them as text.
+
 Free facet scales and
 [`resolve_scale()`](https://r-vellum.github.io/vellumplot/reference/resolve_scale.md)
 map to the facet's Vega-Lite `resolve`: an independent scale becomes
@@ -67,6 +74,13 @@ On import, a facet-level `resolve.scale` comes back as the resolve
 lattice; an independent axis or legend over a shared scale, and a
 resolve between the layers of one view (e.g. a dual axis), have no
 vellumplot equivalent and are reported.
+
+A channel is titled as the plot titles its axis or legend: by the
+scale's `name`, else its
+[`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)
+entry, else (Vega-Lite's default) its field. A blank one
+(`labs(x = NULL)`) is a null title, which draws none. A title imports as
+the scale's `name`.
 
 A position scale's `oob` is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's `domain` and the rows outside
@@ -95,19 +109,22 @@ colours vellumplot draws them in as its `range`; missing values are a
 null level drawn in `na.value`, with an "NA" legend key; on import, that
 null level becomes the scale's `na.value` again. A continuous colour or
 fill draws its missing values in `na.value` too (Vega-Lite would leave
-those rows out), with no legend key, as in vellumplot. A point mark says
-whether it is `filled` (Vega-Lite's point is hollow by default): hollow
-when every shape it draws is open (`"circle open"`, pch 0-14), filled
-otherwise, with each open shape among filled ones written as an outline
-path. Shapes Vega has no name for (`"cross"`, `"star"`) export as SVG
-paths, and a shape scale writes vellumplot's shapes for its levels. A
-point in a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's
-`fill` and its `color` as the `stroke` around it (black by default).
-Point sizes, vellumplot's marker radius in mm, export as the symbol
-areas Vega-Lite reads (a size scale writes the areas it draws at stops
-over its range, a discrete one an ordinal scale of one area per level,
-with missing values a null level at the area of its `na.value`), and
-read back in mm on import. A field name's dots and brackets are escaped
+those rows out), with no legend key, as in vellumplot. A continuous
+colour or fill with no colours of its own writes the gradient vellumplot
+draws as 17 colours in its `range` (Vega-Lite would draw its blues),
+except a diverging one (a `midpoint`). A point mark says whether it is
+`filled` (Vega-Lite's point is hollow by default): hollow when every
+shape it draws is open (`"circle open"`, pch 0-14), filled otherwise,
+with each open shape among filled ones written as an outline path.
+Shapes Vega has no name for (`"cross"`, `"star"`) export as SVG paths,
+and a shape scale writes vellumplot's shapes for its levels. A point in
+a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's `fill`
+and its `color` as the `stroke` around it (black by default). Point
+sizes, vellumplot's marker radius in mm, export as the symbol areas
+Vega-Lite reads (a size scale writes the areas it draws at stops over
+its range, a discrete one an ordinal scale of one area per level, with
+missing values a null level at the area of its `na.value`), and read
+back in mm on import. A field name's dots and brackets are escaped
 (`Sepal\.Length`), as Vega-Lite would read them as a nested property,
 and the field is titled with its name as it is; a discrete one writes
 its levels as the scale's domain, and a facet on one facets on a copy of
