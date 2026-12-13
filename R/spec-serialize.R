@@ -333,6 +333,10 @@ NULL
       # A genuine integer arrives tagged (above), so an untagged one is a whole
       # double (`bins = 10`, `size = 3`) that `jsonlite` read back as integer.
       out[[nm]] <- as.double(v)
+    } else if (is.null(v)) {
+      # a constant NA (`shape = NA`) is written as JSON null; `[[<-` would
+      # drop the setting
+      out[nm] <- list(NA)
     } else {
       out[[nm]] <- v
     }

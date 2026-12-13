@@ -1290,7 +1290,11 @@ NULL
   cl <- if (identical(L$mark, "point") && !identical(L$stat, "dotplot")) {
     .or_split(
       .missing_colour_split(L, csc, n),
-      .missing_split(.shape_missing(L, ssc, n), L$values$shape, n)
+      .missing_split(
+        .shape_missing(L, ssc, n),
+        L$values$shape %||% L$params$shape,
+        n
+      )
     )
   }
   sz <- .missing_size_only(L, sc, n)
