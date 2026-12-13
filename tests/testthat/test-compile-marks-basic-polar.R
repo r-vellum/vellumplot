@@ -76,8 +76,9 @@ test_that("dodged polar bars split their ring when the length runs round", {
       mark_bar(x = g, y = v, fill = h, position = "dodge") |>
       coord_polar(theta = "y")
   )
-  # six rings of equal width, one per bar
-  expect_equal(w$r1 - w$r0, rep(0.8 / 6, 6))
+  # six rings of equal width, one per bar: each half of its category's 90%,
+  # on a radius from 0.55 to 3.45, as in ggplot2
+  expect_equal(w$r1 - w$r0, rep(0.8 * 0.45 / 2.9, 6))
   expect_length(unique(round(w$r0, 6)), 6L)
   # each bar sweeps its own value on the theta scale, not a share of its
   # category's total

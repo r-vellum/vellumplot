@@ -2922,7 +2922,8 @@ NULL
     aes,
     scalespec,
     lim,
-    polar = identical(.coord_of(spec)@kind, "polar")
+    polar = identical(.coord_of(spec)@kind, "polar") &&
+      identical(aes, .coord_of(spec)@theta)
   )
   if (!is.null(ext)) {
     values <- c(values, list(ext))
@@ -2981,9 +2982,9 @@ NULL
 # ggplot2 trains on these xmin/xmax/ymin/ymax edges too. The native extent is
 # taken back through the transform's inverse (a date axis keeps its class).
 # NULL when there are no such marks, the axis is discrete or binned (cells fill
-# their bands), or the user pinned the limits, which must win. Under a
-# `polar` coord bars fill their whole band (`.emit_bar_polar()`), so they
-# train on that width: a pie's or rose's outer wedges then end on the axis.
+# their bands), or the user pinned the limits, which must win. On the angle
+# of a polar coord (`polar`) bars fill their whole band (`.polar_bar_width()`),
+# so they train on that width: a rose's outer wedges then end on the axis.
 .mark_extent_data <- function(
   sc,
   resolved,

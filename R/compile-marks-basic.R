@@ -1070,9 +1070,11 @@ NULL
 # mark_pie() / mark_donut() layer (`stat_params$pie`) is normalized per
 # x-group instead, so each of its pies closes the circle whatever the other
 # panels hold.
-# By default the wedges fill their band and tile the circle (no inter-bar
-# gap); a constant `mark_bar(width =)`, in data units as on the Cartesian
-# path, narrows them (`width = 0.9` gives ggplot2's gaps).
+# By default the wedges of a rose fill their band and tile the circle (no
+# inter-bar gap), and the rings of a bullseye take 90% of theirs, as in
+# ggplot2 (`.polar_bar_width()`); a constant `mark_bar(width =)`, in data
+# units as on the Cartesian path, sets either (`width = 0.9` gives a rose
+# ggplot2's gaps).
 .emit_bar_polar <- function(scene, L, scales) {
   ctx <- scales$polar
   n <- L$n
@@ -1085,12 +1087,13 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
   band <- scales[[ca]]$band_width %||% .resolution(xp)
-  w <- .polar_bar_width(L, band, n)
-  # Dodged bars split their band as on the Cartesian path, from the full band
-  # rather than its 90%.
+  on_theta <- identical(ctx$theta_aes, ca)
+  w <- .polar_bar_width(L, band, n, theta = on_theta)
+  # Dodged bars split their band as on the Cartesian path, from the width
+  # an undodged bar takes.
   dodged <- L$position %in% c("dodge", "dodge2")
   if (dodged) {
-    L$params$width <- L$params$width %||% band
+    L$params$width <- L$params$width %||% (if (on_theta) band else 0.9 * band)
     g <- .bar_geometry(L, xp, band, n, map = scales[[ca]]$map)
     xp <- g$x
     w <- g$width
@@ -1101,7 +1104,7 @@ NULL
   ymax <- len$y1
   vdisc <- len$discrete
 
-  if (identical(ctx$theta_aes, ca)) {
+  if (on_theta) {
     a0 <- ctx$theta_map(xp - w / 2)
     a1 <- ctx$theta_map(xp + w / 2)
     r0 <- ctx$r_map(ymin)
