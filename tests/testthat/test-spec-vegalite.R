@@ -1496,16 +1496,19 @@ test_that("a date legend exports the format vellumplot labels it with", {
 test_that("a continuous colour exports the gradient vellumplot draws", {
   d <- data.frame(x = 1:4, y = 1:4, v = c(-2, 5, 3, 1))
   p <- vplot(d) |> mark_point(x = x, y = y, color = v)
-  rng <- unlist(spec_to_vegalite(p)$encoding$color$scale$range)
-  # nine colours along vellumplot's ramp, not Vega-Lite's blues
+  sc <- spec_to_vegalite(p)$encoding$color$scale
+  rng <- unlist(sc$range)
+  # 17 colours along vellumplot's ramp, blended in RGB, not Vega-Lite's
+  # blues
   tr <- .build_panels(p)$scales$color
-  expect_length(rng, 9L)
-  expect_identical(rng[c(1, 9)], tr$map(c(-2, 5)))
+  expect_length(rng, 17L)
+  expect_identical(sc$interpolate, "rgb")
+  expect_identical(rng[c(1, 17)], tr$map(c(-2, 5)))
   expect_true(all(grepl("^#[0-9A-F]{6}$", rng)))
   # a named palette too
   vir <- spec_to_vegalite(p |> scale_color_viridis_c())$encoding$color$scale
   expect_identical(
-    unlist(vir$range)[c(1, 9)],
+    unlist(vir$range)[c(1, 17)],
     .build_panels(p |> scale_color_viridis_c())$scales$color$map(c(-2, 5))
   )
   # the colours read back as the scale's palette

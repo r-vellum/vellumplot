@@ -75,7 +75,7 @@ legend key; on import, that null level becomes the scale's \code{na.value}
 again. A continuous colour or fill draws its missing values in
 \code{na.value} too (Vega-Lite would leave those rows out), with no legend
 key, as in vellumplot. A continuous colour or fill with no colours of its
-own writes the gradient vellumplot draws as nine colours in its \code{range}
+own writes the gradient vellumplot draws as 17 colours in its \code{range}
 (Vega-Lite would draw its blues), except a diverging one (a \code{midpoint}).
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it
