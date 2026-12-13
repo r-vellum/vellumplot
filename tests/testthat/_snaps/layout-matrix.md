@@ -19,6 +19,8 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       lint scales: color(3)
 
 # case 07: container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
@@ -28,7 +30,7 @@
     Output
       container=fallback facet=wrap legend=none sec=y coord=sf marginal=none inset=panel xlab=long page=normal titles=none interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels, cell x tick labels, inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels (with their ticks), cell x tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -122,7 +124,7 @@
       cat(lines, sep = "\n")
     Output
       container=indep facet=wrap legend=bottom sec=both coord=cartesian marginal=none inset=none xlab=long page=normal titles=titles interact=keys anim=none
-      warning: Not enough width for the panels: left out the cell secondary x tick labels and cell x tick labels.
+      warning: Not enough width for the panels: left out the cell secondary x tick labels (with their ticks) and cell x tick labels (with their ticks).
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-plot
         cell-1-plot-background
@@ -179,6 +181,10 @@
       model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-y-7 (no meta)
+      model cell-1-axis-y2-4 (no meta)
+      model cell-1-axis-y2-7 (no meta)
       model cell-1-strip-1-1 (no meta)
       model cell-1-strip-1-2 (no meta)
       model cell-1-strip-2-1 (no meta)
@@ -187,6 +193,10 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-3 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-y2-3 (no meta)
+      model cell-2-axis-x2-3 (no meta)
       model cell-2-legend (no meta)
       meta cell-1: legend=32 join=32
       meta cell-2: legend=32 join=32
@@ -271,6 +281,8 @@
       model mark-1-strip-1-2 (no meta)
       model mark-1-strip-2-1 (no meta)
       model mark-1-legend (no meta)
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       meta legend:color: legend_for=3 tooltip=3
       meta mark-1:p1-1:l1: legend=15 cond=15 join=15
       meta mark-1:p1-2:l1: legend=12 cond=12 join=12
@@ -306,10 +318,14 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
@@ -353,10 +369,16 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-8 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x2-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-8 (no meta)
+      model cell-2-axis-x-8 (no meta)
+      model cell-2-axis-x2-8 (no meta)
       model cell-2-legend (no meta)
       meta cell-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
@@ -403,10 +425,18 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-6 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-6 (no meta)
+      model cell-1-axis-x2-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-16 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-y2-16 (no meta)
+      model cell-2-axis-x2-3 (no meta)
       model cell-2-legend (no meta)
       meta cell-1:p1-1:l1: tooltip=32 legend=32 join=32
       meta cell-2:p1-1:l1: tooltip=32 legend=32 join=32
@@ -446,9 +476,15 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-6 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-6 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-14 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-y2-14 (no meta)
       meta cell-1: legend=32 join=32
       meta cell-2: legend=32 join=32
       meta legend:color: legend_for=3 tooltip=3
@@ -461,7 +497,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=right sec=y coord=cartesian marginal=none inset=plot xlab=short page=normal titles=none interact=keys anim=none
-      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, and inset y-axis title.
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels (with their ticks), and inset y-axis title.
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
       cell-1-plot
@@ -526,23 +562,36 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-1 (no meta)
       model cell-1-legend (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-inset-1-axis-y-1 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-y2-1 (no meta)
       model cell-2-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
+      model cell-3-axis-x-3 (no meta)
+      model cell-3-axis-y2-4 (no meta)
       model cell-3-legend (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-axis-y-12 (no meta)
+      model cell-4-axis-x-3 (no meta)
+      model cell-4-axis-y2-12 (no meta)
       model cell-4-legend (no meta)
       meta cell-1: legend=32 join=32
       meta cell-2: legend=32 join=32
@@ -591,12 +640,16 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       meta <bare>: tooltip=15 legend=15
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       meta <bare>: tooltip=5 legend=5
       lint scales: color(3)
 
@@ -689,11 +742,15 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-3 (no meta)
+      model axis-x-3 (no meta)
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-3 (no meta)
+      model axis-x-3 (no meta)
       lint scales: color(3)
 
 # case 46: container=indep facet=none legend=collect sec=none coord=cartesian marginal=density inset=plot xlab=short page=normal titles=none interact=none anim=none
@@ -742,14 +799,20 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-3 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-inset-1-axis-y-1 (no meta)
+      model cell-1-inset-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model legend (no meta)
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
       lint legends: legend(3)
@@ -760,7 +823,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
-      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
       cell-1-plot
@@ -814,6 +877,8 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-3 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
@@ -822,14 +887,20 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model comp-1-legend (no meta)
       model comp-3-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
+      model cell-3-axis-x-3 (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-axis-y-12 (no meta)
+      model cell-4-axis-x-3 (no meta)
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
       lint legends: comp-1-legend(3) comp-3-legend(3)
 
@@ -871,6 +942,10 @@
       model mark-1-panel-1-1 cell=mark-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model mark-1-axis-y-3 (no meta)
+      model mark-1-axis-x-3 (no meta)
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       lint scales: none
 
 # case 54: container=single facet=wrap legend=none sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=tooltip anim=states
@@ -936,6 +1011,10 @@
       model panel-2-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-2 (no meta)
+      model axis-y-5 (no meta)
+      model axis-x-3 (no meta)
+      model axis-x-5 (no meta)
       model strip-1-1 (no meta)
       model strip-1-2 (no meta)
       model strip-2-1 (no meta)
@@ -951,6 +1030,10 @@
       model panel-2-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-2 (no meta)
+      model axis-y-5 (no meta)
+      model axis-x-3 (no meta)
+      model axis-x-5 (no meta)
       model strip-1-1 (no meta)
       model strip-1-2 (no meta)
       model strip-2-1 (no meta)
@@ -1016,16 +1099,32 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-6 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-6 (no meta)
+      model cell-1-axis-x2-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-16 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-y2-16 (no meta)
+      model cell-2-axis-x2-3 (no meta)
       model comp-2-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-axis-y-6 (no meta)
+      model cell-3-axis-x-3 (no meta)
+      model cell-3-axis-y2-6 (no meta)
+      model cell-3-axis-x2-3 (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-axis-y-16 (no meta)
+      model cell-4-axis-x-3 (no meta)
+      model cell-4-axis-y2-16 (no meta)
+      model cell-4-axis-x2-3 (no meta)
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
       lint legends: comp-1-legend(3) comp-2-legend(3)
 
@@ -1075,12 +1174,16 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       model legend (no meta)
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       model legend (no meta)
       lint scales: fill(3)
 
@@ -1111,9 +1214,13 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
       lint legends: legend(3)
 
@@ -1123,7 +1230,7 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=collect sec=none coord=sf marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough width for the panels: left out the cell y-axis titles and cell y tick labels.
+      warning: Not enough width for the panels: left out the cell y-axis titles and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider to keep them.
       cell-1-plot
@@ -1163,6 +1270,8 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
@@ -1173,6 +1282,8 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-x-5 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -1223,16 +1334,24 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+      model cell-2-axis-y-12 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model comp-2-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
         y: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
+      model cell-3-axis-x-3 (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-4-axis-y-12 (no meta)
+      model cell-4-axis-x-3 (no meta)
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
       lint legends: comp-1-legend(3) comp-2-legend(3)
 
@@ -1323,12 +1442,16 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       model legend (no meta)
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       model legend (no meta)
       lint scales: color(3)
 
@@ -1467,18 +1590,30 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-6 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x2-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-16 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-x2-3 (no meta)
       model cell-2-legend (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
         y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-axis-y-6 (no meta)
+      model cell-3-axis-x-3 (no meta)
+      model cell-3-axis-x2-3 (no meta)
       model cell-3-legend (no meta)
       model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-axis-y-16 (no meta)
+      model cell-4-axis-x-3 (no meta)
+      model cell-4-axis-x2-3 (no meta)
       model cell-4-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
@@ -1509,9 +1644,13 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
       lint legends: legend(3)
 
@@ -1549,10 +1688,14 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
       lint legends: legend(3)
 
@@ -1562,7 +1705,7 @@
       cat(lines, sep = "\n")
     Output
       container=inset_cell2 facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels.
+      warning: Not enough room for the panels: left out the inset title, inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the inset larger to keep them.
       cell-1-plot
@@ -1603,16 +1746,21 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model cell-2-legend (no meta)
       model cell-2-inset-1-plot-background (no meta)
       model cell-2-inset-1-panel-1-1 cell=cell-2:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-inset-1-axis-x-3 (no meta)
       meta cell-2:inset-1: join=32
       lint scales: cell-1 color(3); cell-2-inset-1 none; cell-2 color(3)
 
@@ -1670,6 +1818,10 @@
       model cell-1-mark-1-panel-1-1 cell=cell-1:mark-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-mark-1-axis-y-1 (no meta)
+      model cell-1-mark-1-axis-x-3 (no meta)
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[0, 10] grid=TRUE/TRUE
         y: continuous identity aes=y data=[0, 10] grid=TRUE/TRUE
@@ -1677,6 +1829,10 @@
       model cell-2-mark-1-panel-1-1 cell=cell-2:mark-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-mark-1-axis-y-1 (no meta)
+      model cell-2-mark-1-axis-x-3 (no meta)
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       meta cell-1:mark-1: join=32
       meta cell-2:mark-1: join=32
       lint scales: cell-1 none; cell-2 none
@@ -1687,7 +1843,7 @@
       cat(lines, sep = "\n")
     Output
       container=inset_shared_cond facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=selection anim=none
-      warning: Not enough width for the panels: left out the inset y-axis title, inset y tick labels, and inset legend.
+      warning: Not enough width for the panels: left out the inset y-axis title, inset y tick labels (with their ticks), and inset legend.
       i Make the inset wider to keep them.
       cell-1-plot
         cell-1-plot-background
@@ -1730,16 +1886,21 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model cell-2-legend (no meta)
       model cell-2-inset-1-plot-background (no meta)
       model cell-2-inset-1-panel-1-1 cell=cell-2:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-2-inset-1-axis-x-3 (no meta)
       meta cell-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:inset-1:p1-1:l1: legend=32 cond=32 join=32
       meta cell-2:p1-1:l1: legend=32 cond=32 join=32
@@ -1778,10 +1939,14 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-1-legend (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       model cell-2-legend (no meta)
       meta cell-1: legend=32 join=32
       meta cell-2: legend=32 join=32
@@ -1822,6 +1987,8 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-3 (no meta)
+      model axis-x-3 (no meta)
       model legend (no meta)
       lint scales: color(3)
 
@@ -1875,12 +2042,18 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-3 (no meta)
+      model axis-x-3 (no meta)
+      model axis-x2-3 (no meta)
       model legend (no meta)
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-3 (no meta)
+      model axis-x-3 (no meta)
+      model axis-x2-3 (no meta)
       model legend (no meta)
       lint scales: color(3)
 
@@ -1925,6 +2098,12 @@
       model panel-2-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-2 (no meta)
+      model axis-y-5 (no meta)
+      model axis-x-3 (no meta)
+      model axis-x-5 (no meta)
+      model axis-y2-2 (no meta)
+      model axis-y2-5 (no meta)
       model strip-1-1 (no meta)
       model strip-1-2 (no meta)
       model strip-2-1 (no meta)
@@ -1979,6 +2158,9 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-1 (no meta)
       model cell-1-legend (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
@@ -1990,6 +2172,12 @@
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-2 (no meta)
+      model cell-2-axis-y-5 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-x-5 (no meta)
+      model cell-2-axis-y2-2 (no meta)
+      model cell-2-axis-y2-5 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
       model cell-2-strip-2-1 (no meta)
@@ -2033,11 +2221,17 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-1 (no meta)
       model cell-1-legend (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-y2-1 (no meta)
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
@@ -2063,6 +2257,9 @@
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
+      model axis-y2-1 (no meta)
       lint scales: color(3)
 
 # case 93: container=single facet=none legend=right sec=y coord=cartesian marginal=none inset=panel xlab=short page=normal titles=none interact=none anim=none
@@ -2102,11 +2299,16 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-y2-1 (no meta)
       model cell-1-legend (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-inset-1-axis-y-1 (no meta)
+      model cell-1-inset-1-axis-x-3 (no meta)
       lint scales: cell-1-inset-1 none; (plot) color(3)
 
 # case 94: container=as_mark facet=none legend=right sec=both coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
@@ -2151,7 +2353,13 @@
       model mark-1-panel-1-1 cell=mark-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model mark-1-axis-y-3 (no meta)
+      model mark-1-axis-x-3 (no meta)
+      model mark-1-axis-y2-3 (no meta)
+      model mark-1-axis-x2-3 (no meta)
       model mark-1-legend (no meta)
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       lint scales: none
 
 # case 95: container=facet_mismatch facet=wrap legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
@@ -2205,6 +2413,10 @@
       model cell-1-panel-2-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-2 (no meta)
+      model cell-1-axis-y-5 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-axis-x-5 (no meta)
       model cell-1-strip-1-1 (no meta)
       model cell-1-strip-1-2 (no meta)
       model cell-1-strip-2-1 (no meta)
@@ -2213,6 +2425,8 @@
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
@@ -2237,6 +2451,8 @@
       model panel-1-1 cartesian=TRUE
         x: discrete identity aes=x levels=[Pneu mono ultra a volcano sis, Pneu mono ultra b volcano sis, Pneu mono ultra c volcano sis, Pneu mono ultra d volcano sis, Pneu mono ultra e volcano sis, Pneu mono ultra f volcano sis, Pneu mono ultra g volcano sis, Pneu mono ultra h volcano sis] data=[1, 8] grid=TRUE/FALSE
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model axis-y-1 (no meta)
+      model axis-x-3 (no meta)
       lint scales: none
 
 # case 101: container=legend_rows facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
@@ -2273,12 +2489,18 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1, 8] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 8] grid=TRUE/TRUE
+      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[1, 8] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 8] grid=TRUE/TRUE
+      model cell-2-axis-y-4 (no meta)
+      model cell-2-axis-x-8 (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[1, 8] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 8] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
+      model cell-3-axis-x-13 (no meta)
       lint scales: cell-1 color(8); cell-2 color(8); cell-3 color(8)
       lint legends: legend(8+8+8)
 
@@ -2326,14 +2548,20 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1, 8] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 8] grid=TRUE/TRUE
+      model cell-1-axis-y-1 (no meta)
+      model cell-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[1, 8] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 8] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
       model cell-3-plot-background (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
         x: continuous identity aes=x data=[1, 8] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 8] grid=TRUE/TRUE
+      model cell-3-axis-y-1 (no meta)
+      model cell-3-axis-x-3 (no meta)
       lint scales: cell-1 color(8); cell-2 color(8); cell-3 color(8)
       lint legends: legend(8+8+8)
 

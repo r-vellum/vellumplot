@@ -15,7 +15,8 @@
       
       
       $panels
-      [1] "legend"          "panel-1-1"       "plot-background"
+      [1] "axis-x-3"        "axis-y-1"        "legend"          "panel-1-1"      
+      [5] "plot-background"
       
       $scales
       $scales[[1]]

@@ -220,7 +220,7 @@ test_that("a short plot drops its bottom legend last", {
   w <- ls_warning(plan <- solved_plan(p))
   expect_identical(utils::tail(plan$dropped, 1), "legend_rows")
   expect_true(all(c("x_title", "x_labels") %in% plan$dropped))
-  expect_match(w, "x tick labels, and legend")
+  expect_match(w, "x tick labels (with their ticks), and legend", fixed = TRUE)
   expect_length(plan$lay$legend_groups$bottom, 0L)
 })
 
@@ -441,7 +441,10 @@ test_that("long labels kept on one line thin in nested aligned cells", {
   # given back, and the warning says so, rather than keep empty rows
   w <- ls_warning(vellum::as_vellum_scene(nested(7, 3)))
   # (the secondary axes keep their titles)
-  expect_match(w, "cell secondary x tick labels and cell x\\s+tick labels")
+  expect_match(
+    w,
+    "cell secondary x tick labels \\(with their ticks\\) and cell x\\s+tick labels"
+  )
   for (pl in plans) {
     expect_true(.is_blank(pl$rt[["axis.text.x"]]))
   }

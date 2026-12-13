@@ -948,8 +948,8 @@ NULL
   mm <- function(u) vellum::vl_convert(u, "mm")
   gap <- rt[["panel.spacing"]] %||% 0
   if (horiz) {
-    tick <- .tick_length(rt, "y.left")
     v <- ctx$vertical
+    tick <- v$tick_room %||% .axis_tick_room(rt, "y.left", list())
     yl <- if (isFALSE(v$shows_labels)) {
       0
     } else {
@@ -958,7 +958,8 @@ NULL
         .axis_probe(v$labels %||% "00.0", rt[["axis.text.y"]]),
         tick + .PAD_MM,
         rot = v$rot %||% .el_rot(rt[["axis.text.y"]]),
-        n_dodge = v$n_dodge %||% 1L
+        n_dodge = v$n_dodge %||% 1L,
+        tick_mm = tick
       ))
     }
     yt <- mm(.track_w(rt[["axis.title.y"]], v$name, .PAD_MM, rot = 90))
@@ -984,11 +985,14 @@ NULL
         mm(.track_h(rt[[el]], label, pad))
       }
     }
-    xl <- mm(.track_h(
-      rt[["axis.text.x"]],
-      "0",
-      .tick_length(rt, "x.bottom") + .PAD_MM
-    ))
+    # (the horizontal axis is the one being fitted: no guide yet, so its
+    # blank or inward ticks count, its minor or log ticks do not)
+    tick <- .axis_tick_room(rt, "x.bottom", list())
+    xl <- if (.is_blank(rt[["axis.text.x"]])) {
+      tick
+    } else {
+      mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
+    }
     xt <- band("axis.title.x", ctx$horizontal_name, .PAD_MM)
     total <- spec@height *
       25.4 -
@@ -1045,7 +1049,8 @@ NULL
       labels = as.character(vsc$labels),
       rot = .axis_rot(vsc, rt[["axis.text.y"]]),
       n_dodge = .axis_guide_of(vsc)$n.dodge %||% 1L,
-      shows_labels = .axis_shows_labels(vsc)
+      shows_labels = .axis_shows_labels(vsc),
+      tick_room = .axis_tick_room(rt, "y.left", vsc)
     )
   }
   list(

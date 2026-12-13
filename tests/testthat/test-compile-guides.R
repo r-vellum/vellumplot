@@ -1451,40 +1451,19 @@ test_that("secondary-axis ticks take the axis.ticks.x.top and axis.ticks.y.right
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = dup_axis()) |>
     scale_y_continuous(sec.axis = dup_axis())
-  # the tick paths of the panel: their start point and stroke colour
-  ticks <- function(p) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
-    pan <- regmatches(
-      svg,
-      regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
-    )
-    tk <- regmatches(
-      pan,
-      gregexpr(
-        '<g role="presentation"><path d="M[^"]*"[^>]*stroke="[^"]*"',
-        pan
-      )
-    )[[1]]
-    data.frame(
-      x = as.numeric(sub('.*d="M([0-9.]+) .*', "\\1", tk)),
-      y = as.numeric(sub('.*d="M[0-9.]+ ([0-9.]+) .*', "\\1", tk)),
-      col = sub('.*stroke="([^"]*)"$', "\\1", tk)
-    )
-  }
+  ticks <- function(p) panel_ticks(p)$ticks
   t0 <- ticks(p)
-  expect_identical(nrow(t0), 4L)
-  expect_true(all(t0$col == t0$col[1]))
+  expect_setequal(unique(t0$side), c("bottom", "left", "top", "right"))
+  expect_length(unique(t0$col), 1L)
   # one side styled, one removed; the primary ticks keep the inherited style
   t1 <- ticks(theme(
     p,
     axis.ticks.x.top = element_line(colour = "red"),
     axis.ticks.y.right = element_blank()
   ))
-  expect_identical(nrow(t1), 3L)
-  top <- t1$y == min(t0$y)
-  expect_identical(t1$col[top], "#ff0000")
-  expect_true(all(t1$col[!top] == t0$col[1]))
-  expect_false(any(t1$x == max(t0$x)))
+  expect_false("right" %in% t1$side)
+  expect_identical(unique(t1$col[t1$side == "top"]), "#ff0000")
+  expect_true(all(t1$col[t1$side != "top"] == t0$col[1]))
   # the side elements inherit from axis.ticks.x / axis.ticks.y, and the
   # primary axes have their own: axis.ticks.x.bottom, axis.ticks.y.left
   t2 <- ticks(theme(
@@ -1492,9 +1471,12 @@ test_that("secondary-axis ticks take the axis.ticks.x.top and axis.ticks.y.right
     axis.ticks.x = element_line(colour = "blue"),
     axis.ticks.y.left = element_blank()
   ))
-  expect_identical(nrow(t2), 3L)
-  expect_identical(sort(t2$col[t2$x != max(t0$x)]), rep("#0000ff", 2L))
-  expect_false(any(t2$x == min(t0$x) & t2$y > min(t0$y)))
+  expect_false("left" %in% t2$side)
+  expect_identical(
+    unique(t2$col[t2$side %in% c("top", "bottom")]),
+    "#0000ff"
+  )
+  expect_identical(unique(t2$col[t2$side == "right"]), t0$col[1])
 })
 
 test_that("dup_axis() repeats the minor ticks of its scale's own guide", {
@@ -1505,56 +1487,33 @@ test_that("dup_axis() repeats the minor ticks of its scale's own guide", {
       mark_point(x = wt, y = mpg) |>
       scale_x_continuous(sec.axis = sec, guide = guide_axis(minor.ticks = TRUE))
   }
-  # the start points (px) of the panel's tick paths
-  starts <- function(p) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
-    pan <- regmatches(
-      svg,
-      regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
-    )
-    tk <- regmatches(
-      pan,
-      gregexpr('<g role="presentation"><path d="M[^"]*"[^>]*stroke=', pan)
-    )[[1]]
-    as.numeric(sub('.*d="M[0-9.]+ ([0-9.]+) .*', "\\1", tk))
+  # how many kinds of tick (major, minor: their lengths) a side draws
+  kinds <- function(p, side) {
+    t <- panel_ticks(p)$ticks
+    length(unique(t$mm[t$side == side]))
   }
-  dup <- starts(q(dup_axis()))
-  sec <- starts(q(sec_axis(~.)))
-  top <- min(dup)
   # bottom: major and minor ticks either way; top: both for dup_axis()
-  expect_identical(sum(dup == top), 2L)
-  expect_identical(sum(sec == top), 1L)
-  expect_identical(sum(dup == max(dup)), 2L)
-  expect_identical(sum(sec == max(sec)), 2L)
-  via_guides <- starts(
-    vplot(mtcars, width = 4, height = 3) |>
-      mark_point(x = wt, y = mpg) |>
-      scale_x_continuous(sec.axis = dup_axis()) |>
-      guides(x = guide_axis(minor.ticks = TRUE))
-  )
-  expect_identical(sum(via_guides == top), 1L)
-  expect_identical(sum(via_guides == max(via_guides)), 2L)
+  expect_identical(kinds(q(dup_axis()), "top"), 2L)
+  expect_identical(kinds(q(sec_axis(~.)), "top"), 1L)
+  expect_identical(kinds(q(dup_axis()), "bottom"), 2L)
+  expect_identical(kinds(q(sec_axis(~.)), "bottom"), 2L)
+  via_guides <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis()) |>
+    guides(x = guide_axis(minor.ticks = TRUE))
+  expect_identical(kinds(via_guides, "top"), 1L)
+  expect_identical(kinds(via_guides, "bottom"), 2L)
   # guides() replaces the primary's guide; the top axis keeps the scale's
-  replaced <- starts(q(dup_axis()) |> guides(x = guide_axis()))
-  expect_identical(sum(replaced == top), 2L)
-  expect_identical(sum(replaced == max(replaced)), 1L)
+  replaced <- q(dup_axis()) |> guides(x = guide_axis())
+  expect_identical(kinds(replaced, "top"), 2L)
+  expect_identical(kinds(replaced, "bottom"), 1L)
   # the mirrored minor ticks take the top axis's tick style
   styled <- q(dup_axis()) |>
     theme(
       axis.ticks.x.top = element_line(colour = "red"),
       axis.ticks.x.bottom = element_line(colour = "blue")
     )
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(styled))
-  pan <- regmatches(
-    svg,
-    regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
-  )
-  tk <- regmatches(
-    pan,
-    gregexpr('<g role="presentation"><path d="M[^"]*"[^>]*stroke="[^"]*"', pan)
-  )[[1]]
-  y0 <- as.numeric(sub('.*d="M[0-9.]+ ([0-9.]+) .*', "\\1", tk))
-  col <- sub('.*stroke="([^"]*)"$', "\\1", tk)
-  expect_identical(unique(col[y0 == min(y0)]), "#ff0000")
-  expect_identical(unique(col[y0 == max(y0)]), "#0000ff")
+  t <- panel_ticks(styled)$ticks
+  expect_identical(unique(t$col[t$side == "top"]), "#ff0000")
+  expect_identical(unique(t$col[t$side == "bottom"]), "#0000ff")
 })

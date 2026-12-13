@@ -83,7 +83,8 @@ test_that("legend.key.size / legend.spacing / legend.margin resolve and validate
 
 test_that("layout settings are validated at theme() construction", {
   p <- cars_pts()
-  # panel.spacing / axis.ticks.length: single non-negative finite number
+  # panel.spacing: a single non-negative finite number; axis.ticks.length: a
+  # single finite number
   expect_error(theme(p, panel.spacing = c(1, 2)), "panel.spacing")
   expect_error(theme(p, axis.ticks.length = NA), "axis.ticks.length")
   expect_error(theme(p, panel.spacing = Inf), "panel.spacing")
@@ -104,10 +105,18 @@ test_that("layout settings are validated at theme() construction", {
   expect_no_error(theme(p, aspect.ratio = NULL))
 })
 
-test_that("per-side tick lengths take a non-negative number of mm or rel()", {
+test_that("per-side tick lengths take a number of mm or rel()", {
   p <- cars_pts()
+  # a negative length points the ticks into the panel, as in ggplot2
+  expect_no_error(theme(p, axis.ticks.length.x.bottom = -1))
+  expect_no_error(theme(p, axis.ticks.length = -1))
+  # a grid unit is refused at theme(), with the number of mm to give instead
   expect_error(
-    theme(p, axis.ticks.length.x.bottom = -1),
+    theme(p, axis.ticks.length = grid::unit(2, "mm")),
+    "number of mm"
+  )
+  expect_error(
+    theme(p, axis.ticks.length.x.bottom = Inf),
     "axis.ticks.length.x.bottom"
   )
   expect_error(theme(p, axis.minor.ticks.length = "a"), "axis.minor.ticks")

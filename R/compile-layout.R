@@ -5,6 +5,11 @@ NULL
 # come from the resolved theme; only the legend geometry and the generic gutter
 # padding remain fixed here.
 .PAD_MM <- 1.4
+
+# The gap (mm) between an axis's ticks and its labels: half the gutter's
+# padding, so the other half stays between the labels and the axis title.
+.AXIS_LABEL_GAP_MM <- .PAD_MM / 2
+
 .LEGEND_BAR_MM <- 6 # colour-bar thickness
 .LEGEND_ROW_GAP_MM <- 1.4 # vertical gap between key rows
 .LEGEND_TITLE_GAP_MM <- 1.2 # gap below a guide title
@@ -192,12 +197,19 @@ NULL
 # Do x tick labels wrapped to budgets `wrap_mm` (`.x_wrap_budget()`) fit in
 # `.X_WRAP_MAX_SHARE` of `avail_h` (mm: the page height less its margins, or
 # a composition row's share of it)? The row is measured as `.x_track_h()`
-# sizes it.
-.x_wrap_fits <- function(rt, labs, wrap_mm, avail_h) {
+# sizes it, with `tick` (mm) the room of the axis's ticks
+# (`.axis_tick_room()`).
+.x_wrap_fits <- function(
+  rt,
+  labs,
+  wrap_mm,
+  avail_h,
+  tick = .axis_tick_room(rt, "x.bottom", list())
+) {
   if (!.any_wrap(wrap_mm) || !is.finite(avail_h)) {
     return(TRUE)
   }
-  h <- .x_track_h(rt, labs, .tick_length(rt, "x.bottom"), 0, wrap_mm)
+  h <- .x_track_h(rt, labs, tick, 0, wrap_mm)
   vellum::vl_convert(h, "mm") <= .X_WRAP_MAX_SHARE * avail_h
 }
 
@@ -205,7 +217,8 @@ NULL
 # `per_mm` wide (`.x_wrap_budget()`), or NA when they keep one line: they
 # fit, or wrapped they would take more than their share of `avail_h`
 # (`.x_wrap_fits()`). `natural` and `widths` as for `.x_wrap_budget()`
-# (measured only when needed); `engaged` keeps wrapping once engaged. The
+# (measured only when needed); `engaged` keeps wrapping once engaged; `tick`
+# the room of the axis's ticks (a secondary axis's: the top side's). The
 # one wrap measure of a plot (`.build_layout()`) and of an aligned
 # composition's cells (`.comp_wrap_x()`).
 .x_wrap_at <- function(
@@ -215,10 +228,11 @@ NULL
   avail_h,
   natural = .tick_natural_mm(sc$labels, rt[["axis.text.x"]]),
   widths = function() .tick_widths_mm(sc$labels, rt[["axis.text.x"]]),
-  engaged = FALSE
+  engaged = FALSE,
+  tick = .axis_tick_room(rt, "x.bottom", sc)
 ) {
   out <- .x_wrap_budget(sc, per_mm, natural, widths, engaged = engaged)
-  if (!.x_wrap_fits(rt, sc$labels, out, avail_h)) {
+  if (!.x_wrap_fits(rt, sc$labels, out, avail_h, tick)) {
     return(NA_real_)
   }
   out
@@ -441,17 +455,19 @@ NULL
 # height it actually draws at. `wrap_mm` is the mm budget (NA = no wrap): one
 # for every label, or one per label in `label`. `n_dodge` stacks that many
 # label rows (`guide_axis(n.dodge =)`), each the label's own height apart.
-# `label` may be several labels: the tallest counts.
+# `label` may be several labels: the tallest counts. With the labels blank
+# the row keeps `tick_mm`, the room of the ticks, as ggplot2's axis does.
 .track_h_axis <- function(
   el,
   label,
   pad_mm,
   rot = 0,
   wrap_mm = NA_real_,
-  n_dodge = 1L
+  n_dodge = 1L,
+  tick_mm = 0
 ) {
   if (.is_blank(el)) {
-    return(vellum::vl_unit(0, "mm"))
+    return(vellum::vl_unit(tick_mm, "mm"))
   }
   # hidden labels (all blank): the ticks only
   if (.all_blank_labels(label)) {
@@ -486,10 +502,18 @@ NULL
 
 # Width (mm) of the y tick-label gutter: the widest label (rotated as drawn),
 # times `n_dodge` staggered columns. `label` may be several labels: the widest
-# counts.
-.track_w_axis <- function(el, label, pad_mm, rot = 0, n_dodge = 1L) {
+# counts. With the labels blank the gutter keeps `tick_mm`, the room of the
+# ticks, as ggplot2's axis does.
+.track_w_axis <- function(
+  el,
+  label,
+  pad_mm,
+  rot = 0,
+  n_dodge = 1L,
+  tick_mm = 0
+) {
   if (.is_blank(el)) {
-    return(vellum::vl_unit(0, "mm"))
+    return(vellum::vl_unit(tick_mm, "mm"))
   }
   if (.all_blank_labels(label)) {
     return(vellum::vl_unit(pad_mm, "mm"))
@@ -1137,7 +1161,8 @@ NULL
     tick + .PAD_MM,
     rot = rot,
     wrap_mm = wrap_mm,
-    n_dodge = n_dodge
+    n_dodge = n_dodge,
+    tick_mm = tick
   )
 }
 
@@ -1514,7 +1539,8 @@ NULL
       .axis_probe(v_labs, rt[["axis.text.y"]]),
       tick_l + .PAD_MM,
       rot = yrot,
-      n_dodge = ydodge
+      n_dodge = ydodge,
+      tick_mm = tick_l
     )
   } else {
     vellum::vl_unit(0, "mm")
@@ -1536,7 +1562,8 @@ NULL
       rt[["axis.text.y"]],
       .axis_probe(y_sec$labels, rt[["axis.text.y"]]),
       tick_r + .PAD_MM,
-      rot = .el_rot(rt[["axis.text.y"]])
+      rot = .el_rot(rt[["axis.text.y"]]),
+      tick_mm = tick_r
     )
   }
   y2t <- if (has_y_sec) {
@@ -1565,14 +1592,15 @@ NULL
       rt[["axis.text.x"]],
       .axis_probe(x_sec$labels, rt[["axis.text.x"]]),
       tick_t + .PAD_MM,
-      rot = .el_rot(rt[["axis.text.x"]])
+      rot = .el_rot(rt[["axis.text.x"]]),
+      tick_mm = tick_t
     )
   }
   x2t <- if (has_x_sec) {
     .track_h(.axis_title_el(rt, "x", TRUE), x_sec$name, .PAD_MM)
   }
   # (a secondary axis whose labels the layout solve gave back keeps its
-  # title and ticks)
+  # title; its ticks go with the labels, as the primary axes' do)
   if (has_y_sec && isTRUE(y_sec$labels_gone)) {
     y2l <- vellum::vl_unit(0, "mm")
   }
@@ -1931,7 +1959,8 @@ NULL
       function() {
         x2_widths <<- x2_widths %||% .tick_widths_mm(x_sec$labels, el_x)
       },
-      engaged = x2_engaged
+      engaged = x2_engaged,
+      tick = tick_t
     )
     x2_engaged <<- x2_engaged || .any_wrap(out)
     out
