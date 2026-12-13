@@ -1,0 +1,620 @@
+# spec_to_vegalite() / spec_from_vegalite(): Vega-Lite field types, level order, missing-value labels, dates and times, and escaped field names.
+
+test_that("factor levels export as the Vega-Lite sort order", {
+  d <- data.frame(
+    g = factor(c("a", "b", "c"), levels = c("c", "a", "b")),
+    n = 1:3,
+    s = factor(c("x", "y", "x"), levels = c("y", "x"))
+  )
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = g, y = n, color = s, shape = s)
+  )$encoding
+  expect_identical(enc$x$sort, c("c", "a", "b"))
+  expect_identical(enc$color$sort, c("y", "x"))
+  expect_identical(enc$shape$sort, c("y", "x"))
+  # an unused level is dropped, as the trained scale drops it
+  d$g <- factor(d$g, levels = c("z", "c", "a", "b"))
+  enc <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n))$encoding
+  expect_identical(enc$x$sort, c("c", "a", "b"))
+  # levels already in Vega-Lite's ascending order need no sort
+  d$g <- factor(c("a", "b", "c"))
+  expect_null(
+    spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n))$encoding$x$sort
+  )
+  # a scale's limits are the domain, which fixes the order already
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n) |>
+    scale_x_discrete(limits = c("b", "a", "c"))
+  enc <- spec_to_vegalite(p)$encoding
+  expect_null(enc$x$sort)
+  expect_identical(unlist(enc$x$scale$domain), c("b", "a", "c"))
+  # numbers drawn as categories keep their numeric order unwritten
+  k <- data.frame(k = c(10, 4, 6), n = 1:3)
+  p <- vplot(k) |> mark_point(x = k, y = n) |> scale_x_discrete()
+  expect_null(spec_to_vegalite(p)$encoding$x$sort)
+})
+
+test_that("a discrete axis with missing values leaves NA out of its sort", {
+  d <- data.frame(
+    g = factor(c("b", NA, "a"), levels = c("b", "a")),
+    n = 1:3
+  )
+  enc <- spec_to_vegalite(vplot(d) |> mark_point(x = g, y = n))$encoding
+  # Vega-Lite places the values a sort array leaves out after it, so the
+  # missing values keep their place at the end
+  expect_identical(enc$x$sort, c("b", "a"))
+  # and labels them "NA", where Vega would write "null"
+  expect_match(enc$x$axis$labelExpr, "null")
+  expect_match(enc$x$axis$labelExpr, "'NA'")
+  expect_null(
+    spec_to_vegalite(vplot(d[-2, ]) |> mark_point(x = g, y = n))$encoding$x$axis
+  )
+  # levels already ascending still need the array, as Vega would put null
+  # first without one
+  s <- data.frame(s = c("p", "q", "p", "q", NA, "p"), y = 1:6)
+  enc <- spec_to_vegalite(vplot(s) |> mark_point(x = s, y = y))$encoding
+  expect_identical(enc$x$sort, c("p", "q"))
+  # a logical: booleans in the array, and labelled as R prints them
+  b <- data.frame(b = c(TRUE, FALSE, NA, TRUE), y = 1:4)
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = b, y = y) |> scale_x_discrete()
+  )$encoding
+  expect_identical(enc$x$sort, c(FALSE, TRUE))
+  expect_match(enc$x$axis$labelExpr, "'TRUE'")
+  expect_match(enc$x$axis$labelExpr, "'FALSE'")
+  expect_match(enc$x$axis$labelExpr, "'NA'")
+})
+
+test_that("an imported discrete axis keeps its NA label and order on export", {
+  d <- data.frame(g = c("b", NA, "a"), y = 1:3)
+  vl <- spec_to_vegalite(
+    vplot(transform(d, g = factor(g, levels = c("b", "a")))) |>
+      mark_point(x = g, y = y)
+  )
+  # the import types the channel; its export still labels the missing
+  # values "NA" and sorts them last
+  back <- spec_to_vegalite(spec_from_vegalite(vl))
+  expect_identical(back$encoding$x$axis$labelExpr, .VL_NA_LABEL)
+  expect_identical(back$encoding$x$sort, c("b", "a"))
+  expect_identical(back, vl)
+})
+
+test_that("a logical colour or shape legend labels its keys as R prints them", {
+  b <- data.frame(x = 1:4, y = 1:4, b = c(TRUE, FALSE, TRUE, FALSE))
+  enc <- spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, color = b, shape = b)
+  )$encoding
+  for (ch in c("color", "shape")) {
+    expect_match(enc[[ch]]$legend$labelExpr, "'TRUE'")
+    expect_match(enc[[ch]]$legend$labelExpr, "'FALSE'")
+  }
+  # with missing values, the same expression labels the null key "NA" (the
+  # point with no shape is removed)
+  b$b[2] <- NA
+  enc <- suppressWarnings(spec_to_vegalite(
+    vplot(b) |> mark_point(x = x, y = y, color = b, shape = b)
+  ))$encoding
+  for (ch in c("color", "shape")) {
+    expect_match(enc[[ch]]$legend$labelExpr, "'TRUE'")
+    expect_match(enc[[ch]]$legend$labelExpr, "'NA'")
+  }
+  # text keeps Vega's own labels apart from NA
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", NA, "b"))
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, color = g)
+  )$encoding
+  expect_identical(enc$color$legend$labelExpr, .VL_NA_LABEL)
+})
+
+test_that("spec_from_vegalite() reads a sort array back as the level order", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(g = "a", n = 1, s = "x"),
+        list(g = "b", n = 2, s = "y"),
+        list(g = "c", n = 3, s = "x"),
+        list(g = "d", n = 4, s = "y")
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(field = "g", type = "nominal", sort = list("c", "a", "b")),
+      y = list(field = "n", type = "quantitative"),
+      color = list(field = "s", type = "ordinal", sort = list("y", "x"))
+    )
+  )
+  p <- spec_from_vegalite(vl)
+  # values the array leaves out follow it, as Vega-Lite draws them
+  expect_identical(levels(p@data$g), c("c", "a", "b", "d"))
+  expect_true(is.ordered(p@data$s))
+  expect_identical(levels(p@data$s), c("y", "x"))
+  expect_identical(build_panels(p)$scales$x$levels, c("c", "a", "b", "d"))
+  # a sort order rather than an array leaves the column alone
+  vl$encoding$x$sort <- "descending"
+  expect_type(spec_from_vegalite(vl)@data$g, "character")
+  # the export's level order comes back
+  d <- data.frame(
+    g = factor(c("a", "b", "c"), levels = c("c", "a", "b")),
+    n = 1:3
+  )
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(d) |> mark_point(x = g, y = n), json = TRUE)
+  )
+  expect_identical(levels(back@data$g), c("c", "a", "b"))
+  # a facet's sort array orders its panels
+  fv <- list(
+    data = list(values = list(list(f = "a", n = 1), list(f = "b", n = 2))),
+    facet = list(field = "f", type = "nominal", sort = list("b", "a")),
+    spec = list(
+      mark = "point",
+      encoding = list(
+        x = list(field = "n", type = "quantitative"),
+        y = list(field = "n", type = "quantitative")
+      )
+    )
+  )
+  expect_identical(levels(spec_from_vegalite(fv)@data$f), c("b", "a"))
+  fv$facet <- NULL
+  fv$facet$row <- list(field = "f", sort = list("b", "a"))
+  expect_identical(levels(spec_from_vegalite(fv)@data$f), c("b", "a"))
+})
+
+test_that("a sort array leaves a field another channel reads as numbers alone", {
+  vl <- list(
+    data = list(values = list(list(a = 3), list(a = 1), list(a = 2))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "nominal", sort = list(3, 1, 2)),
+      y = list(field = "a", type = "quantitative")
+    )
+  )
+  p <- spec_from_vegalite(vl)
+  expect_type(p@data$a, "double")
+  expect_identical(build_panels(p)$scales$y$type, "continuous")
+})
+
+test_that("spec_to_vegalite() types each field from its trained scale", {
+  d <- data.frame(
+    a = c(1, 2, 3),
+    b = c(2, 5, 3),
+    g = c("u", "v", "u"),
+    o = factor(c("lo", "hi", "lo"), levels = c("lo", "hi"), ordered = TRUE),
+    day = as.Date("2020-01-01") + 0:2
+  )
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, color = g, shape = o, size = a)
+  )$encoding
+  types <- vapply(enc, function(e) e$type, character(1))
+  expect_mapequal(
+    types,
+    c(
+      x = "quantitative",
+      y = "quantitative",
+      color = "nominal",
+      shape = "ordinal",
+      size = "quantitative"
+    )
+  )
+  # a date axis is temporal; numbers on a discrete scale are nominal
+  enc <- spec_to_vegalite(vplot(d) |> mark_line(x = day, y = b))$encoding
+  expect_identical(enc$x$type, "temporal")
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b) |> scale_x_discrete()
+  )$encoding
+  expect_identical(enc$x$type, "nominal")
+  # an identity scale's colours are categories
+  d$col <- c("red", "blue", "red")
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, color = col) |> scale_color_identity()
+  )$encoding
+  expect_identical(enc$color$type, "nominal")
+  # a count carries no field and needs no type; x2 takes the type of x
+  enc <- spec_to_vegalite(vplot(d) |> mark_bar(x = g))$encoding
+  expect_identical(enc$x$type, "nominal")
+  expect_null(enc$y$type)
+  enc <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_rect(xmin = a, xmax = b, ymin = a, ymax = b)
+  ))$encoding
+  expect_identical(enc$x$type, "quantitative")
+  expect_null(enc$x2$type)
+})
+
+test_that("spec_from_vegalite() reads a temporal field back as dates", {
+  d <- data.frame(
+    day = as.Date("2020-01-01") + 0:2,
+    at = as.POSIXct("2020-01-01 10:30:00", tz = "UTC") + c(0, 3600, 7200),
+    v = c(2, 5, 3)
+  )
+  p <- vplot(d) |> mark_line(x = day, y = v) |> mark_point(x = at, y = v)
+  vl <- spec_to_vegalite(p)
+  # a date-time is written as ISO 8601 in UTC, which browsers parse alike
+  expect_identical(vl$data$values[[1]]$at, "2020-01-01T10:30:00.000Z")
+  back <- spec_from_vegalite(vl)
+  expect_s3_class(back@data$day, "Date")
+  expect_equal(back@data$day, d$day)
+  expect_equal(as.numeric(back@data$at), as.numeric(d$at))
+  expect_identical(spec_to_vegalite(back), vl)
+  # Vega-Lite also takes a temporal field as epoch milliseconds
+  hand <- spec_from_vegalite(list(
+    data = list(values = list(list(t = 0, v = 1), list(t = 864e5, v = 2))),
+    mark = "line",
+    encoding = list(
+      x = list(field = "t", type = "temporal"),
+      y = list(field = "v", type = "quantitative")
+    )
+  ))
+  expect_equal(
+    hand@data$t,
+    as.POSIXct(c("1970-01-01", "1970-01-02"), tz = "UTC")
+  )
+})
+
+test_that("a temporal field's UTC offset is applied on import", {
+  read <- function(t) {
+    spec_from_vegalite(list(
+      data = list(
+        values = lapply(seq_along(t), function(i) {
+          list(t = t[[i]], v = i)
+        })
+      ),
+      mark = "point",
+      encoding = list(
+        x = list(field = "t", type = "temporal"),
+        y = list(field = "v", type = "quantitative")
+      )
+    ))@data$t
+  }
+  utc <- function(x) as.POSIXct(x, tz = "UTC")
+  expect_equal(
+    read(c(
+      "2020-01-01T10:00:00+01:00",
+      "2020-01-01T10:00:00-05:00",
+      "2020-01-01T10:00:00Z",
+      "2020-01-01T10:00:00"
+    )),
+    utc(c(
+      "2020-01-01 09:00:00",
+      "2020-01-01 15:00:00",
+      "2020-01-01 10:00:00",
+      "2020-01-01 10:00:00"
+    ))
+  )
+  expect_equal(read("2020-01-01T10:00+0530"), utc("2020-01-01 04:30:00"))
+  # a partial date, or a date among date-times, stays text rather than
+  # being read wrongly
+  expect_identical(read(c("2020-01", "2020-02")), c("2020-01", "2020-02"))
+  expect_identical(
+    read(c("2020-01-01", "2020-01-01T10:00:00Z")),
+    c("2020-01-01", "2020-01-01T10:00:00Z")
+  )
+})
+
+test_that("a nominal or ordinal field over numbers imports as discrete", {
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 3, b = 5))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "ordinal"),
+      y = list(field = "b", type = "quantitative"),
+      color = list(field = "a", type = "nominal")
+    )
+  )
+  sc <- .build_panels(spec_from_vegalite(vl))$scales
+  expect_true(sc$x$discrete)
+  expect_false(sc$y$discrete)
+  expect_identical(sc$color$type, "discrete")
+})
+
+test_that("a date on colour exports as a temporal field", {
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    day = as.Date("2020-01-01") + c(0, 30, 60),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:2)
+  )
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = day))
+  expect_identical(vl$encoding$color$type, "temporal")
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, fill = at))
+  expect_identical(vl$encoding$color$type, "temporal")
+})
+
+test_that("a date legend exports the format vellumplot labels it with", {
+  d <- data.frame(
+    x = 1:5,
+    y = 1:5,
+    day = as.Date("2020-01-01") + c(0, 30, 60, 90, 120),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:4)
+  )
+  # hourly data: Vega-Lite's default "%b %d, %Y" would label every key alike.
+  # The format goes on the legend with the default (time) format type, and
+  # the scale reads the UTC date-times in UTC; this is the structure that
+  # renders 00:00, 01:00, ... in vega 5.33 (a "utc" formatType is dropped)
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = x, y = y, color = at)
+  )$encoding$color
+  expect_identical(enc$legend, list(format = "%H:%M"))
+  expect_identical(enc$scale$type, "utc")
+  expect_identical(enc$type, "temporal")
+  legend_format <- function(df, var) {
+    p <- vplot(df) |> mark_point(x = x, y = y, color = !!rlang::sym(var))
+    spec_to_vegalite(p)$encoding$color$legend$format
+  }
+  expect_identical(legend_format(d, "day"), "%b")
+  # the breaks are matched in the scale's own zone
+  zoned <- data.frame(
+    x = 1:5,
+    y = 1:5,
+    ny = as.POSIXct("2020-01-01", tz = "America/New_York") + 3600 * (0:4),
+    tokyo = seq(
+      as.POSIXct("2020-01-01", tz = "Asia/Tokyo"),
+      by = "month",
+      length.out = 5
+    )
+  )
+  expect_identical(legend_format(zoned, "ny"), "%H:%M")
+  expect_identical(legend_format(zoned, "tokyo"), "%b")
+  # pretty()'s year-month and seconds labels
+  spans <- data.frame(
+    x = 1:2,
+    y = 1:2,
+    months = as.Date("2020-01-01") + c(0, 730),
+    secs = as.POSIXct("2020-01-01", tz = "UTC") + c(0, 20)
+  )
+  expect_identical(legend_format(spans, "months"), "%Y-%m")
+  expect_identical(legend_format(spans, "secs"), "%S")
+  # hidden breaks keep their hidden legend
+  hidden <- vplot(d) |>
+    mark_point(x = x, y = y, color = at) |>
+    scale_color_continuous(breaks = NULL)
+  enc <- spec_to_vegalite(hidden)$encoding$color
+  expect_true("legend" %in% names(enc))
+  expect_null(enc$legend)
+})
+
+test_that("date limits export as a temporal domain and import as dates", {
+  d <- data.frame(day = as.Date("2020-01-01") + c(0, 10, 20), y = c(1, 3, 2))
+  lim <- as.Date(c("2019-12-15", "2020-02-01"))
+  p <- vplot(d) |>
+    mark_point(x = day, y = y, color = day) |>
+    scale_x_date(limits = lim) |>
+    scale_colour_date(limits = lim)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$scale$domain, c("2019-12-15", "2020-02-01"))
+  expect_identical(
+    vl$encoding$color$scale$domain,
+    c("2019-12-15", "2020-02-01")
+  )
+  back <- spec_from_vegalite(vl)
+  x <- Filter(function(s) identical(s@aesthetic, "x"), back@scales)[[1]]
+  expect_identical(x@domain, lim)
+  expect_identical(x@type, "date")
+
+  at <- as.POSIXct(c("2020-01-01 00:00", "2020-01-02 00:00"), tz = "UTC")
+  times <- vplot(data.frame(t = at[1] + 3600 * 1:3, y = 1:3)) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(limits = at)
+  vl <- spec_to_vegalite(times)
+  expect_identical(
+    vl$encoding$x$scale$domain,
+    c("2020-01-01T00:00:00.000Z", "2020-01-02T00:00:00.000Z")
+  )
+  x <- spec_from_vegalite(vl)@scales[[1]]
+  expect_equal(as.numeric(x@domain), as.numeric(at))
+  expect_s3_class(x@domain, "POSIXct")
+})
+
+test_that("an open date limit exports only its finite end", {
+  d <- data.frame(day = as.Date("2020-01-01") + c(0, 10, 20), y = c(1, 3, 2))
+  p <- vplot(d) |>
+    mark_point(x = day, y = y, color = day) |>
+    scale_x_date(limits = as.Date(c("2019-12-15", NA))) |>
+    scale_colour_date(limits = as.Date(c(NA, "2020-02-01")))
+  vl <- spec_to_vegalite(p)
+  # a null in `domain` collapses Vega's domain onto the other end, so the
+  # finite end is written alone, as a UTC DateTime
+  expect_null(vl$encoding$x$scale[["domain"]])
+  expect_identical(
+    vl$encoding$x$scale$domainMin,
+    list(year = 2019L, month = 12L, date = 15L, utc = TRUE)
+  )
+  expect_null(vl$encoding$color$scale[["domain"]])
+  expect_identical(
+    vl$encoding$color$scale$domainMax,
+    list(year = 2020L, month = 2L, date = 1L, utc = TRUE)
+  )
+  back <- spec_from_vegalite(vl)
+  x <- Filter(function(s) identical(s@aesthetic, "x"), back@scales)[[1]]
+  expect_identical(x@domain, as.Date(c("2019-12-15", NA)))
+  expect_identical(
+    spec_to_vegalite(back)$encoding$x$scale,
+    vl$encoding$x$scale
+  )
+  # a date-time keeps its clock time, to the millisecond
+  at <- as.POSIXct(c(NA, "2020-01-01 12:00:00.250"), tz = "UTC")
+  times <- vplot(data.frame(t = at[2] - 3600 * 1:3, y = 1:3)) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(limits = at)
+  vl <- spec_to_vegalite(times)
+  expect_identical(
+    vl$encoding$x$scale,
+    list(
+      domainMax = list(
+        year = 2020L,
+        month = 1L,
+        date = 1L,
+        hours = 12L,
+        minutes = 0L,
+        seconds = 0,
+        milliseconds = 250,
+        utc = TRUE
+      )
+    )
+  )
+  x <- spec_from_vegalite(vl)@scales[[1]]
+  expect_equal(as.numeric(x@domain), as.numeric(at))
+  # the schema takes the ends
+  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  validate <- suppressWarnings(getExportedValue(
+    "jsonvalidate",
+    "json_validator"
+  )(
+    schema,
+    engine = "ajv"
+  ))
+  expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
+  expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
+})
+
+test_that("a time of day exports as a temporal field labelled with its clock time", {
+  skip_if_not_installed("hms")
+  d <- data.frame(
+    t = hms::hms(hours = c(1, 5, NA), minutes = c(0, 30, 0)),
+    b = c(2, 5, 3)
+  )
+  p <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(limits = hms::hms(hours = c(0, 12)))
+  vl <- spec_to_vegalite(p)
+  # a date-time on 1 January 1970 UTC, read in UTC and labelled HH:MM:SS
+  expect_identical(vl$data$values[[2]]$t, "1970-01-01T05:30:00.000Z")
+  expect_true(is.na(vl$data$values[[3]]$t))
+  x <- vl$encoding$x
+  expect_identical(x$type, "temporal")
+  expect_identical(x$scale$type, "utc")
+  expect_identical(x$axis$format, "%H:%M:%S")
+  expect_identical(
+    unlist(x$scale$domain),
+    c("1970-01-01T00:00:00.000Z", "1970-01-01T12:00:00.000Z")
+  )
+  # Vega-Lite takes no `zero` on a utc scale
+  plain <- spec_to_vegalite(vplot(d) |> mark_point(x = t, y = b))
+  expect_null(plain$encoding$x$scale$zero)
+  # the import reads it back as times of day on a time scale
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@data$t, d$t)
+  expect_identical(back@scales[[1]]@type, "time")
+  expect_identical(back@scales[[1]]@domain, hms::hms(hours = c(0, 12)))
+  expect_identical(spec_to_vegalite(back), vl)
+  expect_identical(spec_to_vegalite(spec_from_vegalite(plain)), plain)
+  # breaks and limits up to 24:00:00 read back as times of day, labelled as
+  # the plot labels them
+  day <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(
+      limits = hms::hms(hours = c(0, 24)),
+      breaks = hms::hms(hours = c(0, 6, 12, 24))
+    )
+  back <- spec_from_vegalite(spec_to_vegalite(day))
+  expect_identical(back@scales[[1]]@breaks, hms::hms(hours = c(0, 6, 12, 24)))
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    c("00:00:00", "06:00:00", "12:00:00", "24:00:00")
+  )
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    .build_panels(day)$scales$x$labels
+  )
+  # a time past 24 hours reads back as a date-time, its scale not a time one
+  late <- data.frame(t = hms::hms(hours = c(1, 30)), b = 1:2)
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(late) |> mark_point(x = t, y = b))
+  )
+  expect_s3_class(back@data$t, "POSIXct")
+  expect_false(any(vapply(back@scales, function(s) s@type == "time", NA)))
+  # a discrete channel over times of day reads them as hms prints them
+  disc <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = b, y = b, color = t)
+  ))
+  expect_identical(disc$data$values[[2]]$t, "05:30:00")
+  expect_identical(disc$encoding$color$type, "nominal")
+  # the schema takes the temporal domain
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
+test_that("field names with dots or brackets are escaped for Vega-Lite", {
+  # Vega-Lite reads `Sepal.Length` as the property `Length` of `Sepal` and
+  # draws no point; `Sepal\\.Length` is the column. The title is the name
+  # as it is, where Vega-Lite would print the escapes.
+  p <- vplot(iris) |>
+    mark_point(x = Sepal.Length, y = Petal.Width, color = Species)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$field, "Sepal\\.Length")
+  expect_identical(vl$encoding$x$title, "Sepal.Length")
+  expect_identical(vl$encoding$y$field, "Petal\\.Width")
+  expect_identical(vl$encoding$y$title, "Petal.Width")
+  # a plain name keeps Vega-Lite's own title
+  expect_identical(vl$encoding$color$field, "Species")
+  expect_null(vl$encoding$color$title)
+  # the inline rows keep the column names as they are
+  expect_true("Sepal.Length" %in% names(vl$data$values[[1]]))
+  # a scale's name stays the title
+  named <- spec_to_vegalite(p |> scale_x_continuous(name = "Sepal length"))
+  expect_identical(named$encoding$x$title, "Sepal length")
+  # brackets too, and an expression names the column as it is
+  d <- data.frame(`a[1]` = 1:3, `b.c` = c(2, NA, 4), check.names = FALSE)
+  q <- vplot(d) |> mark_point(x = `a[1]`, y = `a[1]`, color = b.c)
+  vl <- spec_to_vegalite(q)
+  expect_identical(vl$encoding$x$field, "a\\[1\\]")
+  expect_identical(vl$encoding$x$title, "a[1]")
+  expect_identical(vl$encoding$color$condition$test, "!isValid(datum['b.c'])")
+  # the import reads the names back, without the titles
+  for (r in list(p, q)) {
+    vl <- spec_to_vegalite(r)
+    back <- spec_from_vegalite(vl)
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(
+    rlang::as_label(back@layers[[1]]@encoding$x@expr),
+    "Sepal.Length"
+  )
+  expect_false(any(vapply(back@scales, function(s) !is.null(s@name), NA)))
+})
+
+test_that("a dotted discrete field keeps its level order in Vega-Lite", {
+  d <- data.frame(
+    g.x = factor(c("p", "q", "p", NA), levels = c("q", "p")),
+    y = c(1, 2, 3, 4),
+    h = 1:4
+  )
+  # Vega-Lite's sort array breaks on an escaped field, so the levels are
+  # the scale's domain, the missing values last, and the colours follow
+  enc <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = g.x, y = y, color = g.x)
+  )$encoding
+  expect_null(enc$x$sort)
+  expect_identical(enc$x$scale$domain, c("q", "p", NA))
+  expect_identical(enc$color$scale$domain, c("q", "p", NA))
+  tr <- train_scales(vplot(d) |> mark_point(x = g.x, y = y, color = g.x))
+  expect_identical(
+    unlist(enc$color$scale$range)[1:2],
+    .vl_css_colours(tr$color$colors)
+  )
+  # a facet on it facets on a plain copy of the column, which sorts, titled
+  # with the column's name; the import facets on the column again
+  f <- vplot(d) |> mark_point(x = h, y = y) |> facet_wrap(~g.x)
+  vl <- spec_to_vegalite(f)
+  expect_identical(
+    vl$transform,
+    list(list(calculate = "datum['g.x']", as = "vellumplot_facet_1"))
+  )
+  expect_identical(vl$facet$field, "vellumplot_facet_1")
+  expect_identical(vl$facet$title, "g.x")
+  expect_identical(vl$facet$sort, c("q", "p"))
+  back <- spec_from_vegalite(vl)
+  expect_identical(levels(back@data$g.x), c("q", "p"))
+  expect_identical(spec_to_vegalite(back), vl)
+})
