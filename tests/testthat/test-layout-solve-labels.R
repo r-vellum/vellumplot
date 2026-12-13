@@ -37,9 +37,9 @@ test_that("long rotated x labels hang from the ticks, clear of the x title", {
     title <- tx[tx$label == "Xname", ]
     pan <- scene_panels(s)
     bottom <- pan$py1[pan$name == "panel-1-1"]
-    # the labels start just below the panel, where unrotated ones do (they
-    # sat a fifth of the tall row lower before), and end above the title
-    expect_lt(min(lab$y0) - bottom, 8)
+    # the labels start just below the panel's ticks (1.5 mm and a 0.7 mm
+    # gap: 8.3 px), where unrotated ones do, and end above the title
+    expect_lt(min(lab$y0) - bottom, 9)
     expect_lte(max(lab$y1), min(title$y0) + 0.5)
     # and stay on the page
     expect_gte(min(lab$x0), -0.5)
@@ -50,7 +50,7 @@ test_that("long rotated x labels hang from the ticks, clear of the x title", {
   pan <- scene_panels(s0)
   expect_lt(
     min(tx$y0[grepl("ultra", tx$label)]) - pan$py1[pan$name == "panel-1-1"],
-    8
+    9
   )
 })
 
@@ -69,8 +69,8 @@ test_that("rotated secondary x labels sit on the panel", {
   top <- pan$py0[pan$name == "panel-1-1"]
   above <- tx[grepl("long tick", tx$label) & tx$y1 <= top + 0.5, ]
   expect_gt(nrow(above), 0L)
-  # the top labels end just above the panel
-  expect_lt(top - max(above$y1), 8)
+  # the top labels end just above the panel's ticks
+  expect_lt(top - max(above$y1), 9)
   expect_gte(min(above$y0), -0.5)
 })
 
@@ -427,7 +427,9 @@ test_that("a facet_wrap row's secondary y axis sits beside its last panel", {
   # the primary axis left of the panel, the secondary right of it
   expect_identical(nrow(row2), 2L)
   sec <- row2[which.max(row2$x0), ]
-  expect_lt(sec$x0, p12$px0)
+  # just past its ticks (1.5 mm and a 0.7 mm gap), under the panel above
+  expect_lt(sec$x0, p21$px1 + 2.5 * 96 / 25.4)
+  expect_lt(sec$x0, p12$px1)
   expect_gte(sec$x0, p21$px1)
 })
 
@@ -704,34 +706,18 @@ test_that("an aligned composition cell wraps its secondary y title", {
 
 test_that("secondary axes draw tick marks like the primary ones", {
   p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
-  # the tick segments of the panel, by the edge they start on, each as its
-  # signed length into the panel (px)
+  # the tick segments of the panel's axes, by the side they tick, each as
+  # its signed length out of the panel (px)
   ticks <- function(p) {
-    s <- vellum::as_vellum_scene(p)
-    pn <- scene_panel(s, "panel-1-1")
-    svg <- vellum::scene_svg(s)
-    pan <- regmatches(
-      svg,
-      regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)
-    )
-    d <- regmatches(
-      pan,
-      gregexpr('<g role="presentation"><path d="[^"]*"', pan)
-    )[[1]]
-    m <- do.call(
-      rbind,
-      lapply(sub('.*d="', "", sub('"$', "", d)), function(x) {
-        v <- as.numeric(strsplit(gsub("[ML]", " ", x), " +")[[1]][-1])
-        matrix(v, ncol = 4, byrow = TRUE)
-      })
-    )
-    near <- function(a, b) abs(a - b) < 0.5
-    list(
-      bottom = (m[, 2] - m[, 4])[near(m[, 2], pn$py1) & m[, 1] == m[, 3]],
-      left = (m[, 3] - m[, 1])[near(m[, 1], pn$px0) & m[, 2] == m[, 4]],
-      top = (m[, 4] - m[, 2])[near(m[, 2], pn$py0) & m[, 1] == m[, 3]],
-      right = (m[, 1] - m[, 3])[near(m[, 1], pn$px1) & m[, 2] == m[, 4]]
-    )
+    t <- panel_ticks(p)$ticks
+    out <- c(
+      bottom = 1,
+      top = -1,
+      left = -1,
+      right = 1
+    )[t$side] *
+      ifelse(t$side %in% c("bottom", "top"), t$y1 - t$y0, t$x1 - t$x0)
+    split(out, factor(t$side, c("bottom", "left", "top", "right")))
   }
   t0 <- ticks(p)
   expect_length(t0$top, 0L)
@@ -743,15 +729,15 @@ test_that("secondary axes draw tick marks like the primary ones", {
   # (the ticks of a secondary axis without labels too, as ggplot2 draws them)
   expect_gt(length(t1$top), 0L)
   expect_gt(length(t1$right), 0L)
-  # inward, as long as the primary ones: 1.5 mm by default, the theme's
-  # `axis.ticks.length` otherwise
+  # out of the panel, as long as the primary ones: 1.5 mm by default, the
+  # theme's `axis.ticks.length` otherwise
   for (tl in c(NA, 4)) {
     q <- if (is.na(tl)) sec else theme(sec, axis.ticks.length = tl)
     t <- ticks(q)
     len <- (if (is.na(tl)) 1.5 else tl) / 25.4 * 96
     for (e in c("bottom", "left", "top", "right")) {
       expect_gt(length(t[[e]]), 0L)
-      expect_equal(t[[e]], rep(len, length(t[[e]])), tolerance = 0.01)
+      expect_equal(unname(t[[e]]), rep(len, length(t[[e]])), tolerance = 0.01)
     }
   }
   # a theme without ticks draws none there either

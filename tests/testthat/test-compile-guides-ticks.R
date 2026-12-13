@@ -130,3 +130,132 @@ test_that("a composition's cells make room for their longer minor ticks", {
   expect_length(base, 2L)
   expect_equal((base - long) * 25.4 / 96, c(3, 3), tolerance = 0.01)
 })
+
+test_that("ticks point out of the panel and the labels sit past them, as ggplot2's", {
+  p <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis()) |>
+    scale_y_continuous(sec.axis = dup_axis()) |>
+    theme(axis.ticks.length = 3)
+  pt <- panel_ticks(p)
+  t <- pt$ticks
+  box <- pt$panel
+  mm <- function(px) px * 25.4 / 96
+  # from the panel edge, 3 mm out of the panel on every side
+  b <- t[t$side == "bottom", ]
+  expect_true(all(abs(b$y0 - box[4]) < 0.5 & b$y1 > b$y0))
+  l <- t[t$side == "left", ]
+  expect_true(all(abs(l$x0 - box[1]) < 0.5 & l$x1 < l$x0))
+  tp <- t[t$side == "top", ]
+  expect_true(all(abs(tp$y0 - box[2]) < 0.5 & tp$y1 < tp$y0))
+  r <- t[t$side == "right", ]
+  expect_true(all(abs(r$x0 - box[3]) < 0.5 & r$x1 > r$x0))
+  expect_equal(unique(t$mm), 3, tolerance = 0.01)
+  # every tick label clears the end of its ticks
+  txt <- drawn_text(layout_scene(p))
+  num <- suppressWarnings(!is.na(as.numeric(txt$label)))
+  txt <- txt[num, ]
+  below <- txt[txt$y0 > box[4], ]
+  left <- txt[txt$x1 < box[1], ]
+  above <- txt[txt$y1 < box[2], ]
+  right <- txt[txt$x0 > box[3], ]
+  expect_gt(nrow(below) * nrow(left) * nrow(above) * nrow(right), 0)
+  expect_true(all(below$y0 >= max(b$y1)))
+  expect_true(all(left$x1 <= min(l$x1)))
+  expect_true(all(above$y1 <= min(tp$y1)))
+  expect_true(all(right$x0 >= max(r$x1)))
+})
+
+test_that("facet panels inside the grid draw no ticks, as ggplot2's", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(am ~ vs)
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  chunks <- strsplit(svg, '<g data-vellum-panel="', fixed = TRUE)[[1]]
+  ticked <- chunks[grepl(
+    '<g role="presentation"><path d="M[^"]*" fill="none" stroke',
+    chunks
+  )]
+  # one x axis per column and one y axis per row draw ticks, no panel does
+  nm <- sub('".*', "", ticked)
+  expect_length(nm, 4L)
+  expect_identical(sum(grepl("^axis-x-[0-9]+$", nm)), 2L)
+  expect_identical(sum(grepl("^axis-y-[0-9]+$", nm)), 2L)
+})
+
+test_that("blank ticks take no room and blank labels keep the ticks' room, as ggplot2's", {
+  q <- function(...) {
+    vplot(mtcars, width = 4, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      theme(axis.ticks.length = 2, ...)
+  }
+  mm <- function(px) px * 25.4 / 96
+  base <- panel_ticks(q())$panel
+  # no ticks: the axes lose the 2 mm of their ticks
+  bare <- panel_ticks(q(axis.ticks = element_blank()))
+  expect_null(bare$ticks)
+  expect_equal(mm(bare$panel[4] - base[4]), 2, tolerance = 0.01)
+  expect_equal(mm(base[1] - bare$panel[1]), 2, tolerance = 0.01)
+  # one side only, whatever its own length
+  one <- panel_ticks(q(
+    axis.ticks.x.bottom = element_blank(),
+    axis.ticks.length.x.bottom = 5
+  ))$panel
+  expect_equal(mm(one[4] - base[4]), 2, tolerance = 0.01)
+  expect_equal(one[1], base[1], tolerance = 1e-6)
+  # no labels: the axes keep the room of their ticks, which still draw
+  nolab <- panel_ticks(q(axis.text = element_blank()))
+  expect_setequal(unique(nolab$ticks$side), c("bottom", "left"))
+  s <- vellum::scene_model(vellum::as_vellum_scene(q(
+    axis.text = element_blank()
+  )))
+  ax <- s$panels[s$panels$name == "axis-x-3", ]
+  expect_equal(mm(ax$py1 - ax$py0), 2, tolerance = 0.01)
+  ay <- s$panels[s$panels$name == "axis-y-1", ]
+  expect_equal(mm(ay$px1 - ay$px0), 2, tolerance = 0.01)
+})
+
+test_that("guide_axis_logticks() makes room for its long ticks, as ggplot2's", {
+  q <- function(guide) {
+    vplot(data.frame(x = 10^(0:3), y = 1:4), width = 4, height = 3) |>
+      mark_point(x = x, y = y) |>
+      scale_x_log10(guide = guide) |>
+      theme(axis.ticks.length = 1)
+  }
+  mm <- function(px) px * 25.4 / 96
+  plain <- panel_ticks(q(guide_axis()))
+  logt <- panel_ticks(q(guide_axis_logticks()))
+  # the long ticks are 2.25 x the tick length: 1.25 mm more room than 1 mm
+  expect_equal(max(logt$ticks$mm[logt$ticks$side == "bottom"]), 2.25)
+  expect_equal(mm(plain$panel[4] - logt$panel[4]), 1.25, tolerance = 0.01)
+  long3 <- panel_ticks(q(guide_axis_logticks(long = 3)))$panel
+  expect_equal(mm(plain$panel[4] - long3[4]), 2, tolerance = 0.01)
+})
+
+test_that("negative tick lengths point into the panel and zero lengths draw nothing, as ggplot2's", {
+  q <- function(...) {
+    vplot(mtcars, width = 4, height = 3) |>
+      mark_point(x = wt, y = mpg) |>
+      theme(...)
+  }
+  mm <- function(px) px * 25.4 / 96
+  none <- panel_ticks(q(axis.ticks = element_blank()))$panel
+  inward <- panel_ticks(q(axis.ticks.length = -2))
+  # into the panel, taking no room from the gutter
+  b <- inward$ticks[inward$ticks$side == "bottom", ]
+  expect_true(all(b$y1 < b$y0))
+  expect_equal(unique(b$mm), 2, tolerance = 0.01)
+  l <- inward$ticks[inward$ticks$side == "left", ]
+  expect_true(all(l$x1 > l$x0))
+  expect_equal(inward$panel, none, tolerance = 1e-6)
+  # a per-side negative length too
+  side <- panel_ticks(q(axis.ticks.length.y.left = -1))$ticks
+  expect_true(all(side$x1[side$side == "left"] > side$x0[side$side == "left"]))
+  expect_true(all(
+    side$y1[side$side == "bottom"] > side$y0[side$side == "bottom"]
+  ))
+  # zero: no ticks (no dots from their round caps) and no room
+  zero <- panel_ticks(q(axis.ticks.length = 0))
+  expect_null(zero$ticks)
+  expect_equal(zero$panel, none, tolerance = 1e-6)
+})

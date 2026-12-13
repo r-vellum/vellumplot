@@ -10,8 +10,10 @@ scene_model_of <- function(x, ...) {
 }
 
 # The first panel of a plot as drawn in its SVG: its box (`panel`, px: left,
-# top, right, bottom) and its axis tick segments (`ticks`, one row each: the
-# side it ticks, its length in mm and its stroke colour).
+# top, right, bottom) and the tick segments its axes draw (`ticks`, one row
+# each: the side it ticks, its length in mm, its stroke colour, and its ends
+# in px, `x0`, `y0` on the panel edge and `x1`, `y1`, so a tick drawn out of
+# the panel has `y1 > y0` at the bottom and `x1 < x0` at the left).
 panel_ticks <- function(p) {
   svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
   pan <- regmatches(
@@ -27,10 +29,17 @@ panel_ticks <- function(p) {
     max(bg[c(1, 3, 5, 7)]),
     max(bg[c(2, 4, 6, 8)])
   )
-  paths <- regmatches(
-    pan,
-    gregexpr('<g role="presentation"><path d="[^"]*"[^>]*stroke="[^"]*"', pan)
-  )[[1]]
+  # the axis groups ("axis-x-3", "axis-y2-3", ...; not the axis titles), each
+  # up to the next named group
+  chunks <- strsplit(svg, '<g data-vellum-panel="', fixed = TRUE)[[1]]
+  axes <- chunks[grepl("^([a-z0-9-]*-)?axis-[xy]2?-[0-9]", chunks)]
+  paths <- unlist(lapply(axes, function(a) {
+    regmatches(
+      a,
+      gregexpr('<g role="presentation"><path d="[^"]*"[^>]*stroke="[^"]*"', a)
+    )[[1]]
+  }))
+  near <- function(a, b) abs(a - b) < 0.5
   rows <- lapply(paths, function(tk) {
     d <- sub('.*d="([^"]*)".*', "\\1", tk)
     col <- sub('.*stroke="([^"]*)"$', "\\1", tk)
@@ -41,14 +50,29 @@ panel_ticks <- function(p) {
       lapply(segs, function(s) {
         v <- num(gsub("L", " ", s))
         side <- if (v[1] == v[3]) {
-          if (abs(v[2] - box[4]) < abs(v[2] - box[2])) "bottom" else "top"
-        } else {
-          if (abs(v[1] - box[1]) < abs(v[1] - box[3])) "left" else "right"
+          if (near(v[2], box[4])) {
+            "bottom"
+          } else if (near(v[2], box[2])) {
+            "top"
+          }
+        } else if (v[2] == v[4]) {
+          if (near(v[1], box[1])) {
+            "left"
+          } else if (near(v[1], box[3])) {
+            "right"
+          }
+        }
+        if (is.null(side)) {
+          return(NULL)
         }
         data.frame(
           side = side,
           mm = round(sqrt((v[3] - v[1])^2 + (v[4] - v[2])^2) * 25.4 / 96, 2),
-          col = col
+          col = col,
+          x0 = v[1],
+          y0 = v[2],
+          x1 = v[3],
+          y1 = v[4]
         )
       })
     )

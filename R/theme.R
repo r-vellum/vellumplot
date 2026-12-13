@@ -288,8 +288,12 @@ NULL
 #'   [rel()] of the length it inherits; a relative minor length scales the
 #'   major length of its side, so `axis.minor.ticks.length = rel(0.5)` makes
 #'   every minor tick half as long as the major ticks beside it. `NULL`
-#'   unsets one, so it inherits again. The layout makes room for each side's
-#'   own length, or for its minor ticks when they are longer.
+#'   unsets one, so it inherits again. As in ggplot2, ticks point out of the
+#'   panel, and a negative length points them into it. The layout makes room
+#'   for each side's own length, or for its minor ticks when they are longer
+#'   (or for the long ticks of [guide_axis_logticks()]); a side whose ticks
+#'   are blank or point inward takes none, and an axis whose labels are blank
+#'   keeps the room of its ticks.
 #'   Legend geometry is tunable via `legend.key.size` (key/swatch side, mm),
 #'   `legend.key.point.min` (the smallest radius, mm, a point key of a layer
 #'   with a constant `size` is drawn at, default 1 -- an unsized point's

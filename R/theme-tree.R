@@ -433,7 +433,8 @@ NULL
         nm %in% setdiff(names(.TICK_LENGTH_PARENTS), "axis.ticks.length")
       ) {
         # a length below the root may be relative to the one it inherits;
-        # NULL unsets it, so it inherits again
+        # NULL unsets it, so it inherits again. A negative length points the
+        # ticks into the panel, as in ggplot2.
         val <- args[[nm]]
         if (
           !is.null(val) &&
@@ -441,16 +442,29 @@ NULL
             (inherits(val, "unit") ||
               !is.numeric(val) ||
               length(val) != 1L ||
-              !is.finite(val) ||
-              val < 0)
+              !is.finite(val))
         ) {
           cli::cli_abort(
             c(
-              "{.field {nm}} must be a single non-negative number of mm or a {.fn rel}.",
+              "{.field {nm}} must be a single number of mm or a {.fn rel}.",
               i = if (inherits(val, "unit")) {
                 "Give a grid unit as a number of mm: {.code 2} for {.code unit(2, \"mm\")}."
               }
             ),
+            call = call
+          )
+        }
+      } else if (nm == "axis.ticks.length") {
+        # (negative: the ticks point into the panel, as in ggplot2)
+        val <- args[[nm]]
+        if (
+          !is.numeric(val) ||
+            .is_rel(val) ||
+            length(val) != 1L ||
+            !is.finite(val)
+        ) {
+          cli::cli_abort(
+            "{.field {nm}} must be a single number (mm).",
             call = call
           )
         }
@@ -460,8 +474,7 @@ NULL
             "legend.key.size",
             "legend.key.point.min",
             "legend.spacing",
-            "panel.spacing",
-            "axis.ticks.length"
+            "panel.spacing"
           )
       ) {
         val <- args[[nm]]

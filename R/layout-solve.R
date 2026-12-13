@@ -761,7 +761,13 @@ NULL
   rt <- if (what == "title") {
     .blank_axis_title(rt, if (x) "x" else "y")
   } else {
-    `[[<-`(rt, el, element_blank())
+    # the ticks go with the labels, so the axis gives back its whole track
+    # rather than keep the room of ticks that would point out into it
+    side <- if (x) "x.bottom" else "y.left"
+    rt[[el]] <- element_blank()
+    rt[[paste0("axis.ticks.", side)]] <- element_blank()
+    rt[[paste0("axis.minor.ticks.", side)]] <- element_blank()
+    rt
   }
   state$rt <- rt
   state

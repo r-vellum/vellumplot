@@ -59,14 +59,13 @@ NULL
   vellum::draw(scene, g)
 }
 
-# Panel background + gridlines + axis ticks, drawn while the scene is positioned
-# inside the panel viewport (so `"native"` resolves against the panel's trained
-# scales). `rt` is the resolved theme. Minor gridlines sit under major ones;
-# ticks point inward from the panel edges (their length is in mm from the edge,
-# which avoids mixed npc/mm unit arithmetic vellum disallows).
+# Panel background + gridlines, drawn while the scene is positioned inside the
+# panel viewport (so `"native"` resolves against the panel's trained scales).
+# `rt` is the resolved theme. Minor gridlines sit under major ones. The axis
+# ticks are not panel furniture: they point out of the panel into the axis
+# gutters, as ggplot2 draws them, so the axes draw them (`.draw_axis_ticks()`).
 .draw_panel_bg <- function(scene, x_sc, y_sc, rt) {
-  # Panel furniture is decorative in a tagged PDF: ticks below carry `role =
-  # "presentation"` (a screen-reader artifact), and gridlines carry `role =
+  # Panel furniture is decorative in a tagged PDF: gridlines carry `role =
   # "grid"` (which the engine also treats as decorative, so the interactive-host
   # selector survives). The panel *background* is deliberately left un-roled: it
   # is the grob that carries the panel viewport's clip, and tagging it moves the
@@ -112,221 +111,119 @@ NULL
   if (!.is_blank(gy)) {
     scene <- .hlines(scene, yb, .el_gpar_line(gy), .el_sketch(gy, 5L))
   }
-  # Each side draws its ticks at its own length, as ggplot2's
-  # `axis.ticks.length.x.bottom` and so on.
-  tlen_b <- .tick_length(rt, "x.bottom")
-  tlen_l <- .tick_length(rt, "y.left")
-  # `guides(x = "none")` drops the ticks; `guide_axis(minor.ticks = TRUE)` adds
-  # shorter ones between the breaks.
-  gxa <- .axis_guide_of(x_sc)
-  gya <- .axis_guide_of(y_sc)
-  if (identical(gxa$kind, "none")) {
-    xb <- numeric(0)
+  scene
+}
+
+# The room (mm) an axis side's ticks take from its gutter, as ggplot2's axis
+# guide measures it: the longest tick the side draws, major (under
+# `guide_axis_logticks()` the longest log tick), or minor when the side draws
+# longer minor ticks. A side whose tick element is blank takes none, and a
+# negative length, which points the ticks into the panel, takes none either.
+# `sc` is the side's trained scale, or for a secondary axis (`sec = TRUE`)
+# its companion (`sc$sec`), whose `minor.ticks` says whether a dup_axis()
+# mirrors the minor ticks.
+.axis_tick_room <- function(rt, side, sc, sec = FALSE) {
+  major <- if (.is_blank(rt[[paste0("axis.ticks.", side)]])) {
+    0
+  } else {
+    .tick_length(rt, side)
   }
-  if (identical(gya$kind, "none")) {
-    yb <- numeric(0)
+  guide <- if (!sec) .axis_guide_of(sc)
+  lt <- guide$logticks
+  if (!is.null(lt) && !isTRUE(sc$discrete)) {
+    major <- major * max(lt$long, lt$mid, lt$short)
   }
-  # The primary axes tick the bottom and left edges, a secondary axis the top
-  # and right ones, each styled by the element of its side (as ggplot2's
-  # `axis.ticks.x.top`, which inherits from `axis.ticks.x`).
-  tx <- rt[["axis.ticks.x.bottom"]]
-  ty0 <- rt[["axis.ticks.y.left"]]
-  # guide_axis_logticks(): log10 ticks replace the plain major ticks.
-  if (!is.null(gxa$logticks) && !isTRUE(x_sc$discrete)) {
-    if (!.is_blank(tx)) {
-      scene <- .draw_log_ticks(scene, x_sc, gxa$logticks, tlen_b, tx, "x")
+  minor <- if (sec) {
+    isTRUE(sc$minor.ticks)
+  } else {
+    isTRUE(guide$minor.ticks) && !isTRUE(sc$discrete)
+  }
+  minor <- minor && !.is_blank(rt[[paste0("axis.minor.ticks.", side)]])
+  max(0, major, if (minor) .tick_length(rt, side, minor = TRUE))
+}
+
+# The ticks of one axis, drawn in its gutter viewport (`.draw_axis()`): out of
+# the panel from the gutter's panel-adjacent edge, as ggplot2's axis guide
+# draws them. `side` is "x.bottom", "x.top", "y.left" or "y.right"; `sc` the
+# axis's trained scale (for a secondary axis its companion, `sc$sec`, whose
+# breaks sit at the primary's native positions); `guide` its axis guide.
+# Each side takes its own tick element and length (`axis.ticks.x.top`,
+# `axis.ticks.length.x.top`, ...), and its minor ticks their own
+# (`axis.minor.ticks.x.top`, ...). `guide_axis_logticks()` puts log10 ticks
+# in place of the major ones; `guide_axis(minor.ticks = TRUE)` adds minor
+# ones halfway between the breaks, as does a dup_axis() whose scale's guide
+# draws them.
+.draw_axis_ticks <- function(scene, sc, rt, side, guide, sec = FALSE) {
+  if (identical(guide$kind, "none")) {
+    return(scene)
+  }
+  el <- rt[[paste0("axis.ticks.", side)]]
+  seed <- c(x.bottom = 6L, y.left = 7L, x.top = 13L, y.right = 14L)[[side]]
+  continuous <- !isTRUE(sc$discrete)
+  if (!.is_blank(el)) {
+    len <- .tick_length(rt, side)
+    if (!sec && !is.null(guide$logticks) && continuous) {
+      t <- .log_ticks(sc, guide$logticks)
+      scene <- .tick_segments(scene, t$pos, t$len * len, el, side)
+    } else {
+      b <- sc$breaks[is.finite(sc$breaks)]
+      scene <- .tick_segments(scene, b, len, el, side, seed)
     }
-    xb <- numeric(0)
   }
-  if (!is.null(gya$logticks) && !isTRUE(y_sc$discrete)) {
-    if (!.is_blank(ty0)) {
-      scene <- .draw_log_ticks(scene, y_sc, gya$logticks, tlen_l, ty0, "y")
-    }
-    yb <- numeric(0)
+  minor <- if (sec) {
+    isTRUE(sc$minor.ticks)
+  } else {
+    isTRUE(guide$minor.ticks) && continuous
   }
-  # Minor ticks take their side's own element and length
-  # (`axis.minor.ticks.x.bottom`, `axis.minor.ticks.length.x.bottom`, ...).
-  mtx <- rt[["axis.minor.ticks.x.bottom"]]
-  if (!.is_blank(mtx) && isTRUE(gxa$minor.ticks) && !isTRUE(x_sc$discrete)) {
-    scene <- .minor_ticks(
+  mel <- rt[[paste0("axis.minor.ticks.", side)]]
+  if (minor && !.is_blank(mel)) {
+    scene <- .tick_segments(
       scene,
-      x_sc,
-      .tick_length(rt, "x.bottom", minor = TRUE),
-      mtx,
-      "x"
+      .minor_in_domain(sc),
+      .tick_length(rt, side, minor = TRUE),
+      mel,
+      side
     )
-  }
-  mty <- rt[["axis.minor.ticks.y.left"]]
-  if (!.is_blank(mty) && isTRUE(gya$minor.ticks) && !isTRUE(y_sc$discrete)) {
-    scene <- .minor_ticks(
-      scene,
-      y_sc,
-      .tick_length(rt, "y.left", minor = TRUE),
-      mty,
-      "y"
-    )
-  }
-  if (!.is_blank(tx) && length(xb)) {
-    b <- xb
-    k <- length(b)
-    scene <- vellum::draw(
-      scene,
-      vellum::segments_grob(
-        vellum::vl_unit(b, "native"),
-        vellum::vl_unit(rep(0, k), "npc"),
-        vellum::vl_unit(b, "native"),
-        vellum::vl_unit(rep(tlen_b, k), "mm"),
-        sketch = .el_sketch(tx, 6L),
-        gp = .el_gpar_line(tx),
-        role = "presentation"
-      )
-    )
-  }
-  ty <- ty0
-  if (!.is_blank(ty) && length(yb)) {
-    b <- yb
-    k <- length(b)
-    scene <- vellum::draw(
-      scene,
-      vellum::segments_grob(
-        vellum::vl_unit(rep(0, k), "npc"),
-        vellum::vl_unit(b, "native"),
-        vellum::vl_unit(rep(tlen_l, k), "mm"),
-        vellum::vl_unit(b, "native"),
-        sketch = .el_sketch(ty, 7L),
-        gp = .el_gpar_line(ty),
-        role = "presentation"
-      )
-    )
-  }
-  # A secondary axis ticks the opposite edge as the primary ticks its own:
-  # inward from the top (secondary x) and right (secondary y) edges, at its
-  # breaks (placed at the primary's native positions, `.train_sec_axis()`),
-  # with the tick element of its side. Its labels sit beside the panel as the
-  # primary's do; a secondary axis whose labels the layout solve gave back
-  # keeps its ticks.
-  txs <- rt[["axis.ticks.x.top"]]
-  mtxs <- rt[["axis.minor.ticks.x.top"]]
-  if (!is.null(x_sc$sec)) {
-    b <- x_sc$sec$breaks[is.finite(x_sc$sec$breaks)]
-    k <- length(b)
-    if (!.is_blank(txs) && k) {
-      scene <- vellum::draw(
-        scene,
-        vellum::segments_grob(
-          vellum::vl_unit(b, "native"),
-          vellum::vl_unit(rep(1, k), "npc"),
-          vellum::vl_unit(b, "native"),
-          vellum::vl_unit(rep(1, k), "npc") -
-            vellum::vl_unit(rep(.tick_length(rt, "x.top"), k), "mm"),
-          sketch = .el_sketch(txs, 13L),
-          gp = .el_gpar_line(txs),
-          role = "presentation"
-        )
-      )
-    }
-    # a dup_axis() mirrors its scale guide's minor ticks, between its own
-    # breaks, with the minor tick element and length of its side
-    if (
-      !.is_blank(mtxs) &&
-        isTRUE(x_sc$sec$minor.ticks) &&
-        !isTRUE(x_sc$discrete)
-    ) {
-      scene <- .minor_ticks(
-        scene,
-        list(breaks = b, domain = x_sc$domain),
-        .tick_length(rt, "x.top", minor = TRUE),
-        mtxs,
-        "x",
-        far = TRUE
-      )
-    }
-  }
-  tys <- rt[["axis.ticks.y.right"]]
-  mtys <- rt[["axis.minor.ticks.y.right"]]
-  if (!is.null(y_sc$sec)) {
-    b <- y_sc$sec$breaks[is.finite(y_sc$sec$breaks)]
-    k <- length(b)
-    if (!.is_blank(tys) && k) {
-      scene <- vellum::draw(
-        scene,
-        vellum::segments_grob(
-          vellum::vl_unit(rep(1, k), "npc"),
-          vellum::vl_unit(b, "native"),
-          vellum::vl_unit(rep(1, k), "npc") -
-            vellum::vl_unit(rep(.tick_length(rt, "y.right"), k), "mm"),
-          vellum::vl_unit(b, "native"),
-          sketch = .el_sketch(tys, 14L),
-          gp = .el_gpar_line(tys),
-          role = "presentation"
-        )
-      )
-    }
-    if (
-      !.is_blank(mtys) &&
-        isTRUE(y_sc$sec$minor.ticks) &&
-        !isTRUE(y_sc$discrete)
-    ) {
-      scene <- .minor_ticks(
-        scene,
-        list(breaks = b, domain = y_sc$domain),
-        .tick_length(rt, "y.right", minor = TRUE),
-        mtys,
-        "y",
-        far = TRUE
-      )
-    }
   }
   scene
 }
 
-# The room (mm) an axis side's ticks take from its gutter: the major length,
-# or the minor one when that side draws longer minor ticks, as ggplot2's axis
-# guide measures the longer of the two. `sc` is the side's trained scale, or
-# for a secondary axis (`sec = TRUE`) its companion (`sc$sec`), whose
-# `minor.ticks` says whether a dup_axis() mirrors the minor ticks.
-.axis_tick_room <- function(rt, side, sc, sec = FALSE) {
-  major <- .tick_length(rt, side)
-  minor <- if (sec) {
-    isTRUE(sc$minor.ticks)
-  } else {
-    isTRUE(.axis_guide_of(sc)$minor.ticks) && !isTRUE(sc$discrete)
-  }
-  if (minor) max(major, .tick_length(rt, side, minor = TRUE)) else major
-}
-
-# Minor axis ticks (`guide_axis(minor.ticks = TRUE)`), `len` mm long (the
-# side's minor tick length), halfway between the breaks, inside the panel like
-# the major ones. `far`: from the top (x) or right (y) edge, a secondary axis's.
-.minor_ticks <- function(scene, sc, len, el, axis, far = FALSE) {
-  m <- .minor_in_domain(sc)
-  k <- length(m)
+# Tick segments at native positions `pos` of an axis gutter, `len` mm long
+# (one length, or one per tick), from the gutter's panel-adjacent edge out
+# of the panel (a negative length points into it). A zero-length tick draws
+# nothing, as ggplot2's butt-capped ticks do.
+.tick_segments <- function(scene, pos, len, el, side, seed = NULL) {
+  len <- rep_len(len, length(pos))
+  keep <- is.finite(pos) & len != 0
+  pos <- pos[keep]
+  len <- len[keep]
+  k <- length(pos)
   if (!k) {
     return(scene)
   }
-  pos <- vellum::vl_unit(m, "native")
-  if (far) {
-    zero <- vellum::vl_unit(rep(1, k), "npc")
-    len <- zero - vellum::vl_unit(rep(len, k), "mm")
-  } else {
-    len <- vellum::vl_unit(rep(len, k), "mm")
-    zero <- vellum::vl_unit(rep(0, k), "npc")
-  }
-  g <- if (axis == "x") {
+  # the panel-adjacent edge of the gutter (npc), and which way is out
+  edge <- if (side %in% c("x.bottom", "y.left")) 1 else 0
+  out <- if (edge == 1) -1 else 1
+  at <- vellum::vl_unit(pos, "native")
+  e0 <- vellum::vl_unit(rep(edge, k), "npc")
+  e1 <- e0 + vellum::vl_unit(out * len, "mm")
+  g <- if (startsWith(side, "x")) {
     vellum::segments_grob(
-      pos,
-      zero,
-      pos,
-      len,
+      at,
+      e0,
+      at,
+      e1,
+      sketch = if (!is.null(seed)) .el_sketch(el, seed),
       gp = .el_gpar_line(el),
       role = "presentation"
     )
   } else {
     vellum::segments_grob(
-      zero,
-      pos,
-      len,
-      pos,
+      e0,
+      at,
+      e1,
+      at,
+      sketch = if (!is.null(seed)) .el_sketch(el, seed),
       gp = .el_gpar_line(el),
       role = "presentation"
     )
@@ -339,39 +236,6 @@ NULL
   m <- .minor_breaks(sc$breaks)
   dom <- range(sc$domain)
   m[m >= dom[1] & m <= dom[2]]
-}
-
-# Log10 axis ticks (`guide_axis_logticks()`), each `len` x the theme tick
-# length, inside the panel like the plain ticks.
-.draw_log_ticks <- function(scene, sc, lt, tlen, el, axis) {
-  t <- .log_ticks(sc, lt)
-  k <- length(t$pos)
-  if (!k) {
-    return(scene)
-  }
-  len <- vellum::vl_unit(t$len * tlen, "mm")
-  pos <- vellum::vl_unit(t$pos, "native")
-  zero <- vellum::vl_unit(rep(0, k), "npc")
-  g <- if (axis == "x") {
-    vellum::segments_grob(
-      pos,
-      zero,
-      pos,
-      len,
-      gp = .el_gpar_line(el),
-      role = "presentation"
-    )
-  } else {
-    vellum::segments_grob(
-      zero,
-      pos,
-      len,
-      pos,
-      gp = .el_gpar_line(el),
-      role = "presentation"
-    )
-  }
-  vellum::draw(scene, g)
 }
 
 # Points around a circle of radius `r` (closed; native units), for polar
@@ -795,20 +659,21 @@ NULL
   is_y <- identical(axis, "y")
   el <- rt[[if (is_y) "axis.text.y" else "axis.text.x"]]
   aline <- rt[[if (is_y) "axis.line.y" else "axis.line.x"]]
+  side <- if (is_y) {
+    if (sec) "y.right" else "y.left"
+  } else if (sec) {
+    "x.top"
+  } else {
+    "x.bottom"
+  }
   # the tick room of this axis's side, which its gutter makes room for
-  tick <- .axis_tick_room(
-    rt,
-    if (is_y) {
-      if (sec) "y.right" else "y.left"
-    } else if (sec) {
-      "x.top"
-    } else {
-      "x.bottom"
-    },
-    sc,
-    sec
-  )
-  if (.is_blank(el) && .is_blank(aline)) {
+  tick <- .axis_tick_room(rt, side, sc, sec)
+  # (a secondary axis whose labels the layout solve gave back draws no
+  # ticks either, as the primary axes do not when their labels go)
+  ticks <- !identical(guide$kind, "none") &&
+    (!.is_blank(rt[[paste0("axis.ticks.", side)]]) ||
+      !.is_blank(rt[[paste0("axis.minor.ticks.", side)]]))
+  if (.is_blank(el) && .is_blank(aline) && !ticks) {
     return(scene)
   }
   geom <- if (is_y && !sec) {
@@ -892,6 +757,9 @@ NULL
       )
     )
   }
+  if (ticks) {
+    scene <- .draw_axis_ticks(scene, sc, rt, side, guide, sec)
+  }
   if (!.is_blank(el) && !identical(guide$kind, "none")) {
     rot <- guide$angle %||% .el_rot(el)
     # A guide's angle sets the justification itself (the label's end meets the
@@ -912,13 +780,14 @@ NULL
     wrap_of <- function(i) {
       if (length(wrap_mm) == length(sc$breaks)) wrap_mm[[i]] else wrap_mm[[1]]
     }
+    # The labels sit past the ticks, a small gap beyond the room the ticks
+    # take, measured in mm from the panel edge.
+    off_mm <- tick + .AXIS_LABEL_GAP_MM
     # Staggered rows / columns: row k sits (k - 1) label extents further from
     # the panel, measured as the layout measured the gutter.
     step_mm <- 0
-    base_mm <- 0
-    if (nd > 1L || wrapped) {
+    if (nd > 1L) {
       # the widest and the most-lined label, as the layout sized the track
-      # (unwrapped: the gutter the default anchor fraction is relative to)
       ext <- max(vapply(
         .axis_probe(sc$labels, el),
         function(l) {
@@ -930,14 +799,10 @@ NULL
         },
         numeric(1)
       ))
-      step_mm <- if (nd > 1L) ext + .DODGE_GAP_MM else 0
-      # the single-row gutter the default anchor fraction is relative to
-      base_mm <- ext + tick + .PAD_MM
+      step_mm <- ext + .DODGE_GAP_MM
     }
-    # Rotated x labels: the row is as tall as the tallest rotated
-    # label, so an anchor at an npc fraction of it would sit further from
-    # the ticks the longer the labels, and push them into the axis title.
-    # Each sits instead in the band an unrotated label would start at,
+    # Rotated x labels: each sits in the band an unrotated label would
+    # start at,
     # placed by where its anchor is in its rotated box (`.rot_label_drop()`):
     # a label whose anchor is its top (the default, and `hjust = 1` at 45 or
     # 90 degrees) hangs from the ticks; one anchored at its bottom sits on
@@ -951,15 +816,11 @@ NULL
         function(b) .rot_label_drop(b, rot, just)[["h"]],
         numeric(1)
       ))
-      line_mm <- max(vapply(boxes, `[[`, numeric(1), "h"))
-      base_mm <- line_mm + tick + .PAD_MM
     }
     # Rotated y labels, the same across the column: each sits in
     # the band an unrotated label would end at, placed by where its anchor
     # is in its rotated box (`.rot_label_reach()`), so its near side meets
-    # the ticks rather than an npc fraction of a column as wide as the
-    # widest rotated label (which put a label anchored at its start into
-    # the panel).
+    # the ticks.
     rotated_y <- is_y && rot != 0 && nd == 1L
     if (rotated_y) {
       probes <- .axis_probe(sc$labels, el)
@@ -969,9 +830,6 @@ NULL
         function(b) .rot_label_reach(b, rot, just)[["w"]],
         numeric(1)
       ))
-      base_mm <- max(vapply(boxes, `[[`, numeric(1), "w")) +
-        tick +
-        .PAD_MM
     }
     for (i in seq_along(sc$breaks)) {
       if (!is.finite(sc$breaks[i])) {
@@ -992,13 +850,13 @@ NULL
         near <- if (geom$lx > 0.5) d[["right"]] else d[["left"]]
         .axis_anchor_mm(
           geom$lx,
-          base_mm,
+          off_mm,
           near + near / max(d[["w"]], 1e-9) * max(wide_mm - d[["w"]], 0)
         )
       } else if (is_y) {
-        .axis_dodge_pos(geom$lx, k, base_mm, step_mm)
+        .axis_anchor_mm(geom$lx, off_mm, k * step_mm)
       } else if (wrapped) {
-        .axis_anchor_mm(geom$ly, base_mm)
+        .axis_anchor_mm(geom$ly, off_mm)
       } else if (rotated) {
         d <- .rot_label_drop(
           .tick_label_box(sc$labels[[i]], el, NA_real_),
@@ -1010,11 +868,11 @@ NULL
         near <- if (geom$ly > 0.5) d[["top"]] else d[["bottom"]]
         .axis_anchor_mm(
           geom$ly,
-          base_mm,
+          off_mm,
           near + near / max(d[["h"]], 1e-9) * max(tall_mm - d[["h"]], 0)
         )
       } else {
-        .axis_dodge_pos(geom$ly, k, base_mm, step_mm)
+        .axis_anchor_mm(geom$ly, off_mm, k * step_mm)
       }
       x <- if (is_y) off else vellum::vl_unit(sc$breaks[i], "native")
       y <- if (is_y) vellum::vl_unit(sc$breaks[i], "native") else off
@@ -1035,26 +893,14 @@ NULL
   vellum::pop(scene)
 }
 
-# The anchor of a tick label in staggered row / column `k` (0-based) of a
-# gutter whose labels sit at npc fraction `a`: `a` itself for the first row (the
-# undodged position, unchanged), else measured in mm from the gutter edge the
-# labels hang from (the high edge when `a > 0.5`), `k` steps further out.
-.axis_dodge_pos <- function(a, k, base_mm, step_mm) {
-  if (k == 0L || step_mm == 0) {
-    return(vellum::vl_unit(a, "npc"))
-  }
-  .axis_anchor_mm(a, base_mm, k * step_mm)
-}
-
-# The anchor at npc fraction `a` of a `base_mm` gutter, measured in mm from the
-# edge the labels hang from (the high edge when `a > 0.5`), `out_mm` further
-# out: where the labels sit in a gutter taller than `base_mm`.
-.axis_anchor_mm <- function(a, base_mm, out_mm = 0) {
+# The anchor of a tick label `off_mm` from the gutter's panel-adjacent edge
+# (the high edge when the labels sit at npc fraction `a > 0.5`), `out_mm`
+# further out (a staggered row or column, or a rotated label's reach).
+.axis_anchor_mm <- function(a, off_mm, out_mm = 0) {
   if (a > 0.5) {
-    vellum::vl_unit(1, "npc") -
-      vellum::vl_unit((1 - a) * base_mm + out_mm, "mm")
+    vellum::vl_unit(1, "npc") - vellum::vl_unit(off_mm + out_mm, "mm")
   } else {
-    vellum::vl_unit(a * base_mm + out_mm, "mm")
+    vellum::vl_unit(off_mm + out_mm, "mm")
   }
 }
 

@@ -18,7 +18,8 @@
       
       
       $panels
-      [1] "legend"          "panel-1-1"       "plot-background"
+      [1] "axis-x-3"        "axis-y-1"        "legend"          "panel-1-1"      
+      [5] "plot-background"
       
       $scales
       $scales[[1]]
@@ -51,7 +52,7 @@
       
       
       $panels
-      [1] "panel-1-1"       "plot-background"
+      [1] "axis-x-3"        "axis-y-1"        "panel-1-1"       "plot-background"
       
       $scales
       $scales[[1]]
@@ -84,7 +85,7 @@
       
       
       $panels
-      [1] "panel-1-1"       "plot-background"
+      [1] "axis-x-3"        "axis-y-1"        "panel-1-1"       "plot-background"
       
       $scales
       $scales[[1]]
@@ -120,7 +121,7 @@
       
       
       $panels
-      [1] "panel-1-1"       "plot-background"
+      [1] "axis-x-3"        "axis-y-1"        "panel-1-1"       "plot-background"
       
       $scales
       $scales[[1]]
@@ -156,7 +157,7 @@
       
       
       $panels
-      [1] "panel-1-1"       "plot-background"
+      [1] "axis-x-3"        "axis-y-1"        "panel-1-1"       "plot-background"
       
       $scales
       $scales[[1]]
@@ -178,7 +179,7 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 117
+      [1] 109
       
       $marks
       $marks$rect
@@ -188,12 +189,13 @@
       [1] 32
       
       $marks$segment
-      [1] 78
+      [1] 70
       
       
       $panels
-      [1] "panel-1-1"       "panel-1-2"       "panel-2-1"       "plot-background"
-      [5] "strip-1-1"       "strip-1-2"       "strip-2-1"      
+       [1] "axis-x-3"        "axis-x-5"        "axis-y-2"        "axis-y-5"       
+       [5] "panel-1-1"       "panel-1-2"       "panel-2-1"       "plot-background"
+       [9] "strip-1-1"       "strip-1-2"       "strip-2-1"      
       
       $scales
       $scales[[1]]
