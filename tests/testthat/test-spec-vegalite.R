@@ -1318,8 +1318,9 @@ test_that("a constant colour exports as hex", {
   # Vega draws an R colour name it does not know ("grey40") black
   vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = "grey40"))
   expect_identical(vl$encoding$color$value, "#666666")
-  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = x, y = y, fill = "#FF000080"))
-  expect_identical(vl$encoding$color$value, "#FF000080")
+  # hex stays as written
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = x, y = y, fill = "#ff000080"))
+  expect_identical(vl$encoding$color$value, "#ff000080")
   # a bordered point's fill and outline
   vl <- spec_to_vegalite(
     vplot(d) |>

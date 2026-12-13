@@ -1602,9 +1602,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
       if (!is.null(vlc) && is.null(enc[[vlc]])) {
         val <- L$params[[p]]
-        # a constant colour as hex, as Vega reads no R colour name ("grey40")
+        # a constant colour as hex, as Vega reads no R colour name
+        # ("grey40"); hex the user gave stays as written
         if (p %in% c("color", "fill") && is.character(val)) {
-          val <- .vl_css_colours(val)
+          named <- !grepl("^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$", val)
+          val[named] <- .vl_css_colours(val[named])
         }
         enc[[vlc]] <- list(value = val)
       }
