@@ -212,6 +212,14 @@ CoordSpec <- S7::new_class(
   if (identical(aes, co@theta)) {
     return(sc)
   }
+  .polar_radius_span(sc, resolved, aes)
+}
+
+# A discrete radius `aes` (trained scale `sc`) spanning its levels and the
+# bars along it (each centre +/- half its width, `.polar_bar_width()`), as
+# ggplot2's unexpanded radius does; bars measured in its levels reach down
+# to position 0.
+.polar_radius_span <- function(sc, resolved, aes) {
   k <- length(sc$levels)
   if (!k) {
     return(sc)
@@ -233,7 +241,7 @@ CoordSpec <- S7::new_class(
       next
     }
     xp <- rep_len(sc$map(L$values[[ca]]), L$n)
-    w <- .polar_bar_width(L, 1, L$n)
+    w <- .polar_bar_width(L, 1, L$n, theta = FALSE)
     ext <- c(ext, xp - w / 2, xp + w / 2)
   }
   dom <- range(ext, finite = TRUE)
@@ -252,15 +260,16 @@ CoordSpec <- S7::new_class(
 # trained axis stops half a band out, so a rose's wedges no longer start at
 # the start angle. A domain that already reaches further (bars measured in
 # levels, which run from position 0) keeps its reach. A pie's radius (one
-# ring of stacked slices) keeps its half band, so the pie fills the disc
-# just as its slices close the circle (`theta_stack_map`).
+# ring of stacked slices) spans its ring unpadded (`.polar_radius_span()`),
+# so the pie fills the disc just as its slices close the circle
+# (`theta_stack_map`).
 .radial_pad_discrete <- function(sc, co, resolved, aes) {
   k <- length(sc$levels)
   if (!isTRUE(sc$discrete) || !k) {
     return(sc)
   }
   if (!identical(aes, co@theta) && k == 1L && .has_pie_layer(resolved)) {
-    return(sc)
+    return(.polar_radius_span(sc, resolved, aes))
   }
   pad <- .RADIAL_DISCRETE_PAD
   dom <- sort(sc$domain)
@@ -287,10 +296,13 @@ CoordSpec <- S7::new_class(
 
 # The width of each of a layer's `n` polar bars on a category axis of band
 # `band`: a stat-provided or mapped `width`, else a constant
-# `mark_bar(width =)` in data units as on the Cartesian path, else the full
-# band, so the wedges tile the circle.
-.polar_bar_width <- function(L, band, n) {
-  rep_len(L$values$width %||% L$params$width %||% band, n)
+# `mark_bar(width =)` in data units as on the Cartesian path, else on the
+# angle (`theta = TRUE`) the full band, so the wedges of a rose tile the
+# circle, and on the radius 90% of it, as ggplot2's bars, so the rings of a
+# bullseye keep their gaps and a discrete radius spans `[0.55, k + 0.45]`.
+.polar_bar_width <- function(L, band, n, theta = TRUE) {
+  default <- if (theta) band else 0.9 * band
+  rep_len(L$values$width %||% L$params$width %||% default, n)
 }
 
 # The breaks of coord_polar()'s continuous angle scale `tsc`, as ggplot2

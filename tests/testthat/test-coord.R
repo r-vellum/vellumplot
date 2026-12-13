@@ -367,6 +367,29 @@ test_that("coord_polar() draws bars from the centre to the rim, as ggplot2", {
   expect_equal(max(eye$r1), ctx$rmax)
 })
 
+test_that("coord_polar() spans a discrete radius over its bars, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  base <- vplot(d) |> mark_bar(x = g, y = n)
+  # ggplot2's panel_params: r.range c(0.55, 3.45), the bars 0.9 wide
+  ctx <- polar_ctx_of(base |> coord_polar(theta = "y"))
+  expect_equal(ctx$r_dom, c(0.55, 3.45))
+  # the rings keep ggplot2's gaps: each 0.9 of a band of 2.9
+  eye <- polar_sectors(base |> coord_polar(theta = "y"))
+  expect_equal(eye$r1 - eye$r0, rep(ctx$rmax * 0.9 / 2.9, 3))
+  # a count, a set width and a point layer span as ggplot2's radius does
+  r_of <- function(p) polar_ctx_of(p |> coord_polar(theta = "y"))$r_dom
+  expect_equal(r_of(vplot(d) |> mark_bar(x = g)), c(0.55, 3.45))
+  expect_equal(r_of(vplot(d) |> mark_bar(x = g, y = n, width = 1)), c(0.5, 3.5))
+  expect_equal(
+    r_of(vplot(d) |> mark_bar(x = g, y = n, width = 0.5)),
+    c(0.75, 3.25)
+  )
+  expect_equal(r_of(vplot(d) |> mark_point(x = g, y = n)), c(1, 3))
+  # the wedges of a rose still fill their band on the angle
+  rose <- polar_sectors(base |> coord_polar())
+  expect_equal(sum(rose$theta1 - rose$theta0), 2 * pi)
+})
+
 test_that("a pie from one bar at a constant x fills the disc", {
   d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
   p <- vplot(d) |> mark_bar(x = 1, y = n, fill = g) |> coord_polar(theta = "y")
@@ -389,7 +412,8 @@ test_that("polar bars on a continuous x train the axis on their drawn width", {
   p <- base |> coord_polar(theta = "y")
   rings <- polar_sectors(p)
   ctx <- polar_ctx_of(p)
-  expect_equal(ctx$r_dom, c(0.5, 3.5))
+  # (rings 90% of their band wide, as ggplot2's bars)
+  expect_equal(ctx$r_dom, c(0.55, 3.45))
   expect_equal(range(c(rings$r0, rings$r1)), c(0, ctx$rmax))
 })
 
