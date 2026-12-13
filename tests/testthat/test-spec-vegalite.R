@@ -880,6 +880,8 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       mark_point(x = a, y = b, color = g) |>
       scale_color_manual(values = c("red", "blue")),
     vplot(d) |> mark_bar(y = g),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, size = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),
     vplot(transform(d, a = c(1, NA, 3))) |>
       mark_point(x = b, y = day, color = a),
@@ -1566,6 +1568,39 @@ test_that("point sizes export as the areas vellumplot draws", {
   }
   back <- spec_from_vegalite(spec_to_vegalite(p))
   expect_equal(back@scales[[3]]@range, c(1, 4))
+})
+
+test_that("a discrete size draws each level and missing values as vellumplot does", {
+  d <- data.frame(x = 1:4, y = 1:4, s = c("p", "q", "r", NA))
+  p <- vplot(d) |> mark_point(x = x, y = y, size = s)
+  sz <- suppressWarnings(spec_to_vegalite(p))$encoding$size
+  # an ordinal scale gives each level its area; Vega-Lite's default point
+  # scale would spread them evenly between the ends
+  expect_identical(sz$scale$type, "ordinal")
+  tr <- suppressWarnings(.build_panels(p))$scales$size
+  expect_equal(
+    sz$scale$range,
+    c(.vl_point_area(tr$map(c("p", "q", "r"))), 0)
+  )
+  # missing values are a null level at no size, as vellumplot draws no
+  # such point, keyed "NA"
+  expect_identical(sz$scale$domain, c("p", "q", "r", NA))
+  expect_identical(sz$legend$labelExpr, .VL_NA_LABEL)
+  # a na.value draws them at its size, and reads back as the na.value
+  na4 <- p |> scale_size_discrete(na.value = 4)
+  sz <- suppressWarnings(spec_to_vegalite(na4))$encoding$size
+  expect_equal(sz$scale$range[4], .vl_point_area(4))
+  back <- suppressWarnings(spec_from_vegalite(spec_to_vegalite(na4)))
+  sc <- back@scales[[length(back@scales)]]
+  expect_equal(sc@na_value, 4)
+  expect_identical(sc@domain, c("p", "q", "r", NA))
+  expect_equal(
+    suppressWarnings(.build_panels(back))$scales$size$map(c("q", NA)),
+    suppressWarnings(.build_panels(na4))$scales$size$map(c("q", NA))
+  )
+  # no na.value reads back as none
+  back <- suppressWarnings(spec_from_vegalite(spec_to_vegalite(p)))
+  expect_identical(back@scales[[length(back@scales)]]@na_value, NA_real_)
 })
 
 test_that("a bordered point draws a missing continuous fill in na.value", {

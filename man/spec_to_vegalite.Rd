@@ -81,8 +81,9 @@ writes vellumplot's shapes for its levels. A point in a bordered shape
 (pch 21-25) exports its \code{fill} as Vega-Lite's \code{fill} and its \code{color} as
 the \code{stroke} around it (black by default). Point sizes, vellumplot's
 marker radius in mm, export as the symbol areas Vega-Lite reads (a size
-scale writes the areas it draws at stops over its range), and read back
-in mm on import. A field name's dots and brackets are escaped
+scale writes the areas it draws at stops over its range, a discrete one
+an ordinal scale of one area per level, with missing values a null level
+at the area of its \code{na.value}), and read back in mm on import. A field name's dots and brackets are escaped
 (\verb{Sepal\\.Length}), as Vega-Lite would read them as a nested property, and
 the field is titled with its name as it is; a discrete one writes its
 levels as the scale's domain, and a facet on one facets on a copy of the

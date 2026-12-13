@@ -389,6 +389,11 @@ NULL
   r <- .vl_point_radius(rng)
   if (identical(srec$type, "discrete")) {
     srec$palette <- r
+    # a null level's size (`.vl_point_size_na()`): no size draws no point
+    na <- srec$na_value
+    if (is.numeric(na) && length(na) == 1L) {
+      srec$na_value <- if (na > 0) .vl_point_radius(na) else NA_real_
+    }
     return(srec)
   }
   srec$palette <- NULL
@@ -460,6 +465,34 @@ NULL
     at
   }
   def$scale$range <- .vl_point_area(r)
+  if (identical(trained$type, "discrete")) {
+    # Vega-Lite's default scale for a discrete size is a point scale, which
+    # spreads the levels evenly between the range's ends; an ordinal one
+    # gives each level its own area
+    def$scale$type <- "ordinal"
+    if (anyNA(values)) {
+      def <- .vl_point_size_na(def, trained, values)
+    }
+  }
+  def
+}
+
+# A discrete size scale over missing values: a null level drawn at the area
+# of the scale's na.value, or, with none, at no size, as vellumplot draws no
+# such point. Its legend key reads "NA", as vellumplot labels it, or is left
+# out when vellumplot draws none.
+.vl_point_size_na <- function(def, trained, values) {
+  na <- tryCatch(trained$map(NA), error = function(e) NULL)
+  area <- if (length(na) == 1L && is.finite(na)) .vl_point_area(na) else 0
+  hidden <- "legend" %in% names(def) && is.null(def$legend)
+  shown <- def$scale$domain
+  def$scale$domain <- c(def$scale$domain, NA)
+  def$scale$range <- c(def$scale$range, area)
+  if (!hidden && isTRUE(trained$na)) {
+    def$legend$labelExpr <- .vl_label_expr(values)
+  } else if (!hidden) {
+    def$legend$values <- shown
+  }
   def
 }
 
@@ -1180,8 +1213,9 @@ NULL
 #' (pch 21-25) exports its `fill` as Vega-Lite's `fill` and its `color` as
 #' the `stroke` around it (black by default). Point sizes, vellumplot's
 #' marker radius in mm, export as the symbol areas Vega-Lite reads (a size
-#' scale writes the areas it draws at stops over its range), and read back
-#' in mm on import. A field name's dots and brackets are escaped
+#' scale writes the areas it draws at stops over its range, a discrete one
+#' an ordinal scale of one area per level, with missing values a null level
+#' at the area of its `na.value`), and read back in mm on import. A field name's dots and brackets are escaped
 #' (`Sepal\.Length`), as Vega-Lite would read them as a nested property, and
 #' the field is titled with its name as it is; a discrete one writes its
 #' levels as the scale's domain, and a facet on one facets on a copy of the
@@ -1772,7 +1806,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 }
 
 # An imported discrete scale record whose domain holds null (the missing
-# values, as `spec_to_vegalite()` writes them): its colour in the range
+# values, as `spec_to_vegalite()` writes them): its colour (or size) in the range
 # becomes the scale's na.value ("transparent" is `na.value = NA`), and the
 # domain, which becomes the scale's limits, keeps NA as its last entry, as
 # limits that include NA show the missing values' legend key.
@@ -1792,7 +1826,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (is.list(pal)) {
     pal <- unlist(lapply(pal, function(v) v %||% NA), use.names = FALSE)
   }
-  if (is.character(pal) && length(pal) == length(dom)) {
+  if ((is.character(pal) || is.numeric(pal)) && length(pal) == length(dom)) {
     na <- pal[which(miss)[1]]
     srec$na_value <- if (identical(na, "transparent")) NA_character_ else na
     srec$palette <- pal[!miss]
