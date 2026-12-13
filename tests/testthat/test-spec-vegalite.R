@@ -1015,9 +1015,6 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       scale_y_continuous(breaks = 3) |>
       scale_color_discrete(breaks = "u"),
     vplot(d) |> mark_point(x = a, y = b, color = day),
-    vplot(transform(d, t = hms::hms(hours = a))) |>
-      mark_point(x = t, y = b) |>
-      scale_x_time(limits = hms::hms(hours = c(0, 5))),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, color = g) |>
       scale_color_manual(values = c(u = "red")),
@@ -1629,6 +1626,7 @@ test_that("an open date limit exports only its finite end", {
 })
 
 test_that("a time of day exports as a temporal field labelled with its clock time", {
+  skip_if_not_installed("hms")
   d <- data.frame(
     t = hms::hms(hours = c(1, 5, NA), minutes = c(0, 30, 0)),
     b = c(2, 5, 3)
@@ -1664,6 +1662,16 @@ test_that("a time of day exports as a temporal field labelled with its clock tim
   ))
   expect_identical(disc$data$values[[2]]$t, "05:30:00")
   expect_identical(disc$encoding$color$type, "nominal")
+  # the schema takes the temporal domain
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
 test_that("a bordered point exports its fill and outline as fill and stroke", {

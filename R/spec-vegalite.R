@@ -1101,18 +1101,47 @@ NULL
     fmt %in% c(.VL_HMS_FORMAT, "%H:%M")
 }
 
-# Date-times on 1 January 1970 UTC -> times of day (`hms`), the reverse of
-# `.vl_hms_time()`; a Date or a date-time on any other day is left as it is.
+# Date-times on 1 January 1970 UTC (or its end, 24:00:00) -> times of day
+# (`hms`), the reverse of `.vl_hms_time()`; a Date or a date-time on any
+# other day is left as it is.
 .vl_hms_from <- function(x) {
   if (!inherits(x, "POSIXct")) {
     return(x)
   }
   secs <- as.numeric(x)
-  ok <- is.na(secs) | (secs >= 0 & secs < 86400)
+  ok <- is.na(secs) | (secs >= 0 & secs <= 86400)
   if (!all(ok)) {
     return(x)
   }
-  hms::hms(seconds = secs)
+  .new_hms(secs)
+}
+
+# An imported scale record on a time-of-day field (`hms_field`, set when its
+# definition is labelled with a clock time): once the field reads back as
+# `hms`, a time scale whose limits and breaks are times of day too. A field
+# that stayed a date-time (a time past 24 hours) keeps its date-time scale,
+# and with no inline data the limits and breaks decide.
+.vl_hms_scale <- function(srec, data) {
+  field <- srec$hms_field
+  srec$hms_field <- NULL
+  if (is.null(field)) {
+    return(srec)
+  }
+  slots <- intersect(c("domain", "breaks"), names(srec))
+  slots <- slots[vapply(srec[slots], .is_time_ir, logical(1))]
+  vals <- lapply(srec[slots], function(v) .vl_hms_from(.time_from_ir(v)))
+  col <- if (is.data.frame(data)) data[[field]]
+  hms_col <- if (is.null(col)) {
+    all(vapply(vals, inherits, logical(1), what = "hms"))
+  } else {
+    inherits(col, "hms")
+  }
+  if (!hms_col || !all(vapply(vals, inherits, logical(1), what = "hms"))) {
+    return(srec)
+  }
+  srec$type <- "time"
+  srec[slots] <- lapply(vals, .time_to_ir)
+  srec
 }
 
 # The reverse of `.vl_datetime()`: a DateTime object -> a Date (no time of
@@ -1175,7 +1204,7 @@ NULL
       )
       cols[[nm]] <- x
     } else if (identical(types[[nm]], "hms")) {
-      x <- hms::hms(seconds = as.numeric(unlist(cols[[nm]])))
+      x <- .new_hms(as.numeric(unlist(cols[[nm]])))
       cols[[nm]] <- if (nm %in% times) {
         out <- format(.vl_hms_time(x), "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
         out[is.na(x)] <- NA
@@ -2387,12 +2416,10 @@ spec_from_vegalite <- function(
             srec$domain <- .time_to_ir(dom)
           }
         }
-        # a time of day's scale is a time scale, its limits times of day
+        # a time of day's scale becomes a time scale once its field is read
+        # back as times of day (`.vl_hms_scale()`)
         if (.vl_is_hms_def(def)) {
-          srec$type <- "time"
-          if (.is_time_ir(srec$domain)) {
-            srec$domain <- .time_to_ir(.vl_hms_from(.time_from_ir(srec$domain)))
-          }
+          srec$hms_field <- def$field
         }
         if (!is.null(def$scale$type)) {
           srec$trans <- switch(
@@ -2494,6 +2521,7 @@ spec_from_vegalite <- function(
     data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])
   }
 
+  scales <- lapply(scales, .vl_hms_scale, data = data)
   ir <- list(version = .SPEC_VERSION, layers = layers)
   if (length(scales)) {
     ir$scales <- scales

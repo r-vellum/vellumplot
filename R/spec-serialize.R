@@ -614,6 +614,11 @@ NULL
 # The tags `.time_to_ir()` writes.
 .TIME_TAGS <- c(".Date", ".POSIXct", ".hms")
 
+# Seconds as a time of day (`hms`), built directly: hms is only suggested.
+.new_hms <- function(secs) {
+  structure(as.numeric(secs), class = c("hms", "difftime"), units = "secs")
+}
+
 # Is `v` a record tagged as `.time_to_ir()` tags one (`.Date`, `.POSIXct` or
 # `.hms`)? `.time_from_ir()` then checks the rest of it.
 .is_time_ir <- function(v) {
@@ -663,7 +668,7 @@ NULL
     if (!(is.numeric(vals) || (is.logical(vals) && all(is.na(vals))))) {
       bad("times of day must be numbers of seconds or null.")
     }
-    return(hms::hms(seconds = as.numeric(vals)))
+    return(.new_hms(as.numeric(vals)))
   }
   if (is.list(vals)) {
     ok <- vapply(
@@ -1086,7 +1091,7 @@ NULL
     switch(
       types[[nm]] %||% "",
       Date = as.Date(v),
-      hms = hms::hms(seconds = as.numeric(v)),
+      hms = .new_hms(as.numeric(v)),
       # Restore the instant from UTC, then re-stamp the original display zone (an
       # attribute-only change, so the instant is unchanged).
       POSIXct = {

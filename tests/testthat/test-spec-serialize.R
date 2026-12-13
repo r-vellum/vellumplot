@@ -814,6 +814,7 @@ test_that("date and date-time limits and breaks round-trip through JSON", {
 
 test_that("times of day round-trip through JSON as seconds", {
   skip_if_not_installed("jsonlite")
+  skip_if_not_installed("hms")
   d <- data.frame(
     t = hms::hms(hours = c(1, 5, NA), minutes = c(0, 30, 0)),
     y = c(1, 3, 2)
