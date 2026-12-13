@@ -762,6 +762,19 @@ NULL
     sc <- list()
     if (.is_time_ir(scale$domain)) {
       sc <- c(sc, .vl_time_domain(.time_from_ir(scale$domain)))
+    } else if (
+      is.numeric(scale$domain) &&
+        length(scale$domain) == 2L &&
+        anyNA(scale$domain)
+    ) {
+      # an open (NA) end is left out and the other written as `domainMin` or
+      # `domainMax`: Vega reads a null in `domain` as zero
+      if (!is.na(scale$domain[1])) {
+        sc$domainMin <- scale$domain[1]
+      }
+      if (!is.na(scale$domain[2])) {
+        sc$domainMax <- scale$domain[2]
+      }
     } else if (!is.null(scale$domain)) {
       sc$domain <- scale$domain
     }
@@ -1172,7 +1185,8 @@ NULL
   if (is.null(sc) || !identical(sc$type, "continuous") || isTRUE(sc$discrete)) {
     return(FALSE)
   }
-  if (!is.null(def$scale$domain) || identical(def$scale$type, "log")) {
+  # `[[` matches exactly, where `$domain` would also take `domainMax`
+  if (!is.null(def$scale[["domain"]]) || identical(def$scale$type, "log")) {
     return(FALSE)
   }
   if (isTRUE(def$bin) || identical(def$aggregate, "count")) {
@@ -1261,6 +1275,9 @@ NULL
 #' (or squishes them, with `oob = "squish"`). Filter the data first for the
 #' same counts. Nor is the censoring of the colour, fill, size and alpha
 #' scales: values outside their limits export as they are.
+#'
+#' Limits with an open end (`limits = c(NA, 10)`) export the other end alone,
+#' as the scale's `domainMin` or `domainMax`, and import as such limits.
 #'
 #' Every field carries its Vega-Lite `type`, read from the trained scale:
 #' `quantitative` for a continuous or binned scale, `temporal` for a date or
@@ -2200,6 +2217,23 @@ spec_from_vegalite <- function(
         # it as the dates or date-times the field's values become
         # an end alone (`domainMin` / `domainMax`) leaves the other open
         ends <- def$scale[c("domainMin", "domainMax")]
+        # (only a position scale takes an open end)
+        num_ends <- vapply(
+          ends,
+          function(e) is.numeric(e) && length(e) == 1L,
+          logical(1)
+        )
+        if (
+          identical(def$type, "quantitative") &&
+            is.null(srec$domain) &&
+            (all(num_ends) || (any(num_ends) && aes %in% c("x", "y")))
+        ) {
+          srec$domain <- vapply(
+            seq_along(ends),
+            function(k) if (num_ends[[k]]) ends[[k]] else NA_real_,
+            numeric(1)
+          )
+        }
         if (
           identical(def$type, "temporal") &&
             is.null(srec$domain) &&

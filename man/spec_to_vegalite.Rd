@@ -55,6 +55,9 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.
 
+Limits with an open end (\code{limits = c(NA, 10)}) export the other end alone,
+as the scale's \code{domainMin} or \code{domainMax}, and import as such limits.
+
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
 date-time one, \code{ordinal} for a discrete scale over an ordered factor and
