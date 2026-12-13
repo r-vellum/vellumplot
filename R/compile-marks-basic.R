@@ -1093,7 +1093,8 @@ NULL
   # an undodged bar takes.
   dodged <- L$position %in% c("dodge", "dodge2")
   if (dodged) {
-    L$params$width <- L$params$width %||% (if (on_theta) band else 0.9 * band)
+    L$params$width <- L$params$width %||%
+      .polar_bar_width(list(), band, 1L, theta = on_theta)
     g <- .bar_geometry(L, xp, band, n, map = scales[[ca]]$map)
     xp <- g$x
     w <- g$width
