@@ -509,7 +509,9 @@ NULL
         )
       )
     }
-    if (slot %in% .TIME_SCALE_SLOTS && inherits(v, c("Date", "POSIXct"))) {
+    if (
+      slot %in% .TIME_SCALE_SLOTS && inherits(v, c("Date", "POSIXct", "hms"))
+    ) {
       out[[slot]] <- .time_to_ir(v)
       next
     }
@@ -584,18 +586,22 @@ NULL
   unlist(v)
 }
 
-# Scale slots that may hold dates or date-times: the limits and breaks of a
-# date scale (`scale_x_date(limits = <Date>)`, `scale_colour_datetime(breaks
-# = <POSIXct>)`).
+# Scale slots that may hold dates, date-times or times of day: the limits and
+# breaks of a date scale (`scale_x_date(limits = <Date>)`,
+# `scale_colour_datetime(breaks = <POSIXct>)`, `scale_x_time(limits = <hms>)`).
 .TIME_SCALE_SLOTS <- c("domain", "breaks")
 
 # A Date or POSIXct vector -> a record tagged with its class, the values as
 # text, as inline data columns are written (`.data_to_ir()`): a date as
 # `YYYY-MM-DD`, a date-time as its UTC wall clock with its display zone
-# alongside, so the instant and the axis labels both survive.
+# alongside, so the instant and the axis labels both survive. A time of day
+# (`hms`) is its seconds, as JSON writes an `hms` as text it cannot read back.
 .time_to_ir <- function(v) {
   if (inherits(v, "Date")) {
     return(list(.Date = as.character(v)))
+  }
+  if (inherits(v, "hms")) {
+    return(list(.hms = as.numeric(v)))
   }
   out <- list(.POSIXct = format(v, "%Y-%m-%d %H:%M:%OS6", tz = "UTC"))
   tz <- attr(v, "tzone")
@@ -605,12 +611,15 @@ NULL
   out
 }
 
-# Is `v` a record tagged as `.time_to_ir()` tags one (`.Date` or
-# `.POSIXct`)? `.time_from_ir()` then checks the rest of it.
+# The tags `.time_to_ir()` writes.
+.TIME_TAGS <- c(".Date", ".POSIXct", ".hms")
+
+# Is `v` a record tagged as `.time_to_ir()` tags one (`.Date`, `.POSIXct` or
+# `.hms`)? `.time_from_ir()` then checks the rest of it.
 .is_time_ir <- function(v) {
   is.list(v) &&
     !is.null(names(v)) &&
-    any(names(v) %in% c(".Date", ".POSIXct"))
+    any(names(v) %in% .TIME_TAGS)
 }
 
 # The reverse: a tagged record -> the Date or POSIXct vector (a `null` entry,
@@ -628,17 +637,34 @@ NULL
     }
     .unsafe_spec(where, what)
   }
-  tags <- intersect(names(v), c(".Date", ".POSIXct"))
-  extra <- setdiff(names(v), c(".Date", ".POSIXct", "tz"))
+  tags <- intersect(names(v), .TIME_TAGS)
+  extra <- setdiff(names(v), c(.TIME_TAGS, "tz"))
   if (length(tags) != 1L || length(extra) || !all(nzchar(names(v)))) {
     bad(paste(
-      "a date record holds one of `.Date` or `.POSIXct`, and `tz`;",
+      "a date record holds one of `.Date`, `.POSIXct` or `.hms`, and `tz`;",
       "it has",
       paste0("`", names(v), "`", collapse = ", "),
       "."
     ))
   }
   vals <- v[[tags]]
+  if (identical(tags, ".hms")) {
+    if (is.list(vals)) {
+      ok <- vapply(
+        vals,
+        function(e) is.null(e) || (is.numeric(e) && length(e) == 1L),
+        logical(1)
+      )
+      if (!all(ok)) {
+        bad("times of day must be numbers of seconds or null.")
+      }
+      vals <- vapply(vals, function(e) e %||% NA_real_, numeric(1))
+    }
+    if (!(is.numeric(vals) || (is.logical(vals) && all(is.na(vals))))) {
+      bad("times of day must be numbers of seconds or null.")
+    }
+    return(hms::hms(seconds = as.numeric(vals)))
+  }
   if (is.list(vals)) {
     ok <- vapply(
       vals,
@@ -995,6 +1021,10 @@ NULL
       if (inherits(col, "Date")) {
         types[[nm]] <- "Date"
         cols[[nm]] <- as.character(col)
+      } else if (inherits(col, "hms")) {
+        # a time of day as its seconds: JSON would write it as text
+        types[[nm]] <- "hms"
+        cols[[nm]] <- as.numeric(col)
       } else if (inherits(col, "POSIXct")) {
         types[[nm]] <- "POSIXct"
         cols[[nm]] <- format(col, "%Y-%m-%d %H:%M:%OS6", tz = "UTC")
@@ -1056,6 +1086,7 @@ NULL
     switch(
       types[[nm]] %||% "",
       Date = as.Date(v),
+      hms = hms::hms(seconds = as.numeric(v)),
       # Restore the instant from UTC, then re-stamp the original display zone (an
       # attribute-only change, so the instant is unchanged).
       POSIXct = {
@@ -1108,7 +1139,9 @@ NULL
 #' break are written as a JSON object, so the names survive. A palette that
 #' names only some values writes just those (its unnamed values are unused,
 #' as in ggplot2); labels with only some values named, or a name repeated in
-#' either, are refused. The single exception is theme
+#' either, are refused. Dates, date-times and times of day (`hms`), as data
+#' or as a scale's limits and breaks, are written with their class (a time
+#' of day as its seconds) and read back as such. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.

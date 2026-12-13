@@ -1015,6 +1015,9 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       scale_y_continuous(breaks = 3) |>
       scale_color_discrete(breaks = "u"),
     vplot(d) |> mark_point(x = a, y = b, color = day),
+    vplot(transform(d, t = hms::hms(hours = a))) |>
+      mark_point(x = t, y = b) |>
+      scale_x_time(limits = hms::hms(hours = c(0, 5))),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, color = g) |>
       scale_color_manual(values = c(u = "red")),
@@ -1623,6 +1626,44 @@ test_that("an open date limit exports only its finite end", {
   ))
   expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
+})
+
+test_that("a time of day exports as a temporal field labelled with its clock time", {
+  d <- data.frame(
+    t = hms::hms(hours = c(1, 5, NA), minutes = c(0, 30, 0)),
+    b = c(2, 5, 3)
+  )
+  p <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(limits = hms::hms(hours = c(0, 12)))
+  vl <- spec_to_vegalite(p)
+  # a date-time on 1 January 1970 UTC, read in UTC and labelled HH:MM:SS
+  expect_identical(vl$data$values[[2]]$t, "1970-01-01T05:30:00.000Z")
+  expect_true(is.na(vl$data$values[[3]]$t))
+  x <- vl$encoding$x
+  expect_identical(x$type, "temporal")
+  expect_identical(x$scale$type, "utc")
+  expect_identical(x$axis$format, "%H:%M:%S")
+  expect_identical(
+    unlist(x$scale$domain),
+    c("1970-01-01T00:00:00.000Z", "1970-01-01T12:00:00.000Z")
+  )
+  # Vega-Lite takes no `zero` on a utc scale
+  plain <- spec_to_vegalite(vplot(d) |> mark_point(x = t, y = b))
+  expect_null(plain$encoding$x$scale$zero)
+  # the import reads it back as times of day on a time scale
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@data$t, d$t)
+  expect_identical(back@scales[[1]]@type, "time")
+  expect_identical(back@scales[[1]]@domain, hms::hms(hours = c(0, 12)))
+  expect_identical(spec_to_vegalite(back), vl)
+  expect_identical(spec_to_vegalite(spec_from_vegalite(plain)), plain)
+  # a discrete channel over times of day reads them as hms prints them
+  disc <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = b, y = b, color = t)
+  ))
+  expect_identical(disc$data$values[[2]]$t, "05:30:00")
+  expect_identical(disc$encoding$color$type, "nominal")
 })
 
 test_that("a bordered point exports its fill and outline as fill and stroke", {

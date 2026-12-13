@@ -220,10 +220,10 @@ NULL
       return(if (is.ordered(values)) "ordinal" else "nominal")
     }
     temporal <- !is.null(trained$time_unit) ||
-      inherits(values, c("Date", "POSIXt"))
+      inherits(values, c("Date", "POSIXt", "hms"))
     return(if (temporal) "temporal" else "quantitative")
   }
-  if (inherits(values, c("Date", "POSIXt"))) {
+  if (inherits(values, c("Date", "POSIXt", "hms"))) {
     "temporal"
   } else if (is.ordered(values)) {
     "ordinal"
@@ -1051,6 +1051,7 @@ NULL
 # An end alone is a DateTime object in UTC, as Vega-Lite takes no date text
 # there.
 .vl_time_domain <- function(x) {
+  x <- .vl_hms_time(x)
   if (!anyNA(x)) {
     return(list(domain = .vl_time_values(x)))
   }
@@ -1067,6 +1068,7 @@ NULL
 # A date or date-time as a Vega-Lite DateTime object in UTC; a date has no
 # time of day.
 .vl_datetime <- function(x) {
+  x <- .vl_hms_time(x)
   lt <- as.POSIXlt(if (inherits(x, "Date")) x else as.POSIXct(x), tz = "UTC")
   out <- list(year = lt$year + 1900L, month = lt$mon + 1L, date = lt$mday)
   if (!inherits(x, "Date")) {
@@ -1078,6 +1080,39 @@ NULL
   }
   out$utc <- TRUE
   out
+}
+
+# A time of day (`hms`) as the date-time Vega-Lite draws it at: its clock
+# time on 1 January 1970, UTC. Anything else passes through.
+.vl_hms_time <- function(x) {
+  if (inherits(x, "hms")) .POSIXct(as.numeric(x), tz = "UTC") else x
+}
+
+# The d3 format of a time of day, as `hms` prints it.
+.VL_HMS_FORMAT <- "%H:%M:%S"
+
+# Is an imported field definition a time of day: temporal, and labelled on
+# its axis or legend with a clock time alone?
+.vl_is_hms_def <- function(def) {
+  fmt <- def$axis$format %||% def$legend$format
+  identical(def$type, "temporal") &&
+    is.character(fmt) &&
+    length(fmt) == 1L &&
+    fmt %in% c(.VL_HMS_FORMAT, "%H:%M")
+}
+
+# Date-times on 1 January 1970 UTC -> times of day (`hms`), the reverse of
+# `.vl_hms_time()`; a Date or a date-time on any other day is left as it is.
+.vl_hms_from <- function(x) {
+  if (!inherits(x, "POSIXct")) {
+    return(x)
+  }
+  secs <- as.numeric(x)
+  ok <- is.na(secs) | (secs >= 0 & secs < 86400)
+  if (!all(ok)) {
+    return(x)
+  }
+  hms::hms(seconds = secs)
 }
 
 # The reverse of `.vl_datetime()`: a DateTime object -> a Date (no time of
@@ -1116,8 +1151,11 @@ NULL
   format(x, "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
 }
 
-# Column-wise inline values -> Vega-Lite row-wise `values`.
-.values_to_vl <- function(data_ir) {
+# Column-wise inline values -> Vega-Lite row-wise `values`. A time of day
+# (`hms`, stored as seconds) is an ISO 8601 date-time on 1 January 1970 UTC
+# in a field some channel reads as temporal (`times`), else the text `hms`
+# prints it as, for a discrete channel.
+.values_to_vl <- function(data_ir, times = character()) {
   if (is.null(data_ir) || is.null(data_ir$values)) {
     return(NULL)
   }
@@ -1136,6 +1174,17 @@ NULL
         tz = "UTC"
       )
       cols[[nm]] <- x
+    } else if (identical(types[[nm]], "hms")) {
+      x <- hms::hms(seconds = as.numeric(unlist(cols[[nm]])))
+      cols[[nm]] <- if (nm %in% times) {
+        out <- format(.vl_hms_time(x), "%Y-%m-%dT%H:%M:%OS3Z", tz = "UTC")
+        out[is.na(x)] <- NA
+        out
+      } else {
+        out <- format(x)
+        out[is.na(x)] <- NA
+        out
+      }
     }
   }
   n <- length(cols[[1]])
@@ -1295,6 +1344,12 @@ NULL
 #' scales (domain / log-sqrt type / categorical range / title), `bin` +
 #' `count`, faceting, inline data, and the plot title.
 #'
+#' A time of day (`hms`) exports as a `temporal` field, its clock time on
+#' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, and imports as
+#' `hms` on a time scale again. Vega-Lite has no time-of-day type: a time
+#' past 24 hours is labelled with its hour of the day, and imports as a
+#' date-time. A discrete channel over times of day reads them as text.
+#'
 #' Free facet scales and [resolve_scale()] map to the facet's Vega-Lite
 #' `resolve`: an independent scale becomes `resolve.scale`, with its axis
 #' (`x`/`y`) or legend made independent too. On import, a facet-level
@@ -1423,6 +1478,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
 
   scales_by_aes <- list()
+  # the time-of-day (`hms`) fields a channel reads as temporal, whose inline
+  # values are then written as date-times
+  hms_fields <- new.env(parent = emptyenv())
+  hms_fields$temporal <- character()
   # the Vega-Lite channels each mapped colour aesthetic lands on (a bordered
   # point's fill and stroke, else colour), for the facet-level `resolve`
   colour_channels <- new.env(parent = emptyenv())
@@ -1566,7 +1625,30 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         d$bin <- TRUE
       }
-      if (aes %in% c("x", "y") && .vl_zero_false(trained[[aes]], d)) {
+      # a time of day is a date-time on 1 January 1970 UTC, labelled with
+      # its clock time as `hms` prints it (an imported channel, already
+      # typed, too)
+      if (
+        identical(d$type, "temporal") &&
+          inherits(RL$values[[aes]], "hms") &&
+          is.character(d$field)
+      ) {
+        hms_fields$temporal <- union(hms_fields$temporal, d$field)
+        d$scale$type <- "utc"
+        guide <- if (aes %in% c("x", "y")) "axis" else "legend"
+        hidden <- (guide %in% names(d) && is.null(d[[guide]])) ||
+          identical(d[[guide]]$values, list())
+        if (!hidden && is.null(d[[guide]]$format)) {
+          d[[guide]]$format <- .VL_HMS_FORMAT
+        }
+      }
+      # Vega-Lite takes no `zero` on a utc scale (a time of day)
+      if (
+        aes %in%
+          c("x", "y") &&
+          !identical(d$scale$type, "utc") &&
+          .vl_zero_false(trained[[aes]], d)
+      ) {
         d$scale$zero <- FALSE
       }
       # the type follows the field, where an imported channel has it
@@ -1643,7 +1725,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     layer_to_vl(spec$layers[[i]], i)
   })
   out <- list(`$schema` = "https://vega.github.io/schema/vega-lite/v5.json")
-  vals <- .values_to_vl(spec$data)
+  vals <- .values_to_vl(spec$data, hms_fields$temporal)
   if (!is.null(vals)) {
     out$data <- list(values = vals)
   } else if (!is.null(spec$data)) {
@@ -2151,6 +2233,8 @@ spec_from_vegalite <- function(
   tooltips <- list()
   tooltip_defs <- list()
   temporal <- character(0)
+  # temporal fields labelled with a clock time alone: times of day (`hms`)
+  hms_fields <- character(0)
   view_to_layer <- function(v) {
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
@@ -2223,6 +2307,9 @@ spec_from_vegalite <- function(
       }
       if (identical(def$type, "temporal") && is.character(def$field)) {
         temporal <<- union(temporal, def$field)
+        if (.vl_is_hms_def(def)) {
+          hms_fields <<- union(hms_fields, def$field)
+        }
       }
       # a nominal or ordinal field is discrete whatever its values: numbers
       # would otherwise train a continuous scale
@@ -2298,6 +2385,13 @@ spec_from_vegalite <- function(
           if (inherits(dom, c("Date", "POSIXct"))) {
             srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
             srec$domain <- .time_to_ir(dom)
+          }
+        }
+        # a time of day's scale is a time scale, its limits times of day
+        if (.vl_is_hms_def(def)) {
+          srec$type <- "time"
+          if (.is_time_ir(srec$domain)) {
+            srec$domain <- .time_to_ir(.vl_hms_from(.time_from_ir(srec$domain)))
           }
         }
         if (!is.null(def$scale$type)) {
@@ -2390,6 +2484,9 @@ spec_from_vegalite <- function(
     # back as a date or date-time so its scale is continuous again
     for (k in intersect(temporal, nm)) {
       cols[[k]] <- .vl_parse_temporal(cols[[k]])
+      if (k %in% hms_fields) {
+        cols[[k]] <- .vl_hms_from(cols[[k]])
+      }
     }
     data <- as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
   }
