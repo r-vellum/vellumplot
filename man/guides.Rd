@@ -73,7 +73,10 @@ guide_colorsteps(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{...}{Named by aesthetic, e.g. \code{guides(color = "none", shape = guide_legend(reverse = TRUE))}.}
+\item{...}{Named by aesthetic, e.g. \code{guides(color = "none", shape = guide_legend(reverse = TRUE))}.
+\code{x.sec} and \code{y.sec} (the guides of secondary axes in ggplot2) are
+ignored with a warning: a secondary axis draws the default axis guide
+(see \code{\link[=sec_axis]{sec_axis()}}).}
 
 \item{title}{An axis/legend title override, or \code{NULL} to keep the default.}
 

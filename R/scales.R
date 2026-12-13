@@ -950,7 +950,9 @@ scale_y_reverse <- function(plot, ...) {
 #' As in ggplot2, `dup_axis()` also repeats the minor ticks of its scale's
 #' own guide (`scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))`);
 #' a guide set with `guides(x = )` styles the primary axis only, and
-#' `sec_axis()` draws major ticks only.
+#' `sec_axis()` draws major ticks only. A secondary axis has no guide of its
+#' own yet: `sec_axis(guide = )`, `dup_axis(guide = )` and
+#' `guides(x.sec = , y.sec = )` warn that they are ignored.
 #'
 #' @section Limitations (current version):
 #' Secondary axes are supported only on continuous position scales under the
@@ -973,6 +975,9 @@ scale_y_reverse <- function(plot, ...) {
 #'   `dup_axis()` repeats the primary axis's labels (with its breaks, when
 #'   `breaks` is not given either); `dup_axis(labels = waiver())` formats the
 #'   breaks afresh, so a primary `labels = NULL` does not hide them.
+#' @param guide Accepted for ggplot2 compatibility. A secondary axis keeps
+#'   the default axis guide, so any guide given here is ignored, with a
+#'   warning.
 #' @return A `SecAxisSpec` to pass to `sec.axis`.
 #' @seealso [scale_x_continuous()]
 #' @examples
@@ -990,8 +995,10 @@ sec_axis <- function(
   transform = ~.,
   name = NULL,
   breaks = waiver(),
-  labels = waiver()
+  labels = waiver(),
+  guide = waiver()
 ) {
+  .warn_sec_guide(guide, "sec_axis", "guide")
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
@@ -1001,14 +1008,34 @@ sec_axis <- function(
   )
 }
 
+# A secondary axis draws the default axis guide: warn that a guide given
+# for one (`sec_axis(guide = )`, `guides(x.sec = )`) is not applied, rather
+# than drop it silently.
+# `arg` names what was given, as the user wrote it.
+.warn_sec_guide <- function(guide, where, arg, call = rlang::caller_env()) {
+  if (.is_waiver(guide) || is.null(guide)) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "{.fn {where}} ignores {.arg {arg}}: secondary axes have no guide of their own yet.",
+      i = "A secondary axis draws the default axis guide; {.code dup_axis()} repeats the minor ticks of its scale's own guide."
+    ),
+    call = call
+  )
+  invisible()
+}
+
 #' @rdname sec_axis
 #' @export
 dup_axis <- function(
   transform = ~.,
   name = NULL,
   breaks = waiver(),
-  labels = waiver()
+  labels = waiver(),
+  guide = waiver()
 ) {
+  .warn_sec_guide(guide, "dup_axis", "guide")
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
