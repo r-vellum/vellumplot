@@ -82,7 +82,13 @@ writes vellumplot's shapes for its levels. A point in a bordered shape
 the \code{stroke} around it (black by default). Point sizes, vellumplot's
 marker radius in mm, export as the symbol areas Vega-Lite reads (a size
 scale writes the areas it draws at stops over its range), and read back
-in mm on import. Date-times export as ISO 8601 in
+in mm on import. A field name's dots and brackets are escaped
+(\verb{Sepal\\.Length}), as Vega-Lite would read them as a nested property, and
+the field is titled with its name as it is; a discrete one writes its
+levels as the scale's domain, and a facet on one facets on a copy of the
+column under a plain name. The import reads them all back. (Vega-Lite reads
+no field whose name holds a backslash.) Date-times export as
+ISO 8601 in
 UTC. On import, inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
 
