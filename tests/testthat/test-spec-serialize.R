@@ -812,6 +812,45 @@ test_that("date and date-time limits and breaks round-trip through JSON", {
   expect_identical(rt_svg(q), rt_svg(times))
 })
 
+test_that("times of day round-trip through JSON as seconds", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("hms")
+  d <- data.frame(
+    t = hms::hms(hours = c(1, 5, NA), minutes = c(0, 30, 0)),
+    y = c(1, 3, 2)
+  )
+  p <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_time(
+      limits = hms::hms(hours = c(0, 12)),
+      breaks = hms::hms(hours = c(3, 6))
+    )
+  ir <- as_spec(p)
+  # JSON would write an hms as text it cannot read back
+  expect_identical(ir$data$value_types$t, "hms")
+  expect_identical(ir$data$values$t, c(3600, 19800, NA))
+  expect_identical(ir$scales[[1]]$domain, list(.hms = c(0, 43200)))
+  for (trusted in c(TRUE, FALSE)) {
+    q <- spec_from_json(spec_to_json(p), trusted = trusted)
+    expect_identical(q@data$t, d$t)
+    expect_identical(q@scales[[1]]@domain, hms::hms(hours = c(0, 12)))
+    expect_identical(q@scales[[1]]@breaks, hms::hms(hours = c(3, 6)))
+    expect_identical(rt_svg(q), rt_svg(p))
+  }
+  # the schema takes them
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  expect_true(v(spec_to_json(p)))
+  # a record of anything but seconds is refused
+  ir$scales[[1]]$domain <- list(.hms = c("01:00:00", "02:00:00"))
+  expect_error(
+    from_spec(ir),
+    "numbers of seconds",
+    class = "vellumplot_unsafe_spec"
+  )
+})
+
 test_that("the schema takes date limits and breaks", {
   skip_if_not_installed("jsonlite")
   skip_if_not_installed("jsonvalidate")

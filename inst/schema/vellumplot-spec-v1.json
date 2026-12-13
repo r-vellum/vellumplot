@@ -137,15 +137,17 @@
     },
     "time_values": {
       "type": "object",
-      "description": "Dates ({\".Date\": [\"2020-01-01\", ...]}) or date-times ({\".POSIXct\": [\"2020-01-01 06:00:00\", ...], \"tz\": \"America/New_York\"}): the values as text, a date-time as its UTC clock time, tz the zone it displays in; null for an open limit.",
+      "description": "Dates ({\".Date\": [\"2020-01-01\", ...]}), date-times ({\".POSIXct\": [\"2020-01-01 06:00:00\", ...], \"tz\": \"America/New_York\"}) or times of day ({\".hms\": [3600, ...]}): dates and date-times as text, a date-time as its UTC clock time, tz the zone it displays in, and times of day as seconds; null for an open limit.",
       "properties": {
         ".Date": { "type": ["array", "string"], "items": { "type": ["string", "null"] } },
         ".POSIXct": { "type": ["array", "string"], "items": { "type": ["string", "null"] } },
+        ".hms": { "type": ["array", "number"], "items": { "type": ["number", "null"] } },
         "tz": { "type": "string" }
       },
       "oneOf": [
-        { "required": [".Date"], "not": { "required": [".POSIXct"] } },
-        { "required": [".POSIXct"], "not": { "required": [".Date"] } }
+        { "required": [".Date"], "not": { "anyOf": [{ "required": [".POSIXct"] }, { "required": [".hms"] }] } },
+        { "required": [".POSIXct"], "not": { "anyOf": [{ "required": [".Date"] }, { "required": [".hms"] }] } },
+        { "required": [".hms"], "not": { "anyOf": [{ "required": [".Date"] }, { "required": [".POSIXct"] }] } }
       ],
       "additionalProperties": false
     },

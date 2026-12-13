@@ -1709,6 +1709,80 @@ test_that("an open date limit exports only its finite end", {
   expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
 })
 
+test_that("a time of day exports as a temporal field labelled with its clock time", {
+  skip_if_not_installed("hms")
+  d <- data.frame(
+    t = hms::hms(hours = c(1, 5, NA), minutes = c(0, 30, 0)),
+    b = c(2, 5, 3)
+  )
+  p <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(limits = hms::hms(hours = c(0, 12)))
+  vl <- spec_to_vegalite(p)
+  # a date-time on 1 January 1970 UTC, read in UTC and labelled HH:MM:SS
+  expect_identical(vl$data$values[[2]]$t, "1970-01-01T05:30:00.000Z")
+  expect_true(is.na(vl$data$values[[3]]$t))
+  x <- vl$encoding$x
+  expect_identical(x$type, "temporal")
+  expect_identical(x$scale$type, "utc")
+  expect_identical(x$axis$format, "%H:%M:%S")
+  expect_identical(
+    unlist(x$scale$domain),
+    c("1970-01-01T00:00:00.000Z", "1970-01-01T12:00:00.000Z")
+  )
+  # Vega-Lite takes no `zero` on a utc scale
+  plain <- spec_to_vegalite(vplot(d) |> mark_point(x = t, y = b))
+  expect_null(plain$encoding$x$scale$zero)
+  # the import reads it back as times of day on a time scale
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@data$t, d$t)
+  expect_identical(back@scales[[1]]@type, "time")
+  expect_identical(back@scales[[1]]@domain, hms::hms(hours = c(0, 12)))
+  expect_identical(spec_to_vegalite(back), vl)
+  expect_identical(spec_to_vegalite(spec_from_vegalite(plain)), plain)
+  # breaks and limits up to 24:00:00 read back as times of day, labelled as
+  # the plot labels them
+  day <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(
+      limits = hms::hms(hours = c(0, 24)),
+      breaks = hms::hms(hours = c(0, 6, 12, 24))
+    )
+  back <- spec_from_vegalite(spec_to_vegalite(day))
+  expect_identical(back@scales[[1]]@breaks, hms::hms(hours = c(0, 6, 12, 24)))
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    c("00:00:00", "06:00:00", "12:00:00", "24:00:00")
+  )
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    .build_panels(day)$scales$x$labels
+  )
+  # a time past 24 hours reads back as a date-time, its scale not a time one
+  late <- data.frame(t = hms::hms(hours = c(1, 30)), b = 1:2)
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(late) |> mark_point(x = t, y = b))
+  )
+  expect_s3_class(back@data$t, "POSIXct")
+  expect_false(any(vapply(back@scales, function(s) s@type == "time", NA)))
+  # a discrete channel over times of day reads them as hms prints them
+  disc <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = b, y = b, color = t)
+  ))
+  expect_identical(disc$data$values[[2]]$t, "05:30:00")
+  expect_identical(disc$encoding$color$type, "nominal")
+  # the schema takes the temporal domain
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
 test_that("a bordered point exports its fill and outline as fill and stroke", {
   d <- data.frame(x = 1:3, y = 1:3, f = c("a", "b", "c"))
   p <- vplot(d) |> mark_point(x = x, y = y, fill = f, shape = 21, color = "red")
