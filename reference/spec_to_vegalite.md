@@ -96,9 +96,14 @@ with no legend key, as in vellumplot. A point mark says whether it is
 shape it draws is open (`"circle open"`, pch 0-14), filled otherwise,
 with each open shape among filled ones written as an outline path.
 Shapes Vega has no name for (`"cross"`, `"star"`) export as SVG paths,
-and a shape scale writes vellumplot's shapes for its levels. Date-times
-export as ISO 8601 in UTC. On import, inline values of a `temporal`
-field become a `Date` (bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
+and a shape scale writes vellumplot's shapes for its levels. A point in
+a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's `fill`
+and its `color` as the `stroke` around it (black by default). Point
+sizes, vellumplot's marker radius in mm, export as the symbol areas
+Vega-Lite reads (a size scale writes the areas it draws at stops over
+its range), and read back in mm on import. Date-times export as ISO 8601
+in UTC. On import, inline values of a `temporal` field become a `Date`
+(bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
 
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
