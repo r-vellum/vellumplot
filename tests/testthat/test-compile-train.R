@@ -703,11 +703,55 @@ test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
   expect_equal(sec$breaks, log10(lab / 2.20462), tolerance = 1e-4)
 })
 
-test_that("a non-monotonic secondary transform errors clearly", {
+test_that("a non-monotonic secondary transform aborts with ggplot2's message", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(sec.axis = sec_axis(~ .^2 - 6 * .))
-  expect_error(train_scales(p), "monotonic")
+  expect_error(
+    train_scales(p),
+    "Transformation for secondary axes must be strictly monotonic",
+    fixed = TRUE
+  )
+})
+
+test_that("a secondary transform with no value over part of the range aborts, as in ggplot2", {
+  d <- data.frame(x = 1:61, y = 40:100)
+  q <- function(f) {
+    vplot(d) |> mark_point(x = x, y = y) |> scale_y_continuous(sec.axis = f)
+  }
+  for (f in list(sec_axis(~ sqrt(. - 50)), sec_axis(~ log10(. - 50)))) {
+    err <- expect_error(train_scales(q(f)), class = "rlang_error")
+    msg <- cli::ansi_strip(conditionMessage(err))
+    expect_match(msg, "must be strictly monotonic", fixed = TRUE)
+    expect_match(msg, "gives no value over part of the range", fixed = TRUE)
+  }
+  # set breaks do not help: the axis still has no value below 50
+  expect_error(
+    train_scales(q(sec_axis(~ sqrt(. - 50), breaks = c(4, 6)))),
+    "strictly monotonic"
+  )
+  # over a range where it is defined, the same transform draws
+  ok <- vplot(data.frame(x = 1:41, y = 60:100)) |>
+    mark_point(x = x, y = y) |>
+    scale_y_continuous(sec.axis = sec_axis(~ sqrt(. - 50)))
+  expect_gt(length(train_scales(ok)$y$sec$breaks), 0L)
+})
+
+test_that("a secondary axis outside a log primary's domain asks for its breaks", {
+  d <- data.frame(x = 1:5, y = c(1, 10, 100, 1000, 10000))
+  p <- vplot(d) |> mark_point(x = x, y = y) |> scale_y_log10()
+  err <- expect_error(
+    train_scales(p |> scale_y_log10(sec.axis = sec_axis(~ -.))),
+    class = "rlang_error"
+  )
+  msg <- cli::ansi_strip(conditionMessage(err))
+  expect_match(msg, "default breaks of the y secondary axis", fixed = TRUE)
+  expect_match(msg, "sec_axis(breaks = )", fixed = TRUE)
+  # with its breaks set, the axis draws
+  sec <- train_scales(
+    p |> scale_y_log10(sec.axis = sec_axis(~ -., breaks = -c(10, 100, 1000)))
+  )$y$sec
+  expect_identical(as.numeric(sec$labels), -c(10, 100, 1000))
 })
 
 # --- additivity: the no-sec path is unchanged -------------------------------
