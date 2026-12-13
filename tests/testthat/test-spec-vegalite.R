@@ -588,6 +588,43 @@ test_that("a facet-level Vega-Lite resolve imports as the resolve lattice", {
   expect_length(p3@resolve, 0L)
 })
 
+test_that("an open numeric limit exports only its finite end", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b) |>
+    scale_x_continuous(limits = c(0.5, NA)) |>
+    scale_y_continuous(limits = c(NA, 10))
+  vl <- spec_to_vegalite(p)
+  # Vega reads a null in `domain` as zero; the open end follows the data,
+  # which leaves zero out
+  expect_identical(vl$encoding$x$scale, list(domainMin = 0.5, zero = FALSE))
+  expect_identical(vl$encoding$y$scale, list(domainMax = 10, zero = FALSE))
+  expect_no_match(spec_to_vegalite(p, json = TRUE), "null")
+  # the import reads the open end back as NA
+  back <- spec_from_vegalite(vl)
+  dom <- lapply(back@scales, function(s) s@domain)
+  names(dom) <- vapply(back@scales, function(s) s@aesthetic, "")
+  expect_identical(dom$x, c(0.5, NA))
+  expect_identical(dom$y, c(NA, 10))
+  expect_identical(spec_to_vegalite(back), vl)
+  # a scale other than x or y has no open end: one end alone imports none
+  one <- spec_from_vegalite(list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 3))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      size = list(
+        field = "b",
+        type = "quantitative",
+        scale = list(domainMin = 0)
+      )
+    )
+  ))
+  expect_null(one@scales[[1]]@domain)
+  expect_no_error(plot_svg(one))
+})
+
 test_that("a position scale that leaves zero out exports scale.zero = false", {
   pt <- cars_pts()
   enc <- spec_to_vegalite(pt)$encoding
