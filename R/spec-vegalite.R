@@ -1351,14 +1351,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         values = RL$values[[aes]],
         trained = trained[[aes]]
       )
-      # x2 / y2 take the type of x / y and accept none of their own
-      if (
-        !is.null(d$field) &&
-          !vlc %in% c("x2", "y2") &&
-          !isTRUE(d$type %in% .VL_FIELD_TYPES)
-      ) {
+      # x2 / y2 take the type of x / y and accept none of their own. A
+      # channel with a type of its own (an imported one) keeps it, and gets
+      # its level order and labels all the same.
+      if (!is.null(d$field) && !vlc %in% c("x2", "y2")) {
         pos <- .vl_get(c(xmin = "x", ymin = "y"), aes) %||% aes
-        d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
+        if (!isTRUE(d$type %in% .VL_FIELD_TYPES)) {
+          d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
+        }
         if (is.null(d$scale$domain) && is.null(d$sort)) {
           srt <- .vl_level_order(trained[[pos]], RL$values[[aes]])
           if (!is.null(srt) && .vl_needs_escape(d$field)) {

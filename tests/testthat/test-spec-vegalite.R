@@ -221,6 +221,20 @@ test_that("a discrete axis with missing values leaves NA out of its sort", {
   expect_match(enc$x$axis$labelExpr, "'NA'")
 })
 
+test_that("an imported discrete axis keeps its NA label and order on export", {
+  d <- data.frame(g = c("b", NA, "a"), y = 1:3)
+  vl <- spec_to_vegalite(
+    vplot(transform(d, g = factor(g, levels = c("b", "a")))) |>
+      mark_point(x = g, y = y)
+  )
+  # the import types the channel; its export still labels the missing
+  # values "NA" and sorts them last
+  back <- spec_to_vegalite(spec_from_vegalite(vl))
+  expect_identical(back$encoding$x$axis$labelExpr, .VL_NA_LABEL)
+  expect_identical(back$encoding$x$sort, c("b", "a"))
+  expect_identical(back, vl)
+})
+
 test_that("a logical colour or shape legend labels its keys as R prints them", {
   b <- data.frame(x = 1:4, y = 1:4, b = c(TRUE, FALSE, TRUE, FALSE))
   enc <- spec_to_vegalite(
