@@ -48,6 +48,10 @@ Free facet scales and \code{\link[=resolve_scale]{resolve_scale()}} map to the f
 legend over a shared scale, and a resolve between the layers of one view
 (e.g. a dual axis), have no vellumplot equivalent and are reported.
 
+A channel is titled as the plot titles its axis or legend: by the
+scale's \code{name}, else its \code{\link[=labs]{labs()}} entry, else (Vega-Lite's default) its
+field. A title imports as the scale's \code{name}.
+
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them

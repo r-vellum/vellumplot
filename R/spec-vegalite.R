@@ -1302,6 +1302,10 @@ NULL
 #' legend over a shared scale, and a resolve between the layers of one view
 #' (e.g. a dual axis), have no vellumplot equivalent and are reported.
 #'
+#' A channel is titled as the plot titles its axis or legend: by the
+#' scale's `name`, else its [labs()] entry, else (Vega-Lite's default) its
+#' field. A title imports as the scale's `name`.
+#'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
 #' them stay in the data (drawn past the axis), where vellumplot removes them
@@ -1421,6 +1425,17 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # The resolved layers, for the bars' orientation, which can hang on the
   # data (a discrete y with a continuous x runs horizontal).
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
+  # The titles the user gave, as the renderer resolves them: a scale's name,
+  # else its `labs()` entry. Vega-Lite titles the rest with their field, as
+  # vellumplot titles them with the mapped column.
+  named <- if (S7::S7_inherits(plot, PlotSpec)) {
+    tryCatch(.plot_titles(plot)$named, error = function(e) NULL)
+  }
+  title_of <- function(aes) {
+    key <- .vl_get(c(xmin = "x", xmax = "x", ymin = "y", ymax = "y"), aes) %||%
+      aes
+    .plain_title(named[[key]])
+  }
 
   scales_by_aes <- list()
   # the Vega-Lite channels each mapped colour aesthetic lands on (a bordered
@@ -1563,6 +1578,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           d$scale$type <- "utc"
         }
       }
+      if (is.null(d$title) && !vlc %in% c("x2", "y2")) {
+        d$title <- title_of(aes)
+      }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         d$bin <- TRUE
       }
@@ -1585,6 +1603,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       } else {
         list(aggregate = "sum", field = wfield)
       }
+      enc[[ca]]$title <- title_of(ca)
     } else if (!lstat %in% c("identity", "bin")) {
       .vl_note(notes, paste0("stat '", lstat, "'"))
     }
