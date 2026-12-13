@@ -126,6 +126,81 @@ NULL
   }
 }
 
+# The stroke width each vellumplot mark draws with no `linewidth`, in px: an
+# R lwd is 1/96 inch, the size of a CSS px. A point's outline is always 1.
+# Vega-Lite's own defaults differ (2 for a line or a hollow point).
+.VL_STROKE_WIDTH <- c(
+  point = 1,
+  line = 1.5,
+  step = 1.5,
+  area = 0.5,
+  bar = 0.5,
+  tile = 0.5,
+  rule = 1,
+  segment = 1,
+  rug = 0.5
+)
+
+# A mark's stroke width and opacity as Vega-Lite mark properties: the
+# layer's constant `linewidth`, else vellumplot's default (a rug's ticks take
+# it as their `thickness`); and, on a point or rug with no alpha, opacity 1,
+# where Vega-Lite would draw them at 0.7.
+.vl_mark_style <- function(L) {
+  out <- list()
+  lw <- L$params$linewidth
+  if (
+    identical(L$mark, "point") ||
+      !is.numeric(lw) ||
+      length(lw) != 1L ||
+      !is.finite(lw)
+  ) {
+    lw <- .vl_get(.VL_STROKE_WIDTH, L$mark)
+  }
+  if (!is.null(lw)) {
+    out[[if (identical(L$mark, "rug")) "thickness" else "strokeWidth"]] <- lw
+  }
+  if (
+    L$mark %in%
+      c("point", "rug") &&
+      is.null(L$encoding$alpha) &&
+      is.null(L$params$alpha)
+  ) {
+    out$opacity <- 1
+  }
+  out
+}
+
+# The reverse, on import: a stroke width (a tick's thickness) other than the
+# mark's default is its `linewidth`, and an opacity below 1 its `alpha`
+# (unless an opacity encoding, which Vega-Lite draws instead, maps alpha).
+.vl_mark_style_from_vl <- function(m, mark, params, mapped_alpha = FALSE) {
+  if (!is.list(m)) {
+    return(params)
+  }
+  lw <- if (identical(mark, "rug")) m$thickness else m$strokeWidth
+  def <- .vl_get(.VL_STROKE_WIDTH, mark)
+  if (
+    !identical(mark, "point") &&
+      is.numeric(lw) &&
+      length(lw) == 1L &&
+      is.null(params$linewidth) &&
+      !isTRUE(all.equal(lw, def))
+  ) {
+    params$linewidth <- lw
+  }
+  op <- m$opacity
+  if (
+    !mapped_alpha &&
+      is.numeric(op) &&
+      length(op) == 1L &&
+      op < 1 &&
+      is.null(params$alpha)
+  ) {
+    params$alpha <- op
+  }
+  params
+}
+
 .vl_note <- function(env, what) {
   env$dropped <- c(env$dropped, what)
 }
@@ -1191,6 +1266,12 @@ NULL
 #' UTC. On import, inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
+#' Each mark carries the stroke width vellumplot draws it with (a constant
+#' `linewidth`, else the mark's default) and a point or rug its opacity, as
+#' Vega-Lite's defaults differ (a 2 px line, points at 70% opacity); on
+#' import, a width other than the default reads back as `linewidth` and a
+#' mark's opacity as `alpha`.
+#'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
 #' position axis to zero. A layer's `tooltip =` is Vega-Lite's `tooltip`
@@ -1272,6 +1353,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (identical(L$mark, "step")) {
       mark_def$interpolate <- "step-after"
     }
+    mark_def <- c(mark_def, .vl_mark_style(L))
     if (length(L$effects)) {
       .vl_note(notes, "layer effects")
     }
@@ -2110,6 +2192,7 @@ spec_from_vegalite <- function(
       sp <- .shape_parts(params$shape)
       params$size <- params$size / .shape_size_factor(sp$style, sp$marker)
     }
+    params <- .vl_mark_style_from_vl(v$mark, mark, params, !is.null(enc$alpha))
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat

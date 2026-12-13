@@ -10,6 +10,52 @@ test_that("a basic plot maps to a Vega-Lite single view", {
   expect_identical(vl$encoding$color$field, "cyl")
 })
 
+test_that("a mark exports the stroke width and opacity vellumplot draws it with", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  # Vega-Lite draws a point at opacity 0.7 with a 2 px outline, a line 2 px
+  # wide; vellumplot draws them opaque, 1 px and 1.5 px
+  m <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b))$mark
+  expect_identical(m$opacity, 1)
+  expect_identical(m$strokeWidth, 1)
+  m <- spec_to_vegalite(vplot(d) |> mark_line(x = a, y = b))$mark
+  expect_identical(m$strokeWidth, 1.5)
+  expect_null(m$opacity)
+  # a rug's ticks take the width as their thickness
+  m <- spec_to_vegalite(vplot(d) |> mark_rug(x = a))$mark
+  expect_identical(
+    m[c("thickness", "opacity")],
+    list(thickness = 0.5, opacity = 1)
+  )
+  # a constant linewidth is the stroke width; a constant alpha stays the
+  # opacity encoding, so the mark sets none
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_line(x = a, y = b, linewidth = 3)
+  )
+  expect_identical(vl$mark$strokeWidth, 3)
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, alpha = 0.4))
+  expect_null(vl$mark$opacity)
+  expect_identical(vl$encoding$opacity$value, 0.4)
+  # the import reads a width other than the default back as `linewidth`,
+  # and leaves the default alone
+  back <- spec_from_vegalite(
+    spec_to_vegalite(vplot(d) |> mark_line(x = a, y = b, linewidth = 3))
+  )
+  expect_identical(back@layers[[1]]@params$linewidth, 3)
+  back <- spec_from_vegalite(spec_to_vegalite(vplot(d) |> mark_rug(x = a)))
+  expect_null(back@layers[[1]]@params$linewidth)
+  expect_null(back@layers[[1]]@params$alpha)
+  # a hand-written mark opacity is the layer's alpha
+  back <- spec_from_vegalite(list(
+    data = list(values = list(list(a = 1, b = 2))),
+    mark = list(type = "point", opacity = 0.5),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    )
+  ))
+  expect_identical(back@layers[[1]]@params$alpha, 0.5)
+})
+
 test_that("a colour scale folds into the encoding (range + title)", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = gear) |>
