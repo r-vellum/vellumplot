@@ -14,9 +14,21 @@ second axis with its own data.
 ## Usage
 
 ``` r
-sec_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
+sec_axis(
+  transform = ~.,
+  name = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  guide = waiver()
+)
 
-dup_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
+dup_axis(
+  transform = ~.,
+  name = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  guide = waiver()
+)
 ```
 
 ## Arguments
@@ -49,6 +61,11 @@ dup_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
   either); `dup_axis(labels = waiver())` formats the breaks afresh, so a
   primary `labels = NULL` does not hide them.
 
+- guide:
+
+  Accepted for ggplot2 compatibility. A secondary axis keeps the default
+  axis guide, so any guide given here is ignored, with a warning.
+
 ## Value
 
 A `SecAxisSpec` to pass to `sec.axis`.
@@ -62,7 +79,9 @@ As in ggplot2, `dup_axis()` also repeats the minor ticks of its scale's
 own guide
 (`scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))`); a guide
 set with `guides(x = )` styles the primary axis only, and `sec_axis()`
-draws major ticks only.
+draws major ticks only. A secondary axis has no guide of its own yet:
+`sec_axis(guide = )`, `dup_axis(guide = )` and
+`guides(x.sec = , y.sec = )` warn that they are ignored.
 
 ## Limitations (current version)
 

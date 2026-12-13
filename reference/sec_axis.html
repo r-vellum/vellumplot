@@ -88,9 +88,21 @@ its own data.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sec_axis</span><span class="op">(</span>transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>, name <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sec_axis</span><span class="op">(</span></span>
+<span>  transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>,</span>
+<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  guide <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">dup_axis</span><span class="op">(</span>transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>, name <span class="op">=</span> <span class="cn">NULL</span>, breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>, labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">dup_axis</span><span class="op">(</span></span>
+<span>  transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>,</span>
+<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  guide <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -121,6 +133,12 @@ labels. Not given, <code>sec_axis()</code> uses the default number format and
 <code>breaks</code> is not given either); <code>dup_axis(labels = waiver())</code> formats the
 breaks afresh, so a primary <code>labels = NULL</code> does not hide them.</p></dd>
 
+
+<dt id="arg-guide">guide<a class="anchor" aria-label="anchor" href="#arg-guide"></a></dt>
+<dd><p>Accepted for ggplot2 compatibility. A secondary axis keeps
+the default axis guide, so any guide given here is ignored, with a
+warning.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -133,7 +151,9 @@ identity special case (a plain duplicate) with tidy defaults.</p>
 <p>As in ggplot2, <code>dup_axis()</code> also repeats the minor ticks of its scale's
 own guide (<code>scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))</code>);
 a guide set with <code>guides(x = )</code> styles the primary axis only, and
-<code>sec_axis()</code> draws major ticks only.</p>
+<code>sec_axis()</code> draws major ticks only. A secondary axis has no guide of its
+own yet: <code>sec_axis(guide = )</code>, <code>dup_axis(guide = )</code> and
+<code>guides(x.sec = , y.sec = )</code> warn that they are ignored.</p>
     </div>
     <div class="section level2">
     <h2 id="limitations-current-version-">Limitations (current version)<a class="anchor" aria-label="anchor" href="#limitations-current-version-"></a></h2>
