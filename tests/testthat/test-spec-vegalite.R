@@ -1313,6 +1313,22 @@ test_that("an exported colour range holds only CSS colours", {
   expect_identical(rng[3], "#00FF0080")
 })
 
+test_that("a constant colour exports as hex", {
+  d <- data.frame(x = 1:3, y = 1:3)
+  # Vega draws an R colour name it does not know ("grey40") black
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, color = "grey40"))
+  expect_identical(vl$encoding$color$value, "#666666")
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = x, y = y, fill = "#FF000080"))
+  expect_identical(vl$encoding$color$value, "#FF000080")
+  # a bordered point's fill and outline
+  vl <- spec_to_vegalite(
+    vplot(d) |>
+      mark_point(x = x, y = y, shape = 21, fill = "steelblue4", color = "red")
+  )
+  expect_identical(vl$encoding$fill$value, "#36648B")
+  expect_identical(vl$encoding$stroke$value, "#FF0000")
+})
+
 test_that("a named shape palette exports only the levels it gives a shape", {
   d <- data.frame(x = 1:4, y = 1:4, g = c("a", "b", "c", NA))
   p <- vplot(d) |>
@@ -1630,7 +1646,7 @@ test_that("a bordered point exports its fill and outline as fill and stroke", {
   p <- vplot(d) |> mark_point(x = x, y = y, fill = f, shape = 21, color = "red")
   vl <- spec_to_vegalite(p)
   expect_identical(vl$encoding$fill$field, "f")
-  expect_identical(vl$encoding$stroke, list(value = "red"))
+  expect_identical(vl$encoding$stroke, list(value = "#FF0000"))
   expect_null(vl$encoding$color)
   expect_true(vl$mark$filled)
   # the outline is black, and the inside empty, unless given
@@ -1646,14 +1662,14 @@ test_that("a bordered point exports its fill and outline as fill and stroke", {
       scale_shape_manual(values = c(21, 22, 24))
   )$encoding
   expect_identical(mapped$stroke$field, "f")
-  expect_identical(mapped$fill, list(value = "white"))
+  expect_identical(mapped$fill, list(value = "#FFFFFF"))
   # a solid point keeps the colour channel
   solid <- spec_to_vegalite(vplot(d) |> mark_point(x = x, y = y, fill = f))
   expect_identical(solid$encoding$color$field, "f")
   # on import, fill and stroke read back as a bordered point
   back <- spec_from_vegalite(vl)
   expect_identical(back@layers[[1]]@params$shape, "circle filled")
-  expect_identical(back@layers[[1]]@params$color, "red")
+  expect_identical(back@layers[[1]]@params$color, "#FF0000")
   expect_identical(spec_to_vegalite(back), vl)
 })
 
@@ -1761,7 +1777,7 @@ test_that("a bordered point draws a missing continuous fill in na.value", {
     vl$encoding$fill$condition,
     list(test = "!isValid(datum['v'])", value = "#7F7F7F")
   )
-  expect_identical(vl$encoding$stroke, list(value = "black"))
+  expect_identical(vl$encoding$stroke, list(value = "#000000"))
   # a mapped outline with missing values likewise, on the stroke
   out <- vplot(d) |>
     mark_point(x = x, y = y, color = v, shape = 21, fill = "white") |>
