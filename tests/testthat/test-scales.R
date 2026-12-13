@@ -1572,3 +1572,14 @@ test_that("hidden breaks survive the JSON round trip and reach Vega-Lite", {
   expect_null(vl$encoding$color$legend)
   expect_null(vl$encoding$y$axis)
 })
+
+test_that("sec_axis(guide = ) and dup_axis(guide = ) warn that the guide is ignored", {
+  expect_warning(
+    sec_axis(~ . * 2, guide = guide_axis(angle = 90)),
+    "ignores `guide`"
+  )
+  expect_warning(dup_axis(guide = guide_none()), "ignores `guide`")
+  # the default (waiver()) and NULL say nothing
+  expect_no_warning(sec_axis(~ . * 2, guide = waiver()))
+  expect_no_warning(dup_axis(guide = NULL))
+})

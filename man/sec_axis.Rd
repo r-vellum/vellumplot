@@ -5,9 +5,21 @@
 \alias{dup_axis}
 \title{Secondary axes}
 \usage{
-sec_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
+sec_axis(
+  transform = ~.,
+  name = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  guide = waiver()
+)
 
-dup_axis(transform = ~., name = NULL, breaks = waiver(), labels = waiver())
+dup_axis(
+  transform = ~.,
+  name = NULL,
+  breaks = waiver(),
+  labels = waiver(),
+  guide = waiver()
+)
 }
 \arguments{
 \item{transform}{The primary-to-secondary mapping: a formula using \code{.}
@@ -26,6 +38,10 @@ labels. Not given, \code{sec_axis()} uses the default number format and
 \code{dup_axis()} repeats the primary axis's labels (with its breaks, when
 \code{breaks} is not given either); \code{dup_axis(labels = waiver())} formats the
 breaks afresh, so a primary \code{labels = NULL} does not hide them.}
+
+\item{guide}{Accepted for ggplot2 compatibility. A secondary axis keeps
+the default axis guide, so any guide given here is ignored, with a
+warning.}
 }
 \value{
 A \code{SecAxisSpec} to pass to \code{sec.axis}.
@@ -46,7 +62,9 @@ identity special case (a plain duplicate) with tidy defaults.
 As in ggplot2, \code{dup_axis()} also repeats the minor ticks of its scale's
 own guide (\code{scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))});
 a guide set with \code{guides(x = )} styles the primary axis only, and
-\code{sec_axis()} draws major ticks only.
+\code{sec_axis()} draws major ticks only. A secondary axis has no guide of its
+own yet: \code{sec_axis(guide = )}, \code{dup_axis(guide = )} and
+\code{guides(x.sec = , y.sec = )} warn that they are ignored.
 }
 \section{Limitations (current version)}{
 

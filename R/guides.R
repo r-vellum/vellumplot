@@ -15,6 +15,9 @@ NULL
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Named by aesthetic, e.g. `guides(color = "none", shape = guide_legend(reverse = TRUE))`.
+#'   `x.sec` and `y.sec` (the guides of secondary axes in ggplot2) are
+#'   ignored with a warning: a secondary axis draws the default axis guide
+#'   (see [sec_axis()]).
 #' @param title An axis/legend title override, or `NULL` to keep the default.
 #' @param reverse Reverse the order of the legend keys / the colour bar.
 #' @param barwidth,barheight The colour bar's own width and height, in millimetres
@@ -125,6 +128,11 @@ guides <- function(plot, ...) {
     cli::cli_abort("All arguments to {.fn guides} must be named by aesthetic.")
   }
   for (aes in nm) {
+    # a secondary axis keeps the default axis guide
+    if (aes %in% c("x.sec", "y.sec")) {
+      .warn_sec_guide(args[[aes]], "guides", aes)
+      next
+    }
     plot <- .set_guide(plot, aes, args[[aes]])
   }
   plot
