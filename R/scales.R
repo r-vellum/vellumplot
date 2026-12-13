@@ -1019,7 +1019,11 @@ sec_axis <- function(
   cli::cli_warn(
     c(
       "{.fn {where}} ignores {.arg {arg}}: secondary axes have no guide of their own yet.",
-      i = "A secondary axis draws the default axis guide; {.code dup_axis()} repeats the minor ticks of its scale's own guide."
+      i = if (identical(guide, "none")) {
+        "To hide the secondary axis, leave out {.arg sec.axis}; {.code sec_axis(breaks = NULL)} removes its ticks and labels but keeps its title and room."
+      } else {
+        "A secondary axis draws the default axis guide; {.code dup_axis()} repeats the minor ticks of its scale's own guide."
+      }
     ),
     call = call
   )

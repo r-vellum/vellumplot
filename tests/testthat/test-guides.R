@@ -1277,10 +1277,13 @@ test_that("guides(x.sec = , y.sec = ) warn that a secondary axis keeps the defau
   )
   # the plot draws as it does without it, with no stray scale for it
   expect_identical(svg_file_of(q), svg_file_of(p))
-  expect_warning(
+  # guide_none() (or "none") says how to hide the axis instead
+  w <- expect_warning(
     r <- guides(p, y.sec = "none", color = "none"),
     "ignores `y.sec`"
   )
+  expect_match(conditionMessage(w), "leave out `sec.axis`", fixed = TRUE)
+  expect_warning(guides(p, x.sec = guide_none()), "leave out `sec.axis`")
   aes <- vapply(r@scales, function(s) s@aesthetic, "")
   expect_false(any(c("x.sec", "y.sec") %in% aes))
   # the other guides still apply
