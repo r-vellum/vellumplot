@@ -56,6 +56,44 @@ test_that("a mark exports the stroke width and opacity vellumplot draws it with"
   expect_identical(back@layers[[1]]@params$alpha, 0.5)
 })
 
+test_that("a mark exports the colour vellumplot draws it with by default", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
+  # Vega-Lite draws every mark in its blue (#4c78a8); vellumplot draws
+  # points and lines black, bars grey35 and areas grey20
+  colour_of <- function(p) spec_to_vegalite(p)$mark$color
+  expect_identical(colour_of(vplot(d) |> mark_point(x = a, y = b)), "#000000")
+  expect_identical(colour_of(vplot(d) |> mark_line(x = a, y = b)), "#000000")
+  expect_identical(colour_of(vplot(d) |> mark_bar(x = g, y = b)), "#595959")
+  expect_identical(colour_of(vplot(d) |> mark_area(x = a, y = b)), "#333333")
+  expect_identical(colour_of(vplot(d) |> mark_tile(x = a, y = g)), "#333333")
+  expect_identical(
+    colour_of(vplot(d) |> mark_text(x = a, y = b, label = g)),
+    "#000000"
+  )
+  # a box plot's parts: white boxes, grey20 whiskers, median and outliers
+  m <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = b))$mark
+  expect_identical(m$box, list(fill = "#FFFFFF", stroke = "#333333"))
+  expect_identical(m$rule$color, "#333333")
+  expect_identical(m$outliers, list(color = "#333333", filled = TRUE))
+  # a theme's ink and paper recolour the defaults, as they do when drawn
+  p <- vplot(d) |>
+    mark_bar(x = g, y = b) |>
+    theme(geom = element_geom(ink = "navy", paper = "white"))
+  expect_identical(suppressWarnings(colour_of(p)), "#5959AC")
+  # a mapped or constant colour is the encoding's, and the mark has none
+  expect_null(colour_of(vplot(d) |> mark_bar(x = g, y = b, fill = g)))
+  expect_null(colour_of(vplot(d) |> mark_point(x = a, y = b, color = "red")))
+  expect_null(
+    spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = b, fill = g))$mark$box
+  )
+  # the import leaves the default colour alone
+  back <- spec_from_vegalite(spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, y = b)
+  ))
+  expect_null(back@layers[[1]]@params$fill)
+  expect_null(back@layers[[1]]@params$color)
+})
+
 test_that("histogram maps to bar + bin + count", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg)
   vl <- spec_to_vegalite(p)
@@ -445,6 +483,7 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       mark_point(x = a, y = b, color = g) |>
       scale_color_manual(values = c("red", "blue")),
     vplot(d) |> mark_bar(y = g),
+    vplot(d) |> mark_boxplot(x = g, y = b),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, size = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),

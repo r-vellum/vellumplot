@@ -113,7 +113,10 @@ Each mark carries the stroke width vellumplot draws it with (a constant
 \code{linewidth}, else the mark's default) and a point or rug its opacity, as
 Vega-Lite's defaults differ (a 2 px line, points at 70\% opacity); on
 import, a width other than the default reads back as \code{linewidth} and a
-mark's opacity as \code{alpha}.
+mark's opacity as \code{alpha}. A mark with no \code{color} or \code{fill} carries the
+colour vellumplot draws it in (black points and lines, grey35 bars, white
+box plots outlined in grey20, in the theme's \code{element_geom()} ink and
+paper), where Vega-Lite would draw it blue.
 
 A continuous x or y scale whose data leaves zero out exports
 \code{scale: {zero: false}}, as Vega-Lite otherwise stretches a quantitative

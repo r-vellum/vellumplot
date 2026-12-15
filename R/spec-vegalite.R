@@ -170,6 +170,58 @@ NULL
   out
 }
 
+# The colour each vellumplot mark draws with when neither `color` nor `fill`
+# is mapped or set: a light-theme literal, the stroke of a line-like mark or
+# the fill of a filled one (`role`), as the mark emitters pass it to
+# `.geom_paint()`. Vega-Lite would draw every mark in its own blue.
+.VL_MARK_PAINT <- list(
+  point = c("black", "colour"),
+  line = c("black", "colour"),
+  step = c("black", "colour"),
+  segment = c("black", "colour"),
+  rug = c("black", "colour"),
+  errorbar = c("black", "colour"),
+  text = c("black", "colour"),
+  label = c("black", "colour"),
+  rule = c("grey40", "colour"),
+  area = c("grey20", "fill"),
+  bar = c("grey35", "fill"),
+  pie = c("grey35", "fill"),
+  donut = c("grey35", "fill"),
+  tile = c("grey20", "fill"),
+  raster = c("grey20", "fill")
+)
+
+# A mark's default colour as Vega-Lite mark properties, in the theme's
+# version of it (`theme`, the plot's; NULL for the light defaults) and as
+# hex: `color`, which Vega-Lite applies to a filled mark's fill and a stroked
+# one's stroke. A box plot fills its boxes in white and draws its whiskers,
+# median and (filled) outliers in grey20, Vega-Lite's `box`, `rule`, `median`
+# and `outliers` parts. A mark that maps or sets either colour gets none:
+# its encoding colours it (and would lose to a box plot's parts).
+.vl_mark_paint <- function(L, theme = NULL) {
+  if (any(c("color", "fill") %in% c(names(L$encoding), names(L$params)))) {
+    return(list())
+  }
+  old <- .ctx_bind(.plot_ctx(NULL, theme = theme))
+  on.exit(.ctx_bind(old))
+  hex <- function(col, role) .vl_css_colours(.geom_paint(col, role))
+  if (identical(L$mark, "boxplot")) {
+    ink <- hex("grey20", "colour")
+    return(list(
+      box = list(fill = hex("white", "fill"), stroke = ink),
+      rule = list(color = ink),
+      median = list(color = ink),
+      outliers = list(color = ink, filled = TRUE)
+    ))
+  }
+  p <- .VL_MARK_PAINT[[L$mark]]
+  if (is.null(p)) {
+    return(list())
+  }
+  list(color = hex(p[[1]], p[[2]]))
+}
+
 # The reverse, on import: a stroke width (a tick's thickness) other than the
 # mark's default is its `linewidth`, and an opacity below 1 its `alpha`
 # (unless an opacity encoding, which Vega-Lite draws instead, maps alpha).
@@ -1513,7 +1565,10 @@ NULL
 #' `linewidth`, else the mark's default) and a point or rug its opacity, as
 #' Vega-Lite's defaults differ (a 2 px line, points at 70% opacity); on
 #' import, a width other than the default reads back as `linewidth` and a
-#' mark's opacity as `alpha`.
+#' mark's opacity as `alpha`. A mark with no `color` or `fill` carries the
+#' colour vellumplot draws it in (black points and lines, grey35 bars, white
+#' box plots outlined in grey20, in the theme's `element_geom()` ink and
+#' paper), where Vega-Lite would draw it blue.
 #'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -1573,6 +1628,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
   }
   spec <- as_spec(plot)
+  # the theme whose default mark colours the marks take
+  theme <- if (S7::S7_inherits(plot, PlotSpec)) .theme_of(plot)
   # The trained position scales, for `scale.zero`: vellumplot only
   # reaches zero when the data (or a bar / area) does, while Vega-Lite starts a
   # quantitative x / y at zero unless told not to.
@@ -1622,7 +1679,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (identical(L$mark, "step")) {
       mark_def$interpolate <- "step-after"
     }
-    mark_def <- c(mark_def, .vl_mark_style(L))
+    mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
     if (length(L$effects)) {
       .vl_note(notes, "layer effects")
     }
