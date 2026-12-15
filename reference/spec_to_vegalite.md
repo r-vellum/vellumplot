@@ -130,8 +130,14 @@ and the field is titled with its name as it is; a discrete one writes
 its levels as the scale's domain, and a facet on one facets on a copy of
 the column under a plain name. The import reads them all back.
 (Vega-Lite reads no field whose name holds a backslash.) Date-times
-export as ISO 8601 in UTC. On import, inline values of a `temporal`
-field become a `Date` (bare `YYYY-MM-DD` values) or a UTC `POSIXct`.
+export as ISO 8601 in UTC, and a date or date-time x or y axis on a
+`utc` scale with the d3 format of vellumplot's tick labels, so a viewer
+in another time zone sees the same labels. A date-time in the session's
+time zone (no `tzone`) keeps Vega-Lite's local time scale, which labels
+it in the viewer's zone; one in a named zone, which Vega-Lite cannot
+hold, is labelled in UTC and reported. On import, inline values of a
+`temporal` field become a `Date` (bare `YYYY-MM-DD` values) or a UTC
+`POSIXct`.
 
 Each mark carries the stroke width vellumplot draws it with (a constant
 `linewidth`, else the mark's default) and a point or rug its opacity, as

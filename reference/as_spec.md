@@ -95,6 +95,16 @@ orthogonal to the data spec: the theme *preset* name and its scalar
 settings round-trip, but custom `element_*()` overrides are dropped with
 a warning.
 
+A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
+`hover_group =`, `hover_color =`, `selected_color =`) are written when
+each is a column (`{"field": "name"}`) or a constant
+(`{"value": "text"}`); a tooltip may also be "title: value" lines of
+columns (`paste0("Name: ", name, "\n", "Age: ", age)`, the form
+[`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+gives a Vega-Lite tooltip of several fields), written as an array of
+`{"field", "title"}`. Any other expression is code and is refused; a
+spec read back builds these arguments from column names alone.
+
 Channel expressions are stored as text (a column name, or an expression
 like `log(x)`); the quosure's captured environment is dropped, so an
 encoding that closes over a local variable will not round-trip.
@@ -231,6 +241,10 @@ Parameters are checked too:
   `as_spec()` writes, and a layer's `params` and `stat_params` only
   settings some mark or stat takes. An unknown key is refused, because a
   reader that looks up `fun` would otherwise find a key named `funX`;
+
+- a layer's `interactivity` may hold only the per-row arguments, each a
+  column or a constant (a tooltip also an array of
+  `{"field", "title"}`);
 
 - a function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
   `distribution`, and

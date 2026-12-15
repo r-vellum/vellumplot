@@ -108,6 +108,20 @@ vellumplot draws it as one.
 For ggplot2’s behaviour, drop the discrete scale. For a key per date in
 either package, map `factor(date)`.
 
+### A colour over times of day gets a continuous scale
+
+An `hms` time of day mapped to `color`, `fill`, `size` or `alpha` gets a
+continuous scale whose legend keys are clock times (`03:00:00`), as a
+date gets date labels. ggplot2 has no `scale_colour_time()`: it finds no
+scale for an `hms` colour, passes the values through and draws no
+legend.
+
+Why: a time of day is a continuous quantity, and ggplot2 already treats
+it as one on a position axis
+([`scale_x_time()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)).
+
+For a key per time in either package, map `factor(time)`.
+
 ### A discrete Cartesian axis is padded by half a band
 
 Under Cartesian coordinates, a discrete position axis with `k` levels

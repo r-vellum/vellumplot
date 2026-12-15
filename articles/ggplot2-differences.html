@@ -157,6 +157,11 @@
 <p>A date or date-time mapped to <code>color</code> or <code>fill</code> gets a continuous scale with date labels, as in ggplot2. With an explicit discrete scale (<code><a href="../reference/scale_color_continuous.html">scale_color_manual()</a></code>, <code><a href="../reference/scale_color_continuous.html">scale_color_discrete()</a></code>, …) vellumplot draws one legend key per date. ggplot2 refuses that with “Continuous values supplied to discrete scale”.</p>
 <p>Why: an explicit discrete scale says that each date is a category, so vellumplot draws it as one.</p>
 <p>For ggplot2’s behaviour, drop the discrete scale. For a key per date in either package, map <code>factor(date)</code>.</p>
+</section><section class="level3"><h3 id="a-colour-over-times-of-day-gets-a-continuous-scale">A colour over times of day gets a continuous scale<a class="anchor" aria-label="anchor" href="#a-colour-over-times-of-day-gets-a-continuous-scale"></a>
+</h3>
+<p>An <code>hms</code> time of day mapped to <code>color</code>, <code>fill</code>, <code>size</code> or <code>alpha</code> gets a continuous scale whose legend keys are clock times (<code>03:00:00</code>), as a date gets date labels. ggplot2 has no <code>scale_colour_time()</code>: it finds no scale for an <code>hms</code> colour, passes the values through and draws no legend.</p>
+<p>Why: a time of day is a continuous quantity, and ggplot2 already treats it as one on a position axis (<code><a href="../reference/scale_x_date.html">scale_x_time()</a></code>).</p>
+<p>For a key per time in either package, map <code>factor(time)</code>.</p>
 </section><section class="level3"><h3 id="a-discrete-cartesian-axis-is-padded-by-half-a-band">A discrete Cartesian axis is padded by half a band<a class="anchor" aria-label="anchor" href="#a-discrete-cartesian-axis-is-padded-by-half-a-band"></a>
 </h3>
 <p>Under Cartesian coordinates, a discrete position axis with <code>k</code> levels runs from 0.5 to <code>k + 0.5</code>, half a band past its first and last level. ggplot2 pads it by 0.6 of a band (<code>expansion(add = 0.6)</code>), so its axis runs from 0.4 to <code>k + 0.6</code>: for <code>geom_col()</code> over three levels, from 0.4 to 3.6. The bars are the same width in both; ggplot2 leaves a little more room beside the outer ones.</p>
