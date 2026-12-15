@@ -371,6 +371,53 @@ test_that("a date legend exports the format vellumplot labels it with", {
   expect_null(enc$legend)
 })
 
+test_that("a date axis exports on a utc scale with the format vellumplot labels it with", {
+  d <- data.frame(
+    day = as.Date("2020-01-01") + c(0, 10, 20),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * c(0, 6, 12),
+    y = 1:3
+  )
+  # the values are written in UTC; a Vega-Lite time scale would label them
+  # in the viewer's zone (UTC midnight reads "01 AM" in Berlin)
+  enc <- spec_to_vegalite(vplot(d) |> mark_line(x = day, y = y))$encoding
+  expect_identical(enc$x$scale, list(type = "utc"))
+  expect_identical(enc$x$axis, list(format = "%b %d"))
+  enc <- spec_to_vegalite(vplot(d) |> mark_line(x = y, y = at))$encoding
+  expect_identical(enc$y$scale, list(type = "utc"))
+  expect_identical(enc$y$axis, list(format = "%H:%M"))
+  # a date-time in the session's zone keeps the viewer's local time scale
+  local <- transform(d, at = as.POSIXct("2020-01-01") + 3600 * c(0, 6, 12))
+  enc <- spec_to_vegalite(vplot(local) |> mark_line(x = at, y = y))$encoding
+  expect_null(enc$x$scale$type)
+  expect_identical(enc$x$axis, list(format = "%H:%M"))
+  # Vega-Lite has no named zone: one is labelled in UTC, and reported
+  ny <- transform(
+    d,
+    at = as.POSIXct("2020-01-01", tz = "America/New_York") + 3600 * c(0, 6, 12)
+  )
+  expect_warning(
+    enc <- spec_to_vegalite(vplot(ny) |> mark_line(x = at, y = y))$encoding,
+    "America/New_York"
+  )
+  expect_identical(enc$x$scale$type, "utc")
+  # explicit breaks keep their own labels' format; a hidden axis gets none
+  p <- vplot(d) |>
+    mark_line(x = day, y = y) |>
+    scale_x_date(breaks = as.Date(c("2020-01-01", "2020-01-15")))
+  expect_identical(spec_to_vegalite(p)$encoding$x$axis$format, "%Y-%m-%d")
+  p <- vplot(d) |> mark_line(x = day, y = y) |> scale_x_date(breaks = NULL)
+  expect_null(spec_to_vegalite(p)$encoding$x$axis$format)
+  # the import reads the axis back as dates
+  back <- spec_from_vegalite(spec_to_vegalite(
+    vplot(d) |> mark_line(x = day, y = y)
+  ))
+  expect_s3_class(back@data$day, "Date")
+  expect_identical(
+    .build_panels(back)$scales$x$labels,
+    .build_panels(vplot(d) |> mark_line(x = day, y = y))$scales$x$labels
+  )
+})
+
 test_that("date limits export as a temporal domain and import as dates", {
   d <- data.frame(day = as.Date("2020-01-01") + c(0, 10, 20), y = c(1, 3, 2))
   lim <- as.Date(c("2019-12-15", "2020-02-01"))
@@ -447,7 +494,8 @@ test_that("an open date limit exports only its finite end", {
         seconds = 0,
         milliseconds = 250,
         utc = TRUE
-      )
+      ),
+      type = "utc"
     )
   )
   x <- spec_from_vegalite(vl)@scales[[1]]
