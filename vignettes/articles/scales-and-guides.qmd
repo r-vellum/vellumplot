@@ -131,10 +131,11 @@ vplot(d) |>
 
 ## Size, shape, and edge width
 
-Non-colour aesthetics have scales too. `scale_size()` maps values linearly to a
-marker-size `range` (in mm); `scale_shape()` cycles a set of shapes over the
-levels of a discrete aesthetic; `scale_edge_width()` does for network edges
-what `scale_size()` does for points.
+Non-colour aesthetics have scales too. `scale_size()` maps values to the
+marker's area over a size `range` (in mm, `c(1, 6)` by default), as ggplot2
+does, and `scale_radius()` maps them linearly to the size; `scale_shape()`
+cycles a set of shapes over the levels of a discrete aesthetic;
+`scale_edge_width()` maps values linearly to the width of network edges.
 
 The shape palette is `"circle"`, `"square"`, `"triangle"`, `"diamond"`, `"plus"`,
 `"cross"`, `"triangle_down"`, and `"star"` — eight in all, so a mapped `shape`
@@ -148,9 +149,11 @@ vplot(mtcars) |>
   scale_size(range = c(2, 9), name = "hp")
 ```
 
-`scale_size()` maps the value to the marker's *radius*. For bubble charts prefer
-`scale_size_area()`, which maps to the *area* (value 0 → size 0) so the ink is
-proportional to the value — the honest encoding:
+`scale_size()` spreads the data range over the size range by area, so the
+smallest value still gets a visible marker. For bubble charts prefer
+`scale_size_area()`, which makes the *area* proportional to the value itself
+(value 0 → size 0), so the ink is proportional to the value — the honest
+encoding:
 
 ```{r}
 vplot(mtcars) |>

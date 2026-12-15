@@ -1148,7 +1148,8 @@ test_that("oob on colour and size scales", {
   }
   expect_true(is.na(sz("censor")$map(0)))
   expect_equal(sz("squish")$map(10), 4)
-  expect_equal(sz("keep")$map(10), 5) # extrapolated
+  # extrapolated on the area scale: 10 is 4/3 of the way through c(2, 8)
+  expect_equal(sz("keep")$map(10), 1 + 3 * sqrt(4 / 3))
   expect_true(is.na(sz(NULL)$map(10))) # the default censors, as ggplot2
 })
 

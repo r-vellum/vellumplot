@@ -545,12 +545,29 @@ test_that("scale_size(range=) sets the output mm range", {
   expect_lte(max(sz$map(range(mtcars$hp))), 10 + 1e-9)
 })
 
-test_that("default size range is c(1, 4) via scale_size", {
+test_that("default size range is c(1, 6) via scale_size", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, size = hp) |>
     scale_size()
   rng <- range(train_scales(p)$size$map(range(mtcars$hp)))
-  expect_equal(rng, c(1, 4), tolerance = 1e-6)
+  expect_equal(rng, c(1, 6), tolerance = 1e-6)
+})
+
+test_that("scale_size() maps to area and scale_radius() to radius", {
+  d <- data.frame(x = 1:5, y = 1, s = c(0, 25, 50, 75, 100))
+  p <- vplot(d) |> mark_point(x = x, y = y, size = s)
+  area <- c(1, 1 + 5 * sqrt(c(0.25, 0.5, 0.75)), 6)
+  # the default scale and an explicit scale_size() both scale area
+  expect_equal(train_scales(p)$size$map(d$s), area)
+  expect_equal(train_scales(p |> scale_size())$size$map(d$s), area)
+  # the legend keys are drawn at the sizes the marks get
+  sz <- train_scales(p)$size
+  expect_equal(sz$legend_sizes, sz$map(sz$legend_breaks))
+  # scale_radius() is linear in the value
+  expect_equal(
+    train_scales(p |> scale_radius())$size$map(d$s),
+    c(1, 2.25, 3.5, 4.75, 6)
+  )
 })
 
 test_that("scale_size(limits=) sets the data domain", {
@@ -598,7 +615,7 @@ test_that("a factor mapped to size trains a discrete scale keyed by its levels",
   expect_identical(sc$levels, c("4", "6", "8"))
   expect_identical(sc$legend_labels, c("4", "6", "8"))
   # evenly spaced in area over the size range, smallest first
-  expect_equal(sc$legend_sizes^2, seq(1, 16, length.out = 3))
+  expect_equal(sc$legend_sizes^2, seq(4, 36, length.out = 3))
   expect_equal(sc$map(c("8", "4")), sc$legend_sizes[c(3, 1)])
   expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
 })

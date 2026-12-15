@@ -198,7 +198,23 @@ test_that("point sizes export as the areas vellumplot draws", {
     )
   }
   back <- spec_from_vegalite(spec_to_vegalite(p))
-  expect_equal(back@scales[[3]]@range, c(1, 4))
+  expect_equal(back@scales[[3]]@range, c(1, 6))
+  expect_identical(back@scales[[3]]@type, "continuous")
+})
+
+test_that("a scale_radius() reads back from Vega-Lite as a radius scale", {
+  d <- data.frame(x = 1:3, y = 1:3, v = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, size = v) |>
+    scale_radius(range = c(1, 4))
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  sc <- Filter(function(s) identical(s@aesthetic, "size"), back@scales)[[1]]
+  expect_identical(sc@type, "radius")
+  expect_equal(sc@range, c(1, 4))
+  expect_equal(
+    train_scales(back)$size$map(d$v),
+    train_scales(p)$size$map(d$v)
+  )
 })
 
 test_that("a discrete size draws each level and missing values as vellumplot does", {

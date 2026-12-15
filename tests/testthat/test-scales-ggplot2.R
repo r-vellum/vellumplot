@@ -507,6 +507,29 @@ test_that("scale_size_binned() matches ggplot2", {
   expect_no_error(vellum::as_vellum_scene(p))
 })
 
+test_that("the default size scale and scale_size() match ggplot2", {
+  skip_if_not_installed("ggplot2")
+  base <- vplot(mt) |> mark_point(x = wt, y = mpg, size = hp)
+  gbase <- ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, size = hp)) +
+    ggplot2::geom_point()
+  expect_equal(train_scales(base)$size$map(mt$hp), gg_data(gg(gbase))$size)
+  expect_equal(
+    train_scales(base |> scale_size(range = c(2, 10)))$size$map(mt$hp),
+    gg_data(gg(gbase + ggplot2::scale_size(range = c(2, 10))))$size
+  )
+})
+
+test_that("a discrete size spreads its levels over ggplot2's default range", {
+  skip_if_not_installed("ggplot2")
+  d <- transform(mt, cyl = factor(cyl, ordered = TRUE))
+  p <- vplot(d) |> mark_point(x = wt, y = mpg, size = cyl)
+  g <- gg_data(gg(
+    ggplot2::ggplot(d, ggplot2::aes(wt, mpg, size = cyl)) +
+      ggplot2::geom_point()
+  ))
+  expect_equal(train_scales(p)$size$map(d$cyl), g$size)
+})
+
 test_that("scale_radius() matches ggplot2", {
   skip_if_not_installed("ggplot2")
   p <- vplot(mt) |>

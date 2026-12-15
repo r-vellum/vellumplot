@@ -98,7 +98,7 @@ scale_size_ordinal(
 \item{plot}{A \link{PlotSpec}.}
 
 \item{range}{Numeric length-2 output size range in mm, or \code{NULL} for the
-default \code{c(1, 4)}.}
+default \code{c(1, 6)} (\code{c(2, 6)} for the discrete forms), as in ggplot2.}
 
 \item{limits}{Numeric length-2 data domain, or \code{NULL} to train from the data.}
 
@@ -146,17 +146,22 @@ range is spread over the levels that remain. \code{FALSE} keeps every level.
 The modified \link{PlotSpec}.
 }
 \description{
-Declare the scale for a mapped \code{size} aesthetic: data values map linearly to a
-point-size \code{range} (in mm). A size legend is drawn automatically.
+Declare the scale for a mapped \code{size} aesthetic: data values map to the
+marker's \strong{area} over a point-size \code{range} (in mm), as in ggplot2, so the
+size grows with the square root of the rescaled value and a value halfway
+through the data has its area halfway between the two ends. A size legend is
+drawn automatically. \code{\link[=scale_radius]{scale_radius()}} maps the values linearly to the size
+instead, and \code{\link[=scale_size_area]{scale_size_area()}} makes the area proportional to the value
+itself, with 0 at size 0.
 
 \code{scale_size_area()} maps the data value to the marker's \strong{area} rather than
 its radius, with value \code{0} at size \code{0} — the perceptually honest default for
 bubble charts (a value twice as large looks twice as big in ink). \code{max_size}
 is the size (mm) of the largest value.
 
-\code{scale_radius()} is ggplot2's radius-proportional size scale. vellumplot's
-\code{scale_size()} already maps the value linearly to the marker size, so it
-is \code{scale_size()} with ggplot2's default \code{range = c(1, 6)}.
+\code{scale_radius()} maps the value linearly to the marker size (its radius),
+as ggplot2's \code{scale_radius()}: a value halfway through the data gets the
+size halfway through \code{range}, so its area is less than half way.
 
 \code{scale_size_binned()} cuts the variable into classes and gives each class
 one size, the size of its centre on an area scale (as ggplot2's
@@ -172,7 +177,8 @@ an unordered variable, the ordinal form does not.
 }
 \details{
 A factor, character or logical mapped to \code{size} gets a discrete scale: the
-levels spread evenly (by area) over \code{range}, the legend keys are the levels,
+levels spread evenly (by area) over \code{range} (default \code{c(2, 6)}, as in
+ggplot2), the legend keys are the levels,
 and \code{breaks} picks which of them it shows. As in ggplot2, an unordered
 variable warns that size is not advised for it; an ordered factor does not.
 }
