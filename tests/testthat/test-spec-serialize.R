@@ -256,6 +256,91 @@ test_that("interactivity/animation are refused (not silently dropped) by as_spec
   expect_no_error(from_spec(as_spec(base)))
 })
 
+test_that("a per-row tooltip of a column or a constant round-trips through JSON", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:3, y = c(2, 5, 3), g = c("a", "b", "c"))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, tooltip = g, data_id = g, hover_color = "red")
+  ir <- as_spec(p)$layers[[1]]$interactivity
+  expect_identical(
+    ir,
+    list(
+      tooltip = list(field = "g"),
+      data_id = list(field = "g"),
+      hover_color = list(value = "red")
+    )
+  )
+  for (trusted in c(TRUE, FALSE)) {
+    back <- spec_from_json(spec_to_json(p), trusted = trusted)
+    ia <- back@layers[[1]]@interactivity
+    expect_identical(rlang::quo_get_expr(ia$tooltip), quote(g))
+    expect_identical(rlang::quo_get_expr(ia$hover_color), "red")
+    # the tooltips draw as they did
+    expect_identical(plot_svg(back), plot_svg(p))
+  }
+  # "title: value" lines of columns, as a Vega-Lite import builds them,
+  # are their fields, and go back out to Vega-Lite as they came in
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 3, n = "x"))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      tooltip = list(list(field = "n", title = "Name"), list(field = "b"))
+    )
+  )
+  imported <- spec_from_vegalite(vl)
+  expect_identical(
+    as_spec(imported)$layers[[1]]$interactivity$tooltip,
+    list(list(field = "n", title = "Name"), list(field = "b"))
+  )
+  back <- spec_from_json(spec_to_json(imported), trusted = FALSE)
+  expect_identical(
+    rlang::quo_get_expr(back@layers[[1]]@interactivity$tooltip),
+    quote(paste0("Name: ", n, "\n", "b: ", b))
+  )
+  expect_identical(
+    spec_to_vegalite(back)$encoding$tooltip,
+    spec_to_vegalite(imported)$encoding$tooltip
+  )
+  # the schema takes them
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  expect_true(v(spec_to_json(p)))
+  expect_true(v(spec_to_json(imported)))
+})
+
+test_that("a per-row expression is refused, and an untrusted spec carries no code there", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:3, y = c(2, 5, 3), g = c("a", "b", "c"))
+  expect_error(
+    as_spec(vplot(d) |> mark_point(x = x, y = y, tooltip = paste(g, x))),
+    class = "vellumplot_unserializable"
+  )
+  p <- vplot(d) |> mark_point(x = x, y = y, tooltip = g)
+  edited <- function(ia) {
+    x <- jsonlite::fromJSON(spec_to_json(p), simplifyVector = FALSE)
+    x$layers[[1]]$interactivity <- ia
+    jsonlite::toJSON(x, auto_unbox = TRUE)
+  }
+  for (ia in list(
+    list(tooltip = list(expr = "system('ls')")),
+    list(tooltip = list(field = "g", title = "G")),
+    list(tooltip = list(field = c("g", "x"))),
+    list(onclick = list(field = "g"))
+  )) {
+    expect_error(
+      spec_from_json(edited(ia), trusted = FALSE),
+      class = "vellumplot_unsafe_spec"
+    )
+    expect_error(
+      spec_from_json(edited(ia), trusted = TRUE),
+      class = "vellumplot_bad_spec"
+    )
+  }
+})
+
 test_that("ordered factors and POSIXct time zones survive a round-trip", {
   d <- data.frame(
     v = ordered(c("lo", "hi", "lo"), levels = c("lo", "hi")),

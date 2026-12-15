@@ -1637,9 +1637,11 @@ NULL
 spec_to_vegalite <- function(plot, json = FALSE) {
   notes <- new.env(parent = emptyenv())
   notes$dropped <- character(0)
-  # Per-row interactivity is not part of the spec IR. A layer's `tooltip`
-  # becomes Vega-Lite's tooltip channel; its other interactive
-  # arguments have no Vega-Lite channel and are reported.
+  # Per-row interactivity is taken off the layers before the spec IR is
+  # built, which refuses a tooltip expression Vega-Lite can still take as
+  # its fields. A layer's `tooltip` becomes Vega-Lite's tooltip channel;
+  # its other interactive arguments have no Vega-Lite channel and are
+  # reported.
   tips <- list()
   if (S7::S7_inherits(plot, PlotSpec)) {
     for (i in seq_along(plot@layers)) {
@@ -2780,8 +2782,8 @@ spec_from_vegalite <- function(
   if (!trusted) {
     env <- .spec_sandbox()
   }
-  # The tooltip channel is per-row interactivity, which the spec IR does not
-  # carry: set it on each layer once the plot is built.
+  # The tooltip channel is set on each layer once the plot is built, with
+  # the Vega-Lite definition it came from, which the export writes back.
   for (i in seq_along(out@layers)) {
     e <- if (i <= length(tooltips)) tooltips[[i]]
     if (!is.null(e)) {
