@@ -2906,7 +2906,9 @@ NULL
 # range when there is no trained range), or over each group's own range
 # (`trim = TRUE`).
 .stat_density <- function(L) {
-  x <- as.numeric(L$values$x)
+  # a squishing `oob` moves the values onto the scale's limits first, as
+  # ggplot2's scale does before the stat
+  x <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
   adjust <- L$stat_params$adjust %||% 1
   bw <- L$stat_params$bw %||% "nrd0"
   trim <- isTRUE(L$stat_params$trim)

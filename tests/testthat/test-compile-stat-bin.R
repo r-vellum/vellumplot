@@ -925,6 +925,18 @@ test_that("mark_density() spans the trained x scale, as ggplot2's", {
     ),
     list(c(5, 40))
   )
+  # a squishing oob moves the values onto the limits before the estimate
+  sq <- vplot(mtcars) |>
+    mark_density(x = mpg) |>
+    scale_x_continuous(limits = c(15, 30), oob = scales::oob_squish)
+  gsq <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+      ggplot2::geom_density() +
+      ggplot2::scale_x_continuous(limits = c(15, 30), oob = scales::oob_squish)
+  )
+  vsq <- sr_built(sq)$panels[[1]]$resolved[[1]]$values
+  expect_equal(range(vsq$x), c(15, 30))
+  expect_equal(vsq$y, gsq$y, tolerance = 1e-6)
   # trim = TRUE still ends each group at its own data
   trimmed <- panel_x(
     vplot(mtcars) |> mark_density(x = mpg, trim = TRUE) |> facet_wrap(~cyl)
