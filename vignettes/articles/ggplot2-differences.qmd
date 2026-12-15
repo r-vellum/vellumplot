@@ -210,6 +210,20 @@ vplot(mtcars) |>
   facet_wrap(~cyl)
 ```
 
+### Facet variables given as strings name columns
+
+`facet_wrap("my var")` and `facet_wrap(c("cyl", "a-b"))` facet by the columns
+with those names, and `facet_grid()` takes such names in `rows` and `cols` too.
+ggplot2 parses each string as R code, so `"my var"` is a syntax error there
+and `"a-b"` facets by `a` minus `b`; its `rows` and `cols` take only `vars()`. A single string holding
+a `~`, such as `"am ~ cyl"`, is read as a formula in both.
+
+Why: a character vector of facet variables is nearly always a vector of column
+names, and a column name need not be valid R code.
+
+For an expression, use a formula or `vars()`: `facet_wrap(~ a - b)` or
+`facet_wrap(vars(a - b))`.
+
 ## Stats
 
 ### Counting a numeric variable draws a discrete axis

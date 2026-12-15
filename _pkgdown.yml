@@ -243,6 +243,7 @@ reference:
   - coord_polar
   - coord_sf
   - facet_wrap
+  - vars
   - labellers
   - add_marginal
   - position

@@ -820,8 +820,18 @@ NULL
 
 # --- facet ------------------------------------------------------------------
 
+# A column with a non-syntactic name is written in backticks (`` `a-b` ``),
+# so reading it back does not parse it as code.
 .facet_side_to_ir <- function(qs) {
-  vapply(qs, function(q) rlang::as_label(rlang::quo_get_expr(q)), character(1))
+  vapply(
+    qs,
+    function(q) {
+      e <- rlang::quo_get_expr(q)
+      if (is.symbol(e)) deparse(e, backtick = TRUE) else rlang::as_label(e)
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
 }
 
 .facet_to_ir <- function(f) {

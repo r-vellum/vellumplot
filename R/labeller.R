@@ -284,6 +284,11 @@ as_labeller <- function(x, default = label_value, multi_line = TRUE) {
     function(q) rlang::as_label(rlang::quo_get_expr(q)),
     character(1)
   )
+  # a variable named in `vars()` goes by that name, as in ggplot2
+  nms <- names(quos)
+  if (!is.null(nms)) {
+    vars[nzchar(nms)] <- nms[nzchar(nms)]
+  }
   cols <- lapply(seq_along(quos), function(k) {
     vapply(parts, function(p) p[[k]], character(1))
   })
