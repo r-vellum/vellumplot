@@ -1291,38 +1291,76 @@ NULL
     out <- .vl_parse_temporal(d)
     return(if (inherits(out, c("Date", "POSIXct"))) out)
   }
-  num <- function(k, default) {
-    v <- d[[k]]
-    if (is.numeric(v) && length(v) == 1L && is.finite(v)) v else default
-  }
-  if (!is.list(d) || is.null(num("year", NULL))) {
+  if (!is.list(d) || is.null(d[["year"]])) {
     return(NULL)
   }
+  bad <- function(what) {
+    cli::cli_abort(
+      c("Cannot read a Vega-Lite DateTime.", "x" = "{what}"),
+      class = "vellumplot_bad_spec"
+    )
+  }
   # a month is its number or its English name, in full or abbreviated, in
-  # any case ("Mar", "march"); one of another form is not read as January
-  month <- d$month %||% 1
+  # any case ("Mar", "march"); one of another form is refused, not read as
+  # January
+  month <- d[["month"]] %||% 1
   if (is.character(month) && length(month) == 1L) {
     key <- tolower(month)
     month <- match(key, tolower(month.name))
     if (is.na(month)) {
       month <- match(key, tolower(month.abb))
     }
+    if (is.na(month)) {
+      bad(paste0("`month` \"", d[["month"]], "\" is no month name."))
+    }
   }
-  if (!is.numeric(month) || length(month) != 1L || is.na(month)) {
-    return(NULL)
+  # each part a whole number in its range, as sprintf() and the date
+  # arithmetic below need
+  parts <- list(
+    year = list(d[["year"]], c(0, 9999)),
+    month = list(month, c(1, 12)),
+    date = list(d[["date"]] %||% 1, c(1, 31)),
+    hours = list(d[["hours"]] %||% 0, c(0, 24)),
+    minutes = list(d[["minutes"]] %||% 0, c(0, 59)),
+    seconds = list(d[["seconds"]] %||% 0, c(0, 59)),
+    milliseconds = list(d[["milliseconds"]] %||% 0, c(0, 999))
+  )
+  for (k in names(parts)) {
+    v <- parts[[k]][[1]]
+    r <- parts[[k]][[2]]
+    whole <- is.numeric(v) &&
+      length(v) == 1L &&
+      is.finite(v) &&
+      v == round(v) &&
+      v >= r[1] &&
+      v <= r[2]
+    if (!whole) {
+      bad(paste0(
+        "`",
+        k,
+        "` must be a whole number from ",
+        r[1],
+        " to ",
+        r[2],
+        "."
+      ))
+    }
+    parts[[k]] <- v
   }
-  day <- sprintf("%04d-%02d-%02d", num("year"), month, num("date", 1))
+  day <- sprintf("%04d-%02d-%02d", parts$year, parts$month, parts$date)
+  out <- as.Date(day, format = "%Y-%m-%d")
+  if (is.na(out)) {
+    bad(paste0("`", day, "` is no date."))
+  }
   clock <- c("hours", "minutes", "seconds", "milliseconds")
   if (!any(clock %in% names(d))) {
-    out <- as.Date(day, format = "%Y-%m-%d")
-    return(if (!is.na(out)) out)
+    return(out)
   }
-  out <- as.POSIXct(day, tz = "UTC", format = "%Y-%m-%d") +
-    num("hours", 0) * 3600 +
-    num("minutes", 0) * 60 +
-    num("seconds", 0) +
-    num("milliseconds", 0) / 1000
-  if (!is.na(out)) out
+  as.POSIXct(day, tz = "UTC", format = "%Y-%m-%d") +
+    parts$hours * 3600 +
+    parts$minutes * 60 +
+    parts$seconds +
+    parts$milliseconds / 1000
 }
 
 # A domain's ends (DateTime objects, date text or epoch milliseconds, a null

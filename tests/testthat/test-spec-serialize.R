@@ -1102,6 +1102,7 @@ test_that("a single date, date-time or time-of-day break is written as an array"
   x$scales[[1]]$breaks <- list(.Date = "2020-01-11")
   back <- spec_from_json(jsonlite::toJSON(x, auto_unbox = TRUE))
   expect_identical(back@scales[[1]]@breaks, as.Date("2020-01-11"))
+})
 
 test_that("a date record reads only whole dates, epoch milliseconds and its zone", {
   skip_if_not_installed("jsonlite")
@@ -1144,6 +1145,18 @@ test_that("a date record reads only whole dates, epoch milliseconds and its zone
     "datetime"
   ))@scales[[1]]@domain
   expect_identical(format(at[1], tz = "UTC"), "2020-01-01 06:30:00")
+  # epoch milliseconds within a JavaScript date's range, and not mixed with
+  # text
+  refused(
+    list(.POSIXct = c(1e300, 0), tz = "UTC"),
+    "8.64e15",
+    type = "datetime"
+  )
+  refused(
+    list(.POSIXct = list(0, "2020-01-01 00:00:00"), tz = "UTC"),
+    "mixes",
+    type = "datetime"
+  )
   # a date-time in the session's zone keeps it, on a scale and in the data
   local <- as.POSIXct(c("2020-01-01 00:00", "2020-01-02 00:00"))
   lp <- vplot(data.frame(t = local, y = 1:2)) |>

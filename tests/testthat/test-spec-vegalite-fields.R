@@ -480,13 +480,19 @@ test_that("a temporal domain of DateTime objects imports, with months by name", 
   vl$encoding$x$scale <- list(domainMin = list(year = 2020, month = "Mar"))
   x <- spec_from_vegalite(vl)@scales[[1]]
   expect_identical(x@domain, as.Date(c("2020-03-01", NA)))
-  # a month of no known name is not read as January
-  vl$encoding$x$scale <- list(domainMin = list(year = 2020, month = "Marz"))
-  x <- Filter(
-    function(s) identical(s@aesthetic, "x"),
-    spec_from_vegalite(vl)@scales
-  )
-  expect_true(!length(x) || is.null(x[[1]]@domain))
+  # a month of no known name is refused, not read as January, as are parts
+  # that are not whole numbers in their range, or no day of the calendar
+  for (end in list(
+    list(year = 2020, month = "Marz"),
+    list(year = 2020, month = 2.5),
+    list(year = 2020.5),
+    list(year = 2020, month = 13),
+    list(year = 2020, month = 2, date = 30),
+    list(year = 2020, hours = -1)
+  )) {
+    vl$encoding$x$scale <- list(domainMin = end)
+    expect_error(spec_from_vegalite(vl), class = "vellumplot_bad_spec")
+  }
   # a domain of text that is no date is dropped, with a note
   vl$encoding$x$scale <- list(domain = list("soon", "later"))
   expect_warning(p <- spec_from_vegalite(vl), "not read as dates")

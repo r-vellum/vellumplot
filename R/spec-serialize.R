@@ -860,6 +860,20 @@ NULL
   one <- function(e) {
     length(e) == 1L && (is.character(e) || (!dated && is.numeric(e)))
   }
+  # text and numbers in one array: JSON reads `[0, "2020-01-01"]` as text
+  # throughout, so a number-shaped text among date-times says so too
+  mixed <- paste(
+    "date-times must be all text or all numbers (epoch milliseconds);",
+    "this array mixes the two."
+  )
+  if (
+    !dated &&
+      is.list(vals) &&
+      any(vapply(vals, is.character, logical(1))) &&
+      any(vapply(vals, is.numeric, logical(1)))
+  ) {
+    bad(mixed)
+  }
   vals <- scalars(one, what, NA)
   ok_type <- is.character(vals) ||
     (!dated && is.numeric(vals)) ||
@@ -867,7 +881,22 @@ NULL
   if (!ok_type) {
     bad(what)
   }
+  if (
+    !dated &&
+      is.character(vals) &&
+      any(grepl("^-?[0-9.]+([eE][-+]?[0-9]+)?$", vals))
+  ) {
+    bad(mixed)
+  }
   if (is.numeric(vals)) {
+    # JavaScript dates, which Vega-Lite's epoch milliseconds are, reach
+    # 8.64e15 ms either side of 1970
+    if (any(!is.na(vals) & !(is.finite(vals) & abs(vals) <= 8.64e15))) {
+      bad(paste(
+        "epoch milliseconds must lie within 8.64e15 of 0, the range of a",
+        "JavaScript date."
+      ))
+    }
     x <- .POSIXct(vals / 1000, tz = "UTC")
   } else {
     vals <- as.character(vals)
