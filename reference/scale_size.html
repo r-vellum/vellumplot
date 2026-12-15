@@ -5,15 +5,20 @@
       fontURL: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/output/chtml/fonts/woff-v2"
     }
   };
-</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Size scale — scale_size"><meta name="description" content="Declare the scale for a mapped size aesthetic: data values map linearly to a
-point-size range (in mm). A size legend is drawn automatically.
+</script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Size scale — scale_size"><meta name="description" content="Declare the scale for a mapped size aesthetic: data values map to the
+marker's area over a point-size range (in mm), as in ggplot2, so the
+size grows with the square root of the rescaled value and a value halfway
+through the data has its area halfway between the two ends. A size legend is
+drawn automatically. scale_radius() maps the values linearly to the size
+instead, and scale_size_area() makes the area proportional to the value
+itself, with 0 at size 0.
 scale_size_area() maps the data value to the marker's area rather than
 its radius, with value 0 at size 0 — the perceptually honest default for
 bubble charts (a value twice as large looks twice as big in ink). max_size
 is the size (mm) of the largest value.
-scale_radius() is ggplot2's radius-proportional size scale. vellumplot's
-scale_size() already maps the value linearly to the marker size, so it
-is scale_size() with ggplot2's default range = c(1, 6).
+scale_radius() maps the value linearly to the marker size (its radius),
+as ggplot2's scale_radius(): a value halfway through the data gets the
+size halfway through range, so its area is less than half way.
 scale_size_binned() cuts the variable into classes and gives each class
 one size, the size of its centre on an area scale (as ggplot2's
 scale_size_binned()); the legend keys the classes. Without breaks the
@@ -23,15 +28,20 @@ scale_size_manual() sets the size (mm) of each level of a discrete
 variable directly via values (named values match levels by name).
 scale_size_discrete() / scale_size_ordinal() spread the levels evenly
 (by area) over range; the discrete form warns that size is not advised for
-an unordered variable, the ordinal form does not."><meta property="og:description" content="Declare the scale for a mapped size aesthetic: data values map linearly to a
-point-size range (in mm). A size legend is drawn automatically.
+an unordered variable, the ordinal form does not."><meta property="og:description" content="Declare the scale for a mapped size aesthetic: data values map to the
+marker's area over a point-size range (in mm), as in ggplot2, so the
+size grows with the square root of the rescaled value and a value halfway
+through the data has its area halfway between the two ends. A size legend is
+drawn automatically. scale_radius() maps the values linearly to the size
+instead, and scale_size_area() makes the area proportional to the value
+itself, with 0 at size 0.
 scale_size_area() maps the data value to the marker's area rather than
 its radius, with value 0 at size 0 — the perceptually honest default for
 bubble charts (a value twice as large looks twice as big in ink). max_size
 is the size (mm) of the largest value.
-scale_radius() is ggplot2's radius-proportional size scale. vellumplot's
-scale_size() already maps the value linearly to the marker size, so it
-is scale_size() with ggplot2's default range = c(1, 6).
+scale_radius() maps the value linearly to the marker size (its radius),
+as ggplot2's scale_radius(): a value halfway through the data gets the
+size halfway through range, so its area is less than half way.
 scale_size_binned() cuts the variable into classes and gives each class
 one size, the size of its centre on an area scale (as ggplot2's
 scale_size_binned()); the legend keys the classes. Without breaks the
@@ -101,15 +111,20 @@ an unordered variable, the ordinal form does not."><meta property="og:image" con
     </div>
 
     <div class="ref-description section level2">
-    <p>Declare the scale for a mapped <code>size</code> aesthetic: data values map linearly to a
-point-size <code>range</code> (in mm). A size legend is drawn automatically.</p>
+    <p>Declare the scale for a mapped <code>size</code> aesthetic: data values map to the
+marker's <strong>area</strong> over a point-size <code>range</code> (in mm), as in ggplot2, so the
+size grows with the square root of the rescaled value and a value halfway
+through the data has its area halfway between the two ends. A size legend is
+drawn automatically. <code>scale_radius()</code> maps the values linearly to the size
+instead, and <code>scale_size_area()</code> makes the area proportional to the value
+itself, with 0 at size 0.</p>
 <p><code>scale_size_area()</code> maps the data value to the marker's <strong>area</strong> rather than
 its radius, with value <code>0</code> at size <code>0</code> — the perceptually honest default for
 bubble charts (a value twice as large looks twice as big in ink). <code>max_size</code>
 is the size (mm) of the largest value.</p>
-<p><code>scale_radius()</code> is ggplot2's radius-proportional size scale. vellumplot's
-<code>scale_size()</code> already maps the value linearly to the marker size, so it
-is <code>scale_size()</code> with ggplot2's default <code>range = c(1, 6)</code>.</p>
+<p><code>scale_radius()</code> maps the value linearly to the marker size (its radius),
+as ggplot2's <code>scale_radius()</code>: a value halfway through the data gets the
+size halfway through <code>range</code>, so its area is less than half way.</p>
 <p><code>scale_size_binned()</code> cuts the variable into classes and gives each class
 one size, the size of its centre on an area scale (as ggplot2's
 <code>scale_size_binned()</code>); the legend keys the classes. Without <code>breaks</code> the
@@ -218,7 +233,7 @@ an unordered variable, the ordinal form does not.</p>
 
 <dt id="arg-range">range<a class="anchor" aria-label="anchor" href="#arg-range"></a></dt>
 <dd><p>Numeric length-2 output size range in mm, or <code>NULL</code> for the
-default <code>c(1, 4)</code>.</p></dd>
+default <code>c(1, 6)</code> (<code>c(2, 6)</code> for the discrete forms), as in ggplot2.</p></dd>
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
@@ -292,7 +307,8 @@ range is spread over the levels that remain. <code>FALSE</code> keeps every leve
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A factor, character or logical mapped to <code>size</code> gets a discrete scale: the
-levels spread evenly (by area) over <code>range</code>, the legend keys are the levels,
+levels spread evenly (by area) over <code>range</code> (default <code>c(2, 6)</code>, as in
+ggplot2), the legend keys are the levels,
 and <code>breaks</code> picks which of them it shows. As in ggplot2, an unordered
 variable warns that size is not advised for it; an ordered factor does not.</p>
     </div>

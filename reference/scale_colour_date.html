@@ -269,7 +269,7 @@ ggplot2.</p></dd>
 
 <dt id="arg-range">range<a class="anchor" aria-label="anchor" href="#arg-range"></a></dt>
 <dd><p>For the size and alpha forms, the numeric length-2 output
-range: point size in mm (default <code>c(1, 4)</code>) or opacity (default
+range: point size in mm (default <code>c(1, 6)</code>) or opacity (default
 <code>c(0.1, 1)</code>).</p></dd>
 
 </dl></div>
@@ -289,8 +289,9 @@ or <code>aesthetics</code> (each constructor sets one aesthetic). A date scale m
 only its own class: a number, or a <code>Date</code> on a <code>_datetime</code> scale, is an
 error, as in ggplot2.</p>
 <p>The colour and fill forms ramp from <code>low</code> to <code>high</code> and draw a colourbar.
-The size and alpha forms map the dates linearly onto <code>range</code>, as
-<code><a href="scale_size.html">scale_size()</a></code> and <code><a href="scale_alpha.html">scale_alpha()</a></code> do.</p>
+The size form maps the dates to the marker's area over <code>range</code>, as
+<code><a href="scale_size.html">scale_size()</a></code> does, and the alpha form maps them linearly onto <code>range</code>, as
+<code><a href="scale_alpha.html">scale_alpha()</a></code> does.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

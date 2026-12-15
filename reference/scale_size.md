@@ -1,18 +1,22 @@
 # Size scale
 
-Declare the scale for a mapped `size` aesthetic: data values map
-linearly to a point-size `range` (in mm). A size legend is drawn
-automatically.
+Declare the scale for a mapped `size` aesthetic: data values map to the
+marker's **area** over a point-size `range` (in mm), as in ggplot2, so
+the size grows with the square root of the rescaled value and a value
+halfway through the data has its area halfway between the two ends. A
+size legend is drawn automatically. `scale_radius()` maps the values
+linearly to the size instead, and `scale_size_area()` makes the area
+proportional to the value itself, with 0 at size 0.
 
 `scale_size_area()` maps the data value to the marker's **area** rather
 than its radius, with value `0` at size `0` — the perceptually honest
 default for bubble charts (a value twice as large looks twice as big in
 ink). `max_size` is the size (mm) of the largest value.
 
-`scale_radius()` is ggplot2's radius-proportional size scale.
-vellumplot's `scale_size()` already maps the value linearly to the
-marker size, so it is `scale_size()` with ggplot2's default
-`range = c(1, 6)`.
+`scale_radius()` maps the value linearly to the marker size (its
+radius), as ggplot2's `scale_radius()`: a value halfway through the data
+gets the size halfway through `range`, so its area is less than half
+way.
 
 `scale_size_binned()` cuts the variable into classes and gives each
 class one size, the size of its centre on an area scale (as ggplot2's
@@ -123,7 +127,7 @@ scale_size_ordinal(
 - range:
 
   Numeric length-2 output size range in mm, or `NULL` for the default
-  `c(1, 4)`.
+  `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
 
 - limits:
 
@@ -200,10 +204,10 @@ The modified
 ## Details
 
 A factor, character or logical mapped to `size` gets a discrete scale:
-the levels spread evenly (by area) over `range`, the legend keys are the
-levels, and `breaks` picks which of them it shows. As in ggplot2, an
-unordered variable warns that size is not advised for it; an ordered
-factor does not.
+the levels spread evenly (by area) over `range` (default `c(2, 6)`, as
+in ggplot2), the legend keys are the levels, and `breaks` picks which of
+them it shows. As in ggplot2, an unordered variable warns that size is
+not advised for it; an ordered factor does not.
 
 ## Examples
 

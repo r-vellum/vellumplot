@@ -198,7 +198,7 @@ scale_alpha_datetime(
 - range:
 
   For the size and alpha forms, the numeric length-2 output range: point
-  size in mm (default `c(1, 4)`) or opacity (default `c(0.1, 1)`).
+  size in mm (default `c(1, 6)`) or opacity (default `c(0.1, 1)`).
 
 ## Value
 
@@ -221,12 +221,12 @@ only its own class: a number, or a `Date` on a `_datetime` scale, is an
 error, as in ggplot2.
 
 The colour and fill forms ramp from `low` to `high` and draw a
-colourbar. The size and alpha forms map the dates linearly onto `range`,
-as
+colourbar. The size form maps the dates to the marker's area over
+`range`, as
 [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)
-and
+does, and the alpha form maps them linearly onto `range`, as
 [`scale_alpha()`](https://r-vellum.github.io/vellumplot/reference/scale_alpha.md)
-do.
+does.
 
 ## See also
 

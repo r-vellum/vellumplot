@@ -825,6 +825,8 @@ Map data values to visual properties, with trained domains and guides.
 - [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   : Facet a plot into a grid of panels
+- [`vars()`](https://r-vellum.github.io/vellumplot/reference/vars.md) :
+  Quote faceting variables
 - [`label_value()`](https://r-vellum.github.io/vellumplot/reference/labellers.md)
   [`label_both()`](https://r-vellum.github.io/vellumplot/reference/labellers.md)
   [`label_parsed()`](https://r-vellum.github.io/vellumplot/reference/labellers.md)

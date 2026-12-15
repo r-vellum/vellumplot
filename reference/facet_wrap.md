@@ -22,10 +22,12 @@ facet_wrap(
 
 facet_grid(
   plot,
-  facets,
+  rows = NULL,
+  cols = NULL,
   scales = c("fixed", "free_x", "free_y", "free"),
   space = c("fixed", "free_x", "free_y", "free"),
-  labeller = NULL
+  labeller = NULL,
+  facets = NULL
 )
 ```
 
@@ -38,9 +40,18 @@ facet_grid(
 
 - facets:
 
-  A faceting formula. For `facet_wrap()`, one-sided such as `~ cyl` (one
-  or more `+`-separated variables); for `facet_grid()`, a two-sided
-  `rows ~ cols` (use `.` for no faceting on a side).
+  For `facet_wrap()`, the faceting variables: a one-sided formula such
+  as `~ cyl` (one or more `+`-separated variables),
+  [`vars()`](https://r-vellum.github.io/vellumplot/reference/vars.md)
+  (`vars(cyl, gear)`) or a character vector of column names
+  (`c("cyl", "gear")`). For `facet_grid()`, another name for `rows`,
+  kept for code that names it. A column whose name is not syntactic is
+  written in backticks in a formula or
+  [`vars()`](https://r-vellum.github.io/vellumplot/reference/vars.md)
+  (`` ~ `my var` ``), or as it stands in a character vector
+  (`"my var"`); a character vector names columns, it is not parsed as
+  code. A single string holding a `~`, such as `"am ~ cyl"`, is read as
+  a formula, as in ggplot2.
 
 - ncol, nrow:
 
@@ -66,6 +77,17 @@ facet_grid(
   [`as_labeller()`](https://r-vellum.github.io/vellumplot/reference/labellers.md)).
   The default, `NULL`, shows the values, several variables on one side
   joined by `", "`.
+
+- rows, cols:
+
+  For `facet_grid()`, as in ggplot2: `rows` is a two-sided formula
+  `rows ~ cols` (use `.` for no faceting on a side), or the row
+  variables as
+  [`vars()`](https://r-vellum.github.io/vellumplot/reference/vars.md) or
+  a character vector of column names; `cols` the column variables as
+  [`vars()`](https://r-vellum.github.io/vellumplot/reference/vars.md) or
+  a character vector, when `rows` is not a formula. `scales`, `space`
+  and `labeller` come after them, so name them.
 
 - space:
 
@@ -109,6 +131,18 @@ than a quarter of the plot's height. Wrap those yourself with
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
 
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl)
+
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg) |>
+  facet_grid(vars(am), vars(cyl))
+
+
+# a column whose name is not syntactic
+d <- data.frame(x = 1:4, y = 1:4, `fuel type` = c("a", "a", "b", "b"),
+  check.names = FALSE)
+vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(vars(`fuel type`))
+
+vplot(d) |> mark_point(x = x, y = y) |> facet_wrap("fuel type")
 
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
