@@ -199,7 +199,10 @@ inline values of a <code>temporal</code> field become a <code>Date</code> (bare
 <code>linewidth</code>, else the mark's default) and a point or rug its opacity, as
 Vega-Lite's defaults differ (a 2 px line, points at 70% opacity); on
 import, a width other than the default reads back as <code>linewidth</code> and a
-mark's opacity as <code>alpha</code>.</p>
+mark's opacity as <code>alpha</code>. A mark with no <code>color</code> or <code>fill</code> carries the
+colour vellumplot draws it in (black points and lines, grey35 bars, white
+box plots outlined in grey20, in the theme's <code><a href="element_geom.html">element_geom()</a></code> ink and
+paper), where Vega-Lite would draw it blue.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
 <code>scale: {zero: false}</code>, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's <code>tooltip =</code> is Vega-Lite's <code>tooltip</code>
