@@ -57,7 +57,10 @@ names only some values writes just those (its unnamed values are unused,
 as in ggplot2); labels with only some values named, or a name repeated in
 either, are refused. Dates, date-times and times of day (\code{hms}), as data
 or as a scale's limits and breaks, are written with their class (a time
-of day as its seconds) and read back as such. The single exception is theme
+of day as its seconds) and read back as such; a date-time keeps its time
+zone, the session's too (\code{tz: ""}). A spec's dates must be whole
+\code{YYYY-MM-DD} text and its date-times \verb{YYYY-MM-DD hh:mm:ss} text or epoch
+milliseconds; anything else is refused. The single exception is theme
 element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.
