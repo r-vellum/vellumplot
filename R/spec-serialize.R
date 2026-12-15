@@ -742,14 +742,16 @@ NULL
 # `YYYY-MM-DD`, a date-time as its UTC wall clock with its display zone
 # alongside, so the instant and the axis labels both survive. A time of day
 # (`hms`) is its seconds, as JSON writes an `hms` as text it cannot read back.
+# The values stay an array when there is one (`I()`), as the schema wants,
+# where `auto_unbox` would write a lone break as a scalar.
 .time_to_ir <- function(v) {
   if (inherits(v, "Date")) {
-    return(list(.Date = as.character(v)))
+    return(list(.Date = I(as.character(v))))
   }
   if (inherits(v, "hms")) {
-    return(list(.hms = as.numeric(v)))
+    return(list(.hms = I(as.numeric(v))))
   }
-  out <- list(.POSIXct = format(v, "%Y-%m-%d %H:%M:%OS6", tz = "UTC"))
+  out <- list(.POSIXct = I(format(v, "%Y-%m-%d %H:%M:%OS6", tz = "UTC")))
   tz <- attr(v, "tzone")
   if (!is.null(tz) && length(tz) == 1L && nzchar(tz)) {
     out$tz <- tz
@@ -759,6 +761,16 @@ NULL
 
 # The tags `.time_to_ir()` writes.
 .TIME_TAGS <- c(".Date", ".POSIXct", ".hms")
+
+# The scale types whose limits (`domain`) are a range, `c(min, max)`.
+.RANGE_SCALE_TYPES <- c(
+  "continuous",
+  "binned",
+  "area",
+  "date",
+  "datetime",
+  "time"
+)
 
 # Seconds as a time of day (`hms`), built directly: hms is only suggested.
 .new_hms <- function(secs) {
@@ -798,7 +810,11 @@ NULL
       "."
     ))
   }
+  # (a scalar, from a file older than the array-only schema, reads as one)
   vals <- v[[tags]]
+  if (inherits(vals, "AsIs")) {
+    vals <- unclass(vals)
+  }
   if (identical(tags, ".hms")) {
     if (is.list(vals)) {
       ok <- vapply(
@@ -869,6 +885,24 @@ NULL
         trusted
       )
     }
+  }
+  # A continuous, binned or time scale's limits are two values (an end may
+  # be null). JSON reads `[5]` and `5` alike, so one value, a date record's
+  # too, is refused here, naming the field, rather than failing in training.
+  if (
+    !is.null(args$domain) &&
+      isTRUE(args$type %in% .RANGE_SCALE_TYPES) &&
+      length(args$domain) != 2L
+  ) {
+    where <- paste0("scales[[", i, "]]$domain")
+    what <- "the limits of a continuous or time scale are two values."
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec"
+    )
   }
   pal <- args$palette
   if (is.list(pal) && length(pal) && all(vapply(pal, .is_pattern_ir, NA))) {

@@ -171,9 +171,9 @@
       "type": "object",
       "description": "Dates ({\".Date\": [\"2020-01-01\", ...]}), date-times ({\".POSIXct\": [\"2020-01-01 06:00:00\", ...], \"tz\": \"America/New_York\"}) or times of day ({\".hms\": [3600, ...]}): dates and date-times as text, a date-time as its UTC clock time, tz the zone it displays in, and times of day as seconds; null for an open limit.",
       "properties": {
-        ".Date": { "type": ["array", "string"], "items": { "type": ["string", "null"] } },
-        ".POSIXct": { "type": ["array", "string"], "items": { "type": ["string", "null"] } },
-        ".hms": { "type": ["array", "number"], "items": { "type": ["number", "null"] } },
+        ".Date": { "type": "array", "items": { "type": ["string", "null"] } },
+        ".POSIXct": { "type": "array", "items": { "type": ["string", "null"] } },
+        ".hms": { "type": "array", "items": { "type": ["number", "null"] } },
         "tz": { "type": "string" }
       },
       "oneOf": [
