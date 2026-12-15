@@ -477,6 +477,21 @@ NULL
   if (is.list(dom)) {
     dom <- unlist(dom, use.names = FALSE)
   }
+  # Stops whose radii are linear in the domain came from `scale_radius()`;
+  # any others are read as `scale_size()`, which scales area.
+  if (
+    is.numeric(dom) &&
+      length(dom) == length(r) &&
+      length(r) > 2L &&
+      diff(range(r)) > 0 &&
+      all(is.finite(dom))
+  ) {
+    fit <- r[1L] +
+      (dom - dom[1L]) * (r[length(r)] - r[1L]) / (dom[length(dom)] - dom[1L])
+    if (max(abs(fit - r)) < 1e-6 * diff(range(r))) {
+      srec$type <- "radius"
+    }
+  }
   if (is.numeric(dom) && length(dom) > 2L) {
     srec$domain <- dom[c(1L, length(dom))]
   }
@@ -510,8 +525,9 @@ NULL
 # vellumplot draws its constant shape (`.shape_size_factor()`: pch 20 is 2/3
 # of pch 19, ...), or a mapped one, whose scale writes the areas vellumplot
 # draws: a discrete scale one per level, a continuous one at nine stops
-# over its range, which Vega-Lite interpolates piecewise (vellumplot scales
-# the radius, so the area grows faster than linearly).
+# over its range, which Vega-Lite interpolates piecewise (the area is not
+# linear in the value: `scale_size()` adds a constant to its square root and
+# `scale_radius()` grows it as the square of the value).
 .vl_point_size <- function(def, L, trained, values = NULL) {
   if (is.numeric(def$value)) {
     sp <- .shape_parts(.pch_to_shape(L$params$shape %||% "circle"))

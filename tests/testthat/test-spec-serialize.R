@@ -60,6 +60,18 @@ test_that("scales round-trip (continuous, manual, gradient2)", {
   expect_identical(xsc$trans, "log10")
 })
 
+test_that("scale_radius() round-trips through JSON and stays linear", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, size = hp) |>
+    scale_radius(range = c(1, 4))
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(back@scales[[1]]@type, "radius")
+  expect_equal(
+    train_scales(back)$size$map(mtcars$hp),
+    train_scales(p)$size$map(mtcars$hp)
+  )
+})
+
 test_that("coord and facet round-trip", {
   p <- cars_pts() |>
     coord_flip() |>
