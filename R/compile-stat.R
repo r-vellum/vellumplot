@@ -595,8 +595,9 @@ NULL
 # scales (`.stat_bin_ranges()`), as ggplot2's `stat_bin()`, `stat_bin_2d()`,
 # `stat_bindot()` and `stat_bin_hex()` do from `scale$dimension()`: a
 # histogram's breaks, a dot plot's default bin width, a hex lattice's cell
-# size (the lattice itself is vellumplot's own).
-.SCALE_RANGE_STATS <- c("bin", "bin2d", "dotplot", "hexbin")
+# size (the lattice itself is vellumplot's own). `stat_density()` evaluates
+# its curve over that range too.
+.SCALE_RANGE_STATS <- c("bin", "bin2d", "density", "dotplot", "hexbin")
 
 # Per panel, the trained range of its x and y position scales in the space
 # the stats compute in (`.stat_trans()`), as `list(x =, y =)`, for the bin
@@ -2898,16 +2899,24 @@ NULL
 # A 1-D kernel density of x (per group): a dense (x, density) curve. Groups with
 # fewer than 2 finite points are skipped with a warning (a density needs >= 2).
 #
-# As in ggplot2, the curve is evaluated over the data's range only, never the
-# ~3-bandwidth tails `stats::density()` pads by default: over the whole layer's
-# x range (`trim = FALSE`, the default, so every group's curve spans the same
-# x), or over each group's own range (`trim = TRUE`).
+# As in ggplot2, the curve is evaluated over the scale's range only, never the
+# ~3-bandwidth tails `stats::density()` pads by default: over the trained range
+# of the panel's x scale (`trim = FALSE`, the default, so every group's curve,
+# and on a fixed facet axis every panel's, spans the same x; the layer's own x
+# range when there is no trained range), or over each group's own range
+# (`trim = TRUE`).
 .stat_density <- function(L) {
-  x <- as.numeric(L$values$x)
+  # a squishing `oob` moves the values onto the scale's limits first, as
+  # ggplot2's scale does before the stat
+  x <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
   adjust <- L$stat_params$adjust %||% 1
   bw <- L$stat_params$bw %||% "nrd0"
   trim <- isTRUE(L$stat_params$trim)
-  layer_rng <- .finite_range(x)
+  layer_rng <- if (length(L$stat_range$x) == 2L) {
+    as.numeric(L$stat_range$x)
+  } else {
+    .finite_range(x)
+  }
   # groups skipped with a warning of their own, out of all the groups
   n_skipped <- 0L
   grp <- .group_key(L)

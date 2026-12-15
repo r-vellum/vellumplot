@@ -874,6 +874,76 @@ test_that("partial limits on a reversed axis open on ggplot2's side", {
   )
 })
 
+test_that("mark_density() spans the trained x scale, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  panel_x <- function(p) {
+    built <- sr_built(p)
+    lapply(built$panels, function(pn) range(pn$resolved[[1]]$values$x))
+  }
+  gg_x <- function(g) {
+    d <- ggplot2::layer_data(g)
+    unname(lapply(split(d$x, d$PANEL), range))
+  }
+  # fixed facets: every panel's curve spans the shared scale
+  fixed <- panel_x(vplot(mtcars) |> mark_density(x = mpg) |> facet_wrap(~cyl))
+  for (r in fixed) {
+    expect_equal(r, range(mtcars$mpg))
+  }
+  expect_equal(
+    fixed,
+    gg_x(
+      ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+        ggplot2::geom_density() +
+        ggplot2::facet_wrap(~cyl)
+    )
+  )
+  # free facets: each panel's own range
+  free <- panel_x(
+    vplot(mtcars) |>
+      mark_density(x = mpg) |>
+      facet_wrap(~cyl, scales = "free_x")
+  )
+  expect_equal(
+    free,
+    gg_x(
+      ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+        ggplot2::geom_density() +
+        ggplot2::facet_wrap(~cyl, scales = "free_x")
+    )
+  )
+  # a second layer and the scale's limits widen the range
+  d <- data.frame(v = mtcars$mpg, px = rep(c(0, 40), 16))
+  expect_equal(
+    panel_x(vplot(d) |> mark_density(x = v) |> mark_point(x = px, y = 0)),
+    list(c(0, 40))
+  )
+  expect_equal(
+    panel_x(
+      vplot(mtcars) |>
+        mark_density(x = mpg) |>
+        scale_x_continuous(limits = c(5, 40))
+    ),
+    list(c(5, 40))
+  )
+  # a squishing oob moves the values onto the limits before the estimate
+  sq <- vplot(mtcars) |>
+    mark_density(x = mpg) |>
+    scale_x_continuous(limits = c(15, 30), oob = scales::oob_squish)
+  gsq <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+      ggplot2::geom_density() +
+      ggplot2::scale_x_continuous(limits = c(15, 30), oob = scales::oob_squish)
+  )
+  vsq <- sr_built(sq)$panels[[1]]$resolved[[1]]$values
+  expect_equal(range(vsq$x), c(15, 30))
+  expect_equal(vsq$y, gsq$y, tolerance = 1e-6)
+  # trim = TRUE still ends each group at its own data
+  trimmed <- panel_x(
+    vplot(mtcars) |> mark_density(x = mpg, trim = TRUE) |> facet_wrap(~cyl)
+  )
+  expect_equal(trimmed, unname(lapply(split(mtcars$mpg, mtcars$cyl), range)))
+})
+
 test_that("an identity layer carries no stat range", {
   d <- data.frame(x = c(1, 2, 2, 3, 3, 3, 5, 6), f = rep(c("p", "q"), each = 4))
   bp <- sr_built(
