@@ -820,8 +820,18 @@ NULL
 
 # --- facet ------------------------------------------------------------------
 
+# A column with a non-syntactic name is written in backticks (`` `a-b` ``),
+# so reading it back does not parse it as code.
 .facet_side_to_ir <- function(qs) {
-  vapply(qs, function(q) rlang::as_label(rlang::quo_get_expr(q)), character(1))
+  vapply(
+    qs,
+    function(q) {
+      e <- rlang::quo_get_expr(q)
+      if (is.symbol(e)) deparse(e, backtick = TRUE) else rlang::as_label(e)
+    },
+    character(1),
+    USE.NAMES = FALSE
+  )
 }
 
 .facet_to_ir <- function(f) {
@@ -850,6 +860,10 @@ NULL
   if (length(cols)) {
     out$cols <- as.list(cols)
   }
+  # The names given in `vars(Group = x)` label the strips; one entry per
+  # variable, "" for an unnamed one, and left out when none is named.
+  out$row_names <- .facet_side_names_to_ir(f@rows)
+  out$col_names <- .facet_side_names_to_ir(f@cols)
   if (!is.null(f@ncol)) {
     out$ncol <- f@ncol
   }
@@ -863,6 +877,37 @@ NULL
     out$space <- f@space
   }
   out
+}
+
+# The names of one side's facet quosures for the spec, or NULL when none is
+# named.
+.facet_side_names_to_ir <- function(qs) {
+  nms <- names(qs)
+  if (is.null(nms) || !any(nzchar(nms))) {
+    return(NULL)
+  }
+  as.list(nms)
+}
+
+# Give the facet quosures `qs` read from a spec their recorded names `nms`
+# (`.facet_side_names_to_ir()`), when there are as many.
+.facet_side_names_from_ir <- function(qs, nms) {
+  nms <- unlist(nms, use.names = FALSE)
+  if (is.character(nms) && length(nms) == length(qs)) {
+    names(qs) <- nms
+  }
+  qs
+}
+
+# A facet field as the plain column name a backticked symbol names
+# (`` `my var` `` -> `my var`), for exports that refer to data columns;
+# anything else as it is.
+.facet_field_name <- function(field) {
+  if (!is.character(field) || length(field) != 1L) {
+    return(field)
+  }
+  e <- tryCatch(rlang::parse_expr(field), error = function(err) NULL)
+  if (is.symbol(e)) as.character(e) else field
 }
 
 .facet_side_from_ir <- function(x, env) {
@@ -881,8 +926,14 @@ NULL
 .facet_from_ir <- function(rec, env) {
   FacetSpec(
     type = rec[["type"]],
-    rows = .facet_side_from_ir(rec[["rows"]], env),
-    cols = .facet_side_from_ir(rec[["cols"]], env),
+    rows = .facet_side_names_from_ir(
+      .facet_side_from_ir(rec[["rows"]], env),
+      rec[["row_names"]]
+    ),
+    cols = .facet_side_names_from_ir(
+      .facet_side_from_ir(rec[["cols"]], env),
+      rec[["col_names"]]
+    ),
     ncol = if (!is.null(rec[["ncol"]])) as.integer(rec[["ncol"]]) else NULL,
     nrow = if (!is.null(rec[["nrow"]])) as.integer(rec[["nrow"]]) else NULL,
     labeller = if (!is.null(rec[["labeller"]])) {

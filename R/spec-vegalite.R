@@ -1883,6 +1883,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     facet_calc <- new.env(parent = emptyenv())
     facet_calc$transform <- list()
     facet_def <- function(field) {
+      field <- .facet_field_name(field)
       def <- list(field = field, type = "nominal")
       vals <- .vl_facet_values(plot, field)
       def$sort <- .vl_facet_sort(vals)

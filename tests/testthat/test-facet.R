@@ -1,9 +1,129 @@
 # The resolve lattice and faceting.
 
-test_that("facet_wrap()/facet_grid() require a formula", {
+test_that("facet_wrap()/facet_grid() reject facets that name no variable", {
   p <- cars_pts()
-  expect_error(facet_wrap(p, "cyl"), "formula")
-  expect_error(facet_grid(p, "x"), "formula")
+  expect_error(facet_wrap(p, 1), "formula, `vars\\(\\)` or a character")
+  expect_error(facet_wrap(p, NA_character_), "character vector")
+  expect_error(facet_grid(p, list(1)), "`rows` must be")
+  expect_error(facet_grid(p, facets = list(1)), "`facets` must be")
+  expect_error(facet_grid(p, cols = 2), "`cols` must be")
+  expect_error(facet_grid(p, "gear", facets = am ~ cyl), "not both")
+  expect_error(facet_grid(p, am ~ cyl, cols = "gear"), "not both")
+})
+
+nonsyntactic_df <- function() {
+  data.frame(
+    x = 1:6,
+    y = 1:6,
+    `my var` = rep(c("a", "b"), 3),
+    `a-b` = rep(c("p", "q", "r"), 2),
+    a = 10,
+    b = 1,
+    check.names = FALSE
+  )
+}
+
+facet_labels <- function(p) {
+  fa <- vellumplot:::.facet_assign(p)
+  if (identical(p@facet@type, "wrap")) {
+    fa$wrap_labels
+  } else {
+    list(rows = fa$row_labels, cols = fa$col_labels)
+  }
+}
+
+test_that("facet_wrap() takes non-syntactic column names in every form", {
+  skip_if_not_installed("ggplot2")
+  p <- vplot(nonsyntactic_df()) |> mark_point(x = x, y = y)
+  for (f in list(
+    ~`a-b`,
+    "~ `a-b`",
+    "a-b",
+    vars(`a-b`),
+    ggplot2::vars(`a-b`)
+  )) {
+    expect_identical(facet_labels(facet_wrap(p, f)), c("p", "q", "r"))
+  }
+  expect_identical(facet_labels(facet_wrap(p, "my var")), c("a", "b"))
+  expect_length(facet_labels(facet_wrap(p, c("my var", "a-b"))), 6L)
+})
+
+test_that("a character facet names a column; a formula or vars() is code", {
+  p <- vplot(nonsyntactic_df()) |> mark_point(x = x, y = y)
+  # `a - b` is 9 in every row, so the expression gives one panel
+  expect_identical(facet_labels(facet_wrap(p, ~ a - b)), "9")
+  expect_identical(facet_labels(facet_wrap(p, vars(a - b))), "9")
+  expect_identical(facet_labels(facet_wrap(p, "a-b")), c("p", "q", "r"))
+})
+
+test_that("facet_grid() takes rows and cols as vars() or column names", {
+  p <- vplot(nonsyntactic_df()) |> mark_point(x = x, y = y)
+  want <- list(rows = c("a", "b"), cols = c("p", "q", "r"))
+  expect_identical(facet_labels(facet_grid(p, `my var` ~ `a-b`)), want)
+  expect_identical(facet_labels(facet_grid(p, "`my var` ~ `a-b`")), want)
+  expect_identical(
+    facet_labels(facet_grid(p, rows = vars(`my var`), cols = vars(`a-b`))),
+    want
+  )
+  expect_identical(
+    facet_labels(facet_grid(p, rows = "my var", cols = "a-b")),
+    want
+  )
+  # positionally, as in ggplot2: rows, then cols
+  expect_identical(
+    facet_labels(facet_grid(p, vars(`my var`), vars(`a-b`))),
+    want
+  )
+  expect_identical(facet_labels(facet_grid(p, facets = `my var` ~ `a-b`)), want)
+  # vars() alone gives the rows; a one-sided formula the columns
+  expect_identical(facet_labels(facet_grid(p, vars(`my var`)))$rows, want$rows)
+  expect_identical(facet_labels(facet_grid(p, ~`a-b`))$cols, want$cols)
+  expect_length(facet_grid(p, ~`a-b`)@facet@rows, 0L)
+})
+
+test_that("a name given in vars() labels the strips", {
+  p <- vplot(nonsyntactic_df()) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(vars(Group = `my var`), labeller = label_both)
+  svg <- svg_text(p)
+  expect_match(svg, "Group: a", fixed = TRUE)
+  expect_match(svg, "Group: b", fixed = TRUE)
+})
+
+test_that("vars() matches ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  expect_identical(vars(cyl, `my var`), ggplot2::vars(cyl, `my var`))
+})
+
+test_that("a facet on a non-syntactic column round-trips through JSON", {
+  p <- vplot(nonsyntactic_df()) |>
+    mark_point(x = x, y = y) |>
+    facet_grid(`my var` ~ `a-b`)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(
+    facet_labels(back),
+    list(rows = c("a", "b"), cols = c("p", "q", "r"))
+  )
+})
+
+test_that("the names given in vars() round-trip through JSON", {
+  p <- vplot(nonsyntactic_df()) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(vars(Group = `my var`), labeller = label_both)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(names(back@facet@cols), "Group")
+  expect_match(svg_text(back), "Group: a", fixed = TRUE)
+  # unnamed variables write no names
+  plain <- vplot(nonsyntactic_df()) |>
+    mark_point(x = x, y = y) |>
+    facet_grid(vars(`my var`), vars(Kind = `a-b`))
+  ir <- as_spec(plain)$facet
+  expect_null(ir$row_names)
+  expect_identical(unlist(ir$col_names), "Kind")
+  expect_identical(
+    names(spec_from_json(spec_to_json(plain))@facet@cols),
+    "Kind"
+  )
 })
 
 test_that(".layer_panel_idx matches a layer's own data and falls back when the facet var is absent", {

@@ -37,6 +37,35 @@ FacetSpec <- S7::new_class(
   lapply(.split_plus(side), function(t) rlang::new_quosure(t, env))
 }
 
+# Facet quosures from what ggplot2's `as_facets_list()` takes for one set of
+# variables: a list of quosures from `vars()` (ggplot2's and dplyr's are the
+# same object), a character vector of column names, or a one-sided formula.
+# A name is a column name as it stands, so a non-syntactic one such as
+# `"my var"` or `"a-b"` is not parsed as code. A single string holding a `~`
+# is read as a formula, as in ggplot2. NULL gives no variables.
+.as_facet_quos <- function(x, arg, env) {
+  if (is.null(x)) {
+    return(list())
+  }
+  if (rlang::is_quosures(x)) {
+    return(Filter(function(q) !rlang::quo_is_null(q), as.list(x)))
+  }
+  if (is.character(x) && length(x) == 1L && grepl("~", x, fixed = TRUE)) {
+    x <- stats::as.formula(x, env = env)
+  }
+  if (rlang::is_formula(x)) {
+    return(.side_quos(rlang::f_rhs(x), rlang::f_env(x)))
+  }
+  if (is.character(x) && !anyNA(x) && all(nzchar(x))) {
+    return(lapply(x, function(nm) rlang::new_quosure(rlang::sym(nm), env)))
+  }
+  cli::cli_abort(
+    "{.arg {arg}} must be a formula, {.fn vars} or a character vector of
+      column names, not {.obj_type_friendly {x}}.",
+    call = rlang::caller_env()
+  )
+}
+
 # Translate a `scales=` argument into the resolve lattice (free => independent).
 .apply_free <- function(plot, scales) {
   if (scales %in% c("free_x", "free")) {
@@ -71,9 +100,21 @@ FacetSpec <- S7::new_class(
 #' `labeller = label_wrap_gen()` or a `"\n"` in the label.
 #'
 #' @param plot A [PlotSpec].
-#' @param facets A faceting formula. For `facet_wrap()`, one-sided such as
-#'   `~ cyl` (one or more `+`-separated variables); for `facet_grid()`, a
-#'   two-sided `rows ~ cols` (use `.` for no faceting on a side).
+#' @param facets For `facet_wrap()`, the faceting variables: a one-sided
+#'   formula such as `~ cyl` (one or more `+`-separated variables), [vars()]
+#'   (`vars(cyl, gear)`) or a character vector of column names
+#'   (`c("cyl", "gear")`). For `facet_grid()`, another name for `rows`, kept
+#'   for code that names it. A column whose name is not syntactic is written
+#'   in backticks in a formula or [vars()] (`` ~ `my var` ``), or as it
+#'   stands in a character vector (`"my var"`); a character vector names
+#'   columns, it is not parsed as code. A single string holding a `~`, such
+#'   as `"am ~ cyl"`, is read as a formula, as in ggplot2.
+#' @param rows,cols For `facet_grid()`, as in ggplot2: `rows` is a two-sided
+#'   formula `rows ~ cols` (use `.` for no faceting on a side), or the row
+#'   variables as [vars()] or a character vector of column names; `cols` the
+#'   column variables as [vars()] or a character vector, when `rows` is not
+#'   a formula. `scales`, `space` and `labeller` come after them, so name
+#'   them.
 #' @param ncol,nrow Number of columns/rows for `facet_wrap()`.
 #' @param scales One of `"fixed"` (default), `"free_x"`, `"free_y"`, `"free"`.
 #'   `"free_x"` frees the horizontal axis and `"free_y"` the vertical one, so
@@ -96,6 +137,15 @@ FacetSpec <- S7::new_class(
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl)
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>
+#'   facet_grid(vars(am), vars(cyl))
+#'
+#' # a column whose name is not syntactic
+#' d <- data.frame(x = 1:4, y = 1:4, `fuel type` = c("a", "a", "b", "b"),
+#'   check.names = FALSE)
+#' vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(vars(`fuel type`))
+#' vplot(d) |> mark_point(x = x, y = y) |> facet_wrap("fuel type")
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
 #'   facet_grid(am ~ cyl, labeller = label_both)
 #' @export
 facet_wrap <- function(
@@ -109,10 +159,12 @@ facet_wrap <- function(
   .check_plot(plot)
   scales <- match.arg(scales)
   labeller <- .as_facet_labeller(labeller)
-  if (!rlang::is_formula(facets)) {
-    cli::cli_abort("{.arg facets} must be a formula like {.code ~ cyl}.")
+  if (missing(facets)) {
+    cli::cli_abort(
+      "{.fn facet_wrap} needs {.arg facets}, e.g. {.code ~ cyl}."
+    )
   }
-  cols <- .side_quos(rlang::f_rhs(facets), environment(facets))
+  cols <- .as_facet_quos(facets, "facets", rlang::caller_env())
   if (!length(cols)) {
     cli::cli_abort(
       "{.fn facet_wrap} needs at least one variable, e.g. {.code ~ cyl}."
@@ -132,21 +184,47 @@ facet_wrap <- function(
 #' @export
 facet_grid <- function(
   plot,
-  facets,
+  rows = NULL,
+  cols = NULL,
   scales = c("fixed", "free_x", "free_y", "free"),
   space = c("fixed", "free_x", "free_y", "free"),
-  labeller = NULL
+  labeller = NULL,
+  facets = NULL
 ) {
   .check_plot(plot)
   scales <- match.arg(scales)
   space <- match.arg(space)
   labeller <- .as_facet_labeller(labeller)
-  if (!rlang::is_formula(facets)) {
-    cli::cli_abort("{.arg facets} must be a formula like {.code rows ~ cols}.")
+  env <- rlang::caller_env()
+  rows_arg <- "rows"
+  if (!is.null(facets)) {
+    if (!is.null(rows)) {
+      cli::cli_abort(
+        "Give the row variables in {.arg rows} or {.arg facets}, not both."
+      )
+    }
+    rows <- facets
+    rows_arg <- "facets"
   }
-  env <- environment(facets)
-  rows <- .side_quos(rlang::f_lhs(facets), env)
-  cols <- .side_quos(rlang::f_rhs(facets), env)
+  if (
+    is.character(rows) && length(rows) == 1L && grepl("~", rows, fixed = TRUE)
+  ) {
+    rows <- stats::as.formula(rows, env = env)
+  }
+  # A formula holds both sides (`~ cyl` and `. ~ cyl` facet columns only).
+  if (rlang::is_formula(rows)) {
+    if (!is.null(cols)) {
+      cli::cli_abort(
+        "Give the column variables in the formula or {.arg cols}, not both."
+      )
+    }
+    fenv <- rlang::f_env(rows)
+    cols <- .side_quos(rlang::f_rhs(rows), fenv)
+    rows <- .side_quos(rlang::f_lhs(rows), fenv)
+  } else {
+    rows <- .as_facet_quos(rows, rows_arg, env)
+    cols <- .as_facet_quos(cols, "cols", env)
+  }
   if (!length(rows) && !length(cols)) {
     cli::cli_abort(
       "{.fn facet_grid} needs a variable on at least one side of the formula."
@@ -161,6 +239,24 @@ facet_grid <- function(
   )
   .apply_free(plot, scales)
 }
+
+#' Quote faceting variables
+#'
+#' `vars()` quotes the variables [facet_wrap()] and [facet_grid()] facet by,
+#' as ggplot2's `vars()`: column names or expressions evaluated in the data.
+#' A column whose name is not syntactic goes in backticks
+#' (`` vars(`my var`) ``). A name given to an argument (`vars(Cylinders =
+#' cyl)`) is the variable's name in the strip labels ([label_both()]). The
+#' object is the same as ggplot2's and dplyr's `vars()`, so code ported from
+#' ggplot2 works unchanged with either.
+#'
+#' @param ... Variables or expressions, evaluated in the data when the plot is
+#'   drawn.
+#' @return A list of quosures.
+#' @examples
+#' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(vars(cyl, am))
+#' @export
+vars <- function(...) rlang::quos(...)
 
 #' Resolve scales as shared or independent across panels
 #'
