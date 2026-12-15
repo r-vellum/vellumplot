@@ -735,3 +735,64 @@ test_that("default labels switch to scientific notation for huge and tiny values
   expect_identical(lab(c(1e-6, 5e-6))[1], "0.000001")
   expect_identical(lab(c(2007, 2025))[1], "2010")
 })
+
+test_that("a time of day axis breaks and labels as clock times", {
+  d <- data.frame(t = .new_hms(c(10000, 20000, 30000)), y = 1:3)
+  # with or without scale_x_time(), as ggplot2 labels hms
+  for (p in list(
+    vplot(d) |> mark_point(x = t, y = y),
+    vplot(d) |> mark_point(x = t, y = y) |> scale_x_time()
+  )) {
+    x <- .build_panels(p)$scales$x
+    expect_identical(x$time_unit, "second")
+    expect_identical(x$breaks, 3600 * 3:8)
+    expect_identical(x$labels, sprintf("%02d:00:00", 3:8))
+  }
+  # seconds on scale_x_time() are times of day too
+  secs <- vplot(transform(d, t = as.numeric(t))) |>
+    mark_point(x = t, y = y) |>
+    scale_x_time()
+  expect_identical(.build_panels(secs)$scales$x$labels[1], "03:00:00")
+  # date_labels formats them, explicit breaks label as clock times
+  p <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_time(date_labels = "%H:%M")
+  expect_identical(.build_panels(p)$scales$x$labels[1:2], c("03:00", "04:00"))
+  p <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_time(breaks = .new_hms(c(14400, 21600)))
+  expect_identical(
+    .build_panels(p)$scales$x$labels,
+    c("04:00:00", "06:00:00")
+  )
+  # a short span breaks at round seconds
+  short <- data.frame(t = .new_hms(c(0, 50, 100)), y = 1:3)
+  expect_identical(
+    .build_panels(vplot(short) |> mark_point(x = t, y = y))$scales$x$labels[2],
+    "00:00:20"
+  )
+})
+
+test_that("a colour over times of day trains a continuous scale with clock-time keys", {
+  d <- data.frame(t = .new_hms(c(10000, 20000, 30000)), y = 1:3)
+  for (aes in c("color", "size")) {
+    p <- vplot(d) |> mark_point(x = y, y = y, !!aes := t)
+    sc <- .build_panels(p)$scales[[aes]]
+    expect_identical(sc$type, "continuous")
+    expect_identical(sc$legend_labels[1], "03:00:00")
+  }
+  # a time scale from a spec maps times of day, and nothing else
+  p <- vplot(d) |> mark_point(x = y, y = y, color = t)
+  p@scales <- list(ScaleSpec(aesthetic = "color", type = "time"))
+  expect_identical(.build_panels(p)$scales$color$type, "continuous")
+  p@data$t <- as.numeric(p@data$t)
+  expect_error(.build_panels(p), "hms")
+})
+
+test_that("times of day print as hms prints them", {
+  expect_identical(
+    .format_time(.new_hms(c(-30, 1.5, 90000, NA))),
+    c("-00:00:30", "00:00:01.5", "25:00:00", NA)
+  )
+  expect_identical(.format_time(.new_hms(5400), "%H:%M"), "01:30")
+})

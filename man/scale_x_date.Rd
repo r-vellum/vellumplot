@@ -107,8 +107,11 @@ The modified \link{PlotSpec}.
 Position scales for \code{Date} (\verb{scale_*_date}), date-time \code{POSIXct}
 (\verb{scale_*_datetime}), and time-of-day / \code{difftime} / \code{hms}
 (\verb{scale_*_time}) axes. A \code{Date}/\code{POSIXct} column already gets a sensible date
-axis automatically; declare one of these to control the break interval or the
-label format.
+axis automatically, and an \code{hms} column a time axis labelled with clock
+times (\code{"06:00:00"}), as ggplot2 labels them; declare one of these to
+control the break interval or the label format. \verb{scale_*_time()} reads
+plain numbers as seconds since midnight, and its \code{date_labels} format
+times of day as clock times (\code{"\%H:\%M"}).
 }
 \examples{
 df <- data.frame(day = as.Date("2020-01-01") + 0:364, y = cumsum(rnorm(365)))

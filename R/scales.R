@@ -1114,8 +1114,11 @@ scale_y_discrete <- function(
 #' Position scales for `Date` (`scale_*_date`), date-time `POSIXct`
 #' (`scale_*_datetime`), and time-of-day / `difftime` / `hms`
 #' (`scale_*_time`) axes. A `Date`/`POSIXct` column already gets a sensible date
-#' axis automatically; declare one of these to control the break interval or the
-#' label format.
+#' axis automatically, and an `hms` column a time axis labelled with clock
+#' times (`"06:00:00"`), as ggplot2 labels them; declare one of these to
+#' control the break interval or the label format. `scale_*_time()` reads
+#' plain numbers as seconds since midnight, and its `date_labels` format
+#' times of day as clock times (`"%H:%M"`).
 #'
 #' @param plot A [PlotSpec].
 #' @param limits Length-2 vector giving the axis range (same class as the data),

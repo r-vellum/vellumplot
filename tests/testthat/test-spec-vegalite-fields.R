@@ -574,9 +574,18 @@ test_that("a time of day exports as a temporal field labelled with its clock tim
   )
   expect_s3_class(back@data$t, "POSIXct")
   expect_false(any(vapply(back@scales, function(s) s@type == "time", NA)))
-  # a discrete channel over times of day reads them as hms prints them
+  # a colour over times of day is continuous, a clock-time legend on a utc
+  # scale
+  cont <- spec_to_vegalite(vplot(d) |> mark_point(x = b, y = b, color = t))
+  expect_identical(cont$encoding$color$type, "temporal")
+  expect_identical(cont$encoding$color$scale$type, "utc")
+  expect_identical(cont$encoding$color$legend, list(format = "%H:%M:%S"))
+  expect_identical(cont$data$values[[2]]$t, "1970-01-01T05:30:00.000Z")
+  # a discrete one reads them as hms prints them
   disc <- suppressWarnings(spec_to_vegalite(
-    vplot(d) |> mark_point(x = b, y = b, color = t)
+    vplot(d) |>
+      mark_point(x = b, y = b, color = t) |>
+      scale_color_discrete()
   ))
   expect_identical(disc$data$values[[2]]$t, "05:30:00")
   expect_identical(disc$encoding$color$type, "nominal")
