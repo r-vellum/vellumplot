@@ -62,6 +62,15 @@ element customisation, which is styling orthogonal to the data spec: the
 theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.
 
+A layer's per-row interactive arguments (\verb{tooltip =}, \verb{data_id =},
+\verb{hover_group =}, \verb{hover_color =}, \verb{selected_color =}) are written when
+each is a column (\code{{"field": "name"}}) or a constant (\code{{"value": "text"}}); a tooltip may also be "title: value" lines of columns
+(\code{paste0("Name: ", name, "\\n", "Age: ", age)}, the form
+\code{\link[=spec_from_vegalite]{spec_from_vegalite()}} gives a Vega-Lite tooltip of several fields),
+written as an array of \verb{\{"field", "title"\}}. Any other expression is code
+and is refused; a spec read back builds these arguments from column names
+alone.
+
 Channel expressions are stored as text (a column name, or an expression like
 \code{log(x)}); the quosure's captured environment is dropped, so an encoding that
 closes over a local variable will not round-trip.
@@ -125,6 +134,8 @@ Parameters are checked too:
 \code{\link[=as_spec]{as_spec()}} writes, and a layer's \code{params} and \code{stat_params} only
 settings some mark or stat takes. An unknown key is refused, because a
 reader that looks up \code{fun} would otherwise find a key named \code{funX};
+\item a layer's \code{interactivity} may hold only the per-row arguments, each a
+column or a constant (a tooltip also an array of \verb{\{"field", "title"\}});
 \item a function named as text (\code{fun}, \code{fun.min}, \code{fun.max}, \code{fun.data},
 \code{distribution}, and \code{mark_signif()}'s \code{method}) must be one string: one
 of the functions above, \code{"mad"}, \code{"IQR"}, \code{"quantile"}, a summary

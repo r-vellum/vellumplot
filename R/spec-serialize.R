@@ -353,12 +353,6 @@ NULL
       "a hand-drawn sketch is styling and cannot be serialized."
     )
   }
-  if (length(L@interactivity)) {
-    .unserializable(
-      "layer$interactivity",
-      "per-row interactivity expressions are not serializable yet."
-    )
-  }
   if (!is.null(L@clip)) {
     .unserializable(
       "layer$clip",
@@ -402,10 +396,156 @@ NULL
   if (length(L@effects)) {
     out$effects <- lapply(L@effects, .effect_to_ir)
   }
+  ia <- .interactivity_to_ir(L@interactivity)
+  if (length(ia)) {
+    out$interactivity <- ia
+  }
   out
 }
 
-.layer_from_ir <- function(rec, env, trusted = TRUE) {
+# --- per-row interactivity ----------------------------------------------------
+
+# A layer's per-row interactive arguments (`tooltip =`, `data_id =`, ...) ->
+# IR records. Each is a column (`{field}`) or a constant (`{value}`); a
+# tooltip may also be the "title: value" lines of several columns, as a
+# Vega-Lite import builds them (`paste0("Name: ", n, "\n", "b: ", b)`), an
+# array of `{field, title}`, the form Vega-Lite's tooltip takes. Any other
+# expression is code, which a spec does not carry, and is refused.
+.interactivity_to_ir <- function(ia) {
+  out <- list()
+  for (nm in names(ia)) {
+    q <- ia[[nm]]
+    e <- if (rlang::is_quosure(q)) rlang::quo_get_expr(q) else q
+    rec <- if (rlang::is_symbol(e)) {
+      list(field = rlang::as_string(e))
+    } else if (is.atomic(e) && length(e) == 1L && !is.na(e)) {
+      list(value = e)
+    } else if (identical(nm, "tooltip")) {
+      .tooltip_lines_to_ir(e)
+    }
+    if (is.null(rec)) {
+      .unserializable(
+        paste0("layer$interactivity$", nm),
+        paste(
+          "only a column or a constant serializes (a tooltip may also be",
+          "\"title: value\" lines of columns); an expression is code."
+        )
+      )
+    }
+    out[[nm]] <- rec
+  }
+  out
+}
+
+# A tooltip expression of "title: value" lines, `paste0("t1: ", f1, "\n",
+# "t2: ", f2, ...)` -> the array of `{field, title}` it reads (a title that
+# is the field's name left out), or NULL for any other expression.
+.tooltip_lines_to_ir <- function(e) {
+  if (!rlang::is_call(e, "paste0") || !is.null(names(e))) {
+    return(NULL)
+  }
+  args <- as.list(e)[-1]
+  n <- (length(args) + 1L) / 3L
+  if (n < 1 || n != round(n)) {
+    return(NULL)
+  }
+  out <- vector("list", n)
+  for (k in seq_len(n)) {
+    at <- 3L * (k - 1L)
+    title <- args[[at + 1L]]
+    field <- args[[at + 2L]]
+    if (
+      !(is.character(title) && length(title) == 1L && endsWith(title, ": ")) ||
+        !rlang::is_symbol(field) ||
+        (k < n && !identical(args[[at + 3L]], "\n"))
+    ) {
+      return(NULL)
+    }
+    field <- rlang::as_string(field)
+    title <- substr(title, 1L, nchar(title) - 2L)
+    out[[k]] <- if (identical(title, field)) {
+      list(field = field)
+    } else {
+      list(field = field, title = title)
+    }
+  }
+  out
+}
+
+# The reverse: the IR records -> the quosures in `env` a layer's
+# `interactivity` holds. A column is that symbol, a constant itself, and a
+# tooltip's array of fields its "title: value" lines (`.tooltip_from_vl()`),
+# which keep the array to export to Vega-Lite as it was. The records may come
+# from an untrusted spec: only these shapes are read, so nothing in one
+# becomes code beyond column references.
+.interactivity_from_ir <- function(rec, env, where, trusted = TRUE) {
+  bad <- function(what) {
+    if (trusted) {
+      cli::cli_abort(
+        c("Cannot read {.field {where}}.", "x" = "{what}"),
+        class = "vellumplot_bad_spec"
+      )
+    }
+    .unsafe_spec(where, what)
+  }
+  if (!length(rec)) {
+    return(list())
+  }
+  if (!is.list(rec) || is.null(names(rec)) || !all(nzchar(names(rec)))) {
+    bad("it must be a JSON object of interactive arguments.")
+  }
+  unknown <- setdiff(names(rec), .INTERACT_ARGS)
+  if (length(unknown)) {
+    bad(paste0("unknown key `", unknown[1], "`."))
+  }
+  one_string <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
+  field_def <- function(d, title = FALSE) {
+    is.list(d) &&
+      !is.null(names(d)) &&
+      all(names(d) %in% c("field", if (title) "title")) &&
+      one_string(d$field) &&
+      (is.null(d$title) || one_string(d$title))
+  }
+  out <- list()
+  for (nm in names(rec)) {
+    d <- rec[[nm]]
+    tip <- identical(nm, "tooltip")
+    q <- if (field_def(d)) {
+      rlang::new_quosure(rlang::sym(d$field), env)
+    } else if (
+      is.list(d) &&
+        identical(names(d), "value") &&
+        is.atomic(d$value) &&
+        length(d$value) == 1L &&
+        !is.na(d$value)
+    ) {
+      rlang::new_quosure(d$value, env)
+    } else if (
+      tip &&
+        is.list(d) &&
+        length(d) &&
+        is.null(names(d)) &&
+        all(vapply(d, field_def, logical(1), title = TRUE))
+    ) {
+      tq <- rlang::new_quosure(.tooltip_from_vl(list(tooltip = d)), env)
+      attr(tq, "vellumplot_vl_tooltip") <- d
+      tq
+    }
+    if (is.null(q)) {
+      bad(paste0(
+        "`",
+        nm,
+        "` must be {\"field\": <column>} or {\"value\": <constant>}",
+        if (tip) ", or an array of {\"field\", \"title\"}",
+        "."
+      ))
+    }
+    out[[nm]] <- q
+  }
+  out
+}
+
+.layer_from_ir <- function(rec, env, trusted = TRUE, i = 1L) {
   enc <- list()
   for (nm in names(rec[["encoding"]])) {
     enc[[nm]] <- .channel_from_ir(rec[["encoding"]][[nm]], env)
@@ -428,7 +568,13 @@ NULL
     position = rec[["position"]] %||% "identity",
     blend = rec[["blend"]] %||% "normal",
     z = as.integer(rec[["z"]] %||% 0L),
-    effects = lapply(rec[["effects"]] %||% list(), .effect_from_ir)
+    effects = lapply(rec[["effects"]] %||% list(), .effect_from_ir),
+    interactivity = .interactivity_from_ir(
+      rec[["interactivity"]],
+      env,
+      paste0("layers[[", i, "]]$interactivity"),
+      trusted
+    )
   )
 }
 
@@ -1202,6 +1348,16 @@ NULL
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.
 #'
+#' A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
+#' `hover_group =`, `hover_color =`, `selected_color =`) are written when
+#' each is a column (`{"field": "name"}`) or a constant (`{"value":
+#' "text"}`); a tooltip may also be "title: value" lines of columns
+#' (`paste0("Name: ", name, "\n", "Age: ", age)`, the form
+#' [spec_from_vegalite()] gives a Vega-Lite tooltip of several fields),
+#' written as an array of `{"field", "title"}`. Any other expression is code
+#' and is refused; a spec read back builds these arguments from column names
+#' alone.
+#'
 #' Channel expressions are stored as text (a column name, or an expression like
 #' `log(x)`); the quosure's captured environment is dropped, so an encoding that
 #' closes over a local variable will not round-trip.
@@ -1263,6 +1419,8 @@ NULL
 #'   [as_spec()] writes, and a layer's `params` and `stat_params` only
 #'   settings some mark or stat takes. An unknown key is refused, because a
 #'   reader that looks up `fun` would otherwise find a key named `funX`;
+#' * a layer's `interactivity` may hold only the per-row arguments, each a
+#'   column or a constant (a tooltip also an array of `{"field", "title"}`);
 #' * a function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
 #'   `distribution`, and `mark_signif()`'s `method`) must be one string: one
 #'   of the functions above, `"mad"`, `"IQR"`, `"quantile"`, a summary
@@ -1481,12 +1639,10 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
     height = as.double(spec[["height"]] %||% 4),
     dpi = as.double(spec[["dpi"]] %||% 96)
   )
-  p@layers <- lapply(
-    spec[["layers"]] %||% list(),
-    .layer_from_ir,
-    env = env,
-    trusted = trusted
-  )
+  layers <- spec[["layers"]] %||% list()
+  p@layers <- lapply(seq_along(layers), function(i) {
+    .layer_from_ir(layers[[i]], env, trusted, i)
+  })
   scales <- spec[["scales"]] %||% list()
   p@scales <- lapply(seq_along(scales), function(i) {
     .scale_from_ir(scales[[i]], i, trusted)

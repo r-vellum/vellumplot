@@ -281,7 +281,8 @@ NULL
     "position",
     "blend",
     "z",
-    "effects"
+    "effects",
+    "interactivity"
   ),
   channel = c("field", "expr", "type", "after_stat", "condition"),
   condition = c("selection", "empty", "if_false"),
