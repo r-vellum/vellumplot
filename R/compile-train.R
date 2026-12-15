@@ -699,6 +699,14 @@ NULL
 ) {
   name <- title # resolved by the titles record (.plot_titles)
   raw <- do.call(c, values) # combine across layers, preserving class
+  # c() keeps a time of day's class only while hms is loaded
+  hms_vals <- Filter(length, values)
+  if (
+    length(hms_vals) &&
+      all(vapply(hms_vals, inherits, logical(1), what = "hms"))
+  ) {
+    raw <- .new_hms(unlist(lapply(hms_vals, as.numeric), use.names = FALSE))
+  }
   # A binned position scale bins the continuous variable (ticks at boundaries,
   # data drawn at bin centres). Checked before the numeric branch since the data
   # is numeric.
@@ -733,16 +741,66 @@ NULL
   }
 }
 
-# Coerce a numeric vector back to the class of a Date/POSIXct prototype, so
-# scales::breaks_width() (which is class-aware) sees the right type.
+# Coerce a numeric vector back to the class of a Date/POSIXct/hms prototype,
+# so scales::breaks_width() (which is class-aware) sees the right type.
 .as_like_time <- function(num, proto) {
   if (inherits(proto, "Date")) {
     structure(num, class = "Date")
   } else if (inherits(proto, "POSIXct")) {
     .POSIXct(num, tz = attr(proto, "tzone") %||% "")
+  } else if (inherits(proto, "hms")) {
+    .new_hms(num)
   } else {
     num
   }
+}
+
+# Dates, date-times or times of day as label text: `fmt` (a strftime
+# format) when given, else as they print. A time of day (`hms`) prints as
+# its clock time, `hh:mm:ss` with any fraction of a second (hours run past
+# 24, and a negative one takes a sign), as hms prints it; a `fmt` formats it
+# as the date-time it is on 1 January 1970 UTC ("%H:%M"). Formatted here, as
+# hms is only suggested and format() would fall back to "10000 secs".
+.format_time <- function(x, fmt = NULL) {
+  if (!inherits(x, "hms")) {
+    return(if (is.null(fmt)) format(x) else format(x, fmt))
+  }
+  secs <- as.numeric(x)
+  if (!is.null(fmt)) {
+    return(format(.POSIXct(secs, tz = "UTC"), fmt, tz = "UTC"))
+  }
+  a <- abs(secs)
+  whole <- floor(a + 1e-6)
+  frac <- a - whole
+  out <- sprintf(
+    "%s%02d:%02d:%02d",
+    ifelse(secs < 0, "-", ""),
+    whole %/% 3600,
+    (whole %/% 60) %% 60,
+    whole %% 60
+  )
+  part <- !is.na(frac) & frac > 1e-6
+  out[part] <- paste0(
+    out[part],
+    sub(
+      "^0",
+      "",
+      formatC(frac[part], format = "f", digits = 6, drop0trailing = TRUE)
+    )
+  )
+  out[is.na(secs)] <- NA_character_
+  out
+}
+
+# Times of day as a time scale reads them: an `hms` column, or numbers
+# (seconds) on a time scale (`scale_x_time()`), as ggplot2's hms transform
+# reads them. A date or date-time, or any other duration, is not one.
+.is_time_of_day <- function(raw, scalespec = NULL) {
+  inherits(raw, "hms") ||
+    (!is.null(scalespec) &&
+      identical(scalespec@type, "time") &&
+      is.numeric(raw) &&
+      !inherits(raw, c("Date", "POSIXct")))
 }
 
 # Default breaks for a date/time axis: `pretty()` at decreasing densities until
@@ -768,8 +826,16 @@ NULL
     list(breaks = cand$breaks[k], labels = cand$labels[k])
   }
   for (n in c(5L, 4L, 3L, 2L, 1L)) {
-    b <- pretty(x, n)
-    lab <- if (!is.null(dlabels) && inherits(b, c("Date", "POSIXct"))) {
+    # times of day break at round seconds, minutes or hours (ggplot2's
+    # `breaks_hms()`), as pretty() would break their seconds at 10000
+    b <- if (inherits(x, "hms")) {
+      .new_hms(as.numeric(scales::breaks_timespan("secs", n)(as.numeric(x))))
+    } else {
+      pretty(x, n)
+    }
+    lab <- if (inherits(b, "hms")) {
+      .format_time(b, dlabels)
+    } else if (!is.null(dlabels) && inherits(b, c("Date", "POSIXct"))) {
       format(b, dlabels)
     } else {
       attr(b, "labels") %||% format(b)
@@ -1072,7 +1138,7 @@ NULL
   lim = NULL,
   fit = NULL
 ) {
-  is_time <- inherits(raw, c("Date", "POSIXct")) ||
+  is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
     (!is.null(scalespec) && scalespec@type %in% c("date", "datetime", "time"))
   # `lim` is the coord's zoom (`coord_cartesian(xlim =)`): it sets the window
   # but censors nothing. Only the scale's own limits pass through its `oob`.
@@ -1146,6 +1212,12 @@ NULL
     dbreaks <- if (!is.null(scalespec)) scalespec@date_breaks else NULL
     dlabels <- if (!is.null(scalespec)) scalespec@date_labels else NULL
     is_classed <- inherits(raw, c("Date", "POSIXct"))
+    # times of day break and label as clock times, whether an hms column or
+    # seconds on scale_*_time()
+    time_of_day <- .is_time_of_day(raw, scalespec)
+    if (time_of_day) {
+      raw <- .new_hms(as.numeric(raw))
+    }
     tfun <- .oob_wrap(function(v) as.numeric(v), scalespec, oob_rng)
     domain <- .expand_domain(rng, scalespec)
     unpadded <- rng
@@ -1180,11 +1252,14 @@ NULL
       }
     }
     breaks <- as.numeric(braw)
+    if (time_of_day) {
+      braw <- .new_hms(breaks)
+    }
     labels <- lab %||%
-      (if (!is.null(dlabels) && inherits(braw, c("Date", "POSIXct"))) {
-        format(braw, dlabels)
+      (if (!is.null(dlabels) && inherits(braw, c("Date", "POSIXct", "hms"))) {
+        .format_time(braw, dlabels)
       } else {
-        format(braw)
+        .format_time(braw)
       })
     # `type` stays "continuous" so downstream (guides/coord) reads it as is; the
     # date/datetime nature is reported separately via `time_unit` (below), which a
@@ -1193,7 +1268,7 @@ NULL
     type <- "continuous"
     trans_name <- "identity"
     time_unit <- if (
-      inherits(raw, "POSIXct") ||
+      inherits(raw, c("POSIXct", "hms")) ||
         (!is.null(scalespec) && scalespec@type %in% c("datetime", "time"))
     ) {
       "second"
@@ -1627,7 +1702,7 @@ NULL
   } else {
     "discrete"
   }
-  if (type %in% c("date", "datetime")) {
+  if (type %in% c("date", "datetime", "time")) {
     .check_date_scale_values(values, type, aes)
     type <- "continuous"
   }
@@ -1827,7 +1902,7 @@ NULL
       # days or seconds since 1970 for a date or date-time, as on a position
       # scale (the Vega-Lite export reads it as a temporal field)
       time_unit = if (!is.null(time_proto)) {
-        if (inherits(time_proto, "POSIXct")) "second" else "day"
+        if (inherits(time_proto, c("POSIXct", "hms"))) "second" else "day"
       },
       # the zone a date-time's labels are formatted in
       time_zone = if (inherits(time_proto, "POSIXct")) {
@@ -1889,16 +1964,13 @@ NULL
   dated <- !is.null(time_proto) && !is.null(scalespec)
   dbreaks <- if (dated) scalespec@date_breaks
   dlabels <- if (dated) scalespec@date_labels
-  fmt_time <- function(b) {
-    at <- .as_like_time(b, time_proto)
-    if (is.null(dlabels)) format(at) else format(at, dlabels)
-  }
+  fmt_time <- function(b) .format_time(.as_like_time(b, time_proto), dlabels)
   auto <- NULL
   lbrk <- if (!is.null(user_breaks)) {
     as.numeric(user_breaks)
   } else if (!is.null(time_proto) && single) {
     mean(rng)
-  } else if (!is.null(time_proto) && !is.null(dbreaks)) {
+  } else if (inherits(time_proto, c("Date", "POSIXct")) && !is.null(dbreaks)) {
     as.numeric(scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)))
   } else if (!is.null(time_proto)) {
     auto <- .pretty_time_breaks(rng, time_proto, NULL, dlabels)
@@ -1946,8 +2018,9 @@ NULL
 # A date scale (`scale_colour_date()`, `scale_size_datetime()`, ...) maps
 # only its own class, as ggplot2's refuses any other: a number would be read
 # as days or seconds since 1970, and a Date on a date-time scale as seconds.
+# A time scale (a spec's `type: "time"`) maps times of day (`hms`).
 .check_date_scale_values <- function(values, type, aes) {
-  cls <- if (identical(type, "date")) "Date" else "POSIXct"
+  cls <- switch(type, date = "Date", time = "hms", "POSIXct")
   vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
   if (all(vapply(vals, inherits, logical(1), what = cls))) {
     return(invisible())
@@ -1979,9 +2052,9 @@ NULL
   invisible()
 }
 
-# The pooled values of a channel as one Date or POSIXct vector when every
-# layer that maps it with data maps a date or every one a date-time, else
-# NULL.
+# The pooled values of a channel as one Date, POSIXct or hms vector when
+# every layer that maps it with data maps a date, every one a date-time or
+# every one a time of day, else NULL.
 .time_values <- function(values) {
   vals <- Filter(function(v) length(v) && !all(is.na(v)), values)
   if (!length(vals)) {
@@ -1991,6 +2064,10 @@ NULL
     if (all(vapply(vals, inherits, logical(1), what = cls))) {
       return(do.call(c, unname(vals)))
     }
+  }
+  # times of day: c() would drop the hms class
+  if (all(vapply(vals, inherits, logical(1), what = "hms"))) {
+    return(.new_hms(unlist(lapply(vals, as.numeric), use.names = FALSE)))
   }
   NULL
 }
@@ -2139,7 +2216,7 @@ NULL
     out_default
   }
   stype <- if (!is.null(scalespec)) scalespec@type else ""
-  if (stype %in% c("date", "datetime")) {
+  if (stype %in% c("date", "datetime", "time")) {
     .check_date_scale_values(values, stype, aes)
   }
   # scale_size_binned(): classes of the data, one size per class.
