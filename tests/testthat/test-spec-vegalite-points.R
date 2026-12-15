@@ -198,7 +198,7 @@ test_that("point sizes export as the areas vellumplot draws", {
     )
   }
   back <- spec_from_vegalite(spec_to_vegalite(p))
-  expect_equal(back@scales[[3]]@range, c(1, 4))
+  expect_equal(back@scales[[3]]@range, c(1, 6))
 })
 
 test_that("a discrete size draws each level and missing values as vellumplot does", {

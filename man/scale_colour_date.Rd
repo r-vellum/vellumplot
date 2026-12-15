@@ -177,7 +177,7 @@ dates and of dates outside \code{limits}. \code{NULL} keeps the default grey.}
 ggplot2.}
 
 \item{range}{For the size and alpha forms, the numeric length-2 output
-range: point size in mm (default \code{c(1, 4)}) or opacity (default
+range: point size in mm (default \code{c(1, 6)}) or opacity (default
 \code{c(0.1, 1)}).}
 }
 \value{
@@ -202,8 +202,9 @@ only its own class: a number, or a \code{Date} on a \verb{_datetime} scale, is a
 error, as in ggplot2.
 
 The colour and fill forms ramp from \code{low} to \code{high} and draw a colourbar.
-The size and alpha forms map the dates linearly onto \code{range}, as
-\code{\link[=scale_size]{scale_size()}} and \code{\link[=scale_alpha]{scale_alpha()}} do.
+The size form maps the dates to the marker's area over \code{range}, as
+\code{\link[=scale_size]{scale_size()}} does, and the alpha form maps them linearly onto \code{range}, as
+\code{\link[=scale_alpha]{scale_alpha()}} does.
 }
 \examples{
 df <- data.frame(

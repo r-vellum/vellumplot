@@ -227,8 +227,11 @@ NULL
   grDevices::colorRampPalette(.VELLUM_QUAL, space = "Lab")(k)
 }
 
-# Point-size range (mm) a mapped `size` aesthetic spans.
-.SIZE_RANGE <- c(1, 4)
+# Point-size range (mm) a mapped `size` aesthetic spans: ggplot2's
+# `pal_area()` range for a continuous or binned size, and the range its
+# `scale_size_ordinal()` spreads the levels of a discrete size over.
+.SIZE_RANGE <- c(1, 6)
+.SIZE_RANGE_DISCRETE <- c(2, 6)
 
 # Default continuous label formatter: no thousands grouping, so 4-digit values
 # such as years or IDs stay "2010" rather than "2 010" (scales' default inserts
@@ -2160,6 +2163,12 @@ NULL
       .DISCRETE_SIZED_AES &&
       (.discrete_values(values) || stype %in% c("discrete", "ordinal"))
   ) {
+    if (
+      identical(aes, "size") &&
+        (is.null(scalespec) || is.null(scalespec@range))
+    ) {
+      out_range <- .SIZE_RANGE_DISCRETE
+    }
     # Manual values on a numeric variable: ggplot2 refuses it, rather than
     # giving every distinct number its own size.
     manual <- !is.null(scalespec) && !is.null(scalespec@palette)
@@ -2197,7 +2206,8 @@ NULL
   }
   # `scale_size_area()` (type "area") maps value -> marker *area*: size 0 at
   # value 0, and size = max_size * sqrt(value / data_max), so area is
-  # proportional to the value. Otherwise the aesthetic rescales linearly.
+  # proportional to the value. Otherwise a size maps to area over its range
+  # and the other aesthetics rescale linearly (`map` below).
   area_mode <- !is.null(scalespec) && identical(scalespec@type, "area")
   # `oob` (scale_size(oob =) and friends) acts on values outside the range
   # before they are mapped. Size, alpha and the widths censor by default, as
@@ -2218,6 +2228,17 @@ NULL
     function(x) {
       x <- oob(as.numeric(x), range = oob_rng)
       max_size * sqrt(pmax(x, 0) / denom)
+    }
+  } else if (identical(aes, "size") && !identical(stype, "radius")) {
+    # A continuous size maps the value to the marker's area over `range`, as
+    # ggplot2's `pal_area()`: the radius grows with the square root of the
+    # rescaled value, so a mid-range value does not look too big.
+    # `scale_radius()` (type "radius") keeps the radius linear in the value.
+    function(x) {
+      t <- scales::rescale(oob(as.numeric(x), range = sort(rng)), from = rng)
+      # a value kept below the range has no area: it draws no mark
+      t[!is.na(t) & t < 0] <- NA
+      scales::rescale(sqrt(t), to = out_range, from = c(0, 1))
     }
   } else {
     function(x) {

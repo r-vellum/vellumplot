@@ -179,7 +179,7 @@
       "required": ["aesthetic", "type"],
       "properties": {
         "aesthetic": { "enum": ["x", "y", "color", "fill", "size", "shape", "alpha", "linetype", "linewidth", "pattern"] },
-        "type": { "enum": ["continuous", "discrete", "binned", "area", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale)." },
+        "type": { "enum": ["continuous", "discrete", "binned", "area", "radius", "identity", "date", "datetime", "time"], "description": "date, datetime and time: a scale of Date, POSIXct or time-of-day values (an axis, or a colour, fill, size or alpha scale)." },
         "domain": {
           "anyOf": [
             { "type": "array" },

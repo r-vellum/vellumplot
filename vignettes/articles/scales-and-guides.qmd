@@ -131,8 +131,9 @@ vplot(d) |>
 
 ## Size, shape, and edge width
 
-Non-colour aesthetics have scales too. `scale_size()` maps values linearly to a
-marker-size `range` (in mm); `scale_shape()` cycles a set of shapes over the
+Non-colour aesthetics have scales too. `scale_size()` maps values to the
+marker's area over a size `range` (in mm, `c(1, 6)` by default), as ggplot2
+does, and `scale_radius()` maps them linearly to the size; `scale_shape()` cycles a set of shapes over the
 levels of a discrete aesthetic; `scale_edge_width()` does for network edges
 what `scale_size()` does for points.
 

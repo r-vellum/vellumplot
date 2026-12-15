@@ -20,8 +20,9 @@ NULL
 #' error, as in ggplot2.
 #'
 #' The colour and fill forms ramp from `low` to `high` and draw a colourbar.
-#' The size and alpha forms map the dates linearly onto `range`, as
-#' [scale_size()] and [scale_alpha()] do.
+#' The size form maps the dates to the marker's area over `range`, as
+#' [scale_size()] does, and the alpha form maps them linearly onto `range`, as
+#' [scale_alpha()] does.
 #'
 #' @param plot A [PlotSpec].
 #' @param name Legend title, or `NULL` to derive from the encoding.
@@ -42,7 +43,7 @@ NULL
 #' @param na.value For the colour and fill forms, the colour of missing
 #'   dates and of dates outside `limits`. `NULL` keeps the default grey.
 #' @param range For the size and alpha forms, the numeric length-2 output
-#'   range: point size in mm (default `c(1, 4)`) or opacity (default
+#'   range: point size in mm (default `c(1, 6)`) or opacity (default
 #'   `c(0.1, 1)`).
 #' @param oob What to do with dates outside `limits`: `"censor"`, `"squish"`,
 #'   `"keep"` or a `function(x, range)`. `NULL` (default) censors, as in

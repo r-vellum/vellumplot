@@ -2698,7 +2698,8 @@ scale_colour_distiller <- scale_color_distiller
 # The shared engine behind the continuous output-range scales (size / alpha /
 # edge_width / edge_alpha): validate the data `limits` and the output `range`
 # (non-negative, and <= `upper` when the aesthetic is bounded like opacity), then
-# declare a continuous scale for `aesthetic`.
+# declare a continuous scale for `aesthetic`. `type` is "radius" for
+# `scale_radius()`, which maps a size linearly rather than by area.
 .continuous_range_scale <- function(
   plot,
   aesthetic,
@@ -2708,7 +2709,8 @@ scale_colour_distiller <- scale_color_distiller
   name,
   upper = NULL,
   oob = NULL,
-  labels = waiver()
+  labels = waiver(),
+  type = "continuous"
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", numeric = TRUE)
@@ -2724,7 +2726,7 @@ scale_colour_distiller <- scale_color_distiller
     plot,
     ScaleSpec(
       aesthetic = aesthetic,
-      type = "continuous",
+      type = type,
       domain = limits,
       range = range,
       breaks = .scale_breaks_arg(breaks),
@@ -2737,17 +2739,23 @@ scale_colour_distiller <- scale_color_distiller
 
 #' Size scale
 #'
-#' Declare the scale for a mapped `size` aesthetic: data values map linearly to a
-#' point-size `range` (in mm). A size legend is drawn automatically.
+#' Declare the scale for a mapped `size` aesthetic: data values map to the
+#' marker's **area** over a point-size `range` (in mm), as in ggplot2, so the
+#' size grows with the square root of the rescaled value and a value halfway
+#' through the data has its area halfway between the two ends. A size legend is
+#' drawn automatically. [scale_radius()] maps the values linearly to the size
+#' instead, and [scale_size_area()] makes the area proportional to the value
+#' itself, with 0 at size 0.
 #'
 #' A factor, character or logical mapped to `size` gets a discrete scale: the
-#' levels spread evenly (by area) over `range`, the legend keys are the levels,
+#' levels spread evenly (by area) over `range` (default `c(2, 6)`, as in
+#' ggplot2), the legend keys are the levels,
 #' and `breaks` picks which of them it shows. As in ggplot2, an unordered
 #' variable warns that size is not advised for it; an ordered factor does not.
 #'
 #' @param plot A [PlotSpec].
 #' @param range Numeric length-2 output size range in mm, or `NULL` for the
-#'   default `c(1, 4)`.
+#'   default `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
 #'   them, or `NULL` for no legend.
@@ -2838,9 +2846,9 @@ scale_size_continuous <- scale_size
 #' @rdname scale_size
 #'
 #' @description
-#' `scale_radius()` is ggplot2's radius-proportional size scale. vellumplot's
-#' `scale_size()` already maps the value linearly to the marker size, so it
-#' is `scale_size()` with ggplot2's default `range = c(1, 6)`.
+#' `scale_radius()` maps the value linearly to the marker size (its radius),
+#' as ggplot2's `scale_radius()`: a value halfway through the data gets the
+#' size halfway through `range`, so its area is less than half way.
 #' @export
 scale_radius <- function(
   plot,
@@ -2851,14 +2859,16 @@ scale_radius <- function(
   oob = NULL,
   labels = waiver()
 ) {
-  scale_size(
+  .continuous_range_scale(
     plot,
-    range = range,
-    limits = limits,
-    breaks = breaks,
-    name = name,
+    "size",
+    range,
+    limits,
+    breaks,
+    name,
     oob = oob,
-    labels = labels
+    labels = labels,
+    type = "radius"
   )
 }
 
