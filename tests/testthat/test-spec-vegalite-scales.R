@@ -555,3 +555,14 @@ test_that("a piecewise Vega-Lite domain is dropped on import, with a note", {
   expect_null(colour@domain)
   expect_no_error(.build_panels(p))
 })
+
+test_that("a point size scale's stops are not taken for a piecewise domain", {
+  p <- vplot(data.frame(x = 1:3, y = 1:3, v = 1:3)) |>
+    mark_point(x = x, y = y, size = v) |>
+    scale_size(range = c(1, 6), limits = c(0, 10))
+  back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(p)))
+  expect_equal(
+    train_scales(back)$size$map(1:3),
+    train_scales(p)$size$map(1:3)
+  )
+})

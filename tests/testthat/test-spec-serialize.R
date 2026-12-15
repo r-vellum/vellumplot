@@ -841,7 +841,7 @@ test_that("times of day round-trip through JSON as seconds", {
   # JSON would write an hms as text it cannot read back
   expect_identical(ir$data$value_types$t, "hms")
   expect_identical(ir$data$values$t, c(3600, 19800, NA))
-  expect_identical(ir$scales[[1]]$domain, list(.hms = c(0, 43200)))
+  expect_identical(ir$scales[[1]]$domain, list(.hms = I(c(0, 43200))))
   for (trusted in c(TRUE, FALSE)) {
     q <- spec_from_json(spec_to_json(p), trusted = trusted)
     expect_identical(q@data$t, d$t)
@@ -980,4 +980,41 @@ test_that("a scale's limits in a spec are two values, or refused by name", {
   x <- jsonlite::fromJSON(spec_to_json(times), simplifyVector = FALSE)
   x$scales[[1]]$domain <- list(.hms = 5)
   expect_false(v(jsonlite::toJSON(x, auto_unbox = TRUE)))
+})
+
+test_that("a single date, date-time or time-of-day break is written as an array", {
+  skip_if_not_installed("jsonlite")
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  d <- data.frame(
+    day = as.Date("2020-01-10") + 0:2,
+    at = as.POSIXct("2020-01-10", tz = "UTC") + 3600 * 0:2,
+    t = .new_hms(c(0, 3600, 7200)),
+    y = 1:3
+  )
+  plots <- list(
+    vplot(d) |>
+      mark_point(x = day, y = y) |>
+      scale_x_date(breaks = as.Date("2020-01-11")),
+    vplot(d) |>
+      mark_point(x = at, y = y) |>
+      scale_x_datetime(breaks = as.POSIXct("2020-01-10 01:00", tz = "UTC")),
+    vplot(d) |>
+      mark_point(x = t, y = y) |>
+      scale_x_time(breaks = .new_hms(3600))
+  )
+  for (p in plots) {
+    json <- spec_to_json(p)
+    expect_true(v(json))
+    expect_identical(
+      spec_from_json(json)@scales[[1]]@breaks,
+      p@scales[[1]]@breaks
+    )
+  }
+  # a scalar from a file written before still reads, as one break
+  x <- jsonlite::fromJSON(spec_to_json(plots[[1]]), simplifyVector = FALSE)
+  x$scales[[1]]$breaks <- list(.Date = "2020-01-11")
+  back <- spec_from_json(jsonlite::toJSON(x, auto_unbox = TRUE))
+  expect_identical(back@scales[[1]]@breaks, as.Date("2020-01-11"))
 })

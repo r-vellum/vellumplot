@@ -2474,14 +2474,20 @@ spec_from_vegalite <- function(
         if (!is.null(def$scale[["domain"]])) {
           srec$domain <- def$scale[["domain"]]
           # a piecewise domain (three stops of a diverging ramp) has no
-          # vellumplot limits, which are two values
+          # vellumplot limits, which are two values. A point size's stops
+          # are the areas its scale draws at, which its own reader turns
+          # back into limits (`.vl_point_size_from_vl()`).
+          n_dom <- length(srec$domain)
           if (
             isTRUE(def$type %in% c("quantitative", "temporal")) &&
-              length(srec$domain) != 2L
+              n_dom != 2L &&
+              !(identical(aes, "size") && identical(mark, "point"))
           ) {
-            note_dropped(
-              paste0("scale.domain of ", length(srec$domain), " values")
-            )
+            note_dropped(paste0(
+              "scale.domain of ",
+              n_dom,
+              if (n_dom == 1L) " value" else " values"
+            ))
             srec$domain <- NULL
           }
         }
