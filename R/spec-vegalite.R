@@ -2303,6 +2303,10 @@ spec_from_vegalite <- function(
     vl <- .vl_facet_copies_from_vl(.vl_fields(vl, .vl_unescape_field))
   }
   dropped <- character(0)
+  # the closures below report what the import drops through this one
+  note_dropped <- function(what) {
+    dropped <<- c(dropped, what)
+  }
 
   # The level order of each field a sort array orders, applied to the data
   # once it is built.
@@ -2377,7 +2381,7 @@ spec_from_vegalite <- function(
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
     mark <- .vl_get(.VL_MARK_INV, mk) %||%
       {
-        dropped <<- c(dropped, paste0("mark '", mk, "'"))
+        note_dropped(paste0("mark '", mk, "'"))
         "point"
       }
     enc <- list()
@@ -2390,7 +2394,7 @@ spec_from_vegalite <- function(
       }
       aes <- .vl_get(.VL_CHANNEL_INV, vlc) %||%
         {
-          dropped <<- c(dropped, paste0("channel '", vlc, "'"))
+          note_dropped(paste0("channel '", vlc, "'"))
           next
         }
       if (!is.null(def$value)) {
@@ -2469,6 +2473,17 @@ spec_from_vegalite <- function(
         # `[[` matches exactly, where `$domain` would also take `domainMin`
         if (!is.null(def$scale[["domain"]])) {
           srec$domain <- def$scale[["domain"]]
+          # a piecewise domain (three stops of a diverging ramp) has no
+          # vellumplot limits, which are two values
+          if (
+            isTRUE(def$type %in% c("quantitative", "temporal")) &&
+              length(srec$domain) != 2L
+          ) {
+            note_dropped(
+              paste0("scale.domain of ", length(srec$domain), " values")
+            )
+            srec$domain <- NULL
+          }
         }
         # One end alone (`domainMin` or `domainMax`) leaves the other open.
         # Only a position scale takes an open end, so a quantitative field

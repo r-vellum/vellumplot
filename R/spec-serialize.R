@@ -614,6 +614,16 @@ NULL
 # The tags `.time_to_ir()` writes.
 .TIME_TAGS <- c(".Date", ".POSIXct", ".hms")
 
+# The scale types whose limits (`domain`) are a range, `c(min, max)`.
+.RANGE_SCALE_TYPES <- c(
+  "continuous",
+  "binned",
+  "area",
+  "date",
+  "datetime",
+  "time"
+)
+
 # Seconds as a time of day (`hms`), built directly: hms is only suggested.
 .new_hms <- function(secs) {
   structure(as.numeric(secs), class = c("hms", "difftime"), units = "secs")
@@ -723,6 +733,24 @@ NULL
         trusted
       )
     }
+  }
+  # A continuous, binned or time scale's limits are two values (an end may
+  # be null). JSON reads `[5]` and `5` alike, so one value, a date record's
+  # too, is refused here, naming the field, rather than failing in training.
+  if (
+    !is.null(args$domain) &&
+      isTRUE(args$type %in% .RANGE_SCALE_TYPES) &&
+      length(args$domain) != 2L
+  ) {
+    where <- paste0("scales[[", i, "]]$domain")
+    what <- "the limits of a continuous or time scale are two values."
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec"
+    )
   }
   pal <- args$palette
   if (is.list(pal) && length(pal) && all(vapply(pal, .is_pattern_ir, NA))) {

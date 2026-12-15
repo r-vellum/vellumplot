@@ -923,3 +923,61 @@ test_that("a date record in an untrusted spec is checked before it is read", {
     as.Date(c("2019-12-15", NA))
   )
 })
+
+test_that("a scale's limits in a spec are two values, or refused by name", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(t = .new_hms(c(0, 3600)), day = Sys.Date() + 0:1, y = 1:2)
+  read_with <- function(p, dom, trusted = FALSE) {
+    x <- jsonlite::fromJSON(spec_to_json(p), simplifyVector = FALSE)
+    x$scales[[1]]$domain <- dom
+    spec_from_json(
+      jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", digits = NA),
+      trusted = trusted
+    )
+  }
+  times <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_time(limits = .new_hms(c(0, 7200)))
+  dates <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    scale_x_date(limits = as.Date(c("2020-01-01", "2020-02-01")))
+  numbers <- vplot(d) |>
+    mark_point(x = y, y = y) |>
+    scale_x_continuous(limits = c(0, 5))
+  # a scalar time record (or a record of one value) passes the JSON reader
+  # as one value, which no scale can use as its limits
+  for (case in list(
+    list(times, list(.hms = 5)),
+    list(times, list(.hms = list(0, 1, 2))),
+    list(dates, list(.Date = "2020-01-01")),
+    list(numbers, 5),
+    list(numbers, list(0, 1, 2))
+  )) {
+    expect_error(
+      read_with(case[[1]], case[[2]]),
+      "scales\\[\\[1\\]\\]\\$domain",
+      class = "vellumplot_unsafe_spec"
+    )
+    expect_error(
+      read_with(case[[1]], case[[2]], trusted = TRUE),
+      "two values",
+      class = "vellumplot_bad_spec"
+    )
+  }
+  # a discrete scale's limits are its levels, any number of them
+  lv <- vplot(data.frame(g = c("a", "b"), y = 1:2)) |>
+    mark_point(x = g, y = y) |>
+    scale_x_discrete(limits = c("b", "a", "c"))
+  expect_identical(
+    spec_from_json(spec_to_json(lv))@scales[[1]]@domain,
+    c("b", "a", "c")
+  )
+  # the schema takes a time record's values as an array only
+  skip_if_not_installed("jsonvalidate")
+  validator <- getExportedValue("jsonvalidate", "json_validator")
+  v <- validator(spec_schema(as = "path"), engine = "ajv")
+  expect_true(v(spec_to_json(times)))
+  x <- jsonlite::fromJSON(spec_to_json(times), simplifyVector = FALSE)
+  x$scales[[1]]$domain <- list(.hms = 5)
+  expect_false(v(jsonlite::toJSON(x, auto_unbox = TRUE)))
+})
