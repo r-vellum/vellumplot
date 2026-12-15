@@ -258,26 +258,29 @@ NULL
   out
 }
 
-# The d3 time format of a continuous date or date-time legend, or NULL: the
-# first of the formats pretty() labels date breaks with that reproduces the
-# trained scale's labels, with the breaks read in the scale's own zone (as
-# vellumplot labels them). Labels of another shape (a `labels =` the user
-# gave) get none.
-.vl_time_format <- function(trained) {
-  if (
-    !.is_trained_scale(trained) ||
-      is.null(trained$time_unit) ||
-      !length(trained$legend_breaks)
-  ) {
+# The d3 time format of a continuous date or date-time legend or axis, or
+# NULL: the first of the formats pretty() labels date breaks with that
+# reproduces the trained scale's labels, with the breaks read in the scale's
+# own zone (as vellumplot labels them; an axis's is `tz`, its values' zone).
+# Labels of another shape (a `labels =` the user gave) get none.
+.vl_time_format <- function(trained, tz = NULL) {
+  if (!.is_trained_scale(trained) || is.null(trained$time_unit)) {
     return(NULL)
   }
-  brk <- as.numeric(trained$legend_breaks)
+  legend <- !is.null(trained$legend_breaks)
+  brk <- as.numeric(if (legend) trained$legend_breaks else trained$breaks)
+  if (!length(brk)) {
+    return(NULL)
+  }
   at <- if (identical(trained$time_unit, "day")) {
     structure(brk, class = "Date")
   } else {
-    .POSIXct(brk, tz = trained$time_zone %||% "UTC")
+    .POSIXct(brk, tz = tz %||% trained$time_zone %||% "UTC")
   }
-  labels <- .label_text(trained$legend_labels)
+  labels <- .label_text(if (legend) trained$legend_labels else trained$labels)
+  if (length(labels) != length(at)) {
+    return(NULL)
+  }
   formats <- c(
     "%Y",
     "%Y-%m",
@@ -1150,6 +1153,25 @@ NULL
   out
 }
 
+# The zone a date or date-time column is labelled in: "UTC" for a date
+# (Vega-Lite reads `YYYY-MM-DD` as UTC midnight) or a date-time in UTC or
+# GMT, "" for one in the session's zone, else its zone's name; NULL for
+# anything else.
+.vl_time_zone <- function(x) {
+  if (inherits(x, "Date")) {
+    return("UTC")
+  }
+  if (!inherits(x, "POSIXct")) {
+    return(NULL)
+  }
+  tz <- attr(x, "tzone")[1] %||% ""
+  if (is.na(tz)) {
+    return("")
+  }
+  utc <- c("UTC", "GMT", "Etc/UTC", "Etc/GMT", "Etc/UCT", "UCT", "Zulu")
+  if (tz %in% utc) "UTC" else tz
+}
+
 # A time of day (`hms`) as the date-time Vega-Lite draws it at: its clock
 # time on 1 January 1970, UTC. Anything else passes through.
 .vl_hms_time <- function(x) {
@@ -1505,7 +1527,12 @@ NULL
 #' field is titled with its name as it is; a discrete one writes its levels as
 #' the scale's domain, and a facet on one facets on a copy of the column under a
 #' plain name. The import reads them all back. (Vega-Lite reads no field whose
-#' name holds a backslash.) Date-times export as ISO 8601 in UTC. On import,
+#' name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
+#' or date-time x or y axis on a `utc` scale with the d3 format of vellumplot's
+#' tick labels, so a viewer in another time zone sees the same labels. A
+#' date-time in the session's time zone (no `tzone`) keeps Vega-Lite's local
+#' time scale, which labels it in the viewer's zone; one in a named zone,
+#' which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
 #' inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a UTC `POSIXct`.
 #'
@@ -1766,6 +1793,38 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           identical(d[[guide]]$values, list())
         if (!hidden && is.null(d[[guide]]$format)) {
           d[[guide]]$format <- .VL_HMS_FORMAT
+        }
+      }
+      # a date or date-time axis: the values are written in UTC, and a
+      # Vega-Lite time scale would label them in the viewer's zone (a date
+      # at UTC midnight reads "01 AM" in Berlin), so it reads them on a utc
+      # scale, which labels them in UTC too. A date-time in the session's
+      # zone (no `tzone`) keeps the local scale, the viewer's zone; one in
+      # a named zone Vega-Lite cannot hold is labelled in UTC, and reported.
+      # The axis takes the format vellumplot labels its ticks with.
+      zone <- if (
+        vlc %in%
+          c("x", "y") &&
+          identical(d$type, "temporal") &&
+          is.null(d$scale$type)
+      ) {
+        .vl_time_zone(RL$values[[aes]])
+      }
+      if (!is.null(zone)) {
+        if (!identical(zone, "")) {
+          d$scale$type <- "utc"
+        }
+        if (!zone %in% c("", "UTC")) {
+          .vl_note(
+            notes,
+            paste0("time zone '", zone, "' (", aes, " labelled in UTC)")
+          )
+        }
+        hidden <- ("axis" %in% names(d) && is.null(d$axis)) ||
+          identical(d$axis$values, list())
+        fmt <- .vl_time_format(trained[[vlc]], zone)
+        if (!hidden && is.null(d$axis$format) && !is.null(fmt)) {
+          d$axis$format <- fmt
         }
       }
       # Vega-Lite takes no `zero` on a utc scale (a time of day)
