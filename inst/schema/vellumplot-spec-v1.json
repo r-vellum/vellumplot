@@ -250,6 +250,8 @@
         "type": { "enum": ["wrap", "grid"] },
         "rows": { "type": "array", "items": { "type": "string" } },
         "cols": { "type": "array", "items": { "type": "string" } },
+        "row_names": { "type": "array", "items": { "type": "string" }, "description": "Names given in vars() for the row variables (\"\" for an unnamed one); they label the strips." },
+        "col_names": { "type": "array", "items": { "type": "string" }, "description": "Names given in vars() for the column (wrap) variables." },
         "ncol": { "type": "integer" },
         "nrow": { "type": "integer" },
         "labeller": { "$ref": "#/$defs/labeller" },

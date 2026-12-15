@@ -285,7 +285,17 @@ NULL
   ),
   channel = c("field", "expr", "type", "after_stat", "condition"),
   condition = c("selection", "empty", "if_false"),
-  facet = c("type", "rows", "cols", "ncol", "nrow", "labeller", "space")
+  facet = c(
+    "type",
+    "rows",
+    "cols",
+    "row_names",
+    "col_names",
+    "ncol",
+    "nrow",
+    "labeller",
+    "space"
+  )
 )
 
 # The constant settings a layer's `params` may hold beyond the names

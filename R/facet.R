@@ -100,19 +100,21 @@ FacetSpec <- S7::new_class(
 #' `labeller = label_wrap_gen()` or a `"\n"` in the label.
 #'
 #' @param plot A [PlotSpec].
-#' @param facets The faceting variables. For `facet_wrap()`, a one-sided
+#' @param facets For `facet_wrap()`, the faceting variables: a one-sided
 #'   formula such as `~ cyl` (one or more `+`-separated variables), [vars()]
 #'   (`vars(cyl, gear)`) or a character vector of column names
-#'   (`c("cyl", "gear")`). For `facet_grid()`, a two-sided formula `rows ~
-#'   cols` (use `.` for no faceting on a side), or the row variables as
-#'   [vars()] or a character vector. A column whose name is not syntactic is
-#'   written in backticks in a formula or [vars()] (`` ~ `my var` ``), or as
-#'   it stands in a character vector (`"my var"`); a character vector names
+#'   (`c("cyl", "gear")`). For `facet_grid()`, another name for `rows`, kept
+#'   for code that names it. A column whose name is not syntactic is written
+#'   in backticks in a formula or [vars()] (`` ~ `my var` ``), or as it
+#'   stands in a character vector (`"my var"`); a character vector names
 #'   columns, it is not parsed as code. A single string holding a `~`, such
 #'   as `"am ~ cyl"`, is read as a formula, as in ggplot2.
-#' @param rows,cols For `facet_grid()`, the row and column variables as
-#'   [vars()] or a character vector of column names, as ggplot2's `rows` and
-#'   `cols`, in place of `facets`.
+#' @param rows,cols For `facet_grid()`, as in ggplot2: `rows` is a two-sided
+#'   formula `rows ~ cols` (use `.` for no faceting on a side), or the row
+#'   variables as [vars()] or a character vector of column names; `cols` the
+#'   column variables as [vars()] or a character vector, when `rows` is not
+#'   a formula. `scales`, `space` and `labeller` come after them, so name
+#'   them.
 #' @param ncol,nrow Number of columns/rows for `facet_wrap()`.
 #' @param scales One of `"fixed"` (default), `"free_x"`, `"free_y"`, `"free"`.
 #'   `"free_x"` frees the horizontal axis and `"free_y"` the vertical one, so
@@ -135,7 +137,7 @@ FacetSpec <- S7::new_class(
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl)
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>
-#'   facet_grid(rows = vars(am), cols = vars(cyl))
+#'   facet_grid(vars(am), vars(cyl))
 #'
 #' # a column whose name is not syntactic
 #' d <- data.frame(x = 1:4, y = 1:4, `fuel type` = c("a", "a", "b", "b"),
@@ -182,25 +184,25 @@ facet_wrap <- function(
 #' @export
 facet_grid <- function(
   plot,
-  facets,
+  rows = NULL,
+  cols = NULL,
   scales = c("fixed", "free_x", "free_y", "free"),
   space = c("fixed", "free_x", "free_y", "free"),
   labeller = NULL,
-  rows = NULL,
-  cols = NULL
+  facets = NULL
 ) {
   .check_plot(plot)
   scales <- match.arg(scales)
   space <- match.arg(space)
   labeller <- .as_facet_labeller(labeller)
   env <- rlang::caller_env()
-  if (!missing(facets) && !is.null(rows)) {
-    cli::cli_abort(
-      "Give the row variables in {.arg facets} or {.arg rows}, not both."
-    )
-  }
   rows_arg <- "rows"
-  if (!missing(facets)) {
+  if (!is.null(facets)) {
+    if (!is.null(rows)) {
+      cli::cli_abort(
+        "Give the row variables in {.arg rows} or {.arg facets}, not both."
+      )
+    }
     rows <- facets
     rows_arg <- "facets"
   }
@@ -213,7 +215,7 @@ facet_grid <- function(
   if (rlang::is_formula(rows)) {
     if (!is.null(cols)) {
       cli::cli_abort(
-        "Give the column variables in the {.arg facets} formula or {.arg cols}, not both."
+        "Give the column variables in the formula or {.arg cols}, not both."
       )
     }
     fenv <- rlang::f_env(rows)

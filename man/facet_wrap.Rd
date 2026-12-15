@@ -16,24 +16,24 @@ facet_wrap(
 
 facet_grid(
   plot,
-  facets,
+  rows = NULL,
+  cols = NULL,
   scales = c("fixed", "free_x", "free_y", "free"),
   space = c("fixed", "free_x", "free_y", "free"),
   labeller = NULL,
-  rows = NULL,
-  cols = NULL
+  facets = NULL
 )
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{facets}{The faceting variables. For \code{facet_wrap()}, a one-sided
-formula such as \code{~ cyl} (one or more \code{+}-separated variables), \code{\link[dplyr:vars]{vars()}}
+\item{facets}{For \code{facet_wrap()}, the faceting variables: a one-sided
+formula such as \code{~ cyl} (one or more \code{+}-separated variables), \code{\link[=vars]{vars()}}
 (\code{vars(cyl, gear)}) or a character vector of column names
-(\code{c("cyl", "gear")}). For \code{facet_grid()}, a two-sided formula \code{rows ~ cols} (use \code{.} for no faceting on a side), or the row variables as
-\code{\link[dplyr:vars]{vars()}} or a character vector. A column whose name is not syntactic is
-written in backticks in a formula or \code{\link[dplyr:vars]{vars()}} (\code{~ `my var`}), or as
-it stands in a character vector (\code{"my var"}); a character vector names
+(\code{c("cyl", "gear")}). For \code{facet_grid()}, another name for \code{rows}, kept
+for code that names it. A column whose name is not syntactic is written
+in backticks in a formula or \code{\link[=vars]{vars()}} (\code{~ `my var`}), or as it
+stands in a character vector (\code{"my var"}); a character vector names
 columns, it is not parsed as code. A single string holding a \code{~}, such
 as \code{"am ~ cyl"}, is read as a formula, as in ggplot2.}
 
@@ -49,16 +49,19 @@ vector looking values up (\code{c("4" = "Four")}), or a function from values to
 labels (see \code{\link[=as_labeller]{as_labeller()}}). The default, \code{NULL}, shows the values,
 several variables on one side joined by \code{", "}.}
 
+\item{rows, cols}{For \code{facet_grid()}, as in ggplot2: \code{rows} is a two-sided
+formula \code{rows ~ cols} (use \code{.} for no faceting on a side), or the row
+variables as \code{\link[=vars]{vars()}} or a character vector of column names; \code{cols} the
+column variables as \code{\link[=vars]{vars()}} or a character vector, when \code{rows} is not
+a formula. \code{scales}, \code{space} and \code{labeller} come after them, so name
+them.}
+
 \item{space}{For \code{facet_grid()}, one of \code{"fixed"} (default: every panel the
 same size), \code{"free_x"}, \code{"free_y"} or \code{"free"}: a free direction sizes
 each column's width (each row's height) by the range of its scale, so one
 data unit takes the same room in every panel, as in ggplot2. Pair it with
 the matching free \code{scales}; with shared scales every range is the same.
 It cannot be combined with a theme \code{aspect.ratio} or \code{\link[=coord_polar]{coord_polar()}}.}
-
-\item{rows, cols}{For \code{facet_grid()}, the row and column variables as
-\code{\link[dplyr:vars]{vars()}} or a character vector of column names, as ggplot2's \code{rows} and
-\code{cols}, in place of \code{facets}.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -91,7 +94,7 @@ vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_grid(am ~ cyl)
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
-  facet_grid(rows = vars(am), cols = vars(cyl))
+  facet_grid(vars(am), vars(cyl))
 
 # a column whose name is not syntactic
 d <- data.frame(x = 1:4, y = 1:4, `fuel type` = c("a", "a", "b", "b"),

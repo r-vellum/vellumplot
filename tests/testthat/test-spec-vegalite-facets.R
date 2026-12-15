@@ -8,6 +8,36 @@ test_that("facet_wrap maps to the Vega-Lite facet operator", {
   expect_identical(vl$spec$mark$type, "point")
 })
 
+test_that("a facet on a non-syntactic column exports the column's name", {
+  d <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    `my var` = rep(c("a", "b"), 3),
+    `a-b` = rep(c("p", "q", "r"), 2),
+    check.names = FALSE
+  )
+  vl <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    facet_grid(`my var` ~ `a-b`) |>
+    spec_to_vegalite()
+  fields <- c(vl$facet$row$field, vl$facet$column$field)
+  # a field Vega-Lite would misread is faceted on a plain-named copy,
+  # titled with the column's name
+  titles <- c(
+    vl$facet$row$title %||% fields[1],
+    vl$facet$column$title %||% fields[2]
+  )
+  expect_identical(titles, c("my var", "a-b"))
+  expect_false(any(grepl("`", fields, fixed = TRUE)))
+  calc <- vapply(vl$transform, function(t) t$calculate %||% "", "")
+  expect_false(any(grepl("`", calc, fixed = TRUE)))
+  wrap <- vplot(d) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~`my var`) |>
+    spec_to_vegalite()
+  expect_identical(wrap$facet$title %||% wrap$facet$field, "my var")
+})
+
 test_that("a facet exports its panel order as the Vega-Lite sort", {
   d <- data.frame(
     x = 1:4,
