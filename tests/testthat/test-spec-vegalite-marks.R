@@ -110,7 +110,7 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
   # outranks it, and the colour maps to the outlines, whiskers and median
   # through `stroke`, which draws no second legend
   expect_identical(vl$mark$box, list(fill = "#FFFFFF"))
-  expect_identical(vl$mark$median, list(fill = "transparent"))
+  expect_identical(vl$mark$median, list(color = "transparent"))
   expect_identical(vl$mark$outliers, list(filled = TRUE))
   expect_identical(vl$encoding$stroke$field, "g")
   expect_true("legend" %in% names(vl$encoding$stroke))
@@ -133,6 +133,31 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
   back <- spec_from_vegalite(vl)
   expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "color"))
   expect_identical(spec_to_vegalite(back), vl)
+  # a Vega-Lite box plot's colour fills its boxes: vellumplot's fill, so a
+  # filled box plot round-trips filled
+  for (q in list(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g),
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = "grey80")
+  )) {
+    out <- spec_to_vegalite(q)
+    back <- spec_from_vegalite(out)
+    expect_null(back@layers[[1]]@encoding$color)
+    expect_null(back@layers[[1]]@params$color)
+    expect_identical(spec_to_vegalite(back), out)
+  }
+  hand <- list(
+    data = list(values = list(list(g = "a", v = 1), list(g = "b", v = 2))),
+    mark = "boxplot",
+    encoding = list(
+      x = list(field = "g", type = "nominal"),
+      y = list(field = "v", type = "quantitative"),
+      color = list(field = "g", type = "nominal")
+    )
+  )
+  expect_identical(
+    names(spec_from_vegalite(hand)@layers[[1]]@encoding),
+    c("x", "y", "fill")
+  )
 })
 
 test_that("a counted bar chart exports its count and orientation", {

@@ -228,13 +228,14 @@ NULL
 # whiskers black, so the export writes the boxes' white fill, which outranks
 # the encoding, and maps the colour to `stroke` too (`spec_to_vegalite()`),
 # which draws the outlines, whiskers and median; the median's white fill is
-# left out and the outliers filled, which takes their colour from the
-# colour encoding.
+# left out (as its `color`: a `fill` would draw Vega-Lite's warning that it
+# drops the colour) and the outliers filled, which takes their colour from
+# the colour encoding.
 .vl_box_outline <- function(mark_def, theme = NULL) {
   old <- .ctx_bind(.plot_ctx(NULL, theme = theme))
   on.exit(.ctx_bind(old))
   mark_def$box <- list(fill = .vl_css_colours(.geom_paint("white", "fill")))
-  mark_def$median <- list(fill = "transparent")
+  mark_def$median <- list(color = "transparent")
   mark_def$outliers <- list(filled = TRUE)
   mark_def
 }
@@ -1680,6 +1681,9 @@ NULL
 #' A box plot with a `color` and no `fill` exports its white boxes, and the
 #' colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
 #' median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+#' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
+#' the boxes with it, unless the boxes are white and the colour is also on
+#' `stroke`, as this export writes an outlined box plot.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -2674,6 +2678,14 @@ spec_from_vegalite <- function(
     enc <- list()
     params <- list()
     stat <- "identity"
+    # A Vega-Lite box plot fills its boxes with its colour encoding, which
+    # is vellumplot's `fill`. Only a box plot outlined in its colour, as the
+    # export writes one (white `box.fill`, the colour copied to `stroke`),
+    # reads its colour as vellumplot's `color`.
+    box_fill <- identical(mark, "boxplot") &&
+      "color" %in% names(v$encoding) &&
+      !any(c("fill", "stroke") %in% names(v$encoding)) &&
+      !(is.list(v$mark) && !is.null(v$mark$box$fill))
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
       if (identical(vlc, "tooltip")) {
@@ -2684,6 +2696,9 @@ spec_from_vegalite <- function(
           note_dropped(paste0("channel '", vlc, "'"))
           next
         }
+      if (box_fill && identical(vlc, "color")) {
+        aes <- "fill"
+      }
       if (!is.null(def$value)) {
         params[[aes]] <- if (
           identical(aes, "size") && identical(mark, "point")

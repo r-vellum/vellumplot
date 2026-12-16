@@ -63,6 +63,9 @@ A title imports as the scale's \code{name}.
 A box plot with a \code{color} and no \code{fill} exports its white boxes, and the
 colour also maps to Vega-Lite's \code{stroke}, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
+the boxes with it, unless the boxes are white and the colour is also on
+\code{stroke}, as this export writes an outlined box plot.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
