@@ -245,12 +245,15 @@ NULL
 .drop_unsupported_sec_guides <- function(spec, co) {
   free <- .free_position_aes(spec)
   why <- if (co@kind %in% c("flip", "polar", "trans")) {
-    sprintf(
-      "{.fn %s}",
+    # (coord_radial() is a polar coord too: name the one the user wrote)
+    fn <- if (identical(co@kind, "polar") && isTRUE(co@radial)) {
+      "coord_radial"
+    } else {
       c(flip = "coord_flip", polar = "coord_polar", trans = "coord_trans")[[
         co@kind
       ]]
-    )
+    }
+    sprintf("{.fn %s}", fn)
   } else if (identical(co@kind, "sf") || .has_sf_layer(spec)) {
     "a map"
   } else if (!is.null(spec@marginal)) {

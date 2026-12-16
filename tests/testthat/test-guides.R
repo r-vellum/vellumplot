@@ -1341,6 +1341,11 @@ test_that("guides(x.sec = ) on a scale without sec.axis duplicates the axis, unt
     vellum::as_vellum_scene(q |> coord_polar()),
     "with `coord_polar\\(\\)`"
   )
+  # coord_radial() is named as written
+  expect_warning(
+    vellum::as_vellum_scene(q |> coord_radial()),
+    "with `coord_radial\\(\\)`"
+  )
   expect_error(
     vellum::as_vellum_scene(
       p |> scale_x_continuous(sec.axis = dup_axis()) |> coord_polar()
