@@ -1247,7 +1247,7 @@ NULL
   # A binning stat other than the counting ones may still say which output
   # row counts each input row (a hexbin); provenance reads it.
   binned <- elements %||%
-    (if (is.null(rows) && length(attr(sdf, "elements")) == L$n) {
+    (if (is.null(rows) && isTRUE(length(attr(sdf, "elements")) == L$n)) {
       attr(sdf, "elements")
     })
   list(
@@ -1289,7 +1289,7 @@ NULL
   n_out,
   dropped = NULL
 ) {
-  if (!n_in || !n_out) {
+  if (length(n_in) != 1L || !n_in || !n_out) {
     return(NULL)
   }
   if (!is.null(elements)) {
