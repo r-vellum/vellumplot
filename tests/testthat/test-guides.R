@@ -1326,6 +1326,27 @@ test_that("guides(x.sec = ) on a scale without sec.axis duplicates the axis, unt
   expect_identical(sc$sec$axis_guide$angle, 90)
   # "none" alone draws nothing more
   expect_null(train_scales(guides(p, x.sec = "none"))$x$sec)
+  # where no secondary axis can be drawn, it warns and draws the plot
+  # without one, rather than abort as for an explicit sec.axis
+  expect_warning(
+    vellum::as_vellum_scene(
+      q |> facet_wrap(~cyl, scales = "free_x")
+    ),
+    "with free facet scales"
+  )
+  expect_no_warning(
+    vellum::as_vellum_scene(q |> facet_wrap(~cyl, scales = "free_y"))
+  )
+  expect_warning(
+    vellum::as_vellum_scene(q |> coord_polar()),
+    "with `coord_polar\\(\\)`"
+  )
+  expect_error(
+    vellum::as_vellum_scene(
+      p |> scale_x_continuous(sec.axis = dup_axis()) |> coord_polar()
+    ),
+    "not supported"
+  )
   # a discrete axis has no secondary axis: say so
   d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg)
   expect_warning(
