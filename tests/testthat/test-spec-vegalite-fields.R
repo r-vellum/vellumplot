@@ -449,8 +449,27 @@ test_that("a date axis exports the ticks and the date_labels vellumplot draws", 
   expect_identical(fmt_of("100%% %Y"), "100%% %Y")
   expect_warning(f <- fmt_of("%C"), "date_labels '%C'")
   expect_null(f)
-  # a date-time axis too, in UTC or local time; one in a named zone keeps
-  # Vega-Lite's ticks, which it labels in UTC
+  # the locale's formats, which d3 writes in its own en-US form, too (a
+  # format of vellumplot's labels may stand in)
+  for (code in c("%c", "%x", "%X")) {
+    expect_warning(f <- fmt_of(code), code, fixed = TRUE)
+    expect_false(identical(f, code))
+  }
+  # the import takes d3's padded forms and offset, and reports one strftime
+  # has no portable form of
+  read_fmt <- function(f) {
+    vl <- spec_to_vegalite(vplot(d) |> mark_line(x = day, y = v))
+    vl$encoding$x$axis$format <- f
+    sc <- spec_from_vegalite(vl)@scales
+    Filter(function(s) identical(s@aesthetic, "x"), sc)[[1]]@date_labels
+  }
+  expect_identical(read_fmt("%_d %b %_H %Z %0m"), "%e %b %k %z %m")
+  expect_warning(f <- read_fmt("%-d %b"), "%-d", fixed = TRUE)
+  expect_null(f)
+  expect_warning(f <- read_fmt("%x"), "%x", fixed = TRUE)
+  expect_null(f)
+  # a date-time axis in UTC too; one in the session's zone, which Vega-Lite
+  # labels in the viewer's, or in a named zone, keeps Vega-Lite's ticks
   at <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:30
   p <- vplot(data.frame(at = at, v = 1:31)) |> mark_line(x = at, y = v)
   axis <- spec_to_vegalite(p)$encoding$x$axis
@@ -460,6 +479,12 @@ test_that("a date axis exports the ticks and the date_labels vellumplot draws", 
   )
   back <- spec_from_vegalite(spec_to_vegalite(p))
   expect_identical(drawn(back)$labels, drawn(p)$labels)
+  local <- vplot(data.frame(
+    at = as.POSIXct("2020-01-01") + 3600 * 0:30,
+    v = 1:31
+  )) |>
+    mark_line(x = at, y = v)
+  expect_null(spec_to_vegalite(local)$encoding$x$axis$values)
   ny <- vplot(data.frame(
     at = as.POSIXct("2020-01-01", tz = "America/New_York") + 3600 * 0:30,
     v = 1:31

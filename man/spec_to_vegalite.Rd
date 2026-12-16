@@ -110,8 +110,11 @@ or date-time x or y axis on a \code{utc} scale with the ticks vellumplot draws
 (as \code{axis.values}) and the d3 format of its tick labels, so a viewer in
 another time zone sees the same labels. A scale's \code{date_labels} is
 written as that format, its strftime conversions translated to d3's; one
-d3 lacks (\verb{\%C}, \verb{\%Z}) drops the format, reported. The import reads the
-ticks back as the scale's breaks and the format as its \code{date_labels}. A
+d3 lacks (\verb{\%C}, \verb{\%Z}) or writes otherwise (the locale's \verb{\%c}, \verb{\%x},
+\verb{\%X}) drops the format, reported. The import reads the ticks back as the
+scale's breaks and the format as its \code{date_labels}; a d3 conversion
+strftime has no portable form of (an unpadded \verb{\%-d}, \verb{\%c}, \verb{\%x}, \verb{\%X})
+leaves the labels to vellumplot, reported. A
 date-time in the session's time zone (no \code{tzone}) keeps Vega-Lite's local
 time scale, which labels it in the viewer's zone; one in a named zone,
 which Vega-Lite cannot hold, is labelled in UTC and reported. On import,

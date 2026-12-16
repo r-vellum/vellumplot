@@ -374,7 +374,8 @@ NULL
 
 # strftime conversions -> the d3-time-format ones, where they differ. Every
 # other conversion d3 shares with strftime (`.VL_D3_SAME`); one in neither
-# list (`%C`, `%Z`, a time zone's name) has no d3 equivalent.
+# list has no d3 equivalent: `%C`, `%Z` (a time zone's name), and the
+# locale's `%c`, `%x` and `%X`, which d3 writes in its own en-US form.
 .VL_D3_FORMAT <- c(
   D = "%m/%d/%y",
   F = "%Y-%m-%d",
@@ -391,7 +392,7 @@ NULL
   OS3 = "%S.%L",
   OS6 = "%S.%f"
 )
-.VL_D3_SAME <- c(strsplit("aAbBcdeHIjmMpSuUVwWxXyYgG%", "")[[1]])
+.VL_D3_SAME <- c(strsplit("aAbBdeHIjmMpSuUVwWyYgG%", "")[[1]])
 
 # A date scale's `date_labels`, an strftime format, as the d3-time-format
 # Vega-Lite labels with; NULL, and reported, when it uses a conversion d3
@@ -429,10 +430,14 @@ NULL
 }
 
 # The d3-time-format of a date or date-time axis or legend as the strftime
-# format `date_labels` takes, the reverse of `.vl_date_labels()`; NULL for a
-# format with a d3 conversion strftime lacks. (A time of day, once read as
-# `hms`, labels itself: `.vl_hms_scale()` drops it.)
-.vl_date_labels_from_vl <- function(def, aes) {
+# format `date_labels` takes, the reverse of `.vl_date_labels()`: d3's
+# space-padded `%_H`, `%_I`, `%_d` are strftime's `%k`, `%l`, `%e`, its
+# offset `%Z` strftime's `%z`, and a `0` (zero-pad) flag is strftime's
+# default. NULL, and reported through `note`, for a conversion strftime has
+# no portable equivalent of: an unpadded one (`%-d`), the locale's `%c`,
+# `%x`, `%X`, epoch `%s` / `%Q`, `%q`, or a bare `%L` / `%f`. (A time of day,
+# once read as `hms`, labels itself: `.vl_hms_scale()` drops it.)
+.vl_date_labels_from_vl <- function(def, aes, note = function(x) NULL) {
   fmt <- if (aes %in% c("x", "y")) def$axis$format else def$legend$format
   if (
     !identical(def$type, "temporal") ||
@@ -442,13 +447,40 @@ NULL
   ) {
     return(NULL)
   }
-  back <- c("%_H" = "%k", "%_I" = "%l", "%S.%L" = "%OS3", "%S.%f" = "%OS6")
-  for (k in names(back)) {
-    fmt <- gsub(k, back[[k]], fmt, fixed = TRUE)
+  back <- c(
+    "%S.%L" = "%OS3",
+    "%S.%f" = "%OS6",
+    "_H" = "%k",
+    "_I" = "%l",
+    "_d" = "%e",
+    "_e" = "%e",
+    "Z" = "%z"
+  )
+  hits <- gregexpr("%S\\.%[Lf]|%[-_0]?.", fmt)[[1]]
+  if (hits[1] == -1L) {
+    return(fmt)
   }
-  codes <- regmatches(fmt, gregexpr("%(OS[0-9]?|.)", fmt))[[1]]
-  ok <- substring(codes, 2) %in% c(.VL_D3_SAME, "k", "l", "OS3", "OS6")
-  if (all(ok)) fmt
+  lens <- attr(hits, "match.length")
+  out <- character()
+  from <- 1L
+  for (k in seq_along(hits)) {
+    tok <- substr(fmt, hits[k], hits[k] + lens[k] - 1L)
+    code <- sub("^%0?", "", tok)
+    r <- if (tok %in% names(back)) {
+      back[[tok]]
+    } else if (code %in% names(back)) {
+      back[[code]]
+    } else if (code %in% .VL_D3_SAME) {
+      paste0("%", code)
+    }
+    if (is.null(r)) {
+      note(paste0("format '", tok, "' (", aes, ", no strftime conversion)"))
+      return(NULL)
+    }
+    out <- c(out, substr(fmt, from, hits[k] - 1L), r)
+    from <- hits[k] + lens[k]
+  }
+  paste0(c(out, substr(fmt, from, nchar(fmt))), collapse = "")
 }
 
 # The level order of a discrete channel as a Vega-Lite `sort` array, or NULL.
@@ -1809,8 +1841,11 @@ NULL
 #' (as `axis.values`) and the d3 format of its tick labels, so a viewer in
 #' another time zone sees the same labels. A scale's `date_labels` is
 #' written as that format, its strftime conversions translated to d3's; one
-#' d3 lacks (`%C`, `%Z`) drops the format, reported. The import reads the
-#' ticks back as the scale's breaks and the format as its `date_labels`. A
+#' d3 lacks (`%C`, `%Z`) or writes otherwise (the locale's `%c`, `%x`,
+#' `%X`) drops the format, reported. The import reads the ticks back as the
+#' scale's breaks and the format as its `date_labels`; a d3 conversion
+#' strftime has no portable form of (an unpadded `%-d`, `%c`, `%x`, `%X`)
+#' leaves the labels to vellumplot, reported. A
 #' date-time in the session's time zone (no `tzone`) keeps Vega-Lite's local
 #' time scale, which labels it in the viewer's zone; one in a named zone,
 #' which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
@@ -2111,13 +2146,16 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         hidden <- ("axis" %in% names(d) && is.null(d$axis)) ||
           identical(d$axis$values, list())
         # the ticks vellumplot computes (weeks start on a Monday, where
-        # Vega-Lite's start on a Sunday), unless the breaks are given or
-        # each panel trains its own; in a named zone they would be labelled
-        # at UTC clock times, so Vega-Lite picks its own
+        # Vega-Lite's start on a Sunday), on a utc scale (dates, date-times
+        # in UTC), unless the breaks are given or each panel trains its
+        # own. A local scale labels in the viewer's zone, where breaks at
+        # the session's midnights would fall at other clock times, and one
+        # in a named zone is labelled at UTC clock times: Vega-Lite picks
+        # their ticks
         if (
           !hidden &&
             is.null(d$axis$values) &&
-            zone %in% c("", "UTC") &&
+            identical(zone, "UTC") &&
             !identical(spec$resolve[[vlc]], "independent")
         ) {
           d$axis$values <- .vl_time_breaks(trained[[vlc]])
@@ -2827,7 +2865,7 @@ spec_from_vegalite <- function(
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
-      date_labels <- .vl_date_labels_from_vl(def, aes)
+      date_labels <- .vl_date_labels_from_vl(def, aes, note_dropped)
       if (
         !is.null(def$scale) ||
           "title" %in% names(def) ||
