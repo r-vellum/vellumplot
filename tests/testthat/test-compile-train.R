@@ -1118,6 +1118,21 @@ test_that("censored positions count into the one removed-rows warning", {
   expect_equal(max(bb$panels[[1]]$resolved[[1]]$values$y), 9)
 })
 
+test_that("a size scale with stops in its palette interpolates area between them", {
+  d <- data.frame(x = 1:3, y = 1:3, v = c(0, 5, 10))
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, size = v) |>
+    scale_size(limits = c(0, 10))
+  p@scales[[1]]@palette <- c(1, 2, 4)
+  map <- train_scales(p)$size$map
+  # each stop draws its own size, and between two the area is interpolated
+  expect_identical(map(c(0, 5, 10)), c(1, 2, 4))
+  expect_equal(map(2.5), sqrt((1^2 + 2^2) / 2))
+  expect_equal(map(7.5), sqrt((2^2 + 4^2) / 2))
+  # outside the limits nothing is drawn, as the scale censors
+  expect_true(is.na(map(11)))
+})
+
 test_that("oob on colour and size scales", {
   d <- data.frame(x = 1:3, y = 1:3, v = c(0, 5, 10))
   col <- function(oob) {
