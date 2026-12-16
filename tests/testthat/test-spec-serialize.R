@@ -84,6 +84,42 @@ test_that("coord and facet round-trip", {
   expect_identical(s1$facet, s2$facet)
 })
 
+test_that("a facet column written without backticks reads as that column", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    `a-b` = c("p", "q", "p", "q"),
+    a = 5,
+    b = 1,
+    check.names = FALSE
+  )
+  p <- vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(vars(`a-b`))
+  json <- spec_to_json(p)
+  expect_match(json, "`a-b`", fixed = TRUE)
+  # a spec written before non-syntactic columns were backticked holds the
+  # bare name, which parses as `a - b`: the column wins
+  old <- sub("`a-b`", "a-b", json, fixed = TRUE)
+  for (trusted in c(FALSE, TRUE)) {
+    back <- spec_from_json(old, trusted = trusted)
+    expect_identical(
+      rlang::quo_get_expr(back@facet@cols[[1]]),
+      as.symbol("a-b")
+    )
+  }
+  # an expression over columns that names no column stays an expression
+  ir <- as_spec(p)
+  ir$facet$cols <- list("a - b")
+  expect_identical(
+    rlang::quo_get_expr(from_spec(ir)@facet@cols[[1]]),
+    quote(a - b)
+  )
+  # and a name that is neither code nor a column is refused, untrusted
+  ir$facet$cols <- list("not a column")
+  err <- expect_error(from_spec(ir), class = "vellumplot_unsafe_spec")
+  expect_identical(err$field, "facet$cols[[1]]")
+})
+
 test_that("a facet_grid() space round-trips, and fixed is left out", {
   p <- cars_pts()
   free <- as_spec(p |> facet_grid(am ~ cyl, scales = "free", space = "free_x"))

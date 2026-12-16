@@ -2568,11 +2568,20 @@ spec_from_vegalite <- function(
     }
   }
 
-  # unwrap a facet operator to reach the view spec.
+  # unwrap a facet operator to reach the view spec. A facet field is a
+  # column, written in backticks when its name is not syntactic (`a-b`), as
+  # the spec writes one, so it is not read as code.
+  facet_col <- function(field) {
+    if (is.character(field) && length(field) == 1L && !is.na(field)) {
+      deparse(rlang::sym(field), backtick = TRUE)
+    } else {
+      field
+    }
+  }
   facet_ir <- NULL
   if (!is.null(vl$facet) && !is.null(vl$spec)) {
     if (!is.null(vl$facet$field)) {
-      facet_ir <- list(type = "wrap", cols = list(vl$facet$field))
+      facet_ir <- list(type = "wrap", cols = list(facet_col(vl$facet$field)))
       add_sort(vl$facet)
       if (!is.null(vl$columns)) {
         facet_ir$ncol <- vl$columns
@@ -2580,11 +2589,11 @@ spec_from_vegalite <- function(
     } else {
       facet_ir <- list(type = "grid")
       if (!is.null(vl$facet$row)) {
-        facet_ir$rows <- list(vl$facet$row$field)
+        facet_ir$rows <- list(facet_col(vl$facet$row$field))
         add_sort(vl$facet$row)
       }
       if (!is.null(vl$facet$column)) {
-        facet_ir$cols <- list(vl$facet$column$field)
+        facet_ir$cols <- list(facet_col(vl$facet$column$field))
         add_sort(vl$facet$column)
       }
     }

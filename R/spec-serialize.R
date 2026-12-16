@@ -1149,28 +1149,41 @@ NULL
   if (is.symbol(e)) as.character(e) else field
 }
 
-.facet_side_from_ir <- function(x, env) {
+# A facet entry as the expression it reads: a column of the data (`columns`)
+# written as it is, which a spec from before non-syntactic columns were
+# backticked holds (`a-b`, not `` `a-b` ``), and else the parsed text.
+.facet_entry_expr <- function(t, columns = NULL) {
+  e <- tryCatch(rlang::parse_expr(t), error = function(err) NULL)
+  if (
+    is.null(e) ||
+      (!is.symbol(e) && is.character(columns) && t %in% columns)
+  ) {
+    return(rlang::sym(t))
+  }
+  e
+}
+
+.facet_side_from_ir <- function(x, env, columns = NULL) {
   if (is.null(x)) {
     return(list())
   }
   lapply(unlist(x, use.names = FALSE), function(t) {
     # A non-syntactic facet field (e.g. "Miles per Gallon", routine from a
-    # Vega-Lite import) does not parse as an expression; fall back to treating it
-    # as a bare column name, mirroring the channel field/expr split.
-    expr <- tryCatch(rlang::parse_expr(t), error = function(e) rlang::sym(t))
-    rlang::new_quosure(expr, env = env)
+    # Vega-Lite import) does not parse as an expression; it is read as a bare
+    # column name, mirroring the channel field/expr split.
+    rlang::new_quosure(.facet_entry_expr(t, columns), env = env)
   })
 }
 
-.facet_from_ir <- function(rec, env) {
+.facet_from_ir <- function(rec, env, columns = NULL) {
   FacetSpec(
     type = rec[["type"]],
     rows = .facet_side_names_from_ir(
-      .facet_side_from_ir(rec[["rows"]], env),
+      .facet_side_from_ir(rec[["rows"]], env, columns),
       rec[["row_names"]]
     ),
     cols = .facet_side_names_from_ir(
-      .facet_side_from_ir(rec[["cols"]], env),
+      .facet_side_from_ir(rec[["cols"]], env, columns),
       rec[["col_names"]]
     ),
     ncol = if (!is.null(rec[["ncol"]])) as.integer(rec[["ncol"]]) else NULL,
@@ -1755,7 +1768,7 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
     p@coord <- .coord_from_ir(spec[["coord"]])
   }
   if (!is.null(spec[["facet"]])) {
-    p@facet <- .facet_from_ir(spec[["facet"]], env = env)
+    p@facet <- .facet_from_ir(spec[["facet"]], env = env, columns = names(df))
   }
   if (length(spec[["resolve"]])) {
     p@resolve <- spec[["resolve"]]

@@ -904,15 +904,14 @@ NULL
       .unsafe_spec(paste0("facet$", side), "it must list variable names.")
     }
     for (j in seq_along(vars)) {
-      e <- tryCatch(rlang::parse_expr(vars[[j]]), error = function(err) NULL)
-      # a name that does not parse is read as a column name, not as code
-      if (!is.null(e)) {
-        .check_safe_expr(
-          e,
-          paste0("facet$", side, "[[", j, "]]"),
-          columns = columns
-        )
-      }
+      # a name that does not parse, or that names a column as it is, is
+      # read as that column, which must be one of the data's
+      # (`.facet_entry_expr()`)
+      .check_safe_expr(
+        .facet_entry_expr(vars[[j]], columns),
+        paste0("facet$", side, "[[", j, "]]"),
+        columns = columns
+      )
     }
   }
   invisible()
