@@ -1430,3 +1430,45 @@ test_that("a data-regular z surface is contoured right on a log or sqrt axis", {
     }
   }
 })
+
+test_that("a stat over times of day or dates keeps them, so the axis labels as ggplot2's", {
+  set.seed(1)
+  d <- data.frame(
+    t = .new_hms(stats::runif(100, 0, 86400)),
+    day = as.Date("2020-01-01") + sample(0:99, 100, TRUE),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + stats::runif(100, 0, 864000),
+    v = stats::rnorm(100),
+    g = rep(c("a", "b"), 50)
+  )
+  # the stat's position columns come back as hms, on either axis
+  h <- st_vals(vplot(d) |> mark_histogram(x = t, bins = 10))
+  for (nm in c("x", "xmin", "xmax")) {
+    expect_s3_class(h[[nm]], "hms")
+  }
+  expect_false(inherits(h$y, "hms"))
+  expect_s3_class(st_vals(vplot(d) |> mark_histogram(y = t))$y, "hms")
+  expect_s3_class(st_vals(vplot(d) |> mark_density(x = t))$x, "hms")
+  b <- st_vals(vplot(d) |> mark_bin2d(x = t, y = v))
+  expect_s3_class(b$x, "hms")
+  expect_false(inherits(b$y, "hms"))
+  expect_s3_class(
+    st_vals(vplot(d) |> mark_summary(x = g, y = t, fun.data = "mean_se"))$ymax,
+    "hms"
+  )
+  # dates and date-times too, in their zone
+  expect_s3_class(st_vals(vplot(d) |> mark_freqpoly(x = day))$x, "Date")
+  a <- st_vals(vplot(d) |> mark_density(x = at))$x
+  expect_s3_class(a, "POSIXct")
+  expect_identical(attr(a, "tzone"), "UTC")
+  # so the axis breaks and labels as clock times and dates
+  lab <- function(p, a = "x") .build_panels(p)$scales[[a]]$labels
+  expect_identical(
+    lab(vplot(d) |> mark_histogram(x = t, bins = 10)),
+    c("00:00:00", "10:00:00", "20:00:00")
+  )
+  expect_match(lab(vplot(d) |> mark_density(x = t)), "^\\d\\d:00:00$")
+  expect_identical(
+    lab(vplot(d) |> mark_histogram(x = day, bins = 10))[1:2],
+    c("Jan", "Feb")
+  )
+})
