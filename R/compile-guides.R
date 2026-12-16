@@ -344,7 +344,35 @@ NULL
     }
   }
 
-  # radial tick labels up the top-centre spoke
+  # Radius ticks up the top-centre spoke, out towards their labels as a
+  # Cartesian axis's ticks point out of the panel towards its labels; ggplot2
+  # draws its r axis with ticks too. They take the tick element and length of
+  # the radius aesthetic's side, as the labels take its text element.
+  r_side <- if (r_aes == "y") "y.left" else "x.bottom"
+  tel_r <- rt[[paste0("axis.ticks.", r_side)]]
+  tick_mm <- 0
+  if (!.is_blank(tel_r) && length(rbreaks)) {
+    tick_mm <- .tick_length(rt, r_side)
+    rr <- vapply(rbreaks, ctx$r_map, 0)
+    rr <- rr[is.finite(rr)]
+    if (length(rr) && tick_mm != 0) {
+      x0 <- vellum::vl_unit(rep(0, length(rr)), "native")
+      scene <- vellum::draw(
+        scene,
+        vellum::segments_grob(
+          x0,
+          vellum::vl_unit(rr, "native"),
+          x0 + vellum::vl_unit(tick_mm, "mm"),
+          vellum::vl_unit(rr, "native"),
+          sketch = .el_sketch(tel_r, c(x.bottom = 6L, y.left = 7L)[[r_side]]),
+          gp = .el_gpar_line(tel_r),
+          role = "presentation"
+        )
+      )
+    }
+  }
+
+  # radial tick labels up the top-centre spoke, past the ticks
   rel <- rt[[paste0("axis.text.", r_aes)]]
   if (!.is_blank(rel) && length(rbreaks)) {
     gp <- .el_gpar_text(rel, features = .TNUM)
@@ -352,6 +380,12 @@ NULL
     # (on a small panel the labels up the spoke would pile up: those that
     # collide thin by the overlap rule)
     keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
+    lab_x <- if (tick_mm > 0) {
+      vellum::vl_unit(0, "native") +
+        vellum::vl_unit(tick_mm + .AXIS_LABEL_GAP_MM, "mm")
+    } else {
+      vellum::vl_unit(0.02, "native")
+    }
     for (i in seq_along(rbreaks)) {
       if (!keep[i]) {
         next
@@ -361,7 +395,7 @@ NULL
         scene,
         vellum::text_grob(
           labs[i],
-          x = vellum::vl_unit(0.02, "native"),
+          x = lab_x,
           y = vellum::vl_unit(rr, "native"),
           just = c("left", "centre"),
           gp = gp
