@@ -318,3 +318,35 @@ test_that("a secondary axis draws the minor ticks and hides by its own guide, as
   above <- txt[txt$y1 < box[2], ]
   expect_identical(above$label, "twice")
 })
+
+test_that("ticks end flush at their length with butt caps, as ggplot2's", {
+  caps <- function(p) {
+    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    m <- regmatches(
+      svg,
+      gregexpr('stroke="#ff0000"[^/]*stroke-linecap="[a-z]+"', svg)
+    )[[1]]
+    unique(sub('.*stroke-linecap="([a-z]+)"', "\\1", m))
+  }
+  red <- element_line(colour = "red")
+  p <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(
+      sec.axis = dup_axis(),
+      guide = guide_axis(minor.ticks = TRUE)
+    )
+  expect_identical(caps(p |> theme(axis.ticks = red)), "butt")
+  # the radius ticks of a polar panel too
+  polar <- vplot(mtcars, width = 4, height = 3) |>
+    mark_point(x = wt, y = mpg) |>
+    coord_polar() |>
+    theme(axis.ticks = red)
+  expect_identical(caps(polar), "butt")
+  # a lineend the element sets wins
+  expect_identical(
+    caps(
+      p |> theme(axis.ticks = element_line(colour = "red", lineend = "round"))
+    ),
+    "round"
+  )
+})

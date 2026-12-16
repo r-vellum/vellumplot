@@ -520,6 +520,16 @@ print.rel <- function(x, ...) {
   )
 }
 
+# The stroke of an axis tick: its element's, with butt caps unless the
+# element sets its own `lineend`, as ggplot2's ticks end flush at their
+# length rather than overhang it by half the line width.
+.el_gpar_tick <- function(el) {
+  if (is.null(el@lineend)) {
+    el@lineend <- "butt"
+  }
+  .el_gpar_line(el)
+}
+
 .el_gpar_rect <- function(el) {
   vellum::vl_gpar(
     fill = el@fill,
