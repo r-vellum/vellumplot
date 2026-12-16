@@ -114,7 +114,8 @@ which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
 inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a \code{POSIXct}: in UTC on a \code{utc} scale, and in the
 session's time zone on a local one, where a date-time with no offset is
-read as local time, as a browser reads it. A DateTime object (in a
+read as local time, as a browser reads it (a time the zone skips moves
+forward, and one it passes twice is the earlier). A DateTime object (in a
 domain or axis values) is a UTC time with \code{utc: true} and a local time
 without.
 

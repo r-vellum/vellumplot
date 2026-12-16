@@ -293,6 +293,53 @@ test_that("a date-time on a local Vega-Lite scale imports in local time", {
   expect_identical(end[2], as.POSIXct("2020-01-02 00:00"))
 })
 
+test_that("a local clock time the zone skips or repeats reads as a browser reads it", {
+  withr::local_timezone("Europe/Berlin")
+  read <- function(t, scale = NULL) {
+    spec_from_vegalite(list(
+      data = list(
+        values = lapply(seq_along(t), function(i) list(t = t[[i]], v = i))
+      ),
+      mark = "line",
+      encoding = list(
+        x = list(field = "t", type = "temporal", scale = scale),
+        y = list(field = "v", type = "quantitative")
+      )
+    ))
+  }
+  utc <- function(x) format(x, "%Y-%m-%d %H:%M", tz = "UTC")
+  # 28 March 2021 skips 02:00-03:00: a time in the gap moves forward by the
+  # hour, as JavaScript's Date does, and the column stays date-times
+  p <- read(c(
+    "2021-03-28T01:00:00",
+    "2021-03-28T02:00:00",
+    "2021-03-28T02:30:00",
+    "2021-03-28T03:00:00"
+  ))
+  expect_s3_class(p@data$t, "POSIXct")
+  expect_identical(
+    utc(p@data$t),
+    c(
+      "2021-03-28 00:00",
+      "2021-03-28 01:00",
+      "2021-03-28 01:30",
+      "2021-03-28 01:00"
+    )
+  )
+  # 31 October 2021 passes 02:30 twice: the earlier instant, in summer time
+  p <- read(c("2021-10-31T02:30:00", "2021-11-01T10:00:00"))
+  expect_identical(utc(p@data$t[1]), "2021-10-31 00:30")
+  # a DateTime in the gap too
+  dt <- list(year = 2021, month = 3, date = 28, hours = 2, minutes = 30)
+  p <- read(
+    c("2021-03-27T10:00:00", "2021-03-29T10:00:00"),
+    scale = list(
+      domain = list(dt, list(year = 2021, month = 3, date = 30, hours = 0))
+    )
+  )
+  expect_identical(utc(p@scales[[1]]@domain[1]), "2021-03-28 01:30")
+})
+
 test_that("a temporal field's UTC offset is applied on import", {
   read <- function(t, scale = list(type = "utc")) {
     spec_from_vegalite(list(

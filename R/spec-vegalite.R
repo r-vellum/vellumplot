@@ -1427,24 +1427,42 @@ NULL
     out <- out + 1L
     parts$hours <- 0
   }
-  wall <- sprintf(
-    "%s %02d:%02d:%02d",
-    format(out),
-    parts$hours,
-    parts$minutes,
-    parts$seconds
-  )
-  at <- as.POSIXct(
-    wall,
-    tz = if (isTRUE(d[["utc"]])) "UTC" else "",
-    format = "%Y-%m-%d %H:%M:%S"
-  ) +
+  wall <- as.numeric(out) *
+    86400 +
+    parts$hours * 3600 +
+    parts$minutes * 60 +
+    parts$seconds +
     parts$milliseconds / 1000
-  if (is.na(at)) {
-    bad(paste0("`", wall, "` is no local time."))
+  at <- if (isTRUE(d[["utc"]])) wall else .vl_local_instant(wall)
+  .POSIXct(at, tz = if (local) "" else "UTC")
+}
+
+# Local clock times, given as their seconds on a UTC clock (`wall`), -> the
+# instants they name in the session's zone, as JavaScript reads them: a
+# clock time the zone skips (a spring-forward gap) is moved forward by the
+# gap, and one it passes twice (falling back) is the earlier instant.
+.vl_local_instant <- function(wall) {
+  # the zone's offset from UTC at instant `t`, in seconds
+  offset <- function(t) {
+    lt <- format(.POSIXct(t, tz = ""), "%Y-%m-%d %H:%M:%OS6")
+    as.numeric(as.POSIXct(lt, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")) - t
   }
-  attr(at, "tzone") <- if (local) "" else "UTC"
-  at
+  vapply(
+    wall,
+    function(w) {
+      if (is.na(w)) {
+        return(NA_real_)
+      }
+      # the offsets in force around the clock time (a day before and after
+      # it covers any one change of offset)
+      before <- offset(w - 86400)
+      after <- offset(w + 86400)
+      cand <- w - unique(c(before, after))
+      cand <- cand[offset(cand) == w - cand]
+      if (length(cand)) min(cand) else w - before
+    },
+    numeric(1)
+  )
 }
 
 # A domain's ends (DateTime objects, date text or epoch milliseconds, a null
@@ -1741,7 +1759,8 @@ NULL
 #' inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a `utc` scale, and in the
 #' session's time zone on a local one, where a date-time with no offset is
-#' read as local time, as a browser reads it. A DateTime object (in a
+#' read as local time, as a browser reads it (a time the zone skips moves
+#' forward, and one it passes twice is the earlier). A DateTime object (in a
 #' domain or axis values) is a UTC time with `utc: true` and a local time
 #' without.
 #'
@@ -2412,11 +2431,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   utc <- wall - off
   if (local && !all(nzchar(zone))) {
     bare <- !nzchar(zone)
-    utc[bare] <- as.POSIXct(
-      paste(day[bare], clock[bare]),
-      tz = "",
-      format = "%Y-%m-%d %H:%M:%OS"
-    )
+    utc[bare] <- .vl_local_instant(as.numeric(wall[bare]))
   }
   if (anyNA(utc)) {
     return(x)
