@@ -250,8 +250,13 @@ Parameters are checked too:
   `{"field", "title"}`);
 
 - a `field`, in a channel or in `interactivity`, must be a column of the
-  data, unless the layer has a stat or the channel is `after_stat`; it
-  may not be empty or a name R reads as dots (`...`, `..1`);
+  data, unless the channel is `after_stat`; it may not be empty, a name
+  R reads as dots (`...`, `..1`) or a pronoun (`.data`, `.env`). An
+  `after_stat` field the layer's stat does not compute is reported, with
+  the variables it does, when the plot is built;
+
+- a layer's `stat` must be one vellumplot has, and a facet variable must
+  not be empty (refused for a trusted spec too);
 
 - inline dates and date-times must be whole `YYYY-MM-DD` and
   `YYYY-MM-DD hh:mm:ss` text, times of day numbers of seconds, and a

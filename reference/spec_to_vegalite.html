@@ -149,6 +149,12 @@ legend over a shared scale, and a resolve between the layers of one view
 scale's <code>name</code>, else its <code><a href="labs.html">labs()</a></code> entry, else (Vega-Lite's default) its
 field. A blank one (<code>labs(x = NULL)</code>) is a null title, which draws none.
 A title imports as the scale's <code>name</code>.</p>
+<p>A box plot with a <code>color</code> and no <code>fill</code> exports its white boxes, and the
+colour also maps to Vega-Lite's <code>stroke</code>, so the outlines, whiskers and
+median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+On import, a box plot's colour encoding is its <code>fill</code>, as Vega-Lite fills
+the boxes with it, unless the boxes are white and the colour is also on
+<code>stroke</code>, as this export writes an outlined box plot.</p>
 <p>A position scale's <code>oob</code> is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's <code>domain</code> and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them
@@ -187,19 +193,34 @@ around it (black by default). Point sizes, vellumplot's marker radius in mm,
 export as the symbol areas Vega-Lite reads (a size scale writes the areas it
 draws at stops over its range, a discrete one an ordinal scale of one area
 per level, with missing values a null level at the area of its <code>na.value</code>),
-and read back in mm on import. A field name's dots and brackets are escaped
-(<code>Sepal\.Length</code>), as Vega-Lite would read them as a nested property, and the
-field is titled with its name as it is; a discrete one writes its levels as
-the scale's domain, and a facet on one facets on a copy of the column under a
-plain name. The import reads them all back. (Vega-Lite reads no field whose
+and read back in mm on import. A continuous scale whose stops lie on
+<code><a href="scale_size.html">scale_size()</a></code>'s or <code><a href="scale_size.html">scale_radius()</a></code>'s curve reads back as that scale;
+other evenly spaced stops are kept, and the scale interpolates the area
+between them, as Vega-Lite does. A field name's dots and brackets are
+escaped (<code>Sepal\.Length</code>), as Vega-Lite would read them as a nested
+property, and the field is titled with its name as it is; a discrete one
+writes its levels as the scale's domain, and a facet on one facets on a
+copy of the column under a plain name. The import reads them all back. (Vega-Lite reads no field whose
 name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
-or date-time x or y axis on a <code>utc</code> scale with the d3 format of vellumplot's
-tick labels, so a viewer in another time zone sees the same labels. A
+or date-time x or y axis on a <code>utc</code> scale with the ticks vellumplot draws
+(as <code>axis.values</code>) and the d3 format of its tick labels, so a viewer in
+another time zone sees the same labels. A scale's <code>date_labels</code> is
+written as that format, its strftime conversions translated to d3's; one
+d3 lacks (<code>%C</code>, <code>%Z</code>) or writes otherwise (the locale's <code>%c</code>, <code>%x</code>,
+<code>%X</code>) drops the format, reported. The import reads the ticks back as the
+scale's breaks and the format as its <code>date_labels</code>; a d3 conversion
+strftime has no portable form of (an unpadded <code>%-d</code>, <code>%c</code>, <code>%x</code>, <code>%X</code>)
+leaves the labels to vellumplot, reported. A
 date-time in the session's time zone (no <code>tzone</code>) keeps Vega-Lite's local
 time scale, which labels it in the viewer's zone; one in a named zone,
 which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
 inline values of a <code>temporal</code> field become a <code>Date</code> (bare
-<code>YYYY-MM-DD</code> values) or a UTC <code>POSIXct</code>.</p>
+<code>YYYY-MM-DD</code> values) or a <code>POSIXct</code>: in UTC on a <code>utc</code> scale, and in the
+session's time zone on a local one, where a date-time with no offset is
+read as local time, as a browser reads it (a time the zone skips moves
+forward, and one it passes twice is the earlier). A DateTime object (in a
+domain or axis values) is a UTC time with <code>utc: true</code> and a local time
+without.</p>
 <p>Each mark carries the stroke width vellumplot draws it with (a constant
 <code>linewidth</code>, else the mark's default) and a point or rug its opacity, as
 Vega-Lite's defaults differ (a 2 px line, points at 70% opacity); on
@@ -207,7 +228,16 @@ import, a width other than the default reads back as <code>linewidth</code> and 
 mark's opacity as <code>alpha</code>. A mark with no <code>color</code> or <code>fill</code> carries the
 colour vellumplot draws it in (black points and lines, grey35 bars, white
 box plots outlined in grey20, in the theme's <code><a href="element_geom.html">element_geom()</a></code> ink and
-paper), where Vega-Lite would draw it blue.</p>
+paper), where Vega-Lite would draw it blue. On import, a mark's <code>color</code>,
+<code>fill</code> and <code>stroke</code> read as constant colours (<code>color</code> as the fill of a
+filled mark, <code>stroke</code> as a filled mark's outline). As Vega-Lite ranks
+them, an encoding of the same colour outranks each, and any colour
+encoding <code>color</code>; the default colour the export writes reads back as
+none. A mark's <code>fill</code> or <code>stroke</code> beside a mapped colour is reported and
+left out. Every imported colour (a mark's, an encoding's <code>value</code>, a
+scale's <code>range</code>) is read as CSS reads it, into hex: keywords such as
+<code>"teal"</code> (and CSS's own <code>"gray"</code> and <code>"green"</code>), <code><a href="https://rdrr.io/r/grDevices/rgb.html" class="external-link">rgb()</a></code> and <code>hsl()</code>; one
+that is no CSS colour is reported and left out.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
 <code>scale: {zero: false}</code>, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's <code>tooltip =</code> is Vega-Lite's <code>tooltip</code>

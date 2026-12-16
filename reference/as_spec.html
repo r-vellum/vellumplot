@@ -220,8 +220,12 @@ reader that looks up <code>fun</code> would otherwise find a key named <code>fun
 <li><p>a layer's <code>interactivity</code> may hold only the per-row arguments, each a
 column or a constant (a tooltip also an array of <code>{"field", "title"}</code>);</p></li>
 <li><p>a <code>field</code>, in a channel or in <code>interactivity</code>, must be a column of the
-data, unless the layer has a stat or the channel is <code>after_stat</code>; it may
-not be empty or a name R reads as dots (<code>...</code>, <code>..1</code>);</p></li>
+data, unless the channel is <code>after_stat</code>; it may not be empty, a name R
+reads as dots (<code>...</code>, <code>..1</code>) or a pronoun (<code>.data</code>, <code>.env</code>). An
+<code>after_stat</code> field the layer's stat does not compute is reported, with
+the variables it does, when the plot is built;</p></li>
+<li><p>a layer's <code>stat</code> must be one vellumplot has, and a facet variable must
+not be empty (refused for a trusted spec too);</p></li>
 <li><p>inline dates and date-times must be whole <code>YYYY-MM-DD</code> and
 <code>YYYY-MM-DD hh:mm:ss</code> text, times of day numbers of seconds, and a
 column's time zone must be one of <code><a href="https://rdrr.io/r/base/timezones.html" class="external-link">OlsonNames()</a></code> (or <code>""</code>, the session's
