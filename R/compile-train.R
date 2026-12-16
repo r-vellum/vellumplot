@@ -2293,6 +2293,19 @@ NULL
   # alpha).
   oob <- .oob_fun(scalespec) %||%
     if (aes %in% .CENSORED_AES) scales::oob_censor else scales::oob_keep
+  # A size scale read from Vega-Lite holds the sizes it draws at evenly
+  # spaced stops over its range as its palette (`.vl_point_size_from_vl()`):
+  # Vega-Lite interpolates the symbol's area linearly between them, and so
+  # does this, so the sizes match it between the stops too.
+  stops <- if (
+    identical(aes, "size") &&
+      !area_mode &&
+      !is.null(scalespec) &&
+      is.numeric(scalespec@palette) &&
+      length(scalespec@palette) > 2L
+  ) {
+    as.numeric(scalespec@palette)
+  }
   map <- if (area_mode) {
     max_size <- out_range[2]
     denom <- max(rng[2], .Machine$double.eps)
@@ -2305,6 +2318,16 @@ NULL
     function(x) {
       x <- oob(as.numeric(x), range = oob_rng)
       max_size * sqrt(pmax(x, 0) / denom)
+    }
+  } else if (!is.null(stops)) {
+    at <- seq(rng[1], rng[2], length.out = length(stops))
+    function(x) {
+      x <- oob(as.numeric(x), range = sort(rng))
+      out <- sqrt(stats::approx(at, stops^2, xout = x)$y)
+      # a stop draws its own size, not its square's root
+      hit <- match(x, at)
+      out[!is.na(hit)] <- stops[hit[!is.na(hit)]]
+      out
     }
   } else if (identical(aes, "size") && !identical(stype, "radius")) {
     # A continuous size maps the value to the marker's area over `range`, as

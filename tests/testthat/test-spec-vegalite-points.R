@@ -255,6 +255,38 @@ test_that("a scale_radius() reads back from Vega-Lite as a radius scale", {
   )
 })
 
+test_that("a Vega-Lite size scale imports its stops and draws Vega-Lite's sizes", {
+  d <- data.frame(x = 1:5, y = 1:5, v = c(0, 1.3, 2.6, 7.1, 10))
+  p <- vplot(d) |> mark_point(x = x, y = y, size = v)
+  vl <- spec_to_vegalite(p)
+  sc <- vl$encoding$size$scale
+  expect_length(sc$domain, 9L)
+  back <- spec_from_vegalite(vl)
+  size <- Filter(function(s) identical(s@aesthetic, "size"), back@scales)[[1]]
+  # the nine radii, over the ends of the domain
+  expect_length(size@palette, 9L)
+  expect_equal(size@domain, c(0, 10))
+  expect_equal(size@range, c(1, 6))
+  # Vega-Lite interpolates the area linearly between the stops, and so does
+  # the imported scale
+  vega <- .vl_point_radius(stats::approx(sc$domain, sc$range, d$v)$y)
+  expect_equal(train_scales(back)$size$map(d$v), vega)
+  # which exports the same stops, and keeps them through spec JSON
+  expect_identical(spec_to_vegalite(back), vl)
+  json <- spec_from_json(spec_to_json(back))
+  expect_identical(
+    train_scales(json)$size$map(d$v),
+    train_scales(back)$size$map(d$v)
+  )
+  # stops that are not evenly spaced keep the domain's ends only
+  hand <- vl
+  hand$encoding$size$scale$domain[2] <- 0.5
+  sz <- spec_from_vegalite(hand)@scales
+  size <- Filter(function(s) identical(s@aesthetic, "size"), sz)[[1]]
+  expect_null(size@palette)
+  expect_equal(size@domain, c(0, 10))
+})
+
 test_that("a discrete size draws each level and missing values as vellumplot does", {
   d <- data.frame(x = 1:4, y = 1:4, s = c("p", "q", "r", NA))
   p <- vplot(d) |> mark_point(x = x, y = y, size = s)
