@@ -13,6 +13,24 @@ test_that("theme() merges element-wise onto the current theme", {
   expect_identical(rt[["panel.grid.major.x"]]@colour, "grey90")
 })
 
+test_that("a bare element_line() axis line inherits black from line, as ggplot2", {
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(
+    cars_pts() |> theme(axis.line = element_line())
+  ))
+  expect_identical(rt[["axis.line.x"]]@colour, "black")
+  expect_identical(rt[["axis.line.y"]]@colour, "black")
+  # the default grid stays white
+  expect_identical(rt[["panel.grid.major.x"]]@colour, "white")
+  expect_identical(rt[["panel.grid.minor.y"]]@colour, "white")
+  # a colour set on line reaches the axis line but not the grid, as in ggplot2
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(
+    cars_pts() |>
+      theme(line = element_line(colour = "red"), axis.line = element_line())
+  ))
+  expect_identical(rt[["axis.line.x"]]@colour, "red")
+  expect_identical(rt[["panel.grid.major.x"]]@colour, "white")
+})
+
 test_that("theme() accumulates across chained calls", {
   p <- cars_pts() |>
     theme(plot.title = element_text(size = 30)) |>

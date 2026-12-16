@@ -33,7 +33,10 @@ NULL
     axis.text = element_text(size = rel(9 / b), colour = "grey20"),
     legend.text = element_text(size = rel(9 / b), colour = "grey20"),
     strip.text = element_text(size = rel(9 / b), colour = "grey10"),
-    line = element_line(colour = "white", linewidth = 1),
+    # Lines are black at the root, as in ggplot2, so an `axis.line` the user
+    # turns on with a bare `element_line()` is drawn black; the grid is white.
+    line = element_line(colour = "black", linewidth = 1),
+    panel.grid = element_line(colour = "white"),
     panel.grid.minor = element_line(linewidth = 0.5),
     axis.ticks = element_line(colour = "grey20"),
     axis.line = element_blank(),
