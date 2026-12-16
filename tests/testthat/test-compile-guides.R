@@ -551,7 +551,7 @@ test_that("tick labels thin only on a squeezed panel", {
   # big labels that overlap thin
   touch <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl) |>
+    facet_wrap(~cyl, ncol = 2) |>
     theme_gray(base_size = 30)
   keep <- layout_of(touch)$y_keep
   expect_true(any(keep) && !all(keep))

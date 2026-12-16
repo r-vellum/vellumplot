@@ -417,6 +417,12 @@ lm_plot <- function(case, x = "wt", y = "mpg", cell = TRUE, facet = cell) {
       lv,
       none = p,
       wrap = facet_wrap(p, stats::as.formula(paste0("~", fv[1]))),
+      # two panel rows, which keep a composition from aligning
+      wrap_rows = facet_wrap(
+        p,
+        stats::as.formula(paste0("~", fv[1])),
+        ncol = 2
+      ),
       grid = facet_grid(p, stats::as.formula(paste(fv[2], "~", fv[1])))
     )
   }
@@ -595,7 +601,7 @@ lm_container <- function(case, p) {
     vconcat = vconcat(p, q, guides = collect),
     fallback = hconcat(
       p,
-      lm_plot(case, x = "hp", y = "qsec", cell = FALSE, facet = "wrap"),
+      lm_plot(case, x = "hp", y = "qsec", cell = FALSE, facet = "wrap_rows"),
       guides = collect
     ),
     indep = concat(
@@ -799,8 +805,10 @@ lm_variant <- function() {
 
 # Normal-page cases whose small boxes drop rows that depend on the fonts
 # (case 11: an inset over a small independent cell, whose y tick labels
-# thin away on some systems), kept per system like the squeezed pages.
-lm_per_system <- "case 11"
+# thin away on some systems; case 40: three small polar panels in a row,
+# whose angle and radius labels thin on some systems and go on others),
+# kept per system like the squeezed pages.
+lm_per_system <- c("case 11", "case 40")
 
 lm_all <- c(
   lapply(seq_len(nrow(lm_cases)), function(i) as.list(lm_cases[i, ])),

@@ -12,7 +12,7 @@ test_that("a simple grid of single-panel plots is alignable", {
   # faceted / polar / nested fall back to the independent path
   fac <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
-    facet_wrap(~cyl)
+    facet_wrap(~cyl, ncol = 2)
   expect_false(vellumplot:::.comp_alignable(hconcat(a, fac)))
   expect_false(vellumplot:::.comp_alignable(hconcat(a, vconcat(a, b))))
 })
