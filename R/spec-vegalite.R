@@ -1267,14 +1267,19 @@ NULL
     fmt %in% c(.VL_HMS_FORMAT, "%H:%M")
 }
 
-# Date-times on 1 January 1970 UTC (or its end, 24:00:00) -> times of day
-# (`hms`), the reverse of `.vl_hms_time()`; a Date or a date-time on any
-# other day is left as it is.
+# Date-times on 1 January 1970 (or its end, 24:00:00) -> times of day
+# (`hms`), the reverse of `.vl_hms_time()`: the clock time in the zone the
+# date-times are in, UTC or, read on a local scale, the session's. A Date or
+# a date-time on any other day is left as it is.
 .vl_hms_from <- function(x) {
   if (!inherits(x, "POSIXct")) {
     return(x)
   }
-  secs <- as.numeric(x)
+  secs <- as.numeric(as.POSIXct(
+    format(x, "%Y-%m-%d %H:%M:%OS6"),
+    tz = "UTC",
+    format = "%Y-%m-%d %H:%M:%OS"
+  ))
   ok <- is.na(secs) | (secs >= 0 & secs <= 86400)
   if (!all(ok)) {
     return(x)
@@ -1341,11 +1346,14 @@ NULL
 }
 
 # The reverse of `.vl_datetime()`: a DateTime object -> a Date (no time of
-# day) or a UTC POSIXct; epoch milliseconds or date text as
-# `.vl_parse_temporal()` reads them; NULL for anything else.
-.vl_datetime_from <- function(d) {
+# day) or a POSIXct; epoch milliseconds or date text as
+# `.vl_parse_temporal()` reads them; NULL for anything else. A DateTime's
+# clock time is in UTC with `utc: true` and in local time without, as
+# Vega-Lite reads it; the date-time is in UTC on a utc scale and in the
+# session's zone on a local one (`local`).
+.vl_datetime_from <- function(d, local = FALSE) {
   if (is.numeric(d) || is.character(d)) {
-    out <- .vl_parse_temporal(d)
+    out <- .vl_parse_temporal(d, local)
     return(if (inherits(out, c("Date", "POSIXct"))) out)
   }
   if (!is.list(d) || is.null(d[["year"]])) {
@@ -1413,18 +1421,37 @@ NULL
   if (!any(clock %in% names(d))) {
     return(out)
   }
-  as.POSIXct(day, tz = "UTC", format = "%Y-%m-%d") +
-    parts$hours * 3600 +
-    parts$minutes * 60 +
-    parts$seconds +
+  # 24:00 is the next day's midnight; the clock time is read as text, so a
+  # local one falls on the zone's offset of that day
+  if (parts$hours == 24) {
+    out <- out + 1L
+    parts$hours <- 0
+  }
+  wall <- sprintf(
+    "%s %02d:%02d:%02d",
+    format(out),
+    parts$hours,
+    parts$minutes,
+    parts$seconds
+  )
+  at <- as.POSIXct(
+    wall,
+    tz = if (isTRUE(d[["utc"]])) "UTC" else "",
+    format = "%Y-%m-%d %H:%M:%S"
+  ) +
     parts$milliseconds / 1000
+  if (is.na(at)) {
+    bad(paste0("`", wall, "` is no local time."))
+  }
+  attr(at, "tzone") <- if (local) "" else "UTC"
+  at
 }
 
 # A domain's ends (DateTime objects, date text or epoch milliseconds, a null
 # an open end) -> one Date or POSIXct vector, NA at an open end; NULL when
 # an end is unread or the ends mix dates with date-times.
-.vl_datetimes_from <- function(ends) {
-  x <- lapply(ends, function(e) if (!is.null(e)) .vl_datetime_from(e))
+.vl_datetimes_from <- function(ends, local = FALSE) {
+  x <- lapply(ends, function(e) if (!is.null(e)) .vl_datetime_from(e, local))
   given <- !vapply(ends, is.null, logical(1))
   read <- !vapply(x, is.null, logical(1))
   if (!any(given) || any(given & !read)) {
@@ -1712,7 +1739,11 @@ NULL
 #' time scale, which labels it in the viewer's zone; one in a named zone,
 #' which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
 #' inline values of a `temporal` field become a `Date` (bare
-#' `YYYY-MM-DD` values) or a UTC `POSIXct`.
+#' `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a `utc` scale, and in the
+#' session's time zone on a local one, where a date-time with no offset is
+#' read as local time, as a browser reads it. A DateTime object (in a
+#' domain or axis values) is a UTC time with `utc: true` and a local time
+#' without.
 #'
 #' Each mark carries the stroke width vellumplot draws it with (a constant
 #' `linewidth`, else the mark's default) and a point or rug its opacity, as
@@ -2331,15 +2362,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 }
 
 # Inline values of a temporal Vega-Lite field -> a Date (every value a bare
-# `YYYY-MM-DD`), a UTC POSIXct (every value an ISO 8601 date-time, or numbers
-# as Vega-Lite's epoch milliseconds), or the values unchanged. A `Z` or
-# `+HH:MM` / `-HH:MM` suffix is applied to reach the instant; a date-time with
-# no suffix is read as UTC, the zone `spec_to_vegalite()` writes. Any value of
-# another shape (a partial date, a date among date-times) leaves the column
-# as text rather than risk reading it wrongly.
-.vl_parse_temporal <- function(x) {
+# `YYYY-MM-DD`), a POSIXct (every value an ISO 8601 date-time, or numbers as
+# Vega-Lite's epoch milliseconds), or the values unchanged. A `Z` or
+# `+HH:MM` / `-HH:MM` suffix is applied to reach the instant. On a utc scale
+# a date-time is in UTC, and one with no suffix is read as UTC, the zone
+# `spec_to_vegalite()` writes. On a local scale (`local`) Vega-Lite labels
+# the instants in the viewer's zone and reads a date-time with no suffix as
+# local time, as JavaScript does: the date-times come back in the session's
+# zone (`tzone` ""). Any value of another shape (a partial date, a date among
+# date-times) leaves the column as text rather than risk reading it wrongly.
+.vl_parse_temporal <- function(x, local = FALSE) {
+  out_tz <- if (local) "" else "UTC"
   if (is.numeric(x)) {
-    return(as.POSIXct(x / 1000, origin = "1970-01-01", tz = "UTC"))
+    return(as.POSIXct(x / 1000, origin = "1970-01-01", tz = out_tz))
   }
   if (!is.character(x)) {
     return(x)
@@ -2375,11 +2410,20 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       3600 +
       as.numeric(substr(digits, 4, 5)) * 60)
   utc <- wall - off
+  if (local && !all(nzchar(zone))) {
+    bare <- !nzchar(zone)
+    utc[bare] <- as.POSIXct(
+      paste(day[bare], clock[bare]),
+      tz = "",
+      format = "%Y-%m-%d %H:%M:%OS"
+    )
+  }
   if (anyNA(utc)) {
     return(x)
   }
-  out <- as.POSIXct(rep(NA_real_, length(x)), tz = "UTC")
+  out <- as.POSIXct(rep(NA_real_, length(x)), tz = out_tz)
   out[ok] <- utc
+  attr(out, "tzone") <- out_tz
   out
 }
 
@@ -2492,7 +2536,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     return(NULL)
   }
   if (identical(def$type, "temporal")) {
-    x <- lapply(if (is.list(vals)) vals else as.list(vals), .vl_datetime_from)
+    x <- lapply(
+      if (is.list(vals)) vals else as.list(vals),
+      .vl_datetime_from,
+      local = .vl_local_time(def)
+    )
     if (any(vapply(x, is.null, logical(1)))) {
       return(NULL)
     }
@@ -2514,6 +2562,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   } else if (is.character(vals) || is.logical(vals)) {
     as.character(vals)
   }
+}
+
+# Does an imported temporal field definition label its date-times in local
+# time, on a scale that is not `utc`?
+.vl_local_time <- function(def) {
+  identical(def$type, "temporal") && !identical(def$scale$type, "utc")
 }
 
 # One Vega-Lite encoding def -> an IR channel + (optionally) a scale record.
@@ -2626,6 +2680,9 @@ spec_from_vegalite <- function(
   tooltips <- list()
   tooltip_defs <- list()
   temporal <- character(0)
+  # temporal fields some channel reads on a utc scale; the rest are local
+  # time (`.vl_local_time()`)
+  utc_fields <- character(0)
   # temporal fields labelled with a clock time alone: times of day (`hms`)
   hms_fields <- character(0)
   view_to_layer <- function(v) {
@@ -2700,6 +2757,9 @@ spec_from_vegalite <- function(
       }
       if (identical(def$type, "temporal") && is.character(def$field)) {
         temporal <<- union(temporal, def$field)
+        if (!.vl_local_time(def)) {
+          utc_fields <<- union(utc_fields, def$field)
+        }
         if (.vl_is_hms_def(def)) {
           hms_fields <<- union(hms_fields, def$field)
         }
@@ -2772,7 +2832,7 @@ spec_from_vegalite <- function(
             is.null(srec$domain) &&
             !all(vapply(ends, is.null, logical(1)))
         ) {
-          dom <- .vl_datetimes_from(unname(ends))
+          dom <- .vl_datetimes_from(unname(ends), .vl_local_time(def))
           if (!is.null(dom)) {
             srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
             srec$domain <- .time_to_ir(dom)
@@ -2786,7 +2846,7 @@ spec_from_vegalite <- function(
           dom <- srec$domain
           dom <- if (is.list(dom) && any(vapply(dom, is.list, logical(1)))) {
             # DateTime objects (`{year, month, date}`), a null an open end
-            .vl_datetimes_from(dom)
+            .vl_datetimes_from(dom, .vl_local_time(def))
           } else {
             if (is.list(dom)) {
               dom <- unlist(
@@ -2794,7 +2854,7 @@ spec_from_vegalite <- function(
                 use.names = FALSE
               )
             }
-            .vl_parse_temporal(dom)
+            .vl_parse_temporal(dom, .vl_local_time(def))
           }
           if (inherits(dom, c("Date", "POSIXct"))) {
             srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
@@ -2911,7 +2971,7 @@ spec_from_vegalite <- function(
     # a temporal field arrives as date text or epoch milliseconds; read it
     # back as a date or date-time so its scale is continuous again
     for (k in intersect(temporal, nm)) {
-      cols[[k]] <- .vl_parse_temporal(cols[[k]])
+      cols[[k]] <- .vl_parse_temporal(cols[[k]], !k %in% utc_fields)
       if (k %in% hms_fields) {
         cols[[k]] <- .vl_hms_from(cols[[k]])
       }

@@ -234,7 +234,8 @@ test_that("spec_from_vegalite() reads a temporal field back as dates", {
   expect_equal(back@data$day, d$day)
   expect_equal(as.numeric(back@data$at), as.numeric(d$at))
   expect_identical(spec_to_vegalite(back), vl)
-  # Vega-Lite also takes a temporal field as epoch milliseconds
+  # Vega-Lite also takes a temporal field as epoch milliseconds, labelled
+  # in local time on a local scale
   hand <- spec_from_vegalite(list(
     data = list(values = list(list(t = 0, v = 1), list(t = 864e5, v = 2))),
     mark = "line",
@@ -243,14 +244,57 @@ test_that("spec_from_vegalite() reads a temporal field back as dates", {
       y = list(field = "v", type = "quantitative")
     )
   ))
-  expect_equal(
-    hand@data$t,
-    as.POSIXct(c("1970-01-01", "1970-01-02"), tz = "UTC")
+  expect_identical(as.numeric(hand@data$t), c(0, 86400))
+  expect_identical(attr(hand@data$t, "tzone"), "")
+})
+
+test_that("a date-time on a local Vega-Lite scale imports in local time", {
+  withr::local_timezone("America/New_York")
+  at <- as.POSIXct(c("2020-01-01 10:00", "2020-01-01 16:00"))
+  p <- vplot(data.frame(at = at, v = 1:2)) |>
+    mark_line(x = at, y = v) |>
+    scale_x_datetime(limits = at)
+  vl <- spec_to_vegalite(p)
+  expect_null(vl$encoding$x$scale$type)
+  back <- spec_from_vegalite(vl)
+  # the session's zone, so the clock times read as exported
+  expect_identical(back@data$at, at)
+  expect_identical(back@scales[[1]]@domain, at)
+  expect_identical(spec_to_vegalite(back), vl)
+  # a DateTime without `utc: true` is a local clock time, one with it UTC
+  dt <- function(hours, utc = NULL) {
+    c(list(year = 2020, month = 1, date = 1, hours = hours), utc = utc)
+  }
+  read <- function(scale) {
+    spec_from_vegalite(list(
+      data = list(values = list(list(at = "2020-01-01T12:00:00", v = 1))),
+      mark = "point",
+      encoding = list(
+        x = list(field = "at", type = "temporal", scale = scale),
+        y = list(field = "v", type = "quantitative")
+      )
+    ))
+  }
+  local <- read(list(domain = list(dt(9), dt(17, utc = TRUE))))
+  expect_identical(
+    local@scales[[1]]@domain,
+    as.POSIXct(c("2020-01-01 09:00", "2020-01-01 12:00"))
   )
+  expect_identical(local@data$at, as.POSIXct("2020-01-01 12:00"))
+  # on a utc scale the same objects read as UTC date-times
+  utc <- read(list(type = "utc", domain = list(dt(9), dt(17, utc = TRUE))))
+  expect_identical(
+    utc@scales[[1]]@domain,
+    as.POSIXct(c("2020-01-01 14:00", "2020-01-01 17:00"), tz = "UTC")
+  )
+  expect_identical(utc@data$at, as.POSIXct("2020-01-01 12:00", tz = "UTC"))
+  # 24:00 is the next midnight
+  end <- read(list(domain = list(dt(0), dt(24))))@scales[[1]]@domain
+  expect_identical(end[2], as.POSIXct("2020-01-02 00:00"))
 })
 
 test_that("a temporal field's UTC offset is applied on import", {
-  read <- function(t) {
+  read <- function(t, scale = list(type = "utc")) {
     spec_from_vegalite(list(
       data = list(
         values = lapply(seq_along(t), function(i) {
@@ -259,12 +303,22 @@ test_that("a temporal field's UTC offset is applied on import", {
       ),
       mark = "point",
       encoding = list(
-        x = list(field = "t", type = "temporal"),
+        x = list(field = "t", type = "temporal", scale = scale),
         y = list(field = "v", type = "quantitative")
       )
     ))@data$t
   }
   utc <- function(x) as.POSIXct(x, tz = "UTC")
+  # on a local scale the same instants, in the session's zone, and a
+  # date-time with no offset in local time, as a browser reads it
+  withr::local_timezone("Asia/Kolkata")
+  expect_identical(
+    read(
+      c("2020-01-01T10:00:00+01:00", "2020-01-01T10:00:00"),
+      scale = NULL
+    ),
+    as.POSIXct(c("2020-01-01 14:30:00", "2020-01-01 10:00:00"), tz = "")
+  )
   expect_equal(
     read(c(
       "2020-01-01T10:00:00+01:00",

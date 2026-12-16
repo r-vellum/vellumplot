@@ -112,7 +112,11 @@ date-time in the session's time zone (no \code{tzone}) keeps Vega-Lite's local
 time scale, which labels it in the viewer's zone; one in a named zone,
 which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
 inline values of a \code{temporal} field become a \code{Date} (bare
-\code{YYYY-MM-DD} values) or a UTC \code{POSIXct}.
+\code{YYYY-MM-DD} values) or a \code{POSIXct}: in UTC on a \code{utc} scale, and in the
+session's time zone on a local one, where a date-time with no offset is
+read as local time, as a browser reads it. A DateTime object (in a
+domain or axis values) is a UTC time with \code{utc: true} and a local time
+without.
 
 Each mark carries the stroke width vellumplot draws it with (a constant
 \code{linewidth}, else the mark's default) and a point or rug its opacity, as
