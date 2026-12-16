@@ -37,6 +37,16 @@ NULL
 #   rows     int   original input-data row indices this grob draws: the ROW-KEY half
 #   source   chr   the table `rows` index: "plot" (the plot data) or "layer:<i>"
 #                  (layer i's own `data =`); NA when the layer has no source
+#   element_rows    int  the source rows of each element the grob draws, in
+#                        element order (absent when the elements have none of
+#                        their own, see below)
+#   element_offsets int  0-based cuts of `element_rows` per element; absent when
+#                        each element draws exactly one row
+#   keys     chr   each element's data key, when the layer is keyed
+#
+# A grob draws many elements (a colour-mapped scatter is one grob per layer and
+# panel), so `rows` alone cannot say which point drew which row; the element
+# fields can. `plot_provenance()` shows them as an `elements` data frame.
 #
 # THE ROW-KEY CONTRACT (this is the "plug it wherever needed" seam)
 #   The layer context's `rows` defaults to *all* rows of the current layer, so
@@ -54,13 +64,16 @@ NULL
 #   count) records the input row(s) of each output row, so its elements key
 #   their own rows through that. When a stat aggregated the rows (histogram,
 #   density, smooth, ...) or a layout mark made its own, there is no per-row
-#   mapping and every element keys to the panel's whole subset.
+#   mapping and the grob's `rows` are the panel's whole subset. A summarising
+#   stat that knows which rows each output row summarises (a counted bar, a
+#   bin, a hex, a grouped density, box or fit: `stat_map$element_rows`) still
+#   gives each element its own rows in the element fields.
 #
 #   REFINED (rows resolve to the actual data rows an element draws): point, bar,
 #   bar-polar, tile, segment, sf, edges (main segments), line, area, ribbon,
-#   step, text, boxplot, errorbar/linerange.
-#   WHOLE-LAYER (correct but coarse): rule, smooth, raster, hex,
-#   datashade, and the self-loop draw in `.emit_edges`.
+#   step, text, boxplot, errorbar/linerange, smooth, hex.
+#   WHOLE-LAYER (correct but coarse): rule, raster, datashade, and the
+#   self-loop draw in `.emit_edges`.
 #   These are aggregates or references where a per-row key is ill-defined or of
 #   low value; refine them when a consumer needs finer granularity.
 # ---------------------------------------------------------------------------
@@ -115,7 +128,7 @@ NULL
 # only from `.draw()`, the single choke point every mark grob passes through, so
 # every emitter gets scale-ref + stable-id provenance for free; only the row-key
 # refinement is per-emitter (see the row-key contract above).
-.provenance_record <- function(rows = NULL) {
+.provenance_record <- function(rows = NULL, grob = NULL) {
   ctx <- .ctx_plot()
   lc <- ctx$layer
   base <- lc$id
@@ -135,8 +148,91 @@ NULL
     rows = .source_rows(rows %||% lc$rows, src),
     source = src$name %||% NA_character_
   )
+  # The per-element half: only an emitter that refined `rows` says which
+  # element draws which row (`rows[i]` is element i, or the one shape a line
+  # or polygon draws from all of them).
+  if (!is.null(rows) && !is.null(grob)) {
+    n <- .grob_element_n(grob)
+    el <- .element_rows(rows, src, n)
+    if (!is.null(el)) {
+      entry$element_rows <- el$rows
+      entry$element_offsets <- el$offsets
+      # vellum recycles a grob's keys over its elements (a box keyed by its
+      # rows' keys takes the first), so the record does too.
+      if (length(grob@keys)) {
+        entry$keys <- rep_len(as.character(grob@keys), n)
+      }
+    }
+  }
   .ctx_add_provenance(cc, entry)
   id
+}
+
+# How many elements vellum draws for `grob`: one for a single shape (a line, a
+# path, a polygon), else the longest of its per-element properties, as vellum
+# recycles them.
+.grob_element_n <- function(grob) {
+  if (.is_single_shape(grob)) {
+    return(1L)
+  }
+  props <- intersect(
+    S7::prop_names(grob),
+    c(
+      "label",
+      "x",
+      "y",
+      "width",
+      "height",
+      "r",
+      "size",
+      "x0",
+      "y0",
+      "x1",
+      "y1",
+      "r0",
+      "r1",
+      "theta0",
+      "theta1"
+    )
+  )
+  n <- vapply(props, function(p) length(S7::prop(grob, p)), integer(1))
+  if (!length(n)) 0L else max(n)
+}
+
+# The source rows of each of a grob's `n` elements. An emitter passes `rows`
+# one per element (`rows[i]` is element i's row of the resolved layer), or for
+# a grob of one element -- a line, a polygon, a box -- every row it draws.
+# Compact: `rows` holds the source rows in element order and `offsets`
+# (0-based, `n + 1` of them) cuts it per element; `offsets` is NULL when each
+# element draws exactly one row. NULL when the elements do not map to rows of
+# their own: a summary over the whole layer, a layout mark, or `rows` that do
+# not line up with the elements.
+.element_rows <- function(rows, src, n) {
+  rows <- as.integer(rows)
+  single <- identical(n, 1L)
+  if (!single && length(rows) != n) {
+    return(NULL)
+  }
+  per <- NULL
+  if (is.null(src) || (isTRUE(src$per_row) && is.null(src$members))) {
+    flat <- if (is.null(src)) rows else src$rows[rows]
+  } else {
+    lst <- if (isTRUE(src$per_row)) src$members else src$elements
+    if (is.null(lst) || any(rows > length(lst), na.rm = TRUE)) {
+      return(NULL)
+    }
+    per <- lapply(lst[rows], function(m) src$rows[m])
+    flat <- unlist(per, use.names = FALSE) %||% integer(0)
+  }
+  flat <- as.integer(flat)
+  if (single) {
+    flat <- sort(unique(flat[!is.na(flat)]))
+    return(list(rows = flat, offsets = c(0L, length(flat))))
+  }
+  if (is.null(per)) {
+    return(list(rows = flat, offsets = NULL))
+  }
+  list(rows = flat, offsets = c(0L, cumsum(lengths(per, use.names = FALSE))))
 }
 
 # Map an emitter's row indices (into the resolved layer) to rows of the table
@@ -183,13 +279,23 @@ NULL
 #'     the whole source table (not of a facet panel's subset).}
 #'   \item{`source`}{the table `rows` refer to: `"plot"` for the plot's data, or
 #'     `"layer:<i>"` for layer `i`'s own `data =`.}
+#'   \item{`elements`}{the element-level view: a data frame with one row per
+#'     element the grob draws (a point, a bar, a segment, a label, or the one
+#'     shape of a line or area), in drawing order, with its `key` (the SVG
+#'     `data-key`, `NA` for a layer without keys) and `rows` (a list column of
+#'     the source rows that element draws). `NULL` when the grob's elements do
+#'     not map to rows of their own (see below).}
 #' }
 #'
-#' The `rows` field is refined per element for marks that map rows one-to-one to
-#' drawn elements (points, bars, tiles, segments, lines, areas, ribbons, steps,
-#' text, boxplots, sf features, edges); for aggregating marks (histogram,
-#' density, smooth, datashade, …) it is the whole layer (in a faceted plot, the
-#' panel's rows), since rows no longer map to single elements.
+#' One grob draws many elements: a colour-mapped scatter is one grob per layer
+#' and panel, and its `rows` are the rows of every point. `elements` says which
+#' rows each point, bar or label draws. A bar or bin of a counting stat names
+#' the rows it counts, and a box, violin, density curve or fitted line of a
+#' grouped stat the rows of its group. An ungrouped summary (one smooth over
+#' the whole layer), a layout mark (sankey, chord, treemap, waffle, ...) and a
+#' few reference or raster marks (rules, rasters, hexbins, datashade) draw
+#' elements that stand for the whole layer, so their `elements` is `NULL` and
+#' `rows` is the whole layer (in a faceted plot, the panel's rows).
 #'
 #' @param x A [PlotSpec] or plot composition.
 #' @return A list of provenance records (see Details). Empty for a plot that
@@ -202,65 +308,115 @@ NULL
 #' prov[[1]]$id
 #' @export
 plot_provenance <- function(x) {
-  attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
+  prov <- attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
+  lapply(prov, function(p) {
+    el <- .record_elements(p)
+    p[c("element_rows", "element_offsets", "keys")] <- NULL
+    p["elements"] <- list(el)
+    p
+  })
+}
+
+# A record's per-element rows (`element_rows` cut by `element_offsets`) as a
+# list, one integer vector per element; NULL when the record has none.
+.record_element_list <- function(p) {
+  flat <- p$element_rows
+  if (is.null(flat)) {
+    return(NULL)
+  }
+  off <- p$element_offsets
+  if (is.null(off)) {
+    return(as.list(flat))
+  }
+  n <- length(off) - 1L
+  lapply(seq_len(n), function(i) {
+    if (off[i + 1L] > off[i]) flat[(off[i] + 1L):off[i + 1L]] else integer(0)
+  })
+}
+
+# The element-level view of one record: a data frame of each element's `key`
+# and `rows` (a list column), or NULL.
+.record_elements <- function(p) {
+  rows <- .record_element_list(p)
+  if (is.null(rows)) {
+    return(NULL)
+  }
+  keys <- p$keys
+  if (length(keys) != length(rows)) {
+    keys <- rep(NA_character_, length(rows))
+  }
+  df <- data.frame(key = as.character(keys), stringsAsFactors = FALSE)
+  df$rows <- rows
+  df
 }
 
 #' Join a plot's provenance to its rendered geometry
 #'
-#' `provenance_join()` compiles `x` once and returns a tidy table with one row
-#' per emitted mark element, tying each drawn primitive to **both** the source
-#' data rows that produced it (`rows`, a list column) **and** its device-pixel
-#' geometry (`x0`, `y0`, `x1`, `y1`, `x`, `y`, `w`, `h`) from
-#' [vellum::scene_model()]. It is the consumer of the provenance table that
-#' [plot_provenance()] emits — the substrate for click-to-source interactivity,
-#' auditing "which rows made this element?", and linked views.
+#' `provenance_join()` compiles `x` once and returns a tidy table tying each
+#' drawn primitive to **both** the source data rows that produced it (`rows`, a
+#' list column) **and** its device-pixel geometry (`x0`, `y0`, `x1`, `y1`, `x`,
+#' `y`, `w`, `h`) from [vellum::scene_model()]. It is the consumer of the
+#' provenance table that [plot_provenance()] emits — the substrate for
+#' click-to-source interactivity, auditing "which rows made this element?", and
+#' linked views.
+#'
+#' With `level = "grob"` (the default) there is one row per emitted grob: a
+#' colour-mapped scatter is one grob per layer and panel, so its row covers
+#' every point, and its box bounds them all. With `level = "element"` there is
+#' one row per drawn element (a point, a bar, a label, the one shape of a line),
+#' with that element's own rows and box. A grob whose elements do not map to
+#' rows of their own (see [plot_provenance()]) stays one row, with `element`
+#' and `key` `NA`.
 #'
 #' @param x A [PlotSpec] or composition.
+#' @param level `"grob"` for one row per emitted grob, or `"element"` for one
+#'   row per drawn element.
 #' @return A data frame: `id`, `layer`, `mark`, `kind`, `panel`, `source` (the
 #'   table `rows` refer to, see [plot_provenance()]), the pixel bbox (`x0`, `y0`,
 #'   `x1`, `y1`, `x`, `y`, `w`, `h`), `n_rows`, and `rows` (a list column of
-#'   integer source-row indices). Empty for a plot with no mark grobs.
+#'   integer source-row indices). With `level = "element"`, also `element` (the
+#'   element's 1-based position within its grob) and `key` (its SVG
+#'   `data-key`, `NA` for an unkeyed layer). Empty for a plot with no mark
+#'   grobs.
 #' @seealso [plot_provenance()], [vellum::scene_model()]
 #' @examples
 #' df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, cyl = factor(mtcars$cyl))
 #' p <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
 #' pj <- provenance_join(p)
 #' pj[, c("id", "mark", "n_rows")]
+#' # one row per point, each with its own source row
+#' pe <- provenance_join(p, level = "element")
+#' head(pe[, c("id", "element", "n_rows", "x", "y")])
 #' @export
-provenance_join <- function(x) {
+provenance_join <- function(x, level = c("grob", "element")) {
+  level <- rlang::arg_match(level)
+  by_element <- identical(level, "element")
   if (S7::S7_inherits(x, PlotSpec) && !length(x@layers)) {
-    return(.empty_provenance_join())
+    return(.empty_provenance_join(by_element))
   }
   scene <- vellum::as_vellum_scene(x)
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   if (!length(prov)) {
-    return(.empty_provenance_join())
+    return(.empty_provenance_join(by_element))
   }
   model <- vellum::scene_model(scene)
   el <- model$elements
   el <- el[!is.na(el$id), , drop = FALSE]
+  el_by_id <- split(seq_len(nrow(el)), factor(el$id, levels = unique(el$id)))
+  geom_cols <- c("x0", "y0", "x1", "y1", "x", "y", "w", "h")
   # A grob (one provenance record) can expand to many elements in scene_model
   # (e.g. a points grob -> one box per point) that share its id. Reduce to the
-  # group's aggregate bounding box so the join is one row per provenance record.
+  # group's aggregate bounding box so the grob view is one row per record.
   geom_for <- function(id) {
-    g <- el[el$id == id, , drop = FALSE]
+    g <- el[el_by_id[[id]] %||% integer(0), , drop = FALSE]
     if (!nrow(g)) {
-      return(data.frame(
-        x0 = NA,
-        y0 = NA,
-        x1 = NA,
-        y1 = NA,
-        x = NA,
-        y = NA,
-        w = NA,
-        h = NA
-      ))
+      return(stats::setNames(as.list(rep(NA_real_, 8L)), geom_cols))
     }
     x0 <- min(g$x0)
     y0 <- min(g$y0)
     x1 <- max(g$x1)
     y1 <- max(g$y1)
-    data.frame(
+    list(
       x0 = x0,
       y0 = y0,
       x1 = x1,
@@ -271,28 +427,81 @@ provenance_join <- function(x) {
       h = y1 - y0
     )
   }
-  rows <- lapply(prov, function(p) {
-    cbind(
-      data.frame(
-        id = p$id,
-        layer = p$layer,
-        mark = p$mark,
-        kind = p$kind %||% "mark",
-        panel = p$panel %||% NA_character_,
-        source = p$source %||% NA_character_,
-        n_rows = length(p$rows %||% integer(0)),
-        stringsAsFactors = FALSE
-      ),
-      geom_for(p$id)
+  parts <- lapply(prov, function(p) {
+    base <- list(
+      id = p$id,
+      layer = p$layer,
+      mark = p$mark,
+      kind = p$kind %||% "mark",
+      panel = p$panel %||% NA_character_,
+      source = p$source %||% NA_character_
     )
+    erows <- if (by_element) .record_element_list(p)
+    if (is.null(erows)) {
+      rows <- list(p$rows %||% integer(0))
+      out <- as.data.frame(
+        c(base, list(n_rows = length(rows[[1L]])), geom_for(p$id)),
+        stringsAsFactors = FALSE
+      )
+      if (by_element) {
+        out$element <- NA_integer_
+        out$key <- NA_character_
+      }
+      out$rows <- rows
+      return(out)
+    }
+    n <- length(erows)
+    # The scene model lists a grob's elements in drawing order, as the record
+    # does; when the counts disagree the element boxes cannot be matched.
+    g <- el_by_id[[p$id]] %||% integer(0)
+    geom <- if (length(g) == n) {
+      as.list(el[g, geom_cols, drop = FALSE])
+    } else {
+      stats::setNames(rep(list(rep(NA_real_, n)), 8L), geom_cols)
+    }
+    keys <- p$keys
+    if (length(keys) != n) {
+      keys <- rep(NA_character_, n)
+    }
+    out <- data.frame(
+      lapply(base, rep, length.out = n),
+      n_rows = lengths(erows, use.names = FALSE),
+      geom,
+      element = seq_len(n),
+      key = as.character(keys),
+      stringsAsFactors = FALSE
+    )
+    out$rows <- erows
+    out
   })
-  out <- do.call(rbind, rows)
-  # rows as a list column, aligned to the provenance order.
-  out$rows <- lapply(prov, function(p) p$rows %||% integer(0))
-  out[order(out$layer, out$id), , drop = FALSE]
+  out <- do.call(rbind, parts)
+  out$n_rows <- as.integer(out$n_rows)
+  cols <- c(
+    "id",
+    if (by_element) c("element", "key"),
+    "layer",
+    "mark",
+    "kind",
+    "panel",
+    "source",
+    "n_rows",
+    geom_cols,
+    "rows"
+  )
+  out <- out[, cols, drop = FALSE]
+  ord <- if (by_element) {
+    order(out$layer, out$id, out$element)
+  } else {
+    order(out$layer, out$id)
+  }
+  out <- out[ord, , drop = FALSE]
+  if (by_element) {
+    rownames(out) <- NULL
+  }
+  out
 }
 
-.empty_provenance_join <- function() {
+.empty_provenance_join <- function(by_element = FALSE) {
   df <- data.frame(
     id = character(0),
     layer = integer(0),
@@ -311,6 +520,16 @@ provenance_join <- function(x) {
     h = numeric(0),
     stringsAsFactors = FALSE
   )
+  if (by_element) {
+    df$element <- integer(0)
+    df$key <- character(0)
+    df <- df[, c(
+      "id",
+      "element",
+      "key",
+      setdiff(names(df), c("id", "element", "key"))
+    )]
+  }
   df$rows <- list()
   df
 }
@@ -489,7 +708,14 @@ plot_verify <- function(svg, data) {
 #' @return A list with
 #'   \describe{
 #'     \item{`fields`}{the plot data's column names.}
-#'     \item{`elements`}{a list of `list(id, rows, source)` records.}
+#'     \item{`elements`}{a list of `list(id, rows, source)` records, one per
+#'       drawn grob (`id` is its `data-vellum-id`). A grob whose elements map
+#'       to rows of their own (see [plot_provenance()]) also carries
+#'       `element_rows`, the source rows of its elements in drawing order, and
+#'       `n_elements`; and `element_offsets` (0-based, `n_elements + 1` of
+#'       them) when an element draws other than exactly one row: element `i`
+#'       draws `element_rows[(element_offsets[i] + 1):element_offsets[i + 1]]`.
+#'       Without `element_offsets`, element `i` draws `element_rows[i]`.}
 #'     \item{`sources`}{for a [PlotSpec], one record per table an element's rows
 #'       refer to, named by `source`: `list(fields)`, plus `data` (row-wise
 #'       records) when `values = TRUE`.}
@@ -509,11 +735,24 @@ provenance_payload <- function(x, values = FALSE) {
   is_plot <- S7::S7_inherits(x, PlotSpec)
   data <- if (is_plot) x@data else NULL
   elements <- lapply(prov, function(p) {
-    list(
+    rec <- list(
       id = p$id,
       rows = as.integer(p$rows %||% integer(0)),
       source = p$source %||% NA_character_
     )
+    if (!is.null(p$element_rows)) {
+      off <- p$element_offsets
+      rec$n_elements <- if (is.null(off)) {
+        length(p$element_rows)
+      } else {
+        length(off) - 1L
+      }
+      rec$element_rows <- as.integer(p$element_rows)
+      if (!is.null(off)) {
+        rec$element_offsets <- as.integer(off)
+      }
+    }
+    rec
   })
   out <- list(
     fields = as.list(names(data) %||% character(0)),

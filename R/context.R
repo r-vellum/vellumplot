@@ -393,7 +393,8 @@ NULL
 }
 
 # The interaction group: `interactive` (a plot declaring any selection,
-# filter or bind keys its marks so a host can address them), `filters` (the
+# filter, bind or `inspect_source()` keys its marks so a host can address
+# them; click-to-source names the clicked element's rows by its key), `filters` (the
 # selection names whose filter_by() targets this view, emitted as
 # per-element `filt` tags so a host scopes the hide to this view), the
 # position channels interval selections brush (`interval_aes`), and each
@@ -414,7 +415,8 @@ NULL
   list(
     interactive = length(spec@selections) > 0L ||
       length(filt_names) > 0L ||
-      length(spec@binds) > 0L,
+      length(spec@binds) > 0L ||
+      !is.null(spec@source),
     filters = if (length(filt_names)) unique(filt_names) else NULL,
     interval_aes = .interval_encodings(spec@selections),
     cond_tags = .condition_tags(spec@layers, .scope_unit(scope), scope$shared)

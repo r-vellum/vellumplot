@@ -2802,14 +2802,17 @@ NULL
 
 # Draw a vertical guide into the current viewport (its exact measured mm height).
 # Is `spec` interactive: does any layer declare a `data_id`/`tooltip`/... arg
-# or a `condition()`, or the plot a selection, filter or scale bind (all of
-# which key its marks)? When TRUE, discrete legend swatches are tagged so a
-# host can drive series highlight/select from the legend: a plot with only
-# `select_point()` keys its swatches too, so a legend click acts on it.
+# or a `condition()`, or the plot a selection, filter, scale bind or
+# `inspect_source()` (all of which key its marks)? When TRUE, discrete legend
+# swatches are tagged so a host can drive series highlight/select from the
+# legend: a plot with only `select_point()` keys its swatches too, so a legend
+# click acts on it. Click-to-source keys the marks so a host can tell which
+# element was clicked and show that element's rows, not its whole layer's.
 .spec_interactive <- function(spec) {
   length(spec@selections) > 0L ||
     length(spec@filters) > 0L ||
     length(spec@binds) > 0L ||
+    !is.null(spec@source) ||
     any(vapply(spec@layers, function(l) length(l@interactivity) > 0L, NA)) ||
     !is.null(unlist(.layer_condition_tags(spec@layers)))
 }

@@ -9,8 +9,22 @@ test_that("plot_provenance() is exported and returns the record schema", {
   expect_type(prov, "list")
   expect_setequal(
     names(prov[[1]]),
-    c("id", "layer", "mark", "kind", "panel", "channels", "rows", "source")
+    c(
+      "id",
+      "layer",
+      "mark",
+      "kind",
+      "panel",
+      "channels",
+      "rows",
+      "source",
+      "elements"
+    )
   )
+  el <- prov[[1]]$elements
+  expect_s3_class(el, "data.frame")
+  expect_named(el, c("key", "rows"))
+  expect_identical(nrow(el), nrow(mtcars))
 })
 
 test_that("refined emitters carry per-row keys, not the whole layer", {
@@ -403,6 +417,178 @@ test_that("provenance_join ties elements to source rows and geometry", {
   expect_identical(sum(pj$n_rows), nrow(df))
   # geometry is populated from scene_model
   expect_false(any(is.na(pj$x0)))
+})
+
+test_that("each point of a colour-mapped scatter keys its own row", {
+  df <- data.frame(
+    x = 1:40,
+    y = (1:40) %% 7,
+    g = rep(c("a", "b", "c", "d"), 10)
+  )
+  p <- vplot(df) |> mark_point(x = x, y = y, color = g)
+  prov <- plot_provenance(p)
+  expect_length(prov, 1L)
+  el <- prov[[1]]$elements
+  expect_identical(nrow(el), 40L)
+  expect_identical(el$rows, as.list(1:40))
+  pe <- provenance_join(p, level = "element")
+  expect_identical(nrow(pe), 40L)
+  expect_identical(pe$element, 1:40)
+  expect_true(all(pe$n_rows == 1L))
+  expect_false(anyNA(pe$x0))
+  # each element's box is its own point, not the layer's
+  expect_lt(max(pe$w), max(provenance_join(p)$w))
+})
+
+test_that("a counted bar keys the rows it counts, stacked or dodged", {
+  df <- data.frame(
+    g = rep(c("a", "b", "c", "d"), 10),
+    h = rep(c("u", "w"), each = 20)
+  )
+  for (pos in c("stack", "dodge")) {
+    p <- vplot(df) |> mark_bar(x = g, fill = h, position = pos)
+    el <- plot_provenance(p)[[1]]$elements
+    expect_identical(nrow(el), 8L)
+    for (r in el$rows) {
+      expect_length(r, 5L)
+      expect_length(unique(paste(df$g[r], df$h[r])), 1L)
+    }
+    expect_setequal(unlist(el$rows), seq_len(nrow(df)))
+  }
+})
+
+test_that("an identity bar, a tile and a segment each key one row", {
+  df <- data.frame(x = 1:6, y = c(3, 1, 2, 5, 4, 6), g = rep(c("a", "b"), 3))
+  for (p in list(
+    vplot(df) |> mark_bar(x = x, y = y, fill = g, stat = "identity"),
+    vplot(df) |> mark_tile(x = x, y = g, fill = y),
+    vplot(df) |>
+      mark_segment(x = x, y = y, xend = x + 1, yend = y, color = g),
+    vplot(df) |> mark_text(x = x, y = y, label = g, color = g)
+  )) {
+    el <- do.call(rbind, lapply(plot_provenance(p), `[[`, "elements"))
+    expect_setequal(unlist(el$rows), 1:6)
+    expect_true(all(lengths(el$rows) == 1L))
+  }
+})
+
+test_that("a line, area or grouped summary keys the rows of its group", {
+  set.seed(1)
+  df <- data.frame(
+    x = 1:40,
+    v = rnorm(40),
+    g = rep(c("a", "b", "c", "d"), 10),
+    h = rep(c("u", "w"), each = 20)
+  )
+  check <- function(p, by) {
+    prov <- suppressMessages(plot_provenance(p))
+    # a boxplot's outliers are points, one row each
+    prov <- Filter(
+      function(e) {
+        !identical(e$mark, "boxplot") ||
+          nrow(e$elements) == 1L && length(e$elements$rows[[1]]) > 1L
+      },
+      prov
+    )
+    els <- Filter(Negate(is.null), lapply(prov, `[[`, "elements"))
+    expect_gt(length(els), 0L)
+    for (el in els) {
+      expect_identical(nrow(el), 1L)
+      r <- el$rows[[1]]
+      expect_length(unique(df[[by]][r]), 1L)
+      expect_identical(length(r), sum(df[[by]] == df[[by]][r[1]]))
+    }
+  }
+  check(vplot(df) |> mark_line(x = x, y = v, color = g), "g")
+  check(vplot(df) |> mark_area(x = x, y = v, fill = g), "g")
+  check(vplot(df) |> mark_density(x = v, color = h), "h")
+  check(vplot(df) |> mark_violin(x = g, y = v), "g")
+  check(vplot(df) |> mark_smooth(x = x, y = v, color = h), "h")
+  # a box and its whiskers stand for the rows of their category
+  check(vplot(df) |> mark_boxplot(x = g, y = v), "g")
+})
+
+test_that("a histogram bin and a hex key the rows they count", {
+  set.seed(2)
+  df <- data.frame(x = rnorm(60), y = rnorm(60))
+  el <- plot_provenance(vplot(df) |> mark_histogram(x = x, bins = 6))[[
+    1
+  ]]$elements
+  expect_setequal(unlist(el$rows), 1:60)
+  for (r in el$rows[lengths(el$rows) > 0L]) {
+    expect_lte(diff(range(df$x[r])), diff(range(df$x)) / 5)
+  }
+  hex <- plot_provenance(vplot(df) |> mark_hex(x = x, y = y, bins = 5))
+  el <- do.call(rbind, lapply(hex, `[[`, "elements"))
+  expect_setequal(unlist(el$rows), 1:60)
+  expect_true(any(lengths(el$rows) > 1L))
+})
+
+test_that("element rows are rows of the source table under facets", {
+  df <- data.frame(
+    x = 1:12,
+    y = 1:12,
+    g = rep(c("a", "b", "c"), 4),
+    f = rep(c("p", "q"), each = 6)
+  )
+  p <- vplot(df) |> mark_point(x = x, y = y, color = g) |> facet_wrap(~f)
+  for (e in plot_provenance(p)) {
+    expect_identical(unlist(e$elements$rows), e$rows)
+  }
+  pb <- vplot(df) |> mark_bar(x = g) |> facet_wrap(~f)
+  for (e in plot_provenance(pb)) {
+    for (r in e$elements$rows) {
+      expect_length(unique(paste(df$g[r], df$f[r])), 1L)
+    }
+  }
+})
+
+test_that("an ungrouped summary has no per-element rows", {
+  set.seed(3)
+  df <- data.frame(x = 1:30, y = rnorm(30))
+  p <- vplot(df) |> mark_smooth(x = x, y = y)
+  prov <- suppressMessages(plot_provenance(p))
+  expect_true(all(vapply(prov, function(e) is.null(e$elements), NA)))
+  pe <- suppressMessages(provenance_join(p, level = "element"))
+  expect_true(all(is.na(pe$element)))
+  expect_true(all(pe$n_rows == 30L))
+})
+
+test_that("inspect_source() keys the marks, and an element's key names its rows", {
+  df <- data.frame(x = 1:8, y = 1:8, g = rep(c("a", "b"), 4))
+  p <- vplot(df) |> mark_point(x = x, y = y, color = g)
+  expect_true(all(is.na(provenance_join(p, level = "element")$key)))
+  pe <- provenance_join(inspect_source(p), level = "element")
+  expect_false(anyNA(pe$key))
+  expect_identical(anyDuplicated(pe$key), 0L)
+  sm <- vellum::scene_model(vellum::as_vellum_scene(inspect_source(p)))
+  keyed <- sm$elements[!is.na(sm$elements$id), ]
+  expect_identical(pe$key, keyed$key)
+})
+
+test_that("provenance_payload() ships each element's rows compactly", {
+  df <- data.frame(g = rep(c("a", "b", "c"), 4), x = 1:12, y = 1:12)
+  pts <- provenance_payload(vplot(df) |> mark_point(x = x, y = y, color = g))
+  e <- pts$elements[[1]]
+  expect_identical(e$n_elements, 12L)
+  expect_identical(e$element_rows, 1:12)
+  expect_null(e$element_offsets)
+  bars <- provenance_payload(vplot(df) |> mark_bar(x = g))
+  e <- bars$elements[[1]]
+  expect_identical(e$n_elements, 3L)
+  expect_identical(e$element_offsets, c(0L, 4L, 8L, 12L))
+  for (i in 1:3) {
+    r <- e$element_rows[(e$element_offsets[i] + 1L):e$element_offsets[i + 1L]]
+    expect_length(unique(df$g[r]), 1L)
+  }
+})
+
+test_that("provenance_join() checks its level", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(provenance_join(p, level = "row"), class = "rlang_error")
+  empty <- provenance_join(vplot(mtcars), level = "element")
+  expect_identical(nrow(empty), 0L)
+  expect_true(all(c("element", "key", "rows") %in% names(empty)))
 })
 
 test_that("provenance_join is empty for a plot with no mark grobs", {

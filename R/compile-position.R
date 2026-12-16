@@ -807,6 +807,9 @@ NULL
     old$members <- if (!is.null(old$members)) {
       lapply(members, function(m) unique(unlist(old$members[m])))
     }
+    old$element_rows <- if (!is.null(old$element_rows)) {
+      lapply(members, function(m) sort(unique(unlist(old$element_rows[m]))))
+    }
     old$rows <- old$rows[rows]
     old$sgroup <- old$sgroup[rows]
     old$out_group <- old$out_group[rows]

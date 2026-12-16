@@ -216,10 +216,6 @@ NULL
 .draw <- function(scene, grob, rows = NULL, elem = NULL) {
   ctx <- .ctx_plot()
   lc <- ctx$layer
-  id <- .provenance_record(rows = rows)
-  if (!is.null(id)) {
-    grob@id <- id
-  }
   # Accessibility (#145): a chart is ONE figure with one text alternative -- the
   # plot-level `plot_alt()` description handed to the scene title/desc. The
   # individual marks are the visual content of that figure, not sub-figures, so
@@ -312,6 +308,12 @@ NULL
       keys <- lc$anim_series[rows[[1L]]]
     }
     grob@keys <- paste0(keys, "~fx", lc$fx_seq %||% 0L)
+  }
+  # Recorded once the keys are set, so the record can name each element's key
+  # next to its rows.
+  id <- .provenance_record(rows = rows, grob = grob)
+  if (!is.null(id)) {
+    grob@id <- id
   }
   vellum::draw(scene, grob)
 }

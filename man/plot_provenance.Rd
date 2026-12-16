@@ -36,13 +36,23 @@ In a composition, the cell's id: \code{"cell-<k>"} for an aligned cell,
 the whole source table (not of a facet panel's subset).}
 \item{\code{source}}{the table \code{rows} refer to: \code{"plot"} for the plot's data, or
 \code{"layer:<i>"} for layer \code{i}'s own \verb{data =}.}
+\item{\code{elements}}{the element-level view: a data frame with one row per
+element the grob draws (a point, a bar, a segment, a label, or the one
+shape of a line or area), in drawing order, with its \code{key} (the SVG
+\code{data-key}, \code{NA} for a layer without keys) and \code{rows} (a list column of
+the source rows that element draws). \code{NULL} when the grob's elements do
+not map to rows of their own (see below).}
 }
 
-The \code{rows} field is refined per element for marks that map rows one-to-one to
-drawn elements (points, bars, tiles, segments, lines, areas, ribbons, steps,
-text, boxplots, sf features, edges); for aggregating marks (histogram,
-density, smooth, datashade, …) it is the whole layer (in a faceted plot, the
-panel's rows), since rows no longer map to single elements.
+One grob draws many elements: a colour-mapped scatter is one grob per layer
+and panel, and its \code{rows} are the rows of every point. \code{elements} says which
+rows each point, bar or label draws. A bar or bin of a counting stat names
+the rows it counts, and a box, violin, density curve or fitted line of a
+grouped stat the rows of its group. An ungrouped summary (one smooth over
+the whole layer), a layout mark (sankey, chord, treemap, waffle, ...) and a
+few reference or raster marks (rules, rasters, hexbins, datashade) draw
+elements that stand for the whole layer, so their \code{elements} is \code{NULL} and
+\code{rows} is the whole layer (in a faceted plot, the panel's rows).
 }
 \examples{
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))

@@ -508,6 +508,13 @@ bind_scale <- function(plot, selection, aes = c("x", "y")) {
 #' on the plot (rather than as a host flag) keeps interactivity a property of the
 #' spec.
 #'
+#' The host answers with the rows of the element that was clicked: one point,
+#' one bar (the rows it counts), one box or one line (its group's rows). To
+#' tell the elements apart, `inspect_source()` gives every mark a data key, as
+#' a selection does, so the marks also take hover and click-select in the
+#' widget. A mark whose elements stand for the whole layer (an ungrouped
+#' smooth, a raster, a layout mark) answers with the layer's rows.
+#'
 #' @param plot A [PlotSpec].
 #' @param on The gesture that reveals the source, `"click"` (default) or
 #'   `"hover"`.
