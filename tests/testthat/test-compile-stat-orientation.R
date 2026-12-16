@@ -515,6 +515,64 @@ test_that("x = after_stat(density) draws horizontal densities", {
   )
 })
 
+test_that("a density of y is estimated along y and drawn from x = 0", {
+  skip_if_not_installed("ggplot2")
+  orient <- function(p) .bar_orient(hb_layer(p))
+  expect_identical(orient(vplot(mtcars) |> mark_density(y = hp)), "y")
+  expect_identical(orient(vplot(mtcars) |> mark_density(x = hp)), "x")
+  expect_identical(
+    orient(vplot(mtcars) |> mark_density(x = hp, y = hp, orientation = "y")),
+    "y"
+  )
+  # an inferred orientation leaves the spec as it was
+  expect_null(
+    (vplot(mtcars) |> mark_density(y = hp))@layers[[1]]@stat_params$orientation
+  )
+  expect_error(
+    hb_layer(vplot(mtcars) |> mark_density(x = hp, orientation = "y")),
+    "mark_density"
+  )
+  expect_error(mark_density(vplot(mtcars), y = hp, orientation = "z"))
+  # the curve is ggplot2's, with the density on x
+  h <- hb_vals(vplot(mtcars) |> mark_density(y = hp))
+  g <- ggplot2::layer_data(
+    ggplot2::ggplot(mtcars, ggplot2::aes(y = hp)) + ggplot2::geom_density()
+  )
+  expect_equal(as.numeric(h$y), g$y, tolerance = 1e-6)
+  expect_equal(as.numeric(h$x), g$x, tolerance = 1e-6)
+  # x starts at zero; stacked groups stack along x
+  p <- vplot(mtcars) |> mark_density(y = hp)
+  b <- .build_panels(p)
+  expect_true(.needs_zero(b$panels[[1]]$resolved, "x"))
+  expect_false(.needs_zero(b$panels[[1]]$resolved, "y"))
+  s <- hb_vals(
+    vplot(mtcars) |>
+      mark_density(y = hp, fill = factor(am), position = "stack")
+  )
+  expect_true(all(s$xmin <= s$xmax))
+  expect_gt(max(s$xmax), max(h$x))
+  # and the drawn area spans x from 0, and y over the data's range
+  m <- vellum::scene_model(
+    vellum::as_vellum_scene(
+      vplot(mtcars) |> mark_density(y = hp, data_id = "d")
+    )
+  )
+  pn <- m$panels[m$panels$name == "panel-1-1", ]
+  poly <- m$elements[m$elements$mark == "polygon" & !is.na(m$elements$key), ]
+  expect_identical(nrow(poly), 1L)
+  fx <- function(v) {
+    pn$xscale_lo +
+      (v - pn$px0) / (pn$px1 - pn$px0) * (pn$xscale_hi - pn$xscale_lo)
+  }
+  fy <- function(v) {
+    pn$yscale_lo +
+      (pn$py1 - v) / (pn$py1 - pn$py0) * (pn$yscale_hi - pn$yscale_lo)
+  }
+  expect_equal(fx(poly$x0), 0, tolerance = 1e-6)
+  expect_equal(fx(poly$x1), max(h$x), tolerance = 1e-3)
+  expect_equal(fy(c(poly$y1, poly$y0)), range(mtcars$hp), tolerance = 1e-3)
+})
+
 test_that("horizontal histograms bin per panel on free facet scales", {
   b <- suppressWarnings(.build_panels(
     vplot(mtcars) |>

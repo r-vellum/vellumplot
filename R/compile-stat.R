@@ -346,9 +346,10 @@ NULL
 # * `mark_bar()` (identity and count): a bar with a `y` and no `x` counts
 #   along y, and one whose `y` alone is discrete (`x` numeric or a date) is
 #   horizontal;
-# * the bin and count stats (`mark_histogram()`, `mark_freqpoly()`,
-#   `mark_text(stat = "count")`, ...): a `y` with no `x` bins or counts along
-#   y, as ggplot2's `stat_bin()` and `stat_count()`;
+# * the bin, count and density stats (`mark_histogram()`, `mark_freqpoly()`,
+#   `mark_text(stat = "count")`, `mark_density()`, ...): a `y` with no `x`
+#   bins, counts or estimates along y, as ggplot2's `stat_bin()`,
+#   `stat_count()` and `stat_density()`;
 # * a point, text or label stacked or dodged: a discrete `y` with a
 #   numeric or date `x` stacks along x and dodges along y, as ggplot2's
 #   `position_stack()`, `position_dodge()` and `position_jitterdodge()`.
@@ -387,7 +388,8 @@ NULL
   }
   if (
     (identical(stat, "bin") && mark %in% c("bar", "line")) ||
-      (identical(stat, "count") && mark %in% c("text", "label"))
+      (identical(stat, "count") && mark %in% c("text", "label")) ||
+      (identical(stat, "density") && identical(mark, "area"))
   ) {
     return("stat")
   }

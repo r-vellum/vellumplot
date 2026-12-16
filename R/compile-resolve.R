@@ -985,9 +985,13 @@ NULL
 }
 
 # The position axis a bar or area layer's lengths run along: x for a
-# horizontal bar (`.bar_horizontal()`), else y.
+# horizontal bar (`.bar_horizontal()`) or density (`.flips_xy()`), else y.
 .value_axis <- function(L) {
-  if (.bar_horizontal(L)) "x" else "y"
+  if (.bar_horizontal(L) || (identical(L$mark, "area") && .flips_xy(L))) {
+    "x"
+  } else {
+    "y"
+  }
 }
 
 
