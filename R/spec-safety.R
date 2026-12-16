@@ -762,6 +762,29 @@ NULL
   invisible()
 }
 
+# A `field` names a data column, read as a symbol: a single string that is
+# not empty and not `...` or `..1`, which R reads as a function's dots, and
+# one of `columns` when the data is known (NULL skips that check, as for a
+# stat variable).
+.check_field_name <- function(field, where, columns = NULL) {
+  if (is.null(field)) {
+    return(invisible())
+  }
+  if (!(is.character(field) && length(field) == 1L && !is.na(field))) {
+    .unsafe_spec(where, "it must be a single string.")
+  }
+  if (!nzchar(field)) {
+    .unsafe_spec(where, "it must not be empty.")
+  }
+  if (grepl("^\\.\\.(\\.|[0-9]+)$", field)) {
+    .unsafe_spec(where, paste0("`", field, "` cannot name a column."))
+  }
+  if (!is.null(columns) && !field %in% columns) {
+    .unsafe_spec(where, paste0("`", field, "` is not a column of the data."))
+  }
+  invisible()
+}
+
 # Check every piece of a spec IR that becomes code, before `from_spec()`
 # builds anything from it. `columns` are the names of the data it is drawn
 # from.
@@ -775,6 +798,12 @@ NULL
     L <- layers[[i]]
     at <- paste0("layers[[", i, "]]")
     .check_spec_keys(L, .SPEC_RECORD_KEYS$layer, at)
+    # a stat may add the columns a field names (`mark_edges()` maps `xend`
+    # to the end points its stat computes), so only a layer drawn from its
+    # data as it is has its fields checked against the columns
+    field_cols <- if (identical(L[["stat"]] %||% "identity", "identity")) {
+      columns
+    }
     enc <- L[["encoding"]]
     if (
       !is.null(enc) && (!is.list(enc) || (length(enc) && is.null(names(enc))))
@@ -785,10 +814,12 @@ NULL
       ch <- enc[[nm]]
       where <- paste0(at, "$encoding$", nm)
       .check_spec_keys(ch, .SPEC_RECORD_KEYS$channel, where)
+      .check_field_name(
+        ch[["field"]],
+        paste0(where, "$field"),
+        columns = if (!isTRUE(ch[["after_stat"]])) field_cols
+      )
       field <- ch[["field"]]
-      if (!is.null(field) && !(is.character(field) && length(field) == 1L)) {
-        .unsafe_spec(paste0(where, "$field"), "it must be a single string.")
-      }
       if (is.null(field) && !is.null(ch[["expr"]])) {
         .parse_safe_expr(
           ch[["expr"]],
@@ -818,6 +849,29 @@ NULL
           paste0(where, "$condition$if_false"),
           "it must be a single value or expression string."
         )
+      }
+    }
+    ia <- L[["interactivity"]]
+    for (nm in names(ia)) {
+      d <- ia[[nm]]
+      # a column, or a tooltip's array of columns; the reader checks the
+      # rest of the shape
+      many <- is.list(d) && length(d) && is.null(names(d))
+      defs <- if (many) d else list(d)
+      for (k in seq_along(defs)) {
+        if (is.list(defs[[k]]) && !is.null(defs[[k]][["field"]])) {
+          .check_field_name(
+            defs[[k]][["field"]],
+            paste0(
+              at,
+              "$interactivity$",
+              nm,
+              if (many) paste0("[[", k, "]]"),
+              "$field"
+            ),
+            field_cols
+          )
+        }
       }
     }
     .check_safe_values(

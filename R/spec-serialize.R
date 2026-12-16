@@ -1351,7 +1351,7 @@ NULL
   out
 }
 
-.data_from_ir <- function(rec, supplied) {
+.data_from_ir <- function(rec, supplied, trusted = TRUE) {
   # Supplied data wins whether or not the spec carries a data block -- checked
   # first so `from_spec(spec, data = df)` also works for a spec with NO data
   # section (an encoding-only spec). Returning NULL for a missing block first
@@ -1377,19 +1377,21 @@ NULL
   tzs <- rec$value_tz %||% list()
   cols <- lapply(names(rec$values), function(nm) {
     v <- unlist(rec$values[[nm]], use.names = FALSE)
+    where <- paste0("data$values$", nm)
     switch(
       types[[nm]] %||% "",
-      Date = as.Date(v),
-      hms = .new_hms(as.numeric(v)),
+      # Dates and date-times go through the scale reader, which reads only a
+      # whole `YYYY-MM-DD` (`hh:mm:ss`) and refuses a zone outside
+      # `OlsonNames()`: `as.Date()` would read "2020-01-01junk" as a date.
+      Date = .time_from_ir(list(.Date = v), where, trusted),
+      hms = .time_from_ir(list(.hms = v), where, trusted),
       # Restore the instant from UTC, then re-stamp the original display zone (an
       # attribute-only change, so the instant is unchanged).
-      POSIXct = {
-        x <- as.POSIXct(v, tz = "UTC")
-        if (!is.null(tzs[[nm]])) {
-          attr(x, "tzone") <- tzs[[nm]]
-        }
-        x
-      },
+      POSIXct = .time_from_ir(
+        c(list(.POSIXct = v), if (!is.null(tzs[[nm]])) list(tz = tzs[[nm]])),
+        where,
+        trusted
+      ),
       factor = factor(v, levels = levs[[nm]] %||% unique(v)),
       ordered = factor(v, levels = levs[[nm]] %||% unique(v), ordered = TRUE),
       # JSON collapses integer/logical to double/character on the way out, so
@@ -1516,6 +1518,13 @@ NULL
 #'   reader that looks up `fun` would otherwise find a key named `funX`;
 #' * a layer's `interactivity` may hold only the per-row arguments, each a
 #'   column or a constant (a tooltip also an array of `{"field", "title"}`);
+#' * a `field`, in a channel or in `interactivity`, must be a column of the
+#'   data, unless the layer has a stat or the channel is `after_stat`; it may
+#'   not be empty or a name R reads as dots (`...`, `..1`);
+#' * inline dates and date-times must be whole `YYYY-MM-DD` and
+#'   `YYYY-MM-DD hh:mm:ss` text, times of day numbers of seconds, and a
+#'   column's time zone must be one of [OlsonNames()] (or `""`, the session's
+#'   zone);
 #' * a function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
 #'   `distribution`, and `mark_signif()`'s `method`) must be one string: one
 #'   of the functions above, `"mad"`, `"IQR"`, `"quantile"`, a summary
@@ -1705,7 +1714,7 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
       "Spec version {.val {v}} differs from this package's {.val {.SPEC_VERSION}}; reading best-effort."
     )
   }
-  df <- .data_from_ir(spec[["data"]], data)
+  df <- .data_from_ir(spec[["data"]], data, trusted)
   # A spec that maps data fields but carries (and was given) no data would fail
   # deep in compile with an opaque error. Name the missing references instead.
   if (is.null(df)) {
