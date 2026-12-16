@@ -1266,29 +1266,70 @@ test_that("guides(color=) still hides a color legend (alias match keeps working)
   expect_identical(cf[[1]]@palette, c("red", "green", "blue"))
 })
 
-test_that("guides(x.sec = , y.sec = ) warn that a secondary axis keeps the default guide", {
+test_that("guides(x.sec = , y.sec = ) set the secondary axes' guides, as ggplot2", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(sec.axis = dup_axis()) |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2)) |>
     scale_y_continuous(sec.axis = dup_axis())
-  expect_warning(
-    q <- guides(p, x.sec = guide_axis(angle = 45)),
-    "ignores `x.sec`"
+  expect_no_warning(
+    q <- guides(
+      p,
+      x.sec = guide_axis(angle = 45),
+      y.sec = "none",
+      color = "none"
+    )
   )
-  # the plot draws as it does without it, with no stray scale for it
-  expect_identical(svg_file_of(q), svg_file_of(p))
-  # guide_none() (or "none") says how to hide the axis instead
-  w <- expect_warning(
-    r <- guides(p, y.sec = "none", color = "none"),
-    "ignores `y.sec`"
-  )
-  expect_match(conditionMessage(w), "leave out `sec.axis`", fixed = TRUE)
-  expect_warning(guides(p, x.sec = guide_none()), "leave out `sec.axis`")
-  aes <- vapply(r@scales, function(s) s@aesthetic, "")
+  sc <- train_scales(q)
+  expect_identical(sc$x$sec$axis_guide$angle, 45)
+  expect_identical(sc$y$sec$axis_guide$kind, "none")
+  # the primary axes keep theirs, and no stray scale holds the secondary ones
+  expect_null(sc$x$axis_guide)
+  aes <- vapply(q@scales, function(s) s@aesthetic, "")
   expect_false(any(c("x.sec", "y.sec") %in% aes))
-  # the other guides still apply
   expect_identical(
-    Filter(function(s) s@aesthetic == "color", r@scales)[[1]]@guide,
+    Filter(function(s) s@aesthetic == "color", q@scales)[[1]]@guide,
     "none"
+  )
+  expect_false(identical(svg_file_of(q), svg_file_of(p)))
+  # guides() wins over sec_axis(guide = ), as in ggplot2, whichever comes first
+  r <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    guides(x.sec = guide_axis(angle = 90)) |>
+    scale_x_continuous(
+      sec.axis = sec_axis(~ . * 2, guide = guide_axis(angle = 30))
+    )
+  expect_identical(train_scales(r)$x$sec$axis_guide$angle, 90)
+  # guide_none() and "axis" are taken as in guides(x = )
+  expect_identical(
+    train_scales(guides(p, x.sec = guide_none()))$x$sec$axis_guide$kind,
+    "none"
+  )
+  expect_identical(
+    train_scales(guides(p, x.sec = "axis"))$x$sec$axis_guide$kind,
+    "axis"
+  )
+  # a guide's title names the secondary axis
+  expect_identical(
+    train_scales(guides(p, x.sec = guide_axis(title = "top")))$x$sec$name,
+    "top"
+  )
+  expect_error(guides(p, x.sec = guide_legend()), "guide_axis")
+})
+
+test_that("guides(x.sec = ) on a scale without sec.axis duplicates the axis, untitled, as ggplot2", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  q <- guides(p, x.sec = guide_axis(angle = 90))
+  sc <- train_scales(q)$x
+  expect_identical(sc$sec$breaks, sc$breaks)
+  expect_identical(sc$sec$labels, sc$labels)
+  expect_null(sc$sec$name)
+  expect_identical(sc$sec$axis_guide$angle, 90)
+  # "none" alone draws nothing more
+  expect_null(train_scales(guides(p, x.sec = "none"))$x$sec)
+  # a discrete axis has no secondary axis: say so
+  d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg)
+  expect_warning(
+    vellum::as_vellum_scene(guides(d, x.sec = guide_axis())),
+    "no secondary axis on a discrete"
   )
 })

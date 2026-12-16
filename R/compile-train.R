@@ -373,6 +373,41 @@ NULL
   )
 }
 
+# The secondary axis of position scale spec `s`: its `sec.axis`, or, when
+# only `guides(x.sec = )` gave it an axis guide, a duplicate of the primary
+# axis without a title, as ggplot2 draws one. NULL for none.
+.sec_axis_of <- function(s) {
+  if (is.null(s)) {
+    return(NULL)
+  }
+  sec <- s@sec_axis
+  if (is.null(sec) && is.list(s@sec_guide)) {
+    sec <- dup_axis()
+  }
+  sec
+}
+
+# Carry a secondary axis's guide onto its trained companion `sec_list` as
+# `axis_guide`, where the layout and the axis drawers read it as a primary
+# axis's (`.axis_guide_of()`): `guides(x.sec = )` (on `scalespec`), else
+# `sec_axis(guide = )`, else for a `dup_axis()` its scale's own guide (as
+# ggplot2's `derive()`), else none, the plain axis. A guide's `title`
+# renames the axis.
+.attach_sec_guide <- function(sec_list, sec_spec, scalespec) {
+  g <- scalespec@sec_guide %||%
+    sec_spec@own_guide %||%
+    (if (isTRUE(sec_spec@dup)) sec_spec@guide)
+  if (identical(g, "none")) {
+    sec_list$axis_guide <- list(kind = "none")
+  } else if (is.list(g) && identical(g$kind, "axis")) {
+    sec_list$axis_guide <- g
+    if (!is.null(g$title)) {
+      sec_list$name <- g$title
+    }
+  }
+  sec_list
+}
+
 # The default breaks of a secondary axis over its range `srng`, from the
 # primary's break function `tr$breaks`, as in ggplot2. A range outside that
 # function's domain (a log10 primary with `sec_axis(~ -.)`) has none: the
@@ -1203,7 +1238,7 @@ NULL
 
   user_breaks <- if (!is.null(scalespec)) scalespec@breaks else NULL
   user_labels <- if (!is.null(scalespec)) scalespec@labels else NULL
-  sec_spec <- if (!is.null(scalespec)) scalespec@sec_axis else NULL
+  sec_spec <- .sec_axis_of(scalespec)
   sec_list <- NULL
 
   if (is_time) {
@@ -1333,13 +1368,8 @@ NULL
         aesthetic,
         tr
       )
-      # a dup_axis() takes the minor ticks of its scale's own guide (as
-      # ggplot2's `derive()`)
       if (!is.null(sec_list)) {
-        g <- sec_spec@guide
-        sec_list$minor.ticks <- isTRUE(sec_spec@dup) &&
-          is.list(g) &&
-          isTRUE(g$minor.ticks)
+        sec_list <- .attach_sec_guide(sec_list, sec_spec, scalespec)
       }
     }
   }
@@ -3092,6 +3122,21 @@ NULL
     }
   }
   sc <- .polar_unpad(sc, spec, resolved, aes, lim)
+  # Only a continuous scale draws a secondary axis; say so rather than drop
+  # the guide `guides(x.sec = )` asked for on any other.
+  if (
+    !is.null(scalespec) &&
+      is.list(scalespec@sec_guide) &&
+      (isTRUE(sc$discrete) || !is.null(sc$time_unit))
+  ) {
+    cli::cli_warn(
+      c(
+        "{.code guides({aes}.sec = )} draws no secondary axis on a {if (isTRUE(sc$discrete)) 'discrete' else 'date or time'} {.field {aes}} scale.",
+        i = "Secondary axes work on continuous position scales."
+      ),
+      call = NULL
+    )
+  }
   # Infinite positions land on the (final) panel edge.
   if (!isTRUE(sc$discrete)) {
     sc <- .scale_set(sc, map = .inf_to_edge(sc$map, sc$domain))
@@ -3099,7 +3144,7 @@ NULL
   if (hidden) {
     sc <- .scale_set(sc, breaks = numeric(0), labels = character(0))
     # a duplicate secondary axis derives its breaks from the primary's
-    sec <- scalespec@sec_axis
+    sec <- .sec_axis_of(scalespec)
     if (!is.null(sc$sec) && isTRUE(sec@dup) && is.null(sec@breaks)) {
       sc$sec$breaks <- numeric(0)
       sc$sec$labels <- character(0)

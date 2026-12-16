@@ -113,9 +113,11 @@ waiver <- function() structure(list(), class = "waiver")
   )
   # A guide set earlier with `guides()` survives a later scale declaration
   # that does not set its own (as ggplot2 keeps `guides()` apart from scales).
-  if (is.null(scale@guide) && !all(keep)) {
+  if (!all(keep)) {
     old <- plot@scales[!keep]
-    scale@guide <- old[[length(old)]]@guide
+    old <- old[[length(old)]]
+    scale@guide <- scale@guide %||% old@guide
+    scale@sec_guide <- scale@sec_guide %||% old@sec_guide
   }
   plot@scales <- c(plot@scales[keep], list(scale))
   plot
@@ -947,12 +949,14 @@ scale_y_reverse <- function(plot, ...) {
 #' `sec_axis()` maps the primary axis through `transform`; `dup_axis()` is the
 #' identity special case (a plain duplicate) with tidy defaults.
 #'
-#' As in ggplot2, `dup_axis()` also repeats the minor ticks of its scale's
-#' own guide (`scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))`);
-#' a guide set with `guides(x = )` styles the primary axis only, and
-#' `sec_axis()` draws major ticks only. A secondary axis has no guide of its
-#' own yet: `sec_axis(guide = )`, `dup_axis(guide = )` and
-#' `guides(x.sec = , y.sec = )` warn that they are ignored.
+#' A secondary axis takes its own guide, as in ggplot2: [guide_axis()] (angle,
+#' `n.dodge`, `check.overlap`, `minor.ticks`, `cap`, `title`) or `"none"`, given
+#' with `guides(x.sec = , y.sec = )` or with `sec_axis(guide = )`; the first
+#' wins. Without one, `dup_axis()` copies its scale's own guide
+#' (`scale_x_continuous(guide = )`, not `guides(x = )`, as ggplot2's
+#' `derive()`) and `sec_axis()` draws the plain axis. A guide given with
+#' `guides(x.sec = )` on a scale with no `sec.axis` duplicates the primary
+#' axis, without a title, as in ggplot2.
 #'
 #' @section Limitations (current version):
 #' Secondary axes are supported only on continuous position scales under the
@@ -975,9 +979,10 @@ scale_y_reverse <- function(plot, ...) {
 #'   `dup_axis()` repeats the primary axis's labels (with its breaks, when
 #'   `breaks` is not given either); `dup_axis(labels = waiver())` formats the
 #'   breaks afresh, so a primary `labels = NULL` does not hide them.
-#' @param guide Accepted for ggplot2 compatibility. A secondary axis keeps
-#'   the default axis guide, so any guide given here is ignored, with a
-#'   warning.
+#' @param guide The secondary axis's guide: [guide_axis()] or `"none"` (no
+#'   ticks, labels or line; the title stays). [waiver()], the default, draws
+#'   the plain axis for `sec_axis()` and copies the scale's own guide for
+#'   `dup_axis()`. `guides(x.sec = , y.sec = )` overrides it.
 #' @return A `SecAxisSpec` to pass to `sec.axis`.
 #' @seealso [scale_x_continuous()]
 #' @examples
@@ -998,36 +1003,37 @@ sec_axis <- function(
   labels = waiver(),
   guide = waiver()
 ) {
-  .warn_sec_guide(guide, "sec_axis", "guide")
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
     breaks = .scale_breaks_arg(breaks),
     labels = .scale_labels_arg(labels),
-    dup = FALSE
+    dup = FALSE,
+    own_guide = .sec_guide_arg(guide)
   )
 }
 
-# A secondary axis draws the default axis guide: warn that a guide given
-# for one (`sec_axis(guide = )`, `guides(x.sec = )`) is not applied, rather
-# than drop it silently.
-# `arg` names what was given, as the user wrote it.
-.warn_sec_guide <- function(guide, where, arg, call = rlang::caller_env()) {
+# A secondary axis's guide (`sec_axis(guide = )`, `guides(x.sec = )`),
+# validated as a primary axis's: `guide_axis()` (or `"axis"`) or `"none"`,
+# with its title typeset. NULL when not given ([waiver()] or NULL).
+.sec_guide_arg <- function(guide, arg = "guide", call = rlang::caller_env()) {
   if (.is_waiver(guide) || is.null(guide)) {
-    return(invisible())
+    return(NULL)
   }
-  cli::cli_warn(
-    c(
-      "{.fn {where}} ignores {.arg {arg}}: secondary axes have no guide of their own yet.",
-      i = if (identical(guide, "none")) {
-        "To hide the secondary axis, leave out {.arg sec.axis}; {.code sec_axis(breaks = NULL)} removes its ticks and labels but keeps its title and room."
-      } else {
-        "A secondary axis draws the default axis guide; {.code dup_axis()} repeats the minor ticks of its scale's own guide."
-      }
-    ),
-    call = call
-  )
-  invisible()
+  # (ggplot2's name for the default axis guide)
+  if (identical(guide, "axis")) {
+    guide <- guide_axis()
+  }
+  if (
+    !identical(guide, "none") &&
+      !(is.list(guide) && identical(guide$kind, "axis"))
+  ) {
+    cli::cli_abort(
+      "{.arg {arg}} of a secondary axis must be {.fn guide_axis} or {.val none}.",
+      call = call
+    )
+  }
+  .guide_math_title(guide, call = call)
 }
 
 #' @rdname sec_axis
@@ -1039,7 +1045,6 @@ dup_axis <- function(
   labels = waiver(),
   guide = waiver()
 ) {
-  .warn_sec_guide(guide, "dup_axis", "guide")
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = .math_label(name, "name"),
@@ -1053,7 +1058,8 @@ dup_axis <- function(
     } else {
       .scale_labels_arg(labels)
     },
-    dup = TRUE
+    dup = TRUE,
+    own_guide = .sec_guide_arg(guide)
   )
 }
 

@@ -251,7 +251,7 @@ NULL
   sf = FALSE
 ) {
   sec_aes <- unique(vapply(
-    Filter(function(s) !is.null(s@sec_axis), spec@scales),
+    Filter(function(s) !is.null(.sec_axis_of(s)), spec@scales),
     function(s) s@aesthetic,
     character(1)
   ))

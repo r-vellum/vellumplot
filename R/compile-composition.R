@@ -77,7 +77,7 @@ NULL
   side <- lapply(comp@plots, function(p) {
     m <- p@marginal
     sec <- vapply(
-      Filter(function(s) !is.null(s@sec_axis), p@scales),
+      Filter(function(s) !is.null(.sec_axis_of(s)), p@scales),
       function(s) s@aesthetic,
       character(1)
     )
@@ -1118,12 +1118,19 @@ NULL
         )
       }
     }
-    # A secondary x axis wraps the same way; it keeps the plain
-    # guide, so only the theme's angle can rotate its labels.
+    # A secondary x axis wraps the same way, unless its own guide
+    # rotates, staggers or hides its labels.
     x2 <- hsc$sec
     if (
       !is.null(x2) &&
-        .x_wrap_allowed(x2, rt, .el_rot(el), 1L, pl$lay$respect)
+        .axis_shows_labels(x2) &&
+        .x_wrap_allowed(
+          x2,
+          rt,
+          .axis_rot(x2, el),
+          .axis_guide_of(x2)$n.dodge %||% 1L,
+          pl$lay$respect
+        )
     ) {
       wrap <- wrap_of(x2, .axis_tick_room(rt, "x.top", x2, sec = TRUE))
       if (.any_wrap(wrap)) {

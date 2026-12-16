@@ -1560,14 +1560,20 @@ NULL
   has_x_sec <- !is.null(x_sec)
   # The secondary tick labels draw through the same `.axis_text_grob()` as the
   # primary ones (tabular figures included), so they measure through the same
-  # axis sizers. They keep the plain guide, so only the theme's angle rotates
-  # them, not the primary axis's `guide_axis(angle =)`.
-  y2l <- if (has_y_sec) {
+  # axis sizers, rotated and staggered by their own guide; under
+  # `guide_none()` they take no room.
+  x2rot <- if (has_x_sec) .axis_rot(x_sec, rt[["axis.text.x"]])
+  y2rot <- if (has_y_sec) .axis_rot(y_sec, rt[["axis.text.y"]])
+  x2dodge <- if (has_x_sec) .axis_guide_of(x_sec)$n.dodge %||% 1L
+  y2l <- if (has_y_sec && !.axis_shows_labels(y_sec)) {
+    vellum::vl_unit(0, "mm")
+  } else if (has_y_sec) {
     .track_w_axis(
       rt[["axis.text.y"]],
       .axis_probe(y_sec$labels, rt[["axis.text.y"]]),
       tick_r + .PAD_MM,
-      rot = .el_rot(rt[["axis.text.y"]]),
+      rot = y2rot,
+      n_dodge = .axis_guide_of(y_sec)$n.dodge %||% 1L,
       tick_mm = tick_r
     )
   }
@@ -1592,12 +1598,15 @@ NULL
       .track_w(el2, y_sec$name, .PAD_MM, rot = 90)
     }
   }
-  x2l <- if (has_x_sec) {
+  x2l <- if (has_x_sec && !.axis_shows_labels(x_sec)) {
+    vellum::vl_unit(0, "mm")
+  } else if (has_x_sec) {
     .track_h_axis(
       rt[["axis.text.x"]],
       .axis_probe(x_sec$labels, rt[["axis.text.x"]]),
       tick_t + .PAD_MM,
-      rot = .el_rot(rt[["axis.text.x"]]),
+      rot = x2rot,
+      n_dodge = x2dodge,
       tick_mm = tick_t
     )
   }
@@ -1940,14 +1949,15 @@ NULL
   if (!polar) {
     xl <- x_track(xwrap_mm)
   }
-  # A secondary x axis wraps its labels the same way; it keeps the
-  # plain guide, so only the theme's angle can rotate them.
+  # A secondary x axis wraps its labels the same way, unless its guide
+  # rotates or staggers them.
   x2wrap_mm <- NA_real_
   can_wrap_x2 <- wrap_x &&
     has_x_sec &&
     !isTRUE(x_sec$labels_gone) &&
+    .axis_shows_labels(x_sec) &&
     is.finite(band_w) &&
-    .x_wrap_allowed(x_sec, rt, .el_rot(rt[["axis.text.x"]]), 1L, respect, polar)
+    .x_wrap_allowed(x_sec, rt, x2rot, x2dodge, respect, polar)
   natural_x2 <- x2_widths <- NULL
   x2_wrap <- function(per_mm) {
     if (!can_wrap_x2 || !isTRUE(per_mm > 0)) {
@@ -3020,10 +3030,10 @@ NULL
       xwrap_mm
     )
   }
-  # Secondary axes (shared scales only) draw the plain guide.
+  # Secondary axes (shared scales only), rotated by their own guides.
   hv <- .hv_roles(built$scales$x, built$scales$y, flip)
-  yr2 <- .el_rot(rt[["axis.text.y"]])
-  xr2 <- .el_rot(rt[["axis.text.x"]])
+  yr2 <- .axis_rot(hv$v$sec, rt[["axis.text.y"]])
+  xr2 <- .axis_rot(hv$h$sec, rt[["axis.text.x"]])
   add(hv$v$sec, "axis.text.y", yr2, c("left", "centre"), "y", "b", "t")
   # (the secondary x labels wrapped to `x2wrap_mm` as drawn)
   add(

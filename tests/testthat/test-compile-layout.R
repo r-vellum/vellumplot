@@ -205,6 +205,35 @@ test_that("free facet_grid scales take one tick label column and row, as fixed o
   expect_length(unique(lay$xlabels_row), 2L)
 })
 
+test_that("a secondary axis's guide angle and n.dodge size its gutter, as a primary axis's", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = hp * 1000, y = mpg)
+  h <- function(q) {
+    lay <- lay_of(q)$lay
+    mm(lay$heights[lay$x2labels_row])
+  }
+  w <- function(q) {
+    lay <- lay_of(q)$lay
+    mm(lay$widths[lay$y2labels_col])
+  }
+  plain <- p |>
+    scale_x_continuous(sec.axis = dup_axis()) |>
+    scale_y_continuous(sec.axis = dup_axis())
+  # long labels turned upright take a taller row
+  expect_gt(
+    h(plain |> guides(x.sec = guide_axis(angle = 90))),
+    h(plain) + 3
+  )
+  # staggered over two columns, the labels take about twice the width
+  expect_gt(
+    w(plain |> guides(y.sec = guide_axis(n.dodge = 2))),
+    1.5 * w(plain) - 2
+  )
+  # guide_none() leaves no room for labels or ticks
+  expect_equal(h(plain |> guides(x.sec = "none")), 0)
+  expect_equal(w(plain |> guides(y.sec = "none")), 0)
+})
+
 test_that("the y tick gutter fits the widest label", {
   d <- data.frame(x = 1:2, y = c("1111111", "WWWW"))
   p <- vplot(d) |> mark_point(x = x, y = y)
