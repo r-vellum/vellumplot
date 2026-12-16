@@ -89,11 +89,14 @@ that names only some values writes just those (its unnamed values are
 unused, as in ggplot2); labels with only some values named, or a name
 repeated in either, are refused. Dates, date-times and times of day
 (`hms`), as data or as a scale's limits and breaks, are written with
-their class (a time of day as its seconds) and read back as such. The
-single exception is theme element customisation, which is styling
-orthogonal to the data spec: the theme *preset* name and its scalar
-settings round-trip, but custom `element_*()` overrides are dropped with
-a warning.
+their class (a time of day as its seconds) and read back as such; a
+date-time keeps its time zone, the session's too (`tz: ""`). A spec's
+dates must be whole `YYYY-MM-DD` text and its date-times
+`YYYY-MM-DD hh:mm:ss` text or epoch milliseconds; anything else is
+refused. The single exception is theme element customisation, which is
+styling orthogonal to the data spec: the theme *preset* name and its
+scalar settings round-trip, but custom `element_*()` overrides are
+dropped with a warning.
 
 A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
 `hover_group =`, `hover_color =`, `selected_color =`) are written when
