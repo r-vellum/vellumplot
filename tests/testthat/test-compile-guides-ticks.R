@@ -259,3 +259,36 @@ test_that("negative tick lengths point into the panel and zero lengths draw noth
   expect_null(zero$ticks)
   expect_equal(zero$panel, none, tolerance = 1e-6)
 })
+
+test_that("polar panels draw radius ticks up the spoke, the labels past them, as ggplot2's r axis", {
+  p <- vplot(mtcars, width = 4, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    theme(axis.ticks = element_line(colour = "red"), axis.ticks.length = 2)
+  # the red tick segments, one c(x0, y0, x1, y1) (px) per tick
+  ticks <- function(q) {
+    svg <- vellum::scene_svg(vellum::as_vellum_scene(q))
+    d <- regmatches(
+      svg,
+      gregexpr('<path d="[^"]*"[^>]*stroke="#ff0000"', svg)
+    )[[1]]
+    seg <- unlist(regmatches(d, gregexpr("M[-0-9. ]+L[-0-9. ]+", d)))
+    lapply(regmatches(seg, gregexpr("-?[0-9.]+", seg)), as.numeric)
+  }
+  for (q in list(p |> coord_polar(), p |> coord_radial())) {
+    tk <- ticks(q)
+    # one tick per radius break (15, 20, 25, 30)
+    expect_length(tk, 4L)
+    # horizontal, from the spoke out to the right, where the labels are
+    expect_true(all(vapply(tk, function(v) abs(v[2] - v[4]) < 1e-6, TRUE)))
+    len_mm <- vapply(tk, function(v) v[3] - v[1], 0) * 25.4 / 96
+    expect_equal(len_mm, rep(2, 4L), tolerance = 0.01)
+    txt <- drawn_text(layout_scene(q))
+    r_labs <- txt[txt$label %in% c("15", "20", "25", "30"), ]
+    expect_true(all(r_labs$x0 > max(vapply(tk, `[`, 0, 3))))
+  }
+  # a blank tick element draws none
+  expect_length(
+    ticks(p |> coord_polar() |> theme(axis.ticks = element_blank())),
+    0L
+  )
+})
