@@ -78,8 +78,11 @@ scale_y_time(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{limits}{Length-2 vector giving the axis range (same class as the data),
-or \code{NULL} to train from the data.}
+\item{limits}{Length-2 vector giving the axis range, or \code{NULL} to train
+from the data: \code{Date} values for \verb{scale_*_date()}, \code{POSIXct} for
+\verb{scale_*_datetime()}, and \code{hms} (or seconds, or \code{POSIXct}) for
+\verb{scale_*_time()}. An
+\code{NA} end is taken from the data.}
 
 \item{date_breaks}{A break interval string, e.g. \code{"1 month"}, \code{"2 weeks"},
 \code{"10 years"} (passed to \code{\link[scales:breaks_width]{scales::breaks_width()}}). \code{NULL} uses \code{pretty()}.}

@@ -1364,6 +1364,47 @@ test_that("scale_x/y_continuous(limits=) rejects a non-length-2 vector", {
   )
 })
 
+test_that("date and time position scales reject limits that are not two values of their class", {
+  p <- cars_pts()
+  # a single limit, or three, gives the continuous scales' error
+  expect_error(
+    scale_x_time(p, limits = .new_hms(5)),
+    "length-2",
+    class = "rlang_error"
+  )
+  expect_error(
+    scale_y_date(p, limits = as.Date("2020-01-01")),
+    "length-2",
+    class = "rlang_error"
+  )
+  expect_error(
+    scale_x_datetime(p, limits = Sys.time() + 1:3),
+    "length-2",
+    class = "rlang_error"
+  )
+  # limits of another class, as ggplot2's date transforms refuse them
+  expect_error(
+    scale_x_date(p, limits = c("2020-01-01", "2020-02-01")),
+    "<Date>"
+  )
+  expect_error(
+    scale_x_datetime(p, limits = as.Date(c("2020-01-01", "2020-02-01"))),
+    "<POSIXct>"
+  )
+  expect_error(scale_y_time(p, limits = Sys.Date() + 0:1), "times of day")
+  # an NA end, and seconds on a time scale, are limits
+  expect_no_error(scale_x_date(p, limits = as.Date(c("2020-01-01", NA))))
+  expect_no_error(scale_x_date(p, limits = c(NA, NA)))
+  expect_no_error(scale_x_time(p, limits = c(0, 3600)))
+  # date-times on a time scale are their seconds since 1970, as in ggplot2
+  d <- data.frame(t = .new_hms(c(3600, 30000)), v = 1:2)
+  lim <- as.POSIXct(c("1970-01-01 01:00", "1970-01-01 10:00"), tz = "UTC")
+  x <- .build_panels(
+    vplot(d) |> mark_point(x = t, y = v) |> scale_x_time(limits = lim)
+  )$scales$x
+  expect_identical(x$labels[c(1, length(x$labels))], c("02:00:00", "10:00:00"))
+})
+
 test_that("valid length-2 continuous limits still work", {
   p <- cars_pts() |> scale_x_continuous(limits = c(0, 6))
   expect_no_error(vellum::as_vellum_scene(p))
