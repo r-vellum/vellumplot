@@ -1449,3 +1449,19 @@ test_that("window stats reject a non-positive / non-integer k", {
   expect_error(win(2.5), "positive integer")
   expect_no_error(win(3))
 })
+
+test_that("the stats a spec may name are the ones the compile dispatches to", {
+  # the names of the `switch()` on the stat in `.apply_stat_xy()`
+  dispatched <- character()
+  walk <- function(e) {
+    if (is.call(e)) {
+      if (identical(e[[1]], quote(switch)) && identical(e[[2]], quote(stat))) {
+        dispatched <<- c(dispatched, setdiff(names(e), ""))
+      }
+      lapply(as.list(e)[-1], walk)
+    }
+    invisible()
+  }
+  walk(body(.apply_stat_xy))
+  expect_setequal(setdiff(.STAT_NAMES, "identity"), dispatched)
+})

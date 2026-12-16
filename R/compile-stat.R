@@ -190,6 +190,33 @@ NULL
   out
 }
 
+# The stats a layer can name: "identity" and those `.apply_stat_xy()`
+# dispatches to. A spec naming another is refused when it is read.
+.STAT_NAMES <- c(
+  "identity",
+  "count",
+  "sum",
+  "signif",
+  "series_label",
+  "outlier",
+  "bin",
+  "bin2d",
+  "density_2d",
+  "hexbin",
+  "density",
+  "aggregate",
+  "summary",
+  "smooth",
+  "quantile",
+  "ecdf",
+  "qq",
+  "qq_line",
+  "dotplot",
+  "ellipse",
+  "hull",
+  "window"
+)
+
 # The stat of `.apply_stat()`, in the layer's own orientation: a horizontal
 # bar's x and y are already swapped, so it reads as a vertical one.
 .apply_stat_xy <- function(L, trans = NULL, warn = TRUE) {
@@ -1460,6 +1487,28 @@ NULL
   invisible(L)
 }
 
+# An `after_stat()` channel `q` (on aesthetic `aes`) reads the variables
+# the stat computed (`adf`); a name that is neither one of them nor bound
+# where the channel was written (a spec's sandbox binds none) would fail as
+# "object not found". It is reported naming the stat's variables instead.
+.check_stat_variables <- function(q, adf, stat, aes) {
+  e <- if (rlang::is_quosure(q)) rlang::quo_get_expr(q) else q
+  env <- if (rlang::is_quosure(q)) rlang::quo_get_env(q) else emptyenv()
+  vars <- setdiff(all.vars(e), c(".data", ".env", names(adf)))
+  missing <- vars[!vapply(vars, exists, logical(1), envir = env)]
+  if (length(missing)) {
+    cli::cli_abort(
+      c(
+        "{.code after_stat()} on {.field {aes}} reads {.var {missing[1]}}, which stat {.val {stat}} does not compute.",
+        "i" = "It computes {.var {names(adf)}}."
+      ),
+      class = c("vellumplot_unknown_stat_variable", "vellumplot_bad_spec"),
+      call = NULL
+    )
+  }
+  invisible()
+}
+
 # Fold a stat's output data frame back into the layer. After a stat, the layer's
 # data IS the stat output: x (and y) come from it, raw stage-1 inputs are
 # replaced. `after_stat()` channels (evaluated against the stat output) take
@@ -1487,6 +1536,9 @@ NULL
     names(adf)[hit] <- .FLIP_NAMES[names(adf)[hit]]
   }
   for (nm in after_names) {
+    if (!empty) {
+      .check_stat_variables(L$after[[nm]], adf, stat, nm)
+    }
     L$values[[nm]] <- if (empty) {
       logical(0)
     } else {

@@ -546,6 +546,23 @@ NULL
 }
 
 .layer_from_ir <- function(rec, env, trusted = TRUE, i = 1L) {
+  # a stat the compile does not know would fail when the plot is built
+  stat <- rec[["stat"]] %||% "identity"
+  if (!(is.character(stat) && length(stat) == 1L && stat %in% .STAT_NAMES)) {
+    where <- paste0("layers[[", i, "]]$stat")
+    what <- paste0(
+      "it must name a stat: ",
+      paste0("\"", .STAT_NAMES, "\"", collapse = ", "),
+      "."
+    )
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec"
+    )
+  }
   enc <- list()
   for (nm in names(rec[["encoding"]])) {
     enc[[nm]] <- .channel_from_ir(rec[["encoding"]][[nm]], env)
@@ -1175,7 +1192,22 @@ NULL
   })
 }
 
-.facet_from_ir <- function(rec, env, columns = NULL) {
+.facet_from_ir <- function(rec, env, columns = NULL, trusted = TRUE) {
+  for (side in c("rows", "cols")) {
+    vars <- unlist(rec[[side]], use.names = FALSE)
+    empty <- which(is.character(vars) & !nzchar(vars))
+    if (length(empty)) {
+      where <- paste0("facet$", side, "[[", empty[1], "]]")
+      what <- "a facet variable must not be empty."
+      if (!trusted) {
+        .unsafe_spec(where, what)
+      }
+      cli::cli_abort(
+        c("Cannot read {.field {where}}.", "x" = what),
+        class = "vellumplot_bad_spec"
+      )
+    }
+  }
   FacetSpec(
     type = rec[["type"]],
     rows = .facet_side_names_from_ir(
@@ -1532,8 +1564,12 @@ NULL
 #' * a layer's `interactivity` may hold only the per-row arguments, each a
 #'   column or a constant (a tooltip also an array of `{"field", "title"}`);
 #' * a `field`, in a channel or in `interactivity`, must be a column of the
-#'   data, unless the layer has a stat or the channel is `after_stat`; it may
-#'   not be empty or a name R reads as dots (`...`, `..1`);
+#'   data, unless the channel is `after_stat`; it may not be empty, a name R
+#'   reads as dots (`...`, `..1`) or a pronoun (`.data`, `.env`). An
+#'   `after_stat` field the layer's stat does not compute is reported, with
+#'   the variables it does, when the plot is built;
+#' * a layer's `stat` must be one vellumplot has, and a facet variable must
+#'   not be empty (refused for a trusted spec too);
 #' * inline dates and date-times must be whole `YYYY-MM-DD` and
 #'   `YYYY-MM-DD hh:mm:ss` text, times of day numbers of seconds, and a
 #'   column's time zone must be one of [OlsonNames()] (or `""`, the session's
@@ -1768,7 +1804,12 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
     p@coord <- .coord_from_ir(spec[["coord"]])
   }
   if (!is.null(spec[["facet"]])) {
-    p@facet <- .facet_from_ir(spec[["facet"]], env = env, columns = names(df))
+    p@facet <- .facet_from_ir(
+      spec[["facet"]],
+      env = env,
+      columns = names(df),
+      trusted = trusted
+    )
   }
   if (length(spec[["resolve"]])) {
     p@resolve <- spec[["resolve"]]
