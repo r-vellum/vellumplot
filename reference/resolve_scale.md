@@ -62,6 +62,9 @@ vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = factor(gear)) |>
   facet_wrap(~cyl) |>
   resolve_scale(color = "independent")
+#> Collecting the per-panel legends: beside each panel they would leave the panels
+#> narrower than 25 mm.
+#> ℹ Make the plot wider, or place the legends with `guide_legend(position = )`.
 
 
 # the per-panel legends collected on the right instead
