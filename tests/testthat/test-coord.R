@@ -52,28 +52,17 @@ test_that("faceted plots render under a zoom, coord_flip() and coord_polar()", {
 # coord_fixed()/coord_equal() + theme(aspect.ratio=): aspect lock via vellum's
 # grid_layout(respect=).
 
-lay_of <- function(p) {
-  built <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  vellumplot:::.build_layout(
-    built,
-    list(),
-    p@labels,
-    rt,
-    FALSE,
-    vellumplot:::.coord_of(p)
-  )
-}
-
 # Numeric value of the i-th track in a vellum unit vector.
 trackval <- function(u, i) vctrs_field(u, "value")[i]
 
 test_that("coord_fixed sets respect and weights the panel by the data ranges", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed()
-  l <- lay_of(p)
+  l <- lay_of(p, coord = TRUE)
   expect_true(l$respect)
   # default coord (no fixed) leaves respect off
-  expect_false(lay_of(vplot(mtcars) |> mark_point(x = wt, y = mpg))$respect)
+  expect_false(
+    lay_of(vplot(mtcars) |> mark_point(x = wt, y = mpg), coord = TRUE)$respect
+  )
 })
 
 test_that("coord_equal is coord_fixed(ratio = 1)", {
@@ -112,7 +101,7 @@ test_that("theme(aspect.ratio=) locks aspect without coord_fixed", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     theme(aspect.ratio = 0.5)
-  l <- lay_of(p)
+  l <- lay_of(p, coord = TRUE)
   expect_true(l$respect)
   expect_equal(trackval(l$heights, l$panel_row[1]), 0.5, tolerance = 1e-6)
   expect_equal(trackval(l$widths, l$panel_col[1]), 1, tolerance = 1e-6)

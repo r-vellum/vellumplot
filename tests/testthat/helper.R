@@ -103,29 +103,17 @@ count_ink_grey <- function(img, rows, cols, rgb = 0.349, tol = 0.06) {
 
 # Shared shortcuts into the compile pipeline, used across the test files.
 
-# The trained scales of a plot (resolve its layers, then train). A faceted
-# plot trains its position scales per panel, so it needs `panel` (an index
-# into `build_panels(p)$panels`): its x and y are that panel's scales and the
-# other aesthetics the plot-wide ones.
-train_scales <- function(p, panel = NULL) {
-  if (is.null(p@facet)) {
-    if (!is.null(panel)) {
-      stop("`panel` applies only to a faceted plot.", call. = FALSE)
-    }
-    return(vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p)))
-  }
-  if (is.null(panel)) {
+# The trained scales of an unfaceted plot (resolve its layers, then train). A
+# faceted plot trains its position scales per panel: read them from
+# `build_panels(p)$panels`.
+train_scales <- function(p) {
+  if (!is.null(p@facet)) {
     stop(
-      "A faceted plot trains x and y per panel: pass `panel`.",
+      "A faceted plot trains x and y per panel: use `build_panels()`.",
       call. = FALSE
     )
   }
-  built <- build_panels(p)
-  pn <- built$panels[[panel]]
-  sc <- built$scales
-  sc$x <- pn$x_sc %||% sc$x
-  sc$y <- pn$y_sc %||% sc$y
-  sc
+  vellumplot:::.train_scales(p, vellumplot:::.resolve_layers(p))
 }
 
 # The built panels of a plot (layout, trained scales, resolved layers).
@@ -138,6 +126,39 @@ resolve1 <- function(p) vellumplot:::.resolve_layers(p)[[1]]
 layer_values <- function(p) resolve1(p)$values
 
 compile_plot <- function(p) vellumplot:::.compile_plot(p)
+
+# The resolved theme of a plot.
+plot_theme <- function(p) {
+  vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+}
+
+# The layout `.build_layout()` solves for a plot: with its legend guides when
+# `guides`, its coord when `coord`, and its page size when `page`.
+lay_of <- function(p, guides = FALSE, coord = FALSE, page = FALSE) {
+  pl <- vellumplot:::.build_panels(p)
+  vellumplot:::.build_layout(
+    pl,
+    if (guides) vellumplot:::.legend_guides(pl$scales) else list(),
+    p@labels,
+    plot_theme(p),
+    coord = if (coord) vellumplot:::.coord_of(p),
+    page_width = if (page) p@width,
+    page_height = if (page) p@height
+  )
+}
+
+# animate(), muffling the warning that the states cut rather than tween
+# (mtcars by cyl draws a different number of points per state).
+quiet_animate <- function(...) {
+  suppressWarnings(animate(...), classes = "vellumplot_anim_cut")
+}
+
+# Sorted unique text drawn in a scene's SVG (axis tick labels, titles, ...).
+svg_labels <- function(scene) {
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(scene))
+  m <- regmatches(svg, gregexpr(">([^<>]+)</text>", svg))[[1L]]
+  sort(unique(gsub(">|</text>", "", m)))
+}
 
 # The kinds of a plot's legend guides, in order.
 guide_kinds <- function(p) {
@@ -184,10 +205,11 @@ collect_warnings <- function(expr, class = "warning") {
   w
 }
 
-# The rows the "Removed n rows" warnings `w` count, summed.
+# The rows the "Removed n rows" warnings `w` count, summed. Only a message
+# that starts "Removed n row(s) " counts.
 removed_count <- function(w) {
-  m <- regmatches(w, regexpr("(?<=Removed )[0-9]+(?= rows?)", w, perl = TRUE))
-  sum(as.integer(m))
+  m <- regmatches(w, regexec("^Removed ([0-9]+) rows? ", w))
+  sum(vapply(m, function(x) if (length(x)) as.integer(x[[2L]]) else 0L, 0L))
 }
 
 # Evaluate `expr`, muffling its messages of class `class`; returns their text.

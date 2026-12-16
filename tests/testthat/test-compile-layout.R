@@ -164,20 +164,6 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included", 
 
 mm <- function(u) vellum::vl_convert(u, "mm")
 
-lay_of <- function(p) {
-  pl <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  list(
-    lay = vellumplot:::.build_layout(
-      pl,
-      vellumplot:::.legend_guides(pl$scales),
-      p@labels,
-      rt
-    ),
-    rt = rt
-  )
-}
-
 test_that(".widest() picks the widest label, not the one with most characters", {
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.y"
@@ -196,11 +182,14 @@ test_that(".widest() picks the widest label, not the one with most characters", 
 
 test_that("free facet_grid scales take one tick label column and row, as fixed ones do", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  lay <- lay_of(p |> facet_grid(am ~ cyl, scales = "free"))$lay
+  lay <- lay_of(p |> facet_grid(am ~ cyl, scales = "free"), guides = TRUE)
   expect_length(unique(lay$ylabels_col), 1L)
   expect_length(unique(lay$xlabels_row), 1L)
   # a free facet_wrap gives each panel column / row its own
-  lay <- lay_of(p |> facet_wrap(~carb, ncol = 3, scales = "free"))$lay
+  lay <- lay_of(
+    p |> facet_wrap(~carb, ncol = 3, scales = "free"),
+    guides = TRUE
+  )
   expect_length(unique(lay$ylabels_col), 3L)
   expect_length(unique(lay$xlabels_row), 2L)
 })
@@ -209,11 +198,11 @@ test_that("a secondary axis's guide angle and n.dodge size its gutter, as a prim
   p <- vplot(mtcars, width = 5, height = 4) |>
     mark_point(x = hp * 1000, y = mpg)
   h <- function(q) {
-    lay <- lay_of(q)$lay
+    lay <- lay_of(q, guides = TRUE)
     mm(lay$heights[lay$x2labels_row])
   }
   w <- function(q) {
-    lay <- lay_of(q)$lay
+    lay <- lay_of(q, guides = TRUE)
     mm(lay$widths[lay$y2labels_col])
   }
   plain <- p |>
@@ -237,14 +226,14 @@ test_that("a secondary axis's guide angle and n.dodge size its gutter, as a prim
 test_that("the y tick gutter fits the widest label", {
   d <- data.frame(x = 1:2, y = c("1111111", "WWWW"))
   p <- vplot(d) |> mark_point(x = x, y = y)
-  r <- lay_of(p)
-  el <- r$rt[["axis.text.y"]]
+  lay <- lay_of(p, guides = TRUE)
+  el <- plot_theme(p)[["axis.text.y"]]
   w <- vellumplot:::.el_strwidth(c("1111111", "WWWW"), el)
   skip_if_not(w[2] > w[1], "WWWW is not wider than 1111111 in this font")
   drawn <- mm(vellum::grobwidth(
     vellumplot:::.axis_text_grob("WWWW", el, c("right", "centre"))
   ))
-  expect_gte(mm(r$lay$widths[r$lay$ylabels_col]), drawn)
+  expect_gte(mm(lay$widths[lay$ylabels_col]), drawn)
 })
 
 test_that("rich strips pick the tallest label in the strip font", {
@@ -266,12 +255,13 @@ test_that("a rotated plot tag reserves its rotated height", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(tag = tag)
-  flat <- lay_of(p)
-  up <- lay_of(theme(p, plot.tag = element_text(angle = 90)))
-  el <- up$rt[["plot.tag"]]
+  flat <- lay_of(p, guides = TRUE)
+  p_up <- theme(p, plot.tag = element_text(angle = 90))
+  up <- lay_of(p_up, guides = TRUE)
+  el <- plot_theme(p_up)[["plot.tag"]]
   w <- vellumplot:::.el_strwidth(tag, el)
-  h_flat <- mm(flat$lay$heights[flat$lay$tag_row])
-  h_up <- mm(up$lay$heights[up$lay$tag_row])
+  h_flat <- mm(flat$heights[flat$tag_row])
+  h_up <- mm(up$heights[up$tag_row])
   expect_gt(h_up, h_flat)
   expect_gte(h_up, w)
 })
@@ -300,12 +290,12 @@ test_that("a rotated multi-line y label sets the gutter by its line count", {
   p <- vplot(d, width = 4, height = 3) |>
     mark_point(x = x, y = y) |>
     theme(axis.text.y = element_text(angle = 90))
-  r <- lay_of(p)
-  el <- r$rt[["axis.text.y"]]
+  lay <- lay_of(p, guides = TRUE)
+  el <- plot_theme(p)[["axis.text.y"]]
   tall <- mm(vellum::grobwidth(
     vellumplot:::.el_txt("Alpha\nBeta\nGamma", el, 90)
   ))
-  expect_gte(mm(r$lay$widths[r$lay$ylabels_col]), tall)
+  expect_gte(mm(lay$widths[lay$ylabels_col]), tall)
 })
 
 test_that("dodged multi-line x labels keep their stagger", {
@@ -338,8 +328,8 @@ test_that("dodged multi-line x labels keep their stagger", {
   h3 <- mm(vellum::grobheight(
     vellumplot:::.axis_text_grob("Alpha\nBeta\nGamma", el, c("centre", "top"))
   ))
-  lay <- lay_of(p)
-  row_h <- mm(lay$lay$heights[lay$lay$xlabels_row[1]])
+  lay <- lay_of(p, guides = TRUE)
+  row_h <- mm(lay$heights[lay$xlabels_row[1]])
   expect_gte(row_h, 2 * h3)
   expect_false(identical(ys[["Alpha\nBeta\nGamma"]], ys[["WWWWWWW"]]))
 })
@@ -441,21 +431,8 @@ edge_plot <- function(margin) {
     theme(plot.margin = margin, axis.title.y = element_blank())
 }
 
-lay_of <- function(p) {
-  pl <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  vellumplot:::.build_layout(
-    pl,
-    list(),
-    p@labels,
-    rt,
-    page_width = p@width,
-    page_height = p@height
-  )
-}
-
 test_that("a zero margin gets a spacer for the top and right end labels", {
-  lay <- lay_of(edge_plot(0))
+  lay <- lay_of(edge_plot(0), page = TRUE)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
   half_h <- mm(vellum::grobheight(
     vellumplot:::.axis_text_grob(
@@ -481,11 +458,12 @@ test_that("a zero margin gets a spacer for the top and right end labels", {
 })
 
 test_that("the default margin absorbs the overhang: no spacer", {
-  lay <- lay_of(edge_plot(5.5))
+  lay <- lay_of(edge_plot(5.5), page = TRUE)
   plain <- lay_of(
     vplot(mtcars, width = 4, height = 2.5) |>
       mark_point(x = wt, y = mpg) |>
-      theme(axis.title.y = element_blank())
+      theme(axis.title.y = element_blank()),
+    page = TRUE
   )
   expect_identical(lay$panel_row, plain$panel_row)
   expect_identical(length(lay$widths), length(plain$widths))
@@ -496,7 +474,7 @@ test_that("an end break inside the panel needs less room", {
   p <- vplot(mtcars, width = 4, height = 2.5) |>
     mark_point(x = wt, y = mpg) |>
     theme(plot.margin = 0, axis.title.y = element_blank())
-  lay <- lay_of(p)
+  lay <- lay_of(p, page = TRUE)
   # default expansion keeps the top break well clear of the edge
   expect_identical(lay$panel_row, 1L)
 })
@@ -575,7 +553,7 @@ test_that("top and bottom spacers are solved together: no residual clip", {
     )
   pl <- vellumplot:::.build_panels(p)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  lay <- lay_of(p)
+  lay <- lay_of(p, page = TRUE)
   h <- conv_mm(lay$heights)
   n <- length(h)
   expect_identical(lay$panel_row, 2L)
@@ -631,7 +609,7 @@ test_that("a left / right spacer narrows the x wrap budget", {
       axis.ticks.y = element_blank(),
       axis.title = element_blank()
     )
-  lay <- lay_of(p)
+  lay <- lay_of(p, page = TRUE)
   w <- conv_mm(lay$widths)
   spacers <- w[1] + w[length(w)]
   expect_gt(spacers, 0)
@@ -744,7 +722,7 @@ test_that("end breaks well inside the panel converge with no residual clip", {
     )
   pl <- vellumplot:::.build_panels(p)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
-  lay <- lay_of(p)
+  lay <- lay_of(p, page = TRUE)
   h <- conv_mm(lay$heights)
   n <- length(h)
   # both spacers present and a real panel left (text widths vary by platform)
@@ -818,7 +796,7 @@ test_that("wrapped end labels get the spacer they need, no more", {
       axis.ticks.y = element_blank(),
       axis.title = element_blank()
     )
-  lay <- lay_of(p)
+  lay <- lay_of(p, page = TRUE)
   w <- conv_mm(lay$widths)
   r <- w[length(w)]
   panel <- p@width * 25.4 - w[1] - r
@@ -856,7 +834,7 @@ test_that("long end labels at both ends share the wrap budget", {
         axis.ticks.y = element_blank(),
         axis.title = element_blank()
       )
-    lay <- lay_of(p)
+    lay <- lay_of(p, page = TRUE)
     w <- conv_mm(lay$widths)
     pc <- lay$panel_col[1]
     l <- sum(w[seq_len(pc - 1L)], na.rm = TRUE)
@@ -1168,7 +1146,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title", {
     p <- vplot(d, width = 6, height = 6) |>
       mark_bar(x = k, y = v) |>
       theme(axis.text.x = element_text(size = sz))
-    lay <- lay_of(p)
+    lay <- lay_of(p, page = TRUE)
     expect_true(vellumplot:::.any_wrap(lay$xwrap_mm))
     row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
     rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))

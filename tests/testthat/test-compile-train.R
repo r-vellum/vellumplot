@@ -1378,7 +1378,11 @@ test_that("a secondary axis keeps a break at either end of the data range, label
   cases <- list(
     list(x = c(5e-6, 5e-5), scale = scale_x_log10),
     list(x = c(0.1, 0.7), scale = scale_x_continuous),
-    list(x = c(0.03, 0.3), scale = scale_x_sqrt)
+    list(x = c(0.03, 0.3), scale = scale_x_sqrt),
+    # a log axis over many decades: a range check in data units, with a
+    # tolerance set by the top decade, would keep a secondary break at 10,
+    # below the lower end
+    list(x = c(20, 1e12), scale = scale_x_log10)
   )
   for (cs in cases) {
     p <- vplot(data.frame(x = cs$x, y = 1:2)) |>
