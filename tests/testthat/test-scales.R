@@ -1396,6 +1396,13 @@ test_that("date and time position scales reject limits that are not two values o
   expect_no_error(scale_x_date(p, limits = as.Date(c("2020-01-01", NA))))
   expect_no_error(scale_x_date(p, limits = c(NA, NA)))
   expect_no_error(scale_x_time(p, limits = c(0, 3600)))
+  # date-times on a time scale are their seconds since 1970, as in ggplot2
+  d <- data.frame(t = .new_hms(c(3600, 30000)), v = 1:2)
+  lim <- as.POSIXct(c("1970-01-01 01:00", "1970-01-01 10:00"), tz = "UTC")
+  x <- .build_panels(
+    vplot(d) |> mark_point(x = t, y = v) |> scale_x_time(limits = lim)
+  )$scales$x
+  expect_identical(x$labels[c(1, length(x$labels))], c("02:00:00", "10:00:00"))
 })
 
 test_that("valid length-2 continuous limits still work", {

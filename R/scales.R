@@ -1129,7 +1129,8 @@ scale_y_discrete <- function(
 #' @param plot A [PlotSpec].
 #' @param limits Length-2 vector giving the axis range, or `NULL` to train
 #'   from the data: `Date` values for `scale_*_date()`, `POSIXct` for
-#'   `scale_*_datetime()`, and `hms` (or seconds) for `scale_*_time()`. An
+#'   `scale_*_datetime()`, and `hms` (or seconds, or `POSIXct`) for
+#'   `scale_*_time()`. An
 #'   `NA` end is taken from the data.
 #' @param date_breaks A break interval string, e.g. `"1 month"`, `"2 weeks"`,
 #'   `"10 years"` (passed to [scales::breaks_width()]). `NULL` uses `pretty()`.
@@ -1359,7 +1360,9 @@ scale_y_time <- function(
 # The limits of a date (`type` "date"), date-time ("datetime") or time of
 # day ("time") position scale are of the class the scale maps, as ggplot2's
 # date transforms require: dates, date-times, or times of day (`hms`, another
-# `difftime`, or seconds). An `NA` end is taken from the data.
+# `difftime`, or seconds). A time scale also takes date-times, read as their
+# seconds since 1970 as ggplot2's hms transform reads them. An `NA` end is
+# taken from the data.
 .check_time_limits_class <- function(x, type, call = rlang::caller_env()) {
   if (is.null(x) || all(is.na(x))) {
     return(invisible(x))
@@ -1368,7 +1371,7 @@ scale_y_time <- function(
     type,
     date = inherits(x, "Date"),
     datetime = inherits(x, "POSIXct"),
-    time = inherits(x, "difftime") ||
+    time = inherits(x, c("difftime", "POSIXct")) ||
       (is.numeric(x) && !inherits(x, c("Date", "POSIXt")))
   )
   if (!ok) {
@@ -1376,7 +1379,7 @@ scale_y_time <- function(
       type,
       date = "{.cls Date} values",
       datetime = "{.cls POSIXct} values",
-      time = "times of day ({.cls hms}) or seconds"
+      time = "times of day ({.cls hms}), seconds or {.cls POSIXct} values"
     )
     cli::cli_abort(
       c(
