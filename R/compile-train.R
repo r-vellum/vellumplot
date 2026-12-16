@@ -3078,6 +3078,19 @@ NULL
     title,
     lim
   )
+  # Bars wider than their band widen a discrete Cartesian axis past its half
+  # band, as ggplot2 trains a discrete scale's continuous range on the bars'
+  # edges (the polar axes span their bars in `.polar_unpad()`).
+  if (
+    isTRUE(sc$discrete) &&
+      is.null(lim) &&
+      !identical(.coord_of(spec)@kind, "polar")
+  ) {
+    ext <- .discrete_bar_extent(sc, resolved, aes)
+    if (!is.null(ext)) {
+      sc <- .scale_set(sc, domain = .union_domain(sc$domain, ext))
+    }
+  }
   sc <- .polar_unpad(sc, spec, resolved, aes, lim)
   # Infinite positions land on the (final) panel edge.
   if (!isTRUE(sc$discrete)) {
@@ -3193,6 +3206,41 @@ NULL
   inv <- .resolve_trans(scalespec)$inverse
   out <- suppressWarnings(inv(ext))
   if (all(is.finite(out))) out
+}
+
+# The native extent along discrete position axis `aes` (trained scale `sc`)
+# of the bars, error bars and cross-bars on it: each one's centre +/- half its
+# width, after any dodge, as `.emit_bar()` / `.emit_errorbar()` place them on
+# the unit band. NULL when there are none.
+.discrete_bar_extent <- function(sc, resolved, aes) {
+  ext <- NULL
+  for (L in resolved) {
+    v <- L$values[[aes]]
+    if (
+      is.null(v) ||
+        !L$mark %in% c("bar", "errorbar", "crossbar") ||
+        !identical(aes, .dodge_axis(L)) ||
+        !L$n
+    ) {
+      next
+    }
+    vp <- rep_len(sc$map(v), L$n)
+    ok <- is.finite(vp)
+    if (!any(ok)) {
+      next
+    }
+    g <- if (identical(L$mark, "bar")) {
+      .bar_geometry(L, vp, 1, L$n, map = sc$map)
+    } else {
+      .errorbar_geometry(L, vp, 1, L$n)
+    }
+    ok <- ok[seq_along(g$x)] & is.finite(g$x) & is.finite(g$width)
+    ext <- range(
+      c(ext, g$x[ok] - g$width[ok] / 2, g$x[ok] + g$width[ok] / 2),
+      finite = TRUE
+    )
+  }
+  ext
 }
 
 # The footprint widening of `.train_axis()` (see there).
