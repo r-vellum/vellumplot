@@ -1,0 +1,49 @@
+# Discrete position axes: the range they span.
+
+test_that("bars wider than their band widen a discrete Cartesian axis, as ggplot2", {
+  d <- data.frame(
+    g = rep(c("a", "b", "c"), 2),
+    h = rep(c("u", "v"), each = 3),
+    n = c(3, 5, 2, 4, 1, 2)
+  )
+  dom <- function(p, aes = "x") build_panels(p)$scales[[aes]]$domain
+  # ggplot2 4.0.3: geom_col(width = 1.4) spans 0.3 to 3.7
+  expect_equal(
+    dom(vplot(d) |> mark_bar(x = g, y = n, width = 1.4)),
+    c(0.3, 3.7)
+  )
+  expect_equal(
+    dom(
+      vplot(d) |>
+        mark_bar(x = g, y = n, fill = h, position = "dodge", width = 1.4)
+    ),
+    c(0.3, 3.7)
+  )
+  expect_equal(
+    dom(vplot(d) |> mark_bar(y = g, x = n, width = 1.4), "y"),
+    c(0.3, 3.7)
+  )
+  expect_equal(
+    dom(
+      vplot(d) |>
+        mark_bar(x = g, y = n, width = 1.4) |>
+        facet_wrap(~h, scales = "free_x")
+    ),
+    c(0.3, 3.7)
+  )
+  # bars inside their band keep the half band past the outer levels
+  expect_equal(dom(vplot(d) |> mark_bar(x = g, y = n)), c(0.5, 3.5))
+  expect_equal(
+    dom(vplot(d) |> mark_bar(x = g, y = n, width = 0.5)),
+    c(0.5, 3.5)
+  )
+  # coordinate limits still win
+  expect_equal(
+    dom(
+      vplot(d) |>
+        mark_bar(x = g, y = n, width = 1.4) |>
+        coord_cartesian(xlim = c(1, 3))
+    ),
+    c(0.5, 3.5)
+  )
+})
