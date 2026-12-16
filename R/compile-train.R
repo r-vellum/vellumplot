@@ -1270,6 +1270,13 @@ NULL
       .as_like_time(numeric(0), raw)
     } else if (!is.null(dbreaks) && is_classed) {
       scales::breaks_width(dbreaks)(.as_like_time(rng, raw))
+    } else if (!is.null(dbreaks) && time_of_day) {
+      # an interval ("90 min", "4 hours") steps times of day from midnight,
+      # as ggplot2's scale_x_time() does
+      .new_hms(as.numeric(
+        scales::breaks_width(dbreaks)(.new_hms(rng)),
+        units = "secs"
+      ))
     } else {
       auto <- .pretty_time_breaks(rng, raw, domain, dlabels, fit)
       auto$breaks
@@ -2000,8 +2007,11 @@ NULL
     as.numeric(user_breaks)
   } else if (!is.null(time_proto) && single) {
     mean(rng)
-  } else if (inherits(time_proto, c("Date", "POSIXct")) && !is.null(dbreaks)) {
-    as.numeric(scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)))
+  } else if (!is.null(time_proto) && !is.null(dbreaks)) {
+    as.numeric(
+      scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)),
+      units = if (inherits(time_proto, "hms")) "secs"
+    )
   } else if (!is.null(time_proto)) {
     auto <- .pretty_time_breaks(rng, time_proto, NULL, dlabels)
     as.numeric(auto$breaks)
