@@ -826,7 +826,7 @@ NULL
           s$y1,
           sketch = .sketch_bump(sk, bump + gi),
           gp = .gp_stroke(colk, alphak, idx[1], lwd, ltyk),
-          col = .one_or_all(colk[idx])
+          col = .varying_col(colk[idx])
         ),
         # PROVENANCE: one rule per layer row when the intercept is mapped.
         rows = if (per_row) idx

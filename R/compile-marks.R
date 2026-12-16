@@ -109,7 +109,7 @@ NULL
           u,
           vellum::vl_unit(y1, "npc"),
           gp = gp,
-          col = .one_or_all(col[idx])
+          col = .varying_col(col[idx])
         )
       } else {
         grob <- vellum::segments_grob(
@@ -118,7 +118,7 @@ NULL
           vellum::vl_unit(y1, "npc"),
           u,
           gp = gp,
-          col = .one_or_all(col[idx])
+          col = .varying_col(col[idx])
         )
       }
       scene <- .draw(scene, grob, rows = idx)

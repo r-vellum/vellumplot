@@ -1006,6 +1006,36 @@ test_that("a mapped colour / alpha styles each rule, not just the first", {
   expect_setequal(unique(cols), sc$map(c("a", "b")))
 })
 
+test_that("a single-colour segment layer keeps its colour in the gpar", {
+  d <- data.frame(x = 1:4, y = 1:4, xe = 2:5, ye = 2:5)
+  draw <- .draw
+  seen <- list()
+  local_mocked_bindings(
+    .draw = function(scene, grob, rows = NULL) {
+      if (inherits(grob, "vellum::grob_segments")) {
+        seen[[length(seen) + 1L]] <<- list(ecol = grob@ecol, col = grob@gp@col)
+      }
+      draw(scene, grob, rows)
+    },
+    .package = "vellumplot"
+  )
+  base <- vplot(d)
+  plots <- list(
+    base |> mark_segment(x = x, y = y, xend = xe, yend = ye, color = "red"),
+    base |> mark_point(x = x, y = y) |> mark_rule(yintercept = 2:3),
+    base |> mark_point(x = x, y = y) |> mark_rug(x = x, y = y)
+  )
+  for (p in plots) {
+    seen <- list()
+    vellum::as_vellum_scene(p)
+    expect_gt(length(seen), 0L)
+    for (e in seen) {
+      expect_null(e$ecol)
+      expect_length(e$col, 1L)
+    }
+  }
+})
+
 # A mapped `linewidth` on a line / step: one tapered stroke per series, via
 # `lines_grob(lwd_profile = <one width per vertex>)` (#165), falling back to one
 # constant width per segment (`segments_grob(lwd = <vector>)`) where a profile

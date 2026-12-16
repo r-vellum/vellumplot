@@ -661,6 +661,14 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   if (length(v) > 1L && length(unique(v)) == 1L) v[1L] else v
 }
 
+# Per-segment colours for `segments_grob(col =)`, or NULL when every segment
+# shares one colour. `segments_grob()` takes any `col` as per-segment, so a
+# shared colour stays in the gpar (`.gp_stroke()` puts the first one there) and
+# the segments keep drawing as one stroke.
+.varying_col <- function(v) {
+  if (length(unique(v)) > 1L) v
+}
+
 # Is `style` a plain solid marker, filled and outlined in one colour (or not
 # outlined at all), rather than an open or a bordered one?
 .shape_plain <- function(style) {

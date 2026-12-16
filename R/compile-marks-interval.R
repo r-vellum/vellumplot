@@ -299,7 +299,7 @@ NULL
         s$y1,
         sketch = .sketch_bump(sk, gi),
         gp = .gp_stroke(col, alpha, idx[1], lwd, lty),
-        col = .one_or_all(col[idx]),
+        col = .varying_col(col[idx]),
         lwd = if (is.null(lwv)) NULL else lwv[idx]
       ),
       rows = idx
