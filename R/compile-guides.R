@@ -205,7 +205,7 @@ NULL
       at,
       e1,
       sketch = if (!is.null(seed)) .el_sketch(el, seed),
-      gp = .el_gpar_line(el),
+      gp = .el_gpar_tick(el),
       role = "presentation"
     )
   } else {
@@ -215,7 +215,7 @@ NULL
       e1,
       at,
       sketch = if (!is.null(seed)) .el_sketch(el, seed),
-      gp = .el_gpar_line(el),
+      gp = .el_gpar_tick(el),
       role = "presentation"
     )
   }
@@ -356,7 +356,7 @@ NULL
           x0 + vellum::vl_unit(tick_mm, "mm"),
           vellum::vl_unit(rr, "native"),
           sketch = .el_sketch(tel_r, c(x.bottom = 6L, y.left = 7L)[[r_side]]),
-          gp = .el_gpar_line(tel_r),
+          gp = .el_gpar_tick(tel_r),
           role = "presentation"
         )
       )
