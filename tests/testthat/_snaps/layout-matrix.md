@@ -53,12 +53,12 @@
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33}
           cell-2-panel-1-2 {layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41}
-          cell-2-panel-1-3 {layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
+          cell-2-panel-2-1 {layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48, layer-1-sf-g49}
           cell-2-strip-1-1
           cell-2-strip-1-2
-          cell-2-strip-1-3
+          cell-2-strip-2-1
           cell-2-axis-title-x
-      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-1-3
+      pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-1-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-1-panel-1-3: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -68,17 +68,17 @@
       text cell-1-axis-title-x: x
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-2-panel-1-3: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-2-panel-2-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-strip-1-1: a
       text cell-2-strip-1-2: b
-      text cell-2-strip-1-3: c
+      text cell-2-strip-2-1: c
       text cell-2-axis-title-x: x
       key cell-1:p1-1:l1 (8)
       key cell-1:p1-2:l1 (8)
       key cell-1:p1-3:l1 (8)
       key cell-2:p1-1:l1 (8)
       key cell-2:p1-2:l1 (8)
-      key cell-2:p1-3:l1 (8)
+      key cell-2:p2-1:l1 (8)
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
@@ -103,18 +103,18 @@
       model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
-      model cell-2-panel-1-3 cell=cell-2 cartesian=TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
-      model cell-2-strip-1-3 (no meta)
+      model cell-2-strip-2-1 (no meta)
       meta cell-1:p1-1:l1: legend=8 cond=8 join=8
       meta cell-1:p1-2:l1: legend=8 cond=8 join=8
       meta cell-1:p1-3:l1: legend=8 cond=8 join=8
       meta cell-2:p1-1:l1: legend=8 cond=8 join=8
       meta cell-2:p1-2:l1: legend=8 cond=8 join=8
-      meta cell-2:p1-3:l1: legend=8 cond=8 join=8
+      meta cell-2:p2-1:l1: legend=8 cond=8 join=8
       cond: cell-1:pick:fill, cell-2:pick:fill
       lint scales: cell-1-inset-1 none; cell-1 fill(3); cell-2 fill(3)
 
@@ -1197,25 +1197,24 @@
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g4}
           cell-2-panel-1-2 {layer-1-sf-g5}
-          cell-2-panel-1-3 {layer-1-sf-g6}
+          cell-2-panel-2-1 {layer-1-sf-g6}
           cell-2-axis-x-3
           cell-2-axis-x-5
-          cell-2-axis-x-7
           cell-2-strip-1-1
           cell-2-strip-1-2
-          cell-2-strip-1-3
+          cell-2-strip-2-1
           cell-2-axis-title-x
       legend
-      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-1-3
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-1-axis-title-y: y
       text cell-1-axis-title-x: x
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-2-panel-1-3: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
+      text cell-2-panel-2-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-2-strip-1-1: a
       text cell-2-strip-1-2: b
-      text cell-2-strip-1-3: c
+      text cell-2-strip-2-1: c
       text cell-2-axis-title-x: x
       text legend: grp | a | b | c
       model cell-1-plot-background (no meta)
@@ -1231,15 +1230,14 @@
       model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
-      model cell-2-panel-1-3 cell=cell-2 cartesian=TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
         y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
       model cell-2-axis-x-3 (no meta)
       model cell-2-axis-x-5 (no meta)
-      model cell-2-axis-x-7 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
-      model cell-2-strip-1-3 (no meta)
+      model cell-2-strip-2-1 (no meta)
       model legend (no meta)
       lint scales: cell-1 fill(3); cell-2 fill(3)
       lint legends: legend(3)
@@ -2067,61 +2065,71 @@
       cat(lines, sep = "\n")
     Output
       container=fallback facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-      cell-1-axis-y-5
-      cell-1-axis-x-3
-      cell-1-axis-y2-5
-      cell-1-axis-title-y
-      cell-1-axis-title-x
-      cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-      cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
-      cell-2-panel-1-3 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
-      cell-2-axis-y-5
-      cell-2-axis-x-10
-      cell-2-axis-x-12
-      cell-2-axis-x-14
-      cell-2-axis-y2-5
-      cell-2-strip-1-1
-      cell-2-strip-1-2
-      cell-2-strip-1-3
-      cell-2-axis-title-y
-      cell-2-axis-title-x
-      cell-2-legend
-      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-1-3
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-axis-y-1
+          cell-1-axis-x-3
+          cell-1-axis-y2-1
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-legend
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
+          cell-2-panel-2-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-axis-y-2
+          cell-2-axis-y-5
+          cell-2-axis-x-3
+          cell-2-axis-x-5
+          cell-2-axis-y2-2
+          cell-2-axis-y2-5
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-2-1
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+          cell-2-legend
+      pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-strip-1-1: 3
       text cell-2-strip-1-2: 4
-      text cell-2-strip-1-3: 5
+      text cell-2-strip-2-1: 5
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
       text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-y-5 (no meta)
+      model cell-1-axis-y-1 (no meta)
       model cell-1-axis-x-3 (no meta)
-      model cell-1-axis-y2-5 (no meta)
+      model cell-1-axis-y2-1 (no meta)
       model cell-1-legend (no meta)
+      model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
       model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
-      model cell-2-panel-1-3 cell=cell-2 cartesian=TRUE
+      model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
         y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-2 (no meta)
       model cell-2-axis-y-5 (no meta)
-      model cell-2-axis-x-10 (no meta)
-      model cell-2-axis-x-12 (no meta)
-      model cell-2-axis-x-14 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model cell-2-axis-x-5 (no meta)
+      model cell-2-axis-y2-2 (no meta)
       model cell-2-axis-y2-5 (no meta)
       model cell-2-strip-1-1 (no meta)
       model cell-2-strip-1-2 (no meta)
-      model cell-2-strip-1-3 (no meta)
+      model cell-2-strip-2-1 (no meta)
       model cell-2-legend (no meta)
       lint scales: cell-1 color(3); cell-2 color(3)
 
