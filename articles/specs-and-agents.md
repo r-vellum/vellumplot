@@ -236,11 +236,10 @@ surfaces that alongside the element’s device-pixel geometry:
 pj <- provenance_join(p)
 pj[, c("id", "mark", "n_rows")]
 #>                 id  mark n_rows
-#> 1 layer-1-point-g1 point      7
-#> 2 layer-1-point-g2 point     11
-#> 3 layer-1-point-g3 point     14
+#> 1 layer-1-point-g1 point     32
 pj$rows[[1]] # the source-data rows behind the first element
-#> [1]  1  2  4  6 10 11 30
+#>  [1]  1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25
+#> [26] 26 27 28 29 30 31 32
 ```
 
 A figure can also carry a fingerprint of its data, so it verifies

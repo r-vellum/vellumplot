@@ -105,7 +105,7 @@ render_plot(p, f)
 svg <- paste(readLines(f), collapse = "\n")
 # the opening <svg> tag plus its <title>/<desc>
 regmatches(svg, regexpr("<svg[^>]*>.*?</desc>", svg, perl = TRUE))
-#> [1] "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"576\" height=\"384\" viewBox=\"0 0 576 384\" role=\"img\" aria-labelledby=\"vlaebd4c6a-t vlaebd4c6a-d\"><title id=\"vlaebd4c6a-t\">Heavier cars use more fuel</title><desc id=\"vlaebd4c6a-d\">Scatter plot of fuel economy against weight for 32 cars. Fuel economy falls roughly linearly as weight rises, from about 34 mpg at 1.5 tons to about 10 mpg at 5 tons.</desc>"
+#> [1] "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"576\" height=\"384\" viewBox=\"0 0 576 384\" role=\"img\" aria-labelledby=\"vl28a17ff4-t vl28a17ff4-d\"><title id=\"vl28a17ff4-t\">Heavier cars use more fuel</title><desc id=\"vl28a17ff4-d\">Scatter plot of fuel economy against weight for 32 cars. Fuel economy falls roughly linearly as weight rises, from about 34 mpg at 1.5 tons to about 10 mpg at 5 tons.</desc>"
 ```
 
 A screen reader announces the title as the image’s name and the

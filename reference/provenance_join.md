@@ -46,7 +46,5 @@ p <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
 pj <- provenance_join(p)
 pj[, c("id", "mark", "n_rows")]
 #>                 id  mark n_rows
-#> 1 layer-1-point-g1 point      7
-#> 2 layer-1-point-g2 point     11
-#> 3 layer-1-point-g3 point     14
+#> 1 layer-1-point-g1 point     32
 ```
