@@ -202,6 +202,44 @@ test_that("point sizes export as the areas vellumplot draws", {
   expect_identical(back@scales[[3]]@type, "continuous")
 })
 
+test_that("a date or time size scale exports its domain in epoch milliseconds", {
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    day = as.Date("2020-01-01") + c(0, 10, 20),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * c(0, 5, 10),
+    tod = .new_hms(3600 * c(0, 5, 10))
+  )
+  ends <- list(
+    day = c(1577836800000, 1579564800000),
+    at = c(1577836800000, 1577872800000),
+    tod = c(0, 36000000)
+  )
+  for (v in names(ends)) {
+    p <- vplot(d) |> mark_point(x = x, y = y, size = !!rlang::sym(v))
+    vl <- spec_to_vegalite(p)
+    dom <- vl$encoding$size$scale$domain
+    expect_identical(vl$encoding$size$type, "temporal", info = v)
+    expect_length(dom, 9L)
+    expect_equal(dom[c(1, 9)], ends[[v]], info = v)
+    # it reads back as the scale it came from, drawing the same sizes
+    back <- spec_from_vegalite(vl)
+    sc <- Filter(function(s) identical(s@aesthetic, "size"), back@scales)[[1]]
+    expect_s3_class(back@data[[v]], class(d[[v]])[1])
+    expect_identical(
+      sc@type,
+      c(day = "date", at = "datetime", tod = "time")[[v]],
+      info = v
+    )
+    expect_equal(
+      train_scales(back)$size$map(d[[v]]),
+      train_scales(p)$size$map(d[[v]]),
+      info = v
+    )
+    expect_identical(spec_to_vegalite(back), vl, info = v)
+  }
+})
+
 test_that("a scale_radius() reads back from Vega-Lite as a radius scale", {
   d <- data.frame(x = 1:3, y = 1:3, v = c(1, 2, 3))
   p <- vplot(d) |>
