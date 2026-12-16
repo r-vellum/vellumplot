@@ -249,6 +249,16 @@ Parameters are checked too:
   column or a constant (a tooltip also an array of
   `{"field", "title"}`);
 
+- a `field`, in a channel or in `interactivity`, must be a column of the
+  data, unless the layer has a stat or the channel is `after_stat`; it
+  may not be empty or a name R reads as dots (`...`, `..1`);
+
+- inline dates and date-times must be whole `YYYY-MM-DD` and
+  `YYYY-MM-DD hh:mm:ss` text, times of day numbers of seconds, and a
+  column's time zone must be one of
+  [`OlsonNames()`](https://rdrr.io/r/base/timezones.html) (or `""`, the
+  session's zone);
+
 - a function named as text (`fun`, `fun.min`, `fun.max`, `fun.data`,
   `distribution`, and
   [`mark_signif()`](https://r-vellum.github.io/vellumplot/reference/mark_signif.md)'s

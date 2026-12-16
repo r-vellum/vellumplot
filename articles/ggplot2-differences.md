@@ -415,6 +415,29 @@ and give the angle scale its padding explicitly:
 `scale_y_continuous(expand = c(0.05, 0))`. An explicit `expand` is
 always kept, even when it equals the default.
 
+### The radius axis runs up the top spoke
+
+Under
+[`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+and
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
+the radius axis is drawn inside the panel, up the spoke from the centre
+to the top of the rim: each break gets a tick pointing right and its
+label just past it. ggplot2 draws the radius axis outside the panel, on
+its left edge, from the centre’s height up, with the ticks pointing
+left;
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+on a partial circle puts it inside, along the start angle.
+
+Why: the polar panel has no axis gutters, so the axis stays inside the
+disc where the circles it labels are, and the panel keeps its whole
+width.
+
+The ticks and labels take the radius aesthetic’s elements
+(`axis.ticks.y`, `axis.text.y` when the angle is `x`), so
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+styles or hides them as on a Cartesian axis.
+
 ## Marks
 
 ### Violins are 80% of the band wide
