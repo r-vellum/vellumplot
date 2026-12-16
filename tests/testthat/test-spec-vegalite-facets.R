@@ -38,6 +38,45 @@ test_that("a facet on a non-syntactic column exports the column's name", {
   expect_identical(wrap$facet$title %||% wrap$facet$field, "my var")
 })
 
+test_that("a Vega-Lite facet on a non-syntactic field imports as that column", {
+  values <- list(
+    list(x = 1, y = 1, `a-b` = "p", `my var` = "u"),
+    list(x = 2, y = 2, `a-b` = "q", `my var` = "v")
+  )
+  view <- list(
+    mark = "point",
+    encoding = list(
+      x = list(field = "x", type = "quantitative"),
+      y = list(field = "y", type = "quantitative")
+    )
+  )
+  wrap <- spec_from_vegalite(list(
+    data = list(values = values),
+    facet = list(field = "a-b", type = "nominal"),
+    spec = view
+  ))
+  expect_identical(
+    rlang::quo_get_expr(wrap@facet@cols[[1]]),
+    as.symbol("a-b")
+  )
+  expect_no_error(.build_panels(wrap))
+  grid <- spec_from_vegalite(list(
+    data = list(values = values),
+    facet = list(
+      row = list(field = "my var", type = "nominal"),
+      column = list(field = "a-b", type = "nominal")
+    ),
+    spec = view
+  ))
+  expect_identical(
+    lapply(c(grid@facet@rows, grid@facet@cols), rlang::quo_get_expr),
+    list(as.symbol("my var"), as.symbol("a-b"))
+  )
+  # and exports the column's name again
+  out <- spec_to_vegalite(wrap)$facet
+  expect_identical(out$title %||% out$field, "a-b")
+})
+
 test_that("a facet exports its panel order as the Vega-Lite sort", {
   d <- data.frame(
     x = 1:4,
