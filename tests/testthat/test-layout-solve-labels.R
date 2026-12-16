@@ -417,7 +417,7 @@ test_that("a facet_wrap row's secondary y axis sits beside its last panel", {
   p <- vplot(mtcars, width = 5, height = 4) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = dup_axis()) |>
-    facet_wrap(~cyl)
+    facet_wrap(~cyl, ncol = 2)
   s <- layout_scene(p)
   pn <- scene_panels(s)
   p21 <- pn[pn$name == "panel-2-1", ]

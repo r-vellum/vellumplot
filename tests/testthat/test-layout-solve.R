@@ -467,7 +467,7 @@ test_that("an axis whose labels all thin away gives its label row back", {
   # a secondary axis on panels too short for it goes, title and all (a
   # drop for room; one whose labels only thin away keeps its title, see
   # test-layout-solve-labels.R)
-  q <- ls_sec() |> facet_wrap(~cyl)
+  q <- ls_sec() |> facet_wrap(~cyl, ncol = 2)
   q@width <- 7
   q@height <- 2.2
   plan <- suppressWarnings(solved_plan(q))

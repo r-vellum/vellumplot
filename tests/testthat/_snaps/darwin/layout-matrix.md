@@ -1772,6 +1772,51 @@
       meta <bare>: legend=5
       lint scales: color(3)
 
+# case 40: container=fallback facet=none legend=inside sec=none coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=fallback facet=none legend=inside sec=none coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-legend-inside-anchor
+            cell-1-legend
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
+          cell-2-panel-1-3 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-strip-1-1
+          cell-2-strip-1-2
+          cell-2-strip-1-3
+          cell-2-legend-inside-anchor
+            cell-2-legend
+      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
+      text cell-1-legend: cyl_f | 4 | 6 | 8
+      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 22.5
+      text cell-2-panel-1-2: 100 | 150 | 200 | 250 | 300 | 15.0 | 22.5
+      text cell-2-panel-1-3: 100 | 150 | 200 | 250 | 300 | 15.0 | 22.5
+      text cell-2-strip-1-1: 3
+      text cell-2-strip-1-2: 4
+      text cell-2-strip-1-3: 5
+      text cell-2-legend: cyl_f | 4 | 6 | 8
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 (no meta)
+      model cell-1-legend (no meta)
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 (no meta)
+      model cell-2-panel-1-2 (no meta)
+      model cell-2-panel-1-3 (no meta)
+      model cell-2-strip-1-1 (no meta)
+      model cell-2-strip-1-2 (no meta)
+      model cell-2-strip-1-3 (no meta)
+      model cell-2-legend (no meta)
+      lint scales: cell-1 color(3); cell-2 color(3)
+
 # case 41: container=as_mark facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=narrow titles=none interact=none anim=none
 
     Code
