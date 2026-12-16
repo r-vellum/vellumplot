@@ -31,6 +31,15 @@ test_that("a bare element_line() axis line inherits black from line, as ggplot2"
   expect_identical(rt[["panel.grid.major.x"]]@colour, "white")
 })
 
+test_that("theme_cyberpunk() draws a bare axis line in its light foreground", {
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(
+    cars_pts() |> theme_cyberpunk() |> theme(axis.line = element_line())
+  ))
+  expect_identical(rt[["axis.line.x"]]@colour, "#c7d0f0")
+  # its grid keeps its own dim colours
+  expect_identical(rt[["panel.grid.major.x"]]@colour, "#2b3350")
+})
+
 test_that("theme() accumulates across chained calls", {
   p <- cars_pts() |>
     theme(plot.title = element_text(size = 30)) |>
