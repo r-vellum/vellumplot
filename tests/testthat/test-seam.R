@@ -237,6 +237,25 @@ test_that("facet_grid strips are named by row/col", {
   expect_gt(vellum::why_size(scene, "strip-row-1")$height_mm, 0)
 })
 
+test_that("free facet_grid scales draw one axis per row and column on the outer edge, as ggplot2", {
+  axes <- function(p) {
+    grep(
+      "^axis-[xy]-",
+      vellum::node_names(vellum::as_vellum_scene(p)),
+      value = TRUE
+    )
+  }
+  # ggplot2 draws axis-l-1/2 and axis-b-1/2/3 only, each from its own scale
+  free <- axes(cars_pts() |> facet_grid(am ~ cyl, scales = "free"))
+  fixed <- axes(cars_pts() |> facet_grid(am ~ cyl))
+  expect_length(grep("^axis-y-[0-9]+$", free), 2L)
+  expect_length(grep("^axis-x-[0-9]+$", free), 3L)
+  expect_setequal(free, fixed)
+  # facet_wrap still gives every free panel its own axis
+  wrap <- axes(cars_pts() |> facet_wrap(~cyl, scales = "free"))
+  expect_length(grep("^axis-y-[0-9]+-[0-9]+$", wrap), 3L)
+})
+
 test_that("render(debug = TRUE) draws the layout overlay", {
   p <- cars_pts()
   f <- local_tempfile(fileext = ".png")

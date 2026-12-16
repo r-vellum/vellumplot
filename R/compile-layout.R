@@ -1407,6 +1407,11 @@ NULL
   vsc <- hv$v
   free_x <- built$free_x
   free_y <- built$free_y
+  # A free facet_wrap scale gives every panel its own axis track; a free
+  # facet_grid scale is shared down a column (x) or along a row (y), so its
+  # axes sit in the one track on the outer edge, as ggplot2 draws them.
+  own_x <- .axis_per_panel(built, "x")
+  own_y <- .axis_per_panel(built, "y")
 
   # Aspect lock. The panel `null` tracks carry weights that, with the layout's
   # `respect = TRUE`, force the device cell aspect (vellum makes 1 null-width =
@@ -1798,7 +1803,7 @@ NULL
     # column tracks below); a shared one is a single gutter
     side <- c(
       list(yt, vellum::vl_unit(sum(pleg_w[is.finite(pleg_w)]), "mm")),
-      rep(list(yl), if (free_y) C else 1L),
+      rep(list(yl), if (own_y) C else 1L),
       leg_w,
       if (has_row_strip) list(row_strip),
       if (has_y_sec) list(y2l, y2t)
@@ -1992,12 +1997,12 @@ NULL
   ytitle_col <- .tk_add(W, yt)
   panel_col <- integer(C)
   ylabels_col <- integer(C)
-  shared_yl <- if (!free_y) .tk_add(W, yl) else NA_integer_
+  shared_yl <- if (!own_y) .tk_add(W, yl) else NA_integer_
   for (c in seq_len(C)) {
     if (pside == "left" && c > 1L) {
       add_pleg_col(c)
     }
-    ylabels_col[c] <- if (free_y) .tk_add(W, yl) else shared_yl
+    ylabels_col[c] <- if (own_y) .tk_add(W, yl) else shared_yl
     panel_col[c] <- .tk_add(W, col_u[[c]])
     if (pside == "right" && c < C) {
       add_pleg_col(c)
@@ -2120,7 +2125,7 @@ NULL
       .tk_add(H, gap)
     }
     panel_row[r] <- .tk_add(H, row_u[[r]])
-    if (free_x) {
+    if (own_x) {
       xlabels_row[r] <- .tk_add(H, xl)
     }
     if (pside == "bottom" && r < R) {
@@ -2128,8 +2133,8 @@ NULL
     }
     if (r < R) .tk_add(H, gap)
   }
-  shared_xl <- if (!free_x) .tk_add(H, xl) else NA_integer_
-  if (!free_x) {
+  shared_xl <- if (!own_x) .tk_add(H, xl) else NA_integer_
+  if (!own_x) {
     for (r in seq_len(R)) {
       xlabels_row[r] <- shared_xl
     }
@@ -2988,6 +2993,13 @@ NULL
   edge <- function(at_edge, side) if (at_edge) side else NA_character_
   for (p in built$panels) {
     hv <- .hv_roles(p$x_sc, p$y_sc, flip)
+    # (a facet_grid draws its axes on the outer panels only)
+    if (!.panel_draws_axis(built, p, "y")) {
+      hv$v <- NULL
+    }
+    if (!.panel_draws_axis(built, p, "x")) {
+      hv$h <- NULL
+    }
     add(
       hv$v,
       "axis.text.y",
@@ -3025,6 +3037,26 @@ NULL
     x2wrap_mm
   )
   pmax(need, 0)
+}
+
+# Does the horizontal (`axis = "x"`) or vertical ("y") axis, as drawn, get a
+# track per panel? Only a free facet_wrap scale: a free facet_grid scale is
+# shared down a column (horizontal) or along a row (vertical), so one axis on
+# the outer edge serves each column or row, as in ggplot2.
+.axis_per_panel <- function(built, axis) {
+  free <- if (identical(axis, "x")) built$free_x else built$free_y
+  isTRUE(free) && !identical(built$fa$type, "grid")
+}
+
+# Does panel `p` draw its own horizontal (`axis = "x"`) or vertical ("y")
+# axis of a free scale? Every panel of a facet_wrap does; in a facet_grid
+# only the bottom row draws the horizontal axes and the first column the
+# vertical ones.
+.panel_draws_axis <- function(built, p, axis) {
+  if (!identical(built$fa$type, "grid")) {
+    return(TRUE)
+  }
+  if (identical(axis, "x")) p$r == built$fa$R else p$c == 1L
 }
 
 # The first non-NA element of an integer vector, unnamed (NA when all are).

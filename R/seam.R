@@ -603,10 +603,11 @@ NULL
   scene
 }
 
-# Cartesian axes down the left / along the bottom: per panel when the scale is
-# free, otherwise once per panel row / column for alignment (the left gutter shows
-# the vertical scale, the bottom gutter the horizontal; they swap under
-# coord_flip). Secondary axes go on the opposite edge (shared-scale path only, so
+# Cartesian axes down the left / along the bottom: per panel when a facet_wrap
+# scale is free, otherwise once per panel row / column for alignment (a free
+# facet_grid scale too: each column / row has its own scale, drawn on the
+# outer edge). The left gutter shows the vertical scale, the bottom gutter the
+# horizontal; they swap under coord_flip. Secondary axes go on the opposite edge (shared-scale path only, so
 # h == x and v == y). Polar panels draw their angular/radial labels inside the
 # panel, so this whole block is skipped for them.
 .dp_draw_axes <- function(scene, dp) {
@@ -625,6 +626,9 @@ NULL
   if (built$free_y) {
     for (i in seq_along(built$panels)) {
       p <- built$panels[[i]]
+      if (!.panel_draws_axis(built, p, "y")) {
+        next
+      }
       scene <- .draw_y_axis(
         scene,
         lay$panel_row[p$r],
@@ -632,7 +636,7 @@ NULL
         warp_v(vscale(p)),
         rt,
         keep = lay$y_keep_panels[[i]],
-        free = TRUE
+        free = .axis_per_panel(built, "y")
       )
     }
   } else {
@@ -650,6 +654,9 @@ NULL
   if (built$free_x) {
     for (i in seq_along(built$panels)) {
       p <- built$panels[[i]]
+      if (!.panel_draws_axis(built, p, "x")) {
+        next
+      }
       scene <- .draw_x_axis(
         scene,
         lay$xlabels_row[p$r],
@@ -657,7 +664,7 @@ NULL
         warp_h(hscale(p)),
         rt,
         keep = lay$x_keep_panels[[i]],
-        free = TRUE
+        free = .axis_per_panel(built, "x")
       )
     }
   } else {
