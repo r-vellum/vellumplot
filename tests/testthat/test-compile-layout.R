@@ -194,6 +194,17 @@ test_that(".widest() picks the widest label, not the one with most characters", 
   )
 })
 
+test_that("free facet_grid scales take one tick label column and row, as fixed ones do", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  lay <- lay_of(p |> facet_grid(am ~ cyl, scales = "free"))$lay
+  expect_length(unique(lay$ylabels_col), 1L)
+  expect_length(unique(lay$xlabels_row), 1L)
+  # a free facet_wrap gives each panel column / row its own
+  lay <- lay_of(p |> facet_wrap(~carb, ncol = 3, scales = "free"))$lay
+  expect_length(unique(lay$ylabels_col), 3L)
+  expect_length(unique(lay$xlabels_row), 2L)
+})
+
 test_that("the y tick gutter fits the widest label", {
   d <- data.frame(x = 1:2, y = c("1111111", "WWWW"))
   p <- vplot(d) |> mark_point(x = x, y = y)
