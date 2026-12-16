@@ -37,16 +37,18 @@ NULL
 #   rows     int   original input-data row indices this grob draws: the ROW-KEY half
 #   source   chr   the table `rows` index: "plot" (the plot data) or "layer:<i>"
 #                  (layer i's own `data =`); NA when the layer has no source
-#   element_rows    int  the source rows of each element the grob draws, in
-#                        element order (absent when the elements have none of
-#                        their own, see below)
-#   element_offsets int  0-based cuts of `element_rows` per element; absent when
-#                        each element draws exactly one row
-#   keys     chr   each element's data key, when the layer is keyed
+#   n_elements      int  how many elements the grob draws, when they have rows
+#                        of their own (absent otherwise, see below)
+#   element_rows    int  the source rows of those elements, in element order;
+#                        absent when they are `rows` as they stand
+#   element_offsets int  0-based cuts of the element rows per element; absent
+#                        when each element draws exactly one row
 #
 # A grob draws many elements (a colour-mapped scatter is one grob per layer and
 # panel), so `rows` alone cannot say which point drew which row; the element
-# fields can. `plot_provenance()` shows them as an `elements` data frame.
+# fields can. They stay compact (one integer vector and its cuts, nothing per
+# element) so a million-point layer costs no more than its `rows`;
+# `provenance_join(level = "element")` expands them, with each element's key.
 #
 # THE ROW-KEY CONTRACT (this is the "plug it wherever needed" seam)
 #   The layer context's `rows` defaults to *all* rows of the current layer, so
@@ -153,15 +155,19 @@ NULL
   # or polygon draws from all of them).
   if (!is.null(rows) && !is.null(grob)) {
     n <- .grob_element_n(grob)
-    el <- .element_rows(rows, src, n)
+    # a line or polygon names only the rows it draws a vertex for
+    drawn <- if (identical(n, 1L) && .is_single_shape(grob)) {
+      .grob_drawn_rows(grob, rows)
+    } else {
+      rows
+    }
+    el <- .element_rows(drawn, src, n)
     if (!is.null(el)) {
-      entry$element_rows <- el$rows
-      entry$element_offsets <- el$offsets
-      # vellum recycles a grob's keys over its elements (a box keyed by its
-      # rows' keys takes the first), so the record does too.
-      if (length(grob@keys)) {
-        entry$keys <- rep_len(as.character(grob@keys), n)
+      entry$n_elements <- n
+      if (!identical(el$rows, entry$rows)) {
+        entry$element_rows <- el$rows
       }
+      entry$element_offsets <- el$offsets
     }
   }
   .ctx_add_provenance(cc, entry)
@@ -279,23 +285,31 @@ NULL
 #'     the whole source table (not of a facet panel's subset).}
 #'   \item{`source`}{the table `rows` refer to: `"plot"` for the plot's data, or
 #'     `"layer:<i>"` for layer `i`'s own `data =`.}
-#'   \item{`elements`}{the element-level view: a data frame with one row per
-#'     element the grob draws (a point, a bar, a segment, a label, or the one
-#'     shape of a line or area), in drawing order, with its `key` (the SVG
-#'     `data-key`, `NA` for a layer without keys) and `rows` (a list column of
-#'     the source rows that element draws). `NULL` when the grob's elements do
-#'     not map to rows of their own (see below).}
+#'   \item{`n_elements`}{how many elements the grob draws (points, bars,
+#'     segments, labels, or 1 for a line, area or box), when each has rows of
+#'     its own; absent otherwise (see below).}
+#'   \item{`element_rows`}{the source rows of those elements, in drawing
+#'     order. Absent when they are `rows` as they stand (a scatter: element
+#'     `i` draws `rows[i]`).}
+#'   \item{`element_offsets`}{0-based cuts of the element rows, `n_elements +
+#'     1` of them: element `i` draws rows `(element_offsets[i] + 1)` to
+#'     `element_offsets[i + 1]`. Absent when each element draws exactly one
+#'     row.}
 #' }
 #'
 #' One grob draws many elements: a colour-mapped scatter is one grob per layer
-#' and panel, and its `rows` are the rows of every point. `elements` says which
-#' rows each point, bar or label draws. A bar or bin of a counting stat names
-#' the rows it counts, and a box, violin, density curve or fitted line of a
-#' grouped stat the rows of its group. An ungrouped summary (one smooth over
-#' the whole layer), a layout mark (sankey, chord, treemap, waffle, ...) and a
-#' few reference or raster marks (rules, rasters, hexbins, datashade) draw
-#' elements that stand for the whole layer, so their `elements` is `NULL` and
-#' `rows` is the whole layer (in a faceted plot, the panel's rows).
+#' and panel, and its `rows` are the rows of every point. The element fields
+#' say which rows each point, bar or label draws, compactly (one integer
+#' vector and its cuts); [provenance_join()] with `level = "element"` expands
+#' them into one row per element, with its key and box. A bar or bin of a
+#' counting stat names the rows it counts, a hexagon the rows binned into it,
+#' and a box, violin, density curve or fitted line of a grouped stat the rows
+#' of its group; a line or area only the rows it draws a vertex for. An
+#' ungrouped summary (one smooth over the whole layer), a layout mark (sankey,
+#' chord, treemap, waffle, ...) and a few reference or raster marks (rules,
+#' rasters, datashade) draw elements that stand for the whole layer, so they
+#' have no element fields and `rows` is the whole layer (in a faceted plot,
+#' the panel's rows).
 #'
 #' @param x A [PlotSpec] or plot composition.
 #' @return A list of provenance records (see Details). Empty for a plot that
@@ -308,46 +322,23 @@ NULL
 #' prov[[1]]$id
 #' @export
 plot_provenance <- function(x) {
-  prov <- attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
-  lapply(prov, function(p) {
-    el <- .record_elements(p)
-    p[c("element_rows", "element_offsets", "keys")] <- NULL
-    p["elements"] <- list(el)
-    p
-  })
+  attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
 }
 
-# A record's per-element rows (`element_rows` cut by `element_offsets`) as a
-# list, one integer vector per element; NULL when the record has none.
+# A record's per-element rows as a list, one integer vector per element;
+# NULL when the record has none.
 .record_element_list <- function(p) {
-  flat <- p$element_rows
-  if (is.null(flat)) {
+  if (is.null(p$n_elements)) {
     return(NULL)
   }
+  flat <- p$element_rows %||% p$rows %||% integer(0)
   off <- p$element_offsets
   if (is.null(off)) {
     return(as.list(flat))
   }
-  n <- length(off) - 1L
-  lapply(seq_len(n), function(i) {
+  lapply(seq_len(length(off) - 1L), function(i) {
     if (off[i + 1L] > off[i]) flat[(off[i] + 1L):off[i + 1L]] else integer(0)
   })
-}
-
-# The element-level view of one record: a data frame of each element's `key`
-# and `rows` (a list column), or NULL.
-.record_elements <- function(p) {
-  rows <- .record_element_list(p)
-  if (is.null(rows)) {
-    return(NULL)
-  }
-  keys <- p$keys
-  if (length(keys) != length(rows)) {
-    keys <- rep(NA_character_, length(rows))
-  }
-  df <- data.frame(key = as.character(keys), stringsAsFactors = FALSE)
-  df$rows <- rows
-  df
 }
 
 #' Join a plot's provenance to its rendered geometry
@@ -366,7 +357,9 @@ plot_provenance <- function(x) {
 #' one row per drawn element (a point, a bar, a label, the one shape of a line),
 #' with that element's own rows and box. A grob whose elements do not map to
 #' rows of their own (see [plot_provenance()]) stays one row, with `element`
-#' and `key` `NA`.
+#' and `key` `NA`. An element's key and box come from [vellum::scene_model()];
+#' they are `NA` where it does not list the grob's elements one by one (an
+#' unkeyed line or label).
 #'
 #' @param x A [PlotSpec] or composition.
 #' @param level `"grob"` for one row per emitted grob, or `"element"` for one
@@ -459,9 +452,10 @@ provenance_join <- function(x, level = c("grob", "element")) {
     } else {
       stats::setNames(rep(list(rep(NA_real_, n)), 8L), geom_cols)
     }
-    keys <- p$keys
-    if (length(keys) != n) {
-      keys <- rep(NA_character_, n)
+    keys <- if (length(g) == n) {
+      as.character(el$key[g])
+    } else {
+      rep(NA_character_, n)
     }
     out <- data.frame(
       lapply(base, rep, length.out = n),
@@ -711,11 +705,12 @@ plot_verify <- function(svg, data) {
 #'     \item{`elements`}{a list of `list(id, rows, source)` records, one per
 #'       drawn grob (`id` is its `data-vellum-id`). A grob whose elements map
 #'       to rows of their own (see [plot_provenance()]) also carries
-#'       `element_rows`, the source rows of its elements in drawing order, and
-#'       `n_elements`; and `element_offsets` (0-based, `n_elements + 1` of
-#'       them) when an element draws other than exactly one row: element `i`
-#'       draws `element_rows[(element_offsets[i] + 1):element_offsets[i + 1]]`.
-#'       Without `element_offsets`, element `i` draws `element_rows[i]`.}
+#'       `n_elements`, `element_rows` (their source rows in drawing order;
+#'       absent when they are `rows`), and `element_offsets` (0-based,
+#'       `n_elements + 1` of them) when an element draws other than exactly
+#'       one row: element `i` draws rows `element_offsets[i] + 1` to
+#'       `element_offsets[i + 1]`. Without `element_offsets`, element `i`
+#'       draws row `i`.}
 #'     \item{`sources`}{for a [PlotSpec], one record per table an element's rows
 #'       refer to, named by `source`: `list(fields)`, plus `data` (row-wise
 #'       records) when `values = TRUE`.}
@@ -740,16 +735,13 @@ provenance_payload <- function(x, values = FALSE) {
       rows = as.integer(p$rows %||% integer(0)),
       source = p$source %||% NA_character_
     )
-    if (!is.null(p$element_rows)) {
-      off <- p$element_offsets
-      rec$n_elements <- if (is.null(off)) {
-        length(p$element_rows)
-      } else {
-        length(off) - 1L
+    if (!is.null(p$n_elements)) {
+      rec$n_elements <- as.integer(p$n_elements)
+      if (!is.null(p$element_rows)) {
+        rec$element_rows <- as.integer(p$element_rows)
       }
-      rec$element_rows <- as.integer(p$element_rows)
-      if (!is.null(off)) {
-        rec$element_offsets <- as.integer(off)
+      if (!is.null(p$element_offsets)) {
+        rec$element_offsets <- as.integer(p$element_offsets)
       }
     }
     rec

@@ -510,10 +510,11 @@ bind_scale <- function(plot, selection, aes = c("x", "y")) {
 #'
 #' The host answers with the rows of the element that was clicked: one point,
 #' one bar (the rows it counts), one box or one line (its group's rows). To
-#' tell the elements apart, `inspect_source()` gives every mark a data key, as
-#' a selection does, so the marks also take hover and click-select in the
-#' widget. A mark whose elements stand for the whole layer (an ungrouped
-#' smooth, a raster, a layout mark) answers with the layer's rows.
+#' tell the elements apart in a plot that declares nothing else interactive,
+#' `inspect_source()` gives its marks data keys; the interaction model marks
+#' them (`source$keyed`) so a host keeps them out of hover and selection. A
+#' mark whose elements stand for the whole layer (an ungrouped smooth, a
+#' raster, a layout mark) answers with the layer's rows.
 #'
 #' @param plot A [PlotSpec].
 #' @param on The gesture that reveals the source, `"click"` (default) or
@@ -776,6 +777,11 @@ interaction_model.default <- function(x) {
   )
   if (!is.null(plot@source)) {
     parts$source <- list(on = plot@source@on, values = plot@source@values)
+    # Marks keyed for click-to-source only: a host keeps them out of hover
+    # and selection.
+    if (.spec_source_keyed(plot)) {
+      parts$source$keyed <- TRUE
+    }
   }
   parts
 }

@@ -212,8 +212,11 @@ NULL
 # Purely additive metadata -- raster/PDF output is unchanged. `elem` overrides a keyed
 # element's identity where it is not one of `rows`' own: `key` replaces its key,
 # `tooltip` sets its tooltip, and `source` / `target` / `join` replace those
-# meta fields (NA leaves the field out). A flow-map branch uses it.
-.draw <- function(scene, grob, rows = NULL, elem = NULL) {
+# meta fields (NA leaves the field out). A flow-map branch uses it. `keyed =
+# FALSE` records `rows` for provenance only, leaving the grob unkeyed: a mark
+# that was never addressable (a fitted smooth) names its rows without
+# becoming hoverable or selectable.
+.draw <- function(scene, grob, rows = NULL, elem = NULL, keyed = TRUE) {
   ctx <- .ctx_plot()
   lc <- ctx$layer
   # Accessibility (#145): a chart is ONE figure with one text alternative -- the
@@ -240,6 +243,7 @@ NULL
   # them.
   if (
     !is.null(rows) &&
+      keyed &&
       identical(lc$kind, "mark") &&
       !is.null(lc$data_id)
   ) {
@@ -295,6 +299,7 @@ NULL
     }
   } else if (
     !is.null(rows) &&
+      keyed &&
       identical(lc$kind, "effect") &&
       isTRUE(.ctx_compile(ctx)$anim$identity) &&
       !is.null(lc$data_id)
@@ -309,8 +314,6 @@ NULL
     }
     grob@keys <- paste0(keys, "~fx", lc$fx_seq %||% 0L)
   }
-  # Recorded once the keys are set, so the record can name each element's key
-  # next to its rows.
   id <- .provenance_record(rows = rows, grob = grob)
   if (!is.null(id)) {
     grob@id <- id
@@ -1113,7 +1116,8 @@ NULL
     (ok && isTRUE(L$meta$default_id)) ||
       (is.null(data_id) &&
         (length(L$conditions) ||
-          (isTRUE(ia$interactive) && !isTRUE(L$annotation))) &&
+          ((isTRUE(ia$interactive) || isTRUE(ia$source_keys)) &&
+            !isTRUE(L$annotation))) &&
         L$n >= 1L)
   ) {
     dk <- .default_keys(L, panel, li)

@@ -36,23 +36,30 @@ In a composition, the cell's id: \code{"cell-<k>"} for an aligned cell,
 the whole source table (not of a facet panel's subset).}
 \item{\code{source}}{the table \code{rows} refer to: \code{"plot"} for the plot's data, or
 \code{"layer:<i>"} for layer \code{i}'s own \verb{data =}.}
-\item{\code{elements}}{the element-level view: a data frame with one row per
-element the grob draws (a point, a bar, a segment, a label, or the one
-shape of a line or area), in drawing order, with its \code{key} (the SVG
-\code{data-key}, \code{NA} for a layer without keys) and \code{rows} (a list column of
-the source rows that element draws). \code{NULL} when the grob's elements do
-not map to rows of their own (see below).}
+\item{\code{n_elements}}{how many elements the grob draws (points, bars,
+segments, labels, or 1 for a line, area or box), when each has rows of
+its own; absent otherwise (see below).}
+\item{\code{element_rows}}{the source rows of those elements, in drawing
+order. Absent when they are \code{rows} as they stand (a scatter: element
+\code{i} draws \code{rows[i]}).}
+\item{\code{element_offsets}}{0-based cuts of the element rows, \code{n_elements + 1} of them: element \code{i} draws rows \code{(element_offsets[i] + 1)} to
+\code{element_offsets[i + 1]}. Absent when each element draws exactly one
+row.}
 }
 
 One grob draws many elements: a colour-mapped scatter is one grob per layer
-and panel, and its \code{rows} are the rows of every point. \code{elements} says which
-rows each point, bar or label draws. A bar or bin of a counting stat names
-the rows it counts, and a box, violin, density curve or fitted line of a
-grouped stat the rows of its group. An ungrouped summary (one smooth over
-the whole layer), a layout mark (sankey, chord, treemap, waffle, ...) and a
-few reference or raster marks (rules, rasters, hexbins, datashade) draw
-elements that stand for the whole layer, so their \code{elements} is \code{NULL} and
-\code{rows} is the whole layer (in a faceted plot, the panel's rows).
+and panel, and its \code{rows} are the rows of every point. The element fields
+say which rows each point, bar or label draws, compactly (one integer
+vector and its cuts); \code{\link[=provenance_join]{provenance_join()}} with \code{level = "element"} expands
+them into one row per element, with its key and box. A bar or bin of a
+counting stat names the rows it counts, a hexagon the rows binned into it,
+and a box, violin, density curve or fitted line of a grouped stat the rows
+of its group; a line or area only the rows it draws a vertex for. An
+ungrouped summary (one smooth over the whole layer), a layout mark (sankey,
+chord, treemap, waffle, ...) and a few reference or raster marks (rules,
+rasters, datashade) draw elements that stand for the whole layer, so they
+have no element fields and \code{rows} is the whole layer (in a faceted plot,
+the panel's rows).
 }
 \examples{
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))

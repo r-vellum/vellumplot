@@ -18,13 +18,11 @@ test_that("plot_provenance() is exported and returns the record schema", {
       "channels",
       "rows",
       "source",
-      "elements"
+      "n_elements"
     )
   )
-  el <- prov[[1]]$elements
-  expect_s3_class(el, "data.frame")
-  expect_named(el, c("key", "rows"))
-  expect_identical(nrow(el), nrow(mtcars))
+  # one point per row: the element rows are `rows` as they stand
+  expect_identical(prov[[1]]$n_elements, nrow(mtcars))
 })
 
 test_that("refined emitters carry per-row keys, not the whole layer", {
@@ -419,6 +417,11 @@ test_that("provenance_join ties elements to source rows and geometry", {
   expect_false(any(is.na(pj$x0)))
 })
 
+# Each record's element rows, as a list of one integer vector per element.
+elements_of <- function(prov) {
+  lapply(prov, .record_element_list)
+}
+
 test_that("each point of a colour-mapped scatter keys its own row", {
   df <- data.frame(
     x = 1:40,
@@ -428,9 +431,10 @@ test_that("each point of a colour-mapped scatter keys its own row", {
   p <- vplot(df) |> mark_point(x = x, y = y, color = g)
   prov <- plot_provenance(p)
   expect_length(prov, 1L)
-  el <- prov[[1]]$elements
-  expect_identical(nrow(el), 40L)
-  expect_identical(el$rows, as.list(1:40))
+  expect_identical(prov[[1]]$n_elements, 40L)
+  expect_null(prov[[1]]$element_rows)
+  expect_null(prov[[1]]$element_offsets)
+  expect_identical(elements_of(prov)[[1]], as.list(1:40))
   pe <- provenance_join(p, level = "element")
   expect_identical(nrow(pe), 40L)
   expect_identical(pe$element, 1:40)
@@ -447,13 +451,13 @@ test_that("a counted bar keys the rows it counts, stacked or dodged", {
   )
   for (pos in c("stack", "dodge")) {
     p <- vplot(df) |> mark_bar(x = g, fill = h, position = pos)
-    el <- plot_provenance(p)[[1]]$elements
-    expect_identical(nrow(el), 8L)
-    for (r in el$rows) {
+    el <- elements_of(plot_provenance(p))[[1]]
+    expect_length(el, 8L)
+    for (r in el) {
       expect_length(r, 5L)
       expect_length(unique(paste(df$g[r], df$h[r])), 1L)
     }
-    expect_setequal(unlist(el$rows), seq_len(nrow(df)))
+    expect_setequal(unlist(el), seq_len(nrow(df)))
   }
 })
 
@@ -466,9 +470,9 @@ test_that("an identity bar, a tile and a segment each key one row", {
       mark_segment(x = x, y = y, xend = x + 1, yend = y, color = g),
     vplot(df) |> mark_text(x = x, y = y, label = g, color = g)
   )) {
-    el <- do.call(rbind, lapply(plot_provenance(p), `[[`, "elements"))
-    expect_setequal(unlist(el$rows), 1:6)
-    expect_true(all(lengths(el$rows) == 1L))
+    el <- unlist(elements_of(plot_provenance(p)), recursive = FALSE)
+    expect_setequal(unlist(el), 1:6)
+    expect_true(all(lengths(el) == 1L))
   }
 })
 
@@ -482,19 +486,15 @@ test_that("a line, area or grouped summary keys the rows of its group", {
   )
   check <- function(p, by) {
     prov <- suppressMessages(plot_provenance(p))
-    # a boxplot's outliers are points, one row each
-    prov <- Filter(
-      function(e) {
-        !identical(e$mark, "boxplot") ||
-          nrow(e$elements) == 1L && length(e$elements$rows[[1]]) > 1L
-      },
-      prov
+    # one element standing for several rows (a boxplot's outliers are points,
+    # one row each)
+    els <- Filter(
+      function(el) length(el) == 1L && length(el[[1]]) > 1L,
+      elements_of(prov)
     )
-    els <- Filter(Negate(is.null), lapply(prov, `[[`, "elements"))
     expect_gt(length(els), 0L)
     for (el in els) {
-      expect_identical(nrow(el), 1L)
-      r <- el$rows[[1]]
+      r <- el[[1]]
       expect_length(unique(df[[by]][r]), 1L)
       expect_identical(length(r), sum(df[[by]] == df[[by]][r[1]]))
     }
@@ -508,20 +508,52 @@ test_that("a line, area or grouped summary keys the rows of its group", {
   check(vplot(df) |> mark_boxplot(x = g, y = v), "g")
 })
 
+test_that("a line names only the rows it draws a vertex for", {
+  df <- data.frame(x = 1:6, y = c(1, NA, 3, 4, 5, 6), g = rep(c("a", "b"), 3))
+  for (p in list(
+    vplot(df) |> mark_line(x = x, y = y, color = g),
+    vplot(df) |> mark_area(x = x, y = y, fill = g)
+  )) {
+    prov <- suppressWarnings(plot_provenance(p))
+    el <- unlist(elements_of(prov), recursive = FALSE)
+    expect_false(2L %in% unlist(el))
+    expect_setequal(unlist(el), c(1L, 3:6))
+  }
+})
+
+test_that("a fitted smooth names its group's rows but stays unkeyed", {
+  set.seed(4)
+  df <- data.frame(x = 1:30, y = rnorm(30), g = rep(c("a", "b"), 15))
+  p <- vplot(df) |>
+    mark_point(x = x, y = y, color = g) |>
+    mark_smooth(x = x, y = y, color = g) |>
+    select_point("pick")
+  s <- suppressMessages(vellum::as_vellum_scene(p))
+  sm <- vellum::scene_model(s)$elements
+  expect_false(any(grepl("smooth", sm$id[!is.na(sm$key)])))
+  prov <- Filter(
+    function(e) e$mark == "smooth",
+    attr(s, "vellumplot_provenance")
+  )
+  for (el in elements_of(prov)) {
+    expect_length(unique(df$g[el[[1]]]), 1L)
+  }
+})
+
 test_that("a histogram bin and a hex key the rows they count", {
   set.seed(2)
   df <- data.frame(x = rnorm(60), y = rnorm(60))
-  el <- plot_provenance(vplot(df) |> mark_histogram(x = x, bins = 6))[[
-    1
-  ]]$elements
-  expect_setequal(unlist(el$rows), 1:60)
-  for (r in el$rows[lengths(el$rows) > 0L]) {
+  el <- elements_of(plot_provenance(
+    vplot(df) |> mark_histogram(x = x, bins = 6)
+  ))[[1]]
+  expect_setequal(unlist(el), 1:60)
+  for (r in el[lengths(el) > 0L]) {
     expect_lte(diff(range(df$x[r])), diff(range(df$x)) / 5)
   }
   hex <- plot_provenance(vplot(df) |> mark_hex(x = x, y = y, bins = 5))
-  el <- do.call(rbind, lapply(hex, `[[`, "elements"))
-  expect_setequal(unlist(el$rows), 1:60)
-  expect_true(any(lengths(el$rows) > 1L))
+  el <- unlist(elements_of(hex), recursive = FALSE)
+  expect_setequal(unlist(el), 1:60)
+  expect_true(any(lengths(el) > 1L))
 })
 
 test_that("element rows are rows of the source table under facets", {
@@ -533,11 +565,11 @@ test_that("element rows are rows of the source table under facets", {
   )
   p <- vplot(df) |> mark_point(x = x, y = y, color = g) |> facet_wrap(~f)
   for (e in plot_provenance(p)) {
-    expect_identical(unlist(e$elements$rows), e$rows)
+    expect_identical(unlist(.record_element_list(e)), e$rows)
   }
   pb <- vplot(df) |> mark_bar(x = g) |> facet_wrap(~f)
   for (e in plot_provenance(pb)) {
-    for (r in e$elements$rows) {
+    for (r in .record_element_list(e)) {
       expect_length(unique(paste(df$g[r], df$f[r])), 1L)
     }
   }
@@ -548,22 +580,42 @@ test_that("an ungrouped summary has no per-element rows", {
   df <- data.frame(x = 1:30, y = rnorm(30))
   p <- vplot(df) |> mark_smooth(x = x, y = y)
   prov <- suppressMessages(plot_provenance(p))
-  expect_true(all(vapply(prov, function(e) is.null(e$elements), NA)))
+  expect_true(all(vapply(prov, function(e) is.null(e$n_elements), NA)))
   pe <- suppressMessages(provenance_join(p, level = "element"))
   expect_true(all(is.na(pe$element)))
   expect_true(all(pe$n_rows == 30L))
 })
 
-test_that("inspect_source() keys the marks, and an element's key names its rows", {
+test_that("inspect_source() keys the marks of a plot with nothing else interactive", {
   df <- data.frame(x = 1:8, y = 1:8, g = rep(c("a", "b"), 4))
   p <- vplot(df) |> mark_point(x = x, y = y, color = g)
   expect_true(all(is.na(provenance_join(p, level = "element")$key)))
-  pe <- provenance_join(inspect_source(p), level = "element")
+  ps <- inspect_source(p)
+  pe <- provenance_join(ps, level = "element")
   expect_false(anyNA(pe$key))
   expect_identical(anyDuplicated(pe$key), 0L)
-  sm <- vellum::scene_model(vellum::as_vellum_scene(inspect_source(p)))
-  keyed <- sm$elements[!is.na(sm$elements$id), ]
-  expect_identical(pe$key, keyed$key)
+  # keyed for click-to-source only: the model says so, and the legend's
+  # swatches stay unkeyed
+  expect_true(interaction_model(ps)$source$keyed)
+  sm <- vellum::scene_model(vellum::as_vellum_scene(ps))$elements
+  expect_true(all(is.na(sm$key) | !is.na(sm$id)))
+})
+
+test_that("inspect_source() leaves an otherwise interactive plot's keys alone", {
+  df <- data.frame(x = 1:8, y = 1:8, g = rep(c("a", "b"), 4))
+  base <- vplot(df) |>
+    mark_point(x = x, y = y, color = g, tooltip = g) |>
+    mark_line(x = x, y = y)
+  ps <- inspect_source(base)
+  expect_null(interaction_model(ps)$source$keyed)
+  keys <- function(p) {
+    vellum::scene_model(vellum::as_vellum_scene(p))$elements$key
+  }
+  expect_identical(keys(ps), keys(base))
+  sel <- vplot(df) |>
+    mark_point(x = x, y = y, color = g) |>
+    select_point("pick")
+  expect_identical(keys(inspect_source(sel)), keys(sel))
 })
 
 test_that("provenance_payload() ships each element's rows compactly", {
@@ -571,7 +623,7 @@ test_that("provenance_payload() ships each element's rows compactly", {
   pts <- provenance_payload(vplot(df) |> mark_point(x = x, y = y, color = g))
   e <- pts$elements[[1]]
   expect_identical(e$n_elements, 12L)
-  expect_identical(e$element_rows, 1:12)
+  expect_null(e$element_rows)
   expect_null(e$element_offsets)
   bars <- provenance_payload(vplot(df) |> mark_bar(x = g))
   e <- bars$elements[[1]]

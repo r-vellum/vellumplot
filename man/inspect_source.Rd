@@ -34,10 +34,11 @@ spec.
 
 The host answers with the rows of the element that was clicked: one point,
 one bar (the rows it counts), one box or one line (its group's rows). To
-tell the elements apart, \code{inspect_source()} gives every mark a data key, as
-a selection does, so the marks also take hover and click-select in the
-widget. A mark whose elements stand for the whole layer (an ungrouped
-smooth, a raster, a layout mark) answers with the layer's rows.
+tell the elements apart in a plot that declares nothing else interactive,
+\code{inspect_source()} gives its marks data keys; the interaction model marks
+them (\code{source$keyed}) so a host keeps them out of hover and selection. A
+mark whose elements stand for the whole layer (an ungrouped smooth, a
+raster, a layout mark) answers with the layer's rows.
 }
 \examples{
 vplot(mtcars) |>

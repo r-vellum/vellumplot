@@ -1475,8 +1475,10 @@ NULL
             alpha = gp_alpha(if (is.na(a)) 0.25 else a)
           )
         ),
-        # PROVENANCE: the band and the line draw the fit of this group's rows.
-        rows = o
+        # PROVENANCE: the band and the line draw the fit of this group's rows;
+        # they name those rows but stay unkeyed, as a smooth always was.
+        rows = o,
+        keyed = FALSE
       )
     }
     ln <- .xy_path(scales, xn[o], yn[o])
@@ -1488,7 +1490,8 @@ NULL
         sketch = .sketch_bump(sk, gi + 50L),
         gp = vellum::vl_gpar(col = cc, lwd = lwd, lty = lty[idx[1]])
       ),
-      rows = o
+      rows = o,
+      keyed = FALSE
     )
     gi <- gi + 1L
   }
