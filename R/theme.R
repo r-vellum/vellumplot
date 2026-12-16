@@ -484,6 +484,9 @@ theme_cyberpunk <- function(plot, base_size = 11, base_family = "") {
     .theme_gray_complete(base_size, base_family),
     list(
       text = element_text(colour = fg),
+      # lines that inherit from `line` (a bare `axis.line = element_line()`)
+      # draw in the light foreground, not black on the dark canvas
+      line = element_line(colour = fg),
       plot.title = element_text(colour = "#08F7FE"),
       plot.subtitle = element_text(colour = "#8fa0c8"),
       plot.caption = element_text(colour = "#8fa0c8"),
