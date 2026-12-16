@@ -482,15 +482,15 @@ test_that("a date axis exports on a utc scale with the format vellumplot labels 
   # in the viewer's zone (UTC midnight reads "01 AM" in Berlin)
   enc <- spec_to_vegalite(vplot(d) |> mark_line(x = day, y = y))$encoding
   expect_identical(enc$x$scale, list(type = "utc"))
-  expect_identical(enc$x$axis, list(format = "%b %d"))
+  expect_identical(enc$x$axis$format, "%b %d")
   enc <- spec_to_vegalite(vplot(d) |> mark_line(x = y, y = at))$encoding
   expect_identical(enc$y$scale, list(type = "utc"))
-  expect_identical(enc$y$axis, list(format = "%H:%M"))
+  expect_identical(enc$y$axis$format, "%H:%M")
   # a date-time in the session's zone keeps the viewer's local time scale
   local <- transform(d, at = as.POSIXct("2020-01-01") + 3600 * c(0, 6, 12))
   enc <- spec_to_vegalite(vplot(local) |> mark_line(x = at, y = y))$encoding
   expect_null(enc$x$scale$type)
-  expect_identical(enc$x$axis, list(format = "%H:%M"))
+  expect_identical(enc$x$axis$format, "%H:%M")
   # Vega-Lite has no named zone: one is labelled in UTC, and reported
   ny <- transform(
     d,
@@ -517,6 +517,91 @@ test_that("a date axis exports on a utc scale with the format vellumplot labels 
     .build_panels(back)$scales$x$labels,
     .build_panels(vplot(d) |> mark_line(x = day, y = y))$scales$x$labels
   )
+})
+
+test_that("a date axis exports the ticks and the date_labels vellumplot draws", {
+  d <- data.frame(day = as.Date("2020-01-01") + 0:40, v = 1:41)
+  p <- vplot(d) |>
+    mark_line(x = day, y = v) |>
+    scale_x_date(date_breaks = "1 week", date_labels = "%d %b")
+  axis <- spec_to_vegalite(p)$encoding$x$axis
+  # weeks start on a Monday (6 January 2020), where Vega-Lite's own ticks
+  # fall on Sundays
+  expect_identical(
+    axis$values[[1]],
+    list(year = 2020L, month = 1L, date = 6L, utc = TRUE)
+  )
+  expect_length(axis$values, 6L)
+  expect_identical(axis$format, "%d %b")
+  # the import reads them back as breaks and labels, so they draw the same
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  drawn <- function(p) .build_panels(p)$scales$x[c("breaks", "labels")]
+  expect_identical(drawn(back), drawn(p))
+  expect_identical(spec_to_vegalite(back), spec_to_vegalite(p))
+  # strftime conversions d3 spells otherwise are translated, and one it
+  # lacks drops the format, reported
+  fmt_of <- function(f) {
+    spec_to_vegalite(
+      vplot(d) |> mark_line(x = day, y = v) |> scale_x_date(date_labels = f)
+    )$encoding$x$axis$format
+  }
+  expect_identical(fmt_of("%F"), "%Y-%m-%d")
+  expect_identical(fmt_of("%e %h"), "%e %b")
+  expect_identical(fmt_of("100%% %Y"), "100%% %Y")
+  expect_warning(f <- fmt_of("%C"), "date_labels '%C'")
+  expect_null(f)
+  # the locale's formats, which d3 writes in its own en-US form, too (a
+  # format of vellumplot's labels may stand in)
+  for (code in c("%c", "%x", "%X")) {
+    expect_warning(f <- fmt_of(code), code, fixed = TRUE)
+    expect_false(identical(f, code))
+  }
+  # the import takes d3's padded forms and offset, and reports one strftime
+  # has no portable form of
+  read_fmt <- function(f) {
+    vl <- spec_to_vegalite(vplot(d) |> mark_line(x = day, y = v))
+    vl$encoding$x$axis$format <- f
+    sc <- spec_from_vegalite(vl)@scales
+    Filter(function(s) identical(s@aesthetic, "x"), sc)[[1]]@date_labels
+  }
+  expect_identical(read_fmt("%_d %b %_H %Z %0m"), "%e %b %k %z %m")
+  expect_warning(f <- read_fmt("%-d %b"), "%-d", fixed = TRUE)
+  expect_null(f)
+  expect_warning(f <- read_fmt("%x"), "%x", fixed = TRUE)
+  expect_null(f)
+  # a date-time axis in UTC too; one in the session's zone, which Vega-Lite
+  # labels in the viewer's, or in a named zone, keeps Vega-Lite's ticks
+  at <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:30
+  p <- vplot(data.frame(at = at, v = 1:31)) |> mark_line(x = at, y = v)
+  axis <- spec_to_vegalite(p)$encoding$x$axis
+  expect_identical(
+    axis$values[[1]][c("year", "month", "date", "hours", "minutes")],
+    list(year = 2020L, month = 1L, date = 1L, hours = 0L, minutes = 0L)
+  )
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(drawn(back)$labels, drawn(p)$labels)
+  local <- vplot(data.frame(
+    at = as.POSIXct("2020-01-01") + 3600 * 0:30,
+    v = 1:31
+  )) |>
+    mark_line(x = at, y = v)
+  expect_null(spec_to_vegalite(local)$encoding$x$axis$values)
+  ny <- vplot(data.frame(
+    at = as.POSIXct("2020-01-01", tz = "America/New_York") + 3600 * 0:30,
+    v = 1:31
+  )) |>
+    mark_line(x = at, y = v)
+  expect_null(suppressWarnings(spec_to_vegalite(ny))$encoding$x$axis$values)
+  # given breaks and a hidden axis keep theirs
+  given <- vplot(d) |>
+    mark_line(x = day, y = v) |>
+    scale_x_date(breaks = as.Date("2020-01-15"))
+  expect_identical(
+    spec_to_vegalite(given)$encoding$x$axis$values,
+    list(list(year = 2020L, month = 1L, date = 15L, utc = TRUE))
+  )
+  hidden <- vplot(d) |> mark_line(x = day, y = v) |> scale_x_date(breaks = NULL)
+  expect_identical(spec_to_vegalite(hidden)$encoding$x$axis$values, list())
 })
 
 test_that("date limits export as a temporal domain and import as dates", {
