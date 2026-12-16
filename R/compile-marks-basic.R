@@ -158,10 +158,9 @@ NULL
   svg_i <- which(!is.na(dsvg) & sized)
   pt_ok <- is.na(dsvg) & sized
 
-  for (idx0 in .style_groups(
-    n,
-    list(col = col, fill = fillv, alpha = alpha)
-  )) {
+  # Colours ride along per point, so a colour-mapped layer is one grob that
+  # paints its rows in order, as ggplot2 does; only alpha splits it.
+  for (idx0 in .style_groups(n, list(alpha = alpha))) {
     idx <- idx0[pt_ok[idx0]] # built-in markers in this style group
     if (!length(idx)) {
       next
@@ -178,11 +177,9 @@ NULL
       size[idx],
       shape[idx],
       sketch = sk,
-      gp = vellum::vl_gpar(
-        fill = fillv[idx[1]],
-        col = col[idx[1]],
-        alpha = gp_alpha(a)
-      )
+      gp = vellum::vl_gpar(alpha = gp_alpha(a)),
+      col = col[idx],
+      fill = fillv[idx]
     )
     for (part in parts) {
       scene <- .draw(scene, part$grob, rows = idx[part$i])
@@ -813,10 +810,7 @@ NULL
     ltyk <- if (!is.null(lty)) rep_len(lty, k)
     per_row <- identical(k, L$n)
     gi <- 0L
-    for (idx in .style_groups(
-      k,
-      list(col = colk, alpha = alphak, lty = ltyk)
-    )) {
+    for (idx in .style_groups(k, list(alpha = alphak, lty = ltyk))) {
       # an intercept its scale censored is missing: not drawn
       idx <- idx[is.finite(v[idx])]
       if (!length(idx)) {
@@ -831,7 +825,8 @@ NULL
           s$x1,
           s$y1,
           sketch = .sketch_bump(sk, bump + gi),
-          gp = .gp_stroke(colk, alphak, idx[1], lwd, ltyk)
+          gp = .gp_stroke(colk, alphak, idx[1], lwd, ltyk),
+          col = .varying_col(colk[idx])
         ),
         # PROVENANCE: one rule per layer row when the intercept is mapped.
         rows = if (per_row) idx
@@ -1207,12 +1202,15 @@ NULL
     is.finite(rep_len(yc, n)) &
     is.finite(rep_len(w, n)) &
     is.finite(rep_len(h, n))
+  # A plain colour fill or outline rides along per bar, so bars paint in row
+  # order; a pattern or paint fill splits them by fill.
+  plain <- is.null(paint) && is.null(pkey) && is.atomic(fill)
   for (idx in .style_groups(
     n,
     c(
-      list(fill = fill, alpha = alpha),
-      if (!is.null(pkey)) list(pat = pkey),
-      if (!is.null(col)) list(col = col)
+      list(alpha = alpha),
+      if (!plain) list(fill = fill),
+      if (!is.null(pkey)) list(pat = pkey)
     )
   )) {
     idx <- idx[ok[idx]]
@@ -1233,6 +1231,9 @@ NULL
         alpha = gp_alpha(alpha[idx[1]])
       )
     }
+    if (plain) {
+      gp@fill <- NULL
+    }
     r <- .rect_units(scales, xc[idx], yc[idx], w[idx], h[idx])
     scene <- .draw(
       scene,
@@ -1242,7 +1243,9 @@ NULL
         width = r$width,
         height = r$height,
         sketch = .sketch_bump(sk, gi),
-        gp = gp
+        gp = gp,
+        col = if (!is.null(col)) .one_or_all(col[idx]),
+        fill = if (plain) .one_or_all(fill[idx])
       ),
       rows = idx
     )

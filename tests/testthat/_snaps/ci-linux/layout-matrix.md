@@ -10,9 +10,9 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
+          cell-1-panel-1-3 {layer-1-point-g3}
           cell-1-axis-y-2
           cell-1-strip-1-1
           cell-1-strip-1-2
@@ -23,7 +23,7 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-inset-1-panel-1-1
       text cell-1-strip-1-1: 3
       text cell-1-strip-1-2: 4
@@ -157,10 +157,10 @@
       container=hconcat facet=none legend=right sec=y coord=cartesian marginal=none inset=none xlab=long page=narrow titles=tags interact=tooltip anim=none
       warning: Not enough width for the panels: left out the cell secondary y axes, cell y-axis titles, cell y tick labels (with their ticks), and cell legends.
       i Make the plot (or its composition cell) wider to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-x-3
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-x-8
       cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1
@@ -189,10 +189,10 @@
       container=vconcat facet=none legend=bottom sec=x coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=selection anim=none
       warning: Not enough height for the panels: left out the figure caption, figure subtitle, figure title, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), and cell legends.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-title-y
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-12
       cell-2-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1
@@ -225,7 +225,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-x-3
           cell-1-axis-x2-3
           cell-1-axis-title-x
@@ -236,13 +236,13 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-panel-1-2 {layer-1-point-g8, layer-1-point-g9}
-          cell-2-panel-2-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-panel-1-1 {layer-1-point-g3}
+          cell-2-panel-1-2 {layer-1-point-g4}
+          cell-2-panel-2-1 {layer-1-point-g5}
           cell-2-axis-x-3
           cell-2-axis-x-5
           cell-2-axis-x2-3
@@ -310,21 +310,21 @@
       warning: Not enough room for the panels: left out the figure caption, figure subtitle, figure title, cell horizontal axis titles, cell horizontal tick labels (with their ticks), cell vertical axis titles, and cell vertical tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) larger to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-      cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+      cell-1-panel-1-1 {layer-1-point-g1}
+      cell-1-panel-1-2 {layer-1-point-g2}
       cell-1-panel-1-3
       cell-1-panel-2-1
-      cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
-      cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+      cell-1-panel-2-2 {layer-1-point-g3}
+      cell-1-panel-2-3 {layer-1-point-g4}
       cell-1-strip-col-1
       cell-1-strip-col-2
       cell-1-strip-col-3
       cell-1-strip-row-1
       cell-1-strip-row-2
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
-      cell-2-panel-1-2 {layer-1-point-g14, layer-1-point-g15}
-      cell-2-panel-2-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
+      cell-2-panel-1-1 {layer-1-point-g5}
+      cell-2-panel-1-2 {layer-1-point-g6}
+      cell-2-panel-2-1 {layer-1-point-g7}
       cell-2-strip-1-1
       cell-2-strip-1-2
       cell-2-strip-2-1
@@ -391,16 +391,16 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g3}
       legend
       pan: cell-1-inset-1-panel-1-1
       text <root>: A | B
@@ -435,12 +435,12 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
           cell-1-panel-1-3
           cell-1-panel-2-1
-          cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
-          cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-1-panel-2-2 {layer-1-point-g3}
+          cell-1-panel-2-3 {layer-1-point-g4}
           cell-1-axis-y-2
           cell-1-axis-y-4
           cell-1-strip-col-1
@@ -454,13 +454,13 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g11}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g5}
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-x
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g12, layer-1-point-g13, layer-1-point-g14}
+          cell-2-panel-1-1 {layer-1-point-g6}
           cell-2-axis-x-3
           cell-2-axis-x2-3
           cell-2-axis-title-x
@@ -618,9 +618,9 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
+          cell-1-panel-1-3 {layer-1-point-g3}
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-1-3
@@ -631,21 +631,21 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-panel-1-1 {layer-1-point-g5}
           cell-2-axis-x-3
           cell-2-axis-title-x
           cell-2-legend-inside-anchor
             cell-2-legend
-      cell-3-panel-1-1 {layer-1-point-g13, layer-1-point-g14, layer-1-point-g15}
+      cell-3-panel-1-1 {layer-1-point-g6}
       cell-3-axis-x-3
       cell-3-axis-title-x
       cell-3-legend-inside-anchor
         cell-3-legend
-      cell-4-panel-1-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
+      cell-4-panel-1-1 {layer-1-point-g7}
       cell-4-axis-x-3
       cell-4-axis-title-x
       cell-4-legend-inside-anchor
@@ -711,12 +711,12 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
           cell-1-panel-1-3
           cell-1-panel-2-1
-          cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
-          cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-1-panel-2-2 {layer-1-point-g3}
+          cell-1-panel-2-3 {layer-1-point-g4}
           cell-1-strip-col-1
           cell-1-strip-col-2
           cell-1-strip-col-3
@@ -726,7 +726,7 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g11}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g5}
                 cell-1-inset-1-axis-y-2
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-y
@@ -734,15 +734,15 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g12, layer-1-point-g13, layer-1-point-g14}
+          cell-2-panel-1-1 {layer-1-point-g6}
           cell-2-axis-y-1
           cell-2-axis-y2-1
           cell-2-axis-title-y
-      cell-3-panel-1-1 {layer-1-point-g15, layer-1-point-g16, layer-1-point-g17}
+      cell-3-panel-1-1 {layer-1-point-g7}
       cell-3-axis-y-4
       cell-3-axis-y2-4
       cell-3-axis-title-y
-      cell-4-panel-1-1 {layer-1-point-g18, layer-1-point-g19, layer-1-point-g20}
+      cell-4-panel-1-1 {layer-1-point-g8}
       cell-4-axis-y-12
       cell-4-axis-y2-12
       cell-4-axis-title-y
@@ -873,12 +873,12 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
-                mark-1-panel-1-2 {layer-1-point-g5, layer-1-point-g6}
+                mark-1-panel-1-1 {layer-1-point-g2}
+                mark-1-panel-1-2 {layer-1-point-g3}
                 mark-1-panel-1-3
                 mark-1-panel-2-1
-                mark-1-panel-2-2 {layer-1-point-g7, layer-1-point-g8}
-                mark-1-panel-2-3 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+                mark-1-panel-2-2 {layer-1-point-g4}
+                mark-1-panel-2-3 {layer-1-point-g5}
                 mark-1-axis-y-4
                 mark-1-axis-y-6
                 mark-1-strip-col-1
@@ -956,7 +956,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-1
           axis-y2-1
           axis-title-y
@@ -971,7 +971,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-1
           axis-y2-1
           axis-title-y
@@ -1010,12 +1010,12 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=short page=mid titles=none interact=keys anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -1050,12 +1050,12 @@
       warning: Not enough width for the panels: left out the cell y-axis titles and cell y tick labels (with their ticks).
       i Make the plot (or its composition cell) wider to keep them.
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-x-3
       cell-1-axis-x2-3
       cell-1-axis-title-x
       cell-1-axis-title-x2
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-x-8
       cell-2-axis-x2-8
       cell-2-axis-title-x
@@ -1095,10 +1095,10 @@
       container=vconcat facet=none legend=none sec=none coord=flip marginal=none inset=none xlab=long page=narrow titles=tags interact=keys anim=none
       warning: Not enough width for the panels: left out the cell vertical axis titles and cell vertical tick labels (with their ticks).
       i Make the plot (or its composition cell) wider to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-x-3
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-x-3
       cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1
@@ -1128,11 +1128,11 @@
       warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-title-y
       cell-1-legend-inside-anchor
         cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-title-y
       cell-2-legend-inside-anchor
         cell-2-legend
@@ -1164,7 +1164,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-x-3
           cell-1-axis-x2-3
           cell-1-axis-title-x
@@ -1173,13 +1173,13 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-panel-1-2 {layer-1-point-g8, layer-1-point-g9}
-          cell-2-panel-2-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-panel-1-1 {layer-1-point-g3}
+          cell-2-panel-1-2 {layer-1-point-g4}
+          cell-2-panel-2-1 {layer-1-point-g5}
           cell-2-axis-x-3
           cell-2-axis-x-5
           cell-2-axis-x2-3
@@ -1247,9 +1247,9 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
+          cell-1-panel-1-3 {layer-1-point-g3}
           cell-1-axis-y-2
           cell-1-strip-1-1
           cell-1-strip-1-2
@@ -1259,13 +1259,13 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
-          cell-2-panel-1-2 {layer-1-point-g13, layer-1-point-g14}
-          cell-2-panel-2-1 {layer-1-point-g15, layer-1-point-g16, layer-1-point-g17}
+          cell-2-panel-1-1 {layer-1-point-g5}
+          cell-2-panel-1-2 {layer-1-point-g6}
+          cell-2-panel-2-1 {layer-1-point-g7}
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
@@ -1375,7 +1375,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -1386,11 +1386,11 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g3}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -1443,21 +1443,21 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-title-y
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+          cell-3-panel-1-1 {layer-1-point-g3}
       cell-4-plot
         cell-4-plot-background
         cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-4-panel-1-1 {layer-1-point-g4}
           cell-4-axis-y-1
           cell-4-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
@@ -1504,24 +1504,24 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g3}
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-3-panel-1-1 {layer-1-point-g4}
       cell-4-plot
         cell-4-plot-background
         cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+          cell-4-panel-1-1 {layer-1-point-g5}
       pan: cell-1-inset-1-panel-1-1
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 (no meta)
@@ -1553,7 +1553,7 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
+                mark-1-panel-1-1 {layer-1-point-g2}
                 mark-1-axis-y-2
                 mark-1-axis-y2-2
                 mark-1-axis-title-y
@@ -1595,7 +1595,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-3
           axis-x-3
           axis-y2-3
@@ -1612,7 +1612,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-3
           axis-x-3
           axis-y2-3
@@ -1657,12 +1657,12 @@
       container=hconcat facet=none legend=none sec=both coord=cartesian marginal=none inset=none xlab=short page=short titles=none interact=none anim=none
       warning: Not enough height for the panels: left out the cell secondary x axes and cell x-axis titles.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-y2-4
       cell-1-axis-title-y
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-10
       cell-2-axis-y2-4
@@ -1696,11 +1696,11 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
-          panel-1-2 {layer-1-point-g1, layer-1-point-g2, layer-2-line-g3, layer-2-line-g4}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
+          panel-1-2 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3}
           panel-1-3
           panel-2-1
-          panel-2-2 {layer-1-point-g5, layer-1-point-g6, layer-2-line-g7, layer-2-line-g8}
+          panel-2-2 {layer-1-point-g4, layer-2-line-g5, layer-2-line-g6}
           panel-2-3
           strip-col-1
           strip-col-2
@@ -1717,12 +1717,12 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           panel-1-2
           panel-1-3
           panel-2-1
           panel-2-2
-          panel-2-3 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-2-3 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           strip-col-1
           strip-col-2
           strip-col-3
@@ -1773,15 +1773,15 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-legend-inside-anchor
             cell-1-legend
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-          cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
-          cell-2-panel-2-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-panel-1-1 {layer-1-point-g2}
+          cell-2-panel-1-2 {layer-1-point-g3}
+          cell-2-panel-2-1 {layer-1-point-g4}
           cell-2-strip-1-1
           cell-2-strip-1-2
           cell-2-strip-2-1
@@ -1823,7 +1823,7 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
+                mark-1-panel-1-1 {layer-1-point-g2}
                 mark-1-axis-y-1
                 mark-1-axis-x-3
                 mark-1-axis-title-y
@@ -1859,7 +1859,7 @@
       container=hconcat facet=none legend=right sec=none coord=cartesian marginal=density inset=none xlab=long page=mid titles=titles interact=keys anim=none
       warning: Not enough height for the panels: left out the figure caption, figure subtitle, and figure title.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-marginal-top
       cell-1-marginal-right
       cell-1-axis-y-6
@@ -1867,7 +1867,7 @@
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-6
       cell-2-axis-x-10
       cell-2-axis-title-y
@@ -1909,11 +1909,11 @@
       warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-marginal-top
       cell-1-marginal-right
       cell-1-axis-title-y
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-title-y
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
@@ -1944,7 +1944,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-marginal-top
           cell-1-marginal-right
           cell-1-axis-x-3
@@ -1955,13 +1955,13 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
-          cell-2-panel-1-2 {layer-1-point-g8, layer-1-point-g9}
-          cell-2-panel-2-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-panel-1-1 {layer-1-point-g3}
+          cell-2-panel-1-2 {layer-1-point-g4}
+          cell-2-panel-2-1 {layer-1-point-g5}
           cell-2-axis-x-3
           cell-2-axis-x-5
           cell-2-strip-1-1
@@ -2112,9 +2112,9 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
+          cell-1-panel-1-3 {layer-1-point-g3}
           cell-1-strip-1-1
           cell-1-strip-1-2
           cell-1-strip-1-3
@@ -2122,7 +2122,7 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g9}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
                 cell-1-inset-1-axis-y-2
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-y
@@ -2130,16 +2130,16 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-2-panel-1-1 {layer-1-point-g5}
       comp-1-legend
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g13, layer-1-point-g14, layer-1-point-g15}
+          cell-3-panel-1-1 {layer-1-point-g6}
       cell-4-plot
         cell-4-plot-background
         cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g16, layer-1-point-g17, layer-1-point-g18}
+          cell-4-panel-1-1 {layer-1-point-g7}
       comp-3-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A | B
@@ -2209,12 +2209,12 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
           cell-1-panel-1-3
           cell-1-panel-2-1
-          cell-1-panel-2-2 {layer-1-point-g6, layer-1-point-g7}
-          cell-1-panel-2-3 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-1-panel-2-2 {layer-1-point-g3}
+          cell-1-panel-2-3 {layer-1-point-g4}
           cell-1-strip-col-1
           cell-1-strip-col-2
           cell-1-strip-col-3
@@ -2224,13 +2224,13 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+          cell-2-panel-1-1 {layer-1-point-g5}
           cell-2-axis-x-3
           cell-2-axis-title-x
-      cell-3-panel-1-1 {layer-1-point-g14, layer-1-point-g15, layer-1-point-g16}
+      cell-3-panel-1-1 {layer-1-point-g6}
       cell-3-axis-x-3
       cell-3-axis-title-x
-      cell-4-panel-1-1 {layer-1-point-g17, layer-1-point-g18, layer-1-point-g19}
+      cell-4-panel-1-1 {layer-1-point-g7}
       cell-4-axis-x-3
       cell-4-axis-title-x
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
@@ -2312,7 +2312,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-2
           axis-title-y
           legend
@@ -2325,7 +2325,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-2
           axis-title-y
           legend
@@ -2361,7 +2361,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          panel-1-1 {layer-1-point-g1}
           axis-y-2
           axis-x-3
           axis-title-y
@@ -2392,7 +2392,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          panel-1-1 {layer-1-point-g1}
           axis-y-1
           axis-x-3
           axis-title-y
@@ -2420,7 +2420,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -2429,7 +2429,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -2466,13 +2466,13 @@
       container=hconcat facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=titles interact=none anim=none
       warning: Not enough height for the panels: left out the figure caption and figure subtitle.
       i Make the plot (or its composition cell) taller to keep them.
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-5
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-5
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -2511,7 +2511,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -2519,9 +2519,9 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-          cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
-          cell-2-panel-2-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-panel-1-1 {layer-1-point-g2}
+          cell-2-panel-1-2 {layer-1-point-g3}
+          cell-2-panel-2-1 {layer-1-point-g4}
           cell-2-axis-y-2
           cell-2-axis-y-5
           cell-2-strip-1-1
@@ -2565,13 +2565,13 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=xlong page=tall titles=none interact=none anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -2607,9 +2607,9 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          panel-1-1 {layer-1-point-g1}
+          panel-1-2 {layer-1-point-g2}
+          panel-1-3 {layer-1-point-g3}
           axis-y-2
           axis-x-3
           axis-x-5
@@ -2654,17 +2654,17 @@
     Output
       container=legend_columns facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=h3 titles=none interact=none anim=none
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-1-point-g4, layer-1-point-g5}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-6
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-6
       cell-2-axis-x-8
       cell-2-axis-title-y
       cell-2-axis-title-x
-      cell-3-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13, layer-1-point-g14, layer-1-point-g15}
+      cell-3-panel-1-1 {layer-1-point-g3}
       cell-3-axis-y-6
       cell-3-axis-x-13
       cell-3-axis-title-y
@@ -2708,7 +2708,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-1-point-g4, layer-1-point-g5}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-2
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -2716,7 +2716,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-2
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -2724,7 +2724,7 @@
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13, layer-1-point-g14, layer-1-point-g15}
+          cell-3-panel-1-1 {layer-1-point-g3}
           cell-3-axis-y-1
           cell-3-axis-x-3
           cell-3-axis-title-y
@@ -2770,12 +2770,12 @@
       warning: Not enough height for the panels: left out the figure caption, figure subtitle, and figure title.
       i Make the plot (or its composition cell) taller to keep them.
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-12
       cell-2-axis-x-3
       cell-2-axis-title-y

@@ -1451,9 +1451,18 @@ test_that("position stack tolerates an NA height", {
 })
 
 # Each layer-1 rect's left edge (data units) and group number, for checking
-# which group lands where, sorted by edge.
+# which group lands where, sorted by edge. The bars are one grob that paints
+# them in the stat's row order, so a group is numbered by the order its fill
+# first appears in the SVG.
 d2_group_edges <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  scene <- vellum::as_vellum_scene(p)
+  m <- vellum::scene_model(scene)
+  svg <- vellum::scene_svg(scene)
+  layer <- regmatches(
+    svg,
+    regexpr('<g data-vellum-id="layer-1-[^"]*"[^>]*>.*?</g>', svg, perl = TRUE)
+  )
+  fills <- regmatches(layer, gregexpr('fill="#[0-9a-f]+"', layer))[[1]]
   pn <- m$panels[m$panels$name == "panel-1-1", ]
   el <- m$elements
   r <- el[
@@ -1466,7 +1475,7 @@ d2_group_edges <- function(p) {
     (r$x0 - pn$px0) / (pn$px1 - pn$px0) * (pn$xscale_hi - pn$xscale_lo)
   out <- data.frame(
     xmin = round(x, 4),
-    group = as.integer(sub(".*-g", "", r$id))
+    group = match(fills, unique(fills))
   )
   out <- out[order(out$xmin), ]
   rownames(out) <- NULL

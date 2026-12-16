@@ -7,7 +7,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          panel-1-1 {layer-1-point-g1}
           axis-y-1
           axis-x-3
           axis-title-y
@@ -129,9 +129,9 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
+          cell-1-panel-1-3 {layer-1-point-g3}
           cell-1-axis-y-4
           cell-1-axis-y2-4
           cell-1-strip-1-1
@@ -144,7 +144,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-panel-1-1 {layer-1-point-g4}
           cell-2-axis-y-3
           cell-2-axis-x-3
           cell-2-axis-y2-3
@@ -243,9 +243,9 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
-                mark-1-panel-1-2 {layer-1-point-g5, layer-1-point-g6}
-                mark-1-panel-1-3 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+                mark-1-panel-1-1 {layer-1-point-g2}
+                mark-1-panel-1-2 {layer-1-point-g3}
+                mark-1-panel-1-3 {layer-1-point-g4}
                 mark-1-strip-1-1
                 mark-1-strip-1-2
                 mark-1-strip-1-3
@@ -292,13 +292,13 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=bottom sec=none coord=flip marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -331,7 +331,7 @@
       cat(lines, sep = "\n")
     Output
       container=hconcat facet=none legend=inside sec=x coord=cartesian marginal=none inset=none xlab=short page=normal titles=titles interact=selection anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-8
       cell-1-axis-x-3
       cell-1-axis-x2-3
@@ -340,7 +340,7 @@
       cell-1-axis-title-x2
       cell-1-legend-inside-anchor
         cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-8
       cell-2-axis-x-8
       cell-2-axis-x2-8
@@ -388,7 +388,7 @@
       cat(lines, sep = "\n")
     Output
       container=vconcat facet=none legend=right sec=both coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=tooltip anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-6
       cell-1-axis-x-3
       cell-1-axis-y2-6
@@ -397,7 +397,7 @@
       cell-1-axis-title-x
       cell-1-axis-title-x2
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-16
       cell-2-axis-x-3
       cell-2-axis-y2-16
@@ -446,13 +446,13 @@
     Output
       container=vconcat facet=none legend=collect sec=y coord=cartesian marginal=none inset=none xlab=short page=normal titles=titles interact=keys anim=none
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-6
       cell-1-axis-x-3
       cell-1-axis-y2-6
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-14
       cell-2-axis-x-3
       cell-2-axis-y2-14
@@ -499,7 +499,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-y2-1
@@ -510,26 +510,26 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
                 cell-1-inset-1-axis-y-1
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g3}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-y2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
           cell-2-legend
-      cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+      cell-3-panel-1-1 {layer-1-point-g4}
       cell-3-axis-y-4
       cell-3-axis-x-3
       cell-3-axis-y2-4
       cell-3-axis-title-y
       cell-3-axis-title-x
       cell-3-legend
-      cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+      cell-4-panel-1-1 {layer-1-point-g5}
       cell-4-axis-y-12
       cell-4-axis-x-3
       cell-4-axis-y2-12
@@ -609,7 +609,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-1
           axis-x-3
           axis-title-y
@@ -622,7 +622,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-1
           axis-x-3
           axis-title-y
@@ -662,7 +662,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           marginal-top
           marginal-right
           axis-y-3
@@ -677,7 +677,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           marginal-top
           marginal-right
           axis-y-3
@@ -715,7 +715,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-marginal-top
           cell-1-marginal-right
           cell-1-axis-y-3
@@ -726,14 +726,14 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
                 cell-1-inset-1-axis-y-1
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-x
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g3}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -780,7 +780,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-marginal-top
           cell-1-marginal-right
           cell-1-axis-y-3
@@ -791,23 +791,23 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g5, layer-1-point-g6, layer-1-point-g7}
+          cell-2-panel-1-1 {layer-1-point-g3}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
           cell-2-axis-title-x
       comp-1-legend
       comp-3-legend
-      cell-3-panel-1-1 {layer-1-point-g8, layer-1-point-g9, layer-1-point-g10}
+      cell-3-panel-1-1 {layer-1-point-g4}
       cell-3-axis-y-4
       cell-3-axis-x-3
       cell-3-axis-title-y
       cell-3-axis-title-x
-      cell-4-panel-1-1 {layer-1-point-g11, layer-1-point-g12, layer-1-point-g13}
+      cell-4-panel-1-1 {layer-1-point-g5}
       cell-4-axis-y-12
       cell-4-axis-x-3
       cell-4-axis-title-y
@@ -869,7 +869,7 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
+                mark-1-panel-1-1 {layer-1-point-g2}
                 mark-1-marginal-top
                 mark-1-marginal-right
                 mark-1-axis-y-3
@@ -909,8 +909,8 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
-          panel-1-2 {layer-1-point-g1, layer-1-point-g2, layer-2-line-g3, layer-2-line-g4}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
+          panel-1-2 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3}
           panel-1-3
           axis-y-2
           axis-x-3
@@ -932,9 +932,9 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           panel-1-2
-          panel-1-3 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-3 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-2
           axis-x-3
           axis-x-5
@@ -998,7 +998,7 @@
     Output
       container=nested facet=none legend=nested_collect sec=both coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
       comp-1-legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-6
       cell-1-axis-x-3
       cell-1-axis-y2-6
@@ -1006,7 +1006,7 @@
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-axis-title-x2
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-16
       cell-2-axis-x-3
       cell-2-axis-y2-16
@@ -1015,7 +1015,7 @@
       cell-2-axis-title-x
       cell-2-axis-title-x2
       comp-2-legend
-      cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+      cell-3-panel-1-1 {layer-1-point-g3}
       cell-3-axis-y-6
       cell-3-axis-x-3
       cell-3-axis-y2-6
@@ -1023,7 +1023,7 @@
       cell-3-axis-title-y
       cell-3-axis-title-x
       cell-3-axis-title-x2
-      cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+      cell-4-panel-1-1 {layer-1-point-g4}
       cell-4-axis-y-16
       cell-4-axis-x-3
       cell-4-axis-y2-16
@@ -1145,12 +1145,12 @@
     Output
       container=hconcat facet=none legend=collect sec=none coord=flip marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -1249,23 +1249,23 @@
     Output
       container=nested facet=none legend=nested_collect sec=none coord=flip marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
       comp-1-legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-12
       cell-2-axis-x-3
       cell-2-axis-title-y
       cell-2-axis-title-x
       comp-2-legend
-      cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+      cell-3-panel-1-1 {layer-1-point-g3}
       cell-3-axis-y-4
       cell-3-axis-x-3
       cell-3-axis-title-y
       cell-3-axis-title-x
-      cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+      cell-4-panel-1-1 {layer-1-point-g4}
       cell-4-axis-y-12
       cell-4-axis-x-3
       cell-4-axis-title-y
@@ -1315,20 +1315,20 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
       comp-1-legend
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+          cell-3-panel-1-1 {layer-1-point-g3}
       cell-4-plot
         cell-4-plot-background
         cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+          cell-4-panel-1-1 {layer-1-point-g4}
       comp-2-legend
       text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
       text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
@@ -1362,7 +1362,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-1
           axis-x-3
           axis-title-y
@@ -1377,7 +1377,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-1
           axis-x-3
           axis-title-y
@@ -1489,7 +1489,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=right sec=x coord=cartesian marginal=none inset=none xlab=long page=normal titles=none interact=none anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-6
       cell-1-axis-x-3
       cell-1-axis-x2-3
@@ -1497,7 +1497,7 @@
       cell-1-axis-title-x
       cell-1-axis-title-x2
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-16
       cell-2-axis-x-3
       cell-2-axis-x2-3
@@ -1505,7 +1505,7 @@
       cell-2-axis-title-x
       cell-2-axis-title-x2
       cell-2-legend
-      cell-3-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+      cell-3-panel-1-1 {layer-1-point-g3}
       cell-3-axis-y-6
       cell-3-axis-x-3
       cell-3-axis-x2-3
@@ -1513,7 +1513,7 @@
       cell-3-axis-title-x
       cell-3-axis-title-x2
       cell-3-legend
-      cell-4-panel-1-1 {layer-1-point-g10, layer-1-point-g11, layer-1-point-g12}
+      cell-4-panel-1-1 {layer-1-point-g4}
       cell-4-axis-y-16
       cell-4-axis-x-3
       cell-4-axis-x2-3
@@ -1575,12 +1575,12 @@
     Output
       container=hconcat facet=none legend=collect_bottom sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -1615,7 +1615,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -1623,7 +1623,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -1662,7 +1662,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -1671,7 +1671,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -1681,7 +1681,7 @@
             cell-2-inset-1-plot
               cell-2-inset-1-plot-background
               cell-2-inset-1-panel-area
-                cell-2-inset-1-panel-1-1 {layer-1-point-g7}
+                cell-2-inset-1-panel-1-1 {layer-1-point-g3}
                 cell-2-inset-1-axis-x-3
                 cell-2-inset-1-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-inset-1-panel-1-1
@@ -1799,7 +1799,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -1808,7 +1808,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -1818,7 +1818,7 @@
             cell-2-inset-1-plot
               cell-2-inset-1-plot-background
               cell-2-inset-1-panel-area
-                cell-2-inset-1-panel-1-1 {layer-1-point-g7, layer-1-point-g8, layer-1-point-g9}
+                cell-2-inset-1-panel-1-1 {layer-1-point-g3}
                 cell-2-inset-1-axis-x-3
                 cell-2-inset-1-axis-title-x
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-inset-1-panel-1-1
@@ -1865,13 +1865,13 @@
       cat(lines, sep = "\n")
     Output
       container=nested_compile facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=keys anim=none
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
       cell-1-legend
-      cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
@@ -1923,7 +1923,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          panel-1-1 {layer-1-point-g1}
           axis-y-3
           axis-x-3
           axis-title-y
@@ -1956,7 +1956,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-3
           axis-x-3
           axis-x2-3
@@ -1974,7 +1974,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-2-line-g4, layer-2-line-g5, layer-2-line-g6}
+          panel-1-1 {layer-1-point-g1, layer-2-line-g2, layer-2-line-g3, layer-2-line-g4}
           axis-y-3
           axis-x-3
           axis-x2-3
@@ -2017,9 +2017,9 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          panel-1-1 {layer-1-point-g1}
+          panel-1-2 {layer-1-point-g2}
+          panel-1-3 {layer-1-point-g3}
           axis-y-2
           axis-x-3
           axis-x-5
@@ -2068,7 +2068,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-y2-1
@@ -2078,9 +2078,9 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
-          cell-2-panel-1-2 {layer-1-point-g7, layer-1-point-g8}
-          cell-2-panel-2-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-panel-1-1 {layer-1-point-g2}
+          cell-2-panel-1-2 {layer-1-point-g3}
+          cell-2-panel-2-1 {layer-1-point-g4}
           cell-2-axis-y-2
           cell-2-axis-y-5
           cell-2-axis-x-3
@@ -2142,7 +2142,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-y2-1
@@ -2152,7 +2152,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g4, layer-1-point-g5, layer-1-point-g6}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-y2-1
@@ -2193,7 +2193,7 @@
       plot
         plot-background
         panel-area
-          panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          panel-1-1 {layer-1-point-g1}
           axis-y-1
           axis-x-3
           axis-y2-1
@@ -2222,7 +2222,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-y2-1
@@ -2233,7 +2233,7 @@
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
-                cell-1-inset-1-panel-1-1 {layer-1-bar-g4}
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
                 cell-1-inset-1-axis-y-1
                 cell-1-inset-1-axis-x-3
                 cell-1-inset-1-axis-title-y
@@ -2274,7 +2274,7 @@
             mark-1-plot
               mark-1-plot-background
               mark-1-panel-area
-                mark-1-panel-1-1 {layer-1-point-g2, layer-1-point-g3, layer-1-point-g4}
+                mark-1-panel-1-1 {layer-1-point-g2}
                 mark-1-axis-y-3
                 mark-1-axis-x-3
                 mark-1-axis-y2-3
@@ -2320,9 +2320,9 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3}
-          cell-1-panel-1-2 {layer-1-point-g4, layer-1-point-g5}
-          cell-1-panel-1-3 {layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-panel-1-2 {layer-1-point-g2}
+          cell-1-panel-1-3 {layer-1-point-g3}
           cell-1-axis-y-2
           cell-1-axis-x-3
           cell-1-axis-x-5
@@ -2336,7 +2336,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11}
+          cell-2-panel-1-1 {layer-1-point-g4}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -2411,17 +2411,17 @@
     Output
       container=legend_rows facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
       legend
-      cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-1-point-g4, layer-1-point-g5, layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+      cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-y-4
       cell-1-axis-x-3
       cell-1-axis-title-y
       cell-1-axis-title-x
-      cell-2-panel-1-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11, layer-1-point-g12, layer-1-point-g13, layer-1-point-g14, layer-1-point-g15, layer-1-point-g16}
+      cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-8
       cell-2-axis-title-y
       cell-2-axis-title-x
-      cell-3-panel-1-1 {layer-1-point-g17, layer-1-point-g18, layer-1-point-g19, layer-1-point-g20, layer-1-point-g21, layer-1-point-g22, layer-1-point-g23, layer-1-point-g24}
+      cell-3-panel-1-1 {layer-1-point-g3}
       cell-3-axis-y-4
       cell-3-axis-x-13
       cell-3-axis-title-y
@@ -2463,7 +2463,7 @@
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1, layer-1-point-g2, layer-1-point-g3, layer-1-point-g4, layer-1-point-g5, layer-1-point-g6, layer-1-point-g7, layer-1-point-g8}
+          cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
@@ -2471,7 +2471,7 @@
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g9, layer-1-point-g10, layer-1-point-g11, layer-1-point-g12, layer-1-point-g13, layer-1-point-g14, layer-1-point-g15, layer-1-point-g16}
+          cell-2-panel-1-1 {layer-1-point-g2}
           cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
@@ -2479,7 +2479,7 @@
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g17, layer-1-point-g18, layer-1-point-g19, layer-1-point-g20, layer-1-point-g21, layer-1-point-g22, layer-1-point-g23, layer-1-point-g24}
+          cell-3-panel-1-1 {layer-1-point-g3}
           cell-3-axis-y-1
           cell-3-axis-x-3
           cell-3-axis-title-y

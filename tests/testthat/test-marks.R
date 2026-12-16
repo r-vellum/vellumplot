@@ -24,7 +24,7 @@ test_that("mark_rect() is a layer mark with corner bounds", {
   sc <- vellumplot:::.build_panels(p)$scales
   expect_true(sc$y$domain[1] <= 0 && sc$y$domain[2] >= 1)
   expect_true(sc$x$domain[1] <= 1 && sc$x$domain[2] >= 10)
-  expect_length(provenance_of(p, "rect"), 2L) # one rect grob per fill group
+  expect_length(provenance_of(p, "rect"), 1L) # one rect grob, a fill per rect
   # interactive keys, one per rectangle
   k <- vplot(recs) |>
     mark_rect(xmin = start, xmax = end, ymin = 0, ymax = 1, data_id = id)

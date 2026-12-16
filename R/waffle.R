@@ -132,19 +132,18 @@ vwaffle <- function(
   cy <- (ri + 0.5) * ch
   npc <- function(u) vellum::vl_unit(u, "npc")
   sk <- .mark_sketch(L, scales)
-  for (idx in .style_groups(n, list(fill = fill))) {
-    scene <- .draw(
-      scene,
-      vellum::rect_grob(
-        x = npc(cx[idx]),
-        y = npc(cy[idx]),
-        width = npc(rep(cw * (1 - pad), length(idx))),
-        height = npc(rep(ch * (1 - pad), length(idx))),
-        sketch = sk,
-        gp = vellum::vl_gpar(fill = fill[idx[1]], col = NA)
-      ),
-      rows = idx
-    )
-  }
-  scene
+  # one grob, each cell with its own fill
+  .draw(
+    scene,
+    vellum::rect_grob(
+      x = npc(cx),
+      y = npc(cy),
+      width = npc(rep(cw * (1 - pad), n)),
+      height = npc(rep(ch * (1 - pad), n)),
+      sketch = sk,
+      gp = vellum::vl_gpar(col = NA),
+      fill = .one_or_all(fill)
+    ),
+    rows = seq_len(n)
+  )
 }

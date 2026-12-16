@@ -93,10 +93,10 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
   lty <- .resolve_lty(L, scales, n)
-  # One segments grob per distinct (colour, alpha, linetype) so a mapped
-  # colour/alpha/linetype is honoured per tick rather than collapsed to the
-  # first row's style.
-  groups <- .style_groups(n, list(col = col, alpha = alpha, lty = lty))
+  # One segments grob per distinct (alpha, linetype), each tick with its own
+  # colour, so a mapped colour/alpha/linetype is honoured per tick rather than
+  # collapsed to the first row's style.
+  groups <- .style_groups(n, list(alpha = alpha, lty = lty))
   # `pos` are native positions over all rows; draw each style group's subset.
   tick <- function(scene, pos, y0, y1, vertical) {
     for (idx in groups) {
@@ -108,7 +108,8 @@ NULL
           vellum::vl_unit(y0, "npc"),
           u,
           vellum::vl_unit(y1, "npc"),
-          gp = gp
+          gp = gp,
+          col = .varying_col(col[idx])
         )
       } else {
         grob <- vellum::segments_grob(
@@ -116,7 +117,8 @@ NULL
           u,
           vellum::vl_unit(y1, "npc"),
           u,
-          gp = gp
+          gp = gp,
+          col = .varying_col(col[idx])
         )
       }
       scene <- .draw(scene, grob, rows = idx)

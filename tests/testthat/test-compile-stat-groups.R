@@ -750,25 +750,20 @@ dots <- data.frame(
   f = rep(c("A", "B"), each = 20)
 )
 
-test_that("dot-plot provenance names each element's own source rows", {
+test_that("dot-plot provenance names every source row it draws", {
   prov <- plot_provenance(vplot(dots) |> mark_dotplot(x = v, fill = g))
-  expect_length(prov, 2L) # one point grob per fill level
-  for (e in prov) {
-    expect_length(unique(dots$g[e$rows]), 1L)
-    expect_length(e$rows, 20L)
-  }
-  expect_setequal(unlist(lapply(prov, `[[`, "rows")), seq_len(nrow(dots)))
+  expect_length(prov, 1L) # one point grob, its fill per dot
+  expect_setequal(prov[[1]]$rows, seq_len(nrow(dots)))
 })
 
 test_that("faceted dot-plot provenance maps to the plot data's rows", {
   prov <- plot_provenance(
     vplot(dots) |> mark_dotplot(x = v, fill = g) |> facet_wrap(~f)
   )
-  expect_length(prov, 4L)
+  expect_length(prov, 2L) # one point grob per panel
   for (e in prov) {
-    expect_length(unique(dots$g[e$rows]), 1L)
     expect_length(unique(dots$f[e$rows]), 1L)
-    expect_length(e$rows, 10L)
+    expect_length(e$rows, 20L)
   }
   expect_setequal(unlist(lapply(prov, `[[`, "rows")), seq_len(nrow(dots)))
 })
@@ -780,22 +775,20 @@ test_that("layer-data dot-plot provenance keys the layer's own rows", {
       mark_dotplot(data = dots, x = v, fill = g)
   )
   dp <- Filter(function(e) identical(e$source, "layer:2"), prov)
-  expect_length(dp, 2L)
-  for (e in dp) {
-    expect_length(unique(dots$g[e$rows]), 1L)
-  }
+  expect_length(dp, 1L)
+  expect_setequal(dp[[1]]$rows, seq_len(nrow(dots)))
 })
 
-test_that("a count bubble names every coincident row it merges", {
+test_that("a count layer names every coincident row it merges", {
   d <- data.frame(
     x = c(1, 1, 2, 1),
     y = c(1, 1, 2, 1),
     g = c("a", "a", "b", "a")
   )
   prov <- plot_provenance(vplot(d) |> mark_count(x = x, y = y, color = g))
-  rows <- lapply(prov, `[[`, "rows")
-  expect_true(list(c(1L, 2L, 4L)) %in% rows)
-  expect_true(list(3L) %in% rows)
+  # one grob for the layer, each bubble in its own colour
+  expect_length(prov, 1L)
+  expect_setequal(prov[[1]]$rows, 1:4)
 })
 
 test_that("an unused factor level forms no group and warns nothing", {
