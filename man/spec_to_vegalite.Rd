@@ -126,7 +126,11 @@ paper), where Vega-Lite would draw it blue. On import, a mark's \code{color},
 filled mark, \code{stroke} as a filled mark's outline). As Vega-Lite ranks
 them, an encoding of the same colour outranks each, and any colour
 encoding \code{color}; the default colour the export writes reads back as
-none.
+none. A mark's \code{fill} or \code{stroke} beside a mapped colour is reported and
+left out. Every imported colour (a mark's, an encoding's \code{value}, a
+scale's \code{range}) is read as CSS reads it, into hex: keywords such as
+\code{"teal"} (and CSS's own \code{"gray"} and \code{"green"}), \code{rgb()} and \code{hsl()}; one
+that is no CSS colour is reported and left out.
 
 A continuous x or y scale whose data leaves zero out exports
 \code{scale: {zero: false}}, as Vega-Lite otherwise stretches a quantitative

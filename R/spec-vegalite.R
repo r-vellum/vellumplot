@@ -261,7 +261,13 @@ NULL
 # (an encoding's `{value}`) stays. The colour the export writes for a mark
 # that sets none (`.vl_mark_paint()`, light theme) is the mark's own default
 # and stays unset.
-.vl_mark_paint_from_vl <- function(m, mark, params, enc) {
+.vl_mark_paint_from_vl <- function(
+  m,
+  mark,
+  params,
+  enc,
+  note = function(x) NULL
+) {
   if (!is.list(m)) {
     return(params)
   }
@@ -271,25 +277,271 @@ NULL
   default <- .vl_mark_paint(list(mark = mark), NULL)$color
   # the colours the encoding sets, as a field or a constant
   encoded <- c(names(params), names(enc))
-  set <- function(params, aes, val, over = aes) {
+  set <- function(params, aes, val, over = aes, k = aes) {
+    if (one_colour(val)) {
+      hex <- .vl_colour_from_css(val)
+      if (is.na(hex)) {
+        note(paste0("mark.", k, " '", val, "' (not a CSS colour)"))
+        return(params)
+      }
+    }
     if (
       one_colour(val) &&
         is.null(params[[aes]]) &&
         !any(over %in% encoded) &&
         !identical(tolower(val), tolower(default %||% ""))
     ) {
-      params[[aes]] <- val
+      params[[aes]] <- hex
     }
     params
   }
-  params <- set(params, "fill", m$fill)
-  params <- set(params, "color", m$stroke)
+  # a mapped colour on a filled mark takes its fill in vellumplot (and its
+  # outline on a bar), so the mark's own fill or stroke would draw what
+  # Vega-Lite does not: it stays unset, reported
+  mapped <- any(c("color", "fill") %in% names(enc))
+  for (k in c("fill", "stroke")) {
+    if (mapped && !is.null(m[[k]])) {
+      note(paste0("mark.", k, " (with a colour encoding)"))
+      m[k] <- list(NULL)
+    }
+  }
+  params <- set(params, "fill", m$fill, k = "fill")
+  params <- set(params, "color", m$stroke, k = "stroke")
   set(
     params,
     if (filled) "fill" else "color",
     m$color,
-    over = c("color", "fill")
+    over = c("color", "fill"),
+    k = "color"
   )
+}
+
+# CSS colour keywords and their colours, as browsers (and d3-color) read
+# them. Some share a name with an R colour of another shade ("gray",
+# "green", "maroon", "purple"), and some R does not know ("teal", "aqua").
+.CSS_COLOURS <- c(
+  aliceblue = "#F0F8FF",
+  antiquewhite = "#FAEBD7",
+  aqua = "#00FFFF",
+  aquamarine = "#7FFFD4",
+  azure = "#F0FFFF",
+  beige = "#F5F5DC",
+  bisque = "#FFE4C4",
+  black = "#000000",
+  blanchedalmond = "#FFEBCD",
+  blue = "#0000FF",
+  blueviolet = "#8A2BE2",
+  brown = "#A52A2A",
+  burlywood = "#DEB887",
+  cadetblue = "#5F9EA0",
+  chartreuse = "#7FFF00",
+  chocolate = "#D2691E",
+  coral = "#FF7F50",
+  cornflowerblue = "#6495ED",
+  cornsilk = "#FFF8DC",
+  crimson = "#DC143C",
+  cyan = "#00FFFF",
+  darkblue = "#00008B",
+  darkcyan = "#008B8B",
+  darkgoldenrod = "#B8860B",
+  darkgray = "#A9A9A9",
+  darkgreen = "#006400",
+  darkgrey = "#A9A9A9",
+  darkkhaki = "#BDB76B",
+  darkmagenta = "#8B008B",
+  darkolivegreen = "#556B2F",
+  darkorange = "#FF8C00",
+  darkorchid = "#9932CC",
+  darkred = "#8B0000",
+  darksalmon = "#E9967A",
+  darkseagreen = "#8FBC8F",
+  darkslateblue = "#483D8B",
+  darkslategray = "#2F4F4F",
+  darkslategrey = "#2F4F4F",
+  darkturquoise = "#00CED1",
+  darkviolet = "#9400D3",
+  deeppink = "#FF1493",
+  deepskyblue = "#00BFFF",
+  dimgray = "#696969",
+  dimgrey = "#696969",
+  dodgerblue = "#1E90FF",
+  firebrick = "#B22222",
+  floralwhite = "#FFFAF0",
+  forestgreen = "#228B22",
+  fuchsia = "#FF00FF",
+  gainsboro = "#DCDCDC",
+  ghostwhite = "#F8F8FF",
+  gold = "#FFD700",
+  goldenrod = "#DAA520",
+  gray = "#808080",
+  green = "#008000",
+  greenyellow = "#ADFF2F",
+  grey = "#808080",
+  honeydew = "#F0FFF0",
+  hotpink = "#FF69B4",
+  indianred = "#CD5C5C",
+  indigo = "#4B0082",
+  ivory = "#FFFFF0",
+  khaki = "#F0E68C",
+  lavender = "#E6E6FA",
+  lavenderblush = "#FFF0F5",
+  lawngreen = "#7CFC00",
+  lemonchiffon = "#FFFACD",
+  lightblue = "#ADD8E6",
+  lightcoral = "#F08080",
+  lightcyan = "#E0FFFF",
+  lightgoldenrodyellow = "#FAFAD2",
+  lightgray = "#D3D3D3",
+  lightgreen = "#90EE90",
+  lightgrey = "#D3D3D3",
+  lightpink = "#FFB6C1",
+  lightsalmon = "#FFA07A",
+  lightseagreen = "#20B2AA",
+  lightskyblue = "#87CEFA",
+  lightslategray = "#778899",
+  lightslategrey = "#778899",
+  lightsteelblue = "#B0C4DE",
+  lightyellow = "#FFFFE0",
+  lime = "#00FF00",
+  limegreen = "#32CD32",
+  linen = "#FAF0E6",
+  magenta = "#FF00FF",
+  maroon = "#800000",
+  mediumaquamarine = "#66CDAA",
+  mediumblue = "#0000CD",
+  mediumorchid = "#BA55D3",
+  mediumpurple = "#9370DB",
+  mediumseagreen = "#3CB371",
+  mediumslateblue = "#7B68EE",
+  mediumspringgreen = "#00FA9A",
+  mediumturquoise = "#48D1CC",
+  mediumvioletred = "#C71585",
+  midnightblue = "#191970",
+  mintcream = "#F5FFFA",
+  mistyrose = "#FFE4E1",
+  moccasin = "#FFE4B5",
+  navajowhite = "#FFDEAD",
+  navy = "#000080",
+  oldlace = "#FDF5E6",
+  olive = "#808000",
+  olivedrab = "#6B8E23",
+  orange = "#FFA500",
+  orangered = "#FF4500",
+  orchid = "#DA70D6",
+  palegoldenrod = "#EEE8AA",
+  palegreen = "#98FB98",
+  paleturquoise = "#AFEEEE",
+  palevioletred = "#DB7093",
+  papayawhip = "#FFEFD5",
+  peachpuff = "#FFDAB9",
+  peru = "#CD853F",
+  pink = "#FFC0CB",
+  plum = "#DDA0DD",
+  powderblue = "#B0E0E6",
+  purple = "#800080",
+  rebeccapurple = "#663399",
+  red = "#FF0000",
+  rosybrown = "#BC8F8F",
+  royalblue = "#4169E1",
+  saddlebrown = "#8B4513",
+  salmon = "#FA8072",
+  sandybrown = "#F4A460",
+  seagreen = "#2E8B57",
+  seashell = "#FFF5EE",
+  sienna = "#A0522D",
+  silver = "#C0C0C0",
+  skyblue = "#87CEEB",
+  slateblue = "#6A5ACD",
+  slategray = "#708090",
+  slategrey = "#708090",
+  snow = "#FFFAFA",
+  springgreen = "#00FF7F",
+  steelblue = "#4682B4",
+  tan = "#D2B48C",
+  teal = "#008080",
+  thistle = "#D8BFD8",
+  tomato = "#FF6347",
+  turquoise = "#40E0D0",
+  violet = "#EE82EE",
+  wheat = "#F5DEB3",
+  white = "#FFFFFF",
+  whitesmoke = "#F5F5F5",
+  yellow = "#FFFF00",
+  yellowgreen = "#9ACD32"
+)
+
+# CSS colours, as Vega-Lite takes them, -> colours R draws: hex (`#rgb`,
+# `#rgba`, `#rrggbb`, `#rrggbbaa`; six or eight digits stay as written), a
+# CSS keyword, `transparent`, and `rgb()`, `rgba()`, `hsl()`, `hsla()` in
+# their comma or space forms. Anything else is NA.
+.vl_colour_from_css <- function(x) {
+  one <- function(v) {
+    if (!is.character(v) || length(v) != 1L || is.na(v)) {
+      return(NA_character_)
+    }
+    v <- trimws(v)
+    key <- tolower(v)
+    if (grepl("^#([0-9a-f]{6}|[0-9a-f]{8})$", key)) {
+      return(v)
+    }
+    if (grepl("^#([0-9a-f]{3}|[0-9a-f]{4})$", key)) {
+      digits <- strsplit(substring(key, 2), "")[[1]]
+      return(toupper(paste0("#", paste0(digits, digits, collapse = ""))))
+    }
+    if (identical(key, "transparent")) {
+      return("transparent")
+    }
+    if (key %in% names(.CSS_COLOURS)) {
+      return(.CSS_COLOURS[[key]])
+    }
+    m <- regmatches(key, regexec("^(rgba?|hsla?)\\((.*)\\)$", key))[[1]]
+    if (length(m) != 3L) {
+      return(NA_character_)
+    }
+    parts <- strsplit(trimws(m[3]), "\\s*[,/]\\s*|\\s+")[[1]]
+    if (!length(parts) %in% c(3L, 4L)) {
+      return(NA_character_)
+    }
+    # a number, a percentage of `full`, or an angle in degrees
+    num <- function(t, full) {
+      pct <- endsWith(t, "%")
+      t <- sub("(%|deg)$", "", t)
+      if (!grepl("^[-+]?([0-9]*\\.)?[0-9]+([eE][-+]?[0-9]+)?$", t)) {
+        return(NA_real_)
+      }
+      as.numeric(t) * if (pct) full / 100 else 1
+    }
+    alpha <- if (length(parts) == 4L) num(parts[4], 1) else 1
+    if (startsWith(m[2], "rgb")) {
+      rgb <- vapply(parts[1:3], num, numeric(1), full = 255)
+    } else {
+      h <- num(parts[1], 360)
+      s_ <- num(parts[2], 1) / if (endsWith(parts[2], "%")) 1 else 100
+      l <- num(parts[3], 1) / if (endsWith(parts[3], "%")) 1 else 100
+      if (anyNA(c(h, s_, l))) {
+        return(NA_character_)
+      }
+      s_ <- min(max(s_, 0), 1)
+      l <- min(max(l, 0), 1)
+      f <- function(n) {
+        k <- (n + h / 30) %% 12
+        a <- s_ * min(l, 1 - l)
+        l - a * max(-1, min(k - 3, 9 - k, 1))
+      }
+      rgb <- 255 * c(f(0), f(8), f(4))
+    }
+    if (anyNA(c(rgb, alpha))) {
+      return(NA_character_)
+    }
+    rgb <- round(pmin(pmax(rgb, 0), 255))
+    alpha <- min(max(alpha, 0), 1)
+    out <- grDevices::rgb(rgb[1], rgb[2], rgb[3], maxColorValue = 255)
+    if (alpha < 1) {
+      out <- paste0(out, sprintf("%02X", round(alpha * 255)))
+    }
+    out
+  }
+  vapply(x, one, character(1), USE.NAMES = FALSE)
 }
 
 .vl_note <- function(env, what) {
@@ -1765,7 +2017,11 @@ NULL
 #' filled mark, `stroke` as a filled mark's outline). As Vega-Lite ranks
 #' them, an encoding of the same colour outranks each, and any colour
 #' encoding `color`; the default colour the export writes reads back as
-#' none.
+#' none. A mark's `fill` or `stroke` beside a mapped colour is reported and
+#' left out. Every imported colour (a mark's, an encoding's `value`, a
+#' scale's `range`) is read as CSS reads it, into hex: keywords such as
+#' `"teal"` (and CSS's own `"gray"` and `"green"`), `rgb()` and `hsl()`; one
+#' that is no CSS colour is reported and left out.
 #'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -2695,12 +2951,27 @@ spec_from_vegalite <- function(
           next
         }
       if (!is.null(def$value)) {
+        val <- def$value
+        # a colour as one R draws (a CSS keyword R lacks, `rgb()`, ...)
+        if (aes %in% c("color", "fill") && is.character(val)) {
+          val <- .vl_colour_from_css(val)
+          if (anyNA(val)) {
+            note_dropped(paste0(
+              "encoding '",
+              vlc,
+              "' value '",
+              def$value[1],
+              "' (not a CSS colour)"
+            ))
+            next
+          }
+        }
         params[[aes]] <- if (
           identical(aes, "size") && identical(mark, "point")
         ) {
-          .vl_point_radius(def$value)
+          .vl_point_radius(val)
         } else {
-          def$value
+          val
         }
         next
       }
@@ -2869,6 +3140,28 @@ spec_from_vegalite <- function(
         }
         if (!is.null(def$scale$range)) {
           srec$palette <- def$scale$range
+          pal <- srec$palette
+          if (
+            is.list(pal) &&
+              all(vapply(
+                pal,
+                function(e) is.character(e) && length(e) == 1L,
+                NA
+              ))
+          ) {
+            pal <- unlist(pal, use.names = FALSE)
+          }
+          if (aes %in% c("color", "fill") && is.character(pal)) {
+            hex <- .vl_colour_from_css(pal)
+            given <- !is.na(pal)
+            if (any(given & is.na(hex))) {
+              note_dropped("scale.range (not CSS colours)")
+              srec$palette <- NULL
+            } else {
+              hex[!given] <- NA
+              srec$palette <- hex
+            }
+          }
         }
         mid <- def$scale$domainMid
         if (is.numeric(mid) && length(mid) == 1L && is.finite(mid)) {
@@ -2914,7 +3207,7 @@ spec_from_vegalite <- function(
       params$size <- params$size / .shape_size_factor(sp$style, sp$marker)
     }
     params <- .vl_mark_style_from_vl(v$mark, mark, params, !is.null(enc$alpha))
-    params <- .vl_mark_paint_from_vl(v$mark, mark, params, enc)
+    params <- .vl_mark_paint_from_vl(v$mark, mark, params, enc, note_dropped)
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat

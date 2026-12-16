@@ -99,8 +99,8 @@ test_that("a Vega-Lite mark colour imports as a constant colour", {
     list(a = 1, b = 2, g = "u"),
     list(a = 2, b = 3, g = "v")
   )
-  params_of <- function(mark, enc = list()) {
-    vl <- list(
+  vl_of <- function(mark, enc = list()) {
+    list(
       data = list(values = d),
       mark = mark,
       encoding = c(
@@ -111,25 +111,41 @@ test_that("a Vega-Lite mark colour imports as a constant colour", {
         enc
       )
     )
-    p <- expect_no_warning(spec_from_vegalite(vl))
+  }
+  params_of <- function(mark, enc = list()) {
+    p <- expect_no_warning(spec_from_vegalite(vl_of(mark, enc)))
     p@layers[[1]]@params
   }
-  # `color` paints a stroked mark's stroke and a filled mark's fill
+  # `color` paints a stroked mark's stroke and a filled mark's fill, as hex
   expect_identical(
     params_of(list(type = "point", color = "red")),
-    list(color = "red")
+    list(color = "#FF0000")
   )
-  expect_identical(params_of(list(type = "line", color = "red"))$color, "red")
-  expect_identical(params_of(list(type = "bar", color = "red"))$fill, "red")
-  expect_null(params_of(list(type = "bar", color = "red"))$color)
-  expect_identical(params_of(list(type = "area", color = "red"))$fill, "red")
+  expect_identical(
+    params_of(list(type = "line", color = "red"))$color,
+    "#FF0000"
+  )
+  bar <- params_of(list(type = "bar", color = "red"))
+  expect_identical(bar$fill, "#FF0000")
+  expect_null(bar$color)
+  expect_identical(
+    params_of(list(type = "area", color = "red"))$fill,
+    "#FF0000"
+  )
   # `fill` and `stroke` outrank it; a stroke is a bar's outline
   bar <- params_of(list(type = "bar", color = "red", stroke = "blue"))
-  expect_identical(bar[c("color", "fill")], list(color = "blue", fill = "red"))
+  expect_identical(
+    bar[c("color", "fill")],
+    list(color = "#0000FF", fill = "#FF0000")
+  )
   bar <- params_of(list(type = "bar", color = "red", fill = "green"))
-  expect_identical(bar$fill, "green")
+  # CSS green, not R's
+  expect_identical(bar$fill, "#008000")
   pt <- params_of(list(type = "point", fill = "green", stroke = "blue"))
-  expect_identical(pt[c("fill", "color")], list(fill = "green", color = "blue"))
+  expect_identical(
+    pt[c("fill", "color")],
+    list(fill = "#008000", color = "#0000FF")
+  )
   # a colour encoding outranks the mark's colour
   mapped <- params_of(
     list(type = "point", color = "red"),
@@ -140,17 +156,86 @@ test_that("a Vega-Lite mark colour imports as a constant colour", {
     list(type = "point", color = "red"),
     list(color = list(value = "blue"))
   )
-  expect_identical(valued$color, "blue")
+  expect_identical(valued$color, "#0000FF")
+  # a mark's fill or stroke beside a mapped colour would draw what
+  # Vega-Lite does not, and is reported
+  expect_warning(
+    p <- spec_from_vegalite(vl_of(
+      list(type = "bar", fill = "red"),
+      list(color = list(field = "g", type = "nominal"))
+    )),
+    "mark.fill"
+  )
+  expect_null(p@layers[[1]]@params$fill)
   # it draws: the imported plot builds with the colour
-  p <- spec_from_vegalite(list(
-    data = list(values = d),
-    mark = list(type = "point", color = "red"),
-    encoding = list(
-      x = list(field = "a", type = "quantitative"),
-      y = list(field = "b", type = "quantitative")
-    )
-  ))
+  p <- spec_from_vegalite(vl_of(list(type = "point", color = "red")))
   expect_identical(spec_to_vegalite(p)$encoding$color, list(value = "#FF0000"))
+})
+
+test_that("Vega-Lite's CSS colours import as colours R draws", {
+  css <- c(
+    teal = "#008080",
+    aqua = "#00FFFF",
+    rebeccapurple = "#663399",
+    gray = "#808080",
+    "rgb(255, 0, 0)" = "#FF0000",
+    "rgb(100% 0% 0% / 50%)" = "#FF000080",
+    "rgba(0,0,255,0.5)" = "#0000FF80",
+    "hsl(120, 100%, 25%)" = "#008000",
+    "hsla(0deg 100% 50% / 1)" = "#FF0000",
+    "#f00" = "#FF0000",
+    "#0f08" = "#00FF0088",
+    "#336699" = "#336699",
+    transparent = "transparent"
+  )
+  expect_identical(.vl_colour_from_css(names(css)), unname(css))
+  expect_identical(
+    .vl_colour_from_css(c("nocolour", "rgb(1, 2)", "hsl(x, 1%, 1%)", NA)),
+    rep(NA_character_, 4)
+  )
+  d <- list(list(a = 1, b = 2, g = "u"), list(a = 2, b = 3, g = "v"))
+  bar <- function(mark, enc = list()) {
+    list(
+      data = list(values = d),
+      mark = mark,
+      encoding = c(
+        list(
+          x = list(field = "g", type = "nominal"),
+          y = list(field = "b", type = "quantitative")
+        ),
+        enc
+      )
+    )
+  }
+  # each path a colour arrives by draws: the mark, a value and a range
+  for (vl in list(
+    bar(list(type = "bar", color = "teal")),
+    bar("bar", list(color = list(value = "teal"))),
+    bar(
+      "bar",
+      list(
+        color = list(
+          field = "g",
+          type = "nominal",
+          scale = list(range = c("teal", "rgb(10, 20, 30)"))
+        )
+      )
+    )
+  )) {
+    p <- spec_from_vegalite(vl)
+    expect_no_error(.build_panels(p))
+  }
+  # one that is no colour is left out, and reported
+  expect_warning(
+    p <- spec_from_vegalite(bar(list(type = "bar", color = "nocolour"))),
+    "nocolour"
+  )
+  expect_null(p@layers[[1]]@params$fill)
+  expect_warning(
+    p <- spec_from_vegalite(bar("bar", list(color = list(value = "nocolour")))),
+    "nocolour"
+  )
+  expect_null(p@layers[[1]]@params$color)
 })
 
 test_that("histogram maps to bar + bin + count", {
