@@ -529,6 +529,14 @@ NULL
   srec$palette <- NULL
   srec$range <- r[c(1L, length(r))]
   dom <- srec$domain
+  # a date or date-time domain (read from epoch milliseconds) keeps its ends
+  if (.is_time_ir(dom)) {
+    x <- .time_from_ir(dom)
+    if (length(x) > 2L) {
+      srec$domain <- .time_to_ir(x[c(1L, length(x))])
+    }
+    return(srec)
+  }
   if (is.list(dom)) {
     dom <- unlist(dom, use.names = FALSE)
   }
@@ -605,12 +613,31 @@ NULL
   if (length(r) != length(at) || !all(is.finite(r))) {
     return(def)
   }
+  # Vega-Lite reads a temporal domain in epoch milliseconds: a date's days
+  # and a date-time's seconds (a time of day's, on 1 January 1970 UTC)
+  # scaled to them
+  ms <- if (identical(def$type, "temporal")) {
+    if (inherits(values, "Date")) {
+      864e5
+    } else if (inherits(values, c("POSIXct", "difftime"))) {
+      1000
+    } else {
+      return(def)
+    }
+  }
   def$scale$domain <- if (identical(trained$type, "discrete")) {
     .vl_typed_domain(as.character(at), values)
   } else {
-    at
+    at * (ms %||% 1)
   }
   def$scale$range <- .vl_point_area(r)
+  # a time of day's `type: "utc"` first, whether its domain was given or not
+  if (!identical(trained$type, "discrete")) {
+    def$scale <- def$scale[union(
+      intersect("type", names(def$scale)),
+      names(def$scale)
+    )]
+  }
   if (identical(trained$type, "discrete")) {
     # Vega-Lite's default scale for a discrete size is a point scale, which
     # spreads the levels evenly between the range's ends; an ordinal one
@@ -1280,6 +1307,36 @@ NULL
   }
   srec$type <- "time"
   srec[slots] <- lapply(vals, .time_to_ir)
+  srec
+}
+
+# An imported scale record on a temporal field (`time_field`) whose values
+# read back as dates: limits and breaks that read as date-times at UTC
+# midnight (epoch milliseconds, as a size scale's domain is written) are
+# those dates, on a date scale.
+.vl_date_scale <- function(srec, data) {
+  field <- srec$time_field
+  srec$time_field <- NULL
+  col <- if (is.data.frame(data) && is.character(field)) data[[field]]
+  if (!inherits(col, "Date")) {
+    return(srec)
+  }
+  slots <- intersect(c("domain", "breaks"), names(srec))
+  slots <- slots[vapply(srec[slots], .is_time_ir, logical(1))]
+  vals <- lapply(srec[slots], .time_from_ir)
+  timed <- vapply(vals, inherits, logical(1), what = "POSIXct")
+  midnight <- vapply(
+    vals,
+    function(x) all(is.na(x) | as.numeric(x) %% 86400 == 0),
+    logical(1)
+  )
+  if (!any(timed) || !all(midnight)) {
+    return(srec)
+  }
+  srec[slots[timed]] <- lapply(vals[timed], function(x) {
+    .time_to_ir(structure(as.numeric(x) %/% 86400, class = "Date"))
+  })
+  srec$type <- "date"
   srec
 }
 
@@ -2739,6 +2796,11 @@ spec_from_vegalite <- function(
             srec$domain <- NULL
           }
         }
+        # a date field's scale becomes a date scale once its values are read
+        # back as dates (`.vl_date_scale()`)
+        if (identical(def$type, "temporal") && is.character(def$field)) {
+          srec$time_field <- def$field
+        }
         # a time of day's scale becomes a time scale once its field is read
         # back as times of day (`.vl_hms_scale()`)
         if (.vl_is_hms_def(def)) {
@@ -2851,6 +2913,7 @@ spec_from_vegalite <- function(
     data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])
   }
 
+  scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
   ir <- list(version = .SPEC_VERSION, layers = layers)
   if (length(scales)) {
