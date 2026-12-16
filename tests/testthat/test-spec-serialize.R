@@ -1167,3 +1167,43 @@ test_that("a date record reads only whole dates, epoch milliseconds and its zone
   expect_identical(back@scales[[1]]@domain, local)
   expect_identical(back@data$t, local)
 })
+
+test_that("inline data reads only whole dates and date-times and known zones", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(
+    day = as.Date(c("2020-01-01", NA)),
+    at = as.POSIXct(c("2020-01-01 10:30:00", NA), tz = "Europe/Berlin"),
+    clock = .new_hms(c(3600, NA)),
+    y = 1:2
+  )
+  p <- vplot(d) |> mark_point(x = day, y = y)
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(back@data$day, d$day)
+  expect_identical(back@data$at, d$at)
+  expect_identical(back@data$clock, d$clock)
+  ir <- jsonlite::fromJSON(
+    spec_to_json(p),
+    simplifyVector = TRUE,
+    simplifyDataFrame = FALSE
+  )
+  refused <- function(ir, msg, where) {
+    err <- expect_error(from_spec(ir), msg, class = "vellumplot_unsafe_spec")
+    expect_identical(err$field, where)
+  }
+  bad <- ir
+  bad$data$values$day[1] <- "2020-01-01junk"
+  refused(bad, "2020-01-01junk", "data$values$day")
+  bad$data$values$day[1] <- "garbage"
+  refused(bad, "garbage", "data$values$day")
+  # a trusted spec reports the same, without the untrusted-spec class
+  expect_error(from_spec(bad, trusted = TRUE), class = "vellumplot_bad_spec")
+  bad <- ir
+  bad$data$values$at[1] <- "2020-01-01 10:30:00 tomorrow"
+  refused(bad, "is not a date-time", "data$values$at")
+  bad <- ir
+  bad$data$value_tz$at <- "Mars/Olympus_Mons"
+  refused(bad, "OlsonNames", "data$values$at")
+  bad <- ir
+  bad$data$values$clock <- c("noon", NA)
+  refused(bad, "seconds", "data$values$clock")
+})

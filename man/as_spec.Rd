@@ -139,6 +139,13 @@ settings some mark or stat takes. An unknown key is refused, because a
 reader that looks up \code{fun} would otherwise find a key named \code{funX};
 \item a layer's \code{interactivity} may hold only the per-row arguments, each a
 column or a constant (a tooltip also an array of \verb{\{"field", "title"\}});
+\item a \code{field}, in a channel or in \code{interactivity}, must be a column of the
+data, unless the layer has a stat or the channel is \code{after_stat}; it may
+not be empty or a name R reads as dots (\code{...}, \code{..1});
+\item inline dates and date-times must be whole \code{YYYY-MM-DD} and
+\verb{YYYY-MM-DD hh:mm:ss} text, times of day numbers of seconds, and a
+column's time zone must be one of \code{\link[=OlsonNames]{OlsonNames()}} (or \code{""}, the session's
+zone);
 \item a function named as text (\code{fun}, \code{fun.min}, \code{fun.max}, \code{fun.data},
 \code{distribution}, and \code{mark_signif()}'s \code{method}) must be one string: one
 of the functions above, \code{"mad"}, \code{"IQR"}, \code{"quantile"}, a summary

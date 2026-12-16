@@ -53,7 +53,7 @@
       "type": "object",
       "description": "An encoding channel: a data field or an expression over fields.",
       "properties": {
-        "field": { "type": "string", "description": "A bare column name." },
+        "field": { "type": "string", "minLength": 1, "description": "A bare column name." },
         "expr": { "type": "string", "description": "An expression over columns, e.g. \"log(x)\" or \"factor(cyl)\". Mutually exclusive with field." },
         "type": { "enum": ["", "quantitative", "nominal", "ordinal", "temporal"], "description": "Optional scale-type hint; empty means infer." },
         "after_stat": { "type": "boolean", "description": "The field is a statistic computed by the mark's stat (e.g. count)." },
@@ -131,7 +131,7 @@
                     "type": "object",
                     "required": ["field"],
                     "additionalProperties": false,
-                    "properties": { "field": { "type": "string" }, "title": { "type": "string" } }
+                    "properties": { "field": { "type": "string", "minLength": 1 }, "title": { "type": "string" } }
                   }
                 }
               ]
@@ -146,7 +146,7 @@
     },
     "interactive_value": {
       "oneOf": [
-        { "type": "object", "required": ["field"], "additionalProperties": false, "properties": { "field": { "type": "string" } } },
+        { "type": "object", "required": ["field"], "additionalProperties": false, "properties": { "field": { "type": "string", "minLength": 1 } } },
         { "type": "object", "required": ["value"], "additionalProperties": false, "properties": { "value": { "type": ["string", "number", "boolean"] } } }
       ]
     },

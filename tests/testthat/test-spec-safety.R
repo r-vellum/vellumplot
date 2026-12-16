@@ -507,6 +507,9 @@ test_that("every mark that serializes reads back under the untrusted default", {
   d <- mtcars
   d$cyl_f <- factor(d$cyl)
   d$name <- rownames(mtcars)
+  # the end points `mark_edges()` maps by default
+  d$xend <- d$wt + 1
+  d$yend <- d$mpg + 1
   tries <- list(
     function(f) f(vplot(d), x = wt, y = mpg),
     function(f) f(vplot(d), x = mpg),
@@ -634,4 +637,59 @@ test_that("a data column cannot set a size, and interaction() takes few variable
     class = "vellumplot_unsafe_spec"
   )
   expect_no_error(check(quote(cut(x, c(0, 5e4, Inf)))))
+})
+
+test_that("a field must name a column of the data", {
+  refused <- function(layer, where, msg) {
+    err <- expect_error(
+      from_spec(unsafe_spec(layer)),
+      msg,
+      class = "vellumplot_unsafe_spec"
+    )
+    expect_identical(err$field, where)
+  }
+  enc <- function(x) list(encoding = list(x = x, y = list(field = "mpg")))
+  refused(
+    enc(list(field = "")),
+    "layers[[1]]$encoding$x$field",
+    "must not be empty"
+  )
+  for (dots in c("...", "..1")) {
+    refused(
+      enc(list(field = dots)),
+      "layers[[1]]$encoding$x$field",
+      "cannot name a column"
+    )
+  }
+  refused(
+    enc(list(field = "nope")),
+    "layers[[1]]$encoding$x$field",
+    "`nope` is not a column"
+  )
+  ia <- function(rec) {
+    c(enc(list(field = "wt")), list(interactivity = rec))
+  }
+  refused(
+    ia(list(data_id = list(field = "nope"))),
+    "layers[[1]]$interactivity$data_id$field",
+    "`nope` is not a column"
+  )
+  refused(
+    ia(list(tooltip = list(list(field = "wt"), list(field = "...")))),
+    "layers[[1]]$interactivity$tooltip[[2]]$field",
+    "cannot name a column"
+  )
+  # a stat variable, and a field a stat computes, are not data columns
+  expect_no_error(from_spec(unsafe_spec(enc(list(
+    field = "count",
+    after_stat = TRUE
+  )))))
+  expect_no_error(from_spec(unsafe_spec(list(
+    mark = "bar",
+    stat = "count",
+    encoding = list(x = list(field = "cyl"), y = list(field = "n"))
+  ))))
+  # a column the reader takes as a plain name passes
+  ok <- from_spec(unsafe_spec(ia(list(tooltip = list(field = "cyl")))))
+  expect_s3_class(ok@layers[[1]]@interactivity$tooltip, "quosure")
 })
