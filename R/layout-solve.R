@@ -592,13 +592,17 @@ NULL
   if (!is.null(hv$h$sec)) {
     out$x2_keep <- keep_x(
       hv$h$sec,
-      .el_rot(rt[["axis.text.x"]]),
+      .axis_rot(hv$h$sec, rt[["axis.text.x"]]),
       wrapped[["x2"]],
       shared
     )
   }
   if (!is.null(hv$v$sec)) {
-    out$y2_keep <- keep_y(hv$v$sec, .el_rot(rt[["axis.text.y"]]), shared)
+    out$y2_keep <- keep_y(
+      hv$v$sec,
+      .axis_rot(hv$v$sec, rt[["axis.text.y"]]),
+      shared
+    )
   }
   out
 }
@@ -719,7 +723,11 @@ NULL
       what,
       sec = function(s) NULL,
       sec_labels = function(s) {
-        if (isTRUE(s$labels_gone)) NULL else `[[<-`(s, "labels_gone", TRUE)
+        if (isTRUE(s$labels_gone) || !.axis_shows_labels(s)) {
+          NULL
+        } else {
+          `[[<-`(s, "labels_gone", TRUE)
+        }
       },
       sec_title = function(s) {
         if (is.null(s$name) || identical(s$name, "")) {

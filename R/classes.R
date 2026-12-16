@@ -158,7 +158,9 @@ LayerSpec <- S7::new_class(
 # normalised forward function mapping primary data values to secondary data
 # values (monotonic); `dup = TRUE` marks a plain duplicate (`dup_axis()`).
 # `guide` is the axis guide a duplicate derives from its scale's own `guide =`
-# (as ggplot2's `derive()`, which reads the scale's guide, not `guides()`).
+# (as ggplot2's `derive()`, which reads the scale's guide, not `guides()`);
+# `own_guide` the one given with `sec_axis(guide = )` or `dup_axis(guide = )`,
+# which wins over it.
 SecAxisSpec <- S7::new_class(
   "SecAxisSpec",
   package = "vellumplot",
@@ -168,7 +170,8 @@ SecAxisSpec <- S7::new_class(
     breaks = .breaks_property(), # secondary-unit breaks
     labels = S7::new_property(S7::class_any, default = NULL), # explicit labels / fn
     dup = S7::new_property(S7::class_logical, default = FALSE), # a plain duplicate
-    guide = S7::new_property(S7::class_any, default = NULL) # derived axis guide
+    guide = S7::new_property(S7::class_any, default = NULL), # derived axis guide
+    own_guide = S7::new_property(S7::class_any, default = NULL) # sec_axis(guide = )
   )
 )
 
@@ -198,6 +201,7 @@ ScaleSpec <- S7::new_class(
     date_labels = S7::new_property(S7::class_any, default = NULL), # date/time: format string
     guide = S7::new_property(S7::class_any, default = NULL), # "none"/guide spec (legend control)
     sec_axis = S7::new_property(S7::class_any, default = NULL), # SecAxisSpec | NULL (secondary axis)
+    sec_guide = S7::new_property(S7::class_any, default = NULL), # guides(x.sec = ): the secondary axis's guide
     expand = S7::new_property(S7::class_any, default = NULL), # continuous position: c(mult, add) axis padding; NULL = default 5%
     drop = S7::new_property(S7::class_any, default = NULL), # discrete scales: drop unused factor levels (NULL = TRUE)
     show_limits = S7::new_property(S7::class_any, default = NULL), # binned: label the limits framing user breaks (TRUE) or not (NULL/FALSE)

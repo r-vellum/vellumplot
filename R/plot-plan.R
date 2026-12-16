@@ -205,6 +205,7 @@ NULL
   co <- sfc$co
 
   .check_layout_mark_solo(spec)
+  spec <- .drop_unsupported_sec_guides(spec, co)
 
   built <- .build_panels(spec, frozen_scales = frozen_scales)
   built$sf_geographic <- sfc$sf_geographic

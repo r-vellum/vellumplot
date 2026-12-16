@@ -15,9 +15,9 @@ NULL
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Named by aesthetic, e.g. `guides(color = "none", shape = guide_legend(reverse = TRUE))`.
-#'   `x.sec` and `y.sec` (the guides of secondary axes in ggplot2) are
-#'   ignored with a warning: a secondary axis draws the default axis guide
-#'   (see [sec_axis()]).
+#'   `x.sec` and `y.sec` take the secondary axes' guides, [guide_axis()] or
+#'   `"none"`, over a `sec_axis(guide = )`; on a scale with no `sec.axis` an
+#'   axis guide duplicates the primary axis, as in ggplot2 (see [sec_axis()]).
 #' @param title An axis/legend title override, or `NULL` to keep the default.
 #' @param reverse Reverse the order of the legend keys / the colour bar.
 #' @param barwidth,barheight The colour bar's own width and height, in millimetres
@@ -128,9 +128,12 @@ guides <- function(plot, ...) {
     cli::cli_abort("All arguments to {.fn guides} must be named by aesthetic.")
   }
   for (aes in nm) {
-    # a secondary axis keeps the default axis guide
     if (aes %in% c("x.sec", "y.sec")) {
-      .warn_sec_guide(args[[aes]], "guides", aes)
+      plot <- .set_sec_guide(
+        plot,
+        substr(aes, 1L, 1L),
+        .sec_guide_arg(args[[aes]], aes)
+      )
       next
     }
     plot <- .set_guide(plot, aes, args[[aes]])
@@ -560,6 +563,28 @@ guide_axis_logticks <- function(
   } else {
     s <- ScaleSpec(aesthetic = aesthetic)
     s@guide <- guide
+    plot@scales <- c(plot@scales, list(s))
+  }
+  plot
+}
+
+# Set the secondary-axis guide (`guides(x.sec = )`) of position aesthetic
+# `aesthetic` on its scale, adding a guide-only scale when none is declared;
+# `.add_scale()` keeps it when a scale is declared later.
+.set_sec_guide <- function(plot, aesthetic, guide) {
+  if (is.null(guide)) {
+    return(plot)
+  }
+  idx <- which(vapply(
+    plot@scales,
+    function(s) identical(s@aesthetic, aesthetic),
+    logical(1)
+  ))
+  if (length(idx)) {
+    plot@scales[[idx[length(idx)]]]@sec_guide <- guide
+  } else {
+    s <- ScaleSpec(aesthetic = aesthetic)
+    s@sec_guide <- guide
     plot@scales <- c(plot@scales, list(s))
   }
   plot

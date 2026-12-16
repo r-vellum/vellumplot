@@ -237,6 +237,55 @@ NULL
   invisible()
 }
 
+# A secondary axis asked for only by `guides(x.sec = )` (no `sec.axis`) where
+# none can be drawn -- under coord_flip(), a polar, transformed or map coord,
+# with a marginal plot, or on a free facet scale -- is left out with a
+# warning, as ggplot2 draws such a guide or ignores it, rather than abort as
+# for an explicit `sec.axis`. Returns `spec` without those guides.
+.drop_unsupported_sec_guides <- function(spec, co) {
+  free <- .free_position_aes(spec)
+  why <- if (co@kind %in% c("flip", "polar", "trans")) {
+    sprintf(
+      "{.fn %s}",
+      c(flip = "coord_flip", polar = "coord_polar", trans = "coord_trans")[[
+        co@kind
+      ]]
+    )
+  } else if (identical(co@kind, "sf") || .has_sf_layer(spec)) {
+    "a map"
+  } else if (!is.null(spec@marginal)) {
+    "{.fn add_marginal}"
+  }
+  for (i in seq_along(spec@scales)) {
+    s <- spec@scales[[i]]
+    if (
+      !s@aesthetic %in% c("x", "y") ||
+        !is.null(s@sec_axis) ||
+        !is.list(s@sec_guide)
+    ) {
+      next
+    }
+    reason <- why %||%
+      (if (isTRUE(free[[s@aesthetic]])) "free facet scales")
+    if (is.null(reason)) {
+      next
+    }
+    cli::cli_warn(
+      paste0(
+        "{.code guides(",
+        s@aesthetic,
+        ".sec = )} draws no secondary axis with ",
+        reason,
+        "."
+      ),
+      call = NULL
+    )
+    s@sec_guide <- NULL
+    spec@scales[[i]] <- s
+  }
+  spec
+}
+
 # Secondary axes (sec_axis()/dup_axis()) are v1-scoped to the default Cartesian
 # system with shared position scales; reject the unsupported combinations up
 # front with a clear message rather than mis-drawing. A map (`sf`, coord_sf()
@@ -251,7 +300,7 @@ NULL
   sf = FALSE
 ) {
   sec_aes <- unique(vapply(
-    Filter(function(s) !is.null(s@sec_axis), spec@scales),
+    Filter(function(s) !is.null(.sec_axis_of(s)), spec@scales),
     function(s) s@aesthetic,
     character(1)
   ))

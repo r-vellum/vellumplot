@@ -1590,13 +1590,27 @@ test_that("hidden breaks survive the JSON round trip and reach Vega-Lite", {
   expect_null(vl$encoding$y$axis)
 })
 
-test_that("sec_axis(guide = ) and dup_axis(guide = ) warn that the guide is ignored", {
-  expect_warning(
-    sec_axis(~ . * 2, guide = guide_axis(angle = 90)),
-    "ignores `guide`"
+test_that("sec_axis(guide = ) and dup_axis(guide = ) take a guide_axis() or \"none\"", {
+  expect_identical(
+    sec_axis(~ . * 2, guide = guide_axis(angle = 90))@own_guide$angle,
+    90
   )
-  expect_warning(dup_axis(guide = guide_none()), "ignores `guide`")
-  # the default (waiver()) and NULL say nothing
-  expect_no_warning(sec_axis(~ . * 2, guide = waiver()))
-  expect_no_warning(dup_axis(guide = NULL))
+  expect_identical(dup_axis(guide = guide_none())@own_guide, "none")
+  expect_identical(dup_axis(guide = "none")@own_guide, "none")
+  # the default (waiver()) and NULL leave the guide to be derived
+  expect_null(sec_axis(~ . * 2, guide = waiver())@own_guide)
+  expect_null(dup_axis(guide = NULL)@own_guide)
+  expect_error(sec_axis(~ . * 2, guide = guide_legend()), "guide_axis")
+  # it wins over the guide a dup_axis() derives from its scale
+  sc <- train_scales(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(
+        guide = guide_axis(minor.ticks = TRUE),
+        sec.axis = dup_axis(guide = guide_axis(angle = 45))
+      )
+  )$x
+  expect_identical(sc$sec$axis_guide$angle, 45)
+  expect_false(isTRUE(sc$sec$axis_guide$minor.ticks))
+  expect_true(sc$axis_guide$minor.ticks)
 })

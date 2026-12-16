@@ -39,9 +39,10 @@ labels. Not given, \code{sec_axis()} uses the default number format and
 \code{breaks} is not given either); \code{dup_axis(labels = waiver())} formats the
 breaks afresh, so a primary \code{labels = NULL} does not hide them.}
 
-\item{guide}{Accepted for ggplot2 compatibility. A secondary axis keeps
-the default axis guide, so any guide given here is ignored, with a
-warning.}
+\item{guide}{The secondary axis's guide: \code{\link[=guide_axis]{guide_axis()}} or \code{"none"} (no
+ticks, labels or line; the title stays). \code{\link[=waiver]{waiver()}}, the default, draws
+the plain axis for \code{sec_axis()} and copies the scale's own guide for
+\code{dup_axis()}. \code{guides(x.sec = , y.sec = )} overrides it.}
 }
 \value{
 A \code{SecAxisSpec} to pass to \code{sec.axis}.
@@ -59,12 +60,14 @@ its own data.
 \code{sec_axis()} maps the primary axis through \code{transform}; \code{dup_axis()} is the
 identity special case (a plain duplicate) with tidy defaults.
 
-As in ggplot2, \code{dup_axis()} also repeats the minor ticks of its scale's
-own guide (\code{scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))});
-a guide set with \code{guides(x = )} styles the primary axis only, and
-\code{sec_axis()} draws major ticks only. A secondary axis has no guide of its
-own yet: \code{sec_axis(guide = )}, \code{dup_axis(guide = )} and
-\code{guides(x.sec = , y.sec = )} warn that they are ignored.
+A secondary axis takes its own guide, as in ggplot2: \code{\link[=guide_axis]{guide_axis()}} (angle,
+\code{n.dodge}, \code{check.overlap}, \code{minor.ticks}, \code{cap}, \code{title}) or \code{"none"}, given
+with \code{guides(x.sec = , y.sec = )} or with \code{sec_axis(guide = )}; the first
+wins. Without one, \code{dup_axis()} copies its scale's own guide
+(\code{scale_x_continuous(guide = )}, not \code{guides(x = )}, as ggplot2's
+\code{derive()}) and \code{sec_axis()} draws the plain axis. A guide given with
+\code{guides(x.sec = )} on a scale with no \code{sec.axis} duplicates the primary
+axis, without a title, as in ggplot2.
 }
 \section{Limitations (current version)}{
 

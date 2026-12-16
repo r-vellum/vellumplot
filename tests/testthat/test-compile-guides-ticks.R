@@ -292,3 +292,29 @@ test_that("polar panels draw radius ticks up the spoke, the labels past them, as
     0L
   )
 })
+
+test_that("a secondary axis draws the minor ticks and hides by its own guide, as ggplot2's", {
+  p <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
+  kinds <- function(q, side) {
+    t <- panel_ticks(q)$ticks
+    length(unique(t$mm[t$side == side]))
+  }
+  minor <- guide_axis(minor.ticks = TRUE)
+  q <- p |> scale_x_continuous(sec.axis = sec_axis(~ . * 2, guide = minor))
+  expect_identical(kinds(q, "top"), 2L)
+  expect_identical(kinds(q, "bottom"), 1L)
+  q <- p |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 2)) |>
+    guides(y.sec = minor)
+  expect_identical(kinds(q, "right"), 2L)
+  expect_identical(kinds(q, "left"), 1L)
+  # "none": no ticks and no labels on that side, the title kept
+  q <- p |>
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, name = "twice")) |>
+    guides(x.sec = "none")
+  expect_identical(kinds(q, "top"), 0L)
+  txt <- drawn_text(layout_scene(q))
+  box <- panel_ticks(q)$panel
+  above <- txt[txt$y1 < box[2], ]
+  expect_identical(above$label, "twice")
+})

@@ -120,24 +120,19 @@ NULL
 # longer minor ticks. A side whose tick element is blank takes none, and a
 # negative length, which points the ticks into the panel, takes none either.
 # `sc` is the side's trained scale, or for a secondary axis (`sec = TRUE`)
-# its companion (`sc$sec`), whose `minor.ticks` says whether a dup_axis()
-# mirrors the minor ticks.
+# its companion (`sc$sec`), which carries its own guide.
 .axis_tick_room <- function(rt, side, sc, sec = FALSE) {
+  guide <- .axis_guide_of(sc)
   major <- if (.is_blank(rt[[paste0("axis.ticks.", side)]])) {
     0
   } else {
     .tick_length(rt, side)
   }
-  guide <- if (!sec) .axis_guide_of(sc)
-  lt <- guide$logticks
+  lt <- if (!sec) guide$logticks
   if (!is.null(lt) && !isTRUE(sc$discrete)) {
     major <- major * max(lt$long, lt$mid, lt$short)
   }
-  minor <- if (sec) {
-    isTRUE(sc$minor.ticks)
-  } else {
-    isTRUE(guide$minor.ticks) && !isTRUE(sc$discrete)
-  }
+  minor <- isTRUE(guide$minor.ticks) && !isTRUE(sc$discrete)
   minor <- minor && !.is_blank(rt[[paste0("axis.minor.ticks.", side)]])
   max(0, major, if (minor) .tick_length(rt, side, minor = TRUE))
 }
@@ -170,11 +165,7 @@ NULL
       scene <- .tick_segments(scene, b, len, el, side, seed)
     }
   }
-  minor <- if (sec) {
-    isTRUE(sc$minor.ticks)
-  } else {
-    isTRUE(guide$minor.ticks) && continuous
-  }
+  minor <- isTRUE(guide$minor.ticks) && continuous
   mel <- rt[[paste0("axis.minor.ticks.", side)]]
   if (minor && !.is_blank(mel)) {
     scene <- .tick_segments(
@@ -680,13 +671,11 @@ NULL
   scope = .plot_scope(),
   free = FALSE
 ) {
-  # A secondary axis keeps the plain guide; the primary one honours its
-  # `guide_axis()` (angle, dodging, overlap, cap) or `guide_none()`.
+  # The axis honours its `guide_axis()` (angle, dodging, overlap, cap) or
+  # `guide_none()`, a secondary axis its own (`.attach_sec_guide()`).
   # (a secondary axis whose labels the layout solve gave back draws none)
   guide <- if (sec && isTRUE(sc$labels_gone)) {
     list(kind = "none")
-  } else if (sec) {
-    .axis_guide_of(list())
   } else {
     .axis_guide_of(sc)
   }
