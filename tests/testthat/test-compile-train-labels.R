@@ -773,6 +773,48 @@ test_that("a time of day axis breaks and labels as clock times", {
   )
 })
 
+test_that("scale_x_time(date_breaks = ) steps times of day by its interval", {
+  d <- data.frame(t = .new_hms(c(1000, 20000, 30000)), y = 1:3)
+  x <- .build_panels(
+    vplot(d) |> mark_point(x = t, y = y) |> scale_x_time(date_breaks = "90 min")
+  )$scales$x
+  expect_identical(x$breaks, 5400 * 1:5)
+  expect_identical(x$labels[1:2], c("01:30:00", "03:00:00"))
+  # with date_labels, on seconds, and on y within limits
+  x <- .build_panels(
+    vplot(transform(d, t = as.numeric(t))) |>
+      mark_point(x = t, y = y) |>
+      scale_x_time(date_breaks = "2 hours", date_labels = "%H:%M")
+  )$scales$x
+  expect_identical(x$labels, c("02:00", "04:00", "06:00", "08:00"))
+  y <- .build_panels(
+    vplot(d) |>
+      mark_point(x = y, y = t) |>
+      scale_y_time(date_breaks = "3 hours", limits = .new_hms(c(0, 43200)))
+  )$scales$y
+  expect_identical(y$breaks, 10800 * 0:4)
+  # a labelling function sees times of day
+  seen <- NULL
+  .build_panels(
+    vplot(d) |>
+      mark_point(x = t, y = y) |>
+      scale_x_time(date_breaks = "4 hours", labels = function(b) {
+        seen <<- b
+        format(b)
+      })
+  )
+  expect_s3_class(seen, "hms")
+  # a time colour scale's legend steps by it too
+  p <- vplot(d) |> mark_point(x = y, y = y, color = t)
+  p@scales <- list(
+    ScaleSpec(aesthetic = "color", type = "time", date_breaks = "3 hours")
+  )
+  expect_identical(
+    .build_panels(p)$scales$color$legend_labels,
+    c("03:00:00", "06:00:00")
+  )
+})
+
 test_that("a colour over times of day trains a continuous scale with clock-time keys", {
   d <- data.frame(t = .new_hms(c(10000, 20000, 30000)), y = 1:3)
   for (aes in c("color", "size")) {
