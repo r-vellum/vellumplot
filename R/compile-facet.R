@@ -194,8 +194,14 @@ NULL
     dim <- .facet_dim(facet@cols, datas)
     levs <- dim$levels
     n <- length(levs)
+    # With neither given, ggplot2's `wrap_dims()`: `grDevices::n2mfrow()`'s
+    # rows and columns swapped, so three panels lie in one row, not 2 x 2.
     ncol <- facet@ncol %||%
-      (if (!is.null(facet@nrow)) ceiling(n / facet@nrow) else ceiling(sqrt(n)))
+      (if (!is.null(facet@nrow)) {
+        ceiling(n / facet@nrow)
+      } else {
+        grDevices::n2mfrow(n)[1]
+      })
     ncol <- max(1L, as.integer(ncol))
     nrow <- as.integer(ceiling(n / ncol))
     rows <- .rows_by_level(key, levs)

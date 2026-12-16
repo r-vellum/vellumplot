@@ -193,9 +193,9 @@
       
       
       $panels
-       [1] "axis-x-3"        "axis-x-5"        "axis-y-2"        "axis-y-5"       
-       [5] "panel-1-1"       "panel-1-2"       "panel-2-1"       "plot-background"
-       [9] "strip-1-1"       "strip-1-2"       "strip-2-1"      
+       [1] "axis-x-3"        "axis-x-5"        "axis-x-7"        "axis-y-2"       
+       [5] "panel-1-1"       "panel-1-2"       "panel-1-3"       "plot-background"
+       [9] "strip-1-1"       "strip-1-2"       "strip-1-3"      
       
       $scales
       $scales[[1]]
@@ -222,7 +222,7 @@
       
       $scales[[3]]
       $scales[[3]]$panel
-      [1] "panel-2-1"
+      [1] "panel-1-3"
       
       $scales[[3]]$x
       [1] 1.317 5.620
