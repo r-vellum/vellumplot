@@ -9,7 +9,8 @@
 mark_raster() draws the same as one raster image (a fast path requiring a
 complete regular grid). mark_bin2d() bins continuous x/y into a grid and
 colours each cell by count. mark_density() draws a 1-D kernel density of x
-as a filled curve. On all of them a color given alongside a fill (or the
+as a filled curve; map y instead for a horizontal density along y, as in
+ggplot2. On all of them a color given alongside a fill (or the
 default count fill of mark_bin2d() / mark_hex()) outlines the shapes; a
 color alone fills them. Unmapped, tiles, rasters and densities fill with
 col_mix(ink, paper, 0.2) from the theme's element_geom() (&quot;grey20&quot; on
@@ -19,7 +20,8 @@ curve, filled like an area.)"><meta property="og:description" content="mark_tile
 mark_raster() draws the same as one raster image (a fast path requiring a
 complete regular grid). mark_bin2d() bins continuous x/y into a grid and
 colours each cell by count. mark_density() draws a 1-D kernel density of x
-as a filled curve. On all of them a color given alongside a fill (or the
+as a filled curve; map y instead for a horizontal density along y, as in
+ggplot2. On all of them a color given alongside a fill (or the
 default count fill of mark_bin2d() / mark_hex()) outlines the shapes; a
 color alone fills them. Unmapped, tiles, rasters and densities fill with
 col_mix(ink, paper, 0.2) from the theme's element_geom() (&quot;grey20&quot; on
@@ -89,7 +91,8 @@ curve, filled like an area.)"><meta property="og:image" content="https://r-vellu
 <code>mark_raster()</code> draws the same as one raster image (a fast path requiring a
 complete regular grid). <code>mark_bin2d()</code> bins continuous <code>x</code>/<code>y</code> into a grid and
 colours each cell by count. <code>mark_density()</code> draws a 1-D kernel density of <code>x</code>
-as a filled curve. On all of them a <code>color</code> given alongside a <code>fill</code> (or the
+as a filled curve; map <code>y</code> instead for a horizontal density along y, as in
+ggplot2. On all of them a <code>color</code> given alongside a <code>fill</code> (or the
 default count fill of <code>mark_bin2d()</code> / <code>mark_hex()</code>) outlines the shapes; a
 <code>color</code> alone fills them. Unmapped, tiles, rasters and densities fill with
 <code>col_mix(ink, paper, 0.2)</code> from the theme's <code><a href="element_geom.html">element_geom()</a></code> (<code>"grey20"</code> on
@@ -127,6 +130,7 @@ curve, filled like an area.)</p>
 <span>  bw <span class="op">=</span> <span class="st">"nrd0"</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  trim <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  orientation <span class="op">=</span> <span class="cn">NA</span>,</span>
 <span>  blend <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  sketch <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  data <span class="op">=</span> <span class="cn">NULL</span></span>
@@ -152,7 +156,7 @@ curve, filled like an area.)</p>
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Encodings (tidy-eval): <code>x</code>, <code>y</code>, <code>fill</code> for tile/raster; <code>x</code>, <code>y</code>
-for bin2d; <code>x</code> (+ <code>fill</code>/<code>color</code>) for density. <code>mark_tile()</code> also takes
+for bin2d; <code>x</code> or <code>y</code> (+ <code>fill</code>/<code>color</code>) for density. <code>mark_tile()</code> also takes
 <code>width</code> and <code>height</code> (data units; default the resolution, so tiles abut).
 On a continuous axis the tiles' edges train the scale, as in ggplot2, so
 the end tiles are not clipped.</p></dd>
@@ -221,6 +225,12 @@ name is not case sensitive. <code>adjust</code> multiplies it.</p></dd>
 density over the range of the whole layer's <code>x</code>, as ggplot2 does; <code>TRUE</code>
 trims each group's curve to the range of its own data. The curve never runs
 past the data, so the axis is not padded by the kernel's tails.</p></dd>
+
+
+<dt id="arg-orientation">orientation<a class="anchor" aria-label="anchor" href="#arg-orientation"></a></dt>
+<dd><p>For <code>mark_density()</code>, <code>NA</code> (default) to infer it
+(horizontal when only <code>y</code> is mapped), <code>"x"</code> for a density along x, or
+<code>"y"</code> for one along y.</p></dd>
 
 </dl></div>
     <div class="section level2">
