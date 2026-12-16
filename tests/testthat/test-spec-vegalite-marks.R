@@ -102,6 +102,39 @@ test_that("histogram maps to bar + bin + count", {
   expect_identical(vl$encoding$y$aggregate, "count")
 })
 
+test_that("a box plot with a colour and no fill exports white boxes outlined in it", {
+  d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
+  p <- vplot(d) |> mark_boxplot(x = g, y = v, color = g)
+  vl <- spec_to_vegalite(p)
+  # Vega-Lite fills the boxes with a colour encoding: the boxes' white fill
+  # outranks it, and the colour maps to the outlines, whiskers and median
+  # through `stroke`, which draws no second legend
+  expect_identical(vl$mark$box, list(fill = "#FFFFFF"))
+  expect_identical(vl$mark$median, list(fill = "transparent"))
+  expect_identical(vl$mark$outliers, list(filled = TRUE))
+  expect_identical(vl$encoding$stroke$field, "g")
+  expect_true("legend" %in% names(vl$encoding$stroke))
+  expect_null(vl$encoding$stroke$legend)
+  expect_identical(vl$encoding$color$field, "g")
+  # a constant colour too
+  red <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = v, color = "red"))
+  expect_identical(red$mark$box, list(fill = "#FFFFFF"))
+  expect_identical(red$encoding$stroke, list(value = "#FF0000"))
+  # a fill, mapped or set, fills the boxes as vellumplot does
+  for (q in list(
+    vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = g),
+    vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = "grey80")
+  )) {
+    out <- suppressWarnings(spec_to_vegalite(q))
+    expect_null(out$mark$box)
+    expect_null(out$encoding$stroke)
+  }
+  # the import reads it back as the colour it came from
+  back <- spec_from_vegalite(vl)
+  expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "color"))
+  expect_identical(spec_to_vegalite(back), vl)
+})
+
 test_that("a counted bar chart exports its count and orientation", {
   vl <- spec_to_vegalite(vplot(mtcars) |> mark_bar(x = cyl))
   expect_identical(vl$encoding$x$field, "cyl")
@@ -484,6 +517,7 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       scale_color_manual(values = c("red", "blue")),
     vplot(d) |> mark_bar(y = g),
     vplot(d) |> mark_boxplot(x = g, y = b),
+    vplot(d) |> mark_boxplot(x = g, y = b, color = g),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, size = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),

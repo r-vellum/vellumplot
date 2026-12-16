@@ -60,6 +60,10 @@ scale's \code{name}, else its \code{\link[=labs]{labs()}} entry, else (Vega-Lite
 field. A blank one (\code{labs(x = NULL)}) is a null title, which draws none.
 A title imports as the scale's \code{name}.
 
+A box plot with a \code{color} and no \code{fill} exports its white boxes, and the
+colour also maps to Vega-Lite's \code{stroke}, so the outlines, whiskers and
+median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them
