@@ -204,6 +204,13 @@ test_that("key style resolves from the first filled layer", {
 # it, and the bordered 21-25 with `fill` inside a `color` outline -- in the
 # plot and in the legend keys.
 
+# Colours as the pch tests compare them, "NA" for none.
+pch_colour <- function(v) {
+  v <- as.character(v %||% NA)
+  v[is.na(v)] <- "NA"
+  v
+}
+
 # Every grob_points of a plot: its shapes, fill and outline, and whether it
 # sits inside a legend.
 pch_points <- function(p) {
@@ -216,13 +223,14 @@ pch_points <- function(p) {
       inside <- TRUE
     }
     if (identical(node$class, "grob_points")) {
-      sh <- unique(as.character(val(node$shape)))
-      out[[length(out) + 1L]] <<- data.frame(
+      # one row per distinct shape, fill and outline, whether the grob
+      # takes its colours per point or in its gpar
+      out[[length(out) + 1L]] <<- unique(data.frame(
         legend = inside,
-        shape = paste(sh, collapse = ","),
-        fill = format(val(node$gp$fill) %||% NA),
-        col = format(val(node$gp$col) %||% NA)
-      )
+        shape = as.character(val(node$shape)),
+        fill = pch_colour(val(node$efill) %||% val(node$gp$fill)),
+        col = pch_colour(val(node$ecol) %||% val(node$gp$col))
+      ))
     }
     for (ch in node) {
       if (is.list(ch)) walk(ch, inside)
@@ -291,7 +299,7 @@ test_that("open shapes draw stroke-only, in the plot and the shape legend", {
     scale_shape_manual(values = c(1, 0))
   pts <- pch_points(p)
   marks <- pts[!pts$legend, ]
-  expect_setequal(strsplit(marks$shape, ",")[[1]], c("circle", "square"))
+  expect_setequal(marks$shape, c("circle", "square"))
   expect_true(all(marks$fill == "NA"))
   keys <- pts[pts$legend, ]
   expect_setequal(keys$shape, c("circle", "square"))
@@ -349,7 +357,7 @@ test_that("solid codes and named shapes draw as before", {
   # the solid square fills; the open circle and the unfilled bordered
   # triangle share the no-fill group
   expect_identical(marks$fill[marks$shape == "square"], "black")
-  expect_identical(marks$fill[marks$shape == "circle,triangle"], "NA")
+  expect_true(all(marks$fill[marks$shape %in% c("circle", "triangle")] == "NA"))
 })
 
 test_that("an identity shape scale reads pch codes", {
@@ -392,7 +400,7 @@ pch_pts <- function(p) {
       out[[length(out) + 1L]] <<- data.frame(
         legend = inside,
         shape = as.character(val(node$shape)),
-        col = format(val(node$gp$col) %||% NA),
+        col = pch_colour(val(node$ecol) %||% val(node$gp$col)),
         size = val(node$size$value)
       )
     }

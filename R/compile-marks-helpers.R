@@ -575,11 +575,28 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # `list(list(i =, grob =), ...)`: `i` the points each grob draws (for its
 # provenance rows). vellum's own markers are one `points_grob()`; a composite
 # marker (`.COMPOSITE_PARTS`) is one `points_grob()` per marker part over the
-# same points, and a `path_grob()` per point for a triangle part.
-.marker_grobs <- function(x, y, size, shape, sketch = NULL, gp = NULL) {
+# same points, and a `path_grob()` per point for a triangle part. `col` and
+# `fill`, when given, are per-point colours over `gp`'s, so points of many
+# colours stay one grob and paint in row order.
+.marker_grobs <- function(
+  x,
+  y,
+  size,
+  shape,
+  sketch = NULL,
+  gp = NULL,
+  col = NULL,
+  fill = NULL
+) {
   n <- length(shape)
   size <- rep_len(size, n)
   gp <- gp %||% vellum::vl_gpar()
+  if (!is.null(col)) {
+    col <- rep_len(col, n)
+  }
+  if (!is.null(fill)) {
+    fill <- rep_len(fill, n)
+  }
   pts <- function(i, marker, f = 1) {
     list(
       i = i,
@@ -589,7 +606,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         size = vellum::vl_unit(size[i] * f, "mm"),
         shape = marker,
         sketch = sketch,
-        gp = gp
+        gp = gp,
+        col = .one_or_all(col[i]),
+        fill = .one_or_all(fill[i])
       )
     )
   }
@@ -609,6 +628,13 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
       }
       m <- length(xy$x)
       for (k in hit) {
+        gk <- gp
+        if (!is.null(col)) {
+          gk@col <- col[k]
+        }
+        if (!is.null(fill)) {
+          gk@fill <- fill[k]
+        }
         out <- c(
           out,
           list(list(
@@ -618,7 +644,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
               y[rep(k, m)] + vellum::vl_unit(xy$y * size[k], "mm"),
               id = xy$id,
               sketch = sketch,
-              gp = gp
+              gp = gk
             )
           ))
         )
@@ -626,6 +652,13 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
     }
   }
   out
+}
+
+# A per-element colour vector as a grob constructor's `col`/`fill` takes it:
+# its one value when every element shares it (stored in the grob's gpar, as a
+# single colour always was), else the vector. NULL stays NULL.
+.one_or_all <- function(v) {
+  if (length(v) > 1L && length(unique(v)) == 1L) v[1L] else v
 }
 
 # Is `style` a plain solid marker, filled and outlined in one colour (or not

@@ -297,10 +297,9 @@ test_that("a layer's own data keys rows of that data and says so", {
   prov <- plot_provenance(p)
   l2 <- Filter(function(e) e$layer == 2L, prov)
   expect_true(all(vapply(l2, `[[`, "", "source") == "layer:2"))
-  expect_setequal(unlist(lapply(l2, `[[`, "rows")), 1:3)
-  for (e in l2) {
-    expect_length(unique(ld$g[e$rows]), 1L)
-  }
+  # one grob for the layer, its points in the layer data's row order
+  expect_length(l2, 1L)
+  expect_identical(l2[[1]]$rows, 1:3)
   l1 <- Filter(function(e) e$layer == 1L, prov)
   expect_identical(l1[[1]]$source, "plot")
 })
@@ -335,8 +334,7 @@ test_that("NA rows do not shift the keys of the rows after them", {
     "Removed 2 rows"
   )
   for (e in prov) {
-    # each colour group's rows share one colour (NA included) and one panel
-    expect_length(unique(d$g[e$rows]), 1L)
+    # each panel's grob keys only that panel's rows
     expect_length(unique(d$f[e$rows]), 1L)
   }
   q <- Filter(function(e) e$panel == "panel-1-2", prov)
@@ -399,8 +397,8 @@ test_that("provenance_join ties elements to source rows and geometry", {
   expect_s3_class(pj, "data.frame")
   expect_true(all(c("id", "mark", "rows", "x0", "y0", "n_rows") %in% names(pj)))
   expect_true(all(pj$mark == "point"))
-  # colour splits into one grob per cyl level (3 groups), rows partitioned
-  expect_gte(nrow(pj), 3)
+  # the colour rides along per point: one grob draws every row
+  expect_identical(nrow(pj), 1L)
   expect_type(pj$rows, "list")
   expect_identical(sum(pj$n_rows), nrow(df))
   # geometry is populated from scene_model

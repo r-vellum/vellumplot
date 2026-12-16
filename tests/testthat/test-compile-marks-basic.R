@@ -977,10 +977,10 @@ test_that("a mapped colour / alpha styles each rule, not just the first", {
     Filter(function(e) identical(e$mark, "rule"), pr)
   }
   base <- vplot(data.frame(x = 0:4, y = 0:4)) |> mark_point(x = x, y = y)
-  # one grob per colour, each drawing that colour's rows
+  # one grob drawing every row in order, each rule in its own colour
   h <- rule_grobs(base |> mark_rule(data = r, yintercept = yi, color = g))
-  expect_length(h, 2L)
-  expect_setequal(lapply(h, function(e) sort(e$rows)), list(c(1L, 3L), 2L))
+  expect_length(h, 1L)
+  expect_equal(h[[1]]$rows, 1:3)
   v <- rule_grobs(base |> mark_rule(data = r, xintercept = xi, alpha = xi))
   expect_length(v, 3L)
   # a constant style stays one batched grob
@@ -995,7 +995,7 @@ test_that("a mapped colour / alpha styles each rule, not just the first", {
   local_mocked_bindings(
     .draw = function(scene, grob, rows = NULL) {
       if (inherits(grob, "vellum::grob_segments")) {
-        cols <<- c(cols, grob@gp@col)
+        cols <<- c(cols, grob@ecol %||% grob@gp@col)
       }
       draw(scene, grob, rows)
     },
@@ -1536,4 +1536,30 @@ test_that("a pie (theta = value) renders with a constant/short x", {
   d <- data.frame(cat = c("a", "b", "c"), val = c(3, 5, 2))
   expect_no_error(compile_plot(vplot(d) |> mark_pie(value = val, fill = cat)))
   expect_no_error(compile_plot(vplot(d) |> mark_donut(value = val, fill = cat)))
+})
+
+test_that("overlapping points of different colours paint in row order", {
+  d <- data.frame(x = c(1, 2, 2), y = 1, g = c("a", "b", "a"))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = g, size = 6)
+  s <- vellum::as_vellum_scene(p)
+  # one grob for the layer, its points in row order
+  pr <- attr(s, "vellumplot_provenance")
+  pts <- Filter(function(e) identical(e$mark, "point"), pr)
+  expect_length(pts, 1L)
+  expect_equal(pts[[1]]$rows, 1:3)
+  # the third row (a) is drawn last, on the second (b), as in ggplot2
+  svg <- vellum::scene_svg(s)
+  layer <- regmatches(
+    svg,
+    regexpr('data-vellum-id="layer-1-point[^>]*>.*?</g>', svg, perl = TRUE)
+  )
+  fills <- regmatches(
+    layer,
+    gregexpr('(?<=fill=")#[0-9a-f]{6}', layer, perl = TRUE)
+  )[[1]]
+  sc <- vellumplot:::.build_panels(p)$scales$color
+  hex <- function(x) {
+    tolower(grDevices::rgb(t(grDevices::col2rgb(x)), maxColorValue = 255))
+  }
+  expect_equal(fills, hex(sc$map(c("a", "b", "a"))))
 })

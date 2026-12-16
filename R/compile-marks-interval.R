@@ -148,7 +148,8 @@ NULL
   col <- rep_len(.aes_colour(L, scales, "black"), n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   sk <- .mark_sketch(L, scales)
-  for (idx in .style_groups(n, list(col = col, alpha = alpha, size = size))) {
+  # the colour rides along per point, so points paint in row order
+  for (idx in .style_groups(n, list(alpha = alpha))) {
     idx <- idx[sized[idx]]
     if (!length(idx)) {
       next
@@ -162,11 +163,9 @@ NULL
         size = vellum::vl_unit(size[idx], "mm"),
         shape = "circle",
         sketch = sk,
-        gp = vellum::vl_gpar(
-          fill = col[idx[1]],
-          col = col[idx[1]],
-          alpha = gp_alpha(alpha[idx[1]])
-        )
+        gp = vellum::vl_gpar(alpha = gp_alpha(alpha[idx[1]])),
+        col = .one_or_all(col[idx]),
+        fill = .one_or_all(col[idx])
       ),
       rows = idx
     )
@@ -248,7 +247,8 @@ NULL
   scene
 }
 
-# Straight segments from (x, y) to (xend, yend), batched per colour group.
+# Straight segments from (x, y) to (xend, yend), batched per alpha and
+# linetype, each segment in its own colour so they paint in row order.
 .emit_segment <- function(scene, L, scales) {
   n <- L$n
   if (
@@ -278,7 +278,7 @@ NULL
   # the "Removed n rows" warning counts it (`.missing_linewidth_rows()`)
   drawn <- if (is.null(lwv)) seq_len(n) else which(is.finite(lwv))
   gi <- 0L
-  for (idx in .style_groups(n, list(col = col, alpha = alpha, lty = lty))) {
+  for (idx in .style_groups(n, list(alpha = alpha, lty = lty))) {
     idx <- intersect(idx, drawn)
     if (!length(idx)) {
       next
@@ -299,6 +299,7 @@ NULL
         s$y1,
         sketch = .sketch_bump(sk, gi),
         gp = .gp_stroke(col, alpha, idx[1], lwd, lty),
+        col = .one_or_all(col[idx]),
         lwd = if (is.null(lwv)) NULL else lwv[idx]
       ),
       rows = idx
