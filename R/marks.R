@@ -2641,7 +2641,8 @@ mark_text_path <- function(
 #' `mark_raster()` draws the same as one raster image (a fast path requiring a
 #' complete regular grid). `mark_bin2d()` bins continuous `x`/`y` into a grid and
 #' colours each cell by count. `mark_density()` draws a 1-D kernel density of `x`
-#' as a filled curve. On all of them a `color` given alongside a `fill` (or the
+#' as a filled curve; map `y` instead for a horizontal density along y, as in
+#' ggplot2. On all of them a `color` given alongside a `fill` (or the
 #' default count fill of `mark_bin2d()` / `mark_hex()`) outlines the shapes; a
 #' `color` alone fills them. Unmapped, tiles, rasters and densities fill with
 #' `col_mix(ink, paper, 0.2)` from the theme's [element_geom()] (`"grey20"` on
@@ -2680,7 +2681,7 @@ mark_text_path <- function(
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y`, `fill` for tile/raster; `x`, `y`
-#'   for bin2d; `x` (+ `fill`/`color`) for density. `mark_tile()` also takes
+#'   for bin2d; `x` or `y` (+ `fill`/`color`) for density. `mark_tile()` also takes
 #'   `width` and `height` (data units; default the resolution, so tiles abut).
 #'   On a continuous axis the tiles' edges train the scale, as in ggplot2, so
 #'   the end tiles are not clipped.
@@ -2703,6 +2704,9 @@ mark_text_path <- function(
 #'   density over the range of the whole layer's `x`, as ggplot2 does; `TRUE`
 #'   trims each group's curve to the range of its own data. The curve never runs
 #'   past the data, so the axis is not padded by the kernel's tails.
+#' @param orientation For `mark_density()`, `NA` (default) to infer it
+#'   (horizontal when only `y` is mapped), `"x"` for a density along x, or
+#'   `"y"` for one along y.
 #' @return The modified [PlotSpec].
 #' @examples
 #' d <- expand.grid(x = 1:5, y = 1:5)
@@ -2846,6 +2850,7 @@ mark_density <- function(
   bw = "nrd0",
   adjust = 1,
   trim = FALSE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -2853,12 +2858,18 @@ mark_density <- function(
   .check_plot(plot)
   bw <- .check_bw(bw)
   .check_positive(adjust)
+  sp <- list(bw = bw, adjust = adjust, trim = isTRUE(trim))
+  # stored only when given, so an inferred layer's spec is unchanged
+  sp$orientation <- .check_orientation(orientation)
+  if (is.na(sp$orientation)) {
+    sp$orientation <- NULL
+  }
   .add_layer(
     plot,
     "area",
     rlang::enquos(...),
     stat = "density",
-    stat_params = list(bw = bw, adjust = adjust, trim = isTRUE(trim)),
+    stat_params = sp,
     blend = blend,
     sketch = sketch,
     data = data,

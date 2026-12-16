@@ -35,6 +35,7 @@ mark_density(
   bw = "nrd0",
   adjust = 1,
   trim = FALSE,
+  orientation = NA,
   blend = NULL,
   sketch = NULL,
   data = NULL
@@ -53,7 +54,7 @@ mark_hex(
 \item{plot}{A \link{PlotSpec} (from \code{\link[=vplot]{vplot()}}).}
 
 \item{...}{Encodings (tidy-eval): \code{x}, \code{y}, \code{fill} for tile/raster; \code{x}, \code{y}
-for bin2d; \code{x} (+ \code{fill}/\code{color}) for density. \code{mark_tile()} also takes
+for bin2d; \code{x} or \code{y} (+ \code{fill}/\code{color}) for density. \code{mark_tile()} also takes
 \code{width} and \code{height} (data units; default the resolution, so tiles abut).
 On a continuous axis the tiles' edges train the scale, as in ggplot2, so
 the end tiles are not clipped.}
@@ -106,6 +107,10 @@ name is not case sensitive. \code{adjust} multiplies it.}
 density over the range of the whole layer's \code{x}, as ggplot2 does; \code{TRUE}
 trims each group's curve to the range of its own data. The curve never runs
 past the data, so the axis is not padded by the kernel's tails.}
+
+\item{orientation}{For \code{mark_density()}, \code{NA} (default) to infer it
+(horizontal when only \code{y} is mapped), \code{"x"} for a density along x, or
+\code{"y"} for one along y.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -115,7 +120,8 @@ The modified \link{PlotSpec}.
 \code{mark_raster()} draws the same as one raster image (a fast path requiring a
 complete regular grid). \code{mark_bin2d()} bins continuous \code{x}/\code{y} into a grid and
 colours each cell by count. \code{mark_density()} draws a 1-D kernel density of \code{x}
-as a filled curve. On all of them a \code{color} given alongside a \code{fill} (or the
+as a filled curve; map \code{y} instead for a horizontal density along y, as in
+ggplot2. On all of them a \code{color} given alongside a \code{fill} (or the
 default count fill of \code{mark_bin2d()} / \code{mark_hex()}) outlines the shapes; a
 \code{color} alone fills them. Unmapped, tiles, rasters and densities fill with
 \code{col_mix(ink, paper, 0.2)} from the theme's \code{\link[=element_geom]{element_geom()}} (\code{"grey20"} on

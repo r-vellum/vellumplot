@@ -1744,18 +1744,23 @@ NULL
 
 # An area mark: the region between `y` and the zero baseline, or between a
 # stacked `[ymin, ymax]` span when `position = "stack"`/`"fill"` set one (see
-# `.position_stack`). Baseline resolution mirrors `.emit_bar`.
+# `.position_stack`). Baseline resolution mirrors `.emit_bar`. A horizontal
+# density (`.flips_xy()`) is the same along y: between `x` (or a stacked
+# `[xmin, xmax]`) and the zero baseline of the x axis.
 .emit_area <- function(scene, L, scales) {
   n <- L$n
-  # vertical span: a stacked [ymin, ymax], else 0 -> y. The baseline is clamped
-  # into the finite domain so a log/sqrt y scale (map(0) = -Inf) still draws from
-  # the axis floor. `.emit_band` takes (near, far) = (y1, y0) to match the
-  # historical polygon winding.
-  ymin_d <- if (!is.null(L$values$ymin)) L$values$ymin else rep(0, n)
-  ymax_d <- if (!is.null(L$values$ymax)) L$values$ymax else L$values$y
-  y0 <- rep_len(.clamp_baseline(scales$y$map(ymin_d), scales$y$domain), n)
-  y1 <- rep_len(scales$y$map(ymax_d), n)
-  .emit_band(scene, L, scales, y1, y0)
+  va <- .value_axis(L)
+  # the span across the area: a stacked [min, max], else 0 -> the value. The
+  # baseline is clamped into the finite domain so a log/sqrt scale (map(0) =
+  # -Inf) still draws from the axis floor. `.emit_band` takes (near, far) =
+  # (y1, y0) to match the historical polygon winding.
+  vals <- L$values
+  lo_d <- vals[[paste0(va, "min")]] %||% rep(0, n)
+  hi_d <- vals[[paste0(va, "max")]] %||% vals[[va]]
+  sc <- scales[[va]]
+  y0 <- rep_len(.clamp_baseline(sc$map(lo_d), sc$domain), n)
+  y1 <- rep_len(sc$map(hi_d), n)
+  .emit_band(scene, L, scales, y1, y0, horizontal = identical(va, "x"))
 }
 
 # A staircase line: each segment is expanded into a horizontal-then-vertical
