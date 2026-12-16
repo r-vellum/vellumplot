@@ -300,8 +300,6 @@ hf <- data.frame(
   score = c(NA, NA, NA, 1, 5, 9)
 )
 
-resolve1 <- function(p) vellumplot:::.resolve_layer(p@layers[[1]], p@data)
-
 test_that("unmapped fill colours by branch: a factor in input order, branch mode", {
   r <- resolve1(vhierarchy(hf, id, parent, value))
   expect_identical(r$hier_fill_mode, "branch")

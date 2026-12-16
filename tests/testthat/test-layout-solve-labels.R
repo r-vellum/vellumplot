@@ -576,6 +576,18 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
   tx <- radius_labels(5)
   expect_true(all(c("15", "20", "25", "30") %in% tx$label))
   expect_lt(nrow(radius_labels(1.3)), nrow(tx))
+  # three labels spaced between their glyph height and their line box height
+  # all stay: the glyphs do not overlap, though the line boxes would
+  line_mm <- .tick_label_box("10", el, NA_real_)[["h"]] * (1 - .TOUCH_SHARE)
+  step <- (glyph_mm("10") + line_mm) / 2
+  ctx <- list(half_mm = 1, r_map = identity)
+  labs <- list("10", "20", "30")
+  expect_true(all(.polar_radius_keep(ctx, step * 0:2, labs, el)))
+  # spaced closer than their glyph height, the middle one goes
+  expect_identical(
+    .polar_radius_keep(ctx, 0.9 * glyph_mm("10") * 0:2, labs, el),
+    c(TRUE, FALSE, TRUE)
+  )
 })
 
 test_that("polar angle labels pull in only when they would leave the plot", {

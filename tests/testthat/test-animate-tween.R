@@ -40,8 +40,6 @@ mid_elements <- function(a, i = 1L, frac = 0.5) {
   et
 }
 
-quiet_animate <- function(p, ...) suppressWarnings(animate(p, ...))
-
 test_that("equal states tween: a mid frame is neither keyframe", {
   d <- data.frame(
     s = rep(c("A", "B"), each = 3),

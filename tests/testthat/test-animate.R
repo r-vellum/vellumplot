@@ -1,19 +1,6 @@
 # Keyframe animation grammar: transition_states() / ease_aes() / animate() /
 # anim_save(), plus the frozen-scale (non-reactive) guardrail.
 
-# mtcars by cyl draws a different number of points per state, so animate()
-# warns that the states cut rather than tween; these tests are about other things.
-quiet_animate <- function(...) {
-  suppressWarnings(animate(...), classes = "vellumplot_anim_cut")
-}
-
-# Sorted unique text drawn in a scene's SVG (axis tick labels, titles, ...).
-axis_text <- function(scene) {
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(scene))
-  m <- regmatches(svg, gregexpr(">([^<>]+)</text>", svg))[[1L]]
-  sort(unique(gsub(">|</text>", "", m)))
-}
-
 test_that("transition_states() records a TransitionSpec", {
   p <- cars_pts() |>
     transition_states(
@@ -254,7 +241,7 @@ test_that("an animation evaluates its mappings on the whole data, not per state"
     mark_point(x = wt, y = mpg, color = cut(hp, 3)) |>
     transition_states(cyl)
   a <- quiet_animate(p, nframes = 6)
-  bins <- grep("^\\(", axis_text(a@scenes[[1]]), value = TRUE)
+  bins <- grep("^\\(", svg_labels(a@scenes[[1]]), value = TRUE)
   expect_setequal(bins, c("(51.7,146]", "(146,241]", "(241,335]"))
 })
 
@@ -276,14 +263,14 @@ test_that("scales are frozen across keyframes (the non-reactive guardrail)", {
 
   # Every keyframe shares one frozen set of axis breaks, even though the per-state
   # data ranges differ wildly (cyl 4 is light, cyl 8 is heavy).
-  ref <- axis_text(a@scenes[[1]])
-  expect_equal(axis_text(a@scenes[[2]]), ref)
-  expect_equal(axis_text(a@scenes[[3]]), ref)
+  ref <- svg_labels(a@scenes[[1]])
+  expect_equal(svg_labels(a@scenes[[2]]), ref)
+  expect_equal(svg_labels(a@scenes[[3]]), ref)
 
   # Contrast: compiling those states independently would move the breaks.
   i4 <- vplot(mtcars[mtcars$cyl == 4, ]) |> mark_point(x = wt, y = mpg)
   i8 <- vplot(mtcars[mtcars$cyl == 8, ]) |> mark_point(x = wt, y = mpg)
-  expect_false(identical(axis_text(i4), axis_text(i8)))
+  expect_false(identical(svg_labels(i4), svg_labels(i8)))
 })
 
 test_that("data_id carries element identity through to the keyframes (enter/exit)", {
