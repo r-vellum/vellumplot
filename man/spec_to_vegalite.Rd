@@ -100,12 +100,14 @@ around it (black by default). Point sizes, vellumplot's marker radius in mm,
 export as the symbol areas Vega-Lite reads (a size scale writes the areas it
 draws at stops over its range, a discrete one an ordinal scale of one area
 per level, with missing values a null level at the area of its \code{na.value}),
-and read back in mm on import; a continuous scale keeps its evenly spaced
-stops and, as Vega-Lite does, interpolates the area between them. A field
-name's dots and brackets are escaped (\verb{Sepal\\.Length}), as Vega-Lite would
-read them as a nested property, and the field is titled with its name as it is; a discrete one writes its levels as
-the scale's domain, and a facet on one facets on a copy of the column under a
-plain name. The import reads them all back. (Vega-Lite reads no field whose
+and read back in mm on import. A continuous scale whose stops lie on
+\code{scale_size()}'s or \code{scale_radius()}'s curve reads back as that scale;
+other evenly spaced stops are kept, and the scale interpolates the area
+between them, as Vega-Lite does. A field name's dots and brackets are
+escaped (\verb{Sepal\\.Length}), as Vega-Lite would read them as a nested
+property, and the field is titled with its name as it is; a discrete one
+writes its levels as the scale's domain, and a facet on one facets on a
+copy of the column under a plain name. The import reads them all back. (Vega-Lite reads no field whose
 name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
 or date-time x or y axis on a \code{utc} scale with the d3 format of vellumplot's
 tick labels, so a viewer in another time zone sees the same labels. A

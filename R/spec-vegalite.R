@@ -506,10 +506,13 @@ NULL
 
 # An imported size scale of a point layer, from Vega's areas back to
 # vellumplot's radii in mm: a discrete scale's range is its palette, a
-# continuous one's the ends of its range, over the ends of its domain. The
-# stops between them (the export writes nine, evenly spaced) are kept as the
+# continuous one's the ends of its range, over the ends of its domain. Stops
+# between them (the export writes nine, evenly spaced) that lie on
+# `scale_radius()`'s line or `scale_size()`'s area curve are that scale, as
+# the export of one writes them. Other evenly spaced stops are kept as the
 # palette, which the scale interpolates by area between, as Vega-Lite does,
-# so the sizes it draws match Vega-Lite's, and export as the same stops.
+# so the sizes it draws match Vega-Lite's, and export as the same stops (to
+# rounding).
 .vl_point_size_from_vl <- function(srec) {
   rng <- srec$palette
   if (is.list(rng)) {
@@ -518,7 +521,7 @@ NULL
   if (!is.numeric(rng) || !length(rng)) {
     return(srec)
   }
-  r <- .vl_point_radius_exact(rng)
+  r <- .vl_point_radius(rng)
   if (identical(srec$type, "discrete")) {
     srec$palette <- r
     # a null level's size (`.vl_point_size_na()`): no size draws no point
@@ -542,19 +545,25 @@ NULL
   if (is.list(dom)) {
     dom <- unlist(dom, use.names = FALSE)
   }
-  # Stops whose radii are linear in the domain came from `scale_radius()`;
-  # any others are read as `scale_size()`, which scales area.
+  # Stops whose radii are linear in the domain came from `scale_radius()`,
+  # and those whose radii grow with the square root of the rescaled value
+  # from `scale_size()`, which scales area
+  on_curve <- FALSE
   if (
     is.numeric(dom) &&
       length(dom) == length(r) &&
       length(r) > 2L &&
-      diff(range(r)) > 0 &&
-      all(is.finite(dom))
+      all(is.finite(dom)) &&
+      dom[length(dom)] != dom[1L]
   ) {
-    fit <- r[1L] +
-      (dom - dom[1L]) * (r[length(r)] - r[1L]) / (dom[length(dom)] - dom[1L])
-    if (max(abs(fit - r)) < 1e-6 * diff(range(r))) {
+    t <- (dom - dom[1L]) / (dom[length(dom)] - dom[1L])
+    ends <- r[c(1L, length(r))]
+    near <- function(fit) max(abs(fit - r)) <= 1e-6 * max(abs(r), 1e-12)
+    if (diff(ends) != 0 && near(ends[1] + t * diff(ends))) {
       srec$type <- "radius"
+      on_curve <- TRUE
+    } else if (all(t >= 0) && near(ends[1] + sqrt(t) * diff(ends))) {
+      on_curve <- TRUE
     }
   }
   if (is.numeric(dom) && length(dom) > 2L) {
@@ -563,7 +572,7 @@ NULL
       all(is.finite(dom)) &&
       all(step > 0) &&
       max(abs(step - mean(step))) <= 1e-9 * abs(dom[length(dom)] - dom[1L])
-    if (even) {
+    if (even && !on_curve) {
       srec$palette <- r
     }
     srec$domain <- dom[c(1L, length(dom))]
@@ -593,26 +602,6 @@ NULL
 # marker's radius in mm. These convert between the two, at 96 px to the inch.
 .vl_point_area <- function(r_mm) (2 * r_mm * 96 / 25.4)^2
 .vl_point_radius <- function(area) sqrt(area) / 2 * 25.4 / 96
-
-# The radius whose area is exactly `area`, where one is a few ulps from
-# `.vl_point_radius()`, so an imported size exports the same area again;
-# else that radius.
-.vl_point_radius_exact <- function(area) {
-  vapply(
-    area,
-    function(a) {
-      r <- .vl_point_radius(a)
-      for (k in c(0, -1, 1, -2, 2, -3, 3, -4, 4)) {
-        r_k <- r * (1 + k * .Machine$double.eps)
-        if (isTRUE(.vl_point_area(r_k) == a)) {
-          return(r_k)
-        }
-      }
-      r
-    },
-    numeric(1)
-  )
-}
 
 # A point layer's size encoding in Vega's area: a constant size, scaled as
 # vellumplot draws its constant shape (`.shape_size_factor()`: pch 20 is 2/3
@@ -1730,12 +1719,14 @@ NULL
 #' export as the symbol areas Vega-Lite reads (a size scale writes the areas it
 #' draws at stops over its range, a discrete one an ordinal scale of one area
 #' per level, with missing values a null level at the area of its `na.value`),
-#' and read back in mm on import; a continuous scale keeps its evenly spaced
-#' stops and, as Vega-Lite does, interpolates the area between them. A field
-#' name's dots and brackets are escaped (`Sepal\.Length`), as Vega-Lite would
-#' read them as a nested property, and the field is titled with its name as it is; a discrete one writes its levels as
-#' the scale's domain, and a facet on one facets on a copy of the column under a
-#' plain name. The import reads them all back. (Vega-Lite reads no field whose
+#' and read back in mm on import. A continuous scale whose stops lie on
+#' `scale_size()`'s or `scale_radius()`'s curve reads back as that scale;
+#' other evenly spaced stops are kept, and the scale interpolates the area
+#' between them, as Vega-Lite does. A field name's dots and brackets are
+#' escaped (`Sepal\.Length`), as Vega-Lite would read them as a nested
+#' property, and the field is titled with its name as it is; a discrete one
+#' writes its levels as the scale's domain, and a facet on one facets on a
+#' copy of the column under a plain name. The import reads them all back. (Vega-Lite reads no field whose
 #' name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
 #' or date-time x or y axis on a `utc` scale with the d3 format of vellumplot's
 #' tick labels, so a viewer in another time zone sees the same labels. A
