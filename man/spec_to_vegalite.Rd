@@ -121,7 +121,12 @@ import, a width other than the default reads back as \code{linewidth} and a
 mark's opacity as \code{alpha}. A mark with no \code{color} or \code{fill} carries the
 colour vellumplot draws it in (black points and lines, grey35 bars, white
 box plots outlined in grey20, in the theme's \code{element_geom()} ink and
-paper), where Vega-Lite would draw it blue.
+paper), where Vega-Lite would draw it blue. On import, a mark's \code{color},
+\code{fill} and \code{stroke} read as constant colours (\code{color} as the fill of a
+filled mark, \code{stroke} as a filled mark's outline). As Vega-Lite ranks
+them, an encoding of the same colour outranks each, and any colour
+encoding \code{color}; the default colour the export writes reads back as
+none.
 
 A continuous x or y scale whose data leaves zero out exports
 \code{scale: {zero: false}}, as Vega-Lite otherwise stretches a quantitative

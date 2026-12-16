@@ -253,6 +253,45 @@ NULL
   params
 }
 
+# A mark's constant colours, on import: Vega-Lite's `mark.color` paints a
+# filled mark's fill and a stroked one's stroke, `mark.fill` the fill and
+# `mark.stroke` the stroke (a filled mark's outline: vellumplot's `color`).
+# Vega-Lite ranks them below the encoding of the same aesthetic, and
+# `mark.color` below any colour encoding; a constant the layer already holds
+# (an encoding's `{value}`) stays. The colour the export writes for a mark
+# that sets none (`.vl_mark_paint()`, light theme) is the mark's own default
+# and stays unset.
+.vl_mark_paint_from_vl <- function(m, mark, params, enc) {
+  if (!is.list(m)) {
+    return(params)
+  }
+  one_colour <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
+  filled <- identical(.VL_MARK_PAINT[[mark]][[2]], "fill") ||
+    identical(mark, "boxplot")
+  default <- .vl_mark_paint(list(mark = mark), NULL)$color
+  # the colours the encoding sets, as a field or a constant
+  encoded <- c(names(params), names(enc))
+  set <- function(params, aes, val, over = aes) {
+    if (
+      one_colour(val) &&
+        is.null(params[[aes]]) &&
+        !any(over %in% encoded) &&
+        !identical(tolower(val), tolower(default %||% ""))
+    ) {
+      params[[aes]] <- val
+    }
+    params
+  }
+  params <- set(params, "fill", m$fill)
+  params <- set(params, "color", m$stroke)
+  set(
+    params,
+    if (filled) "fill" else "color",
+    m$color,
+    over = c("color", "fill")
+  )
+}
+
 .vl_note <- function(env, what) {
   env$dropped <- c(env$dropped, what)
 }
@@ -1721,7 +1760,12 @@ NULL
 #' mark's opacity as `alpha`. A mark with no `color` or `fill` carries the
 #' colour vellumplot draws it in (black points and lines, grey35 bars, white
 #' box plots outlined in grey20, in the theme's `element_geom()` ink and
-#' paper), where Vega-Lite would draw it blue.
+#' paper), where Vega-Lite would draw it blue. On import, a mark's `color`,
+#' `fill` and `stroke` read as constant colours (`color` as the fill of a
+#' filled mark, `stroke` as a filled mark's outline). As Vega-Lite ranks
+#' them, an encoding of the same colour outranks each, and any colour
+#' encoding `color`; the default colour the export writes reads back as
+#' none.
 #'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -2870,6 +2914,7 @@ spec_from_vegalite <- function(
       params$size <- params$size / .shape_size_factor(sp$style, sp$marker)
     }
     params <- .vl_mark_style_from_vl(v$mark, mark, params, !is.null(enc$alpha))
+    params <- .vl_mark_paint_from_vl(v$mark, mark, params, enc)
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat

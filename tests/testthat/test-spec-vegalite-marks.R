@@ -94,6 +94,65 @@ test_that("a mark exports the colour vellumplot draws it with by default", {
   expect_null(back@layers[[1]]@params$color)
 })
 
+test_that("a Vega-Lite mark colour imports as a constant colour", {
+  d <- list(
+    list(a = 1, b = 2, g = "u"),
+    list(a = 2, b = 3, g = "v")
+  )
+  params_of <- function(mark, enc = list()) {
+    vl <- list(
+      data = list(values = d),
+      mark = mark,
+      encoding = c(
+        list(
+          x = list(field = "a", type = "quantitative"),
+          y = list(field = "b", type = "quantitative")
+        ),
+        enc
+      )
+    )
+    p <- expect_no_warning(spec_from_vegalite(vl))
+    p@layers[[1]]@params
+  }
+  # `color` paints a stroked mark's stroke and a filled mark's fill
+  expect_identical(
+    params_of(list(type = "point", color = "red")),
+    list(color = "red")
+  )
+  expect_identical(params_of(list(type = "line", color = "red"))$color, "red")
+  expect_identical(params_of(list(type = "bar", color = "red"))$fill, "red")
+  expect_null(params_of(list(type = "bar", color = "red"))$color)
+  expect_identical(params_of(list(type = "area", color = "red"))$fill, "red")
+  # `fill` and `stroke` outrank it; a stroke is a bar's outline
+  bar <- params_of(list(type = "bar", color = "red", stroke = "blue"))
+  expect_identical(bar[c("color", "fill")], list(color = "blue", fill = "red"))
+  bar <- params_of(list(type = "bar", color = "red", fill = "green"))
+  expect_identical(bar$fill, "green")
+  pt <- params_of(list(type = "point", fill = "green", stroke = "blue"))
+  expect_identical(pt[c("fill", "color")], list(fill = "green", color = "blue"))
+  # a colour encoding outranks the mark's colour
+  mapped <- params_of(
+    list(type = "point", color = "red"),
+    list(color = list(field = "g", type = "nominal"))
+  )
+  expect_null(mapped$color)
+  valued <- params_of(
+    list(type = "point", color = "red"),
+    list(color = list(value = "blue"))
+  )
+  expect_identical(valued$color, "blue")
+  # it draws: the imported plot builds with the colour
+  p <- spec_from_vegalite(list(
+    data = list(values = d),
+    mark = list(type = "point", color = "red"),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    )
+  ))
+  expect_identical(spec_to_vegalite(p)$encoding$color, list(value = "#FF0000"))
+})
+
 test_that("histogram maps to bar + bin + count", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg)
   vl <- spec_to_vegalite(p)
