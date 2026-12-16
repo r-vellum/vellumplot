@@ -326,7 +326,8 @@ NULL
   if (identical(stat, "hexbin")) {
     sdf <- .hex_native_centres(sdf, applied)
   }
-  out <- .merge_stat(L_data, .stat_trans_out(sdf, applied, stat), stat)
+  sdf <- .stat_time_out(.stat_trans_out(sdf, applied, stat), L_data)
+  out <- .merge_stat(L_data, sdf, stat)
   # A `weight` feeds the stat only (`.stat_weights()`): its input-row values
   # describe no output row, train no scale and draw no legend.
   out$values$weight <- NULL
@@ -872,6 +873,35 @@ NULL
       b <- sdf[[hi]]
       sdf[[lo]] <- pmin(a, b)
       sdf[[hi]] <- pmax(a, b)
+    }
+  }
+  attributes(sdf)[extra] <- keep
+  sdf
+}
+
+# A stat's output with the class of the dates, date-times or times of day it
+# read: each position column (`x`, `xmin`, `xmax`, `xend`, and the same for
+# y) on an axis whose input in `L` is a `Date`, `POSIXct` or `hms` comes back
+# as one, so the axis trains and labels as that axis would without the stat.
+# ggplot2 gets the same from its scales, which take their class from the data
+# before any stat runs.
+.stat_time_out <- function(sdf, L) {
+  if (!nrow(sdf)) {
+    return(sdf)
+  }
+  extra <- setdiff(names(attributes(sdf)), c("names", "row.names", "class"))
+  keep <- attributes(sdf)[extra]
+  for (axis in c("x", "y")) {
+    proto <- L$values[[axis]]
+    if (!inherits(proto, c("Date", "POSIXct", "hms"))) {
+      next
+    }
+    cols <- paste0(axis, c("", "min", "max", "end"))
+    for (nm in intersect(cols, names(sdf))) {
+      v <- sdf[[nm]]
+      if (is.numeric(v) && !inherits(v, c("Date", "POSIXct", "difftime"))) {
+        sdf[[nm]] <- .as_like_time(as.numeric(v), proto)
+      }
     }
   }
   attributes(sdf)[extra] <- keep
