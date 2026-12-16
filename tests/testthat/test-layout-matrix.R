@@ -417,6 +417,12 @@ lm_plot <- function(case, x = "wt", y = "mpg", cell = TRUE, facet = cell) {
       lv,
       none = p,
       wrap = facet_wrap(p, stats::as.formula(paste0("~", fv[1]))),
+      # two panel rows, which keep a composition from aligning
+      wrap_rows = facet_wrap(
+        p,
+        stats::as.formula(paste0("~", fv[1])),
+        ncol = 2
+      ),
       grid = facet_grid(p, stats::as.formula(paste(fv[2], "~", fv[1])))
     )
   }
@@ -595,7 +601,7 @@ lm_container <- function(case, p) {
     vconcat = vconcat(p, q, guides = collect),
     fallback = hconcat(
       p,
-      lm_plot(case, x = "hp", y = "qsec", cell = FALSE, facet = "wrap"),
+      lm_plot(case, x = "hp", y = "qsec", cell = FALSE, facet = "wrap_rows"),
       guides = collect
     ),
     indep = concat(
