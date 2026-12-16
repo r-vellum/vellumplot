@@ -135,9 +135,10 @@ breaks afresh, so a primary <code>labels = NULL</code> does not hide them.</p></
 
 
 <dt id="arg-guide">guide<a class="anchor" aria-label="anchor" href="#arg-guide"></a></dt>
-<dd><p>Accepted for ggplot2 compatibility. A secondary axis keeps
-the default axis guide, so any guide given here is ignored, with a
-warning.</p></dd>
+<dd><p>The secondary axis's guide: <code><a href="guide_axis.html">guide_axis()</a></code> or <code>"none"</code> (no
+ticks, labels or line; the title stays). <code><a href="waiver.html">waiver()</a></code>, the default, draws
+the plain axis for <code>sec_axis()</code> and copies the scale's own guide for
+<code>dup_axis()</code>. <code>guides(x.sec = , y.sec = )</code> overrides it.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -148,12 +149,14 @@ warning.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>sec_axis()</code> maps the primary axis through <code>transform</code>; <code>dup_axis()</code> is the
 identity special case (a plain duplicate) with tidy defaults.</p>
-<p>As in ggplot2, <code>dup_axis()</code> also repeats the minor ticks of its scale's
-own guide (<code>scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))</code>);
-a guide set with <code>guides(x = )</code> styles the primary axis only, and
-<code>sec_axis()</code> draws major ticks only. A secondary axis has no guide of its
-own yet: <code>sec_axis(guide = )</code>, <code>dup_axis(guide = )</code> and
-<code>guides(x.sec = , y.sec = )</code> warn that they are ignored.</p>
+<p>A secondary axis takes its own guide, as in ggplot2: <code><a href="guide_axis.html">guide_axis()</a></code> (angle,
+<code>n.dodge</code>, <code>check.overlap</code>, <code>minor.ticks</code>, <code>cap</code>, <code>title</code>) or <code>"none"</code>, given
+with <code>guides(x.sec = , y.sec = )</code> or with <code>sec_axis(guide = )</code>; the first
+wins. Without one, <code>dup_axis()</code> copies its scale's own guide
+(<code>scale_x_continuous(guide = )</code>, not <code>guides(x = )</code>, as ggplot2's
+<code>derive()</code>) and <code>sec_axis()</code> draws the plain axis. A guide given with
+<code>guides(x.sec = )</code> on a scale with no <code>sec.axis</code> duplicates the primary
+axis, without a title, as in ggplot2.</p>
     </div>
     <div class="section level2">
     <h2 id="limitations-current-version-">Limitations (current version)<a class="anchor" aria-label="anchor" href="#limitations-current-version-"></a></h2>

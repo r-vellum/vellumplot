@@ -63,8 +63,13 @@ dup_axis(
 
 - guide:
 
-  Accepted for ggplot2 compatibility. A secondary axis keeps the default
-  axis guide, so any guide given here is ignored, with a warning.
+  The secondary axis's guide:
+  [`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
+  or `"none"` (no ticks, labels or line; the title stays).
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  the default, draws the plain axis for `sec_axis()` and copies the
+  scale's own guide for `dup_axis()`. `guides(x.sec = , y.sec = )`
+  overrides it.
 
 ## Value
 
@@ -75,13 +80,15 @@ A `SecAxisSpec` to pass to `sec.axis`.
 `sec_axis()` maps the primary axis through `transform`; `dup_axis()` is
 the identity special case (a plain duplicate) with tidy defaults.
 
-As in ggplot2, `dup_axis()` also repeats the minor ticks of its scale's
-own guide
-(`scale_x_continuous(guide = guide_axis(minor.ticks = TRUE))`); a guide
-set with `guides(x = )` styles the primary axis only, and `sec_axis()`
-draws major ticks only. A secondary axis has no guide of its own yet:
-`sec_axis(guide = )`, `dup_axis(guide = )` and
-`guides(x.sec = , y.sec = )` warn that they are ignored.
+A secondary axis takes its own guide, as in ggplot2:
+[`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
+(angle, `n.dodge`, `check.overlap`, `minor.ticks`, `cap`, `title`) or
+`"none"`, given with `guides(x.sec = , y.sec = )` or with
+`sec_axis(guide = )`; the first wins. Without one, `dup_axis()` copies
+its scale's own guide (`scale_x_continuous(guide = )`, not
+`guides(x = )`, as ggplot2's `derive()`) and `sec_axis()` draws the
+plain axis. A guide given with `guides(x.sec = )` on a scale with no
+`sec.axis` duplicates the primary axis, without a title, as in ggplot2.
 
 ## Limitations (current version)
 

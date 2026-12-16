@@ -89,8 +89,10 @@ guide_colorsteps(
 
   Named by aesthetic, e.g.
   `guides(color = "none", shape = guide_legend(reverse = TRUE))`.
-  `x.sec` and `y.sec` (the guides of secondary axes in ggplot2) are
-  ignored with a warning: a secondary axis draws the default axis guide
+  `x.sec` and `y.sec` take the secondary axes' guides,
+  [`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
+  or `"none"`, over a `sec_axis(guide = )`; on a scale with no
+  `sec.axis` an axis guide duplicates the primary axis, as in ggplot2
   (see
   [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)).
 
