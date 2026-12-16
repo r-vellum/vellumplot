@@ -222,6 +222,24 @@ NULL
   list(color = hex(p[[1]], p[[2]]))
 }
 
+# A box plot with a colour and no fill: vellumplot draws its boxes in white,
+# outlined in the colour, with the whiskers, median and (filled) outliers in
+# it. Vega-Lite would fill the boxes with a colour encoding and leave the
+# whiskers black, so the export writes the boxes' white fill, which outranks
+# the encoding, and maps the colour to `stroke` too (`spec_to_vegalite()`),
+# which draws the outlines, whiskers and median; the median's white fill is
+# left out (as its `color`: a `fill` would draw Vega-Lite's warning that it
+# drops the colour) and the outliers filled, which takes their colour from
+# the colour encoding.
+.vl_box_outline <- function(mark_def, theme = NULL) {
+  old <- .ctx_bind(.plot_ctx(NULL, theme = theme))
+  on.exit(.ctx_bind(old))
+  mark_def$box <- list(fill = .vl_css_colours(.geom_paint("white", "fill")))
+  mark_def$median <- list(color = "transparent")
+  mark_def$outliers <- list(filled = TRUE)
+  mark_def
+}
+
 # The reverse, on import: a stroke width (a tick's thickness) other than the
 # mark's default is its `linewidth`, and an opacity below 1 its `alpha`
 # (unless an opacity encoding, which Vega-Lite draws instead, maps alpha).
@@ -2127,6 +2145,13 @@ NULL
 #' field. A blank one (`labs(x = NULL)`) is a null title, which draws none.
 #' A title imports as the scale's `name`.
 #'
+#' A box plot with a `color` and no `fill` exports its white boxes, and the
+#' colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
+#' median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+#' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
+#' the boxes with it, unless the boxes are white and the colour is also on
+#' `stroke`, as this export writes an outlined box plot.
+#'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
 #' them stay in the data (drawn past the axis), where vellumplot removes them
@@ -2567,6 +2592,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           val[not_hex] <- .vl_css_colours(val[not_hex])
         }
         enc[[vlc]] <- list(value = val)
+      }
+    }
+    if (
+      identical(L$mark, "boxplot") &&
+        !is.null(enc$color) &&
+        !"fill" %in% c(names(L$encoding), names(L$params))
+    ) {
+      mark_def <- .vl_box_outline(mark_def, theme)
+      # the stroke parts take the colour on a copy of its encoding, without
+      # a second legend
+      enc$stroke <- enc$color
+      if (!is.null(enc$stroke$field)) {
+        enc$stroke["legend"] <- list(NULL)
       }
     }
     if (bordered) {
@@ -3168,6 +3206,14 @@ spec_from_vegalite <- function(
     enc <- list()
     params <- list()
     stat <- "identity"
+    # A Vega-Lite box plot fills its boxes with its colour encoding, which
+    # is vellumplot's `fill`. Only a box plot outlined in its colour, as the
+    # export writes one (white `box.fill`, the colour copied to `stroke`),
+    # reads its colour as vellumplot's `color`.
+    box_fill <- identical(mark, "boxplot") &&
+      "color" %in% names(v$encoding) &&
+      !any(c("fill", "stroke") %in% names(v$encoding)) &&
+      !(is.list(v$mark) && !is.null(v$mark$box$fill))
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
       if (identical(vlc, "tooltip")) {
@@ -3178,6 +3224,9 @@ spec_from_vegalite <- function(
           note_dropped(paste0("channel '", vlc, "'"))
           next
         }
+      if (box_fill && identical(vlc, "color")) {
+        aes <- "fill"
+      }
       if (!is.null(def$value)) {
         val <- def$value
         # a colour as one R draws (a CSS keyword R lacks, `rgb()`, ...)
