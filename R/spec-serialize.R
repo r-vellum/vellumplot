@@ -752,10 +752,9 @@ NULL
     return(list(.hms = I(as.numeric(v))))
   }
   out <- list(.POSIXct = I(format(v, "%Y-%m-%d %H:%M:%OS6", tz = "UTC")))
-  tz <- attr(v, "tzone")
-  if (!is.null(tz) && length(tz) == 1L && nzchar(tz)) {
-    out$tz <- tz
-  }
+  # the display zone: "" for the session's (no `tzone`), which a record with
+  # no `tz` would read back as UTC
+  out$tz <- attr(v, "tzone")[1] %||% ""
   out
 }
 
@@ -785,16 +784,18 @@ NULL
     any(names(v) %in% .TIME_TAGS)
 }
 
-# The reverse: a tagged record -> the Date or POSIXct vector (a `null` entry,
-# an open limit, back to NA). The record may come from an untrusted spec, so
-# its shape is checked first: one tag, an optional `tz` that names an Olson
-# time zone, and text that parses as a date (`YYYY-MM-DD`) or a date-time.
-# `where` locates it in an error.
+# The reverse: a tagged record -> the Date, POSIXct or hms vector (a `null`
+# entry, an open limit, back to NA). The record may come from an untrusted
+# spec, so its shape is checked first: one tag holding an array, an optional
+# `tz` that names an Olson time zone or is "" (the session's zone), and
+# values that are wholly a date (`YYYY-MM-DD`) or a date-time (`YYYY-MM-DD
+# hh:mm:ss`, or epoch milliseconds, as Vega-Lite writes them). A date-time
+# with no `tz` is in UTC. `where` locates it in an error.
 .time_from_ir <- function(v, where = "scale", trusted = TRUE) {
   bad <- function(what) {
     if (trusted) {
       cli::cli_abort(
-        c("Cannot read {.field {where}}.", "x" = what),
+        c("Cannot read {.field {where}}.", "x" = "{what}"),
         class = "vellumplot_bad_spec"
       )
     }
@@ -815,59 +816,117 @@ NULL
   if (inherits(vals, "AsIs")) {
     vals <- unclass(vals)
   }
-  if (identical(tags, ".hms")) {
-    if (is.list(vals)) {
-      ok <- vapply(
-        vals,
-        function(e) is.null(e) || (is.numeric(e) && length(e) == 1L),
-        logical(1)
-      )
-      if (!all(ok)) {
-        bad("times of day must be numbers of seconds or null.")
-      }
-      vals <- vapply(vals, function(e) e %||% NA_real_, numeric(1))
+  # an array: a JSON object under the tag would be read value by value
+  if (!is.null(names(vals))) {
+    bad(paste0("`", tags, "` must be an array of values, not an object."))
+  }
+  # one value or null per element, as a JSON array of scalars arrives
+  scalars <- function(ok, what, na) {
+    if (!is.list(vals)) {
+      return(vals)
     }
+    if (!all(vapply(vals, function(e) is.null(e) || ok(e), logical(1)))) {
+      bad(what)
+    }
+    unlist(lapply(vals, function(e) e %||% na), use.names = FALSE)
+  }
+  if (identical(tags, ".hms")) {
+    what <- "times of day must be numbers of seconds or null."
+    vals <- scalars(
+      function(e) is.numeric(e) && length(e) == 1L,
+      what,
+      NA_real_
+    )
     if (!(is.numeric(vals) || (is.logical(vals) && all(is.na(vals))))) {
-      bad("times of day must be numbers of seconds or null.")
+      bad(what)
     }
     return(.new_hms(as.numeric(vals)))
   }
-  if (is.list(vals)) {
-    ok <- vapply(
-      vals,
-      function(e) is.null(e) || (is.character(e) && length(e) == 1L),
-      logical(1)
-    )
-    if (!all(ok)) {
-      bad("dates must be strings or null.")
-    }
-    vals <- vapply(vals, function(e) e %||% NA_character_, character(1))
-  }
-  if (!(is.character(vals) || (is.logical(vals) && all(is.na(vals))))) {
-    bad("dates must be strings or null.")
-  }
-  vals <- as.character(vals)
   tz <- v[["tz"]]
   if (
     !is.null(tz) &&
-      !(is.character(tz) && length(tz) == 1L && tz %in% OlsonNames())
+      !(is.character(tz) &&
+        length(tz) == 1L &&
+        (identical(tz, "") || tz %in% OlsonNames()))
   ) {
-    bad("`tz` must name a time zone in `OlsonNames()`.")
+    bad("`tz` must name a time zone in `OlsonNames()`, or be \"\" (local).")
   }
-  if (identical(tags, ".Date")) {
-    x <- as.Date(vals, format = "%Y-%m-%d")
+  dated <- identical(tags, ".Date")
+  what <- if (dated) {
+    "dates must be strings or null."
   } else {
-    x <- as.POSIXct(vals, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
+    "date-times must be strings, numbers (epoch milliseconds) or null."
   }
-  unread <- !is.na(vals) & is.na(x)
-  if (any(unread)) {
-    bad(paste0(
-      "`",
-      vals[unread][1],
-      "` is not a ",
-      if (identical(tags, ".Date")) "date (YYYY-MM-DD)" else "date-time",
-      "."
-    ))
+  one <- function(e) {
+    length(e) == 1L && (is.character(e) || (!dated && is.numeric(e)))
+  }
+  # text and numbers in one array: JSON reads `[0, "2020-01-01"]` as text
+  # throughout, so a number-shaped text among date-times says so too
+  mixed <- paste(
+    "date-times must be all text or all numbers (epoch milliseconds);",
+    "this array mixes the two."
+  )
+  if (
+    !dated &&
+      is.list(vals) &&
+      any(vapply(vals, is.character, logical(1))) &&
+      any(vapply(vals, is.numeric, logical(1)))
+  ) {
+    bad(mixed)
+  }
+  vals <- scalars(one, what, NA)
+  ok_type <- is.character(vals) ||
+    (!dated && is.numeric(vals)) ||
+    (is.logical(vals) && all(is.na(vals)))
+  if (!ok_type) {
+    bad(what)
+  }
+  if (
+    !dated &&
+      is.character(vals) &&
+      any(grepl("^-?[0-9.]+([eE][-+]?[0-9]+)?$", vals))
+  ) {
+    bad(mixed)
+  }
+  if (is.numeric(vals)) {
+    # JavaScript dates, which Vega-Lite's epoch milliseconds are, reach
+    # 8.64e15 ms either side of 1970
+    if (any(!is.na(vals) & !(is.finite(vals) & abs(vals) <= 8.64e15))) {
+      bad(paste(
+        "epoch milliseconds must lie within 8.64e15 of 0, the range of a",
+        "JavaScript date."
+      ))
+    }
+    x <- .POSIXct(vals / 1000, tz = "UTC")
+  } else {
+    vals <- as.character(vals)
+    # the whole text must be a date (`YYYY-MM-DD`) or a date-time
+    # (`YYYY-MM-DD hh:mm[:ss[.fff]]`), as `.time_to_ir()` writes them:
+    # as.Date() and as.POSIXct() would read "2020-01-01junk" as a date
+    re <- if (dated) {
+      "^\\d{4}-\\d{2}-\\d{2}$"
+    } else {
+      "^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?$"
+    }
+    shaped <- is.na(vals) | grepl(re, vals)
+    x <- if (dated) {
+      as.Date(ifelse(shaped, vals, NA_character_), format = "%Y-%m-%d")
+    } else {
+      txt <- sub("T", " ", ifelse(shaped, vals, NA_character_), fixed = TRUE)
+      # a clock time without seconds reads at :00
+      txt <- ifelse(nchar(txt) == 16L, paste0(txt, ":00"), txt)
+      as.POSIXct(txt, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")
+    }
+    unread <- !is.na(vals) & is.na(x)
+    if (any(unread)) {
+      bad(paste0(
+        "`",
+        vals[unread][1],
+        "` is not a ",
+        if (dated) "date (YYYY-MM-DD)" else "date-time (YYYY-MM-DD hh:mm:ss)",
+        "."
+      ))
+    }
   }
   if (!is.null(tz)) {
     attr(x, "tzone") <- tz
@@ -1266,10 +1325,9 @@ NULL
         cols[[nm]] <- format(col, "%Y-%m-%d %H:%M:%OS6", tz = "UTC")
         # Values are stored as the UTC wall-clock (instant-preserving); keep the
         # original display zone so axis labels read the same after a round-trip.
-        tz <- attr(col, "tzone")
-        if (!is.null(tz) && nzchar(tz)) {
-          tzs[[nm]] <- tz
-        }
+        # (written "" for the session's zone, which no entry would read
+        # back as UTC)
+        tzs[[nm]] <- attr(col, "tzone")[1] %||% ""
       } else if (is.factor(col)) {
         # `ordered` before `factor`: an ordered factor is also a factor, but its
         # ordering must survive (else an ordinal scale degrades to nominal).
@@ -1377,7 +1435,10 @@ NULL
 #' as in ggplot2); labels with only some values named, or a name repeated in
 #' either, are refused. Dates, date-times and times of day (`hms`), as data
 #' or as a scale's limits and breaks, are written with their class (a time
-#' of day as its seconds) and read back as such. The single exception is theme
+#' of day as its seconds) and read back as such; a date-time keeps its time
+#' zone, the session's too (`tz: ""`). A spec's dates must be whole
+#' `YYYY-MM-DD` text and its date-times `YYYY-MM-DD hh:mm:ss` text or epoch
+#' milliseconds; anything else is refused. The single exception is theme
 #' element customisation, which is styling orthogonal to the data spec: the
 #' theme *preset* name and its scalar settings round-trip, but custom
 #' `element_*()` overrides are dropped with a warning.

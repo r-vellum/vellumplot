@@ -1165,9 +1165,6 @@ NULL
   }
 }
 
-# Dates or date-times as Vega-Lite reads them: a date as `YYYY-MM-DD`, which
-# Vega parses as UTC midnight, and a date-time as ISO 8601 in UTC, the forms
-# the inline data takes (`.values_to_vl()`).
 # Date or date-time limits as Vega-Lite scale properties: both ends as the
 # `domain`, or an open (NA) end left out, the other written as `domainMin`
 # or `domainMax` (a null in `domain` would be read as a collapsed domain).
@@ -1294,27 +1291,99 @@ NULL
     out <- .vl_parse_temporal(d)
     return(if (inherits(out, c("Date", "POSIXct"))) out)
   }
-  num <- function(k, default) {
-    v <- d[[k]]
-    if (is.numeric(v) && length(v) == 1L && is.finite(v)) v else default
-  }
-  if (!is.list(d) || is.null(num("year", NULL))) {
+  if (!is.list(d) || is.null(d[["year"]])) {
     return(NULL)
   }
-  day <- sprintf("%04d-%02d-%02d", num("year"), num("month", 1), num("date", 1))
+  bad <- function(what) {
+    cli::cli_abort(
+      c("Cannot read a Vega-Lite DateTime.", "x" = "{what}"),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  # a month is its number or its English name, in full or abbreviated, in
+  # any case ("Mar", "march"); one of another form is refused, not read as
+  # January
+  month <- d[["month"]] %||% 1
+  if (is.character(month) && length(month) == 1L) {
+    key <- tolower(month)
+    month <- match(key, tolower(month.name))
+    if (is.na(month)) {
+      month <- match(key, tolower(month.abb))
+    }
+    if (is.na(month)) {
+      bad(paste0("`month` \"", d[["month"]], "\" is no month name."))
+    }
+  }
+  # each part a whole number in its range, as sprintf() and the date
+  # arithmetic below need
+  parts <- list(
+    year = list(d[["year"]], c(0, 9999)),
+    month = list(month, c(1, 12)),
+    date = list(d[["date"]] %||% 1, c(1, 31)),
+    hours = list(d[["hours"]] %||% 0, c(0, 24)),
+    minutes = list(d[["minutes"]] %||% 0, c(0, 59)),
+    seconds = list(d[["seconds"]] %||% 0, c(0, 59)),
+    milliseconds = list(d[["milliseconds"]] %||% 0, c(0, 999))
+  )
+  for (k in names(parts)) {
+    v <- parts[[k]][[1]]
+    r <- parts[[k]][[2]]
+    whole <- is.numeric(v) &&
+      length(v) == 1L &&
+      is.finite(v) &&
+      v == round(v) &&
+      v >= r[1] &&
+      v <= r[2]
+    if (!whole) {
+      bad(paste0(
+        "`",
+        k,
+        "` must be a whole number from ",
+        r[1],
+        " to ",
+        r[2],
+        "."
+      ))
+    }
+    parts[[k]] <- v
+  }
+  day <- sprintf("%04d-%02d-%02d", parts$year, parts$month, parts$date)
+  out <- as.Date(day, format = "%Y-%m-%d")
+  if (is.na(out)) {
+    bad(paste0("`", day, "` is no date."))
+  }
   clock <- c("hours", "minutes", "seconds", "milliseconds")
   if (!any(clock %in% names(d))) {
-    out <- as.Date(day, format = "%Y-%m-%d")
-    return(if (!is.na(out)) out)
+    return(out)
   }
-  out <- as.POSIXct(day, tz = "UTC", format = "%Y-%m-%d") +
-    num("hours", 0) * 3600 +
-    num("minutes", 0) * 60 +
-    num("seconds", 0) +
-    num("milliseconds", 0) / 1000
-  if (!is.na(out)) out
+  as.POSIXct(day, tz = "UTC", format = "%Y-%m-%d") +
+    parts$hours * 3600 +
+    parts$minutes * 60 +
+    parts$seconds +
+    parts$milliseconds / 1000
 }
 
+# A domain's ends (DateTime objects, date text or epoch milliseconds, a null
+# an open end) -> one Date or POSIXct vector, NA at an open end; NULL when
+# an end is unread or the ends mix dates with date-times.
+.vl_datetimes_from <- function(ends) {
+  x <- lapply(ends, function(e) if (!is.null(e)) .vl_datetime_from(e))
+  given <- !vapply(ends, is.null, logical(1))
+  read <- !vapply(x, is.null, logical(1))
+  if (!any(given) || any(given & !read)) {
+    return(NULL)
+  }
+  cls <- unique(vapply(x[read], function(e) class(e)[1], ""))
+  if (length(cls) != 1L) {
+    return(NULL)
+  }
+  na <- x[read][[1]][NA_integer_]
+  do.call(c, lapply(x, function(e) e %||% na))
+}
+
+# Dates or date-times as Vega-Lite reads them: a date as `YYYY-MM-DD`, which
+# Vega parses as UTC midnight, and a date-time as ISO 8601 in UTC, the forms
+# the inline data takes (`.values_to_vl()`).
 .vl_time_values <- function(x) {
   if (inherits(x, "Date")) {
     return(as.character(x))
@@ -2637,14 +2706,8 @@ spec_from_vegalite <- function(
             is.null(srec$domain) &&
             !all(vapply(ends, is.null, logical(1)))
         ) {
-          ends <- lapply(ends, function(e) {
-            if (!is.null(e)) .vl_datetime_from(e)
-          })
-          known <- Filter(Negate(is.null), ends)
-          cls <- unique(vapply(known, function(e) class(e)[1], ""))
-          if (length(known) && length(cls) == 1L) {
-            na <- known[[1]][NA_integer_]
-            dom <- c(ends[[1]] %||% na, ends[[2]] %||% na)
+          dom <- .vl_datetimes_from(unname(ends))
+          if (!is.null(dom)) {
             srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
             srec$domain <- .time_to_ir(dom)
           }
@@ -2655,13 +2718,25 @@ spec_from_vegalite <- function(
             !.is_time_ir(srec$domain)
         ) {
           dom <- srec$domain
-          if (is.list(dom)) {
-            dom <- unlist(lapply(dom, function(e) e %||% NA), use.names = FALSE)
+          dom <- if (is.list(dom) && any(vapply(dom, is.list, logical(1)))) {
+            # DateTime objects (`{year, month, date}`), a null an open end
+            .vl_datetimes_from(dom)
+          } else {
+            if (is.list(dom)) {
+              dom <- unlist(
+                lapply(dom, function(e) e %||% NA),
+                use.names = FALSE
+              )
+            }
+            .vl_parse_temporal(dom)
           }
-          dom <- .vl_parse_temporal(dom)
           if (inherits(dom, c("Date", "POSIXct"))) {
             srec$type <- if (inherits(dom, "Date")) "date" else "datetime"
             srec$domain <- .time_to_ir(dom)
+          } else {
+            # text of another shape: vellumplot would read it as no date
+            note_dropped("scale.domain of a temporal field, not read as dates")
+            srec$domain <- NULL
           }
         }
         # a time of day's scale becomes a time scale once its field is read

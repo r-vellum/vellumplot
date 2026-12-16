@@ -1103,3 +1103,67 @@ test_that("a single date, date-time or time-of-day break is written as an array"
   back <- spec_from_json(jsonlite::toJSON(x, auto_unbox = TRUE))
   expect_identical(back@scales[[1]]@breaks, as.Date("2020-01-11"))
 })
+
+test_that("a date record reads only whole dates, epoch milliseconds and its zone", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(day = as.Date("2020-01-01") + 0:2, y = 1:3)
+  p <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    scale_x_date(limits = as.Date(c("2019-12-15", "2020-02-01")))
+  ir <- as_spec(p)
+  with_domain <- function(dom, type = "date") {
+    ir$scales[[1]]$domain <- dom
+    ir$scales[[1]]$type <- type
+    json <- jsonlite::toJSON(ir, auto_unbox = TRUE, na = "null", digits = NA)
+    jsonlite::fromJSON(json, simplifyVector = TRUE, simplifyDataFrame = FALSE)
+  }
+  refused <- function(dom, msg, type = "date") {
+    expect_error(
+      from_spec(with_domain(dom, type)),
+      msg,
+      class = "vellumplot_unsafe_spec"
+    )
+  }
+  # text after a date or a date-time is not part of it
+  refused(list(.Date = c("2020-01-01junk", NA)), "2020-01-01junk")
+  refused(
+    list(.POSIXct = c("2020-01-01 00:00:00 tomorrow", NA)),
+    "is not a date-time",
+    type = "datetime"
+  )
+  # an object under the tag is no array of dates
+  refused(list(.Date = list(a = "2020-01-01", b = "2020-02-01")), "array")
+  # date-times as epoch milliseconds, as Vega-Lite writes them, and as
+  # minutes without seconds
+  at <- from_spec(with_domain(
+    list(.POSIXct = c(1577836800000, NA), tz = "UTC"),
+    "datetime"
+  ))@scales[[1]]@domain
+  expect_identical(at, as.POSIXct(c("2020-01-01", NA), tz = "UTC"))
+  at <- from_spec(with_domain(
+    list(.POSIXct = c("2020-01-01 06:30", NA)),
+    "datetime"
+  ))@scales[[1]]@domain
+  expect_identical(format(at[1], tz = "UTC"), "2020-01-01 06:30:00")
+  # epoch milliseconds within a JavaScript date's range, and not mixed with
+  # text
+  refused(
+    list(.POSIXct = c(1e300, 0), tz = "UTC"),
+    "8.64e15",
+    type = "datetime"
+  )
+  refused(
+    list(.POSIXct = list(0, "2020-01-01 00:00:00"), tz = "UTC"),
+    "mixes",
+    type = "datetime"
+  )
+  # a date-time in the session's zone keeps it, on a scale and in the data
+  local <- as.POSIXct(c("2020-01-01 00:00", "2020-01-02 00:00"))
+  lp <- vplot(data.frame(t = local, y = 1:2)) |>
+    mark_line(x = t, y = y) |>
+    scale_x_datetime(limits = local)
+  expect_identical(as_spec(lp)$scales[[1]]$domain$tz, "")
+  back <- spec_from_json(spec_to_json(lp))
+  expect_identical(back@scales[[1]]@domain, local)
+  expect_identical(back@data$t, local)
+})
