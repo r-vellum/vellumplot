@@ -140,8 +140,12 @@ reader that looks up \code{fun} would otherwise find a key named \code{funX};
 \item a layer's \code{interactivity} may hold only the per-row arguments, each a
 column or a constant (a tooltip also an array of \verb{\{"field", "title"\}});
 \item a \code{field}, in a channel or in \code{interactivity}, must be a column of the
-data, unless the layer has a stat or the channel is \code{after_stat}; it may
-not be empty or a name R reads as dots (\code{...}, \code{..1});
+data, unless the channel is \code{after_stat}; it may not be empty, a name R
+reads as dots (\code{...}, \code{..1}) or a pronoun (\code{.data}, \code{.env}). An
+\code{after_stat} field the layer's stat does not compute is reported, with
+the variables it does, when the plot is built;
+\item a layer's \code{stat} must be one vellumplot has, and a facet variable must
+not be empty (refused for a trusted spec too);
 \item inline dates and date-times must be whole \code{YYYY-MM-DD} and
 \verb{YYYY-MM-DD hh:mm:ss} text, times of day numbers of seconds, and a
 column's time zone must be one of \code{\link[=OlsonNames]{OlsonNames()}} (or \code{""}, the session's

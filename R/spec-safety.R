@@ -763,9 +763,9 @@ NULL
 }
 
 # A `field` names a data column, read as a symbol: a single string that is
-# not empty and not `...` or `..1`, which R reads as a function's dots, and
-# one of `columns` when the data is known (NULL skips that check, as for a
-# stat variable).
+# not empty, not `...` or `..1`, which R reads as a function's dots, nor
+# `.data` or `.env`, the tidy evaluation pronouns, and one of `columns` when
+# the data is known (NULL skips that check, as for a stat variable).
 .check_field_name <- function(field, where, columns = NULL) {
   if (is.null(field)) {
     return(invisible())
@@ -776,7 +776,7 @@ NULL
   if (!nzchar(field)) {
     .unsafe_spec(where, "it must not be empty.")
   }
-  if (grepl("^\\.\\.(\\.|[0-9]+)$", field)) {
+  if (grepl("^\\.\\.(\\.|[0-9]+)$", field) || field %in% c(".data", ".env")) {
     .unsafe_spec(where, paste0("`", field, "` cannot name a column."))
   }
   if (!is.null(columns) && !field %in% columns) {
@@ -798,12 +798,10 @@ NULL
     L <- layers[[i]]
     at <- paste0("layers[[", i, "]]")
     .check_spec_keys(L, .SPEC_RECORD_KEYS$layer, at)
-    # a stat may add the columns a field names (`mark_edges()` maps `xend`
-    # to the end points its stat computes), so only a layer drawn from its
-    # data as it is has its fields checked against the columns
-    field_cols <- if (identical(L[["stat"]] %||% "identity", "identity")) {
-      columns
-    }
+    # a field is a column of the data the stat (if any) reads; one a stat
+    # computes is marked `after_stat`, and checked against the stat's
+    # output when the layer is built (`.merge_stat()`)
+    field_cols <- columns
     enc <- L[["encoding"]]
     if (
       !is.null(enc) && (!is.list(enc) || (length(enc) && is.null(names(enc))))

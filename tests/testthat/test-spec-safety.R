@@ -679,17 +679,66 @@ test_that("a field must name a column of the data", {
     "layers[[1]]$interactivity$tooltip[[2]]$field",
     "cannot name a column"
   )
-  # a stat variable, and a field a stat computes, are not data columns
+  # a stat variable is no data column, but a layer's input to its stat is
   expect_no_error(from_spec(unsafe_spec(enc(list(
     field = "count",
     after_stat = TRUE
   )))))
-  expect_no_error(from_spec(unsafe_spec(list(
-    mark = "bar",
-    stat = "count",
-    encoding = list(x = list(field = "cyl"), y = list(field = "n"))
-  ))))
+  err <- expect_error(
+    from_spec(unsafe_spec(list(
+      mark = "bar",
+      stat = "bin",
+      encoding = list(x = list(field = "nope"))
+    ))),
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_identical(err$field, "layers[[1]]$encoding$x$field")
+  # nor are the tidy evaluation pronouns
+  for (pronoun in c(".data", ".env")) {
+    refused(
+      enc(list(field = pronoun)),
+      "layers[[1]]$encoding$x$field",
+      "cannot name a column"
+    )
+  }
   # a column the reader takes as a plain name passes
   ok <- from_spec(unsafe_spec(ia(list(tooltip = list(field = "cyl")))))
   expect_s3_class(ok@layers[[1]]@interactivity$tooltip, "quosure")
+})
+
+test_that("a layer must name a stat the compile knows", {
+  spec <- unsafe_spec(list(
+    mark = "bar",
+    stat = "system",
+    encoding = list(x = list(field = "wt"))
+  ))
+  err <- expect_error(from_spec(spec), class = "vellumplot_unsafe_spec")
+  expect_identical(err$field, "layers[[1]]$stat")
+  expect_error(from_spec(spec, trusted = TRUE), class = "vellumplot_bad_spec")
+})
+
+test_that("an empty facet variable is refused", {
+  spec <- unsafe_spec(
+    list(encoding = list(x = list(field = "wt"), y = list(field = "mpg"))),
+    list(facet = list(type = "wrap", cols = list("")))
+  )
+  err <- expect_error(from_spec(spec), class = "vellumplot_unsafe_spec")
+  expect_identical(err$field, "facet$cols[[1]]")
+  expect_error(from_spec(spec, trusted = TRUE), class = "vellumplot_bad_spec")
+})
+
+test_that("an after_stat() field the stat does not compute is reported at build", {
+  spec <- unsafe_spec(list(
+    mark = "bar",
+    stat = "bin",
+    encoding = list(
+      x = list(field = "wt"),
+      y = list(field = "nope", after_stat = TRUE)
+    )
+  ))
+  p <- from_spec(spec)
+  expect_error(.build_panels(p), "count", class = "vellumplot_bad_spec")
+  # one the stat computes builds
+  spec$layers[[1]]$encoding$y$field <- "density"
+  expect_no_error(.build_panels(from_spec(spec)))
 })
