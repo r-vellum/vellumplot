@@ -45,9 +45,10 @@ colour's midpoint as \code{domainMid}), \code{bin} +
 A time of day (\code{hms}) exports as a \code{temporal} field, its clock time on
 1 January 1970 UTC on a \code{utc} scale labelled \verb{\%H:\%M:\%S}, an x or y axis
 with the ticks vellumplot draws (as \code{axis.values}, \code{date_breaks} too),
-and imports as \code{hms} on a time scale again. Vega-Lite has no time-of-day type: a time
-past 24 hours is labelled with its hour of the day, and imports as a
-date-time. A discrete channel over times of day reads them as text.
+and imports as \code{hms} on a time scale again. Vega-Lite has no time-of-day
+type: a time past 24 hours is labelled with its hour of the day, and
+imports as a date-time. A discrete channel over times of day reads them
+as text.
 
 Free facet scales and \code{\link[=resolve_scale]{resolve_scale()}} map to the facet's Vega-Lite
 \code{resolve}: an independent scale becomes \code{resolve.scale}, with its axis

@@ -2199,9 +2199,10 @@ NULL
 #' A time of day (`hms`) exports as a `temporal` field, its clock time on
 #' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
 #' with the ticks vellumplot draws (as `axis.values`, `date_breaks` too),
-#' and imports as `hms` on a time scale again. Vega-Lite has no time-of-day type: a time
-#' past 24 hours is labelled with its hour of the day, and imports as a
-#' date-time. A discrete channel over times of day reads them as text.
+#' and imports as `hms` on a time scale again. Vega-Lite has no time-of-day
+#' type: a time past 24 hours is labelled with its hour of the day, and
+#' imports as a date-time. A discrete channel over times of day reads them
+#' as text.
 #'
 #' Free facet scales and [resolve_scale()] map to the facet's Vega-Lite
 #' `resolve`: an independent scale becomes `resolve.scale`, with its axis
