@@ -158,17 +158,13 @@ NULL
   svg_i <- which(!is.na(dsvg) & sized)
   pt_ok <- is.na(dsvg) & sized
 
-  # Colours ride along per point, so a colour-mapped layer is one grob that
-  # paints its rows in order, as ggplot2 does; only alpha splits it.
-  for (idx0 in .style_groups(n, list(alpha = alpha))) {
-    idx <- idx0[pt_ok[idx0]] # built-in markers in this style group
-    if (!length(idx)) {
-      next
-    }
-    a <- alpha[idx[1]]
+  # Colours and opacities ride along per point, so a mapped layer is one grob
+  # that paints its rows in order, as ggplot2 does.
+  idx <- which(pt_ok) # the built-in markers
+  if (length(idx)) {
     xy <- .xy_units(scales, xn[idx], yn[idx])
-    # PROVENANCE: `idx` are the layer rows in this style group -- the row-key
-    # refinement (DESIGN §4). This is the canonical example; other grouped
+    # PROVENANCE: `idx` are the layer rows the grob draws, one per point -- the
+    # row-key refinement (DESIGN §4). This is the canonical example; other
     # emitters below should pass `rows = idx` the same way. A composite marker
     # (pch 8, 11) draws several grobs, each keyed to its own rows.
     parts <- .marker_grobs(
@@ -177,9 +173,10 @@ NULL
       size[idx],
       shape[idx],
       sketch = sk,
-      gp = vellum::vl_gpar(alpha = gp_alpha(a)),
+      gp = vellum::vl_gpar(),
       col = col[idx],
-      fill = fillv[idx]
+      fill = fillv[idx],
+      alpha = alpha[idx]
     )
     for (part in parts) {
       scene <- .draw(scene, part$grob, rows = idx[part$i])
@@ -788,10 +785,10 @@ NULL
 }
 
 # Horizontal (`yintercept`) and vertical (`xintercept`) reference lines spanning
-# the panel. A mapped colour / alpha / linetype varies per line: the lines are
-# split into style groups, one batched segments grob each (as `.emit_abline()`
-# styles each line), so every rule takes its own row's style and matches the
-# legend.
+# the panel. A mapped colour / alpha / linetype varies per line: each family
+# of lines is one batched segments grob that styles each line on its own (as
+# `.emit_abline()` does), so every rule takes its own row's style and matches
+# the legend, and the rules paint in row order.
 .emit_rule <- function(scene, L, scales) {
   col <- .aes_colour(L, scales, "grey40")
   lwd <- .aes_param(L, "linewidth", 1)
@@ -799,7 +796,7 @@ NULL
   alpha <- .aes_alpha(L, scales, NA_real_)
   sk <- .mark_sketch(L, scales)
   # One family of lines: `v` intercepts (native), `seg(v)` their segment
-  # endpoints. Rows whose style differs go to separate grobs.
+  # endpoints, drawn as one grob.
   draw_family <- function(scene, v, seg, bump) {
     k <- length(v)
     if (!k) {
@@ -809,31 +806,28 @@ NULL
     alphak <- rep_len(alpha, k)
     ltyk <- if (!is.null(lty)) rep_len(lty, k)
     per_row <- identical(k, L$n)
-    gi <- 0L
-    for (idx in .style_groups(k, list(alpha = alphak, lty = ltyk))) {
-      # an intercept its scale censored is missing: not drawn
-      idx <- idx[is.finite(v[idx])]
-      if (!length(idx)) {
-        next
-      }
-      s <- seg(v[idx])
-      scene <- .draw(
-        scene,
-        vellum::segments_grob(
-          s$x0,
-          s$y0,
-          s$x1,
-          s$y1,
-          sketch = .sketch_bump(sk, bump + gi),
-          gp = .gp_stroke(colk, alphak, idx[1], lwd, ltyk),
-          col = .varying_col(colk[idx])
-        ),
-        # PROVENANCE: one rule per layer row when the intercept is mapped.
-        rows = if (per_row) idx
-      )
-      gi <- gi + 1L
+    # an intercept its scale censored is missing: not drawn
+    idx <- which(is.finite(v))
+    if (!length(idx)) {
+      return(scene)
     }
-    scene
+    s <- seg(v[idx])
+    .draw(
+      scene,
+      vellum::segments_grob(
+        s$x0,
+        s$y0,
+        s$x1,
+        s$y1,
+        sketch = .sketch_bump(sk, bump),
+        gp = .gp_stroke(colk, alphak, idx[1], lwd, ltyk),
+        col = .varying(colk[idx]),
+        alpha = .varying(alphak[idx]),
+        lty = if (!is.null(ltyk)) .varying(ltyk[idx])
+      ),
+      # PROVENANCE: one rule per layer row when the intercept is mapped.
+      rows = if (per_row) idx
+    )
   }
   yi <- .intercept(L, "yintercept")
   xi <- .intercept(L, "xintercept")
@@ -1145,33 +1139,29 @@ NULL
   r1 <- pmax(rr, r1)
   sk <- .mark_sketch(L, scales)
 
-  for (idx in .style_groups(
-    n,
-    list(fill = fill, alpha = alpha, col = fo$col)
-  )) {
-    a <- alpha[idx[1]]
-    cc <- fo$col[idx[1]]
-    scene <- .draw(
-      scene,
-      vellum::sector_grob(
-        x = vellum::vl_unit(rep(0, length(idx)), "native"),
-        y = vellum::vl_unit(rep(0, length(idx)), "native"),
-        r0 = vellum::vl_unit(r0[idx], "native"),
-        r1 = vellum::vl_unit(r1[idx], "native"),
-        theta0 = theta0[idx],
-        theta1 = theta1[idx],
-        fill = fill[idx],
-        sketch = sk,
-        gp = vellum::vl_gpar(
-          col = cc,
-          lwd = if (!is.na(cc)) lwd,
-          alpha = gp_alpha(a)
-        )
-      ),
-      rows = idx
-    )
+  # Fill, outline and opacity ride along per bar, so the bars are one grob
+  # that paints them in row order.
+  if (!n) {
+    return(scene)
   }
-  scene
+  col <- rep_len(fo$col, n)
+  .draw(
+    scene,
+    vellum::sector_grob(
+      x = vellum::vl_unit(rep(0, n), "native"),
+      y = vellum::vl_unit(rep(0, n), "native"),
+      r0 = vellum::vl_unit(r0, "native"),
+      r1 = vellum::vl_unit(r1, "native"),
+      theta0 = theta0,
+      theta1 = theta1,
+      fill = .one_or_all(rep_len(fill, n)),
+      col = .one_or_all(col),
+      alpha = .elem_alpha(rep_len(alpha, n)),
+      sketch = sk,
+      gp = vellum::vl_gpar(lwd = if (!all(is.na(col))) lwd)
+    ),
+    rows = seq_len(n)
+  )
 }
 
 # The shared per-style-group rect draw for the filled rectangular marks (bar,
@@ -1202,13 +1192,13 @@ NULL
     is.finite(rep_len(yc, n)) &
     is.finite(rep_len(w, n)) &
     is.finite(rep_len(h, n))
-  # A plain colour fill or outline rides along per bar, so bars paint in row
-  # order; a pattern or paint fill splits them by fill.
+  # A plain colour fill, an outline and an opacity ride along per bar, so bars
+  # paint in row order; a pattern or paint fill splits them by fill.
   plain <- is.null(paint) && is.null(pkey) && is.atomic(fill)
+  alpha <- rep_len(alpha, n)
   for (idx in .style_groups(
     n,
     c(
-      list(alpha = alpha),
       if (!plain) list(fill = fill),
       if (!is.null(pkey)) list(pat = pkey)
     )
@@ -1219,17 +1209,12 @@ NULL
     }
     gp <- .gp_fill(
       fill,
-      alpha,
+      NA_real_,
       idx[1],
       paint %||% .pattern_obj(scales, pkey, idx[1])
     )
     if (!is.null(col)) {
-      gp <- vellum::vl_gpar(
-        fill = gp@fill,
-        col = col[idx[1]],
-        lwd = lwd,
-        alpha = gp_alpha(alpha[idx[1]])
-      )
+      gp <- vellum::vl_gpar(fill = gp@fill, col = col[idx[1]], lwd = lwd)
     }
     if (plain) {
       gp@fill <- NULL
@@ -1245,7 +1230,8 @@ NULL
         sketch = .sketch_bump(sk, gi),
         gp = gp,
         col = if (!is.null(col)) .one_or_all(col[idx]),
-        fill = if (plain) .one_or_all(fill[idx])
+        fill = if (plain) .one_or_all(fill[idx]),
+        alpha = .elem_alpha(alpha[idx])
       ),
       rows = idx
     )

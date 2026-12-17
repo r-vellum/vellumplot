@@ -81,9 +81,9 @@ test_that("dodged polar bars split their ring when the length runs round", {
   expect_equal(w$r1 - w$r0, rep(0.8 * 0.45 / 2.9, 6))
   expect_length(unique(round(w$r0, 6)), 6L)
   # each bar sweeps its own value on the theta scale, not a share of its
-  # category's total
+  # category's total; the bars are drawn in row order
   sweep <- w$theta1 - w$theta0
-  expect_equal(sweep / sweep[1], c(1, 3, 5, 2, 4, 6))
+  expect_equal(sweep / sweep[1], 1:6)
 })
 
 test_that("polar bars measured in levels run from 0 to their level", {
@@ -152,7 +152,7 @@ test_that("polar bar lengths follow a transformed length scale", {
   )
   expect_equal(
     dodged$theta1 - dodged$theta0,
-    2 * pi * sqrt(c(1, 3, 5, 2, 4, 6)) / sqrt(6)
+    2 * pi * sqrt(1:6) / sqrt(6)
   )
 })
 

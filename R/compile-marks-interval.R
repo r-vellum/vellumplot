@@ -37,15 +37,14 @@ NULL
   half <- .errorbar_width(L, band, n) / 2
   sk <- .mark_sketch(L, scales)
 
-  gi <- 0L
-  for (idx in .style_groups(n, list(col = col, alpha = alpha, lty = lty))) {
-    # `keep`: the rows a caller draws (a point-range leaves out a missing size)
-    if (!is.null(keep)) {
-      idx <- idx[keep[idx]]
-      if (!length(idx)) {
-        next
-      }
-    }
+  # Colour, opacity and line type ride along per bar, so the bars are one
+  # grob that paints them in row order.
+  idx <- seq_len(n)
+  # `keep`: the rows a caller draws (a point-range leaves out a missing size)
+  if (!is.null(keep)) {
+    idx <- idx[keep[idx]]
+  }
+  if (length(idx)) {
     # (category position, value) endpoints, swapped below when horizontal
     x0 <- xn[idx]
     y0 <- ymin[idx]
@@ -64,6 +63,8 @@ NULL
       x1 <- sw$x1
       y1 <- sw$y1
     }
+    # the row each segment draws
+    seg <- if (caps) c(idx, idx, idx) else idx
     s <- .seg_units(
       scales,
       vellum::vl_unit(x0, "native"),
@@ -78,15 +79,17 @@ NULL
         s$y0,
         s$x1,
         s$y1,
-        sketch = .sketch_bump(sk, gi),
-        gp = .gp_stroke(col, alpha, idx[1], lwd, lty)
+        sketch = sk,
+        gp = .gp_stroke(col, alpha, idx[1], lwd, lty),
+        col = .varying(col[seg]),
+        alpha = .varying(alpha[seg]),
+        lty = if (!is.null(lty)) .varying(lty[seg])
       ),
       # PROVENANCE: each error bar is one datum (row-preserving). The segments are
       # emitted as [bars, lower caps, upper caps] (each `idx`-ordered), so a bar's
       # up-to-three segments all resolve to — and are keyed by — the same row.
-      rows = if (caps) c(idx, idx, idx) else idx
+      rows = seg
     )
-    gi <- gi + 1L
   }
   scene
 }
@@ -148,29 +151,26 @@ NULL
   col <- rep_len(.aes_colour(L, scales, "black"), n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   sk <- .mark_sketch(L, scales)
-  # the colour rides along per point, so points paint in row order
-  for (idx in .style_groups(n, list(alpha = alpha))) {
-    idx <- idx[sized[idx]]
-    if (!length(idx)) {
-      next
-    }
-    xy <- .xy_units(scales, xn[idx], yn[idx])
-    scene <- .draw(
-      scene,
-      vellum::points_grob(
-        xy$x,
-        xy$y,
-        size = vellum::vl_unit(size[idx], "mm"),
-        shape = "circle",
-        sketch = sk,
-        gp = vellum::vl_gpar(alpha = gp_alpha(alpha[idx[1]])),
-        col = .one_or_all(col[idx]),
-        fill = .one_or_all(col[idx])
-      ),
-      rows = idx
-    )
+  # the colour and opacity ride along per point, so points paint in row order
+  idx <- which(sized)
+  if (!length(idx)) {
+    return(scene)
   }
-  scene
+  xy <- .xy_units(scales, xn[idx], yn[idx])
+  .draw(
+    scene,
+    vellum::points_grob(
+      xy$x,
+      xy$y,
+      size = vellum::vl_unit(size[idx], "mm"),
+      shape = "circle",
+      sketch = sk,
+      col = .one_or_all(col[idx]),
+      fill = .one_or_all(col[idx]),
+      alpha = .elem_alpha(alpha[idx])
+    ),
+    rows = idx
+  )
 }
 
 # An identity cross-bar: a box spanning ymin..ymax (`width` wide, in data
@@ -276,13 +276,10 @@ NULL
 
   # a row without a width (missing, or censored by its scale) is not drawn;
   # the "Removed n rows" warning counts it (`.missing_linewidth_rows()`)
-  drawn <- if (is.null(lwv)) seq_len(n) else which(is.finite(lwv))
-  gi <- 0L
-  for (idx in .style_groups(n, list(alpha = alpha, lty = lty))) {
-    idx <- intersect(idx, drawn)
-    if (!length(idx)) {
-      next
-    }
+  # Colour, opacity, width and line type ride along per segment, so the
+  # segments are one grob that paints them in row order.
+  idx <- if (is.null(lwv)) seq_len(n) else which(is.finite(lwv))
+  if (length(idx)) {
     s <- .seg_units(
       scales,
       vellum::vl_unit(x0[idx], "native"),
@@ -297,14 +294,15 @@ NULL
         s$y0,
         s$x1,
         s$y1,
-        sketch = .sketch_bump(sk, gi),
+        sketch = sk,
         gp = .gp_stroke(col, alpha, idx[1], lwd, lty),
-        col = .varying_col(col[idx]),
+        col = .varying(col[idx]),
+        alpha = .varying(alpha[idx]),
+        lty = if (!is.null(lty)) .varying(lty[idx]),
         lwd = if (is.null(lwv)) NULL else lwv[idx]
       ),
       rows = idx
     )
-    gi <- gi + 1L
   }
   scene
 }

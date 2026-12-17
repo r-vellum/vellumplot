@@ -750,3 +750,47 @@ test_that("a manifest round-trips through an SVG even with `--` in a column name
   v <- plot_verify(svg, d)
   expect_true(v$ok)
 })
+
+test_that("a layer whose rows differ in opacity or line type keys each row", {
+  df <- data.frame(
+    x = 1:6,
+    y = c(3, 1, 2, 5, 4, 6),
+    a = c(0.3, 1, 0.3, 1, 0.6, 0.6),
+    g = rep(c("a", "b", "c"), 2)
+  )
+  # Each layer draws one grob (a point range two: its ranges, then its
+  # points), whose elements key the rows in row order; an error bar draws
+  # three segments per row: bars, lower caps, upper caps.
+  check <- function(p, rows, grobs = 1L) {
+    prov <- Filter(function(e) e$kind == "mark", plot_provenance(p))
+    expect_length(prov, grobs)
+    for (el in elements_of(prov)) {
+      expect_identical(unlist(el), rows)
+    }
+  }
+  check(vplot(df) |> mark_point(x = x, y = y, alpha = a), 1:6)
+  check(
+    vplot(df) |>
+      mark_pointrange(x = x, y = y, ymin = y - 1, ymax = y + 1, alpha = a),
+    1:6,
+    grobs = 2L
+  )
+  check(vplot(df) |> mark_bar(x = x, y = y, alpha = a, stat = "identity"), 1:6)
+  check(
+    vplot(df) |>
+      mark_segment(
+        x = x,
+        y = y,
+        xend = x + 1,
+        yend = y,
+        alpha = a,
+        linetype = g
+      ),
+    1:6
+  )
+  check(
+    vplot(df) |> mark_errorbar(x = x, ymin = y - 1, ymax = y + 1, linetype = g),
+    rep(1:6, 3)
+  )
+  check(vplot(df) |> mark_rug(x = x, alpha = a, linetype = g), 1:6)
+})

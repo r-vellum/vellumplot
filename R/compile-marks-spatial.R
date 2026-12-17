@@ -260,37 +260,33 @@ NULL
   fo <- .fill_and_outline(L, scales, .geom_paint_visible("grey50"), n)
   fill <- fo$fill
   lwd <- .aes_param(L, "linewidth", 0.5)
-  # One batched hexagon_grob carries a single scalar alpha, so a mapped alpha can
-  # only apply as a representative (its first value), but honour the trained alpha
-  # scale rather than reading the constant param alone (which ignored it entirely).
-  a <- .aes_alpha(L, scales, NA_real_)[1]
+  # fill, outline and a mapped alpha ride along per hexagon
+  a <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   r <- (L$values$width %||% 1)[1]
   w_full <- 2 * r # full x extent (width is the x circumradius)
   h_full <- (L$values$height %||% (r * sqrt(3)))[1] # full y extent
   flip <- .flipped(scales)
-  # one batch per outline colour (a single batch when nothing is outlined)
-  for (idx in .style_groups(n, list(col = fo$col))) {
-    cc <- fo$col[idx[1]]
-    xy <- .xy_units(scales, xn[idx], yn[idx])
-    scene <- .draw(
-      scene,
-      vellum::hexagon_grob(
-        xy$x,
-        xy$y,
-        width = vellum::vl_unit(if (flip) h_full else w_full, "native"),
-        height = vellum::vl_unit(if (flip) w_full else h_full, "native"),
-        fill = fill[idx],
-        orientation = "flat",
-        gp = if (is.na(cc)) {
-          vellum::vl_gpar(alpha = gp_alpha(a))
-        } else {
-          vellum::vl_gpar(col = cc, lwd = lwd, alpha = gp_alpha(a))
-        }
-      ),
-      rows = idx
-    )
+  # one batch, painted in row order
+  if (!n) {
+    return(scene)
   }
-  scene
+  col <- rep_len(fo$col, n)
+  xy <- .xy_units(scales, xn, yn)
+  .draw(
+    scene,
+    vellum::hexagon_grob(
+      xy$x,
+      xy$y,
+      width = vellum::vl_unit(if (flip) h_full else w_full, "native"),
+      height = vellum::vl_unit(if (flip) w_full else h_full, "native"),
+      fill = rep_len(fill, n),
+      col = if (!all(is.na(col))) .one_or_all(col),
+      alpha = .elem_alpha(a),
+      orientation = "flat",
+      gp = vellum::vl_gpar(lwd = if (!all(is.na(col))) lwd)
+    ),
+    rows = seq_len(n)
+  )
 }
 
 # Datashade: aggregate the points into a density raster filling the panel. The
@@ -709,57 +705,57 @@ NULL
     }
   )
 
-  # points: one points_grob per style group.
-  scene <- by_style(
-    scene,
-    "point",
-    kind_col(primary, .geom_paint("black")),
-    function(scene, idx, col, a) {
-      # Accumulate into lists and combine once (a nested-loop `c()` grow is
-      # O(k^2)); mirrors gather_poly/gather_line. `rows` is the feature index per
-      # emitted point (for per-point keys).
-      xa <- ya <- sa <- ra <- list()
-      k <- 0L
-      for (i in idx) {
-        # a point feature with a missing size is not drawn
-        if (!is.finite(size[i])) {
-          next
-        }
-        for (p in prims_of(i, "point")) {
-          for (m in p$parts) {
-            if (!nrow(m)) {
-              next
-            }
-            nat <- mapnat(m)
-            k <- k + 1L
-            xa[[k]] <- nat$x
-            ya[[k]] <- nat$y
-            sa[[k]] <- rep.int(size[i], nrow(m))
-            ra[[k]] <- rep.int(i, nrow(m))
+  # points: one points_grob for the layer, each point in its feature's colour
+  # and opacity, painted in row order.
+  pcol <- kind_col(primary, .geom_paint("black"))
+  draw_points <- function(scene, idx) {
+    # Accumulate into lists and combine once (a nested-loop `c()` grow is
+    # O(k^2)); mirrors gather_poly/gather_line. `rows` is the feature index per
+    # emitted point (for per-point keys).
+    xa <- ya <- sa <- ra <- list()
+    k <- 0L
+    for (i in idx) {
+      # a point feature with a missing size is not drawn
+      if (!is.finite(size[i])) {
+        next
+      }
+      for (p in prims_of(i, "point")) {
+        for (m in p$parts) {
+          if (!nrow(m)) {
+            next
           }
+          nat <- mapnat(m)
+          k <- k + 1L
+          xa[[k]] <- nat$x
+          ya[[k]] <- nat$y
+          sa[[k]] <- rep.int(size[i], nrow(m))
+          ra[[k]] <- rep.int(i, nrow(m))
         }
       }
-      if (!k) {
-        return(scene)
-      }
-      xs <- unlist(xa, use.names = FALSE)
-      ys <- unlist(ya, use.names = FALSE)
-      szs <- unlist(sa, use.names = FALSE)
-      rows <- unlist(ra, use.names = FALSE)
-      xy <- .xy_units(scales, xs, ys)
-      .draw(
-        scene,
-        vellum::points_grob(
-          xy$x,
-          xy$y,
-          size = vellum::vl_unit(szs, "mm"),
-          sketch = sk,
-          gp = vellum::vl_gpar(fill = col, col = col, alpha = gp_alpha(a))
-        ),
-        rows = rows
-      )
     }
-  )
+    if (!k) {
+      return(scene)
+    }
+    xs <- unlist(xa, use.names = FALSE)
+    ys <- unlist(ya, use.names = FALSE)
+    szs <- unlist(sa, use.names = FALSE)
+    rows <- unlist(ra, use.names = FALSE)
+    xy <- .xy_units(scales, xs, ys)
+    .draw(
+      scene,
+      vellum::points_grob(
+        xy$x,
+        xy$y,
+        size = vellum::vl_unit(szs, "mm"),
+        sketch = sk,
+        col = .one_or_all(pcol[rows]),
+        fill = .one_or_all(pcol[rows]),
+        alpha = .elem_alpha(alpha[rows])
+      ),
+      rows = rows
+    )
+  }
+  scene <- draw_points(scene, which(has_kind("point")))
 
   scene
 }
