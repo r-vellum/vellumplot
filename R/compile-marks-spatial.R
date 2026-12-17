@@ -527,8 +527,8 @@ NULL
   # Gather the polygon rings of features `fi` into one path payload: raw x/y and a
   # ring id that is unique across the whole call (so several features batch into
   # one `evenodd` path -- holes cut, islands solid, disjoint features independent).
-  # Ids are contiguous and in draw order, so `path_grob`'s internal id reordering
-  # is a no-op. Raw coordinates are collected here and mapped once by the caller
+  # Ids are contiguous and in draw order, so `path_grob()`'s internal
+  # `path_id` reordering is a no-op. Raw coordinates are collected here and mapped once by the caller
   # (one `scales$*$map` call per grob instead of one per ring). NULL if no rings.
   gather_poly <- function(fi) {
     px <- py <- pid <- list()
@@ -618,7 +618,7 @@ NULL
     vellum::path_grob(
       xy$x,
       xy$y,
-      id = rep(seq_along(nper), nper),
+      path_id = rep(seq_along(nper), nper),
       rule = "winding",
       sketch = sk,
       gp = gpp
@@ -673,7 +673,7 @@ NULL
           vellum::path_grob(
             xy$x,
             xy$y,
-            id = as.integer(g$id),
+            path_id = as.integer(g$id),
             rule = "evenodd",
             sketch = sk,
             gp = gpp

@@ -219,7 +219,7 @@ set_mask <- function(
   g <- vellum::path_grob(
     x = vellum::vl_unit(unlist(xs, use.names = FALSE), "native"),
     y = vellum::vl_unit(unlist(ys, use.names = FALSE), "native"),
-    id = unlist(id, use.names = FALSE),
+    path_id = unlist(id, use.names = FALSE),
     rule = "evenodd",
     gp = vellum::vl_gpar(fill = "white", col = NA)
   )

@@ -225,7 +225,7 @@ NULL
   vellum::path_grob(
     vellum::vl_unit(rx, "npc"),
     vellum::vl_unit(ry, "npc"),
-    id = rep(seq_along(nper), nper),
+    path_id = rep(seq_along(nper), nper),
     rule = "winding",
     gp = gp
   )
