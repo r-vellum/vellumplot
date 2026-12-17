@@ -174,6 +174,12 @@ each group's weights are normalised to sum to 1 (the bandwidth is chosen
 from the values alone). A weight feeds the estimate only and draws no
 legend.
 
+`mark_density()` computes `density`, `count` (the density times the
+group's number of points, so stacked groups show their sizes) and
+`scaled` (the density scaled to a maximum of 1), for
+[`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md),
+as ggplot2's `stat_density()`: `y = after_stat(count)`.
+
 `mark_bin2d()` and `mark_hex()` count each row by its `weight` when one
 is mapped, as in ggplot2: a cell's `count` is the sum of its rows'
 weights (a missing weight counts as 0), and every cell with rows is

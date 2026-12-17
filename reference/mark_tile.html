@@ -245,6 +245,10 @@ or map replaces the 0.8, and an outline (a <code>color</code> beside a <code>fil
 opaque. Map <code>weight</code> to weight the observations, as in ggplot2: each group's
 weights are normalised to sum to 1 (the bandwidth is chosen from the values
 alone). A weight feeds the estimate only and draws no legend.</p>
+<p><code>mark_density()</code> computes <code>density</code>, <code>count</code> (the density times the
+group's number of points, so stacked groups show their sizes) and <code>scaled</code>
+(the density scaled to a maximum of 1), for <code><a href="after_stat.html">after_stat()</a></code>, as ggplot2's
+<code>stat_density()</code>: <code>y = after_stat(count)</code>.</p>
 <p><code>mark_bin2d()</code> and <code>mark_hex()</code> count each row by its <code>weight</code> when one is
 mapped, as in ggplot2: a cell's <code>count</code> is the sum of its rows' weights
 (a missing weight counts as 0), and every cell with rows is drawn, even

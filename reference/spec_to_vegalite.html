@@ -135,8 +135,9 @@ if <code>json = TRUE</code>); <code>spec_from_vegalite()</code> returns a <a hre
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A time of day (<code>hms</code>) exports as a <code>temporal</code> field, its clock time on
-1 January 1970 UTC on a <code>utc</code> scale labelled <code>%H:%M:%S</code>, and imports as
-<code>hms</code> on a time scale again. Vega-Lite has no time-of-day type: a time
+1 January 1970 UTC on a <code>utc</code> scale labelled <code>%H:%M:%S</code>, an x or y axis
+with the ticks vellumplot draws (as <code>axis.values</code>, <code>date_breaks</code> too),
+and imports as <code>hms</code> on a time scale again. Vega-Lite has no time-of-day type: a time
 past 24 hours is labelled with its hour of the day, and imports as a
 date-time. A discrete channel over times of day reads them as text.</p>
 <p>Free facet scales and <code><a href="resolve_scale.html">resolve_scale()</a></code> map to the facet's Vega-Lite
