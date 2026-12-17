@@ -3068,6 +3068,17 @@ NULL
 # range when there is no trained range), or over each group's own range
 # (`trim = TRUE`).
 .stat_density <- function(L) {
+  # A density runs along one position (as ggplot2's `stat_density()`): `y`
+  # would be ignored. A density along y arrives here with its axes swapped.
+  if (!is.null(L$values$x) && !is.null(L$values$y)) {
+    cli::cli_abort(
+      c(
+        "{.fn mark_density} must only have an {.field x} {.emph or} {.field y} aesthetic.",
+        i = "Map {.field x} for a density along x, or only {.field y} for one along y."
+      ),
+      call = NULL
+    )
+  }
   # a squishing `oob` moves the values onto the scale's limits first, as
   # ggplot2's scale does before the stat
   x <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
