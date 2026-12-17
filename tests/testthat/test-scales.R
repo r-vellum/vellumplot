@@ -1433,7 +1433,8 @@ test_that("date_minor_breaks steps the minor breaks of date and time axes", {
       scale_y_date(date_breaks = "1 month", date_minor_breaks = "1 day")
   )$scales$y
   expect_false(any(y$minor_breaks %in% y$breaks))
-  expect_length(y$minor_breaks, length(seq(y$domain[1], y$domain[2])) - 4L)
+  days <- seq(ceiling(min(y$domain)), floor(max(y$domain)))
+  expect_setequal(c(y$minor_breaks, y$breaks), days)
   # times of day step by it too
   t <- data.frame(t = .new_hms(c(3600, 30000)), y = 1:2)
   x <- build_panels(
