@@ -1146,6 +1146,10 @@ scale_y_discrete <- function(
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
 #'   axis. Same as `guides(x = )` / `guides(y = )`.
+#' @param date_minor_breaks A minor break interval string, e.g. `"1 week"`,
+#'   for the minor gridlines (and the minor ticks of
+#'   `guide_axis(minor.ticks = TRUE)`), as in ggplot2. `NULL` (default) puts
+#'   one minor break midway between each pair of breaks.
 #' @return The modified [PlotSpec].
 #' @examples
 #' df <- data.frame(day = as.Date("2020-01-01") + 0:364, y = cumsum(rnorm(365)))
@@ -1161,7 +1165,8 @@ scale_x_date <- function(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_date"))
@@ -1176,7 +1181,8 @@ scale_x_date <- function(
     breaks,
     labels,
     name,
-    guide
+    guide,
+    date_minor_breaks = date_minor_breaks
   )
 }
 
@@ -1190,7 +1196,8 @@ scale_y_date <- function(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_date"))
@@ -1205,7 +1212,8 @@ scale_y_date <- function(
     breaks,
     labels,
     name,
-    guide
+    guide,
+    date_minor_breaks = date_minor_breaks
   )
 }
 
@@ -1219,7 +1227,8 @@ scale_x_datetime <- function(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_datetime"))
@@ -1234,7 +1243,8 @@ scale_x_datetime <- function(
     breaks,
     labels,
     name,
-    guide
+    guide,
+    date_minor_breaks = date_minor_breaks
   )
 }
 
@@ -1248,7 +1258,8 @@ scale_y_datetime <- function(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_datetime"))
@@ -1263,7 +1274,8 @@ scale_y_datetime <- function(
     breaks,
     labels,
     name,
-    guide
+    guide,
+    date_minor_breaks = date_minor_breaks
   )
 }
 
@@ -1277,7 +1289,8 @@ scale_x_time <- function(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_time"))
@@ -1292,7 +1305,8 @@ scale_x_time <- function(
     breaks,
     labels,
     name,
-    guide
+    guide,
+    date_minor_breaks = date_minor_breaks
   )
 }
 
@@ -1306,7 +1320,8 @@ scale_y_time <- function(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_time"))
@@ -1321,7 +1336,8 @@ scale_y_time <- function(
     breaks,
     labels,
     name,
-    guide
+    guide,
+    date_minor_breaks = date_minor_breaks
   )
 }
 
@@ -1336,11 +1352,21 @@ scale_y_time <- function(
   labels,
   name,
   guide = NULL,
+  date_minor_breaks = NULL,
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", call = call)
   .check_time_limits_class(limits, type, call = call)
+  if (!is.null(date_minor_breaks) && !.is_string(date_minor_breaks)) {
+    cli::cli_abort(
+      c(
+        "{.arg date_minor_breaks} must be a single interval string, such as {.val 1 week}, or {.code NULL}.",
+        i = "Got {.obj_type_friendly {date_minor_breaks}}."
+      ),
+      call = call
+    )
+  }
   plot <- .add_scale(
     plot,
     ScaleSpec(
@@ -1351,6 +1377,7 @@ scale_y_time <- function(
       labels = .scale_labels_arg(labels),
       date_breaks = date_breaks,
       date_labels = date_labels,
+      date_minor_breaks = date_minor_breaks,
       name = name
     )
   )

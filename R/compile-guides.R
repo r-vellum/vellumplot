@@ -89,7 +89,7 @@ NULL
   if (!.is_blank(mnx) && !isTRUE(x_sc$discrete)) {
     scene <- .vlines(
       scene,
-      .minor_breaks(x_sc$breaks),
+      x_sc$minor_breaks %||% .minor_breaks(x_sc$breaks),
       .el_gpar_line(mnx),
       .el_sketch(mnx, 2L)
     )
@@ -98,7 +98,7 @@ NULL
   if (!.is_blank(mny) && !isTRUE(y_sc$discrete)) {
     scene <- .hlines(
       scene,
-      .minor_breaks(y_sc$breaks),
+      y_sc$minor_breaks %||% .minor_breaks(y_sc$breaks),
       .el_gpar_line(mny),
       .el_sketch(mny, 3L)
     )
@@ -223,8 +223,10 @@ NULL
 }
 
 # The minor breaks of scale `sc` inside its domain: where the minor ticks go.
+# A date axis's `date_minor_breaks` set them; else they sit midway between
+# the breaks.
 .minor_in_domain <- function(sc) {
-  m <- .minor_breaks(sc$breaks)
+  m <- sc$minor_breaks %||% .minor_breaks(sc$breaks)
   dom <- range(sc$domain)
   m[m >= dom[1] & m <= dom[2]]
 }

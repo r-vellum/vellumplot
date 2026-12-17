@@ -1405,6 +1405,55 @@ test_that("date and time position scales reject limits that are not two values o
   expect_identical(x$labels[c(1, length(x$labels))], c("02:00:00", "10:00:00"))
 })
 
+test_that("date_minor_breaks steps the minor breaks of date and time axes", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(day = as.Date("2020-01-01") + 0:120, y = 1)
+  p <- vplot(d) |>
+    mark_line(x = day, y = y) |>
+    scale_x_date(date_breaks = "1 month", date_minor_breaks = "1 week")
+  x <- build_panels(p)$scales$x
+  g <- ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(day, y)) +
+      ggplot2::geom_line() +
+      ggplot2::scale_x_date(
+        date_breaks = "1 month",
+        date_minor_breaks = "1 week"
+      )
+  )
+  expect_equal(
+    x$minor_breaks,
+    as.numeric(g$layout$panel_params[[1]]$x$get_breaks_minor())
+  )
+  # the minor ticks of guide_axis(minor.ticks = TRUE) follow them
+  expect_equal(.minor_in_domain(x), x$minor_breaks)
+  # a minor break at a major one is left to the major gridline
+  y <- build_panels(
+    vplot(d) |>
+      mark_point(x = y, y = day) |>
+      scale_y_date(date_breaks = "1 month", date_minor_breaks = "1 day")
+  )$scales$y
+  expect_false(any(y$minor_breaks %in% y$breaks))
+  days <- seq(ceiling(min(y$domain)), floor(max(y$domain)))
+  expect_setequal(c(y$minor_breaks, y$breaks), days)
+  # times of day step by it too
+  t <- data.frame(t = .new_hms(c(3600, 30000)), y = 1:2)
+  x <- build_panels(
+    vplot(t) |>
+      mark_point(x = t, y = y) |>
+      scale_x_time(date_breaks = "2 hours", date_minor_breaks = "1 hour")
+  )$scales$x
+  expect_identical(x$minor_breaks, 3600 * c(1, 3, 5, 7))
+  # without it, minor breaks sit midway between the breaks
+  expect_null(build_panels(cars_pts())$scales$x$minor_breaks)
+  # it round-trips through the JSON spec
+  back <- spec_from_json(spec_to_json(p))
+  expect_identical(.scale_for(back, "x")@date_minor_breaks, "1 week")
+  expect_error(
+    scale_x_datetime(p, date_minor_breaks = 7),
+    "must be a single interval string"
+  )
+})
+
 test_that("valid length-2 continuous limits still work", {
   p <- cars_pts() |> scale_x_continuous(limits = c(0, 6))
   expect_no_error(vellum::as_vellum_scene(p))
