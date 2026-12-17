@@ -46,3 +46,27 @@
       Error in `scale_color_brewer()`:
       ! `direction` must be 1 or -1.
 
+# scale_x/y_continuous(limits=) must be numbers, NA or a function
+
+    Code
+      scale_x_continuous(p, limits = c("a", "b"))
+    Condition
+      Error in `scale_x_continuous()`:
+      ! `limits` must be a numeric vector, a function or `NULL`.
+      i Got a character vector.
+    Code
+      scale_y_continuous(p, limits = as.Date(c("2020-01-01", "2020-02-01")))
+    Condition
+      Error in `scale_y_continuous()`:
+      ! `limits` must be a numeric vector, a function or `NULL`.
+      i Got a <Date> object.
+
+# a function as continuous limits maps the trained range
+
+    Code
+      build_panels(scale_x_continuous(p, limits = function(r) "a"))
+    Condition
+      Error:
+      ! The x scale's `limits` function must return two numbers.
+      i It returned a string.
+

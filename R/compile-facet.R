@@ -1400,6 +1400,58 @@ NULL
     L$mark %in% c("venn", "waffle")
 }
 
+# `spec` with the function `limits` of its continuous x and y scales
+# (`scale_x_continuous(limits = function(r) ...)`) replaced by what the
+# function returns for the range the scale trains without them, in data
+# units, as ggplot2 calls it with the trained range. That range is only known
+# after the stats, so the panels are built once without the limits to find it.
+.apply_limit_functions <- function(spec, frozen_scales = NULL) {
+  idx <- which(vapply(
+    spec@scales,
+    function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
+    logical(1)
+  ))
+  if (!length(idx)) {
+    return(spec)
+  }
+  probe <- spec
+  for (i in idx) {
+    probe@scales[[i]]@domain <- NULL
+  }
+  # (its warnings come again from the build with the limits)
+  trained <- suppressWarnings(.build_panels(probe, frozen_scales))$scales
+  for (i in idx) {
+    sc <- spec@scales[[i]]
+    spec@scales[[i]]@domain <- .limits_from_function(
+      sc@domain,
+      trained[[sc@aesthetic]]$data_range,
+      sc@aesthetic
+    )
+  }
+  spec
+}
+
+# The limits function `fun` of position scale `aesthetic` called on the
+# trained range `rng`, checked to return two numbers (an `NA` end is taken
+# from the data).
+.limits_from_function <- function(fun, rng, aesthetic) {
+  lim <- fun(rng)
+  if (
+    length(lim) != 2L ||
+      !(is.numeric(lim) || all(is.na(lim))) ||
+      inherits(lim, c("Date", "POSIXt", "difftime"))
+  ) {
+    cli::cli_abort(
+      c(
+        "The {.field {aesthetic}} scale's {.arg limits} function must return two numbers.",
+        i = "It returned {.obj_type_friendly {lim}}."
+      ),
+      call = NULL
+    )
+  }
+  as.numeric(lim)
+}
+
 # Build the panels with their resolved layers (per-panel data subset), then
 # train scales honouring the resolve lattice: every scale is shared by default;
 # position is independent per panel (wrap) / per column-row (grid) when free,
@@ -1407,6 +1459,7 @@ NULL
 # trained per panel, into `p$aes_sc`.
 .build_panels <- function(spec, frozen_scales = NULL) {
   spec <- .settle_constants(spec)
+  spec <- .apply_limit_functions(spec, frozen_scales)
   # the mappings evaluated on each layer's whole data, before the facet split
   spec <- .materialise_mappings(spec)
   # Mark labels measured while resolving (a chord's label room) take this

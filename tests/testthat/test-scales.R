@@ -1364,6 +1364,58 @@ test_that("scale_x/y_continuous(limits=) rejects a non-length-2 vector", {
   )
 })
 
+test_that("scale_x/y_continuous(limits=) must be numbers, NA or a function", {
+  p <- cars_pts()
+  expect_snapshot(error = TRUE, {
+    scale_x_continuous(p, limits = c("a", "b"))
+    scale_y_continuous(p, limits = as.Date(c("2020-01-01", "2020-02-01")))
+  })
+  # an NA end, or both, is taken from the data
+  expect_equal(
+    train_scales(scale_x_continuous(p, limits = c(NA, 10)))$x$data_range,
+    c(min(mtcars$wt), 10)
+  )
+  expect_equal(
+    train_scales(scale_x_continuous(p, limits = c(NA, NA)))$x$data_range,
+    range(mtcars$wt)
+  )
+})
+
+test_that("a function as continuous limits maps the trained range", {
+  p <- cars_pts()
+  seen <- NULL
+  x <- build_panels(
+    scale_x_continuous(p, limits = function(r) {
+      seen <<- r
+      c(0, r[2] * 2)
+    })
+  )$scales$x
+  expect_equal(seen, range(mtcars$wt))
+  expect_equal(x$data_range, c(0, max(mtcars$wt) * 2))
+  # the range a stat trains: a histogram's counts on y
+  h <- vplot(data.frame(v = c(1, 1, 2, 3))) |>
+    mark_histogram(x = v, binwidth = 1) |>
+    scale_y_continuous(limits = function(r) c(0, r[2] + 1))
+  expect_equal(build_panels(h)$scales$y$data_range, c(0, 3))
+  # on a transformed axis it sees and returns data units
+  y <- build_panels(
+    scale_y_log10(p, limits = function(r) c(r[1] / 10, r[2]))
+  )$scales$y
+  expect_equal(y$data_range, c(min(mtcars$mpg) / 10, max(mtcars$mpg)))
+  expect_snapshot(
+    build_panels(scale_x_continuous(p, limits = function(r) "a")),
+    error = TRUE
+  )
+  # the scales trained outside a panel build (an animation's frozen scales)
+  # call it too
+  expect_equal(
+    train_scales(scale_x_continuous(p, limits = function(r) {
+      c(0, 10)
+    }))$x$data_range,
+    c(0, 10)
+  )
+})
+
 test_that("date and time position scales reject limits that are not two values of their class", {
   p <- cars_pts()
   # a single limit, or three, gives the continuous scales' error
