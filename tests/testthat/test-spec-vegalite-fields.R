@@ -525,13 +525,13 @@ test_that("a date axis exports the ticks and the date_labels vellumplot draws", 
     mark_line(x = day, y = v) |>
     scale_x_date(date_breaks = "1 week", date_labels = "%d %b")
   axis <- spec_to_vegalite(p)$encoding$x$axis
-  # weeks start on a Monday (6 January 2020), where Vega-Lite's own ticks
-  # fall on Sundays
+  # weeks start on a Monday (30 December 2019, in the padding before the
+  # data), where Vega-Lite's own ticks fall on Sundays
   expect_identical(
     axis$values[[1]],
-    list(year = 2020L, month = 1L, date = 6L, utc = TRUE)
+    list(year = 2019L, month = 12L, date = 30L, utc = TRUE)
   )
-  expect_length(axis$values, 6L)
+  expect_length(axis$values, 7L)
   expect_identical(axis$format, "%d %b")
   # the import reads them back as breaks and labels, so they draw the same
   back <- spec_from_vegalite(spec_to_vegalite(p))
