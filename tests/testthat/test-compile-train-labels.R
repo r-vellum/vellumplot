@@ -745,8 +745,12 @@ test_that("a time of day axis breaks and labels as clock times", {
   )) {
     x <- .build_panels(p)$scales$x
     expect_identical(x$time_unit, "second")
-    expect_identical(x$breaks, 3600 * 3:8)
-    expect_identical(x$labels, sprintf("%02d:00:00", 3:8))
+    # ggplot2's breaks over the padded range
+    expect_identical(x$breaks, 5400 * 2:5)
+    expect_identical(
+      x$labels,
+      c("03:00:00", "04:30:00", "06:00:00", "07:30:00")
+    )
   }
   # seconds on scale_x_time() are times of day too
   secs <- vplot(transform(d, t = as.numeric(t))) |>
@@ -757,7 +761,7 @@ test_that("a time of day axis breaks and labels as clock times", {
   p <- vplot(d) |>
     mark_point(x = t, y = y) |>
     scale_x_time(date_labels = "%H:%M")
-  expect_identical(.build_panels(p)$scales$x$labels[1:2], c("03:00", "04:00"))
+  expect_identical(.build_panels(p)$scales$x$labels[1:2], c("03:00", "04:30"))
   p <- vplot(d) |>
     mark_point(x = t, y = y) |>
     scale_x_time(breaks = .new_hms(c(14400, 21600)))
@@ -773,20 +777,50 @@ test_that("a time of day axis breaks and labels as clock times", {
   )
 })
 
+test_that("date and time breaks span the padded axis range, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  gg_breaks <- function(g) {
+    b <- ggplot2::ggplot_build(g)$layout$panel_params[[1]]$x$breaks
+    as.numeric(b[!is.na(b)])
+  }
+  t <- as.POSIXct("2024-01-01", tz = "UTC") + 3600 * 0:23
+  d <- data.frame(t = t, y = seq_along(t))
+  x <- build_panels(
+    vplot(d) |>
+      mark_line(x = t, y = y) |>
+      scale_x_datetime(date_breaks = "4 hours")
+  )$scales$x
+  expect_equal(
+    x$breaks,
+    gg_breaks(
+      ggplot2::ggplot(d, ggplot2::aes(t, y)) +
+        ggplot2::geom_line() +
+        ggplot2::scale_x_datetime(date_breaks = "4 hours")
+    )
+  )
+  # pretty breaks too: January 2020 and 2021 lie in the padding
+  d <- data.frame(day = as.Date("2020-01-10") + 0:340, y = 1)
+  x <- build_panels(vplot(d) |> mark_line(x = day, y = y))$scales$x
+  expect_identical(x$labels[c(1, length(x$labels))], c("Jan 2020", "Jan 2021"))
+  expect_true(all(x$breaks >= min(x$domain) & x$breaks <= max(x$domain)))
+  expect_true(any(x$breaks < x$data_range[1]))
+})
+
 test_that("scale_x_time(date_breaks = ) steps times of day by its interval", {
   d <- data.frame(t = .new_hms(c(1000, 20000, 30000)), y = 1:3)
   x <- .build_panels(
     vplot(d) |> mark_point(x = t, y = y) |> scale_x_time(date_breaks = "90 min")
   )$scales$x
-  expect_identical(x$breaks, 5400 * 1:5)
-  expect_identical(x$labels[1:2], c("01:30:00", "03:00:00"))
+  # from midnight, in the padding before the first time, as ggplot2's
+  expect_identical(x$breaks, 5400 * 0:5)
+  expect_identical(x$labels[1:2], c("00:00:00", "01:30:00"))
   # with date_labels, on seconds, and on y within limits
   x <- .build_panels(
     vplot(transform(d, t = as.numeric(t))) |>
       mark_point(x = t, y = y) |>
       scale_x_time(date_breaks = "2 hours", date_labels = "%H:%M")
   )$scales$x
-  expect_identical(x$labels, c("02:00", "04:00", "06:00", "08:00"))
+  expect_identical(x$labels, c("00:00", "02:00", "04:00", "06:00", "08:00"))
   y <- .build_panels(
     vplot(d) |>
       mark_point(x = y, y = t) |>

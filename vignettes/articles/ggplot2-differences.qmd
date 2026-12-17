@@ -29,12 +29,13 @@ in vellumverse.
 
 ## Scales
 
-### Axis breaks stay inside the data range
+### Numeric axis breaks stay inside the data range
 
-vellumplot draws breaks only inside the range of the data. ggplot2 also draws
-breaks in the padding around the data: `mtcars$mpg` runs from 10.4 to 33.9, so
-ggplot2 labels 10 and 35 and vellumplot labels 15 to 30. This holds for breaks
-you pass to `breaks =` as well.
+On a numeric axis vellumplot draws breaks only inside the range of the data.
+ggplot2 also draws breaks in the padding around the data: `mtcars$mpg` runs
+from 10.4 to 33.9, so ggplot2 labels 10 and 35 and vellumplot labels 15 to 30.
+This holds for breaks you pass to `breaks =` as well. Date and time axes
+follow ggplot2: their breaks span the padded range.
 
 Why: ticks label the data, not the padding, and changing it would move the
 ticks on most existing plots.

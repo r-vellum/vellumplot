@@ -85,7 +85,9 @@ from the data: \code{Date} values for \verb{scale_*_date()}, \code{POSIXct} for
 \code{NA} end is taken from the data.}
 
 \item{date_breaks}{A break interval string, e.g. \code{"1 month"}, \code{"2 weeks"},
-\code{"10 years"} (passed to \code{\link[scales:breaks_width]{scales::breaks_width()}}). \code{NULL} uses \code{pretty()}.}
+\code{"10 years"} (passed to \code{\link[scales:breaks_width]{scales::breaks_width()}}). \code{NULL} uses \code{pretty()}.
+As in ggplot2, the breaks span the padded axis range, so a break can fall
+in the padding beyond the data.}
 
 \item{date_labels}{A \code{\link[base:strftime]{base::strftime()}} format string for the tick labels, e.g.
 \code{"\%b \%Y"}. \code{NULL} uses the default format.}
