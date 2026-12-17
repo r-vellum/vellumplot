@@ -240,6 +240,69 @@ test_that("a date or time size scale exports its domain in epoch milliseconds", 
   }
 })
 
+test_that("a date or time size legend exports the keys and labels vellumplot draws", {
+  d <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    day = as.Date("2020-01-01") + 8 * (0:5),
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (0:5),
+    tod = .new_hms(3600 * (0:5))
+  )
+  keys <- list(
+    day = list(year = 2020L, month = 1L, date = 6L, utc = TRUE),
+    at = list(
+      year = 2020L,
+      month = 1L,
+      date = 1L,
+      hours = 0L,
+      minutes = 0L,
+      seconds = 0,
+      milliseconds = 0,
+      utc = TRUE
+    ),
+    tod = list(
+      year = 1970L,
+      month = 1L,
+      date = 1L,
+      hours = 0L,
+      minutes = 0L,
+      seconds = 0,
+      milliseconds = 0,
+      utc = TRUE
+    )
+  )
+  for (v in names(keys)) {
+    p <- vplot(d) |> mark_point(x = x, y = y, size = !!rlang::sym(v))
+    drawn <- train_scales(p)$size[c("legend_breaks", "legend_labels")]
+    size <- spec_to_vegalite(p)$encoding$size
+    # Vega-Lite would pick its own keys and label them "%b %d, %Y" (three
+    # keys reading "Jan 01, 2020" for hourly data): the legend lists
+    # vellumplot's keys, in UTC, with the format of its labels
+    expect_identical(size$scale$type, "utc", info = v)
+    expect_length(size$legend$values, length(drawn$legend_breaks))
+    expect_identical(size$legend$values[[1]], keys[[v]], info = v)
+    expect_identical(
+      size$legend$format,
+      c(day = "%b %d", at = "%H:%M", tod = "%H:%M:%S")[[v]],
+      info = v
+    )
+    # it reads back as the breaks it came from, drawing the same legend
+    vl <- spec_to_vegalite(p)
+    back <- spec_from_vegalite(vl)
+    expect_identical(
+      train_scales(back)$size[c("legend_breaks", "legend_labels")],
+      drawn,
+      info = v
+    )
+    expect_identical(spec_to_vegalite(back), vl, info = v)
+  }
+  # a hidden legend stays hidden
+  hidden <- vplot(d) |>
+    mark_point(x = x, y = y, size = at) |>
+    scale_size(breaks = NULL)
+  expect_null(spec_to_vegalite(hidden)$encoding$size$legend)
+})
+
 test_that("a scale_radius() reads back from Vega-Lite as a radius scale", {
   d <- data.frame(x = 1:3, y = 1:3, v = c(1, 2, 3))
   p <- vplot(d) |>

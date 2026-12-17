@@ -107,7 +107,9 @@ around it (black by default). Point sizes, vellumplot's marker radius in mm,
 export as the symbol areas Vega-Lite reads (a size scale writes the areas it
 draws at stops over its range, a discrete one an ordinal scale of one area
 per level, with missing values a null level at the area of its \code{na.value}),
-and read back in mm on import. A continuous scale whose stops lie on
+and read back in mm on import. A size legend over dates, date-times or
+times of day lists the keys vellumplot draws, with the format of their
+labels, on a \code{utc} scale. A continuous scale whose stops lie on
 \code{scale_size()}'s or \code{scale_radius()}'s curve reads back as that scale;
 other evenly spaced stops are kept, and the scale interpolates the area
 between them, as Vega-Lite does. A field name's dots and brackets are
