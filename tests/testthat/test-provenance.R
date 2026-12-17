@@ -444,6 +444,44 @@ test_that("each point of a colour-mapped scatter keys its own row", {
   expect_lt(max(pe$w), max(provenance_join(p)$w))
 })
 
+test_that("an unkeyed label has its own box at the element level", {
+  df <- data.frame(x = 1:3, y = c(2, 5, 3), lab = c("a", "bb", "ccc"))
+  p <- vplot(df) |>
+    mark_point(x = x, y = y) |>
+    mark_text(x = x, y = y, label = lab)
+  pe <- provenance_join(p, level = "element")
+  tx <- pe[pe$mark == "text", ]
+  expect_identical(tx$element, 1:3)
+  expect_identical(tx$rows, list(1L, 2L, 3L))
+  expect_false(anyNA(tx[, c("x0", "y0", "x1", "y1", "x", "y", "w", "h")]))
+  expect_true(all(is.na(tx$key)))
+  # each label sits on its own point, and the longer label is wider
+  pt <- pe[pe$mark == "point", ]
+  expect_equal(tx$x, pt$x, tolerance = 1)
+  expect_true(all(diff(tx$w) > 0))
+  # the grob row bounds its labels
+  pg <- provenance_join(p)
+  tg <- pg[pg$mark == "text", ]
+  expect_equal(tg$x0, min(tx$x0))
+  expect_equal(tg$x1, max(tx$x1))
+  # and so in each cell of a composition
+  pc <- provenance_join(hconcat(p, p), level = "element")
+  expect_identical(sum(pc$mark == "text"), 6L)
+  expect_false(anyNA(pc$x0))
+})
+
+test_that("an unkeyed line has its box, and its static render is unchanged", {
+  df <- data.frame(x = 1:4, y = c(1, 3, 2, 4), g = rep(c("a", "b"), each = 2))
+  p <- vplot(df) |> mark_line(x = x, y = y, color = g)
+  pe <- provenance_join(p, level = "element")
+  expect_identical(nrow(pe), 2L)
+  expect_false(anyNA(pe$x0))
+  expect_true(all(is.na(pe$key)))
+  # the stand-in keys live only in provenance_join()'s own compile
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  expect_false(grepl("data-key", svg, fixed = TRUE))
+})
+
 test_that("a counted bar keys the rows it counts, stacked or dodged", {
   df <- data.frame(
     g = rep(c("a", "b", "c", "d"), 10),

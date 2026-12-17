@@ -2222,8 +2222,15 @@ compose_annotation <- function(
   }
 }
 
-S7::method(.as_vellum_scene, PlotComposition) <- function(x, ...) {
-  scene <- .compile_composition(x)
+S7::method(.as_vellum_scene, PlotComposition) <- function(
+  x,
+  ...,
+  element_keys = FALSE
+) {
+  scene <- .compile_composition(
+    x,
+    ctx = .compile_ctx(overrun = .ctx_overrun(), element_keys = element_keys)
+  )
   # Cells are drawn through `.draw_plot()`, which leaves its trained-scale
   # summary on the scene it returns -- so without this a composition would carry
   # the *last* cell's scales and the grammar lint rules would report on that one

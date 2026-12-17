@@ -368,8 +368,7 @@ plot_provenance <- function(x) {
 #' with that element's own rows and box. A grob whose elements do not map to
 #' rows of their own (see [plot_provenance()]) stays one row, with `element`
 #' and `key` `NA`. An element's key and box come from [vellum::scene_model()];
-#' they are `NA` where it does not list the grob's elements one by one (an
-#' unkeyed line or label).
+#' an unkeyed mark (a label, a line) has its box all the same, and `key` `NA`.
 #'
 #' @param x A [PlotSpec] or composition.
 #' @param level `"grob"` for one row per emitted grob, or `"element"` for one
@@ -397,7 +396,9 @@ provenance_join <- function(x, level = c("grob", "element")) {
   if (S7::S7_inherits(x, PlotSpec) && !length(x@layers)) {
     return(.empty_provenance_join(by_element))
   }
-  scene <- vellum::as_vellum_scene(x)
+  # Unkeyed labels and single shapes take stand-in keys in this compile, so
+  # scene_model() lists their elements and boxes as it does any other mark's.
+  scene <- vellum::as_vellum_scene(x, element_keys = TRUE)
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   if (!length(prov)) {
     return(.empty_provenance_join(by_element))
@@ -405,6 +406,7 @@ provenance_join <- function(x, level = c("grob", "element")) {
   model <- vellum::scene_model(scene)
   el <- model$elements
   el <- el[!is.na(el$id), , drop = FALSE]
+  el$key[startsWith(el$key, .ELEMENT_KEY_STANDIN) %in% TRUE] <- NA_character_
   el_by_id <- split(seq_len(nrow(el)), factor(el$id, levels = unique(el$id)))
   geom_cols <- c("x0", "y0", "x1", "y1", "x", "y", "w", "h")
   # A grob (one provenance record) can expand to many elements in scene_model

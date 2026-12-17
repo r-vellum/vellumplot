@@ -38,8 +38,7 @@ one row per drawn element (a point, a bar, a label, the one shape of a line),
 with that element's own rows and box. A grob whose elements do not map to
 rows of their own (see \code{\link[=plot_provenance]{plot_provenance()}}) stays one row, with \code{element}
 and \code{key} \code{NA}. An element's key and box come from \code{\link[vellum:scene_model]{vellum::scene_model()}};
-they are \code{NA} where it does not list the grob's elements one by one (an
-unkeyed line or label).
+an unkeyed mark (a label, a line) has its box all the same, and \code{key} \code{NA}.
 }
 \examples{
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, cyl = factor(mtcars$cyl))
