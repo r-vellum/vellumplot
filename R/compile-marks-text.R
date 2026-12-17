@@ -115,8 +115,8 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   ang <- .text_angle(L, n)
   # A mapped `size` trains a size scale (as for points); honour it, falling back
-  # to a constant `size` param and then the 8pt default. One gpar carries one
-  # fontsize, so a per-datum size splits into style groups below.
+  # to a constant `size` param and then the 8pt default. The size, like the
+  # colour and opacity, rides along per label.
   fs <- rep_len(.aes_size(L, scales, .aes_param(L, "size", 8)), n)
   # `hjust`/`vjust` may arrive as a constant param or (when passed a variable) a
   # resolved value; check values first, like `.text_angle`. A single just applies
@@ -153,42 +153,47 @@ NULL
     }
   }
 
-  gi <- 0L
-  for (idx in .style_groups(n, list(col = col, alpha = alpha, size = fs))) {
-    idx <- idx[keep[idx]]
-    if (!length(idx)) {
-      next
+  # Colour, opacity and size ride along per label, so the labels are one grob
+  # that paints them in row order.
+  idx <- which(keep)
+  if (!length(idx)) {
+    return(scene)
+  }
+  family <- .aes_param(L, "family", NULL)
+  face <- .aes_param(L, "fontface", NULL)
+  xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
+  if (repel_on && identical(L$mark, "node_text")) {
+    .repel_note_glyphs(.repel_name(0L), L, idx, xn[idx], yn[idx], scales)
+  }
+  scene <- .draw(
+    scene,
+    vellum::text_grob(
+      .label_of(idx),
+      xy$x,
+      xy$y,
+      just = just,
+      rot = ang[idx],
+      name = if (repel_on) .repel_name(0L),
+      gp = vellum::vl_gpar(fontfamily = family, fontface = face),
+      col = .one_or_all(col[idx]),
+      alpha = .elem_alpha(alpha[idx]),
+      fontsize = .one_or_all(fs[idx])
+    ),
+    # PROVENANCE: `idx` are the layer rows the labels draw, one per label.
+    rows = idx
+  )
+  if (!is.null(tpl)) {
+    # each label's own style, as it is drawn
+    gp_of <- function(i) {
+      vellum::vl_gpar(
+        fontsize = fs[i],
+        col = col[i],
+        fontfamily = family,
+        fontface = face,
+        alpha = gp_alpha(alpha[i])
+      )
     }
-    a <- alpha[idx[1]]
-    xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
-    gp <- vellum::vl_gpar(
-      fontsize = fs[idx[1]],
-      col = col[idx[1]],
-      fontfamily = .aes_param(L, "family", NULL),
-      fontface = .aes_param(L, "fontface", NULL),
-      alpha = gp_alpha(a)
-    )
-    if (repel_on && identical(L$mark, "node_text")) {
-      .repel_note_glyphs(.repel_name(gi), L, idx, xn[idx], yn[idx], scales)
-    }
-    scene <- .draw(
-      scene,
-      vellum::text_grob(
-        .label_of(idx),
-        xy$x,
-        xy$y,
-        just = just,
-        rot = ang[idx],
-        name = if (repel_on) .repel_name(gi),
-        gp = gp
-      ),
-      # PROVENANCE: `idx` are the layer rows in this style group.
-      rows = idx
-    )
-    if (!is.null(tpl)) {
-      .note_label_templates(idx, tpl, just, ang, gp)
-    }
-    gi <- gi + 1L
+    .note_label_templates(idx, tpl, just, ang, gp_of)
   }
   scene
 }
@@ -201,9 +206,10 @@ NULL
 }
 
 # Record how each templated label of rows `idx` was drawn, by its animation
-# key, so the render can shape every frame's string the same way.
+# key, so the render can shape every frame's string the same way. `gp_of(i)`
+# is row `i`'s gpar: its own colour, opacity and size.
 # Only keyed (animation identity) labels can be swapped per frame.
-.note_label_templates <- function(idx, tpl, just, ang, gp) {
+.note_label_templates <- function(idx, tpl, just, ang, gp_of) {
   actx <- .ctx_anim()
   k <- actx$k
   keys <- .ctx_plot()$layer$data_id
@@ -219,7 +225,7 @@ NULL
       template = tpl[i],
       just = just,
       rot = ang[i],
-      gp = gp
+      gp = gp_of(i)
     )
   }
   .ctx_anim_labels(actx, rec)
@@ -275,58 +281,50 @@ NULL
   # A missing label draws neither text nor its background box.
   keep <- .repel_keep(repel_on, xn, yn, if (!rich) label) & !missing & sized
 
-  gi <- 0L
-  for (idx in .style_groups(
-    n,
-    list(col = col, fill = bg, alpha = alpha, size = fs)
-  )) {
-    idx <- idx[keep[idx]]
-    if (!length(idx)) {
-      next
-    }
-    a <- alpha[idx[1]]
-    xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
-    # Key the background box, not the text on top: the rounded rect is the whole
-    # label's hit target, and (being a keyed batch mark) it contributes exactly
-    # one `scene_model()` row per label when keyed and none when not -- so a label
-    # is one addressable element, never two. The text stays unkeyed backdrop-side.
-    # For a repel layer the background is named "repelbg:..." so it moves in
-    # lockstep with its text ("repel:...", which the solver actually places).
-    scene <- .draw(
-      scene,
-      vellum::roundrect_grob(
-        x = xy$x,
-        y = xy$y,
-        width = ws[idx],
-        height = hs[idx],
-        r = vellum::vl_unit(0.8, "mm"),
-        sketch = sk,
-        name = if (repel_on) .repel_name(gi, bg = TRUE),
-        gp = vellum::vl_gpar(
-          fill = bg[idx[1]],
-          col = NA,
-          alpha = gp_alpha(a)
-        )
-      ),
-      # PROVENANCE: `idx` are the layer rows in this style group.
-      rows = idx
-    )
-    scene <- .draw(
-      scene,
-      vellum::text_grob(
-        label[idx],
-        xy$x,
-        xy$y,
-        name = if (repel_on) .repel_name(gi),
-        gp = vellum::vl_gpar(
-          fontsize = fs[idx[1]],
-          col = col[idx[1]],
-          alpha = gp_alpha(a)
-        )
-      )
-    )
-    gi <- gi + 1L
+  # Background, colour, opacity and size ride along per label, so the boxes
+  # are one grob and the texts another, each painting in row order; every
+  # box paints before every text.
+  idx <- which(keep)
+  if (!length(idx)) {
+    return(scene)
   }
+  a <- .elem_alpha(alpha[idx])
+  xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
+  # Key the background box, not the text on top: the rounded rect is the whole
+  # label's hit target, and (being a keyed batch mark) it contributes exactly
+  # one `scene_model()` row per label when keyed and none when not -- so a label
+  # is one addressable element, never two. The text stays unkeyed backdrop-side.
+  # For a repel layer the background is named "repelbg:..." so it moves in
+  # lockstep with its text ("repel:...", which the solver actually places).
+  scene <- .draw(
+    scene,
+    vellum::roundrect_grob(
+      x = xy$x,
+      y = xy$y,
+      width = ws[idx],
+      height = hs[idx],
+      r = vellum::vl_unit(0.8, "mm"),
+      sketch = sk,
+      name = if (repel_on) .repel_name(0L, bg = TRUE),
+      gp = vellum::vl_gpar(col = NA),
+      fill = .one_or_all(bg[idx]),
+      alpha = a
+    ),
+    # PROVENANCE: `idx` are the layer rows the boxes draw, one per label.
+    rows = idx
+  )
+  scene <- .draw(
+    scene,
+    vellum::text_grob(
+      label[idx],
+      xy$x,
+      xy$y,
+      name = if (repel_on) .repel_name(0L),
+      col = .one_or_all(col[idx]),
+      alpha = a,
+      fontsize = .one_or_all(fs[idx])
+    )
+  )
   scene
 }
 

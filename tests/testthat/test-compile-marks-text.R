@@ -603,3 +603,42 @@ test_that("mark_series_label() errors clearly on a discrete x", {
     "continuous"
   )
 })
+
+test_that("labels of different colours, opacities and sizes are one text grob", {
+  df <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    lab = c("a", "b", "c", "d"),
+    g = c("u", "w", "u", "w"),
+    a = c(1, 0.5, 1, 0.5),
+    s = c(3, 6, 9, 3)
+  )
+  for (mark in c("text", "label")) {
+    fn <- if (mark == "text") mark_text else mark_label
+    p <- vplot(df) |>
+      fn(x = x, y = y, label = lab, color = g, alpha = a, size = s)
+    # the layer's labels (not the axis text, or the legend's key glyphs)
+    tx <- Filter(
+      function(g) length(g@label) > 1L && all(g@label %in% df$lab),
+      .text_grobs(p)
+    )
+    expect_length(tx, 1L)
+    g <- tx[[1]]
+    # row order, each label in its own style
+    expect_identical(g@label, df$lab)
+    expect_identical(g@ecol[c(1, 2)], unique(g@ecol))
+    expect_identical(g@ecol[c(1, 2)], g@ecol[c(3, 4)])
+    expect_identical(g@ealpha[c(1, 2)], g@ealpha[c(3, 4)])
+    expect_gt(g@ealpha[1], g@ealpha[2])
+    expect_length(unique(g@efontsize), 3L)
+  }
+  # each element keys its own row
+  prov <- Filter(
+    function(e) e$kind == "mark",
+    plot_provenance(
+      vplot(df) |> mark_text(x = x, y = y, label = lab, color = g, size = s)
+    )
+  )
+  expect_length(prov, 1L)
+  expect_identical(prov[[1]]$rows, 1:4)
+})

@@ -1431,3 +1431,31 @@ test_that("transition_time drops NA-time rows from every keyframe", {
   )
   expect_equal(n1, n2)
 })
+
+test_that("a templated label keeps its own colour and size in every frame", {
+  d <- data.frame(
+    s = rep(c("A", "B"), each = 2),
+    id = rep(1:2, 2),
+    v = c(1, 2, 2, 1),
+    g = rep(c("u", "w"), 2),
+    z = rep(c(4, 8), 2)
+  )
+  a <- suppressWarnings(
+    vplot(d) |>
+      mark_text(
+        x = id,
+        y = v,
+        label = "{closest_state}",
+        color = g,
+        size = z,
+        data_id = id
+      ) |>
+      transition_states(s, wrap = FALSE) |>
+      animate(nframes = 4)
+  )
+  recs <- a@frame_text$labels[[1]]
+  expect_length(recs, 2L)
+  gps <- lapply(recs, `[[`, "gp")
+  expect_false(identical(gps[[1]]@col, gps[[2]]@col))
+  expect_false(identical(gps[[1]]@fontsize, gps[[2]]@fontsize))
+})
