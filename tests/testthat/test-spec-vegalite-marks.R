@@ -172,6 +172,107 @@ test_that("a Vega-Lite mark colour imports as a constant colour", {
   expect_identical(spec_to_vegalite(p)$encoding$color, list(value = "#FF0000"))
 })
 
+test_that("a filled mark exports its fill as Vega-Lite's colour and its outline as stroke", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
+  # Vega-Lite fills a bar with its colour: the outline is its stroke, not
+  # a second colour dropped
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, y = b, fill = "red", color = "blue")
+  ))
+  expect_identical(vl$encoding$color, list(value = "#FF0000"))
+  expect_identical(vl$encoding$stroke, list(value = "#0000FF"))
+  # an outline alone keeps the default fill, which a stroke does not paint
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = b, color = g))
+  expect_identical(vl$mark$fill, "#595959")
+  expect_null(vl$mark$color)
+  expect_null(vl$encoding$color)
+  expect_identical(vl$encoding$stroke$field, "g")
+  # areas and tiles too
+  vl <- spec_to_vegalite(vplot(d) |> mark_area(x = a, y = b, color = "blue"))
+  expect_identical(vl$mark$fill, "#333333")
+  expect_identical(vl$encoding$stroke, list(value = "#0000FF"))
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_tile(x = a, y = g, fill = b, color = "white")
+  )
+  expect_identical(vl$encoding$color$field, "b")
+  expect_identical(vl$encoding$stroke, list(value = "#FFFFFF"))
+  # each reads back as it was written
+  for (q in list(
+    vplot(d) |> mark_bar(x = g, y = b, fill = "red", color = "blue"),
+    vplot(d) |> mark_bar(x = g, y = b, color = g),
+    vplot(d) |> mark_bar(x = g, y = b, fill = g, color = "black"),
+    vplot(d) |> mark_area(x = a, y = b, color = "blue")
+  )) {
+    out <- spec_to_vegalite(q)
+    back <- expect_no_warning(spec_from_vegalite(out))
+    expect_identical(
+      sort(c(names(back@layers[[1]]@encoding), names(back@layers[[1]]@params))),
+      sort(c(names(q@layers[[1]]@encoding), names(q@layers[[1]]@params)))
+    )
+    expect_identical(spec_to_vegalite(back), out)
+  }
+})
+
+test_that("a Vega-Lite colour encoding imports as the fill of a filled mark", {
+  d <- list(list(a = 1, b = 2, g = "u"), list(a = 2, b = 3, g = "v"))
+  vl_of <- function(mark, enc) {
+    list(
+      data = list(values = d),
+      mark = mark,
+      encoding = c(
+        list(
+          x = list(field = "a", type = "quantitative"),
+          y = list(field = "b", type = "quantitative")
+        ),
+        enc
+      )
+    )
+  }
+  layer_of <- function(mark, enc) {
+    spec_from_vegalite(vl_of(mark, enc))@layers[[1]]
+  }
+  colour <- list(color = list(field = "g", type = "nominal"))
+  # Vega-Lite fills a bar, area, rect or arc with its colour: vellumplot's
+  # fill, not the outline
+  for (m in c("bar", "area", "rect", "arc")) {
+    expect_identical(
+      names(layer_of(m, colour)@encoding),
+      c("x", "y", "fill"),
+      info = m
+    )
+  }
+  expect_identical(
+    layer_of("bar", list(color = list(value = "red")))@params,
+    list(fill = "#FF0000")
+  )
+  # its stroke is the outline
+  L <- layer_of(
+    "bar",
+    c(colour, list(stroke = list(field = "a", type = "quantitative")))
+  )
+  expect_identical(names(L@encoding), c("x", "y", "fill", "color"))
+  # and the mark's own stroke beside the colour encoding too
+  L <- expect_no_warning(layer_of(list(type = "bar", stroke = "blue"), colour))
+  expect_identical(L@params$color, "#0000FF")
+  # a hollow bar strokes with its colour
+  L <- layer_of(list(type = "bar", filled = FALSE), colour)
+  expect_identical(names(L@encoding), c("x", "y", "color"))
+  # a stroked mark keeps its colour as its colour
+  expect_identical(
+    names(layer_of("line", colour)@encoding),
+    c("x", "y", "color")
+  )
+  # beside a fill encoding Vega-Lite's colour paints nothing, reported
+  expect_warning(
+    L <- layer_of(
+      "bar",
+      c(colour, list(fill = list(field = "g", type = "nominal")))
+    ),
+    "channel 'color'"
+  )
+  expect_identical(names(L@encoding), c("x", "y", "fill"))
+})
+
 test_that("Vega-Lite's CSS colours import as colours R draws", {
   css <- c(
     teal = "#008080",
