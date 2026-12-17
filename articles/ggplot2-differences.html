@@ -112,9 +112,9 @@
 <p>For a broader guide to moving code over from ggplot2, see <a href="https://r-vellum.github.io/vellumverse/articles/coming-from-ggplot2.html" class="external-link">Coming from ggplot2</a> in vellumverse.</p>
 <section class="level2"><h2 id="scales">Scales<a class="anchor" aria-label="anchor" href="#scales"></a>
 </h2>
-<section class="level3"><h3 id="axis-breaks-stay-inside-the-data-range">Axis breaks stay inside the data range<a class="anchor" aria-label="anchor" href="#axis-breaks-stay-inside-the-data-range"></a>
+<section class="level3"><h3 id="numeric-axis-breaks-stay-inside-the-data-range">Numeric axis breaks stay inside the data range<a class="anchor" aria-label="anchor" href="#numeric-axis-breaks-stay-inside-the-data-range"></a>
 </h3>
-<p>vellumplot draws breaks only inside the range of the data. ggplot2 also draws breaks in the padding around the data: <code>mtcars$mpg</code> runs from 10.4 to 33.9, so ggplot2 labels 10 and 35 and vellumplot labels 15 to 30. This holds for breaks you pass to <code>breaks =</code> as well.</p>
+<p>On a numeric axis vellumplot draws breaks only inside the range of the data. ggplot2 also draws breaks in the padding around the data: <code>mtcars$mpg</code> runs from 10.4 to 33.9, so ggplot2 labels 10 and 35 and vellumplot labels 15 to 30. This holds for breaks you pass to <code>breaks =</code> as well. Date and time axes follow ggplot2: their breaks span the padded range.</p>
 <p>Why: ticks label the data, not the padding, and changing it would move the ticks on most existing plots.</p>
 <p>To get ticks beyond the data, widen the limits:</p>
 <div class="cell">

@@ -89,11 +89,13 @@ scale_y_discrete(
 
 - limits:
 
-  For continuous scales a numeric length-2 domain `c(min, max)`; for
-  discrete scales a vector of levels, matched as text (sets order /
-  subset; rows whose level is not listed are removed with a warning,
-  before the other scales are trained; a line or area keeps such a row
-  as a gap). `NULL` trains from the data.
+  For continuous scales a numeric length-2 domain `c(min, max)` (an `NA`
+  end is taken from the data), or a function that takes the trained
+  range and returns new limits, as in ggplot2; for discrete scales a
+  vector of levels, matched as text (sets order / subset; rows whose
+  level is not listed are removed with a warning, before the other
+  scales are trained; a line or area keeps such a row as a gap). `NULL`
+  trains from the data.
 
 - trans:
 

@@ -104,7 +104,9 @@ scale_y_time(
   A break interval string, e.g. `"1 month"`, `"2 weeks"`, `"10 years"`
   (passed to
   [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html)).
-  `NULL` uses [`pretty()`](https://rdrr.io/r/base/pretty.html).
+  `NULL` uses [`pretty()`](https://rdrr.io/r/base/pretty.html). As in
+  ggplot2, the breaks span the padded axis range, so a break can fall in
+  the padding beyond the data.
 
 - date_labels:
 

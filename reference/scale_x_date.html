@@ -182,7 +182,9 @@ from the data: <code>Date</code> values for <code>scale_*_date()</code>, <code>P
 
 <dt id="arg-date-breaks">date_breaks<a class="anchor" aria-label="anchor" href="#arg-date-breaks"></a></dt>
 <dd><p>A break interval string, e.g. <code>"1 month"</code>, <code>"2 weeks"</code>,
-<code>"10 years"</code> (passed to <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>). <code>NULL</code> uses <code><a href="https://rdrr.io/r/base/pretty.html" class="external-link">pretty()</a></code>.</p></dd>
+<code>"10 years"</code> (passed to <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>). <code>NULL</code> uses <code><a href="https://rdrr.io/r/base/pretty.html" class="external-link">pretty()</a></code>.
+As in ggplot2, the breaks span the padded axis range, so a break can fall
+in the padding beyond the data.</p></dd>
 
 
 <dt id="arg-date-labels">date_labels<a class="anchor" aria-label="anchor" href="#arg-date-labels"></a></dt>
