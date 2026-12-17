@@ -532,6 +532,10 @@ NULL
     idx <- inp$idx
     unshown <- inp$unshown
     censored_rows <- inp$censored_rows
+    # before a stat bins dates over a transformed range it cannot map them to
+    for (axis in c("x", "y")) {
+      .check_time_trans(inp$L$values[[axis]], .scale_for(spec, axis), axis)
+    }
     res <- .apply_position(
       .apply_stat(inp$L, trans = trans, warn = FALSE, range = bin_range),
       trans = trans
