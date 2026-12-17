@@ -644,6 +644,25 @@ test_that("mark_density() is evaluated over the data range, as ggplot2's", {
   expect_equal(range(t$values$x[sel]), range(mtcars$mpg[mtcars$cyl == 6]))
 })
 
+test_that("mark_density() computes count and scaled, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(v = c(mtcars$mpg, 40), g = c(mtcars$am, 1))
+  ours <- function(y) {
+    resolve1(vplot(d) |> mark_density(x = v, fill = factor(g), y = !!y))$values
+  }
+  theirs <- ggplot2::layer_data(
+    ggplot2::ggplot(d, ggplot2::aes(v, fill = factor(g))) +
+      ggplot2::geom_density()
+  )
+  for (v in c("count", "scaled")) {
+    expect_equal(
+      as.numeric(ours(rlang::expr(after_stat(!!rlang::sym(v))))$y),
+      theirs[[v]],
+      tolerance = 1e-6
+    )
+  }
+})
+
 test_that("mark_hull(expand =) grows every hull by the same margin", {
   # a long thin hull and a small square, in a layer spanning 0..10 each way
   d <- data.frame(

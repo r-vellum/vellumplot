@@ -3058,8 +3058,9 @@ NULL
   if (diff(rng) == 0) rng + c(-0.5, 0.5) else rng
 }
 
-# A 1-D kernel density of x (per group): a dense (x, density) curve. Groups with
-# fewer than 2 finite points are skipped with a warning (a density needs >= 2).
+# A 1-D kernel density of x (per group): a dense (x, density) curve, with its
+# `count` and `scaled` variants. Groups with fewer than 2 finite points are
+# skipped with a warning (a density needs >= 2).
 #
 # As in ggplot2, the curve is evaluated over the scale's range only, never the
 # ~3-bandwidth tails `stats::density()` pads by default: over the trained range
@@ -3170,7 +3171,15 @@ NULL
           to = rng[2]
         )
       }
-      data.frame(x = d$x, y = d$y, density = d$y)
+      # `count` scales the density by the number of points (weights aside)
+      # and `scaled` to a maximum of 1, as ggplot2's `stat_density()`.
+      data.frame(
+        x = d$x,
+        y = d$y,
+        density = d$y,
+        count = d$y * length(xi),
+        scaled = d$y / max(d$y)
+      )
     },
     # When every group was skipped with its own warning, that is the whole
     # story: no second, generic warning.

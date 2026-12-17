@@ -137,6 +137,11 @@ opaque. Map \code{weight} to weight the observations, as in ggplot2: each group'
 weights are normalised to sum to 1 (the bandwidth is chosen from the values
 alone). A weight feeds the estimate only and draws no legend.
 
+\code{mark_density()} computes \code{density}, \code{count} (the density times the
+group's number of points, so stacked groups show their sizes) and \code{scaled}
+(the density scaled to a maximum of 1), for \code{\link[=after_stat]{after_stat()}}, as ggplot2's
+\code{stat_density()}: \code{y = after_stat(count)}.
+
 \code{mark_bin2d()} and \code{mark_hex()} count each row by its \code{weight} when one is
 mapped, as in ggplot2: a cell's \code{count} is the sum of its rows' weights
 (a missing weight counts as 0), and every cell with rows is drawn, even
