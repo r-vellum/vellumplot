@@ -340,6 +340,88 @@ test_that("a local clock time the zone skips or repeats reads as a browser reads
   expect_identical(utc(p@scales[[1]]@domain[1]), "2021-03-28 01:30")
 })
 
+test_that("a local clock time with fractional seconds keeps its day's offset", {
+  withr::local_timezone("Europe/Berlin")
+  # on the day summer time starts, after the change, before it, and in the
+  # skipped hour: exactly the offset in force, whatever the fraction (read
+  # from the clock text, which keeps six digits, it came out a microsecond
+  # off, and the first in the wrong hour)
+  wall <- as.numeric(as.POSIXct(
+    c("1994-03-27 15:26:11", "1994-03-27 01:59:59", "1994-03-27 02:30:00"),
+    tz = "UTC"
+  )) +
+    c(0.573326335, 0.5, 0.25)
+  got <- .vl_local_instant(wall)
+  expect_equal(got - wall, c(-7200, -3600, -3600), tolerance = 0)
+  # a column read back as local date-times keeps the fraction
+  p <- spec_from_vegalite(list(
+    data = list(values = list(list(t = "1994-03-27T15:26:11.717", v = 1))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "t", type = "temporal"),
+      y = list(field = "v", type = "quantitative")
+    )
+  ))
+  expect_identical(
+    format(p@data$t, "%Y-%m-%d %H:%M:%OS3", tz = "UTC"),
+    "1994-03-27 13:26:11.717"
+  )
+})
+
+test_that("local clock times resolve together as each resolves alone", {
+  utc <- function(x) format(.POSIXct(x, tz = "UTC"), "%Y-%m-%d %H:%M:%S")
+  # a gap, a repeated time and an ordinary one, with a missing value among
+  # them, in zones that change by an hour or by half an hour, north and
+  # south of the equator
+  cases <- list(
+    "Europe/Berlin" = c(
+      "2021-03-28 02:30:00",
+      "2021-10-31 02:30:00",
+      "2021-06-01 12:00:00"
+    ),
+    "America/New_York" = c(
+      "2021-03-14 02:15:00",
+      "2021-11-07 01:30:00",
+      "2021-01-15 23:59:59"
+    ),
+    "Australia/Lord_Howe" = c(
+      "2021-10-03 02:15:00",
+      "2021-04-04 01:45:00",
+      "2021-07-01 08:00:00"
+    )
+  )
+  want <- list(
+    "Europe/Berlin" = c(
+      "2021-03-28 01:30:00",
+      "2021-10-31 00:30:00",
+      "2021-06-01 10:00:00"
+    ),
+    "America/New_York" = c(
+      "2021-03-14 07:15:00",
+      "2021-11-07 05:30:00",
+      "2021-01-16 04:59:59"
+    ),
+    "Australia/Lord_Howe" = c(
+      "2021-10-02 15:45:00",
+      "2021-04-03 14:45:00",
+      "2021-06-30 21:30:00"
+    )
+  )
+  for (zone in names(cases)) {
+    withr::local_timezone(zone)
+    wall <- as.numeric(as.POSIXct(cases[[zone]], tz = "UTC"))
+    wall <- c(wall[1:2], NA, wall[3])
+    got <- .vl_local_instant(wall)
+    expect_identical(utc(got), c(want[[zone]][1:2], NA, want[[zone]][3]))
+    expect_identical(got, vapply(wall, .vl_local_instant, numeric(1)))
+    # the zone's offsets read from the clock where the platform gives none
+    expect_identical(
+      .vl_zone_offset(got[!is.na(got)]),
+      .vl_zone_offset(got[!is.na(got)], gmtoff = FALSE)
+    )
+  }
+})
+
 test_that("a temporal field's UTC offset is applied on import", {
   read <- function(t, scale = list(type = "utc")) {
     spec_from_vegalite(list(
@@ -549,6 +631,9 @@ test_that("a date axis exports the ticks and the date_labels vellumplot draws", 
   expect_identical(fmt_of("%e %h"), "%e %b")
   expect_identical(fmt_of("100%% %Y"), "100%% %Y")
   expect_warning(f <- fmt_of("%C"), "date_labels '%C'")
+  expect_null(f)
+  # a flagged conversion is reported whole
+  expect_warning(f <- fmt_of("%-d %b"), "date_labels '%-d'", fixed = TRUE)
   expect_null(f)
   # the locale's formats, which d3 writes in its own en-US form, too (a
   # format of vellumplot's labels may stand in)

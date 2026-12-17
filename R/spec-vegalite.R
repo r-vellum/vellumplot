@@ -731,13 +731,14 @@ NULL
 
 # A date scale's `date_labels`, an strftime format, as the d3-time-format
 # Vega-Lite labels with; NULL, and reported, when it uses a conversion d3
-# lacks.
+# lacks. A conversion with a flag (`%-d`, `%_H`, `%0e`) is read whole, so
+# the report names it.
 .vl_date_labels <- function(scale, notes, aes) {
   fmt <- scale$date_labels
   if (!is.character(fmt) || length(fmt) != 1L || is.na(fmt)) {
     return(NULL)
   }
-  codes <- gregexpr("%(OS[0-9]?|.)", fmt)[[1]]
+  codes <- gregexpr("%(OS[0-9]?|[-_0^#]?.)", fmt)[[1]]
   if (codes[1] == -1L) {
     return(fmt)
   }
@@ -1924,32 +1925,42 @@ NULL
   .POSIXct(at, tz = if (local) "" else "UTC")
 }
 
+# The session zone's offset from UTC at instants `t` (seconds since the
+# epoch), in seconds: `gmtoff`, where the platform gives it (`gmtoff`
+# FALSE skips it), else the local clock time read as UTC.
+.vl_zone_offset <- function(t, gmtoff = TRUE) {
+  if (gmtoff) {
+    off <- as.POSIXlt(.POSIXct(t, tz = ""))$gmtoff
+    if (length(off) == length(t) && !anyNA(off[!is.na(t)])) {
+      return(as.numeric(off))
+    }
+  }
+  lt <- format(.POSIXct(t, tz = ""), "%Y-%m-%d %H:%M:%OS6")
+  as.numeric(as.POSIXct(lt, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")) - t
+}
+
 # Local clock times, given as their seconds on a UTC clock (`wall`), -> the
 # instants they name in the session's zone, as JavaScript reads them: a
 # clock time the zone skips (a spring-forward gap) is moved forward by the
 # gap, and one it passes twice (falling back) is the earlier instant.
+# The clock times are resolved all at once, as an imported column of
+# date-times can be long.
 .vl_local_instant <- function(wall) {
-  # the zone's offset from UTC at instant `t`, in seconds
-  offset <- function(t) {
-    lt <- format(.POSIXct(t, tz = ""), "%Y-%m-%d %H:%M:%OS6")
-    as.numeric(as.POSIXct(lt, tz = "UTC", format = "%Y-%m-%d %H:%M:%OS")) - t
-  }
-  vapply(
-    wall,
-    function(w) {
-      if (is.na(w)) {
-        return(NA_real_)
-      }
-      # the offsets in force around the clock time (a day before and after
-      # it covers any one change of offset)
-      before <- offset(w - 86400)
-      after <- offset(w + 86400)
-      cand <- w - unique(c(before, after))
-      cand <- cand[offset(cand) == w - cand]
-      if (length(cand)) min(cand) else w - before
-    },
-    numeric(1)
-  )
+  # the offsets in force around each clock time (a day before and after it
+  # covers any one change of offset), each tried as the instant's own; an
+  # instant that holds both is the earlier, one that holds neither (a gap)
+  # moves forward by it
+  before <- .vl_zone_offset(wall - 86400)
+  after <- .vl_zone_offset(wall + 86400)
+  hi <- pmax(before, after)
+  lo <- pmin(before, after)
+  early <- wall - hi
+  late <- wall - lo
+  ok_early <- .vl_zone_offset(early) == hi
+  ok_late <- .vl_zone_offset(late) == lo
+  out <- ifelse(ok_early, early, ifelse(ok_late, late, wall - before))
+  out[is.na(wall)] <- NA_real_
+  out
 }
 
 # A domain's ends (DateTime objects, date text or epoch milliseconds, a null
