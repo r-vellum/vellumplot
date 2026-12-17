@@ -22,9 +22,10 @@ test_that("scale_x_date() honours date_breaks and date_labels", {
     mark_line(x = day, y = y) |>
     scale_x_date(date_breaks = "3 months", date_labels = "%b %Y")
   b <- vellumplot:::.build_panels(p)
+  # stepped from the start of the padded range, as ggplot2's breaks_width()
   expect_equal(
     b$scales$x$labels,
-    c("Jan 2020", "Apr 2020", "Jul 2020", "Oct 2020")
+    c("Mar 2020", "Jun 2020", "Sep 2020", "Dec 2020")
   )
 })
 
@@ -136,12 +137,14 @@ test_that("explicit date_breaks and breaks are kept as given", {
   p <- vplot(ten_years, width = 2) |>
     mark_line(x = date, y = v) |>
     scale_x_date(date_breaks = "1 year", date_labels = "%Y")
-  expect_length(.xlab(p), 10L)
+  # 2000 to 2010, the last in the padding after the data
+  expect_length(.xlab(p), 11L)
 })
 
 test_that("under coord_flip() the date axis is fitted vertically", {
+  # (padded, the axis spans 1 January to 30 June)
   m <- data.frame(
-    date = seq(as.Date("2024-01-01"), as.Date("2024-06-30"), by = "day")
+    date = seq(as.Date("2024-01-09"), as.Date("2024-06-22"), by = "day")
   )
   m$v <- seq_len(nrow(m))
   lab <- .xlab(vplot(m) |> mark_line(x = date, y = v) |> coord_flip())
@@ -155,13 +158,14 @@ test_that("under coord_flip() the date axis is fitted vertically", {
 
 .xlabels <- function(p) vellumplot:::.build_panels(p)$scales$x$labels
 
+# (padded, the axis spans 00:00 to 16:30)
 hr <- data.frame(
   t = seq(
-    as.POSIXct("2024-03-01 00:00", tz = "UTC"),
+    as.POSIXct("2024-03-01 00:45", tz = "UTC"),
     by = "10 min",
-    length.out = 100
+    length.out = 91
   ),
-  v = cos(seq_len(100) / 8)
+  v = cos(seq_len(91) / 8)
 )
 hours <- function(width = 2.5) {
   vplot(hr, width = width, height = 2.5) |> mark_line(x = t, y = v)
@@ -178,9 +182,9 @@ test_that("rotated and dodged labels allow denser date breaks", {
   )
   # at 45 degrees they need their line height times sqrt(2); a little wider
   # so the margin covers platform text metrics, horizontal still too narrow
-  expect_lt(length(.xlabels(hours(3))), 6L)
+  expect_lt(length(.xlabels(hours(2.7))), 6L)
   expect_identical(
-    .xlabels(hours(3) |> guides(x = guide_axis(angle = 45))),
+    .xlabels(hours(2.7) |> guides(x = guide_axis(angle = 45))),
     three_hourly
   )
   # staggered over two rows, neighbours in a row are two breaks apart
@@ -192,7 +196,7 @@ test_that("rotated and dodged labels allow denser date breaks", {
 
 test_that("a wide legend narrows the panel the date labels must fit", {
   m <- data.frame(
-    d = seq(as.Date("2024-01-01"), as.Date("2024-06-30"), by = "day")
+    d = seq(as.Date("2024-01-09"), as.Date("2024-06-22"), by = "day")
   )
   m$v <- sin(seq_len(nrow(m)) / 9)
   m$g <- rep(c("a rather long legend label", "b"), length.out = nrow(m))
