@@ -685,6 +685,17 @@ test_that("a user breaks/labels override on the secondary axis is honoured", {
   expect_equal(sec$breaks, c(25, 50, 75), tolerance = 0.5)
 })
 
+test_that("a secondary axis labels its breaks with the primary's digits rule", {
+  d <- data.frame(x = c(1e-3, 1e7), y = 1:2)
+  x <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      scale_x_log10(sec.axis = sec_axis(~ . * 1))
+  )$x
+  expect_identical(x$labels, c("0.001", "1.000", "1000.000", "1000000.000"))
+  expect_identical(x$sec$labels, x$labels)
+})
+
 test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
   # kg on the primary, lb on top: as in ggplot2 the secondary's breaks come
   # from the primary transform (powers of ten), not a linear pretty().

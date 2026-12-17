@@ -363,7 +363,9 @@ NULL
     y = native_g,
     xout = pmin(pmax(sbreaks, sec_g[1]), sec_g[length(sec_g)])
   )$y
-  labels <- lab_vec %||% .label_number_default(sbreaks)
+  # labelled by the primary's rule, as ggplot2's secondary axis takes the
+  # primary scale's labels (all breaks to one count of digits on a log axis)
+  labels <- lab_vec %||% tr$format(sbreaks)
   fin <- is.finite(pos)
   list(
     domain = domain,
