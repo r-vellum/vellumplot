@@ -2175,8 +2175,9 @@ NULL
 #' `count`, faceting, inline data, and the plot title.
 #'
 #' A time of day (`hms`) exports as a `temporal` field, its clock time on
-#' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, and imports as
-#' `hms` on a time scale again. Vega-Lite has no time-of-day type: a time
+#' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
+#' with the ticks vellumplot draws (as `axis.values`, `date_breaks` too),
+#' and imports as `hms` on a time scale again. Vega-Lite has no time-of-day type: a time
 #' past 24 hours is labelled with its hour of the day, and imports as a
 #' date-time. A discrete channel over times of day reads them as text.
 #'
@@ -2553,11 +2554,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # a time of day is a date-time on 1 January 1970 UTC, labelled with
       # its clock time as `hms` prints it (an imported channel, already
       # typed, too)
-      if (
-        identical(d$type, "temporal") &&
-          inherits(RL$values[[aes]], "hms") &&
-          is.character(d$field)
-      ) {
+      hms_time <- identical(d$type, "temporal") &&
+        inherits(RL$values[[aes]], "hms") &&
+        is.character(d$field)
+      if (hms_time) {
         hms_fields$temporal <- union(hms_fields$temporal, d$field)
         d$scale$type <- "utc"
         guide <- if (aes %in% c("x", "y")) "axis" else "legend"
@@ -2573,14 +2573,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # scale, which labels them in UTC too. A date-time in the session's
       # zone (no `tzone`) keeps the local scale, the viewer's zone; one in
       # a named zone Vega-Lite cannot hold is labelled in UTC, and reported.
-      # The axis takes the format vellumplot labels its ticks with.
+      # The axis takes the format vellumplot labels its ticks with. A time
+      # of day, on its utc scale already, is in UTC too.
       zone <- if (
         vlc %in%
           c("x", "y") &&
           identical(d$type, "temporal") &&
-          is.null(d$scale$type)
+          (is.null(d$scale$type) || hms_time)
       ) {
-        .vl_time_zone(RL$values[[aes]])
+        if (hms_time) "UTC" else .vl_time_zone(RL$values[[aes]])
       }
       if (!is.null(zone)) {
         if (!identical(zone, "")) {
@@ -2613,6 +2614,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           .vl_time_format(trained[[vlc]], zone)
         if (!hidden && is.null(d$axis$format) && !is.null(fmt)) {
           d$axis$format <- fmt
+        }
+        # the ticks before their format, as given breaks write them (a time
+        # of day's format is written first)
+        if (!is.null(d$axis$values)) {
+          d$axis <- d$axis[union("values", names(d$axis))]
         }
         # the axis after the scale, whether the breaks were given or not
         d <- d[c(setdiff(names(d), "axis"), intersect("axis", names(d)))]

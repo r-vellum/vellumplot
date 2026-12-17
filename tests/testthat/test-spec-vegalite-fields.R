@@ -836,6 +836,50 @@ test_that("a time of day exports as a temporal field labelled with its clock tim
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("a time-of-day axis exports the ticks vellumplot draws", {
+  skip_if_not_installed("hms")
+  d <- data.frame(t = hms::hms(hours = c(1, 8, 15, 22)), b = 1:4)
+  p <- vplot(d) |>
+    mark_point(x = t, y = b) |>
+    scale_x_time(date_breaks = "6 hours")
+  axis <- spec_to_vegalite(p)$encoding$x$axis
+  # the ticks as DateTime objects on 1 January 1970 UTC, as the values are
+  # written, where Vega-Lite would pick its own
+  expect_identical(
+    axis$values[[1]],
+    list(
+      year = 1970L,
+      month = 1L,
+      date = 1L,
+      hours = 6L,
+      minutes = 0L,
+      seconds = 0,
+      milliseconds = 0,
+      utc = TRUE
+    )
+  )
+  expect_length(axis$values, 3L)
+  expect_identical(axis$format, "%H:%M:%S")
+  # the default breaks too
+  plain <- spec_to_vegalite(vplot(d) |> mark_point(x = t, y = b))
+  expect_length(
+    plain$encoding$x$axis$values,
+    length(.build_panels(vplot(d) |> mark_point(x = t, y = b))$scales$x$breaks)
+  )
+  # the import reads them back as breaks and labels, so they draw the same
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  drawn <- function(p) .build_panels(p)$scales$x[c("breaks", "labels")]
+  expect_identical(drawn(back), drawn(p))
+  expect_identical(spec_to_vegalite(back), spec_to_vegalite(p))
+  # panels that train their own scale keep Vega-Lite's ticks
+  free <- spec_to_vegalite(
+    vplot(transform(d, g = c("u", "u", "v", "v"))) |>
+      mark_point(x = t, y = b) |>
+      facet_wrap(~g, scales = "free_x")
+  )
+  expect_null(free$spec$encoding$x$axis$values)
+})
+
 test_that("field names with dots or brackets are escaped for Vega-Lite", {
   # Vega-Lite reads `Sepal.Length` as the property `Length` of `Sepal` and
   # draws no point; `Sepal\\.Length` is the column. The title is the name
