@@ -623,9 +623,12 @@ NULL
 # NULL: the first of the formats pretty() labels date breaks with that
 # reproduces the trained scale's labels, with the breaks read in the scale's
 # own zone (as vellumplot labels them; an axis's is `tz`, its values' zone).
-# Labels of another shape (a `labels =` the user gave) get none.
-.vl_time_format <- function(trained, tz = NULL) {
-  if (!.is_trained_scale(trained) || is.null(trained$time_unit)) {
+# Labels of another shape (a `labels =` the user gave) get none. A scale
+# that does not record its time unit and zone (a size scale) takes them
+# from its `values`.
+.vl_time_format <- function(trained, tz = NULL, values = NULL) {
+  unit <- .vl_time_unit(trained, values)
+  if (is.null(unit)) {
     return(NULL)
   }
   legend <- !is.null(trained$legend_breaks)
@@ -633,10 +636,12 @@ NULL
   if (!length(brk)) {
     return(NULL)
   }
-  at <- if (identical(trained$time_unit, "day")) {
+  zone <- trained$time_zone %||%
+    if (inherits(values, "POSIXct")) attr(values, "tzone")[1] %||% ""
+  at <- if (identical(unit, "day")) {
     structure(brk, class = "Date")
   } else {
-    .POSIXct(brk, tz = tz %||% trained$time_zone %||% "UTC")
+    .POSIXct(brk, tz = tz %||% zone %||% "UTC")
   }
   labels <- .label_text(if (legend) trained$legend_labels else trained$labels)
   if (length(labels) != length(at)) {
@@ -662,18 +667,39 @@ NULL
   NULL
 }
 
-# A trained date or date-time scale's breaks as Vega-Lite DateTime objects
-# in UTC, or NULL.
-.vl_time_breaks <- function(trained) {
-  if (!.is_trained_scale(trained) || is.null(trained$time_unit)) {
+# The time unit of a trained date or date-time scale ("day" or "second"),
+# or NULL: the scale's own, else (a scale that does not record one, such as
+# size) the one its continuous scale over date or date-time `values` has.
+.vl_time_unit <- function(trained, values = NULL) {
+  if (!.is_trained_scale(trained)) {
     return(NULL)
   }
-  brk <- as.numeric(trained$breaks)
+  if (!is.null(trained$time_unit)) {
+    return(trained$time_unit)
+  }
+  if (!identical(trained$type, "continuous") || isTRUE(trained$discrete)) {
+    return(NULL)
+  }
+  if (inherits(values, "Date")) {
+    "day"
+  } else if (inherits(values, c("POSIXct", "hms"))) {
+    "second"
+  }
+}
+
+# A trained date or date-time scale's breaks (its legend's, with `legend`)
+# as Vega-Lite DateTime objects in UTC, or NULL.
+.vl_time_breaks <- function(trained, values = NULL, legend = FALSE) {
+  unit <- .vl_time_unit(trained, values)
+  if (is.null(unit)) {
+    return(NULL)
+  }
+  brk <- as.numeric(if (legend) trained$legend_breaks else trained$breaks)
   brk <- brk[is.finite(brk)]
   if (!length(brk)) {
     return(NULL)
   }
-  at <- if (identical(trained$time_unit, "day")) {
+  at <- if (identical(unit, "day")) {
     structure(brk, class = "Date")
   } else {
     .POSIXct(brk, tz = "UTC")
@@ -1788,9 +1814,11 @@ NULL
   slots <- intersect(c("domain", "breaks"), names(srec))
   slots <- slots[vapply(srec[slots], .is_time_ir, logical(1))]
   vals <- lapply(srec[slots], .time_from_ir)
+  # a slot already read as dates (a legend's DateTime objects with no time
+  # of day) stays as it is
   timed <- vapply(vals, inherits, logical(1), what = "POSIXct")
   midnight <- vapply(
-    vals,
+    vals[timed],
     function(x) all(is.na(x) | as.numeric(x) %% 86400 == 0),
     logical(1)
   )
@@ -2211,7 +2239,9 @@ NULL
 #' export as the symbol areas Vega-Lite reads (a size scale writes the areas it
 #' draws at stops over its range, a discrete one an ordinal scale of one area
 #' per level, with missing values a null level at the area of its `na.value`),
-#' and read back in mm on import. A continuous scale whose stops lie on
+#' and read back in mm on import. A size legend over dates, date-times or
+#' times of day lists the keys vellumplot draws, with the format of their
+#' labels, on a `utc` scale. A continuous scale whose stops lie on
 #' `scale_size()`'s or `scale_radius()`'s curve reads back as that scale;
 #' other evenly spaced stops are kept, and the scale interpolates the area
 #' between them, as Vega-Lite does. A field name's dots and brackets are
@@ -2484,13 +2514,35 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         # reads them in UTC too (`scale.type: "utc"`); `legend.formatType`
         # has no "utc" and would drop the format. Vega-Lite has no named
         # zone, so a date-time in another zone shows its UTC clock time.
-        fmt <- if (!aes %in% c("x", "y") && !"legend" %in% names(d)) {
-          .vl_time_format(trained[[pos]])
+        shown <- !("legend" %in% names(d) && is.null(d$legend))
+        fmt <- if (!aes %in% c("x", "y") && shown && is.null(d$legend$format)) {
+          .vl_time_format(trained[[pos]], values = RL$values[[aes]])
         }
         if (!is.null(fmt)) {
-          d$legend <- list(format = fmt)
+          d$legend$format <- fmt
           d$scale$type <- "utc"
         }
+        # a size legend lists the keys vellumplot draws, where Vega-Lite
+        # would pick its own (three keys of one day, for hourly data): its
+        # breaks as DateTime objects in UTC, as an axis's
+        if (
+          identical(aes, "size") &&
+            identical(d$type, "temporal") &&
+            shown &&
+            is.null(d$legend$values)
+        ) {
+          brk <- .vl_time_breaks(
+            trained[[pos]],
+            RL$values[[aes]],
+            legend = TRUE
+          )
+          if (!is.null(brk)) {
+            d$legend <- c(list(values = brk), d$legend)
+            d$scale$type <- "utc"
+          }
+        }
+        # the legend after the scale, whether its values were given or not
+        d <- d[c(setdiff(names(d), "legend"), intersect("legend", names(d)))]
       }
       if (!"title" %in% names(d) && !vlc %in% c("x2", "y2")) {
         d <- title_to(d, aes)
