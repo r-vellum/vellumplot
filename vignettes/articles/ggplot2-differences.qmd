@@ -436,12 +436,33 @@ vplot(mtcars) |>
   mark_point(x = wt, y = mpg, shape = 21, fill = "tomato", color = NA, size = 3)
 ```
 
+### `alpha` fades the outline of a filled shape too
+
+`alpha` fades the whole shape: on bars, histograms, tiles, rectangles,
+hexagons, polygons, areas, ribbons, densities, box plots, violins and
+crossbars it fades the outline (the `color` drawn beside a `fill`) as well as
+the fill. ggplot2 fades only the fill of these shapes and draws their outline
+opaque. Both fade a point's fill and outline alike.
+
+Why: a faded shape reads as one shape, its outline no stronger than its fill,
+as a faded point does.
+
+To fade only the fill, give the fill colour its own alpha and leave `alpha`
+unset (`"#4682B44D"` is `"steelblue"` at 0.3, `scales::alpha("steelblue",
+0.3)`):
+
+```{r}
+vplot(mtcars) |>
+  mark_bar(x = factor(cyl), fill = "#4682B44D", color = "black")
+```
+
 ### Overlapping labels draw every box before any text
 
-`mark_label()` draws the boxes of a layer first, in row order, and then the
-texts on top of them. Where two labels overlap, the later box does not cover
-the earlier label's text. ggplot2's `geom_label()` draws each label whole,
-box then text, so a later label hides the one under it.
+Every `mark_label()` layer draws all its boxes first, in row order, and then
+all its texts on top of them, whether its labels share one style or each
+has its own colour, size or alpha. Where two labels overlap, the later box does
+not cover the earlier label's text. ggplot2's `geom_label()` draws each label
+whole, box then text, so a later label hides the one under it.
 
 Why: a layer of labels is two grobs, one for the boxes and one for the texts,
 which keeps a large layer fast. Use `repel = TRUE` to keep labels apart.
