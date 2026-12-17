@@ -37,7 +37,18 @@ A list with
 
 - `elements`:
 
-  a list of `list(id, rows, source)` records.
+  a list of `list(id, rows, source)` records, one per drawn grob (`id`
+  is its `data-vellum-id`). A grob whose elements map to rows of their
+  own (see
+  [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md))
+  also carries `n_elements`, `element_rows` (their source rows in
+  drawing order; absent when they are `rows`), and `element_offsets`
+  (0-based, `n_elements + 1` of them) when an element draws other than
+  exactly one row: element `i` draws rows `element_offsets[i] + 1` to
+  `element_offsets[i + 1]`. Without `element_offsets`, element `i` draws
+  row `i`. `source_keys = TRUE` marks a grob whose keys exist only for
+  click-to-source (see
+  [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md)).
 
 - `sources`:
 

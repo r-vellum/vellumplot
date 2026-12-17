@@ -107,7 +107,16 @@ host needs no separate data access. Default <code>FALSE</code> (ids + row indice
 <dd><p>the plot data's column names.</p></dd>
 
 <dt><code>elements</code></dt>
-<dd><p>a list of <code>list(id, rows, source)</code> records.</p></dd>
+<dd><p>a list of <code>list(id, rows, source)</code> records, one per
+drawn grob (<code>id</code> is its <code>data-vellum-id</code>). A grob whose elements map
+to rows of their own (see <code><a href="plot_provenance.html">plot_provenance()</a></code>) also carries
+<code>n_elements</code>, <code>element_rows</code> (their source rows in drawing order;
+absent when they are <code>rows</code>), and <code>element_offsets</code> (0-based,
+<code>n_elements + 1</code> of them) when an element draws other than exactly
+one row: element <code>i</code> draws rows <code>element_offsets[i] + 1</code> to
+<code>element_offsets[i + 1]</code>. Without <code>element_offsets</code>, element <code>i</code>
+draws row <code>i</code>. <code>source_keys = TRUE</code> marks a grob whose keys exist
+only for click-to-source (see <code><a href="plot_provenance.html">plot_provenance()</a></code>).</p></dd>
 
 <dt><code>sources</code></dt>
 <dd><p>for a <a href="PlotSpec.html">PlotSpec</a>, one record per table an element's rows
