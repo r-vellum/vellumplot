@@ -75,6 +75,29 @@ test_that("labs(y =) overrides the bar 'count' default title", {
   expect_identical(sc1$y$name, "Frequency")
 })
 
+test_that("a density titles its density axis 'density', as ggplot2", {
+  title <- function(p, aes) build_panels(p)$scales[[aes]]$name
+  expect_identical(
+    title(vplot(mtcars) |> mark_density(x = mpg), "y"),
+    "density"
+  )
+  # along y, the density is on x
+  expect_identical(
+    title(vplot(mtcars) |> mark_density(y = mpg), "x"),
+    "density"
+  )
+  expect_identical(title(vplot(mtcars) |> mark_density(y = mpg), "y"), "mpg")
+  # labs() still wins
+  expect_identical(
+    title(vplot(mtcars) |> mark_density(x = mpg) |> labs(y = "d"), "y"),
+    "d"
+  )
+  expect_match(
+    plot_alt(vplot(mtcars) |> mark_density(x = mpg)),
+    "plots density"
+  )
+})
+
 # ---- layout bands ----------------------------------------------------------
 
 test_that("absent labels add no band tracks", {

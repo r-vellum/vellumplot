@@ -6,10 +6,10 @@ NULL
 #
 # A title is the user's `scale_*(name = )` if set, else its `labs()` entry, else
 # the mapped expression of the first layer that maps it, else the aesthetic's name.
-# An unmapped `y` on a bar chart reads "count". `.build_panels()` computes the
-# record once and the scale trainers (so the axes and legends), the alt text and
-# the lint summary all read it, so they cannot disagree about what a scale is
-# called -- or, under `coord_flip()`, about which title sits on which axis.
+# An unmapped `y` on a bar chart reads "count", on a density "density".
+# `.build_panels()` computes the record once and the scale trainers (so the
+# axes and legends), the alt text and the lint summary all read it, so they
+# cannot disagree about what a scale is called -- or, under `coord_flip()`, about which title sits on which axis.
 # ---------------------------------------------------------------------------
 
 # A single non-empty plain string, else NULL. A rich label stands in by its
@@ -101,6 +101,48 @@ NULL
     ))
 }
 
+# Does `mark_density()` put its density on the unmapped position axis `aes`?
+# y for a vertical density, x for one along y (an `orientation = "y"`, or a
+# `y` with no `x`), as ggplot2 titles that axis "density".
+.density_on <- function(spec, aes = "y") {
+  mapped <- any(vapply(
+    spec@layers,
+    function(L) aes %in% names(L@encoding),
+    logical(1)
+  ))
+  !mapped &&
+    any(vapply(
+      spec@layers,
+      function(L) identical(.stat_density_axis(L), aes),
+      logical(1)
+    ))
+}
+
+# The axis a spec layer's density stat puts its density on, or NULL for any
+# other layer.
+.stat_density_axis <- function(layer) {
+  if (!identical(layer@stat, "density") || !identical(layer@mark, "area")) {
+    return(NULL)
+  }
+  o <- layer@stat_params$orientation
+  if (length(o) != 1L || is.na(o)) {
+    enc <- names(layer@encoding)
+    o <- if ("y" %in% enc && !"x" %in% enc) "y" else "x"
+  }
+  if (identical(o, "y")) "x" else "y"
+}
+
+# The title of an unmapped position axis `aes` that a stat fills with its
+# values: "count" for counts (`.counts_on()`), "density" for a density
+# (`.density_on()`), else NULL.
+.stat_axis_title <- function(spec, aes, resolved = NULL) {
+  if (.counts_on(spec, aes, resolved)) {
+    "count"
+  } else if (.density_on(spec, aes)) {
+    "density"
+  }
+}
+
 # The axis a spec layer's bin stat (`mark_histogram()`, `mark_freqpoly()`) or
 # non-bar count stat (`mark_text(stat = "count")`) puts its counts on: x when
 # it bins or counts along y (an explicit `orientation = "y"`, or a `y` with no
@@ -137,9 +179,9 @@ NULL
 #   h, v     -- the scale key drawn on the horizontal / vertical axis
 .plot_titles <- function(spec, resolved = NULL) {
   keys <- names(.AES_REGISTRY)
-  counts <- c(
-    x = .counts_on(spec, "x", resolved),
-    y = .counts_on(spec, "y", resolved)
+  stat_title <- list(
+    x = .stat_axis_title(spec, "x", resolved),
+    y = .stat_axis_title(spec, "y", resolved)
   )
   default <- list()
   title <- list()
@@ -151,8 +193,8 @@ NULL
     channel <- .AES_REGISTRY[[key]]$title
     lab <- .labs_title(spec, channel)
     mapped <- .mapped_title(spec, channel)
-    fallback <- if (key %in% c("x", "y") && counts[[key]]) {
-      "count"
+    fallback <- if (key %in% c("x", "y") && !is.null(stat_title[[key]])) {
+      stat_title[[key]]
     } else if (is.null(mapped) && key == "fill" && .pie_fill(spec)) {
       NULL # the wedge categories name themselves
     } else {
@@ -172,7 +214,7 @@ NULL
         .plain_title(name) %||%
         .plain_title(lab) %||%
         mapped %||%
-        (if (key %in% c("x", "y") && counts[[key]]) "count")
+        (if (key %in% c("x", "y")) stat_title[[key]])
     )
   }
   flip <- identical(.coord_of(spec)@kind, "flip")

@@ -606,6 +606,19 @@ test_that("the count stat computes prop, with density kept as an alias", {
   )
 })
 
+test_that("mark_density() refuses both x and y, as ggplot2", {
+  expect_snapshot(
+    build_panels(vplot(mtcars) |> mark_density(x = mpg, y = hp)),
+    error = TRUE
+  )
+  # a y read from the stat is not a second position
+  expect_no_error(
+    build_panels(
+      vplot(mtcars) |> mark_density(x = mpg, y = after_stat(density))
+    )
+  )
+})
+
 test_that("mark_density() is evaluated over the data range, as ggplot2's", {
   r <- vellumplot:::.resolve_layers(vplot(mtcars) |> mark_density(x = mpg))[[1]]
   expect_equal(range(r$values$x), range(mtcars$mpg))
