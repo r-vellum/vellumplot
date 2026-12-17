@@ -340,6 +340,34 @@ test_that("a local clock time the zone skips or repeats reads as a browser reads
   expect_identical(utc(p@scales[[1]]@domain[1]), "2021-03-28 01:30")
 })
 
+test_that("a local clock time with fractional seconds keeps its day's offset", {
+  withr::local_timezone("Europe/Berlin")
+  # on the day summer time starts, after the change, before it, and in the
+  # skipped hour: exactly the offset in force, whatever the fraction (read
+  # from the clock text, which keeps six digits, it came out a microsecond
+  # off, and the first in the wrong hour)
+  wall <- as.numeric(as.POSIXct(
+    c("1994-03-27 15:26:11", "1994-03-27 01:59:59", "1994-03-27 02:30:00"),
+    tz = "UTC"
+  )) +
+    c(0.573326335, 0.5, 0.25)
+  got <- .vl_local_instant(wall)
+  expect_equal(got - wall, c(-7200, -3600, -3600), tolerance = 0)
+  # a column read back as local date-times keeps the fraction
+  p <- spec_from_vegalite(list(
+    data = list(values = list(list(t = "1994-03-27T15:26:11.717", v = 1))),
+    mark = "point",
+    encoding = list(
+      x = list(field = "t", type = "temporal"),
+      y = list(field = "v", type = "quantitative")
+    )
+  ))
+  expect_identical(
+    format(p@data$t, "%Y-%m-%d %H:%M:%OS3", tz = "UTC"),
+    "1994-03-27 13:26:11.717"
+  )
+})
+
 test_that("local clock times resolve together as each resolves alone", {
   utc <- function(x) format(.POSIXct(x, tz = "UTC"), "%Y-%m-%d %H:%M:%S")
   # a gap, a repeated time and an ordinary one, with a missing value among
