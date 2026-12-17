@@ -131,7 +131,9 @@ sizes, vellumplot's marker radius in mm, export as the symbol areas
 Vega-Lite reads (a size scale writes the areas it draws at stops over
 its range, a discrete one an ordinal scale of one area per level, with
 missing values a null level at the area of its `na.value`), and read
-back in mm on import. A continuous scale whose stops lie on
+back in mm on import. A size legend over dates, date-times or times of
+day lists the keys vellumplot draws, with the format of their labels, on
+a `utc` scale. A continuous scale whose stops lie on
 [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
 or
 [`scale_radius()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
