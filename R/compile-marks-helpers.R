@@ -138,7 +138,12 @@ NULL
   # A paint-valued `fill` (gradient/pattern) is not a per-row colour: ignore it
   # here (the emitter substitutes it at the `vl_gpar(fill = )` site via
   # `.paint_or()`), so this returns a plain colour the row vector / grouping needs.
-  fillp <- if (.is_paint(L$params$fill)) NULL else L$params$fill
+  # `fill = NA` (no fill) is no colour to fall back on
+  fillp <- if (.is_paint(L$params$fill) || .is_na_constant(L$params$fill)) {
+    NULL
+  } else {
+    L$params$fill
+  }
   if (fill_fallback) {
     L$params$color %||% fillp %||% .geom_paint(default, role)
   } else {

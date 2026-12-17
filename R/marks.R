@@ -1393,6 +1393,8 @@ mark_function <- function(
 #' smallest gap between bars. Dodged bars share it.
 #' `fill` fills the bars and a `color` given alongside it outlines them
 #' (`fill = "steelblue", color = "white"`); a `color` alone fills them.
+#' `fill = NA` leaves the bars hollow, as in ggplot2: `fill = NA, color =
+#' "black"` draws their outlines only.
 #' The count stat computes `count` and `prop`, the share of its group (or of the
 #' layer, ungrouped), for use with [after_stat()], e.g.
 #' `y = after_stat(prop)`. `density` is an older name for `prop`. Map `weight`
@@ -2644,7 +2646,8 @@ mark_text_path <- function(
 #' as a filled curve; map `y` instead for a horizontal density along y, as in
 #' ggplot2. On all of them a `color` given alongside a `fill` (or the
 #' default count fill of `mark_bin2d()` / `mark_hex()`) outlines the shapes; a
-#' `color` alone fills them. Unmapped, tiles, rasters and densities fill with
+#' `color` alone fills them, and `fill = NA` leaves them hollow, as in ggplot2.
+#' Unmapped, tiles, rasters and densities fill with
 #' `col_mix(ink, paper, 0.2)` from the theme's [element_geom()] (`"grey20"` on
 #' a light theme), the fill of ggplot2's `geom_tile()` and `geom_area()`. (ggplot2's
 #' `geom_density()` draws an unfilled outline; `mark_density()` keeps its filled
@@ -4235,7 +4238,8 @@ mark_spoke <- function(
 #'
 #' As in ggplot2, `fill` fills a polygon and `color` outlines it (no outline by
 #' default); a `color` given without any `fill` fills the polygon instead, as it
-#' does for the other filled marks. With neither, a polygon fills with
+#' does for the other filled marks. `fill = NA` leaves it hollow, as in
+#' ggplot2. With neither, a polygon fills with
 #' `col_mix(ink, paper, 0.2)` from the theme's [element_geom()] (`"grey20"` on a
 #' light theme), or with `element_geom(fill = )` when the theme sets one.
 #'

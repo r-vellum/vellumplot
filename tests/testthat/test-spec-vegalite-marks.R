@@ -217,6 +217,29 @@ test_that("a filled mark with a fill exports its outline colour as stroke", {
   expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "fill"))
 })
 
+test_that("fill = NA exports as a transparent fill, never a null colour", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
+  for (q in list(
+    vplot(d) |> mark_bar(x = g, y = b, fill = NA, color = "black"),
+    vplot(d) |> mark_area(x = a, y = b, fill = NA, color = "black")
+  )) {
+    vl <- expect_no_warning(spec_to_vegalite(q))
+    expect_identical(vl$encoding$color, list(value = "transparent"))
+    expect_identical(vl$encoding$stroke, list(value = "#000000"))
+    # and reads back hollow
+    back <- spec_from_vegalite(vl)
+    expect_identical(back@layers[[1]]@params$fill, "transparent")
+  }
+  # a bordered point empties its inside; a solid one has no fill to export
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, fill = NA, shape = 21)
+  )
+  expect_identical(vl$encoding$fill, list(value = "transparent"))
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, fill = NA))
+  expect_null(vl$encoding$color)
+  expect_null(vl$encoding$fill)
+})
+
 test_that("a Vega-Lite colour encoding imports as the fill of a filled mark", {
   d <- list(list(a = 1, b = 2, g = "u"), list(a = 2, b = 3, g = "v"))
   vl_of <- function(mark, enc) {
