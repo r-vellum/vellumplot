@@ -1112,6 +1112,10 @@ NULL
   # (not an annotation) -- comes from `.default_keys()`.
   default_join <- NULL
   default_cross <- NULL
+  # Keys that exist only so click-to-source can tell the clicked element
+  # apart: the record says so, and a host keeps those elements out of hover
+  # and selection.
+  source_keys <- FALSE
   if (
     (ok && isTRUE(L$meta$default_id)) ||
       (is.null(data_id) &&
@@ -1121,6 +1125,9 @@ NULL
         L$n >= 1L)
   ) {
     dk <- .default_keys(L, panel, li)
+    source_keys <- !(ok && isTRUE(L$meta$default_id)) &&
+      !length(L$conditions) &&
+      !isTRUE(ia$interactive)
     data_id <- dk$key
     default_join <- dk$join
     default_cross <- dk$cross
@@ -1265,6 +1272,7 @@ NULL
     source = L$source,
     kind = "mark",
     data_id = data_id,
+    source_keys = source_keys,
     tooltip = tooltip,
     hover_group = hover_group,
     hover_color = if (ok) L$meta$hover_color else NULL,

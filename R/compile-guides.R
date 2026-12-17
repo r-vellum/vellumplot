@@ -2817,8 +2817,8 @@ NULL
 # Does `spec` key its marks for click-to-source alone: it declares
 # `inspect_source()` and nothing else interactive? A host tells the clicked
 # element by its key, so the marks are keyed, but the plot gains no hover,
-# selection or legend select from it (the interaction model says so with
-# `source$keyed`). A plot that is interactive otherwise keys its marks as it
+# selection or legend select from it (its provenance records say so with
+# `source_keys`). A plot that is interactive otherwise keys its marks as it
 # always does.
 .spec_source_keyed <- function(spec) {
   !is.null(spec@source) && !.spec_interactive(spec)

@@ -594,9 +594,14 @@ test_that("inspect_source() keys the marks of a plot with nothing else interacti
   pe <- provenance_join(ps, level = "element")
   expect_false(anyNA(pe$key))
   expect_identical(anyDuplicated(pe$key), 0L)
-  # keyed for click-to-source only: the model says so, and the legend's
+  # keyed for click-to-source only: the records say so, and the legend's
   # swatches stay unkeyed
-  expect_true(interaction_model(ps)$source$keyed)
+  expect_true(all(vapply(
+    plot_provenance(ps),
+    function(e) isTRUE(e$source_keys),
+    NA
+  )))
+  expect_true(provenance_payload(ps)$elements[[1]]$source_keys)
   sm <- vellum::scene_model(vellum::as_vellum_scene(ps))$elements
   expect_true(all(is.na(sm$key) | !is.na(sm$id)))
 })
@@ -607,7 +612,11 @@ test_that("inspect_source() leaves an otherwise interactive plot's keys alone", 
     mark_point(x = x, y = y, color = g, tooltip = g) |>
     mark_line(x = x, y = y)
   ps <- inspect_source(base)
-  expect_null(interaction_model(ps)$source$keyed)
+  expect_false(any(vapply(
+    plot_provenance(ps),
+    function(e) isTRUE(e$source_keys),
+    NA
+  )))
   keys <- function(p) {
     vellum::scene_model(vellum::as_vellum_scene(p))$elements$key
   }
@@ -616,6 +625,36 @@ test_that("inspect_source() leaves an otherwise interactive plot's keys alone", 
     mark_point(x = x, y = y, color = g) |>
     select_point("pick")
   expect_identical(keys(inspect_source(sel)), keys(sel))
+})
+
+test_that("in a composition only a source-only cell's grobs are flagged", {
+  df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, cyl = factor(mtcars$cyl))
+  a <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl) |> inspect_source()
+  bs <- vplot(df) |> mark_bar(x = cyl, fill = cyl) |> select_point("s")
+  bt <- vplot(df) |> mark_point(x = wt, y = mpg, tooltip = cyl)
+  flagged <- function(p) {
+    prov <- plot_provenance(p)
+    ids <- vapply(prov, `[[`, "", "id")
+    stats::setNames(vapply(prov, function(e) isTRUE(e$source_keys), NA), ids)
+  }
+  keys <- function(p) {
+    vellum::scene_model(vellum::as_vellum_scene(p))$elements$key
+  }
+  plain_a <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
+  for (pair in list(
+    list(a, bs, plain_a, bs),
+    list(bs, a, bs, plain_a),
+    list(a, bt, plain_a, bt)
+  )) {
+    comp <- hconcat(pair[[1]], pair[[2]])
+    f <- flagged(comp)
+    expect_true(any(f))
+    expect_false(all(f))
+    # the interactive cell keys its marks exactly as without the source cell
+    k <- keys(comp)
+    ref <- keys(hconcat(pair[[3]], pair[[4]]))
+    expect_identical(k[!is.na(ref)], ref[!is.na(ref)])
+  }
 })
 
 test_that("provenance_payload() ships each element's rows compactly", {

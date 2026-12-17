@@ -45,6 +45,10 @@ order. Absent when they are \code{rows} as they stand (a scatter: element
 \item{\code{element_offsets}}{0-based cuts of the element rows, \code{n_elements + 1} of them: element \code{i} draws rows \code{(element_offsets[i] + 1)} to
 \code{element_offsets[i + 1]}. Absent when each element draws exactly one
 row.}
+\item{\code{source_keys}}{\code{TRUE} when the grob's elements carry data keys only
+so a host can tell which one was clicked (\code{\link[=inspect_source]{inspect_source()}} on a plot
+that declares nothing else interactive): a host keeps them out of
+hover and selection. Absent otherwise.}
 }
 
 One grob draws many elements: a colour-mapped scatter is one grob per layer

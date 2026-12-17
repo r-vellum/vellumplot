@@ -43,6 +43,9 @@ NULL
 #                        absent when they are `rows` as they stand
 #   element_offsets int  0-based cuts of the element rows per element; absent
 #                        when each element draws exactly one row
+#   source_keys     lgl  TRUE when the grob's keys exist only for
+#                        click-to-source (`inspect_source()` on a plot that
+#                        declares nothing else interactive); absent otherwise
 #
 # A grob draws many elements (a colour-mapped scatter is one grob per layer and
 # panel), so `rows` alone cannot say which point drew which row; the element
@@ -170,6 +173,9 @@ NULL
       entry$element_offsets <- el$offsets
     }
   }
+  if (isTRUE(lc$source_keys) && length(grob@keys)) {
+    entry$source_keys <- TRUE
+  }
   .ctx_add_provenance(cc, entry)
   id
 }
@@ -295,6 +301,10 @@ NULL
 #'     1` of them: element `i` draws rows `(element_offsets[i] + 1)` to
 #'     `element_offsets[i + 1]`. Absent when each element draws exactly one
 #'     row.}
+#'   \item{`source_keys`}{`TRUE` when the grob's elements carry data keys only
+#'     so a host can tell which one was clicked ([inspect_source()] on a plot
+#'     that declares nothing else interactive): a host keeps them out of
+#'     hover and selection. Absent otherwise.}
 #' }
 #'
 #' One grob draws many elements: a colour-mapped scatter is one grob per layer
@@ -710,7 +720,8 @@ plot_verify <- function(svg, data) {
 #'       `n_elements + 1` of them) when an element draws other than exactly
 #'       one row: element `i` draws rows `element_offsets[i] + 1` to
 #'       `element_offsets[i + 1]`. Without `element_offsets`, element `i`
-#'       draws row `i`.}
+#'       draws row `i`. `source_keys = TRUE` marks a grob whose keys exist
+#'       only for click-to-source (see [plot_provenance()]).}
 #'     \item{`sources`}{for a [PlotSpec], one record per table an element's rows
 #'       refer to, named by `source`: `list(fields)`, plus `data` (row-wise
 #'       records) when `values = TRUE`.}
@@ -743,6 +754,9 @@ provenance_payload <- function(x, values = FALSE) {
       if (!is.null(p$element_offsets)) {
         rec$element_offsets <- as.integer(p$element_offsets)
       }
+    }
+    if (isTRUE(p$source_keys)) {
+      rec$source_keys <- TRUE
     }
     rec
   })
