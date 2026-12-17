@@ -167,7 +167,11 @@ NULL
     bits <- paste0(
       bits,
       " domain[",
-      paste(format(s@domain), collapse = ", "),
+      if (is.function(s@domain)) {
+        "<function>"
+      } else {
+        paste(format(s@domain), collapse = ", ")
+      },
       "]"
     )
   }

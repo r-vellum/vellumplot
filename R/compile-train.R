@@ -1212,6 +1212,23 @@ NULL
   .check_time_trans(raw, scalespec, aesthetic)
   is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
     (!is.null(scalespec) && scalespec@type %in% c("date", "datetime", "time"))
+  # A limits function left in the spec (a plot `.build_panels()` did not
+  # build, such as an animation's frozen scales) maps the range trained
+  # without it.
+  if (!is.null(scalespec) && is.function(scalespec@domain)) {
+    fun <- scalespec@domain
+    scalespec@domain <- NULL
+    rng <- .train_position_continuous(
+      aesthetic,
+      raw,
+      scalespec,
+      name,
+      include_zero,
+      lim,
+      fit
+    )$data_range
+    scalespec@domain <- .limits_from_function(fun, rng, aesthetic)
+  }
   # `lim` is the coord's zoom (`coord_cartesian(xlim =)`): it sets the window
   # but censors nothing. Only the scale's own limits pass through its `oob`.
   scale_lim <- if (!is.null(scalespec)) scalespec@domain else NULL

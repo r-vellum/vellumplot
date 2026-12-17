@@ -717,6 +717,15 @@ NULL
     }),
     use.names = FALSE
   )
+  # a limits function left in the spec (a free scale's,
+  # `.apply_limit_functions()`) maps the range of these layers' values
+  if (!is.null(sc) && is.function(sc@domain)) {
+    fin <- raw[is.finite(raw)]
+    if (!length(fin)) {
+      return(NULL)
+    }
+    sc@domain <- .limits_from_function(sc@domain, range(fin), axis)
+  }
   tv <- tf(raw)
   tv <- tv[is.finite(raw) & is.finite(tv)]
   lims <- .stat_limits(sc, tr)

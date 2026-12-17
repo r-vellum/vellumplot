@@ -216,6 +216,27 @@ waiver <- function() structure(list(), class = "waiver")
   invisible(x)
 }
 
+# Validate the `limits` of a continuous position scale as ggplot2 does: a
+# function of the trained range, or two numbers, either of which may be `NA`
+# (taken from the data). Text or dates on a continuous axis would otherwise
+# coerce to `NA` limits with only a base R coercion warning.
+.check_position_limits <- function(limits, call = rlang::caller_env()) {
+  if (is.function(limits)) {
+    return(invisible(limits))
+  }
+  .check_continuous_limits(limits, "limits", call = call)
+  if (!is.null(limits) && !is.numeric(limits) && !all(is.na(limits))) {
+    cli::cli_abort(
+      c(
+        "{.arg limits} must be a numeric vector, a function or {.code NULL}.",
+        i = "Got {.obj_type_friendly {limits}}."
+      ),
+      call = call
+    )
+  }
+  invisible(limits)
+}
+
 # Normalise a `sec_axis()`/`dup_axis()` `transform` to a plain forward function
 # mapping primary data values to secondary data values. Accepts a formula
 # (`~ . * 2`), a function, or a `scales::transform_*()` object.
@@ -368,7 +389,9 @@ waiver <- function() structure(list(), class = "waiver")
 #' that reaches past a limit is kept; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
 #'
 #' @param plot A [PlotSpec].
-#' @param limits For continuous scales a numeric length-2 domain `c(min, max)`;
+#' @param limits For continuous scales a numeric length-2 domain `c(min, max)`
+#'   (an `NA` end is taken from the data), or a function that takes the
+#'   trained range and returns new limits, as in ggplot2;
 #'   for discrete scales a vector of levels, matched as text (sets order / subset;
 #'   rows whose level is not listed are removed with a warning, before the
 #'   other scales are trained; a line or area keeps such a row as a gap). `NULL`
@@ -548,10 +571,11 @@ scale_y_reverse <- function(plot, ...) {
   name,
   expand,
   sec.axis,
-  oob = NULL
+  oob = NULL,
+  call = rlang::caller_env()
 ) {
   .check_plot(plot)
-  .check_continuous_limits(limits, "limits")
+  .check_position_limits(limits, call = call)
   .add_scale(
     plot,
     ScaleSpec(

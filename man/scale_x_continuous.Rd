@@ -74,7 +74,9 @@ scale_y_discrete(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{limits}{For continuous scales a numeric length-2 domain \code{c(min, max)};
+\item{limits}{For continuous scales a numeric length-2 domain \code{c(min, max)}
+(an \code{NA} end is taken from the data), or a function that takes the
+trained range and returns new limits, as in ggplot2;
 for discrete scales a vector of levels, matched as text (sets order / subset;
 rows whose level is not listed are removed with a warning, before the
 other scales are trained; a line or area keeps such a row as a gap). \code{NULL}
