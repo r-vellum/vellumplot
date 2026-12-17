@@ -93,37 +93,29 @@ NULL
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   lwd <- .aes_param(L, "linewidth", 0.5)
   lty <- .resolve_lty(L, scales, n)
-  # One segments grob per distinct (alpha, linetype), each tick with its own
-  # colour, so a mapped colour/alpha/linetype is honoured per tick rather than
-  # collapsed to the first row's style.
-  groups <- .style_groups(n, list(alpha = alpha, lty = lty))
-  # `pos` are native positions over all rows; draw each style group's subset.
+  # One segments grob per side, each tick with its own colour, opacity and
+  # line type, so a mapped colour/alpha/linetype is honoured per tick rather
+  # than collapsed to the first row's style, and the ticks paint in row order.
+  idx <- seq_len(n)
+  gp <- .gp_stroke(col, alpha, 1L, lwd, lty)
+  style <- list(
+    col = .varying(col),
+    alpha = .varying(alpha),
+    lty = if (!is.null(lty)) .varying(lty)
+  )
+  # `pos` are native positions over all rows.
   tick <- function(scene, pos, y0, y1, vertical) {
-    for (idx in groups) {
-      gp <- .gp_stroke(col, alpha, idx[1], lwd, lty)
-      u <- vellum::vl_unit(pos[idx], "native")
-      if (vertical) {
-        grob <- vellum::segments_grob(
-          u,
-          vellum::vl_unit(y0, "npc"),
-          u,
-          vellum::vl_unit(y1, "npc"),
-          gp = gp,
-          col = .varying_col(col[idx])
-        )
-      } else {
-        grob <- vellum::segments_grob(
-          vellum::vl_unit(y0, "npc"),
-          u,
-          vellum::vl_unit(y1, "npc"),
-          u,
-          gp = gp,
-          col = .varying_col(col[idx])
-        )
-      }
-      scene <- .draw(scene, grob, rows = idx)
+    if (!n) {
+      return(scene)
     }
-    scene
+    u <- vellum::vl_unit(pos[idx], "native")
+    ends <- if (vertical) {
+      list(u, vellum::vl_unit(y0, "npc"), u, vellum::vl_unit(y1, "npc"))
+    } else {
+      list(vellum::vl_unit(y0, "npc"), u, vellum::vl_unit(y1, "npc"), u)
+    }
+    grob <- do.call(vellum::segments_grob, c(ends, list(gp = gp), style))
+    .draw(scene, grob, rows = idx)
   }
   if (!is.null(L$values$x) && (grepl("b", sides) || grepl("t", sides))) {
     nx <- rep_len(scales$x$map(L$values$x), n)

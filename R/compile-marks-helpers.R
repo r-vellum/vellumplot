@@ -575,9 +575,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 # `list(list(i =, grob =), ...)`: `i` the points each grob draws (for its
 # provenance rows). vellum's own markers are one `points_grob()`; a composite
 # marker (`.COMPOSITE_PARTS`) is one `points_grob()` per marker part over the
-# same points, and a `path_grob()` per point for a triangle part. `col` and
-# `fill`, when given, are per-point colours over `gp`'s, so points of many
-# colours stay one grob and paint in row order.
+# same points, and a `path_grob()` per point for a triangle part. `col`,
+# `fill` and `alpha`, when given, are per-point values over `gp`'s, so points
+# of many colours and opacities stay one grob and paint in row order.
 .marker_grobs <- function(
   x,
   y,
@@ -586,7 +586,8 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   sketch = NULL,
   gp = NULL,
   col = NULL,
-  fill = NULL
+  fill = NULL,
+  alpha = NULL
 ) {
   n <- length(shape)
   size <- rep_len(size, n)
@@ -596,6 +597,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   }
   if (!is.null(fill)) {
     fill <- rep_len(fill, n)
+  }
+  if (!is.null(alpha)) {
+    alpha <- rep_len(alpha, n)
   }
   pts <- function(i, marker, f = 1) {
     list(
@@ -608,7 +612,8 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         sketch = sketch,
         gp = gp,
         col = .one_or_all(col[i]),
-        fill = .one_or_all(fill[i])
+        fill = .one_or_all(fill[i]),
+        alpha = .elem_alpha(alpha[i])
       )
     )
   }
@@ -634,6 +639,9 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         }
         if (!is.null(fill)) {
           gk@fill <- fill[k]
+        }
+        if (!is.null(alpha) && !is.na(alpha[k])) {
+          gk@alpha <- alpha[k]
         }
         out <- c(
           out,
@@ -661,11 +669,22 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   if (length(v) > 1L && length(unique(v)) == 1L) v[1L] else v
 }
 
-# Per-segment colours for `segments_grob(col =)`, or NULL when every segment
-# shares one colour. `segments_grob()` takes any `col` as per-segment, so a
-# shared colour stays in the gpar (`.gp_stroke()` puts the first one there) and
+# Per-element opacities as a grob constructor's `alpha` takes them, or NULL
+# when none is set (every one missing: the viewport's opacity stands). Like
+# `.one_or_all()`, one shared value goes into the grob's gpar.
+.elem_alpha <- function(a) {
+  if (is.null(a) || all(is.na(a))) {
+    return(NULL)
+  }
+  .one_or_all(a)
+}
+
+# A per-segment style vector for `segments_grob()` (`col`, `lwd`, `lty`,
+# `alpha`), or NULL when every segment shares one value. `segments_grob()`
+# strokes each segment on its own once a style is given per segment, so a
+# shared value stays in the gpar (`.gp_stroke()` puts the first one there) and
 # the segments keep drawing as one stroke.
-.varying_col <- function(v) {
+.varying <- function(v) {
   if (length(unique(v)) > 1L) v
 }
 

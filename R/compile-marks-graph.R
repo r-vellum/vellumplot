@@ -262,21 +262,13 @@ NULL
   gh
 }
 
-# Straight edges: one batched segments_grob per (colour, alpha, width, linetype)
-# style group, each end capped at its node boundary (mm) and parallel/reciprocal
-# edges spread by the device-space offset. The default routing.
+# Straight edges: one batched segments_grob that styles each edge on its own
+# (colour, alpha, width, linetype) and paints them in row order, each end
+# capped at its node boundary (mm) and parallel/reciprocal edges spread by the
+# device-space offset. The default routing.
 .emit_edges_straight <- function(scene, si, E, scales) {
-  grp_lwd <- round(E$lwd, 2)
-  for (idx in .style_groups(
-    length(si),
-    list(
-      col = E$col[si],
-      alpha = E$alpha[si],
-      lwd = grp_lwd[si],
-      lty = if (is.null(E$lty)) NULL else E$lty[si]
-    )
-  )) {
-    g <- si[idx]
+  if (length(si)) {
+    g <- si
     a <- E$alpha[g[1]]
     s <- .seg_units(
       scales,
@@ -309,7 +301,11 @@ NULL
           lwd = E$lwd[g[1]],
           lty = if (is.null(E$lty)) NULL else E$lty[g[1]],
           alpha = gp_alpha(a)
-        )
+        ),
+        col = .varying(E$col[g]),
+        lwd = .varying(E$lwd[g]),
+        lty = if (!is.null(E$lty)) .varying(E$lty[g]),
+        alpha = .varying(E$alpha[g])
       ),
       rows = g
     )
@@ -393,58 +389,55 @@ NULL
 
 # Source->target gradient edges: each straight edge is cut into `.GRADIENT_SEGMENTS`
 # pieces whose opacity ramps from faint (source) to full (target), so direction
-# reads without an arrowhead (igraph `edge.gradient`). All edges' piece `j` share
-# one opacity, so the whole layer emits `K x styles` batched segments_grob calls.
-# Nodes overdraw the endpoints (z-order), so no caps/arrows are needed here.
+# reads without an arrowhead (igraph `edge.gradient`). Piece `j` of every edge
+# is one batched segments_grob that styles each edge's piece on its own, so the
+# whole layer emits `K` grobs. Nodes overdraw the endpoints (z-order), so no
+# caps/arrows are needed here.
 .emit_edges_gradient <- function(scene, si, E, scales) {
   k <- .GRADIENT_SEGMENTS
-  grp_lwd <- round(E$lwd, 2)
-  groups <- .style_groups(
-    length(si),
-    list(
-      col = E$col[si],
-      alpha = E$alpha[si],
-      lwd = grp_lwd[si],
-      lty = if (is.null(E$lty)) NULL else E$lty[si]
-    )
-  )
+  if (!length(si)) {
+    return(scene)
+  }
+  base_a <- E$alpha[si]
+  base_a[is.na(base_a)] <- 1
   for (j in seq_len(k)) {
     t0 <- (j - 1L) / k
     t1 <- j / k
     ramp <- 0.12 + 0.88 * ((j - 0.5) / k) # faint at source -> opaque at target
-    for (idx in groups) {
-      g <- si[idx]
-      base_a <- E$alpha[g[1]]
-      a <- (if (is.na(base_a)) 1 else base_a) * ramp
-      ax <- E$x0[g] + t0 * (E$x1[g] - E$x0[g])
-      ay <- E$y0[g] + t0 * (E$y1[g] - E$y0[g])
-      bx <- E$x0[g] + t1 * (E$x1[g] - E$x0[g])
-      by <- E$y0[g] + t1 * (E$y1[g] - E$y0[g])
-      s <- .seg_units(
-        scales,
-        vellum::vl_unit(ax, "native"),
-        vellum::vl_unit(ay, "native"),
-        vellum::vl_unit(bx, "native"),
-        vellum::vl_unit(by, "native")
-      )
-      scene <- .draw(
-        scene,
-        vellum::segments_grob(
-          s$x0,
-          s$y0,
-          s$x1,
-          s$y1,
-          sketch = E$sk,
-          gp = vellum::vl_gpar(
-            col = E$col[g[1]],
-            lwd = E$lwd[g[1]],
-            lty = if (is.null(E$lty)) NULL else E$lty[g[1]],
-            alpha = gp_alpha(a)
-          )
+    g <- si
+    a <- base_a * ramp
+    ax <- E$x0[g] + t0 * (E$x1[g] - E$x0[g])
+    ay <- E$y0[g] + t0 * (E$y1[g] - E$y0[g])
+    bx <- E$x0[g] + t1 * (E$x1[g] - E$x0[g])
+    by <- E$y0[g] + t1 * (E$y1[g] - E$y0[g])
+    s <- .seg_units(
+      scales,
+      vellum::vl_unit(ax, "native"),
+      vellum::vl_unit(ay, "native"),
+      vellum::vl_unit(bx, "native"),
+      vellum::vl_unit(by, "native")
+    )
+    scene <- .draw(
+      scene,
+      vellum::segments_grob(
+        s$x0,
+        s$y0,
+        s$x1,
+        s$y1,
+        sketch = E$sk,
+        gp = vellum::vl_gpar(
+          col = E$col[g[1]],
+          lwd = E$lwd[g[1]],
+          lty = if (is.null(E$lty)) NULL else E$lty[g[1]],
+          alpha = a[1]
         ),
-        rows = g
-      )
-    }
+        col = .varying(E$col[g]),
+        lwd = .varying(E$lwd[g]),
+        lty = if (!is.null(E$lty)) .varying(E$lty[g]),
+        alpha = .varying(a)
+      ),
+      rows = g
+    )
   }
   scene
 }

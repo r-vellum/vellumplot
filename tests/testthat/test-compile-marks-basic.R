@@ -981,8 +981,10 @@ test_that("a mapped colour / alpha styles each rule, not just the first", {
   h <- rule_grobs(base |> mark_rule(data = r, yintercept = yi, color = g))
   expect_length(h, 1L)
   expect_equal(h[[1]]$rows, 1:3)
+  # a mapped alpha rides along per rule too
   v <- rule_grobs(base |> mark_rule(data = r, xintercept = xi, alpha = xi))
-  expect_length(v, 3L)
+  expect_length(v, 1L)
+  expect_equal(v[[1]]$rows, 1:3)
   # a constant style stays one batched grob
   expect_length(
     rule_grobs(base |> mark_rule(data = r, yintercept = yi, color = "red")),
@@ -1592,4 +1594,42 @@ test_that("overlapping points of different colours paint in row order", {
     tolower(grDevices::rgb(t(grDevices::col2rgb(x)), maxColorValue = 255))
   }
   expect_equal(fills, hex(sc$map(c("a", "b", "a"))))
+})
+
+test_that("rows of different opacities paint in row order, as in ggplot2", {
+  df <- data.frame(
+    x = c(1, 2, 3),
+    y = c(1, 3, 2),
+    a = c(1, 0.4, 1),
+    id = c("r1", "r2", "r3")
+  )
+  painted <- function(p) {
+    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el$key[el$key %in% df$id]
+  }
+  expect_identical(
+    painted(vplot(df) |> mark_point(x = x, y = y, alpha = a, data_id = id)),
+    df$id
+  )
+  expect_identical(
+    painted(
+      vplot(df) |>
+        mark_bar(x = x, y = y, alpha = a, data_id = id, stat = "identity")
+    ),
+    df$id
+  )
+  expect_identical(
+    painted(
+      vplot(df) |>
+        mark_segment(
+          x = x,
+          y = y,
+          xend = x + 1,
+          yend = y,
+          alpha = a,
+          data_id = id
+        )
+    ),
+    df$id
+  )
 })
