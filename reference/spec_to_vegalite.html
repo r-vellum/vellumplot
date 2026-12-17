@@ -137,9 +137,10 @@ if <code>json = TRUE</code>); <code>spec_from_vegalite()</code> returns a <a hre
     <p>A time of day (<code>hms</code>) exports as a <code>temporal</code> field, its clock time on
 1 January 1970 UTC on a <code>utc</code> scale labelled <code>%H:%M:%S</code>, an x or y axis
 with the ticks vellumplot draws (as <code>axis.values</code>, <code>date_breaks</code> too),
-and imports as <code>hms</code> on a time scale again. Vega-Lite has no time-of-day type: a time
-past 24 hours is labelled with its hour of the day, and imports as a
-date-time. A discrete channel over times of day reads them as text.</p>
+and imports as <code>hms</code> on a time scale again. Vega-Lite has no time-of-day
+type: a time past 24 hours is labelled with its hour of the day, and
+imports as a date-time. A discrete channel over times of day reads them
+as text.</p>
 <p>Free facet scales and <code><a href="resolve_scale.html">resolve_scale()</a></code> map to the facet's Vega-Lite
 <code>resolve</code>: an independent scale becomes <code>resolve.scale</code>, with its axis
 (<code>x</code>/<code>y</code>) or legend made independent too. On import, a facet-level
@@ -156,6 +157,14 @@ median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
 On import, a box plot's colour encoding is its <code>fill</code>, as Vega-Lite fills
 the boxes with it, unless the boxes are white and the colour is also on
 <code>stroke</code>, as this export writes an outlined box plot.</p>
+<p>A bar, area, tile or pie is filled with its <code>fill</code> inside a <code>color</code>
+outline, and a <code>color</code> alone fills it. With a <code>fill</code>, the <code>fill</code> exports
+as Vega-Lite's <code>color</code>, which fills these marks, and the <code>color</code> as its
+<code>stroke</code>; a <code>color</code> alone stays Vega-Lite's <code>color</code>. On import, a colour
+encoding on a bar, area, rect or arc is its <code>fill</code> and a stroke its
+<code>color</code> (an outline alone with the mark's own fill, or Vega-Lite's
+default blue); a hollow mark (<code>filled: false</code>) keeps its colour as
+<code>color</code>, with a transparent <code>fill</code>.</p>
 <p>A position scale's <code>oob</code> is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's <code>domain</code> and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them

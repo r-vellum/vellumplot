@@ -91,6 +91,15 @@ boxes. On import, a box plot's colour encoding is its `fill`, as
 Vega-Lite fills the boxes with it, unless the boxes are white and the
 colour is also on `stroke`, as this export writes an outlined box plot.
 
+A bar, area, tile or pie is filled with its `fill` inside a `color`
+outline, and a `color` alone fills it. With a `fill`, the `fill` exports
+as Vega-Lite's `color`, which fills these marks, and the `color` as its
+`stroke`; a `color` alone stays Vega-Lite's `color`. On import, a colour
+encoding on a bar, area, rect or arc is its `fill` and a stroke its
+`color` (an outline alone with the mark's own fill, or Vega-Lite's
+default blue); a hollow mark (`filled: false`) keeps its colour as
+`color`, with a transparent `fill`.
+
 A position scale's `oob` is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's `domain` and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes
