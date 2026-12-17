@@ -1240,6 +1240,7 @@ NULL
   user_labels <- if (!is.null(scalespec)) scalespec@labels else NULL
   sec_spec <- .sec_axis_of(scalespec)
   sec_list <- NULL
+  minor_breaks <- NULL
 
   if (is_time) {
     # Dates/times keep their dedicated pretty()/format() path, with optional
@@ -1303,6 +1304,10 @@ NULL
       } else {
         .format_time(braw)
       })
+    dminor <- if (!is.null(scalespec)) scalespec@date_minor_breaks
+    if (!is.null(dminor) && !no_data && (is_classed || time_of_day)) {
+      minor_breaks <- .time_minor_breaks(dminor, domain, raw, breaks)
+    }
     # `type` stays "continuous" so downstream (guides/coord) reads it as is; the
     # date/datetime nature is reported separately via `time_unit` (below), which a
     # host uses to interpret the numeric values (Date -> days, POSIXct -> seconds
@@ -1381,7 +1386,7 @@ NULL
     }
   }
 
-  trained_scale(
+  out <- trained_scale(
     aesthetic,
     type,
     map = tfun,
@@ -1407,6 +1412,26 @@ NULL
     # coord_radial(expand = FALSE) drops
     bare = if (!degenerate) unpadded
   )
+  if (!is.null(minor_breaks)) {
+    out <- .scale_set(out, minor_breaks = minor_breaks)
+  }
+  out
+}
+
+# The minor breaks of a date or time axis stepped by its `date_minor_breaks`
+# interval `width` over the expanded range `domain`, as ggplot2's, in native
+# units (days or seconds). A minor break at a major one (`breaks`) is left
+# out: the major gridline covers it.
+.time_minor_breaks <- function(width, domain, raw, breaks) {
+  rng <- range(domain)
+  m <- if (inherits(raw, c("Date", "POSIXct"))) {
+    as.numeric(scales::breaks_width(width)(.as_like_time(rng, raw)))
+  } else {
+    as.numeric(scales::breaks_width(width)(.new_hms(rng)), units = "secs")
+  }
+  m <- m[.in_range_tol(m, rng)]
+  tol <- 1e-9 * diff(rng)
+  m[!vapply(m, function(v) any(abs(v - breaks) <= tol), logical(1))]
 }
 
 # A position whose every finite value the transform sends to infinity, not

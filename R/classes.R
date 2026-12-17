@@ -199,6 +199,7 @@ ScaleSpec <- S7::new_class(
     midpoint = S7::new_property(S7::class_any, default = NULL), # diverging colour: value at the ramp's midpoint
     date_breaks = S7::new_property(S7::class_any, default = NULL), # date/time: interval string
     date_labels = S7::new_property(S7::class_any, default = NULL), # date/time: format string
+    date_minor_breaks = S7::new_property(S7::class_any, default = NULL), # date/time: minor interval string
     guide = S7::new_property(S7::class_any, default = NULL), # "none"/guide spec (legend control)
     sec_axis = S7::new_property(S7::class_any, default = NULL), # SecAxisSpec | NULL (secondary axis)
     sec_guide = S7::new_property(S7::class_any, default = NULL), # guides(x.sec = ): the secondary axis's guide

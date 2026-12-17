@@ -17,7 +17,8 @@ scale_x_date(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 )
 
 scale_y_date(
@@ -28,7 +29,8 @@ scale_y_date(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 )
 
 scale_x_datetime(
@@ -39,7 +41,8 @@ scale_x_datetime(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 )
 
 scale_y_datetime(
@@ -50,7 +53,8 @@ scale_y_datetime(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 )
 
 scale_x_time(
@@ -61,7 +65,8 @@ scale_x_time(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 )
 
 scale_y_time(
@@ -72,7 +77,8 @@ scale_y_time(
   breaks = waiver(),
   labels = waiver(),
   name = NULL,
-  guide = NULL
+  guide = NULL,
+  date_minor_breaks = NULL
 )
 }
 \arguments{
@@ -102,6 +108,11 @@ be a labelling function of the break dates, such as
 \item{guide}{The axis guide: \code{\link[=guide_axis]{guide_axis()}} to stagger, rotate or thin the
 labels, \code{"none"} for no labels or ticks, or \code{NULL} (default) for the plain
 axis. Same as \code{guides(x = )} / \code{guides(y = )}.}
+
+\item{date_minor_breaks}{A minor break interval string, e.g. \code{"1 week"},
+for the minor gridlines (and the minor ticks of
+\code{guide_axis(minor.ticks = TRUE)}), as in ggplot2. \code{NULL} (default) puts
+one minor break midway between each pair of breaks.}
 }
 \value{
 The modified \link{PlotSpec}.

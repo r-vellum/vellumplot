@@ -614,6 +614,7 @@ NULL
   "midpoint",
   "date_breaks",
   "date_labels",
+  "date_minor_breaks",
   "guide",
   "expand",
   "drop",
