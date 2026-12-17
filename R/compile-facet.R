@@ -1356,11 +1356,23 @@ NULL
 # whole panel subset. A row-preserving stat (dot plot, outlier callout, window,
 # ...) reorders or filters the rows but records which input row(s) each output
 # row stands for (`L$stat_map$members`); `members` carries that through, so each
-# element still names its own source rows.
+# element still names its own source rows. A summarising stat's output rows
+# keep the input rows each one summarises (`L$stat_map$element_rows`) as
+# `elements`: the layer still keys the panel subset whole, but each drawn
+# element (a bar, a bin, a box) can name its own rows.
 .layer_source <- function(L, layer, i, idx) {
   members <- L$stat_map$members
   if (!is.null(members) && (.is_layout_layer(L) || length(members) != L$n)) {
     members <- NULL
+  }
+  elements <- if (is.null(members)) L$stat_map$element_rows
+  if (
+    !is.null(elements) &&
+      (.is_layout_layer(L) ||
+        length(elements) != L$n ||
+        any(unlist(elements) > length(idx)))
+  ) {
+    elements <- NULL
   }
   list(
     name = if (is.null(layer@data)) {
@@ -1370,6 +1382,7 @@ NULL
     },
     rows = as.integer(idx),
     members = members,
+    elements = elements,
     per_row = !is.null(members) ||
       (!isTRUE(L$aggregated) &&
         !.is_layout_layer(L) &&

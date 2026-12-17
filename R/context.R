@@ -399,12 +399,16 @@ NULL
 # position channels interval selections brush (`interval_aes`), and each
 # layer's condition tags (`cond_tags`, `.condition_tags()`: two layers
 # conditioning one aesthetic on one selection stay apart, and so do two
-# composition cells, by the scope's unit). For anything but a
-# plot (a composition's figure level), not interactive.
+# composition cells, by the scope's unit). `source_keys`: the plot asks for
+# click-to-source (`inspect_source()`) and declares no other interactivity,
+# so its marks take keys only so a host can tell which element was clicked
+# (`.spec_source_keyed()`); they stay out of hover and selection. For anything
+# but a plot (a composition's figure level), not interactive.
 .ctx_interaction <- function(spec = NULL, scope = .scope_root()) {
   if (!S7::S7_inherits(spec, PlotSpec)) {
     return(list(
       interactive = FALSE,
+      source_keys = FALSE,
       filters = NULL,
       interval_aes = NULL,
       cond_tags = NULL
@@ -415,6 +419,7 @@ NULL
     interactive = length(spec@selections) > 0L ||
       length(filt_names) > 0L ||
       length(spec@binds) > 0L,
+    source_keys = .spec_source_keyed(spec),
     filters = if (length(filt_names)) unique(filt_names) else NULL,
     interval_aes = .interval_encodings(spec@selections),
     cond_tags = .condition_tags(spec@layers, .scope_unit(scope), scope$shared)
@@ -482,6 +487,7 @@ NULL
   source = NULL,
   kind = "mark",
   data_id = NULL,
+  source_keys = FALSE,
   tooltip = NULL,
   hover_group = NULL,
   hover_color = NULL,
@@ -508,6 +514,7 @@ NULL
     source = source,
     kind = kind,
     data_id = data_id,
+    source_keys = source_keys,
     tooltip = tooltip,
     hover_group = hover_group,
     hover_color = hover_color,

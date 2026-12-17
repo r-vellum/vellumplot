@@ -2814,6 +2814,16 @@ NULL
     !is.null(unlist(.layer_condition_tags(spec@layers)))
 }
 
+# Does `spec` key its marks for click-to-source alone: it declares
+# `inspect_source()` and nothing else interactive? A host tells the clicked
+# element by its key, so the marks are keyed, but the plot gains no hover,
+# selection or legend select from it (its provenance records say so with
+# `source_keys`). A plot that is interactive otherwise keys its marks as it
+# always does.
+.spec_source_keyed <- function(spec) {
+  !is.null(spec@source) && !.spec_interactive(spec)
+}
+
 # The series key a discrete legend key `i` represents, as "<aes>:<level>" — the
 # join value between a legend swatch (`legend_for`) and the marks of that series
 # (their `legend` membership, set in `.compile_marks`). NULL for guide kinds that

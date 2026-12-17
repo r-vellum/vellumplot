@@ -1263,25 +1263,90 @@ NULL
 #               and the layer's `.group_key()` levels it indexes;
 #   `elements`  for a counting stat, the output row each input row is counted
 #               in (`.stat_elements()`);
+#   `element_rows`  for a summarising stat, the input rows each output row
+#               summarises (`.stat_element_rows()`), or NULL;
 #   `n_in`, `n_out`  input and output row counts.
 .stat_row_map <- function(L, g_in, sdf, stat = L$stat, x_in = L$values$x) {
   rows <- sdf$.rows
   sgroup <- sdf$group
   glevs <- if (!is.null(g_in)) .cat_levels(g_in)
   members <- attr(sdf, "members") %||% (if (!is.null(rows)) as.list(rows))
+  in_group <- if (!is.null(g_in)) match(as.character(g_in), glevs)
+  out_group <- if (!is.null(sgroup) && !is.null(g_in)) {
+    match(as.character(sgroup), glevs)
+  }
+  elements <- if (is.null(rows)) .stat_elements(x_in, L, g_in, sdf, stat)
+  # A binning stat other than the counting ones may still say which output
+  # row counts each input row (a hexbin); provenance reads it.
+  binned <- elements %||%
+    (if (is.null(rows) && isTRUE(length(attr(sdf, "elements")) == L$n)) {
+      attr(sdf, "elements")
+    })
   list(
     rows = rows,
     members = members,
     sgroup = sgroup,
     glevs = glevs,
-    in_group = if (!is.null(g_in)) match(as.character(g_in), glevs),
-    out_group = if (!is.null(sgroup) && !is.null(g_in)) {
-      match(as.character(sgroup), glevs)
+    in_group = in_group,
+    out_group = out_group,
+    elements = elements,
+    element_rows = if (is.null(members)) {
+      .stat_element_rows(
+        binned,
+        in_group,
+        out_group,
+        length(glevs),
+        L$n,
+        nrow(sdf),
+        attr(sdf, "dropped")
+      )
     },
-    elements = if (is.null(rows)) .stat_elements(x_in, L, g_in, sdf, stat),
     n_in = L$n,
     n_out = nrow(sdf)
   )
+}
+
+# The input rows each output row of a summarising stat stands for, so
+# provenance can name the rows behind one bar, bin, box or fitted curve rather
+# than the whole layer: a counting stat's bar or bin counts the rows
+# `elements` assigns it; a grouped stat's row summarises its group's rows (less
+# any the stat `dropped`). NULL for an ungrouped summary, where every output row
+# stands for the whole layer.
+.stat_element_rows <- function(
+  elements,
+  in_group,
+  out_group,
+  n_groups,
+  n_in,
+  n_out,
+  dropped = NULL
+) {
+  if (length(n_in) != 1L || !n_in || !n_out) {
+    return(NULL)
+  }
+  if (!is.null(elements)) {
+    if (length(elements) != n_in) {
+      return(NULL)
+    }
+    ok <- !is.na(elements) & elements >= 1L & elements <= n_out
+    return(unname(split(
+      seq_len(n_in)[ok],
+      factor(elements[ok], levels = seq_len(n_out))
+    )))
+  }
+  if (
+    is.null(in_group) ||
+      is.null(out_group) ||
+      anyNA(out_group) ||
+      length(in_group) != n_in ||
+      !n_groups
+  ) {
+    return(NULL)
+  }
+  keep <- setdiff(seq_len(n_in), dropped)
+  keep <- keep[!is.na(in_group[keep])]
+  by_group <- split(keep, factor(in_group[keep], levels = seq_len(n_groups)))
+  unname(by_group[out_group])
 }
 
 # For the counting stats, the output row (bar or bin) each input row (with
@@ -2807,7 +2872,12 @@ NULL
   r <- diff(xr) / (bins * 1.5) # circumradius in x-units (flat-top columns at 1.5r)
   asp <- diff(xr) / diff(yr)
   w <- .stat_weights(L)
-  .per_group(
+  # Each input row's hex within its group, and each group's hex count, so the
+  # output can say which rows every hex counts (its "elements" attribute).
+  local_hex <- rep(NA_integer_, length(x0))
+  group_of <- rep(NA_integer_, length(x0))
+  n_hex <- integer(0)
+  out <- .per_group(
     L,
     length(x0),
     function(idx, gn, grouped, k) {
@@ -2826,6 +2896,9 @@ NULL
       } else {
         tapply(w[idx][ok], key, sum)
       }
+      local_hex[idx[ok]] <<- match(key, names(tab))
+      group_of[idx[ok]] <<- k
+      n_hex[k] <<- length(tab)
       qr <- do.call(rbind, lapply(strsplit(names(tab), ","), as.numeric))
       qi <- qr[, 1]
       ri <- qr[, 2]
@@ -2846,6 +2919,11 @@ NULL
     "{.fn mark_hex} needs at least one finite (x, y) pair.",
     usable = is.finite(x0) & is.finite(y0)
   )
+  if (nrow(out) && sum(n_hex, na.rm = TRUE) == nrow(out)) {
+    start <- c(0L, cumsum(ifelse(is.na(n_hex), 0L, n_hex)))
+    attr(out, "elements") <- local_hex + start[group_of]
+  }
+  out
 }
 
 # Split `n` row indices into groups, preserving factor level order (so a custom

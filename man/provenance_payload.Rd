@@ -16,7 +16,16 @@ host needs no separate data access. Default \code{FALSE} (ids + row indices only
 A list with
 \describe{
 \item{\code{fields}}{the plot data's column names.}
-\item{\code{elements}}{a list of \code{list(id, rows, source)} records.}
+\item{\code{elements}}{a list of \code{list(id, rows, source)} records, one per
+drawn grob (\code{id} is its \code{data-vellum-id}). A grob whose elements map
+to rows of their own (see \code{\link[=plot_provenance]{plot_provenance()}}) also carries
+\code{n_elements}, \code{element_rows} (their source rows in drawing order;
+absent when they are \code{rows}), and \code{element_offsets} (0-based,
+\code{n_elements + 1} of them) when an element draws other than exactly
+one row: element \code{i} draws rows \code{element_offsets[i] + 1} to
+\code{element_offsets[i + 1]}. Without \code{element_offsets}, element \code{i}
+draws row \code{i}. \code{source_keys = TRUE} marks a grob whose keys exist
+only for click-to-source (see \code{\link[=plot_provenance]{plot_provenance()}}).}
 \item{\code{sources}}{for a \link{PlotSpec}, one record per table an element's rows
 refer to, named by \code{source}: \code{list(fields)}, plus \code{data} (row-wise
 records) when \code{values = TRUE}.}

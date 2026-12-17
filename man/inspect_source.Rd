@@ -31,6 +31,15 @@ answer the gesture, and under Shiny reports the clicked element's rows to
 This is opt-in because the row mapping adds to the widget payload; declaring it
 on the plot (rather than as a host flag) keeps interactivity a property of the
 spec.
+
+The host answers with the rows of the element that was clicked: one point,
+one bar (the rows it counts), one box or one line (its group's rows). To
+tell the elements apart in a plot that declares nothing else interactive,
+\code{inspect_source()} gives its marks data keys; their provenance records say
+so (\code{source_keys}, see \code{\link[=plot_provenance]{plot_provenance()}}), so a host keeps them out of
+hover and selection, also when the plot is one cell of a composition. A
+mark whose elements stand for the whole layer (an ungrouped smooth, a
+raster, a layout mark) answers with the layer's rows.
 }
 \examples{
 vplot(mtcars) |>

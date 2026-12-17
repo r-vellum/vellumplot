@@ -4,31 +4,51 @@
 \alias{provenance_join}
 \title{Join a plot's provenance to its rendered geometry}
 \usage{
-provenance_join(x)
+provenance_join(x, level = c("grob", "element"))
 }
 \arguments{
 \item{x}{A \link{PlotSpec} or composition.}
+
+\item{level}{\code{"grob"} for one row per emitted grob, or \code{"element"} for one
+row per drawn element.}
 }
 \value{
 A data frame: \code{id}, \code{layer}, \code{mark}, \code{kind}, \code{panel}, \code{source} (the
 table \code{rows} refer to, see \code{\link[=plot_provenance]{plot_provenance()}}), the pixel bbox (\code{x0}, \code{y0},
 \code{x1}, \code{y1}, \code{x}, \code{y}, \code{w}, \code{h}), \code{n_rows}, and \code{rows} (a list column of
-integer source-row indices). Empty for a plot with no mark grobs.
+integer source-row indices). With \code{level = "element"}, also \code{element} (the
+element's 1-based position within its grob) and \code{key} (its SVG
+\code{data-key}, \code{NA} for an unkeyed layer). Empty for a plot with no mark
+grobs.
 }
 \description{
-\code{provenance_join()} compiles \code{x} once and returns a tidy table with one row
-per emitted mark element, tying each drawn primitive to \strong{both} the source
-data rows that produced it (\code{rows}, a list column) \strong{and} its device-pixel
-geometry (\code{x0}, \code{y0}, \code{x1}, \code{y1}, \code{x}, \code{y}, \code{w}, \code{h}) from
-\code{\link[vellum:scene_model]{vellum::scene_model()}}. It is the consumer of the provenance table that
-\code{\link[=plot_provenance]{plot_provenance()}} emits — the substrate for click-to-source interactivity,
-auditing "which rows made this element?", and linked views.
+\code{provenance_join()} compiles \code{x} once and returns a tidy table tying each
+drawn primitive to \strong{both} the source data rows that produced it (\code{rows}, a
+list column) \strong{and} its device-pixel geometry (\code{x0}, \code{y0}, \code{x1}, \code{y1}, \code{x},
+\code{y}, \code{w}, \code{h}) from \code{\link[vellum:scene_model]{vellum::scene_model()}}. It is the consumer of the
+provenance table that \code{\link[=plot_provenance]{plot_provenance()}} emits — the substrate for
+click-to-source interactivity, auditing "which rows made this element?", and
+linked views.
+}
+\details{
+With \code{level = "grob"} (the default) there is one row per emitted grob: a
+colour-mapped scatter is one grob per layer and panel, so its row covers
+every point, and its box bounds them all. With \code{level = "element"} there is
+one row per drawn element (a point, a bar, a label, the one shape of a line),
+with that element's own rows and box. A grob whose elements do not map to
+rows of their own (see \code{\link[=plot_provenance]{plot_provenance()}}) stays one row, with \code{element}
+and \code{key} \code{NA}. An element's key and box come from \code{\link[vellum:scene_model]{vellum::scene_model()}};
+they are \code{NA} where it does not list the grob's elements one by one (an
+unkeyed line or label).
 }
 \examples{
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, cyl = factor(mtcars$cyl))
 p <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
 pj <- provenance_join(p)
 pj[, c("id", "mark", "n_rows")]
+# one row per point, each with its own source row
+pe <- provenance_join(p, level = "element")
+head(pe[, c("id", "element", "n_rows", "x", "y")])
 }
 \seealso{
 \code{\link[=plot_provenance]{plot_provenance()}}, \code{\link[vellum:scene_model]{vellum::scene_model()}}
