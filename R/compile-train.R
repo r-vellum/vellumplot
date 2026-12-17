@@ -844,9 +844,9 @@ NULL
 # as ggplot2 shows them, or the scale's `date_labels` format. Breaks outside
 # `rng` (the expanded range) are dropped before the fit is judged. When
 # nothing fits, the axis keeps the first and last break of the sparsest set
-# that still has two in range, rather than thinning to a single label that gives no sense of
-# the scale. A sparser candidate whose breaks in range are all
-# breaks of denser ones is also tried, first, with their labels ("Jan Jul",
+# that still has two in range, rather than thinning to a single label that
+# gives no sense of the scale. A sparser candidate whose breaks in range are
+# all breaks of denser ones is also tried, first, with their labels ("Jan Jul",
 # not pretty()'s "2023-01 2023-07") when those are shorter and stay distinct:
 # they are no wider than the denser labels that did not fit, where pretty()'s
 # own may be. Returns the breaks (classed like the data) and their

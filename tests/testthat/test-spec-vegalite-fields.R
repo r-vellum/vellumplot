@@ -851,14 +851,15 @@ test_that("a time-of-day axis exports the ticks vellumplot draws", {
       year = 1970L,
       month = 1L,
       date = 1L,
-      hours = 6L,
+      hours = 0L,
       minutes = 0L,
       seconds = 0,
       milliseconds = 0,
       utc = TRUE
     )
   )
-  expect_length(axis$values, 3L)
+  # 00:00 to 18:00, the first in the padding before the data, as ggplot2's
+  expect_length(axis$values, 4L)
   expect_identical(axis$format, "%H:%M:%S")
   # the default breaks too
   plain <- spec_to_vegalite(vplot(d) |> mark_point(x = t, y = b))
