@@ -398,7 +398,7 @@ provenance_join <- function(x, level = c("grob", "element")) {
   }
   # Unkeyed labels and single shapes take stand-in keys in this compile, so
   # scene_model() lists their elements and boxes as it does any other mark's.
-  scene <- vellum::as_vellum_scene(x, element_keys = TRUE)
+  scene <- .provenance_scene(x)
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   if (!length(prov)) {
     return(.empty_provenance_join(by_element))
@@ -505,6 +505,17 @@ provenance_join <- function(x, level = c("grob", "element")) {
     rownames(out) <- NULL
   }
   out
+}
+
+# `x` compiled with stand-in keys on its unkeyed marks (`.plot_scene()`).
+.provenance_scene <- function(x) {
+  if (S7::S7_inherits(x, PlotSpec)) {
+    return(.plot_scene(x, element_keys = TRUE))
+  }
+  if (S7::S7_inherits(x, PlotComposition)) {
+    return(.composition_scene(x, element_keys = TRUE))
+  }
+  vellum::as_vellum_scene(x)
 }
 
 .empty_provenance_join <- function(by_element = FALSE) {

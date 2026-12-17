@@ -480,6 +480,11 @@ test_that("an unkeyed line has its box, and its static render is unchanged", {
   # the stand-in keys live only in provenance_join()'s own compile
   svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
   expect_false(grepl("data-key", svg, fixed = TRUE))
+  # and as_vellum_scene() takes no argument that would turn them on
+  for (x in list(p, hconcat(p, p))) {
+    svg <- vellum::scene_svg(vellum::as_vellum_scene(x, element_keys = TRUE))
+    expect_false(grepl("data-key", svg, fixed = TRUE))
+  }
 })
 
 test_that("a counted bar keys the rows it counts, stacked or dodged", {

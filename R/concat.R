@@ -2222,11 +2222,13 @@ compose_annotation <- function(
   }
 }
 
-S7::method(.as_vellum_scene, PlotComposition) <- function(
-  x,
-  ...,
-  element_keys = FALSE
-) {
+S7::method(.as_vellum_scene, PlotComposition) <- function(x, ...) {
+  .composition_scene(x)
+}
+
+# The compile behind a composition's as_vellum_scene(); `element_keys` as in
+# `.plot_scene()`.
+.composition_scene <- function(x, element_keys = FALSE) {
   scene <- .compile_composition(
     x,
     ctx = .compile_ctx(overrun = .ctx_overrun(), element_keys = element_keys)
