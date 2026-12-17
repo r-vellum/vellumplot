@@ -703,6 +703,33 @@ test_that("a secondary axis on a log10 scale gets log breaks, placed exactly", {
   expect_equal(sec$breaks, log10(lab / 2.20462), tolerance = 1e-4)
 })
 
+test_that("a transformed continuous scale refuses dates, as ggplot2", {
+  d <- data.frame(day = as.Date("2020-01-01") + 0:99, y = 1:100)
+  expect_snapshot(error = TRUE, {
+    build_panels(vplot(d) |> mark_point(x = day, y = y) |> scale_x_reverse())
+    build_panels(
+      vplot(d) |>
+        mark_point(x = y, y = as.POSIXct(day)) |>
+        scale_y_log10()
+    )
+  })
+  # a histogram is refused before its stat bins (and drops) every row
+  expect_no_warning(expect_error(
+    build_panels(vplot(d) |> mark_histogram(x = day) |> scale_x_reverse()),
+    "descending"
+  ))
+  # an identity transform is fine, and descending date limits reverse
+  expect_no_error(
+    build_panels(vplot(d) |> mark_point(x = day, y = y) |> scale_x_continuous())
+  )
+  x <- build_panels(
+    vplot(d) |>
+      mark_histogram(x = day, bins = 10) |>
+      scale_x_date(limits = as.Date(c("2020-04-09", "2020-01-01")))
+  )$scales$x
+  expect_gt(x$domain[1], x$domain[2])
+})
+
 test_that("a non-monotonic secondary transform aborts with ggplot2's message", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>

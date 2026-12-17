@@ -577,6 +577,40 @@ NULL
   tr$name %||% "identity"
 }
 
+# Dates and date-times have no transformed axis: as in ggplot2, whose
+# transforms cannot negate or take the log of them, a transformed continuous
+# scale (`scale_x_reverse()`, `scale_x_log10()`, ...) on one is an error,
+# rather than an axis drawn untransformed or a stat that loses every row.
+# Descending limits on the date scale reverse it instead.
+.check_time_trans <- function(raw, scalespec, aesthetic) {
+  if (
+    !inherits(raw, c("Date", "POSIXct")) ||
+      is.null(scalespec) ||
+      scalespec@type %in% c("date", "datetime", "time", "discrete")
+  ) {
+    return(invisible())
+  }
+  name <- .trans_name(scalespec)
+  if (identical(name, "identity")) {
+    return(invisible())
+  }
+  date <- inherits(raw, "Date")
+  cls <- if (date) "Date" else "POSIXct"
+  fn <- paste0("scale_", aesthetic, if (date) "_date" else "_datetime")
+  hint <- if (identical(name, "reverse")) {
+    "To reverse a date axis, give {.fn {fn}} descending {.arg limits}."
+  } else {
+    "Use {.fn {fn}} for a date axis."
+  }
+  cli::cli_abort(
+    c(
+      "The {.field {aesthetic}} scale's {.val {name}} transform cannot map {.cls {cls}} values.",
+      i = hint
+    ),
+    call = NULL
+  )
+}
+
 # Normalise a palette name for case/space/punctuation-insensitive matching
 # against grDevices::hcl.pals().
 .norm_pal <- function(s) tolower(gsub("[ ._-]", "", s))
@@ -1173,6 +1207,7 @@ NULL
   lim = NULL,
   fit = NULL
 ) {
+  .check_time_trans(raw, scalespec, aesthetic)
   is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
     (!is.null(scalespec) && scalespec@type %in% c("date", "datetime", "time"))
   # `lim` is the coord's zoom (`coord_cartesian(xlim =)`): it sets the window
