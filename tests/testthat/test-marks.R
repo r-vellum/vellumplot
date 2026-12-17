@@ -109,6 +109,27 @@ test_that("mark_polygon() cuts holes with subgroup", {
   expect_gt(mean(mid), 0.5)
 })
 
+test_that("ring-grouped paths group their rings by path_id", {
+  # `path_grob(id =)` with one value per point still groups rings, but `id` is
+  # now the semantic id; vellumplot must not lean on that fallback.
+  local_mocked_bindings(
+    .deprecated_path_id = function(env) stop("path_grob() got rings as `id`"),
+    .package = "vellum"
+  )
+  sq <- data.frame(
+    x = c(0, 4, 4, 0, 1, 3, 3, 1),
+    y = c(0, 0, 4, 4, 1, 1, 3, 3),
+    ring = rep(1:2, each = 4)
+  )
+  holed <- vplot(sq) |> mark_polygon(x = x, y = y, subgroup = ring)
+  gappy <- vplot(data.frame(x = 1:5, y = c(1, 2, NA, 2, 1))) |>
+    mark_area(x = x, y = y)
+  venn <- vvenn(list(A = c("a", "b"), B = c("b", "c")))
+  for (p in list(holed, gappy, venn)) {
+    expect_no_error(suppressWarnings(vellum::as_vellum_scene(p)))
+  }
+})
+
 test_that("mark_path() keeps the data order; mark_line() sorts by x", {
   d <- data.frame(x = c(3, 1, 2), y = c(1, 2, 3))
   path <- provenance_of(vplot(d) |> mark_path(x = x, y = y), "line")

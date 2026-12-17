@@ -642,7 +642,7 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
             grob = vellum::path_grob(
               x[rep(k, m)] + vellum::vl_unit(xy$x * size[k], "mm"),
               y[rep(k, m)] + vellum::vl_unit(xy$y * size[k], "mm"),
-              id = xy$id,
+              path_id = xy$id,
               sketch = sketch,
               gp = gk
             )

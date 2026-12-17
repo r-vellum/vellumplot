@@ -694,7 +694,7 @@ NULL
       vellum::path_grob(
         px,
         py,
-        id = pid,
+        path_id = pid,
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
         gp = vellum::vl_gpar(
@@ -771,7 +771,7 @@ NULL
       vellum::path_grob(
         xy$x,
         xy$y,
-        id = ring[idx],
+        path_id = ring[idx],
         rule = "evenodd",
         sketch = .sketch_bump(sk, gi),
         gp = vellum::vl_gpar(
@@ -1592,7 +1592,10 @@ NULL
       vellum::path_grob(
         do.call(c, lapply(polys, `[[`, "x")),
         do.call(c, lapply(polys, `[[`, "y")),
-        id = rep(seq_along(polys), vapply(polys, function(p) length(p$x), 1L)),
+        path_id = rep(
+          seq_along(polys),
+          vapply(polys, function(p) length(p$x), 1L)
+        ),
         sketch = sketch,
         gp = gp
       )
