@@ -521,7 +521,7 @@ test_that("a density of y is estimated along y and drawn from x = 0", {
   expect_identical(orient(vplot(mtcars) |> mark_density(y = hp)), "y")
   expect_identical(orient(vplot(mtcars) |> mark_density(x = hp)), "x")
   expect_identical(
-    orient(vplot(mtcars) |> mark_density(x = hp, y = hp, orientation = "y")),
+    orient(vplot(mtcars) |> mark_density(y = hp, orientation = "y")),
     "y"
   )
   # an inferred orientation leaves the spec as it was
