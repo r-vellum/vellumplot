@@ -1416,6 +1416,40 @@ test_that("a function as continuous limits maps the trained range", {
   )
 })
 
+test_that("a function as limits maps each free panel's own range, as ggplot2", {
+  seen <- list()
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_wrap(~cyl, scales = "free_x") |>
+    scale_x_continuous(limits = function(r) {
+      seen[[length(seen) + 1L]] <<- r
+      c(0, r[2])
+    })
+  panels <- build_panels(p)$panels
+  by_cyl <- lapply(split(mtcars$wt, mtcars$cyl), range)
+  for (i in seq_along(panels)) {
+    expect_equal(panels[[i]]$x_sc$data_range, c(0, by_cyl[[i]][2]))
+  }
+  for (r in by_cyl) {
+    expect_true(any(vapply(seen, function(s) isTRUE(all.equal(s, r)), NA)))
+  }
+  # a histogram bins each panel over its own limits
+  h <- vplot(mtcars) |>
+    mark_histogram(x = wt, bins = 5) |>
+    facet_wrap(~cyl, scales = "free_x") |>
+    scale_x_continuous(limits = function(r) r + c(-1, 1))
+  bins <- lapply(build_panels(h)$panels, function(p) as.numeric(p$bin_range$x))
+  expect_equal(bins, unname(lapply(by_cyl, function(r) r + c(-1, 1))))
+})
+
+test_that("summary() shows a function as limits", {
+  withr::local_options(cli.width = 200)
+  out <- cli::cli_fmt(summary(
+    cars_pts() |> scale_x_continuous(limits = function(r) r)
+  ))
+  expect_match(out, "domain[<function>]", fixed = TRUE, all = FALSE)
+})
+
 test_that("date and time position scales reject limits that are not two values of their class", {
   p <- cars_pts()
   # a single limit, or three, gives the continuous scales' error

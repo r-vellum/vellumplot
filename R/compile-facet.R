@@ -1400,15 +1400,29 @@ NULL
     L$mark %in% c("venn", "waffle")
 }
 
-# `spec` with the function `limits` of its continuous x and y scales
+# `spec` with the function `limits` of its shared continuous x and y scales
 # (`scale_x_continuous(limits = function(r) ...)`) replaced by what the
 # function returns for the range the scale trains without them, in data
 # units, as ggplot2 calls it with the trained range. That range is only known
 # after the stats, so the panels are built once without the limits to find it.
+# A free scale (`facet_wrap(scales = "free_x")`) keeps its function: as in
+# ggplot2 it is called per panel, on that panel's range, by the stats that
+# lay bins over the range (`.stat_scale_range()`) and by the training
+# (`.train_position_continuous()`).
 .apply_limit_functions <- function(spec, frozen_scales = NULL) {
+  free <- if (is.null(frozen_scales)) {
+    .free_position_aes(spec)
+  } else {
+    c(x = FALSE, y = FALSE)
+  }
   idx <- which(vapply(
     spec@scales,
-    function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
+    function(s) {
+      s@aesthetic %in%
+        c("x", "y") &&
+        is.function(s@domain) &&
+        !isTRUE(free[[s@aesthetic]])
+    },
     logical(1)
   ))
   if (!length(idx)) {
