@@ -1,10 +1,10 @@
 # The theme resolver: inheritance, override, and blank propagation.
 
-resolve <- function(theme) vellumplot:::.resolve_theme(theme)
+resolved_theme <- function(theme) vellumplot:::.resolve_theme(theme)
 gray <- function() vellumplot:::.theme_gray_complete()
 
 test_that("leaves inherit through the element tree", {
-  rt <- resolve(gray())
+  rt <- resolved_theme(gray())
   # axis.title.x -> axis.title -> title -> text (size 11, colour black)
   expect_identical(rt[["axis.title.x"]]@size, 11)
   expect_identical(rt[["axis.title.x"]]@colour, "black")
@@ -18,7 +18,7 @@ test_that("an intermediate override reaches both child leaves but keeps siblings
     gray(),
     list(axis.title = element_text(size = 20))
   )
-  rt <- resolve(th)
+  rt <- resolved_theme(th)
   expect_identical(rt[["axis.title.x"]]@size, 20)
   expect_identical(rt[["axis.title.y"]]@size, 20)
   expect_identical(rt[["axis.title.x"]]@colour, "black") # colour still inherited
@@ -30,14 +30,14 @@ test_that("element_blank on a leaf short-circuits only that leaf", {
     gray(),
     list(panel.grid.minor = element_blank())
   )
-  rt <- resolve(th)
+  rt <- resolved_theme(th)
   expect_true(vellumplot:::.is_blank(rt[["panel.grid.minor.x"]]))
   expect_false(vellumplot:::.is_blank(rt[["panel.grid.major.x"]]))
 })
 
 test_that("element_blank on an intermediate propagates to all descendants", {
   th <- vellumplot:::.merge_theme(gray(), list(panel.grid = element_blank()))
-  rt <- resolve(th)
+  rt <- resolved_theme(th)
   expect_true(vellumplot:::.is_blank(rt[["panel.grid.major.x"]]))
   expect_true(vellumplot:::.is_blank(rt[["panel.grid.minor.y"]]))
 })
@@ -46,7 +46,7 @@ test_that("a theme() element under a blank parent is drawn, as in ggplot2", {
   p <- cars_pts() |>
     theme_void() |>
     theme(axis.text.x = element_text(colour = "red"))
-  rt <- resolve(p@theme)
+  rt <- resolved_theme(p@theme)
   # drawn, with its unset properties from the nearest non-blank ancestor
   # (axis.text is blank in theme_void, so text: base size 11)
   expect_false(vellumplot:::.is_blank(rt[["axis.text.x"]]))
@@ -63,7 +63,7 @@ test_that("a preset's own children stay blank under a blank parent", {
   # theme_classic / theme_void blank panel.grid; the gray base's
   # panel.grid.minor element must not resurface
   for (preset in list(theme_classic, theme_void)) {
-    rt <- resolve(preset(vplot(mtcars))@theme)
+    rt <- resolved_theme(preset(vplot(mtcars))@theme)
     expect_true(vellumplot:::.is_blank(rt[["panel.grid.minor.x"]]))
   }
   # a theme() element set blank again is blank
@@ -71,7 +71,7 @@ test_that("a preset's own children stay blank under a blank parent", {
     theme_void() |>
     theme(axis.text.x = element_text(colour = "red")) |>
     theme(axis.text.x = element_blank())
-  expect_true(vellumplot:::.is_blank(resolve(p@theme)[["axis.text.x"]]))
+  expect_true(vellumplot:::.is_blank(resolved_theme(p@theme)[["axis.text.x"]]))
 })
 
 test_that("presets resolve every drawn leaf to blank or the right element", {
@@ -88,7 +88,7 @@ test_that("presets resolve every drawn leaf to blank or the right element", {
     theme_void
   )) {
     p <- preset(cars_pts())
-    rt <- resolve(p@theme)
+    rt <- resolved_theme(p@theme)
     for (slot in vellumplot:::.DRAWN_LEAVES) {
       el <- rt[[slot]]
       ok <- vellumplot:::.is_blank(el) ||
@@ -124,7 +124,7 @@ text_sizes <- function(rt) {
 
 test_that("default text sizes are unchanged by the rel() cascade", {
   expect_identical(
-    text_sizes(resolve(gray())),
+    text_sizes(resolved_theme(gray())),
     c(
       plot.title = 14,
       plot.subtitle = 11,
@@ -143,17 +143,20 @@ test_that("default text sizes are unchanged by the rel() cascade", {
 
 test_that("theme(text = size) scales every text element", {
   p <- cars_pts() |> theme(text = element_text(size = 22))
-  sz <- text_sizes(resolve(p@theme))
-  expect_equal(sz, text_sizes(resolve(gray())) * 2)
+  sz <- text_sizes(resolved_theme(p@theme))
+  expect_equal(sz, text_sizes(resolved_theme(gray())) * 2)
 })
 
 test_that("base_size scales a complete theme", {
   for (preset in list(theme_gray, theme_minimal, theme_bw, theme_cyberpunk)) {
     p <- cars_pts() |> preset(base_size = 22)
-    expect_equal(text_sizes(resolve(p@theme)), text_sizes(resolve(gray())) * 2)
+    expect_equal(
+      text_sizes(resolved_theme(p@theme)),
+      text_sizes(resolved_theme(gray())) * 2
+    )
   }
   p <- cars_pts() |> theme_bw(base_family = "serif")
-  expect_identical(resolve(p@theme)[["axis.text.x"]]@family, "serif")
+  expect_identical(resolved_theme(p@theme)[["axis.text.x"]]@family, "serif")
   expect_snapshot(error = TRUE, theme_gray(vplot(mtcars), base_size = -1))
 })
 
@@ -164,27 +167,27 @@ test_that("rel() resolves against the parent element", {
       axis.text = element_text(size = rel(0.5)),
       axis.text.x = element_text(size = rel(2))
     )
-  rt <- resolve(p@theme)
+  rt <- resolved_theme(p@theme)
   expect_equal(rt[["axis.text.y"]]@size, 10)
   expect_equal(rt[["axis.text.x"]]@size, 20) # rel(2) of axis.text's 10
   expect_equal(rt[["plot.title"]]@size, 20 * 14 / 11) # title still cascades
   # rel() over an absolute size scales it
   p2 <- cars_pts() |> theme(text = element_text(size = rel(2)))
-  expect_equal(resolve(p2@theme)[["axis.title.x"]]@size, 22)
+  expect_equal(resolved_theme(p2@theme)[["axis.title.x"]]@size, 22)
   expect_s3_class(rel(1.5), "rel")
   expect_snapshot(error = TRUE, rel("a"))
 })
 
 test_that("a text colour still inherits where no preset colour is set", {
   p <- cars_pts() |> theme(text = element_text(colour = "red"))
-  rt <- resolve(p@theme)
+  rt <- resolved_theme(p@theme)
   expect_identical(rt[["axis.title.x"]]@colour, "red")
   expect_identical(rt[["legend.title"]]@colour, "red")
 })
 
 test_that("theme_void() has no plot margin, as in ggplot2", {
   p <- cars_pts() |> theme_void()
-  expect_equal(resolve(p@theme)[["plot.margin"]], c(0, 0, 0, 0))
+  expect_equal(resolved_theme(p@theme)[["plot.margin"]], c(0, 0, 0, 0))
   # so the panel fills the page edge to edge
   m <- scene_model_of(p)$panels
   pan <- m[m$name == "panel-1-1", ]
@@ -192,7 +195,7 @@ test_that("theme_void() has no plot margin, as in ggplot2", {
   expect_equal(c(pan$px1, pan$py1), c(6, 4) * 96, tolerance = 1e-6)
   # a margin set on top still wins
   q <- p |> theme(plot.margin = c(2, 2, 2, 2))
-  expect_equal(resolve(q@theme)[["plot.margin"]], c(2, 2, 2, 2))
+  expect_equal(resolved_theme(q@theme)[["plot.margin"]], c(2, 2, 2, 2))
 })
 
 # A theme's default mark colours (`theme(geom = element_geom())`), so a
@@ -560,7 +563,7 @@ test_that("graph pie borders and label leaders follow the theme", {
 test_that("tick lengths inherit per side as ggplot2's, rel() scaling the inherited length", {
   # the expected lengths are ggplot2 4.0.3's calc_element() for the same theme
   side_lengths <- function(...) {
-    rt <- resolve(vellumplot:::.merge_theme(gray(), list(...)))
+    rt <- resolved_theme(vellumplot:::.merge_theme(gray(), list(...)))
     sides <- c("x.bottom", "x.top", "y.left", "y.right")
     list(
       major = vapply(
@@ -608,7 +611,7 @@ test_that("minor tick elements inherit from their side's tick element", {
       axis.minor.ticks.y.left = element_line(linewidth = 3)
     )
   )
-  rt <- resolve(th)
+  rt <- resolved_theme(th)
   expect_identical(rt[["axis.minor.ticks.x.top"]]@colour, "red")
   expect_identical(rt[["axis.minor.ticks.x.bottom"]]@colour, "grey20")
   expect_identical(rt[["axis.minor.ticks.y.left"]]@linewidth, 3)

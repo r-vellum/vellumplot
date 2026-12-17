@@ -243,7 +243,7 @@ test_that("provenance records are serializable (plain data, no closures)", {
 # --- row keys refer to the source table, not the panel subset ----------------
 
 # "<panel>|<rows>" for every mark record, in emission order.
-prov_rows <- function(p) {
+panel_row_keys <- function(p) {
   vapply(
     Filter(function(e) e$kind == "mark", plot_provenance(p)),
     function(e) paste0(e$panel, "|", paste(e$rows, collapse = ",")),
@@ -254,7 +254,7 @@ prov_rows <- function(p) {
 test_that("facet_wrap row keys are rows of the plot data, per panel", {
   d <- data.frame(x = 1:6, y = 1:6, f = rep(c("a", "b"), each = 3))
   p <- vplot(d) |> mark_point(x = x, y = y) |> facet_wrap(~f)
-  expect_identical(prov_rows(p), c("panel-1-1|1,2,3", "panel-1-2|4,5,6"))
+  expect_identical(panel_row_keys(p), c("panel-1-1|1,2,3", "panel-1-2|4,5,6"))
   expect_true(all(vapply(plot_provenance(p), `[[`, "", "source") == "plot"))
 })
 
@@ -267,7 +267,7 @@ test_that("facet_grid row keys are rows of the plot data, per panel", {
   )
   p <- vplot(d) |> mark_point(x = x, y = y) |> facet_grid(r ~ c)
   expect_identical(
-    prov_rows(p),
+    panel_row_keys(p),
     c("panel-1-1|1,3", "panel-1-2|2,4", "panel-2-1|5,7", "panel-2-2|6,8")
   )
 })

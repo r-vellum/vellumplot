@@ -1070,7 +1070,7 @@ test_that("flow-map width tracks the flow, not the drawing order", {
   expect_gt(.flow_ink(alt), 0)
 })
 
-pie_graph <- function() {
+named_pie_ring <- function() {
   g <- igraph::make_ring(4)
   igraph::V(g)$name <- c("A", "B", "C", "D")
   igraph::V(g)$a <- c(1, 0, 2, 4)
@@ -1081,30 +1081,31 @@ pie_graph <- function() {
 
 test_that("a single-category pie is a disc, without a radial seam", {
   skip_if_not_installed("igraph")
-  p <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"))
+  p <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"))
   e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
   e <- e[!is.na(e$id) & grepl("node_pie", e$id), ]
   # A, B and D are one category each: discs; C is split: two wedges
   expect_identical(sum(e$mark == "circle"), 3L)
   expect_identical(sum(e$mark == "sector"), 2L)
   # a donut's whole ring is outlined along its circles only
-  q <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"), inner = 0.5)
+  q <- vgraph(named_pie_ring()) |>
+    mark_node_pie(cols = c("a", "b"), inner = 0.5)
   expect_no_error(vellum::scene_raster(vellum::as_vellum_scene(q)))
 })
 
 test_that("pie wedge colours get a legend and follow the fill scale", {
   skip_if_not_installed("igraph")
-  p <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"))
+  p <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"))
   b <- vellumplot:::.build_panels(p)
   expect_identical(as.character(b$scales$fill$levels), c("a", "b"))
   expect_true("legend" %in% vellum::node_names(vellum::as_vellum_scene(p)))
   # explicit wedge colours are the legend's colours
   pal <- c("#8c2d19", "#5f7f5a")
-  q <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"), fill = pal)
+  q <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"), fill = pal)
   sq <- vellumplot:::.build_panels(q)$scales$fill
   expect_identical(toupper(sq$map(c("a", "b"))), toupper(pal))
   # a fill scale recolours the wedges
-  r <- vgraph(pie_graph()) |>
+  r <- vgraph(named_pie_ring()) |>
     mark_node_pie(cols = c("a", "b")) |>
     scale_fill_manual(values = c(a = "#000000", b = "#ffffff"))
   px <- render_px(r)
@@ -1113,7 +1114,7 @@ test_that("pie wedge colours get a legend and follow the fill scale", {
 
 test_that("a pie's size can be mapped, with a size legend", {
   skip_if_not_installed("igraph")
-  p <- vgraph(pie_graph()) |>
+  p <- vgraph(named_pie_ring()) |>
     mark_node_pie(cols = c("a", "b"), size = tot) |>
     scale_size(range = c(2, 6))
   b <- vellumplot:::.build_panels(p)
@@ -1149,7 +1150,7 @@ test_that("a node-pie legend has no default title and grey size keys", {
 test_that("a single-value R variable as a pie's size is a setting", {
   skip_if_not_installed("igraph")
   big <- 5
-  p <- vgraph(pie_graph()) |> mark_node_pie(cols = c("a", "b"), size = big)
+  p <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"), size = big)
   b <- vellumplot:::.build_panels(p)
   expect_null(b$scales$size)
   e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements

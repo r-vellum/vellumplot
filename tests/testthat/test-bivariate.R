@@ -149,7 +149,7 @@ test_that("the bivariate legend measures and draws in every legend position", {
     kind = "color_bivariate",
     sc = vellumplot:::.build_panels(p)$scales$color
   )
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  rt <- plot_theme(p)
   m <- vellumplot:::.legend_metrics(rt)
   geo <- vellumplot:::.bi_geom(g, m)
   # the swatch is 1.5 x the key size, or wider when the break labels need it

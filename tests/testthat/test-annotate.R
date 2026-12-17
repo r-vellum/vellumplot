@@ -1,35 +1,34 @@
 # annotate() + mark_segment.
 
-base <- function() cars_pts()
 lastlayer <- function(p) p@layers[[length(p@layers)]]
 
 test_that("each geom builds an own-data layer with the right mark", {
-  p <- base() |> annotate("text", x = 4, y = 30, label = "a")
+  p <- cars_pts() |> annotate("text", x = 4, y = 30, label = "a")
   expect_identical(lastlayer(p)@mark, "text")
   expect_false(is.null(lastlayer(p)@data))
 
   expect_identical(
-    lastlayer(base() |> annotate("point", x = 1, y = 2))@mark,
+    lastlayer(cars_pts() |> annotate("point", x = 1, y = 2))@mark,
     "point"
   )
   expect_identical(
     lastlayer(
-      base() |> annotate("segment", x = 1, y = 1, xend = 2, yend = 2)
+      cars_pts() |> annotate("segment", x = 1, y = 1, xend = 2, yend = 2)
     )@mark,
     "segment"
   )
   expect_identical(
     lastlayer(
-      base() |> annotate("rect", xmin = 1, xmax = 2, ymin = 1, ymax = 2)
+      cars_pts() |> annotate("rect", xmin = 1, xmax = 2, ymin = 1, ymax = 2)
     )@mark,
     "rect"
   )
 })
 
 test_that("annotate errors on unknown geom and missing aesthetics", {
-  expect_error(base() |> annotate("wobble", x = 1, y = 1))
-  expect_error(base() |> annotate("text", x = 1, y = 1), "label") # no label
-  expect_error(base() |> annotate("segment", x = 1, y = 1), "xend") # no xend/yend
+  expect_error(cars_pts() |> annotate("wobble", x = 1, y = 1))
+  expect_error(cars_pts() |> annotate("text", x = 1, y = 1), "label") # no label
+  expect_error(cars_pts() |> annotate("segment", x = 1, y = 1), "xend") # no xend/yend
 })
 
 test_that("annotate geoms render (and flipped)", {
@@ -42,8 +41,8 @@ test_that("annotate geoms render (and flipped)", {
     }
   )
   for (b in builds) {
-    expect_renders(b(base()))
-    expect_renders(b(base()) |> coord_flip())
+    expect_renders(b(cars_pts()))
+    expect_renders(b(cars_pts()) |> coord_flip())
   }
 })
 
@@ -89,12 +88,12 @@ test_that("annotate('rect') with infinite bounds renders a full-panel band (#29)
     }
   )
   for (b in builds) {
-    expect_renders(b(base()))
+    expect_renders(b(cars_pts()))
   }
 })
 
 test_that("an annotation appears on every facet panel", {
-  p <- base() |>
+  p <- cars_pts() |>
     facet_wrap(~cyl) |>
     annotate("text", x = 4, y = 30, label = "*")
   built <- build_panels(p)

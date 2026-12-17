@@ -507,7 +507,7 @@ test_that("coord_trans places the end breaks where the warped axis draws them", 
     theme(plot.margin = 0)
   right_spacer <- function(q) {
     pl <- vellumplot:::.build_panels(q)
-    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(q))
+    rt <- plot_theme(q)
     lay <- vellumplot:::.build_layout(
       pl,
       list(),
@@ -552,7 +552,7 @@ test_that("top and bottom spacers are solved together: no residual clip", {
       axis.text.y = element_text(size = 30)
     )
   pl <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  rt <- plot_theme(p)
   lay <- lay_of(p, page = TRUE)
   h <- conv_mm(lay$heights)
   n <- length(h)
@@ -721,7 +721,7 @@ test_that("end breaks well inside the panel converge with no residual clip", {
       axis.text.y = element_text(size = 80)
     )
   pl <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  rt <- plot_theme(p)
   lay <- lay_of(p, page = TRUE)
   h <- conv_mm(lay$heights)
   n <- length(h)
@@ -801,7 +801,7 @@ test_that("wrapped end labels get the spacer they need, no more", {
   r <- w[length(w)]
   panel <- p@width * 25.4 - w[1] - r
   pl <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  rt <- plot_theme(p)
   ex <- vellumplot:::.end_tick_extent(
     pl$scales$x,
     rt[["axis.text.x"]],
@@ -840,7 +840,7 @@ test_that("long end labels at both ends share the wrap budget", {
     l <- sum(w[seq_len(pc - 1L)], na.rm = TRUE)
     r <- sum(w[-seq_len(pc)], na.rm = TRUE)
     pl <- vellumplot:::.build_panels(p)
-    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+    rt <- plot_theme(p)
     panel <- p@width * 25.4 - sum(w, na.rm = TRUE)
     ex <- vellumplot:::.end_tick_extent(
       pl$scales$x,
@@ -1149,7 +1149,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title", {
     lay <- lay_of(p, page = TRUE)
     expect_true(vellumplot:::.any_wrap(lay$xwrap_mm))
     row_mm <- vellum::vl_convert(lay$heights[lay$xlabels_row[1]], "mm")
-    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+    rt <- plot_theme(p)
     el <- rt[["axis.text.x"]]
     h <- function(l, wrap = NA_real_) {
       g <- vellumplot:::.axis_text_grob(

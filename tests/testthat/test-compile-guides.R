@@ -789,7 +789,7 @@ test_that("label_wrap_gen() strips reserve every wrapped line", {
   base <- vplot(d, width = 4, height = 3) |> mark_point(x = x, y = y)
   strip_h <- function(p) {
     pl <- vellumplot:::.build_panels(p)
-    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+    rt <- plot_theme(p)
     lay <- vellumplot:::.build_layout(pl, list(), p@labels, rt)
     vellum::vl_convert(lay$heights[lay$wrapstrip_row[1]], "mm")
   }
@@ -875,7 +875,7 @@ test_that("a spec carrying an unknown strip.clip fails on read", {
 test_that("a long strip label wraps to its strip and the strip grows", {
   strip_h <- function(p) {
     pl <- vellumplot:::.build_panels(p)
-    rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+    rt <- plot_theme(p)
     lay <- vellumplot:::.build_layout(
       pl,
       list(),
@@ -963,7 +963,7 @@ test_that("wrapped strips respect free y gutters and a height cap", {
     mark_point(x = x, y = y) |>
     facet_wrap(~g, nrow = 1)
   pl <- vellumplot:::.build_panels(p2)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p2))
+  rt <- plot_theme(p2)
   lay <- vellumplot:::.build_layout(
     pl,
     list(),

@@ -189,7 +189,7 @@ test_that("flipped point/line/smooth/rule render", {
 
 lay_polar <- function(p) {
   built <- vellumplot:::.build_panels(p)
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  rt <- plot_theme(p)
   vellumplot:::.build_layout(
     built,
     list(),

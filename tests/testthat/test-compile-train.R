@@ -220,7 +220,7 @@ test_that("the panel estimate matches the laid-out panel", {
   p <- vplot(d, width = 5, height = 3) |> mark_line(x = d, y = v, color = g)
   b <- vellumplot:::.build_panels(p)
   ctx <- vellumplot:::.axis_fit_ctx(p, b$scales, list(title = list()))
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  rt <- plot_theme(p)
   est <- vellumplot:::.axis_fit_len_mm(p, rt, TRUE, ctx)
   el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
   pn <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
