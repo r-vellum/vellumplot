@@ -198,24 +198,14 @@ NULL
 # one's stroke. A box plot fills its boxes in white and draws its whiskers,
 # median and (filled) outliers in grey20, Vega-Lite's `box`, `rule`, `median`
 # and `outliers` parts. A mark that maps or sets either colour gets none:
-# its encoding colours it (and would lose to a box plot's parts). A filled
-# mark with an outline `color` and no `fill` keeps its default fill, as
-# `fill`: its colour is Vega-Lite's `stroke`, which fills nothing.
+# its encoding colours it (and would lose to a box plot's parts).
 .vl_mark_paint <- function(L, theme = NULL) {
-  given <- c(names(L$encoding), names(L$params))
-  outlined <- .vl_filled_mark(L$mark) &&
-    "color" %in% given &&
-    !"fill" %in% given
-  if (any(c("color", "fill") %in% given) && !outlined) {
+  if (any(c("color", "fill") %in% c(names(L$encoding), names(L$params)))) {
     return(list())
   }
   old <- .ctx_bind(.plot_ctx(NULL, theme = theme))
   on.exit(.ctx_bind(old))
   hex <- function(col, role) .vl_css_colours(.geom_paint(col, role))
-  if (outlined) {
-    p <- .VL_MARK_PAINT[[L$mark]]
-    return(list(fill = hex(p[[1]], p[[2]])))
-  }
   if (identical(L$mark, "boxplot")) {
     ink <- hex("grey20", "colour")
     return(list(
@@ -232,9 +222,9 @@ NULL
   list(color = hex(p[[1]], p[[2]]))
 }
 
-# Is a vellumplot mark one Vega-Lite fills with its colour (a bar, area,
-# tile or pie)? Its `fill` is then Vega-Lite's `color` and its outline
-# `color` Vega-Lite's `stroke`. A box plot has its own parts.
+# Is a vellumplot mark one both engines fill with its colour (a bar, area,
+# tile or pie)? With a `fill` beside it, its `color` is the outline,
+# Vega-Lite's `stroke`. A box plot has its own parts.
 .vl_filled_mark <- function(mark) {
   identical(.VL_MARK_PAINT[[mark]][[2]], "fill")
 }
@@ -296,21 +286,22 @@ NULL
 # layer already holds (an encoding's `{value}`) stays. The colour the export
 # writes for a mark that sets none (`.vl_mark_paint()`, light theme) is the
 # mark's own default and stays unset. `colour_mapped`: the view maps a field
-# to Vega-Lite's `color` channel.
+# to Vega-Lite's `color` channel. A filled mark Vega-Lite draws hollow
+# (`filled: false`) takes `mark.color` as its outline.
 .vl_mark_paint_from_vl <- function(
   m,
   mark,
   params,
   enc,
   note = function(x) NULL,
-  colour_mapped = any(c("color", "fill") %in% names(enc))
+  colour_mapped = any(c("color", "fill") %in% names(enc)),
+  hollow = FALSE
 ) {
   if (!is.list(m)) {
     return(params)
   }
   one_colour <- function(x) is.character(x) && length(x) == 1L && !is.na(x)
-  filled <- identical(.VL_MARK_PAINT[[mark]][[2]], "fill") ||
-    identical(mark, "boxplot")
+  filled <- (.vl_filled_mark(mark) && !hollow) || identical(mark, "boxplot")
   default <- .vl_mark_paint(list(mark = mark), NULL)$color
   # the colours the encoding sets, as a field or a constant
   encoded <- c(names(params), names(enc))
@@ -336,7 +327,11 @@ NULL
   # where vellumplot's encoding outranks the constant: the constant stays
   # unset, reported. On a filled mark (a bar) the colour encoding is only
   # its fill, and its stroke, the outline, imports
-  clash <- if (.vl_filled_mark(mark)) "fill" else c("fill", "stroke")
+  clash <- if (filled && !identical(mark, "boxplot")) {
+    "fill"
+  } else {
+    c("fill", "stroke")
+  }
   for (k in clash) {
     if (colour_mapped && !is.null(m[[k]])) {
       note(paste0("mark.", k, " (with a colour encoding)"))
@@ -349,7 +344,11 @@ NULL
     params,
     if (filled) "fill" else "color",
     m$color,
-    over = if (.vl_filled_mark(mark)) "fill" else c("color", "fill"),
+    over = if (filled && !identical(mark, "boxplot")) {
+      "fill"
+    } else {
+      c("color", "fill")
+    },
     k = "color"
   )
 }
@@ -581,6 +580,9 @@ NULL
   }
   vapply(x, one, character(1), USE.NAMES = FALSE)
 }
+
+# The colour Vega-Lite draws a mark in when nothing else colours it.
+.VL_DEFAULT_COLOUR <- "#4c78a8"
 
 .vl_note <- function(env, what) {
   env$dropped <- c(env$dropped, what)
@@ -2221,11 +2223,13 @@ NULL
 #' `stroke`, as this export writes an outlined box plot.
 #'
 #' A bar, area, tile or pie is filled with its `fill` inside a `color`
-#' outline: `fill` exports as Vega-Lite's `color`, which fills these marks,
-#' and `color` as its `stroke` (with the mark's default fill as its `fill`
-#' when no `fill` is given). On import, a colour encoding on a bar, area,
-#' rect or arc is its `fill` and a stroke its `color`, as Vega-Lite draws
-#' them; a hollow mark (`filled: false`) keeps its colour as `color`.
+#' outline, and a `color` alone fills it. With a `fill`, the `fill` exports
+#' as Vega-Lite's `color`, which fills these marks, and the `color` as its
+#' `stroke`; a `color` alone stays Vega-Lite's `color`. On import, a colour
+#' encoding on a bar, area, rect or arc is its `fill` and a stroke its
+#' `color` (an outline alone with the mark's own fill, or Vega-Lite's
+#' default blue); a hollow mark (`filled: false`) keeps its colour as
+#' `color`, with a transparent `fill`.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -2447,13 +2451,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # `color` outline: Vega-Lite's fill and stroke, not its colour
     bordered <- identical(L$mark, "point") &&
       .vl_bordered_point(L, trained[["shape"]])
-    # a filled mark (a bar) fills with `fill`, Vega-Lite's colour, inside
-    # a `color` outline, its stroke
-    filled <- .vl_filled_mark(L$mark)
+    # a filled mark (a bar) with a `fill` draws its `color` as the outline
+    # around it, Vega-Lite's stroke; a colour alone fills it in both
+    outlined <- .vl_filled_mark(L$mark) &&
+      "fill" %in% c(names(L$encoding), names(L$params))
     channel_of <- function(aes) {
       if (bordered && aes %in% c("color", "fill")) {
         c(color = "stroke", fill = "fill")[[aes]]
-      } else if (filled && identical(aes, "color")) {
+      } else if (outlined && identical(aes, "color")) {
         "stroke"
       } else {
         .vl_get(.VL_CHANNEL, aes)
@@ -3326,11 +3331,13 @@ spec_from_vegalite <- function(
       "color" %in% names(v$encoding) &&
       !any(c("fill", "stroke") %in% names(v$encoding)) &&
       !(is.list(v$mark) && !is.null(v$mark$box$fill))
-    # A bar, area, rect or arc is filled with its colour encoding too (its
+    # A bar, area, rect or arc is filled with its colour encoding (its
     # `stroke` is the outline, vellumplot's `color`), unless it says it is
     # hollow; beside a `fill` encoding the colour paints nothing
-    filled <- .vl_filled_mark(mark) &&
-      !(is.list(v$mark) && isFALSE(v$mark$filled))
+    hollow <- .vl_filled_mark(mark) &&
+      is.list(v$mark) &&
+      isFALSE(v$mark$filled)
+    filled <- .vl_filled_mark(mark) && !hollow
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
       if (identical(vlc, "tooltip")) {
@@ -3626,8 +3633,24 @@ spec_from_vegalite <- function(
         "fill" %in% names(enc)
       } else {
         any(c("color", "fill") %in% names(enc))
-      }
+      },
+      hollow = hollow
     )
+    # vellumplot fills a bar with a colour alone, so an outline needs its
+    # fill: a hollow mark's is transparent, and a stroked one's the mark's
+    # own fill or colour, else Vega-Lite's default blue
+    given <- c(names(enc), names(params))
+    if (.vl_filled_mark(mark) && "color" %in% given && !"fill" %in% given) {
+      m <- if (is.list(v$mark)) v$mark else list()
+      fill <- if (hollow) {
+        "transparent"
+      } else {
+        .vl_colour_from_css(m$fill %||% m$color %||% .VL_DEFAULT_COLOUR)
+      }
+      if (!is.na(fill)) {
+        params$fill <- fill
+      }
+    }
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat

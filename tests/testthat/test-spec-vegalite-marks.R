@@ -172,45 +172,49 @@ test_that("a Vega-Lite mark colour imports as a constant colour", {
   expect_identical(spec_to_vegalite(p)$encoding$color, list(value = "#FF0000"))
 })
 
-test_that("a filled mark exports its fill as Vega-Lite's colour and its outline as stroke", {
+test_that("a filled mark with a fill exports its outline colour as stroke", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
-  # Vega-Lite fills a bar with its colour: the outline is its stroke, not
-  # a second colour dropped
+  # Vega-Lite fills a bar with its colour: beside a fill, the outline is
+  # its stroke, not a second colour dropped
   vl <- expect_no_warning(spec_to_vegalite(
     vplot(d) |> mark_bar(x = g, y = b, fill = "red", color = "blue")
   ))
   expect_identical(vl$encoding$color, list(value = "#FF0000"))
-  expect_identical(vl$encoding$stroke, list(value = "#0000FF"))
-  # an outline alone keeps the default fill, which a stroke does not paint
-  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = b, color = g))
-  expect_identical(vl$mark$fill, "#595959")
-  expect_null(vl$mark$color)
-  expect_null(vl$encoding$color)
-  expect_identical(vl$encoding$stroke$field, "g")
-  # areas and tiles too
-  vl <- spec_to_vegalite(vplot(d) |> mark_area(x = a, y = b, color = "blue"))
-  expect_identical(vl$mark$fill, "#333333")
   expect_identical(vl$encoding$stroke, list(value = "#0000FF"))
   vl <- spec_to_vegalite(
     vplot(d) |> mark_tile(x = a, y = g, fill = b, color = "white")
   )
   expect_identical(vl$encoding$color$field, "b")
   expect_identical(vl$encoding$stroke, list(value = "#FFFFFF"))
-  # each reads back as it was written
+  # a colour alone fills the mark in both, and stays Vega-Lite's colour
+  for (q in list(
+    vplot(d) |> mark_bar(x = g, y = b, color = g),
+    vplot(d) |> mark_bar(x = g, y = b, color = "blue"),
+    vplot(d) |> mark_histogram(x = a, color = g, bins = 2),
+    vplot(d) |> mark_area(x = a, y = b, color = "blue"),
+    vplot(d) |> mark_tile(x = a, y = g, color = b),
+    vplot(d) |> mark_raster(x = a, y = b, color = b)
+  )) {
+    vl <- suppressWarnings(spec_to_vegalite(q))
+    expect_false(is.null(vl$encoding$color))
+    expect_null(vl$encoding$stroke)
+    expect_null(vl$mark$fill)
+  }
+  # each reads back drawing what it drew: a colour alone as the fill it is
   for (q in list(
     vplot(d) |> mark_bar(x = g, y = b, fill = "red", color = "blue"),
-    vplot(d) |> mark_bar(x = g, y = b, color = g),
     vplot(d) |> mark_bar(x = g, y = b, fill = g, color = "black"),
+    vplot(d) |> mark_bar(x = g, y = b, color = g),
     vplot(d) |> mark_area(x = a, y = b, color = "blue")
   )) {
     out <- spec_to_vegalite(q)
     back <- expect_no_warning(spec_from_vegalite(out))
-    expect_identical(
-      sort(c(names(back@layers[[1]]@encoding), names(back@layers[[1]]@params))),
-      sort(c(names(q@layers[[1]]@encoding), names(q@layers[[1]]@params)))
-    )
     expect_identical(spec_to_vegalite(back), out)
   }
+  back <- spec_from_vegalite(spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, y = b, color = g)
+  ))
+  expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "fill"))
 })
 
 test_that("a Vega-Lite colour encoding imports as the fill of a filled mark", {
@@ -232,8 +236,9 @@ test_that("a Vega-Lite colour encoding imports as the fill of a filled mark", {
     spec_from_vegalite(vl_of(mark, enc))@layers[[1]]
   }
   colour <- list(color = list(field = "g", type = "nominal"))
+  stroke <- list(stroke = list(field = "g", type = "nominal"))
   # Vega-Lite fills a bar, area, rect or arc with its colour: vellumplot's
-  # fill, not the outline
+  # fill
   for (m in c("bar", "area", "rect", "arc")) {
     expect_identical(
       names(layer_of(m, colour)@encoding),
@@ -246,17 +251,26 @@ test_that("a Vega-Lite colour encoding imports as the fill of a filled mark", {
     list(fill = "#FF0000")
   )
   # its stroke is the outline
-  L <- layer_of(
-    "bar",
-    c(colour, list(stroke = list(field = "a", type = "quantitative")))
-  )
+  L <- layer_of("bar", c(colour, list(stroke = list(field = "a"))))
   expect_identical(names(L@encoding), c("x", "y", "fill", "color"))
   # and the mark's own stroke beside the colour encoding too
   L <- expect_no_warning(layer_of(list(type = "bar", stroke = "blue"), colour))
   expect_identical(L@params$color, "#0000FF")
-  # a hollow bar strokes with its colour
+  # an outline alone keeps a fill, which vellumplot would draw in the
+  # outline's colour: the mark's own, else Vega-Lite's default blue
+  L <- layer_of("bar", stroke)
+  expect_identical(names(L@encoding), c("x", "y", "color"))
+  expect_identical(L@params$fill, "#4c78a8")
+  L <- layer_of(list(type = "bar", fill = "#595959"), stroke)
+  expect_identical(L@params$fill, "#595959")
+  L <- layer_of(list(type = "bar", color = "red"), stroke)
+  expect_identical(L@params$fill, "#FF0000")
+  # a hollow bar strokes with its colour and fills with nothing
   L <- layer_of(list(type = "bar", filled = FALSE), colour)
   expect_identical(names(L@encoding), c("x", "y", "color"))
+  expect_identical(L@params$fill, "transparent")
+  L <- layer_of(list(type = "bar", filled = FALSE, color = "red"), list())
+  expect_identical(L@params, list(color = "#FF0000", fill = "transparent"))
   # a stroked mark keeps its colour as its colour
   expect_identical(
     names(layer_of("line", colour)@encoding),

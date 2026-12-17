@@ -69,11 +69,13 @@ the boxes with it, unless the boxes are white and the colour is also on
 \code{stroke}, as this export writes an outlined box plot.
 
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
-outline: \code{fill} exports as Vega-Lite's \code{color}, which fills these marks,
-and \code{color} as its \code{stroke} (with the mark's default fill as its \code{fill}
-when no \code{fill} is given). On import, a colour encoding on a bar, area,
-rect or arc is its \code{fill} and a stroke its \code{color}, as Vega-Lite draws
-them; a hollow mark (\code{filled: false}) keeps its colour as \code{color}.
+outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports
+as Vega-Lite's \code{color}, which fills these marks, and the \code{color} as its
+\code{stroke}; a \code{color} alone stays Vega-Lite's \code{color}. On import, a colour
+encoding on a bar, area, rect or arc is its \code{fill} and a stroke its
+\code{color} (an outline alone with the mark's own fill, or Vega-Lite's
+default blue); a hollow mark (\code{filled: false}) keeps its colour as
+\code{color}, with a transparent \code{fill}.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
