@@ -52,8 +52,8 @@ not map to rows of their own (see
 stays one row, with `element` and `key` `NA`. An element's key and box
 come from
 [`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.html);
-they are `NA` where it does not list the grob's elements one by one (an
-unkeyed line or label).
+an unkeyed mark (a label, a line) has its box all the same, and `key`
+`NA`.
 
 ## See also
 

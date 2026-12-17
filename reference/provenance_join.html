@@ -123,8 +123,7 @@ one row per drawn element (a point, a bar, a label, the one shape of a line),
 with that element's own rows and box. A grob whose elements do not map to
 rows of their own (see <code><a href="plot_provenance.html">plot_provenance()</a></code>) stays one row, with <code>element</code>
 and <code>key</code> <code>NA</code>. An element's key and box come from <code><a href="https://r-vellum.github.io/vellum/reference/scene_model.html" class="external-link">vellum::scene_model()</a></code>;
-they are <code>NA</code> where it does not list the grob's elements one by one (an
-unkeyed line or label).</p>
+an unkeyed mark (a label, a line) has its box all the same, and <code>key</code> <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
