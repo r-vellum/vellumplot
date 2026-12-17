@@ -127,6 +127,13 @@ test_that("the date scales check their limits and range", {
   )
   expect_error(scale_alpha_date(p, range = c(0, 2)), "<= 1")
   expect_error(scale_size_datetime(p, range = c("a", "b")), "numeric")
+  # and their break interval, by the class they map
+  expect_error(
+    scale_colour_date(p, date_breaks = "1 fortnight"),
+    "date_breaks.*1 fortnight"
+  )
+  expect_error(scale_fill_date(p, date_breaks = "6 hours"), "6 hours")
+  expect_no_error(scale_fill_datetime(p, date_breaks = "6 hours"))
 })
 
 test_that("an NA end of a date scale's limits comes from the data", {
