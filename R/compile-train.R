@@ -877,12 +877,12 @@ NULL
 # Default breaks for a date/time axis: `pretty()` at decreasing densities until
 # the labels fit the axis (`fit`, from `.axis_label_fit()`), else the sparsest
 # tried. Labels are pretty()'s own ("2000", "Jan", "Jan 08", "06:00"),
-# as ggplot2 shows them, or the scale's `date_labels` format. Breaks outside the
-# trained range `rng` are dropped before the fit is judged. When nothing fits,
-# the axis keeps the first and last break of the sparsest set that still has
-# two in range, rather than thinning to a single label that gives no sense of
-# the scale. A sparser candidate whose breaks in range are all
-# breaks of denser ones is also tried, first, with their labels ("Jan Jul",
+# as ggplot2 shows them, or the scale's `date_labels` format. Breaks outside
+# `rng` (the expanded range) are dropped before the fit is judged. When
+# nothing fits, the axis keeps the first and last break of the sparsest set
+# that still has two in range, rather than thinning to a single label that
+# gives no sense of the scale. A sparser candidate whose breaks in range are
+# all breaks of denser ones is also tried, first, with their labels ("Jan Jul",
 # not pretty()'s "2023-01 2023-07") when those are shorter and stay distinct:
 # they are no wider than the denser labels that did not fit, where pretty()'s
 # own may be. Returns the breaks (classed like the data) and their
@@ -1294,11 +1294,14 @@ NULL
     tfun <- .oob_wrap(function(v) as.numeric(v), scalespec, oob_rng)
     domain <- .expand_domain(rng, scalespec)
     unpadded <- rng
-    # Breaks span the trained range `rng` (which honours explicit limits), not
-    # the raw data: a month of data under 2019-2022 limits gets yearly ticks,
-    # not weekly ones crammed into that month. An axis with no finite data and
-    # no limits has nothing to tick (ggplot2 draws it bare); `rng` is then
-    # only a placeholder window.
+    # Breaks span the expanded range, as ggplot2 computes them, so a break in
+    # the padding beyond the data is drawn too. That range follows the
+    # trained one, which honours explicit limits, not the raw data: a month
+    # of data under 2019-2022 limits gets yearly ticks, not weekly ones
+    # crammed into that month. An axis with no finite data and no limits has
+    # nothing to tick (ggplot2 draws it bare); `rng` is then only a
+    # placeholder window.
+    brng <- range(domain)
     no_data <- is.null(user_lim) &&
       !any(is.finite(suppressWarnings(as.numeric(raw))))
     auto <- NULL
@@ -1307,19 +1310,19 @@ NULL
     } else if (no_data) {
       .as_like_time(numeric(0), raw)
     } else if (!is.null(dbreaks) && is_classed) {
-      scales::breaks_width(dbreaks)(.as_like_time(rng, raw))
+      scales::breaks_width(dbreaks)(.as_like_time(brng, raw))
     } else if (!is.null(dbreaks) && time_of_day) {
       # an interval ("90 min", "4 hours") steps times of day from midnight,
       # as ggplot2's scale_x_time() does
       .new_hms(as.numeric(
-        scales::breaks_width(dbreaks)(.new_hms(rng)),
+        scales::breaks_width(dbreaks)(.new_hms(brng)),
         units = "secs"
       ))
     } else {
-      auto <- .pretty_time_breaks(rng, raw, domain, dlabels, fit)
+      auto <- .pretty_time_breaks(brng, raw, domain, dlabels, fit)
       auto$breaks
     }
-    keep <- .in_range_tol(as.numeric(braw), as.numeric(rng))
+    keep <- .in_range_tol(as.numeric(braw), brng)
     if (is.function(user_labels)) {
       # A labelling function sees the in-range breaks only.
       braw <- braw[keep]
