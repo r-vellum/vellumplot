@@ -690,6 +690,8 @@ test_that("an exported spec validates against the Vega-Lite schema", {
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, size = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),
+    # a binned date, which Vega-Lite bins in epoch milliseconds
+    vplot(d) |> mark_histogram(x = day, bins = 3),
     vplot(transform(d, a = c(1, NA, 3))) |>
       mark_point(x = b, y = day, color = a),
     vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free"),
