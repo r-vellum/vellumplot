@@ -172,6 +172,18 @@ NULL
 # `ctx` is the context of the compile that drew `scene` (R/context.R), whose
 # node glyphs the leaders stop at.
 .repel_scene <- function(scene, spec, ctx) {
+  out <- .repel_solve(scene, spec, ctx)
+  # Each edit builds a new scene, which drops the compile's attributes (the
+  # provenance among them); the labels keep their ids, so the records still
+  # name them at their moved positions.
+  keep <- grep("^vellumplot_", names(attributes(scene)), value = TRUE)
+  for (nm in keep) {
+    attr(out, nm) <- attr(scene, nm)
+  }
+  out
+}
+
+.repel_solve <- function(scene, spec, ctx) {
   labs <- grep("^repel:", vellum::node_names(scene), value = TRUE)
   if (!length(labs)) {
     return(scene)

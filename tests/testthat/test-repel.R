@@ -276,3 +276,48 @@ test_that("leaders of labels with no glyph under them still start at the anchor"
   d <- leader_starts_mm(p, point_centres(ref))
   expect_true(all(d < 0.01))
 })
+
+test_that("repelled labels keep the plot's provenance, at their moved boxes", {
+  df <- data.frame(
+    x = c(1, 1.02, 1.04, 3),
+    y = c(1, 1, 1.01, 2),
+    lab = c("aaa", "bbb", "ccc", "d")
+  )
+  base <- vplot(df) |> mark_point(x = x, y = y)
+  # a tooltip keys the labels, so scene_model() lists each one's box
+  p <- base |> mark_text(x = x, y = y, label = lab, tooltip = lab, repel = TRUE)
+  prov <- plot_provenance(p)
+  expect_setequal(vapply(prov, `[[`, "", "mark"), c("point", "text"))
+  pe <- provenance_join(p, level = "element")
+  tx <- pe[pe$mark == "text", ]
+  expect_identical(tx$rows, as.list(1:4))
+  # each label's box is where the repel moved it
+  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- el[el$id %in% tx$id, ]
+  expect_equal(tx$x0, el$x0)
+  expect_equal(tx$y0, el$y0)
+  still <- base |> mark_text(x = x, y = y, label = lab, tooltip = lab)
+  st <- provenance_join(still, level = "element")
+  st <- st[st$mark == "text", ]
+  expect_true(any(abs(tx$x - st$x) + abs(tx$y - st$y) > 1))
+  # a host's click-to-source payload has both layers
+  pay <- provenance_payload(inspect_source(p))
+  expect_setequal(
+    vapply(pay$elements, `[[`, "", "id"),
+    vapply(prov, `[[`, "", "id")
+  )
+})
+
+test_that("direct series labels keep the plot's provenance", {
+  df <- data.frame(
+    t = rep(1:5, 2),
+    v = c(1:5, (1:5) + 0.1),
+    s = rep(c("a", "b"), each = 5)
+  )
+  p <- vplot(df) |>
+    mark_line(x = t, y = v, color = s) |>
+    mark_series_label(x = t, y = v, color = s)
+  marks <- vapply(plot_provenance(p), `[[`, "", "mark")
+  expect_true("line" %in% marks)
+  expect_gt(nrow(provenance_join(p)), 1L)
+})
