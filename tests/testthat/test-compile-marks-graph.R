@@ -250,7 +250,7 @@ edge_caps <- function(p) {
   do.call(cbind, out)
 }
 
-pie_graph <- function() {
+directed_pie_ring <- function() {
   g <- igraph::make_ring(4, directed = TRUE)
   igraph::V(g)$a <- c(1, 2, 3, 4)
   igraph::V(g)$b <- c(4, 3, 2, 1)
@@ -278,7 +278,7 @@ test_that(".graph_caps takes the larger of a node marker and a pie", {
 
 test_that("edges into node pies stop at the pie rim", {
   skip_if_not_installed("igraph")
-  p <- vgraph(pie_graph()) |>
+  p <- vgraph(directed_pie_ring()) |>
     mark_edges(arrow = TRUE) |>
     mark_node_pie(cols = c("a", "b"), size = 5)
   caps <- edge_caps(p)
@@ -289,13 +289,13 @@ test_that("edges into node pies stop at the pie rim", {
 
 test_that("a pie over a smaller node marker caps at the pie", {
   skip_if_not_installed("igraph")
-  p <- vgraph(pie_graph()) |>
+  p <- vgraph(directed_pie_ring()) |>
     mark_edges() |>
     mark_nodes(size = 2) |>
     mark_node_pie(cols = c("a", "b"), size = 4)
   expect_true(all(abs(edge_caps(p) - 4.4) < 1e-6))
   # a marker larger than the pie still wins
-  p2 <- vgraph(pie_graph()) |>
+  p2 <- vgraph(directed_pie_ring()) |>
     mark_edges() |>
     mark_nodes(size = 6) |>
     mark_node_pie(cols = c("a", "b"), size = 4)

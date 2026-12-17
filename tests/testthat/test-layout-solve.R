@@ -717,7 +717,7 @@ test_that("a too-short plot drops optional rows until its panel fits", {
   st <- list(
     spec = p,
     built = vellumplot:::.build_panels(p),
-    rt = vellumplot:::.resolve_theme(vellumplot:::.theme_of(p)),
+    rt = plot_theme(p),
     guides = list()
   )
   steps <- vellumplot:::.plot_drop_steps(st, FALSE, FALSE)
@@ -762,7 +762,7 @@ test_that("a secondary x axis goes before the x-axis title", {
   st <- list(
     spec = p,
     built = vellumplot:::.build_panels(p),
-    rt = vellumplot:::.resolve_theme(vellumplot:::.theme_of(p)),
+    rt = plot_theme(p),
     guides = list()
   )
   steps <- vellumplot:::.plot_drop_steps(st, FALSE, FALSE)

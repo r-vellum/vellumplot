@@ -115,7 +115,7 @@ test_that("point_size is a diameter: a bigger value draws a bigger dot", {
 test_that("a complete theme keeps the sparkline's end-dot margin", {
   sp <- vsparkline(c(3, 1, 4, 1, 5, 9, 2, 6))
   margin <- function(p) {
-    vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))[["plot.margin"]]
+    plot_theme(p)[["plot.margin"]]
   }
   own <- margin(sp)
   expect_gt(own[2], 0)

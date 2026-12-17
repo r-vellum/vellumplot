@@ -2,7 +2,7 @@
 # level, a missing facet value a trailing "NA" panel, and a row missing a
 # continuous position is removed with one warning per layer.
 
-prov_rows <- function(p) {
+drawn_rows <- function(p) {
   pr <- attr(vellum::as_vellum_scene(p), "vellumplot_provenance")
   sort(unique(unlist(lapply(pr, function(e) e$rows))))
 }
@@ -14,7 +14,7 @@ test_that("a discrete position keeps NA as a trailing level", {
   expect_identical(sc$labels, c("a", "b", "NA"))
   expect_identical(sc$map(c("a", NA, "b")), c(1L, 3L, 2L))
   # every row is drawn, the NA one included
-  expect_identical(prov_rows(vplot(df) |> mark_point(x = g, y = y)), 1:4)
+  expect_identical(drawn_rows(vplot(df) |> mark_point(x = g, y = y)), 1:4)
 })
 
 test_that("a factor position appends NA after its declared levels", {
@@ -51,7 +51,7 @@ test_that("rows outside discrete limits are removed and counted", {
   )
   # removed before training: the y range leaves the dropped row out
   expect_lt(max(b$scales$y$domain), 10)
-  expect_identical(suppressWarnings(prov_rows(p)), c(1L, 2L, 4L))
+  expect_identical(suppressWarnings(drawn_rows(p)), c(1L, 2L, 4L))
   r <- spec_diagnose(p)$report
   expect_identical(c(r$limits, r$dropped, r$oob), c(1L, 1L, 0L))
   # a count bar never counts the rows outside the limits
@@ -168,7 +168,7 @@ test_that("a missing continuous position is removed with one warning per layer",
   p <- vplot(df) |> mark_point(x = x, y = y) |> facet_wrap(~f)
   w <- character()
   rows <- withCallingHandlers(
-    prov_rows(p),
+    drawn_rows(p),
     warning = function(cnd) {
       w <<- c(w, conditionMessage(cnd))
       invokeRestart("muffleWarning")

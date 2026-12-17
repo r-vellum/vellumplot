@@ -521,16 +521,13 @@ test_that("legend.key.point.min is themeable and validated", {
 
 # Per-layer data: a layer overrides the plot data.
 
-resolve <- function(p) vellumplot:::.resolve_layers(p)
-train <- function(p) vellumplot:::.train_scales(p, resolve(p))
-
 hi <- mtcars[which.max(mtcars$mpg), , drop = FALSE]
 
 test_that("a layer resolves against its own data", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     mark_point(data = hi, x = wt, y = mpg)
-  r <- resolve(p)
+  r <- vellumplot:::.resolve_layers(p)
   expect_identical(r[[1]]$n, nrow(mtcars))
   expect_identical(r[[2]]$n, 1L)
   expect_identical(r[[2]]$values$x, hi$wt)
@@ -548,7 +545,7 @@ test_that("an own-data layer expands the shared scales", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     mark_point(data = far, x = wt, y = mpg)
-  sc <- train(p)
+  sc <- train_scales(p)
   expect_gte(sc$x$domain[2], 99)
   expect_lte(sc$y$domain[1], 0)
 })

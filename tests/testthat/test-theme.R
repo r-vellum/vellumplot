@@ -14,27 +14,25 @@ test_that("theme() merges element-wise onto the current theme", {
 })
 
 test_that("a bare element_line() axis line inherits black from line, as ggplot2", {
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(
-    cars_pts() |> theme(axis.line = element_line())
-  ))
+  rt <- plot_theme(cars_pts() |> theme(axis.line = element_line()))
   expect_identical(rt[["axis.line.x"]]@colour, "black")
   expect_identical(rt[["axis.line.y"]]@colour, "black")
   # the default grid stays white
   expect_identical(rt[["panel.grid.major.x"]]@colour, "white")
   expect_identical(rt[["panel.grid.minor.y"]]@colour, "white")
   # a colour set on line reaches the axis line but not the grid, as in ggplot2
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(
+  rt <- plot_theme(
     cars_pts() |>
       theme(line = element_line(colour = "red"), axis.line = element_line())
-  ))
+  )
   expect_identical(rt[["axis.line.x"]]@colour, "red")
   expect_identical(rt[["panel.grid.major.x"]]@colour, "white")
 })
 
 test_that("theme_cyberpunk() draws a bare axis line in its light foreground", {
-  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(
+  rt <- plot_theme(
     cars_pts() |> theme_cyberpunk() |> theme(axis.line = element_line())
-  ))
+  )
   expect_identical(rt[["axis.line.x"]]@colour, "#c7d0f0")
   # its grid keeps its own dim colours
   expect_identical(rt[["panel.grid.major.x"]]@colour, "#2b3350")
@@ -288,34 +286,41 @@ diff_px <- function(p1, p2) {
   sum(vellum::scene_raster(p1) != vellum::scene_raster(p2))
 }
 
-base <- function() cars_pts()
-
 test_that("axis ticks draw ink (gray has ticks)", {
-  expect_gt(diff_px(base(), base() |> theme(axis.ticks = element_blank())), 0)
+  expect_gt(
+    diff_px(cars_pts(), cars_pts() |> theme(axis.ticks = element_blank())),
+    0
+  )
 })
 
 test_that("minor gridlines draw ink", {
   expect_gt(
-    diff_px(base(), base() |> theme(panel.grid.minor = element_blank())),
+    diff_px(
+      cars_pts(),
+      cars_pts() |> theme(panel.grid.minor = element_blank())
+    ),
     0
   )
 })
 
 test_that("blanking major gridlines removes ink", {
   expect_gt(
-    diff_px(base(), base() |> theme(panel.grid.major = element_blank())),
+    diff_px(
+      cars_pts(),
+      cars_pts() |> theme(panel.grid.major = element_blank())
+    ),
     0
   )
 })
 
 test_that("axis lines draw ink (theme_classic)", {
-  cl <- base() |> theme_classic()
+  cl <- cars_pts() |> theme_classic()
   expect_gt(diff_px(cl, cl |> theme(axis.line = element_blank())), 0)
 })
 
 test_that("theme_void removes the panel background", {
-  img_gray <- render_px(base())
-  img_void <- render_px(base() |> theme_void())
+  img_gray <- render_px(cars_pts())
+  img_void <- render_px(cars_pts() |> theme_void())
   # the grey92 panel fill is gone under void
   expect_gt(count_near(img_gray, c(0.92, 0.92, 0.92)), 1000)
   expect_lt(count_near(img_void, c(0.92, 0.92, 0.92)), 1000)
@@ -324,7 +329,7 @@ test_that("theme_void removes the panel background", {
 # Themes + concat composition.
 
 test_that("themes set the visual settings", {
-  rt0 <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(vplot(mtcars)))
+  rt0 <- plot_theme(vplot(mtcars))
   expect_identical(rt0[["panel.background"]]@fill, "grey92")
   p <- cars_pts() |> theme_minimal()
   rt <- vellumplot:::.resolve_theme(p@theme)
