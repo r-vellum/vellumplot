@@ -1565,9 +1565,16 @@ NULL
 # registers on the shared generic, so `vellum::render(plot, path)` dispatches here.
 .as_vellum_scene <- vellum::as_vellum_scene
 S7::method(.as_vellum_scene, PlotSpec) <- function(x, ...) {
+  .plot_scene(x)
+}
+
+# The compile behind a plot's as_vellum_scene(). `element_keys = TRUE` is
+# provenance_join()'s compile only (see `.compile_ctx()`): it is kept out of
+# the public method so no user-visible scene carries the stand-in keys.
+.plot_scene <- function(x, element_keys = FALSE) {
   # the compile's context, kept for the repel pass, which reads the node
   # glyphs the marks noted in it
-  ctx <- .compile_ctx()
+  ctx <- .compile_ctx(element_keys = element_keys)
   scene <- .compile_plot(x, ctx = ctx)
   # Label repulsion is a single post-compile pass over the built scene: the
   # engine solver moves each named label (and its background) by an absolute mm

@@ -18,7 +18,9 @@ NULL
 #' list of groups, each an environment only the functions below write:
 #'
 #' * `provenance`: the provenance table and the grob counter (`entries`,
-#'   `seq`, R/provenance.R).
+#'   `seq`, R/provenance.R), and `element_keys`: whether every unkeyed mark
+#'   grob takes stand-in keys, so `scene_model()` lists its elements for
+#'   [provenance_join()].
 #' * `text`: the text-metric memo (`memo`) and the hyphenated-label
 #'   cache (`hyphen`).
 #' * `lint`: each plot draw's trained-scale summary with its scope (`cells`)
@@ -163,10 +165,15 @@ NULL
 # rows (`.ctx_overrun()`), shared when one warning covers several compiles;
 # `memo = FALSE` opens no text-metric memo (an animation's scale training,
 # which is not a compile).
-.compile_ctx <- function(anim = NULL, overrun = NULL, memo = TRUE) {
+.compile_ctx <- function(
+  anim = NULL,
+  overrun = NULL,
+  memo = TRUE,
+  element_keys = FALSE
+) {
   structure(
     list(
-      provenance = .ctx_provenance(),
+      provenance = .ctx_provenance(element_keys),
       text = .ctx_text(memo),
       lint = .ctx_lint(),
       glyphs = new.env(parent = emptyenv()),
@@ -177,10 +184,11 @@ NULL
   )
 }
 
-.ctx_provenance <- function() {
+.ctx_provenance <- function(element_keys = FALSE) {
   e <- new.env(parent = emptyenv())
   e$entries <- list()
   e$seq <- 0L
+  e$element_keys <- isTRUE(element_keys)
   e
 }
 

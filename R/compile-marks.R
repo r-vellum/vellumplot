@@ -309,9 +309,27 @@ NULL
   id <- .provenance_record(rows = rows, grob = grob)
   if (!is.null(id)) {
     grob@id <- id
+    # provenance_join()'s compile: scene_model() lists the elements of an
+    # unkeyed label or single shape only when it has keys, so an unkeyed mark
+    # takes stand-in keys here, after its record is made, and
+    # provenance_join() reports them as NA.
+    if (
+      !length(grob@keys) && isTRUE(.ctx_compile(ctx)$provenance$element_keys)
+    ) {
+      grob@keys <- paste0(
+        .ELEMENT_KEY_STANDIN,
+        id,
+        ":",
+        seq_len(.grob_element_n(grob))
+      )
+    }
   }
   vellum::draw(scene, grob)
 }
+
+# The prefix of the stand-in keys provenance_join()'s compile gives unkeyed
+# marks (U+241F, as `.SERIES_KEY_SEP`: no data key starts with it).
+.ELEMENT_KEY_STANDIN <- "\u241fel:"
 
 # Default element keys for an interactive layer that declares no `data_id`.
 # Keys must be unique across the whole scene: a host addresses
