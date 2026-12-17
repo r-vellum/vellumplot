@@ -167,8 +167,11 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
-<dd><p>Length-2 vector giving the axis range (same class as the data),
-or <code>NULL</code> to train from the data.</p></dd>
+<dd><p>Length-2 vector giving the axis range, or <code>NULL</code> to train
+from the data: <code>Date</code> values for <code>scale_*_date()</code>, <code>POSIXct</code> for
+<code>scale_*_datetime()</code>, and <code>hms</code> (or seconds, or <code>POSIXct</code>) for
+<code>scale_*_time()</code>. An
+<code>NA</code> end is taken from the data.</p></dd>
 
 
 <dt id="arg-date-breaks">date_breaks<a class="anchor" aria-label="anchor" href="#arg-date-breaks"></a></dt>

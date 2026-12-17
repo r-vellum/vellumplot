@@ -88,8 +88,10 @@ scale_y_time(
 
 - limits:
 
-  Length-2 vector giving the axis range (same class as the data), or
-  `NULL` to train from the data.
+  Length-2 vector giving the axis range, or `NULL` to train from the
+  data: `Date` values for `scale_*_date()`, `POSIXct` for
+  `scale_*_datetime()`, and `hms` (or seconds, or `POSIXct`) for
+  `scale_*_time()`. An `NA` end is taken from the data.
 
 - date_breaks:
 
