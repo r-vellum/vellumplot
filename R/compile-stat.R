@@ -666,14 +666,7 @@ NULL
   free <- free %||% .free_position_aes(spec)
   trans <- .stat_trans(spec)
   for (axis in c("x", "y")) {
-    key <- if (!isTRUE(free[[axis]]) || np < 2L) {
-      rep(1L, np)
-    } else if (identical(fa$type, "grid")) {
-      side <- .free_grid_side(spec, axis)
-      vapply(fa$panels, function(p) as.integer(p[[side]] %||% 1L), integer(1))
-    } else {
-      seq_len(np)
-    }
+    key <- .position_scale_key(spec, fa, free, axis, np)
     for (k in unique(key)) {
       sel <- which(key == k)
       if (!any(binned[sel])) {
@@ -692,6 +685,37 @@ NULL
   out
 }
 
+# Per panel (`np` of them, of the facet assignment `fa`), which instance of
+# position scale `axis` it trains: one shared by every panel on a fixed axis,
+# its own on a free one (`free`, by aesthetic), or its column's or row's in a
+# grid (`.free_grid_side()`). Panels with the same key share the scale.
+.position_scale_key <- function(spec, fa, free, axis, np = length(fa$panels)) {
+  if (!isTRUE(free[[axis]]) || np < 2L) {
+    rep(1L, np)
+  } else if (identical(fa$type, "grid")) {
+    side <- .free_grid_side(spec, axis)
+    vapply(fa$panels, function(p) as.integer(p[[side]] %||% 1L), integer(1))
+  } else {
+    seq_len(np)
+  }
+}
+
+# The continuous positions on `axis` that train its scale before the stats,
+# over the layers `lays` (`.panel_inputs()`): their resolved values and
+# those of the rows censored before the stat, as numbers.
+.pre_stat_positions <- function(lays, axis) {
+  vals <- c(
+    .axis_pool(lapply(lays, `[[`, "L"), axis, paste0(axis, "intercept")),
+    lapply(lays, function(x) .censored_positions(x, axis))
+  )
+  unlist(
+    lapply(vals, function(v) {
+      if (.is_continuous_position(v)) as.numeric(v)
+    }),
+    use.names = FALSE
+  )
+}
+
 # The trained range of position scale `axis` over the layers `lays`
 # (`.panel_inputs()`: resolved before their stats, with the rows censored
 # before the stat), in the transformed space of `tr` (`.stat_trans()`), with
@@ -707,16 +731,7 @@ NULL
   tf <- function(v) {
     if (is.null(tr) || !length(v)) v else suppressWarnings(tr$transform(v))
   }
-  vals <- c(
-    .axis_pool(lapply(lays, `[[`, "L"), axis, paste0(axis, "intercept")),
-    lapply(lays, function(x) .censored_positions(x, axis))
-  )
-  raw <- unlist(
-    lapply(vals, function(v) {
-      if (.is_continuous_position(v)) as.numeric(v)
-    }),
-    use.names = FALSE
-  )
+  raw <- .pre_stat_positions(lays, axis)
   # a limits function left in the spec (a free scale's,
   # `.apply_limit_functions()`) maps the range of these layers' values
   if (!is.null(sc) && is.function(sc@domain)) {

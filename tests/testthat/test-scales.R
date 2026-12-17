@@ -1442,6 +1442,38 @@ test_that("a function as limits maps each free panel's own range, as ggplot2", {
   expect_equal(bins, unname(lapply(by_cyl, function(r) r + c(-1, 1))))
 })
 
+test_that("a function as limits drops each free panel's rows outside them before the stat, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  lf <- function(r) c(r[1] + 1, r[2])
+  for (facet in c("wrap", "grid")) {
+    p <- vplot(mtcars) |> mark_density(x = mpg)
+    g <- ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) + ggplot2::geom_density()
+    if (facet == "wrap") {
+      p <- facet_wrap(p, ~cyl, scales = "free_x")
+      g <- g + ggplot2::facet_wrap(~cyl, scales = "free_x")
+    } else {
+      p <- facet_grid(p, am ~ cyl, scales = "free_x")
+      g <- g + ggplot2::facet_grid(am ~ cyl, scales = "free_x")
+    }
+    p <- scale_x_continuous(p, limits = lf)
+    g <- g + ggplot2::scale_x_continuous(limits = lf)
+    # the rows below each panel's limits are removed, and counted
+    expect_warning(
+      panels <- build_panels(p)$panels,
+      "Removed 6 rows"
+    )
+    theirs <- suppressWarnings(ggplot2::layer_data(g))
+    for (i in seq_along(panels)) {
+      expect_equal(
+        panels[[i]]$resolved[[1]]$values$y,
+        theirs$y[theirs$PANEL == i],
+        tolerance = 1e-6,
+        info = paste(facet, "panel", i)
+      )
+    }
+  }
+})
+
 test_that("summary() shows a function as limits", {
   withr::local_options(cli.width = 200)
   out <- cli::cli_fmt(summary(
