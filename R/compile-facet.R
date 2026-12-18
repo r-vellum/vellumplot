@@ -202,7 +202,10 @@ NULL
       } else {
         grDevices::n2mfrow(n)[1]
       })
-    ncol <- max(1L, as.integer(ncol))
+    # A column no panel reaches is dropped, as ggplot2 lays out only the rows
+    # and columns its panels use: two panels under `ncol = 3` fill one row of
+    # two, not three cells with the last empty.
+    ncol <- max(1L, min(as.integer(ncol), n))
     nrow <- as.integer(ceiling(n / ncol))
     rows <- .rows_by_level(key, levs)
     panels <- lapply(seq_len(n), function(i) {

@@ -622,7 +622,7 @@ test_that(".layer_panel_idx still subsets when the facet variable is present", {
   expect_equal(idx, which(mtcars$cyl == 4))
 })
 
-test_that("facet_wrap() lays out panels as ggplot2's wrap_dims() does", {
+test_that("facet_wrap() lays out panels in the grid ggplot2 draws", {
   dims <- function(n, ...) {
     d <- data.frame(x = 1, y = 1, f = factor(seq_len(n)))
     fa <- vellumplot:::.facet_assign(
@@ -661,6 +661,13 @@ test_that("facet_wrap() lays out panels as ggplot2's wrap_dims() does", {
   # a given ncol or nrow still decides
   expect_identical(dims(3, ncol = 2), c(2L, 2L))
   expect_identical(dims(3, nrow = 3), c(3L, 1L))
+  # the columns and rows no panel reaches are dropped: ggplot2 4.0.3 draws
+  # these panel grids (rows, columns)
+  expect_identical(dims(2, ncol = 3), c(1L, 2L))
+  expect_identical(dims(2, ncol = 5), c(1L, 2L))
+  expect_identical(dims(2, nrow = 3), c(2L, 1L))
+  expect_identical(dims(2, ncol = 3, nrow = 3), c(1L, 2L))
+  expect_identical(dims(5, ncol = 4), c(2L, 4L))
 })
 
 test_that("a structurally-empty facet_grid cell renders instead of aborting", {
