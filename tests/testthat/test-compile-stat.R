@@ -663,6 +663,42 @@ test_that("mark_density() computes count and scaled, as ggplot2's", {
   }
 })
 
+test_that("mark_density() computes ndensity, wdensity and n, as ggplot2's", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(
+    v = c(mtcars$mpg, 40),
+    g = c(mtcars$am, 1),
+    w = c(mtcars$wt, 2)
+  )
+  vars <- c("density", "count", "scaled", "ndensity", "wdensity", "n")
+  for (weighted in c(FALSE, TRUE)) {
+    ours <- function(y) {
+      p <- if (weighted) {
+        vplot(d) |> mark_density(x = v, fill = factor(g), weight = w, y = !!y)
+      } else {
+        vplot(d) |> mark_density(x = v, fill = factor(g), y = !!y)
+      }
+      resolve1(p)$values
+    }
+    m <- if (weighted) {
+      ggplot2::aes(v, fill = factor(g), weight = w)
+    } else {
+      ggplot2::aes(v, fill = factor(g))
+    }
+    theirs <- ggplot2::layer_data(
+      ggplot2::ggplot(d, m) + ggplot2::geom_density()
+    )
+    for (v in vars) {
+      expect_equal(
+        as.numeric(ours(rlang::expr(after_stat(!!rlang::sym(v))))$y),
+        as.numeric(theirs[[v]]),
+        tolerance = 1e-6,
+        info = paste(v, if (weighted) "weighted")
+      )
+    }
+  }
+})
+
 test_that("mark_hull(expand =) grows every hull by the same margin", {
   # a long thin hull and a small square, in a layer spanning 0..10 each way
   d <- data.frame(
