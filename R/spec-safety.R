@@ -453,8 +453,6 @@ NULL
   "nudge_y"
 )
 
-# Raise the classed refusal. `where` names the spec field (as a path into the
-# spec), `what` the offending piece.
 # Is `name` a transform an untrusted spec may name? `scales::as.transform()`
 # looks a name up as `transform_<name>` (or `<name>_trans`) along the search
 # path, the global environment included, and calls what it finds, so an
@@ -487,11 +485,13 @@ NULL
     where,
     paste0(
       shown,
-      " is not a transform of the scales package; name one, such as \"log10\" or \"sqrt\"."
+      " is not a known transform; name one of the scales package, such as \"log10\" or \"sqrt\"."
     )
   )
 }
 
+# Raise the classed refusal. `where` names the spec field (as a path into the
+# spec), `what` the offending piece.
 .unsafe_spec <- function(where, what, call = NULL) {
   cli::cli_abort(
     c(

@@ -774,7 +774,7 @@ test_that("an untrusted spec resolves a transform name only from scales", {
   evil$scales[[1]]$trans <- "evil"
   expect_error(
     from_spec(evil, trusted = FALSE),
-    "not a transform of the scales package",
+    "not a known transform",
     class = "vellumplot_unsafe_spec"
   )
   expect_false(file.exists(canary))
