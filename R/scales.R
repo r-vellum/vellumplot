@@ -449,8 +449,9 @@ derive <- function() structure(list(), class = "derived")
 #'   axis exactly to the data (e.g. a bar chart's baseline), or `expand = c(0.1,
 #'   0)` for a wider margin.
 #' @param sec.axis A secondary axis from [sec_axis()] / [dup_axis()], drawn on
-#'   the opposite edge, or `NULL` for none. Continuous Cartesian plots only (see
-#'   [sec_axis()] for the current limitations).
+#'   the opposite edge, or `NULL` for none. Cartesian plots only; on a
+#'   discrete scale it is a duplicate of the primary axis (see [sec_axis()]
+#'   for the current limitations).
 #' @param oob What to do with values outside `limits`, as in
 #'   [scales::oob_censor()] and friends: `"censor"` drops them (they become
 #'   `NA` and are not drawn, with a "Removed n rows" warning), `"squish"`
@@ -623,7 +624,8 @@ scale_y_reverse <- function(plot, ...) {
   name,
   breaks,
   labels,
-  drop
+  drop,
+  sec.axis = NULL
 ) {
   .check_plot(plot)
   if (!is.logical(drop) || length(drop) != 1L || is.na(drop)) {
@@ -652,7 +654,8 @@ scale_y_reverse <- function(plot, ...) {
       name = name,
       breaks = .scale_breaks_arg(breaks),
       labels = .scale_labels_arg(labels),
-      drop = drop
+      drop = drop,
+      sec_axis = .check_sec_axis(sec.axis)
     )
   )
 }
@@ -984,10 +987,12 @@ scale_y_reverse <- function(plot, ...) {
 
 #' Secondary axes
 #'
-#' Add a secondary axis to a continuous position scale: a second set of ticks and
+#' Add a secondary axis to a position scale: a second set of ticks and
 #' labels on the opposite edge (top for `x`, right for `y`), computed as a 1:1
 #' monotonic transform of the primary axis. Pass the result to the `sec.axis`
-#' argument of [scale_x_continuous()] / [scale_y_continuous()]. This is a
+#' argument of [scale_x_continuous()] / [scale_y_continuous()], the discrete
+#' scales ([scale_x_discrete()]) or the date and time scales
+#' ([scale_x_date()], [scale_x_datetime()], [scale_x_time()]). This is a
 #' labelling convenience (unit conversions, count/proportion dual readouts,
 #' duplicating an axis on a wide plot) --- **not** an independent second axis with
 #' its own data.
@@ -1007,9 +1012,16 @@ scale_y_reverse <- function(plot, ...) {
 #' `dup_axis()` repeats the primary axis's title by default ([derive()]), as
 #' in ggplot2; `dup_axis(name = NULL)` draws the secondary axis without one.
 #'
+#' On a discrete scale the secondary axis duplicates the primary one, as in
+#' ggplot2: its `transform` must be the identity, its `breaks` name levels and
+#' its `labels` (one per break, or a function of the levels) relabel them. On
+#' a date or time scale `transform` maps dates to dates (`~ . + 365`, which
+#' sees `Date`, `POSIXct` or `hms` values), `breaks` are dates and a labelling
+#' function gets the break dates.
+#'
 #' @section Limitations (current version):
-#' Secondary axes are supported only on continuous position scales under the
-#' default Cartesian coordinate system. With free [facet_grid()] scales each
+#' Secondary axes are supported only under the default Cartesian coordinate
+#' system. With free [facet_grid()] scales each
 #' row (column) draws its own secondary axis on the outer edge, as in
 #' ggplot2. Combining `sec.axis` with [coord_flip()] / [coord_polar()] /
 #' [coord_trans()], with free [facet_wrap()] scales, or with [add_marginal()]
@@ -1125,7 +1137,8 @@ scale_x_discrete <- function(
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
-  guide = NULL
+  guide = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_discrete"))
@@ -1137,7 +1150,8 @@ scale_x_discrete <- function(
     name,
     breaks,
     labels,
-    drop
+    drop,
+    sec.axis
   )
   .with_axis_guide(plot, "x", guide)
 }
@@ -1151,7 +1165,8 @@ scale_y_discrete <- function(
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
-  guide = NULL
+  guide = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_discrete"))
@@ -1163,7 +1178,8 @@ scale_y_discrete <- function(
     name,
     breaks,
     labels,
-    drop
+    drop,
+    sec.axis
   )
   .with_axis_guide(plot, "y", guide)
 }
@@ -1205,6 +1221,9 @@ scale_y_discrete <- function(
 #'   for the minor gridlines (and the minor ticks of
 #'   `guide_axis(minor.ticks = TRUE)`), as in ggplot2. `NULL` (default) puts
 #'   one minor break midway between each pair of breaks.
+#' @param sec.axis A secondary axis from [dup_axis()] or [sec_axis()], drawn
+#'   on the opposite edge, or `NULL` for none. `dup_axis()` repeats the
+#'   axis; a `sec_axis()` transform maps the dates to others (`~ . + 365`).
 #' @return The modified [PlotSpec].
 #' @examples
 #' df <- data.frame(day = as.Date("2020-01-01") + 0:364, y = cumsum(rnorm(365)))
@@ -1221,7 +1240,8 @@ scale_x_date <- function(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_date"))
@@ -1237,7 +1257,8 @@ scale_x_date <- function(
     labels,
     name,
     guide,
-    date_minor_breaks = date_minor_breaks
+    date_minor_breaks = date_minor_breaks,
+    sec.axis = sec.axis
   )
 }
 
@@ -1252,7 +1273,8 @@ scale_y_date <- function(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_date"))
@@ -1268,7 +1290,8 @@ scale_y_date <- function(
     labels,
     name,
     guide,
-    date_minor_breaks = date_minor_breaks
+    date_minor_breaks = date_minor_breaks,
+    sec.axis = sec.axis
   )
 }
 
@@ -1283,7 +1306,8 @@ scale_x_datetime <- function(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_datetime"))
@@ -1299,7 +1323,8 @@ scale_x_datetime <- function(
     labels,
     name,
     guide,
-    date_minor_breaks = date_minor_breaks
+    date_minor_breaks = date_minor_breaks,
+    sec.axis = sec.axis
   )
 }
 
@@ -1314,7 +1339,8 @@ scale_y_datetime <- function(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_datetime"))
@@ -1330,7 +1356,8 @@ scale_y_datetime <- function(
     labels,
     name,
     guide,
-    date_minor_breaks = date_minor_breaks
+    date_minor_breaks = date_minor_breaks,
+    sec.axis = sec.axis
   )
 }
 
@@ -1345,7 +1372,8 @@ scale_x_time <- function(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_time"))
@@ -1361,7 +1389,8 @@ scale_x_time <- function(
     labels,
     name,
     guide,
-    date_minor_breaks = date_minor_breaks
+    date_minor_breaks = date_minor_breaks,
+    sec.axis = sec.axis
   )
 }
 
@@ -1376,7 +1405,8 @@ scale_y_time <- function(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_time"))
@@ -1392,7 +1422,8 @@ scale_y_time <- function(
     labels,
     name,
     guide,
-    date_minor_breaks = date_minor_breaks
+    date_minor_breaks = date_minor_breaks,
+    sec.axis = sec.axis
   )
 }
 
@@ -1408,6 +1439,7 @@ scale_y_time <- function(
   name,
   guide = NULL,
   date_minor_breaks = NULL,
+  sec.axis = NULL,
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
@@ -1431,7 +1463,8 @@ scale_y_time <- function(
       date_breaks = date_breaks,
       date_labels = date_labels,
       date_minor_breaks = date_minor_breaks,
-      name = name
+      name = name,
+      sec_axis = .check_sec_axis(sec.axis)
     )
   )
   .with_axis_guide(plot, aesthetic, guide)

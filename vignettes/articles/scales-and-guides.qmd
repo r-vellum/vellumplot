@@ -346,12 +346,21 @@ vplot(mtcars) |>
 The transform can be a formula (`~ . * 2`), a function, or a
 `scales::transform_*()` object, and must be monotonic. This is a labelling
 convenience, *not* an independent second axis with its own data. It is currently
-supported on continuous position scales under the default Cartesian coordinate
-system, with shared scales across facets or free `facet_grid()` scales (one
+supported under the default Cartesian coordinate system, with shared scales across facets or free `facet_grid()` scales (one
 secondary axis per row or column); combining it with `coord_flip()` /
 `coord_polar()` / `coord_trans()`, with free `facet_wrap()` scales, or with
 `add_marginal()` raises an error, and in a plot composition the secondary axis is
 not drawn.
+
+On a discrete scale the secondary axis is a duplicate (its transform the
+identity) that can relabel the levels; on a date or time scale its transform
+maps the dates (`sec_axis(~ . + 365)`):
+
+```{r}
+vplot(data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))) |>
+  mark_bar(x = g, y = n) |>
+  scale_x_discrete(sec.axis = dup_axis(labels = c("Alpha", "Beta", "Gamma")))
+```
 
 ## Date and time axes
 

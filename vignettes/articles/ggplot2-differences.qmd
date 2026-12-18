@@ -153,24 +153,22 @@ vplot(d) |>
   coord_cartesian(xlim = c(0.9, 3.1))
 ```
 
-### Secondary axes only on continuous scales
+### Secondary axes not with free `facet_wrap()` scales
 
-`sec_axis()` and `dup_axis()` work on continuous position scales under
-`coord_cartesian()` and `coord_fixed()`, with the scale shared across facets
-or free in `facet_grid()` (one secondary axis per row or column, as in
-ggplot2). ggplot2 also draws them on discrete and date or time scales, and
-with free `facet_wrap()` scales. vellumplot aborts for an explicit `sec.axis`
-it cannot draw. A secondary axis asked for only through `guides(x.sec = )`
-or `guides(y.sec = )` is left out with a warning there: on a discrete or
-date/time scale, under `coord_flip()`, a polar, transformed or map coord,
-with `add_marginal()`, or on a free `facet_wrap()` scale
-(`facet_wrap(scales = "free_x")`, for example).
+`sec_axis()` and `dup_axis()` work on continuous, discrete and date or time
+position scales under `coord_cartesian()` and `coord_fixed()`, with the
+scale shared across facets or free in `facet_grid()` (one secondary axis per
+row or column, as in ggplot2). ggplot2 also draws them with free
+`facet_wrap()` scales. vellumplot aborts for an explicit `sec.axis` it
+cannot draw. A secondary axis asked for only through `guides(x.sec = )` or
+`guides(y.sec = )` is left out with a warning there: under `coord_flip()`, a
+polar, transformed or map coord, with `add_marginal()`, or on a free
+`facet_wrap()` scale (`facet_wrap(scales = "free_x")`, for example).
 
-Why: the secondary breaks are placed through the primary scale's continuous
-transform, which a discrete or date axis does not have, and a free
-`facet_wrap()` scale would need its own secondary axis per panel.
+Why: a free `facet_wrap()` scale would need its own secondary axis beside
+every panel.
 
-For a discrete axis, relabel the primary axis instead.
+Use `facet_grid()` for free scales with a secondary axis.
 
 ### `guide_axis_logticks()` on a secondary axis ticks the secondary's values
 

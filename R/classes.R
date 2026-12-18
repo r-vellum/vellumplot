@@ -154,7 +154,7 @@ LayerSpec <- S7::new_class(
 }
 
 # A secondary-axis declaration (from `sec_axis()` / `dup_axis()`), attached to a
-# continuous position `ScaleSpec` via its `sec_axis` slot. `transform` is a
+# position `ScaleSpec` via its `sec_axis` slot. `transform` is a
 # normalised forward function mapping primary data values to secondary data
 # values (monotonic); `dup = TRUE` marks a plain duplicate (`dup_axis()`).
 # `guide` is the axis guide a duplicate derives from its scale's own `guide =`

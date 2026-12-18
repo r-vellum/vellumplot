@@ -50,10 +50,12 @@ the plain axis for \code{sec_axis()} and copies the scale's own guide for
 A \code{SecAxisSpec} to pass to \code{sec.axis}.
 }
 \description{
-Add a secondary axis to a continuous position scale: a second set of ticks and
+Add a secondary axis to a position scale: a second set of ticks and
 labels on the opposite edge (top for \code{x}, right for \code{y}), computed as a 1:1
 monotonic transform of the primary axis. Pass the result to the \code{sec.axis}
-argument of \code{\link[=scale_x_continuous]{scale_x_continuous()}} / \code{\link[=scale_y_continuous]{scale_y_continuous()}}. This is a
+argument of \code{\link[=scale_x_continuous]{scale_x_continuous()}} / \code{\link[=scale_y_continuous]{scale_y_continuous()}}, the discrete
+scales (\code{\link[=scale_x_discrete]{scale_x_discrete()}}) or the date and time scales
+(\code{\link[=scale_x_date]{scale_x_date()}}, \code{\link[=scale_x_datetime]{scale_x_datetime()}}, \code{\link[=scale_x_time]{scale_x_time()}}). This is a
 labelling convenience (unit conversions, count/proportion dual readouts,
 duplicating an axis on a wide plot) --- \strong{not} an independent second axis with
 its own data.
@@ -73,11 +75,18 @@ axis, without a title, as in ggplot2.
 
 \code{dup_axis()} repeats the primary axis's title by default (\code{\link[=derive]{derive()}}), as
 in ggplot2; \code{dup_axis(name = NULL)} draws the secondary axis without one.
+
+On a discrete scale the secondary axis duplicates the primary one, as in
+ggplot2: its \code{transform} must be the identity, its \code{breaks} name levels and
+its \code{labels} (one per break, or a function of the levels) relabel them. On
+a date or time scale \code{transform} maps dates to dates (\code{~ . + 365}, which
+sees \code{Date}, \code{POSIXct} or \code{hms} values), \code{breaks} are dates and a labelling
+function gets the break dates.
 }
 \section{Limitations (current version)}{
 
-Secondary axes are supported only on continuous position scales under the
-default Cartesian coordinate system. With free \code{\link[=facet_grid]{facet_grid()}} scales each
+Secondary axes are supported only under the default Cartesian coordinate
+system. With free \code{\link[=facet_grid]{facet_grid()}} scales each
 row (column) draws its own secondary axis on the outer edge, as in
 ggplot2. Combining \code{sec.axis} with \code{\link[=coord_flip]{coord_flip()}} / \code{\link[=coord_polar]{coord_polar()}} /
 \code{\link[=coord_trans]{coord_trans()}}, with free \code{\link[=facet_wrap]{facet_wrap()}} scales, or with \code{\link[=add_marginal]{add_marginal()}}

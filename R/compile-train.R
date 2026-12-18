@@ -375,6 +375,144 @@ NULL
   )
 }
 
+# The secondary axis of a discrete position scale `sc`, as ggplot2 draws one:
+# a duplicate of the primary axis (its transform must be the identity), at the
+# primary's breaks with its labels, or at the levels `sec@breaks` names, with
+# `sec@labels` -- one per break, or a function of the levels -- or the level
+# names for `waiver()`.
+.train_sec_discrete <- function(sec, sc, aes) {
+  probe <- c(1, 2, 3)
+  same <- tryCatch(
+    isTRUE(all.equal(as.numeric(sec@transform(probe)), probe)),
+    error = function(e) FALSE
+  )
+  if (!same) {
+    cli::cli_abort(
+      c(
+        "A secondary axis on the discrete {.field {aes}} scale must be a duplicate.",
+        x = "Its {.arg transform} is not the identity, {.code ~ .}.",
+        i = "Use {.fn dup_axis}, or {.code sec_axis(~ .)} with its own {.arg labels}."
+      ),
+      call = NULL
+    )
+  }
+  out <- list(domain = sc$domain, name = sec@name, discrete = TRUE)
+  if (isFALSE(sec@breaks)) {
+    return(c(out, list(breaks = numeric(0), labels = character(0))))
+  }
+  levs <- sc$levels
+  pos <- sc$breaks
+  if (!is.null(sec@breaks)) {
+    at <- which(levs %in% as.character(sec@breaks))
+    pos <- at[at >= min(sc$domain) & at <= max(sc$domain)]
+  }
+  labels <- if (is.null(sec@labels) && is.null(sec@breaks)) {
+    sc$labels
+  } else if (is.null(sec@labels) || .is_waiver(sec@labels)) {
+    levs[pos]
+  } else {
+    .match_labels(sec@labels, levs[pos], aes)
+  }
+  c(out, list(breaks = pos, labels = labels))
+}
+
+# A value of the class a date/time axis shows (Date, POSIXct with its time
+# zone, or hms), for `.as_like_time()`: from the axis's data, else from its
+# scale's type or the trained scale's time unit.
+.time_proto <- function(values, scalespec, sc) {
+  for (v in values) {
+    if (inherits(v, c("Date", "POSIXct", "hms"))) {
+      return(v[0])
+    }
+  }
+  type <- if (!is.null(scalespec)) scalespec@type else ""
+  if (identical(type, "time")) {
+    .new_hms(numeric(0))
+  } else if (identical(sc$time_unit, "day")) {
+    structure(numeric(0), class = "Date")
+  } else {
+    .POSIXct(numeric(0), tz = "UTC")
+  }
+}
+
+# The secondary axis of a date/time position scale `sc` (values like
+# `proto`). A duplicate (the identity transform) takes the primary's breaks
+# and labels, or its own `breaks` (dates) and `labels` (one per break, or a
+# function of the break dates). Another transform maps the axis's dates to
+# the secondary's (`~ . + 365`, which ggplot2 also takes), with `pretty()`
+# breaks over that range unless `breaks` are given.
+.train_sec_time <- function(sec, sc, proto, aes) {
+  like <- function(v) .as_like_time(v, proto)
+  out <- list(domain = sc$domain, name = sec@name)
+  if (isFALSE(sec@breaks)) {
+    return(c(out, list(breaks = numeric(0), labels = character(0))))
+  }
+  dom <- sort(sc$domain)
+  grid <- seq(dom[1], dom[2], length.out = 512L)
+  sv <- suppressWarnings(as.numeric(sec@transform(like(grid))))
+  ident <- isTRUE(all.equal(sv, grid))
+  user_labels <- if (.is_waiver(sec@labels)) NULL else sec@labels
+  # (a labelling function sees the break dates, as the primary's does)
+  if (is.function(user_labels)) {
+    fn <- user_labels
+    user_labels <- function(b) fn(like(b))
+  }
+  if (ident) {
+    if (is.null(sec@breaks) && is.null(sec@labels)) {
+      return(c(out, list(breaks = sc$breaks, labels = sc$labels)))
+    }
+    if (is.null(sec@breaks)) {
+      pos <- sc$breaks
+      labels <- .match_labels(user_labels, pos, aes) %||%
+        (if (.is_waiver(sec@labels)) .format_time(like(pos)) else sc$labels)
+    } else {
+      fb <- .filter_match_labels(as.numeric(sec@breaks), user_labels, dom, aes)
+      pos <- fb$breaks
+      labels <- fb$labels %||% .format_time(like(pos))
+    }
+    return(c(out, list(breaks = pos, labels = labels)))
+  }
+  ok <- is.finite(sv)
+  d <- diff(sv[ok])
+  if (sum(ok) < 2L || !(all(d > 0) || all(d < 0))) {
+    cli::cli_abort(
+      c(
+        "Transformation for secondary axes must be strictly monotonic.",
+        x = "The {.field {aes}} secondary axis {.arg transform} is not strictly increasing or decreasing over the axis."
+      ),
+      call = NULL
+    )
+  }
+  grid <- grid[ok]
+  sv <- sv[ok]
+  if (d[1] < 0) {
+    grid <- rev(grid)
+    sv <- rev(sv)
+  }
+  srng <- range(sv)
+  if (!is.null(sec@breaks)) {
+    b <- as.numeric(sec@breaks)
+    auto <- NULL
+  } else {
+    # (pretty() steps a time of day as the date-time it is on 1 January 1970)
+    pr <- if (inherits(proto, "hms")) {
+      pretty(.POSIXct(srng, tz = "UTC"))
+    } else {
+      pretty(like(srng))
+    }
+    b <- as.numeric(pr)
+    auto <- attr(pr, "labels")
+  }
+  keep <- .in_range_tol(b, srng)
+  fb <- .filter_match_labels(b, user_labels, srng, aes)
+  labels <- fb$labels %||%
+    (if (!is.null(auto) && !inherits(proto, "hms")) auto[keep]) %||%
+    .format_time(like(fb$breaks))
+  at <- pmin(pmax(fb$breaks, srng[1]), srng[2])
+  pos <- stats::approx(sv, grid, xout = at)$y
+  c(out, list(breaks = pos, labels = labels))
+}
+
 # The secondary axis of position scale spec `s`: its `sec.axis`, or, when
 # only `guides(x.sec = )` gave it an axis guide, a duplicate of the primary
 # axis without a title, as ggplot2 draws one. NULL for none.
@@ -3286,20 +3424,18 @@ NULL
   }
   sc <- .coord_unexpand(sc, spec, resolved, aes, lim, include_zero)
   sc <- .polar_unpad(sc, spec, resolved, aes, lim)
-  # Only a continuous scale draws a secondary axis; say so rather than drop
-  # the guide `guides(x.sec = )` asked for on any other.
-  if (
-    !is.null(scalespec) &&
-      is.list(scalespec@sec_guide) &&
-      (isTRUE(sc$discrete) || !is.null(sc$time_unit))
-  ) {
-    cli::cli_warn(
-      c(
-        "{.code guides({aes}.sec = )} draws no secondary axis on a {if (isTRUE(sc$discrete)) 'discrete' else 'date or time'} {.field {aes}} scale.",
-        i = "Secondary axes work on continuous position scales."
-      ),
-      call = NULL
-    )
+  # A discrete or date/time axis takes its secondary axis here, from its
+  # final breaks and domain (a continuous one trained its own with them).
+  if (isTRUE(sc$discrete) || !is.null(sc$time_unit)) {
+    sec_spec <- .sec_axis_of(scalespec)
+    if (!is.null(sec_spec)) {
+      sec <- if (isTRUE(sc$discrete)) {
+        .train_sec_discrete(sec_spec, sc, aes)
+      } else {
+        .train_sec_time(sec_spec, sc, .time_proto(values, scalespec, sc), aes)
+      }
+      sc <- .scale_set(sc, sec = .attach_sec_guide(sec, sec_spec, scalespec))
+    }
   }
   # Infinite positions land on the (final) panel edge.
   if (!isTRUE(sc$discrete)) {
