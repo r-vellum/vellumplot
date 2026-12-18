@@ -433,8 +433,8 @@ derive <- function() structure(list(), class = "derived")
 #' histogram's or a smooth's `x`) or draws its own geometry from it (a
 #' polygon) keeps the whole axis continuous.
 #'
-#' Continuous position scales differ from ggplot2 in a few places: breaks
-#' stay inside the data range, descending `limits` reverse the axis, rows
+#' Continuous position scales differ from ggplot2 in a few places:
+#' descending `limits` reverse the axis, rows
 #' dropped for a missing other position do not train the axis, `oob` squishes
 #' data values but not bar edges, and a box plot box or histogram end bin
 #' that reaches past a limit is kept; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
@@ -455,7 +455,9 @@ derive <- function() structure(list(), class = "derived")
 #'   object.
 #' @param breaks,labels Explicit break positions (data units) and their labels.
 #'   `breaks = waiver()` (the default) computes the breaks and `breaks = NULL`
-#'   hides them: no ticks, labels or grid lines. `labels = waiver()`
+#'   hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
+#'   span the padded axis range (see `expand`), so a break can fall in the
+#'   padding beyond the data; pass `breaks` to choose them yourself. `labels = waiver()`
 #'   (the default) computes the labels and `labels = NULL` hides them, keeping
 #'   the ticks, as in ggplot2. Otherwise `labels` is a character vector (one
 #'   per break) or a labelling function such as [scales::label_percent()],

@@ -848,7 +848,8 @@ test_that("a secondary axis labels its breaks with the primary's digits rule", {
       mark_point(x = x, y = y) |>
       scale_x_log10(sec.axis = sec_axis(~ . * 1))
   )$x
-  expect_identical(x$labels, c("0.001", "1.000", "1000.000", "1000000.000"))
+  # (ggplot2's breaks over the padded range: 0.1, 100, 1e5)
+  expect_identical(x$labels, c("0.1", "100.0", "100000.0"))
   expect_identical(x$sec$labels, x$labels)
 })
 
@@ -1033,25 +1034,26 @@ test_that("a composition of a sec-bearing subplot renders without error", {
 })
 
 test_that("secondary breaks are kept on the range the primary breaks are", {
-  # wt runs from 1.513: a break at 1.5 lies in the expanded panel but outside
-  # the data range. Both axes keep breaks inside the trained range only, so
-  # the secondary axis drops 1.5 exactly as the primary does.
+  # wt runs from 1.513 to 5.424, padded to 1.317 and 5.62: a break at 1.5
+  # lies in the padding and 6 past it. Both axes keep the breaks inside the
+  # padded range, as ggplot2, so the secondary axis keeps 1.5 exactly as the
+  # primary does.
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     scale_x_continuous(
-      breaks = c(1.5, 2, 3, 4, 5),
-      sec.axis = dup_axis(breaks = c(1.5, 2, 3, 4, 5))
+      breaks = c(1.5, 2, 3, 4, 5, 6),
+      sec.axis = dup_axis(breaks = c(1.5, 2, 3, 4, 5, 6))
     )
   x <- train_scales(p)$x
-  expect_identical(x$labels, c("2", "3", "4", "5"))
+  expect_identical(x$labels, c("1.5", "2.0", "3.0", "4.0", "5.0"))
   expect_equal(x$sec$breaks, x$breaks)
   expect_identical(x$sec$labels, x$labels)
-  # a transformed secondary axis: its break just below the data's image
-  # (1.5 * 2 = 3 < 2 * 1.513) is dropped, the next kept
+  # a transformed secondary axis: its break in the padding's image
+  # (2 * 1.317 < 3) is kept, the one past it (12 > 2 * 5.62) dropped
   s <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
-    scale_x_continuous(sec.axis = sec_axis(~ . * 2, breaks = c(3, 4)))
-  expect_equal(train_scales(s)$x$sec$labels, "4")
+    scale_x_continuous(sec.axis = sec_axis(~ . * 2, breaks = c(3, 4, 12)))
+  expect_equal(train_scales(s)$x$sec$labels, c("3", "4"))
 })
 
 # ggplot2 parity for scales and legends.
@@ -1203,7 +1205,7 @@ test_that("a labels function is applied to the break values", {
   sl <- build_panels(
     vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
-      scale_y_continuous(trans = "symlog", labels = function(b) paste0(b, "u"))
+      scale_y_continuous(breaks = 1000, labels = function(b) paste0(b, "u"))
   )$scales$y
   expect_length(sl$breaks, 0L)
   expect_identical(sl$labels, character(0))
@@ -1535,6 +1537,87 @@ test_that("a log-scaled bar drops the 0 baseline instead of erroring", {
   expect_true(all(is.finite(ysc$domain)))
 })
 
+test_that("numeric axes compute their breaks over the padded range, as ggplot2", {
+  # mpg runs from 10.4 to 33.9, padded to 9.2 and 35.1: ggplot2 labels 10
+  # and 35 in the padding
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_identical(
+    train_scales(p)$y$labels,
+    c("10", "15", "20", "25", "30", "35")
+  )
+  # explicit breaks in the padding are kept, past it dropped
+  q <- p |> scale_y_continuous(breaks = c(5, 10, 35, 40))
+  expect_identical(train_scales(q)$y$labels, c("10", "35"))
+  # a transformed axis maps its padded range back through the inverse
+  d <- data.frame(x = c(0.3, 2, 9, 47), y = 1:4)
+  r <- vplot(d) |> mark_point(x = x, y = y)
+  expect_identical(train_scales(r)$x$labels, c("0", "10", "20", "30", "40"))
+  expect_identical(
+    train_scales(r |> scale_x_continuous(trans = "sqrt"))$x$labels,
+    c("10", "20", "30", "40", "50")
+  )
+  # no padding, no breaks beyond the data
+  expect_identical(
+    train_scales(p |> scale_y_continuous(expand = c(0, 0)))$y$labels,
+    c("15", "20", "25", "30")
+  )
+  # coord_polar() drops the padding and computes its breaks over the data
+  pol <- build_panels(p |> coord_polar())$scales$y
+  expect_identical(pol$labels, c("15", "20", "25", "30"))
+})
+
+test_that("an axis computes its breaks over the bare range where a coord drops its padding, as ggplot2", {
+  # y runs from 5.3 to 28.3: ggplot2 breaks the bare range in steps of 5,
+  # where the padded range (4.15 to 29.45) would step by 10
+  d <- data.frame(x = c(1234, 50000, 98765), y = c(5.3, 12, 28.3))
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  y_labels <- function(q) build_panels(q)$scales$y$labels
+  bare <- c("10", "15", "20", "25")
+  expect_identical(y_labels(p |> coord_cartesian(expand = FALSE)), bare)
+  expect_identical(y_labels(p |> coord_fixed(expand = FALSE)), bare)
+  expect_identical(
+    build_panels(p |> coord_flip(expand = FALSE))$scales$y$labels,
+    bare
+  )
+  # an end that keeps its padding keeps it for the breaks too: 5 lies in
+  # the padding below the data
+  expect_identical(
+    y_labels(p |> coord_cartesian(expand = c(top = FALSE, left = FALSE))),
+    c("5", "10", "15", "20", "25")
+  )
+  # the ends follow the drawn sides on a reversed axis
+  expect_identical(
+    y_labels(
+      p |> scale_y_reverse() |> coord_cartesian(expand = c(top = FALSE))
+    ),
+    bare
+  )
+  expect_identical(
+    y_labels(p |> scale_y_log10() |> coord_cartesian(expand = FALSE)),
+    c("7", "10", "20")
+  )
+  # a secondary axis breaks the range the primary does
+  sec <- build_panels(
+    p |>
+      scale_y_continuous(sec.axis = sec_axis(~ . * 10)) |>
+      coord_cartesian(expand = FALSE)
+  )$scales$y$sec
+  expect_identical(sec$labels, c("100", "150", "200", "250"))
+  # a date axis breaks its bare range too
+  dd <- data.frame(
+    x = as.Date(c("2020-01-20", "2020-06-01", "2021-11-10")),
+    y = d$y
+  )
+  q <- build_panels(
+    vplot(dd) |> mark_point(x = x, y = y) |> coord_cartesian(expand = FALSE)
+  )$scales
+  expect_equal(
+    q$x$breaks,
+    as.numeric(as.Date(c("2020-07-01", "2021-01-01", "2021-07-01")))
+  )
+  expect_identical(q$y$labels, bare)
+})
+
 test_that("a break at either end of the data range is kept on log2, log10 and sqrt axes", {
   # The break generators build values by arithmetic, so a break meant to equal
   # a data end can miss it by a rounding error: 0.3 as data is
@@ -1553,10 +1636,10 @@ test_that("a break at either end of the data range is kept on log2, log10 and sq
       what <- paste(tn, side, end)
       # the break generator offers the end point ...
       expect_true(any(abs(tr$breaks(x) / end - 1) < 1e-12), label = what)
-      # ... and the axis keeps it
+      # ... and the axis keeps it (unpadded, so the end is the range's)
       p <- vplot(data.frame(x = x, y = 1:2)) |>
         mark_point(x = x, y = y) |>
-        scale_x_continuous(trans = tn)
+        scale_x_continuous(trans = tn, expand = c(0, 0))
       xsc <- build_panels(p)$scales$x
       expect_true(
         any(abs(xsc$breaks - tr$transform(end)) < 1e-9),

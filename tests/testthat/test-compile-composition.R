@@ -793,7 +793,7 @@ test_that("a sub-plot's theme legend position is honoured when aligned", {
   leg <- cls_row(pan, "cell-1-legend")
   c1 <- cls_row(pan, "cell-1-panel-1-1")
   expect_identical(nrow(leg), 1L)
-  expect_lt(leg$y1, c1$y0)
+  expect_lte(leg$y1, c1$py0 + 1e-6)
   # the cell's plan holds a top legend track and no right one, which the
   # composition merges into its grid
   ids <- vellumplot:::.plan_plot(top, ctx = NULL, solve = FALSE)$tracks$id
@@ -865,7 +865,7 @@ test_that("a collected legend honours the composition's legend.position", {
   left <- at("left")
   expect_lt(left$leg$x1, left$c1$x0)
   top <- at("top")
-  expect_lt(top$leg$y1, top$c1$y0)
+  expect_lte(top$leg$y1, top$c1$py0 + 1e-6)
   expect_gte(top$leg$x0, top$c1$x0)
   expect_lte(top$leg$x1, top$c2$x1)
   bottom <- at("bottom")

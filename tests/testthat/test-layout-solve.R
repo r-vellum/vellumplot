@@ -524,9 +524,10 @@ test_that("a cell with a marginal wraps its x labels as a lone plot does", {
   kw <- paste0("Pneu mono ultra ", letters[1:6], " volcano sis")
   dd <- data.frame(x = seq_along(kw), y = seq_along(kw))
   lab <- function(b) paste("a long tick label number", b)
+  # (a break per point, so the labels crowd the axis)
   m <- vplot(dd) |>
     mark_point(x = x, y = y) |>
-    scale_x_continuous(labels = lab) |>
+    scale_x_continuous(breaks = seq_along(kw), labels = lab) |>
     add_marginal()
   wrapped <- NULL
   real <- .comp_wrap_x
