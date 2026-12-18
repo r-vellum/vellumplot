@@ -56,7 +56,10 @@ vconcat(
 \arguments{
 \item{...}{\link{PlotSpec}s or \code{PlotComposition}s to arrange.}
 
-\item{ncol, nrow}{Grid dimensions for \code{concat()} (defaults to roughly square).}
+\item{ncol, nrow}{Grid dimensions for \code{concat()} and \code{wrap_plots()}. With
+neither, the grid is patchwork's: three plots lie in one row, four in a
+2 x 2 grid, five or six in two rows of three, seven to nine in a 3 x 3
+grid.}
 
 \item{byrow}{Fill the grid by row (default) or by column.}
 
