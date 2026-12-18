@@ -244,11 +244,13 @@ NULL
 
 # A secondary axis asked for only by `guides(x.sec = )` (no `sec.axis`) where
 # none can be drawn -- under coord_flip(), a polar, transformed or map coord,
-# with a marginal plot, or on a free facet scale -- is left out with a
+# with a marginal plot, or on a free facet_wrap() scale -- is left out with a
 # warning, as ggplot2 draws such a guide or ignores it, rather than abort as
 # for an explicit `sec.axis`. Returns `spec` without those guides.
 .drop_unsupported_sec_guides <- function(spec, co) {
-  free <- .free_position_aes(spec)
+  # (a free facet_grid() scale is shared along a row or column, whose outer
+  # edge takes its secondary axis)
+  free <- .free_position_aes(spec) & !.is_grid_facet(spec)
   why <- if (co@kind %in% c("flip", "polar", "trans")) {
     # (coord_radial() is a polar coord too: name the one the user wrote)
     fn <- if (identical(co@kind, "polar") && isTRUE(co@radial)) {
@@ -274,7 +276,7 @@ NULL
       next
     }
     reason <- why %||%
-      (if (isTRUE(free[[s@aesthetic]])) "free facet scales")
+      (if (isTRUE(free[[s@aesthetic]])) "free {.fn facet_wrap} scales")
     if (is.null(reason)) {
       next
     }
@@ -294,9 +296,11 @@ NULL
   spec
 }
 
-# Secondary axes (sec_axis()/dup_axis()) are v1-scoped to the default Cartesian
-# system with shared position scales; reject the unsupported combinations up
-# front with a clear message rather than mis-drawing. A map (`sf`, coord_sf()
+# Secondary axes (sec_axis()/dup_axis()) are scoped to the default Cartesian
+# system, with position scales shared across the panels or along a
+# facet_grid() row or column (whose outer edge takes the secondary axis, as in
+# ggplot2); reject the unsupported combinations up front with a clear message
+# rather than mis-drawing. A map (`sf`, coord_sf()
 # or an sf layer) has no secondary axis either: it would label the graticule's
 # degrees, or under a projected CRS its metres.
 .check_sec_axis_compat <- function(
@@ -344,15 +348,17 @@ NULL
       "A secondary axis is not supported together with {.fn add_marginal}."
     )
   }
-  if (built$free_x && "x" %in% sec_aes) {
-    cli::cli_abort(
-      "A secondary {.field x} axis requires a shared {.field x} scale (not {.code scales = \"free_x\"})."
-    )
+  if (built$free_x && "x" %in% sec_aes && .axis_per_panel(built, "x")) {
+    cli::cli_abort(c(
+      "A secondary {.field x} axis requires a shared {.field x} scale (not {.code scales = \"free_x\"} in {.fn facet_wrap}).",
+      i = "{.fn facet_grid} takes one with free scales."
+    ))
   }
-  if (built$free_y && "y" %in% sec_aes) {
-    cli::cli_abort(
-      "A secondary {.field y} axis requires a shared {.field y} scale (not {.code scales = \"free_y\"})."
-    )
+  if (built$free_y && "y" %in% sec_aes && .axis_per_panel(built, "y")) {
+    cli::cli_abort(c(
+      "A secondary {.field y} axis requires a shared {.field y} scale (not {.code scales = \"free_y\"} in {.fn facet_wrap}).",
+      i = "{.fn facet_grid} takes one with free scales."
+    ))
   }
   invisible()
 }
@@ -781,8 +787,24 @@ NULL
       }
     }
   }
-  # Secondary axes on the opposite edge. Only the shared-scale path can reach here
-  # (free + sec is rejected above), so flip/polar/trans are already ruled out.
+  # Secondary axes on the opposite edge. Flip/polar/trans and free facet_wrap
+  # scales are rejected above; a free facet_grid() scale draws each row's
+  # (column's) own secondary axis on its outer edge, as ggplot2 does.
+  # Returns the secondary scale and its keep mask for row (column) `k`.
+  sec_of <- function(shared, keep, free, role, side, k) {
+    if (free) {
+      for (i in seq_along(built$panels)) {
+        p <- built$panels[[i]]
+        if (p[[side]] == k) {
+          return(list(
+            sc = .hv_roles(p$x_sc, p$y_sc, FALSE)[[role]]$sec,
+            keep = lay[[paste0(keep, "_panels")]][[i]]
+          ))
+        }
+      }
+    }
+    list(sc = shared$sec, keep = lay[[keep]])
+  }
   # A facet_wrap row whose last column is empty draws its secondary y axis
   # beside its last panel, as the x axis of an incomplete column sits under
   # its last panel: in the empty columns right of that
@@ -825,13 +847,14 @@ NULL
           )
         )
       }
+      sec <- sec_of(vshared, "y2_keep", built$free_y, "v", "r", r)
       scene <- .draw_y_axis_sec(
         scene,
         lay$panel_row[r],
         lay$y2labels_col,
-        vshared$sec,
+        sec$sc,
         rt,
-        keep = lay$y2_keep,
+        keep = sec$keep,
         at = if (left) c(1L, 1L)
       )
       if (left) {
@@ -841,14 +864,15 @@ NULL
   }
   if (!is.null(hshared$sec)) {
     for (cc in seq_len(lay$C)) {
+      sec <- sec_of(hshared, "x2_keep", built$free_x, "h", "c", cc)
       scene <- .draw_x_axis_sec(
         scene,
         lay$x2labels_row,
         lay$panel_col[cc],
-        hshared$sec,
+        sec$sc,
         rt,
         lay$x2wrap_mm %||% NA_real_,
-        keep = lay$x2_keep
+        keep = sec$keep
       )
     }
   }

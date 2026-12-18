@@ -77,9 +77,11 @@ in ggplot2; \code{dup_axis(name = NULL)} draws the secondary axis without one.
 \section{Limitations (current version)}{
 
 Secondary axes are supported only on continuous position scales under the
-default Cartesian coordinate system, with \strong{shared} scales across facets.
-Combining \code{sec.axis} with \code{\link[=coord_flip]{coord_flip()}} / \code{\link[=coord_polar]{coord_polar()}} / \code{\link[=coord_trans]{coord_trans()}},
-with free facet scales, or with \code{\link[=add_marginal]{add_marginal()}} raises an error. In a plot
+default Cartesian coordinate system. With free \code{\link[=facet_grid]{facet_grid()}} scales each
+row (column) draws its own secondary axis on the outer edge, as in
+ggplot2. Combining \code{sec.axis} with \code{\link[=coord_flip]{coord_flip()}} / \code{\link[=coord_polar]{coord_polar()}} /
+\code{\link[=coord_trans]{coord_trans()}}, with free \code{\link[=facet_wrap]{facet_wrap()}} scales, or with \code{\link[=add_marginal]{add_marginal()}}
+raises an error. In a plot
 composition (\code{\link[=hconcat]{hconcat()}}, \code{\link[=vconcat]{vconcat()}}, \code{\link[=concat]{concat()}}) the secondary axis is not
 drawn.
 }

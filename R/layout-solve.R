@@ -496,7 +496,8 @@ NULL
 # in an aligned composition, a neighbouring cell. A shared scale draws one
 # mask in every panel, so it keeps inside the tightest of them. Returns
 # `x_keep` / `y_keep` (shared scales) or `x_keep_panels` / `y_keep_panels`
-# (free ones, in `built$panels` order), and `x2_keep` / `y2_keep`; NULL
+# (free ones, in `built$panels` order), and `x2_keep` / `y2_keep` (or
+# `x2_keep_panels` / `y2_keep_panels` for free ones); NULL
 # keeps every label. The one thinning step of a plot (`.build_layout()`) and
 # of an aligned composition's cells (`.comp_tick_keep()`).
 .panel_keeps <- function(
@@ -589,20 +590,31 @@ NULL
   } else {
     out$y_keep <- keep_y(hv$v, yrot, shared)
   }
+  # (a free facet_grid() scale draws a secondary axis per column or row:
+  # each panel's mask, as for its primary axis)
   if (!is.null(hv$h$sec)) {
-    out$x2_keep <- keep_x(
-      hv$h$sec,
-      .axis_rot(hv$h$sec, rt[["axis.text.x"]]),
-      wrapped[["x2"]],
-      shared
-    )
+    keep_x2 <- function(sc, rm) {
+      keep_x(sc, .axis_rot(sc, rt[["axis.text.x"]]), wrapped[["x2"]], rm)
+    }
+    if (isTRUE(built$free_x)) {
+      out$x2_keep_panels <- lapply(built$panels, function(p) {
+        keep_x2(panel_hv(p)$h$sec, side_room(p$r, p$c))
+      })
+    } else {
+      out$x2_keep <- keep_x2(hv$h$sec, shared)
+    }
   }
   if (!is.null(hv$v$sec)) {
-    out$y2_keep <- keep_y(
-      hv$v$sec,
-      .axis_rot(hv$v$sec, rt[["axis.text.y"]]),
-      shared
-    )
+    keep_y2 <- function(sc, rm) {
+      keep_y(sc, .axis_rot(sc, rt[["axis.text.y"]]), rm)
+    }
+    if (isTRUE(built$free_y)) {
+      out$y2_keep_panels <- lapply(built$panels, function(p) {
+        keep_y2(panel_hv(p)$v$sec, side_room(p$r, p$c))
+      })
+    } else {
+      out$y2_keep <- keep_y2(hv$v$sec, shared)
+    }
   }
   out
 }
@@ -623,8 +635,8 @@ NULL
   list(
     x_labels = c("axis-x-labels", "x_keep", "x_keep_panels"),
     y_labels = c("axis-y-labels", "y_keep", "y_keep_panels"),
-    x_sec_labels = c("axis-x2-labels", "x2_keep", NA),
-    y_sec_labels = c("axis-y2-labels", "y2_keep", NA)
+    x_sec_labels = c("axis-x2-labels", "x2_keep", "x2_keep_panels"),
+    y_sec_labels = c("axis-y2-labels", "y2_keep", "y2_keep_panels")
   )
 }
 
