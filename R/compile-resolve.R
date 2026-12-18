@@ -675,6 +675,7 @@ NULL
   "area",
   "ribbon",
   "hex",
+  "contour_filled",
   "crossbar"
 )
 

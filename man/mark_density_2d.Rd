@@ -101,7 +101,8 @@ grid over the data range with bandwidths \code{h} (default
 \code{\link[MASS:bandwidth.nrd]{MASS::bandwidth.nrd()}} per axis) times \code{adjust}, and the levels are ~\code{bins}
 pretty breaks of the density over every group. Unlike \code{\link[=mark_contour]{mark_contour()}}, the
 lines are not coloured by level unless you map \code{color = after_stat(level)};
-the filled bands map \code{fill = after_stat(level)}. A discrete \code{color}/\code{fill}
+the filled bands map \code{fill = after_stat(level)}, and a \code{color} outlines
+them, as for \code{\link[=mark_contour_filled]{mark_contour_filled()}}. A discrete \code{color}/\code{fill}
 (or \code{group}) estimates one density per group. On a transformed axis the
 density is estimated on the transformed values, as in ggplot2, and \code{h} is
 in transformed units. Needs the \pkg{MASS} package.

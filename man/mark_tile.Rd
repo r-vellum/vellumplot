@@ -122,8 +122,9 @@ complete regular grid). \code{mark_bin2d()} bins continuous \code{x}/\code{y} in
 colours each cell by count. \code{mark_density()} draws a 1-D kernel density of \code{x}
 as a filled curve; map \code{y} instead for a horizontal density along y, as in
 ggplot2. On all of them a \code{color} given alongside a \code{fill} (or the
-default count fill of \code{mark_bin2d()} / \code{mark_hex()}) outlines the shapes; a
-\code{color} alone fills them, and \code{fill = NA} leaves them hollow, as in ggplot2.
+default count fill of \code{mark_bin2d()} / \code{mark_hex()}, which a \code{color} never
+replaces) outlines the shapes; a \code{color} alone fills them, and \code{fill = NA}
+leaves them hollow, as in ggplot2. With no \code{color} there is no outline.
 Unmapped, tiles, rasters and densities fill with
 \code{col_mix(ink, paper, 0.2)} from the theme's \code{\link[=element_geom]{element_geom()}} (\code{"grey20"} on
 a light theme), the fill of ggplot2's \code{geom_tile()} and \code{geom_area()}. (ggplot2's

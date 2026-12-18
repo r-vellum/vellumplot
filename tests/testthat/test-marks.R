@@ -795,3 +795,9 @@ test_that("an argument no mark reads is ignored with ggplot2's warning", {
     fixed = TRUE
   )
 })
+
+test_that("a British `colour =` keeps mark_count()'s size default", {
+  p <- vplot(mtcars) |> mark_count(x = cyl, y = gear, colour = "red")
+  L <- p@layers[[1]]
+  expect_true(L@encoding[["size"]]@after)
+})

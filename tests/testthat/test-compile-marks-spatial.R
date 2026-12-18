@@ -240,16 +240,16 @@ test_that("mark_hex sets mark/stat and a default count fill", {
   expect_true(L@encoding[["fill"]]@after)
 })
 
-test_that("a British `colour =` suppresses the default count fill", {
-  # A user-supplied colour (either spelling) must switch off the auto-injected
-  # `fill = after_stat(count)` so the two do not conflict.
+test_that("a British `colour =` outlines the default count fill", {
+  # a colour (either spelling) outlines the cells and keeps the
+  # `fill = after_stat(count)` default, as ggplot2's `geom_hex()` does
   dg <- data.frame(
     x = d$x,
     y = d$y,
     g = rep(letters[1:2], length.out = nrow(d))
   )
   L <- (vplot(dg) |> mark_hex(x = x, y = y, colour = g))@layers[[1]]
-  expect_false("fill" %in% names(L@encoding))
+  expect_true(L@encoding[["fill"]]@after)
   expect_true("color" %in% names(L@encoding)) # normalised from `colour`
 })
 
@@ -379,7 +379,7 @@ test_that("constructors set mark/stat", {
   expect_identical(dl@stat, "density")
 })
 
-test_that("a British `colour =` suppresses the default count fill on bin2d", {
+test_that("a British `colour =` outlines the default count fill on bin2d", {
   fg <- data.frame(
     waiting = faithful$waiting,
     eruptions = faithful$eruptions,
@@ -387,7 +387,7 @@ test_that("a British `colour =` suppresses the default count fill on bin2d", {
   )
   L <- (vplot(fg) |>
     mark_bin2d(x = waiting, y = eruptions, colour = g))@layers[[1]]
-  expect_false("fill" %in% names(L@encoding))
+  expect_true(L@encoding[["fill"]]@after)
   expect_true("color" %in% names(L@encoding))
 })
 
