@@ -439,9 +439,10 @@ vplot(mtcars) |>
 ### `alpha` fades the outline of a filled shape too
 
 `alpha` fades the whole shape: on bars, histograms, tiles, rectangles,
-hexagons, polygons, areas, ribbons, densities, box plots, violins and
-crossbars it fades the outline (the `color` drawn beside a `fill`) as well as
-the fill. ggplot2 fades only the fill of these shapes and draws their outline
+hexagons, `mark_bin2d()` cells, polygons, ellipses, areas, ribbons,
+densities, box plots, violins and crossbars it fades the outline (the `color`
+drawn beside a `fill`) as well as the fill. A crossbar's middle line stays
+opaque. ggplot2 fades only the fill of these shapes and draws their outline
 opaque. Both fade a point's fill and outline alike.
 
 Why: a faded shape reads as one shape, its outline no stronger than its fill,
