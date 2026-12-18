@@ -232,6 +232,22 @@ NULL
   invisible()
 }
 
+# A label box size (`label_padding`, `label_r`) in millimetres, from a vellum
+# unit (`vl_unit(0.25, "line")`, where a line is one of 12pt text, as in
+# ggplot2's panel) or a number of millimetres.
+.label_mm <- function(x, arg, call = rlang::caller_env()) {
+  if (vellum::is_unit(x)) {
+    x <- vellum::vl_convert(x, "mm")
+  }
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < 0) {
+    cli::cli_abort(
+      "{.arg {arg}} must be one non-negative {.fn vellum::vl_unit} or number of millimetres.",
+      call = call
+    )
+  }
+  as.numeric(x)
+}
+
 # A text mark with a filled rounded background sized to each label.
 .emit_label <- function(scene, L, scales) {
   n <- L$n
@@ -267,7 +283,18 @@ NULL
   # each box is measured at its own font size. Falls back to a constant `size`
   # param, then the 8pt default.
   fs <- rep_len(.aes_size(L, scales, .aes_param(L, "size", 8)), n)
-  pad <- vellum::vl_unit(1.2, "mm")
+  # ggplot2 4.0's box: `label_padding` on each side of the text, corners of
+  # radius `label_r`, and a `linewidth` 0.25 border in the text colour unless
+  # `border_color` says otherwise; `linewidth = 0` or `border_color = NA`
+  # draws none.
+  pad_mm <- L$params$label_padding %||%
+    .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
+  pad <- vellum::vl_unit(2 * pad_mm, "mm")
+  border <- rep_len(L$params$border_color %||% col, n)
+  lwd <- .aes_param(L, "linewidth", 0.25)
+  if (identical(lwd, 0) || all(is.na(border))) {
+    border <- rep_len(NA_character_, n)
+  }
   # Build each text grob once, then take its width and height (two passes built
   # the grob twice).
   # A missing size draws no label; measure it at the default so the
@@ -303,10 +330,18 @@ NULL
       y = xy$y,
       width = ws[idx],
       height = hs[idx],
-      r = vellum::vl_unit(0.8, "mm"),
+      r = vellum::vl_unit(
+        L$params$label_r %||%
+          .label_mm(vellum::vl_unit(0.15, "line"), "label_r"),
+        "mm"
+      ),
       sketch = sk,
       name = if (repel_on) .repel_name(0L, bg = TRUE),
-      gp = vellum::vl_gpar(col = NA),
+      gp = vellum::vl_gpar(
+        lwd = if (!all(is.na(border[idx]))) lwd,
+        lty = L$params$linetype
+      ),
+      col = .one_or_all(border[idx]),
       fill = .one_or_all(bg[idx]),
       alpha = a
     ),

@@ -2245,6 +2245,11 @@ mark_step <- function(
 #' `mark_label()` adds a filled rounded background behind each label. `size` is
 #' the font size in points; `angle` (degrees) may be mapped or constant.
 #'
+#' As in ggplot2 4.0's `geom_label()`, each label's box has a border in its
+#' text colour, `linewidth = 0.25` wide. Set `linewidth` (in `...`) to change
+#' its width, `border_color` its colour, and `linewidth = 0` or
+#' `border_color = NA` to draw the box without one.
+#'
 #' The `label` for `mark_text()` may be plain text (embedded newlines `\n` wrap
 #' onto stacked lines) or rich [vellum::md()] labels — map `label = md(<expr>)`
 #' for a per-datum styled label (bold/italic/super-/subscript/colour). (Rich
@@ -2267,7 +2272,9 @@ mark_step <- function(
 #' horizontal bars (also for `mark_point()`).
 #'
 #' @inheritParams mark_point
-#' @param ... Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`).
+#' @param ... Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`;
+#'   and for `mark_label()` a constant `linewidth` and `linetype` for the box
+#'   border).
 #' @param stat `"identity"` (default) to place each label at its row's
 #'   position, or `"count"` to count rows per category first (see Details).
 #' @param size Font size in points.
@@ -2285,6 +2292,14 @@ mark_step <- function(
 #' @param fill For `mark_label()`, the label background: a constant colour, or a
 #'   mapped encoding (e.g. `fill = group`) coloured through the fill/colour scale.
 #'   Default: the theme's paper colour (white; see [element_geom()]).
+#' @param border_color For `mark_label()`, the colour of the box border:
+#'   `NULL` (the default) draws it in each label's text colour, as ggplot2's
+#'   `border.colour`; `NA` draws no border.
+#' @param label_padding,label_r For `mark_label()`, the space between the text
+#'   and each side of its box, and the radius of the box's corners: a
+#'   [vellum::vl_unit()] or a number of millimetres. The defaults are
+#'   ggplot2's `label.padding` and `label.r`, 0.25 and 0.15 lines of 12pt
+#'   text.
 #' @param repel Move overlapping labels apart (force-directed, ggrepel-style),
 #'   with leader lines to the points? Single cartesian panel only.
 #' @param box_padding Extra space (mm) kept around each label box during
@@ -2370,6 +2385,21 @@ mark_text <- function(
   )
 }
 
+# `mark_label()`'s `border_color`: NULL (the text colour), one colour, or NA
+# (no border).
+.check_border_color <- function(x, call = rlang::caller_env()) {
+  if (is.null(x) || .is_na_constant(x)) {
+    return(if (!is.null(x)) NA_character_)
+  }
+  if (!.is_string(x)) {
+    cli::cli_abort(
+      "{.arg border_color} must be one colour, {.code NA} or {.code NULL}.",
+      call = call
+    )
+  }
+  x
+}
+
 #' @rdname mark_text
 #' @export
 mark_label <- function(
@@ -2386,6 +2416,9 @@ mark_label <- function(
   nudge_x = 0,
   nudge_y = 0,
   fill = NULL,
+  border_color = NULL,
+  label_padding = vellum::vl_unit(0.25, "line"),
+  label_r = vellum::vl_unit(0.15, "line"),
   repel = FALSE,
   box_padding = 1,
   point_padding = 1,
@@ -2415,7 +2448,10 @@ mark_label <- function(
     const_params = list(
       nudge_x = as.numeric(nudge_x),
       nudge_y = as.numeric(nudge_y),
-      parse = .check_flag(parse, "parse")
+      parse = .check_flag(parse, "parse"),
+      border_color = .check_border_color(border_color),
+      label_padding = .label_mm(label_padding, "label_padding"),
+      label_r = .label_mm(label_r, "label_r")
     ),
     stat_params = list(
       repel = .repel_params(
