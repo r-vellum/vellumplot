@@ -410,6 +410,28 @@ NULL
   sec_list
 }
 
+# The lookup a secondary axis's `guide_axis_logticks()` places its ticks
+# through: native positions across the axis's `domain` (`native`) and the
+# secondary values there (`sec`), increasing, so the log ticks fall at
+# 1..9 x 10^k in the secondary axis's own units. NULL when the transform
+# gives no increasing or decreasing run of values over the domain.
+.sec_log_map <- function(sec, domain, tr) {
+  native <- seq(min(domain), max(domain), length.out = 512L)
+  vals <- suppressWarnings(as.numeric(sec@transform(tr$inverse(native))))
+  ok <- is.finite(vals)
+  native <- native[ok]
+  vals <- vals[ok]
+  d <- diff(vals)
+  if (length(vals) < 2L || !(all(d > 0) || all(d < 0))) {
+    return(NULL)
+  }
+  if (d[1] < 0) {
+    native <- rev(native)
+    vals <- rev(vals)
+  }
+  list(native = native, sec = vals)
+}
+
 # The default breaks of a secondary axis over its range `srng`, from the
 # primary's break function `tr$breaks`, as in ggplot2. A range outside that
 # function's domain (a log10 primary with `sec_axis(~ -.)`) has none: the
@@ -1438,6 +1460,9 @@ NULL
       )
       if (!is.null(sec_list)) {
         sec_list <- .attach_sec_guide(sec_list, sec_spec, scalespec)
+        if (!is.null(sec_list$axis_guide$logticks)) {
+          sec_list$log_map <- .sec_log_map(sec_spec, domain, tr)
+        }
       }
     }
   }

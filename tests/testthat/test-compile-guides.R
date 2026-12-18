@@ -242,6 +242,40 @@ test_that("guide_axis_logticks() draws long, mid and short log10 ticks", {
   expect_error(guide_axis_logticks(prescale.base = 1), "prescale")
 })
 
+test_that("guide_axis_logticks() on a secondary axis places its ticks in the secondary's units", {
+  d <- data.frame(x = c(1, 1000), y = 1:2)
+  base <- vplot(d) |> mark_point(x = x, y = y)
+  # a log10 axis with a secondary axis three times its values: the long
+  # ticks sit at secondary 1, 10, 100, ..., i.e. primary 1/3, 10/3, ...
+  p <- base |>
+    scale_x_continuous(trans = "log10", sec.axis = sec_axis(~ . * 3)) |>
+    guides(x.sec = guide_axis_logticks())
+  sec <- vellumplot:::.build_panels(p)$scales$x$sec
+  t <- vellumplot:::.log_ticks(sec, sec$axis_guide$logticks)
+  at <- 3 * 10^t$pos
+  long <- at[t$len == 2.25]
+  expect_equal(long, c(10, 100, 1000), tolerance = 1e-4)
+  expect_equal(round(at[t$len == 1.5]), c(5, 50, 500))
+  expect_true(all(abs(at - round(at, -floor(log10(at)))) < 1e-3 * at))
+  # a linear primary with a log secondary (`prescale.base`): secondary
+  # log10 values 0..3 take their ticks at 10^k
+  q <- base |>
+    scale_x_continuous(sec.axis = sec_axis(~ log10(.))) |>
+    guides(x.sec = guide_axis_logticks(prescale.base = 10))
+  sq <- vellumplot:::.build_panels(q)$scales$x$sec
+  tq <- vellumplot:::.log_ticks(sq, sq$axis_guide$logticks)
+  expect_equal(tq$pos[tq$len == 2.25], c(1, 10, 100, 1000), tolerance = 1e-3)
+  # the right gutter makes room for the long ticks, as the primary's does
+  plain <- base |>
+    scale_x_continuous(trans = "log10", sec.axis = sec_axis(~ . * 3))
+  room <- function(p) {
+    sc <- vellumplot:::.build_panels(p)$scales$x
+    vellumplot:::.axis_tick_room(plot_theme(p), "x.top", sc$sec, sec = TRUE)
+  }
+  expect_equal(room(p), 2.25 * room(plain))
+  expect_no_error(vellum::as_vellum_scene(p))
+})
+
 test_that("date, datetime, time and binned position scales take guide =", {
   days <- data.frame(day = as.Date("2020-01-01") + 0:364, y = sin(1:365 / 30))
   base <- vplot(days) |> mark_line(x = day, y = y)

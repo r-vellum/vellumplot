@@ -362,7 +362,9 @@ guide_axis <- function(
 #'   powers of ten, middle ones at 5 x 10^k and short ones at the other
 #'   integer multiples (ggplot2's `guide_axis_logticks()`). Use it on a
 #'   `trans = "log10"` axis, or with `prescale.base = 10` on an axis whose data
-#'   are already log10 values.
+#'   are already log10 values. As a secondary axis's guide
+#'   (`guides(y.sec = guide_axis_logticks())`) it ticks the secondary axis's
+#'   own values.
 #' @param long,mid,short Lengths of the ticks at 10^k, 5 x 10^k and the other
 #'   multiples, relative to the tick length of the axis's side (`axis.ticks.length`
 #'   and its per-side forms, see [theme()]).
@@ -410,7 +412,12 @@ guide_axis_logticks <- function(
 
 # The log ticks of a trained position scale under `guide_axis_logticks()`:
 # native positions and relative lengths of every 1..9 x 10^k inside its domain.
+# A secondary axis (`sc$log_map`, `.sec_log_map()`) places them at its own
+# values, through its lookup to the native positions.
 .log_ticks <- function(sc, lt) {
+  if (!is.null(sc$log_map)) {
+    return(.sec_log_ticks(sc$log_map, lt))
+  }
   dom <- range(sc$domain)
   log_axis <- identical(sc$transform, "log10")
   base <- lt$base
@@ -439,6 +446,31 @@ guide_axis_logticks <- function(
   } else {
     v
   }
+  len <- ifelse(mult == 1, lt$long, ifelse(mult == 5, lt$mid, lt$short))
+  list(pos = pos, len = len)
+}
+
+# The log ticks of a secondary axis whose values run along `map`
+# (`.sec_log_map()`): every 1..9 x 10^k in its range, or, with
+# `prescale.base`, every one whose logarithm in that base is in its range.
+.sec_log_ticks <- function(map, lt) {
+  base <- lt$base
+  rng <- range(map$sec)
+  if (!is.null(base)) {
+    rng <- base^rng
+  }
+  rng[1] <- max(rng[1], .Machine$double.xmin)
+  if (!all(is.finite(rng)) || rng[2] <= 0) {
+    return(list(pos = numeric(0), len = numeric(0)))
+  }
+  k <- seq(floor(log10(rng[1])), ceiling(log10(rng[2])))
+  v <- as.vector(outer(1:9, 10^k))
+  mult <- rep(1:9, length(k))
+  inside <- v >= rng[1] & v <= rng[2]
+  v <- v[inside]
+  mult <- mult[inside]
+  at <- if (!is.null(base)) log(v, base) else v
+  pos <- stats::approx(map$sec, map$native, xout = at, rule = 2)$y
   len <- ifelse(mult == 1, lt$long, ifelse(mult == 5, lt$mid, lt$short))
   list(pos = pos, len = len)
 }
