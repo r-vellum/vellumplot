@@ -1352,10 +1352,11 @@ test_that("guides(x.sec = ) on a scale without sec.axis duplicates the axis, unt
     ),
     "not supported"
   )
-  # a discrete axis has no secondary axis: say so
+  # a discrete axis takes the duplicate too, as in ggplot2
   d <- vplot(mtcars) |> mark_point(x = factor(cyl), y = mpg)
-  expect_warning(
-    vellum::as_vellum_scene(guides(d, x.sec = guide_axis())),
-    "no secondary axis on a discrete"
+  expect_no_warning(vellum::as_vellum_scene(guides(d, x.sec = guide_axis())))
+  expect_identical(
+    train_scales(guides(d, x.sec = guide_axis()))$x$sec$labels,
+    c("4", "6", "8")
   )
 })

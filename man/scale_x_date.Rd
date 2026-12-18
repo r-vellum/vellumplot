@@ -18,7 +18,8 @@ scale_x_date(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_y_date(
@@ -30,7 +31,8 @@ scale_y_date(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_x_datetime(
@@ -42,7 +44,8 @@ scale_x_datetime(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_y_datetime(
@@ -54,7 +57,8 @@ scale_y_datetime(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_x_time(
@@ -66,7 +70,8 @@ scale_x_time(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_y_time(
@@ -78,7 +83,8 @@ scale_y_time(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 }
 \arguments{
@@ -115,6 +121,10 @@ axis. Same as \code{guides(x = )} / \code{guides(y = )}.}
 for the minor gridlines (and the minor ticks of
 \code{guide_axis(minor.ticks = TRUE)}), as in ggplot2. \code{NULL} (default) puts
 one minor break midway between each pair of breaks.}
+
+\item{sec.axis}{A secondary axis from \code{\link[=dup_axis]{dup_axis()}} or \code{\link[=sec_axis]{sec_axis()}}, drawn
+on the opposite edge, or \code{NULL} for none. \code{dup_axis()} repeats the
+axis; a \code{sec_axis()} transform maps the dates to others (\code{~ . + 365}).}
 }
 \value{
 The modified \link{PlotSpec}.

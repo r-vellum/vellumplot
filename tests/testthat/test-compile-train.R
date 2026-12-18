@@ -719,6 +719,103 @@ test_that("dup_axis() repeats the primary axis title, as ggplot2's derive()", {
   expect_null(sec_name(base |> guides(y.sec = guide_axis())))
 })
 
+test_that("a discrete scale draws a duplicate secondary axis, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  base <- vplot(d) |> mark_bar(x = g, y = n)
+  sec_of <- function(p) train_scales(p)$x$sec
+  # guides(x.sec = ) and dup_axis(): the primary's breaks and labels
+  for (p in list(
+    base |> guides(x.sec = guide_axis()),
+    base |> scale_x_discrete(sec.axis = dup_axis())
+  )) {
+    s <- sec_of(p)
+    expect_identical(s$labels, c("a", "b", "c"))
+    expect_equal(s$breaks, 1:3)
+    expect_true(s$discrete)
+  }
+  # labels relabel the breaks; breaks name levels; a function gets them
+  expect_identical(
+    sec_of(
+      base |> scale_x_discrete(sec.axis = dup_axis(labels = c("A", "B", "C")))
+    )$labels,
+    c("A", "B", "C")
+  )
+  s <- sec_of(
+    base |>
+      scale_x_discrete(
+        sec.axis = dup_axis(breaks = c("a", "c"), labels = toupper)
+      )
+  )
+  expect_equal(s$breaks, c(1, 3))
+  expect_identical(s$labels, c("A", "C"))
+  # only the identity: ggplot2 aborts too
+  expect_error(
+    sec_of(base |> scale_x_discrete(sec.axis = sec_axis(~ . * 2))),
+    "must be a duplicate"
+  )
+  expect_no_error(
+    vellum::as_vellum_scene(base |> scale_x_discrete(sec.axis = dup_axis()))
+  )
+})
+
+test_that("a date or time scale draws a secondary axis, duplicate or transformed, as ggplot2", {
+  d <- data.frame(dt = as.Date("2020-01-01") + c(0, 100, 300), n = 1:3)
+  base <- vplot(d) |> mark_point(x = dt, y = n)
+  sc_of <- function(p) train_scales(p)$x
+  for (p in list(
+    base |> guides(x.sec = guide_axis()),
+    base |> scale_x_date(sec.axis = dup_axis())
+  )) {
+    s <- sc_of(p)
+    expect_identical(s$sec$labels, s$labels)
+    expect_identical(s$sec$breaks, s$breaks)
+  }
+  # a labelling function gets the break dates
+  s <- sc_of(
+    base |>
+      scale_x_date(sec.axis = dup_axis(labels = scales::label_date("%d/%m")))
+  )
+  expect_identical(s$sec$labels, format(as.Date(s$breaks), "%d/%m"))
+  # a transform maps the dates: a year on, the 2021 breaks sit where their
+  # 2020 dates are
+  s <- sc_of(base |> scale_x_date(sec.axis = sec_axis(~ . + 365)))
+  expect_equal(
+    s$sec$breaks + 365,
+    as.numeric(as.Date(c(
+      "2021-01-01",
+      "2021-04-01",
+      "2021-07-01",
+      "2021-10-01"
+    )))
+  )
+  # a date-time two hours on, and a time of day
+  d2 <- data.frame(
+    t = as.POSIXct("2020-01-01", tz = "UTC") + c(0, 5, 20) * 3600,
+    n = 1:3
+  )
+  s <- sc_of(
+    vplot(d2) |>
+      mark_point(x = t, y = n) |>
+      scale_x_datetime(sec.axis = sec_axis(~ . + 7200))
+  )
+  at <- .POSIXct(s$sec$breaks + 7200, tz = "UTC")
+  expect_identical(format(at, "%M:%S"), rep("00:00", length(at)))
+  expect_identical(s$sec$labels, format(at, "%b %d %H:%M"))
+  d3 <- data.frame(t = vellumplot:::.new_hms(c(3600, 7200, 30000)), n = 1:3)
+  s <- sc_of(
+    vplot(d3) |>
+      mark_point(x = t, y = n) |>
+      scale_x_time(sec.axis = sec_axis(~ . + 1800))
+  )
+  expect_identical(s$sec$labels, c("03:00:00", "06:00:00", "09:00:00"))
+  expect_equal(s$sec$breaks, c(3, 6, 9) * 3600 - 1800)
+  expect_no_error(
+    vellum::as_vellum_scene(
+      base |> scale_x_date(sec.axis = sec_axis(~ . + 365))
+    )
+  )
+})
+
 test_that("a scales::transform_*() object drives the secondary axis", {
   p <- vplot(data.frame(x = 1:100, y = 1:100)) |>
     mark_point(x = x, y = y) |>

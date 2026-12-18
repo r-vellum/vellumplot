@@ -17,7 +17,8 @@ NULL
 #' @param ... Named by aesthetic, e.g. `guides(color = "none", shape = guide_legend(reverse = TRUE))`.
 #'   `x.sec` and `y.sec` take the secondary axes' guides, [guide_axis()] or
 #'   `"none"`, over a `sec_axis(guide = )`; on a scale with no `sec.axis` an
-#'   axis guide duplicates the primary axis, as in ggplot2 (see [sec_axis()]).
+#'   axis guide duplicates the primary axis (continuous, discrete or date),
+#'   as in ggplot2 (see [sec_axis()]).
 #' @param title An axis/legend title override, or `NULL` to keep the default.
 #' @param reverse Reverse the order of the legend keys / the colour bar.
 #' @param barwidth,barheight The colour bar's own width and height, in millimetres

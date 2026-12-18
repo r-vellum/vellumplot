@@ -58,7 +58,8 @@ scale_x_discrete(
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
-  guide = NULL
+  guide = NULL,
+  sec.axis = NULL
 )
 
 scale_y_discrete(
@@ -68,7 +69,8 @@ scale_y_discrete(
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
-  guide = NULL
+  guide = NULL,
+  sec.axis = NULL
 )
 }
 \arguments{
@@ -116,8 +118,9 @@ units (matching how the axis is drawn). Use \code{expand = c(0, 0)} to clamp the
 axis exactly to the data (e.g. a bar chart's baseline), or \code{expand = c(0.1, 0)} for a wider margin.}
 
 \item{sec.axis}{A secondary axis from \code{\link[=sec_axis]{sec_axis()}} / \code{\link[=dup_axis]{dup_axis()}}, drawn on
-the opposite edge, or \code{NULL} for none. Continuous Cartesian plots only (see
-\code{\link[=sec_axis]{sec_axis()}} for the current limitations).}
+the opposite edge, or \code{NULL} for none. Cartesian plots only; on a
+discrete scale it is a duplicate of the primary axis (see \code{\link[=sec_axis]{sec_axis()}}
+for the current limitations).}
 
 \item{oob}{What to do with values outside \code{limits}, as in
 \code{\link[scales:oob_censor]{scales::oob_censor()}} and friends: \code{"censor"} drops them (they become
