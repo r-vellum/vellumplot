@@ -47,6 +47,25 @@ waiver <- function() structure(list(), class = "waiver")
 
 .is_waiver <- function(x) inherits(x, "waiver")
 
+#' Take a secondary axis's title from the primary axis
+#'
+#' `derive()` is the default `name` of [dup_axis()]: the secondary axis takes
+#' the primary axis's title as it is drawn (from the scale's `name`, [labs()],
+#' the mapped expression or the primary axis guide's `title`). Give it to
+#' `sec_axis(name = )` for the same. The object is the same as ggplot2's
+#' `derive()`.
+#'
+#' @return An empty object of class `"derived"`.
+#' @seealso [sec_axis()]
+#' @examples
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   scale_y_continuous("Miles per gallon", sec.axis = sec_axis(~ . * 0.425, name = derive()))
+#' @export
+derive <- function() structure(list(), class = "derived")
+
+.is_derived <- function(x) inherits(x, "derived")
+
 # A scale's `labels` argument as its spec stores it. `waiver()` (the default)
 # is NULL there, "compute the labels"; `NULL` hides them, as in ggplot2, and is
 # stored as FALSE so it survives serialization. Anything else
@@ -982,6 +1001,9 @@ scale_y_reverse <- function(plot, ...) {
 #' `guides(x.sec = )` on a scale with no `sec.axis` duplicates the primary
 #' axis, without a title, as in ggplot2.
 #'
+#' `dup_axis()` repeats the primary axis's title by default ([derive()]), as
+#' in ggplot2; `dup_axis(name = NULL)` draws the secondary axis without one.
+#'
 #' @section Limitations (current version):
 #' Secondary axes are supported only on continuous position scales under the
 #' default Cartesian coordinate system, with **shared** scales across facets.
@@ -994,7 +1016,9 @@ scale_y_reverse <- function(plot, ...) {
 #'   (e.g. `~ . * 1.8 + 32`), a function, or a [scales::transform_log10()]-style
 #'   transform object. Must be monotonic over the axis range. Defaults to the
 #'   identity, `~ .`.
-#' @param name Secondary axis title, or `NULL` for none.
+#' @param name Secondary axis title, [derive()] for the primary axis's
+#'   title, or `NULL` for none. `sec_axis()` draws none by default and
+#'   `dup_axis()` the primary's.
 #' @param breaks Break positions in **secondary** units, [waiver()] (the
 #'   default) to compute them, or `NULL` for none.
 #' @param labels A character vector of labels (one per break) or a labelling
@@ -1064,7 +1088,7 @@ sec_axis <- function(
 #' @export
 dup_axis <- function(
   transform = ~.,
-  name = NULL,
+  name = derive(),
   breaks = waiver(),
   labels = waiver(),
   guide = waiver()

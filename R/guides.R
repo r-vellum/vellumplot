@@ -776,18 +776,23 @@ guide_axis_logticks <- function(
 
 # Carry a position scale's axis guide (`guide_axis()`, or `"none"`) onto its
 # trained scale as `axis_guide`, where the layout (gutter sizes, overlap) and the
-# axis drawers read it; a `title` renames the axis.
+# axis drawers read it; a `title` renames the axis. A secondary axis named
+# `derive()` (the `dup_axis()` default) then takes the primary's final title,
+# a guide's title included, as ggplot2's does.
 .attach_axis_guide <- function(sc, scalespec) {
   g <- if (!is.null(scalespec)) scalespec@guide
   if (identical(g, "none")) {
-    return(.scale_set(sc, axis_guide = list(kind = "none")))
+    sc <- .scale_set(sc, axis_guide = list(kind = "none"))
+  } else if (is.list(g) && identical(g$kind, "axis")) {
+    sc <- .scale_set(sc, axis_guide = g)
+    if (!is.null(g$title)) {
+      sc <- .scale_set(sc, name = g$title)
+    }
   }
-  if (!is.list(g) || !identical(g$kind, "axis")) {
-    return(sc)
-  }
-  sc <- .scale_set(sc, axis_guide = g)
-  if (!is.null(g$title)) {
-    sc <- .scale_set(sc, name = g$title)
+  if (.is_derived(sc$sec$name)) {
+    sec <- sc$sec
+    sec["name"] <- list(sc$name)
+    sc <- .scale_set(sc, sec = sec)
   }
   sc
 }
