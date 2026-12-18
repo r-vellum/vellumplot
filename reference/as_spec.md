@@ -71,10 +71,10 @@ paints, a pattern built with
 [`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
 directly, hand-drawn
 [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
-geometry, secondary axes, `sf` CRS objects, per-layer data) is
-**refused** with a classed `vellumplot_unserializable` error naming the
-exact slot — it is never silently dropped. A pattern fill from one of
-the
+geometry, a secondary axis whose transform is an R function, `sf` CRS
+objects, per-layer data) is **refused** with a classed
+`vellumplot_unserializable` error naming the exact slot — it is never
+silently dropped. A pattern fill from one of the
 [patterns](https://r-vellum.github.io/vellumplot/reference/patterns.md)
 constructors or
 [`pattern_hatch()`](https://r-vellum.github.io/vellumplot/reference/pattern_hatch.md)
@@ -87,16 +87,23 @@ them. A manual palette named by level
 by break are written as a JSON object, so the names survive. A palette
 that names only some values writes just those (its unnamed values are
 unused, as in ggplot2); labels with only some values named, or a name
-repeated in either, are refused. Dates, date-times and times of day
-(`hms`), as data or as a scale's limits and breaks, are written with
-their class (a time of day as its seconds) and read back as such; a
-date-time keeps its time zone, the session's too (`tz: ""`). A spec's
-dates must be whole `YYYY-MM-DD` text and its date-times
-`YYYY-MM-DD hh:mm:ss` text or epoch milliseconds; anything else is
-refused. The single exception is theme element customisation, which is
-styling orthogonal to the data spec: the theme *preset* name and its
-scalar settings round-trip, but custom `element_*()` overrides are
-dropped with a warning.
+repeated in either, are refused. A secondary axis
+([`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md),
+[`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md))
+and the secondary axes' guides (`guides(x.sec = )`) are written when its
+transform is a formula that uses only `.` (`~ . * 1.8 + 32`), stored as
+its text, or a scales transform its name rebuilds
+([`scales::transform_log10()`](https://scales.r-lib.org/reference/transform_log.html));
+a transform given as an R function, or a formula that names another
+variable, is refused. Dates, date-times and times of day (`hms`), as
+data or as a scale's limits and breaks, are written with their class (a
+time of day as its seconds) and read back as such; a date-time keeps its
+time zone, the session's too (`tz: ""`). A spec's dates must be whole
+`YYYY-MM-DD` text and its date-times `YYYY-MM-DD hh:mm:ss` text or epoch
+milliseconds; anything else is refused. The single exception is theme
+element customisation, which is styling orthogonal to the data spec: the
+theme *preset* name and its scalar settings round-trip, but custom
+`element_*()` overrides are dropped with a warning.
 
 A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
 `hover_group =`, `hover_color =`, `selected_color =`) are written when

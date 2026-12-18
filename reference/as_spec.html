@@ -134,7 +134,8 @@ function available.</p></dd>
 a portable document can carry faithfully. State that a JSON document cannot
 represent (custom transform <em>functions</em>, gradient paints, a pattern built
 with <code><a href="https://r-vellum.github.io/vellum/reference/vl_pattern.html" class="external-link">vellum::vl_pattern()</a></code> directly, hand-drawn <code><a href="sketch.html">sketch()</a></code> geometry,
-secondary axes, <code>sf</code> CRS objects, per-layer data) is <strong>refused</strong> with a
+a secondary axis whose transform is an R function, <code>sf</code> CRS objects,
+per-layer data) is <strong>refused</strong> with a
 classed <code>vellumplot_unserializable</code> error naming the exact slot — it is
 never silently dropped. A pattern fill from one of the <a href="patterns.html">patterns</a> constructors or
 <code><a href="pattern_hatch.html">pattern_hatch()</a></code> (a constant <code>fill</code>, or a <code><a href="scale_pattern.html">scale_pattern()</a></code> value) is
@@ -143,7 +144,12 @@ written as its constructor and arguments, <code>{".pattern": {"type": "stripe", 
 break are written as a JSON object, so the names survive. A palette that
 names only some values writes just those (its unnamed values are unused,
 as in ggplot2); labels with only some values named, or a name repeated in
-either, are refused. Dates, date-times and times of day (<code>hms</code>), as data
+either, are refused. A secondary axis (<code><a href="sec_axis.html">sec_axis()</a></code>, <code><a href="sec_axis.html">dup_axis()</a></code>) and
+the secondary axes' guides (<code>guides(x.sec = )</code>) are written when its
+transform is a formula that uses only <code>.</code> (<code>~ . * 1.8 + 32</code>), stored as
+its text, or a scales transform its name rebuilds
+(<code><a href="https://scales.r-lib.org/reference/transform_log.html" class="external-link">scales::transform_log10()</a></code>); a transform given as an R function, or a
+formula that names another variable, is refused. Dates, date-times and times of day (<code>hms</code>), as data
 or as a scale's limits and breaks, are written with their class (a time
 of day as its seconds) and read back as such; a date-time keeps its time
 zone, the session's too (<code>tz: ""</code>). A spec's dates must be whole

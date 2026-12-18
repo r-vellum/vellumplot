@@ -40,9 +40,10 @@ The serializer covers the **encoding-level grammar** exactly. Anything a
 portable document cannot carry — custom transform *functions*, gradient
 paints, hand-drawn
 [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
-geometry, secondary axes, `sf` CRS objects, per-layer data — is
-**refused** with a classed `vellumplot_unserializable` error naming the
-slot, never silently dropped. A pattern fill from
+geometry, a secondary axis whose transform is an R function rather than
+a formula, `sf` CRS objects, per-layer data — is **refused** with a
+classed `vellumplot_unserializable` error naming the slot, never
+silently dropped. A pattern fill from
 [`pattern_stripe()`](https://r-vellum.github.io/vellumplot/reference/patterns.md)
 and its siblings is carried as its constructor and arguments and rebuilt
 from them; one built with
