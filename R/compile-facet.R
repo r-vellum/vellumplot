@@ -382,12 +382,16 @@ NULL
     tryCatch(expr, error = function(e) NULL)
   }
   range_stat <- .has_scale_range_stat(spec)
+  # each panel censors its rows by its own limits (`.panel_limit_specs()`)
+  specs <- .panel_limit_specs(spec, fa, free, try_or_null)
   if (!range_stat && !any(.unsettled_smooth_layers(spec))) {
-    return(lapply(fa$panels, function(p) {
-      try_or_null(.panel_stats(spec, .panel_inputs(spec, p)))
+    return(lapply(seq_along(fa$panels), function(k) {
+      try_or_null(.panel_stats(spec, .panel_inputs(specs[[k]], fa$panels[[k]])))
     }))
   }
-  inputs <- lapply(fa$panels, function(p) try_or_null(.panel_inputs(spec, p)))
+  inputs <- lapply(seq_along(fa$panels), function(k) {
+    try_or_null(.panel_inputs(specs[[k]], fa$panels[[k]]))
+  })
   inputs <- try_or_null(.settle_smooth(spec, inputs)) %||% inputs
   ranges <- if (!range_stat) {
     vector("list", length(inputs))
@@ -407,6 +411,54 @@ NULL
     }
     res
   })
+}
+
+# Per panel of the facet assignment `fa`, `spec` with the limits function of
+# each free continuous position scale (`free`, by aesthetic; the one
+# `.apply_limit_functions()` leaves in the spec) replaced by what it returns
+# for the range that panel's scale trains before the stats: the positions of
+# every layer in the panel, or in its grid column or row
+# (`.position_scale_key()`). `.panel_inputs()` then removes the rows outside
+# them before the stat, as ggplot2 censors by the limits its function gives
+# for each panel's range before it computes the stats. Finding that range
+# resolves the panels once without the limits. `try_or_null` wraps that
+# resolve (`.resolve_panels(safe = )`).
+.panel_limit_specs <- function(spec, fa, free = NULL, try_or_null = identity) {
+  np <- length(fa$panels)
+  out <- rep(list(spec), np)
+  fun_scales <- which(vapply(
+    spec@scales,
+    function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
+    logical(1)
+  ))
+  if (!length(fun_scales) || !np) {
+    return(out)
+  }
+  free <- free %||% .free_position_aes(spec)
+  # (its warnings come again from the resolve with the limits)
+  probe <- suppressWarnings(lapply(fa$panels, function(p) {
+    try_or_null(.panel_inputs(spec, p))
+  }))
+  for (i in fun_scales) {
+    sc <- spec@scales[[i]]
+    key <- .position_scale_key(spec, fa, free, sc@aesthetic, np)
+    for (k in unique(key)) {
+      sel <- which(key == k)
+      raw <- .pre_stat_positions(
+        unlist(probe[sel], recursive = FALSE),
+        sc@aesthetic
+      )
+      fin <- raw[is.finite(raw)]
+      if (!length(fin)) {
+        next
+      }
+      lim <- .limits_from_function(sc@domain, range(fin), sc@aesthetic)
+      for (j in sel) {
+        out[[j]]@scales[[i]]@domain <- lim
+      }
+    }
+  }
+  out
 }
 
 # Does a layer of `spec` bin over the scale range (`.SCALE_RANGE_STATS`), or
