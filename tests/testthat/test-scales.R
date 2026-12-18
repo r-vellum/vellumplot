@@ -1474,6 +1474,58 @@ test_that("a function as limits drops each free panel's rows outside them before
   }
 })
 
+test_that("a function as limits drops the rows outside its limits for the data range before the stat, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  seen <- list()
+  lf <- function(r) {
+    seen[[length(seen) + 1L]] <<- r
+    c(r[1] + 2, r[2])
+  }
+  facets <- list(
+    none = list(identity, NULL),
+    wrap = list(
+      function(p) facet_wrap(p, ~cyl, scales = "free_x"),
+      ggplot2::facet_wrap(~cyl, scales = "free_x")
+    ),
+    grid = list(
+      function(p) facet_grid(p, am ~ cyl, scales = "free_x"),
+      ggplot2::facet_grid(am ~ cyl, scales = "free_x")
+    )
+  )
+  for (nm in names(facets)) {
+    seen <- list()
+    p <- vplot(mtcars) |>
+      mark_smooth(x = wt, y = mpg, method = "lm", formula = y ~ x) |>
+      facets[[nm]][[1]]() |>
+      scale_y_continuous(limits = lf)
+    built <- suppressWarnings(build_panels(p))
+    # first on mpg's own range, which removes the rows below 12.4 before the
+    # fit
+    expect_equal(seen[[1]], range(mtcars$mpg), info = nm)
+    g <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+      ggplot2::geom_smooth(method = "lm", formula = y ~ x) +
+      facets[[nm]][[2]] +
+      ggplot2::scale_y_continuous(limits = lf)
+    gb <- suppressWarnings(ggplot2::ggplot_build(g))
+    # then on the fitted range, for the axis
+    expect_equal(
+      built$scales$y$data_range,
+      gb$layout$panel_scales_y[[1]]$get_limits(),
+      tolerance = 1e-6,
+      info = nm
+    )
+    theirs <- gb$data[[1]]
+    for (i in seq_along(built$panels)) {
+      expect_equal(
+        built$panels[[i]]$resolved[[1]]$values$y,
+        theirs$y[theirs$PANEL == i],
+        tolerance = 1e-6,
+        info = paste(nm, "panel", i)
+      )
+    }
+  }
+})
+
 test_that("summary() shows a function as limits", {
   withr::local_options(cli.width = 200)
   out <- cli::cli_fmt(summary(

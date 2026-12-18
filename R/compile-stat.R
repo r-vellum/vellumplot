@@ -732,8 +732,8 @@ NULL
     if (is.null(tr) || !length(v)) v else suppressWarnings(tr$transform(v))
   }
   raw <- .pre_stat_positions(lays, axis)
-  # a limits function left in the spec (a free scale's,
-  # `.apply_limit_functions()`) maps the range of these layers' values
+  # a limits function left in the spec (`.apply_limit_functions()`) maps the
+  # range of these layers' values
   if (!is.null(sc) && is.function(sc@domain)) {
     fin <- raw[is.finite(raw)]
     if (!length(fin)) {

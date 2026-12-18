@@ -414,11 +414,11 @@ NULL
 }
 
 # Per panel of the facet assignment `fa`, `spec` with the limits function of
-# each free continuous position scale (`free`, by aesthetic; the one
-# `.apply_limit_functions()` leaves in the spec) replaced by what it returns
-# for the range that panel's scale trains before the stats: the positions of
-# every layer in the panel, or in its grid column or row
-# (`.position_scale_key()`). `.panel_inputs()` then removes the rows outside
+# each continuous position scale (`.apply_limit_functions()` leaves it in the
+# spec) replaced by what it returns for the range that panel's scale trains
+# before the stats: the positions of every layer in every panel on a fixed
+# scale, or on a free one (`free`, by aesthetic) in the panel or its grid
+# column or row (`.position_scale_key()`). `.panel_inputs()` then removes the rows outside
 # them before the stat, as ggplot2 censors by the limits its function gives
 # for each panel's range before it computes the stats. Finding that range
 # resolves the panels once without the limits. `try_or_null` wraps that
@@ -1456,29 +1456,24 @@ NULL
     L$mark %in% c("venn", "waffle")
 }
 
-# `spec` with the function `limits` of its shared continuous x and y scales
+# `spec` with the function `limits` of its continuous x and y scales
 # (`scale_x_continuous(limits = function(r) ...)`) replaced by what the
-# function returns for the range the scale trains without them, in data
-# units, as ggplot2 calls it with the trained range. That range is only known
-# after the stats, so the panels are built once without the limits to find it.
-# A free scale (`facet_wrap(scales = "free_x")`) keeps its function: as in
-# ggplot2 it is called per panel, on that panel's range, by the stats that
-# lay bins over the range (`.stat_scale_range()`) and by the training
-# (`.train_position_continuous()`).
+# function returns for the range the scale trains without them, when the
+# panels are built against an animation's frozen scales (`frozen_scales`),
+# which every keyframe shares. That range is only known after the stats, so
+# the panels are built once without the limits to find it. Otherwise each
+# scale keeps its function, as ggplot2 calls it twice: on the range before
+# the stats, to remove the rows outside the limits
+# (`.panel_limit_specs()`, and the stats that lay bins over the range,
+# `.stat_scale_range()`), and on the range after them, for the axis
+# (`.train_position_continuous()`); per panel on a free scale.
 .apply_limit_functions <- function(spec, frozen_scales = NULL) {
-  free <- if (is.null(frozen_scales)) {
-    .free_position_aes(spec)
-  } else {
-    c(x = FALSE, y = FALSE)
+  if (is.null(frozen_scales)) {
+    return(spec)
   }
   idx <- which(vapply(
     spec@scales,
-    function(s) {
-      s@aesthetic %in%
-        c("x", "y") &&
-        is.function(s@domain) &&
-        !isTRUE(free[[s@aesthetic]])
-    },
+    function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
     logical(1)
   ))
   if (!length(idx)) {
