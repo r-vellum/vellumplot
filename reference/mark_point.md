@@ -243,8 +243,10 @@ in ggplot2 (a fraction of the band on a categorical axis, days on a date
 axis); the default is 90% of the smallest gap between bars. Dodged bars
 share it. `fill` fills the bars and a `color` given alongside it
 outlines them (`fill = "steelblue", color = "white"`); a `color` alone
-fills them. The count stat computes `count` and `prop`, the share of its
-group (or of the layer, ungrouped), for use with
+fills them. `fill = NA` leaves the bars hollow, as in ggplot2:
+`fill = NA, color = "black"` draws their outlines only. The count stat
+computes `count` and `prop`, the share of its group (or of the layer,
+ungrouped), for use with
 [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md),
 e.g. `y = after_stat(prop)`. `density` is an older name for `prop`. Map
 `weight` to count each row by its weight instead of once (`weight = n`

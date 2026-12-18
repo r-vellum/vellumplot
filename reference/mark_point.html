@@ -274,6 +274,7 @@ band on a categorical axis, days on a date axis); the default is 90% of the
 smallest gap between bars. Dodged bars share it.
 <code>fill</code> fills the bars and a <code>color</code> given alongside it outlines them
 (<code>fill = "steelblue", color = "white"</code>); a <code>color</code> alone fills them.
+<code>fill = NA</code> leaves the bars hollow, as in ggplot2: <code>fill = NA, color = "black"</code> draws their outlines only.
 The count stat computes <code>count</code> and <code>prop</code>, the share of its group (or of the
 layer, ungrouped), for use with <code><a href="after_stat.html">after_stat()</a></code>, e.g.
 <code>y = after_stat(prop)</code>. <code>density</code> is an older name for <code>prop</code>. Map <code>weight</code>
