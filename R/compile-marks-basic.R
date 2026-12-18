@@ -1252,6 +1252,8 @@ NULL
 # training (`.mark_extent_data()`), so the trained axis covers exactly the bars
 # drawn.
 .bar_geometry <- function(L, xp, band, n, map = NULL) {
+  # a nudge along a discrete category axis (`.position_nudge()`)
+  xp <- xp + (L$nudge_native[[if (.bar_horizontal(L)) "y" else "x"]] %||% 0)
   w <- rep_len(L$values$width %||% L$params$width %||% (0.9 * band), n)
   xc <- xp
   if (!L$position %in% c("dodge", "dodge2")) {
