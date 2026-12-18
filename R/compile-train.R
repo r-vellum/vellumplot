@@ -297,6 +297,8 @@ NULL
 # its own labels and title. `tfun` is the primary data->native map, `rng` the
 # primary data range, `domain` the primary native domain (shared by both axes),
 # and `primary_breaks`/`primary_labels` the trained primary axis (for `dup_axis`).
+# `break_domain` is the native range the primary computed its breaks over
+# (`.break_domain()`).
 # `tr` is the primary's transform: as in ggplot2, the secondary's default breaks
 # come from its break function (log breaks on a log10 axis), and the lookup grid
 # is spaced evenly along the axis rather than in data units.
@@ -310,7 +312,8 @@ NULL
   primary_labels,
   domain,
   aesthetic,
-  tr = .TRANSFORMS$identity
+  tr = .TRANSFORMS$identity,
+  break_domain = domain
 ) {
   # `breaks = NULL` hides the secondary axis's breaks, as in ggplot2.
   if (isFALSE(sec@breaks)) {
@@ -368,8 +371,9 @@ NULL
   }
   # As on the primary axis, the breaks span the expanded range: the lookup
   # grid is extended over the padding where the transform has values there
-  # and stays monotonic (it is checked over the data only, as in ggplot2).
-  brng <- .break_range(domain, c(lo, hi), tr)
+  # and stays monotonic (it is checked over the data only, as in ggplot2),
+  # over the range the primary's breaks span (`break_domain`).
+  brng <- .break_range(break_domain, c(lo, hi), tr)
   if (brng[1] < lo || brng[2] > hi) {
     pg2 <- tr$inverse(seq(
       tr$transform(brng[1]),
@@ -1636,11 +1640,8 @@ NULL
     # Breaks span the expanded range, as ggplot2 computes them, so a break in
     # the padding beyond the data is drawn too (as on a date axis), unless
     # the axis keeps them to the data at an end (`pad_ends`).
-    brng <- .break_range(
-      .break_domain(domain, unpadded, pad_ends, degenerate),
-      rng,
-      tr
-    )
+    bdom <- .break_domain(domain, unpadded, pad_ends, degenerate)
+    brng <- .break_range(bdom, rng, tr)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
@@ -1665,7 +1666,8 @@ NULL
         labels,
         domain,
         aesthetic,
-        tr
+        tr,
+        break_domain = bdom
       )
       if (!is.null(sec_list)) {
         sec_list <- .attach_sec_guide(sec_list, sec_spec, scalespec)

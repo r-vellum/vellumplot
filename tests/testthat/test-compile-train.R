@@ -1596,6 +1596,13 @@ test_that("an axis computes its breaks over the bare range where a coord drops i
     y_labels(p |> scale_y_log10() |> coord_cartesian(expand = FALSE)),
     c("7", "10", "20")
   )
+  # a secondary axis breaks the range the primary does
+  sec <- build_panels(
+    p |>
+      scale_y_continuous(sec.axis = sec_axis(~ . * 10)) |>
+      coord_cartesian(expand = FALSE)
+  )$scales$y$sec
+  expect_identical(sec$labels, c("100", "150", "200", "250"))
   # a date axis breaks its bare range too
   dd <- data.frame(
     x = as.Date(c("2020-01-20", "2020-06-01", "2021-11-10")),
