@@ -19,7 +19,10 @@ the mapped expression or the primary axis guide's \code{title}). Give it to
 \examples{
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
-  scale_y_continuous("Miles per gallon", sec.axis = sec_axis(~ . * 0.425, name = derive()))
+  scale_y_continuous(
+    name = "Miles per gallon",
+    sec.axis = sec_axis(~ . * 0.425, name = derive())
+  )
 }
 \seealso{
 \code{\link[=sec_axis]{sec_axis()}}

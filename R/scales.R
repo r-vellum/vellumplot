@@ -60,7 +60,10 @@ waiver <- function() structure(list(), class = "waiver")
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>
-#'   scale_y_continuous("Miles per gallon", sec.axis = sec_axis(~ . * 0.425, name = derive()))
+#'   scale_y_continuous(
+#'     name = "Miles per gallon",
+#'     sec.axis = sec_axis(~ . * 0.425, name = derive())
+#'   )
 #' @export
 derive <- function() structure(list(), class = "derived")
 

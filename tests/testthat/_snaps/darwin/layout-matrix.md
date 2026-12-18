@@ -710,7 +710,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
-      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), cell y-axis titles, and cell y tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), cell secondary y-axis titles, cell y-axis titles, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
@@ -743,14 +743,17 @@
           cell-2-axis-y-1
           cell-2-axis-y2-1
           cell-2-axis-title-y
+          cell-2-axis-title-y2
       cell-3-panel-1-1 {layer-1-point-g7}
       cell-3-axis-y-4
       cell-3-axis-y2-4
       cell-3-axis-title-y
+      cell-3-axis-title-y2
       cell-4-panel-1-1 {layer-1-point-g8}
       cell-4-axis-y-12
       cell-4-axis-y2-12
       cell-4-axis-title-y
+      cell-4-axis-title-y2
       cell-4-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A | B
@@ -763,8 +766,11 @@
       text cell-1-inset-1-axis-title-x: mpg
       text cell-1-inset-1-panel-area: Inset
       text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-y2: qsec
       text cell-3-axis-title-y: drat
+      text cell-3-axis-title-y2: drat
       text cell-4-axis-title-y: hp
+      text cell-4-axis-title-y2: hp
       text cell-4-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -965,10 +971,12 @@
           axis-y-1
           axis-y2-1
           axis-title-y
+          axis-title-y2
           legend-inside-anchor
             legend
       pan: panel-1-1
       text axis-title-y: mpg
+      text axis-title-y2: mpg
       text legend: cyl_f | 4 | 6 | 8
       key <bare> (26)
       key legend:color (3)
@@ -980,10 +988,12 @@
           axis-y-1
           axis-y2-1
           axis-title-y
+          axis-title-y2
           legend-inside-anchor
             legend
       pan: panel-1-1
       text axis-title-y: mpg
+      text axis-title-y2: mpg
       text legend: cyl_f | 4 | 6 | 8
       key <bare> (18)
       key legend:color (3)
@@ -1135,16 +1145,20 @@
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-title-y
+      cell-1-axis-title-y2
       cell-1-legend-inside-anchor
         cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-title-y
+      cell-2-axis-title-y2
       cell-2-legend-inside-anchor
         cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-y2: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       text <root>: A | B
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -1564,12 +1578,14 @@
                 mark-1-axis-y-2
                 mark-1-axis-y2-2
                 mark-1-axis-title-y
+                mark-1-axis-title-y2
           axis-y-1
           axis-x-3
           axis-title-y
           axis-title-x
       pan: panel-1-1, mark-1-panel-1-1
       text mark-1-axis-title-y: mpg
+      text mark-1-axis-title-y2: mpg
       text mark-1-panel-area: A
       text axis-title-y: y
       text axis-title-x: x
@@ -1609,10 +1625,12 @@
           axis-x2-3
           axis-title-y
           axis-title-x
+          axis-title-y2
           axis-title-x2
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
+      text axis-title-y2: mpg
       text axis-title-x2: twice
       key <bare> (26)
       -- frame 3
@@ -1626,10 +1644,12 @@
           axis-x2-3
           axis-title-y
           axis-title-x
+          axis-title-y2
           axis-title-x2
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
+      text axis-title-y2: mpg
       text axis-title-x2: twice
       key <bare> (18)
       -- keyframe first
@@ -1669,14 +1689,18 @@
       cell-1-axis-x-3
       cell-1-axis-y2-4
       cell-1-axis-title-y
+      cell-1-axis-title-y2
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-10
       cell-2-axis-y2-4
       cell-2-axis-title-y
+      cell-2-axis-title-y2
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-y2: mpg
       text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-y2: qsec
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
@@ -2872,34 +2896,34 @@
       case 07 cea7e049a2132109e37f2017145a24a5
       case 08 7f56a3bfa176ddb4eca3fba1310adcfd
       case 09 b8b55e3046b301bf18b57032d3557ed8
-      case 10 93537840b1c83e48b0f850873c6cbe36
+      case 10 38e46d430ba8c965f6cba2a1f12203fd
       case 11 d20c41a93ce03b65375a8edf44575289
       case 12 b02360a7bf1807bd291ca313f2d1aa23
       case 13 734c9d486a351069b32995e4419fc6b2
-      case 14 b07d86bc0181a3cce24ce9540a192fa4
+      case 14 4bcc5e1d555038a2a47d148a0bde06d7
       case 15 235428a711883ba1a1b53d76ed9e0acb
       case 16 4c9cdd9c75be249fcfd9c3979b9a6a03
       case 17 2340b3dd57fa96de4cf1664ad5406de4
       case 18 3a0594e523e7bcb05d755b45e0454b00
-      case 19 a124675849201f406c05f2dd3bda8170 8cb98554a1ccef92ba2649e0ff2625a7
+      case 19 afd1ffd1f760524421da685ec2f358ac 3808b876591c3aab53449e575a62f161
       case 20 dd80bb5ff504697cae5ce4ad39e6c94f
       case 21 ba9e758c3080ed6082c5d05bd54ae6b2
       case 22 3065258d574c746dca00c885d7c2e203
       case 23 f5c9f9b11a6becea376698dd9e181a21
       case 24 6ab09981fdbbe7574a226811ec9930c2
-      case 25 8ee25c913021ef173bc22188b1db35a6
-      case 26 19d16b53221dd2f289082777ab651442
-      case 27 e690a398ac1226345d0f17aa4795e62b
+      case 25 83074301c939143f41ec16bd16b4988e
+      case 26 735dcdc68ddcb54c4cdaabd74f027dc7
+      case 27 d1bb80a090898ed31db7921f059d2846
       case 28 bf8f7837edfbcde28d185a10241ead46
       case 29 8c7bb75e88197f6f320059e63be48998
       case 30 167f7476a740701e0caea59314c1b613
       case 31 9ea271ee23642a9bb01b4506195719a9
       case 32 868453a16cdd5e236d0a8082c2ec2af5
-      case 33 b10333fdc721ca25f61eacc593f4fdfc
+      case 33 9bcbefa8ac38a3def20972fdfa41cbd8
       case 34 a136882cd12675ca083d71329a7baaa5
-      case 35 cd33b91e40ca49c77f957b65820b455d
-      case 36 7878fbde454d17101c9345767008915d c2a5739998f42cef177b7d4e2d3af887
-      case 37 788db95353fa4b931241215d0d5b7d60
+      case 35 261a33625fc28159ba6b2f78651b5d2b
+      case 36 88c08c72dda5a106e3acb0e197bef42f dd082b8b99d7683a2b2a5e53a46bc90e
+      case 37 e6197baafa9b47481059b9a970c3ae20
       case 38 926963cf3cd53e620fc6096b29b394f8 c254fe35e25ba28f43fadf3b92f18d62
       case 39 ac5fa3137fa85975c3480fcb7c1c1aba 3505b1955457b2f800137ecdc7bf0072
       case 40 3712edf8a39b1ac5be4ece359b966c42
@@ -2917,7 +2941,7 @@
       case 52 c3bf1db9f50e4ec651b120c4ac3c40b4
       case 53 525ab0b72c288f8e3fa780c217ed52f4
       case 54 4060c694f9b437e7e79730c464ad0282 e13e8c1cbe35fff01b04cc16d58f0452
-      case 55 f1bebd07b95f3ec857858bdf98c2f7ca
+      case 55 f39c6c458aa74a903a25ebe8ccd63b96
       case 56 da155c6a120fc7c217d6eca97bb17338 a00ff6553cf727a1af443dc8429618a2
       case 57 88179813c8b8cc6558c96bbe44bc0053
       case 58 16f8167e69e42bd0aa6524bcce652894
@@ -2951,12 +2975,12 @@
       case 86 error
       case 87 507f38b8598314a5f33c10bf815f83ba
       case 88 d0747a95ac0cc5f246f3cff012812ec0 3e00f3ef48cc5bab5653a7222caeee1b
-      case 89 0005d4cd02a80ac9a1596fcd062d2ab8
-      case 90 aac4a577a4ece9c69d4652aa0aaa1302
-      case 91 e15a1135ed3f43db14a16f369efcf689
-      case 92 0b96fa89b25f05273811414c37d4d9b1
-      case 93 f42ac5cc9f16279dc9691ab8553c5d61
-      case 94 d480c23feed31b35671b69e8bac65214
+      case 89 8cbdfa5f403fd53bfdf63204ba40e812
+      case 90 bcfef35e23c309c6b62dadd62de9ea68
+      case 91 c5992be1b9e5d11e9262671abe8925f0
+      case 92 275f84025b6c046b4c6c85b3d2f7fa48
+      case 93 af2eb2f9f94c060391684f5cb046f944
+      case 94 51364584525c4260980041261ed234da
       case 95 75cb135f21512e137d9806cf569fbd0d
       case 96 f8e0317808ac23c2e5255a9a1409b026
       case 97 092e32a739da2fc16cd1d9270861013a

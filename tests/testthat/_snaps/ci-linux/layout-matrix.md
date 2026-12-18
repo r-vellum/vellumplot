@@ -705,7 +705,7 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=grid legend=collect sec=both coord=cartesian marginal=none inset=panel xlab=long page=mid titles=tags interact=none anim=none
-      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), cell y-axis titles, and cell y tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell legends, cell secondary x axes, cell x-axis titles, cell x tick labels (with their ticks), cell secondary y tick labels (with their ticks), cell secondary y-axis titles, cell y-axis titles, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
@@ -738,14 +738,17 @@
           cell-2-axis-y-1
           cell-2-axis-y2-1
           cell-2-axis-title-y
+          cell-2-axis-title-y2
       cell-3-panel-1-1 {layer-1-point-g7}
       cell-3-axis-y-4
       cell-3-axis-y2-4
       cell-3-axis-title-y
+      cell-3-axis-title-y2
       cell-4-panel-1-1 {layer-1-point-g8}
       cell-4-axis-y-12
       cell-4-axis-y2-12
       cell-4-axis-title-y
+      cell-4-axis-title-y2
       cell-4-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text <root>: A | B
@@ -758,8 +761,11 @@
       text cell-1-inset-1-axis-title-x: mpg
       text cell-1-inset-1-panel-area: Inset
       text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-y2: qsec
       text cell-3-axis-title-y: drat
+      text cell-3-axis-title-y2: drat
       text cell-4-axis-title-y: hp
+      text cell-4-axis-title-y2: hp
       text cell-4-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -960,10 +966,12 @@
           axis-y-1
           axis-y2-1
           axis-title-y
+          axis-title-y2
           legend-inside-anchor
             legend
       pan: panel-1-1
       text axis-title-y: mpg
+      text axis-title-y2: mpg
       text legend: cyl_f | 4 | 6 | 8
       key <bare> (26)
       key legend:color (3)
@@ -975,10 +983,12 @@
           axis-y-1
           axis-y2-1
           axis-title-y
+          axis-title-y2
           legend-inside-anchor
             legend
       pan: panel-1-1
       text axis-title-y: mpg
+      text axis-title-y2: mpg
       text legend: cyl_f | 4 | 6 | 8
       key <bare> (18)
       key legend:color (3)
@@ -1130,16 +1140,20 @@
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-panel-1-1 {layer-1-point-g1}
       cell-1-axis-title-y
+      cell-1-axis-title-y2
       cell-1-legend-inside-anchor
         cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-title-y
+      cell-2-axis-title-y2
       cell-2-legend-inside-anchor
         cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-y2: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       text <root>: A | B
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -1557,12 +1571,14 @@
                 mark-1-axis-y-2
                 mark-1-axis-y2-2
                 mark-1-axis-title-y
+                mark-1-axis-title-y2
           axis-y-1
           axis-x-3
           axis-title-y
           axis-title-x
       pan: panel-1-1, mark-1-panel-1-1
       text mark-1-axis-title-y: mpg
+      text mark-1-axis-title-y2: mpg
       text mark-1-panel-area: A
       text axis-title-y: y
       text axis-title-x: x
@@ -1602,10 +1618,12 @@
           axis-x2-3
           axis-title-y
           axis-title-x
+          axis-title-y2
           axis-title-x2
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
+      text axis-title-y2: mpg
       text axis-title-x2: twice
       key <bare> (26)
       -- frame 3
@@ -1619,10 +1637,12 @@
           axis-x2-3
           axis-title-y
           axis-title-x
+          axis-title-y2
           axis-title-x2
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
+      text axis-title-y2: mpg
       text axis-title-x2: twice
       key <bare> (18)
       -- keyframe first
@@ -1662,14 +1682,18 @@
       cell-1-axis-x-3
       cell-1-axis-y2-4
       cell-1-axis-title-y
+      cell-1-axis-title-y2
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-4
       cell-2-axis-x-10
       cell-2-axis-y2-4
       cell-2-axis-title-y
+      cell-2-axis-title-y2
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-y2: mpg
       text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-y2: qsec
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
