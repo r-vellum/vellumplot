@@ -601,6 +601,19 @@ test_that("a date axis exports on a utc scale with the format vellumplot labels 
   )
 })
 
+test_that("date_minor_breaks is reported, as Vega-Lite draws no minor gridlines", {
+  d <- data.frame(day = as.Date("2020-01-01") + 0:40, v = 1:41)
+  p <- vplot(d) |> mark_line(x = day, y = v)
+  expect_no_warning(spec_to_vegalite(p))
+  expect_warning(
+    vl <- spec_to_vegalite(p |> scale_x_date(date_minor_breaks = "1 week")),
+    "date_minor_breaks '1 week' (x, no minor gridlines in Vega-Lite)",
+    fixed = TRUE
+  )
+  # the axis is written as without it
+  expect_identical(vl, spec_to_vegalite(p))
+})
+
 test_that("a date axis exports the ticks and the date_labels vellumplot draws", {
   d <- data.frame(day = as.Date("2020-01-01") + 0:40, v = 1:41)
   p <- vplot(d) |>

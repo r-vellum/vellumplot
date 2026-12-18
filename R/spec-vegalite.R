@@ -2342,6 +2342,8 @@ NULL
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
 #' as DateTime objects in UTC), and read back as its breaks on import.
+#' Vega-Lite draws no minor gridlines, so a date or time axis's
+#' `date_minor_breaks` is reported and left out.
 #'
 #' The bridge covers a **documented subset** (see the "Specs, agents, and
 #' interoperability" article). Anything it cannot map — polar/flipped
@@ -2671,6 +2673,20 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         }
         # the axis after the scale, whether the breaks were given or not
         d <- d[c(setdiff(names(d), "axis"), intersect("axis", names(d)))]
+      }
+      # Vega-Lite draws no minor gridlines (its axes have no minor ticks),
+      # so the ones a date or time axis's `date_minor_breaks` steps are lost
+      if (vlc %in% c("x", "y") && !is.null(sc$date_minor_breaks)) {
+        .vl_note(
+          notes,
+          paste0(
+            "date_minor_breaks '",
+            sc$date_minor_breaks,
+            "' (",
+            aes,
+            ", no minor gridlines in Vega-Lite)"
+          )
+        )
       }
       # Vega-Lite takes no `zero` on a utc scale (a time of day)
       if (

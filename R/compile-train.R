@@ -1469,7 +1469,13 @@ NULL
     bare = if (!degenerate) unpadded
   )
   if (!is.null(minor_breaks)) {
-    out <- .scale_set(out, minor_breaks = minor_breaks)
+    # with the interval that stepped them, so a host that re-ticks a zoomed
+    # axis (vellumwidget) steps its minor gridlines by it too
+    out <- .scale_set(
+      out,
+      minor_breaks = minor_breaks,
+      minor_interval = scalespec@date_minor_breaks
+    )
   }
   out
 }

@@ -115,6 +115,27 @@ test_that("a Date axis reports type='date' + time_unit='day' with epoch-day valu
   expect_true(s$x$data_lo == as.numeric(min(df$d)))
 })
 
+test_that("a date axis reports the minor breaks and interval of its date_minor_breaks", {
+  df <- data.frame(d = as.Date("2020-01-01") + c(0, 20, 40, 60), y = 1:4)
+  p <- vplot(df) |> mark_point(x = d, y = y)
+  # none without it: a host draws them midway between the breaks
+  s <- panel_scales(p)
+  expect_null(s$x$minor_interval)
+  expect_null(s$x$minor_breaks)
+  s <- panel_scales(p |> scale_x_date(date_minor_breaks = "1 week"))
+  expect_identical(s$x$minor_interval, "1 week")
+  expect_identical(
+    as.numeric(s$x$minor_breaks),
+    as.numeric(
+      build_panels(
+        p |> scale_x_date(date_minor_breaks = "1 week")
+      )$scales$x$minor_breaks
+    )
+  )
+  # a week apart, where they do not fall on a major break
+  expect_true(all(diff(as.numeric(s$x$minor_breaks)) %% 7 == 0))
+})
+
 test_that("a POSIXct axis reports type='datetime' + time_unit='second'", {
   df <- data.frame(
     t = as.POSIXct("2020-01-01 00:00", tz = "UTC") + c(0, 3600, 7200),
