@@ -491,7 +491,12 @@ test_that("tick labels that collide thin at every width", {
   ]
   ylab <- ylab[order(ylab$y0), ]
   if (nrow(ylab) > 1L) {
-    expect_true(all(ylab$y0[-1] >= ylab$y1[-nrow(ylab)] - 0.5))
+    # (labels that overlap by less than `.TOUCH_SHARE` of their height only
+    # touch, and are kept)
+    n <- nrow(ylab)
+    h <- ylab$y1 - ylab$y0
+    touch <- .TOUCH_SHARE * pmax(h[-1], h[-n])
+    expect_true(all(ylab$y0[-1] >= ylab$y1[-n] - touch - 0.5))
   }
 })
 

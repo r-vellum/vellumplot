@@ -2048,6 +2048,93 @@
       meta legend:color: tooltip=6 legend_for=6
       lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3)
 
+# case 47: container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
+
+    Code
+      cat(lines, sep = "\n")
+    Output
+      container=nested facet=none legend=nested_collect sec=none coord=cartesian marginal=density inset=panel xlab=long page=normal titles=titles interact=none anim=none
+      warning: Not enough room for the panels: left out the inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      ! The panels still have almost no room.
+      i Make the inset larger to keep them.
+      cell-1-plot
+        cell-1-plot-background
+        cell-1-panel-area
+          cell-1-panel-1-1 {layer-1-point-g1}
+          cell-1-marginal-top
+          cell-1-marginal-right
+          cell-1-axis-y-3
+          cell-1-axis-x-3
+          cell-1-axis-title-y
+          cell-1-axis-title-x
+          cell-1-inset-1
+            cell-1-inset-1-plot
+              cell-1-inset-1-plot-background
+              cell-1-inset-1-panel-area
+                cell-1-inset-1-panel-1-1 {layer-1-bar-g2}
+      cell-2-plot
+        cell-2-plot-background
+        cell-2-panel-area
+          cell-2-panel-1-1 {layer-1-point-g3}
+          cell-2-axis-y-1
+          cell-2-axis-x-3
+          cell-2-axis-title-y
+          cell-2-axis-title-x
+      comp-1-legend
+      comp-3-legend
+      cell-3-panel-1-1 {layer-1-point-g4}
+      cell-3-axis-y-4
+      cell-3-axis-x-3
+      cell-3-axis-title-y
+      cell-3-axis-title-x
+      cell-4-panel-1-1 {layer-1-point-g5}
+      cell-4-axis-y-12
+      cell-4-axis-x-3
+      cell-4-axis-title-y
+      cell-4-axis-title-x
+      pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
+      text <root>: A title | A subtitle | A caption
+      text cell-1-axis-title-y: mpg
+      text cell-1-axis-title-x: wt
+      text cell-2-axis-title-y: qsec
+      text cell-2-axis-title-x: hp
+      text comp-1-legend: cyl_f | 4 | 6 | 8
+      text comp-3-legend: cyl_f | 4 | 6 | 8
+      text cell-3-axis-title-y: drat
+      text cell-3-axis-title-x: disp
+      text cell-4-axis-title-y: hp
+      text cell-4-axis-title-x: qsec
+      model cell-1-plot-background (no meta)
+      model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
+        x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
+      model cell-1-axis-y-3 (no meta)
+      model cell-1-axis-x-3 (no meta)
+      model cell-1-inset-1-plot-background (no meta)
+      model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
+        x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-2-plot-background (no meta)
+      model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
+        x: continuous identity aes=x data=[52, 335] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[14.5, 22.9] grid=TRUE/TRUE
+      model cell-2-axis-y-1 (no meta)
+      model cell-2-axis-x-3 (no meta)
+      model comp-1-legend (no meta)
+      model comp-3-legend (no meta)
+      model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
+        x: continuous identity aes=x data=[71.1, 472] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[2.76, 4.93] grid=TRUE/TRUE
+      model cell-3-axis-y-4 (no meta)
+      model cell-3-axis-x-3 (no meta)
+      model cell-4-panel-1-1 cell=cell-4 cartesian=TRUE
+        x: continuous identity aes=x data=[14.5, 22.9] grid=TRUE/TRUE
+        y: continuous identity aes=y data=[52, 335] grid=TRUE/TRUE
+      model cell-4-axis-y-12 (no meta)
+      model cell-4-axis-x-3 (no meta)
+      lint scales: cell-1-inset-1 none; cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
+      lint legends: comp-1-legend(3) comp-3-legend(3)
+
 # case 49: container=vtable facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=short page=mid titles=none interact=none anim=none
 
     Code
