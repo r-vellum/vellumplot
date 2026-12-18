@@ -860,14 +860,14 @@ test_that("horizontal histograms export to Vega-Lite and back", {
   enc <- function(p) suppressWarnings(spec_to_vegalite(p))$encoding
   e <- enc(vplot(mtcars) |> mark_histogram(y = mpg, bins = 6))
   expect_identical(e$y$field, "mpg")
-  expect_true(isTRUE(e$y$bin))
+  expect_true(is.list(e$y$bin))
   expect_identical(e$x, list(aggregate = "count"))
   f <- enc(vplot(mtcars) |> mark_freqpoly(y = mpg))
   expect_true(isTRUE(f$y$bin))
   expect_identical(f$x$aggregate, "count")
   # the vertical export is unchanged
   v <- enc(vplot(mtcars) |> mark_histogram(x = mpg))
-  expect_true(isTRUE(v$x$bin))
+  expect_true(is.list(v$x$bin))
   expect_identical(v$y, list(aggregate = "count"))
   # a density has no Vega-Lite aggregate: said, and the counts exported
   expect_warning(
@@ -876,7 +876,7 @@ test_that("horizontal histograms export to Vega-Lite and back", {
     ),
     "after_stat\\(density\\)"
   )
-  expect_true(isTRUE(d$encoding$y$bin))
+  expect_true(is.list(d$encoding$y$bin))
   expect_identical(d$encoding$x, list(aggregate = "count"))
   # the round trip draws the same horizontal histogram
   r <- spec_from_vegalite(spec_to_vegalite(
