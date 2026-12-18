@@ -276,6 +276,15 @@ test_that("a discrete colour with no palette exports the colours vellumplot draw
     ord$scale$range,
     .vl_css_colours(.build_panels(p)$scales$color$colors)
   )
+  # Vega-Lite stacks and orders a legend by the sort, so the levels' order
+  # is the colour's sort too
+  expect_identical(ord$sort, c("c", "b", "a"))
+  bars <- vplot(transform(d, f = factor(g, levels = c("c", "a", "b")))) |>
+    mark_bar(x = x, y = y, fill = f)
+  vl <- spec_to_vegalite(bars)
+  expect_identical(vl$encoding$color$sort, c("c", "a", "b"))
+  back <- spec_from_vegalite(vl)
+  expect_identical(levels(back@data$f), c("c", "a", "b"))
   # the import reads them back as a palette that draws the same colours
   back <- spec_from_vegalite(spec_to_vegalite(p))
   expect_identical(

@@ -11,9 +11,8 @@ test_that("factor levels export as the Vega-Lite sort order", {
   )$encoding
   expect_identical(enc$x$sort, c("c", "a", "b"))
   expect_identical(enc$shape$sort, c("y", "x"))
-  # a colour's levels are its domain, paired with its colours, which fixes
-  # the order already
-  expect_null(enc$color$sort)
+  # a colour's levels are its domain too, paired with its colours
+  expect_identical(enc$color$sort, c("y", "x"))
   expect_identical(enc$color$scale$domain, c("y", "x"))
   # an unused level is dropped, as the trained scale drops it
   d$g <- factor(d$g, levels = c("z", "c", "a", "b"))

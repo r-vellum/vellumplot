@@ -2535,9 +2535,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         if (!isTRUE(d$type %in% .VL_FIELD_TYPES)) {
           d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
         }
-        if (is.null(d$scale$domain) && is.null(d$sort)) {
+        # a colour's domain pairs its levels with its colours, and Vega-Lite
+        # still stacks and orders its legend by the field's sort, so it
+        # takes both
+        colour_domain <- aes %in% c("color", "fill") && !is.null(d$scale$domain)
+        if ((is.null(d$scale$domain) || colour_domain) && is.null(d$sort)) {
           srt <- .vl_level_order(trained[[pos]], RL$values[[aes]])
-          if (!is.null(srt) && .vl_needs_escape(d$field)) {
+          if (
+            colour_domain && (length(srt) < 2L || .vl_needs_escape(d$field))
+          ) {
+            # the domain holds the levels' order already (a single level
+            # has none to keep)
+            srt <- NULL
+          } else if (!is.null(srt) && .vl_needs_escape(d$field)) {
             # Vega-Lite's sort array names its index field after the escaped
             # field and then misreads it, so the levels lose their order:
             # write them as the scale's domain, missing values last
