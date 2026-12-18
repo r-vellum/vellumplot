@@ -222,6 +222,101 @@ NULL
   list(color = hex(p[[1]], p[[2]]))
 }
 
+# Is a serialised layer a pie or donut (`mark_pie()`, `mark_donut()`) that
+# Vega-Lite draws as an arc: a stacked pie bar around a full polar circle,
+# its values on theta = "y", in a plot with no other coordinate setting
+# (`coord_radial()`'s partial arcs and inner axes have no arc equivalent).
+.vl_pie_layer <- function(L, coord) {
+  isTRUE(L$stat_params$pie) &&
+    identical(L$mark, "bar") &&
+    is.list(coord) &&
+    identical(coord$kind, "polar") &&
+    identical(coord$theta, "y") &&
+    !isTRUE(coord$radial) &&
+    is.null(coord$end)
+}
+
+# A pie's theta channel: its values stacked around the circle as vellumplot
+# draws them, the first level last. Vega-Lite stacks the first level from
+# the start of its theta range, clockwise from twelve o'clock. vellumplot
+# measures `start` clockwise, and with `direction = -1` both its slices and
+# its `start` run counterclockwise. So the range runs backwards from
+# `start` + 2 pi down to `start`, or for `direction = -1` from `-start` up
+# to 2 pi - `start`.
+.vl_pie_theta <- function(def, coord) {
+  start <- coord$start %||% 0
+  def$scale$range <- if (identical(coord$direction, -1)) {
+    c(-start, 2 * pi - start)
+  } else {
+    c(start + 2 * pi, start)
+  }
+  def
+}
+
+# A donut's hole as the arc mark's `innerRadius`: `rmin`, its share of the
+# radius, of Vega-Lite's default arc radius (half the view's shorter side).
+.vl_pie_radius <- function(coord) {
+  r <- coord$rmin
+  if (!is.numeric(r) || length(r) != 1L || !is.finite(r) || r <= 0) {
+    return(list())
+  }
+  list(
+    innerRadius = list(expr = paste0(format(r, digits = 15), .VL_RADIUS_EXPR))
+  )
+}
+
+# The field a pie's slices are stacked by, when its levels are not in
+# ascending order.
+.VL_PIE_ORDER <- "vellumplot_pie_order"
+
+# The expression `.vl_pie_radius()` scales a donut's hole by.
+.VL_RADIUS_EXPR <- " * min(width, height) / 2"
+
+# The reverse, on import: an arc's polar coordinate from its theta scale's
+# range (`start`, `direction`) and its `innerRadius` (the hole), as the
+# export writes them. With no such range, Vega-Lite's own (0 to 2 pi) stacks
+# the first level clockwise from twelve o'clock, which vellumplot draws with
+# `direction = -1`. A hole in pixels, or in an expression of another form,
+# has no vellumplot equivalent: reported through `note`.
+.vl_pie_coord_from_vl <- function(range, m, note = function(x) NULL) {
+  start <- 0
+  direction <- -1
+  rg <- suppressWarnings(as.numeric(unlist(range)))
+  if (
+    length(rg) == 2L &&
+      all(is.finite(rg)) &&
+      isTRUE(all.equal(abs(diff(rg)), 2 * pi))
+  ) {
+    if (rg[1] > rg[2]) {
+      start <- rg[2]
+      direction <- 1
+    } else {
+      start <- -rg[1]
+    }
+  }
+  rmin <- 0
+  ir <- if (is.list(m)) m$innerRadius
+  if (is.list(ir) && is.character(ir$expr) && length(ir$expr) == 1L) {
+    num <- sub(.VL_RADIUS_EXPR, "", ir$expr, fixed = TRUE)
+    r <- suppressWarnings(as.numeric(num))
+    if (!identical(num, ir$expr) && isTRUE(r > 0 && r < 1)) {
+      rmin <- r
+    }
+  }
+  if (!is.null(ir) && rmin == 0) {
+    note("mark.innerRadius (not a share of the radius)")
+  }
+  list(
+    kind = "polar",
+    theta = "y",
+    start = start,
+    direction = direction,
+    rmin = rmin,
+    # a pie fills the circle, as `mark_pie()` sets it
+    expand = FALSE
+  )
+}
+
 # Is a vellumplot mark one both engines fill with its colour (a bar, area,
 # tile or pie)? With a `fill` beside it, its `color` is the outline,
 # Vega-Lite's `stroke`. A box plot has its own parts.
@@ -2362,6 +2457,18 @@ NULL
 #' and the colour is also on `stroke`, as this export writes an outlined box
 #' plot.
 #'
+#' A pie or donut ([mark_pie()], [mark_donut()]) exports as Vega-Lite's `arc`:
+#' its values stacked on `theta`, whose scale `range` runs from `start` + 2 pi
+#' back to `start` (for `direction = -1`, which turns `start` the other way
+#' too, from `-start` up to 2 pi - `start`), so the slices sit where
+#' vellumplot draws them, a donut's hole as the mark's `innerRadius` (a share
+#' of the default radius), and levels in an order of their own stacked by it
+#' (a computed `order` field). An arc imports as a pie (a donut with an
+#' `innerRadius` the export wrote), in the polar coordinate its theta range
+#' gives; an arc with Vega-Lite's own range is drawn with `direction = -1`,
+#' as Vega-Lite draws it. A theta that sums a field reads as that field; any
+#' other aggregate is refused, and a hole in pixels is reported.
+#'
 #' A bar, area, tile or pie is filled with its `fill` inside a `color`
 #' outline, and a `color` alone fills it. With a `fill`, the `fill` exports
 #' as Vega-Lite's `color`, which fills these marks, and the `color` as its
@@ -2580,7 +2687,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
 
   layer_to_vl <- function(L, i) {
-    mk <- .vl_get(.VL_MARK, L$mark)
+    # a pie or donut (`mark_pie()`: a stacked bar on one band, drawn around
+    # a polar theta = "y") is Vega-Lite's arc, its values stacked on theta
+    pie <- .vl_pie_layer(L, spec$coord)
+    mk <- if (pie) "arc" else .vl_get(.VL_MARK, L$mark)
     if (is.null(mk)) {
       .vl_note(notes, paste0("mark '", L$mark, "'"))
       mk <- "point"
@@ -2616,7 +2726,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     outlined <- (.vl_filled_mark(L$mark) || identical(L$mark, "boxplot")) &&
       "fill" %in% c(names(L$encoding), names(L$params))
     channel_of <- function(aes) {
-      if (bordered && aes %in% c("color", "fill")) {
+      if (pie && aes %in% c("x", "y")) {
+        # the pie's one band (`factor(1)`) has no Vega-Lite channel
+        c(x = NA_character_, y = "theta")[[aes]]
+      } else if (bordered && aes %in% c("color", "fill")) {
         c(color = "stroke", fill = "fill")[[aes]]
       } else if (outlined && identical(aes, "color")) {
         "stroke"
@@ -2629,6 +2742,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       vlc <- channel_of(aes)
+      if (identical(vlc, NA_character_)) {
+        next
+      }
       if (is.null(vlc)) {
         .vl_note(notes, paste0("encoding '", aes, "'"))
         next
@@ -2876,6 +2992,31 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # the type follows the field, where an imported channel has it
       enc[[vlc]] <- d[union(intersect(c("field", "type"), names(d)), names(d))]
     }
+    pie_order <- NULL
+    if (pie && !is.null(enc$theta)) {
+      enc$theta <- .vl_pie_theta(enc$theta, spec$coord)
+      mark_def <- c(mark_def, .vl_pie_radius(spec$coord))
+      # vellumplot stacks the slices in the fill's level order, Vega-Lite in
+      # ascending order of the field: levels in another order stack by
+      # their position in it, computed into a field of its own
+      fill_aes <- intersect(c("fill", "color"), names(L$encoding))[1]
+      lv <- if (!is.na(fill_aes) && is.character(enc$color$field)) {
+        .vl_level_order(trained[[fill_aes]], RL$values[[fill_aes]])
+      }
+      if (length(lv)) {
+        pie_order <- list(list(
+          calculate = paste0(
+            "indexof(",
+            .vl_expr_array(.vl_typed_domain(lv, RL$values[[fill_aes]])),
+            ", datum[",
+            .vl_expr_quote(enc$color$field),
+            "])"
+          ),
+          as = .VL_PIE_ORDER
+        ))
+        enc$order <- list(field = .VL_PIE_ORDER, type = "quantitative")
+      }
+    }
     tip <- if (i <= length(tips)) tips[[i]]
     if (!is.null(tip)) {
       lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
@@ -2972,7 +3113,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else {
       na[c("mark", "encoding")]
     }
-    res$transform <- na$transform
+    res$transform <- c(na$transform, pie_order)
     res
   }
 
@@ -3060,7 +3201,17 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       out$resolve <- res
     }
   }
-  if (!is.null(spec$coord) && !spec$coord$kind %in% c("cartesian")) {
+  # a pie's polar coordinate is its arc's
+  pies <- vapply(
+    spec$layers,
+    function(L) .vl_pie_layer(L, spec$coord),
+    logical(1)
+  )
+  if (
+    !is.null(spec$coord) &&
+      !spec$coord$kind %in% c("cartesian") &&
+      !(length(pies) && all(pies))
+  ) {
     .vl_note(notes, paste0("coord '", spec$coord$kind, "'"))
   }
 
@@ -3536,6 +3687,13 @@ spec_from_vegalite <- function(
         note_dropped(paste0("mark '", mk, "'"))
         "point"
       }
+    # an arc is a pie (`mark_pie()`): a stacked bar on one band, its theta
+    # the bar's y, drawn around a polar coordinate
+    arc <- identical(mark, "pie")
+    pie_coord <- NULL
+    if (arc) {
+      mark <- "bar"
+    }
     enc <- list()
     params <- list()
     stat <- "identity"
@@ -3560,6 +3718,47 @@ spec_from_vegalite <- function(
       def <- v$encoding[[vlc]]
       if (identical(vlc, "tooltip")) {
         next # read above, into the layer's tooltip
+      }
+      # the stacking order the export computes is the fill's level order
+      if (
+        arc &&
+          identical(vlc, "order") &&
+          identical(def$field, .VL_PIE_ORDER)
+      ) {
+        next
+      }
+      if (arc && identical(vlc, "theta")) {
+        # a sum of a field over each colour draws what the field's values
+        # stacked do; another aggregate has no value for `mark_pie()`
+        agg <- def$aggregate
+        if (identical(agg, "sum")) {
+          def$aggregate <- NULL
+        } else if (!is.null(agg) || is.null(def$field)) {
+          what <- if (is.null(agg)) {
+            "no field"
+          } else {
+            paste0("a ", agg, " aggregate")
+          }
+          cli::cli_abort(
+            c(
+              "Can't read a Vega-Lite arc as a pie: its theta is {what}.",
+              i = "{.fn mark_pie} draws a column of values: compute them first (e.g. count the rows), then map {.arg value} to it."
+            ),
+            call = NULL
+          )
+        }
+        # the theta range places the circle (`.vl_pie_theta()`)
+        pie_coord <- .vl_pie_coord_from_vl(
+          def$scale$range,
+          v$mark,
+          note_dropped
+        )
+        def$scale$range <- NULL
+        def$stack <- NULL
+        if (!length(def$scale)) {
+          def$scale <- NULL
+        }
+        vlc <- "y"
       }
       aes <- .vl_get(.VL_CHANNEL_INV, vlc) %||%
         {
@@ -3872,12 +4071,22 @@ spec_from_vegalite <- function(
         params$fill <- fill
       }
     }
+    if (arc) {
+      # the pie's one band, as `mark_pie()` adds it
+      enc$x <- list(expr = "factor(1)")
+      pie_coord <- pie_coord %||%
+        .vl_pie_coord_from_vl(NULL, v$mark, note_dropped)
+    }
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
         L$stat_params <- bin_params
       }
+    }
+    if (arc) {
+      L$stat_params <- list(pie = TRUE)
+      L$position <- "stack"
     }
     # `mark.orient` decides what the data cannot: bars over two continuous
     # axes run vertical unless told otherwise. Vega-Lite ignores it when an
@@ -3895,10 +4104,17 @@ spec_from_vegalite <- function(
     if (length(params)) {
       L$params <- params
     }
+    # the polar coordinate of an arc, taken off the layer below
+    attr(L, "vl_pie_coord") <- pie_coord
     L
   }
 
   layers <- lapply(views, view_to_layer)
+  pie_coord <- NULL
+  for (k in seq_along(layers)) {
+    pie_coord <- pie_coord %||% attr(layers[[k]], "vl_pie_coord")
+    attr(layers[[k]], "vl_pie_coord") <- NULL
+  }
 
   # inline data.values (row-wise) -> a data frame for from_spec.
   if (is.null(data) && !is.null(vl$data$values)) {
@@ -3936,6 +4152,9 @@ spec_from_vegalite <- function(
   }
   if (!is.null(facet_ir)) {
     ir$facet <- facet_ir
+  }
+  if (!is.null(pie_coord)) {
+    ir$coord <- pie_coord
   }
   if (!is.null(resolve_ir)) {
     ir$resolve <- resolve_ir
