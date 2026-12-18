@@ -160,7 +160,9 @@ LayerSpec <- S7::new_class(
 # `guide` is the axis guide a duplicate derives from its scale's own `guide =`
 # (as ggplot2's `derive()`, which reads the scale's guide, not `guides()`);
 # `own_guide` the one given with `sec_axis(guide = )` or `dup_axis(guide = )`,
-# which wins over it.
+# which wins over it. `source` is the transform as the serializer writes it
+# (`.sec_source()`): a formula's text or a scales transform's name, or NULL
+# for an R function, which does not serialize.
 SecAxisSpec <- S7::new_class(
   "SecAxisSpec",
   package = "vellumplot",
@@ -171,7 +173,8 @@ SecAxisSpec <- S7::new_class(
     labels = S7::new_property(S7::class_any, default = NULL), # explicit labels / fn
     dup = S7::new_property(S7::class_logical, default = FALSE), # a plain duplicate
     guide = S7::new_property(S7::class_any, default = NULL), # derived axis guide
-    own_guide = S7::new_property(S7::class_any, default = NULL) # sec_axis(guide = )
+    own_guide = S7::new_property(S7::class_any, default = NULL), # sec_axis(guide = )
+    source = S7::new_property(S7::class_any, default = NULL) # serializable transform
   )
 )
 

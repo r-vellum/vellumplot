@@ -275,6 +275,35 @@ derive <- function() structure(list(), class = "derived")
   ))
 }
 
+# How the serializer writes a secondary axis's `transform`: a formula as its
+# text (`list(formula = "~. * 2")`), a scales transform object by the name
+# `scales::as.transform()` rebuilds it from (`list(trans = "log10")` for
+# `transform_log10()`, whose own name is "log-10") when the rebuilt one maps
+# values alike (a `transform_pseudo_log(sigma = 2)` does not rebuild from its
+# name), else NULL: an R function, which does not serialize.
+.sec_source <- function(transform) {
+  if (rlang::is_formula(transform)) {
+    return(list(formula = paste(deparse(transform), collapse = " ")))
+  }
+  name <- if (is.list(transform)) transform$name
+  if (!rlang::is_string(name) || !is.function(transform$transform)) {
+    return(NULL)
+  }
+  probe <- c(-2, 0.25, 0.5, 1, 3, 10)
+  want <- suppressWarnings(transform$transform(probe))
+  for (cand in unique(c(name, gsub("-", "", name, fixed = TRUE)))) {
+    rebuilt <- tryCatch(scales::as.transform(cand), error = function(e) NULL)
+    if (
+      !is.null(rebuilt) &&
+        identical(rebuilt$name, name) &&
+        isTRUE(all.equal(suppressWarnings(rebuilt$transform(probe)), want))
+    ) {
+      return(list(trans = cand))
+    }
+  }
+  NULL
+}
+
 # Validate the `sec.axis =` argument of a position scale.
 .check_sec_axis <- function(sec) {
   if (is.null(sec)) {
@@ -1074,7 +1103,8 @@ sec_axis <- function(
     breaks = .scale_breaks_arg(breaks),
     labels = .scale_labels_arg(labels),
     dup = FALSE,
-    own_guide = .sec_guide_arg(guide)
+    own_guide = .sec_guide_arg(guide),
+    source = .sec_source(transform)
   )
 }
 
@@ -1124,7 +1154,8 @@ dup_axis <- function(
       .scale_labels_arg(labels)
     },
     dup = TRUE,
-    own_guide = .sec_guide_arg(guide)
+    own_guide = .sec_guide_arg(guide),
+    source = .sec_source(transform)
   )
 }
 

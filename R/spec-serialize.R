@@ -14,7 +14,7 @@ NULL
 #     (layers, encodings, params, stats, scales, coord, facet, labels, page size)
 #     round-trips exactly. Styling and opaque state that a JSON document cannot
 #     faithfully carry (custom transform functions, gradient paints, hand-built
-#     patterns, sketch geometry, secondary-axis closures, sf CRS objects) is
+#     patterns, sketch geometry, secondary-axis functions, sf CRS objects) is
 #     REFUSED with a classed `vellumplot_unserializable` error naming the exact
 #     slot -- never silently dropped. A constructor-built pattern fill is
 #     written as its recipe (`.pattern_to_ir()`). The one documented exception
@@ -636,13 +636,14 @@ NULL
 }
 
 .scale_to_ir <- function(s) {
-  if (!is.null(s@sec_axis)) {
-    .unserializable(
-      "scale$sec_axis",
-      "a secondary axis carries a transform closure and is not serializable."
-    )
-  }
   out <- list(aesthetic = s@aesthetic, type = s@type)
+  where <- paste0("scale(", s@aesthetic, ")$")
+  if (!is.null(s@sec_axis)) {
+    out$sec_axis <- .sec_axis_to_ir(s@sec_axis, paste0(where, "sec_axis"))
+  }
+  if (!is.null(s@sec_guide)) {
+    out$sec_guide <- .sec_guide_to_ir(s@sec_guide, paste0(where, "sec_guide"))
+  }
   for (slot in .SCALE_SLOTS) {
     v <- S7::prop(s, slot)
     if (is.null(v)) {
@@ -702,6 +703,147 @@ NULL
     out[[slot]] <- v
   }
   out
+}
+
+# A secondary axis (`SecAxisSpec`) -> a plain IR record. Its transform is
+# written as it was given (`.sec_source()`): a formula as its text, which may
+# use only `.` (a value it refers to by name would not travel with the
+# spec), or a scales transform by name. An R function is refused, as a
+# function given as limits or breaks is. `name = derive()` is written as
+# `name_derived`, and a `dup_axis(labels = waiver())` as `labels_default`.
+.sec_axis_to_ir <- function(sec, where) {
+  src <- sec@source
+  if (is.null(src)) {
+    .unserializable(
+      paste0(where, "$transform"),
+      "a transform given as an R function is not serializable; give it as a formula (`~ . * 2`) or a scales transform (`scales::transform_log10()`)."
+    )
+  }
+  if (!is.null(src$formula)) {
+    free <- setdiff(all.vars(rlang::parse_expr(src$formula)), c(".", ".x"))
+    if (length(free)) {
+      .unserializable(
+        paste0(where, "$transform"),
+        paste0(
+          "the formula refers to `",
+          free[[1]],
+          "`, which is not stored with the spec; write its value into the formula."
+        )
+      )
+    }
+  }
+  out <- list(transform = src, dup = isTRUE(sec@dup))
+  if (inherits(sec@name, "derived")) {
+    out$name_derived <- TRUE
+  } else if (!is.null(sec@name)) {
+    out$name <- .sec_plain(sec@name, paste0(where, "$name"))
+  }
+  if (!is.null(sec@breaks)) {
+    out$breaks <- .sec_plain(sec@breaks, paste0(where, "$breaks"))
+  }
+  if (.is_waiver(sec@labels)) {
+    out$labels_default <- TRUE
+  } else if (!is.null(sec@labels)) {
+    out$labels <- .sec_plain(sec@labels, paste0(where, "$labels"))
+  }
+  if (!is.null(sec@guide)) {
+    out$guide <- .sec_guide_to_ir(sec@guide, paste0(where, "$guide"))
+  }
+  if (!is.null(sec@own_guide)) {
+    out$own_guide <- .sec_guide_to_ir(
+      sec@own_guide,
+      paste0(where, "$own_guide")
+    )
+  }
+  out
+}
+
+# A secondary axis's name, breaks or labels as a plain value, or refused
+# with the message the primary scale's slot gets.
+.sec_plain <- function(v, where) {
+  if (.is_plain(v)) {
+    return(v)
+  }
+  .unserializable(
+    where,
+    if (.has_rich_label(v)) {
+      .RICH_LABEL_HINT
+    } else {
+      "a labelling/break *function* is not serializable; pass explicit values."
+    }
+  )
+}
+
+# A secondary axis's guide (`guides(x.sec = )`, `sec_axis(guide = )`): "none"
+# or an axis guide's plain list.
+.sec_guide_to_ir <- function(g, where) {
+  if (.is_plain(g)) {
+    return(g)
+  }
+  .unserializable(
+    where,
+    if (.has_rich_label(g)) {
+      .RICH_LABEL_HINT
+    } else {
+      "value is a function or opaque object."
+    }
+  )
+}
+
+# A secondary axis's IR record -> `SecAxisSpec`. The formula is rebuilt as
+# the smoothing formulas are: for a trusted spec in the global environment,
+# else checked against the allowlist and built in the formula sandbox.
+.sec_axis_from_ir <- function(rec, where, trusted = TRUE) {
+  bad <- function(what) {
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  if (!is.list(rec) || is.null(names(rec))) {
+    bad("a secondary axis is a record.")
+  }
+  src <- rec$transform
+  transform <- if (is.list(src) && rlang::is_string(src$formula)) {
+    if (trusted) {
+      stats::as.formula(src$formula, env = globalenv())
+    } else {
+      .parse_safe_expr(src$formula, paste0(where, "$transform"), formula = TRUE)
+      .safe_formula(src$formula)
+    }
+  } else if (is.list(src) && rlang::is_string(src$trans)) {
+    tryCatch(
+      scales::as.transform(src$trans),
+      error = function(e) {
+        bad(paste0("`", src$trans, "` is not a scales transform."))
+      }
+    )
+  } else {
+    bad("its `transform` is a `{formula}` or `{trans}` record.")
+  }
+  name <- if (isTRUE(rec$name_derived)) {
+    structure(list(), class = "derived")
+  } else {
+    rec$name
+  }
+  breaks <- rec$breaks
+  if (is.integer(breaks)) {
+    storage.mode(breaks) <- "double"
+  }
+  labels <- if (isTRUE(rec$labels_default)) waiver() else rec$labels
+  SecAxisSpec(
+    transform = .as_sec_fun(transform),
+    name = name,
+    breaks = breaks,
+    labels = labels,
+    dup = isTRUE(rec$dup),
+    guide = rec$guide,
+    own_guide = rec$own_guide,
+    source = .sec_source(transform)
+  )
 }
 
 # Scale slots whose element names carry meaning: a manual palette keyed by level
@@ -1001,6 +1143,16 @@ NULL
     } else if (is.integer(args[[slot]])) {
       storage.mode(args[[slot]]) <- "double"
     }
+  }
+  if (!is.null(rec$sec_axis)) {
+    args$sec_axis <- .sec_axis_from_ir(
+      rec$sec_axis,
+      paste0("scales[[", i, "]]$sec_axis"),
+      trusted
+    )
+  }
+  if (!is.null(rec$sec_guide)) {
+    args$sec_guide <- rec$sec_guide
   }
   do.call(ScaleSpec, args)
 }
@@ -1480,7 +1632,8 @@ NULL
 #' a portable document can carry faithfully. State that a JSON document cannot
 #' represent (custom transform *functions*, gradient paints, a pattern built
 #' with [vellum::vl_pattern()] directly, hand-drawn [sketch()] geometry,
-#' secondary axes, `sf` CRS objects, per-layer data) is **refused** with a
+#' a secondary axis whose transform is an R function, `sf` CRS objects,
+#' per-layer data) is **refused** with a
 #' classed `vellumplot_unserializable` error naming the exact slot — it is
 #' never silently dropped. A pattern fill from one of the [patterns] constructors or
 #' [pattern_hatch()] (a constant `fill`, or a [scale_pattern()] value) is
@@ -1490,7 +1643,12 @@ NULL
 #' break are written as a JSON object, so the names survive. A palette that
 #' names only some values writes just those (its unnamed values are unused,
 #' as in ggplot2); labels with only some values named, or a name repeated in
-#' either, are refused. Dates, date-times and times of day (`hms`), as data
+#' either, are refused. A secondary axis ([sec_axis()], [dup_axis()]) and
+#' the secondary axes' guides (`guides(x.sec = )`) are written when its
+#' transform is a formula that uses only `.` (`~ . * 1.8 + 32`), stored as
+#' its text, or a scales transform its name rebuilds
+#' ([scales::transform_log10()]); a transform given as an R function, or a
+#' formula that names another variable, is refused. Dates, date-times and times of day (`hms`), as data
 #' or as a scale's limits and breaks, are written with their class (a time
 #' of day as its seconds) and read back as such; a date-time keeps its time
 #' zone, the session's too (`tz: ""`). A spec's dates must be whole

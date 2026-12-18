@@ -193,14 +193,97 @@ test_that("large data stores by reference and needs from_spec(data=)", {
 })
 
 test_that("unserializable pieces are refused with a classed error, not dropped", {
-  # a secondary axis carries a transform closure
-  p_sec <- cars_pts() |> scale_y_continuous(sec.axis = sec_axis(~ . * 2))
+  # a secondary axis whose transform is an R function
+  p_sec <- cars_pts() |>
+    scale_y_continuous(sec.axis = sec_axis(function(x) x * 2))
   expect_error(as_spec(p_sec), class = "vellumplot_unserializable")
 
   # per-layer data is not serializable
   p_dat <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, data = head(mtcars))
   expect_error(as_spec(p_dat), class = "vellumplot_unserializable")
+})
+
+test_that("secondary axes and their guides round-trip through JSON", {
+  skip_if_not_installed("jsonlite")
+  df <- data.frame(x = c(0.5, 2, 4.5, 9), y = c(1, 10, 100, 1000))
+  base <- vplot(df) |> mark_point(x = x, y = y)
+  plots <- list(
+    base |>
+      scale_x_continuous(
+        sec.axis = sec_axis(~ . * 1.8 + 32, name = "F", breaks = c(40, 45))
+      ),
+    base |>
+      scale_y_continuous(
+        trans = "log10",
+        sec.axis = sec_axis(
+          scales::transform_log10(),
+          breaks = c(1, 2),
+          labels = c("one", "two")
+        )
+      ),
+    base |>
+      scale_x_continuous(
+        guide = guide_axis(minor.ticks = TRUE),
+        sec.axis = dup_axis(labels = waiver(), guide = guide_axis(angle = 45))
+      ),
+    base |>
+      scale_y_continuous(sec.axis = dup_axis(breaks = NULL)),
+    # a secondary axis asked for by its guide alone
+    base |> guides(x.sec = guide_axis(n.dodge = 2), y.sec = "none")
+  )
+  for (p in plots) {
+    for (trusted in c(TRUE, FALSE)) {
+      json <- spec_to_json(p)
+      back <- spec_from_json(json, trusted = trusted)
+      expect_identical(spec_to_json(back), json)
+      b0 <- build_panels(p)$scales
+      b1 <- build_panels(back)$scales
+      for (a in c("x", "y")) {
+        expect_equal(b1[[a]]$sec$breaks, b0[[a]]$sec$breaks)
+        expect_identical(b1[[a]]$sec$labels, b0[[a]]$sec$labels)
+        expect_identical(b1[[a]]$sec$name, b0[[a]]$sec$name)
+        expect_identical(
+          b1[[a]]$sec$axis_guide$kind,
+          b0[[a]]$sec$axis_guide$kind
+        )
+      }
+    }
+  }
+})
+
+test_that("a secondary axis that cannot travel with the spec is refused with a note", {
+  k <- 2
+  free <- cars_pts() |> scale_y_continuous(sec.axis = sec_axis(~ . * k))
+  expect_error(as_spec(free), "`k`", class = "vellumplot_unserializable")
+  fun <- cars_pts() |> scale_y_continuous(sec.axis = sec_axis(sqrt))
+  expect_error(as_spec(fun), "formula", class = "vellumplot_unserializable")
+  # a parametrised transform its name does not rebuild
+  pl <- cars_pts() |>
+    scale_y_continuous(
+      sec.axis = sec_axis(scales::transform_pseudo_log(sigma = 3))
+    )
+  expect_error(as_spec(pl), class = "vellumplot_unserializable")
+  lab <- cars_pts() |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 2, labels = function(b) b))
+  expect_error(as_spec(lab), "labels", class = "vellumplot_unserializable")
+})
+
+test_that("an untrusted spec's secondary-axis formula is checked against the allowlist", {
+  skip_if_not_installed("jsonlite")
+  spec <- as_spec(
+    cars_pts() |> scale_y_continuous(sec.axis = sec_axis(~ . * 2))
+  )
+  spec$scales[[1]]$sec_axis$transform$formula <- "~ system('true')"
+  expect_error(
+    from_spec(spec, trusted = FALSE),
+    class = "vellumplot_unsafe_spec"
+  )
+  spec$scales[[1]]$sec_axis$transform <- list(trans = "no_such_transform")
+  expect_error(
+    from_spec(spec, trusted = FALSE),
+    class = "vellumplot_unsafe_spec"
+  )
 })
 
 test_that("effects round-trip", {
