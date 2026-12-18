@@ -76,6 +76,25 @@ test_that("fill = NA leaves every filled mark hollow, as ggplot2", {
   }
 })
 
+test_that("fill = NA with no color draws no fill, as ggplot2", {
+  # hollow dots keep the default black outline
+  dots <- fo_layer_paint(fo_cases$dotplot(fill = NA))
+  expect_length(dots$fill, 0L)
+  expect_identical(dots$stroke, "#000000")
+  # filled bands and raster cells are left empty
+  bands <- fo_layer_paint(
+    vplot(fo_d) |> mark_density_2d_filled(x = x, y = y, fill = NA)
+  )
+  expect_length(bands$fill, 0L)
+  cells <- fo_layer_paint(vplot(fo_tl) |> mark_raster(x = x, y = y, fill = NA))
+  expect_length(cells$fill, 0L)
+  # a half-eye's slab is hollow; its interval keeps its ink
+  s <- svg_text(vplot(fo_d) |> mark_halfeye(x = g, y = y, fill = NA))
+  paths <- regmatches(s, gregexpr("<path[^>]*>", s))[[1]]
+  expect_false(any(grepl('fill="#4d4d4d"', paths, ignore.case = TRUE)))
+  expect_true(any(grepl('stroke="#4d4d4d"', paths, ignore.case = TRUE)))
+})
+
 test_that("fill = NA on points keeps their ink and empties a bordered shape", {
   pts <- function(...) vplot(fo_ts) |> mark_point(x = x, y = y, ...)
   # a solid circle has no fill to drop: it draws in the default black
