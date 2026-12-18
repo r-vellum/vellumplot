@@ -3222,9 +3222,9 @@ NULL
     title,
     lim
   )
-  # Bars wider than their band widen a discrete Cartesian axis past its half
-  # band, as ggplot2 trains a discrete scale's continuous range on the bars'
-  # edges (the polar axes span their bars in `.polar_unpad()`).
+  # Bars and tiles wider than their band widen a discrete Cartesian axis past
+  # its half band, as ggplot2 trains a discrete scale's continuous range on
+  # their edges (the polar axes span their bars in `.polar_unpad()`).
   if (
     isTRUE(sc$discrete) &&
       is.null(lim) &&
@@ -3370,16 +3370,31 @@ NULL
 # The native extent along discrete position axis `aes` (trained scale `sc`)
 # of the bars, error bars and cross-bars on it: each one's centre +/- half its
 # width, after any dodge, as `.emit_bar()` / `.emit_errorbar()` place them on
-# the unit band. NULL when there are none.
+# the unit band; and of the tiles on it, on either axis, each one's centre +/-
+# half its width or height, as `.emit_tile()` sizes it. NULL when there are
+# none.
 .discrete_bar_extent <- function(sc, resolved, aes) {
   ext <- NULL
   for (L in resolved) {
     v <- L$values[[aes]]
+    if (is.null(v) || !L$n) {
+      next
+    }
+    if (identical(L$mark, "tile")) {
+      t <- .tile_native(L, aes, sc$map, L$n)
+      ok <- is.finite(t$centre) & is.finite(t$size)
+      if (!any(ok)) {
+        next
+      }
+      ext <- range(
+        c(ext, t$centre[ok] - t$size[ok] / 2, t$centre[ok] + t$size[ok] / 2),
+        finite = TRUE
+      )
+      next
+    }
     if (
-      is.null(v) ||
-        !L$mark %in% c("bar", "errorbar", "crossbar") ||
-        !identical(aes, .dodge_axis(L)) ||
-        !L$n
+      !L$mark %in% c("bar", "errorbar", "crossbar") ||
+        !identical(aes, .dodge_axis(L))
     ) {
       next
     }

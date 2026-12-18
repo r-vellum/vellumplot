@@ -47,3 +47,28 @@ test_that("bars wider than their band widen a discrete Cartesian axis, as ggplot
     c(0.5, 3.5)
   )
 })
+
+test_that("tiles wider than their band widen a discrete axis, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), h = c("u", "v", "w"))
+  dom <- function(p, aes = "x") build_panels(p)$scales[[aes]]$domain
+  # ggplot2 4.0.3: geom_tile(width = 1.4) spans 0.3 to 3.7
+  expect_equal(
+    dom(vplot(d) |> mark_tile(x = g, y = h, width = 1.4)),
+    c(0.3, 3.7)
+  )
+  expect_equal(
+    dom(vplot(d) |> mark_tile(x = g, y = h, height = 1.4), "y"),
+    c(0.3, 3.7)
+  )
+  # the other axis keeps its half band
+  expect_equal(
+    dom(vplot(d) |> mark_tile(x = g, y = h, width = 1.4), "y"),
+    c(0.5, 3.5)
+  )
+  # tiles inside their band keep the half band past the outer levels
+  expect_equal(dom(vplot(d) |> mark_tile(x = g, y = h)), c(0.5, 3.5))
+  expect_equal(
+    dom(vplot(d) |> mark_tile(x = g, y = h, width = 0.5)),
+    c(0.5, 3.5)
+  )
+})
