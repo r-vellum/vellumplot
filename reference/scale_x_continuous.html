@@ -200,7 +200,9 @@ object.</p></dd>
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>
 <dd><p>Explicit break positions (data units) and their labels.
 <code>breaks = waiver()</code> (the default) computes the breaks and <code>breaks = NULL</code>
-hides them: no ticks, labels or grid lines. <code>labels = waiver()</code>
+hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
+span the padded axis range (see <code>expand</code>), so a break can fall in the
+padding beyond the data; pass <code>breaks</code> to choose them yourself. <code>labels = waiver()</code>
 (the default) computes the labels and <code>labels = NULL</code> hides them, keeping
 the ticks, as in ggplot2. Otherwise <code>labels</code> is a character vector (one
 per break) or a labelling function such as <code><a href="https://scales.r-lib.org/reference/label_percent.html" class="external-link">scales::label_percent()</a></code>,
@@ -277,8 +279,8 @@ the data (default <code>TRUE</code>, as in ggplot2). <code>limits</code> overrid
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Continuous position scales differ from ggplot2 in a few places: breaks
-stay inside the data range, descending <code>limits</code> reverse the axis, rows
+    <p>Continuous position scales differ from ggplot2 in a few places:
+descending <code>limits</code> reverse the axis, rows
 dropped for a missing other position do not train the axis, <code>oob</code> squishes
 data values but not bar edges, and a box plot box or histogram end bin
 that reaches past a limit is kept; see <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p>

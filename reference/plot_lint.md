@@ -113,7 +113,9 @@ p <- vplot(transform(mtcars, grp = "one group")) |>
   mark_point(x = wt, y = mpg, color = grp) |>
   theme(axis.text = element_text(size = 2))
 plot_lint(p)
-#> 9 lint findings (8 warnings):
+#> 11 lint findings (10 warnings):
+#> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
+#> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
 #> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
 #> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
 #> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
@@ -127,7 +129,9 @@ plot_lint(p)
 
 # the engine's arguments come through, so a project can accept a finding
 plot_lint(p, exclude = "scale:color")
-#> 8 lint findings (8 warnings):
+#> 10 lint findings (10 warnings):
+#> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
+#> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
 #> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
 #> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
 #> ✖ [tiny_text] text: 2.7 px tall - below the 7 px legibility floor
