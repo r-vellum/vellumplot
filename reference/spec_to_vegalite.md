@@ -146,8 +146,9 @@ writes the areas it draws at stops over its range, a discrete one an
 ordinal scale of one area per level, with missing values a null level at
 the area of its `na.value`), and read back in mm on import. A size
 legend over dates, date-times or times of day lists the keys vellumplot
-draws, with the format of their labels, on a `utc` scale. A continuous
-scale whose stops lie on
+draws, with the format of their labels, on a `utc` scale (for date-times
+in UTC; see the zones of date-time axes below, which legends share). A
+continuous scale whose stops lie on
 [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
 or
 [`scale_radius()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
@@ -173,13 +174,15 @@ unpadded `%-d`, `%c`, `%x`, `%X`) leaves the labels to vellumplot,
 reported. A date-time in the session's time zone (no `tzone`) keeps
 Vega-Lite's local time scale, which labels it in the viewer's zone; one
 in a named zone, which Vega-Lite cannot hold, is labelled in UTC and
-reported. On import, inline values of a `temporal` field become a `Date`
-(bare `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a `utc` scale, and
-in the session's time zone on a local one, where a date-time with no
-offset is read as local time, as a browser reads it (a time the zone
-skips moves forward, and one it passes twice is the earlier). A DateTime
-object (in a domain or axis values) is a UTC time with `utc: true` and a
-local time without.
+reported. A colour, fill or size legend over date-times follows the same
+rule (Vega-Lite then picks a local or named zone's keys, labelled in
+vellumplot's format). On import, inline values of a `temporal` field
+become a `Date` (bare `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a
+`utc` scale, and in the session's time zone on a local one, where a
+date-time with no offset is read as local time, as a browser reads it (a
+time the zone skips moves forward, and one it passes twice is the
+earlier). A DateTime object (in a domain or axis values) is a UTC time
+with `utc: true` and a local time without.
 
 Each mark carries the stroke width vellumplot draws it with (a constant
 `linewidth`, else the mark's default) and a point or rug its opacity, as
