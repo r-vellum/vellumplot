@@ -37,6 +37,109 @@ test_that("coord_cartesian without limits is a no-op vs default", {
   expect_equal(train_scales(base)$x$domain, train_scales(same)$x$domain)
 })
 
+test_that("coord_cartesian(expand = FALSE) ends the axes on the data, as ggplot2", {
+  dom <- function(p) {
+    sc <- build_panels(p)$scales
+    list(x = sc$x$domain, y = sc$y$domain)
+  }
+  d <- data.frame(x = c(1, 5), y = c(10, 30))
+  pts <- vplot(d) |> mark_point(x = x, y = y)
+  # ggplot2 4.0.3 panel ranges
+  expect_equal(
+    dom(pts |> coord_cartesian(expand = FALSE)),
+    list(x = c(1, 5), y = c(10, 30))
+  )
+  expect_equal(
+    dom(pts |> coord_cartesian(xlim = c(0, 10), expand = FALSE))$x,
+    c(0, 10)
+  )
+  # a scale's own expand is dropped too
+  expect_equal(
+    dom(
+      pts |>
+        scale_x_continuous(expand = c(0.5, 0)) |>
+        coord_cartesian(expand = FALSE)
+    )$x,
+    c(1, 5)
+  )
+  # a discrete axis runs from its first level to its last, or to the bars
+  d4 <- data.frame(x = letters[1:4], y = 1:4)
+  expect_equal(
+    dom(
+      vplot(d4) |> mark_point(x = x, y = y) |> coord_cartesian(expand = FALSE)
+    )$x,
+    c(1, 4)
+  )
+  expect_equal(
+    dom(
+      vplot(d4) |>
+        mark_point(x = x, y = y) |>
+        coord_cartesian(xlim = c(2, 3), expand = FALSE)
+    )$x,
+    c(2, 3)
+  )
+  bars <- vplot(d4[1:3, ]) |> mark_bar(x = x, y = y)
+  expect_equal(
+    dom(bars |> coord_cartesian(expand = FALSE)),
+    list(x = c(0.55, 3.45), y = c(0, 3))
+  )
+  expect_renders(pts |> coord_cartesian(expand = FALSE))
+})
+
+test_that("coord_cartesian(expand =) picks the panel sides, as ggplot2", {
+  dom <- function(p) {
+    sc <- build_panels(p)$scales
+    list(x = sc$x$domain, y = sc$y$domain)
+  }
+  d <- data.frame(x = c(1, 5), y = c(10, 30))
+  pts <- vplot(d) |> mark_point(x = x, y = y)
+  # ggplot2 4.0.3 panel ranges
+  expect_equal(
+    dom(pts |> coord_cartesian(expand = c(top = FALSE))),
+    list(x = c(0.8, 5.2), y = c(9, 30))
+  )
+  expect_equal(
+    dom(pts |> coord_cartesian(expand = c(FALSE, TRUE, TRUE, FALSE))),
+    list(x = c(1, 5.2), y = c(9, 30))
+  )
+  # the sides are the panel's: under coord_flip() x runs up the side
+  expect_equal(
+    dom(pts |> coord_flip(expand = c(top = FALSE))),
+    list(x = c(0.8, 5), y = c(9, 31))
+  )
+  expect_equal(
+    dom(pts |> coord_flip(expand = c(left = FALSE))),
+    list(x = c(0.8, 5.2), y = c(10, 31))
+  )
+  # a reversed axis starts at the left
+  expect_equal(
+    dom(
+      pts |> scale_x_reverse() |> coord_cartesian(expand = c(left = FALSE))
+    )$x,
+    c(5, 0.8)
+  )
+  expect_equal(
+    dom(pts |> coord_fixed(expand = c(bottom = FALSE)))$y,
+    c(10, 31)
+  )
+  # every side padded is the default
+  expect_null(
+    (pts |> coord_cartesian(expand = c(TRUE, TRUE)))@coord@expand_sides
+  )
+})
+
+test_that("coord_cartesian(expand =) refuses what is not a side flag", {
+  pts <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(coord_cartesian(pts, expand = NA), "expand")
+  expect_error(coord_cartesian(pts, expand = "no"), "expand")
+  expect_error(coord_cartesian(pts, expand = rep(TRUE, 5)), "at most 4")
+  expect_error(coord_cartesian(pts, expand = c(up = FALSE)), "up")
+  expect_identical(
+    coord_cartesian(pts, expand = 0)@coord@expand_sides,
+    rep(FALSE, 4)
+  )
+})
+
 test_that("faceted plots render under a zoom, coord_flip() and coord_polar()", {
   pts <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
   expect_renders(pts |> coord_cartesian(xlim = c(2, 4)))

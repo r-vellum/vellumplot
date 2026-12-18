@@ -270,6 +270,7 @@
         "rmin": { "type": "number" },
         "expand": { "type": "boolean" },
         "radial": { "type": "boolean", "description": "Polar: coord_radial() rather than coord_polar(); without expand, it drops a scale's own expand too." },
+        "expand_sides": { "type": "array", "items": { "type": "boolean" }, "minItems": 4, "maxItems": 4, "description": "Cartesian, flip, fixed: whether the top, right, bottom and left panel sides keep the scales' padding (coord_cartesian(expand =)); absent pads all four." },
         "crs": { "description": "An EPSG code or CRS string." },
         "xtrans": { "type": "string" },
         "ytrans": { "type": "string" }
