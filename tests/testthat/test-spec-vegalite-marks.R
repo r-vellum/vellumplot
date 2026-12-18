@@ -402,15 +402,44 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
   red <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = v, color = "red"))
   expect_identical(red$mark$box, list(fill = "#FFFFFF"))
   expect_identical(red$encoding$stroke, list(value = "#FF0000"))
-  # a fill, mapped or set, fills the boxes as vellumplot does
+  # a fill, mapped or set, fills the boxes as vellumplot does, and the
+  # colour outlines them
   for (q in list(
     vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = g),
     vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = "grey80")
   )) {
-    out <- suppressWarnings(spec_to_vegalite(q))
+    out <- expect_no_warning(spec_to_vegalite(q))
     expect_null(out$mark$box)
-    expect_null(out$encoding$stroke)
+    expect_identical(out$encoding$stroke$field, "g")
   }
+  # beside a fill, the colour of the outlines, whiskers and median is the
+  # stroke, and reads back as the colour
+  for (q in list(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = "red", color = "blue"),
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = "black"),
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = "white", color = g)
+  )) {
+    out <- expect_no_warning(spec_to_vegalite(q))
+    expect_null(out$mark$box)
+    expect_false(is.null(out$encoding$stroke))
+    back <- expect_no_warning(spec_from_vegalite(out))
+    expect_identical(spec_to_vegalite(back), out)
+  }
+  out <- spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = "red", color = "blue")
+  )
+  expect_identical(out$encoding$color, list(value = "#FF0000"))
+  expect_identical(out$encoding$stroke, list(value = "#0000FF"))
+  back <- spec_from_vegalite(out)
+  expect_identical(
+    back@layers[[1]]@params[c("fill", "color")],
+    list(fill = "#FF0000", color = "#0000FF")
+  )
+  out <- spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = "black")
+  )
+  expect_identical(out$encoding$color$field, "g")
+  expect_identical(out$encoding$stroke, list(value = "#000000"))
   # the import reads it back as the colour it came from
   back <- spec_from_vegalite(vl)
   expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "color"))
@@ -825,6 +854,7 @@ test_that("an exported spec validates against the Vega-Lite schema", {
     vplot(d) |> mark_bar(y = g),
     vplot(d) |> mark_boxplot(x = g, y = b),
     vplot(d) |> mark_boxplot(x = g, y = b, color = g),
+    vplot(d) |> mark_boxplot(x = g, y = b, fill = g, color = "black"),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, size = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),

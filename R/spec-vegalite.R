@@ -2226,9 +2226,12 @@ NULL
 #' A box plot with a `color` and no `fill` exports its white boxes, and the
 #' colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
 #' median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+#' Beside a `fill`, the `color` exports as Vega-Lite's `stroke`, which draws
+#' the outlines, whiskers and median.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
-#' the boxes with it, unless the boxes are white and the colour is also on
-#' `stroke`, as this export writes an outlined box plot.
+#' the boxes with it, and its `stroke` its `color`, unless the boxes are white
+#' and the colour is also on `stroke`, as this export writes an outlined box
+#' plot.
 #'
 #' A bar, area, tile or pie is filled with its `fill` inside a `color`
 #' outline, and a `color` alone fills it. With a `fill`, the `fill` exports
@@ -2464,8 +2467,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     bordered <- identical(L$mark, "point") &&
       .vl_bordered_point(L, trained[["shape"]])
     # a filled mark (a bar) with a `fill` draws its `color` as the outline
-    # around it, Vega-Lite's stroke; a colour alone fills it in both
-    outlined <- .vl_filled_mark(L$mark) &&
+    # around it, Vega-Lite's stroke; a colour alone fills it in both. A box
+    # plot with a `fill` draws its outlines, whiskers and median in its
+    # `color`, which Vega-Lite's stroke paints too.
+    outlined <- (.vl_filled_mark(L$mark) || identical(L$mark, "boxplot")) &&
       "fill" %in% c(names(L$encoding), names(L$params))
     channel_of <- function(aes) {
       if (bordered && aes %in% c("color", "fill")) {
@@ -3357,10 +3362,11 @@ spec_from_vegalite <- function(
     # A Vega-Lite box plot fills its boxes with its colour encoding, which
     # is vellumplot's `fill`. Only a box plot outlined in its colour, as the
     # export writes one (white `box.fill`, the colour copied to `stroke`),
-    # reads its colour as vellumplot's `color`.
+    # reads its colour as vellumplot's `color`. Beside a filling colour, a
+    # `stroke` paints the outlines, whiskers and median: vellumplot's `color`.
     box_fill <- identical(mark, "boxplot") &&
       "color" %in% names(v$encoding) &&
-      !any(c("fill", "stroke") %in% names(v$encoding)) &&
+      !"fill" %in% names(v$encoding) &&
       !(is.list(v$mark) && !is.null(v$mark$box$fill))
     # A bar, area, rect or arc is filled with its colour encoding (its
     # `stroke` is the outline, vellumplot's `color`), unless it says it is
