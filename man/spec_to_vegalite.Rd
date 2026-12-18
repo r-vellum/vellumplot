@@ -65,9 +65,12 @@ A title imports as the scale's \code{name}.
 A box plot with a \code{color} and no \code{fill} exports its white boxes, and the
 colour also maps to Vega-Lite's \code{stroke}, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+Beside a \code{fill}, the \code{color} exports as Vega-Lite's \code{stroke}, which draws
+the outlines, whiskers and median.
 On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
-the boxes with it, unless the boxes are white and the colour is also on
-\code{stroke}, as this export writes an outlined box plot.
+the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are white
+and the colour is also on \code{stroke}, as this export writes an outlined box
+plot.
 
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
 outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports
