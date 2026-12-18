@@ -284,6 +284,14 @@ test_that("an untrusted spec's secondary-axis formula is checked against the all
     from_spec(spec, trusted = FALSE),
     class = "vellumplot_unsafe_spec"
   )
+  # labels that are not strings
+  spec$scales[[1]]$sec_axis$transform <- list(formula = "~. * 2")
+  spec$scales[[1]]$sec_axis$labels <- list(a = list(1))
+  expect_error(
+    from_spec(spec, trusted = FALSE),
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_error(from_spec(spec, trusted = TRUE), class = "vellumplot_bad_spec")
 })
 
 test_that("effects round-trip", {

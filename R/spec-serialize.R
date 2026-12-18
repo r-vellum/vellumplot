@@ -824,16 +824,30 @@ NULL
   } else {
     bad("its `transform` is a `{formula}` or `{trans}` record.")
   }
+  if (!is.null(rec$name) && !rlang::is_string(rec$name)) {
+    bad("its `name` is a string.")
+  }
   name <- if (isTRUE(rec$name_derived)) {
     structure(list(), class = "derived")
   } else {
     rec$name
   }
   breaks <- rec$breaks
+  if (!is.null(breaks) && !isFALSE(breaks) && !is.numeric(breaks)) {
+    bad("its `breaks` are numbers, or false to hide them.")
+  }
   if (is.integer(breaks)) {
     storage.mode(breaks) <- "double"
   }
   labels <- if (isTRUE(rec$labels_default)) waiver() else rec$labels
+  if (
+    !is.null(labels) &&
+      !.is_waiver(labels) &&
+      !isFALSE(labels) &&
+      !is.character(labels)
+  ) {
+    bad("its `labels` are strings, or false to hide them.")
+  }
   SecAxisSpec(
     transform = .as_sec_fun(transform),
     name = name,
