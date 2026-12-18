@@ -134,7 +134,9 @@ or date-time x or y axis on a \code{utc} scale with the ticks vellumplot draws
 another time zone sees the same labels. A scale's \code{date_labels} is
 written as that format, its strftime conversions translated to d3's; one
 d3 lacks (\verb{\%C}, \verb{\%Z}) or writes otherwise (the locale's \verb{\%c}, \verb{\%x},
-\verb{\%X}) drops the format, reported. The import reads the ticks back as the
+\verb{\%X}) drops the format, reported. The padding flags d3 shares with glibc's
+strftime (\verb{\%-d} unpadded, \verb{\%_d} space-padded, \verb{\%0d} zero-padded) pass
+through; R's own strftime (macOS, Windows) prints them as they are. The import reads the ticks back as the
 scale's breaks and the format as its \code{date_labels}; a d3 conversion
 strftime has no portable form of (an unpadded \verb{\%-d}, \verb{\%c}, \verb{\%x}, \verb{\%X})
 leaves the labels to vellumplot, reported. A

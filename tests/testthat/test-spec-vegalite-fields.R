@@ -632,8 +632,14 @@ test_that("a date axis exports the ticks and the date_labels vellumplot draws", 
   expect_identical(fmt_of("100%% %Y"), "100%% %Y")
   expect_warning(f <- fmt_of("%C"), "date_labels '%C'")
   expect_null(f)
-  # a flagged conversion is reported whole
-  expect_warning(f <- fmt_of("%-d %b"), "date_labels '%-d'", fixed = TRUE)
+  # the padding flags d3 shares with strftime pass through, any other flag
+  # is reported whole
+  expect_identical(fmt_of("%-d %b"), "%-d %b")
+  expect_identical(fmt_of("%_d %0e %-m/%-y"), "%_d %0e %-m/%-y")
+  expect_identical(fmt_of("%-k:%M %-l"), "%-H:%M %-I")
+  expect_warning(f <- fmt_of("%^b"), "date_labels '%^b'", fixed = TRUE)
+  expect_null(f)
+  expect_warning(f <- fmt_of("%-T"), "date_labels '%-T'", fixed = TRUE)
   expect_null(f)
   # the locale's formats, which d3 writes in its own en-US form, too (a
   # format of vellumplot's labels may stand in)

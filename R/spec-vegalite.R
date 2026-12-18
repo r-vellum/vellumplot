@@ -753,8 +753,11 @@ NULL
 
 # A date scale's `date_labels`, an strftime format, as the d3-time-format
 # Vega-Lite labels with; NULL, and reported, when it uses a conversion d3
-# lacks. A conversion with a flag (`%-d`, `%_H`, `%0e`) is read whole, so
-# the report names it.
+# lacks. A padding flag (`%-d` unpadded, `%_H` space-padded, `%0e`
+# zero-padded), which d3 reads as glibc's strftime does, passes through on a
+# single conversion (`%-k` is d3's `%-H`); any other flag (`%^b`, `%#d`), or
+# one on a conversion d3 spells as several (`%-T`), is read whole, so the
+# report names it.
 .vl_date_labels <- function(scale, notes, aes) {
   fmt <- scale$date_labels
   if (!is.character(fmt) || length(fmt) != 1L || is.na(fmt)) {
@@ -773,6 +776,17 @@ NULL
       paste0("%", code)
     } else {
       .VL_D3_FORMAT[code]
+    }
+    flag <- substr(code, 1L, 1L)
+    base <- substr(code, 2L, nchar(code))
+    if (is.na(d3) && flag %in% c("-", "_", "0") && nchar(base) == 1L) {
+      d3 <- if (base %in% setdiff(.VL_D3_SAME, "%")) {
+        paste0("%", flag, base)
+      } else if (base %in% c("k", "l")) {
+        paste0("%", flag, c(k = "H", l = "I")[[base]])
+      } else {
+        NA_character_
+      }
     }
     if (is.na(d3)) {
       .vl_note(
@@ -2299,7 +2313,9 @@ NULL
 #' another time zone sees the same labels. A scale's `date_labels` is
 #' written as that format, its strftime conversions translated to d3's; one
 #' d3 lacks (`%C`, `%Z`) or writes otherwise (the locale's `%c`, `%x`,
-#' `%X`) drops the format, reported. The import reads the ticks back as the
+#' `%X`) drops the format, reported. The padding flags d3 shares with glibc's
+#' strftime (`%-d` unpadded, `%_d` space-padded, `%0d` zero-padded) pass
+#' through; R's own strftime (macOS, Windows) prints them as they are. The import reads the ticks back as the
 #' scale's breaks and the format as its `date_labels`; a d3 conversion
 #' strftime has no portable form of (an unpadded `%-d`, `%c`, `%x`, `%X`)
 #' leaves the labels to vellumplot, reported. A
