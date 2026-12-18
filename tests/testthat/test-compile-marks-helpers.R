@@ -41,6 +41,12 @@ fo_cases <- list(
   tile = function(...) vplot(fo_tl) |> mark_tile(x = x, y = y, ...),
   hex = function(...) vplot(fo_d) |> mark_hex(x = x, y = y, bins = 5, ...),
   bin2d = function(...) vplot(fo_d) |> mark_bin2d(x = x, y = y, bins = 5, ...),
+  contour_filled = function(...) {
+    vplot(fo_d) |> mark_contour_filled(x = x, y = y, bins = 4, n = 25, ...)
+  },
+  density_2d_filled = function(...) {
+    vplot(fo_d) |> mark_density_2d_filled(x = x, y = y, bins = 4, n = 25, ...)
+  },
   crossbar = function(...) {
     vplot(fo_cb) |> mark_crossbar(x = x, y = y, ymin = lo, ymax = hi, ...)
   },
@@ -112,9 +118,42 @@ test_that("the histogram of the bug report draws filled, white-edged bars", {
   expect_identical(pt$stroke, "#ffffff")
 })
 
+test_that("a lone color outlines the count and level fills, as ggplot2", {
+  for (nm in c("hex", "bin2d", "contour_filled", "density_2d_filled")) {
+    plain <- fo_layer_paint(fo_cases[[nm]]())
+    pt <- fo_layer_paint(fo_cases[[nm]](color = "#ff0000"))
+    expect_identical(pt$fill, plain$fill, info = paste(nm, "keeps its fill"))
+    expect_gt(length(pt$fill), 1L)
+    expect_identical(pt$stroke, "#ff0000", info = paste(nm, "strokes color"))
+  }
+  # a filled band's outline is ggplot2's 0.5 border
+  s <- svg_text(fo_cases$contour_filled(color = "#ff0000"))
+  expect_match(s, 'stroke="#ff0000" stroke-width="0.5"', fixed = TRUE)
+})
+
+test_that("count-filled cells and level-filled bands draw no outline by default", {
+  for (nm in c("hex", "bin2d", "contour_filled", "density_2d_filled")) {
+    expect_length(fo_layer_paint(fo_cases[[nm]]())$stroke, 0L)
+    # and `fill = NA` alone draws nothing at all, as ggplot2's colour NA
+    expect_identical(
+      fo_layer_paint(fo_cases[[nm]](fill = NA)),
+      list(fill = character(), stroke = character()),
+      info = nm
+    )
+  }
+})
+
+test_that("a constant color outlines the fill legend keys of filled bands", {
+  s <- svg_text(fo_cases$density_2d_filled(fill = g, color = "#ff0000"))
+  leg <- sub('.*data-vellum-panel="legend', "", s)
+  keys <- regmatches(leg, gregexpr("<path[^>]*/>", leg))[[1]]
+  expect_identical(sum(grepl('stroke="#ff0000"', keys)), 2L)
+})
+
 test_that("a lone color still fills the filled marks (back-compat)", {
   # the marks where colour has always filled (not the outline-only box plot,
-  # violin and ridgeline, nor hex / bin2d whose fill defaults to the count)
+  # violin and ridgeline, nor hex, bin2d and the filled contours, whose fill
+  # defaults to the count or level)
   keep <- c(
     "bar",
     "histogram",

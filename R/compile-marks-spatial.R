@@ -271,6 +271,7 @@ NULL
     return(scene)
   }
   col <- rep_len(fo$col, n)
+  outlined <- !all(is.na(col))
   xy <- .xy_units(scales, xn, yn)
   .draw(
     scene,
@@ -280,10 +281,11 @@ NULL
       width = vellum::vl_unit(if (flip) h_full else w_full, "native"),
       height = vellum::vl_unit(if (flip) w_full else h_full, "native"),
       fill = rep_len(fill, n),
-      col = if (!all(is.na(col))) .one_or_all(col),
+      # no `color`, no outline: ggplot2's `geom_hex()` colour is NA
+      col = if (outlined) .one_or_all(col) else NA,
       alpha = .elem_alpha(a),
       orientation = "flat",
-      gp = vellum::vl_gpar(lwd = if (!all(is.na(col))) lwd)
+      gp = vellum::vl_gpar(lwd = if (outlined) lwd)
     ),
     rows = seq_len(n)
   )

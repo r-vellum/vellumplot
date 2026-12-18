@@ -91,6 +91,10 @@ As in ggplot2, each filled band is coloured by its lower level, and the
 lowest band -- from the highest break at or below the field's minimum (e.g.
 \code{0} for a density) up to the first inner level -- covers the whole grid, so
 the field's low-lying parts are painted rather than left as background.
+As in ggplot2's \code{geom_contour_filled()}, a \code{color} outlines the bands and
+keeps their level fill (no outline by default; \code{linewidth} sets its width,
+default \code{0.5}), a constant \code{fill} replaces the level fill, and
+\verb{fill = NA, color = "black"} draws the band outlines only.
 
 On a transformed axis (\code{scale_x_log10()}, a reversal, ...) the density is
 estimated on the transformed values and a \code{z} surface interpolated in

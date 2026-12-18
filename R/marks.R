@@ -837,14 +837,14 @@ after_stat <- function(x) x
 # here is almost certainly a typo for `.width`; catch it rather than let it pass
 # through as an inert aesthetic (`L$values$width`) that silently does nothing.
 # Default an unmapped primary channel to a computed (`after_stat()`) variable.
-# `quo` is the fallback quosure (e.g. `after_stat(count)`). A `fill` default also
-# yields to an explicit `color`/`colour` (the two are easily confused on a filled
-# mark); a `color` default yields to `colour`. No-op if already mapped. Shared by
-# the binning/contour marks so their defaults stay in step.
+# `quo` is the fallback quosure (e.g. `after_stat(count)`). A `color` default
+# yields to `colour`. A `fill` default yields to `fill` alone: a `color` beside
+# it outlines the filled cells or bands, as in ggplot2. No-op if already
+# mapped. Shared by the binning/contour marks so their defaults stay in step.
 .default_channel <- function(dots, channel, quo) {
-  mapped <- !is.null(dots[[channel]]) || !is.null(dots$colour)
-  if (channel == "fill") {
-    mapped <- mapped || !is.null(dots$color)
+  mapped <- !is.null(dots[[channel]])
+  if (channel == "color") {
+    mapped <- mapped || !is.null(dots$colour)
   }
   if (!mapped) {
     dots[[channel]] <- quo
@@ -2645,8 +2645,9 @@ mark_text_path <- function(
 #' colours each cell by count. `mark_density()` draws a 1-D kernel density of `x`
 #' as a filled curve; map `y` instead for a horizontal density along y, as in
 #' ggplot2. On all of them a `color` given alongside a `fill` (or the
-#' default count fill of `mark_bin2d()` / `mark_hex()`) outlines the shapes; a
-#' `color` alone fills them, and `fill = NA` leaves them hollow, as in ggplot2.
+#' default count fill of `mark_bin2d()` / `mark_hex()`, which a `color` never
+#' replaces) outlines the shapes; a `color` alone fills them, and `fill = NA`
+#' leaves them hollow, as in ggplot2. With no `color` there is no outline.
 #' Unmapped, tiles, rasters and densities fill with
 #' `col_mix(ink, paper, 0.2)` from the theme's [element_geom()] (`"grey20"` on
 #' a light theme), the fill of ggplot2's `geom_tile()` and `geom_area()`. (ggplot2's
@@ -2902,6 +2903,10 @@ mark_density <- function(
 #' lowest band -- from the highest break at or below the field's minimum (e.g.
 #' `0` for a density) up to the first inner level -- covers the whole grid, so
 #' the field's low-lying parts are painted rather than left as background.
+#' As in ggplot2's `geom_contour_filled()`, a `color` outlines the bands and
+#' keeps their level fill (no outline by default; `linewidth` sets its width,
+#' default `0.5`), a constant `fill` replaces the level fill, and
+#' `fill = NA, color = "black"` draws the band outlines only.
 #'
 #' On a transformed axis (`scale_x_log10()`, a reversal, ...) the density is
 #' estimated on the transformed values and a `z` surface interpolated in
@@ -3091,7 +3096,8 @@ mark_quantile <- function(
 #' [MASS::bandwidth.nrd()] per axis) times `adjust`, and the levels are ~`bins`
 #' pretty breaks of the density over every group. Unlike [mark_contour()], the
 #' lines are not coloured by level unless you map `color = after_stat(level)`;
-#' the filled bands map `fill = after_stat(level)`. A discrete `color`/`fill`
+#' the filled bands map `fill = after_stat(level)`, and a `color` outlines
+#' them, as for [mark_contour_filled()]. A discrete `color`/`fill`
 #' (or `group`) estimates one density per group. On a transformed axis the
 #' density is estimated on the transformed values, as in ggplot2, and `h` is
 #' in transformed units. Needs the \pkg{MASS} package.

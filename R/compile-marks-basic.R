@@ -748,7 +748,8 @@ NULL
 }
 
 # Filled contour bands: one even-odd path per band (rings via `id`, so holes are
-# cut out), filled by the band's level.
+# cut out), filled by the band's level. As in ggplot2's `geom_contour_filled()`,
+# `fill` fills a band and a `color` beside it outlines the band.
 .emit_contour_filled <- function(scene, L, scales) {
   n <- L$n
   if (!n) {
@@ -756,7 +757,11 @@ NULL
   }
   xn <- rep_len(scales$x$map(L$values$x), n)
   yn <- rep_len(scales$y$map(L$values$y), n)
-  fill <- rep_len(.aes_colour(L, scales, "#3366bb", role = "fill"), n)
+  fo <- .fill_and_outline(L, scales, "#3366bb", n)
+  fill <- fo$fill
+  col <- fo$col
+  lwd <- .aes_param(L, "linewidth", 0.5)
+  lty <- .resolve_lty(L, scales, n)
   alpha <- rep_len(.aes_alpha(L, scales, NA_real_), n)
   piece <- L$values$.piece
   ring <- L$values$.ring
@@ -776,7 +781,9 @@ NULL
         sketch = .sketch_bump(sk, gi),
         gp = vellum::vl_gpar(
           fill = fill[idx[1]],
-          col = NA,
+          col = col[idx[1]],
+          lwd = if (!is.na(col[idx[1]])) lwd,
+          lty = if (!is.null(lty)) lty[idx[1]],
           alpha = gp_alpha(a)
         )
       ),
