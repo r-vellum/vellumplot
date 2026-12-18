@@ -639,8 +639,10 @@ test_that("a date axis exports the ticks and the date_labels vellumplot draws", 
   expect_identical(fmt_of("%-k:%M %-l"), "%-H:%M %-I")
   expect_warning(f <- fmt_of("%^b"), "date_labels '%^b'", fixed = TRUE)
   expect_null(f)
+  # (glibc's strftime draws `%-T` as `%T`, whose labels a format of
+  # vellumplot's labels may then stand in for)
   expect_warning(f <- fmt_of("%-T"), "date_labels '%-T'", fixed = TRUE)
-  expect_null(f)
+  expect_false(identical(f, "%-T"))
   # the locale's formats, which d3 writes in its own en-US form, too (a
   # format of vellumplot's labels may stand in)
   for (code in c("%c", "%x", "%X")) {
