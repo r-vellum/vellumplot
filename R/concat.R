@@ -70,7 +70,10 @@ PlotComposition <- S7::new_class(
 #' plot its own cell instead, its aspect kept.
 #'
 #' @param ... [PlotSpec]s or `PlotComposition`s to arrange.
-#' @param ncol,nrow Grid dimensions for `concat()` (defaults to roughly square).
+#' @param ncol,nrow Grid dimensions for `concat()` and `wrap_plots()`. With
+#'   neither, the grid is patchwork's: three plots lie in one row, four in a
+#'   2 x 2 grid, five or six in two rows of three, seven to nine in a 3 x 3
+#'   grid.
 #' @param byrow Fill the grid by row (default) or by column.
 #' @param widths,heights Relative panel sizes per column / row (recycled numeric
 #'   vector), or `NULL` for equal panels. `hconcat()` takes `widths` and
@@ -161,8 +164,11 @@ concat <- function(
     nrow <- max(vapply(design, function(a) a$b, numeric(1)))
     ncol <- max(vapply(design, function(a) a$r, numeric(1)))
   }
+  # With neither given, patchwork's grid (ggplot2's `wrap_dims()`):
+  # `grDevices::n2mfrow()`'s rows and columns swapped, so three plots lie in
+  # one row, not 2 x 2, and five in two rows of three.
   if (is.null(ncol) && is.null(nrow)) {
-    ncol <- ceiling(sqrt(n))
+    ncol <- grDevices::n2mfrow(n)[1]
   }
   if (is.null(ncol)) {
     ncol <- ceiling(n / nrow)

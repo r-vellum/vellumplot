@@ -1032,6 +1032,34 @@ test_that("hconcat/vconcat/concat build a composition grid", {
   expect_equal(c(g@nrow, g@ncol), c(2, 2)) # 3 plots wrap to 2x2
 })
 
+test_that("concat() and wrap_plots() default to patchwork's grid", {
+  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  dims <- function(n) {
+    g <- wrap_plots(rep(list(a), n))
+    c(g@nrow, g@ncol)
+  }
+  # patchwork 1.3.2: wrap_plots() of n plots, rows x columns
+  expected <- list(
+    c(1, 1),
+    c(1, 2),
+    c(1, 3),
+    c(2, 2),
+    c(2, 3),
+    c(2, 3),
+    c(3, 3),
+    c(3, 3),
+    c(3, 3),
+    c(3, 4),
+    c(3, 4),
+    c(3, 4)
+  )
+  for (n in seq_along(expected)) {
+    expect_equal(dims(n), expected[[n]], info = paste(n, "plots"))
+  }
+  g <- concat(a, a, a)
+  expect_equal(c(g@nrow, g@ncol), c(1, 3))
+})
+
 test_that("composition page size scales with the grid", {
   a <- vplot(mtcars, width = 4, height = 3) |> mark_point(x = wt, y = mpg)
   h <- hconcat(a, a)
