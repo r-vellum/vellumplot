@@ -16,7 +16,9 @@ NULL
 #' (`position = "dodge"`) still works and uses the defaults.
 #'
 #' * `position_nudge()` shifts every element by a constant amount in **data**
-#'   units (for continuous axes) — handy for offsetting labels from points.
+#'   units — handy for offsetting labels from points. Bars also shift along a
+#'   discrete axis, where one unit is one category band, and widen it to
+#'   their shifted edges, as in ggplot2.
 #' * `position_jitter()` adds uniform random noise; `width`/`height` are the
 #'   maximum shift in data units (default: 40% of the resolution), `seed` makes
 #'   it reproducible.

@@ -96,6 +96,12 @@ NULL
 # adds the transformed heights and maps the stacked ends back to data units:
 # bars on a log axis stack from 1 (log 0), each adding its log height.
 .apply_position <- function(L, trans = NULL) {
+  # Nudge shifts every element by a constant in data units, before training
+  # so the shifted positions stay in view. Any mark. It runs on the data axes,
+  # not a horizontal bar's swapped ones: `x = ` shifts along x, as in ggplot2.
+  if (identical(L$position, "nudge")) {
+    return(.position_nudge(L))
+  }
   tr <- if (.flips_xy(L)) trans$x else trans$y
   .with_bar_orient(L, function(L) .apply_position_xy(L, tr))
 }
@@ -103,11 +109,6 @@ NULL
 # The position step of `.apply_position()`, in the layer's own orientation;
 # `tr` is the value (y) axis's transform, or NULL.
 .apply_position_xy <- function(L, tr = NULL) {
-  # Nudge shifts every element by a constant in data units (continuous axes),
-  # before training so the shifted positions stay in view. Any mark.
-  if (identical(L$position, "nudge")) {
-    return(.position_nudge(L))
-  }
   if (
     !L$position %in% c("stack", "fill") ||
       is.null(L$values$y) ||
@@ -522,8 +523,11 @@ NULL
 # Shift the numeric x- and y-family positions (`x`, `xmin`, `xmax`, `xend`,
 # and the y ones) by the nudge amount (data units), as ggplot2's
 # `position_nudge()` does, so a mark drawn from its edges (a `mark_bin2d()`
-# cell) moves whole. A non-numeric (discrete) channel is left untouched, since
-# a data-unit shift has no meaning there.
+# cell) moves whole. A discrete channel has no positions until its scale is
+# trained: its shift is kept in `L$nudge_native` (per axis, in bands), for
+# bars, which take it in `.bar_geometry()` as ggplot2 shifts their mapped
+# positions, so a nudged bar also widens its axis. Other marks leave a
+# discrete channel where it is.
 .position_nudge <- function(L) {
   nudge <- list(
     x = L$stat_params$nudge_x %||% 0,
@@ -537,6 +541,8 @@ NULL
     for (a in intersect(fam, names(L$values))) {
       if (is.numeric(L$values[[a]])) {
         L$values[[a]] <- L$values[[a]] + nudge[[axis]]
+      } else if (identical(a, axis)) {
+        L$nudge_native[[axis]] <- nudge[[axis]]
       }
     }
     # a hex's native centre (`.hex_native_centres()`) gives way to the nudged

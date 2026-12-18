@@ -82,7 +82,9 @@ the result to a mark's \code{position} argument (e.g.
 \details{
 \itemize{
 \item \code{position_nudge()} shifts every element by a constant amount in \strong{data}
-units (for continuous axes) — handy for offsetting labels from points.
+units — handy for offsetting labels from points. Bars also shift along a
+discrete axis, where one unit is one category band, and widen it to
+their shifted edges, as in ggplot2.
 \item \code{position_jitter()} adds uniform random noise; \code{width}/\code{height} are the
 maximum shift in data units (default: 40\% of the resolution), \code{seed} makes
 it reproducible.
