@@ -567,6 +567,15 @@ test_that("every mark that serializes reads back under the untrusted default", {
   plots$histogram <- vplot(d) |>
     mark_histogram(x = mpg, breaks = c(10, 20, 30, 40), closed = "left")
   plots$boxplot <- vplot(d) |> mark_boxplot(x = cyl_f, y = mpg, varwidth = TRUE)
+  plots$label_border <- vplot(d) |>
+    mark_label(
+      x = wt,
+      y = mpg,
+      label = cyl_f,
+      border_color = "red",
+      label_padding = 1,
+      label_r = 0
+    )
   expect_gt(length(plots), 60L)
   for (nm in names(plots)) {
     expect_no_error(
