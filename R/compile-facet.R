@@ -373,7 +373,8 @@ NULL
   fa,
   free = NULL,
   safe = FALSE,
-  bin_range = NULL
+  bin_range = NULL,
+  limits = NULL
 ) {
   try_or_null <- function(expr) {
     if (!safe) {
@@ -383,7 +384,7 @@ NULL
   }
   range_stat <- .has_scale_range_stat(spec)
   # each panel censors its rows by its own limits (`.panel_limit_specs()`)
-  specs <- .panel_limit_specs(spec, fa, free, try_or_null)
+  specs <- .panel_limit_specs(spec, fa, free, try_or_null, limits)
   if (!range_stat && !any(.unsettled_smooth_layers(spec))) {
     return(lapply(seq_along(fa$panels), function(k) {
       try_or_null(.panel_stats(spec, .panel_inputs(specs[[k]], fa$panels[[k]])))
@@ -414,16 +415,23 @@ NULL
 }
 
 # Per panel of the facet assignment `fa`, `spec` with the limits function of
-# each free continuous position scale (`free`, by aesthetic; the one
-# `.apply_limit_functions()` leaves in the spec) replaced by what it returns
-# for the range that panel's scale trains before the stats: the positions of
-# every layer in the panel, or in its grid column or row
-# (`.position_scale_key()`). `.panel_inputs()` then removes the rows outside
-# them before the stat, as ggplot2 censors by the limits its function gives
-# for each panel's range before it computes the stats. Finding that range
-# resolves the panels once without the limits. `try_or_null` wraps that
-# resolve (`.resolve_panels(safe = )`).
-.panel_limit_specs <- function(spec, fa, free = NULL, try_or_null = identity) {
+# each continuous position scale replaced by what it returns for the range
+# that panel's scale trains before the stats: the positions of every layer in
+# every panel on a fixed scale, or on a free one (`free`, by aesthetic) in
+# the panel or its grid column or row (`.position_scale_key()`).
+# `.panel_inputs()` then removes the rows outside them before the stat, as
+# ggplot2 censors by the limits its function gives for the range before it
+# computes the stats. Finding that range resolves the panels once without
+# the limits. `limits` (by aesthetic) gives them instead: an animation's
+# keyframes take the limits for every state's data (`.pooled_limits()`).
+# `try_or_null` wraps the resolve (`.resolve_panels(safe = )`).
+.panel_limit_specs <- function(
+  spec,
+  fa,
+  free = NULL,
+  try_or_null = identity,
+  limits = NULL
+) {
   np <- length(fa$panels)
   out <- rep(list(spec), np)
   fun_scales <- which(vapply(
@@ -432,6 +440,20 @@ NULL
     logical(1)
   ))
   if (!length(fun_scales) || !np) {
+    return(out)
+  }
+  given <- fun_scales[vapply(
+    fun_scales,
+    function(i) !is.null(limits[[spec@scales[[i]]@aesthetic]]),
+    logical(1)
+  )]
+  for (i in given) {
+    for (j in seq_len(np)) {
+      out[[j]]@scales[[i]]@domain <- limits[[spec@scales[[i]]@aesthetic]]
+    }
+  }
+  fun_scales <- setdiff(fun_scales, given)
+  if (!length(fun_scales)) {
     return(out)
   }
   free <- free %||% .free_position_aes(spec)
@@ -452,13 +474,44 @@ NULL
       if (!length(fin)) {
         next
       }
-      lim <- .limits_from_function(sc@domain, range(fin), sc@aesthetic)
+      lim <- .limits_from_function(sc@domain, range(fin), sc@aesthetic, sc)
       for (j in sel) {
         out[[j]]@scales[[i]]@domain <- lim
       }
     }
   }
   out
+}
+
+# What the limits function of each continuous position scale of `spec` (an
+# animation's whole spec, every state's rows) returns for the range of all
+# its data before the stats, by aesthetic, or NULL when none has one. Every
+# keyframe removes the rows outside them before its stat
+# (`.build_panels(limits = )`), as a fixed scale removes them in every panel.
+.pooled_limits <- function(spec) {
+  spec <- .settle_constants(spec)
+  if (
+    !any(vapply(
+      spec@scales,
+      function(s) s@aesthetic %in% c("x", "y") && is.function(s@domain),
+      logical(1)
+    ))
+  ) {
+    return(NULL)
+  }
+  spec <- .materialise_mappings(spec)
+  specs <- .panel_limit_specs(
+    spec,
+    .facet_assign(spec),
+    free = c(x = FALSE, y = FALSE)
+  )
+  out <- list()
+  for (sc in specs[[1]]@scales) {
+    if (sc@aesthetic %in% c("x", "y") && is.numeric(sc@domain)) {
+      out[[sc@aesthetic]] <- sc@domain
+    }
+  }
+  if (length(out)) out
 }
 
 # Does a layer of `spec` bin over the scale range (`.SCALE_RANGE_STATS`), or
@@ -899,6 +952,23 @@ NULL
     }
   }
   gone
+}
+
+# `spec` with the limits function of each continuous position scale replaced
+# by the limits it gave the panel's trained scale (`scales`, by axis: its
+# `data_range`, from the range after the stat), which the elements are
+# censored by after the stat, as ggplot2 maps them against the limits of its
+# second call.
+.spec_with_trained_limits <- function(spec, scales) {
+  for (i in seq_along(spec@scales)) {
+    sc <- spec@scales[[i]]
+    if (!sc@aesthetic %in% c("x", "y") || !is.function(sc@domain)) {
+      next
+    }
+    rng <- scales[[sc@aesthetic]]$data_range
+    spec@scales[[i]]@domain <- if (length(rng) == 2L) as.numeric(rng)
+  }
+  spec
 }
 
 # `L` with the elements `.censored_elements()` finds left undrawn (against
@@ -1456,55 +1526,19 @@ NULL
     L$mark %in% c("venn", "waffle")
 }
 
-# `spec` with the function `limits` of its shared continuous x and y scales
-# (`scale_x_continuous(limits = function(r) ...)`) replaced by what the
-# function returns for the range the scale trains without them, in data
-# units, as ggplot2 calls it with the trained range. That range is only known
-# after the stats, so the panels are built once without the limits to find it.
-# A free scale (`facet_wrap(scales = "free_x")`) keeps its function: as in
-# ggplot2 it is called per panel, on that panel's range, by the stats that
-# lay bins over the range (`.stat_scale_range()`) and by the training
-# (`.train_position_continuous()`).
-.apply_limit_functions <- function(spec, frozen_scales = NULL) {
-  free <- if (is.null(frozen_scales)) {
-    .free_position_aes(spec)
-  } else {
-    c(x = FALSE, y = FALSE)
+# The limits function `fun` of position scale `aesthetic` (its spec `sc`)
+# called on the trained range `rng`, checked to return two numbers (an `NA`
+# end is taken from the data). As in ggplot2 the range runs in the order of
+# the scale's transform: high to low on a reversed or decreasing one
+# (`scale_x_reverse()`), whose limits are read in that order too
+# (`.stat_limits()`).
+.limits_from_function <- function(fun, rng, aesthetic, sc = NULL) {
+  rng <- sort(as.numeric(rng))
+  tr <- .resolve_trans(sc)
+  ends <- suppressWarnings(tr$transform(rng))
+  if (isTRUE(tr$flip) || isTRUE(ends[1] > ends[2])) {
+    rng <- rev(rng)
   }
-  idx <- which(vapply(
-    spec@scales,
-    function(s) {
-      s@aesthetic %in%
-        c("x", "y") &&
-        is.function(s@domain) &&
-        !isTRUE(free[[s@aesthetic]])
-    },
-    logical(1)
-  ))
-  if (!length(idx)) {
-    return(spec)
-  }
-  probe <- spec
-  for (i in idx) {
-    probe@scales[[i]]@domain <- NULL
-  }
-  # (its warnings come again from the build with the limits)
-  trained <- suppressWarnings(.build_panels(probe, frozen_scales))$scales
-  for (i in idx) {
-    sc <- spec@scales[[i]]
-    spec@scales[[i]]@domain <- .limits_from_function(
-      sc@domain,
-      trained[[sc@aesthetic]]$data_range,
-      sc@aesthetic
-    )
-  }
-  spec
-}
-
-# The limits function `fun` of position scale `aesthetic` called on the
-# trained range `rng`, checked to return two numbers (an `NA` end is taken
-# from the data).
-.limits_from_function <- function(fun, rng, aesthetic) {
   lim <- fun(rng)
   if (
     length(lim) != 2L ||
@@ -1527,9 +1561,12 @@ NULL
 # position is independent per panel (wrap) / per column-row (grid) when free,
 # and a non-position scale set to "independent" (`resolve_scale(color = )`) is
 # trained per panel, into `p$aes_sc`.
-.build_panels <- function(spec, frozen_scales = NULL) {
+.build_panels <- function(
+  spec,
+  frozen_scales = NULL,
+  limits = attr(frozen_scales, "limits")
+) {
   spec <- .settle_constants(spec)
-  spec <- .apply_limit_functions(spec, frozen_scales)
   # the mappings evaluated on each layer's whole data, before the facet split
   spec <- .materialise_mappings(spec)
   # Mark labels measured while resolving (a chord's label room) take this
@@ -1554,7 +1591,8 @@ NULL
     spec,
     fa,
     free,
-    bin_range = attr(frozen_scales, "bin_range")
+    bin_range = attr(frozen_scales, "bin_range"),
+    limits = limits
   )
   panels <- lapply(seq_along(fa$panels), function(i) {
     p <- fa$panels[[i]]
@@ -1681,9 +1719,16 @@ NULL
       x = panels[[i]]$x_sc %||% shared$x,
       y = panels[[i]]$y_sc %||% shared$y
     )
+    # (an animation's pass that freezes the scales leaves that to the
+    # keyframes, which censor against the frozen limits)
+    pspec <- if (is.null(limits) || !is.null(frozen_scales)) {
+      .spec_with_trained_limits(spec, psc)
+    } else {
+      spec
+    }
     panels[[i]]$resolved <- lapply(
       panels[[i]]$resolved,
-      function(L) .drop_censored_elements(spec, L, psc)
+      function(L) .drop_censored_elements(pspec, L, psc)
     )
   }
 

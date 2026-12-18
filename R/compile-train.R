@@ -1212,9 +1212,8 @@ NULL
   .check_time_trans(raw, scalespec, aesthetic)
   is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
     (!is.null(scalespec) && scalespec@type %in% c("date", "datetime", "time"))
-  # A limits function left in the spec (a plot `.build_panels()` did not
-  # build, such as an animation's frozen scales) maps the range trained
-  # without it.
+  # A limits function maps the range trained without it, after the stat:
+  # ggplot2's second call, which sets the axis.
   if (!is.null(scalespec) && is.function(scalespec@domain)) {
     fun <- scalespec@domain
     scalespec@domain <- NULL
@@ -1227,7 +1226,7 @@ NULL
       lim,
       fit
     )$data_range
-    scalespec@domain <- .limits_from_function(fun, rng, aesthetic)
+    scalespec@domain <- .limits_from_function(fun, rng, aesthetic, scalespec)
   }
   # `lim` is the coord's zoom (`coord_cartesian(xlim =)`): it sets the window
   # but censors nothing. Only the scale's own limits pass through its `oob`.
