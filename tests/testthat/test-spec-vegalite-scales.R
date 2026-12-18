@@ -253,6 +253,38 @@ test_that("Vega-Lite pairs an unnamed palette with the levels in order", {
   expect_identical(sc$domain, c(FALSE, TRUE))
 })
 
+test_that("a discrete colour with no palette exports the colours vellumplot draws", {
+  d <- data.frame(x = 1:4, y = 1:4, g = c("b", "a", "c", "a"))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = g)
+  trained <- .build_panels(p)$scales$color
+  enc <- spec_to_vegalite(p)$encoding$color
+  # Vega-Lite would draw its own categorical palette
+  expect_identical(enc$scale$domain, c("a", "b", "c"))
+  expect_identical(enc$scale$range, .vl_css_colours(trained$colors))
+  expect_null(enc$legend)
+  # a fill and an ordered factor (vellumplot's sequential palette) too
+  fill <- spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, y = y, fill = g)
+  )$encoding$color
+  expect_identical(fill$scale$range, enc$scale$range)
+  d$o <- factor(d$g, levels = c("c", "b", "a"), ordered = TRUE)
+  p <- vplot(d) |> mark_point(x = x, y = y, color = o)
+  ord <- spec_to_vegalite(p)$encoding$color
+  expect_identical(ord$type, "ordinal")
+  expect_identical(ord$scale$domain, c("c", "b", "a"))
+  expect_identical(
+    ord$scale$range,
+    .vl_css_colours(.build_panels(p)$scales$color$colors)
+  )
+  # the import reads them back as a palette that draws the same colours
+  back <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(
+    .build_panels(back)$scales$color$colors,
+    .build_panels(p)$scales$color$colors
+  )
+  expect_identical(spec_to_vegalite(back), spec_to_vegalite(p))
+})
+
 test_that("Vega-Lite draws missing values in na.value with an NA legend key", {
   d <- data.frame(x = 1:4, y = 1:4, g = c("a", NA, "b", "a"))
   enc <- spec_to_vegalite(
@@ -342,7 +374,8 @@ test_that("Vega-Lite draws missing values in na.value with an NA legend key", {
   enc <- spec_to_vegalite(
     vplot(d[-2, ]) |> mark_point(x = x, y = y, color = g)
   )$encoding$color
-  expect_null(enc$scale)
+  expect_false(anyNA(enc$scale$domain))
+  expect_length(enc$scale$range, length(enc$scale$domain))
   expect_null(enc$legend)
 })
 

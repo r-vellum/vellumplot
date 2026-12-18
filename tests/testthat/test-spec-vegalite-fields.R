@@ -10,8 +10,11 @@ test_that("factor levels export as the Vega-Lite sort order", {
     vplot(d) |> mark_point(x = g, y = n, color = s, shape = s)
   )$encoding
   expect_identical(enc$x$sort, c("c", "a", "b"))
-  expect_identical(enc$color$sort, c("y", "x"))
   expect_identical(enc$shape$sort, c("y", "x"))
+  # a colour's levels are its domain, paired with its colours, which fixes
+  # the order already
+  expect_null(enc$color$sort)
+  expect_identical(enc$color$scale$domain, c("y", "x"))
   # an unused level is dropped, as the trained scale drops it
   d$g <- factor(d$g, levels = c("z", "c", "a", "b"))
   enc <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n))$encoding
