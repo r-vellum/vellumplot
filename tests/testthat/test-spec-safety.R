@@ -751,3 +751,55 @@ test_that("an after_stat() field the stat does not compute is reported at build"
   spec$layers[[1]]$encoding$y$field <- "density"
   expect_no_error(.build_panels(from_spec(spec)))
 })
+
+test_that("an untrusted spec resolves a transform name only from scales", {
+  canary <- withr::local_tempfile()
+  withr::defer(rm("transform_evil", envir = globalenv()))
+  assign(
+    "transform_evil",
+    function() {
+      file.create(canary)
+      scales::transform_identity()
+    },
+    envir = globalenv()
+  )
+  df <- data.frame(wt = c(1, 2, 3), mpg = c(10, 20, 30))
+  spec <- as_spec(
+    vplot(df) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_y_continuous(trans = "log10")
+  )
+  # a scale's transform
+  evil <- spec
+  evil$scales[[1]]$trans <- "evil"
+  expect_error(
+    from_spec(evil, trusted = FALSE),
+    "not a transform of the scales package",
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_false(file.exists(canary))
+  # a coord_trans() transform
+  ct <- as_spec(
+    vplot(df) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "sqrt")
+  )
+  ct$coord$ytrans <- "evil"
+  expect_error(from_spec(ct, trusted = FALSE), class = "vellumplot_unsafe_spec")
+  expect_false(file.exists(canary))
+  # scales' own names, and vellumplot's, still read
+  for (tn in c(
+    "log10",
+    "sqrt",
+    "reverse",
+    "log2",
+    "reciprocal",
+    "exp",
+    "symlog"
+  )) {
+    ok <- spec
+    ok$scales[[1]]$trans <- tn
+    expect_no_error(from_spec(ok, trusted = FALSE))
+  }
+  # a trusted spec resolves the name as before
+  expect_no_error(vellum::as_vellum_scene(from_spec(evil, trusted = TRUE)))
+  expect_true(file.exists(canary))
+})

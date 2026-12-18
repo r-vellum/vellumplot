@@ -954,6 +954,9 @@ NULL
 
 .scale_from_ir <- function(rec, i = 1L, trusted = TRUE) {
   args <- rec[intersect(names(rec), c("aesthetic", "type", .SCALE_SLOTS))]
+  if (!trusted) {
+    .check_safe_trans_name(args[["trans"]], paste0("scales[[", i, "]]$trans"))
+  }
   for (slot in intersect(names(args), .TIME_SCALE_SLOTS)) {
     if (.is_time_ir(args[[slot]])) {
       args[[slot]] <- .time_from_ir(
@@ -1056,8 +1059,13 @@ NULL
   out
 }
 
-.coord_from_ir <- function(rec) {
+.coord_from_ir <- function(rec, trusted = TRUE) {
   args <- rec[intersect(names(rec), c("kind", .COORD_SLOTS))]
+  if (!trusted) {
+    for (slot in c("xtrans", "ytrans")) {
+      .check_safe_trans_name(args[[slot]], paste0("coord$", slot))
+    }
+  }
   # JSON has no integer/double distinction, and `jsonlite` reads a whole number
   # back as an integer -- so every coord's defaults (`start = 0`,
   # `direction = 1`, `rmin = 0`) fail CoordSpec's <double> props. No coord slot
@@ -1803,7 +1811,7 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
     .scale_from_ir(scales[[i]], i, trusted)
   })
   if (!is.null(spec[["coord"]])) {
-    p@coord <- .coord_from_ir(spec[["coord"]])
+    p@coord <- .coord_from_ir(spec[["coord"]], trusted)
   }
   if (!is.null(spec[["facet"]])) {
     p@facet <- .facet_from_ir(

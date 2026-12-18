@@ -455,6 +455,43 @@ NULL
 
 # Raise the classed refusal. `where` names the spec field (as a path into the
 # spec), `what` the offending piece.
+# Is `name` a transform an untrusted spec may name? `scales::as.transform()`
+# looks a name up as `transform_<name>` (or `<name>_trans`) along the search
+# path, the global environment included, and calls what it finds, so an
+# untrusted name must be one of vellumplot's own transforms or a function
+# of the scales namespace itself.
+.is_safe_trans_name <- function(name) {
+  if (!rlang::is_string(name) || !nzchar(name)) {
+    return(FALSE)
+  }
+  if (name %in% names(.TRANSFORMS)) {
+    return(TRUE)
+  }
+  ns <- asNamespace("scales")
+  for (f in c(paste0("transform_", name), paste0(name, "_trans"))) {
+    if (exists(f, envir = ns, mode = "function", inherits = FALSE)) {
+      return(TRUE)
+    }
+  }
+  FALSE
+}
+
+# Refuse a transform name of an untrusted spec at `where` that is not a
+# scales (or vellumplot) transform (`.is_safe_trans_name()`).
+.check_safe_trans_name <- function(name, where) {
+  if (is.null(name) || .is_safe_trans_name(name)) {
+    return(invisible())
+  }
+  shown <- if (rlang::is_string(name)) paste0("`", name, "`") else "it"
+  .unsafe_spec(
+    where,
+    paste0(
+      shown,
+      " is not a transform of the scales package; name one, such as \"log10\" or \"sqrt\"."
+    )
+  )
+}
+
 .unsafe_spec <- function(where, what, call = NULL) {
   cli::cli_abort(
     c(
