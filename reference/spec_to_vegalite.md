@@ -93,6 +93,21 @@ colour encoding is its `fill`, as Vega-Lite fills the boxes with it, and
 its `stroke` its `color`, unless the boxes are white and the colour is
 also on `stroke`, as this export writes an outlined box plot.
 
+A pie or donut
+([`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md),
+[`mark_donut()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md))
+exports as Vega-Lite's `arc`: its values stacked on `theta`, whose scale
+`range` runs from `start` + 2 pi back to `start` (for `direction = -1`,
+which turns `start` the other way too, from `-start` up to 2 pi -
+`start`), so the slices sit where vellumplot draws them, a donut's hole
+as the mark's `innerRadius` (a share of the default radius), and levels
+in an order of their own stacked by it (a computed `order` field). An
+arc imports as a pie (a donut with an `innerRadius` the export wrote),
+in the polar coordinate its theta range gives; an arc with Vega-Lite's
+own range is drawn with `direction = -1`, as Vega-Lite draws it. A theta
+that sums a field reads as that field; any other aggregate is refused,
+and a hole in pixels is reported.
+
 A bar, area, tile or pie is filled with its `fill` inside a `color`
 outline, and a `color` alone fills it. With a `fill`, the `fill` exports
 as Vega-Lite's `color`, which fills these marks, and the `color` as its
@@ -108,6 +123,16 @@ them stay in the data (drawn past the axis), where vellumplot removes
 them (or squishes them, with `oob = "squish"`). Filter the data first
 for the same counts. Nor is the censoring of the colour, fill, size and
 alpha scales: values outside their limits export as they are.
+
+A histogram exports the bins vellumplot draws as its `bin`'s `extent`
+(the outer edges), `step` and `nice: false`, in epoch milliseconds for a
+date or date-time, where `bin: true` would let Vega-Lite pick its own;
+these import as `binwidth` and `boundary`, and every imported bin as
+`closed = "left"`, as Vega-Lite bins. Uneven `breaks`, bins on a
+transformed axis and bins of free facet panels have no such form and
+export `bin: true`, reported. Vega-Lite's bins are closed on the left,
+so a value on an inner edge of bins closed on the right (the default)
+counts in the next bin there, reported.
 
 Limits with an open end (`limits = c(NA, 10)`) export the other end
 alone, as the scale's `domainMin` or `domainMax`, and import as such

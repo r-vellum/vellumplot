@@ -163,21 +163,29 @@ work on continuous position scales under
 [`coord_cartesian()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
 and
 [`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
-with the scale shared across facets. ggplot2 also draws them on discrete
-and date or time scales, and with free facet scales. vellumplot aborts
-for an explicit `sec.axis` it cannot draw. A secondary axis asked for
-only through `guides(x.sec = )` or `guides(y.sec = )` is left out with a
-warning there: on a discrete or date/time scale, under
+with the scale shared across facets or free in
+[`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+(one secondary axis per row or column, as in ggplot2). ggplot2 also
+draws them on discrete and date or time scales, and with free
+[`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+scales. vellumplot aborts for an explicit `sec.axis` it cannot draw. A
+secondary axis asked for only through `guides(x.sec = )` or
+`guides(y.sec = )` is left out with a warning there: on a discrete or
+date/time scale, under
 [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
 a polar, transformed or map coord, with
 [`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md),
-or on a free facet scale (`facet_wrap(scales = "free_x")`, for example).
+or on a free
+[`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+scale (`facet_wrap(scales = "free_x")`, for example).
 [`guide_axis_logticks()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
 as a secondary axis’s guide draws plain major ticks.
 
 Why: the secondary breaks are placed through the primary scale’s
 continuous transform, which a discrete or date axis does not have, and a
-free facet scale would need its own secondary axis per panel.
+free
+[`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+scale would need its own secondary axis per panel.
 
 For a discrete axis, relabel the primary axis instead; for log ticks on
 both sides, set

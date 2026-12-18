@@ -160,6 +160,17 @@ On import, a box plot's colour encoding is its <code>fill</code>, as Vega-Lite f
 the boxes with it, and its <code>stroke</code> its <code>color</code>, unless the boxes are white
 and the colour is also on <code>stroke</code>, as this export writes an outlined box
 plot.</p>
+<p>A pie or donut (<code><a href="mark_pie.html">mark_pie()</a></code>, <code><a href="mark_pie.html">mark_donut()</a></code>) exports as Vega-Lite's <code>arc</code>:
+its values stacked on <code>theta</code>, whose scale <code>range</code> runs from <code>start</code> + 2 pi
+back to <code>start</code> (for <code>direction = -1</code>, which turns <code>start</code> the other way
+too, from <code>-start</code> up to 2 pi - <code>start</code>), so the slices sit where
+vellumplot draws them, a donut's hole as the mark's <code>innerRadius</code> (a share
+of the default radius), and levels in an order of their own stacked by it
+(a computed <code>order</code> field). An arc imports as a pie (a donut with an
+<code>innerRadius</code> the export wrote), in the polar coordinate its theta range
+gives; an arc with Vega-Lite's own range is drawn with <code>direction = -1</code>,
+as Vega-Lite draws it. A theta that sums a field reads as that field; any
+other aggregate is refused, and a hole in pixels is reported.</p>
 <p>A bar, area, tile or pie is filled with its <code>fill</code> inside a <code>color</code>
 outline, and a <code>color</code> alone fills it. With a <code>fill</code>, the <code>fill</code> exports
 as Vega-Lite's <code>color</code>, which fills these marks, and the <code>color</code> as its
@@ -174,6 +185,15 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 (or squishes them, with <code>oob = "squish"</code>). Filter the data first for the
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.</p>
+<p>A histogram exports the bins vellumplot draws as its <code>bin</code>'s <code>extent</code> (the
+outer edges), <code>step</code> and <code>nice: false</code>, in epoch milliseconds for a date or
+date-time, where <code>bin: true</code> would let Vega-Lite pick its own; these import
+as <code>binwidth</code> and <code>boundary</code>, and every imported bin as <code>closed = "left"</code>,
+as Vega-Lite bins. Uneven <code>breaks</code>, bins on a transformed axis
+and bins of free facet panels have no such form and export <code>bin: true</code>,
+reported. Vega-Lite's bins are closed on the left, so a value on an inner
+edge of bins closed on the right (the default) counts in the next bin
+there, reported.</p>
 <p>Limits with an open end (<code>limits = c(NA, 10)</code>) export the other end alone,
 as the scale's <code>domainMin</code> or <code>domainMax</code>, and import as such limits.</p>
 <p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:

@@ -98,7 +98,7 @@ its own data.</p>
 <span></span>
 <span><span class="fu">dup_axis</span><span class="op">(</span></span>
 <span>  transform <span class="op">=</span> <span class="op">~</span><span class="va">.</span>,</span>
-<span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  name <span class="op">=</span> <span class="fu"><a href="derive.html">derive</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  guide <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -117,7 +117,9 @@ identity, <code>~ .</code>.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>Secondary axis title, or <code>NULL</code> for none.</p></dd>
+<dd><p>Secondary axis title, <code><a href="derive.html">derive()</a></code> for the primary axis's
+title, or <code>NULL</code> for none. <code>sec_axis()</code> draws none by default and
+<code>dup_axis()</code> the primary's.</p></dd>
 
 
 <dt id="arg-breaks">breaks<a class="anchor" aria-label="anchor" href="#arg-breaks"></a></dt>
@@ -154,18 +156,22 @@ identity special case (a plain duplicate) with tidy defaults.</p>
 with <code>guides(x.sec = , y.sec = )</code> or with <code>sec_axis(guide = )</code>; the first
 wins. Without one, <code>dup_axis()</code> copies its scale's own guide
 (<code>scale_x_continuous(guide = )</code>, not <code>guides(x = )</code>, as ggplot2's
-<code>derive()</code>) and <code>sec_axis()</code> draws the plain axis. A guide given with
+<code><a href="derive.html">derive()</a></code>) and <code>sec_axis()</code> draws the plain axis. A guide given with
 <code>guides(x.sec = )</code> on a scale with no <code>sec.axis</code> duplicates the primary
 axis, without a title, as in ggplot2.</p>
+<p><code>dup_axis()</code> repeats the primary axis's title by default (<code><a href="derive.html">derive()</a></code>), as
+in ggplot2; <code>dup_axis(name = NULL)</code> draws the secondary axis without one.</p>
     </div>
     <div class="section level2">
     <h2 id="limitations-current-version-">Limitations (current version)<a class="anchor" aria-label="anchor" href="#limitations-current-version-"></a></h2>
 
 
 <p>Secondary axes are supported only on continuous position scales under the
-default Cartesian coordinate system, with <strong>shared</strong> scales across facets.
-Combining <code>sec.axis</code> with <code><a href="coord_cartesian.html">coord_flip()</a></code> / <code><a href="coord_polar.html">coord_polar()</a></code> / <code><a href="coord_trans.html">coord_trans()</a></code>,
-with free facet scales, or with <code><a href="add_marginal.html">add_marginal()</a></code> raises an error. In a plot
+default Cartesian coordinate system. With free <code><a href="facet_wrap.html">facet_grid()</a></code> scales each
+row (column) draws its own secondary axis on the outer edge, as in
+ggplot2. Combining <code>sec.axis</code> with <code><a href="coord_cartesian.html">coord_flip()</a></code> / <code><a href="coord_polar.html">coord_polar()</a></code> /
+<code><a href="coord_trans.html">coord_trans()</a></code>, with free <code><a href="facet_wrap.html">facet_wrap()</a></code> scales, or with <code><a href="add_marginal.html">add_marginal()</a></code>
+raises an error. In a plot
 composition (<code><a href="concat.html">hconcat()</a></code>, <code><a href="concat.html">vconcat()</a></code>, <code><a href="concat.html">concat()</a></code>) the secondary axis is not
 drawn.</p>
     </div>

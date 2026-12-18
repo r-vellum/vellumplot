@@ -330,6 +330,8 @@ Map data values to visual properties, with trained domains and guides.
 - [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   : Secondary axes
+- [`derive()`](https://r-vellum.github.io/vellumplot/reference/derive.md)
+  : Take a secondary axis's title from the primary axis
 - [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   : A default marker for scale arguments
 - [`guides()`](https://r-vellum.github.io/vellumplot/reference/guides.md)

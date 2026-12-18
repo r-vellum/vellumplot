@@ -24,7 +24,7 @@ sec_axis(
 
 dup_axis(
   transform = ~.,
-  name = NULL,
+  name = derive(),
   breaks = waiver(),
   labels = waiver(),
   guide = waiver()
@@ -43,7 +43,10 @@ dup_axis(
 
 - name:
 
-  Secondary axis title, or `NULL` for none.
+  Secondary axis title,
+  [`derive()`](https://r-vellum.github.io/vellumplot/reference/derive.md)
+  for the primary axis's title, or `NULL` for none. `sec_axis()` draws
+  none by default and `dup_axis()` the primary's.
 
 - breaks:
 
@@ -86,21 +89,32 @@ A secondary axis takes its own guide, as in ggplot2:
 `"none"`, given with `guides(x.sec = , y.sec = )` or with
 `sec_axis(guide = )`; the first wins. Without one, `dup_axis()` copies
 its scale's own guide (`scale_x_continuous(guide = )`, not
-`guides(x = )`, as ggplot2's `derive()`) and `sec_axis()` draws the
-plain axis. A guide given with `guides(x.sec = )` on a scale with no
-`sec.axis` duplicates the primary axis, without a title, as in ggplot2.
+`guides(x = )`, as ggplot2's
+[`derive()`](https://r-vellum.github.io/vellumplot/reference/derive.md))
+and `sec_axis()` draws the plain axis. A guide given with
+`guides(x.sec = )` on a scale with no `sec.axis` duplicates the primary
+axis, without a title, as in ggplot2.
+
+`dup_axis()` repeats the primary axis's title by default
+([`derive()`](https://r-vellum.github.io/vellumplot/reference/derive.md)),
+as in ggplot2; `dup_axis(name = NULL)` draws the secondary axis without
+one.
 
 ## Limitations (current version)
 
 Secondary axes are supported only on continuous position scales under
-the default Cartesian coordinate system, with **shared** scales across
-facets. Combining `sec.axis` with
+the default Cartesian coordinate system. With free
+[`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+scales each row (column) draws its own secondary axis on the outer edge,
+as in ggplot2. Combining `sec.axis` with
 [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
 /
 [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
 /
 [`coord_trans()`](https://r-vellum.github.io/vellumplot/reference/coord_trans.md),
-with free facet scales, or with
+with free
+[`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+scales, or with
 [`add_marginal()`](https://r-vellum.github.io/vellumplot/reference/add_marginal.md)
 raises an error. In a plot composition
 ([`hconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),
