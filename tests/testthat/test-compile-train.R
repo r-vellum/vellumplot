@@ -1525,6 +1525,21 @@ test_that("a date or date-time on colour, fill, size or alpha trains a continuou
       c("Jan", "Feb", "Mar", "Apr"),
       info = aes
     )
+    # each records its epoch unit, and a date-time the zone it is
+    # labelled in
+    expect_identical(sc$time_unit, "day", info = aes)
+    expect_null(sc$time_zone, info = aes)
+    for (tz in c("UTC", "Europe/Berlin", "")) {
+      dz <- data.frame(
+        x = 1:5,
+        y = 1:5,
+        at = as.POSIXct("2020-01-01", tz = tz) + 3600 * (0:4)
+      )
+      p <- vplot(dz) |> mark_point(x = x, y = y, !!rlang::sym(aes) := at)
+      sc <- suppressWarnings(train_scales(p))[[aes]]
+      expect_identical(sc$time_unit, "second", info = aes)
+      expect_identical(sc$time_zone, tz, info = aes)
+    }
   }
   sc <- train_scales(vplot(d) |> mark_point(x = x, y = y, color = at))$color
   expect_identical(sc$type, "continuous")
