@@ -2199,9 +2199,14 @@ NULL
     if (is.null(v[[lo]]) || is.null(v[[hi]])) {
       return(NULL)
     }
-    # each bin's lower edge and the last one's upper edge: an upper edge
-    # can differ from the next lower one in its last bits
-    c(sort(as.numeric(v[[lo]])), max(as.numeric(v[[hi]])))
+    # each bin's lower edge, once (a stacked histogram has a row per bin
+    # and group), and the last one's upper edge: an upper edge can differ
+    # from the next lower one in its last bits
+    lows <- sort(as.numeric(v[[lo]]))
+    top <- max(as.numeric(v[[hi]]))
+    tol <- 1e-8 * max(abs(top - lows[1]), 1e-12)
+    lows <- lows[c(TRUE, diff(lows) > tol)]
+    c(lows, top)
   })
   edges <- Filter(length, edges)
   if (!length(edges)) {
@@ -2249,7 +2254,8 @@ NULL
 
 # The reverse, on import: a `bin` with a `step` and an `extent` (as
 # `.vl_bin_def()` writes it) is a histogram of that `binwidth` with an edge
-# at the extent's start (`boundary`); NULL otherwise. A temporal field's are
+# at the extent's start (`boundary`), its bins closed on the left, as
+# Vega-Lite's are; any other bin is closed on the left too. A temporal field's are
 # in epoch milliseconds, until `.vl_bin_time_units()` knows its values.
 .vl_bin_params_from_vl <- function(def) {
   b <- def$bin
@@ -2261,9 +2267,9 @@ NULL
       !is.numeric(ext) ||
       length(ext) != 2L
   ) {
-    return(NULL)
+    return(list(closed = "left"))
   }
-  out <- list(binwidth = b$step, boundary = ext[1])
+  out <- list(binwidth = b$step, boundary = ext[1], closed = "left")
   if (identical(def$type, "temporal")) {
     attr(out, "ms_field") <- def$field
   }
@@ -2359,7 +2365,8 @@ NULL
 #' A histogram exports the bins vellumplot draws as its `bin`'s `extent` (the
 #' outer edges), `step` and `nice: false`, in epoch milliseconds for a date or
 #' date-time, where `bin: true` would let Vega-Lite pick its own; these import
-#' as `binwidth` and `boundary`. Uneven `breaks`, bins on a transformed axis
+#' as `binwidth` and `boundary`, and every imported bin as `closed = "left"`,
+#' as Vega-Lite bins. Uneven `breaks`, bins on a transformed axis
 #' and bins of free facet panels have no such form and export `bin: true`,
 #' reported. Vega-Lite's bins are closed on the left, so a value on an inner
 #' edge of bins closed on the right (the default) counts in the next bin

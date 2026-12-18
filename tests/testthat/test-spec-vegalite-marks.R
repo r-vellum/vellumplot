@@ -430,6 +430,24 @@ test_that("a histogram exports the bins vellumplot draws", {
     )
     expect_identical(spec_to_vegalite(back), vl)
   }
+  # a stacked histogram has a bar per bin and group, on the same bins
+  stacked <- vplot(transform(d, h = rep(c("u", "v"), 4))) |>
+    mark_histogram(x = a, fill = h, bins = 6)
+  vl <- expect_no_warning(spec_to_vegalite(stacked))
+  e <- unique(bins_of(stacked))
+  expect_equal(unlist(vl$encoding$x$bin$extent), range(e))
+  expect_equal(vl$encoding$x$bin$step, diff(sort(e))[1])
+  # Vega-Lite's bins are closed on the left, and so are imported ones: a
+  # histogram closed on the left keeps its counts, values on an edge too
+  edge <- data.frame(a = c(0, 1, 2, 2, 3))
+  left <- vplot(edge) |>
+    mark_histogram(x = a, binwidth = 1, boundary = 0, closed = "left")
+  back <- spec_from_vegalite(spec_to_vegalite(left))
+  expect_identical(back@layers[[1]]@stat_params$closed, "left")
+  expect_identical(
+    .build_panels(back)$panels[[1]]$resolved[[1]]$values$count,
+    .build_panels(left)$panels[[1]]$resolved[[1]]$values$count
+  )
   # bins Vega-Lite cannot take keep its own, reported
   expect_warning(
     vl <- spec_to_vegalite(

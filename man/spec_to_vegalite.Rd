@@ -91,7 +91,8 @@ scales: values outside their limits export as they are.
 A histogram exports the bins vellumplot draws as its \code{bin}'s \code{extent} (the
 outer edges), \code{step} and \code{nice: false}, in epoch milliseconds for a date or
 date-time, where \code{bin: true} would let Vega-Lite pick its own; these import
-as \code{binwidth} and \code{boundary}. Uneven \code{breaks}, bins on a transformed axis
+as \code{binwidth} and \code{boundary}, and every imported bin as \code{closed = "left"},
+as Vega-Lite bins. Uneven \code{breaks}, bins on a transformed axis
 and bins of free facet panels have no such form and export \code{bin: true},
 reported. Vega-Lite's bins are closed on the left, so a value on an inner
 edge of bins closed on the right (the default) counts in the next bin
