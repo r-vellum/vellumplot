@@ -12,13 +12,13 @@ limits take precedence over scale limits.
 ## Usage
 
 ``` r
-coord_cartesian(plot, xlim = NULL, ylim = NULL)
+coord_cartesian(plot, xlim = NULL, ylim = NULL, expand = TRUE)
 
-coord_flip(plot, xlim = NULL, ylim = NULL)
+coord_flip(plot, xlim = NULL, ylim = NULL, expand = TRUE)
 
-coord_fixed(plot, ratio = 1, xlim = NULL, ylim = NULL)
+coord_fixed(plot, ratio = 1, xlim = NULL, ylim = NULL, expand = TRUE)
 
-coord_equal(plot, ratio = 1, xlim = NULL, ylim = NULL)
+coord_equal(plot, ratio = 1, xlim = NULL, ylim = NULL, expand = TRUE)
 ```
 
 ## Arguments
@@ -31,6 +31,18 @@ coord_equal(plot, ratio = 1, xlim = NULL, ylim = NULL)
 - xlim, ylim:
 
   Length-2 view-window limits, or `NULL` to use the trained range.
+
+- expand:
+
+  If `TRUE` (default), the axes keep their scales' padding past the data
+  or the limits. If `FALSE`, they end exactly on them, even when a scale
+  sets its own `expand =`, as in ggplot2: `xlim` and `ylim` are then the
+  exact view, and a discrete axis runs from its first level to its last
+  (or to the edges of bars wider than their band). A logical vector of
+  length 4 (top, right, bottom, left, recycled) or a named one
+  (`c(bottom = FALSE)`, other sides `TRUE`) picks the sides; they are
+  the panel's sides, so under `coord_flip()` `top` is the end of the `x`
+  axis.
 
 - ratio:
 
@@ -46,6 +58,10 @@ The modified
 
 ``` r
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_cartesian(xlim = c(2, 4))
+
+vplot(mtcars) |>
+  mark_bar(x = factor(cyl)) |>
+  coord_cartesian(expand = c(bottom = FALSE))
 
 vplot(mtcars) |> mark_bar(x = factor(cyl)) |> coord_flip()
 

@@ -139,7 +139,10 @@ and changing it would move the bars on most existing bar charts.
 For ggplot2’s padding, give the coordinate limits 0.1 inside the outer
 levels: a discrete axis keeps its half band past them. With free facet
 scales each panel has its own `k`, so one pair of limits fits only
-panels with the same number of levels.
+panels with the same number of levels. With `expand = FALSE` the limits
+are the exact view, so
+`coord_cartesian(xlim = c(0.4, 3.6), expand = FALSE)` gives ggplot2’s
+axis for three levels.
 
 ``` r
 
@@ -447,19 +450,19 @@ and give the angle scale its padding explicitly:
 `scale_y_continuous(expand = c(0.05, 0))`. An explicit `expand` is
 always kept, even when it equals the default.
 
-### The radius axis runs up the top spoke
+### The radius axis of a full circle runs up the top spoke
 
 Under
 [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
-and
+and a full-circle
 [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
 the radius axis is drawn inside the panel, up the spoke from the centre
 to the top of the rim: each break gets a tick pointing right and its
 label just past it. ggplot2 draws the radius axis outside the panel, on
 its left edge, from the centre’s height up, with the ticks pointing
-left;
-[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
-on a partial circle puts it inside, along the start angle.
+left. On a partial circle (`coord_radial(end = )`) both draw it as
+ggplot2 does: inside, along the start angle, on the side away from the
+arc.
 
 Why: the polar panel has no axis gutters, so the axis stays inside the
 disc where the circles it labels are, and the panel keeps its whole

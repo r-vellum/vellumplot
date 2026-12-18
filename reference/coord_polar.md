@@ -63,7 +63,11 @@ coord_radial(
 
   Arc end angle in radians; `NULL` (default) sweeps a full turn from
   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2`
-  for a semicircular gauge.
+  for a semicircular gauge. As in ggplot2, the background and the radius
+  gridlines then run over the arc only, the panel is cropped to the box
+  around it, and the radius axis runs along the arc's start spoke, on
+  the side away from the arc. An `end` before `start` sweeps on past a
+  full turn to reach it.
 
 - inner_radius:
 

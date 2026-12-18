@@ -64,7 +64,9 @@ vconcat(
 
 - ncol, nrow:
 
-  Grid dimensions for `concat()` (defaults to roughly square).
+  Grid dimensions for `concat()` and `wrap_plots()`. With neither, the
+  grid is patchwork's: three plots lie in one row, four in a 2 x 2 grid,
+  five or six in two rows of three, seven to nine in a 3 x 3 grid.
 
 - byrow:
 

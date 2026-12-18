@@ -157,7 +157,11 @@ counter-clockwise.</p></dd>
 <dt id="arg-end">end<a class="anchor" aria-label="anchor" href="#arg-end"></a></dt>
 <dd><p>Arc end angle in radians; <code>NULL</code> (default) sweeps a full turn from
 <code>start</code>. Set it for a partial arc — e.g. <code>start = -pi/2, end = pi/2</code> for a
-semicircular gauge.</p></dd>
+semicircular gauge. As in ggplot2, the background and the radius
+gridlines then run over the arc only, the panel is cropped to the box
+around it, and the radius axis runs along the arc's start spoke, on the
+side away from the arc. An <code>end</code> before <code>start</code> sweeps on past a full
+turn to reach it.</p></dd>
 
 
 <dt id="arg-inner-radius">inner_radius<a class="anchor" aria-label="anchor" href="#arg-inner-radius"></a></dt>
