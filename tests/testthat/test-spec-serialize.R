@@ -531,7 +531,8 @@ test_that("a JSON round-trip keeps the sides coord_cartesian(expand =) pads", {
   p <- cars_pts() |> coord_flip(expand = c(left = FALSE))
   co <- spec_from_json(spec_to_json(p))@coord
   expect_identical(co@expand_sides, c(TRUE, TRUE, TRUE, FALSE))
-  expect_null(spec_from_json(spec_to_json(cars_pts()))@coord@expand_sides)
+  padded <- cars_pts() |> coord_cartesian()
+  expect_null(spec_from_json(spec_to_json(padded))@coord@expand_sides)
 })
 
 test_that("an untagged whole-number param decodes as double, a tagged one as integer", {
