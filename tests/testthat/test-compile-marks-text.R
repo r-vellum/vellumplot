@@ -82,7 +82,7 @@ test_that("label boxes draw ggplot2's border in the text colour", {
   d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), g = c("u", "v"))
   boxes <- label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))
   expect_length(boxes, 1L)
-  expect_match(boxes, 'stroke="#000000" stroke-width="0.25"', fixed = TRUE)
+  expect_match(boxes, 'stroke="#000000"', fixed = TRUE)
   # a mapped colour borders each box in its own text colour
   p <- vplot(d2) |>
     mark_label(x = x, y = y, label = l, color = g) |>
@@ -90,6 +90,33 @@ test_that("label boxes draw ggplot2's border in the text colour", {
   s <- svg_text(p)
   expect_match(s, 'stroke="#ff0000"', fixed = TRUE)
   expect_match(s, 'stroke="#0000ff"', fixed = TRUE)
+})
+
+test_that("the label border is as wide as ggplot2's 0.25 mm border", {
+  skip_if_not_installed("ggplot2")
+  d2 <- data.frame(x = 1, y = 1, l = "a")
+  box <- label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))
+  width <- as.numeric(sub('.*stroke-width="([0-9.]+)".*', "\\1", box))
+  # ggplot2 4.0 draws its default `linewidth` 0.25 (mm) as lwd 0.25 * .pt;
+  # an SVG unit is one lwd
+  expect_equal(width, 0.25 * ggplot2::.pt, tolerance = 0.01)
+})
+
+test_that("a mapped linewidth or linetype on labels warns and is dropped", {
+  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), w = 1:2)
+  expect_warning(
+    p <- vplot(d2) |> mark_label(x = x, y = y, label = l, linewidth = w),
+    "ignores a mapped"
+  )
+  expect_false("linewidth" %in% names(p@layers[[1]]@encoding))
+  expect_warning(
+    p <- vplot(d2) |> mark_label(x = x, y = y, label = l, linetype = l),
+    "ignores a mapped"
+  )
+  expect_false("linetype" %in% names(p@layers[[1]]@encoding))
+  expect_no_warning(
+    vplot(d2) |> mark_label(x = x, y = y, label = l, linewidth = 2)
+  )
 })
 
 test_that("label borders take their own colour, width and line type", {
@@ -143,7 +170,7 @@ test_that("label padding and corner radius size the box as ggplot2", {
   )
   # a zero radius draws a plain rectangle, with no curves
   b <- label_boxes(
-    vplot(d2) |> mark_label(x = x, y = y, label = l, label_r = 0)
+    vplot(d2) |> mark_label(x = x, y = y, label = l, label_radius = 0)
   )
   expect_false(grepl(" C", b))
   expect_true(grepl(
@@ -151,8 +178,8 @@ test_that("label padding and corner radius size the box as ggplot2", {
     label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))
   ))
   expect_error(
-    vplot(d2) |> mark_label(x = x, y = y, label = l, label_r = -1),
-    "label_r"
+    vplot(d2) |> mark_label(x = x, y = y, label = l, label_radius = -1),
+    "label_radius"
   )
   expect_error(
     vplot(d2) |> mark_label(x = x, y = y, label = l, border_color = 1),

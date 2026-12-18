@@ -232,7 +232,10 @@ NULL
   invisible()
 }
 
-# A label box size (`label_padding`, `label_r`) in millimetres, from a vellum
+# ggplot2's 0.25 mm label border (`linewidth * .pt`) in lwd units.
+.LABEL_BORDER_LWD <- 0.25 * 72.27 / 25.4
+
+# A label box size (`label_padding`, `label_radius`) in millimetres, from a vellum
 # unit (`vl_unit(0.25, "line")`, where a line is one of 12pt text, as in
 # ggplot2's panel) or a number of millimetres.
 .label_mm <- function(x, arg, call = rlang::caller_env()) {
@@ -284,14 +287,15 @@ NULL
   # param, then the 8pt default.
   fs <- rep_len(.aes_size(L, scales, .aes_param(L, "size", 8)), n)
   # ggplot2 4.0's box: `label_padding` on each side of the text, corners of
-  # radius `label_r`, and a `linewidth` 0.25 border in the text colour unless
+  # radius `label_radius`, and a border in the text colour unless
   # `border_color` says otherwise; `linewidth = 0` or `border_color = NA`
-  # draws none.
+  # draws none. ggplot2's border is 0.25 mm; `linewidth` is in lwd (1/96
+  # inch), as on the other marks, so the default is that width in lwd.
   pad_mm <- L$params$label_padding %||%
     .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
   pad <- vellum::vl_unit(2 * pad_mm, "mm")
   border <- rep_len(L$params$border_color %||% col, n)
-  lwd <- .aes_param(L, "linewidth", 0.25)
+  lwd <- .aes_param(L, "linewidth", .LABEL_BORDER_LWD)
   if (identical(lwd, 0) || all(is.na(border))) {
     border <- rep_len(NA_character_, n)
   }
@@ -331,8 +335,8 @@ NULL
       width = ws[idx],
       height = hs[idx],
       r = vellum::vl_unit(
-        L$params$label_r %||%
-          .label_mm(vellum::vl_unit(0.15, "line"), "label_r"),
+        L$params$label_radius %||%
+          .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
         "mm"
       ),
       sketch = sk,

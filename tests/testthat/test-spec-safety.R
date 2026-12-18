@@ -574,7 +574,7 @@ test_that("every mark that serializes reads back under the untrusted default", {
       label = cyl_f,
       border_color = "red",
       label_padding = 1,
-      label_r = 0
+      label_radius = 0
     )
   expect_gt(length(plots), 60L)
   for (nm in names(plots)) {
