@@ -691,6 +691,22 @@ NULL
   if (.is_trained_scale(trained)) trained$time_unit
 }
 
+# The zone a trained date or date-time legend scale is labelled in, as
+# `.vl_time_zone()` names an axis's: "UTC" for a date, a time of day or a
+# date-time in UTC or GMT, "" for one in the session's zone, else its
+# zone's name; NULL for a scale over anything else.
+.vl_legend_zone <- function(trained) {
+  unit <- .vl_time_unit(trained)
+  if (is.null(unit)) {
+    return(NULL)
+  }
+  tz <- trained$time_zone
+  if (identical(unit, "day") || is.null(tz)) {
+    return("UTC")
+  }
+  .vl_time_zone(.POSIXct(0, tz = tz))
+}
+
 # A trained date or date-time scale's breaks (its legend's, with `legend`)
 # as Vega-Lite DateTime objects in UTC, or NULL.
 .vl_time_breaks <- function(trained, legend = FALSE) {
@@ -2282,7 +2298,8 @@ NULL
 #' per level, with missing values a null level at the area of its `na.value`),
 #' and read back in mm on import. A size legend over dates, date-times or
 #' times of day lists the keys vellumplot draws, with the format of their
-#' labels, on a `utc` scale. A continuous scale whose stops lie on
+#' labels, on a `utc` scale (for date-times in UTC; see the zones of date-time
+#' axes below, which legends share). A continuous scale whose stops lie on
 #' `scale_size()`'s or `scale_radius()`'s curve reads back as that scale;
 #' other evenly spaced stops are kept, and the scale interpolates the area
 #' between them, as Vega-Lite does. A field name's dots and brackets are
@@ -2304,7 +2321,9 @@ NULL
 #' leaves the labels to vellumplot, reported. A
 #' date-time in the session's time zone (no `tzone`) keeps Vega-Lite's local
 #' time scale, which labels it in the viewer's zone; one in a named zone,
-#' which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
+#' which Vega-Lite cannot hold, is labelled in UTC and reported. A colour,
+#' fill or size legend over date-times follows the same rule (Vega-Lite then
+#' picks a local or named zone's keys, labelled in vellumplot's format). On import,
 #' inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a `utc` scale, and in the
 #' session's time zone on a local one, where a date-time with no offset is
@@ -2573,31 +2592,43 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         }
         # a date legend: Vega-Lite's default format ("%b %d, %Y") would give
         # hourly data identical labels, so write the one vellumplot labels
-        # its keys with. The export writes date-times in UTC, so the scale
-        # reads them in UTC too (`scale.type: "utc"`); `legend.formatType`
-        # has no "utc" and would drop the format. Vega-Lite has no named
-        # zone, so a date-time in another zone shows its UTC clock time.
+        # its keys with. Its zone follows the axes' rule: dates and
+        # date-times in UTC on a utc scale (`legend.formatType` has no
+        # "utc" and would drop the format); a date-time in the session's
+        # zone keeps the local scale, which labels it in the viewer's zone;
+        # one in a named zone, which Vega-Lite cannot hold, is labelled in
+        # UTC, and reported.
         shown <- !("legend" %in% names(d) && is.null(d$legend))
-        fmt <- if (!aes %in% c("x", "y") && shown && is.null(d$legend$format)) {
-          .vl_time_format(trained[[pos]])
+        zone <- if (!aes %in% c("x", "y") && shown) {
+          .vl_legend_zone(trained[[pos]])
+        }
+        fmt <- if (!is.null(zone) && is.null(d$legend$format)) {
+          .vl_time_format(trained[[pos]], if (nzchar(zone)) zone)
+        }
+        if (!is.null(zone) && nzchar(zone)) {
+          d$scale$type <- "utc"
+          if (!identical(zone, "UTC")) {
+            .vl_note(
+              notes,
+              paste0("time zone '", zone, "' (", aes, " labelled in UTC)")
+            )
+          }
         }
         if (!is.null(fmt)) {
           d$legend$format <- fmt
-          d$scale$type <- "utc"
         }
         # a size legend lists the keys vellumplot draws, where Vega-Lite
         # would pick its own (three keys of one day, for hourly data): its
-        # breaks as DateTime objects in UTC, as an axis's
+        # breaks as DateTime objects in UTC, as an axis's, on a utc scale
+        # only, as an axis's (elsewhere they would read at other clock times)
         if (
           identical(aes, "size") &&
-            identical(d$type, "temporal") &&
-            shown &&
+            identical(zone, "UTC") &&
             is.null(d$legend$values)
         ) {
           brk <- .vl_time_breaks(trained[[pos]], legend = TRUE)
           if (!is.null(brk)) {
             d$legend <- c(list(values = brk), d$legend)
-            d$scale$type <- "utc"
           }
         }
         # the legend after the scale, whether its values were given or not
@@ -2780,6 +2811,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         trained[["size"]],
         RL$values[["size"]]
       )
+      # the legend after the scale the sizes add, as on a re-export
+      nm <- names(enc$size)
+      enc$size <- enc$size[c(setdiff(nm, "legend"), intersect("legend", nm))]
     }
     na <- .vl_continuous_na(
       mark_def,
