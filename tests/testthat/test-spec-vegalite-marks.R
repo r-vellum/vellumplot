@@ -713,6 +713,184 @@ test_that("spec_to_vegalite() degrades gracefully (never crashes) off the happy 
   expect_warning(spec_from_vegalite(vl_in), "trail|theta")
 })
 
+test_that("a pie or donut exports as a Vega-Lite arc and imports back", {
+  d <- data.frame(part = c("a", "b", "c"), n = c(3, 5, 2))
+  svg_of <- function(p) {
+    gsub("vl[0-9a-f]{8}", "", vellum::scene_svg(as_vellum_scene(p)))
+  }
+  # the values stack on theta (its range runs backwards, so the first level
+  # ends at twelve o'clock, as vellumplot draws it), the fill is the colour,
+  # and the polar coordinate needs no note
+  p <- vplot(d) |> mark_pie(value = n, fill = part)
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(vl$mark$type, "arc")
+  expect_identical(vl$encoding$theta$field, "n")
+  expect_identical(vl$encoding$theta$type, "quantitative")
+  expect_equal(vl$encoding$theta$scale$range, c(2 * pi, 0))
+  expect_identical(vl$encoding$color$field, "part")
+  expect_null(vl$encoding$x)
+  expect_null(vl$mark$innerRadius)
+  # it reads back as the pie it came from
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(spec_to_vegalite(back), vl)
+  expect_identical(svg_of(back), svg_of(p))
+  expect_identical(back@coord@kind, "polar")
+  # a donut's hole, an outline, a start and a direction, and levels in an
+  # order of their own, which stack in that order
+  f <- transform(d, part = factor(part, levels = c("c", "a", "b")))
+  for (q in list(
+    vplot(d) |> mark_donut(value = n, fill = part, inner_radius = 0.4),
+    vplot(d) |> mark_pie(value = n, fill = part, color = "white"),
+    vplot(d) |>
+      mark_pie(value = n, fill = part) |>
+      coord_polar(theta = "y", start = pi / 2, direction = -1),
+    vplot(f) |> mark_pie(value = n, fill = part)
+  )) {
+    vl <- expect_no_warning(spec_to_vegalite(q))
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    expect_identical(spec_to_vegalite(back), vl)
+    expect_identical(svg_of(back), svg_of(q))
+  }
+  donut <- spec_to_vegalite(
+    vplot(d) |> mark_donut(value = n, fill = part, inner_radius = 0.4)
+  )
+  expect_identical(
+    donut$mark$innerRadius,
+    list(expr = "0.4 * min(width, height) / 2")
+  )
+  # a Vega-Lite arc of its own stacks the first level clockwise from twelve
+  # o'clock: vellumplot's pie the other way round
+  hand <- list(
+    data = list(
+      values = list(
+        list(part = "a", n = 3),
+        list(part = "b", n = 5)
+      )
+    ),
+    mark = "arc",
+    encoding = list(
+      theta = list(field = "n", type = "quantitative"),
+      color = list(field = "part", type = "nominal")
+    )
+  )
+  back <- expect_no_warning(spec_from_vegalite(hand))
+  expect_identical(back@coord@direction, -1)
+  expect_true(isTRUE(back@layers[[1]]@stat_params$pie))
+  ordered <- spec_to_vegalite(vplot(f) |> mark_pie(value = n, fill = part))
+  expect_identical(ordered$encoding$order$field, "vellumplot_pie_order")
+  expect_identical(
+    ordered$transform[[1]],
+    list(
+      calculate = "indexof(['c','a','b'], datum['part'])",
+      as = "vellumplot_pie_order"
+    )
+  )
+})
+
+test_that("a Vega-Lite arc draws each slice where vellumplot draws it", {
+  # each slice's middle, in degrees clockwise from twelve o'clock, as
+  # vellumplot draws it (from its SVG paths) and as Vega-Lite would: its
+  # stack (in the order field's order, else the field's ascending order)
+  # spread over the theta scale's range
+  drawn <- function(p) {
+    svg <- vellum::scene_svg(as_vellum_scene(p))
+    # the slices, not the legend's keys
+    svg <- strsplit(svg, 'data-vellum-panel="legend"', fixed = TRUE)[[1]][1]
+    paths <- regmatches(
+      svg,
+      gregexpr('<path d="[^"]*" fill="#[0-9a-f]{6}"', svg)
+    )[[1]]
+    lv <- .build_panels(p)$scales$fill
+    col <- stats::setNames(as.character(lv$levels), tolower(lv$colors))
+    out <- numeric()
+    for (pth in paths) {
+      fill <- sub('.*fill="(#[0-9a-f]{6})"', "\\1", pth)
+      if (!fill %in% names(col)) {
+        next
+      }
+      num <- as.numeric(regmatches(pth, gregexpr("-?[0-9.]+", pth))[[1]])
+      xy <- matrix(
+        num[seq_len(length(num) - length(num) %% 2)],
+        ncol = 2,
+        byrow = TRUE
+      )
+      key <- paste(xy[, 1], xy[, 2])
+      ctr <- xy[match(names(which.max(table(key))), key), ]
+      rim <- xy[key != paste(ctr[1], ctr[2]), , drop = FALSE]
+      th <- atan2(rim[, 1] - ctr[1], -(rim[, 2] - ctr[2]))
+      out[col[[fill]]] <- atan2(mean(sin(th)), mean(cos(th)))
+    }
+    (out * 180 / pi) %% 360
+  }
+  vega_lite <- function(vl, data) {
+    lv <- if (!is.null(vl$encoding$order)) {
+      levels(factor(data$part))
+    } else {
+      sort(unique(as.character(data$part)))
+    }
+    v <- tapply(data$n, as.character(data$part), sum)[lv]
+    rg <- vl$encoding$theta$scale$range %||% c(0, 2 * pi)
+    at <- function(x) rg[1] + diff(rg) * x / sum(v)
+    mid <- (at(cumsum(v) - v) + at(cumsum(v))) / 2
+    stats::setNames((mid * 180 / pi) %% 360, lv)
+  }
+  d <- data.frame(part = c("a", "b", "c"), n = c(3, 5, 2))
+  f <- transform(d, part = factor(part, levels = c("c", "a", "b")))
+  for (data in list(d, f)) {
+    for (start in c(0, pi / 2, -pi / 3)) {
+      for (direction in c(1, -1)) {
+        p <- vplot(data) |>
+          mark_pie(value = n, fill = part) |>
+          coord_polar(theta = "y", start = start, direction = direction)
+        got <- drawn(p)
+        want <- vega_lite(spec_to_vegalite(p), data)
+        gap <- abs(((got[names(want)] - want) + 180) %% 360 - 180)
+        # (the rim's points are not evenly spaced, so the measured middle
+        # is a few degrees off; a misplaced slice is tens of degrees off)
+        expect_true(all(gap < 5), info = paste(start, direction))
+      }
+    }
+  }
+})
+
+test_that("a Vega-Lite arc's aggregate and radius import as a pie can draw them", {
+  rows <- list(
+    list(part = "a", n = 1),
+    list(part = "a", n = 2),
+    list(part = "b", n = 5)
+  )
+  arc <- function(theta, mark = "arc") {
+    list(
+      data = list(values = rows),
+      mark = mark,
+      encoding = list(
+        theta = theta,
+        color = list(field = "part", type = "nominal")
+      )
+    )
+  }
+  # a sum over each colour is the values stacked, which draw the same pie
+  back <- expect_no_warning(spec_from_vegalite(arc(
+    list(field = "n", type = "quantitative", aggregate = "sum")
+  )))
+  expect_identical(as_spec(back)$layers[[1]]$encoding$y$field, "n")
+  expect_no_error(vellum::scene_svg(as_vellum_scene(back)))
+  # another aggregate has no column of values to draw
+  expect_error(
+    spec_from_vegalite(arc(list(aggregate = "count", type = "quantitative"))),
+    "a count aggregate"
+  )
+  # a hole in pixels has no share of the radius: reported
+  expect_warning(
+    spec_from_vegalite(arc(
+      list(field = "n", type = "quantitative"),
+      list(type = "arc", innerRadius = 40)
+    )),
+    "mark.innerRadius",
+    fixed = TRUE
+  )
+})
+
 test_that("the tooltip channel imports and exports", {
   base <- '{"data": {"values": [{"a": 1, "b": 3, "n": "x"}, {"a": 2, "b": 5, "n": "y"}]},
     "mark": "point",
@@ -852,6 +1030,8 @@ test_that("an exported spec validates against the Vega-Lite schema", {
       mark_point(x = a, y = b, color = g) |>
       scale_color_manual(values = c("red", "blue")),
     vplot(d) |> mark_bar(y = g),
+    vplot(d) |> mark_pie(value = b, fill = g),
+    vplot(d) |> mark_donut(value = b, fill = g, color = "white"),
     vplot(d) |> mark_boxplot(x = g, y = b),
     vplot(d) |> mark_boxplot(x = g, y = b, color = g),
     vplot(d) |> mark_boxplot(x = g, y = b, fill = g, color = "black"),

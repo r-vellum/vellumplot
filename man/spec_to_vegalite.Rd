@@ -72,6 +72,18 @@ the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are 
 and the colour is also on \code{stroke}, as this export writes an outlined box
 plot.
 
+A pie or donut (\code{\link[=mark_pie]{mark_pie()}}, \code{\link[=mark_donut]{mark_donut()}}) exports as Vega-Lite's \code{arc}:
+its values stacked on \code{theta}, whose scale \code{range} runs from \code{start} + 2 pi
+back to \code{start} (for \code{direction = -1}, which turns \code{start} the other way
+too, from \code{-start} up to 2 pi - \code{start}), so the slices sit where
+vellumplot draws them, a donut's hole as the mark's \code{innerRadius} (a share
+of the default radius), and levels in an order of their own stacked by it
+(a computed \code{order} field). An arc imports as a pie (a donut with an
+\code{innerRadius} the export wrote), in the polar coordinate its theta range
+gives; an arc with Vega-Lite's own range is drawn with \code{direction = -1},
+as Vega-Lite draws it. A theta that sums a field reads as that field; any
+other aggregate is refused, and a hole in pixels is reported.
+
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
 outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports
 as Vega-Lite's \code{color}, which fills these marks, and the \code{color} as its
