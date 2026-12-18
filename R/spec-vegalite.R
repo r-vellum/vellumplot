@@ -1599,7 +1599,9 @@ NULL
 # has them, with any other levels of the data after them in the colour the
 # scale maps them to (na.value outside the limits) and kept out of the
 # legend.
-# A palette name resolves to its colours the same way. Missing values are a
+# A palette name resolves to its colours the same way, and a scale with no
+# palette writes the default one vellumplot draws (the theme's), where
+# Vega-Lite would draw its own. Missing values are a
 # null level at the end of the domain, in na.value; their legend key reads
 # "NA", as vellumplot labels it, or is left out when vellumplot draws none.
 .vl_colour_levels <- function(def, scale, trained, values) {
@@ -1613,11 +1615,7 @@ NULL
   na <- .vl_na_colour(scale, trained)
   hidden <- "legend" %in% names(def) && is.null(def$legend)
   named <- !is.null(names(.named_from_ir(scale$palette)))
-  if (
-    !named &&
-      (!is.null(scale$palette) || anyNA(values)) &&
-      length(trained$colors) == length(trained$levels)
-  ) {
+  if (!named && length(trained$colors) == length(trained$levels)) {
     lv <- as.character(trained$levels)
     data_lv <- .cat_levels(values)
     extra <- setdiff(data_lv[data_lv %in% as.character(values)], lv)
@@ -2262,9 +2260,9 @@ NULL
 #' array's values first, then the field's other values in ascending order,
 #' as Vega-Lite draws them. Colours, constant or in a scale's `range`, export as
 #' hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
-#' scale with a palette, or over data with missing values, writes its levels as
-#' the scale's `domain` with the colours vellumplot draws them in as its
-#' `range`; missing values are a null level drawn in `na.value`, with an "NA"
+#' scale writes its levels as the scale's `domain` with the colours vellumplot
+#' draws them in (its palette, else the default one, where Vega-Lite would
+#' draw its own) as its `range`; missing values are a null level drawn in `na.value`, with an "NA"
 #' legend key; on import, that null level becomes the scale's `na.value` again.
 #' A continuous colour or fill draws its missing values in
 #' `na.value` too (Vega-Lite would leave those rows out), with no legend
@@ -2542,9 +2540,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         if (!isTRUE(d$type %in% .VL_FIELD_TYPES)) {
           d$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
         }
-        if (is.null(d$scale$domain) && is.null(d$sort)) {
+        # a colour's domain pairs its levels with its colours, and Vega-Lite
+        # still stacks and orders its legend by the field's sort, so it
+        # takes both
+        colour_domain <- aes %in% c("color", "fill") && !is.null(d$scale$domain)
+        if ((is.null(d$scale$domain) || colour_domain) && is.null(d$sort)) {
           srt <- .vl_level_order(trained[[pos]], RL$values[[aes]])
-          if (!is.null(srt) && .vl_needs_escape(d$field)) {
+          if (
+            colour_domain && (length(srt) < 2L || .vl_needs_escape(d$field))
+          ) {
+            # the domain holds the levels' order already (a single level
+            # has none to keep)
+            srt <- NULL
+          } else if (!is.null(srt) && .vl_needs_escape(d$field)) {
             # Vega-Lite's sort array names its index field after the escaped
             # field and then misreads it, so the levels lose their order:
             # write them as the scale's domain, missing values last

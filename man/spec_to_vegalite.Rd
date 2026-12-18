@@ -101,9 +101,9 @@ levels. On import, a \code{sort} array orders its field as a factor: the
 array's values first, then the field's other values in ascending order,
 as Vega-Lite draws them. Colours, constant or in a scale's \code{range}, export as
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
-scale with a palette, or over data with missing values, writes its levels as
-the scale's \code{domain} with the colours vellumplot draws them in as its
-\code{range}; missing values are a null level drawn in \code{na.value}, with an "NA"
+scale writes its levels as the scale's \code{domain} with the colours vellumplot
+draws them in (its palette, else the default one, where Vega-Lite would
+draw its own) as its \code{range}; missing values are a null level drawn in \code{na.value}, with an "NA"
 legend key; on import, that null level becomes the scale's \code{na.value} again.
 A continuous colour or fill draws its missing values in
 \code{na.value} too (Vega-Lite would leave those rows out), with no legend
