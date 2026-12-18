@@ -380,8 +380,96 @@ test_that("histogram maps to bar + bin + count", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg)
   vl <- spec_to_vegalite(p)
   expect_identical(vl$mark$type, "bar")
-  expect_true(isTRUE(vl$encoding$x$bin))
+  expect_true(is.list(vl$encoding$x$bin))
   expect_identical(vl$encoding$y$aggregate, "count")
+})
+
+test_that("a histogram exports the bins vellumplot draws", {
+  d <- data.frame(a = c(1.3, 2.7, 3.1, 4.4, 5.9, 7.2, 8.8, 9.1))
+  bins_of <- function(p, aes = "x") {
+    v <- .build_panels(p)$panels[[1]]$resolved[[1]]$values
+    lo <- v[[paste0(aes, "min")]]
+    c(as.numeric(lo), max(as.numeric(v[[paste0(aes, "max")]])))
+  }
+  # Vega-Lite would pick about ten bins with rounded edges of its own: the
+  # export writes vellumplot's outer edges and width
+  p <- vplot(d) |> mark_histogram(x = a, bins = 5)
+  bin <- spec_to_vegalite(p)$encoding$x$bin
+  e <- bins_of(p)
+  expect_equal(unlist(bin$extent), range(e))
+  expect_equal(bin$step, diff(e)[1])
+  expect_false(bin$nice)
+  # a horizontal histogram and binwidth / boundary too
+  h <- vplot(d) |> mark_histogram(y = a, bins = 5)
+  expect_equal(unlist(spec_to_vegalite(h)$encoding$y$bin$extent), range(e))
+  p2 <- vplot(d) |> mark_histogram(x = a, binwidth = 2, boundary = 0)
+  expect_identical(
+    spec_to_vegalite(p2)$encoding$x$bin,
+    list(extent = c(0, 10), step = 2, nice = FALSE)
+  )
+  # a temporal field bins in epoch milliseconds
+  dd <- data.frame(day = as.Date("2020-01-01") + c(0, 3, 9, 14, 20, 21, 30))
+  pd <- vplot(dd) |> mark_histogram(x = day, bins = 4)
+  bin <- spec_to_vegalite(pd)$encoding$x$bin
+  expect_equal(bin$step, diff(bins_of(pd))[1] * 86400000)
+  dt <- data.frame(
+    at = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * c(0, 1.5, 3, 7, 7.2, 12)
+  )
+  pt <- vplot(dt) |> mark_histogram(x = at, bins = 4)
+  bin <- spec_to_vegalite(pt)$encoding$x$bin
+  expect_equal(bin$step, diff(bins_of(pt))[1] * 1000)
+  # each reads back as a histogram of the same bins and counts
+  for (q in list(p, h, p2, pd, pt)) {
+    vl <- spec_to_vegalite(q)
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    aes <- if (identical(q, h)) "y" else "x"
+    expect_equal(bins_of(back, aes), bins_of(q, aes))
+    expect_identical(
+      .build_panels(back)$panels[[1]]$resolved[[1]]$values$count,
+      .build_panels(q)$panels[[1]]$resolved[[1]]$values$count
+    )
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  # bins Vega-Lite cannot take keep its own, reported
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_histogram(x = a, breaks = c(0, 1, 5, 10))
+    ),
+    "histogram bins (uneven breaks)",
+    fixed = TRUE
+  )
+  expect_true(vl$encoding$x$bin)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_histogram(x = a, bins = 5) |> scale_x_log10()
+    ),
+    "histogram bins (on a transformed axis)",
+    fixed = TRUE
+  )
+  expect_true(vl$encoding$x$bin)
+  free <- vplot(transform(d, g = rep(c("p", "q"), each = 4))) |>
+    mark_histogram(x = a, bins = 3) |>
+    facet_wrap(~g, scales = "free_x")
+  expect_warning(
+    vl <- spec_to_vegalite(free),
+    "histogram bins (per facet panel)",
+    fixed = TRUE
+  )
+  expect_true(vl$spec$encoding$x$bin)
+  # Vega-Lite's bins are closed on the left: a value on an inner edge of
+  # bins closed on the right is reported
+  edge <- data.frame(a = c(0, 1, 2, 2, 3))
+  expect_warning(
+    spec_to_vegalite(
+      vplot(edge) |> mark_histogram(x = a, binwidth = 1, boundary = 0)
+    ),
+    "closed on the right",
+    fixed = TRUE
+  )
+  expect_no_warning(spec_to_vegalite(
+    vplot(edge) |>
+      mark_histogram(x = a, binwidth = 1, boundary = 0, closed = "left")
+  ))
 })
 
 test_that("a box plot with a colour and no fill exports white boxes outlined in it", {

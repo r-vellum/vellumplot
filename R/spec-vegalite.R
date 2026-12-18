@@ -2127,7 +2127,7 @@ NULL
   if (!is.null(def$scale[["domain"]]) || identical(def$scale$type, "log")) {
     return(FALSE)
   }
-  if (isTRUE(def$bin) || identical(def$aggregate, "count")) {
+  if (.vl_bins(def) || identical(def$aggregate, "count")) {
     return(FALSE)
   }
   if (!is.null(sc$time_unit)) {
@@ -2174,6 +2174,115 @@ NULL
     d
   }
   if (is.list(tt) && is.null(names(tt))) lapply(tt, type1) else type1(tt)
+}
+
+# Does a Vega-Lite field definition bin its field (`bin: true` or bin
+# parameters), rather than read bins already made (`binned`)?
+.vl_bins <- function(def) {
+  isTRUE(def$bin) || (is.list(def$bin) && !isTRUE(def$bin$binned))
+}
+
+# The `bin` of a histogram's binned channel `aes` (layer `i` of the built
+# panels `built`): the bins vellumplot draws, as their `extent` (the outer
+# edges) and `step`, with `nice: false`, where `bin: true` would let
+# Vega-Lite pick about ten bins with rounded edges of its own. A temporal
+# field's edges are in epoch milliseconds, as Vega-Lite bins it. `TRUE`,
+# reported, when no such bins exist: uneven `breaks`, bins in a transformed
+# axis's space, or other bins in each facet panel. Vega-Lite's bins are
+# closed on the left, so a value on an inner edge of bins closed on the
+# right counts in the bin above it there: reported.
+.vl_bin_def <- function(built, i, aes, sp, values, notes) {
+  lo <- paste0(aes, "min")
+  hi <- paste0(aes, "max")
+  edges <- lapply(built$panels, function(p) {
+    v <- if (i <= length(p$resolved)) p$resolved[[i]]$values
+    if (is.null(v[[lo]]) || is.null(v[[hi]])) {
+      return(NULL)
+    }
+    # each bin's lower edge and the last one's upper edge: an upper edge
+    # can differ from the next lower one in its last bits
+    c(sort(as.numeric(v[[lo]])), max(as.numeric(v[[hi]])))
+  })
+  edges <- Filter(length, edges)
+  if (!length(edges)) {
+    return(TRUE)
+  }
+  e <- edges[[1]]
+  sc <- built$scales[[aes]]
+  same <- all(vapply(
+    edges,
+    function(x) length(x) == length(e) && isTRUE(all.equal(x, e)),
+    logical(1)
+  ))
+  w <- diff(e)
+  why <- if (!identical(sc$transform %||% "identity", "identity")) {
+    "on a transformed axis"
+  } else if (!same) {
+    "per facet panel"
+  } else if (length(e) < 2L || !isTRUE(all.equal(w, rep(w[1], length(w))))) {
+    "uneven breaks"
+  }
+  if (!is.null(why)) {
+    .vl_note(notes, paste0("histogram bins (", why, ")"))
+    return(TRUE)
+  }
+  inner <- e[-c(1L, length(e))]
+  x <- as.numeric(values)
+  x <- x[is.finite(x)]
+  tol <- 1e-8 * w[1]
+  if (
+    !identical(sp$closed, "left") &&
+      any(vapply(inner, function(b) any(abs(x - b) <= tol), logical(1)))
+  ) {
+    .vl_note(
+      notes,
+      "histogram bins closed on the right (values on an inner edge)"
+    )
+  }
+  ms <- switch(sc$time_unit %||% "", day = 86400000, second = 1000, 1)
+  list(
+    extent = c(e[1], e[length(e)]) * ms,
+    step = w[1] * ms,
+    nice = FALSE
+  )
+}
+
+# The reverse, on import: a `bin` with a `step` and an `extent` (as
+# `.vl_bin_def()` writes it) is a histogram of that `binwidth` with an edge
+# at the extent's start (`boundary`); NULL otherwise. A temporal field's are
+# in epoch milliseconds, until `.vl_bin_time_units()` knows its values.
+.vl_bin_params_from_vl <- function(def) {
+  b <- def$bin
+  ext <- if (is.list(b)) unlist(b$extent)
+  if (
+    !is.list(b) ||
+      !is.numeric(b$step) ||
+      length(b$step) != 1L ||
+      !is.numeric(ext) ||
+      length(ext) != 2L
+  ) {
+    return(NULL)
+  }
+  out <- list(binwidth = b$step, boundary = ext[1])
+  if (identical(def$type, "temporal")) {
+    attr(out, "ms_field") <- def$field
+  }
+  out
+}
+
+# An imported histogram's `binwidth` and `boundary` over a temporal field,
+# in epoch milliseconds, in the units its column holds once read: days for
+# a `Date`, seconds for a date-time.
+.vl_bin_time_units <- function(L, data) {
+  f <- attr(L$stat_params, "ms_field")
+  if (is.null(f)) {
+    return(L)
+  }
+  attr(L$stat_params, "ms_field") <- NULL
+  per <- if (inherits(data[[f]], "Date")) 86400000 else 1000
+  L$stat_params$binwidth <- L$stat_params$binwidth / per
+  L$stat_params$boundary <- L$stat_params$boundary / per
+  L
 }
 
 # The axis a serialised bin layer bins along: y for a horizontal histogram or
@@ -2246,6 +2355,15 @@ NULL
 #' (or squishes them, with `oob = "squish"`). Filter the data first for the
 #' same counts. Nor is the censoring of the colour, fill, size and alpha
 #' scales: values outside their limits export as they are.
+#'
+#' A histogram exports the bins vellumplot draws as its `bin`'s `extent` (the
+#' outer edges), `step` and `nice: false`, in epoch milliseconds for a date or
+#' date-time, where `bin: true` would let Vega-Lite pick its own; these import
+#' as `binwidth` and `boundary`. Uneven `breaks`, bins on a transformed axis
+#' and bins of free facet panels have no such form and export `bin: true`,
+#' reported. Vega-Lite's bins are closed on the left, so a value on an inner
+#' edge of bins closed on the right (the default) counts in the next bin
+#' there, reported.
 #'
 #' Limits with an open end (`limits = c(NA, 10)`) export the other end alone,
 #' as the scale's `domainMin` or `domainMax`, and import as such limits.
@@ -2398,7 +2516,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # The trained position scales, for `scale.zero`: vellumplot only
   # reaches zero when the data (or a bar / area) does, while Vega-Lite starts a
   # quantitative x / y at zero unless told not to.
-  trained <- tryCatch(.build_panels(plot)$scales, error = function(e) NULL)
+  built <- tryCatch(.build_panels(plot), error = function(e) NULL)
+  trained <- built$scales
   # The resolved layers, for the bars' orientation, which can hang on the
   # data (a discrete y with a continuous x runs horizontal).
   resolved <- tryCatch(.resolve_layers(plot), error = function(e) NULL)
@@ -2607,7 +2726,19 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         d <- title_to(d, aes)
       }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
-        d$bin <- TRUE
+        # the binned column, as the layer's data holds it (the resolved
+        # layer holds the bins)
+        lyr_data <- if (S7::S7_inherits(plot, PlotSpec)) {
+          plot@layers[[i]]@data %||% plot@data
+        }
+        d$bin <- .vl_bin_def(
+          built,
+          i,
+          aes,
+          L$stat_params,
+          if (is.character(ch$field)) lyr_data[[ch$field]],
+          notes
+        )
       }
       # a time of day is a date-time on 1 January 1970 UTC, labelled with
       # its clock time as `hms` prints it (an imported channel, already
@@ -3367,6 +3498,7 @@ spec_from_vegalite <- function(
     enc <- list()
     params <- list()
     stat <- "identity"
+    bin_params <- NULL
     # A Vega-Lite box plot fills its boxes with its colour encoding, which
     # is vellumplot's `fill`. Only a box plot outlined in its colour, as the
     # export writes one (white `box.fill`, the colour copied to `stroke`),
@@ -3428,8 +3560,11 @@ spec_from_vegalite <- function(
         }
         next
       }
-      if (isTRUE(def$bin)) {
+      if (.vl_bins(def)) {
         stat <- "bin"
+        # the bins the export writes (`.vl_bin_def()`): their width and an
+        # edge, in the field's units (days or seconds for a temporal one)
+        bin_params <- .vl_bin_params_from_vl(def)
       }
       # A count is implied by the mark: a bar with no binned position counts
       # per category (`mark_bar(x = )` or `mark_bar(y = )`), and its channel
@@ -3438,7 +3573,7 @@ spec_from_vegalite <- function(
       # field is that count weighted by the field.
       binned <- any(vapply(
         v$encoding,
-        function(d) is.list(d) && isTRUE(d$bin),
+        function(d) is.list(d) && .vl_bins(d),
         logical(1)
       ))
       counted_bar <- identical(mark, "bar") && !binned
@@ -3699,6 +3834,9 @@ spec_from_vegalite <- function(
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
       L$stat <- stat
+      if (identical(stat, "bin") && length(bin_params)) {
+        L$stat_params <- bin_params
+      }
     }
     # `mark.orient` decides what the data cannot: bars over two continuous
     # axes run vertical unless told otherwise. Vega-Lite ignores it when an
@@ -3748,6 +3886,7 @@ spec_from_vegalite <- function(
     data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])
   }
 
+  layers <- lapply(layers, .vl_bin_time_units, data = data)
   scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
   ir <- list(version = .SPEC_VERSION, layers = layers)
