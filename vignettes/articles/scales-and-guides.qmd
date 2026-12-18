@@ -346,8 +346,9 @@ The transform can be a formula (`~ . * 2`), a function, or a
 `scales::transform_*()` object, and must be monotonic. This is a labelling
 convenience, *not* an independent second axis with its own data. It is currently
 supported on continuous position scales under the default Cartesian coordinate
-system, with shared scales across facets; combining it with `coord_flip()` /
-`coord_polar()` / `coord_trans()`, with free facet scales, or with
+system, with shared scales across facets or free `facet_grid()` scales (one
+secondary axis per row or column); combining it with `coord_flip()` /
+`coord_polar()` / `coord_trans()`, with free `facet_wrap()` scales, or with
 `add_marginal()` raises an error, and in a plot composition the secondary axis is
 not drawn.
 
