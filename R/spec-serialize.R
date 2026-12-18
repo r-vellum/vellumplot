@@ -1018,6 +1018,7 @@ NULL
   "rmin",
   "expand",
   "radial",
+  "expand_sides",
   "crs",
   "graticule",
   "xtrans",

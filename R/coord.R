@@ -29,6 +29,10 @@ CoordSpec <- S7::new_class(
     # coord_radial() drops a scale's own `expand` too, as ggplot2's does;
     # coord_polar() keeps it, as ggplot2's does.
     radial = S7::new_property(S7::class_logical, default = FALSE),
+    # cartesian, flip, fixed: which panel sides (top, right, bottom, left) keep
+    # the scales' padding, as ggplot2's `coord_cartesian(expand =)`; NULL
+    # pads all four. A side that does not ends on the data or the limits.
+    expand_sides = S7::new_property(S7::class_any, default = NULL),
     crs = S7::new_property(S7::class_any, default = NULL), # coord_sf target CRS
     graticule = S7::new_property(S7::class_any, default = NULL), # coord_sf lon/lat grid spec (list) or NULL
     # coord_trans per-axis display transform (name or scales::transform_* object).
@@ -520,33 +524,61 @@ CoordSpec <- S7::new_class(
 #'   range.
 #' @param ratio Aspect ratio for `coord_fixed()`: the device length of one y unit
 #'   relative to one x unit (default `1`).
+#' @param expand If `TRUE` (default), the axes keep their scales' padding
+#'   past the data or the limits. If `FALSE`, they end exactly on them, even
+#'   when a scale sets its own `expand =`, as in ggplot2: `xlim` and `ylim`
+#'   are then the exact view, and a discrete axis runs from its first level
+#'   to its last (or to the edges of bars wider than their band). A logical
+#'   vector of length 4 (top, right, bottom, left, recycled) or a named one
+#'   (`c(bottom = FALSE)`, other sides `TRUE`) picks the sides; they are the
+#'   panel's sides, so under `coord_flip()` `top` is the end of the `x`
+#'   axis.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_cartesian(xlim = c(2, 4))
+#' vplot(mtcars) |>
+#'   mark_bar(x = factor(cyl)) |>
+#'   coord_cartesian(expand = c(bottom = FALSE))
 #' vplot(mtcars) |> mark_bar(x = factor(cyl)) |> coord_flip()
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_fixed()
 #' @export
-coord_cartesian <- function(plot, xlim = NULL, ylim = NULL) {
+coord_cartesian <- function(plot, xlim = NULL, ylim = NULL, expand = TRUE) {
   .check_plot(plot)
   .check_continuous_limits(xlim, "xlim")
   .check_continuous_limits(ylim, "ylim")
-  plot@coord <- CoordSpec(kind = "cartesian", xlim = xlim, ylim = ylim)
+  plot@coord <- CoordSpec(
+    kind = "cartesian",
+    xlim = xlim,
+    ylim = ylim,
+    expand_sides = .parse_coord_expand(expand)
+  )
   plot
 }
 
 #' @rdname coord_cartesian
 #' @export
-coord_flip <- function(plot, xlim = NULL, ylim = NULL) {
+coord_flip <- function(plot, xlim = NULL, ylim = NULL, expand = TRUE) {
   .check_plot(plot)
   .check_continuous_limits(xlim, "xlim")
   .check_continuous_limits(ylim, "ylim")
-  plot@coord <- CoordSpec(kind = "flip", xlim = xlim, ylim = ylim)
+  plot@coord <- CoordSpec(
+    kind = "flip",
+    xlim = xlim,
+    ylim = ylim,
+    expand_sides = .parse_coord_expand(expand)
+  )
   plot
 }
 
 #' @rdname coord_cartesian
 #' @export
-coord_fixed <- function(plot, ratio = 1, xlim = NULL, ylim = NULL) {
+coord_fixed <- function(
+  plot,
+  ratio = 1,
+  xlim = NULL,
+  ylim = NULL,
+  expand = TRUE
+) {
   .check_plot(plot)
   .check_finite_scalar(ratio, "ratio", positive = TRUE)
   .check_continuous_limits(xlim, "xlim")
@@ -555,15 +587,125 @@ coord_fixed <- function(plot, ratio = 1, xlim = NULL, ylim = NULL) {
     kind = "fixed",
     xlim = xlim,
     ylim = ylim,
-    ratio = ratio
+    ratio = ratio,
+    expand_sides = .parse_coord_expand(expand)
   )
   plot
 }
 
 #' @rdname coord_cartesian
 #' @export
-coord_equal <- function(plot, ratio = 1, xlim = NULL, ylim = NULL) {
-  coord_fixed(plot, ratio = ratio, xlim = xlim, ylim = ylim)
+coord_equal <- function(
+  plot,
+  ratio = 1,
+  xlim = NULL,
+  ylim = NULL,
+  expand = TRUE
+) {
+  coord_fixed(plot, ratio = ratio, xlim = xlim, ylim = ylim, expand = expand)
+}
+
+# The panel sides a Cartesian coord's `expand` pads, as ggplot2's
+# `parse_coord_expand()` reads it: TRUE/FALSE (or 1/0) for every side, an
+# unnamed vector recycled over top, right, bottom, left, or a vector named by
+# side, the sides it leaves out padded. NULL when every side is padded, the
+# default, so a spec that pads all four stays as it was.
+.parse_coord_expand <- function(expand, call = rlang::caller_env()) {
+  if (is.numeric(expand) && length(expand) && all(expand %in% c(0, 1))) {
+    expand <- as.logical(expand)
+  }
+  if (!is.logical(expand) || !length(expand) || anyNA(expand)) {
+    cli::cli_abort(
+      "{.arg expand} must be {.code TRUE}, {.code FALSE} or a logical vector without missing values.",
+      call = call
+    )
+  }
+  sides <- c("top", "right", "bottom", "left")
+  nm <- names(expand)
+  if (is.null(nm)) {
+    if (length(expand) > 4L) {
+      cli::cli_abort(
+        "{.arg expand} takes at most 4 values (top, right, bottom, left), not {length(expand)}.",
+        call = call
+      )
+    }
+    out <- rep_len(expand, 4L)
+  } else {
+    bad <- setdiff(nm, sides)
+    if (length(bad)) {
+      cli::cli_abort(
+        c(
+          "{.arg expand} names sides {.val {sides}}.",
+          x = "Unknown side{?s}: {.val {bad}}."
+        ),
+        call = call
+      )
+    }
+    out <- rep(TRUE, 4L)
+    out[match(nm, sides)] <- unname(expand)
+  }
+  if (all(out)) NULL else out
+}
+
+# Whether the low and high ends of position axis `aes`'s domain keep their
+# padding under the coord: the low end is drawn at the panel's left (x) or
+# bottom (y), the high end at its right or top, and coord_flip() draws x
+# up the side.
+.coord_expand_ends <- function(co, aes) {
+  e <- co@expand_sides
+  if (is.null(e) || !co@kind %in% c("cartesian", "flip", "fixed")) {
+    return(c(TRUE, TRUE))
+  }
+  vertical <- xor(identical(aes, "y"), identical(co@kind, "flip"))
+  unname(if (vertical) e[c(3L, 1L)] else e[c(4L, 2L)])
+}
+
+# Trained position scale `sc` of axis `aes` under a Cartesian coord's
+# `expand = FALSE` (`.coord_expand_ends()`): an end that drops its padding
+# ends on the data, or on the limits `lim`, as in ggplot2, which also drops a
+# scale's own `expand` there. A continuous axis ends on its `bare` domain; a
+# discrete one on its first and last level, the edges of the bars and tiles
+# that reach past them (`.discrete_bar_extent()`), and position 0 when bars
+# are measured along it (`include_zero`). Breaks past the new ends are
+# dropped.
+.coord_unexpand <- function(sc, spec, resolved, aes, lim, include_zero) {
+  ends <- .coord_expand_ends(.coord_of(spec), aes)
+  if (all(ends)) {
+    return(sc)
+  }
+  dom <- sc$domain
+  rev_dom <- dom[1] > dom[2]
+  bare <- if (!isTRUE(sc$discrete)) {
+    sc$bare
+  } else if (length(sc$levels)) {
+    if (!is.null(lim)) {
+      lim <- as.numeric(lim)
+      lim[is.na(lim)] <- c(1, length(sc$levels))[is.na(lim)]
+      lim
+    } else {
+      ext <- .discrete_bar_extent(sc, resolved, aes)
+      b <- range(c(if (include_zero) 0 else 1, length(sc$levels), ext))
+      if (rev_dom) rev(b) else b
+    }
+  }
+  if (length(bare) != 2L || !all(is.finite(bare))) {
+    return(sc)
+  }
+  new <- ifelse(ends, dom, bare)
+  if (!isTRUE(new[1] != new[2])) {
+    return(sc)
+  }
+  lo <- min(new)
+  hi <- max(new)
+  tol <- 1e-9 * (hi - lo)
+  keep <- is.finite(sc$breaks) &
+    sc$breaks >= lo - tol &
+    sc$breaks <= hi + tol
+  out <- .scale_set(sc, domain = new)
+  if (!all(keep) && length(sc$labels) == length(sc$breaks)) {
+    out <- .scale_set(out, breaks = sc$breaks[keep], labels = sc$labels[keep])
+  }
+  out
 }
 
 #' Polar coordinates

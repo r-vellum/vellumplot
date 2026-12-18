@@ -3235,6 +3235,7 @@ NULL
       sc <- .scale_set(sc, domain = .union_domain(sc$domain, ext))
     }
   }
+  sc <- .coord_unexpand(sc, spec, resolved, aes, lim, include_zero)
   sc <- .polar_unpad(sc, spec, resolved, aes, lim)
   # Only a continuous scale draws a secondary axis; say so rather than drop
   # the guide `guides(x.sec = )` asked for on any other.
