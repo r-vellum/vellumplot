@@ -1424,7 +1424,11 @@ NULL
   asp <- rt[["aspect.ratio"]]
   polar <- !is.null(coord) && identical(coord@kind, "polar")
   if (polar) {
-    # Polar panels are square (1 null x 1 null, respect = TRUE).
+    # Polar panels are square (1 null x 1 null, respect = TRUE), or take the
+    # shape of the box around a partial arc (`.polar_bbox()`).
+    bb <- .polar_bbox(coord)
+    panel_w <- vellum::vl_unit(diff(bb$x) / 2, "null")
+    panel_h <- vellum::vl_unit(diff(bb$y) / 2, "null")
     respect <- TRUE
   } else if (!is.null(coord) && identical(coord@kind, "fixed")) {
     ratio <- coord@ratio %||% 1

@@ -232,9 +232,14 @@ NULL
 }
 
 # Points around a circle of radius `r` (closed; native units), for polar
-# backgrounds and concentric gridlines.
-.circle_pts <- function(r, n = 120L) {
-  t <- seq(0, 2 * pi, length.out = n + 1L)
+# backgrounds and concentric gridlines. With the polar context `ctx` of a
+# partial arc, the points run along the arc only, from its start to its end.
+.circle_pts <- function(r, n = 120L, ctx = NULL) {
+  t <- if (isTRUE(ctx$partial)) {
+    ctx$ang_frac(seq(0, 1, length.out = n + 1L))
+  } else {
+    seq(0, 2 * pi, length.out = n + 1L)
+  }
   list(x = r * cos(t), y = r * sin(t))
 }
 
@@ -248,11 +253,16 @@ NULL
   r_aes <- if (theta_aes == "x") "y" else "x"
 
   # background disk (an annulus for a donut, so the hole stays empty rather than
-  # filled with panel colour and crossed by spokes)
+  # filled with panel colour and crossed by spokes); a partial arc's is the
+  # sector it sweeps, as ggplot2 draws it
   pb <- rt[["panel.background"]]
   if (!.is_blank(pb)) {
-    co <- .circle_pts(ctx$rmax)
-    if (ctx$rmin > 0) {
+    co <- .circle_pts(ctx$rmax, ctx = ctx)
+    if (isTRUE(ctx$partial)) {
+      ci <- .circle_pts(ctx$rmin, ctx = ctx)
+      bx <- c(co$x, rev(ci$x))
+      by <- c(co$y, rev(ci$y))
+    } else if (ctx$rmin > 0) {
       ci <- .circle_pts(ctx$rmin)
       bx <- c(co$x, NA, rev(ci$x))
       by <- c(co$y, NA, rev(ci$y))
@@ -282,7 +292,7 @@ NULL
       if (rr <= 0) {
         next
       }
-      cp <- .circle_pts(rr)
+      cp <- .circle_pts(rr, ctx = ctx)
       scene <- vellum::draw(
         scene,
         vellum::lines_grob(
@@ -340,7 +350,10 @@ NULL
   # Radius ticks up the top-centre spoke, out towards their labels as a
   # Cartesian axis's ticks point out of the panel towards its labels; ggplot2
   # draws its r axis with ticks too. They take the tick element and length of
-  # the radius aesthetic's side, as the labels take its text element.
+  # the radius aesthetic's side, as the labels take its text element. A
+  # partial arc draws them along its start spoke instead, on the side away
+  # from the arc, as ggplot2's coord_radial() does (`.polar_r_axis()`).
+  ax <- .polar_r_axis(ctx)
   r_side <- if (r_aes == "y") "y.left" else "x.bottom"
   tel_r <- rt[[paste0("axis.ticks.", r_side)]]
   tick_mm <- 0
@@ -349,14 +362,15 @@ NULL
     rr <- vapply(rbreaks, ctx$r_map, 0)
     rr <- rr[is.finite(rr)]
     if (length(rr) && tick_mm != 0) {
-      x0 <- vellum::vl_unit(rep(0, length(rr)), "native")
       scene <- vellum::draw(
         scene,
         vellum::segments_grob(
-          x0,
-          vellum::vl_unit(rr, "native"),
-          x0 + vellum::vl_unit(tick_mm, "mm"),
-          vellum::vl_unit(rr, "native"),
+          vellum::vl_unit(rr * ax$dx, "native"),
+          vellum::vl_unit(rr * ax$dy, "native"),
+          vellum::vl_unit(rr * ax$dx, "native") +
+            vellum::vl_unit(tick_mm * ax$nx, "mm"),
+          vellum::vl_unit(rr * ax$dy, "native") +
+            vellum::vl_unit(tick_mm * ax$ny, "mm"),
           sketch = .el_sketch(tel_r, c(x.bottom = 6L, y.left = 7L)[[r_side]]),
           gp = .el_gpar_tick(tel_r),
           role = "presentation"
@@ -373,12 +387,9 @@ NULL
     # (on a small panel the labels up the spoke would pile up: those that
     # collide thin by the overlap rule)
     keep <- .polar_radius_keep(ctx, rbreaks, labs, rel)
-    lab_x <- if (tick_mm > 0) {
-      vellum::vl_unit(0, "native") +
-        vellum::vl_unit(tick_mm + .AXIS_LABEL_GAP_MM, "mm")
-    } else {
-      vellum::vl_unit(0.02, "native")
-    }
+    # (past the ticks, or a sliver off the spoke without them)
+    off_mm <- if (tick_mm > 0) tick_mm + .AXIS_LABEL_GAP_MM else 0
+    off_nat <- if (tick_mm > 0) 0 else 0.02
     for (i in seq_along(rbreaks)) {
       if (!keep[i]) {
         next
@@ -388,15 +399,40 @@ NULL
         scene,
         vellum::text_grob(
           labs[i],
-          x = lab_x,
-          y = vellum::vl_unit(rr, "native"),
-          just = c("left", "centre"),
+          x = vellum::vl_unit(rr * ax$dx + off_nat * ax$nx, "native") +
+            vellum::vl_unit(off_mm * ax$nx, "mm"),
+          y = vellum::vl_unit(rr * ax$dy + off_nat * ax$ny, "native") +
+            vellum::vl_unit(off_mm * ax$ny, "mm"),
+          just = ax$just,
           gp = gp
         )
       )
     }
   }
   scene
+}
+
+# The spoke a polar panel (`ctx`, `.polar_ctx()`) draws its radius axis
+# along: the unit direction of the spoke (`dx`, `dy`), the unit normal its
+# ticks and labels stand off it by (`nx`, `ny`) and the labels'
+# justification. On a full turn, up the top-centre spoke with the labels to
+# its right; on a partial arc, along the arc's start spoke, on the side away
+# from the arc, as ggplot2's coord_radial() draws it.
+.polar_r_axis <- function(ctx) {
+  if (!isTRUE(ctx$partial)) {
+    return(list(dx = 0, dy = 1, nx = 1, ny = 0, just = c("left", "centre")))
+  }
+  a <- ctx$ang_frac(0)
+  # the arc turns counter-clockwise from its start spoke when its angle
+  # grows, so the side away from it is clockwise of the spoke
+  ccw <- ctx$ang_frac(1e-3) > a
+  n <- if (ccw) c(sin(a), -cos(a)) else c(-sin(a), cos(a))
+  just <- if (abs(n[1]) >= abs(n[2])) {
+    c(if (n[1] > 0) "left" else "right", "centre")
+  } else {
+    c("centre", if (n[2] > 0) "bottom" else "top")
+  }
+  list(dx = cos(a), dy = sin(a), nx = n[1], ny = n[2], just = just)
 }
 
 # Which radius labels (`labs` at `rbreaks`, element `el`) a polar panel

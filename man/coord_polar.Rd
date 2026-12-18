@@ -31,7 +31,11 @@ counter-clockwise.}
 
 \item{end}{Arc end angle in radians; \code{NULL} (default) sweeps a full turn from
 \code{start}. Set it for a partial arc — e.g. \verb{start = -pi/2, end = pi/2} for a
-semicircular gauge.}
+semicircular gauge. As in ggplot2, the background and the radius
+gridlines then run over the arc only, the panel is cropped to the box
+around it, and the radius axis runs along the arc's start spoke, on the
+side away from the arc. An \code{end} before \code{start} sweeps on past a full
+turn to reach it.}
 
 \item{inner_radius}{Radius of the central hole as a fraction of the outer
 radius (\code{0}–\code{1}); \code{0} (default) is a filled disc, \verb{> 0} a donut/ring.}
