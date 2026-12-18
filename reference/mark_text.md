@@ -46,6 +46,9 @@ mark_label(
   nudge_x = 0,
   nudge_y = 0,
   fill = NULL,
+  border_color = NULL,
+  label_padding = vellum::vl_unit(0.25, "line"),
+  label_radius = vellum::vl_unit(0.15, "line"),
   repel = FALSE,
   box_padding = 1,
   point_padding = 1,
@@ -70,7 +73,9 @@ mark_label(
 
 - ...:
 
-  Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`).
+  Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`; and for
+  `mark_label()` a constant `linewidth`, in lwd units, and `linetype`
+  for the box border).
 
 - position:
 
@@ -185,6 +190,24 @@ mark_label(
   scale. Default: the theme's paper colour (white; see
   [`element_geom()`](https://r-vellum.github.io/vellumplot/reference/element_geom.md)).
 
+- border_color:
+
+  For `mark_label()`, the colour of the box border: `NULL` (the default)
+  draws it in each label's text colour, as ggplot2's `border.colour`;
+  `NA` draws no border.
+
+- label_padding, label_radius:
+
+  For `mark_label()`, the space between the text and each side of its
+  box, and the radius of the box's corners: a
+  [`vellum::vl_unit()`](https://r-vellum.github.io/vellum/reference/vl_unit.html)
+  or a bare number of millimetres (ggplot2 takes a grid unit, in lines
+  by default). The defaults are ggplot2's `label.padding` and `label.r`,
+  `vl_unit(0.25, "line")` and `vl_unit(0.15, "line")`, lines of 12pt
+  text (1.27 mm and 0.76 mm). `label_padding` sizes the box that is
+  drawn; `box_padding` is extra room kept around that box when `repel`
+  moves labels apart, and draws nothing.
+
 - sketch:
 
   A
@@ -201,6 +224,15 @@ The modified
 [PlotSpec](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md).
 
 ## Details
+
+As in ggplot2 4.0's `geom_label()`, each label's box has a border in its
+text colour. Set `linewidth` (in `...`) to change its width,
+`border_color` its colour, and `linewidth = 0` or `border_color = NA` to
+draw the box without one. `linewidth` is in lwd units (1/96 inch), as
+for every other vellumplot outline, not ggplot2's millimetres: the
+default, `0.25 * 72.27 / 25.4` (about 0.71), draws ggplot2's 0.25 mm
+border. The border takes a constant `linewidth` and `linetype`; a mapped
+one is ignored, with a warning.
 
 The `label` for `mark_text()` may be plain text (embedded newlines `\n`
 wrap onto stacked lines) or rich
