@@ -128,7 +128,8 @@ NULL
   } else {
     .tick_length(rt, side)
   }
-  lt <- if (!sec) guide$logticks
+  # (a secondary axis places log ticks through its own values, `sc$log_map`)
+  lt <- if (!sec || !is.null(sc$log_map)) guide$logticks
   if (!is.null(lt) && !isTRUE(sc$discrete)) {
     major <- major * max(lt$long, lt$mid, lt$short)
   }
@@ -157,7 +158,8 @@ NULL
   continuous <- !isTRUE(sc$discrete)
   if (!.is_blank(el)) {
     len <- .tick_length(rt, side)
-    if (!sec && !is.null(guide$logticks) && continuous) {
+    log_ok <- !sec || !is.null(sc$log_map)
+    if (log_ok && !is.null(guide$logticks) && continuous) {
       t <- .log_ticks(sc, guide$logticks)
       scene <- .tick_segments(scene, t$pos, t$len * len, el, side)
     } else {

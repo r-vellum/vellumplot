@@ -153,7 +153,7 @@ vplot(d) |>
   coord_cartesian(xlim = c(0.9, 3.1))
 ```
 
-### Secondary axes only on continuous scales, with plain log ticks
+### Secondary axes only on continuous scales
 
 `sec_axis()` and `dup_axis()` work on continuous position scales under
 `coord_cartesian()` and `coord_fixed()`, with the scale shared across facets
@@ -165,15 +165,25 @@ or `guides(y.sec = )` is left out with a warning there: on a discrete or
 date/time scale, under `coord_flip()`, a polar, transformed or map coord,
 with `add_marginal()`, or on a free `facet_wrap()` scale
 (`facet_wrap(scales = "free_x")`, for example).
-`guide_axis_logticks()` as a secondary axis's guide draws plain major ticks.
 
 Why: the secondary breaks are placed through the primary scale's continuous
 transform, which a discrete or date axis does not have, and a free
 `facet_wrap()` scale would need its own secondary axis per panel.
 
-For a discrete axis, relabel the primary axis instead; for log ticks on both
-sides, set `guide_axis_logticks()` on the primary scale and leave the
-secondary axis plain.
+For a discrete axis, relabel the primary axis instead.
+
+### `guide_axis_logticks()` on a secondary axis ticks the secondary's values
+
+As a secondary axis's guide, `guide_axis_logticks()` puts its long ticks at
+the secondary axis's own 1, 10, 100, ... (and its mid and short ticks at
+their multiples), with `prescale.base` read in the secondary's units too.
+ggplot2 places them at the primary axis's values, so they do not line up
+with the secondary labels, and aborts with a log10 primary scale.
+
+Why: a log tick marks a power of ten on the axis it is drawn on.
+
+For ggplot2's ticks, set `guide_axis_logticks()` on the primary scale and
+read them there.
 
 ## Positions
 
