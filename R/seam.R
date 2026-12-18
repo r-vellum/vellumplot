@@ -436,7 +436,8 @@ NULL
 
 # Draw every panel: background + gridlines + marks, each in its own native
 # scales, into the pushed `panel-area` grid. A polar panel uses a fixed symmetric
-# [-1, 1] square scale (the polar context maps data to cartesian within it) and
+# [-1, 1] square scale, or the box around a partial arc (`.polar_bbox()`; the
+# polar context maps data to cartesian within it) and
 # its own circular gridlines/labels; a coord_trans panel spans the warped domain;
 # the cartesian branch (incl. coord_flip) carries the pan group, clip mask, and
 # scale meta. See `dp` (assembled in `.draw_plot`) for the threaded state.
@@ -533,15 +534,15 @@ NULL
       )
       psc$polar <- ctx
       this_clip <- TRUE
-      ov_xscale <- c(-1, 1)
-      ov_yscale <- c(-1, 1)
+      ov_xscale <- ctx$bbox$x
+      ov_yscale <- ctx$bbox$y
       scene <- vellum::push(
         scene,
         vellum::vl_viewport(
           row = lay$panel_row[p$r],
           col = lay$panel_col[p$c],
-          xscale = c(-1, 1),
-          yscale = c(-1, 1),
+          xscale = ctx$bbox$x,
+          yscale = ctx$bbox$y,
           clip = TRUE,
           name = vname
         )

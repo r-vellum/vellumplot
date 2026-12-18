@@ -106,7 +106,8 @@ CoordSpec <- S7::new_class(
   theta_aes <- co@theta
   tsc <- if (theta_aes == "x") x_sc else y_sc
   rsc <- if (theta_aes == "x") y_sc else x_sc
-  start <- co@start
+  arc <- .polar_arc(co)
+  start <- arc[1]
   dir <- co@direction
   if (!isTRUE(co@expand) && is.null(co@end)) {
     tsc <- .polar_theta_ends(tsc)
@@ -115,8 +116,9 @@ CoordSpec <- S7::new_class(
   rdom <- rsc$domain
   # Angular sweep: a full turn (coord_polar), or `end - start` for a partial arc
   # (coord_radial(end=), e.g. a half-circle gauge).
-  sweep <- if (is.null(co@end)) 2 * pi else (co@end - start)
+  sweep <- arc[2] - arc[1]
   ang_frac <- function(frac) pi / 2 - dir * (start + sweep * frac)
+  bbox <- .polar_bbox(co)
   # Domain spans (and whether they are usable) are constant across the
   # panel's points; compute once rather than per `theta_map`/`r_map` call. A
   # reversed scale has a decreasing domain and a negative span, which maps
@@ -145,7 +147,8 @@ CoordSpec <- S7::new_class(
     panel_mm,
     rsc,
     if (!is.null(rt)) rt[[paste0("axis.text.", r_aes)]],
-    room
+    room,
+    bbox
   )
   rmax <- rim$rmax
   rmin <- (co@rmin %||% 0) * rmax
@@ -159,12 +162,14 @@ CoordSpec <- S7::new_class(
     rmax = rmax,
     rlab = rim$rlab,
     rim_drop = rim$drop,
-    # the panel's half-width (mm), NA when unknown: the radius labels thin on it
-    half_mm = if (!is.null(panel_mm) && all(is.finite(panel_mm))) {
-      min(panel_mm) / 2
-    } else {
-      NA_real_
-    },
+    # the mm one native unit takes (the panel's half-width on a full
+    # turn), NA when unknown: the radius labels thin on it
+    half_mm = .polar_mm_per_unit(panel_mm, bbox),
+    # the panel's native extent: [-1, 1] on each axis, or the box around a
+    # partial arc (`.polar_bbox()`)
+    bbox = bbox,
+    # a partial arc draws its radius axis along its start spoke, as ggplot2
+    partial = .polar_partial(co),
     theta_sc = tsc,
     r_sc = rsc,
     ang_frac = ang_frac,
@@ -355,17 +360,21 @@ CoordSpec <- S7::new_class(
   panel_mm,
   rsc = NULL,
   rel = NULL,
-  room = NULL
+  room = NULL,
+  bbox = .POLAR_FULL_BOX
 ) {
   out <- list(rmax = 0.8, rlab = 0.92, drop = FALSE)
   if (is.null(panel_mm) || !all(is.finite(panel_mm))) {
     return(out)
   }
-  half <- min(panel_mm) / 2
-  # (the radius labels' tallest half-height: the rim keeps the top one in)
+  half <- .polar_mm_per_unit(panel_mm, bbox)
+  full <- identical(bbox, .POLAR_FULL_BOX)
+  # (the radius labels' tallest half-height: the rim keeps the top one in;
+  # a partial arc draws them along its start spoke instead)
   r_cap <- Inf
   if (
-    !is.null(rsc) &&
+    full &&
+      !is.null(rsc) &&
       !is.null(rel) &&
       !.is_blank(rel) &&
       length(rsc$breaks) &&
@@ -404,10 +413,13 @@ CoordSpec <- S7::new_class(
   rx <- ifelse(cos(ang) >= 0, rm[2], rm[1])
   ry <- ifelse(sin(ang) >= 0, rm[4], rm[3])
   # the furthest out (panel-native) each label's centre may sit and keep
-  # inside the panel and the room beside it
+  # inside the panel and the room beside it: the panel's edge on the side it
+  # faces is `ex` / `ey` native units from the centre
+  ex <- ifelse(cos(ang) >= 0, bbox$x[2], -bbox$x[1])
+  ey <- ifelse(sin(ang) >= 0, bbox$y[2], -bbox$y[1])
   lim <- pmin(
-    ifelse(cx > 1e-9, (half + rx - w) / (half * cx), Inf),
-    ifelse(cy > 1e-9, (half + ry - h) / (half * cy), Inf)
+    ifelse(cx > 1e-9, (ex * half + rx - w) / (half * cx), Inf),
+    ifelse(cy > 1e-9, (ey * half + ry - h) / (half * cy), Inf)
   )
   if (all(lim >= out$rlab - 1e-9)) {
     out$rmax <- min(out$rmax, r_cap)
@@ -420,6 +432,76 @@ CoordSpec <- S7::new_class(
     return(list(rmax = min(out$rmax, r_cap), rlab = out$rlab, drop = TRUE))
   }
   list(rmax = rmax, rlab = rlab, drop = FALSE)
+}
+
+# The native extent of a polar panel that sweeps a full turn.
+.POLAR_FULL_BOX <- list(x = c(-1, 1), y = c(-1, 1))
+
+# The arc a polar coord sweeps, `c(start, end)` in radians (clockwise from
+# twelve o'clock for direction 1): a full turn from `start`, or from `start`
+# to coord_radial()'s `end`. An `end` before `start` is reached by sweeping
+# on past a full turn, as ggplot2 does: `start` moves back by whole turns.
+.polar_arc <- function(co) {
+  start <- co@start
+  if (is.null(co@end)) {
+    return(c(start, start + 2 * pi))
+  }
+  end <- co@end
+  if (start > end) {
+    start <- start - ((start - end) %/% (2 * pi) + 1) * 2 * pi
+  }
+  c(start, end)
+}
+
+# Does a polar coord sweep less than a full turn? Then, as in ggplot2's
+# coord_radial(), its panel is the box around the arc (`.polar_bbox()`) and
+# its radius axis runs along its start spoke.
+.polar_partial <- function(co) {
+  abs(diff(.polar_arc(co))) < 1.999 * pi
+}
+
+# The panel's native extent around a polar coord's arc, as ggplot2's
+# `polar_bbox()` crops a partial arc's panel: on a full turn the square
+# [-1, 1]; else, on each side, to the edge (1) where the arc passes through
+# that side's direction, or to the furthest the arc's ends reach out (their
+# angle labels included, at radius 1) or, past the centre (the inner
+# radius's ends), a margin of `.POLAR_BOX_MARGIN`.
+.polar_bbox <- function(co) {
+  if (!.polar_partial(co)) {
+    return(.POLAR_FULL_BOX)
+  }
+  arc <- .polar_arc(co)
+  dir <- co@direction
+  # the math angles (counter-clockwise from three o'clock) of the arc's ends
+  ends <- pi / 2 - dir * arc
+  rin <- (co@rmin %||% 0) * 0.8
+  m <- .POLAR_BOX_MARGIN
+  # the cardinal directions top, right, bottom, left; is each in the arc?
+  card <- c(pi / 2, 0, -pi / 2, pi)
+  off <- (dir * (pi / 2 - card) - arc[1]) %% (2 * pi)
+  inside <- off <= (arc[2] - arc[1]) + 1e-9
+  reach <- c(
+    max(sin(ends), max(rin * sin(ends)) + m),
+    max(cos(ends), max(rin * cos(ends)) + m),
+    min(sin(ends), min(rin * sin(ends)) - m),
+    min(cos(ends), min(rin * cos(ends)) - m)
+  )
+  b <- ifelse(inside, c(1, 1, -1, -1), reach)
+  list(x = c(b[4], b[2]), y = c(b[3], b[1]))
+}
+
+# How far past the centre (or the inner radius) a partial arc's panel
+# reaches, in native units: ggplot2's 0.05 of the panel, whose rim radius is
+# 0.4 of it.
+.POLAR_BOX_MARGIN <- 0.1
+
+# The mm one native unit of a polar panel `panel_mm` (w, h mm) with native
+# extent `bbox` takes; NA when the panel's size is unknown.
+.polar_mm_per_unit <- function(panel_mm, bbox = .POLAR_FULL_BOX) {
+  if (is.null(panel_mm) || !all(is.finite(panel_mm))) {
+    return(NA_real_)
+  }
+  min(panel_mm[1] / diff(bbox$x), panel_mm[2] / diff(bbox$y))
 }
 
 # The gap (mm) between a polar panel's rim and its pulled-in angle labels,
@@ -629,7 +711,11 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #'
 #' @param end Arc end angle in radians; `NULL` (default) sweeps a full turn from
 #'   `start`. Set it for a partial arc — e.g. `start = -pi/2, end = pi/2` for a
-#'   semicircular gauge.
+#'   semicircular gauge. As in ggplot2, the background and the radius
+#'   gridlines then run over the arc only, the panel is cropped to the box
+#'   around it, and the radius axis runs along the arc's start spoke, on the
+#'   side away from the arc. An `end` before `start` sweeps on past a full
+#'   turn to reach it.
 #' @param inner_radius Radius of the central hole as a fraction of the outer
 #'   radius (`0`–`1`); `0` (default) is a filled disc, `> 0` a donut/ring.
 #' @param expand If `TRUE` (default), the angle and radius axes keep their

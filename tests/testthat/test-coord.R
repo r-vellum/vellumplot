@@ -729,6 +729,73 @@ test_that("a partial arc changes the geometry", {
   expect_false(isTRUE(all.equal(full, half)))
 })
 
+test_that("a partial arc's panel is the box around it, as ggplot2's", {
+  co <- function(start, end, r = 0.3) {
+    (vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      coord_radial(start = start, end = end, inner_radius = r))@coord
+  }
+  box <- function(start, end) unlist(vellumplot:::.polar_bbox(co(start, end)))
+  # ggplot2 4.0.3 `polar_bbox(arc, inner_radius = c(0.3, 1) * 0.4)`, from
+  # its [0, 1] panel to the polar panel's native [-1, 1]
+  expect_equal(box(pi / 2, pi), c(x1 = -0.1, x2 = 1, y1 = -1, y2 = 0.1))
+  expect_equal(box(-pi / 2, pi / 2), c(x1 = -1, x2 = 1, y1 = -0.1, y2 = 1))
+  expect_equal(
+    box(0, pi / 3),
+    c(x1 = -0.1, x2 = sin(pi / 3), y1 = 0.02, y2 = 1)
+  )
+  # an end before the start sweeps on past a full turn: 6 o'clock round to
+  # 3 o'clock passes every side
+  expect_equal(vellumplot:::.polar_arc(co(pi, pi / 2)), c(-pi, pi / 2))
+  expect_equal(box(pi, pi / 2), c(x1 = -1, x2 = 1, y1 = -1, y2 = 1))
+  # the panel takes the box's shape and native extent
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    coord_radial(start = -pi / 2, end = pi / 2)
+  pn <- scene_model_of(p)$panels
+  pn <- pn[pn$name == "panel-1-1", ]
+  expect_equal(c(pn$xscale_lo, pn$xscale_hi), c(-1, 1))
+  expect_equal(c(pn$yscale_lo, pn$yscale_hi), c(-0.1, 1))
+  expect_equal(
+    (pn$px1 - pn$px0) / abs(pn$py1 - pn$py0),
+    2 / 1.1,
+    tolerance = 0.01
+  )
+})
+
+test_that("a partial arc's radius axis runs along its start spoke, as ggplot2's", {
+  ax <- function(start, end, direction = 1) {
+    p <- vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      coord_radial(start = start, end = end, direction = direction)
+    ax <- vellumplot:::.polar_r_axis(polar_ctx_of(p))
+    ax$dx <- round(ax$dx, 9)
+    ax$dy <- round(ax$dy, 9)
+    ax$nx <- round(ax$nx, 9)
+    ax$ny <- round(ax$ny, 9)
+    ax
+  }
+  # 3 o'clock round to 6: along the spoke to the right, labels above it
+  expect_equal(
+    ax(pi / 2, pi),
+    list(dx = 1, dy = 0, nx = 0, ny = 1, just = c("centre", "bottom"))
+  )
+  # 9 o'clock over the top to 3: along the spoke to the left, labels below
+  expect_equal(
+    ax(-pi / 2, pi / 2),
+    list(dx = -1, dy = 0, nx = 0, ny = -1, just = c("centre", "top"))
+  )
+  # counter-clockwise from 12 o'clock: up the spoke, labels to its right
+  expect_equal(
+    ax(0, pi / 2, direction = -1),
+    list(dx = 0, dy = 1, nx = 1, ny = 0, just = c("left", "centre"))
+  )
+  # a full turn keeps its radius axis up the top-centre spoke
+  full <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_radial()
+  expect_false(polar_ctx_of(full)$partial)
+  expect_identical(polar_ctx_of(full)$bbox, list(x = c(-1, 1), y = c(-1, 1)))
+})
+
 test_that("inner_radius must be in [0, 1)", {
   expect_error(
     vplot(mtcars) |>

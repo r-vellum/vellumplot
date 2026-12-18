@@ -829,12 +829,13 @@ NULL
 }
 
 # The [xscale, yscale] a blend/effect wrapper viewport carries so native
-# coordinates still resolve inside it (a polar panel uses the fixed [-1, 1] square).
+# coordinates still resolve inside it (a polar panel uses the fixed [-1, 1]
+# square, or the box around a partial arc).
 .panel_scale_range <- function(scales) {
   if (is.null(scales$polar)) {
     list(x = scales$x$domain, y = scales$y$domain)
   } else {
-    list(x = c(-1, 1), y = c(-1, 1))
+    scales$polar$bbox %||% .POLAR_FULL_BOX
   }
 }
 

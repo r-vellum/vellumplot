@@ -811,9 +811,10 @@ test_that("rules follow coord_radial()'s partial sweep and theta = 'y'", {
   img <- render_px(half)
   red <- abs(img[,, 1] - 1) < 0.15 & img[,, 2] < 0.15 & img[,, 3] < 0.15
   expect_gt(sum(red), 100)
-  # an arc over the top half only: no red in the bottom third of the image
+  # an arc over the top half only: half as tall as it is wide
   rows <- which(rowSums(red) > 0)
-  expect_lt(max(rows), dim(img)[1] * 0.67)
+  cols <- which(colSums(red) > 0)
+  expect_lt(diff(range(rows)), 0.6 * diff(range(cols)))
 
   ty <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = "grey50") |>
