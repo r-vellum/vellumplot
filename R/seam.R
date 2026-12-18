@@ -18,7 +18,10 @@ NULL
 # `labels` (native tick positions and their formatted strings), `discrete`,
 # `band_width`, `time_unit` (NULL | "day" | "second" — the epoch unit for a
 # date/datetime axis, so a host round-trips `as.numeric()` values back to R dates),
-# `aesthetic` (the channel the axis shows) and, for a discrete axis, `levels`.
+# `aesthetic` (the channel the axis shows), for a discrete axis `levels`, and
+# for a date or time axis with `date_minor_breaks` its `minor_breaks` (native
+# positions) and `minor_interval` (the interval string, e.g. "1 week"), which
+# a host steps a zoomed axis's minor gridlines by.
 .axis_scale_desc <- function(sc) {
   if (is.null(sc)) {
     return(NULL)
@@ -49,7 +52,9 @@ NULL
     aesthetic = sc$aesthetic,
     # A discrete axis's levels in position order (level i sits at native i), so
     # a host turns a brushed native range into the categories it covers.
-    levels = if (isTRUE(sc$discrete)) .discrete_levels(sc) else NULL
+    levels = if (isTRUE(sc$discrete)) .discrete_levels(sc) else NULL,
+    minor_breaks = if (!is.null(sc$minor_interval)) as.numeric(sc$minor_breaks),
+    minor_interval = sc$minor_interval
   )
 }
 

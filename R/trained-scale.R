@@ -32,7 +32,8 @@ NULL
 #   `unpadded` (continuous only: the domain without the default padding) and
 #   `bare` (continuous only: the domain without any padding, a scale's own
 #   `expand` included) and `minor_breaks` (a date or time axis with
-#   `date_minor_breaks`: the minor gridlines, in native units).
+#   `date_minor_breaks`: the minor gridlines, in native units, and that
+#   interval as `minor_interval`).
 #
 # Legend fields, by guide and type (absent on an identity scale, which draws no
 # guide):
