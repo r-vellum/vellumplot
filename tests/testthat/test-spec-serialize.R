@@ -230,7 +230,19 @@ test_that("secondary axes and their guides round-trip through JSON", {
     base |>
       scale_y_continuous(sec.axis = dup_axis(breaks = NULL)),
     # a secondary axis asked for by its guide alone
-    base |> guides(x.sec = guide_axis(n.dodge = 2), y.sec = "none")
+    base |> guides(x.sec = guide_axis(n.dodge = 2), y.sec = "none"),
+    # dup_axis() titled after the primary (derive())
+    base |> scale_y_continuous(name = "why", sec.axis = dup_axis()),
+    # a discrete axis's secondary breaks are levels
+    vplot(data.frame(g = c("a", "b", "c"), y = 1:3)) |>
+      mark_point(x = g, y = y) |>
+      scale_x_discrete(sec.axis = dup_axis(breaks = c("a", "c"))),
+    # a date axis's secondary breaks are dates
+    vplot(data.frame(d = as.Date(c("2020-01-01", "2020-12-31")), y = 1:2)) |>
+      mark_point(x = d, y = y) |>
+      scale_x_date(
+        sec.axis = sec_axis(~ . + 365, breaks = as.Date("2021-07-01"))
+      )
   )
   for (p in plots) {
     for (trusted in c(TRUE, FALSE)) {
@@ -269,7 +281,7 @@ test_that("a secondary axis that cannot travel with the spec is refused with a n
   expect_error(as_spec(lab), "labels", class = "vellumplot_unserializable")
 })
 
-test_that("an untrusted spec's secondary-axis formula is checked against the allowlist", {
+test_that("an untrusted spec's secondary-axis transform is checked against the allowlist", {
   skip_if_not_installed("jsonlite")
   spec <- as_spec(
     cars_pts() |> scale_y_continuous(sec.axis = sec_axis(~ . * 2))
@@ -284,6 +296,25 @@ test_that("an untrusted spec's secondary-axis formula is checked against the all
     from_spec(spec, trusted = FALSE),
     class = "vellumplot_unsafe_spec"
   )
+  # a transform name resolves only from scales, not from a function of the
+  # global environment
+  ran <- FALSE
+  assign(
+    "transform_evil",
+    function() {
+      ran <<- TRUE
+      scales::transform_identity()
+    },
+    envir = globalenv()
+  )
+  withr::defer(rm("transform_evil", envir = globalenv()))
+  spec$scales[[1]]$sec_axis$transform <- list(trans = "evil")
+  expect_error(
+    from_spec(spec, trusted = FALSE),
+    "not a known transform",
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_false(ran)
   # labels that are not strings
   spec$scales[[1]]$sec_axis$transform <- list(formula = "~. * 2")
   spec$scales[[1]]$sec_axis$labels <- list(a = list(1))

@@ -276,7 +276,7 @@
             "dup": { "type": "boolean", "description": "true for dup_axis()." },
             "name": { "type": "string" },
             "name_derived": { "type": "boolean", "description": "true: the title is derive()d from the primary axis." },
-            "breaks": { "oneOf": [{ "type": "array" }, { "const": false }], "description": "Breaks in secondary units; false hides them." },
+            "breaks": { "oneOf": [{ "type": "array" }, { "$ref": "#/$defs/time_values" }, { "const": false }], "description": "Breaks in secondary units (levels on a discrete axis; dates or date-times as a time_values record); false hides them." },
             "labels": { "oneOf": [{ "type": "array" }, { "const": false }], "description": "Labels, one per break; false hides them." },
             "labels_default": { "type": "boolean", "description": "true: dup_axis(labels = waiver()), the default labels." },
             "guide": { "description": "The axis guide a dup_axis() takes from its scale's own guide." },

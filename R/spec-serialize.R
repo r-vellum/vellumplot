@@ -738,7 +738,9 @@ NULL
   } else if (!is.null(sec@name)) {
     out$name <- .sec_plain(sec@name, paste0(where, "$name"))
   }
-  if (!is.null(sec@breaks)) {
+  if (inherits(sec@breaks, c("Date", "POSIXct", "hms"))) {
+    out$breaks <- .time_to_ir(sec@breaks)
+  } else if (!is.null(sec@breaks)) {
     out$breaks <- .sec_plain(sec@breaks, paste0(where, "$breaks"))
   }
   if (.is_waiver(sec@labels)) {
@@ -806,40 +808,54 @@ NULL
   if (!is.list(rec) || is.null(names(rec))) {
     bad("a secondary axis is a record.")
   }
-  src <- rec$transform
-  transform <- if (is.list(src) && rlang::is_string(src$formula)) {
+  src <- rec[["transform"]]
+  transform <- if (is.list(src) && rlang::is_string(src[["formula"]])) {
     if (trusted) {
-      stats::as.formula(src$formula, env = globalenv())
+      stats::as.formula(src[["formula"]], env = globalenv())
     } else {
-      .parse_safe_expr(src$formula, paste0(where, "$transform"), formula = TRUE)
-      .safe_formula(src$formula)
+      .parse_safe_expr(
+        src[["formula"]],
+        paste0(where, "$transform"),
+        formula = TRUE
+      )
+      .safe_formula(src[["formula"]])
     }
-  } else if (is.list(src) && rlang::is_string(src$trans)) {
+  } else if (is.list(src) && rlang::is_string(src[["trans"]])) {
+    if (!trusted) {
+      .check_safe_trans_name(src[["trans"]], paste0(where, "$transform"))
+    }
     tryCatch(
-      scales::as.transform(src$trans),
+      scales::as.transform(src[["trans"]]),
       error = function(e) {
-        bad(paste0("`", src$trans, "` is not a scales transform."))
+        bad(paste0("`", src[["trans"]], "` is not a scales transform."))
       }
     )
   } else {
     bad("its `transform` is a `{formula}` or `{trans}` record.")
   }
-  if (!is.null(rec$name) && !rlang::is_string(rec$name)) {
+  if (!is.null(rec[["name"]]) && !rlang::is_string(rec[["name"]])) {
     bad("its `name` is a string.")
   }
-  name <- if (isTRUE(rec$name_derived)) {
+  name <- if (isTRUE(rec[["name_derived"]])) {
     structure(list(), class = "derived")
   } else {
-    rec$name
+    rec[["name"]]
   }
-  breaks <- rec$breaks
-  if (!is.null(breaks) && !isFALSE(breaks) && !is.numeric(breaks)) {
-    bad("its `breaks` are numbers, or false to hide them.")
+  breaks <- rec[["breaks"]]
+  if (.is_time_ir(breaks)) {
+    breaks <- .time_from_ir(breaks, paste0(where, "$breaks"), trusted)
+  } else if (
+    !is.null(breaks) &&
+      !isFALSE(breaks) &&
+      !is.numeric(breaks) &&
+      !is.character(breaks)
+  ) {
+    bad("its `breaks` are numbers, levels, dates or false to hide them.")
   }
   if (is.integer(breaks)) {
     storage.mode(breaks) <- "double"
   }
-  labels <- if (isTRUE(rec$labels_default)) waiver() else rec$labels
+  labels <- if (isTRUE(rec[["labels_default"]])) waiver() else rec[["labels"]]
   if (
     !is.null(labels) &&
       !.is_waiver(labels) &&
@@ -853,9 +869,9 @@ NULL
     name = name,
     breaks = breaks,
     labels = labels,
-    dup = isTRUE(rec$dup),
-    guide = rec$guide,
-    own_guide = rec$own_guide,
+    dup = isTRUE(rec[["dup"]]),
+    guide = rec[["guide"]],
+    own_guide = rec[["own_guide"]],
     source = .sec_source(transform)
   )
 }
