@@ -333,8 +333,9 @@ vplot(data.frame(celsius = 0:100, y = (0:100)^2)) |>
   scale_x_continuous(name = "°C", sec.axis = sec_axis(~ . * 1.8 + 32, name = "°F"))
 ```
 
-`dup_axis()` is the identity special case — it simply duplicates the axis on the
-far edge, handy for reading a wide plot from either side:
+`dup_axis()` is the identity special case — it simply duplicates the axis,
+title included, on the far edge, handy for reading a wide plot from either
+side (`dup_axis(name = NULL)` leaves the title off):
 
 ```{r}
 vplot(mtcars) |>

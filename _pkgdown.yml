@@ -228,6 +228,7 @@ reference:
   - scale_color_identity
   - lims
   - sec_axis
+  - derive
   - waiver
   - guides
   - guide_axis

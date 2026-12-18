@@ -15,7 +15,7 @@ sec_axis(
 
 dup_axis(
   transform = ~.,
-  name = NULL,
+  name = derive(),
   breaks = waiver(),
   labels = waiver(),
   guide = waiver()
@@ -27,7 +27,9 @@ dup_axis(
 transform object. Must be monotonic over the axis range. Defaults to the
 identity, \code{~ .}.}
 
-\item{name}{Secondary axis title, or \code{NULL} for none.}
+\item{name}{Secondary axis title, \code{\link[=derive]{derive()}} for the primary axis's
+title, or \code{NULL} for none. \code{sec_axis()} draws none by default and
+\code{dup_axis()} the primary's.}
 
 \item{breaks}{Break positions in \strong{secondary} units, \code{\link[=waiver]{waiver()}} (the
 default) to compute them, or \code{NULL} for none.}
@@ -68,6 +70,9 @@ wins. Without one, \code{dup_axis()} copies its scale's own guide
 \code{derive()}) and \code{sec_axis()} draws the plain axis. A guide given with
 \code{guides(x.sec = )} on a scale with no \code{sec.axis} duplicates the primary
 axis, without a title, as in ggplot2.
+
+\code{dup_axis()} repeats the primary axis's title by default (\code{\link[=derive]{derive()}}), as
+in ggplot2; \code{dup_axis(name = NULL)} draws the secondary axis without one.
 }
 \section{Limitations (current version)}{
 

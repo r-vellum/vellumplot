@@ -664,6 +664,61 @@ test_that("dup_axis() reuses the primary breaks and labels exactly", {
   expect_identical(ty$sec$labels, ty$labels)
 })
 
+test_that("dup_axis() repeats the primary axis title, as ggplot2's derive()", {
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  sec_name <- function(p) train_scales(p)$y$sec$name
+  # the mapped expression, a scale name, labs() and an axis guide's title
+  expect_identical(
+    sec_name(base |> scale_y_continuous(sec.axis = dup_axis())),
+    "mpg"
+  )
+  expect_identical(
+    sec_name(
+      base |> scale_y_continuous(name = "MPG", sec.axis = dup_axis(~ . * 2))
+    ),
+    "MPG"
+  )
+  expect_identical(
+    sec_name(
+      base |> scale_y_continuous(sec.axis = dup_axis()) |> labs(y = "Foo")
+    ),
+    "Foo"
+  )
+  expect_identical(
+    sec_name(
+      base |>
+        scale_y_continuous(sec.axis = dup_axis()) |>
+        guides(y = guide_axis(title = "G"))
+    ),
+    "G"
+  )
+  # sec_axis() takes it when asked; `name = NULL` and the default sec_axis()
+  # draw none
+  expect_identical(
+    sec_name(
+      base |> scale_y_continuous(sec.axis = sec_axis(~., name = derive()))
+    ),
+    "mpg"
+  )
+  expect_null(sec_name(
+    base |> scale_y_continuous(sec.axis = dup_axis(name = NULL))
+  ))
+  expect_null(sec_name(
+    base |> scale_y_continuous(sec.axis = sec_axis(~ . * 2))
+  ))
+  # the secondary guide's own title wins over the derived one
+  expect_identical(
+    sec_name(
+      base |>
+        scale_y_continuous(sec.axis = dup_axis()) |>
+        guides(y.sec = guide_axis(title = "S"))
+    ),
+    "S"
+  )
+  # a duplicate asked for by guides(y.sec = ) alone has no title, as in ggplot2
+  expect_null(sec_name(base |> guides(y.sec = guide_axis())))
+})
+
 test_that("a scales::transform_*() object drives the secondary axis", {
   p <- vplot(data.frame(x = 1:100, y = 1:100)) |>
     mark_point(x = x, y = y) |>

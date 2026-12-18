@@ -384,7 +384,7 @@ NULL
   }
   sec <- s@sec_axis
   if (is.null(sec) && is.list(s@sec_guide)) {
-    sec <- dup_axis()
+    sec <- dup_axis(name = NULL)
   }
   sec
 }

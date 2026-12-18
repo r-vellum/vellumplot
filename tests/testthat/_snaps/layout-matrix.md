@@ -139,6 +139,7 @@
           cell-1-strip-1-3
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-y2
           cell-1-axis-title-x2
           cell-1-legend
       cell-2-plot
@@ -151,6 +152,7 @@
           cell-2-axis-x2-3
           cell-2-axis-title-y
           cell-2-axis-title-x
+          cell-2-axis-title-y2
           cell-2-axis-title-x2
           cell-2-legend
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-2-panel-1-1
@@ -160,10 +162,12 @@
       text cell-1-strip-1-3: 5
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-axis-title-x2: twice
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       text cell-2-axis-title-x2: twice
       text cell-2-legend: cyl_f | 4 | 6 | 8
       key cell-1 (32)
@@ -395,6 +399,7 @@
       cell-1-axis-x2-3
       cell-1-axis-title-y
       cell-1-axis-title-x
+      cell-1-axis-title-y2
       cell-1-axis-title-x2
       cell-1-legend
       cell-2-panel-1-1 {layer-1-point-g2}
@@ -404,15 +409,18 @@
       cell-2-axis-x2-3
       cell-2-axis-title-y
       cell-2-axis-title-x
+      cell-2-axis-title-y2
       cell-2-axis-title-x2
       cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-axis-title-x2: twice
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       text cell-2-axis-title-x2: twice
       text cell-2-legend: cyl_f | 4 | 6 | 8
       key cell-1:p1-1:l1 (32)
@@ -452,19 +460,23 @@
       cell-1-axis-y2-6
       cell-1-axis-title-y
       cell-1-axis-title-x
+      cell-1-axis-title-y2
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-14
       cell-2-axis-x-3
       cell-2-axis-y2-14
       cell-2-axis-title-y
       cell-2-axis-title-x
+      cell-2-axis-title-y2
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text <root>: A title | A subtitle | A caption
       text legend: cyl_f | 4 | 6 | 8
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       key cell-1 (32)
       key cell-2 (32)
       key legend:color (3)
@@ -505,6 +517,7 @@
           cell-1-axis-y2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-y2
           cell-1-legend
           cell-1-inset-1
             cell-1-inset-1-plot
@@ -521,6 +534,7 @@
           cell-2-axis-y2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
+          cell-2-axis-title-y2
           cell-2-legend
       cell-3-panel-1-1 {layer-1-point-g4}
       cell-3-axis-y-4
@@ -528,6 +542,7 @@
       cell-3-axis-y2-4
       cell-3-axis-title-y
       cell-3-axis-title-x
+      cell-3-axis-title-y2
       cell-3-legend
       cell-4-panel-1-1 {layer-1-point-g5}
       cell-4-axis-y-12
@@ -535,19 +550,24 @@
       cell-4-axis-y2-12
       cell-4-axis-title-y
       cell-4-axis-title-x
+      cell-4-axis-title-y2
       cell-4-legend
       pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       text cell-3-axis-title-y: drat
       text cell-3-axis-title-x: disp
+      text cell-3-axis-title-y2: drat
       text cell-3-legend: cyl_f | 4 | 6 | 8
       text cell-4-axis-title-y: hp
       text cell-4-axis-title-x: qsec
+      text cell-4-axis-title-y2: hp
       text cell-4-legend: cyl_f | 4 | 6 | 8
       key cell-1 (32)
       key cell-2 (32)
@@ -1005,6 +1025,7 @@
       cell-1-axis-x2-3
       cell-1-axis-title-y
       cell-1-axis-title-x
+      cell-1-axis-title-y2
       cell-1-axis-title-x2
       cell-2-panel-1-1 {layer-1-point-g2}
       cell-2-axis-y-16
@@ -1013,6 +1034,7 @@
       cell-2-axis-x2-3
       cell-2-axis-title-y
       cell-2-axis-title-x
+      cell-2-axis-title-y2
       cell-2-axis-title-x2
       comp-2-legend
       cell-3-panel-1-1 {layer-1-point-g3}
@@ -1022,6 +1044,7 @@
       cell-3-axis-x2-3
       cell-3-axis-title-y
       cell-3-axis-title-x
+      cell-3-axis-title-y2
       cell-3-axis-title-x2
       cell-4-panel-1-1 {layer-1-point-g4}
       cell-4-axis-y-16
@@ -1030,21 +1053,26 @@
       cell-4-axis-x2-3
       cell-4-axis-title-y
       cell-4-axis-title-x
+      cell-4-axis-title-y2
       cell-4-axis-title-x2
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text comp-1-legend: cyl_f | 4 | 6 | 8
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-axis-title-x2: twice
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       text cell-2-axis-title-x2: twice
       text comp-2-legend: cyl_f | 4 | 6 | 8
       text cell-3-axis-title-y: drat
       text cell-3-axis-title-x: disp
+      text cell-3-axis-title-y2: drat
       text cell-3-axis-title-x2: twice
       text cell-4-axis-title-y: hp
       text cell-4-axis-title-x: qsec
+      text cell-4-axis-title-y2: hp
       text cell-4-axis-title-x2: twice
       model comp-1-legend (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -2030,6 +2058,7 @@
           strip-1-3
           axis-title-y
           axis-title-x
+          axis-title-y2
           legend
       pan: panel-1-1, panel-1-2, panel-1-3
       text strip-1-1: 3
@@ -2037,6 +2066,7 @@
       text strip-1-3: 5
       text axis-title-y: mpg
       text axis-title-x: wt
+      text axis-title-y2: mpg
       text legend: cyl_f | 4 | 6 | 8
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
@@ -2074,6 +2104,7 @@
           cell-1-axis-y2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-y2
           cell-1-legend
       cell-2-plot
         cell-2-plot-background
@@ -2092,16 +2123,19 @@
           cell-2-strip-2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
+          cell-2-axis-title-y2
           cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-2-panel-1-2, cell-2-panel-2-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-strip-1-1: 3
       text cell-2-strip-1-2: 4
       text cell-2-strip-2-1: 5
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -2148,6 +2182,7 @@
           cell-1-axis-y2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-y2
           cell-1-legend
       cell-2-plot
         cell-2-plot-background
@@ -2158,13 +2193,16 @@
           cell-2-axis-y2-1
           cell-2-axis-title-y
           cell-2-axis-title-x
+          cell-2-axis-title-y2
           cell-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-2-axis-title-y: qsec
       text cell-2-axis-title-x: hp
+      text cell-2-axis-title-y2: qsec
       text cell-2-legend: cyl_f | 4 | 6 | 8
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
@@ -2199,9 +2237,11 @@
           axis-y2-1
           axis-title-y
           axis-title-x
+          axis-title-y2
       pan: panel-1-1
       text axis-title-y: mpg
       text axis-title-x: wt
+      text axis-title-y2: mpg
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
@@ -2228,6 +2268,7 @@
           cell-1-axis-y2-1
           cell-1-axis-title-y
           cell-1-axis-title-x
+          cell-1-axis-title-y2
           cell-1-legend
           cell-1-inset-1
             cell-1-inset-1-plot
@@ -2241,6 +2282,7 @@
       pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1
       text cell-1-axis-title-y: mpg
       text cell-1-axis-title-x: wt
+      text cell-1-axis-title-y2: mpg
       text cell-1-legend: cyl_f | 4 | 6 | 8
       text cell-1-inset-1-axis-title-y: count
       text cell-1-inset-1-axis-title-x: mpg
@@ -2281,6 +2323,7 @@
                 mark-1-axis-x2-3
                 mark-1-axis-title-y
                 mark-1-axis-title-x
+                mark-1-axis-title-y2
                 mark-1-axis-title-x2
                 mark-1-legend
           axis-y-1
@@ -2290,6 +2333,7 @@
       pan: panel-1-1, mark-1-panel-1-1
       text mark-1-axis-title-y: mpg
       text mark-1-axis-title-x: wt
+      text mark-1-axis-title-y2: mpg
       text mark-1-axis-title-x2: twice
       text mark-1-legend: cyl_f | 4 | 6 | 8
       text axis-title-y: y
