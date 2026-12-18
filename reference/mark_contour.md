@@ -125,7 +125,10 @@ As in ggplot2, each filled band is coloured by its lower level, and the
 lowest band – from the highest break at or below the field's minimum
 (e.g. `0` for a density) up to the first inner level – covers the whole
 grid, so the field's low-lying parts are painted rather than left as
-background.
+background. As in ggplot2's `geom_contour_filled()`, a `color` outlines
+the bands and keeps their level fill (no outline by default; `linewidth`
+sets its width, default `0.5`), a constant `fill` replaces the level
+fill, and `fill = NA, color = "black"` draws the band outlines only.
 
 On a transformed axis
 ([`scale_x_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),

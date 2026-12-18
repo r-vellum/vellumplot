@@ -87,9 +87,11 @@ the scale's `name`.
 A box plot with a `color` and no `fill` exports its white boxes, and the
 colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the
-boxes. On import, a box plot's colour encoding is its `fill`, as
-Vega-Lite fills the boxes with it, unless the boxes are white and the
-colour is also on `stroke`, as this export writes an outlined box plot.
+boxes. Beside a `fill`, the `color` exports as Vega-Lite's `stroke`,
+which draws the outlines, whiskers and median. On import, a box plot's
+colour encoding is its `fill`, as Vega-Lite fills the boxes with it, and
+its `stroke` its `color`, unless the boxes are white and the colour is
+also on `stroke`, as this export writes an outlined box plot.
 
 A bar, area, tile or pie is filled with its `fill` inside a `color`
 outline, and a `color` alone fills it. With a `fill`, the `fill` exports
@@ -121,30 +123,31 @@ follow a factor's levels. On import, a `sort` array orders its field as
 a factor: the array's values first, then the field's other values in
 ascending order, as Vega-Lite draws them. Colours, constant or in a
 scale's `range`, export as hex, as Vega reads no R colour names
-("grey50"). A discrete colour or fill scale with a palette, or over data
-with missing values, writes its levels as the scale's `domain` with the
-colours vellumplot draws them in as its `range`; missing values are a
-null level drawn in `na.value`, with an "NA" legend key; on import, that
-null level becomes the scale's `na.value` again. A continuous colour or
-fill draws its missing values in `na.value` too (Vega-Lite would leave
-those rows out), with no legend key, as in vellumplot. A continuous
-colour or fill with no colours of its own writes the gradient vellumplot
-draws as 17 colours in its `range` (Vega-Lite would draw its blues),
-except a diverging one (a `midpoint`). A point mark says whether it is
-`filled` (Vega-Lite's point is hollow by default): hollow when every
-shape it draws is open (`"circle open"`, pch 0-14), filled otherwise,
-with each open shape among filled ones written as an outline path.
-Shapes Vega has no name for (`"cross"`, `"star"`) export as SVG paths,
-and a shape scale writes vellumplot's shapes for its levels. A point in
-a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's `fill`
-and its `color` as the `stroke` around it (black by default). Point
-sizes, vellumplot's marker radius in mm, export as the symbol areas
-Vega-Lite reads (a size scale writes the areas it draws at stops over
-its range, a discrete one an ordinal scale of one area per level, with
-missing values a null level at the area of its `na.value`), and read
-back in mm on import. A size legend over dates, date-times or times of
-day lists the keys vellumplot draws, with the format of their labels, on
-a `utc` scale. A continuous scale whose stops lie on
+("grey50"). A discrete colour or fill scale writes its levels as the
+scale's `domain` with the colours vellumplot draws them in (its palette,
+else the default one, where Vega-Lite would draw its own) as its
+`range`; missing values are a null level drawn in `na.value`, with an
+"NA" legend key; on import, that null level becomes the scale's
+`na.value` again. A continuous colour or fill draws its missing values
+in `na.value` too (Vega-Lite would leave those rows out), with no legend
+key, as in vellumplot. A continuous colour or fill with no colours of
+its own writes the gradient vellumplot draws as 17 colours in its
+`range` (Vega-Lite would draw its blues), except a diverging one (a
+`midpoint`). A point mark says whether it is `filled` (Vega-Lite's point
+is hollow by default): hollow when every shape it draws is open
+(`"circle open"`, pch 0-14), filled otherwise, with each open shape
+among filled ones written as an outline path. Shapes Vega has no name
+for (`"cross"`, `"star"`) export as SVG paths, and a shape scale writes
+vellumplot's shapes for its levels. A point in a bordered shape (pch
+21-25) exports its `fill` as Vega-Lite's `fill` and its `color` as the
+`stroke` around it (black by default). Point sizes, vellumplot's marker
+radius in mm, export as the symbol areas Vega-Lite reads (a size scale
+writes the areas it draws at stops over its range, a discrete one an
+ordinal scale of one area per level, with missing values a null level at
+the area of its `na.value`), and read back in mm on import. A size
+legend over dates, date-times or times of day lists the keys vellumplot
+draws, with the format of their labels, on a `utc` scale. A continuous
+scale whose stops lie on
 [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
 or
 [`scale_radius()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
@@ -161,19 +164,22 @@ date-time x or y axis on a `utc` scale with the ticks vellumplot draws
 another time zone sees the same labels. A scale's `date_labels` is
 written as that format, its strftime conversions translated to d3's; one
 d3 lacks (`%C`, `%Z`) or writes otherwise (the locale's `%c`, `%x`,
-`%X`) drops the format, reported. The import reads the ticks back as the
-scale's breaks and the format as its `date_labels`; a d3 conversion
-strftime has no portable form of (an unpadded `%-d`, `%c`, `%x`, `%X`)
-leaves the labels to vellumplot, reported. A date-time in the session's
-time zone (no `tzone`) keeps Vega-Lite's local time scale, which labels
-it in the viewer's zone; one in a named zone, which Vega-Lite cannot
-hold, is labelled in UTC and reported. On import, inline values of a
-`temporal` field become a `Date` (bare `YYYY-MM-DD` values) or a
-`POSIXct`: in UTC on a `utc` scale, and in the session's time zone on a
-local one, where a date-time with no offset is read as local time, as a
-browser reads it (a time the zone skips moves forward, and one it passes
-twice is the earlier). A DateTime object (in a domain or axis values) is
-a UTC time with `utc: true` and a local time without.
+`%X`) drops the format, reported. The padding flags d3 shares with
+glibc's strftime (`%-d` unpadded, `%_d` space-padded, `%0d` zero-padded)
+pass through; R's own strftime (macOS, Windows) prints them as they are.
+The import reads the ticks back as the scale's breaks and the format as
+its `date_labels`; a d3 conversion strftime has no portable form of (an
+unpadded `%-d`, `%c`, `%x`, `%X`) leaves the labels to vellumplot,
+reported. A date-time in the session's time zone (no `tzone`) keeps
+Vega-Lite's local time scale, which labels it in the viewer's zone; one
+in a named zone, which Vega-Lite cannot hold, is labelled in UTC and
+reported. On import, inline values of a `temporal` field become a `Date`
+(bare `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a `utc` scale, and
+in the session's time zone on a local one, where a date-time with no
+offset is read as local time, as a browser reads it (a time the zone
+skips moves forward, and one it passes twice is the earlier). A DateTime
+object (in a domain or axis values) is a UTC time with `utc: true` and a
+local time without.
 
 Each mark carries the stroke width vellumplot draws it with (a constant
 `linewidth`, else the mark's default) and a point or rug its opacity, as
@@ -206,7 +212,8 @@ are reported.
 
 A scale's explicit `breaks` are the `values` of its axis or legend
 (dates as DateTime objects in UTC), and read back as its breaks on
-import.
+import. Vega-Lite draws no minor gridlines, so a date or time axis's
+`date_minor_breaks` is reported and left out.
 
 The bridge covers a **documented subset** (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped

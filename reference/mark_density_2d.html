@@ -13,7 +13,8 @@ grid over the data range with bandwidths h (default
 MASS::bandwidth.nrd() per axis) times adjust, and the levels are ~bins
 pretty breaks of the density over every group. Unlike mark_contour(), the
 lines are not coloured by level unless you map color = after_stat(level);
-the filled bands map fill = after_stat(level). A discrete color/fill
+the filled bands map fill = after_stat(level), and a color outlines
+them, as for mark_contour_filled(). A discrete color/fill
 (or group) estimates one density per group. On a transformed axis the
 density is estimated on the transformed values, as in ggplot2, and h is
 in transformed units. Needs the MASS package."><meta property="og:description" content="mark_density_2d() draws the contour lines of a 2-D kernel density estimate
@@ -24,7 +25,8 @@ grid over the data range with bandwidths h (default
 MASS::bandwidth.nrd() per axis) times adjust, and the levels are ~bins
 pretty breaks of the density over every group. Unlike mark_contour(), the
 lines are not coloured by level unless you map color = after_stat(level);
-the filled bands map fill = after_stat(level). A discrete color/fill
+the filled bands map fill = after_stat(level), and a color outlines
+them, as for mark_contour_filled(). A discrete color/fill
 (or group) estimates one density per group. On a transformed axis the
 density is estimated on the transformed values, as in ggplot2, and h is
 in transformed units. Needs the MASS package."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
@@ -95,7 +97,8 @@ grid over the data range with bandwidths <code>h</code> (default
 <code><a href="https://rdrr.io/pkg/MASS/man/bandwidth.nrd.html" class="external-link">MASS::bandwidth.nrd()</a></code> per axis) times <code>adjust</code>, and the levels are ~<code>bins</code>
 pretty breaks of the density over every group. Unlike <code><a href="mark_contour.html">mark_contour()</a></code>, the
 lines are not coloured by level unless you map <code>color = after_stat(level)</code>;
-the filled bands map <code>fill = after_stat(level)</code>. A discrete <code>color</code>/<code>fill</code>
+the filled bands map <code>fill = after_stat(level)</code>, and a <code>color</code> outlines
+them, as for <code><a href="mark_contour.html">mark_contour_filled()</a></code>. A discrete <code>color</code>/<code>fill</code>
 (or <code>group</code>) estimates one density per group. On a transformed axis the
 density is estimated on the transformed values, as in ggplot2, and <code>h</code> is
 in transformed units. Needs the <span class="pkg">MASS</span> package.</p>

@@ -154,9 +154,12 @@ A title imports as the scale's <code>name</code>.</p>
 <p>A box plot with a <code>color</code> and no <code>fill</code> exports its white boxes, and the
 colour also maps to Vega-Lite's <code>stroke</code>, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
+Beside a <code>fill</code>, the <code>color</code> exports as Vega-Lite's <code>stroke</code>, which draws
+the outlines, whiskers and median.
 On import, a box plot's colour encoding is its <code>fill</code>, as Vega-Lite fills
-the boxes with it, unless the boxes are white and the colour is also on
-<code>stroke</code>, as this export writes an outlined box plot.</p>
+the boxes with it, and its <code>stroke</code> its <code>color</code>, unless the boxes are white
+and the colour is also on <code>stroke</code>, as this export writes an outlined box
+plot.</p>
 <p>A bar, area, tile or pie is filled with its <code>fill</code> inside a <code>color</code>
 outline, and a <code>color</code> alone fills it. With a <code>fill</code>, the <code>fill</code> exports
 as Vega-Lite's <code>color</code>, which fills these marks, and the <code>color</code> as its
@@ -183,9 +186,9 @@ levels. On import, a <code>sort</code> array orders its field as a factor: the
 array's values first, then the field's other values in ascending order,
 as Vega-Lite draws them. Colours, constant or in a scale's <code>range</code>, export as
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
-scale with a palette, or over data with missing values, writes its levels as
-the scale's <code>domain</code> with the colours vellumplot draws them in as its
-<code>range</code>; missing values are a null level drawn in <code>na.value</code>, with an "NA"
+scale writes its levels as the scale's <code>domain</code> with the colours vellumplot
+draws them in (its palette, else the default one, where Vega-Lite would
+draw its own) as its <code>range</code>; missing values are a null level drawn in <code>na.value</code>, with an "NA"
 legend key; on import, that null level becomes the scale's <code>na.value</code> again.
 A continuous colour or fill draws its missing values in
 <code>na.value</code> too (Vega-Lite would leave those rows out), with no legend
@@ -219,7 +222,9 @@ or date-time x or y axis on a <code>utc</code> scale with the ticks vellumplot d
 another time zone sees the same labels. A scale's <code>date_labels</code> is
 written as that format, its strftime conversions translated to d3's; one
 d3 lacks (<code>%C</code>, <code>%Z</code>) or writes otherwise (the locale's <code>%c</code>, <code>%x</code>,
-<code>%X</code>) drops the format, reported. The import reads the ticks back as the
+<code>%X</code>) drops the format, reported. The padding flags d3 shares with glibc's
+strftime (<code>%-d</code> unpadded, <code>%_d</code> space-padded, <code>%0d</code> zero-padded) pass
+through; R's own strftime (macOS, Windows) prints them as they are. The import reads the ticks back as the
 scale's breaks and the format as its <code>date_labels</code>; a d3 conversion
 strftime has no portable form of (an unpadded <code>%-d</code>, <code>%c</code>, <code>%x</code>, <code>%X</code>)
 leaves the labels to vellumplot, reported. A
@@ -258,7 +263,9 @@ it reads (reported). On import, one tooltip field becomes that column, and
 an array of fields (or <code>tooltip: true</code>) a "title: value" line per field.
 Other interactive arguments (<code>data_id</code>, <code>onclick</code>, ...) are reported.</p>
 <p>A scale's explicit <code>breaks</code> are the <code>values</code> of its axis or legend (dates
-as DateTime objects in UTC), and read back as its breaks on import.</p>
+as DateTime objects in UTC), and read back as its breaks on import.
+Vega-Lite draws no minor gridlines, so a date or time axis's
+<code>date_minor_breaks</code> is reported and left out.</p>
 <p>The bridge covers a <strong>documented subset</strong> (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite

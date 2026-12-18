@@ -507,11 +507,14 @@ vplot(mtcars) |>
 `alpha` fades the whole shape: on bars, histograms, tiles, rectangles,
 hexagons,
 [`mark_bin2d()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
-cells, polygons, ellipses, areas, ribbons, densities, box plots, violins
-and crossbars it fades the outline (the `color` drawn beside a `fill`)
-as well as the fill. A crossbar’s middle line stays opaque. ggplot2
-fades only the fill of these shapes and draws their outline opaque. Both
-fade a point’s fill and outline alike.
+cells, filled contour bands
+([`mark_contour_filled()`](https://r-vellum.github.io/vellumplot/reference/mark_contour.md),
+[`mark_density_2d_filled()`](https://r-vellum.github.io/vellumplot/reference/mark_density_2d.md)),
+polygons, ellipses, areas, ribbons, densities, box plots, violins and
+crossbars it fades the outline (the `color` drawn beside a `fill`) as
+well as the fill. A crossbar’s middle line stays opaque. ggplot2 fades
+only the fill of these shapes and draws their outline opaque. Both fade
+a point’s fill and outline alike.
 
 Why: a faded shape reads as one shape, its outline no stronger than its
 fill, as a faded point does.

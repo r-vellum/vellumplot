@@ -11,8 +11,9 @@ complete regular grid). mark_bin2d() bins continuous x/y into a grid and
 colours each cell by count. mark_density() draws a 1-D kernel density of x
 as a filled curve; map y instead for a horizontal density along y, as in
 ggplot2. On all of them a color given alongside a fill (or the
-default count fill of mark_bin2d() / mark_hex()) outlines the shapes; a
-color alone fills them, and fill = NA leaves them hollow, as in ggplot2.
+default count fill of mark_bin2d() / mark_hex(), which a color never
+replaces) outlines the shapes; a color alone fills them, and fill = NA
+leaves them hollow, as in ggplot2. With no color there is no outline.
 Unmapped, tiles, rasters and densities fill with
 col_mix(ink, paper, 0.2) from the theme's element_geom() (&quot;grey20&quot; on
 a light theme), the fill of ggplot2's geom_tile() and geom_area(). (ggplot2's
@@ -23,8 +24,9 @@ complete regular grid). mark_bin2d() bins continuous x/y into a grid and
 colours each cell by count. mark_density() draws a 1-D kernel density of x
 as a filled curve; map y instead for a horizontal density along y, as in
 ggplot2. On all of them a color given alongside a fill (or the
-default count fill of mark_bin2d() / mark_hex()) outlines the shapes; a
-color alone fills them, and fill = NA leaves them hollow, as in ggplot2.
+default count fill of mark_bin2d() / mark_hex(), which a color never
+replaces) outlines the shapes; a color alone fills them, and fill = NA
+leaves them hollow, as in ggplot2. With no color there is no outline.
 Unmapped, tiles, rasters and densities fill with
 col_mix(ink, paper, 0.2) from the theme's element_geom() (&quot;grey20&quot; on
 a light theme), the fill of ggplot2's geom_tile() and geom_area(). (ggplot2's
@@ -95,8 +97,9 @@ complete regular grid). <code>mark_bin2d()</code> bins continuous <code>x</code>
 colours each cell by count. <code>mark_density()</code> draws a 1-D kernel density of <code>x</code>
 as a filled curve; map <code>y</code> instead for a horizontal density along y, as in
 ggplot2. On all of them a <code>color</code> given alongside a <code>fill</code> (or the
-default count fill of <code>mark_bin2d()</code> / <code>mark_hex()</code>) outlines the shapes; a
-<code>color</code> alone fills them, and <code>fill = NA</code> leaves them hollow, as in ggplot2.
+default count fill of <code>mark_bin2d()</code> / <code>mark_hex()</code>, which a <code>color</code> never
+replaces) outlines the shapes; a <code>color</code> alone fills them, and <code>fill = NA</code>
+leaves them hollow, as in ggplot2. With no <code>color</code> there is no outline.
 Unmapped, tiles, rasters and densities fill with
 <code>col_mix(ink, paper, 0.2)</code> from the theme's <code><a href="element_geom.html">element_geom()</a></code> (<code>"grey20"</code> on
 a light theme), the fill of ggplot2's <code>geom_tile()</code> and <code>geom_area()</code>. (ggplot2's
