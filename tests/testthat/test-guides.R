@@ -1332,7 +1332,7 @@ test_that("guides(x.sec = ) on a scale without sec.axis duplicates the axis, unt
     vellum::as_vellum_scene(
       q |> facet_wrap(~cyl, scales = "free_x")
     ),
-    "with free facet scales"
+    "with free `facet_wrap\\(\\)` scales"
   )
   expect_no_warning(
     vellum::as_vellum_scene(q |> facet_wrap(~cyl, scales = "free_y"))

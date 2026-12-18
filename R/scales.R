@@ -984,9 +984,11 @@ scale_y_reverse <- function(plot, ...) {
 #'
 #' @section Limitations (current version):
 #' Secondary axes are supported only on continuous position scales under the
-#' default Cartesian coordinate system, with **shared** scales across facets.
-#' Combining `sec.axis` with [coord_flip()] / [coord_polar()] / [coord_trans()],
-#' with free facet scales, or with [add_marginal()] raises an error. In a plot
+#' default Cartesian coordinate system. With free [facet_grid()] scales each
+#' row (column) draws its own secondary axis on the outer edge, as in
+#' ggplot2. Combining `sec.axis` with [coord_flip()] / [coord_polar()] /
+#' [coord_trans()], with free [facet_wrap()] scales, or with [add_marginal()]
+#' raises an error. In a plot
 #' composition ([hconcat()], [vconcat()], [concat()]) the secondary axis is not
 #' drawn.
 #'

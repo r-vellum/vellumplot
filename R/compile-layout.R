@@ -1565,12 +1565,25 @@ NULL
   x2rot <- if (has_x_sec) .axis_rot(x_sec, rt[["axis.text.x"]])
   y2rot <- if (has_y_sec) .axis_rot(y_sec, rt[["axis.text.y"]])
   x2dodge <- if (has_x_sec) .axis_guide_of(x_sec)$n.dodge %||% 1L
+  # A free facet_grid() scale draws each row's (column's) own secondary axis:
+  # its gutter fits the widest of their labels, as the primary's does.
+  sec_labs <- function(sc, free, role) {
+    if (!free) {
+      return(sc$labels)
+    }
+    unique(unlist(lapply(
+      built$panels,
+      function(p) .hv_roles(p$x_sc, p$y_sc, flip)[[role]]$sec$labels
+    )))
+  }
+  y2_labs <- if (has_y_sec) sec_labs(y_sec, free_y, "v")
+  x2_labs <- if (has_x_sec) sec_labs(x_sec, free_x, "h")
   y2l <- if (has_y_sec && !.axis_shows_labels(y_sec)) {
     vellum::vl_unit(0, "mm")
   } else if (has_y_sec) {
     .track_w_axis(
       rt[["axis.text.y"]],
-      .axis_probe(y_sec$labels, rt[["axis.text.y"]]),
+      .axis_probe(y2_labs, rt[["axis.text.y"]]),
       tick_r + .PAD_MM,
       rot = y2rot,
       n_dodge = .axis_guide_of(y_sec)$n.dodge %||% 1L,
@@ -1603,7 +1616,7 @@ NULL
   } else if (has_x_sec) {
     .track_h_axis(
       rt[["axis.text.x"]],
-      .axis_probe(x_sec$labels, rt[["axis.text.x"]]),
+      .axis_probe(x2_labs, rt[["axis.text.x"]]),
       tick_t + .PAD_MM,
       rot = x2rot,
       n_dodge = x2dodge,
@@ -2489,8 +2502,10 @@ NULL
     y_keep = keeps[["y_keep"]],
     x_keep_panels = keeps$x_keep_panels,
     y_keep_panels = keeps$y_keep_panels,
-    x2_keep = keeps$x2_keep,
-    y2_keep = keeps$y2_keep,
+    x2_keep_panels = keeps$x2_keep_panels,
+    y2_keep_panels = keeps$y2_keep_panels,
+    x2_keep = keeps[["x2_keep"]],
+    y2_keep = keeps[["y2_keep"]],
     respect = respect,
     # the y-axis title's wrap width (mm, NA: one line)
     ytitle_wrap_mm = ytitle_wrap_mm,

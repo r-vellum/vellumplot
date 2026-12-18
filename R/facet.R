@@ -361,6 +361,12 @@ resolve_scale <- function(plot, ...) {
   free
 }
 
+# Is `spec` faceted with facet_grid()?
+.is_grid_facet <- function(spec) {
+  f <- spec@facet
+  !is.null(f) && identical(f@type, "grid")
+}
+
 # The facet_grid() side along which a free position aesthetic's scale is
 # shared: a column ("c") for the aesthetic on the horizontal axis, a row ("r")
 # for the one on the vertical axis (x and y swap under coord_flip()).

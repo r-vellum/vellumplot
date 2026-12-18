@@ -256,6 +256,42 @@ test_that("free facet_grid scales draw one axis per row and column on the outer 
   expect_length(grep("^axis-y-[0-9]+-[0-9]+$", wrap), 3L)
 })
 
+test_that("free facet_grid scales draw a secondary axis per row and column from its own scale, as ggplot2", {
+  p <- cars_pts() |>
+    facet_grid(rows = vars(vs), cols = vars(am), scales = "free") |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "dbl")) |>
+    scale_x_continuous(sec.axis = dup_axis())
+  nodes <- vellum::node_names(vellum::as_vellum_scene(p))
+  expect_length(grep("^axis-y2-[0-9]+$", nodes), 2L)
+  expect_length(grep("^axis-x2-[0-9]+$", nodes), 2L)
+  # each row's secondary labels come from that row's scale: the top row
+  # (mpg 15-26) reads 30-50 doubled, the bottom one (18-34) up to 60
+  b <- build_panels(p)
+  row_sec <- function(r) {
+    Filter(function(q) q$r == r, b$panels)[[1]]$y_sc$sec$labels
+  }
+  expect_false(identical(row_sec(1L), row_sec(2L)))
+  drawn <- svg_labels(p)
+  expect_true(all(c(row_sec(1L), row_sec(2L)) %in% drawn))
+  # guides(y.sec = ) alone draws the duplicate there too, without a warning
+  q <- cars_pts() |>
+    facet_grid(rows = vars(vs), scales = "free_y") |>
+    guides(y.sec = guide_axis())
+  expect_no_warning(nodes <- vellum::node_names(vellum::as_vellum_scene(q)))
+  expect_length(grep("^axis-y2-[0-9]+$", nodes), 2L)
+})
+
+test_that("a secondary axis with free facet_wrap scales still aborts", {
+  p <- cars_pts() |>
+    facet_wrap(~cyl, scales = "free_y") |>
+    scale_y_continuous(sec.axis = dup_axis())
+  expect_error(vellum::as_vellum_scene(p), "facet_grid")
+  q <- cars_pts() |>
+    facet_wrap(~cyl, scales = "free_y") |>
+    guides(y.sec = guide_axis())
+  expect_warning(vellum::as_vellum_scene(q), "facet_wrap")
+})
+
 test_that("render(debug = TRUE) draws the layout overlay", {
   p <- cars_pts()
   f <- local_tempfile(fileext = ".png")
