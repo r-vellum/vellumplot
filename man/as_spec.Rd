@@ -46,7 +46,8 @@ The spec is a \strong{subset} of the full grammar — the encoding-level state t
 a portable document can carry faithfully. State that a JSON document cannot
 represent (custom transform \emph{functions}, gradient paints, a pattern built
 with \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}} directly, hand-drawn \code{\link[=sketch]{sketch()}} geometry,
-secondary axes, \code{sf} CRS objects, per-layer data) is \strong{refused} with a
+a secondary axis whose transform is an R function, \code{sf} CRS objects,
+per-layer data) is \strong{refused} with a
 classed \code{vellumplot_unserializable} error naming the exact slot — it is
 never silently dropped. A pattern fill from one of the \link{patterns} constructors or
 \code{\link[=pattern_hatch]{pattern_hatch()}} (a constant \code{fill}, or a \code{\link[=scale_pattern]{scale_pattern()}} value) is
@@ -55,7 +56,12 @@ written as its constructor and arguments, \verb{\{".pattern": \{"type": "stripe"
 break are written as a JSON object, so the names survive. A palette that
 names only some values writes just those (its unnamed values are unused,
 as in ggplot2); labels with only some values named, or a name repeated in
-either, are refused. Dates, date-times and times of day (\code{hms}), as data
+either, are refused. A secondary axis (\code{\link[=sec_axis]{sec_axis()}}, \code{\link[=dup_axis]{dup_axis()}}) and
+the secondary axes' guides (\code{guides(x.sec = )}) are written when its
+transform is a formula that uses only \code{.} (\code{~ . * 1.8 + 32}), stored as
+its text, or a scales transform its name rebuilds
+(\code{\link[scales:transform_log10]{scales::transform_log10()}}); a transform given as an R function, or a
+formula that names another variable, is refused. Dates, date-times and times of day (\code{hms}), as data
 or as a scale's limits and breaks, are written with their class (a time
 of day as its seconds) and read back as such; a date-time keeps its time
 zone, the session's too (\code{tz: ""}). A spec's dates must be whole

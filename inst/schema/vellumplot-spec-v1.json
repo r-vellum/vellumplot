@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://r-vellum.github.io/vellumplot/spec.json",
   "title": "vellumplot spec (v1)",
-  "description": "A portable, serializable subset of a vellumplot PlotSpec. Consumed by spec_from_json() / vplot_from_spec() and the MCP render_spec tool. Encoding-level state round-trips exactly; styling and opaque state (custom transform functions, gradient paints, a pattern built with vellum::vl_pattern() directly, sketch geometry, secondary axes, sf CRS objects, per-layer data) is not representable and is refused by the serializer. A pattern fill from a vellumplot pattern constructor is carried as its constructor and arguments (see $defs/pattern).",
+  "description": "A portable, serializable subset of a vellumplot PlotSpec. Consumed by spec_from_json() / vplot_from_spec() and the MCP render_spec tool. Encoding-level state round-trips exactly; styling and opaque state (custom transform functions, gradient paints, a pattern built with vellum::vl_pattern() directly, sketch geometry, a secondary axis whose transform is an R function, sf CRS objects, per-layer data) is not representable and is refused by the serializer. A pattern fill from a vellumplot pattern constructor is carried as its constructor and arguments (see $defs/pattern).",
   "type": "object",
   "required": ["layers"],
   "properties": {
@@ -253,7 +253,37 @@
         },
         "midpoint": { "type": "number" },
         "na_value": { "type": "string" },
-        "guide": { "description": "\"none\" to hide, or a guide spec." }
+        "guide": { "description": "\"none\" to hide, or a guide spec." },
+        "sec_axis": {
+          "type": "object",
+          "description": "A secondary axis (sec_axis() / dup_axis()) on an x or y scale.",
+          "required": ["transform"],
+          "properties": {
+            "transform": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["formula"],
+                  "properties": { "formula": { "type": "string", "description": "A formula in `.`, e.g. \"~. * 1.8 + 32\"." } }
+                },
+                {
+                  "type": "object",
+                  "required": ["trans"],
+                  "properties": { "trans": { "type": "string", "description": "A scales transform name, e.g. log10." } }
+                }
+              ]
+            },
+            "dup": { "type": "boolean", "description": "true for dup_axis()." },
+            "name": { "type": "string" },
+            "name_derived": { "type": "boolean", "description": "true: the title is derive()d from the primary axis." },
+            "breaks": { "oneOf": [{ "type": "array" }, { "$ref": "#/$defs/time_values" }, { "const": false }], "description": "Breaks in secondary units (levels on a discrete axis; dates or date-times as a time_values record); false hides them." },
+            "labels": { "oneOf": [{ "type": "array" }, { "const": false }], "description": "Labels, one per break; false hides them." },
+            "labels_default": { "type": "boolean", "description": "true: dup_axis(labels = waiver()), the default labels." },
+            "guide": { "description": "The axis guide a dup_axis() takes from its scale's own guide." },
+            "own_guide": { "description": "sec_axis(guide = ): \"none\" or an axis guide spec." }
+          }
+        },
+        "sec_guide": { "description": "guides(x.sec = ) / guides(y.sec = ): \"none\" or an axis guide spec." }
       }
     },
     "coord": {
