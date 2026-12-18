@@ -281,6 +281,17 @@ NULL
   sort(back)
 }
 
+# The native range a continuous axis computes its breaks over: the padded
+# `domain` at each end `pad_ends` keeps padded and the bare data range
+# `unpadded` (in the same orientation) at the others. A single value's
+# placeholder window has no bare range and keeps the padded one.
+.break_domain <- function(domain, unpadded, pad_ends, degenerate) {
+  if (degenerate || all(pad_ends)) {
+    return(domain)
+  }
+  ifelse(pad_ends, domain, unpadded)
+}
+
 # Derive a secondary-axis companion for a continuous position scale. A secondary
 # axis places secondary-space breaks at the primary's NATIVE coordinates, with
 # its own labels and title. `tfun` is the primary data->native map, `rng` the
@@ -962,10 +973,12 @@ NULL
 # discrete (factor/character/logical) scale. Returns a `trained_scale()`: the
 # native domain (for the viewport scale), break positions in native units, their
 # labels, a data->native mapping function, and `discrete`/`band_width` flags the
-# mark compiler uses (e.g. for bar widths). `data_breaks` computes a
-# continuous axis's breaks over the data's range rather than the padded one:
-# a map's (coord_sf() or an sf layer), whose degree labels keep to the data
-# as ggplot2's graticule does, and coord_polar()'s, which drops the padding.
+# mark compiler uses (e.g. for bar widths). `pad_ends` says, for each end of
+# the domain, whether a continuous axis computes its breaks over the padded
+# range there or over the data's: a map's (coord_sf() or an sf layer) keeps
+# both to the data, as ggplot2's graticule does; coord_polar() drops the
+# padding; and coord_cartesian(expand = FALSE) drops it on the ends it names,
+# where ggplot2 never pads the range its breaks are computed over.
 .train_position <- function(
   aesthetic,
   values,
@@ -974,7 +987,7 @@ NULL
   include_zero = FALSE,
   lim = NULL,
   fit = NULL,
-  data_breaks = FALSE
+  pad_ends = c(TRUE, TRUE)
 ) {
   name <- title # resolved by the titles record (.plot_titles)
   raw <- do.call(c, values) # combine across layers, preserving class
@@ -1007,7 +1020,7 @@ NULL
       include_zero,
       lim,
       fit = fit,
-      data_breaks = data_breaks
+      pad_ends = pad_ends
     )
   } else {
     .train_position_discrete(
@@ -1417,7 +1430,7 @@ NULL
   include_zero,
   lim = NULL,
   fit = NULL,
-  data_breaks = FALSE
+  pad_ends = c(TRUE, TRUE)
 ) {
   .check_time_trans(raw, scalespec, aesthetic)
   is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
@@ -1527,7 +1540,7 @@ NULL
     # crammed into that month. An axis with no finite data and no limits has
     # nothing to tick (ggplot2 draws it bare); `rng` is then only a
     # placeholder window.
-    brng <- range(domain)
+    brng <- range(.break_domain(domain, unpadded, pad_ends, degenerate))
     no_data <- is.null(user_lim) &&
       !any(is.finite(suppressWarnings(as.numeric(raw))))
     auto <- NULL
@@ -1622,8 +1635,12 @@ NULL
     }
     # Breaks span the expanded range, as ggplot2 computes them, so a break in
     # the padding beyond the data is drawn too (as on a date axis), unless
-    # the axis keeps them to the data (`data_breaks`).
-    brng <- if (data_breaks) rng else .break_range(domain, rng, tr)
+    # the axis keeps them to the data at an end (`pad_ends`).
+    brng <- .break_range(
+      .break_domain(domain, unpadded, pad_ends, degenerate),
+      rng,
+      tr
+    )
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
@@ -3445,6 +3462,7 @@ NULL
       !isTRUE(co@expand) &&
       is.null(lim) &&
       (isTRUE(co@radial) || is.null(scalespec) || is.null(scalespec@expand)))
+  pad_ends <- if (data_breaks) c(FALSE, FALSE) else .coord_expand_ends(co, aes)
   sc <- .train_position(
     aes,
     values,
@@ -3453,7 +3471,7 @@ NULL
     include_zero,
     lim,
     fit,
-    data_breaks
+    pad_ends
   )
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a
   # cell past their centres: train on those edges too, as ggplot2 does, so the
@@ -3477,7 +3495,7 @@ NULL
       include_zero,
       lim,
       fit,
-      data_breaks
+      pad_ends
     )
   }
   sc <- .widen_for_footprints(

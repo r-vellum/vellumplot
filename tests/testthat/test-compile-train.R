@@ -1566,6 +1566,51 @@ test_that("numeric axes compute their breaks over the padded range, as ggplot2",
   expect_identical(pol$labels, c("15", "20", "25", "30"))
 })
 
+test_that("an axis computes its breaks over the bare range where a coord drops its padding, as ggplot2", {
+  # y runs from 5.3 to 28.3: ggplot2 breaks the bare range in steps of 5,
+  # where the padded range (4.15 to 29.45) would step by 10
+  d <- data.frame(x = c(1234, 50000, 98765), y = c(5.3, 12, 28.3))
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  y_labels <- function(q) build_panels(q)$scales$y$labels
+  bare <- c("10", "15", "20", "25")
+  expect_identical(y_labels(p |> coord_cartesian(expand = FALSE)), bare)
+  expect_identical(y_labels(p |> coord_fixed(expand = FALSE)), bare)
+  expect_identical(
+    build_panels(p |> coord_flip(expand = FALSE))$scales$y$labels,
+    bare
+  )
+  # an end that keeps its padding keeps it for the breaks too: 5 lies in
+  # the padding below the data
+  expect_identical(
+    y_labels(p |> coord_cartesian(expand = c(top = FALSE, left = FALSE))),
+    c("5", "10", "15", "20", "25")
+  )
+  # the ends follow the drawn sides on a reversed axis
+  expect_identical(
+    y_labels(
+      p |> scale_y_reverse() |> coord_cartesian(expand = c(top = FALSE))
+    ),
+    bare
+  )
+  expect_identical(
+    y_labels(p |> scale_y_log10() |> coord_cartesian(expand = FALSE)),
+    c("7", "10", "20")
+  )
+  # a date axis breaks its bare range too
+  dd <- data.frame(
+    x = as.Date(c("2020-01-20", "2020-06-01", "2021-11-10")),
+    y = d$y
+  )
+  q <- build_panels(
+    vplot(dd) |> mark_point(x = x, y = y) |> coord_cartesian(expand = FALSE)
+  )$scales
+  expect_equal(
+    q$x$breaks,
+    as.numeric(as.Date(c("2020-07-01", "2021-01-01", "2021-07-01")))
+  )
+  expect_identical(q$y$labels, bare)
+})
+
 test_that("a break at either end of the data range is kept on log2, log10 and sqrt axes", {
   # The break generators build values by arithmetic, so a break meant to equal
   # a data end can miss it by a rounding error: 0.3 as data is
