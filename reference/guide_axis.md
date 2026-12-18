@@ -15,7 +15,9 @@ or ticks.
 ten, middle ones at 5 x 10^k and short ones at the other integer
 multiples (ggplot2's `guide_axis_logticks()`). Use it on a
 `trans = "log10"` axis, or with `prescale.base = 10` on an axis whose
-data are already log10 values.
+data are already log10 values. As a secondary axis's guide
+(`guides(y.sec = guide_axis_logticks())`) it ticks the secondary axis's
+own values.
 
 ## Usage
 

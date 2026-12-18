@@ -17,7 +17,9 @@ guide_axis_logticks() draws log10 ticks: long ones at the
 powers of ten, middle ones at 5 x 10^k and short ones at the other
 integer multiples (ggplot2's guide_axis_logticks()). Use it on a
 trans = &quot;log10&quot; axis, or with prescale.base = 10 on an axis whose data
-are already log10 values."><meta property="og:description" content="guide_axis() controls how a position axis draws its tick labels and line:
+are already log10 values. As a secondary axis's guide
+(guides(y.sec = guide_axis_logticks())) it ticks the secondary axis's
+own values."><meta property="og:description" content="guide_axis() controls how a position axis draws its tick labels and line:
 pass it as guides(x = guide_axis(...)) (or y), or as the guide of a
 position scale (scale_x_continuous(guide = guide_axis(...))). As in
 ggplot2, it can stagger crowded labels over several rows (n.dodge), rotate
@@ -29,7 +31,9 @@ guide_axis_logticks() draws log10 ticks: long ones at the
 powers of ten, middle ones at 5 x 10^k and short ones at the other
 integer multiples (ggplot2's guide_axis_logticks()). Use it on a
 trans = &quot;log10&quot; axis, or with prescale.base = 10 on an axis whose data
-are already log10 values."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+are already log10 values. As a secondary axis's guide
+(guides(y.sec = guide_axis_logticks())) it ticks the secondary axis's
+own values."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -101,7 +105,9 @@ clipped. <code>guides(x = "none")</code> draws the axis without labels or ticks.
 powers of ten, middle ones at 5 x 10^k and short ones at the other
 integer multiples (ggplot2's <code>guide_axis_logticks()</code>). Use it on a
 <code>trans = "log10"</code> axis, or with <code>prescale.base = 10</code> on an axis whose data
-are already log10 values.</p>
+are already log10 values. As a secondary axis's guide
+(<code>guides(y.sec = guide_axis_logticks())</code>) it ticks the secondary axis's
+own values.</p>
     </div>
 
     <div class="section level2">
