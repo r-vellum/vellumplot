@@ -331,7 +331,10 @@ NULL
   "venn",
   "rows",
   "flip",
-  "pad"
+  "pad",
+  "border_color",
+  "label_padding",
+  "label_radius"
 )
 
 # The settings a layer's `stat_params` may hold: every stat and geometry

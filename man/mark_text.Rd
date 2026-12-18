@@ -43,6 +43,9 @@ mark_label(
   nudge_x = 0,
   nudge_y = 0,
   fill = NULL,
+  border_color = NULL,
+  label_padding = vellum::vl_unit(0.25, "line"),
+  label_radius = vellum::vl_unit(0.15, "line"),
   repel = FALSE,
   box_padding = 1,
   point_padding = 1,
@@ -58,7 +61,9 @@ mark_label(
 \arguments{
 \item{plot}{A \link{PlotSpec} (from \code{\link[=vplot]{vplot()}}).}
 
-\item{...}{Encodings (tidy-eval): \code{x}, \code{y}, \code{label} (+ \code{color}, \code{angle}).}
+\item{...}{Encodings (tidy-eval): \code{x}, \code{y}, \code{label} (+ \code{color}, \code{angle};
+and for \code{mark_label()} a constant \code{linewidth}, in lwd units, and
+\code{linetype} for the box border).}
 
 \item{position}{Position adjustment: a string — \code{"identity"} (default),
 \code{"nudge"}, \code{"stack"}, \code{"fill"}, \code{"dodge"}, \code{"dodge2"}, \code{"jitter"},
@@ -129,6 +134,19 @@ with one per row.}
 mapped encoding (e.g. \code{fill = group}) coloured through the fill/colour scale.
 Default: the theme's paper colour (white; see \code{\link[=element_geom]{element_geom()}}).}
 
+\item{border_color}{For \code{mark_label()}, the colour of the box border:
+\code{NULL} (the default) draws it in each label's text colour, as ggplot2's
+\code{border.colour}; \code{NA} draws no border.}
+
+\item{label_padding, label_radius}{For \code{mark_label()}, the space between
+the text and each side of its box, and the radius of the box's corners: a
+\code{\link[vellum:vl_unit]{vellum::vl_unit()}} or a bare number of millimetres (ggplot2 takes a
+grid unit, in lines by default). The defaults are ggplot2's \code{label.padding} and
+\code{label.r}, \code{vl_unit(0.25, "line")} and \code{vl_unit(0.15, "line")}, lines of
+12pt text (1.27 mm and 0.76 mm). \code{label_padding} sizes the box that is
+drawn; \code{box_padding} is extra room kept around that box when \code{repel}
+moves labels apart, and draws nothing.}
+
 \item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), \code{NA}/\code{FALSE} to force it crisp (overriding a
 plot-wide \code{\link[=theme_sketch]{theme_sketch()}}), or \code{NULL} (default) to inherit. Geometry marks
@@ -143,6 +161,15 @@ The modified \link{PlotSpec}.
 the font size in points; \code{angle} (degrees) may be mapped or constant.
 }
 \details{
+As in ggplot2 4.0's \code{geom_label()}, each label's box has a border in its
+text colour. Set \code{linewidth} (in \code{...}) to change its width, \code{border_color}
+its colour, and \code{linewidth = 0} or \code{border_color = NA} to draw the box
+without one. \code{linewidth} is in lwd units (1/96 inch), as for every other
+vellumplot outline, not ggplot2's millimetres: the default,
+\code{0.25 * 72.27 / 25.4} (about 0.71), draws ggplot2's 0.25 mm border. The
+border takes a constant \code{linewidth} and \code{linetype}; a mapped one is
+ignored, with a warning.
+
 The \code{label} for \code{mark_text()} may be plain text (embedded newlines \verb{\\n} wrap
 onto stacked lines) or rich \code{\link[vellum:md]{vellum::md()}} labels — map \verb{label = md(<expr>)}
 for a per-datum styled label (bold/italic/super-/subscript/colour). (Rich

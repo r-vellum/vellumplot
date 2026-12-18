@@ -71,6 +71,122 @@ test_that("a mapped fill colours the label background per group", {
   expect_gt(count_near(img, c(0, 0, 1), 0.15), 50) # blue boxes
 })
 
+# The label boxes (rounded paths) of a plot's first layer.
+label_boxes <- function(p) {
+  s <- svg_text(p)
+  layer <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]][2]
+  regmatches(layer, gregexpr("<path[^>]*>", layer))[[1]]
+}
+
+test_that("label boxes draw ggplot2's border in the text colour", {
+  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), g = c("u", "v"))
+  boxes <- label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))
+  expect_length(boxes, 1L)
+  expect_match(boxes, 'stroke="#000000"', fixed = TRUE)
+  # a mapped colour borders each box in its own text colour
+  p <- vplot(d2) |>
+    mark_label(x = x, y = y, label = l, color = g) |>
+    scale_color_manual(values = c(u = "red", v = "blue"))
+  s <- svg_text(p)
+  expect_match(s, 'stroke="#ff0000"', fixed = TRUE)
+  expect_match(s, 'stroke="#0000ff"', fixed = TRUE)
+})
+
+test_that("the label border is as wide as ggplot2's 0.25 mm border", {
+  skip_if_not_installed("ggplot2")
+  d2 <- data.frame(x = 1, y = 1, l = "a")
+  box <- label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))
+  width <- as.numeric(sub('.*stroke-width="([0-9.]+)".*', "\\1", box))
+  # ggplot2 4.0 draws its default `linewidth` 0.25 (mm) as lwd 0.25 * .pt;
+  # an SVG unit is one lwd
+  expect_equal(width, 0.25 * ggplot2::.pt, tolerance = 0.01)
+})
+
+test_that("a mapped linewidth or linetype on labels warns and is dropped", {
+  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), w = 1:2)
+  expect_warning(
+    p <- vplot(d2) |> mark_label(x = x, y = y, label = l, linewidth = w),
+    "ignores a mapped"
+  )
+  expect_false("linewidth" %in% names(p@layers[[1]]@encoding))
+  expect_warning(
+    p <- vplot(d2) |> mark_label(x = x, y = y, label = l, linetype = l),
+    "ignores a mapped"
+  )
+  expect_false("linetype" %in% names(p@layers[[1]]@encoding))
+  expect_no_warning(
+    vplot(d2) |> mark_label(x = x, y = y, label = l, linewidth = 2)
+  )
+})
+
+test_that("label borders take their own colour, width and line type", {
+  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"))
+  base <- vplot(d2)
+  boxes <- label_boxes(
+    base |>
+      mark_label(
+        x = x,
+        y = y,
+        label = l,
+        border_color = "red",
+        linewidth = 1,
+        linetype = "dashed"
+      )
+  )
+  expect_true(any(grepl(
+    'stroke="#ff0000" stroke-width="1"[^>]*stroke-dasharray',
+    boxes
+  )))
+  # `linewidth = 0` or `border_color = NA` draw no border, as in ggplot2
+  for (q in list(
+    base |> mark_label(x = x, y = y, label = l, linewidth = 0),
+    base |> mark_label(x = x, y = y, label = l, border_color = NA)
+  )) {
+    expect_false(any(grepl("stroke=", label_boxes(q))))
+  }
+})
+
+test_that("label padding and corner radius size the box as ggplot2", {
+  d2 <- data.frame(x = 1, y = 1, l = "a")
+  width_of <- function(...) {
+    b <- label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l, ...))
+    xs <- as.numeric(regmatches(
+      b,
+      gregexpr("[0-9.]+(?= [0-9.]+ [LCZ])", b, perl = TRUE)
+    )[[1]])
+    diff(range(xs))
+  }
+  # ggplot2's 0.25 lines of padding is 1.27 mm on each side
+  expect_equal(
+    width_of() - width_of(label_padding = 0),
+    2 * 1.27 * 96 / 25.4,
+    tolerance = 0.02
+  )
+  expect_equal(
+    width_of(label_padding = vellum::vl_unit(2, "mm")) -
+      width_of(label_padding = 0),
+    2 * 2 * 96 / 25.4,
+    tolerance = 0.02
+  )
+  # a zero radius draws a plain rectangle, with no curves
+  b <- label_boxes(
+    vplot(d2) |> mark_label(x = x, y = y, label = l, label_radius = 0)
+  )
+  expect_false(grepl(" C", b))
+  expect_true(grepl(
+    " C",
+    label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))
+  ))
+  expect_error(
+    vplot(d2) |> mark_label(x = x, y = y, label = l, label_radius = -1),
+    "label_radius"
+  )
+  expect_error(
+    vplot(d2) |> mark_label(x = x, y = y, label = l, border_color = 1),
+    "border_color"
+  )
+})
+
 test_that("mark_text() errors clearly when no label is mapped", {
   expect_error(
     plot_svg(vplot(mtcars) |> mark_text(x = wt, y = mpg)),
