@@ -154,7 +154,8 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_discrete</span><span class="op">(</span></span>
@@ -164,7 +165,8 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 <span>  breaks <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  drop <span class="op">=</span> <span class="cn">TRUE</span>,</span>
-<span>  guide <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -229,8 +231,9 @@ axis exactly to the data (e.g. a bar chart's baseline), or <code>expand = c(0.1,
 
 <dt id="arg-sec-axis">sec.axis<a class="anchor" aria-label="anchor" href="#arg-sec-axis"></a></dt>
 <dd><p>A secondary axis from <code><a href="sec_axis.html">sec_axis()</a></code> / <code><a href="sec_axis.html">dup_axis()</a></code>, drawn on
-the opposite edge, or <code>NULL</code> for none. Continuous Cartesian plots only (see
-<code><a href="sec_axis.html">sec_axis()</a></code> for the current limitations).</p></dd>
+the opposite edge, or <code>NULL</code> for none. Cartesian plots only; on a
+discrete scale it is a duplicate of the primary axis (see <code><a href="sec_axis.html">sec_axis()</a></code>
+for the current limitations).</p></dd>
 
 
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>

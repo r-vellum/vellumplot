@@ -100,7 +100,8 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_date</span><span class="op">(</span></span>
@@ -112,7 +113,8 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_x_datetime</span><span class="op">(</span></span>
@@ -124,7 +126,8 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_datetime</span><span class="op">(</span></span>
@@ -136,7 +139,8 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_x_time</span><span class="op">(</span></span>
@@ -148,7 +152,8 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">scale_y_time</span><span class="op">(</span></span>
@@ -160,7 +165,8 @@ times of day as clock times (<code>"%H:%M"</code>).</p>
 <span>  labels <span class="op">=</span> <span class="fu"><a href="waiver.html">waiver</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  name <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  guide <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date_minor_breaks <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sec.axis <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -216,6 +222,12 @@ axis. Same as <code>guides(x = )</code> / <code>guides(y = )</code>.</p></dd>
 for the minor gridlines (and the minor ticks of
 <code>guide_axis(minor.ticks = TRUE)</code>), as in ggplot2. <code>NULL</code> (default) puts
 one minor break midway between each pair of breaks.</p></dd>
+
+
+<dt id="arg-sec-axis">sec.axis<a class="anchor" aria-label="anchor" href="#arg-sec-axis"></a></dt>
+<dd><p>A secondary axis from <code><a href="sec_axis.html">dup_axis()</a></code> or <code><a href="sec_axis.html">sec_axis()</a></code>, drawn
+on the opposite edge, or <code>NULL</code> for none. <code><a href="sec_axis.html">dup_axis()</a></code> repeats the
+axis; a <code><a href="sec_axis.html">sec_axis()</a></code> transform maps the dates to others (<code>~ . + 365</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">

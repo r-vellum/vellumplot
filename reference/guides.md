@@ -92,8 +92,8 @@ guide_colorsteps(
   `x.sec` and `y.sec` take the secondary axes' guides,
   [`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
   or `"none"`, over a `sec_axis(guide = )`; on a scale with no
-  `sec.axis` an axis guide duplicates the primary axis, as in ggplot2
-  (see
+  `sec.axis` an axis guide duplicates the primary axis (continuous,
+  discrete or date), as in ggplot2 (see
   [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)).
 
 - title:

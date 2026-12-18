@@ -21,7 +21,8 @@ scale_x_date(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_y_date(
@@ -33,7 +34,8 @@ scale_y_date(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_x_datetime(
@@ -45,7 +47,8 @@ scale_x_datetime(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_y_datetime(
@@ -57,7 +60,8 @@ scale_y_datetime(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_x_time(
@@ -69,7 +73,8 @@ scale_x_time(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 
 scale_y_time(
@@ -81,7 +86,8 @@ scale_y_time(
   labels = waiver(),
   name = NULL,
   guide = NULL,
-  date_minor_breaks = NULL
+  date_minor_breaks = NULL,
+  sec.axis = NULL
 )
 ```
 
@@ -143,6 +149,18 @@ scale_y_time(
   gridlines (and the minor ticks of `guide_axis(minor.ticks = TRUE)`),
   as in ggplot2. `NULL` (default) puts one minor break midway between
   each pair of breaks.
+
+- sec.axis:
+
+  A secondary axis from
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  or
+  [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md),
+  drawn on the opposite edge, or `NULL` for none.
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  repeats the axis; a
+  [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  transform maps the dates to others (`~ . + 365`).
 
 ## Value
 

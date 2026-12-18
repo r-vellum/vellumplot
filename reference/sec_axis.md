@@ -1,12 +1,18 @@
 # Secondary axes
 
-Add a secondary axis to a continuous position scale: a second set of
-ticks and labels on the opposite edge (top for `x`, right for `y`),
-computed as a 1:1 monotonic transform of the primary axis. Pass the
-result to the `sec.axis` argument of
+Add a secondary axis to a position scale: a second set of ticks and
+labels on the opposite edge (top for `x`, right for `y`), computed as a
+1:1 monotonic transform of the primary axis. Pass the result to the
+`sec.axis` argument of
 [`scale_x_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
 /
-[`scale_y_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md).
+[`scale_y_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+the discrete scales
+([`scale_x_discrete()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md))
+or the date and time scales
+([`scale_x_date()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md),
+[`scale_x_datetime()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md),
+[`scale_x_time()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)).
 This is a labelling convenience (unit conversions, count/proportion dual
 readouts, duplicating an axis on a wide plot) — **not** an independent
 second axis with its own data.
@@ -100,10 +106,17 @@ axis, without a title, as in ggplot2.
 as in ggplot2; `dup_axis(name = NULL)` draws the secondary axis without
 one.
 
+On a discrete scale the secondary axis duplicates the primary one, as in
+ggplot2: its `transform` must be the identity, its `breaks` name levels
+and its `labels` (one per break, or a function of the levels) relabel
+them. On a date or time scale `transform` maps dates to dates
+(`~ . + 365`, which sees `Date`, `POSIXct` or `hms` values), `breaks`
+are dates and a labelling function gets the break dates.
+
 ## Limitations (current version)
 
-Secondary axes are supported only on continuous position scales under
-the default Cartesian coordinate system. With free
+Secondary axes are supported only under the default Cartesian coordinate
+system. With free
 [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
 scales each row (column) draws its own secondary axis on the outer edge,
 as in ggplot2. Combining `sec.axis` with

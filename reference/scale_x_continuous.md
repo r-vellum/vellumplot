@@ -66,7 +66,8 @@ scale_x_discrete(
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
-  guide = NULL
+  guide = NULL,
+  sec.axis = NULL
 )
 
 scale_y_discrete(
@@ -76,7 +77,8 @@ scale_y_discrete(
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
-  guide = NULL
+  guide = NULL,
+  sec.axis = NULL
 )
 ```
 
@@ -152,8 +154,8 @@ scale_y_discrete(
   [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   /
   [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md),
-  drawn on the opposite edge, or `NULL` for none. Continuous Cartesian
-  plots only (see
+  drawn on the opposite edge, or `NULL` for none. Cartesian plots only;
+  on a discrete scale it is a duplicate of the primary axis (see
   [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
   for the current limitations).
 
