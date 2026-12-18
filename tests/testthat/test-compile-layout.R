@@ -471,8 +471,9 @@ test_that("the default margin absorbs the overhang: no spacer", {
 })
 
 test_that("an end break inside the panel needs less room", {
+  # hp's top break, 300, sits well below its padded top, 349
   p <- vplot(mtcars, width = 4, height = 2.5) |>
-    mark_point(x = wt, y = mpg) |>
+    mark_point(x = wt, y = hp) |>
     theme(plot.margin = 0, axis.title.y = element_blank())
   lay <- lay_of(p, page = TRUE)
   # default expansion keeps the top break well clear of the edge

@@ -93,7 +93,9 @@ object.}
 
 \item{breaks, labels}{Explicit break positions (data units) and their labels.
 \code{breaks = waiver()} (the default) computes the breaks and \code{breaks = NULL}
-hides them: no ticks, labels or grid lines. \code{labels = waiver()}
+hides them: no ticks, labels or grid lines. As in ggplot2, the breaks
+span the padded axis range (see \code{expand}), so a break can fall in the
+padding beyond the data; pass \code{breaks} to choose them yourself. \code{labels = waiver()}
 (the default) computes the labels and \code{labels = NULL} hides them, keeping
 the ticks, as in ggplot2. Otherwise \code{labels} is a character vector (one
 per break) or a labelling function such as \code{\link[scales:label_percent]{scales::label_percent()}},
@@ -170,8 +172,8 @@ forms) are shortcuts for \code{scale_x_continuous(trans = "log10")} and so on,
 as in ggplot2; \code{...} takes the other arguments of \code{scale_x_continuous()}.
 }
 \details{
-Continuous position scales differ from ggplot2 in a few places: breaks
-stay inside the data range, descending \code{limits} reverse the axis, rows
+Continuous position scales differ from ggplot2 in a few places:
+descending \code{limits} reverse the axis, rows
 dropped for a missing other position do not train the axis, \code{oob} squishes
 data values but not bar edges, and a box plot box or histogram end bin
 that reaches past a limit is kept; see \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.

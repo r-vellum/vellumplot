@@ -274,16 +274,23 @@ test_that("polar panels draw radius ticks up the spoke, the labels past them, as
     seg <- unlist(regmatches(d, gregexpr("M[-0-9. ]+L[-0-9. ]+", d)))
     lapply(regmatches(seg, gregexpr("-?[0-9.]+", seg)), as.numeric)
   }
-  for (q in list(p |> coord_polar(), p |> coord_radial())) {
+  # one tick per radius break: coord_polar()'s unpadded radius has 15-30,
+  # coord_radial()'s padded one 10-35, as in ggplot2
+  cases <- list(
+    list(q = p |> coord_polar(), labs = c("15", "20", "25", "30")),
+    list(q = p |> coord_radial(), labs = c("10", "15", "20", "25", "30", "35"))
+  )
+  for (cs in cases) {
+    q <- cs$q
+    n <- length(cs$labs)
     tk <- ticks(q)
-    # one tick per radius break (15, 20, 25, 30)
-    expect_length(tk, 4L)
+    expect_length(tk, n)
     # horizontal, from the spoke out to the right, where the labels are
     expect_true(all(vapply(tk, function(v) abs(v[2] - v[4]) < 1e-6, TRUE)))
     len_mm <- vapply(tk, function(v) v[3] - v[1], 0) * 25.4 / 96
-    expect_equal(len_mm, rep(2, 4L), tolerance = 0.01)
+    expect_equal(len_mm, rep(2, n), tolerance = 0.01)
     txt <- drawn_text(layout_scene(q))
-    r_labs <- txt[txt$label %in% c("15", "20", "25", "30"), ]
+    r_labs <- txt[txt$label %in% cs$labs, ]
     expect_true(all(r_labs$x0 > max(vapply(tk, `[`, 0, 3))))
   }
   # a blank tick element draws none

@@ -284,7 +284,8 @@ test_that("plotmath labels are typeset as math", {
     base |> scale_x_log10(labels = scales::label_math())
   )$scales$x
   expect_true(all(vapply(x$labels, inherits, NA, "vellum::vellum_tex_label")))
-  expect_identical(x$labels[[1]]@text, "10^10")
+  # (the first break, as ggplot2's over the padded range, is 100)
+  expect_identical(x$labels[[1]]@text, "10^100")
 
   y <- build_panels(
     base |>
@@ -377,7 +378,7 @@ test_that("math axis labels reach the panel meta as plain text", {
   )$scales$x
   desc <- vellumplot:::.axis_scale_desc(x)
   expect_type(desc$labels, "character")
-  expect_identical(desc$labels[1], "10^10")
+  expect_identical(desc$labels[1], "10^100")
   dx <- build_panels(
     vplot(mtcars) |>
       mark_point(x = factor(cyl), y = mpg) |>
@@ -730,7 +731,7 @@ test_that("default labels switch to scientific notation for huge and tiny values
   # everyday magnitudes keep plain numbers
   expect_identical(
     lab(c(1, 1e6), scale_x_log10),
-    c("1", "100", "10000", "1000000")
+    c("10", "1000", "100000")
   )
   expect_identical(lab(c(1e-6, 5e-6))[1], "0.000001")
   expect_identical(lab(c(2007, 2025))[1], "2010")

@@ -216,7 +216,20 @@ CoordSpec <- S7::new_class(
     if (is.null(dom)) {
       return(sc)
     }
-    return(.scale_set(sc, domain = dom))
+    # A numeric axis computed its breaks over the data's range here
+    # (`.train_axis()`); a date axis's, computed over the padded range, keep
+    # to it too.
+    keep <- .in_range_tol(sc$breaks, dom)
+    sc <- .scale_set(
+      sc,
+      domain = dom,
+      breaks = sc$breaks[keep],
+      labels = sc$labels[keep]
+    )
+    if (!is.null(sc$minor_breaks)) {
+      sc$minor_breaks <- sc$minor_breaks[.in_range_tol(sc$minor_breaks, dom)]
+    }
+    return(sc)
   }
   if (identical(aes, co@theta)) {
     return(sc)

@@ -258,6 +258,29 @@ NULL
   m >= 1e15 || m < 1e-6
 }
 
+# The data range a continuous axis computes and keeps its breaks over: its
+# expanded native `domain` mapped back through the inverse of transform `tr`,
+# as ggplot2 does. An end the inverse cannot map back (the padding below zero
+# of a sqrt axis) stays at the matching end of the trained range `rng`, and
+# a transform without an inverse keeps `rng`.
+.break_range <- function(domain, rng, tr) {
+  if (!is.function(tr$inverse)) {
+    return(rng)
+  }
+  nd <- sort(range(domain))
+  back <- suppressWarnings(tr$inverse(nd))
+  there <- suppressWarnings(tr$transform(back))
+  ok <- is.finite(back) & abs(there - nd) <= 1e-9 * max(1, diff(nd))
+  ok[is.na(ok)] <- FALSE
+  if (!all(ok)) {
+    tr_rng <- suppressWarnings(tr$transform(rng))
+    for (i in which(!ok)) {
+      back[i] <- rng[which.min(abs(tr_rng - nd[i]))]
+    }
+  }
+  sort(back)
+}
+
 # Derive a secondary-axis companion for a continuous position scale. A secondary
 # axis places secondary-space breaks at the primary's NATIVE coordinates, with
 # its own labels and title. `tfun` is the primary data->native map, `rng` the
@@ -331,6 +354,27 @@ NULL
   }
   if (length(sec_g) < 2L) {
     return(NULL)
+  }
+  # As on the primary axis, the breaks span the expanded range: the lookup
+  # grid is extended over the padding where the transform has values there
+  # and stays monotonic (it is checked over the data only, as in ggplot2).
+  brng <- .break_range(domain, c(lo, hi), tr)
+  if (brng[1] < lo || brng[2] > hi) {
+    pg2 <- tr$inverse(seq(
+      tr$transform(brng[1]),
+      tr$transform(brng[2]),
+      length.out = 1000L
+    ))
+    pg2[c(1L, 1000L)] <- brng
+    native2 <- suppressWarnings(tr$transform(pg2))
+    sec2 <- suppressWarnings(as.numeric(sec@transform(pg2)))
+    ok2 <- is.finite(native2) & is.finite(sec2)
+    d2 <- diff(sec2[ok2])
+    if (sum(ok2) >= 2L && (all(d2 > 0) || all(d2 < 0))) {
+      native_g <- native2[ok2]
+      sec_g <- sec2[ok2]
+      dsec <- d2
+    }
   }
   srng <- range(sec_g)
   sbreaks <- if (!is.null(sec@breaks)) {
@@ -918,7 +962,10 @@ NULL
 # discrete (factor/character/logical) scale. Returns a `trained_scale()`: the
 # native domain (for the viewport scale), break positions in native units, their
 # labels, a data->native mapping function, and `discrete`/`band_width` flags the
-# mark compiler uses (e.g. for bar widths).
+# mark compiler uses (e.g. for bar widths). `data_breaks` computes a
+# continuous axis's breaks over the data's range rather than the padded one:
+# a map's (coord_sf() or an sf layer), whose degree labels keep to the data
+# as ggplot2's graticule does, and coord_polar()'s, which drops the padding.
 .train_position <- function(
   aesthetic,
   values,
@@ -926,7 +973,8 @@ NULL
   title,
   include_zero = FALSE,
   lim = NULL,
-  fit = NULL
+  fit = NULL,
+  data_breaks = FALSE
 ) {
   name <- title # resolved by the titles record (.plot_titles)
   raw <- do.call(c, values) # combine across layers, preserving class
@@ -958,7 +1006,8 @@ NULL
       name,
       include_zero,
       lim,
-      fit = fit
+      fit = fit,
+      data_breaks = data_breaks
     )
   } else {
     .train_position_discrete(
@@ -1367,7 +1416,8 @@ NULL
   name,
   include_zero,
   lim = NULL,
-  fit = NULL
+  fit = NULL,
+  data_breaks = FALSE
 ) {
   .check_time_trans(raw, scalespec, aesthetic)
   is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
@@ -1570,12 +1620,16 @@ NULL
       domain <- rev(domain)
       unpadded <- rev(unpadded)
     }
+    # Breaks span the expanded range, as ggplot2 computes them, so a break in
+    # the padding beyond the data is drawn too (as on a date axis), unless
+    # the axis keeps them to the data (`data_breaks`).
+    brng <- if (data_breaks) rng else .break_range(domain, rng, tr)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
-      tr$breaks(rng)
+      tr$breaks(brng)
     }
-    fb <- .filter_match_labels(braw, user_labels, rng, aesthetic, tr$transform)
+    fb <- .filter_match_labels(braw, user_labels, brng, aesthetic, tr$transform)
     braw <- fb$breaks
     lab <- fb$labels
     breaks <- tr$transform(braw)
@@ -3382,7 +3436,25 @@ NULL
     attr(scalespec, "vp_numeric_levels") <- TRUE
   }
   fit <- .axis_label_fit(spec, aes, fit_ctx)
-  sc <- .train_position(aes, values, scalespec, title, include_zero, lim, fit)
+  co <- .coord_of(spec)
+  # (coord_polar() drops the default padding, and coord_radial(expand =
+  # FALSE) a scale's own too: `.polar_unpad()`)
+  data_breaks <- identical(co@kind, "sf") ||
+    .has_sf_layer(spec) ||
+    (identical(co@kind, "polar") &&
+      !isTRUE(co@expand) &&
+      is.null(lim) &&
+      (isTRUE(co@radial) || is.null(scalespec) || is.null(scalespec@expand)))
+  sc <- .train_position(
+    aes,
+    values,
+    scalespec,
+    title,
+    include_zero,
+    lim,
+    fit,
+    data_breaks
+  )
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a
   # cell past their centres: train on those edges too, as ggplot2 does, so the
   # end bars and tiles are not clipped.
@@ -3397,7 +3469,16 @@ NULL
   )
   if (!is.null(ext)) {
     values <- c(values, list(ext))
-    sc <- .train_position(aes, values, scalespec, title, include_zero, lim, fit)
+    sc <- .train_position(
+      aes,
+      values,
+      scalespec,
+      title,
+      include_zero,
+      lim,
+      fit,
+      data_breaks
+    )
   }
   sc <- .widen_for_footprints(
     sc,

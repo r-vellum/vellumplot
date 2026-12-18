@@ -471,7 +471,10 @@ test_that("the collected legend keys its swatches for interactive cells", {
 })
 
 test_that("a figure band takes the cells' margin on its side", {
-  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  # (breaks clear of the panel's top edge, whose tick label would overhang it)
+  p1 <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(breaks = c(15, 20, 25, 30))
   gap <- function(design) {
     base <- concat(p1, p1, ncol = 2, design = design)
     comp <- base |> compose_annotation(title = "Title", caption = "cap")
@@ -487,7 +490,10 @@ test_that("a figure band takes the cells' margin on its side", {
 })
 
 test_that("a nested composition next to a figure band drops its margin there", {
-  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  # (breaks clear of the panel's top edge, whose tick label would overhang it)
+  p1 <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(breaks = c(15, 20, 25, 30))
   p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
   ann <- function(x) compose_annotation(x, title = "Title", caption = "cap")
   edges <- function(first, last) {
@@ -550,8 +556,13 @@ test_that("a single-plot composition keeps its legend in its cell", {
 })
 
 test_that("the collected legend sits as far from the cells in both layouts", {
-  p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  # (breaks clear of the panel's top edge, whose tick label would overhang it)
+  p1 <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(breaks = c(15, 20, 25, 30))
+  pc <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    scale_y_continuous(breaks = c(15, 20, 25, 30))
   pc2 <- pc |> facet_wrap(~am)
   # the gap between cell 1's panel (the same plot in both layouts) and the
   # nearest legend element on `side`. Below, the x axis sits between them,
