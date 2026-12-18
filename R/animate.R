@@ -592,15 +592,18 @@ animate <- function(
   removed <- .removed_rows_tally()
   # every other warning of these passes and the keyframes, once each
   once <- .once_each()
+  # a limits function gives every state the limits for all their data
+  limits <- .pooled_limits(base)
   pooled <- once$collect(pool$collect(unlist(
     lapply(states, function(level) {
-      bp <- .build_panels(state_spec(level))
+      bp <- .build_panels(state_spec(level), limits = limits)
       unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
     }),
     recursive = FALSE
   )))
   frozen <- .train_scales(base, pooled)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
+  attr(frozen, "limits") <- limits
 
   # Each keyframe is its own compile, sharing `actx` and the overrun
   # collector.
@@ -1286,10 +1289,13 @@ animate <- function(
   removed <- .removed_rows_tally()
   # every other warning of the base build and the frames, once each
   once <- .once_each()
-  bp <- once$collect(pool$collect(.build_panels(base)))
+  # a limits function gives every frame the limits for the whole data
+  limits <- .pooled_limits(base)
+  bp <- once$collect(pool$collect(.build_panels(base, limits = limits)))
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
   frozen <- .train_scales(base, pooled)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
+  attr(frozen, "limits") <- limits
   # A data label's frame variables are filled in per frame too.
   scenes <- lapply(seq_along(cuts), function(i) {
     .ctx_anim_keyframe(

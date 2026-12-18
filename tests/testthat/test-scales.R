@@ -1526,6 +1526,91 @@ test_that("a function as limits drops the rows outside its limits for the data r
   }
 })
 
+test_that("a function as limits removes the elements outside its final limits after the stat, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  # the drawn elements and the "after the stat" count of a plot
+  ours <- function(p) {
+    w <- character()
+    b <- withCallingHandlers(
+      build_panels(p),
+      warning = function(x) {
+        w <<- c(w, conditionMessage(x))
+        invokeRestart("muffleWarning")
+      }
+    )
+    drawn <- sum(vapply(
+      b$panels,
+      function(pn) sum(!is.na(pn$resolved[[1]]$values$y)),
+      integer(1)
+    ))
+    late <- regmatches(
+      w,
+      regexpr(
+        "[0-9]+(?= rows? containing values outside the scale range after)",
+        w,
+        perl = TRUE
+      )
+    )
+    list(drawn = drawn, late = as.integer(late %||% 0L))
+  }
+  theirs <- function(g) {
+    d <- suppressWarnings(ggplot2::layer_data(g))
+    y <- if ("ymax" %in% names(d)) d$ymax else d$y
+    sum(is.finite(d$x) & is.finite(y))
+  }
+  half <- function(r) c(0, r[2] / 2)
+  lf <- function(r) c(r[1] + 2, r[2])
+  free <- function(p) facet_wrap(p, ~cyl, scales = "free_x")
+  gfree <- ggplot2::facet_wrap(~cyl, scales = "free_x")
+  cases <- list(
+    histogram = list(
+      vplot(mtcars) |> mark_histogram(x = mpg, bins = 8),
+      ggplot2::ggplot(mtcars, ggplot2::aes(mpg)) +
+        ggplot2::geom_histogram(bins = 8),
+      half,
+      3L
+    ),
+    points = list(
+      vplot(mtcars) |> mark_point(x = wt, y = mpg),
+      ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point(),
+      lf,
+      6L
+    )
+  )
+  for (nm in names(cases)) {
+    cs <- cases[[nm]]
+    for (facet in c("fixed", "free")) {
+      p <- cs[[1]]
+      g <- cs[[2]]
+      if (facet == "free") {
+        p <- free(p)
+        g <- g + gfree
+      }
+      got <- ours(scale_y_continuous(p, limits = cs[[3]]))
+      want <- theirs(g + ggplot2::scale_y_continuous(limits = cs[[3]]))
+      info <- paste(nm, facet)
+      expect_identical(got$drawn, want, info = info)
+      if (facet == "fixed") {
+        expect_identical(got$late, cs[[4]], info = info)
+      }
+    }
+  }
+})
+
+test_that("a limits function on a reversed scale sees its range high to low, as ggplot2", {
+  seen <- NULL
+  b <- build_panels(
+    vplot(mtcars) |>
+      mark_point(x = mpg, y = wt) |>
+      scale_x_reverse(limits = function(r) {
+        seen <<- r
+        c(r[1] + 1, r[2])
+      })
+  )
+  expect_identical(seen, rev(range(mtcars$mpg)))
+  expect_equal(b$scales$x$data_range, c(10.4, 34.9))
+})
+
 test_that("summary() shows a function as limits", {
   withr::local_options(cli.width = 200)
   out <- cli::cli_fmt(summary(

@@ -1459,3 +1459,27 @@ test_that("a templated label keeps its own colour and size in every frame", {
   expect_false(identical(gps[[1]]@col, gps[[2]]@col))
   expect_false(identical(gps[[1]]@fontsize, gps[[2]]@fontsize))
 })
+
+test_that("a limits function censors every state by the range of all the data", {
+  lf <- function(r) c(r[1] + 2, r[2])
+  # the same rows as the static plot: 2 below 12.4 before the stat, then 6
+  # below the limits of the points left
+  for (a in list(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg, data_id = rownames(mtcars)) |>
+      transition_states(cyl),
+    vplot(mtcars) |> mark_point(x = wt, y = mpg) |> transition_reveal(wt)
+  )) {
+    w <- character()
+    withCallingHandlers(
+      animate(scale_y_continuous(a, limits = lf)),
+      warning = function(x) {
+        w <<- c(w, conditionMessage(x))
+        invokeRestart("muffleWarning")
+      },
+      message = function(m) invokeRestart("muffleMessage")
+    )
+    expect_match(w, "Removed 2 rows", all = FALSE)
+    expect_match(w, "Removed 6 rows .*after the stat", all = FALSE)
+  }
+})
