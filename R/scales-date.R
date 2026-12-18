@@ -352,6 +352,12 @@ scale_alpha_datetime <- function(
 ) {
   .check_plot(plot)
   .check_date_limits(limits, cls, call = call)
+  .check_date_interval(
+    date_breaks,
+    "date_breaks",
+    if (identical(cls, "Date")) "date" else "datetime",
+    call = call
+  )
   if (aesthetic %in% c("size", "alpha")) {
     .check_continuous_limits(
       range,

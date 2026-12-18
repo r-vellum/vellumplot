@@ -1540,6 +1540,26 @@ test_that("date_minor_breaks steps the minor breaks of date and time axes", {
   )
 })
 
+test_that("a date scale refuses an interval it cannot step by when it is built", {
+  d <- data.frame(day = as.Date("2020-01-01") + 0:100, y = 1:101)
+  p <- vplot(d) |> mark_line(x = day, y = y)
+  expect_snapshot(error = TRUE, {
+    scale_x_date(p, date_breaks = "1 fortnight")
+    scale_y_date(p, date_minor_breaks = "6 hours")
+    scale_x_datetime(p, date_breaks = "1 DSTday")
+    scale_x_time(p, date_minor_breaks = "x mins")
+    scale_x_date(p, date_breaks = 14)
+  })
+  # every unit the axes step by is accepted
+  for (w in c("2 days", "1 week", "3 months", "10 years")) {
+    expect_no_error(scale_x_date(p, date_breaks = w, date_minor_breaks = w))
+  }
+  for (w in c("30 secs", "15 mins", "6 hours", "1 day", "1 month")) {
+    expect_no_error(scale_x_datetime(p, date_breaks = w))
+    expect_no_error(scale_x_time(p, date_breaks = w))
+  }
+})
+
 test_that("valid length-2 continuous limits still work", {
   p <- cars_pts() |> scale_x_continuous(limits = c(0, 6))
   expect_no_error(vellum::as_vellum_scene(p))

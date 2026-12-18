@@ -1384,15 +1384,13 @@ scale_y_time <- function(
   .check_plot(plot)
   .check_continuous_limits(limits, "limits", call = call)
   .check_time_limits_class(limits, type, call = call)
-  if (!is.null(date_minor_breaks) && !.is_string(date_minor_breaks)) {
-    cli::cli_abort(
-      c(
-        "{.arg date_minor_breaks} must be a single interval string, such as {.val 1 week}, or {.code NULL}.",
-        i = "Got {.obj_type_friendly {date_minor_breaks}}."
-      ),
-      call = call
-    )
-  }
+  .check_date_interval(date_breaks, "date_breaks", type, call = call)
+  .check_date_interval(
+    date_minor_breaks,
+    "date_minor_breaks",
+    type,
+    call = call
+  )
   plot <- .add_scale(
     plot,
     ScaleSpec(
@@ -1408,6 +1406,54 @@ scale_y_time <- function(
     )
   )
   .with_axis_guide(plot, aesthetic, guide)
+}
+
+# Check the `date_breaks` or `date_minor_breaks` interval `x` (argument `arg`)
+# of a date (`type` "date"), date-time ("datetime") or time of day ("time")
+# scale when the scale is built: NULL, or one interval string, such as
+# "1 month" or "6 hours", that `scales::breaks_width()` can step over that
+# class of value, as the axis does when it computes its breaks. Without this
+# a bad interval ("1 fortnight", "1 hour" on dates) fails only at the
+# render, in a base R error that names neither.
+.check_date_interval <- function(x, arg, type, call = rlang::caller_env()) {
+  if (is.null(x)) {
+    return(invisible(x))
+  }
+  if (!.is_string(x)) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be a single interval string, such as {.val 1 week}, or {.code NULL}.",
+        i = "Got {.obj_type_friendly {x}}."
+      ),
+      call = call
+    )
+  }
+  probe <- switch(
+    type,
+    date = as.Date(c("2000-01-01", "2001-01-01")),
+    datetime = as.POSIXct(c("2000-01-01", "2000-01-02"), tz = "UTC"),
+    time = .new_hms(c(0, 86400))
+  )
+  steps <- tryCatch(
+    suppressWarnings(scales::breaks_width(x)(probe)),
+    error = function(e) NULL
+  )
+  if (!length(steps) || anyNA(steps)) {
+    units <- switch(
+      type,
+      date = "{.val day}, {.val week}, {.val month} or {.val year}",
+      "{.val sec}, {.val min}, {.val hour}, {.val day}, {.val week}, {.val month} or {.val year}"
+    )
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} must be an interval such as {.val 1 month} or {.val 2 weeks}.",
+        x = "{.val {x}} is not one.",
+        i = paste0("Give a positive number and one of ", units, ".")
+      ),
+      call = call
+    )
+  }
+  invisible(x)
 }
 
 # The limits of a date (`type` "date"), date-time ("datetime") or time of
