@@ -68,6 +68,42 @@ test_that("a color given with a fill outlines every filled mark", {
   }
 })
 
+test_that("fill = NA leaves every filled mark hollow, as ggplot2", {
+  for (nm in names(fo_cases)) {
+    pt <- fo_layer_paint(fo_cases[[nm]](fill = NA, color = "#ff0000"))
+    expect_identical(pt$fill, character(), info = paste(nm, "draws no fill"))
+    expect_true("#ff0000" %in% pt$stroke, info = paste(nm, "strokes color"))
+  }
+})
+
+test_that("fill = NA with no color draws no fill, as ggplot2", {
+  # hollow dots keep the default black outline
+  dots <- fo_layer_paint(fo_cases$dotplot(fill = NA))
+  expect_length(dots$fill, 0L)
+  expect_identical(dots$stroke, "#000000")
+  # filled bands and raster cells are left empty
+  bands <- fo_layer_paint(
+    vplot(fo_d) |> mark_density_2d_filled(x = x, y = y, fill = NA)
+  )
+  expect_length(bands$fill, 0L)
+  cells <- fo_layer_paint(vplot(fo_tl) |> mark_raster(x = x, y = y, fill = NA))
+  expect_length(cells$fill, 0L)
+  # a half-eye's slab is hollow; its interval keeps its ink
+  s <- svg_text(vplot(fo_d) |> mark_halfeye(x = g, y = y, fill = NA))
+  paths <- regmatches(s, gregexpr("<path[^>]*>", s))[[1]]
+  expect_false(any(grepl('fill="#4d4d4d"', paths, ignore.case = TRUE)))
+  expect_true(any(grepl('stroke="#4d4d4d"', paths, ignore.case = TRUE)))
+})
+
+test_that("fill = NA on points keeps their ink and empties a bordered shape", {
+  pts <- function(...) vplot(fo_ts) |> mark_point(x = x, y = y, ...)
+  # a solid circle has no fill to drop: it draws in the default black
+  expect_identical(fo_layer_paint(pts(fill = NA))$fill, "#000000")
+  bordered <- fo_layer_paint(pts(fill = NA, shape = 21))
+  expect_length(bordered$fill, 0L)
+  expect_identical(bordered$stroke, "#000000")
+})
+
 test_that("the histogram of the bug report draws filled, white-edged bars", {
   pt <- fo_layer_paint(
     vplot(fo_d) |> mark_histogram(x = x, fill = "#3182bd", color = "white")

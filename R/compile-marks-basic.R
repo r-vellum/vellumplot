@@ -107,7 +107,10 @@ NULL
   if (identical(L$stat, "dotplot")) {
     fo <- .fill_and_outline(L, scales, "black", n)
     fillv <- fo$fill
-    col <- ifelse(is.na(fo$col), fillv, fo$col)
+    # a hollow dot (`fill = NA`) with no `color` keeps the default ink as its
+    # outline, as ggplot2's
+    hollow <- is.null(L$values$fill) && .is_na_constant(L$params$fill)
+    col <- ifelse(is.na(fo$col), if (hollow) col else fillv, fo$col)
   }
   size <- rep_len(.aes_size(L, scales, 1), n)
   shape <- rep_len(.aes_shape(L, scales, "circle"), n)

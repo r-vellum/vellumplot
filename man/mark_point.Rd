@@ -178,6 +178,7 @@ band on a categorical axis, days on a date axis); the default is 90\% of the
 smallest gap between bars. Dodged bars share it.
 \code{fill} fills the bars and a \code{color} given alongside it outlines them
 (\verb{fill = "steelblue", color = "white"}); a \code{color} alone fills them.
+\code{fill = NA} leaves the bars hollow, as in ggplot2: \verb{fill = NA, color = "black"} draws their outlines only.
 The count stat computes \code{count} and \code{prop}, the share of its group (or of the
 layer, ungrouped), for use with \code{\link[=after_stat]{after_stat()}}, e.g.
 \code{y = after_stat(prop)}. \code{density} is an older name for \code{prop}. Map \code{weight}

@@ -687,10 +687,23 @@ NULL
 }
 
 # A constant plain-colour `fill` param of `L` (not a gradient/pattern paint), or
-# NULL.
+# NULL. `fill = NA` is `NA_character_`: no fill, so the shape draws hollow, as
+# in ggplot2.
 .plain_fill_param <- function(L) {
   f <- L$params$fill
-  if (.is_string(f) && !.is_paint(f)) f
+  if (.is_na_constant(f)) {
+    NA_character_
+  } else if (.is_string(f) && !.is_paint(f)) {
+    f
+  }
+}
+
+# The constant `fill` of `L` that colours its points when they have no
+# `color` (`.aes_colour()`): a plain colour, or NULL. `fill = NA` gives none, so
+# the points keep their default ink.
+.fill_as_colour <- function(L) {
+  f <- .plain_fill_param(L)
+  if (!is.null(f) && !is.na(f)) f
 }
 
 # The constant half of a filled mark's legend key when the other half is mapped
@@ -760,7 +773,7 @@ NULL
     col <- if (.is_string(L$params$color)) {
       L$params$color
     } else if (!bordered && is.null(L$values$shape)) {
-      .plain_fill_param(L)
+      .fill_as_colour(L)
     }
     size <- L$params$size
     if (
@@ -815,7 +828,7 @@ NULL
       col <- NULL
     }
     if (is.null(col) && identical(glyph, "point")) {
-      col <- .plain_fill_param(L)
+      col <- .fill_as_colour(L)
     }
     return(list(col = col, default = if (edge) "grey40" else "black"))
   }

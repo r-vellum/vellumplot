@@ -2714,6 +2714,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       }
       if (!is.null(vlc) && is.null(enc[[vlc]])) {
         val <- L$params[[p]]
+        # `fill = NA` is no fill: Vega-Lite spells it "transparent" (it
+        # rejects a null colour). A point that is not a bordered shape has no
+        # fill, and its ink stays the default.
+        if (identical(p, "fill") && .is_na_constant(val)) {
+          if (identical(L$mark, "point") && !bordered) {
+            next
+          }
+          val <- "transparent"
+        }
         # a constant colour as hex, as Vega reads no R colour name
         # ("grey40"); hex the user gave stays as written
         if (p %in% c("color", "fill") && is.character(val)) {
