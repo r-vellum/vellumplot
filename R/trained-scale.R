@@ -52,6 +52,9 @@ NULL
 #   shape / linetype /pattern levels plus shapes / linetypes / patterns; a
 #                             linetype also has `na_key_value`, the NA key's
 #                             line type
+#   A continuous colour, size, alpha or width over dates, date-times or times
+#   of day also has `time_unit` ("day" or "second") and, over date-times,
+#   `time_zone` (the zone its labels are formatted in, "" for the session's).
 #
 # Flags: `identity` (data values pass through verbatim; TRUE exactly for type
 #   "identity", and implies `no_guide`), and the guide flags `.apply_guide()`

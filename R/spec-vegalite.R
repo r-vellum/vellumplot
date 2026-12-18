@@ -645,11 +645,9 @@ NULL
 # NULL: the first of the formats pretty() labels date breaks with that
 # reproduces the trained scale's labels, with the breaks read in the scale's
 # own zone (as vellumplot labels them; an axis's is `tz`, its values' zone).
-# Labels of another shape (a `labels =` the user gave) get none. A scale
-# that does not record its time unit and zone (a size scale) takes them
-# from its `values`.
-.vl_time_format <- function(trained, tz = NULL, values = NULL) {
-  unit <- .vl_time_unit(trained, values)
+# Labels of another shape (a `labels =` the user gave) get none.
+.vl_time_format <- function(trained, tz = NULL) {
+  unit <- .vl_time_unit(trained)
   if (is.null(unit)) {
     return(NULL)
   }
@@ -658,12 +656,10 @@ NULL
   if (!length(brk)) {
     return(NULL)
   }
-  zone <- trained$time_zone %||%
-    if (inherits(values, "POSIXct")) attr(values, "tzone")[1] %||% ""
   at <- if (identical(unit, "day")) {
     structure(brk, class = "Date")
   } else {
-    .POSIXct(brk, tz = tz %||% zone %||% "UTC")
+    .POSIXct(brk, tz = tz %||% trained$time_zone %||% "UTC")
   }
   labels <- .label_text(if (legend) trained$legend_labels else trained$labels)
   if (length(labels) != length(at)) {
@@ -690,29 +686,15 @@ NULL
 }
 
 # The time unit of a trained date or date-time scale ("day" or "second"),
-# or NULL: the scale's own, else (a scale that does not record one, such as
-# size) the one its continuous scale over date or date-time `values` has.
-.vl_time_unit <- function(trained, values = NULL) {
-  if (!.is_trained_scale(trained)) {
-    return(NULL)
-  }
-  if (!is.null(trained$time_unit)) {
-    return(trained$time_unit)
-  }
-  if (!identical(trained$type, "continuous") || isTRUE(trained$discrete)) {
-    return(NULL)
-  }
-  if (inherits(values, "Date")) {
-    "day"
-  } else if (inherits(values, c("POSIXct", "hms"))) {
-    "second"
-  }
+# or NULL.
+.vl_time_unit <- function(trained) {
+  if (.is_trained_scale(trained)) trained$time_unit
 }
 
 # A trained date or date-time scale's breaks (its legend's, with `legend`)
 # as Vega-Lite DateTime objects in UTC, or NULL.
-.vl_time_breaks <- function(trained, values = NULL, legend = FALSE) {
-  unit <- .vl_time_unit(trained, values)
+.vl_time_breaks <- function(trained, legend = FALSE) {
+  unit <- .vl_time_unit(trained)
   if (is.null(unit)) {
     return(NULL)
   }
@@ -2566,7 +2548,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         # zone, so a date-time in another zone shows its UTC clock time.
         shown <- !("legend" %in% names(d) && is.null(d$legend))
         fmt <- if (!aes %in% c("x", "y") && shown && is.null(d$legend$format)) {
-          .vl_time_format(trained[[pos]], values = RL$values[[aes]])
+          .vl_time_format(trained[[pos]])
         }
         if (!is.null(fmt)) {
           d$legend$format <- fmt
@@ -2581,11 +2563,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
             shown &&
             is.null(d$legend$values)
         ) {
-          brk <- .vl_time_breaks(
-            trained[[pos]],
-            RL$values[[aes]],
-            legend = TRUE
-          )
+          brk <- .vl_time_breaks(trained[[pos]], legend = TRUE)
           if (!is.null(brk)) {
             d$legend <- c(list(values = brk), d$legend)
             d$scale$type <- "utc"

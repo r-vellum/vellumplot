@@ -2018,14 +2018,10 @@ NULL
       na_value = na_value,
       key_glyph = key_glyph,
       # days or seconds since 1970 for a date or date-time, as on a position
-      # scale (the Vega-Lite export reads it as a temporal field)
-      time_unit = if (!is.null(time_proto)) {
-        if (inherits(time_proto, c("POSIXct", "hms"))) "second" else "day"
-      },
-      # the zone a date-time's labels are formatted in
-      time_zone = if (inherits(time_proto, "POSIXct")) {
-        attr(time_proto, "tzone")[1] %||% ""
-      }
+      # scale (the Vega-Lite export reads it as a temporal field), and the
+      # zone a date-time's labels are formatted in
+      time_unit = .time_unit_of(time_proto),
+      time_zone = .time_zone_of(time_proto)
     )
   } else {
     all_levels <- .discrete_scale_levels(scalespec, values)
@@ -2171,6 +2167,23 @@ NULL
     )
   }
   invisible()
+}
+
+# The epoch unit of a continuous scale over `x` (`.time_values()`): "second"
+# for a date-time or time of day, "day" for a date, NULL for anything else.
+.time_unit_of <- function(x) {
+  if (is.null(x)) {
+    NULL
+  } else if (inherits(x, c("POSIXct", "hms"))) {
+    "second"
+  } else {
+    "day"
+  }
+}
+
+# The zone a date-time `x` is labelled in ("" for the session's), else NULL.
+.time_zone_of <- function(x) {
+  if (inherits(x, "POSIXct")) attr(x, "tzone")[1] %||% ""
 }
 
 # The pooled values of a channel as one Date, POSIXct or hms vector when
@@ -2471,12 +2484,13 @@ NULL
     }
   }
   name <- titles$title[[aes]]
+  time_proto <- .time_values(values)
   keys <- .continuous_legend_keys(
     rng,
     if (!is.null(scalespec)) scalespec@breaks,
     if (!is.null(scalespec)) scalespec@labels,
     aes,
-    .time_values(values),
+    time_proto,
     scalespec,
     single
   )
@@ -2494,6 +2508,10 @@ NULL
     no_guide = if (.all_missing(v, scalespec)) TRUE,
     legend_breaks = lbrk,
     legend_labels = keys$labels,
+    # days or seconds since 1970 for a date, date-time or time of day, and
+    # the zone a date-time's labels are formatted in, as on a colour scale
+    time_unit = .time_unit_of(time_proto),
+    time_zone = .time_zone_of(time_proto),
     !!!rlang::set_names(list(map(lbrk)), legend_field)
   )
 }
