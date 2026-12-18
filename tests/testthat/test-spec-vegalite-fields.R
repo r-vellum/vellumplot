@@ -536,8 +536,8 @@ test_that("a date legend exports the format vellumplot labels it with", {
       length.out = 5
     )
   )
-  expect_identical(legend_format(zoned, "ny"), "%H:%M")
-  expect_identical(legend_format(zoned, "tokyo"), "%b")
+  expect_identical(suppressWarnings(legend_format(zoned, "ny")), "%H:%M")
+  expect_identical(suppressWarnings(legend_format(zoned, "tokyo")), "%b")
   # pretty()'s year-month and seconds labels
   spans <- data.frame(
     x = 1:2,
@@ -554,6 +554,41 @@ test_that("a date legend exports the format vellumplot labels it with", {
   enc <- spec_to_vegalite(hidden)$encoding$color
   expect_true("legend" %in% names(enc))
   expect_null(enc$legend)
+})
+
+test_that("a date-time legend keeps the zone rule of a date-time axis", {
+  withr::local_timezone("Europe/Berlin")
+  hours <- function(tz) as.POSIXct("2020-01-01", tz = tz) + 3600 * (0:5)
+  d <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    at = hours(""),
+    berlin = hours("Europe/Berlin")
+  )
+  for (aes in c("color", "size")) {
+    vlc <- aes
+    # the session's zone keeps Vega-Lite's local scale, which labels the
+    # keys in the viewer's zone, as an axis's; Vega-Lite picks the keys
+    p <- vplot(d) |> mark_point(x = x, y = y, !!rlang::sym(aes) := at)
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    enc <- vl$encoding[[vlc]]
+    expect_null(enc$scale$type, info = aes)
+    expect_identical(enc$legend$format, "%H:%M", info = aes)
+    expect_null(enc$legend$values, info = aes)
+    back <- spec_from_vegalite(vl)
+    expect_identical(spec_to_vegalite(back), vl, info = aes)
+    # a named zone is labelled in UTC, and reported
+    p <- vplot(d) |> mark_point(x = x, y = y, !!rlang::sym(aes) := berlin)
+    expect_warning(
+      vl <- spec_to_vegalite(p),
+      "time zone 'Europe/Berlin' (",
+      fixed = TRUE
+    )
+    enc <- vl$encoding[[vlc]]
+    expect_identical(enc$scale$type, "utc", info = aes)
+    expect_identical(enc$legend$format, "%H:%M", info = aes)
+    expect_null(enc$legend$values, info = aes)
+  }
 })
 
 test_that("a date axis exports on a utc scale with the format vellumplot labels it with", {

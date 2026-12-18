@@ -123,7 +123,8 @@ draws at stops over its range, a discrete one an ordinal scale of one area
 per level, with missing values a null level at the area of its \code{na.value}),
 and read back in mm on import. A size legend over dates, date-times or
 times of day lists the keys vellumplot draws, with the format of their
-labels, on a \code{utc} scale. A continuous scale whose stops lie on
+labels, on a \code{utc} scale (for date-times in UTC; see the zones of date-time
+axes below, which legends share). A continuous scale whose stops lie on
 \code{scale_size()}'s or \code{scale_radius()}'s curve reads back as that scale;
 other evenly spaced stops are kept, and the scale interpolates the area
 between them, as Vega-Lite does. A field name's dots and brackets are
@@ -145,7 +146,9 @@ strftime has no portable form of (an unpadded \verb{\%-d}, \verb{\%c}, \verb{\%x
 leaves the labels to vellumplot, reported. A
 date-time in the session's time zone (no \code{tzone}) keeps Vega-Lite's local
 time scale, which labels it in the viewer's zone; one in a named zone,
-which Vega-Lite cannot hold, is labelled in UTC and reported. On import,
+which Vega-Lite cannot hold, is labelled in UTC and reported. A colour,
+fill or size legend over date-times follows the same rule (Vega-Lite then
+picks a local or named zone's keys, labelled in vellumplot's format). On import,
 inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a \code{POSIXct}: in UTC on a \code{utc} scale, and in the
 session's time zone on a local one, where a date-time with no offset is
