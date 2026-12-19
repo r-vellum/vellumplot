@@ -863,7 +863,7 @@ test_that("horizontal histograms export to Vega-Lite and back", {
   expect_true(is.list(e$y$bin))
   expect_identical(e$x, list(aggregate = "count"))
   f <- enc(vplot(mtcars) |> mark_freqpoly(y = mpg))
-  expect_true(isTRUE(f$y$bin))
+  expect_true(is.list(f$y$bin))
   expect_identical(f$x$aggregate, "count")
   # the vertical export is unchanged
   v <- enc(vplot(mtcars) |> mark_histogram(x = mpg))
