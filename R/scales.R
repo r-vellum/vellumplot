@@ -1514,10 +1514,16 @@ scale_y_time <- function(
   if (is.null(x)) {
     return(invisible(x))
   }
+  # a time of day steps by seconds to hours, so its examples are those
+  examples <- if (identical(type, "time")) {
+    c("30 mins", "2 hours", "1 hour")
+  } else {
+    c("1 month", "2 weeks", "1 week")
+  }
   if (!.is_string(x)) {
     cli::cli_abort(
       c(
-        "{.arg {arg}} must be a single interval string, such as {.val 1 week}, or {.code NULL}.",
+        "{.arg {arg}} must be a single interval string, such as {.val {examples[3]}}, or {.code NULL}.",
         i = "Got {.obj_type_friendly {x}}."
       ),
       call = call
@@ -1541,7 +1547,7 @@ scale_y_time <- function(
     )
     cli::cli_abort(
       c(
-        "{.arg {arg}} must be an interval such as {.val 1 month} or {.val 2 weeks}.",
+        "{.arg {arg}} must be an interval such as {.val {examples[1]}} or {.val {examples[2]}}.",
         x = "{.val {x}} is not one.",
         i = paste0("Give a positive number and one of ", units, ".")
       ),

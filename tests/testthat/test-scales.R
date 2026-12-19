@@ -1718,6 +1718,7 @@ test_that("a date scale refuses an interval it cannot step by when it is built",
     scale_x_datetime(p, date_breaks = "1 DSTday")
     scale_x_time(p, date_minor_breaks = "x mins")
     scale_x_date(p, date_breaks = 14)
+    scale_x_time(p, date_breaks = 14)
   })
   # every unit the axes step by is accepted
   for (w in c("2 days", "1 week", "3 months", "10 years")) {
