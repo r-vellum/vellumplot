@@ -628,6 +628,74 @@ test_that("settings that size a computation are capped", {
   }
 })
 
+test_that("an untrusted spec refuses a constant setting of the wrong type", {
+  flows <- data.frame(
+    from = c("a", "a", "b"),
+    to = c("b", "c", "c"),
+    value = c(3, 2, 1)
+  )
+  spec <- as_spec(
+    vplot(flows) |> mark_chord(from = from, to = to, value = value)
+  )
+  refused <- function(params, field, words) {
+    s <- spec
+    s$layers[[1]]$params <- utils::modifyList(s$layers[[1]]$params, params)
+    err <- expect_error(
+      from_spec(s, trusted = FALSE),
+      words,
+      class = "vellumplot_unsafe_spec"
+    )
+    expect_identical(err$field, paste0("layers[[1]]$params$", field))
+  }
+  refused(list(gap = "wide"), "gap", "a single finite number")
+  refused(list(gap = c(0.01, 0.02)), "gap", "a single finite number")
+  refused(list(gap = list(a = 1)), "gap", "a single finite number")
+  refused(list(sort = 3), "sort", "a single string")
+  refused(list(label = list(a = 1)), "label", "`true`, `false`, numbers or")
+  refused(list(gap = list(.formula = "~ 1")), "gap", "not a formula")
+  # a hierarchy's flags and a label's box
+  tree <- data.frame(
+    id = c("r", "a", "b"),
+    parent = c(NA, "r", "r"),
+    value = c(0, 2, 3)
+  )
+  h <- as_spec(
+    vplot(tree) |> mark_hierarchy(id = id, parent = parent, value = value)
+  )
+  h$layers[[1]]$params$show_values <- "yes"
+  expect_error(
+    from_spec(h, trusted = FALSE),
+    "`true` or `false`",
+    class = "vellumplot_unsafe_spec"
+  )
+  l <- as_spec(
+    vplot(mtcars) |> mark_label(x = wt, y = mpg, label = "a")
+  )
+  l$layers[[1]]$params$label_radius <- "round"
+  expect_error(
+    from_spec(l, trusted = FALSE),
+    "label_radius",
+    class = "vellumplot_unsafe_spec"
+  )
+  # a number as a text label reads back untrusted
+  for (p in list(
+    vplot(mtcars) |> mark_text(x = wt, y = mpg, label = 5),
+    vplot(mtcars) |> mark_label(x = wt, y = mpg, label = 3.5)
+  )) {
+    expect_no_error(vellum::as_vellum_scene(from_spec(
+      as_spec(p),
+      trusted = FALSE
+    )))
+    expect_no_error(spec_from_json(spec_to_json(p)))
+  }
+  # the right types read, and a trusted spec is not checked
+  s <- spec
+  s$layers[[1]]$params[c("gap", "sort", "label")] <- list(0.05, "value", FALSE)
+  expect_no_error(from_spec(s, trusted = FALSE))
+  s$layers[[1]]$params$gap <- "wide"
+  expect_no_error(from_spec(s, trusted = TRUE))
+})
+
 test_that("a data column cannot set a size, and interaction() takes few variables", {
   spec <- unsafe_spec(list(
     encoding = list(x = list(expr = "cut(wt, mpg)"), y = list(field = "mpg"))

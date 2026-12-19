@@ -343,6 +343,41 @@ NULL
   "label_radius"
 )
 
+# The type each of those settings must have in an untrusted spec, so a value
+# of the wrong type is refused with the field named rather than failing when
+# the plot is drawn. `fun`, `args` and `n` are checked as functions, their
+# arguments and sizes; `venn` is geometry the reader never builds from text.
+.CONST_PARAM_TYPES <- c(
+  slope = "numbers",
+  intercept = "numbers",
+  nudge_x = "numbers",
+  nudge_y = "numbers",
+  gap = "number",
+  lighten = "number",
+  inner_radius = "number",
+  node_width = "number",
+  node_gap = "number",
+  label_padding = "number",
+  label_radius = "number",
+  pad = "number",
+  rows = "number",
+  show_values = "flag",
+  root_label = "flag",
+  parse = "flag",
+  interpolate = "flag",
+  flip = "flag",
+  sort = "string",
+  link_color = "string",
+  direction = "string",
+  flow = "string",
+  flow_color = "string",
+  type = "string",
+  orientation = "string or NA",
+  hjust = "numbers or strings",
+  border_color = "colours",
+  label = "flag, numbers or strings"
+)
+
 # The settings a layer's `stat_params` may hold: every stat and geometry
 # setting a constructor stores there, and the arguments of the
 # `position_*()` objects, which are merged in.
@@ -760,10 +795,53 @@ NULL
   invisible()
 }
 
+# Is `v` of `type`, one of the kinds `.CONST_PARAM_TYPES` names? A missing
+# number, flag or string is refused too: the code that reads it expects a
+# value.
+.is_const_type <- function(v, type) {
+  one <- length(v) == 1L && !anyNA(v)
+  some <- length(v) >= 1L
+  switch(
+    type,
+    number = is.numeric(v) && one && is.finite(v),
+    numbers = is.numeric(v) && some && all(is.finite(v)),
+    flag = is.logical(v) && one,
+    string = is.character(v) && one,
+    "string or NA" = is.atomic(v) &&
+      length(v) == 1L &&
+      (is.character(v) || is.na(v)),
+    "numbers or strings" = (is.numeric(v) || is.character(v)) && some,
+    colours = (is.character(v) || (is.logical(v) && all(is.na(v)))) && some,
+    "flag, numbers or strings" = (is.logical(v) && one) ||
+      ((is.character(v) || is.numeric(v)) && some),
+    TRUE
+  )
+}
+
+# The wording of a type in the refusal.
+.CONST_TYPE_WORDS <- c(
+  number = "a single finite number",
+  numbers = "finite numbers",
+  flag = "`true` or `false`",
+  string = "a single string",
+  "string or NA" = "a single string or null",
+  "numbers or strings" = "numbers or strings",
+  colours = "colour strings",
+  "flag, numbers or strings" = "`true`, `false`, numbers or strings"
+)
+
 # Check a layer's `params` or `stat_params` record against `keys`. `signif`
 # says whether the layer is `mark_signif()`, whose `method` names its test
-# function; every other `method` picks an option by name.
-.check_safe_values <- function(vals, where, columns, keys, signif = FALSE) {
+# function; every other `method` picks an option by name. `types` gives the
+# type a setting must have, by name (`.CONST_PARAM_TYPES`).
+.check_safe_values <- function(
+  vals,
+  where,
+  columns,
+  keys,
+  signif = FALSE,
+  types = NULL
+) {
   .check_spec_keys(vals, keys, where)
   for (nm in names(vals)) {
     v <- vals[[nm]]
@@ -776,7 +854,19 @@ NULL
       }
     }
     is_formula_rec <- is.list(v) && identical(names(v), ".formula")
-    if (is_formula_rec) {
+    if (is_formula_rec && nm %in% names(types)) {
+      # a typed setting holds a value; the reader would build a formula
+      .unsafe_spec(
+        at,
+        paste0(
+          "`",
+          nm,
+          "` must be ",
+          .CONST_TYPE_WORDS[[types[[nm]]]],
+          ", not a formula."
+        )
+      )
+    } else if (is_formula_rec) {
       .parse_safe_expr(v[[".formula"]], at, columns = columns, formula = TRUE)
     } else if (identical(nm, "formula")) {
       # text, or a `{".formula": ...}` record; a model function would read a
@@ -799,6 +889,19 @@ NULL
             nm,
             "` must be a number of at most ",
             format(cap, big.mark = ",", scientific = FALSE),
+            "."
+          )
+        )
+      }
+    } else if (nm %in% names(types) && !is.null(v)) {
+      if (!.is_const_type(v, types[[nm]])) {
+        .unsafe_spec(
+          at,
+          paste0(
+            "`",
+            nm,
+            "` must be ",
+            .CONST_TYPE_WORDS[[types[[nm]]]],
             "."
           )
         )
@@ -922,7 +1025,8 @@ NULL
       L[["params"]],
       paste0(at, "$params"),
       columns,
-      keys = param_keys
+      keys = param_keys,
+      types = .CONST_PARAM_TYPES
     )
     .check_safe_values(
       L[["stat_params"]],
