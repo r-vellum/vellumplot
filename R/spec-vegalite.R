@@ -2628,8 +2628,9 @@ NULL
 #' hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 #' scale writes its levels as the scale's `domain` with the colours vellumplot
 #' draws them in (its palette, else the default one, where Vega-Lite would
-#' draw its own) as its `range`; missing values are a null level drawn in `na.value`, with an "NA"
-#' legend key; on import, that null level becomes the scale's `na.value` again.
+#' draw its own) as its `range`; missing values are a null level drawn in
+#' `na.value`, with an "NA" legend key; on import, that null level becomes
+#' the scale's `na.value` again.
 #' A continuous colour or fill draws its missing values in
 #' `na.value` too (Vega-Lite would leave those rows out), with no legend
 #' key, as in vellumplot. A continuous colour or fill with no colours of its
@@ -2662,24 +2663,24 @@ NULL
 #' escaped (`Sepal\.Length`), as Vega-Lite would read them as a nested
 #' property, and the field is titled with its name as it is; a discrete one
 #' writes its levels as the scale's domain, and a facet on one facets on a
-#' copy of the column under a plain name. The import reads them all back. (Vega-Lite reads no field whose
-#' name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
-#' or date-time x or y axis on a `utc` scale with the ticks vellumplot draws
-#' (as `axis.values`) and the d3 format of its tick labels, so a viewer in
-#' another time zone sees the same labels. A scale's `date_labels` is
-#' written as that format, its strftime conversions translated to d3's; one
-#' d3 lacks (`%C`, `%Z`) or writes otherwise (the locale's `%c`, `%x`,
-#' `%X`) drops the format, reported. The padding flags d3 shares with glibc's
-#' strftime (`%-d` unpadded, `%_d` space-padded, `%0d` zero-padded) pass
-#' through; R's own strftime (macOS, Windows) prints them as they are. The import reads the ticks back as the
-#' scale's breaks and the format as its `date_labels`; a d3 conversion
-#' strftime has no portable form of (an unpadded `%-d`, `%c`, `%x`, `%X`)
-#' leaves the labels to vellumplot, reported. A
+#' copy of the column under a plain name. The import reads them all back.
+#' (Vega-Lite reads no field whose name holds a backslash.) Date-times export as
+#' ISO 8601 in UTC, and a date or date-time x or y axis on a `utc` scale with
+#' the ticks vellumplot draws (as `axis.values`) and the d3 format of its tick
+#' labels, so a viewer in another time zone sees the same labels. A scale's
+#' `date_labels` is written as that format, its strftime conversions translated
+#' to d3's; one d3 lacks (`%C`, `%Z`) or writes otherwise (the locale's `%c`,
+#' `%x`, `%X`) drops the format, reported. The padding flags d3 shares with
+#' glibc's strftime (`%-d` unpadded, `%_d` space-padded, `%0d` zero-padded) pass
+#' through; R's own strftime (macOS, Windows) prints them as they are. The
+#' import reads the ticks back as the scale's breaks and the format as its
+#' `date_labels`; a d3 conversion strftime has no portable form of (an unpadded
+#' `%-d`, `%c`, `%x`, `%X`) leaves the labels to vellumplot, reported. A
 #' date-time in the session's time zone (no `tzone`) keeps Vega-Lite's local
-#' time scale, which labels it in the viewer's zone; one in a named zone,
-#' which Vega-Lite cannot hold, is labelled in UTC and reported. A colour,
-#' fill or size legend over date-times follows the same rule (Vega-Lite then
-#' picks a local or named zone's keys, labelled in vellumplot's format). On import,
+#' time scale, which labels it in the viewer's zone; one in a named zone, which
+#' Vega-Lite cannot hold, is labelled in UTC and reported. A colour, fill or
+#' size legend over date-times follows the same rule (Vega-Lite then picks a
+#' local or named zone's keys, labelled in vellumplot's format). On import,
 #' inline values of a `temporal` field become a `Date` (bare
 #' `YYYY-MM-DD` values) or a `POSIXct`: in UTC on a `utc` scale, and in the
 #' session's time zone on a local one, where a date-time with no offset is
