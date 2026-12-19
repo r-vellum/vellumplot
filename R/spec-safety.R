@@ -166,6 +166,14 @@ NULL
 # `.MAX_SIZE_ARG`.
 .MAX_SIZE_PARAMS <- c(n = 1e5, bins = 1e5, k = 1e4, breaks = 1e4)
 
+# The most breaks or labels a scale or secondary axis may list. Each one is
+# a tick, a grid line and a shaped label, a few milliseconds apiece, so
+# 100,000 of them take most of a minute to draw. An axis or legend stays
+# legible with a few dozen, and a discrete scale labels one per level, so
+# 10,000 leaves room for any real chart; it matches the cap on a stat's
+# `breaks`.
+.MAX_SCALE_VALUES <- 1e4
+
 # Symbols that are constants rather than data.
 .SAFE_SYMBOLS <- c(
   "pi",
@@ -926,6 +934,7 @@ NULL
       signif = identical(L[["stat"]], "signif")
     )
   }
+  .check_scale_sizes(spec[["scales"]])
   facet <- spec[["facet"]]
   .check_spec_keys(facet, .SPEC_RECORD_KEYS$facet, "facet")
   for (side in c("rows", "cols")) {
@@ -950,6 +959,49 @@ NULL
         paste0("facet$", side, "[[", j, "]]"),
         columns = columns
       )
+    }
+  }
+  invisible()
+}
+
+# Refuse a scale or secondary axis that lists more than `.MAX_SCALE_VALUES`
+# breaks or labels. A date or date-time record counts the values under its
+# tag; the reader checks the rest of each slot's shape.
+.check_scale_sizes <- function(scales) {
+  if (!is.list(scales)) {
+    return(invisible())
+  }
+  count <- function(v) {
+    if (.is_time_ir(v)) {
+      v <- v[[intersect(names(v), .TIME_TAGS)[[1]]]]
+    }
+    length(v)
+  }
+  check <- function(rec, where) {
+    for (slot in c("breaks", "labels")) {
+      if (count(rec[[slot]]) > .MAX_SCALE_VALUES) {
+        .unsafe_spec(
+          paste0(where, "$", slot),
+          paste0(
+            "a scale may list at most ",
+            format(.MAX_SCALE_VALUES, big.mark = ",", scientific = FALSE),
+            " ",
+            slot,
+            "."
+          )
+        )
+      }
+    }
+  }
+  for (i in seq_along(scales)) {
+    rec <- scales[[i]]
+    if (!is.list(rec)) {
+      next
+    }
+    at <- paste0("scales[[", i, "]]")
+    check(rec, at)
+    if (is.list(rec[["sec_axis"]])) {
+      check(rec[["sec_axis"]], paste0(at, "$sec_axis"))
     }
   }
   invisible()
