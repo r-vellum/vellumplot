@@ -376,6 +376,38 @@ test_that("Vega-Lite's CSS colours import as colours R draws", {
   expect_null(p@layers[[1]]@params$color)
 })
 
+test_that("histogram bins read back from Vega-Lite export the same numbers", {
+  # bins of a count, not a width, have edges whose differences and sums
+  # differ in their last bits: read back as a `binwidth` and `boundary`,
+  # they must still export the same extent and step
+  d <- data.frame(
+    x = c(-1.37, 0.12, 0.5, 2.05, 3.3, 3.31, 4.9),
+    day = as.Date("2020-01-01") + c(0, 3, 5, 9, 12, 20, 33),
+    t = as.POSIXct("2020-01-01", tz = "UTC") +
+      c(0, 7, 13, 55, 98, 120, 377) *
+        1013
+  )
+  for (p in list(
+    vplot(d) |> mark_histogram(x = x, bins = 7),
+    vplot(d) |> mark_histogram(x = x, binwidth = 0.3),
+    vplot(d) |> mark_histogram(x = day, bins = 6),
+    vplot(d) |> mark_histogram(x = t, bins = 9)
+  )) {
+    vl <- spec_to_vegalite(p)
+    bin <- vl$encoding$x$bin
+    # the extent spans a whole number of steps
+    n <- (bin$extent[2] - bin$extent[1]) / bin$step
+    expect_equal(n, round(n))
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
+  # a temporal field's bins in whole milliseconds
+  bin <- spec_to_vegalite(
+    vplot(d) |> mark_histogram(x = t, bins = 9)
+  )$encoding$x$bin
+  expect_identical(bin$step, round(bin$step))
+  expect_identical(bin$extent, round(bin$extent))
+})
+
 test_that("histogram maps to bar + bin + count", {
   p <- vplot(mtcars) |> mark_histogram(x = mpg)
   vl <- spec_to_vegalite(p)

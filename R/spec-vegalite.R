@@ -2419,10 +2419,31 @@ NULL
       "histogram bins closed on the right (values on an inner edge)"
     )
   }
+  # The bins as a start, a step and their count, so that bins read back
+  # from them (`binwidth`, `boundary`) export the same numbers: the layer's
+  # own `binwidth` and `boundary` where the bins are theirs (their edges
+  # differ from them in the last bits), and the end as the start plus the
+  # bins. A temporal field's are whole epoch milliseconds, which a day or
+  # second divides into and multiplies back from with no drift.
+  step <- w[1]
+  start <- e[1]
+  near <- function(a, b) {
+    is.numeric(a) && length(a) == 1L && isTRUE(abs(a - b) <= tol)
+  }
+  if (near(sp$binwidth, step)) {
+    step <- sp$binwidth
+  }
+  if (near(sp$boundary, start)) {
+    start <- sp$boundary
+  }
   ms <- switch(sc$time_unit %||% "", day = 86400000, second = 1000, 1)
+  if (ms != 1) {
+    step <- round(step * ms)
+    start <- round(start * ms)
+  }
   list(
-    extent = c(e[1], e[length(e)]) * ms,
-    step = w[1] * ms,
+    extent = c(start, start + (length(e) - 1L) * step),
+    step = step,
     nice = FALSE
   )
 }
@@ -2558,8 +2579,10 @@ NULL
 #' scales: values outside their limits export as they are.
 #'
 #' A histogram exports the bins vellumplot draws as its `bin`'s `extent` (the
-#' outer edges), `step` and `nice: false`, in epoch milliseconds for a date or
-#' date-time, where `bin: true` would let Vega-Lite pick its own; these import
+#' outer edges), `step` and `nice: false`, in whole epoch milliseconds for a
+#' date or date-time, where `bin: true` would let Vega-Lite pick its own; the
+#' extent spans a whole number of steps, so bins read back export the same
+#' numbers. These import
 #' as `binwidth` and `boundary`, and every imported bin as `closed = "left"`,
 #' as Vega-Lite bins. A frequency polygon ([mark_freqpoly()]) exports its
 #' bins the same way, less the empty bin its padding adds at each end, which
