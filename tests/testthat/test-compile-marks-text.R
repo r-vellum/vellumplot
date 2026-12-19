@@ -758,3 +758,37 @@ test_that("labels of different colours, opacities and sizes are one text grob", 
   expect_length(prov, 1L)
   expect_identical(prov[[1]]$rows, 1:4)
 })
+
+test_that("an angle turns each label's box with its text, as ggplot2", {
+  df <- data.frame(x = 1:3, y = 1:3, lab = c("a", "b", "c"), a = c(0, 45, 90))
+  grobs <- .grobs_of(
+    vplot(df) |> mark_label(x = x, y = y, label = lab, angle = a)
+  )
+  boxes <- Filter(
+    function(g) S7::S7_inherits(g, vellum:::grob_roundrect),
+    grobs
+  )
+  turned <- vapply(
+    boxes,
+    function(g) if (is.null(g@vp)) 0 else g@vp@angle,
+    numeric(1)
+  )
+  # the level label stays in the batch; each turned one is its own box,
+  # rotated about its anchor
+  expect_setequal(turned, c(0, 45, 90))
+  tx <- Filter(
+    function(g) identical(g@label, df$lab),
+    .text_grobs(
+      vplot(df) |> mark_label(x = x, y = y, label = lab, angle = a)
+    )
+  )
+  expect_length(tx, 1L)
+  expect_identical(tx[[1]]@rot, df$a)
+  # a constant angle turns every label
+  boxes <- Filter(
+    function(g) S7::S7_inherits(g, vellum:::grob_roundrect),
+    .grobs_of(vplot(df) |> mark_label(x = x, y = y, label = lab, angle = 30))
+  )
+  expect_length(boxes, 3L)
+  expect_true(all(vapply(boxes, function(g) g@vp@angle, numeric(1)) == 30))
+})
