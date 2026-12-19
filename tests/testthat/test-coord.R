@@ -86,6 +86,19 @@ test_that("coord_cartesian(expand = FALSE) ends the axes on the data, as ggplot2
   expect_renders(pts |> coord_cartesian(expand = FALSE))
 })
 
+test_that("an NA coord limit on a discrete axis ends at the bars, as ggplot2", {
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  xdom <- function(xlim) {
+    p <- vplot(d) |>
+      mark_bar(x = g, y = n) |>
+      coord_cartesian(xlim = xlim, expand = FALSE)
+    build_panels(p)$scales$x$domain
+  }
+  # ggplot2 4.0.3 panel ranges: the NA end is the outer edge of the end bar
+  expect_equal(xdom(c(NA, 2.5)), c(0.55, 2.5))
+  expect_equal(xdom(c(1.5, NA)), c(1.5, 3.45))
+})
+
 test_that("coord_cartesian(expand =) picks the panel sides, as ggplot2", {
   dom <- function(p) {
     sc <- build_panels(p)$scales
