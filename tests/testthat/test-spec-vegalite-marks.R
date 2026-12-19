@@ -600,6 +600,62 @@ test_that("bars along a discrete y export as horizontal", {
   expect_null(spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = v))$mark$orient)
 })
 
+test_that("stacked bars and areas export the level order vellumplot stacks in", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 3),
+    x = rep(1:3, 2),
+    f = factor(rep(c("p", "q", "r"), 2), levels = c("q", "r", "p")),
+    n = 1:6
+  )
+  # Vega-Lite stacks bars and areas in descending order of the field, which
+  # puts the first level on top only when the levels ascend: levels in
+  # another order stack by their position, the first on top
+  order <- list(
+    field = "vellumplot_stack_order",
+    type = "quantitative",
+    sort = "descending"
+  )
+  calc <- list(list(
+    calculate = "indexof(['q','r','p'], datum['f'])",
+    as = "vellumplot_stack_order"
+  ))
+  for (p in list(
+    vplot(d) |> mark_bar(x = g, y = n, fill = f),
+    vplot(d) |> mark_bar(y = g, x = n, fill = f),
+    vplot(d) |> mark_area(x = x, y = n, fill = f)
+  )) {
+    vl <- spec_to_vegalite(p)
+    expect_identical(vl$encoding$order, order)
+    expect_identical(vl$transform, calc)
+  }
+  # levels already ascending, and bars that do not stack, need no order
+  asc <- transform(d, f = as.character(f))
+  for (p in list(
+    vplot(asc) |> mark_bar(x = g, y = n, fill = f),
+    vplot(d) |> mark_bar(x = g, y = n, fill = f, position = "dodge")
+  )) {
+    vl <- spec_to_vegalite(p)
+    expect_null(vl$encoding$order)
+    expect_null(vl$transform)
+  }
+  # the import leaves the computed order out
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n, fill = f))
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "fill"))
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, y = n, fill = f),
+    json = TRUE
+  )))
+})
+
 test_that("a counted bar chart round-trips through Vega-Lite", {
   for (p in list(
     vplot(mtcars) |> mark_bar(x = cyl),

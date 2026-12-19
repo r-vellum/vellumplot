@@ -269,6 +269,10 @@ NULL
 # ascending order.
 .VL_PIE_ORDER <- "vellumplot_pie_order"
 
+# The field stacked bars and areas are ordered by, when their levels are not
+# in ascending order.
+.VL_STACK_ORDER <- "vellumplot_stack_order"
+
 # The expression `.vl_pie_radius()` scales a donut's hole by.
 .VL_RADIUS_EXPR <- " * min(width, height) / 2"
 
@@ -2479,6 +2483,11 @@ NULL
 #' default blue); a hollow mark (`filled: false`) keeps its colour as
 #' `color`, with a transparent `fill`.
 #'
+#' Stacked bars and areas whose fill levels are in another order than
+#' Vega-Lite's ascending one stack by an `order` computed from the levels,
+#' so the first level is on top, as vellumplot stacks it; the import leaves
+#' that computed order out.
+#'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
 #' them stay in the data (drawn past the axis), where vellumplot removes them
@@ -2998,29 +3007,41 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # the type follows the field, where an imported channel has it
       enc[[vlc]] <- d[union(intersect(c("field", "type"), names(d)), names(d))]
     }
-    pie_order <- NULL
+    stack_order <- NULL
     if (pie && !is.null(enc$theta)) {
       enc$theta <- .vl_pie_theta(enc$theta, spec$coord)
       mark_def <- c(mark_def, .vl_pie_radius(spec$coord))
-      # vellumplot stacks the slices in the fill's level order, Vega-Lite in
-      # ascending order of the field: levels in another order stack by
-      # their position in it, computed into a field of its own
-      fill_aes <- intersect(c("fill", "color"), names(L$encoding))[1]
-      lv <- if (!is.na(fill_aes) && is.character(enc$color$field)) {
-        .vl_level_order(trained[[fill_aes]], RL$values[[fill_aes]])
-      }
-      if (length(lv)) {
-        pie_order <- list(list(
-          calculate = paste0(
-            "indexof(",
-            .vl_expr_array(.vl_typed_domain(lv, RL$values[[fill_aes]])),
-            ", datum[",
-            .vl_expr_quote(enc$color$field),
-            "])"
-          ),
-          as = .VL_PIE_ORDER
-        ))
-        enc$order <- list(field = .VL_PIE_ORDER, type = "quantitative")
+    }
+    # vellumplot stacks in the fill's level order: the first level on top of
+    # stacked bars and areas, and first around a pie. Vega-Lite stacks a pie
+    # in ascending order of the field, and bars and areas in descending order
+    # (the first value on top), which match only when the levels ascend:
+    # levels in another order (or with missing values) stack by their
+    # position in them, computed into a field of its own.
+    stacked <- if (pie) {
+      !is.null(enc$theta)
+    } else {
+      L$mark %in% c("bar", "area") && identical(L$position, "stack")
+    }
+    fill_aes <- intersect(c("fill", "color"), names(L$encoding))[1]
+    lv <- if (stacked && !is.na(fill_aes) && is.character(enc$color$field)) {
+      .vl_level_order(trained[[fill_aes]], RL$values[[fill_aes]])
+    }
+    if (length(lv)) {
+      as <- if (pie) .VL_PIE_ORDER else .VL_STACK_ORDER
+      stack_order <- list(list(
+        calculate = paste0(
+          "indexof(",
+          .vl_expr_array(.vl_typed_domain(lv, RL$values[[fill_aes]])),
+          ", datum[",
+          .vl_expr_quote(enc$color$field),
+          "])"
+        ),
+        as = as
+      ))
+      enc$order <- list(field = as, type = "quantitative")
+      if (!pie) {
+        enc$order$sort <- "descending"
       }
     }
     tip <- if (i <= length(tips)) tips[[i]]
@@ -3142,7 +3163,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else {
       na[c("mark", "encoding")]
     }
-    res$transform <- c(na$transform, pie_order)
+    res$transform <- c(na$transform, stack_order)
     res
   }
 
@@ -3750,9 +3771,9 @@ spec_from_vegalite <- function(
       }
       # the stacking order the export computes is the fill's level order
       if (
-        arc &&
-          identical(vlc, "order") &&
-          identical(def$field, .VL_PIE_ORDER)
+        identical(vlc, "order") &&
+          ((arc && identical(def$field, .VL_PIE_ORDER)) ||
+            identical(def$field, .VL_STACK_ORDER))
       ) {
         next
       }

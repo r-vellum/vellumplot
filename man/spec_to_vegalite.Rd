@@ -94,6 +94,11 @@ encoding on a bar, area, rect or arc is its \code{fill} and a stroke its
 default blue); a hollow mark (\code{filled: false}) keeps its colour as
 \code{color}, with a transparent \code{fill}.
 
+Stacked bars and areas whose fill levels are in another order than
+Vega-Lite's ascending one stack by an \code{order} computed from the levels,
+so the first level is on top, as vellumplot stacks it; the import leaves
+that computed order out.
+
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them
