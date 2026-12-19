@@ -113,7 +113,11 @@ log10 axis labels as ggplot2's does, with \code{\link[=format]{format()}}: plain
 they are no wider than scientific notation ("1", "10", "100"), else
 "1e+03", "1e+04".}
 
-\item{name}{Axis title, or \code{NULL} to derive from the encoding.}
+\item{name}{Axis title, or \code{NULL} to derive from the encoding. ggplot2
+takes the title first, so a continuous scale given one string or an
+\code{\link[=expression]{expression()}} in place of \code{limits} (and no \code{name}) reads it as the
+title: \code{scale_y_continuous("Weight")} works as in ggplot2. A discrete
+scale reads it as its one level; write \verb{name = } there.}
 
 \item{expand}{Axis padding beyond the data. \code{NULL} (default) keeps the usual
 5\% breathing room; a numeric \code{c(mult, add)} sets a proportion of the range

@@ -474,7 +474,11 @@ derive <- function() structure(list(), class = "derived")
 #'   log10 axis labels as ggplot2's does, with [format()]: plain digits while
 #'   they are no wider than scientific notation ("1", "10", "100"), else
 #'   "1e+03", "1e+04".
-#' @param name Axis title, or `NULL` to derive from the encoding.
+#' @param name Axis title, or `NULL` to derive from the encoding. ggplot2
+#'   takes the title first, so a continuous scale given one string or an
+#'   [expression()] in place of `limits` (and no `name`) reads it as the
+#'   title: `scale_y_continuous("Weight")` works as in ggplot2. A discrete
+#'   scale reads it as its one level; write `name = ` there.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range
 #'   plus a constant (either may be `0`), applied to both ends. Both act in the
@@ -632,6 +636,9 @@ scale_y_reverse <- function(plot, ...) {
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
+  moved <- .name_given_first(limits, name)
+  limits <- moved$limits
+  name <- moved$name
   .check_position_limits(limits, call = call)
   .add_scale(
     plot,
@@ -648,6 +655,23 @@ scale_y_reverse <- function(plot, ...) {
       oob = .check_oob(oob)
     )
   )
+}
+
+# ggplot2's position scales take the axis title as their first argument, so
+# ported code writes `scale_y_continuous("Weight")`; here the first argument
+# after the plot is `limits`. A continuous or date scale's limits are never
+# one string or an expression, so such a value given as `limits`, with no
+# `name`, is the title. A discrete scale's limits can be one string, so it
+# does not get this reading.
+.name_given_first <- function(limits, name) {
+  is_title <- (is.character(limits) &&
+    length(limits) == 1L &&
+    !is.na(limits)) ||
+    is.expression(limits)
+  if (is_title && is.null(name)) {
+    return(list(limits = NULL, name = limits))
+  }
+  list(limits = limits, name = name)
 }
 
 # Shared body of scale_x_discrete() / scale_y_discrete().
@@ -1255,7 +1279,9 @@ scale_y_discrete <- function(
 #'   be a labelling function of the break dates, such as
 #'   [scales::label_date()]; [waiver()] (the default) formats the dates and
 #'   `NULL` hides the tick labels.
-#' @param name Axis title, or `NULL` to derive from the encoding.
+#' @param name Axis title, or `NULL` to derive from the encoding. As in
+#'   ggplot2, one string or an [expression()] given in place of `limits` (and
+#'   no `name`) is the title: `scale_x_date("Day")`.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
 #'   axis. Same as `guides(x = )` / `guides(y = )`.
@@ -1485,6 +1511,9 @@ scale_y_time <- function(
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
+  moved <- .name_given_first(limits, name)
+  limits <- moved$limits
+  name <- moved$name
   .check_continuous_limits(limits, "limits", call = call)
   .check_time_limits_class(limits, type, call = call)
   .check_date_interval(date_breaks, "date_breaks", type, call = call)

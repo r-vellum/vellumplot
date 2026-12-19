@@ -117,7 +117,9 @@ be a labelling function of the break dates, such as
 \code{\link[scales:label_date]{scales::label_date()}}; \code{\link[=waiver]{waiver()}} (the default) formats the dates and
 \code{NULL} hides the tick labels.}
 
-\item{name}{Axis title, or \code{NULL} to derive from the encoding.}
+\item{name}{Axis title, or \code{NULL} to derive from the encoding. As in
+ggplot2, one string or an \code{\link[=expression]{expression()}} given in place of \code{limits} (and
+no \code{name}) is the title: \code{scale_x_date("Day")}.}
 
 \item{guide}{The axis guide: \code{\link[=guide_axis]{guide_axis()}} to stagger, rotate or thin the
 labels, \code{"none"} for no labels or ticks, or \code{NULL} (default) for the plain
