@@ -537,19 +537,56 @@ CoordSpec <- S7::new_class(
 # Reuses the position-transform registry (`.TRANSFORMS`, compile-train.R); also
 # accepts a `scales::transform_*()` object (its `$transform`). NULL -> identity.
 .resolve_coord_trans <- function(t, arg) {
+  .coord_trans_obj(t, arg)$transform
+}
+
+# The transform object (`transform` and `inverse`) behind a coord_trans axis
+# argument, as `.resolve_coord_trans()` reads it.
+.coord_trans_obj <- function(t, arg) {
   if (is.null(t)) {
-    return(function(x) x)
+    return(.TRANSFORMS$identity)
   }
   if (is.character(t)) {
-    tr <- .TRANSFORMS[[t]] %||% .scales_trans(t, arg)
-    return(tr$transform)
+    return(.TRANSFORMS[[t]] %||% .scales_trans(t, arg))
   }
   if (is.list(t) && is.function(t$transform)) {
-    return(t$transform)
+    return(t)
   }
   cli::cli_abort(
     "{.arg {arg}} must be a transform name or a {.fn scales::transform_*} object."
   )
+}
+
+# The coord_trans() transform of position axis `aes` when it is nonlinear,
+# else NULL. The axis pads its range in that transform's space, as ggplot2
+# does, so a log axis over 1234 to 98765 pads to about 990 to 123000 rather
+# than past zero.
+.coord_pad_trans <- function(co, aes) {
+  if (!identical(co@kind, "trans") || !aes %in% c("x", "y")) {
+    return(NULL)
+  }
+  t <- if (identical(aes, "x")) co@xtrans else co@ytrans
+  if (.is_linear_trans(t)) {
+    return(NULL)
+  }
+  .coord_trans_obj(t, aes)
+}
+
+# Pad native range `dom` as `.expand_domain()` does, but in the space of the
+# coord_trans() transform `pad_trans` (`.coord_pad_trans()`), and map the
+# padded range back. An end the transform cannot map back (padding below
+# zero on a sqrt axis) stays on the data. A range the transform cannot map
+# at all pads as usual, and the coord reports it (`.trans_ctx()`).
+.expand_domain_in <- function(dom, scalespec, pad_trans) {
+  if (is.null(pad_trans)) {
+    return(.expand_domain(dom, scalespec))
+  }
+  cdom <- suppressWarnings(pad_trans$transform(dom))
+  if (!all(is.finite(cdom))) {
+    return(.expand_domain(dom, scalespec))
+  }
+  out <- .break_range(.expand_domain(sort(cdom), scalespec), dom, pad_trans)
+  if (dom[1] > dom[2]) rev(out) else out
 }
 
 # Is an axis transform linear (identity/reverse)? Linear axes need no polyline
@@ -941,6 +978,10 @@ coord_radial <- function(
 #' `"log2"`) or a `scales::transform_*()` object. It is
 #' intended for continuous position axes; `"reverse"` is better expressed as
 #' `scale_*(trans = "reverse")`.
+#'
+#' As in ggplot2, the scale's padding (`expand =`) is added in the transformed
+#' space, so a log axis over 1234 to 98765 runs from about 990 to 123000
+#' rather than past zero, and the breaks are picked over that padded range.
 #'
 #' @param plot A [PlotSpec].
 #' @param x,y Display transform for that axis (default `"identity"`).

@@ -724,6 +724,31 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y", {
   )
 })
 
+test_that("coord_trans() pads an axis in the transformed space, as ggplot2", {
+  d <- data.frame(x = c(1234, 5000, 98765), y = 1:3)
+  p <- vplot(d) |> mark_point(x = x, y = y) |> coord_trans(x = "log10")
+  sc <- .build_panels(p)$scales$x
+  # 5% of the log10 range each side: ggplot2 draws log10 2.997 to 5.090
+  expect_equal(log10(sc$domain), c(2.996, 5.090), tolerance = 1e-3)
+  expect_identical(sc$labels, c("30000", "60000", "90000", "120000"))
+  expect_no_error(vellum::as_vellum_scene(p))
+  # an additive expansion is in transformed units too
+  q <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(expand = c(0, 2)) |>
+    coord_trans(y = "log10")
+  expect_equal(
+    log10(.build_panels(q)$scales$y$domain),
+    log10(c(10.4, 33.9)) + c(-2, 2),
+    tolerance = 1e-6
+  )
+  # padding that the transform cannot map back stays on the data
+  z <- vplot(data.frame(x = c(0, 1, 100), y = 1:3)) |>
+    mark_point(x = x, y = y) |>
+    coord_trans(x = "sqrt")
+  expect_equal(sqrt(.build_panels(z)$scales$x$domain), c(0, 10.5))
+})
+
 test_that("coord_trans() rejects a 'reverse' transform", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(coord_trans(p, y = "reverse"), "reverse")

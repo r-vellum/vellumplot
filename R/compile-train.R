@@ -991,7 +991,8 @@ NULL
   include_zero = FALSE,
   lim = NULL,
   fit = NULL,
-  pad_ends = c(TRUE, TRUE)
+  pad_ends = c(TRUE, TRUE),
+  pad_trans = NULL
 ) {
   name <- title # resolved by the titles record (.plot_titles)
   raw <- do.call(c, values) # combine across layers, preserving class
@@ -1024,7 +1025,8 @@ NULL
       include_zero,
       lim,
       fit = fit,
-      pad_ends = pad_ends
+      pad_ends = pad_ends,
+      pad_trans = pad_trans
     )
   } else {
     .train_position_discrete(
@@ -1434,7 +1436,8 @@ NULL
   include_zero,
   lim = NULL,
   fit = NULL,
-  pad_ends = c(TRUE, TRUE)
+  pad_ends = c(TRUE, TRUE),
+  pad_trans = NULL
 ) {
   .check_time_trans(raw, scalespec, aesthetic)
   is_time <- inherits(raw, c("Date", "POSIXct", "hms")) ||
@@ -1535,7 +1538,7 @@ NULL
       raw <- .new_hms(as.numeric(raw))
     }
     tfun <- .oob_wrap(function(v) as.numeric(v), scalespec, oob_rng)
-    domain <- .expand_domain(rng, scalespec)
+    domain <- .expand_domain_in(rng, scalespec, pad_trans)
     unpadded <- rng
     # Breaks span the expanded range, as ggplot2 computes them, so a break in
     # the padding beyond the data is drawn too. That range follows the
@@ -1630,7 +1633,7 @@ NULL
     # it. Only a descending `rng` (limits given high-to-low) reverses the
     # axis, for every transform.
     tdom <- sort(tdom, decreasing = rng[1] > rng[2])
-    domain <- .expand_domain(tdom, scalespec)
+    domain <- .expand_domain_in(tdom, scalespec, pad_trans)
     unpadded <- tdom
     # A reverse transform flips the axis direction by decreasing the domain.
     if (isTRUE(tr$flip)) {
@@ -3465,6 +3468,7 @@ NULL
       is.null(lim) &&
       (isTRUE(co@radial) || is.null(scalespec) || is.null(scalespec@expand)))
   pad_ends <- if (data_breaks) c(FALSE, FALSE) else .coord_expand_ends(co, aes)
+  pad_trans <- .coord_pad_trans(co, aes)
   sc <- .train_position(
     aes,
     values,
@@ -3473,7 +3477,8 @@ NULL
     include_zero,
     lim,
     fit,
-    pad_ends
+    pad_ends,
+    pad_trans
   )
   # Bars on a continuous x, and tiles / rasters on either axis, reach half a
   # cell past their centres: train on those edges too, as ggplot2 does, so the
@@ -3497,7 +3502,8 @@ NULL
       include_zero,
       lim,
       fit,
-      pad_ends
+      pad_ends,
+      pad_trans
     )
   }
   sc <- .widen_for_footprints(
