@@ -496,6 +496,21 @@ NULL
   out
 }
 
+# `spec` with the limits function of each continuous position scale
+# replaced by its entry in `limits` (by aesthetic), where it has one.
+.spec_with_limits <- function(spec, limits) {
+  for (i in seq_along(spec@scales)) {
+    sc <- spec@scales[[i]]
+    lim <- limits[[sc@aesthetic]]
+    if (
+      sc@aesthetic %in% c("x", "y") && is.function(sc@domain) && !is.null(lim)
+    ) {
+      spec@scales[[i]]@domain <- lim
+    }
+  }
+  spec
+}
+
 # What the limits function of each continuous position scale of `spec` (an
 # animation's whole spec, every state's rows) returns for the range of all
 # its data before the stats, by aesthetic, or NULL when none has one. Every
@@ -1635,8 +1650,18 @@ NULL
   # trained once over every state and are injected here instead of retrained, and
   # every aesthetic is shared (a frozen animation never has free/independent
   # scales) so axis breaks don't move between frames -- the non-reactive contract.
+  # An animation's pass that freezes the scales (`limits` given, no frozen
+  # scales) keeps only each state's resolved layers, so its scales train
+  # under the limits for all the data: a limits function is never called
+  # for one state's range. Its elements are not censored after the stat
+  # (below); the keyframes censor them against the frozen limits.
+  tspec <- if (!is.null(limits) && is.null(frozen_scales)) {
+    .spec_with_limits(spec, limits)
+  } else {
+    spec
+  }
   if (is.null(frozen_scales)) {
-    shared <- .train_scales(spec, all_res, titles = titles)
+    shared <- .train_scales(tspec, all_res, titles = titles)
   } else {
     shared <- frozen_scales
     free_x <- FALSE
@@ -1663,7 +1688,7 @@ NULL
         return(shared[[aes]])
       }
       .train_axis(
-        spec,
+        tspec,
         res,
         aes,
         title,
