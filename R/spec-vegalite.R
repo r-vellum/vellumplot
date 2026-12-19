@@ -3912,9 +3912,7 @@ spec_from_vegalite <- function(
       ) {
         srec <- list(
           aesthetic = aes,
-          type = if (threshold) {
-            "binned"
-          } else if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
+          type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
             "discrete"
           } else {
             "continuous"
@@ -4049,6 +4047,12 @@ spec_from_vegalite <- function(
         if (is.numeric(mid) && length(mid) == 1L && is.finite(mid)) {
           srec$midpoint <- mid
         }
+        # a threshold scale's bins, framed by the data, as
+        # `scale_*_binned()` frames its own
+        if (threshold) {
+          srec$type <- "binned"
+          srec$style <- "extended"
+        }
         srec <- .vl_null_level_from_vl(srec)
         if (identical(aes, "size") && identical(mark, "point")) {
           srec <- .vl_point_size_from_vl(srec)
@@ -4061,11 +4065,6 @@ spec_from_vegalite <- function(
         }
         if (!is.null(brk)) {
           srec$breaks <- brk
-        }
-        # the breaks between the bins, framed by the data, as
-        # `scale_*_binned()` frames its own
-        if (threshold) {
-          srec$style <- "extended"
         }
         srec$date_labels <- date_labels
         scales[[length(scales) + 1]] <<- srec
