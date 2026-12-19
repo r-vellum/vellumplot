@@ -528,6 +528,8 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
     out <- expect_no_warning(spec_to_vegalite(q))
     expect_null(out$mark$box)
     expect_false(is.null(out$encoding$stroke))
+    # the median is a line in the stroke, not Vega-Lite's white tick
+    expect_identical(out$mark$median, list(color = "transparent"))
     back <- expect_no_warning(spec_from_vegalite(out))
     expect_identical(spec_to_vegalite(back), out)
   }
@@ -1177,6 +1179,7 @@ test_that("an exported spec validates against the Vega-Lite schema", {
     vplot(d) |> mark_boxplot(x = g, y = b),
     vplot(d) |> mark_boxplot(x = g, y = b, color = g),
     vplot(d) |> mark_boxplot(x = g, y = b, fill = g, color = "black"),
+    vplot(d) |> mark_boxplot(x = g, y = b, fill = "grey80", color = g),
     vplot(transform(d, g = c("u", NA, "v"))) |>
       mark_point(x = a, y = b, size = g),
     vplot(d) |> mark_histogram(x = a, bins = 3),
