@@ -711,6 +711,22 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y", {
   )
 })
 
+test_that("coord_trans() rejects a 'reverse' transform", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(coord_trans(p, y = "reverse"), "reverse")
+  expect_error(coord_trans(p, x = "reverse"), "reverse")
+  # a scales::transform object named "reverse" is caught too
+  expect_error(coord_trans(p, y = scales::transform_reverse()), "reverse")
+})
+
+test_that("coord_trans() takes any scales transform name, as its object", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_identical(
+    svg_file_of(p |> coord_trans(y = "log2")),
+    svg_file_of(p |> coord_trans(y = scales::transform_log2()))
+  )
+})
+
 test_that("coord_trans(expand = FALSE) ends the axes on the data, as ggplot2", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   sc <- .build_panels(p |> coord_trans(y = "log10", expand = FALSE))$scales
@@ -726,22 +742,6 @@ test_that("coord_trans(expand = FALSE) ends the axes on the data, as ggplot2", {
   expect_error(coord_trans(p, expand = "no"), "expand")
   expect_no_error(
     vellum::as_vellum_scene(p |> coord_trans(y = "log10", expand = FALSE))
-  )
-})
-
-test_that("coord_trans() rejects a 'reverse' transform", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  expect_error(coord_trans(p, y = "reverse"), "reverse")
-  expect_error(coord_trans(p, x = "reverse"), "reverse")
-  # a scales::transform object named "reverse" is caught too
-  expect_error(coord_trans(p, y = scales::transform_reverse()), "reverse")
-})
-
-test_that("coord_trans() takes any scales transform name, as its object", {
-  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  expect_identical(
-    svg_file_of(p |> coord_trans(y = "log2")),
-    svg_file_of(p |> coord_trans(y = scales::transform_log2()))
   )
 })
 
