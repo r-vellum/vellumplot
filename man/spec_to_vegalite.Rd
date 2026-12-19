@@ -101,8 +101,10 @@ same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.
 
 A histogram exports the bins vellumplot draws as its \code{bin}'s \code{extent} (the
-outer edges), \code{step} and \code{nice: false}, in epoch milliseconds for a date or
-date-time, where \code{bin: true} would let Vega-Lite pick its own; these import
+outer edges), \code{step} and \code{nice: false}, in whole epoch milliseconds for a
+date or date-time, where \code{bin: true} would let Vega-Lite pick its own; the
+extent spans a whole number of steps, so bins read back export the same
+numbers. These import
 as \code{binwidth} and \code{boundary}, and every imported bin as \code{closed = "left"},
 as Vega-Lite bins. Uneven \code{breaks}, bins on a transformed axis
 and bins of free facet panels have no such form and export \code{bin: true},
