@@ -2307,17 +2307,32 @@ NULL
   hi <- paste0(aes, "max")
   edges <- lapply(built$panels, function(p) {
     v <- if (i <= length(p$resolved)) p$resolved[[i]]$values
-    if (is.null(v[[lo]]) || is.null(v[[hi]])) {
+    if (!is.null(v[[lo]]) && !is.null(v[[hi]])) {
+      lows <- as.numeric(v[[lo]])
+      highs <- as.numeric(v[[hi]])
+    } else if (!is.null(v[[aes]]) && length(v$width) == length(v[[aes]])) {
+      # a frequency polygon holds its bins' midpoints and widths
+      mid <- as.numeric(v[[aes]])
+      half <- as.numeric(v$width) / 2
+      lows <- mid - half
+      highs <- mid + half
+    } else {
       return(NULL)
     }
     # each bin's lower edge, once (a stacked histogram has a row per bin
     # and group), and the last one's upper edge: an upper edge can differ
     # from the next lower one in its last bits
-    lows <- sort(as.numeric(v[[lo]]))
-    top <- max(as.numeric(v[[hi]]))
+    lows <- sort(lows)
+    top <- max(highs)
     tol <- 1e-8 * max(abs(top - lows[1]), 1e-12)
     lows <- lows[c(TRUE, diff(lows) > tol)]
-    c(lows, top)
+    e <- c(lows, top)
+    # a padded frequency polygon adds an empty bin at each end, which
+    # Vega-Lite, binning the data, draws no point for
+    if (isTRUE(sp$pad) && length(e) > 3L) {
+      e <- e[-c(1L, length(e))]
+    }
+    e
   })
   edges <- Filter(length, edges)
   if (!length(edges)) {
@@ -2489,7 +2504,9 @@ NULL
 #' outer edges), `step` and `nice: false`, in epoch milliseconds for a date or
 #' date-time, where `bin: true` would let Vega-Lite pick its own; these import
 #' as `binwidth` and `boundary`, and every imported bin as `closed = "left"`,
-#' as Vega-Lite bins. Uneven `breaks`, bins on a transformed axis
+#' as Vega-Lite bins. A frequency polygon ([mark_freqpoly()]) exports its
+#' bins the same way, less the empty bin its padding adds at each end, which
+#' Vega-Lite does not draw. Uneven `breaks`, bins on a transformed axis
 #' and bins of free facet panels have no such form and export `bin: true`,
 #' reported. Vega-Lite's bins are closed on the left, so a value on an inner
 #' edge of bins closed on the right (the default) counts in the next bin
