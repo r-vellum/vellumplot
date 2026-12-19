@@ -314,50 +314,86 @@ NULL
 
   # Background, colour, opacity and size ride along per label, so the boxes
   # are one grob and the texts another, each painting in row order; every
-  # box paints before every text.
+  # box paints before every text. Turned boxes are one grob each, after the
+  # level ones.
   idx <- which(keep)
   if (!length(idx)) {
     return(scene)
   }
   a <- .elem_alpha(alpha[idx])
   xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
+  r <- vellum::vl_unit(
+    L$params$label_radius %||%
+      .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
+    "mm"
+  )
+  box_lwd <- if (!all(is.na(border[idx]))) lwd
+  # A rotated label turns its box with its text about the anchor, as
+  # ggplot2's `geom_label()` does. A repelled label stays level: the solver
+  # places upright boxes.
+  ang <- if (repel_on) rep(0, length(idx)) else .text_angle(L, n)[idx]
+  ang[!is.finite(ang)] <- 0
+  flat <- ang == 0
   # Key the background box, not the text on top: the rounded rect is the whole
   # label's hit target, and (being a keyed batch mark) it contributes exactly
   # one `scene_model()` row per label when keyed and none when not -- so a label
   # is one addressable element, never two. The text stays unkeyed backdrop-side.
   # For a repel layer the background is named "repelbg:..." so it moves in
   # lockstep with its text ("repel:...", which the solver actually places).
-  scene <- .draw(
-    scene,
-    vellum::roundrect_grob(
-      x = xy$x,
-      y = xy$y,
-      width = ws[idx],
-      height = hs[idx],
-      r = vellum::vl_unit(
-        L$params$label_radius %||%
-          .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
-        "mm"
+  if (any(flat)) {
+    j <- which(flat)
+    scene <- .draw(
+      scene,
+      vellum::roundrect_grob(
+        x = xy$x[j],
+        y = xy$y[j],
+        width = ws[idx[j]],
+        height = hs[idx[j]],
+        r = r,
+        sketch = sk,
+        name = if (repel_on) .repel_name(0L, bg = TRUE),
+        gp = vellum::vl_gpar(lwd = box_lwd, lty = L$params$linetype),
+        col = .one_or_all(border[idx[j]]),
+        fill = .one_or_all(bg[idx[j]]),
+        alpha = .elem_alpha(alpha[idx[j]])
       ),
-      sketch = sk,
-      name = if (repel_on) .repel_name(0L, bg = TRUE),
-      gp = vellum::vl_gpar(
-        lwd = if (!all(is.na(border[idx]))) lwd,
-        lty = L$params$linetype
+      # PROVENANCE: the layer rows the boxes draw, one per label.
+      rows = idx[j]
+    )
+  }
+  # A turned box is drawn centred in a zero-size viewport at its anchor that
+  # is rotated by the label's angle.
+  for (j in which(!flat)) {
+    scene <- .draw(
+      scene,
+      vellum::roundrect_grob(
+        width = ws[idx[j]],
+        height = hs[idx[j]],
+        r = r,
+        sketch = sk,
+        vp = vellum::vl_viewport(
+          x = xy$x[j],
+          y = xy$y[j],
+          width = vellum::vl_unit(0, "mm"),
+          height = vellum::vl_unit(0, "mm"),
+          angle = ang[j]
+        ),
+        gp = vellum::vl_gpar(lwd = box_lwd, lty = L$params$linetype),
+        col = border[idx[j]],
+        fill = bg[idx[j]],
+        alpha = .elem_alpha(alpha[idx[j]])
       ),
-      col = .one_or_all(border[idx]),
-      fill = .one_or_all(bg[idx]),
-      alpha = a
-    ),
-    # PROVENANCE: `idx` are the layer rows the boxes draw, one per label.
-    rows = idx
-  )
+      # PROVENANCE: the layer row this box draws.
+      rows = idx[j]
+    )
+  }
   scene <- .draw(
     scene,
     vellum::text_grob(
       label[idx],
       xy$x,
       xy$y,
+      rot = .one_or_all(ang),
       name = if (repel_on) .repel_name(0L),
       col = .one_or_all(col[idx]),
       alpha = a,
