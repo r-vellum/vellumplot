@@ -30,6 +30,10 @@ The transform is separable per axis. Each of \code{x}/\code{y} is a transform na
 \code{"log2"}) or a \verb{scales::transform_*()} object. It is
 intended for continuous position axes; \code{"reverse"} is better expressed as
 \code{scale_*(trans = "reverse")}.
+
+As in ggplot2, the scale's padding (\verb{expand =}) is added in the transformed
+space, so a log axis over 1234 to 98765 runs from about 990 to 123000
+rather than past zero, and the breaks are picked over that padded range.
 }
 \examples{
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "log10")
