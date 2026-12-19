@@ -269,6 +269,10 @@ NULL
 # ascending order.
 .VL_PIE_ORDER <- "vellumplot_pie_order"
 
+# Vega-Lite's default view, in pixels: the size an arc's radius is half of
+# when the spec gives none.
+.VL_VIEW_SIZE <- c(width = 200, height = 200)
+
 # The expression `.vl_pie_radius()` scales a donut's hole by.
 .VL_RADIUS_EXPR <- " * min(width, height) / 2"
 
@@ -276,9 +280,16 @@ NULL
 # range (`start`, `direction`) and its `innerRadius` (the hole), as the
 # export writes them. With no such range, Vega-Lite's own (0 to 2 pi) stacks
 # the first level clockwise from twelve o'clock, which vellumplot draws with
-# `direction = -1`. A hole in pixels, or in an expression of another form,
-# has no vellumplot equivalent: reported through `note`.
-.vl_pie_coord_from_vl <- function(range, m, note = function(x) NULL) {
+# `direction = -1`. A hole in pixels is its share of Vega-Lite's default
+# radius, half the shorter side of the view (`size`, its width and height in
+# pixels); one that fills the circle, or an expression of another form, has
+# no vellumplot equivalent: reported through `note`.
+.vl_pie_coord_from_vl <- function(
+  range,
+  m,
+  note = function(x) NULL,
+  size = .VL_VIEW_SIZE
+) {
   start <- 0
   direction <- -1
   rg <- suppressWarnings(as.numeric(unlist(range)))
@@ -300,6 +311,11 @@ NULL
     num <- sub(.VL_RADIUS_EXPR, "", ir$expr, fixed = TRUE)
     r <- suppressWarnings(as.numeric(num))
     if (!identical(num, ir$expr) && isTRUE(r > 0 && r < 1)) {
+      rmin <- r
+    }
+  } else if (is.numeric(ir) && length(ir) == 1L) {
+    r <- ir / (min(size) / 2)
+    if (isTRUE(r > 0 && r < 1)) {
       rmin <- r
     }
   }
@@ -2467,7 +2483,9 @@ NULL
 #' `innerRadius` the export wrote), in the polar coordinate its theta range
 #' gives; an arc with Vega-Lite's own range is drawn with `direction = -1`,
 #' as Vega-Lite draws it. A theta that sums a field reads as that field; any
-#' other aggregate is refused, and a hole in pixels is reported.
+#' other aggregate is refused. A hole in pixels is its share of Vega-Lite's
+#' radius, half the shorter side of the view (200 pixels square by default);
+#' one as wide as the circle is reported.
 #'
 #' A bar, area, tile or pie is filled with its `fill` inside a `color`
 #' outline, and a `color` alone fills it. With a `fill`, the `fill` exports
@@ -3668,6 +3686,15 @@ spec_from_vegalite <- function(
   }
 
   views <- if (!is.null(view$layer)) view$layer else list(view)
+  # the view's size in pixels, where the spec gives it (an arc's radius is
+  # half its shorter side)
+  view_size <- .VL_VIEW_SIZE
+  for (k in names(view_size)) {
+    px <- view[[k]] %||% vl[[k]]
+    if (is.numeric(px) && length(px) == 1L && isTRUE(px > 0)) {
+      view_size[[k]] <- px
+    }
+  }
   scales <- list()
 
   tooltips <- list()
@@ -3751,7 +3778,8 @@ spec_from_vegalite <- function(
         pie_coord <- .vl_pie_coord_from_vl(
           def$scale$range,
           v$mark,
-          note_dropped
+          note_dropped,
+          view_size
         )
         def$scale$range <- NULL
         def$stack <- NULL
@@ -4075,7 +4103,7 @@ spec_from_vegalite <- function(
       # the pie's one band, as `mark_pie()` adds it
       enc$x <- list(expr = "factor(1)")
       pie_coord <- pie_coord %||%
-        .vl_pie_coord_from_vl(NULL, v$mark, note_dropped)
+        .vl_pie_coord_from_vl(NULL, v$mark, note_dropped, view_size)
     }
     L <- list(mark = mark, encoding = enc)
     if (!identical(stat, "identity")) {
