@@ -97,7 +97,7 @@
       scale_x_time(p, date_minor_breaks = "x mins")
     Condition
       Error in `scale_x_time()`:
-      ! `date_minor_breaks` must be an interval such as "1 month" or "2 weeks".
+      ! `date_minor_breaks` must be an interval such as "30 mins" or "2 hours".
       x "x mins" is not one.
       i Give a positive number and one of "sec", "min", "hour", "day", "week", "month" or "year".
     Code
@@ -105,5 +105,11 @@
     Condition
       Error in `scale_x_date()`:
       ! `date_breaks` must be a single interval string, such as "1 week", or `NULL`.
+      i Got a number.
+    Code
+      scale_x_time(p, date_breaks = 14)
+    Condition
+      Error in `scale_x_time()`:
+      ! `date_breaks` must be a single interval string, such as "1 hour", or `NULL`.
       i Got a number.
 
