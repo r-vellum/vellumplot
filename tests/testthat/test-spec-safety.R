@@ -804,7 +804,7 @@ test_that("an untrusted spec resolves a transform name only from scales", {
   expect_true(file.exists(canary))
 })
 
-test_that("an untrusted spec may list at most 10,000 scale breaks or labels", {
+test_that("an untrusted spec may list at most 1,000 scale breaks or labels", {
   df <- data.frame(wt = c(1, 2, 3), mpg = c(10, 20, 30))
   spec <- as_spec(
     vplot(df) |>
@@ -814,11 +814,11 @@ test_that("an untrusted spec may list at most 10,000 scale breaks or labels", {
         sec.axis = sec_axis(~ . * 2, breaks = c(2, 4))
       )
   )
-  many <- seq(0, 4, length.out = 10001)
+  many <- seq(0, 4, length.out = 1001)
   expect_cap <- function(s, field) {
     expect_error(
       from_spec(s, trusted = FALSE),
-      "at most 10,000",
+      "at most 1,000",
       class = "vellumplot_unsafe_spec"
     )
     err <- tryCatch(from_spec(s, trusted = FALSE), error = identity)
@@ -830,13 +830,13 @@ test_that("an untrusted spec may list at most 10,000 scale breaks or labels", {
   s$scales[[1]]$breaks <- many
   expect_cap(s, "scales[[1]]$breaks")
   s <- spec
-  s$scales[[1]]$labels <- rep("a", 10001)
+  s$scales[[1]]$labels <- rep("a", 1001)
   expect_cap(s, "scales[[1]]$labels")
   s <- spec
   s$scales[[1]]$sec_axis$breaks <- many
   expect_cap(s, "scales[[1]]$sec_axis$breaks")
   s <- spec
-  s$scales[[1]]$sec_axis$labels <- rep("a", 10001)
+  s$scales[[1]]$sec_axis$labels <- rep("a", 1001)
   expect_cap(s, "scales[[1]]$sec_axis$labels")
   # a date record counts the dates it holds
   dd <- data.frame(d = as.Date("2020-01-01") + 0:2, y = 1:3)
@@ -845,11 +845,11 @@ test_that("an untrusted spec may list at most 10,000 scale breaks or labels", {
       mark_point(x = d, y = y) |>
       scale_x_date(breaks = as.Date("2020-01-02"))
   )
-  dates <- as.character(as.Date("2020-01-01") + seq(0, 2, length.out = 10001))
+  dates <- as.character(as.Date("2020-01-01") + seq(0, 2, length.out = 1001))
   ds$scales[[1]]$breaks <- list(.Date = dates)
   expect_error(
     from_spec(ds, trusted = FALSE),
-    "at most 10,000",
+    "at most 1,000",
     class = "vellumplot_unsafe_spec"
   )
   # up to the cap reads

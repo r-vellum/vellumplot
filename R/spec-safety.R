@@ -168,11 +168,9 @@ NULL
 
 # The most breaks or labels a scale or secondary axis may list. Each one is
 # a tick, a grid line and a shaped label, a few milliseconds apiece, so
-# 100,000 of them take most of a minute to draw. An axis or legend stays
-# legible with a few dozen, and a discrete scale labels one per level, so
-# 10,000 leaves room for any real chart; it matches the cap on a stat's
-# `breaks`.
-.MAX_SCALE_VALUES <- 1e4
+# 10,000 of them take tens of seconds to draw and 1,000 a few seconds. No
+# axis or legend stays readable with more than 1,000.
+.MAX_SCALE_VALUES <- 1e3
 
 # Symbols that are constants rather than data.
 .SAFE_SYMBOLS <- c(
