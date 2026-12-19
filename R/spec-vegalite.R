@@ -1626,6 +1626,15 @@ NULL
   if (aes %in% c("color", "fill")) {
     def <- .vl_colour_levels(def, scale, trained, values)
     def <- .vl_colour_ramp(def, trained)
+    # an identity colour (`scale_color_identity()`) draws the field's values
+    # as they are: Vega-Lite's null scale, which needs them as CSS colours
+    if (identical(scale$type, "identity")) {
+      def["scale"] <- list(NULL)
+      css <- .vl_colour_from_css(unique(as.character(values[!is.na(values)])))
+      if (anyNA(css)) {
+        .vl_note(notes, paste0("identity ", aes, " values (not CSS colours)"))
+      }
+    }
   }
   .vl_breaks(def, aes, scale, values)
 }
@@ -2581,6 +2590,11 @@ NULL
 #' scale's `range`) is read as CSS reads it, into hex: keywords such as
 #' `"teal"` (and CSS's own `"gray"` and `"green"`), `rgb()` and `hsl()`; one
 #' that is no CSS colour is reported and left out.
+#'
+#' An identity colour or fill ([scale_color_identity()]) exports a null
+#' `scale`, which draws the field's values as CSS colours (an R colour name
+#' CSS lacks, such as "grey40", is reported), and a null scale imports as an
+#' identity scale.
 #'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -3856,8 +3870,14 @@ spec_from_vegalite <- function(
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
       date_labels <- .vl_date_labels_from_vl(def, aes, note_dropped)
+      # a null scale draws the values as they are: an identity colour
+      identity <- aes %in%
+        c("color", "fill") &&
+        "scale" %in% names(def) &&
+        is.null(def$scale)
       if (
         !is.null(def$scale) ||
+          identity ||
           "title" %in% names(def) ||
           categorical ||
           !is.null(brk) ||
@@ -3865,7 +3885,9 @@ spec_from_vegalite <- function(
       ) {
         srec <- list(
           aesthetic = aes,
-          type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
+          type = if (identity) {
+            "identity"
+          } else if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
             "discrete"
           } else {
             "continuous"

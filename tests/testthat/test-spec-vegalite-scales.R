@@ -484,6 +484,49 @@ test_that("a constant colour exports as hex", {
   expect_identical(vl$encoding$stroke$value, "#FF0000")
 })
 
+test_that("an identity colour exports a null scale and imports back", {
+  d <- data.frame(x = 1:3, y = 1:3, c = c("red", "blue", "#00FF00"))
+  plots <- list(
+    vplot(d) |> mark_point(x = x, y = y, color = c) |> scale_color_identity(),
+    vplot(d) |> mark_bar(x = x, y = y, fill = c) |> scale_fill_identity()
+  )
+  for (p in plots) {
+    # Vega-Lite draws the field's values as colours, where a scale would
+    # map them onto its own palette
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    expect_true("scale" %in% names(vl$encoding$color))
+    expect_null(vl$encoding$color$scale)
+    back <- spec_from_vegalite(vl)
+    rec <- Filter(function(s) s@aesthetic %in% c("color", "fill"), back@scales)
+    expect_identical(rec[[1]]@type, "identity")
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  # an R colour CSS does not know is reported
+  d$c[1] <- "grey40"
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |> mark_point(x = x, y = y, color = c) |> scale_color_identity()
+    ),
+    "not CSS colours"
+  )
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  for (p in plots) {
+    json <- spec_to_vegalite(p, json = TRUE)
+    expect_true(validate(json))
+    expect_identical(
+      spec_to_vegalite(spec_from_vegalite(json), json = TRUE),
+      json
+    )
+  }
+})
+
 test_that("a diverging colour exports its midpoint as domainMid", {
   d <- data.frame(x = 1:4, y = 1:4, v = c(-2, 5, 3, 1))
   p <- vplot(d) |>
