@@ -890,6 +890,19 @@ test_that("a date interval far finer than the range keeps at most 1000 breaks, w
   expect_lte(length(sc$breaks), 1000L)
   expect_lte(length(sc$minor_breaks), 1000L)
   expect_equal(unique(diff(sc$breaks)), 286)
+  # a spec read from JSON, trusted or not, is capped the same way
+  p <- vplot(data.frame(
+    t = as.POSIXct("2020-01-01", tz = "UTC") + c(0, 30 * 86400),
+    y = 1:2
+  )) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(date_breaks = "1 hour")
+  j <- sub("1 hour", "1 min", spec_to_json(p), fixed = TRUE)
+  for (trusted in c(TRUE, FALSE)) {
+    q <- spec_from_json(j, trusted = trusted)
+    expect_warning(sc <- train_scales(q)$x, "date_breaks.*1 min")
+    expect_lte(length(sc$breaks), 1000L)
+  }
   # a legend's date breaks too
   p <- vplot(d) |>
     mark_point(x = y, y = y, color = day) |>
