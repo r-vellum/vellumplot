@@ -1644,11 +1644,27 @@ NULL
     }
   }
   if (aes %in% c("color", "fill")) {
+    def <- .vl_colour_identity(def, scale, values, notes, aes)
     def <- .vl_colour_levels(def, scale, trained, values)
     def <- .vl_colour_ramp(def, trained)
     def <- .vl_colour_bins(def, trained, values, notes)
   }
   .vl_breaks(def, aes, scale, values)
+}
+
+# An identity colour (`scale_color_identity()`) draws the field's values as
+# they are: Vega-Lite's null scale, which needs them as CSS colours (an R
+# colour name CSS lacks is reported).
+.vl_colour_identity <- function(def, scale, values, notes, aes) {
+  if (!identical(scale$type, "identity")) {
+    return(def)
+  }
+  def["scale"] <- list(NULL)
+  css <- .vl_colour_from_css(unique(as.character(values[!is.na(values)])))
+  if (anyNA(css)) {
+    .vl_note(notes, paste0("identity ", aes, " values (not CSS colours)"))
+  }
+  def
 }
 
 # A scale's explicit breaks as the values its axis (x / y) or legend shows:
@@ -2689,6 +2705,11 @@ NULL
 #' scale's `range`) is read as CSS reads it, into hex: keywords such as
 #' `"teal"` (and CSS's own `"gray"` and `"green"`), `rgb()` and `hsl()`; one
 #' that is no CSS colour is reported and left out.
+#'
+#' An identity colour or fill ([scale_color_identity()]) exports a null
+#' `scale`, which draws the field's values as CSS colours (an R colour name
+#' CSS lacks, such as "grey40", is reported), and a null scale imports as an
+#' identity scale.
 #'
 #' A continuous x or y scale whose data leaves zero out exports
 #' `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative
@@ -4014,6 +4035,15 @@ spec_from_vegalite <- function(
           hms_fields <<- union(hms_fields, def$field)
         }
       }
+      # a null scale draws the values as they are: an identity colour, its
+      # scale record made below
+      identity <- aes %in%
+        c("color", "fill") &&
+        "scale" %in% names(def) &&
+        is.null(def$scale)
+      if (identity) {
+        def$scale <- list()
+      }
       # a nominal or ordinal field is discrete whatever its values: numbers
       # would otherwise train a continuous scale
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
@@ -4188,6 +4218,9 @@ spec_from_vegalite <- function(
         srec <- .vl_null_level_from_vl(srec)
         if (identical(aes, "size") && identical(mark, "point")) {
           srec <- .vl_point_size_from_vl(srec)
+        }
+        if (identity) {
+          srec$type <- "identity"
         }
         if (!is.null(def$title)) {
           srec$name <- def$title

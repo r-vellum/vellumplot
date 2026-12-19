@@ -220,6 +220,11 @@ scale's \code{range}) is read as CSS reads it, into hex: keywords such as
 \code{"teal"} (and CSS's own \code{"gray"} and \code{"green"}), \code{rgb()} and \code{hsl()}; one
 that is no CSS colour is reported and left out.
 
+An identity colour or fill (\code{\link[=scale_color_identity]{scale_color_identity()}}) exports a null
+\code{scale}, which draws the field's values as CSS colours (an R colour name
+CSS lacks, such as "grey40", is reported), and a null scale imports as an
+identity scale.
+
 A continuous x or y scale whose data leaves zero out exports
 \code{scale: {zero: false}}, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's \verb{tooltip =} is Vega-Lite's \code{tooltip}
