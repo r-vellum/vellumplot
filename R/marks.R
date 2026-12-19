@@ -2245,14 +2245,14 @@ mark_step <- function(
 #' `mark_label()` adds a filled rounded background behind each label. `size` is
 #' the font size in points; `angle` (degrees) may be mapped or constant.
 #'
-#' As in ggplot2 4.0's `geom_label()`, each label's box has a border in its
-#' text colour. Set `linewidth` (in `...`) to change its width, `border_color`
-#' its colour, and `linewidth = 0` or `border_color = NA` to draw the box
-#' without one. `linewidth` is in lwd units (1/96 inch), as for every other
-#' vellumplot outline, not ggplot2's millimetres: the default,
+#' As in ggplot2 4.0's `geom_label()`, each label's box has a border in the
+#' label's `color`. Set `linewidth` (in `...`) to change its width,
+#' `border_color` its colour, and `linewidth = 0` or `border_color = NA` to
+#' draw the box without one. `linewidth` is in lwd units (1/96 inch), as for
+#' every other vellumplot outline, not ggplot2's millimetres: the default,
 #' `0.25 * 72.27 / 25.4` (about 0.71), draws ggplot2's 0.25 mm border. The
-#' border takes a constant `linewidth` and `linetype`; a mapped one is
-#' ignored, with a warning.
+#' border's `linewidth` and `linetype` may be constants or mapped. `text_color`
+#' inks the text in its own colour, leaving `color` to the border.
 #'
 #' The `label` for `mark_text()` may be plain text (embedded newlines `\n` wrap
 #' onto stacked lines) or rich [vellum::md()] labels — map `label = md(<expr>)`
@@ -2277,8 +2277,8 @@ mark_step <- function(
 #'
 #' @inheritParams mark_point
 #' @param ... Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`;
-#'   and for `mark_label()` a constant `linewidth`, in lwd units, and
-#'   `linetype` for the box border).
+#'   and for `mark_label()` `linewidth`, in lwd units, and `linetype` for the
+#'   box border).
 #' @param stat `"identity"` (default) to place each label at its row's
 #'   position, or `"count"` to count rows per category first (see Details).
 #' @param size Font size in points.
@@ -2297,8 +2297,11 @@ mark_step <- function(
 #'   mapped encoding (e.g. `fill = group`) coloured through the fill/colour scale.
 #'   Default: the theme's paper colour (white; see [element_geom()]).
 #' @param border_color For `mark_label()`, the colour of the box border:
-#'   `NULL` (the default) draws it in each label's text colour, as ggplot2's
+#'   `NULL` (the default) draws it in each label's `color`, as ggplot2's
 #'   `border.colour`; `NA` draws no border.
+#' @param text_color For `mark_label()`, one colour for the text, as ggplot2's
+#'   `text.colour`. `NULL` (the default) draws the text in the label's
+#'   `color`, like its border.
 #' @param label_padding,label_radius For `mark_label()`, the space between
 #'   the text and each side of its box, and the radius of the box's corners: a
 #'   [vellum::vl_unit()] or a bare number of millimetres (ggplot2 takes a
@@ -2407,6 +2410,17 @@ mark_text <- function(
   x
 }
 
+# `mark_label()`'s `text_color`: NULL (the label's colour) or one colour.
+.check_text_color <- function(x, call = rlang::caller_env()) {
+  if (!is.null(x) && !.is_string(x)) {
+    cli::cli_abort(
+      "{.arg text_color} must be one colour or {.code NULL}.",
+      call = call
+    )
+  }
+  x
+}
+
 #' @rdname mark_text
 #' @export
 mark_label <- function(
@@ -2424,6 +2438,7 @@ mark_label <- function(
   nudge_y = 0,
   fill = NULL,
   border_color = NULL,
+  text_color = NULL,
   label_padding = vellum::vl_unit(0.25, "line"),
   label_radius = vellum::vl_unit(0.15, "line"),
   repel = FALSE,
@@ -2439,7 +2454,7 @@ mark_label <- function(
 ) {
   .check_plot(plot)
   stat <- rlang::arg_match(stat)
-  plot <- .add_layer(
+  .add_layer(
     plot,
     "label",
     rlang::enquos(...),
@@ -2457,6 +2472,7 @@ mark_label <- function(
       nudge_y = as.numeric(nudge_y),
       parse = .check_flag(parse, "parse"),
       border_color = .check_border_color(border_color),
+      text_color = .check_text_color(text_color),
       label_padding = .label_mm(label_padding, "label_padding"),
       label_radius = .label_mm(label_radius, "label_radius")
     ),
@@ -2476,28 +2492,6 @@ mark_label <- function(
     position = position,
     stat = stat
   )
-  .drop_label_border_mappings(plot)
-}
-
-# A label box's border takes a constant `linewidth` and `linetype` only:
-# drop a mapped one, with a warning, so it trains no scale and draws no
-# legend for a style the boxes do not show.
-.drop_label_border_mappings <- function(plot, call = rlang::caller_env()) {
-  n <- length(plot@layers)
-  L <- plot@layers[[n]]
-  mapped <- intersect(c("linewidth", "linetype"), names(L@encoding))
-  if (length(mapped)) {
-    cli::cli_warn(
-      c(
-        "{.fn mark_label} ignores a mapped {.field {mapped}}.",
-        i = "Set a constant one for the box border, e.g. {.code linewidth = 1}."
-      ),
-      call = call
-    )
-    L@encoding[mapped] <- NULL
-    plot@layers[[n]] <- L
-  }
-  plot
 }
 
 #' Direct series labels

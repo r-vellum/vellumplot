@@ -339,6 +339,7 @@ NULL
   "flip",
   "pad",
   "border_color",
+  "text_color",
   "label_padding",
   "label_radius"
 )

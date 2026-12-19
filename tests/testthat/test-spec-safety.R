@@ -573,6 +573,7 @@ test_that("every mark that serializes reads back under the untrusted default", {
       y = mpg,
       label = cyl_f,
       border_color = "red",
+      text_color = "navy",
       label_padding = 1,
       label_radius = 0
     )

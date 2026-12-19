@@ -67,6 +67,11 @@ NULL
 # width and a line's width to different variables in one plot.
 .LINEWIDTH_MARKS <- c("line", "step", "segment")
 
+# The marks whose mapped `linewidth` trains the line-width scale: the
+# per-element strokes above, and a label's box border, which is drawn but
+# never drops a row for its width.
+.LINEWIDTH_SCALE_MARKS <- c(.LINEWIDTH_MARKS, "label")
+
 # The types a trained scale comes in, by aesthetic family. A keyed aesthetic
 # (shape, linetype, pattern) is always discrete; a sized one is continuous, or
 # discrete for categorical data on size and alpha; colour and position take
@@ -124,13 +129,13 @@ NULL
   edge_width = .aes_entry(
     "edge_width",
     aliases = "linewidth",
-    marks = list(exclude = .LINEWIDTH_MARKS),
+    marks = list(exclude = .LINEWIDTH_SCALE_MARKS),
     trainer = ".train_edge_width",
     guide = "edge_width"
   ),
   linewidth = .aes_entry(
     "linewidth",
-    marks = list(include = .LINEWIDTH_MARKS),
+    marks = list(include = .LINEWIDTH_SCALE_MARKS),
     trainer = ".train_linewidth",
     guide = "linewidth",
     legend_merge = TRUE

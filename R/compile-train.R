@@ -2939,8 +2939,9 @@ NULL
 # Line-width output range (lwd units) a mapped `linewidth` spans.
 .LINEWIDTH_RANGE <- c(0.5, 4)
 
-# `.LINEWIDTH_MARKS` (the marks that read the line-width scale rather than the
-# edge-width one) lives with the aesthetic registry, R/aes-registry.R.
+# `.LINEWIDTH_SCALE_MARKS` (the marks that read the line-width scale rather
+# than the edge-width one) lives with the aesthetic registry,
+# R/aes-registry.R.
 
 # The layers of `resolved` whose mark is (or, with `invert`, is not) in `marks`.
 .layers_with_mark <- function(resolved, marks, invert = FALSE) {
@@ -2957,7 +2958,7 @@ NULL
 ) {
   .train_continuous_aes(
     spec,
-    .layers_with_mark(resolved, .LINEWIDTH_MARKS, invert = TRUE),
+    .layers_with_mark(resolved, .LINEWIDTH_SCALE_MARKS, invert = TRUE),
     channel = "linewidth",
     aes = "edge_width",
     out_default = .EDGE_WIDTH_RANGE,
@@ -2975,7 +2976,7 @@ NULL
 ) {
   .train_continuous_aes(
     spec,
-    .layers_with_mark(resolved, .LINEWIDTH_MARKS),
+    .layers_with_mark(resolved, .LINEWIDTH_SCALE_MARKS),
     channel = "linewidth",
     aes = "linewidth",
     out_default = .LINEWIDTH_RANGE,
