@@ -61,6 +61,26 @@ test_that("nudge shifts bars along a discrete axis and widens it, as ggplot2", {
   expect_identical(rh$values$y, d$g)
 })
 
+test_that("nudge moves both ends of a bar along its length, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+  dom <- function(p, aes) build_panels(p)$scales[[aes]]$domain
+  p <- vplot(d) |> mark_bar(x = g, y = n, position = position_nudge(y = 1))
+  g <- ggplot2::ggplot(d, ggplot2::aes(g, n)) +
+    ggplot2::geom_col(position = ggplot2::position_nudge(y = 1))
+  expect_equal(d2_y(d2_rects(p)), d2_y(d2_gg_rects(g)))
+  # ggplot2 4.0.3 trains the axis on 1 to 6, without zero
+  expect_equal(dom(p, "y"), c(0.75, 6.25))
+  ph <- vplot(d) |> mark_bar(y = g, x = n, position = position_nudge(x = 1))
+  gh <- ggplot2::ggplot(d, ggplot2::aes(n, g)) +
+    ggplot2::geom_col(position = ggplot2::position_nudge(x = 1))
+  expect_equal(d2_x(d2_rects(ph)), d2_x(d2_gg_rects(gh)))
+  expect_equal(dom(ph, "x"), c(0.75, 6.25))
+  # a bar beside it that is not nudged still reaches zero
+  both <- p |> mark_bar(x = g, y = n)
+  expect_equal(dom(both, "y"), c(-0.3, 6.3))
+})
+
 test_that("dodge2 fills the band by the groups present at each x", {
   # x = 1 has one group; x = 2 has two — so x=1's bar is wider and centred.
   d2 <- vellumplot:::.dodge_offsets(
