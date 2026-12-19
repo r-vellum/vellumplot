@@ -145,6 +145,12 @@ A continuous colour or fill draws its missing values in
 key, as in vellumplot. A continuous colour or fill with no colours of its
 own writes the gradient vellumplot draws as 17 colours in its \code{range}
 (Vega-Lite would draw its blues), except a diverging one (a \code{midpoint}).
+A binned colour or fill (\code{\link[=scale_color_binned]{scale_color_binned()}}, \code{\link[=scale_color_steps]{scale_color_steps()}})
+writes a \code{threshold} scale: its inner breaks as the \code{domain} and the colour
+vellumplot draws each bin in as the \code{range}. Vega-Lite's thresholds are
+closed on the left, so a value on a break takes the next bin's colour
+there, reported. A threshold scale imports as a binned one on those
+breaks, its colours as the palette.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (\code{"circle open"}, pch 0-14), filled otherwise, with each open shape

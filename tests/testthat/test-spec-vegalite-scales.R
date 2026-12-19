@@ -569,6 +569,48 @@ test_that("a continuous colour exports the gradient vellumplot draws", {
   )
 })
 
+test_that("a binned colour exports the bins and colours vellumplot draws", {
+  d <- data.frame(x = 1:4, y = 1:4, v = c(1, 4, 9, 2))
+  plots <- list(
+    vplot(d) |> mark_point(x = x, y = y, color = v) |> scale_color_binned(),
+    vplot(d) |> mark_point(x = x, y = y, color = v) |> scale_color_steps(),
+    vplot(d) |> mark_bar(x = x, y = y, fill = v) |> scale_fill_binned()
+  )
+  for (p in plots) {
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    sc <- vl$encoding$color$scale
+    tr <- .build_panels(p)$scales
+    tr <- tr$color %||% tr$fill
+    # a threshold scale: the inner breaks, and a colour per bin, where a
+    # linear scale would blend them (or Vega-Lite pick its own)
+    expect_identical(sc$type, "threshold")
+    expect_identical(sc$domain, tr$breaks[-c(1, length(tr$breaks))])
+    expect_identical(sc$range, .vl_css_colours(tr$colors))
+    # Vega-Lite reads it back as a binned scale on those breaks
+    back <- spec_from_vegalite(vl)
+    rec <- Filter(function(s) s@aesthetic %in% c("color", "fill"), back@scales)
+    expect_identical(rec[[1]]@type, "binned")
+    expect_identical(rec[[1]]@breaks, sc$domain)
+  }
+  # Vega-Lite's thresholds are closed on the left: a value on a break takes
+  # the next colour there, reported
+  on_break <- vplot(transform(d, v = c(1, 5, 9, 2))) |>
+    mark_point(x = x, y = y, color = v) |>
+    scale_color_binned()
+  expect_warning(spec_to_vegalite(on_break), "values on a break")
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  for (p in plots) {
+    expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  }
+})
+
 test_that("a continuous colour draws its missing values in na.value", {
   d <- data.frame(x = c(1, 2, 3, NA), y = 1:4, v = c(1, NA, 3, 4))
   p <- vplot(d) |> mark_point(x = x, y = y, color = v)
