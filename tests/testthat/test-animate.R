@@ -1505,3 +1505,29 @@ test_that("a limits function of an animation is called only for the range of all
     expect_equal(r, c(1, 13))
   }
 })
+
+test_that("an animation with a limits function keeps stacked bars past the pre-stat range", {
+  d <- data.frame(
+    x = rep(1:2, each = 3),
+    y = c(1, 2, 3, 2, 3, 5),
+    g = rep(c("a", "b", "c"), 2),
+    s = rep(c("p", "q"), each = 3)
+  )
+  seen <- list()
+  lf <- function(r) {
+    seen[[length(seen) + 1L]] <<- r
+    r
+  }
+  expect_no_warning(
+    vplot(d) |>
+      mark_bar(x = x, y = y, fill = g, data_id = g) |>
+      scale_y_continuous(limits = lf) |>
+      transition_states(s) |>
+      animate(nframes = 4)
+  )
+  # only the ranges of all the data: before the stat (1 to 5) and after the
+  # stack (0 to 10), never one state's (1 to 3, or stacked to 6)
+  for (r in seen) {
+    expect_true(isTRUE(all.equal(r, c(1, 5))) || isTRUE(all.equal(r, c(0, 10))))
+  }
+})

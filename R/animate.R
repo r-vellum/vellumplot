@@ -596,13 +596,7 @@ animate <- function(
   limits <- .pooled_limits(base)
   pooled <- once$collect(pool$collect(unlist(
     lapply(states, function(level) {
-      # the state's own scales are trained under those limits too: only its
-      # resolved layers are kept, so calling the function again for each
-      # state's range would be wasted
-      bp <- .build_panels(
-        .spec_with_limits(state_spec(level), limits),
-        limits = limits
-      )
+      bp <- .build_panels(state_spec(level), limits = limits)
       unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
     }),
     recursive = FALSE
