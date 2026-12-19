@@ -413,7 +413,9 @@ on a Cartesian axis.
 `linewidth` is in lwd units (1/96 inch, as `lwd` in grid and base R) on every
 mark. ggplot2 reads `linewidth` in millimetres, so a value copied from ggplot2
 draws about 2.85 times thinner. To convert a ggplot2 width, multiply it by
-`72.27 / 25.4`: ggplot2's `linewidth = 0.5` is about `linewidth = 1.4` here.
+`72.27 / 25.4`: ggplot2's `linewidth = 0.5` is about `linewidth = 1.42` here.
+Give the result as a number, or compute it before the call: an expression
+such as `linewidth = 0.5 * 72.27 / 25.4` is read as a mapping.
 
 The defaults are chosen in lwd. Lines (`mark_line()`, `mark_step()`,
 `mark_smooth()`) default to 1.5, close to ggplot2's 0.5 mm (1.4 lwd) line;
@@ -427,7 +429,7 @@ fill in front.
 ```{r}
 vplot(mtcars) |>
   mark_bar(x = factor(cyl), fill = "grey80", color = "black",
-    linewidth = 0.5 * 72.27 / 25.4)
+    linewidth = 1.42) # ggplot2's 0.5 mm
 ```
 
 ### Violins are 80% of the band wide
