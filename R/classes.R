@@ -210,7 +210,28 @@ ScaleSpec <- S7::new_class(
     drop = S7::new_property(S7::class_any, default = NULL), # discrete scales: drop unused factor levels (NULL = TRUE)
     show_limits = S7::new_property(S7::class_any, default = NULL), # binned: label the limits framing user breaks (TRUE) or not (NULL/FALSE)
     oob = S7::new_property(S7::class_any, default = NULL) # continuous: out-of-limits handling ("censor"/"squish"/"keep" or a function); NULL = the scale's default
-  )
+  ),
+  # A date or time scale's break intervals are checked here as well as in
+  # the scale constructors, so a scale built another way (`spec_from_json()`,
+  # or by hand) refuses an interval it cannot step by when it is built, not
+  # in a base R error at the render.
+  validator = function(self) {
+    if (isTRUE(self@type %in% c("date", "datetime", "time"))) {
+      .check_date_interval(
+        self@date_breaks,
+        "date_breaks",
+        self@type,
+        call = NULL
+      )
+      .check_date_interval(
+        self@date_minor_breaks,
+        "date_minor_breaks",
+        self@type,
+        call = NULL
+      )
+    }
+    NULL
+  }
 )
 
 # --- interactivity spec nodes -----------------------------------------------

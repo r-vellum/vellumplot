@@ -1374,3 +1374,25 @@ test_that("inline data reads only whole dates and date-times and known zones", {
   bad$data$values$clock <- c("noon", NA)
   refused(bad, "seconds", "data$values$clock")
 })
+
+test_that("spec_from_json() refuses a date interval the axis cannot step by", {
+  d <- data.frame(day = as.Date("2020-01-01") + 0:100, y = 1:101)
+  p <- vplot(d) |>
+    mark_line(x = day, y = y) |>
+    scale_x_date(date_breaks = "1 month", date_minor_breaks = "1 week")
+  j <- spec_to_json(p)
+  expect_error(
+    spec_from_json(sub("1 month", "1 fortnight", j, fixed = TRUE)),
+    "date_breaks.*1 fortnight"
+  )
+  expect_error(
+    spec_from_json(sub("1 week", "6 hours", j, fixed = TRUE)),
+    "date_minor_breaks.*6 hours"
+  )
+  # a scale built by hand is checked too
+  expect_error(
+    ScaleSpec(aesthetic = "x", type = "time", date_breaks = "1 fortnight"),
+    "date_breaks"
+  )
+  expect_no_error(spec_from_json(j))
+})
