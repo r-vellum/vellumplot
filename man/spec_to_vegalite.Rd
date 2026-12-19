@@ -83,7 +83,9 @@ of the default radius), and levels in an order of their own stacked by it
 \code{innerRadius} the export wrote), in the polar coordinate its theta range
 gives; an arc with Vega-Lite's own range is drawn with \code{direction = -1},
 as Vega-Lite draws it. A theta that sums a field reads as that field; any
-other aggregate is refused, and a hole in pixels is reported.
+other aggregate is refused. A hole in pixels is its share of Vega-Lite's
+radius, half the shorter side of the view (200 pixels square by default);
+one as wide as the circle is reported.
 
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
 outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports

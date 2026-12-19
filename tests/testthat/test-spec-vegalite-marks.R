@@ -1118,15 +1118,19 @@ test_that("a Vega-Lite arc's aggregate and radius import as a pie can draw them"
     spec_from_vegalite(arc(list(aggregate = "count", type = "quantitative"))),
     "a count aggregate"
   )
-  # a hole in pixels has no share of the radius: reported
-  expect_warning(
-    spec_from_vegalite(arc(
-      list(field = "n", type = "quantitative"),
-      list(type = "arc", innerRadius = 40)
-    )),
-    "mark.innerRadius",
-    fixed = TRUE
+  # a hole in pixels is its share of the radius, half the view's shorter
+  # side (Vega-Lite's default view is 200 px square)
+  holed <- arc(
+    list(field = "n", type = "quantitative"),
+    list(type = "arc", innerRadius = 40)
   )
+  back <- expect_no_warning(spec_from_vegalite(holed))
+  expect_identical(back@coord@rmin, 0.4)
+  sized <- c(holed, list(width = 400, height = 250))
+  expect_identical(spec_from_vegalite(sized)@coord@rmin, 40 / 125)
+  # one as wide as the circle has no hole to draw: reported
+  holed$mark$innerRadius <- 100
+  expect_warning(spec_from_vegalite(holed), "mark.innerRadius", fixed = TRUE)
 })
 
 test_that("the tooltip channel imports and exports", {
