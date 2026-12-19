@@ -3900,13 +3900,18 @@ spec_from_vegalite <- function(
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
       date_labels <- .vl_date_labels_from_vl(def, aes, note_dropped)
-      # a null legend hides the guide, except on a stroke that copies the
-      # colour field (an outlined box plot), whose legend the colour draws
-      no_legend <- "legend" %in%
-        names(def) &&
-        is.null(def$legend) &&
-        !(identical(vlc, "stroke") &&
-          identical(def$field, v$encoding$color$field))
+      # a null legend hides the guide. A stroke that copies the colour field
+      # (an outlined box plot) has a null legend whatever the colour's, and
+      # its scale record takes the colour's: the colour draws the legend.
+      legend_of <- if (
+        identical(vlc, "stroke") &&
+          identical(def$field, v$encoding$color$field)
+      ) {
+        v$encoding$color
+      } else {
+        def
+      }
+      no_legend <- "legend" %in% names(legend_of) && is.null(legend_of$legend)
       if (
         !is.null(def$scale) ||
           "title" %in% names(def) ||
