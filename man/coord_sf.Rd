@@ -10,7 +10,8 @@ coord_sf(
   xlim = NULL,
   ylim = NULL,
   graticule = FALSE,
-  graticule_labels = TRUE
+  graticule_labels = TRUE,
+  expand = TRUE
 )
 }
 \arguments{
@@ -32,6 +33,10 @@ for unprojected longitude/latitude they are straight.}
 
 \item{graticule_labels}{Label the graticule lines with their degree values
 (default \code{TRUE}); ignored when \code{graticule} is \code{FALSE}.}
+
+\item{expand}{If \code{TRUE} (default), the map is padded past its extent, or
+past \code{xlim} and \code{ylim}. If \code{FALSE}, it ends exactly on them, as in
+ggplot2. A logical vector picks the sides, as in \code{\link[=coord_cartesian]{coord_cartesian()}}.}
 }
 \value{
 The modified \link{PlotSpec}.

@@ -78,6 +78,27 @@ test_that("position domain trains from the projected bbox", {
   expect_gte(built$scales$x$domain[2], bb[["xmax"]])
 })
 
+test_that("coord_sf(expand = FALSE) ends the map on its bounding box, as ggplot2", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  bb <- sf::st_bbox(nc)
+  sc <- .build_panels(vplot(nc) |> mark_sf() |> coord_sf(expand = FALSE))$scales
+  expect_equal(sc$x$domain, unname(bb[c("xmin", "xmax")]))
+  expect_equal(sc$y$domain, unname(bb[c("ymin", "ymax")]))
+  # one side only: the left end drops its padding, the right keeps it
+  sc <- .build_panels(
+    vplot(nc) |> mark_sf() |> coord_sf(expand = c(left = FALSE))
+  )$scales
+  expect_equal(sc$x$domain[1], bb[["xmin"]], ignore_attr = TRUE)
+  expect_gt(sc$x$domain[2], bb[["xmax"]])
+  expect_lt(sc$y$domain[1], bb[["ymin"]])
+  sc <- .build_panels(
+    vplot(nc) |> mark_sf() |> coord_sf(xlim = c(-82, -78), expand = FALSE)
+  )$scales
+  expect_equal(sc$x$domain, c(-82, -78))
+  expect_error(coord_sf(vplot(nc), expand = NA), "expand")
+})
+
 test_that("map aspect: geographic uses 1/cos(lat), projected uses 1", {
   skip_if_not_installed("sf")
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
