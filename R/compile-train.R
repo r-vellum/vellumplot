@@ -3686,7 +3686,7 @@ NULL
     ranged <- L$mark %in%
       c("bar", "errorbar", "crossbar") &&
       identical(aes, .dodge_axis(L))
-    if (!is.null(nud) && !ranged && !identical(L$mark, "bar")) {
+    if (!is.null(nud) && !ranged && .nudges_native(L)) {
       ext <- range(c(ext, rep_len(sc$map(v), L$n) + nud), finite = TRUE)
       next
     }

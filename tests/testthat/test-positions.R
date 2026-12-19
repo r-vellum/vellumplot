@@ -84,6 +84,37 @@ test_that("nudge moves points, text and error bars along a discrete axis, as ggp
   expect_equal(dom(eb), c(0.5, 4.45))
 })
 
+test_that("marks that lay out their own positions draw unshifted when nudged along a discrete axis", {
+  d <- data.frame(g = factor(rep(c("a", "b", "c"), each = 5)), n = 1:15)
+  build <- function(nm, nudge) {
+    f <- get(paste0("mark_", nm))
+    if (identical(nm, "ridgeline")) {
+      pos <- if (nudge) position_nudge(y = 0.2) else "identity"
+      return(f(vplot(d), y = g, x = n, position = pos))
+    }
+    pos <- if (nudge) position_nudge(x = 0.2) else "identity"
+    f(vplot(d), x = g, y = n, position = pos)
+  }
+  for (nm in c(
+    "boxplot",
+    "violin",
+    "halfeye",
+    "interval",
+    "raincloud",
+    "ridgeline",
+    "signif"
+  )) {
+    nudged <- build(nm, TRUE)
+    expect_no_error(suppressWarnings(vellum::as_vellum_scene(nudged)))
+    aes <- if (identical(nm, "ridgeline")) "y" else "x"
+    expect_equal(
+      suppressWarnings(build_panels(nudged))$scales[[aes]]$domain,
+      suppressWarnings(build_panels(build(nm, FALSE)))$scales[[aes]]$domain,
+      info = nm
+    )
+  }
+})
+
 test_that("nudge shifts bars along a discrete axis and widens it, as ggplot2", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(g = c("a", "b", "c"), n = 1:3)

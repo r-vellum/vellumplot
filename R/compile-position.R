@@ -450,7 +450,7 @@ NULL
 # dodges along y, its category axis, as a horizontal box plot does, and so
 # does text or a label along a discrete y.
 .position_native <- function(L, scales) {
-  if (length(L$nudge_native) && !identical(L$mark, "bar") && L$n) {
+  if (.nudges_native(L)) {
     return(.nudge_native(L, scales))
   }
   type <- L$position %||% "identity"
@@ -522,6 +522,18 @@ NULL
   scales[[ca]] <- sx
   list(L = L, scales = scales)
 }
+
+# Does layer `L` take its nudge along a discrete axis in `.nudge_native()`?
+# Bars take it in `.bar_geometry()`; the marks that lay out their own
+# positions (box plots, violins, intervals, ...) and significance brackets
+# map their axes themselves and stay unshifted.
+.nudges_native <- function(L) {
+  length(L$nudge_native) > 0L &&
+    L$n > 0L &&
+    !L$mark %in% .NUDGE_NATIVE_SKIP
+}
+
+.NUDGE_NATIVE_SKIP <- c(setdiff(.NATIVE_POSITION_MARKS, "point"), "signif")
 
 # Draw a layer nudged along a discrete axis (`L$nudge_native`, from
 # `.position_nudge()`) at its shifted positions: map the axis's family to
