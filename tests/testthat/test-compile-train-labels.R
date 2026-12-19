@@ -879,3 +879,45 @@ test_that("times of day print as hms prints them", {
   )
   expect_identical(.format_time(.new_hms(5400), "%H:%M"), "01:30")
 })
+
+test_that("a date interval far finer than the range keeps at most 1000 breaks, with a warning", {
+  d <- data.frame(
+    t = as.POSIXct("2020-01-01", tz = "UTC") + c(0, 3 * 86400),
+    y = 1:2,
+    day = as.Date("2020-01-01") + c(0, 3000)
+  )
+  p <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(date_breaks = "1 sec", date_minor_breaks = "1 sec")
+  expect_warning(
+    expect_warning(sc <- train_scales(p)$x, "date_breaks.*one in every 286"),
+    "date_minor_breaks"
+  )
+  expect_lte(length(sc$breaks), 1000L)
+  expect_lte(length(sc$minor_breaks), 1000L)
+  expect_equal(unique(diff(sc$breaks)), 286)
+  # a spec read from JSON, trusted or not, is capped the same way
+  p <- vplot(data.frame(
+    t = as.POSIXct("2020-01-01", tz = "UTC") + c(0, 30 * 86400),
+    y = 1:2
+  )) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(date_breaks = "1 hour")
+  j <- sub("1 hour", "1 min", spec_to_json(p), fixed = TRUE)
+  for (trusted in c(TRUE, FALSE)) {
+    q <- spec_from_json(j, trusted = trusted)
+    expect_warning(sc <- train_scales(q)$x, "date_breaks.*1 min")
+    expect_lte(length(sc$breaks), 1000L)
+  }
+  # a legend's date breaks too
+  p <- vplot(d) |>
+    mark_point(x = y, y = y, color = day) |>
+    scale_colour_date(date_breaks = "1 day")
+  expect_warning(train_scales(p), "date_breaks.*1 day")
+  # an ordinary interval is left alone
+  p <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    scale_x_datetime(date_breaks = "6 hours")
+  expect_no_warning(sc <- train_scales(p)$x)
+  expect_equal(unique(diff(sc$breaks)), 6 * 3600)
+})
