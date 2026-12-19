@@ -19,7 +19,8 @@ coord_sf(
   xlim = NULL,
   ylim = NULL,
   graticule = FALSE,
-  graticule_labels = TRUE
+  graticule_labels = TRUE,
+  expand = TRUE
 )
 ```
 
@@ -56,6 +57,13 @@ coord_sf(
 
   Label the graticule lines with their degree values (default `TRUE`);
   ignored when `graticule` is `FALSE`.
+
+- expand:
+
+  If `TRUE` (default), the map is padded past its extent, or past `xlim`
+  and `ylim`. If `FALSE`, it ends exactly on them, as in ggplot2. A
+  logical vector picks the sides, as in
+  [`coord_cartesian()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md).
 
 ## Value
 

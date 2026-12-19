@@ -129,7 +129,9 @@ as <code>"am ~ cyl"</code>, is read as a formula, as in ggplot2.</p></dd>
 <dd><p>Number of columns/rows for <code>facet_wrap()</code>. With neither,
 the panels lie as ggplot2's <code>wrap_dims()</code> lays them out (three in a row,
 four in a 2 x 2 grid). The grid keeps only the columns its panels reach,
-as in ggplot2: two panels with <code>ncol = 3</code> lie in one row of two.</p></dd>
+as in ggplot2: two panels with <code>ncol = 3</code> lie in one row of two. With
+both, <code>ncol</code> sets the columns, and <code>ncol * nrow</code> below the number of
+panels is an error, as in ggplot2.</p></dd>
 
 
 <dt id="arg-scales">scales<a class="anchor" aria-label="anchor" href="#arg-scales"></a></dt>

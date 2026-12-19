@@ -294,6 +294,11 @@
 <p>Under <code><a href="../reference/coord_polar.html">coord_polar()</a></code> and a full-circle <code><a href="../reference/coord_polar.html">coord_radial()</a></code>, the radius axis is drawn inside the panel, up the spoke from the centre to the top of the rim: each break gets a tick pointing right and its label just past it. ggplot2 draws the radius axis outside the panel, on its left edge, from the centre’s height up, with the ticks pointing left. On a partial circle (<code>coord_radial(end = )</code>) both draw it as ggplot2 does: inside, along the start angle, on the side away from the arc.</p>
 <p>Why: the polar panel has no axis gutters, so the axis stays inside the disc where the circles it labels are, and the panel keeps its whole width.</p>
 <p>The ticks and labels take the radius aesthetic’s elements (<code>axis.ticks.y</code>, <code>axis.text.y</code> when the angle is <code>x</code>), so <code><a href="../reference/theme_gray.html">theme()</a></code> styles or hides them as on a Cartesian axis.</p>
+</section><section class="level3"><h3 id="a-coord_trans-axis-is-not-padded-past-the-transforms-domain">A <code>coord_trans()</code> axis is not padded past the transform’s domain<a class="anchor" aria-label="anchor" href="#a-coord_trans-axis-is-not-padded-past-the-transforms-domain"></a>
+</h3>
+<p><code><a href="../reference/coord_trans.html">coord_trans()</a></code> pads each axis in the transformed space, as ggplot2 does, so a log axis over 1234 to 98765 runs from about 990 to 123000. Where that padding reaches past what the transform can map back, such as below zero on a <code>"sqrt"</code> axis whose data starts at 0, vellumplot ends the axis on the data at that side. ggplot2 pads into the gap, so its axis starts a little before the square root of zero.</p>
+<p>Why: vellumplot keeps an axis’s range in data units, and no data value lies there.</p>
+<p>The other end, and axes whose padding stays inside the domain, match ggplot2.</p>
 </section></section><section class="level2"><h2 id="marks">Marks<a class="anchor" aria-label="anchor" href="#marks"></a>
 </h2>
 <section class="level3"><h3 id="violins-are-80-of-the-band-wide">Violins are 80% of the band wide<a class="anchor" aria-label="anchor" href="#violins-are-80-of-the-band-wide"></a>

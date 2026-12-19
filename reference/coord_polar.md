@@ -34,7 +34,8 @@ coord_radial(
   end = NULL,
   direction = 1,
   inner_radius = 0,
-  expand = TRUE
+  expand = TRUE,
+  reverse = "none"
 )
 ```
 
@@ -85,6 +86,16 @@ coord_radial(
   (ggplot2's `coord_radial(expand = FALSE)` puts them on one); see
   [Differences from
   ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).
+
+- reverse:
+
+  What to reverse, as in ggplot2 4: `"none"` (default), `"theta"` (the
+  angle runs from `end` back to `start`, counter-clockwise on a full
+  circle), `"r"` (the radius's high end at the centre, or at the inner
+  radius) or `"thetar"` (both). `coord_radial(direction = )` is
+  deprecated, as in ggplot2 4: `direction = -1` now reverses the angle
+  as `reverse = "theta"` does, which on a partial arc or with a `start`
+  runs it back from the arc's end rather than mirroring the arc.
 
 ## Value
 

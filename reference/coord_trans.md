@@ -13,7 +13,7 @@ relabelling the axis in powers of ten.
 ## Usage
 
 ``` r
-coord_trans(plot, x = "identity", y = "identity")
+coord_trans(plot, x = "identity", y = "identity", expand = TRUE)
 ```
 
 ## Arguments
@@ -26,6 +26,13 @@ coord_trans(plot, x = "identity", y = "identity")
 - x, y:
 
   Display transform for that axis (default `"identity"`).
+
+- expand:
+
+  If `TRUE` (default), the axes keep their scales' padding. If `FALSE`,
+  they end exactly on the data, as in ggplot2. A logical vector picks
+  the sides, as in
+  [`coord_cartesian()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md).
 
 ## Value
 
@@ -40,8 +47,17 @@ as `"log2"`) or a `scales::transform_*()` object. It is intended for
 continuous position axes; `"reverse"` is better expressed as
 `scale_*(trans = "reverse")`.
 
+As in ggplot2, the scale's padding (`expand =`) is added in the
+transformed space, so a log axis over 1234 to 98765 runs from about 990
+to 123000 rather than past zero, and the breaks are picked over that
+padded range.
+
 ## Examples
 
 ``` r
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "log10")
+
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg) |>
+  coord_trans(y = "log10", expand = FALSE)
 ```

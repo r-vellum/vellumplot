@@ -91,7 +91,8 @@ coordinates, and it locks the panel aspect ratio so the map is not stretched:
 <span>  xlim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ylim <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  graticule <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  graticule_labels <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  graticule_labels <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  expand <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -126,6 +127,12 @@ for unprojected longitude/latitude they are straight.</p></dd>
 <dt id="arg-graticule-labels">graticule_labels<a class="anchor" aria-label="anchor" href="#arg-graticule-labels"></a></dt>
 <dd><p>Label the graticule lines with their degree values
 (default <code>TRUE</code>); ignored when <code>graticule</code> is <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-expand">expand<a class="anchor" aria-label="anchor" href="#arg-expand"></a></dt>
+<dd><p>If <code>TRUE</code> (default), the map is padded past its extent, or
+past <code>xlim</code> and <code>ylim</code>. If <code>FALSE</code>, it ends exactly on them, as in
+ggplot2. A logical vector picks the sides, as in <code><a href="coord_cartesian.html">coord_cartesian()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -127,7 +127,8 @@ fills the disc.</p>
 <span>  end <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  direction <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  inner_radius <span class="op">=</span> <span class="fl">0</span>,</span>
-<span>  expand <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  expand <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  reverse <span class="op">=</span> <span class="st">"none"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -178,6 +179,16 @@ meet. A discrete angle still keeps half a band each side, as under
 <code>coord_polar()</code>, so its first and last levels do not share an angle
 (ggplot2's <code>coord_radial(expand = FALSE)</code> puts them on one); see
 <a href="https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html">Differences from ggplot2</a>.</p></dd>
+
+
+<dt id="arg-reverse">reverse<a class="anchor" aria-label="anchor" href="#arg-reverse"></a></dt>
+<dd><p>What to reverse, as in ggplot2 4: <code>"none"</code> (default),
+<code>"theta"</code> (the angle runs from <code>end</code> back to <code>start</code>, counter-clockwise
+on a full circle), <code>"r"</code> (the radius's high end at the centre, or at
+the inner radius) or <code>"thetar"</code> (both). <code>coord_radial(direction = )</code> is
+deprecated, as in ggplot2 4: <code>direction = -1</code> now reverses the angle as
+<code>reverse = "theta"</code> does, which on a partial arc or with a <code>start</code> runs
+it back from the arc's end rather than mirroring the arc.</p></dd>
 
 </dl></div>
     <div class="section level2">

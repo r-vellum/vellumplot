@@ -58,7 +58,9 @@ facet_grid(
   Number of columns/rows for `facet_wrap()`. With neither, the panels
   lie as ggplot2's `wrap_dims()` lays them out (three in a row, four in
   a 2 x 2 grid). The grid keeps only the columns its panels reach, as in
-  ggplot2: two panels with `ncol = 3` lie in one row of two.
+  ggplot2: two panels with `ncol = 3` lie in one row of two. With both,
+  `ncol` sets the columns, and `ncol * nrow` below the number of panels
+  is an error, as in ggplot2.
 
 - scales:
 

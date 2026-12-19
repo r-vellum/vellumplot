@@ -471,6 +471,22 @@ The ticks and labels take the radius aesthetic’s elements
 [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
 styles or hides them as on a Cartesian axis.
 
+### A `coord_trans()` axis is not padded past the transform’s domain
+
+[`coord_trans()`](https://r-vellum.github.io/vellumplot/reference/coord_trans.md)
+pads each axis in the transformed space, as ggplot2 does, so a log axis
+over 1234 to 98765 runs from about 990 to 123000. Where that padding
+reaches past what the transform can map back, such as below zero on a
+`"sqrt"` axis whose data starts at 0, vellumplot ends the axis on the
+data at that side. ggplot2 pads into the gap, so its axis starts a
+little before the square root of zero.
+
+Why: vellumplot keeps an axis’s range in data units, and no data value
+lies there.
+
+The other end, and axes whose padding stays inside the domain, match
+ggplot2.
+
 ## Marks
 
 ### Violins are 80% of the band wide

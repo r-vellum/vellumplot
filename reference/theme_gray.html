@@ -188,7 +188,11 @@ after it still paints over it, as in ggplot2). With clipping on, a plain
 label wider than its wrap or column strip wraps to the strip's width,
 and the strip grows to fit it (see "Long strip labels" in
 <code><a href="facet_wrap.html">facet_wrap()</a></code> for when it cannot); with <code>"off"</code> it stays on one line. <code>labeller = label_wrap_gen()</code> wraps by
-character count instead.</p></dd>
+character count instead.
+<code>strip.placement</code> sets where the top facet strips go when the plot has a
+secondary x axis on top, as in ggplot2: <code>"inside"</code> (the default) puts
+them between the axis and the panels, <code>"outside"</code> between the axis's
+title and its labels.</p></dd>
 
 
 <dt id="arg-panel-bg-grid-col-label-col-strip-bg">panel_bg, grid_col, label_col, strip_bg<a class="anchor" aria-label="anchor" href="#arg-panel-bg-grid-col-label-col-strip-bg"></a></dt>

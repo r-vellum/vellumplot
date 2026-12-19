@@ -134,7 +134,10 @@ scale_y_discrete(
   more, or below 1e-6, do they switch to scientific notation ("1e+20").
   That is vellumplot's choice: ggplot2 formats with
   [`format()`](https://rdrr.io/r/base/format.html), which turns
-  scientific far sooner.
+  scientific far sooner. A log10 axis labels as ggplot2's does, with
+  [`format()`](https://rdrr.io/r/base/format.html): plain digits while
+  they are no wider than scientific notation ("1", "10", "100"), else
+  "1e+03", "1e+04".
 
 - name:
 

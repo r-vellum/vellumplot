@@ -215,7 +215,10 @@ returning one, such as <code><a href="https://scales.r-lib.org/reference/label_p
 default labels are plain numbers without a thousands separator ("2010");
 only when the largest break is 1e15 or more, or below 1e-6, do they
 switch to scientific notation ("1e+20"). That is vellumplot's choice:
-ggplot2 formats with <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code>, which turns scientific far sooner.</p></dd>
+ggplot2 formats with <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code>, which turns scientific far sooner. A
+log10 axis labels as ggplot2's does, with <code><a href="https://rdrr.io/r/base/format.html" class="external-link">format()</a></code>: plain digits while
+they are no wider than scientific notation ("1", "10", "100"), else
+"1e+03", "1e+04".</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
