@@ -454,6 +454,22 @@ vplot(mtcars) |>
   mark_bar(x = factor(cyl), fill = "#4682B44D", color = "black")
 ```
 
+### `alpha` fades a label's border and text too
+
+`mark_label(alpha = )` fades the whole label: its box, the box's border and
+the text. ggplot2 4.0's `geom_label()` fades only the box fill and draws the
+border and the text opaque.
+
+Why: as for the outlines of filled shapes above, a faded label reads as one
+label.
+
+To fade only the box, give the fill its own alpha and leave `alpha` unset:
+
+```{r}
+vplot(mtcars) |>
+  mark_label(x = wt, y = mpg, label = rownames(mtcars), fill = "#FFFFFF80")
+```
+
 ### Label box sizes are millimetres
 
 `mark_label()`'s `label_padding` and `label_radius` (ggplot2's
