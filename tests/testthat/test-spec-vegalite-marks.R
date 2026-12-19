@@ -717,6 +717,42 @@ test_that("a count on a mark other than a bar still imports as binned", {
   )
 })
 
+test_that("a rule at a constant intercept exports as a datum and imports back", {
+  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  base <- vplot(d) |> mark_point(x = a, y = b)
+  # the intercept in the data's units, where a `value` would be pixels
+  h <- base |> mark_rule(y = 3)
+  vl <- expect_no_warning(spec_to_vegalite(h))
+  expect_identical(vl$layer[[2]]$encoding, list(y = list(datum = 3)))
+  expect_true(validate(spec_to_vegalite(h, json = TRUE)))
+  v <- base |> mark_rule(xintercept = 2, color = "red")
+  vl <- spec_to_vegalite(v)
+  expect_identical(vl$layer[[2]]$encoding$x, list(datum = 2))
+  expect_true(validate(spec_to_vegalite(v, json = TRUE)))
+  # the datum reads back as the intercept
+  back <- spec_from_vegalite(spec_to_vegalite(h))
+  expect_identical(back@layers[[2]]@params, list(yintercept = 3))
+  back <- spec_from_vegalite(spec_to_vegalite(v))
+  expect_identical(back@layers[[2]]@params$xintercept, 2)
+  for (p in list(h, v)) {
+    vl <- spec_to_vegalite(p)
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
+  # Vega-Lite draws a rule with an x and a y datum as a point: the
+  # horizontal line is kept and the vertical one reported
+  both <- base |> mark_rule(y = 3, x = 2)
+  expect_warning(vl <- spec_to_vegalite(both), "rule 'xintercept'")
+  expect_identical(vl$layer[[2]]$encoding, list(y = list(datum = 3)))
+})
+
 test_that("round-trip preserves marks and field encodings", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = cyl) |>

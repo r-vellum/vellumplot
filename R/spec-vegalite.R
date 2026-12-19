@@ -2498,6 +2498,11 @@ NULL
 #' Limits with an open end (`limits = c(NA, 10)`) export the other end alone,
 #' as the scale's `domainMin` or `domainMax`, and import as such limits.
 #'
+#' A rule at a constant intercept ([mark_rule()] with `y = 5`) exports it as
+#' the `datum` of its position channel, in the data's units, and a rule's
+#' datum imports as its intercept. Vega-Lite draws a rule with both an x and
+#' a y datum as a point, so a rule given both keeps its y and reports its x.
+#'
 #' Every field carries its Vega-Lite `type`, read from the trained scale:
 #' `quantitative` for a continuous or binned scale, `temporal` for a date or
 #' date-time one, `ordinal` for a discrete scale over an ordered factor and
@@ -3036,6 +3041,25 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
       mark_def$orient <- "horizontal"
+    }
+    # A rule at a constant intercept is a datum on its position channel, in
+    # the data's units (a `value` there would be pixels). Vega-Lite draws a
+    # rule with an x and a y datum as one point, so a layer with both keeps
+    # its horizontal line and reports the vertical one.
+    for (p in intersect(c("yintercept", "xintercept"), names(L$params))) {
+      val <- L$params[[p]]
+      pos <- substr(p, 1L, 1L)
+      other <- setdiff(c("x", "y"), pos)
+      if (!is.null(enc[[pos]]) || !is.null(enc[[other]])) {
+        .vl_note(
+          notes,
+          paste0("rule '", p, "' (beside a ", other, " intercept)")
+        )
+      } else if (is.atomic(val) && length(val) == 1L && !is.na(val)) {
+        enc[[pos]] <- list(datum = val)
+      } else {
+        .vl_note(notes, paste0("rule '", p, "'"))
+      }
     }
     for (p in names(L$params)) {
       vlc <- channel_of(p)
@@ -3774,6 +3798,17 @@ spec_from_vegalite <- function(
           next
         }
         aes <- "fill"
+      }
+      # a rule's datum is its intercept, in the data's units; the rule reads
+      # a constant x or y as one
+      if (
+        identical(mark, "rule") &&
+          aes %in% c("x", "y") &&
+          is.atomic(def$datum) &&
+          length(def$datum) == 1L
+      ) {
+        params[[aes]] <- def$datum
+        next
       }
       if (!is.null(def$value)) {
         val <- def$value
