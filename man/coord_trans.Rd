@@ -4,12 +4,16 @@
 \alias{coord_trans}
 \title{Transformed coordinate system}
 \usage{
-coord_trans(plot, x = "identity", y = "identity")
+coord_trans(plot, x = "identity", y = "identity", expand = TRUE)
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
 \item{x, y}{Display transform for that axis (default \code{"identity"}).}
+
+\item{expand}{If \code{TRUE} (default), the axes keep their scales' padding.
+If \code{FALSE}, they end exactly on the data, as in ggplot2. A logical
+vector picks the sides, as in \code{\link[=coord_cartesian]{coord_cartesian()}}.}
 }
 \value{
 The modified \link{PlotSpec}.
@@ -33,4 +37,7 @@ intended for continuous position axes; \code{"reverse"} is better expressed as
 }
 \examples{
 vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "log10")
+vplot(mtcars) |>
+  mark_point(x = wt, y = mpg) |>
+  coord_trans(y = "log10", expand = FALSE)
 }

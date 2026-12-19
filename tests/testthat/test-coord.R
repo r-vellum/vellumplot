@@ -711,6 +711,24 @@ test_that("a bar/area is rejected under a nonlinear coord_trans y", {
   )
 })
 
+test_that("coord_trans(expand = FALSE) ends the axes on the data, as ggplot2", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  sc <- .build_panels(p |> coord_trans(y = "log10", expand = FALSE))$scales
+  expect_equal(sc$y$domain, range(mtcars$mpg))
+  expect_equal(sc$x$domain, range(mtcars$wt))
+  # sides as coord_cartesian() names them: only the bottom loses its padding
+  sc <- .build_panels(
+    p |> coord_trans(y = "log10", expand = c(bottom = FALSE))
+  )$scales
+  expect_equal(sc$y$domain[1], min(mtcars$mpg))
+  expect_gt(sc$y$domain[2], max(mtcars$mpg))
+  expect_lt(sc$x$domain[1], min(mtcars$wt))
+  expect_error(coord_trans(p, expand = "no"), "expand")
+  expect_no_error(
+    vellum::as_vellum_scene(p |> coord_trans(y = "log10", expand = FALSE))
+  )
+})
+
 test_that("coord_trans() rejects a 'reverse' transform", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(coord_trans(p, y = "reverse"), "reverse")

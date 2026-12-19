@@ -748,15 +748,17 @@ coord_equal <- function(
 # up the side.
 .coord_expand_ends <- function(co, aes) {
   e <- co@expand_sides
-  if (is.null(e) || !co@kind %in% c("cartesian", "flip", "fixed")) {
+  if (
+    is.null(e) || !co@kind %in% c("cartesian", "flip", "fixed", "trans", "sf")
+  ) {
     return(c(TRUE, TRUE))
   }
   vertical <- xor(identical(aes, "y"), identical(co@kind, "flip"))
   unname(if (vertical) e[c(3L, 1L)] else e[c(4L, 2L)])
 }
 
-# Trained position scale `sc` of axis `aes` under a Cartesian coord's
-# `expand = FALSE` (`.coord_expand_ends()`): an end that drops its padding
+# Trained position scale `sc` of axis `aes` under a Cartesian, transformed
+# or map coord's `expand = FALSE` (`.coord_expand_ends()`): an end that drops its padding
 # ends on the data, or on the limits `lim`, as in ggplot2, which also drops a
 # scale's own `expand` there. A continuous axis ends on its `bare` domain; a
 # discrete one on its first and last level, the edges of the bars and tiles
@@ -940,12 +942,19 @@ coord_radial <- function(
 #'
 #' @param plot A [PlotSpec].
 #' @param x,y Display transform for that axis (default `"identity"`).
+#' @param expand If `TRUE` (default), the axes keep their scales' padding.
+#'   If `FALSE`, they end exactly on the data, as in ggplot2. A logical
+#'   vector picks the sides, as in [coord_cartesian()].
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "log10")
+#' vplot(mtcars) |>
+#'   mark_point(x = wt, y = mpg) |>
+#'   coord_trans(y = "log10", expand = FALSE)
 #' @export
-coord_trans <- function(plot, x = "identity", y = "identity") {
+coord_trans <- function(plot, x = "identity", y = "identity", expand = TRUE) {
   .check_plot(plot)
+  expand_sides <- .parse_coord_expand(expand)
   # Fail fast on an unknown transform name (rather than at render time).
   .resolve_coord_trans(x, "x")
   .resolve_coord_trans(y, "y")
@@ -954,7 +963,12 @@ coord_trans <- function(plot, x = "identity", y = "identity") {
   # to the scale, which does support it.
   .reject_coord_reverse(x, "x")
   .reject_coord_reverse(y, "y")
-  plot@coord <- CoordSpec(kind = "trans", xtrans = x, ytrans = y)
+  plot@coord <- CoordSpec(
+    kind = "trans",
+    xtrans = x,
+    ytrans = y,
+    expand_sides = expand_sides
+  )
   plot
 }
 
@@ -997,6 +1011,9 @@ coord_trans <- function(plot, x = "identity", y = "identity") {
 #'   for unprojected longitude/latitude they are straight.
 #' @param graticule_labels Label the graticule lines with their degree values
 #'   (default `TRUE`); ignored when `graticule` is `FALSE`.
+#' @param expand If `TRUE` (default), the map is padded past its extent, or
+#'   past `xlim` and `ylim`. If `FALSE`, it ends exactly on them, as in
+#'   ggplot2. A logical vector picks the sides, as in [coord_cartesian()].
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [mark_scalebar()], [mark_compass()]
 #' @examples
@@ -1012,11 +1029,13 @@ coord_sf <- function(
   xlim = NULL,
   ylim = NULL,
   graticule = FALSE,
-  graticule_labels = TRUE
+  graticule_labels = TRUE,
+  expand = TRUE
 ) {
   .check_plot(plot)
   .check_continuous_limits(xlim, "xlim")
   .check_continuous_limits(ylim, "ylim")
+  expand_sides <- .parse_coord_expand(expand)
   grat <- if (isTRUE(graticule)) {
     list(labels = graticule_labels)
   } else if (is.list(graticule)) {
@@ -1029,7 +1048,8 @@ coord_sf <- function(
     crs = crs,
     xlim = xlim,
     ylim = ylim,
-    graticule = grat
+    graticule = grat,
+    expand_sides = expand_sides
   )
   plot
 }
