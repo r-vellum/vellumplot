@@ -106,8 +106,10 @@ in an order of their own stacked by it (a computed `order` field). An
 arc imports as a pie (a donut with an `innerRadius` the export wrote),
 in the polar coordinate its theta range gives; an arc with Vega-Lite's
 own range is drawn with `direction = -1`, as Vega-Lite draws it. A theta
-that sums a field reads as that field; any other aggregate is refused,
-and a hole in pixels is reported.
+that sums a field reads as that field; any other aggregate is refused. A
+hole in pixels is its share of Vega-Lite's radius, half the shorter side
+of the view (200 pixels square by default); one as wide as the circle is
+reported.
 
 A bar, area, tile or pie is filled with its `fill` inside a `color`
 outline, and a `color` alone fills it. With a `fill`, the `fill` exports
@@ -131,10 +133,15 @@ for the same counts. Nor is the censoring of the colour, fill, size and
 alpha scales: values outside their limits export as they are.
 
 A histogram exports the bins vellumplot draws as its `bin`'s `extent`
-(the outer edges), `step` and `nice: false`, in epoch milliseconds for a
-date or date-time, where `bin: true` would let Vega-Lite pick its own;
-these import as `binwidth` and `boundary`, and every imported bin as
-`closed = "left"`, as Vega-Lite bins. Uneven `breaks`, bins on a
+(the outer edges), `step` and `nice: false`, in whole epoch milliseconds
+for a date or date-time, where `bin: true` would let Vega-Lite pick its
+own; the extent spans a whole number of steps, so bins read back export
+the same numbers. These import as `binwidth` and `boundary`, and every
+imported bin as `closed = "left"`, as Vega-Lite bins. A frequency
+polygon
+([`mark_freqpoly()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md))
+exports its bins the same way, less the empty bin its padding adds at
+each end, which Vega-Lite does not draw. Uneven `breaks`, bins on a
 transformed axis and bins of free facet panels have no such form and
 export `bin: true`, reported. Vega-Lite's bins are closed on the left,
 so a value on an inner edge of bins closed on the right (the default)
@@ -171,22 +178,29 @@ in `na.value` too (Vega-Lite would leave those rows out), with no legend
 key, as in vellumplot. A continuous colour or fill with no colours of
 its own writes the gradient vellumplot draws as 17 colours in its
 `range` (Vega-Lite would draw its blues), except a diverging one (a
-`midpoint`). A point mark says whether it is `filled` (Vega-Lite's point
-is hollow by default): hollow when every shape it draws is open
-(`"circle open"`, pch 0-14), filled otherwise, with each open shape
-among filled ones written as an outline path. Shapes Vega has no name
-for (`"cross"`, `"star"`) export as SVG paths, and a shape scale writes
-vellumplot's shapes for its levels. A point in a bordered shape (pch
-21-25) exports its `fill` as Vega-Lite's `fill` and its `color` as the
-`stroke` around it (black by default). Point sizes, vellumplot's marker
-radius in mm, export as the symbol areas Vega-Lite reads (a size scale
-writes the areas it draws at stops over its range, a discrete one an
-ordinal scale of one area per level, with missing values a null level at
-the area of its `na.value`), and read back in mm on import. A size
-legend over dates, date-times or times of day lists the keys vellumplot
-draws, with the format of their labels, on a `utc` scale (for date-times
-in UTC; see the zones of date-time axes below, which legends share). A
-continuous scale whose stops lie on
+`midpoint`). A binned colour or fill
+([`scale_color_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md),
+[`scale_color_steps()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md))
+writes a `threshold` scale: its inner breaks as the `domain` and the
+colour vellumplot draws each bin in as the `range`. Vega-Lite's
+thresholds are closed on the left, so a value on a break takes the next
+bin's colour there, reported. A threshold scale imports as a binned one
+on those breaks, its colours as the palette. A point mark says whether
+it is `filled` (Vega-Lite's point is hollow by default): hollow when
+every shape it draws is open (`"circle open"`, pch 0-14), filled
+otherwise, with each open shape among filled ones written as an outline
+path. Shapes Vega has no name for (`"cross"`, `"star"`) export as SVG
+paths, and a shape scale writes vellumplot's shapes for its levels. A
+point in a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's
+`fill` and its `color` as the `stroke` around it (black by default).
+Point sizes, vellumplot's marker radius in mm, export as the symbol
+areas Vega-Lite reads (a size scale writes the areas it draws at stops
+over its range, a discrete one an ordinal scale of one area per level,
+with missing values a null level at the area of its `na.value`), and
+read back in mm on import. A size legend over dates, date-times or times
+of day lists the keys vellumplot draws, with the format of their labels,
+on a `utc` scale (for date-times in UTC; see the zones of date-time axes
+below, which legends share). A continuous scale whose stops lie on
 [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
 or
 [`scale_radius()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
@@ -241,6 +255,12 @@ reported and left out. Every imported colour (a mark's, an encoding's
 such as `"teal"` (and CSS's own `"gray"` and `"green"`),
 [`rgb()`](https://rdrr.io/r/grDevices/rgb.html) and `hsl()`; one that is
 no CSS colour is reported and left out.
+
+An identity colour or fill
+([`scale_color_identity()`](https://r-vellum.github.io/vellumplot/reference/scale_color_identity.md))
+exports a null `scale`, which draws the field's values as CSS colours
+(an R colour name CSS lacks, such as "grey40", is reported), and a null
+scale imports as an identity scale.
 
 A continuous x or y scale whose data leaves zero out exports
 `scale: {zero: false}`, as Vega-Lite otherwise stretches a quantitative

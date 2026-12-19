@@ -171,7 +171,9 @@ of the default radius), and levels in an order of their own stacked by it
 <code>innerRadius</code> the export wrote), in the polar coordinate its theta range
 gives; an arc with Vega-Lite's own range is drawn with <code>direction = -1</code>,
 as Vega-Lite draws it. A theta that sums a field reads as that field; any
-other aggregate is refused, and a hole in pixels is reported.</p>
+other aggregate is refused. A hole in pixels is its share of Vega-Lite's
+radius, half the shorter side of the view (200 pixels square by default);
+one as wide as the circle is reported.</p>
 <p>A bar, area, tile or pie is filled with its <code>fill</code> inside a <code>color</code>
 outline, and a <code>color</code> alone fills it. With a <code>fill</code>, the <code>fill</code> exports
 as Vega-Lite's <code>color</code>, which fills these marks, and the <code>color</code> as its
@@ -191,10 +193,14 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.</p>
 <p>A histogram exports the bins vellumplot draws as its <code>bin</code>'s <code>extent</code> (the
-outer edges), <code>step</code> and <code>nice: false</code>, in epoch milliseconds for a date or
-date-time, where <code>bin: true</code> would let Vega-Lite pick its own; these import
+outer edges), <code>step</code> and <code>nice: false</code>, in whole epoch milliseconds for a
+date or date-time, where <code>bin: true</code> would let Vega-Lite pick its own; the
+extent spans a whole number of steps, so bins read back export the same
+numbers. These import
 as <code>binwidth</code> and <code>boundary</code>, and every imported bin as <code>closed = "left"</code>,
-as Vega-Lite bins. Uneven <code>breaks</code>, bins on a transformed axis
+as Vega-Lite bins. A frequency polygon (<code><a href="mark_histogram.html">mark_freqpoly()</a></code>) exports its
+bins the same way, less the empty bin its padding adds at each end, which
+Vega-Lite does not draw. Uneven <code>breaks</code>, bins on a transformed axis
 and bins of free facet panels have no such form and export <code>bin: true</code>,
 reported. Vega-Lite's bins are closed on the left, so a value on an inner
 edge of bins closed on the right (the default) counts in the next bin
@@ -217,13 +223,20 @@ as Vega-Lite draws them. Colours, constant or in a scale's <code>range</code>, e
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 scale writes its levels as the scale's <code>domain</code> with the colours vellumplot
 draws them in (its palette, else the default one, where Vega-Lite would
-draw its own) as its <code>range</code>; missing values are a null level drawn in <code>na.value</code>, with an "NA"
-legend key; on import, that null level becomes the scale's <code>na.value</code> again.
+draw its own) as its <code>range</code>; missing values are a null level drawn in
+<code>na.value</code>, with an "NA" legend key; on import, that null level becomes
+the scale's <code>na.value</code> again.
 A continuous colour or fill draws its missing values in
 <code>na.value</code> too (Vega-Lite would leave those rows out), with no legend
 key, as in vellumplot. A continuous colour or fill with no colours of its
 own writes the gradient vellumplot draws as 17 colours in its <code>range</code>
 (Vega-Lite would draw its blues), except a diverging one (a <code>midpoint</code>).
+A binned colour or fill (<code><a href="scale_fill_binned.html">scale_color_binned()</a></code>, <code><a href="scale_fill_binned.html">scale_color_steps()</a></code>)
+writes a <code>threshold</code> scale: its inner breaks as the <code>domain</code> and the colour
+vellumplot draws each bin in as the <code>range</code>. Vega-Lite's thresholds are
+closed on the left, so a value on a break takes the next bin's colour
+there, reported. A threshold scale imports as a binned one on those
+breaks, its colours as the palette.
 A point mark says whether it is <code>filled</code>
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (<code>"circle open"</code>, pch 0-14), filled otherwise, with each open shape
@@ -245,24 +258,24 @@ between them, as Vega-Lite does. A field name's dots and brackets are
 escaped (<code>Sepal\.Length</code>), as Vega-Lite would read them as a nested
 property, and the field is titled with its name as it is; a discrete one
 writes its levels as the scale's domain, and a facet on one facets on a
-copy of the column under a plain name. The import reads them all back. (Vega-Lite reads no field whose
-name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
-or date-time x or y axis on a <code>utc</code> scale with the ticks vellumplot draws
-(as <code>axis.values</code>) and the d3 format of its tick labels, so a viewer in
-another time zone sees the same labels. A scale's <code>date_labels</code> is
-written as that format, its strftime conversions translated to d3's; one
-d3 lacks (<code>%C</code>, <code>%Z</code>) or writes otherwise (the locale's <code>%c</code>, <code>%x</code>,
-<code>%X</code>) drops the format, reported. The padding flags d3 shares with glibc's
-strftime (<code>%-d</code> unpadded, <code>%_d</code> space-padded, <code>%0d</code> zero-padded) pass
-through; R's own strftime (macOS, Windows) prints them as they are. The import reads the ticks back as the
-scale's breaks and the format as its <code>date_labels</code>; a d3 conversion
-strftime has no portable form of (an unpadded <code>%-d</code>, <code>%c</code>, <code>%x</code>, <code>%X</code>)
-leaves the labels to vellumplot, reported. A
+copy of the column under a plain name. The import reads them all back.
+(Vega-Lite reads no field whose name holds a backslash.) Date-times export as
+ISO 8601 in UTC, and a date or date-time x or y axis on a <code>utc</code> scale with
+the ticks vellumplot draws (as <code>axis.values</code>) and the d3 format of its tick
+labels, so a viewer in another time zone sees the same labels. A scale's
+<code>date_labels</code> is written as that format, its strftime conversions translated
+to d3's; one d3 lacks (<code>%C</code>, <code>%Z</code>) or writes otherwise (the locale's <code>%c</code>,
+<code>%x</code>, <code>%X</code>) drops the format, reported. The padding flags d3 shares with
+glibc's strftime (<code>%-d</code> unpadded, <code>%_d</code> space-padded, <code>%0d</code> zero-padded) pass
+through; R's own strftime (macOS, Windows) prints them as they are. The
+import reads the ticks back as the scale's breaks and the format as its
+<code>date_labels</code>; a d3 conversion strftime has no portable form of (an unpadded
+<code>%-d</code>, <code>%c</code>, <code>%x</code>, <code>%X</code>) leaves the labels to vellumplot, reported. A
 date-time in the session's time zone (no <code>tzone</code>) keeps Vega-Lite's local
-time scale, which labels it in the viewer's zone; one in a named zone,
-which Vega-Lite cannot hold, is labelled in UTC and reported. A colour,
-fill or size legend over date-times follows the same rule (Vega-Lite then
-picks a local or named zone's keys, labelled in vellumplot's format). On import,
+time scale, which labels it in the viewer's zone; one in a named zone, which
+Vega-Lite cannot hold, is labelled in UTC and reported. A colour, fill or
+size legend over date-times follows the same rule (Vega-Lite then picks a
+local or named zone's keys, labelled in vellumplot's format). On import,
 inline values of a <code>temporal</code> field become a <code>Date</code> (bare
 <code>YYYY-MM-DD</code> values) or a <code>POSIXct</code>: in UTC on a <code>utc</code> scale, and in the
 session's time zone on a local one, where a date-time with no offset is
@@ -287,6 +300,10 @@ left out. Every imported colour (a mark's, an encoding's <code>value</code>, a
 scale's <code>range</code>) is read as CSS reads it, into hex: keywords such as
 <code>"teal"</code> (and CSS's own <code>"gray"</code> and <code>"green"</code>), <code><a href="https://rdrr.io/r/grDevices/rgb.html" class="external-link">rgb()</a></code> and <code>hsl()</code>; one
 that is no CSS colour is reported and left out.</p>
+<p>An identity colour or fill (<code><a href="scale_color_identity.html">scale_color_identity()</a></code>) exports a null
+<code>scale</code>, which draws the field's values as CSS colours (an R colour name
+CSS lacks, such as "grey40", is reported), and a null scale imports as an
+identity scale.</p>
 <p>A continuous x or y scale whose data leaves zero out exports
 <code>scale: {zero: false}</code>, as Vega-Lite otherwise stretches a quantitative
 position axis to zero. A layer's <code>tooltip =</code> is Vega-Lite's <code>tooltip</code>
