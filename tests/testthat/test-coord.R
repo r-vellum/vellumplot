@@ -867,10 +867,10 @@ test_that("a partial arc's panel is the box around it, as ggplot2's", {
 })
 
 test_that("a partial arc's radius axis runs along its start spoke, as ggplot2's", {
-  ax <- function(start, end, direction = 1) {
+  ax <- function(start, end, reverse = "none") {
     p <- vplot(mtcars) |>
       mark_point(x = wt, y = mpg) |>
-      coord_radial(start = start, end = end, direction = direction)
+      coord_radial(start = start, end = end, reverse = reverse)
     ax <- vellumplot:::.polar_r_axis(polar_ctx_of(p))
     ax$dx <- round(ax$dx, 9)
     ax$dy <- round(ax$dy, 9)
@@ -888,15 +888,74 @@ test_that("a partial arc's radius axis runs along its start spoke, as ggplot2's"
     ax(-pi / 2, pi / 2),
     list(dx = -1, dy = 0, nx = 0, ny = -1, just = c("centre", "top"))
   )
-  # counter-clockwise from 12 o'clock: up the spoke, labels to its right
+  # reversed, 3 o'clock back to 12: the axis runs along the 3 o'clock
+  # spoke, now the arc's start, with its labels below
   expect_equal(
-    ax(0, pi / 2, direction = -1),
-    list(dx = 0, dy = 1, nx = 1, ny = 0, just = c("left", "centre"))
+    ax(0, pi / 2, reverse = "theta"),
+    list(dx = 1, dy = 0, nx = 0, ny = -1, just = c("centre", "top"))
   )
   # a full turn keeps its radius axis up the top-centre spoke
   full <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_radial()
   expect_false(polar_ctx_of(full)$partial)
   expect_identical(polar_ctx_of(full)$bbox, list(x = c(-1, 1), y = c(-1, 1)))
+})
+
+test_that("coord_radial(reverse =) reverses the angle and radius, as ggplot2 4", {
+  d <- data.frame(g = factor(c("a", "b", "c", "d")), n = 1:4)
+  base <- vplot(d) |> mark_point(x = g, y = n)
+  # each level's angle, in degrees clockwise from twelve o'clock
+  degrees <- function(p) {
+    ctx <- polar_ctx_of(p)
+    round(((pi / 2 - ctx$theta_map(1:4)) %% (2 * pi)) * 180 / pi, 1)
+  }
+  # ggplot2 4.0.3's angles
+  expect_equal(degrees(base |> coord_radial()), c(51.4, 137.1, 222.9, 308.6))
+  expect_equal(
+    degrees(base |> coord_radial(reverse = "theta")),
+    c(308.6, 222.9, 137.1, 51.4)
+  )
+  expect_equal(
+    degrees(base |> coord_radial(start = pi / 4, reverse = "theta")),
+    c(353.6, 267.9, 182.1, 96.4)
+  )
+  # a partial arc runs back from its end, over the same box
+  half <- base |> coord_radial(start = -pi / 2, end = pi / 2, reverse = "theta")
+  expect_equal(degrees(half), c(64.3, 21.4, 338.6, 295.7))
+  expect_equal(polar_ctx_of(half)$bbox, list(x = c(-1, 1), y = c(-0.1, 1)))
+  # the radius's high end at the inner radius
+  ctx <- polar_ctx_of(base |> coord_radial(reverse = "r", inner_radius = 0.2))
+  expect_equal(ctx$r_map(ctx$r_dom), c(ctx$rmax, ctx$rmin))
+  ctx <- polar_ctx_of(base |> coord_radial(reverse = "thetar"))
+  expect_equal(ctx$r_map(ctx$r_dom), c(ctx$rmax, ctx$rmin))
+  expect_error(coord_radial(base, reverse = "x"), "reverse")
+  # kept in a spec
+  q <- base |> coord_radial(reverse = "thetar")
+  expect_identical(
+    spec_from_json(spec_to_json(q))@coord@reverse,
+    "thetar"
+  )
+  expect_null(.coord_to_ir(coord_radial(base)@coord)$reverse)
+})
+
+test_that("coord_radial(direction = -1) warns and reverses the angle, as ggplot2 4", {
+  base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  rlang::local_options(rlib_warning_verbosity = "verbose")
+  expect_warning(
+    co <- coord_radial(base, direction = -1)@coord,
+    "deprecated"
+  )
+  expect_identical(co@reverse, "theta")
+  expect_identical(co@direction, 1)
+  expect_warning(
+    co <- coord_radial(base, direction = -1, reverse = "r")@coord,
+    "deprecated"
+  )
+  expect_identical(co@reverse, "thetar")
+  expect_warning(
+    co <- coord_radial(base, direction = 1)@coord,
+    "deprecated"
+  )
+  expect_identical(co@reverse, "none")
 })
 
 test_that("inner_radius must be in [0, 1)", {
@@ -1087,7 +1146,10 @@ test_that("coord constructors reject a malformed xlim/ylim early", {
 test_that("coord_polar/coord_radial reject a non-scalar direction cleanly", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(coord_polar(p, direction = c(1, -1)), "direction")
-  expect_error(coord_radial(p, direction = c(1, -1)), "direction")
+  expect_error(
+    suppressWarnings(coord_radial(p, direction = c(1, -1))),
+    "direction"
+  )
   expect_no_error(coord_polar(p, direction = -1))
 })
 

@@ -351,7 +351,7 @@ test_that("a polar coord round-trips every non-default slot", {
       theta = "y",
       start = 0.5,
       end = 3,
-      direction = -1,
+      reverse = "thetar",
       inner_radius = 0.3
     )
   co <- from_spec(as_spec(p))@coord
@@ -359,8 +359,10 @@ test_that("a polar coord round-trips every non-default slot", {
   expect_identical(co@theta, "y")
   expect_equal(co@start, 0.5)
   expect_equal(co@end, 3)
-  expect_equal(co@direction, -1)
+  expect_identical(co@reverse, "thetar")
   expect_equal(co@rmin, 0.3)
+  co <- from_spec(as_spec(cars_pts() |> coord_polar(direction = -1)))@coord
+  expect_equal(co@direction, -1)
 })
 
 test_that("a coord_trans round-trips its per-axis transforms", {

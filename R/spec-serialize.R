@@ -1200,6 +1200,7 @@ NULL
   "start",
   "end",
   "direction",
+  "reverse",
   "rmin",
   "expand",
   "radial",
@@ -1234,7 +1235,8 @@ NULL
   out <- list(kind = co@kind)
   for (slot in .COORD_SLOTS) {
     v <- S7::prop(co, slot)
-    if (!is.null(v)) {
+    # (an unreversed coord leaves `reverse` out, as specs before it did)
+    if (!is.null(v) && !(slot == "reverse" && identical(v, "none"))) {
       out[[slot]] <- v
     }
   }

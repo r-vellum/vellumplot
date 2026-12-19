@@ -20,6 +20,10 @@ CoordSpec <- S7::new_class(
     start = S7::new_property(S7::class_double, default = 0),
     end = S7::new_property(S7::class_any, default = NULL), # polar/radial arc end angle (rad); NULL = full circle
     direction = S7::new_property(S7::class_double, default = 1),
+    # coord_radial(reverse =): "theta" runs the angle from the arc's end back
+    # to its start, "r" puts the radius's high end at the centre, "thetar"
+    # both, as ggplot2 4's
+    reverse = S7::new_property(S7::class_character, default = "none"),
     rmin = S7::new_property(S7::class_double, default = 0),
     # polar: do the angle and radius axes keep their scales' default padding?
     # coord_radial() keeps it; coord_polar() (and the pie) do not, as in
@@ -156,6 +160,8 @@ CoordSpec <- S7::new_class(
   )
   rmax <- rim$rmax
   rmin <- (co@rmin %||% 0) * rmax
+  # coord_radial(reverse = "r"): the radius's high end at the inner radius
+  r_rev <- .polar_reversed(co, "r")
   list(
     theta_aes = theta_aes,
     start = start,
@@ -184,6 +190,9 @@ CoordSpec <- S7::new_class(
     theta_stack_map = theta_stack_map,
     r_map = function(v) {
       frac <- if (rok) (v - rdom[1]) / rspan else 0
+      if (r_rev) {
+        frac <- 1 - frac
+      }
       rmin + frac * (rmax - rmin)
     }
   )
@@ -458,16 +467,22 @@ CoordSpec <- S7::new_class(
 # twelve o'clock for direction 1): a full turn from `start`, or from `start`
 # to coord_radial()'s `end`. An `end` before `start` is reached by sweeping
 # on past a full turn, as ggplot2 does: `start` moves back by whole turns.
+# A reversed angle (`reverse = "theta"`) sweeps the same arc from its end
+# back to its start, as ggplot2 4 reverses it: `c(end, start)`.
 .polar_arc <- function(co) {
   start <- co@start
-  if (is.null(co@end)) {
-    return(c(start, start + 2 * pi))
-  }
-  end <- co@end
+  end <- co@end %||% (start + 2 * pi)
   if (start > end) {
     start <- start - ((start - end) %/% (2 * pi) + 1) * 2 * pi
   }
-  c(start, end)
+  if (.polar_reversed(co, "theta")) c(end, start) else c(start, end)
+}
+
+# Does coord_radial(reverse =) reverse polar coord `co`'s angle ("theta")
+# or its radius ("r")?
+.polar_reversed <- function(co, what) {
+  rev <- co@reverse
+  length(rev) == 1L && rev %in% c(what, "thetar")
 }
 
 # Does a polar coord sweep less than a full turn? Then, as in ggplot2's
@@ -495,8 +510,8 @@ CoordSpec <- S7::new_class(
   m <- .POLAR_BOX_MARGIN
   # the cardinal directions top, right, bottom, left; is each in the arc?
   card <- c(pi / 2, 0, -pi / 2, pi)
-  off <- (dir * (pi / 2 - card) - arc[1]) %% (2 * pi)
-  inside <- off <= (arc[2] - arc[1]) + 1e-9
+  off <- (dir * (pi / 2 - card) - min(arc)) %% (2 * pi)
+  inside <- off <= abs(arc[2] - arc[1]) + 1e-9
   reach <- c(
     max(sin(ends), max(rin * sin(ends)) + m),
     max(cos(ends), max(rin * cos(ends)) + m),
@@ -873,6 +888,13 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #'   turn to reach it.
 #' @param inner_radius Radius of the central hole as a fraction of the outer
 #'   radius (`0`–`1`); `0` (default) is a filled disc, `> 0` a donut/ring.
+#' @param reverse What to reverse, as in ggplot2 4: `"none"` (default),
+#'   `"theta"` (the angle runs from `end` back to `start`, counter-clockwise
+#'   on a full circle), `"r"` (the radius's high end at the centre, or at
+#'   the inner radius) or `"thetar"` (both). `coord_radial(direction = )` is
+#'   deprecated, as in ggplot2 4: `direction = -1` now reverses the angle as
+#'   `reverse = "theta"` does, which on a partial arc or with a `start` runs
+#'   it back from the arc's end rather than mirroring the arc.
 #' @param expand If `TRUE` (default), the angle and radius axes keep their
 #'   scales' usual padding, as described above. If `FALSE`, they span exactly
 #'   their data, as in ggplot2, even when a scale sets its own `expand =`:
@@ -893,7 +915,8 @@ coord_radial <- function(
   end = NULL,
   direction = 1,
   inner_radius = 0,
-  expand = TRUE
+  expand = TRUE,
+  reverse = "none"
 ) {
   .check_plot(plot)
   theta <- rlang::arg_match0(theta, c("x", "y"))
@@ -901,8 +924,23 @@ coord_radial <- function(
   if (!is.null(end)) {
     .check_finite_scalar(end, "end")
   }
-  if (length(direction) != 1L || !direction %in% c(1, -1)) {
-    cli::cli_abort("{.arg direction} must be {.val 1} or {.val -1}.")
+  reverse <- rlang::arg_match0(reverse, c("none", "theta", "r", "thetar"))
+  if (!missing(direction)) {
+    if (length(direction) != 1L || !direction %in% c(1, -1)) {
+      cli::cli_abort("{.arg direction} must be {.val 1} or {.val -1}.")
+    }
+    cli::cli_warn(
+      c(
+        "{.code coord_radial(direction = )} is deprecated, as in ggplot2 4.",
+        i = "Use {.code reverse = \"theta\"} instead of {.code direction = -1}."
+      ),
+      .frequency = "regularly",
+      .frequency_id = "vellumplot_coord_radial_direction"
+    )
+    # ggplot2 4 reads `direction = -1` as a reversed angle
+    if (direction == -1) {
+      reverse <- switch(reverse, none = "theta", r = "thetar", reverse)
+    }
   }
   .check_inner_radius(inner_radius)
   if (!rlang::is_bool(expand)) {
@@ -913,7 +951,7 @@ coord_radial <- function(
     theta = theta,
     start = as.double(start),
     end = if (is.null(end)) NULL else as.double(end),
-    direction = as.double(direction),
+    reverse = reverse,
     rmin = as.double(inner_radius),
     expand = expand,
     radial = TRUE

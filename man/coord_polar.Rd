@@ -14,7 +14,8 @@ coord_radial(
   end = NULL,
   direction = 1,
   inner_radius = 0,
-  expand = TRUE
+  expand = TRUE,
+  reverse = "none"
 )
 }
 \arguments{
@@ -48,6 +49,14 @@ meet. A discrete angle still keeps half a band each side, as under
 \code{coord_polar()}, so its first and last levels do not share an angle
 (ggplot2's \code{coord_radial(expand = FALSE)} puts them on one); see
 \href{https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html}{Differences from ggplot2}.}
+
+\item{reverse}{What to reverse, as in ggplot2 4: \code{"none"} (default),
+\code{"theta"} (the angle runs from \code{end} back to \code{start}, counter-clockwise
+on a full circle), \code{"r"} (the radius's high end at the centre, or at
+the inner radius) or \code{"thetar"} (both). \code{coord_radial(direction = )} is
+deprecated, as in ggplot2 4: \code{direction = -1} now reverses the angle as
+\code{reverse = "theta"} does, which on a partial arc or with a \code{start} runs
+it back from the arc's end rather than mirroring the arc.}
 }
 \value{
 The modified \link{PlotSpec}.
