@@ -26,13 +26,93 @@ test_that("nudge shifts numeric x/y and leaves a discrete axis alone", {
   )
   expect_equal(r$values$x, mtcars$wt + 0.2)
   expect_equal(r$values$y, mtcars$mpg - 1)
-  # discrete x untouched (a data-unit shift is meaningless there)
+  # discrete x keeps its values: the shift is applied once it is mapped
   d <- data.frame(g = c("a", "b", "c"), y = 1:3)
   rd <- resolve1(
     vplot(d) |>
       mark_bar(x = g, y = y, position = position_nudge(y = 5))
   )
   expect_true(is.character(rd$values$x) || is.factor(rd$values$x))
+})
+
+test_that("nudge moves points, text and error bars along a discrete axis, as ggplot2", {
+  d <- data.frame(
+    g = c("a", "b", "c"),
+    n = c(3, 5, 2),
+    lab = c("P", "Q", "R"),
+    lo = c(2, 4, 1),
+    hi = c(4, 6, 3)
+  )
+  nudged <- position_nudge(x = 1)
+  dom <- function(p) build_panels(p)$scales$x$domain
+  # drawn x positions in data units
+  drawn_x <- function(p, mark) {
+    s <- vellum::as_vellum_scene(p)
+    pn <- scene_panel(s, "panel-1-1")
+    fx <- function(v) {
+      pn$xscale_lo +
+        (v - pn$px0) / (pn$px1 - pn$px0) * (pn$xscale_hi - pn$xscale_lo)
+    }
+    if (identical(mark, "text")) {
+      tx <- drawn_text(s)
+      tx <- tx[tx$label %in% d$lab, ]
+      return(round(fx((tx$x0 + tx$x1) / 2), 3))
+    }
+    el <- vellum::scene_model(s)$elements
+    el <- el[
+      el$mark == mark &
+        el$panel %in% "panel-1-1" &
+        startsWith(ifelse(is.na(el$id), "", el$id), "layer-1"),
+    ]
+    at <- if (identical(mark, "point")) el$x else c(el$x0, el$x1)
+    sort(unique(round(fx(at), 3)))
+  }
+  pts <- vplot(d) |> mark_point(x = g, y = n, position = nudged)
+  # ggplot2 4.0.3: the points at 2, 3, 4 and the axis 0.4 to 4
+  expect_equal(drawn_x(pts, "point"), c(2, 3, 4), tolerance = 0.02)
+  expect_equal(dom(pts), c(0.5, 4))
+  txt <- vplot(d) |> mark_text(x = g, y = n, label = lab, position = nudged)
+  expect_equal(drawn_x(txt, "text"), c(2, 3, 4), tolerance = 1e-3)
+  expect_equal(dom(txt), c(0.5, 4))
+  # error bar caps at 1.55 to 2.45 and so on; the axis reaches 4.45
+  eb <- vplot(d) |>
+    mark_errorbar(x = g, ymin = lo, ymax = hi, position = nudged)
+  expect_equal(
+    drawn_x(eb, "segment"),
+    sort(c(2:4, 2:4 - 0.45, 2:4 + 0.45))
+  )
+  expect_equal(dom(eb), c(0.5, 4.45))
+})
+
+test_that("marks that lay out their own positions draw unshifted when nudged along a discrete axis", {
+  d <- data.frame(g = factor(rep(c("a", "b", "c"), each = 5)), n = 1:15)
+  build <- function(nm, nudge) {
+    f <- get(paste0("mark_", nm))
+    if (identical(nm, "ridgeline")) {
+      pos <- if (nudge) position_nudge(y = 0.2) else "identity"
+      return(f(vplot(d), y = g, x = n, position = pos))
+    }
+    pos <- if (nudge) position_nudge(x = 0.2) else "identity"
+    f(vplot(d), x = g, y = n, position = pos)
+  }
+  for (nm in c(
+    "boxplot",
+    "violin",
+    "halfeye",
+    "interval",
+    "raincloud",
+    "ridgeline",
+    "signif"
+  )) {
+    nudged <- build(nm, TRUE)
+    expect_no_error(suppressWarnings(vellum::as_vellum_scene(nudged)))
+    aes <- if (identical(nm, "ridgeline")) "y" else "x"
+    expect_equal(
+      suppressWarnings(build_panels(nudged))$scales[[aes]]$domain,
+      suppressWarnings(build_panels(build(nm, FALSE)))$scales[[aes]]$domain,
+      info = nm
+    )
+  }
 })
 
 test_that("nudge shifts bars along a discrete axis and widens it, as ggplot2", {

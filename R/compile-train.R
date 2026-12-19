@@ -3699,8 +3699,9 @@ NULL
 # of the bars, error bars and cross-bars on it: each one's centre +/- half its
 # width, after any dodge, as `.emit_bar()` / `.emit_errorbar()` place them on
 # the unit band; and of the tiles on it, on either axis, each one's centre +/-
-# half its width or height, as `.emit_tile()` sizes it. NULL when there are
-# none.
+# half its width or height, as `.emit_tile()` sizes it; and of any other
+# mark nudged along it (`.nudge_native()`), its shifted positions. NULL when
+# there are none.
 .discrete_bar_extent <- function(sc, resolved, aes) {
   ext <- NULL
   for (L in resolved) {
@@ -3708,8 +3709,10 @@ NULL
     if (is.null(v) || !L$n) {
       next
     }
+    nud <- L$nudge_native[[aes]]
     if (identical(L$mark, "tile")) {
       t <- .tile_native(L, aes, sc$map, L$n)
+      t$centre <- t$centre + (nud %||% 0)
       ok <- is.finite(t$centre) & is.finite(t$size)
       if (!any(ok)) {
         next
@@ -3720,13 +3723,21 @@ NULL
       )
       next
     }
-    if (
-      !L$mark %in% c("bar", "errorbar", "crossbar") ||
-        !identical(aes, .dodge_axis(L))
-    ) {
+    # a mark nudged along the axis reaches its shifted positions
+    ranged <- L$mark %in%
+      c("bar", "errorbar", "crossbar") &&
+      identical(aes, .dodge_axis(L))
+    if (!is.null(nud) && !ranged && .nudges_native(L)) {
+      ext <- range(c(ext, rep_len(sc$map(v), L$n) + nud), finite = TRUE)
+      next
+    }
+    if (!ranged) {
       next
     }
     vp <- rep_len(sc$map(v), L$n)
+    if (!identical(L$mark, "bar")) {
+      vp <- vp + (nud %||% 0)
+    }
     ok <- is.finite(vp)
     if (!any(ok)) {
       next

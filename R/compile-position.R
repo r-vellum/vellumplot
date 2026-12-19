@@ -450,6 +450,9 @@ NULL
 # dodges along y, its category axis, as a horizontal box plot does, and so
 # does text or a label along a discrete y.
 .position_native <- function(L, scales) {
+  if (.nudges_native(L)) {
+    return(.nudge_native(L, scales))
+  }
   type <- L$position %||% "identity"
   if (
     !type %in% c("dodge", "dodge2", "jitter") ||
@@ -520,14 +523,46 @@ NULL
   list(L = L, scales = scales)
 }
 
+# Does layer `L` take its nudge along a discrete axis in `.nudge_native()`?
+# Bars take it in `.bar_geometry()`; the marks that lay out their own
+# positions (box plots, violins, intervals, ...) and significance brackets
+# map their axes themselves and stay unshifted.
+.nudges_native <- function(L) {
+  length(L$nudge_native) > 0L &&
+    L$n > 0L &&
+    !L$mark %in% .NUDGE_NATIVE_SKIP
+}
+
+.NUDGE_NATIVE_SKIP <- c(setdiff(.NATIVE_POSITION_MARKS, "point"), "signif")
+
+# Draw a layer nudged along a discrete axis (`L$nudge_native`, from
+# `.position_nudge()`) at its shifted positions: map the axis's family to
+# native units, add the shift to the channels the data-unit step could not
+# move, and hand the emitter that axis with an identity `map`, as a dodge
+# does. Bars shift in `.bar_geometry()` instead.
+.nudge_native <- function(L, scales) {
+  for (axis in names(L$nudge_native)) {
+    sx <- scales[[axis]]
+    fam <- if (identical(axis, "x")) .X_AES else .Y_AES
+    for (a in intersect(fam, names(L$values))) {
+      v <- L$values[[a]]
+      shift <- if (is.numeric(v)) 0 else L$nudge_native[[axis]]
+      L$values[[a]] <- rep_len(sx$map(v), L$n) + shift
+    }
+    sx$map <- function(v) v
+    scales[[axis]] <- sx
+  }
+  list(L = L, scales = scales)
+}
+
 # Shift the numeric x- and y-family positions (`x`, `xmin`, `xmax`, `xend`,
 # and the y ones) by the nudge amount (data units), as ggplot2's
 # `position_nudge()` does, so a mark drawn from its edges (a `mark_bin2d()`
 # cell) moves whole. A discrete channel has no positions until its scale is
-# trained: its shift is kept in `L$nudge_native` (per axis, in bands), for
-# bars, which take it in `.bar_geometry()` as ggplot2 shifts their mapped
-# positions, so a nudged bar also widens its axis. Other marks leave a
-# discrete channel where it is.
+# trained: its shift is kept in `L$nudge_native` (per axis, in bands), as
+# ggplot2 shifts the mapped positions. Bars take it in `.bar_geometry()`,
+# other marks in `.nudge_native()`, and the axis widens to the shifted
+# marks (`.discrete_bar_extent()`).
 .position_nudge <- function(L) {
   nudge <- list(
     x = L$stat_params$nudge_x %||% 0,
@@ -554,7 +589,7 @@ NULL
     for (a in intersect(fam, names(L$values))) {
       if (is.numeric(L$values[[a]])) {
         L$values[[a]] <- L$values[[a]] + nudge[[axis]]
-      } else if (identical(a, axis)) {
+      } else {
         L$nudge_native[[axis]] <- nudge[[axis]]
       }
     }
