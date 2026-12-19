@@ -33,7 +33,10 @@ NULL
 #'   or `"6 hours"` (passed to [scales::breaks_width()]). `NULL` uses
 #'   `pretty()`.
 #' @param date_labels A [base::strftime()] format string for the legend
-#'   labels, e.g. `"%b %Y"`. `NULL` uses the default format.
+#'   labels, e.g. `"%b %Y"`. `NULL` uses the default format. Flags such as
+#'   `"%-d"` that drop zero padding work only where the system's
+#'   `strftime()` has them (glibc): R on macOS and Windows prints them
+#'   literally, as ggplot2 does there. See [scale_x_date()].
 #' @param breaks,labels Explicit legend breaks (dates) and labels; they
 #'   override `date_breaks` and `date_labels`. `breaks = NULL` drops the
 #'   legend and `labels = NULL` hides its labels. `labels` may be a labelling
