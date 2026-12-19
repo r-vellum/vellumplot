@@ -125,8 +125,9 @@ as Vega-Lite draws them. Colours, constant or in a scale's \code{range}, export 
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 scale writes its levels as the scale's \code{domain} with the colours vellumplot
 draws them in (its palette, else the default one, where Vega-Lite would
-draw its own) as its \code{range}; missing values are a null level drawn in \code{na.value}, with an "NA"
-legend key; on import, that null level becomes the scale's \code{na.value} again.
+draw its own) as its \code{range}; missing values are a null level drawn in
+\code{na.value}, with an "NA" legend key; on import, that null level becomes
+the scale's \code{na.value} again.
 A continuous colour or fill draws its missing values in
 \code{na.value} too (Vega-Lite would leave those rows out), with no legend
 key, as in vellumplot. A continuous colour or fill with no colours of its
@@ -153,24 +154,24 @@ between them, as Vega-Lite does. A field name's dots and brackets are
 escaped (\verb{Sepal\\.Length}), as Vega-Lite would read them as a nested
 property, and the field is titled with its name as it is; a discrete one
 writes its levels as the scale's domain, and a facet on one facets on a
-copy of the column under a plain name. The import reads them all back. (Vega-Lite reads no field whose
-name holds a backslash.) Date-times export as ISO 8601 in UTC, and a date
-or date-time x or y axis on a \code{utc} scale with the ticks vellumplot draws
-(as \code{axis.values}) and the d3 format of its tick labels, so a viewer in
-another time zone sees the same labels. A scale's \code{date_labels} is
-written as that format, its strftime conversions translated to d3's; one
-d3 lacks (\verb{\%C}, \verb{\%Z}) or writes otherwise (the locale's \verb{\%c}, \verb{\%x},
-\verb{\%X}) drops the format, reported. The padding flags d3 shares with glibc's
-strftime (\verb{\%-d} unpadded, \verb{\%_d} space-padded, \verb{\%0d} zero-padded) pass
-through; R's own strftime (macOS, Windows) prints them as they are. The import reads the ticks back as the
-scale's breaks and the format as its \code{date_labels}; a d3 conversion
-strftime has no portable form of (an unpadded \verb{\%-d}, \verb{\%c}, \verb{\%x}, \verb{\%X})
-leaves the labels to vellumplot, reported. A
+copy of the column under a plain name. The import reads them all back.
+(Vega-Lite reads no field whose name holds a backslash.) Date-times export as
+ISO 8601 in UTC, and a date or date-time x or y axis on a \code{utc} scale with
+the ticks vellumplot draws (as \code{axis.values}) and the d3 format of its tick
+labels, so a viewer in another time zone sees the same labels. A scale's
+\code{date_labels} is written as that format, its strftime conversions translated
+to d3's; one d3 lacks (\verb{\%C}, \verb{\%Z}) or writes otherwise (the locale's \verb{\%c},
+\verb{\%x}, \verb{\%X}) drops the format, reported. The padding flags d3 shares with
+glibc's strftime (\verb{\%-d} unpadded, \verb{\%_d} space-padded, \verb{\%0d} zero-padded) pass
+through; R's own strftime (macOS, Windows) prints them as they are. The
+import reads the ticks back as the scale's breaks and the format as its
+\code{date_labels}; a d3 conversion strftime has no portable form of (an unpadded
+\verb{\%-d}, \verb{\%c}, \verb{\%x}, \verb{\%X}) leaves the labels to vellumplot, reported. A
 date-time in the session's time zone (no \code{tzone}) keeps Vega-Lite's local
-time scale, which labels it in the viewer's zone; one in a named zone,
-which Vega-Lite cannot hold, is labelled in UTC and reported. A colour,
-fill or size legend over date-times follows the same rule (Vega-Lite then
-picks a local or named zone's keys, labelled in vellumplot's format). On import,
+time scale, which labels it in the viewer's zone; one in a named zone, which
+Vega-Lite cannot hold, is labelled in UTC and reported. A colour, fill or
+size legend over date-times follows the same rule (Vega-Lite then picks a
+local or named zone's keys, labelled in vellumplot's format). On import,
 inline values of a \code{temporal} field become a \code{Date} (bare
 \code{YYYY-MM-DD} values) or a \code{POSIXct}: in UTC on a \code{utc} scale, and in the
 session's time zone on a local one, where a date-time with no offset is
