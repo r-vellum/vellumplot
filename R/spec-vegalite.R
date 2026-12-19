@@ -269,12 +269,12 @@ NULL
 # ascending order.
 .VL_PIE_ORDER <- "vellumplot_pie_order"
 
+# The expression `.vl_pie_radius()` scales a donut's hole by.
+.VL_RADIUS_EXPR <- " * min(width, height) / 2"
+
 # Vega-Lite's default view, in pixels: the size an arc's radius is half of
 # when the spec gives none.
 .VL_VIEW_SIZE <- c(width = 200, height = 200)
-
-# The expression `.vl_pie_radius()` scales a donut's hole by.
-.VL_RADIUS_EXPR <- " * min(width, height) / 2"
 
 # The reverse, on import: an arc's polar coordinate from its theta scale's
 # range (`start`, `direction`) and its `innerRadius` (the hole), as the
