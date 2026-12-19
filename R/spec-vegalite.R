@@ -1354,7 +1354,9 @@ NULL
     sh$legend$labelExpr <- .vl_label_expr(values)
   }
   if (!is.null(sh)) {
-    enc$shape <- sh
+    # the legend after the scale the shapes add, as on a re-export
+    nm <- names(sh)
+    enc$shape <- sh[c(setdiff(nm, "legend"), intersect("legend", nm))]
   }
   list(mark = mark_def, encoding = enc)
 }
@@ -1621,6 +1623,11 @@ NULL
       } else {
         def["legend"] <- list(NULL)
       }
+    }
+    # a hidden guide (`guides(color = "none")`, `guide = "none"`) draws no
+    # legend
+    if (identical(scale$guide, "none") && !aes %in% c("x", "y")) {
+      def["legend"] <- list(NULL)
     }
   }
   if (aes %in% c("color", "fill")) {
@@ -2596,7 +2603,9 @@ NULL
 #' Other interactive arguments (`data_id`, `onclick`, ...) are reported.
 #'
 #' A scale's explicit `breaks` are the `values` of its axis or legend (dates
-#' as DateTime objects in UTC), and read back as its breaks on import.
+#' as DateTime objects in UTC), and read back as its breaks on import. A
+#' hidden legend (`guides(color = "none")`) is a null `legend`, which reads
+#' back as a hidden guide.
 #' Vega-Lite draws no minor gridlines, so a date or time axis's
 #' `date_minor_breaks` is reported and left out.
 #'
@@ -3891,9 +3900,17 @@ spec_from_vegalite <- function(
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
       date_labels <- .vl_date_labels_from_vl(def, aes, note_dropped)
+      # a null legend hides the guide, except on a stroke that copies the
+      # colour field (an outlined box plot), whose legend the colour draws
+      no_legend <- "legend" %in%
+        names(def) &&
+        is.null(def$legend) &&
+        !(identical(vlc, "stroke") &&
+          identical(def$field, v$encoding$color$field))
       if (
         !is.null(def$scale) ||
           "title" %in% names(def) ||
+          no_legend ||
           categorical ||
           !is.null(brk) ||
           !is.null(date_labels)
@@ -4050,6 +4067,10 @@ spec_from_vegalite <- function(
         }
         if (!is.null(brk)) {
           srec$breaks <- brk
+        }
+        # a null legend draws none: a hidden guide
+        if (!aes %in% c("x", "y") && no_legend) {
+          srec$guide <- "none"
         }
         srec$date_labels <- date_labels
         scales[[length(scales) + 1]] <<- srec

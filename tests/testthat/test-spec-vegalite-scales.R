@@ -176,6 +176,48 @@ test_that("a scale's explicit breaks export as its axis or legend values", {
   expect_identical(spec_to_vegalite(back), vl)
 })
 
+test_that("a hidden guide exports a null legend and imports back", {
+  d <- data.frame(x = 1:3, y = 1:3, g = c("a", "b", "c"), v = c(1, 5, 9))
+  plots <- list(
+    vplot(d) |> mark_point(x = x, y = y, color = g) |> guides(color = "none"),
+    vplot(d) |> mark_point(x = x, y = y, color = v) |> guides(color = "none"),
+    vplot(d) |>
+      mark_point(x = x, y = y, size = v, shape = g) |>
+      guides(size = "none", shape = "none")
+  )
+  for (p in plots) {
+    vl <- spec_to_vegalite(p)
+    legends <- vl$encoding[setdiff(names(vl$encoding), c("x", "y"))]
+    for (def in legends) {
+      expect_true("legend" %in% names(def))
+      expect_null(def$legend)
+    }
+    # a null legend reads back as a hidden guide
+    back <- spec_from_vegalite(vl)
+    guides <- vapply(back@scales, function(s) s@guide %||% "", "")
+    expect_identical(sum(guides == "none"), length(legends))
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  # the colours stay those vellumplot draws
+  expect_identical(
+    spec_to_vegalite(plots[[1]])$encoding$color$scale$range,
+    spec_to_vegalite(
+      vplot(d) |> mark_point(x = x, y = y, color = g)
+    )$encoding$color$scale$range
+  )
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  for (p in plots) {
+    expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  }
+})
+
 test_that("Vega-Lite pairs a named palette with its levels", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(g = c("a", "b", "c"), n = c(1, 2, 3))
