@@ -60,3 +60,46 @@ test_that("labels beside bars on one legend keep the square key", {
     mark_label(x = x, y = y, label = x, fill = x)
   expect_identical(.key_glyph_for_aes(.resolve_layers(p), "fill"), "square")
 })
+
+test_that("label key cells grow to hold their boxes", {
+  d <- data.frame(x = 1:3, y = 1:3, l = c("u", "v", "w"))
+  # the y extent (px) of each legend key box: the last three rounded boxes
+  # drawn (the plot's own label boxes come first)
+  key_spans <- function(p) {
+    s <- scene_svg_of(p)
+    paths <- regmatches(s, gregexpr('<path d="M[^"]*C[^"]*"', s))[[1]]
+    spans <- lapply(utils::tail(paths, 3L), function(b) {
+      nums <- as.numeric(regmatches(b, gregexpr("-?[0-9.]+", b))[[1]])
+      range(nums[c(FALSE, TRUE)])
+    })
+    spans[order(vapply(spans, `[`, numeric(1), 1L))]
+  }
+  for (p in list(
+    vplot(d) |> mark_label(x = x, y = y, label = l, color = l),
+    vplot(d) |> mark_label(x = x, y = y, label = l, color = l, size = 14),
+    vplot(d) |>
+      mark_label(
+        x = x,
+        y = y,
+        label = l,
+        color = l,
+        size = 24,
+        label_padding = 3
+      )
+  )) {
+    spans <- key_spans(p)
+    # each box ends before the next one starts
+    expect_lt(spans[[1]][2], spans[[2]][1])
+    expect_lt(spans[[2]][2], spans[[3]][1])
+  }
+  # the key cell holds the box and a gap
+  kl <- list(size = 24, padding = 3)
+  g <- list(
+    kind = "color_discrete",
+    sc = list(key_glyph = "label", key_style = list(label = kl))
+  )
+  expect_gte(
+    .guide_key_d(g, list(key = 4)),
+    max(.label_key_mm(kl)) + .LABEL_KEY_GAP_MM
+  )
+})

@@ -2050,6 +2050,10 @@ NULL
   cand <- c(
     if (length(sizes)) 2 * max(sizes),
     if (!is.null(ov_size)) 2 * ov_size,
+    # a label key's box, with a gap so neighbouring boxes do not touch
+    if (identical(g$sc$key_glyph, "label")) {
+      max(.label_key_mm(g$sc$key_style$label)) + .LABEL_KEY_GAP_MM
+    },
     m$key
   )
   max(cand)
@@ -2784,6 +2788,33 @@ NULL
   )
 }
 
+# The room (mm) between neighbouring label keys.
+.LABEL_KEY_GAP_MM <- 1
+
+# The font size (pt) and padding (mm, each side) of a label key, from the
+# layer's label style `kl`.
+.label_key_fs <- function(kl) kl$size %||% 8
+.label_key_pad <- function(kl) {
+  kl$padding %||% .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
+}
+
+# The width and height (mm) of a label key's box: its "a" and the padding on
+# each side, as `.label_key_grob()` draws it.
+.label_key_mm <- function(kl) {
+  fs <- .label_key_fs(kl)
+  pad <- 2 * .label_key_pad(kl)
+  c(
+    .measure_mm("w", list("a", fs), function() {
+      vellum::grobwidth(.txt("a", fs))
+    }) +
+      pad,
+    .measure_mm("h", list("a", fs), function() {
+      vellum::grobheight(.txt("a", fs))
+    }) +
+      pad
+  )
+}
+
 # A label key, as ggplot2's `draw_key_label()`: an "a" in a rounded box with
 # the layer's border, padding and corner radius. `kl` is the layer's label
 # style (`.key_label_style()`); the key colour `col` inks the text and border
@@ -2799,13 +2830,8 @@ NULL
   if (identical(lwd, 0)) {
     border <- NA_character_
   }
-  fs <- kl$size %||% 8
-  pad <- vellum::vl_unit(
-    2 *
-      (kl$padding %||%
-        .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")),
-    "mm"
-  )
+  fs <- .label_key_fs(kl)
+  pad <- vellum::vl_unit(2 * .label_key_pad(kl), "mm")
   glyph <- .txt("a", fs)
   list(
     vellum::roundrect_grob(
