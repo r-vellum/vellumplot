@@ -272,10 +272,6 @@ n_text <- function(svg, txt) {
     gregexpr(paste0(">", txt, "</text>"), svg, fixed = TRUE)
   ))
 }
-panels_of <- function(x) {
-  sm <- vellum::scene_model(vellum::as_vellum_scene(x))
-  sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
-}
 
 test_that("vconcat() takes heights and hconcat() takes widths", {
   a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
