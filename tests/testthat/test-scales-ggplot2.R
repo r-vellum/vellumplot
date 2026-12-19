@@ -545,6 +545,26 @@ test_that("scale_radius() matches ggplot2", {
 
 # --- position transform shortcuts ----------------------------------------------
 
+test_that("a continuous or date position scale reads a lone string as its title, as ggplot2", {
+  p <- vplot(mt) |> mark_point(x = wt, y = mpg)
+  q <- scale_y_continuous(p, "Miles per gallon")
+  expect_identical(q@scales[[1]]@name, "Miles per gallon")
+  expect_null(q@scales[[1]]@domain)
+  q <- scale_x_log10(p, "Weight")
+  expect_identical(q@scales[[1]]@name, "Weight")
+  expect_identical(q@scales[[1]]@trans, "log10")
+  d <- data.frame(day = as.Date("2020-01-01") + 0:9, y = 1:10)
+  q <- vplot(d) |> mark_line(x = day, y = y) |> scale_x_date("Day")
+  expect_identical(q@scales[[1]]@name, "Day")
+  expect_null(q@scales[[1]]@domain)
+  # with a name given too, the string is still read as limits, and refused
+  expect_error(scale_y_continuous(p, "a", name = "b"), "limits")
+  # a discrete scale's one string is its one level
+  q <- vplot(mtcars) |> mark_bar(x = factor(cyl)) |> scale_x_discrete("4")
+  expect_identical(q@scales[[1]]@domain, "4")
+  expect_null(q@scales[[1]]@name)
+})
+
 test_that("scale_x_log10() / scale_y_log10() match ggplot2", {
   skip_if_not_installed("ggplot2")
   p <- vplot(mt) |>
