@@ -369,7 +369,7 @@ NULL
   orientation = "string or NA",
   hjust = "numbers or strings",
   border_color = "colours",
-  label = "flag or strings"
+  label = "flag, numbers or strings"
 )
 
 # The settings a layer's `stat_params` may hold: every stat and geometry
@@ -806,7 +806,8 @@ NULL
       (is.character(v) || is.na(v)),
     "numbers or strings" = (is.numeric(v) || is.character(v)) && some,
     colours = (is.character(v) || (is.logical(v) && all(is.na(v)))) && some,
-    "flag or strings" = (is.logical(v) && one) || (is.character(v) && some),
+    "flag, numbers or strings" = (is.logical(v) && one) ||
+      ((is.character(v) || is.numeric(v)) && some),
     TRUE
   )
 }
@@ -820,7 +821,7 @@ NULL
   "string or NA" = "a single string or null",
   "numbers or strings" = "numbers or strings",
   colours = "colour strings",
-  "flag or strings" = "`true`, `false` or strings"
+  "flag, numbers or strings" = "`true`, `false`, numbers or strings"
 )
 
 # Check a layer's `params` or `stat_params` record against `keys`. `signif`
@@ -847,7 +848,19 @@ NULL
       }
     }
     is_formula_rec <- is.list(v) && identical(names(v), ".formula")
-    if (is_formula_rec) {
+    if (is_formula_rec && nm %in% names(types)) {
+      # a typed setting holds a value; the reader would build a formula
+      .unsafe_spec(
+        at,
+        paste0(
+          "`",
+          nm,
+          "` must be ",
+          .CONST_TYPE_WORDS[[types[[nm]]]],
+          ", not a formula."
+        )
+      )
+    } else if (is_formula_rec) {
       .parse_safe_expr(v[[".formula"]], at, columns = columns, formula = TRUE)
     } else if (identical(nm, "formula")) {
       # text, or a `{".formula": ...}` record; a model function would read a

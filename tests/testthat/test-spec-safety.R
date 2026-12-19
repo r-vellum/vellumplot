@@ -651,7 +651,8 @@ test_that("an untrusted spec refuses a constant setting of the wrong type", {
   refused(list(gap = c(0.01, 0.02)), "gap", "a single finite number")
   refused(list(gap = list(a = 1)), "gap", "a single finite number")
   refused(list(sort = 3), "sort", "a single string")
-  refused(list(label = list(a = 1)), "label", "`true`, `false` or strings")
+  refused(list(label = list(a = 1)), "label", "`true`, `false`, numbers or")
+  refused(list(gap = list(.formula = "~ 1")), "gap", "not a formula")
   # a hierarchy's flags and a label's box
   tree <- data.frame(
     id = c("r", "a", "b"),
@@ -676,6 +677,17 @@ test_that("an untrusted spec refuses a constant setting of the wrong type", {
     "label_radius",
     class = "vellumplot_unsafe_spec"
   )
+  # a number as a text label reads back untrusted
+  for (p in list(
+    vplot(mtcars) |> mark_text(x = wt, y = mpg, label = 5),
+    vplot(mtcars) |> mark_label(x = wt, y = mpg, label = 3.5)
+  )) {
+    expect_no_error(vellum::as_vellum_scene(from_spec(
+      as_spec(p),
+      trusted = FALSE
+    )))
+    expect_no_error(spec_from_json(spec_to_json(p)))
+  }
   # the right types read, and a trusted spec is not checked
   s <- spec
   s$layers[[1]]$params[c("gap", "sort", "label")] <- list(0.05, "value", FALSE)
