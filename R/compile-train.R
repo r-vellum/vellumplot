@@ -682,12 +682,10 @@ NULL
     transform = function(x) log10(x),
     inverse = function(x) 10^x,
     breaks = function(rng) scales::breaks_log()(rng),
-    format = function(b) {
-      if (.label_scientific_needed(b)) {
-        return(scales::label_scientific()(b))
-      }
-      format(b, trim = TRUE, scientific = FALSE)
-    }
+    # base format() over the breaks together, as scales' log transform and
+    # so ggplot2 label them: plain digits while they are no wider than
+    # scientific notation ("1", "10", "100"), else "1e+03", "1e+04"
+    format = function(b) format(b, trim = TRUE, justify = "left")
   ),
   sqrt = list(
     transform = function(x) sqrt(x),

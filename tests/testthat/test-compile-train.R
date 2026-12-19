@@ -848,8 +848,8 @@ test_that("a secondary axis labels its breaks with the primary's digits rule", {
       mark_point(x = x, y = y) |>
       scale_x_log10(sec.axis = sec_axis(~ . * 1))
   )$x
-  # (ggplot2's breaks over the padded range: 0.1, 100, 1e5)
-  expect_identical(x$labels, c("0.1", "100.0", "100000.0"))
+  # (ggplot2 4.0.3's breaks over the padded range, and its labels)
+  expect_identical(x$labels, c("1e-01", "1e+02", "1e+05"))
   expect_identical(x$sec$labels, x$labels)
 })
 
