@@ -773,14 +773,18 @@ coord_equal <- function(
   bare <- if (!isTRUE(sc$discrete)) {
     sc$bare
   } else if (length(sc$levels)) {
+    ext <- .discrete_bar_extent(sc, resolved, aes)
+    b <- range(c(if (include_zero) 0 else 1, length(sc$levels), ext))
     if (!is.null(lim)) {
+      # an NA limit takes that end of the levels and bars, as ggplot2 fills
+      # it from the trained range
       lim <- as.numeric(lim)
-      lim[is.na(lim)] <- c(1, length(sc$levels))[is.na(lim)]
+      lim[is.na(lim)] <- b[is.na(lim)]
       lim
+    } else if (rev_dom) {
+      rev(b)
     } else {
-      ext <- .discrete_bar_extent(sc, resolved, aes)
-      b <- range(c(if (include_zero) 0 else 1, length(sc$levels), ext))
-      if (rev_dom) rev(b) else b
+      b
     }
   }
   if (length(bare) != 2L || !all(is.finite(bare))) {
