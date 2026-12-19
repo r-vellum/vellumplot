@@ -1239,7 +1239,11 @@ scale_y_discrete <- function(
 #'   As in ggplot2, the breaks span the padded axis range, so a break can fall
 #'   in the padding beyond the data.
 #' @param date_labels A [base::strftime()] format string for the tick labels, e.g.
-#'   `"%b %Y"`. `NULL` uses the default format.
+#'   `"%b %Y"`. `NULL` uses the default format. The flags that drop zero
+#'   padding, such as `"%-d"`, come from glibc's `strftime()`: R on macOS and
+#'   Windows prints them literally (`"-d Jan"`), as ggplot2 does there. For
+#'   days without a leading zero on every system, give `labels` a function,
+#'   such as `function(x) sub("^0", "", format(x, "%d %b"))`.
 #' @param breaks,labels Explicit break positions / labels (override
 #'   `date_breaks`/`date_labels`); `breaks = NULL` hides the breaks and
 #'   [waiver()] (the default) computes them. `labels` may also

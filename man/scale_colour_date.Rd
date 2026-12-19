@@ -159,7 +159,10 @@ or \code{"6 hours"} (passed to \code{\link[scales:breaks_width]{scales::breaks_w
 \code{pretty()}.}
 
 \item{date_labels}{A \code{\link[base:strftime]{base::strftime()}} format string for the legend
-labels, e.g. \code{"\%b \%Y"}. \code{NULL} uses the default format.}
+labels, e.g. \code{"\%b \%Y"}. \code{NULL} uses the default format. Flags such as
+\code{"\%-d"} that drop zero padding work only where the system's
+\code{strftime()} has them (glibc): R on macOS and Windows prints them
+literally, as ggplot2 does there. See \code{\link[=scale_x_date]{scale_x_date()}}.}
 
 \item{breaks, labels}{Explicit legend breaks (dates) and labels; they
 override \code{date_breaks} and \code{date_labels}. \code{breaks = NULL} drops the

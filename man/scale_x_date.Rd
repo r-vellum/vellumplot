@@ -102,7 +102,11 @@ As in ggplot2, the breaks span the padded axis range, so a break can fall
 in the padding beyond the data.}
 
 \item{date_labels}{A \code{\link[base:strftime]{base::strftime()}} format string for the tick labels, e.g.
-\code{"\%b \%Y"}. \code{NULL} uses the default format.}
+\code{"\%b \%Y"}. \code{NULL} uses the default format. The flags that drop zero
+padding, such as \code{"\%-d"}, come from glibc's \code{strftime()}: R on macOS and
+Windows prints them literally (\code{"-d Jan"}), as ggplot2 does there. For
+days without a leading zero on every system, give \code{labels} a function,
+such as \code{function(x) sub("^0", "", format(x, "\%d \%b"))}.}
 
 \item{breaks, labels}{Explicit break positions / labels (override
 \code{date_breaks}/\code{date_labels}); \code{breaks = NULL} hides the breaks and
