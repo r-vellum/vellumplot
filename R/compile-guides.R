@@ -2818,7 +2818,8 @@ NULL
 # A label key, as ggplot2's `draw_key_label()`: an "a" in a rounded box with
 # the layer's border, padding and corner radius. `kl` is the layer's label
 # style (`.key_label_style()`); the key colour `col` inks the text and border
-# of a colour legend and fills the box of a fill legend.
+# of a colour legend and fills the box of a fill legend. The layer's
+# `text_color` inks the "a" apart from the border, as on the plot.
 .label_key_grob <- function(col, kl, sketch = NULL, ov = list(), alpha = NULL) {
   by_fill <- identical(kl$role, "fill")
   ink <- ov$color %||%
@@ -2852,7 +2853,11 @@ NULL
     ),
     vellum::text_grob(
       "a",
-      gp = vellum::vl_gpar(fontsize = fs, col = ink, alpha = alpha)
+      gp = vellum::vl_gpar(
+        fontsize = fs,
+        col = ov$color %||% kl$text_col %||% ink,
+        alpha = alpha
+      )
     )
   )
 }

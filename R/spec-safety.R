@@ -376,6 +376,7 @@ NULL
   orientation = "string or NA",
   hjust = "numbers or strings",
   border_color = "colours",
+  text_color = "string",
   label = "flag, numbers or strings"
 )
 
