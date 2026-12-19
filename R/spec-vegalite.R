@@ -2451,7 +2451,8 @@ NULL
 #' colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
 #' median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
 #' Beside a `fill`, the `color` exports as Vega-Lite's `stroke`, which draws
-#' the outlines, whiskers and median.
+#' the outlines, whiskers and median (the median with no fill of its own,
+#' where Vega-Lite would fill it white).
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -3077,6 +3078,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (!is.null(enc$stroke$field)) {
         enc$stroke["legend"] <- list(NULL)
       }
+    } else if (identical(L$mark, "boxplot") && !is.null(enc$stroke)) {
+      # beside a fill, the stroke paints the median too: its white fill (a
+      # 1 px tick) is left out, as for a box plot outlined in its colour
+      mark_def$median <- list(color = "transparent")
     }
     if (bordered) {
       # the outline is black and the inside empty unless given
