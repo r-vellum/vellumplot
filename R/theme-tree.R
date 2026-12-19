@@ -123,7 +123,10 @@ NULL
   axis.minor.ticks.length.y = NULL,
   axis.minor.ticks.length.y.left = NULL,
   axis.minor.ticks.length.y.right = NULL,
-  strip.clip = "inherit" # "on" / "off": clip strip text to its strip
+  strip.clip = "inherit", # "on" / "off": clip strip text to its strip
+  # "inside" / "outside": the top strips between a secondary x axis and the
+  # panels, or outside its labels
+  strip.placement = "inside"
 )
 
 # The tick-length settings each length inherits from, in order, as ggplot2's
@@ -203,6 +206,22 @@ NULL
 # The values `strip.clip` takes (ggplot2's): "inherit" (the default) and "on"
 # clip strip text to its strip, "off" lets it overflow.
 .STRIP_CLIP <- c("inherit", "on", "off")
+
+# The values `strip.placement` takes (ggplot2's): "inside" (the default)
+# puts the top strips between a secondary x axis and the panels, "outside"
+# puts them outside the axis's labels.
+.STRIP_PLACEMENT <- c("inside", "outside")
+
+# Check a `strip.placement` value (from `theme()` or a spec read back).
+.check_strip_placement <- function(val, call = rlang::caller_env()) {
+  if (!is.character(val) || length(val) != 1L || !val %in% .STRIP_PLACEMENT) {
+    cli::cli_abort(
+      "{.field strip.placement} must be one of {.val {(.STRIP_PLACEMENT)}}.",
+      call = call
+    )
+  }
+  invisible(val)
+}
 
 # Check a `strip.clip` value (from `theme()` or a spec read back).
 .check_strip_clip <- function(val, call = rlang::caller_env()) {
@@ -413,6 +432,8 @@ NULL
         }
       } else if (nm == "strip.clip") {
         .check_strip_clip(args[[nm]], call = call)
+      } else if (nm == "strip.placement") {
+        .check_strip_placement(args[[nm]], call = call)
       } else if (nm == "legend.position.inside") {
         if (!is.null(args[[nm]]) && !.is_npc_pair(args[[nm]])) {
           cli::cli_abort(

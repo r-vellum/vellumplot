@@ -103,7 +103,11 @@ after it still paints over it, as in ggplot2). With clipping on, a plain
 label wider than its wrap or column strip wraps to the strip's width,
 and the strip grows to fit it (see "Long strip labels" in
 \code{\link[=facet_wrap]{facet_wrap()}} for when it cannot); with \code{"off"} it stays on one line. \code{labeller = label_wrap_gen()} wraps by
-character count instead.}
+character count instead.
+\code{strip.placement} sets where the top facet strips go when the plot has a
+secondary x axis on top, as in ggplot2: \code{"inside"} (the default) puts
+them between the axis and the panels, \code{"outside"} between the axis's
+title and its labels.}
 
 \item{panel_bg, grid_col, label_col, strip_bg}{Colours (or \code{NA} to draw nothing)
 for the panel background, gridlines, axis-label/legend text, and facet strip

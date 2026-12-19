@@ -1491,6 +1491,9 @@ NULL
   if (!is.null(rec$settings[["strip.clip"]])) {
     .check_strip_clip(rec$settings[["strip.clip"]], call = NULL)
   }
+  if (!is.null(rec$settings[["strip.placement"]])) {
+    .check_strip_placement(rec$settings[["strip.placement"]], call = NULL)
+  }
   rec$settings <- lapply(rec$settings, function(v) {
     if (is.list(v) && identical(names(v), "rel")) rel(unlist(v$rel)) else v
   })

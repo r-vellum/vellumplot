@@ -2124,27 +2124,37 @@ NULL
   if (pside == "top") {
     add_pleg_row(1L)
   }
-  colstrip_row <- if (fa$type == "grid" && has_col_strip) {
-    .tk_add(H, strip)
-  } else {
-    NA_integer_
-  }
-  # A secondary x-axis sits just above the panels (title outermost, then labels),
-  # inside any column-strip / top legend.
+  # A secondary x-axis sits above the panels, its title outermost, inside any
+  # top legend. The top strips lie between its labels and the panels, as
+  # ggplot2 places them by default (`strip.placement = "inside"`), or
+  # between its title and its labels (`"outside"`).
+  strips_out <- has_x_sec && identical(rt[["strip.placement"]], "outside")
+  colstrip_row <- NA_integer_
   x2title_row <- NA_integer_
   x2labels_row <- NA_integer_
-  if (has_x_sec) {
-    x2title_row <- .tk_add(H, x2t)
-    x2labels_row <- .tk_add(H, x2l)
-  }
   panel_row <- integer(R)
   xlabels_row <- integer(R)
   wrapstrip_row <- integer(R)
+  if (has_x_sec) {
+    x2title_row <- .tk_add(H, x2t)
+  }
+  if (strips_out && fa$type == "wrap") {
+    wrapstrip_row[1L] <- .tk_add(H, strip)
+  }
+  if (strips_out && fa$type == "grid" && has_col_strip) {
+    colstrip_row <- .tk_add(H, strip)
+  }
+  if (has_x_sec) {
+    x2labels_row <- .tk_add(H, x2l)
+  }
+  if (!strips_out && fa$type == "grid" && has_col_strip) {
+    colstrip_row <- .tk_add(H, strip)
+  }
   for (r in seq_len(R)) {
     if (pside == "top" && r > 1L) {
       add_pleg_row(r)
     }
-    if (fa$type == "wrap") {
+    if (fa$type == "wrap" && !(strips_out && r == 1L)) {
       wrapstrip_row[r] <- .tk_add(H, strip)
     }
     if (r == 1L && has_top) {
