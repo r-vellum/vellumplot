@@ -113,6 +113,11 @@ there, reported.
 Limits with an open end (\code{limits = c(NA, 10)}) export the other end alone,
 as the scale's \code{domainMin} or \code{domainMax}, and import as such limits.
 
+A rule at a constant intercept (\code{\link[=mark_rule]{mark_rule()}} with \code{y = 5}) exports it as
+the \code{datum} of its position channel, in the data's units, and a rule's
+datum imports as its intercept. Vega-Lite draws a rule with both an x and
+a y datum as a point, so a rule given both keeps its y and reports its x.
+
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
 date-time one, \code{ordinal} for a discrete scale over an ordered factor and
