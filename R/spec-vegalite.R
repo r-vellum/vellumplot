@@ -1624,19 +1624,26 @@ NULL
     }
   }
   if (aes %in% c("color", "fill")) {
+    def <- .vl_colour_identity(def, scale, values, notes, aes)
     def <- .vl_colour_levels(def, scale, trained, values)
     def <- .vl_colour_ramp(def, trained)
-    # an identity colour (`scale_color_identity()`) draws the field's values
-    # as they are: Vega-Lite's null scale, which needs them as CSS colours
-    if (identical(scale$type, "identity")) {
-      def["scale"] <- list(NULL)
-      css <- .vl_colour_from_css(unique(as.character(values[!is.na(values)])))
-      if (anyNA(css)) {
-        .vl_note(notes, paste0("identity ", aes, " values (not CSS colours)"))
-      }
-    }
   }
   .vl_breaks(def, aes, scale, values)
+}
+
+# An identity colour (`scale_color_identity()`) draws the field's values as
+# they are: Vega-Lite's null scale, which needs them as CSS colours (an R
+# colour name CSS lacks is reported).
+.vl_colour_identity <- function(def, scale, values, notes, aes) {
+  if (!identical(scale$type, "identity")) {
+    return(def)
+  }
+  def["scale"] <- list(NULL)
+  css <- .vl_colour_from_css(unique(as.character(values[!is.na(values)])))
+  if (anyNA(css)) {
+    .vl_note(notes, paste0("identity ", aes, " values (not CSS colours)"))
+  }
+  def
 }
 
 # A scale's explicit breaks as the values its axis (x / y) or legend shows:
@@ -3864,20 +3871,23 @@ spec_from_vegalite <- function(
           hms_fields <<- union(hms_fields, def$field)
         }
       }
+      # a null scale draws the values as they are: an identity colour, its
+      # scale record made below
+      identity <- aes %in%
+        c("color", "fill") &&
+        "scale" %in% names(def) &&
+        is.null(def$scale)
+      if (identity) {
+        def$scale <- list()
+      }
       # a nominal or ordinal field is discrete whatever its values: numbers
       # would otherwise train a continuous scale
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
       date_labels <- .vl_date_labels_from_vl(def, aes, note_dropped)
-      # a null scale draws the values as they are: an identity colour
-      identity <- aes %in%
-        c("color", "fill") &&
-        "scale" %in% names(def) &&
-        is.null(def$scale)
       if (
         !is.null(def$scale) ||
-          identity ||
           "title" %in% names(def) ||
           categorical ||
           !is.null(brk) ||
@@ -3885,9 +3895,7 @@ spec_from_vegalite <- function(
       ) {
         srec <- list(
           aesthetic = aes,
-          type = if (identity) {
-            "identity"
-          } else if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
+          type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
             "discrete"
           } else {
             "continuous"
@@ -4025,6 +4033,9 @@ spec_from_vegalite <- function(
         srec <- .vl_null_level_from_vl(srec)
         if (identical(aes, "size") && identical(mark, "point")) {
           srec <- .vl_point_size_from_vl(srec)
+        }
+        if (identity) {
+          srec$type <- "identity"
         }
         if (!is.null(def$title)) {
           srec$name <- def$title
