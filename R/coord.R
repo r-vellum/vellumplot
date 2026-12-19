@@ -29,8 +29,8 @@ CoordSpec <- S7::new_class(
     # coord_radial() drops a scale's own `expand` too, as ggplot2's does;
     # coord_polar() keeps it, as ggplot2's does.
     radial = S7::new_property(S7::class_logical, default = FALSE),
-    # cartesian, flip, fixed: which panel sides (top, right, bottom, left) keep
-    # the scales' padding, as ggplot2's `coord_cartesian(expand =)`; NULL
+    # cartesian, flip, fixed, trans, sf: which panel sides (top, right,
+    # bottom, left) keep the scales' padding, as ggplot2's `expand =`; NULL
     # pads all four. A side that does not ends on the data or the limits.
     expand_sides = S7::new_property(S7::class_any, default = NULL),
     crs = S7::new_property(S7::class_any, default = NULL), # coord_sf target CRS
