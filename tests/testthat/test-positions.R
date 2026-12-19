@@ -35,32 +35,6 @@ test_that("nudge shifts numeric x/y and leaves a discrete axis alone", {
   expect_true(is.character(rd$values$x) || is.factor(rd$values$x))
 })
 
-test_that("nudge shifts bars along a discrete axis and widens it, as ggplot2", {
-  skip_if_not_installed("ggplot2")
-  d <- data.frame(g = c("a", "b", "c"), n = 1:3)
-  dom <- function(p, aes) build_panels(p)$scales[[aes]]$domain
-  p <- vplot(d) |>
-    mark_bar(x = g, y = n, position = position_nudge(x = 0.4))
-  g <- ggplot2::ggplot(d, ggplot2::aes(g, n)) +
-    ggplot2::geom_col(position = ggplot2::position_nudge(x = 0.4))
-  expect_equal(d2_x(d2_rects(p)), d2_x(d2_gg_rects(g)))
-  # ggplot2 4.0.3 widens the axis to the last bar's edge, 3.85
-  expect_equal(dom(p, "x")[2], 3.85)
-  # a horizontal bar takes `y = ` along its discrete y axis
-  ph <- vplot(d) |>
-    mark_bar(y = g, x = n, position = position_nudge(y = 0.4))
-  gh <- ggplot2::ggplot(d, ggplot2::aes(n, g)) +
-    ggplot2::geom_col(position = ggplot2::position_nudge(y = 0.4))
-  expect_equal(d2_y(d2_rects(ph)), d2_y(d2_gg_rects(gh)))
-  expect_equal(dom(ph, "y")[2], 3.85)
-  # and `x = ` along its lengths, not its category axis
-  rh <- resolve1(
-    vplot(d) |> mark_bar(y = g, x = n, position = position_nudge(x = 0.4))
-  )
-  expect_equal(rh$values$x, d$n + 0.4)
-  expect_identical(rh$values$y, d$g)
-})
-
 test_that("nudge moves points, text and error bars along a discrete axis, as ggplot2", {
   d <- data.frame(
     g = c("a", "b", "c"),
@@ -108,6 +82,32 @@ test_that("nudge moves points, text and error bars along a discrete axis, as ggp
     sort(c(2:4, 2:4 - 0.45, 2:4 + 0.45))
   )
   expect_equal(dom(eb), c(0.5, 4.45))
+})
+
+test_that("nudge shifts bars along a discrete axis and widens it, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b", "c"), n = 1:3)
+  dom <- function(p, aes) build_panels(p)$scales[[aes]]$domain
+  p <- vplot(d) |>
+    mark_bar(x = g, y = n, position = position_nudge(x = 0.4))
+  g <- ggplot2::ggplot(d, ggplot2::aes(g, n)) +
+    ggplot2::geom_col(position = ggplot2::position_nudge(x = 0.4))
+  expect_equal(d2_x(d2_rects(p)), d2_x(d2_gg_rects(g)))
+  # ggplot2 4.0.3 widens the axis to the last bar's edge, 3.85
+  expect_equal(dom(p, "x")[2], 3.85)
+  # a horizontal bar takes `y = ` along its discrete y axis
+  ph <- vplot(d) |>
+    mark_bar(y = g, x = n, position = position_nudge(y = 0.4))
+  gh <- ggplot2::ggplot(d, ggplot2::aes(n, g)) +
+    ggplot2::geom_col(position = ggplot2::position_nudge(y = 0.4))
+  expect_equal(d2_y(d2_rects(ph)), d2_y(d2_gg_rects(gh)))
+  expect_equal(dom(ph, "y")[2], 3.85)
+  # and `x = ` along its lengths, not its category axis
+  rh <- resolve1(
+    vplot(d) |> mark_bar(y = g, x = n, position = position_nudge(x = 0.4))
+  )
+  expect_equal(rh$values$x, d$n + 0.4)
+  expect_identical(rh$values$y, d$g)
 })
 
 test_that("dodge2 fills the band by the groups present at each x", {
