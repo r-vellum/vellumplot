@@ -297,6 +297,7 @@
         "start": { "type": "number" },
         "end": { "type": ["number", "null"] },
         "direction": { "type": "number" },
+        "reverse": { "enum": ["none", "theta", "r", "thetar"], "description": "Polar: coord_radial(reverse =), what runs backwards." },
         "rmin": { "type": "number" },
         "expand": { "type": "boolean" },
         "radial": { "type": "boolean", "description": "Polar: coord_radial() rather than coord_polar(); without expand, it drops a scale's own expand too." },
