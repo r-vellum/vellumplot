@@ -1142,9 +1142,9 @@ NULL
   # be null). JSON reads `[5]` and `5` alike, so one value, a date record's
   # too, is refused here, naming the field, rather than failing in training.
   if (
-    !is.null(args$domain) &&
-      isTRUE(args$type %in% .RANGE_SCALE_TYPES) &&
-      length(args$domain) != 2L
+    !is.null(args[["domain"]]) &&
+      isTRUE(args[["type"]] %in% .RANGE_SCALE_TYPES) &&
+      length(args[["domain"]]) != 2L
   ) {
     where <- paste0("scales[[", i, "]]$domain")
     what <- "the limits of a continuous or time scale are two values."
@@ -1156,9 +1156,11 @@ NULL
       class = "vellumplot_bad_spec"
     )
   }
-  pal <- args$palette
+  pal <- args[["palette"]]
   if (is.list(pal) && length(pal) && all(vapply(pal, .is_pattern_ir, NA))) {
-    args$palette <- lapply(pal, function(p) .pattern_from_ir(p[[".pattern"]]))
+    args[["palette"]] <- lapply(pal, function(p) {
+      .pattern_from_ir(p[[".pattern"]])
+    })
   }
   for (slot in intersect(names(args), .NAMED_SCALE_SLOTS)) {
     args[[slot]] <- .named_from_ir(args[[slot]])
@@ -1174,15 +1176,17 @@ NULL
       storage.mode(args[[slot]]) <- "double"
     }
   }
-  if (!is.null(rec$sec_axis)) {
-    args$sec_axis <- .sec_axis_from_ir(
-      rec$sec_axis,
+  # `[[` matches a key exactly: `$` would read `sec_axis_x` as `sec_axis`,
+  # past the checks that name the key.
+  if (!is.null(rec[["sec_axis"]])) {
+    args[["sec_axis"]] <- .sec_axis_from_ir(
+      rec[["sec_axis"]],
       paste0("scales[[", i, "]]$sec_axis"),
       trusted
     )
   }
-  if (!is.null(rec$sec_guide)) {
-    args$sec_guide <- rec$sec_guide
+  if (!is.null(rec[["sec_guide"]])) {
+    args[["sec_guide"]] <- rec[["sec_guide"]]
   }
   do.call(ScaleSpec, args)
 }

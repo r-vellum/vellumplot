@@ -852,6 +852,15 @@ test_that("an untrusted spec may list at most 1,000 scale breaks or labels", {
     "at most 1,000",
     class = "vellumplot_unsafe_spec"
   )
+  # a key that only starts with `sec_axis` is not read as the secondary axis
+  s <- spec
+  s$scales[[1]]$sec_axis <- NULL
+  s$scales[[1]]$sec_axis_x <- utils::modifyList(
+    spec$scales[[1]]$sec_axis,
+    list(breaks = many)
+  )
+  p <- from_spec(s, trusted = FALSE)
+  expect_null(p@scales[[1]]@sec_axis)
   # up to the cap reads
   s <- spec
   s$scales[[1]]$breaks <- many[-1]
