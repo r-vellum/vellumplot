@@ -486,6 +486,21 @@ NULL
   out
 }
 
+# `spec` with the limits function of each continuous position scale
+# replaced by its entry in `limits` (by aesthetic), where it has one.
+.spec_with_limits <- function(spec, limits) {
+  for (i in seq_along(spec@scales)) {
+    sc <- spec@scales[[i]]
+    lim <- limits[[sc@aesthetic]]
+    if (
+      sc@aesthetic %in% c("x", "y") && is.function(sc@domain) && !is.null(lim)
+    ) {
+      spec@scales[[i]]@domain <- lim
+    }
+  }
+  spec
+}
+
 # What the limits function of each continuous position scale of `spec` (an
 # animation's whole spec, every state's rows) returns for the range of all
 # its data before the stats, by aesthetic, or NULL when none has one. Every

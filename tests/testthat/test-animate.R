@@ -1483,3 +1483,25 @@ test_that("a limits function censors every state by the range of all the data", 
     expect_match(w, "Removed 6 rows .*after the stat", all = FALSE)
   }
 })
+
+test_that("a limits function of an animation is called only for the range of all the data", {
+  d <- data.frame(
+    x = c(1, 2, 3, 10, 12, 13),
+    y = 1:6,
+    s = rep(c("a", "b", "c"), 2)
+  )
+  seen <- list()
+  lf <- function(r) {
+    seen[[length(seen) + 1L]] <<- r
+    c(0, 20)
+  }
+  vplot(d) |>
+    mark_point(x = x, y = y, data_id = y) |>
+    scale_x_continuous(limits = lf) |>
+    transition_states(s) |>
+    animate(nframes = 4)
+  expect_gte(length(seen), 1L)
+  for (r in seen) {
+    expect_equal(r, c(1, 13))
+  }
+})
