@@ -9,6 +9,12 @@ scene_model_of <- function(x, ...) {
   vellum::scene_model(vellum::as_vellum_scene(x), ...)
 }
 
+# The data panels of a plot or composition's scene model, one row each.
+panels_of <- function(x) {
+  sm <- scene_model_of(x)
+  sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
+}
+
 # The first panel of a plot as drawn in its SVG: its box (`panel`, px: left,
 # top, right, bottom) and the tick segments its axes draw (`ticks`, one row
 # each: the side it ticks, its length in mm, its stroke colour, and its ends
