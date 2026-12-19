@@ -47,6 +47,33 @@ test_that("labs() titles export as the channels' titles", {
   }
 })
 
+test_that("a quantitative channel with axis values or a title alone imports no limits", {
+  rows <- list(list(a = 1, b = 2), list(a = 3, b = 4))
+  view <- function(x) {
+    list(
+      data = list(values = rows),
+      mark = "point",
+      encoding = list(x = x, y = list(field = "b", type = "quantitative"))
+    )
+  }
+  # the axis values are the scale's breaks, however many, and an untrusted
+  # spec reads them
+  back <- spec_from_vegalite(view(list(
+    field = "a",
+    type = "quantitative",
+    axis = list(values = c(1, 2, 3))
+  )))
+  expect_null(back@scales[[1]]@domain)
+  expect_identical(back@scales[[1]]@breaks, c(1, 2, 3))
+  back <- spec_from_vegalite(view(list(
+    field = "a",
+    type = "quantitative",
+    title = "A"
+  )))
+  expect_null(back@scales[[1]]@domain)
+  expect_identical(back@scales[[1]]@name, "A")
+})
+
 test_that("an open numeric limit exports only its finite end", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
   p <- vplot(d) |>

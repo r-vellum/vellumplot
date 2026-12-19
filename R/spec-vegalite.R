@@ -3895,6 +3895,8 @@ spec_from_vegalite <- function(
         # One end alone (`domainMin` or `domainMax`) leaves the other open.
         # Only a position scale takes an open end, so a quantitative field
         # on any other scale imports limits only when both ends are given.
+        # A channel with no scale (its axis values or title alone) has
+        # neither, and no limits.
         ends <- def$scale[c("domainMin", "domainMax")]
         num_ends <- vapply(
           ends,
@@ -3904,7 +3906,8 @@ spec_from_vegalite <- function(
         if (
           identical(def$type, "quantitative") &&
             is.null(srec$domain) &&
-            (all(num_ends) || (any(num_ends) && aes %in% c("x", "y")))
+            any(num_ends) &&
+            (all(num_ends) || aes %in% c("x", "y"))
         ) {
           srec$domain <- vapply(
             seq_along(ends),
