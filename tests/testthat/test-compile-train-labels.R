@@ -728,10 +728,16 @@ test_that("default labels switch to scientific notation for huge and tiny values
     lab(c(1e-12, 1e-9), scale_x_log10),
     c("1e-12", "1e-11", "1e-10", "1e-09")
   )
-  # everyday magnitudes keep plain numbers
+  # a log axis labels as ggplot2 4.0.3: plain digits while they are no
+  # wider than scientific notation
   expect_identical(
     lab(c(1, 1e6), scale_x_log10),
-    c("10", "1000", "100000")
+    c("1e+01", "1e+03", "1e+05")
+  )
+  expect_identical(lab(c(1, 1000), scale_x_log10), c("1", "10", "100", "1000"))
+  expect_identical(
+    lab(c(1234, 98765), scale_x_log10),
+    c("1e+03", "1e+04", "1e+05")
   )
   expect_identical(lab(c(1e-6, 5e-6))[1], "0.000001")
   expect_identical(lab(c(2007, 2025))[1], "2010")

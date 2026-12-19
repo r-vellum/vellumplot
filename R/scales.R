@@ -470,7 +470,10 @@ derive <- function() structure(list(), class = "derived")
 #'   default labels are plain numbers without a thousands separator ("2010");
 #'   only when the largest break is 1e15 or more, or below 1e-6, do they
 #'   switch to scientific notation ("1e+20"). That is vellumplot's choice:
-#'   ggplot2 formats with [format()], which turns scientific far sooner.
+#'   ggplot2 formats with [format()], which turns scientific far sooner. A
+#'   log10 axis labels as ggplot2's does, with [format()]: plain digits while
+#'   they are no wider than scientific notation ("1", "10", "100"), else
+#'   "1e+03", "1e+04".
 #' @param name Axis title, or `NULL` to derive from the encoding.
 #' @param expand Axis padding beyond the data. `NULL` (default) keeps the usual
 #'   5% breathing room; a numeric `c(mult, add)` sets a proportion of the range

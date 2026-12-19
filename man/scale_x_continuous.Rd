@@ -108,7 +108,10 @@ returning one, such as \code{\link[scales:label_math]{scales::label_math()}}) ar
 default labels are plain numbers without a thousands separator ("2010");
 only when the largest break is 1e15 or more, or below 1e-6, do they
 switch to scientific notation ("1e+20"). That is vellumplot's choice:
-ggplot2 formats with \code{\link[=format]{format()}}, which turns scientific far sooner.}
+ggplot2 formats with \code{\link[=format]{format()}}, which turns scientific far sooner. A
+log10 axis labels as ggplot2's does, with \code{\link[=format]{format()}}: plain digits while
+they are no wider than scientific notation ("1", "10", "100"), else
+"1e+03", "1e+04".}
 
 \item{name}{Axis title, or \code{NULL} to derive from the encoding.}
 
