@@ -490,6 +490,44 @@ test_that("a histogram exports the bins vellumplot draws", {
   ))
 })
 
+test_that("a frequency polygon exports the bins vellumplot draws", {
+  d <- data.frame(
+    x = c(1, 2, 2, 3, 3, 4, 5, 6),
+    g = rep(c("u", "v"), 4),
+    day = as.Date("2020-01-01") + 3 * c(1, 2, 2, 3, 3, 4, 5, 6)
+  )
+  bin <- list(extent = c(0.5, 6.5), step = 1, nice = FALSE)
+  # the padding bins at each end hold no data, so Vega-Lite, binning the
+  # rows, has none to draw: the bins between them are exported
+  for (p in list(
+    vplot(d) |> mark_freqpoly(x = x, binwidth = 1),
+    vplot(d) |> mark_freqpoly(x = x, binwidth = 1, color = g)
+  )) {
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    expect_identical(vl$encoding$x$bin, bin)
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
+  vl <- spec_to_vegalite(vplot(d) |> mark_freqpoly(y = x, binwidth = 1))
+  expect_identical(vl$encoding$y$bin, bin)
+  expect_identical(vl$encoding$x, list(aggregate = "count"))
+  # a date's bins in epoch milliseconds
+  vl <- spec_to_vegalite(vplot(d) |> mark_freqpoly(x = day, binwidth = 3))
+  expect_identical(vl$encoding$x$bin$step, 3 * 86400000)
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  skip_if_not_installed("jsonvalidate")
+  schema <- withr::local_tempfile(fileext = ".json")
+  writeLines(
+    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
+    schema
+  )
+  json_validator <- getExportedValue("jsonvalidate", "json_validator")
+  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_freqpoly(x = x, binwidth = 1),
+    json = TRUE
+  )))
+})
+
 test_that("a box plot with a colour and no fill exports white boxes outlined in it", {
   d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
   p <- vplot(d) |> mark_boxplot(x = g, y = v, color = g)

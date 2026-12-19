@@ -110,7 +110,9 @@ A histogram exports the bins vellumplot draws as its \code{bin}'s \code{extent} 
 outer edges), \code{step} and \code{nice: false}, in epoch milliseconds for a date or
 date-time, where \code{bin: true} would let Vega-Lite pick its own; these import
 as \code{binwidth} and \code{boundary}, and every imported bin as \code{closed = "left"},
-as Vega-Lite bins. Uneven \code{breaks}, bins on a transformed axis
+as Vega-Lite bins. A frequency polygon (\code{\link[=mark_freqpoly]{mark_freqpoly()}}) exports its
+bins the same way, less the empty bin its padding adds at each end, which
+Vega-Lite does not draw. Uneven \code{breaks}, bins on a transformed axis
 and bins of free facet panels have no such form and export \code{bin: true},
 reported. Vega-Lite's bins are closed on the left, so a value on an inner
 edge of bins closed on the right (the default) counts in the next bin
