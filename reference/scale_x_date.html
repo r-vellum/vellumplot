@@ -190,12 +190,18 @@ from the data: <code>Date</code> values for <code>scale_*_date()</code>, <code>P
 <dd><p>A break interval string, e.g. <code>"1 month"</code>, <code>"2 weeks"</code>,
 <code>"10 years"</code> (passed to <code><a href="https://scales.r-lib.org/reference/breaks_width.html" class="external-link">scales::breaks_width()</a></code>). <code>NULL</code> uses <code><a href="https://rdrr.io/r/base/pretty.html" class="external-link">pretty()</a></code>.
 As in ggplot2, the breaks span the padded axis range, so a break can fall
-in the padding beyond the data.</p></dd>
+in the padding beyond the data. An interval that gives more than 1000
+breaks (<code>"1 sec"</code> over days) keeps one in every few of them, with a
+warning, where ggplot2 draws them all.</p></dd>
 
 
 <dt id="arg-date-labels">date_labels<a class="anchor" aria-label="anchor" href="#arg-date-labels"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/strptime.html" class="external-link">base::strftime()</a></code> format string for the tick labels, e.g.
-<code>"%b %Y"</code>. <code>NULL</code> uses the default format.</p></dd>
+<code>"%b %Y"</code>. <code>NULL</code> uses the default format. The flags that drop zero
+padding, such as <code>"%-d"</code>, come from glibc's <code><a href="https://rdrr.io/r/base/strptime.html" class="external-link">strftime()</a></code>: R on macOS and
+Windows prints them literally (<code>"-d Jan"</code>), as ggplot2 does there. For
+days without a leading zero on every system, give <code>labels</code> a function,
+such as <code>function(x) sub("^0", "", format(x, "%d %b"))</code>.</p></dd>
 
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>

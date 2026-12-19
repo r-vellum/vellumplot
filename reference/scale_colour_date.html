@@ -241,7 +241,10 @@ or <code>"6 hours"</code> (passed to <code><a href="https://scales.r-lib.org/ref
 
 <dt id="arg-date-labels">date_labels<a class="anchor" aria-label="anchor" href="#arg-date-labels"></a></dt>
 <dd><p>A <code><a href="https://rdrr.io/r/base/strptime.html" class="external-link">base::strftime()</a></code> format string for the legend
-labels, e.g. <code>"%b %Y"</code>. <code>NULL</code> uses the default format.</p></dd>
+labels, e.g. <code>"%b %Y"</code>. <code>NULL</code> uses the default format. Flags such as
+<code>"%-d"</code> that drop zero padding work only where the system's
+<code><a href="https://rdrr.io/r/base/strptime.html" class="external-link">strftime()</a></code> has them (glibc): R on macOS and Windows prints them
+literally, as ggplot2 does there. See <code><a href="scale_x_date.html">scale_x_date()</a></code>.</p></dd>
 
 
 <dt id="arg-breaks-labels">breaks, labels<a class="anchor" aria-label="anchor" href="#arg-breaks-labels"></a></dt>

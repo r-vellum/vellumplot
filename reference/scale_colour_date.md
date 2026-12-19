@@ -170,7 +170,11 @@ scale_alpha_datetime(
 
   A [`base::strftime()`](https://rdrr.io/r/base/strptime.html) format
   string for the legend labels, e.g. `"%b %Y"`. `NULL` uses the default
-  format.
+  format. Flags such as `"%-d"` that drop zero padding work only where
+  the system's [`strftime()`](https://rdrr.io/r/base/strptime.html) has
+  them (glibc): R on macOS and Windows prints them literally, as ggplot2
+  does there. See
+  [`scale_x_date()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md).
 
 - breaks, labels:
 

@@ -112,13 +112,19 @@ scale_y_time(
   [`scales::breaks_width()`](https://scales.r-lib.org/reference/breaks_width.html)).
   `NULL` uses [`pretty()`](https://rdrr.io/r/base/pretty.html). As in
   ggplot2, the breaks span the padded axis range, so a break can fall in
-  the padding beyond the data.
+  the padding beyond the data. An interval that gives more than 1000
+  breaks (`"1 sec"` over days) keeps one in every few of them, with a
+  warning, where ggplot2 draws them all.
 
 - date_labels:
 
   A [`base::strftime()`](https://rdrr.io/r/base/strptime.html) format
   string for the tick labels, e.g. `"%b %Y"`. `NULL` uses the default
-  format.
+  format. The flags that drop zero padding, such as `"%-d"`, come from
+  glibc's [`strftime()`](https://rdrr.io/r/base/strptime.html): R on
+  macOS and Windows prints them literally (`"-d Jan"`), as ggplot2 does
+  there. For days without a leading zero on every system, give `labels`
+  a function, such as `function(x) sub("^0", "", format(x, "%d %b"))`.
 
 - breaks, labels:
 

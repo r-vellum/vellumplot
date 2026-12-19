@@ -88,10 +88,11 @@ A box plot with a `color` and no `fill` exports its white boxes, and the
 colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the
 boxes. Beside a `fill`, the `color` exports as Vega-Lite's `stroke`,
-which draws the outlines, whiskers and median. On import, a box plot's
-colour encoding is its `fill`, as Vega-Lite fills the boxes with it, and
-its `stroke` its `color`, unless the boxes are white and the colour is
-also on `stroke`, as this export writes an outlined box plot.
+which draws the outlines, whiskers and median (the median with no fill
+of its own, where Vega-Lite would fill it white). On import, a box
+plot's colour encoding is its `fill`, as Vega-Lite fills the boxes with
+it, and its `stroke` its `color`, unless the boxes are white and the
+colour is also on `stroke`, as this export writes an outlined box plot.
 
 A pie or donut
 ([`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md),
@@ -117,6 +118,11 @@ encoding on a bar, area, rect or arc is its `fill` and a stroke its
 default blue); a hollow mark (`filled: false`) keeps its colour as
 `color`, with a transparent `fill`.
 
+Stacked bars and areas whose fill levels are in another order than
+Vega-Lite's ascending one stack by an `order` computed from the levels,
+so the first level is on top, as vellumplot stacks it; the import leaves
+that computed order out.
+
 A position scale's `oob` is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's `domain` and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes
@@ -137,6 +143,13 @@ counts in the next bin there, reported.
 Limits with an open end (`limits = c(NA, 10)`) export the other end
 alone, as the scale's `domainMin` or `domainMax`, and import as such
 limits.
+
+A rule at a constant intercept
+([`mark_rule()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+with `y = 5`) exports it as the `datum` of its position channel, in the
+data's units, and a rule's datum imports as its intercept. Vega-Lite
+draws a rule with both an x and a y datum as a point, so a rule given
+both keeps its y and reports its x.
 
 Every field carries its Vega-Lite `type`, read from the trained scale:
 `quantitative` for a continuous or binned scale, `temporal` for a date
