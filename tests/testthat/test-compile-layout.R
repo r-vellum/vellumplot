@@ -164,6 +164,53 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included", 
 
 mm <- function(u) vellum::vl_convert(u, "mm")
 
+test_that("top strips sit inside a secondary x axis unless strip.placement is outside, as ggplot2", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(sec.axis = dup_axis(name = "sec"))
+  rows <- function(q) {
+    pl <- vellumplot:::.build_panels(q)
+    lay <- vellumplot:::.build_layout(
+      pl,
+      list(),
+      q@labels,
+      vellumplot:::.resolve_theme(q@theme)
+    )
+    strip <- if (is.na(lay$colstrip_row)) {
+      lay$wrapstrip_row[1]
+    } else {
+      lay$colstrip_row
+    }
+    order(c(
+      title = lay$x2title_row,
+      labels = lay$x2labels_row,
+      strip = strip,
+      panel = lay$panel_row[1]
+    ))
+  }
+  inside <- c(1L, 2L, 3L, 4L) # title, labels, strip, panel
+  outside <- c(1L, 3L, 2L, 4L) # title, strip, labels, panel
+  # ggplot2 4.0.3 stacks a facet_grid() as panel, strip, axis, title
+  expect_identical(rows(p |> facet_grid(cols = vars(cyl))), inside)
+  expect_identical(
+    rows(
+      p |> facet_grid(cols = vars(cyl)) |> theme(strip.placement = "outside")
+    ),
+    outside
+  )
+  expect_identical(rows(p |> facet_wrap(~cyl)), inside)
+  expect_identical(
+    rows(p |> facet_wrap(~cyl) |> theme(strip.placement = "outside")),
+    outside
+  )
+  expect_error(theme(p, strip.placement = "top"), "strip.placement")
+  q <- p |> facet_wrap(~cyl) |> theme(strip.placement = "outside")
+  expect_identical(
+    plot_theme(spec_from_json(spec_to_json(q)))[["strip.placement"]],
+    "outside"
+  )
+})
+
 test_that(".widest() picks the widest label, not the one with most characters", {
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.y"

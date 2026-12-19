@@ -311,6 +311,10 @@ NULL
 #'   and the strip grows to fit it (see "Long strip labels" in
 #'   [facet_wrap()] for when it cannot); with `"off"` it stays on one line. `labeller = label_wrap_gen()` wraps by
 #'   character count instead.
+#'   `strip.placement` sets where the top facet strips go when the plot has a
+#'   secondary x axis on top, as in ggplot2: `"inside"` (the default) puts
+#'   them between the axis and the panels, `"outside"` between the axis's
+#'   title and its labels.
 #' @param base_size Base text size in points (default 11). Every text element
 #'   is sized relative to it, so `theme_gray(base_size = 14)` scales titles,
 #'   axis text, legend text and strips together.
