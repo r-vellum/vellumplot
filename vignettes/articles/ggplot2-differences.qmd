@@ -123,9 +123,11 @@ and changing it would move the bars on most existing bar charts.
 For ggplot2's padding, give the coordinate limits 0.1 inside the outer
 levels: a discrete axis keeps its half band past them. With free facet
 scales each panel has its own `k`, so one pair of limits fits only panels
-with the same number of levels. With `expand = FALSE` the limits are the
-exact view, so `coord_cartesian(xlim = c(0.4, 3.6), expand = FALSE)` gives
-ggplot2's axis for three levels.
+with the same number of levels. Without padding on the left and right the
+limits are the exact view, so
+`coord_cartesian(xlim = c(0.4, 3.6), expand = c(left = FALSE, right = FALSE))`
+gives ggplot2's axis for three levels and keeps the y axis padded;
+`expand = FALSE` would strip the y padding too.
 
 ```{r}
 d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
