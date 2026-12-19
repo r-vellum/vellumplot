@@ -2748,6 +2748,7 @@ NULL
         alpha = alpha
       )
     ),
+    label = .label_key_grob(col, ks$label, sketch, ov, alpha),
     # An outlined box: the key of a box plot / violin coloured through `color`.
     outline = .swatch_key_grob(
       m$key * 0.8,
@@ -2780,6 +2781,53 @@ NULL
         ov$alpha %||% ka$alpha
       )
     }
+  )
+}
+
+# A label key, as ggplot2's `draw_key_label()`: an "a" in a rounded box with
+# the layer's border, padding and corner radius. `kl` is the layer's label
+# style (`.key_label_style()`); the key colour `col` inks the text and border
+# of a colour legend and fills the box of a fill legend.
+.label_key_grob <- function(col, kl, sketch = NULL, ov = list(), alpha = NULL) {
+  by_fill <- identical(kl$role, "fill")
+  ink <- ov$color %||%
+    (if (by_fill) kl$col %||% .geom_paint("black") else col)
+  box_fill <- ov$fill %||%
+    (if (by_fill) col else kl$fill %||% .geom_paint("white", "fill"))
+  border <- if (isTRUE(kl$has_border)) kl$border %||% ink else ink
+  lwd <- kl$lwd %||% .LABEL_BORDER_LWD
+  if (identical(lwd, 0)) {
+    border <- NA_character_
+  }
+  fs <- kl$size %||% 8
+  pad <- vellum::vl_unit(
+    2 *
+      (kl$padding %||%
+        .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")),
+    "mm"
+  )
+  glyph <- .txt("a", fs)
+  list(
+    vellum::roundrect_grob(
+      width = vellum::grobwidth(glyph) + pad,
+      height = vellum::grobheight(glyph) + pad,
+      r = vellum::vl_unit(
+        kl$radius %||% .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
+        "mm"
+      ),
+      sketch = sketch,
+      gp = vellum::vl_gpar(
+        fill = box_fill,
+        col = border,
+        lwd = if (!is.na(border)) lwd,
+        lty = kl$lty,
+        alpha = alpha
+      )
+    ),
+    vellum::text_grob(
+      "a",
+      gp = vellum::vl_gpar(fontsize = fs, col = ink, alpha = alpha)
+    )
   )
 }
 

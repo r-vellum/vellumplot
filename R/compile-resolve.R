@@ -658,7 +658,8 @@ NULL
   linerange = "line",
   errorbar = "line",
   edges = "line",
-  edge_bundle = "line"
+  edge_bundle = "line",
+  label = "label"
 )
 
 # Filled marks whose `color` strokes the outline rather than filling (ggplot2's
@@ -717,6 +718,9 @@ NULL
     if (!aesthetic %in% names(L$values)) {
       next
     }
+    if (identical(L$mark, "label")) {
+      return(list(label = .key_label_style(L, aesthetic)))
+    }
     if (!.fills_and_outlines(L) && !L$mark %in% .OUTLINE_MARKS) {
       next
     }
@@ -731,6 +735,36 @@ NULL
     return(NULL)
   }
   NULL
+}
+
+# What a label key draws from its `mark_label()` layer, as ggplot2's
+# `draw_key_label()` takes the layer's constants: the box fill and text
+# colour the key colour does not set, the border colour, width and line type,
+# the font size, padding and corner radius. `role` is the aesthetic the
+# legend keys: a colour legend inks the text and border, a fill legend
+# fills the box.
+.key_label_style <- function(L, aesthetic) {
+  p <- L$params
+  size <- p$size
+  if (!is.numeric(size) || length(size) != 1L || !is.finite(size)) {
+    size <- NULL
+  }
+  col <- p$color
+  if (!.is_string(col) || .is_paint(col)) {
+    col <- NULL
+  }
+  list(
+    role = aesthetic,
+    fill = .plain_fill_param(L),
+    col = col,
+    border = p[["border_color", exact = TRUE]],
+    has_border = "border_color" %in% names(p),
+    lwd = p$linewidth,
+    lty = p$linetype,
+    size = size,
+    padding = p$label_padding,
+    radius = p$label_radius
+  )
 }
 
 # The point shape a legend key takes from the first point layer mapping
@@ -852,7 +886,7 @@ NULL
   aesthetic,
   glyph = .key_glyph_for_aes(resolved, aesthetic)
 ) {
-  want <- if (glyph %in% c("point", "line")) glyph else "square"
+  want <- if (glyph %in% c("point", "line", "label")) glyph else "square"
   for (L in resolved) {
     if (!aesthetic %in% names(L$values)) {
       next
@@ -920,6 +954,8 @@ NULL
     "line"
   } else if (length(glyphs) && all(glyphs == "outline")) {
     "outline"
+  } else if (length(glyphs) && all(glyphs == "label")) {
+    "label"
   } else {
     "square"
   }
