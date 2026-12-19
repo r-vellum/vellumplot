@@ -1626,6 +1626,7 @@ NULL
   if (aes %in% c("color", "fill")) {
     def <- .vl_colour_levels(def, scale, trained, values)
     def <- .vl_colour_ramp(def, trained)
+    def <- .vl_colour_bins(def, trained, values, notes)
   }
   .vl_breaks(def, aes, scale, values)
 }
@@ -1688,6 +1689,34 @@ NULL
   }
   if (length(def$scale$range) >= .VL_RAMP_STOPS) {
     def$scale$interpolate <- "rgb"
+  }
+  def
+}
+
+# A binned colour channel (`scale_*_binned()`, `scale_*_steps()`) is a
+# Vega-Lite threshold scale: its inner breaks as the domain and the colour
+# vellumplot draws each bin in as the range, where a linear scale would blend
+# the palette into a gradient (or Vega-Lite pick its own). Vega-Lite's
+# thresholds are closed on the left and vellumplot's bins on the right, so a
+# value on an inner break takes the next bin's colour there: reported.
+.vl_colour_bins <- function(def, trained, values, notes) {
+  brk <- if (.is_trained_scale(trained)) as.numeric(trained$breaks)
+  if (
+    !identical(trained$type, "binned") ||
+      length(brk) < 2L ||
+      length(trained$colors) != length(brk) - 1L
+  ) {
+    return(def)
+  }
+  inner <- brk[-c(1L, length(brk))]
+  def$scale$type <- "threshold"
+  def$scale$domain <- inner
+  def$scale$range <- .vl_css_colours(trained$colors)
+  def$scale$domainMin <- NULL
+  def$scale$domainMax <- NULL
+  x <- suppressWarnings(as.numeric(values))
+  if (any(x %in% inner)) {
+    .vl_note(notes, "binned colours closed on the right (values on a break)")
   }
   def
 }
@@ -2517,6 +2546,12 @@ NULL
 #' key, as in vellumplot. A continuous colour or fill with no colours of its
 #' own writes the gradient vellumplot draws as 17 colours in its `range`
 #' (Vega-Lite would draw its blues), except a diverging one (a `midpoint`).
+#' A binned colour or fill ([scale_color_binned()], [scale_color_steps()])
+#' writes a `threshold` scale: its inner breaks as the `domain` and the colour
+#' vellumplot draws each bin in as the `range`. Vega-Lite's thresholds are
+#' closed on the left, so a value on a break takes the next bin's colour
+#' there, reported. A threshold scale imports as a binned one on those
+#' breaks, its colours as the palette.
 #' A point mark says whether it is `filled`
 #' (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 #' open (`"circle open"`, pch 0-14), filled otherwise, with each open shape
@@ -3855,6 +3890,18 @@ spec_from_vegalite <- function(
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
+      # a threshold colour scale is a binned one, its domain the breaks
+      # between the bins and its range their colours
+      thr <- unlist(def$scale[["domain"]])
+      threshold <- aes %in%
+        c("color", "fill") &&
+        identical(def$scale$type, "threshold") &&
+        is.numeric(thr) &&
+        length(thr) > 0L
+      if (threshold) {
+        brk <- as.numeric(thr)
+        def$scale[c("type", "domain")] <- NULL
+      }
       date_labels <- .vl_date_labels_from_vl(def, aes, note_dropped)
       if (
         !is.null(def$scale) ||
@@ -3865,7 +3912,9 @@ spec_from_vegalite <- function(
       ) {
         srec <- list(
           aesthetic = aes,
-          type = if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
+          type = if (threshold) {
+            "binned"
+          } else if (isTRUE(def$type %in% c("nominal", "ordinal"))) {
             "discrete"
           } else {
             "continuous"
@@ -4012,6 +4061,11 @@ spec_from_vegalite <- function(
         }
         if (!is.null(brk)) {
           srec$breaks <- brk
+        }
+        # the breaks between the bins, framed by the data, as
+        # `scale_*_binned()` frames its own
+        if (threshold) {
+          srec$style <- "extended"
         }
         srec$date_labels <- date_labels
         scales[[length(scales) + 1]] <<- srec
