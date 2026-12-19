@@ -668,6 +668,10 @@ test_that("facet_wrap() lays out panels in the grid ggplot2 draws", {
   expect_identical(dims(2, nrow = 3), c(2L, 1L))
   expect_identical(dims(2, ncol = 3, nrow = 3), c(1L, 2L))
   expect_identical(dims(5, ncol = 4), c(2L, 4L))
+  # both given must hold every panel, as ggplot2's wrap_dims() checks
+  expect_identical(dims(6, ncol = 3, nrow = 3), c(2L, 3L))
+  expect_identical(dims(4, ncol = 2, nrow = 2), c(2L, 2L))
+  expect_error(dims(6, ncol = 2, nrow = 2), "Need 6 panels.*only provide 4")
 })
 
 test_that("a structurally-empty facet_grid cell renders instead of aborting", {
