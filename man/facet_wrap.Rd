@@ -40,7 +40,9 @@ as \code{"am ~ cyl"}, is read as a formula, as in ggplot2.}
 \item{ncol, nrow}{Number of columns/rows for \code{facet_wrap()}. With neither,
 the panels lie as ggplot2's \code{wrap_dims()} lays them out (three in a row,
 four in a 2 x 2 grid). The grid keeps only the columns its panels reach,
-as in ggplot2: two panels with \code{ncol = 3} lie in one row of two.}
+as in ggplot2: two panels with \code{ncol = 3} lie in one row of two. With
+both, \code{ncol} sets the columns, and \code{ncol * nrow} below the number of
+panels is an error, as in ggplot2.}
 
 \item{scales}{One of \code{"fixed"} (default), \code{"free_x"}, \code{"free_y"}, \code{"free"}.
 \code{"free_x"} frees the horizontal axis and \code{"free_y"} the vertical one, so

@@ -202,6 +202,16 @@ NULL
       } else {
         grDevices::n2mfrow(n)[1]
       })
+    # Both given must hold every panel, as ggplot2's `wrap_dims()` checks.
+    if (!is.null(facet@ncol) && !is.null(facet@nrow)) {
+      cells <- facet@ncol * facet@nrow
+      if (cells < n) {
+        cli::cli_abort(c(
+          "Need {n} panel{?s}, but together {.arg nrow} and {.arg ncol} only provide {cells}.",
+          i = "Increase {.arg ncol} and/or {.arg nrow}."
+        ))
+      }
+    }
     # A column no panel reaches is dropped, as ggplot2 lays out only the rows
     # and columns its panels use: two panels under `ncol = 3` fill one row of
     # two, not three cells with the last empty.

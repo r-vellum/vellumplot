@@ -118,7 +118,9 @@ FacetSpec <- S7::new_class(
 #' @param ncol,nrow Number of columns/rows for `facet_wrap()`. With neither,
 #'   the panels lie as ggplot2's `wrap_dims()` lays them out (three in a row,
 #'   four in a 2 x 2 grid). The grid keeps only the columns its panels reach,
-#'   as in ggplot2: two panels with `ncol = 3` lie in one row of two.
+#'   as in ggplot2: two panels with `ncol = 3` lie in one row of two. With
+#'   both, `ncol` sets the columns, and `ncol * nrow` below the number of
+#'   panels is an error, as in ggplot2.
 #' @param scales One of `"fixed"` (default), `"free_x"`, `"free_y"`, `"free"`.
 #'   `"free_x"` frees the horizontal axis and `"free_y"` the vertical one, so
 #'   under [coord_flip()] `"free_x"` frees the `y` scale, as in ggplot2.
