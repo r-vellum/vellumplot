@@ -1237,7 +1237,9 @@ scale_y_discrete <- function(
 #' @param date_breaks A break interval string, e.g. `"1 month"`, `"2 weeks"`,
 #'   `"10 years"` (passed to [scales::breaks_width()]). `NULL` uses `pretty()`.
 #'   As in ggplot2, the breaks span the padded axis range, so a break can fall
-#'   in the padding beyond the data.
+#'   in the padding beyond the data. An interval that gives more than 1000
+#'   breaks (`"1 sec"` over days) keeps one in every few of them, with a
+#'   warning, where ggplot2 draws them all.
 #' @param date_labels A [base::strftime()] format string for the tick labels, e.g.
 #'   `"%b %Y"`. `NULL` uses the default format.
 #' @param breaks,labels Explicit break positions / labels (override

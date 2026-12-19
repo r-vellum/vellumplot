@@ -1553,12 +1553,20 @@ NULL
     } else if (no_data) {
       .as_like_time(numeric(0), raw)
     } else if (!is.null(dbreaks) && is_classed) {
-      scales::breaks_width(dbreaks)(.as_like_time(brng, raw))
+      .cap_time_breaks(
+        scales::breaks_width(dbreaks)(.as_like_time(brng, raw)),
+        dbreaks,
+        "date_breaks"
+      )
     } else if (!is.null(dbreaks) && time_of_day) {
       # an interval ("90 min", "4 hours") steps times of day from midnight,
       # as ggplot2's scale_x_time() does
       .new_hms(as.numeric(
-        scales::breaks_width(dbreaks)(.new_hms(brng)),
+        .cap_time_breaks(
+          scales::breaks_width(dbreaks)(.new_hms(brng)),
+          dbreaks,
+          "date_breaks"
+        ),
         units = "secs"
       ))
     } else {
@@ -1716,6 +1724,30 @@ NULL
   out
 }
 
+# The most breaks a `date_breaks` or `date_minor_breaks` interval gives an
+# axis or legend. Every tick label is shaped and measured for the layout, so
+# an interval far finer than the range ("1 sec" over three days, 259,201
+# breaks) would keep the render busy for many minutes on labels that overlap
+# into a solid bar. Past this count every k-th break is kept instead, with a
+# warning; an ordinary axis has a few dozen breaks and is not touched.
+.MAX_TIME_BREAKS <- 1000L
+
+# `b`, the breaks the interval `width` (argument `arg`) steps, thinned to
+# every k-th break when there are more than `.MAX_TIME_BREAKS`.
+.cap_time_breaks <- function(b, width, arg) {
+  n <- length(b)
+  if (n <= .MAX_TIME_BREAKS) {
+    return(b)
+  }
+  k <- ceiling(n / .MAX_TIME_BREAKS)
+  b <- b[seq(1L, n, by = k)]
+  cli::cli_warn(c(
+    "{.arg {arg}} = {.val {width}} gives {format(n, big.mark = ',')} breaks; keeping one in every {k} ({length(b)}).",
+    i = "Give a wider interval for fewer breaks."
+  ))
+  b
+}
+
 # The minor breaks of a date or time axis stepped by its `date_minor_breaks`
 # interval `width` over the expanded range `domain`, as ggplot2's, in native
 # units (days or seconds). A minor break at a major one (`breaks`) is left
@@ -1727,6 +1759,7 @@ NULL
   } else {
     as.numeric(scales::breaks_width(width)(.new_hms(rng)), units = "secs")
   }
+  m <- .cap_time_breaks(m, width, "date_minor_breaks")
   m <- m[.in_range_tol(m, rng)]
   tol <- 1e-9 * diff(rng)
   m[!vapply(m, function(v) any(abs(v - breaks) <= tol), logical(1))]
@@ -2328,7 +2361,11 @@ NULL
     mean(rng)
   } else if (!is.null(time_proto) && !is.null(dbreaks)) {
     as.numeric(
-      scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)),
+      .cap_time_breaks(
+        scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)),
+        dbreaks,
+        "date_breaks"
+      ),
       units = if (inherits(time_proto, "hms")) "secs"
     )
   } else if (!is.null(time_proto)) {
