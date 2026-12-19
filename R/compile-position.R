@@ -533,6 +533,19 @@ NULL
     x = L$stat_params$nudge_x %||% 0,
     y = L$stat_params$nudge_y %||% 0
   )
+  # A bar nudged along its length moves whole, base and tip, as in ggplot2:
+  # its baseline becomes a lower end that the shift below moves too.
+  if (identical(L$mark, "bar") && L$n) {
+    va <- .value_axis(L)
+    vmin <- paste0(va, "min")
+    if (
+      nudge[[va]] != 0 &&
+        is.null(L$values[[vmin]]) &&
+        is.numeric(L$values[[va]])
+    ) {
+      L$values[[vmin]] <- rep(0, L$n)
+    }
+  }
   for (axis in c("x", "y")) {
     if (nudge[[axis]] == 0) {
       next

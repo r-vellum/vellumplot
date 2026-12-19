@@ -989,13 +989,28 @@ NULL
 }
 
 # Marks that sit on a zero baseline, forcing position axis `aes` through 0:
-# bars along their value axis (y, or x for horizontal bars) and areas on y.
+# bars along their value axis (y, or x for horizontal bars), unless nudged
+# along it, and areas on y.
 .needs_zero <- function(resolved, aes = "y") {
   any(vapply(
     resolved,
-    function(L) L$mark %in% c("bar", "area") && identical(.value_axis(L), aes),
+    function(L) {
+      L$mark %in%
+        c("bar", "area") &&
+        identical(.value_axis(L), aes) &&
+        !.nudged_bar(L, aes)
+    },
     logical(1)
   ))
+}
+
+# Is `L` a bar nudged along its length axis `aes`? Its base moved off zero
+# with the rest of it (`.position_nudge()`), so the axis need not reach zero,
+# as in ggplot2.
+.nudged_bar <- function(L, aes) {
+  identical(L$mark, "bar") &&
+    identical(L$position, "nudge") &&
+    (L$stat_params[[paste0("nudge_", aes)]] %||% 0) != 0
 }
 
 # The position axis a bar or area layer's lengths run along: x for a
