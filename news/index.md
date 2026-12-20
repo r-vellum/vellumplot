@@ -1,6 +1,556 @@
 # Changelog
 
-## vellumplot (development version)
+## vellumplot 0.29.0
+
+This release brings many defaults closer to ggplot2. Plots may look
+different from 0.28.0: check the breaking changes below.
+
+### Breaking changes
+
+#### Scales and axes
+
+- Breaking change: numeric, date and time axes compute their breaks over
+  the padded range and draw breaks in the padding, as ggplot2
+  ([\#564](https://github.com/r-vellum/vellumplot/issues/564),
+  [\#605](https://github.com/r-vellum/vellumplot/issues/605)).
+
+- Breaking change: axis ticks point out of the panel and take the room
+  ggplot2 gives them
+  ([\#523](https://github.com/r-vellum/vellumplot/issues/523)).
+
+- Breaking change:
+  [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)
+  maps values to the marker’s area over ggplot2’s default range
+  ([\#526](https://github.com/r-vellum/vellumplot/issues/526)).
+
+- Breaking change: `scale_*_manual()` pairs unnamed `values` with
+  explicit `breaks` in order, as ggplot2 does
+  ([\#499](https://github.com/r-vellum/vellumplot/issues/499)).
+
+- Breaking change:
+  [`scale_x_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  and
+  [`scale_y_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  refuse `limits` that are not numbers and accept a function of the
+  trained range;
+  [`scale_x_date()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md),
+  [`scale_x_datetime()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)
+  and
+  [`scale_x_time()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)
+  refuse limits that are not two values of the scale’s class
+  ([\#555](https://github.com/r-vellum/vellumplot/issues/555),
+  [\#561](https://github.com/r-vellum/vellumplot/issues/561)).
+
+- Breaking change:
+  [`scale_x_reverse()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  and other transformed continuous scales refuse dates and date-times,
+  as ggplot2
+  ([\#566](https://github.com/r-vellum/vellumplot/issues/566)).
+
+- Breaking change:
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  repeats the primary axis title by default, as ggplot2’s
+  [`derive()`](https://r-vellum.github.io/vellumplot/reference/derive.md),
+  and
+  [`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  aborts when its transformation is undefined over part of the axis
+  range ([\#520](https://github.com/r-vellum/vellumplot/issues/520),
+  [\#599](https://github.com/r-vellum/vellumplot/issues/599)).
+
+#### Mappings and marks
+
+- Breaking change: a mapping whose length is neither 1 nor the number of
+  rows aborts instead of being recycled, and mappings such as
+  [`mean()`](https://rdrr.io/r/base/mean.html) or
+  [`cut()`](https://rdrr.io/r/base/cut.html) are evaluated on the whole
+  layer data, not per facet panel or animation state, as in ggplot2
+  ([\#506](https://github.com/r-vellum/vellumplot/issues/506),
+  [\#509](https://github.com/r-vellum/vellumplot/issues/509)).
+
+- Breaking change: a missing `shape` draws no point, with a blank legend
+  key, as in ggplot2
+  ([\#503](https://github.com/r-vellum/vellumplot/issues/503)).
+
+- Breaking change: a `color` outlines the bands of
+  [`mark_contour_filled()`](https://r-vellum.github.io/vellumplot/reference/mark_contour.md)
+  and the cells of
+  [`mark_hex()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  and
+  [`mark_bin2d()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  instead of replacing their fill
+  ([\#597](https://github.com/r-vellum/vellumplot/issues/597)).
+
+- Breaking change:
+  [`mark_violin()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  sizes its violins by area by default, as ggplot2, with a new `scale`
+  argument ([\#484](https://github.com/r-vellum/vellumplot/issues/484)).
+
+- Breaking change:
+  [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  titles its density axis “density” and refuses both `x` and `y`, as
+  ggplot2 ([\#562](https://github.com/r-vellum/vellumplot/issues/562)).
+
+- Breaking change:
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  draws ggplot2 4.0’s box border, with `border_color`, `label_padding`
+  and `label_r` to change it, and its legend keys draw a boxed letter,
+  as `draw_key_label()` does
+  ([\#604](https://github.com/r-vellum/vellumplot/issues/604),
+  [\#611](https://github.com/r-vellum/vellumplot/issues/611)).
+
+#### Coords, facets and layout
+
+- Breaking change: bars along the radius of
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  and
+  [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  take 90% of their band, as in ggplot2
+  ([\#521](https://github.com/r-vellum/vellumplot/issues/521)).
+
+- Breaking change:
+  [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  takes `reverse` as ggplot2 4, and its deprecated `direction = -1`
+  reverses the angle as there
+  ([\#624](https://github.com/r-vellum/vellumplot/issues/624)).
+
+- Breaking change:
+  [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  takes `rows` and `cols` as ggplot2 does, and both facet functions take
+  [`vars()`](https://r-vellum.github.io/vellumplot/reference/vars.md)
+  and column names, including non-syntactic ones
+  ([\#528](https://github.com/r-vellum/vellumplot/issues/528)).
+
+- Breaking change:
+  [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  drops the columns no panel reaches, and errors when `ncol * nrow`
+  holds fewer cells than panels, as ggplot2
+  ([\#588](https://github.com/r-vellum/vellumplot/issues/588),
+  [\#613](https://github.com/r-vellum/vellumplot/issues/613)).
+
+- Breaking change:
+  [`concat()`](https://r-vellum.github.io/vellumplot/reference/concat.md)
+  and
+  [`wrap_plots()`](https://r-vellum.github.io/vellumplot/reference/concat.md)
+  lay out plots in patchwork’s default grid
+  ([\#589](https://github.com/r-vellum/vellumplot/issues/589)).
+
+#### Specs
+
+- Breaking change:
+  [`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md),
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  and the MCP server refuse R code outside an allowlist unless
+  `trusted = TRUE`
+  ([\#495](https://github.com/r-vellum/vellumplot/issues/495)).
+
+- Breaking change:
+  [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  reads date-times on a local scale, and DateTime objects without
+  `utc: true`, in local time
+  ([\#540](https://github.com/r-vellum/vellumplot/issues/540)).
+
+### Features
+
+- [`coord_cartesian()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+  [`coord_flip()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+  [`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+  [`coord_trans()`](https://r-vellum.github.io/vellumplot/reference/coord_trans.md),
+  [`coord_sf()`](https://r-vellum.github.io/vellumplot/reference/coord_sf.md)
+  and
+  [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  take `expand`, as ggplot2
+  ([\#500](https://github.com/r-vellum/vellumplot/issues/500),
+  [\#593](https://github.com/r-vellum/vellumplot/issues/593),
+  [\#612](https://github.com/r-vellum/vellumplot/issues/612)).
+
+- Secondary axes take their own guide from `guides(x.sec = , y.sec = )`
+  and `sec_axis(guide = )`;
+  [`scale_x_discrete()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  and the date and time scales take `sec.axis`;
+  [`as_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  and
+  [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  write secondary axes
+  ([\#548](https://github.com/r-vellum/vellumplot/issues/548),
+  [\#600](https://github.com/r-vellum/vellumplot/issues/600),
+  [\#603](https://github.com/r-vellum/vellumplot/issues/603)).
+
+- [`scale_x_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md),
+  [`scale_x_date()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)
+  and the other continuous and date position scales read a lone string
+  given first as the axis title, as ggplot2
+  ([\#635](https://github.com/r-vellum/vellumplot/issues/635)).
+
+- [`scale_x_date()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md),
+  [`scale_x_datetime()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)
+  and
+  [`scale_x_time()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)
+  take `date_minor_breaks`
+  ([\#565](https://github.com/r-vellum/vellumplot/issues/565)).
+
+- [`scale_colour_date()`](https://r-vellum.github.io/vellumplot/reference/scale_colour_date.md)
+  and its siblings set date breaks, labels and limits on colour, fill,
+  size and alpha
+  ([\#485](https://github.com/r-vellum/vellumplot/issues/485)).
+
+- [`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+  sets tick lengths per axis side and styles minor ticks with
+  `axis.minor.ticks.*` elements, as in ggplot2
+  ([\#492](https://github.com/r-vellum/vellumplot/issues/492)).
+
+- [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  draws a horizontal density when only `y` is mapped or with
+  `orientation = "y"`, and computes `count`, `scaled`, `ndensity`,
+  `wdensity` and `n` for
+  [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
+  ([\#557](https://github.com/r-vellum/vellumplot/issues/557),
+  [\#563](https://github.com/r-vellum/vellumplot/issues/563),
+  [\#577](https://github.com/r-vellum/vellumplot/issues/577)).
+
+- [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  maps `linewidth` and `linetype` on its border and takes `text_color`,
+  as ggplot2 4.0’s `geom_label()`
+  ([\#621](https://github.com/r-vellum/vellumplot/issues/621)).
+
+- [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md)
+  and
+  [`provenance_join()`](https://r-vellum.github.io/vellumplot/reference/provenance_join.md)
+  map each drawn element to the rows it draws
+  ([\#560](https://github.com/r-vellum/vellumplot/issues/560)).
+
+- [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  saves per-row tooltips and other interactive arguments that name a
+  column or a constant
+  ([\#532](https://github.com/r-vellum/vellumplot/issues/532)).
+
+- [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  passes the `%-d`, `%_d` and `%0d` padding flags of `date_labels`
+  through to Vega-Lite
+  ([\#585](https://github.com/r-vellum/vellumplot/issues/585)).
+
+### Bug fixes
+
+#### Scales, axes and legends
+
+- An `hms` column trains a time scale labelled with clock times, on an
+  axis and on a colour, fill, size or alpha legend, and
+  [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  keeps it ([\#519](https://github.com/r-vellum/vellumplot/issues/519),
+  [\#531](https://github.com/r-vellum/vellumplot/issues/531)).
+
+- Stats such as
+  [`mark_histogram()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  and
+  [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  keep dates, date-times and times of day, so their axes label them as
+  ggplot2 does
+  ([\#554](https://github.com/r-vellum/vellumplot/issues/554)).
+
+- `scale_x_time(date_breaks = )` steps a time-of-day axis by its
+  interval; date and time scales check `date_breaks` and
+  `date_minor_breaks` when the scale is built, suggesting intervals such
+  as “30 mins”
+  ([\#556](https://github.com/r-vellum/vellumplot/issues/556),
+  [\#578](https://github.com/r-vellum/vellumplot/issues/578),
+  [\#636](https://github.com/r-vellum/vellumplot/issues/636)).
+
+- A function as `limits` on a position scale, also on a free facet
+  scale, removes the rows outside its limits before the stat, as ggplot2
+  ([\#579](https://github.com/r-vellum/vellumplot/issues/579),
+  [\#583](https://github.com/r-vellum/vellumplot/issues/583)).
+
+- Discrete scales call a `breaks` function with their levels, and
+  discrete legends show an NA key exactly when the data has missing
+  values that `limits` or `breaks` do not leave out, as ggplot2
+  ([\#486](https://github.com/r-vellum/vellumplot/issues/486),
+  [\#498](https://github.com/r-vellum/vellumplot/issues/498)).
+
+- Binned colour, fill and size scales refuse dates, as ggplot2 does
+  ([\#494](https://github.com/r-vellum/vellumplot/issues/494)).
+
+- Log10 axes label breaks as ggplot2 does, writing `1e+03` rather than
+  `1000` when fixed notation would be wider
+  ([\#632](https://github.com/r-vellum/vellumplot/issues/632)).
+
+- Secondary axes work with free
+  [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  scales, label their breaks with the primary axis’s digits, and put
+  [`guide_axis_logticks()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
+  at their own values;
+  [`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+  repeats minor ticks only from its scale’s own `guide`
+  ([\#491](https://github.com/r-vellum/vellumplot/issues/491),
+  [\#567](https://github.com/r-vellum/vellumplot/issues/567),
+  [\#601](https://github.com/r-vellum/vellumplot/issues/601),
+  [\#602](https://github.com/r-vellum/vellumplot/issues/602)).
+
+- `guides(x.sec = , y.sec = )` and `sec_axis(guide = )` warn when a
+  secondary axis keeps the default axis guide, naming
+  [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  there ([\#522](https://github.com/r-vellum/vellumplot/issues/522),
+  [\#552](https://github.com/r-vellum/vellumplot/issues/552)).
+
+- Axis ticks use butt caps, so they end at their length;
+  `theme(axis.line = element_line())` draws a black axis line under the
+  default theme;
+  [`theme_cyberpunk()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+  draws a bare axis line in its light foreground colour
+  ([\#536](https://github.com/r-vellum/vellumplot/issues/536),
+  [\#549](https://github.com/r-vellum/vellumplot/issues/549),
+  [\#553](https://github.com/r-vellum/vellumplot/issues/553)).
+
+#### Marks and positions
+
+- Colour-mapped marks, and layers whose rows differ in `alpha`,
+  `linetype` or `linewidth`, paint overlapping elements in row order, as
+  ggplot2 does;
+  [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  and
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  labels paint in row order, each in its own colour, alpha and size
+  ([\#551](https://github.com/r-vellum/vellumplot/issues/551),
+  [\#574](https://github.com/r-vellum/vellumplot/issues/574),
+  [\#575](https://github.com/r-vellum/vellumplot/issues/575)).
+
+- `fill = NA` leaves bars, areas, tiles, polygons and the other filled
+  marks hollow, as ggplot2
+  ([\#576](https://github.com/r-vellum/vellumplot/issues/576)).
+
+- `mark_point(shape = NA)` removes its points with the “Removed n rows”
+  warning, as ggplot2 does
+  ([\#508](https://github.com/r-vellum/vellumplot/issues/508)).
+
+- [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  turns its box and text by `angle`, as ggplot2’s `geom_label()` does
+  ([\#607](https://github.com/r-vellum/vellumplot/issues/607)).
+
+- [`mark_density()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  evaluates each curve over the trained x scale, so fixed facets share
+  one range
+  ([\#529](https://github.com/r-vellum/vellumplot/issues/529)).
+
+- [`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md)
+  and
+  [`mark_donut()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md)
+  without a `value` abort with a message naming it
+  ([\#496](https://github.com/r-vellum/vellumplot/issues/496)).
+
+- [`mark_bar()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+  bars and
+  [`mark_tile()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)
+  tiles wider than their band widen a discrete axis, as ggplot2
+  ([\#547](https://github.com/r-vellum/vellumplot/issues/547),
+  [\#590](https://github.com/r-vellum/vellumplot/issues/590)).
+
+- [`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  moves every mark along a discrete axis and widens it, and moves both
+  ends of a bar nudged along its length, as ggplot2
+  ([\#591](https://github.com/r-vellum/vellumplot/issues/591),
+  [\#617](https://github.com/r-vellum/vellumplot/issues/617),
+  [\#620](https://github.com/r-vellum/vellumplot/issues/620)).
+
+#### Coords and facets
+
+- [`coord_trans()`](https://r-vellum.github.io/vellumplot/reference/coord_trans.md)
+  pads its axes in the transformed space, so a log axis over a wide
+  positive range no longer errors
+  ([\#610](https://github.com/r-vellum/vellumplot/issues/610)).
+
+- `coord_cartesian(expand = FALSE)` fills an `NA` limit on a discrete
+  axis from the end bar’s edge, as ggplot2
+  ([\#616](https://github.com/r-vellum/vellumplot/issues/616)).
+
+- [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  draws a partial arc from `start` to `end` and pads a discrete angle or
+  radius by 0.6 of a band;
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  and
+  [`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  draw ticks on the radius axis, as ggplot2
+  ([\#487](https://github.com/r-vellum/vellumplot/issues/487),
+  [\#546](https://github.com/r-vellum/vellumplot/issues/546),
+  [\#595](https://github.com/r-vellum/vellumplot/issues/595)).
+
+- [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  with free scales draws axes only on the outer panels, and
+  [`facet_wrap()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  lays out three panels in one row, as ggplot2
+  ([\#535](https://github.com/r-vellum/vellumplot/issues/535),
+  [\#537](https://github.com/r-vellum/vellumplot/issues/537)).
+
+- Top facet strips sit between a secondary x axis and the panels, and
+  `theme(strip.placement = )` moves them outside it, as ggplot2
+  ([\#631](https://github.com/r-vellum/vellumplot/issues/631)).
+
+#### Specs and provenance
+
+- [`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  checks every layer’s fields against the data, refuses unknown stats,
+  empty facets, malformed inline dates, unknown time zones, scale limits
+  that are not two values and date intervals the axis cannot step by,
+  naming the field
+  ([\#533](https://github.com/r-vellum/vellumplot/issues/533),
+  [\#538](https://github.com/r-vellum/vellumplot/issues/538),
+  [\#550](https://github.com/r-vellum/vellumplot/issues/550),
+  [\#637](https://github.com/r-vellum/vellumplot/issues/637)).
+
+- [`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  and
+  [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  read dates strictly, take epoch milliseconds and month names, keep a
+  date-time’s local time zone, and read a facet on a non-syntactic
+  column such as `a-b`
+  ([\#534](https://github.com/r-vellum/vellumplot/issues/534),
+  [\#545](https://github.com/r-vellum/vellumplot/issues/545)).
+
+- [`spec_to_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  and
+  [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  serialise date and date-time scale limits and breaks
+  ([\#497](https://github.com/r-vellum/vellumplot/issues/497)).
+
+- Untrusted specs resolve scale transforms only from scales, refuse more
+  than 1,000 scale breaks or labels, and refuse a constant layer setting
+  of the wrong type
+  ([\#606](https://github.com/r-vellum/vellumplot/issues/606),
+  [\#627](https://github.com/r-vellum/vellumplot/issues/627),
+  [\#628](https://github.com/r-vellum/vellumplot/issues/628)).
+
+- [`spec_diagnose()`](https://r-vellum.github.io/vellumplot/reference/spec_diagnose.md)
+  and
+  [`plot_lint()`](https://r-vellum.github.io/vellumplot/reference/plot_lint.md)
+  warn about a selection that
+  [`condition()`](https://r-vellum.github.io/vellumplot/reference/condition.md),
+  [`filter_by()`](https://r-vellum.github.io/vellumplot/reference/filter_by.md)
+  or
+  [`bind_scale()`](https://r-vellum.github.io/vellumplot/reference/bind_scale.md)
+  uses but nothing declares
+  ([\#504](https://github.com/r-vellum/vellumplot/issues/504)).
+
+- Plots with repelled labels keep their provenance, and
+  [`provenance_join()`](https://r-vellum.github.io/vellumplot/reference/provenance_join.md)
+  gives unkeyed labels and lines their own pixel boxes
+  ([\#581](https://github.com/r-vellum/vellumplot/issues/581),
+  [\#582](https://github.com/r-vellum/vellumplot/issues/582)).
+
+#### Vega-Lite export and import
+
+[`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+output now draws in Vega-Lite much as vellumplot draws the plot, and
+[`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+reads more of it back:
+
+- colours: default mark colours, default discrete colours and continuous
+  gradients, constant colours as hex, `na.value`, the midpoint of
+  [`scale_colour_gradient2()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md),
+  binned colours as a threshold scale, identity colours as a null scale,
+  and a mark’s `color`, `fill` and `stroke` read back as constants
+  ([\#488](https://github.com/r-vellum/vellumplot/issues/488),
+  [\#501](https://github.com/r-vellum/vellumplot/issues/501),
+  [\#512](https://github.com/r-vellum/vellumplot/issues/512),
+  [\#513](https://github.com/r-vellum/vellumplot/issues/513),
+  [\#524](https://github.com/r-vellum/vellumplot/issues/524),
+  [\#527](https://github.com/r-vellum/vellumplot/issues/527),
+  [\#539](https://github.com/r-vellum/vellumplot/issues/539),
+  [\#586](https://github.com/r-vellum/vellumplot/issues/586),
+  [\#625](https://github.com/r-vellum/vellumplot/issues/625),
+  [\#633](https://github.com/r-vellum/vellumplot/issues/633));
+- fill and outline kept apart on bars, areas, tiles, pies, bordered
+  points and box plots, with stroke width and opacity
+  ([\#502](https://github.com/r-vellum/vellumplot/issues/502),
+  [\#511](https://github.com/r-vellum/vellumplot/issues/511),
+  [\#543](https://github.com/r-vellum/vellumplot/issues/543),
+  [\#570](https://github.com/r-vellum/vellumplot/issues/570),
+  [\#584](https://github.com/r-vellum/vellumplot/issues/584),
+  [\#619](https://github.com/r-vellum/vellumplot/issues/619));
+- point shapes Vega can draw, sizes as the areas vellumplot draws,
+  discrete and date or time size scales, and non-vellumplot size stops
+  read back ([\#489](https://github.com/r-vellum/vellumplot/issues/489),
+  [\#517](https://github.com/r-vellum/vellumplot/issues/517),
+  [\#542](https://github.com/r-vellum/vellumplot/issues/542),
+  [\#544](https://github.com/r-vellum/vellumplot/issues/544),
+  [\#571](https://github.com/r-vellum/vellumplot/issues/571));
+- bins of histograms and
+  [`mark_freqpoly()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md),
+  stack order,
+  [`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md)
+  and
+  [`mark_donut()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md)
+  as arcs with their hole, and rules at a constant intercept as a datum
+  ([\#594](https://github.com/r-vellum/vellumplot/issues/594),
+  [\#596](https://github.com/r-vellum/vellumplot/issues/596),
+  [\#615](https://github.com/r-vellum/vellumplot/issues/615),
+  [\#622](https://github.com/r-vellum/vellumplot/issues/622),
+  [\#623](https://github.com/r-vellum/vellumplot/issues/623),
+  [\#626](https://github.com/r-vellum/vellumplot/issues/626),
+  [\#630](https://github.com/r-vellum/vellumplot/issues/630));
+- axes: explicit `breaks`, open-ended limits,
+  [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)
+  titles, ticks and `date_labels` of date and time-of-day axes, UTC
+  labelling and named time zones, `date_minor_breaks`, and quantitative
+  axes without invented limits
+  ([\#514](https://github.com/r-vellum/vellumplot/issues/514),
+  [\#515](https://github.com/r-vellum/vellumplot/issues/515),
+  [\#516](https://github.com/r-vellum/vellumplot/issues/516),
+  [\#530](https://github.com/r-vellum/vellumplot/issues/530),
+  [\#541](https://github.com/r-vellum/vellumplot/issues/541),
+  [\#573](https://github.com/r-vellum/vellumplot/issues/573),
+  [\#592](https://github.com/r-vellum/vellumplot/issues/592),
+  [\#598](https://github.com/r-vellum/vellumplot/issues/598),
+  [\#642](https://github.com/r-vellum/vellumplot/issues/642));
+- level order: facet and discrete levels with missing values last,
+  `sort` arrays, and the “NA” label
+  ([\#490](https://github.com/r-vellum/vellumplot/issues/490),
+  [\#493](https://github.com/r-vellum/vellumplot/issues/493),
+  [\#518](https://github.com/r-vellum/vellumplot/issues/518));
+- field names with dots or brackets, such as `Sepal.Length`, and hidden
+  legends ([\#507](https://github.com/r-vellum/vellumplot/issues/507),
+  [\#618](https://github.com/r-vellum/vellumplot/issues/618)).
+
+### Performance
+
+- [`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
+  compiles large layers about five times faster by parsing each distinct
+  shape once
+  ([\#505](https://github.com/r-vellum/vellumplot/issues/505)).
+
+- Date and time scales keep at most 1,000 of the breaks a very fine
+  `date_breaks` or `date_minor_breaks` interval gives, with a warning,
+  instead of running for minutes
+  ([\#638](https://github.com/r-vellum/vellumplot/issues/638)).
+
+- [`animate()`](https://r-vellum.github.io/vellumplot/reference/animate.md)
+  calls a position scale’s `limits` function once for the range of all
+  the data ([\#641](https://github.com/r-vellum/vellumplot/issues/641)).
+
+- [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  reads long columns of local date-times quickly
+  ([\#572](https://github.com/r-vellum/vellumplot/issues/572)).
+
+### Documentation
+
+- The “Differences from ggplot2” article explains that `linewidth` is in
+  lwd units, that `alpha` fades outlines and
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  borders and text, that a discrete axis is padded by half a band, and
+  that a `limits` function giving a free panel descending limits
+  reverses its axis
+  ([\#510](https://github.com/r-vellum/vellumplot/issues/510),
+  [\#580](https://github.com/r-vellum/vellumplot/issues/580),
+  [\#608](https://github.com/r-vellum/vellumplot/issues/608),
+  [\#609](https://github.com/r-vellum/vellumplot/issues/609),
+  [\#614](https://github.com/r-vellum/vellumplot/issues/614),
+  [\#640](https://github.com/r-vellum/vellumplot/issues/640)).
+
+- [`scale_x_date()`](https://r-vellum.github.io/vellumplot/reference/scale_x_date.md)
+  and the date colour scales say that `date_labels` flags such as
+  `"%-d"` print literally on macOS and Windows
+  ([\#639](https://github.com/r-vellum/vellumplot/issues/639)).
+
+### Build system, external dependencies
+
+- vellumplot requires vellum 0.21.0
+  ([\#643](https://github.com/r-vellum/vellumplot/issues/643)).
 
 ## vellumplot 0.28.0
 
