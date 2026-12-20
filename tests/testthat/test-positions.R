@@ -191,6 +191,89 @@ test_that("nudge moves both ends of a bar along its length, as ggplot2", {
   expect_equal(dom(both, "y"), c(-0.3, 6.3))
 })
 
+test_that("nudge shifts in the axis's transformed units, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = c(1, 2, 3), y = c(10, 100, 1000), g = c("a", "b", "c"))
+  gg <- function(g) suppressWarnings(ggplot2::layer_data(g))
+  # ggplot2 4.0.3: y at 2, 3, 4 in log10 units
+  pts <- resolve1(
+    vplot(d) |>
+      mark_point(x = x, y = y, position = position_nudge(y = 1)) |>
+      scale_y_log10()
+  )
+  gp <- gg(
+    ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+      ggplot2::geom_point(position = ggplot2::position_nudge(y = 1)) +
+      ggplot2::scale_y_log10()
+  )
+  expect_equal(log10(pts$values$y), gp$y)
+  txt <- resolve1(
+    vplot(d) |>
+      mark_text(x = x, y = y, label = g, position = position_nudge(y = 0.5)) |>
+      scale_y_log10()
+  )
+  expect_equal(log10(txt$values$y), c(1.5, 2.5, 3.5))
+  # a segment's both ends, in square-root units
+  s <- data.frame(x = c(4, 9), y = 1:2, xend = c(16, 25), yend = 3:4)
+  seg <- resolve1(
+    vplot(s) |>
+      mark_segment(
+        x = x,
+        y = y,
+        xend = xend,
+        yend = yend,
+        position = position_nudge(x = 1)
+      ) |>
+      scale_x_sqrt()
+  )
+  gs <- gg(
+    ggplot2::ggplot(s, ggplot2::aes(x, y, xend = xend, yend = yend)) +
+      ggplot2::geom_segment(position = ggplot2::position_nudge(x = 1)) +
+      ggplot2::scale_x_sqrt()
+  )
+  expect_equal(sqrt(seg$values$x), gs$x)
+  expect_equal(sqrt(seg$values$xend), gs$xend)
+  # on a reversed axis a positive nudge still moves up
+  rev <- resolve1(
+    vplot(d) |>
+      mark_point(x = x, y = y, position = position_nudge(y = 1)) |>
+      scale_y_reverse()
+  )
+  expect_equal(rev$values$y, d$y - 1)
+})
+
+test_that("a bar nudged along a log axis moves its base from 1, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b", "c"), n = c(10, 100, 1000))
+  for (by in c(1, -1)) {
+    p <- vplot(d) |>
+      mark_bar(x = g, y = n, position = position_nudge(y = by)) |>
+      scale_y_log10()
+    g <- ggplot2::ggplot(d, ggplot2::aes(g, n)) +
+      ggplot2::geom_col(position = ggplot2::position_nudge(y = by)) +
+      ggplot2::scale_y_log10()
+    expect_equal(resolve1(p)$values$ymin, rep(10^by, 3))
+    expect_equal(d2_y(d2_rects(p)), d2_y(d2_gg_rects(g)))
+  }
+})
+
+test_that("a nudge past a square-root axis's origin stops at zero", {
+  d <- data.frame(x = 1:2, y = c(0.25, 4))
+  r <- resolve1(
+    vplot(d) |>
+      mark_point(x = x, y = y, position = position_nudge(y = -1)) |>
+      scale_y_sqrt()
+  )
+  expect_equal(r$values$y, c(0, 1))
+  # a value the axis cannot show stays as it is and is not drawn
+  z <- data.frame(x = 1:2, y = c(0, 10))
+  pz <- vplot(z) |>
+    mark_point(x = x, y = y, position = position_nudge(y = 1)) |>
+    scale_y_log10()
+  expect_equal(resolve1(pz)$values$y, c(0, 100))
+  expect_warning(vellum::as_vellum_scene(pz), "Removed 1 row")
+})
+
 test_that("dodge2 fills the band by the groups present at each x", {
   # x = 1 has one group; x = 2 has two — so x=1's bar is wider and centred.
   d2 <- vellumplot:::.dodge_offsets(
