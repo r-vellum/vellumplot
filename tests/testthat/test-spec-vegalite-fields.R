@@ -879,19 +879,7 @@ test_that("an open date limit exports only its finite end", {
   x <- spec_from_vegalite(vl)@scales[[1]]
   expect_equal(as.numeric(x@domain), as.numeric(at))
   # the schema takes the ends
-  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  validate <- suppressWarnings(getExportedValue(
-    "jsonvalidate",
-    "json_validator"
-  )(
-    schema,
-    engine = "ajv"
-  ))
+  validate <- vegalite_validator()
   expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
 })
@@ -968,14 +956,7 @@ test_that("a time of day exports as a temporal field labelled with its clock tim
   expect_identical(disc$data$values[[2]]$t, "05:30:00")
   expect_identical(disc$encoding$color$type, "nominal")
   # the schema takes the temporal domain
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
