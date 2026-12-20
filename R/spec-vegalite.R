@@ -318,12 +318,17 @@ NULL
   if (!pos %in% c("dodge", "dodge2")) {
     return(enc)
   }
-  group <- enc$color %||% enc$fill
+  # the groups are the fields of the channels that group the bars (the
+  # colour's first); Vega-Lite offsets by one field
+  rest <- enc[setdiff(names(enc), .VL_UNSTACKED_CHANNELS)]
+  rest <- rest[order(!names(rest) %in% c("color", "fill"))]
+  grouping <- Filter(function(d) is.list(d) && !is.null(d$field), rest)
+  group <- grouping[[1]]
   band <- enc[[band_ch]]
   discrete_band <- is.list(band) &&
     isTRUE(band$type %in% c("nominal", "ordinal")) &&
     is.null(band$bin)
-  if (!discrete_band || !is.list(group) || is.null(group$field)) {
+  if (!discrete_band) {
     .vl_note(
       notes,
       paste0(
@@ -333,6 +338,23 @@ NULL
       )
     )
     return(enc)
+  }
+  # a field the band is on too is the same at each x, so it splits nothing
+  fields <- unique(vapply(grouping, function(d) format(d$field), ""))
+  fields <- c(fields[1], setdiff(fields[-1], format(band$field)))
+  if (length(fields) > 1L) {
+    .vl_note(
+      notes,
+      paste0(
+        "position '",
+        pos,
+        "' by ",
+        paste0("'", fields[-1], "'", collapse = ", "),
+        " (Vega-Lite offsets by one field, '",
+        fields[1],
+        "')"
+      )
+    )
   }
   offset <- list(field = group$field, type = group$type %||% "nominal")
   if (!is.null(group$sort)) {
@@ -3356,16 +3378,21 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     if (length(lv)) {
       as <- if (pie) .VL_PIE_ORDER else .VL_STACK_ORDER
-      stack_order <- list(list(
-        calculate = paste0(
-          "indexof(",
-          .vl_expr_array(.vl_typed_domain(lv, RL$values[[fill_aes]])),
-          ", datum[",
-          .vl_expr_quote(enc$color$field),
-          "])"
-        ),
-        as = as
-      ))
+      field <- paste0("datum[", .vl_expr_quote(enc$color$field), "]")
+      calc <- paste0(
+        "indexof(",
+        .vl_expr_array(.vl_typed_domain(lv, RL$values[[fill_aes]])),
+        ", ",
+        field,
+        ")"
+      )
+      # a missing group stacks at the bottom of bars and areas (on top of a
+      # reversed stack), as vellumplot stacks it: it is the last of the
+      # levels, where indexof() would make it the first (-1)
+      if (!pie && anyNA(RL$values[[fill_aes]])) {
+        calc <- paste0("isValid(", field, ") ? ", calc, " : ", length(lv))
+      }
+      stack_order <- list(list(calculate = calc, as = as))
       enc$order <- list(field = as, type = "quantitative")
       if (!pie && !reverse) {
         enc$order$sort <- "descending"

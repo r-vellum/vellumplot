@@ -773,6 +773,27 @@ test_that("a reversed stack sorts its stacking order ascending", {
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
 })
 
+test_that("a missing fill group is last in the stacking order", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 3),
+    f = rep(c("u", "v", NA), 2),
+    n = 1:6
+  )
+  # vellumplot stacks a missing group at the bottom (on top of a reversed
+  # stack), which the computed order makes the last level, where indexof()
+  # would make it -1
+  calc <- paste0(
+    "isValid(datum['f']) ? indexof(['u','v'], datum['f']) : 2"
+  )
+  for (pos in list("stack", position_stack(reverse = TRUE))) {
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_bar(x = g, y = n, fill = f, position = pos)
+    )
+    expect_identical(vl$transform[[1]]$calculate, calc)
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  }
+})
+
 test_that("stacked levels in another order round-trip through Vega-Lite", {
   d <- data.frame(
     g = rep(c("a", "b"), each = 3),
@@ -850,6 +871,11 @@ test_that("a bar or area position exports as the stack of its value channel", {
     spec_to_vegalite(bars(position_dodge(width = 0.5))),
     "width"
   )
+  # groups of another channel than the colour offset by it
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, y = n, alpha = f, position = "dodge")
+  ))
+  expect_identical(vl$encoding$xOffset$field, "f")
   validate <- vegalite_validator()
   for (pos in c("stack", "fill", "identity", "dodge")) {
     expect_true(validate(spec_to_vegalite(bars(pos), json = TRUE)))
