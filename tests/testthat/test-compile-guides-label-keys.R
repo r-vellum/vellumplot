@@ -114,3 +114,58 @@ test_that("text_color inks the label key's letter apart from its border", {
   expect_identical(g[[2]]@gp@col, "#123456")
   expect_match(label_keys_svg(p), 'fill="#123456"[^>]*>a</text>')
 })
+
+test_that("a line-width or line-type legend of labels keys bordered boxes", {
+  d <- data.frame(x = 1:3, y = 1:3, l = c("u", "v", "w"), w = c(1, 2, 3))
+  p <- vplot(d) |>
+    mark_label(x = x, y = y, label = l, linewidth = w, linetype = l) |>
+    scale_linewidth(range = c(1, 3))
+  scales <- .train_scales(p, .resolve_layers(p))
+  expect_false(is.null(scales$linewidth$key_label))
+  expect_false(is.null(scales$linetype$key_label))
+  legend <- label_keys_svg(p)
+  # every key of both legends is a boxed "a", not a line
+  n_keys <- length(scales$linewidth$legend_widths) + 3L
+  expect_length(gregexpr(">a</text>", legend)[[1]], n_keys)
+  boxes <- regmatches(legend, gregexpr('<path d="M[^"]*C[^>]*>', legend))[[1]]
+  boxes <- grep("stroke-width=", boxes, value = TRUE)
+  widths <- as.numeric(sub('.*stroke-width="([0-9.]+)".*', "\\1", boxes))
+  expect_true(all(c(1, 3) %in% widths))
+  expect_true(any(grepl("stroke-dasharray", boxes, fixed = TRUE)))
+})
+
+test_that("a size legend of labels keys boxes with the label's size", {
+  d <- data.frame(x = 1:3, y = 1:3, l = c("u", "v", "w"), s = c(6, 9, 12))
+  p <- vplot(d) |> mark_label(x = x, y = y, label = l, size = s)
+  sc <- .train_scales(p, .resolve_layers(p))$size
+  legend <- label_keys_svg(p)
+  keys <- regmatches(legend, gregexpr("<text[^>]*>a</text>", legend))[[1]]
+  sizes <- as.numeric(sub('.*font-size="([0-9.]+)".*', "\\1", keys))
+  # each key's "a" at its own font size (px, pt * 96 / 72), and no circles
+  expect_equal(sizes, sc$legend_sizes * 96 / 72, tolerance = 1e-6)
+  expect_no_match(legend, "<circle", fixed = TRUE)
+  # the key cell holds the largest box
+  g <- list(
+    kind = "size",
+    sc = list(legend_sizes = c(6, 12), key_label = list(size = 8))
+  )
+  expect_equal(
+    .guide_key_d(g, list(key = 4)),
+    max(.label_key_mm(list(size = 12))) + .LABEL_KEY_GAP_MM
+  )
+})
+
+test_that("a constant angle turns the label key with its label", {
+  d <- data.frame(x = 1:2, y = 1:2, l = c("u", "v"))
+  p <- vplot(d) |> mark_label(x = x, y = y, label = l, color = l, angle = 30)
+  kl <- .key_style_for_aes(.resolve_layers(p), "color")$label
+  expect_identical(kl$angle, 30)
+  g <- .label_key_grob("#ff0000", kl)
+  expect_identical(g[[2]]@rot, 30)
+  expect_identical(g[[1]]@vp@angle, 30)
+  # a turned key takes the room of its turned box
+  level <- .label_key_mm(list(size = 8))
+  turned <- .label_key_mm(list(size = 8, angle = 30))
+  expect_gt(turned[2], level[2])
+  expect_match(label_keys_svg(p), "rotate(-30", fixed = TRUE)
+})
