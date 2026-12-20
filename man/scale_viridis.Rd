@@ -153,7 +153,10 @@ scale_colour_distiller(
 
 \item{option}{Which viridis map (see above).}
 
-\item{name, breaks, labels}{As for \code{\link[=scale_color_continuous]{scale_color_continuous()}}.}
+\item{name, breaks, labels}{As for \code{\link[=scale_color_continuous]{scale_color_continuous()}}. As there,
+\verb{scale_*_viridis_c()} and \verb{scale_*_distiller()} read one string given in
+place of \code{option} or \code{palette} (and no \code{name}) as the title when it is no
+viridis option or ColorBrewer name: \code{scale_fill_viridis_c("Density")}.}
 
 \item{limits, oob, na.value}{For the continuous scales (\verb{_viridis_c()},
 \verb{_distiller()}), the mapped data range \code{c(min, max)}, what to do with

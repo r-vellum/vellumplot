@@ -399,9 +399,15 @@ NULL
   # each panel censors its rows by its own limits (`.panel_limit_specs()`)
   specs <- .panel_limit_specs(spec, fa, free, try_or_null, limits)
   if (!range_stat && !any(.unsettled_smooth_layers(spec))) {
-    return(lapply(seq_along(fa$panels), function(k) {
-      try_or_null(.panel_stats(spec, .panel_inputs(specs[[k]], fa$panels[[k]])))
-    }))
+    return(.warn_stat_drops(
+      lapply(seq_along(fa$panels), function(k) {
+        try_or_null(.panel_stats(
+          spec,
+          .panel_inputs(specs[[k]], fa$panels[[k]])
+        ))
+      }),
+      fa
+    ))
   }
   inputs <- lapply(seq_along(fa$panels), function(k) {
     try_or_null(.panel_inputs(specs[[k]], fa$panels[[k]]))
@@ -414,7 +420,7 @@ NULL
   } else {
     try_or_null(.stat_bin_ranges(spec, inputs, fa, free))
   }
-  lapply(seq_along(inputs), function(i) {
+  out <- lapply(seq_along(inputs), function(i) {
     if (is.null(inputs[[i]])) {
       return(NULL)
     }
@@ -425,6 +431,44 @@ NULL
     }
     res
   })
+  .warn_stat_drops(out, fa)
+}
+
+# Signal the warnings the stats of the resolved panels `res` (one list of
+# layers per panel of `fa`) held back (`stat_drop_warnings`), and remove them.
+# A layer that still draws in another panel is dropped from its panel only,
+# and the warning names that panel, as ggplot2 drops a stat's output per
+# panel.
+.warn_stat_drops <- function(res, fa) {
+  for (k in seq_along(res)) {
+    for (j in seq_along(res[[k]])) {
+      drops <- res[[k]][[j]]$stat_drop_warnings
+      if (!length(drops)) {
+        next
+      }
+      res[[k]][[j]]$stat_drop_warnings <- NULL
+      elsewhere <- any(vapply(
+        res[-k],
+        function(r) isTRUE((r[[j]]$n %||% 0L) > 0L),
+        logical(1)
+      ))
+      for (w in drops) {
+        if (elsewhere) {
+          label <- paste(unlist(fa$panels[[k]]$lvl), collapse = ", ")
+          w$message <- sub(
+            "The layer is dropped.",
+            cli::format_inline(
+              "The layer is dropped from panel {.val {label}}."
+            ),
+            conditionMessage(w),
+            fixed = TRUE
+          )
+        }
+        warning(w)
+      }
+    }
+  }
+  res
 }
 
 # Per panel of the facet assignment `fa`, `spec` with the limits function of
@@ -669,10 +713,21 @@ NULL
     for (axis in c("x", "y")) {
       .check_time_trans(inp$L$values[[axis]], .scale_for(spec, axis), axis)
     }
-    res <- .apply_position(
-      .apply_stat(inp$L, trans = trans, warn = FALSE, range = bin_range),
-      trans = trans
+    # a stat that drops the layer in this panel warns once every panel is
+    # resolved (`.warn_stat_drops()`), when it is known whether the layer
+    # still draws in another
+    drops <- list()
+    res <- withCallingHandlers(
+      .apply_position(
+        .apply_stat(inp$L, trans = trans, warn = FALSE, range = bin_range),
+        trans = trans
+      ),
+      vellumplot_stat_dropped = function(w) {
+        drops[[length(drops) + 1L]] <<- w
+        tryInvokeRestart("muffleWarning")
+      }
     )
+    res$stat_drop_warnings <- drops
     # The rows the stat left out for a non-finite value or (a histogram) a
     # value outside its breaks, as input rows: `.build_panels()` sums them
     # into the layer's one "Removed n rows" warning.

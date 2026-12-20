@@ -42,8 +42,24 @@ CoordSpec <- S7::new_class(
     # coord_trans per-axis display transform (name or scales::transform_* object).
     xtrans = S7::new_property(S7::class_any, default = "identity"),
     ytrans = S7::new_property(S7::class_any, default = "identity")
-  )
+  ),
+  # A coord built another way than by its constructor (`spec_from_json()`, or
+  # by hand) refuses a `reverse` it would otherwise draw as "none".
+  validator = function(self) {
+    rev <- self@reverse
+    ok <- .COORD_REVERSE
+    if (length(rev) != 1L || is.na(rev) || !rev %in% ok) {
+      cli::cli_abort(
+        "{.arg reverse} must be one of {.or {.val {ok}}}, not {.val {rev}}.",
+        call = NULL
+      )
+    }
+    NULL
+  }
 )
+
+# The values of `coord_radial(reverse = )`, as ggplot2 4's.
+.COORD_REVERSE <- c("none", "theta", "r", "thetar")
 
 # The coord for a spec, or the cartesian default.
 .coord_of <- function(spec) spec@coord %||% CoordSpec(kind = "cartesian")
@@ -935,9 +951,10 @@ coord_polar <- function(plot, theta = "x", start = 0, direction = 1) {
 #'   `"theta"` (the angle runs from `end` back to `start`, counter-clockwise
 #'   on a full circle), `"r"` (the radius's high end at the centre, or at
 #'   the inner radius) or `"thetar"` (both). `coord_radial(direction = )` is
-#'   deprecated, as in ggplot2 4: `direction = -1` now reverses the angle as
-#'   `reverse = "theta"` does, which on a partial arc or with a `start` runs
-#'   it back from the arc's end rather than mirroring the arc.
+#'   deprecated, as in ggplot2 4: any given `direction`, `1` included,
+#'   reverses the angle as `reverse = "theta"` does (with `reverse = "r"`,
+#'   as `"thetar"`), which on a partial arc or with a `start` runs it back
+#'   from the arc's end rather than mirroring the arc.
 #' @param expand If `TRUE` (default), the angle and radius axes keep their
 #'   scales' usual padding, as described above. If `FALSE`, they span exactly
 #'   their data, as in ggplot2, even when a scale sets its own `expand =`:
@@ -967,24 +984,27 @@ coord_radial <- function(
   if (!is.null(end)) {
     .check_finite_scalar(end, "end")
   }
-  reverse <- rlang::arg_match0(reverse, c("none", "theta", "r", "thetar"))
   if (!missing(direction)) {
     if (length(direction) != 1L || !direction %in% c(1, -1)) {
       cli::cli_abort("{.arg direction} must be {.val 1} or {.val -1}.")
     }
     cli::cli_warn(
       c(
-        "{.code coord_radial(direction = )} is deprecated, as in ggplot2 4.",
-        i = "Use {.code reverse = \"theta\"} instead of {.code direction = -1}."
+        paste(
+          "The {.arg direction} argument of {.fn coord_radial} is deprecated",
+          "as of ggplot2 4.0.0."
+        ),
+        i = "Please use the {.arg reverse} argument instead."
       ),
       .frequency = "regularly",
       .frequency_id = "vellumplot_coord_radial_direction"
     )
-    # ggplot2 4 reads `direction = -1` as a reversed angle
-    if (direction == -1) {
-      reverse <- switch(reverse, none = "theta", r = "thetar", reverse)
-    }
+    # ggplot2 4 reads any given `direction`, 1 included, as a reversed
+    # angle: a reversed radius stays reversed, and every other `reverse`
+    # becomes "theta" ("thetar" too).
+    reverse <- if (identical(reverse, "r")) "thetar" else "theta"
   }
+  reverse <- rlang::arg_match0(reverse, .COORD_REVERSE)
   .check_inner_radius(inner_radius)
   if (!rlang::is_bool(expand)) {
     cli::cli_abort("{.arg expand} must be {.code TRUE} or {.code FALSE}.")

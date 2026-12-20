@@ -112,7 +112,8 @@ test_that("mark_label() measures and draws its text in family and fontface", {
       vplot(centre_label) |> mark_label(x = x, y = y, label = l, ...)
     )
   }
-  pad <- 2 * 25.4 * 0.25 * 12 * 1.2 / 72
+  # 0.25 lines of 8 pt text on each side
+  pad <- 2 * 0.25 * 1.2 * 8 * 25.4 / 72
   for (font in list(list(), list(family = "mono", fontface = "bold"))) {
     b <- do.call(box, font)
     w <- vellum::vl_strwidth(
@@ -133,6 +134,109 @@ test_that("mark_label() measures and draws its text in family and fontface", {
     vplot(centre_label) |> mark_label(x = x, y = y, label = l)
   ))
   expect_true(any(!fonts$path %in% plain$path))
+})
+
+test_that("mark_label() sizes its box on the capitals, as geom_label() does", {
+  box <- function(size, ...) {
+    label_box_mm(
+      vplot(centre_label) |>
+        mark_label(x = x, y = y, label = l, size = !!size, ...)
+    )
+  }
+  for (family in c("", "serif")) {
+    for (size in c(6, 8, 14)) {
+      m <- vellum::vl_font_metrics(family, fontsize = size, unit = "mm")
+      pad <- 0.25 * 1.2 * size * 25.4 / 72
+      b <- box(size, family = !!(if (nzchar(family)) family))
+      # the capitals, and the padding or the descenders' depth above and below
+      expect_equal(
+        b[["top"]] - b[["bottom"]],
+        m[["cap_height"]] + 2 * max(pad, m[["descender"]]),
+        tolerance = 0.01
+      )
+      w <- vellum::vl_strwidth(
+        "Hello world",
+        family,
+        fontsize = size,
+        unit = "mm"
+      )
+      expect_equal(b[["right"]] - b[["left"]], w + 2 * pad, tolerance = 0.01)
+    }
+  }
+  # an explicit padding is kept, in millimetres
+  b <- box(8, label_padding = 2)
+  m <- vellum::vl_font_metrics(fontsize = 8, unit = "mm")
+  expect_equal(
+    b[["top"]] - b[["bottom"]],
+    m[["cap_height"]] + 4,
+    tolerance = 0.01
+  )
+})
+
+test_that("mark_label() boxes match ggplot2's geom_label() boxes", {
+  skip_if_not_installed("ggplot2")
+  # grid's pdf device measures with Helvetica's metrics, the default sans font
+  # only on macOS
+  skip_on_os(c("windows", "linux", "solaris"))
+  gg_box <- function(size, family) {
+    d <- data.frame(x = 0.5, y = 0.5, l = "Hello world")
+    p <- ggplot2::ggplot(d, ggplot2::aes(x, y, label = l)) +
+      ggplot2::geom_label(size = size, size.unit = "pt", family = family)
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grid::pushViewport(grid::viewport(xscale = c(0, 1), yscale = c(0, 1)))
+    lg <- ggplot2::layer_grob(p)[[1]]$children[[1]]
+    grid::pushViewport(lg$vp)
+    box <- grid::makeContent(lg)$children$box
+    c(
+      w = grid::convertWidth(box$width, "mm", TRUE),
+      h = grid::convertHeight(box$height, "mm", TRUE)
+    )
+  }
+  for (family in c("", "serif")) {
+    for (size in c(6, 8, 14)) {
+      b <- label_box_mm(
+        vplot(centre_label) |>
+          mark_label(
+            x = x,
+            y = y,
+            label = l,
+            size = !!size,
+            family = !!(if (nzchar(family)) family)
+          )
+      )
+      g <- gg_box(size, family)
+      expect_equal(b[["top"]] - b[["bottom"]], g[["h"]], tolerance = 0.01)
+      expect_equal(b[["right"]] - b[["left"]], g[["w"]], tolerance = 0.01)
+    }
+  }
+})
+
+test_that("mark_label() centres the capitals in the box", {
+  # the label's glyph outlines: the baseline is where each glyph is placed,
+  # an "H" reaches from it to the capital height
+  f <- withr::local_tempfile(fileext = ".svg")
+  p <- vplot(data.frame(x = 0.5, y = 0.5, l = "HH")) |>
+    mark_label(x = x, y = y, label = l, size = 20)
+  vellum::render(vellum::as_vellum_scene(p), f, text = "outline")
+  s <- paste(readLines(f), collapse = "")
+  layer <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]]
+  box <- regmatches(layer[2], regexpr('<path d="[^"]*"', layer[2]))
+  num <- as.numeric(regmatches(box, gregexpr("-?[0-9.]+", box))[[1]])
+  box_y <- range(num[c(FALSE, TRUE)])
+  glyph <- regmatches(
+    layer[3],
+    regexpr('<path d="[^"]*" transform="[^"]*"', layer[3])
+  )
+  baseline <- as.numeric(sub('.* ([-0-9.]+)\\)"$', "\\1", glyph))
+  outline <- sub('" transform.*', "", glyph)
+  num <- as.numeric(regmatches(outline, gregexpr("-?[0-9.]+", outline))[[1]])
+  cap_top <- baseline - max(num[c(FALSE, TRUE)])
+  # (SVG y runs down)
+  expect_equal(cap_top - box_y[1], box_y[2] - baseline, tolerance = 0.01)
+  m <- vellum::vl_font_metrics(fontsize = 20, unit = "pt")
+  pad <- 0.25 * 1.2 * 20
+  expect_equal((box_y[2] - baseline) * 72 / 96, pad, tolerance = 0.01)
 })
 
 test_that("mark_label() hjust and vjust place the whole box against its anchor", {
@@ -271,10 +375,23 @@ test_that("label padding and corner radius size the box as ggplot2", {
     )[[1]])
     diff(range(xs))
   }
-  # ggplot2's 0.25 lines of padding is 1.27 mm on each side
+  # ggplot2's 0.25 lines of padding: of 8 pt text, 0.85 mm on each side
   expect_equal(
     width_of() - width_of(label_padding = 0),
-    2 * 1.27 * 96 / 25.4,
+    2 * 0.25 * 1.2 * 8 * 96 / 72,
+    tolerance = 0.02
+  )
+  # and of 16 pt text, twice as much
+  expect_equal(
+    width_of(size = 16) - width_of(size = 16, label_padding = 0),
+    2 * 0.25 * 1.2 * 16 * 96 / 72,
+    tolerance = 0.02
+  )
+  # a "line" unit is a line of 12 pt text
+  expect_equal(
+    width_of(label_padding = vellum::vl_unit(0.25, "line")) -
+      width_of(label_padding = 0),
+    2 * 0.25 * 1.2 * 12 * 96 / 72,
     tolerance = 0.02
   )
   expect_equal(

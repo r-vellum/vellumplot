@@ -900,6 +900,31 @@ test_that("an injected per-row vector is split with the rows across panels", {
   expect_equal(ys[[1]], mtcars$mpg[mtcars$cyl == 4])
 })
 
+test_that("a stat that drops its layer in one panel names that panel", {
+  d <- data.frame(
+    x = c(1:10, 1, 1),
+    y = c(1:10, 2, 3),
+    f = c(rep("a", 10), "b", "b")
+  )
+  p <- vplot(d) |>
+    mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
+    facet_wrap(~f)
+  w <- testthat::capture_warnings(vellum::as_vellum_scene(p))
+  expect_length(grep("dropped", w), 1L)
+  expect_match(w, "dropped from panel \"b\"", all = FALSE)
+  expect_no_match(w, "The layer is dropped\\.$")
+  # a layer no panel draws is dropped, as before
+  q <- vplot(d[11:12, ]) |>
+    mark_smooth(x = x, y = y, method = "lm", formula = y ~ x) |>
+    facet_wrap(~f)
+  expect_warning(
+    vellum::as_vellum_scene(q),
+    "The layer is dropped.",
+    fixed = TRUE,
+    class = "vellumplot_stat_dropped"
+  )
+})
+
 test_that("a text nudge given per row moves each row by its own amount in every panel", {
   d <- data.frame(
     x = 1:4,

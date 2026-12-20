@@ -3395,9 +3395,11 @@ NULL
     )
     .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
   }
+  # (a nudge along a discrete axis shifts every category, in bands)
+  nud <- L$nudge_native[[aes]] %||% 0
   # category positions on a discrete axis, widened by `lo`/`hi` bands
   cats_extent <- function(cats, lo, hi) {
-    pos <- sc$map(.cat_levels(cats))
+    pos <- sc$map(.cat_levels(cats)) + nud
     # every row censored: no category to extend the axis
     if (!length(pos)) {
       return(NULL)
@@ -3432,7 +3434,7 @@ NULL
       return(support(L$values$x, L$values$y))
     }
     # a ridge rises `height * band` above its category baseline
-    pos <- sc$map(.cat_levels(L$values$y))
+    pos <- sc$map(.cat_levels(L$values$y)) + nud
     if (!length(pos)) {
       return(NULL)
     }
@@ -3730,6 +3732,16 @@ NULL
       identical(aes, .dodge_axis(L))
     if (!is.null(nud) && !ranged && .nudges_native(L)) {
       ext <- range(c(ext, rep_len(sc$map(v), L$n) + nud), finite = TRUE)
+      next
+    }
+    # a box plot, interval or bracket nudged along its category axis reaches
+    # its shifted centres, a box plot its boxes' edges (`.emit_boxplot()`);
+    # violins, half-eyes and ridgelines widen it by their footprint
+    # (`.mark_footprint()`)
+    if (!is.null(nud) && L$mark %in% c("boxplot", "interval", "signif")) {
+      hw <- if (identical(L$mark, "boxplot")) 0.375 else 0
+      at <- sc$map(v) + nud
+      ext <- range(c(ext, at - hw, at + hw), finite = TRUE)
       next
     }
     if (!ranged) {

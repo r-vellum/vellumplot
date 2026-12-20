@@ -565,6 +565,47 @@ test_that("a continuous or date position scale reads a lone string as its title,
   expect_null(q@scales[[1]]@name)
 })
 
+test_that("a continuous colour scale reads a lone string as its legend title, as ggplot2", {
+  p <- vplot(mt) |> mark_point(x = wt, y = mpg, colour = hp, fill = hp)
+  title_of <- function(q) q@scales[[1]]@name
+  q <- scale_colour_continuous(p, "Horsepower")
+  expect_identical(title_of(q), "Horsepower")
+  expect_null(q@scales[[1]]@palette)
+  expect_no_error(vellum::as_vellum_scene(q))
+  expect_identical(
+    title_of(scale_fill_continuous(p, "Horsepower")),
+    "Horsepower"
+  )
+  q <- scale_colour_gradient(p, "Horsepower")
+  expect_identical(title_of(q), "Horsepower")
+  expect_identical(
+    q@scales[[1]]@palette,
+    scale_colour_gradient(p)@scales[[1]]@palette
+  )
+  expect_identical(title_of(scale_fill_gradient2(p, "HP")), "HP")
+  expect_identical(title_of(scale_colour_viridis_c(p, "HP")), "HP")
+  expect_identical(title_of(scale_fill_distiller(p, "HP")), "HP")
+  e <- scale_colour_continuous(p, expression(alpha))
+  expect_identical(
+    title_of(e),
+    title_of(scale_colour_continuous(p, name = expression(alpha)))
+  )
+  # a palette name or colour given first stays one
+  q <- scale_colour_continuous(p, "Batlow")
+  expect_null(title_of(q))
+  expect_identical(q@scales[[1]]@palette, "Batlow")
+  expect_null(title_of(scale_colour_gradient(p, "red")))
+  expect_null(title_of(scale_colour_viridis_c(p, "magma")))
+  expect_null(title_of(scale_colour_distiller(p, "Spectral")))
+  # with a name given too, the string stays the palette
+  q <- scale_colour_continuous(p, "Batlow", name = "HP")
+  expect_identical(title_of(q), "HP")
+  # and so does one given by name
+  q <- scale_colour_continuous(p, palette = "notapalette")
+  expect_null(title_of(q))
+  expect_identical(q@scales[[1]]@palette, "notapalette")
+})
+
 test_that("scale_x_log10() / scale_y_log10() match ggplot2", {
   skip_if_not_installed("ggplot2")
   p <- vplot(mt) |>

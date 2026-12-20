@@ -54,9 +54,10 @@ meet. A discrete angle still keeps half a band each side, as under
 \code{"theta"} (the angle runs from \code{end} back to \code{start}, counter-clockwise
 on a full circle), \code{"r"} (the radius's high end at the centre, or at
 the inner radius) or \code{"thetar"} (both). \code{coord_radial(direction = )} is
-deprecated, as in ggplot2 4: \code{direction = -1} now reverses the angle as
-\code{reverse = "theta"} does, which on a partial arc or with a \code{start} runs
-it back from the arc's end rather than mirroring the arc.}
+deprecated, as in ggplot2 4: any given \code{direction}, \code{1} included,
+reverses the angle as \code{reverse = "theta"} does (with \code{reverse = "r"},
+as \code{"thetar"}), which on a partial arc or with a \code{start} runs it back
+from the arc's end rather than mirroring the arc.}
 }
 \value{
 The modified \link{PlotSpec}.

@@ -57,7 +57,9 @@ NULL
 #'   panel column for free y scales), `axis-x-labels` (likewise per panel
 #'   row), `axis-x-title`, `axis-x2-title`, `axis-x2-labels`,
 #'   `axis-y2-labels`, `axis-y2-title` (secondary axes); `strip-col`,
-#'   `strip-row`, `strip-wrap` (`k` the panel row; facet strips);
+#'   `strip-row`, `strip-wrap` (`k` the panel row; facet strips), and
+#'   `strip-col-outside`, `strip-row-outside`, `strip-wrap-outside` for
+#'   strips placed outside a secondary axis (`strip.placement = "outside"`);
 #'   `panel-col`, `panel-row` (the panel grid); `gap-col` / `gap-row` (the
 #'   panel spacing, one track per gap); `marginal-top` / `marginal-right` and
 #'   their gaps `gap-marginal-top` / `gap-marginal-right`; `spacer-top` /
@@ -812,9 +814,21 @@ NULL
   name_col(lay$y2title_col, "axis-y2-title", "secondary y-axis title")
   name_row(lay$x2labels_row, "axis-x2-labels", "secondary x tick labels")
   name_row(lay$x2title_row, "axis-x2-title", "secondary x-axis title")
-  name_row(lay$wrapstrip_row, "strip-wrap", "strip")
-  name_row(lay$colstrip_row, "strip-col", "strip")
-  name_col(lay$rowstrip_col, "strip-row", "strip")
+  # Strips placed outside a secondary axis (`strip.placement = "outside"`)
+  # take ids of their own, so a composition merging them with a neighbour's
+  # inside strips keeps each cell's order.
+  x2 <- lay$x2labels_row %||% NA_integer_
+  y2 <- lay$y2labels_col %||% NA_integer_
+  out_row <- function(idx) !is.na(idx) & !is.na(x2) & idx > 0L & idx < x2
+  ws <- lay$wrapstrip_row
+  wout <- out_row(ws)
+  name_row(replace(ws, wout, NA_integer_), "strip-wrap", "strip")
+  name_row(replace(ws, !wout, NA_integer_), "strip-wrap-outside", "strip")
+  cs_id <- if (any(out_row(lay$colstrip_row))) "strip-col-outside"
+  name_row(lay$colstrip_row, cs_id %||% "strip-col", "strip")
+  rs <- lay$rowstrip_col
+  rs_out <- !is.na(rs) & !is.na(y2) & rs > y2
+  name_col(rs, if (any(rs_out)) "strip-row-outside" else "strip-row", "strip")
   if (!is.na(lay$marg_top_row)) {
     name_row(lay$marg_top_row, "marginal-top", "marginal")
     name_row(lay$marg_top_row + 1L, "gap-marginal-top", "gap")
@@ -855,8 +869,14 @@ NULL
     wrapped[id == "axis-x-labels"] <- .any_wrap(lay$xwrap_mm)
     wrap[id == "axis-x2-labels"] <- "x-labels"
     wrapped[id == "axis-x2-labels"] <- .any_wrap(lay$x2wrap_mm)
-    wrap[id %in% c("strip-wrap", "strip-col")] <- "strip"
-    wrapped[id %in% c("strip-wrap", "strip-col")] <- is.finite(
+    top_strips <- c(
+      "strip-wrap",
+      "strip-col",
+      "strip-wrap-outside",
+      "strip-col-outside"
+    )
+    wrap[id %in% top_strips] <- "strip"
+    wrapped[id %in% top_strips] <- is.finite(
       lay$strip_wrap_mm %||% NA_real_
     )
     wrap[id %in% c("title", "subtitle", "caption")] <- "band"

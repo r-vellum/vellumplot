@@ -84,17 +84,35 @@ test_that("nudge moves points, text and error bars along a discrete axis, as ggp
   expect_equal(dom(eb), c(0.5, 4.45))
 })
 
-test_that("marks that lay out their own positions draw unshifted when nudged along a discrete axis", {
+test_that("marks that lay out their own positions move when nudged along a discrete axis, as ggplot2", {
   d <- data.frame(g = factor(rep(c("a", "b", "c"), each = 5)), n = 1:15)
-  build <- function(nm, nudge) {
+  build <- function(nm, by) {
     f <- get(paste0("mark_", nm))
     if (identical(nm, "ridgeline")) {
-      pos <- if (nudge) position_nudge(y = 0.2) else "identity"
-      return(f(vplot(d), y = g, x = n, position = pos))
+      return(f(vplot(d), y = g, x = n, position = position_nudge(y = by)))
     }
-    pos <- if (nudge) position_nudge(x = 0.2) else "identity"
-    f(vplot(d), x = g, y = n, position = pos)
+    f(vplot(d), x = g, y = n, position = position_nudge(x = by))
   }
+  # the middle of the layer's drawn shapes along the category axis, in
+  # data units
+  drawn_mid <- function(p, aes) {
+    s <- suppressWarnings(vellum::as_vellum_scene(p))
+    pn <- scene_panel(s, "panel-1-1")
+    nd <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    nd <- nd[startsWith(ifelse(is.na(nd$id), "", nd$id), "layer-1"), ]
+    if (identical(aes, "x")) {
+      v <- (nd$x0 + nd$x1) / 2
+      lo <- pn$xscale_lo
+      hi <- pn$xscale_hi
+      mean(lo + (v - pn$px0) / (pn$px1 - pn$px0) * (hi - lo))
+    } else {
+      v <- (nd$y0 + nd$y1) / 2
+      lo <- pn$yscale_lo
+      hi <- pn$yscale_hi
+      mean(lo + (pn$py1 - v) / (pn$py1 - pn$py0) * (hi - lo))
+    }
+  }
+  dom <- function(p, aes) suppressWarnings(build_panels(p))$scales[[aes]]$domain
   for (nm in c(
     "boxplot",
     "violin",
@@ -104,12 +122,24 @@ test_that("marks that lay out their own positions draw unshifted when nudged alo
     "ridgeline",
     "signif"
   )) {
-    nudged <- build(nm, TRUE)
-    expect_no_error(suppressWarnings(vellum::as_vellum_scene(nudged)))
     aes <- if (identical(nm, "ridgeline")) "y" else "x"
     expect_equal(
-      suppressWarnings(build_panels(nudged))$scales[[aes]]$domain,
-      suppressWarnings(build_panels(build(nm, FALSE)))$scales[[aes]]$domain,
+      drawn_mid(build(nm, 0.3), aes) - drawn_mid(build(nm, 0), aes),
+      0.3,
+      tolerance = 1e-3,
+      info = nm
+    )
+  }
+  # the axis widens to the shifted marks: a box plot's to its boxes' edges,
+  # as ggplot2 4.0.3's (3 + 0.3 + 0.375)
+  expect_equal(dom(build("boxplot", 0.3), "x")[2], 3.675)
+  # and a violin's to its shapes' edges (0.4 of a band each side)
+  expect_equal(dom(build("violin", 0.3), "x")[2], 3.7)
+  for (nm in c("halfeye", "ridgeline")) {
+    aes <- if (identical(nm, "ridgeline")) "y" else "x"
+    expect_equal(
+      dom(build(nm, 0.3), aes)[2] - dom(build(nm, 0), aes)[2],
+      0.3,
       info = nm
     )
   }
@@ -159,6 +189,89 @@ test_that("nudge moves both ends of a bar along its length, as ggplot2", {
   # a bar beside it that is not nudged still reaches zero
   both <- p |> mark_bar(x = g, y = n)
   expect_equal(dom(both, "y"), c(-0.3, 6.3))
+})
+
+test_that("nudge shifts in the axis's transformed units, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(x = c(1, 2, 3), y = c(10, 100, 1000), g = c("a", "b", "c"))
+  gg <- function(g) suppressWarnings(ggplot2::layer_data(g))
+  # ggplot2 4.0.3: y at 2, 3, 4 in log10 units
+  pts <- resolve1(
+    vplot(d) |>
+      mark_point(x = x, y = y, position = position_nudge(y = 1)) |>
+      scale_y_log10()
+  )
+  gp <- gg(
+    ggplot2::ggplot(d, ggplot2::aes(x, y)) +
+      ggplot2::geom_point(position = ggplot2::position_nudge(y = 1)) +
+      ggplot2::scale_y_log10()
+  )
+  expect_equal(log10(pts$values$y), gp$y)
+  txt <- resolve1(
+    vplot(d) |>
+      mark_text(x = x, y = y, label = g, position = position_nudge(y = 0.5)) |>
+      scale_y_log10()
+  )
+  expect_equal(log10(txt$values$y), c(1.5, 2.5, 3.5))
+  # a segment's both ends, in square-root units
+  s <- data.frame(x = c(4, 9), y = 1:2, xend = c(16, 25), yend = 3:4)
+  seg <- resolve1(
+    vplot(s) |>
+      mark_segment(
+        x = x,
+        y = y,
+        xend = xend,
+        yend = yend,
+        position = position_nudge(x = 1)
+      ) |>
+      scale_x_sqrt()
+  )
+  gs <- gg(
+    ggplot2::ggplot(s, ggplot2::aes(x, y, xend = xend, yend = yend)) +
+      ggplot2::geom_segment(position = ggplot2::position_nudge(x = 1)) +
+      ggplot2::scale_x_sqrt()
+  )
+  expect_equal(sqrt(seg$values$x), gs$x)
+  expect_equal(sqrt(seg$values$xend), gs$xend)
+  # on a reversed axis a positive nudge still moves up
+  rev <- resolve1(
+    vplot(d) |>
+      mark_point(x = x, y = y, position = position_nudge(y = 1)) |>
+      scale_y_reverse()
+  )
+  expect_equal(rev$values$y, d$y - 1)
+})
+
+test_that("a bar nudged along a log axis moves its base from 1, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b", "c"), n = c(10, 100, 1000))
+  for (by in c(1, -1)) {
+    p <- vplot(d) |>
+      mark_bar(x = g, y = n, position = position_nudge(y = by)) |>
+      scale_y_log10()
+    g <- ggplot2::ggplot(d, ggplot2::aes(g, n)) +
+      ggplot2::geom_col(position = ggplot2::position_nudge(y = by)) +
+      ggplot2::scale_y_log10()
+    expect_equal(resolve1(p)$values$ymin, rep(10^by, 3))
+    expect_equal(d2_y(d2_rects(p)), d2_y(d2_gg_rects(g)))
+  }
+})
+
+test_that("a nudge past a square-root axis's origin stops at zero", {
+  d <- data.frame(x = 1:2, y = c(0.25, 4))
+  r <- resolve1(
+    vplot(d) |>
+      mark_point(x = x, y = y, position = position_nudge(y = -1)) |>
+      scale_y_sqrt()
+  )
+  expect_equal(r$values$y, c(0, 1))
+  # a value the axis cannot show stays as it is and is not drawn
+  z <- data.frame(x = 1:2, y = c(0, 10))
+  pz <- vplot(z) |>
+    mark_point(x = x, y = y, position = position_nudge(y = 1)) |>
+    scale_y_log10()
+  expect_equal(resolve1(pz)$values$y, c(0, 100))
+  expect_warning(vellum::as_vellum_scene(pz), "Removed 1 row")
 })
 
 test_that("dodge2 fills the band by the groups present at each x", {

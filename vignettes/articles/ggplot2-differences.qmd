@@ -145,7 +145,11 @@ A position scale's first argument after the plot is `limits` (`style` on
 `scale_x_binned()`), where ggplot2's is `name`. A continuous, date or time
 scale reads one string or an expression there as the title, so
 `scale_y_continuous("Weight")` and `scale_x_date("Day")` work as in
-ggplot2. A discrete scale reads one string as its one level.
+ggplot2. A discrete scale reads one string as its one level. The
+continuous colour scales take a palette (`palette`, `low`, `option`) first:
+`scale_colour_continuous("Horsepower")` reads one string there as the
+legend title too, unless it names a palette or a colour, so
+`scale_colour_gradient("red")` still sets the low colour.
 
 Why: a discrete scale's limits can be a single level, so a lone string is
 ambiguous there.
@@ -308,6 +312,17 @@ A frequency polygon adds a zero-count point one bin beyond each end. On a
 `scale_x_sqrt()` axis that padding point can fall below zero; vellumplot holds
 it at zero, while ggplot2 places it at its negative position in square-root
 space.
+
+Why: a sqrt axis has no values below zero.
+
+There is no option for the ggplot2 result.
+
+### A nudge past a sqrt axis's origin stops at zero
+
+`position_nudge()` shifts in square-root units on a `scale_y_sqrt()` axis, as
+in ggplot2. A point or bar end nudged below zero there (`y = 0.25` with
+`position_nudge(y = -1)`, or the base of a bar nudged down) is held at zero;
+ggplot2 places it at its negative position in square-root space.
 
 Why: a sqrt axis has no values below zero.
 
@@ -550,9 +565,11 @@ vplot(mtcars) |>
 
 `mark_label()`'s `label_padding` and `label_radius` (ggplot2's
 `label.padding` and `label.r`) take a bare number as millimetres, where
-ggplot2 takes a grid unit, by default in lines; give
-`vellum::vl_unit(0.5, "line")` for ggplot2's `unit(0.5, "lines")`. The
-defaults are ggplot2's, so the boxes match.
+ggplot2 takes a grid unit, by default in lines. A `vellum::vl_unit(0.5,
+"line")` is half a line of 12 pt text, whatever the label's size, where
+ggplot2's `unit(0.5, "lines")` is half a line of the label's own text. The
+defaults (`NULL`) are ggplot2's, 0.25 and 0.15 lines of the label's text, so
+the boxes match ggplot2's at every size.
 
 ### Overlapping labels draw every box before any text
 

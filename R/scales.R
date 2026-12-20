@@ -674,6 +674,42 @@ scale_y_reverse <- function(plot, ...) {
   list(limits = limits, name = name)
 }
 
+# ggplot2's colour scales take the legend title first too, so ported code
+# writes `scale_colour_continuous("Horsepower")`; here the first argument
+# after the plot is a palette, colours or a viridis option. One string (or an
+# expression) given there by position, not as `arg = `, that `is_valid()`
+# cannot read as one, with no `name`, is the title, and the first argument
+# takes its `default`.
+.title_given_first <- function(x, name, is_valid, default) {
+  arg <- deparse(substitute(x))
+  named <- arg %in% names(sys.call(-1L))
+  lone <- (is.character(x) && length(x) == 1L && !is.na(x)) ||
+    is.expression(x)
+  if (!named && lone && is.null(name) && (is.expression(x) || !is_valid(x))) {
+    return(list(x = default, name = x))
+  }
+  list(x = x, name = name)
+}
+
+# Can `x` be a continuous colour scale's `palette`: an hcl.colors() or
+# ColorBrewer name, or colours?
+.is_continuous_palette <- function(x) {
+  .is_hcl_pal(x) || .is_brewer_pal(x) || .are_colours(x)
+}
+
+# ggplot2's viridis options: the letters A to H and their names.
+.VIRIDIS_OPTIONS <- c(
+  letters[1:8],
+  "magma",
+  "inferno",
+  "plasma",
+  "viridis",
+  "cividis",
+  "rocket",
+  "mako",
+  "turbo"
+)
+
 # Shared body of scale_x_discrete() / scale_y_discrete().
 .discrete_position_scale <- function(
   plot,
@@ -1758,7 +1794,13 @@ ylim <- function(plot, ...) {
 #'   `labels` may be a vector (one per break) or a labelling function of the
 #'   breaks. The default labels are plain numbers, in scientific notation only
 #'   for extreme breaks, as on [scale_x_continuous()].
-#' @param name Legend title, or `NULL` to derive from the encoding.
+#' @param name Legend title, or `NULL` to derive from the encoding. ggplot2
+#'   takes the title first, so `scale_*_continuous()`, `scale_*_gradient()`
+#'   and `scale_*_gradient2()` given one string or an [expression()] in place
+#'   of `palette` or `low` (and no `name`) read it as the title when it is no
+#'   palette name or colour: `scale_colour_continuous("Horsepower")` works as
+#'   in ggplot2. A string that names a palette or colour stays one; write
+#'   `name = ` there.
 #' @param oob For the continuous scales (`scale_*_continuous()`,
 #'   `_gradient()`, `_gradient2()`, `_gradientn()`), what to do with values
 #'   outside `limits`: `"censor"` gives them the NA colour, `"squish"` the
@@ -1795,6 +1837,9 @@ scale_color_continuous <- function(
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_color_continuous"))
   }
+  moved <- .title_given_first(palette, name, .is_continuous_palette, NULL)
+  palette <- moved$x
+  name <- moved$name
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .colour_scale(
     plot,
@@ -1883,6 +1928,9 @@ scale_color_gradient <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(low, name, .are_colours, "#132B43")
+  low <- moved$x
+  name <- moved$name
   .continuous_colour_scale(
     plot,
     "color",
@@ -1911,6 +1959,9 @@ scale_color_gradient2 <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(low, name, .are_colours, "#832424")
+  low <- moved$x
+  name <- moved$name
   .continuous_colour_scale(
     plot,
     "color",
@@ -1940,6 +1991,9 @@ scale_fill_continuous <- function(
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_fill_continuous"))
   }
+  moved <- .title_given_first(palette, name, .is_continuous_palette, NULL)
+  palette <- moved$x
+  name <- moved$name
   .check_continuous_limits(limits, "limits", numeric = TRUE)
   .colour_scale(
     plot,
@@ -2067,6 +2121,9 @@ scale_fill_gradient <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(low, name, .are_colours, "#132B43")
+  low <- moved$x
+  name <- moved$name
   .continuous_colour_scale(
     plot,
     "fill",
@@ -2095,6 +2152,9 @@ scale_fill_gradient2 <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(low, name, .are_colours, "#832424")
+  low <- moved$x
+  name <- moved$name
   .continuous_colour_scale(
     plot,
     "fill",
@@ -2542,7 +2602,10 @@ scale_fill_ordinal <- function(
 #' @param direction `1` keeps a ColorBrewer palette's order, `-1` reverses it.
 #'   `scale_*_distiller()` defaults to `-1`, as in ggplot2, so high values are
 #'   light. Ignored for non-ColorBrewer palette names.
-#' @param name,breaks,labels As for [scale_color_continuous()].
+#' @param name,breaks,labels As for [scale_color_continuous()]. As there,
+#'   `scale_*_viridis_c()` and `scale_*_distiller()` read one string given in
+#'   place of `option` or `palette` (and no `name`) as the title when it is no
+#'   viridis option or ColorBrewer name: `scale_fill_viridis_c("Density")`.
 #' @param limits,oob,na.value For the continuous scales (`_viridis_c()`,
 #'   `_distiller()`), the mapped data range `c(min, max)`, what to do with
 #'   values outside it (`"censor"`, `"squish"`, `"keep"` or a function; `NULL`,
@@ -2577,6 +2640,14 @@ scale_color_viridis_c <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(
+    option,
+    name,
+    function(o) tolower(o) %in% .VIRIDIS_OPTIONS,
+    "viridis"
+  )
+  option <- moved$x
+  name <- moved$name
   .continuous_colour_scale(
     plot,
     "color",
@@ -2624,6 +2695,14 @@ scale_fill_viridis_c <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(
+    option,
+    name,
+    function(o) tolower(o) %in% .VIRIDIS_OPTIONS,
+    "viridis"
+  )
+  option <- moved$x
+  name <- moved$name
   .continuous_colour_scale(
     plot,
     "fill",
@@ -2715,6 +2794,9 @@ scale_color_distiller <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(palette, name, .is_continuous_palette, "Blues")
+  palette <- moved$x
+  name <- moved$name
   palette <- .brewer_scale_palette(palette, type, direction, "continuous")
   .continuous_colour_scale(
     plot,
@@ -2743,6 +2825,9 @@ scale_fill_distiller <- function(
   na.value = NULL,
   oob = NULL
 ) {
+  moved <- .title_given_first(palette, name, .is_continuous_palette, "Blues")
+  palette <- moved$x
+  name <- moved$name
   palette <- .brewer_scale_palette(palette, type, direction, "continuous")
   .continuous_colour_scale(
     plot,
@@ -3042,7 +3127,8 @@ scale_colour_distiller <- scale_color_distiller
 #' variable warns that size is not advised for it; an ordered factor does not.
 #'
 #' @param plot A [PlotSpec].
-#' @param range Numeric length-2 output size range in mm, or `NULL` for the
+#' @param range Numeric length-2 output size range in mm (in points for the
+#'   font size of text and label marks), or `NULL` for the
 #'   default `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute

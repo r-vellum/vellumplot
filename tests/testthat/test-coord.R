@@ -993,7 +993,7 @@ test_that("coord_radial(reverse =) reverses the angle and radius, as ggplot2 4",
   expect_null(.coord_to_ir(coord_radial(base)@coord)$reverse)
 })
 
-test_that("coord_radial(direction = -1) warns and reverses the angle, as ggplot2 4", {
+test_that("coord_radial(direction = ) warns and reverses the angle, as ggplot2 4", {
   base <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   rlang::local_options(rlib_warning_verbosity = "verbose")
   expect_warning(
@@ -1007,11 +1007,38 @@ test_that("coord_radial(direction = -1) warns and reverses the angle, as ggplot2
     "deprecated"
   )
   expect_identical(co@reverse, "thetar")
+  # any given direction reverses the angle, 1 included, and a reversed
+  # radius with it stays reversed; ggplot2 4 reads "thetar" as "theta"
   expect_warning(
     co <- coord_radial(base, direction = 1)@coord,
+    "deprecated as of ggplot2 4.0.0"
+  )
+  expect_identical(co@reverse, "theta")
+  expect_warning(
+    co <- coord_radial(base, direction = 1, reverse = "r")@coord,
     "deprecated"
   )
-  expect_identical(co@reverse, "none")
+  expect_identical(co@reverse, "thetar")
+  expect_warning(
+    co <- coord_radial(base, direction = -1, reverse = "thetar")@coord,
+    "deprecated"
+  )
+  expect_identical(co@reverse, "theta")
+})
+
+test_that("a coord refuses a reverse outside none, theta, r and thetar", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    coord_radial(reverse = "theta")
+  json <- spec_to_json(p)
+  bad <- sub('"reverse": "theta"', '"reverse": "bogus"', json, fixed = TRUE)
+  expect_false(identical(bad, json))
+  expect_error(spec_from_json(bad), "must be one of")
+  expect_error(CoordSpec(kind = "polar", reverse = "bogus"), "not \"bogus\"")
+  expect_error(
+    coord_radial(vplot(mtcars), reverse = "bogus"),
+    "must be one of"
+  )
 })
 
 test_that("inner_radius must be in [0, 1)", {

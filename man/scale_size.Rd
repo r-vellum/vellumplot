@@ -97,7 +97,8 @@ scale_size_ordinal(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{range}{Numeric length-2 output size range in mm, or \code{NULL} for the
+\item{range}{Numeric length-2 output size range in mm (in points for the
+font size of text and label marks), or \code{NULL} for the
 default \code{c(1, 6)} (\code{c(2, 6)} for the discrete forms), as in ggplot2.}
 
 \item{limits}{Numeric length-2 data domain, or \code{NULL} to train from the data.}

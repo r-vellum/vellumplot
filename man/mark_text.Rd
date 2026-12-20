@@ -45,8 +45,8 @@ mark_label(
   fill = NULL,
   border_color = NULL,
   text_color = NULL,
-  label_padding = vellum::vl_unit(0.25, "line"),
-  label_radius = vellum::vl_unit(0.15, "line"),
+  label_padding = NULL,
+  label_radius = NULL,
   repel = FALSE,
   box_padding = 1,
   point_padding = 1,
@@ -145,12 +145,14 @@ Default: the theme's paper colour (white; see \code{\link[=element_geom]{element
 
 \item{label_padding, label_radius}{For \code{mark_label()}, the space between
 the text and each side of its box, and the radius of the box's corners: a
-\code{\link[vellum:vl_unit]{vellum::vl_unit()}} or a bare number of millimetres (ggplot2 takes a
-grid unit, in lines by default). The defaults are ggplot2's \code{label.padding} and
-\code{label.r}, \code{vl_unit(0.25, "line")} and \code{vl_unit(0.15, "line")}, lines of
-12pt text (1.27 mm and 0.76 mm). \code{label_padding} sizes the box that is
-drawn; \code{box_padding} is extra room kept around that box when \code{repel}
-moves labels apart, and draws nothing.}
+\code{\link[vellum:vl_unit]{vellum::vl_unit()}} (a \code{"line"} is a line of 12 pt text) or a bare number
+of millimetres. \code{NULL} (the default) is ggplot2's \code{label.padding} and
+\code{label.r}, 0.25 and 0.15 lines of the label's own text, so the box grows
+with the text (at 8 pt, 0.85 mm and 0.51 mm). As in ggplot2, the box is
+as tall as the text's capitals plus the padding above and below, and the
+padding is never less than the depth of the font's descenders.
+\code{label_padding} sizes the box that is drawn; \code{box_padding} is extra room
+kept around that box when \code{repel} moves labels apart, and draws nothing.}
 
 \item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), \code{NA}/\code{FALSE} to force it crisp (overriding a

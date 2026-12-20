@@ -2371,12 +2371,14 @@ mark_step <- function(
 #'   `color`, like its border.
 #' @param label_padding,label_radius For `mark_label()`, the space between
 #'   the text and each side of its box, and the radius of the box's corners: a
-#'   [vellum::vl_unit()] or a bare number of millimetres (ggplot2 takes a
-#'   grid unit, in lines by default). The defaults are ggplot2's `label.padding` and
-#'   `label.r`, `vl_unit(0.25, "line")` and `vl_unit(0.15, "line")`, lines of
-#'   12pt text (1.27 mm and 0.76 mm). `label_padding` sizes the box that is
-#'   drawn; `box_padding` is extra room kept around that box when `repel`
-#'   moves labels apart, and draws nothing.
+#'   [vellum::vl_unit()] (a `"line"` is a line of 12 pt text) or a bare number
+#'   of millimetres. `NULL` (the default) is ggplot2's `label.padding` and
+#'   `label.r`, 0.25 and 0.15 lines of the label's own text, so the box grows
+#'   with the text (at 8 pt, 0.85 mm and 0.51 mm). As in ggplot2, the box is
+#'   as tall as the text's capitals plus the padding above and below, and the
+#'   padding is never less than the depth of the font's descenders.
+#'   `label_padding` sizes the box that is drawn; `box_padding` is extra room
+#'   kept around that box when `repel` moves labels apart, and draws nothing.
 #' @param repel Move overlapping labels apart (force-directed, ggrepel-style),
 #'   with leader lines to the points? Single cartesian panel only.
 #' @param box_padding Extra space (mm) kept around each label box during
@@ -2506,8 +2508,8 @@ mark_label <- function(
   fill = NULL,
   border_color = NULL,
   text_color = NULL,
-  label_padding = vellum::vl_unit(0.25, "line"),
-  label_radius = vellum::vl_unit(0.15, "line"),
+  label_padding = NULL,
+  label_radius = NULL,
   repel = FALSE,
   box_padding = 1,
   point_padding = 1,

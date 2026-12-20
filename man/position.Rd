@@ -39,7 +39,7 @@ position_jitterdodge(
 )
 }
 \arguments{
-\item{x, y}{\code{position_nudge()} shift (data units).}
+\item{x, y}{\code{position_nudge()} shift (in the axis's transformed units).}
 
 \item{width, height}{Maximum jitter (data units); \code{NULL} uses the default. For
 \code{position_sina()}, \code{width} is the spread as a fraction of the band. For
@@ -81,10 +81,14 @@ the result to a mark's \code{position} argument (e.g.
 }
 \details{
 \itemize{
-\item \code{position_nudge()} shifts every element by a constant amount in \strong{data}
-units — handy for offsetting labels from points. Along a discrete axis
-one unit is one category band, and the axis widens to the shifted marks
-(to the edges of bars and error bars), as in ggplot2.
+\item \code{position_nudge()} shifts every element by a constant amount in the
+axis's \strong{transformed} units, as in ggplot2 — handy for offsetting labels
+from points. On a \code{scale_y_log10()} axis \code{y = 1} multiplies by 10, and a
+bar nudged along its length moves its base from 1 too; on a reversed
+axis a positive nudge still moves up. A nudge past a square-root axis's
+origin stops at zero. Along a discrete axis one unit is one category
+band, and the axis widens to the shifted marks (to the edges of bars and
+error bars), as in ggplot2.
 \item \code{position_jitter()} adds uniform random noise; \code{width}/\code{height} are the
 maximum shift in data units (default: 40\% of the resolution), \code{seed} makes
 it reproducible.
@@ -120,6 +124,10 @@ segments of a stacked bar.
 offset scaled to the local y-density, so the cloud traces the distribution's
 shape (ggforce's sina). \code{width} is the maximum spread as a fraction of the
 category band (default \code{0.8}).
+\item Along a discrete axis, \code{position_nudge()} moves box plots, violins,
+half-eyes, intervals, ridgelines, rainclouds and significance brackets
+whole, as it moves points and bars, and the axis widens to the edges of
+the moved box plots and violins, as in ggplot2.
 }
 }
 \examples{

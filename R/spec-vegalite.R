@@ -2466,12 +2466,57 @@ NULL
   if (ms != 1) {
     step <- round(step * ms)
     start <- round(start * ms)
+  } else {
+    # computed edges carry float noise (1.0499999999999998 for 1.05), and
+    # Vega bins nothing above the extent's end, so a value on the top edge
+    # would be dropped: a start and step are rounded to 14 digits of the
+    # edges' magnitude when that moves them within the tolerance
+    digits <- 14L - floor(log10(max(abs(e), .Machine$double.xmin)))
+    snap <- function(v) {
+      r <- round(v, digits)
+      if (abs(r - v) <= tol) r else v
+    }
+    step <- snap(step)
+    start <- snap(start)
   }
-  list(
-    extent = c(start, start + (length(e) - 1L) * step),
-    step = step,
-    nice = FALSE
+  # Vega counts the bins as ceiling((end - start) / step) in the same
+  # doubles, and a value on the top edge falls in the last bin only when
+  # that count is the bins': float noise can make it one more (1.05 - 1 is
+  # a little over 0.05), an empty bin past the end that takes the top
+  # value. An end a billionth of a bin short of the top edge counts the
+  # bins right; the axis, which would end there and lose its top tick, gets
+  # the bins' edges as its domain (`domain` attribute). The import reads
+  # only the start and the step, and leaves that domain out.
+  n <- length(e) - 1L
+  end <- start + n * step
+  domain <- NULL
+  if (ceiling((end - start) / step) != n) {
+    domain <- c(start, end)
+    end <- start + (n - 1e-9) * step
+  }
+  structure(
+    list(extent = c(start, end), step = step, nice = FALSE),
+    domain = domain
   )
+}
+
+# Is a binned channel's scale domain the one `.vl_bin_def()` writes: from
+# the extent's start to the end of the bins Vega counts in it?
+.vl_bin_domain <- function(def) {
+  if (!is.list(def$bin) || !is.list(def$scale)) {
+    return(FALSE)
+  }
+  dom <- unlist(def$scale[["domain"]])
+  ext <- unlist(def$bin$extent)
+  step <- def$bin$step
+  is.numeric(dom) &&
+    length(dom) == 2L &&
+    is.numeric(ext) &&
+    length(ext) == 2L &&
+    is.numeric(step) &&
+    length(step) == 1L &&
+    identical(dom[1], ext[1]) &&
+    identical(dom[2], ext[1] + ceiling((ext[2] - ext[1]) / step) * step)
 }
 
 # The reverse, on import: a `bin` with a `step` and an `extent` (as
@@ -2563,7 +2608,9 @@ NULL
 #' median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
 #' Beside a `fill`, the `color` exports as Vega-Lite's `stroke`, which draws
 #' the outlines, whiskers and median (the median with no fill of its own,
-#' where Vega-Lite would fill it white).
+#' where Vega-Lite would fill it white); a `fill` alone keeps the grey20
+#' outlines, whiskers and median as a constant `stroke`, which reads back as
+#' the box plot's default colour.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -3035,6 +3082,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           if (is.character(ch$field)) lyr_data[[ch$field]],
           notes
         )
+        dom <- attr(d$bin, "domain")
+        attr(d$bin, "domain") <- NULL
+        if (!is.null(dom) && is.null(d$scale[["domain"]])) {
+          d$scale$domain <- dom
+        }
       }
       # a time of day is a date-time on 1 January 1970 UTC, labelled with
       # its clock time as `hms` prints it (an imported channel, already
@@ -3250,6 +3302,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (!is.null(enc$stroke$field)) {
         enc$stroke["legend"] <- list(NULL)
       }
+    } else if (
+      identical(L$mark, "boxplot") &&
+        is.null(enc$stroke) &&
+        "fill" %in% c(names(L$encoding), names(L$params)) &&
+        !"color" %in% c(names(L$encoding), names(L$params))
+    ) {
+      # a filled box plot keeps its default grey20 outlines, whiskers and
+      # median, where Vega-Lite would draw no outline and a white median
+      enc$stroke <- list(
+        value = .vl_mark_paint(list(mark = "boxplot"), theme)$rule$color
+      )
+      mark_def$median <- list(color = "transparent")
     } else if (identical(L$mark, "boxplot") && !is.null(enc$stroke)) {
       # beside a fill, the stroke paints the median too: its white fill (a
       # 1 px tick) is left out, as for a box plot outlined in its colour
@@ -3975,6 +4039,18 @@ spec_from_vegalite <- function(
       }
       if (!is.null(def$value)) {
         val <- def$value
+        # a filled box plot's grey20 outline, as the export writes it, is
+        # the box plot's own colour
+        if (
+          identical(mark, "boxplot") &&
+            identical(vlc, "stroke") &&
+            identical(
+              toupper(val),
+              .vl_mark_paint(list(mark = "boxplot"))$rule$color
+            )
+        ) {
+          next
+        }
         # a colour as one R draws (a CSS keyword R lacks, `rgb()`, ...)
         if (aes %in% c("color", "fill") && is.character(val)) {
           val <- .vl_colour_from_css(val)
@@ -4000,6 +4076,13 @@ spec_from_vegalite <- function(
       }
       if (.vl_bins(def)) {
         stat <- "bin"
+        # the domain the export gives bins whose extent ends short
+        if (.vl_bin_domain(def)) {
+          def$scale[["domain"]] <- NULL
+          if (!length(def$scale)) {
+            def$scale <- NULL
+          }
+        }
         # the bins the export writes (`.vl_bin_def()`): their width and an
         # edge, in the field's units (days or seconds for a temporal one)
         bin_params <- .vl_bin_params_from_vl(def)
