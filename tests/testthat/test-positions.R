@@ -84,17 +84,35 @@ test_that("nudge moves points, text and error bars along a discrete axis, as ggp
   expect_equal(dom(eb), c(0.5, 4.45))
 })
 
-test_that("marks that lay out their own positions draw unshifted when nudged along a discrete axis", {
+test_that("marks that lay out their own positions move when nudged along a discrete axis, as ggplot2", {
   d <- data.frame(g = factor(rep(c("a", "b", "c"), each = 5)), n = 1:15)
-  build <- function(nm, nudge) {
+  build <- function(nm, by) {
     f <- get(paste0("mark_", nm))
     if (identical(nm, "ridgeline")) {
-      pos <- if (nudge) position_nudge(y = 0.2) else "identity"
-      return(f(vplot(d), y = g, x = n, position = pos))
+      return(f(vplot(d), y = g, x = n, position = position_nudge(y = by)))
     }
-    pos <- if (nudge) position_nudge(x = 0.2) else "identity"
-    f(vplot(d), x = g, y = n, position = pos)
+    f(vplot(d), x = g, y = n, position = position_nudge(x = by))
   }
+  # the middle of the layer's drawn shapes along the category axis, in
+  # data units
+  drawn_mid <- function(p, aes) {
+    s <- suppressWarnings(vellum::as_vellum_scene(p))
+    pn <- scene_panel(s, "panel-1-1")
+    nd <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    nd <- nd[startsWith(ifelse(is.na(nd$id), "", nd$id), "layer-1"), ]
+    if (identical(aes, "x")) {
+      v <- (nd$x0 + nd$x1) / 2
+      lo <- pn$xscale_lo
+      hi <- pn$xscale_hi
+      mean(lo + (v - pn$px0) / (pn$px1 - pn$px0) * (hi - lo))
+    } else {
+      v <- (nd$y0 + nd$y1) / 2
+      lo <- pn$yscale_lo
+      hi <- pn$yscale_hi
+      mean(lo + (pn$py1 - v) / (pn$py1 - pn$py0) * (hi - lo))
+    }
+  }
+  dom <- function(p, aes) suppressWarnings(build_panels(p))$scales[[aes]]$domain
   for (nm in c(
     "boxplot",
     "violin",
@@ -104,12 +122,24 @@ test_that("marks that lay out their own positions draw unshifted when nudged alo
     "ridgeline",
     "signif"
   )) {
-    nudged <- build(nm, TRUE)
-    expect_no_error(suppressWarnings(vellum::as_vellum_scene(nudged)))
     aes <- if (identical(nm, "ridgeline")) "y" else "x"
     expect_equal(
-      suppressWarnings(build_panels(nudged))$scales[[aes]]$domain,
-      suppressWarnings(build_panels(build(nm, FALSE)))$scales[[aes]]$domain,
+      drawn_mid(build(nm, 0.3), aes) - drawn_mid(build(nm, 0), aes),
+      0.3,
+      tolerance = 1e-3,
+      info = nm
+    )
+  }
+  # the axis widens to the shifted marks: a box plot's to its boxes' edges,
+  # as ggplot2 4.0.3's (3 + 0.3 + 0.375)
+  expect_equal(dom(build("boxplot", 0.3), "x")[2], 3.675)
+  # and a violin's to its shapes' edges (0.4 of a band each side)
+  expect_equal(dom(build("violin", 0.3), "x")[2], 3.7)
+  for (nm in c("halfeye", "ridgeline")) {
+    aes <- if (identical(nm, "ridgeline")) "y" else "x"
+    expect_equal(
+      dom(build(nm, 0.3), aes)[2] - dom(build(nm, 0), aes)[2],
+      0.3,
       info = nm
     )
   }
