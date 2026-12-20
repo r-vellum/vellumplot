@@ -2969,6 +2969,9 @@ NULL
   x2wrap_mm = NA_real_
 ) {
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
+  # an independent composition's cell next to a figure band, its margin
+  # trimmed there, may overhang into the band (`.comp_trim_band_margins()`)
+  pm <- pm + rep_len(attr(rt[["plot.margin"]], "overhang") %||% 0, 4L)
   # coord_trans draws its axes from break/domain-warped copies of the scales
   # (no flip under it): place the end breaks where those draw them
   warp <- function(sc, axis) sc
