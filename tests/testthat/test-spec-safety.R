@@ -943,3 +943,256 @@ test_that("an untrusted spec may list at most 1,000 scale breaks or labels", {
   s$scales[[1]]$breaks <- many[-1]
   expect_no_error(from_spec(s, trusted = FALSE))
 })
+
+# The field an untrusted read of `spec` refuses, failing if it reads.
+refused_field <- function(spec, words = NULL) {
+  err <- expect_error(
+    from_spec(spec, trusted = FALSE),
+    words,
+    class = "vellumplot_unsafe_spec"
+  )
+  err$field
+}
+
+test_that("a hierarchy's inner radius must lie in [0, 1), from a spec too", {
+  tree <- data.frame(
+    id = c("r", "a", "b"),
+    parent = c(NA, "r", "r"),
+    value = c(0, 2, 3)
+  )
+  h <- as_spec(
+    vplot(tree) |> mark_hierarchy(id = id, parent = parent, value = value)
+  )
+  for (r in list(7, -0.1, 1)) {
+    h$layers[[1]]$params$inner_radius <- r
+    expect_identical(
+      refused_field(h, "inner_radius"),
+      "layers[[1]]$params$inner_radius"
+    )
+    # a trusted spec is refused when the layout is built, not in the drawing
+    expect_error(
+      vellum::as_vellum_scene(from_spec(h, trusted = TRUE)),
+      "must be a single number in"
+    )
+  }
+  h$layers[[1]]$params$inner_radius <- 0.4
+  expect_no_error(vellum::as_vellum_scene(from_spec(h, trusted = FALSE)))
+  h$layers[[1]]$params$lighten <- 2
+  expect_identical(refused_field(h, "lighten"), "layers[[1]]$params$lighten")
+})
+
+test_that("an untrusted nudge is one number or one per row of the data", {
+  d <- data.frame(x = 1:4, y = 1:4)
+  s <- as_spec(vplot(d) |> mark_text(x = x, y = y, label = "a", nudge_x = 1))
+  s$layers[[1]]$params$nudge_x <- c(1, 2, 3)
+  expect_identical(
+    refused_field(s, "one per row of the data \\(4\\), not 3"),
+    "layers[[1]]$params$nudge_x"
+  )
+  s$layers[[1]]$params$nudge_x <- c(1, 2, 3, 4)
+  expect_no_error(vellum::as_vellum_scene(from_spec(s, trusted = FALSE)))
+  # a position's nudge is one number
+  p <- as_spec(
+    vplot(d) |> mark_point(x = x, y = y, position = position_nudge(x = 1))
+  )
+  p$layers[[1]]$stat_params$nudge_y <- c(1, 2)
+  expect_identical(refused_field(p), "layers[[1]]$stat_params$nudge_y")
+})
+
+test_that("an untrusted spec refuses an aesthetic constant of the wrong type", {
+  s <- unsafe_spec(list(
+    encoding = list(x = list(field = "wt"), y = list(field = "mpg"))
+  ))
+  bad <- list(
+    size = "big",
+    alpha = "half",
+    color = TRUE,
+    fill = list(a = 1),
+    linewidth = TRUE,
+    shape = list(1, 2),
+    angle = "steep"
+  )
+  for (nm in names(bad)) {
+    t <- s
+    t$layers[[1]]$params <- stats::setNames(list(bad[[nm]]), nm)
+    expect_identical(
+      refused_field(t),
+      paste0("layers[[1]]$params$", nm),
+      info = nm
+    )
+  }
+  # the right types, a missing value among them, read
+  s$layers[[1]]$params <- list(
+    size = 3,
+    alpha = NA,
+    color = "red",
+    fill = NA,
+    shape = "circle",
+    linetype = 2
+  )
+  expect_no_error(vellum::as_vellum_scene(from_spec(s, trusted = FALSE)))
+  # a colour may be a palette number, as in a trusted plot
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = 2)
+  expect_no_error(vellum::as_vellum_scene(spec_from_json(spec_to_json(p))))
+})
+
+test_that("a text setting must be one its constructor allows", {
+  flows <- data.frame(
+    from = c("a", "a", "b"),
+    to = c("b", "c", "c"),
+    value = c(3, 2, 1)
+  )
+  ch <- as_spec(
+    vplot(flows) |> mark_chord(from = from, to = to, value = value)
+  )
+  for (bad in list(
+    list(sort = "evil"),
+    list(direction = "sideways"),
+    list(link_color = "both")
+  )) {
+    s <- ch
+    s$layers[[1]]$params <- utils::modifyList(s$layers[[1]]$params, bad)
+    expect_identical(
+      refused_field(s, "must be one of"),
+      paste0("layers[[1]]$params$", names(bad))
+    )
+  }
+  tree <- data.frame(
+    id = c("r", "a", "b"),
+    parent = c(NA, "r", "r"),
+    value = c(0, 2, 3)
+  )
+  h <- as_spec(
+    vplot(tree) |> mark_hierarchy(id = id, parent = parent, value = value)
+  )
+  h$layers[[1]]$params$type <- "pyramid"
+  expect_identical(refused_field(h), "layers[[1]]$params$type")
+  # a stat's rule is checked the same way
+  hist <- as_spec(vplot(mtcars) |> mark_histogram(x = mpg, bins = 10))
+  hist$layers[[1]]$stat_params$closed <- "evil"
+  expect_identical(
+    refused_field(hist, "\"right\", \"left\""),
+    "layers[[1]]$stat_params$closed"
+  )
+  # a justification is a word vellum knows or a number, as text too
+  tx <- as_spec(vplot(mtcars) |> mark_text(x = wt, y = mpg, label = "a"))
+  tx$layers[[1]]$params$vjust <- "evil"
+  expect_identical(
+    refused_field(tx, "\"bottom\", \"centre\""),
+    "layers[[1]]$params$vjust"
+  )
+  tx$layers[[1]]$params$vjust <- "top"
+  tx$layers[[1]]$params$hjust <- "0.25"
+  expect_no_error(vellum::as_vellum_scene(from_spec(tx, trusted = FALSE)))
+  v <- as_spec(vplot(mtcars) |> mark_violin(x = factor(cyl), y = mpg))
+  v$layers[[1]]$stat_params$bw <- "widest"
+  expect_identical(refused_field(v), "layers[[1]]$stat_params$bw")
+  v$layers[[1]]$stat_params$bw <- 0.5
+  expect_no_error(from_spec(v, trusted = FALSE))
+})
+
+test_that("an untrusted spec refuses a stat setting of the wrong type", {
+  sm <- as_spec(vplot(mtcars) |> mark_smooth(x = wt, y = mpg, method = "lm"))
+  bad <- list(se = "yes", level = "high", span = list(a = 1))
+  for (nm in names(bad)) {
+    s <- sm
+    s$layers[[1]]$stat_params[[nm]] <- bad[[nm]]
+    expect_identical(
+      refused_field(s),
+      paste0("layers[[1]]$stat_params$", nm),
+      info = nm
+    )
+  }
+  d <- as_spec(vplot(mtcars) |> mark_density(x = mpg))
+  d$layers[[1]]$stat_params$adjust <- "more"
+  expect_identical(refused_field(d), "layers[[1]]$stat_params$adjust")
+})
+
+test_that("an untrusted spec types its scale fields and checks a date interval", {
+  dd <- data.frame(d = as.Date("2020-01-01") + 0:30, y = 1:31)
+  s <- as_spec(
+    vplot(dd) |>
+      mark_point(x = d, y = y) |>
+      scale_x_date(date_labels = "%b", date_breaks = "1 week")
+  )
+  t <- s
+  t$scales[[1]]$date_labels <- 5
+  expect_identical(
+    refused_field(t, "a single string"),
+    "scales[[1]]$date_labels"
+  )
+  t <- s
+  t$scales[[1]]$date_breaks <- "1 fortnight"
+  err <- tryCatch(from_spec(t, trusted = FALSE), error = identity)
+  expect_s3_class(err, "vellumplot_unsafe_spec")
+  expect_identical(err$field, "scales[[1]]$date_breaks")
+  expect_match(conditionMessage(err), "1 fortnight", fixed = TRUE)
+  t <- s
+  t$scales[[1]]$date_minor_breaks <- "often"
+  expect_identical(refused_field(t), "scales[[1]]$date_minor_breaks")
+  c <- as_spec(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_y_continuous(oob = "squish", expand = c(0, 1))
+  )
+  t <- c
+  t$scales[[1]]$oob <- "explode"
+  expect_identical(refused_field(t, "must be one of"), "scales[[1]]$oob")
+  t <- c
+  t$scales[[1]]$expand <- "wide"
+  expect_identical(refused_field(t), "scales[[1]]$expand")
+  expect_no_error(from_spec(c, trusted = FALSE))
+  expect_no_error(from_spec(s, trusted = FALSE))
+})
+
+test_that("an untrusted Vega-Lite axis lists at most 1,000 values of its field's type", {
+  vl <- function(values, type = "quantitative", guide = "axis") {
+    x <- list(field = "a", type = type)
+    x[[guide]] <- list(values = values)
+    jsonlite::toJSON(
+      list(
+        data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 3))),
+        mark = "point",
+        encoding = list(x = x, y = list(field = "b", type = "quantitative"))
+      ),
+      auto_unbox = TRUE
+    )
+  }
+  refused <- function(json, words) {
+    err <- expect_error(
+      spec_from_vegalite(json),
+      words,
+      class = "vellumplot_unsafe_spec"
+    )
+    expect_identical(err$field, "encoding$x$axis$values")
+  }
+  refused(vl(list("a", "b")), "quantitative field must be numbers")
+  refused(vl(list(TRUE, FALSE)), "must be numbers")
+  refused(vl(list(list(a = 1))), "must be numbers")
+  refused(vl(as.list(seq(0, 3, length.out = 1001))), "at most 1,000 values")
+  refused(vl(as.list(rep("x", 1001)), "nominal"), "at most 1,000 values")
+  refused(vl(list(list(1, 2)), "nominal"), "numbers, strings or booleans")
+  # a layer's encoding is checked too
+  lay <- jsonlite::fromJSON(vl(list(1, 2)), simplifyVector = FALSE)
+  lay$layer <- list(list(mark = "point", encoding = lay$encoding))
+  lay$layer[[1]]$encoding$x$axis$values <- list("a")
+  lay$encoding <- NULL
+  lay$mark <- NULL
+  err <- expect_error(
+    spec_from_vegalite(jsonlite::toJSON(lay, auto_unbox = TRUE)),
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_identical(err$field, "layer[[1]]$encoding$x$axis$values")
+  # values of the field's type read, and a trusted spec is not checked
+  expect_no_error(spec_from_vegalite(vl(list(1, 2))))
+  expect_no_warning(
+    vellum::as_vellum_scene(spec_from_vegalite(vl(list("1", "2.5"))))
+  )
+  expect_no_error(spec_from_vegalite(vl(list("2020-01-01"), "temporal")))
+  expect_no_error(
+    spec_from_vegalite(vl(list(list(year = 2020, month = 1)), "temporal"))
+  )
+  expect_no_error(
+    suppressWarnings(spec_from_vegalite(vl(list("a")), trusted = TRUE))
+  )
+})

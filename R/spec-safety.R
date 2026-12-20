@@ -348,6 +348,7 @@ NULL
 # of the wrong type is refused with the field named rather than failing when
 # the plot is drawn. `fun`, `args` and `n` are checked as functions, their
 # arguments and sizes; `venn` is geometry the reader never builds from text.
+# The aesthetics every mark takes as a constant (`size = 3`) are typed too.
 .CONST_PARAM_TYPES <- c(
   slope = "numbers",
   intercept = "numbers",
@@ -377,8 +378,157 @@ NULL
   hjust = "numbers or strings",
   border_color = "colours",
   text_color = "string",
-  label = "flag, numbers or strings"
+  label = "flag, numbers or strings",
+  color = "colours",
+  fill = "colours",
+  edge_color = "colours",
+  alpha = "numbers or NA",
+  edge_alpha = "numbers or NA",
+  size = "numbers or NA",
+  linewidth = "numbers or NA",
+  edge_width = "numbers or NA",
+  angle = "numbers or NA",
+  radius = "numbers or NA",
+  width = "numbers or NA",
+  height = "numbers or NA",
+  offset = "numbers or NA",
+  shape = "values",
+  linetype = "values",
+  edge_linetype = "values",
+  vjust = "values",
+  family = "values",
+  fontface = "values"
 )
+
+# The settings a stat or position reads as a number, a flag, colours or a
+# string, by name; a name whose type differs between marks (`width`,
+# `scale` as a number or a rule) is left to `.STAT_PARAM_CHOICES` or the
+# stat.
+.STAT_PARAM_TYPES <- c(
+  binwidth = "numbers or NA",
+  adjust = "numbers or NA",
+  h = "numbers or NA",
+  span = "numbers or NA",
+  level = "numbers or NA",
+  quantiles = "numbers or NA",
+  step = "numbers or NA",
+  tip_length = "numbers or NA",
+  curvature = "numbers or NA",
+  angle = "numbers or NA",
+  ncp = "numbers or NA",
+  length = "numbers or NA",
+  sina_width = "numbers or NA",
+  dodge_width = "numbers or NA",
+  dodge2_padding = "numbers or NA",
+  stack_vjust = "numbers or NA",
+  jitter_width = "numbers or NA",
+  jitter_height = "numbers or NA",
+  nudge_x = "number",
+  nudge_y = "number",
+  alpha = "numbers or NA",
+  size = "numbers or NA",
+  linewidth = "numbers or NA",
+  point_size = "numbers or NA",
+  text_size = "numbers or NA",
+  rotation = "numbers or NA",
+  se = "flag",
+  trim = "flag",
+  filled = "flag",
+  auto = "flag",
+  merge = "flag",
+  gradient = "flag",
+  varwidth = "flag",
+  partial = "flag",
+  position_reverse = "flag",
+  color = "colours",
+  fill = "colours",
+  na_value = "colours",
+  point_color = "colours",
+  win_color = "colours",
+  loss_color = "colours",
+  closed = "string",
+  contour_var = "string",
+  how = "string",
+  routing = "string",
+  elbow_at = "string",
+  elbow_axis = "string",
+  align = "string",
+  op = "string",
+  dodge_preserve = "string",
+  bw = "numbers or strings",
+  orientation = "string or NA"
+)
+
+# The values a text setting may take, by name, as the constructor that
+# writes it allows them; a text value outside the list would draw a plot the
+# constructor refuses, or fail when it is drawn. The `params` of a layer are
+# listed by mark, as the same name means different things to different
+# marks; `orientation` applies to every mark but the hierarchy.
+.CONST_PARAM_CHOICES <- list(
+  chord = list(
+    sort = c("input", "value"),
+    link_color = c("source", "target"),
+    direction = c("gradient", "gap", "both", "none")
+  ),
+  hierarchy = list(
+    type = c("sunburst", "icicle", "treemap", "circlepack"),
+    flow = c("down", "up", "right", "left"),
+    orientation = c("auto", "radial", "tangential", "horizontal")
+  ),
+  sankey = list(flow_color = c("source", "target", "gradient")),
+  .default = list(
+    orientation = c("x", "y"),
+    hjust = c("left", "centre", "center", "right"),
+    vjust = c("bottom", "centre", "center", "top")
+  )
+)
+
+# Settings whose text may also be a number written as text (`"0.5"`), as
+# vellum reads a justification.
+.NUMERIC_TEXT_PARAMS <- c("hjust", "vjust")
+.STAT_PARAM_CHOICES <- list(
+  closed = c("right", "left"),
+  contour_var = c("density", "ndensity", "count"),
+  how = c("eq_hist", "log", "cbrt", "linear"),
+  routing = c("straight", "elbow"),
+  elbow_at = c("mid", "start", "end"),
+  elbow_axis = c("auto", "v", "h"),
+  align = c("right", "left", "center"),
+  op = .WINDOW_OPS,
+  dodge_preserve = c("total", "single"),
+  bw = .BW_RULES,
+  scale = c("area", "count", "width"),
+  orientation = c("x", "y")
+)
+
+# The range a number setting must fall in, as `c(lower, upper)`; the upper
+# end of `inner_radius` is open (a hole as large as the circle leaves
+# nothing to draw).
+.CONST_PARAM_RANGES <- list(
+  inner_radius = c(0, 1),
+  lighten = c(0, 1)
+)
+.OPEN_UPPER_RANGES <- "inner_radius"
+
+# The type of each scale field an untrusted spec may set, beyond the breaks,
+# labels and limits the reader checks against the scale; `oob` names one of
+# the three rules.
+.SCALE_FIELD_TYPES <- c(
+  name = "string or NA",
+  date_labels = "string",
+  date_breaks = "string",
+  date_minor_breaks = "string",
+  style = "string",
+  n = "number",
+  midpoint = "number",
+  expand = "numbers",
+  drop = "flag",
+  show_limits = "flag",
+  oob = "string",
+  na_value = "values",
+  range = "numbers or strings"
+)
+.SCALE_FIELD_CHOICES <- list(oob = c("censor", "squish", "keep"))
 
 # The settings a layer's `stat_params` may hold: every stat and geometry
 # setting a constructor stores there, and the arguments of the
@@ -807,13 +957,21 @@ NULL
     type,
     number = is.numeric(v) && one && is.finite(v),
     numbers = is.numeric(v) && some && all(is.finite(v)),
+    "numbers or NA" = some &&
+      ((is.numeric(v) && !any(is.infinite(v))) ||
+        (is.logical(v) && all(is.na(v)))),
+    values = some &&
+      (is.numeric(v) || is.character(v) || (is.logical(v) && all(is.na(v)))),
     flag = is.logical(v) && one,
     string = is.character(v) && one,
     "string or NA" = is.atomic(v) &&
       length(v) == 1L &&
       (is.character(v) || is.na(v)),
     "numbers or strings" = (is.numeric(v) || is.character(v)) && some,
-    colours = (is.character(v) || (is.logical(v) && all(is.na(v)))) && some,
+    colours = (is.character(v) ||
+      is.numeric(v) ||
+      (is.logical(v) && all(is.na(v)))) &&
+      some,
     "flag, numbers or strings" = (is.logical(v) && one) ||
       ((is.character(v) || is.numeric(v)) && some),
     TRUE
@@ -824,25 +982,31 @@ NULL
 .CONST_TYPE_WORDS <- c(
   number = "a single finite number",
   numbers = "finite numbers",
+  "numbers or NA" = "numbers or null",
+  values = "numbers, strings or null",
   flag = "`true` or `false`",
   string = "a single string",
   "string or NA" = "a single string or null",
   "numbers or strings" = "numbers or strings",
-  colours = "colour strings",
+  colours = "colour strings or palette numbers",
   "flag, numbers or strings" = "`true`, `false`, numbers or strings"
 )
 
 # Check a layer's `params` or `stat_params` record against `keys`. `signif`
 # says whether the layer is `mark_signif()`, whose `method` names its test
 # function; every other `method` picks an option by name. `types` gives the
-# type a setting must have, by name (`.CONST_PARAM_TYPES`).
+# type a setting must have, by name (`.CONST_PARAM_TYPES`), `choices` the
+# values a text setting may take and `rows` the number of rows of the data,
+# which a per-row nudge must match.
 .check_safe_values <- function(
   vals,
   where,
   columns,
   keys,
   signif = FALSE,
-  types = NULL
+  types = NULL,
+  choices = NULL,
+  rows = NULL
 ) {
   .check_spec_keys(vals, keys, where)
   for (nm in names(vals)) {
@@ -895,19 +1059,78 @@ NULL
           )
         )
       }
-    } else if (nm %in% names(types) && !is.null(v)) {
-      if (!.is_const_type(v, types[[nm]])) {
-        .unsafe_spec(
-          at,
-          paste0(
-            "`",
-            nm,
-            "` must be ",
-            .CONST_TYPE_WORDS[[types[[nm]]]],
-            "."
-          )
+    } else if (!is.null(v)) {
+      .check_const_value(v, nm, at, types, choices, rows)
+    }
+  }
+  invisible()
+}
+
+# Check one constant setting `v`, named `nm`, at `where`: its type
+# (`types`), its value among `choices` when it is text, the range of a
+# number (`.CONST_PARAM_RANGES`) and the length of a nudge.
+.check_const_value <- function(v, nm, where, types, choices, rows = NULL) {
+  type <- if (nm %in% names(types)) types[[nm]]
+  # a pattern fill is a recipe the reader rebuilds (`.pattern_from_ir()`)
+  if (identical(type, "colours") && .is_pattern_ir(v)) {
+    return(invisible())
+  }
+  if (!is.null(type) && !.is_const_type(v, type)) {
+    .unsafe_spec(
+      where,
+      paste0("`", nm, "` must be ", .CONST_TYPE_WORDS[[type]], ".")
+    )
+  }
+  ok <- choices[[nm]]
+  if (!is.null(ok) && nm %in% .NUMERIC_TEXT_PARAMS && is.character(v)) {
+    v <- v[is.na(suppressWarnings(as.numeric(v)))]
+  }
+  if (!is.null(ok) && is.character(v) && !all(v[!is.na(v)] %in% ok)) {
+    .unsafe_spec(
+      where,
+      paste0(
+        "`",
+        nm,
+        "` must be one of ",
+        paste0("\"", ok, "\"", collapse = ", "),
+        "."
+      )
+    )
+  }
+  range <- .CONST_PARAM_RANGES[[nm]]
+  if (!is.null(range) && is.numeric(v)) {
+    open <- nm %in% .OPEN_UPPER_RANGES
+    if (any(v < range[[1]] | v > range[[2]] | (open & v == range[[2]]))) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "`",
+          nm,
+          "` must lie in [",
+          range[[1]],
+          ", ",
+          range[[2]],
+          if (open) ")." else "]."
         )
-      }
+      )
+    }
+  }
+  # one nudge for every row, or one per row of the data, as ggplot2 takes
+  # an aesthetic
+  if (nm %in% c("nudge_x", "nudge_y") && length(v) > 1L) {
+    if (is.null(rows) || length(v) != rows) {
+      .unsafe_spec(
+        where,
+        paste0(
+          "`",
+          nm,
+          "` must be one number or one per row of the data (",
+          rows %||% "unknown",
+          "), not ",
+          length(v),
+          "."
+        )
+      )
     }
   }
   invisible()
@@ -939,7 +1162,7 @@ NULL
 # Check every piece of a spec IR that becomes code, before `from_spec()`
 # builds anything from it. `columns` are the names of the data it is drawn
 # from.
-.check_spec_safety <- function(spec, columns) {
+.check_spec_safety <- function(spec, columns, rows = NULL) {
   layers <- spec[["layers"]]
   if (!is.null(layers) && !is.list(layers)) {
     .unsafe_spec("layers", "it must be a JSON array of layers.")
@@ -1023,22 +1246,31 @@ NULL
         }
       }
     }
+    mark <- L[["mark"]]
+    mark_choices <- if (rlang::is_string(mark)) {
+      .CONST_PARAM_CHOICES[[mark]]
+    }
     .check_safe_values(
       L[["params"]],
       paste0(at, "$params"),
       columns,
       keys = param_keys,
-      types = .CONST_PARAM_TYPES
+      types = .CONST_PARAM_TYPES,
+      choices = mark_choices %||% .CONST_PARAM_CHOICES$.default,
+      rows = rows
     )
     .check_safe_values(
       L[["stat_params"]],
       paste0(at, "$stat_params"),
       columns,
       keys = .STAT_PARAM_KEYS,
-      signif = identical(L[["stat"]], "signif")
+      signif = identical(L[["stat"]], "signif"),
+      types = .STAT_PARAM_TYPES,
+      choices = .STAT_PARAM_CHOICES
     )
   }
   .check_scale_sizes(spec[["scales"]])
+  .check_scale_fields(spec[["scales"]])
   facet <- spec[["facet"]]
   .check_spec_keys(facet, .SPEC_RECORD_KEYS$facet, "facet")
   for (side in c("rows", "cols")) {
@@ -1107,6 +1339,159 @@ NULL
     if (is.list(rec[["sec_axis"]])) {
       check(rec[["sec_axis"]], paste0(at, "$sec_axis"))
     }
+  }
+  invisible()
+}
+
+# Check the plain fields of each scale record: their types
+# (`.SCALE_FIELD_TYPES`), the rule an `oob` names, and that a date or time
+# scale's break interval is one it can step by, so a bad value is refused
+# with its field named rather than failing when the scale is built.
+.check_scale_fields <- function(scales) {
+  if (!is.list(scales)) {
+    return(invisible())
+  }
+  for (i in seq_along(scales)) {
+    rec <- scales[[i]]
+    if (!is.list(rec)) {
+      next
+    }
+    at <- paste0("scales[[", i, "]]")
+    for (nm in intersect(names(rec), names(.SCALE_FIELD_TYPES))) {
+      v <- rec[[nm]]
+      if (!is.null(v)) {
+        .check_const_value(
+          v,
+          nm,
+          paste0(at, "$", nm),
+          .SCALE_FIELD_TYPES,
+          .SCALE_FIELD_CHOICES
+        )
+      }
+    }
+    type <- rec[["type"]]
+    if (isTRUE(type %in% c("date", "datetime", "time"))) {
+      examples <- if (identical(type, "time")) {
+        "\"30 mins\" or \"2 hours\""
+      } else {
+        "\"1 month\" or \"2 weeks\""
+      }
+      for (nm in c("date_breaks", "date_minor_breaks")) {
+        tryCatch(
+          .check_date_interval(rec[[nm]], nm, type, call = NULL),
+          error = function(e) {
+            .unsafe_spec(
+              paste0(at, "$", nm),
+              paste0(
+                "`",
+                nm,
+                "` must be an interval such as ",
+                examples,
+                "; \"",
+                rec[[nm]],
+                "\" is not one."
+              )
+            )
+          }
+        )
+      }
+    }
+  }
+  invisible()
+}
+
+# Check the values an untrusted Vega-Lite spec lists on an axis or legend
+# (`axis.values`, `legend.values`) in every `encoding` it holds, before the
+# import reads them as breaks: at most `.MAX_SCALE_VALUES` of them, each a
+# single number for a quantitative field, a number, string or DateTime
+# object for a temporal one, and a number, string or boolean otherwise. An
+# expression (`{"expr": ...}`) is not a list of values and is left to the
+# import, which ignores it.
+.check_vl_guide_values <- function(x, where = "") {
+  if (!is.list(x)) {
+    return(invisible())
+  }
+  nms <- names(x)
+  for (k in seq_along(x)) {
+    nm <- if (is.null(nms) || !nzchar(nms[[k]])) "" else nms[[k]]
+    at <- if (nzchar(nm)) {
+      paste0(where, if (nzchar(where)) "$", nm)
+    } else {
+      paste0(where, "[[", k, "]]")
+    }
+    if (identical(nm, "encoding") && is.list(x[[k]])) {
+      enc <- x[[k]]
+      for (ch in names(enc)) {
+        def <- enc[[ch]]
+        if (!is.list(def)) {
+          next
+        }
+        for (guide in c("axis", "legend")) {
+          vals <- if (is.list(def[[guide]])) def[[guide]][["values"]]
+          .check_vl_values(
+            vals,
+            def[["type"]],
+            paste0(at, "$", ch, "$", guide, "$values")
+          )
+        }
+      }
+    }
+    .check_vl_guide_values(x[[k]], at)
+  }
+  invisible()
+}
+
+.check_vl_values <- function(vals, type, where) {
+  if (is.null(vals) || (is.list(vals) && !is.null(names(vals)))) {
+    return(invisible())
+  }
+  if (length(vals) > .MAX_SCALE_VALUES) {
+    .unsafe_spec(
+      where,
+      paste0(
+        "an axis or legend may list at most ",
+        format(.MAX_SCALE_VALUES, big.mark = ",", scientific = FALSE),
+        " values."
+      )
+    )
+  }
+  scalar <- function(v) is.atomic(v) && length(v) == 1L
+  ok <- switch(
+    if (rlang::is_string(type)) type else "",
+    quantitative = function(v) {
+      scalar(v) &&
+        (is.numeric(v) ||
+          (is.character(v) && !is.na(suppressWarnings(as.numeric(v)))))
+    },
+    temporal = function(v) {
+      (scalar(v) && (is.numeric(v) || is.character(v))) ||
+        (is.list(v) && !is.null(names(v)) && all(vapply(v, scalar, NA)))
+    },
+    function(v) {
+      scalar(v) && (is.numeric(v) || is.character(v) || is.logical(v))
+    }
+  )
+  each <- if (is.list(vals)) vals else as.list(vals)
+  if (!all(vapply(each, ok, NA))) {
+    want <- switch(
+      if (rlang::is_string(type)) type else "",
+      quantitative = "numbers (or numbers written as text)",
+      temporal = "dates: numbers, strings or DateTime objects",
+      "numbers, strings or booleans"
+    )
+    .unsafe_spec(
+      where,
+      paste0(
+        if (rlang::is_string(type)) {
+          paste0("the values of a ", type, " field")
+        } else {
+          "the values"
+        },
+        " must be ",
+        want,
+        "."
+      )
+    )
   }
   invisible()
 }

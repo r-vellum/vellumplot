@@ -386,6 +386,8 @@ NULL
   flow = "down",
   call = rlang::caller_env()
 ) {
+  # a layer read from a spec reaches here without `mark_hierarchy()`'s check
+  .check_inner_radius(inner_radius, call = call)
   tree <- .hierarchy_tree(id, parent, value, call = call)
   geom <- switch(
     type,
