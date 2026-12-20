@@ -2481,12 +2481,13 @@ NULL
   # doubles, and a value on the top edge falls in the last bin only when
   # that count is the bins': float noise can make it one more (1.05 - 1 is
   # a little over 0.05), an empty bin past the end that takes the top
-  # value. An end half a bin short of the top edge counts the bins right,
-  # and the import reads only the start and the step.
+  # value. An end a billionth of a bin short of the top edge counts the
+  # bins right and still ends the axis there; the import reads only the
+  # start and the step.
   n <- length(e) - 1L
   end <- start + n * step
   if (ceiling((end - start) / step) != n) {
-    end <- start + (n - 0.5) * step
+    end <- start + (n - 1e-9) * step
   }
   list(
     extent = c(start, end),
