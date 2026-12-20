@@ -803,6 +803,20 @@ test_that("a Vega-Lite orient yields to an aggregate or pre-binned channel", {
       x = list(aggregate = "sum", field = "w")
     )
   )
+  test_that("a histogram's top value stays in its last bin in Vega", {
+    # 1.05 - 1 is a little over 0.05, so Vega would count two bins between
+    # 1 and 1.05 and put 1.05 in the second, past the end
+    p <- vplot(data.frame(x = c(1, 1.05))) |> mark_histogram(x = x, bins = 1)
+    bin <- spec_to_vegalite(p)$encoding$x$bin
+    expect_identical(bin$step, 0.05)
+    expect_identical(bin$extent[[1]], 1)
+    n <- ceiling((bin$extent[[2]] - bin$extent[[1]]) / bin$step)
+    expect_identical(n, 1)
+    expect_gte(bin$extent[[1]] + n * bin$step, 1.05)
+    vl <- spec_to_vegalite(p)
+    expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  })
+
   back <- spec_from_vegalite(mirrored, data = g)
   expect_false(identical(back@layers[[1]]@stat_params$orientation, "x"))
 })

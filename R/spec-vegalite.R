@@ -2464,9 +2464,32 @@ NULL
   if (ms != 1) {
     step <- round(step * ms)
     start <- round(start * ms)
+  } else {
+    # computed edges carry float noise (1.0499999999999998 for 1.05), and
+    # Vega bins nothing above the extent's end, so a value on the top edge
+    # would be dropped: a start and step are rounded to 14 digits of the
+    # edges' magnitude when that moves them within the tolerance
+    digits <- 14L - floor(log10(max(abs(e), .Machine$double.xmin)))
+    snap <- function(v) {
+      r <- round(v, digits)
+      if (abs(r - v) <= tol) r else v
+    }
+    step <- snap(step)
+    start <- snap(start)
+  }
+  # Vega counts the bins as ceiling((end - start) / step) in the same
+  # doubles, and a value on the top edge falls in the last bin only when
+  # that count is the bins': float noise can make it one more (1.05 - 1 is
+  # a little over 0.05), an empty bin past the end that takes the top
+  # value. An end half a bin short of the top edge counts the bins right,
+  # and the import reads only the start and the step.
+  n <- length(e) - 1L
+  end <- start + n * step
+  if (ceiling((end - start) / step) != n) {
+    end <- start + (n - 0.5) * step
   }
   list(
-    extent = c(start, start + (length(e) - 1L) * step),
+    extent = c(start, end),
     step = step,
     nice = FALSE
   )
