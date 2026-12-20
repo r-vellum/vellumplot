@@ -87,10 +87,15 @@ tracing is done by the engine (\code{vellum::vl_contour()}), so no extra package
 needed for the lines; a density field additionally needs \pkg{MASS}.
 }
 \details{
-As in ggplot2, each filled band is coloured by its lower level, and the
-lowest band -- from the highest break at or below the field's minimum (e.g.
-\code{0} for a density) up to the first inner level -- covers the whole grid, so
-the field's low-lying parts are painted rather than left as background.
+As in ggplot2, each filled band runs from one break to the next, and its
+\code{level} is that interval, \code{"(0.005, 0.010]"}, an ordered factor, so the
+bands get a legend of discrete keys, one per band. \code{after_stat(level_low)},
+\code{level_high}, \code{level_mid} and
+\code{nlevel} (\code{level_high} over the largest) are numbers. The lowest band --
+from the highest break at or below the field's minimum (e.g. \code{0} for a
+density) -- covers the whole grid, so the field's low-lying parts are
+painted rather than left as background. The field above the last break,
+when no break lies above it (explicit \code{breaks}), is left unfilled.
 As in ggplot2's \code{geom_contour_filled()}, a \code{color} outlines the bands and
 keeps their level fill (no outline by default; \code{linewidth} sets its width,
 default \code{0.5}), a constant \code{fill} replaces the level fill, and

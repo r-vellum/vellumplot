@@ -2224,6 +2224,17 @@ NULL
       key_glyph = key_glyph
     )
   } else if (identical(type, "continuous")) {
+    # A factor on a continuous scale is drawn by its level positions (1, 2,
+    # ...), which mean nothing on a colour ramp. ggplot2 refuses it; say so.
+    if (any(vapply(values, is.factor, logical(1)))) {
+      cli::cli_warn(
+        c(
+          "A continuous {.field {aes}} scale got a discrete variable.",
+          i = "Its levels are drawn as 1, 2, ...; use a discrete scale, or map a number."
+        ),
+        class = "vellumplot_discrete_on_continuous"
+      )
+    }
     v <- as.numeric(unlist(values, use.names = FALSE))
     v <- v[is.finite(v)]
     # A user-set `limits` (domain) fixes the colour range, matching the size /
