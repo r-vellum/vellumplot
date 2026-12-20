@@ -459,8 +459,8 @@ NULL
   # subset of the data: a facet panel, an animation state, a page
   for (nm in c("nudge_x", "nudge_y")) {
     col <- layer@params[[paste0(nm, "_col")]]
-    if (is.character(col) && is.null(values[[nm]]) && !is.null(data[[col]])) {
-      values[[nm]] <- as.numeric(data[[col]])
+    if (is.character(col) && is.null(values[[nm]]) && is.numeric(data[[col]])) {
+      values[[nm]] <- data[[col]]
     }
   }
 

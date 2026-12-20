@@ -386,6 +386,20 @@ after_stat <- function(x) x
   invisible()
 }
 
+# Columns vellumplot adds to a plot's or layer's data for its own use (the
+# hidden per-row nudges of `.tie_row_nudges()`), named `.vellumplot_*`. They
+# travel with the spec (`spec_to_json()`) but stay out of what a user sees:
+# printed specs, provenance payloads, Vega-Lite data.
+.is_hidden_col <- function(nm) grepl("^\\.vellumplot_", nm)
+
+# `d` without its hidden columns (`.is_hidden_col()`); NULL stays NULL.
+.user_columns <- function(d) {
+  if (is.null(d) || !length(names(d))) {
+    return(d)
+  }
+  d[, !.is_hidden_col(names(d)), drop = FALSE]
+}
+
 # A nudge given one per row (`mark_text(nudge_x = )`, mm) is stored as a
 # hidden column of the layer's data (its own, else the plot's), named in the
 # param `nudge_x_col`, so it stays with its rows whatever subsets the data

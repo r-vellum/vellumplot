@@ -869,3 +869,28 @@ test_that("a per-row text nudge stays with its rows in animation states, pages a
   expect_identical(sort(names(m)), c("L1", "L2", "L3"))
   expect_equal(m, want[names(m)])
 })
+
+test_that("a per-row nudge's hidden column stays out of provenance, summaries and Vega-Lite data", {
+  d <- data.frame(x = 1:6, y = 1:6, lab = paste0("L", 1:6))
+  p <- vplot(d) |>
+    mark_text(x = x, y = y, label = lab, nudge_y = c(0, 2, 4, 6, 8, 10))
+  pl <- provenance_payload(p, values = TRUE)
+  expect_identical(unlist(pl$fields), names(d))
+  expect_identical(unlist(pl$sources$plot$fields), names(d))
+  expect_identical(names(pl$data[[1]]), names(d))
+  out <- cli::cli_fmt(summary(p))
+  expect_match(out, "6x3 (3 columns)", fixed = TRUE, all = FALSE)
+  expect_match(paste(out, collapse = " "), "nudge_y = 0, 2, 4, 6, 8, 10")
+  expect_no_match(paste(out, collapse = " "), "vellumplot_nudge")
+  expect_identical(names(spec_to_vegalite(p)$data$values[[1]]), names(d))
+  # an untrusted spec may name only a hidden nudge column
+  json <- spec_to_json(p)
+  bad <- gsub(
+    '"nudge_y_col": ".vellumplot_nudge_y_1"',
+    '"nudge_y_col": "lab"',
+    json,
+    fixed = TRUE
+  )
+  expect_false(identical(bad, json))
+  expect_error(spec_from_json(bad), "hidden nudge column")
+})

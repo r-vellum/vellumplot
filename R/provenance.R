@@ -752,7 +752,7 @@ provenance_payload <- function(x, values = FALSE) {
   scene <- vellum::as_vellum_scene(x)
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   is_plot <- S7::S7_inherits(x, PlotSpec)
-  data <- if (is_plot) x@data else NULL
+  data <- if (is_plot) .user_columns(x@data) else NULL
   elements <- lapply(prov, function(p) {
     rec <- list(
       id = p$id,
@@ -782,7 +782,7 @@ provenance_payload <- function(x, values = FALSE) {
     used <- used[!is.na(used)]
     sources <- list()
     for (nm in used) {
-      tbl <- .provenance_source_table(x, nm)
+      tbl <- .user_columns(.provenance_source_table(x, nm))
       if (is.null(tbl)) {
         next
       }
