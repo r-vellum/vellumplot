@@ -235,7 +235,9 @@ an array of fields (or \code{tooltip: true}) a "title: value" line per field.
 Other interactive arguments (\code{data_id}, \code{onclick}, ...) are reported.
 
 A scale's explicit \code{breaks} are the \code{values} of its axis or legend (dates
-as DateTime objects in UTC), and read back as its breaks on import.
+as DateTime objects in UTC), and read back as its breaks on import. A
+hidden legend (\code{guides(color = "none")}) is a null \code{legend}, which reads
+back as a hidden guide.
 Vega-Lite draws no minor gridlines, so a date or time axis's
 \code{date_minor_breaks} is reported and left out.
 
