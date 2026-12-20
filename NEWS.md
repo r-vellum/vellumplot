@@ -1,6 +1,182 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellumplot (development version)
+# vellumplot 0.29.0
+
+This release brings many defaults closer to ggplot2. Plots may look different from 0.28.0: check the breaking changes below.
+
+## Breaking changes
+
+### Scales and axes
+
+- Breaking change: numeric, date and time axes compute their breaks over the padded range and draw breaks in the padding, as ggplot2 (#564, #605).
+
+- Breaking change: axis ticks point out of the panel and take the room ggplot2 gives them (#523).
+
+- Breaking change: `scale_size()` maps values to the marker's area over ggplot2's default range (#526).
+
+- Breaking change: `scale_*_manual()` pairs unnamed `values` with explicit `breaks` in order, as ggplot2 does (#499).
+
+- Breaking change: `scale_x_continuous()` and `scale_y_continuous()` refuse `limits` that are not numbers and accept a function of the trained range; `scale_x_date()`, `scale_x_datetime()` and `scale_x_time()` refuse limits that are not two values of the scale's class (#555, #561).
+
+- Breaking change: `scale_x_reverse()` and other transformed continuous scales refuse dates and date-times, as ggplot2 (#566).
+
+- Breaking change: `dup_axis()` repeats the primary axis title by default, as ggplot2's `derive()`, and `sec_axis()` aborts when its transformation is undefined over part of the axis range (#520, #599).
+
+### Mappings and marks
+
+- Breaking change: a mapping whose length is neither 1 nor the number of rows aborts instead of being recycled, and mappings such as `mean()` or `cut()` are evaluated on the whole layer data, not per facet panel or animation state, as in ggplot2 (#506, #509).
+
+- Breaking change: a missing `shape` draws no point, with a blank legend key, as in ggplot2 (#503).
+
+- Breaking change: a `color` outlines the bands of `mark_contour_filled()` and the cells of `mark_hex()` and `mark_bin2d()` instead of replacing their fill (#597).
+
+- Breaking change: `mark_violin()` sizes its violins by area by default, as ggplot2, with a new `scale` argument (#484).
+
+- Breaking change: `mark_density()` titles its density axis "density" and refuses both `x` and `y`, as ggplot2 (#562).
+
+- Breaking change: `mark_label()` draws ggplot2 4.0's box border, with `border_color`, `label_padding` and `label_r` to change it, and its legend keys draw a boxed letter, as `draw_key_label()` does (#604, #611).
+
+### Coords, facets and layout
+
+- Breaking change: bars along the radius of `coord_polar()` and `coord_radial()` take 90% of their band, as in ggplot2 (#521).
+
+- Breaking change: `coord_radial()` takes `reverse` as ggplot2 4, and its deprecated `direction = -1` reverses the angle as there (#624).
+
+- Breaking change: `facet_grid()` takes `rows` and `cols` as ggplot2 does, and both facet functions take `vars()` and column names, including non-syntactic ones (#528).
+
+- Breaking change: `facet_wrap()` drops the columns no panel reaches, and errors when `ncol * nrow` holds fewer cells than panels, as ggplot2 (#588, #613).
+
+- Breaking change: `concat()` and `wrap_plots()` lay out plots in patchwork's default grid (#589).
+
+### Specs
+
+- Breaking change: `spec_from_json()`, `from_spec()` and the MCP server refuse R code outside an allowlist unless `trusted = TRUE` (#495).
+
+- Breaking change: `spec_from_vegalite()` reads date-times on a local scale, and DateTime objects without `utc: true`, in local time (#540).
+
+## Features
+
+- `coord_cartesian()`, `coord_flip()`, `coord_fixed()`, `coord_trans()`, `coord_sf()` and `coord_radial()` take `expand`, as ggplot2 (#500, #593, #612).
+
+- Secondary axes take their own guide from `guides(x.sec = , y.sec = )` and `sec_axis(guide = )`; `scale_x_discrete()` and the date and time scales take `sec.axis`; `as_spec()` and `spec_to_json()` write secondary axes (#548, #600, #603).
+
+- `scale_x_continuous()`, `scale_x_date()` and the other continuous and date position scales read a lone string given first as the axis title, as ggplot2 (#635).
+
+- `scale_x_date()`, `scale_x_datetime()` and `scale_x_time()` take `date_minor_breaks` (#565).
+
+- `scale_colour_date()` and its siblings set date breaks, labels and limits on colour, fill, size and alpha (#485).
+
+- `theme()` sets tick lengths per axis side and styles minor ticks with `axis.minor.ticks.*` elements, as in ggplot2 (#492).
+
+- `mark_density()` draws a horizontal density when only `y` is mapped or with `orientation = "y"`, and computes `count`, `scaled`, `ndensity`, `wdensity` and `n` for `after_stat()` (#557, #563, #577).
+
+- `mark_label()` maps `linewidth` and `linetype` on its border and takes `text_color`, as ggplot2 4.0's `geom_label()` (#621).
+
+- `plot_provenance()` and `provenance_join()` map each drawn element to the rows it draws (#560).
+
+- `spec_to_json()` saves per-row tooltips and other interactive arguments that name a column or a constant (#532).
+
+- `spec_to_vegalite()` passes the `%-d`, `%_d` and `%0d` padding flags of `date_labels` through to Vega-Lite (#585).
+
+## Bug fixes
+
+### Scales, axes and legends
+
+- An `hms` column trains a time scale labelled with clock times, on an axis and on a colour, fill, size or alpha legend, and `spec_to_json()` keeps it (#519, #531).
+
+- Stats such as `mark_histogram()` and `mark_density()` keep dates, date-times and times of day, so their axes label them as ggplot2 does (#554).
+
+- `scale_x_time(date_breaks = )` steps a time-of-day axis by its interval; date and time scales check `date_breaks` and `date_minor_breaks` when the scale is built, suggesting intervals such as "30 mins" (#556, #578, #636).
+
+- A function as `limits` on a position scale, also on a free facet scale, removes the rows outside its limits before the stat, as ggplot2 (#579, #583).
+
+- Discrete scales call a `breaks` function with their levels, and discrete legends show an NA key exactly when the data has missing values that `limits` or `breaks` do not leave out, as ggplot2 (#486, #498).
+
+- Binned colour, fill and size scales refuse dates, as ggplot2 does (#494).
+
+- Log10 axes label breaks as ggplot2 does, writing `1e+03` rather than `1000` when fixed notation would be wider (#632).
+
+- Secondary axes work with free `facet_grid()` scales, label their breaks with the primary axis's digits, and put `guide_axis_logticks()` at their own values; `dup_axis()` repeats minor ticks only from its scale's own `guide` (#491, #567, #601, #602).
+
+- `guides(x.sec = , y.sec = )` and `sec_axis(guide = )` warn when a secondary axis keeps the default axis guide, naming `coord_radial()` there (#522, #552).
+
+- Axis ticks use butt caps, so they end at their length; `theme(axis.line = element_line())` draws a black axis line under the default theme; `theme_cyberpunk()` draws a bare axis line in its light foreground colour (#536, #549, #553).
+
+### Marks and positions
+
+- Colour-mapped marks, and layers whose rows differ in `alpha`, `linetype` or `linewidth`, paint overlapping elements in row order, as ggplot2 does; `mark_text()` and `mark_label()` labels paint in row order, each in its own colour, alpha and size (#551, #574, #575).
+
+- `fill = NA` leaves bars, areas, tiles, polygons and the other filled marks hollow, as ggplot2 (#576).
+
+- `mark_point(shape = NA)` removes its points with the "Removed n rows" warning, as ggplot2 does (#508).
+
+- `mark_label()` turns its box and text by `angle`, as ggplot2's `geom_label()` does (#607).
+
+- `mark_density()` evaluates each curve over the trained x scale, so fixed facets share one range (#529).
+
+- `mark_pie()` and `mark_donut()` without a `value` abort with a message naming it (#496).
+
+- `mark_bar()` bars and `mark_tile()` tiles wider than their band widen a discrete axis, as ggplot2 (#547, #590).
+
+- `position_nudge()` moves every mark along a discrete axis and widens it, and moves both ends of a bar nudged along its length, as ggplot2 (#591, #617, #620).
+
+### Coords and facets
+
+- `coord_trans()` pads its axes in the transformed space, so a log axis over a wide positive range no longer errors (#610).
+
+- `coord_cartesian(expand = FALSE)` fills an `NA` limit on a discrete axis from the end bar's edge, as ggplot2 (#616).
+
+- `coord_radial()` draws a partial arc from `start` to `end` and pads a discrete angle or radius by 0.6 of a band; `coord_polar()` and `coord_radial()` draw ticks on the radius axis, as ggplot2 (#487, #546, #595).
+
+- `facet_grid()` with free scales draws axes only on the outer panels, and `facet_wrap()` lays out three panels in one row, as ggplot2 (#535, #537).
+
+- Top facet strips sit between a secondary x axis and the panels, and `theme(strip.placement = )` moves them outside it, as ggplot2 (#631).
+
+### Specs and provenance
+
+- `spec_from_json()` checks every layer's fields against the data, refuses unknown stats, empty facets, malformed inline dates, unknown time zones, scale limits that are not two values and date intervals the axis cannot step by, naming the field (#533, #538, #550, #637).
+
+- `spec_from_json()` and `spec_from_vegalite()` read dates strictly, take epoch milliseconds and month names, keep a date-time's local time zone, and read a facet on a non-syntactic column such as `a-b` (#534, #545).
+
+- `spec_to_json()` and `spec_to_vegalite()` serialise date and date-time scale limits and breaks (#497).
+
+- Untrusted specs resolve scale transforms only from scales, refuse more than 1,000 scale breaks or labels, and refuse a constant layer setting of the wrong type (#606, #627, #628).
+
+- `spec_diagnose()` and `plot_lint()` warn about a selection that `condition()`, `filter_by()` or `bind_scale()` uses but nothing declares (#504).
+
+- Plots with repelled labels keep their provenance, and `provenance_join()` gives unkeyed labels and lines their own pixel boxes (#581, #582).
+
+### Vega-Lite export and import
+
+`spec_to_vegalite()` output now draws in Vega-Lite much as vellumplot draws the plot, and `spec_from_vegalite()` reads more of it back:
+
+- colours: default mark colours, default discrete colours and continuous gradients, constant colours as hex, `na.value`, the midpoint of `scale_colour_gradient2()`, binned colours as a threshold scale, identity colours as a null scale, and a mark's `color`, `fill` and `stroke` read back as constants (#488, #501, #512, #513, #524, #527, #539, #586, #625, #633);
+- fill and outline kept apart on bars, areas, tiles, pies, bordered points and box plots, with stroke width and opacity (#502, #511, #543, #570, #584, #619);
+- point shapes Vega can draw, sizes as the areas vellumplot draws, discrete and date or time size scales, and non-vellumplot size stops read back (#489, #517, #542, #544, #571);
+- bins of histograms and `mark_freqpoly()`, stack order, `mark_pie()` and `mark_donut()` as arcs with their hole, and rules at a constant intercept as a datum (#594, #596, #615, #622, #623, #626, #630);
+- axes: explicit `breaks`, open-ended limits, `labs()` titles, ticks and `date_labels` of date and time-of-day axes, UTC labelling and named time zones, `date_minor_breaks`, and quantitative axes without invented limits (#514, #515, #516, #530, #541, #573, #592, #598, #642);
+- level order: facet and discrete levels with missing values last, `sort` arrays, and the "NA" label (#490, #493, #518);
+- field names with dots or brackets, such as `Sepal.Length`, and hidden legends (#507, #618).
+
+## Performance
+
+- `mark_point()` compiles large layers about five times faster by parsing each distinct shape once (#505).
+
+- Date and time scales keep at most 1,000 of the breaks a very fine `date_breaks` or `date_minor_breaks` interval gives, with a warning, instead of running for minutes (#638).
+
+- `animate()` calls a position scale's `limits` function once for the range of all the data (#641).
+
+- `spec_from_vegalite()` reads long columns of local date-times quickly (#572).
+
+## Documentation
+
+- The "Differences from ggplot2" article explains that `linewidth` is in lwd units, that `alpha` fades outlines and `mark_label()` borders and text, that a discrete axis is padded by half a band, and that a `limits` function giving a free panel descending limits reverses its axis (#510, #580, #608, #609, #614, #640).
+
+- `scale_x_date()` and the date colour scales say that `date_labels` flags such as `"%-d"` print literally on macOS and Windows (#639).
+
+## Build system, external dependencies
+
+- vellumplot requires vellum 0.21.0 (#643).
 
 # vellumplot 0.28.0
 
