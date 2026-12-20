@@ -801,3 +801,17 @@ test_that("a British `colour =` keeps mark_count()'s size default", {
   L <- p@layers[[1]]
   expect_true(L@encoding[["size"]]@after)
 })
+
+test_that("a text nudge is one value or one per row", {
+  p <- vplot(mtcars)
+  expect_error(
+    mark_text(p, x = wt, y = mpg, label = cyl, nudge_x = c(1, 2, 3)),
+    "`nudge_x` must be length 1 or the number of rows \\(32\\), not 3"
+  )
+  expect_error(
+    mark_label(p, x = wt, y = mpg, label = cyl, nudge_y = 1:2),
+    "`nudge_y`"
+  )
+  q <- mark_text(p, x = wt, y = mpg, label = cyl, nudge_x = seq_len(32) / 10)
+  expect_no_error(vellum::as_vellum_scene(q))
+})

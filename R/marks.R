@@ -368,6 +368,24 @@ after_stat <- function(x) x
 }
 
 # Capture `...` plus the explicit geometry args, append a LayerSpec.
+# A text mark's `nudge_x` / `nudge_y` (mm) is one nudge, or one per row of
+# its data, as ggplot2 asks of an aesthetic; any other length would fail
+# when the plot is drawn.
+.check_nudge_lengths <- function(params, data, call = rlang::caller_env()) {
+  n <- if (is.data.frame(data)) nrow(data)
+  for (nm in intersect(c("nudge_x", "nudge_y"), names(params))) {
+    k <- length(params[[nm]])
+    if (k > 1L && !identical(k, n)) {
+      what <- if (is.null(n)) "" else " or the number of rows ({n})"
+      cli::cli_abort(
+        paste0("{.arg {nm}} must be length 1", what, ", not {k}."),
+        call = call
+      )
+    }
+  }
+  invisible()
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -435,6 +453,11 @@ after_stat <- function(x) x
   if (length(const_params)) {
     split$params <- utils::modifyList(split$params, const_params)
   }
+  .check_nudge_lengths(
+    split$params,
+    data %||% plot@data,
+    call = rlang::caller_env()
+  )
   # `effects` is a reserved argument, not an aesthetic: catch it arriving via `...`
   # on a mark that does not expose an `effects` argument.
   if ("effects" %in% c(names(split$encoding), names(split$params))) {
