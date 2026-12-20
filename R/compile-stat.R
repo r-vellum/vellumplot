@@ -2552,13 +2552,17 @@ NULL
 # pretty cuts. Only levels strictly inside the field range are kept -- except,
 # with `lowest = TRUE` (filled bands), the highest break at or below the field's
 # minimum too: it bounds ggplot2's lowest band, `(b0, b1]`, which covers the
-# whole field below the first inner level.
+# whole field below the first inner level. Every break, inside the range or
+# not, rides along as `attr(, "all")`: a band's upper bound is the next one.
+# A `binwidth` grid reaches the first multiple at or above the maximum, so the
+# top band has an upper bound, as ggplot2's `fullseq()` grid does.
 .contour_breaks <- function(gz, sp, lowest = FALSE) {
   rng <- range(gz, na.rm = TRUE)
   br <- if (!is.null(sp$breaks)) {
     sort(unique(as.numeric(sp$breaks)))
   } else if (!is.null(sp$binwidth)) {
-    seq(floor(rng[1] / sp$binwidth) * sp$binwidth, rng[2], by = sp$binwidth)
+    bw <- sp$binwidth
+    seq(floor(rng[1] / bw) * bw, ceiling(rng[2] / bw) * bw, by = bw)
   } else {
     pretty(rng, n = sp$bins %||% 10L)
   }
@@ -2567,7 +2571,55 @@ NULL
   if (lowest && length(inner) && length(below)) {
     inner <- c(max(below), inner)
   }
-  inner
+  structure(inner, all = br)
+}
+
+# Is the point (`px`, `py`) inside the ring `x`, `y` (even-odd ray casting)?
+.point_in_ring <- function(px, py, x, y) {
+  n <- length(x)
+  j <- c(n, seq_len(n - 1L))
+  crosses <- (y > py) != (y[j] > py) &
+    px < (x[j] - x) * (py - y) / (y[j] - y) + x
+  sum(crosses, na.rm = TRUE) %% 2L == 1L
+}
+
+# The interval labels of the bands `(low, high]`, as ggplot2's
+# `stat_contour_filled()` writes them: every bound formatted with the same
+# number of significant digits (3, or more until no two breaks read alike).
+.band_labels <- function(low, high, digits = 3L) {
+  breaks <- unique(c(low, high))
+  while (anyDuplicated(format(breaks, digits = digits, trim = TRUE))) {
+    digits <- digits + 1L
+  }
+  sprintf(
+    "(%s, %s]",
+    format(low, digits = digits, trim = TRUE),
+    format(high, digits = digits, trim = TRUE)
+  )
+}
+
+# The filled bands' `level` columns, as ggplot2's `stat_contour_filled()`
+# gives them: `level_low` and `level_high` (the band's breaks), `level_mid`,
+# `nlevel` (the upper bound over the largest), and `level`, the interval as an
+# ordered factor of the bands drawn. `all` is every break, the labels are
+# formatted over all its bands as ggplot2 does.
+.band_columns <- function(df, all) {
+  if (!nrow(df)) {
+    df$level <- factor(character(), ordered = TRUE)
+    df$level_low <- df$level_high <- df$level_mid <- df$nlevel <- numeric()
+    return(df)
+  }
+  lows <- all[-length(all)]
+  highs <- all[-1L]
+  labels <- .band_labels(lows, highs)
+  i <- match(df$level, lows)
+  df$level_low <- lows[i]
+  df$level_high <- highs[i]
+  df$level_mid <- (df$level_low + df$level_high) / 2
+  df$nlevel <- df$level_high / max(df$level_high)
+  drawn <- sort(unique(i))
+  df$level <- factor(labels[i], levels = labels[drawn], ordered = TRUE)
+  df
 }
 
 # Are the grid coordinates `g` evenly spaced (to rounding)?
@@ -2689,7 +2741,11 @@ NULL
 # An open contour (one that exits the `xlim`/`ylim` grid) is closed along the
 # domain boundary so it fills the region on the field-above-level side rather
 # than closing with a chord that would slice a wedge across the panel.
-.vl_contour_bands_df <- function(cc, xlim, ylim) {
+#
+# The contours at `cap`, the top band's upper bound when no band lies above
+# it, are not bands: each band takes them as holes (its piece is drawn
+# even-odd), so the field above `cap` stays unfilled.
+.vl_contour_bands_df <- function(cc, xlim, ylim, cap = NULL) {
   if (!nrow(cc)) {
     return(.empty_contour_df())
   }
@@ -2698,23 +2754,41 @@ NULL
   # a sliver traced where the padded border meets a grid corner (fewer than
   # three vertices) encloses nothing
   pieces <- pieces[vapply(pieces, nrow, integer(1)) >= 3L]
+  ring_of <- function(e) {
+    if (isTRUE(e$closed[1])) {
+      list(x = e$x, y = e$y)
+    } else {
+      .close_contour_ring(e$x, e$y, xlim, ylim)
+    }
+  }
+  is_cap <- vapply(
+    pieces,
+    function(e) !is.null(cap) && identical(e$level[1], cap),
+    logical(1)
+  )
+  holes <- lapply(pieces[is_cap], ring_of)
+  pieces <- pieces[!is_cap]
   if (!length(pieces)) {
     return(.empty_contour_df())
   }
   pieces <- pieces[order(vapply(pieces, function(e) e$level[1], numeric(1)))]
   parts <- lapply(seq_along(pieces), function(k) {
     e <- pieces[[k]]
-    ring <- if (isTRUE(e$closed[1])) {
-      list(x = e$x, y = e$y)
-    } else {
-      .close_contour_ring(e$x, e$y, xlim, ylim)
-    }
+    outer <- ring_of(e)
+    # contours do not cross, so a hole is inside this ring when one of its
+    # points is
+    inside <- vapply(
+      holes,
+      function(h) .point_in_ring(h$x[1], h$y[1], outer$x, outer$y),
+      logical(1)
+    )
+    rings <- c(list(outer), holes[inside])
     data.frame(
-      x = ring$x,
-      y = ring$y,
+      x = unlist(lapply(rings, `[[`, "x")),
+      y = unlist(lapply(rings, `[[`, "y")),
       level = e$level[1],
       .piece = k,
-      .ring = 1L
+      .ring = rep(seq_along(rings), lengths(lapply(rings, `[[`, "x")))
     )
   })
   do.call(rbind, parts)
@@ -2776,6 +2850,8 @@ NULL
   filled <- isTRUE(L$stat_params$filled)
   gz_all <- unlist(lapply(fields, `[[`, "gz"), use.names = FALSE)
   brks <- .contour_breaks(gz_all, L$stat_params, lowest = filled)
+  all_brks <- attr(brks, "all")
+  brks <- as.numeric(brks)
   # whether the first level bounds the lowest band (at or below every field)
   has_lowest <- filled && length(brks) && brks[1] <= min(gz_all, na.rm = TRUE)
   if (!length(brks)) {
@@ -2783,6 +2859,20 @@ NULL
       "No contour levels fall inside the data range.",
       i = "Set {.arg breaks} or {.arg binwidth} explicitly."
     ))
+  }
+  # A filled band runs from its break to the next one. The last break, when
+  # none lies above it, is no band's lower bound but the top band's upper
+  # one: the field above it is left unfilled, as ggplot2 leaves it.
+  cap <- NULL
+  if (filled && !any(all_brks > brks[length(brks)])) {
+    cap <- brks[length(brks)]
+    brks <- brks[-length(brks)]
+    if (!length(brks)) {
+      cli::cli_abort(c(
+        "No contour band falls inside the data range.",
+        i = "Set {.arg breaks} or {.arg binwidth} explicitly."
+      ))
+    }
   }
   pieces <- 0L
   parts <- lapply(names(fields), function(gn) {
@@ -2808,10 +2898,15 @@ NULL
     gy <- if (uneven) seq_along(fld$gy) - 1 else fld$gy
     xlim <- range(gx)
     ylim <- range(gy)
-    cc <- vellum::vl_contour(fld$gz, levels = levels, xlim = xlim, ylim = ylim)
-    cc$level <- brks[match(cc$level, levels)]
+    cc <- vellum::vl_contour(
+      fld$gz,
+      levels = c(levels, cap),
+      xlim = xlim,
+      ylim = ylim
+    )
+    cc$level <- c(brks, cap)[match(cc$level, c(levels, cap))]
     df <- if (filled) {
-      .vl_contour_bands_df(cc, xlim, ylim)
+      .vl_contour_bands_df(cc, xlim, ylim, cap)
     } else {
       .vl_contour_lines_df(cc)
     }
@@ -2827,6 +2922,10 @@ NULL
     }
     df
   })
+  out <- do.call(rbind, parts)
+  if (filled) {
+    out <- .band_columns(out, all_brks)
+  }
   # The rows the density leaves out (a non-finite position, such as a zero on
   # a log axis, or a group too small to estimate), so the layer's "Removed n
   # rows" warning counts them as the stat's own.
@@ -2834,12 +2933,9 @@ NULL
     x <- as.numeric(L$values$x)
     y <- as.numeric(L$values$y)
     gone <- unlist(g$groups[setdiff(names(g$groups), names(fields))])
-    return(.stat_dropped(
-      do.call(rbind, parts),
-      c(which(!is.finite(x) | !is.finite(y)), gone)
-    ))
+    return(.stat_dropped(out, c(which(!is.finite(x) | !is.finite(y)), gone)))
   }
-  do.call(rbind, parts)
+  out
 }
 
 # Round axial hex coordinates (q, r) to the nearest hex centre via cube rounding

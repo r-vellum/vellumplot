@@ -2114,6 +2114,11 @@ NULL
   if (is.null(pal)) {
     pal <- .theme_palette(spec, type)
   }
+  # An ordered factor takes the viridis palette, as ggplot2's default
+  # `scale_colour_ordinal()` gives it: its levels read as a sequence.
+  if (is.null(pal) && identical(type, "discrete") && .all_ordered(values)) {
+    pal <- .viridis_pal("viridis")
+  }
   user_breaks <- if (!is.null(scalespec)) scalespec@breaks else NULL
   user_labels <- if (!is.null(scalespec)) scalespec@labels else NULL
   # Diverging continuous scale: the data value that sits at the ramp's midpoint
@@ -2815,6 +2820,13 @@ NULL
   ))
 }
 
+# Are the pooled values of a scale (`values`, one vector per layer) ordered
+# factors? Layers whose values are all missing have no say.
+.all_ordered <- function(values) {
+  voting <- Filter(function(v) length(v) > 0L && !all(is.na(v)), values)
+  length(voting) > 0L && all(vapply(voting, is.ordered, logical(1)))
+}
+
 # Train a discrete size / alpha scale: one key per level, the levels spread
 # evenly over the output range -- in area for size (so the marks grow
 # perceptually evenly), linearly for alpha -- as ggplot2's
@@ -2834,8 +2846,7 @@ NULL
   # Manual values (scale_size_manual(), scale_alpha_manual()) set each level's
   # output directly, so they imply no order and never warn.
   pal <- if (!is.null(scalespec)) scalespec@palette else NULL
-  voting <- Filter(function(v) length(v) > 0L && !all(is.na(v)), values)
-  ordered <- all(vapply(voting, is.ordered, logical(1))) ||
+  ordered <- .all_ordered(values) ||
     (!is.null(scalespec) && identical(scalespec@type, "ordinal"))
   if (!ordered && is.null(pal)) {
     cli::cli_warn(

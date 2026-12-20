@@ -86,8 +86,8 @@ test_that("filled density bands close along the grid edge (no straight-chord wed
   expect_equal(range(bf$x), range(kd$x), tolerance = 1e-6)
   expect_equal(range(bf$y), range(kd$y), tolerance = 1e-6)
   # the first inner level (the lowest band covers everything)
-  first <- sort(unique(bf$level))[2]
-  lowest <- bf[bf$level == first, ]
+  first <- sort(unique(bf$level_low))[2]
+  lowest <- bf[bf$level_low == first, ]
   expect_lt(kd$z[1, 100], first) # the top-left corner is below it
   near <- abs(lowest$x - min(kd$x)) < 0.05 & abs(lowest$y - max(kd$y)) < 1
   expect_false(any(near))
@@ -107,11 +107,11 @@ test_that("filled contours paint ggplot2's lowest band over the whole grid", {
   )
   bf <- .stat_density_2d(Lf)
   kd <- MASS::kde2d(faithful$eruptions, faithful$waiting, n = 100)
-  levs <- sort(unique(bf$level))
+  levs <- sort(unique(bf$level_low))
   expect_identical(levs[1], 0)
   # the same 13 bands (lower bounds) as ggplot2's geom_density_2d_filled()
   expect_equal(levs, seq(0, 0.024, by = 0.002))
-  base <- bf[bf$level == 0, ]
+  base <- bf[bf$level_low == 0, ]
   expect_length(unique(base$.piece), 1L)
   expect_equal(range(base$x), range(kd$x), tolerance = 1e-5)
   expect_equal(range(base$y), range(kd$y), tolerance = 1e-5)
@@ -123,7 +123,8 @@ test_that("filled contours paint ggplot2's lowest band over the whole grid", {
   expect_false(0 %in% .stat_density_2d(Ll)$level)
 
   # a z surface whose minimum sits exactly on a break: the band still covers
-  # every cell, and explicit breaks below the minimum bound the lowest band
+  # every cell, and explicit breaks below the minimum bound the lowest band;
+  # the last break, with none above it, only bounds the top band
   g <- expand.grid(x = 1:20, y = 1:20)
   g$z <- with(g, (x - 1) * (y - 1))
   Lz <- list(
@@ -133,8 +134,8 @@ test_that("filled contours paint ggplot2's lowest band over the whole grid", {
     types = list()
   )
   bz <- .stat_density_2d(Lz)
-  expect_identical(sort(unique(bz$level)), c(0, 100, 200))
-  b0 <- bz[bz$level == 0, ]
+  expect_identical(sort(unique(bz$level_low)), c(0, 100))
+  b0 <- bz[bz$level_low == 0, ]
   expect_equal(range(b0$x), c(1, 20), tolerance = 1e-5)
   expect_equal(range(b0$y), c(1, 20), tolerance = 1e-5)
 })
@@ -349,5 +350,67 @@ test_that("filled 2-D density bands close inside the data grid", {
   expect_lt(
     mean(img[round(dim(img)[1] * 0.12), round(dim(img)[2] * 0.2), 1:3]),
     0.3
+  )
+})
+
+test_that("filled contour levels are ggplot2's ordered interval labels", {
+  skip_if_no_contour()
+  Lf <- list(
+    values = list(x = faithful$eruptions, y = faithful$waiting),
+    stat_params = list(filled = TRUE),
+    after = list(),
+    types = list()
+  )
+  bf <- .stat_density_2d(Lf)
+  expect_true(is.ordered(bf$level))
+  lows <- seq(0, 0.024, by = 0.002)
+  expect_identical(
+    levels(bf$level),
+    sprintf("(%.3f, %.3f]", lows, lows + 0.002)
+  )
+  # the top band has an upper bound: the break above the field's maximum
+  expect_equal(max(bf$level_high), 0.026)
+  expect_equal(bf$level_mid, (bf$level_low + bf$level_high) / 2)
+  expect_equal(bf$nlevel, bf$level_high / 0.026)
+  expect_identical(
+    as.character(bf$level),
+    sprintf("(%.3f, %.3f]", bf$level_low, bf$level_high)
+  )
+  # a binwidth grid reaches past the maximum, so its top band is bounded too
+  Lf$stat_params$binwidth <- 0.005
+  bw <- .stat_density_2d(Lf)
+  expect_equal(max(bw$level_high), 0.03)
+  expect_identical(levels(bw$level)[1], "(0.000, 0.005]")
+})
+
+test_that("the field above the last of the given breaks stays unfilled", {
+  skip_if_no_contour()
+  g <- expand.grid(x = 1:20, y = 1:20)
+  g$z <- with(g, (x - 1) * (y - 1))
+  Lz <- list(
+    values = list(x = g$x, y = g$y, z = g$z),
+    stat_params = list(filled = TRUE, breaks = c(100, 200)),
+    after = list(),
+    types = list()
+  )
+  bz <- .stat_density_2d(Lz)
+  expect_identical(levels(bz$level), "(100, 200]")
+  # one band, its rings: the region above 100 and, as a hole, above 200
+  expect_length(unique(bz$.piece), 1L)
+  expect_identical(sort(unique(bz$.ring)), 1:2)
+  hole <- bz[bz$.ring == 2, ]
+  expect_gt(min((hole$x - 1) * (hole$y - 1)), 199)
+})
+
+test_that("mark_contour_filled() keys its bands with ordinal viridis colours", {
+  skip_if_no_contour()
+  p <- vplot(ggplot2::faithfuld) |>
+    mark_contour_filled(x = waiting, y = eruptions, z = density)
+  sc <- .train_scales(p, .resolve_layers(p))$fill
+  expect_identical(sc$type, "discrete")
+  expect_identical(sc$levels[1], "(0.000, 0.005]")
+  expect_identical(
+    sc$colors,
+    grDevices::hcl.colors(length(sc$levels), "Viridis")
   )
 })
