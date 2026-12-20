@@ -354,6 +354,20 @@ Why: a sqrt axis has no values below zero.
 
 There is no option for the ggplot2 result.
 
+### A nudge past a sqrt axis’s origin stops at zero
+
+[`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+shifts in square-root units on a
+[`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+axis, as in ggplot2. A point or bar end nudged below zero there
+(`y = 0.25` with `position_nudge(y = -1)`, or the base of a bar nudged
+down) is held at zero; ggplot2 places it at its negative position in
+square-root space.
+
+Why: a sqrt axis has no values below zero.
+
+There is no option for the ggplot2 result.
+
 ### Hexagon cells differ from ggplot2’s
 
 [`mark_hex()`](https://r-vellum.github.io/vellumplot/reference/mark_tile.md)

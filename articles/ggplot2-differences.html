@@ -252,6 +252,11 @@
 <p>A frequency polygon adds a zero-count point one bin beyond each end. On a <code><a href="../reference/scale_x_continuous.html">scale_x_sqrt()</a></code> axis that padding point can fall below zero; vellumplot holds it at zero, while ggplot2 places it at its negative position in square-root space.</p>
 <p>Why: a sqrt axis has no values below zero.</p>
 <p>There is no option for the ggplot2 result.</p>
+</section><section class="level3"><h3 id="a-nudge-past-a-sqrt-axiss-origin-stops-at-zero">A nudge past a sqrt axis’s origin stops at zero<a class="anchor" aria-label="anchor" href="#a-nudge-past-a-sqrt-axiss-origin-stops-at-zero"></a>
+</h3>
+<p><code><a href="../reference/position.html">position_nudge()</a></code> shifts in square-root units on a <code><a href="../reference/scale_x_continuous.html">scale_y_sqrt()</a></code> axis, as in ggplot2. A point or bar end nudged below zero there (<code>y = 0.25</code> with <code>position_nudge(y = -1)</code>, or the base of a bar nudged down) is held at zero; ggplot2 places it at its negative position in square-root space.</p>
+<p>Why: a sqrt axis has no values below zero.</p>
+<p>There is no option for the ggplot2 result.</p>
 </section><section class="level3"><h3 id="hexagon-cells-differ-from-ggplot2s">Hexagon cells differ from ggplot2’s<a class="anchor" aria-label="anchor" href="#hexagon-cells-differ-from-ggplot2s"></a>
 </h3>
 <p><code><a href="../reference/mark_tile.html">mark_hex()</a></code> bins on its own hexagonal lattice, with flat-topped cells. ggplot2 uses the hexbin package’s lattice with pointy-topped cells. The cells sit at other positions, so their number and counts do not match ggplot2’s for the same <code>bins</code>.</p>

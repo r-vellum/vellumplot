@@ -225,6 +225,24 @@ reported (a warning), never silently diverged.
 | layer effects, patterns, sketch | — | ⚠ dropped (reported) |
 | polar / flipped coordinates | — | ⚠ dropped (reported) |
 | statistical stats (`smooth`, `density`, …) | — | ⚠ dropped (reported) |
+| date-times in a named time zone (`tz = "America/New_York"`) on an axis or legend | `scale.type: "utc"` | ⚠ labelled in UTC (reported) |
+
+Vega-Lite knows two time zones: UTC and the viewer’s own. Dates and
+date-times in UTC export on a `utc` scale with the ticks and labels
+vellumplot draws, and date-times in the session’s zone (no `tzone`) on
+Vega-Lite’s local scale, which labels them in the viewer’s zone. A
+date-time in any other named zone has nowhere to go: it exports on a
+`utc` scale, where Vega-Lite picks its own ticks at UTC times and labels
+them in UTC with vellumplot’s label format, and the export reports the
+zone it drops. A New York axis that vellumplot ticks at local midnights
+(“Jan 02” at 05:00 UTC in winter) is ticked at UTC midnights in
+Vega-Lite, five hours earlier (four in summer). For the same ticks and
+labels in both, set the column’s zone to UTC before plotting
+(`attr(x, "tzone") <- "UTC"` moves no instant, only how it is labelled).
+Leaving the zone unset is no match either: the export then writes no
+tick values, so Vega-Lite picks its own ticks, and labels them in the
+viewer’s zone, which matches vellumplot’s labels only when it is the
+zone of the R session that drew the plot.
 
 ## Provenance: tracing a plot back to its data
 

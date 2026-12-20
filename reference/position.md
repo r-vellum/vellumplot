@@ -39,7 +39,7 @@ position_jitterdodge(
 
 - x, y:
 
-  `position_nudge()` shift (data units).
+  `position_nudge()` shift (in the axis's transformed units).
 
 - width, height:
 
@@ -89,8 +89,13 @@ A `vellumplot_position` object for a mark's `position` argument.
 
 ## Details
 
-- `position_nudge()` shifts every element by a constant amount in
-  **data** units — handy for offsetting labels from points. Along a
+- `position_nudge()` shifts every element by a constant amount in the
+  axis's **transformed** units, as in ggplot2 — handy for offsetting
+  labels from points. On a
+  [`scale_y_log10()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+  axis `y = 1` multiplies by 10, and a bar nudged along its length moves
+  its base from 1 too; on a reversed axis a positive nudge still moves
+  up. A nudge past a square-root axis's origin stops at zero. Along a
   discrete axis one unit is one category band, and the axis widens to
   the shifted marks (to the edges of bars and error bars), as in
   ggplot2.

@@ -111,7 +111,7 @@ the result to a mark's <code>position</code> argument (e.g.
 
 
 <dl><dt id="arg-x-y">x, y<a class="anchor" aria-label="anchor" href="#arg-x-y"></a></dt>
-<dd><p><code>position_nudge()</code> shift (data units).</p></dd>
+<dd><p><code>position_nudge()</code> shift (in the axis's transformed units).</p></dd>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>
@@ -164,10 +164,14 @@ dodge / jitter extents.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
-<ul><li><p><code>position_nudge()</code> shifts every element by a constant amount in <strong>data</strong>
-units — handy for offsetting labels from points. Along a discrete axis
-one unit is one category band, and the axis widens to the shifted marks
-(to the edges of bars and error bars), as in ggplot2.</p></li>
+<ul><li><p><code>position_nudge()</code> shifts every element by a constant amount in the
+axis's <strong>transformed</strong> units, as in ggplot2 — handy for offsetting labels
+from points. On a <code><a href="scale_x_continuous.html">scale_y_log10()</a></code> axis <code>y = 1</code> multiplies by 10, and a
+bar nudged along its length moves its base from 1 too; on a reversed
+axis a positive nudge still moves up. A nudge past a square-root axis's
+origin stops at zero. Along a discrete axis one unit is one category
+band, and the axis widens to the shifted marks (to the edges of bars and
+error bars), as in ggplot2.</p></li>
 <li><p><code>position_jitter()</code> adds uniform random noise; <code>width</code>/<code>height</code> are the
 maximum shift in data units (default: 40% of the resolution), <code>seed</code> makes
 it reproducible.</p></li>

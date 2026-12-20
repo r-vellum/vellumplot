@@ -331,8 +331,15 @@
 <td>—</td>
 <td>⚠ dropped (reported)</td>
 </tr>
+<tr class="odd">
+<td>date-times in a named time zone (<code>tz = "America/New_York"</code>) on an axis or legend</td>
+<td><code>scale.type: "utc"</code></td>
+<td>⚠ labelled in UTC (reported)</td>
+</tr>
 </tbody>
-</table></section></section><section class="level2"><h2 id="provenance-tracing-a-plot-back-to-its-data">Provenance: tracing a plot back to its data<a class="anchor" aria-label="anchor" href="#provenance-tracing-a-plot-back-to-its-data"></a>
+</table>
+<p>Vega-Lite knows two time zones: UTC and the viewer’s own. Dates and date-times in UTC export on a <code>utc</code> scale with the ticks and labels vellumplot draws, and date-times in the session’s zone (no <code>tzone</code>) on Vega-Lite’s local scale, which labels them in the viewer’s zone. A date-time in any other named zone has nowhere to go: it exports on a <code>utc</code> scale, where Vega-Lite picks its own ticks at UTC times and labels them in UTC with vellumplot’s label format, and the export reports the zone it drops. A New York axis that vellumplot ticks at local midnights (“Jan 02” at 05:00 UTC in winter) is ticked at UTC midnights in Vega-Lite, five hours earlier (four in summer). For the same ticks and labels in both, set the column’s zone to UTC before plotting (<code>attr(x, "tzone") &lt;- "UTC"</code> moves no instant, only how it is labelled). Leaving the zone unset is no match either: the export then writes no tick values, so Vega-Lite picks its own ticks, and labels them in the viewer’s zone, which matches vellumplot’s labels only when it is the zone of the R session that drew the plot.</p>
+</section></section><section class="level2"><h2 id="provenance-tracing-a-plot-back-to-its-data">Provenance: tracing a plot back to its data<a class="anchor" aria-label="anchor" href="#provenance-tracing-a-plot-back-to-its-data"></a>
 </h2>
 <p>Every drawn element keeps a stable id tying it to the data rows that produced it. <code><a href="../reference/provenance_join.html">provenance_join()</a></code> surfaces that alongside the element’s device-pixel geometry:</p>
 <div class="cell">

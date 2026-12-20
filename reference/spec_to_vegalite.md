@@ -89,10 +89,12 @@ colour also maps to Vega-Lite's `stroke`, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the
 boxes. Beside a `fill`, the `color` exports as Vega-Lite's `stroke`,
 which draws the outlines, whiskers and median (the median with no fill
-of its own, where Vega-Lite would fill it white). On import, a box
-plot's colour encoding is its `fill`, as Vega-Lite fills the boxes with
-it, and its `stroke` its `color`, unless the boxes are white and the
-colour is also on `stroke`, as this export writes an outlined box plot.
+of its own, where Vega-Lite would fill it white); a `fill` alone keeps
+the grey20 outlines, whiskers and median as a constant `stroke`, which
+reads back as the box plot's default colour. On import, a box plot's
+colour encoding is its `fill`, as Vega-Lite fills the boxes with it, and
+its `stroke` its `color`, unless the boxes are white and the colour is
+also on `stroke`, as this export writes an outlined box plot.
 
 A pie or donut
 ([`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md),
