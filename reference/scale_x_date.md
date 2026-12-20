@@ -139,7 +139,10 @@ scale_y_time(
 
 - name:
 
-  Axis title, or `NULL` to derive from the encoding.
+  Axis title, or `NULL` to derive from the encoding. As in ggplot2, one
+  string or an [`expression()`](https://rdrr.io/r/base/expression.html)
+  given in place of `limits` (and no `name`) is the title:
+  `scale_x_date("Day")`.
 
 - guide:
 

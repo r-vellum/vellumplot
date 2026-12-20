@@ -141,7 +141,12 @@ scale_y_discrete(
 
 - name:
 
-  Axis title, or `NULL` to derive from the encoding.
+  Axis title, or `NULL` to derive from the encoding. ggplot2 takes the
+  title first, so a continuous scale given one string or an
+  [`expression()`](https://rdrr.io/r/base/expression.html) in place of
+  `limits` (and no `name`) reads it as the title:
+  `scale_y_continuous("Weight")` works as in ggplot2. A discrete scale
+  reads it as its one level; write `name = ` there.
 
 - expand:
 

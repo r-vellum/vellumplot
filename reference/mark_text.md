@@ -47,6 +47,7 @@ mark_label(
   nudge_y = 0,
   fill = NULL,
   border_color = NULL,
+  text_color = NULL,
   label_padding = vellum::vl_unit(0.25, "line"),
   label_radius = vellum::vl_unit(0.15, "line"),
   repel = FALSE,
@@ -74,8 +75,8 @@ mark_label(
 - ...:
 
   Encodings (tidy-eval): `x`, `y`, `label` (+ `color`, `angle`; and for
-  `mark_label()` a constant `linewidth`, in lwd units, and `linetype`
-  for the box border).
+  `mark_label()` `linewidth`, in lwd units, and `linetype` for the box
+  border).
 
 - position:
 
@@ -193,8 +194,14 @@ mark_label(
 - border_color:
 
   For `mark_label()`, the colour of the box border: `NULL` (the default)
-  draws it in each label's text colour, as ggplot2's `border.colour`;
-  `NA` draws no border.
+  draws it in each label's `color`, as ggplot2's `border.colour`; `NA`
+  draws no border.
+
+- text_color:
+
+  For `mark_label()`, one colour for the text, as ggplot2's
+  `text.colour`. `NULL` (the default) draws the text in the label's
+  `color`, like its border.
 
 - label_padding, label_radius:
 
@@ -225,14 +232,15 @@ The modified
 
 ## Details
 
-As in ggplot2 4.0's `geom_label()`, each label's box has a border in its
-text colour. Set `linewidth` (in `...`) to change its width,
+As in ggplot2 4.0's `geom_label()`, each label's box has a border in the
+label's `color`. Set `linewidth` (in `...`) to change its width,
 `border_color` its colour, and `linewidth = 0` or `border_color = NA` to
 draw the box without one. `linewidth` is in lwd units (1/96 inch), as
 for every other vellumplot outline, not ggplot2's millimetres: the
 default, `0.25 * 72.27 / 25.4` (about 0.71), draws ggplot2's 0.25 mm
-border. The border takes a constant `linewidth` and `linetype`; a mapped
-one is ignored, with a warning.
+border. The border's `linewidth` and `linetype` may be constants or
+mapped. `text_color` inks the text in its own colour, leaving `color` to
+the border.
 
 The `label` for `mark_text()` may be plain text (embedded newlines `\n`
 wrap onto stacked lines) or rich

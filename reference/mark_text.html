@@ -115,6 +115,7 @@ the font size in points; <code>angle</code> (degrees) may be mapped or constant.
 <span>  nudge_y <span class="op">=</span> <span class="fl">0</span>,</span>
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  border_color <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  text_color <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  label_padding <span class="op">=</span> <span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_unit.html" class="external-link">vl_unit</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="st">"line"</span><span class="op">)</span>,</span>
 <span>  label_radius <span class="op">=</span> <span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_unit.html" class="external-link">vl_unit</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="st">"line"</span><span class="op">)</span>,</span>
 <span>  repel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
@@ -140,8 +141,8 @@ the font size in points; <code>angle</code> (degrees) may be mapped or constant.
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Encodings (tidy-eval): <code>x</code>, <code>y</code>, <code>label</code> (+ <code>color</code>, <code>angle</code>;
-and for <code>mark_label()</code> a constant <code>linewidth</code>, in lwd units, and
-<code>linetype</code> for the box border).</p></dd>
+and for <code>mark_label()</code> <code>linewidth</code>, in lwd units, and <code>linetype</code> for the
+box border).</p></dd>
 
 
 <dt id="arg-position">position<a class="anchor" aria-label="anchor" href="#arg-position"></a></dt>
@@ -249,8 +250,14 @@ Default: the theme's paper colour (white; see <code><a href="element_geom.html">
 
 <dt id="arg-border-color">border_color<a class="anchor" aria-label="anchor" href="#arg-border-color"></a></dt>
 <dd><p>For <code>mark_label()</code>, the colour of the box border:
-<code>NULL</code> (the default) draws it in each label's text colour, as ggplot2's
+<code>NULL</code> (the default) draws it in each label's <code>color</code>, as ggplot2's
 <code>border.colour</code>; <code>NA</code> draws no border.</p></dd>
+
+
+<dt id="arg-text-color">text_color<a class="anchor" aria-label="anchor" href="#arg-text-color"></a></dt>
+<dd><p>For <code>mark_label()</code>, one colour for the text, as ggplot2's
+<code>text.colour</code>. <code>NULL</code> (the default) draws the text in the label's
+<code>color</code>, like its border.</p></dd>
 
 
 <dt id="arg-label-padding-label-radius">label_padding, label_radius<a class="anchor" aria-label="anchor" href="#arg-label-padding-label-radius"></a></dt>
@@ -277,14 +284,14 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>As in ggplot2 4.0's <code>geom_label()</code>, each label's box has a border in its
-text colour. Set <code>linewidth</code> (in <code>...</code>) to change its width, <code>border_color</code>
-its colour, and <code>linewidth = 0</code> or <code>border_color = NA</code> to draw the box
-without one. <code>linewidth</code> is in lwd units (1/96 inch), as for every other
-vellumplot outline, not ggplot2's millimetres: the default,
+    <p>As in ggplot2 4.0's <code>geom_label()</code>, each label's box has a border in the
+label's <code>color</code>. Set <code>linewidth</code> (in <code>...</code>) to change its width,
+<code>border_color</code> its colour, and <code>linewidth = 0</code> or <code>border_color = NA</code> to
+draw the box without one. <code>linewidth</code> is in lwd units (1/96 inch), as for
+every other vellumplot outline, not ggplot2's millimetres: the default,
 <code>0.25 * 72.27 / 25.4</code> (about 0.71), draws ggplot2's 0.25 mm border. The
-border takes a constant <code>linewidth</code> and <code>linetype</code>; a mapped one is
-ignored, with a warning.</p>
+border's <code>linewidth</code> and <code>linetype</code> may be constants or mapped. <code>text_color</code>
+inks the text in its own colour, leaving <code>color</code> to the border.</p>
 <p>The <code>label</code> for <code>mark_text()</code> may be plain text (embedded newlines <code>\n</code> wrap
 onto stacked lines) or rich <code><a href="https://r-vellum.github.io/vellum/reference/md.html" class="external-link">vellum::md()</a></code> labels — map <code>label = md(&lt;expr&gt;)</code>
 for a per-datum styled label (bold/italic/super-/subscript/colour). (Rich

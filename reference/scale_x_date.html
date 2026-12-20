@@ -214,7 +214,9 @@ be a labelling function of the break dates, such as
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>Axis title, or <code>NULL</code> to derive from the encoding.</p></dd>
+<dd><p>Axis title, or <code>NULL</code> to derive from the encoding. As in
+ggplot2, one string or an <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code> given in place of <code>limits</code> (and
+no <code>name</code>) is the title: <code>scale_x_date("Day")</code>.</p></dd>
 
 
 <dt id="arg-guide">guide<a class="anchor" aria-label="anchor" href="#arg-guide"></a></dt>

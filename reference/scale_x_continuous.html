@@ -222,7 +222,11 @@ they are no wider than scientific notation ("1", "10", "100"), else
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>Axis title, or <code>NULL</code> to derive from the encoding.</p></dd>
+<dd><p>Axis title, or <code>NULL</code> to derive from the encoding. ggplot2
+takes the title first, so a continuous scale given one string or an
+<code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code> in place of <code>limits</code> (and no <code>name</code>) reads it as the
+title: <code>scale_y_continuous("Weight")</code> works as in ggplot2. A discrete
+scale reads it as its one level; write <code>name = </code> there.</p></dd>
 
 
 <dt id="arg-expand">expand<a class="anchor" aria-label="anchor" href="#arg-expand"></a></dt>
