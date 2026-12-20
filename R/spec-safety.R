@@ -476,8 +476,16 @@ NULL
     orientation = c("auto", "radial", "tangential", "horizontal")
   ),
   sankey = list(flow_color = c("source", "target", "gradient")),
-  .default = list(orientation = c("x", "y"))
+  .default = list(
+    orientation = c("x", "y"),
+    hjust = c("left", "centre", "center", "right"),
+    vjust = c("bottom", "centre", "center", "top")
+  )
 )
+
+# Settings whose text may also be a number written as text (`"0.5"`), as
+# vellum reads a justification.
+.NUMERIC_TEXT_PARAMS <- c("hjust", "vjust")
 .STAT_PARAM_CHOICES <- list(
   closed = c("right", "left"),
   contour_var = c("density", "ndensity", "count"),
@@ -960,7 +968,10 @@ NULL
       length(v) == 1L &&
       (is.character(v) || is.na(v)),
     "numbers or strings" = (is.numeric(v) || is.character(v)) && some,
-    colours = (is.character(v) || (is.logical(v) && all(is.na(v)))) && some,
+    colours = (is.character(v) ||
+      is.numeric(v) ||
+      (is.logical(v) && all(is.na(v)))) &&
+      some,
     "flag, numbers or strings" = (is.logical(v) && one) ||
       ((is.character(v) || is.numeric(v)) && some),
     TRUE
@@ -977,7 +988,7 @@ NULL
   string = "a single string",
   "string or NA" = "a single string or null",
   "numbers or strings" = "numbers or strings",
-  colours = "colour strings",
+  colours = "colour strings or palette numbers",
   "flag, numbers or strings" = "`true`, `false`, numbers or strings"
 )
 
@@ -1071,6 +1082,9 @@ NULL
     )
   }
   ok <- choices[[nm]]
+  if (!is.null(ok) && nm %in% .NUMERIC_TEXT_PARAMS && is.character(v)) {
+    v <- v[is.na(suppressWarnings(as.numeric(v)))]
+  }
   if (!is.null(ok) && is.character(v) && !all(v[!is.na(v)] %in% ok)) {
     .unsafe_spec(
       where,
@@ -1444,7 +1458,11 @@ NULL
   scalar <- function(v) is.atomic(v) && length(v) == 1L
   ok <- switch(
     if (rlang::is_string(type)) type else "",
-    quantitative = function(v) scalar(v) && is.numeric(v),
+    quantitative = function(v) {
+      scalar(v) &&
+        (is.numeric(v) ||
+          (is.character(v) && !is.na(suppressWarnings(as.numeric(v)))))
+    },
     temporal = function(v) {
       (scalar(v) && (is.numeric(v) || is.character(v))) ||
         (is.list(v) && !is.null(names(v)) && all(vapply(v, scalar, NA)))
@@ -1457,7 +1475,7 @@ NULL
   if (!all(vapply(each, ok, NA))) {
     want <- switch(
       if (rlang::is_string(type)) type else "",
-      quantitative = "numbers",
+      quantitative = "numbers (or numbers written as text)",
       temporal = "dates: numbers, strings or DateTime objects",
       "numbers, strings or booleans"
     )

@@ -1006,7 +1006,7 @@ test_that("an untrusted spec refuses an aesthetic constant of the wrong type", {
   bad <- list(
     size = "big",
     alpha = "half",
-    color = 3,
+    color = TRUE,
     fill = list(a = 1),
     linewidth = TRUE,
     shape = list(1, 2),
@@ -1031,6 +1031,9 @@ test_that("an untrusted spec refuses an aesthetic constant of the wrong type", {
     linetype = 2
   )
   expect_no_error(vellum::as_vellum_scene(from_spec(s, trusted = FALSE)))
+  # a colour may be a palette number, as in a trusted plot
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = 2)
+  expect_no_error(vellum::as_vellum_scene(spec_from_json(spec_to_json(p))))
 })
 
 test_that("a text setting must be one its constructor allows", {
@@ -1071,6 +1074,16 @@ test_that("a text setting must be one its constructor allows", {
     refused_field(hist, "\"right\", \"left\""),
     "layers[[1]]$stat_params$closed"
   )
+  # a justification is a word vellum knows or a number, as text too
+  tx <- as_spec(vplot(mtcars) |> mark_text(x = wt, y = mpg, label = "a"))
+  tx$layers[[1]]$params$vjust <- "evil"
+  expect_identical(
+    refused_field(tx, "\"bottom\", \"centre\""),
+    "layers[[1]]$params$vjust"
+  )
+  tx$layers[[1]]$params$vjust <- "top"
+  tx$layers[[1]]$params$hjust <- "0.25"
+  expect_no_error(vellum::as_vellum_scene(from_spec(tx, trusted = FALSE)))
   v <- as_spec(vplot(mtcars) |> mark_violin(x = factor(cyl), y = mpg))
   v$layers[[1]]$stat_params$bw <- "widest"
   expect_identical(refused_field(v), "layers[[1]]$stat_params$bw")
@@ -1172,6 +1185,9 @@ test_that("an untrusted Vega-Lite axis lists at most 1,000 values of its field's
   expect_identical(err$field, "layer[[1]]$encoding$x$axis$values")
   # values of the field's type read, and a trusted spec is not checked
   expect_no_error(spec_from_vegalite(vl(list(1, 2))))
+  expect_no_warning(
+    vellum::as_vellum_scene(spec_from_vegalite(vl(list("1", "2.5"))))
+  )
   expect_no_error(spec_from_vegalite(vl(list("2020-01-01"), "temporal")))
   expect_no_error(
     spec_from_vegalite(vl(list(list(year = 2020, month = 1)), "temporal"))
