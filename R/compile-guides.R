@@ -2048,11 +2048,15 @@ NULL
   # the key cell must grow to hold it (else large keys overflow their rows).
   ov_size <- g$sc$override_aes[["size"]]
   cand <- c(
-    if (length(sizes)) 2 * max(sizes),
+    # (a size legend of labels keys font sizes, not marker radii)
+    if (length(sizes) && is.null(g$sc$key_label)) 2 * max(sizes),
     if (!is.null(ov_size)) 2 * ov_size,
     # a label key's box, with a gap so neighbouring boxes do not touch
     if (identical(g$sc$key_glyph, "label")) {
       max(.label_key_mm(g$sc$key_style$label)) + .LABEL_KEY_GAP_MM
+    },
+    if (!is.null(g$sc$key_label)) {
+      max(.label_key_mm(.label_key_largest(g))) + .LABEL_KEY_GAP_MM
     },
     m$key
   )
@@ -2474,6 +2478,20 @@ NULL
   # the layer's constant opacity (`.key_alpha_for_aes()`) for the point
   # and line keys of a size / shape / line-width / line-type legend
   ka <- ov$alpha %||% sc$key_alpha$alpha
+  # a size, line-width or line-type legend of label layers
+  if (!is.null(sc$key_label) && g$kind %in% .KEY_LABEL_GUIDES) {
+    kl <- .label_key_at(g, i)
+    if (is.null(kl)) {
+      return(list())
+    }
+    return(.label_key_grob(
+      ov$color %||% kl$col %||% .geom_paint("black"),
+      kl,
+      sk,
+      ov,
+      ka
+    ))
+  }
   switch(
     g$kind,
     color_discrete = {
@@ -2799,11 +2817,12 @@ NULL
 }
 
 # The width and height (mm) of a label key's box: its "a" and the padding on
-# each side, as `.label_key_grob()` draws it.
+# each side, as `.label_key_grob()` draws it. A turned key takes the room of
+# its turned box.
 .label_key_mm <- function(kl) {
   fs <- .label_key_fs(kl)
   pad <- 2 * .label_key_pad(kl)
-  c(
+  wh <- c(
     .measure_mm("w", list("a", fs), function() {
       vellum::grobwidth(.txt("a", fs))
     }) +
@@ -2813,6 +2832,52 @@ NULL
     }) +
       pad
   )
+  a <- (kl$angle %||% 0) * pi / 180
+  if (a == 0) {
+    return(wh)
+  }
+  c(
+    wh[1] * abs(cos(a)) + wh[2] * abs(sin(a)),
+    wh[1] * abs(sin(a)) + wh[2] * abs(cos(a))
+  )
+}
+
+# The label style `kl` of a size, line-width or line-type legend's key `i`:
+# the layer's style with that key's font size, border width or line type.
+# NULL for a key that draws no label (a missing size).
+.label_key_at <- function(g, i) {
+  sc <- g$sc
+  kl <- sc$key_label
+  switch(
+    g$kind,
+    size = {
+      fs <- .key_at(sc$legend_sizes, i, sc$na_key_value %||% 0)
+      if (!is.finite(fs) || fs <= 0) {
+        return(NULL)
+      }
+      kl$size <- fs
+    },
+    linewidth = {
+      kl$lwd <- sc$legend_widths[i]
+    },
+    linetype = {
+      kl$lty <- .key_at(sc$linetypes, i, sc$na_key_value %||% "blank")
+    }
+  )
+  kl
+}
+
+# The largest label key of a size legend (its largest font size), or the
+# layer's label for the other legends.
+.label_key_largest <- function(g) {
+  kl <- g$sc$key_label
+  if (identical(g$kind, "size")) {
+    fs <- g$sc$legend_sizes[is.finite(g$sc$legend_sizes)]
+    if (length(fs)) {
+      kl$size <- max(fs)
+    }
+  }
+  kl
 }
 
 # A label key, as ggplot2's `draw_key_label()`: an "a" in a rounded box with
@@ -2834,10 +2899,20 @@ NULL
   fs <- .label_key_fs(kl)
   pad <- vellum::vl_unit(2 * .label_key_pad(kl), "mm")
   glyph <- .txt("a", fs)
+  # a turned key turns its box about the key's centre, with its "a"
+  angle <- kl$angle %||% 0
+  vp <- if (angle != 0) {
+    vellum::vl_viewport(
+      width = vellum::vl_unit(0, "mm"),
+      height = vellum::vl_unit(0, "mm"),
+      angle = angle
+    )
+  }
   list(
     vellum::roundrect_grob(
       width = vellum::grobwidth(glyph) + pad,
       height = vellum::grobheight(glyph) + pad,
+      vp = vp,
       r = vellum::vl_unit(
         kl$radius %||% .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
         "mm"
@@ -2853,6 +2928,7 @@ NULL
     ),
     vellum::text_grob(
       "a",
+      rot = angle,
       gp = vellum::vl_gpar(
         fontsize = fs,
         col = ov$color %||% kl$text_col %||% ink,

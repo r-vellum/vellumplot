@@ -3879,6 +3879,15 @@ NULL
         sc <- .scale_set(sc, key_point = kp)
       }
     }
+    # A size, line-width or line-type legend of label layers keys boxed
+    # labels, as ggplot2's `draw_key_label()` does, in the layer's style.
+    if (!is.null(sc) && e$guide %in% .KEY_LABEL_GUIDES) {
+      served <- Filter(function(L) .aes_serves_mark(e, L$mark), resolved)
+      if (identical(.key_glyph_for_aes(served, e$aliases[[1]]), "label")) {
+        kl <- .key_style_for_aes(served, e$aliases[[1]])$label
+        sc <- .scale_set(sc, key_label = kl)
+      }
+    }
     # the layer ink of a line / alpha key
     if (!is.null(sc) && e$guide %in% .KEY_INK_GUIDES) {
       ki <- .key_ink_for_aes(
@@ -3946,6 +3955,9 @@ NULL
   "edge_width",
   "linetype"
 )
+
+# The legends whose keys are label boxes when only label layers map them.
+.KEY_LABEL_GUIDES <- c("size", "linewidth", "linetype")
 
 # The legends whose keys draw in their layer's ink (`.key_ink_for_aes()`):
 # line keys and the alpha legend's points.

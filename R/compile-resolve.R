@@ -740,14 +740,18 @@ NULL
 # What a label key draws from its `mark_label()` layer, as ggplot2's
 # `draw_key_label()` takes the layer's constants: the box fill and text
 # colour the key colour does not set, the border colour, width and line type,
-# the text colour (`text_color`), the font size, padding and corner radius.
-# `role` is the aesthetic the legend keys: a colour legend inks the text and
-# border, a fill legend fills the box.
+# the text colour (`text_color`), the font size, the angle, padding and corner
+# radius. `role` is the aesthetic the legend keys: a colour legend inks the
+# text and border, a fill legend fills the box.
 .key_label_style <- function(L, aesthetic) {
   p <- L$params
-  size <- p$size
-  if (!is.numeric(size) || length(size) != 1L || !is.finite(size)) {
-    size <- NULL
+  scalar <- function(x) {
+    if (is.numeric(x) && length(x) == 1L && is.finite(x)) x
+  }
+  size <- scalar(p$size)
+  angle <- scalar(p$angle)
+  if (identical(angle, 0)) {
+    angle <- NULL
   }
   col <- p$color
   if (!.is_string(col) || .is_paint(col)) {
@@ -763,6 +767,7 @@ NULL
     lwd = p$linewidth,
     lty = p$linetype,
     size = size,
+    angle = angle,
     padding = p$label_padding,
     radius = p$label_radius
   )
