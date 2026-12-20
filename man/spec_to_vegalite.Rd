@@ -67,7 +67,9 @@ colour also maps to Vega-Lite's \code{stroke}, so the outlines, whiskers and
 median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
 Beside a \code{fill}, the \code{color} exports as Vega-Lite's \code{stroke}, which draws
 the outlines, whiskers and median (the median with no fill of its own,
-where Vega-Lite would fill it white).
+where Vega-Lite would fill it white); a \code{fill} alone keeps the grey20
+outlines, whiskers and median as a constant \code{stroke}, which reads back as
+the box plot's default colour.
 On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
 the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are white
 and the colour is also on \code{stroke}, as this export writes an outlined box
