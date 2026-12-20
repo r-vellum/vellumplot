@@ -2834,7 +2834,7 @@
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1}
-          cell-1-axis-y-2
+          cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
           cell-1-axis-title-x
@@ -2842,7 +2842,7 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g2}
-          cell-2-axis-y-2
+          cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
           cell-2-axis-title-x
@@ -2868,13 +2868,13 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
-      model cell-1-axis-y-2 (no meta)
+      model cell-1-axis-y-1 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
-      model cell-2-axis-y-2 (no meta)
+      model cell-2-axis-y-1 (no meta)
       model cell-2-axis-x-3 (no meta)
       model cell-3-plot-background (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE
@@ -3022,7 +3022,7 @@
       case 44 58653ef9e868009cd0d9cc2f6b1df0f1
       case 45 c98e83dd75c6cf38993f74c69583efa4
       case 46 9eec8c43786998bb0b8309c354e352a1
-      case 47 639209388e5c40b57b5032a3525acb38
+      case 47 790999d412fffc24917dee558a4edf35
       case 48 aa7b5ad760f28886c2cc3cf3b7690361
       case 49 7742e5ff16ad59fbc07a2dc9a0118ae6
       case 50 53f1844f837a0850af442760c6089f6d
@@ -3072,7 +3072,7 @@
       case 94 282835cab91ea2cb2329e2a4d883ae61
       case 95 3db6aeb1332e3ddaa5f900a2a40629d0
       case 96 f8e0317808ac23c2e5255a9a1409b026
-      case 97 092e32a739da2fc16cd1d9270861013a
+      case 97 0eed22e6522365b017e13ac771806b79
       case 98 58f0bbd493b6ef3f80f5e40fa9daa7c8
       case 99 ef2257e64dbcdc778c085fa10aac1af6
       case 100 3d5ee82ed354d415b1ddfce5499b5f55
