@@ -3042,7 +3042,8 @@ scale_colour_distiller <- scale_color_distiller
 #' variable warns that size is not advised for it; an ordered factor does not.
 #'
 #' @param plot A [PlotSpec].
-#' @param range Numeric length-2 output size range in mm, or `NULL` for the
+#' @param range Numeric length-2 output size range in mm (in points for the
+#'   font size of text and label marks), or `NULL` for the
 #'   default `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
 #' @param limits Numeric length-2 data domain, or `NULL` to train from the data.
 #' @param breaks Explicit legend breaks, [waiver()] (the default) to compute
