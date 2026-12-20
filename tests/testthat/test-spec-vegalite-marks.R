@@ -827,7 +827,11 @@ test_that("a histogram's top value stays in its last bin in Vega", {
   n <- ceiling((bin$extent[[2]] - bin$extent[[1]]) / bin$step)
   expect_identical(n, 1)
   expect_gte(bin$extent[[1]] + n * bin$step, 1.05)
+  # the axis still ends at the top edge, and the import leaves that out
   vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$scale$domain, c(1, 1.05))
+  back <- spec_from_vegalite(vl)
+  expect_length(back@scales, 0L)
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
 })
 
