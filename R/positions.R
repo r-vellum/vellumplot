@@ -54,6 +54,10 @@ NULL
 #'   offset scaled to the local y-density, so the cloud traces the distribution's
 #'   shape (ggforce's sina). `width` is the maximum spread as a fraction of the
 #'   category band (default `0.8`).
+#' * Along a discrete axis, `position_nudge()` moves box plots, violins,
+#'   half-eyes, intervals, ridgelines, rainclouds and significance brackets
+#'   whole, as it moves points and bars, and the axis widens to the edges of
+#'   the moved box plots and violins, as in ggplot2.
 #'
 #' @param x,y `position_nudge()` shift (data units).
 #' @param width,height Maximum jitter (data units); `NULL` uses the default. For

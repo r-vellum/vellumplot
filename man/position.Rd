@@ -120,6 +120,10 @@ segments of a stacked bar.
 offset scaled to the local y-density, so the cloud traces the distribution's
 shape (ggforce's sina). \code{width} is the maximum spread as a fraction of the
 category band (default \code{0.8}).
+\item Along a discrete axis, \code{position_nudge()} moves box plots, violins,
+half-eyes, intervals, ridgelines, rainclouds and significance brackets
+whole, as it moves points and bars, and the axis widens to the edges of
+the moved box plots and violins, as in ggplot2.
 }
 }
 \examples{
