@@ -835,6 +835,125 @@ test_that("a histogram's top value stays in its last bin in Vega", {
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
 })
 
+test_that("a date, date-time or several intercepts export as rules Vega-Lite draws", {
+  validate <- vegalite_validator()
+  d <- data.frame(
+    day = as.Date("2020-01-01") + 0:4,
+    t = as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:4,
+    y = 1:5
+  )
+  # a date or date-time intercept is a DateTime datum
+  on_date <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    mark_rule(xintercept = as.Date("2020-01-03"))
+  vl <- expect_no_warning(spec_to_vegalite(on_date))
+  expect_identical(
+    vl$layer[[2]]$encoding,
+    list(
+      x = list(datum = list(year = 2020L, month = 1L, date = 3L, utc = TRUE))
+    )
+  )
+  expect_true(validate(spec_to_vegalite(on_date, json = TRUE)))
+  on_time <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    mark_rule(xintercept = as.POSIXct("2020-01-01 02:30", tz = "UTC"))
+  vl <- expect_no_warning(spec_to_vegalite(on_time))
+  expect_identical(vl$layer[[2]]$encoding$x$datum$hours, 2L)
+  expect_identical(vl$layer[[2]]$encoding$x$datum$minutes, 30L)
+  expect_true(validate(spec_to_vegalite(on_time, json = TRUE)))
+  # several intercepts are rows of the layer's own data
+  several <- vplot(d) |>
+    mark_point(x = y, y = y) |>
+    mark_rule(yintercept = c(2, 4))
+  vl <- expect_no_warning(spec_to_vegalite(several))
+  expect_identical(
+    vl$layer[[2]]$data,
+    list(values = list(list(yintercept = 2), list(yintercept = 4)))
+  )
+  expect_identical(
+    vl$layer[[2]]$encoding,
+    list(y = list(field = "yintercept", type = "quantitative"))
+  )
+  expect_true(validate(spec_to_vegalite(several, json = TRUE)))
+  dates <- vplot(d) |>
+    mark_point(x = day, y = y) |>
+    mark_rule(xintercept = as.Date(c("2020-01-02", "2020-01-04")))
+  vl <- spec_to_vegalite(dates)
+  expect_identical(
+    vl$layer[[2]]$data$values[[2]],
+    list(xintercept = "2020-01-04")
+  )
+  expect_identical(vl$layer[[2]]$encoding$x$type, "temporal")
+  # a rule alone takes its rows as the view's data
+  alone <- vplot(d) |> mark_rule(yintercept = c(2, 4))
+  vl <- spec_to_vegalite(alone)
+  expect_identical(
+    vl$data$values,
+    list(list(yintercept = 2), list(yintercept = 4))
+  )
+  expect_true(validate(spec_to_vegalite(alone, json = TRUE)))
+  # they read back as the same intercepts
+  for (p in list(on_date, several, dates, alone)) {
+    vl <- spec_to_vegalite(p)
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    k <- length(p@layers)
+    expect_identical(as_spec(back)$layers[[k]], as_spec(p)$layers[[k]])
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  # a date-time as its seconds, which re-exports the same
+  vl <- spec_to_vegalite(on_time)
+  back <- spec_from_vegalite(vl)
+  expect_identical(
+    back@layers[[2]]@params,
+    list(xintercept = as.numeric(as.POSIXct("2020-01-01 02:30", tz = "UTC")))
+  )
+  expect_identical(spec_to_vegalite(back), vl)
+  # a faceted plot reports several intercepts, and writes no empty array
+  faceted <- several |> facet_wrap(~y)
+  expect_warning(vl <- spec_to_vegalite(faceted), "rule 'yintercept'")
+  expect_true(validate(
+    spec_to_vegalite(faceted, json = TRUE) |> suppressWarnings()
+  ))
+})
+
+test_that("a rule's temporal datum imports as a date intercept", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(day = "2020-01-01", y = 1),
+        list(day = "2020-01-05", y = 2)
+      )
+    ),
+    layer = list(
+      list(
+        mark = "point",
+        encoding = list(
+          x = list(field = "day", type = "temporal"),
+          y = list(field = "y", type = "quantitative")
+        )
+      ),
+      list(mark = "rule", encoding = list(x = list(datum = "2020-01-03")))
+    )
+  )
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(
+    as_spec(back)$layers[[2]]$encoding$xintercept,
+    list(expr = "as.Date(\"2020-01-03\")")
+  )
+  # a DateTime too
+  vl$layer[[2]]$encoding$x$datum <- list(year = 2020, month = 1, date = 3)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(
+    as_spec(back)$layers[[2]]$encoding$xintercept,
+    list(expr = "as.Date(\"2020-01-03\")")
+  )
+  # anything else is reported, not drawn as text
+  vl$layer[[2]]$encoding$x$datum <- TRUE
+  expect_warning(back <- spec_from_vegalite(vl), "rule x")
+  expect_length(back@layers[[2]]@params, 0L)
+  expect_null(back@layers[[2]]@encoding$xintercept)
+})
+
 test_that("a count on a mark other than a bar still imports as binned", {
   vl <- list(
     mark = "point",
