@@ -2696,7 +2696,8 @@ NULL
 #' as its seconds since 1970; any other datum is reported. Several
 #' intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 #' data, which import back as the intercepts (reported in a faceted plot,
-#' whose inner view takes no data). Vega-Lite draws a rule with both an x
+#' whose inner view takes no data); an intercept mapped to a column is
+#' reported. Vega-Lite draws a rule with both an x
 #' and a y datum as a point, so a rule given both keeps its y and reports
 #' its x.
 #'
@@ -2953,11 +2954,24 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         .vl_get(.VL_CHANNEL, aes)
       }
     }
-    # a rule's intercepts, constant or computed, are written below
-    intercepts <- intersect(
-      c("yintercept", "xintercept"),
-      c(names(L$params), names(L$encoding))
-    )
+    # a rule's constant intercepts, given or computed from constants, are
+    # written below; one mapped to the data (a column, or an expression of
+    # one) is reported as before, as its rows would lose the layer's other
+    # mapped channels
+    intercepts <- intersect(c("yintercept", "xintercept"), names(L$params))
+    for (aes in intersect(c("yintercept", "xintercept"), names(L$encoding))) {
+      ch <- L$encoding[[aes]]
+      constant <- is.null(ch$field) &&
+        is.character(ch$expr) &&
+        !length(tryCatch(
+          all.vars(str2lang(ch$expr)),
+          error = function(e) "?"
+        ))
+      if (constant) {
+        intercepts <- c(intercepts, aes)
+      }
+    }
+    intercepts <- intersect(c("yintercept", "xintercept"), intercepts)
     rule_data <- NULL
     for (aes in names(L$encoding)) {
       if (identical(aes, "weight") && !is.null(wfield)) {
@@ -3897,7 +3911,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 
 # Several intercepts from the rows of a rule layer's own data, the field
 # its channel reads: numbers as a `c()` of them, dates as the `as.Date()`
-# of their text. NULL when any is something else.
+# of their text, date-times as a `c()` of their seconds since 1970. NULL
+# when any is something else.
 .vl_intercepts_from_vl <- function(rows, def) {
   vals <- lapply(rows, function(r) r[[def$field]])
   if (
@@ -3922,8 +3937,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     character(1)
   )
   at <- .vl_parse_temporal(txt, local = FALSE)
-  if (!inherits(at, "Date") || anyNA(at)) {
+  if (!inherits(at, c("Date", "POSIXct")) || anyNA(at)) {
     return(NULL)
+  }
+  if (inherits(at, "POSIXct")) {
+    return(paste0(
+      "c(",
+      paste(format(as.numeric(at), digits = 15, trim = TRUE), collapse = ", "),
+      ")"
+    ))
   }
   paste0("as.Date(c(", paste0("\"", format(at), "\"", collapse = ", "), "))")
 }

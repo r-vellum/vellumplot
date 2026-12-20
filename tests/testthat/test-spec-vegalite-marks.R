@@ -908,6 +908,30 @@ test_that("a date, date-time or several intercepts export as rules Vega-Lite dra
     list(xintercept = as.numeric(as.POSIXct("2020-01-01 02:30", tz = "UTC")))
   )
   expect_identical(spec_to_vegalite(back), vl)
+  # several date-times read back as their seconds, and re-export the same
+  times <- vplot(d) |>
+    mark_point(x = t, y = y) |>
+    mark_rule(
+      xintercept = as.POSIXct(
+        c("2020-01-01 01:30", "2020-01-01 03:00"),
+        tz = "UTC"
+      )
+    )
+  vl <- spec_to_vegalite(times)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(
+    as_spec(back)$layers[[2]]$encoding$xintercept,
+    list(expr = "c(1577842200, 1577847600)")
+  )
+  expect_identical(spec_to_vegalite(back), vl)
+  # an intercept mapped to a column is reported, not written as rows that
+  # would lose the layer's other mapped channels
+  mapped <- vplot(data.frame(a = 1:3, b = c(2, 5, 3), g = c("p", "q", "r"))) |>
+    mark_point(x = a, y = b) |>
+    mark_rule(xintercept = a, color = g)
+  expect_warning(vl <- spec_to_vegalite(mapped), "encoding 'xintercept'")
+  expect_null(vl$layer[[2]]$data)
+  expect_null(vl$layer[[2]]$encoding$x)
   # a faceted plot reports several intercepts, and writes no empty array
   faceted <- several |> facet_wrap(~y)
   expect_warning(vl <- spec_to_vegalite(faceted), "rule 'yintercept'")

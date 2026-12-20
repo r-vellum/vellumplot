@@ -133,7 +133,8 @@ DateTime or date text) as the \code{as.Date()} call that makes it, a date-time
 as its seconds since 1970; any other datum is reported. Several
 intercepts (\code{yintercept = c(2, 4)}) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
-whose inner view takes no data). Vega-Lite draws a rule with both an x
+whose inner view takes no data); an intercept mapped to a column is
+reported. Vega-Lite draws a rule with both an x
 and a y datum as a point, so a rule given both keeps its y and reports
 its x.
 
