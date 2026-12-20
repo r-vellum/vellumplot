@@ -516,6 +516,34 @@ test_that("a nested composition next to a figure band drops its margin there", {
   expect_equal(got[["bottom"]], plain[["bottom"]], tolerance = 1.5 / 600)
 })
 
+test_that("end tick labels overhang into a figure band alike in every layout", {
+  # (the top and bottom breaks sit on the panel's edges: their labels
+  # overhang them)
+  p1 <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(
+      breaks = c(10, 20, 30, 35),
+      limits = c(10, 35),
+      expand = c(0, 0)
+    )
+  p3 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 10)
+  ann <- function(x) compose_annotation(x, title = "Title", caption = "cap")
+  top <- function(x) min(panels_of(ann(x))$py0)
+  # a plot cell: the same panel top in an aligned and an independent row
+  expect_equal(
+    top(concat(p1, p1, ncol = 2, design = "AB")),
+    top(concat(p1, p1, ncol = 2)),
+    tolerance = 0.5 / 50
+  )
+  # a nested composition next to its parent's band, aligned or laid out
+  # cell by cell, as a plot cell there
+  ref <- top(concat(p1, p3, ncol = 1))
+  aligned <- concat(p1, p1, ncol = 2)
+  indep <- concat(p1, p1 |> facet_wrap(~am, ncol = 1), ncol = 2)
+  expect_equal(top(concat(aligned, p3, ncol = 1)), ref, tolerance = 0.5 / 50)
+  expect_equal(top(concat(indep, p3, ncol = 1)), ref, tolerance = 0.5 / 50)
+})
+
 test_that("aligned compositions leave fixed-aspect cells unstretched", {
   sets <- list(A = 1:10, B = 5:15)
   v <- vvenn(sets)

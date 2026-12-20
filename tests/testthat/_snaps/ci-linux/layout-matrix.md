@@ -2055,7 +2055,7 @@
           cell-1-panel-1-1 {layer-1-point-g1}
           cell-1-marginal-top
           cell-1-marginal-right
-          cell-1-axis-y-4
+          cell-1-axis-y-3
           cell-1-axis-x-3
           cell-1-axis-title-y
           cell-1-axis-title-x
@@ -2100,7 +2100,7 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1.513, 5.424] grid=TRUE/TRUE
         y: continuous identity aes=y data=[10.4, 33.9] grid=TRUE/TRUE
-      model cell-1-axis-y-4 (no meta)
+      model cell-1-axis-y-3 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-1-inset-1-plot-background (no meta)
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
@@ -2820,7 +2820,7 @@
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-point-g1}
-          cell-1-axis-y-2
+          cell-1-axis-y-1
           cell-1-axis-x-3
           cell-1-axis-title-y
           cell-1-axis-title-x
@@ -2828,7 +2828,7 @@
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-point-g2}
-          cell-2-axis-y-2
+          cell-2-axis-y-1
           cell-2-axis-x-3
           cell-2-axis-title-y
           cell-2-axis-title-x
@@ -2854,13 +2854,13 @@
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
-      model cell-1-axis-y-2 (no meta)
+      model cell-1-axis-y-1 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
         x: continuous identity aes=x data=[1, 5] grid=TRUE/TRUE
         y: continuous identity aes=y data=[1, 5] grid=TRUE/TRUE
-      model cell-2-axis-y-2 (no meta)
+      model cell-2-axis-y-1 (no meta)
       model cell-2-axis-x-3 (no meta)
       model cell-3-plot-background (no meta)
       model cell-3-panel-1-1 cell=cell-3 cartesian=TRUE

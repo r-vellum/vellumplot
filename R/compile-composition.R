@@ -817,8 +817,14 @@ NULL
   # plot does (`.dp_push_frame()`); without it the first row's panels would
   # touch the top edge and the last column's the right edge.
   m <- rep_len(rt0[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
-  # nested next to its parent's figure band: no margin on that side
+  # nested next to its parent's figure band: no margin on that side, and the
+  # end tick labels of its cells there overhang into that band
+  # (`.comp_trim_band_margins()`), as into a band of its own
   m <- .comp_apply_band_trim(m, place$trim)
+  room <- .band_room(place$trim_room)
+  if (any(room > 0)) {
+    attr(m, "overhang") <- unname(room[c("top", "right", "bottom", "left")])
+  }
   # End tick labels of the cells on the figure's edge get the room the margin
   # and the tracks outside them cannot give, as a single plot's do:
   # the spacer widens the margin frame, so no grid index moves.

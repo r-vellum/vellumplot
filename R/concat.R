@@ -1230,7 +1230,8 @@ compose_annotation <- function(
       trim_top,
       trim_bottom,
       trim_left,
-      trim_right
+      trim_right,
+      room = place$trim_room
     )
     return(.comp_independent_cells(
       scene,
@@ -1267,6 +1268,19 @@ compose_annotation <- function(
     has(lab$subtitle) ||
     (length(figguides) && side == "top")
   bottom <- has(lab$caption) || (length(figguides) && side == "bottom")
+  # (the rows `.comp_indep_bands()` measures, which the drop step read)
+  bands <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_w)
+  # past the cells' trimmed margins: the bands, and the parent's room
+  sum_mm <- function(rows) {
+    sum(vapply(rows, function(u) vellum::vl_convert(u, "mm"), 0))
+  }
+  parent <- .band_room(place$trim_room)
+  room <- c(
+    top = sum_mm(bands$top) + parent[["top"]],
+    bottom = sum_mm(bands$bottom) + parent[["bottom"]],
+    left = parent[["left"]],
+    right = parent[["right"]]
+  )
   tr <- .comp_trim_band_margins(
     comp,
     place,
@@ -1275,7 +1289,8 @@ compose_annotation <- function(
     trim_left,
     trim_right,
     leg_left,
-    leg_right
+    leg_right,
+    room = room
   )
   comp <- tr$comp
   place <- tr$place
@@ -1304,8 +1319,6 @@ compose_annotation <- function(
     leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
   }
   .tk_add(W, vellum::vl_unit(m[2], "mm"))
-  # (the rows `.comp_indep_bands()` measures, which the drop step read)
-  bands <- .comp_indep_bands(comp, figguides, side, rt0, trim, box_w)
   at <- function(rows) {
     vapply(rows, function(u) .tk_add(H, u), 1L)
   }
@@ -1627,6 +1640,7 @@ compose_annotation <- function(
         outside[i] <- list(nested$guides)
         # (a trim the parent already gave it stays)
         nested$place$trim <- cells[[i]]$trim
+        nested$place$trim_room <- cells[[i]]$trim_room
         cells[i] <- list(nested$place)
         out$interactive <- out$interactive || nested$interactive
       }
@@ -1770,6 +1784,13 @@ compose_annotation <- function(
 # its placement's `margin`, which its plan is solved with (`.plan_solve()`);
 # a nested composition gets the side in its placement's `trim`, to drop its
 # own outer margin on that side when drawn (`.comp_apply_band_trim()`).
+# `room` (mm, named `top`, `bottom`, `left`, `right`) is what lies between a
+# cell on that edge and the page edge once its margin is gone (the bands,
+# the figure margin, a parent's bands): its end tick labels may overhang
+# into it, as an aligned composition's overhang into its band tracks. A plot
+# cell carries it as the `overhang` attribute of its margin (t, r, b, l),
+# which `.tick_overhang_spacer()` reads; a nested composition as its
+# placement's `trim_room`, which it adds to its own bands'.
 # Returns `list(comp, place)`: the composition and its placement
 # (`.comp_place()`) with the cells' margins and the nested compositions'
 # trims.
@@ -1781,7 +1802,8 @@ compose_annotation <- function(
   left = FALSE,
   right = FALSE,
   leg_left = FALSE,
-  leg_right = FALSE
+  leg_right = FALSE,
+  room = NULL
 ) {
   place <- place %||% .comp_place()
   if (!top && !bottom && !left && !right && !leg_left && !leg_right) {
@@ -1812,12 +1834,15 @@ compose_annotation <- function(
       left = left && c0 == 1,
       right = right && c1 == comp@ncol
     )
+    # (the room past each trimmed side)
+    gained <- .band_room(room)[names(edge)] * edge
     if (nested) {
       if (any(edge)) {
         pl <- cells[[i]] %||% .comp_place()
         old <- none
         old[names(pl$trim)] <- pl$trim
         pl$trim <- edge | old
+        pl$trim_room <- pmax(.band_room(pl$trim_room), gained)
         cells[i] <- list(pl)
       }
       next
@@ -1829,6 +1854,14 @@ compose_annotation <- function(
     m0 <- m
     m[c(1, 3, 4, 2)[edge]] <- 0
     if (!identical(m, m0)) {
+      if (any(gained > 0)) {
+        attr(m, "overhang") <- unname(gained[c(
+          "top",
+          "right",
+          "bottom",
+          "left"
+        )])
+      }
       pl <- cells[[i]] %||% list()
       pl$margin <- m
       cells[i] <- list(pl)
@@ -1836,6 +1869,17 @@ compose_annotation <- function(
   }
   place$cells <- cells
   list(comp = comp, place = place)
+}
+
+# `room` (`.comp_trim_band_margins()`) with every side named, 0 where it is
+# not given.
+.band_room <- function(room) {
+  out <- c(top = 0, bottom = 0, left = 0, right = 0)
+  out[intersect(names(room), names(out))] <- room[intersect(
+    names(room),
+    names(out)
+  )]
+  out
 }
 
 # A nested composition's outer margin (t, r, b, l mm) less the sides its
