@@ -102,20 +102,52 @@ test_that("the label border is as wide as ggplot2's 0.25 mm border", {
   expect_equal(width, 0.25 * ggplot2::.pt, tolerance = 0.01)
 })
 
-test_that("a mapped linewidth or linetype on labels warns and is dropped", {
-  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), w = 1:2)
-  expect_warning(
-    p <- vplot(d2) |> mark_label(x = x, y = y, label = l, linewidth = w),
-    "ignores a mapped"
+test_that("label borders map linewidth and linetype, as ggplot2", {
+  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), w = c(1, 3))
+  # each label box the plot draws, as its SVG group (a dashed border is
+  # drawn as a stroke over the fill)
+  rounded <- function(p) {
+    s <- svg_text(p)
+    groups <- regmatches(
+      s,
+      gregexpr("<g data-vellum-id=\"layer-1-label-g1\".*?</g>", s, perl = TRUE)
+    )[[1]]
+    groups
+  }
+  p <- vplot(d2) |>
+    mark_label(x = x, y = y, label = l, linewidth = w, linetype = l) |>
+    scale_linewidth(range = c(1, 3))
+  expect_true(all(
+    c("linewidth", "linetype") %in% names(p@layers[[1]]@encoding)
+  ))
+  boxes <- rounded(p)
+  expect_length(boxes, 2L)
+  expect_match(boxes[1], 'stroke-width="1"', fixed = TRUE)
+  expect_no_match(boxes[1], "stroke-dasharray", fixed = TRUE)
+  expect_match(boxes[2], 'stroke-width="3"', fixed = TRUE)
+  expect_match(boxes[2], "stroke-dasharray", fixed = TRUE)
+  # a mapped width of zero draws that box without a border
+  boxes <- rounded(
+    vplot(d2) |>
+      mark_label(x = x, y = y, label = l, linewidth = w) |>
+      scale_linewidth(range = c(0, 2))
   )
-  expect_false("linewidth" %in% names(p@layers[[1]]@encoding))
-  expect_warning(
-    p <- vplot(d2) |> mark_label(x = x, y = y, label = l, linetype = l),
-    "ignores a mapped"
-  )
-  expect_false("linetype" %in% names(p@layers[[1]]@encoding))
-  expect_no_warning(
-    vplot(d2) |> mark_label(x = x, y = y, label = l, linewidth = 2)
+  expect_no_match(boxes[1], "stroke=", fixed = TRUE)
+  expect_match(boxes[2], 'stroke-width="2"', fixed = TRUE)
+})
+
+test_that("text_color inks the label text apart from its border", {
+  d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), g = c("u", "v"))
+  p <- vplot(d2) |>
+    mark_label(x = x, y = y, label = l, color = g, text_color = "#123456") |>
+    scale_color_manual(values = c(u = "red", v = "blue"))
+  s <- svg_text(p)
+  expect_match(s, 'stroke="#ff0000"', fixed = TRUE)
+  expect_match(s, 'stroke="#0000ff"', fixed = TRUE)
+  expect_match(s, 'fill="#123456"', fixed = TRUE)
+  expect_error(
+    vplot(d2) |> mark_label(x = x, y = y, label = l, text_color = 1),
+    "text_color"
   )
 })
 

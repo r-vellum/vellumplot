@@ -287,17 +287,23 @@ NULL
   # param, then the 8pt default.
   fs <- rep_len(.aes_size(L, scales, .aes_param(L, "size", 8)), n)
   # ggplot2 4.0's box: `label_padding` on each side of the text, corners of
-  # radius `label_radius`, and a border in the text colour unless
-  # `border_color` says otherwise; `linewidth = 0` or `border_color = NA`
+  # radius `label_radius`, and a border in the label's colour unless
+  # `border_color` says otherwise; a zero `linewidth` or `border_color = NA`
   # draws none. ggplot2's border is 0.25 mm; `linewidth` is in lwd (1/96
-  # inch), as on the other marks, so the default is that width in lwd.
+  # inch), as on the other marks, so the default is that width in lwd. The
+  # border's width and line type may be mapped, as in ggplot2, and
+  # `text_color` (ggplot2's `text.colour`) inks the text apart from the
+  # border.
   pad_mm <- L$params$label_padding %||%
     .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
   pad <- vellum::vl_unit(2 * pad_mm, "mm")
   border <- rep_len(L$params$border_color %||% col, n)
-  lwd <- .aes_param(L, "linewidth", .LABEL_BORDER_LWD)
-  if (identical(lwd, 0) || all(is.na(border))) {
-    border <- rep_len(NA_character_, n)
+  lwd <- .mapped_linewidth(L, scales, n) %||%
+    rep_len(.aes_param(L, "linewidth", .LABEL_BORDER_LWD), n)
+  border[!is.finite(lwd) | lwd == 0] <- NA_character_
+  lty <- .resolve_lty(L, scales, n)
+  if (!is.null(L$params$text_color)) {
+    col <- rep_len(L$params$text_color, n)
   }
   # Build each text grob once, then take its width and height (two passes built
   # the grob twice).
@@ -327,7 +333,12 @@ NULL
       .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
     "mm"
   )
-  box_lwd <- if (!all(is.na(border[idx]))) lwd
+  # the border's width and line type for boxes `j` (of `idx`), NULL where
+  # none is drawn
+  box_lwd <- function(j) {
+    if (!all(is.na(border[idx[j]]))) .one_or_all(lwd[idx[j]])
+  }
+  box_lty <- function(j) if (!is.null(lty)) .one_or_all(lty[idx[j]])
   # A rotated label turns its box with its text about the anchor, as
   # ggplot2's `geom_label()` does. A repelled label stays level: the solver
   # places upright boxes.
@@ -352,7 +363,8 @@ NULL
         r = r,
         sketch = sk,
         name = if (repel_on) .repel_name(0L, bg = TRUE),
-        gp = vellum::vl_gpar(lwd = box_lwd, lty = L$params$linetype),
+        lwd = box_lwd(j),
+        lty = box_lty(j),
         col = .one_or_all(border[idx[j]]),
         fill = .one_or_all(bg[idx[j]]),
         alpha = .elem_alpha(alpha[idx[j]])
@@ -378,7 +390,8 @@ NULL
           height = vellum::vl_unit(0, "mm"),
           angle = ang[j]
         ),
-        gp = vellum::vl_gpar(lwd = box_lwd, lty = L$params$linetype),
+        lwd = box_lwd(j),
+        lty = box_lty(j),
         col = border[idx[j]],
         fill = bg[idx[j]],
         alpha = .elem_alpha(alpha[idx[j]])

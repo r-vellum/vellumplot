@@ -573,6 +573,7 @@ test_that("every mark that serializes reads back under the untrusted default", {
       y = mpg,
       label = cyl_f,
       border_color = "red",
+      text_color = "navy",
       label_padding = 1,
       label_radius = 0
     )
@@ -677,6 +678,14 @@ test_that("an untrusted spec refuses a constant setting of the wrong type", {
     "label_radius",
     class = "vellumplot_unsafe_spec"
   )
+  l$layers[[1]]$params$label_radius <- NULL
+  l$layers[[1]]$params$text_color <- 12
+  err <- expect_error(
+    from_spec(l, trusted = FALSE),
+    "a single string",
+    class = "vellumplot_unsafe_spec"
+  )
+  expect_identical(err$field, "layers[[1]]$params$text_color")
   # a number as a text label reads back untrusted
   for (p in list(
     vplot(mtcars) |> mark_text(x = wt, y = mpg, label = 5),

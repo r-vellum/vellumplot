@@ -339,6 +339,7 @@ NULL
   "flip",
   "pad",
   "border_color",
+  "text_color",
   "label_padding",
   "label_radius"
 )
@@ -375,6 +376,7 @@ NULL
   orientation = "string or NA",
   hjust = "numbers or strings",
   border_color = "colours",
+  text_color = "string",
   label = "flag, numbers or strings"
 )
 

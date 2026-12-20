@@ -103,3 +103,14 @@ test_that("label key cells grow to hold their boxes", {
     max(.label_key_mm(kl)) + .LABEL_KEY_GAP_MM
   )
 })
+
+test_that("text_color inks the label key's letter apart from its border", {
+  d <- data.frame(x = 1:2, y = 1:2, l = c("u", "v"))
+  p <- vplot(d) |>
+    mark_label(x = x, y = y, label = l, color = l, text_color = "#123456")
+  kl <- .key_style_for_aes(.resolve_layers(p), "color")$label
+  g <- .label_key_grob("#ff0000", kl)
+  expect_identical(g[[1]]@gp@col, "#ff0000")
+  expect_identical(g[[2]]@gp@col, "#123456")
+  expect_match(label_keys_svg(p), 'fill="#123456"[^>]*>a</text>')
+})
