@@ -207,12 +207,14 @@ NULL
 }
 
 # A collector of the rows a compile's draws drop, for one warning at its end
-# (`.overrun_flush()`).
+# (`.overrun_flush()`), and of the date intervals whose breaks it thinned
+# (`.note_time_cap()`).
 .ctx_overrun <- function() {
   e <- new.env(parent = emptyenv())
   e$dropped <- character()
   e$still <- FALSE
   e$where <- character()
+  e$caps <- list()
   e
 }
 

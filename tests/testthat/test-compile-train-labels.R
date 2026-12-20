@@ -921,3 +921,105 @@ test_that("a date interval far finer than the range keeps at most 1000 breaks, w
   expect_no_warning(sc <- train_scales(p)$x)
   expect_equal(unique(diff(sc$breaks)), 6 * 3600)
 })
+
+test_that("a fixed date interval is thinned to every k-th break without building them all", {
+  for (tz in c("UTC", "America/New_York")) {
+    r <- as.POSIXct(c("2020-03-07 03:17:21", "2020-03-10 11:00:00"), tz = tz)
+    for (w in c("1 sec", "1 min", "1 hour")) {
+      full <- scales::breaks_width(w)(r)
+      if (length(full) > 1000L) {
+        full <- full[seq(1L, length(full), by = ceiling(length(full) / 1000))]
+        expect_warning(
+          b <- .width_breaks(w, r, "date_breaks"),
+          "one in every"
+        )
+      } else {
+        expect_no_warning(b <- .width_breaks(w, r, "date_breaks"))
+      }
+      expect_identical(as.numeric(b), as.numeric(full), info = paste(tz, w))
+      expect_identical(attr(b, "tzone"), tz)
+    }
+  }
+  d <- as.Date(c("1900-02-03", "2020-06-07"))
+  full <- scales::breaks_width("1 day")(d)
+  full <- full[seq(1L, length(full), by = ceiling(length(full) / 1000))]
+  expect_warning(b <- .width_breaks("1 day", d, "date_breaks"), "every 44")
+  expect_identical(as.numeric(b), as.numeric(full))
+  expect_s3_class(b, "Date")
+  # a month interval, of no fixed length, is built and then thinned
+  expect_warning(
+    b <- .width_breaks("1 month", d, "date_breaks"),
+    "1,446 breaks"
+  )
+  expect_lte(length(b), 1000L)
+  # exactly 1,000 breaks, whose top end is on a grid of its own, are all kept
+  r <- as.POSIXct(
+    c("2016-03-01 05:53:09", "2073-08-13 05:59:05"),
+    tz = "America/St_Johns"
+  )
+  expect_length(scales::breaks_width("3 weeks")(r), 1000L)
+  expect_no_warning(b <- .width_breaks("3 weeks", r, "date_breaks"))
+  expect_identical(b, scales::breaks_width("3 weeks")(r))
+  p <- vplot(data.frame(t = r, v = 1:2)) |>
+    mark_line(x = t, y = v) |>
+    scale_x_datetime(date_breaks = "3 weeks") |>
+    coord_cartesian(expand = FALSE) |>
+    theme(axis.text.x = element_blank())
+  expect_no_warning(vellum::as_vellum_scene(p))
+  # an ordinary interval is built as it is
+  expect_no_warning(b <- .width_breaks("1 year", d, "date_breaks"))
+  expect_identical(b, scales::breaks_width("1 year")(d))
+})
+
+test_that("a thinned date interval warns once per drawn axis, counting its breaks", {
+  t0 <- as.POSIXct("2020-01-01", tz = "UTC")
+  quiet_x <- function(p) p |> theme(axis.text.x = element_blank())
+  warnings_of <- function(expr) {
+    out <- character()
+    withCallingHandlers(expr, warning = function(w) {
+      out <<- c(out, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    out
+  }
+  # one plot: one warning, naming the breaks the axis draws
+  d <- data.frame(t = t0 + c(0, 3 * 86400), y = 1:2)
+  p <- quiet_x(
+    vplot(d) |>
+      mark_point(x = t, y = y) |>
+      scale_x_datetime(date_breaks = "1 min")
+  )
+  w <- warnings_of(vellum::as_vellum_scene(p))
+  expect_length(w, 1L)
+  drawn <- length(suppressWarnings(train_scales(p))$x$breaks)
+  expect_match(w, paste0("one in every 5 \\(", drawn, "\\)"))
+  # free facets: one per panel, none for the pooled scale no panel draws
+  d2 <- data.frame(
+    t = t0 + c(0, 86400, 2 * 86400, 4 * 86400),
+    y = 1:4,
+    g = c("a", "a", "b", "b")
+  )
+  pf <- quiet_x(
+    vplot(d2) |>
+      mark_point(x = t, y = y) |>
+      scale_x_datetime(date_breaks = "1 min") |>
+      facet_wrap(~g, scales = "free_x")
+  )
+  w <- warnings_of(vellum::as_vellum_scene(pf))
+  expect_length(w, 2L)
+  # (the pooled scale spans four days, 5,761 breaks)
+  expect_false(any(grepl("5,7", w, fixed = TRUE)))
+  # an animation: one, for the frozen scale every keyframe draws
+  d3 <- data.frame(
+    t = t0 + c(0, 3 * 86400, 0, 3 * 86400),
+    y = 1:4,
+    s = c(1, 1, 2, 2)
+  )
+  pa <- quiet_x(
+    vplot(d3) |>
+      mark_point(x = t, y = y) |>
+      scale_x_datetime(date_breaks = "1 min") |>
+      transition_states(s)
+  )
+  expect_length(warnings_of(animate(pa, nframes = 4)), 1L)
+})
