@@ -2960,8 +2960,8 @@ mark_density <- function(
 #'
 #' As in ggplot2, each filled band runs from one break to the next, and its
 #' `level` is that interval, `"(0.005, 0.010]"`, an ordered factor, so the
-#' bands get a legend of discrete keys in viridis colours (the default for an
-#' ordered factor). `after_stat(level_low)`, `level_high`, `level_mid` and
+#' bands get a legend of discrete keys, one per band. `after_stat(level_low)`,
+#' `level_high`, `level_mid` and
 #' `nlevel` (`level_high` over the largest) are numbers. The lowest band --
 #' from the highest break at or below the field's minimum (e.g. `0` for a
 #' density) -- covers the whole grid, so the field's low-lying parts are

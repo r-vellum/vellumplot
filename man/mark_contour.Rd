@@ -89,8 +89,8 @@ needed for the lines; a density field additionally needs \pkg{MASS}.
 \details{
 As in ggplot2, each filled band runs from one break to the next, and its
 \code{level} is that interval, \code{"(0.005, 0.010]"}, an ordered factor, so the
-bands get a legend of discrete keys in viridis colours (the default for an
-ordered factor). \code{after_stat(level_low)}, \code{level_high}, \code{level_mid} and
+bands get a legend of discrete keys, one per band. \code{after_stat(level_low)},
+\code{level_high}, \code{level_mid} and
 \code{nlevel} (\code{level_high} over the largest) are numbers. The lowest band --
 from the highest break at or below the field's minimum (e.g. \code{0} for a
 density) -- covers the whole grid, so the field's low-lying parts are
