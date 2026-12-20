@@ -128,9 +128,17 @@ Limits with an open end (\code{limits = c(NA, 10)}) export the other end alone,
 as the scale's \code{domainMin} or \code{domainMax}, and import as such limits.
 
 A rule at a constant intercept (\code{\link[=mark_rule]{mark_rule()}} with \code{y = 5}) exports it as
-the \code{datum} of its position channel, in the data's units, and a rule's
-datum imports as its intercept. Vega-Lite draws a rule with both an x and
-a y datum as a point, so a rule given both keeps its y and reports its x.
+the \code{datum} of its position channel, in the data's units (a date or
+date-time, or a number on a date or date-time axis, as a DateTime), and a
+rule's datum imports as its intercept: a number as it is, a date (a
+DateTime or date text) as the \code{as.Date()} call that makes it, a date-time
+as its seconds since 1970; any other datum is reported. Several
+intercepts (\code{yintercept = c(2, 4)}) export as rows of the layer's own
+data, which import back as the intercepts (reported in a faceted plot,
+whose inner view takes no data); an intercept mapped to a column is
+reported. Vega-Lite draws a rule with both an x
+and a y datum as a point, so a rule given both keeps its y and reports
+its x.
 
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
