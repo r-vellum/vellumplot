@@ -1366,3 +1366,47 @@ test_that("a bottom nested size legend wraps into rows like a plain size legend"
     expect_equal(at(nested), at(plain), ignore_attr = TRUE)
   }
 })
+
+test_that("tick labels measured together match each label's drawn grob", {
+  labs <- c(
+    as.character(0:40),
+    format(as.Date("2000-01-01") + 0:20, "%b %d %Y"),
+    "",
+    "a much longer label with spaces",
+    "1,234.5"
+  )
+  els <- list(
+    .element_text(size = 11),
+    .element_text(size = 13, face = "bold"),
+    .element_text(size = 7, family = "serif", face = "italic"),
+    .element_text(size = 9, family = "mono", cex = 1.3)
+  )
+  for (el in els) {
+    for (rot in c(0, 45, 90)) {
+      for (axis in c("x", "y")) {
+        one_by_one <- vapply(
+          labs,
+          function(l) {
+            g <- .axis_text_grob(l, el, c("centre", "centre"), rot = rot)
+            vellum::vl_convert(
+              if (axis == "x") vellum::grobwidth(g) else vellum::grobheight(g),
+              "mm"
+            )
+          },
+          numeric(1),
+          USE.NAMES = FALSE
+        )
+        expect_identical(
+          .axis_label_extents(labs, el, rot, axis),
+          one_by_one,
+          info = paste(el@family, rot, axis)
+        )
+      }
+    }
+  }
+  # labels the batch does not cover are measured one by one
+  el <- els[[1]]
+  expect_null(.axis_label_extents(c("a", "two\nlines"), el, 0, "x"))
+  expect_null(.axis_label_extents(c("a", NA), el, 0, "x"))
+  expect_null(.axis_label_extents(1:3, el, 0, "x"))
+})
