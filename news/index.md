@@ -1,5 +1,7 @@
 # Changelog
 
+## vellumplot (development version)
+
 ## vellumplot 0.29.0
 
 This release brings many defaults closer to ggplot2. Plots may look
