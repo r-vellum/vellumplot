@@ -126,8 +126,9 @@ scale_size_ordinal(
 
 - range:
 
-  Numeric length-2 output size range in mm, or `NULL` for the default
-  `c(1, 6)` (`c(2, 6)` for the discrete forms), as in ggplot2.
+  Numeric length-2 output size range in mm (in points for the font size
+  of text and label marks), or `NULL` for the default `c(1, 6)`
+  (`c(2, 6)` for the discrete forms), as in ggplot2.
 
 - limits:
 

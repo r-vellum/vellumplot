@@ -116,8 +116,8 @@ the font size in points; <code>angle</code> (degrees) may be mapped or constant.
 <span>  fill <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  border_color <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  text_color <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  label_padding <span class="op">=</span> <span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_unit.html" class="external-link">vl_unit</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="st">"line"</span><span class="op">)</span>,</span>
-<span>  label_radius <span class="op">=</span> <span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_unit.html" class="external-link">vl_unit</a></span><span class="op">(</span><span class="fl">0.15</span>, <span class="st">"line"</span><span class="op">)</span>,</span>
+<span>  label_padding <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  label_radius <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  repel <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  box_padding <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  point_padding <span class="op">=</span> <span class="fl">1</span>,</span>
@@ -263,12 +263,14 @@ Default: the theme's paper colour (white; see <code><a href="element_geom.html">
 <dt id="arg-label-padding-label-radius">label_padding, label_radius<a class="anchor" aria-label="anchor" href="#arg-label-padding-label-radius"></a></dt>
 <dd><p>For <code>mark_label()</code>, the space between
 the text and each side of its box, and the radius of the box's corners: a
-<code><a href="https://r-vellum.github.io/vellum/reference/vl_unit.html" class="external-link">vellum::vl_unit()</a></code> or a bare number of millimetres (ggplot2 takes a
-grid unit, in lines by default). The defaults are ggplot2's <code>label.padding</code> and
-<code>label.r</code>, <code>vl_unit(0.25, "line")</code> and <code>vl_unit(0.15, "line")</code>, lines of
-12pt text (1.27 mm and 0.76 mm). <code>label_padding</code> sizes the box that is
-drawn; <code>box_padding</code> is extra room kept around that box when <code>repel</code>
-moves labels apart, and draws nothing.</p></dd>
+<code><a href="https://r-vellum.github.io/vellum/reference/vl_unit.html" class="external-link">vellum::vl_unit()</a></code> (a <code>"line"</code> is a line of 12 pt text) or a bare number
+of millimetres. <code>NULL</code> (the default) is ggplot2's <code>label.padding</code> and
+<code>label.r</code>, 0.25 and 0.15 lines of the label's own text, so the box grows
+with the text (at 8 pt, 0.85 mm and 0.51 mm). As in ggplot2, the box is
+as tall as the text's capitals plus the padding above and below, and the
+padding is never less than the depth of the font's descenders.
+<code>label_padding</code> sizes the box that is drawn; <code>box_padding</code> is extra room
+kept around that box when <code>repel</code> moves labels apart, and draws nothing.</p></dd>
 
 
 <dt id="arg-sketch">sketch<a class="anchor" aria-label="anchor" href="#arg-sketch"></a></dt>
