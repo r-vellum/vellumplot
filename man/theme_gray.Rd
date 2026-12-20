@@ -105,7 +105,8 @@ and the strip grows to fit it (see "Long strip labels" in
 \code{\link[=facet_wrap]{facet_wrap()}} for when it cannot); with \code{"off"} it stays on one line. \code{labeller = label_wrap_gen()} wraps by
 character count instead.
 \code{strip.placement} sets where the top facet strips go when the plot has a
-secondary x axis on top, as in ggplot2: \code{"inside"} (the default) puts
+secondary x axis on top, and the right strips of \code{\link[=facet_grid]{facet_grid()}} when it
+has a secondary y axis, as in ggplot2: \code{"inside"} (the default) puts
 them between the axis and the panels, \code{"outside"} between the axis's
 title and its labels.}
 

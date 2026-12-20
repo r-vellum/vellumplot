@@ -211,6 +211,47 @@ test_that("top strips sit inside a secondary x axis unless strip.placement is ou
   )
 })
 
+test_that("right strips sit inside a secondary y axis unless strip.placement is outside, as ggplot2", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(sec.axis = dup_axis(name = "sec")) |>
+    facet_grid(rows = vars(cyl))
+  cols <- function(q) {
+    pl <- vellumplot:::.build_panels(q)
+    lay <- vellumplot:::.build_layout(
+      pl,
+      list(),
+      q@labels,
+      vellumplot:::.resolve_theme(q@theme)
+    )
+    names(sort(c(
+      panel = lay$panel_col[1],
+      strip = lay$rowstrip_col,
+      labels = lay$y2labels_col,
+      title = lay$y2title_col
+    )))
+  }
+  # ggplot2 4.0.3: panel, strip, axis, title inside; panel, axis, strip,
+  # title outside
+  expect_identical(cols(p), c("panel", "strip", "labels", "title"))
+  expect_identical(
+    cols(p |> theme(strip.placement = "outside")),
+    c("panel", "labels", "strip", "title")
+  )
+})
+
+test_that("strip.placement and strip.clip name their values in the error", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_error(
+    theme(p, strip.placement = "top"),
+    "\"inside\" or \"outside\""
+  )
+  expect_error(
+    theme(p, strip.clip = "maybe"),
+    "\"inherit\", \"on\", or \"off\""
+  )
+})
+
 test_that(".widest() picks the widest label, not the one with most characters", {
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.y"

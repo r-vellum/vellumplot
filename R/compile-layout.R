@@ -2040,15 +2040,24 @@ NULL
     .tk_add(W, gap)
     marg_right_col <- .tk_add(W, marg)
   }
-  # A secondary y-axis sits just right of the panels (labels then title),
-  # inside any row-strip / right legend.
+  # A secondary y-axis sits right of the panels (labels then title), inside
+  # any right legend. The row strips lie between the panels and its labels,
+  # as ggplot2 places them by default (`strip.placement = "inside"`), or
+  # between its labels and its title (`"outside"`).
   y2labels_col <- NA_integer_
   y2title_col <- NA_integer_
+  rowstrip_col <- NA_integer_
+  ystrips_out <- has_y_sec && identical(rt[["strip.placement"]], "outside")
+  if (has_row_strip && !ystrips_out) {
+    rowstrip_col <- .tk_add(W, row_strip)
+  }
   if (has_y_sec) {
     y2labels_col <- .tk_add(W, y2l)
+    if (has_row_strip && ystrips_out) {
+      rowstrip_col <- .tk_add(W, row_strip)
+    }
     y2title_col <- .tk_add(W, y2t)
   }
-  rowstrip_col <- if (has_row_strip) .tk_add(W, row_strip) else NA_integer_
   if (pside == "right") {
     add_pleg_col(C)
   }
