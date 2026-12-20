@@ -209,14 +209,7 @@ test_that("a hidden guide exports a null legend and imports back", {
       vplot(d) |> mark_point(x = x, y = y, color = g)
     )$encoding$color$scale$range
   )
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   for (p in plots) {
     expect_true(validate(spec_to_vegalite(p, json = TRUE)))
   }
@@ -582,14 +575,7 @@ test_that("an identity colour exports a null scale and imports back", {
     ),
     "not CSS colours"
   )
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   for (p in plots) {
     json <- spec_to_vegalite(p, json = TRUE)
     expect_true(validate(json))
@@ -615,14 +601,7 @@ test_that("a diverging colour exports its midpoint as domainMid", {
   expect_identical(back@scales[[length(back@scales)]]@midpoint, 1)
   expect_identical(spec_to_vegalite(back), spec_to_vegalite(p))
   # the schema takes it
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
@@ -687,14 +666,7 @@ test_that("a binned colour exports the bins and colours vellumplot draws", {
     mark_point(x = x, y = y, color = v) |>
     scale_color_binned()
   expect_warning(spec_to_vegalite(on_break), "values on a break")
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   for (p in plots) {
     expect_true(validate(spec_to_vegalite(p, json = TRUE)))
   }
