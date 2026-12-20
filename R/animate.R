@@ -594,6 +594,7 @@ animate <- function(
   once <- .once_each()
   # a limits function gives every state the limits for all their data
   limits <- .pooled_limits(base)
+  caps <- .time_caps_mark()
   pooled <- once$collect(pool$collect(unlist(
     lapply(states, function(level) {
       bp <- .build_panels(state_spec(level), limits = limits)
@@ -601,6 +602,8 @@ animate <- function(
     }),
     recursive = FALSE
   )))
+  # every keyframe draws the frozen scales, not a state's own
+  .drop_time_caps(caps)
   frozen <- .train_scales(base, pooled)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   attr(frozen, "limits") <- limits
@@ -1291,8 +1294,11 @@ animate <- function(
   once <- .once_each()
   # a limits function gives every frame the limits for the whole data
   limits <- .pooled_limits(base)
+  caps <- .time_caps_mark()
   bp <- once$collect(pool$collect(.build_panels(base, limits = limits)))
   pooled <- unlist(lapply(bp$panels, function(p) p$resolved), recursive = FALSE)
+  # every frame draws the frozen scales, not this build's own
+  .drop_time_caps(caps)
   frozen <- .train_scales(base, pooled)
   attr(frozen, "bin_range") <- once$collect(.frozen_bin_range(base))
   attr(frozen, "limits") <- limits

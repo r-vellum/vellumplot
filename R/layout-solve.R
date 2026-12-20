@@ -936,6 +936,9 @@ NULL
 # `ok = FALSE`: the compile is unwinding from an error, which a warning
 # turned into an error (`options(warn = 2)`) would hide: say nothing.
 .overrun_flush <- function(coll, ok = TRUE) {
+  if (isTRUE(ok) && length(coll$caps)) {
+    .flush_time_caps(coll)
+  }
   # (nothing left out but an aspect-locked panel that skipped its drops
   # still says it has almost no room, once)
   if (

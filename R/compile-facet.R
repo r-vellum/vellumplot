@@ -1716,7 +1716,10 @@ NULL
     spec
   }
   if (is.null(frozen_scales)) {
+    caps <- .time_caps_mark()
     shared <- .train_scales(tspec, all_res, titles = titles)
+    # a free axis is drawn from each panel's own scale, not the pooled one
+    .drop_time_caps(caps, names(free)[free])
   } else {
     shared <- frozen_scales
     free_x <- FALSE

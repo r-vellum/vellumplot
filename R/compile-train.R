@@ -1554,20 +1554,12 @@ NULL
     } else if (no_data) {
       .as_like_time(numeric(0), raw)
     } else if (!is.null(dbreaks) && is_classed) {
-      .cap_time_breaks(
-        scales::breaks_width(dbreaks)(.as_like_time(brng, raw)),
-        dbreaks,
-        "date_breaks"
-      )
+      .width_breaks(dbreaks, .as_like_time(brng, raw), "date_breaks", aesthetic)
     } else if (!is.null(dbreaks) && time_of_day) {
       # an interval ("90 min", "4 hours") steps times of day from midnight,
       # as ggplot2's scale_x_time() does
       .new_hms(as.numeric(
-        .cap_time_breaks(
-          scales::breaks_width(dbreaks)(.new_hms(brng)),
-          dbreaks,
-          "date_breaks"
-        ),
+        .width_breaks(dbreaks, .new_hms(brng), "date_breaks", aesthetic),
         units = "secs"
       ))
     } else {
@@ -1598,7 +1590,7 @@ NULL
       })
     dminor <- if (!is.null(scalespec)) scalespec@date_minor_breaks
     if (!is.null(dminor) && !no_data && (is_classed || time_of_day)) {
-      minor_breaks <- .time_minor_breaks(dminor, domain, raw, breaks)
+      minor_breaks <- .time_minor_breaks(dminor, domain, raw, breaks, aesthetic)
     }
     # `type` stays "continuous" so downstream (guides/coord) reads it as is; the
     # date/datetime nature is reported separately via `time_unit` (below), which a
@@ -1733,34 +1725,151 @@ NULL
 # warning; an ordinary axis has a few dozen breaks and is not touched.
 .MAX_TIME_BREAKS <- 1000L
 
-# `b`, the breaks the interval `width` (argument `arg`) steps, thinned to
-# every k-th break when there are more than `.MAX_TIME_BREAKS`.
-.cap_time_breaks <- function(b, width, arg) {
-  n <- length(b)
-  if (n <= .MAX_TIME_BREAKS) {
-    return(b)
+# The breaks the interval `width` (argument `arg` of the scale for `aes`)
+# steps over the range `r` (dates, date-times or times of day), as
+# `scales::breaks_width()` gives them, kept to every k-th break when there
+# are more than `.MAX_TIME_BREAKS`. An interval of a fixed length (seconds
+# to weeks) is counted from its first and last break before any is built,
+# and only the kept ones are: building every second of three days takes
+# seconds of its own. A month or year interval is built and then thinned.
+.width_breaks <- function(width, r, arg, aes = NULL) {
+  by_width <- scales::breaks_width(width)
+  step <- .fixed_time_step(width, r)
+  b <- NULL
+  if (!is.null(step)) {
+    lo <- by_width(c(r[1], r[1]))[1]
+    hi <- by_width(c(r[2], r[2]))
+    hi <- hi[length(hi)]
+    n <- round((as.numeric(hi) - as.numeric(lo)) / step) + 1
+    if (is.finite(n) && n > .MAX_TIME_BREAKS) {
+      k <- ceiling(n / .MAX_TIME_BREAKS)
+      b <- lo + seq(0, n - 1, by = k) * step
+    }
   }
-  k <- ceiling(n / .MAX_TIME_BREAKS)
-  b <- b[seq(1L, n, by = k)]
-  cli::cli_warn(c(
-    "{.arg {arg}} = {.val {width}} gives {format(n, big.mark = ',')} breaks; keeping one in every {k} ({length(b)}).",
-    i = "Give a wider interval for fewer breaks."
-  ))
+  if (is.null(b)) {
+    b <- by_width(r)
+    n <- length(b)
+    if (n <= .MAX_TIME_BREAKS) {
+      return(b)
+    }
+    k <- ceiling(n / .MAX_TIME_BREAKS)
+    b <- b[seq(1L, n, by = k)]
+  }
+  kept <- sum(.in_range_tol(as.numeric(b), as.numeric(r)))
+  .note_time_cap(
+    c(
+      "{.arg {arg}} = {.val {width}} gives {format(n, big.mark = ',')} breaks{if (!is.null(aes)) paste0(' on the ', aes, ' scale')}; keeping one in every {k} ({kept}).",
+      i = "Give a wider interval for fewer breaks."
+    ),
+    aes,
+    rlang::current_env()
+  )
   b
+}
+
+# The length of one step of the interval `width` in the units of `r` (days
+# for dates, seconds otherwise) when every step is the same length, as
+# `scales::breaks_width()` steps it: seconds to weeks, and for a time of day
+# every unit (a month counts 31 days there). NULL for a calendar month or
+# year, or an interval it does not read.
+.fixed_time_step <- function(width, r) {
+  if (!rlang::is_string(width)) {
+    return(NULL)
+  }
+  parts <- strsplit(width, " ", fixed = TRUE)[[1]]
+  mult <- if (length(parts) == 1L) {
+    1
+  } else {
+    suppressWarnings(as.numeric(parts[[1]]))
+  }
+  unit <- sub("s$", "", parts[[length(parts)]])
+  secs <- c(sec = 1, min = 60, hour = 3600, day = 86400, week = 604800)
+  if (!isTRUE(is.finite(mult) && mult > 0)) {
+    return(NULL)
+  }
+  if (inherits(r, "difftime")) {
+    all <- c(secs, month = 31 * 86400, year = 365 * 86400)
+    if (!unit %in% names(all) || !identical(units(r), "secs")) {
+      return(NULL)
+    }
+    return(mult * all[[unit]])
+  }
+  if (inherits(r, "Date")) {
+    days <- c(day = 1, week = 7)
+    return(if (unit %in% names(days)) mult * days[[unit]])
+  }
+  if (inherits(r, "POSIXct") && unit %in% names(secs)) {
+    return(mult * secs[[unit]])
+  }
+  NULL
+}
+
+# Report that an interval's breaks were thinned (`msg`, a cli message
+# evaluated in `env`). In a compile the report waits in the compile's
+# collector until the plot is drawn (`.overrun_flush()`), so an axis that is
+# trained more than once, or a pooled scale no panel draws, does not repeat
+# it; outside one it warns at once.
+.note_time_cap <- function(msg, aes, env) {
+  coll <- .ctx_compile()$overrun
+  if (is.null(coll)) {
+    cli::cli_warn(msg, .envir = env)
+    return(invisible())
+  }
+  text <- cli::format_inline(msg[[1]], .envir = env)
+  coll$caps <- c(coll$caps, list(list(aes = aes %||% "", text = text)))
+  invisible()
+}
+
+# The number of thinned-break reports `.note_time_cap()` holds, to mark
+# where a training starts; `.drop_time_caps()` forgets those made after it
+# (for `aes` only, if given) when that training is not drawn.
+.time_caps_mark <- function() {
+  length(.ctx_compile()$overrun$caps)
+}
+.drop_time_caps <- function(from, aes = NULL) {
+  coll <- .ctx_compile()$overrun
+  n <- length(coll$caps)
+  if (is.null(coll) || n <= from) {
+    return(invisible())
+  }
+  later <- seq_len(n) > from
+  hit <- vapply(coll$caps, function(e) is.null(aes) || e$aes %in% aes, NA)
+  coll$caps <- coll$caps[!(later & hit)]
+  invisible()
+}
+
+# One warning for each distinct thinned-break report a compile (or an
+# animation's compiles) collected.
+.flush_time_caps <- function(coll) {
+  for (text in unique(vapply(coll$caps, `[[`, "", "text"))) {
+    cli::cli_warn(c(
+      "{text}",
+      i = "Give a wider interval for fewer breaks."
+    ))
+  }
+  coll$caps <- list()
+  invisible()
 }
 
 # The minor breaks of a date or time axis stepped by its `date_minor_breaks`
 # interval `width` over the expanded range `domain`, as ggplot2's, in native
 # units (days or seconds). A minor break at a major one (`breaks`) is left
 # out: the major gridline covers it.
-.time_minor_breaks <- function(width, domain, raw, breaks) {
+.time_minor_breaks <- function(width, domain, raw, breaks, aes = NULL) {
   rng <- range(domain)
   m <- if (inherits(raw, c("Date", "POSIXct"))) {
-    as.numeric(scales::breaks_width(width)(.as_like_time(rng, raw)))
+    as.numeric(.width_breaks(
+      width,
+      .as_like_time(rng, raw),
+      "date_minor_breaks",
+      aes
+    ))
   } else {
-    as.numeric(scales::breaks_width(width)(.new_hms(rng)), units = "secs")
+    as.numeric(
+      .width_breaks(width, .new_hms(rng), "date_minor_breaks", aes),
+      units = "secs"
+    )
   }
-  m <- .cap_time_breaks(m, width, "date_minor_breaks")
   m <- m[.in_range_tol(m, rng)]
   tol <- 1e-9 * diff(rng)
   m[!vapply(m, function(v) any(abs(v - breaks) <= tol), logical(1))]
@@ -2362,10 +2471,11 @@ NULL
     mean(rng)
   } else if (!is.null(time_proto) && !is.null(dbreaks)) {
     as.numeric(
-      .cap_time_breaks(
-        scales::breaks_width(dbreaks)(.as_like_time(rng, time_proto)),
+      .width_breaks(
         dbreaks,
-        "date_breaks"
+        .as_like_time(rng, time_proto),
+        "date_breaks",
+        aes
       ),
       units = if (inherits(time_proto, "hms")) "secs"
     )
@@ -3507,6 +3617,7 @@ NULL
       (isTRUE(co@radial) || is.null(scalespec) || is.null(scalespec@expand)))
   pad_ends <- if (data_breaks) c(FALSE, FALSE) else .coord_expand_ends(co, aes)
   pad_trans <- .coord_pad_trans(co, aes)
+  caps <- .time_caps_mark()
   sc <- .train_position(
     aes,
     values,
@@ -3532,6 +3643,8 @@ NULL
   )
   if (!is.null(ext)) {
     values <- c(values, list(ext))
+    # (the axis is drawn from this second training)
+    .drop_time_caps(caps)
     sc <- .train_position(
       aes,
       values,
