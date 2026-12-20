@@ -2114,13 +2114,14 @@ NULL
   if (is.null(pal)) {
     pal <- .theme_palette(spec, type)
   }
-  # With no colour scale of its own, an ordered factor takes the viridis
+  # With no colour scale type of its own, an ordered factor takes the viridis
   # palette, as ggplot2's default `scale_colour_ordinal()` gives it: its
   # levels read as a sequence. An explicit discrete scale without a palette
-  # (`scale_color_discrete()`) keeps the qualitative one, as in ggplot2.
+  # (`scale_color_discrete()`) keeps the qualitative one, as in ggplot2; a
+  # guide alone (`guides(color = )`) sets no type, so it keeps viridis.
   if (
     is.null(pal) &&
-      is.null(scalespec) &&
+      !explicit_type &&
       identical(type, "discrete") &&
       .all_ordered(values)
   ) {
