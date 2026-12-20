@@ -313,6 +313,17 @@ Why: a sqrt axis has no values below zero.
 
 There is no option for the ggplot2 result.
 
+### A nudge past a sqrt axis's origin stops at zero
+
+`position_nudge()` shifts in square-root units on a `scale_y_sqrt()` axis, as
+in ggplot2. A point or bar end nudged below zero there (`y = 0.25` with
+`position_nudge(y = -1)`, or the base of a bar nudged down) is held at zero;
+ggplot2 places it at its negative position in square-root space.
+
+Why: a sqrt axis has no values below zero.
+
+There is no option for the ggplot2 result.
+
 ### Hexagon cells differ from ggplot2's
 
 `mark_hex()` bins on its own hexagonal lattice, with flat-topped cells.

@@ -15,10 +15,14 @@ NULL
 #' `mark_point(position = position_jitter(width = 0.2))`). A bare string
 #' (`position = "dodge"`) still works and uses the defaults.
 #'
-#' * `position_nudge()` shifts every element by a constant amount in **data**
-#'   units — handy for offsetting labels from points. Along a discrete axis
-#'   one unit is one category band, and the axis widens to the shifted marks
-#'   (to the edges of bars and error bars), as in ggplot2.
+#' * `position_nudge()` shifts every element by a constant amount in the
+#'   axis's **transformed** units, as in ggplot2 — handy for offsetting labels
+#'   from points. On a `scale_y_log10()` axis `y = 1` multiplies by 10, and a
+#'   bar nudged along its length moves its base from 1 too; on a reversed
+#'   axis a positive nudge still moves up. A nudge past a square-root axis's
+#'   origin stops at zero. Along a discrete axis one unit is one category
+#'   band, and the axis widens to the shifted marks (to the edges of bars and
+#'   error bars), as in ggplot2.
 #' * `position_jitter()` adds uniform random noise; `width`/`height` are the
 #'   maximum shift in data units (default: 40% of the resolution), `seed` makes
 #'   it reproducible.
@@ -55,7 +59,7 @@ NULL
 #'   shape (ggforce's sina). `width` is the maximum spread as a fraction of the
 #'   category band (default `0.8`).
 #'
-#' @param x,y `position_nudge()` shift (data units).
+#' @param x,y `position_nudge()` shift (in the axis's transformed units).
 #' @param width,height Maximum jitter (data units); `NULL` uses the default. For
 #'   `position_sina()`, `width` is the spread as a fraction of the band. For
 #'   `position_dodge()` and `position_dodge2()`, `width` is the total

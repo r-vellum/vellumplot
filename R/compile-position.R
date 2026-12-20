@@ -96,11 +96,12 @@ NULL
 # adds the transformed heights and maps the stacked ends back to data units:
 # bars on a log axis stack from 1 (log 0), each adding its log height.
 .apply_position <- function(L, trans = NULL) {
-  # Nudge shifts every element by a constant in data units, before training
-  # so the shifted positions stay in view. Any mark. It runs on the data axes,
-  # not a horizontal bar's swapped ones: `x = ` shifts along x, as in ggplot2.
+  # Nudge shifts every element by a constant in transformed units, before
+  # training so the shifted positions stay in view. Any mark. It runs on the
+  # data axes, not a horizontal bar's swapped ones: `x = ` shifts along x, as
+  # in ggplot2.
   if (identical(L$position, "nudge")) {
-    return(.position_nudge(L))
+    return(.position_nudge(L, trans))
   }
   tr <- if (.flips_xy(L)) trans$x else trans$y
   .with_bar_orient(L, function(L) .apply_position_xy(L, tr))
@@ -556,20 +557,26 @@ NULL
 }
 
 # Shift the numeric x- and y-family positions (`x`, `xmin`, `xmax`, `xend`,
-# and the y ones) by the nudge amount (data units), as ggplot2's
-# `position_nudge()` does, so a mark drawn from its edges (a `mark_bin2d()`
-# cell) moves whole. A discrete channel has no positions until its scale is
-# trained: its shift is kept in `L$nudge_native` (per axis, in bands), as
-# ggplot2 shifts the mapped positions. Bars take it in `.bar_geometry()`,
-# other marks in `.nudge_native()`, and the axis widens to the shifted
-# marks (`.discrete_bar_extent()`).
-.position_nudge <- function(L) {
+# and the y ones) by the nudge amount, as ggplot2's `position_nudge()` does,
+# so a mark drawn from its edges (a `mark_bin2d()` cell) moves whole. As in
+# ggplot2 the shift is in the axis's transformed units (`trans`, from
+# `.stat_trans()`): `y = 1` on a log10 axis multiplies by 10, and on a
+# reversed axis it still moves up. The shifted values are mapped back to data
+# units by `.stat_trans_inverse()`, so one that leaves the transform's domain
+# (below 0 on a square-root axis) is held at its edge. A discrete channel has
+# no positions until its scale is trained: its shift is kept in
+# `L$nudge_native` (per axis, in bands), as ggplot2 shifts the mapped
+# positions. Bars take it in `.bar_geometry()`, other marks in
+# `.nudge_native()`, and the axis widens to the shifted marks
+# (`.discrete_bar_extent()`).
+.position_nudge <- function(L, trans = NULL) {
   nudge <- list(
     x = L$stat_params$nudge_x %||% 0,
     y = L$stat_params$nudge_y %||% 0
   )
   # A bar nudged along its length moves whole, base and tip, as in ggplot2:
-  # its baseline becomes a lower end that the shift below moves too.
+  # its baseline becomes a lower end that the shift below moves too. The
+  # base is 0 in transformed units, as a bar is drawn from (1 on a log axis).
   if (identical(L$mark, "bar") && L$n) {
     va <- .value_axis(L)
     vmin <- paste0(va, "min")
@@ -578,17 +585,28 @@ NULL
         is.null(L$values[[vmin]]) &&
         is.numeric(L$values[[va]])
     ) {
-      L$values[[vmin]] <- rep(0, L$n)
+      base <- if (is.null(trans[[va]])) 0 else trans[[va]]$inverse(0)
+      L$values[[vmin]] <- rep(if (is.finite(base)) base else 0, L$n)
     }
   }
   for (axis in c("x", "y")) {
     if (nudge[[axis]] == 0) {
       next
     }
+    tr <- trans[[axis]]
     fam <- if (identical(axis, "x")) .X_AES else .Y_AES
     for (a in intersect(fam, names(L$values))) {
-      if (is.numeric(L$values[[a]])) {
-        L$values[[a]] <- L$values[[a]] + nudge[[axis]]
+      v <- L$values[[a]]
+      if (is.numeric(v) && !is.null(tr)) {
+        # a value the axis cannot show (0 on a log axis) stays as it is, and
+        # is counted into the "Removed n rows" warning
+        tv <- suppressWarnings(tr$transform(v))
+        out <- .stat_trans_inverse(tv + nudge[[axis]], tr)
+        keep <- !is.finite(tv)
+        out[keep] <- v[keep]
+        L$values[[a]] <- out
+      } else if (is.numeric(v)) {
+        L$values[[a]] <- v + nudge[[axis]]
       } else {
         L$nudge_native[[axis]] <- nudge[[axis]]
       }
