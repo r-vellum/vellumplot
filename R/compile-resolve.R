@@ -454,6 +454,16 @@ NULL
   # together). Pure data -- NOT keyed here (untouched by `.resolve_interactivity`);
   # the emitter attaches it only when the plot is interactive, so the static
   # render stays byte-identical.
+  # a nudge given one per row reads its rows' values from the hidden column
+  # it was stored in (`.tie_row_nudges()`), so it follows them through every
+  # subset of the data: a facet panel, an animation state, a page
+  for (nm in c("nudge_x", "nudge_y")) {
+    col <- layer@params[[paste0(nm, "_col")]]
+    if (is.character(col) && is.null(values[[nm]]) && is.numeric(data[[col]])) {
+      values[[nm]] <- data[[col]]
+    }
+  }
+
   graph_identity <- NULL
   if (
     layer@mark %in% c("nodes", "node_text", "node_pie") && !is.null(data$name)

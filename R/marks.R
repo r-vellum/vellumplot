@@ -368,6 +368,64 @@ after_stat <- function(x) x
 }
 
 # Capture `...` plus the explicit geometry args, append a LayerSpec.
+# A text mark's `nudge_x` / `nudge_y` (mm) is one nudge, or one per row of
+# its data, as ggplot2 asks of an aesthetic; any other length would fail
+# when the plot is drawn.
+.check_nudge_lengths <- function(params, data, call = rlang::caller_env()) {
+  n <- if (is.data.frame(data)) nrow(data)
+  for (nm in intersect(c("nudge_x", "nudge_y"), names(params))) {
+    k <- length(params[[nm]])
+    if (k > 1L && !identical(k, n)) {
+      what <- if (is.null(n)) "" else " or the number of rows ({n})"
+      cli::cli_abort(
+        paste0("{.arg {nm}} must be length 1", what, ", not {k}."),
+        call = call
+      )
+    }
+  }
+  invisible()
+}
+
+# Columns vellumplot adds to a plot's or layer's data for its own use (the
+# hidden per-row nudges of `.tie_row_nudges()`), named `.vellumplot_*`. They
+# travel with the spec (`spec_to_json()`) but stay out of what a user sees:
+# printed specs, provenance payloads, Vega-Lite data.
+.is_hidden_col <- function(nm) grepl("^\\.vellumplot_", nm)
+
+# `d` without its hidden columns (`.is_hidden_col()`); NULL stays NULL.
+.user_columns <- function(d) {
+  if (is.null(d) || !length(names(d))) {
+    return(d)
+  }
+  d[, !.is_hidden_col(names(d)), drop = FALSE]
+}
+
+# A nudge given one per row (`mark_text(nudge_x = )`, mm) is stored as a
+# hidden column of the layer's data (its own, else the plot's), named in the
+# param `nudge_x_col`, so it stays with its rows whatever subsets the data
+# later (a facet panel, an animation state, a page, rows dropped for a
+# missing position); `.resolve_layer()` reads it back as a per-row channel.
+# Returns the `params`, the layer `data` and the `plot`.
+.tie_row_nudges <- function(params, data, plot) {
+  k <- length(plot@layers) + 1L
+  for (nm in intersect(c("nudge_x", "nudge_y"), names(params))) {
+    v <- params[[nm]]
+    rows <- if (is.data.frame(data)) data else plot@data
+    if (length(v) < 2L || !is.data.frame(rows) || length(v) != nrow(rows)) {
+      next
+    }
+    col <- sprintf(".vellumplot_%s_%d", nm, k)
+    if (is.data.frame(data)) {
+      data[[col]] <- as.numeric(v)
+    } else {
+      plot@data[[col]] <- as.numeric(v)
+    }
+    params[[nm]] <- NULL
+    params[[paste0(nm, "_col")]] <- col
+  }
+  list(params = params, data = data, plot = plot)
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -435,6 +493,15 @@ after_stat <- function(x) x
   if (length(const_params)) {
     split$params <- utils::modifyList(split$params, const_params)
   }
+  .check_nudge_lengths(
+    split$params,
+    data %||% plot@data,
+    call = rlang::caller_env()
+  )
+  tied <- .tie_row_nudges(split$params, data, plot)
+  split$params <- tied$params
+  data <- tied$data
+  plot <- tied$plot
   # `effects` is a reserved argument, not an aesthetic: catch it arriving via `...`
   # on a mark that does not expose an `effects` argument.
   if ("effects" %in% c(names(split$encoding), names(split$params))) {

@@ -924,3 +924,31 @@ test_that("a stat that drops its layer in one panel names that panel", {
     class = "vellumplot_stat_dropped"
   )
 })
+
+test_that("a text nudge given per row moves each row by its own amount in every panel", {
+  d <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    f = c("a", "b", "a", "b"),
+    lab = letters[1:4]
+  )
+  label_y <- function(p) {
+    nd <- utils::getFromNamespace(".resolved_nodes", "vellum")(
+      vellum::as_vellum_scene(p)
+    )
+    tx <- nd[nd$kind == "text" & nd$label %in% d$lab, ]
+    # (the strip labels "a" and "b" come after the marks' text)
+    tx <- tx[!duplicated(tx$label), ]
+    stats::setNames(tx$y0, tx$label)[d$lab]
+  }
+  base <- vplot(d) |> facet_wrap(~f)
+  plain <- label_y(base |> mark_text(x = x, y = y, label = lab))
+  nudged <- label_y(
+    base |> mark_text(x = x, y = y, label = lab, nudge_y = c(0, 10, 20, 30))
+  )
+  # 0, 10, 20 and 30 mm up, at 96 px to the inch
+  expect_equal(unname(plain - nudged), c(0, 10, 20, 30) / 25.4 * 96)
+  # and so after a round trip through JSON, read as untrusted
+  p <- base |> mark_text(x = x, y = y, label = lab, nudge_y = c(0, 10, 20, 30))
+  expect_equal(label_y(spec_from_json(spec_to_json(p))), nudged)
+})

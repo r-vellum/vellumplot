@@ -328,6 +328,9 @@ NULL
   "root_label",
   "nudge_x",
   "nudge_y",
+  # the hidden data column a per-row nudge is kept in (`.tie_row_nudges()`)
+  "nudge_x_col",
+  "nudge_y_col",
   "parse",
   "hjust",
   "interpolate",
@@ -369,6 +372,8 @@ NULL
   interpolate = "flag",
   flip = "flag",
   sort = "string",
+  nudge_x_col = "nudge column",
+  nudge_y_col = "nudge column",
   link_color = "string",
   direction = "string",
   flow = "string",
@@ -964,6 +969,9 @@ NULL
       (is.numeric(v) || is.character(v) || (is.logical(v) && all(is.na(v)))),
     flag = is.logical(v) && one,
     string = is.character(v) && one,
+    "nudge column" = is.character(v) &&
+      one &&
+      grepl("^\\.vellumplot_nudge_[xy]_[0-9]+$", v),
     "string or NA" = is.atomic(v) &&
       length(v) == 1L &&
       (is.character(v) || is.na(v)),
@@ -986,6 +994,7 @@ NULL
   values = "numbers, strings or null",
   flag = "`true` or `false`",
   string = "a single string",
+  "nudge column" = "the name of a hidden nudge column (`.vellumplot_nudge_x_1`)",
   "string or NA" = "a single string or null",
   "numbers or strings" = "numbers or strings",
   colours = "colour strings or palette numbers",

@@ -801,3 +801,96 @@ test_that("a British `colour =` keeps mark_count()'s size default", {
   L <- p@layers[[1]]
   expect_true(L@encoding[["size"]]@after)
 })
+
+test_that("a text nudge is one value or one per row", {
+  p <- vplot(mtcars)
+  expect_error(
+    mark_text(p, x = wt, y = mpg, label = cyl, nudge_x = c(1, 2, 3)),
+    "`nudge_x` must be length 1 or the number of rows \\(32\\), not 3"
+  )
+  expect_error(
+    mark_label(p, x = wt, y = mpg, label = cyl, nudge_y = 1:2),
+    "`nudge_y`"
+  )
+  q <- mark_text(p, x = wt, y = mpg, label = cyl, nudge_x = seq_len(32) / 10)
+  expect_no_error(vellum::as_vellum_scene(q))
+})
+
+test_that("a per-row text nudge stays with its rows in animation states, pages and reveals", {
+  labs <- paste0("L", 1:6)
+  d <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    g = c("u", "u", "v", "v", "u", "v"),
+    t = c(3, 1, 2, 6, 5, 4),
+    lab = labs
+  )
+  nudge <- c(0, 2, 4, 6, 8, 10)
+  label_y <- function(s) {
+    nd <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+    tx <- nd[nd$kind == "text" & nd$label %in% labs, ]
+    tx <- tx[!duplicated(tx$label), ]
+    stats::setNames(tx$y0, tx$label)
+  }
+  # the mm each drawn label moved up, against the same scene un-nudged
+  moved <- function(plain, nudged) {
+    a <- label_y(plain)
+    b <- label_y(nudged)
+    round((a[names(b)] - b) / 96 * 25.4, 6)
+  }
+  text <- function(p, n) mark_text(p, x = x, y = y, label = lab, nudge_y = n)
+  want <- stats::setNames(nudge, labs)
+  states <- function(n) {
+    animate(text(vplot(d), n) |> transition_states(g), nframes = 4)@scenes
+  }
+  s1 <- states(nudge)
+  s0 <- states(0)
+  for (k in seq_along(s1)) {
+    m <- moved(s0[[k]], s1[[k]])
+    expect_equal(m, want[names(m)])
+  }
+  pages <- function(n) .facet_split(text(vplot(d) |> facet_wrap(~g), n))
+  p1 <- pages(nudge)
+  p0 <- pages(0)
+  for (k in seq_along(p1)) {
+    m <- moved(
+      vellum::as_vellum_scene(p0[[k]]),
+      vellum::as_vellum_scene(p1[[k]])
+    )
+    expect_equal(m, want[names(m)])
+  }
+  # rows revealed out of data order
+  reveal <- function(n) {
+    animate(text(vplot(d), n) |> transition_reveal(t), nframes = 3)@scenes
+  }
+  r1 <- reveal(nudge)
+  r0 <- reveal(0)
+  m <- moved(r0[[2]], r1[[2]])
+  expect_identical(sort(names(m)), c("L1", "L2", "L3"))
+  expect_equal(m, want[names(m)])
+})
+
+test_that("a per-row nudge's hidden column stays out of provenance, summaries and Vega-Lite data", {
+  d <- data.frame(x = 1:6, y = 1:6, lab = paste0("L", 1:6))
+  p <- vplot(d) |>
+    mark_text(x = x, y = y, label = lab, nudge_y = c(0, 2, 4, 6, 8, 10))
+  pl <- provenance_payload(p, values = TRUE)
+  expect_identical(unlist(pl$fields), names(d))
+  expect_identical(unlist(pl$sources$plot$fields), names(d))
+  expect_identical(names(pl$data[[1]]), names(d))
+  out <- cli::cli_fmt(summary(p))
+  expect_match(out, "6x3 (3 columns)", fixed = TRUE, all = FALSE)
+  expect_match(paste(out, collapse = " "), "nudge_y = 0, 2, 4, 6, 8, 10")
+  expect_no_match(paste(out, collapse = " "), "vellumplot_nudge")
+  expect_identical(names(spec_to_vegalite(p)$data$values[[1]]), names(d))
+  # an untrusted spec may name only a hidden nudge column
+  json <- spec_to_json(p)
+  bad <- gsub(
+    '"nudge_y_col": ".vellumplot_nudge_y_1"',
+    '"nudge_y_col": "lab"',
+    json,
+    fixed = TRUE
+  )
+  expect_false(identical(bad, json))
+  expect_error(spec_from_json(bad), "hidden nudge column")
+})

@@ -136,15 +136,26 @@ NULL
 }
 
 # One line per layer: `mark_point(x = wt, y = mpg, color = hp)  [size = 3]`.
-.format_layer <- function(layer) {
+.format_layer <- function(layer, data = NULL) {
   enc <- vapply(
     names(layer@encoding),
     function(nm) paste0(nm, " = ", .channel_label(layer@encoding[[nm]])),
     character(1)
   )
+  # a per-row nudge prints as the values it holds in its hidden column
+  # (`.tie_row_nudges()`), under its own name
+  params <- layer@params
+  for (nm in c("nudge_x", "nudge_y")) {
+    col <- params[[paste0(nm, "_col")]]
+    if (is.null(col)) {
+      next
+    }
+    params[[paste0(nm, "_col")]] <- NULL
+    params[[nm]] <- (layer@data %||% data)[[col]]
+  }
   par <- vapply(
-    names(layer@params),
-    function(nm) paste0(nm, " = ", .format_param(layer@params[[nm]])),
+    names(params),
+    function(nm) paste0(nm, " = ", .format_param(params[[nm]])),
     character(1)
   )
   out <- paste0("mark_", layer@mark, "(", paste(enc, collapse = ", "), ")")
@@ -191,7 +202,7 @@ NULL
 
 # Print a readable tree: data dims, page size, layers, declared scales.
 .print_plotspec <- function(x, ...) {
-  d <- x@data
+  d <- .user_columns(x@data)
   # A spec can carry no data frame (e.g. a graph spec built differently);
   # report 0x0 rather than let nrow(NULL)/ncol(NULL) mangle the summary line.
   nr <- nrow(d) %||% 0L
@@ -201,7 +212,11 @@ NULL
   )
   if (length(x@layers)) {
     cli::cli_h3("layers")
-    cli::cli_ul(vapply(x@layers, .format_layer, character(1)))
+    cli::cli_ul(vapply(
+      x@layers,
+      function(l) .format_layer(l, x@data),
+      character(1)
+    ))
   } else {
     cli::cli_text("{.emph no layers}")
   }

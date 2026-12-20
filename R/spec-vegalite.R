@@ -2224,6 +2224,8 @@ NULL
     return(NULL)
   }
   cols <- data_ir$values
+  # (vellumplot's own hidden columns, such as a per-row nudge, are not data)
+  cols <- cols[!.is_hidden_col(names(cols))]
   types <- data_ir$value_types %||% list()
   for (nm in names(cols)) {
     if (identical(types[[nm]], "POSIXct")) {
