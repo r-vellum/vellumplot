@@ -244,7 +244,13 @@ computes the labels and \code{labels = NULL} hides them (the keys stay).
 breaks. The default labels are plain numbers, in scientific notation only
 for extreme breaks, as on \code{\link[=scale_x_continuous]{scale_x_continuous()}}.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title, or \code{NULL} to derive from the encoding. ggplot2
+takes the title first, so \verb{scale_*_continuous()}, \verb{scale_*_gradient()}
+and \verb{scale_*_gradient2()} given one string or an \code{\link[=expression]{expression()}} in place
+of \code{palette} or \code{low} (and no \code{name}) read it as the title when it is no
+palette name or colour: \code{scale_colour_continuous("Horsepower")} works as
+in ggplot2. A string that names a palette or colour stays one; write
+\verb{name = } there.}
 
 \item{oob}{For the continuous scales (\verb{scale_*_continuous()},
 \verb{_gradient()}, \verb{_gradient2()}, \verb{_gradientn()}), what to do with values

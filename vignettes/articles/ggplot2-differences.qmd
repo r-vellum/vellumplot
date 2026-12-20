@@ -145,7 +145,11 @@ A position scale's first argument after the plot is `limits` (`style` on
 `scale_x_binned()`), where ggplot2's is `name`. A continuous, date or time
 scale reads one string or an expression there as the title, so
 `scale_y_continuous("Weight")` and `scale_x_date("Day")` work as in
-ggplot2. A discrete scale reads one string as its one level.
+ggplot2. A discrete scale reads one string as its one level. The
+continuous colour scales take a palette (`palette`, `low`, `option`) first:
+`scale_colour_continuous("Horsepower")` reads one string there as the
+legend title too, unless it names a palette or a colour, so
+`scale_colour_gradient("red")` still sets the low colour.
 
 Why: a discrete scale's limits can be a single level, so a lone string is
 ambiguous there.
