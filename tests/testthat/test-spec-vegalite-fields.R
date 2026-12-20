@@ -638,6 +638,20 @@ test_that("a date axis exports on a utc scale with the format vellumplot labels 
   )
 })
 
+test_that("a quarterly date axis exports its month-and-year labels and round-trips", {
+  d <- data.frame(day = as.Date("2020-02-10") + c(0, 120, 250, 330))
+  p <- vplot(d) |> mark_histogram(x = day, bins = 4)
+  # pretty() labels breaks three months apart "Apr 2020", which Vega-Lite
+  # would label "April" and "2021" without the format
+  expect_match(
+    .label_text(.build_panels(p)$scales$x$labels),
+    "^(Jan|Apr|Jul|Oct) 202[01]$"
+  )
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$axis$format, "%b %Y")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
 test_that("date_minor_breaks is reported, as Vega-Lite draws no minor gridlines", {
   d <- data.frame(day = as.Date("2020-01-01") + 0:40, v = 1:41)
   p <- vplot(d) |> mark_line(x = day, y = v)
