@@ -210,9 +210,17 @@ there, reported.</p>
 <p>Limits with an open end (<code>limits = c(NA, 10)</code>) export the other end alone,
 as the scale's <code>domainMin</code> or <code>domainMax</code>, and import as such limits.</p>
 <p>A rule at a constant intercept (<code><a href="mark_point.html">mark_rule()</a></code> with <code>y = 5</code>) exports it as
-the <code>datum</code> of its position channel, in the data's units, and a rule's
-datum imports as its intercept. Vega-Lite draws a rule with both an x and
-a y datum as a point, so a rule given both keeps its y and reports its x.</p>
+the <code>datum</code> of its position channel, in the data's units (a date or
+date-time, or a number on a date or date-time axis, as a DateTime), and a
+rule's datum imports as its intercept: a number as it is, a date (a
+DateTime or date text) as the <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code> call that makes it, a date-time
+as its seconds since 1970; any other datum is reported. Several
+intercepts (<code>yintercept = c(2, 4)</code>) export as rows of the layer's own
+data, which import back as the intercepts (reported in a faceted plot,
+whose inner view takes no data); an intercept mapped to a column is
+reported. Vega-Lite draws a rule with both an x
+and a y datum as a point, so a rule given both keeps its y and reports
+its x.</p>
 <p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:
 <code>quantitative</code> for a continuous or binned scale, <code>temporal</code> for a date or
 date-time one, <code>ordinal</code> for a discrete scale over an ordered factor and

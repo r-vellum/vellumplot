@@ -156,9 +156,16 @@ limits.
 A rule at a constant intercept
 ([`mark_rule()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
 with `y = 5`) exports it as the `datum` of its position channel, in the
-data's units, and a rule's datum imports as its intercept. Vega-Lite
-draws a rule with both an x and a y datum as a point, so a rule given
-both keeps its y and reports its x.
+data's units (a date or date-time, or a number on a date or date-time
+axis, as a DateTime), and a rule's datum imports as its intercept: a
+number as it is, a date (a DateTime or date text) as the
+[`as.Date()`](https://rdrr.io/r/base/as.Date.html) call that makes it, a
+date-time as its seconds since 1970; any other datum is reported.
+Several intercepts (`yintercept = c(2, 4)`) export as rows of the
+layer's own data, which import back as the intercepts (reported in a
+faceted plot, whose inner view takes no data); an intercept mapped to a
+column is reported. Vega-Lite draws a rule with both an x and a y datum
+as a point, so a rule given both keeps its y and reports its x.
 
 Every field carries its Vega-Lite `type`, read from the trained scale:
 `quantitative` for a continuous or binned scale, `temporal` for a date
