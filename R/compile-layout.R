@@ -3219,32 +3219,6 @@ NULL
   }
 }
 
-# The `check.overlap` keep mask of a position scale's labels, or NULL to keep
-# them all (no `check.overlap`, or an unknown panel size). Each label's extent
-# along the axis is measured through the grob the drawer builds; dodged rows are
-# checked row by row, as only labels in one row can collide.
-#
-# Without `check.overlap`, `short_mm` (the panel's laid-out extent along the
-# axis, 0 for a panel squeezed away; NA when unknown) thins the labels of a
-# panel squeezed far below what they need: when the panel is less
-# than `.THIN_SHARE` of the room a row of labels takes end to end, they pile
-# up, so the overlap rule drops the ones that collide (keeping the first, the
-# last, then the middle), and a panel less than half a label tall (or wide)
-# keeps none. A y label's room is its glyphs' height, not its line box. An
-# ordinary dense axis (its labels needing up to four times the panel) thins
-# by the same overlap rule wherever two unturned labels collide, whatever
-# the width (left alone, labels needing one to four times the panel would
-# overprint), but keeps every label that collides with none (or only
-# touches it, `.TOUCH_SHARE`). A lone label, and labels
-# the guide staggers (`n.dodge`) or turns (`angle`), are left as asked: the
-# user arranged those. Squeezed below `.THIN_SHARE`, thinned labels also
-# keep inside `room` (mm beyond the panel's low and high edge: half the
-# spacing to a neighbouring panel or cell, `Inf` at the figure's edge, where
-# the end-tick spacer holds them): an end label reaching past it is left out.
-# `collide = TRUE` (long x labels that collide and would wrap, but
-# the layout keeps them on one line: too tall to wrap, or a box too short,
-# `.x_labels_collide()`) thins them by the overlap rule however dense they
-# are, rather than overprint them.
 # The extent (mm) along `axis` of each tick label in `labels`, set in `el`
 # and turned `rot` degrees, as the drawn label grob measures it: its width
 # or its line's height, or for turned text the side of the box the turned
@@ -3289,6 +3263,32 @@ NULL
   out
 }
 
+# The `check.overlap` keep mask of a position scale's labels, or NULL to keep
+# them all (no `check.overlap`, or an unknown panel size). Each label's extent
+# along the axis is measured through the grob the drawer builds; dodged rows are
+# checked row by row, as only labels in one row can collide.
+#
+# Without `check.overlap`, `short_mm` (the panel's laid-out extent along the
+# axis, 0 for a panel squeezed away; NA when unknown) thins the labels of a
+# panel squeezed far below what they need: when the panel is less
+# than `.THIN_SHARE` of the room a row of labels takes end to end, they pile
+# up, so the overlap rule drops the ones that collide (keeping the first, the
+# last, then the middle), and a panel less than half a label tall (or wide)
+# keeps none. A y label's room is its glyphs' height, not its line box. An
+# ordinary dense axis (its labels needing up to four times the panel) thins
+# by the same overlap rule wherever two unturned labels collide, whatever
+# the width (left alone, labels needing one to four times the panel would
+# overprint), but keeps every label that collides with none (or only
+# touches it, `.TOUCH_SHARE`). A lone label, and labels
+# the guide staggers (`n.dodge`) or turns (`angle`), are left as asked: the
+# user arranged those. Squeezed below `.THIN_SHARE`, thinned labels also
+# keep inside `room` (mm beyond the panel's low and high edge: half the
+# spacing to a neighbouring panel or cell, `Inf` at the figure's edge, where
+# the end-tick spacer holds them): an end label reaching past it is left out.
+# `collide = TRUE` (long x labels that collide and would wrap, but
+# the layout keeps them on one line: too tall to wrap, or a box too short,
+# `.x_labels_collide()`) thins them by the overlap rule however dense they
+# are, rather than overprint them.
 .axis_keep <- function(
   sc,
   el,
