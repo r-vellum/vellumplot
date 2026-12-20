@@ -1737,10 +1737,18 @@ NULL
   step <- .fixed_time_step(width, r)
   b <- NULL
   if (!is.null(step)) {
+    # `breaks_width()` steps from the first break `lo` up to the end it
+    # rounds the range's top to, one step past it rounded down. That end
+    # need not lie on `lo`'s grid (a three-week step rounds each end to its
+    # own week), so the count is the steps from `lo` that reach it.
     lo <- by_width(c(r[1], r[1]))[1]
-    hi <- by_width(c(r[2], r[2]))
-    hi <- hi[length(hi)]
-    n <- round((as.numeric(hi) - as.numeric(lo)) / step) + 1
+    end <- if (inherits(r, "difftime")) {
+      hi <- by_width(c(r[2], r[2]))
+      hi[length(hi)]
+    } else {
+      by_width(rep(r[2] + step, 2L))[1]
+    }
+    n <- floor((as.numeric(end) - as.numeric(lo)) / step + 1e-9) + 1
     if (is.finite(n) && n > .MAX_TIME_BREAKS) {
       k <- ceiling(n / .MAX_TIME_BREAKS)
       b <- lo + seq(0, n - 1, by = k) * step

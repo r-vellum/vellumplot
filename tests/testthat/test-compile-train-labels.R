@@ -952,6 +952,20 @@ test_that("a fixed date interval is thinned to every k-th break without building
     "1,446 breaks"
   )
   expect_lte(length(b), 1000L)
+  # exactly 1,000 breaks, whose top end is on a grid of its own, are all kept
+  r <- as.POSIXct(
+    c("2016-03-01 05:53:09", "2073-08-13 05:59:05"),
+    tz = "America/St_Johns"
+  )
+  expect_length(scales::breaks_width("3 weeks")(r), 1000L)
+  expect_no_warning(b <- .width_breaks("3 weeks", r, "date_breaks"))
+  expect_identical(b, scales::breaks_width("3 weeks")(r))
+  p <- vplot(data.frame(t = r, v = 1:2)) |>
+    mark_line(x = t, y = v) |>
+    scale_x_datetime(date_breaks = "3 weeks") |>
+    coord_cartesian(expand = FALSE) |>
+    theme(axis.text.x = element_blank())
+  expect_no_warning(vellum::as_vellum_scene(p))
   # an ordinary interval is built as it is
   expect_no_warning(b <- .width_breaks("1 year", d, "date_breaks"))
   expect_identical(b, scales::breaks_width("1 year")(d))
