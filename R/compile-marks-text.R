@@ -236,9 +236,12 @@ NULL
 .LABEL_BORDER_LWD <- 0.25 * 72.27 / 25.4
 
 # A label box size (`label_padding`, `label_radius`) in millimetres, from a vellum
-# unit (`vl_unit(0.25, "line")`, where a line is one of 12pt text, as in
-# ggplot2's panel) or a number of millimetres.
+# unit (`vl_unit(0.25, "line")`, where a line is one of 12pt text) or a number
+# of millimetres. NULL stays NULL: the label's own size sets it.
 .label_mm <- function(x, arg, call = rlang::caller_env()) {
+  if (is.null(x)) {
+    return(NULL)
+  }
   if (vellum::is_unit(x)) {
     x <- vellum::vl_convert(x, "mm")
   }
@@ -294,8 +297,6 @@ NULL
   # border's width and line type may be mapped, as in ggplot2, and
   # `text_color` (ggplot2's `text.colour`) inks the text apart from the
   # border.
-  pad_mm <- L$params$label_padding %||%
-    .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
   border <- rep_len(L$params$border_color %||% col, n)
   lwd <- .mapped_linewidth(L, scales, n) %||%
     rep_len(.aes_param(L, "linewidth", .LABEL_BORDER_LWD), n)
@@ -312,9 +313,25 @@ NULL
     fontface = .aes_param(L, "fontface", NULL)
   )
   sized <- is.finite(fs)
-  ext <- .label_text_mm(label, ifelse(sized, fs, 8), gp, rich)
+  fs_m <- ifelse(sized, fs, 8)
+  ext <- .label_text_mm(label, fs_m, gp, rich)
+  # ggplot2 4.0 sizes the box on grid's height of the text, a capital
+  # letter's height (and a line per extra line), not on the line box the
+  # text is set in. The padding below the baseline is at least the depth of
+  # the descenders, and so is the padding above the capitals, so the
+  # capitals sit centred in the box and the descenders hang into its lower
+  # padding. Padding and corner radius default to ggplot2's 0.25 and 0.15
+  # lines of the label's own text.
+  fm <- .label_font_mm(gp, fs_m)
+  pad_mm <- L$params$label_padding %||% (0.25 * fm$line)
+  r_mm <- L$params$label_radius %||% (0.15 * fm$line)
+  cap_h <- ext$h - (fm$ascent + fm$descent) + fm$cap_height
+  margin <- pmax(pad_mm, fm$descender)
   ws <- ext$w + 2 * pad_mm
-  hs <- ext$h + 2 * pad_mm
+  hs <- cap_h + 2 * margin
+  # The text is set centred on its line box; this moves it so the capitals
+  # are centred in the box instead.
+  text_dy <- (fm$ascent - fm$descent - fm$cap_height) / 2
   # A missing label draws neither text nor its background box.
   keep <- .repel_keep(repel_on, xn, yn, if (!rich) label) & !missing & sized
 
@@ -328,11 +345,8 @@ NULL
   }
   a <- .elem_alpha(alpha[idx])
   xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
-  r <- vellum::vl_unit(
-    L$params$label_radius %||%
-      .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
-    "mm"
-  )
+  r_mm <- rep_len(r_mm, n)
+  r_of <- function(j) vellum::vl_unit(.one_or_all(r_mm[idx[j]]), "mm")
   # the border's width and line type for boxes `j` (of `idx`), NULL where
   # none is drawn
   box_lwd <- function(j) {
@@ -354,17 +368,23 @@ NULL
   bx <- if (repel_on) 0 else (0.5 - rep_len(hj, n)[idx]) * ws[idx]
   by <- if (repel_on) 0 else (0.5 - rep_len(vj, n)[idx]) * hs[idx]
   rad <- ang * pi / 180
-  cx <- bx * cos(rad) - by * sin(rad)
-  cy <- bx * sin(rad) + by * cos(rad)
-  cxy <- xy
-  if (any(cx != 0)) {
-    cxy$x <- xy$x + vellum::vl_unit(cx, "mm")
-  }
-  if (any(cy != 0)) {
-    cxy$y <- xy$y + vellum::vl_unit(cy, "mm")
+  # each box's centre, and its text's, in mm from the anchor, turned with
+  # the label
+  turn <- function(x, y, base) {
+    dx <- x * cos(rad) - y * sin(rad)
+    dy <- x * sin(rad) + y * cos(rad)
+    if (any(dx != 0)) {
+      base$x <- base$x + vellum::vl_unit(dx, "mm")
+    }
+    if (any(dy != 0)) {
+      base$y <- base$y + vellum::vl_unit(dy, "mm")
+    }
+    base
   }
   bx <- rep_len(bx, length(idx))
   by <- rep_len(by, length(idx))
+  cxy <- turn(bx, by, xy)
+  txy <- turn(bx, by + rep_len(text_dy, n)[idx], xy)
   # Key the background box, not the text on top: the rounded rect is the whole
   # label's hit target, and (being a keyed batch mark) it contributes exactly
   # one `scene_model()` row per label when keyed and none when not -- so a label
@@ -380,7 +400,7 @@ NULL
         y = cxy$y[j],
         width = vellum::vl_unit(ws[idx[j]], "mm"),
         height = vellum::vl_unit(hs[idx[j]], "mm"),
-        r = r,
+        r = r_of(j),
         sketch = sk,
         name = if (repel_on) .repel_name(0L, bg = TRUE),
         lwd = box_lwd(j),
@@ -403,7 +423,7 @@ NULL
         y = vellum::vl_unit(by[j], "mm"),
         width = vellum::vl_unit(ws[idx[j]], "mm"),
         height = vellum::vl_unit(hs[idx[j]], "mm"),
-        r = r,
+        r = r_of(j),
         sketch = sk,
         vp = vellum::vl_viewport(
           x = xy$x[j],
@@ -426,8 +446,8 @@ NULL
     scene,
     vellum::text_grob(
       label[idx],
-      cxy$x,
-      cxy$y,
+      txy$x,
+      txy$y,
       rot = .one_or_all(ang),
       name = if (repel_on) .repel_name(0L),
       gp = gp,
@@ -464,6 +484,28 @@ NULL
     numeric(2)
   )
   list(w = wh[1, ], h = wh[2, ])
+}
+
+# The vertical metrics (mm) of the font `gp` names at each of the sizes
+# `size` (points), from `vellum::vl_font_metrics()`: the line box's `ascent`
+# and `descent`, the `cap_height` and `descender` (ink) depths, and `line`, a
+# line of that text (1.2 times its size). Metrics scale with the size, so they
+# are read once, at 100 pt.
+.label_font_mm <- function(gp, size) {
+  m <- vellum::vl_font_metrics(
+    family = gp@fontfamily %||% "",
+    fontface = gp@fontface %||% "plain",
+    fontsize = 100,
+    unit = "mm"
+  )
+  k <- size / 100
+  list(
+    ascent = m[["ascent"]] * k,
+    descent = m[["descent"]] * k,
+    cap_height = m[["cap_height"]] * k,
+    descender = m[["descender"]] * k,
+    line = 1.2 * size * 25.4 / 72
+  )
 }
 
 # A label's justification as a number in [0, 1]: numbers pass through, and
