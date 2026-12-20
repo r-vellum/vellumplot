@@ -3245,6 +3245,50 @@ NULL
 # the layout keeps them on one line: too tall to wrap, or a box too short,
 # `.x_labels_collide()`) thins them by the overlap rule however dense they
 # are, rather than overprint them.
+# The extent (mm) along `axis` of each tick label in `labels`, set in `el`
+# and turned `rot` degrees, as the drawn label grob measures it: its width
+# or its line's height, or for turned text the side of the box the turned
+# line takes. Plain single-line labels are shaped in one call, as shaping
+# them one at a time costs a font lookup apiece, a few milliseconds each,
+# which an axis of a thousand breaks pays a thousand times. NULL for any
+# other labels (rich, multi-line or missing), which are measured one by one.
+.axis_label_extents <- function(labels, el, rot, axis) {
+  if (
+    !is.character(labels) ||
+      anyNA(labels) ||
+      any(grepl("\n", labels, fixed = TRUE)) ||
+      is.null(el@size)
+  ) {
+    return(NULL)
+  }
+  memo <- .ctx_memo()
+  key <- paste0(
+    "keep-batch\u0001",
+    rlang::hash(list(labels, S7::props(el), rot, axis))
+  )
+  hit <- if (!is.null(memo)) memo[[key]]
+  if (!is.null(hit)) {
+    return(hit)
+  }
+  w <- .el_strwidth(labels, el, features = .TNUM)
+  h <- .el_strheight(labels, el, features = .TNUM)
+  turn <- rot %% 180 != 0
+  out <- if (turn) {
+    th <- rot * pi / 180
+    c <- abs(cos(th))
+    s <- abs(sin(th))
+    if (axis == "x") w * c + h * s else w * s + h * c
+  } else if (axis == "x") {
+    w
+  } else {
+    h
+  }
+  if (!is.null(memo)) {
+    assign(key, out, envir = memo)
+  }
+  out
+}
+
 .axis_keep <- function(
   sc,
   el,
@@ -3266,6 +3310,14 @@ NULL
   if (!n) {
     return(NULL)
   }
+  glyphs <- function(h) {
+    if (axis == "y" && short && rot == 0) {
+      # the glyphs of the last line, not its line box with the leading
+      em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+      h <- pmax(h - em + .GLYPH_EM * em, 0)
+    }
+    h
+  }
   extent <- function(l) {
     t <- function() .axis_text_grob(l, el, c("centre", "centre"), rot = rot)
     if (axis == "x") {
@@ -3273,15 +3325,9 @@ NULL
         vellum::grobwidth(t())
       }))
     }
-    h <- .measure_mm("keep-h", list(l, el, rot), function() {
+    glyphs(.measure_mm("keep-h", list(l, el, rot), function() {
       vellum::grobheight(t())
-    })
-    if (short && rot == 0) {
-      # the glyphs of the last line, not its line box with the leading
-      em <- .el_gpar_text(el)@fontsize * 25.4 / 72
-      h <- max(h - em + .GLYPH_EM * em, 0)
-    }
-    h
+    }))
   }
   nd <- g$n.dodge %||% 1L
   # a lone label, and labels the guide staggers or turns, are left as asked
@@ -3301,7 +3347,12 @@ NULL
       return(NULL)
     }
   }
-  size <- vapply(seq_len(n), function(i) extent(sc$labels[i]), numeric(1))
+  size <- .axis_label_extents(sc$labels, el, rot, axis)
+  size <- if (is.null(size)) {
+    vapply(seq_len(n), function(i) extent(sc$labels[i]), numeric(1))
+  } else {
+    glyphs(size)
+  }
   row <- (seq_len(n) - 1L) %% nd
   if (short) {
     # (labels needing less than four times the panel only thin where they
