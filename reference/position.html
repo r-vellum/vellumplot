@@ -165,9 +165,9 @@ dodge / jitter extents.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
 
 <ul><li><p><code>position_nudge()</code> shifts every element by a constant amount in <strong>data</strong>
-units — handy for offsetting labels from points. Bars also shift along a
-discrete axis, where one unit is one category band, and widen it to
-their shifted edges, as in ggplot2.</p></li>
+units — handy for offsetting labels from points. Along a discrete axis
+one unit is one category band, and the axis widens to the shifted marks
+(to the edges of bars and error bars), as in ggplot2.</p></li>
 <li><p><code>position_jitter()</code> adds uniform random noise; <code>width</code>/<code>height</code> are the
 maximum shift in data units (default: 40% of the resolution), <code>seed</code> makes
 it reproducible.</p></li>

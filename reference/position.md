@@ -90,9 +90,10 @@ A `vellumplot_position` object for a mark's `position` argument.
 ## Details
 
 - `position_nudge()` shifts every element by a constant amount in
-  **data** units — handy for offsetting labels from points. Bars also
-  shift along a discrete axis, where one unit is one category band, and
-  widen it to their shifted edges, as in ggplot2.
+  **data** units — handy for offsetting labels from points. Along a
+  discrete axis one unit is one category band, and the axis widens to
+  the shifted marks (to the edges of bars and error bars), as in
+  ggplot2.
 
 - `position_jitter()` adds uniform random noise; `width`/`height` are
   the maximum shift in data units (default: 40% of the resolution),
