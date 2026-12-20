@@ -124,8 +124,25 @@ default blue); a hollow mark (`filled: false`) keeps its colour as
 
 Stacked bars and areas whose fill levels are in another order than
 Vega-Lite's ascending one stack by an `order` computed from the levels,
-so the first level is on top, as vellumplot stacks it; the import leaves
-that computed order out.
+so the first level is on top, as vellumplot stacks it; a reversed stack
+(`position_stack(reverse = TRUE)`) sorts that order ascending, the first
+level at the bottom. The import leaves the computed order out and reads
+an ascending one as `reverse = TRUE`.
+
+A bar or area layer's position is the `stack` of its value channel:
+[`position_stack()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+writes none (Vega-Lite stacks grouped bars and areas by default),
+[`position_fill()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+writes `"normalize"`, and any other position over a grouping field
+writes `null`, so the groups overlap.
+[`position_dodge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+and
+[`position_dodge2()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+also offset the groups inside each band on `xOffset` (`yOffset` for
+horizontal bars); Vega-Lite has no offset on a continuous axis, so
+dodged bars there overlap, and a dodge `width` is not exported, both
+reported. The import reads these back: a grouped bar or area with no
+`stack` is stacked, as Vega-Lite draws it.
 
 A position scale's `oob` is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's `domain` and the rows outside
