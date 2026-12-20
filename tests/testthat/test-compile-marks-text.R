@@ -78,6 +78,89 @@ label_boxes <- function(p) {
   regmatches(layer, gregexpr("<path[^>]*>", layer))[[1]]
 }
 
+# The extents (mm) of the first layer's first label box, relative to a label
+# anchored at the centre of the panel (data 0.5, 0.5 on 0..1 scales).
+label_box_mm <- function(p) {
+  sc <- vellum::as_vellum_scene(
+    p |>
+      scale_x_continuous(limits = c(0, 1)) |>
+      scale_y_continuous(limits = c(0, 1))
+  )
+  pn <- vellum::scene_model(sc)$panels
+  pn <- pn[pn$name == "panel-1-1", ]
+  s <- paste(vellum::scene_svg(sc), collapse = "")
+  layer <- strsplit(s, 'data-vellum-id="layer-', fixed = TRUE)[[1]][2]
+  path <- regmatches(layer, regexpr('<path d="[^"]*"', layer))
+  num <- as.numeric(regmatches(path, gregexpr("-?[0-9.]+", path))[[1]])
+  xs <- num[c(TRUE, FALSE)]
+  ys <- num[c(FALSE, TRUE)]
+  ax <- (pn$px0 + pn$px1) / 2
+  ay <- (pn$py0 + pn$py1) / 2
+  mm <- function(px) px / 96 * 25.4
+  c(
+    left = mm(min(xs) - ax),
+    right = mm(max(xs) - ax),
+    bottom = mm(ay - max(ys)),
+    top = mm(ay - min(ys))
+  )
+}
+centre_label <- data.frame(x = 0.5, y = 0.5, l = "Hello world")
+
+test_that("mark_label() measures and draws its text in family and fontface", {
+  box <- function(...) {
+    label_box_mm(
+      vplot(centre_label) |> mark_label(x = x, y = y, label = l, ...)
+    )
+  }
+  pad <- 2 * 25.4 * 0.25 * 12 * 1.2 / 72
+  for (font in list(list(), list(family = "mono", fontface = "bold"))) {
+    b <- do.call(box, font)
+    w <- vellum::vl_strwidth(
+      "Hello world",
+      family = font$family %||% "",
+      fontface = font$fontface %||% "plain",
+      fontsize = 8,
+      unit = "mm"
+    )
+    expect_equal(b[["right"]] - b[["left"]], w + pad, tolerance = 0.02)
+  }
+  # the text is drawn in the face it was measured in
+  fonts <- vellum::scene_fonts(vellum::as_vellum_scene(
+    vplot(centre_label) |>
+      mark_label(x = x, y = y, label = l, family = "mono", fontface = "bold")
+  ))
+  plain <- vellum::scene_fonts(vellum::as_vellum_scene(
+    vplot(centre_label) |> mark_label(x = x, y = y, label = l)
+  ))
+  expect_true(any(!fonts$path %in% plain$path))
+})
+
+test_that("mark_label() hjust and vjust place the whole box against its anchor", {
+  box <- function(...) {
+    label_box_mm(
+      vplot(centre_label) |> mark_label(x = x, y = y, label = l, ...)
+    )
+  }
+  mid <- box()
+  w <- mid[["right"]] - mid[["left"]]
+  h <- mid[["top"]] - mid[["bottom"]]
+  expect_equal(unname(mid[c("left", "bottom")]), -c(w, h) / 2, tolerance = 0.01)
+  left <- box(hjust = 0)
+  expect_equal(left[["left"]], 0, tolerance = 0.01)
+  expect_equal(left[["right"]], w, tolerance = 0.01)
+  expect_equal(box(hjust = "right")[["right"]], 0, tolerance = 0.01)
+  top <- box(vjust = "top")
+  expect_equal(top[["top"]], 0, tolerance = 0.01)
+  expect_equal(top[["bottom"]], -h, tolerance = 0.01)
+  expect_equal(box(vjust = 0)[["bottom"]], 0, tolerance = 0.01)
+  # a turned label turns its justified box about the anchor: at 90 degrees
+  # hjust = 0 stands the box on the anchor
+  up <- box(hjust = 0, angle = 90)
+  expect_equal(up[["bottom"]], 0, tolerance = 0.02)
+  expect_equal(up[["top"]], w, tolerance = 0.02)
+  expect_equal(up[["right"]] - up[["left"]], h, tolerance = 0.02)
+})
+
 test_that("label boxes draw ggplot2's border in the text colour", {
   d2 <- data.frame(x = 1:2, y = 1:2, l = c("a", "b"), g = c("u", "v"))
   boxes <- label_boxes(vplot(d2) |> mark_label(x = x, y = y, label = l))

@@ -296,7 +296,6 @@ NULL
   # border.
   pad_mm <- L$params$label_padding %||%
     .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
-  pad <- vellum::vl_unit(2 * pad_mm, "mm")
   border <- rep_len(L$params$border_color %||% col, n)
   lwd <- .mapped_linewidth(L, scales, n) %||%
     rep_len(.aes_param(L, "linewidth", .LABEL_BORDER_LWD), n)
@@ -305,16 +304,17 @@ NULL
   if (!is.null(L$params$text_color)) {
     col <- rep_len(L$params$text_color, n)
   }
-  # Build each text grob once, then take its width and height (two passes built
-  # the grob twice).
-  # A missing size draws no label; measure it at the default so the
-  # boxes can still be built, then leave it out below.
+  # The text is measured in the font it is drawn in. A missing size draws no
+  # label; measure it at the default so the boxes can still be built, then
+  # leave it out below.
+  gp <- vellum::vl_gpar(
+    fontfamily = .aes_param(L, "family", NULL),
+    fontface = .aes_param(L, "fontface", NULL)
+  )
   sized <- is.finite(fs)
-  txts <- lapply(seq_len(n), function(i) {
-    .txt(label[[i]], if (sized[i]) fs[i] else 8)
-  })
-  ws <- do.call(c, lapply(txts, function(t) vellum::grobwidth(t) + pad))
-  hs <- do.call(c, lapply(txts, function(t) vellum::grobheight(t) + pad))
+  ext <- .label_text_mm(label, ifelse(sized, fs, 8), gp, rich)
+  ws <- ext$w + 2 * pad_mm
+  hs <- ext$h + 2 * pad_mm
   # A missing label draws neither text nor its background box.
   keep <- .repel_keep(repel_on, xn, yn, if (!rich) label) & !missing & sized
 
@@ -345,6 +345,26 @@ NULL
   ang <- if (repel_on) rep(0, length(idx)) else .text_angle(L, n)[idx]
   ang[!is.finite(ang)] <- 0
   flat <- ang == 0
+  # `hjust`/`vjust` place the whole label, box and text, against its anchor,
+  # as ggplot2's `geom_label()` does: 0 puts the box's left (bottom) edge on
+  # the anchor. The text stays centred in its box, which turns with it. A
+  # repelled label is centred: the solver places boxes by their centres.
+  hj <- .label_just(L$values$hjust %||% .aes_param(L, "hjust", "centre"), "h")
+  vj <- .label_just(L$values$vjust %||% .aes_param(L, "vjust", "centre"), "v")
+  bx <- if (repel_on) 0 else (0.5 - rep_len(hj, n)[idx]) * ws[idx]
+  by <- if (repel_on) 0 else (0.5 - rep_len(vj, n)[idx]) * hs[idx]
+  rad <- ang * pi / 180
+  cx <- bx * cos(rad) - by * sin(rad)
+  cy <- bx * sin(rad) + by * cos(rad)
+  cxy <- xy
+  if (any(cx != 0)) {
+    cxy$x <- xy$x + vellum::vl_unit(cx, "mm")
+  }
+  if (any(cy != 0)) {
+    cxy$y <- xy$y + vellum::vl_unit(cy, "mm")
+  }
+  bx <- rep_len(bx, length(idx))
+  by <- rep_len(by, length(idx))
   # Key the background box, not the text on top: the rounded rect is the whole
   # label's hit target, and (being a keyed batch mark) it contributes exactly
   # one `scene_model()` row per label when keyed and none when not -- so a label
@@ -356,10 +376,10 @@ NULL
     scene <- .draw(
       scene,
       vellum::roundrect_grob(
-        x = xy$x[j],
-        y = xy$y[j],
-        width = ws[idx[j]],
-        height = hs[idx[j]],
+        x = cxy$x[j],
+        y = cxy$y[j],
+        width = vellum::vl_unit(ws[idx[j]], "mm"),
+        height = vellum::vl_unit(hs[idx[j]], "mm"),
         r = r,
         sketch = sk,
         name = if (repel_on) .repel_name(0L, bg = TRUE),
@@ -373,14 +393,16 @@ NULL
       rows = idx[j]
     )
   }
-  # A turned box is drawn centred in a zero-size viewport at its anchor that
-  # is rotated by the label's angle.
+  # A turned box is drawn in a zero-size viewport at its anchor that is
+  # rotated by the label's angle, offset from the anchor by its justification.
   for (j in which(!flat)) {
     scene <- .draw(
       scene,
       vellum::roundrect_grob(
-        width = ws[idx[j]],
-        height = hs[idx[j]],
+        x = vellum::vl_unit(bx[j], "mm"),
+        y = vellum::vl_unit(by[j], "mm"),
+        width = vellum::vl_unit(ws[idx[j]], "mm"),
+        height = vellum::vl_unit(hs[idx[j]], "mm"),
         r = r,
         sketch = sk,
         vp = vellum::vl_viewport(
@@ -404,16 +426,60 @@ NULL
     scene,
     vellum::text_grob(
       label[idx],
-      xy$x,
-      xy$y,
+      cxy$x,
+      cxy$y,
       rot = .one_or_all(ang),
       name = if (repel_on) .repel_name(0L),
+      gp = gp,
       col = .one_or_all(col[idx]),
       alpha = a,
       fontsize = .one_or_all(fs[idx])
     )
   )
   scene
+}
+
+# The width and height (mm) of each label's text, in the font `gp` names, at
+# its own size. Plain strings are shaped together; a rich label is measured as
+# the grob it draws as.
+.label_text_mm <- function(label, size, gp, rich) {
+  if (!rich) {
+    family <- gp@fontfamily %||% ""
+    face <- gp@fontface %||% "plain"
+    return(list(
+      w = vellum::vl_strwidth(label, family, face, size, unit = "mm"),
+      h = vellum::vl_strheight(label, family, face, size, unit = "mm")
+    ))
+  }
+  wh <- vapply(
+    seq_along(label),
+    function(i) {
+      gp@fontsize <- size[i]
+      g <- vellum::text_grob(label[[i]], gp = gp)
+      c(
+        vellum::vl_convert(vellum::grobwidth(g), "mm"),
+        vellum::vl_convert(vellum::grobheight(g), "mm")
+      )
+    },
+    numeric(2)
+  )
+  list(w = wh[1, ], h = wh[2, ])
+}
+
+# A label's justification as a number in [0, 1]: numbers pass through, and
+# the names `geom_label()` takes map to their edge.
+.label_just <- function(x, axis) {
+  if (is.numeric(x)) {
+    return(x)
+  }
+  x <- as.character(x)
+  out <- if (axis == "h") {
+    c(left = 0, centre = 0.5, center = 0.5, middle = 0.5, right = 1)[x]
+  } else {
+    c(bottom = 0, centre = 0.5, center = 0.5, middle = 0.5, top = 1)[x]
+  }
+  out[is.na(out)] <- 0.5
+  unname(out)
 }
 
 # A label set ALONG a path: one string per group, its glyphs following the
