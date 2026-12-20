@@ -93,9 +93,10 @@ coord_radial(
   angle runs from `end` back to `start`, counter-clockwise on a full
   circle), `"r"` (the radius's high end at the centre, or at the inner
   radius) or `"thetar"` (both). `coord_radial(direction = )` is
-  deprecated, as in ggplot2 4: `direction = -1` now reverses the angle
-  as `reverse = "theta"` does, which on a partial arc or with a `start`
-  runs it back from the arc's end rather than mirroring the arc.
+  deprecated, as in ggplot2 4: any given `direction`, `1` included,
+  reverses the angle as `reverse = "theta"` does (with `reverse = "r"`,
+  as `"thetar"`), which on a partial arc or with a `start` runs it back
+  from the arc's end rather than mirroring the arc.
 
 ## Value
 

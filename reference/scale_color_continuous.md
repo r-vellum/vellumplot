@@ -253,7 +253,14 @@ scale_colour_gradient2(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title, or `NULL` to derive from the encoding. ggplot2 takes the
+  title first, so `scale_*_continuous()`, `scale_*_gradient()` and
+  `scale_*_gradient2()` given one string or an
+  [`expression()`](https://rdrr.io/r/base/expression.html) in place of
+  `palette` or `low` (and no `name`) read it as the title when it is no
+  palette name or colour: `scale_colour_continuous("Horsepower")` works
+  as in ggplot2. A string that names a palette or colour stays one;
+  write `name = ` there.
 
 - oob:
 

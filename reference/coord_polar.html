@@ -186,9 +186,10 @@ meet. A discrete angle still keeps half a band each side, as under
 <code>"theta"</code> (the angle runs from <code>end</code> back to <code>start</code>, counter-clockwise
 on a full circle), <code>"r"</code> (the radius's high end at the centre, or at
 the inner radius) or <code>"thetar"</code> (both). <code>coord_radial(direction = )</code> is
-deprecated, as in ggplot2 4: <code>direction = -1</code> now reverses the angle as
-<code>reverse = "theta"</code> does, which on a partial arc or with a <code>start</code> runs
-it back from the arc's end rather than mirroring the arc.</p></dd>
+deprecated, as in ggplot2 4: any given <code>direction</code>, <code>1</code> included,
+reverses the angle as <code>reverse = "theta"</code> does (with <code>reverse = "r"</code>,
+as <code>"thetar"</code>), which on a partial arc or with a <code>start</code> runs it back
+from the arc's end rather than mirroring the arc.</p></dd>
 
 </dl></div>
     <div class="section level2">

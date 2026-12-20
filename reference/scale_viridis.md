@@ -160,6 +160,10 @@ scale_colour_distiller(
 
   As for
   [`scale_color_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md).
+  As there, `scale_*_viridis_c()` and `scale_*_distiller()` read one
+  string given in place of `option` or `palette` (and no `name`) as the
+  title when it is no viridis option or ColorBrewer name:
+  `scale_fill_viridis_c("Density")`.
 
 - limits, oob, na.value:
 

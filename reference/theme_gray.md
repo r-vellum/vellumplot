@@ -121,9 +121,11 @@ set_theme(
   for when it cannot); with `"off"` it stays on one line.
   `labeller = label_wrap_gen()` wraps by character count instead.
   `strip.placement` sets where the top facet strips go when the plot has
-  a secondary x axis on top, as in ggplot2: `"inside"` (the default)
-  puts them between the axis and the panels, `"outside"` between the
-  axis's title and its labels.
+  a secondary x axis on top, and the right strips of
+  [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  when it has a secondary y axis, as in ggplot2: `"inside"` (the
+  default) puts them between the axis and the panels, `"outside"`
+  between the axis's title and its labels.
 
 - panel_bg, grid_col, label_col, strip_bg:
 

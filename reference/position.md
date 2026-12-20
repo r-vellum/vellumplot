@@ -139,6 +139,11 @@ A `vellumplot_position` object for a mark's `position` argument.
   the distribution's shape (ggforce's sina). `width` is the maximum
   spread as a fraction of the category band (default `0.8`).
 
+- Along a discrete axis, `position_nudge()` moves box plots, violins,
+  half-eyes, intervals, ridgelines, rainclouds and significance brackets
+  whole, as it moves points and bars, and the axis widens to the edges
+  of the moved box plots and violins, as in ggplot2.
+
 ## Examples
 
 ``` r

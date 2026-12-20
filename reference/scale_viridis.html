@@ -225,7 +225,10 @@ ggplot2. They are thin wrappers over the <code>palette =</code> argument of
 
 
 <dt id="arg-name-breaks-labels">name, breaks, labels<a class="anchor" aria-label="anchor" href="#arg-name-breaks-labels"></a></dt>
-<dd><p>As for <code><a href="scale_color_continuous.html">scale_color_continuous()</a></code>.</p></dd>
+<dd><p>As for <code><a href="scale_color_continuous.html">scale_color_continuous()</a></code>. As there,
+<code>scale_*_viridis_c()</code> and <code>scale_*_distiller()</code> read one string given in
+place of <code>option</code> or <code>palette</code> (and no <code>name</code>) as the title when it is no
+viridis option or ColorBrewer name: <code>scale_fill_viridis_c("Density")</code>.</p></dd>
 
 
 <dt id="arg-limits-oob-na-value">limits, oob, na.value<a class="anchor" aria-label="anchor" href="#arg-limits-oob-na-value"></a></dt>

@@ -330,7 +330,13 @@ for extreme breaks, as on <code><a href="scale_x_continuous.html">scale_x_contin
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
-<dd><p>Legend title, or <code>NULL</code> to derive from the encoding.</p></dd>
+<dd><p>Legend title, or <code>NULL</code> to derive from the encoding. ggplot2
+takes the title first, so <code>scale_*_continuous()</code>, <code>scale_*_gradient()</code>
+and <code>scale_*_gradient2()</code> given one string or an <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code> in place
+of <code>palette</code> or <code>low</code> (and no <code>name</code>) read it as the title when it is no
+palette name or colour: <code>scale_colour_continuous("Horsepower")</code> works as
+in ggplot2. A string that names a palette or colour stays one; write
+<code>name = </code> there.</p></dd>
 
 
 <dt id="arg-oob">oob<a class="anchor" aria-label="anchor" href="#arg-oob"></a></dt>
