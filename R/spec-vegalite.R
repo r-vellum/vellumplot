@@ -3765,6 +3765,9 @@ spec_from_vegalite <- function(
     # Also accepts a file path (matching spec_from_json), via the shared reader.
     vl <- .read_json_spec(vl, "spec_from_vegalite()")
   }
+  if (!trusted) {
+    .check_vl_guide_values(vl)
+  }
   if (is.list(vl)) {
     vl <- .vl_facet_copies_from_vl(.vl_fields(vl, .vl_unescape_field))
   }

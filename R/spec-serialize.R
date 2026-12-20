@@ -1990,7 +1990,11 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   # Every piece that becomes code is checked before any of it is parsed into
   # a quosure, and what passes is evaluated among the allowed functions only.
   if (!trusted) {
-    .check_spec_safety(spec, columns = names(df))
+    .check_spec_safety(
+      spec,
+      columns = names(df),
+      rows = if (!is.null(df)) nrow(df)
+    )
     env <- .spec_sandbox()
   }
   p <- PlotSpec(
