@@ -328,6 +328,9 @@ NULL
   "root_label",
   "nudge_x",
   "nudge_y",
+  # the hidden data column a per-row nudge is kept in (`.tie_row_nudges()`)
+  "nudge_x_col",
+  "nudge_y_col",
   "parse",
   "hjust",
   "interpolate",
@@ -368,6 +371,8 @@ NULL
   interpolate = "flag",
   flip = "flag",
   sort = "string",
+  nudge_x_col = "string",
+  nudge_y_col = "string",
   link_color = "string",
   direction = "string",
   flow = "string",

@@ -923,4 +923,7 @@ test_that("a text nudge given per row moves each row by its own amount in every 
   )
   # 0, 10, 20 and 30 mm up, at 96 px to the inch
   expect_equal(unname(plain - nudged), c(0, 10, 20, 30) / 25.4 * 96)
+  # and so after a round trip through JSON, read as untrusted
+  p <- base |> mark_text(x = x, y = y, label = lab, nudge_y = c(0, 10, 20, 30))
+  expect_equal(label_y(spec_from_json(spec_to_json(p))), nudged)
 })

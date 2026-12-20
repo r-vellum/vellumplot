@@ -386,6 +386,32 @@ after_stat <- function(x) x
   invisible()
 }
 
+# A nudge given one per row (`mark_text(nudge_x = )`, mm) is stored as a
+# hidden column of the layer's data (its own, else the plot's), named in the
+# param `nudge_x_col`, so it stays with its rows whatever subsets the data
+# later (a facet panel, an animation state, a page, rows dropped for a
+# missing position); `.resolve_layer()` reads it back as a per-row channel.
+# Returns the `params`, the layer `data` and the `plot`.
+.tie_row_nudges <- function(params, data, plot) {
+  k <- length(plot@layers) + 1L
+  for (nm in intersect(c("nudge_x", "nudge_y"), names(params))) {
+    v <- params[[nm]]
+    rows <- if (is.data.frame(data)) data else plot@data
+    if (length(v) < 2L || !is.data.frame(rows) || length(v) != nrow(rows)) {
+      next
+    }
+    col <- sprintf(".vellumplot_%s_%d", nm, k)
+    if (is.data.frame(data)) {
+      data[[col]] <- as.numeric(v)
+    } else {
+      plot@data[[col]] <- as.numeric(v)
+    }
+    params[[nm]] <- NULL
+    params[[paste0(nm, "_col")]] <- col
+  }
+  list(params = params, data = data, plot = plot)
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -458,6 +484,10 @@ after_stat <- function(x) x
     data %||% plot@data,
     call = rlang::caller_env()
   )
+  tied <- .tie_row_nudges(split$params, data, plot)
+  split$params <- tied$params
+  data <- tied$data
+  plot <- tied$plot
   # `effects` is a reserved argument, not an aesthetic: catch it arriving via `...`
   # on a mark that does not expose an `effects` argument.
   if ("effects" %in% c(names(split$encoding), names(split$params))) {
