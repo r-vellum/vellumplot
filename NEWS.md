@@ -1,5 +1,7 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
+# vellumplot (development version)
+
 # vellumplot 0.29.0
 
 This release brings many defaults closer to ggplot2. Plots may look different from 0.28.0: check the breaking changes below.
