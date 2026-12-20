@@ -3253,6 +3253,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else if (
       identical(L$mark, "boxplot") &&
         is.null(enc$stroke) &&
+        "fill" %in% c(names(L$encoding), names(L$params)) &&
         !"color" %in% c(names(L$encoding), names(L$params))
     ) {
       # a filled box plot keeps its default grey20 outlines, whiskers and

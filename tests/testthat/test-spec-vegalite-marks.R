@@ -568,6 +568,11 @@ test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite",
     expect_false("color" %in% names(back@layers[[1]]@params))
     expect_identical(spec_to_vegalite(back), vl)
   }
+  # a box plot with neither keeps its white boxes outlined in grey20 as
+  # mark properties, with no stroke encoding
+  plain <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = v))
+  expect_null(plain$encoding$stroke)
+  expect_identical(plain$mark$median, list(color = "#333333"))
   validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
