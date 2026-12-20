@@ -702,7 +702,12 @@ NULL
   rank <- if (is.null(grp)) {
     rep(1L, n)
   } else {
-    match(as.character(grp), .cat_levels(grp))
+    levs <- .cat_levels(grp)
+    # a missing group comes after every level, as ggplot2 numbers it last,
+    # so it stacks at the bottom (on top under `reverse`)
+    r <- match(as.character(grp), levs)
+    r[is.na(r)] <- length(levs) + 1L
+    r
   }
   start <- numeric(n)
   end <- numeric(n)
