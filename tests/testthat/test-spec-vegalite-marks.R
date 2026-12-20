@@ -553,6 +553,25 @@ test_that("a frequency polygon exports the bins vellumplot draws", {
   )))
 })
 
+test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite", {
+  d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
+  for (p in list(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g),
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = "red")
+  )) {
+    vl <- expect_no_warning(spec_to_vegalite(p))
+    # Vega-Lite would draw no outline and a white median
+    expect_identical(vl$encoding$stroke, list(value = "#333333"))
+    expect_identical(vl$mark$median, list(color = "transparent"))
+    # the outline reads back as the box plot's own colour
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    expect_false("color" %in% names(back@layers[[1]]@params))
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
 test_that("a box plot with a colour and no fill exports white boxes outlined in it", {
   d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
   p <- vplot(d) |> mark_boxplot(x = g, y = v, color = g)

@@ -2561,7 +2561,9 @@ NULL
 #' median take it, as vellumplot draws them; Vega-Lite would fill the boxes.
 #' Beside a `fill`, the `color` exports as Vega-Lite's `stroke`, which draws
 #' the outlines, whiskers and median (the median with no fill of its own,
-#' where Vega-Lite would fill it white).
+#' where Vega-Lite would fill it white); a `fill` alone keeps the grey20
+#' outlines, whiskers and median as a constant `stroke`, which reads back as
+#' the box plot's default colour.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -3248,6 +3250,17 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       if (!is.null(enc$stroke$field)) {
         enc$stroke["legend"] <- list(NULL)
       }
+    } else if (
+      identical(L$mark, "boxplot") &&
+        is.null(enc$stroke) &&
+        !"color" %in% c(names(L$encoding), names(L$params))
+    ) {
+      # a filled box plot keeps its default grey20 outlines, whiskers and
+      # median, where Vega-Lite would draw no outline and a white median
+      enc$stroke <- list(
+        value = .vl_mark_paint(list(mark = "boxplot"), theme)$rule$color
+      )
+      mark_def$median <- list(color = "transparent")
     } else if (identical(L$mark, "boxplot") && !is.null(enc$stroke)) {
       # beside a fill, the stroke paints the median too: its white fill (a
       # 1 px tick) is left out, as for a box plot outlined in its colour
@@ -3973,6 +3986,18 @@ spec_from_vegalite <- function(
       }
       if (!is.null(def$value)) {
         val <- def$value
+        # a filled box plot's grey20 outline, as the export writes it, is
+        # the box plot's own colour
+        if (
+          identical(mark, "boxplot") &&
+            identical(vlc, "stroke") &&
+            identical(
+              toupper(val),
+              .vl_mark_paint(list(mark = "boxplot"))$rule$color
+            )
+        ) {
+          next
+        }
         # a colour as one R draws (a CSS keyword R lacks, `rgb()`, ...)
         if (aes %in% c("color", "fill") && is.character(val)) {
           val <- .vl_colour_from_css(val)
