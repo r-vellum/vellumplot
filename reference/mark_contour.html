@@ -189,10 +189,15 @@ accept it; text, raster, hex and datashade marks do not.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>As in ggplot2, each filled band is coloured by its lower level, and the
-lowest band – from the highest break at or below the field's minimum (e.g.
-<code>0</code> for a density) up to the first inner level – covers the whole grid, so
-the field's low-lying parts are painted rather than left as background.
+    <p>As in ggplot2, each filled band runs from one break to the next, and its
+<code>level</code> is that interval, <code>"(0.005, 0.010]"</code>, an ordered factor, so the
+bands get a legend of discrete keys, one per band. <code>after_stat(level_low)</code>,
+<code>level_high</code>, <code>level_mid</code> and
+<code>nlevel</code> (<code>level_high</code> over the largest) are numbers. The lowest band –
+from the highest break at or below the field's minimum (e.g. <code>0</code> for a
+density) – covers the whole grid, so the field's low-lying parts are
+painted rather than left as background. The field above the last break,
+when no break lies above it (explicit <code>breaks</code>), is left unfilled.
 As in ggplot2's <code>geom_contour_filled()</code>, a <code>color</code> outlines the bands and
 keeps their level fill (no outline by default; <code>linewidth</code> sets its width,
 default <code>0.5</code>), a constant <code>fill</code> replaces the level fill, and
