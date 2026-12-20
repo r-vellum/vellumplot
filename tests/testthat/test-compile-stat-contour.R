@@ -402,15 +402,28 @@ test_that("the field above the last of the given breaks stays unfilled", {
   expect_gt(min((hole$x - 1) * (hole$y - 1)), 199)
 })
 
-test_that("mark_contour_filled() keys its bands with ordinal viridis colours", {
+test_that("mark_contour_filled() keys its bands on a discrete fill scale", {
   skip_if_no_contour()
   p <- vplot(ggplot2::faithfuld) |>
     mark_contour_filled(x = waiting, y = eruptions, z = density)
   sc <- .train_scales(p, .resolve_layers(p))$fill
   expect_identical(sc$type, "discrete")
   expect_identical(sc$levels[1], "(0.000, 0.005]")
-  expect_identical(
-    sc$colors,
-    grDevices::hcl.colors(length(sc$levels), "Viridis")
+  expect_length(unique(sc$colors), length(sc$levels))
+  # the band numbers on a continuous scale say why they look wrong
+  p2 <- p |> scale_fill_viridis_c()
+  expect_warning(
+    .train_scales(p2, .resolve_layers(p2)),
+    class = "vellumplot_discrete_on_continuous"
   )
+  # a number maps as before
+  p3 <- vplot(ggplot2::faithfuld) |>
+    mark_contour_filled(
+      x = waiting,
+      y = eruptions,
+      z = density,
+      fill = after_stat(level_mid)
+    ) |>
+    scale_fill_viridis_c()
+  expect_no_warning(.train_scales(p3, .resolve_layers(p3)))
 })

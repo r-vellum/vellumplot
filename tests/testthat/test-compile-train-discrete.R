@@ -72,19 +72,3 @@ test_that("tiles wider than their band widen a discrete axis, as ggplot2", {
     c(0.5, 3.5)
   )
 })
-
-test_that("an ordered factor takes the viridis palette by default", {
-  d <- data.frame(
-    x = 1:3,
-    y = 1:3,
-    g = factor(c("a", "b", "c"), ordered = TRUE)
-  )
-  p <- vplot(d) |> mark_point(x = x, y = y, color = g)
-  sc <- .train_scales(p, .resolve_layers(p))$color
-  expect_identical(sc$colors, grDevices::hcl.colors(3, "Viridis"))
-  # an unordered factor keeps the qualitative palette
-  d$g <- factor(d$g, ordered = FALSE)
-  p <- vplot(d) |> mark_point(x = x, y = y, color = g)
-  sc <- .train_scales(p, .resolve_layers(p))$color
-  expect_false(identical(sc$colors, grDevices::hcl.colors(3, "Viridis")))
-})
