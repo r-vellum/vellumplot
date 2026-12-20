@@ -216,7 +216,7 @@ NULL
 .check_strip_placement <- function(val, call = rlang::caller_env()) {
   if (!is.character(val) || length(val) != 1L || !val %in% .STRIP_PLACEMENT) {
     cli::cli_abort(
-      "{.field strip.placement} must be one of {.val {(.STRIP_PLACEMENT)}}.",
+      "{.field strip.placement} must be one of {.or {.val {(.STRIP_PLACEMENT)}}}.",
       call = call
     )
   }
@@ -227,7 +227,7 @@ NULL
 .check_strip_clip <- function(val, call = rlang::caller_env()) {
   if (!is.character(val) || length(val) != 1L || !val %in% .STRIP_CLIP) {
     cli::cli_abort(
-      "{.field strip.clip} must be one of {.val {(.STRIP_CLIP)}}.",
+      "{.field strip.clip} must be one of {.or {.val {(.STRIP_CLIP)}}}.",
       call = call
     )
   }
