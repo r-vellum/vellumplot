@@ -736,6 +736,169 @@ test_that("stacked bars and areas export the level order vellumplot stacks in", 
   )))
 })
 
+test_that("a reversed stack sorts its stacking order ascending", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 2),
+    f = rep(c("u", "v"), 2),
+    n = 1:4
+  )
+  calc <- list(list(
+    calculate = "indexof(['u','v'], datum['f'])",
+    as = "vellumplot_stack_order"
+  ))
+  # the first level at the bottom: Vega-Lite stacks ascending orders from
+  # the baseline, so even ascending levels need the computed order
+  for (pos in list(
+    position_stack(reverse = TRUE),
+    position_fill(reverse = TRUE)
+  )) {
+    p <- vplot(d) |> mark_bar(x = g, y = n, fill = f, position = pos)
+    vl <- spec_to_vegalite(p)
+    expect_identical(
+      vl$encoding$order,
+      list(field = "vellumplot_stack_order", type = "quantitative")
+    )
+    expect_identical(vl$transform, calc)
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    expect_true(back@layers[[1]]@stat_params$position_reverse)
+    expect_identical(back@layers[[1]]@position, pos$type)
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  # levels in another order keep their position, sorted the same way
+  rev <- vplot(transform(d, f = factor(f, levels = c("v", "u")))) |>
+    mark_bar(x = g, y = n, fill = f, position = position_stack(reverse = TRUE))
+  vl <- spec_to_vegalite(rev)
+  expect_null(vl$encoding$order$sort)
+  expect_match(vl$transform[[1]]$calculate, "['v','u']", fixed = TRUE)
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
+test_that("stacked levels in another order round-trip through Vega-Lite", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 3),
+    f = factor(rep(c("p", "q", "r"), 2), levels = c("q", "r", "p")),
+    n = 1:6
+  )
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n, fill = f))
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@layers[[1]]@position, "stack")
+  expect_identical(spec_to_vegalite(back), vl)
+})
+
+test_that("a bar or area position exports as the stack of its value channel", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 2),
+    f = rep(c("u", "v"), 2),
+    x = rep(1:2, each = 2),
+    n = 1:4
+  )
+  bars <- function(position, ...) {
+    vplot(d) |> mark_bar(x = g, y = n, fill = f, position = position, ...)
+  }
+  # a stack is Vega-Lite's default for grouped bars
+  vl <- spec_to_vegalite(bars("stack"))
+  expect_false("stack" %in% names(vl$encoding$y))
+  # a fill stack normalises each stack to 1
+  vl <- spec_to_vegalite(bars("fill"))
+  expect_identical(vl$encoding$y$stack, "normalize")
+  # overlapping bars do not stack
+  vl <- spec_to_vegalite(bars("identity"))
+  expect_true("stack" %in% names(vl$encoding$y))
+  expect_null(vl$encoding$y$stack)
+  expect_null(vl$encoding$xOffset)
+  # dodged bars sit side by side in the band, in the fill's level order
+  vl <- spec_to_vegalite(bars("dodge"))
+  expect_true("stack" %in% names(vl$encoding$y))
+  expect_null(vl$encoding$y$stack)
+  expect_identical(vl$encoding$xOffset, list(field = "f", type = "nominal"))
+  vl <- spec_to_vegalite(
+    vplot(transform(d, f = factor(f, levels = c("v", "u")))) |>
+      mark_bar(x = g, y = n, fill = f, position = "dodge")
+  )
+  expect_identical(vl$encoding$xOffset$sort, c("v", "u"))
+  # a horizontal bar dodges on y
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_bar(y = g, x = n, fill = f, position = "dodge")
+  )
+  expect_null(vl$encoding$x$stack)
+  expect_identical(vl$encoding$yOffset$field, "f")
+  # a counted bar's stack is on its count, an area's on y
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_bar(x = g, fill = f, position = "fill")
+  )
+  expect_identical(
+    vl$encoding$y,
+    list(aggregate = "count", stack = "normalize")
+  )
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_area(x = x, y = n, fill = f, position = "identity")
+  )
+  expect_true("stack" %in% names(vl$encoding$y))
+  # ungrouped bars stack nothing, so they write no stack
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n, position = "dodge"))
+  expect_false("stack" %in% names(vl$encoding$y))
+  # Vega-Lite offsets only on a discrete axis, and has no dodge width
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_bar(x = x, y = n, fill = f, position = "dodge")
+    ),
+    "position 'dodge'"
+  )
+  expect_null(vl$encoding$xOffset)
+  expect_null(vl$encoding$y$stack)
+  expect_warning(
+    spec_to_vegalite(bars(position_dodge(width = 0.5))),
+    "width"
+  )
+  validate <- vegalite_validator()
+  for (pos in c("stack", "fill", "identity", "dodge")) {
+    expect_true(validate(spec_to_vegalite(bars(pos), json = TRUE)))
+  }
+})
+
+test_that("a bar or area position imports from its stack and round-trips", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 2),
+    f = rep(c("u", "v"), 2),
+    x = rep(1:2, each = 2),
+    n = 1:4
+  )
+  plots <- list(
+    stack = vplot(d) |> mark_bar(x = g, y = n, fill = f),
+    fill = vplot(d) |> mark_bar(x = g, y = n, fill = f, position = "fill"),
+    identity = vplot(d) |>
+      mark_bar(x = g, y = n, fill = f, position = "identity"),
+    dodge = vplot(d) |> mark_bar(x = g, y = n, fill = f, position = "dodge"),
+    dodge = vplot(d) |> mark_bar(y = g, x = n, fill = f, position = "dodge"),
+    fill = vplot(d) |> mark_area(x = x, y = n, fill = f, position = "fill"),
+    identity = vplot(d) |>
+      mark_area(x = x, y = n, fill = f, position = "identity")
+  )
+  for (i in seq_along(plots)) {
+    vl <- spec_to_vegalite(plots[[i]])
+    back <- expect_no_warning(spec_from_vegalite(vl))
+    expect_identical(back@layers[[1]]@position, names(plots)[i])
+    # the offset is the dodge, not a channel of its own
+    expect_setequal(names(back@layers[[1]]@encoding), c("x", "y", "fill"))
+    expect_identical(spec_to_vegalite(back), vl)
+  }
+  # Vega-Lite stacks grouped bars and areas with no stack, so they import
+  # stacked; a stack Vega-Lite centres is reported
+  vl <- list(
+    data = list(values = list(list(g = "a", f = "u", n = 1))),
+    mark = "bar",
+    encoding = list(
+      x = list(field = "g", type = "nominal"),
+      y = list(field = "n", type = "quantitative", stack = "center"),
+      color = list(field = "f", type = "nominal")
+    )
+  )
+  expect_warning(back <- spec_from_vegalite(vl), "stack 'center'")
+  expect_identical(back@layers[[1]]@position, "stack")
+  vl$encoding$y$stack <- NULL
+  expect_identical(spec_from_vegalite(vl)@layers[[1]]@position, "stack")
+})
+
 test_that("a counted bar chart round-trips through Vega-Lite", {
   for (p in list(
     vplot(mtcars) |> mark_bar(x = cyl),

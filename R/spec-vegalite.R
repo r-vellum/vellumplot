@@ -273,6 +273,82 @@ NULL
 # in ascending order.
 .VL_STACK_ORDER <- "vellumplot_stack_order"
 
+# The channels Vega-Lite does not stack bars and areas by: every other
+# channel with a field groups them into a stack.
+.VL_UNSTACKED_CHANNELS <- c(
+  "x",
+  "y",
+  "x2",
+  "y2",
+  "xOffset",
+  "yOffset",
+  "order",
+  "tooltip"
+)
+
+# Whether a bar or area layer's encoding groups its marks, so Vega-Lite
+# stacks them unless told otherwise.
+.vl_stack_grouped <- function(enc) {
+  rest <- enc[setdiff(names(enc), .VL_UNSTACKED_CHANNELS)]
+  any(vapply(rest, function(d) is.list(d) && !is.null(d$field), logical(1)))
+}
+
+# A bar or area layer's position as Vega-Lite's `stack` on its value
+# channel. Vega-Lite stacks grouped bars and areas, as vellumplot's
+# `position = "stack"` does, so that writes nothing. A fill stack is
+# normalised to 1; a dodge sets the groups side by side on the offset
+# channel inside the band (Vega-Lite has no offset on a continuous axis,
+# where the groups overlap); any other position overlaps them.
+.vl_position_stack <- function(enc, L, mark_def, notes) {
+  pos <- L$position %||% "identity"
+  horizontal <- identical(mark_def$orient, "horizontal")
+  value_ch <- if (horizontal) "x" else "y"
+  band_ch <- if (horizontal) "y" else "x"
+  if (identical(pos, "stack") || is.null(enc[[value_ch]])) {
+    return(enc)
+  }
+  if (identical(pos, "fill")) {
+    enc[[value_ch]]$stack <- "normalize"
+    return(enc)
+  }
+  if (!.vl_stack_grouped(enc)) {
+    return(enc)
+  }
+  enc[[value_ch]]["stack"] <- list(NULL)
+  if (!pos %in% c("dodge", "dodge2")) {
+    return(enc)
+  }
+  group <- enc$color %||% enc$fill
+  band <- enc[[band_ch]]
+  discrete_band <- is.list(band) &&
+    isTRUE(band$type %in% c("nominal", "ordinal")) &&
+    is.null(band$bin)
+  if (!discrete_band || !is.list(group) || is.null(group$field)) {
+    .vl_note(
+      notes,
+      paste0(
+        "position '",
+        pos,
+        "' (Vega-Lite offsets groups only on a discrete axis: they overlap)"
+      )
+    )
+    return(enc)
+  }
+  offset <- list(field = group$field, type = group$type %||% "nominal")
+  if (!is.null(group$sort)) {
+    offset$sort <- group$sort
+  }
+  enc[[paste0(band_ch, "Offset")]] <- offset
+  sp <- L$stat_params
+  if (!is.null(sp$dodge_width)) {
+    .vl_note(notes, "position_dodge() width")
+  }
+  if (isTRUE(sp$position_reverse)) {
+    .vl_note(notes, "position_dodge2() reverse")
+  }
+  enc
+}
+
 # The expression `.vl_pie_radius()` scales a donut's hole by.
 .VL_RADIUS_EXPR <- " * min(width, height) / 2"
 
@@ -2663,8 +2739,20 @@ NULL
 #'
 #' Stacked bars and areas whose fill levels are in another order than
 #' Vega-Lite's ascending one stack by an `order` computed from the levels,
-#' so the first level is on top, as vellumplot stacks it; the import leaves
-#' that computed order out.
+#' so the first level is on top, as vellumplot stacks it; a reversed stack
+#' (`position_stack(reverse = TRUE)`) sorts that order ascending, the first
+#' level at the bottom. The import leaves the computed order out and reads
+#' an ascending one as `reverse = TRUE`.
+#'
+#' A bar or area layer's position is the `stack` of its value channel:
+#' `position_stack()` writes none (Vega-Lite stacks grouped bars and areas
+#' by default), `position_fill()` writes `"normalize"`, and any other
+#' position over a grouping field writes `null`, so the groups overlap.
+#' `position_dodge()` and `position_dodge2()` also offset the groups inside
+#' each band on `xOffset` (`yOffset` for horizontal bars); Vega-Lite has no
+#' offset on a continuous axis, so dodged bars there overlap, and a dodge
+#' `width` is not exported, both reported. The import reads these back: a
+#' grouped bar or area with no `stack` is stacked, as Vega-Lite draws it.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -3244,19 +3332,27 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       mark_def <- c(mark_def, .vl_pie_radius(spec$coord))
     }
     # vellumplot stacks in the fill's level order: the first level on top of
-    # stacked bars and areas, and first around a pie. Vega-Lite stacks a pie
-    # in ascending order of the field, and bars and areas in descending order
-    # (the first value on top), which match only when the levels ascend:
-    # levels in another order (or with missing values) stack by their
-    # position in them, computed into a field of its own.
+    # stacked bars and areas (at the bottom with `reverse = TRUE`), and first
+    # around a pie. Vega-Lite stacks a pie in ascending order of the field,
+    # and bars and areas in descending order (the first value on top), which
+    # match only when the levels ascend: levels in another order (or with
+    # missing values), and a reversed stack, stack by their position in
+    # them, computed into a field of its own.
     stacked <- if (pie) {
       !is.null(enc$theta)
     } else {
-      L$mark %in% c("bar", "area") && identical(L$position, "stack")
+      L$mark %in%
+        c("bar", "area") &&
+        (L$position %||% "identity") %in% c("stack", "fill")
     }
+    reverse <- stacked && !pie && isTRUE(L$stat_params$position_reverse)
     fill_aes <- intersect(c("fill", "color"), names(L$encoding))[1]
     lv <- if (stacked && !is.na(fill_aes) && is.character(enc$color$field)) {
-      .vl_level_order(trained[[fill_aes]], RL$values[[fill_aes]])
+      lv <- .vl_level_order(trained[[fill_aes]], RL$values[[fill_aes]])
+      if (reverse && is.null(lv) && .is_trained_scale(trained[[fill_aes]])) {
+        lv <- .discrete_levels(trained[[fill_aes]])
+      }
+      lv
     }
     if (length(lv)) {
       as <- if (pie) .VL_PIE_ORDER else .VL_STACK_ORDER
@@ -3271,7 +3367,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         as = as
       ))
       enc$order <- list(field = as, type = "quantitative")
-      if (!pie) {
+      if (!pie && !reverse) {
         enc$order$sort <- "descending"
       }
     }
@@ -3294,6 +3390,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     if (identical(L$mark, "bar") && !is.null(RL) && .bar_horizontal(RL)) {
       mark_def$orient <- "horizontal"
+    }
+    if (!pie && L$mark %in% c("bar", "area")) {
+      enc <- .vl_position_stack(enc, L, mark_def, notes)
     }
     # A rule at a constant intercept is a datum on its position channel, in
     # the data's units (a `value` there would be pixels); a date or
@@ -3964,6 +4063,47 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   paste0("as.Date(c(", paste0("\"", format(at), "\"", collapse = ", "), "))")
 }
 
+# A bar or area layer's position from Vega-Lite's `stack` on its value
+# channel (the inverse of `.vl_position_stack()`): a normalised stack is
+# `"fill"`, a null one `"dodge"` beside an offset channel and `"identity"`
+# without one, and a grouped layer that leaves the default stacks. The
+# export's stacking order sorted ascending is a reversed stack. Returns
+# NULL for a layer with nothing to read, else a list of `position` (NULL to
+# keep the default) and `reverse`.
+.vl_position_from_vl <- function(encoding, note_dropped) {
+  value <- NULL
+  for (ch in c("y", "x")) {
+    if (is.list(encoding[[ch]]) && "stack" %in% names(encoding[[ch]])) {
+      value <- encoding[[ch]]
+      break
+    }
+  }
+  offset <- intersect(c("xOffset", "yOffset"), names(encoding))
+  order <- encoding$order
+  reverse <- is.list(order) &&
+    identical(order$field, .VL_STACK_ORDER) &&
+    !identical(order$sort, "descending")
+  grouped <- .vl_stack_grouped(encoding)
+  stack <- if (is.null(value)) "zero" else value$stack
+  position <- if (is.null(stack) || isFALSE(stack)) {
+    if (length(offset)) "dodge" else "identity"
+  } else if (identical(stack, "normalize")) {
+    "fill"
+  } else {
+    if (!identical(stack, "zero") && !isTRUE(stack)) {
+      note_dropped(paste0("stack '", format(stack), "'"))
+    }
+    if (grouped) "stack"
+  }
+  if (length(offset) && !identical(position, "dodge")) {
+    note_dropped(paste0("channel '", offset[1], "' (on a stack)"))
+  }
+  if (is.null(position) && !reverse && !length(offset)) {
+    return(NULL)
+  }
+  list(position = position, reverse = reverse)
+}
+
 #' @rdname spec_to_vegalite
 #' @export
 spec_from_vegalite <- function(
@@ -4109,6 +4249,9 @@ spec_from_vegalite <- function(
       is.list(v$mark) &&
       isFALSE(v$mark$filled)
     filled <- .vl_filled_mark(mark) && !hollow
+    stacking <- if (!arc && mark %in% c("bar", "area")) {
+      .vl_position_from_vl(v$encoding, note_dropped)
+    }
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
       if (identical(vlc, "tooltip")) {
@@ -4120,6 +4263,10 @@ spec_from_vegalite <- function(
           ((arc && identical(def$field, .VL_PIE_ORDER)) ||
             identical(def$field, .VL_STACK_ORDER))
       ) {
+        next
+      }
+      # an offset is a dodge, read with the stack below
+      if (vlc %in% c("xOffset", "yOffset") && !is.null(stacking)) {
         next
       }
       if (arc && identical(vlc, "theta")) {
@@ -4594,6 +4741,12 @@ spec_from_vegalite <- function(
       L$stat_params <- list(
         orientation = if (identical(orient, "horizontal")) "y" else "x"
       )
+    }
+    if (!is.null(stacking$position)) {
+      L$position <- stacking$position
+    }
+    if (isTRUE(stacking$reverse)) {
+      L$stat_params$position_reverse <- TRUE
     }
     if (length(params)) {
       L$params <- params
