@@ -367,6 +367,21 @@ NULL
   }
 }
 
+# A layer `L` resolved from rows `idx` of its data, with a nudge given one
+# per row (`mark_text(nudge_x = )`, mm) taken for those rows: kept as a
+# per-row channel (`L$values`), which `.nudge_mm()` reads, so a facet panel
+# or a layer with rows removed nudges each row by its own amount.
+.row_nudges <- function(L, idx) {
+  for (nm in c("nudge_x", "nudge_y")) {
+    v <- L$params[[nm]]
+    if (length(v) > 1L && is.null(L$values[[nm]])) {
+      L$values[[nm]] <- v[idx]
+      L$params[[nm]] <- NULL
+    }
+  }
+  L
+}
+
 # Resolve every layer of every panel of the facet assignment `fa`
 # (`.facet_assign()`). Main-data layers use the panel's precomputed row
 # indices; a layer with its own `data` is subset by the facet variable(s)
@@ -624,7 +639,7 @@ NULL
       unshown <- unshown[keep]
       dgap <- dgap[keep]
     }
-    L <- .resolve_layer(layer, d)
+    L <- .row_nudges(.resolve_layer(layer, d), idx)
     # an animation's ridgeline draws each panel with the bandwidth settled for
     # it over every keyframe
     L <- .ridge_panel_bw(L, panel)
