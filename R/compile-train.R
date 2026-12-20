@@ -3395,9 +3395,11 @@ NULL
     )
     .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
   }
+  # (a nudge along a discrete axis shifts every category, in bands)
+  nud <- L$nudge_native[[aes]] %||% 0
   # category positions on a discrete axis, widened by `lo`/`hi` bands
   cats_extent <- function(cats, lo, hi) {
-    pos <- sc$map(.cat_levels(cats))
+    pos <- sc$map(.cat_levels(cats)) + nud
     # every row censored: no category to extend the axis
     if (!length(pos)) {
       return(NULL)
@@ -3432,7 +3434,7 @@ NULL
       return(support(L$values$x, L$values$y))
     }
     # a ridge rises `height * band` above its category baseline
-    pos <- sc$map(.cat_levels(L$values$y))
+    pos <- sc$map(.cat_levels(L$values$y)) + nud
     if (!length(pos)) {
       return(NULL)
     }
@@ -3732,6 +3734,16 @@ NULL
       ext <- range(c(ext, rep_len(sc$map(v), L$n) + nud), finite = TRUE)
       next
     }
+    # a box plot, interval or bracket nudged along its category axis reaches
+    # its shifted centres, a box plot its boxes' edges (`.emit_boxplot()`);
+    # violins, half-eyes and ridgelines widen it by their footprint
+    # (`.mark_footprint()`)
+    if (!is.null(nud) && L$mark %in% c("boxplot", "interval", "signif")) {
+      hw <- if (identical(L$mark, "boxplot")) 0.375 else 0
+      at <- sc$map(v) + nud
+      ext <- range(c(ext, at - hw, at + hw), finite = TRUE)
+      next
+    }
     if (!ranged) {
       next
     }
@@ -3879,6 +3891,15 @@ NULL
         sc <- .scale_set(sc, key_point = kp)
       }
     }
+    # A size, line-width or line-type legend of label layers keys boxed
+    # labels, as ggplot2's `draw_key_label()` does, in the layer's style.
+    if (!is.null(sc) && e$guide %in% .KEY_LABEL_GUIDES) {
+      served <- Filter(function(L) .aes_serves_mark(e, L$mark), resolved)
+      if (identical(.key_glyph_for_aes(served, e$aliases[[1]]), "label")) {
+        kl <- .key_style_for_aes(served, e$aliases[[1]])$label
+        sc <- .scale_set(sc, key_label = kl)
+      }
+    }
     # the layer ink of a line / alpha key
     if (!is.null(sc) && e$guide %in% .KEY_INK_GUIDES) {
       ki <- .key_ink_for_aes(
@@ -3946,6 +3967,9 @@ NULL
   "edge_width",
   "linetype"
 )
+
+# The legends whose keys are label boxes when only label layers map them.
+.KEY_LABEL_GUIDES <- c("size", "linewidth", "linetype")
 
 # The legends whose keys draw in their layer's ink (`.key_ink_for_aes()`):
 # line keys and the alpha legend's points.

@@ -1623,3 +1623,32 @@ test_that("dodge2 groups elements by overlapping extents, as ggplot2", {
   expect_equal(o$offset, c(0, 0))
   expect_equal(o$width, c(1, 1))
 })
+
+test_that("a missing group stacks at the bottom, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(
+    x = c("a", "a", "a", "b", "b"),
+    f = c("p", NA, "q", "p", NA),
+    n = c(1, 2, 3, 4, 5)
+  )
+  for (rev in c(FALSE, TRUE)) {
+    r <- resolve1(
+      vplot(d) |>
+        mark_bar(
+          x = x,
+          y = n,
+          fill = f,
+          position = position_stack(reverse = rev)
+        )
+    )
+    gd <- ggplot2::layer_data(
+      ggplot2::ggplot(d, ggplot2::aes(x, n, fill = f)) +
+        ggplot2::geom_col(position = ggplot2::position_stack(reverse = rev))
+    )
+    expect_equal(r$values$ymin, gd$ymin, info = rev)
+    expect_equal(r$values$ymax, gd$ymax, info = rev)
+  }
+  # under fill too
+  r <- resolve1(vplot(d) |> mark_bar(x = x, y = n, fill = f, position = "fill"))
+  expect_equal(r$values$ymin[d$x == "a"], c(5, 0, 2) / 6)
+})

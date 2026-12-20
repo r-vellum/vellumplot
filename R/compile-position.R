@@ -453,6 +453,9 @@ NULL
   if (.nudges_native(L)) {
     return(.nudge_native(L, scales))
   }
+  if (length(L$nudge_native) && L$n > 0L && L$mark %in% .NUDGE_MAP_MARKS) {
+    scales <- .nudge_native_map(L, scales)
+  }
   type <- L$position %||% "identity"
   if (
     !type %in% c("dodge", "dodge2", "jitter") ||
@@ -526,7 +529,7 @@ NULL
 # Does layer `L` take its nudge along a discrete axis in `.nudge_native()`?
 # Bars take it in `.bar_geometry()`; the marks that lay out their own
 # positions (box plots, violins, intervals, ...) and significance brackets
-# map their axes themselves and stay unshifted.
+# map their axes themselves, through a shifted `map` (`.nudge_native_map()`).
 .nudges_native <- function(L) {
   length(L$nudge_native) > 0L &&
     L$n > 0L &&
@@ -534,6 +537,25 @@ NULL
 }
 
 .NUDGE_NATIVE_SKIP <- c(setdiff(.NATIVE_POSITION_MARKS, "point"), "signif")
+.NUDGE_MAP_MARKS <- setdiff(.NUDGE_NATIVE_SKIP, "bar")
+
+# The scales of a layer that maps its own positions (a box plot, violin,
+# interval, ...; `.NUDGE_NATIVE_SKIP`), nudged along a discrete axis: the
+# axis's `map` shifts every level by the nudge (in bands), so the whole mark
+# moves, as ggplot2 shifts its `x`, `xmin` and `xmax`.
+.nudge_native_map <- function(L, scales) {
+  for (axis in names(L$nudge_native)) {
+    sx <- scales[[axis]]
+    if (is.null(sx$map)) {
+      next
+    }
+    map <- sx$map
+    shift <- L$nudge_native[[axis]]
+    sx$map <- function(v) map(v) + shift
+    scales[[axis]] <- sx
+  }
+  scales
+}
 
 # Draw a layer nudged along a discrete axis (`L$nudge_native`, from
 # `.position_nudge()`) at its shifted positions: map the axis's family to
@@ -702,7 +724,12 @@ NULL
   rank <- if (is.null(grp)) {
     rep(1L, n)
   } else {
-    match(as.character(grp), .cat_levels(grp))
+    levs <- .cat_levels(grp)
+    # a missing group comes after every level, as ggplot2 numbers it last,
+    # so it stacks at the bottom (on top under `reverse`)
+    r <- match(as.character(grp), levs)
+    r[is.na(r)] <- length(levs) + 1L
+    r
   }
   start <- numeric(n)
   end <- numeric(n)

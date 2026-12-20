@@ -312,7 +312,8 @@ NULL
 #'   [facet_wrap()] for when it cannot); with `"off"` it stays on one line. `labeller = label_wrap_gen()` wraps by
 #'   character count instead.
 #'   `strip.placement` sets where the top facet strips go when the plot has a
-#'   secondary x axis on top, as in ggplot2: `"inside"` (the default) puts
+#'   secondary x axis on top, and the right strips of [facet_grid()] when it
+#'   has a secondary y axis, as in ggplot2: `"inside"` (the default) puts
 #'   them between the axis and the panels, `"outside"` between the axis's
 #'   title and its labels.
 #' @param base_size Base text size in points (default 11). Every text element

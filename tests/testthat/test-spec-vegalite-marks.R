@@ -546,14 +546,7 @@ test_that("a frequency polygon exports the bins vellumplot draws", {
   vl <- spec_to_vegalite(vplot(d) |> mark_freqpoly(x = day, binwidth = 3))
   expect_identical(vl$encoding$x$bin$step, 3 * 86400000)
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(
     vplot(d) |> mark_freqpoly(x = x, binwidth = 1),
     json = TRUE
@@ -712,14 +705,7 @@ test_that("stacked bars and areas export the level order vellumplot stacks in", 
   vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n, fill = f))
   back <- expect_no_warning(spec_from_vegalite(vl))
   expect_identical(names(back@layers[[1]]@encoding), c("x", "y", "fill"))
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(
     vplot(d) |> mark_bar(x = g, y = n, fill = f),
     json = TRUE
@@ -846,14 +832,7 @@ test_that("a count on a mark other than a bar still imports as binned", {
 })
 
 test_that("a rule at a constant intercept exports as a datum and imports back", {
-  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
   base <- vplot(d) |> mark_point(x = a, y = b)
   # the intercept in the data's units, where a `value` would be pixels
@@ -1268,16 +1247,7 @@ test_that("an exported tooltip types its fields", {
 
 test_that("an exported spec validates against the Vega-Lite schema", {
   skip_on_cran()
-  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
-  # the Vega-Lite 5.23.0 schema, as https://vega.github.io/schema/vega-lite/v5.json
-  # serves it, kept here so the test runs offline
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   d <- data.frame(
     a = c(1, 2, 3),
     b = c(2, 5, 3),

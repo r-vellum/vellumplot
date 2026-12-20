@@ -1325,3 +1325,32 @@ test_that("an sf layer alone (auto-adopted coord) also excludes alignment", {
   s <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_false(vellumplot:::.comp_alignable(concat(m, s)))
 })
+
+test_that("cells side by side keep their own strip.placement", {
+  cell <- function(levels, mult, placement) {
+    d <- data.frame(x = 1:4, y = 1:4, f = rep(levels, each = 2))
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      scale_x_continuous(sec.axis = sec_axis(~ . * mult)) |>
+      facet_wrap(~f) |>
+      theme(strip.placement = placement)
+  }
+  # is the strip above the secondary axis labels (outside), or below them?
+  strip_above <- function(tx, strip, label) {
+    tx$y0[tx$label == strip][1] < min(tx$y0[tx$label == label])
+  }
+  for (comp in list(
+    hconcat(
+      cell(c("p", "q"), 100, "outside"),
+      cell(c("r", "s"), 1000, "inside")
+    ),
+    vconcat(
+      cell(c("p", "q"), 100, "outside"),
+      cell(c("r", "s"), 1000, "inside")
+    )
+  )) {
+    tx <- drawn_text(vellum::as_vellum_scene(comp, width = 8, height = 6))
+    expect_true(strip_above(tx, "p", "200"))
+    expect_false(strip_above(tx, "r", "2000"))
+  }
+})

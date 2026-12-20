@@ -638,6 +638,20 @@ test_that("a date axis exports on a utc scale with the format vellumplot labels 
   )
 })
 
+test_that("a quarterly date axis exports its month-and-year labels and round-trips", {
+  d <- data.frame(day = as.Date("2020-02-10") + c(0, 120, 250, 330))
+  p <- vplot(d) |> mark_histogram(x = day, bins = 4)
+  # pretty() labels breaks three months apart "Apr 2020", which Vega-Lite
+  # would label "April" and "2021" without the format
+  expect_match(
+    .label_text(.build_panels(p)$scales$x$labels),
+    "^(Jan|Apr|Jul|Oct) 202[01]$"
+  )
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$axis$format, "%b %Y")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
 test_that("date_minor_breaks is reported, as Vega-Lite draws no minor gridlines", {
   d <- data.frame(day = as.Date("2020-01-01") + 0:40, v = 1:41)
   p <- vplot(d) |> mark_line(x = day, y = v)
@@ -879,19 +893,7 @@ test_that("an open date limit exports only its finite end", {
   x <- spec_from_vegalite(vl)@scales[[1]]
   expect_equal(as.numeric(x@domain), as.numeric(at))
   # the schema takes the ends
-  skip_if_not(rlang::is_installed("jsonvalidate"), "jsonvalidate not installed")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  validate <- suppressWarnings(getExportedValue(
-    "jsonvalidate",
-    "json_validator"
-  )(
-    schema,
-    engine = "ajv"
-  ))
+  validate <- vegalite_validator()
   expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   expect_true(suppressWarnings(validate(spec_to_vegalite(times, json = TRUE))))
 })
@@ -968,14 +970,7 @@ test_that("a time of day exports as a temporal field labelled with its clock tim
   expect_identical(disc$data$values[[2]]$t, "05:30:00")
   expect_identical(disc$encoding$color$type, "nominal")
   # the schema takes the temporal domain
-  skip_if_not_installed("jsonvalidate")
-  schema <- withr::local_tempfile(fileext = ".json")
-  writeLines(
-    readLines(gzfile(test_path("fixtures", "vega-lite-v5.json.gz"))),
-    schema
-  )
-  json_validator <- getExportedValue("jsonvalidate", "json_validator")
-  validate <- suppressWarnings(json_validator(schema, engine = "ajv"))
+  validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 

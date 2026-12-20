@@ -145,7 +145,11 @@ A position scale's first argument after the plot is `limits` (`style` on
 `scale_x_binned()`), where ggplot2's is `name`. A continuous, date or time
 scale reads one string or an expression there as the title, so
 `scale_y_continuous("Weight")` and `scale_x_date("Day")` work as in
-ggplot2. A discrete scale reads one string as its one level.
+ggplot2. A discrete scale reads one string as its one level. The
+continuous colour scales take a palette (`palette`, `low`, `option`) first:
+`scale_colour_continuous("Horsepower")` reads one string there as the
+legend title too, unless it names a palette or a colour, so
+`scale_colour_gradient("red")` still sets the low colour.
 
 Why: a discrete scale's limits can be a single level, so a lone string is
 ambiguous there.
@@ -524,6 +528,26 @@ To fade only the box, give the fill its own alpha and leave `alpha` unset:
 ```{r}
 vplot(mtcars) |>
   mark_label(x = wt, y = mpg, label = rownames(mtcars), fill = "#FFFFFF80")
+```
+
+### Text size is in points, 8 by default
+
+`mark_text()` and `mark_label()` take `size` in points and default to 8 pt.
+ggplot2's `geom_text()` and `geom_label()` take it in millimetres
+(`size.unit = "mm"`) and default to 3.88 mm, which is 11 pt. A mapped `size`
+spans the size scale's range, 1 to 6, so mapped text runs from 1 to 6 pt,
+where ggplot2's runs from 1 to 6 mm (about 3 to 17 pt); give
+`scale_size(range = )` in points to choose.
+
+Why: points are the unit of type everywhere else (themes, `vl_gpar()`), and
+8 pt labels sit a little under the 9 pt axis text of the default theme.
+
+For ggplot2's size, give `size = 11`; to convert a ggplot2 size, multiply
+it by `72.27 / 25.4`:
+
+```{r}
+vplot(mtcars) |>
+  mark_text(x = wt, y = mpg, label = rownames(mtcars), size = 11)
 ```
 
 ### Label box sizes are millimetres
