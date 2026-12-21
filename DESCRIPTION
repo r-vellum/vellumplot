@@ -28,6 +28,7 @@ Imports:
     stats,
     utils,
     vellum (>= 0.21.0.9000),
+    viridisLite,
     xml2
 Remotes:
     r-vellum/vellum,

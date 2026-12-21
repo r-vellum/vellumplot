@@ -873,6 +873,15 @@ NULL
   if (.is_hcl_pal(palette)) {
     return(grDevices::hcl.colors(256, .hcl_full(palette)))
   }
+  # ggplot2's viridis_c ramps between six colours of the map, blended in
+  # Lab; ramped that densely here, the scale's own blending changes nothing
+  if (.is_viridis_pal(palette)) {
+    stops <- .viridis_colours(palette, 6)
+    ramp <- .ramp_pal(stops, 256, "lab")
+    # (the ends are the map's own colours, not a Lab round trip of them)
+    ramp[c(1L, 256L)] <- stops[c(1L, 6L)]
+    return(ramp)
+  }
   if (.is_brewer_pal(palette)) {
     return(.brewer_stops(palette))
   }
@@ -942,6 +951,9 @@ NULL
   if (.is_hcl_pal(palette)) {
     return(grDevices::hcl.colors(k, .hcl_full(palette)))
   }
+  if (.is_viridis_pal(palette)) {
+    return(.viridis_colours(palette, k))
+  }
   if (.is_brewer_pal(palette)) {
     return(.brewer_colours(palette, k))
   }
@@ -1002,6 +1014,7 @@ NULL
   ) {
     raw <- .new_hms(unlist(lapply(hms_vals, as.numeric), use.names = FALSE))
   }
+  raw <- .time_with_numbers(values, raw)
   # A binned position scale bins the continuous variable (ticks at boundaries,
   # data drawn at bin centres). Checked before the numeric branch since the data
   # is numeric.
@@ -1036,6 +1049,47 @@ NULL
       include_zero
     )
   }
+}
+
+# Dates or date-times pooled with plain numbers (a numeric `xintercept` on a
+# date-time axis) as one vector of the dates' class, the numbers read as
+# epochs. `c()` alone takes the class of whichever layer comes first and
+# drops a date-time's zone when it meets a number, so the axis would lose its
+# date breaks or move them to the session's zone; ggplot2 keeps the date
+# scale and its zone either way. The layers' data decide the axis type, not
+# their intercepts (marked by `.axis_pool()`): numeric data with a date
+# intercept keeps a numeric axis, as ggplot2's continuous scale does. `raw`
+# is returned as is when the layers mix other classes, or have only
+# intercepts.
+.time_with_numbers <- function(values, raw) {
+  vals <- Filter(length, values)
+  is_time <- function(v) inherits(v, c("Date", "POSIXct"))
+  plain_num <- function(v) is.numeric(v) && !is_time(v)
+  data <- Filter(function(v) !isTRUE(attr(v, "vp_intercept")), vals)
+  if (!length(data) || !any(vapply(vals, is_time, logical(1)))) {
+    return(raw)
+  }
+  timed <- Filter(is_time, data)
+  if (!length(timed)) {
+    # numeric data: a date intercept is read as its number
+    if (all(vapply(data, plain_num, logical(1)))) {
+      ok <- vapply(vals, function(v) plain_num(v) || is_time(v), logical(1))
+      if (all(ok)) {
+        return(unlist(lapply(vals, as.numeric), use.names = FALSE))
+      }
+    }
+    return(raw)
+  }
+  if (length(timed) == length(vals)) {
+    return(raw)
+  }
+  proto <- timed[[1]]
+  cls <- if (inherits(proto, "Date")) "Date" else "POSIXct"
+  plain <- function(v) inherits(v, cls) || plain_num(v)
+  if (!all(vapply(vals, plain, logical(1)))) {
+    return(raw)
+  }
+  .as_like_time(unlist(lapply(vals, as.numeric), use.names = FALSE), proto)
 }
 
 # Coerce a numeric vector back to the class of a Date/POSIXct/hms prototype,
@@ -2312,7 +2366,15 @@ NULL
         i = "{.arg breaks} has {length(brks)} value{?s}."
       ))
     }
-    cols <- .binned_colours(pal, brks, midpoint, scalespec@style)
+    # A `range` of one colour per class gives the classes' colours as they
+    # are, as a Vega-Lite threshold scale's range imports; a palette is
+    # sampled at the classes instead.
+    fixed <- if (!is.null(scalespec)) scalespec@range
+    cols <- if (is.character(fixed) && length(fixed) == k) {
+      fixed
+    } else {
+      .binned_colours(pal, brks, midpoint, scalespec@style)
+    }
     # `oob` acts on values past the outer boundaries; by default they squish
     # onto the outer classes.
     oob <- .oob_fun(scalespec) %||% scales::oob_squish
@@ -3490,9 +3552,15 @@ NULL
     if (!is.null(seen)) {
       vs <- c(vs, list(seen))
     }
-    v <- L$values[[channel]] %||%
-      L$values[[intercept]] %||%
-      L$params[[intercept]]
+    v <- L$values[[channel]]
+    if (is.null(v)) {
+      # (an intercept: it does not decide the axis type,
+      # `.time_with_numbers()`)
+      v <- L$values[[intercept]] %||% L$params[[intercept]]
+      if (!is.null(v)) {
+        attr(v, "vp_intercept") <- TRUE
+      }
+    }
     if (!is.null(v)) {
       vs <- c(vs, list(v))
     }
@@ -3890,7 +3958,7 @@ NULL
     # violins, half-eyes and ridgelines widen it by their footprint
     # (`.mark_footprint()`)
     if (!is.null(nud) && L$mark %in% c("boxplot", "interval", "signif")) {
-      hw <- if (identical(L$mark, "boxplot")) 0.375 else 0
+      hw <- if (identical(L$mark, "boxplot")) .box_width(L) / 2 else 0
       at <- sc$map(v) + nud
       ext <- range(c(ext, at - hw, at + hw), finite = TRUE)
       next

@@ -462,6 +462,12 @@ NULL
     if (is.character(col) && is.null(values[[nm]]) && is.numeric(data[[col]])) {
       values[[nm]] <- data[[col]]
     }
+    # and so does a `position_nudge()` shift given one per row
+    # (`.tie_position_nudges()`)
+    col <- layer@stat_params[[paste0(nm, "_col")]]
+    if (is.character(col) && is.numeric(data[[col]])) {
+      values[[paste0(".position_", nm)]] <- data[[col]]
+    }
   }
 
   graph_identity <- NULL
@@ -1062,7 +1068,12 @@ NULL
 .nudged_bar <- function(L, aes) {
   identical(L$mark, "bar") &&
     identical(L$position, "nudge") &&
-    (L$stat_params[[paste0("nudge_", aes)]] %||% 0) != 0
+    isTRUE(any(
+      (L$nudge_applied[[aes]] %||%
+        L$stat_params[[paste0("nudge_", aes)]] %||%
+        0) !=
+        0
+    ))
 }
 
 # The position axis a bar or area layer's lengths run along: x for a

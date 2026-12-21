@@ -672,6 +672,25 @@ test_that("a binned colour exports the bins and colours vellumplot draws", {
   }
 })
 
+test_that("a binned colour's bin colours round-trip through Vega-Lite", {
+  d <- data.frame(x = 1:6, y = 1:6, v = c(1, 2.5, 4, 6, 7.5, 9))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = v) |> scale_color_binned()
+  vl <- suppressWarnings(spec_to_vegalite(p, json = TRUE))
+  back <- suppressWarnings(spec_from_vegalite(vl))
+  # the threshold range is the colour of each bin, not a palette sampled
+  # again at the bins
+  rec <- Filter(function(s) s@aesthetic == "color", back@scales)[[1]]
+  expect_null(rec@palette)
+  expect_identical(
+    .build_panels(back)$scales$color$colors,
+    .build_panels(p)$scales$color$colors
+  )
+  expect_identical(
+    suppressWarnings(spec_to_vegalite(back))$encoding$color$scale,
+    suppressWarnings(spec_to_vegalite(p))$encoding$color$scale
+  )
+})
+
 test_that("a continuous colour draws its missing values in na.value", {
   d <- data.frame(x = c(1, 2, 3, NA), y = 1:4, v = c(1, NA, 3, 4))
   p <- vplot(d) |> mark_point(x = x, y = y, color = v)
