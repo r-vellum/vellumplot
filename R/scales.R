@@ -1762,7 +1762,8 @@ ylim <- function(plot, ...) {
 #' Continuous and binned ramps built from a plain colour vector are interpolated
 #' in the perceptually-uniform **Oklab** space, so they avoid the muddy, over-dark
 #' midtones and hue drift of sRGB blending. Designed perceptual palettes (the
-#' default, and `hcl.colors()` names) are already uniform and unaffected. Set
+#' default, `hcl.colors()` names, and the viridis maps, which blend their six
+#' stops in Lab as ggplot2's `scale_*_viridis_c()` does) are unaffected. Set
 #' `options(vellumplot.color.interpolation = "srgb")` (or `"lab"`) to change the
 #' blend space globally.
 #'

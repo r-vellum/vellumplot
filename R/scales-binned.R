@@ -181,6 +181,12 @@ NULL
   if (.is_viridis_pal(pal)) {
     return(.viridis_colours(pal, k))
   }
+  # a spec saved before the viridis token stored a reversed viridis map as
+  # "hclrev:<hcl.colors() name>"
+  if (is.character(pal) && length(pal) == 1L && grepl("^hclrev:", pal)) {
+    legacy <- .viridis_pal(sub("^hclrev:", "", pal), direction = -1)
+    return(.viridis_colours(legacy, k))
+  }
   stops <- .continuous_stops(pal)
   if (identical(style, "extended") && !.is_hcl_pal(pal) && !is.null(pal)) {
     mids <- brks[-1L] - diff(brks) / 2

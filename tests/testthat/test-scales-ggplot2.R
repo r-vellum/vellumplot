@@ -474,6 +474,19 @@ test_that("scale_color_viridis_b() / scale_fill_viridis_b() match ggplot2", {
   expect_identical(hex(train_scales(pf)$fill$map(mt$hp)), hex(gf$data$fill))
 })
 
+test_that("a spec saved with the old reversed viridis_b palette still draws it", {
+  p <- vplot(mt) |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    scale_color_viridis_b(direction = -1)
+  old <- p
+  old@scales[[1]]@palette <- "hclrev:Viridis"
+  expect_identical(
+    train_scales(old)$color$map(mt$hp),
+    train_scales(p)$color$map(mt$hp)
+  )
+  expect_no_error(vellum::as_vellum_scene(old))
+})
+
 test_that("the viridis scales take viridisLite's colours for every option, as ggplot2", {
   skip_if_not_installed("ggplot2")
   opts <- c(
@@ -513,7 +526,7 @@ test_that("the viridis scales take viridisLite's colours for every option, as gg
     fc <- train_scales(pc)$fill$map(mt$hp)
     ends <- c(which.min(mt$hp), which.max(mt$hp))
     expect_identical(hex(fc[ends]), hex(gc$fill[ends]), info = opt)
-    expect_lt(max_colour_diff(fc, gc$fill), 10)
+    expect_lt(max_colour_diff(fc, gc$fill), 2)
   }
   # an ordered factor's default is ggplot2's viridis
   p <- vplot(mt) |>
