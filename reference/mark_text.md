@@ -116,7 +116,9 @@ mark_label(
 - hjust, vjust:
 
   Horizontal / vertical justification (constant; `"left"`, `"centre"`,
-  `"right"`, `"bottom"`, `"top"`, or numeric in `[0, 1]`).
+  `"right"`, `"bottom"`, `"top"`, or numeric in `[0, 1]`). The lines of
+  a multi-line label line up by `hjust`, as in ggplot2: left for 0,
+  centred for 0.5, right for 1 (a value in between takes the nearest).
 
 - angle:
 
