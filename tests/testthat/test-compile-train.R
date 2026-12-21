@@ -1871,3 +1871,55 @@ test_that("binned colour, fill and size scales refuse dates, as ggplot2 does", {
     "binned"
   )
 })
+
+test_that("a numeric intercept keeps a date-time axis in the data's zone", {
+  withr::local_timezone("Europe/Zurich")
+  t <- as.POSIXct("2024-01-01", tz = "UTC") + (0:4) * 86400
+  d <- data.frame(t = t, y = 1:5)
+  utc <- function(sc) format(.POSIXct(sc$breaks, tz = "UTC"), "%Y-%m-%d %H:%M")
+  want <- utc(train_scales(vplot(d) |> mark_line(x = t, y = y))$x)
+  expect_true(all(endsWith(want, "00:00")))
+  # whichever layer comes first, as ggplot2's date-time scale
+  after <- vplot(d) |>
+    mark_line(x = t, y = y) |>
+    mark_rule(xintercept = as.numeric(t[3]))
+  before <- vplot(d) |>
+    mark_rule(xintercept = as.numeric(t[3])) |>
+    mark_line(x = t, y = y)
+  for (p in list(after, before)) {
+    sc <- train_scales(p)$x
+    expect_identical(utc(sc), want)
+    expect_identical(sc$labels, format(t, "%b %d", tz = "UTC"))
+  }
+  # a numeric intercept on a date axis is days
+  d$day <- as.Date("2024-01-01") + 0:4
+  sc <- train_scales(
+    vplot(d) |>
+      mark_rule(xintercept = as.numeric(d$day[3])) |>
+      mark_line(x = day, y = y)
+  )$x
+  expect_identical(sc$time_unit, "day")
+})
+
+test_that("a date or date-time intercept keeps a numeric axis numeric, as ggplot2", {
+  d <- data.frame(x = c(19000, 19010), y = 1:2)
+  intercepts <- list(
+    as.Date("2022-01-05"),
+    as.POSIXct("2022-01-05", tz = "UTC")
+  )
+  for (ic in intercepts) {
+    after <- vplot(d) |> mark_point(x = x, y = y) |> mark_rule(xintercept = ic)
+    before <- vplot(d) |> mark_rule(xintercept = ic) |> mark_point(x = x, y = y)
+    for (p in list(after, before)) {
+      sc <- train_scales(p)$x
+      expect_null(sc$time_unit)
+      expect_false(any(grepl("-", sc$labels)))
+    }
+  }
+  sc <- train_scales(
+    vplot(d) |>
+      mark_point(x = x, y = y) |>
+      mark_rule(xintercept = as.Date("2022-01-05"))
+  )$x
+  expect_identical(sc$labels, c("19000", "19004", "19008"))
+})

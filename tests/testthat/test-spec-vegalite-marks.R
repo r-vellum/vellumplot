@@ -806,6 +806,47 @@ test_that("stacked levels in another order round-trip through Vega-Lite", {
   expect_identical(spec_to_vegalite(back), vl)
 })
 
+test_that("ungrouped bars sharing a band keep their position through Vega-Lite", {
+  d <- data.frame(x = c("a", "a", "b"), y = c(1, 2, 3))
+  # vellumplot stacks them by default, as Vega-Lite does, so the export
+  # writes no stack and the import reads it back as a stack
+  stacked <- vplot(d) |> mark_bar(x = x, y = y)
+  vl <- spec_to_vegalite(stacked)
+  expect_false("stack" %in% names(vl$encoding$y))
+  expect_identical(spec_from_vegalite(vl)@layers[[1]]@position, "stack")
+  # overlapping ones say so
+  overlap <- vplot(d) |> mark_bar(x = x, y = y, position = "identity")
+  vl <- spec_to_vegalite(overlap)
+  expect_true("stack" %in% names(vl$encoding$y))
+  expect_null(vl$encoding$y$stack)
+  expect_identical(
+    as_spec(spec_from_vegalite(vl))$layers[[1]]$position,
+    as_spec(overlap)$layers[[1]]$position
+  )
+  # a count has one bar per band: nothing to stack, and nothing written
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = x, position = "identity"))
+  expect_identical(vl$encoding$y, list(aggregate = "count"))
+})
+
+test_that("a discrete y runs up from its first level, its dodge groups too", {
+  d <- data.frame(g = c("a", "b", "a"), h = c("p", "p", "q"), v = c(1, 2, 3))
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_bar(y = g, x = v, fill = h, position = "dodge")
+  )
+  # Vega-Lite runs a band scale down from the top
+  expect_true(vl$encoding$y$scale$reverse)
+  expect_true(vl$encoding$yOffset$scale$reverse)
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a discrete x is left as it is
+  vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = v))
+  expect_null(vl$encoding$x$scale$reverse)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_bar(y = g, x = v, fill = h, position = "dodge"),
+    json = TRUE
+  )))
+})
+
 test_that("a bar or area position exports as the stack of its value channel", {
   d <- data.frame(
     g = rep(c("a", "b"), each = 2),
@@ -855,9 +896,11 @@ test_that("a bar or area position exports as the stack of its value channel", {
     vplot(d) |> mark_area(x = x, y = n, fill = f, position = "identity")
   )
   expect_true("stack" %in% names(vl$encoding$y))
-  # ungrouped bars stack nothing, so they write no stack
+  # ungrouped bars sharing a band overlap, where Vega-Lite would stack them
   vl <- spec_to_vegalite(vplot(d) |> mark_bar(x = g, y = n, position = "dodge"))
-  expect_false("stack" %in% names(vl$encoding$y))
+  expect_true("stack" %in% names(vl$encoding$y))
+  expect_null(vl$encoding$y$stack)
+  expect_null(vl$encoding$xOffset)
   # Vega-Lite offsets only on a discrete axis, and has no dodge width
   expect_warning(
     vl <- spec_to_vegalite(
@@ -1232,6 +1275,112 @@ test_that("a rule at a constant intercept exports as a datum and imports back", 
   both <- base |> mark_rule(y = 3, x = 2)
   expect_warning(vl <- spec_to_vegalite(both), "rule 'xintercept'")
   expect_identical(vl$layer[[2]]$encoding, list(y = list(datum = 3)))
+})
+
+test_that("a rule at a datum takes one row of its own, as it draws once", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b) |>
+    mark_rule(yintercept = 3, alpha = 0.3)
+  vl <- spec_to_vegalite(p)
+  # Vega-Lite would draw it once per row of the view's data, three times
+  # over at alpha 0.3
+  expect_identical(
+    vl$layer[[2]]$data,
+    list(values = list(setNames(list(), character())))
+  )
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+  expect_identical(back@layers[[2]]@params, list(yintercept = 3, alpha = 0.3))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a rule alone takes the row as the view's data, which imports as none
+  alone <- vplot(d) |> mark_rule(yintercept = 3)
+  vl <- spec_to_vegalite(alone)
+  expect_identical(vl$data$values, list(setNames(list(), character())))
+  expect_null(spec_from_vegalite(vl)@data)
+})
+
+test_that("a missing intercept is left out, the others export", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b) |>
+    mark_rule(yintercept = c(2, NA, 4))
+  # (vellumplot warns that it removed the row; nothing is reported dropped)
+  vl <- suppressWarnings(
+    expect_no_warning(spec_to_vegalite(p), message = "dropped")
+  )
+  expect_identical(
+    vl$layer[[2]]$data,
+    list(values = list(list(yintercept = 2), list(yintercept = 4)))
+  )
+})
+
+test_that("an intercept from a variable outside the data exports as a datum", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  h <- 3
+  p <- vplot(d) |> mark_point(x = a, y = b) |> mark_rule(y = h)
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(vl$layer[[2]]$encoding, list(y = list(datum = 3)))
+  # a column of the data is still a mapping, reported
+  p <- vplot(d) |> mark_point(x = a, y = b) |> mark_rule(y = b)
+  expect_warning(spec_to_vegalite(p), "encoding 'yintercept'")
+})
+
+test_that("a rule's date-time text with no zone imports as local time", {
+  withr::local_timezone("Europe/Zurich")
+  rule <- function(datum, scale = NULL) {
+    y <- list(datum = datum)
+    y$scale <- scale
+    spec_from_vegalite(list(mark = "rule", encoding = list(y = y)))
+  }
+  local <- as.numeric(as.POSIXct("2020-03-01 12:00", tz = "Europe/Zurich"))
+  utc <- as.numeric(as.POSIXct("2020-03-01 12:00", tz = "UTC"))
+  expect_identical(
+    rule("2020-03-01T12:00:00")@layers[[1]]@params$yintercept,
+    local
+  )
+  expect_identical(
+    rule("2020-03-01T12:00:00Z")@layers[[1]]@params$yintercept,
+    utc
+  )
+  expect_identical(
+    rule("2020-03-01T12:00:00", list(type = "utc"))@layers[[
+      1
+    ]]@params$yintercept,
+    utc
+  )
+  # rows of the layer's own data too
+  vl <- list(
+    data = list(values = list(list(t = "2020-03-01T12:00:00"))),
+    mark = "rule",
+    encoding = list(y = list(field = "t", type = "temporal"))
+  )
+  expect_identical(
+    as_spec(spec_from_vegalite(vl))$layers[[1]]$encoding$yintercept$expr,
+    paste0("c(", local, ")")
+  )
+})
+
+test_that("temporal axis values that are not dates are reported", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = "2020-01-01", b = 2),
+        list(a = "2020-03-01", b = 3)
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(
+        field = "a",
+        type = "temporal",
+        axis = list(values = list("soon", "2020-02-01"))
+      ),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  expect_warning(spec_from_vegalite(vl), "axis.values of temporal field 'a'")
 })
 
 test_that("round-trip preserves marks and field encodings", {
