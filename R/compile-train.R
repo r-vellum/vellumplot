@@ -1002,6 +1002,7 @@ NULL
   ) {
     raw <- .new_hms(unlist(lapply(hms_vals, as.numeric), use.names = FALSE))
   }
+  raw <- .time_with_numbers(values, raw)
   # A binned position scale bins the continuous variable (ticks at boundaries,
   # data drawn at bin centres). Checked before the numeric branch since the data
   # is numeric.
@@ -1036,6 +1037,30 @@ NULL
       include_zero
     )
   }
+}
+
+# Dates or date-times pooled with plain numbers (a numeric `xintercept` on a
+# date-time axis) as one vector of the dates' class, the numbers read as
+# epochs. `c()` alone takes the class of whichever layer comes first and
+# drops a date-time's zone when it meets a number, so the axis would lose its
+# date breaks or move them to the session's zone; ggplot2 keeps the date
+# scale and its zone either way. `raw` is returned as is when the layers mix
+# other classes.
+.time_with_numbers <- function(values, raw) {
+  vals <- Filter(length, values)
+  timed <- Filter(function(v) inherits(v, c("Date", "POSIXct")), vals)
+  if (!length(timed) || length(timed) == length(vals)) {
+    return(raw)
+  }
+  proto <- timed[[1]]
+  cls <- if (inherits(proto, "Date")) "Date" else "POSIXct"
+  plain <- function(v) {
+    inherits(v, cls) || (is.numeric(v) && !inherits(v, c("Date", "POSIXct")))
+  }
+  if (!all(vapply(vals, plain, logical(1)))) {
+    return(raw)
+  }
+  .as_like_time(unlist(lapply(vals, as.numeric), use.names = FALSE), proto)
 }
 
 # Coerce a numeric vector back to the class of a Date/POSIXct/hms prototype,
