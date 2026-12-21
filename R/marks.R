@@ -2350,7 +2350,8 @@ mark_step <- function(
 #'   position, or `"count"` to count rows per category first (see Details).
 #' @param size Font size in points.
 #' @param family,fontface Font family / face (`"plain"`, `"bold"`, `"italic"`,
-#'   `"bold.italic"`).
+#'   `"bold.italic"`): one value, or a column of the data, which sets each
+#'   label's own font as ggplot2's `aes(family = , fontface = )` does.
 #' @param hjust,vjust Horizontal / vertical justification (constant; `"left"`,
 #'   `"centre"`, `"right"`, `"bottom"`, `"top"`, or numeric in `[0, 1]`).
 #' @param angle Text rotation in degrees.

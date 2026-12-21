@@ -136,6 +136,60 @@ test_that("mark_label() measures and draws its text in family and fontface", {
   expect_true(any(!fonts$path %in% plain$path))
 })
 
+test_that("mark_text() and mark_label() draw a mapped family and fontface per label", {
+  d <- data.frame(
+    x = c(0.3, 0.7),
+    y = 0.5,
+    l = "Hello world",
+    fam = c("mono", "serif"),
+    ff = c("bold", "italic")
+  )
+  svg_fonts <- function(p) {
+    s <- paste(vellum::scene_svg(vellum::as_vellum_scene(p)), collapse = "")
+    regmatches(s, gregexpr('font-(family|weight|style)="[^"]*"', s))[[1]]
+  }
+  for (mark in list(mark_text, mark_label)) {
+    f <- svg_fonts(
+      mark(vplot(d), x = x, y = y, label = l, family = fam, fontface = ff)
+    )
+    expect_true(all(
+      c(
+        'font-family="mono"',
+        'font-family="serif"',
+        'font-weight="bold"',
+        'font-style="italic"'
+      ) %in%
+        f
+    ))
+    # factor columns name the fonts by their labels
+    df <- transform(d, fam = factor(fam), ff = factor(ff))
+    f <- svg_fonts(
+      mark(vplot(df), x = x, y = y, label = l, family = fam, fontface = ff)
+    )
+    expect_true(all(
+      c('font-family="mono"', 'font-family="serif"', 'font-style="italic"') %in%
+        f
+    ))
+    # a variable that is not a column is a constant, as other params
+    face <- "bold"
+    f <- svg_fonts(mark(vplot(d), x = x, y = y, label = l, fontface = face))
+    expect_equal(sum(f == 'font-weight="bold"'), 2L)
+  }
+  # each box is measured in its label's own font
+  one <- d[1, ]
+  one$x <- 0.5
+  expect_equal(
+    label_box_mm(
+      vplot(one) |>
+        mark_label(x = x, y = y, label = l, family = fam, fontface = ff)
+    ),
+    label_box_mm(
+      vplot(one) |>
+        mark_label(x = x, y = y, label = l, family = "mono", fontface = "bold")
+    )
+  )
+})
+
 test_that("mark_label() sizes its box on the capitals, as geom_label() does", {
   box <- function(size, ...) {
     label_box_mm(
