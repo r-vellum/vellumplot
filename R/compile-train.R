@@ -1044,19 +1044,36 @@ NULL
 # epochs. `c()` alone takes the class of whichever layer comes first and
 # drops a date-time's zone when it meets a number, so the axis would lose its
 # date breaks or move them to the session's zone; ggplot2 keeps the date
-# scale and its zone either way. `raw` is returned as is when the layers mix
-# other classes.
+# scale and its zone either way. The layers' data decide the axis type, not
+# their intercepts (marked by `.axis_pool()`): numeric data with a date
+# intercept keeps a numeric axis, as ggplot2's continuous scale does. `raw`
+# is returned as is when the layers mix other classes, or have only
+# intercepts.
 .time_with_numbers <- function(values, raw) {
   vals <- Filter(length, values)
-  timed <- Filter(function(v) inherits(v, c("Date", "POSIXct")), vals)
-  if (!length(timed) || length(timed) == length(vals)) {
+  is_time <- function(v) inherits(v, c("Date", "POSIXct"))
+  plain_num <- function(v) is.numeric(v) && !is_time(v)
+  data <- Filter(function(v) !isTRUE(attr(v, "vp_intercept")), vals)
+  if (!length(data) || !any(vapply(vals, is_time, logical(1)))) {
+    return(raw)
+  }
+  timed <- Filter(is_time, data)
+  if (!length(timed)) {
+    # numeric data: a date intercept is read as its number
+    if (all(vapply(data, plain_num, logical(1)))) {
+      ok <- vapply(vals, function(v) plain_num(v) || is_time(v), logical(1))
+      if (all(ok)) {
+        return(unlist(lapply(vals, as.numeric), use.names = FALSE))
+      }
+    }
+    return(raw)
+  }
+  if (length(timed) == length(vals)) {
     return(raw)
   }
   proto <- timed[[1]]
   cls <- if (inherits(proto, "Date")) "Date" else "POSIXct"
-  plain <- function(v) {
-    inherits(v, cls) || (is.numeric(v) && !inherits(v, c("Date", "POSIXct")))
-  }
+  plain <- function(v) inherits(v, cls) || plain_num(v)
   if (!all(vapply(vals, plain, logical(1)))) {
     return(raw)
   }
@@ -3515,9 +3532,15 @@ NULL
     if (!is.null(seen)) {
       vs <- c(vs, list(seen))
     }
-    v <- L$values[[channel]] %||%
-      L$values[[intercept]] %||%
-      L$params[[intercept]]
+    v <- L$values[[channel]]
+    if (is.null(v)) {
+      # (an intercept: it does not decide the axis type,
+      # `.time_with_numbers()`)
+      v <- L$values[[intercept]] %||% L$params[[intercept]]
+      if (!is.null(v)) {
+        attr(v, "vp_intercept") <- TRUE
+      }
+    }
     if (!is.null(v)) {
       vs <- c(vs, list(v))
     }
