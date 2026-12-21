@@ -767,8 +767,15 @@ NULL
   if (!.is_string(col) || .is_paint(col)) {
     col <- NULL
   }
+  # the font the labels share: a constant, or a column of one value
+  font <- function(what) {
+    v <- L$values[[what]] %||% p[[what]]
+    if (length(unique(v)) == 1L && !is.na(v[1])) v[1]
+  }
   list(
     role = aesthetic,
+    family = font("family"),
+    fontface = font("fontface"),
     fill = .plain_fill_param(L),
     col = col,
     border = p[["border_color", exact = TRUE]],
