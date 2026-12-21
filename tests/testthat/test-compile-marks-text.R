@@ -161,6 +161,15 @@ test_that("mark_text() and mark_label() draw a mapped family and fontface per la
       ) %in%
         f
     ))
+    # factor columns name the fonts by their labels
+    df <- transform(d, fam = factor(fam), ff = factor(ff))
+    f <- svg_fonts(
+      mark(vplot(df), x = x, y = y, label = l, family = fam, fontface = ff)
+    )
+    expect_true(all(
+      c('font-family="mono"', 'font-family="serif"', 'font-style="italic"') %in%
+        f
+    ))
     # a variable that is not a column is a constant, as other params
     face <- "bold"
     f <- svg_fonts(mark(vplot(d), x = x, y = y, label = l, fontface = face))
