@@ -2312,7 +2312,15 @@ NULL
         i = "{.arg breaks} has {length(brks)} value{?s}."
       ))
     }
-    cols <- .binned_colours(pal, brks, midpoint, scalespec@style)
+    # A `range` of one colour per class gives the classes' colours as they
+    # are, as a Vega-Lite threshold scale's range imports; a palette is
+    # sampled at the classes instead.
+    fixed <- if (!is.null(scalespec)) scalespec@range
+    cols <- if (is.character(fixed) && length(fixed) == k) {
+      fixed
+    } else {
+      .binned_colours(pal, brks, midpoint, scalespec@style)
+    }
     # `oob` acts on values past the outer boundaries; by default they squish
     # onto the outer classes.
     oob <- .oob_fun(scalespec) %||% scales::oob_squish
