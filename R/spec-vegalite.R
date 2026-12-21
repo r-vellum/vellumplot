@@ -2014,8 +2014,9 @@ NULL
 
 # A rule's finite intercepts, as the values Vega-Lite reads on its axis: a
 # number on a date or date-time axis as the date or date-time it stands
-# for (days or seconds since 1970), so it exports as one. NULL when any is
-# missing or not a number, date or date-time.
+# for (days or seconds since 1970), so it exports as one. A missing one is
+# left out, as vellumplot draws no rule for it. NULL when none is left or
+# they are not numbers, dates or date-times.
 .vl_intercept_values <- function(val, trained) {
   if (inherits(val, "hms")) {
     val <- .vl_hms_time(val)
@@ -2024,7 +2025,8 @@ NULL
   if (!length(val) || !(is.numeric(val) || temporal)) {
     return(NULL)
   }
-  if (!all(is.finite(as.numeric(val)))) {
+  val <- val[is.finite(as.numeric(val))]
+  if (!length(val)) {
     return(NULL)
   }
   unit <- .vl_time_unit(trained)
@@ -2807,11 +2809,15 @@ NULL
 #' date-time, or a number on a date or date-time axis, as a DateTime), and a
 #' rule's datum imports as its intercept: a number as it is, a date (a
 #' DateTime or date text) as the `as.Date()` call that makes it, a date-time
-#' as its seconds since 1970; any other datum is reported. Several
+#' as its seconds since 1970 (date-time text with no zone in local time, as
+#' Vega-Lite reads it); any other datum is reported. A rule at a datum
+#' takes one empty row of data of its own, so Vega-Lite draws it once rather
+#' than once per row of the plot's data. Several
 #' intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 #' data, which import back as the intercepts (reported in a faceted plot,
-#' whose inner view takes no data); an intercept mapped to a column is
-#' reported. Vega-Lite draws a rule with both an x
+#' whose inner view takes no data), less any missing one; an intercept
+#' mapped to a column is reported, and one read from a variable that is no
+#' column (`y = h`) exports as its value. Vega-Lite draws a rule with both an x
 #' and a y datum as a point, so a rule given both keeps its y and reports
 #' its x.
 #'
@@ -3073,14 +3079,20 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # one) is reported as before, as its rows would lose the layer's other
     # mapped channels
     intercepts <- intersect(c("yintercept", "xintercept"), names(L$params))
+    # the columns the layer reads, when its data is inline: a name that is
+    # none of them is a constant from the plot's environment (`y = h`)
+    columns <- names((L$data %||% spec$data)$values)
     for (aes in intersect(c("yintercept", "xintercept"), names(L$encoding))) {
       ch <- L$encoding[[aes]]
-      constant <- is.null(ch$field) &&
-        is.character(ch$expr) &&
-        !length(tryCatch(
-          all.vars(str2lang(ch$expr)),
-          error = function(e) "?"
-        ))
+      vars <- if (is.character(ch$field)) {
+        ch$field
+      } else if (is.character(ch$expr)) {
+        tryCatch(all.vars(str2lang(ch$expr)), error = function(e) NA)
+      } else {
+        NA
+      }
+      constant <- !anyNA(vars) &&
+        (!length(vars) || (!is.null(columns) && !any(vars %in% columns)))
       if (constant) {
         intercepts <- c(intercepts, aes)
       }
@@ -3461,6 +3473,27 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       } else {
         .vl_note(notes, paste0("rule '", p, "'"))
       }
+    }
+    # Vega-Lite draws a mark once per row of its data, so a rule at a datum
+    # in a view with data would repeat on every row: it takes one empty row
+    # of its own, as vellumplot draws it once. (A faceted view takes no data
+    # of its own.)
+    datum_only <- length(enc) &&
+      all(vapply(
+        enc,
+        function(e) {
+          is.list(e) && !is.null(names(e)) && is.null(e[["field"]])
+        },
+        logical(1)
+      ))
+    if (
+      identical(L$mark, "rule") &&
+        is.null(rule_data) &&
+        is.null(spec$facet) &&
+        datum_only &&
+        (!is.null(L$data) || !is.null(spec$data))
+    ) {
+      rule_data <- list(values = list(stats::setNames(list(), character(0))))
     }
     for (p in names(L$params)) {
       vlc <- channel_of(p)
@@ -4034,13 +4067,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # A rule's intercept from a Vega-Lite datum: a number as it is, a date
 # (a DateTime with no clock time, or `YYYY-MM-DD` text) as the `as.Date()`
 # call that makes it, and a date-time as its seconds since 1970 in UTC.
-# NULL for anything else.
-.vl_intercept_from_vl <- function(datum) {
+# Date-time text with no zone is local time (`local`), as Vega-Lite reads
+# it off a utc scale. NULL for anything else.
+.vl_intercept_from_vl <- function(datum, local = FALSE) {
   if (is.numeric(datum) && length(datum) == 1L && is.finite(datum)) {
     return(datum)
   }
   at <- if (is.list(datum) || (is.character(datum) && length(datum) == 1L)) {
-    .vl_datetime_from(datum)
+    .vl_datetime_from(datum, local)
   }
   if (length(at) != 1L || is.na(at)) {
     return(NULL)
@@ -4078,7 +4112,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     function(x) if (is.character(x) && length(x) == 1L) x else NA_character_,
     character(1)
   )
-  at <- .vl_parse_temporal(txt, local = FALSE)
+  at <- .vl_parse_temporal(txt, local = .vl_local_time(def))
   if (!inherits(at, c("Date", "POSIXct")) || anyNA(at)) {
     return(NULL)
   }
@@ -4356,7 +4390,10 @@ spec_from_vegalite <- function(
       # number. Rows of the layer's own data are several intercepts.
       if (identical(mark, "rule") && aes %in% c("x", "y")) {
         icpt <- if ("datum" %in% names(def)) {
-          .vl_intercept_from_vl(def$datum)
+          .vl_intercept_from_vl(
+            def$datum,
+            local = !identical(def$scale$type, "utc")
+          )
         } else if (is.character(def$field) && !is.null(v$data$values)) {
           .vl_intercepts_from_vl(v$data$values, def)
         } else {
@@ -4487,6 +4524,22 @@ spec_from_vegalite <- function(
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
+      # a temporal field's breaks are dates or date-times; values of any
+      # other kind leave its breaks to the scale, reported
+      given <- if (aes %in% c("x", "y")) def$axis$values else def$legend$values
+      if (
+        is.null(brk) &&
+          identical(def$type, "temporal") &&
+          length(given) &&
+          is.null(names(given))
+      ) {
+        note_dropped(paste0(
+          if (aes %in% c("x", "y")) "axis" else "legend",
+          ".values of temporal field '",
+          def$field %||% aes,
+          "' (not dates)"
+        ))
+      }
       # a threshold colour scale is a binned one, its domain the breaks
       # between the bins and its range their colours
       thr <- unlist(def$scale[["domain"]])
@@ -4796,7 +4849,11 @@ spec_from_vegalite <- function(
   }
 
   # inline data.values (row-wise) -> a data frame for from_spec.
-  if (is.null(data) && !is.null(vl$data$values)) {
+  # rows that are all empty (a rule's one row, drawn once) are no data
+  empty_rows <- is.list(vl$data$values) &&
+    length(vl$data$values) &&
+    all(lengths(vl$data$values) == 0L)
+  if (is.null(data) && !is.null(vl$data$values) && !empty_rows) {
     rows <- vl$data$values
     nm <- unique(unlist(lapply(rows, names)))
     cols <- lapply(nm, function(k) {
