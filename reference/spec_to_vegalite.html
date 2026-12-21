@@ -191,14 +191,23 @@ so the first level is on top, as vellumplot stacks it; a reversed stack
 level at the bottom. The import leaves the computed order out and reads
 an ascending one as <code>reverse = TRUE</code>.</p>
 <p>A bar or area layer's position is the <code>stack</code> of its value channel:
-<code><a href="position.html">position_stack()</a></code> writes none (Vega-Lite stacks grouped bars and areas
-by default), <code><a href="position.html">position_fill()</a></code> writes <code>"normalize"</code>, and any other
-position over a grouping field writes <code>null</code>, so the groups overlap.
+<code><a href="position.html">position_stack()</a></code> writes none (Vega-Lite stacks bars and areas that
+share a band by default, grouped or not), <code><a href="position.html">position_fill()</a></code> writes
+<code>"normalize"</code>, and any other position writes <code>null</code>, so the bars
+overlap; a count, one bar per band, writes none.
 <code><a href="position.html">position_dodge()</a></code> and <code><a href="position.html">position_dodge2()</a></code> also offset the groups inside
 each band on <code>xOffset</code> (<code>yOffset</code> for horizontal bars); Vega-Lite has no
 offset on a continuous axis, so dodged bars there overlap, and a dodge
-<code>width</code> is not exported, both reported. The import reads these back: a
-grouped bar or area with no <code>stack</code> is stacked, as Vega-Lite draws it.</p>
+<code>width</code> is not exported, both reported. Vega-Lite keeps a slot for every
+group in each band, so where a band lacks a group it leaves a gap that
+vellumplot's dodge fills by widening the others. The import reads these
+back: a bar or area with no <code>stack</code> is stacked, as Vega-Lite draws it,
+unless it is an ungrouped count.</p>
+<p>A discrete y writes <code>scale: {reverse: true}</code> (and so does its <code>yOffset</code>),
+as vellumplot, like ggplot2, puts the first level at the bottom where
+Vega-Lite puts it at the top. The import does not read <code>reverse</code>, so a
+discrete y in a spec written elsewhere draws its levels in the opposite
+order to Vega-Lite.</p>
 <p>A position scale's <code>oob</code> is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's <code>domain</code> and the rows outside
 them stay in the data (drawn past the axis), where vellumplot removes them
@@ -225,11 +234,15 @@ the <code>datum</code> of its position channel, in the data's units (a date or
 date-time, or a number on a date or date-time axis, as a DateTime), and a
 rule's datum imports as its intercept: a number as it is, a date (a
 DateTime or date text) as the <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code> call that makes it, a date-time
-as its seconds since 1970; any other datum is reported. Several
+as its seconds since 1970 (date-time text with no zone in local time, as
+Vega-Lite reads it); any other datum is reported. A rule at a datum
+takes one empty row of data of its own, so Vega-Lite draws it once rather
+than once per row of the plot's data. Several
 intercepts (<code>yintercept = c(2, 4)</code>) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
-whose inner view takes no data); an intercept mapped to a column is
-reported. Vega-Lite draws a rule with both an x
+whose inner view takes no data), less any missing one; an intercept
+mapped to a column is reported, and one read from a variable that is no
+column (<code>y = h</code>) exports as its value. Vega-Lite draws a rule with both an x
 and a y datum as a point, so a rule given both keeps its y and reports
 its x.</p>
 <p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:
