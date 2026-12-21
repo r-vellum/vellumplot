@@ -286,6 +286,16 @@ NULL
   "tooltip"
 )
 
+# Whether an encoding aggregates (a count, sum, ...): Vega-Lite does not
+# stack an aggregate with no groups, which has one mark per band.
+.vl_aggregated <- function(enc) {
+  any(vapply(
+    enc,
+    function(d) is.list(d) && !is.null(names(d)) && !is.null(d$aggregate),
+    logical(1)
+  ))
+}
+
 # Whether a bar or area layer's encoding groups its marks, so Vega-Lite
 # stacks them unless told otherwise.
 .vl_stack_grouped <- function(enc) {
@@ -294,11 +304,12 @@ NULL
 }
 
 # A bar or area layer's position as Vega-Lite's `stack` on its value
-# channel. Vega-Lite stacks grouped bars and areas, as vellumplot's
+# channel. Vega-Lite stacks bars and areas, grouped or not, as vellumplot's
 # `position = "stack"` does, so that writes nothing. A fill stack is
 # normalised to 1; a dodge sets the groups side by side on the offset
 # channel inside the band (Vega-Lite has no offset on a continuous axis,
-# where the groups overlap); any other position overlaps them.
+# where the groups overlap); any other position, and a dodge with no
+# groups, overlaps them.
 .vl_position_stack <- function(enc, L, mark_def, notes) {
   pos <- L$position %||% "identity"
   horizontal <- identical(mark_def$orient, "horizontal")
@@ -311,11 +322,14 @@ NULL
     enc[[value_ch]]$stack <- "normalize"
     return(enc)
   }
-  if (!.vl_stack_grouped(enc)) {
+  grouped <- .vl_stack_grouped(enc)
+  # (an aggregate with no groups is one mark per band, which Vega-Lite does
+  # not stack)
+  if (!grouped && .vl_aggregated(enc)) {
     return(enc)
   }
   enc[[value_ch]]["stack"] <- list(NULL)
-  if (!pos %in% c("dodge", "dodge2")) {
+  if (!pos %in% c("dodge", "dodge2") || !grouped) {
     return(enc)
   }
   # the groups are the fields of the channels that group the bars (the
@@ -359,6 +373,10 @@ NULL
   offset <- list(field = group$field, type = group$type %||% "nominal")
   if (!is.null(group$sort)) {
     offset$sort <- group$sort
+  }
+  # side by side up a discrete y, its first group lowest, as the y runs
+  if (identical(band_ch, "y")) {
+    offset$scale <- list(reverse = TRUE)
   }
   enc[[paste0(band_ch, "Offset")]] <- offset
   sp <- L$stat_params
@@ -2014,8 +2032,9 @@ NULL
 
 # A rule's finite intercepts, as the values Vega-Lite reads on its axis: a
 # number on a date or date-time axis as the date or date-time it stands
-# for (days or seconds since 1970), so it exports as one. NULL when any is
-# missing or not a number, date or date-time.
+# for (days or seconds since 1970), so it exports as one. A missing one is
+# left out, as vellumplot draws no rule for it. NULL when none is left or
+# they are not numbers, dates or date-times.
 .vl_intercept_values <- function(val, trained) {
   if (inherits(val, "hms")) {
     val <- .vl_hms_time(val)
@@ -2024,7 +2043,8 @@ NULL
   if (!length(val) || !(is.numeric(val) || temporal)) {
     return(NULL)
   }
-  if (!all(is.finite(as.numeric(val)))) {
+  val <- val[is.finite(as.numeric(val))]
+  if (!length(val)) {
     return(NULL)
   }
   unit <- .vl_time_unit(trained)
@@ -2769,14 +2789,24 @@ NULL
 #' an ascending one as `reverse = TRUE`.
 #'
 #' A bar or area layer's position is the `stack` of its value channel:
-#' `position_stack()` writes none (Vega-Lite stacks grouped bars and areas
-#' by default), `position_fill()` writes `"normalize"`, and any other
-#' position over a grouping field writes `null`, so the groups overlap.
+#' `position_stack()` writes none (Vega-Lite stacks bars and areas that
+#' share a band by default, grouped or not), `position_fill()` writes
+#' `"normalize"`, and any other position writes `null`, so the bars
+#' overlap; a count, one bar per band, writes none.
 #' `position_dodge()` and `position_dodge2()` also offset the groups inside
 #' each band on `xOffset` (`yOffset` for horizontal bars); Vega-Lite has no
 #' offset on a continuous axis, so dodged bars there overlap, and a dodge
-#' `width` is not exported, both reported. The import reads these back: a
-#' grouped bar or area with no `stack` is stacked, as Vega-Lite draws it.
+#' `width` is not exported, both reported. Vega-Lite keeps a slot for every
+#' group in each band, so where a band lacks a group it leaves a gap that
+#' vellumplot's dodge fills by widening the others. The import reads these
+#' back: a bar or area with no `stack` is stacked, as Vega-Lite draws it,
+#' unless it is an ungrouped count.
+#'
+#' A discrete y writes `scale: {reverse: true}` (and so does its `yOffset`),
+#' as vellumplot, like ggplot2, puts the first level at the bottom where
+#' Vega-Lite puts it at the top. The import does not read `reverse`, so a
+#' discrete y in a spec written elsewhere draws its levels in the opposite
+#' order to Vega-Lite.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -2807,11 +2837,15 @@ NULL
 #' date-time, or a number on a date or date-time axis, as a DateTime), and a
 #' rule's datum imports as its intercept: a number as it is, a date (a
 #' DateTime or date text) as the `as.Date()` call that makes it, a date-time
-#' as its seconds since 1970; any other datum is reported. Several
+#' as its seconds since 1970 (date-time text with no zone in local time, as
+#' Vega-Lite reads it); any other datum is reported. A rule at a datum
+#' takes one empty row of data of its own, so Vega-Lite draws it once rather
+#' than once per row of the plot's data. Several
 #' intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 #' data, which import back as the intercepts (reported in a faceted plot,
-#' whose inner view takes no data); an intercept mapped to a column is
-#' reported. Vega-Lite draws a rule with both an x
+#' whose inner view takes no data), less any missing one; an intercept
+#' mapped to a column is reported, and one read from a variable that is no
+#' column (`y = h`) exports as its value. Vega-Lite draws a rule with both an x
 #' and a y datum as a point, so a rule given both keeps its y and reports
 #' its x.
 #'
@@ -2840,7 +2874,7 @@ NULL
 #' vellumplot draws each bin in as the `range`. Vega-Lite's thresholds are
 #' closed on the left, so a value on a break takes the next bin's colour
 #' there, reported. A threshold scale imports as a binned one on those
-#' breaks, its colours as the palette.
+#' breaks that draws each bin in its colour from the `range`.
 #' A point mark says whether it is `filled`
 #' (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 #' open (`"circle open"`, pch 0-14), filled otherwise, with each open shape
@@ -3018,6 +3052,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
 
   layer_to_vl <- function(L, i) {
+    # The spec IR tags an integer constant (`size = 2L`) so its JSON reads
+    # back as one; Vega-Lite takes it as a plain number.
+    if (length(L$params)) {
+      L$params <- lapply(L$params, function(v) {
+        if (is.list(v) && !is.null(v[[".integer"]])) v[[".integer"]] else v
+      })
+    }
     # a pie or donut (`mark_pie()`: a stacked bar on one band, drawn around
     # a polar theta = "y") is Vega-Lite's arc, its values stacked on theta
     pie <- .vl_pie_layer(L, spec$coord)
@@ -3073,14 +3114,20 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # one) is reported as before, as its rows would lose the layer's other
     # mapped channels
     intercepts <- intersect(c("yintercept", "xintercept"), names(L$params))
+    # the columns the layer reads, when its data is inline: a name that is
+    # none of them is a constant from the plot's environment (`y = h`)
+    columns <- names((L$data %||% spec$data)$values)
     for (aes in intersect(c("yintercept", "xintercept"), names(L$encoding))) {
       ch <- L$encoding[[aes]]
-      constant <- is.null(ch$field) &&
-        is.character(ch$expr) &&
-        !length(tryCatch(
-          all.vars(str2lang(ch$expr)),
-          error = function(e) "?"
-        ))
+      vars <- if (is.character(ch$field)) {
+        ch$field
+      } else if (is.character(ch$expr)) {
+        tryCatch(all.vars(str2lang(ch$expr)), error = function(e) NA)
+      } else {
+        NA
+      }
+      constant <- !anyNA(vars) &&
+        (!length(vars) || (!is.null(columns) && !any(vars %in% columns)))
       if (constant) {
         intercepts <- c(intercepts, aes)
       }
@@ -3174,6 +3221,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           } else {
             d$sort <- srt
           }
+        }
+        # a discrete y runs up from its first level, as in ggplot2, where
+        # Vega-Lite runs a band scale down from the top
+        if (
+          identical(vlc, "y") &&
+            isTRUE(d$type %in% c("nominal", "ordinal")) &&
+            is.null(d$bin)
+        ) {
+          d$scale$reverse <- TRUE
         }
         # a discrete axis labels its missing values "NA", as vellumplot does
         if (
@@ -3461,6 +3517,27 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       } else {
         .vl_note(notes, paste0("rule '", p, "'"))
       }
+    }
+    # Vega-Lite draws a mark once per row of its data, so a rule at a datum
+    # in a view with data would repeat on every row: it takes one empty row
+    # of its own, as vellumplot draws it once. (A faceted view takes no data
+    # of its own.)
+    datum_only <- length(enc) &&
+      all(vapply(
+        enc,
+        function(e) {
+          is.list(e) && !is.null(names(e)) && is.null(e[["field"]])
+        },
+        logical(1)
+      ))
+    if (
+      identical(L$mark, "rule") &&
+        is.null(rule_data) &&
+        is.null(spec$facet) &&
+        datum_only &&
+        (!is.null(L$data) || !is.null(spec$data))
+    ) {
+      rule_data <- list(values = list(stats::setNames(list(), character(0))))
     }
     for (p in names(L$params)) {
       vlc <- channel_of(p)
@@ -4034,13 +4111,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # A rule's intercept from a Vega-Lite datum: a number as it is, a date
 # (a DateTime with no clock time, or `YYYY-MM-DD` text) as the `as.Date()`
 # call that makes it, and a date-time as its seconds since 1970 in UTC.
-# NULL for anything else.
-.vl_intercept_from_vl <- function(datum) {
+# Date-time text with no zone is local time (`local`), as Vega-Lite reads
+# it off a utc scale. NULL for anything else.
+.vl_intercept_from_vl <- function(datum, local = FALSE) {
   if (is.numeric(datum) && length(datum) == 1L && is.finite(datum)) {
     return(datum)
   }
   at <- if (is.list(datum) || (is.character(datum) && length(datum) == 1L)) {
-    .vl_datetime_from(datum)
+    .vl_datetime_from(datum, local)
   }
   if (length(at) != 1L || is.na(at)) {
     return(NULL)
@@ -4078,7 +4156,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     function(x) if (is.character(x) && length(x) == 1L) x else NA_character_,
     character(1)
   )
-  at <- .vl_parse_temporal(txt, local = FALSE)
+  at <- .vl_parse_temporal(txt, local = .vl_local_time(def))
   if (!inherits(at, c("Date", "POSIXct")) || anyNA(at)) {
     return(NULL)
   }
@@ -4122,7 +4200,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!identical(stack, "zero") && !isTRUE(stack)) {
       note_dropped(paste0("stack '", format(stack), "'"))
     }
-    if (grouped) "stack"
+    # Vega-Lite stacks bars and areas that share a band whether or not a
+    # channel groups them; an aggregate with no groups has one per band
+    if (grouped || !.vl_aggregated(encoding)) "stack"
   }
   if (length(offset) && !identical(position, "dodge")) {
     note_dropped(paste0("channel '", offset[1], "' (on a stack)"))
@@ -4356,7 +4436,10 @@ spec_from_vegalite <- function(
       # number. Rows of the layer's own data are several intercepts.
       if (identical(mark, "rule") && aes %in% c("x", "y")) {
         icpt <- if ("datum" %in% names(def)) {
-          .vl_intercept_from_vl(def$datum)
+          .vl_intercept_from_vl(
+            def$datum,
+            local = !identical(def$scale$type, "utc")
+          )
         } else if (is.character(def$field) && !is.null(v$data$values)) {
           .vl_intercepts_from_vl(v$data$values, def)
         } else {
@@ -4378,6 +4461,11 @@ spec_from_vegalite <- function(
           params[[aes]] <- icpt
           next
         }
+      }
+      # a null value is a constant NA (`color = NA`), as the export writes it
+      if ("value" %in% names(def) && is.null(def$value)) {
+        params[aes] <- list(NA)
+        next
       }
       if (!is.null(def$value)) {
         val <- def$value
@@ -4487,6 +4575,22 @@ spec_from_vegalite <- function(
       categorical <- isTRUE(def$type %in% c("nominal", "ordinal")) &&
         aes %in% c("x", "y", "color", "fill", "size", "alpha", "shape")
       brk <- .vl_breaks_from_vl(def, aes)
+      # a temporal field's breaks are dates or date-times; values of any
+      # other kind leave its breaks to the scale, reported
+      given <- if (aes %in% c("x", "y")) def$axis$values else def$legend$values
+      if (
+        is.null(brk) &&
+          identical(def$type, "temporal") &&
+          length(given) &&
+          is.null(names(given))
+      ) {
+        note_dropped(paste0(
+          if (aes %in% c("x", "y")) "axis" else "legend",
+          ".values of temporal field '",
+          def$field %||% aes,
+          "' (not dates)"
+        ))
+      }
       # a threshold colour scale is a binned one, its domain the breaks
       # between the bins and its range their colours
       thr <- unlist(def$scale[["domain"]])
@@ -4665,6 +4769,12 @@ spec_from_vegalite <- function(
         if (threshold) {
           srec$type <- "binned"
           srec$style <- "extended"
+          # the range is the colour of each bin, drawn as given rather than
+          # sampled from as a palette
+          if (length(srec$palette) == length(brk) + 1L) {
+            srec$range <- srec$palette
+            srec$palette <- NULL
+          }
         }
         srec <- .vl_null_level_from_vl(srec)
         if (identical(aes, "size") && identical(mark, "point")) {
@@ -4796,7 +4906,11 @@ spec_from_vegalite <- function(
   }
 
   # inline data.values (row-wise) -> a data frame for from_spec.
-  if (is.null(data) && !is.null(vl$data$values)) {
+  # rows that are all empty (a rule's one row, drawn once) are no data
+  empty_rows <- is.list(vl$data$values) &&
+    length(vl$data$values) &&
+    all(lengths(vl$data$values) == 0L)
+  if (is.null(data) && !is.null(vl$data$values) && !empty_rows) {
     rows <- vl$data$values
     nm <- unique(unlist(lapply(rows, names)))
     cols <- lapply(nm, function(k) {

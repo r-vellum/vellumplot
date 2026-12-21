@@ -437,3 +437,29 @@ test_that("a bordered point draws a missing continuous fill in na.value", {
     list(fill = "independent", color = "independent")
   )
 })
+
+test_that("an integer constant exports as a plain number and round-trips", {
+  d <- data.frame(x = 1:3, y = c(2, 5, 3))
+  p <- vplot(d) |> mark_point(x = x, y = y, size = 2L)
+  vl <- spec_to_vegalite(p)
+  expect_identical(
+    vl$encoding$size$value,
+    spec_to_vegalite(
+      vplot(d) |> mark_point(x = x, y = y, size = 2)
+    )$encoding$size$value
+  )
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  q <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+  expect_equal(q@layers[[1]]@params$size, 2)
+})
+
+test_that("a constant NA imports back as an NA constant", {
+  d <- data.frame(x = 1:3, y = c(2, 5, 3))
+  p <- vplot(d) |> mark_point(x = x, y = y, color = NA)
+  q <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+  expect_identical(q@layers[[1]]@params$color, NA)
+  # also from the R list, where the value is NA rather than null
+  q <- spec_from_vegalite(spec_to_vegalite(p))
+  expect_identical(q@layers[[1]]@params$color, NA)
+})

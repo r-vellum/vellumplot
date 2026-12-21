@@ -1652,3 +1652,22 @@ test_that("a missing group stacks at the bottom, as ggplot2", {
   r <- resolve1(vplot(d) |> mark_bar(x = x, y = n, fill = f, position = "fill"))
   expect_equal(r$values$ymin[d$x == "a"], c(5, 0, 2) / 6)
 })
+
+test_that("a missing group dodges rightmost, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(
+    x = rep(c("a", "b"), each = 3),
+    f = c("p", NA, "q"),
+    n = 1:6
+  )
+  for (pos in c("dodge", "dodge2")) {
+    expect_equal(
+      d2_rects(vplot(d) |> mark_bar(x = x, y = n, fill = f, position = pos)),
+      d2_gg_rects(
+        ggplot2::ggplot(d, ggplot2::aes(x, n, fill = f)) +
+          ggplot2::geom_col(position = pos)
+      ),
+      info = pos
+    )
+  }
+})

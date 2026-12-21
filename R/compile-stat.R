@@ -2071,6 +2071,10 @@ NULL
       x = cc[1],
       .x2 = cc[2],
       y = y0 + step * i,
+      # the label above the bracket gets the room a bracket's label has
+      # below the next one, so the y-scale shows the top label too
+      ymin = y0 + step * i,
+      ymax = y0 + step * (i + 1),
       .blabel = .signif_label(p, sp$label %||% "p"),
       stringsAsFactors = FALSE
     )

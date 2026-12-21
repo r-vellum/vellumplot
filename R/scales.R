@@ -677,24 +677,60 @@ scale_y_reverse <- function(plot, ...) {
 # ggplot2's colour scales take the legend title first too, so ported code
 # writes `scale_colour_continuous("Horsepower")`; here the first argument
 # after the plot is a palette, colours or a viridis option. One string (or an
-# expression) given there by position, not as `arg = `, that `is_valid()`
-# cannot read as one, with no `name`, is the title, and the first argument
-# takes its `default`.
+# expression) given there by position, not as `arg = ` (a partial name such
+# as `lo = ` counts as named, as R matches it), that `is_valid()` cannot read
+# as one, with no `name` and no further argument by position, is the title,
+# and the first argument takes its `default`. With a second positional
+# argument (`scale_colour_gradient(p, "notacolour", "red")`) the string is
+# read as the colour it stands in place of, and validated as one.
 .title_given_first <- function(x, name, is_valid, default) {
   arg <- deparse(substitute(x))
-  named <- arg %in% names(sys.call(-1L))
+  call <- sys.call(-1L)
+  formal_names <- setdiff(names(formals(sys.function(-1L))), "...")
+  given <- names(call)[-1L] %||% rep("", length(call) - 1L)
+  explicit <- formal_names[pmatch(
+    given[nzchar(given)],
+    formal_names,
+    duplicates.ok = TRUE
+  )]
+  named <- arg %in% explicit
+  # the formals the positional arguments fill, in order
+  by_position <- setdiff(formal_names, explicit)[seq_len(sum(!nzchar(given)))]
+  at <- match(arg, by_position)
+  more <- !is.na(at) && at < length(by_position)
   lone <- (is.character(x) && length(x) == 1L && !is.na(x)) ||
     is.expression(x)
-  if (!named && lone && is.null(name) && (is.expression(x) || !is_valid(x))) {
+  if (
+    !named &&
+      !more &&
+      lone &&
+      is.null(name) &&
+      (is.expression(x) || !is_valid(x))
+  ) {
     return(list(x = default, name = x))
   }
   list(x = x, name = name)
 }
 
+# Abort unless each of `cols` (named by the argument it came from) is one
+# colour.
+.check_colour_args <- function(cols, call = rlang::caller_env()) {
+  for (arg in names(cols)) {
+    x <- cols[[arg]]
+    if (length(x) != 1L || is.na(x) || !.are_colours(x)) {
+      cli::cli_abort(
+        "{.arg {arg}} must be one colour, not {.val {x}}.",
+        call = call
+      )
+    }
+  }
+  invisible()
+}
+
 # Can `x` be a continuous colour scale's `palette`: an hcl.colors() or
 # ColorBrewer name, or colours?
 .is_continuous_palette <- function(x) {
-  .is_hcl_pal(x) || .is_brewer_pal(x) || .are_colours(x)
+  .is_hcl_pal(x) || .is_viridis_pal(x) || .is_brewer_pal(x) || .are_colours(x)
 }
 
 # ggplot2's viridis options: the letters A to H and their names.
@@ -1762,7 +1798,8 @@ ylim <- function(plot, ...) {
 #' Continuous and binned ramps built from a plain colour vector are interpolated
 #' in the perceptually-uniform **Oklab** space, so they avoid the muddy, over-dark
 #' midtones and hue drift of sRGB blending. Designed perceptual palettes (the
-#' default, and `hcl.colors()` names) are already uniform and unaffected. Set
+#' default, `hcl.colors()` names, and the viridis maps, which blend their six
+#' stops in Lab as ggplot2's `scale_*_viridis_c()` does) are unaffected. Set
 #' `options(vellumplot.color.interpolation = "srgb")` (or `"lab"`) to change the
 #' blend space globally.
 #'
@@ -1931,6 +1968,7 @@ scale_color_gradient <- function(
   moved <- .title_given_first(low, name, .are_colours, "#132B43")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, high = high))
   .continuous_colour_scale(
     plot,
     "color",
@@ -1962,6 +2000,7 @@ scale_color_gradient2 <- function(
   moved <- .title_given_first(low, name, .are_colours, "#832424")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, mid = mid, high = high))
   .continuous_colour_scale(
     plot,
     "color",
@@ -2124,6 +2163,7 @@ scale_fill_gradient <- function(
   moved <- .title_given_first(low, name, .are_colours, "#132B43")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, high = high))
   .continuous_colour_scale(
     plot,
     "fill",
@@ -2155,6 +2195,7 @@ scale_fill_gradient2 <- function(
   moved <- .title_given_first(low, name, .are_colours, "#832424")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, mid = mid, high = high))
   .continuous_colour_scale(
     plot,
     "fill",
@@ -2548,28 +2589,49 @@ scale_fill_ordinal <- function(
   .with_drop(plot, "fill", drop)
 }
 
-# Map a viridis `option` (a name or ggplot2's A–H letter) to the matching
-# `grDevices::hcl.colors()` palette name; unknown options fall back to Viridis.
-.viridis_pal <- function(option) {
-  # grDevices::hcl.colors() carries Viridis/Plasma/Inferno/Cividis/Rocket/Mako
-  # (not viridisLite's Magma or Turbo); map ggplot2's letters onto what exists,
-  # falling back to Viridis.
-  switch(
+# A viridis `option` (a name or ggplot2's A-H letter) as a palette token,
+# "viridis:<letter>" (":-1" appended for `direction = -1`), whose colours
+# `.viridis_colours()` takes from viridisLite, as ggplot2's viridis scales do.
+# An unknown option draws viridis, as viridisLite does.
+.viridis_pal <- function(option, direction = 1) {
+  letter <- switch(
     tolower(option),
+    a = ,
+    magma = "A",
     b = ,
-    inferno = "Inferno",
+    inferno = "B",
     c = ,
-    plasma = "Plasma",
-    d = ,
-    viridis = "Viridis",
+    plasma = "C",
     e = ,
-    cividis = "Cividis",
+    cividis = "E",
     f = ,
-    rocket = "Rocket",
+    rocket = "F",
     g = ,
-    mako = "Mako",
-    "Viridis"
+    mako = "G",
+    h = ,
+    turbo = "H",
+    "D"
   )
+  paste0("viridis:", letter, if (direction == -1) ":-1")
+}
+
+.VIRIDIS_TOKEN <- "^viridis:[A-H](:-1)?$"
+
+.is_viridis_pal <- function(x) {
+  is.character(x) &&
+    length(x) == 1L &&
+    !is.na(x) &&
+    grepl(.VIRIDIS_TOKEN, x)
+}
+
+# `n` colours of a viridis palette token (`.viridis_pal()`), evenly spaced
+# along the map as `viridisLite::viridis()` gives them.
+.viridis_colours <- function(x, n) {
+  parts <- strsplit(x, ":", fixed = TRUE)[[1L]]
+  direction <- if (length(parts) > 2L) -1 else 1
+  cols <- viridisLite::viridis(n, option = parts[[2L]], direction = direction)
+  # viridisLite appends an opaque alpha ("#440154FF"); keep plain hex
+  substr(cols, 1L, 7L)
 }
 
 #' Viridis and ColorBrewer scales
@@ -2581,8 +2643,10 @@ scale_fill_ordinal <- function(
 #'
 #' * `scale_*_viridis_c()` / `scale_*_viridis_d()` — the perceptually-uniform,
 #'   colour-vision-deficient-safe viridis maps, continuous (`_c`) or discrete
-#'   (`_d`). `option` picks the map: `"viridis"`, `"plasma"`, `"inferno"`,
-#'   `"cividis"`, `"rocket"`, or `"mako"` (unknown options fall back to viridis).
+#'   (`_d`), with viridisLite's colours as in ggplot2. `option` picks the map:
+#'   `"magma"` (`"A"`), `"inferno"` (`"B"`), `"plasma"` (`"C"`), `"viridis"`
+#'   (`"D"`), `"cividis"` (`"E"`), `"rocket"` (`"F"`), `"mako"` (`"G"`) or
+#'   `"turbo"` (`"H"`); an unknown option draws viridis.
 #' * `scale_*_brewer()` — a discrete ColorBrewer palette (sequential,
 #'   diverging or qualitative, via [scales::pal_brewer()]);
 #'   `scale_*_distiller()` — the same palette's 7-class ramp interpolated for

@@ -168,6 +168,16 @@ NULL
   L
 }
 
+# The rank of each element's group in group-level order. A missing group comes
+# after every level, as ggplot2 numbers it last: it dodges rightmost and
+# stacks at the bottom.
+.group_rank <- function(grp) {
+  levs <- .cat_levels(grp)
+  r <- match(as.character(grp), levs)
+  r[is.na(r)] <- length(levs) + 1L
+  r
+}
+
 # Dodge offsets: element i sits at category `x[i]` in group `grp[i]`; returns
 # its `offset` from the category centre and its `share` of the dodged span (the
 # fraction of `span` its slot gets). `span` (native units, scalar or per row) is
@@ -191,7 +201,7 @@ NULL
     return(list(offset = rep(0, n), share = rep(1, n)))
   }
   span <- rep_len(span, n)
-  rank <- match(as.character(rep_len(grp, n)), .cat_levels(grp))
+  rank <- .group_rank(rep_len(grp, n))
   key <- as.character(x)
   cells <- split(seq_len(n), factor(key, levels = unique(key)))
   r <- integer(n)
@@ -239,7 +249,7 @@ NULL
   rank <- if (is.null(grp)) {
     rep(1L, ne)
   } else {
-    match(as.character(rep_len(grp, ne)), .cat_levels(grp))
+    .group_rank(rep_len(grp, ne))
   }
   if (isTRUE(reverse)) {
     rank <- -rank
@@ -593,9 +603,26 @@ NULL
 # (`.discrete_bar_extent()`).
 .position_nudge <- function(L, trans = NULL) {
   nudge <- list(
-    x = L$stat_params$nudge_x %||% 0,
-    y = L$stat_params$nudge_y %||% 0
+    x = L$values[[".position_nudge_x"]] %||% L$stat_params[["nudge_x"]] %||% 0,
+    y = L$values[[".position_nudge_y"]] %||% L$stat_params[["nudge_y"]] %||% 0
   )
+  L$values[[".position_nudge_x"]] <- NULL
+  L$values[[".position_nudge_y"]] <- NULL
+  # A shift given per row of the data (`.tie_position_nudges()`) belongs to
+  # those rows; a stat that makes new rows (counts, summaries) leaves no row
+  # to give it to, so it is refused rather than spread over the new ones.
+  if (max(lengths(nudge)) > 1L && !is.null(L$stat_map)) {
+    cli::cli_abort(
+      c(
+        "A {.fn position_nudge} shift given per row needs {.code stat = \"identity\"}.",
+        i = "The {.val {L$stat}} stat of the {.val {L$mark}} layer makes new rows, so a shift per data row has no row to move."
+      ),
+      call = NULL
+    )
+  }
+  nudge <- lapply(nudge, function(v) if (length(v) > 1L) rep_len(v, L$n) else v)
+  # (the shifts as applied, for `.nudged_bar()`)
+  L$nudge_applied <- nudge
   # A bar nudged along its length moves whole, base and tip, as in ggplot2:
   # its baseline becomes a lower end that the shift below moves too. The
   # base is 0 in transformed units, as a bar is drawn from (1 on a log axis).
@@ -603,7 +630,7 @@ NULL
     va <- .value_axis(L)
     vmin <- paste0(va, "min")
     if (
-      nudge[[va]] != 0 &&
+      any(nudge[[va]] != 0) &&
         is.null(L$values[[vmin]]) &&
         is.numeric(L$values[[va]])
     ) {
@@ -612,7 +639,7 @@ NULL
     }
   }
   for (axis in c("x", "y")) {
-    if (nudge[[axis]] == 0) {
+    if (all(nudge[[axis]] == 0)) {
       next
     }
     tr <- trans[[axis]]
@@ -742,12 +769,8 @@ NULL
   rank <- if (is.null(grp)) {
     rep(1L, n)
   } else {
-    levs <- .cat_levels(grp)
-    # a missing group comes after every level, as ggplot2 numbers it last,
-    # so it stacks at the bottom (on top under `reverse`)
-    r <- match(as.character(grp), levs)
-    r[is.na(r)] <- length(levs) + 1L
-    r
+    # a missing group stacks at the bottom (on top under `reverse`)
+    .group_rank(grp)
   }
   start <- numeric(n)
   end <- numeric(n)

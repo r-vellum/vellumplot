@@ -192,8 +192,10 @@ ggplot2. They are thin wrappers over the \verb{palette =} argument of
 \itemize{
 \item \verb{scale_*_viridis_c()} / \verb{scale_*_viridis_d()} — the perceptually-uniform,
 colour-vision-deficient-safe viridis maps, continuous (\verb{_c}) or discrete
-(\verb{_d}). \code{option} picks the map: \code{"viridis"}, \code{"plasma"}, \code{"inferno"},
-\code{"cividis"}, \code{"rocket"}, or \code{"mako"} (unknown options fall back to viridis).
+(\verb{_d}), with viridisLite's colours as in ggplot2. \code{option} picks the map:
+\code{"magma"} (\code{"A"}), \code{"inferno"} (\code{"B"}), \code{"plasma"} (\code{"C"}), \code{"viridis"}
+(\code{"D"}), \code{"cividis"} (\code{"E"}), \code{"rocket"} (\code{"F"}), \code{"mako"} (\code{"G"}) or
+\code{"turbo"} (\code{"H"}); an unknown option draws viridis.
 \item \verb{scale_*_brewer()} — a discrete ColorBrewer palette (sequential,
 diverging or qualitative, via \code{\link[scales:pal_brewer]{scales::pal_brewer()}});
 \verb{scale_*_distiller()} — the same palette's 7-class ramp interpolated for
