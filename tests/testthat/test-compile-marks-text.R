@@ -257,6 +257,69 @@ test_that("mark_label() boxes match ggplot2's geom_label() boxes", {
   }
 })
 
+test_that("multi-line labels are set as ggplot2 sets them", {
+  skip_if_not_installed("ggplot2")
+  skip_on_os(c("windows", "linux", "solaris"))
+  # the box of a multi-line label, as tall as geom_label()'s: its lines sit
+  # 1.2 lineheights of R's 1.2-size line apart
+  gg_h <- function(l, size) {
+    d <- data.frame(x = 0.5, y = 0.5, l = l)
+    p <- ggplot2::ggplot(d, ggplot2::aes(x, y, label = l)) +
+      ggplot2::geom_label(size = size, size.unit = "pt")
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    grid::pushViewport(grid::viewport(xscale = c(0, 1), yscale = c(0, 1)))
+    lg <- ggplot2::layer_grob(p)[[1]]$children[[1]]
+    grid::pushViewport(lg$vp)
+    box <- grid::makeContent(lg)$children$box
+    grid::convertHeight(box$height, "mm", TRUE)
+  }
+  for (l in c("Hello\nworld", "a\nb\nc")) {
+    for (size in c(8, 14)) {
+      b <- label_box_mm(
+        vplot(data.frame(x = 0.5, y = 0.5, l = l)) |>
+          mark_label(x = x, y = y, label = l, size = !!size)
+      )
+      expect_equal(b[["top"]] - b[["bottom"]], gg_h(l, size), tolerance = 0.01)
+    }
+  }
+})
+
+test_that("the lines of a multi-line label line up by hjust", {
+  text_nodes <- function(p) {
+    out <- list()
+    walk <- function(n) {
+      if (!is.list(n)) {
+        return()
+      }
+      if (
+        identical(n$class, "grob_text") && identical(n$label$v, "a\nlonger")
+      ) {
+        out[[length(out) + 1L]] <<- n
+      }
+      for (k in n) {
+        walk(k)
+      }
+    }
+    walk(vellum::as_scene_spec(vellum::as_vellum_scene(p))$root)
+    out
+  }
+  d <- data.frame(x = 0.5, y = 0.5, l = "a\nlonger")
+  for (mark in list(mark_text, mark_label)) {
+    for (h in list(
+      list("left", "left"),
+      list(0, "left"),
+      list("centre", "centre"),
+      list(1, "right")
+    )) {
+      n <- text_nodes(mark(vplot(d), x = x, y = y, label = l, hjust = !!h[[1]]))
+      expect_length(n, 1L)
+      expect_identical(n[[1]]$align$v, h[[2]])
+      expect_equal(n[[1]]$gp$lineheight$v, 1.44)
+    }
+  }
+})
+
 test_that("mark_label() centres the capitals in the box", {
   # the label's glyph outlines: the baseline is where each glyph is placed,
   # an "H" reaches from it to the capital height

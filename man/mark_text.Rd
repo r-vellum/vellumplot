@@ -90,7 +90,9 @@ position, or \code{"count"} to count rows per category first (see Details).}
 label's own font as ggplot2's \code{aes(family = , fontface = )} does.}
 
 \item{hjust, vjust}{Horizontal / vertical justification (constant; \code{"left"},
-\code{"centre"}, \code{"right"}, \code{"bottom"}, \code{"top"}, or numeric in \verb{[0, 1]}).}
+\code{"centre"}, \code{"right"}, \code{"bottom"}, \code{"top"}, or numeric in \verb{[0, 1]}). The
+lines of a multi-line label line up by \code{hjust}, as in ggplot2: left for
+0, centred for 0.5, right for 1 (a value in between takes the nearest).}
 
 \item{angle}{Text rotation in degrees.}
 
