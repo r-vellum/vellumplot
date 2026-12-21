@@ -606,6 +606,29 @@ test_that("a continuous colour scale reads a lone string as its legend title, as
   expect_identical(q@scales[[1]]@palette, "notapalette")
 })
 
+test_that("a gradient's colour typo is refused, not read as the title", {
+  p <- vplot(mt) |> mark_point(x = wt, y = mpg, colour = hp, fill = hp)
+  # with a second colour by position, the first is `low`
+  expect_error(
+    scale_colour_gradient(p, "notacolour", "red"),
+    "`low` must be one colour"
+  )
+  expect_error(
+    scale_fill_gradient2(p, "notacolour", "white", "red"),
+    "`low` must be one colour"
+  )
+  q <- scale_colour_gradient(p, "red", "blue")
+  expect_identical(q@scales[[1]]@palette, c("red", "blue"))
+  expect_null(q@scales[[1]]@name)
+  # a partial argument name names the argument, as R matches it
+  expect_error(scale_colour_gradient(p, lo = "notacolour"), "`low`")
+  expect_error(scale_fill_gradient(p, hi = "notacolour"), "`high`")
+  # a title first, with named colours, is still the title
+  q <- scale_colour_gradient(p, "HP", low = "red", high = "blue")
+  expect_identical(q@scales[[1]]@name, "HP")
+  expect_identical(q@scales[[1]]@palette, c("red", "blue"))
+})
+
 test_that("scale_x_log10() / scale_y_log10() match ggplot2", {
   skip_if_not_installed("ggplot2")
   p <- vplot(mt) |>

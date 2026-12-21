@@ -677,18 +677,54 @@ scale_y_reverse <- function(plot, ...) {
 # ggplot2's colour scales take the legend title first too, so ported code
 # writes `scale_colour_continuous("Horsepower")`; here the first argument
 # after the plot is a palette, colours or a viridis option. One string (or an
-# expression) given there by position, not as `arg = `, that `is_valid()`
-# cannot read as one, with no `name`, is the title, and the first argument
-# takes its `default`.
+# expression) given there by position, not as `arg = ` (a partial name such
+# as `lo = ` counts as named, as R matches it), that `is_valid()` cannot read
+# as one, with no `name` and no further argument by position, is the title,
+# and the first argument takes its `default`. With a second positional
+# argument (`scale_colour_gradient(p, "notacolour", "red")`) the string is
+# read as the colour it stands in place of, and validated as one.
 .title_given_first <- function(x, name, is_valid, default) {
   arg <- deparse(substitute(x))
-  named <- arg %in% names(sys.call(-1L))
+  call <- sys.call(-1L)
+  formal_names <- setdiff(names(formals(sys.function(-1L))), "...")
+  given <- names(call)[-1L] %||% rep("", length(call) - 1L)
+  explicit <- formal_names[pmatch(
+    given[nzchar(given)],
+    formal_names,
+    duplicates.ok = TRUE
+  )]
+  named <- arg %in% explicit
+  # the formals the positional arguments fill, in order
+  by_position <- setdiff(formal_names, explicit)[seq_len(sum(!nzchar(given)))]
+  at <- match(arg, by_position)
+  more <- !is.na(at) && at < length(by_position)
   lone <- (is.character(x) && length(x) == 1L && !is.na(x)) ||
     is.expression(x)
-  if (!named && lone && is.null(name) && (is.expression(x) || !is_valid(x))) {
+  if (
+    !named &&
+      !more &&
+      lone &&
+      is.null(name) &&
+      (is.expression(x) || !is_valid(x))
+  ) {
     return(list(x = default, name = x))
   }
   list(x = x, name = name)
+}
+
+# Abort unless each of `cols` (named by the argument it came from) is one
+# colour.
+.check_colour_args <- function(cols, call = rlang::caller_env()) {
+  for (arg in names(cols)) {
+    x <- cols[[arg]]
+    if (length(x) != 1L || is.na(x) || !.are_colours(x)) {
+      cli::cli_abort(
+        "{.arg {arg}} must be one colour, not {.val {x}}.",
+        call = call
+      )
+    }
+  }
+  invisible()
 }
 
 # Can `x` be a continuous colour scale's `palette`: an hcl.colors() or
@@ -1931,6 +1967,7 @@ scale_color_gradient <- function(
   moved <- .title_given_first(low, name, .are_colours, "#132B43")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, high = high))
   .continuous_colour_scale(
     plot,
     "color",
@@ -1962,6 +1999,7 @@ scale_color_gradient2 <- function(
   moved <- .title_given_first(low, name, .are_colours, "#832424")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, mid = mid, high = high))
   .continuous_colour_scale(
     plot,
     "color",
@@ -2124,6 +2162,7 @@ scale_fill_gradient <- function(
   moved <- .title_given_first(low, name, .are_colours, "#132B43")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, high = high))
   .continuous_colour_scale(
     plot,
     "fill",
@@ -2155,6 +2194,7 @@ scale_fill_gradient2 <- function(
   moved <- .title_given_first(low, name, .are_colours, "#832424")
   low <- moved$x
   name <- moved$name
+  .check_colour_args(list(low = low, mid = mid, high = high))
   .continuous_colour_scale(
     plot,
     "fill",
