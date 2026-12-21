@@ -825,6 +825,29 @@ test_that("the y-axis expands to fit the brackets", {
   expect_gt(b$scales$y$data_range[2], max(d$y))
 })
 
+test_that("the y-axis holds the top bracket's label", {
+  p <- base |>
+    mark_signif(
+      x = g,
+      y = y,
+      comparisons = list(c("a", "b"), c("a", "c"), c("b", "c"))
+    )
+  b <- build_panels(p)
+  top <- max(b$panels[[1]]$resolved[[2]]$values$y)
+  step <- 0.12 * diff(range(d$y))
+  # the room above the top bracket is that between two brackets
+  expect_gte(b$scales$y$data_range[2], top + step - 1e-9)
+  # drawn at 4 x 3 in, the 8 pt label sits inside the panel
+  s <- vellum::as_vellum_scene(p, width = 4, height = 3)
+  pn <- vellum::scene_model(s)$panels
+  pn <- pn[pn$name == "panel-1-1", ]
+  lo <- pn$yscale_lo
+  hi <- pn$yscale_hi
+  tip <- 0.03 * (hi - lo)
+  base_px <- pn$py1 - (top + tip / 2 - lo) / (hi - lo) * (pn$py1 - pn$py0)
+  expect_gte(base_px - 8 / 72 * 96, pn$py0)
+})
+
 test_that("stars labels and a real difference read as significant", {
   L <- build_panels(
     base |>
