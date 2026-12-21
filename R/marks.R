@@ -3890,7 +3890,8 @@ mark_hex <- function(
 #'   90% of the band (the resolution on a continuous axis), the width of a
 #'   default bar, so error bars over bars span them. Dodged error bars share
 #'   it among the groups, as dodged bars do. For `mark_crossbar()`, the box
-#'   width, the same way.
+#'   width, the same way. For `mark_boxplot()`, the box width as a fraction
+#'   of the band (default 0.75, as ggplot2's), which dodged boxes share.
 #' @param fun For `mark_summary()`, the aggregation function (default `mean`).
 #'   With `fun.min` / `fun.max` it gives the point of the range.
 #' @param fun.data For `mark_summary()`, a summary giving a point and a range
