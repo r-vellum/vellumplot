@@ -271,8 +271,10 @@ light. Ignored for non-ColorBrewer palette names.</p></dd>
 
 <ul><li><p><code>scale_*_viridis_c()</code> / <code>scale_*_viridis_d()</code> — the perceptually-uniform,
 colour-vision-deficient-safe viridis maps, continuous (<code>_c</code>) or discrete
-(<code>_d</code>). <code>option</code> picks the map: <code>"viridis"</code>, <code>"plasma"</code>, <code>"inferno"</code>,
-<code>"cividis"</code>, <code>"rocket"</code>, or <code>"mako"</code> (unknown options fall back to viridis).</p></li>
+(<code>_d</code>), with viridisLite's colours as in ggplot2. <code>option</code> picks the map:
+<code>"magma"</code> (<code>"A"</code>), <code>"inferno"</code> (<code>"B"</code>), <code>"plasma"</code> (<code>"C"</code>), <code>"viridis"</code>
+(<code>"D"</code>), <code>"cividis"</code> (<code>"E"</code>), <code>"rocket"</code> (<code>"F"</code>), <code>"mako"</code> (<code>"G"</code>) or
+<code>"turbo"</code> (<code>"H"</code>); an unknown option draws viridis.</p></li>
 <li><p><code>scale_*_brewer()</code> — a discrete ColorBrewer palette (sequential,
 diverging or qualitative, via <code><a href="https://scales.r-lib.org/reference/pal_brewer.html" class="external-link">scales::pal_brewer()</a></code>);
 <code>scale_*_distiller()</code> — the same palette's 7-class ramp interpolated for

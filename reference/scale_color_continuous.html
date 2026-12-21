@@ -403,7 +403,8 @@ continuous ramp interpolates through.</p></dd>
     <p>Continuous and binned ramps built from a plain colour vector are interpolated
 in the perceptually-uniform <strong>Oklab</strong> space, so they avoid the muddy, over-dark
 midtones and hue drift of sRGB blending. Designed perceptual palettes (the
-default, and <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors()</a></code> names) are already uniform and unaffected. Set
+default, <code><a href="https://rdrr.io/r/grDevices/palettes.html" class="external-link">hcl.colors()</a></code> names, and the viridis maps, which blend their six
+stops in Lab as ggplot2's <code>scale_*_viridis_c()</code> does) are unaffected. Set
 <code>options(vellumplot.color.interpolation = "srgb")</code> (or <code>"lab"</code>) to change the
 blend space globally.</p>
     </div>

@@ -206,9 +206,11 @@ The modified
 
 - `scale_*_viridis_c()` / `scale_*_viridis_d()` — the
   perceptually-uniform, colour-vision-deficient-safe viridis maps,
-  continuous (`_c`) or discrete (`_d`). `option` picks the map:
-  `"viridis"`, `"plasma"`, `"inferno"`, `"cividis"`, `"rocket"`, or
-  `"mako"` (unknown options fall back to viridis).
+  continuous (`_c`) or discrete (`_d`), with viridisLite's colours as in
+  ggplot2. `option` picks the map: `"magma"` (`"A"`), `"inferno"`
+  (`"B"`), `"plasma"` (`"C"`), `"viridis"` (`"D"`), `"cividis"` (`"E"`),
+  `"rocket"` (`"F"`), `"mako"` (`"G"`) or `"turbo"` (`"H"`); an unknown
+  option draws viridis.
 
 - `scale_*_brewer()` — a discrete ColorBrewer palette (sequential,
   diverging or qualitative, via
