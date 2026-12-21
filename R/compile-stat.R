@@ -2025,8 +2025,8 @@ NULL
       "ns"
     }
   } else if (p < .Machine$double.eps) {
-    # Below machine precision the test reports a bound rather than a value (it
-    # may return exactly 0), so the label states the bound, as ggsignif does.
+    # Below machine precision the value is not meaningful (it may be exactly
+    # 0), so the label states a bound, as ggsignif does.
     sprintf("p < %.2e", .Machine$double.eps)
   } else {
     # sprintf() never pads; formatC() right-aligns short values such as 0 or 1.
