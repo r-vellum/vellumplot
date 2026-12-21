@@ -39,7 +39,10 @@ position_jitterdodge(
 )
 }
 \arguments{
-\item{x, y}{\code{position_nudge()} shift (in the axis's transformed units).}
+\item{x, y}{\code{position_nudge()} shift (in the axis's transformed units): one
+number, or one per row of the data, as in ggplot2. A shift per row needs
+a mark that draws one element per row (\code{stat = "identity"}); a box plot,
+violin or other mark that draws one shape per category takes one number.}
 
 \item{width, height}{Maximum jitter (data units); \code{NULL} uses the default. For
 \code{position_sina()}, \code{width} is the spread as a fraction of the band. For

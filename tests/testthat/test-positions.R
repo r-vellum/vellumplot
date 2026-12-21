@@ -171,6 +171,83 @@ test_that("nudge shifts bars along a discrete axis and widens it, as ggplot2", {
   expect_identical(rh$values$y, d$g)
 })
 
+test_that("nudge takes one shift per row, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b"), n = c(1, 2), f = c("u", "v"))
+  # on a continuous axis
+  r <- resolve1(
+    vplot(d) |> mark_point(x = n, y = n, position = position_nudge(x = c(1, 2)))
+  )
+  gd <- ggplot2::layer_data(
+    ggplot2::ggplot(d, ggplot2::aes(n, n)) +
+      ggplot2::geom_point(position = ggplot2::position_nudge(x = c(1, 2)))
+  )
+  expect_equal(r$values$x, gd$x)
+  # bars along their discrete axis and their length, and the axis they reach
+  p <- vplot(d) |>
+    mark_bar(
+      x = g,
+      y = n,
+      position = position_nudge(x = c(0.1, 0.3), y = c(1, 2))
+    )
+  g <- ggplot2::ggplot(d, ggplot2::aes(g, n)) +
+    ggplot2::geom_col(
+      position = ggplot2::position_nudge(x = c(0.1, 0.3), y = c(1, 2))
+    )
+  expect_equal(d2_rects(p), d2_gg_rects(g))
+  expect_equal(build_panels(p)$scales$x$domain[2], 2.75)
+  # each shift stays with its row in a facet panel
+  pf <- vplot(d) |>
+    mark_point(x = n, y = n, position = position_nudge(y = c(10, 20))) |>
+    facet_wrap(~f)
+  ys <- vapply(
+    build_panels(pf)$panels,
+    function(pn) pn$resolved[[1]]$values$y,
+    numeric(1)
+  )
+  expect_equal(ys, c(11, 22))
+  # and through a spec round trip
+  q <- from_spec(as_spec(
+    vplot(d) |> mark_point(x = n, y = n, position = position_nudge(x = c(1, 2)))
+  ))
+  expect_equal(resolve1(q)$values$x, gd$x)
+})
+
+test_that("nudge refuses one shift per row where rows are not drawn one each", {
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  expect_error(
+    mark_point(
+      vplot(d),
+      x = n,
+      y = n,
+      position = position_nudge(y = c(1, 2, 3))
+    ),
+    "one per row of the data \\(2\\)"
+  )
+  expect_error(
+    mark_boxplot(
+      vplot(d),
+      x = g,
+      y = n,
+      position = position_nudge(x = c(1, 2))
+    ),
+    "must be one number"
+  )
+  # a stat that makes new rows has no row to give each shift to
+  expect_error(
+    build_panels(
+      vplot(d) |>
+        mark_text(
+          x = g,
+          label = "n",
+          stat = "count",
+          position = position_nudge(y = c(1, 2))
+        )
+    ),
+    "needs `stat = \"identity\"`"
+  )
+})
+
 test_that("nudge moves both ends of a bar along its length, as ggplot2", {
   skip_if_not_installed("ggplot2")
   d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))

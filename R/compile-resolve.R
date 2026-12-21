@@ -462,6 +462,12 @@ NULL
     if (is.character(col) && is.null(values[[nm]]) && is.numeric(data[[col]])) {
       values[[nm]] <- data[[col]]
     }
+    # and so does a `position_nudge()` shift given one per row
+    # (`.tie_position_nudges()`)
+    col <- layer@stat_params[[paste0(nm, "_col")]]
+    if (is.character(col) && is.numeric(data[[col]])) {
+      values[[paste0(".position_", nm)]] <- data[[col]]
+    }
   }
 
   graph_identity <- NULL

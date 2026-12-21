@@ -400,6 +400,57 @@ after_stat <- function(x) x
   d[, !.is_hidden_col(names(d)), drop = FALSE]
 }
 
+# A `position_nudge()` shift given one per row of the data, as ggplot2 takes
+# it, is stored as a hidden column of the layer's data (its own, else the
+# plot's) named in the position setting `nudge_x_col` / `nudge_y_col`, so it
+# stays with its rows through every subset of the data, as
+# `.tie_row_nudges()` keeps a per-row label nudge. `.resolve_layer()` reads
+# it back as the `.position_nudge_x` / `.position_nudge_y` channel. The marks
+# that lay their rows out by category themselves (box plots, violins, ...)
+# draw one shape per category, so they take one shift. Returns the position
+# `args`, the layer `data` and the `plot`.
+.tie_position_nudges <- function(args, mark, data, plot, call) {
+  rows <- if (is.data.frame(data)) data else plot@data
+  n <- if (is.data.frame(rows)) nrow(rows)
+  k <- length(plot@layers) + 1L
+  for (axis in c("x", "y")) {
+    nm <- paste0("nudge_", axis)
+    v <- args[[nm]]
+    if (length(v) < 2L) {
+      next
+    }
+    if (mark %in% .NUDGE_MAP_MARKS) {
+      cli::cli_abort(
+        c(
+          "{.code position_nudge({axis} = )} must be one number for {.fn mark_{mark}}.",
+          i = "It draws one shape per category, so a shift per row has nothing to move."
+        ),
+        call = call
+      )
+    }
+    if (!identical(length(v), n)) {
+      what <- if (is.null(n)) "" else " or one per row of the data ({n})"
+      cli::cli_abort(
+        paste0(
+          "{.code position_nudge({axis} = )} must be one number",
+          what,
+          ", not {length(v)}."
+        ),
+        call = call
+      )
+    }
+    col <- sprintf(".vellumplot_position_%s_%d", nm, k)
+    if (is.data.frame(data)) {
+      data[[col]] <- as.numeric(v)
+    } else {
+      plot@data[[col]] <- as.numeric(v)
+    }
+    args[[nm]] <- NULL
+    args[[paste0(nm, "_col")]] <- col
+  }
+  list(args = args, data = data, plot = plot)
+}
+
 # A nudge given one per row (`mark_text(nudge_x = )`, mm) is stored as a
 # hidden column of the layer's data (its own, else the plot's), named in the
 # param `nudge_x_col`, so it stays with its rows whatever subsets the data
@@ -531,7 +582,16 @@ after_stat <- function(x) x
     call = rlang::caller_env()
   )
   .warn_dodge_width(mark, pos$type, pos$args, call = rlang::caller_env())
-  stat_params <- utils::modifyList(stat_params, pos$args)
+  pos_args <- .tie_position_nudges(
+    pos$args,
+    mark,
+    data,
+    plot,
+    call = rlang::caller_env()
+  )
+  data <- pos_args$data
+  plot <- pos_args$plot
+  stat_params <- utils::modifyList(stat_params, pos_args$args)
   layer <- LayerSpec(
     mark = mark,
     encoding = split$encoding,
