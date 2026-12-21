@@ -161,7 +161,9 @@ mark_crossbar(
   is 90% of the band (the resolution on a continuous axis), the width of
   a default bar, so error bars over bars span them. Dodged error bars
   share it among the groups, as dodged bars do. For `mark_crossbar()`,
-  the box width, the same way.
+  the box width, the same way. For `mark_boxplot()`, the box width as a
+  fraction of the band (default 0.75, as ggplot2's), which dodged boxes
+  share.
 
 - fun:
 
