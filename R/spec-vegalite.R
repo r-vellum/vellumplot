@@ -3018,6 +3018,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
 
   layer_to_vl <- function(L, i) {
+    # The spec IR tags an integer constant (`size = 2L`) so its JSON reads
+    # back as one; Vega-Lite takes it as a plain number.
+    if (length(L$params)) {
+      L$params <- lapply(L$params, function(v) {
+        if (is.list(v) && !is.null(v[[".integer"]])) v[[".integer"]] else v
+      })
+    }
     # a pie or donut (`mark_pie()`: a stacked bar on one band, drawn around
     # a polar theta = "y") is Vega-Lite's arc, its values stacked on theta
     pie <- .vl_pie_layer(L, spec$coord)
@@ -4378,6 +4385,11 @@ spec_from_vegalite <- function(
           params[[aes]] <- icpt
           next
         }
+      }
+      # a null value is a constant NA (`color = NA`), as the export writes it
+      if ("value" %in% names(def) && is.null(def$value)) {
+        params[aes] <- list(NA)
+        next
       }
       if (!is.null(def$value)) {
         val <- def$value
