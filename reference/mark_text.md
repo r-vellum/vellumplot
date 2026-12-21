@@ -109,7 +109,9 @@ mark_label(
 
 - family, fontface:
 
-  Font family / face (`"plain"`, `"bold"`, `"italic"`, `"bold.italic"`).
+  Font family / face (`"plain"`, `"bold"`, `"italic"`, `"bold.italic"`):
+  one value, or a column of the data, which sets each label's own font
+  as ggplot2's `aes(family = , fontface = )` does.
 
 - hjust, vjust:
 
