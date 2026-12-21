@@ -111,7 +111,10 @@ the result to a mark's <code>position</code> argument (e.g.
 
 
 <dl><dt id="arg-x-y">x, y<a class="anchor" aria-label="anchor" href="#arg-x-y"></a></dt>
-<dd><p><code>position_nudge()</code> shift (in the axis's transformed units).</p></dd>
+<dd><p><code>position_nudge()</code> shift (in the axis's transformed units): one
+number, or one per row of the data, as in ggplot2. A shift per row needs
+a mark that draws one element per row (<code>stat = "identity"</code>); a box plot,
+violin or other mark that draws one shape per category takes one number.</p></dd>
 
 
 <dt id="arg-width-height">width, height<a class="anchor" aria-label="anchor" href="#arg-width-height"></a></dt>

@@ -39,7 +39,11 @@ position_jitterdodge(
 
 - x, y:
 
-  `position_nudge()` shift (in the axis's transformed units).
+  `position_nudge()` shift (in the axis's transformed units): one
+  number, or one per row of the data, as in ggplot2. A shift per row
+  needs a mark that draws one element per row (`stat = "identity"`); a
+  box plot, violin or other mark that draws one shape per category takes
+  one number.
 
 - width, height:
 
