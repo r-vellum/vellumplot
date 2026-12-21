@@ -286,6 +286,16 @@ NULL
   "tooltip"
 )
 
+# Whether an encoding aggregates (a count, sum, ...): Vega-Lite does not
+# stack an aggregate with no groups, which has one mark per band.
+.vl_aggregated <- function(enc) {
+  any(vapply(
+    enc,
+    function(d) is.list(d) && !is.null(names(d)) && !is.null(d$aggregate),
+    logical(1)
+  ))
+}
+
 # Whether a bar or area layer's encoding groups its marks, so Vega-Lite
 # stacks them unless told otherwise.
 .vl_stack_grouped <- function(enc) {
@@ -294,11 +304,12 @@ NULL
 }
 
 # A bar or area layer's position as Vega-Lite's `stack` on its value
-# channel. Vega-Lite stacks grouped bars and areas, as vellumplot's
+# channel. Vega-Lite stacks bars and areas, grouped or not, as vellumplot's
 # `position = "stack"` does, so that writes nothing. A fill stack is
 # normalised to 1; a dodge sets the groups side by side on the offset
 # channel inside the band (Vega-Lite has no offset on a continuous axis,
-# where the groups overlap); any other position overlaps them.
+# where the groups overlap); any other position, and a dodge with no
+# groups, overlaps them.
 .vl_position_stack <- function(enc, L, mark_def, notes) {
   pos <- L$position %||% "identity"
   horizontal <- identical(mark_def$orient, "horizontal")
@@ -311,11 +322,14 @@ NULL
     enc[[value_ch]]$stack <- "normalize"
     return(enc)
   }
-  if (!.vl_stack_grouped(enc)) {
+  grouped <- .vl_stack_grouped(enc)
+  # (an aggregate with no groups is one mark per band, which Vega-Lite does
+  # not stack)
+  if (!grouped && .vl_aggregated(enc)) {
     return(enc)
   }
   enc[[value_ch]]["stack"] <- list(NULL)
-  if (!pos %in% c("dodge", "dodge2")) {
+  if (!pos %in% c("dodge", "dodge2") || !grouped) {
     return(enc)
   }
   # the groups are the fields of the channels that group the bars (the
@@ -359,6 +373,10 @@ NULL
   offset <- list(field = group$field, type = group$type %||% "nominal")
   if (!is.null(group$sort)) {
     offset$sort <- group$sort
+  }
+  # side by side up a discrete y, its first group lowest, as the y runs
+  if (identical(band_ch, "y")) {
+    offset$scale <- list(reverse = TRUE)
   }
   enc[[paste0(band_ch, "Offset")]] <- offset
   sp <- L$stat_params
@@ -2769,14 +2787,24 @@ NULL
 #' an ascending one as `reverse = TRUE`.
 #'
 #' A bar or area layer's position is the `stack` of its value channel:
-#' `position_stack()` writes none (Vega-Lite stacks grouped bars and areas
-#' by default), `position_fill()` writes `"normalize"`, and any other
-#' position over a grouping field writes `null`, so the groups overlap.
+#' `position_stack()` writes none (Vega-Lite stacks bars and areas that
+#' share a band by default, grouped or not), `position_fill()` writes
+#' `"normalize"`, and any other position writes `null`, so the bars
+#' overlap; a count, one bar per band, writes none.
 #' `position_dodge()` and `position_dodge2()` also offset the groups inside
 #' each band on `xOffset` (`yOffset` for horizontal bars); Vega-Lite has no
 #' offset on a continuous axis, so dodged bars there overlap, and a dodge
-#' `width` is not exported, both reported. The import reads these back: a
-#' grouped bar or area with no `stack` is stacked, as Vega-Lite draws it.
+#' `width` is not exported, both reported. Vega-Lite keeps a slot for every
+#' group in each band, so where a band lacks a group it leaves a gap that
+#' vellumplot's dodge fills by widening the others. The import reads these
+#' back: a bar or area with no `stack` is stacked, as Vega-Lite draws it,
+#' unless it is an ungrouped count.
+#'
+#' A discrete y writes `scale: {reverse: true}` (and so does its `yOffset`),
+#' as vellumplot, like ggplot2, puts the first level at the bottom where
+#' Vega-Lite puts it at the top. The import does not read `reverse`, so a
+#' discrete y in a spec written elsewhere draws its levels in the opposite
+#' order to Vega-Lite.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -3174,6 +3202,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
           } else {
             d$sort <- srt
           }
+        }
+        # a discrete y runs up from its first level, as in ggplot2, where
+        # Vega-Lite runs a band scale down from the top
+        if (
+          identical(vlc, "y") &&
+            isTRUE(d$type %in% c("nominal", "ordinal")) &&
+            is.null(d$bin)
+        ) {
+          d$scale$reverse <- TRUE
         }
         # a discrete axis labels its missing values "NA", as vellumplot does
         if (
@@ -4122,7 +4159,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!identical(stack, "zero") && !isTRUE(stack)) {
       note_dropped(paste0("stack '", format(stack), "'"))
     }
-    if (grouped) "stack"
+    # Vega-Lite stacks bars and areas that share a band whether or not a
+    # channel groups them; an aggregate with no groups has one per band
+    if (grouped || !.vl_aggregated(encoding)) "stack"
   }
   if (length(offset) && !identical(position, "dodge")) {
     note_dropped(paste0("channel '", offset[1], "' (on a stack)"))

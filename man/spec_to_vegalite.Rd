@@ -106,14 +106,24 @@ level at the bottom. The import leaves the computed order out and reads
 an ascending one as \code{reverse = TRUE}.
 
 A bar or area layer's position is the \code{stack} of its value channel:
-\code{position_stack()} writes none (Vega-Lite stacks grouped bars and areas
-by default), \code{position_fill()} writes \code{"normalize"}, and any other
-position over a grouping field writes \code{null}, so the groups overlap.
+\code{position_stack()} writes none (Vega-Lite stacks bars and areas that
+share a band by default, grouped or not), \code{position_fill()} writes
+\code{"normalize"}, and any other position writes \code{null}, so the bars
+overlap; a count, one bar per band, writes none.
 \code{position_dodge()} and \code{position_dodge2()} also offset the groups inside
 each band on \code{xOffset} (\code{yOffset} for horizontal bars); Vega-Lite has no
 offset on a continuous axis, so dodged bars there overlap, and a dodge
-\code{width} is not exported, both reported. The import reads these back: a
-grouped bar or area with no \code{stack} is stacked, as Vega-Lite draws it.
+\code{width} is not exported, both reported. Vega-Lite keeps a slot for every
+group in each band, so where a band lacks a group it leaves a gap that
+vellumplot's dodge fills by widening the others. The import reads these
+back: a bar or area with no \code{stack} is stacked, as Vega-Lite draws it,
+unless it is an ungrouped count.
+
+A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
+as vellumplot, like ggplot2, puts the first level at the bottom where
+Vega-Lite puts it at the top. The import does not read \code{reverse}, so a
+discrete y in a spec written elsewhere draws its levels in the opposite
+order to Vega-Lite.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
