@@ -4038,8 +4038,9 @@ mark_boxplot <- function(
 #'   pairs to test, e.g. `list(c("a", "b"), c("b", "c"))`. `NULL` (default) tests
 #'   each adjacent pair of levels.
 #' @param method The two-sample test: `"wilcox.test"` (default) or `"t.test"`.
-#' @param label `"p"` (default, a formatted p-value) or `"stars"`
-#'   (`*`/`**`/`***`/`****`/`ns`).
+#' @param label `"p"` (default, the p-value to two significant digits, as
+#'   `p = 0.032`; a p-value below machine precision reads `p < 2.22e-16`) or
+#'   `"stars"` (`*`/`**`/`***`/`****`/`ns`).
 #' @param step Vertical gap between stacked brackets, as a fraction of the data's
 #'   y range (default `0.12`).
 #' @param tip_length Bracket down-tick length, as a fraction of the y range

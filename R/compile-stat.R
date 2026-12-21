@@ -2006,7 +2006,8 @@ NULL
   out
 }
 
-# Format a p-value as text or significance stars.
+# Format a p-value as text or significance stars. The text follows ggsignif:
+# two significant digits, and a bound below machine precision.
 .signif_label <- function(p, kind) {
   if (!is.finite(p)) {
     return("NA")
@@ -2023,8 +2024,13 @@ NULL
     } else {
       "ns"
     }
+  } else if (p < .Machine$double.eps) {
+    # Below machine precision the value is not meaningful (it may be exactly
+    # 0), so the label states a bound, as ggsignif does.
+    sprintf("p < %.2e", .Machine$double.eps)
   } else {
-    paste0("p = ", formatC(p, format = "g", digits = 2))
+    # sprintf() never pads; formatC() right-aligns short values such as 0 or 1.
+    sprintf("p = %.2g", p)
   }
 }
 
