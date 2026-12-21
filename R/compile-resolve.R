@@ -770,6 +770,9 @@ NULL
   # the font the labels share: a constant, or a column of one value
   font <- function(what) {
     v <- L$values[[what]] %||% p[[what]]
+    if (is.factor(v)) {
+      v <- as.character(v)
+    }
     if (length(unique(v)) == 1L && !is.na(v[1])) v[1]
   }
   list(

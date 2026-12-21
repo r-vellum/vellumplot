@@ -217,3 +217,19 @@ test_that("label keys are sized as ggplot2 sizes its label keys", {
     }
   }
 })
+
+test_that("a label key takes a factor family or fontface column of one value", {
+  d <- data.frame(
+    x = 1:2,
+    y = 1:2,
+    l = c("u", "v"),
+    fam = factor("serif"),
+    ff = factor("bold")
+  )
+  p <- vplot(d) |>
+    mark_label(x = x, y = y, label = l, color = l, family = fam, fontface = ff)
+  kl <- .key_style_for_aes(.resolve_layers(p), "color")$label
+  expect_identical(kl$family, "serif")
+  expect_identical(kl$fontface, "bold")
+  expect_no_error(vellum::as_vellum_scene(p))
+})
