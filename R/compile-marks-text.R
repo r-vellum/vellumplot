@@ -375,24 +375,21 @@ NULL
   face <- .text_font(L, "fontface", n)
   sized <- is.finite(fs)
   fs_m <- ifelse(sized, fs, 8)
-  ext <- .label_text_mm(label, fs_m, family, face, rich)
-  # ggplot2 4.0 sizes the box on grid's height of the text, a capital
-  # letter's height (and a line per extra line), not on the line box the
-  # text is set in. The padding below the baseline is at least the depth of
-  # the descenders, and so is the padding above the capitals, so the
-  # capitals sit centred in the box and the descenders hang into its lower
-  # padding. Padding and corner radius default to ggplot2's 0.25 and 0.15
-  # lines of the label's own text.
-  fm <- .label_font_mm(family, face, fs_m)
-  pad_mm <- L$params$label_padding %||% (0.25 * fm$line)
-  r_mm <- L$params$label_radius %||% (0.15 * fm$line)
-  cap_h <- ext$h - (fm$ascent + fm$descent) + fm$cap_height
-  margin <- pmax(pad_mm, fm$descender)
-  ws <- ext$w + 2 * pad_mm
-  hs <- cap_h + 2 * margin
-  # The text is set centred on its line box; this moves it so the capitals
-  # are centred in the box instead.
-  text_dy <- (fm$ascent - fm$descent - fm$cap_height) / 2
+  # Padding and corner radius default to ggplot2's 0.25 and 0.15 lines of
+  # the label's own text.
+  box <- .label_box_mm(
+    label,
+    fs_m,
+    family,
+    face,
+    rich,
+    padding = L$params$label_padding,
+    radius = L$params$label_radius
+  )
+  ws <- box$w
+  hs <- box$h
+  r_mm <- box$r
+  text_dy <- box$text_dy
   # A missing label draws neither text nor its background box.
   keep <- .repel_keep(repel_on, xn, yn, if (!rich) label) & !missing & sized
 
@@ -530,6 +527,38 @@ NULL
     )
   )
   scene
+}
+
+# The box of each label (mm), as ggplot2 4.0's `geom_label()` and
+# `draw_key_label()` size it: `w` and `h`, its corner radius `r`, and
+# `text_dy`, how far its text is moved up from the box's centre. The box is
+# sized on grid's height of the text, a capital letter's height (and a line
+# per extra line), not on the line box the text is set in. The padding below
+# the baseline is at least the depth of the descenders, and so is the padding
+# above the capitals, so the capitals sit centred in the box and the
+# descenders hang into its lower padding. `padding` and `radius` are in mm;
+# NULL takes 0.25 and 0.15 lines of each label's own text.
+.label_box_mm <- function(
+  label,
+  size,
+  family,
+  face,
+  rich,
+  padding = NULL,
+  radius = NULL
+) {
+  ext <- .label_text_mm(label, size, family, face, rich)
+  fm <- .label_font_mm(family, face, size)
+  pad <- padding %||% (0.25 * fm$line)
+  cap_h <- ext$h - (fm$ascent + fm$descent) + fm$cap_height
+  list(
+    w = unname(ext$w + 2 * pad),
+    h = unname(cap_h + 2 * pmax(pad, fm$descender)),
+    r = radius %||% (0.15 * fm$line),
+    # the text is set centred on its line box; this moves it so the capitals
+    # are centred in the box instead
+    text_dy = (fm$ascent - fm$descent - fm$cap_height) / 2
+  )
 }
 
 # The width and height (mm) of each label's text, in its own font (`family`

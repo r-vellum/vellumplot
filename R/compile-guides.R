@@ -2810,28 +2810,33 @@ NULL
 .LABEL_KEY_GAP_MM <- 1
 
 # The font size (pt) and padding (mm, each side) of a label key, from the
-# layer's label style `kl`.
+# layer's label style `kl`. ggplot2's key pads and rounds its box by lines of
+# the legend's 12 pt text, not of the label's own.
 .label_key_fs <- function(kl) kl$size %||% 8
 .label_key_pad <- function(kl) {
   kl$padding %||% .label_mm(vellum::vl_unit(0.25, "line"), "label_padding")
 }
 
-# The width and height (mm) of a label key's box: its "a" and the padding on
-# each side, as `.label_key_grob()` draws it. A turned key takes the room of
-# its turned box.
-.label_key_mm <- function(kl) {
-  fs <- .label_key_fs(kl)
-  pad <- 2 * .label_key_pad(kl)
-  wh <- c(
-    .measure_mm("w", list("a", fs), function() {
-      vellum::grobwidth(.txt("a", fs))
-    }) +
-      pad,
-    .measure_mm("h", list("a", fs), function() {
-      vellum::grobheight(.txt("a", fs))
-    }) +
-      pad
+# A label key's box (`.label_box_mm()`): its "a" in the layer's font and
+# size, padded on each side as `draw_key_label()` pads it.
+.label_key_box <- function(kl) {
+  .label_box_mm(
+    "a",
+    .label_key_fs(kl),
+    kl$family,
+    kl$fontface,
+    FALSE,
+    padding = .label_key_pad(kl),
+    radius = kl$radius %||%
+      .label_mm(vellum::vl_unit(0.15, "line"), "label_radius")
   )
+}
+
+# The width and height (mm) of a label key's box, as `.label_key_grob()`
+# draws it. A turned key takes the room of its turned box.
+.label_key_mm <- function(kl) {
+  b <- .label_key_box(kl)
+  wh <- c(b$w, b$h)
   a <- (kl$angle %||% 0) * pi / 180
   if (a == 0) {
     return(wh)
@@ -2896,11 +2901,11 @@ NULL
   if (identical(lwd, 0)) {
     border <- NA_character_
   }
-  fs <- .label_key_fs(kl)
-  pad <- vellum::vl_unit(2 * .label_key_pad(kl), "mm")
-  glyph <- .txt("a", fs)
-  # a turned key turns its box about the key's centre, with its "a"
+  b <- .label_key_box(kl)
+  # a turned key turns its box about the key's centre, with its "a", whose
+  # capitals are centred in the box
   angle <- kl$angle %||% 0
+  a <- angle * pi / 180
   vp <- if (angle != 0) {
     vellum::vl_viewport(
       width = vellum::vl_unit(0, "mm"),
@@ -2910,13 +2915,10 @@ NULL
   }
   list(
     vellum::roundrect_grob(
-      width = vellum::grobwidth(glyph) + pad,
-      height = vellum::grobheight(glyph) + pad,
+      width = vellum::vl_unit(b$w, "mm"),
+      height = vellum::vl_unit(b$h, "mm"),
       vp = vp,
-      r = vellum::vl_unit(
-        kl$radius %||% .label_mm(vellum::vl_unit(0.15, "line"), "label_radius"),
-        "mm"
-      ),
+      r = vellum::vl_unit(b$r, "mm"),
       sketch = sketch,
       gp = vellum::vl_gpar(
         fill = box_fill,
@@ -2928,9 +2930,15 @@ NULL
     ),
     vellum::text_grob(
       "a",
+      x = vellum::vl_unit(0.5, "npc") -
+        vellum::vl_unit(b$text_dy * sin(a), "mm"),
+      y = vellum::vl_unit(0.5, "npc") +
+        vellum::vl_unit(b$text_dy * cos(a), "mm"),
       rot = angle,
       gp = vellum::vl_gpar(
-        fontsize = fs,
+        fontsize = .label_key_fs(kl),
+        fontfamily = kl$family,
+        fontface = kl$fontface,
         col = ov$color %||% kl$text_col %||% ink,
         alpha = alpha
       )

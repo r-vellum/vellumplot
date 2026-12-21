@@ -169,3 +169,67 @@ test_that("a constant angle turns the label key with its label", {
   expect_gt(turned[2], level[2])
   expect_match(label_keys_svg(p), "rotate(-30", fixed = TRUE)
 })
+
+test_that("label keys are sized as ggplot2 sizes its label keys", {
+  skip_if_not_installed("ggplot2")
+  # grid's pdf device measures with Helvetica's metrics, the default sans font
+  # only on macOS
+  skip_on_os(c("windows", "linux", "solaris"))
+  gg_key <- function(size, family) {
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off())
+    g <- ggplot2::draw_key_label(
+      list(size = size / ggplot2::.pt, family = family, colour = "black"),
+      list(),
+      1
+    )
+    box <- g$children$box
+    c(
+      grid::convertWidth(box$width, "mm", TRUE),
+      grid::convertHeight(box$height, "mm", TRUE)
+    )
+  }
+  d <- data.frame(x = 1:2, y = 1:2, l = c("u", "v"))
+  for (family in c("", "serif")) {
+    for (size in c(6, 14)) {
+      p <- vplot(d) |>
+        mark_label(
+          x = x,
+          y = y,
+          label = l,
+          color = l,
+          size = !!size,
+          family = !!(if (nzchar(family)) family)
+        )
+      kl <- .key_style_for_aes(.resolve_layers(p), "color")$label
+      expect_equal(.label_key_mm(kl), gg_key(size, family), tolerance = 0.01)
+      g <- .label_key_grob("black", kl)
+      expect_equal(
+        c(
+          vellum::vl_convert(g[[1]]@width, "mm"),
+          vellum::vl_convert(g[[1]]@height, "mm")
+        ),
+        gg_key(size, family),
+        tolerance = 0.01
+      )
+      # the "a" is drawn in the layer's font
+      expect_identical(g[[2]]@gp@fontfamily, if (nzchar(family)) family)
+    }
+  }
+})
+
+test_that("a label key takes a factor family or fontface column of one value", {
+  d <- data.frame(
+    x = 1:2,
+    y = 1:2,
+    l = c("u", "v"),
+    fam = factor("serif"),
+    ff = factor("bold")
+  )
+  p <- vplot(d) |>
+    mark_label(x = x, y = y, label = l, color = l, family = fam, fontface = ff)
+  kl <- .key_style_for_aes(.resolve_layers(p), "color")$label
+  expect_identical(kl$family, "serif")
+  expect_identical(kl$fontface, "bold")
+  expect_no_error(vellum::as_vellum_scene(p))
+})
