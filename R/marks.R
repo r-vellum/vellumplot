@@ -2413,7 +2413,9 @@ mark_step <- function(
 #'   `"bold.italic"`): one value, or a column of the data, which sets each
 #'   label's own font as ggplot2's `aes(family = , fontface = )` does.
 #' @param hjust,vjust Horizontal / vertical justification (constant; `"left"`,
-#'   `"centre"`, `"right"`, `"bottom"`, `"top"`, or numeric in `[0, 1]`).
+#'   `"centre"`, `"right"`, `"bottom"`, `"top"`, or numeric in `[0, 1]`). The
+#'   lines of a multi-line label line up by `hjust`, as in ggplot2: left for
+#'   0, centred for 0.5, right for 1 (a value in between takes the nearest).
 #' @param angle Text rotation in degrees.
 #' @param nudge_x,nudge_y Shift each label by an exact absolute distance in
 #'   millimetres along the data x / y axis (`+x` right, `+y` up on ordinary

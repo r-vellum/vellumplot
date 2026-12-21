@@ -18,6 +18,28 @@ NULL
   }
 }
 
+# The line pitch of multi-line text and labels, as a multiple of the font
+# size. ggplot2 sets them at `lineheight = 1.2`, and R's devices space lines
+# 1.2 font sizes apart before that multiple, so ggplot2's baselines sit 1.44
+# font sizes apart.
+.TEXT_LINEHEIGHT <- 1.2 * 1.2
+
+# How the lines of a multi-line label line up with each other: grid justifies
+# every line by `hjust`, so lines are left-aligned for hjust 0, centred for
+# 0.5 and right-aligned for 1. A justification in between takes the nearest.
+.line_align <- function(hj) {
+  h <- .label_just(hj[[1]], "h")
+  if (!is.finite(h)) {
+    "centre"
+  } else if (h < 0.25) {
+    "left"
+  } else if (h > 0.75) {
+    "right"
+  } else {
+    "centre"
+  }
+}
+
 # Per-label font family or face (`what`): a mapped column, or a constant that
 # arrives as a value or a param. NULL when the layer sets none, so the grob's
 # gpar decides.
@@ -189,6 +211,8 @@ NULL
       just = just,
       rot = ang[idx],
       name = if (repel_on) .repel_name(0L),
+      gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
+      align = .line_align(hj),
       col = .one_or_all(col[idx]),
       alpha = .elem_alpha(alpha[idx]),
       fontsize = .one_or_all(fs[idx]),
@@ -206,6 +230,7 @@ NULL
         col = col[i],
         fontfamily = family[i],
         fontface = face[i],
+        lineheight = .TEXT_LINEHEIGHT,
         alpha = gp_alpha(alpha[i])
       )
     }
@@ -464,6 +489,8 @@ NULL
       txy$y,
       rot = .one_or_all(ang),
       name = if (repel_on) .repel_name(0L),
+      gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
+      align = .line_align(hj),
       col = .one_or_all(col[idx]),
       alpha = a,
       fontsize = .one_or_all(fs[idx]),
@@ -497,7 +524,8 @@ NULL
         fam,
         fc,
         size[rows],
-        unit = "mm"
+        unit = "mm",
+        lineheight = .TEXT_LINEHEIGHT
       )
     }
     return(list(w = w, h = h))
@@ -510,7 +538,8 @@ NULL
         gp = vellum::vl_gpar(
           fontsize = size[i],
           fontfamily = family[i],
-          fontface = face[i]
+          fontface = face[i],
+          lineheight = .TEXT_LINEHEIGHT
         )
       )
       c(
