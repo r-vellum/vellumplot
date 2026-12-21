@@ -329,6 +329,76 @@ test_that("the lines of a multi-line label line up by hjust", {
   }
 })
 
+test_that("hjust and vjust \"inward\" and \"outward\" justify by position, as ggplot2", {
+  # the text grobs of layer 1 that draw `labs`, by label: each one's
+  # justification and its x offset (mm) from its anchor
+  text_just <- function(p, labs) {
+    out <- list()
+    walk <- function(n) {
+      if (!is.list(n)) {
+        return()
+      }
+      if (identical(n$class, "grob_text") && all(n$label$v %in% labs)) {
+        for (i in seq_along(n$label$v)) {
+          out[[n$label$v[i]]] <<- list(
+            just = n$just$v,
+            dx = rep_len(n$x$offset$v, length(n$label$v))[i]
+          )
+        }
+      }
+      for (k in n) {
+        walk(k)
+      }
+    }
+    walk(vellum::as_scene_spec(vellum::as_vellum_scene(p))$root)
+    out[labs]
+  }
+  d <- data.frame(x = 1:3, y = 1:3, l = c("lo", "mid", "hi"))
+  for (j in c("inward", "outward")) {
+    want <- if (j == "inward") c(0, 0.5, 1) else c(1, 0.5, 0)
+    t <- text_just(
+      vplot(d) |> mark_text(x = x, y = y, label = l, hjust = !!j, vjust = !!j),
+      d$l
+    )
+    expect_equal(
+      unname(sapply(t, function(e) as.numeric(e$just[1]))),
+      want,
+      info = j
+    )
+    expect_equal(
+      unname(sapply(t, function(e) as.numeric(e$just[2]))),
+      want,
+      info = j
+    )
+    # a label's box moves off its anchor the same way: right for hjust 0
+    b <- text_just(
+      vplot(d) |> mark_label(x = x, y = y, label = l, hjust = !!j),
+      d$l
+    )
+    expect_equal(
+      unname(sign(sapply(b, function(e) e$dx))),
+      sign(0.5 - want),
+      info = j
+    )
+  }
+  # text turned by 90 degrees takes its hjust from its height, and by -90
+  # degrees the other way round
+  d$y <- 3:1
+  for (a in c(90, -90)) {
+    t <- text_just(
+      vplot(d) |>
+        mark_text(x = x, y = y, label = l, hjust = "inward", angle = !!a),
+      d$l
+    )
+    want <- if (a == 90) c(1, 0.5, 0) else c(0, 0.5, 1)
+    expect_equal(
+      unname(sapply(t, function(e) as.numeric(e$just[1]))),
+      want,
+      info = a
+    )
+  }
+})
+
 test_that("mark_label() centres the capitals in the box", {
   # the label's glyph outlines: the baseline is where each glyph is placed,
   # an "H" reaches from it to the capital height

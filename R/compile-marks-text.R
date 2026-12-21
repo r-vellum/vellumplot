@@ -202,26 +202,48 @@ NULL
   if (repel_on && identical(L$mark, "node_text")) {
     .repel_note_glyphs(.repel_name(0L), L, idx, xn[idx], yn[idx], scales)
   }
-  scene <- .draw(
-    scene,
-    vellum::text_grob(
-      .label_of(idx),
-      xy$x,
-      xy$y,
-      just = just,
-      rot = ang[idx],
-      name = if (repel_on) .repel_name(0L),
-      gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
-      align = .line_align(hj),
-      col = .one_or_all(col[idx]),
-      alpha = .elem_alpha(alpha[idx]),
-      fontsize = .one_or_all(fs[idx]),
-      fontfamily = .one_or_all(family[idx]),
-      fontface = .one_or_all(face[idx])
-    ),
-    # PROVENANCE: `idx` are the layer rows the labels draw, one per label.
-    rows = idx
-  )
+  # "inward" / "outward" justify each label by where it sits in the panel, so
+  # labels that end up justified alike are drawn as one grob each. A repelled
+  # label is placed by the solver and stays centred.
+  inout <- if (!repel_on) {
+    .inout_just(scales, xn[idx], yn[idx], ang[idx], hj, vj)
+  }
+  runs <- if (is.null(inout)) {
+    list(seq_along(idx))
+  } else {
+    key <- paste(inout$h, inout$v)
+    unname(split(seq_along(idx), factor(key, levels = unique(key))))
+  }
+  if (repel_on) {
+    just <- c(
+      if (.is_inout(hj)) "centre" else hj[[1]],
+      if (.is_inout(vj)) "centre" else vj[[1]]
+    )
+  }
+  for (j in runs) {
+    rows <- idx[j]
+    hj_j <- if (is.null(inout)) hj else inout$h[j[1]]
+    scene <- .draw(
+      scene,
+      vellum::text_grob(
+        .label_of(rows),
+        xy$x[j],
+        xy$y[j],
+        just = if (is.null(inout)) just else c(inout$h[j[1]], inout$v[j[1]]),
+        rot = ang[rows],
+        name = if (repel_on) .repel_name(0L),
+        gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
+        align = .line_align(hj_j),
+        col = .one_or_all(col[rows]),
+        alpha = .elem_alpha(alpha[rows]),
+        fontsize = .one_or_all(fs[rows]),
+        fontfamily = .one_or_all(family[rows]),
+        fontface = .one_or_all(face[rows])
+      ),
+      # PROVENANCE: the layer rows the labels draw, one per label.
+      rows = rows
+    )
+  }
   if (!is.null(tpl)) {
     # each label's own style, as it is drawn
     gp_of <- function(i) {
@@ -402,8 +424,17 @@ NULL
   # as ggplot2's `geom_label()` does: 0 puts the box's left (bottom) edge on
   # the anchor. The text stays centred in its box, which turns with it. A
   # repelled label is centred: the solver places boxes by their centres.
-  hj <- .label_just(L$values$hjust %||% .aes_param(L, "hjust", "centre"), "h")
-  vj <- .label_just(L$values$vjust %||% .aes_param(L, "vjust", "centre"), "v")
+  hj <- L$values$hjust %||% .aes_param(L, "hjust", "centre")
+  vj <- L$values$vjust %||% .aes_param(L, "vjust", "centre")
+  inout <- if (!repel_on) .inout_just(scales, xn[idx], yn[idx], ang, hj, vj)
+  if (is.null(inout)) {
+    hj <- .label_just(hj, "h")
+    vj <- .label_just(vj, "v")
+  } else {
+    hj <- vj <- numeric(n)
+    hj[idx] <- inout$h
+    vj[idx] <- inout$v
+  }
   bx <- if (repel_on) 0 else (0.5 - rep_len(hj, n)[idx]) * ws[idx]
   by <- if (repel_on) 0 else (0.5 - rep_len(vj, n)[idx]) * hs[idx]
   rad <- ang * pi / 180
@@ -587,6 +618,55 @@ NULL
 }
 
 .LABEL_METRICS <- c("ascent", "descent", "cap_height", "descender")
+
+# Does a justification ask for "inward" or "outward"?
+.is_inout <- function(just) {
+  is.character(just) && any(just %in% c("inward", "outward"))
+}
+
+# Each label's justification when `hj` or `vj` is "inward" or "outward", as
+# numbers in [0, 1], or NULL when neither is. As ggplot2's `compute_just()`:
+# "inward" justifies a label towards the centre of the panel (left on its left
+# half, right on its right half, centred in the middle) and "outward" away from
+# it, judged along the axis the text runs on, so a label turned by 90 degrees
+# takes its hjust from its vertical position. `xn`, `yn` and `ang` are the
+# labels' anchors (trained native units) and angles.
+.inout_just <- function(scales, xn, yn, ang, hj, vj) {
+  if (!.is_inout(hj) && !.is_inout(vj)) {
+    return(NULL)
+  }
+  n <- length(xn)
+  xy <- .xy_units(scales, xn, yn)
+  rng <- .panel_scale_range(scales)
+  npc <- function(u, r) {
+    (as.numeric(vctrs::field(u, "value")) - r[1]) / (r[2] - r[1])
+  }
+  x <- rep_len(npc(xy$x, rng$x), n)
+  y <- rep_len(npc(xy$y, rng$y), n)
+  ang <- rep_len(ang, n) %% 360
+  ang <- ifelse(ang > 180, ang - 360, ang)
+  turned <- abs(ang) > 45 & abs(ang) < 135
+  swap <- (ang < -45 & ang > -135) | abs(ang) > 135
+  resolve <- function(just, a, b, axis) {
+    just <- rep_len(just, n)
+    if (!.is_inout(just)) {
+      return(.label_just(just, axis))
+    }
+    pos <- ifelse(turned, b, a)
+    dir <- ifelse(
+      is.na(pos) | abs(pos - 0.5) <= 1e-3,
+      2L,
+      ifelse(pos < 0.5, 1L, 3L)
+    )
+    inward <- (just == "inward" & !swap) | (just == "outward" & swap)
+    outward <- (just == "outward" & !swap) | (just == "inward" & swap)
+    out <- .label_just(just, axis)
+    out[inward] <- c(0, 0.5, 1)[dir[inward]]
+    out[outward] <- c(1, 0.5, 0)[dir[outward]]
+    out
+  }
+  list(h = resolve(hj, x, y, "h"), v = resolve(vj, y, x, "v"))
+}
 
 # A label's justification as a number in [0, 1]: numbers pass through, and
 # the names `geom_label()` takes map to their edge.
