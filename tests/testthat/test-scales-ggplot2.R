@@ -26,8 +26,7 @@ gg <- function(expr, binned = character()) {
 gg_data <- function(p) ggplot2::layer_data(p)
 
 # The largest perceptual difference (CIEDE2000) between two colour vectors.
-# Ramps are blended in Oklab here and in Lab by ggplot2, and the viridis maps
-# come from grDevices::hcl.colors() rather than viridisLite, so colours from a
+# Ramps are blended in Oklab here and in Lab by ggplot2, so colours from a
 # ramp match closely rather than exactly.
 max_colour_diff <- function(a, b) {
   da <- farver::decode_colour(a)
@@ -464,12 +463,65 @@ test_that("scale_color_viridis_b() / scale_fill_viridis_b() match ggplot2", {
   sc <- train_scales(p)$color
   g <- gg_binned("colour", ggplot2::scale_colour_viridis_b())
   expect_equal(sc$breaks, g$breaks)
-  expect_lt(max_colour_diff(sc$map(mt$hp), g$data$colour), 10)
+  expect_identical(hex(sc$map(mt$hp)), hex(g$data$colour))
   pf <- vplot(mt) |>
     mark_point(x = wt, y = mpg, fill = hp) |>
-    scale_fill_viridis_b(direction = -1)
-  gf <- gg_binned("fill", ggplot2::scale_fill_viridis_b(direction = -1))
-  expect_lt(max_colour_diff(train_scales(pf)$fill$map(mt$hp), gf$data$fill), 10)
+    scale_fill_viridis_b(option = "magma", direction = -1)
+  gf <- gg_binned(
+    "fill",
+    ggplot2::scale_fill_viridis_b(option = "magma", direction = -1)
+  )
+  expect_identical(hex(train_scales(pf)$fill$map(mt$hp)), hex(gf$data$fill))
+})
+
+test_that("the viridis scales take viridisLite's colours for every option, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  opts <- c(
+    "magma",
+    "inferno",
+    "plasma",
+    "viridis",
+    "cividis",
+    "rocket",
+    "mako",
+    "turbo",
+    LETTERS[1:8]
+  )
+  for (opt in opts) {
+    p <- vplot(mt) |>
+      mark_point(x = wt, y = mpg, color = fcyl) |>
+      scale_color_viridis_d(option = opt)
+    g <- gg_data(gg(
+      ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, colour = fcyl)) +
+        ggplot2::geom_point() +
+        ggplot2::scale_colour_viridis_d(option = opt)
+    ))
+    expect_identical(
+      hex(train_scales(p)$color$map(mt$fcyl)),
+      hex(g$colour),
+      info = opt
+    )
+    # the continuous scale ramps between the same map's colours
+    pc <- vplot(mt) |>
+      mark_point(x = wt, y = mpg, fill = hp) |>
+      scale_fill_viridis_c(option = opt)
+    gc <- gg_data(gg(
+      ggplot2::ggplot(mt, ggplot2::aes(wt, mpg, fill = hp)) +
+        ggplot2::geom_point() +
+        ggplot2::scale_fill_viridis_c(option = opt)
+    ))
+    fc <- train_scales(pc)$fill$map(mt$hp)
+    ends <- c(which.min(mt$hp), which.max(mt$hp))
+    expect_identical(hex(fc[ends]), hex(gc$fill[ends]), info = opt)
+    expect_lt(max_colour_diff(fc, gc$fill), 10)
+  }
+  # an ordered factor's default is ggplot2's viridis
+  p <- vplot(mt) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl, ordered = TRUE))
+  expect_identical(
+    hex(unname(train_scales(p)$color$colors)),
+    hex(viridisLite::viridis(3))
+  )
 })
 
 test_that("the ggplot2-named binned scales label right-closed classes", {

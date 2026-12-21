@@ -873,6 +873,10 @@ NULL
   if (.is_hcl_pal(palette)) {
     return(grDevices::hcl.colors(256, .hcl_full(palette)))
   }
+  # ggplot2's viridis_c ramps between six colours of the map
+  if (.is_viridis_pal(palette)) {
+    return(.viridis_colours(palette, 6))
+  }
   if (.is_brewer_pal(palette)) {
     return(.brewer_stops(palette))
   }
@@ -941,6 +945,9 @@ NULL
   }
   if (.is_hcl_pal(palette)) {
     return(grDevices::hcl.colors(k, .hcl_full(palette)))
+  }
+  if (.is_viridis_pal(palette)) {
+    return(.viridis_colours(palette, k))
   }
   if (.is_brewer_pal(palette)) {
     return(.brewer_colours(palette, k))

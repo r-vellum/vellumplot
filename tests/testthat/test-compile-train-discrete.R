@@ -81,7 +81,7 @@ test_that("an ordered factor takes the viridis palette by default", {
   )
   p <- vplot(d) |> mark_point(x = x, y = y, color = g)
   sc <- .train_scales(p, .resolve_layers(p))$color
-  expect_identical(sc$colors, grDevices::hcl.colors(3, "Viridis"))
+  expect_identical(sc$colors, substr(viridisLite::viridis(3), 1, 7))
   # a guide alone keeps the default (a reversed legend lists it backwards)
   for (guide in list(guide_legend(reverse = TRUE), "none")) {
     pg <- vplot(d) |>
@@ -89,7 +89,7 @@ test_that("an ordered factor takes the viridis palette by default", {
       guides(color = guide)
     expect_setequal(
       .train_scales(pg, .resolve_layers(pg))$color$colors,
-      grDevices::hcl.colors(3, "Viridis")
+      substr(viridisLite::viridis(3), 1, 7)
     )
   }
   # an explicit discrete scale keeps the qualitative palette, and so does an
