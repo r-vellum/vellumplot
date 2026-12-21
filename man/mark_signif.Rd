@@ -43,8 +43,9 @@ each adjacent pair of levels.}
 
 \item{method}{The two-sample test: \code{"wilcox.test"} (default) or \code{"t.test"}.}
 
-\item{label}{\code{"p"} (default, a formatted p-value) or \code{"stars"}
-(\code{*}/\verb{**}/\verb{***}/\verb{****}/\code{ns}).}
+\item{label}{\code{"p"} (default, the p-value to two significant digits, as
+\code{p = 0.032}; a p-value below machine precision reads \code{p < 2.22e-16}) or
+\code{"stars"} (\code{*}/\verb{**}/\verb{***}/\verb{****}/\code{ns}).}
 
 \item{step}{Vertical gap between stacked brackets, as a fraction of the data's
 y range (default \code{0.12}).}

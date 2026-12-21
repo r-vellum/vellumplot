@@ -1533,3 +1533,17 @@ test_that("the stats a spec may name are the ones the compile dispatches to", {
   walk(body(.apply_stat_xy))
   expect_setequal(setdiff(.STAT_NAMES, "identity"), dispatched)
 })
+
+test_that("signif p-value labels use two significant digits without padding", {
+  expect_identical(.signif_label(0.0123, "p"), "p = 0.012")
+  expect_identical(.signif_label(0.53, "p"), "p = 0.53")
+  expect_identical(.signif_label(1, "p"), "p = 1")
+  expect_identical(.signif_label(4.07e-42, "p"), "p < 2.22e-16")
+  expect_identical(.signif_label(3.2e-10, "p"), "p = 3.2e-10")
+})
+
+test_that("a signif p-value of 0 or below machine precision reads as a bound", {
+  expect_identical(.signif_label(0, "p"), "p < 2.22e-16")
+  expect_identical(.signif_label(1e-300, "p"), "p < 2.22e-16")
+  expect_identical(.signif_label(0, "stars"), "****")
+})
