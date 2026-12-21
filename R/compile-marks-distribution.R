@@ -112,6 +112,13 @@ NULL
   cells
 }
 
+# The width of a layer's boxes, as a fraction of the band: its constant
+# `width`, else 0.75, ggplot2's `stat_boxplot()` default.
+.box_width <- function(L) {
+  w <- L$params$width
+  if (is.numeric(w) && length(w) == 1L && is.finite(w) && w > 0) w else 0.75
+}
+
 # A box's relative width under `mark_boxplot(varwidth = TRUE)`: the square
 # root of its number of values (their total weight when weighted), as
 # ggplot2's `stat_boxplot()` counts them -- the values its axis can show.
@@ -345,7 +352,7 @@ NULL
   sk <- .mark_sketch(L, scales)
   band <- scales[[ca]]$band_width %||%
     .resolution(scales[[ca]]$map(L$values[[ca]]))
-  hw0 <- 0.375 * band
+  hw0 <- .box_width(L) / 2 * band
   w <- .stat_weights(L)
   if (!is.null(w)) {
     .need_pkg("quantreg", "a weighted {.fn mark_boxplot}")

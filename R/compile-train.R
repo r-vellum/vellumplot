@@ -3890,7 +3890,7 @@ NULL
     # violins, half-eyes and ridgelines widen it by their footprint
     # (`.mark_footprint()`)
     if (!is.null(nud) && L$mark %in% c("boxplot", "interval", "signif")) {
-      hw <- if (identical(L$mark, "boxplot")) 0.375 else 0
+      hw <- if (identical(L$mark, "boxplot")) .box_width(L) / 2 else 0
       at <- sc$map(v) + nud
       ext <- range(c(ext, at - hw, at + hw), finite = TRUE)
       next

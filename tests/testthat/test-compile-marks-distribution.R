@@ -1114,3 +1114,37 @@ test_that("an identity violin is not dodged: grouped violins overlap at full wid
   )
   expect_equal(unname(d2[, "width"]), rep(full / 2 * 0.9, 6), tolerance = 1e-2)
 })
+
+test_that("mark_boxplot(width =) sets the box width, and a nudged box widens the axis to it, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = rep(c("a", "b", "c"), each = 10), y = rep(1:10, 3))
+  for (w in c(0.5, 1.2)) {
+    p <- vplot(d) |>
+      mark_boxplot(
+        x = g,
+        y = y,
+        width = !!w,
+        position = position_nudge(x = 0.3)
+      )
+    gg <- ggplot2::ggplot(d, ggplot2::aes(g, y)) +
+      ggplot2::geom_boxplot(
+        width = w,
+        position = ggplot2::position_nudge(x = 0.3)
+      )
+    expect_equal(d2_x(d2_rects(p)), d2_x(d2_gg_rects(gg)), info = w)
+    # the axis reaches the shifted boxes' edges (vellumplot pads a discrete
+    # axis by half a band where ggplot2 pads by 0.6)
+    expect_equal(
+      build_panels(p)$scales$x$domain[2],
+      max(3.5, 3 + 0.3 + w / 2),
+      info = w
+    )
+  }
+  # dodged boxes share the width
+  d$f <- rep(c("p", "q"), 15)
+  p <- vplot(d) |>
+    mark_boxplot(x = g, y = y, fill = f, width = 0.5, position = "dodge")
+  gg <- ggplot2::ggplot(d, ggplot2::aes(g, y, fill = f)) +
+    ggplot2::geom_boxplot(width = 0.5, position = "dodge")
+  expect_equal(d2_x(d2_rects(p)), d2_x(d2_gg_rects(gg)))
+})
