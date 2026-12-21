@@ -2840,7 +2840,7 @@ NULL
 #' vellumplot draws each bin in as the `range`. Vega-Lite's thresholds are
 #' closed on the left, so a value on a break takes the next bin's colour
 #' there, reported. A threshold scale imports as a binned one on those
-#' breaks, its colours as the palette.
+#' breaks that draws each bin in its colour from the `range`.
 #' A point mark says whether it is `filled`
 #' (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 #' open (`"circle open"`, pch 0-14), filled otherwise, with each open shape
@@ -4665,6 +4665,12 @@ spec_from_vegalite <- function(
         if (threshold) {
           srec$type <- "binned"
           srec$style <- "extended"
+          # the range is the colour of each bin, drawn as given rather than
+          # sampled from as a palette
+          if (length(srec$palette) == length(brk) + 1L) {
+            srec$range <- srec$palette
+            srec$palette <- NULL
+          }
         }
         srec <- .vl_null_level_from_vl(srec)
         if (identical(aes, "size") && identical(mark, "point")) {
