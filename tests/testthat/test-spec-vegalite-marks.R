@@ -1234,6 +1234,112 @@ test_that("a rule at a constant intercept exports as a datum and imports back", 
   expect_identical(vl$layer[[2]]$encoding, list(y = list(datum = 3)))
 })
 
+test_that("a rule at a datum takes one row of its own, as it draws once", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b) |>
+    mark_rule(yintercept = 3, alpha = 0.3)
+  vl <- spec_to_vegalite(p)
+  # Vega-Lite would draw it once per row of the view's data, three times
+  # over at alpha 0.3
+  expect_identical(
+    vl$layer[[2]]$data,
+    list(values = list(setNames(list(), character())))
+  )
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+  expect_identical(back@layers[[2]]@params, list(yintercept = 3, alpha = 0.3))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # a rule alone takes the row as the view's data, which imports as none
+  alone <- vplot(d) |> mark_rule(yintercept = 3)
+  vl <- spec_to_vegalite(alone)
+  expect_identical(vl$data$values, list(setNames(list(), character())))
+  expect_null(spec_from_vegalite(vl)@data)
+})
+
+test_that("a missing intercept is left out, the others export", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b) |>
+    mark_rule(yintercept = c(2, NA, 4))
+  # (vellumplot warns that it removed the row; nothing is reported dropped)
+  vl <- suppressWarnings(
+    expect_no_warning(spec_to_vegalite(p), message = "dropped")
+  )
+  expect_identical(
+    vl$layer[[2]]$data,
+    list(values = list(list(yintercept = 2), list(yintercept = 4)))
+  )
+})
+
+test_that("an intercept from a variable outside the data exports as a datum", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  h <- 3
+  p <- vplot(d) |> mark_point(x = a, y = b) |> mark_rule(y = h)
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(vl$layer[[2]]$encoding, list(y = list(datum = 3)))
+  # a column of the data is still a mapping, reported
+  p <- vplot(d) |> mark_point(x = a, y = b) |> mark_rule(y = b)
+  expect_warning(spec_to_vegalite(p), "encoding 'yintercept'")
+})
+
+test_that("a rule's date-time text with no zone imports as local time", {
+  withr::local_timezone("Europe/Zurich")
+  rule <- function(datum, scale = NULL) {
+    y <- list(datum = datum)
+    y$scale <- scale
+    spec_from_vegalite(list(mark = "rule", encoding = list(y = y)))
+  }
+  local <- as.numeric(as.POSIXct("2020-03-01 12:00", tz = "Europe/Zurich"))
+  utc <- as.numeric(as.POSIXct("2020-03-01 12:00", tz = "UTC"))
+  expect_identical(
+    rule("2020-03-01T12:00:00")@layers[[1]]@params$yintercept,
+    local
+  )
+  expect_identical(
+    rule("2020-03-01T12:00:00Z")@layers[[1]]@params$yintercept,
+    utc
+  )
+  expect_identical(
+    rule("2020-03-01T12:00:00", list(type = "utc"))@layers[[
+      1
+    ]]@params$yintercept,
+    utc
+  )
+  # rows of the layer's own data too
+  vl <- list(
+    data = list(values = list(list(t = "2020-03-01T12:00:00"))),
+    mark = "rule",
+    encoding = list(y = list(field = "t", type = "temporal"))
+  )
+  expect_identical(
+    as_spec(spec_from_vegalite(vl))$layers[[1]]$encoding$yintercept$expr,
+    paste0("c(", local, ")")
+  )
+})
+
+test_that("temporal axis values that are not dates are reported", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = "2020-01-01", b = 2),
+        list(a = "2020-03-01", b = 3)
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(
+        field = "a",
+        type = "temporal",
+        axis = list(values = list("soon", "2020-02-01"))
+      ),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  expect_warning(spec_from_vegalite(vl), "axis.values of temporal field 'a'")
+})
+
 test_that("round-trip preserves marks and field encodings", {
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = cyl) |>

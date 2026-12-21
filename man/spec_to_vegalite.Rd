@@ -144,11 +144,15 @@ the \code{datum} of its position channel, in the data's units (a date or
 date-time, or a number on a date or date-time axis, as a DateTime), and a
 rule's datum imports as its intercept: a number as it is, a date (a
 DateTime or date text) as the \code{as.Date()} call that makes it, a date-time
-as its seconds since 1970; any other datum is reported. Several
+as its seconds since 1970 (date-time text with no zone in local time, as
+Vega-Lite reads it); any other datum is reported. A rule at a datum
+takes one empty row of data of its own, so Vega-Lite draws it once rather
+than once per row of the plot's data. Several
 intercepts (\code{yintercept = c(2, 4)}) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
-whose inner view takes no data); an intercept mapped to a column is
-reported. Vega-Lite draws a rule with both an x
+whose inner view takes no data), less any missing one; an intercept
+mapped to a column is reported, and one read from a variable that is no
+column (\code{y = h}) exports as its value. Vega-Lite draws a rule with both an x
 and a y datum as a point, so a rule given both keeps its y and reports
 its x.
 
