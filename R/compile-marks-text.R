@@ -18,6 +18,14 @@ NULL
   }
 }
 
+# Per-label font family or face (`what`): a mapped column, or a constant that
+# arrives as a value or a param. NULL when the layer sets none, so the grob's
+# gpar decides.
+.text_font <- function(L, what, n) {
+  v <- L$values[[what]] %||% .aes_param(L, what, NULL)
+  if (is.null(v)) NULL else rep_len(v, n)
+}
+
 # Which rows a text / label layer draws. A repel layer drops rows with a missing
 # position or label before emitting: the solver skips such a label, and an
 # element it cannot place has nothing to repel. (A plain layer keeps them; they
@@ -159,8 +167,8 @@ NULL
   if (!length(idx)) {
     return(scene)
   }
-  family <- .aes_param(L, "family", NULL)
-  face <- .aes_param(L, "fontface", NULL)
+  family <- .text_font(L, "family", n)
+  face <- .text_font(L, "fontface", n)
   xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
   if (repel_on && identical(L$mark, "node_text")) {
     .repel_note_glyphs(.repel_name(0L), L, idx, xn[idx], yn[idx], scales)
@@ -174,10 +182,11 @@ NULL
       just = just,
       rot = ang[idx],
       name = if (repel_on) .repel_name(0L),
-      gp = vellum::vl_gpar(fontfamily = family, fontface = face),
       col = .one_or_all(col[idx]),
       alpha = .elem_alpha(alpha[idx]),
-      fontsize = .one_or_all(fs[idx])
+      fontsize = .one_or_all(fs[idx]),
+      fontfamily = .one_or_all(family[idx]),
+      fontface = .one_or_all(face[idx])
     ),
     # PROVENANCE: `idx` are the layer rows the labels draw, one per label.
     rows = idx
@@ -188,8 +197,8 @@ NULL
       vellum::vl_gpar(
         fontsize = fs[i],
         col = col[i],
-        fontfamily = family,
-        fontface = face,
+        fontfamily = family[i],
+        fontface = face[i],
         alpha = gp_alpha(alpha[i])
       )
     }
@@ -305,16 +314,14 @@ NULL
   if (!is.null(L$params$text_color)) {
     col <- rep_len(L$params$text_color, n)
   }
-  # The text is measured in the font it is drawn in. A missing size draws no
-  # label; measure it at the default so the boxes can still be built, then
-  # leave it out below.
-  gp <- vellum::vl_gpar(
-    fontfamily = .aes_param(L, "family", NULL),
-    fontface = .aes_param(L, "fontface", NULL)
-  )
+  # The text is measured in the font it is drawn in, each label in its own.
+  # A missing size draws no label; measure it at the default so the boxes can
+  # still be built, then leave it out below.
+  family <- .text_font(L, "family", n)
+  face <- .text_font(L, "fontface", n)
   sized <- is.finite(fs)
   fs_m <- ifelse(sized, fs, 8)
-  ext <- .label_text_mm(label, fs_m, gp, rich)
+  ext <- .label_text_mm(label, fs_m, family, face, rich)
   # ggplot2 4.0 sizes the box on grid's height of the text, a capital
   # letter's height (and a line per extra line), not on the line box the
   # text is set in. The padding below the baseline is at least the depth of
@@ -322,7 +329,7 @@ NULL
   # capitals sit centred in the box and the descenders hang into its lower
   # padding. Padding and corner radius default to ggplot2's 0.25 and 0.15
   # lines of the label's own text.
-  fm <- .label_font_mm(gp, fs_m)
+  fm <- .label_font_mm(family, face, fs_m)
   pad_mm <- L$params$label_padding %||% (0.25 * fm$line)
   r_mm <- L$params$label_radius %||% (0.15 * fm$line)
   cap_h <- ext$h - (fm$ascent + fm$descent) + fm$cap_height
@@ -450,32 +457,55 @@ NULL
       txy$y,
       rot = .one_or_all(ang),
       name = if (repel_on) .repel_name(0L),
-      gp = gp,
       col = .one_or_all(col[idx]),
       alpha = a,
-      fontsize = .one_or_all(fs[idx])
+      fontsize = .one_or_all(fs[idx]),
+      fontfamily = .one_or_all(family[idx]),
+      fontface = .one_or_all(face[idx])
     )
   )
   scene
 }
 
-# The width and height (mm) of each label's text, in the font `gp` names, at
-# its own size. Plain strings are shaped together; a rich label is measured as
+# The width and height (mm) of each label's text, in its own font (`family`
+# and `face`, one per label or NULL for the default) at its own size. Plain
+# strings are shaped together, one batch per font; a rich label is measured as
 # the grob it draws as.
-.label_text_mm <- function(label, size, gp, rich) {
+.label_text_mm <- function(label, size, family, face, rich) {
+  n <- length(label)
   if (!rich) {
-    family <- gp@fontfamily %||% ""
-    face <- gp@fontface %||% "plain"
-    return(list(
-      w = vellum::vl_strwidth(label, family, face, size, unit = "mm"),
-      h = vellum::vl_strheight(label, family, face, size, unit = "mm")
-    ))
+    w <- h <- numeric(n)
+    for (rows in .font_runs(family, face, n)) {
+      fam <- if (is.null(family)) "" else family[rows[1]]
+      fc <- if (is.null(face)) "plain" else face[rows[1]]
+      w[rows] <- vellum::vl_strwidth(
+        label[rows],
+        fam,
+        fc,
+        size[rows],
+        unit = "mm"
+      )
+      h[rows] <- vellum::vl_strheight(
+        label[rows],
+        fam,
+        fc,
+        size[rows],
+        unit = "mm"
+      )
+    }
+    return(list(w = w, h = h))
   }
   wh <- vapply(
     seq_along(label),
     function(i) {
-      gp@fontsize <- size[i]
-      g <- vellum::text_grob(label[[i]], gp = gp)
+      g <- vellum::text_grob(
+        label[[i]],
+        gp = vellum::vl_gpar(
+          fontsize = size[i],
+          fontfamily = family[i],
+          fontface = face[i]
+        )
+      )
       c(
         vellum::vl_convert(vellum::grobwidth(g), "mm"),
         vellum::vl_convert(vellum::grobheight(g), "mm")
@@ -486,27 +516,41 @@ NULL
   list(w = wh[1, ], h = wh[2, ])
 }
 
-# The vertical metrics (mm) of the font `gp` names at each of the sizes
-# `size` (points), from `vellum::vl_font_metrics()`: the line box's `ascent`
-# and `descent`, the `cap_height` and `descender` (ink) depths, and `line`, a
-# line of that text (1.2 times its size). Metrics scale with the size, so they
-# are read once, at 100 pt.
-.label_font_mm <- function(gp, size) {
-  m <- vellum::vl_font_metrics(
-    family = gp@fontfamily %||% "",
-    fontface = gp@fontface %||% "plain",
-    fontsize = 100,
-    unit = "mm"
-  )
+# The rows of `n` labels that share one font, as a list of row indices.
+.font_runs <- function(family, face, n) {
+  key <- paste(family %||% "", face %||% "plain", sep = "\r")
+  split(seq_len(n), factor(rep_len(key, n), levels = unique(key)))
+}
+
+# The vertical metrics (mm) of each label's font (`family` and `face`, one per
+# label or NULL for the default) at its size `size` (points), from
+# `vellum::vl_font_metrics()`: the line box's `ascent` and `descent`, the
+# `cap_height` and `descender` (ink) depths, and `line`, a line of that text
+# (1.2 times its size). Metrics scale with the size, so they are read once
+# per font, at 100 pt.
+.label_font_mm <- function(family, face, size) {
+  n <- length(size)
+  m <- matrix(0, n, 4, dimnames = list(NULL, .LABEL_METRICS))
+  for (rows in .font_runs(family, face, n)) {
+    one <- vellum::vl_font_metrics(
+      family = if (is.null(family)) "" else family[rows[1]],
+      fontface = if (is.null(face)) "plain" else face[rows[1]],
+      fontsize = 100,
+      unit = "mm"
+    )
+    m[rows, ] <- rep(one[.LABEL_METRICS], each = length(rows))
+  }
   k <- size / 100
   list(
-    ascent = m[["ascent"]] * k,
-    descent = m[["descent"]] * k,
-    cap_height = m[["cap_height"]] * k,
-    descender = m[["descender"]] * k,
+    ascent = m[, "ascent"] * k,
+    descent = m[, "descent"] * k,
+    cap_height = m[, "cap_height"] * k,
+    descender = m[, "descender"] * k,
     line = 1.2 * size * 25.4 / 72
   )
 }
+
+.LABEL_METRICS <- c("ascent", "descent", "cap_height", "descender")
 
 # A label's justification as a number in [0, 1]: numbers pass through, and
 # the names `geom_label()` takes map to their edge.

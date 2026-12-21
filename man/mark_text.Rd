@@ -86,7 +86,8 @@ position, or \code{"count"} to count rows per category first (see Details).}
 \item{size}{Font size in points.}
 
 \item{family, fontface}{Font family / face (\code{"plain"}, \code{"bold"}, \code{"italic"},
-\code{"bold.italic"}).}
+\code{"bold.italic"}): one value, or a column of the data, which sets each
+label's own font as ggplot2's \code{aes(family = , fontface = )} does.}
 
 \item{hjust, vjust}{Horizontal / vertical justification (constant; \code{"left"},
 \code{"centre"}, \code{"right"}, \code{"bottom"}, \code{"top"}, or numeric in \verb{[0, 1]}).}
