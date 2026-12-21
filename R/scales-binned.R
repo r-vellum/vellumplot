@@ -177,10 +177,15 @@ NULL
   if (is.character(pal) && length(pal) == 1L && grepl(.BREWER_TOKEN, pal)) {
     return(.brewer_colours(pal, k))
   }
-  # A reversed hcl palette (scale_*_viridis_b(direction = -1)).
+  # scale_*_viridis_b(): k colours of the map, as ggplot2's `binned_pal()`
+  if (.is_viridis_pal(pal)) {
+    return(.viridis_colours(pal, k))
+  }
+  # a spec saved before the viridis token stored a reversed viridis map as
+  # "hclrev:<hcl.colors() name>"
   if (is.character(pal) && length(pal) == 1L && grepl("^hclrev:", pal)) {
-    full <- .hcl_full(sub("^hclrev:", "", pal))
-    return(.ramp_pal(rev(grDevices::hcl.colors(256, full)), k))
+    legacy <- .viridis_pal(sub("^hclrev:", "", pal), direction = -1)
+    return(.viridis_colours(legacy, k))
   }
   stops <- .continuous_stops(pal)
   if (identical(style, "extended") && !.is_hcl_pal(pal) && !is.null(pal)) {
@@ -1012,8 +1017,8 @@ scale_colour_viridis_b <- scale_color_viridis_b
   ramp[round(at * 1000) + 1L]
 }
 
-# The palette of scale_*_viridis_b(): the hcl.colors() viridis map, or (for
-# `direction = -1`) the brewer-style reversed ramp as a colour vector.
+# The palette of scale_*_viridis_b(): the viridis map, reversed for
+# `direction = -1`.
 .viridis_binned_pal <- function(option, direction, call = rlang::caller_env()) {
   if (
     !identical(as.numeric(direction), 1) &&
@@ -1024,11 +1029,7 @@ scale_colour_viridis_b <- scale_color_viridis_b
       call = call
     )
   }
-  pal <- .viridis_pal(option)
-  if (direction == 1) {
-    return(pal)
-  }
-  paste0("hclrev:", pal)
+  .viridis_pal(option, direction)
 }
 
 #' Binned position scales

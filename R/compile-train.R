@@ -873,6 +873,15 @@ NULL
   if (.is_hcl_pal(palette)) {
     return(grDevices::hcl.colors(256, .hcl_full(palette)))
   }
+  # ggplot2's viridis_c ramps between six colours of the map, blended in
+  # Lab; ramped that densely here, the scale's own blending changes nothing
+  if (.is_viridis_pal(palette)) {
+    stops <- .viridis_colours(palette, 6)
+    ramp <- .ramp_pal(stops, 256, "lab")
+    # (the ends are the map's own colours, not a Lab round trip of them)
+    ramp[c(1L, 256L)] <- stops[c(1L, 6L)]
+    return(ramp)
+  }
   if (.is_brewer_pal(palette)) {
     return(.brewer_stops(palette))
   }
@@ -941,6 +950,9 @@ NULL
   }
   if (.is_hcl_pal(palette)) {
     return(grDevices::hcl.colors(k, .hcl_full(palette)))
+  }
+  if (.is_viridis_pal(palette)) {
+    return(.viridis_colours(palette, k))
   }
   if (.is_brewer_pal(palette)) {
     return(.brewer_colours(palette, k))
