@@ -63,7 +63,10 @@ NULL
 #'   whole, as it moves points and bars, and the axis widens to the edges of
 #'   the moved box plots and violins, as in ggplot2.
 #'
-#' @param x,y `position_nudge()` shift (in the axis's transformed units).
+#' @param x,y `position_nudge()` shift (in the axis's transformed units): one
+#'   number, or one per row of the data, as in ggplot2. A shift per row needs
+#'   a mark that draws one element per row (`stat = "identity"`); a box plot,
+#'   violin or other mark that draws one shape per category takes one number.
 #' @param width,height Maximum jitter (data units); `NULL` uses the default. For
 #'   `position_sina()`, `width` is the spread as a fraction of the band. For
 #'   `position_dodge()` and `position_dodge2()`, `width` is the total

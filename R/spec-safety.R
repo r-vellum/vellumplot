@@ -430,6 +430,8 @@ NULL
   jitter_height = "numbers or NA",
   nudge_x = "number",
   nudge_y = "number",
+  nudge_x_col = "nudge column",
+  nudge_y_col = "nudge column",
   alpha = "numbers or NA",
   size = "numbers or NA",
   linewidth = "numbers or NA",
@@ -648,7 +650,11 @@ NULL
   "jitter_height",
   "sina_width",
   "nudge_x",
-  "nudge_y"
+  "nudge_y",
+  # the hidden data column a per-row nudge is kept in
+  # (`.tie_position_nudges()`)
+  "nudge_x_col",
+  "nudge_y_col"
 )
 
 # Is `name` a transform an untrusted spec may name? `scales::as.transform()`
@@ -971,7 +977,7 @@ NULL
     string = is.character(v) && one,
     "nudge column" = is.character(v) &&
       one &&
-      grepl("^\\.vellumplot_nudge_[xy]_[0-9]+$", v),
+      grepl("^\\.vellumplot_(position_)?nudge_[xy]_[0-9]+$", v),
     "string or NA" = is.atomic(v) &&
       length(v) == 1L &&
       (is.character(v) || is.na(v)),
