@@ -168,6 +168,16 @@ NULL
   L
 }
 
+# The rank of each element's group in group-level order. A missing group comes
+# after every level, as ggplot2 numbers it last: it dodges rightmost and
+# stacks at the bottom.
+.group_rank <- function(grp) {
+  levs <- .cat_levels(grp)
+  r <- match(as.character(grp), levs)
+  r[is.na(r)] <- length(levs) + 1L
+  r
+}
+
 # Dodge offsets: element i sits at category `x[i]` in group `grp[i]`; returns
 # its `offset` from the category centre and its `share` of the dodged span (the
 # fraction of `span` its slot gets). `span` (native units, scalar or per row) is
@@ -191,7 +201,7 @@ NULL
     return(list(offset = rep(0, n), share = rep(1, n)))
   }
   span <- rep_len(span, n)
-  rank <- match(as.character(rep_len(grp, n)), .cat_levels(grp))
+  rank <- .group_rank(rep_len(grp, n))
   key <- as.character(x)
   cells <- split(seq_len(n), factor(key, levels = unique(key)))
   r <- integer(n)
@@ -239,7 +249,7 @@ NULL
   rank <- if (is.null(grp)) {
     rep(1L, ne)
   } else {
-    match(as.character(rep_len(grp, ne)), .cat_levels(grp))
+    .group_rank(rep_len(grp, ne))
   }
   if (isTRUE(reverse)) {
     rank <- -rank
@@ -742,12 +752,8 @@ NULL
   rank <- if (is.null(grp)) {
     rep(1L, n)
   } else {
-    levs <- .cat_levels(grp)
-    # a missing group comes after every level, as ggplot2 numbers it last,
-    # so it stacks at the bottom (on top under `reverse`)
-    r <- match(as.character(grp), levs)
-    r[is.na(r)] <- length(levs) + 1L
-    r
+    # a missing group stacks at the bottom (on top under `reverse`)
+    .group_rank(grp)
   }
   start <- numeric(n)
   end <- numeric(n)
