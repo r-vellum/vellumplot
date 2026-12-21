@@ -1068,7 +1068,12 @@ NULL
 .nudged_bar <- function(L, aes) {
   identical(L$mark, "bar") &&
     identical(L$position, "nudge") &&
-    (L$stat_params[[paste0("nudge_", aes)]] %||% 0) != 0
+    isTRUE(any(
+      (L$nudge_applied[[aes]] %||%
+        L$stat_params[[paste0("nudge_", aes)]] %||%
+        0) !=
+        0
+    ))
 }
 
 # The position axis a bar or area layer's lengths run along: x for a

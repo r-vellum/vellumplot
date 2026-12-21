@@ -593,11 +593,11 @@ NULL
 # (`.discrete_bar_extent()`).
 .position_nudge <- function(L, trans = NULL) {
   nudge <- list(
-    x = L$values$.position_nudge_x %||% L$stat_params$nudge_x %||% 0,
-    y = L$values$.position_nudge_y %||% L$stat_params$nudge_y %||% 0
+    x = L$values[[".position_nudge_x"]] %||% L$stat_params[["nudge_x"]] %||% 0,
+    y = L$values[[".position_nudge_y"]] %||% L$stat_params[["nudge_y"]] %||% 0
   )
-  L$values$.position_nudge_x <- NULL
-  L$values$.position_nudge_y <- NULL
+  L$values[[".position_nudge_x"]] <- NULL
+  L$values[[".position_nudge_y"]] <- NULL
   # A shift given per row of the data (`.tie_position_nudges()`) belongs to
   # those rows; a stat that makes new rows (counts, summaries) leaves no row
   # to give it to, so it is refused rather than spread over the new ones.
@@ -611,6 +611,8 @@ NULL
     )
   }
   nudge <- lapply(nudge, function(v) if (length(v) > 1L) rep_len(v, L$n) else v)
+  # (the shifts as applied, for `.nudged_bar()`)
+  L$nudge_applied <- nudge
   # A bar nudged along its length moves whole, base and tip, as in ggplot2:
   # its baseline becomes a lower end that the shift below moves too. The
   # base is 0 in transformed units, as a bar is drawn from (1 on a log axis).

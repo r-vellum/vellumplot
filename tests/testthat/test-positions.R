@@ -213,6 +213,30 @@ test_that("nudge takes one shift per row, as ggplot2", {
   expect_equal(resolve1(q)$values$x, gd$x)
 })
 
+test_that("bars nudged per row along their length leave zero off the axis, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  d <- data.frame(g = c("a", "b"), n = c(1, 2))
+  dom <- function(p) build_panels(p)$scales$y$domain
+  per_row <- vplot(d) |>
+    mark_bar(x = g, y = n, position = position_nudge(y = c(5, 5)))
+  one <- vplot(d) |> mark_bar(x = g, y = n, position = position_nudge(y = 5))
+  gg <- ggplot2::ggplot_build(
+    ggplot2::ggplot(d, ggplot2::aes(g, n)) +
+      ggplot2::geom_col(position = ggplot2::position_nudge(y = c(5, 5)))
+  )
+  expect_equal(dom(per_row), gg$layout$panel_params[[1]]$y.range)
+  expect_equal(dom(per_row), dom(one))
+})
+
+test_that("a spec naming a missing per-row nudge column draws unshifted", {
+  d <- data.frame(n = c(1, 2))
+  s <- as_spec(
+    vplot(d) |> mark_point(x = n, y = n, position = position_nudge(x = c(1, 2)))
+  )
+  s$layers[[1]]$stat_params$nudge_x_col <- ".vellumplot_position_nudge_x_9"
+  expect_equal(resolve1(from_spec(s))$values$x, d$n)
+})
+
 test_that("nudge refuses one shift per row where rows are not drawn one each", {
   d <- data.frame(g = c("a", "b"), n = c(1, 2))
   expect_error(
