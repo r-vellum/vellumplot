@@ -45,7 +45,14 @@ NULL
 # gpar decides.
 .text_font <- function(L, what, n) {
   v <- L$values[[what]] %||% .aes_param(L, what, NULL)
-  if (is.null(v)) NULL else rep_len(v, n)
+  if (is.null(v)) {
+    return(NULL)
+  }
+  # a factor column names its fonts by its labels, as ggplot2 reads it
+  if (is.factor(v)) {
+    v <- as.character(v)
+  }
+  rep_len(v, n)
 }
 
 # Which rows a text / label layer draws. A repel layer drops rows with a missing
