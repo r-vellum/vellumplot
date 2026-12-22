@@ -3287,7 +3287,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     mark_def <- list(type = mk)
     if (identical(L$mark, "step")) {
-      mark_def$interpolate <- "step-after"
+      # Vega-Lite's step interpolations match the directions: "step-after"
+      # runs horizontal then vertical, "step-before" vertical first, and
+      # "step" rises halfway between neighbouring x values.
+      mark_def$interpolate <- switch(
+        L$stat_params$direction %||% "hv",
+        vh = "step-before",
+        mid = "step",
+        "step-after"
+      )
     }
     mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
     if (length(L$effects)) {
