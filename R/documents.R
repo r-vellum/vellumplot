@@ -135,5 +135,20 @@ pdf_pages <- function(x, path) {
 #' @export
 render_all <- function(plots, paths, workers = NULL, ...) {
   .check_renderable_list(plots)
+  # vellum checks these too, but its messages speak of scenes, and the
+  # caller passed plots.
+  if (length(paths) == 1L && length(plots) > 1L && dir.exists(paths)) {
+    nm <- names(plots)
+    if (is.null(nm) || !all(nzchar(nm))) {
+      cli::cli_abort(c(
+        "{.arg paths} is a directory, so {.arg plots} must be named.",
+        i = "Each plot is written to {.file <name>.png} in it; otherwise give one path per plot."
+      ))
+    }
+  } else if (length(paths) != length(plots)) {
+    cli::cli_abort(
+      "{.arg paths} must have one entry per plot ({length(plots)}), not {length(paths)}."
+    )
+  }
   vellum::render_all(plots, paths, workers = workers, ...)
 }
