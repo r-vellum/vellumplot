@@ -122,9 +122,13 @@ unless it is an ungrouped count.
 A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
 as vellumplot, like ggplot2, puts the first level at the bottom where
 Vega-Lite puts it at the top. On import, a discrete y with no such
-\code{reverse} (a spec written elsewhere) takes its levels in reverse as the
-y scale's limits, so it draws its first level at the top, as Vega-Lite
-does; one with \code{reverse: true} keeps its order.
+\code{reverse} (a spec written elsewhere) is reversed, so it draws its first
+level at the top, as Vega-Lite does: its \code{sort} array or ascending order
+(a \code{"descending"} sort runs the other way), with a null category on top,
+and each free panel's own levels. The y column becomes a factor in
+reverse; a scale \code{domain}, or a field another channel reads too, is
+reversed as the y limits instead. A sort by another channel or field is
+reported and leaves the order as it is, as does \code{reverse: true}.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside

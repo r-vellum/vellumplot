@@ -2143,31 +2143,90 @@ NULL
   srec
 }
 
+# Vega-Lite draws a discrete y from the top down, its first level at the
+# top, where vellumplot draws it from the bottom up. A discrete y whose scale
+# is not reversed (as `spec_to_vegalite()` writes one) imports in reverse, so
+# it draws as Vega-Lite does: a scale domain as the y limits, reversed; else
+# the y column's levels reversed, as a factor, which keeps a missing value's
+# band (on top, where Vega-Lite draws a null) and each free panel's own
+# levels; else, when another channel reads the same field (whose order the
+# factor would change too), the y limits, unless a missing value or an
+# independent y needs the factor, which is reported. Returns the scales and
+# the data.
+# The fields a view reads on any channel but y (its layers' too), and a
+# facet's.
+.vl_fields_used <- function(view, facet = NULL) {
+  walk <- function(x) {
+    if (!is.list(x)) {
+      return(character())
+    }
+    nm <- names(x) %||% rep("", length(x))
+    c(
+      if (is.character(x[["field"]])) x[["field"]],
+      unlist(lapply(x[nm != "data"], walk), use.names = FALSE)
+    )
+  }
+  views <- if (!is.null(view$layer)) view$layer else list(view)
+  enc <- lapply(views, function(v) v$encoding[setdiff(names(v$encoding), "y")])
+  unique(c(walk(enc), walk(facet)))
+}
+
+.vl_discrete_y_from_vl <- function(
+  scales,
+  data,
+  fields,
+  used,
+  independent,
+  note_dropped
+) {
+  is_y <- vapply(
+    scales,
+    function(s) identical(s$aesthetic, "y") && identical(s$type, "discrete"),
+    logical(1)
+  )
+  dom <- NULL
+  for (s in scales[is_y]) {
+    dom <- dom %||% s$domain
+  }
+  limits <- function(levs) {
+    scales[is_y] <- lapply(scales[is_y], function(s) {
+      s$domain <- rev(levs)
+      s
+    })
+    scales
+  }
+  if (!is.null(dom)) {
+    return(list(scales = limits(unlist(dom, use.names = FALSE)), data = data))
+  }
+  cols <- if (is.data.frame(data)) intersect(fields, names(data))
+  if (!length(cols)) {
+    return(list(scales = scales, data = data))
+  }
+  if (!any(cols %in% used)) {
+    for (f in cols) {
+      x <- data[[f]]
+      data[[f]] <- factor(
+        x,
+        levels = rev(.cat_levels(x)),
+        ordered = is.ordered(x)
+      )
+    }
+  } else if (!independent && !anyNA(unlist(data[cols], use.names = FALSE))) {
+    scales <- limits(.cat_levels(as.list(data[cols])))
+  } else {
+    note_dropped(paste0(
+      "the top-down order of discrete y '",
+      paste(cols, collapse = "', '"),
+      "' (its field is on another channel)"
+    ))
+  }
+  list(scales = scales, data = data)
+}
+
 # An imported scale record on a temporal field (`time_field`) whose values
 # read back as dates: limits and breaks that read as date-times at UTC
 # midnight (epoch milliseconds, as a size scale's domain is written) are
 # those dates, on a date scale.
-# Vega-Lite draws a discrete y from the top down, its first level at the
-# top, where vellumplot draws it from the bottom up. A discrete y whose scale
-# is not reversed (as `spec_to_vegalite()` writes one) imports with its
-# levels in reverse as the scale's limits, so it draws as Vega-Lite does:
-# the scale's domain, else the levels of the y fields' columns.
-.vl_discrete_y_from_vl <- function(srec, data, fields) {
-  if (!identical(srec$aesthetic, "y") || !identical(srec$type, "discrete")) {
-    return(srec)
-  }
-  levs <- if (!is.null(srec$domain)) {
-    unlist(srec$domain, use.names = FALSE)
-  } else if (is.data.frame(data)) {
-    cols <- as.list(data[intersect(fields, names(data))])
-    if (length(cols)) .cat_levels(cols)
-  }
-  if (length(levs) > 1L) {
-    srec$domain <- rev(levs)
-  }
-  srec
-}
-
 .vl_date_scale <- function(srec, data) {
   field <- srec$time_field
   srec$time_field <- NULL
@@ -2826,9 +2885,13 @@ NULL
 #' A discrete y writes `scale: {reverse: true}` (and so does its `yOffset`),
 #' as vellumplot, like ggplot2, puts the first level at the bottom where
 #' Vega-Lite puts it at the top. On import, a discrete y with no such
-#' `reverse` (a spec written elsewhere) takes its levels in reverse as the
-#' y scale's limits, so it draws its first level at the top, as Vega-Lite
-#' does; one with `reverse: true` keeps its order.
+#' `reverse` (a spec written elsewhere) is reversed, so it draws its first
+#' level at the top, as Vega-Lite does: its `sort` array or ascending order
+#' (a `"descending"` sort runs the other way), with a null category on top,
+#' and each free panel's own levels. The y column becomes a factor in
+#' reverse; a scale `domain`, or a field another channel reads too, is
+#' reversed as the y limits instead. A sort by another channel or field is
+#' reported and leaves the order as it is, as does `reverse: true`.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -4341,10 +4404,11 @@ spec_from_vegalite <- function(
 
   tooltips <- list()
   tooltip_defs <- list()
-  # the fields of a discrete y, and whether its scale is reversed (as the
-  # export writes it), for `.vl_discrete_y_from_vl()`
+  # the fields of a discrete y, and whether its order stands as it is (a
+  # reversed scale, as the export writes it, or a sort that runs top down
+  # already or cannot be followed), for `.vl_discrete_y_from_vl()`
   discrete_y <- character(0)
-  reversed_y <- FALSE
+  keep_y <- FALSE
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -4582,8 +4646,22 @@ spec_from_vegalite <- function(
           is.null(def$bin)
       ) {
         discrete_y <<- union(discrete_y, def$field)
-        if (isTRUE(def$scale$reverse)) {
-          reversed_y <<- TRUE
+        srt <- def$sort
+        sort_array <- (is.list(srt) || is.atomic(srt)) &&
+          is.null(names(srt)) &&
+          !is.character(srt)
+        if (isTRUE(def$scale$reverse) || identical(srt, "descending")) {
+          # a descending sort, top down, is vellumplot's ascending order
+          # from the bottom up
+          keep_y <<- TRUE
+        } else if (
+          !is.null(srt) &&
+            !identical(srt, "ascending") &&
+            !sort_array &&
+            !(is.character(srt) && length(srt) > 1L)
+        ) {
+          note_dropped(paste0("sort of discrete y '", def$field, "'"))
+          keep_y <<- TRUE
         }
       }
       if (isTRUE(def$type %in% c("quantitative", "temporal"))) {
@@ -4974,13 +5052,17 @@ spec_from_vegalite <- function(
   }
 
   layers <- lapply(layers, .vl_bin_time_units, data = data)
-  if (length(discrete_y) && !reversed_y) {
-    scales <- lapply(
+  if (length(discrete_y) && !keep_y) {
+    flipped <- .vl_discrete_y_from_vl(
       scales,
-      .vl_discrete_y_from_vl,
-      data = data,
-      fields = discrete_y
+      data,
+      fields = discrete_y,
+      used = .vl_fields_used(view, vl$facet),
+      independent = identical(vl$resolve$scale$y, "independent"),
+      note_dropped = note_dropped
     )
+    scales <- flipped$scales
+    data <- flipped$data
   }
   scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
