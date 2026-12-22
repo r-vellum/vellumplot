@@ -856,6 +856,92 @@ test_that("a discrete y runs up from its first level, its dodge groups too", {
   )))
 })
 
+test_that("a discrete y with no reverse imports top down, as Vega-Lite draws it", {
+  # the y labels of a rendered plot, top down, panel by panel (left first)
+  top_down <- function(p, levs = c("a", "b", "c", "d", "NA")) {
+    svg <- plot_svg(p)
+    tags <- regmatches(svg, gregexpr("<text[^>]*>[^<]*</text>", svg))[[1]]
+    lab <- sub("<text[^>]*>([^<]*)</text>", "\\1", tags)
+    num <- function(a) {
+      as.numeric(sub(paste0('.* ', a, '="([-0-9.]+)".*'), "\\1", tags))
+    }
+    tx <- as.numeric(sub(".*matrix\\(1 0 0 1 ([-0-9.]+) .*", "\\1", tags))
+    x <- num("x") + ifelse(is.na(tx), 0, tx)
+    keep <- lab %in% levs
+    lab[keep][order(round(x[keep]), num("y")[keep])]
+  }
+  vals <- list(
+    list(g = "a", v = 1, f = "p"),
+    list(g = "b", v = 2, f = "p"),
+    list(g = "c", v = 3, f = "q"),
+    list(g = "d", v = 4, f = "q")
+  )
+  vl <- list(
+    data = list(values = vals),
+    mark = "bar",
+    encoding = list(
+      y = list(field = "g", type = "nominal"),
+      x = list(field = "v", type = "quantitative")
+    )
+  )
+  # (the orders below are the ones Vega-Lite 5 draws these specs in)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(levels(back@data$g), c("d", "c", "b", "a"))
+  expect_identical(top_down(back), c("a", "b", "c", "d"))
+  # an ascending sort is the default; a descending one runs d to a
+  asc <- vl
+  asc$encoding$y$sort <- "ascending"
+  expect_identical(top_down(spec_from_vegalite(asc)), c("a", "b", "c", "d"))
+  desc <- vl
+  desc$encoding$y$sort <- "descending"
+  expect_identical(top_down(spec_from_vegalite(desc)), c("d", "c", "b", "a"))
+  # a sort array is the order from the top
+  arr <- vl
+  arr$encoding$y$sort <- list("b", "a", "d", "c")
+  expect_identical(top_down(spec_from_vegalite(arr)), c("b", "a", "d", "c"))
+  # a sort by another channel cannot be followed: reported, not reversed
+  by_x <- vl
+  by_x$encoding$y$sort <- "-x"
+  expect_warning(back <- spec_from_vegalite(by_x), "sort of discrete y 'g'")
+  expect_false(is.factor(back@data$g))
+  # the scale's domain is the order from the top, as the y limits
+  dom <- vl
+  dom$encoding$y$scale <- list(domain = list("c", "a", "b", "d"))
+  back <- spec_from_vegalite(dom)
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("d", "b", "a", "c"))
+  expect_identical(top_down(back), c("c", "a", "b", "d"))
+  # a null category keeps its band, on top, where Vega-Lite draws it
+  nul <- vl
+  nul$data$values[[2]]["g"] <- list(NULL)
+  expect_identical(top_down(spec_from_vegalite(nul)), c("NA", "a", "c", "d"))
+  # an independent y keeps each panel's own levels, top down
+  free <- list(
+    data = list(values = vals),
+    facet = list(field = "f", type = "nominal"),
+    spec = vl[c("mark", "encoding")],
+    resolve = list(scale = list(y = "independent"))
+  )
+  expect_identical(
+    top_down(spec_from_vegalite(free)),
+    c("a", "b", "c", "d")
+  )
+  # a field on another channel too keeps that channel's order: the y
+  # limits reverse instead
+  coloured <- vl
+  coloured$encoding$color <- list(field = "g", type = "nominal")
+  back <- spec_from_vegalite(coloured)
+  expect_false(is.factor(back@data$g))
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("d", "c", "b", "a"))
+  # a reversed one, as the export writes it, keeps its order
+  rev_y <- vl
+  rev_y$encoding$y$scale <- list(reverse = TRUE)
+  back <- spec_from_vegalite(rev_y)
+  expect_false(is.factor(back@data$g))
+  expect_identical(top_down(back), c("d", "c", "b", "a"))
+})
+
 test_that("a bar or area position exports as the stack of its value channel", {
   d <- data.frame(
     g = rep(c("a", "b"), each = 2),
