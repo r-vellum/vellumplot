@@ -5,6 +5,16 @@ Marks that draw a variable's distribution as a filled shape.
 `x` (like a boxplot's footprint); `mark_ridgeline()` draws a kernel
 density of `x` per categorical `y` as overlapping ridges.
 `mark_dotplot()` bins `x` and stacks one dot per observation. As in
+ggplot2's `geom_dotplot()` (its default `method = "dotdensity"`), a bin
+starts at the first value past the previous bin's end and is centred on
+the range of its values; a dot is one bin wide on the `x` axis, so the
+dots of a stack and of neighbouring bins touch, and the stacks rise from
+y = 0 on a 0-1 "count" axis whose numbers mean nothing (hide it with
+`scale_y_continuous(breaks = NULL)`). A `size` is ignored, with a
+warning. The whole layer is binned together and the dots of every group
+(a mapped `fill`, say) stack in one pile per bin, as
+`geom_dotplot(binpositions = "all", stackgroups = TRUE)`; ggplot2's
+default bins each group on its own and overlaps their stacks. As in
 ggplot2, a mapped `weight` weights `mark_violin()`'s density (its
 bandwidth is still chosen from the values alone), and on
 `mark_dotplot()` is the number of dots a row stands for, so it must be a

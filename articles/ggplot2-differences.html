@@ -262,6 +262,11 @@
 <p><code><a href="../reference/mark_tile.html">mark_hex()</a></code> bins on its own hexagonal lattice, with flat-topped cells. ggplot2 uses the hexbin package’s lattice with pointy-topped cells. The cells sit at other positions, so their number and counts do not match ggplot2’s for the same <code>bins</code>.</p>
 <p>Why: the lattice is vellumplot’s own and needs no extra package. Neither lattice is more correct.</p>
 <p>There is no option for ggplot2’s lattice.</p>
+</section><section class="level3"><h3 id="a-grouped-dot-plot-stacks-its-groups-together">A grouped dot plot stacks its groups together<a class="anchor" aria-label="anchor" href="#a-grouped-dot-plot-stacks-its-groups-together"></a>
+</h3>
+<p><code><a href="../reference/mark_violin.html">mark_dotplot()</a></code> bins the whole layer at once, and the dots of every group (a mapped <code>fill</code>, say) stack in one pile per bin, each group a band of it. ggplot2’s <code>geom_dotplot()</code> by default bins each group on its own (<code>binpositions = "bygroup"</code>) and draws each group’s stacks from the axis, so groups that share a bin overlap.</p>
+<p>Why: overlapping stacks hide dots, and a single pile per bin keeps every dot visible and counts the bin as a whole.</p>
+<p>This matches <code>geom_dotplot(binpositions = "all", stackgroups = TRUE)</code>. There is no option for ggplot2’s default.</p>
 </section><section class="level3"><h3 id="missing-weights-count-as-zero-without-a-warning">Missing weights count as zero, without a warning<a class="anchor" aria-label="anchor" href="#missing-weights-count-as-zero-without-a-warning"></a>
 </h3>
 <p>vellumplot treats an <code>NA</code> weight as 0 on every mark that takes a <code>weight</code>. ggplot2 handles them differently from stat to stat: <code>stat_ecdf()</code> also replaces them by 0 but warns, a loess smooth drops those rows before fitting (which changes the fit), <code>stat_boxplot()</code> drops them with a “Removed rows” warning, and <code>stat_density()</code> fails the whole layer (“‘weights’ must all be finite”).</p>

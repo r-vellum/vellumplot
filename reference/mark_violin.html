@@ -9,17 +9,35 @@
 mark_violin() draws a mirrored kernel density of y per categorical x
 (like a boxplot's footprint); mark_ridgeline() draws a kernel density of x
 per categorical y as overlapping ridges. mark_dotplot() bins x and
-stacks one dot per observation. As in ggplot2, a mapped weight weights
-mark_violin()'s density (its bandwidth is still chosen from the values
-alone), and on mark_dotplot() is the number of dots a row stands for, so
-it must be a whole number."><meta property="og:description" content="Marks that draw a variable's distribution as a filled shape.
+stacks one dot per observation. As in ggplot2's geom_dotplot() (its
+default method = &quot;dotdensity&quot;), a bin starts at the first value past the
+previous bin's end and is centred on the range of its values; a dot is
+one bin wide on the x axis, so the dots of a stack and of neighbouring
+bins touch, and the stacks rise from y = 0 on a 0-1 &quot;count&quot; axis whose
+numbers mean nothing (hide it with scale_y_continuous(breaks = NULL)).
+A size is ignored, with a warning. The whole layer is binned together and
+the dots of every group (a mapped fill, say) stack in one pile per bin,
+as geom_dotplot(binpositions = &quot;all&quot;, stackgroups = TRUE); ggplot2's
+default bins each group on its own and overlaps their stacks. As in
+ggplot2, a mapped weight weights mark_violin()'s density (its bandwidth
+is still chosen from the values alone), and on mark_dotplot() is the
+number of dots a row stands for, so it must be a whole number."><meta property="og:description" content="Marks that draw a variable's distribution as a filled shape.
 mark_violin() draws a mirrored kernel density of y per categorical x
 (like a boxplot's footprint); mark_ridgeline() draws a kernel density of x
 per categorical y as overlapping ridges. mark_dotplot() bins x and
-stacks one dot per observation. As in ggplot2, a mapped weight weights
-mark_violin()'s density (its bandwidth is still chosen from the values
-alone), and on mark_dotplot() is the number of dots a row stands for, so
-it must be a whole number."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+stacks one dot per observation. As in ggplot2's geom_dotplot() (its
+default method = &quot;dotdensity&quot;), a bin starts at the first value past the
+previous bin's end and is centred on the range of its values; a dot is
+one bin wide on the x axis, so the dots of a stack and of neighbouring
+bins touch, and the stacks rise from y = 0 on a 0-1 &quot;count&quot; axis whose
+numbers mean nothing (hide it with scale_y_continuous(breaks = NULL)).
+A size is ignored, with a warning. The whole layer is binned together and
+the dots of every group (a mapped fill, say) stack in one pile per bin,
+as geom_dotplot(binpositions = &quot;all&quot;, stackgroups = TRUE); ggplot2's
+default bins each group on its own and overlaps their stacks. As in
+ggplot2, a mapped weight weights mark_violin()'s density (its bandwidth
+is still chosen from the values alone), and on mark_dotplot() is the
+number of dots a row stands for, so it must be a whole number."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -83,10 +101,19 @@ it must be a whole number."><meta property="og:image" content="https://r-vellum.
 <code>mark_violin()</code> draws a mirrored kernel density of <code>y</code> per categorical <code>x</code>
 (like a boxplot's footprint); <code>mark_ridgeline()</code> draws a kernel density of <code>x</code>
 per categorical <code>y</code> as overlapping ridges. <code>mark_dotplot()</code> bins <code>x</code> and
-stacks one dot per observation. As in ggplot2, a mapped <code>weight</code> weights
-<code>mark_violin()</code>'s density (its bandwidth is still chosen from the values
-alone), and on <code>mark_dotplot()</code> is the number of dots a row stands for, so
-it must be a whole number.</p>
+stacks one dot per observation. As in ggplot2's <code>geom_dotplot()</code> (its
+default <code>method = "dotdensity"</code>), a bin starts at the first value past the
+previous bin's end and is centred on the range of its values; a dot is
+one bin wide on the <code>x</code> axis, so the dots of a stack and of neighbouring
+bins touch, and the stacks rise from y = 0 on a 0-1 "count" axis whose
+numbers mean nothing (hide it with <code>scale_y_continuous(breaks = NULL)</code>).
+A <code>size</code> is ignored, with a warning. The whole layer is binned together and
+the dots of every group (a mapped <code>fill</code>, say) stack in one pile per bin,
+as <code>geom_dotplot(binpositions = "all", stackgroups = TRUE)</code>; ggplot2's
+default bins each group on its own and overlaps their stacks. As in
+ggplot2, a mapped <code>weight</code> weights <code>mark_violin()</code>'s density (its bandwidth
+is still chosen from the values alone), and on <code>mark_dotplot()</code> is the
+number of dots a row stands for, so it must be a whole number.</p>
     </div>
 
     <div class="section level2">
