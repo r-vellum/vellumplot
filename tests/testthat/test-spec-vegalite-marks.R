@@ -563,6 +563,9 @@ test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite",
     # Vega-Lite would draw no outline and a white median
     expect_identical(vl$encoding$stroke, list(value = "#333333"))
     expect_identical(vl$mark$median, list(color = "transparent"))
+    # the outliers are solid grey20 dots, where Vega-Lite would draw rings
+    # and drop the colour encoding
+    expect_identical(vl$mark$outliers, list(filled = TRUE, fill = "#333333"))
     # the outline reads back as the box plot's own colour
     back <- expect_no_warning(spec_from_vegalite(vl))
     expect_false("color" %in% names(back@layers[[1]]@params))
@@ -617,6 +620,12 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
     expect_false(is.null(out$encoding$stroke))
     # the median is a line in the stroke, not Vega-Lite's white tick
     expect_identical(out$mark$median, list(color = "transparent"))
+    # the outliers are filled, in a constant stroke where there is one
+    expect_true(out$mark$outliers$filled)
+    expect_identical(
+      out$mark$outliers[["fill"]],
+      out$encoding$stroke[["value"]]
+    )
     back <- expect_no_warning(spec_from_vegalite(out))
     expect_identical(spec_to_vegalite(back), out)
   }

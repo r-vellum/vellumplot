@@ -69,7 +69,9 @@ Beside a \code{fill}, the \code{color} exports as Vega-Lite's \code{stroke}, whi
 the outlines, whiskers and median (the median with no fill of its own,
 where Vega-Lite would fill it white); a \code{fill} alone keeps the grey20
 outlines, whiskers and median as a constant \code{stroke}, which reads back as
-the box plot's default colour.
+the box plot's default colour. Beside a \code{fill}, the outliers are filled
+points in a constant stroke, as vellumplot draws them; a mapped \code{color}
+beside a \code{fill} fills them in the boxes' colour, ringed in the stroke.
 On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
 the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are white
 and the colour is also on \code{stroke}, as this export writes an outlined box
@@ -191,7 +193,7 @@ writes a \code{threshold} scale: its inner breaks as the \code{domain} and the c
 vellumplot draws each bin in as the \code{range}. Vega-Lite's thresholds are
 closed on the left, so a value on a break takes the next bin's colour
 there, reported. A threshold scale imports as a binned one on those
-breaks, its colours as the palette.
+breaks that draws each bin in its colour from the \code{range}.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (\code{"circle open"}, pch 0-14), filled otherwise, with each open shape

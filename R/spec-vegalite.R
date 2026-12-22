@@ -2752,7 +2752,9 @@ NULL
 #' the outlines, whiskers and median (the median with no fill of its own,
 #' where Vega-Lite would fill it white); a `fill` alone keeps the grey20
 #' outlines, whiskers and median as a constant `stroke`, which reads back as
-#' the box plot's default colour.
+#' the box plot's default colour. Beside a `fill`, the outliers are filled
+#' points in a constant stroke, as vellumplot draws them; a mapped `color`
+#' beside a `fill` fills them in the boxes' colour, ringed in the stroke.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -3595,6 +3597,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # beside a fill, the stroke paints the median too: its white fill (a
       # 1 px tick) is left out, as for a box plot outlined in its colour
       mark_def$median <- list(color = "transparent")
+    }
+    if (
+      identical(L$mark, "boxplot") &&
+        !is.null(enc$stroke) &&
+        "fill" %in% c(names(L$encoding), names(L$params))
+    ) {
+      # vellumplot draws the outliers as solid dots in the outline colour.
+      # Vega-Lite draws them hollow in the stroke (and drops the colour
+      # encoding, with a warning) unless they are filled; filled, they take
+      # the fill, so a constant stroke is written as their fill too. A
+      # mapped stroke cannot be: those fill in the boxes' colour, ringed in
+      # the stroke.
+      mark_def$outliers <- list(filled = TRUE)
+      if (!is.null(enc$stroke[["value"]])) {
+        mark_def$outliers$fill <- enc$stroke[["value"]]
+      }
     }
     if (bordered) {
       # the outline is black and the inside empty unless given
