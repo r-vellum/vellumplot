@@ -125,9 +125,12 @@ A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset
 as vellumplot, like ggplot2, puts the first level at the bottom where
 Vega-Lite puts it at the top. On import, a discrete y with no such
 \code{reverse} (a spec written elsewhere) is reversed, so it draws its first
-level at the top, as Vega-Lite does: its \code{sort} array or ascending order
-(a \code{"descending"} sort runs the other way), with a null category on top,
-and each free panel's own levels. The y column becomes a factor in
+level at the top, as Vega-Lite does: its \code{sort} array, the data's order
+(a null \code{sort}) or ascending order (a \code{"descending"} sort runs the other
+way), over the fields of every layer on y together, and each free panel's
+own levels. A null category is on top, where Vega-Lite draws it with no
+sort; with a sort it can be elsewhere in Vega-Lite (at the bottom with a
+\code{"descending"} one). The y column becomes a factor in
 reverse; a scale \code{domain}, or a field another channel reads too, is
 reversed as the y limits instead. A sort by another channel or field is
 reported and leaves the order as it is, as does \code{reverse: true}.
@@ -191,8 +194,9 @@ date-time one, \code{ordinal} for a discrete scale over an ordered factor and
 in another order than Vega-Lite's ascending one (a factor's) carries them
 as its \code{sort}, and so does a facet field whose panels follow a factor's
 levels. On import, a \code{sort} array orders its field as a factor: the
-array's values first, then the field's other values in ascending order,
-as Vega-Lite draws them. Colours, constant or in a scale's \code{range}, export as
+array's values first, then the field's other values in the order they
+first appear in the data, as Vega-Lite draws them; a null \code{sort} orders
+it by the data alone. Colours, constant or in a scale's \code{range}, export as
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 scale writes its levels as the scale's \code{domain} with the colours vellumplot
 draws them in (its palette, else the default one, where Vega-Lite would
