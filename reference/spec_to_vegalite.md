@@ -164,6 +164,17 @@ them (or squishes them, with `oob = "squish"`). Filter the data first
 for the same counts. Nor is the censoring of the colour, fill, size and
 alpha scales: values outside their limits export as they are.
 
+A
+[`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+shift on a continuous, untransformed axis exports as a `calculate`
+transform that adds it to the field (`vellumplot_nudge_x`, titled with
+the field's name; a missing value stays missing), which the import reads
+back as the shift, in a faceted plot too. A shift on a discrete,
+temporal or transformed axis, on a bar or area, on a computed position,
+given one per row, or whose copy's name is already a column is reported.
+The text marks' own `nudge_x` and `nudge_y` (in mm) are not covered
+here.
+
 A histogram exports the bins vellumplot draws as its `bin`'s `extent`
 (the outer edges), `step` and `nice: false`, in whole epoch milliseconds
 for a date or date-time, where `bin: true` would let Vega-Lite pick its
