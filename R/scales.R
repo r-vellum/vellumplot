@@ -3897,10 +3897,12 @@ scale_edge_alpha <- function(
   }
   named <- .named_palette_levels(scalespec)
   if (!is.null(named)) {
-    shared <- levs[levs %in% named]
+    # (an explicit NA level stays, drawn in `na.value` at its place, as
+    # ggplot2 keys it)
+    shared <- levs[levs %in% named | is.na(levs)]
     # ggplot2's limits keep NA, so a column with missing values never warns
     has_na <- anyNA(unlist(values, use.names = FALSE))
-    if (length(levs) && !length(shared) && !has_na) {
+    if (length(levs) && !any(levs %in% named) && !has_na) {
       cli::cli_warn(
         c(
           "No shared levels found between {.code names(values)} of the manual

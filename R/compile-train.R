@@ -3105,21 +3105,25 @@ NULL
 }
 
 # Does a discrete legend end in an NA key? ggplot2's rule: when the pooled
-# `values` have missing values, unless the scale's explicit `limits` or
-# `breaks` leave NA out (both keep it when they name NA). When NA is one of
-# the scale's `levels` (an explicit NA factor level, or NA in `limits`), its
-# key sits among the others instead.
+# `values` have missing values (an explicit NA factor level among them),
+# unless the scale's explicit `limits` or `breaks` leave NA out (both keep it
+# when they name NA); and when `limits` name NA, whatever the data holds.
+# When NA is one of the scale's `levels` (an explicit NA factor level, or NA
+# inside `limits`), its key sits among the others instead.
 .discrete_na_key <- function(scalespec, values, levels = NULL) {
-  if (anyNA(levels) || !anyNA(unlist(values, use.names = FALSE))) {
+  if (anyNA(levels)) {
     return(FALSE)
   }
-  if (is.null(scalespec)) {
-    return(TRUE)
-  }
-  dom <- scalespec@domain
+  dom <- if (!is.null(scalespec)) scalespec@domain
   limits <- if (is.character(dom) || is.factor(dom)) dom
   keeps <- function(x) is.null(x) || anyNA(x)
-  keeps(limits) && keeps(scalespec@breaks)
+  breaks_keep <- is.null(scalespec) || keeps(scalespec@breaks)
+  if (anyNA(limits)) {
+    return(breaks_keep)
+  }
+  vals <- if (is.list(values)) values else list(values)
+  missing <- any(vapply(vals, function(v) anyNA(as.character(v)), NA))
+  missing && keeps(limits) && breaks_keep
 }
 
 # A discrete size or alpha legend's key values for a level with no value (a

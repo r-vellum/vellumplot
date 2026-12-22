@@ -159,6 +159,35 @@ test_that("an explicit NA colour level is a legend key at its place in na_value"
   expect_identical(sh$shapes, c(.SHAPE_PALETTE[1:2], NA)[c(1, 3, 2)])
 })
 
+test_that("NA at the end of discrete limits keeps the NA key, as ggplot2 does", {
+  fill_of <- function(d, scale) {
+    p <- vplot(d) |> mark_bar(x = g, y = v, fill = g)
+    .build_panels(scale(p))$scales$fill
+  }
+  na_level <- data.frame(
+    g = factor(c("a", NA, "b", "a"), levels = c("a", NA, "b"), exclude = NULL),
+    v = 1:4
+  )
+  limited <- function(p) {
+    scale_fill_manual(p, values = c("red", "blue"), limits = c("a", "b", NA))
+  }
+  # an explicit NA level with limits ending in NA: the trailing NA key
+  sc <- fill_of(na_level, limited)
+  expect_identical(sc$levels, c("a", "b"))
+  expect_true(sc$na)
+  # limits naming NA key it on data with no missing values too
+  sc <- fill_of(data.frame(g = c("a", "b"), v = 1:2), limited)
+  expect_true(sc$na)
+  # a named manual palette keeps an explicit NA level at its place
+  sc <- fill_of(
+    na_level,
+    function(p) scale_fill_manual(p, values = c(a = "red", b = "blue"))
+  )
+  expect_identical(sc$levels, c("a", NA, "b"))
+  expect_identical(sc$colors, c("red", "grey50", "blue"))
+  expect_false(sc$na)
+})
+
 test_that("a missing facet value gets its own trailing panel", {
   m <- mtcars
   m$cyl[c(1, 5, 9)] <- NA
