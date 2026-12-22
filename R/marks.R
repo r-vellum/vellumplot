@@ -3611,10 +3611,10 @@ mark_qq_line <- function(
 #' A `size` is ignored, with a warning. The whole layer is binned together and
 #' the dots of every group (a mapped `fill`, say) stack in one pile per bin,
 #' as `geom_dotplot(binpositions = "all", stackgroups = TRUE)`; ggplot2's
-#' default bins each group on its own and overlaps their stacks. As in ggplot2, a mapped `weight` weights
-#' `mark_violin()`'s density (its bandwidth is still chosen from the values
-#' alone), and on `mark_dotplot()` is the number of dots a row stands for, so
-#' it must be a whole number.
+#' default bins each group on its own and overlaps their stacks. As in
+#' ggplot2, a mapped `weight` weights `mark_violin()`'s density (its bandwidth
+#' is still chosen from the values alone), and on `mark_dotplot()` is the
+#' number of dots a row stands for, so it must be a whole number.
 #'
 #' `mark_violin()` draws a violin at most 0.8 of the band wide, where
 #' ggplot2 uses 0.9; see [Differences from ggplot2](https://r-vellum.github.io/vellumplot/articles/ggplot2-differences.html).

@@ -470,21 +470,29 @@ NULL
   "grob"
 )
 
-# The mm size (w, h) of panel `p` of layout `lay`, from `pm`, the size of the
-# layout's widest and tallest panel (the plot context's `panel_mm`): a panel
-# whose track has a smaller null weight (`facet_grid(space = "free")`) is that
-# much smaller. NULL when `pm` is.
+# The mm size (w, h) of panel `p` of layout `lay`, from `pm`, the plot
+# context's `panel_mm`. A panel on a lighter track than the others
+# (`facet_grid(space = "free")`) is that much smaller: its track's null weight
+# times the mm per null unit `pm` carries (`attr(pm, "per_null")`, set where
+# `pm` is solved, for a lone plot and for a composition cell alike). Without
+# it (an aspect-locked layout, whose panels are all one size) `pm` itself.
+# NULL when `pm` is.
 .panel_cell_mm <- function(lay, p, pm) {
   if (is.null(pm)) {
     return(NULL)
   }
-  share <- function(u, i) {
-    w <- vapply(seq_along(u), function(k) .null_weight(u[k]), numeric(1))
-    if (isTRUE(i <= length(w)) && max(w) > 0 && w[i] > 0) w[i] / max(w) else 1
+  per <- attr(pm, "per_null")
+  if (is.null(per)) {
+    return(c(w = pm[["w"]], h = pm[["h"]]))
   }
+  track <- function(u, i, axis) {
+    w <- if (isTRUE(i <= length(u))) .null_weight(u[i]) else 0
+    if (w > 0) w * per[[axis]] else pm[[axis]]
+  }
+  # in a composition cell the panel tracks index the figure grid
   c(
-    w = pm[["w"]] * share(lay$widths, lay$panel_col[p$c]),
-    h = pm[["h"]] * share(lay$heights, lay$panel_row[p$r])
+    w = track(lay$grid_widths %||% lay$widths, lay$panel_col[p$c], "w"),
+    h = track(lay$grid_heights %||% lay$heights, lay$panel_row[p$r], "h")
   )
 }
 

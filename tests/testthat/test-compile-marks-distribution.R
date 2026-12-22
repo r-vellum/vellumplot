@@ -1273,6 +1273,16 @@ test_that("mark_dotplot() sizes its dots to each panel's own width", {
   c0 <- dot_circles(p)
   expect_identical(nrow(c0), 15L)
   expect_length(unique(round(c0$r, 2)), 1L)
+  # and so inside a composition, beside a plot of its own
+  solo <- vplot(d) |> mark_dotplot(x = v, binwidth = 1)
+  c1 <- dot_circles(hconcat(solo, p))
+  expect_identical(nrow(c1), 30L)
+  # the faceted plot's 15 dots (drawn after the lone plot's) share one size
+  expect_length(unique(round(c1$r[16:30], 2)), 1L)
+  # and it is one bin wide: dots one bin apart in a stack touch
+  b <- c1[16:30, ]
+  stack <- b[b$cx == b$cx[duplicated(b$cx)][1], ]
+  expect_equal(abs(diff(stack$cy)), 2 * stack$r[1], tolerance = 0.01)
   # on equal panels, each panel's dots follow its own x range
   q <- vplot(d) |>
     mark_dotplot(x = v, binwidth = 1) |>

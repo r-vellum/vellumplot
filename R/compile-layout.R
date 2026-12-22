@@ -3207,6 +3207,10 @@ NULL
   out <- wt * m
   if (isTRUE(lay$respect)) {
     out[] <- min(out)
+  } else {
+    # mm per null unit, so a panel on a lighter track (`facet_grid(space =
+    # "free")`) can find its own size (`.panel_cell_mm()`)
+    attr(out, "per_null") <- m
   }
   if (!all(is.finite(out)) || any(out <= 0)) NULL else out
 }

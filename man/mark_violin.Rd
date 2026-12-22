@@ -110,10 +110,10 @@ numbers mean nothing (hide it with \code{scale_y_continuous(breaks = NULL)}).
 A \code{size} is ignored, with a warning. The whole layer is binned together and
 the dots of every group (a mapped \code{fill}, say) stack in one pile per bin,
 as \code{geom_dotplot(binpositions = "all", stackgroups = TRUE)}; ggplot2's
-default bins each group on its own and overlaps their stacks. As in ggplot2, a mapped \code{weight} weights
-\code{mark_violin()}'s density (its bandwidth is still chosen from the values
-alone), and on \code{mark_dotplot()} is the number of dots a row stands for, so
-it must be a whole number.
+default bins each group on its own and overlaps their stacks. As in
+ggplot2, a mapped \code{weight} weights \code{mark_violin()}'s density (its bandwidth
+is still chosen from the values alone), and on \code{mark_dotplot()} is the
+number of dots a row stands for, so it must be a whole number.
 }
 \details{
 \code{mark_violin()} draws a violin at most 0.8 of the band wide, where
