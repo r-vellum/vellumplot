@@ -1,6 +1,288 @@
 # Changelog
 
-## vellumplot (development version)
+## vellumplot 0.30.0
+
+This release brings more defaults in line with ggplot2. Plots may look
+different from 0.29.0: check the breaking changes below. vellumplot now
+requires vellum 0.22.0
+([\#717](https://github.com/r-vellum/vellumplot/issues/717)).
+
+### Breaking changes
+
+- Breaking change: the plot title, subtitle and caption align with the
+  panels by default, as in ggplot2, and
+  `theme(plot.title.position = "plot")` aligns them with the whole plot
+  ([\#706](https://github.com/r-vellum/vellumplot/issues/706)).
+
+- Breaking change: binned colour and fill scales draw a stepped colour
+  bar by default, as ggplot2’s
+  [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md).
+  Use `guides(fill = guide_legend())` for one swatch per class
+  ([\#707](https://github.com/r-vellum/vellumplot/issues/707)).
+
+- Breaking change: the viridis scales draw viridisLite’s colours and
+  every viridisLite `option`, as ggplot2
+  ([\#676](https://github.com/r-vellum/vellumplot/issues/676)).
+
+- Breaking change: an ordered factor mapped to `color` or `fill` gets
+  the viridis palette by default, as in ggplot2
+  ([\#668](https://github.com/r-vellum/vellumplot/issues/668)).
+
+- Breaking change:
+  [`mark_dotplot()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  bins by dot density and draws dots one bin wide that touch, on a 0-1
+  count axis, as `geom_dotplot()`
+  ([\#701](https://github.com/r-vellum/vellumplot/issues/701)).
+
+- Breaking change:
+  [`mark_contour_filled()`](https://r-vellum.github.io/vellumplot/reference/mark_contour.md)
+  and
+  [`mark_density_2d_filled()`](https://r-vellum.github.io/vellumplot/reference/mark_density_2d.md)
+  bands get ggplot2’s ordered interval levels and a discrete legend
+  ([\#666](https://github.com/r-vellum/vellumplot/issues/666)).
+
+- Breaking change:
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  boxes are as tall and as padded as `geom_label()` boxes
+  ([\#665](https://github.com/r-vellum/vellumplot/issues/665)).
+
+- Breaking change:
+  [`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  shifts in the axis’s transformed units, as in ggplot2
+  ([\#646](https://github.com/r-vellum/vellumplot/issues/646)).
+
+- Breaking change: `coord_radial(direction = )` reverses the angle for
+  any given direction, as in ggplot2 4
+  ([\#644](https://github.com/r-vellum/vellumplot/issues/644)).
+
+- Breaking change:
+  [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  reverses the levels of a discrete y that has no `reverse`, so it draws
+  them top down as Vega-Lite does. This includes JSON exported by
+  vellumplot 0.29.0 or earlier
+  ([\#694](https://github.com/r-vellum/vellumplot/issues/694)).
+
+### Features
+
+- [`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  takes one shift per row of the data, as ggplot2, and
+  [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  and
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  take a nudge per row, also in facets
+  ([\#683](https://github.com/r-vellum/vellumplot/issues/683),
+  [\#667](https://github.com/r-vellum/vellumplot/issues/667)).
+
+- [`compose_annotation()`](https://r-vellum.github.io/vellumplot/reference/compose_annotation.md)
+  takes `alt`, the alt text of a composition
+  ([\#698](https://github.com/r-vellum/vellumplot/issues/698)).
+
+### Bug fixes
+
+#### Text and labels
+
+- [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  places each label by its own `hjust` and `vjust`, resolves “inward”
+  and “outward” by position, and lines up and spaces multi-line labels
+  as ggplot2 does
+  ([\#693](https://github.com/r-vellum/vellumplot/issues/693),
+  [\#681](https://github.com/r-vellum/vellumplot/issues/681),
+  [\#680](https://github.com/r-vellum/vellumplot/issues/680)).
+
+- [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  and
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  draw a `family` or `fontface` column per label, and leave out a label
+  of size 0 instead of failing
+  ([\#672](https://github.com/r-vellum/vellumplot/issues/672),
+  [\#691](https://github.com/r-vellum/vellumplot/issues/691)).
+
+- [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  draws its text in `family` and `fontface` and places the box with
+  `hjust` and `vjust`, as `geom_label()` does
+  ([\#658](https://github.com/r-vellum/vellumplot/issues/658)).
+
+- [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  legend keys are sized like the label boxes, in the layer’s font, and
+  key a mapped `size`, `linewidth` or `linetype` with boxed letters, as
+  `draw_key_label()` does
+  ([\#682](https://github.com/r-vellum/vellumplot/issues/682),
+  [\#664](https://github.com/r-vellum/vellumplot/issues/664)).
+
+- An [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md)
+  title, subtitle or caption draws inline math with spaces once, not
+  once per word
+  ([\#687](https://github.com/r-vellum/vellumplot/issues/687)).
+
+- A plot knitted more than once to an HTML page gets its own SVG title,
+  description and clip ids each time
+  ([\#703](https://github.com/r-vellum/vellumplot/issues/703)).
+
+#### Marks, stats and positions
+
+- `mark_step(direction = "mid")` steps halfway between `x` values, as
+  `geom_step()`, and an unknown direction is an error
+  ([\#686](https://github.com/r-vellum/vellumplot/issues/686)).
+
+- [`mark_boxplot()`](https://r-vellum.github.io/vellumplot/reference/mark_boxplot.md)
+  draws its boxes `width` wide instead of ignoring `width`, as ggplot2
+  ([\#677](https://github.com/r-vellum/vellumplot/issues/677)).
+
+- [`mark_signif()`](https://r-vellum.github.io/vellumplot/reference/mark_signif.md)
+  shows a p-value with as many digits as keep it on its side of each
+  star threshold, labels one below machine precision `p < 2.22e-16`, and
+  widens the y-axis to hold its top bracket’s label
+  ([\#700](https://github.com/r-vellum/vellumplot/issues/700),
+  [\#684](https://github.com/r-vellum/vellumplot/issues/684),
+  [\#678](https://github.com/r-vellum/vellumplot/issues/678)).
+
+- [`position_nudge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  moves box plots, violins, intervals, ridgelines and significance
+  brackets along a discrete axis, as ggplot2
+  ([\#660](https://github.com/r-vellum/vellumplot/issues/660)).
+
+- [`position_dodge()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  draws a bar whose group is missing rightmost at its x, and
+  [`position_stack()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  and
+  [`position_fill()`](https://r-vellum.github.io/vellumplot/reference/position.md)
+  put a missing group at the bottom of the stack, as ggplot2
+  ([\#669](https://github.com/r-vellum/vellumplot/issues/669),
+  [\#651](https://github.com/r-vellum/vellumplot/issues/651)).
+
+- [`mark_smooth()`](https://r-vellum.github.io/vellumplot/reference/mark_histogram.md)
+  and other stats that drop their layer in one facet panel name that
+  panel in the warning
+  ([\#647](https://github.com/r-vellum/vellumplot/issues/647)).
+
+#### Scales, axes and layout
+
+- [`scale_colour_continuous()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md),
+  [`scale_colour_gradient()`](https://r-vellum.github.io/vellumplot/reference/scale_color_continuous.md)
+  and the other continuous colour scales read a lone string given first
+  as the legend title, as ggplot2, and refuse a colour typo
+  ([\#659](https://github.com/r-vellum/vellumplot/issues/659),
+  [\#679](https://github.com/r-vellum/vellumplot/issues/679)).
+
+- A numeric intercept on a date or date-time axis keeps its date breaks
+  and the data’s time zone
+  ([\#670](https://github.com/r-vellum/vellumplot/issues/670)).
+
+- A `date_breaks` interval far finer than the range is thinned before
+  its breaks are built, and warns once for each axis drawn
+  ([\#663](https://github.com/r-vellum/vellumplot/issues/663)).
+
+- `theme(strip.placement = )` places the right strips of
+  [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
+  around a secondary y axis, and each plot of a composition row keeps
+  its own placement, as ggplot2
+  ([\#653](https://github.com/r-vellum/vellumplot/issues/653)).
+
+- End tick labels of an independently laid-out composition overhang into
+  its title and caption bands, as in an aligned one
+  ([\#662](https://github.com/r-vellum/vellumplot/issues/662)).
+
+#### Specs, provenance and Vega-Lite
+
+- [`plot_verify()`](https://r-vellum.github.io/vellumplot/reference/plot_verify.md)
+  verifies a plot with per-row nudges against its data, and
+  [`plot_manifest()`](https://r-vellum.github.io/vellumplot/reference/plot_manifest.md)
+  lists only the plot’s own columns
+  ([\#711](https://github.com/r-vellum/vellumplot/issues/711),
+  [\#689](https://github.com/r-vellum/vellumplot/issues/689)).
+
+- [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  text links only to the rows of the labels it draws in
+  [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md)
+  ([\#708](https://github.com/r-vellum/vellumplot/issues/708)).
+
+- [`plot_alt()`](https://r-vellum.github.io/vellumplot/reference/plot_alt.md)
+  describes a
+  [`mark_dotplot()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  as a dot plot with its bins and tallest stack
+  ([\#709](https://github.com/r-vellum/vellumplot/issues/709)).
+
+- [`spec_from_json()`](https://r-vellum.github.io/vellumplot/reference/spec_to_json.md)
+  and
+  [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  refuse an untrusted setting of the wrong type, value or range, naming
+  its field
+  ([\#649](https://github.com/r-vellum/vellumplot/issues/649)), and
+  [`from_spec()`](https://r-vellum.github.io/vellumplot/reference/as_spec.md)
+  warns when its `data` lacks the column of a per-row nudge
+  ([\#690](https://github.com/r-vellum/vellumplot/issues/690)).
+
+- [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  exports more of a plot: nudges (as `dx`/`dy` on text marks),
+  [`mark_step()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md)
+  directions, bars and areas in position, rule intercepts (missing,
+  dates, date-times, variables, rule-only plots), box plot outlines and
+  outliers, histogram bins as Vega bins them, quarterly date labels and
+  integer constants
+  ([\#712](https://github.com/r-vellum/vellumplot/issues/712),
+  [\#688](https://github.com/r-vellum/vellumplot/issues/688),
+  [\#710](https://github.com/r-vellum/vellumplot/issues/710),
+  [\#648](https://github.com/r-vellum/vellumplot/issues/648),
+  [\#675](https://github.com/r-vellum/vellumplot/issues/675),
+  [\#654](https://github.com/r-vellum/vellumplot/issues/654),
+  [\#674](https://github.com/r-vellum/vellumplot/issues/674),
+  [\#685](https://github.com/r-vellum/vellumplot/issues/685),
+  [\#655](https://github.com/r-vellum/vellumplot/issues/655),
+  [\#692](https://github.com/r-vellum/vellumplot/issues/692),
+  [\#656](https://github.com/r-vellum/vellumplot/issues/656),
+  [\#650](https://github.com/r-vellum/vellumplot/issues/650),
+  [\#671](https://github.com/r-vellum/vellumplot/issues/671)).
+
+- [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  reports what it cannot draw: a jittered position, box plot outliers
+  that Vega-Lite fills in another colour, and nudges it cannot export
+  ([\#713](https://github.com/r-vellum/vellumplot/issues/713),
+  [\#688](https://github.com/r-vellum/vellumplot/issues/688)).
+
+- [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  imports a layer’s own inline data, reports view transforms it does not
+  apply, orders a discrete y by a null or one-value `sort` and over
+  every layer on y, draws each bin of a binned colour scale in
+  Vega-Lite’s colour and reads a null value as `NA`
+  ([\#714](https://github.com/r-vellum/vellumplot/issues/714),
+  [\#715](https://github.com/r-vellum/vellumplot/issues/715),
+  [\#673](https://github.com/r-vellum/vellumplot/issues/673),
+  [\#671](https://github.com/r-vellum/vellumplot/issues/671)).
+
+#### Other
+
+- [`render_all()`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+  words its errors about `paths` for plots, not scenes
+  ([\#697](https://github.com/r-vellum/vellumplot/issues/697)).
+
+### Performance
+
+- [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  draws turned labels about 15 times faster, their boxes in one grob
+  ([\#695](https://github.com/r-vellum/vellumplot/issues/695)).
+
+- An axis with a thousand tick labels draws about ten times faster
+  ([\#661](https://github.com/r-vellum/vellumplot/issues/661)).
+
+### Documentation
+
+- [`?render_all`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+  says that on macOS plots render in turn unless `workers` is given
+  ([\#704](https://github.com/r-vellum/vellumplot/issues/704)).
+
+- The “Differences from ggplot2” article explains that
+  [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  and
+  [`mark_label()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
+  sizes are in points and default to 8, and that
+  [`mark_signif()`](https://r-vellum.github.io/vellumplot/reference/mark_signif.md)
+  shows more digits near a star threshold than ggsignif
+  ([\#652](https://github.com/r-vellum/vellumplot/issues/652),
+  [\#702](https://github.com/r-vellum/vellumplot/issues/702)).
+
+- The Vega-Lite section of “Specs and agents” explains how date-times in
+  a named time zone export
+  ([\#657](https://github.com/r-vellum/vellumplot/issues/657)).
 
 ## vellumplot 0.29.0
 
