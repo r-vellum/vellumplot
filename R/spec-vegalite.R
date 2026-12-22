@@ -2954,7 +2954,8 @@ NULL
 #' outlines, whiskers and median as a constant `stroke`, which reads back as
 #' the box plot's default colour. Beside a `fill`, the outliers are filled
 #' points in a constant stroke, as vellumplot draws them; a mapped `color`
-#' beside a `fill` fills them in the boxes' colour, ringed in the stroke.
+#' beside a `fill` fills them in the boxes' colour, ringed in the stroke,
+#' which is reported.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -3181,7 +3182,7 @@ NULL
 #' The bridge covers a **documented subset** (see the "Specs, agents, and
 #' interoperability" article). Anything it cannot map — polar/flipped
 #' coordinates, layer effects, patterns, statistical marks without a Vega-Lite
-#' equivalent — is **reported** via a warning listing the dropped features, never
+#' equivalent, a jittered position — is **reported** via a warning listing the dropped features, never
 #' silently diverged.
 #'
 #' @param plot A [PlotSpec].
@@ -3697,7 +3698,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!pie && L$mark %in% c("bar", "area")) {
       enc <- .vl_position_stack(enc, L, mark_def, notes)
     }
-    nudged <- .vl_position_nudge(enc, L, scales_by_aes, notes, columns)
+    # the copy's name is checked against every column, inline or not
+    nudged <- .vl_position_nudge(
+      enc,
+      L,
+      scales_by_aes,
+      notes,
+      unlist((L$data %||% spec$data)$columns) %||% columns
+    )
+    # a jitter is a random shift Vega-Lite would have to draw again
+    if ((L$position %||% "identity") %in% c("jitter", "jitterdodge")) {
+      .vl_note(notes, paste0("position '", L$position, "'"))
+    }
     enc <- nudged$encoding
     # A rule at a constant intercept is a datum on its position channel, in
     # the data's units (a `value` there would be pixels); a date or
@@ -3830,6 +3842,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       mark_def$outliers <- list(filled = TRUE)
       if (!is.null(enc$stroke[["value"]])) {
         mark_def$outliers$fill <- enc$stroke[["value"]]
+      } else if (
+        !is.null(enc$stroke$field) &&
+          !identical(enc$color$field, enc$stroke$field)
+      ) {
+        # (filled in the fill of a field the stroke maps too, they come out
+        # the colour vellumplot draws)
+        .vl_note(notes, "box plot outlier colour (filled in the box's fill)")
       }
     }
     if (bordered) {
