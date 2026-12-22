@@ -158,7 +158,9 @@ Beside a <code>fill</code>, the <code>color</code> exports as Vega-Lite's <code>
 the outlines, whiskers and median (the median with no fill of its own,
 where Vega-Lite would fill it white); a <code>fill</code> alone keeps the grey20
 outlines, whiskers and median as a constant <code>stroke</code>, which reads back as
-the box plot's default colour.
+the box plot's default colour. Beside a <code>fill</code>, the outliers are filled
+points in a constant stroke, as vellumplot draws them; a mapped <code>color</code>
+beside a <code>fill</code> fills them in the boxes' colour, ringed in the stroke.
 On import, a box plot's colour encoding is its <code>fill</code>, as Vega-Lite fills
 the boxes with it, and its <code>stroke</code> its <code>color</code>, unless the boxes are white
 and the colour is also on <code>stroke</code>, as this export writes an outlined box
@@ -237,7 +239,9 @@ DateTime or date text) as the <code><a href="https://rdrr.io/r/base/as.Date.html
 as its seconds since 1970 (date-time text with no zone in local time, as
 Vega-Lite reads it); any other datum is reported. A rule at a datum
 takes one empty row of data of its own, so Vega-Lite draws it once rather
-than once per row of the plot's data. Several
+than once per row of the plot's data; a plot of that rule alone still
+writes its data at the top level and the rule as a one-view <code>layer</code>, so a
+layer added after import draws the data. Several
 intercepts (<code>yintercept = c(2, 4)</code>) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
 whose inner view takes no data), less any missing one; an intercept
@@ -270,7 +274,7 @@ writes a <code>threshold</code> scale: its inner breaks as the <code>domain</cod
 vellumplot draws each bin in as the <code>range</code>. Vega-Lite's thresholds are
 closed on the left, so a value on a break takes the next bin's colour
 there, reported. A threshold scale imports as a binned one on those
-breaks, its colours as the palette.
+breaks that draws each bin in its colour from the <code>range</code>.
 A point mark says whether it is <code>filled</code>
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (<code>"circle open"</code>, pch 0-14), filled otherwise, with each open shape

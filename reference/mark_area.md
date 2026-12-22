@@ -94,8 +94,9 @@ mark_step(
 
 - direction:
 
-  For `mark_step()`, `"hv"` (horizontal then vertical, default) or
-  `"vh"`.
+  For `mark_step()`, `"hv"` (horizontal then vertical, default), `"vh"`
+  (vertical then horizontal) or `"mid"` (steps halfway between adjacent
+  `x` values), as `geom_step()`.
 
 - auto:
 

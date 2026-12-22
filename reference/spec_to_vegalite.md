@@ -91,10 +91,13 @@ boxes. Beside a `fill`, the `color` exports as Vega-Lite's `stroke`,
 which draws the outlines, whiskers and median (the median with no fill
 of its own, where Vega-Lite would fill it white); a `fill` alone keeps
 the grey20 outlines, whiskers and median as a constant `stroke`, which
-reads back as the box plot's default colour. On import, a box plot's
-colour encoding is its `fill`, as Vega-Lite fills the boxes with it, and
-its `stroke` its `color`, unless the boxes are white and the colour is
-also on `stroke`, as this export writes an outlined box plot.
+reads back as the box plot's default colour. Beside a `fill`, the
+outliers are filled points in a constant stroke, as vellumplot draws
+them; a mapped `color` beside a `fill` fills them in the boxes' colour,
+ringed in the stroke. On import, a box plot's colour encoding is its
+`fill`, as Vega-Lite fills the boxes with it, and its `stroke` its
+`color`, unless the boxes are white and the colour is also on `stroke`,
+as this export writes an outlined box plot.
 
 A pie or donut
 ([`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md),
@@ -190,14 +193,16 @@ number as it is, a date (a DateTime or date text) as the
 date-time as its seconds since 1970 (date-time text with no zone in
 local time, as Vega-Lite reads it); any other datum is reported. A rule
 at a datum takes one empty row of data of its own, so Vega-Lite draws it
-once rather than once per row of the plot's data. Several intercepts
-(`yintercept = c(2, 4)`) export as rows of the layer's own data, which
-import back as the intercepts (reported in a faceted plot, whose inner
-view takes no data), less any missing one; an intercept mapped to a
-column is reported, and one read from a variable that is no column
-(`y = h`) exports as its value. Vega-Lite draws a rule with both an x
-and a y datum as a point, so a rule given both keeps its y and reports
-its x.
+once rather than once per row of the plot's data; a plot of that rule
+alone still writes its data at the top level and the rule as a one-view
+`layer`, so a layer added after import draws the data. Several
+intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
+data, which import back as the intercepts (reported in a faceted plot,
+whose inner view takes no data), less any missing one; an intercept
+mapped to a column is reported, and one read from a variable that is no
+column (`y = h`) exports as its value. Vega-Lite draws a rule with both
+an x and a y datum as a point, so a rule given both keeps its y and
+reports its x.
 
 Every field carries its Vega-Lite `type`, read from the trained scale:
 `quantitative` for a continuous or binned scale, `temporal` for a date
@@ -226,22 +231,23 @@ writes a `threshold` scale: its inner breaks as the `domain` and the
 colour vellumplot draws each bin in as the `range`. Vega-Lite's
 thresholds are closed on the left, so a value on a break takes the next
 bin's colour there, reported. A threshold scale imports as a binned one
-on those breaks, its colours as the palette. A point mark says whether
-it is `filled` (Vega-Lite's point is hollow by default): hollow when
-every shape it draws is open (`"circle open"`, pch 0-14), filled
-otherwise, with each open shape among filled ones written as an outline
-path. Shapes Vega has no name for (`"cross"`, `"star"`) export as SVG
-paths, and a shape scale writes vellumplot's shapes for its levels. A
-point in a bordered shape (pch 21-25) exports its `fill` as Vega-Lite's
-`fill` and its `color` as the `stroke` around it (black by default).
-Point sizes, vellumplot's marker radius in mm, export as the symbol
-areas Vega-Lite reads (a size scale writes the areas it draws at stops
-over its range, a discrete one an ordinal scale of one area per level,
-with missing values a null level at the area of its `na.value`), and
-read back in mm on import. A size legend over dates, date-times or times
-of day lists the keys vellumplot draws, with the format of their labels,
-on a `utc` scale (for date-times in UTC; see the zones of date-time axes
-below, which legends share). A continuous scale whose stops lie on
+on those breaks that draws each bin in its colour from the `range`. A
+point mark says whether it is `filled` (Vega-Lite's point is hollow by
+default): hollow when every shape it draws is open (`"circle open"`, pch
+0-14), filled otherwise, with each open shape among filled ones written
+as an outline path. Shapes Vega has no name for (`"cross"`, `"star"`)
+export as SVG paths, and a shape scale writes vellumplot's shapes for
+its levels. A point in a bordered shape (pch 21-25) exports its `fill`
+as Vega-Lite's `fill` and its `color` as the `stroke` around it (black
+by default). Point sizes, vellumplot's marker radius in mm, export as
+the symbol areas Vega-Lite reads (a size scale writes the areas it draws
+at stops over its range, a discrete one an ordinal scale of one area per
+level, with missing values a null level at the area of its `na.value`),
+and read back in mm on import. A size legend over dates, date-times or
+times of day lists the keys vellumplot draws, with the format of their
+labels, on a `utc` scale (for date-times in UTC; see the zones of
+date-time axes below, which legends share). A continuous scale whose
+stops lie on
 [`scale_size()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s
 or
 [`scale_radius()`](https://r-vellum.github.io/vellumplot/reference/scale_size.md)'s

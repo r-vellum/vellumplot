@@ -71,8 +71,10 @@ mark_signif(
 
 - label:
 
-  `"p"` (default, the p-value to two significant digits, as `p = 0.032`;
-  a p-value below machine precision reads `p < 2.22e-16`) or `"stars"`
+  `"p"` (default, the p-value to two significant digits, as `p = 0.032`,
+  with more digits where two would round it onto or across a star
+  threshold, so 0.0499999 reads `p = 0.0499999`, not `p = 0.05`; a
+  p-value below machine precision reads `p < 2.22e-16`) or `"stars"`
   (`*`/`**`/`***`/`****`/`ns`).
 
 - step:

@@ -2,8 +2,10 @@
 
 Returns the description used as the plot's text alternative for
 assistive technology. If
-[`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md) set
-an explicit `alt`, that string is returned verbatim; otherwise
+[`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md) (or,
+on a composition,
+[`compose_annotation()`](https://r-vellum.github.io/vellumplot/reference/compose_annotation.md))
+set an explicit `alt`, that string is returned verbatim; otherwise
 vellumplot generates a prose summary from the specification — the chart
 type, what each axis / colour / size encodes, the number of
 observations, and any faceting.

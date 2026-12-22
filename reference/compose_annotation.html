@@ -86,7 +86,8 @@ composition, and/or auto-tag the sub-plots (<code>A</code>, <code>B</code>, <cod
 <span>  caption <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tag_levels <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  tag_prefix <span class="op">=</span> <span class="st">""</span>,</span>
-<span>  tag_suffix <span class="op">=</span> <span class="st">""</span></span>
+<span>  tag_suffix <span class="op">=</span> <span class="st">""</span>,</span>
+<span>  alt <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -110,6 +111,14 @@ composition, and/or auto-tag the sub-plots (<code>A</code>, <code>B</code>, <cod
 <dt id="arg-tag-prefix-tag-suffix">tag_prefix, tag_suffix<a class="anchor" aria-label="anchor" href="#arg-tag-prefix-tag-suffix"></a></dt>
 <dd><p>Strings wrapped around each tag.</p></dd>
 
+
+<dt id="arg-alt">alt<a class="anchor" aria-label="anchor" href="#arg-alt"></a></dt>
+<dd><p>A text alternative (alt text) describing the whole figure for
+screen readers and other assistive technology, as <code><a href="labs.html">labs()</a></code> sets it on a
+plot. It replaces the summary vellumplot writes itself (see
+<code><a href="plot_alt.html">plot_alt()</a></code>) and goes into the exported SVG's <code>&lt;desc&gt;</code> and the tagged
+PDF's Figure <code>Alt</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -127,6 +136,9 @@ chrome (title bands, collected legend, panel spacing, tags).</p></div>
 <span class="r-in"><span><span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">hp</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="concat.html">hconcat</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">compose_annotation</span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Fuel economy"</span>, tag_levels <span class="op">=</span> <span class="st">"A"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="compose_annotation-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu"><a href="concat.html">hconcat</a></span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
+<span class="r-in"><span>  <span class="fu">compose_annotation</span><span class="op">(</span>alt <span class="op">=</span> <span class="st">"Two scatter plots: mpg falls with weight and power."</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="compose_annotation-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

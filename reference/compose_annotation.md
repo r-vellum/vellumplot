@@ -16,7 +16,8 @@ compose_annotation(
   caption = NULL,
   tag_levels = NULL,
   tag_prefix = "",
-  tag_suffix = ""
+  tag_suffix = "",
+  alt = NULL
 )
 ```
 
@@ -44,6 +45,17 @@ compose_annotation(
 
   Strings wrapped around each tag.
 
+- alt:
+
+  A text alternative (alt text) describing the whole figure for screen
+  readers and other assistive technology, as
+  [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)
+  sets it on a plot. It replaces the summary vellumplot writes itself
+  (see
+  [`plot_alt()`](https://r-vellum.github.io/vellumplot/reference/plot_alt.md))
+  and goes into the exported SVG's `<desc>` and the tagged PDF's Figure
+  `Alt`.
+
 ## Value
 
 The modified `PlotComposition`.
@@ -60,4 +72,7 @@ bands, collected legend, panel spacing, tags).
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
 hconcat(a, b) |> compose_annotation(title = "Fuel economy", tag_levels = "A")
+
+hconcat(a, b) |>
+  compose_annotation(alt = "Two scatter plots: mpg falls with weight and power.")
 ```
