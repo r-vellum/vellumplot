@@ -637,22 +637,40 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
   expect_identical(red$encoding$stroke, list(value = "#FF0000"))
   # a fill, mapped or set, fills the boxes as vellumplot does, and the
   # colour outlines them
-  for (q in list(
-    vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = g),
-    vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = "grey80")
-  )) {
-    out <- suppressWarnings(spec_to_vegalite(q))
-    expect_null(out$mark$box)
-    expect_identical(out$encoding$stroke$field, "g")
-  }
+  # (Vega-Lite fills the outliers grey80 beside the constant fill, which is
+  # reported)
+  out <- expect_no_warning(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = g)
+  ))
+  expect_null(out$mark$box)
+  expect_identical(out$encoding$stroke$field, "g")
+  expect_warning(
+    out <- spec_to_vegalite(
+      vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = "grey80")
+    ),
+    "box plot outlier colour"
+  )
+  expect_null(out$mark$box)
+  expect_identical(out$encoding$stroke$field, "g")
   # beside a fill, the colour of the outlines, whiskers and median is the
   # stroke, and reads back as the colour
-  for (q in list(
+  # (the outliers of a mapped colour beside a constant fill are reported)
+  outlier_note <- c(FALSE, FALSE, TRUE)
+  qs <- list(
     vplot(d) |> mark_boxplot(x = g, y = v, fill = "red", color = "blue"),
     vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = "black"),
     vplot(d) |> mark_boxplot(x = g, y = v, fill = "white", color = g)
-  )) {
-    out <- suppressWarnings(spec_to_vegalite(q))
+  )
+  for (k in seq_along(qs)) {
+    q <- qs[[k]]
+    if (outlier_note[k]) {
+      expect_warning(
+        out <- spec_to_vegalite(q),
+        "box plot outlier colour"
+      )
+    } else {
+      out <- expect_no_warning(spec_to_vegalite(q))
+    }
     expect_null(out$mark$box)
     expect_false(is.null(out$encoding$stroke))
     # the median is a line in the stroke, not Vega-Lite's white tick
@@ -664,7 +682,15 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
       out$encoding$stroke[["value"]]
     )
     back <- expect_no_warning(spec_from_vegalite(out))
-    expect_identical(suppressWarnings(spec_to_vegalite(back)), out)
+    if (outlier_note[k]) {
+      expect_warning(
+        out2 <- spec_to_vegalite(back),
+        "box plot outlier colour"
+      )
+    } else {
+      out2 <- expect_no_warning(spec_to_vegalite(back))
+    }
+    expect_identical(out2, out)
   }
   out <- spec_to_vegalite(
     vplot(d) |> mark_boxplot(x = g, y = v, fill = "red", color = "blue")
