@@ -314,14 +314,17 @@ scale_colour_viridis_b(
 
 - labels:
 
-  Class labels: a vector (one per class, drawn as one legend swatch per
-  class), a labelling function applied to the class boundaries (such as
-  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
-  each class is then labelled with its formatted interval,
-  `"(1,000, 2,000]"`),
+  Break labels, as in ggplot2: a vector with one label per break (the
+  class boundaries the legend labels: every inner one, and the outer
+  ones only when they are breaks or shown by `show.limits`), or a
+  labelling function applied to the breaks (such as
+  [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html)).
+  The stepped colour bar draws them at the boundaries; a class legend
+  labels each class with its interval of them, `"(1,000, 2,000]"`.
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
-  (the default) for plain interval ranges like `"(0, 10]"`, or `NULL`
-  for no labels (the keys stay).
+  (the default) formats the boundaries; `NULL` draws no labels (the keys
+  stay). As in ggplot2, `show.limits` is ignored, with a warning, when
+  `labels` is a vector.
 
 - na_value:
 
@@ -412,8 +415,7 @@ The legend is a stepped colour bar labelled at the class boundaries
 as in ggplot2, for these scales and the ggplot2-named ones
 (`scale_fill_steps()`, `scale_fill_fermenter()`,
 `scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws
-one swatch per class instead, labelled with its interval, as does a
-`labels` vector of one label per class.
+one swatch per class instead, labelled with its interval.
 
 ## See also
 

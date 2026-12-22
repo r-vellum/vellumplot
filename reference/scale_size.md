@@ -159,7 +159,8 @@ scale_size_ordinal(
   [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   (the default) computes them and `NULL` hides them. For
-  `scale_size_binned()` a function is applied to the class boundaries;
+  `scale_size_binned()` they label the breaks between the classes, as in
+  [`scale_color_steps()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md);
   for the discrete forms, one label per key or a function of the levels.
 
 - max_size:
