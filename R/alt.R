@@ -11,10 +11,12 @@ NULL
 # as an accessible SVG (role="img" + <title>/<desc>) and a tagged PDF Figure.
 #
 # The alt text is either authored by the user (labs(alt=)) or generated here
-# from the spec. Generation never compiles (no trained scales), so it is cheap
-# and cannot recurse through the compile seam that calls it. Axis and legend
-# titles come from the titles record (.plot_titles): the seam hands over the one
-# its panel build made; a bare plot_alt(spec) builds it from the spec.
+# from the spec. Generation never compiles a scene, so it is cheap and cannot
+# recurse through the compile seam that calls it. Axis and legend titles come
+# from the titles record (.plot_titles): the seam hands over the one its panel
+# build made; a bare plot_alt(spec) builds it from the spec. A dot plot's bin
+# and stack counts come from the seam's panel build too, or from a panel build
+# of its own in a bare plot_alt(spec).
 # ---------------------------------------------------------------------------
 
 # Human-readable chart-type phrase per mark. Unknown marks fall back to
@@ -26,6 +28,7 @@ NULL
   step = "step chart",
   area = "area chart",
   ribbon = "ribbon chart",
+  dotplot = "dot plot",
   bar = "bar chart",
   col = "bar chart",
   histogram = "histogram",
@@ -109,11 +112,14 @@ NULL
 # come from the plot's titles record (.plot_titles), the same one the axes and
 # legends draw from: the compile seam passes the record its panel build made;
 # a bare `plot_alt(spec)` builds it from the spec alone.
-.plot_alt_auto <- function(spec, titles = .plot_titles(spec)) {
+.plot_alt_auto <- function(spec, titles = .plot_titles(spec), built = NULL) {
   marks <- vapply(spec@layers, function(L) L@mark, character(1))
   if (!length(marks)) {
     return("An empty plot with no layers.")
   }
+  # a dot plot (`mark_dotplot()`) draws points, by its own stat
+  dots <- vapply(spec@layers, function(L) identical(L@stat, "dotplot"), NA)
+  marks[dots] <- "dotplot"
   phrases <- unique(vapply(marks, .mark_phrase, character(1)))
   s1 <- if (length(phrases) == 1L) {
     paste0("A ", phrases, ".")
@@ -165,7 +171,14 @@ NULL
   h <- titles$text[[titles$h]]
   v <- titles$text[[titles$v]]
   s2 <- NULL
-  axis <- if (!is.null(h) && !is.null(v)) {
+  # A dot plot's vertical axis is a 0-1 "count" that means nothing: it
+  # reads as the variable it bins and its stacks instead.
+  # (the binned variable is x's, on the vertical axis under coord_flip())
+  binned <- titles$text[["x"]]
+  axis <- if (all(dots) && !is.null(binned)) {
+    side <- if (identical(titles$h, "x")) "horizontal" else "vertical"
+    .alt_dotplot_axis(spec, binned, side, built)
+  } else if (!is.null(h) && !is.null(v)) {
     paste0("It plots ", v, " (vertical axis) against ", h, " (horizontal axis)")
   } else if (!is.null(h)) {
     paste0("It shows ", h, " on the horizontal axis")
@@ -187,6 +200,51 @@ NULL
   s4 <- .alt_facet_sentence(spec)
 
   paste(c(s1, s2, s3, s4), collapse = " ")
+}
+
+# The axis clause of a dot plot's alt text: the binned variable `h` on the
+# axis `side` ("horizontal" or "vertical"), with its number of bins (summed
+# over the panels of a faceted plot) and its tallest stack, read from
+# the panel build `built` (`.build_panels()`; made here when not given). A
+# build that fails leaves out the counts.
+.alt_dotplot_axis <- function(spec, h, side, built = NULL) {
+  built <- built %||%
+    tryCatch(
+      suppressWarnings(suppressMessages(.build_panels(spec))),
+      error = function(e) NULL
+    )
+  layers <- unlist(
+    lapply(built$panels, function(p) {
+      Filter(function(L) identical(L$stat, "dotplot"), p$resolved)
+    }),
+    recursive = FALSE
+  )
+  bins <- sum(vapply(
+    layers,
+    function(L) length(unique(L$values$x)),
+    integer(1)
+  ))
+  tallest <- max(
+    0,
+    unlist(lapply(layers, function(L) L$values$.stackpos + 0.5))
+  )
+  out <- paste0("It stacks dots binned by ", h, " (", side, " axis)")
+  if (bins > 0 && tallest > 0) {
+    out <- paste0(
+      out,
+      " in ",
+      bins,
+      " bin",
+      if (bins != 1L) "s",
+      if (length(built$panels) > 1L) " across the panels",
+      ", the tallest stack ",
+      tallest,
+      " dot",
+      if (tallest != 1) "s",
+      " high"
+    )
+  }
+  out
 }
 
 # The user-provided alt text (from labs(alt = ), or compose_annotation(alt = )
@@ -233,8 +291,10 @@ plot_alt <- function(x) {
 }
 
 # plot_alt() with an optional titles record: the compile seam passes the one its
-# panel build already made, so the description and the drawn titles agree.
-.plot_alt <- function(x, titles = NULL) {
+# panel build already made, so the description and the drawn titles agree,
+# and the build itself (`built`), which a dot plot's description counts its
+# bins and stacks from.
+.plot_alt <- function(x, titles = NULL, built = NULL) {
   is_spec <- S7::S7_inherits(x, PlotSpec)
   is_comp <- S7::S7_inherits(x, PlotComposition)
   if (!is_spec && !is_comp) {
@@ -245,7 +305,7 @@ plot_alt <- function(x) {
     return(manual)
   }
   if (is_spec) {
-    return(.plot_alt_auto(x, titles %||% .plot_titles(x)))
+    return(.plot_alt_auto(x, titles %||% .plot_titles(x), built))
   }
   n <- length(x@plots)
   paste0(
@@ -269,6 +329,6 @@ plot_alt <- function(x) {
 
 # Best-effort alt text for the compile seam: never lets a description-generation
 # problem break a render (returns NULL, i.e. no accessibility markup, on error).
-.alt_desc_safe <- function(x, titles = NULL) {
-  tryCatch(.plot_alt(x, titles), error = function(e) NULL)
+.alt_desc_safe <- function(x, titles = NULL, built = NULL) {
+  tryCatch(.plot_alt(x, titles, built), error = function(e) NULL)
 }

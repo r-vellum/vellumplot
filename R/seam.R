@@ -1374,7 +1374,7 @@ NULL
     scene <- vellum::describe(
       scene,
       title = scene@title,
-      desc = .alt_desc_safe(plan$spec0, built$titles)
+      desc = .alt_desc_safe(plan$spec0, built$titles, built)
     )
     # An aspect-locked plot (coord_fixed / coord_sf / polar / aspect.ratio)
     # tells vellum::scene_inset() the shape of its content, so an inset of it
