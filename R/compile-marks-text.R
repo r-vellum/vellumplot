@@ -526,7 +526,12 @@ NULL
         fontsize = .one_or_all(fs[rows]),
         fontfamily = .one_or_all(family[rows]),
         fontface = .one_or_all(face[rows])
-      )
+      ),
+      # PROVENANCE: the layer rows these texts draw (a label left out, such
+      # as one of zero size, draws none); the box is the label's key, so the
+      # text stays unkeyed
+      rows = rows,
+      keyed = FALSE
     )
   }
   scene
