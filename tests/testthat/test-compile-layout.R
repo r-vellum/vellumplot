@@ -1410,3 +1410,33 @@ test_that("tick labels measured together match each label's drawn grob", {
   expect_null(.axis_label_extents(c("a", NA), el, 0, "x"))
   expect_null(.axis_label_extents(1:3, el, 0, "x"))
 })
+
+test_that("a wrapped md() title keeps a formula with spaces as one run", {
+  rt <- .resolve_theme(.theme_default())
+  el <- rt[["plot.title"]]
+  r <- .prewrap_label(vellum::md("with $\\mu = 0$ and more words"), el, 25)
+  runs <- attr(r, "runs")
+  math <- Filter(function(x) !is.null(x$math), runs)
+  expect_length(math, 1L)
+  expect_identical(math[[1]]$math, "\\mu = 0")
+  expect_identical(math[[1]]$text, "$\\mu = 0$")
+  # a formula wider than the line keeps its line rather than breaking
+  r <- .prewrap_label(vellum::md("$a + b + c + d + e + f$"), el, 5)
+  math <- Filter(function(x) !is.null(x$math), attr(r, "runs"))
+  expect_length(math, 1L)
+})
+
+test_that("a plot title with inline math draws the formula once", {
+  p <- vplot(data.frame(x = 1:3, y = 1:3)) |>
+    mark_point(x = x, y = y) |>
+    labs(title = md("with $\\mu = 0$"))
+  svg <- plot_svg(p)
+  # "with" is four text glyphs; mu, the equals sign and the zero are three math
+  # glyphs, all drawn as outlines in the title's group
+  title <- regmatches(
+    svg,
+    regexpr("<g fill=\"#1a1a1a\".*?</g>", svg, perl = TRUE)
+  )
+  expect_length(title, 1L)
+  expect_identical(lengths(regmatches(title, gregexpr("<path", title))), 7L)
+})

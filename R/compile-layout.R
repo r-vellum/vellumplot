@@ -378,7 +378,10 @@ NULL
       pieces <- c(pieces, list(list(brk = TRUE)))
       next
     }
-    for (u in .break_units(r$text)) {
+    # A `$...$` run is one formula: split at its spaces, every piece would
+    # carry the whole formula and draw it once per piece.
+    units <- if (is.null(r$math)) .break_units(r$text) else r$text
+    for (u in units) {
       pieces <- c(pieces, list(utils::modifyList(r, list(text = u))))
     }
   }
@@ -411,7 +414,9 @@ NULL
     if (length(cur) && line_w(c(cur, list(pc))) > width_mm) {
       brk()
     }
-    if (force && !length(cur) && line_w(list(pc)) > width_mm) {
+    if (
+      force && is.null(pc$math) && !length(cur) && line_w(list(pc)) > width_mm
+    ) {
       # (a word longer than the line: broken between its characters)
       lines <- .fill_lines(pc$text, width_mm, function(x) {
         line_w(list(utils::modifyList(pc, list(text = x))))
