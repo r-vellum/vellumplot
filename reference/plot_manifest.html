@@ -98,12 +98,20 @@ still matches its data.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A named list: <code>version</code>, <code>data</code> (a <code>hash</code>/<code>nrow</code>/<code>columns</code> record),
+    <p>A named list: <code>version</code> (the manifest format, <code>"2"</code>), <code>data</code> (a
+<code>hash</code>/<code>nrow</code>/<code>columns</code> record),
 <code>spec_hash</code>, <code>n_elements</code>, and <code>fonts</code> (the faces the plot resolved to, via
 <code><a href="https://r-vellum.github.io/vellum/reference/font_pin.html" class="external-link">vellum::font_pin()</a></code>, each a <code>path</code>/<code>index</code>/<code>glyphs</code> record). The fonts are
 what lets <code><a href="plot_verify.html">plot_verify()</a></code> tell a font-stack difference apart from a data
 change — the same pixels are only guaranteed when the same fonts are
 present.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The data hash covers the data's column names, columns and row names, not
+the columns vellumplot adds for its own use (such as per-row nudges), so a
+figure verifies against the data frame it was drawn from. Text is hashed
+as UTF-8, so the same strings in another encoding hash the same.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -113,7 +121,7 @@ present.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">plot_manifest</span><span class="op">(</span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">hash</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "33f1aa2876d0ad2a1232bcd25a9a350e"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "cfda9280e056962dd48c37a961efb66e"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -155,13 +155,15 @@ A discrete y writes `scale: {reverse: true}` (and so does its
 `yOffset`), as vellumplot, like ggplot2, puts the first level at the
 bottom where Vega-Lite puts it at the top. On import, a discrete y with
 no such `reverse` (a spec written elsewhere) is reversed, so it draws
-its first level at the top, as Vega-Lite does: its `sort` array or
-ascending order (a `"descending"` sort runs the other way), with a null
-category on top, and each free panel's own levels. The y column becomes
-a factor in reverse; a scale `domain`, or a field another channel reads
-too, is reversed as the y limits instead. A sort by another channel or
-field is reported and leaves the order as it is, as does
-`reverse: true`.
+its first level at the top, as Vega-Lite does: its `sort` array, the
+data's order (a null `sort`) or ascending order (a `"descending"` sort
+runs the other way), over the fields of every layer on y together, and
+each free panel's own levels. A null category is on top, where Vega-Lite
+draws it with no sort; with a sort it can be elsewhere in Vega-Lite (at
+the bottom with a `"descending"` one). The y column becomes a factor in
+reverse; a scale `domain`, or a field another channel reads too, is
+reversed as the y limits instead. A sort by another channel or field is
+reported and leaves the order as it is, as does `reverse: true`.
 
 A position scale's `oob` is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's `domain` and the rows outside
@@ -178,8 +180,10 @@ the field's name; a missing value stays missing), which the import reads
 back as the shift, in a faceted plot too. A shift on a discrete,
 temporal or transformed axis, on a bar or area, on a computed position,
 given one per row, or whose copy's name is already a column is reported.
-The text marks' own `nudge_x` and `nudge_y` (in mm) are not covered
-here.
+The text marks' own `nudge_x` and `nudge_y` (in mm) export as the text
+mark's `dx` and `dy` in pixels (96 to the inch, `dy` pointing down),
+which the import reads back as the nudges; a nudge that differs by row
+is reported, as Vega-Lite takes `dx` and `dy` only as mark properties.
 
 A histogram exports the bins vellumplot draws as its `bin`'s `extent`
 (the outer edges), `step` and `nice: false`, in whole epoch milliseconds
@@ -228,20 +232,21 @@ and `nominal` for any other discrete scale. A discrete field whose
 levels run in another order than Vega-Lite's ascending one (a factor's)
 carries them as its `sort`, and so does a facet field whose panels
 follow a factor's levels. On import, a `sort` array orders its field as
-a factor: the array's values first, then the field's other values in
-ascending order, as Vega-Lite draws them. Colours, constant or in a
-scale's `range`, export as hex, as Vega reads no R colour names
-("grey50"). A discrete colour or fill scale writes its levels as the
-scale's `domain` with the colours vellumplot draws them in (its palette,
-else the default one, where Vega-Lite would draw its own) as its
-`range`; missing values are a null level drawn in `na.value`, with an
-"NA" legend key; on import, that null level becomes the scale's
-`na.value` again. A continuous colour or fill draws its missing values
-in `na.value` too (Vega-Lite would leave those rows out), with no legend
-key, as in vellumplot. A continuous colour or fill with no colours of
-its own writes the gradient vellumplot draws as 17 colours in its
-`range` (Vega-Lite would draw its blues), except a diverging one (a
-`midpoint`). A binned colour or fill
+a factor: the array's values first, then the field's other values in the
+order they first appear in the data, as Vega-Lite draws them; a null
+`sort` orders it by the data alone. Colours, constant or in a scale's
+`range`, export as hex, as Vega reads no R colour names ("grey50"). A
+discrete colour or fill scale writes its levels as the scale's `domain`
+with the colours vellumplot draws them in (its palette, else the default
+one, where Vega-Lite would draw its own) as its `range`; missing values
+are a null level drawn in `na.value`, with an "NA" legend key; on
+import, that null level becomes the scale's `na.value` again. A
+continuous colour or fill draws its missing values in `na.value` too
+(Vega-Lite would leave those rows out), with no legend key, as in
+vellumplot. A continuous colour or fill with no colours of its own
+writes the gradient vellumplot draws as 17 colours in its `range`
+(Vega-Lite would draw its blues), except a diverging one (a `midpoint`).
+A binned colour or fill
 ([`scale_color_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md),
 [`scale_color_steps()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md))
 writes a `threshold` scale: its inner breaks as the `domain` and the
@@ -346,6 +351,11 @@ interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a
 Vega-Lite equivalent — is **reported** via a warning listing the dropped
 features, never silently diverged.
+
+On import, a layer's own inline `data` `values` are its data, as a
+layer's `data =`. A view `transform` the export did not write (a
+`filter`, a `calculate`, ...) is reported and not applied, as is a
+layer's data given by name or URL.
 
 ## See also
 

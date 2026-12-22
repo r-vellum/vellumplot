@@ -25,14 +25,21 @@ plot_manifest(x)
 
 ## Value
 
-A named list: `version`, `data` (a `hash`/`nrow`/`columns` record),
-`spec_hash`, `n_elements`, and `fonts` (the faces the plot resolved to,
-via
+A named list: `version` (the manifest format, `"2"`), `data` (a
+`hash`/`nrow`/`columns` record), `spec_hash`, `n_elements`, and `fonts`
+(the faces the plot resolved to, via
 [`vellum::font_pin()`](https://r-vellum.github.io/vellum/reference/font_pin.html),
 each a `path`/`index`/`glyphs` record). The fonts are what lets
 [`plot_verify()`](https://r-vellum.github.io/vellumplot/reference/plot_verify.md)
 tell a font-stack difference apart from a data change — the same pixels
 are only guaranteed when the same fonts are present.
+
+## Details
+
+The data hash covers the data's column names, columns and row names, not
+the columns vellumplot adds for its own use (such as per-row nudges), so
+a figure verifies against the data frame it was drawn from. Text is
+hashed as UTF-8, so the same strings in another encoding hash the same.
 
 ## See also
 
@@ -44,5 +51,5 @@ are only guaranteed when the same fonts are present.
 
 ``` r
 plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))$data$hash
-#> [1] "33f1aa2876d0ad2a1232bcd25a9a350e"
+#> [1] "cfda9280e056962dd48c37a961efb66e"
 ```

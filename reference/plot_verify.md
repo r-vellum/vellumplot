@@ -41,6 +41,9 @@ on this machine, and `ok` their conjunction. A pixel difference with
 — a different cause with a different fix (install/register the font)
 than a data change.
 
+A manifest written by an older vellumplot (format `"1"`) is checked with
+the data hash it was written with, so stored figures still verify.
+
 ## See also
 
 [`plot_manifest()`](https://r-vellum.github.io/vellumplot/reference/plot_manifest.md),
