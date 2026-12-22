@@ -465,6 +465,66 @@ NULL
   out
 }
 
+# A text mark's own `nudge_x` / `nudge_y` (mm) as the mark's `dx` / `dy` in
+# px, at 96 px to the inch: Vega's `dy` runs down, where `nudge_y` runs up.
+# A nudge given per row lives in a hidden column the export keeps out of the
+# data, and `dx` / `dy` are mark properties, not channels, so a per-row nudge
+# is reported, unless every row takes the same one. `values`: the plot's
+# inline columns.
+.vl_text_nudge <- function(L, values, notes) {
+  out <- list()
+  for (axis in c("x", "y")) {
+    nm <- paste0("nudge_", axis)
+    by <- L$params[[nm]]
+    col <- L$params[[paste0(nm, "_col")]]
+    if (!is.null(col)) {
+      v <- suppressWarnings(as.numeric(unlist(values[[col]])))
+      if (length(v) && !anyNA(v) && all(v == v[1L])) {
+        by <- v[1L]
+      } else {
+        .vl_note(notes, paste0(nm, " (one per row)"))
+        next
+      }
+    }
+    if (!is.numeric(by) || length(by) != 1L || !is.finite(by) || by == 0) {
+      next
+    }
+    px <- by * 96 / 25.4
+    if (identical(axis, "x")) {
+      out$dx <- px
+    } else {
+      out$dy <- -px
+    }
+  }
+  out
+}
+
+# The reverse, on import: a text mark's `dx` / `dy` (px) as its `nudge_x` /
+# `nudge_y` (mm), rounded so a nudge read back is the one exported. Any other
+# form (an expression) is reported.
+.vl_text_nudge_from_vl <- function(m, params, note) {
+  if (!is.list(m)) {
+    return(params)
+  }
+  for (p in c("dx", "dy")) {
+    v <- m[[p]]
+    if (is.null(v)) {
+      next
+    }
+    if (!is.numeric(v) || length(v) != 1L || !is.finite(v)) {
+      note(paste0("mark ", p, " (not a number)"))
+      next
+    }
+    mm <- round(v * 25.4 / 96, 10)
+    if (identical(p, "dx")) {
+      params$nudge_x <- mm
+    } else {
+      params$nudge_y <- -mm
+    }
+  }
+  params
+}
+
 # The reverse, on import: a view whose position channel reads a nudged copy
 # (`.vl_position_nudge()`) reads its column again, and the shift returns as
 # the layer's `position_nudge()`. Returns the view and the shifts.
@@ -3028,8 +3088,11 @@ NULL
 #' import reads back as the shift, in a faceted plot too. A shift on a
 #' discrete, temporal or transformed axis, on a bar or area, on a computed
 #' position, given one per row, or whose copy's name is already a column is
-#' reported. The text marks' own `nudge_x` and `nudge_y` (in mm) are not
-#' covered here.
+#' reported. The text marks' own `nudge_x` and `nudge_y` (in mm) export as
+#' the text mark's `dx` and `dy` in pixels (96 to the inch, `dy` pointing
+#' down), which the import reads back as the nudges; a nudge that differs by
+#' row is reported, as Vega-Lite takes `dx` and `dy` only as mark
+#' properties.
 #'
 #' A histogram exports the bins vellumplot draws as its `bin`'s `extent` (the
 #' outer edges), `step` and `nice: false`, in whole epoch milliseconds for a
@@ -3290,6 +3353,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       mark_def$interpolate <- "step-after"
     }
     mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
+    if (identical(mk, "text")) {
+      mark_def <- c(mark_def, .vl_text_nudge(L, spec$data$values, notes))
+    }
     if (length(L$effects)) {
       .vl_note(notes, "layer effects")
     }
@@ -5118,6 +5184,9 @@ spec_from_vegalite <- function(
       params$size <- params$size / .shape_size_factor(sp$style, sp$marker)
     }
     params <- .vl_mark_style_from_vl(v$mark, mark, params, !is.null(enc$alpha))
+    if (identical(mark, "text")) {
+      params <- .vl_text_nudge_from_vl(v$mark, params, note_dropped)
+    }
     params <- .vl_mark_paint_from_vl(
       v$mark,
       mark,
