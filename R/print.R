@@ -316,7 +316,17 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
   if (free[["height"]]) {
     h <- if (!is.null(fs$asp)) (w %||% x@width) * fs$asp else fs$height
   }
-  svg <- plot_svg(x, width = w, height = h, scaling = "fit", inline = TRUE)
+  svg <- .plot_svg(
+    x,
+    width = w,
+    height = h,
+    scaling = "fit",
+    inline = TRUE,
+    recolor = NULL,
+    text = "native",
+    manifest = FALSE,
+    id_prefix = .knit_id_prefix()
+  )
   style <- c(
     if (!is.null(fs$out_width)) paste0("width:", fs$out_width),
     if (!is.null(w)) sprintf("max-width:%spx", format(w * 96, digits = 7))
@@ -329,6 +339,18 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
     paste0('\\1 style="', paste(style, collapse = ";"), '"'),
     svg
   )
+}
+
+# A fresh id prefix for each inline SVG a knit writes. The ids an SVG derives
+# from its content repeat when one plot is knitted twice on a page, and a page
+# with repeated ids is invalid HTML whose `aria-labelledby` and `clip-path`
+# references can resolve to the other copy. A session counter makes every
+# rendering distinct and keeps a re-knit in a fresh session byte-identical.
+.knit_ids <- new.env(parent = emptyenv())
+.knit_ids$n <- 0L
+.knit_id_prefix <- function() {
+  .knit_ids$n <- .knit_ids$n + 1L
+  paste0("vpknit", .knit_ids$n)
 }
 
 # The figure size the current chunk asks for, in inches: `width` and `height`

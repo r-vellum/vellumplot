@@ -228,3 +228,20 @@ test_that("summary() names a constant paint by the call that builds it", {
     fixed = TRUE
   )
 })
+
+test_that("one plot knitted twice to HTML writes different SVG ids each time", {
+  skip_if_not_installed("knitr")
+  q <- p |> labs(title = "Fuel use")
+  ids <- function(svg) {
+    regmatches(svg, gregexpr('(?<![-\\w])id="[^"]+"', svg, perl = TRUE))[[1]]
+  }
+  a <- ids(knit_html(q))
+  b <- ids(knit_html(q))
+  # the title, description and clip ids are all there, and none repeats
+  expect_true(any(grepl('-t"$', a)))
+  expect_true(any(grepl('-d"$', a)))
+  expect_true(any(grepl('-c0"$', a)))
+  expect_length(intersect(a, b), 0L)
+  # plot_svg() keeps ids derived from the content, so it stays reproducible
+  expect_identical(plot_svg(q), plot_svg(q))
+})
