@@ -69,7 +69,9 @@ Beside a \code{fill}, the \code{color} exports as Vega-Lite's \code{stroke}, whi
 the outlines, whiskers and median (the median with no fill of its own,
 where Vega-Lite would fill it white); a \code{fill} alone keeps the grey20
 outlines, whiskers and median as a constant \code{stroke}, which reads back as
-the box plot's default colour.
+the box plot's default colour. Beside a \code{fill}, the outliers are filled
+points in a constant stroke, as vellumplot draws them; a mapped \code{color}
+beside a \code{fill} fills them in the boxes' colour, ringed in the stroke.
 On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
 the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are white
 and the colour is also on \code{stroke}, as this export writes an outlined box
@@ -157,7 +159,9 @@ DateTime or date text) as the \code{as.Date()} call that makes it, a date-time
 as its seconds since 1970 (date-time text with no zone in local time, as
 Vega-Lite reads it); any other datum is reported. A rule at a datum
 takes one empty row of data of its own, so Vega-Lite draws it once rather
-than once per row of the plot's data. Several
+than once per row of the plot's data; a plot of that rule alone still
+writes its data at the top level and the rule as a one-view \code{layer}, so a
+layer added after import draws the data. Several
 intercepts (\code{yintercept = c(2, 4)}) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
 whose inner view takes no data), less any missing one; an intercept
@@ -191,7 +195,7 @@ writes a \code{threshold} scale: its inner breaks as the \code{domain} and the c
 vellumplot draws each bin in as the \code{range}. Vega-Lite's thresholds are
 closed on the left, so a value on a break takes the next bin's colour
 there, reported. A threshold scale imports as a binned one on those
-breaks, its colours as the palette.
+breaks that draws each bin in its colour from the \code{range}.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (\code{"circle open"}, pch 0-14), filled otherwise, with each open shape

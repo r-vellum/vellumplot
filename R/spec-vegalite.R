@@ -2752,7 +2752,9 @@ NULL
 #' the outlines, whiskers and median (the median with no fill of its own,
 #' where Vega-Lite would fill it white); a `fill` alone keeps the grey20
 #' outlines, whiskers and median as a constant `stroke`, which reads back as
-#' the box plot's default colour.
+#' the box plot's default colour. Beside a `fill`, the outliers are filled
+#' points in a constant stroke, as vellumplot draws them; a mapped `color`
+#' beside a `fill` fills them in the boxes' colour, ringed in the stroke.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -2840,7 +2842,9 @@ NULL
 #' as its seconds since 1970 (date-time text with no zone in local time, as
 #' Vega-Lite reads it); any other datum is reported. A rule at a datum
 #' takes one empty row of data of its own, so Vega-Lite draws it once rather
-#' than once per row of the plot's data. Several
+#' than once per row of the plot's data; a plot of that rule alone still
+#' writes its data at the top level and the rule as a one-view `layer`, so a
+#' layer added after import draws the data. Several
 #' intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 #' data, which import back as the intercepts (reported in a faceted plot,
 #' whose inner view takes no data), less any missing one; an intercept
@@ -3596,6 +3600,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # 1 px tick) is left out, as for a box plot outlined in its colour
       mark_def$median <- list(color = "transparent")
     }
+    if (
+      identical(L$mark, "boxplot") &&
+        !is.null(enc$stroke) &&
+        "fill" %in% c(names(L$encoding), names(L$params))
+    ) {
+      # vellumplot draws the outliers as solid dots in the outline colour.
+      # Vega-Lite draws them hollow in the stroke (and drops the colour
+      # encoding, with a warning) unless they are filled; filled, they take
+      # the fill, so a constant stroke is written as their fill too. A
+      # mapped stroke cannot be: those fill in the boxes' colour, ringed in
+      # the stroke.
+      mark_def$outliers <- list(filled = TRUE)
+      if (!is.null(enc$stroke[["value"]])) {
+        mark_def$outliers$fill <- enc$stroke[["value"]]
+      }
+    }
     if (bordered) {
       # the outline is black and the inside empty unless given
       enc$stroke <- enc$stroke %||% list(value = "black")
@@ -3656,7 +3676,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (!is.null(spec$labels$title)) {
     out$title <- spec$labels$title
   }
-  if (length(layers_vl) == 1) {
+  if (
+    length(layers_vl) == 1 &&
+      !is.null(layers_vl[[1]]$data) &&
+      !is.null(out$data)
+  ) {
+    # a rule's own row or intercepts sit on its layer, so the plot's data
+    # stays at the top for a layer added after import
+    out$layer <- layers_vl
+  } else if (length(layers_vl) == 1) {
     # a rule's intercepts are the data of a view with nothing else
     if (!is.null(layers_vl[[1]]$data)) {
       out$data <- layers_vl[[1]]$data

@@ -1398,3 +1398,28 @@ test_that("spec_from_json() refuses a date interval the axis cannot step by", {
   )
   expect_no_error(spec_from_json(j))
 })
+
+test_that("from_spec() with new data warns that per-row nudges are lost", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3))) |>
+    mark_text(x = a, y = b, label = g, nudge_y = c(1, 2, 3))
+  spec <- as_spec(p)
+  # the spec's own data keeps the nudges
+  expect_no_warning(from_spec(spec))
+  # new data has no hidden column, so each layer says what it loses
+  w <- character()
+  withCallingHandlers(
+    from_spec(spec, data = d),
+    warning = function(cnd) {
+      w <<- c(w, conditionMessage(cnd))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(w, 2L)
+  expect_match(w[1], "Layer 1 loses its per-row nudge.*position_nudge_x_1")
+  expect_match(w[2], "Layer 2 loses its per-row nudge.*nudge_y_2")
+  # a scalar nudge needs no column
+  scalar <- vplot(d) |> mark_text(x = a, y = b, label = g, nudge_y = 1)
+  expect_no_warning(from_spec(as_spec(scalar), data = d))
+})

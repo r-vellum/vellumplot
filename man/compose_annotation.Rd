@@ -11,7 +11,8 @@ compose_annotation(
   caption = NULL,
   tag_levels = NULL,
   tag_prefix = "",
-  tag_suffix = ""
+  tag_suffix = "",
+  alt = NULL
 )
 }
 \arguments{
@@ -23,6 +24,12 @@ compose_annotation(
 (\code{NULL} = no tags).}
 
 \item{tag_prefix, tag_suffix}{Strings wrapped around each tag.}
+
+\item{alt}{A text alternative (alt text) describing the whole figure for
+screen readers and other assistive technology, as \code{\link[=labs]{labs()}} sets it on a
+plot. It replaces the summary vellumplot writes itself (see
+\code{\link[=plot_alt]{plot_alt()}}) and goes into the exported SVG's \verb{<desc>} and the tagged
+PDF's Figure \code{Alt}.}
 }
 \value{
 The modified \code{PlotComposition}.
@@ -37,6 +44,8 @@ composition, and/or auto-tag the sub-plots (\code{A}, \code{B}, \code{C}, …). 
 a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
 hconcat(a, b) |> compose_annotation(title = "Fuel economy", tag_levels = "A")
+hconcat(a, b) |>
+  compose_annotation(alt = "Two scatter plots: mpg falls with weight and power.")
 }
 \seealso{
 \code{\link[=theme]{theme()}}, which also accepts a composition to set the figure-level

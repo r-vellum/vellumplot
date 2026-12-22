@@ -657,6 +657,11 @@ vconcat <- function(
 #' @param tag_levels Auto-tag style: `"A"`, `"a"`, `"1"`, `"i"`, or `"I"`
 #'   (`NULL` = no tags).
 #' @param tag_prefix,tag_suffix Strings wrapped around each tag.
+#' @param alt A text alternative (alt text) describing the whole figure for
+#'   screen readers and other assistive technology, as [labs()] sets it on a
+#'   plot. It replaces the summary vellumplot writes itself (see
+#'   [plot_alt()]) and goes into the exported SVG's `<desc>` and the tagged
+#'   PDF's Figure `Alt`.
 #' @return The modified `PlotComposition`.
 #' @seealso [theme()], which also accepts a composition to set the figure-level
 #'   chrome (title bands, collected legend, panel spacing, tags).
@@ -664,6 +669,8 @@ vconcat <- function(
 #' a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
 #' b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
 #' hconcat(a, b) |> compose_annotation(title = "Fuel economy", tag_levels = "A")
+#' hconcat(a, b) |>
+#'   compose_annotation(alt = "Two scatter plots: mpg falls with weight and power.")
 #' @export
 compose_annotation <- function(
   plot,
@@ -672,12 +679,18 @@ compose_annotation <- function(
   caption = NULL,
   tag_levels = NULL,
   tag_prefix = "",
-  tag_suffix = ""
+  tag_suffix = "",
+  alt = NULL
 ) {
   if (!S7::S7_inherits(plot, PlotComposition)) {
     cli::cli_abort("{.arg plot} must be a {.cls PlotComposition}.")
   }
-  over <- list(title = title, subtitle = subtitle, caption = caption)
+  if (!is.null(alt) && !rlang::is_string(alt)) {
+    cli::cli_abort(
+      "{.arg alt} must be a single string, not {.obj_type_friendly {alt}}."
+    )
+  }
+  over <- list(title = title, subtitle = subtitle, caption = caption, alt = alt)
   over <- over[!vapply(over, is.null, logical(1))]
   plot@labels <- utils::modifyList(plot@labels, over)
   if (!is.null(tag_levels)) {
