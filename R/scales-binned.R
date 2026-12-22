@@ -510,8 +510,9 @@ NULL
 #'   class is then labelled with its formatted interval, `"(1,000, 2,000]"`),
 #'   [waiver()] (the default) for plain interval ranges like `"(0, 10]"`, or
 #'   `NULL` for no labels (the keys stay).
-#' @param na_value Fill colour for `NA` values (shown as a distinct legend
-#'   swatch). Default `"grey80"`.
+#' @param na_value Fill colour for `NA` values. As in ggplot2, the stepped
+#'   colour bar keys none; a class legend ([guide_legend()]) shows a swatch.
+#'   Default `"grey80"`.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [scale_fill_continuous()]

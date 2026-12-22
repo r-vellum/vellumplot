@@ -31,10 +31,10 @@ if (!requireNamespace("sf", quietly = TRUE)) {
     labs(title = "Births, 1974 (continuous fill)", fill = "BIR74") |>
     render_plot(file.path(outdir, "18-choropleth-continuous.png"))
 
-  # --- 3. Classed choropleth + NA swatch -------------------------------------
+  # --- 3. Classed choropleth with a missing value ----------------------------
   # Classed (binned) fills read back to a value range far more reliably; the
-  # legend is a stepped colour bar. Blank one county to show the distinct NA
-  # legend key.
+  # legend is a stepped colour bar. One blanked county is drawn in the
+  # scale's `na_value`; as in ggplot2, the colour bar has no NA key.
   nc_na <- nc
   nc_na$SID74[1] <- NA
   vplot(nc_na) |>

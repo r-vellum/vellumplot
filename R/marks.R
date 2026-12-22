@@ -1243,7 +1243,8 @@ mark_line <- function(
 #' @param fill,color,alpha,linewidth,size Convenience aesthetic arguments; a
 #'   constant or a mapped expression.
 #' @param na_value Fill colour for features whose mapped `fill`/`color` value is
-#'   `NA` (drawn as a distinct legend swatch). Default `"grey80"`.
+#'   `NA`. A discrete or class legend shows it as a swatch; a colour bar,
+#'   as in ggplot2, keys none. Default `"grey80"`.
 #' @param merge Dissolve adjacent features that share a fill into one region, so
 #'   the internal borders between same-valued features disappear and each region
 #'   is a single crisp path (no seam artefacts, and exact in PDF). The union is
