@@ -193,7 +193,13 @@ character count instead.
 secondary x axis on top, and the right strips of <code><a href="facet_wrap.html">facet_grid()</a></code> when it
 has a secondary y axis, as in ggplot2: <code>"inside"</code> (the default) puts
 them between the axis and the panels, <code>"outside"</code> between the axis's
-title and its labels.</p></dd>
+title and its labels.
+<code>plot.title.position</code> sets what the title and subtitle align with, as in
+ggplot2: <code>"panel"</code> (the default) spans the panels, so a left-aligned
+title starts at the panels' left edge; <code>"plot"</code> spans the whole plot,
+so it starts at the plot's margin, left of the axis. The tag keeps the
+plot's top-left corner either way. <code>plot.caption.position</code> does the same
+for the caption.</p></dd>
 
 
 <dt id="arg-panel-bg-grid-col-label-col-strip-bg">panel_bg, grid_col, label_col, strip_bg<a class="anchor" aria-label="anchor" href="#arg-panel-bg-grid-col-label-col-strip-bg"></a></dt>

@@ -125,7 +125,13 @@ set_theme(
   [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
   when it has a secondary y axis, as in ggplot2: `"inside"` (the
   default) puts them between the axis and the panels, `"outside"`
-  between the axis's title and its labels.
+  between the axis's title and its labels. `plot.title.position` sets
+  what the title and subtitle align with, as in ggplot2: `"panel"` (the
+  default) spans the panels, so a left-aligned title starts at the
+  panels' left edge; `"plot"` spans the whole plot, so it starts at the
+  plot's margin, left of the axis. The tag keeps the plot's top-left
+  corner either way. `plot.caption.position` does the same for the
+  caption.
 
 - panel_bg, grid_col, label_col, strip_bg:
 

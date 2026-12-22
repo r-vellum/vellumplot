@@ -3,10 +3,8 @@
 `render_all()` renders a list of independent plots to separate files
 across CPU cores — small multiples, a batch export, one file per group.
 The work is embarrassingly parallel (one whole plot per worker), and the
-result is byte-identical to rendering them one by one. Parallelism uses
-process forks, so it speeds things up on macOS/Linux and falls back to
-sequential on Windows; it is only worth it for several substantial
-plots.
+result is byte-identical to rendering them one by one. It is only worth
+it for several substantial plots.
 
 ## Usage
 
@@ -31,8 +29,9 @@ render_all(plots, paths, workers = NULL, ...)
 
 - workers:
 
-  Number of parallel workers; `NULL` (default) uses the available cores.
-  `1` forces sequential.
+  Number of parallel workers; `NULL` (default) uses one per available
+  core, capped at the number of plots, and on macOS renders in turn. `1`
+  forces sequential.
 
 - ...:
 
@@ -45,6 +44,14 @@ render_all(plots, paths, workers = NULL, ...)
 `paths` (the resolved file paths), invisibly.
 
 ## Details
+
+On Linux and other Unix systems the workers are forked R processes. On
+macOS the plots render one after another unless `workers` is given; then
+each is rendered by a fresh R session, which pays off only for many
+heavy plots, since starting the sessions takes about a second. On
+Windows the plots render one after another.
+[`vellum::render_all()`](https://r-vellum.github.io/vellum/reference/render_all.html)
+has the details.
 
 This wraps
 [`vellum::render_all()`](https://r-vellum.github.io/vellum/reference/render_all.html),

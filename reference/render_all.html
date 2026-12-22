@@ -8,14 +8,12 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Render many plots to separate files, in parallel — render_all"><meta name="description" content="render_all() renders a list of independent plots to separate files across
 CPU cores — small multiples, a batch export, one file per group. The work is
 embarrassingly parallel (one whole plot per worker), and the result is
-byte-identical to rendering them one by one. Parallelism uses process forks,
-so it speeds things up on macOS/Linux and falls back to sequential on Windows;
-it is only worth it for several substantial plots."><meta property="og:description" content="render_all() renders a list of independent plots to separate files across
+byte-identical to rendering them one by one. It is only worth it for
+several substantial plots."><meta property="og:description" content="render_all() renders a list of independent plots to separate files across
 CPU cores — small multiples, a batch export, one file per group. The work is
 embarrassingly parallel (one whole plot per worker), and the result is
-byte-identical to rendering them one by one. Parallelism uses process forks,
-so it speeds things up on macOS/Linux and falls back to sequential on Windows;
-it is only worth it for several substantial plots."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
+byte-identical to rendering them one by one. It is only worth it for
+several substantial plots."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -78,9 +76,8 @@ it is only worth it for several substantial plots."><meta property="og:image" co
     <p><code>render_all()</code> renders a list of independent plots to separate files across
 CPU cores — small multiples, a batch export, one file per group. The work is
 embarrassingly parallel (one whole plot per worker), and the result is
-byte-identical to rendering them one by one. Parallelism uses process forks,
-so it speeds things up on macOS/Linux and falls back to sequential on Windows;
-it is only worth it for several substantial plots.</p>
+byte-identical to rendering them one by one. It is only worth it for
+several substantial plots.</p>
     </div>
 
     <div class="section level2">
@@ -104,8 +101,9 @@ extension, as in <code><a href="render_plot.html">render_plot()</a></code>). As 
 
 
 <dt id="arg-workers">workers<a class="anchor" aria-label="anchor" href="#arg-workers"></a></dt>
-<dd><p>Number of parallel workers; <code>NULL</code> (default) uses the available
-cores. <code>1</code> forces sequential.</p></dd>
+<dd><p>Number of parallel workers; <code>NULL</code> (default) uses one per
+available core, capped at the number of plots, and on macOS renders in
+turn. <code>1</code> forces sequential.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -118,7 +116,12 @@ cores. <code>1</code> forces sequential.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>This wraps <code><a href="https://r-vellum.github.io/vellum/reference/render_all.html" class="external-link">vellum::render_all()</a></code>, which it masks when both packages are
+    <p>On Linux and other Unix systems the workers are forked R processes. On
+macOS the plots render one after another unless <code>workers</code> is given; then
+each is rendered by a fresh R session, which pays off only for many heavy
+plots, since starting the sessions takes about a second. On Windows the
+plots render one after another. <code><a href="https://r-vellum.github.io/vellum/reference/render_all.html" class="external-link">vellum::render_all()</a></code> has the details.</p>
+<p>This wraps <code><a href="https://r-vellum.github.io/vellum/reference/render_all.html" class="external-link">vellum::render_all()</a></code>, which it masks when both packages are
 attached. It takes <code>plots</code> rather than <code>scenes</code> and checks that every entry
 is a vellumplot plot before rendering; vellum's accepts anything
 <code><a href="https://r-vellum.github.io/vellum/reference/as_vellum_scene.html" class="external-link">vellum::as_vellum_scene()</a></code> can convert.</p>
