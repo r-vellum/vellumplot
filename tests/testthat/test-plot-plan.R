@@ -398,3 +398,47 @@ test_that("the top and right marginals draw with different sketch seeds", {
   expect_length(s, 3L)
   expect_false(anyDuplicated(s) > 0)
 })
+
+# How often a compile of `x` builds a plot and solves a plan.
+pp_counts <- function(x) {
+  n <- c(build = 0L, solve = 0L)
+  build <- .plan_build_new
+  solve <- .plan_solve_new
+  local_mocked_bindings(
+    .plan_build_new = function(...) {
+      n[["build"]] <<- n[["build"]] + 1L
+      build(...)
+    },
+    .plan_solve_new = function(...) {
+      n[["solve"]] <<- n[["solve"]] + 1L
+      solve(...)
+    }
+  )
+  suppressWarnings(vellum::as_vellum_scene(x))
+  n
+}
+
+test_that("a composition builds each of its plots once", {
+  p <- pp_base()
+  expect_equal(pp_counts(p), c(build = 1L, solve = 1L))
+  nested <- vconcat(hconcat(p, p), hconcat(p, p))
+  expect_equal(pp_counts(nested)[["build"]], 4L)
+  # the figure title is tried against the cells without building them again,
+  # and a provisional plan asked for again is not solved again
+  titled <- nested |> compose_annotation(title = "Title")
+  expect_equal(pp_counts(titled), pp_counts(nested))
+  # an inset is a plot of its own
+  expect_equal(pp_counts(hconcat(p, p) |> inset(p))[["build"]], 3L)
+})
+
+test_that("a composition built once draws as it did built in every pass", {
+  p <- pp_base()
+  x <- vconcat(hconcat(p, p), hconcat(p, p)) |>
+    compose_annotation(title = "Title")
+  once <- vellum::scene_svg(vellum::as_vellum_scene(x))
+  local_mocked_bindings(
+    .ctx_build = function(...) NULL,
+    .ctx_solve = function(...) NULL
+  )
+  expect_identical(vellum::scene_svg(vellum::as_vellum_scene(x)), once)
+})

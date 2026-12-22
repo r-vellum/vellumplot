@@ -1020,13 +1020,22 @@ compose_annotation <- function(
     # to its parent when that collects too (`.comp_collect_up()`), else in
     # its own legend beside or above / below them. `up`: does the
     # composition holding it collect?
-    nested_short <- function(cp, page, up) {
+    nested_short <- function(cp, page, up, cscope) {
       rtn <- .resolve_theme(.comp_figure_theme(cp))
       bw <- page[1] * 25.4
       pages <- .comp_build_pages(cp, page)
+      # (built in the cells' own scopes, so the builds are the ones the
+      # nested composition is drawn from)
       builds <- lapply(seq_along(cp@plots), function(j) {
         q <- cp@plots[[j]]
-        if (plot_cell(q)) .plan_build(q, .scope_root(), ctx, page = pages[[j]])
+        if (plot_cell(q)) {
+          .plan_build(
+            q,
+            cscope$plots[[j]] %||% .scope_root(),
+            ctx,
+            page = pages[[j]]
+          )
+        }
       })
       fg <- list()
       keys <- list()
@@ -1066,7 +1075,12 @@ compose_annotation <- function(
         short <- if (plot_cell(q)) {
           plot_short(builds[[j]], nb[[j]], if (length(keys)) keys[[j]])
         } else if (S7::S7_inherits(q, PlotComposition)) {
-          nested_short(q, nb[[j]], identical(cp@guides, "collect"))
+          nested_short(
+            q,
+            nb[[j]],
+            identical(cp@guides, "collect"),
+            cscope$plots[[j]]
+          )
         } else {
           FALSE
         }
@@ -1091,7 +1105,8 @@ compose_annotation <- function(
         nested_short(
           comp@plots[[i]],
           boxes[[i]],
-          identical(comp@guides, "collect")
+          identical(comp@guides, "collect"),
+          scope$plots[[i]]
         )
       } else {
         FALSE
