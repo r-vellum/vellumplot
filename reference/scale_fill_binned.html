@@ -416,7 +416,8 @@ name, or a vector of colours interpolated across the classes.</p></dd>
 
 
 <dt id="arg-labels">labels<a class="anchor" aria-label="anchor" href="#arg-labels"></a></dt>
-<dd><p>Class labels: a vector (one per class), a labelling function
+<dd><p>Class labels: a vector (one per class, drawn as one legend
+swatch per class), a labelling function
 applied to the class boundaries (such as <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>; each
 class is then labelled with its formatted interval, <code>"(1,000, 2,000]"</code>),
 <code><a href="waiver.html">waiver()</a></code> (the default) for plain interval ranges like <code>"(0, 10]"</code>, or
@@ -499,6 +500,12 @@ numeric <code>palette</code> indexes and its order (see <code><a href="scale_vir
     <p>A colour vector <code>palette</code> is a ramp, sampled at each class's centre as in
 ggplot2; a named palette (and the default) gives one evenly spaced colour
 per class.</p>
+<p>The legend is a stepped colour bar labelled at the class boundaries
+(<code><a href="guides.html">guide_coloursteps()</a></code>), as in ggplot2, for these scales and the
+ggplot2-named ones (<code>scale_fill_steps()</code>, <code>scale_fill_fermenter()</code>,
+<code>scale_fill_viridis_b()</code>, ...). <code>guides(fill = guide_legend())</code> draws one
+swatch per class instead, labelled with its interval, as does a <code>labels</code>
+vector of one label per class.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

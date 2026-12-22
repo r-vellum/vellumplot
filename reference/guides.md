@@ -5,8 +5,9 @@ without respelling the whole `scale_*()`. Pass `"none"` (or
 `guide_none()`) to hide a legend, `guide_legend()` to tweak a keyed
 legend (reverse the key order, override the title, restyle the keys with
 `override.aes`), `guide_colourbar()` to size, tick and style a
-continuous colour bar, or `guide_coloursteps()` to draw a **binned**
-colour scale as a segmented bar instead of swatches;
+continuous colour bar, or `guide_coloursteps()` to style the segmented
+bar a **binned** colour scale draws by default, as in ggplot2
+(`guide_legend()` draws its classes as swatches instead);
 [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md)
 draws any binned scale's keys with the bin boundaries on an axis.
 Applies to the non-position legends (`color`/`fill`, `size`, `shape`,

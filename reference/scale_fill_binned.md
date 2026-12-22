@@ -314,8 +314,8 @@ scale_colour_viridis_b(
 
 - labels:
 
-  Class labels: a vector (one per class), a labelling function applied
-  to the class boundaries (such as
+  Class labels: a vector (one per class, drawn as one legend swatch per
+  class), a labelling function applied to the class boundaries (such as
   [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html);
   each class is then labelled with its formatted interval,
   `"(1,000, 2,000]"`),
@@ -406,6 +406,14 @@ The modified
 A colour vector `palette` is a ramp, sampled at each class's centre as
 in ggplot2; a named palette (and the default) gives one evenly spaced
 colour per class.
+
+The legend is a stepped colour bar labelled at the class boundaries
+([`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)),
+as in ggplot2, for these scales and the ggplot2-named ones
+(`scale_fill_steps()`, `scale_fill_fermenter()`,
+`scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws
+one swatch per class instead, labelled with its interval, as does a
+`labels` vector of one label per class.
 
 ## See also
 
