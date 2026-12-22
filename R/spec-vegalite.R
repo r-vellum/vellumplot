@@ -2840,7 +2840,9 @@ NULL
 #' as its seconds since 1970 (date-time text with no zone in local time, as
 #' Vega-Lite reads it); any other datum is reported. A rule at a datum
 #' takes one empty row of data of its own, so Vega-Lite draws it once rather
-#' than once per row of the plot's data. Several
+#' than once per row of the plot's data; a plot of that rule alone still
+#' writes its data at the top level and the rule as a one-view `layer`, so a
+#' layer added after import draws the data. Several
 #' intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 #' data, which import back as the intercepts (reported in a faceted plot,
 #' whose inner view takes no data), less any missing one; an intercept
@@ -3656,7 +3658,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (!is.null(spec$labels$title)) {
     out$title <- spec$labels$title
   }
-  if (length(layers_vl) == 1) {
+  if (
+    length(layers_vl) == 1 &&
+      !is.null(layers_vl[[1]]$data) &&
+      !is.null(out$data)
+  ) {
+    # a rule's own row or intercepts sit on its layer, so the plot's data
+    # stays at the top for a layer added after import
+    out$layer <- layers_vl
+  } else if (length(layers_vl) == 1) {
     # a rule's intercepts are the data of a view with nothing else
     if (!is.null(layers_vl[[1]]$data)) {
       out$data <- layers_vl[[1]]$data

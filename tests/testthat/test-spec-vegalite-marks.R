@@ -1140,11 +1140,12 @@ test_that("a date, date-time or several intercepts export as rules Vega-Lite dra
     list(xintercept = "2020-01-04")
   )
   expect_identical(vl$layer[[2]]$encoding$x$type, "temporal")
-  # a rule alone takes its rows as the view's data
+  # a rule alone keeps its rows on its layer and the plot's data at the top
   alone <- vplot(d) |> mark_rule(yintercept = c(2, 4))
   vl <- spec_to_vegalite(alone)
+  expect_length(vl$data$values, 5L)
   expect_identical(
-    vl$data$values,
+    vl$layer[[1]]$data$values,
     list(list(yintercept = 2), list(yintercept = 4))
   )
   expect_true(validate(spec_to_vegalite(alone, json = TRUE)))
@@ -1294,11 +1295,34 @@ test_that("a rule at a datum takes one row of its own, as it draws once", {
   back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
   expect_identical(back@layers[[2]]@params, list(yintercept = 3, alpha = 0.3))
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
-  # a rule alone takes the row as the view's data, which imports as none
+  # a rule alone keeps the plot's data at the top and the row on its layer
   alone <- vplot(d) |> mark_rule(yintercept = 3)
   vl <- spec_to_vegalite(alone)
-  expect_identical(vl$data$values, list(setNames(list(), character())))
-  expect_null(spec_from_vegalite(vl)@data)
+  expect_identical(
+    vl$layer[[1]]$data,
+    list(values = list(setNames(list(), character())))
+  )
+  expect_true(validate(spec_to_vegalite(alone, json = TRUE)))
+  back <- spec_from_vegalite(vl)
+  expect_equal(back@data, d)
+  expect_identical(back@layers[[1]]@params, list(yintercept = 3))
+  expect_identical(spec_to_vegalite(back), vl)
+})
+
+test_that("a layer added to an imported rule-only plot draws the plot's data", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  rules <- list(
+    vplot(d) |> mark_rule(yintercept = 3),
+    vplot(d) |> mark_rule(yintercept = c(2, 4))
+  )
+  for (p in rules) {
+    back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+    expect_equal(back@data, d)
+    expect_identical(as_spec(back)$layers[[1]], as_spec(p)$layers[[1]])
+    built <- back |> mark_point(x = a, y = b)
+    expect_equal(built@data, d)
+    expect_no_error(scene_model_of(built))
+  }
 })
 
 test_that("a missing intercept is left out, the others export", {
