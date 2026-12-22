@@ -1312,3 +1312,112 @@ test_that("each label takes its own hjust and vjust, as ggplot2", {
     list(df$lab[c(1, 4)], df$lab[2], df$lab[3])
   )
 })
+
+test_that("a zero size draws no label, as ggplot2 draws it unseen", {
+  df <- data.frame(x = 1:3, y = 1:3, lab = c("a", "b", "c"), s = c(0, 1, 2))
+  for (fn in list(mark_text, mark_label)) {
+    # `scale_size_area()` maps 0 to a size of 0
+    p <- vplot(df) |>
+      fn(x = x, y = y, label = lab, size = s) |>
+      scale_size_area()
+    expect_no_error(scene_svg_of(p))
+    tx <- Filter(
+      function(g) length(g@label) > 1L && all(g@label %in% df$lab),
+      .text_grobs(p)
+    )
+    expect_length(tx, 1L)
+    expect_identical(tx[[1]]@label, c("b", "c"))
+    # a constant size of 0 draws nothing, and no warning
+    expect_no_warning(
+      expect_no_error(
+        scene_svg_of(vplot(df) |> fn(x = x, y = y, label = lab, size = 0))
+      )
+    )
+  }
+  # nor its box
+  prov <- Filter(
+    function(e) e$kind == "mark",
+    plot_provenance(
+      vplot(df) |>
+        mark_label(x = x, y = y, label = lab, size = s) |>
+        scale_size_area()
+    )
+  )
+  expect_identical(prov[[1]]$rows, 2:3)
+})
+
+test_that("each label takes its own hjust and vjust, as ggplot2", {
+  df <- data.frame(
+    x = 1:4,
+    y = 1:4,
+    lab = c("a\nbb", "c\ndd", "e\nff", "g\nhh"),
+    h = c(0, 0.5, 1, 0),
+    v = c(0, 0, 1, 0)
+  )
+  mine <- function(p) {
+    Filter(function(g) all(g@label %in% df$lab), .text_grobs(p))
+  }
+  tx <- mine(
+    vplot(df) |> mark_text(x = x, y = y, label = lab, hjust = h, vjust = v)
+  )
+  # one grob per justification, in first-seen order, each label in its own
+  just <- lapply(tx, function(g) g@just)
+  expect_identical(just, list(c("0", "0"), c("0.5", "0"), c("1", "1")))
+  expect_identical(
+    lapply(tx, function(g) g@label),
+    list(df$lab[c(1, 4)], df$lab[2], df$lab[3])
+  )
+  expect_identical(
+    vapply(tx, function(g) g@align, ""),
+    c("left", "centre", "right")
+  )
+  # mark_label() places each box by its row already; its lines line up by
+  # their own hjust too
+  tl <- mine(vplot(df) |> mark_label(x = x, y = y, label = lab, hjust = h))
+  expect_identical(
+    vapply(tl, function(g) g@align, ""),
+    c("left", "centre", "right")
+  )
+  expect_identical(
+    lapply(tl, function(g) g@label),
+    list(df$lab[c(1, 4)], df$lab[2], df$lab[3])
+  )
+})
+
+test_that("\"inward\" lines up each label's lines by its resolved hjust", {
+  d <- data.frame(x = 1:3, y = 1:3, l = c("a\nlo", "b\nmid", "c\nhi"))
+  for (fn in list(mark_text, mark_label)) {
+    tx <- Filter(
+      function(g) all(g@label %in% d$l),
+      .text_grobs(vplot(d) |> fn(x = x, y = y, label = l, hjust = "inward"))
+    )
+    al <- unlist(lapply(tx, function(g) {
+      setNames(rep(g@align, length(g@label)), g@label)
+    }))
+    expect_identical(unname(al[d$l]), c("left", "centre", "right"))
+  }
+})
+
+test_that("a left-out row does not shift the others' hjust", {
+  # row 1 has no size, so it is not drawn; rows 2 and 3 keep their own hjust
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    l = c("one", "two", "three"),
+    h = c("inward", "left", "right"),
+    s = c(NA, 8, 8)
+  )
+  tx <- Filter(
+    function(g) all(g@label %in% d$l),
+    suppressWarnings(.text_grobs(
+      vplot(d) |>
+        mark_text(x = x, y = y, label = l, hjust = h, size = s) |>
+        scale_size_identity()
+    ))
+  )
+  just <- unlist(lapply(tx, function(g) {
+    setNames(rep(g@just[1], length(g@label)), g@label)
+  }))
+  expect_identical(.label_just(just[c("two", "three")], "h"), c(0, 1))
+  expect_false("one" %in% names(just))
+})

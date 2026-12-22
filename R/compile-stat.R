@@ -2006,31 +2006,35 @@ NULL
   out
 }
 
+# The p-values at which the significance stars change.
+.SIGNIF_STARS <- c(1e-4, 1e-3, 1e-2, 0.05)
+
 # Format a p-value as text or significance stars. The text follows ggsignif:
-# two significant digits, and a bound below machine precision.
+# two significant digits, and a bound below machine precision. Rounding to two
+# digits can carry a p-value just below a star threshold onto it (0.0499999
+# reads "p = 0.05" yet earns a star), so a value is given as many more digits
+# as keep it on its own side of every threshold.
 .signif_label <- function(p, kind) {
   if (!is.finite(p)) {
     return("NA")
   }
   if (identical(kind, "stars")) {
-    if (p < 1e-4) {
-      "****"
-    } else if (p < 1e-3) {
-      "***"
-    } else if (p < 1e-2) {
-      "**"
-    } else if (p < 0.05) {
-      "*"
-    } else {
-      "ns"
-    }
+    c("****", "***", "**", "*", "ns")[sum(p >= .SIGNIF_STARS) + 1L]
   } else if (p < .Machine$double.eps) {
     # Below machine precision the value is not meaningful (it may be exactly
     # 0), so the label states a bound, as ggsignif does.
     sprintf("p < %.2e", .Machine$double.eps)
   } else {
-    # sprintf() never pads; formatC() right-aligns short values such as 0 or 1.
-    sprintf("p = %.2g", p)
+    below <- p < .SIGNIF_STARS
+    for (digits in 2:17) {
+      # sprintf() never pads; formatC() right-aligns short values such as 0
+      # or 1.
+      txt <- sprintf("%.*g", digits, p)
+      if (identical(as.numeric(txt) < .SIGNIF_STARS, below)) {
+        break
+      }
+    }
+    paste("p =", txt)
   }
 }
 

@@ -69,7 +69,9 @@ Beside a \code{fill}, the \code{color} exports as Vega-Lite's \code{stroke}, whi
 the outlines, whiskers and median (the median with no fill of its own,
 where Vega-Lite would fill it white); a \code{fill} alone keeps the grey20
 outlines, whiskers and median as a constant \code{stroke}, which reads back as
-the box plot's default colour.
+the box plot's default colour. Beside a \code{fill}, the outliers are filled
+points in a constant stroke, as vellumplot draws them; a mapped \code{color}
+beside a \code{fill} fills them in the boxes' colour, ringed in the stroke.
 On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
 the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are white
 and the colour is also on \code{stroke}, as this export writes an outlined box
@@ -121,9 +123,14 @@ unless it is an ungrouped count.
 
 A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
 as vellumplot, like ggplot2, puts the first level at the bottom where
-Vega-Lite puts it at the top. The import does not read \code{reverse}, so a
-discrete y in a spec written elsewhere draws its levels in the opposite
-order to Vega-Lite.
+Vega-Lite puts it at the top. On import, a discrete y with no such
+\code{reverse} (a spec written elsewhere) is reversed, so it draws its first
+level at the top, as Vega-Lite does: its \code{sort} array or ascending order
+(a \code{"descending"} sort runs the other way), with a null category on top,
+and each free panel's own levels. The y column becomes a factor in
+reverse; a scale \code{domain}, or a field another channel reads too, is
+reversed as the y limits instead. A sort by another channel or field is
+reported and leaves the order as it is, as does \code{reverse: true}.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
@@ -131,6 +138,15 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 (or squishes them, with \code{oob = "squish"}). Filter the data first for the
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.
+
+A \code{position_nudge()} shift on a continuous, untransformed axis exports as
+a \code{calculate} transform that adds it to the field (\code{vellumplot_nudge_x},
+titled with the field's name; a missing value stays missing), which the
+import reads back as the shift, in a faceted plot too. A shift on a
+discrete, temporal or transformed axis, on a bar or area, on a computed
+position, given one per row, or whose copy's name is already a column is
+reported. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) are not
+covered here.
 
 A histogram exports the bins vellumplot draws as its \code{bin}'s \code{extent} (the
 outer edges), \code{step} and \code{nice: false}, in whole epoch milliseconds for a
@@ -157,7 +173,9 @@ DateTime or date text) as the \code{as.Date()} call that makes it, a date-time
 as its seconds since 1970 (date-time text with no zone in local time, as
 Vega-Lite reads it); any other datum is reported. A rule at a datum
 takes one empty row of data of its own, so Vega-Lite draws it once rather
-than once per row of the plot's data. Several
+than once per row of the plot's data; a plot of that rule alone still
+writes its data at the top level and the rule as a one-view \code{layer}, so a
+layer added after import draws the data. Several
 intercepts (\code{yintercept = c(2, 4)}) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
 whose inner view takes no data), less any missing one; an intercept
@@ -191,7 +209,7 @@ writes a \code{threshold} scale: its inner breaks as the \code{domain} and the c
 vellumplot draws each bin in as the \code{range}. Vega-Lite's thresholds are
 closed on the left, so a value on a break takes the next bin's colour
 there, reported. A threshold scale imports as a binned one on those
-breaks, its colours as the palette.
+breaks that draws each bin in its colour from the \code{range}.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (\code{"circle open"}, pch 0-14), filled otherwise, with each open shape

@@ -389,6 +389,126 @@ NULL
   enc
 }
 
+# The plain name a nudged position channel reads its shifted copy from.
+.VL_NUDGE_COPY <- "vellumplot_nudge_"
+
+# A `position_nudge()` shift as a `calculate` transform: the channel reads a
+# copy of its field plus the shift, titled with the field's name. Vega-Lite
+# adds the shift in the data's units, which is ggplot2's shift only on a
+# continuous, untransformed axis of the rows as drawn; anything else (a
+# discrete or temporal axis, a transformed scale, a computed or binned
+# position, a second position channel, a bar or area drawn from its
+# baseline, a shift given per row) is reported.
+# Returns the encoding and the transforms to put first in the layer's.
+.vl_position_nudge <- function(enc, L, scales_by_aes, notes, columns = NULL) {
+  out <- list(encoding = enc, transform = list())
+  if (!identical(L$position, "nudge")) {
+    return(out)
+  }
+  sp <- L$stat_params
+  for (axis in c("x", "y")) {
+    nm <- paste0("nudge_", axis)
+    what <- paste0("position_nudge() ", axis)
+    if (!is.null(sp[[paste0(nm, "_col")]])) {
+      .vl_note(notes, paste0(what, " (one shift per row)"))
+      next
+    }
+    by <- sp[[nm]]
+    if (!is.numeric(by) || length(by) != 1L || is.na(by) || by == 0) {
+      next
+    }
+    d <- enc[[axis]]
+    trans <- scales_by_aes[[axis]]$trans %||% "identity"
+    faithful <- is.list(d) &&
+      is.character(d$field) &&
+      identical(d$type, "quantitative") &&
+      is.null(d$bin) &&
+      is.null(d$aggregate) &&
+      is.null(d$timeUnit) &&
+      is.null(enc[[paste0(axis, "2")]]) &&
+      identical(trans, "identity") &&
+      identical(L[["stat"]] %||% "identity", "identity") &&
+      !L$mark %in% c("bar", "area")
+    if (!faithful) {
+      .vl_note(notes, paste0(what, " (on this axis)"))
+      next
+    }
+    copy <- paste0(.VL_NUDGE_COPY, axis)
+    # a column of that name would be overwritten for every channel reading it
+    if (copy %in% columns) {
+      .vl_note(notes, paste0(what, " (a column is named '", copy, "')"))
+      next
+    }
+    # a missing value stays missing, where `null + 0.5` would draw at 0.5
+    field <- paste0("datum[", .vl_expr_quote(d$field), "]")
+    out$transform <- c(
+      out$transform,
+      list(list(
+        calculate = paste0(
+          "isValid(",
+          field,
+          ") ? ",
+          field,
+          " + ",
+          format(by, digits = 15L),
+          " : null"
+        ),
+        as = copy
+      ))
+    )
+    if (!"title" %in% names(d)) {
+      d$title <- d$field
+    }
+    d$field <- copy
+    out$encoding[[axis]] <- d
+  }
+  out
+}
+
+# The reverse, on import: a view whose position channel reads a nudged copy
+# (`.vl_position_nudge()`) reads its column again, and the shift returns as
+# the layer's `position_nudge()`. Returns the view and the shifts.
+.vl_position_nudge_from_vl <- function(v) {
+  tr <- v$transform
+  shifts <- list()
+  if (!is.list(tr) || !is.list(v$encoding)) {
+    return(list(view = v, shifts = shifts))
+  }
+  re <- paste0(
+    "^isValid\\(datum\\['((?:[^'\\\\]|\\\\.)*)'\\]\\) \\? ",
+    "datum\\['\\1'\\] \\+ (-?[0-9.]+(?:e[-+]?[0-9]+)?) : null$"
+  )
+  keep <- rep(TRUE, length(tr))
+  for (i in seq_along(tr)) {
+    t <- tr[[i]]
+    axis <- sub(.VL_NUDGE_COPY, "", t$as %||% "", fixed = TRUE)
+    d <- v$encoding[[axis]]
+    if (
+      !is.character(t$calculate) ||
+        !is.character(t$as) ||
+        !axis %in% c("x", "y") ||
+        !identical(t$as, paste0(.VL_NUDGE_COPY, axis)) ||
+        !grepl(re, t$calculate, perl = TRUE) ||
+        !is.list(d) ||
+        !identical(d$field, t$as)
+    ) {
+      next
+    }
+    col <- gsub("\\\\(.)", "\\1", sub(re, "\\1", t$calculate, perl = TRUE))
+    d$field <- col
+    if (identical(d$title, col)) {
+      d$title <- NULL
+    }
+    v$encoding[[axis]] <- d
+    shifts[[paste0("nudge_", axis)]] <- as.numeric(
+      sub(re, "\\2", t$calculate, perl = TRUE)
+    )
+    keep[i] <- FALSE
+  }
+  v$transform <- if (any(keep)) tr[keep]
+  list(view = v, shifts = shifts)
+}
+
 # The expression `.vl_pie_radius()` scales a donut's hole by.
 .VL_RADIUS_EXPR <- " * min(width, height) / 2"
 
@@ -2143,6 +2263,86 @@ NULL
   srec
 }
 
+# Vega-Lite draws a discrete y from the top down, its first level at the
+# top, where vellumplot draws it from the bottom up. A discrete y whose scale
+# is not reversed (as `spec_to_vegalite()` writes one) imports in reverse, so
+# it draws as Vega-Lite does: a scale domain as the y limits, reversed; else
+# the y column's levels reversed, as a factor, which keeps a missing value's
+# band (on top, where Vega-Lite draws a null) and each free panel's own
+# levels; else, when another channel reads the same field (whose order the
+# factor would change too), the y limits, unless a missing value or an
+# independent y needs the factor, which is reported. Returns the scales and
+# the data.
+# The fields a view reads on any channel but y (its layers' too), and a
+# facet's.
+.vl_fields_used <- function(view, facet = NULL) {
+  walk <- function(x) {
+    if (!is.list(x)) {
+      return(character())
+    }
+    nm <- names(x) %||% rep("", length(x))
+    c(
+      if (is.character(x[["field"]])) x[["field"]],
+      unlist(lapply(x[nm != "data"], walk), use.names = FALSE)
+    )
+  }
+  views <- if (!is.null(view$layer)) view$layer else list(view)
+  enc <- lapply(views, function(v) v$encoding[setdiff(names(v$encoding), "y")])
+  unique(c(walk(enc), walk(facet)))
+}
+
+.vl_discrete_y_from_vl <- function(
+  scales,
+  data,
+  fields,
+  used,
+  independent,
+  note_dropped
+) {
+  is_y <- vapply(
+    scales,
+    function(s) identical(s$aesthetic, "y") && identical(s$type, "discrete"),
+    logical(1)
+  )
+  dom <- NULL
+  for (s in scales[is_y]) {
+    dom <- dom %||% s$domain
+  }
+  limits <- function(levs) {
+    scales[is_y] <- lapply(scales[is_y], function(s) {
+      s$domain <- rev(levs)
+      s
+    })
+    scales
+  }
+  if (!is.null(dom)) {
+    return(list(scales = limits(unlist(dom, use.names = FALSE)), data = data))
+  }
+  cols <- if (is.data.frame(data)) intersect(fields, names(data))
+  if (!length(cols)) {
+    return(list(scales = scales, data = data))
+  }
+  if (!any(cols %in% used)) {
+    for (f in cols) {
+      x <- data[[f]]
+      data[[f]] <- factor(
+        x,
+        levels = rev(.cat_levels(x)),
+        ordered = is.ordered(x)
+      )
+    }
+  } else if (!independent && !anyNA(unlist(data[cols], use.names = FALSE))) {
+    scales <- limits(.cat_levels(as.list(data[cols])))
+  } else {
+    note_dropped(paste0(
+      "the top-down order of discrete y '",
+      paste(cols, collapse = "', '"),
+      "' (its field is on another channel)"
+    ))
+  }
+  list(scales = scales, data = data)
+}
+
 # An imported scale record on a temporal field (`time_field`) whose values
 # read back as dates: limits and breaks that read as date-times at UTC
 # midnight (epoch milliseconds, as a size scale's domain is written) are
@@ -2752,7 +2952,9 @@ NULL
 #' the outlines, whiskers and median (the median with no fill of its own,
 #' where Vega-Lite would fill it white); a `fill` alone keeps the grey20
 #' outlines, whiskers and median as a constant `stroke`, which reads back as
-#' the box plot's default colour.
+#' the box plot's default colour. Beside a `fill`, the outliers are filled
+#' points in a constant stroke, as vellumplot draws them; a mapped `color`
+#' beside a `fill` fills them in the boxes' colour, ringed in the stroke.
 #' On import, a box plot's colour encoding is its `fill`, as Vega-Lite fills
 #' the boxes with it, and its `stroke` its `color`, unless the boxes are white
 #' and the colour is also on `stroke`, as this export writes an outlined box
@@ -2804,9 +3006,14 @@ NULL
 #'
 #' A discrete y writes `scale: {reverse: true}` (and so does its `yOffset`),
 #' as vellumplot, like ggplot2, puts the first level at the bottom where
-#' Vega-Lite puts it at the top. The import does not read `reverse`, so a
-#' discrete y in a spec written elsewhere draws its levels in the opposite
-#' order to Vega-Lite.
+#' Vega-Lite puts it at the top. On import, a discrete y with no such
+#' `reverse` (a spec written elsewhere) is reversed, so it draws its first
+#' level at the top, as Vega-Lite does: its `sort` array or ascending order
+#' (a `"descending"` sort runs the other way), with a null category on top,
+#' and each free panel's own levels. The y column becomes a factor in
+#' reverse; a scale `domain`, or a field another channel reads too, is
+#' reversed as the y limits instead. A sort by another channel or field is
+#' reported and leaves the order as it is, as does `reverse: true`.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -2814,6 +3021,15 @@ NULL
 #' (or squishes them, with `oob = "squish"`). Filter the data first for the
 #' same counts. Nor is the censoring of the colour, fill, size and alpha
 #' scales: values outside their limits export as they are.
+#'
+#' A `position_nudge()` shift on a continuous, untransformed axis exports as
+#' a `calculate` transform that adds it to the field (`vellumplot_nudge_x`,
+#' titled with the field's name; a missing value stays missing), which the
+#' import reads back as the shift, in a faceted plot too. A shift on a
+#' discrete, temporal or transformed axis, on a bar or area, on a computed
+#' position, given one per row, or whose copy's name is already a column is
+#' reported. The text marks' own `nudge_x` and `nudge_y` (in mm) are not
+#' covered here.
 #'
 #' A histogram exports the bins vellumplot draws as its `bin`'s `extent` (the
 #' outer edges), `step` and `nice: false`, in whole epoch milliseconds for a
@@ -2840,7 +3056,9 @@ NULL
 #' as its seconds since 1970 (date-time text with no zone in local time, as
 #' Vega-Lite reads it); any other datum is reported. A rule at a datum
 #' takes one empty row of data of its own, so Vega-Lite draws it once rather
-#' than once per row of the plot's data. Several
+#' than once per row of the plot's data; a plot of that rule alone still
+#' writes its data at the top level and the rule as a one-view `layer`, so a
+#' layer added after import draws the data. Several
 #' intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 #' data, which import back as the intercepts (reported in a faceted plot,
 #' whose inner view takes no data), less any missing one; an intercept
@@ -3479,6 +3697,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!pie && L$mark %in% c("bar", "area")) {
       enc <- .vl_position_stack(enc, L, mark_def, notes)
     }
+    nudged <- .vl_position_nudge(enc, L, scales_by_aes, notes, columns)
+    enc <- nudged$encoding
     # A rule at a constant intercept is a datum on its position channel, in
     # the data's units (a `value` there would be pixels); a date or
     # date-time one, or a number on a date or date-time axis, a DateTime.
@@ -3596,6 +3816,22 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       # 1 px tick) is left out, as for a box plot outlined in its colour
       mark_def$median <- list(color = "transparent")
     }
+    if (
+      identical(L$mark, "boxplot") &&
+        !is.null(enc$stroke) &&
+        "fill" %in% c(names(L$encoding), names(L$params))
+    ) {
+      # vellumplot draws the outliers as solid dots in the outline colour.
+      # Vega-Lite draws them hollow in the stroke (and drops the colour
+      # encoding, with a warning) unless they are filled; filled, they take
+      # the fill, so a constant stroke is written as their fill too. A
+      # mapped stroke cannot be: those fill in the boxes' colour, ringed in
+      # the stroke.
+      mark_def$outliers <- list(filled = TRUE)
+      if (!is.null(enc$stroke[["value"]])) {
+        mark_def$outliers$fill <- enc$stroke[["value"]]
+      }
+    }
     if (bordered) {
       # the outline is black and the inside empty unless given
       enc$stroke <- enc$stroke %||% list(value = "black")
@@ -3631,7 +3867,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else {
       na[c("mark", "encoding")]
     }
-    res$transform <- c(na$transform, stack_order)
+    tr <- c(nudged$transform, na$transform, stack_order)
+    res$transform <- if (length(tr)) tr
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
     if (!length(res$encoding)) {
@@ -3656,7 +3893,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   if (!is.null(spec$labels$title)) {
     out$title <- spec$labels$title
   }
-  if (length(layers_vl) == 1) {
+  if (
+    length(layers_vl) == 1 &&
+      !is.null(layers_vl[[1]]$data) &&
+      !is.null(out$data)
+  ) {
+    # a rule's own row or intercepts sit on its layer, so the plot's data
+    # stays at the top for a layer added after import
+    out$layer <- layers_vl
+  } else if (length(layers_vl) == 1) {
     # a rule's intercepts are the data of a view with nothing else
     if (!is.null(layers_vl[[1]]$data)) {
       out$data <- layers_vl[[1]]$data
@@ -4231,6 +4476,22 @@ spec_from_vegalite <- function(
   if (is.list(vl)) {
     vl <- .vl_facet_copies_from_vl(.vl_fields(vl, .vl_unescape_field))
   }
+  # a faceted single view keeps its transforms at the top level, outside
+  # its `spec`, a nudged copy among them
+  top_shifts <- list()
+  if (
+    is.list(vl) &&
+      is.list(vl$facet) &&
+      is.list(vl$spec) &&
+      is.null(vl$spec$layer)
+  ) {
+    top <- .vl_position_nudge_from_vl(
+      list(encoding = vl$spec$encoding, transform = vl$transform)
+    )
+    vl$spec$encoding <- top$view$encoding
+    vl$transform <- top$view$transform
+    top_shifts <- top$shifts
+  }
   dropped <- character(0)
   # the closures below report what the import drops through this one
   note_dropped <- function(what) {
@@ -4319,6 +4580,11 @@ spec_from_vegalite <- function(
 
   tooltips <- list()
   tooltip_defs <- list()
+  # the fields of a discrete y, and whether its order stands as it is (a
+  # reversed scale, as the export writes it, or a sort that runs top down
+  # already or cannot be followed), for `.vl_discrete_y_from_vl()`
+  discrete_y <- character(0)
+  keep_y <- FALSE
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -4326,6 +4592,9 @@ spec_from_vegalite <- function(
   # temporal fields labelled with a clock time alone: times of day (`hms`)
   hms_fields <- character(0)
   view_to_layer <- function(v) {
+    nudged <- .vl_position_nudge_from_vl(v)
+    v <- nudged$view
+    nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
@@ -4549,6 +4818,31 @@ spec_from_vegalite <- function(
       }
       enc[[aes]] <- .channel_from_vl(def, aes)
       add_sort(def)
+      if (
+        identical(vlc, "y") &&
+          identical(aes, "y") &&
+          isTRUE(def$type %in% c("nominal", "ordinal")) &&
+          is.null(def$bin)
+      ) {
+        discrete_y <<- union(discrete_y, def$field)
+        srt <- def$sort
+        sort_array <- (is.list(srt) || is.atomic(srt)) &&
+          is.null(names(srt)) &&
+          !is.character(srt)
+        if (isTRUE(def$scale$reverse) || identical(srt, "descending")) {
+          # a descending sort, top down, is vellumplot's ascending order
+          # from the bottom up
+          keep_y <<- TRUE
+        } else if (
+          !is.null(srt) &&
+            !identical(srt, "ascending") &&
+            !sort_array &&
+            !(is.character(srt) && length(srt) > 1L)
+        ) {
+          note_dropped(paste0("sort of discrete y '", def$field, "'"))
+          keep_y <<- TRUE
+        }
+      }
       if (isTRUE(def$type %in% c("quantitative", "temporal"))) {
         continuous <<- union(continuous, def$field)
       }
@@ -4890,6 +5184,19 @@ spec_from_vegalite <- function(
     if (isTRUE(stacking$reverse)) {
       L$stat_params$position_reverse <- TRUE
     }
+    if (length(nudged$shifts) && !is.null(L$position)) {
+      note_dropped(paste0(
+        "position_nudge() (beside position '",
+        L$position,
+        "')"
+      ))
+    } else if (length(nudged$shifts)) {
+      L$position <- "nudge"
+      L$stat_params[c("nudge_x", "nudge_y")] <- list(
+        nudged$shifts$nudge_x %||% 0,
+        nudged$shifts$nudge_y %||% 0
+      )
+    }
     if (length(params)) {
       L$params <- params
     }
@@ -4937,6 +5244,18 @@ spec_from_vegalite <- function(
   }
 
   layers <- lapply(layers, .vl_bin_time_units, data = data)
+  if (length(discrete_y) && !keep_y) {
+    flipped <- .vl_discrete_y_from_vl(
+      scales,
+      data,
+      fields = discrete_y,
+      used = .vl_fields_used(view, vl$facet),
+      independent = identical(vl$resolve$scale$y, "independent"),
+      note_dropped = note_dropped
+    )
+    scales <- flipped$scales
+    data <- flipped$data
+  }
   scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
   ir <- list(version = .SPEC_VERSION, layers = layers)

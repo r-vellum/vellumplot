@@ -563,6 +563,9 @@ test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite",
     # Vega-Lite would draw no outline and a white median
     expect_identical(vl$encoding$stroke, list(value = "#333333"))
     expect_identical(vl$mark$median, list(color = "transparent"))
+    # the outliers are solid grey20 dots, where Vega-Lite would draw rings
+    # and drop the colour encoding
+    expect_identical(vl$mark$outliers, list(filled = TRUE, fill = "#333333"))
     # the outline reads back as the box plot's own colour
     back <- expect_no_warning(spec_from_vegalite(vl))
     expect_false("color" %in% names(back@layers[[1]]@params))
@@ -617,6 +620,12 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
     expect_false(is.null(out$encoding$stroke))
     # the median is a line in the stroke, not Vega-Lite's white tick
     expect_identical(out$mark$median, list(color = "transparent"))
+    # the outliers are filled, in a constant stroke where there is one
+    expect_true(out$mark$outliers$filled)
+    expect_identical(
+      out$mark$outliers[["fill"]],
+      out$encoding$stroke[["value"]]
+    )
     back <- expect_no_warning(spec_from_vegalite(out))
     expect_identical(spec_to_vegalite(back), out)
   }
@@ -845,6 +854,92 @@ test_that("a discrete y runs up from its first level, its dodge groups too", {
     vplot(d) |> mark_bar(y = g, x = v, fill = h, position = "dodge"),
     json = TRUE
   )))
+})
+
+test_that("a discrete y with no reverse imports top down, as Vega-Lite draws it", {
+  # the y labels of a rendered plot, top down, panel by panel (left first)
+  top_down <- function(p, levs = c("a", "b", "c", "d", "NA")) {
+    svg <- plot_svg(p)
+    tags <- regmatches(svg, gregexpr("<text[^>]*>[^<]*</text>", svg))[[1]]
+    lab <- sub("<text[^>]*>([^<]*)</text>", "\\1", tags)
+    num <- function(a) {
+      as.numeric(sub(paste0('.* ', a, '="([-0-9.]+)".*'), "\\1", tags))
+    }
+    tx <- as.numeric(sub(".*matrix\\(1 0 0 1 ([-0-9.]+) .*", "\\1", tags))
+    x <- num("x") + ifelse(is.na(tx), 0, tx)
+    keep <- lab %in% levs
+    lab[keep][order(round(x[keep]), num("y")[keep])]
+  }
+  vals <- list(
+    list(g = "a", v = 1, f = "p"),
+    list(g = "b", v = 2, f = "p"),
+    list(g = "c", v = 3, f = "q"),
+    list(g = "d", v = 4, f = "q")
+  )
+  vl <- list(
+    data = list(values = vals),
+    mark = "bar",
+    encoding = list(
+      y = list(field = "g", type = "nominal"),
+      x = list(field = "v", type = "quantitative")
+    )
+  )
+  # (the orders below are the ones Vega-Lite 5 draws these specs in)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(levels(back@data$g), c("d", "c", "b", "a"))
+  expect_identical(top_down(back), c("a", "b", "c", "d"))
+  # an ascending sort is the default; a descending one runs d to a
+  asc <- vl
+  asc$encoding$y$sort <- "ascending"
+  expect_identical(top_down(spec_from_vegalite(asc)), c("a", "b", "c", "d"))
+  desc <- vl
+  desc$encoding$y$sort <- "descending"
+  expect_identical(top_down(spec_from_vegalite(desc)), c("d", "c", "b", "a"))
+  # a sort array is the order from the top
+  arr <- vl
+  arr$encoding$y$sort <- list("b", "a", "d", "c")
+  expect_identical(top_down(spec_from_vegalite(arr)), c("b", "a", "d", "c"))
+  # a sort by another channel cannot be followed: reported, not reversed
+  by_x <- vl
+  by_x$encoding$y$sort <- "-x"
+  expect_warning(back <- spec_from_vegalite(by_x), "sort of discrete y 'g'")
+  expect_false(is.factor(back@data$g))
+  # the scale's domain is the order from the top, as the y limits
+  dom <- vl
+  dom$encoding$y$scale <- list(domain = list("c", "a", "b", "d"))
+  back <- spec_from_vegalite(dom)
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("d", "b", "a", "c"))
+  expect_identical(top_down(back), c("c", "a", "b", "d"))
+  # a null category keeps its band, on top, where Vega-Lite draws it
+  nul <- vl
+  nul$data$values[[2]]["g"] <- list(NULL)
+  expect_identical(top_down(spec_from_vegalite(nul)), c("NA", "a", "c", "d"))
+  # an independent y keeps each panel's own levels, top down
+  free <- list(
+    data = list(values = vals),
+    facet = list(field = "f", type = "nominal"),
+    spec = vl[c("mark", "encoding")],
+    resolve = list(scale = list(y = "independent"))
+  )
+  expect_identical(
+    top_down(spec_from_vegalite(free)),
+    c("a", "b", "c", "d")
+  )
+  # a field on another channel too keeps that channel's order: the y
+  # limits reverse instead
+  coloured <- vl
+  coloured$encoding$color <- list(field = "g", type = "nominal")
+  back <- spec_from_vegalite(coloured)
+  expect_false(is.factor(back@data$g))
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("d", "c", "b", "a"))
+  # a reversed one, as the export writes it, keeps its order
+  rev_y <- vl
+  rev_y$encoding$y$scale <- list(reverse = TRUE)
+  back <- spec_from_vegalite(rev_y)
+  expect_false(is.factor(back@data$g))
+  expect_identical(top_down(back), c("d", "c", "b", "a"))
 })
 
 test_that("a bar or area position exports as the stack of its value channel", {
@@ -1140,11 +1235,12 @@ test_that("a date, date-time or several intercepts export as rules Vega-Lite dra
     list(xintercept = "2020-01-04")
   )
   expect_identical(vl$layer[[2]]$encoding$x$type, "temporal")
-  # a rule alone takes its rows as the view's data
+  # a rule alone keeps its rows on its layer and the plot's data at the top
   alone <- vplot(d) |> mark_rule(yintercept = c(2, 4))
   vl <- spec_to_vegalite(alone)
+  expect_length(vl$data$values, 5L)
   expect_identical(
-    vl$data$values,
+    vl$layer[[1]]$data$values,
     list(list(yintercept = 2), list(yintercept = 4))
   )
   expect_true(validate(spec_to_vegalite(alone, json = TRUE)))
@@ -1294,11 +1390,34 @@ test_that("a rule at a datum takes one row of its own, as it draws once", {
   back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
   expect_identical(back@layers[[2]]@params, list(yintercept = 3, alpha = 0.3))
   expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
-  # a rule alone takes the row as the view's data, which imports as none
+  # a rule alone keeps the plot's data at the top and the row on its layer
   alone <- vplot(d) |> mark_rule(yintercept = 3)
   vl <- spec_to_vegalite(alone)
-  expect_identical(vl$data$values, list(setNames(list(), character())))
-  expect_null(spec_from_vegalite(vl)@data)
+  expect_identical(
+    vl$layer[[1]]$data,
+    list(values = list(setNames(list(), character())))
+  )
+  expect_true(validate(spec_to_vegalite(alone, json = TRUE)))
+  back <- spec_from_vegalite(vl)
+  expect_equal(back@data, d)
+  expect_identical(back@layers[[1]]@params, list(yintercept = 3))
+  expect_identical(spec_to_vegalite(back), vl)
+})
+
+test_that("a layer added to an imported rule-only plot draws the plot's data", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  rules <- list(
+    vplot(d) |> mark_rule(yintercept = 3),
+    vplot(d) |> mark_rule(yintercept = c(2, 4))
+  )
+  for (p in rules) {
+    back <- spec_from_vegalite(spec_to_vegalite(p, json = TRUE))
+    expect_equal(back@data, d)
+    expect_identical(as_spec(back)$layers[[1]], as_spec(p)$layers[[1]])
+    built <- back |> mark_point(x = a, y = b)
+    expect_equal(built@data, d)
+    expect_no_error(scene_model_of(built))
+  }
 })
 
 test_that("a missing intercept is left out, the others export", {
@@ -1818,4 +1937,117 @@ test_that("an exported spec validates against the Vega-Lite schema", {
   for (p in plots) {
     expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   }
+})
+
+test_that("a position_nudge() shift exports as a calculate on a continuous axis", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = c(1, 2, 3), b.c = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b.c, position = position_nudge(x = 0.5, y = -1))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(
+    vl$transform,
+    list(
+      list(
+        calculate = "isValid(datum['a']) ? datum['a'] + 0.5 : null",
+        as = "vellumplot_nudge_x"
+      ),
+      list(
+        calculate = "isValid(datum['b.c']) ? datum['b.c'] + -1 : null",
+        as = "vellumplot_nudge_y"
+      )
+    )
+  )
+  expect_identical(vl$encoding$x$field, "vellumplot_nudge_x")
+  expect_identical(vl$encoding$x$title, "a")
+  expect_identical(vl$encoding$y$title, "b.c")
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  # it reads back as the shift, and re-exports the same
+  back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(
+    p,
+    json = TRUE
+  )))
+  expect_identical(back@layers[[1]]@position, "nudge")
+  expect_identical(
+    as_spec(back)$layers[[1]]$stat_params,
+    list(nudge_x = 0.5, nudge_y = -1)
+  )
+  expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # in a layered plot the shift is the layer's own
+  layered <- vplot(d) |>
+    mark_point(x = a, y = b.c) |>
+    mark_text(x = a, y = b.c, label = g, position = position_nudge(y = 0.25))
+  vl <- expect_no_warning(spec_to_vegalite(layered))
+  expect_null(vl$transform)
+  expect_null(vl$layer[[1]]$transform)
+  expect_identical(
+    vl$layer[[2]]$transform,
+    list(list(
+      calculate = "isValid(datum['b.c']) ? datum['b.c'] + 0.25 : null",
+      as = "vellumplot_nudge_y"
+    ))
+  )
+  expect_true(validate(spec_to_vegalite(layered, json = TRUE)))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
+test_that("a nudged missing value stays missing, and a faceted nudge reads back", {
+  d <- data.frame(a = c(1, NA, 3), b = c(2, 5, 3), g = c("p", "p", "q"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.5))
+  # (vellumplot removes the row with no x; Vega-Lite drops its null too,
+  # where `null + 0.5` would draw it at 0.5)
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_match(vl$transform[[1]]$calculate, "^isValid\\(datum\\['a'\\]\\) \\?")
+  expect_match(vl$transform[[1]]$calculate, ": null$")
+  # a faceted single view keeps the transform at the top level, outside its
+  # inner spec
+  faceted <- p |> facet_wrap(~g)
+  vl <- suppressWarnings(spec_to_vegalite(faceted))
+  expect_identical(vl$spec$encoding$x$field, "vellumplot_nudge_x")
+  for (json in c(FALSE, TRUE)) {
+    back <- expect_no_warning(spec_from_vegalite(
+      suppressWarnings(spec_to_vegalite(faceted, json = json))
+    ))
+    expect_identical(back@layers[[1]]@position, "nudge")
+    expect_identical(back@layers[[1]]@stat_params$nudge_x, 0.5)
+    expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  }
+  expect_identical(
+    suppressWarnings(spec_to_vegalite(spec_from_vegalite(vl))),
+    vl
+  )
+})
+
+test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
+  # the copy's name is taken by a column, which it would overwrite
+  taken <- data.frame(a = 1:3, b = 1:3, vellumplot_nudge_x = 4:6)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(taken) |>
+        mark_point(x = a, y = b, position = position_nudge(x = 1))
+    ),
+    "a column is named 'vellumplot_nudge_x'"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  expect_null(vl$transform)
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  per_row <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3)))
+  expect_warning(
+    vl <- spec_to_vegalite(per_row),
+    "position_nudge\\(\\) x \\(one shift per row\\)"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  discrete <- vplot(d) |>
+    mark_point(x = g, y = b, position = position_nudge(x = 0.2))
+  expect_warning(spec_to_vegalite(discrete), "position_nudge\\(\\) x")
+  logged <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.2)) |>
+    scale_x_log10()
+  expect_warning(spec_to_vegalite(logged), "position_nudge\\(\\) x")
+  bars <- vplot(d) |>
+    mark_bar(x = g, y = b, position = position_nudge(y = 1))
+  expect_warning(spec_to_vegalite(bars), "position_nudge\\(\\) y")
 })

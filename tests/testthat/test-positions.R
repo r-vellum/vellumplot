@@ -234,7 +234,8 @@ test_that("a spec naming a missing per-row nudge column draws unshifted", {
     vplot(d) |> mark_point(x = n, y = n, position = position_nudge(x = c(1, 2)))
   )
   s$layers[[1]]$stat_params$nudge_x_col <- ".vellumplot_position_nudge_x_9"
-  expect_equal(resolve1(from_spec(s))$values$x, d$n)
+  expect_warning(p <- from_spec(s), "loses its per-row nudge")
+  expect_equal(resolve1(p)$values$x, d$n)
 })
 
 test_that("nudge refuses one shift per row where rows are not drawn one each", {

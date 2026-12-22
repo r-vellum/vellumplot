@@ -576,7 +576,9 @@ plot_manifest <- function(x) {
   data_rec <- if (is.null(data_ir)) {
     NULL
   } else {
-    list(hash = data_ir$hash, nrow = data_ir$nrow, columns = data_ir$columns)
+    # vellumplot's hidden columns (per-row nudges) are not the user's
+    columns <- data_ir$columns[!.is_hidden_col(unlist(data_ir$columns))]
+    list(hash = data_ir$hash, nrow = data_ir$nrow, columns = columns)
   }
   # Fonts the scene resolved to (path/index/glyphs). vellum's determinism holds
   # only when the same faces are present, so pinning them turns "same pixels"
