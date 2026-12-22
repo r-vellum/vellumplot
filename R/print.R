@@ -289,7 +289,11 @@ S7::method(plot, PlotSpec) <- function(x, y, ...) {
 # at that size, and the device redraws it at its own size as before.
 .display_plot <- function(x) {
   free <- .size_defaults(x)
-  if (!any(free)) {
+  # With no device to draw in (Rscript, R CMD check), display() draws
+  # nothing; the plot is still compiled at its own size, so printing a plot
+  # that cannot be drawn errors there as it does in the Plots pane.
+  no_device <- !interactive() && grDevices::dev.cur() == 1L
+  if (!any(free) || no_device) {
     return(vellum::display(vellum::as_vellum_scene(x)))
   }
   vellum::display(

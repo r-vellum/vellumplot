@@ -96,6 +96,16 @@ test_that("print() lays a plot out again for each size the device takes", {
   )
 })
 
+test_that("print() with no device still compiles the plot, so its errors show", {
+  while (grDevices::dev.cur() > 1L) {
+    grDevices::dev.off()
+  }
+  bad <- vplot(mtcars) |> mark_point(x = wt, y = nonexistent_col)
+  expect_error(print(bad))
+  expect_error(print(hconcat(bad, bad)))
+  expect_equal(unname(grDevices::dev.cur()), 1L)
+})
+
 test_that("print() keeps the size a plot was given", {
   r <- print_resized(long_bars(width = 6, height = 4), 6, 4, 3, 3)
   expect_equal(r$calls, list(list(scene = TRUE, compile = FALSE)))
