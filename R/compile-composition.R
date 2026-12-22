@@ -932,10 +932,9 @@ NULL
       one$mm
     if (isTRUE(plans[[i]]$lay$respect)) {
       out[] <- min(out)
-    } else {
-      # mm per null unit of the figure grid (see `.lay_panel_mm()`)
-      attr(out, "per_null") <- one$mm
     }
+    # mm per null unit of the figure grid (see `.lay_panel_mm()`)
+    attr(out, "per_null") <- one$mm
     if (all(out > 0)) out
   }
   # Each cell draws through the plot drawer into its tracks of the shared

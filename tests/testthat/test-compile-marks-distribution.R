@@ -1290,6 +1290,32 @@ test_that("mark_dotplot() sizes its dots to each panel's own width", {
   expect_length(unique(round(dot_circles(q)$r, 2)), 2L)
 })
 
+test_that("mark_dotplot() dots are one bin wide on an aspect-locked panel", {
+  # bins centred 1.5 apart, one bin width: neighbouring stacks touch, so the
+  # dots are as wide as the bins are far apart, along the binned axis
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4), g = c("a", "a", "a", "b", "b"))
+  base <- vplot(d) |> mark_dotplot(x = v, binwidth = 1.5)
+  one_bin <- function(p, along = "cx") {
+    c0 <- dot_circles(p)
+    r <- unique(round(c0$r, 2))
+    expect_length(r, 1L)
+    gaps <- diff(sort(unique(round(c0[[along]], 2))))
+    expect_equal(gaps, rep(2 * c0$r[1], length(gaps)), tolerance = 0.01)
+  }
+  one_bin(base |> coord_fixed())
+  one_bin(base |> theme(aspect.ratio = 0.3))
+  one_bin(base |> coord_flip() |> theme(aspect.ratio = 0.3), along = "cy")
+  # a free-x facet grid of fixed aspect: each panel's dots fit its own bins
+  c1 <- dot_circles(
+    base |>
+      facet_grid(cols = vars(g), scales = "free_x", space = "free_x") |>
+      coord_fixed()
+  )
+  expect_length(unique(round(c1$r, 2)), 1L)
+  b <- c1[c1$cx > max(c1$cx[1:3]), ]
+  expect_equal(diff(sort(b$cx)), 2 * b$r[1], tolerance = 0.01)
+})
+
 test_that("mark_dotplot() stacks SVG icon dots as it stacks circles", {
   d <- data.frame(v = c(1, 1, 1, 2.5))
   got <- list()

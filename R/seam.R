@@ -474,9 +474,9 @@ NULL
 # context's `panel_mm`. A panel on a lighter track than the others
 # (`facet_grid(space = "free")`) is that much smaller: its track's null weight
 # times the mm per null unit `pm` carries (`attr(pm, "per_null")`, set where
-# `pm` is solved, for a lone plot and for a composition cell alike). Without
-# it (an aspect-locked layout, whose panels are all one size) `pm` itself.
-# NULL when `pm` is.
+# `pm` is solved, for a lone plot and for a composition cell alike, and for
+# an aspect-locked layout too, whose `pm` is squared to its shorter side for
+# the marks that fit a square). Without it, `pm` itself. NULL when `pm` is.
 .panel_cell_mm <- function(lay, p, pm) {
   if (is.null(pm)) {
     return(NULL)
