@@ -317,19 +317,38 @@ test_that("the lines of a multi-line label line up by hjust", {
     walk(vellum::as_scene_spec(vellum::as_vellum_scene(p))$root)
     out
   }
+  # the x (px) of the native SVG text run that draws line `line`
+  line_x <- function(p, line) {
+    svg <- plot_svg(p)
+    m <- regmatches(
+      svg,
+      regexpr(paste0('<text x="[^"]+"[^>]*>', line, "</text>"), svg)
+    )
+    as.numeric(sub('<text x="([^"]+)".*', "\\1", m))
+  }
   d <- data.frame(x = 0.5, y = 0.5, l = "a\nlonger")
   for (mark in list(mark_text, mark_label)) {
+    shift <- list()
     for (h in list(
       list("left", "left"),
       list(0, "left"),
       list("centre", "centre"),
       list(1, "right")
     )) {
-      n <- text_nodes(mark(vplot(d), x = x, y = y, label = l, hjust = !!h[[1]]))
+      p <- mark(vplot(d), x = x, y = y, label = l, hjust = !!h[[1]])
+      n <- text_nodes(p)
       expect_length(n, 1L)
       expect_identical(n[[1]]$align$v, h[[2]])
       expect_equal(n[[1]]$gp$lineheight$v, 1.44)
+      # As drawn: the short line starts where the long one does (left), half
+      # its shortfall in (centre) or all of it (right). The shortfall is the
+      # right-aligned shift, so centre is checked against it.
+      shift[[format(h[[1]])]] <- line_x(p, "a") - line_x(p, "longer")
     }
+    expect_equal(shift[["left"]], 0, tolerance = 1e-6)
+    expect_equal(shift[["0"]], 0, tolerance = 1e-6)
+    expect_gt(shift[["1"]], 5)
+    expect_equal(shift[["centre"]], shift[["1"]] / 2, tolerance = 1e-3)
   }
 })
 
