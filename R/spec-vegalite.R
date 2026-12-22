@@ -2383,11 +2383,13 @@ NULL
     return(list(scales = scales, data = data))
   }
   if (!any(cols %in% used)) {
+    # the fields of one y share its scale, whose order runs over all of them
+    levs <- rev(.cat_levels(as.list(data[cols])))
     for (f in cols) {
       x <- data[[f]]
       data[[f]] <- factor(
-        x,
-        levels = rev(.cat_levels(x)),
+        as.character(x),
+        levels = levs,
         ordered = is.ordered(x)
       )
     }
@@ -3068,9 +3070,12 @@ NULL
 #' as vellumplot, like ggplot2, puts the first level at the bottom where
 #' Vega-Lite puts it at the top. On import, a discrete y with no such
 #' `reverse` (a spec written elsewhere) is reversed, so it draws its first
-#' level at the top, as Vega-Lite does: its `sort` array or ascending order
-#' (a `"descending"` sort runs the other way), with a null category on top,
-#' and each free panel's own levels. The y column becomes a factor in
+#' level at the top, as Vega-Lite does: its `sort` array, the data's order
+#' (a null `sort`) or ascending order (a `"descending"` sort runs the other
+#' way), over the fields of every layer on y together, and each free panel's
+#' own levels. A null category is on top, where Vega-Lite draws it with no
+#' sort; with a sort it can be elsewhere in Vega-Lite (at the bottom with a
+#' `"descending"` one). The y column becomes a factor in
 #' reverse; a scale `domain`, or a field another channel reads too, is
 #' reversed as the y limits instead. A sort by another channel or field is
 #' reported and leaves the order as it is, as does `reverse: true`.
@@ -3137,8 +3142,9 @@ NULL
 #' in another order than Vega-Lite's ascending one (a factor's) carries them
 #' as its `sort`, and so does a facet field whose panels follow a factor's
 #' levels. On import, a `sort` array orders its field as a factor: the
-#' array's values first, then the field's other values in ascending order,
-#' as Vega-Lite draws them. Colours, constant or in a scale's `range`, export as
+#' array's values first, then the field's other values in the order they
+#' first appear in the data, as Vega-Lite draws them; a null `sort` orders
+#' it by the data alone. Colours, constant or in a scale's `range`, export as
 #' hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 #' scale writes its levels as the scale's `domain` with the colours vellumplot
 #' draws them in (its palette, else the default one, where Vega-Lite would
@@ -4386,10 +4392,32 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   srec
 }
 
+# The strings a Vega-Lite `sort` takes that are not a sort array: an order,
+# or a channel to sort by (minus for descending).
+.VL_SORT_WORDS <- local({
+  ch <- c(
+    "x",
+    "y",
+    "color",
+    "fill",
+    "stroke",
+    "strokeWidth",
+    "size",
+    "shape",
+    "fillOpacity",
+    "opacity",
+    "strokeOpacity",
+    "text"
+  )
+  c("ascending", "descending", ch, paste0("-", ch))
+})
+
 # The levels a Vega-Lite field definition's `sort` array names, or NULL for
 # no sort or a sort order (`"ascending"`, a channel, a sort by another
-# field), none of which is an array of two or more values. A quantitative or
-# temporal field keeps its continuous scale and gets none.
+# field). A one-value array reads from JSON as a single value: any but a
+# sort order or a sort by a channel (`"-x"`) is that array. A null sort is the data's
+# order, an empty array. A quantitative or temporal field keeps its
+# continuous scale and gets none.
 .vl_sort_levels <- function(def) {
   srt <- def$sort
   if (
@@ -4400,6 +4428,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   ) {
     return(NULL)
   }
+  if ("sort" %in% names(def) && is.null(srt)) {
+    return(character(0))
+  }
   if (is.list(srt)) {
     if (
       !all(vapply(srt, function(v) is.atomic(v) && length(v) == 1L, logical(1)))
@@ -4408,21 +4439,24 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     srt <- unlist(srt, use.names = FALSE)
   }
-  if (!is.atomic(srt) || length(srt) < 2L) {
+  if (
+    !is.atomic(srt) ||
+      !length(srt) ||
+      (length(srt) == 1L && isTRUE(srt %in% .VL_SORT_WORDS))
+  ) {
     return(NULL)
   }
   as.character(srt)
 }
 
 # A column ordered by a Vega-Lite sort array: a factor whose levels are the
-# array's values, then the column's other values in ascending order, which
-# is where Vega-Lite draws them; an ordered factor for an ordinal field.
+# array's values, then the column's other values in the order they first
+# appear, which is where Vega-Lite draws them (it sorts by the index of a
+# value in the array, all others taking the same index after it, and keeps
+# the data's order among equals); an ordered factor for an ordinal field.
 .vl_apply_sort <- function(x, srt) {
   vals <- as.character(x)
-  rest <- sort(
-    setdiff(unique(vals[!is.na(vals)]), srt$levels),
-    method = "radix"
-  )
+  rest <- setdiff(unique(vals[!is.na(vals)]), srt$levels)
   factor(vals, levels = c(srt$levels, rest), ordered = srt$ordered)
 }
 
@@ -4960,9 +4994,7 @@ spec_from_vegalite <- function(
       ) {
         discrete_y <<- union(discrete_y, def$field)
         srt <- def$sort
-        sort_array <- (is.list(srt) || is.atomic(srt)) &&
-          is.null(names(srt)) &&
-          !is.character(srt)
+        sort_array <- !is.null(.vl_sort_levels(def))
         if (isTRUE(def$scale$reverse) || identical(srt, "descending")) {
           # a descending sort, top down, is vellumplot's ascending order
           # from the bottom up
@@ -4970,8 +5002,7 @@ spec_from_vegalite <- function(
         } else if (
           !is.null(srt) &&
             !identical(srt, "ascending") &&
-            !sort_array &&
-            !(is.character(srt) && length(srt) > 1L)
+            !sort_array
         ) {
           note_dropped(paste0("sort of discrete y '", def$field, "'"))
           keep_y <<- TRUE

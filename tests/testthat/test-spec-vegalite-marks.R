@@ -911,6 +911,54 @@ test_that("a discrete y with no reverse imports top down, as Vega-Lite draws it"
   arr <- vl
   arr$encoding$y$sort <- list("b", "a", "d", "c")
   expect_identical(top_down(spec_from_vegalite(arr)), c("b", "a", "d", "c"))
+  # a one-value array puts that value on top; the values an array leaves
+  # out follow in the data's order, as Vega-Lite sorts them
+  one <- vl
+  one$encoding$y$sort <- list("c")
+  one$data$values <- vals[c(4, 2, 3, 1)]
+  expect_identical(top_down(spec_from_vegalite(one)), c("c", "d", "b", "a"))
+  one$encoding$y$sort <- "c"
+  expect_identical(
+    top_down(expect_no_warning(spec_from_vegalite(one))),
+    c("c", "d", "b", "a")
+  )
+  arr$encoding$y$sort <- list("c", "a")
+  arr$data$values <- vals[c(4, 2, 3, 1)]
+  expect_identical(top_down(spec_from_vegalite(arr)), c("c", "a", "d", "b"))
+  # a null sort is the data's order
+  unsorted <- vl
+  unsorted$data$values <- vals[c(2, 4, 1, 3)]
+  unsorted$encoding$y["sort"] <- list(NULL)
+  expect_identical(
+    top_down(expect_no_warning(spec_from_vegalite(unsorted))),
+    c("b", "d", "a", "c")
+  )
+  # two fields on y in two layers share one order over both
+  two <- list(
+    data = list(
+      values = list(
+        list(g = "b", h = "d", v = 1),
+        list(g = "a", h = "c", v = 2)
+      )
+    ),
+    layer = list(
+      list(
+        mark = "point",
+        encoding = list(
+          y = list(field = "g", type = "nominal"),
+          x = list(field = "v", type = "quantitative")
+        )
+      ),
+      list(
+        mark = "point",
+        encoding = list(
+          y = list(field = "h", type = "nominal"),
+          x = list(field = "v", type = "quantitative")
+        )
+      )
+    )
+  )
+  expect_identical(top_down(spec_from_vegalite(two)), c("a", "b", "c", "d"))
   # a sort by another channel cannot be followed: reported, not reversed
   by_x <- vl
   by_x$encoding$y$sort <- "-x"
