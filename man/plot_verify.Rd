@@ -30,6 +30,9 @@ font the figure was drawn with is still present on this machine, and \code{ok}
 their conjunction. A pixel difference with \code{data_ok = TRUE} but
 \code{fonts_ok = FALSE} is the font stack, not your data — a different cause with a
 different fix (install/register the font) than a data change.
+
+A manifest written by an older vellumplot (format \code{"1"}) is checked with the
+data hash it was written with, so stored figures still verify.
 }
 \examples{
 \dontshow{if (requireNamespace("jsonlite", quietly = TRUE)) withAutoprint(\{ # examplesIf}

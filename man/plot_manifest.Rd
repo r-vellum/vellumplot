@@ -7,10 +7,14 @@
 plot_manifest(x)
 }
 \arguments{
-\item{x}{A \link{PlotSpec}.}
+\item{x}{A \link{PlotSpec}.
+The data hash covers the data's column names, columns and row names, not
+the columns vellumplot adds for its own use (such as per-row nudges), so a
+figure verifies against the data frame it was drawn from.}
 }
 \value{
-A named list: \code{version}, \code{data} (a \code{hash}/\code{nrow}/\code{columns} record),
+A named list: \code{version} (the manifest format, \code{"2"}), \code{data} (a
+\code{hash}/\code{nrow}/\code{columns} record),
 \code{spec_hash}, \code{n_elements}, and \code{fonts} (the faces the plot resolved to, via
 \code{\link[vellum:font_pin]{vellum::font_pin()}}, each a \code{path}/\code{index}/\code{glyphs} record). The fonts are
 what lets \code{\link[=plot_verify]{plot_verify()}} tell a font-stack difference apart from a data

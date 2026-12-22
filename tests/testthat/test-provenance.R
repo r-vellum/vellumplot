@@ -762,6 +762,42 @@ test_that("a manifest lists the user's columns, not the hidden nudge ones", {
   expect_identical(m$data$nrow, 3L)
 })
 
+test_that("a plot with per-row nudges verifies against its data", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3))) |>
+    mark_text(x = a, y = b, label = g, nudge_y = c(1, 2, 3))
+  svg <- plot_svg(p, manifest = TRUE)
+  expect_true(plot_verify(svg, d)$data_ok)
+  expect_false(plot_verify(svg, d[c(2, 1, 3), ])$data_ok)
+  d2 <- d
+  d2$b[2] <- 6
+  expect_false(plot_verify(svg, d2)$data_ok)
+  # the order of a data frame's attributes does not move its hash
+  d3 <- d
+  attributes(d3) <- rev(attributes(d))
+  expect_true(plot_verify(svg, d3)$data_ok)
+})
+
+test_that("a manifest in the first format verifies with the hash it was written with", {
+  skip_if_not_installed("jsonlite")
+  manifest <- list(
+    version = "1",
+    data = list(hash = rlang::hash(list(names(mtcars), mtcars)), nrow = 32L),
+    spec_hash = "x",
+    n_elements = 1L,
+    fonts = NULL
+  )
+  json <- jsonlite::toJSON(manifest, auto_unbox = TRUE, null = "null")
+  enc <- gsub("\\s", "", jsonlite::base64_enc(json))
+  for (payload in c(enc, json)) {
+    svg <- paste0("<svg><!-- vellumplot-manifest: ", payload, " --></svg>")
+    expect_true(plot_verify(svg, mtcars)$ok)
+    expect_false(plot_verify(svg, mtcars[1:5, ])$ok)
+  }
+})
+
 test_that("plot_verify errors when no manifest is present", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   svg <- plot_svg(p, manifest = FALSE)
