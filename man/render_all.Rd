@@ -14,8 +14,9 @@ extension, as in \code{\link[=render_plot]{render_plot()}}). As a shortcut, when
 \code{paths} may be a single existing \strong{directory}, and each plot is written to
 \verb{<name>.png} inside it.}
 
-\item{workers}{Number of parallel workers; \code{NULL} (default) uses the available
-cores. \code{1} forces sequential.}
+\item{workers}{Number of parallel workers; \code{NULL} (default) uses one per
+available core, capped at the number of plots, and on macOS renders in
+turn. \code{1} forces sequential.}
 
 \item{...}{Passed to each \code{\link[vellum:render]{vellum::render()}} (e.g. \code{text}, \code{cvd}).}
 }
@@ -26,11 +27,16 @@ cores. \code{1} forces sequential.}
 \code{render_all()} renders a list of independent plots to separate files across
 CPU cores — small multiples, a batch export, one file per group. The work is
 embarrassingly parallel (one whole plot per worker), and the result is
-byte-identical to rendering them one by one. Parallelism uses process forks,
-so it speeds things up on macOS/Linux and falls back to sequential on Windows;
-it is only worth it for several substantial plots.
+byte-identical to rendering them one by one. It is only worth it for
+several substantial plots.
 }
 \details{
+On Linux and other Unix systems the workers are forked R processes. On
+macOS the plots render one after another unless \code{workers} is given; then
+each is rendered by a fresh R session, which pays off only for many heavy
+plots, since starting the sessions takes about a second. On Windows the
+plots render one after another. \code{\link[vellum:render_all]{vellum::render_all()}} has the details.
+
 This wraps \code{\link[vellum:render_all]{vellum::render_all()}}, which it masks when both packages are
 attached. It takes \code{plots} rather than \code{scenes} and checks that every entry
 is a vellumplot plot before rendering; vellum's accepts anything

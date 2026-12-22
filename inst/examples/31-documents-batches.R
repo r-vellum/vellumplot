@@ -24,9 +24,9 @@ vplot(mtcars) |>
   pdf_pages(file.path(outdir, "31-by-facet.pdf"))
 
 # --- parallel batch export to separate files --------------------------------
-# render_all() renders a list of plots across cores (forks on macOS/Linux),
-# byte-identical to rendering them one at a time. A named list + a directory
-# writes <name>.png.
+# render_all() renders a list of plots across cores (forked workers on Linux;
+# on macOS in turn unless `workers` is given), byte-identical to rendering
+# them one at a time. A named list + a directory writes <name>.png.
 render_all(
   list(
     weight = vplot(mtcars) |> mark_point(x = wt, y = mpg),

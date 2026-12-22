@@ -450,8 +450,9 @@ vellum::pptx_pages(report, "report.pptx")
 
 `render_all()` goes the other way: a list of plots to *separate* files, rendered
 across CPU cores. Each plot is one independent job, so the work parallelises
-cleanly (via process forks on macOS/Linux, sequentially on Windows) and the
-output is byte-identical to rendering them one by one. When the list is named,
+cleanly (via process forks on Linux; on macOS in turn unless `workers` is
+given, and sequentially on Windows) and the output is byte-identical to
+rendering them one by one. When the list is named,
 `paths` may be a single directory and each plot lands in `<name>.png`:
 
 ```r
