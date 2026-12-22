@@ -173,11 +173,11 @@ NULL
   s2 <- NULL
   # A dot plot's vertical axis is a 0-1 "count" that means nothing: it
   # reads as the variable it bins and its stacks instead.
-  if (all(dots)) {
-    v <- NULL
-  }
-  axis <- if (all(dots) && !is.null(h)) {
-    .alt_dotplot_axis(spec, h, built)
+  # (the binned variable is x's, on the vertical axis under coord_flip())
+  binned <- titles$text[["x"]]
+  axis <- if (all(dots) && !is.null(binned)) {
+    side <- if (identical(titles$h, "x")) "horizontal" else "vertical"
+    .alt_dotplot_axis(spec, binned, side, built)
   } else if (!is.null(h) && !is.null(v)) {
     paste0("It plots ", v, " (vertical axis) against ", h, " (horizontal axis)")
   } else if (!is.null(h)) {
@@ -203,10 +203,11 @@ NULL
 }
 
 # The axis clause of a dot plot's alt text: the binned variable `h` on the
-# horizontal axis, with its number of bins and its tallest stack, read from
+# axis `side` ("horizontal" or "vertical"), with its number of bins (summed
+# over the panels of a faceted plot) and its tallest stack, read from
 # the panel build `built` (`.build_panels()`; made here when not given). A
 # build that fails leaves out the counts.
-.alt_dotplot_axis <- function(spec, h, built = NULL) {
+.alt_dotplot_axis <- function(spec, h, side, built = NULL) {
   built <- built %||%
     tryCatch(
       suppressWarnings(suppressMessages(.build_panels(spec))),
@@ -227,7 +228,7 @@ NULL
     0,
     unlist(lapply(layers, function(L) L$values$.stackpos + 0.5))
   )
-  out <- paste0("It stacks dots binned by ", h, " (horizontal axis)")
+  out <- paste0("It stacks dots binned by ", h, " (", side, " axis)")
   if (bins > 0 && tallest > 0) {
     out <- paste0(
       out,
@@ -235,6 +236,7 @@ NULL
       bins,
       " bin",
       if (bins != 1L) "s",
+      if (length(built$panels) > 1L) " across the panels",
       ", the tallest stack ",
       tallest,
       " dot",

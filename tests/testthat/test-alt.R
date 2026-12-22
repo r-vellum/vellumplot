@@ -49,6 +49,18 @@ test_that("a dot plot is described by its bins and stacks, not a count axis", {
   # the rendered SVG carries the same description
   svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
   expect_match(svg, alt, fixed = TRUE)
+  # under coord_flip() the bins run up the vertical axis
+  expect_match(
+    plot_alt(coord_flip(p)),
+    "binned by mpg (vertical axis) in 16 bins",
+    fixed = TRUE
+  )
+  # a faceted plot counts its bins over all its panels
+  expect_match(
+    plot_alt(facet_wrap(p, ~am)),
+    "bins across the panels, the tallest stack",
+    fixed = TRUE
+  )
 })
 
 test_that("faceting is reported", {
