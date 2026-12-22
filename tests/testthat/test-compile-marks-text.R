@@ -343,11 +343,12 @@ test_that("the lines of a multi-line label line up by hjust", {
       # As drawn: the short line starts where the long one does (left), half
       # its shortfall in (centre) or all of it (right). The shortfall is the
       # right-aligned shift, so centre is checked against it.
-      shift[[h[[2]]]] <- line_x(p, "a") - line_x(p, "longer")
+      shift[[format(h[[1]])]] <- line_x(p, "a") - line_x(p, "longer")
     }
     expect_equal(shift[["left"]], 0, tolerance = 1e-6)
-    expect_gt(shift[["right"]], 5)
-    expect_equal(shift[["centre"]], shift[["right"]] / 2, tolerance = 1e-3)
+    expect_equal(shift[["0"]], 0, tolerance = 1e-6)
+    expect_gt(shift[["1"]], 5)
+    expect_equal(shift[["centre"]], shift[["1"]] / 2, tolerance = 1e-3)
   }
 })
 
