@@ -57,9 +57,13 @@ test_that("a collected bottom legend wider than the figure wraps into rows", {
 })
 
 test_that("a side legend taller than the panels stays out of the title band", {
+  # (a title across the whole plot, `plot.title.position = "plot"`)
   p <- cars_by_cyl() |>
     labs(title = "Right aligned title") |>
-    theme(plot.title = element_text(hjust = 1))
+    theme(
+      plot.title = element_text(hjust = 1),
+      plot.title.position = "plot"
+    )
   p@width <- 4
   p@height <- 1.5
   pl <- solved_plan(p)
@@ -76,18 +80,28 @@ test_that("a side legend taller than the panels stays out of the title band", {
   q <- vplot(mtcars, width = 4, height = 2) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(gear)) |>
     labs(title = "Qtitle") |>
-    theme(plot.title = element_text(hjust = 1))
+    theme(
+      plot.title = element_text(hjust = 1),
+      plot.title.position = "plot"
+    )
   pl <- solved_plan(q)
   expect_null(pl$lay$band_ncol)
   expect_lt(
     pl$lay$legend_side_avail_h[["right"]],
     pl$lay$legend_avail_h
   )
-  # a left-aligned title that does not reach the legend's column leaves it
-  # alone
+  # a title aligned with the panels (the default) never reaches the
+  # legend's column
+  pl <- solved_plan(theme(q, plot.title.position = "panel"))
+  expect_identical(
+    pl$lay$legend_side_avail_h[["right"]],
+    pl$lay$legend_avail_h
+  )
+  # nor does a left-aligned title across the plot that ends before it
   q2 <- vplot(mtcars, width = 4, height = 2) |>
     mark_point(x = wt, y = mpg, color = factor(cyl), shape = factor(gear)) |>
-    labs(title = "Qtitle")
+    labs(title = "Qtitle") |>
+    theme(plot.title.position = "plot")
   pl <- solved_plan(q2)
   expect_identical(
     pl$lay$legend_side_avail_h[["right"]],

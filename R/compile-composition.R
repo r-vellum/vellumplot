@@ -1446,7 +1446,15 @@ NULL
     }
     gm <- glo$map[[i]]
     w <- sum(col_mm[gm$first_col:gm$last_col], na.rm = TRUE)
-    if (identical(lay$band_w, w)) {
+    # (a band aligned with the panels wraps to their columns)
+    pw <- sum(col_mm[gm$panel_col:gm$panel_col_last], na.rm = TRUE)
+    tw <- if (.band_on_panels(pl$rt, "plot.title")) pw else w
+    cw <- if (.band_on_panels(pl$rt, "plot.caption")) pw else w
+    if (
+      identical(lay$band_w, w) &&
+        identical(lay$title_w, tw) &&
+        identical(lay$caption_w, cw)
+    ) {
       next
     }
     for (b in bands[has]) {
@@ -1454,7 +1462,7 @@ NULL
         pl$rt[[b$el]],
         pl$spec@labels[[sub("_row$", "", b$row)]],
         b$pad,
-        w
+        if (identical(b$el, "plot.caption")) cw else tw
       )
       old <- vellum::vl_convert(lay$heights[lay[[b$row]]], "mm")
       if (!isTRUE(all.equal(old, vellum::vl_convert(h, "mm")))) {
@@ -1463,6 +1471,8 @@ NULL
       lay$heights[lay[[b$row]]] <- h
     }
     lay$band_w <- w
+    lay$title_w <- tw
+    lay$caption_w <- cw
     pl$lay <- lay
     pl$tracks <- .plan_tracks(lay)
     plans[[i]] <- pl

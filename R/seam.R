@@ -970,12 +970,27 @@ NULL
 }
 
 # The plot's title, subtitle and caption bands and its tag, across the
-# plot's columns (`lay$ncol_total` from `lay$band_col`, the first). The tag
-# is drawn last, or first (`tag_first`, an aligned composition cell).
+# plot's columns (`lay$ncol_total` from `lay$band_col`, the first), or the
+# title and subtitle, and the caption, across the panel columns when the
+# theme aligns them with the panels (`.band_on_panels()`). The tag is drawn
+# last, or first (`tag_first`, an aligned composition cell).
 .dp_draw_bands <- function(scene, lay, rt, labels, tag_first = FALSE) {
   col <- lay$band_col %||% 1
   # (`band_ncol`: bands stepping off a legend column)
   ncol <- lay$band_ncol %||% lay$ncol_total
+  # the first column, the column count and the wrap width (mm) of the
+  # band of element `el`
+  span <- function(el, w) {
+    if (!.band_on_panels(rt, el)) {
+      return(list(col = col, ncol = ncol, w = lay$band_w))
+    }
+    first <- lay$panel_col[1]
+    list(
+      col = first,
+      ncol = lay$panel_col[lay$C] - first + 1L,
+      w = w %||% lay$band_w
+    )
+  }
   tag <- function(scene) {
     if (is.na(lay$tag_row)) {
       return(scene)
@@ -985,37 +1000,39 @@ NULL
   if (tag_first) {
     scene <- tag(scene)
   }
+  ts <- span("plot.title", lay$title_w)
   if (!is.na(lay$title_row)) {
     scene <- .draw_title(
       scene,
       lay$title_row,
-      ncol,
+      ts$ncol,
       labels$title,
       rt,
-      lay$band_w,
-      col = col
+      ts$w,
+      col = ts$col
     )
   }
   if (!is.na(lay$subtitle_row)) {
     scene <- .draw_subtitle(
       scene,
       lay$subtitle_row,
-      ncol,
+      ts$ncol,
       labels$subtitle,
       rt,
-      lay$band_w,
-      col = col
+      ts$w,
+      col = ts$col
     )
   }
   if (!is.na(lay$caption_row)) {
+    cs <- span("plot.caption", lay$caption_w)
     scene <- .draw_caption(
       scene,
       lay$caption_row,
-      ncol,
+      cs$ncol,
       labels$caption,
       rt,
-      lay$band_w,
-      col = col
+      cs$w,
+      col = cs$col
     )
   }
   if (!tag_first) {

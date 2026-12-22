@@ -1378,19 +1378,19 @@ NULL
 }
 
 # --- plot title / subtitle / caption / tag bands ----------------------------
-# Each spans the full page width (col = 1, colspan = ncol). `default_hjust`
+# Each spans its columns (`col` on for `ncol`): the plot's, or the panels'. `default_hjust`
 # reproduces the ggplot2 default placement (title/subtitle/tag flush left,
 # caption flush right); a theme `hjust` overrides it.
 
 # The anchor (x position + horizontal justification) a band uses for a given
 # hjust. Kept as a single source so the height measurement (layout) and the draw
-# stay in lockstep. `hjust` buckets to left / centre / right, exactly as the
-# original point-anchored placement did.
+# stay in lockstep. `hjust` buckets to left / centre / right, and a left or
+# right band sits flush with its edge, as ggplot2 draws it.
 .band_anchor <- function(hj) {
   if (hj < 0.25) {
-    list(x = 0.01, just = "left")
+    list(x = 0, just = "left")
   } else if (hj > 0.75) {
-    list(x = 0.99, just = "right")
+    list(x = 1, just = "right")
   } else {
     list(x = 0.5, just = "centre")
   }
@@ -1435,8 +1435,7 @@ NULL
   }
   # (rich titles, CJK and words longer than the band break too)
   if (wrap) {
-    # (left or right, the text starts 1% in from its edge, `.band_anchor()`)
-    text <- .prewrap_label(text, el, band_w * if (a$x == 0.5) 1 else 0.99)
+    text <- .prewrap_label(text, el, band_w)
   }
   vellum::text_grob(
     text,
