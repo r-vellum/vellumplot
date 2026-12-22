@@ -592,6 +592,43 @@ test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite",
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("a box plot whose outliers Vega-Lite fills in another colour is reported", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 5),
+    h = rep(c("u", "v"), 5),
+    v = c(1:5, 3:7, 20)[1:10]
+  )
+  # vellumplot draws the outliers in the colour; Vega-Lite fills them in
+  # the fill
+  for (q in list(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = h),
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = "white", color = g)
+  )) {
+    expect_warning(spec_to_vegalite(q), "box plot outlier colour")
+  }
+  # one field on both, or a constant colour, fills them in the colour
+  for (q in list(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = g),
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = "black"),
+    vplot(d) |> mark_boxplot(x = g, y = v, color = g)
+  )) {
+    expect_no_warning(spec_to_vegalite(q))
+  }
+})
+
+test_that("a jittered position is reported", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  for (pos in list("jitter", position_jitter(width = 0.2, seed = 1))) {
+    expect_warning(
+      vl <- spec_to_vegalite(
+        vplot(d) |> mark_point(x = a, y = b, position = pos)
+      ),
+      "position 'jitter'"
+    )
+    expect_identical(vl$encoding$x$field, "a")
+  }
+})
+
 test_that("a box plot with a colour and no fill exports white boxes outlined in it", {
   d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
   p <- vplot(d) |> mark_boxplot(x = g, y = v, color = g)
@@ -616,7 +653,7 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
     vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = g),
     vplot(d) |> mark_boxplot(x = g, y = v, color = g, fill = "grey80")
   )) {
-    out <- expect_no_warning(spec_to_vegalite(q))
+    out <- suppressWarnings(spec_to_vegalite(q))
     expect_null(out$mark$box)
     expect_identical(out$encoding$stroke$field, "g")
   }
@@ -627,7 +664,7 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
     vplot(d) |> mark_boxplot(x = g, y = v, fill = g, color = "black"),
     vplot(d) |> mark_boxplot(x = g, y = v, fill = "white", color = g)
   )) {
-    out <- expect_no_warning(spec_to_vegalite(q))
+    out <- suppressWarnings(spec_to_vegalite(q))
     expect_null(out$mark$box)
     expect_false(is.null(out$encoding$stroke))
     # the median is a line in the stroke, not Vega-Lite's white tick
@@ -639,7 +676,7 @@ test_that("a box plot with a colour and no fill exports white boxes outlined in 
       out$encoding$stroke[["value"]]
     )
     back <- expect_no_warning(spec_from_vegalite(out))
-    expect_identical(spec_to_vegalite(back), out)
+    expect_identical(suppressWarnings(spec_to_vegalite(back)), out)
   }
   out <- spec_to_vegalite(
     vplot(d) |> mark_boxplot(x = g, y = v, fill = "red", color = "blue")
@@ -2091,6 +2128,16 @@ test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
     "a column is named 'vellumplot_nudge_x'"
   )
   expect_identical(vl$encoding$x$field, "a")
+  expect_null(vl$transform)
+  # in data too big to write inline too
+  big <- data.frame(a = seq_len(3000), b = 1, vellumplot_nudge_x = 1)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(big) |> mark_point(x = a, y = b, position = position_nudge(x = 1))
+    ),
+    "a column is named 'vellumplot_nudge_x'"
+  )
+  expect_null(vl$data$values)
   expect_null(vl$transform)
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
   per_row <- vplot(d) |>

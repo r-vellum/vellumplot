@@ -71,7 +71,8 @@ where Vega-Lite would fill it white); a \code{fill} alone keeps the grey20
 outlines, whiskers and median as a constant \code{stroke}, which reads back as
 the box plot's default colour. Beside a \code{fill}, the outliers are filled
 points in a constant stroke, as vellumplot draws them; a mapped \code{color}
-beside a \code{fill} fills them in the boxes' colour, ringed in the stroke.
+beside a \code{fill} fills them in the boxes' colour, ringed in the stroke,
+which is reported.
 On import, a box plot's colour encoding is its \code{fill}, as Vega-Lite fills
 the boxes with it, and its \code{stroke} its \code{color}, unless the boxes are white
 and the colour is also on \code{stroke}, as this export writes an outlined box
@@ -305,7 +306,7 @@ Vega-Lite draws no minor gridlines, so a date or time axis's
 The bridge covers a \strong{documented subset} (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
-equivalent — is \strong{reported} via a warning listing the dropped features, never
+equivalent, a jittered position — is \strong{reported} via a warning listing the dropped features, never
 silently diverged.
 }
 \examples{
