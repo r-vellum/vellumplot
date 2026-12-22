@@ -2312,12 +2312,12 @@ S7::method(.as_vellum_scene, PlotComposition) <- function(x, ...) {
 
 # Printing a composition draws it (like a plot); summary() reports its shape.
 S7::method(print, PlotComposition) <- function(x, ...) {
-  vellum::display(vellum::as_vellum_scene(x))
+  .display_plot(x)
   invisible(x)
 }
 
 S7::method(plot, PlotComposition) <- function(x, y, ...) {
-  vellum::display(vellum::as_vellum_scene(x))
+  .display_plot(x)
   invisible(x)
 }
 

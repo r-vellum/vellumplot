@@ -24,6 +24,90 @@ test_that("adaptive knit_print falls back to the device render otherwise", {
   expect_no_error(vellumplot:::.knit_print_plot(p))
 })
 
+# Print `x` into a `w1` x `h1` inch device, then replay it in a `w2` x `h2`
+# one (a resized Plots pane). Returns what vellum::display() was given and the
+# scenes its compile callback made.
+print_resized <- function(x, w1, h1, w2, h2) {
+  calls <- list()
+  scenes <- list()
+  real <- vellum::display
+  testthat::local_mocked_bindings(
+    display = function(scene, ..., compile = NULL) {
+      calls[[length(calls) + 1L]] <<- list(
+        scene = !missing(scene),
+        compile = !is.null(compile)
+      )
+      if (is.null(compile)) {
+        return(real(scene))
+      }
+      real(compile = function(width, height) {
+        s <- compile(width, height)
+        scenes[[length(scenes) + 1L]] <<- s
+        s
+      })
+    },
+    .package = "vellum"
+  )
+  f <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(f, w1, h1, units = "in", res = 72)
+  grDevices::dev.control(displaylist = "enable")
+  suppressWarnings(print(x))
+  rec <- grDevices::recordPlot()
+  grDevices::dev.off()
+  grDevices::png(f, w2, h2, units = "in", res = 72)
+  suppressWarnings(grDevices::replayPlot(rec))
+  grDevices::dev.off()
+  list(calls = calls, scenes = scenes)
+}
+
+long_bars <- function(...) {
+  d <- data.frame(
+    x = c(
+      "A rather long category label",
+      "Another long category label",
+      "Third very long category name"
+    ),
+    y = c(3, 5, 2)
+  )
+  vplot(d, ...) |> mark_bar(x = x, y = y)
+}
+
+scene_labels <- function(s) {
+  nodes <- utils::getFromNamespace(".resolved_nodes", "vellum")(s)
+  nodes$label[nodes$kind == "text" & !is.na(nodes$label)]
+}
+
+test_that("print() lays a plot out again for each size the device takes", {
+  r <- print_resized(long_bars(), 6, 4, 3, 3)
+  expect_length(r$scenes, 2L)
+  wide <- scene_labels(r$scenes[[1]])
+  narrow <- scene_labels(r$scenes[[2]])
+  expect_true("A rather long category label" %in% wide)
+  # in the narrow pane the category labels wrap instead of overlapping
+  expect_false("A rather long category label" %in% narrow)
+  expect_true(any(grepl("^A rather\n", narrow)))
+  expect_equal(
+    vapply(
+      r$scenes,
+      function(s) utils::getFromNamespace(".to_inches", "vellum")(s@width),
+      numeric(1)
+    ),
+    c(6, 3)
+  )
+})
+
+test_that("print() keeps the size a plot was given", {
+  r <- print_resized(long_bars(width = 6, height = 4), 6, 4, 3, 3)
+  expect_equal(r$calls, list(list(scene = TRUE, compile = FALSE)))
+  expect_length(r$scenes, 0L)
+})
+
+test_that("print() of a composition follows the device", {
+  r <- print_resized(hconcat(long_bars(), long_bars()), 8, 4, 5, 3)
+  expect_equal(r$calls, list(list(scene = FALSE, compile = TRUE)))
+  expect_length(r$scenes, 2L)
+})
+
 # Knit `x` to HTML with the chunk options in `...`, under the
 # document defaults `doc` (`knitr::opts_chunk`). As knitr does, a `fig.asp`
 # (the chunk's, else the document's) sets the chunk's `fig.height`.

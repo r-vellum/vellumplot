@@ -11,7 +11,10 @@ NULL
 #'
 #' @param data A data frame. Encoding expressions in `mark_*()` are evaluated
 #'   against it with tidy evaluation.
-#' @param width,height Page size in inches.
+#' @param width,height Page size in inches. A dimension left at its default
+#'   follows the device when the plot is printed (the Plots pane, a knitr
+#'   chunk's figure), and the plot is laid out again when the pane is
+#'   resized. A dimension you give keeps the layout at that size.
 #' @param dpi Output resolution in dots per inch. The exported PNG's pixel
 #'   dimensions are `width * dpi` by `height * dpi`; raising `dpi` yields a
 #'   denser image at the same physical size. Overridable at render time via

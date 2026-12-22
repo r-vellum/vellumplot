@@ -10,7 +10,10 @@ vplot(data, width = 6, height = 4, dpi = 96)
 \item{data}{A data frame. Encoding expressions in \verb{mark_*()} are evaluated
 against it with tidy evaluation.}
 
-\item{width, height}{Page size in inches.}
+\item{width, height}{Page size in inches. A dimension left at its default
+follows the device when the plot is printed (the Plots pane, a knitr
+chunk's figure), and the plot is laid out again when the pane is
+resized. A dimension you give keeps the layout at that size.}
 
 \item{dpi}{Output resolution in dots per inch. The exported PNG's pixel
 dimensions are \code{width * dpi} by \code{height * dpi}; raising \code{dpi} yields a

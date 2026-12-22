@@ -266,18 +266,43 @@ NULL
 
 # Printing a plot draws it into the active graphics device (the RStudio /
 # Positron Plots pane, or a knitr/Quarto chunk), like ggplot2 — via vellum's
-# display(), which compiles through the as_vellum_scene() seam and no-ops when
-# there is no device (so scripts / R CMD check draw nothing). `summary()` shows
-# the inspectable spec tree instead. (Methods registered at load by
-# S7::methods_register().)
+# display(), which no-ops when there is no device (so scripts / R CMD check
+# draw nothing). `summary()` shows the inspectable spec tree instead. (Methods
+# registered at load by S7::methods_register().)
 S7::method(print, PlotSpec) <- function(x, ...) {
-  vellum::display(vellum::as_vellum_scene(x))
+  .display_plot(x)
   invisible(x)
 }
 
 S7::method(plot, PlotSpec) <- function(x, y, ...) {
-  vellum::display(vellum::as_vellum_scene(x))
+  .display_plot(x)
   invisible(x)
+}
+
+# Draw a plot or composition in the active device. The dimensions it was
+# given no value for (`.size_defaults()`) follow the device, as ggplot2 does:
+# display() compiles the plot again for each new size the device takes (a
+# resized Plots pane), so text wrapping, break thinning, dropped titles and
+# legend columns are solved for the size it is shown at, not scaled from the
+# default page. A dimension the user set (`vplot(width = )`) keeps priority,
+# like it does for render_plot() and for an HTML knit: the layout is solved
+# at that size, and the device redraws it at its own size as before.
+.display_plot <- function(x) {
+  free <- .size_defaults(x)
+  if (!any(free)) {
+    return(vellum::display(vellum::as_vellum_scene(x)))
+  }
+  vellum::display(
+    compile = function(width, height) {
+      if (free[["width"]]) {
+        x <- S7::set_props(x, width = as.double(width))
+      }
+      if (free[["height"]]) {
+        x <- S7::set_props(x, height = as.double(height))
+      }
+      vellum::as_vellum_scene(x)
+    }
+  )
 }
 
 S7::method(summary, PlotSpec) <- function(object, ...) {
