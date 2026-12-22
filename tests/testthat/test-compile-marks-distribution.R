@@ -195,9 +195,41 @@ test_that("mark_dotplot() dots are one bin wide and touch, as geom_dotplot()", {
   # a stack rises one diameter per dot
   stack <- sort(c0$cy[c0$cx == min(c0$cx)], decreasing = TRUE)
   expect_equal(diff(-stack), rep(2 * r, 2), tolerance = 0.01)
-  # the bin edges train x, so the outer dots are not cut off
+  # the bin edges train x, so the outer dots are not cut off: bins centred
+  # on 1, 2.5 and 4, each 1.5 wide
   b <- .build_panels(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5))
-  expect_equal(b$scales$x$data_range, c(1, 5.5))
+  expect_equal(b$scales$x$data_range, c(0.25, 4.75))
+})
+
+test_that("mark_dotplot() bins as geom_dotplot()'s dot density", {
+  skip_if_not_installed("ggplot2")
+  # each bin's centre and its count, from the resolved layer and from ggplot2
+  bins_of <- function(p) {
+    v <- .build_panels(p)$panels[[1]]$resolved[[1]]$values
+    n <- table(round(v$x, 10))
+    data.frame(x = as.numeric(names(n)), count = as.vector(n))
+  }
+  gg_bins <- function(d, var, binwidth = NULL) {
+    g <- ggplot2::ggplot(d, ggplot2::aes(.data[[var]])) +
+      ggplot2::geom_dotplot(binwidth = binwidth)
+    ld <- suppressMessages(ggplot2::layer_data(g))
+    ld <- unique(ld[c("x", "count")])
+    data.frame(x = ld$x, count = ld$count)
+  }
+  d <- data.frame(v = c(1, 1.2, 1.4, 2, 3.1, 3.3, 5, 5.1, 5.2, 5.3, 7))
+  expect_equal(
+    bins_of(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5)),
+    gg_bins(d, "v", 1.5)
+  )
+  # and with the default bin width, a 30th of the range
+  expect_equal(
+    bins_of(vplot(faithful) |> mark_dotplot(x = waiting)),
+    gg_bins(faithful, "waiting")
+  )
+  expect_equal(
+    bins_of(vplot(mtcars) |> mark_dotplot(x = mpg, binwidth = 1)),
+    gg_bins(mtcars, "mpg", 1)
+  )
 })
 
 test_that("mark_dotplot() draws a 0-1 count axis, as geom_dotplot()", {
