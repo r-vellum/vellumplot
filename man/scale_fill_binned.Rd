@@ -282,7 +282,8 @@ number of classes + 1). \code{breaks = NULL} drops the legend.}
 \item{palette}{A sequential palette: \code{NULL} (batlow), an \code{grDevices::hcl.pals()}
 name, or a vector of colours interpolated across the classes.}
 
-\item{labels}{Class labels: a vector (one per class), a labelling function
+\item{labels}{Class labels: a vector (one per class, drawn as one legend
+swatch per class), a labelling function
 applied to the class boundaries (such as \code{\link[scales:label_comma]{scales::label_comma()}}; each
 class is then labelled with its formatted interval, \code{"(1,000, 2,000]"}),
 \code{\link[=waiver]{waiver()}} (the default) for plain interval ranges like \code{"(0, 10]"}, or
@@ -366,6 +367,13 @@ centre.
 A colour vector \code{palette} is a ramp, sampled at each class's centre as in
 ggplot2; a named palette (and the default) gives one evenly spaced colour
 per class.
+
+The legend is a stepped colour bar labelled at the class boundaries
+(\code{\link[=guide_coloursteps]{guide_coloursteps()}}), as in ggplot2, for these scales and the
+ggplot2-named ones (\code{scale_fill_steps()}, \code{scale_fill_fermenter()},
+\code{scale_fill_viridis_b()}, ...). \code{guides(fill = guide_legend())} draws one
+swatch per class instead, labelled with its interval, as does a \code{labels}
+vector of one label per class.
 }
 \examples{
 vplot(faithful) |>

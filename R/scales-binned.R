@@ -476,6 +476,13 @@ NULL
 #' ggplot2; a named palette (and the default) gives one evenly spaced colour
 #' per class.
 #'
+#' The legend is a stepped colour bar labelled at the class boundaries
+#' ([guide_coloursteps()]), as in ggplot2, for these scales and the
+#' ggplot2-named ones (`scale_fill_steps()`, `scale_fill_fermenter()`,
+#' `scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws one
+#' swatch per class instead, labelled with its interval, as does a `labels`
+#' vector of one label per class.
+#'
 #' @param plot A [PlotSpec].
 #' @param style Classification style: `"extended"` (the default, ggplot2's
 #'   breaks), `"quantile"`, `"equal"`, `"pretty"` (base R), or any
@@ -497,7 +504,8 @@ NULL
 #'   follow this unless they set their own `show.limits`.
 #' @param palette A sequential palette: `NULL` (batlow), an `grDevices::hcl.pals()`
 #'   name, or a vector of colours interpolated across the classes.
-#' @param labels Class labels: a vector (one per class), a labelling function
+#' @param labels Class labels: a vector (one per class, drawn as one legend
+#'   swatch per class), a labelling function
 #'   applied to the class boundaries (such as [scales::label_comma()]; each
 #'   class is then labelled with its formatted interval, `"(1,000, 2,000]"`),
 #'   [waiver()] (the default) for plain interval ranges like `"(0, 10]"`, or

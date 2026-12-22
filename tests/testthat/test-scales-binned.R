@@ -139,3 +139,50 @@ test_that("binned 'pretty' breaks bracket the data extremes", {
   idx <- findInterval(c(2, 15, 38), brks, rightmost.closed = TRUE)
   expect_true(all(idx >= 1L & idx <= k))
 })
+
+test_that("binned colour scales draw colour steps by default, as in ggplot2", {
+  d <- data.frame(x = 1:10, y = 1:10, v = c(NA, 2:10 * 10))
+  base <- vplot(d) |> mark_point(x = x, y = y, color = v)
+  for (p in list(
+    scale_color_binned(base),
+    scale_color_steps(base),
+    scale_color_fermenter(base),
+    scale_color_viridis_b(base),
+    scale_color_binned(base, style = "quantile", n = 4)
+  )) {
+    expect_identical(guide_kinds(p), "color_steps")
+  }
+  # labelled at the boundaries, as ggplot2's guide_coloursteps() labels 40,
+  # 60 and 80 for scale_colour_binned() here
+  expect_identical(
+    drawn_text(layout_scene(scale_color_binned(base)))$label |>
+      intersect(c("40", "60", "80", "(40, 60]")),
+    c("40", "60", "80")
+  )
+  # guide_legend() draws the classes as swatches, and so does a label for
+  # each class
+  expect_identical(
+    guide_kinds(base |> scale_color_binned() |> guides(color = guide_legend())),
+    "color_discrete"
+  )
+  expect_identical(
+    guide_kinds(
+      scale_color_binned(base, breaks = c(0, 50, 100), labels = c("lo", "hi"))
+    ),
+    "color_discrete"
+  )
+})
+
+test_that("a binned colour and fill scale of one variable draw one stepped bar", {
+  d <- data.frame(x = 1:10, y = 1:10, v = 1:10 * 10)
+  p <- vplot(d) |>
+    mark_point(x = x, y = y, color = v, fill = v) |>
+    scale_color_binned() |>
+    scale_fill_binned()
+  expect_identical(guide_kinds(p), "color_steps")
+  # a different palette keeps them apart
+  expect_identical(
+    guide_kinds(scale_fill_viridis_b(p)),
+    c("color_steps", "color_steps")
+  )
+})

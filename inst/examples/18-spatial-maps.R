@@ -32,8 +32,9 @@ if (!requireNamespace("sf", quietly = TRUE)) {
     render_plot(file.path(outdir, "18-choropleth-continuous.png"))
 
   # --- 3. Classed choropleth + NA swatch -------------------------------------
-  # Classed (binned) fills read back to a value range far more reliably. Blank
-  # one county to show the distinct NA legend swatch.
+  # Classed (binned) fills read back to a value range far more reliably; the
+  # legend is a stepped colour bar. Blank one county to show the distinct NA
+  # legend key.
   nc_na <- nc
   nc_na$SID74[1] <- NA
   vplot(nc_na) |>
