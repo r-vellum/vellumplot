@@ -341,16 +341,43 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
   )
 }
 
-# A fresh id prefix for each inline SVG a knit writes. The ids an SVG derives
-# from its content repeat when one plot is knitted twice on a page, and a page
-# with repeated ids is invalid HTML whose `aria-labelledby` and `clip-path`
-# references can resolve to the other copy. A session counter makes every
-# rendering distinct and keeps a re-knit in a fresh session byte-identical.
+# The id prefix of each inline SVG a knit writes. The ids an SVG derives from
+# its content repeat when one plot is knitted twice on a page, and a page with
+# repeated ids is invalid HTML whose `aria-labelledby` and `clip-path`
+# references can resolve to the other copy. The prefix names the chunk and
+# counts the SVGs within it (`vp-<label>-<i>`): chunk labels are unique in a
+# document, so the ids are too, a cached chunk that replays its output keeps
+# ids no other chunk takes, and a re-knit writes the same ids. The counts
+# start again with each knit (each `knitr::knit()` call on the stack).
+# Outside a knit the count runs over the session.
 .knit_ids <- new.env(parent = emptyenv())
-.knit_ids$n <- 0L
+.knit_ids$knit <- NULL
+.knit_ids$n <- list()
 .knit_id_prefix <- function() {
-  .knit_ids$n <- .knit_ids$n + 1L
-  paste0("vpknit", .knit_ids$n)
+  knit <- .knit_frame()
+  if (!identical(knit, .knit_ids$knit)) {
+    .knit_ids$knit <- knit
+    .knit_ids$n <- list()
+  }
+  label <- knitr::opts_current$get("label")
+  label <- if (is.character(label) && length(label) == 1L && nzchar(label)) {
+    gsub("[^A-Za-z0-9_-]", "-", label)
+  }
+  key <- label %||% "."
+  n <- (.knit_ids$n[[key]] %||% 0L) + 1L
+  .knit_ids$n[[key]] <- n
+  paste0("vp-", if (!is.null(label)) paste0(label, "-"), n)
+}
+
+# The frame of the innermost `knitr::knit()` call on the stack, or NULL.
+.knit_frame <- function() {
+  knit <- knitr::knit
+  for (i in rev(seq_len(sys.nframe()))) {
+    if (identical(sys.function(i), knit)) {
+      return(sys.frame(i))
+    }
+  }
+  NULL
 }
 
 # The figure size the current chunk asks for, in inches: `width` and `height`

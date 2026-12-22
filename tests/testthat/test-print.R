@@ -245,3 +245,39 @@ test_that("one plot knitted twice to HTML writes different SVG ids each time", {
   # plot_svg() keeps ids derived from the content, so it stays reproducible
   expect_identical(plot_svg(q), plot_svg(q))
 })
+
+test_that("SVG ids name the chunk, so a cached chunk and a re-knit keep them distinct and stable", {
+  skip_if_not_installed("knitr")
+  dir <- withr::local_tempdir()
+  rmd <- file.path(dir, "doc.Rmd")
+  writeLines(
+    c(
+      "```{r setup, include = FALSE}",
+      "p <- vellumplot::vplot(mtcars) |>",
+      "  vellumplot::mark_point(x = wt, y = mpg) |>",
+      "  vellumplot::labs(title = 'A')",
+      "```",
+      "```{r a, cache = TRUE}",
+      "p",
+      "p",
+      "```",
+      "```{r b}",
+      "p",
+      "```"
+    ),
+    rmd
+  )
+  testthat::local_mocked_bindings(
+    is_html_output = function(...) TRUE,
+    .package = "knitr"
+  )
+  knit_ids <- function() {
+    withr::with_dir(dir, knitr::knit("doc.Rmd", "doc.md", quiet = TRUE))
+    md <- readLines(file.path(dir, "doc.md"))
+    unlist(regmatches(md, gregexpr('id="[^"]+-t"', md)))
+  }
+  first <- knit_ids() # chunk `a` runs and is cached
+  second <- knit_ids() # chunk `a` replays from the cache
+  expect_identical(first, c('id="vp-a-1-t"', 'id="vp-a-2-t"', 'id="vp-b-1-t"'))
+  expect_identical(second, first)
+})
