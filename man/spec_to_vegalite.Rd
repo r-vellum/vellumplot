@@ -134,6 +134,15 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.
 
+A \code{position_nudge()} shift on a continuous, untransformed axis exports as
+a \code{calculate} transform that adds it to the field (\code{vellumplot_nudge_x},
+titled with the field's name; a missing value stays missing), which the
+import reads back as the shift, in a faceted plot too. A shift on a
+discrete, temporal or transformed axis, on a bar or area, on a computed
+position, given one per row, or whose copy's name is already a column is
+reported. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) are not
+covered here.
+
 A histogram exports the bins vellumplot draws as its \code{bin}'s \code{extent} (the
 outer edges), \code{step} and \code{nice: false}, in whole epoch milliseconds for a
 date or date-time, where \code{bin: true} would let Vega-Lite pick its own; the

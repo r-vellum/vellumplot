@@ -1852,3 +1852,116 @@ test_that("an exported spec validates against the Vega-Lite schema", {
     expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   }
 })
+
+test_that("a position_nudge() shift exports as a calculate on a continuous axis", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = c(1, 2, 3), b.c = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b.c, position = position_nudge(x = 0.5, y = -1))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(
+    vl$transform,
+    list(
+      list(
+        calculate = "isValid(datum['a']) ? datum['a'] + 0.5 : null",
+        as = "vellumplot_nudge_x"
+      ),
+      list(
+        calculate = "isValid(datum['b.c']) ? datum['b.c'] + -1 : null",
+        as = "vellumplot_nudge_y"
+      )
+    )
+  )
+  expect_identical(vl$encoding$x$field, "vellumplot_nudge_x")
+  expect_identical(vl$encoding$x$title, "a")
+  expect_identical(vl$encoding$y$title, "b.c")
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  # it reads back as the shift, and re-exports the same
+  back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(
+    p,
+    json = TRUE
+  )))
+  expect_identical(back@layers[[1]]@position, "nudge")
+  expect_identical(
+    as_spec(back)$layers[[1]]$stat_params,
+    list(nudge_x = 0.5, nudge_y = -1)
+  )
+  expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # in a layered plot the shift is the layer's own
+  layered <- vplot(d) |>
+    mark_point(x = a, y = b.c) |>
+    mark_text(x = a, y = b.c, label = g, position = position_nudge(y = 0.25))
+  vl <- expect_no_warning(spec_to_vegalite(layered))
+  expect_null(vl$transform)
+  expect_null(vl$layer[[1]]$transform)
+  expect_identical(
+    vl$layer[[2]]$transform,
+    list(list(
+      calculate = "isValid(datum['b.c']) ? datum['b.c'] + 0.25 : null",
+      as = "vellumplot_nudge_y"
+    ))
+  )
+  expect_true(validate(spec_to_vegalite(layered, json = TRUE)))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
+test_that("a nudged missing value stays missing, and a faceted nudge reads back", {
+  d <- data.frame(a = c(1, NA, 3), b = c(2, 5, 3), g = c("p", "p", "q"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.5))
+  # (vellumplot removes the row with no x; Vega-Lite drops its null too,
+  # where `null + 0.5` would draw it at 0.5)
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_match(vl$transform[[1]]$calculate, "^isValid\\(datum\\['a'\\]\\) \\?")
+  expect_match(vl$transform[[1]]$calculate, ": null$")
+  # a faceted single view keeps the transform at the top level, outside its
+  # inner spec
+  faceted <- p |> facet_wrap(~g)
+  vl <- suppressWarnings(spec_to_vegalite(faceted))
+  expect_identical(vl$spec$encoding$x$field, "vellumplot_nudge_x")
+  for (json in c(FALSE, TRUE)) {
+    back <- expect_no_warning(spec_from_vegalite(
+      suppressWarnings(spec_to_vegalite(faceted, json = json))
+    ))
+    expect_identical(back@layers[[1]]@position, "nudge")
+    expect_identical(back@layers[[1]]@stat_params$nudge_x, 0.5)
+    expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  }
+  expect_identical(
+    suppressWarnings(spec_to_vegalite(spec_from_vegalite(vl))),
+    vl
+  )
+})
+
+test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
+  # the copy's name is taken by a column, which it would overwrite
+  taken <- data.frame(a = 1:3, b = 1:3, vellumplot_nudge_x = 4:6)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(taken) |>
+        mark_point(x = a, y = b, position = position_nudge(x = 1))
+    ),
+    "a column is named 'vellumplot_nudge_x'"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  expect_null(vl$transform)
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  per_row <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3)))
+  expect_warning(
+    vl <- spec_to_vegalite(per_row),
+    "position_nudge\\(\\) x \\(one shift per row\\)"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  discrete <- vplot(d) |>
+    mark_point(x = g, y = b, position = position_nudge(x = 0.2))
+  expect_warning(spec_to_vegalite(discrete), "position_nudge\\(\\) x")
+  logged <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.2)) |>
+    scale_x_log10()
+  expect_warning(spec_to_vegalite(logged), "position_nudge\\(\\) x")
+  bars <- vplot(d) |>
+    mark_bar(x = g, y = b, position = position_nudge(y = 1))
+  expect_warning(spec_to_vegalite(bars), "position_nudge\\(\\) y")
+})
