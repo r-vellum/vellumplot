@@ -161,7 +161,8 @@ NULL
   hj <- L$values$hjust %||% .aes_param(L, "hjust", "centre")
   vj <- L$values$vjust %||% .aes_param(L, "vjust", "centre")
   just <- c(hj[[1]], vj[[1]])
-  # A missing size draws no label, as in ggplot2.
+  # A missing size draws no label, as in ggplot2, and a zero size (where
+  # `scale_size_area()` maps 0) draws one too small to see, so it is left out.
   keep <- .repel_keep(
     repel_on,
     xn,
@@ -169,7 +170,8 @@ NULL
     if (!rich_single && !rich_list) label
   ) &
     !missing &
-    is.finite(fs)
+    is.finite(fs) &
+    fs > 0
   # In an animation, a plain label may carry frame variables:
   # `label = "{round(frame_time)}"`. Each keyframe draws it filled in with
   # that keyframe's values; the render then swaps every frame's string in.
@@ -369,11 +371,12 @@ NULL
     col <- rep_len(L$params$text_color, n)
   }
   # The text is measured in the font it is drawn in, each label in its own.
-  # A missing size draws no label; measure it at the default so the boxes can
-  # still be built, then leave it out below.
+  # A missing size draws no label, and a zero size one ggplot2 draws as a
+  # speck (its padding is a fraction of the text's size); measure them at the
+  # default so the boxes can still be built, then leave them out below.
   family <- .text_font(L, "family", n)
   face <- .text_font(L, "fontface", n)
-  sized <- is.finite(fs)
+  sized <- is.finite(fs) & fs > 0
   fs_m <- ifelse(sized, fs, 8)
   # Padding and corner radius default to ggplot2's 0.25 and 0.15 lines of
   # the label's own text.

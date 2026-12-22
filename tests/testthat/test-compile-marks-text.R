@@ -1211,3 +1211,36 @@ test_that("an angle turns each label's box with its text, as ggplot2", {
   expect_length(boxes, 3L)
   expect_true(all(vapply(boxes, function(g) g@vp@angle, numeric(1)) == 30))
 })
+
+test_that("a zero size draws no label, as ggplot2 draws it unseen", {
+  df <- data.frame(x = 1:3, y = 1:3, lab = c("a", "b", "c"), s = c(0, 1, 2))
+  for (fn in list(mark_text, mark_label)) {
+    # `scale_size_area()` maps 0 to a size of 0
+    p <- vplot(df) |>
+      fn(x = x, y = y, label = lab, size = s) |>
+      scale_size_area()
+    expect_no_error(scene_svg_of(p))
+    tx <- Filter(
+      function(g) length(g@label) > 1L && all(g@label %in% df$lab),
+      .text_grobs(p)
+    )
+    expect_length(tx, 1L)
+    expect_identical(tx[[1]]@label, c("b", "c"))
+    # a constant size of 0 draws nothing, and no warning
+    expect_no_warning(
+      expect_no_error(
+        scene_svg_of(vplot(df) |> fn(x = x, y = y, label = lab, size = 0))
+      )
+    )
+  }
+  # nor its box
+  prov <- Filter(
+    function(e) e$kind == "mark",
+    plot_provenance(
+      vplot(df) |>
+        mark_label(x = x, y = y, label = lab, size = s) |>
+        scale_size_area()
+    )
+  )
+  expect_identical(prov[[1]]$rows, 2:3)
+})
