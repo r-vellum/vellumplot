@@ -50,6 +50,23 @@ plot_svg <- function(
   manifest = FALSE
 ) {
   scaling <- match.arg(scaling)
+  .plot_svg(plot, width, height, scaling, inline, recolor, text, manifest)
+}
+
+# `plot_svg()` with its arguments checked. `id_prefix`, when given, names the
+# SVG's ids (see `vellum::describe()`) unless the scene already sets its own;
+# NULL keeps the ids derived from the SVG's content.
+.plot_svg <- function(
+  plot,
+  width,
+  height,
+  scaling,
+  inline,
+  recolor,
+  text,
+  manifest,
+  id_prefix = NULL
+) {
   # Size override is set on the plot object (PlotSpec / VTable / composition all
   # carry a double `width`/`height` in inches) before it compiles.
   if (!is.null(width)) {
@@ -60,7 +77,11 @@ plot_svg <- function(
     .check_dim(height, "height")
     plot <- S7::set_props(plot, height = as.double(height))
   }
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(plot), text = text)
+  scene <- vellum::as_vellum_scene(plot)
+  if (!is.null(id_prefix) && is.null(scene@a11y_prefix)) {
+    scene <- vellum::describe(scene, id_prefix = id_prefix)
+  }
+  svg <- vellum::scene_svg(scene, text = text)
   if (identical(scaling, "fit")) {
     # rewrite only the root <svg ...> element's fixed width/height to 100%,
     # keeping the viewBox so the aspect is preserved.
