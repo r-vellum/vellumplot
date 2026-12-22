@@ -281,3 +281,54 @@ test_that("SVG ids name the chunk, so a cached chunk and a re-knit keep them dis
   expect_identical(first, c('id="vp-a-1-t"', 'id="vp-a-2-t"', 'id="vp-b-1-t"'))
   expect_identical(second, first)
 })
+
+test_that("a child document knitted inside a chunk continues its parent's SVG ids", {
+  skip_if_not_installed("knitr")
+  dir <- withr::local_tempdir()
+  writeLines(c("```{r c1}", "p", "```"), file.path(dir, "child.Rmd"))
+  writeLines(c("```{r c2}", "p", "```"), file.path(dir, "child2.Rmd"))
+  writeLines(
+    c(
+      "```{r setup, include = FALSE}",
+      "p <- vellumplot::vplot(mtcars) |>",
+      "  vellumplot::mark_point(x = wt, y = mpg) |>",
+      "  vellumplot::labs(title = 'A')",
+      "```",
+      "```{r x, results = 'asis'}",
+      "p",
+      "cat(knitr::knit_child('child.Rmd', quiet = TRUE))",
+      "p",
+      "```",
+      "```{r y, child = 'child2.Rmd'}",
+      "```",
+      "```{r z}",
+      "p",
+      "```"
+    ),
+    file.path(dir, "parent.Rmd")
+  )
+  testthat::local_mocked_bindings(
+    is_html_output = function(...) TRUE,
+    .package = "knitr"
+  )
+  knit_ids <- function() {
+    withr::with_dir(dir, knitr::knit("parent.Rmd", "parent.md", quiet = TRUE))
+    md <- readLines(file.path(dir, "parent.md"))
+    unlist(regmatches(md, gregexpr('id="[^"]+-t"', md)))
+  }
+  ids <- knit_ids()
+  expect_setequal(
+    ids,
+    sprintf('id="vp-%s-t"', c("x-1", "c1-1", "x-2", "c2-1", "z-1"))
+  )
+  expect_false(anyDuplicated(ids) > 0)
+  expect_identical(knit_ids(), ids)
+})
+
+test_that("chunk labels that are not ids as they stand keep apart in SVG ids", {
+  expect_identical(.knit_id_label("fig-a"), "fig-a")
+  odd <- vapply(c("fig a", "fig.a", "fig\u00e4"), .knit_id_label, "")
+  expect_false(anyDuplicated(odd) > 0)
+  expect_true(all(grepl("^[A-Za-z0-9_-]+$", odd)))
+  expect_null(.knit_id_label(NULL))
+})

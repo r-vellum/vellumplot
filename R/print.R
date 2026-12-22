@@ -347,37 +347,66 @@ S7::method(summary, PlotSpec) <- function(object, ...) {
 # references can resolve to the other copy. The prefix names the chunk and
 # counts the SVGs within it (`vp-<label>-<i>`): chunk labels are unique in a
 # document, so the ids are too, a cached chunk that replays its output keeps
-# ids no other chunk takes, and a re-knit writes the same ids. The counts
-# start again with each knit (each `knitr::knit()` call on the stack).
-# Outside a knit the count runs over the session.
+# ids no other chunk takes, and a re-knit writes the same ids. A label that
+# is not a valid id as it stands is sanitised and given a short hash of
+# itself, so labels that sanitise alike ("fig a", "fig.a") stay apart. The
+# counts start again with each document: each outermost `knitr::knit()` call
+# on the stack (a child document knitted inside a chunk continues its
+# parent's counts). Outside a knit the count runs over the session.
 .knit_ids <- new.env(parent = emptyenv())
-.knit_ids$knit <- NULL
+.knit_ids$knit <- 0L
+.knit_ids$last <- 0L
 .knit_ids$n <- list()
 .knit_id_prefix <- function() {
-  knit <- .knit_frame()
+  knit <- .knit_token()
   if (!identical(knit, .knit_ids$knit)) {
     .knit_ids$knit <- knit
     .knit_ids$n <- list()
   }
-  label <- knitr::opts_current$get("label")
-  label <- if (is.character(label) && length(label) == 1L && nzchar(label)) {
-    gsub("[^A-Za-z0-9_-]", "-", label)
-  }
+  label <- .knit_id_label(knitr::opts_current$get("label"))
   key <- label %||% "."
   n <- (.knit_ids$n[[key]] %||% 0L) + 1L
   .knit_ids$n[[key]] <- n
   paste0("vp-", if (!is.null(label)) paste0(label, "-"), n)
 }
 
-# The frame of the innermost `knitr::knit()` call on the stack, or NULL.
-.knit_frame <- function() {
+# A chunk label as part of an id: as it is when it is letters, digits, `_`
+# and `-`, else sanitised to those and suffixed with a hash of the label.
+# NULL for no label.
+.knit_id_label <- function(label) {
+  if (
+    !is.character(label) ||
+      length(label) != 1L ||
+      is.na(label) ||
+      !nzchar(label)
+  ) {
+    return(NULL)
+  }
+  clean <- gsub("[^A-Za-z0-9_-]", "-", label)
+  if (identical(clean, label)) {
+    return(label)
+  }
+  paste0(clean, "-", substr(rlang::hash(label), 1L, 6L))
+}
+
+# A number naming the document being knitted: the outermost `knitr::knit()`
+# call on the stack gets one the first time it is asked, kept in that call's
+# frame so it goes when the knit returns. 0 outside a knit.
+.knit_token <- function() {
   knit <- knitr::knit
-  for (i in rev(seq_len(sys.nframe()))) {
+  for (i in seq_len(sys.nframe())) {
     if (identical(sys.function(i), knit)) {
-      return(sys.frame(i))
+      fr <- sys.frame(i)
+      tok <- get0(".vellumplot_knit", envir = fr, inherits = FALSE)
+      if (is.null(tok)) {
+        .knit_ids$last <- .knit_ids$last + 1L
+        tok <- .knit_ids$last
+        assign(".vellumplot_knit", tok, envir = fr)
+      }
+      return(tok)
     }
   }
-  NULL
+  0L
 }
 
 # The figure size the current chunk asks for, in inches: `width` and `height`
