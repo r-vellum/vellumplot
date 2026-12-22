@@ -2111,3 +2111,47 @@ test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
     mark_bar(x = g, y = b, position = position_nudge(y = 1))
   expect_warning(spec_to_vegalite(bars), "position_nudge\\(\\) y")
 })
+
+test_that("a text mark's nudge exports as its dx and dy in pixels and imports back", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  # 96 px to the inch; Vega's dy runs down, a nudge_y up
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_text(x = a, y = b, label = g, nudge_x = -1, nudge_y = 2)
+  )
+  expect_equal(vl$mark$dx, -96 / 25.4)
+  expect_equal(vl$mark$dy, -2 * 96 / 25.4)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(back@layers[[1]]@params$nudge_x, -1)
+  expect_identical(back@layers[[1]]@params$nudge_y, 2)
+  expect_identical(
+    spec_to_vegalite(back)$mark[c("dx", "dy")],
+    vl$mark[c("dx", "dy")]
+  )
+  # a label exports its nudge too; no nudge writes neither property
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_label(x = a, y = b, label = g, nudge_y = 1)
+  )
+  expect_equal(vl$mark$dy, -96 / 25.4)
+  expect_null(vl$mark$dx)
+  vl <- spec_to_vegalite(vplot(d) |> mark_text(x = a, y = b, label = g))
+  expect_null(vl$mark$dx)
+  expect_null(vl$mark$dy)
+})
+
+test_that("a text nudge that differs by row is reported, one the same on every row exports", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_text(
+      x = a,
+      y = b,
+      label = g,
+      nudge_x = c(1, 2, 3),
+      nudge_y = c(2, 2, 2)
+    )
+  expect_warning(vl <- spec_to_vegalite(p), "nudge_x \\(one per row\\)")
+  expect_null(vl$mark$dx)
+  expect_equal(vl$mark$dy, -2 * 96 / 25.4)
+  # a dx Vega-Lite computes is reported on import
+  vl$mark$dx <- list(expr = "datum.a")
+  expect_warning(spec_from_vegalite(vl), "mark dx")
+})
