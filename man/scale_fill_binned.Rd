@@ -282,12 +282,15 @@ number of classes + 1). \code{breaks = NULL} drops the legend.}
 \item{palette}{A sequential palette: \code{NULL} (batlow), an \code{grDevices::hcl.pals()}
 name, or a vector of colours interpolated across the classes.}
 
-\item{labels}{Class labels: a vector (one per class, drawn as one legend
-swatch per class), a labelling function
-applied to the class boundaries (such as \code{\link[scales:label_comma]{scales::label_comma()}}; each
-class is then labelled with its formatted interval, \code{"(1,000, 2,000]"}),
-\code{\link[=waiver]{waiver()}} (the default) for plain interval ranges like \code{"(0, 10]"}, or
-\code{NULL} for no labels (the keys stay).}
+\item{labels}{Break labels, as in ggplot2: a vector with one label per
+break (the class boundaries the legend labels: every inner one, and
+the outer ones only when they are breaks or shown by \code{show.limits}),
+or a labelling function applied to the breaks (such as
+\code{\link[scales:label_comma]{scales::label_comma()}}). The stepped colour bar draws them at the
+boundaries; a class legend labels each class with its interval of
+them, \code{"(1,000, 2,000]"}. \code{\link[=waiver]{waiver()}} (the default) formats the
+boundaries; \code{NULL} draws no labels (the keys stay). As in ggplot2,
+\code{show.limits} is ignored, with a warning, when \code{labels} is a vector.}
 
 \item{na_value}{Fill colour for \code{NA} values. As in ggplot2, the stepped
 colour bar keys none; a class legend (\code{\link[=guide_legend]{guide_legend()}}) shows a swatch.
@@ -373,8 +376,7 @@ The legend is a stepped colour bar labelled at the class boundaries
 (\code{\link[=guide_coloursteps]{guide_coloursteps()}}), as in ggplot2, for these scales and the
 ggplot2-named ones (\code{scale_fill_steps()}, \code{scale_fill_fermenter()},
 \code{scale_fill_viridis_b()}, ...). \code{guides(fill = guide_legend())} draws one
-swatch per class instead, labelled with its interval, as does a \code{labels}
-vector of one label per class.
+swatch per class instead, labelled with its interval.
 }
 \examples{
 vplot(faithful) |>

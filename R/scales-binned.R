@@ -264,7 +264,8 @@ NULL
 # `bin_labels` the boundary labels of the stepped-bar and bins legends (NULL:
 # the legend formats the boundaries), `bin_shown` which boundaries carry a
 # label (`.binned_label_ends()`), and `show_limits` the scale's own
-# `show.limits`.
+# `show.limits`. As in ggplot2, a vector of labels names the breaks alone:
+# `show.limits` is ignored with it, with a warning.
 .binned_scale_labels <- function(
   scalespec,
   brks,
@@ -274,6 +275,24 @@ NULL
 ) {
   hidden <- .labels_hidden(scalespec@labels)
   ends <- .binned_label_ends(brks, scalespec, user_breaks)
+  show_limits <- isTRUE(scalespec@show_limits)
+  if (!hidden && .is_label_vector(scalespec@labels) && show_limits) {
+    scalespec@show_limits <- FALSE
+    break_ends <- .binned_label_ends(brks, scalespec, user_breaks)
+    if (!identical(break_ends, ends)) {
+      cli::cli_warn(
+        c(
+          "{.arg show.limits} is ignored when {.arg labels} are given as a
+          vector.",
+          i = "Add the limits to {.arg breaks}, or give {.arg labels} as a
+          function."
+        ),
+        class = "vellumplot_show_limits_ignored"
+      )
+      ends <- break_ends
+      show_limits <- FALSE
+    }
+  }
   bl <- .binned_labels(
     # hidden labels still key the classes by their intervals
     if (hidden) NULL else scalespec@labels,
@@ -289,7 +308,7 @@ NULL
     shown_labels = if (hidden) rep("", k) else bl$labels,
     bin_labels = if (hidden) rep("", length(brks)) else bl$bin_labels,
     bin_shown = c(ends[1], rep(TRUE, max(k - 1L, 0L)), ends[2]),
-    show_limits = isTRUE(scalespec@show_limits)
+    show_limits = show_limits
   )
 }
 
@@ -325,19 +344,21 @@ NULL
   c(brks[1] %in% ub, brks[length(brks)] %in% ub)
 }
 
-# The class labels of a binned colour / size scale with boundaries `brks`:
-# `labels` (one per class) as given; a labelling function (such as
-# `scales::label_comma()`) applied to the boundaries, each class labelled with
-# its formatted interval "[f(a), f(b))"; or, by default, the plain intervals.
-# Boundaries the user gave as `breaks` are formatted exactly
-# (`.format_boundary()`), in the class labels and the stepped-bar and bins
-# legends alike; computed ones keep the compact formats. An outer boundary
-# `ends` leaves unlabelled makes its class an open one, "\u2264 b" / "> b".
-# Returns `labels` (one per class) and `bin_labels` (one per boundary, for the
-# stepped-bar and bins legends; `NULL` when neither a function nor user
-# breaks formatted them, and the legend formats the boundaries itself). A
-# function returning plotmath (scales::label_math()) gives typeset boundary
-# labels, a list of rich labels; its class labels read as text.
+# The class labels of a binned colour / size scale with boundaries `brks`.
+# As in ggplot2, `labels` names the breaks: the boundaries `ends` leaves
+# labelled (every inner one, and an outer one that is a break or shown as a
+# limit). A vector gives one label per break; a labelling function (such as
+# `scales::label_comma()`) is applied to the breaks. Each class is then
+# labelled with its interval of boundary labels, "[a, b)"; by default, the
+# plain intervals. Boundaries the user gave as `breaks` are formatted
+# exactly (`.format_boundary()`), in the class labels and the stepped-bar
+# and bins legends alike; computed ones keep the compact formats. An outer
+# boundary `ends` leaves unlabelled makes its class an open one, "\u2264 b" /
+# "> b". Returns `labels` (one per class) and `bin_labels` (one per boundary,
+# for the stepped-bar and bins legends; `NULL` when neither labels nor user
+# breaks formatted them, and the legend formats the boundaries itself).
+# Plotmath (scales::label_math()) or rich labels give typeset boundary
+# labels, a list of rich labels; their class labels read as text.
 .binned_labels <- function(
   labels,
   brks,
@@ -347,33 +368,37 @@ NULL
   ends = c(TRUE, TRUE)
 ) {
   k <- length(brks) - 1L
-  if (is.function(labels)) {
-    raw <- labels(brks)
-    b <- .label_strings(raw, length(brks), aes)
-    rich <- if (
-      is.expression(raw) || .is_language_list(raw) || .is_rich_list(raw)
-    ) {
-      .label_values(raw)
+  exact <- if (is.numeric(user_breaks)) brks %in% user_breaks else FALSE
+  formatted <- NULL
+  if (any(exact) || !is.null(labels)) {
+    formatted <- .format_bin_breaks(brks)
+    formatted[exact] <- vapply(brks[exact], .format_boundary, character(1))
+  }
+  if (is.null(labels)) {
+    bin_labels <- if (any(exact)) {
+      out <- .steps_break_labels(list(breaks = brks))
+      out[exact] <- formatted[exact]
+      out
     }
     return(list(
-      labels = .interval_labels(brks, right, b, ends),
-      bin_labels = if (is.list(rich)) rich else b
+      labels = .interval_labels(brks, right = right, formatted, ends),
+      bin_labels = bin_labels
     ))
   }
-  exact <- if (is.numeric(user_breaks)) brks %in% user_breaks else FALSE
-  bin_labels <- NULL
-  formatted <- NULL
-  if (any(exact)) {
-    ex <- vapply(brks[exact], .format_boundary, character(1))
-    formatted <- .format_bin_breaks(brks)
-    formatted[exact] <- ex
-    bin_labels <- .steps_break_labels(list(breaks = brks))
-    bin_labels[exact] <- ex
+  shown <- c(ends[1], rep(TRUE, max(k - 1L, 0L)), ends[2])[seq_along(brks)]
+  raw <- if (is.function(labels)) labels(brks[shown]) else labels
+  b <- formatted
+  b[shown] <- .label_strings(raw, sum(shown), aes)
+  rich <- if (
+    is.expression(raw) || .is_language_list(raw) || .is_rich_list(raw)
+  ) {
+    out <- as.list(b)
+    out[shown] <- .label_values(raw)
+    .as_rich_list(out)
   }
   list(
-    labels = .match_labels(labels, seq_len(k), aes, fn = FALSE) %||%
-      .interval_labels(brks, right = right, formatted, ends),
-    bin_labels = bin_labels
+    labels = .interval_labels(brks, right, b, ends),
+    bin_labels = rich %||% b
   )
 }
 
@@ -384,8 +409,8 @@ NULL
   if (length(x) != n) {
     cli::cli_abort(
       c(
-        "{.arg labels} for the binned {.field {aes}} scale returned {length(x)} label{?s} for {n} class boundar{?y/ies}.",
-        i = "A labelling function must return one label per boundary."
+        "{.arg labels} for the binned {.field {aes}} scale must have one entry per break.",
+        i = "Got {length(x)} label{?s} for {n} break{?s}."
       ),
       call = call
     )
@@ -480,8 +505,7 @@ NULL
 #' ([guide_coloursteps()]), as in ggplot2, for these scales and the
 #' ggplot2-named ones (`scale_fill_steps()`, `scale_fill_fermenter()`,
 #' `scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws one
-#' swatch per class instead, labelled with its interval, as does a `labels`
-#' vector of one label per class.
+#' swatch per class instead, labelled with its interval.
 #'
 #' @param plot A [PlotSpec].
 #' @param style Classification style: `"extended"` (the default, ggplot2's
@@ -504,12 +528,15 @@ NULL
 #'   follow this unless they set their own `show.limits`.
 #' @param palette A sequential palette: `NULL` (batlow), an `grDevices::hcl.pals()`
 #'   name, or a vector of colours interpolated across the classes.
-#' @param labels Class labels: a vector (one per class, drawn as one legend
-#'   swatch per class), a labelling function
-#'   applied to the class boundaries (such as [scales::label_comma()]; each
-#'   class is then labelled with its formatted interval, `"(1,000, 2,000]"`),
-#'   [waiver()] (the default) for plain interval ranges like `"(0, 10]"`, or
-#'   `NULL` for no labels (the keys stay).
+#' @param labels Break labels, as in ggplot2: a vector with one label per
+#'   break (the class boundaries the legend labels: every inner one, and
+#'   the outer ones only when they are breaks or shown by `show.limits`),
+#'   or a labelling function applied to the breaks (such as
+#'   [scales::label_comma()]). The stepped colour bar draws them at the
+#'   boundaries; a class legend labels each class with its interval of
+#'   them, `"(1,000, 2,000]"`. [waiver()] (the default) formats the
+#'   boundaries; `NULL` draws no labels (the keys stay). As in ggplot2,
+#'   `show.limits` is ignored, with a warning, when `labels` is a vector.
 #' @param na_value Fill colour for `NA` values. As in ggplot2, the stepped
 #'   colour bar keys none; a class legend ([guide_legend()]) shows a swatch.
 #'   Default `"grey80"`.
