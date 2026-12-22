@@ -308,6 +308,11 @@ interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
 equivalent, a jittered position — is \strong{reported} via a warning listing the dropped features, never
 silently diverged.
+
+On import, a layer's own inline \code{data} \code{values} are its data, as a layer's
+\verb{data =}. A view \code{transform} the export did not write (a \code{filter}, a
+\code{calculate}, ...) is reported and not applied, as is a layer's data given
+by name or URL.
 }
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = cyl)
