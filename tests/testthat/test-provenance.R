@@ -470,6 +470,27 @@ test_that("an unkeyed label has its own box at the element level", {
   expect_false(anyNA(pc$x0))
 })
 
+test_that("a label's text names only the rows of the labels it draws", {
+  df <- data.frame(x = 1:4, y = 1:4, s = c(3, 0, 4, 5), l = letters[1:4])
+  p <- vplot(df) |>
+    mark_label(x = x, y = y, label = l, size = s) |>
+    scale_size_identity()
+  prov <- Filter(function(e) e$mark == "label", plot_provenance(p))
+  expect_length(prov, 2L)
+  # the box and the text each draw rows 1, 3 and 4: the zero-size label
+  # draws neither
+  for (e in prov) {
+    expect_identical(e$rows, c(1L, 3L, 4L))
+  }
+  # the box is the label's one keyed element; the text stays unkeyed
+  sm <- scene_model_of(
+    vplot(transform(df, id = l)) |>
+      mark_label(x = x, y = y, label = l, size = s, data_id = id) |>
+      scale_size_identity()
+  )
+  expect_setequal(sm$elements$key[!is.na(sm$elements$key)], c("a", "c", "d"))
+})
+
 test_that("an unkeyed line has its box, and its static render is unchanged", {
   df <- data.frame(x = 1:4, y = c(1, 3, 2, 4), g = rep(c("a", "b"), each = 2))
   p <- vplot(df) |> mark_line(x = x, y = y, color = g)
