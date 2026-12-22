@@ -1544,6 +1544,103 @@ test_that("unmappable features are reported, not silently dropped", {
   expect_warning(spec_to_vegalite(p), "dropped")
 })
 
+test_that("a Vega-Lite view transform the import does not apply is reported", {
+  rows <- list(list(a = 1, b = 2), list(a = 2, b = 4), list(a = 3, b = 1))
+  enc <- list(
+    x = list(field = "a", type = "quantitative"),
+    y = list(field = "b", type = "quantitative")
+  )
+  # on a single view, a layered view, a layer and a facet
+  views <- list(
+    list(
+      data = list(values = rows),
+      transform = list(list(filter = "datum.a > 1")),
+      mark = "point",
+      encoding = enc
+    ),
+    list(
+      data = list(values = rows),
+      transform = list(list(calculate = "datum.a * 2", as = "a2")),
+      layer = list(list(mark = "point", encoding = enc))
+    ),
+    list(
+      data = list(values = rows),
+      layer = list(list(
+        transform = list(list(filter = "datum.a > 1")),
+        mark = "point",
+        encoding = enc
+      ))
+    ),
+    list(
+      data = list(values = lapply(rows, function(r) c(r, f = "u"))),
+      transform = list(list(calculate = "datum.a * 2", as = "a2")),
+      facet = list(field = "f", type = "nominal"),
+      spec = list(mark = "point", encoding = enc)
+    )
+  )
+  for (vl in views) {
+    expect_warning(
+      p <- spec_from_vegalite(vl),
+      "transform '(filter|calculate)'"
+    )
+    expect_identical(nrow(p@data), 3L)
+  }
+  # the transforms the export writes read back without a note: a stacking
+  # order and a filter of invalid values
+  d <- data.frame(
+    g = c("a", "a", "b", "b"),
+    h = factor(c("u", "v", "u", "v"), levels = c("v", "u")),
+    v = c(1, 2, 3, NA),
+    w = c(1, 2, 3, 4)
+  )
+  for (p in list(
+    vplot(d) |> mark_bar(x = g, y = w, fill = h),
+    vplot(d) |> mark_point(x = w, y = v, color = v)
+  )) {
+    vl <- suppressWarnings(spec_to_vegalite(p))
+    expect_false(is.null(vl$transform))
+    expect_no_warning(spec_from_vegalite(vl))
+  }
+})
+
+test_that("a Vega-Lite layer's own inline data imports as the layer's data", {
+  enc <- list(
+    x = list(field = "a", type = "quantitative"),
+    y = list(field = "b", type = "quantitative")
+  )
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 4))),
+    layer = list(
+      list(mark = "point", encoding = enc),
+      list(
+        data = list(values = list(list(a = 1.5, b = 3, lab = "hi"))),
+        mark = "text",
+        encoding = c(enc, list(text = list(field = "lab", type = "nominal")))
+      )
+    )
+  )
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_null(p@layers[[1]]@data)
+  expect_identical(
+    p@layers[[2]]@data,
+    data.frame(a = 1.5, b = 3, lab = "hi")
+  )
+  expect_identical(nrow(p@data), 2L)
+  expect_no_error(vellum::as_vellum_scene(p))
+  # a view with no data of its own draws its layers' rows
+  vl$data <- NULL
+  vl$layer[[1]]$data <- list(values = list(list(a = 1, b = 2)))
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(p@layers[[1]]@data, data.frame(a = 1, b = 2))
+  expect_no_error(vellum::as_vellum_scene(p))
+  # rows given by name are not there to read
+  vl$layer[[1]]$data <- list(name = "table")
+  expect_warning(
+    spec_from_vegalite(vl, data = data.frame(a = 1, b = 2)),
+    "layer data \\(not inline values\\)"
+  )
+})
+
 test_that("spec_to_vegalite can emit JSON", {
   skip_if_not_installed("jsonlite")
   p <- cars_pts()

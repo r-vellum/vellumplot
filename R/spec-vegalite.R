@@ -3184,6 +3184,11 @@ NULL
 #' equivalent — is **reported** via a warning listing the dropped features, never
 #' silently diverged.
 #'
+#' On import, a layer's own inline `data` `values` are its data, as a layer's
+#' `data =`. A view `transform` the export did not write (a `filter`, a
+#' `calculate`, ...) is reported and not applied, as is a layer's data given
+#' by name or URL.
+#'
 #' @param plot A [PlotSpec].
 #' @param vl A Vega-Lite spec as a parsed list or a JSON string.
 #' @param json For `spec_to_vegalite()`, return a JSON string instead of a list.
@@ -4021,6 +4026,60 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # The plain name a facet field is copied to when its own needs escaping.
 .VL_FACET_COPY <- "vellumplot_facet_"
 
+# The transforms of an imported view the import does not draw, reported
+# through `note`. Those the export writes and the import reads elsewhere
+# are left alone: a stacking order (read from the `order` channel) and a
+# filter of a field's invalid values (vellumplot leaves those rows out
+# itself). A nudged copy or a facet copy is taken off before this runs.
+.vl_note_transforms <- function(tr, note) {
+  if (!is.list(tr)) {
+    return(invisible())
+  }
+  if (!is.null(names(tr))) {
+    tr <- list(tr)
+  }
+  kinds <- c(
+    "aggregate",
+    "bin",
+    "calculate",
+    "density",
+    "extent",
+    "filter",
+    "flatten",
+    "fold",
+    "impute",
+    "joinaggregate",
+    "loess",
+    "lookup",
+    "pivot",
+    "quantile",
+    "regression",
+    "sample",
+    "stack",
+    "timeUnit",
+    "window"
+  )
+  for (t in tr) {
+    if (!is.list(t)) {
+      next
+    }
+    order_copy <- is.character(t$calculate) &&
+      isTRUE(t$as %in% c(.VL_STACK_ORDER, .VL_PIE_ORDER))
+    valid_filter <- is.list(t$filter) &&
+      isTRUE(t$filter$valid) &&
+      setequal(names(t$filter), c("field", "valid"))
+    if (order_copy || valid_filter) {
+      next
+    }
+    kind <- intersect(kinds, names(t))[1L]
+    if (is.na(kind)) {
+      kind <- names(t)[1L] %||% "?"
+    }
+    note(paste0("transform '", kind, "'"))
+  }
+  invisible()
+}
+
 # The reverse of that copy: a facet on a column `spec_to_vegalite()` copied
 # (a top-level `calculate` of `datum['<column>']` as `vellumplot_facet_<n>`)
 # facets on the column again, and the copy and its title go.
@@ -4594,6 +4653,7 @@ spec_from_vegalite <- function(
   view_to_layer <- function(v) {
     nudged <- .vl_position_nudge_from_vl(v)
     v <- nudged$view
+    .vl_note_transforms(v$transform, note_dropped)
     nudged$shifts <- c(nudged$shifts, top_shifts)
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
@@ -5206,6 +5266,14 @@ spec_from_vegalite <- function(
   }
 
   layers <- lapply(views, view_to_layer)
+  # the transforms of a layered view apply to each layer, and a facet's
+  # (outside its `spec`) to the whole
+  if (!is.null(view$layer)) {
+    .vl_note_transforms(view$transform, note_dropped)
+  }
+  if (!is.null(facet_ir)) {
+    .vl_note_transforms(vl$transform, note_dropped)
+  }
   pie_coord <- NULL
   for (k in seq_along(layers)) {
     pie_coord <- pie_coord %||% attr(layers[[k]], "vl_pie_coord")
@@ -5217,8 +5285,7 @@ spec_from_vegalite <- function(
   empty_rows <- is.list(vl$data$values) &&
     length(vl$data$values) &&
     all(lengths(vl$data$values) == 0L)
-  if (is.null(data) && !is.null(vl$data$values) && !empty_rows) {
-    rows <- vl$data$values
+  rows_to_df <- function(rows) {
     nm <- unique(unlist(lapply(rows, names)))
     cols <- lapply(nm, function(k) {
       # Type-tolerant column build: collect per-row values (NULL/missing -> NA)
@@ -5237,10 +5304,36 @@ spec_from_vegalite <- function(
         cols[[k]] <- .vl_hms_from(cols[[k]])
       }
     }
-    data <- as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+    out <- as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
+    for (k in setdiff(intersect(names(sorts), names(out)), continuous)) {
+      out[[k]] <- .vl_apply_sort(out[[k]], sorts[[k]])
+    }
+    out
   }
-  for (k in setdiff(intersect(names(sorts), names(data)), continuous)) {
-    data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])
+  if (is.null(data) && !is.null(vl$data$values) && !empty_rows) {
+    data <- rows_to_df(vl$data$values)
+  } else if (!is.null(data)) {
+    for (k in setdiff(intersect(names(sorts), names(data)), continuous)) {
+      data[[k]] <- .vl_apply_sort(data[[k]], sorts[[k]])
+    }
+  }
+  # A layer's own inline rows are its data, as a layer's `data =`. A rule's
+  # are its intercepts (read above), and a layer's rows given by name or URL
+  # are not here to read.
+  layer_data <- vector("list", length(views))
+  if (!is.null(view$layer)) {
+    for (k in seq_along(views)) {
+      ld <- views[[k]]$data
+      if (is.null(ld) || identical(layers[[k]]$mark, "rule")) {
+        next
+      }
+      vals <- if (is.list(ld)) ld$values
+      if (is.list(vals) && length(vals) && !all(lengths(vals) == 0L)) {
+        layer_data[[k]] <- rows_to_df(vals)
+      } else if (is.null(vals)) {
+        note_dropped("layer data (not inline values)")
+      }
+    }
   }
 
   layers <- lapply(layers, .vl_bin_time_units, data = data)
@@ -5258,7 +5351,10 @@ spec_from_vegalite <- function(
   }
   scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
-  ir <- list(version = .SPEC_VERSION, layers = layers)
+  # a layer with data of its own is built on that data, so its fields are
+  # checked against its own columns, and joins the plot's layers after
+  own <- !vapply(layer_data, is.null, logical(1))
+  ir <- list(version = .SPEC_VERSION, layers = layers[!own])
   if (length(scales)) {
     ir$scales <- scales
   }
@@ -5284,6 +5380,31 @@ spec_from_vegalite <- function(
     ))
   }
   out <- from_spec(ir, data = data, env = env, trusted = trusted)
+  if (any(own)) {
+    built <- vector("list", length(layers))
+    built[!own] <- out@layers
+    for (k in which(own)) {
+      ld <- layer_data[[k]]
+      one <- from_spec(
+        list(
+          version = .SPEC_VERSION,
+          layers = list(layers[[k]]),
+          data = .data_to_ir(ld)
+        ),
+        data = ld,
+        env = env,
+        trusted = trusted
+      )
+      built[[k]] <- one@layers[[1]]
+      built[[k]]@data <- ld
+    }
+    out@layers <- built
+    # a plot whose layers all bring their own rows draws on no rows of its
+    # own, as `vplot(data.frame())` does
+    if (is.null(out@data)) {
+      out@data <- data.frame()
+    }
+  }
   if (!trusted) {
     env <- .spec_sandbox()
   }
