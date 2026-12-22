@@ -1547,3 +1547,33 @@ test_that("a signif p-value of 0 or below machine precision reads as a bound", {
   expect_identical(.signif_label(1e-300, "p"), "p < 2.22e-16")
   expect_identical(.signif_label(0, "stars"), "****")
 })
+
+test_that("a signif p-value never rounds onto or across a star threshold", {
+  # each case: p, its label, its stars
+  cases <- list(
+    list(0.0499999, "p = 0.0499999", "*"),
+    list(0.04996, "p = 0.04996", "*"),
+    list(0.0495, "p = 0.0495", "*"),
+    list(0.05, "p = 0.05", "ns"),
+    list(0.0500001, "p = 0.05", "ns"),
+    list(0.0099999, "p = 0.0099999", "**"),
+    list(0.01, "p = 0.01", "*"),
+    list(0.000999999, "p = 0.000999999", "***"),
+    list(0.001, "p = 0.001", "**"),
+    list(9.99999e-05, "p = 9.99999e-05", "****"),
+    list(1e-04, "p = 0.0001", "***"),
+    list(0.0499999999999999, "p = 0.0499999999999999", "*")
+  )
+  for (k in cases) {
+    expect_identical(.signif_label(k[[1]], "p"), k[[2]], info = k[[1]])
+    expect_identical(.signif_label(k[[1]], "stars"), k[[3]], info = k[[1]])
+  }
+  # the value shown is on the same side of every threshold as p
+  thr <- c(1e-4, 1e-3, 1e-2, 0.05)
+  for (t0 in thr) {
+    for (p in t0 * (1 + c(-1e-9, -1e-6, -1e-3, 0, 1e-6, 1e-3))) {
+      shown <- as.numeric(sub("p = ", "", .signif_label(p, "p")))
+      expect_identical(shown < thr, p < thr, info = p)
+    }
+  }
+})

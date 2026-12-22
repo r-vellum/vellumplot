@@ -189,7 +189,8 @@ NULL
   paste(c(s1, s2, s3, s4), collapse = " ")
 }
 
-# The user-provided alt text (from labs(alt = )) if it is a single non-empty
+# The user-provided alt text (from labs(alt = ), or compose_annotation(alt = )
+# on a composition) if it is a single non-empty
 # string, else NULL. Shared by both plot_alt() branches.
 .manual_alt <- function(x) {
   manual <- x@labels$alt
@@ -208,8 +209,8 @@ NULL
 #' Text alternative (alt text) for a plot
 #'
 #' Returns the description used as the plot's text alternative for assistive
-#' technology. If [labs()] set an explicit `alt`, that string is returned
-#' verbatim; otherwise vellumplot generates a prose summary from the specification —
+#' technology. If [labs()] (or, on a composition, [compose_annotation()]) set
+#' an explicit `alt`, that string is returned verbatim; otherwise vellumplot generates a prose summary from the specification —
 #' the chart type, what each axis / colour / size encodes, the number of
 #' observations, and any faceting.
 #'

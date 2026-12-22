@@ -1189,3 +1189,23 @@ test_that("a collected nested size legend below the cells keeps to the page as a
     )
   }
 })
+
+test_that("compose_annotation(alt =) sets the composition's alt text", {
+  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  b <- vplot(mtcars) |> mark_point(x = hp, y = mpg)
+  txt <- "Two scatter plots: mpg falls with weight and with power."
+  comp <- hconcat(a, b) |> compose_annotation(title = "Fuel", alt = txt)
+  expect_identical(plot_alt(comp), txt)
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(comp))
+  expect_match(svg, paste0("<desc[^>]*>", txt, "</desc>"))
+  # the title it was given with still draws; a later call keeps the alt text
+  expect_identical(comp@labels$title, "Fuel")
+  later <- comp |> compose_annotation(caption = "Source: mtcars")
+  expect_identical(plot_alt(later), txt)
+  # without one, the generated summary stands
+  expect_match(plot_alt(hconcat(a, b)), "composition of 2 plots", fixed = TRUE)
+  expect_snapshot(error = TRUE, {
+    compose_annotation(hconcat(a, b), alt = c("a", "b"))
+    compose_annotation(hconcat(a, b), alt = quote(x^2))
+  })
+})

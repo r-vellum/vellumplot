@@ -1770,8 +1770,40 @@ NULL
   .emit_band(scene, L, scales, y1, y0, horizontal = identical(va, "x"))
 }
 
-# A staircase line: each segment is expanded into a horizontal-then-vertical
-# ("hv") or vertical-then-horizontal ("vh") pair before drawing.
+# The vertices of a staircase through points already in x order, as ggplot2's
+# `stairstep()` builds them: "hv" runs horizontal then vertical, "vh" vertical
+# then horizontal, and "mid" rises halfway between neighbouring x values.
+# `row` indexes the datum each vertex carries, as `stairstep()` carries the
+# other columns: with each segment coloured and reported from its start
+# (`.draw_var_width_segments()`), an "hv" riser takes the datum it rises to, a
+# "vh" riser and the tread after it the datum the riser leaves, and a tooltip
+# names the datum whose colour it shows. `w` indexes the datum whose width
+# each vertex takes, which follows y so a tread keeps one width.
+.stair_path <- function(sx, sy, dir) {
+  m <- length(sx)
+  ys <- rep(seq_len(m), each = 2L)
+  if (identical(dir, "mid")) {
+    xs <- rep(seq_len(m - 1L), each = 2L)
+    mid <- (sx[-m] + sx[-1L]) / 2
+    return(list(
+      x = c(sx[1L], mid[xs], sx[m]),
+      y = sy[ys],
+      row = c(1L, xs, m),
+      w = ys
+    ))
+  }
+  if (identical(dir, "vh")) {
+    xs <- ys[-2L * m]
+    ys <- c(1L, rep(seq_len(m)[-1L], each = 2L))
+  } else {
+    ys <- ys[-2L * m]
+    xs <- c(1L, rep(seq_len(m)[-1L], each = 2L))
+  }
+  list(x = sx[xs], y = sy[ys], row = xs, w = ys)
+}
+
+# A staircase line: the points of each series are expanded into the stairs of
+# `.stair_path()` before drawing.
 .emit_step <- function(scene, L, scales) {
   n <- L$n
   if (
@@ -1823,33 +1855,16 @@ NULL
     }
     ec <- if (!is.null(gcv)) gcv[o]
     if (m >= 2) {
-      if (identical(dir, "vh")) {
-        ex <- c(rep(sx[-m], each = 2), sx[m])
-        ey <- c(sy[1], rep(sy[-1], each = 2))
-        # The width expands like the coordinate that holds across a tread, so a
-        # tread is drawn at its own datum's width and only the riser blends.
-        if (!is.null(ew)) {
-          ew <- c(ew[1], rep(ew[-1], each = 2))
-        }
-        # The colour and the row each vertex reports follow the x coordinate,
-        # as ggplot2's `stairstep()` carries the other columns, so with each
-        # segment coloured and reported from its start
-        # (`.draw_var_width_segments()`) a riser and the tread after it take
-        # the datum the riser leaves, and a tooltip names the datum whose
-        # colour it shows.
-        er <- c(rep(o[-m], each = 2), o[m])
-        if (!is.null(ec)) ec <- c(rep(ec[-m], each = 2), ec[m])
-      } else {
-        ex <- c(sx[1], rep(sx[-1], each = 2))
-        ey <- c(rep(sy[-m], each = 2), sy[m])
-        if (!is.null(ew)) {
-          ew <- c(rep(ew[-m], each = 2), ew[m])
-        }
-        # the colour and the reported row follow the x coordinate (see "vh"
-        # above): a tread takes its own datum and a riser the datum it rises to
-        er <- c(o[1], rep(o[-1], each = 2))
-        if (!is.null(ec)) ec <- c(ec[1], rep(ec[-1], each = 2))
+      st <- .stair_path(sx, sy, dir)
+      ex <- st$x
+      ey <- st$y
+      # The width follows the coordinate that holds across a tread, so a tread
+      # is drawn at its own datum's width and only the riser blends.
+      if (!is.null(ew)) {
+        ew <- ew[st$w]
       }
+      er <- o[st$row]
+      if (!is.null(ec)) ec <- ec[st$row]
     } else {
       ex <- sx
       ey <- sy

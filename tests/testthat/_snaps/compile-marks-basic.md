@@ -15,3 +15,11 @@
       i A filled ribbon is a single polygon, so it takes one fill per series.
       i Map a discrete variable, set a group with one value per group, or use a constant fill.
 
+# mark_step() refuses a direction other than hv, vh or mid
+
+    Code
+      mark_step(vplot(d), x = x, y = y, direction = "diag")
+    Condition
+      Error in `mark_step()`:
+      ! `direction` must be one of "hv", "vh", or "mid", not "diag".
+
