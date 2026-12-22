@@ -156,11 +156,13 @@ NULL
   # colour and opacity, rides along per label.
   fs <- rep_len(.aes_size(L, scales, .aes_param(L, "size", 8)), n)
   # `hjust`/`vjust` may arrive as a constant param or (when passed a variable) a
-  # resolved value; check values first, like `.text_angle`. A single just applies
-  # to the whole batch, so take the first if a vector came through.
+  # resolved value; check values first, like `.text_angle`. Each label takes
+  # its own; a text grob has one justification, so the labels are drawn in
+  # one grob per justification below.
   hj <- L$values$hjust %||% .aes_param(L, "hjust", "centre")
   vj <- L$values$vjust %||% .aes_param(L, "vjust", "centre")
-  just <- c(hj[[1]], vj[[1]])
+  hrow <- rep_len(hj, n)
+  vrow <- rep_len(vj, n)
   # A missing size draws no label, as in ggplot2, and a zero size (where
   # `scale_size_area()` maps 0) draws one too small to see, so it is left out.
   keep <- .repel_keep(
@@ -204,38 +206,46 @@ NULL
   if (repel_on && identical(L$mark, "node_text")) {
     .repel_note_glyphs(.repel_name(0L), L, idx, xn[idx], yn[idx], scales)
   }
-  # "inward" / "outward" justify each label by where it sits in the panel, so
-  # labels that end up justified alike are drawn as one grob each. A repelled
-  # label is placed by the solver and stays centred.
+  # "inward" / "outward" justify each label by where it sits in the panel.
+  # Labels justified alike are drawn as one grob each. A repelled label is
+  # placed by the solver and stays centred, all of them in the one grob the
+  # solver moves.
   inout <- if (!repel_on) {
-    .inout_just(scales, xn[idx], yn[idx], ang[idx], hj, vj)
-  }
-  runs <- if (is.null(inout)) {
-    list(seq_along(idx))
-  } else {
-    key <- paste(inout$h, inout$v)
-    unname(split(seq_along(idx), factor(key, levels = unique(key))))
-  }
-  if (repel_on) {
-    just <- c(
-      if (.is_inout(hj)) "centre" else hj[[1]],
-      if (.is_inout(vj)) "centre" else vj[[1]]
+    .inout_just(
+      scales,
+      xn[idx],
+      yn[idx],
+      ang[idx],
+      .just_rows(hj, idx, n),
+      .just_rows(vj, idx, n)
     )
   }
+  # The resolved justifications are numbers; kept as numbers (not written
+  # into a character column) so `.line_align()` can read them.
+  if (!is.null(inout)) {
+    hrow <- vrow <- numeric(n)
+    hrow[idx] <- inout$h
+    vrow[idx] <- inout$v
+  }
+  if (repel_on) {
+    hrow[] <- if (.is_inout(hj)) "centre" else hj[[1]]
+    vrow[] <- if (.is_inout(vj)) "centre" else vj[[1]]
+  }
+  key <- paste(hrow[idx], vrow[idx])
+  runs <- unname(split(seq_along(idx), factor(key, levels = unique(key))))
   for (j in runs) {
     rows <- idx[j]
-    hj_j <- if (is.null(inout)) hj else inout$h[j[1]]
     scene <- .draw(
       scene,
       vellum::text_grob(
         .label_of(rows),
         xy$x[j],
         xy$y[j],
-        just = if (is.null(inout)) just else c(inout$h[j[1]], inout$v[j[1]]),
+        just = c(hrow[rows[1]], vrow[rows[1]]),
         rot = ang[rows],
         name = if (repel_on) .repel_name(0L),
         gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
-        align = .line_align(hj_j),
+        align = .line_align(hrow[rows[1]]),
         col = .one_or_all(col[rows]),
         alpha = .elem_alpha(alpha[rows]),
         fontsize = .one_or_all(fs[rows]),
@@ -258,7 +268,7 @@ NULL
         alpha = gp_alpha(alpha[i])
       )
     }
-    .note_label_templates(idx, tpl, just, ang, gp_of)
+    .note_label_templates(idx, tpl, function(i) c(hrow[i], vrow[i]), ang, gp_of)
   }
   scene
 }
@@ -271,10 +281,11 @@ NULL
 }
 
 # Record how each templated label of rows `idx` was drawn, by its animation
-# key, so the render can shape every frame's string the same way. `gp_of(i)`
-# is row `i`'s gpar: its own colour, opacity and size.
+# key, so the render can shape every frame's string the same way. `just_of(i)`
+# is row `i`'s justification and `gp_of(i)` its gpar: its own colour, opacity
+# and size.
 # Only keyed (animation identity) labels can be swapped per frame.
-.note_label_templates <- function(idx, tpl, just, ang, gp_of) {
+.note_label_templates <- function(idx, tpl, just_of, ang, gp_of) {
   actx <- .ctx_anim()
   k <- actx$k
   keys <- .ctx_plot()$layer$data_id
@@ -288,7 +299,7 @@ NULL
     }
     rec[[as.character(k)]][[keys[i]]] <- list(
       template = tpl[i],
-      just = just,
+      just = just_of(i),
       rot = ang[i],
       gp = gp_of(i)
     )
@@ -404,7 +415,6 @@ NULL
   if (!length(idx)) {
     return(scene)
   }
-  a <- .elem_alpha(alpha[idx])
   xy <- .nudge_xy(.xy_units(scales, xn[idx], yn[idx]), L, idx, scales)
   r_mm <- rep_len(r_mm, n)
   r_of <- function(j) vellum::vl_unit(.one_or_all(r_mm[idx[j]]), "mm")
@@ -426,7 +436,16 @@ NULL
   # repelled label is centred: the solver places boxes by their centres.
   hj <- L$values$hjust %||% .aes_param(L, "hjust", "centre")
   vj <- L$values$vjust %||% .aes_param(L, "vjust", "centre")
-  inout <- if (!repel_on) .inout_just(scales, xn[idx], yn[idx], ang, hj, vj)
+  inout <- if (!repel_on) {
+    .inout_just(
+      scales,
+      xn[idx],
+      yn[idx],
+      ang,
+      .just_rows(hj, idx, n),
+      .just_rows(vj, idx, n)
+    )
+  }
   if (is.null(inout)) {
     hj <- .label_just(hj, "h")
     vj <- .label_just(vj, "v")
@@ -512,23 +531,35 @@ NULL
       rows = idx[j]
     )
   }
-  scene <- .draw(
-    scene,
-    vellum::text_grob(
-      label[idx],
-      txy$x,
-      txy$y,
-      rot = .one_or_all(ang),
-      name = if (repel_on) .repel_name(0L),
-      gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
-      align = .line_align(hj),
-      col = .one_or_all(col[idx]),
-      alpha = a,
-      fontsize = .one_or_all(fs[idx]),
-      fontfamily = .one_or_all(family[idx]),
-      fontface = .one_or_all(face[idx])
+  # The lines of each label line up by its own hjust; a text grob aligns
+  # every label's lines alike, so the texts are one grob per alignment.
+  # Repelled labels stay in the one grob the solver moves, aligned by the
+  # first hjust.
+  al <- if (repel_on) {
+    rep(.line_align(hj), length(idx))
+  } else {
+    vapply(rep_len(hj, n)[idx], .line_align, character(1))
+  }
+  for (j in unname(split(seq_along(idx), factor(al, levels = unique(al))))) {
+    rows <- idx[j]
+    scene <- .draw(
+      scene,
+      vellum::text_grob(
+        label[rows],
+        txy$x[j],
+        txy$y[j],
+        rot = .one_or_all(ang[j]),
+        name = if (repel_on) .repel_name(0L),
+        gp = vellum::vl_gpar(lineheight = .TEXT_LINEHEIGHT),
+        align = al[j[1]],
+        col = .one_or_all(col[rows]),
+        alpha = .elem_alpha(alpha[rows]),
+        fontsize = .one_or_all(fs[rows]),
+        fontfamily = .one_or_all(family[rows]),
+        fontface = .one_or_all(face[rows])
+      )
     )
-  )
+  }
   scene
 }
 
@@ -650,6 +681,13 @@ NULL
 }
 
 .LABEL_METRICS <- c("ascent", "descent", "cap_height", "descender")
+
+# The justifications of the drawn rows `idx` (of `n`): a mapped one per row
+# is subset with them, so a left-out row does not shift the rest; a single
+# value stands for every row.
+.just_rows <- function(just, idx, n) {
+  if (length(just) > 1L) rep_len(just, n)[idx] else just
+}
 
 # Does a justification ask for "inward" or "outward"?
 .is_inout <- function(just) {
