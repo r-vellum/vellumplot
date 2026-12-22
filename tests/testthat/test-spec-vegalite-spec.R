@@ -1,0 +1,520 @@
+# spec_to_vegalite() / spec_from_vegalite(): the spec as a whole, JSON output, tooltips, transforms, layer data and nudges.
+
+test_that("round-trip preserves marks and field encodings", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = cyl) |>
+    mark_line(x = wt, y = mpg)
+  vl <- spec_to_vegalite(p)
+  p2 <- spec_from_vegalite(vl, data = mtcars)
+  s2 <- as_spec(p2)
+  expect_length(s2$layers, 2)
+  expect_identical(s2$layers[[1]]$mark, "point")
+  expect_identical(s2$layers[[2]]$mark, "line")
+  expect_identical(s2$layers[[1]]$encoding$x$field, "wt")
+  expect_identical(s2$layers[[1]]$encoding$color$field, "cyl")
+})
+
+test_that("importing a hand-written Vega-Lite spec yields a compilable plot", {
+  skip_if_not_installed("jsonlite")
+  vl <- '{
+    "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+    "data": {"values": [
+      {"a": 1, "b": 2, "g": "x"},
+      {"a": 2, "b": 5, "g": "y"},
+      {"a": 3, "b": 4, "g": "x"}
+    ]},
+    "mark": "point",
+    "encoding": {
+      "x": {"field": "a", "type": "quantitative"},
+      "y": {"field": "b", "type": "quantitative"},
+      "color": {"field": "g", "type": "nominal"}
+    }
+  }'
+  p <- spec_from_vegalite(vl)
+  expect_s7_class(p, PlotSpec)
+  expect_no_error(vellum::as_vellum_scene(p))
+})
+
+test_that("unmappable features are reported, not silently dropped", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, effects = list(glow())) |>
+    coord_polar()
+  expect_warning(spec_to_vegalite(p), "dropped")
+})
+
+test_that("a Vega-Lite view transform the import does not apply is reported", {
+  rows <- list(list(a = 1, b = 2), list(a = 2, b = 4), list(a = 3, b = 1))
+  enc <- list(
+    x = list(field = "a", type = "quantitative"),
+    y = list(field = "b", type = "quantitative")
+  )
+  # on a single view, a layered view, a layer and a facet
+  views <- list(
+    list(
+      data = list(values = rows),
+      transform = list(list(filter = "datum.a > 1")),
+      mark = "point",
+      encoding = enc
+    ),
+    list(
+      data = list(values = rows),
+      transform = list(list(calculate = "datum.a * 2", as = "a2")),
+      layer = list(list(mark = "point", encoding = enc))
+    ),
+    list(
+      data = list(values = rows),
+      layer = list(list(
+        transform = list(list(filter = "datum.a > 1")),
+        mark = "point",
+        encoding = enc
+      ))
+    ),
+    list(
+      data = list(values = lapply(rows, function(r) c(r, f = "u"))),
+      transform = list(list(calculate = "datum.a * 2", as = "a2")),
+      facet = list(field = "f", type = "nominal"),
+      spec = list(mark = "point", encoding = enc)
+    )
+  )
+  for (vl in views) {
+    expect_warning(
+      p <- spec_from_vegalite(vl),
+      "transform '(filter|calculate)'"
+    )
+    expect_identical(nrow(p@data), 3L)
+  }
+  # the transforms the export writes read back without a note: a stacking
+  # order and a filter of invalid values
+  d <- data.frame(
+    g = c("a", "a", "b", "b"),
+    h = factor(c("u", "v", "u", "v"), levels = c("v", "u")),
+    v = c(1, 2, 3, NA),
+    w = c(1, 2, 3, 4)
+  )
+  for (p in list(
+    vplot(d) |> mark_bar(x = g, y = w, fill = h),
+    vplot(d) |> mark_point(x = w, y = v, color = v)
+  )) {
+    vl <- suppressWarnings(spec_to_vegalite(p))
+    expect_false(is.null(vl$transform))
+    expect_no_warning(spec_from_vegalite(vl))
+  }
+})
+
+test_that("a Vega-Lite layer's own inline data imports as the layer's data", {
+  enc <- list(
+    x = list(field = "a", type = "quantitative"),
+    y = list(field = "b", type = "quantitative")
+  )
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 4))),
+    layer = list(
+      list(mark = "point", encoding = enc),
+      list(
+        data = list(values = list(list(a = 1.5, b = 3, lab = "hi"))),
+        mark = "text",
+        encoding = c(enc, list(text = list(field = "lab", type = "nominal")))
+      )
+    )
+  )
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_null(p@layers[[1]]@data)
+  expect_identical(
+    p@layers[[2]]@data,
+    data.frame(a = 1.5, b = 3, lab = "hi")
+  )
+  expect_identical(nrow(p@data), 2L)
+  expect_no_error(vellum::as_vellum_scene(p))
+  # a view with no data of its own draws its layers' rows
+  vl$data <- NULL
+  vl$layer[[1]]$data <- list(values = list(list(a = 1, b = 2)))
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(p@layers[[1]]@data, data.frame(a = 1, b = 2))
+  expect_no_error(vellum::as_vellum_scene(p))
+  # rows given by name are not there to read
+  vl$layer[[1]]$data <- list(name = "table")
+  expect_warning(
+    spec_from_vegalite(vl, data = data.frame(a = 1, b = 2)),
+    "layer data \\(not inline values\\)"
+  )
+})
+
+test_that("spec_to_vegalite can emit JSON", {
+  skip_if_not_installed("jsonlite")
+  p <- cars_pts()
+  json <- spec_to_vegalite(p, json = TRUE)
+  expect_match(json, "vega-lite")
+})
+
+test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(a = c(pi, 2, NA), b = c(1 / 3, 1e5, 2))
+  # the missing row warns as it is removed from the trained scales
+  vl <- suppressWarnings(
+    spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b), json = TRUE)
+  )
+  back <- jsonlite::fromJSON(vl, simplifyVector = FALSE)
+  rows <- back$data$values
+  expect_identical(rows[[1]]$a, pi)
+  expect_identical(rows[[1]]$b, 1 / 3)
+  expect_equal(rows[[2]]$b, 1e5)
+  expect_null(rows[[3]]$a)
+})
+
+test_that("spec_to_vegalite() degrades gracefully (never crashes) off the happy path", {
+  df <- data.frame(x = 1:6, y = 1:6, g = rep(c("a", "b"), 3))
+  # an unmapped mark, aesthetic, and scale transform each warn + drop, not crash
+  expect_warning(
+    vl <- quiet_smooth(spec_to_vegalite(
+      vplot(mtcars) |> mark_smooth(x = wt, y = mpg)
+    )),
+    "dropped"
+  )
+  expect_equal(vl$mark$type, "point") # unmapped mark falls back to point
+  expect_warning(
+    spec_to_vegalite(vplot(df) |> mark_line(x = x, y = y, linetype = g)),
+    "linetype"
+  )
+  expect_warning(
+    spec_to_vegalite(
+      vplot(df) |>
+        mark_point(x = x, y = y) |>
+        scale_y_continuous(trans = "reverse")
+    ),
+    "transform"
+  )
+  # happy path is unchanged (no warning)
+  expect_no_warning(spec_to_vegalite(
+    vplot(df) |> mark_point(x = x, y = y, color = g)
+  ))
+  # import likewise degrades an unmapped mark/channel rather than aborting
+  vl_in <- list(
+    mark = list(type = "trail"),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      theta = list(field = "b")
+    ),
+    data = list(values = list(list(a = 1, b = 2)))
+  )
+  expect_warning(spec_from_vegalite(vl_in), "trail|theta")
+})
+
+test_that("the tooltip channel imports and exports", {
+  base <- '{"data": {"values": [{"a": 1, "b": 3, "n": "x"}, {"a": 2, "b": 5, "n": "y"}]},
+    "mark": "point",
+    "encoding": {"x": {"field": "a", "type": "quantitative"},
+                 "y": {"field": "b", "type": "quantitative"}, TT}}'
+  with_tt <- function(tt) sub("TT", tt, base, fixed = TRUE)
+  tip <- function(p) rlang::quo_get_expr(p@layers[[1]]@interactivity$tooltip)
+
+  # one field: that column
+  p1 <- expect_silent(spec_from_vegalite(with_tt('"tooltip": {"field": "n"}')))
+  expect_identical(tip(p1), quote(n))
+
+  # an array: a "title: value" line per field
+  p2 <- spec_from_vegalite(with_tt(
+    '"tooltip": [{"field": "n", "title": "Name"}, {"field": "b"}]'
+  ))
+  expect_identical(tip(p2), quote(paste0("Name: ", n, "\n", "b: ", b)))
+
+  # `true`: every encoded field
+  p3 <- spec_from_vegalite(with_tt('"tooltip": true'))
+  expect_identical(tip(p3), quote(paste0("a: ", a, "\n", "b: ", b)))
+
+  # a constant
+  p4 <- spec_from_vegalite(with_tt('"tooltip": {"value": "hi"}'))
+  expect_identical(tip(p4), "hi")
+
+  # the imported plot renders, and its tooltip goes back out as it came in,
+  # each field typed
+  expect_no_error(vellum::as_vellum_scene(p2))
+  expect_identical(
+    spec_to_vegalite(p2)$encoding$tooltip,
+    list(
+      list(field = "n", title = "Name", type = "nominal"),
+      list(field = "b", type = "quantitative")
+    )
+  )
+  expect_true(spec_to_vegalite(p3)$encoding$tooltip)
+
+  # a vellumplot tooltip exports: a column as is, an expression as its fields
+  pt <- vplot(mtcars) |> mark_point(x = wt, y = mpg, tooltip = mpg)
+  expect_identical(
+    spec_to_vegalite(pt)$encoding$tooltip,
+    list(field = "mpg", type = "quantitative")
+  )
+  pe <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, tooltip = paste(cyl, gear))
+  expect_warning(vl <- spec_to_vegalite(pe), "tooltip expression")
+  expect_identical(
+    vl$encoding$tooltip,
+    list(
+      list(field = "cyl", type = "quantitative"),
+      list(field = "gear", type = "quantitative")
+    )
+  )
+})
+
+test_that("VL inline data rebuilds a column whose first row is missing/NA", {
+  skip_if_not_installed("jsonlite")
+  vl <- list(
+    mark = "point",
+    encoding = list(x = list(field = "a"), y = list(field = "b")),
+    data = list(
+      values = list(
+        list(b = 10), # row 1 has no "a"
+        list(a = 2, b = 20),
+        list(a = 3, b = 30)
+      )
+    )
+  )
+  spec <- spec_from_vegalite(vl)
+  # "a" is numeric c(NA, 2, 3), not a vapply type error keyed off row 1.
+  expect_type(spec@data$a, "double")
+  expect_equal(spec@data$a, c(NA, 2, 3))
+})
+
+test_that("a Vega-Lite channel collision is reported, not silently dropped", {
+  # color and fill both map onto the one Vega-Lite "color" channel.
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = factor(cyl), fill = factor(gear))
+  expect_warning(
+    r <- spec_to_vegalite(p),
+    "already used"
+  )
+})
+
+test_that("an exported tooltip types its fields", {
+  d <- data.frame(a = c(1, 2), g = c("u", "v"), b = c(3, 4))
+  vl <- spec_to_vegalite(vplot(d) |> mark_point(x = a, y = b, tooltip = g))
+  expect_identical(vl$encoding$tooltip, list(field = "g", type = "nominal"))
+  vl <- suppressWarnings(spec_to_vegalite(
+    vplot(d) |> mark_point(x = a, y = b, tooltip = paste(g, a))
+  ))
+  expect_identical(
+    vl$encoding$tooltip,
+    list(
+      list(field = "g", type = "nominal"),
+      list(field = "a", type = "quantitative")
+    )
+  )
+})
+
+test_that("an exported spec validates against the Vega-Lite schema", {
+  skip_on_cran()
+  validate <- vegalite_validator()
+  d <- data.frame(
+    a = c(1, 2, 3),
+    b = c(2, 5, 3),
+    g = c("u", "v", "u"),
+    day = as.Date("2020-01-01") + 0:2
+  )
+  plots <- list(
+    vplot(d) |> mark_point(x = a, y = b, color = g) |> labs(title = "t"),
+    vplot(d) |>
+      mark_point(x = a, y = b, shape = g) |>
+      scale_shape_manual(values = c("circle open", "star")),
+    vplot(d) |> mark_point(x = a, y = b, shape = "diamond open"),
+    vplot(d) |> mark_line(x = day, y = b),
+    vplot(d) |>
+      mark_line(x = day, y = b, color = g) |>
+      scale_x_date(breaks = as.Date("2020-01-02")) |>
+      scale_y_continuous(breaks = 3) |>
+      scale_color_discrete(breaks = "u"),
+    vplot(d) |> mark_point(x = a, y = b, color = day),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, color = g) |>
+      scale_color_manual(values = c(u = "red")),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, color = g) |>
+      scale_color_manual(values = c("red", "blue")),
+    vplot(d) |> mark_bar(y = g),
+    vplot(d) |> mark_pie(value = b, fill = g),
+    vplot(d) |> mark_donut(value = b, fill = g, color = "white"),
+    vplot(d) |> mark_boxplot(x = g, y = b),
+    vplot(d) |> mark_boxplot(x = g, y = b, color = g),
+    vplot(d) |> mark_boxplot(x = g, y = b, fill = g, color = "black"),
+    vplot(d) |> mark_boxplot(x = g, y = b, fill = "grey80", color = g),
+    vplot(transform(d, g = c("u", NA, "v"))) |>
+      mark_point(x = a, y = b, size = g),
+    vplot(d) |> mark_histogram(x = a, bins = 3),
+    # a binned date, which Vega-Lite bins in epoch milliseconds
+    vplot(d) |> mark_histogram(x = day, bins = 3),
+    vplot(transform(d, a = c(1, NA, 3))) |>
+      mark_point(x = b, y = day, color = a),
+    vplot(d) |> mark_point(x = a, y = b) |> facet_wrap(~g, scales = "free"),
+    vplot(transform(d, g = factor(g, levels = c("v", "u")))) |>
+      mark_point(x = g, y = b) |>
+      facet_wrap(~g)
+  )
+  for (p in plots) {
+    expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
+  }
+})
+
+test_that("a position_nudge() shift exports as a calculate on a continuous axis", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = c(1, 2, 3), b.c = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b.c, position = position_nudge(x = 0.5, y = -1))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(
+    vl$transform,
+    list(
+      list(
+        calculate = "isValid(datum['a']) ? datum['a'] + 0.5 : null",
+        as = "vellumplot_nudge_x"
+      ),
+      list(
+        calculate = "isValid(datum['b.c']) ? datum['b.c'] + -1 : null",
+        as = "vellumplot_nudge_y"
+      )
+    )
+  )
+  expect_identical(vl$encoding$x$field, "vellumplot_nudge_x")
+  expect_identical(vl$encoding$x$title, "a")
+  expect_identical(vl$encoding$y$title, "b.c")
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  # it reads back as the shift, and re-exports the same
+  back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(
+    p,
+    json = TRUE
+  )))
+  expect_identical(back@layers[[1]]@position, "nudge")
+  expect_identical(
+    as_spec(back)$layers[[1]]$stat_params,
+    list(nudge_x = 0.5, nudge_y = -1)
+  )
+  expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # in a layered plot the shift is the layer's own
+  layered <- vplot(d) |>
+    mark_point(x = a, y = b.c) |>
+    mark_text(x = a, y = b.c, label = g, position = position_nudge(y = 0.25))
+  vl <- expect_no_warning(spec_to_vegalite(layered))
+  expect_null(vl$transform)
+  expect_null(vl$layer[[1]]$transform)
+  expect_identical(
+    vl$layer[[2]]$transform,
+    list(list(
+      calculate = "isValid(datum['b.c']) ? datum['b.c'] + 0.25 : null",
+      as = "vellumplot_nudge_y"
+    ))
+  )
+  expect_true(validate(spec_to_vegalite(layered, json = TRUE)))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
+test_that("a nudged missing value stays missing, and a faceted nudge reads back", {
+  d <- data.frame(a = c(1, NA, 3), b = c(2, 5, 3), g = c("p", "p", "q"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.5))
+  # (vellumplot removes the row with no x; Vega-Lite drops its null too,
+  # where `null + 0.5` would draw it at 0.5)
+  vl <- suppressWarnings(spec_to_vegalite(p))
+  expect_match(vl$transform[[1]]$calculate, "^isValid\\(datum\\['a'\\]\\) \\?")
+  expect_match(vl$transform[[1]]$calculate, ": null$")
+  # a faceted single view keeps the transform at the top level, outside its
+  # inner spec
+  faceted <- p |> facet_wrap(~g)
+  vl <- suppressWarnings(spec_to_vegalite(faceted))
+  expect_identical(vl$spec$encoding$x$field, "vellumplot_nudge_x")
+  for (json in c(FALSE, TRUE)) {
+    back <- expect_no_warning(spec_from_vegalite(
+      suppressWarnings(spec_to_vegalite(faceted, json = json))
+    ))
+    expect_identical(back@layers[[1]]@position, "nudge")
+    expect_identical(back@layers[[1]]@stat_params$nudge_x, 0.5)
+    expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  }
+  expect_identical(
+    suppressWarnings(spec_to_vegalite(spec_from_vegalite(vl))),
+    vl
+  )
+})
+
+test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
+  # the copy's name is taken by a column, which it would overwrite
+  taken <- data.frame(a = 1:3, b = 1:3, vellumplot_nudge_x = 4:6)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(taken) |>
+        mark_point(x = a, y = b, position = position_nudge(x = 1))
+    ),
+    "a column is named 'vellumplot_nudge_x'"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  expect_null(vl$transform)
+  # in data too big to write inline too
+  big <- data.frame(a = seq_len(3000), b = 1, vellumplot_nudge_x = 1)
+  expect_warning(
+    vl <- spec_to_vegalite(
+      vplot(big) |> mark_point(x = a, y = b, position = position_nudge(x = 1))
+    ),
+    "a column is named 'vellumplot_nudge_x'"
+  )
+  expect_null(vl$data$values)
+  expect_null(vl$transform)
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  per_row <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3)))
+  expect_warning(
+    vl <- spec_to_vegalite(per_row),
+    "position_nudge\\(\\) x \\(one shift per row\\)"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  discrete <- vplot(d) |>
+    mark_point(x = g, y = b, position = position_nudge(x = 0.2))
+  expect_warning(spec_to_vegalite(discrete), "position_nudge\\(\\) x")
+  logged <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.2)) |>
+    scale_x_log10()
+  expect_warning(spec_to_vegalite(logged), "position_nudge\\(\\) x")
+  bars <- vplot(d) |>
+    mark_bar(x = g, y = b, position = position_nudge(y = 1))
+  expect_warning(spec_to_vegalite(bars), "position_nudge\\(\\) y")
+})
+
+test_that("a text mark's nudge exports as its dx and dy in pixels and imports back", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  # 96 px to the inch; Vega's dy runs down, a nudge_y up
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_text(x = a, y = b, label = g, nudge_x = -1, nudge_y = 2)
+  )
+  expect_equal(vl$mark$dx, -96 / 25.4)
+  expect_equal(vl$mark$dy, -2 * 96 / 25.4)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(back@layers[[1]]@params$nudge_x, -1)
+  expect_identical(back@layers[[1]]@params$nudge_y, 2)
+  expect_identical(
+    spec_to_vegalite(back)$mark[c("dx", "dy")],
+    vl$mark[c("dx", "dy")]
+  )
+  # a label exports its nudge too; no nudge writes neither property
+  vl <- spec_to_vegalite(
+    vplot(d) |> mark_label(x = a, y = b, label = g, nudge_y = 1)
+  )
+  expect_equal(vl$mark$dy, -96 / 25.4)
+  expect_null(vl$mark$dx)
+  vl <- spec_to_vegalite(vplot(d) |> mark_text(x = a, y = b, label = g))
+  expect_null(vl$mark$dx)
+  expect_null(vl$mark$dy)
+})
+
+test_that("a text nudge that differs by row is reported, one the same on every row exports", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_text(
+      x = a,
+      y = b,
+      label = g,
+      nudge_x = c(1, 2, 3),
+      nudge_y = c(2, 2, 2)
+    )
+  expect_warning(vl <- spec_to_vegalite(p), "nudge_x \\(one per row\\)")
+  expect_null(vl$mark$dx)
+  expect_equal(vl$mark$dy, -2 * 96 / 25.4)
+  # a dx Vega-Lite computes is reported on import
+  vl$mark$dx <- list(expr = "datum.a")
+  expect_warning(spec_from_vegalite(vl), "mark dx")
+})
