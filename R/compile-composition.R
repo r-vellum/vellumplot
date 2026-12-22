@@ -645,6 +645,10 @@ NULL
   }
   lay$band_col <- gm$first_col
   lay$ncol_total <- gm$last_col - gm$first_col + 1L
+  # the figure grid's tracks, which the remapped panel rows and columns
+  # index (`.panel_cell_mm()` reads a panel's track weight from them)
+  lay$grid_widths <- widths
+  lay$grid_heights <- heights
   # (with its top marginal, as a lone marginal plot's legend is centred on
   # its panel and marginal)
   lay$legend_span <- range(lay$panel_row, lay$marg_top_row, na.rm = TRUE)
@@ -929,6 +933,8 @@ NULL
     if (isTRUE(plans[[i]]$lay$respect)) {
       out[] <- min(out)
     }
+    # mm per null unit of the figure grid (see `.lay_panel_mm()`)
+    attr(out, "per_null") <- one$mm
     if (all(out > 0)) out
   }
   # Each cell draws through the plot drawer into its tracks of the shared

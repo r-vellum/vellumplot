@@ -101,10 +101,19 @@ Marks that draw a variable's distribution as a filled shape.
 \code{mark_violin()} draws a mirrored kernel density of \code{y} per categorical \code{x}
 (like a boxplot's footprint); \code{mark_ridgeline()} draws a kernel density of \code{x}
 per categorical \code{y} as overlapping ridges. \code{mark_dotplot()} bins \code{x} and
-stacks one dot per observation. As in ggplot2, a mapped \code{weight} weights
-\code{mark_violin()}'s density (its bandwidth is still chosen from the values
-alone), and on \code{mark_dotplot()} is the number of dots a row stands for, so
-it must be a whole number.
+stacks one dot per observation. As in ggplot2's \code{geom_dotplot()} (its
+default \code{method = "dotdensity"}), a bin starts at the first value past the
+previous bin's end and is centred on the range of its values; a dot is
+one bin wide on the \code{x} axis, so the dots of a stack and of neighbouring
+bins touch, and the stacks rise from y = 0 on a 0-1 "count" axis whose
+numbers mean nothing (hide it with \code{scale_y_continuous(breaks = NULL)}).
+A \code{size} is ignored, with a warning. The whole layer is binned together and
+the dots of every group (a mapped \code{fill}, say) stack in one pile per bin,
+as \code{geom_dotplot(binpositions = "all", stackgroups = TRUE)}; ggplot2's
+default bins each group on its own and overlaps their stacks. As in
+ggplot2, a mapped \code{weight} weights \code{mark_violin()}'s density (its bandwidth
+is still chosen from the values alone), and on \code{mark_dotplot()} is the
+number of dots a row stands for, so it must be a whole number.
 }
 \details{
 \code{mark_violin()} draws a violin at most 0.8 of the band wide, where

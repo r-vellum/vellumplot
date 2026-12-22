@@ -362,11 +362,10 @@ test_that("partial limits on a reversed axis are filled in its own space", {
 
 test_that("mark_dotplot() bins over the scale range", {
   d <- data.frame(v = c(1, 1.5, 2, 3, 4))
-  # the dot centres sit on a grid of bin width `bw` from the smallest value
+  # every bin is `bw` wide
   on_grid <- function(p, bw) {
-    x <- suppressWarnings(.build_panels(p))$panels[[1]]$resolved[[1]]$values$x
-    k <- (x - min(d$v)) / bw - 0.5
-    isTRUE(all(abs(k - round(k)) < 1e-8))
+    v <- suppressWarnings(.build_panels(p))$panels[[1]]$resolved[[1]]$values
+    isTRUE(all(abs(v$xmax - v$xmin - bw) < 1e-8))
   }
   # on its own: a 30th of the data range
   expect_true(on_grid(vplot(d) |> mark_dotplot(x = v), 3 / 30))

@@ -470,6 +470,32 @@ NULL
   "grob"
 )
 
+# The mm size (w, h) of panel `p` of layout `lay`, from `pm`, the plot
+# context's `panel_mm`. A panel on a lighter track than the others
+# (`facet_grid(space = "free")`) is that much smaller: its track's null weight
+# times the mm per null unit `pm` carries (`attr(pm, "per_null")`, set where
+# `pm` is solved, for a lone plot and for a composition cell alike, and for
+# an aspect-locked layout too, whose `pm` is squared to its shorter side for
+# the marks that fit a square). Without it, `pm` itself. NULL when `pm` is.
+.panel_cell_mm <- function(lay, p, pm) {
+  if (is.null(pm)) {
+    return(NULL)
+  }
+  per <- attr(pm, "per_null")
+  if (is.null(per)) {
+    return(c(w = pm[["w"]], h = pm[["h"]]))
+  }
+  track <- function(u, i, axis) {
+    w <- if (isTRUE(i <= length(u))) .null_weight(u[i]) else 0
+    if (w > 0) w * per[[axis]] else pm[[axis]]
+  }
+  # in a composition cell the panel tracks index the figure grid
+  c(
+    w = track(lay$grid_widths %||% lay$widths, lay$panel_col[p$c], "w"),
+    h = track(lay$grid_heights %||% lay$heights, lay$panel_row[p$r], "h")
+  )
+}
+
 .dp_draw_panels <- function(scene, dp) {
   spec <- dp$spec
   co <- dp$co
@@ -523,6 +549,8 @@ NULL
     )
     # node glyphs a repelled node label's leader stops at
     psc$node_glyphs <- .node_glyphs(p$resolved, psc)
+    # this panel's own mm size, for emitters that size marks to the panel
+    psc$panel_mm <- .panel_cell_mm(lay, p, .ctx_plot()$layout$panel_mm)
     pname <- sprintf("panel-%d-%d", p$r, p$c)
     # The viewport name: unique per composition cell and inset.
     vname <- .scope_name(dp$scope, pname)

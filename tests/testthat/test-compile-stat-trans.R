@@ -123,8 +123,10 @@ test_that("a dot plot on a log x bins on the log axis", {
     vplot(d) |> mark_dotplot(x = x, binwidth = 0.1) |> scale_x_log10()
   )
   # bins 0.1 wide in log10 units: one stack per decade
-  expect_equal(r$y, c(0.5, 1.5, 0.5, 1.5, 0.5, 1.5))
-  expect_equal(log10(r$x), c(0.05, 0.05, 1.05, 1.05, 2.05, 2.05))
+  expect_equal(r$.stackpos, c(0.5, 1.5, 0.5, 1.5, 0.5, 1.5))
+  # each centred on its values' range in log10 units
+  ctr <- (log10(c(1, 10, 100)) + log10(c(1.1, 11, 110))) / 2
+  expect_equal(log10(r$x), rep(ctr, each = 2))
 })
 
 test_that("a window computes on the data values in data order", {

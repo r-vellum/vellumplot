@@ -161,13 +161,101 @@ test_that("mark_dotplot() bins and stacks one dot per observation", {
     d
   )
   sdf <- vellumplot:::.apply_stat(L)
-  # one row per observation, y = stack height within the bin
+  # one row per observation, each at y = 0 with its place in the stack
   expect_equal(nrow(sdf$values$x |> as.data.frame()), 5L)
-  expect_equal(max(sdf$values$y), 2.5) # three 1's stacked -> heights 0.5,1.5,2.5
+  expect_equal(sdf$values$y, rep(0, 5))
+  # three 1's stacked -> places 0.5, 1.5, 2.5
+  expect_equal(max(sdf$values$.stackpos), 2.5)
 })
 
 test_that("mark_dotplot() renders", {
   expect_renders(vplot(df) |> mark_dotplot(x = v))
+})
+
+# The dots' circles in the SVG, as their centres and radii (px).
+dot_circles <- function(p) {
+  svg <- scene_svg_of(p)
+  m <- regmatches(svg, gregexpr("<circle [^>]*>", svg))[[1]]
+  num <- function(a) {
+    as.numeric(sub(paste0('.* ', a, '="([-0-9.]+)".*'), "\\1", m))
+  }
+  data.frame(cx = num("cx"), cy = num("cy"), r = num("r"))
+}
+
+test_that("mark_dotplot() dots are one bin wide and touch, as geom_dotplot()", {
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4))
+  c0 <- dot_circles(
+    vplot(d) |> mark_dotplot(x = v, binwidth = 1.5)
+  )
+  expect_identical(nrow(c0), 5L)
+  r <- unique(round(c0$r, 1))
+  expect_length(r, 1L)
+  # neighbouring bins sit one diameter apart, so their dots touch
+  expect_equal(diff(sort(unique(c0$cx))), rep(2 * r, 2), tolerance = 0.01)
+  # a stack rises one diameter per dot
+  stack <- sort(c0$cy[c0$cx == min(c0$cx)], decreasing = TRUE)
+  expect_equal(diff(-stack), rep(2 * r, 2), tolerance = 0.01)
+  # the bin edges train x, so the outer dots are not cut off: bins centred
+  # on 1, 2.5 and 4, each 1.5 wide
+  b <- .build_panels(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5))
+  expect_equal(b$scales$x$data_range, c(0.25, 4.75))
+})
+
+test_that("mark_dotplot() bins as geom_dotplot()'s dot density", {
+  skip_if_not_installed("ggplot2")
+  # each bin's centre and its count, from the resolved layer and from ggplot2
+  bins_of <- function(p) {
+    v <- .build_panels(p)$panels[[1]]$resolved[[1]]$values
+    n <- table(round(v$x, 10))
+    data.frame(x = as.numeric(names(n)), count = as.vector(n))
+  }
+  gg_bins <- function(d, var, binwidth = NULL) {
+    g <- ggplot2::ggplot(d, ggplot2::aes(.data[[var]])) +
+      ggplot2::geom_dotplot(binwidth = binwidth)
+    ld <- suppressMessages(ggplot2::layer_data(g))
+    ld <- unique(ld[c("x", "count")])
+    data.frame(x = ld$x, count = ld$count)
+  }
+  d <- data.frame(v = c(1, 1.2, 1.4, 2, 3.1, 3.3, 5, 5.1, 5.2, 5.3, 7))
+  expect_equal(
+    bins_of(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5)),
+    gg_bins(d, "v", 1.5)
+  )
+  # and with the default bin width, a 30th of the range
+  expect_equal(
+    bins_of(vplot(faithful) |> mark_dotplot(x = waiting)),
+    gg_bins(faithful, "waiting")
+  )
+  expect_equal(
+    bins_of(vplot(mtcars) |> mark_dotplot(x = mpg, binwidth = 1)),
+    gg_bins(mtcars, "mpg", 1)
+  )
+})
+
+test_that("mark_dotplot() draws a 0-1 count axis, as geom_dotplot()", {
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4))
+  b <- .build_panels(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5))
+  expect_equal(b$scales$y$domain, c(-0.05, 1.05))
+  expect_identical(b$titles$title$y, "count")
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(d, ggplot2::aes(v)) +
+    ggplot2::geom_dotplot(binwidth = 1.5)
+  gb <- ggplot2::ggplot_build(g)
+  expect_equal(gb$layout$panel_params[[1]]$y.range, b$scales$y$domain)
+})
+
+test_that("mark_dotplot() stacks along x under coord_flip()", {
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4))
+  c0 <- dot_circles(
+    vplot(d) |>
+      mark_dotplot(x = v, binwidth = 1.5) |>
+      coord_flip()
+  )
+  r <- unique(round(c0$r, 1))
+  expect_length(r, 1L)
+  expect_equal(diff(sort(unique(c0$cy))), rep(2 * r, 2), tolerance = 0.01)
+  stack <- sort(c0$cx[c0$cy == max(c0$cy)])
+  expect_equal(diff(stack), rep(2 * r, 2), tolerance = 0.01)
 })
 
 # Density-shape marks draw geometry beyond the raw data range (the
@@ -1170,4 +1258,93 @@ test_that("mark_boxplot(width =) sets the box width, and a nudged box widens the
   gg <- ggplot2::ggplot(d, ggplot2::aes(g, y, fill = f)) +
     ggplot2::geom_boxplot(width = 0.5, position = "dodge")
   expect_equal(d2_x(d2_rects(p)), d2_x(d2_gg_rects(gg)))
+})
+
+test_that("mark_dotplot() sizes its dots to each panel's own width", {
+  # with `space = "free_x"` a panel is as wide as its x range, so a bin is as
+  # many mm wide in both panels and the dots are the same size
+  d <- data.frame(
+    v = c(1, 5, 5, 10, 20, seq(110, 200, by = 10)),
+    g = rep(c("a", "b"), c(5, 10))
+  )
+  p <- vplot(d) |>
+    mark_dotplot(x = v, binwidth = 1) |>
+    facet_grid(cols = vars(g), scales = "free_x", space = "free_x")
+  c0 <- dot_circles(p)
+  expect_identical(nrow(c0), 15L)
+  expect_length(unique(round(c0$r, 2)), 1L)
+  # and so inside a composition, beside a plot of its own
+  solo <- vplot(d) |> mark_dotplot(x = v, binwidth = 1)
+  c1 <- dot_circles(hconcat(solo, p))
+  expect_identical(nrow(c1), 30L)
+  # the faceted plot's 15 dots (drawn after the lone plot's) share one size
+  expect_length(unique(round(c1$r[16:30], 2)), 1L)
+  # and it is one bin wide: dots one bin apart in a stack touch
+  b <- c1[16:30, ]
+  stack <- b[b$cx == b$cx[duplicated(b$cx)][1], ]
+  expect_equal(abs(diff(stack$cy)), 2 * stack$r[1], tolerance = 0.01)
+  # on equal panels, each panel's dots follow its own x range
+  q <- vplot(d) |>
+    mark_dotplot(x = v, binwidth = 1) |>
+    facet_grid(cols = vars(g), scales = "free_x")
+  expect_length(unique(round(dot_circles(q)$r, 2)), 2L)
+})
+
+test_that("mark_dotplot() dots are one bin wide on an aspect-locked panel", {
+  # bins centred 1.5 apart, one bin width: neighbouring stacks touch, so the
+  # dots are as wide as the bins are far apart, along the binned axis
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4), g = c("a", "a", "a", "b", "b"))
+  base <- vplot(d) |> mark_dotplot(x = v, binwidth = 1.5)
+  one_bin <- function(p, along = "cx") {
+    c0 <- dot_circles(p)
+    r <- unique(round(c0$r, 2))
+    expect_length(r, 1L)
+    gaps <- diff(sort(unique(round(c0[[along]], 2))))
+    expect_equal(gaps, rep(2 * c0$r[1], length(gaps)), tolerance = 0.01)
+  }
+  one_bin(base |> coord_fixed())
+  one_bin(base |> theme(aspect.ratio = 0.3))
+  one_bin(base |> coord_flip() |> theme(aspect.ratio = 0.3), along = "cy")
+  # a free-x facet grid of fixed aspect: each panel's dots fit its own bins
+  c1 <- dot_circles(
+    base |>
+      facet_grid(cols = vars(g), scales = "free_x", space = "free_x") |>
+      coord_fixed()
+  )
+  expect_length(unique(round(c1$r, 2)), 1L)
+  b <- c1[c1$cx > max(c1$cx[1:3]), ]
+  expect_equal(diff(sort(b$cx)), 2 * b$r[1], tolerance = 0.01)
+})
+
+test_that("mark_dotplot() stacks SVG icon dots as it stacks circles", {
+  d <- data.frame(v = c(1, 1, 1, 2.5))
+  got <- list()
+  draw <- .draw
+  testthat::local_mocked_bindings(
+    .draw = function(scene, grob, rows = NULL) {
+      if (S7::S7_inherits(grob, vellum:::grob_path)) {
+        got[[length(got) + 1L]] <<- grob
+      }
+      draw(scene, grob, rows)
+    },
+    .package = "vellumplot"
+  )
+  vellum::as_vellum_scene(
+    vplot(d) |>
+      mark_dotplot(x = v, binwidth = 1.5, shape = "M0 0 L10 0 L10 10 Z")
+  )
+  expect_length(got, 4L)
+  off <- vapply(got, function(g) vctrs::field(g@y, "offset")[1], numeric(1))
+  # the three icons of the first bin rise one step each; the lone icon of
+  # the second bin sits at the bottom
+  expect_equal(diff(off[1:3]), rep(off[2] - off[1], 2))
+  expect_gt(off[2] - off[1], 0)
+  expect_equal(off[4], off[1])
+})
+
+test_that("mark_dotplot() ignores a size, with a warning, and draws no size legend", {
+  d <- data.frame(v = c(1, 1, 2.5), s = c(1, 2, 3))
+  expect_snapshot(p <- vplot(d) |> mark_dotplot(x = v, size = s))
+  expect_null(p@layers[[1]]@encoding$size)
+  expect_null(.build_panels(p)$scales$size)
 })

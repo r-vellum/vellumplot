@@ -580,7 +580,7 @@ NULL
   hexbin = list(x = "x", y = "y"),
   bin = list(x = c("x", "xmin", "xmax")),
   density = list(x = "x"),
-  dotplot = list(x = "x"),
+  dotplot = list(x = c("x", "xmin", "xmax")),
   summary = list(y = c("y", "ymin", "ymax")),
   aggregate = list(y = "y"),
   outlier = list(y = "y"),
@@ -1707,8 +1707,9 @@ NULL
     L$values$height <- sdf$height
   }
   # A hexbin on a transformed axis keeps its hex centres in native units too
-  # (`.hex_native_centres()`), which `.emit_hex()` draws at.
-  for (nm in intersect(c(".x_native", ".y_native"), names(sdf))) {
+  # (`.hex_native_centres()`), which `.emit_hex()` draws at; a dot plot keeps
+  # each dot's place in its stack, which `.emit_point()` lays out.
+  for (nm in intersect(c(".x_native", ".y_native", ".stackpos"), names(sdf))) {
     L$values[[nm]] <- sdf[[nm]]
   }
   # Contour stats emit ordered vertices grouped into pieces (one polyline/band per
@@ -4122,9 +4123,10 @@ NULL
   )
 }
 
-# A dot plot: bin x into equal-width bins and stack one dot per observation
-# within its bin. Returns one row per observation with x = bin centre and
-# y = stack height (0.5, 1.5, ...), for the point emitter.
+# A dot plot: bin x into dot-density bins and stack one dot per observation
+# within its bin. Returns one row per observation with x = bin centre, its
+# bin's edges, and `.stackpos` = its place in the stack (0.5, 1.5, ...), for
+# the point emitter.
 .stat_dotplot <- function(L) {
   x0 <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
   # Each dot is one observation, so it keeps its input row (`.rows`): colour and
@@ -4168,7 +4170,11 @@ NULL
   if (!is.finite(bw) || bw <= 0) {
     bw <- 1
   }
-  bin <- floor((x - min(x)) / bw)
+  # The bins are laid as ggplot2's default `method = "dotdensity"` lays them
+  # (`densitybin()`): in x order, a value at or past the current bin's end
+  # starts a new bin `bw` wide, and each bin is centred on the range of its
+  # values, so a dot stack sits over the values it counts.
+  bin <- .dotdensity_bins(x, bw)
   if (!is.null(grp)) {
     o <- order(bin, gk[rows])
     rows <- rows[o]
@@ -4176,13 +4182,40 @@ NULL
     bin <- bin[o]
   }
   stack <- stats::ave(seq_along(bin), bin, FUN = seq_along)
+  centre <- (stats::ave(x, bin, FUN = min) + stats::ave(x, bin, FUN = max)) / 2
+  # As ggplot2's `stat_bindot()`, every dot sits at y = 0 and the layer spans
+  # y 0 to 1: the stack is laid out at draw time, one dot diameter (the bin
+  # width along x) per dot, so its height on the y axis means nothing. The bin
+  # edges train x, so the outer dots are not cut off.
   out <- data.frame(
-    x = min(x) + (bin + 0.5) * bw,
-    y = stack - 0.5,
+    x = centre,
+    xmin = centre - 0.5 * bw,
+    xmax = centre + 0.5 * bw,
+    y = 0,
+    ymin = 0,
+    ymax = 1,
+    .stackpos = stack - 0.5,
     count = 1,
     .rows = rows
   )
   .stat_dropped(out, which(!is.finite(x0)))
+}
+
+# The dot-density bin of each of the sorted values `x`, as ggplot2's
+# `densitybin()` numbers them: a value at or past the end of the current bin
+# opens the next one, which ends `bw` after it.
+.dotdensity_bins <- function(x, bw) {
+  bin <- integer(length(x))
+  k <- 0L
+  end <- -Inf
+  for (i in seq_along(x)) {
+    if (x[i] >= end) {
+      k <- k + 1L
+      end <- x[i] + bw
+    }
+    bin[i] <- k
+  }
+  bin
 }
 
 # Window (rolling / cumulative / offset) operations on an x-ordered y series.

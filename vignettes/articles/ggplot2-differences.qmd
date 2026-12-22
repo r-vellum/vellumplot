@@ -340,6 +340,20 @@ lattice is more correct.
 
 There is no option for ggplot2's lattice.
 
+### A grouped dot plot stacks its groups together
+
+`mark_dotplot()` bins the whole layer at once, and the dots of every group
+(a mapped `fill`, say) stack in one pile per bin, each group a band of it.
+ggplot2's `geom_dotplot()` by default bins each group on its own
+(`binpositions = "bygroup"`) and draws each group's stacks from the axis, so
+groups that share a bin overlap.
+
+Why: overlapping stacks hide dots, and a single pile per bin keeps every dot
+visible and counts the bin as a whole.
+
+This matches `geom_dotplot(binpositions = "all", stackgroups = TRUE)`. There
+is no option for ggplot2's default.
+
 ### Missing weights count as zero, without a warning
 
 vellumplot treats an `NA` weight as 0 on every mark that takes a `weight`.

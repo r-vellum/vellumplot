@@ -3213,6 +3213,9 @@ NULL
   if (isTRUE(lay$respect)) {
     out[] <- min(out)
   }
+  # mm per null unit, so a panel on a lighter track (`facet_grid(space =
+  # "free")`) or of a locked aspect finds its own size (`.panel_cell_mm()`)
+  attr(out, "per_null") <- m
   if (!all(is.finite(out)) || any(out <= 0)) NULL else out
 }
 
