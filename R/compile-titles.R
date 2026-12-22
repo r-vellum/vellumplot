@@ -146,8 +146,13 @@ NULL
 # The axis a spec layer's bin stat (`mark_histogram()`, `mark_freqpoly()`) or
 # non-bar count stat (`mark_text(stat = "count")`) puts its counts on: x when
 # it bins or counts along y (an explicit `orientation = "y"`, or a `y` with no
-# `x`, `.bar_orient()`), else y; NULL for any other layer.
+# `x`, `.bar_orient()`), else y; NULL for any other layer. A dot plot
+# (`mark_dotplot()`) bins along x and puts its 0-1 "count" axis on y, as
+# ggplot2's `geom_dotplot()` titles it.
 .stat_count_axis <- function(layer) {
+  if (identical(layer@stat, "dotplot")) {
+    return("y")
+  }
   bin <- identical(layer@stat, "bin")
   count <- identical(layer@stat, "count") &&
     layer@mark %in% c("text", "label")

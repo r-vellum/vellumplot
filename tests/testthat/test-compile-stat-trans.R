@@ -123,7 +123,7 @@ test_that("a dot plot on a log x bins on the log axis", {
     vplot(d) |> mark_dotplot(x = x, binwidth = 0.1) |> scale_x_log10()
   )
   # bins 0.1 wide in log10 units: one stack per decade
-  expect_equal(r$y, c(0.5, 1.5, 0.5, 1.5, 0.5, 1.5))
+  expect_equal(r$.stackpos, c(0.5, 1.5, 0.5, 1.5, 0.5, 1.5))
   expect_equal(log10(r$x), c(0.05, 0.05, 1.05, 1.05, 2.05, 2.05))
 })
 

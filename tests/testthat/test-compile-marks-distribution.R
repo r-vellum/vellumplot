@@ -161,13 +161,69 @@ test_that("mark_dotplot() bins and stacks one dot per observation", {
     d
   )
   sdf <- vellumplot:::.apply_stat(L)
-  # one row per observation, y = stack height within the bin
+  # one row per observation, each at y = 0 with its place in the stack
   expect_equal(nrow(sdf$values$x |> as.data.frame()), 5L)
-  expect_equal(max(sdf$values$y), 2.5) # three 1's stacked -> heights 0.5,1.5,2.5
+  expect_equal(sdf$values$y, rep(0, 5))
+  # three 1's stacked -> places 0.5, 1.5, 2.5
+  expect_equal(max(sdf$values$.stackpos), 2.5)
 })
 
 test_that("mark_dotplot() renders", {
   expect_renders(vplot(df) |> mark_dotplot(x = v))
+})
+
+# The dots' circles in the SVG, as their centres and radii (px).
+dot_circles <- function(p) {
+  svg <- scene_svg_of(p)
+  m <- regmatches(svg, gregexpr("<circle [^>]*>", svg))[[1]]
+  num <- function(a) {
+    as.numeric(sub(paste0('.* ', a, '="([-0-9.]+)".*'), "\\1", m))
+  }
+  data.frame(cx = num("cx"), cy = num("cy"), r = num("r"))
+}
+
+test_that("mark_dotplot() dots are one bin wide and touch, as geom_dotplot()", {
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4))
+  c0 <- dot_circles(
+    vplot(d) |> mark_dotplot(x = v, binwidth = 1.5)
+  )
+  expect_identical(nrow(c0), 5L)
+  r <- unique(round(c0$r, 1))
+  expect_length(r, 1L)
+  # neighbouring bins sit one diameter apart, so their dots touch
+  expect_equal(diff(sort(unique(c0$cx))), rep(2 * r, 2), tolerance = 0.01)
+  # a stack rises one diameter per dot
+  stack <- sort(c0$cy[c0$cx == min(c0$cx)], decreasing = TRUE)
+  expect_equal(diff(-stack), rep(2 * r, 2), tolerance = 0.01)
+  # the bin edges train x, so the outer dots are not cut off
+  b <- .build_panels(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5))
+  expect_equal(b$scales$x$data_range, c(1, 5.5))
+})
+
+test_that("mark_dotplot() draws a 0-1 count axis, as geom_dotplot()", {
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4))
+  b <- .build_panels(vplot(d) |> mark_dotplot(x = v, binwidth = 1.5))
+  expect_equal(b$scales$y$domain, c(-0.05, 1.05))
+  expect_identical(b$titles$title$y, "count")
+  skip_if_not_installed("ggplot2")
+  g <- ggplot2::ggplot(d, ggplot2::aes(v)) +
+    ggplot2::geom_dotplot(binwidth = 1.5)
+  gb <- ggplot2::ggplot_build(g)
+  expect_equal(gb$layout$panel_params[[1]]$y.range, b$scales$y$domain)
+})
+
+test_that("mark_dotplot() stacks along x under coord_flip()", {
+  d <- data.frame(v = c(1, 1, 1, 2.5, 4))
+  c0 <- dot_circles(
+    vplot(d) |>
+      mark_dotplot(x = v, binwidth = 1.5) |>
+      coord_flip()
+  )
+  r <- unique(round(c0$r, 1))
+  expect_length(r, 1L)
+  expect_equal(diff(sort(unique(c0$cy))), rep(2 * r, 2), tolerance = 0.01)
+  stack <- sort(c0$cx[c0$cy == max(c0$cy)])
+  expect_equal(diff(stack), rep(2 * r, 2), tolerance = 0.01)
 })
 
 # Density-shape marks draw geometry beyond the raw data range (the

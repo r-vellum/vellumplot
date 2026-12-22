@@ -244,7 +244,7 @@ test_that("mark_dotplot() draws a row as `weight` dots", {
   v <- resolved(vplot(d) |> mark_dotplot(x = x, weight = w, binwidth = 0.5))
   expect_equal(v$n, 6L)
   expect_equal(as.vector(table(v$values$x)), c(3L, 3L))
-  expect_equal(max(v$values$y), 2.5)
+  expect_equal(max(v$values$.stackpos), 2.5)
   expect_error(
     resolved(vplot(d) |> mark_dotplot(x = x, weight = w / 2)),
     "whole non-negative"

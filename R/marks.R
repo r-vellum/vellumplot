@@ -3600,7 +3600,11 @@ mark_qq_line <- function(
 #' `mark_violin()` draws a mirrored kernel density of `y` per categorical `x`
 #' (like a boxplot's footprint); `mark_ridgeline()` draws a kernel density of `x`
 #' per categorical `y` as overlapping ridges. `mark_dotplot()` bins `x` and
-#' stacks one dot per observation. As in ggplot2, a mapped `weight` weights
+#' stacks one dot per observation. As in ggplot2's `geom_dotplot()`, a dot is
+#' one bin wide on the `x` axis, so the dots of a stack and of neighbouring
+#' bins touch, and the stacks rise from y = 0 on a 0-1 "count" axis whose
+#' numbers mean nothing (hide it with `scale_y_continuous(breaks = NULL)`).
+#' The `size` aesthetic does not change the dots. As in ggplot2, a mapped `weight` weights
 #' `mark_violin()`'s density (its bandwidth is still chosen from the values
 #' alone), and on `mark_dotplot()` is the number of dots a row stands for, so
 #' it must be a whole number.
