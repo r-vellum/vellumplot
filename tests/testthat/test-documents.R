@@ -67,3 +67,13 @@ test_that("render_all() validates its input", {
   expect_error(render_all(list(1, 2), c("a", "b")), "must be a plot")
   expect_error(render_all(p1, "a.png"), "must be a list")
 })
+
+test_that("render_all() words its path errors for plots", {
+  d <- withr::local_tempdir()
+  expect_snapshot(error = TRUE, {
+    render_all(list(p1, p2), d, workers = 1L)
+    render_all(list(a = p1, p2), d, workers = 1L)
+    render_all(list(p1, p2), "a.png", workers = 1L)
+  })
+  expect_length(list.files(d), 0L)
+})
