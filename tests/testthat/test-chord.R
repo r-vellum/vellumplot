@@ -297,8 +297,17 @@ test_that("chord labels fit three stacked cells", {
     value = c(3, 4, 2)
   )
   p <- vchord(flows, from, to, value)
-  big <- chord_ring(p)
-  small <- chord_ring(vconcat(p, p, p, width = 4, height = 8))
+  # the drawn ring's width as a share of the shorter side of the (first)
+  # plot's background
+  ring_share <- function(x) {
+    m <- vellum::scene_model(vellum::as_vellum_scene(x))
+    bg <- m$panels[grepl("plot-background$", m$panels$name), ][1, ]
+    el <- m$elements
+    sec <- el[el$mark == "sector" & el$x < bg$x1 & el$y < bg$y1, ]
+    (max(sec$x + sec$w) - min(sec$x)) / min(bg$x1 - bg$x0, bg$y1 - bg$y0)
+  }
+  big <- ring_share(p)
+  small <- ring_share(vconcat(p, p, p, width = 4, height = 8))
   expect_lt(small, big)
   expect_gt(small, 0)
 })
