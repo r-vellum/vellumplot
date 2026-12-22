@@ -204,6 +204,16 @@ chord_ring <- function(p) {
   out
 }
 
+# The chord's drawn ring width as a share of the shorter side of its plot's
+# background (the first cell's, in a composition).
+chord_ring_share <- function(x) {
+  m <- vellum::scene_model(vellum::as_vellum_scene(x))
+  bg <- m$panels[grepl("plot-background$", m$panels$name), ][1, ]
+  el <- m$elements
+  sec <- el[el$mark == "sector" & el$x < bg$x1 & el$y < bg$y1, ]
+  (max(sec$x + sec$w) - min(sec$x)) / min(bg$x1 - bg$x0, bg$y1 - bg$y0)
+}
+
 test_that("chord labels fit the real panel: margin, titles, composition", {
   flows <- data.frame(
     from = c("Northern Territories", "Basin and Range", "East"),
@@ -217,9 +227,11 @@ test_that("chord labels fit the real panel: margin, titles, composition", {
   boxed <- chord_ring(
     p |> labs(title = "Title", subtitle = "Sub") |> theme(plot.margin = 20)
   )
-  cell <- chord_ring(hconcat(p, p, width = 6, height = 3))
   expect_lt(boxed, alone)
-  expect_lt(cell, alone)
+  expect_lt(
+    chord_ring_share(hconcat(p, p, width = 6, height = 3)),
+    chord_ring_share(p)
+  )
   # Without labels nothing needs room: the ring keeps its radius.
   bare <- vchord(flows, from, to, value, label = FALSE)
   expect_equal(chord_ring(bare), vellumplot:::.CHORD_R_OUT)
@@ -297,17 +309,8 @@ test_that("chord labels fit three stacked cells", {
     value = c(3, 4, 2)
   )
   p <- vchord(flows, from, to, value)
-  # the drawn ring's width as a share of the shorter side of the (first)
-  # plot's background
-  ring_share <- function(x) {
-    m <- vellum::scene_model(vellum::as_vellum_scene(x))
-    bg <- m$panels[grepl("plot-background$", m$panels$name), ][1, ]
-    el <- m$elements
-    sec <- el[el$mark == "sector" & el$x < bg$x1 & el$y < bg$y1, ]
-    (max(sec$x + sec$w) - min(sec$x)) / min(bg$x1 - bg$x0, bg$y1 - bg$y0)
-  }
-  big <- ring_share(p)
-  small <- ring_share(vconcat(p, p, p, width = 4, height = 8))
+  big <- chord_ring_share(p)
+  small <- chord_ring_share(vconcat(p, p, p, width = 4, height = 8))
   expect_lt(small, big)
   expect_gt(small, 0)
 })
