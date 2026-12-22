@@ -1187,14 +1187,11 @@ test_that("an angle turns each label's box with its text, as ggplot2", {
     function(g) S7::S7_inherits(g, vellum:::grob_roundrect),
     grobs
   )
-  turned <- vapply(
-    boxes,
-    function(g) if (is.null(g@vp)) 0 else g@vp@angle,
-    numeric(1)
-  )
-  # the level label stays in the batch; each turned one is its own box,
-  # rotated about its anchor
-  expect_setequal(turned, c(0, 45, 90))
+  # level and turned boxes are one grob, each box turned about its centre by
+  # its own angle
+  expect_length(boxes, 1L)
+  expect_identical(boxes[[1]]@rot, df$a)
+  expect_null(boxes[[1]]@vp)
   tx <- Filter(
     function(g) identical(g@label, df$lab),
     .text_grobs(
@@ -1208,8 +1205,41 @@ test_that("an angle turns each label's box with its text, as ggplot2", {
     function(g) S7::S7_inherits(g, vellum:::grob_roundrect),
     .grobs_of(vplot(df) |> mark_label(x = x, y = y, label = lab, angle = 30))
   )
-  expect_length(boxes, 3L)
-  expect_true(all(vapply(boxes, function(g) g@vp@angle, numeric(1)) == 30))
+  expect_length(boxes, 1L)
+  expect_identical(boxes[[1]]@rot, 30)
+})
+
+test_that("a turned label's box sits where a box turned about its anchor sits", {
+  # a box offset (dx, dy) mm from its anchor by its justification, turned by
+  # `a` about the anchor, has its centre at the offset turned by `a`
+  df <- data.frame(x = 0.5, y = 0.5, lab = "Wide label")
+  centre_mm <- function(a, h, v) {
+    g <- Filter(
+      function(g) S7::S7_inherits(g, vellum:::grob_roundrect),
+      .grobs_of(
+        vplot(df) |>
+          mark_label(x = x, y = y, label = lab, angle = a, hjust = h, vjust = v)
+      )
+    )[[1]]
+    off <- function(u) {
+      o <- vctrs::field(u, "offset")
+      if (is.null(o)) 0 else as.numeric(o)
+    }
+    c(off(g@x), off(g@y))
+  }
+  level <- centre_mm(0, 0, 0)
+  expect_true(all(level > 0))
+  for (a in c(30, 90, 200)) {
+    t <- a * pi / 180
+    expect_equal(
+      centre_mm(a, 0, 0),
+      c(
+        level[1] * cos(t) - level[2] * sin(t),
+        level[1] * sin(t) + level[2] * cos(t)
+      ),
+      tolerance = 1e-6
+    )
+  }
 })
 
 test_that("a zero size draws no label, as ggplot2 draws it unseen", {
