@@ -223,6 +223,31 @@ NULL
 # scales from here. Chosen so a default icon reads as an icon, not a dot.
 .SVG_MARKER_MM <- 5
 
+# The dots of a dot plot, laid out as ggplot2's `geom_dotplot()` draws them:
+# each dot's diameter is the bin width measured along the binned axis (`x`,
+# drawn vertically under `coord_flip()`), so the dots of a bin touch, and each
+# dot sits that many diameters above y = 0 as its place in the stack
+# (`.stackpos`) says. The panel's size is known once the layout is solved
+# (the plot context's `panel_mm`), so both come out in millimetres: `r`, the
+# radius `points_grob()` draws, and `off`, the offset along the stacking
+# axis. ggplot2 sizes the dots from the first bin's width, and so does this.
+.dot_stack <- function(L, scales, n) {
+  sc <- scales$x
+  dia <- abs(sc$map(L$values$xmax[1L]) - sc$map(L$values$xmin[1L]))
+  span <- abs(diff(sc$domain))
+  pm <- .ctx_plot()$layout$panel_mm
+  len <- if (is.null(pm)) NA_real_ else pm[[if (.flipped(scales)) "h" else "w"]]
+  # with no panel size known, dots are drawn as on a 100 mm panel
+  if (!isTRUE(is.finite(len) && len > 0)) {
+    len <- 100
+  }
+  d_mm <- if (isTRUE(is.finite(dia) && span > 0)) dia / span * len else 0
+  list(
+    r = rep_len(d_mm / 2, n),
+    off = d_mm * rep_len(L$values$.stackpos %||% 0.5, n)
+  )
+}
+
 .emit_line <- function(scene, L, scales) {
   n <- L$n
   if (
@@ -1776,31 +1801,6 @@ NULL
   y0 <- rep_len(.clamp_baseline(sc$map(lo_d), sc$domain), n)
   y1 <- rep_len(sc$map(hi_d), n)
   .emit_band(scene, L, scales, y1, y0, horizontal = identical(va, "x"))
-}
-
-# The dots of a dot plot, laid out as ggplot2's `geom_dotplot()` draws them:
-# each dot's diameter is the bin width measured along the binned axis (`x`,
-# drawn vertically under `coord_flip()`), so the dots of a bin touch, and each
-# dot sits that many diameters above y = 0 as its place in the stack
-# (`.stackpos`) says. The panel's size is known once the layout is solved
-# (the plot context's `panel_mm`), so both come out in millimetres: `r`, the
-# radius `points_grob()` draws, and `off`, the offset along the stacking
-# axis. ggplot2 sizes the dots from the first bin's width, and so does this.
-.dot_stack <- function(L, scales, n) {
-  sc <- scales$x
-  dia <- abs(sc$map(L$values$xmax[1L]) - sc$map(L$values$xmin[1L]))
-  span <- abs(diff(sc$domain))
-  pm <- .ctx_plot()$layout$panel_mm
-  len <- if (is.null(pm)) NA_real_ else pm[[if (.flipped(scales)) "h" else "w"]]
-  # with no panel size known, dots are drawn as on a 100 mm panel
-  if (!isTRUE(is.finite(len) && len > 0)) {
-    len <- 100
-  }
-  d_mm <- if (isTRUE(is.finite(dia) && span > 0)) dia / span * len else 0
-  list(
-    r = rep_len(d_mm / 2, n),
-    off = d_mm * rep_len(L$values$.stackpos %||% 0.5, n)
-  )
 }
 
 # A staircase line: each segment is expanded into a horizontal-then-vertical
