@@ -634,7 +634,7 @@ NULL
       fontsize = 100,
       unit = "mm"
     )
-    m[rows, ] <- rep(one[.LABEL_METRICS], each = length(rows))
+    m[rows, ] <- rep(unlist(one[.LABEL_METRICS]), each = length(rows))
   }
   k <- size / 100
   list(
