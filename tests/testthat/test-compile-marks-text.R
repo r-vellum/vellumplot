@@ -1282,3 +1282,41 @@ test_that("each label takes its own hjust and vjust, as ggplot2", {
     list(df$lab[c(1, 4)], df$lab[2], df$lab[3])
   )
 })
+
+test_that("\"inward\" lines up each label's lines by its resolved hjust", {
+  d <- data.frame(x = 1:3, y = 1:3, l = c("a\nlo", "b\nmid", "c\nhi"))
+  for (fn in list(mark_text, mark_label)) {
+    tx <- Filter(
+      function(g) all(g@label %in% d$l),
+      .text_grobs(vplot(d) |> fn(x = x, y = y, label = l, hjust = "inward"))
+    )
+    al <- unlist(lapply(tx, function(g) {
+      setNames(rep(g@align, length(g@label)), g@label)
+    }))
+    expect_identical(unname(al[d$l]), c("left", "centre", "right"))
+  }
+})
+
+test_that("a left-out row does not shift the others' hjust", {
+  # row 1 has no size, so it is not drawn; rows 2 and 3 keep their own hjust
+  d <- data.frame(
+    x = 1:3,
+    y = 1:3,
+    l = c("one", "two", "three"),
+    h = c("inward", "left", "right"),
+    s = c(NA, 8, 8)
+  )
+  tx <- Filter(
+    function(g) all(g@label %in% d$l),
+    suppressWarnings(.text_grobs(
+      vplot(d) |>
+        mark_text(x = x, y = y, label = l, hjust = h, size = s) |>
+        scale_size_identity()
+    ))
+  )
+  just <- unlist(lapply(tx, function(g) {
+    setNames(rep(g@just[1], length(g@label)), g@label)
+  }))
+  expect_identical(.label_just(just[c("two", "three")], "h"), c(0, 1))
+  expect_false("one" %in% names(just))
+})

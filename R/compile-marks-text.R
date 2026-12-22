@@ -211,9 +211,19 @@ NULL
   # placed by the solver and stays centred, all of them in the one grob the
   # solver moves.
   inout <- if (!repel_on) {
-    .inout_just(scales, xn[idx], yn[idx], ang[idx], hj, vj)
+    .inout_just(
+      scales,
+      xn[idx],
+      yn[idx],
+      ang[idx],
+      .just_rows(hj, idx, n),
+      .just_rows(vj, idx, n)
+    )
   }
+  # The resolved justifications are numbers; kept as numbers (not written
+  # into a character column) so `.line_align()` can read them.
   if (!is.null(inout)) {
+    hrow <- vrow <- numeric(n)
     hrow[idx] <- inout$h
     vrow[idx] <- inout$v
   }
@@ -426,7 +436,16 @@ NULL
   # repelled label is centred: the solver places boxes by their centres.
   hj <- L$values$hjust %||% .aes_param(L, "hjust", "centre")
   vj <- L$values$vjust %||% .aes_param(L, "vjust", "centre")
-  inout <- if (!repel_on) .inout_just(scales, xn[idx], yn[idx], ang, hj, vj)
+  inout <- if (!repel_on) {
+    .inout_just(
+      scales,
+      xn[idx],
+      yn[idx],
+      ang,
+      .just_rows(hj, idx, n),
+      .just_rows(vj, idx, n)
+    )
+  }
   if (is.null(inout)) {
     hj <- .label_just(hj, "h")
     vj <- .label_just(vj, "v")
@@ -662,6 +681,13 @@ NULL
 }
 
 .LABEL_METRICS <- c("ascent", "descent", "cap_height", "descender")
+
+# The justifications of the drawn rows `idx` (of `n`): a mapped one per row
+# is subset with them, so a left-out row does not shift the rest; a single
+# value stands for every row.
+.just_rows <- function(just, idx, n) {
+  if (length(just) > 1L) rep_len(just, n)[idx] else just
+}
 
 # Does a justification ask for "inward" or "outward"?
 .is_inout <- function(just) {
