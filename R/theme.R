@@ -49,7 +49,11 @@ NULL
   )
 }
 
-.theme_default <- function() .theme_gray_complete()
+# The default theme is the same list every time, so it is built once per
+# session (`.theme_cache`, R/theme-tree.R) rather than on every compile.
+.theme_default <- function() {
+  .theme_cache$default %||% (.theme_cache$default <- .theme_gray_complete())
+}
 
 .check_base_text <- function(
   base_size,
