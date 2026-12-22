@@ -620,3 +620,21 @@ test_that("minor tick elements inherit from their side's tick element", {
     rt[["axis.ticks.y.right"]]@linewidth
   )
 })
+
+test_that("theme() checks plot.title.position and plot.caption.position", {
+  expect_error(
+    theme(cars_pts(), plot.title.position = "left"),
+    "plot.title.position"
+  )
+  expect_error(
+    theme(cars_pts(), plot.caption.position = 1),
+    "plot.caption.position"
+  )
+  q <- theme(cars_pts(), plot.title.position = "plot")
+  expect_identical(
+    plot_theme(spec_from_json(spec_to_json(q)))[["plot.title.position"]],
+    "plot"
+  )
+  bad <- sub('"plot"', '"left"', spec_to_json(q), fixed = TRUE)
+  expect_error(spec_from_json(bad), "plot.title.position")
+})

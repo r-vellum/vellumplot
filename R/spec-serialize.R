@@ -1498,6 +1498,11 @@ NULL
   if (!is.null(rec$settings[["strip.placement"]])) {
     .check_strip_placement(rec$settings[["strip.placement"]], call = NULL)
   }
+  for (nm in c("plot.title.position", "plot.caption.position")) {
+    if (!is.null(rec$settings[[nm]])) {
+      .check_band_position(rec$settings[[nm]], nm, call = NULL)
+    }
+  }
   rec$settings <- lapply(rec$settings, function(v) {
     if (is.list(v) && identical(names(v), "rel")) rel(unlist(v$rel)) else v
   })

@@ -126,7 +126,11 @@ NULL
   strip.clip = "inherit", # "on" / "off": clip strip text to its strip
   # "inside" / "outside": the top strips between a secondary x axis and the
   # panels, or outside its labels
-  strip.placement = "inside"
+  strip.placement = "inside",
+  # "panel" / "plot": the title and subtitle, and the caption, span the
+  # panel columns or the whole plot
+  plot.title.position = "panel",
+  plot.caption.position = "panel"
 )
 
 # The tick-length settings each length inherits from, in order, as ggplot2's
@@ -217,6 +221,23 @@ NULL
   if (!is.character(val) || length(val) != 1L || !val %in% .STRIP_PLACEMENT) {
     cli::cli_abort(
       "{.field strip.placement} must be one of {.or {.val {(.STRIP_PLACEMENT)}}}.",
+      call = call
+    )
+  }
+  invisible(val)
+}
+
+# The values `plot.title.position` and `plot.caption.position` take
+# (ggplot2's): "panel" (the default) aligns the bands with the panels,
+# "plot" with the whole plot.
+.BAND_POSITION <- c("panel", "plot")
+
+# Check a `plot.title.position` or `plot.caption.position` value (from
+# `theme()` or a spec read back).
+.check_band_position <- function(val, nm, call = rlang::caller_env()) {
+  if (!is.character(val) || length(val) != 1L || !val %in% .BAND_POSITION) {
+    cli::cli_abort(
+      "{.field {nm}} must be one of {.or {.val {(.BAND_POSITION)}}}.",
       call = call
     )
   }
@@ -434,6 +455,8 @@ NULL
         .check_strip_clip(args[[nm]], call = call)
       } else if (nm == "strip.placement") {
         .check_strip_placement(args[[nm]], call = call)
+      } else if (nm %in% c("plot.title.position", "plot.caption.position")) {
+        .check_band_position(args[[nm]], nm, call = call)
       } else if (nm == "legend.position.inside") {
         if (!is.null(args[[nm]]) && !.is_npc_pair(args[[nm]])) {
           cli::cli_abort(

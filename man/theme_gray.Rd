@@ -108,7 +108,13 @@ character count instead.
 secondary x axis on top, and the right strips of \code{\link[=facet_grid]{facet_grid()}} when it
 has a secondary y axis, as in ggplot2: \code{"inside"} (the default) puts
 them between the axis and the panels, \code{"outside"} between the axis's
-title and its labels.}
+title and its labels.
+\code{plot.title.position} sets what the title and subtitle align with, as in
+ggplot2: \code{"panel"} (the default) spans the panels, so a left-aligned
+title starts at the panels' left edge; \code{"plot"} spans the whole plot,
+so it starts at the plot's margin, left of the axis. The tag keeps the
+plot's top-left corner either way. \code{plot.caption.position} does the same
+for the caption.}
 
 \item{panel_bg, grid_col, label_col, strip_bg}{Colours (or \code{NA} to draw nothing)
 for the panel background, gridlines, axis-label/legend text, and facet strip

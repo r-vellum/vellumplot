@@ -441,6 +441,19 @@ NULL
   label
 }
 
+# Whether the band of element `el` ("plot.title", "plot.subtitle" or
+# "plot.caption") spans the panel columns rather than the whole plot: the
+# theme's `plot.title.position` (title and subtitle) or
+# `plot.caption.position` is "panel", as in ggplot2 by default.
+.band_on_panels <- function(rt, el) {
+  key <- if (identical(el, "plot.caption")) {
+    "plot.caption.position"
+  } else {
+    "plot.title.position"
+  }
+  identical(rt[[key]] %||% "panel", "panel")
+}
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -1709,7 +1722,8 @@ NULL
         }
       )
       hj <- rt[[el]]@hjust %||% hjust
-      list(h = h, w = tw, hj = hj)
+      # (a band aligned with the panels never reaches a legend beside them)
+      list(h = h, w = tw, hj = hj, reach = tag || !.band_on_panels(rt, el))
     }
     top <- Filter(
       Negate(is.null),
@@ -1723,6 +1737,9 @@ NULL
     # does band `b`'s text reach a legend `lw` mm wide on side `sd`? (a
     # band that wraps, or on an unknown width, fills it)
     reaches <- function(b, sd, lw) {
+      if (!b$reach) {
+        return(FALSE)
+      }
       if (!is.finite(band_w) || b$w >= band_w) {
         return(TRUE)
       }
@@ -2091,6 +2108,25 @@ NULL
     }
   }
 
+  # The title and subtitle, and the caption, span the panel columns
+  # (`plot.title.position`, `plot.caption.position` "panel", ggplot2's
+  # default) or the plot's, and wrap to that width.
+  panel_span_w <- .centred_room_mm(
+    .tk_units(W),
+    c(panel_col[1], panel_col[C]),
+    band_w,
+    just = 0
+  )
+  if (!is.finite(panel_span_w)) {
+    panel_span_w <- NA_real_
+  }
+  title_w <- if (.band_on_panels(rt, "plot.title")) panel_span_w else band_w
+  caption_w <- if (.band_on_panels(rt, "plot.caption")) {
+    panel_span_w
+  } else {
+    band_w
+  }
+
   # --- rows: [ tag? | title? | subtitle? | col-strip? |
   #             (strip? panel xlabels?)xR | xlabels? | xtitle | caption? ] ---
   # The tag, title, and subtitle bands stack above the panels (the tag in the
@@ -2107,7 +2143,7 @@ NULL
   title_row <- if (!is.null(labels$title)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.title"]], labels$title, 2 * .PAD_MM, band_w)
+      .track_h_band(rt[["plot.title"]], labels$title, 2 * .PAD_MM, title_w)
     )
   } else {
     NA_integer_
@@ -2115,7 +2151,7 @@ NULL
   subtitle_row <- if (!is.null(labels$subtitle)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.subtitle"]], labels$subtitle, .PAD_MM, band_w)
+      .track_h_band(rt[["plot.subtitle"]], labels$subtitle, .PAD_MM, title_w)
     )
   } else {
     NA_integer_
@@ -2263,7 +2299,7 @@ NULL
   caption_row <- if (!is.null(labels$caption)) {
     .tk_add(
       H,
-      .track_h_band(rt[["plot.caption"]], labels$caption, .PAD_MM, band_w)
+      .track_h_band(rt[["plot.caption"]], labels$caption, .PAD_MM, caption_w)
     )
   } else {
     NA_integer_
@@ -2523,6 +2559,9 @@ NULL
     band_w = band_w,
     band_col = if (any(bands_off)) band_col,
     band_ncol = if (any(bands_off)) band_ncol,
+    # the widths (mm) the title and subtitle, and the caption, wrap to
+    title_w = title_w,
+    caption_w = caption_w,
     xwrap_mm = xwrap_mm,
     x2wrap_mm = x2wrap_mm,
     strip_wrap_mm = strip_wrap_mm,

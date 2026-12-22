@@ -316,6 +316,12 @@ NULL
 #'   has a secondary y axis, as in ggplot2: `"inside"` (the default) puts
 #'   them between the axis and the panels, `"outside"` between the axis's
 #'   title and its labels.
+#'   `plot.title.position` sets what the title and subtitle align with, as in
+#'   ggplot2: `"panel"` (the default) spans the panels, so a left-aligned
+#'   title starts at the panels' left edge; `"plot"` spans the whole plot,
+#'   so it starts at the plot's margin, left of the axis. The tag keeps the
+#'   plot's top-left corner either way. `plot.caption.position` does the same
+#'   for the caption.
 #' @param base_size Base text size in points (default 11). Every text element
 #'   is sized relative to it, so `theme_gray(base_size = 14)` scales titles,
 #'   axis text, legend text and strips together.
