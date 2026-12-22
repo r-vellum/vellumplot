@@ -132,6 +132,12 @@ them stay in the data (drawn past the axis), where vellumplot removes them
 same counts. Nor is the censoring of the colour, fill, size and alpha
 scales: values outside their limits export as they are.
 
+A \code{position_nudge()} shift on a continuous, untransformed axis exports as
+a \code{calculate} transform that adds it to the field (\code{vellumplot_nudge_x},
+titled with the field's name), which the import reads back as the shift.
+A shift on a discrete, temporal or transformed axis, on a bar or area, on
+a computed position, or given one per row is reported.
+
 A histogram exports the bins vellumplot draws as its \code{bin}'s \code{extent} (the
 outer edges), \code{step} and \code{nice: false}, in whole epoch milliseconds for a
 date or date-time, where \code{bin: true} would let Vega-Lite pick its own; the
@@ -191,7 +197,7 @@ writes a \code{threshold} scale: its inner breaks as the \code{domain} and the c
 vellumplot draws each bin in as the \code{range}. Vega-Lite's thresholds are
 closed on the left, so a value on a break takes the next bin's colour
 there, reported. A threshold scale imports as a binned one on those
-breaks, its colours as the palette.
+breaks that draws each bin in its colour from the \code{range}.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (\code{"circle open"}, pch 0-14), filled otherwise, with each open shape

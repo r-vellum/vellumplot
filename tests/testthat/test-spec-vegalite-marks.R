@@ -1819,3 +1819,68 @@ test_that("an exported spec validates against the Vega-Lite schema", {
     expect_true(suppressWarnings(validate(spec_to_vegalite(p, json = TRUE))))
   }
 })
+
+test_that("a position_nudge() shift exports as a calculate on a continuous axis", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = c(1, 2, 3), b.c = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b.c, position = position_nudge(x = 0.5, y = -1))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(
+    vl$transform,
+    list(
+      list(calculate = "datum['a'] + 0.5", as = "vellumplot_nudge_x"),
+      list(calculate = "datum['b.c'] + -1", as = "vellumplot_nudge_y")
+    )
+  )
+  expect_identical(vl$encoding$x$field, "vellumplot_nudge_x")
+  expect_identical(vl$encoding$x$title, "a")
+  expect_identical(vl$encoding$y$title, "b.c")
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  # it reads back as the shift, and re-exports the same
+  back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(
+    p,
+    json = TRUE
+  )))
+  expect_identical(back@layers[[1]]@position, "nudge")
+  expect_identical(
+    as_spec(back)$layers[[1]]$stat_params,
+    list(nudge_x = 0.5, nudge_y = -1)
+  )
+  expect_identical(as_spec(back)$layers[[1]]$encoding$x$field, "a")
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+  # in a layered plot the shift is the layer's own
+  layered <- vplot(d) |>
+    mark_point(x = a, y = b.c) |>
+    mark_text(x = a, y = b.c, label = g, position = position_nudge(y = 0.25))
+  vl <- expect_no_warning(spec_to_vegalite(layered))
+  expect_null(vl$transform)
+  expect_null(vl$layer[[1]]$transform)
+  expect_identical(
+    vl$layer[[2]]$transform,
+    list(list(calculate = "datum['b.c'] + 0.25", as = "vellumplot_nudge_y"))
+  )
+  expect_true(validate(spec_to_vegalite(layered, json = TRUE)))
+  expect_identical(spec_to_vegalite(spec_from_vegalite(vl)), vl)
+})
+
+test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  per_row <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3)))
+  expect_warning(
+    vl <- spec_to_vegalite(per_row),
+    "position_nudge\\(\\) x \\(one shift per row\\)"
+  )
+  expect_identical(vl$encoding$x$field, "a")
+  discrete <- vplot(d) |>
+    mark_point(x = g, y = b, position = position_nudge(x = 0.2))
+  expect_warning(spec_to_vegalite(discrete), "position_nudge\\(\\) x")
+  logged <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = 0.2)) |>
+    scale_x_log10()
+  expect_warning(spec_to_vegalite(logged), "position_nudge\\(\\) x")
+  bars <- vplot(d) |>
+    mark_bar(x = g, y = b, position = position_nudge(y = 1))
+  expect_warning(spec_to_vegalite(bars), "position_nudge\\(\\) y")
+})

@@ -389,6 +389,113 @@ NULL
   enc
 }
 
+# The plain name a nudged position channel reads its shifted copy from.
+.VL_NUDGE_COPY <- "vellumplot_nudge_"
+
+# A `position_nudge()` shift as a `calculate` transform: the channel reads a
+# copy of its field plus the shift, titled with the field's name. Vega-Lite
+# adds the shift in the data's units, which is ggplot2's shift only on a
+# continuous, untransformed axis of the rows as drawn; anything else (a
+# discrete or temporal axis, a transformed scale, a computed or binned
+# position, a second position channel, a bar or area drawn from its
+# baseline, a shift given per row) is reported.
+# Returns the encoding and the transforms to put first in the layer's.
+.vl_position_nudge <- function(enc, L, scales_by_aes, notes) {
+  out <- list(encoding = enc, transform = list())
+  if (!identical(L$position, "nudge")) {
+    return(out)
+  }
+  sp <- L$stat_params
+  for (axis in c("x", "y")) {
+    nm <- paste0("nudge_", axis)
+    what <- paste0("position_nudge() ", axis)
+    if (!is.null(sp[[paste0(nm, "_col")]])) {
+      .vl_note(notes, paste0(what, " (one shift per row)"))
+      next
+    }
+    by <- sp[[nm]]
+    if (!is.numeric(by) || length(by) != 1L || is.na(by) || by == 0) {
+      next
+    }
+    d <- enc[[axis]]
+    trans <- scales_by_aes[[axis]]$trans %||% "identity"
+    faithful <- is.list(d) &&
+      is.character(d$field) &&
+      identical(d$type, "quantitative") &&
+      is.null(d$bin) &&
+      is.null(d$aggregate) &&
+      is.null(d$timeUnit) &&
+      is.null(enc[[paste0(axis, "2")]]) &&
+      identical(trans, "identity") &&
+      identical(L[["stat"]] %||% "identity", "identity") &&
+      !L$mark %in% c("bar", "area")
+    if (!faithful) {
+      .vl_note(notes, paste0(what, " (on this axis)"))
+      next
+    }
+    copy <- paste0(.VL_NUDGE_COPY, axis)
+    out$transform <- c(
+      out$transform,
+      list(list(
+        calculate = paste0(
+          "datum[",
+          .vl_expr_quote(d$field),
+          "] + ",
+          format(by, digits = 15L)
+        ),
+        as = copy
+      ))
+    )
+    if (!"title" %in% names(d)) {
+      d$title <- d$field
+    }
+    d$field <- copy
+    out$encoding[[axis]] <- d
+  }
+  out
+}
+
+# The reverse, on import: a view whose position channel reads a nudged copy
+# (`.vl_position_nudge()`) reads its column again, and the shift returns as
+# the layer's `position_nudge()`. Returns the view and the shifts.
+.vl_position_nudge_from_vl <- function(v) {
+  tr <- v$transform
+  shifts <- list()
+  if (!is.list(tr) || !is.list(v$encoding)) {
+    return(list(view = v, shifts = shifts))
+  }
+  re <- "^datum\\['((?:[^'\\\\]|\\\\.)*)'\\] \\+ (-?[0-9.]+(?:e[-+]?[0-9]+)?)$"
+  keep <- rep(TRUE, length(tr))
+  for (i in seq_along(tr)) {
+    t <- tr[[i]]
+    axis <- sub(.VL_NUDGE_COPY, "", t$as %||% "", fixed = TRUE)
+    d <- v$encoding[[axis]]
+    if (
+      !is.character(t$calculate) ||
+        !is.character(t$as) ||
+        !axis %in% c("x", "y") ||
+        !identical(t$as, paste0(.VL_NUDGE_COPY, axis)) ||
+        !grepl(re, t$calculate, perl = TRUE) ||
+        !is.list(d) ||
+        !identical(d$field, t$as)
+    ) {
+      next
+    }
+    col <- gsub("\\\\(.)", "\\1", sub(re, "\\1", t$calculate, perl = TRUE))
+    d$field <- col
+    if (identical(d$title, col)) {
+      d$title <- NULL
+    }
+    v$encoding[[axis]] <- d
+    shifts[[paste0("nudge_", axis)]] <- as.numeric(
+      sub(re, "\\2", t$calculate, perl = TRUE)
+    )
+    keep[i] <- FALSE
+  }
+  v$transform <- if (any(keep)) tr[keep]
+  list(view = v, shifts = shifts)
+}
+
 # The expression `.vl_pie_radius()` scales a donut's hole by.
 .VL_RADIUS_EXPR <- " * min(width, height) / 2"
 
@@ -2815,6 +2922,12 @@ NULL
 #' same counts. Nor is the censoring of the colour, fill, size and alpha
 #' scales: values outside their limits export as they are.
 #'
+#' A `position_nudge()` shift on a continuous, untransformed axis exports as
+#' a `calculate` transform that adds it to the field (`vellumplot_nudge_x`,
+#' titled with the field's name), which the import reads back as the shift.
+#' A shift on a discrete, temporal or transformed axis, on a bar or area, on
+#' a computed position, or given one per row is reported.
+#'
 #' A histogram exports the bins vellumplot draws as its `bin`'s `extent` (the
 #' outer edges), `step` and `nice: false`, in whole epoch milliseconds for a
 #' date or date-time, where `bin: true` would let Vega-Lite pick its own; the
@@ -3479,6 +3592,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!pie && L$mark %in% c("bar", "area")) {
       enc <- .vl_position_stack(enc, L, mark_def, notes)
     }
+    nudged <- .vl_position_nudge(enc, L, scales_by_aes, notes)
+    enc <- nudged$encoding
     # A rule at a constant intercept is a datum on its position channel, in
     # the data's units (a `value` there would be pixels); a date or
     # date-time one, or a number on a date or date-time axis, a DateTime.
@@ -3631,7 +3746,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     } else {
       na[c("mark", "encoding")]
     }
-    res$transform <- c(na$transform, stack_order)
+    tr <- c(nudged$transform, na$transform, stack_order)
+    res$transform <- if (length(tr)) tr
     # a rule with no intercept left writes an empty encoding object, which
     # the schema takes where an empty array it does not
     if (!length(res$encoding)) {
@@ -4326,6 +4442,8 @@ spec_from_vegalite <- function(
   # temporal fields labelled with a clock time alone: times of day (`hms`)
   hms_fields <- character(0)
   view_to_layer <- function(v) {
+    nudged <- .vl_position_nudge_from_vl(v)
+    v <- nudged$view
     tooltips[length(tooltips) + 1L] <<- list(.tooltip_from_vl(v$encoding))
     tooltip_defs[length(tooltip_defs) + 1L] <<- list(v$encoding$tooltip)
     mk <- if (is.list(v$mark)) v$mark$type else v$mark
@@ -4889,6 +5007,13 @@ spec_from_vegalite <- function(
     }
     if (isTRUE(stacking$reverse)) {
       L$stat_params$position_reverse <- TRUE
+    }
+    if (length(nudged$shifts) && is.null(L$position)) {
+      L$position <- "nudge"
+      L$stat_params[c("nudge_x", "nudge_y")] <- list(
+        nudged$shifts$nudge_x %||% 0,
+        nudged$shifts$nudge_y %||% 0
+      )
     }
     if (length(params)) {
       L$params <- params
