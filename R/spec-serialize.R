@@ -1955,6 +1955,29 @@ as_spec <- function(plot) {
   out
 }
 
+# A nudge given one per row lives in a hidden column of the spec's data
+# (`.tie_row_nudges()`, `.tie_position_nudges()`). Data given to
+# `from_spec(data = )` lacks it, and the layer would then draw unshifted
+# without a word, so each nudge whose column is gone is named.
+.warn_missing_nudge_columns <- function(p) {
+  for (i in seq_along(p@layers)) {
+    L <- p@layers[[i]]
+    rows <- if (is.data.frame(L@data)) L@data else p@data
+    cols <- unlist(c(
+      L@params[c("nudge_x_col", "nudge_y_col")],
+      L@stat_params[c("nudge_x_col", "nudge_y_col")]
+    ))
+    missing <- cols[is.character(cols) & !cols %in% names(rows)]
+    if (length(missing)) {
+      cli::cli_warn(c(
+        "Layer {i} loses its per-row nudge{?s}: the data has no column {.field {missing}}.",
+        i = "A nudge given one per row is stored in the spec's own data; give it again with the new data."
+      ))
+    }
+  }
+  invisible()
+}
+
 #' @rdname as_spec
 #' @export
 from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
@@ -2007,6 +2030,7 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   p@layers <- lapply(seq_along(layers), function(i) {
     .layer_from_ir(layers[[i]], env, trusted, i)
   })
+  .warn_missing_nudge_columns(p)
   scales <- spec[["scales"]] %||% list()
   p@scales <- lapply(seq_along(scales), function(i) {
     .scale_from_ir(scales[[i]], i, trusted)
