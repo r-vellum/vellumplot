@@ -56,6 +56,18 @@ test_that("a mark exports the stroke width and opacity vellumplot draws it with"
   expect_identical(back@layers[[1]]@params$alpha, 0.5)
 })
 
+test_that("a step mark exports the interpolation of its direction", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  interp <- function(direction) {
+    spec_to_vegalite(
+      vplot(d) |> mark_step(x = a, y = b, direction = direction)
+    )$mark$interpolate
+  }
+  expect_identical(interp("hv"), "step-after")
+  expect_identical(interp("vh"), "step-before")
+  expect_identical(interp("mid"), "step")
+})
+
 test_that("a mark exports the colour vellumplot draws it with by default", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
   # Vega-Lite draws every mark in its blue (#4c78a8); vellumplot draws
