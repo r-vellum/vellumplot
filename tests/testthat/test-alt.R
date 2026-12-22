@@ -34,6 +34,23 @@ test_that("multiple marks are all named", {
   expect_match(alt, "smoothed-trend plot", fixed = TRUE)
 })
 
+test_that("a dot plot is described by its bins and stacks, not a count axis", {
+  # ggplot2's geom_dotplot() bins mtcars$mpg into 16 bins, the tallest 5
+  # dots high
+  p <- vplot(mtcars) |> mark_dotplot(x = mpg)
+  alt <- plot_alt(p)
+  expect_match(alt, "^A dot plot\\.")
+  expect_match(
+    alt,
+    "binned by mpg (horizontal axis) in 16 bins, the tallest stack 5 dots high",
+    fixed = TRUE
+  )
+  expect_no_match(alt, "scatter|count")
+  # the rendered SVG carries the same description
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  expect_match(svg, alt, fixed = TRUE)
+})
+
 test_that("faceting is reported", {
   p <- cars_pts() |> facet_wrap(~cyl)
   expect_match(plot_alt(p), "Faceted by cyl", fixed = TRUE)
