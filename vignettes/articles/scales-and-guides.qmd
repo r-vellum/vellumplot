@@ -90,8 +90,9 @@ A gradient *fill* opts in per gradient with
 ## Binned colour
 
 `scale_fill_binned()` and `scale_color_binned()` cut a continuous aesthetic
-into classes and give it a discrete legend, which is what you want for a
-choropleth or a heatmap you read by band rather than by exact value. Choose the
+into classes, which is what you want for a choropleth or a heatmap you read by
+band rather than by exact value. As in ggplot2, the legend is a stepped colour
+bar labelled at the class boundaries. Choose the
 classification `style` (`"quantile"`, `"equal"`, `"pretty"`, or any
 `classInt::classIntervals()` style) and the number of classes `n`.
 
@@ -487,15 +488,17 @@ vplot(mtcars) |>
   ))
 ```
 
-A *binned* colour scale draws as discrete swatches by default;
-`guide_coloursteps()` renders it as a segmented bar instead, labelled at the bin
-boundaries (and it takes the same `barwidth` / `barheight` / `ticks` tunables).
+A *binned* colour scale draws as a segmented bar by default, labelled at the
+bin boundaries, as ggplot2's `guide_coloursteps()` draws it; pass
+`guide_coloursteps()` to tune it (it takes the same `barwidth` / `barheight` /
+`ticks` tunables). `guide_legend()` draws one swatch per class instead, each
+labelled with its interval.
 
 ```{r}
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = hp) |>
   scale_color_binned() |>
-  guides(color = guide_coloursteps())
+  guides(color = guide_legend())
 ```
 
 `guide_bins()` is ggplot2's legend for a binned scale: one key per bin, stacked
