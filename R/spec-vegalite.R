@@ -2147,6 +2147,27 @@ NULL
 # read back as dates: limits and breaks that read as date-times at UTC
 # midnight (epoch milliseconds, as a size scale's domain is written) are
 # those dates, on a date scale.
+# Vega-Lite draws a discrete y from the top down, its first level at the
+# top, where vellumplot draws it from the bottom up. A discrete y whose scale
+# is not reversed (as `spec_to_vegalite()` writes one) imports with its
+# levels in reverse as the scale's limits, so it draws as Vega-Lite does:
+# the scale's domain, else the levels of the y fields' columns.
+.vl_discrete_y_from_vl <- function(srec, data, fields) {
+  if (!identical(srec$aesthetic, "y") || !identical(srec$type, "discrete")) {
+    return(srec)
+  }
+  levs <- if (!is.null(srec$domain)) {
+    unlist(srec$domain, use.names = FALSE)
+  } else if (is.data.frame(data)) {
+    cols <- as.list(data[intersect(fields, names(data))])
+    if (length(cols)) .cat_levels(cols)
+  }
+  if (length(levs) > 1L) {
+    srec$domain <- rev(levs)
+  }
+  srec
+}
+
 .vl_date_scale <- function(srec, data) {
   field <- srec$time_field
   srec$time_field <- NULL
@@ -2804,9 +2825,10 @@ NULL
 #'
 #' A discrete y writes `scale: {reverse: true}` (and so does its `yOffset`),
 #' as vellumplot, like ggplot2, puts the first level at the bottom where
-#' Vega-Lite puts it at the top. The import does not read `reverse`, so a
-#' discrete y in a spec written elsewhere draws its levels in the opposite
-#' order to Vega-Lite.
+#' Vega-Lite puts it at the top. On import, a discrete y with no such
+#' `reverse` (a spec written elsewhere) takes its levels in reverse as the
+#' y scale's limits, so it draws its first level at the top, as Vega-Lite
+#' does; one with `reverse: true` keeps its order.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -4319,6 +4341,10 @@ spec_from_vegalite <- function(
 
   tooltips <- list()
   tooltip_defs <- list()
+  # the fields of a discrete y, and whether its scale is reversed (as the
+  # export writes it), for `.vl_discrete_y_from_vl()`
+  discrete_y <- character(0)
+  reversed_y <- FALSE
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -4549,6 +4575,17 @@ spec_from_vegalite <- function(
       }
       enc[[aes]] <- .channel_from_vl(def, aes)
       add_sort(def)
+      if (
+        identical(vlc, "y") &&
+          identical(aes, "y") &&
+          isTRUE(def$type %in% c("nominal", "ordinal")) &&
+          is.null(def$bin)
+      ) {
+        discrete_y <<- union(discrete_y, def$field)
+        if (isTRUE(def$scale$reverse)) {
+          reversed_y <<- TRUE
+        }
+      }
       if (isTRUE(def$type %in% c("quantitative", "temporal"))) {
         continuous <<- union(continuous, def$field)
       }
@@ -4937,6 +4974,14 @@ spec_from_vegalite <- function(
   }
 
   layers <- lapply(layers, .vl_bin_time_units, data = data)
+  if (length(discrete_y) && !reversed_y) {
+    scales <- lapply(
+      scales,
+      .vl_discrete_y_from_vl,
+      data = data,
+      fields = discrete_y
+    )
+  }
   scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
   ir <- list(version = .SPEC_VERSION, layers = layers)

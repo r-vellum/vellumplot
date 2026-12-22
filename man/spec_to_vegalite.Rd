@@ -121,9 +121,10 @@ unless it is an ungrouped count.
 
 A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
 as vellumplot, like ggplot2, puts the first level at the bottom where
-Vega-Lite puts it at the top. The import does not read \code{reverse}, so a
-discrete y in a spec written elsewhere draws its levels in the opposite
-order to Vega-Lite.
+Vega-Lite puts it at the top. On import, a discrete y with no such
+\code{reverse} (a spec written elsewhere) takes its levels in reverse as the
+y scale's limits, so it draws its first level at the top, as Vega-Lite
+does; one with \code{reverse: true} keeps its order.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
@@ -191,7 +192,7 @@ writes a \code{threshold} scale: its inner breaks as the \code{domain} and the c
 vellumplot draws each bin in as the \code{range}. Vega-Lite's thresholds are
 closed on the left, so a value on a break takes the next bin's colour
 there, reported. A threshold scale imports as a binned one on those
-breaks, its colours as the palette.
+breaks that draws each bin in its colour from the \code{range}.
 A point mark says whether it is \code{filled}
 (Vega-Lite's point is hollow by default): hollow when every shape it draws is
 open (\code{"circle open"}, pch 0-14), filled otherwise, with each open shape

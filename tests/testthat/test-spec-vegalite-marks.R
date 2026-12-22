@@ -847,6 +847,56 @@ test_that("a discrete y runs up from its first level, its dodge groups too", {
   )))
 })
 
+test_that("a discrete y with no reverse imports top down, as Vega-Lite draws it", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(g = "a", v = 1),
+        list(g = "b", v = 2),
+        list(g = "c", v = 3)
+      )
+    ),
+    mark = "bar",
+    encoding = list(
+      y = list(field = "g", type = "nominal"),
+      x = list(field = "v", type = "quantitative")
+    )
+  )
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  # the levels in reverse as the limits: "a" at the top
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("c", "b", "a"))
+  svg <- plot_svg(back)
+  at <- function(lab) {
+    tag <- regmatches(svg, regexpr(paste0("<text[^>]*>", lab, "</text>"), svg))
+    as.numeric(sub('.* y="([-0-9.]+)".*', "\\1", tag))
+  }
+  expect_lt(at("a"), at("b"))
+  expect_lt(at("b"), at("c"))
+  # a sort array, or the scale's domain, is the order reversed
+  vl$encoding$y$sort <- list("b", "a", "c")
+  back <- spec_from_vegalite(vl)
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("c", "a", "b"))
+  vl$encoding$y$sort <- NULL
+  vl$encoding$y$scale <- list(domain = list("c", "a", "b"))
+  back <- spec_from_vegalite(vl)
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_identical(y[[1]]$domain, c("b", "a", "c"))
+  # a reversed one, as the export writes it, keeps its order
+  vl$encoding$y$scale <- list(reverse = TRUE)
+  back <- spec_from_vegalite(vl)
+  y <- Filter(function(s) identical(s$aesthetic, "y"), as_spec(back)$scales)
+  expect_null(y[[1]]$domain)
+  # a discrete x is left as it is
+  vl$encoding[c("x", "y")] <- list(
+    list(field = "g", type = "nominal"),
+    list(field = "v", type = "quantitative")
+  )
+  back <- spec_from_vegalite(vl)
+  expect_length(as_spec(back)$scales[[1]]$domain, 0L)
+})
+
 test_that("a bar or area position exports as the stack of its value channel", {
   d <- data.frame(
     g = rep(c("a", "b"), each = 2),
