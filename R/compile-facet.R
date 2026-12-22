@@ -1870,8 +1870,9 @@ NULL
       next
     }
     ss <- .scale_for(spec, k)
-    if (!is.null(ss) && !is.null(ss@guide)) {
-      sc <- .apply_guide(sc, ss@guide)
+    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc, ss)
+    if (!is.null(g)) {
+      sc <- .apply_guide(sc, g)
     }
     out[[k]] <- sc
   }

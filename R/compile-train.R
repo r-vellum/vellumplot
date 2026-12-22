@@ -4084,7 +4084,8 @@ NULL
   # Then the vertical axis, whose label gutter the horizontal axis's fit also
   # subtracts.
   # Each registered scale by its trainer, then its guides() override
-  # (guide = "none" / guide_legend()).
+  # (guide = "none" / guide_legend()), else the default guide of a binned
+  # colour scale (`.default_guide()`).
   aes_sc <- list()
   for (e in .AES_REGISTRY) {
     if (is.null(e$trainer)) {
@@ -4092,7 +4093,7 @@ NULL
     }
     sc <- .train_aes_scale(e, spec, resolved, titles)
     ss <- .scale_for(spec, e$name)
-    g <- if (!is.null(ss)) ss@guide else NULL
+    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc, ss)
     if (!is.null(sc) && !is.null(g)) {
       sc <- .apply_guide(sc, g)
     }

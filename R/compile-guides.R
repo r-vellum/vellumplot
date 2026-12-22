@@ -1656,12 +1656,14 @@ NULL
 }
 
 # The guide kinds that can join a merged legend: keyed legends drawn one key
-# per row (a stepped bar, bubble stack or bivariate grid never merges). A
-# continuous colour bar only finds a partner among the continuous keyed
-# legends, since its keys are numeric breaks.
+# per row (a bubble stack or bivariate grid never merges). A continuous
+# colour bar only finds a partner among the continuous keyed legends, since
+# its keys are numeric breaks; a stepped bar only another stepped bar
+# (`.same_colourbar()`).
 .MERGEABLE_GUIDE_KINDS <- c(
   "color_discrete",
   "color_continuous",
+  "color_steps",
   "shape",
   "linetype",
   "size",
@@ -1682,7 +1684,7 @@ NULL
   }
   sc <- g$sc
   labels <- .guide_labels(g)
-  if (identical(g$kind, "color_continuous") && isTRUE(sc$na)) {
+  if (g$kind %in% c("color_continuous", "color_steps") && isTRUE(sc$na)) {
     labels <- c(labels, .na_label(sc))
   }
   list(
@@ -1724,8 +1726,12 @@ NULL
     out <- c(
       out,
       # A colour bar and a fill bar of one variable, title and palette are
-      # one colour bar, as in ggplot2.
-      if (length(members) == 1L || all(kinds == "color_continuous")) {
+      # one colour bar, as in ggplot2 (and two stepped bars one stepped bar).
+      if (
+        length(members) == 1L ||
+          all(kinds == "color_continuous") ||
+          all(kinds == "color_steps")
+      ) {
         guides[i]
       } else {
         list(list(
@@ -1741,8 +1747,17 @@ NULL
 }
 
 # Two continuous colour legends (a colour and a fill bar) fold into one only when
-# they also share their palette; any other pair is decided by the signature.
+# they also share their palette, and two stepped bars when they share their
+# steps' colours and boundaries; a stepped bar never folds into another kind
+# of legend. Any other pair is decided by the signature.
 .same_colourbar <- function(a, b) {
+  if (identical(a$kind, "color_steps") || identical(b$kind, "color_steps")) {
+    return(
+      identical(a$kind, b$kind) &&
+        identical(a$sc$colors, b$sc$colors) &&
+        identical(a$sc$breaks, b$sc$breaks)
+    )
+  }
   if (!identical(a$kind, "color_continuous") || a$kind != b$kind) {
     return(TRUE)
   }
