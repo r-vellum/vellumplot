@@ -1270,6 +1270,39 @@ test_that("mark_step() colours each tread and riser as ggplot2's stairs", {
   expect_identical(seg_rows(step("vh")), c(1L, 1L, 2L, 2L))
 })
 
+test_that("mark_step() builds each direction's stairs as ggplot2's stairstep()", {
+  skip_if_not_installed("ggplot2")
+  # two extra columns keep `stairstep()` from dropping them to a vector
+  d <- data.frame(x = c(1, 2, 4, 7), y = c(1, 3, 2, 5), id = 1:4, k = 0)
+  for (dir in c("hv", "vh", "mid")) {
+    gg <- ggplot2:::stairstep(d, dir)
+    st <- vellumplot:::.stair_path(d$x, d$y, dir)
+    expect_equal(st$x, gg$x, info = dir)
+    expect_equal(st$y, gg$y, info = dir)
+    expect_identical(st$row, gg$id, info = dir)
+  }
+})
+
+test_that("mark_step(direction = \"mid\") rises halfway between x values", {
+  d <- data.frame(x = c(1, 3, 4), y = c(1, 3, 2), v = c(1, 2, 4))
+  p <- vplot(d) |> mark_step(x = x, y = y, color = v, direction = "mid")
+  map <- .build_panels(p)$scales$color$map
+  # ggplot2's stairstep() carries rows 1, 1, 1, 2, 2, 3 on the six vertices,
+  # so the five segments take rows 1, 1, 1, 2, 2
+  expect_identical(mark_strokes(p), toupper(map(d$v[c(1, 1, 1, 2, 2)])))
+  g <- Filter(function(g) length(g$rows) == 5L, drawn_grobs(p))
+  expect_length(g, 1L)
+  expect_identical(g[[1]]$rows, c(1L, 1L, 1L, 2L, 2L))
+  expect_renders(vplot(d) |> mark_step(x = x, y = y, direction = "mid"))
+})
+
+test_that("mark_step() refuses a direction other than hv, vh or mid", {
+  expect_snapshot(
+    vplot(d) |> mark_step(x = x, y = y, direction = "diag"),
+    error = TRUE
+  )
+})
+
 test_that("mark_segment() takes a mapped linewidth per element", {
   d <- data.frame(x = 1:4, y = 1:4, xend = 2:5, yend = 2:5, w = c(1, 2, 3, 4))
   p <- vplot(d) |>
