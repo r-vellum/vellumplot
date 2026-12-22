@@ -752,6 +752,16 @@ test_that("plot_svg(manifest=TRUE) embeds a manifest that plot_verify reads", {
   expect_false(plot_verify(svg, mtcars[1:5, ])$ok)
 })
 
+test_that("a manifest lists the user's columns, not the hidden nudge ones", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("p", "q", "r"))
+  p <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = c(0.1, 0.2, 0.3))) |>
+    mark_text(x = a, y = b, label = g, nudge_y = c(1, 2, 3))
+  m <- plot_manifest(p)
+  expect_identical(m$data$columns, list("a", "b", "g"))
+  expect_identical(m$data$nrow, 3L)
+})
+
 test_that("plot_verify errors when no manifest is present", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   svg <- plot_svg(p, manifest = FALSE)
