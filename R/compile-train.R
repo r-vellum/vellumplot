@@ -1352,8 +1352,10 @@ NULL
 }
 
 # Estimated length (mm) of one panel along the axis being fitted, before the
-# layout runs: the plot's width (height, for a vertical axis such as x under
-# coord_flip()) less the plot margins, the legends beside (above / below) the
+# layout runs: the width (height, for a vertical axis such as x under
+# coord_flip()) of the box the plot is drawn into (its plot context's page:
+# a composition cell's share, an inset's or a sparkline's box, else the
+# plot's own size) less the plot margins, the legends beside (above / below) the
 # panels, the other axis's title and label gutter -- or the title, subtitle and
 # caption bands and this axis's own gutter, for a vertical axis -- and the
 # panel spacing, shared among the facet columns (rows). `ctx`
@@ -1363,6 +1365,7 @@ NULL
 # and secondary axes are not counted.
 .axis_fit_len_mm <- function(spec, rt, horiz, ctx = NULL) {
   grid <- .ctx_plot()$layout$panel_grid %||% c(R = 1L, C = 1L)
+  page <- .fit_page(spec)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
   mm <- function(u) vellum::vl_convert(u, "mm")
@@ -1383,7 +1386,7 @@ NULL
       ))
     }
     yt <- mm(.track_w(rt[["axis.title.y"]], v$name, .PAD_MM, rot = 90))
-    total <- spec@width *
+    total <- page[[1]] *
       25.4 -
       pm[2] -
       pm[4] -
@@ -1414,7 +1417,7 @@ NULL
       mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
     }
     xt <- band("axis.title.x", ctx$horizontal_name, .PAD_MM)
-    total <- spec@height *
+    total <- page[[2]] *
       25.4 -
       pm[1] -
       pm[3] -
@@ -1432,6 +1435,13 @@ NULL
   max(total, 10) / n
 }
 
+# The box (inches, w / h) the plot being built is drawn into: its plot
+# context's page, else its own size.
+.fit_page <- function(spec) {
+  page <- .ctx_plot()$layout$page
+  if (.known_page(page)) page else c(spec@width, spec@height)
+}
+
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
 # from: the extent (mm) of the legends on each side, measured from the
 # trained legend scales exactly as the layout sizes them, and the vertical
@@ -1444,7 +1454,7 @@ NULL
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
   if (length(guides)) {
     groups <- .legend_groups(guides, rt)
-    avail_h <- .legend_avail_h(spec@height, rt)
+    avail_h <- .legend_avail_h(.fit_page(spec)[[2]], rt)
     for (sd in c("left", "right")) {
       if (length(groups[[sd]])) {
         leg[[sd]] <- vellum::vl_convert(

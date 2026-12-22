@@ -137,7 +137,7 @@ NULL
   box = NULL
 ) {
   .plan_solve(
-    .plan_build(spec, scope, ctx, frozen_scales),
+    .plan_build(spec, scope, ctx, frozen_scales, page = page),
     page = page,
     collected = collected,
     insets = insets,
@@ -151,12 +151,15 @@ NULL
 # `.plan_solve()` lays out, and nothing that depends on the box. A
 # composition solves one build more than once (`.comp_collect_independent()`
 # decides its collected legend from a solve, then the cell is solved without
-# it), so the panels are built once.
+# it), so the panels are built once. `page` is the box (inches, w / h) the
+# plot is drawn into when it is not its own page, as far as it is known
+# before the layout: the date-break fit estimates the panel length on it.
 .plan_build <- function(
   spec,
   scope = .scope_root(),
   ctx,
-  frozen_scales = NULL
+  frozen_scales = NULL,
+  page = NULL
 ) {
   # Non-column single-value symbols are settings, not mappings.
   spec <- .settle_constants(spec)
@@ -174,7 +177,7 @@ NULL
   # (an inset sub-plot via `.emit_grob`) gets its own, so the outer plot's is
   # untouched; the compile's provenance keeps accumulating. The panels are
   # built in it, and `.draw_planned()` draws in it.
-  pctx <- .plot_ctx(ctx, spec, scope)
+  pctx <- .plot_ctx(ctx, spec, scope, page = page)
   old_ctx <- .ctx_bind(pctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   # Draw-order bands: layers sort by `z` (stable — insertion order within a band).

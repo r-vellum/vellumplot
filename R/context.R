@@ -357,27 +357,39 @@ NULL
 
 # --- the plot context --------------------------------------------------------
 
+# Is `page` a box (inches, w / h) of known, positive size?
+.known_page <- function(page) {
+  length(page) == 2L && all(is.finite(page)) && all(page > 0)
+}
+
 # A plot draw's context (see above), belonging to the compile context of
 # `ctx` (a compile context, or a plot context whose compile it shares): an
 # empty-parent environment whose `compile` field points at it. `spec` is the plot being drawn
 # (its interaction and page; NULL for a composition's figure level or the
 # repel leaders), `theme` the theme whose paint the marks and legend keys
-# take (the plot's own by default) and `scope` its scope. Its panel size is
-# set once the plan knows it (`.ctx_set_panel_mm()`).
+# take (the plot's own by default) and `scope` its scope. `page` is the box
+# (inches, w / h) the plot is drawn into when it is not its own page (a
+# composition cell, an inset, a sparkline); its page is the plot's own size
+# otherwise. Its panel size is set once the plan knows it
+# (`.ctx_set_panel_mm()`).
 .plot_ctx <- function(
   ctx,
   spec = NULL,
   scope = .scope_root(),
-  theme = if (!is.null(spec)) .theme_of(spec)
+  theme = if (!is.null(spec)) .theme_of(spec),
+  page = NULL
 ) {
   is_plot <- S7::S7_inherits(spec, PlotSpec)
+  if (is_plot && !.known_page(page)) {
+    page <- c(spec@width, spec@height)
+  }
   e <- new.env(parent = emptyenv())
   e$compile <- .ctx_compile(ctx)
   e$scope <- scope
   e$interaction <- .ctx_interaction(spec, scope)
   e$paint <- .ctx_paint(theme)
   e$layout <- .ctx_layout(
-    page = if (is_plot) c(w = spec@width, h = spec@height)
+    page = if (is_plot) c(w = page[[1]], h = page[[2]])
   )
   e$layer <- .ctx_layer()
   e$mark_plots <- 0L
