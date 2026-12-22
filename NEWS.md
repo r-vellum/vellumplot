@@ -1,6 +1,112 @@
 <!-- NEWS.md is maintained by https://fledge.cynkra.com, contributors should not edit this file -->
 
-# vellumplot (development version)
+# vellumplot 0.30.0
+
+This release brings more defaults in line with ggplot2. Plots may look different from 0.29.0: check the breaking changes below. vellumplot now requires vellum 0.22.0 (#717).
+
+## Breaking changes
+
+- Breaking change: the plot title, subtitle and caption align with the panels by default, as in ggplot2, and `theme(plot.title.position = "plot")` aligns them with the whole plot (#706).
+
+- Breaking change: binned colour and fill scales draw a stepped colour bar by default, as ggplot2's `guide_coloursteps()`. Use `guides(fill = guide_legend())` for one swatch per class (#707).
+
+- Breaking change: the viridis scales draw viridisLite's colours and every viridisLite `option`, as ggplot2 (#676).
+
+- Breaking change: an ordered factor mapped to `color` or `fill` gets the viridis palette by default, as in ggplot2 (#668).
+
+- Breaking change: `mark_dotplot()` bins by dot density and draws dots one bin wide that touch, on a 0-1 count axis, as `geom_dotplot()` (#701).
+
+- Breaking change: `mark_contour_filled()` and `mark_density_2d_filled()` bands get ggplot2's ordered interval levels and a discrete legend (#666).
+
+- Breaking change: `mark_label()` boxes are as tall and as padded as `geom_label()` boxes (#665).
+
+- Breaking change: `position_nudge()` shifts in the axis's transformed units, as in ggplot2 (#646).
+
+- Breaking change: `coord_radial(direction = )` reverses the angle for any given direction, as in ggplot2 4 (#644).
+
+- Breaking change: `spec_from_vegalite()` reverses the levels of a discrete y that has no `reverse`, so it draws them top down as Vega-Lite does. This includes JSON exported by vellumplot 0.29.0 or earlier (#694).
+
+## Features
+
+- `position_nudge()` takes one shift per row of the data, as ggplot2, and `mark_text()` and `mark_label()` take a nudge per row, also in facets (#683, #667).
+
+- `compose_annotation()` takes `alt`, the alt text of a composition (#698).
+
+## Bug fixes
+
+### Text and labels
+
+- `mark_text()` places each label by its own `hjust` and `vjust`, resolves "inward" and "outward" by position, and lines up and spaces multi-line labels as ggplot2 does (#693, #681, #680).
+
+- `mark_text()` and `mark_label()` draw a `family` or `fontface` column per label, and leave out a label of size 0 instead of failing (#672, #691).
+
+- `mark_label()` draws its text in `family` and `fontface` and places the box with `hjust` and `vjust`, as `geom_label()` does (#658).
+
+- `mark_label()` legend keys are sized like the label boxes, in the layer's font, and key a mapped `size`, `linewidth` or `linetype` with boxed letters, as `draw_key_label()` does (#682, #664).
+
+- An `md()` title, subtitle or caption draws inline math with spaces once, not once per word (#687).
+
+- A plot knitted more than once to an HTML page gets its own SVG title, description and clip ids each time (#703).
+
+### Marks, stats and positions
+
+- `mark_step(direction = "mid")` steps halfway between `x` values, as `geom_step()`, and an unknown direction is an error (#686).
+
+- `mark_boxplot()` draws its boxes `width` wide instead of ignoring `width`, as ggplot2 (#677).
+
+- `mark_signif()` shows a p-value with as many digits as keep it on its side of each star threshold, labels one below machine precision `p < 2.22e-16`, and widens the y-axis to hold its top bracket's label (#700, #684, #678).
+
+- `position_nudge()` moves box plots, violins, intervals, ridgelines and significance brackets along a discrete axis, as ggplot2 (#660).
+
+- `position_dodge()` draws a bar whose group is missing rightmost at its x, and `position_stack()` and `position_fill()` put a missing group at the bottom of the stack, as ggplot2 (#669, #651).
+
+- `mark_smooth()` and other stats that drop their layer in one facet panel name that panel in the warning (#647).
+
+### Scales, axes and layout
+
+- `scale_colour_continuous()`, `scale_colour_gradient()` and the other continuous colour scales read a lone string given first as the legend title, as ggplot2, and refuse a colour typo (#659, #679).
+
+- A numeric intercept on a date or date-time axis keeps its date breaks and the data's time zone (#670).
+
+- A `date_breaks` interval far finer than the range is thinned before its breaks are built, and warns once for each axis drawn (#663).
+
+- `theme(strip.placement = )` places the right strips of `facet_grid()` around a secondary y axis, and each plot of a composition row keeps its own placement, as ggplot2 (#653).
+
+- End tick labels of an independently laid-out composition overhang into its title and caption bands, as in an aligned one (#662).
+
+### Specs, provenance and Vega-Lite
+
+- `plot_verify()` verifies a plot with per-row nudges against its data, and `plot_manifest()` lists only the plot's own columns (#711, #689).
+
+- `mark_label()` text links only to the rows of the labels it draws in `plot_provenance()` (#708).
+
+- `plot_alt()` describes a `mark_dotplot()` as a dot plot with its bins and tallest stack (#709).
+
+- `spec_from_json()` and `spec_from_vegalite()` refuse an untrusted setting of the wrong type, value or range, naming its field (#649), and `from_spec()` warns when its `data` lacks the column of a per-row nudge (#690).
+
+- `spec_to_vegalite()` exports more of a plot: nudges (as `dx`/`dy` on text marks), `mark_step()` directions, bars and areas in position, rule intercepts (missing, dates, date-times, variables, rule-only plots), box plot outlines and outliers, histogram bins as Vega bins them, quarterly date labels and integer constants (#712, #688, #710, #648, #675, #654, #674, #685, #655, #692, #656, #650, #671).
+
+- `spec_to_vegalite()` reports what it cannot draw: a jittered position, box plot outliers that Vega-Lite fills in another colour, and nudges it cannot export (#713, #688).
+
+- `spec_from_vegalite()` imports a layer's own inline data, reports view transforms it does not apply, orders a discrete y by a null or one-value `sort` and over every layer on y, draws each bin of a binned colour scale in Vega-Lite's colour and reads a null value as `NA` (#714, #715, #673, #671).
+
+### Other
+
+- `render_all()` words its errors about `paths` for plots, not scenes (#697).
+
+## Performance
+
+- `mark_label()` draws turned labels about 15 times faster, their boxes in one grob (#695).
+
+- An axis with a thousand tick labels draws about ten times faster (#661).
+
+## Documentation
+
+- `?render_all` says that on macOS plots render in turn unless `workers` is given (#704).
+
+- The "Differences from ggplot2" article explains that `mark_text()` and `mark_label()` sizes are in points and default to 8, and that `mark_signif()` shows more digits near a star threshold than ggsignif (#652, #702).
+
+- The Vega-Lite section of "Specs and agents" explains how date-times in a named time zone export (#657).
 
 # vellumplot 0.29.0
 
