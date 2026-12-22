@@ -627,15 +627,13 @@ guide_axis_logticks <- function(
 # The guide a trained legend scale takes when its scale spec `ss` gives
 # none: a binned colour or fill scale draws as colour steps, the default
 # guide of ggplot2's binned colour scales; any other scale its own legend
-# (NULL). A binned scale given one label per class (`labels = c(...)`) keeps
-# the class legend, as colour steps label the boundaries between classes.
-.default_guide <- function(trained, ss = NULL) {
+# (NULL).
+.default_guide <- function(trained) {
   binned_colour <- !is.null(trained) &&
     identical(trained$type, "binned") &&
     trained$aesthetic %in% c("color", "fill") &&
     is.null(trained$bivariate)
-  class_labels <- !is.null(ss) && is.character(ss@labels)
-  if (binned_colour && !class_labels) guide_coloursteps()
+  if (binned_colour) guide_coloursteps()
 }
 
 # Apply a guide spec to a trained (non-position) scale: `"none"` drops the
