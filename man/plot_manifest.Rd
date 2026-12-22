@@ -7,10 +7,7 @@
 plot_manifest(x)
 }
 \arguments{
-\item{x}{A \link{PlotSpec}.
-The data hash covers the data's column names, columns and row names, not
-the columns vellumplot adds for its own use (such as per-row nudges), so a
-figure verifies against the data frame it was drawn from.}
+\item{x}{A \link{PlotSpec}.}
 }
 \value{
 A named list: \code{version} (the manifest format, \code{"2"}), \code{data} (a
@@ -28,6 +25,12 @@ names, a structural hash of the spec, and the number of emitted elements. It
 is what \code{\link[=plot_svg]{plot_svg()}} can embed (with \code{manifest = TRUE}) so a figure carries
 its own provenance, and what \code{\link[=plot_verify]{plot_verify()}} recomputes to confirm a figure
 still matches its data.
+}
+\details{
+The data hash covers the data's column names, columns and row names, not
+the columns vellumplot adds for its own use (such as per-row nudges), so a
+figure verifies against the data frame it was drawn from. Text is hashed
+as UTF-8, so the same strings in another encoding hash the same.
 }
 \examples{
 plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))$data$hash

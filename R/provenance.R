@@ -560,11 +560,12 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' its own provenance, and what [plot_verify()] recomputes to confirm a figure
 #' still matches its data.
 #'
-#' @param x A [PlotSpec].
 #' The data hash covers the data's column names, columns and row names, not
 #' the columns vellumplot adds for its own use (such as per-row nudges), so a
-#' figure verifies against the data frame it was drawn from.
+#' figure verifies against the data frame it was drawn from. Text is hashed
+#' as UTF-8, so the same strings in another encoding hash the same.
 #'
+#' @param x A [PlotSpec].
 #' @return A named list: `version` (the manifest format, `"2"`), `data` (a
 #'   `hash`/`nrow`/`columns` record),
 #'   `spec_hash`, `n_elements`, and `fonts` (the faces the plot resolved to, via
@@ -637,7 +638,8 @@ plot_manifest <- function(x) {
 # does not depend on the order of the frame's attributes. Adding a hidden
 # column and taking it away again (`.user_columns()`) leaves the same data
 # with its attributes in another order, which `rlang::hash()` of the frame
-# itself would tell apart. Row names count only when they are names (as
+# itself would tell apart. Strings are hashed in UTF-8, whatever their
+# declared encoding. Row names count only when they are names (as
 # mtcars' are); integer row names, automatic or left by a subset, hash as the
 # row count.
 .manifest_data_hash <- function(df) {
@@ -648,7 +650,17 @@ plot_manifest <- function(x) {
   if (!is.character(rn)) {
     rn <- nrow(df)
   }
-  rlang::hash(list(names(df), unname(as.list(df)), rn))
+  # text hashes as UTF-8, so a latin1 copy of the same strings matches
+  utf8 <- function(x) {
+    if (is.character(x)) {
+      x[] <- enc2utf8(x)
+    } else if (is.factor(x)) {
+      levels(x) <- enc2utf8(levels(x))
+    }
+    x
+  }
+  cols <- lapply(unname(as.list(df)), utf8)
+  rlang::hash(list(enc2utf8(names(df)), cols, utf8(rn)))
 }
 
 # Font paths recorded in a (round-tripped) manifest, whichever JSON shape they

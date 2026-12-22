@@ -780,6 +780,23 @@ test_that("a plot with per-row nudges verifies against its data", {
   expect_true(plot_verify(svg, d3)$data_ok)
 })
 
+test_that("the data hash is the same for text in latin1 and UTF-8", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(a = 1:2, b = c(2, 4), g = c("caf\u00e9", "na\u00efve"))
+  latin <- d
+  latin$g <- iconv(d$g, "UTF-8", "latin1")
+  latin$f <- factor(latin$g)
+  d$f <- factor(d$g)
+  expect_identical(Encoding(latin$g), c("latin1", "latin1"))
+  p <- vplot(d) |> mark_text(x = a, y = b, label = g)
+  svg <- plot_svg(p, manifest = TRUE)
+  expect_true(plot_verify(svg, latin)$data_ok)
+  expect_identical(
+    vellumplot:::.manifest_data_hash(latin),
+    vellumplot:::.manifest_data_hash(d)
+  )
+})
+
 test_that("a manifest in the first format verifies with the hash it was written with", {
   skip_if_not_installed("jsonlite")
   manifest <- list(
