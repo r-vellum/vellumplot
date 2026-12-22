@@ -560,8 +560,14 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' its own provenance, and what [plot_verify()] recomputes to confirm a figure
 #' still matches its data.
 #'
+#' The data hash covers the data's column names, columns and row names, not
+#' the columns vellumplot adds for its own use (such as per-row nudges), so a
+#' figure verifies against the data frame it was drawn from. Text is hashed
+#' as UTF-8, so the same strings in another encoding hash the same.
+#'
 #' @param x A [PlotSpec].
-#' @return A named list: `version`, `data` (a `hash`/`nrow`/`columns` record),
+#' @return A named list: `version` (the manifest format, `"2"`), `data` (a
+#'   `hash`/`nrow`/`columns` record),
 #'   `spec_hash`, `n_elements`, and `fonts` (the faces the plot resolved to, via
 #'   [vellum::font_pin()], each a `path`/`index`/`glyphs` record). The fonts are
 #'   what lets [plot_verify()] tell a font-stack difference apart from a data
@@ -576,9 +582,15 @@ plot_manifest <- function(x) {
   data_rec <- if (is.null(data_ir)) {
     NULL
   } else {
-    # vellumplot's hidden columns (per-row nudges) are not the user's
+    # vellumplot's hidden columns (per-row nudges) are not the user's, so
+    # neither the column list nor the hash includes them: plot_verify()
+    # checks the figure against the data the user has
     columns <- data_ir$columns[!.is_hidden_col(unlist(data_ir$columns))]
-    list(hash = data_ir$hash, nrow = data_ir$nrow, columns = columns)
+    list(
+      hash = .manifest_data_hash(.user_columns(x@data)),
+      nrow = data_ir$nrow,
+      columns = columns
+    )
   }
   # Fonts the scene resolved to (path/index/glyphs). vellum's determinism holds
   # only when the same faces are present, so pinning them turns "same pixels"
@@ -609,12 +621,46 @@ plot_manifest <- function(x) {
     attr(vellum::as_vellum_scene(x), "vellumplot_provenance") %||% list()
   )
   list(
-    version = .SPEC_VERSION,
+    version = .MANIFEST_VERSION,
     data = data_rec,
     spec_hash = spec_hash,
     n_elements = n_elements,
     fonts = fonts
   )
+}
+
+# The manifest's format version. "1" hashed the data with `.data_hash()`,
+# hidden columns included; "2" hashes the user's columns with
+# `.manifest_data_hash()`.
+.MANIFEST_VERSION <- "2"
+
+# A content hash of a data frame's column names, columns and row names that
+# does not depend on the order of the frame's attributes. Adding a hidden
+# column and taking it away again (`.user_columns()`) leaves the same data
+# with its attributes in another order, which `rlang::hash()` of the frame
+# itself would tell apart. Strings are hashed in UTF-8, whatever their
+# declared encoding. Row names count only when they are names (as
+# mtcars' are); integer row names, automatic or left by a subset, hash as the
+# row count.
+.manifest_data_hash <- function(df) {
+  if (is.null(df) || !nrow(df)) {
+    return("empty")
+  }
+  rn <- attr(df, "row.names")
+  if (!is.character(rn)) {
+    rn <- nrow(df)
+  }
+  # text hashes as UTF-8, so a latin1 copy of the same strings matches
+  utf8 <- function(x) {
+    if (is.character(x)) {
+      x[] <- enc2utf8(x)
+    } else if (is.factor(x)) {
+      levels(x) <- enc2utf8(levels(x))
+    }
+    x
+  }
+  cols <- lapply(unname(as.list(df)), utf8)
+  rlang::hash(list(enc2utf8(names(df)), cols, utf8(rn)))
 }
 
 # Font paths recorded in a (round-tripped) manifest, whichever JSON shape they
@@ -643,6 +689,9 @@ plot_manifest <- function(x) {
 #' their conjunction. A pixel difference with `data_ok = TRUE` but
 #' `fonts_ok = FALSE` is the font stack, not your data — a different cause with a
 #' different fix (install/register the font) than a data change.
+#'
+#' A manifest written by an older vellumplot (format `"1"`) is checked with the
+#' data hash it was written with, so stored figures still verify.
 #'
 #' @param svg An SVG string (from [plot_svg()]) or a path to an `.svg` file.
 #' @param data The data frame to check the figure against.
@@ -690,7 +739,14 @@ plot_verify <- function(svg, data) {
     simplifyDataFrame = FALSE
   )
   expected <- manifest$data$hash
-  actual <- .data_hash(data)
+  # a manifest written before the data hash ignored attribute order keeps
+  # the hash it was written with, so stored figures still verify
+  version <- as.character(manifest$version %||% "1")
+  actual <- if (version %in% c("1", "")) {
+    .data_hash(data)
+  } else {
+    .manifest_data_hash(data)
+  }
   data_ok <- identical(expected, actual)
   # Fonts: a distinct cause. A recorded face absent here means the figure cannot
   # reproduce pixel-for-pixel on this machine even if the data is identical.

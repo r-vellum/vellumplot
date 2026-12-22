@@ -10,7 +10,8 @@ plot_manifest(x)
 \item{x}{A \link{PlotSpec}.}
 }
 \value{
-A named list: \code{version}, \code{data} (a \code{hash}/\code{nrow}/\code{columns} record),
+A named list: \code{version} (the manifest format, \code{"2"}), \code{data} (a
+\code{hash}/\code{nrow}/\code{columns} record),
 \code{spec_hash}, \code{n_elements}, and \code{fonts} (the faces the plot resolved to, via
 \code{\link[vellum:font_pin]{vellum::font_pin()}}, each a \code{path}/\code{index}/\code{glyphs} record). The fonts are
 what lets \code{\link[=plot_verify]{plot_verify()}} tell a font-stack difference apart from a data
@@ -24,6 +25,12 @@ names, a structural hash of the spec, and the number of emitted elements. It
 is what \code{\link[=plot_svg]{plot_svg()}} can embed (with \code{manifest = TRUE}) so a figure carries
 its own provenance, and what \code{\link[=plot_verify]{plot_verify()}} recomputes to confirm a figure
 still matches its data.
+}
+\details{
+The data hash covers the data's column names, columns and row names, not
+the columns vellumplot adds for its own use (such as per-row nudges), so a
+figure verifies against the data frame it was drawn from. Text is hashed
+as UTF-8, so the same strings in another encoding hash the same.
 }
 \examples{
 plot_manifest(vplot(mtcars) |> mark_point(x = wt, y = mpg))$data$hash
