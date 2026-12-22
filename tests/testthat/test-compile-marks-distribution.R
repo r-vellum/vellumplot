@@ -1259,3 +1259,56 @@ test_that("mark_boxplot(width =) sets the box width, and a nudged box widens the
     ggplot2::geom_boxplot(width = 0.5, position = "dodge")
   expect_equal(d2_x(d2_rects(p)), d2_x(d2_gg_rects(gg)))
 })
+
+test_that("mark_dotplot() sizes its dots to each panel's own width", {
+  # with `space = "free_x"` a panel is as wide as its x range, so a bin is as
+  # many mm wide in both panels and the dots are the same size
+  d <- data.frame(
+    v = c(1, 5, 5, 10, 20, seq(110, 200, by = 10)),
+    g = rep(c("a", "b"), c(5, 10))
+  )
+  p <- vplot(d) |>
+    mark_dotplot(x = v, binwidth = 1) |>
+    facet_grid(cols = vars(g), scales = "free_x", space = "free_x")
+  c0 <- dot_circles(p)
+  expect_identical(nrow(c0), 15L)
+  expect_length(unique(round(c0$r, 2)), 1L)
+  # on equal panels, each panel's dots follow its own x range
+  q <- vplot(d) |>
+    mark_dotplot(x = v, binwidth = 1) |>
+    facet_grid(cols = vars(g), scales = "free_x")
+  expect_length(unique(round(dot_circles(q)$r, 2)), 2L)
+})
+
+test_that("mark_dotplot() stacks SVG icon dots as it stacks circles", {
+  d <- data.frame(v = c(1, 1, 1, 2.5))
+  got <- list()
+  draw <- .draw
+  testthat::local_mocked_bindings(
+    .draw = function(scene, grob, rows = NULL) {
+      if (S7::S7_inherits(grob, vellum:::grob_path)) {
+        got[[length(got) + 1L]] <<- grob
+      }
+      draw(scene, grob, rows)
+    },
+    .package = "vellumplot"
+  )
+  vellum::as_vellum_scene(
+    vplot(d) |>
+      mark_dotplot(x = v, binwidth = 1.5, shape = "M0 0 L10 0 L10 10 Z")
+  )
+  expect_length(got, 4L)
+  off <- vapply(got, function(g) vctrs::field(g@y, "offset")[1], numeric(1))
+  # the three icons of the first bin rise one step each; the lone icon of
+  # the second bin sits at the bottom
+  expect_equal(diff(off[1:3]), rep(off[2] - off[1], 2))
+  expect_gt(off[2] - off[1], 0)
+  expect_equal(off[4], off[1])
+})
+
+test_that("mark_dotplot() ignores a size, with a warning, and draws no size legend", {
+  d <- data.frame(v = c(1, 1, 2.5), s = c(1, 2, 3))
+  expect_snapshot(p <- vplot(d) |> mark_dotplot(x = v, size = s))
+  expect_null(p@layers[[1]]@encoding$size)
+  expect_null(.build_panels(p)$scales$size)
+})

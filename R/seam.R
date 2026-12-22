@@ -470,6 +470,24 @@ NULL
   "grob"
 )
 
+# The mm size (w, h) of panel `p` of layout `lay`, from `pm`, the size of the
+# layout's widest and tallest panel (the plot context's `panel_mm`): a panel
+# whose track has a smaller null weight (`facet_grid(space = "free")`) is that
+# much smaller. NULL when `pm` is.
+.panel_cell_mm <- function(lay, p, pm) {
+  if (is.null(pm)) {
+    return(NULL)
+  }
+  share <- function(u, i) {
+    w <- vapply(seq_along(u), function(k) .null_weight(u[k]), numeric(1))
+    if (isTRUE(i <= length(w)) && max(w) > 0 && w[i] > 0) w[i] / max(w) else 1
+  }
+  c(
+    w = pm[["w"]] * share(lay$widths, lay$panel_col[p$c]),
+    h = pm[["h"]] * share(lay$heights, lay$panel_row[p$r])
+  )
+}
+
 .dp_draw_panels <- function(scene, dp) {
   spec <- dp$spec
   co <- dp$co
@@ -523,6 +541,8 @@ NULL
     )
     # node glyphs a repelled node label's leader stops at
     psc$node_glyphs <- .node_glyphs(p$resolved, psc)
+    # this panel's own mm size, for emitters that size marks to the panel
+    psc$panel_mm <- .panel_cell_mm(lay, p, .ctx_plot()$layout$panel_mm)
     pname <- sprintf("panel-%d-%d", p$r, p$c)
     # The viewport name: unique per composition cell and inset.
     vname <- .scope_name(dp$scope, pname)
