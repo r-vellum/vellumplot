@@ -2223,8 +2223,9 @@ mark_datashade <- function(
 #'   `fill`/`color` is mapped: `"stack"` (default) stacks them into a band,
 #'   `"fill"` normalises each `x` to 1, `"identity"` overlays them from the zero
 #'   baseline. With no fill mapping all three are equivalent (a single area).
-#' @param direction For `mark_step()`, `"hv"` (horizontal then vertical, default)
-#'   or `"vh"`.
+#' @param direction For `mark_step()`, `"hv"` (horizontal then vertical, default),
+#'   `"vh"` (vertical then horizontal) or `"mid"` (steps halfway between
+#'   adjacent `x` values), as `geom_step()`.
 #' @param orientation For `mark_ribbon()`, `NA` (default) to read it from the
 #'   ranges, or `"x"` (vertical, `ymin`/`ymax`) / `"y"` (horizontal,
 #'   `xmin`/`xmax`), which must agree with the range given.
@@ -2353,6 +2354,7 @@ mark_step <- function(
   data = NULL
 ) {
   .check_plot(plot)
+  direction <- rlang::arg_match0(direction, c("hv", "vh", "mid"))
   .add_layer(
     plot,
     "step",

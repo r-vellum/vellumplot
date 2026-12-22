@@ -67,8 +67,9 @@ accept it; text, raster, hex and datashade marks do not.}
 ranges, or \code{"x"} (vertical, \code{ymin}/\code{ymax}) / \code{"y"} (horizontal,
 \code{xmin}/\code{xmax}), which must agree with the range given.}
 
-\item{direction}{For \code{mark_step()}, \code{"hv"} (horizontal then vertical, default)
-or \code{"vh"}.}
+\item{direction}{For \code{mark_step()}, \code{"hv"} (horizontal then vertical, default),
+\code{"vh"} (vertical then horizontal) or \code{"mid"} (steps halfway between
+adjacent \code{x} values), as \code{geom_step()}.}
 
 \item{auto}{For \code{mark_point()}, \code{mark_line()}, \code{mark_step()},
 \code{mark_segment()}, and \code{mark_edges()}, when \code{TRUE} and the layer has very many

@@ -366,7 +366,7 @@ NULL
 # so datashade_lines() breaks the polyline between series and never draws a
 # spurious segment joining two series; shading is by line density, so those style
 # fields only define breaks here, not hue. `step = TRUE` expands each series into
-# its hv/vh staircase (as `.emit_step`) before aggregating.
+# its staircase (`.stair_path()`) before aggregating.
 .emit_line_datashade <- function(scene, L, scales, step = FALSE) {
   n <- L$n
   xn <- rep_len(scales$x$map(L$values$x), n)
@@ -389,14 +389,9 @@ NULL
     sx <- xn[o]
     sy <- yn[o]
     if (step && length(sx) >= 2L) {
-      m <- length(sx)
-      if (identical(dir, "vh")) {
-        sx <- c(rep(sx[-m], each = 2), sx[m])
-        sy <- c(sy[1], rep(sy[-1], each = 2))
-      } else {
-        sx <- c(sx[1], rep(sx[-1], each = 2))
-        sy <- c(rep(sy[-m], each = 2), sy[m])
-      }
+      st <- .stair_path(sx, sy, dir)
+      sx <- st$x
+      sy <- st$y
     }
     gx[[gi]] <- sx
     gy[[gi]] <- sy
