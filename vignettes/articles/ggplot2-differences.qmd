@@ -373,6 +373,19 @@ d$id <- match(d$x, unique(d$x))
 vplot(d) |> mark_summary(x = x, y = y, group = id)
 ```
 
+### `mark_signif()` shows more digits near a star threshold
+
+`mark_signif(label = "p")` writes a p-value to two significant digits, as
+ggsignif does, but adds digits when two would round it onto or across a star
+threshold (0.0001, 0.001, 0.01, 0.05). A p-value of 0.0499999 reads
+`p = 0.0499999`; ggsignif writes `p = 0.05`, although `label = "stars"`
+gives that p-value a star.
+
+Why: the shown value stays on the same side of each threshold as the
+p-value, so the number and the stars never disagree.
+
+There is no option for ggsignif's rounding.
+
 ## Coordinates
 
 ### Polar bars fill the whole band
