@@ -4041,7 +4041,9 @@ mark_boxplot <- function(
 #'   each adjacent pair of levels.
 #' @param method The two-sample test: `"wilcox.test"` (default) or `"t.test"`.
 #' @param label `"p"` (default, the p-value to two significant digits, as
-#'   `p = 0.032`; a p-value below machine precision reads `p < 2.22e-16`) or
+#'   `p = 0.032`, with more digits where two would round it onto or across a
+#'   star threshold, so 0.0499999 reads `p = 0.0499999`, not `p = 0.05`; a
+#'   p-value below machine precision reads `p < 2.22e-16`) or
 #'   `"stars"` (`*`/`**`/`***`/`****`/`ns`).
 #' @param step Vertical gap between stacked brackets, as a fraction of the data's
 #'   y range (default `0.12`).
