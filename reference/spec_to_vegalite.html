@@ -160,7 +160,8 @@ where Vega-Lite would fill it white); a <code>fill</code> alone keeps the grey20
 outlines, whiskers and median as a constant <code>stroke</code>, which reads back as
 the box plot's default colour. Beside a <code>fill</code>, the outliers are filled
 points in a constant stroke, as vellumplot draws them; a mapped <code>color</code>
-beside a <code>fill</code> fills them in the boxes' colour, ringed in the stroke.
+beside a <code>fill</code> fills them in the boxes' colour, ringed in the stroke,
+which is reported.
 On import, a box plot's colour encoding is its <code>fill</code>, as Vega-Lite fills
 the boxes with it, and its <code>stroke</code> its <code>color</code>, unless the boxes are white
 and the colour is also on <code>stroke</code>, as this export writes an outlined box
@@ -378,7 +379,7 @@ Vega-Lite draws no minor gridlines, so a date or time axis's
 <p>The bridge covers a <strong>documented subset</strong> (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
-equivalent — is <strong>reported</strong> via a warning listing the dropped features, never
+equivalent, a jittered position — is <strong>reported</strong> via a warning listing the dropped features, never
 silently diverged.</p>
 <p>On import, a layer's own inline <code>data</code> <code>values</code> are its data, as a layer's
 <code>data =</code>. A view <code>transform</code> the export did not write (a <code>filter</code>, a

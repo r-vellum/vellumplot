@@ -94,10 +94,10 @@ the grey20 outlines, whiskers and median as a constant `stroke`, which
 reads back as the box plot's default colour. Beside a `fill`, the
 outliers are filled points in a constant stroke, as vellumplot draws
 them; a mapped `color` beside a `fill` fills them in the boxes' colour,
-ringed in the stroke. On import, a box plot's colour encoding is its
-`fill`, as Vega-Lite fills the boxes with it, and its `stroke` its
-`color`, unless the boxes are white and the colour is also on `stroke`,
-as this export writes an outlined box plot.
+ringed in the stroke, which is reported. On import, a box plot's colour
+encoding is its `fill`, as Vega-Lite fills the boxes with it, and its
+`stroke` its `color`, unless the boxes are white and the colour is also
+on `stroke`, as this export writes an outlined box plot.
 
 A pie or donut
 ([`mark_pie()`](https://r-vellum.github.io/vellumplot/reference/mark_pie.md),
@@ -349,8 +349,8 @@ so a date or time axis's `date_minor_breaks` is reported and left out.
 The bridge covers a **documented subset** (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a
-Vega-Lite equivalent — is **reported** via a warning listing the dropped
-features, never silently diverged.
+Vega-Lite equivalent, a jittered position — is **reported** via a
+warning listing the dropped features, never silently diverged.
 
 On import, a layer's own inline `data` `values` are its data, as a
 layer's `data =`. A view `transform` the export did not write (a
