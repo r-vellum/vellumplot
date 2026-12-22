@@ -903,6 +903,14 @@ svg_signature <- function(plot) {
     svg
   )
   svg <- gsub("url\\(#[^)]*\\)", "url()", svg)
+  # the font a generic family resolves to differs per platform: keep only the
+  # generic family, as it is written with or without the resolved face first
+  svg <- gsub(
+    'font-family="(?:[^"]*, )?(sans-serif|serif|monospace)"',
+    'font-family="\\1"',
+    svg,
+    perl = TRUE
+  )
   rlang::hash(svg)
 }
 

@@ -146,7 +146,11 @@ test_that("mark_text() and mark_label() draw a mapped family and fontface per la
   )
   svg_fonts <- function(p) {
     s <- paste(vellum::scene_svg(vellum::as_vellum_scene(p)), collapse = "")
-    regmatches(s, gregexpr('font-(family|weight|style)="[^"]*"', s))[[1]]
+    f <- regmatches(s, gregexpr('font-(family|weight|style)="[^"]*"', s))[[1]]
+    # R's generic families, whether written as given or, as newer vellum
+    # writes them, as the measured face then the CSS generic family
+    f <- sub('^font-family="(.*, )?monospace"$', 'font-family="mono"', f)
+    sub('^font-family="(.*, )?serif"$', 'font-family="serif"', f)
   }
   for (mark in list(mark_text, mark_label)) {
     f <- svg_fonts(
