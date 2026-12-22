@@ -129,11 +129,12 @@ Vega-Lite puts it at the top. On import, a discrete y with no such
 level at the top, as Vega-Lite does: its \code{sort} array, the data's order
 (a null \code{sort}) or ascending order (a \code{"descending"} sort runs the other
 way), over the fields of every layer on y together, and each free panel's
-own levels. A null category is on top, where Vega-Lite draws it with no
-sort; with a sort it can be elsewhere in Vega-Lite (at the bottom with a
-\code{"descending"} one). The y column becomes a factor in
-reverse; a scale \code{domain}, or a field another channel reads too, is
-reversed as the y limits instead. A sort by another channel or field is
+own levels. A null category is where Vega-Lite draws it: on top with no
+sort, among the values a sort array or a null \code{sort} leaves to the data's
+order, and at the bottom with a \code{"descending"} sort. The y column becomes
+a factor in reverse (a null an NA level, unless it is on top); a scale
+\code{domain}, or a field another channel reads too, is reversed as the y
+limits instead. A sort by another channel or field is
 reported and leaves the order as it is, as does \code{reverse: true}.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring

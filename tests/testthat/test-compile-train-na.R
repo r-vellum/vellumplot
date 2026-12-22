@@ -86,6 +86,79 @@ test_that("a missing colour category gets the NA legend key in na_value", {
   expect_identical(sc$map(NA), sc$na_value)
 })
 
+test_that("an explicit NA factor level keeps its place on a discrete axis", {
+  df <- data.frame(
+    g = factor(c("b", NA, "a"), levels = c("b", NA, "a"), exclude = NULL),
+    y = 1:3
+  )
+  p <- vplot(df) |> mark_point(x = g, y = y)
+  sc <- .build_panels(p)$scales$x
+  # the NA level sits second, labelled "NA", as ggplot2 draws it
+  expect_identical(sc$labels, c("b", "NA", "a"))
+  expect_identical(sc$map(df$g), 1:3)
+  expect_identical(sc$domain, c(0.5, 3.5))
+  expect_identical(drawn_rows(p), 1:3)
+  expect_match(svg_text(p), ">NA</text>", fixed = TRUE)
+  # a bar counts the NA level at its place too
+  b <- .build_panels(vplot(df) |> mark_bar(x = g))
+  L <- b$panels[[1]]$resolved[[1]]
+  expect_identical(b$scales$x$labels, c("b", "NA", "a"))
+  expect_identical(levels(L$values$x), c("b", NA, "a"))
+  expect_identical(as.numeric(L$values$y), c(1, 1, 1))
+})
+
+test_that("NA inside discrete position limits is a band at its place", {
+  df <- data.frame(g = c("a", NA, "b"), y = 1:3)
+  p <- vplot(df) |>
+    mark_point(x = y, y = g) |>
+    scale_y_discrete(limits = c("b", NA, "a"))
+  sc <- expect_no_warning(.build_panels(p))$scales$y
+  expect_identical(sc$labels, c("b", "NA", "a"))
+  expect_identical(sc$map(df$g), c(3L, 2L, 1L))
+  expect_identical(drawn_rows(p), 1:3)
+})
+
+test_that("an explicit NA colour level is a legend key at its place in na_value", {
+  df <- data.frame(
+    g = factor(c("b", NA, "a"), levels = c("b", NA, "a"), exclude = NULL),
+    v = 1:3
+  )
+  sc <- .build_panels(
+    vplot(df) |> mark_point(x = v, y = v, color = g)
+  )$scales$color
+  expect_identical(sc$levels, c("b", NA, "a"))
+  expect_identical(sc$labels, c("b", "NA", "a"))
+  # the palette spans the other levels, as in ggplot2; no trailing NA key
+  expect_identical(sc$colors[c(1, 3)], .qual_palette(2))
+  expect_identical(sc$colors[2], sc$na_value)
+  expect_identical(sc$map(df$g), sc$colors)
+  expect_false(sc$na)
+  # NA inside the limits of a manual scale: the same, the values going to
+  # the other levels in order
+  d2 <- data.frame(g = c("a", NA, "b"), v = 1:3)
+  sc <- .build_panels(
+    vplot(d2) |>
+      mark_point(x = v, y = v, color = g) |>
+      scale_color_manual(
+        values = c("red", "blue"),
+        limits = c("b", NA, "a"),
+        na.value = "grey50"
+      )
+  )$scales$color
+  expect_identical(sc$labels, c("b", "NA", "a"))
+  expect_identical(sc$colors, c("red", "grey50", "blue"))
+  expect_false(sc$na)
+  # a shape keeps the NA level as a key with no shape, as ggplot2 does
+  expect_warning(
+    sh <- .build_panels(
+      vplot(df) |> mark_point(x = v, y = v, shape = g)
+    )$scales$shape,
+    "Removed 1 row"
+  )
+  expect_identical(sh$labels, c("b", "NA", "a"))
+  expect_identical(sh$shapes, c(.SHAPE_PALETTE[1:2], NA)[c(1, 3, 2)])
+})
+
 test_that("a missing facet value gets its own trailing panel", {
   m <- mtcars
   m$cyl[c(1, 5, 9)] <- NA

@@ -1009,10 +1009,12 @@ NULL
 # carrying only its panel's level) must still recover every level, not just the
 # first panel's. Otherwise: sorted unique character values.
 #
-# NA is never a level here, whichever branch runs. A scale that shows missing
-# values adds them as its own trailing level (ggplot2's `na.translate`): the
-# discrete position trainer as an "NA" band, the colour / shape / ... trainers
-# as an "NA" legend key drawn in the scale's `na_value`.
+# A missing value is never a level here, whichever branch runs; only an
+# explicit NA factor level (`factor(x, exclude = NULL)`) is, at its place in
+# the level order, as in ggplot2. A scale that shows missing values adds them
+# as its own trailing level (ggplot2's `na.translate`): the discrete position
+# trainer as an "NA" band, the colour / shape / ... trainers as an "NA" legend
+# key drawn in the scale's `na_value`.
 .cat_levels <- function(x) {
   vals <- if (is.list(x)) x else list(x)
   facs <- Filter(is.factor, vals)
@@ -1043,6 +1045,18 @@ NULL
   } else {
     sort(chr)
   }
+}
+
+# `x` as a factor over `levels`, keeping an NA level (an explicit NA factor
+# level from `.cat_levels()`) as a level: `factor()` drops NA from its levels
+# unless told otherwise.
+.level_factor <- function(x, levels, ordered = FALSE) {
+  factor(
+    x,
+    levels = levels,
+    ordered = ordered,
+    exclude = if (anyNA(levels)) NULL else NA
+  )
 }
 
 # Does any resolved layer draw bars along position axis `aes` (their lengths

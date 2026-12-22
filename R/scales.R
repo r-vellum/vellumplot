@@ -3884,10 +3884,10 @@ scale_edge_alpha <- function(
 .discrete_scale_levels <- function(scalespec, values) {
   dom <- if (!is.null(scalespec)) scalespec@domain else NULL
   if (is.character(dom) || is.factor(dom)) {
-    # NA named in `limits` keeps the legend's NA key (`.discrete_na_key()`),
-    # which draws after the levels, so it is not a level itself
-    dom <- as.character(dom)
-    return(dom[!is.na(dom)])
+    # NA named in `limits` is a level at its place in them, drawn in the
+    # scale's `na.value`, as ggplot2 places it; at the end it is the
+    # legend's NA key (`.discrete_na_key()`), which draws the same
+    return(.trailing_na_dropped(as.character(dom)))
   }
   levs <- .cat_levels(values)
   if (is.null(scalespec) || !isFALSE(scalespec@drop)) {
@@ -3964,7 +3964,33 @@ scale_edge_alpha <- function(
     names(vals) <- names(ul)
     ul <- .splice_labels(levels, hit, unname(vals[levels[hit]]))
   }
-  list(levels = levels, labels = .match_labels(ul, levels, aes) %||% levels)
+  list(
+    levels = levels,
+    labels = .match_labels(ul, levels, aes) %||% .na_level_text(levels)
+  )
+}
+
+# Levels as text, an NA level (an explicit NA factor level, or NA in
+# `limits`) as "NA", as ggplot2 labels it.
+.na_level_text <- function(levels) {
+  levels[is.na(levels)] <- "NA"
+  levels
+}
+
+# `levels` without the NAs at their end: missing values that come last are
+# the scale's trailing NA level or key, drawn after the levels anyway.
+.trailing_na_dropped <- function(levels) {
+  n <- length(levels)
+  while (n > 0L && is.na(levels[n])) {
+    n <- n - 1L
+  }
+  levels[seq_len(n)]
+}
+
+# The levels a discrete scale's palette spans: every level but an NA one,
+# which takes the scale's `na.value` instead, as in ggplot2.
+.palette_levels <- function(levels) {
+  levels[!is.na(levels)]
 }
 
 # Palette values for `levels`: a vector that names any value is looked up by

@@ -288,6 +288,17 @@ test_that("a discrete y with no reverse imports top down, as Vega-Lite draws it"
   nul <- vl
   nul$data$values[[2]]["g"] <- list(NULL)
   expect_identical(top_down(spec_from_vegalite(nul)), c("NA", "a", "c", "d"))
+  # with a sort it is where Vega-Lite draws it: at the bottom of a
+  # descending one, among the values a sort array or a null sort leaves to
+  # the data's order
+  nul$encoding$y$sort <- "descending"
+  expect_identical(top_down(spec_from_vegalite(nul)), c("d", "c", "a", "NA"))
+  nul$encoding$y["sort"] <- list(NULL)
+  expect_identical(top_down(spec_from_vegalite(nul)), c("a", "NA", "c", "d"))
+  nul$encoding$y$sort <- list("c")
+  expect_identical(top_down(spec_from_vegalite(nul)), c("c", "a", "NA", "d"))
+  nul$data$values <- nul$data$values[c(1, 3, 4, 2)]
+  expect_identical(top_down(spec_from_vegalite(nul)), c("c", "a", "d", "NA"))
   # an independent y keeps each panel's own levels, top down
   free <- list(
     data = list(values = vals),
