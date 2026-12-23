@@ -843,7 +843,7 @@ test_that("align_to = 'plot' leaves out the title, subtitle and caption", {
   )
   b <- inset_box_px(s)
   px <- s@dpi / 25.4
-  m <- 5.5 * px # theme_grey plot.margin
+  m <- 5.5 * 25.4 / 72.27 * px # theme_grey plot.margin, 5.5 pt
   # full width inside the margin, legend included
   expect_equal(b[["x0"]], m, tolerance = 1e-3)
   expect_equal(b[["x1"]], 6 * s@dpi - m, tolerance = 1e-3)
@@ -1031,7 +1031,7 @@ test_that("inset() fits a coord_sf() map and passes a shadow on", {
 test_that("vellum::scene_inset() fits a fixed-aspect vellumplot guest", {
   skip_if_not("fit" %in% names(formals(vellum::scene_inset)))
   host <- vellum::vl_scene(6, 4)
-  guest <- vplot(mtcars, width = 2, height = 2) |>
+  guest <- vplot(mtcars, width = 1.72, height = 1.72) |>
     mark_point(x = wt, y = mpg) |>
     coord_fixed(ratio = 0.02)
   # the 0.02 lock squeezes the guest's panel to a sliver: the solve reads the

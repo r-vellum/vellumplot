@@ -260,7 +260,7 @@ test_that("a collected legend comes from the plans the cells draw from", {
     guides = "collect",
     widths = c(1, 2)
   )
-  comp@width <- 5
+  comp@width <- 4.44
   # (the collected legend wraps into two columns, and the narrower
   # cell leaves out its y title)
   expect_message(
@@ -273,7 +273,7 @@ test_that("a collected legend comes from the plans the cells draw from", {
   # the collected legend takes its share: the cell is solved again on that
   # box, and its legend still joins the figure's
   comp@widths <- c(1, 1)
-  comp@width <- 8
+  comp@width <- 7.44
   expect_message(
     pan <- cp_panels(comp),
     "Collecting the per-panel legends"
@@ -696,7 +696,7 @@ test_that("grammar lint reports on a table's sparklines", {
   # warning for the table, naming its sizes)
   expect_warning(
     lt <- plot_lint(vt, rules = "single_level_scale"),
-    "Not enough room.*sparkline legend.*row_height"
+    "Not enough (room|height).*sparkline legend.*row_height"
   )
   expect_identical(lt$node, c("cell-1/scale:color", "cell-2/scale:color"))
   expect_match(lt$message[1], "^cell-1: .*the same in cell-2")
@@ -1253,10 +1253,10 @@ test_that("a too-short composition first un-wraps secondary x labels", {
     sec_wrap_plot() |> labs(title = "Tt", subtitle = "Ss", caption = "Cc"),
     sec_plain(),
     width = 6,
-    height = 3.6
+    height = 3.32
   )
   expect_true(all(sec_wrapped(p)))
-  p@height <- 2.8
+  p@height <- 2.52
   expect_no_warning(w <- sec_wrapped(p))
   # (on one line the six labels collide on the narrow panel, so they thin
   # like primary labels)
@@ -1268,12 +1268,12 @@ test_that("a too-short composition first un-wraps secondary x labels", {
 
 test_that("a too-short aligned composition drops secondary x axes first", {
   a <- sec_x() |> labs(x = "weight")
-  p <- hconcat(a, sec_plain() |> labs(x = "weight"), height = 1.3)
+  p <- hconcat(a, sec_plain() |> labs(x = "weight"), height = 1.02)
   expect_warning(txt <- sec_text(p), "cell\\s+secondary\\s+x\\s+axes")
   expect_false("TOPX" %in% txt)
   expect_true("weight" %in% txt)
   # shorter still: the x-axis titles follow, after the secondary axes
-  p@height <- 0.9
+  p@height <- 0.62
   expect_warning(
     txt <- sec_text(p),
     "cell\\s+secondary\\s+x\\s+axes\\s+and\\s+cell\\s+x-axis\\s+titles"
@@ -1287,7 +1287,7 @@ test_that("a too-short aligned composition drops secondary x axes first", {
 
 test_that("a too-short aligned composition keeps secondary y axes", {
   # as a single plot, which never drops its secondary y axis
-  p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.9)
+  p <- hconcat(sec_y() |> labs(x = "weight"), sec_plain(), height = 0.62)
   expect_warning(txt <- sec_text(p), "cell\\s+x-axis\\s+titles")
   expect_false("weight" %in% txt)
   expect_true("RIGHTY" %in% txt)

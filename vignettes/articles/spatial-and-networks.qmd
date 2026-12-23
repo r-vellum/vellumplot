@@ -112,8 +112,8 @@ vplot(nc) |>
 
 For a map without axes or panel, `theme_void()` drops the axes, gridlines and
 panel background, and the plot margin too, so the map fills its box edge to
-edge. Add a margin back with `theme(plot.margin = c(5.5, 5.5, 5.5, 5.5))` if the
-map needs room.
+edge. Add a margin back with `theme(plot.margin = rep(1.94, 4))` (the default,
+ggplot2's 5.5 pt, in mm) if the map needs room.
 
 ## Networks from igraph
 

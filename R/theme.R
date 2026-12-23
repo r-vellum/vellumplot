@@ -120,9 +120,9 @@ NULL
 # the user's own tweaks, though: an axis element they styled with `theme()`
 # (recorded as un-blanked, `.mark_unblank()`) is drawn. The theme's colours,
 # grid and background still apply. The sparkline's own `margin` (the room its
-# end dots need) stays too, where a full theme's 5.5 mm margin would squeeze
-# the few mm box and clip the dots, unless `theme(plot.margin =)`
-# set one (`.mark_settings()`).
+# end dots need) stays too, where a full theme's 5.5 pt (about 1.9 mm) margin
+# would squeeze the few mm box and clip the dots, unless
+# `theme(plot.margin =)` set one (`.mark_settings()`).
 .sparkline_axes <- function(th, margin = NULL) {
   styled <- attr(th, "vp_unblank")
   for (leaf in names(.SPARKLINE_BLANK)) {

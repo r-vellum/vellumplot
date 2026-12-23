@@ -105,7 +105,8 @@ NULL
   legend.spacing = 3.5, # mm; gap between stacked guides
   legend.margin = c(2, 2, 2, 2), # mm (t, r, b, l) inset around the legend block
   panel.spacing = 1.6, # mm
-  plot.margin = c(5.5, 5.5, 5.5, 5.5), # mm (t, r, b, l) padding around the plot
+  # mm (t, r, b, l) padding around the plot: ggplot2's 5.5 pt a side
+  plot.margin = rep(5.5 * 25.4 / 72.27, 4),
   aspect.ratio = NULL, # carried for coord_fixed
   axis.ticks.length = 1.5, # mm
   # per-side tick lengths (mm, or rel() of the length they inherit); unset

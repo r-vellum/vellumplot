@@ -108,7 +108,7 @@ test_that("composition figure bands and cell titles wrap to their width", {
 })
 
 test_that("leaving out a long y title keeps the secondary axis's title", {
-  p <- vplot(mtcars, width = 4, height = 1.8) |>
+  p <- vplot(mtcars, width = 3.72, height = 1.52) |>
     mark_point(x = wt, y = mpg) |>
     scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "SECNAME")) |>
     labs(y = "Fuel economy in miles per US gallon")
@@ -120,7 +120,7 @@ test_that("leaving out a long y title keeps the secondary axis's title", {
   # in an aligned composition only that cell's title goes, and the warning
   # names one title
   q <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
-  s <- layout_scene(concat(p, q, ncol = 2, width = 6, height = 1.8))
+  s <- layout_scene(concat(p, q, ncol = 2, width = 5.72, height = 1.52))
   expect_match(attr(s, "warnings"), "left out the cell y-axis title\\.")
   tx <- drawn_text(s)$label
   expect_true(all(c("SECNAME", "mpg") %in% tx))
@@ -130,8 +130,8 @@ test_that("leaving out a long y title keeps the secondary axis's title", {
 test_that("a y title longer than the panels wraps or is left out", {
   # two lines fit: it wraps to the panel height
   p <- cars_by_cyl() |> labs(y = "miles per gallon of fuel")
-  p@width <- 4
-  p@height <- 2.2
+  p@width <- 3.72
+  p@height <- 1.92
   r <- layout_warnings(solved_plan(p))
   expect_true(is.finite(r$value$lay$ytitle_wrap_mm))
   expect_length(r$warnings, 0L)
@@ -145,8 +145,8 @@ test_that("a y title longer than the panels wraps or is left out", {
   # far too long: left out, and said so
   q <- cars_by_cyl() |>
     labs(y = "a very long y axis title that is longer than the panel")
-  q@width <- 4
-  q@height <- 1.6
+  q@width <- 3.72
+  q@height <- 1.32
   w <- layout_warnings(solved_plan(q))$warnings
   expect_match(w, "left out the y-axis title", all = FALSE)
   expect_match(w, "Not enough height", all = FALSE)
@@ -156,8 +156,8 @@ test_that("a y title longer than the panels wraps or is left out", {
     vplot(mtcars) |>
       mark_point(x = hp, y = qsec) |>
       labs(title = "TB", y = "a much longer y title"),
-    width = 6,
-    height = 3
+    width = 5.72,
+    height = 2.44
   )
   s <- layout_scene(comp)
   tx <- drawn_text(s)
@@ -190,8 +190,8 @@ test_that("an aspect-locked panel that would collapse frees rows or warns", {
   expect_true(.panel_short(locked[["h"]]))
   expect_false(.panel_short(locked[["w"]]))
   p <- cars_by_cyl() |> coord_fixed() |> labs(title = "T")
-  p@width <- 5
-  p@height <- 1.4
+  p@width <- 4.72
+  p@height <- 1.12
   w <- layout_warnings(solved_plan(p))$warnings
   expect_match(w, "Not enough height", all = FALSE)
   expect_match(w, "almost no room", all = FALSE)
@@ -232,7 +232,7 @@ test_that("polar angle labels get room on a small panel, or go", {
   expect_gt(nrow(t100), 0L)
   expect_true(all(t100$x1 <= t100$clip_x1 + 0.5))
   # too small even pulled in: left out, and said so
-  tiny <- vplot(mtcars, width = 1, height = 1) |>
+  tiny <- vplot(mtcars, width = 0.72, height = 0.72) |>
     mark_point(x = wt, y = mpg) |>
     coord_polar() |>
     labs(title = "Qtitle")
@@ -476,7 +476,7 @@ test_that("tick labels that collide thin at every width", {
   # labels that fit are all kept (NULL)
   expect_null(.axis_keep(sc, el, 0, 80, "y", short_mm = 80))
   # drawn: the kept labels of a squeezed facet do not overlap
-  p <- vplot(mtcars, width = 3, height = 2.4) |>
+  p <- vplot(mtcars, width = 2.72, height = 2.12) |>
     mark_point(x = wt, y = mpg) |>
     facet_grid(cyl ~ am)
   s <- layout_scene(p)
@@ -528,8 +528,8 @@ test_that("a small polar inset warns and leaves out its labels", {
     vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_polar(),
     left = 0.7,
     bottom = 0.7,
-    right = 0.9,
-    top = 0.9
+    right = 0.844,
+    top = 0.83
   )
   w <- scene_warnings(layout_scene(p))
   expect_match(w, "inset angle and radius labels", all = FALSE)
@@ -540,8 +540,8 @@ test_that("a small polar inset warns and leaves out its labels", {
     vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_polar(),
     left = 0.8,
     bottom = 0.8,
-    right = 0.9,
-    top = 0.9
+    right = 0.844,
+    top = 0.83
   )
   w <- scene_warnings(layout_scene(p))
   expect_match(w, "inset angle and radius labels", all = FALSE)
@@ -568,7 +568,7 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
     max(box - em + .GLYPH_EM * em, 0) * (1 - .TOUCH_SHARE)
   }
   # (near the thinning limit the kept labels' line boxes can overlap while
-  # their glyphs do not: on macOS fonts, from 1.4 in to 1.8 in)
+  # their glyphs do not: on macOS fonts, from 1.1 in to 1.5 in)
   for (size in c(1.3, 1.5, 1.7)) {
     r <- radius_labels(size)
     expect_gt(nrow(r), 1L)
@@ -580,7 +580,7 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
   # the small panel thins some of them; a large panel keeps them all
   tx <- radius_labels(5)
   expect_true(all(c("15", "20", "25", "30") %in% tx$label))
-  expect_lt(nrow(radius_labels(1.3)), nrow(tx))
+  expect_lt(nrow(radius_labels(1.02)), nrow(tx))
   # three labels spaced between their glyph height and their line box height
   # all stay: the glyphs do not overlap, though the line boxes would
   line_mm <- .tick_label_box("10", el, NA_real_)[["h"]] * (1 - .TOUCH_SHARE)

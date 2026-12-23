@@ -377,7 +377,7 @@ test_that("stacked aligned cells' legends pack or go rather than overlap", {
   a <- vplot(d) |> mark_point(x = x, y = y, color = f)
   # two stacked cells' legends, each taller than its cell, no longer run
   # into each other: they pack into key columns (or go)
-  s <- layout_scene(vconcat(a, a, width = 4, height = 1.6, guides = "keep"))
+  s <- layout_scene(vconcat(a, a, width = 3.72, height = 1.32, guides = "keep"))
   t <- drawn_text(s)
   f <- sort(t$y0[t$label == "f"])
   lev <- t[grepl("^level", t$label), ]
@@ -386,7 +386,7 @@ test_that("stacked aligned cells' legends pack or go rather than overlap", {
   } else {
     expect_match(scene_warnings(s), "cell legend", fixed = TRUE)
   }
-  expect_length(off_page(s, 4, 1.6), 0L)
+  expect_length(off_page(s, 3.72, 1.32), 0L)
   # a legend whose neighbour below draws none may reach past its own cell,
   # as before
   b <- vplot(d) |> mark_point(x = x, y = y)
@@ -506,8 +506,8 @@ test_that("an aligned cell's legend is justified only when it fits", {
     p <- hconcat(
       theme(a, legend.justification = j),
       theme(a, legend.position = "none"),
-      width = 7,
-      height = 2.6,
+      width = 6.72,
+      height = 2.32,
       guides = "keep"
     ) |>
       compose_annotation(title = "Figure title")
@@ -515,7 +515,7 @@ test_that("an aligned cell's legend is justified only when it fits", {
     t <- drawn_text(s)
     list(
       top = t$y0[t$label == "Cyl"],
-      off = off_page(s, 7, 2.6),
+      off = off_page(s, 6.72, 2.32),
       panel = scene_panel(s, "cell-1-panel-1-1")
     )
   }

@@ -28,7 +28,7 @@ test_that("plot.title.position = \"plot\" aligns the title with the plot", {
   s <- layout_scene(p)
   pan <- scene_panel(s, "panel-1-1")
   # flush with the 5.5 mm plot margin, left of the y axis
-  margin_px <- 5.5 / 25.4 * 96
+  margin_px <- 5.5 / 72.27 * 96
   expect_equal(text_at(s, "A title", "x0"), margin_px, tolerance = 0.01)
   expect_equal(text_at(s, "A subtitle", "x0"), margin_px, tolerance = 0.01)
   # the caption keeps to the panels (plot.caption.position)
@@ -66,7 +66,7 @@ test_that("a composition cell's title aligns with the cell's panels", {
 
 test_that("the tag sits flush with the plot margin", {
   s <- layout_scene(labs(banded(), tag = "A"))
-  margin_px <- 5.5 / 25.4 * 96
+  margin_px <- 5.5 / 72.27 * 96
   expect_equal(text_at(s, "A", "x0"), margin_px, tolerance = 0.01)
   # the title keeps to the panels beside it
   pan <- scene_panel(s, "panel-1-1")
@@ -84,7 +84,7 @@ test_that("a composition's title, caption and tags sit flush with its edges", {
       tag_levels = "A"
     )
   s <- layout_scene(cmp)
-  margin_px <- 5.5 / 25.4 * 96
+  margin_px <- 5.5 / 72.27 * 96
   page_px <- vellum::vl_convert(attr(s, "width"), "in") * 96
   # the title and subtitle flush left at the page margin, the caption
   # flush right

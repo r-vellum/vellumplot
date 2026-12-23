@@ -64,7 +64,7 @@ test_that("the drop table lists each track once, rows before columns", {
 })
 
 test_that("a plot drops in the order the drop table gives", {
-  plan <- suppressWarnings(solved_plan(ls_titled(height = 1.2)))
+  plan <- suppressWarnings(solved_plan(ls_titled(width = 3.72, height = 0.92)))
   expect_identical(plan$dropped[1:3], c("caption", "subtitle", "title"))
   # the order is the one table's: reorder it and the drops follow
   swapped <- .DROP_TABLE[c(
@@ -74,14 +74,14 @@ test_that("a plot drops in the order the drop table gives", {
     setdiff(names(.DROP_TABLE), c("caption", "subtitle", "title"))
   )]
   local_mocked_bindings(.DROP_TABLE = swapped)
-  plan <- suppressWarnings(solved_plan(ls_titled(height = 1.2)))
+  plan <- suppressWarnings(solved_plan(ls_titled(width = 3.72, height = 0.92)))
   expect_identical(plan$dropped[1:3], c("title", "subtitle", "caption"))
 })
 
 test_that("the solve keeps long x labels on one line before it drops (wrap, then drop)", {
   kw <- paste0("Pneu mono ultra ", letters[1:8], " volcano sis")
   dd <- data.frame(k = factor(kw, levels = kw), v = seq_along(kw))
-  p <- vplot(dd, width = 4, height = 3) |> mark_bar(x = k, y = v)
+  p <- vplot(dd, width = 3.72, height = 2.72) |> mark_bar(x = k, y = v)
   # wraps on a roomy page
   expect_true(.any_wrap(solved_plan(p)$lay$xwrap_mm))
   # on a short page it first stops wrapping, and drops only what is still
@@ -89,12 +89,12 @@ test_that("the solve keeps long x labels on one line before it drops (wrap, then
   q <- p |>
     labs(title = "A title", subtitle = "A subtitle", caption = "A caption") |>
     theme(plot.title = element_text(size = 30))
-  q@height <- 2.4
+  q@height <- 2.3
   plan <- solved_plan(q)
   expect_false(.any_wrap(plan$lay$xwrap_mm))
   expect_false(plan$wrap_x)
   expect_length(plan$dropped, 0L)
-  q@height <- 3
+  q@height <- 2.72
   expect_true(solved_plan(q)$wrap_x)
 })
 
@@ -190,7 +190,7 @@ test_that("drops are decided over the measured tracks: one layout more", {
     real(...)
   })
   # three rows go at once: the plot is laid out twice, not four times
-  plan <- suppressWarnings(solved_plan(ls_titled(height = 1.2)))
+  plan <- suppressWarnings(solved_plan(ls_titled(width = 3.72, height = 0.92)))
   expect_gte(length(plan$dropped), 3L)
   expect_identical(n, 2L)
 })
@@ -214,7 +214,7 @@ test_that("text is measured once per compile", {
 })
 
 test_that("a short plot drops its bottom legend last", {
-  p <- vplot(mtcars, width = 4, height = 1) |>
+  p <- vplot(mtcars, width = 3.72, height = 0.72) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     theme(legend.position = "bottom")
   w <- ls_warning(plan <- solved_plan(p))
@@ -225,14 +225,19 @@ test_that("a short plot drops its bottom legend last", {
 })
 
 test_that("a narrow plot drops its y rows, then its legend", {
-  p <- vplot(mtcars, width = 1.2, height = 3) |>
+  p <- vplot(mtcars, width = 0.92, height = 2.72) |>
     mark_point(x = wt, y = mpg, color = factor(cyl)) |>
     labs(y = "Miles per gallon")
   w <- ls_warning(plan <- solved_plan(p))
   expect_identical(plan$dropped[1], "y_title")
   expect_match(w, "^Not enough width for the panels")
   expect_match(w, "Make the plot \\(or its composition cell\\) wider")
-  ext <- .panel_extent(plan$tracks, c(w = 1.2 * 25.4 - 11, h = 3 * 25.4 - 11))
+  # the page less the default plot margins
+  margin_mm <- 2 * 5.5 * 25.4 / 72.27
+  ext <- .panel_extent(
+    plan$tracks,
+    c(w = 0.92 * 25.4 - margin_mm, h = 2.72 * 25.4 - margin_mm)
+  )
   expect_gte(ext[["w"]], .PANEL_MIN_MM)
   # under coord_flip() they are the vertical axis's
   expect_match(
@@ -253,7 +258,7 @@ test_that("the overrun warning names the box the plot is drawn into", {
   expect_match(w, "left out the inset title")
   expect_match(w, "Make the inset (taller|larger) to keep them")
   expect_no_match(w, "composition cell")
-  m <- pt |> annotate("grob", x = 2, y = 30, grob = q, width = 50, height = 35)
+  m <- pt |> annotate("grob", x = 2, y = 30, grob = q, width = 50, height = 24)
   w <- ls_warning(vellum::as_vellum_scene(m))
   expect_match(w, "left out the mark plot title")
   expect_match(w, "plot drawn as a mark taller")
@@ -323,7 +328,7 @@ test_that("an aligned composition drops in the drop table's order, figure bands 
   p <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     labs(title = "Cell title", caption = "Cell caption")
-  comp <- vconcat(p, p, height = 2.2, width = 4) |>
+  comp <- vconcat(p, p, height = 1.64, width = 3.72) |>
     compose_annotation(title = "Fig title", caption = "Fig caption")
   w <- ls_warning(vellum::as_vellum_scene(comp))
   expect_length(w, 1L)
@@ -353,8 +358,8 @@ test_that("an independent composition drops its figure bands first", {
     pt,
     pi,
     design = list(area(1, 1), area(1, 2)),
-    height = 1.6,
-    width = 6
+    height = 1.32,
+    width = 5.44
   ) |>
     compose_annotation(title = "Fig title", caption = "Fig caption")
   w <- ls_warning(vellum::as_vellum_scene(comp))
@@ -468,8 +473,8 @@ test_that("an axis whose labels all thin away gives its label row back", {
   # drop for room; one whose labels only thin away keeps its title, see
   # test-layout-solve-labels.R)
   q <- ls_sec() |> facet_wrap(~cyl, ncol = 2)
-  q@width <- 7
-  q@height <- 2.2
+  q@width <- 6.72
+  q@height <- 1.92
   plan <- suppressWarnings(solved_plan(q))
   expect_true("x_sec" %in% plan$dropped)
   # the kinds the thinning left out altogether, read off the keep masks
@@ -851,10 +856,10 @@ warnings_of <- function(expr) {
 }
 
 test_that("long x labels stop wrapping before any band goes", {
-  bt <- long_bars() |>
+  bt <- long_bars(width = 3.72) |>
     labs(title = "A fairly long title", subtitle = "sub", caption = "cap")
   short <- bt
-  short@height <- 2.3
+  short@height <- 2.02
   # wrapped, the labels would leave the panel too short: they go back to
   # one line, and the caption stays
   expect_length(warnings_of(txt <- scene_text(short)), 0L)
@@ -862,12 +867,12 @@ test_that("long x labels stop wrapping before any band goes", {
   expect_false(any(ticks_wrapped(short)))
   # with room, they wrap
   tall <- bt
-  tall@height <- 3
+  tall@height <- 2.72
   expect_true(all(ticks_wrapped(tall)))
   # the same in an aligned composition
   hc <- hconcat(short, short)
-  hc@width <- 8
-  hc@height <- 2.3
+  hc@width <- 7.44
+  hc@height <- 2.02
   expect_length(warnings_of(txt <- scene_text(hc)), 0L)
   expect_true("cap" %in% txt)
 })
@@ -901,7 +906,7 @@ test_that("panels keep a minimum height, and taller plots drop fewer rows", {
 })
 
 test_that("coord_flip names the horizontal axis rows it drops", {
-  p <- vplot(mtcars, width = 4, height = 0.9) |>
+  p <- vplot(mtcars, width = 3.72, height = 0.62) |>
     mark_point(x = wt, y = mpg) |>
     coord_flip() |>
     labs(y = "miles")
@@ -1037,7 +1042,7 @@ test_that("an aspect-locked panel skips drops that hardly grow it", {
   # a locked panel that the drops do grow still drops, as before: a
   # `coord_fixed()` plot of wt against mpg gives up its title and x title
   # to grow across from 3.4 to 5.6 mm
-  q <- vplot(mtcars, width = 3, height = 2) |>
+  q <- vplot(mtcars, width = 2.72, height = 1.72) |>
     mark_point(x = wt, y = mpg) |>
     coord_fixed() |>
     labs(x = "Weight", title = "T")
