@@ -1067,20 +1067,28 @@ NULL
     !inherits(v, c("Date", "POSIXt", "difftime", "hms"))
 }
 
-# Whether a position pool holds categories (a factor, text or logical) as well
-# as plain numbers, the numbers then being band positions on a discrete axis.
+# A vector of missing values only that is not a factor or text
+# (`xintercept = NA`, a layer whose `x` is all NA): it names no category and
+# no position, so it decides nothing about an axis's type.
+.missing_only <- function(v) {
+  length(v) > 0L && !is.factor(v) && !is.character(v) && all(is.na(v))
+}
+
+# Whether a position pool holds categories (a factor, text or logical) beside
+# plain numbers or missing values only, the numbers then being band positions
+# on a discrete axis and the missing values dropped, as ggplot2 keeps the
+# discrete scale for `geom_vline(xintercept = NA)`.
 .categories_with_numbers <- function(values) {
   vals <- Filter(length, values)
-  if (length(vals) < 2L) {
-    return(FALSE)
-  }
+  missing <- vapply(vals, .missing_only, logical(1))
+  num <- vapply(vals, .is_plain_number, logical(1)) & !missing
   cat <- vapply(
     vals,
     function(v) is.factor(v) || is.character(v) || is.logical(v),
     logical(1)
-  )
-  num <- vapply(vals, .is_plain_number, logical(1))
-  any(cat) && any(num) && all(cat | num)
+  ) &
+    !missing
+  any(cat) && (any(num) || any(missing)) && all(cat | num | missing)
 }
 
 # Dates or date-times pooled with plain numbers (a numeric `xintercept` on a
@@ -2083,15 +2091,16 @@ NULL
   lim = NULL,
   include_zero = FALSE
 ) {
-  # Plain numbers among categories are band positions, not levels: they
-  # widen the axis as ggplot2's continuous range of a discrete scale does,
-  # and the scale maps them as they are.
+  # Plain numbers among categories are band positions, not levels: the scale
+  # maps them as they are, and they widen the axis to reach them (not half a
+  # band past them), as ggplot2's continuous range of a discrete scale does.
   positions <- NULL
   if (.categories_with_numbers(values)) {
-    num <- vapply(values, .is_plain_number, logical(1))
+    missing <- vapply(values, .missing_only, logical(1))
+    num <- vapply(values, .is_plain_number, logical(1)) & !missing
     positions <- unlist(lapply(values[num], as.numeric), use.names = FALSE)
     positions <- positions[is.finite(positions)]
-    values <- values[!num]
+    values <- values[!num & !missing]
   }
   user_limits <- !is.null(scalespec) && !is.null(scalespec@domain)
   levs <- if (user_limits) {
@@ -2126,7 +2135,7 @@ NULL
     domain[1] <- 0
   }
   if (length(positions)) {
-    domain <- range(domain, min(positions) - 0.5, max(positions) + 0.5)
+    domain <- range(domain, positions)
   }
   breaks <- seq_len(k)
   labels <- .discrete_axis_labels(levs, scalespec, aesthetic)

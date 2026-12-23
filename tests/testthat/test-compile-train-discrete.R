@@ -132,29 +132,67 @@ test_that("a number among categories is a band position on a discrete axis", {
       x <- point_x(p)
       expect_length(unique(x), 3)
       expect_identical(as.vector(table(x)), c(4L, 1L, 1L))
+      # Vega-Lite gets the first level, not a fourth category "1"
       vl <- spec_to_vegalite(p)
       expect_identical(
         unique(vapply(vl$layer, function(l) l$encoding$x$type, "")),
         "nominal"
       )
+      x_datum <- unlist(lapply(vl$layer, function(l) l$encoding$x$datum))
+      expect_identical(x_datum, "a")
     }
   }
   d <- data.frame(g = factor(c("a", "b")), a = 1:2)
   # an intercept between two levels, and a position past the last one that
-  # widens the axis
+  # widens the axis to reach it, as ggplot2's annotate("text", x = 4) does
+  # (0.4 to 4.0 there, under its 0.6 band padding)
   p <- vplot(d) |>
     mark_point(x = g, y = a) |>
     mark_rule(xintercept = 1.5) |>
     mark_text(x = 4, y = 1, label = "z")
   sc <- axis_of(p)
   expect_true(sc$discrete)
-  expect_equal(sc$domain, c(0.5, 4.5))
+  expect_equal(sc$domain, c(0.5, 4))
   expect_equal(sc$map(c(1.5, 4)), c(1.5, 4))
   expect_equal(sc$map(factor(c("b", "a"))), c(2, 1))
+  # positions inside the band edges leave the plain discrete axis
+  ps <- vplot(d) |>
+    mark_point(x = g, y = a) |>
+    mark_segment(x = 0.5, xend = 2.5, y = 1, yend = 2)
+  expect_equal(axis_of(ps)$domain, c(0.5, 2.5))
+  # a constant between bands is reported by the Vega-Lite export
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |>
+        mark_point(x = g, y = a) |>
+        mark_text(x = 1.5, y = a, label = "z")
+    ),
+    "constant x between the bands"
+  )
   # a continuous scale the user asked for keeps the factor's codes
   pc <- vplot(d) |>
     mark_point(x = g, y = a) |>
     mark_text(x = 1, y = a, label = "z") |>
     scale_x_continuous()
   expect_false(isTRUE(axis_of(pc)$discrete))
+})
+
+test_that("missing values only leave a position axis's type to the data", {
+  # ggplot2 4.0.3: geom_vline(xintercept = NA) keeps a continuous axis
+  # continuous and a discrete one discrete
+  axis_of <- function(p) build_panels(p)$scales$x
+  d <- data.frame(n = c(1, 3), a = 1:2, g = factor(c("u", "v")))
+  for (p in list(
+    vplot(d) |> mark_point(x = n, y = a) |> mark_rule(xintercept = NA),
+    vplot(d) |> mark_point(x = n, y = a) |> mark_point(x = c(NA, NA), y = a)
+  )) {
+    sc <- suppressWarnings(axis_of(p))
+    expect_false(isTRUE(sc$discrete))
+    expect_equal(sc$domain, c(0.9, 3.1))
+  }
+  sc <- suppressWarnings(axis_of(
+    vplot(d) |> mark_point(x = g, y = a) |> mark_rule(xintercept = NA)
+  ))
+  expect_true(sc$discrete)
+  expect_identical(sc$levels, c("u", "v"))
 })
