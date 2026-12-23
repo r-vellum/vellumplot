@@ -68,6 +68,27 @@ test_that("a step mark exports the interpolation of its direction", {
   expect_identical(interp("mid"), "step")
 })
 
+test_that("a line with a step interpolation imports as a step mark", {
+  d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3))
+  for (direction in c("hv", "vh", "mid")) {
+    p <- vplot(d) |> mark_step(x = a, y = b, direction = direction)
+    back <- expect_no_warning(spec_from_vegalite(spec_to_vegalite(p)))
+    expect_identical(back@layers[[1]]@mark, "step")
+    expect_identical(back@layers[[1]]@stat_params$direction, direction)
+    expect_identical(spec_to_vegalite(back), spec_to_vegalite(p))
+  }
+  # a line with any other interpolation stays a line
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 5))),
+    mark = list(type = "line", interpolate = "linear"),
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  expect_identical(spec_from_vegalite(vl)@layers[[1]]@mark, "line")
+})
+
 test_that("a mark exports the colour vellumplot draws it with by default", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
   # Vega-Lite draws every mark in its blue (#4c78a8); vellumplot draws

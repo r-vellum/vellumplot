@@ -45,6 +45,10 @@ NULL
   arc = "pie"
 )
 
+# Vega-Lite's step interpolations of a line -> `mark_step()` directions (the
+# export writes the inverse).
+.VL_STEP_DIRECTION <- c(`step-after` = "hv", `step-before` = "vh", step = "mid")
+
 # vellumplot aesthetic <-> Vega-Lite encoding channel.
 .VL_CHANNEL <- c(
   x = "x",
@@ -5370,6 +5374,15 @@ spec_from_vegalite <- function(
         .vl_pie_coord_from_vl(NULL, v$mark, note_dropped, view_size)
     }
     L <- list(mark = mark, encoding = enc)
+    # a line's step interpolation is a step (`mark_step()`), its direction
+    # the inverse of the export's
+    step <- if (identical(mark, "line") && is.list(v$mark)) {
+      .vl_get(.VL_STEP_DIRECTION, v$mark$interpolate %||% "")
+    }
+    if (!is.null(step)) {
+      L$mark <- "step"
+      L$stat_params <- list(direction = step, auto = FALSE)
+    }
     if (!identical(stat, "identity")) {
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
