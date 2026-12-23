@@ -945,12 +945,14 @@ NULL
       return(NULL)
     }
     gm <- glo$map[[i]]
-    wt <- c(
+    out <- c(
       w = .null_weight(one$wu[[gm$panel_col]]),
       h = .null_weight(one$hu[[gm$panel_row]])
-    )
-    # an aspect-locked panel takes the largest box of its tracks' shape
-    out <- wt * if (isTRUE(plans[[i]]$lay$respect)) min(one$mm) else one$mm
+    ) *
+      one$mm
+    if (isTRUE(plans[[i]]$lay$respect)) {
+      out[] <- min(out)
+    }
     # mm per null unit of the figure grid (see `.lay_panel_mm()`)
     attr(out, "per_null") <- one$mm
     if (all(out > 0)) out
