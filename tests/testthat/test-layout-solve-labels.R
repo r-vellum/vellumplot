@@ -569,7 +569,7 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
   }
   # (near the thinning limit the kept labels' line boxes can overlap while
   # their glyphs do not: on macOS fonts, from 1.1 in to 1.5 in)
-  for (size in c(1.3, 1.5, 1.7)) {
+  for (size in c(1.02, 1.22, 1.42)) {
     r <- radius_labels(size)
     expect_gt(nrow(r), 1L)
     h <- vapply(r$label, glyph_mm, 0)

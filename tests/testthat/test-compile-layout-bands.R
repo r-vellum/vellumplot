@@ -27,7 +27,7 @@ test_that("plot.title.position = \"plot\" aligns the title with the plot", {
   p <- theme(banded(), plot.title.position = "plot")
   s <- layout_scene(p)
   pan <- scene_panel(s, "panel-1-1")
-  # flush with the 5.5 mm plot margin, left of the y axis
+  # flush with the 5.5 pt plot margin, left of the y axis
   margin_px <- 5.5 / 72.27 * 96
   expect_equal(text_at(s, "A title", "x0"), margin_px, tolerance = 0.01)
   expect_equal(text_at(s, "A subtitle", "x0"), margin_px, tolerance = 0.01)

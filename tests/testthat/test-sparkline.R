@@ -119,7 +119,8 @@ test_that("a complete theme keeps the sparkline's end-dot margin", {
   }
   own <- margin(sp)
   expect_gt(own[2], 0)
-  # theme_bw()'s 5.5 mm margin would squeeze the 6 mm box and clip the dots
+  # theme_bw()'s 5.5 pt (1.9 mm) margin would squeeze the 6 mm box and clip
+  # the dots
   expect_identical(margin(theme_bw(sp)), own)
   expect_identical(margin(theme_minimal(sp)), own)
   # the axes stay blank too

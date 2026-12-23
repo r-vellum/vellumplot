@@ -696,7 +696,7 @@ test_that("grammar lint reports on a table's sparklines", {
   # warning for the table, naming its sizes)
   expect_warning(
     lt <- plot_lint(vt, rules = "single_level_scale"),
-    "Not enough (room|height).*sparkline legend.*row_height"
+    "Not enough height.*sparkline legend.*row_height"
   )
   expect_identical(lt$node, c("cell-1/scale:color", "cell-2/scale:color"))
   expect_match(lt$message[1], "^cell-1: .*the same in cell-2")

@@ -90,8 +90,8 @@ NULL
 # drawer recorded (the plot context's `panel_mm`; square, as the diagram is
 # aspect-locked), which takes the plot margin, titles and a composition cell's
 # size into account. When that is unknown, about the page's shorter side less
-# the default plot margins (5.5 pt, about 1.9 mm, a side), on the plot's own page or the 6in
-# default.
+# the default plot margins (5.5 pt, about 1.9 mm, a side), on the plot's own
+# page or the 6in default.
 .venn_box_mm <- function() {
   layout <- .ctx_plot()$layout
   pm <- layout$panel_mm
