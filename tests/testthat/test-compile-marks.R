@@ -624,6 +624,23 @@ test_that("binned membership follows a reversed legend and show.limits", {
   expect_false(any(grepl("\u2264|>", lim$legend)))
 })
 
+test_that("marks join the closing break of a class two keys share", {
+  # a break at the lower limit (52, the smallest hp) falls in the first class,
+  # which 100 closes: ggplot2 draws both keys, and the marks join 100
+  d <- binned_df[!is.na(binned_df$hp), ]
+  for (rev in c(FALSE, TRUE)) {
+    p <- vplot(d) |>
+      mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
+      scale_color_binned(breaks = c(52, 100, 150, 200, 250, 300)) |>
+      guides(color = guide_legend(reverse = rev))
+    pts <- data_points_of(p)
+    lg <- legend_of(pts$meta)
+    low <- d$hp[match(pts$key, d$model)] <= 100
+    expect_true(all(lg[low] == "color:100"))
+    expect_false("color:52" %in% lg)
+  }
+})
+
 test_that("a stepped colour bar's segments are keyed swatches", {
   for (pos in c("right", "bottom")) {
     for (rev in c(FALSE, TRUE)) {
