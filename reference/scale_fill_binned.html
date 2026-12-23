@@ -421,16 +421,16 @@ break (the class boundaries the legend labels: every inner one, and
 the outer ones only when they are breaks or shown by <code>show.limits</code>),
 or a labelling function applied to the breaks (such as
 <code><a href="https://scales.r-lib.org/reference/label_number.html" class="external-link">scales::label_comma()</a></code>). The stepped colour bar draws them at the
-boundaries; a class legend labels each class with its interval of
-them, <code>"(1,000, 2,000]"</code>. <code><a href="waiver.html">waiver()</a></code> (the default) formats the
+boundaries, and <code><a href="guides.html">guide_legend()</a></code> beside its key for each break.
+<code><a href="waiver.html">waiver()</a></code> (the default) formats the
 boundaries; <code>NULL</code> draws no labels (the keys stay). As in ggplot2,
 <code>show.limits</code> is ignored, with a warning, when <code>labels</code> is a vector.</p></dd>
 
 
 <dt id="arg-na-value">na_value<a class="anchor" aria-label="anchor" href="#arg-na-value"></a></dt>
-<dd><p>Fill colour for <code>NA</code> values. As in ggplot2, the stepped
-colour bar keys none; a class legend (<code><a href="guides.html">guide_legend()</a></code>) shows a swatch.
-Default <code>"grey80"</code>.</p></dd>
+<dd><p>Fill colour for <code>NA</code> values. As in ggplot2, no legend
+keys it: neither the stepped colour bar, <code><a href="guides.html">guide_legend()</a></code> nor
+<code><a href="guide_bins.html">guide_bins()</a></code>. Default <code>"grey80"</code>.</p></dd>
 
 
 <dt id="arg-name">name<a class="anchor" aria-label="anchor" href="#arg-name"></a></dt>
@@ -442,10 +442,10 @@ Default <code>"grey80"</code>.</p></dd>
 boundaries: the limits, the data range around explicit <code>breaks</code>, or the
 rounded bin edges around computed ones. <code>FALSE</code> (default) labels only
 the breaks, as ggplot2 does: <code><a href="guides.html">guide_coloursteps()</a></code> leaves the bar ends
-unlabelled and the class legend reads the outer classes as <code>"≤ 100"</code>
-and <code>"&gt; 300"</code>. A limit that is itself a break keeps its label. The other
+unlabelled. A limit that is itself a break keeps its label. The other
 styles label every boundary. <code><a href="guides.html">guide_coloursteps()</a></code> and <code><a href="guide_bins.html">guide_bins()</a></code>
-follow this unless they set their own <code>show.limits</code>.</p></dd>
+follow this unless they set their own <code>show.limits</code>; <code><a href="guides.html">guide_legend()</a></code>
+keys only the breaks, as in ggplot2, whatever <code>show.limits</code> says.</p></dd>
 
 
 <dt id="arg-low-mid-high-midpoint">low, mid, high, midpoint<a class="anchor" aria-label="anchor" href="#arg-low-mid-high-midpoint"></a></dt>
@@ -508,7 +508,8 @@ per class.</p>
 (<code><a href="guides.html">guide_coloursteps()</a></code>), as in ggplot2, for these scales and the
 ggplot2-named ones (<code>scale_fill_steps()</code>, <code>scale_fill_fermenter()</code>,
 <code>scale_fill_viridis_b()</code>, ...). <code>guides(fill = guide_legend())</code> draws one
-swatch per class instead, labelled with its interval.</p>
+key per break instead, labelled as the break and painted in the colour of
+the class the break closes, with no key for missing values, as in ggplot2.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

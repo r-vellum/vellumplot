@@ -548,6 +548,31 @@ lies there.
 The other end, and axes whose padding stays inside the domain, match
 ggplot2.
 
+### A title over a locked panel wraps to the page
+
+Under
+[`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md),
+[`coord_sf()`](https://r-vellum.github.io/vellumplot/reference/coord_sf.md),
+[`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md),
+[`coord_radial()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+or a theme `aspect.ratio`, the panel keeps its shape and may be narrower
+than the page. A title, subtitle or caption aligned with the panel
+(`plot.title.position = "panel"`, the default) starts at the panel’s
+left edge, as in ggplot2, or centres on it, or ends at its right edge,
+by its `hjust`. A long one wraps to the room from there to the edge of
+the plot: a left-aligned title runs from the panel’s left edge to the
+plot’s right margin (a single word longer than that is kept whole).
+ggplot2 does not wrap titles, so a long one runs off the page.
+
+A title aligned with the plot (`plot.title.position = "plot"`) starts at
+the left edge of the plot’s grid, as in ggplot2, which a locked panel
+narrows and centres along with it, so it is not flush with the plot
+margin. It wraps the same way, from there to the plot’s right margin,
+and so has a little more room than a title aligned with the panel.
+
+Why: wrapping to the narrow panel itself would make a tall title of a
+few words a line, and not wrapping would cut it off at the page edge.
+
 ## Marks
 
 ### `linewidth` is in lwd units, not millimetres

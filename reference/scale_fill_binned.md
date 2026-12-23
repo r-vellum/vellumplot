@@ -319,8 +319,9 @@ scale_colour_viridis_b(
   ones only when they are breaks or shown by `show.limits`), or a
   labelling function applied to the breaks (such as
   [`scales::label_comma()`](https://scales.r-lib.org/reference/label_number.html)).
-  The stepped colour bar draws them at the boundaries; a class legend
-  labels each class with its interval of them, `"(1,000, 2,000]"`.
+  The stepped colour bar draws them at the boundaries, and
+  [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  beside its key for each break.
   [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md)
   (the default) formats the boundaries; `NULL` draws no labels (the keys
   stay). As in ggplot2, `show.limits` is ignored, with a warning, when
@@ -328,10 +329,12 @@ scale_colour_viridis_b(
 
 - na_value:
 
-  Fill colour for `NA` values. As in ggplot2, the stepped colour bar
-  keys none; a class legend
-  ([`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md))
-  shows a swatch. Default `"grey80"`.
+  Fill colour for `NA` values. As in ggplot2, no legend keys it: neither
+  the stepped colour bar,
+  [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  nor
+  [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md).
+  Default `"grey80"`.
 
 - name:
 
@@ -344,13 +347,14 @@ scale_colour_viridis_b(
   around computed ones. `FALSE` (default) labels only the breaks, as
   ggplot2 does:
   [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
-  leaves the bar ends unlabelled and the class legend reads the outer
-  classes as `"≤ 100"` and `"> 300"`. A limit that is itself a break
-  keeps its label. The other styles label every boundary.
+  leaves the bar ends unlabelled. A limit that is itself a break keeps
+  its label. The other styles label every boundary.
   [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
   and
   [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md)
-  follow this unless they set their own `show.limits`.
+  follow this unless they set their own `show.limits`;
+  [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  keys only the breaks, as in ggplot2, whatever `show.limits` says.
 
 - low, mid, high, midpoint:
 
@@ -417,7 +421,9 @@ The legend is a stepped colour bar labelled at the class boundaries
 as in ggplot2, for these scales and the ggplot2-named ones
 (`scale_fill_steps()`, `scale_fill_fermenter()`,
 `scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws
-one swatch per class instead, labelled with its interval.
+one key per break instead, labelled as the break and painted in the
+colour of the class the break closes, with no key for missing values, as
+in ggplot2.
 
 ## See also
 
