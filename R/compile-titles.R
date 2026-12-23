@@ -135,14 +135,57 @@ NULL
   if (identical(o, "y")) "x" else "y"
 }
 
+# Does `mark_ecdf()` put its cumulative proportion on the unmapped position
+# axis `aes`, the one its layer does not map, as ggplot2 titles that axis
+# "ecdf"?
+.ecdf_on <- function(spec, aes = "y") {
+  other <- if (identical(aes, "y")) "x" else "y"
+  mapped <- any(vapply(
+    spec@layers,
+    function(L) aes %in% names(L@encoding),
+    logical(1)
+  ))
+  !mapped &&
+    any(vapply(
+      spec@layers,
+      function(L) {
+        identical(L@stat, "ecdf") && other %in% names(L@encoding)
+      },
+      logical(1)
+    ))
+}
+
+# The x and y titles of a layer that computes both positions from no x or y
+# of its own: a quantile-quantile plot (`mark_qq()`: "theoretical" and
+# "sample"), its line (`mark_qq_line()`) or a function (`mark_function()`:
+# "x" and "y"). As in ggplot2, the last such layer names them. NULL when no
+# layer does.
+.stat_positions <- function(spec) {
+  out <- NULL
+  for (L in spec@layers) {
+    if (isTRUE(L@annotation)) {
+      next
+    }
+    if (identical(L@stat, "qq")) {
+      out <- list(x = "theoretical", y = "sample")
+    } else if (identical(L@stat, "qq_line") || identical(L@mark, "fun")) {
+      out <- list(x = "x", y = "y")
+    }
+  }
+  out
+}
+
 # The title of an unmapped position axis `aes` that a stat fills with its
 # values: "count" for counts (`.counts_on()`), "density" for a density
-# (`.density_on()`), else NULL.
+# (`.density_on()`), "ecdf" for a cumulative distribution (`.ecdf_on()`),
+# else NULL.
 .stat_axis_title <- function(spec, aes, resolved = NULL) {
   if (.counts_on(spec, aes, resolved)) {
     "count"
   } else if (.density_on(spec, aes)) {
     "density"
+  } else if (.ecdf_on(spec, aes)) {
+    "ecdf"
   }
 }
 
@@ -191,6 +234,7 @@ NULL
     x = .stat_axis_title(spec, "x", resolved),
     y = .stat_axis_title(spec, "y", resolved)
   )
+  stat_xy <- .stat_positions(spec)
   default <- list()
   title <- list()
   text <- list()
@@ -205,6 +249,13 @@ NULL
       stat_title[[key]]
     } else if (is.null(mapped) && key == "fill" && .pie_fill(spec)) {
       NULL # the wedge categories name themselves
+    } else if (is.null(mapped) && key %in% c("x", "y") && !is.null(stat_xy)) {
+      stat_xy[[key]]
+    } else if (is.null(mapped) && key %in% c("x", "y")) {
+      # A position axis no data layer maps (a plot of annotations, rules at
+      # constant positions, a map) has no title, as ggplot2 draws none;
+      # `labs()` or the scale's `name` still titles it.
+      NULL
     } else {
       mapped %||% channel
     }

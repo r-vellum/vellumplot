@@ -98,6 +98,12 @@ other aggregate is refused. A hole in pixels is its share of Vega-Lite's
 radius, half the shorter side of the view (200 pixels square by default);
 one as wide as the circle is reported.
 
+A step (\code{\link[=mark_step]{mark_step()}}) exports as a line with Vega-Lite's matching step
+\code{interpolate}, which imports as a step again. Any other interpolation
+(\code{"monotone"}, \code{"basis"}, ...) and the points or outline Vega-Lite draws
+over a line or area (\code{point}, \code{line}) have no vellumplot equivalent on the
+layer: the import draws the plain line or area and reports them.
+
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
 outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports
 as Vega-Lite's \code{color}, which fills these marks, and the \code{color} as its
@@ -122,11 +128,15 @@ overlap; a count, one bar per band, writes none.
 \code{position_dodge()} and \code{position_dodge2()} also offset the groups inside
 each band on \code{xOffset} (\code{yOffset} for horizontal bars); Vega-Lite has no
 offset on a continuous axis, so dodged bars there overlap, and a dodge
-\code{width} is not exported, both reported. Vega-Lite keeps a slot for every
+\code{width} other than 0.9 (the band Vega-Lite offsets across) is not
+exported, both reported. Only a discrete channel groups the marks, as in
+ggplot2, and a text mark's label never does. Vega-Lite keeps a slot for every
 group in each band, so where a band lacks a group it leaves a gap that
 vellumplot's dodge fills by widening the others. The import reads these
 back: a bar or area with no \code{stack} is stacked, as Vega-Lite draws it,
-unless it is an ungrouped count.
+unless it is an ungrouped count. A dodge of any other mark (points, text,
+error bars) is an offset along its discrete position axis in the same way;
+on import an offset on such a mark is a dodge across 0.9 of the band.
 
 A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
 as vellumplot, like ggplot2, puts the first level at the bottom where
@@ -158,8 +168,9 @@ a \code{calculate} transform that adds it to the field (\code{vellumplot_nudge_x
 titled with the field's name; a missing value stays missing), which the
 import reads back as the shift, in a faceted plot too. A shift on a
 discrete, temporal or transformed axis, on a bar or area, on a computed
-position, given one per row, or whose copy's name is already a column is
-reported. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) export as
+position, that differs between rows, or whose copy's name is already a
+column is reported; one given per row but equal on every row is that one
+shift. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) export as
 the text mark's \code{dx} and \code{dy} in pixels (96 to the inch, \code{dy} pointing
 down), which the import reads back as the nudges; a nudge that differs by
 row is reported, as Vega-Lite takes \code{dx} and \code{dy} only as mark
@@ -206,7 +217,11 @@ On any other mark, a channel that is one constant (\code{y = 3}, \code{x = "b"},
 on the channel's scale, as vellumplot does. A datum imports as that
 constant: a number or text as it is, a date as the \code{as.Date()} call that
 makes it, and a \code{text} datum as a constant label. A date-time datum is
-reported.
+reported. A number on a discrete axis is a band of its own: it exports as
+text, which Vega-Lite sorts among the levels as vellumplot does, and a
+number imported there, which Vega-Lite does not sort among text, adds its
+band after the bands of the layers above it (below them on a discrete y),
+where Vega-Lite places it.
 
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
