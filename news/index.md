@@ -1,6 +1,111 @@
 # Changelog
 
-## vellumplot (development version)
+## vellumplot 0.31.0
+
+### Breaking changes
+
+- [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  on a binned or continuous colour scale draws one key per break, as in
+  ggplot2 ([\#738](https://github.com/r-vellum/vellumplot/issues/738)).
+  For one key per class, use
+  [`guide_bins()`](https://r-vellum.github.io/vellumplot/reference/guide_bins.md);
+  drop
+  [`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  to get the stepped bar or colour bar back.
+
+- Binned scales take one label per break, as in ggplot2, and a labels
+  function gets the breaks
+  ([\#720](https://github.com/r-vellum/vellumplot/issues/720)). Pass one
+  label per break where you passed one per class.
+
+- An explicit NA factor level, or NA inside discrete `limits`, keeps its
+  place, label and `na.value` colour, as in ggplot2
+  ([\#719](https://github.com/r-vellum/vellumplot/issues/719)).
+
+### Features
+
+- [`print()`](https://rdrr.io/r/base/print.html) lays a default-size
+  plot out at the size of the device it draws in, and again when
+  RStudio’s or Positron’s Plots pane is resized, so labels wrap for the
+  new size ([\#718](https://github.com/r-vellum/vellumplot/issues/718)).
+
+- [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  frames the plot title as `theme(plot.title.position)` aligns it
+  ([\#735](https://github.com/r-vellum/vellumplot/issues/735)).
+
+### Performance
+
+- A small plot compiles about a third faster than in 0.30.0: the default
+  theme is built once and resolved themes are reused
+  ([\#726](https://github.com/r-vellum/vellumplot/issues/726)), axes and
+  panel viewports are built without re-checking arguments
+  ([\#737](https://github.com/r-vellum/vellumplot/issues/737)), and
+  vellum 0.23.0 measures text faster. Compositions build each of their
+  plots once per compile instead of once per layout pass
+  ([\#725](https://github.com/r-vellum/vellumplot/issues/725)).
+
+### Bug fixes
+
+#### Layout and titles
+
+- A long title over a
+  [`coord_fixed()`](https://r-vellum.github.io/vellumplot/reference/coord_cartesian.md)
+  or
+  [`coord_polar()`](https://r-vellum.github.io/vellumplot/reference/coord_polar.md)
+  panel wraps inside the page instead of running off it
+  ([\#736](https://github.com/r-vellum/vellumplot/issues/736)).
+
+- Text fitted to an aspect-locked panel measures the panel in its
+  aspect, not as a square
+  ([\#729](https://github.com/r-vellum/vellumplot/issues/729)).
+
+- [`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
+  as the first layer no longer titles the axes with its constants
+  ([\#728](https://github.com/r-vellum/vellumplot/issues/728)).
+
+- Date breaks in a composition cell, inset or table sparkline are fitted
+  to the box the plot is drawn in
+  ([\#723](https://github.com/r-vellum/vellumplot/issues/723)).
+
+#### Guides and alt text
+
+- [`guide_colourbar()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  and
+  [`guide_coloursteps()`](https://r-vellum.github.io/vellumplot/reference/guides.md)
+  draw no NA key, as in ggplot2
+  ([\#724](https://github.com/r-vellum/vellumplot/issues/724)).
+
+- [`plot_alt()`](https://r-vellum.github.io/vellumplot/reference/plot_alt.md)
+  describes a
+  [`mark_dotplot()`](https://r-vellum.github.io/vellumplot/reference/mark_violin.md)
+  drawn with other layers by its bins and stacks when it is the main
+  layer ([\#721](https://github.com/r-vellum/vellumplot/issues/721)).
+
+#### Vega-Lite
+
+- [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  exports a layer’s own data as that layer’s inline data
+  ([\#730](https://github.com/r-vellum/vellumplot/issues/730)), and
+  [`spec_to_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  and
+  [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  handle views whose layers have their own data or sorts as Vega-Lite
+  draws them
+  ([\#734](https://github.com/r-vellum/vellumplot/issues/734)).
+
+- [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
+  reads a line with a step interpolation as
+  [`mark_step()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md)
+  ([\#731](https://github.com/r-vellum/vellumplot/issues/731)), reads a
+  datum on any mark’s channel as a constant
+  ([\#732](https://github.com/r-vellum/vellumplot/issues/732)), and
+  orders a discrete axis and its missing values as Vega-Lite sorts them
+  ([\#733](https://github.com/r-vellum/vellumplot/issues/733)).
+
+### Dependencies
+
+- vellumplot requires vellum 0.23.0
+  ([\#739](https://github.com/r-vellum/vellumplot/issues/739)).
 
 ## vellumplot 0.30.0
 

@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.30.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -64,7 +64,46 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="vellumplot-development-version">vellumplot (development version)<a class="anchor" aria-label="anchor" href="#vellumplot-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.31.0" id="vellumplot-0310">vellumplot 0.31.0<a class="anchor" aria-label="anchor" href="#vellumplot-0310"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-0-31-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-31-0"></a></h3>
+<ul><li><p><code><a href="../reference/guides.html">guide_legend()</a></code> on a binned or continuous colour scale draws one key per break, as in ggplot2 (<a href="https://github.com/r-vellum/vellumplot/issues/738" class="external-link">#738</a>). For one key per class, use <code><a href="../reference/guide_bins.html">guide_bins()</a></code>; drop <code><a href="../reference/guides.html">guide_legend()</a></code> to get the stepped bar or colour bar back.</p></li>
+<li><p>Binned scales take one label per break, as in ggplot2, and a labels function gets the breaks (<a href="https://github.com/r-vellum/vellumplot/issues/720" class="external-link">#720</a>). Pass one label per break where you passed one per class.</p></li>
+<li><p>An explicit NA factor level, or NA inside discrete <code>limits</code>, keeps its place, label and <code>na.value</code> colour, as in ggplot2 (<a href="https://github.com/r-vellum/vellumplot/issues/719" class="external-link">#719</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="features-0-31-0">Features<a class="anchor" aria-label="anchor" href="#features-0-31-0"></a></h3>
+<ul><li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> lays a default-size plot out at the size of the device it draws in, and again when RStudio’s or Positron’s Plots pane is resized, so labels wrap for the new size (<a href="https://github.com/r-vellum/vellumplot/issues/718" class="external-link">#718</a>).</p></li>
+<li><p><code><a href="../reference/spec_to_vegalite.html">spec_to_vegalite()</a></code> frames the plot title as <code>theme(plot.title.position)</code> aligns it (<a href="https://github.com/r-vellum/vellumplot/issues/735" class="external-link">#735</a>).</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="performance-0-31-0">Performance<a class="anchor" aria-label="anchor" href="#performance-0-31-0"></a></h3>
+<ul><li>A small plot compiles about a third faster than in 0.30.0: the default theme is built once and resolved themes are reused (<a href="https://github.com/r-vellum/vellumplot/issues/726" class="external-link">#726</a>), axes and panel viewports are built without re-checking arguments (<a href="https://github.com/r-vellum/vellumplot/issues/737" class="external-link">#737</a>), and vellum 0.23.0 measures text faster. Compositions build each of their plots once per compile instead of once per layout pass (<a href="https://github.com/r-vellum/vellumplot/issues/725" class="external-link">#725</a>).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-0-31-0">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-31-0"></a></h3>
+<div class="section level4">
+<h4 id="layout-and-titles-0-31-0">Layout and titles<a class="anchor" aria-label="anchor" href="#layout-and-titles-0-31-0"></a></h4>
+<ul><li><p>A long title over a <code><a href="../reference/coord_cartesian.html">coord_fixed()</a></code> or <code><a href="../reference/coord_polar.html">coord_polar()</a></code> panel wraps inside the page instead of running off it (<a href="https://github.com/r-vellum/vellumplot/issues/736" class="external-link">#736</a>).</p></li>
+<li><p>Text fitted to an aspect-locked panel measures the panel in its aspect, not as a square (<a href="https://github.com/r-vellum/vellumplot/issues/729" class="external-link">#729</a>).</p></li>
+<li><p><code><a href="../reference/annotate.html">annotate()</a></code> as the first layer no longer titles the axes with its constants (<a href="https://github.com/r-vellum/vellumplot/issues/728" class="external-link">#728</a>).</p></li>
+<li><p>Date breaks in a composition cell, inset or table sparkline are fitted to the box the plot is drawn in (<a href="https://github.com/r-vellum/vellumplot/issues/723" class="external-link">#723</a>).</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="guides-and-alt-text-0-31-0">Guides and alt text<a class="anchor" aria-label="anchor" href="#guides-and-alt-text-0-31-0"></a></h4>
+<ul><li><p><code><a href="../reference/guides.html">guide_colourbar()</a></code> and <code><a href="../reference/guides.html">guide_coloursteps()</a></code> draw no NA key, as in ggplot2 (<a href="https://github.com/r-vellum/vellumplot/issues/724" class="external-link">#724</a>).</p></li>
+<li><p><code><a href="../reference/plot_alt.html">plot_alt()</a></code> describes a <code><a href="../reference/mark_violin.html">mark_dotplot()</a></code> drawn with other layers by its bins and stacks when it is the main layer (<a href="https://github.com/r-vellum/vellumplot/issues/721" class="external-link">#721</a>).</p></li>
+</ul></div>
+<div class="section level4">
+<h4 id="vega-lite-0-31-0">Vega-Lite<a class="anchor" aria-label="anchor" href="#vega-lite-0-31-0"></a></h4>
+<ul><li><p><code><a href="../reference/spec_to_vegalite.html">spec_to_vegalite()</a></code> exports a layer’s own data as that layer’s inline data (<a href="https://github.com/r-vellum/vellumplot/issues/730" class="external-link">#730</a>), and <code><a href="../reference/spec_to_vegalite.html">spec_to_vegalite()</a></code> and <code><a href="../reference/spec_to_vegalite.html">spec_from_vegalite()</a></code> handle views whose layers have their own data or sorts as Vega-Lite draws them (<a href="https://github.com/r-vellum/vellumplot/issues/734" class="external-link">#734</a>).</p></li>
+<li><p><code><a href="../reference/spec_to_vegalite.html">spec_from_vegalite()</a></code> reads a line with a step interpolation as <code><a href="../reference/mark_area.html">mark_step()</a></code> (<a href="https://github.com/r-vellum/vellumplot/issues/731" class="external-link">#731</a>), reads a datum on any mark’s channel as a constant (<a href="https://github.com/r-vellum/vellumplot/issues/732" class="external-link">#732</a>), and orders a discrete axis and its missing values as Vega-Lite sorts them (<a href="https://github.com/r-vellum/vellumplot/issues/733" class="external-link">#733</a>).</p></li>
+</ul></div>
+</div>
+<div class="section level3">
+<h3 id="dependencies-0-31-0">Dependencies<a class="anchor" aria-label="anchor" href="#dependencies-0-31-0"></a></h3>
+<ul><li>vellumplot requires vellum 0.23.0 (<a href="https://github.com/r-vellum/vellumplot/issues/739" class="external-link">#739</a>).</li>
+</ul></div>
 </div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.30.0" id="vellumplot-0300">vellumplot 0.30.0<a class="anchor" aria-label="anchor" href="#vellumplot-0300"></a></h2>
