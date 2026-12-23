@@ -3006,6 +3006,12 @@ NULL
 #' colour's midpoint as `domainMid`), `bin` +
 #' `count`, faceting, inline data, and the plot title.
 #'
+#' The plot title exports with the frame [theme()]'s `plot.title.position`
+#' aligns it with: `"group"`, the data area, for `"panel"` and `"bounds"`,
+#' the whole view with its axes, for `"plot"`. On import a title's `frame`
+#' sets `plot.title.position`; a title with none takes the frame Vega-Lite
+#' gives it (a single or layered view's group, a faceted view's bounds).
+#'
 #' A time of day (`hms`) exports as a `temporal` field, its clock time on
 #' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
 #' with the ticks vellumplot draws (as `axis.values`, `date_breaks` too),
@@ -4015,7 +4021,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     out$data <- list(name = spec$data$name %||% "data")
   }
   if (!is.null(spec$labels$title)) {
-    out$title <- spec$labels$title
+    # `plot.title.position` is the frame the title aligns with: "panel"
+    # the plot's data area (Vega-Lite's group), "plot" the whole plot with
+    # its axes (Vega-Lite's bounds, its default)
+    position <- if (!is.null(theme)) theme[["plot.title.position"]]
+    out$title <- list(
+      text = spec$labels$title,
+      frame = if (identical(position, "plot")) "bounds" else "group"
+    )
   }
   if (
     length(layers_vl) == 1 &&
@@ -5528,8 +5541,10 @@ spec_from_vegalite <- function(
   if (!is.null(resolve_ir)) {
     ir$resolve <- resolve_ir
   }
-  if (!is.null(vl$title) && is.character(vl$title)) {
-    ir$labels <- list(title = vl$title)
+  # a title is its text, or a title object's; its frame is read below
+  title <- if (is.list(vl$title)) vl$title$text else vl$title
+  if (is.character(title)) {
+    ir$labels <- list(title = title)
   }
   if (!is.null(data)) {
     ir$data <- .data_to_ir(data)
@@ -5564,6 +5579,17 @@ spec_from_vegalite <- function(
     # own, as `vplot(data.frame())` does
     if (is.null(out@data)) {
       out@data <- data.frame()
+    }
+  }
+  # a title framed by the whole view aligns with the plot, one framed by
+  # its group with the panel, vellumplot's default. With no frame given,
+  # Vega-Lite frames a single or layered view's title by its group and a
+  # faceted view's by its bounds.
+  if (is.character(title)) {
+    frame <- if (is.list(vl$title)) vl$title$frame
+    frame <- frame %||% if (!is.null(facet_ir)) "bounds" else "group"
+    if (identical(frame, "bounds")) {
+      out <- theme(out, plot.title.position = "plot")
     }
   }
   if (!trusted) {

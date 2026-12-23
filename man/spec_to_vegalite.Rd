@@ -42,6 +42,12 @@ colour's midpoint as \code{domainMid}), \code{bin} +
 \code{count}, faceting, inline data, and the plot title.
 }
 \details{
+The plot title exports with the frame \code{\link[=theme]{theme()}}'s \code{plot.title.position}
+aligns it with: \code{"group"}, the data area, for \code{"panel"} and \code{"bounds"},
+the whole view with its axes, for \code{"plot"}. On import a title's \code{frame}
+sets \code{plot.title.position}; a title with none takes the frame Vega-Lite
+gives it (a single or layered view's group, a faceted view's bounds).
+
 A time of day (\code{hms}) exports as a \code{temporal} field, its clock time on
 1 January 1970 UTC on a \code{utc} scale labelled \verb{\%H:\%M:\%S}, an x or y axis
 with the ticks vellumplot draws (as \code{axis.values}, \code{date_breaks} too),

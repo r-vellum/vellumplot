@@ -139,6 +139,43 @@ test_that("a Vega-Lite layer's own inline data imports as the layer's data", {
   )
 })
 
+test_that("the plot title exports framed as plot.title.position aligns it", {
+  d <- data.frame(a = 1:2, b = 1:2)
+  p <- vplot(d) |> mark_point(x = a, y = b) |> labs(title = "Hi")
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$title, list(text = "Hi", frame = "group"))
+  # (an unthemed plot aligns its title with the panel)
+  pos <- function(p) .theme_of(p)[["plot.title.position"]] %||% "panel"
+  expect_identical(pos(spec_from_vegalite(vl)), "panel")
+  # aligned with the whole plot, it is framed by the view's bounds
+  p <- p |> theme(plot.title.position = "plot")
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$title, list(text = "Hi", frame = "bounds"))
+  expect_identical(pos(spec_from_vegalite(vl)), "plot")
+  # a plain title takes the frame Vega-Lite gives it: a single view's group,
+  # a faceted view's bounds
+  vl$title <- "Hi"
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@labels$title, "Hi")
+  expect_identical(pos(back), "panel")
+  vl <- spec_to_vegalite(
+    vplot(cbind(d, g = c("u", "v"))) |>
+      mark_point(x = a, y = b) |>
+      facet_wrap(~g)
+  )
+  vl$title <- "Hi"
+  expect_identical(pos(spec_from_vegalite(vl)), "plot")
+})
+
+test_that("a framed title exports to a valid Vega-Lite spec", {
+  validate <- vegalite_validator()
+  p <- vplot(data.frame(a = 1:2, b = 1:2)) |>
+    mark_point(x = a, y = b) |>
+    labs(title = "Hi") |>
+    theme(plot.title.position = "plot")
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
 test_that("spec_to_vegalite can emit JSON", {
   skip_if_not_installed("jsonlite")
   p <- cars_pts()
