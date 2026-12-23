@@ -23,14 +23,19 @@ compiled into a vellum scene and rendered.
 
 ## Install
 
-vellumplot compiles a Rust crate (inside `vellum`), so you need a Rust toolchain
-(`cargo`/`rustc`) on your machine alongside R. With that in place:
+[r-universe](https://schochastics.r-universe.dev/vellumplot) builds the latest version on
+GitHub. On Windows and macOS this installs a binary, so no Rust toolchain is
+needed:
 
 ```{r}
 #| eval: false
-# install.packages("pak")
-pak::pak("r-vellum/vellumplot")
+install.packages("vellumplot", repos = c("https://schochastics.r-universe.dev", getOption("repos")))
 ```
+
+On Linux the same call builds from source, unless you point `repos` at
+r-universe's [Ubuntu binaries](https://docs.r-universe.dev/install/binaries.html).
+Building from source (also `pak::pak("r-vellum/vellumplot")`) needs a Rust
+toolchain (`cargo`, and `rustc` >= 1.92) for the crate inside `vellum`.
 
 ## A first plot
 
