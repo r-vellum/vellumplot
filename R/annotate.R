@@ -131,7 +131,9 @@ annotate <- function(
       .annotate_grob(plot, x, y, g, args)
     }
   )
-  for (i in seq_along(out@layers)[-seq_len(n_before)]) {
+  # (`setdiff()`, not a negative index: `x[-integer(0)]` drops everything when
+  # the plot had no layers before)
+  for (i in setdiff(seq_along(out@layers), seq_len(n_before))) {
     out@layers[[i]]@annotation <- TRUE
   }
   out

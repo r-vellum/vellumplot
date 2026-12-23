@@ -24,9 +24,12 @@ NULL
 
 # The mapped expression of the first layer (in layer order) that maps
 # `channel`, as text; NULL when no layer maps it. A `condition()` with a
-# constant `if_true` maps nothing.
+# constant `if_true` maps nothing. An `annotate()` layer maps its own constant
+# columns, which name no variable, so it never titles an axis or legend, even
+# when it comes first.
 .mapped_title <- function(spec, channel) {
-  for (layer in spec@layers) {
+  layers <- Filter(function(L) !isTRUE(L@annotation), spec@layers)
+  for (layer in layers) {
     ch <- layer@encoding[[channel]]
     if (!is.null(ch) && !.cond_constant(ch, channel)) {
       return(.channel_label(ch))
@@ -38,7 +41,7 @@ NULL
   # maps no variable, so it names nothing.
   if (channel %in% c("x", "y")) {
     for (chan in paste0(channel, c("min", "max"))) {
-      for (layer in spec@layers) {
+      for (layer in layers) {
         ch <- layer@encoding[[chan]]
         if (
           !is.null(ch) &&
