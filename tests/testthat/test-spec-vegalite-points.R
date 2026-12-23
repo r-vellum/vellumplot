@@ -473,7 +473,7 @@ test_that("a dodge of points or text is an offset along the discrete axis", {
   dodged <- function(...) {
     vplot(d) |> mark_point(..., color = h, position = position_dodge(0.9))
   }
-  expect_warning(vl <- spec_to_vegalite(dodged(x = g, y = v)), "width")
+  vl <- expect_no_warning(spec_to_vegalite(dodged(x = g, y = v)))
   expect_identical(vl$encoding$xOffset, list(field = "h", type = "nominal"))
   # up a discrete y, the first group lowest
   vl <- suppressWarnings(spec_to_vegalite(dodged(x = v, y = g)))
@@ -501,6 +501,35 @@ test_that("a dodge of points or text is an offset along the discrete axis", {
       )
   ))
   expect_identical(vl$encoding$xOffset$field, "h")
+})
+
+test_that("a dodge offsets only by a discrete grouping channel, not the label", {
+  mt <- transform(mtcars, cyl = factor(cyl), am = factor(am))
+  # a continuous colour groups nothing: one mark per band, no offset
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(mt) |>
+      mark_point(x = cyl, y = mpg, color = hp, position = position_dodge(0.9))
+  ))
+  expect_null(vl$encoding$xOffset)
+  # a text mark's label does not group it
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(mt) |>
+      mark_text(x = cyl, y = mpg, label = am, position = position_dodge(0.9))
+  ))
+  expect_null(vl$encoding$xOffset)
+  # beside a continuous size, the discrete colour is the one offset, with
+  # no note about a second field; the default width spans the band
+  vl <- expect_no_warning(spec_to_vegalite(
+    vplot(mt) |>
+      mark_point(
+        x = cyl,
+        y = mpg,
+        color = am,
+        size = hp,
+        position = position_dodge(0.9)
+      )
+  ))
+  expect_identical(vl$encoding$xOffset, list(field = "am", type = "nominal"))
 })
 
 test_that("an offset on a point reads back as a dodge across the band", {

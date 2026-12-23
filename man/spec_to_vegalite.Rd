@@ -122,7 +122,9 @@ overlap; a count, one bar per band, writes none.
 \code{position_dodge()} and \code{position_dodge2()} also offset the groups inside
 each band on \code{xOffset} (\code{yOffset} for horizontal bars); Vega-Lite has no
 offset on a continuous axis, so dodged bars there overlap, and a dodge
-\code{width} is not exported, both reported. Vega-Lite keeps a slot for every
+\code{width} other than 0.9 (the band Vega-Lite offsets across) is not
+exported, both reported. Only a discrete channel groups the marks, as in
+ggplot2, and a text mark's label never does. Vega-Lite keeps a slot for every
 group in each band, so where a band lacks a group it leaves a gap that
 vellumplot's dodge fills by widening the others. The import reads these
 back: a bar or area with no \code{stack} is stacked, as Vega-Lite draws it,

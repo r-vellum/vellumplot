@@ -347,9 +347,18 @@ NULL
 # or narrower than the band is reported.
 .vl_dodge_offset <- function(enc, L, band_ch, notes) {
   pos <- L$position
-  rest <- enc[setdiff(names(enc), .VL_UNSTACKED_CHANNELS)]
+  # (as in ggplot2, only discrete channels group the marks, and a text
+  # mark's label does not)
+  rest <- enc[setdiff(names(enc), c(.VL_UNSTACKED_CHANNELS, "text"))]
   rest <- rest[order(!names(rest) %in% c("color", "fill"))]
-  grouping <- Filter(function(d) is.list(d) && !is.null(d$field), rest)
+  grouping <- Filter(
+    function(d) {
+      is.list(d) &&
+        !is.null(d$field) &&
+        isTRUE(d$type %in% c("nominal", "ordinal"))
+    },
+    rest
+  )
   if (!length(grouping)) {
     return(enc)
   }
@@ -396,7 +405,9 @@ NULL
   }
   enc[[paste0(band_ch, "Offset")]] <- offset
   sp <- L$stat_params
-  if (!is.null(sp$dodge_width)) {
+  # (Vega-Lite offsets across the band, which the default dodge width spans)
+  w <- sp$dodge_width
+  if (!is.null(w) && !isTRUE(all.equal(w, .DODGE_WIDTH))) {
     .vl_note(notes, "position_dodge() width")
   }
   if (isTRUE(sp$position_reverse)) {
@@ -3224,7 +3235,9 @@ NULL
 #' `position_dodge()` and `position_dodge2()` also offset the groups inside
 #' each band on `xOffset` (`yOffset` for horizontal bars); Vega-Lite has no
 #' offset on a continuous axis, so dodged bars there overlap, and a dodge
-#' `width` is not exported, both reported. Vega-Lite keeps a slot for every
+#' `width` other than 0.9 (the band Vega-Lite offsets across) is not
+#' exported, both reported. Only a discrete channel groups the marks, as in
+#' ggplot2, and a text mark's label never does. Vega-Lite keeps a slot for every
 #' group in each band, so where a band lacks a group it leaves a gap that
 #' vellumplot's dodge fills by widening the others. The import reads these
 #' back: a bar or area with no `stack` is stacked, as Vega-Lite draws it,
