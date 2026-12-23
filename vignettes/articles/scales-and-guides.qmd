@@ -491,8 +491,10 @@ vplot(mtcars) |>
 A *binned* colour scale draws as a segmented bar by default, labelled at the
 bin boundaries, as ggplot2's `guide_coloursteps()` draws it; pass
 `guide_coloursteps()` to tune it (it takes the same `barwidth` / `barheight` /
-`ticks` tunables). `guide_legend()` draws one swatch per class instead, each
-labelled with its interval.
+`ticks` tunables). `guide_legend()` draws one key per break instead, as
+ggplot2 does: each labelled as the break, in the colour of the class the
+break closes. It keys a continuous colour scale at its breaks too, in place of
+the colour bar.
 
 ```{r}
 vplot(mtcars) |>

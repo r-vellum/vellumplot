@@ -276,9 +276,11 @@ NULL
   hidden <- .labels_hidden(scalespec@labels)
   ends <- .binned_label_ends(brks, scalespec, user_breaks)
   show_limits <- isTRUE(scalespec@show_limits)
+  # which outer boundaries are breaks, not limits `show.limits` labels
+  no_limits <- scalespec
+  no_limits@show_limits <- FALSE
+  break_ends <- .binned_label_ends(brks, no_limits, user_breaks)
   if (!hidden && .is_label_vector(scalespec@labels) && show_limits) {
-    scalespec@show_limits <- FALSE
-    break_ends <- .binned_label_ends(brks, scalespec, user_breaks)
     if (!identical(break_ends, ends)) {
       cli::cli_warn(
         c(
@@ -308,6 +310,7 @@ NULL
     shown_labels = if (hidden) rep("", k) else bl$labels,
     bin_labels = if (hidden) rep("", length(brks)) else bl$bin_labels,
     bin_shown = c(ends[1], rep(TRUE, max(k - 1L, 0L)), ends[2]),
+    bin_break = c(break_ends[1], rep(TRUE, max(k - 1L, 0L)), break_ends[2]),
     show_limits = show_limits
   )
 }
@@ -505,7 +508,8 @@ NULL
 #' ([guide_coloursteps()]), as in ggplot2, for these scales and the
 #' ggplot2-named ones (`scale_fill_steps()`, `scale_fill_fermenter()`,
 #' `scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws one
-#' swatch per class instead, labelled with its interval.
+#' key per break instead, labelled as the break and painted in the colour of
+#' the class the break closes, with no key for missing values, as in ggplot2.
 #'
 #' @param plot A [PlotSpec].
 #' @param style Classification style: `"extended"` (the default, ggplot2's
@@ -522,10 +526,10 @@ NULL
 #'   boundaries: the limits, the data range around explicit `breaks`, or the
 #'   rounded bin edges around computed ones. `FALSE` (default) labels only
 #'   the breaks, as ggplot2 does: [guide_coloursteps()] leaves the bar ends
-#'   unlabelled and the class legend reads the outer classes as `"≤ 100"`
-#'   and `"> 300"`. A limit that is itself a break keeps its label. The other
+#'   unlabelled. A limit that is itself a break keeps its label. The other
 #'   styles label every boundary. [guide_coloursteps()] and [guide_bins()]
-#'   follow this unless they set their own `show.limits`.
+#'   follow this unless they set their own `show.limits`; [guide_legend()]
+#'   keys only the breaks, as in ggplot2, whatever `show.limits` says.
 #' @param palette A sequential palette: `NULL` (batlow), an `grDevices::hcl.pals()`
 #'   name, or a vector of colours interpolated across the classes.
 #' @param labels Break labels, as in ggplot2: a vector with one label per
@@ -533,13 +537,13 @@ NULL
 #'   the outer ones only when they are breaks or shown by `show.limits`),
 #'   or a labelling function applied to the breaks (such as
 #'   [scales::label_comma()]). The stepped colour bar draws them at the
-#'   boundaries; a class legend labels each class with its interval of
-#'   them, `"(1,000, 2,000]"`. [waiver()] (the default) formats the
+#'   boundaries, and [guide_legend()] beside its key for each break.
+#'   [waiver()] (the default) formats the
 #'   boundaries; `NULL` draws no labels (the keys stay). As in ggplot2,
 #'   `show.limits` is ignored, with a warning, when `labels` is a vector.
-#' @param na_value Fill colour for `NA` values. As in ggplot2, the stepped
-#'   colour bar keys none; a class legend ([guide_legend()]) shows a swatch.
-#'   Default `"grey80"`.
+#' @param na_value Fill colour for `NA` values. As in ggplot2, no legend
+#'   keys it: neither the stepped colour bar, [guide_legend()] nor
+#'   [guide_bins()]. Default `"grey80"`.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [scale_fill_continuous()]

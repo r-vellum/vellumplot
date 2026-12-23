@@ -40,7 +40,8 @@ NULL
 #   discrete / binned colour  levels, labels, colors (one each per key; a
 #                             binned scale also has length(levels) + 1 breaks,
 #                             with `bin_labels` and `bin_shown`, the boundary
-#                             labels and which of them are drawn, the
+#                             labels and which of them are drawn,
+#                             `bin_break`, which of them are breaks, the
 #                             scale's `show_limits` flag, and `class_label`,
 #                             the function naming each value's class (the
 #                             class `map` paints) by its label, NA for a

@@ -157,7 +157,8 @@ legend, \code{\link[=guide_legend]{guide_legend()}} to tweak a keyed legend (rev
 override the title, restyle the keys with \code{override.aes}), \code{guide_colourbar()}
 to size, tick and style a continuous colour bar, or \code{guide_coloursteps()} to style
 the segmented bar a \strong{binned} colour scale draws by default, as in ggplot2
-(\code{guide_legend()} draws its classes as swatches instead); \code{\link[=guide_bins]{guide_bins()}}
+(\code{guide_legend()} draws one key per break instead, as it does for a continuous
+colour scale); \code{\link[=guide_bins]{guide_bins()}}
 draws any binned scale's keys with the bin boundaries on an axis. Applies to the
 non-position legends (\code{color}/\code{fill}, \code{size}, \code{shape}, \code{alpha}, \code{linetype});
 for the position axes, pass \code{\link[=guide_axis]{guide_axis()}} (or \code{"none"}) as \code{x} / \code{y}.

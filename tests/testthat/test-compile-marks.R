@@ -571,19 +571,43 @@ test_that("binned colour marks carry their class's legend key", {
 test_that("binned membership follows a reversed legend and show.limits", {
   base <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp, data_id = model)
-  ref <- expect_binned_membership(
-    base |> scale_color_binned() |> guides(color = guide_legend())
+  # guide_legend() keys the breaks, as ggplot2 4.x: a mark joins the key of
+  # the break that closes its class; the class past the last break and a
+  # missing value join none
+  keyed <- function(p) {
+    el <- model_of(p)$elements
+    sw <- el[!is.na(el$key) & startsWith(el$key, "legend:"), ]
+    pts <- data_points_of(p)
+    list(
+      points = pts,
+      legend = legend_of(pts$meta),
+      legend_for = legend_for_of(sw$meta)
+    )
+  }
+  key <- function(r, m) r$legend[match(m, r$points$key)]
+  ref <- keyed(base |> scale_color_binned() |> guides(color = guide_legend()))
+  expect_identical(ref$legend_for, paste0("color:", seq(100, 300, by = 50)))
+  expect_identical(key(ref, "Mazda RX4"), "color:150") # hp 110
+  expect_identical(key(ref, "Merc 240D"), "color:100") # hp 62
+  expect_identical(key(ref, "Maserati Bora"), NA_character_) # hp 335
+  expect_identical(key(ref, "Datsun 710"), NA_character_) # missing
+  # under show.limits the keys stay at the breaks, so the marks join the
+  # same keys
+  lim <- keyed(
+    base |>
+      scale_color_binned(show.limits = TRUE) |>
+      guides(color = guide_legend())
   )
-  rev_legend <- expect_binned_membership(
+  expect_identical(lim$legend_for, ref$legend_for)
+  expect_identical(lim$legend, ref$legend)
+  rev_legend <- keyed(
     base |>
       scale_color_binned() |>
       guides(color = guide_legend(reverse = TRUE))
   )
   # reversing the keys leaves every mark in its class
   expect_identical(rev_legend$legend, ref$legend)
-  # (the NA key stays last)
-  classes <- function(x) setdiff(x, "color:NA")
-  expect_identical(rev(classes(rev_legend$legend_for)), classes(ref$legend_for))
+  expect_identical(rev(rev_legend$legend_for), ref$legend_for)
   # guide_bins(reverse =, show.limits =): same keys, no NA key
   bins <- vplot(binned_df[!is.na(binned_df$hp), ]) |>
     mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
@@ -652,16 +676,16 @@ test_that("a censored binned mark joins no series without an NA key", {
   pts <- data_points_of(q)
   i <- match("Maserati Bora", pts$key) # hp 335, cyl 8
   expect_identical(pts$meta[[i]][["legend"]], "shape:8")
-  # with missing data a class legend draws the NA key, and censored marks
-  # join it (a colour bar draws none)
+  # guide_legend()'s keys at the breaks draw no NA key either, with missing
+  # data too, so the censored marks join none
   r <- vplot(binned_df) |>
     mark_point(x = wt, y = mpg, color = hp, data_id = model) |>
     scale_color_steps(limits = c(100, 250), oob = "censor") |>
     guides(color = guide_legend())
   pts <- data_points_of(r)
   i <- match("Maserati Bora", pts$key)
-  expect_identical(pts$meta[[i]][["legend"]], "color:NA")
-  expect_true("color:NA" %in% legend_for_of(swatches_of(r)$meta))
+  expect_identical(legend_of(pts$meta)[i], NA_character_)
+  expect_false("color:NA" %in% legend_for_of(swatches_of(r)$meta))
 })
 
 test_that("binned membership is inert on a static plot", {

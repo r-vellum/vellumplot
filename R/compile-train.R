@@ -2410,6 +2410,7 @@ NULL
       labels = bl$shown_labels,
       bin_labels = bl$bin_labels,
       bin_shown = bl$bin_shown,
+      bin_break = bl$bin_break,
       show_limits = bl$show_limits,
       colors = cols,
       class_label = class_label,

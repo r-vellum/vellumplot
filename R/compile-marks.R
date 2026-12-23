@@ -773,8 +773,9 @@ NULL
 # swatch keys under `reverse` and `show.limits` alike. A value with
 # no class (missing, or censored by `oob`) keys "<aes>:NA" when the legend
 # draws an NA key (the data has missing values and the guide is a class
-# legend, not `guide_bins()` or the stepped colour bar, which draw none), and
-# is left out of the series otherwise.
+# legend, not `guide_bins()`, the stepped colour bar or `guide_legend()`'s
+# keys at the breaks, which draw none), and is left out of the series
+# otherwise.
 .legend_membership <- function(L, scales) {
   n <- L$n
   cols <- list()
@@ -793,7 +794,10 @@ NULL
     if (!is.null(vals)) {
       ns <- if (ch == "fill") sc$series_aes %||% "color" else "color"
       key <- paste0(ns, ":", vals)
-      na_key <- isTRUE(sc$na) && !isTRUE(sc$bins) && !isTRUE(sc$stepped)
+      na_key <- isTRUE(sc$na) &&
+        !isTRUE(sc$bins) &&
+        !isTRUE(sc$stepped) &&
+        is.null(sc$keyed)
       if (binned && !na_key) {
         key[is.na(vals)] <- NA_character_
       }
