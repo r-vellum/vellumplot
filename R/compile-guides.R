@@ -4,22 +4,22 @@ NULL
 # Tabular-figures OpenType feature, for axis tick labels (constant digit width).
 .TNUM <- c(tnum = 1L)
 
-# Minor gridline positions: midpoints between sorted finite breaks, plus one
-# extrapolated half-step past each end so minor lines also appear outside the
-# outer majors (the panel viewport clips any that fall beyond the scale). Empty
-# when there are fewer than two breaks.
+# Minor gridline positions, as ggplot2 places them (`scales::regular_minor_breaks()`):
+# midway between sorted finite breaks, in the scale's own (transformed) space,
+# and past each outer break one step of the first gap further, at its
+# midpoint and at its end. The axis keeps those inside its domain
+# (`.minor_in_domain()`), so on a sqrt or log axis, whose gaps shrink or grow,
+# the line a full first gap past an outer break shows where it fits, as in
+# ggplot2. Empty when there are fewer than two breaks.
 .minor_breaks <- function(b) {
   b <- sort(b[is.finite(b)])
   if (length(b) < 2) {
     return(numeric(0))
   }
-  mids <- (utils::head(b, -1) + utils::tail(b, -1)) / 2
   n <- length(b)
-  # Extrapolate half of the *local* gap at each end; using the first gap for both
-  # misplaces the top minor line when breaks are unevenly spaced.
-  lo_gap <- b[2] - b[1]
-  hi_gap <- b[n] - b[n - 1]
-  c(b[1] - lo_gap / 2, mids, b[n] + hi_gap / 2)
+  gap <- b[2] - b[1]
+  mids <- (utils::head(b, -1) + utils::tail(b, -1)) / 2
+  c(b[1] - gap, b[1] - gap / 2, mids, b[n] + gap / 2, b[n] + gap)
 }
 
 # Vertical gridlines at `xs` (native), spanning the panel height. Drawn as one
