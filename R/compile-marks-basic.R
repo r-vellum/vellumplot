@@ -147,7 +147,8 @@ NULL
   # A `shape` that is not a built-in marker is an SVG icon (a `d` path or a
   # `.svg` file); those points are drawn as crisp vector `svg_grob()`s, the rest
   # as the usual batched `points_grob()`.
-  dsvg <- .shape_svg_d(shape)
+  icons <- .shape_svg(shape)
+  dsvg <- icons$d
   # A row whose mapped size is missing (an `NA` under a continuous size scale,
   # or one `oob = "censor"` puts outside the limits) draws no point, as in
   # ggplot2; so does one whose mapped colour is missing (`na.value = NA`),
@@ -206,6 +207,7 @@ NULL
         xy$x,
         xy$y,
         size = vellum::vl_unit(icon_mm, "mm"),
+        viewbox = icons$viewbox[[i]],
         gp = vellum::vl_gpar(
           fill = col[i],
           col = col[i],

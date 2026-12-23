@@ -592,6 +592,7 @@ test_that("a layer's own data is filtered to each keyframe's state", {
 
 # The title text of every frame of an animated SVG, in frame order.
 svg_frame_titles <- function(a, pattern) {
+  skip_if_not_installed("xml2")
   f <- withr::local_tempfile(fileext = ".svg")
   suppressMessages(anim_save(f, a))
   doc <- xml2::read_xml(f)

@@ -971,13 +971,52 @@ test_that("a .svg file shape is sized by the file's viewBox", {
   }
   # The star fills a 24 box; in a 48 box it inks a quarter of the icon's area.
   expect_false(identical(svg_of(small), svg_of(full)))
-  expect_match(vellumplot:::.shape_svg_d(small), 'viewBox="0 0 48 48"')
+  expect_equal(vellumplot:::.shape_svg(small)$viewbox[[1]], c(0, 0, 48, 48))
+})
+
+test_that("a .svg file shape with an empty viewBox is sized by its ink", {
+  skip_if_not_installed("xml2")
+  f <- withr::local_tempfile(fileext = ".svg")
+  writeLines(sprintf('<svg viewBox="0 0 0 0"><path d="%s"/></svg>', star), f)
+  expect_null(vellumplot:::.shape_svg(f)$viewbox[[1]])
+  d <- data.frame(x = 1:3, y = 1:3)
+  expect_no_error(vellum::as_vellum_scene(
+    vplot(d) |> mark_point(x = x, y = y, shape = !!f)
+  ))
+})
+
+test_that("a .svg file shape with other shapes warns once for all its points", {
+  skip_if_not_installed("xml2")
+  f <- withr::local_tempfile(fileext = ".svg")
+  writeLines(
+    sprintf(
+      '<svg viewBox="0 0 24 24"><path d="%s"/><circle cx="12" cy="12" r="2"/></svg>',
+      star
+    ),
+    f
+  )
+  d <- data.frame(x = 1:20, y = 1:20)
+  n <- 0L
+  withCallingHandlers(
+    vellum::as_vellum_scene(vplot(d) |> mark_point(x = x, y = y, shape = !!f)),
+    warning = function(w) {
+      n <<- n + 1L
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_identical(n, 1L)
 })
 
 test_that("a .svg file shape without path data is an error", {
   skip_if_not_installed("xml2")
   f <- withr::local_tempfile(fileext = ".svg")
   writeLines('<svg viewBox="0 0 24 24"><circle r="4"/></svg>', f)
+  expect_error(vellumplot:::.shape_svg_d(f), "has no")
+  # a path inside a comment is not path data
+  writeLines(
+    '<svg viewBox="0 0 24 24"><!-- <path d="M0 0 L1 1"/> --></svg>',
+    f
+  )
   expect_error(vellumplot:::.shape_svg_d(f), "has no")
 })
 
