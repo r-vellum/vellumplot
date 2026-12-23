@@ -591,11 +591,14 @@ NULL
 # What a line, area or trail mark draws that the imported layer does not,
 # reported on import: a curve through its points (`interpolate` "monotone",
 # "basis", ...: vellumplot joins them with straight lines) and the points or
-# the outline Vega-Lite draws over it (`point`, `line`). `plain`: whether a
-# step interpolation is left, which a line reads as `mark_step()`.
-.vl_mark_overlay_from_vl <- function(m, mark, plain, note) {
+# the outline Vega-Lite draws over it (`point`, `line`), set on the mark or
+# for every mark of its type in the spec's `config` (`config$line$point`).
+# `plain`: whether a step interpolation is left, which a line reads as
+# `mark_step()`.
+.vl_mark_overlay_from_vl <- function(m, mark, plain, note, config = NULL) {
+  defaults <- if (is.list(config)) config[[mark]]
   if (!is.list(m)) {
-    return(invisible())
+    m <- list()
   }
   ip <- m$interpolate
   if (
@@ -607,9 +610,10 @@ NULL
     note(paste0("interpolate '", ip, "'"))
   }
   for (part in c("point", "line")) {
-    over <- m[[part]]
-    # (transparent points only catch the pointer, and draw nothing)
-    if (isTRUE(over) || (is.list(over) && length(over))) {
+    over <- if (part %in% names(m)) m[[part]] else defaults[[part]]
+    # (an object, even an empty one, draws the overlay with its defaults;
+    # transparent points only catch the pointer, and draw nothing)
+    if (isTRUE(over) || is.list(over)) {
       note(paste0("mark property '", part, "' (drawn over the ", mark, ")"))
     }
   }
@@ -5881,7 +5885,13 @@ spec_from_vegalite <- function(
       L$mark <- "step"
       L$stat_params <- list(direction = step, auto = FALSE)
     }
-    .vl_mark_overlay_from_vl(v$mark, mark, is.null(step), note_dropped)
+    .vl_mark_overlay_from_vl(
+      v$mark,
+      mark,
+      is.null(step),
+      note_dropped,
+      if (is.list(vl)) vl$config
+    )
     if (!identical(stat, "identity")) {
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
