@@ -3477,10 +3477,8 @@ NULL
 # the width (left alone, labels needing one to four times the panel would
 # overprint), but keeps every label that collides with none. x labels
 # thinned this way keep a gap of `.TICK_GAP_EM` from their neighbours. A
-# lone label,
-# and labels
-# the guide staggers (`n.dodge`) or turns (`angle`), are left as asked: the
-# user arranged those. Squeezed below `.THIN_SHARE`, thinned labels also
+# lone label, and labels the guide staggers (`n.dodge`) or turns
+# (`angle`), are left as asked: the user arranged those. Squeezed below `.THIN_SHARE`, thinned labels also
 # keep inside `room` (mm beyond the panel's low and high edge: half the
 # spacing to a neighbouring panel or cell, `Inf` at the figure's edge, where
 # the end-tick spacer holds them): an end label reaching past it is left out.
