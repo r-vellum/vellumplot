@@ -631,11 +631,25 @@ guide_axis_logticks <- function(
   aesthetic <- .canonical_lim_aes(aesthetic)
   guide <- .guide_from_string(guide, aesthetic, call = rlang::caller_env())
   guide <- .guide_math_title(guide, call = rlang::caller_env())
+  # A guide that cannot draw this aesthetic warns, as in ggplot2, and the
+  # aesthetic keeps its default guide.
+  misfit <- .guide_misfit(guide, aesthetic)
+  if (!is.null(misfit)) {
+    cli::cli_warn(
+      misfit$message,
+      .envir = misfit$env,
+      call = rlang::caller_env()
+    )
+    guide <- NULL
+  }
   idx <- which(vapply(
     plot@scales,
     function(s) identical(s@aesthetic, aesthetic),
     logical(1)
   ))
+  if (is.null(guide) && !length(idx)) {
+    return(plot)
+  }
   if (length(idx)) {
     plot@scales[[idx[length(idx)]]]@guide <- guide
   } else {
@@ -644,6 +658,77 @@ guide_axis_logticks <- function(
     plot@scales <- c(plot@scales, list(s))
   }
   plot
+}
+
+# The guide functions by guide kind, to name them in a message.
+.GUIDE_FNS <- c(
+  legend = "guide_legend",
+  bins = "guide_bins",
+  colourbar = "guide_colourbar",
+  coloursteps = "guide_coloursteps",
+  bivariate = "guide_bivariate",
+  axis = "guide_axis"
+)
+
+# Why `guide` cannot draw aesthetic `aesthetic` (a warning's `message` and
+# the `env` it is formatted in), or NULL when it can. As ggplot2's guides list the aesthetics they take: an
+# axis draws a position, a legend or bins any other aesthetic, and a colour
+# bar, colour steps or a bivariate grid a colour or fill.
+.guide_misfit <- function(guide, aesthetic) {
+  kind <- if (is.list(guide)) guide$kind
+  if (!is.character(kind) || length(kind) != 1L || is.na(.GUIDE_FNS[kind])) {
+    return(NULL)
+  }
+  position <- aesthetic %in% c("x", "y")
+  colour <- identical(.AES_REGISTRY[[aesthetic]]$guide, "color")
+  fn <- .GUIDE_FNS[[kind]]
+  shown <- if (identical(aesthetic, "color")) "colour" else aesthetic
+  use <- switch(
+    kind,
+    axis = if (!position) "Use it for {.field x} or {.field y}.",
+    legend = ,
+    bins = if (position) "Use it for any aesthetic but a position.",
+    if (!colour) "Use it for {.field colour} or {.field fill}."
+  )
+  if (is.null(use)) {
+    return(NULL)
+  }
+  list(
+    message = c(
+      "{.fn {fn}} cannot be used for {.field {shown}}.",
+      i = use,
+      i = "{.field {shown}} keeps its default guide."
+    ),
+    env = environment()
+  )
+}
+
+# Why `guide` cannot draw trained scale `tr` (as `.guide_misfit()`), or NULL
+# when it can: a colour bar needs a continuous scale and colour steps a
+# continuous or binned one, as in ggplot2.
+.guide_scale_misfit <- function(guide, tr) {
+  kind <- if (is.list(guide)) guide$kind
+  if (
+    !is.character(kind) ||
+      !kind %in% c("colourbar", "coloursteps") ||
+      !identical(tr$type, "discrete")
+  ) {
+    return(NULL)
+  }
+  fn <- .GUIDE_FNS[[kind]]
+  shown <- if (identical(tr$aesthetic, "color")) "colour" else tr$aesthetic
+  need <- if (identical(kind, "colourbar")) {
+    "a continuous scale"
+  } else {
+    "a continuous or binned scale"
+  }
+  list(
+    message = c(
+      "{.fn {fn}} needs {need}; {.field {shown}} is discrete.",
+      i = "{.field {shown}} keeps its default guide."
+    ),
+    env = environment()
+  )
 }
 
 # Set the secondary-axis guide (`guides(x.sec = )`) of position aesthetic
@@ -690,6 +775,11 @@ guide_axis_logticks <- function(
   }
   if (identical(guide, "none")) {
     return(.scale_set(trained, no_guide = TRUE))
+  }
+  misfit <- .guide_scale_misfit(guide, trained)
+  if (!is.null(misfit)) {
+    cli::cli_warn(misfit$message, .envir = misfit$env, call = NULL)
+    return(trained)
   }
   if (is.list(guide)) {
     if (identical(guide$kind, "bivariate")) {
