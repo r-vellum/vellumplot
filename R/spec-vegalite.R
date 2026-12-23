@@ -45,6 +45,10 @@ NULL
   arc = "pie"
 )
 
+# Vega-Lite's step interpolations of a line -> `mark_step()` directions (the
+# export writes the inverse).
+.VL_STEP_DIRECTION <- c(`step-after` = "hv", `step-before` = "vh", step = "mid")
+
 # vellumplot aesthetic <-> Vega-Lite encoding channel.
 .VL_CHANNEL <- c(
   x = "x",
@@ -2652,6 +2656,11 @@ NULL
       }
     }
   }
+  # a frame with no columns (an imported view whose layers hold the data)
+  # has no rows to write
+  if (!length(cols)) {
+    return(NULL)
+  }
   n <- length(cols[[1]])
   rows <- lapply(seq_len(n), function(i) {
     lapply(cols, function(col) col[[i]])
@@ -3006,6 +3015,12 @@ NULL
 #' colour's midpoint as `domainMid`), `bin` +
 #' `count`, faceting, inline data, and the plot title.
 #'
+#' The plot title exports with the frame [theme()]'s `plot.title.position`
+#' aligns it with: `"group"`, the data area, for `"panel"` and `"bounds"`,
+#' the whole view with its axes, for `"plot"`. On import a title's `frame`
+#' sets `plot.title.position`; a title with none takes the frame Vega-Lite
+#' gives it (a single or layered view's group, a faceted view's bounds).
+#'
 #' A time of day (`hms`) exports as a `temporal` field, its clock time on
 #' 1 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
 #' with the ticks vellumplot draws (as `axis.values`, `date_breaks` too),
@@ -3274,6 +3289,10 @@ NULL
 #' equivalent, a jittered position — is **reported** via a warning listing the dropped features, never
 #' silently diverged.
 #'
+#' A layer's own data (a layer's `data =`) exports as that layer's `data`:
+#' its rows inline as `values`, up to the size the plot's data is written
+#' inline at, else by name (`"layer2"`), as the plot's data is. A faceted
+#' plot's inner view takes no data of its own, so there it is reported.
 #' On import, a layer's own inline `data` `values` are its data, as a layer's
 #' `data =`. A view `transform` the export did not write (a `filter`, a
 #' `calculate`, ...) is reported and not applied, as is a layer's data given
@@ -3321,7 +3340,29 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       plot@layers[[i]]@interactivity <- list()
     }
   }
-  spec <- as_spec(plot)
+  # A layer's own data is not part of the spec IR, which refuses it: it is
+  # taken off for `as_spec()` and put back on the IR layer as its data
+  # record, inline or by name under the plot data's size limit, which the
+  # layer writes as its own Vega-Lite data.
+  ir_plot <- plot
+  layer_data <- list()
+  if (S7::S7_inherits(plot, PlotSpec)) {
+    for (i in seq_along(plot@layers)) {
+      if (!is.null(plot@layers[[i]]@data)) {
+        layer_data[[i]] <- .data_to_ir(
+          plot@layers[[i]]@data,
+          name = paste0("layer", i)
+        )
+        ir_plot@layers[[i]]@data <- NULL
+      }
+    }
+  }
+  spec <- as_spec(ir_plot)
+  for (i in seq_along(layer_data)) {
+    if (!is.null(layer_data[[i]])) {
+      spec$layers[[i]]$data <- layer_data[[i]]
+    }
+  }
   # the theme whose default mark colours the marks take
   theme <- if (S7::S7_inherits(plot, PlotSpec)) .theme_of(plot)
   # The trained position scales, for `scale.zero`: vellumplot only
@@ -3394,7 +3435,10 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
     if (identical(mk, "text")) {
-      mark_def <- c(mark_def, .vl_text_nudge(L, spec$data$values, notes))
+      mark_def <- c(
+        mark_def,
+        .vl_text_nudge(L, (L$data %||% spec$data)$values, notes)
+      )
     }
     if (length(L$effects)) {
       .vl_note(notes, "layer effects")
@@ -3998,6 +4042,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     if (!length(res$encoding)) {
       res$encoding <- stats::setNames(list(), character(0))
     }
+    # a faceted view's layers take no data of their own: Vega-Lite splits
+    # the view's data into the panels
+    if (!is.null(L$data) && !is.null(spec$facet)) {
+      .vl_note(notes, "layer data (in a faceted view)")
+    } else if (is.null(rule_data) && !is.null(L$data)) {
+      vals <- .values_to_vl(L$data, hms_fields$temporal)
+      rule_data <- if (!is.null(vals)) {
+        list(values = vals)
+      } else {
+        list(name = L$data$name)
+      }
+    }
     if (!is.null(rule_data)) {
       res <- c(list(data = rule_data), res)
     }
@@ -4011,11 +4067,18 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   vals <- .values_to_vl(spec$data, hms_fields$temporal)
   if (!is.null(vals)) {
     out$data <- list(values = vals)
-  } else if (!is.null(spec$data)) {
+  } else if (!is.null(spec$data) && is.null(spec$data$values)) {
     out$data <- list(name = spec$data$name %||% "data")
   }
   if (!is.null(spec$labels$title)) {
-    out$title <- spec$labels$title
+    # `plot.title.position` is the frame the title aligns with: "panel"
+    # the plot's data area (Vega-Lite's group), "plot" the whole plot with
+    # its axes (Vega-Lite's bounds, its default)
+    position <- if (!is.null(theme)) theme[["plot.title.position"]]
+    out$title <- list(
+      text = spec$labels$title,
+      frame = if (identical(position, "plot")) "bounds" else "group"
+    )
   }
   if (
     length(layers_vl) == 1 &&
@@ -5370,6 +5433,15 @@ spec_from_vegalite <- function(
         .vl_pie_coord_from_vl(NULL, v$mark, note_dropped, view_size)
     }
     L <- list(mark = mark, encoding = enc)
+    # a line's step interpolation is a step (`mark_step()`), its direction
+    # the inverse of the export's
+    step <- if (identical(mark, "line") && is.list(v$mark)) {
+      .vl_get(.VL_STEP_DIRECTION, v$mark$interpolate %||% "")
+    }
+    if (!is.null(step)) {
+      L$mark <- "step"
+      L$stat_params <- list(direction = step, auto = FALSE)
+    }
     if (!identical(stat, "identity")) {
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
@@ -5528,8 +5600,10 @@ spec_from_vegalite <- function(
   if (!is.null(resolve_ir)) {
     ir$resolve <- resolve_ir
   }
-  if (!is.null(vl$title) && is.character(vl$title)) {
-    ir$labels <- list(title = vl$title)
+  # a title is its text, or a title object's; its frame is read below
+  title <- if (is.list(vl$title)) vl$title$text else vl$title
+  if (is.character(title)) {
+    ir$labels <- list(title = title)
   }
   if (!is.null(data)) {
     ir$data <- .data_to_ir(data)
@@ -5564,6 +5638,17 @@ spec_from_vegalite <- function(
     # own, as `vplot(data.frame())` does
     if (is.null(out@data)) {
       out@data <- data.frame()
+    }
+  }
+  # a title framed by the whole view aligns with the plot, one framed by
+  # its group with the panel, vellumplot's default. With no frame given,
+  # Vega-Lite frames a single or layered view's title by its group and a
+  # faceted view's by its bounds.
+  if (is.character(title)) {
+    frame <- if (is.list(vl$title)) vl$title$frame
+    frame <- frame %||% if (!is.null(facet_ir)) "bounds" else "group"
+    if (identical(frame, "bounds")) {
+      out <- theme(out, plot.title.position = "plot")
     }
   }
   if (!trusted) {

@@ -42,6 +42,12 @@ colour's midpoint as \code{domainMid}), \code{bin} +
 \code{count}, faceting, inline data, and the plot title.
 }
 \details{
+The plot title exports with the frame \code{\link[=theme]{theme()}}'s \code{plot.title.position}
+aligns it with: \code{"group"}, the data area, for \code{"panel"} and \code{"bounds"},
+the whole view with its axes, for \code{"plot"}. On import a title's \code{frame}
+sets \code{plot.title.position}; a title with none takes the frame Vega-Lite
+gives it (a single or layered view's group, a faceted view's bounds).
+
 A time of day (\code{hms}) exports as a \code{temporal} field, its clock time on
 1 January 1970 UTC on a \code{utc} scale labelled \verb{\%H:\%M:\%S}, an x or y axis
 with the ticks vellumplot draws (as \code{axis.values}, \code{date_breaks} too),
@@ -310,6 +316,10 @@ coordinates, layer effects, patterns, statistical marks without a Vega-Lite
 equivalent, a jittered position — is \strong{reported} via a warning listing the dropped features, never
 silently diverged.
 
+A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
+its rows inline as \code{values}, up to the size the plot's data is written
+inline at, else by name (\code{"layer2"}), as the plot's data is. A faceted
+plot's inner view takes no data of its own, so there it is reported.
 On import, a layer's own inline \code{data} \code{values} are its data, as a layer's
 \verb{data =}. A view \code{transform} the export did not write (a \code{filter}, a
 \code{calculate}, ...) is reported and not applied, as is a layer's data given
