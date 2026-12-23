@@ -23,7 +23,7 @@ scale_edge_color(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   midpoint = NULL
 )
 
@@ -32,7 +32,7 @@ scale_edge_colour(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   midpoint = NULL
 )
 
@@ -41,11 +41,11 @@ scale_edge_alpha(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL
 )
 
-scale_edge_linetype(plot, values = NULL, name = NULL)
+scale_edge_linetype(plot, values = NULL, name = waiver())
 ```
 
 ## Arguments
@@ -66,7 +66,9 @@ scale_edge_linetype(plot, values = NULL, name = NULL)
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - midpoint:
 

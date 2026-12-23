@@ -12,7 +12,7 @@ line-type legend is drawn automatically. Applies to line-like marks
 scale_linetype(
   plot,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -25,7 +25,7 @@ scale_linetype_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -34,7 +34,7 @@ scale_linetype_manual(
 scale_linetype_discrete(
   plot,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -63,7 +63,9 @@ scale_linetype_discrete(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - breaks, labels, limits:
 

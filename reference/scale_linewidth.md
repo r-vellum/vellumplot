@@ -17,7 +17,7 @@ scale_linewidth(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   labels = waiver(),
   oob = NULL
 )
@@ -27,7 +27,7 @@ scale_linewidth_continuous(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   labels = waiver(),
   oob = NULL
 )
@@ -57,7 +57,9 @@ scale_linewidth_continuous(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - labels:
 

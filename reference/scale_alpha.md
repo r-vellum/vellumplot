@@ -17,7 +17,7 @@ scale_alpha(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -27,7 +27,7 @@ scale_alpha_continuous(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -37,7 +37,7 @@ scale_alpha_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -48,7 +48,7 @@ scale_alpha_discrete(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -59,7 +59,7 @@ scale_alpha_ordinal(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -90,7 +90,9 @@ scale_alpha_ordinal(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - oob:
 

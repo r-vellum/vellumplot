@@ -19,7 +19,7 @@ scale_x_date(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -32,7 +32,7 @@ scale_y_date(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -45,7 +45,7 @@ scale_x_datetime(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -58,7 +58,7 @@ scale_y_datetime(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -71,7 +71,7 @@ scale_x_time(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -84,7 +84,7 @@ scale_y_time(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -139,7 +139,9 @@ scale_y_time(
 
 - name:
 
-  Axis title, or `NULL` to derive from the encoding. As in ggplot2, one
+  Axis title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none. As in ggplot2, one
   string or an [`expression()`](https://rdrr.io/r/base/expression.html)
   given in place of `limits` (and no `name`) is the title:
   `scale_x_date("Day")`.

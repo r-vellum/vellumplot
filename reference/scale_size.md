@@ -38,7 +38,7 @@ scale_size(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -48,7 +48,7 @@ scale_size_area(
   max_size = 6,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   labels = waiver()
 )
 
@@ -57,7 +57,7 @@ scale_size_continuous(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -67,7 +67,7 @@ scale_radius(
   range = c(1, 6),
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -78,7 +78,7 @@ scale_size_binned(
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   n.breaks = NULL,
   show.limits = FALSE
 )
@@ -88,7 +88,7 @@ scale_size_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -99,7 +99,7 @@ scale_size_discrete(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -110,7 +110,7 @@ scale_size_ordinal(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -142,7 +142,9 @@ scale_size_ordinal(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - oob:
 

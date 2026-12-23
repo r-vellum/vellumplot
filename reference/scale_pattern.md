@@ -11,7 +11,7 @@ violin, hull).
 ## Usage
 
 ``` r
-scale_pattern(plot, values = NULL, name = NULL)
+scale_pattern(plot, values = NULL, name = waiver())
 ```
 
 ## Arguments

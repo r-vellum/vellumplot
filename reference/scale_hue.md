@@ -12,7 +12,7 @@ scale_color_hue(
   l = 65,
   h.start = 0,
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -27,7 +27,7 @@ scale_colour_hue(
   l = 65,
   h.start = 0,
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -42,7 +42,7 @@ scale_fill_hue(
   l = 65,
   h.start = 0,
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -54,7 +54,7 @@ scale_color_grey(
   plot,
   start = 0.2,
   end = 0.8,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -66,7 +66,7 @@ scale_colour_grey(
   plot,
   start = 0.2,
   end = 0.8,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -78,7 +78,7 @@ scale_fill_grey(
   plot,
   start = 0.2,
   end = 0.8,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -89,7 +89,7 @@ scale_fill_grey(
 scale_color_ordinal(
   plot,
   option = "viridis",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -100,7 +100,7 @@ scale_color_ordinal(
 scale_colour_ordinal(
   plot,
   option = "viridis",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -111,7 +111,7 @@ scale_colour_ordinal(
 scale_fill_ordinal(
   plot,
   option = "viridis",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -145,7 +145,9 @@ scale_fill_ordinal(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - breaks, labels:
 

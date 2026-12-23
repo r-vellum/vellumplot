@@ -43,7 +43,7 @@ scale_fill_binned(
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
-  name = NULL,
+  name = waiver(),
   show.limits = FALSE
 )
 
@@ -55,7 +55,7 @@ scale_color_binned(
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
-  name = NULL,
+  name = waiver(),
   show.limits = FALSE
 )
 
@@ -63,7 +63,7 @@ scale_color_steps(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -77,7 +77,7 @@ scale_colour_steps(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -91,7 +91,7 @@ scale_fill_steps(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -107,7 +107,7 @@ scale_color_steps2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -121,7 +121,7 @@ scale_color_stepsn(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -136,7 +136,7 @@ scale_color_fermenter(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -150,7 +150,7 @@ scale_color_viridis_b(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -166,7 +166,7 @@ scale_fill_steps2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -180,7 +180,7 @@ scale_fill_stepsn(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -195,7 +195,7 @@ scale_fill_fermenter(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -209,7 +209,7 @@ scale_fill_viridis_b(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -225,7 +225,7 @@ scale_colour_steps2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -239,7 +239,7 @@ scale_colour_stepsn(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -254,7 +254,7 @@ scale_colour_fermenter(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -268,7 +268,7 @@ scale_colour_viridis_b(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -338,7 +338,9 @@ scale_colour_viridis_b(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - show.limits:
 

@@ -11,7 +11,7 @@ format, the limits as dates, or the palette.
 ``` r
 scale_colour_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -25,7 +25,7 @@ scale_colour_date(
 
 scale_colour_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -39,7 +39,7 @@ scale_colour_datetime(
 
 scale_color_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -53,7 +53,7 @@ scale_color_date(
 
 scale_color_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -67,7 +67,7 @@ scale_color_datetime(
 
 scale_fill_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -81,7 +81,7 @@ scale_fill_date(
 
 scale_fill_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -95,7 +95,7 @@ scale_fill_datetime(
 
 scale_size_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -107,7 +107,7 @@ scale_size_date(
 
 scale_size_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -119,7 +119,7 @@ scale_size_datetime(
 
 scale_alpha_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -131,7 +131,7 @@ scale_alpha_date(
 
 scale_alpha_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -151,7 +151,9 @@ scale_alpha_datetime(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding.
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - limits:
 

@@ -17,7 +17,7 @@ scale_x_binned(
   n = 10,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   show.limits = FALSE
 )
@@ -28,7 +28,7 @@ scale_y_binned(
   n = 10,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   show.limits = FALSE
 )
@@ -68,7 +68,9 @@ scale_y_binned(
 
 - name:
 
-  Axis title, or `NULL` to derive from the encoding.
+  Axis title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none.
 
 - guide:
 

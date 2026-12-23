@@ -27,7 +27,7 @@ scale_x_continuous(
   trans = "identity",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
@@ -40,7 +40,7 @@ scale_y_continuous(
   trans = "identity",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
@@ -62,7 +62,7 @@ scale_y_reverse(plot, ...)
 scale_x_discrete(
   plot,
   limits = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
@@ -73,7 +73,7 @@ scale_x_discrete(
 scale_y_discrete(
   plot,
   limits = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
@@ -141,7 +141,9 @@ scale_y_discrete(
 
 - name:
 
-  Axis title, or `NULL` to derive from the encoding. ggplot2 takes the
+  Axis title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none. ggplot2 takes the
   title first, so a continuous scale given one string or an
   [`expression()`](https://rdrr.io/r/base/expression.html) in place of
   `limits` (and no `name`) reads it as the title:

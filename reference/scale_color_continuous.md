@@ -20,7 +20,7 @@ scale_color_continuous(
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   na.value = NULL
 )
@@ -30,14 +30,14 @@ scale_color_discrete(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   drop = TRUE
 )
 
 scale_color_manual(
   plot,
   values,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -49,7 +49,7 @@ scale_color_gradient(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -63,7 +63,7 @@ scale_color_gradient2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -77,7 +77,7 @@ scale_fill_continuous(
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   na.value = NULL
 )
@@ -85,7 +85,7 @@ scale_fill_continuous(
 scale_color_gradientn(
   plot,
   colours,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -96,7 +96,7 @@ scale_color_gradientn(
 scale_fill_gradientn(
   plot,
   colours,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -107,7 +107,7 @@ scale_fill_gradientn(
 scale_colour_gradientn(
   plot,
   colours,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -120,14 +120,14 @@ scale_fill_discrete(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   drop = TRUE
 )
 
 scale_fill_manual(
   plot,
   values,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -139,7 +139,7 @@ scale_fill_gradient(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -153,7 +153,7 @@ scale_fill_gradient2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -167,7 +167,7 @@ scale_colour_continuous(
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   na.value = NULL
 )
@@ -177,14 +177,14 @@ scale_colour_discrete(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   drop = TRUE
 )
 
 scale_colour_manual(
   plot,
   values,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -196,7 +196,7 @@ scale_colour_gradient(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -210,7 +210,7 @@ scale_colour_gradient2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
@@ -253,7 +253,9 @@ scale_colour_gradient2(
 
 - name:
 
-  Legend title, or `NULL` to derive from the encoding. ggplot2 takes the
+  Legend title. The default,
+  [`waiver()`](https://r-vellum.github.io/vellumplot/reference/waiver.md),
+  derives it from the encoding; `NULL` draws none. ggplot2 takes the
   title first, so `scale_*_continuous()`, `scale_*_gradient()` and
   `scale_*_gradient2()` given one string or an
   [`expression()`](https://rdrr.io/r/base/expression.html) in place of
