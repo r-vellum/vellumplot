@@ -564,9 +564,9 @@ test_that("tick labels thin only on a squeezed panel", {
     facet_wrap(~cyl) |>
     theme_gray(base_size = 24)
   expect_null(layout_of(big)$y_keep)
-  # labels whose glyphs only touch, overlapping by less than `.TOUCH_SHARE`,
-  # are all kept; ones overlapping by more thin. Measured with the
-  # labels' own glyph height, so it holds with any font
+  # y labels whose glyphs do not overlap are all kept; ones whose glyphs
+  # overlap thin, however little. Measured with the labels' own glyph
+  # height, so it holds with any font
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
   box <- vellum::vl_convert(
@@ -575,11 +575,48 @@ test_that("tick labels thin only on a squeezed panel", {
   )
   glyph <- box - em + .GLYPH_EM * em
   sc <- list(breaks = 1:5, labels = as.character(1:5 * 10), domain = c(0, 6))
-  # (centres one glyph apart times `share`, on a panel of six of those)
+  # (centres `share` times a glyph apart, on a panel of six of those)
+  step <- glyph
   keep_at <- function(share) {
-    .axis_keep(sc, el, 0, NA_real_, "y", short_mm = 6 * glyph * share)
+    .axis_keep(sc, el, 0, NA_real_, "y", short_mm = 6 * step * share)
   }
-  expect_null(keep_at(1 - .TOUCH_SHARE / 2))
+  expect_null(keep_at(1.01))
+  # glyphs that overlap by a hundredth thin
+  k <- keep_at(0.99)
+  expect_true(any(k) && !all(k))
+  # x labels: advance widths that overlap by a tenth, as a wide font sets
+  # three-digit labels on a facet, thin rather than overprint
+  elx <- .resolve_theme(.theme_default())[["axis.text.x"]]
+  w <- vellum::vl_convert(
+    vellum::grobwidth(.axis_text_grob("170", elx, c("centre", "centre"))),
+    "mm"
+  )
+  scx <- list(
+    breaks = 1:7,
+    labels = as.character(16:22 * 10 + 10),
+    domain = c(0, 8)
+  )
+  k <- .axis_keep(scx, elx, 0, NA_real_, "x", short_mm = 8 * 0.9 * w)
+  expect_true(any(k) && !all(k))
+  expect_null(.axis_keep(
+    scx,
+    elx,
+    0,
+    NA_real_,
+    "x",
+    short_mm = 8 * (w + .TICK_GAP_EM * em) * 1.01
+  ))
+  # side by side, x labels closer than a word space thin even where they
+  # do not overlap
+  k <- .axis_keep(
+    scx,
+    elx,
+    0,
+    NA_real_,
+    "x",
+    short_mm = 8 * (w + .TICK_GAP_EM * em / 2)
+  )
+  expect_true(any(k) && !all(k))
   k <- keep_at(0.6)
   expect_true(any(k) && !all(k))
   # big labels that overlap thin
