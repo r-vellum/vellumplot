@@ -494,11 +494,14 @@ a left-aligned title runs from the panel's left edge to the plot's right
 margin (a single word longer than that is kept whole). ggplot2 does not wrap
 titles, so a long one runs off the page.
 
+A title aligned with the plot (`plot.title.position = "plot"`) starts at the
+left edge of the plot's grid, as in ggplot2, which a locked panel narrows and
+centres along with it, so it is not flush with the plot margin. It wraps the
+same way, from there to the plot's right margin, and so has a little more
+room than a title aligned with the panel.
+
 Why: wrapping to the narrow panel itself would make a tall title of a few
 words a line, and not wrapping would cut it off at the page edge.
-
-To give a long title more room, set `plot.title.position = "plot"`: it then
-starts at the plot's left margin and wraps to the whole plot's width.
 
 ## Marks
 

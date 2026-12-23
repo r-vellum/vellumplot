@@ -982,7 +982,7 @@ NULL
   # band of element `el`
   span <- function(el, w) {
     if (!.band_on_panels(rt, el)) {
-      return(list(col = col, ncol = ncol, w = lay$band_w))
+      return(list(col = col, ncol = ncol, w = w %||% lay$band_w))
     }
     first <- lay$panel_col[1]
     list(

@@ -2381,7 +2381,8 @@ NULL
   }
   # Under a locked aspect the layout shrinks the panel tracks to the panel's
   # shape and centres the grid, so a band aligned with the panels starts where
-  # the panel does, not where its unshrunk track would. ggplot2 does not wrap
+  # the panel does, and one aligned with the plot where the grid does, not
+  # where their unshrunk tracks would. ggplot2 does not wrap
   # such a band at all; here it wraps to the room from its anchor (the panel's
   # left edge, centre or right edge, by its hjust) to the edge of the plot,
   # so it never runs off the page. A taller band shrinks the panel and moves
@@ -2401,28 +2402,34 @@ NULL
         page_height,
         rt
       )
-      if (is.null(span)) {
+      # (a band aligned with the plot, `plot.title.position = "plot"`,
+      # anchors on the grid's columns, which the shrink narrows and centres
+      # too)
+      grid_span <- .respect_span_mm(
+        W$u,
+        H$u,
+        c(band_col, band_col + band_ncol - 1L),
+        page_width,
+        page_height,
+        rt
+      )
+      if (is.null(span) || is.null(grid_span)) {
         break
+      }
+      span_of <- function(el) {
+        if (.band_on_panels(rt, el)) span else grid_span
       }
       # (never narrower than a band's longest word, which would break it
       # mid-word: that word reaches into the plot margin instead)
-      tw <- if (.band_on_panels(rt, "plot.title")) {
-        max(
-          .anchored_wrap_mm(span, rt[["plot.title"]], 0),
-          .widest_word_mm(labels$title, rt[["plot.title"]]),
-          .widest_word_mm(labels$subtitle, rt[["plot.subtitle"]])
-        )
-      } else {
-        title_w
-      }
-      cw <- if (.band_on_panels(rt, "plot.caption")) {
-        max(
-          .anchored_wrap_mm(span, rt[["plot.caption"]], 1),
-          .widest_word_mm(labels$caption, rt[["plot.caption"]])
-        )
-      } else {
-        caption_w
-      }
+      tw <- max(
+        .anchored_wrap_mm(span_of("plot.title"), rt[["plot.title"]], 0),
+        .widest_word_mm(labels$title, rt[["plot.title"]]),
+        .widest_word_mm(labels$subtitle, rt[["plot.subtitle"]])
+      )
+      cw <- max(
+        .anchored_wrap_mm(span_of("plot.caption"), rt[["plot.caption"]], 1),
+        .widest_word_mm(labels$caption, rt[["plot.caption"]])
+      )
       if (isTRUE(all.equal(c(tw, cw), c(title_w, caption_w)))) {
         break
       }

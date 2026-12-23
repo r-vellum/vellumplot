@@ -154,3 +154,24 @@ test_that("a long title under a locked aspect wraps inside the page", {
     expect_equal(caption$x1, pan$px1, tolerance = 0.01)
   }
 })
+
+test_that("a long title aligned with the plot under a locked aspect wraps inside the page", {
+  long <- paste(rep("a fairly long title", 4), collapse = " ")
+  for (p in locked_plots(long, caption = long)) {
+    p <- theme(
+      p,
+      plot.title.position = "plot",
+      plot.caption.position = "plot"
+    )
+    s <- layout_scene(p)
+    pan <- scene_panel(s, "panel-1-1")
+    tx <- drawn_text(s)
+    bands <- tx[grepl("fairly", tx$label), ]
+    title <- bands[bands$y0 < pan$py0, ]
+    expect_match(title$label, "\n")
+    expect_length(off_page(s, 6, 4), 0L)
+    # it starts where the narrowed grid does: left of the panel by its axis
+    # (a polar panel has no axis gutter)
+    expect_lte(title$x0, pan$px0 + 0.01)
+  }
+})
