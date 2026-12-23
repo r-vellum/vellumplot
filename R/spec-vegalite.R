@@ -2449,7 +2449,7 @@ NULL
       next
     }
     v <- x[!is.na(x)]
-    if (!length(v) || all(!is.na(suppressWarnings(as.numeric(v))))) {
+    if (!length(v) || !anyNA(suppressWarnings(as.numeric(v)))) {
       next
     }
     data[[f]] <- .level_factor(x, .cat_levels(x))
@@ -2513,7 +2513,7 @@ NULL
     # numbers written as text sorts them among its own
     v <- unlist(values, use.names = FALSE)
     v <- as.character(v[!is.na(v)])
-    if (length(last) && all(!is.na(suppressWarnings(as.numeric(v))))) {
+    if (length(last) && !anyNA(suppressWarnings(as.numeric(v)))) {
       levs <- rev(.cat_levels(c(values, list(last))))
     } else {
       levs <- c(rev(setdiff(last, levs)), levs)
