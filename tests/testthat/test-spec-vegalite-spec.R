@@ -206,6 +206,33 @@ test_that("spec_to_vegalite can emit JSON", {
   expect_match(json, "vega-lite")
 })
 
+test_that("annotation layers export the axis titles vellumplot draws", {
+  # a plot of annotations alone draws no axis titles: Vega-Lite would title
+  # its axes with the fields, "x" and "y"
+  p <- vplot(data.frame()) |>
+    annotate("text", x = 1:3, y = 1:3, label = c("a", "b", "c"))
+  vl <- spec_to_vegalite(p)
+  expect_true("title" %in% names(vl$encoding$x))
+  expect_null(vl$encoding$x$title)
+  expect_null(vl$encoding$y$title)
+  # beside a data layer they take its titles, where Vega-Lite would merge
+  # the fields ("wt, x")
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    annotate("text", x = 3, y = 20, label = "a")
+  vl <- spec_to_vegalite(p)
+  expect_null(vl$layer[[1]]$encoding$x$title)
+  expect_identical(vl$layer[[2]]$encoding$x$title, "wt")
+  expect_identical(vl$layer[[2]]$encoding$y$title, "mpg")
+  # a title the user gives stays
+  p <- vplot(data.frame()) |>
+    annotate("text", x = 1, y = 1, label = "a") |>
+    labs(x = "given")
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$encoding$x$title, "given")
+  expect_null(vl$encoding$y$title)
+})
+
 test_that("the plot title exports framed as plot.title.position aligns it", {
   d <- data.frame(a = 1:2, b = 1:2)
   p <- vplot(d) |> mark_point(x = a, y = b) |> labs(title = "Hi")
