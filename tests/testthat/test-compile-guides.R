@@ -473,7 +473,7 @@ test_that("secondary x axes and composition cells wrap their labels", {
     "Another long label two",
     "Third long label"
   )
-  p <- vplot(data.frame(x = 1:3, y = 1:3), width = 3, height = 3) |>
+  p <- vplot(data.frame(x = 1:3, y = 1:3), width = 2.72, height = 2.72) |>
     mark_point(x = x, y = y) |>
     scale_x_continuous(breaks = 1:3, labels = labs3, sec.axis = dup_axis())
   lay <- layout_of(p)
@@ -604,13 +604,13 @@ test_that("tick labels thin only on a squeezed panel", {
 test_that("an aligned composition thins a squeezed cell's labels", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   # (the cells give up their x rows first, and keep a sliver)
-  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1)
+  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 0.72)
   expect_warning(
     expect_length(axis_text(comp, "y")$label, 0L),
     "cell x tick labels"
   )
   # squeezed but not away, they thin
-  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1.5)
+  comp <- wrap_plots(rep(list(p), 8), ncol = 1, height = 1.22)
   expect_warning(n <- length(axis_text(comp, "y")$label), "x tick labels")
   expect_gt(n, 0L)
   expect_lt(n, 8L * length(axis_text(p, "y")$label))

@@ -167,13 +167,13 @@ hr <- data.frame(
   ),
   v = cos(seq_len(91) / 8)
 )
-hours <- function(width = 2.5) {
-  vplot(hr, width = width, height = 2.5) |> mark_line(x = t, y = v)
+hours <- function(width = 2.22) {
+  vplot(hr, width = width, height = 2.22) |> mark_line(x = t, y = v)
 }
 
 test_that("rotated and dodged labels allow denser date breaks", {
   three_hourly <- c("00:00", "03:00", "06:00", "09:00", "12:00", "15:00")
-  # horizontal: "00:00" labels 3 hours apart do not fit 2.5 inches
+  # horizontal: "00:00" labels 3 hours apart do not fit 2.2 inches
   expect_lt(length(.xlabels(hours())), 6L)
   # rotated, they need only their line height
   expect_identical(
@@ -182,9 +182,9 @@ test_that("rotated and dodged labels allow denser date breaks", {
   )
   # at 45 degrees they need their line height times sqrt(2); a little wider
   # so the margin covers platform text metrics, horizontal still too narrow
-  expect_lt(length(.xlabels(hours(2.7))), 6L)
+  expect_lt(length(.xlabels(hours(2.42))), 6L)
   expect_identical(
-    .xlabels(hours(2.7) |> guides(x = guide_axis(angle = 45))),
+    .xlabels(hours(2.42) |> guides(x = guide_axis(angle = 45))),
     three_hourly
   )
   # staggered over two rows, neighbours in a row are two breaks apart

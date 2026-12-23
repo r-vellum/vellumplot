@@ -45,7 +45,7 @@ test_that("co-located labels are separated by the solver", {
   # five labels on the exact same point must not stay stacked
   d <- data.frame(x = rep(2, 5), y = rep(3, 5), lab = paste0("lab", 1:5))
   b <- repel_boxes(
-    vplot(d) |>
+    vplot(d, width = 5.72, height = 3.72) |>
       mark_point(x = x, y = y) |>
       mark_text(x = x, y = y, label = lab, repel = TRUE)
   )
