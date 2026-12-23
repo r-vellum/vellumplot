@@ -476,3 +476,7 @@ test_that("theme gpars equal the checked vellum gpars", {
     vellum::vl_gpar(fill = "white", col = NA, lwd = 1)
   )
 })
+
+test_that("element_rect() takes a hatch as its fill", {
+  expect_no_error(element_rect(fill = vellum::vl_hatch()))
+})

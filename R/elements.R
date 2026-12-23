@@ -103,11 +103,17 @@ element_text <- function(
     margin <- rep_len(margin, 4L)
   }
   call <- environment()
-  .check_el_colour(colour, "colour", call)
-  .check_el_value(size, "size", "fontsize", call)
-  .check_el_value(cex, "cex", "cex", call)
-  .check_el_value(face, "face", "fontface", call)
-  .check_el_value(lineheight, "lineheight", "lineheight", call)
+  .check_el_gpar(
+    list(
+      colour = colour,
+      size = size,
+      cex = cex,
+      face = face,
+      lineheight = lineheight
+    ),
+    c("col", "fontsize", "cex", "fontface", "lineheight"),
+    call
+  )
   if (!is.null(weight)) {
     # vellum validates and normalises a weight (a name becomes its number)
     weight <- tryCatch(
@@ -154,6 +160,49 @@ element_text <- function(
   )
 )
 
+# The values `args` of an element's arguments (named by them; NULL inherits
+# and is not checked), checked as `vl_gpar()` checks the graphical parameters
+# `gpar_args` they become. One `vl_gpar()` call checks them all; only when it
+# fails is each tried on its own, to name the argument at fault. A set of
+# values that passed is remembered for the session (`vl_gpar()` answers the
+# same for the same values), as theme presets make the same elements on
+# every call and building a `vl_gpar()` costs about 0.1 ms.
+.el_gpar_ok <- new.env(parent = emptyenv())
+.check_el_gpar <- function(args, gpar_args, call) {
+  set <- !vapply(args, is.null, logical(1))
+  if (!any(set)) {
+    return(invisible())
+  }
+  gp <- args[set]
+  names(gp) <- gpar_args[set]
+  key <- rlang::hash(gp)
+  if (!is.null(.el_gpar_ok[[key]])) {
+    return(invisible())
+  }
+  ok <- tryCatch(
+    {
+      do.call(vellum::vl_gpar, gp)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  if (ok) {
+    if (length(.el_gpar_ok) > 1000L) {
+      rm(list = ls(.el_gpar_ok, all.names = TRUE), envir = .el_gpar_ok)
+    }
+    .el_gpar_ok[[key]] <- TRUE
+    return(invisible())
+  }
+  for (i in which(set)) {
+    if (gpar_args[[i]] %in% c("col", "fill")) {
+      .check_el_colour(args[[i]], names(args)[[i]], gpar_args[[i]], call)
+    } else {
+      .check_el_value(args[[i]], names(args)[[i]], gpar_args[[i]], call)
+    }
+  }
+  invisible()
+}
+
 # `value` of element argument `arg`, checked as `vl_gpar()` checks its
 # `gpar_arg` (NULL inherits and passes).
 .check_el_value <- function(value, arg, gpar_arg, call) {
@@ -167,9 +216,10 @@ element_text <- function(
 }
 
 # A colour argument of an element: a colour name, hex string or `NA`, or a
-# vellum gradient or pattern, as `vl_gpar()` takes a `col` or `fill`.
-.check_el_colour <- function(value, arg, call) {
-  if (is.null(value) || .gpar_accepts(value, "col")) {
+# vellum gradient or pattern, as `vl_gpar()` takes its `gpar_arg` (`col` or
+# `fill`; only a fill takes a hatch).
+.check_el_colour <- function(value, arg, gpar_arg, call) {
+  if (is.null(value) || .gpar_accepts(value, gpar_arg)) {
     return(invisible())
   }
   ok_type <- is.character(value) ||
@@ -177,7 +227,7 @@ element_text <- function(
     (is.logical(value) && all(is.na(value)))
   bad <- if (ok_type && length(value)) {
     cand <- unique(value[!is.na(value)])
-    cand[!vapply(cand, .gpar_accepts, logical(1), gpar_arg = "col")]
+    cand[!vapply(cand, .gpar_accepts, logical(1), gpar_arg = gpar_arg)]
   }
   cli::cli_abort(
     c(
@@ -216,9 +266,11 @@ element_line <- function(
   sketch = NULL
 ) {
   colour <- colour %||% color
-  call <- environment()
-  .check_el_colour(colour, "colour", call)
-  .check_el_value(linewidth, "linewidth", "lwd", call)
+  .check_el_gpar(
+    list(colour = colour, linewidth = linewidth),
+    c("col", "lwd"),
+    environment()
+  )
   .element_line(
     colour = colour,
     linewidth = linewidth,
@@ -239,10 +291,11 @@ element_rect <- function(
   sketch = NULL
 ) {
   colour <- colour %||% color
-  call <- environment()
-  .check_el_colour(fill, "fill", call)
-  .check_el_colour(colour, "colour", call)
-  .check_el_value(linewidth, "linewidth", "lwd", call)
+  .check_el_gpar(
+    list(fill = fill, colour = colour, linewidth = linewidth),
+    c("fill", "col", "lwd"),
+    environment()
+  )
   .element_rect(
     fill = fill,
     colour = colour,
@@ -422,7 +475,7 @@ print.rel <- function(x, ...) {
 
 # Build a vellum gpar from a resolved element (NULL fields stay NULL = inherit),
 # without vellum's checks: the element's values were checked when it was made
-# (`.check_el_value()`).
+# (`.check_el_gpar()`).
 # `features` opts into OpenType features on the text (e.g. "tnum" for tabular
 # figures on axis labels, so digits keep a constant width and stop jittering
 # between ticks). `cex` is a relative size multiplier vellum applies to
