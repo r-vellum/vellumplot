@@ -2432,6 +2432,31 @@ NULL
   data
 }
 
+# Vega-Lite sorts a discrete x's values with the numbers a datum adds, but
+# a number and a text compare as neither smaller nor larger, so the number
+# keeps its place in the layer order: after the bands of a layer above it.
+# vellumplot sorts the number's band, read as text, among the others; a
+# field in ascending order as a factor keeps its bands first, and the
+# datum's band comes after them. A field of numbers written as text sorts
+# with the datum in Vega-Lite too, and is left as it is.
+.vl_number_band_last <- function(data, x_order) {
+  if (is.null(data)) {
+    return(data)
+  }
+  for (f in intersect(names(x_order), names(data))) {
+    x <- data[[f]]
+    if (!identical(x_order[[f]], "ascending") || !is.character(x)) {
+      next
+    }
+    v <- x[!is.na(x)]
+    if (!length(v) || all(!is.na(suppressWarnings(as.numeric(v))))) {
+      next
+    }
+    data[[f]] <- .level_factor(x, .cat_levels(x))
+  }
+  data
+}
+
 .vl_discrete_y_from_vl <- function(
   scales,
   data,
@@ -3274,7 +3299,10 @@ NULL
 #' on the channel's scale, as vellumplot does. A datum imports as that
 #' constant: a number or text as it is, a date as the `as.Date()` call that
 #' makes it, and a `text` datum as a constant label. A date-time datum is
-#' reported.
+#' reported. A number on a discrete axis is a band of its own: it exports as
+#' text, which Vega-Lite sorts among the levels as vellumplot does, and a
+#' number imported there, which Vega-Lite does not sort among text, adds its
+#' band after the bands of the layers above it, where Vega-Lite places it.
 #'
 #' Every field carries its Vega-Lite `type`, read from the trained scale:
 #' `quantitative` for a continuous or binned scale, `temporal` for a date or
@@ -3674,6 +3702,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
             !identical(const$type, "temporal")
         ) {
           const$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
+        }
+        # vellumplot sorts a number's band on a discrete axis as its text,
+        # among the others; Vega-Lite sorts a number apart from text
+        if (
+          const$type %in% c("nominal", "ordinal") && is.numeric(const$datum)
+        ) {
+          const$datum <- format(const$datum, digits = 15)
         }
         if (aes %in% c("x", "y") && .vl_zero_false(trained[[aes]], const)) {
           const$scale$zero <- FALSE
@@ -5039,6 +5074,11 @@ spec_from_vegalite <- function(
   x_order <- list()
   # the sorts of the discrete x channels, merged across the layers below
   x_sorts <- character(0)
+  # whether a layer above reads a discrete x field, and whether a number
+  # (a datum) adds a band to it after that layer, which Vega-Lite places
+  # last
+  x_field_seen <- FALSE
+  x_number_after <- FALSE
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -5211,6 +5251,18 @@ spec_from_vegalite <- function(
           NULL
         } else if (is.character(datum)) {
           deparse(datum)
+        } else if (
+          is.numeric(datum) &&
+            is.finite(datum) &&
+            aes %in% c("x", "y") &&
+            isTRUE(def$type %in% c("nominal", "ordinal"))
+        ) {
+          # a number on a discrete axis is a band of its own, not a
+          # position among the bands, so it is its text
+          if (identical(aes, "x") && x_field_seen) {
+            x_number_after <<- TRUE
+          }
+          deparse(format(datum, digits = 15))
         } else if (is.logical(datum) && !is.na(datum)) {
           deparse(datum)
         } else if (is.numeric(datum) && is.finite(datum)) {
@@ -5356,6 +5408,7 @@ spec_from_vegalite <- function(
           is.null(def$bin) &&
           is.character(def$field)
       ) {
+        x_field_seen <<- TRUE
         srt <- def$sort
         # the sort Vega-Lite merges across the layers: none for a null sort
         # or an order with no field, which leave the domain unsorted
@@ -5869,6 +5922,10 @@ spec_from_vegalite <- function(
     layer_data <- lapply(layer_data, function(d) {
       if (is.null(d)) d else .vl_discrete_x_from_vl(d, x_order, used_x)
     })
+    if (x_number_after) {
+      data <- .vl_number_band_last(data, x_order)
+      layer_data <- lapply(layer_data, .vl_number_band_last, x_order)
+    }
   }
   layers <- lapply(layers, .vl_bin_time_units, data = data)
   if (length(discrete_y) && !keep_y) {

@@ -1276,7 +1276,53 @@ test_that("a constant on a discrete axis exports as a datum of the scale's type"
     mark_point(x = g, y = a) |>
     mark_text(x = 1, y = a, label = lab)
   vl <- spec_to_vegalite(p)
-  expect_identical(vl$layer[[2]]$encoding$x, list(datum = 1, type = "nominal"))
+  # as text, which Vega-Lite sorts among the levels as vellumplot does
+  expect_identical(
+    vl$layer[[2]]$encoding$x,
+    list(datum = "1", type = "nominal")
+  )
+})
+
+test_that("a number on a discrete axis adds its band where Vega-Lite places it", {
+  view <- function(layers) {
+    list(
+      data = list(
+        values = list(
+          list(a = 1, g = "p", lab = "u"),
+          list(a = 2, g = "q", lab = "v")
+        )
+      ),
+      layer = layers
+    )
+  }
+  points <- list(
+    mark = "point",
+    encoding = list(
+      x = list(field = "g", type = "nominal"),
+      y = list(field = "a", type = "quantitative")
+    )
+  )
+  text <- list(
+    mark = "text",
+    encoding = list(
+      x = list(datum = 1, type = "nominal"),
+      y = list(field = "a", type = "quantitative"),
+      text = list(field = "lab")
+    )
+  )
+  levels_of <- function(vl) {
+    p <- expect_no_warning(spec_from_vegalite(vl))
+    .build_panels(p)$scales$x$levels
+  }
+  # Vega-Lite sorts no number among text: after the bands of the layer above
+  expect_identical(levels_of(view(list(points, text))), c("p", "q", "1"))
+  # and before those of a layer below
+  expect_identical(levels_of(view(list(text, points))), c("1", "p", "q"))
+  # a field of numbers as text sorts with it
+  vl <- view(list(points, text))
+  vl$data$values[[1]]$g <- "5"
+  vl$data$values[[2]]$g <- "0"
+  expect_identical(levels_of(vl), c("0", "1", "5"))
 })
 
 test_that("a datum channel exports to a valid Vega-Lite spec", {
