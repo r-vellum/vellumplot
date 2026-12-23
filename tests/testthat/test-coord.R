@@ -749,6 +749,24 @@ test_that("coord_trans() pads an axis in the transformed space, as ggplot2", {
   expect_equal(sqrt(.build_panels(z)$scales$x$domain), c(0, 10.5))
 })
 
+test_that("coord_trans() warps the minor breaks with the axis, as ggplot2", {
+  # ggplot2 4.0.3: the minor breaks sit between the majors in data space and
+  # move with the transform, a date axis's `date_minor_breaks` too
+  minor_of <- function(p, aes, f) {
+    sc <- .warp_scale(.build_panels(p)$scales[[aes]], f)
+    .minor_in_domain(sc)
+  }
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> coord_trans(y = "sqrt")
+  expect_equal(minor_of(p, "y", sqrt), sqrt(c(12.5, 17.5, 22.5, 27.5, 32.5)))
+  d <- data.frame(t = as.Date("2020-01-01") + c(0, 40, 100, 300), v = 1:4)
+  p <- vplot(d) |>
+    mark_point(x = t, y = v) |>
+    scale_x_date(date_minor_breaks = "1 month") |>
+    coord_trans(x = "sqrt")
+  months <- as.Date(paste0("2020-", c(2, 3, 5, 6, 8, 9, 11), "-01"))
+  expect_equal(minor_of(p, "x", sqrt), sqrt(as.numeric(months)))
+})
+
 test_that("coord_trans() rejects a 'reverse' transform", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   expect_error(coord_trans(p, y = "reverse"), "reverse")
