@@ -678,7 +678,7 @@ NULL
   # Tabular figures on tick labels: digits keep a constant advance width, so a
   # column of numbers does not jitter left/right from tick to tick. Harmless on
   # non-numeric labels (only digit glyphs are affected).
-  vellum::text_grob(
+  vellum::new_text_grob(
     label,
     x = x,
     y = y,
@@ -785,14 +785,14 @@ NULL
     )
   }
   vp <- if (is_y) {
-    vellum::vl_viewport(
+    vellum::new_vl_viewport(
       row = at[1] %||% row,
       col = at[2] %||% col,
       yscale = sc$domain,
       name = .scope_name(scope, geom$nm)
     )
   } else {
-    vellum::vl_viewport(
+    vellum::new_vl_viewport(
       row = at[1] %||% row,
       col = at[2] %||% col,
       xscale = sc$domain,

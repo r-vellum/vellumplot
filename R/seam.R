@@ -392,7 +392,7 @@ NULL
   }
   scene <- vellum::push(
     scene,
-    vellum::vl_viewport(
+    vellum::new_vl_viewport(
       name = nm("plot"),
       layout = vellum::grid_layout(
         c(
@@ -414,7 +414,7 @@ NULL
   if (!skeleton && !.is_blank(pbg)) {
     scene <- vellum::push(
       scene,
-      vellum::vl_viewport(
+      vellum::new_vl_viewport(
         row = 1,
         col = 1,
         rowspan = 3,
@@ -431,10 +431,10 @@ NULL
   }
 
   # the real layout lives in the centre cell, inset by the margins
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 2, col = 2))
+  scene <- vellum::push(scene, vellum::new_vl_viewport(row = 2, col = 2))
   vellum::push(
     scene,
-    vellum::vl_viewport(
+    vellum::new_vl_viewport(
       name = nm("panel-area"),
       layout = vellum::grid_layout(
         lay$widths,
@@ -577,7 +577,7 @@ NULL
       ov_yscale <- ctx$bbox$y
       scene <- vellum::push(
         scene,
-        vellum::vl_viewport(
+        vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
           col = lay$panel_col[p$c],
           xscale = ctx$bbox$x,
@@ -596,7 +596,7 @@ NULL
       ov_yscale <- ctx$y_dom
       scene <- vellum::push(
         scene,
-        vellum::vl_viewport(
+        vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
           col = lay$panel_col[p$c],
           xscale = ctx$x_dom,
@@ -618,7 +618,7 @@ NULL
     } else {
       scene <- vellum::push(
         scene,
-        vellum::vl_viewport(
+        vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
           col = lay$panel_col[p$c],
           xscale = hsc$domain,
@@ -670,7 +670,7 @@ NULL
       scene <- vellum::pop(scene) # leave the clipped panel viewport
       scene <- vellum::push(
         scene,
-        vellum::vl_viewport(
+        vellum::new_vl_viewport(
           row = lay$panel_row[p$r],
           col = lay$panel_col[p$c],
           xscale = ov_xscale,
@@ -781,7 +781,7 @@ NULL
         top <- lay$panel_row[last_r[cc]] + 1L
         scene <- vellum::push(
           scene,
-          vellum::vl_viewport(
+          vellum::new_vl_viewport(
             row = top,
             col = lay$panel_col[cc],
             rowspan = lay$panel_row[lay$R] - top + 1L
@@ -789,7 +789,7 @@ NULL
         )
         scene <- vellum::push(
           scene,
-          vellum::vl_viewport(
+          vellum::new_vl_viewport(
             layout = vellum::grid_layout(
               vellum::vl_unit(1, "null"),
               c(
@@ -856,7 +856,7 @@ NULL
         first <- lay$panel_col[last_c[r]] + 1L
         scene <- vellum::push(
           scene,
-          vellum::vl_viewport(
+          vellum::new_vl_viewport(
             row = lay$panel_row[r],
             col = first,
             colspan = lay$panel_col[lay$C] - first + 1L
@@ -864,7 +864,7 @@ NULL
         )
         scene <- vellum::push(
           scene,
-          vellum::vl_viewport(
+          vellum::new_vl_viewport(
             layout = vellum::grid_layout(
               c(
                 lay$y2labels_unit %||% lay$widths[lay$y2labels_col],
