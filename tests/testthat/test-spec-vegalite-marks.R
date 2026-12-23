@@ -120,6 +120,26 @@ test_that("a curved interpolation or points over a line are reported on import",
     ))),
     "interpolate 'basis' and mark property 'line'"
   )
+  # an empty object draws the overlay with its defaults
+  expect_warning(
+    spec_from_vegalite(view(list(
+      type = "area",
+      line = setNames(list(), character())
+    ))),
+    "mark property 'line' \\(drawn over the area\\)"
+  )
+  # as does one the spec's config sets for every line, unless the mark
+  # turns it off
+  cfg <- function(mark) {
+    v <- view(mark)
+    v$config <- list(line = list(point = TRUE))
+    v
+  }
+  expect_warning(
+    spec_from_vegalite(cfg("line")),
+    "mark property 'point' \\(drawn over the line\\)"
+  )
+  expect_no_warning(spec_from_vegalite(cfg(list(type = "line", point = FALSE))))
   # transparent points draw nothing, and a step is a step mark
   expect_no_warning(
     spec_from_vegalite(view(list(type = "line", point = "transparent")))
@@ -651,6 +671,34 @@ test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite",
   expect_identical(plain$mark$median, list(color = "#333333"))
   validate <- vegalite_validator()
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
+test_that("a box plot sets its groups side by side on the offset channel", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 6),
+    f = rep(c("u", "v"), 6),
+    v = c(1:6, 3:8)
+  )
+  # vellumplot sets a box plot's groups side by side at any position;
+  # Vega-Lite's boxplot does so on xOffset, as a bar does
+  for (pos in c("identity", "dodge2")) {
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_boxplot(x = g, y = v, fill = f, position = pos)
+    )
+    expect_identical(vl$encoding$xOffset, list(field = "f", type = "nominal"))
+  }
+  # up a discrete y, its first group lowest
+  vl <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = v, y = g, fill = f))
+  expect_identical(vl$encoding$yOffset$field, "f")
+  expect_true(vl$encoding$yOffset$scale$reverse)
+  # one box per band (filled by the band's own field) is not offset
+  vl <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = v, fill = g))
+  expect_null(vl$encoding$xOffset)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = f),
+    json = TRUE
+  )))
 })
 
 test_that("a box plot whose outliers Vega-Lite fills in another colour is reported", {

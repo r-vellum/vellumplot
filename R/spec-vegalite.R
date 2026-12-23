@@ -380,7 +380,14 @@ NULL
   }
   # a field the band is on too is the same at each x, so it splits nothing
   fields <- unique(vapply(grouping, function(d) format(d$field), ""))
-  fields <- c(fields[1], setdiff(fields[-1], format(band$field)))
+  fields <- setdiff(fields, format(band$field))
+  if (!length(fields)) {
+    return(enc)
+  }
+  group <- grouping[[match(
+    fields[1],
+    vapply(grouping, function(d) format(d$field), "")
+  )]]
   if (length(fields) > 1L) {
     .vl_note(
       notes,
@@ -417,12 +424,17 @@ NULL
 }
 
 # A dodge on a mark other than a bar or an area: the offset runs along its
-# discrete position axis, x before y.
+# discrete position axis, x before y. A box plot sets its groups side by side
+# at any position, `"identity"` too (`mark_boxplot()`), and Vega-Lite's
+# boxplot takes the offset channel as a bar does.
 .vl_position_dodge <- function(enc, L, notes) {
+  box <- identical(L$mark, "boxplot") &&
+    isTRUE((L$position %||% "identity") %in% c("identity", "dodge", "dodge2"))
   # (a mark with no width of its own is not dodged without a `width`)
   if (
-    !isTRUE(L$position %in% c("dodge", "dodge2")) ||
-      is.null(.dodge_span(L, own = TRUE))
+    !box &&
+      (!isTRUE(L$position %in% c("dodge", "dodge2")) ||
+        is.null(.dodge_span(L, own = TRUE)))
   ) {
     return(enc)
   }
@@ -591,11 +603,14 @@ NULL
 # What a line, area or trail mark draws that the imported layer does not,
 # reported on import: a curve through its points (`interpolate` "monotone",
 # "basis", ...: vellumplot joins them with straight lines) and the points or
-# the outline Vega-Lite draws over it (`point`, `line`). `plain`: whether a
-# step interpolation is left, which a line reads as `mark_step()`.
-.vl_mark_overlay_from_vl <- function(m, mark, plain, note) {
+# the outline Vega-Lite draws over it (`point`, `line`), set on the mark or
+# for every mark of its type in the spec's `config` (`config$line$point`).
+# `plain`: whether a step interpolation is left, which a line reads as
+# `mark_step()`.
+.vl_mark_overlay_from_vl <- function(m, mark, plain, note, config = NULL) {
+  defaults <- if (is.list(config)) config[[mark]]
   if (!is.list(m)) {
-    return(invisible())
+    m <- list()
   }
   ip <- m$interpolate
   if (
@@ -607,9 +622,10 @@ NULL
     note(paste0("interpolate '", ip, "'"))
   }
   for (part in c("point", "line")) {
-    over <- m[[part]]
-    # (transparent points only catch the pointer, and draw nothing)
-    if (isTRUE(over) || (is.list(over) && length(over))) {
+    over <- if (part %in% names(m)) m[[part]] else defaults[[part]]
+    # (an object, even an empty one, draws the overlay with its defaults;
+    # transparent points only catch the pointer, and draw nothing)
+    if (isTRUE(over) || is.list(over)) {
       note(paste0("mark property '", part, "' (drawn over the ", mark, ")"))
     }
   }
@@ -3632,10 +3648,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # vellumplot titles them with the mapped column. A blank one
   # (`labs(x = NULL)`) draws no title: `title_to()` writes it as a null
   # title, where Vega-Lite would fall back to the field.
-  user_titles <- if (S7::S7_inherits(plot, PlotSpec)) {
-    tryCatch(.plot_titles(plot)$named, error = function(e) NULL)
+  plot_titles <- if (S7::S7_inherits(plot, PlotSpec)) {
+    tryCatch(.plot_titles(plot), error = function(e) NULL)
   }
-  title_to <- function(d, aes) {
+  user_titles <- plot_titles$named
+  # An `annotate()` layer's x and y title nothing in vellumplot: they take
+  # the axis title the plot draws (none on a plot of annotations alone),
+  # since Vega-Lite would title the axis with their fields ("x", or "wt, x"
+  # beside a data layer's). A null title in any layer blanks the axis.
+  title_to <- function(d, aes, annotation = FALSE) {
     key <- .vl_get(c(xmin = "x", xmax = "x", ymin = "y", ymax = "y"), aes) %||%
       aes
     t <- user_titles[[key]]
@@ -3643,6 +3664,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       d["title"] <- list(NULL)
     } else if (!is.null(.plain_title(t))) {
       d$title <- .plain_title(t)
+    } else if (annotation && key %in% c("x", "y")) {
+      drawn <- .plain_title(plot_titles$title[[key]])
+      d["title"] <- list(if (!identical(drawn, "")) drawn)
     }
     d
   }
@@ -3688,6 +3712,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       )
     }
     mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
+    annotation <- S7::S7_inherits(plot, PlotSpec) &&
+      isTRUE(plot@layers[[i]]@annotation)
     # the rows the layer draws, whose hidden per-row nudges are read
     # whether or not the data is small enough to write inline
     rows <- if (S7::S7_inherits(plot, PlotSpec)) {
@@ -3854,7 +3880,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         enc[[vlc]] <- if (vlc %in% c("x2", "y2")) {
           const["datum"]
         } else {
-          title_to(const, aes)
+          title_to(const, aes, annotation)
         }
         next
       }
@@ -3972,7 +3998,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         d <- d[c(setdiff(names(d), "legend"), intersect("legend", names(d)))]
       }
       if (!"title" %in% names(d) && !vlc %in% c("x2", "y2")) {
-        d <- title_to(d, aes)
+        d <- title_to(d, aes, annotation)
       }
       if (identical(L[["stat"]], "bin") && aes == .vl_bin_axis(L)) {
         # the binned column, as the layer's data holds it (the resolved
@@ -5908,7 +5934,13 @@ spec_from_vegalite <- function(
       L$mark <- "step"
       L$stat_params <- list(direction = step, auto = FALSE)
     }
-    .vl_mark_overlay_from_vl(v$mark, mark, is.null(step), note_dropped)
+    .vl_mark_overlay_from_vl(
+      v$mark,
+      mark,
+      is.null(step),
+      note_dropped,
+      if (is.list(vl)) vl$config
+    )
     if (!identical(stat, "identity")) {
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
