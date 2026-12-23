@@ -444,8 +444,7 @@ NULL
 # size, those whose glyphs would overlap a kept neighbour thin by the
 # overlap rule (`.overlap_keep()`); all of them when the size is unknown.
 # As for a y axis (`.axis_keep()`), a label's room is its glyphs' height,
-# not its line box, and kept labels keep a gap of `.TICK_GAP_EM` from
-# their neighbours.
+# not its line box, and kept labels' glyphs do not overlap.
 .polar_radius_keep <- function(ctx, rbreaks, labs, el) {
   n <- length(rbreaks)
   half <- ctx$half_mm %||% NA_real_
@@ -458,7 +457,7 @@ NULL
     seq_len(n),
     function(i) {
       box <- .tick_label_box(labs[[i]], el, NA_real_)[["h"]]
-      max(box - em + .GLYPH_EM * em, 0) + .TICK_GAP_EM * em
+      max(box - em + .GLYPH_EM * em, 0)
     },
     0
   )

@@ -496,11 +496,11 @@ test_that("tick labels that collide thin at every width", {
   }
 })
 
-test_that("kept y tick labels of a short facet_grid() keep clear of each other", {
+test_that("kept y tick labels of a short facet_grid() do not overlap", {
   el <- .resolve_theme(.theme_default())[["axis.text.y"]]
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
-  # the six labels' glyphs come within a word space of each other from
-  # 2.5 in to 2.8 in tall: they thin to three
+  # from 2.5 in to 2.8 in tall the six labels' line boxes overlap: the
+  # kept ones' glyphs do not
   for (h in c(2.5, 2.6, 2.7, 2.8)) {
     p <- vplot(mtcars, width = 3, height = h) |>
       mark_point(x = wt, y = mpg) |>
@@ -515,9 +515,9 @@ test_that("kept y tick labels of a short facet_grid() keep clear of each other",
         tx$y1 <= p11$py1 + 6 &
         grepl("^[0-9]+$", tx$label),
     ]
-    expect_lt(nrow(ylab), 6L)
     expect_gt(nrow(ylab), 1L)
-    centre <- sort(px_mm((ylab$y0 + ylab$y1) / 2))
+    ylab <- ylab[order(ylab$y0), ]
+    centre <- px_mm((ylab$y0 + ylab$y1) / 2)
     glyph <- vapply(
       ylab$label,
       function(l) {
@@ -526,7 +526,8 @@ test_that("kept y tick labels of a short facet_grid() keep clear of each other",
       },
       0
     )
-    expect_true(all(diff(centre) >= max(glyph) + .TICK_GAP_EM * em - 1e-6))
+    n <- length(centre)
+    expect_true(all(diff(centre) >= (glyph[-1] + glyph[-n]) / 2 - 1e-6))
   }
 })
 
@@ -644,11 +645,11 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
     r <- tx[tx$label %in% c("10", "15", "20", "25", "30", "35"), ]
     r[order(r$y0), ]
   }
-  # a label's room up the spoke is its glyphs' height, not its line box, and
-  # a word space from its neighbours: what `.polar_radius_keep()` uses
+  # a label's room up the spoke is its glyphs' height, not its line box:
+  # what `.polar_radius_keep()` uses
   glyph_mm <- function(label) {
     box <- .tick_label_box(label, el, NA_real_)[["h"]]
-    max(box - em + .GLYPH_EM * em, 0) + .TICK_GAP_EM * em
+    max(box - em + .GLYPH_EM * em, 0)
   }
   # (near the thinning limit the kept labels' line boxes can overlap while
   # their glyphs do not: on macOS fonts, from 1.1 in to 1.5 in)
@@ -666,7 +667,7 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
   expect_lt(nrow(radius_labels(1.02)), nrow(tx))
   # three labels spaced between their glyph height and their line box height
   # all stay: the glyphs do not overlap, though the line boxes would
-  line_mm <- .tick_label_box("10", el, NA_real_)[["h"]] + .TICK_GAP_EM * em
+  line_mm <- .tick_label_box("10", el, NA_real_)[["h"]]
   step <- (glyph_mm("10") + line_mm) / 2
   ctx <- list(half_mm = 1, r_map = identity)
   labs <- list("10", "20", "30")

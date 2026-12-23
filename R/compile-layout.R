@@ -1112,10 +1112,11 @@ NULL
 # room they take end to end (`.axis_keep()`), and a y label's room is
 # this share of its font size per line (its glyphs, not its line box).
 .THIN_SHARE <- 0.25
-# The least gap, as a share of the font size, that thinned tick labels keep
-# from their neighbours: about a word space, so two numbers side by side
-# read as two (labels closer than this read as one, "170180", even when
-# their ink does not overlap).
+# The least gap, as a share of the font size, that thinned x tick labels
+# keep from their neighbours: about a word space, so two numbers side by
+# side read as two (labels closer than this read as one, "170180", even
+# when their ink does not overlap). Stacked y labels read apart as soon as
+# their glyphs do not overlap, so they keep no gap.
 .TICK_GAP_EM <- 0.25
 .GLYPH_EM <- 0.75
 
@@ -3474,8 +3475,9 @@ NULL
 # ordinary dense axis (its labels needing up to four times the panel) thins
 # by the same overlap rule wherever two unturned labels collide, whatever
 # the width (left alone, labels needing one to four times the panel would
-# overprint), but keeps every label that collides with none. Labels thinned
-# this way keep a gap of `.TICK_GAP_EM` from their neighbours. A lone label,
+# overprint), but keeps every label that collides with none. x labels
+# thinned this way keep a gap of `.TICK_GAP_EM` from their neighbours. A
+# lone label,
 # and labels
 # the guide staggers (`n.dodge`) or turns (`angle`), are left as asked: the
 # user arranged those. Squeezed below `.THIN_SHARE`, thinned labels also
@@ -3508,6 +3510,8 @@ NULL
     return(NULL)
   }
   em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  # (side by side, x labels keep a word space; stacked y labels none)
+  min_gap <- if (axis == "x") .TICK_GAP_EM * em else 0
   glyphs <- function(h) {
     if (axis == "y" && short && rot == 0) {
       # the glyphs of the last line, not its line box with the leading
@@ -3540,7 +3544,7 @@ NULL
     # no two neighbours that close)
     probe <- max(vapply(.axis_probe(sc$labels, el), extent, numeric(1)))
     gap <- min(diff(sort(centre[is.finite(centre)])), Inf)
-    if (!collide && probe + .TICK_GAP_EM * em <= gap) {
+    if (!collide && probe + min_gap <= gap) {
       return(NULL)
     }
   }
@@ -3573,8 +3577,7 @@ NULL
     centre[out] <- NA_real_
   }
   keep <- rep(FALSE, n)
-  # (thinned labels keep a word space from their neighbours)
-  sz <- if (short) size + .TICK_GAP_EM * em else size
+  sz <- if (short) size + min_gap else size
   for (r in unique(row)) {
     i <- which(row == r)
     keep[i] <- .overlap_keep(centre[i], sz[i])
