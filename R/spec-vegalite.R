@@ -402,9 +402,18 @@ NULL
 # continuous, untransformed axis of the rows as drawn; anything else (a
 # discrete or temporal axis, a transformed scale, a computed or binned
 # position, a second position channel, a bar or area drawn from its
-# baseline, a shift given per row) is reported.
+# baseline, a shift that differs between rows) is reported. A shift given
+# per row lives in a hidden column of `values`, the columns of the rows the
+# layer draws; one equal on every row is that one shift.
 # Returns the encoding and the transforms to put first in the layer's.
-.vl_position_nudge <- function(enc, L, scales_by_aes, notes, columns = NULL) {
+.vl_position_nudge <- function(
+  enc,
+  L,
+  scales_by_aes,
+  notes,
+  columns = NULL,
+  values = NULL
+) {
   out <- list(encoding = enc, transform = list())
   if (!identical(L$position, "nudge")) {
     return(out)
@@ -413,11 +422,16 @@ NULL
   for (axis in c("x", "y")) {
     nm <- paste0("nudge_", axis)
     what <- paste0("position_nudge() ", axis)
-    if (!is.null(sp[[paste0(nm, "_col")]])) {
-      .vl_note(notes, paste0(what, " (one shift per row)"))
-      next
-    }
     by <- sp[[nm]]
+    col <- sp[[paste0(nm, "_col")]]
+    if (!is.null(col)) {
+      v <- suppressWarnings(as.numeric(unlist(values[[col]])))
+      if (!length(v) || anyNA(v) || any(v != v[1L])) {
+        .vl_note(notes, paste0(what, " (one shift per row)"))
+        next
+      }
+      by <- v[1L]
+    }
     if (!is.numeric(by) || length(by) != 1L || is.na(by) || by == 0) {
       next
     }
@@ -3226,8 +3240,9 @@ NULL
 #' titled with the field's name; a missing value stays missing), which the
 #' import reads back as the shift, in a faceted plot too. A shift on a
 #' discrete, temporal or transformed axis, on a bar or area, on a computed
-#' position, given one per row, or whose copy's name is already a column is
-#' reported. The text marks' own `nudge_x` and `nudge_y` (in mm) export as
+#' position, that differs between rows, or whose copy's name is already a
+#' column is reported; one given per row but equal on every row is that one
+#' shift. The text marks' own `nudge_x` and `nudge_y` (in mm) export as
 #' the text mark's `dx` and `dy` in pixels (96 to the inch, `dy` pointing
 #' down), which the import reads back as the nudges; a nudge that differs by
 #' row is reported, as Vega-Lite takes `dx` and `dy` only as mark
@@ -3549,14 +3564,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       )
     }
     mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
+    # the rows the layer draws, whose hidden per-row nudges are read
+    # whether or not the data is small enough to write inline
+    rows <- if (S7::S7_inherits(plot, PlotSpec)) {
+      plot@layers[[i]]@data %||% plot@data
+    } else {
+      (L$data %||% spec$data)$values
+    }
     if (identical(mk, "text")) {
-      # the rows the layer draws, whose hidden per-row nudges are read
-      # whether or not the data is small enough to write inline
-      rows <- if (S7::S7_inherits(plot, PlotSpec)) {
-        plot@layers[[i]]@data %||% plot@data
-      } else {
-        (L$data %||% spec$data)$values
-      }
       mark_def <- c(mark_def, .vl_text_nudge(L, rows, notes))
     }
     if (length(L$effects)) {
@@ -3998,7 +4013,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       L,
       scales_by_aes,
       notes,
-      unlist((L$data %||% spec$data)$columns) %||% columns
+      unlist((L$data %||% spec$data)$columns) %||% columns,
+      rows
     )
     # a jitter or a sina spread is a random shift Vega-Lite would have to
     # draw again

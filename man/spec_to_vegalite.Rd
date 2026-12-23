@@ -158,8 +158,9 @@ a \code{calculate} transform that adds it to the field (\code{vellumplot_nudge_x
 titled with the field's name; a missing value stays missing), which the
 import reads back as the shift, in a faceted plot too. A shift on a
 discrete, temporal or transformed axis, on a bar or area, on a computed
-position, given one per row, or whose copy's name is already a column is
-reported. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) export as
+position, that differs between rows, or whose copy's name is already a
+column is reported; one given per row but equal on every row is that one
+shift. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) export as
 the text mark's \code{dx} and \code{dy} in pixels (96 to the inch, \code{dy} pointing
 down), which the import reads back as the nudges; a nudge that differs by
 row is reported, as Vega-Lite takes \code{dx} and \code{dy} only as mark
