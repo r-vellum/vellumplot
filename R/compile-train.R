@@ -5,16 +5,14 @@ NULL
 # breaks must correspond one-to-one; silently recycling a short `labels` vector
 # against an auto-computed break count mislabels the axis/legend, so we require
 # matching lengths (ggplot2 semantics). A labelling function is applied to the
-# break values first (as `scales::label_*()` expect); `fn = FALSE`
-# (binned legends, whose "breaks" are class indices) refuses one instead.
+# break values first (as `scales::label_*()` expect).
 # Returns NULL when no labels were given (the caller then formats the breaks
 # itself), and blank labels when they are hidden (`labels = NULL`).
 .match_labels <- function(
   user_labels,
   breaks,
   aes,
-  call = rlang::caller_env(),
-  fn = TRUE
+  call = rlang::caller_env()
 ) {
   if (is.null(user_labels)) {
     return(NULL)
@@ -23,15 +21,6 @@ NULL
     return(rep("", length(breaks)))
   }
   if (is.function(user_labels)) {
-    if (!fn) {
-      cli::cli_abort(
-        c(
-          "{.arg labels} for the binned {.field {aes}} scale must be a vector, not a function.",
-          i = "Supply one label per class."
-        ),
-        call = call
-      )
-    }
     # No breaks (none in range): no labels, and the function is not called
     # (`paste0(numeric(0), "u")` would give one label).
     if (!length(breaks)) {
@@ -1352,8 +1341,10 @@ NULL
 }
 
 # Estimated length (mm) of one panel along the axis being fitted, before the
-# layout runs: the plot's width (height, for a vertical axis such as x under
-# coord_flip()) less the plot margins, the legends beside (above / below) the
+# layout runs: the width (height, for a vertical axis such as x under
+# coord_flip()) of the box the plot is drawn into (its plot context's page:
+# a composition cell's share, an inset's or a sparkline's box, else the
+# plot's own size) less the plot margins, the legends beside (above / below) the
 # panels, the other axis's title and label gutter -- or the title, subtitle and
 # caption bands and this axis's own gutter, for a vertical axis -- and the
 # panel spacing, shared among the facet columns (rows). `ctx`
@@ -1363,6 +1354,7 @@ NULL
 # and secondary axes are not counted.
 .axis_fit_len_mm <- function(spec, rt, horiz, ctx = NULL) {
   grid <- .ctx_plot()$layout$panel_grid %||% c(R = 1L, C = 1L)
+  page <- .fit_page(spec)
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L) # (t, r, b, l) mm
   leg <- ctx$legend %||% c(top = 0, right = 0, bottom = 0, left = 0)
   mm <- function(u) vellum::vl_convert(u, "mm")
@@ -1383,7 +1375,7 @@ NULL
       ))
     }
     yt <- mm(.track_w(rt[["axis.title.y"]], v$name, .PAD_MM, rot = 90))
-    total <- spec@width *
+    total <- page[[1]] *
       25.4 -
       pm[2] -
       pm[4] -
@@ -1414,7 +1406,7 @@ NULL
       mm(.track_h(rt[["axis.text.x"]], "0", tick + .PAD_MM))
     }
     xt <- band("axis.title.x", ctx$horizontal_name, .PAD_MM)
-    total <- spec@height *
+    total <- page[[2]] *
       25.4 -
       pm[1] -
       pm[3] -
@@ -1432,6 +1424,13 @@ NULL
   max(total, 10) / n
 }
 
+# The box (inches, w / h) the plot being built is drawn into: its plot
+# context's page, else its own size.
+.fit_page <- function(spec) {
+  page <- .ctx_plot()$layout$page
+  if (.known_page(page)) page else c(spec@width, spec@height)
+}
+
 # The context the date-break fit (`.axis_label_fit()`) estimates the panel
 # from: the extent (mm) of the legends on each side, measured from the
 # trained legend scales exactly as the layout sizes them, and the vertical
@@ -1444,7 +1443,7 @@ NULL
   guides <- tryCatch(.legend_guides(scales), error = function(e) list())
   if (length(guides)) {
     groups <- .legend_groups(guides, rt)
-    avail_h <- .legend_avail_h(spec@height, rt)
+    avail_h <- .legend_avail_h(.fit_page(spec)[[2]], rt)
     for (sd in c("left", "right")) {
       if (length(groups[[sd]])) {
         leg[[sd]] <- vellum::vl_convert(
@@ -2059,7 +2058,10 @@ NULL
   }
   scalespec <- .with_discrete_breaks(scalespec, levs)
   na_pos <- NULL
-  if (!user_limits && anyNA(unlist(values, use.names = FALSE))) {
+  # an explicit NA factor level already places the missing values
+  if (
+    !user_limits && !anyNA(levs) && anyNA(unlist(values, use.names = FALSE))
+  ) {
     levs <- c(levs, "NA")
     na_pos <- length(levs)
   }
@@ -2118,7 +2120,7 @@ NULL
 .discrete_axis_labels <- function(levs, scalespec, aesthetic) {
   ul <- if (!is.null(scalespec)) scalespec@labels else NULL
   if (is.null(ul)) {
-    return(levs)
+    return(.na_level_text(levs))
   }
   if (is.function(ul)) {
     # levels from a numeric column reach the function as numbers, so
@@ -2505,8 +2507,9 @@ NULL
   } else {
     all_levels <- .discrete_scale_levels(scalespec, values)
     scalespec <- .with_discrete_breaks(scalespec, all_levels)
-    cols <- .discrete_colours(pal, all_levels, na_value)
-    names(cols) <- all_levels
+    pal_levels <- .palette_levels(all_levels)
+    cols <- .discrete_colours(pal, pal_levels, na_value)
+    names(cols) <- pal_levels
     map <- function(x) {
       out <- unname(cols[as.character(x)])
       # NA inputs *and* values outside the trained levels (lookup misses) both
@@ -2527,8 +2530,8 @@ NULL
       name = title,
       levels = levels,
       labels = labels,
-      colors = unname(cols[levels]),
-      na = .discrete_na_key(scalespec, values),
+      colors = map(levels),
+      na = .discrete_na_key(scalespec, values, all_levels),
       na_value = na_value,
       key_glyph = key_glyph,
       key_style = key_style,
@@ -3053,7 +3056,8 @@ NULL
       class = "vellumplot_discrete_sized_aes"
     )
   }
-  n <- length(all_levels)
+  pal_levels <- .palette_levels(all_levels)
+  n <- length(pal_levels)
   out <- if (!is.null(pal)) {
     if (is.null(names(pal)) && n > length(pal)) {
       .not_enough_abort(
@@ -3064,13 +3068,13 @@ NULL
         length(pal)
       )
     }
-    as.numeric(.palette_for_levels(pal, all_levels))
+    as.numeric(.palette_for_levels(pal, pal_levels))
   } else if (identical(aes, "size")) {
     sqrt(seq(out_range[1]^2, out_range[2]^2, length.out = n))
   } else {
     seq(out_range[1], out_range[2], length.out = n)
   }
-  names(out) <- all_levels
+  names(out) <- pal_levels
   na_out <- if (!is.null(scalespec)) scalespec@na_value else NULL
   map <- function(x) {
     o <- unname(out[as.character(x)])
@@ -3089,7 +3093,7 @@ NULL
     map = map,
     name = titles$title[[aes]],
     levels = levels,
-    na = .discrete_na_key(scalespec, values),
+    na = .discrete_na_key(scalespec, values, all_levels),
     # the NA key's size or opacity: a size with no `na.value` draws no mark
     # for NA, so its key is empty, as ggplot2's is
     na_key_value = .key_values(map(NA), aes),
@@ -3100,19 +3104,25 @@ NULL
 }
 
 # Does a discrete legend end in an NA key? ggplot2's rule: when the pooled
-# `values` have missing values, unless the scale's explicit `limits` or
-# `breaks` leave NA out (both keep it when they name NA).
-.discrete_na_key <- function(scalespec, values) {
-  if (!anyNA(unlist(values, use.names = FALSE))) {
+# `values` have missing values (an explicit NA factor level among them),
+# unless the scale's explicit `limits` or `breaks` leave NA out (both keep it
+# when they name NA); and when `limits` name NA, whatever the data holds.
+# When NA is one of the scale's `levels` (an explicit NA factor level, or NA
+# inside `limits`), its key sits among the others instead.
+.discrete_na_key <- function(scalespec, values, levels = NULL) {
+  if (anyNA(levels)) {
     return(FALSE)
   }
-  if (is.null(scalespec)) {
-    return(TRUE)
-  }
-  dom <- scalespec@domain
+  dom <- if (!is.null(scalespec)) scalespec@domain
   limits <- if (is.character(dom) || is.factor(dom)) dom
   keeps <- function(x) is.null(x) || anyNA(x)
-  keeps(limits) && keeps(scalespec@breaks)
+  breaks_keep <- is.null(scalespec) || keeps(scalespec@breaks)
+  if (anyNA(limits)) {
+    return(breaks_keep)
+  }
+  vals <- if (is.list(values)) values else list(values)
+  missing <- any(vapply(vals, function(v) anyNA(as.character(v)), NA))
+  missing && keeps(limits) && breaks_keep
 }
 
 # A discrete size or alpha legend's key values for a level with no value (a
@@ -3265,17 +3275,18 @@ NULL
   } else {
     .SHAPE_PALETTE
   }
-  if (is.null(names(pal)) && length(levels) > length(pal)) {
+  pal_levels <- .palette_levels(levels)
+  if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
       "shapes",
       "shape",
       "scale_shape(values=)",
-      length(levels),
+      length(pal_levels),
       length(pal)
     )
   }
-  shapes <- .palette_for_levels(pal, levels)
-  names(shapes) <- levels
+  shapes <- .palette_for_levels(pal, pal_levels)
+  names(shapes) <- pal_levels
   # NA values (and levels outside `limits`) map to `na.value`, NA by default
   # as in ggplot2: such a point is not drawn and its row is reported removed
   # (`.missing_size_rows()`), and the legend's NA key is blank.
@@ -3293,7 +3304,7 @@ NULL
     name = titles$title[["shape"]],
     levels = keys$levels,
     labels = keys$labels,
-    na = .discrete_na_key(scalespec, values),
+    na = .discrete_na_key(scalespec, values, levels),
     na_key_value = na_shape,
     shapes = map(keys$levels)
   )
@@ -3450,17 +3461,18 @@ NULL
   } else {
     .LINETYPE_PALETTE
   }
-  if (is.null(names(pal)) && length(levels) > length(pal)) {
+  pal_levels <- .palette_levels(levels)
+  if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
       "line types",
       "linetype",
       "scale_linetype(values=)",
-      length(levels),
+      length(pal_levels),
       length(pal)
     )
   }
-  ltys <- .palette_for_levels(pal, levels)
-  names(ltys) <- levels
+  ltys <- .palette_for_levels(pal, pal_levels)
+  names(ltys) <- pal_levels
   na_lty <- if (!is.null(scalespec)) scalespec@na_value else NULL
   map <- function(x) {
     out <- unname(ltys[as.character(x)])
@@ -3480,7 +3492,7 @@ NULL
     name = titles$title[[aes]],
     levels = keys$levels,
     labels = keys$labels,
-    na = .discrete_na_key(scalespec, values),
+    na = .discrete_na_key(scalespec, values, levels),
     # the NA key's line type: the scale's `na.value`, else none
     na_key_value = map(NA),
     linetypes = map(keys$levels)
@@ -4093,7 +4105,7 @@ NULL
     }
     sc <- .train_aes_scale(e, spec, resolved, titles)
     ss <- .scale_for(spec, e$name)
-    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc, ss)
+    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc)
     if (!is.null(sc) && !is.null(g)) {
       sc <- .apply_guide(sc, g)
     }

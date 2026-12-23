@@ -117,8 +117,9 @@ no size, so the mark is not drawn and the row is removed with a
 \item{labels}{Legend labels: a vector (one per break) or a labelling
 function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}; \code{\link[=waiver]{waiver()}} (the
 default) computes them and \code{NULL} hides them. For
-\code{scale_size_binned()} a function is applied to the class boundaries;
-for the discrete forms, one label per key or a function of the levels.}
+\code{scale_size_binned()} they label the breaks between the classes, as
+in \code{\link[=scale_color_steps]{scale_color_steps()}}; for the discrete forms, one label per key or
+a function of the levels.}
 
 \item{max_size}{For \code{scale_size_area()}, the point size (mm) of the largest
 value.}

@@ -772,8 +772,9 @@ NULL
 # `class_label()` (the classes `map` paints), so it matches the binned legend's
 # swatch keys under `reverse` and `show.limits` alike. A value with
 # no class (missing, or censored by `oob`) keys "<aes>:NA" when the legend
-# draws an NA key (the data has missing values and the guide is not
-# `guide_bins()`, which draws none), and is left out of the series otherwise.
+# draws an NA key (the data has missing values and the guide is a class
+# legend, not `guide_bins()` or the stepped colour bar, which draw none), and
+# is left out of the series otherwise.
 .legend_membership <- function(L, scales) {
   n <- L$n
   cols <- list()
@@ -792,7 +793,8 @@ NULL
     if (!is.null(vals)) {
       ns <- if (ch == "fill") sc$series_aes %||% "color" else "color"
       key <- paste0(ns, ":", vals)
-      if (binned && !(isTRUE(sc$na) && !isTRUE(sc$bins))) {
+      na_key <- isTRUE(sc$na) && !isTRUE(sc$bins) && !isTRUE(sc$stepped)
+      if (binned && !na_key) {
         key[is.na(vals)] <- NA_character_
       }
       # a layer mapping both to one variable keys each element once

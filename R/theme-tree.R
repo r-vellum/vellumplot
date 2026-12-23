@@ -384,6 +384,30 @@ NULL
   if (is.null(theme) || .is_theme_tweak(theme)) {
     theme <- .theme_replay(.theme_auto(), theme)
   }
+  # A compile resolves the same theme several times (the plan, the guides,
+  # the date-break fit, the figure of a composition), and the next compile
+  # usually the same theme again: the resolved theme is a function of the
+  # theme alone, so the last few are kept, keyed by the theme itself.
+  # (`identical()` returns at once for the same object.)
+  for (e in .theme_cache$resolved) {
+    if (identical(e$theme, theme)) {
+      return(e$resolved)
+    }
+  }
+  out <- .resolve_theme_new(theme)
+  .theme_cache$resolved <- c(
+    list(list(theme = theme, resolved = out)),
+    utils::head(.theme_cache$resolved, .THEME_CACHE_N - 1L)
+  )
+  out
+}
+
+# Resolved themes kept by `.resolve_theme()`, and the default theme
+# (`.theme_default()`): package-level caches of pure functions of their key.
+.theme_cache <- new.env(parent = emptyenv())
+.THEME_CACHE_N <- 8L
+
+.resolve_theme_new <- function(theme) {
   cache <- new.env(parent = emptyenv())
   out <- list()
   for (slot in .DRAWN_LEAVES) {

@@ -1892,7 +1892,7 @@ NULL
 # ggplot2; a category with rows keeps its bar even when its weights sum to 0.
 .stat_count <- function(L) {
   xlevs <- .cat_levels(L$values$x)
-  x <- factor(as.character(L$values$x), levels = xlevs)
+  x <- .level_factor(as.character(L$values$x), xlevs)
   grp <- .group_key(L)
   w <- .stat_weights(L)
   if (is.null(grp)) {
@@ -1904,7 +1904,7 @@ NULL
       as.numeric(tapply(w, addNA(x, ifany = TRUE), sum, default = 0))[present]
     }
     data.frame(
-      x = factor(names(t)[present], levels = xlevs),
+      x = .level_factor(names(t)[present], xlevs),
       count = n,
       y = n,
       prop = n / sum(n),
@@ -1914,7 +1914,7 @@ NULL
     )
   } else {
     glevs <- .cat_levels(grp)
-    g <- factor(as.character(grp), levels = glevs)
+    g <- .level_factor(as.character(grp), glevs)
     agg <- as.data.frame(
       table(x = x, group = g, useNA = "ifany"),
       stringsAsFactors = FALSE
@@ -1931,8 +1931,8 @@ NULL
     }
     agg <- agg[present, , drop = FALSE]
     out <- data.frame(
-      x = factor(agg$x, levels = xlevs),
-      group = factor(agg$group, levels = glevs),
+      x = .level_factor(agg$x, xlevs),
+      group = .level_factor(agg$group, glevs),
       count = agg$Freq,
       y = agg$Freq,
       # proportion within each group (each group sums to 1), matching ggplot2
@@ -3359,7 +3359,7 @@ NULL
   y <- as.numeric(L$values$y)
   fun <- match.fun(L$stat_params[["fun"]] %||% "mean")
   xlevs <- .cat_levels(x)
-  xf <- factor(as.character(x), levels = xlevs)
+  xf <- .level_factor(as.character(x), xlevs)
   grp <- .group_key(L)
   skip <- .stat_skip(L, length(y))
   use <- !skip
@@ -3376,12 +3376,12 @@ NULL
     yv <- tapply(y[use], xf[use], fun)[present]
     keep <- .drop_na_summary(is.na(yv))
     data.frame(
-      x = factor(xlevs[present][keep], levels = xlevs),
+      x = .level_factor(xlevs[present][keep], xlevs),
       y = as.numeric(yv[keep])
     )
   } else {
     glevs <- .cat_levels(grp)
-    gf <- factor(as.character(grp), levels = glevs)
+    gf <- .level_factor(as.character(grp), glevs)
     agg <- stats::aggregate(
       y ~ xf + gf,
       data = data.frame(y = y, xf = xf, gf = gf)[use, , drop = FALSE],
@@ -3390,8 +3390,8 @@ NULL
     )
     keep <- .drop_na_summary(is.na(agg$y))
     data.frame(
-      x = factor(as.character(agg$xf[keep]), levels = xlevs),
-      group = factor(as.character(agg$gf[keep]), levels = glevs),
+      x = .level_factor(as.character(agg$xf[keep]), xlevs),
+      group = .level_factor(as.character(agg$gf[keep]), glevs),
       y = agg$y[keep]
     )
   }

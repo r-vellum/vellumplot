@@ -159,17 +159,17 @@ test_that("binned colour scales draw colour steps by default, as in ggplot2", {
       intersect(c("40", "60", "80", "(40, 60]")),
     c("40", "60", "80")
   )
-  # guide_legend() draws the classes as swatches, and so does a label for
-  # each class
+  # guide_legend() draws the classes as swatches; labels, one per break,
+  # keep the stepped bar
   expect_identical(
     guide_kinds(base |> scale_color_binned() |> guides(color = guide_legend())),
     "color_discrete"
   )
   expect_identical(
     guide_kinds(
-      scale_color_binned(base, breaks = c(0, 50, 100), labels = c("lo", "hi"))
+      scale_color_binned(base, breaks = c(40, 60), labels = c("lo", "hi"))
     ),
-    "color_discrete"
+    "color_steps"
   )
 })
 

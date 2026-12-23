@@ -1593,6 +1593,11 @@ NULL
     }
   }
   add <- function(kind, sc, key) {
+    # A colour bar, smooth or stepped, has no NA key: as in ggplot2, the
+    # missing values are drawn in `na.value` but not keyed.
+    if (kind %in% c("color_continuous", "color_steps") && isTRUE(sc$na)) {
+      sc <- .scale_set(sc, na = FALSE)
+    }
     out <<- c(out, list(list(kind = kind, sc = sc, key = key)))
   }
   for (k in keys) {
@@ -1683,9 +1688,6 @@ NULL
   }
   sc <- g$sc
   labels <- .guide_labels(g)
-  if (g$kind %in% c("color_continuous", "color_steps") && isTRUE(sc$na)) {
-    labels <- c(labels, .na_label(sc))
-  }
   list(
     name = sc$name,
     values = sc$levels %||% sc$legend_breaks,
@@ -2202,16 +2204,11 @@ NULL
   )
 }
 
-# The width (mm) of a horizontal stepped colour bar without its title: the bar,
-# its end labels' overhangs and the NA key.
+# The width (mm) of a horizontal stepped colour bar without its title: the bar
+# and its end labels' overhangs.
 .steps_h_width_mm <- function(g, m) {
-  na <- if (isTRUE(g$sc$na)) {
-    m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
-  } else {
-    0
-  }
   geo <- .steps_h_geom(g, m)
-  geo$over_l + geo$len + geo$over_r + na
+  geo$over_l + geo$len + geo$over_r
 }
 
 # One user-supplied class boundary as a label: at least four significant digits, more
@@ -2255,8 +2252,7 @@ NULL
   m$show_title <- isTRUE(m$show_title) && !is.null(g$sc$name)
   th <- if (m$show_title) m$title_h + m$title_gap else 0
   if (g$kind %in% c("color_continuous", "color_steps")) {
-    na <- if (isTRUE(g$sc$na)) max(m$key, m$text_h) + m$row_gap else 0
-    th + .bar_len_mm(g, m) + 2 * .bar_end_pad_mm(m) + na
+    th + .bar_len_mm(g, m) + 2 * .bar_end_pad_mm(m)
   } else if (g$kind == "size_nested") {
     # Concentric circles share one bottom baseline, so the stack is as tall as the
     # largest diameter, plus headroom for the top circle's label.
@@ -2287,11 +2283,6 @@ NULL
   if (g$kind == "color_steps") {
     body <- .steps_h_width_mm(g, m)
   } else if (g$kind == "color_continuous") {
-    na <- if (isTRUE(g$sc$na)) {
-      m$spacing + max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
-    } else {
-      0
-    }
     # On a horizontal legend the bar length is `barwidth`; without one it auto-
     # sizes so the boundary labels never touch.
     body <- max(
@@ -2303,8 +2294,7 @@ NULL
           ),
           .hbar_min_len_mm(g, m)
         )
-    ) +
-      na
+    )
   } else if (!is.null(g$key_rows)) {
     # keys split into rows (`.legend_fit_h()`): the aligned key columns
     body <- sum(.key_cell_cols(g, m))
@@ -3095,12 +3085,10 @@ NULL
 }
 
 # Tag segment `i` of a stepped colour bar (class `i` of the binned scale, in
-# the order of its `levels`; `n + 1` the NA key) as that class's legend swatch,
-# so a host drives the series from the bar as from a keyed binned legend.
+# the order of its `levels`) as that class's legend swatch, so a host drives
+# the series from the bar as from a keyed binned legend.
 .tag_steps_segment <- function(grob, g, i, rt) {
-  levs <- g$sc$levels
-  label <- if (i <= length(levs)) levs[[i]] else .na_label(g$sc)
-  .tag_legend_swatch(grob, g, i, label, rt[[".interactive"]])
+  .tag_legend_swatch(grob, g, i, g$sc$levels[[i]], rt[[".interactive"]])
 }
 
 # Draw legend key `i` of guide `g` into the current viewport, tagging each of
@@ -3219,15 +3207,12 @@ NULL
 
 .draw_guide_continuous_v <- function(scene, g, m, rt, txt, th) {
   cl <- g$sc
-  has_na <- isTRUE(cl$na)
-  na_h <- max(m$key, m$text_h) + m$row_gap
   pad <- vellum::vl_unit(.bar_end_pad_mm(m), "mm")
   heights <- .c_units(
     if (m$show_title) vellum::vl_unit(th, "mm"),
     pad,
     vellum::vl_unit(1, "null"),
-    pad,
-    if (has_na) vellum::vl_unit(na_h, "mm")
+    pad
   )
   scene <- vellum::push(
     scene,
@@ -3311,33 +3296,6 @@ NULL
     )
   }
   scene <- vellum::pop(scene)
-  if (has_na) {
-    scene <- vellum::push(
-      scene,
-      vellum::vl_viewport(row = row_bar + 2L, col = 1)
-    )
-    scene <- vellum::draw(
-      scene,
-      vellum::rect_grob(
-        x = vellum::vl_unit(x0 + bw / 2, "mm"),
-        y = vellum::vl_unit(0.5, "npc"),
-        width = vellum::vl_unit(m$key, "mm"),
-        height = vellum::vl_unit(m$key, "mm"),
-        gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
-      )
-    )
-    scene <- vellum::draw(
-      scene,
-      vellum::text_grob(
-        .na_label(cl),
-        x = vellum::vl_unit(lab_x, "mm"),
-        y = vellum::vl_unit(0.5, "npc"),
-        just = lab_just,
-        gp = txt
-      )
-    )
-    scene <- vellum::pop(scene)
-  }
   vellum::pop(scene)
 }
 
@@ -3352,15 +3310,12 @@ NULL
   sl <- .steps_labels(cl, revb)
   blabs <- sl$labs
   n <- length(cols)
-  has_na <- isTRUE(cl$na)
-  na_h <- max(m$key, m$text_h) + m$row_gap
   pad <- vellum::vl_unit(.bar_end_pad_mm(m), "mm")
   heights <- .c_units(
     if (m$show_title) vellum::vl_unit(th, "mm"),
     pad,
     vellum::vl_unit(1, "null"),
-    pad,
-    if (has_na) vellum::vl_unit(na_h, "mm")
+    pad
   )
   scene <- vellum::push(
     scene,
@@ -3445,39 +3400,6 @@ NULL
     )
   }
   scene <- vellum::pop(scene)
-  if (has_na) {
-    # A grey NA swatch below the bar, mirroring the smooth colour bar.
-    scene <- vellum::push(
-      scene,
-      vellum::vl_viewport(row = row_bar + 2L, col = 1)
-    )
-    scene <- vellum::draw(
-      scene,
-      .tag_steps_segment(
-        vellum::rect_grob(
-          x = vellum::vl_unit(x0 + bw / 2, "mm"),
-          y = vellum::vl_unit(0.5, "npc"),
-          width = vellum::vl_unit(m$key, "mm"),
-          height = vellum::vl_unit(m$key, "mm"),
-          gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
-        ),
-        g,
-        n + 1L,
-        rt
-      )
-    )
-    scene <- vellum::draw(
-      scene,
-      vellum::text_grob(
-        .na_label(cl),
-        x = vellum::vl_unit(lab_x, "mm"),
-        y = vellum::vl_unit(0.5, "npc"),
-        just = lab_just,
-        gp = txt
-      )
-    )
-    scene <- vellum::pop(scene)
-  }
   vellum::pop(scene)
 }
 
@@ -3652,14 +3574,6 @@ NULL
 
 .draw_guide_continuous_h <- function(scene, g, m, rt, txt, th) {
   cl <- g$sc
-  # Reserve a column at the right end for the NA key (mirrors the vertical guide,
-  # which reserves a row); the gradient bar takes the remaining `null` width.
-  has_na <- isTRUE(cl$na)
-  na_w <- if (has_na) {
-    max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
-  } else {
-    0
-  }
   # A horizontal bar's thickness is its vertical extent, so guide_colourbar()'s
   # `barheight` sets it (mirroring `barwidth` on the vertical bar). Ticks honour
   # the guide's on/off + colour. `barwidth` (the bar length) and top/bottom label
@@ -3672,14 +3586,7 @@ NULL
     vellum::vl_unit(bar_thick, "mm"),
     vellum::vl_unit(m$text_h + m$lab_gap, "mm")
   )
-  widths <- if (has_na) {
-    .c_units(
-      vellum::vl_unit(1, "null"),
-      vellum::vl_unit(m$spacing + na_w, "mm")
-    )
-  } else {
-    vellum::vl_unit(1, "null")
-  }
+  widths <- vellum::vl_unit(1, "null")
   scene <- vellum::push(
     scene,
     vellum::vl_viewport(
@@ -3754,34 +3661,6 @@ NULL
     )
   }
   scene <- vellum::pop(scene)
-  if (has_na) {
-    # NA swatch in the reserved column, on the bar row; "NA" label below it.
-    cx <- vellum::vl_unit(m$spacing + m$key / 2, "mm")
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
-    scene <- vellum::draw(
-      scene,
-      vellum::rect_grob(
-        x = cx,
-        y = vellum::vl_unit(0.5, "npc"),
-        width = vellum::vl_unit(m$key, "mm"),
-        height = vellum::vl_unit(m$key, "mm"),
-        gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
-      )
-    )
-    scene <- vellum::pop(scene)
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 2))
-    scene <- vellum::draw(
-      scene,
-      vellum::text_grob(
-        .na_label(cl),
-        x = cx,
-        y = vellum::vl_unit(0.5, "npc"),
-        just = c("centre", "centre"),
-        gp = txt
-      )
-    )
-    scene <- vellum::pop(scene)
-  }
   vellum::pop(scene)
 }
 
@@ -3799,23 +3678,16 @@ NULL
   bar_thick <- cl$bar_height %||% m$bar_w
   ticks_on <- cl$bar_ticks %||% FALSE
   tick_col <- cl$bar_ticks_colour %||% "white"
-  has_na <- isTRUE(cl$na)
-  na_w <- if (has_na) {
-    max(m$key, .mm_tw("NA", fs = m$text_fs, el = m$text_el))
-  } else {
-    0
-  }
   heights <- .c_units(
     if (m$show_title) vellum::vl_unit(th, "mm"),
     vellum::vl_unit(bar_thick, "mm"),
     vellum::vl_unit(m$text_h + m$lab_gap, "mm")
   )
-  # [ left overhang | bar | right overhang | NA key ]
+  # [ left overhang | bar | right overhang ]
   widths <- .c_units(
     vellum::vl_unit(geo$over_l, "mm"),
     vellum::vl_unit(1, "null"),
-    vellum::vl_unit(geo$over_r, "mm"),
-    if (has_na) vellum::vl_unit(m$spacing + na_w, "mm")
+    vellum::vl_unit(geo$over_r, "mm")
   )
   scene <- vellum::push(
     scene,
@@ -3888,38 +3760,6 @@ NULL
     )
   }
   scene <- vellum::pop(scene)
-  if (has_na) {
-    cx <- vellum::vl_unit(m$spacing + m$key / 2, "mm")
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 4))
-    scene <- vellum::draw(
-      scene,
-      .tag_steps_segment(
-        vellum::rect_grob(
-          x = cx,
-          y = vellum::vl_unit(0.5, "npc"),
-          width = vellum::vl_unit(m$key, "mm"),
-          height = vellum::vl_unit(m$key, "mm"),
-          gp = vellum::vl_gpar(fill = cl$na_value, col = NA)
-        ),
-        g,
-        n + 1L,
-        rt
-      )
-    )
-    scene <- vellum::pop(scene)
-    scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 4))
-    scene <- vellum::draw(
-      scene,
-      vellum::text_grob(
-        .na_label(cl),
-        x = cx,
-        y = vellum::vl_unit(0.5, "npc"),
-        just = c("centre", "centre"),
-        gp = txt
-      )
-    )
-    scene <- vellum::pop(scene)
-  }
   vellum::pop(scene)
 }
 

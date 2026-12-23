@@ -885,13 +885,15 @@ compose_annotation <- function(
   cells <- place$cells
   length(cells) <- length(comp@plots)
   plot_cell <- function(p) S7::S7_inherits(p, PlotSpec) && length(p@layers)
+  build_pages <- .comp_build_pages(comp, box_mm / 25.4)
   build_of <- function(i) {
     if (is.null(cells[[i]]$build)) {
       cell <- cells[[i]] %||% list()
       cell$build <- .plan_build(
         comp@plots[[i]],
         scope$plots[[i]] %||% .scope_root(),
-        ctx
+        ctx,
+        page = build_pages[[i]]
       )
       cells[i] <<- list(cell)
     }
@@ -1021,8 +1023,10 @@ compose_annotation <- function(
     nested_short <- function(cp, page, up) {
       rtn <- .resolve_theme(.comp_figure_theme(cp))
       bw <- page[1] * 25.4
-      builds <- lapply(cp@plots, function(q) {
-        if (plot_cell(q)) .plan_build(q, .scope_root(), ctx)
+      pages <- .comp_build_pages(cp, page)
+      builds <- lapply(seq_along(cp@plots), function(j) {
+        q <- cp@plots[[j]]
+        if (plot_cell(q)) .plan_build(q, .scope_root(), ctx, page = pages[[j]])
       })
       fg <- list()
       keys <- list()
@@ -1634,6 +1638,7 @@ compose_annotation <- function(
     .comp_cell_boxes(comp, pmax(b, 0), rt0)
   }
   boxes <- cell_boxes(list())
+  build_pages <- .comp_build_pages(comp, box_mm / 25.4)
   plots <- comp@plots
   cells <- place$cells
   length(cells) <- length(plots)
@@ -1662,7 +1667,12 @@ compose_annotation <- function(
     if (!S7::S7_inherits(p, PlotSpec) || !length(p@layers)) {
       next
     }
-    build <- .plan_build(p, scope$plots[[i]] %||% .scope_root(), ctx)
+    build <- .plan_build(
+      p,
+      scope$plots[[i]] %||% .scope_root(),
+      ctx,
+      page = build_pages[[i]]
+    )
     plans[[i]] <- .plan_solve(build, page = boxes[[i]], provisional = TRUE)
     cell <- cells[[i]] %||% list()
     cell$build <- build
@@ -1755,7 +1765,12 @@ compose_annotation <- function(
     "none"
   )
   if (.comp_alignable(comp)) {
-    cp <- .comp_plans(comp, scope, ctx)
+    cp <- .comp_plans(
+      comp,
+      scope,
+      ctx,
+      page = if (!is.null(box_mm)) box_mm / 25.4
+    )
     return(list(
       place = .comp_place(up = TRUE, plans = cp),
       guides = if (shown) cp$guides else list(),
@@ -1970,6 +1985,7 @@ compose_annotation <- function(
   # A cell's size (inches), when the figure's is known (`box_mm`): its share of
   # the null tracks once the tag bands are taken. NULL otherwise.
   boxes <- .comp_cell_boxes(comp, box_mm, rt0, tb)
+  build_pages <- .comp_build_pages(comp, box_mm / 25.4)
   # Insets aligned to the base plot's panel area or plot area are drawn by
   # `.draw_plot()` inside the plot's own layout grid; that needs a
   # single base plot. The rest are placed in the whole figure.
@@ -2051,7 +2067,12 @@ compose_annotation <- function(
       # built now, solved on its box with its placement's decisions
       cp <- .place_cell(place, i)
       build <- cp$build %||%
-        .plan_build(p, scope$plots[[i]] %||% .scope_root(), ctx)
+        .plan_build(
+          p,
+          scope$plots[[i]] %||% .scope_root(),
+          ctx,
+          page = build_pages[[i]]
+        )
       plan <- .plan_solve(
         build,
         page = boxes[[i]],
@@ -2229,7 +2250,7 @@ compose_annotation <- function(
   box_of <- function() {
     if (known) c((right - left) * box_mm[1], (top - bottom) * box_mm[2]) / 25.4
   }
-  build <- .plan_build(ins$plot, scope = scope, ctx = ctx)
+  build <- .plan_build(ins$plot, scope = scope, ctx = ctx, page = box_of())
   plan <- .plan_solve(build, page = box_of())
   # A fixed-aspect inset shrinks to its own shape inside the box, keeping the
   # side nearest the edge it sits on, and is placed again on the

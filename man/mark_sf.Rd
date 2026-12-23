@@ -34,7 +34,8 @@ on a position it does not support, naming the ones it does.}
 constant or a mapped expression.}
 
 \item{na_value}{Fill colour for features whose mapped \code{fill}/\code{color} value is
-\code{NA} (drawn as a distinct legend swatch). Default \code{"grey80"}.}
+\code{NA}. A discrete or class legend shows it as a swatch; a colour bar,
+as in ggplot2, keys none. Default \code{"grey80"}.}
 
 \item{merge}{Dissolve adjacent features that share a fill into one region, so
 the internal borders between same-valued features disappear and each region

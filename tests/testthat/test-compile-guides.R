@@ -1264,25 +1264,28 @@ test_that("a colour and a size legend of one variable merge with their NA key", 
   expect_identical(guides[[1]]$sc$sizes_mm[[3]], 0)
 })
 
-test_that("a horizontal continuous colour legend draws the NA key", {
+test_that("a colour bar, smooth or stepped, draws no NA key, as ggplot2's", {
   df <- data.frame(x = 1:6, y = 1:6, z = c(1, 2, 3, 4, NA, NA))
-  svg_of <- function(p) {
-    f <- local_tempfile(fileext = ".svg")
-    render_plot(p, f)
-    paste(readLines(f), collapse = "\n")
+  labels_of <- function(p) drawn_text(layout_scene(p))$label
+  base <- vplot(df) |> mark_point(x = x, y = y, color = z)
+  for (p in list(
+    base,
+    theme(base, legend.position = "bottom"),
+    scale_color_binned(base),
+    theme(scale_color_binned(base), legend.position = "bottom")
+  )) {
+    expect_false("NA" %in% labels_of(p))
   }
-  # bottom (horizontal) legend previously dropped the NA key that the vertical
-  # legend always drew.
-  bottom <- vplot(df) |>
-    mark_point(x = x, y = y, color = z) |>
-    theme(legend.position = "bottom")
-  expect_match(svg_of(bottom), ">NA<")
-  # control: no missing data -> no NA key
-  df2 <- data.frame(x = 1:4, y = 1:4, z = 1:4)
-  clean <- vplot(df2) |>
-    mark_point(x = x, y = y, color = z) |>
-    theme(legend.position = "bottom")
-  expect_no_match(svg_of(clean), ">NA<")
+  # the missing points are still drawn, in na.value
+  expect_identical(
+    train_scales(base)$color$map(NA),
+    train_scales(base)$color$na_value
+  )
+  # a class legend of the binned scale keeps the NA key
+  expect_true(
+    "NA" %in%
+      labels_of(base |> scale_color_binned() |> guides(color = guide_legend()))
+  )
 })
 
 test_that("no NA key when the aesthetic has no missing values (additive)", {

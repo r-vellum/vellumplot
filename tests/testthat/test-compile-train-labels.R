@@ -102,10 +102,61 @@ test_that("binned colour scales apply a label function to the boundaries", {
   expect_match(q$labels[1], "^\\[52, ")
   expect_match(q$labels[2], "\\]$")
 
-  # a function must give one label per boundary
+  # a function must give one label per break
   expect_error(
     build_panels(p |> scale_color_binned(labels = function(b) "x")),
-    "one label per boundary"
+    "one entry per break"
+  )
+})
+
+test_that("binned colour scales take one label per break, as ggplot2 does", {
+  d <- data.frame(x = 1:100, y = 1:100)
+  p <- vplot(d) |> mark_point(x = x, y = y, color = y)
+  sc <- build_panels(
+    p |> scale_color_steps(breaks = c(40, 70), labels = c("forty", "seventy"))
+  )$scales$color
+  # the stepped bar labels the two breaks; its unlabelled ends are the limits
+  expect_identical(sc$bin_labels[sc$bin_shown], c("forty", "seventy"))
+  expect_identical(
+    sc$labels,
+    c("\u2264 forty", "(forty, seventy]", "> seventy")
+  )
+  expect_identical(
+    guide_kinds(
+      p |> scale_color_steps(breaks = c(40, 70), labels = c("forty", "seventy"))
+    ),
+    "color_steps"
+  )
+  # a label function gets the breaks, and the limits only when shown
+  seen <- NULL
+  f <- function(b) {
+    seen <<- b
+    paste0("<", b)
+  }
+  build_panels(p |> scale_color_steps(breaks = c(40, 70), labels = f))
+  expect_identical(seen, c(40, 70))
+  build_panels(
+    p |> scale_color_steps(breaks = c(40, 70), labels = f, show.limits = TRUE)
+  )
+  expect_identical(seen, c(1, 40, 70, 100))
+  # a vector names the breaks alone: show.limits is ignored, as in ggplot2
+  expect_warning(
+    sc <- build_panels(
+      p |>
+        scale_color_steps(
+          breaks = c(40, 70),
+          labels = c("forty", "seventy"),
+          show.limits = TRUE
+        )
+    )$scales$color,
+    class = "vellumplot_show_limits_ignored"
+  )
+  expect_identical(sc$bin_shown, c(FALSE, TRUE, TRUE, FALSE))
+  expect_error(
+    build_panels(
+      p |> scale_color_steps(breaks = c(40, 70), labels = c("a", "b", "c"))
+    ),
+    "Got 3 labels for 2 breaks"
   )
 })
 
@@ -262,9 +313,12 @@ test_that("stepped and bins legends label boundaries with the function", {
       scale_size_binned(labels = scales::label_comma()) |>
       guides(size = guide_bins(reverse = TRUE))
   )$scales$size
+  # the label function labels the breaks; the unlabelled limits at the ends
+  # keep their plain format
+  inner <- seq_along(bins$bin_breaks)[-c(1, length(bins$bin_breaks))]
   expect_identical(
-    vellumplot:::.bins_labels(bins),
-    scales::label_comma()(bins$bin_breaks)
+    vellumplot:::.bins_labels(bins)[inner],
+    scales::label_comma()(bins$bin_breaks[inner])
   )
   expect_true(bins$bin_breaks[1] > bins$bin_breaks[2])
   for (q in list(
