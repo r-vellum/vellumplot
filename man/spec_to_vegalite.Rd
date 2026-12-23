@@ -310,6 +310,10 @@ coordinates, layer effects, patterns, statistical marks without a Vega-Lite
 equivalent, a jittered position — is \strong{reported} via a warning listing the dropped features, never
 silently diverged.
 
+A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
+its rows inline as \code{values}, up to the size the plot's data is written
+inline at, else by name (\code{"layer2"}), as the plot's data is. A faceted
+plot's inner view takes no data of its own, so there it is reported.
 On import, a layer's own inline \code{data} \code{values} are its data, as a layer's
 \verb{data =}. A view \code{transform} the export did not write (a \code{filter}, a
 \code{calculate}, ...) is reported and not applied, as is a layer's data given
