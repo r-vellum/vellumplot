@@ -233,3 +233,22 @@ test_that("an annotation with its own data_id is still keyed", {
   ids <- scene_model_of(p)$elements$key
   expect_true("n1" %in% ids)
 })
+
+test_that("an annotation added before any data layer is still an annotation", {
+  p <- vplot(mtcars) |>
+    annotate("text", x = 20, y = 4, label = "note") |>
+    mark_point(x = mpg, y = wt)
+  expect_identical(
+    vapply(p@layers, function(l) l@annotation, logical(1)),
+    c(TRUE, FALSE)
+  )
+  # the axis titles come from the data layer, not the annotation's constants
+  titles <- vellumplot:::.plot_titles(p)
+  expect_identical(titles$title$x, "mpg")
+  expect_identical(titles$title$y, "wt")
+  expect_match(
+    plot_alt(p),
+    "It plots wt (vertical axis) against mpg (horizontal axis)",
+    fixed = TRUE
+  )
+})
