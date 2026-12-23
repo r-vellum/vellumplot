@@ -23,9 +23,10 @@
 #   after replacing the per-render random id prefix. This one is
 #   font-dependent and only compared on macOS (see the test file).
 #
-# The functions below use only base R, xml2 and vellum (both Imports), never
-# vellumplot internals, so the corpus script can run them against any
-# installed vellumplot.
+# The functions below use only base R, vellum (an Import) and xml2 (a
+# Suggest: `lm_svg_structure()` skips without it), never vellumplot
+# internals, so the corpus script can run them against any installed
+# vellumplot.
 
 # Replace the random per-render prefix of SVG ids ("vl75427f1d-c0") so the
 # same scene always gives the same bytes.
@@ -57,6 +58,7 @@ lm_tick_vp <- "(^|-)axis-[xy]2?-[0-9]+$"
 # count. All tree walking is XPath, so a scene with a million elements still
 # reads in seconds.
 lm_svg_structure <- function(svg) {
+  testthat::skip_if_not_installed("xml2")
   # drop the default namespace so plain XPath matches (xml_ns_strip() walks
   # every node in R and takes minutes on a million-element scene)
   svg <- sub(' xmlns="http://www.w3.org/2000/svg"', "", svg, fixed = TRUE)

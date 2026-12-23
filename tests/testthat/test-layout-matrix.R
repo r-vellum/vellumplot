@@ -909,11 +909,12 @@ test_that("shared cases do not depend on the fonts", {
 
 # The darwin ink hashes, and the darwin structure snapshots, come from a
 # local run on macOS 27.2.1 (build 26B131), R 4.5.3, systemfonts 1.3.2 and
-# vellum 0.23.0.9000, with the default family ("" and "sans") resolving to
-# /System/Library/Fonts/Helvetica.ttc, "serif" to Times.ttc and "mono" to
-# Courier New.ttf (`systemfonts::match_fonts()`), checked on 2026-12-23.
-# Another macOS version or font set can fail them with no R change: check
-# the fonts first, and re-pin them on a machine that matches.
+# vellum 0.23.0.9000 (commit 2ddfc2f0), with the default family ("" and
+# "sans") resolving to /System/Library/Fonts/Helvetica.ttc, "serif" to
+# Times.ttc and "mono" to Courier New.ttf (`systemfonts::match_fonts()`),
+# checked on 2026-12-23. Another macOS version or font set can fail them
+# with no R change: check the fonts first, and re-pin them on a machine
+# that matches.
 test_that("ink: an SVG hash per case (macOS only)", {
   skip_on_cran()
   skip_if(
