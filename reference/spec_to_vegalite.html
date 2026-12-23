@@ -382,7 +382,11 @@ interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
 equivalent, a jittered position — is <strong>reported</strong> via a warning listing the dropped features, never
 silently diverged.</p>
-<p>On import, a layer's own inline <code>data</code> <code>values</code> are its data, as a layer's
+<p>A layer's own data (a layer's <code>data =</code>) exports as that layer's <code>data</code>:
+its rows inline as <code>values</code>, up to the size the plot's data is written
+inline at, else by name (<code>"layer2"</code>), as the plot's data is. A faceted
+plot's inner view takes no data of its own, so there it is reported.
+On import, a layer's own inline <code>data</code> <code>values</code> are its data, as a layer's
 <code>data =</code>. A view <code>transform</code> the export did not write (a <code>filter</code>, a
 <code>calculate</code>, ...) is reported and not applied, as is a layer's data given
 by name or URL.</p>

@@ -354,10 +354,14 @@ coordinates, layer effects, patterns, statistical marks without a
 Vega-Lite equivalent, a jittered position — is **reported** via a
 warning listing the dropped features, never silently diverged.
 
-On import, a layer's own inline `data` `values` are its data, as a
-layer's `data =`. A view `transform` the export did not write (a
-`filter`, a `calculate`, ...) is reported and not applied, as is a
-layer's data given by name or URL.
+A layer's own data (a layer's `data =`) exports as that layer's `data`:
+its rows inline as `values`, up to the size the plot's data is written
+inline at, else by name (`"layer2"`), as the plot's data is. A faceted
+plot's inner view takes no data of its own, so there it is reported. On
+import, a layer's own inline `data` `values` are its data, as a layer's
+`data =`. A view `transform` the export did not write (a `filter`, a
+`calculate`, ...) is reported and not applied, as is a layer's data
+given by name or URL.
 
 ## See also
 
