@@ -5,16 +5,14 @@ NULL
 # breaks must correspond one-to-one; silently recycling a short `labels` vector
 # against an auto-computed break count mislabels the axis/legend, so we require
 # matching lengths (ggplot2 semantics). A labelling function is applied to the
-# break values first (as `scales::label_*()` expect); `fn = FALSE`
-# (binned legends, whose "breaks" are class indices) refuses one instead.
+# break values first (as `scales::label_*()` expect).
 # Returns NULL when no labels were given (the caller then formats the breaks
 # itself), and blank labels when they are hidden (`labels = NULL`).
 .match_labels <- function(
   user_labels,
   breaks,
   aes,
-  call = rlang::caller_env(),
-  fn = TRUE
+  call = rlang::caller_env()
 ) {
   if (is.null(user_labels)) {
     return(NULL)
@@ -23,15 +21,6 @@ NULL
     return(rep("", length(breaks)))
   }
   if (is.function(user_labels)) {
-    if (!fn) {
-      cli::cli_abort(
-        c(
-          "{.arg labels} for the binned {.field {aes}} scale must be a vector, not a function.",
-          i = "Supply one label per class."
-        ),
-        call = call
-      )
-    }
     # No breaks (none in range): no labels, and the function is not called
     # (`paste0(numeric(0), "u")` would give one label).
     if (!length(breaks)) {
@@ -4103,7 +4092,7 @@ NULL
     }
     sc <- .train_aes_scale(e, spec, resolved, titles)
     ss <- .scale_for(spec, e$name)
-    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc, ss)
+    g <- (if (!is.null(ss)) ss@guide) %||% .default_guide(sc)
     if (!is.null(sc) && !is.null(g)) {
       sc <- .apply_guide(sc, g)
     }

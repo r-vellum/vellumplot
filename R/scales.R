@@ -3200,8 +3200,8 @@ scale_colour_distiller <- scale_color_distiller
 #' @param labels Legend labels: a vector (one per break) or a labelling
 #'   function of the breaks, such as [scales::label_comma()]; [waiver()] (the
 #'   default) computes them and `NULL` hides them. For
-#'   `scale_size_binned()` a function is applied to the class boundaries;
-#'   for the discrete forms, one label per key or a function of the levels.
+#'   `scale_size_binned()` they label the breaks between the classes, as
+#'   in [scale_color_steps()]; for the discrete forms, one label per key or a function of the levels.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @param oob What to do with values outside `limits`: `"censor"` (they get
 #'   no size, so the mark is not drawn and the row is removed with a

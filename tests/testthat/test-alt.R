@@ -63,6 +63,27 @@ test_that("a dot plot is described by its bins and stacks, not a count axis", {
   )
 })
 
+test_that("a dot plot under other layers keeps its bins and stacks sentence", {
+  dots <- "binned by mpg (horizontal axis) in 16 bins, the tallest stack 5"
+  # a reference line over the dots: the dot plot is the first layer
+  alt <- plot_alt(
+    vplot(mtcars) |> mark_dotplot(x = mpg) |> mark_rule(xintercept = 20)
+  )
+  expect_match(alt, dots, fixed = TRUE)
+  expect_no_match(alt, "count")
+  # an annotation layer drawn first does not count as the main layer
+  p <- vplot(mtcars) |>
+    mark_text(x = 20, y = 0.5, label = "mean") |>
+    mark_dotplot(x = mpg)
+  p@layers[[1]]@annotation <- TRUE
+  expect_match(plot_alt(p), "It stacks dots binned by .* in 16 bins")
+  # a scatter plot under a dot plot is the main layer
+  alt <- plot_alt(
+    vplot(mtcars) |> mark_point(x = mpg, y = wt) |> mark_dotplot(x = mpg)
+  )
+  expect_match(alt, "It plots wt (vertical axis) against mpg", fixed = TRUE)
+})
+
 test_that("faceting is reported", {
   p <- cars_pts() |> facet_wrap(~cyl)
   expect_match(plot_alt(p), "Faceted by cyl", fixed = TRUE)
