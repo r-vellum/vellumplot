@@ -128,14 +128,17 @@ Vega-Lite puts it at the top. On import, a discrete y with no such
 \code{reverse} (a spec written elsewhere) is reversed, so it draws its first
 level at the top, as Vega-Lite does: its \code{sort} array, the data's order
 (a null \code{sort}) or ascending order (a \code{"descending"} sort runs the other
-way), over the fields of every layer on y together, and each free panel's
+way), over the fields of every layer on y together (their own data
+included), and each free panel's
 own levels. A null category is where Vega-Lite draws it: on top with no
 sort, among the values a sort array or a null \code{sort} leaves to the data's
 order, and at the bottom with a \code{"descending"} sort. The y column becomes
 a factor in reverse (a null an NA level, unless it is on top); a scale
 \code{domain}, or a field another channel reads too, is reversed as the y
 limits instead. A sort by another channel or field is
-reported and leaves the order as it is, as does \code{reverse: true}.
+reported and leaves the order as it is, as does \code{reverse: true}. Layers
+that sort y in different ways are sorted ascending, as Vega-Lite merges
+them, and reported; a null \code{sort} leaves the order to the other layers'.
 
 A position scale's \code{oob} is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's \code{domain} and the rows outside
@@ -307,7 +310,7 @@ Vega-Lite draws no minor gridlines, so a date or time axis's
 The bridge covers a \strong{documented subset} (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a Vega-Lite
-equivalent, a jittered position — is \strong{reported} via a warning listing the dropped features, never
+equivalent, a jittered or sina position — is \strong{reported} via a warning listing the dropped features, never
 silently diverged.
 
 A layer's own data (a layer's \verb{data =}) exports as that layer's \code{data}:
@@ -315,7 +318,8 @@ its rows inline as \code{values}, up to the size the plot's data is written
 inline at, else by name (\code{"layer2"}), as the plot's data is. A faceted
 plot's inner view takes no data of its own, so there it is reported.
 On import, a layer's own inline \code{data} \code{values} are its data, as a layer's
-\verb{data =}. A view \code{transform} the export did not write (a \code{filter}, a
+\verb{data =}, and an empty \code{values} array is a layer with no rows, which draws
+nothing, as in Vega-Lite. A view \code{transform} the export did not write (a \code{filter}, a
 \code{calculate}, ...) is reported and not applied, as is a layer's data given
 by name or URL.
 }
