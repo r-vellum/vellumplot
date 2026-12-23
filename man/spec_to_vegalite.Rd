@@ -98,6 +98,12 @@ other aggregate is refused. A hole in pixels is its share of Vega-Lite's
 radius, half the shorter side of the view (200 pixels square by default);
 one as wide as the circle is reported.
 
+A step (\code{\link[=mark_step]{mark_step()}}) exports as a line with Vega-Lite's matching step
+\code{interpolate}, which imports as a step again. Any other interpolation
+(\code{"monotone"}, \code{"basis"}, ...) and the points or outline Vega-Lite draws
+over a line or area (\code{point}, \code{line}) have no vellumplot equivalent on the
+layer: the import draws the plain line or area and reports them.
+
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
 outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports
 as Vega-Lite's \code{color}, which fills these marks, and the \code{color} as its
