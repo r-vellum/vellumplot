@@ -287,14 +287,14 @@ break (the class boundaries the legend labels: every inner one, and
 the outer ones only when they are breaks or shown by \code{show.limits}),
 or a labelling function applied to the breaks (such as
 \code{\link[scales:label_comma]{scales::label_comma()}}). The stepped colour bar draws them at the
-boundaries; a class legend labels each class with its interval of
-them, \code{"(1,000, 2,000]"}. \code{\link[=waiver]{waiver()}} (the default) formats the
+boundaries, and \code{\link[=guide_legend]{guide_legend()}} beside its key for each break.
+\code{\link[=waiver]{waiver()}} (the default) formats the
 boundaries; \code{NULL} draws no labels (the keys stay). As in ggplot2,
 \code{show.limits} is ignored, with a warning, when \code{labels} is a vector.}
 
-\item{na_value}{Fill colour for \code{NA} values. As in ggplot2, the stepped
-colour bar keys none; a class legend (\code{\link[=guide_legend]{guide_legend()}}) shows a swatch.
-Default \code{"grey80"}.}
+\item{na_value}{Fill colour for \code{NA} values. As in ggplot2, no legend
+keys it: neither the stepped colour bar, \code{\link[=guide_legend]{guide_legend()}} nor
+\code{\link[=guide_bins]{guide_bins()}}. Default \code{"grey80"}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
@@ -302,10 +302,10 @@ Default \code{"grey80"}.}
 boundaries: the limits, the data range around explicit \code{breaks}, or the
 rounded bin edges around computed ones. \code{FALSE} (default) labels only
 the breaks, as ggplot2 does: \code{\link[=guide_coloursteps]{guide_coloursteps()}} leaves the bar ends
-unlabelled and the class legend reads the outer classes as \code{"≤ 100"}
-and \code{"> 300"}. A limit that is itself a break keeps its label. The other
+unlabelled. A limit that is itself a break keeps its label. The other
 styles label every boundary. \code{\link[=guide_coloursteps]{guide_coloursteps()}} and \code{\link[=guide_bins]{guide_bins()}}
-follow this unless they set their own \code{show.limits}.}
+follow this unless they set their own \code{show.limits}; \code{\link[=guide_legend]{guide_legend()}}
+keys only the breaks, as in ggplot2, whatever \code{show.limits} says.}
 
 \item{low, mid, high, midpoint}{For \verb{scale_*_steps()}, the end colours \code{low}
 and \code{high}; for \verb{scale_*_steps2()}, the end and midpoint colours and the

@@ -748,15 +748,18 @@ guide_axis_logticks <- function(
 # The keys `guide_legend()` draws for a binned or continuous colour scale
 # `tr`, as ggplot2 4.x draws them: one per break, labelled as the break, in
 # the colour the scale gives the break's value (on a binned scale, the class
-# the break closes), with no key for missing values. A binned scale keys the
-# boundaries its stepped bar labels (`bin_shown`: the inner ones unless
-# `show.limits`). Returns `list(levels, labels, colors, at)` (`at` the
-# breaks keyed), reversed under `reverse`.
+# the break closes), with no key for missing values. A binned scale keys its
+# breaks (`bin_break`: the inner boundaries, and an outer one only when it is
+# a break, never a limit `show.limits` adds). Returns `list(levels, labels,
+# colors, at)` (`at` the breaks keyed), reversed under `reverse`.
 .keyed_colour_keys <- function(tr, reverse = FALSE) {
   if (identical(tr$type, "binned")) {
+    # (the breaks only: an outer boundary `show.limits` labels is a limit,
+    # which ggplot2's legend does not key)
     sl <- .steps_labels(tr, revb = FALSE)
-    at <- as.numeric(tr$breaks)[sl$shown]
-    labs <- sl$labs[sl$shown]
+    is_break <- tr$bin_break %||% sl$shown
+    at <- as.numeric(tr$breaks)[is_break]
+    labs <- sl$labs[is_break]
   } else {
     at <- tr$legend_breaks
     labs <- tr$legend_labels

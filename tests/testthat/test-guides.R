@@ -626,6 +626,21 @@ test_that("guide_legend() keys a binned or continuous colour scale at its breaks
   expect_identical(sc$labels, as.character(brk))
   expect_identical(sc$colors, map(binned, brk))
   expect_false(sc$na)
+  # show.limits labels the limits on the bar, but the keys stay at the
+  # breaks, as ggplot2's (no key at 50 or 350)
+  sc <- keys(
+    base |>
+      scale_color_binned(show.limits = TRUE) |>
+      guides(color = guide_legend())
+  )
+  expect_identical(sc$labels, as.character(brk))
+  # a break at a limit is keyed, as ggplot2 keys it
+  sc <- keys(
+    base |>
+      scale_color_binned(breaks = c(52, 100, 200, 335)) |>
+      guides(color = guide_legend())
+  )
+  expect_identical(sc$labels, c("52", "100", "200", "335"))
   # a continuous scale: keys at its breaks, not a colour bar
   cont <- base |> guides(color = guide_legend())
   sc <- keys(cont)

@@ -591,6 +591,15 @@ test_that("binned membership follows a reversed legend and show.limits", {
   expect_identical(key(ref, "Merc 240D"), "color:100") # hp 62
   expect_identical(key(ref, "Maserati Bora"), NA_character_) # hp 335
   expect_identical(key(ref, "Datsun 710"), NA_character_) # missing
+  # under show.limits the keys stay at the breaks, so the marks join the
+  # same keys
+  lim <- keyed(
+    base |>
+      scale_color_binned(show.limits = TRUE) |>
+      guides(color = guide_legend())
+  )
+  expect_identical(lim$legend_for, ref$legend_for)
+  expect_identical(lim$legend, ref$legend)
   rev_legend <- keyed(
     base |>
       scale_color_binned() |>
