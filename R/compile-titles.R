@@ -205,6 +205,11 @@ NULL
       stat_title[[key]]
     } else if (is.null(mapped) && key == "fill" && .pie_fill(spec)) {
       NULL # the wedge categories name themselves
+    } else if (is.null(mapped) && key %in% c("x", "y")) {
+      # A position axis no data layer maps (a plot of annotations, or rules
+      # at constant positions) has no title, as ggplot2 draws none; `labs()`
+      # or the scale's `name` still titles it.
+      NULL
     } else {
       mapped %||% channel
     }

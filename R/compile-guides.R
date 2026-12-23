@@ -1188,9 +1188,10 @@ NULL
 }
 
 # One axis-title band. `axis` is "x"/"y"; `sec = TRUE` is the secondary variant
-# (right/top, and skipped when `name` is NULL). The four former
-# .draw_{x,y}_title[_sec] drawers differed only in rotation, the viewport name,
-# the row/col span axis, and the secondary NULL-name guard.
+# (right/top). An axis with no title (`name` NULL: no layer maps it and no
+# `labs()` or scale names it) draws none. The four former
+# .draw_{x,y}_title[_sec] drawers differed only in rotation, the viewport name
+# and the row/col span axis.
 .draw_axis_title <- function(
   scene,
   row,
@@ -1205,7 +1206,7 @@ NULL
 ) {
   is_y <- identical(axis, "y")
   el <- .axis_title_el(rt, axis, sec)
-  if (.is_blank(el) || (sec && is.null(name))) {
+  if (.is_blank(el) || is.null(name)) {
     return(scene)
   }
   vp_name <- .scope_name(
