@@ -293,7 +293,11 @@ its x.</p>
 on the channel's scale, as vellumplot does. A datum imports as that
 constant: a number or text as it is, a date as the <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code> call that
 makes it, and a <code>text</code> datum as a constant label. A date-time datum is
-reported.</p>
+reported. A number on a discrete axis is a band of its own: it exports as
+text, which Vega-Lite sorts among the levels as vellumplot does, and a
+number imported there, which Vega-Lite does not sort among text, adds its
+band after the bands of the layers above it (below them on a discrete y),
+where Vega-Lite places it.</p>
 <p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:
 <code>quantitative</code> for a continuous or binned scale, <code>temporal</code> for a date or
 date-time one, <code>ordinal</code> for a discrete scale over an ordered factor and
