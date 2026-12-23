@@ -172,10 +172,14 @@ NULL
   v <- titles$text[[titles$v]]
   s2 <- NULL
   # A dot plot's vertical axis is a 0-1 "count" that means nothing: it
-  # reads as the variable it bins and its stacks instead.
+  # reads as the variable it bins and its stacks instead, when the dot plot
+  # is the main layer -- the first one, or every one beside annotations (a
+  # reference line drawn over the dots keeps the dot plot's sentence).
   # (the binned variable is x's, on the vertical axis under coord_flip())
   binned <- titles$text[["x"]]
-  axis <- if (all(dots) && !is.null(binned)) {
+  main <- !vapply(spec@layers, function(L) isTRUE(L@annotation), NA)
+  dot_main <- any(dots) && (dots[1] || all(dots[main]))
+  axis <- if (dot_main && !is.null(binned)) {
     side <- if (identical(titles$h, "x")) "horizontal" else "vertical"
     .alt_dotplot_axis(spec, binned, side, built)
   } else if (!is.null(h) && !is.null(v)) {
