@@ -157,7 +157,7 @@ NULL
 # A composition measures a cell in several passes (its collected legend, its
 # figure bands, the draw); the cell is built once per compile, in the first
 # pass, and the later ones take that build from the compile context
-# (`.ctx_build()`), keyed by the plot and its scope. An animation keyframe
+# (`.ctx_build()`), keyed by the plot, its scope and its box. An animation keyframe
 # (`frozen_scales`) is built afresh.
 .plan_build <- function(
   spec,
@@ -168,14 +168,14 @@ NULL
 ) {
   cache <- if (is.null(frozen_scales)) .ctx_compile(ctx)$builds
   if (!is.null(cache)) {
-    hit <- .ctx_build(cache, spec, scope)
+    hit <- .ctx_build(cache, spec, scope, page)
     if (!is.null(hit)) {
       return(hit)
     }
   }
   build <- .plan_build_new(spec, scope, ctx, frozen_scales, page)
   if (!is.null(cache)) {
-    .ctx_set_build(cache, spec, scope, build)
+    .ctx_set_build(cache, spec, scope, page, build)
   }
   build
 }

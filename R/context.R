@@ -190,28 +190,33 @@ NULL
   )
 }
 
-# The build (`.plan_build()`) of plot `spec` in `scope` made earlier in the
-# compile whose build cache is `cache`, or NULL. Builds are filed under the
-# scope's path; one path can hold builds of different plots (a
-# composition's measuring pass builds them all in the root scope), told apart
-# by the plot itself. `identical()` returns at once for the same object, which
-# every pass passes.
-.ctx_build <- function(cache, spec, scope) {
+# The build (`.plan_build()`) of plot `spec` in `scope` for box `page` made
+# earlier in the compile whose build cache is `cache`, or NULL. Builds are
+# filed under the scope's path; one path can hold builds of different plots,
+# or of one plot for different boxes (its date breaks are fitted to the box),
+# told apart by the plot and the box. `identical()` returns at once for the
+# same object, which every pass passes.
+.ctx_build <- function(cache, spec, scope, page) {
   key <- paste0("/", paste(scope$path, collapse = "/"))
   for (e in cache[[key]]) {
-    if (identical(e$scope, scope) && identical(e$spec, spec)) {
+    if (
+      identical(e$page, page) &&
+        identical(e$scope, scope) &&
+        identical(e$spec, spec)
+    ) {
       return(e$build)
     }
   }
   NULL
 }
 
-# File `build`, of plot `spec` in `scope`, in build cache `cache`.
-.ctx_set_build <- function(cache, spec, scope, build) {
+# File `build`, of plot `spec` in `scope` for box `page`, in build cache
+# `cache`.
+.ctx_set_build <- function(cache, spec, scope, page, build) {
   key <- paste0("/", paste(scope$path, collapse = "/"))
   cache[[key]] <- c(
     cache[[key]],
-    list(list(spec = spec, scope = scope, build = build))
+    list(list(spec = spec, scope = scope, page = page, build = build))
   )
   invisible()
 }
