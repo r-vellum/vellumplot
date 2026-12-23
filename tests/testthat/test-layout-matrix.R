@@ -811,8 +811,20 @@ lm_variant <- function() {
 # radius labels thin on some systems and go on others; case 46: an inset
 # over a cell with marginals, whose panel-area text wraps on some systems;
 # case 47: a cell with marginals and an inset, whose y axis takes a spacer
-# track on some systems), kept per system like the squeezed pages.
-lm_per_system <- c("case 10", "case 11", "case 40", "case 46", "case 47")
+# track on some systems; case 07: a map beside a faceted cell with an inset,
+# whose cell y tick labels go with other fonts; case 84: an inset sharing a
+# condition tag, whose y tick labels go with other fonts), kept per system
+# like the squeezed pages. The test "shared cases do not depend on the
+# fonts" below finds the cases that belong here.
+lm_per_system <- c(
+  "case 07",
+  "case 10",
+  "case 11",
+  "case 40",
+  "case 46",
+  "case 47",
+  "case 84"
+)
 
 lm_all <- c(
   lapply(seq_len(nrow(lm_cases)), function(i) as.list(lm_cases[i, ])),
@@ -852,6 +864,57 @@ for (i in seq_along(lm_all)) {
   })
 }
 
+# The normal-page cases outside `lm_per_system` share one structure snapshot
+# on every system, so none of them may depend on the fonts. Each is drawn
+# again with the default theme's text in a serif and in a monospace family
+# (other widths and heights than the default sans, as another system's
+# fonts have) and must keep its structure; one whose drop decisions move
+# belongs in `lm_per_system`. A family the system lacks falls back to the
+# default font, which checks nothing but fails nothing either.
+test_that("shared cases do not depend on the fonts", {
+  skip_on_cran()
+  skip_if_not_installed("sf")
+  shared <- which(
+    vapply(lm_all, function(case) identical(case$page, "normal"), NA) &
+      !lm_ids %in% lm_per_system
+  )
+  # (a fresh render, past the memo the snapshot tests fill)
+  structure_of <- function(i) {
+    res <- lm_memo[[lm_ids[[i]]]]
+    lm_memo[[lm_ids[[i]]]] <- NULL
+    on.exit(lm_memo[[lm_ids[[i]]]] <- res)
+    lm_structure_lines(lm_render(lm_ids[[i]], lm_all[[i]]))
+  }
+  base <- lapply(shared, structure_of)
+  moved <- character()
+  for (family in c("serif", "mono")) {
+    local_mocked_bindings(
+      .theme_default = function() .theme_gray_complete(base_family = family)
+    )
+    out <- lapply(shared, structure_of)
+    moved <- c(moved, lm_ids[shared][!mapply(identical, base, out)])
+  }
+  moved <- unique(moved)
+  expect(
+    !length(moved),
+    paste0(
+      "The structure of ",
+      paste(moved, collapse = ", "),
+      " changes with the fonts: add ",
+      if (length(moved) == 1L) "it" else "them",
+      " to `lm_per_system` and pin the darwin and ci-linux snapshots."
+    )
+  )
+})
+
+# The darwin ink hashes, and the darwin structure snapshots, come from a
+# local run on macOS 27.2.1 (build 26B131), R 4.5.3, systemfonts 1.3.2 and
+# vellum 0.23.0.9000 (commit 2ddfc2f0), with the default family ("" and
+# "sans") resolving to /System/Library/Fonts/Helvetica.ttc, "serif" to
+# Times.ttc and "mono" to Courier New.ttf (`systemfonts::match_fonts()`),
+# checked on 2026-12-23. Another macOS version or font set can fail them
+# with no R change: check the fonts first, and re-pin them on a machine
+# that matches.
 test_that("ink: an SVG hash per case (macOS only)", {
   skip_on_cran()
   skip_if(
