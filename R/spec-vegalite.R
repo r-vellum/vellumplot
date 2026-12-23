@@ -336,13 +336,25 @@ NULL
   if (!pos %in% c("dodge", "dodge2") || !grouped) {
     return(enc)
   }
-  # the groups are the fields of the channels that group the bars (the
-  # colour's first); Vega-Lite offsets by one field
+  .vl_dodge_offset(enc, L, band_ch, notes)
+}
+
+# A dodge as Vega-Lite's offset channel: the groups side by side inside each
+# band of the discrete axis `band_ch`, by the field of the channel that
+# groups the marks (the colour's first). Vega-Lite has no offset on a
+# continuous axis, where the groups overlap, and offsets by one field and
+# across the whole band, so a dodge on a continuous axis, by a second field,
+# or narrower than the band is reported.
+.vl_dodge_offset <- function(enc, L, band_ch, notes) {
+  pos <- L$position
   rest <- enc[setdiff(names(enc), .VL_UNSTACKED_CHANNELS)]
   rest <- rest[order(!names(rest) %in% c("color", "fill"))]
   grouping <- Filter(function(d) is.list(d) && !is.null(d$field), rest)
+  if (!length(grouping)) {
+    return(enc)
+  }
   group <- grouping[[1]]
-  band <- enc[[band_ch]]
+  band <- if (!is.null(band_ch)) enc[[band_ch]]
   discrete_band <- is.list(band) &&
     isTRUE(band$type %in% c("nominal", "ordinal")) &&
     is.null(band$bin)
@@ -391,6 +403,28 @@ NULL
     .vl_note(notes, "position_dodge2() reverse")
   }
   enc
+}
+
+# A dodge on a mark other than a bar or an area: the offset runs along its
+# discrete position axis, x before y.
+.vl_position_dodge <- function(enc, L, notes) {
+  # (a mark with no width of its own is not dodged without a `width`)
+  if (
+    !isTRUE(L$position %in% c("dodge", "dodge2")) ||
+      is.null(.dodge_span(L, own = TRUE))
+  ) {
+    return(enc)
+  }
+  discrete <- function(ch) {
+    d <- enc[[ch]]
+    is.list(d) && isTRUE(d$type %in% c("nominal", "ordinal")) && is.null(d$bin)
+  }
+  band_ch <- if (discrete("x")) {
+    "x"
+  } else if (discrete("y")) {
+    "y"
+  }
+  .vl_dodge_offset(enc, L, band_ch, notes)
 }
 
 # The plain name a nudged position channel reads its shifted copy from.
@@ -3194,7 +3228,9 @@ NULL
 #' group in each band, so where a band lacks a group it leaves a gap that
 #' vellumplot's dodge fills by widening the others. The import reads these
 #' back: a bar or area with no `stack` is stacked, as Vega-Lite draws it,
-#' unless it is an ungrouped count.
+#' unless it is an ungrouped count. A dodge of any other mark (points, text,
+#' error bars) is an offset along its discrete position axis in the same way;
+#' on import an offset on such a mark is a dodge across 0.9 of the band.
 #'
 #' A discrete y writes `scale: {reverse: true}` (and so does its `yOffset`),
 #' as vellumplot, like ggplot2, puts the first level at the bottom where
@@ -3991,6 +4027,8 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     if (!pie && L$mark %in% c("bar", "area")) {
       enc <- .vl_position_stack(enc, L, mark_def, notes)
+    } else if (!pie) {
+      enc <- .vl_position_dodge(enc, L, notes)
     }
     # the copy's name is checked against every column, inline or not
     nudged <- .vl_position_nudge(
@@ -5087,6 +5125,10 @@ spec_from_vegalite <- function(
     filled <- .vl_filled_mark(mark) && !hollow
     stacking <- if (!arc && mark %in% c("bar", "area")) {
       .vl_position_from_vl(v$encoding, note_dropped)
+    } else if (!arc && any(c("xOffset", "yOffset") %in% names(v$encoding))) {
+      # an offset on any other mark is a dodge across the band, as the
+      # export writes one
+      list(position = "dodge", reverse = FALSE)
     }
     for (vlc in names(v$encoding)) {
       def <- v$encoding[[vlc]]
@@ -5726,6 +5768,12 @@ spec_from_vegalite <- function(
     }
     if (!is.null(stacking$position)) {
       L$position <- stacking$position
+      if (
+        identical(L$position, "dodge") &&
+          L$mark %in% .WIDTHLESS_DODGE_MARKS
+      ) {
+        L$stat_params$dodge_width <- .DODGE_WIDTH
+      }
     }
     if (isTRUE(stacking$reverse)) {
       L$stat_params$position_reverse <- TRUE

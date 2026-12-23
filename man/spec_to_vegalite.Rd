@@ -126,7 +126,9 @@ offset on a continuous axis, so dodged bars there overlap, and a dodge
 group in each band, so where a band lacks a group it leaves a gap that
 vellumplot's dodge fills by widening the others. The import reads these
 back: a bar or area with no \code{stack} is stacked, as Vega-Lite draws it,
-unless it is an ungrouped count.
+unless it is an ungrouped count. A dodge of any other mark (points, text,
+error bars) is an offset along its discrete position axis in the same way;
+on import an offset on such a mark is a dodge across 0.9 of the band.
 
 A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
 as vellumplot, like ggplot2, puts the first level at the bottom where
