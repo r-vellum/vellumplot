@@ -17,6 +17,10 @@ NULL
 #'
 #' @param plot A [PlotSpec].
 #' @param ... Named by aesthetic, e.g. `guides(color = "none", shape = guide_legend(reverse = TRUE))`.
+#'   A guide may be named by a string, as in ggplot2: `"legend"`,
+#'   `"colourbar"` (`"colorbar"`), `"coloursteps"` (`"colorsteps"`), `"bins"`,
+#'   `"bivariate"`, `"axis"` or `"axis_logticks"` stands for that
+#'   `guide_*()` function with its defaults, and `"none"` for [guide_none()].
 #'   `x.sec` and `y.sec` take the secondary axes' guides, [guide_axis()] or
 #'   `"none"`, over a `sec_axis(guide = )`; on a scale with no `sec.axis` an
 #'   axis guide duplicates the primary axis (continuous, discrete or date),
@@ -582,11 +586,50 @@ guide_axis_logticks <- function(
   x
 }
 
+# The guide functions a guide string names, as ggplot2 looks `guide_<name>()`
+# up for `guides(colour = "legend")` or `scale_*(guide = "colourbar")`.
+.GUIDE_STRINGS <- list(
+  legend = function() guide_legend(),
+  colourbar = function() guide_colourbar(),
+  colorbar = function() guide_colourbar(),
+  coloursteps = function() guide_coloursteps(),
+  colorsteps = function() guide_coloursteps(),
+  bins = function() guide_bins(),
+  bivariate = function() guide_bivariate(),
+  axis = function() guide_axis(),
+  axis_logticks = function() guide_axis_logticks()
+)
+
+# A guide given as a string becomes the guide its `guide_<name>()` function
+# builds with its defaults; `"none"`, a guide spec or NULL pass through. An
+# unknown name is an error, as in ggplot2, rather than a guide that does
+# nothing.
+.guide_from_string <- function(
+  guide,
+  arg = "guide",
+  call = rlang::caller_env()
+) {
+  if (!is.character(guide) || identical(guide, "none")) {
+    return(guide)
+  }
+  if (length(guide) != 1L || is.na(guide) || is.null(.GUIDE_STRINGS[[guide]])) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg}} names no guide: {.val {guide}}.",
+        i = "Use one of {.or {.val {c('none', names(.GUIDE_STRINGS))}}}, or a {.fn guide_*} function."
+      ),
+      call = call
+    )
+  }
+  .GUIDE_STRINGS[[guide]]()
+}
+
 # Attach a guide spec to the scale for `aesthetic`: update the existing scale if
 # one is declared, else add a guide-only scale (its type/palette are derived from
 # the data at train time, exactly as if no scale had been declared).
 .set_guide <- function(plot, aesthetic, guide) {
   aesthetic <- .canonical_lim_aes(aesthetic)
+  guide <- .guide_from_string(guide, aesthetic, call = rlang::caller_env())
   guide <- .guide_math_title(guide, call = rlang::caller_env())
   idx <- which(vapply(
     plot@scales,
@@ -786,8 +829,12 @@ guide_axis_logticks <- function(
   k <- .keyed_colour_keys(tr, reverse)
   cl <- tr$class_label
   if (identical(tr$type, "binned") && is.function(cl)) {
-    key_class <- cl(k$at)
-    key_level <- k$levels
+    # Two keys can share a class: a break at the lower limit falls in the
+    # first class, which the next break closes. The marks join the closing
+    # (larger) break, so the keys are matched from the largest down.
+    o <- order(k$at, decreasing = TRUE)
+    key_class <- cl(k$at[o])
+    key_level <- k$levels[o]
     tr <- .scale_set(
       tr,
       class_label = function(x) key_level[match(cl(x), key_class)]
@@ -1024,6 +1071,7 @@ guide_axis_logticks <- function(
   if (is.null(guide)) {
     return(plot)
   }
+  guide <- .guide_from_string(guide, call = rlang::caller_env())
   if (
     !identical(guide, "none") &&
       !(is.list(guide) && identical(guide$kind, "axis"))

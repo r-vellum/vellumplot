@@ -85,11 +85,13 @@ NULL
   mnx <- rt[["panel.grid.minor.x"]]
   # A discrete position scale has no minor gridlines: its breaks sit at category
   # centres, so `.minor_breaks()` would draw lines *between and outside* the
-  # categories (ggplot2 draws none).
+  # categories (ggplot2 draws none). A minor break past the expanded limits
+  # is dropped, as ggplot2 drops it: the panel would clip its line anyway, but
+  # the line would still stretch the panel element's bounds in the scene.
   if (!.is_blank(mnx) && !isTRUE(x_sc$discrete)) {
     scene <- .vlines(
       scene,
-      x_sc$minor_breaks %||% .minor_breaks(x_sc$breaks),
+      .minor_in_domain(x_sc),
       .el_gpar_line(mnx),
       .el_sketch(mnx, 2L)
     )
@@ -98,7 +100,7 @@ NULL
   if (!.is_blank(mny) && !isTRUE(y_sc$discrete)) {
     scene <- .hlines(
       scene,
-      y_sc$minor_breaks %||% .minor_breaks(y_sc$breaks),
+      .minor_in_domain(y_sc),
       .el_gpar_line(mny),
       .el_sketch(mny, 3L)
     )

@@ -149,8 +149,8 @@ without removing anything use
 bounds: \code{x = Inf} sits on the panel edge.}
 
 \item{guide}{The axis guide: \code{\link[=guide_axis]{guide_axis()}} to stagger, rotate or thin the
-labels, \code{"none"} for no labels or ticks, or \code{NULL} (default) for the plain
-axis. Same as \code{guides(x = )} / \code{guides(y = )}.}
+labels (or the string \code{"axis"}), \code{"none"} for no labels or ticks, or \code{NULL}
+(default) for the plain axis. Same as \code{guides(x = )} / \code{guides(y = )}.}
 
 \item{...}{For the transform shortcuts, further arguments to
 \code{scale_x_continuous()} / \code{scale_y_continuous()} (not \code{trans}).}

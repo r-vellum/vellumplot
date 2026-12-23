@@ -98,6 +98,12 @@ other aggregate is refused. A hole in pixels is its share of Vega-Lite's
 radius, half the shorter side of the view (200 pixels square by default);
 one as wide as the circle is reported.
 
+A step (\code{\link[=mark_step]{mark_step()}}) exports as a line with Vega-Lite's matching step
+\code{interpolate}, which imports as a step again. Any other interpolation
+(\code{"monotone"}, \code{"basis"}, ...) and the points or outline Vega-Lite draws
+over a line or area (\code{point}, \code{line}) have no vellumplot equivalent on the
+layer: the import draws the plain line or area and reports them.
+
 A bar, area, tile or pie is filled with its \code{fill} inside a \code{color}
 outline, and a \code{color} alone fills it. With a \code{fill}, the \code{fill} exports
 as Vega-Lite's \code{color}, which fills these marks, and the \code{color} as its
@@ -158,8 +164,9 @@ a \code{calculate} transform that adds it to the field (\code{vellumplot_nudge_x
 titled with the field's name; a missing value stays missing), which the
 import reads back as the shift, in a faceted plot too. A shift on a
 discrete, temporal or transformed axis, on a bar or area, on a computed
-position, given one per row, or whose copy's name is already a column is
-reported. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) export as
+position, that differs between rows, or whose copy's name is already a
+column is reported; one given per row but equal on every row is that one
+shift. The text marks' own \code{nudge_x} and \code{nudge_y} (in mm) export as
 the text mark's \code{dx} and \code{dy} in pixels (96 to the inch, \code{dy} pointing
 down), which the import reads back as the nudges; a nudge that differs by
 row is reported, as Vega-Lite takes \code{dx} and \code{dy} only as mark
