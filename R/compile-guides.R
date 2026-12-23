@@ -2426,13 +2426,14 @@ NULL
   col <- .shape_col(sp$style, col)
   size_mm <- size_mm * .shape_size_factor(sp$style, sp$marker)
   shape <- sp$marker
-  d <- .shape_svg_d(shape)
-  if (!is.na(d)) {
+  icon <- .shape_svg(shape)
+  if (!is.na(icon$d)) {
     return(vellum::svg_grob(
-      d,
+      icon$d,
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.5, "npc"),
       size = vellum::vl_unit(2 * size_mm, "mm"),
+      viewbox = icon$viewbox[[1L]],
       gp = vellum::vl_gpar(fill = fill, col = col, alpha = alpha)
     ))
   }
