@@ -829,8 +829,12 @@ guide_axis_logticks <- function(
   k <- .keyed_colour_keys(tr, reverse)
   cl <- tr$class_label
   if (identical(tr$type, "binned") && is.function(cl)) {
-    key_class <- cl(k$at)
-    key_level <- k$levels
+    # Two keys can share a class: a break at the lower limit falls in the
+    # first class, which the next break closes. The marks join the closing
+    # (larger) break, so the keys are matched from the largest down.
+    o <- order(k$at, decreasing = TRUE)
+    key_class <- cl(k$at[o])
+    key_level <- k$levels[o]
     tr <- .scale_set(
       tr,
       class_label = function(x) key_level[match(cl(x), key_class)]

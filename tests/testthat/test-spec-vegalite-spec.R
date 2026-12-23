@@ -560,6 +560,14 @@ test_that("a position_nudge() shift Vega-Lite cannot draw is reported", {
     "position_nudge\\(\\) x \\(one shift per row\\)"
   )
   expect_identical(vl$encoding$x$field, "a")
+  # one shift per row, equal on every row, is that one shift
+  same <- vplot(d) |>
+    mark_point(x = a, y = b, position = position_nudge(x = rep(0.5, 3)))
+  vl <- expect_no_warning(spec_to_vegalite(same))
+  expect_identical(vl$encoding$x$field, "vellumplot_nudge_x")
+  expect_match(vl$transform[[1]]$calculate, "+ 0.5", fixed = TRUE)
+  back <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(back@layers[[1]]@stat_params$nudge_x, 0.5)
   discrete <- vplot(d) |>
     mark_point(x = g, y = b, position = position_nudge(x = 0.2))
   expect_warning(spec_to_vegalite(discrete), "position_nudge\\(\\) x")
