@@ -1,13 +1,36 @@
 # Generalized guide list: colour, size, shape.
 
-test_that("minor breaks extrapolate the local gap at each end", {
+test_that("minor breaks step the first gap past each end, as ggplot2", {
+  # scales::regular_minor_breaks(): midpoints, then the first gap past each
+  # outer break, at its midpoint and at its end
   mb <- vellumplot:::.minor_breaks(c(0, 1, 10))
-  # low end uses the first gap (1), high end uses the last gap (9)
-  expect_equal(mb[1], 0 - 1 / 2)
-  expect_equal(mb[length(mb)], 10 + 9 / 2) # not 10 + 1/2
-  expect_equal(mb[2:3], c(0.5, 5.5)) # interior midpoints unchanged
-  # evenly spaced breaks are unaffected (below, midpoint, above)
-  expect_equal(vellumplot:::.minor_breaks(c(2, 4)), c(1, 3, 5))
+  expect_equal(mb, c(-1, -0.5, 0.5, 5.5, 10.5, 11))
+  expect_equal(vellumplot:::.minor_breaks(c(2, 4)), c(0, 1, 3, 5, 6))
+  expect_length(vellumplot:::.minor_breaks(3), 0)
+})
+
+test_that("a sqrt or log axis places its minor breaks as ggplot2", {
+  # ggplot2 4.0.3 (layer minor breaks inside the panel range, majors left
+  # out): on a sqrt axis over 1 to 100, a minor line a full first gap below
+  # the lowest break
+  minor_of <- function(p) {
+    round(
+      vellumplot:::.minor_in_domain(
+        build_panels(p)$scales$y
+      ),
+      4
+    )
+  }
+  d <- data.frame(x = 1:2, y = c(1, 100))
+  expect_equal(
+    minor_of(vplot(d) |> mark_point(x = x, y = y) |> scale_y_sqrt()),
+    c(2.9289, 3.9645, 6.0355, 7.8657, 9.3301)
+  )
+  d <- data.frame(x = 1:2, y = c(10, 35))
+  expect_equal(
+    minor_of(vplot(d) |> mark_point(x = x, y = y) |> scale_y_log10()),
+    c(1.1505, 1.3891)
+  )
 })
 
 test_that("guides are built per mapped channel in colour/size/shape order", {

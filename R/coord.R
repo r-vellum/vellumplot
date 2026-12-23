@@ -668,8 +668,21 @@ CoordSpec <- S7::new_class(
 # A display copy of a trained scale with its break/domain positions warped by `f`
 # but its labels kept — the panel background, gridlines, and axis drawers read
 # this so ticks relocate while their text stays at the original data values.
+# The minor breaks are placed in the scale's space and warped with the rest
+# (a date axis's `date_minor_breaks` included), as ggplot2's `coord_trans()`
+# transforms them; one the transform cannot map is dropped.
 .warp_scale <- function(sc, f) {
-  .scale_set(sc, domain = f(sc$domain), breaks = f(sc$breaks))
+  minor <- NULL
+  if (!isTRUE(sc$discrete)) {
+    minor <- suppressWarnings(f(sc$minor_breaks %||% .minor_breaks(sc$breaks)))
+    minor <- minor[is.finite(minor)]
+  }
+  .scale_set(
+    sc,
+    domain = f(sc$domain),
+    breaks = f(sc$breaks),
+    minor_breaks = minor
+  )
 }
 
 # Horizontal / vertical roles of an (x, y) pair under coord_flip: flip swaps the
