@@ -1480,47 +1480,47 @@ test_that("an unknown guide string is an error naming the valid ones", {
   expect_error(guides(p, color = "circles"), "colourbar")
 })
 
-test_that("a guide that cannot draw its aesthetic warns and keeps the default", {
-  # ggplot2 4.0.3 warns "`guide_legend()` cannot be used for x" and the like
+test_that("a guide that cannot draw its aesthetic warns and draws none", {
+  # ggplot2 4.0.3 warns "`guide_legend()` cannot be used for x" and the
+  # like, and replaces the guide with guide_none(): no axis, no legend
   d <- data.frame(h = c(1, 3), a = 1:2, g = c("u", "v"))
   p <- vplot(d) |> mark_point(x = h, y = a, color = g)
   for (guide in list("legend", guide_legend(), "bins")) {
     expect_warning(
       q <- p |> guides(x = guide),
-      "cannot be used for x"
+      "cannot be used for x.*no axis"
     )
-    expect_null(.scale_for(q, "x"))
-    expect_identical(q@scales, p@scales)
+    expect_identical(build_panels(q)$scales$x$axis_guide$kind, "none")
   }
+  # a legend guide warns when its scale is built, as ggplot2 checks it
   for (guide in list("axis", guide_axis())) {
+    q <- expect_no_warning(p |> guides(colour = guide))
     expect_warning(
-      q <- p |> guides(colour = guide),
-      "`guide_axis\\(\\)` cannot be used for colour"
+      kinds <- guide_kinds(q),
+      "`guide_axis\\(\\)` cannot be used for colour.*no legend"
     )
-    expect_identical(guide_kinds(q), guide_kinds(p))
+    expect_length(kinds, 0)
   }
   ps <- vplot(d) |> mark_point(x = h, y = a, size = h)
   for (guide in list("colourbar", guide_coloursteps(), guide_bivariate())) {
-    expect_warning(
-      q <- ps |> guides(size = guide),
-      "cannot be used for size"
-    )
-    expect_identical(guide_kinds(q), guide_kinds(ps))
+    q <- ps |> guides(size = guide)
+    expect_warning(kinds <- guide_kinds(q), "cannot be used for size")
+    expect_length(kinds, 0)
   }
-  # an earlier guide for the aesthetic is replaced by the default
-  q <- suppressWarnings(
-    p |> guides(colour = "none") |> guides(colour = "axis")
-  )
-  expect_identical(guide_kinds(q), guide_kinds(p))
+  # a guide for an aesthetic the plot does not map stays silent
+  expect_no_warning(guide_kinds(p |> guides(size = "colourbar")))
   # guides that fit stay silent
-  expect_no_warning(p |> guides(x = guide_axis(angle = 45), colour = "legend"))
   expect_no_warning(
-    vplot(d) |> mark_point(x = h, y = a, fill = h) |> guides(fill = "colourbar")
+    guide_kinds(p |> guides(x = guide_axis(angle = 45), colour = "legend"))
   )
+  expect_no_warning(guide_kinds(
+    vplot(d) |> mark_point(x = h, y = a, fill = h) |> guides(fill = "colourbar")
+  ))
 })
 
-test_that("a colour bar on a discrete colour scale warns and draws a legend", {
-  # ggplot2 4.0.3 warns "`guide_colourbar()` needs continuous scales."
+test_that("a colour bar on a discrete colour scale warns and draws no legend", {
+  # ggplot2 4.0.3 warns "`guide_colourbar()` needs continuous scales." and
+  # draws no legend
   d <- data.frame(h = c(1, 3), a = 1:2, g = c("u", "v"))
   p <- vplot(d) |> mark_point(x = h, y = a, color = g)
   for (guide in list("colourbar", guide_colourbar(), guide_coloursteps())) {
@@ -1529,7 +1529,7 @@ test_that("a colour bar on a discrete colour scale warns and draws a legend", {
       kinds <- guide_kinds(q),
       "needs a continuous .*colour is discrete"
     )
-    expect_identical(kinds, guide_kinds(p))
+    expect_length(kinds, 0)
   }
   # a continuous colour takes either without a word
   pc <- vplot(d) |> mark_point(x = h, y = a, color = h)
