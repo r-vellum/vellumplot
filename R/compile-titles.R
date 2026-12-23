@@ -155,18 +155,24 @@ NULL
     ))
 }
 
-# Does a layer compute both positions from no x or y of its own: a
-# quantile-quantile plot (`mark_qq()`, `mark_qq_line()`) or a function
-# (`mark_function()`)? ggplot2 titles those axes "x" and "y".
+# The x and y titles of a layer that computes both positions from no x or y
+# of its own: a quantile-quantile plot (`mark_qq()`: "theoretical" and
+# "sample"), its line (`mark_qq_line()`) or a function (`mark_function()`:
+# "x" and "y"). As in ggplot2, the last such layer names them. NULL when no
+# layer does.
 .stat_positions <- function(spec) {
-  any(vapply(
-    spec@layers,
-    function(L) {
-      !isTRUE(L@annotation) &&
-        (L@stat %in% c("qq", "qq_line") || identical(L@mark, "fun"))
-    },
-    logical(1)
-  ))
+  out <- NULL
+  for (L in spec@layers) {
+    if (isTRUE(L@annotation)) {
+      next
+    }
+    if (identical(L@stat, "qq")) {
+      out <- list(x = "theoretical", y = "sample")
+    } else if (identical(L@stat, "qq_line") || identical(L@mark, "fun")) {
+      out <- list(x = "x", y = "y")
+    }
+  }
+  out
 }
 
 # The title of an unmapped position axis `aes` that a stat fills with its
@@ -243,11 +249,12 @@ NULL
       stat_title[[key]]
     } else if (is.null(mapped) && key == "fill" && .pie_fill(spec)) {
       NULL # the wedge categories name themselves
-    } else if (is.null(mapped) && key %in% c("x", "y") && !stat_xy) {
+    } else if (is.null(mapped) && key %in% c("x", "y") && !is.null(stat_xy)) {
+      stat_xy[[key]]
+    } else if (is.null(mapped) && key %in% c("x", "y")) {
       # A position axis no data layer maps (a plot of annotations, rules at
       # constant positions, a map) has no title, as ggplot2 draws none;
-      # `labs()` or the scale's `name` still titles it. A stat that
-      # computes the positions (a Q-Q plot, a function) is titled by them.
+      # `labs()` or the scale's `name` still titles it.
       NULL
     } else {
       mapped %||% channel

@@ -4,10 +4,20 @@ xy_titles <- function(p) {
   unlist(vellumplot:::.plot_titles(p)$title[c("x", "y")])
 }
 
-test_that("a Q-Q plot and a function title their computed axes x and y", {
+test_that("a Q-Q plot and a function title the axes they compute", {
   d <- data.frame(s = c(-1.2, 0.3, 0.8, 1.9, -0.4))
-  qq <- vplot(d) |> mark_qq(sample = s) |> mark_qq_line(sample = s)
-  expect_identical(xy_titles(qq), c(x = "x", y = "y"))
+  # a lone Q-Q plot titles its axes theoretical and sample; the last of
+  # the Q-Q layers names them, as in ggplot2
+  qq <- vplot(d) |> mark_qq(sample = s)
+  expect_identical(xy_titles(qq), c(x = "theoretical", y = "sample"))
+  expect_identical(
+    xy_titles(qq |> mark_qq_line(sample = s)),
+    c(x = "x", y = "y")
+  )
+  expect_identical(
+    xy_titles(vplot(d) |> mark_qq_line(sample = s) |> mark_qq(sample = s)),
+    c(x = "theoretical", y = "sample")
+  )
   fun <- vplot(data.frame(a = 1)) |>
     mark_function(fun = dnorm) |>
     scale_x_continuous(limits = c(-2, 2))
