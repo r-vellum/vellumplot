@@ -551,3 +551,65 @@ test_that("a weighted bar chart exports and imports a sum", {
   expect_identical(names(back@layers[[1]]@encoding), c("x", "weight"))
   expect_equal(d2_rects(back), d2_rects(p))
 })
+
+test_that("a discrete y orders the levels of a layer's own data with the view's", {
+  pts <- list(
+    y = list(field = "a", type = "nominal"),
+    x = list(field = "b", type = "quantitative")
+  )
+  vl <- list(
+    data = list(values = list(list(a = "c", b = 1), list(a = "a", b = 2))),
+    layer = list(
+      list(mark = "point", encoding = pts),
+      list(
+        data = list(values = list(list(a = "b", b = 3), list(a = "e", b = 1))),
+        mark = "point",
+        encoding = pts
+      )
+    )
+  )
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  # top down a, b, c, e, as Vega-Lite 5 draws it
+  expect_identical(build_panels(p)$scales$y$levels, c("e", "c", "b", "a"))
+})
+
+test_that("layers that sort a discrete y differently sort it ascending, reported", {
+  y <- function(...) list(y = list(field = "a", type = "nominal", ...))
+  x <- list(x = list(field = "b", type = "quantitative"))
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = "c", b = 1),
+        list(a = "a", b = 2),
+        list(a = "d", b = 3)
+      )
+    ),
+    layer = list(
+      list(mark = "point", encoding = c(y(sort = "descending"), x)),
+      list(mark = "tick", encoding = c(y(), x))
+    )
+  )
+  y_levels <- function(vl) build_panels(spec_from_vegalite(vl))$scales$y$levels
+  # (the orders below are the ones Vega-Lite 5 draws these specs in, top
+  # down; vellumplot's levels run bottom up)
+  expect_warning(
+    expect_identical(y_levels(vl), c("d", "c", "a")),
+    "conflicting sorts of discrete y 'a'"
+  )
+  vl$layer[[2]]$encoding <- c(y(sort = list("d", "a", "c")), x)
+  expect_warning(
+    expect_identical(y_levels(vl), c("d", "c", "a")),
+    "conflicting sorts of discrete y 'a'"
+  )
+  # a sort given as "ascending" is the default, no conflict
+  vl$layer[[1]]$encoding <- c(y(sort = "ascending"), x)
+  vl$layer[[2]]$encoding <- c(y(), x)
+  expect_no_warning(expect_identical(y_levels(vl), c("d", "c", "a")))
+  # a null sort leaves the order to the other layer's
+  vl$layer[[1]]$encoding <- c(y(sort = "descending"), x)
+  vl$layer[[2]]$encoding <- c(
+    list(y = list(field = "a", type = "nominal", sort = NULL)),
+    x
+  )
+  expect_no_warning(expect_identical(y_levels(vl), c("a", "c", "d")))
+})

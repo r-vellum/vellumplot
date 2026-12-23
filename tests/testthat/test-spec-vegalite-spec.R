@@ -615,3 +615,68 @@ test_that("a text nudge that differs by row is reported, one the same on every r
   vl$mark$dx <- list(expr = "datum.a")
   expect_warning(spec_from_vegalite(vl), "mark dx")
 })
+
+test_that("a text nudge the same on every row exports when the data is not inline", {
+  n <- 2000
+  d <- data.frame(a = seq_len(n), b = seq_len(n), g = "p")
+  p <- vplot(d) |> mark_text(x = a, y = b, label = g, nudge_y = rep(2, n))
+  vl <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(vl$data, list(name = "data"))
+  expect_equal(vl$mark$dy, -2 * 96 / 25.4)
+})
+
+test_that("an untrusted layer with data of its own is refused under its own number", {
+  pts <- function(y) {
+    list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = y, type = "quantitative")
+    )
+  }
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2))),
+    layer = list(
+      list(mark = "point", encoding = pts("b")),
+      list(
+        data = list(values = list(list(a = 1, b = 3))),
+        mark = "point",
+        encoding = pts("zz")
+      ),
+      list(mark = "point", encoding = pts("b"))
+    )
+  )
+  expect_error(
+    spec_from_vegalite(vl),
+    "layers[[2]]$encoding$y$field",
+    fixed = TRUE,
+    class = "vellumplot_unsafe_spec"
+  )
+  # a layer after it is named by its place in the view too
+  vl$layer[[2]]$encoding <- pts("b")
+  vl$layer[[3]]$encoding <- pts("zz")
+  expect_error(
+    spec_from_vegalite(vl),
+    "layers[[3]]$encoding$y$field",
+    fixed = TRUE,
+    class = "vellumplot_unsafe_spec"
+  )
+})
+
+test_that("a layer with no rows of its own imports as an empty layer", {
+  enc <- list(
+    x = list(field = "a", type = "quantitative"),
+    y = list(field = "b", type = "quantitative")
+  )
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 4))),
+    layer = list(
+      list(mark = "point", encoding = enc),
+      list(data = list(values = list()), mark = "line", encoding = enc)
+    )
+  )
+  # Vega-Lite draws nothing of the line
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(nrow(p@layers[[2]]@data), 0L)
+  expect_identical(names(p@layers[[2]]@data), c("a", "b"))
+  expect_no_error(vellum::as_vellum_scene(p))
+  expect_identical(spec_to_vegalite(p)$layer[[2]]$data, list(values = list()))
+})

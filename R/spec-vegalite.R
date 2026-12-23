@@ -473,8 +473,8 @@ NULL
 # px, at 96 px to the inch: Vega's `dy` runs down, where `nudge_y` runs up.
 # A nudge given per row lives in a hidden column the export keeps out of the
 # data, and `dx` / `dy` are mark properties, not channels, so a per-row nudge
-# is reported, unless every row takes the same one. `values`: the plot's
-# inline columns.
+# is reported, unless every row takes the same one. `values`: the columns
+# of the rows the layer draws.
 .vl_text_nudge <- function(L, values, notes) {
   out <- list()
   for (axis in c("x", "y")) {
@@ -2439,7 +2439,8 @@ NULL
   used,
   independent,
   note_dropped,
-  sorted = character()
+  sorted = character(),
+  layer_data = list()
 ) {
   is_y <- vapply(
     scales,
@@ -2457,27 +2458,44 @@ NULL
     })
     scales
   }
-  if (!is.null(dom)) {
-    return(list(scales = limits(unlist(dom, use.names = FALSE)), data = data))
+  done <- function(scales) {
+    list(scales = scales, data = frames[[1]], layer_data = frames[-1])
   }
-  cols <- if (is.data.frame(data)) intersect(fields, names(data))
+  # the view's rows and each layer's own: the y fields of all of them share
+  # the scale
+  frames <- c(list(data), layer_data)
+  if (!is.null(dom)) {
+    return(done(limits(unlist(dom, use.names = FALSE))))
+  }
+  cols <- unique(unlist(lapply(frames, function(d) {
+    if (is.data.frame(d)) intersect(fields, names(d))
+  })))
+  values <- unlist(
+    lapply(frames, function(d) {
+      if (is.data.frame(d)) as.list(d[intersect(cols, names(d))])
+    }),
+    recursive = FALSE
+  )
   if (!length(cols)) {
-    return(list(scales = scales, data = data))
+    return(done(scales))
   }
   if (!any(cols %in% used)) {
     # the fields of one y share its scale, whose order runs over all of them
-    levs <- rev(.cat_levels(as.list(data[cols])))
+    levs <- rev(.cat_levels(values))
     # a sorted field's missing values come after its levels, top down, so at
     # the bottom; an unsorted one's null is on top, as its trailing NA band
-    if (anyNA(unlist(data[intersect(cols, sorted)], use.names = FALSE))) {
+    if (anyNA(unlist(values[names(values) %in% sorted], use.names = FALSE))) {
       levs <- c(NA, levs)
     }
-    for (f in cols) {
-      x <- data[[f]]
-      data[[f]] <- .level_factor(as.character(x), levs, is.ordered(x))
-    }
-  } else if (!independent && !anyNA(unlist(data[cols], use.names = FALSE))) {
-    scales <- limits(.cat_levels(as.list(data[cols])))
+    frames <- lapply(frames, function(d) {
+      for (f in intersect(cols, names(d))) {
+        x <- d[[f]]
+        d[[f]] <- .level_factor(as.character(x), levs, is.ordered(x))
+      }
+      d
+    })
+  } else if (!independent && !anyNA(unlist(values, use.names = FALSE))) {
+    scales <- limits(.cat_levels(values))
   } else {
     note_dropped(paste0(
       "the top-down order of discrete y '",
@@ -2485,7 +2503,7 @@ NULL
       "' (its field is on another channel)"
     ))
   }
-  list(scales = scales, data = data)
+  done(scales)
 }
 
 # A discrete y sorted "descending" runs from the last level at the top down
@@ -3184,14 +3202,17 @@ NULL
 #' `reverse` (a spec written elsewhere) is reversed, so it draws its first
 #' level at the top, as Vega-Lite does: its `sort` array, the data's order
 #' (a null `sort`) or ascending order (a `"descending"` sort runs the other
-#' way), over the fields of every layer on y together, and each free panel's
+#' way), over the fields of every layer on y together (their own data
+#' included), and each free panel's
 #' own levels. A null category is where Vega-Lite draws it: on top with no
 #' sort, among the values a sort array or a null `sort` leaves to the data's
 #' order, and at the bottom with a `"descending"` sort. The y column becomes
 #' a factor in reverse (a null an NA level, unless it is on top); a scale
 #' `domain`, or a field another channel reads too, is reversed as the y
 #' limits instead. A sort by another channel or field is
-#' reported and leaves the order as it is, as does `reverse: true`.
+#' reported and leaves the order as it is, as does `reverse: true`. Layers
+#' that sort y in different ways are sorted ascending, as Vega-Lite merges
+#' them, and reported; a null `sort` leaves the order to the other layers'.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
 #' scale, so its limits export as the scale's `domain` and the rows outside
@@ -3379,7 +3400,7 @@ NULL
 #' The bridge covers a **documented subset** (see the "Specs, agents, and
 #' interoperability" article). Anything it cannot map — polar/flipped
 #' coordinates, layer effects, patterns, statistical marks without a Vega-Lite
-#' equivalent, a jittered position — is **reported** via a warning listing the dropped features, never
+#' equivalent, a jittered or sina position — is **reported** via a warning listing the dropped features, never
 #' silently diverged.
 #'
 #' A layer's own data (a layer's `data =`) exports as that layer's `data`:
@@ -3387,7 +3408,8 @@ NULL
 #' inline at, else by name (`"layer2"`), as the plot's data is. A faceted
 #' plot's inner view takes no data of its own, so there it is reported.
 #' On import, a layer's own inline `data` `values` are its data, as a layer's
-#' `data =`. A view `transform` the export did not write (a `filter`, a
+#' `data =`, and an empty `values` array is a layer with no rows, which draws
+#' nothing, as in Vega-Lite. A view `transform` the export did not write (a `filter`, a
 #' `calculate`, ...) is reported and not applied, as is a layer's data given
 #' by name or URL.
 #'
@@ -3528,10 +3550,14 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     }
     mark_def <- c(mark_def, .vl_mark_style(L), .vl_mark_paint(L, theme))
     if (identical(mk, "text")) {
-      mark_def <- c(
-        mark_def,
-        .vl_text_nudge(L, (L$data %||% spec$data)$values, notes)
-      )
+      # the rows the layer draws, whose hidden per-row nudges are read
+      # whether or not the data is small enough to write inline
+      rows <- if (S7::S7_inherits(plot, PlotSpec)) {
+        plot@layers[[i]]@data %||% plot@data
+      } else {
+        (L$data %||% spec$data)$values
+      }
+      mark_def <- c(mark_def, .vl_text_nudge(L, rows, notes))
     }
     if (length(L$effects)) {
       .vl_note(notes, "layer effects")
@@ -3974,8 +4000,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       notes,
       unlist((L$data %||% spec$data)$columns) %||% columns
     )
-    # a jitter is a random shift Vega-Lite would have to draw again
-    if ((L$position %||% "identity") %in% c("jitter", "jitterdodge")) {
+    # a jitter or a sina spread is a random shift Vega-Lite would have to
+    # draw again
+    if ((L$position %||% "identity") %in% c("jitter", "jitterdodge", "sina")) {
       .vl_note(notes, paste0("position '", L$position, "'"))
     }
     enc <- nudged$encoding
@@ -5001,6 +5028,9 @@ spec_from_vegalite <- function(
   # already or cannot be followed), for `.vl_discrete_y_from_vl()`
   discrete_y <- character(0)
   keep_y <- FALSE
+  # the sorts of the discrete y channels, and whether one reverses its scale
+  y_sorts <- character(0)
+  reverse_y <- FALSE
   # the discrete y fields sorted "descending", whose null Vega-Lite draws at
   # the bottom
   descending_y <- character(0)
@@ -5288,6 +5318,21 @@ spec_from_vegalite <- function(
       ) {
         discrete_y <<- union(discrete_y, def$field)
         srt <- def$sort
+        # the sort Vega-Lite merges across the layers: none for a null
+        # sort or an order with no field, which leave the domain unsorted
+        unsorted <- ("sort" %in% names(def) && is.null(srt)) ||
+          (is.list(srt) && !is.null(names(srt)) && all(names(srt) == "order"))
+        if (!unsorted) {
+          key <- if (is.null(srt) || identical(srt, "ascending")) {
+            "ascending"
+          } else {
+            paste(deparse(srt), collapse = "")
+          }
+          y_sorts <<- union(y_sorts, key)
+        }
+        if (isTRUE(def$scale$reverse)) {
+          reverse_y <<- TRUE
+        }
         sort_array <- !is.null(.vl_sort_levels(def))
         if (isTRUE(def$scale$reverse) || identical(srt, "descending")) {
           # a descending sort, top down, is vellumplot's ascending order
@@ -5715,6 +5760,26 @@ spec_from_vegalite <- function(
   if (!is.null(facet_ir)) {
     .vl_note_transforms(vl$transform, note_dropped)
   }
+  # Layers that sort their discrete y differently are sorted ascending, as
+  # Vega-Lite merges their domains (with a warning): the sort arrays and
+  # descending sorts make way for vellumplot's reversed ascending order
+  if (length(y_sorts) > 1L) {
+    note_dropped(paste0(
+      "the conflicting sorts of discrete y '",
+      paste(discrete_y, collapse = "', '"),
+      "' (sorted ascending, as Vega-Lite does)"
+    ))
+    sorts[intersect(discrete_y, names(sorts))] <- NULL
+    keep_y <- reverse_y
+    descending_y <- character(0)
+  } else if (length(y_sorts)) {
+    # beside a sort order, a null sort leaves the order to it
+    for (f in intersect(discrete_y, names(sorts))) {
+      if (!length(sorts[[f]]$levels)) {
+        sorts[[f]] <- NULL
+      }
+    }
+  }
   pie_coord <- NULL
   for (k in seq_along(layers)) {
     pie_coord <- pie_coord %||% attr(layers[[k]], "vl_pie_coord")
@@ -5771,6 +5836,9 @@ spec_from_vegalite <- function(
       vals <- if (is.list(ld)) ld$values
       if (is.list(vals) && length(vals) && !all(lengths(vals) == 0L)) {
         layer_data[[k]] <- rows_to_df(vals)
+      } else if (is.list(vals) && !length(vals)) {
+        # no rows: Vega-Lite draws nothing of the layer
+        layer_data[[k]] <- .vl_empty_rows(views[[k]]$encoding, data)
       } else if (is.null(vals)) {
         note_dropped("layer data (not inline values)")
       }
@@ -5811,10 +5879,12 @@ spec_from_vegalite <- function(
       used = .vl_fields_used(view, vl$facet),
       independent = identical(vl$resolve$scale$y, "independent"),
       note_dropped = note_dropped,
-      sorted = names(sorts)
+      sorted = names(sorts),
+      layer_data = layer_data
     )
     scales <- flipped$scales
     data <- flipped$data
+    layer_data <- flipped$layer_data
   }
   data <- .vl_descending_null(
     data,
@@ -5853,21 +5923,27 @@ spec_from_vegalite <- function(
       "x" = "{unique(dropped)}"
     ))
   }
-  out <- from_spec(ir, data = data, env = env, trusted = trusted)
+  out <- .vl_layer_numbers(
+    from_spec(ir, data = data, env = env, trusted = trusted),
+    which(!own)
+  )
   if (any(own)) {
     built <- vector("list", length(layers))
     built[!own] <- out@layers
     for (k in which(own)) {
       ld <- layer_data[[k]]
-      one <- from_spec(
-        list(
-          version = .SPEC_VERSION,
-          layers = list(layers[[k]]),
-          data = .data_to_ir(ld)
+      one <- .vl_layer_numbers(
+        from_spec(
+          list(
+            version = .SPEC_VERSION,
+            layers = list(layers[[k]]),
+            data = .data_to_ir(ld)
+          ),
+          data = ld,
+          env = env,
+          trusted = trusted
         ),
-        data = ld,
-        env = env,
-        trusted = trusted
+        k
       )
       built[[k]] <- one@layers[[1]]
       built[[k]]@data <- ld
@@ -5904,6 +5980,53 @@ spec_from_vegalite <- function(
     }
   }
   out
+}
+
+# The import builds the layers with their own data apart from the others,
+# so an untrusted spec's refusal names a layer by its place among the
+# layers built together: `expr` is evaluated with that place (`layers[[i]]`)
+# renamed to the layer's place in the view (`index[i]`).
+.vl_layer_numbers <- function(expr, index) {
+  withCallingHandlers(
+    expr,
+    vellumplot_unsafe_spec = function(cnd) {
+      where <- cnd$field
+      at <- regmatches(where, regexec("^layers\\[\\[([0-9]+)\\]\\]", where))
+      i <- if (length(at[[1]])) as.integer(at[[1]][2])
+      if (!is.null(i) && i <= length(index) && index[i] != i) {
+        .unsafe_spec(
+          sub(
+            at[[1]][1],
+            paste0("layers[[", index[i], "]]"),
+            where,
+            fixed = TRUE
+          ),
+          cnd$body[["x"]]
+        )
+      }
+    }
+  )
+}
+
+# The rows of a layer whose own data has none: an empty column for each
+# field its `encoding` reads, of the type the view's `data` holds it in (a
+# number for a quantitative or temporal field it lacks, else text).
+.vl_empty_rows <- function(encoding, data) {
+  cols <- list()
+  for (def in encoding) {
+    f <- if (is.list(def)) def$field
+    if (!is.character(f) || length(f) != 1L || f %in% names(cols)) {
+      next
+    }
+    cols[[f]] <- if (is.data.frame(data) && f %in% names(data)) {
+      data[[f]][0]
+    } else if (isTRUE(def$type %in% c("quantitative", "temporal"))) {
+      numeric(0)
+    } else {
+      character(0)
+    }
+  }
+  as.data.frame(cols, stringsAsFactors = FALSE, check.names = FALSE)
 }
 
 # A Vega-Lite view's tooltip encoding -> the expression vellumplot's `tooltip =`

@@ -650,6 +650,16 @@ test_that("a jittered position is reported", {
   }
 })
 
+test_that("a sina spread is reported", {
+  d <- data.frame(g = rep(c("a", "b"), each = 3), v = c(1:3, 2:4))
+  expect_warning(
+    spec_to_vegalite(
+      vplot(d) |> mark_point(x = g, y = v, position = position_sina())
+    ),
+    "position 'sina'"
+  )
+})
+
 test_that("a box plot with a colour and no fill exports white boxes outlined in it", {
   d <- data.frame(g = rep(c("a", "b"), each = 5), v = c(1:5, 3:7))
   p <- vplot(d) |> mark_boxplot(x = g, y = v, color = g)
