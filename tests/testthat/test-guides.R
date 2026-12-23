@@ -1415,3 +1415,44 @@ test_that("guides(x.sec = ) on a scale without sec.axis duplicates the axis, unt
     c("4", "6", "8")
   )
 })
+
+test_that("a guide named by a string is the guide its guide_*() function builds", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  guide_of <- function(plot) plot@scales[[length(plot@scales)]]@guide
+  expect_identical(guide_of(guides(p, colour = "legend")), guide_legend())
+  expect_identical(guide_of(guides(p, color = "colorbar")), guide_colourbar())
+  expect_identical(
+    guide_of(guides(p, color = "colorsteps")),
+    guide_coloursteps()
+  )
+  expect_identical(guide_of(guides(p, color = "bins")), guide_bins())
+  expect_identical(guide_of(guides(p, x = "axis")), guide_axis())
+  expect_identical(guide_of(guides(p, color = "none")), "none")
+  # a continuous colour scale under "legend" draws one key per break
+  keyed <- vellumplot:::.build_panels(guides(p, color = "legend"))
+  expect_false(is.null(keyed$scales$color$keyed))
+  bar <- vellumplot:::.build_panels(p)
+  expect_null(bar$scales$color$keyed)
+})
+
+test_that("a position scale takes its axis guide as the string \"axis\"", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(guide = "axis")
+  expect_identical(
+    vellumplot:::.build_panels(p)$scales$x$axis_guide$kind,
+    "axis"
+  )
+  expect_error(
+    vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      scale_x_continuous(guide = "legend"),
+    "must be"
+  )
+})
+
+test_that("an unknown guide string is an error naming the valid ones", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  expect_error(guides(p, color = "circles"), "names no guide")
+  expect_error(guides(p, color = "circles"), "colourbar")
+})

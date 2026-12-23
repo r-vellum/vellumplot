@@ -74,6 +74,10 @@ guide_colorsteps(
 \item{plot}{A \link{PlotSpec}.}
 
 \item{...}{Named by aesthetic, e.g. \code{guides(color = "none", shape = guide_legend(reverse = TRUE))}.
+A guide may be named by a string, as in ggplot2: \code{"legend"},
+\code{"colourbar"} (\code{"colorbar"}), \code{"coloursteps"} (\code{"colorsteps"}), \code{"bins"},
+\code{"bivariate"}, \code{"axis"} or \code{"axis_logticks"} stands for that
+\verb{guide_*()} function with its defaults, and \code{"none"} for \code{\link[=guide_none]{guide_none()}}.
 \code{x.sec} and \code{y.sec} take the secondary axes' guides, \code{\link[=guide_axis]{guide_axis()}} or
 \code{"none"}, over a \code{sec_axis(guide = )}; on a scale with no \code{sec.axis} an
 axis guide duplicates the primary axis (continuous, discrete or date),
