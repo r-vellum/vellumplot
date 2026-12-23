@@ -151,20 +151,30 @@ NULL
 }
 
 # The tuning for the whole-scene solve. All repel labels are solved together, so
-# a single set applies; take it from the first repel layer.
+# a single set applies; take it from the first repel layer. A label first
+# travels up to `.REPEL_REACH` mm from its anchor (see `.repel_solve()`).
 .repel_scene_params <- function(spec) {
   for (L in spec@layers) {
     pr <- L@stat_params$repel
     if (isTRUE(pr$on)) {
       return(list(
         padding = pr$box_padding %||% 1,
-        max_shift = 10,
+        max_shift = .REPEL_REACH,
         min_seg = pr$min_segment_length %||% 2
       ))
     }
   }
-  list(padding = 1, max_shift = 10, min_seg = 2)
+  list(padding = 1, max_shift = .REPEL_REACH, min_seg = 2)
 }
+
+# The reach (mm) of the first solve, then of the solves a crowd that still
+# overlaps gets: 15 mm lets five labels stacked on one point fan out clear
+# whatever the font's metrics (at 10 mm, wider fonts left two of them
+# overlapping). A reach past 15 mm stays within `.REPEL_REACH_SHARE` of the
+# smallest panel's diagonal.
+.REPEL_REACH <- 10
+.REPEL_WIDER <- c(15, 25, 40)
+.REPEL_REACH_SHARE <- 0.1
 
 # Resolve label repulsion over a fully compiled scene: solve, shift each label
 # (and its background) by the solved mm offset, then draw the leaders. Returns
@@ -194,15 +204,44 @@ NULL
   # off its own (or a neighbour's) polyline, whose bounding box spans the whole
   # diagonal. Otherwise keep the default (avoid every mark), as scatter text wants.
   avoid <- if (.repel_avoid_labels_only(spec)) labs else NULL
-  sol <- vellum::vl_place(
-    scene,
-    labels = labs,
-    avoid = avoid,
-    padding = p$padding,
-    max_shift = p$max_shift
-  )
+  solve <- function(reach) {
+    vellum::vl_place(
+      scene,
+      labels = labs,
+      avoid = avoid,
+      padding = p$padding,
+      max_shift = reach
+    )
+  }
+  sol <- solve(p$max_shift)
   if (!nrow(sol)) {
     return(scene)
+  }
+  # A crowd the first solve leaves overlapping is solved again with a longer
+  # reach, but only a solve that clears every label replaces the first: one
+  # that leaves others overlapping would carry labels far from what they
+  # label for nothing (and can leave more overlapping, not fewer). Past
+  # 15 mm the reach stays within a tenth of the smallest panel's diagonal,
+  # where a leader still reads as belonging to its point. The extra solves
+  # run only while labels overlap, and stop at the first that clears them.
+  if (.repel_overlapping(.repel_solved_boxes(sol, scene@dpi))) {
+    cap <- NULL
+    tried <- p$max_shift
+    for (reach in .REPEL_WIDER) {
+      if (reach > 15) {
+        cap <- cap %||% (.REPEL_REACH_SHARE * .repel_panel_diagonal(scene))
+        reach <- min(reach, cap)
+      }
+      if (reach <= tried + 1e-9) {
+        next
+      }
+      tried <- reach
+      wide <- solve(reach)
+      if (!.repel_overlapping(.repel_solved_boxes(wide, scene@dpi))) {
+        sol <- wide
+        break
+      }
+    }
   }
   scene <- .repel_shift(scene, sol)
   # Re-solve the shifted scene: the labels no longer overlap, so this returns
@@ -215,12 +254,82 @@ NULL
     padding = p$padding,
     max_shift = p$max_shift
   )
+  .repel_warn_overlaps(moved)
   # The leaders are drawn after the plot's draw, so they get a plot context
   # of their own with the plot's paint (their grey follows a dark theme's
   # ink).
   old_ctx <- .ctx_bind(.plot_ctx(ctx, theme = .theme_of(spec)))
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   .repel_leaders(scene, sol, moved, spec@dpi, spec@height, p$min_seg)
+}
+
+# Labels the solver could not move clear within the travel budget stay
+# where it left them: when their text boxes (`placed`, each label's device
+# box where it is drawn) still overlap another label's, say so, as ggrepel
+# does for the labels it gives up on, rather than overprint in silence. The
+# solver's own `resolved` flag is no count of that: it pads every box and
+# counts any mark it touches.
+.repel_warn_overlaps <- function(placed) {
+  n <- .repel_overlapping(placed)
+  if (!n) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "{n} repelled label{?s} still overlap{?s/} another label.",
+      "i" = "Give the plot more room or label fewer points."
+    ),
+    class = "vellumplot_repel_unresolved"
+  )
+  invisible()
+}
+
+# The device boxes (px) of the labels a solve `sol` (`vellum::vl_place()`)
+# moves, where they land: each box shifted by its solved mm offset (up for
+# a positive `dy`, as device y grows downward).
+.repel_solved_boxes <- function(sol, dpi) {
+  dx <- sol$dx / 25.4 * dpi
+  dy <- -sol$dy / 25.4 * dpi
+  data.frame(
+    x0 = sol$x0 + dx,
+    x1 = sol$x1 + dx,
+    y0 = sol$y0 + dy,
+    y1 = sol$y1 + dy
+  )
+}
+
+# The diagonal (mm) of the smallest panel of a scene (the page's when it
+# names none).
+.repel_panel_diagonal <- function(scene) {
+  pn <- vellum::scene_model(scene)$panels
+  pn <- pn[grepl("(^|-)panel-[0-9]+-[0-9]+$", pn$name), , drop = FALSE]
+  if (!nrow(pn)) {
+    w <- vellum::vl_convert(scene@width, "mm")
+    h <- vellum::vl_convert(scene@height, "mm")
+    return(sqrt(w^2 + h^2))
+  }
+  min(sqrt((pn$px1 - pn$px0)^2 + (pn$py1 - pn$py0)^2)) / scene@dpi * 25.4
+}
+
+# How many of the label boxes `b` (device px, `x0`/`y0`/`x1`/`y1`) overlap
+# another one by more than half a pixel each way (boxes that only touch do
+# not count).
+.repel_overlapping <- function(b, tol = 0.5) {
+  n <- nrow(b)
+  if (n < 2L) {
+    return(0L)
+  }
+  hit <- logical(n)
+  for (i in seq_len(n - 1L)) {
+    j <- seq.int(i + 1L, n)
+    o <- pmin(b$x1[i], b$x1[j]) - pmax(b$x0[i], b$x0[j]) > tol &
+      pmin(b$y1[i], b$y1[j]) - pmax(b$y0[i], b$y0[j]) > tol
+    if (any(o)) {
+      hit[i] <- TRUE
+      hit[j[o]] <- TRUE
+    }
+  }
+  sum(hit)
 }
 
 # TRUE when every repel-enabled layer asks to avoid only the other labels (the

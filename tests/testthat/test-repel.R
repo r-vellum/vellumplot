@@ -42,15 +42,104 @@ test_that("repel = TRUE records the repel flag; FALSE records none", {
 })
 
 test_that("co-located labels are separated by the solver", {
-  # five labels on the exact same point must not stay stacked
+  # five labels on the exact same point must not stay stacked, at the
+  # default page and in fonts wider or narrower than the default
   d <- data.frame(x = rep(2, 5), y = rep(3, 5), lab = paste0("lab", 1:5))
-  b <- repel_boxes(
-    vplot(d, width = 5.72, height = 3.72) |>
-      mark_point(x = x, y = y) |>
-      mark_text(x = x, y = y, label = lab, repel = TRUE)
+  for (fam in c("sans", "serif", "mono")) {
+    for (size in list(c(6, 4), c(5.72, 3.72))) {
+      expect_no_warning(
+        b <- repel_boxes(
+          vplot(d, width = size[1], height = size[2]) |>
+            mark_point(x = x, y = y) |>
+            mark_text(x = x, y = y, label = lab, repel = TRUE, family = fam)
+        )
+      )
+      expect_equal(nrow(b), 5L)
+      expect_equal(overlapping_pairs(b), 0L)
+    }
+  }
+})
+
+test_that("repelled labels that stay overlapping warn", {
+  # forty labels on one point of a small page cannot all come clear
+  d <- data.frame(x = rep(2, 40), y = rep(3, 40), lab = paste0("lab", 1:40))
+  p <- vplot(d, width = 2, height = 2) |>
+    mark_point(x = x, y = y) |>
+    mark_text(x = x, y = y, label = lab, repel = TRUE)
+  expect_warning(
+    vellum::as_vellum_scene(p),
+    "repelled labels still overlap",
+    class = "vellumplot_repel_unresolved"
   )
-  expect_equal(nrow(b), 5L)
-  expect_equal(overlapping_pairs(b), 0L)
+})
+
+test_that("a longer reach is kept only when it clears every label", {
+  real <- vellum::vl_place
+  reaches <- numeric()
+  local_mocked_bindings(
+    vl_place = function(scene, ..., max_shift = 10) {
+      reaches[[length(reaches) + 1L]] <<- max_shift
+      real(scene, ..., max_shift = max_shift)
+    },
+    .package = "vellum"
+  )
+  # fifty state names crowd a 7 x 4.8 in page: no reach within a tenth of
+  # the panel's diagonal clears them, so the first solve stays and the
+  # overlaps are reported
+  d <- data.frame(
+    state = rownames(USArrests),
+    murder = USArrests$Murder,
+    assault = USArrests$Assault
+  )
+  p <- vplot(d, width = 7, height = 4.8) |>
+    mark_point(x = assault, y = murder, size = 1.8) |>
+    mark_text(x = assault, y = murder, label = state, size = 7, repel = TRUE) |>
+    xlim(20, 380)
+  expect_warning(
+    sc <- vellum::as_vellum_scene(p),
+    "repelled labels still overlap",
+    class = "vellumplot_repel_unresolved"
+  )
+  diag_mm <- .repel_panel_diagonal(sc)
+  expect_identical(reaches[[1]], .REPEL_REACH)
+  # the longer reaches tried stay within a tenth of the panel's diagonal
+  expect_true(all(reaches <= max(15, 0.1 * diag_mm) + 1e-9))
+  expect_gt(length(reaches), 2L)
+  # a plot the first solve clears tries no longer reach
+  reaches <- numeric()
+  vellum::as_vellum_scene(
+    vplot(data.frame(x = 1:3, y = 1:3, l = c("a", "b", "c"))) |>
+      mark_point(x = x, y = y) |>
+      mark_text(x = x, y = y, label = l, repel = TRUE)
+  )
+  expect_true(all(reaches == .REPEL_REACH))
+})
+
+test_that("the overlap warning counts only labels whose boxes overlap", {
+  # a known overlapping pair beside a clear label: two of three
+  b <- data.frame(
+    x0 = c(0, 8, 40),
+    x1 = c(10, 20, 50),
+    y0 = c(0, 2, 0),
+    y1 = c(5, 7, 5)
+  )
+  expect_identical(.repel_overlapping(b), 2L)
+  expect_warning(
+    .repel_warn_overlaps(b),
+    "^2 repelled labels still overlap another label",
+    class = "vellumplot_repel_unresolved"
+  )
+  # boxes that only touch do not count
+  b$x0[2] <- 10
+  expect_identical(.repel_overlapping(b), 0L)
+  expect_no_warning(.repel_warn_overlaps(b))
+  # the mtcars row names on a page with room for them: nothing is said
+  d <- cbind(mtcars, car = rownames(mtcars))
+  expect_no_warning(vellum::as_vellum_scene(
+    vplot(d, width = 10, height = 7) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_text(x = wt, y = mpg, label = car, repel = TRUE)
+  ))
 })
 
 test_that("repel is deterministic (same spec compiles to the same placement)", {
