@@ -529,6 +529,34 @@ NULL
   params
 }
 
+# What a line, area or trail mark draws that the imported layer does not,
+# reported on import: a curve through its points (`interpolate` "monotone",
+# "basis", ...: vellumplot joins them with straight lines) and the points or
+# the outline Vega-Lite draws over it (`point`, `line`). `plain`: whether a
+# step interpolation is left, which a line reads as `mark_step()`.
+.vl_mark_overlay_from_vl <- function(m, mark, plain, note) {
+  if (!is.list(m)) {
+    return(invisible())
+  }
+  ip <- m$interpolate
+  if (
+    is.character(ip) &&
+      length(ip) == 1L &&
+      !identical(ip, "linear") &&
+      (plain || !identical(mark, "line"))
+  ) {
+    note(paste0("interpolate '", ip, "'"))
+  }
+  for (part in c("point", "line")) {
+    over <- m[[part]]
+    # (transparent points only catch the pointer, and draw nothing)
+    if (isTRUE(over) || (is.list(over) && length(over))) {
+      note(paste0("mark property '", part, "' (drawn over the ", mark, ")"))
+    }
+  }
+  invisible()
+}
+
 # The reverse, on import: a view whose position channel reads a nudged copy
 # (`.vl_position_nudge()`) reads its column again, and the shift returns as
 # the layer's `position_nudge()`. Returns the view and the shifts.
@@ -3166,6 +3194,12 @@ NULL
 #' radius, half the shorter side of the view (200 pixels square by default);
 #' one as wide as the circle is reported.
 #'
+#' A step ([mark_step()]) exports as a line with Vega-Lite's matching step
+#' `interpolate`, which imports as a step again. Any other interpolation
+#' (`"monotone"`, `"basis"`, ...) and the points or outline Vega-Lite draws
+#' over a line or area (`point`, `line`) have no vellumplot equivalent on the
+#' layer: the import draws the plain line or area and reports them.
+#'
 #' A bar, area, tile or pie is filled with its `fill` inside a `color`
 #' outline, and a `color` alone fills it. With a `fill`, the `fill` exports
 #' as Vega-Lite's `color`, which fills these marks, and the `color` as its
@@ -5701,6 +5735,7 @@ spec_from_vegalite <- function(
       L$mark <- "step"
       L$stat_params <- list(direction = step, auto = FALSE)
     }
+    .vl_mark_overlay_from_vl(v$mark, mark, is.null(step), note_dropped)
     if (!identical(stat, "identity")) {
       L$stat <- stat
       if (identical(stat, "bin") && length(bin_params)) {
