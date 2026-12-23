@@ -108,3 +108,49 @@ test_that("a composition's title, caption and tags sit flush with its edges", {
     tolerance = 0.01
   )
 })
+
+# A tall coord_fixed() panel and a coord_polar() panel, each narrower than
+# its page, with title `title` (and `...` to labs()).
+locked_plots <- function(title, ...) {
+  tall <- data.frame(x = c(0, 5), y = c(0, 10))
+  list(
+    fixed = vplot(tall, width = 6, height = 4) |>
+      mark_point(x = x, y = y) |>
+      coord_fixed() |>
+      labs(title = title, ...),
+    polar = vplot(mtcars, width = 6, height = 4) |>
+      mark_point(x = wt, y = mpg) |>
+      coord_polar() |>
+      labs(title = title, ...)
+  )
+}
+
+test_that("a title under a locked aspect starts at the panel's left edge", {
+  for (p in locked_plots("A title")) {
+    s <- layout_scene(p)
+    pan <- scene_panel(s, "panel-1-1")
+    expect_equal(text_at(s, "A title", "x0"), pan$px0, tolerance = 0.01)
+    # a centred title centres on the panel
+    s <- layout_scene(theme(p, plot.title = element_text(hjust = 0.5)))
+    pan <- scene_panel(s, "panel-1-1")
+    mid <- (text_at(s, "A title", "x0") + text_at(s, "A title", "x1")) / 2
+    expect_equal(mid, (pan$px0 + pan$px1) / 2, tolerance = 0.01)
+  }
+})
+
+test_that("a long title under a locked aspect wraps inside the page", {
+  long <- paste(rep("a fairly long title", 4), collapse = " ")
+  for (p in locked_plots(long, caption = long)) {
+    s <- layout_scene(p)
+    pan <- scene_panel(s, "panel-1-1")
+    tx <- drawn_text(s)
+    bands <- tx[grepl("fairly", tx$label), ]
+    title <- bands[bands$y0 < pan$py0, ]
+    caption <- bands[bands$y0 > pan$py1, ]
+    expect_match(title$label, "\n")
+    expect_length(off_page(s, 6, 4), 0L)
+    # the title keeps to the panel's left edge, the caption to its right
+    expect_equal(title$x0, pan$px0, tolerance = 0.01)
+    expect_equal(caption$x1, pan$px1, tolerance = 0.01)
+  }
+})
