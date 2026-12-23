@@ -454,6 +454,81 @@ NULL
   identical(rt[[key]] %||% "panel", "panel")
 }
 
+# Where the panel columns `cols` (first, last) of the width tracks `wu` sit
+# under a locked aspect on a `page_width` x `page_height` inch page: the
+# layout engine shrinks the `null` tracks of the looser direction until one
+# null unit is the same size both ways, and centres the grid in the plot's
+# content box. Returns `c(l, r, w)`: the left and right edges of the columns
+# (mm from the content box's left) and the box's width; NULL when the page
+# size is unknown.
+.respect_span_mm <- function(wu, hu, cols, page_width, page_height, rt) {
+  if (is.null(page_width) || is.null(page_height)) {
+    return(NULL)
+  }
+  m <- .panel_mm(wu, hu, page_width, page_height, rt, respect = TRUE)[["w"]]
+  if (!is.finite(m)) {
+    return(NULL)
+  }
+  pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
+  box <- page_width * 25.4 - pm[2] - pm[4]
+  at <- vapply(
+    wu,
+    function(u) {
+      wt <- .null_weight(u)
+      if (wt > 0) {
+        wt * m
+      } else {
+        tryCatch(vellum::vl_convert(u, "mm"), error = function(e) 0)
+      }
+    },
+    numeric(1)
+  )
+  off <- (box - sum(at)) / 2
+  c(
+    l = off + sum(at[seq_len(cols[1] - 1L)]),
+    r = off + sum(at[seq_len(cols[2])]),
+    w = box
+  )
+}
+
+# The width (mm) a band of element `el` aligned with the panel columns at
+# `span` (`.respect_span_mm()`) wraps to: the room from its anchor (the
+# columns' left edge, centre or right edge, by the element's hjust, else
+# `default_hjust`) to the edge of the plot's content box on the side the
+# text runs to, both sides for a centred band.
+.anchored_wrap_mm <- function(span, el, default_hjust) {
+  h <- .band_anchor(el@hjust %||% default_hjust)$x
+  at <- span[["l"]] + h * (span[["r"]] - span[["l"]])
+  room <- c(
+    if (h < 1) (span[["w"]] - at) / (1 - h),
+    if (h > 0) at / h
+  )
+  max(min(room), 0)
+}
+
+# The width (mm) of the widest word of band label `label` set in element
+# `el`, 0 for no label or a blank element. A rich label is measured by its
+# plain text.
+.widest_word_mm <- function(label, el) {
+  if (is.null(label) || .is_blank(el)) {
+    return(0)
+  }
+  words <- unique(strsplit(.label_text(label), "\\s+")[[1]])
+  words <- words[nzchar(words)]
+  if (!length(words)) {
+    return(0)
+  }
+  max(vapply(
+    words,
+    function(w) {
+      .measure_mm("word-w", list(w, el), function() {
+        vellum::grobwidth(vellum::text_grob(w, gp = .el_gpar_text(el)))
+      })
+    },
+    numeric(1)
+  ))
+}
+
 # Height (mm) of a full-width title/subtitle/caption band. `band_w` is the mm
 # width the band spans; when finite the label wraps to it, so a long band grows
 # to as many lines as it needs. Measured through the *same* grob the drawer uses
@@ -2303,6 +2378,75 @@ NULL
     )
   } else {
     NA_integer_
+  }
+  # Under a locked aspect the layout shrinks the panel tracks to the panel's
+  # shape and centres the grid, so a band aligned with the panels starts where
+  # the panel does, and one aligned with the plot where the grid does, not
+  # where their unshrunk tracks would. ggplot2 does not wrap
+  # such a band at all; here it wraps to the room from its anchor (the panel's
+  # left edge, centre or right edge, by its hjust) to the edge of the plot,
+  # so it never runs off the page. A taller band shrinks the panel and moves
+  # its edge, so this settles in a few rounds.
+  if (respect) {
+    rows <- list(
+      list(row = title_row, el = "plot.title", lab = labels$title, pad = 2),
+      list(row = subtitle_row, el = "plot.subtitle", lab = labels$subtitle),
+      list(row = caption_row, el = "plot.caption", lab = labels$caption)
+    )
+    for (pass in 1:3) {
+      span <- .respect_span_mm(
+        W$u,
+        H$u,
+        c(panel_col[1], panel_col[C]),
+        page_width,
+        page_height,
+        rt
+      )
+      # (a band aligned with the plot, `plot.title.position = "plot"`,
+      # anchors on the grid's columns, which the shrink narrows and centres
+      # too)
+      grid_span <- .respect_span_mm(
+        W$u,
+        H$u,
+        c(band_col, band_col + band_ncol - 1L),
+        page_width,
+        page_height,
+        rt
+      )
+      if (is.null(span) || is.null(grid_span)) {
+        break
+      }
+      span_of <- function(el) {
+        if (.band_on_panels(rt, el)) span else grid_span
+      }
+      # (never narrower than a band's longest word, which would break it
+      # mid-word: that word reaches into the plot margin instead)
+      tw <- max(
+        .anchored_wrap_mm(span_of("plot.title"), rt[["plot.title"]], 0),
+        .widest_word_mm(labels$title, rt[["plot.title"]]),
+        .widest_word_mm(labels$subtitle, rt[["plot.subtitle"]])
+      )
+      cw <- max(
+        .anchored_wrap_mm(span_of("plot.caption"), rt[["plot.caption"]], 1),
+        .widest_word_mm(labels$caption, rt[["plot.caption"]])
+      )
+      if (isTRUE(all.equal(c(tw, cw), c(title_w, caption_w)))) {
+        break
+      }
+      title_w <- tw
+      caption_w <- cw
+      for (b in rows) {
+        if (!is.na(b$row)) {
+          w <- if (identical(b$el, "plot.caption")) cw else tw
+          H$u[[b$row]] <- .track_h_band(
+            rt[[b$el]],
+            b$lab,
+            (b$pad %||% 1) * .PAD_MM,
+            w
+          )
+        }
+      }
+    }
   }
 
   # `guide_axis(check.overlap = TRUE)`: which tick labels survive, from the
