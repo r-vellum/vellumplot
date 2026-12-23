@@ -25,7 +25,8 @@ NULL
 #' [scale_alpha()] does.
 #'
 #' @param plot A [PlotSpec].
-#' @param name Legend title, or `NULL` to derive from the encoding.
+#' @param name Legend title. The default, [waiver()], derives it from the
+#'   encoding; `NULL` draws none.
 #' @param limits A length-2 `Date` (for `_date`) or `POSIXct` (for
 #'   `_datetime`) vector fixing the mapped range, or `NULL` to train from the
 #'   data. An `NA` end is taken from the data.
@@ -70,7 +71,7 @@ NULL
 #' @export
 scale_colour_date <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -104,7 +105,7 @@ scale_colour_date <- function(
 #' @export
 scale_colour_datetime <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -146,7 +147,7 @@ scale_color_datetime <- scale_colour_datetime
 #' @export
 scale_fill_date <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -180,7 +181,7 @@ scale_fill_date <- function(
 #' @export
 scale_fill_datetime <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -214,7 +215,7 @@ scale_fill_datetime <- function(
 #' @export
 scale_size_date <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -245,7 +246,7 @@ scale_size_date <- function(
 #' @export
 scale_size_datetime <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -276,7 +277,7 @@ scale_size_datetime <- function(
 #' @export
 scale_alpha_date <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -307,7 +308,7 @@ scale_alpha_date <- function(
 #' @export
 scale_alpha_datetime <- function(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -386,7 +387,7 @@ scale_alpha_datetime <- function(
       labels = .scale_labels_arg(labels),
       date_breaks = date_breaks,
       date_labels = date_labels,
-      name = name,
+      name = .scale_name(name),
       na_value = na.value,
       oob = .check_oob(oob, call = call)
     )
