@@ -1325,6 +1325,50 @@ test_that("a number on a discrete axis adds its band where Vega-Lite places it",
   expect_identical(levels_of(vl), c("0", "1", "5"))
 })
 
+test_that("a number on a discrete y adds its band where Vega-Lite places it", {
+  view <- function(layers, g = c("p", "q")) {
+    list(
+      data = list(
+        values = list(
+          list(a = 1, g = g[1], lab = "u"),
+          list(a = 2, g = g[2], lab = "v")
+        )
+      ),
+      layer = layers
+    )
+  }
+  points <- list(
+    mark = "point",
+    encoding = list(
+      y = list(field = "g", type = "nominal"),
+      x = list(field = "a", type = "quantitative")
+    )
+  )
+  text <- list(
+    mark = "text",
+    encoding = list(
+      y = list(datum = 1, type = "nominal"),
+      x = list(field = "a", type = "quantitative"),
+      text = list(field = "lab")
+    )
+  )
+  # vellumplot's levels run up from the bottom; Vega-Lite's domain down from
+  # the top
+  top_down <- function(vl) {
+    p <- expect_no_warning(spec_from_vegalite(vl))
+    rev(.build_panels(p)$scales$y$levels)
+  }
+  # after the layer above: last, at the bottom (Vega-Lite: p, q, 1)
+  expect_identical(top_down(view(list(points, text))), c("p", "q", "1"))
+  # before the layer below: first, on top (Vega-Lite: 1, p, q)
+  expect_identical(top_down(view(list(text, points))), c("1", "p", "q"))
+  # among numbers written as text (Vega-Lite: 0, 1, 5)
+  expect_identical(
+    top_down(view(list(points, text), g = c("5", "0"))),
+    c("0", "1", "5")
+  )
+})
+
 test_that("a datum channel exports to a valid Vega-Lite spec", {
   validate <- vegalite_validator()
   d <- data.frame(a = 1:2, lab = c("u", "v"))

@@ -2465,7 +2465,8 @@ NULL
   independent,
   note_dropped,
   sorted = character(),
-  layer_data = list()
+  layer_data = list(),
+  last = character()
 ) {
   is_y <- vapply(
     scales,
@@ -2507,6 +2508,16 @@ NULL
   if (!any(cols %in% used)) {
     # the fields of one y share its scale, whose order runs over all of them
     levs <- rev(.cat_levels(values))
+    # the bands numbers add after the field's layer (`last`) go below its
+    # levels, as `.vl_number_band_last()` puts them after an x's; a field of
+    # numbers written as text sorts them among its own
+    v <- unlist(values, use.names = FALSE)
+    v <- as.character(v[!is.na(v)])
+    if (length(last) && all(!is.na(suppressWarnings(as.numeric(v))))) {
+      levs <- rev(.cat_levels(c(values, list(last))))
+    } else {
+      levs <- c(rev(setdiff(last, levs)), levs)
+    }
     # a sorted field's missing values come after its levels, top down, so at
     # the bottom; an unsorted one's null is on top, as its trailing NA band
     if (anyNA(unlist(values[names(values) %in% sorted], use.names = FALSE))) {
@@ -2520,7 +2531,8 @@ NULL
       d
     })
   } else if (!independent && !anyNA(unlist(values, use.names = FALSE))) {
-    scales <- limits(.cat_levels(values))
+    levs <- .cat_levels(values)
+    scales <- limits(c(levs, setdiff(last, levs)))
   } else {
     note_dropped(paste0(
       "the top-down order of discrete y '",
@@ -3302,7 +3314,8 @@ NULL
 #' reported. A number on a discrete axis is a band of its own: it exports as
 #' text, which Vega-Lite sorts among the levels as vellumplot does, and a
 #' number imported there, which Vega-Lite does not sort among text, adds its
-#' band after the bands of the layers above it, where Vega-Lite places it.
+#' band after the bands of the layers above it (below them on a discrete y),
+#' where Vega-Lite places it.
 #'
 #' Every field carries its Vega-Lite `type`, read from the trained scale:
 #' `quantitative` for a continuous or binned scale, `temporal` for a date or
@@ -5079,6 +5092,10 @@ spec_from_vegalite <- function(
   # last
   x_field_seen <- FALSE
   x_number_after <- FALSE
+  # the same for a discrete y: the numbers (as text) that add their bands
+  # after a y field's layer, at the bottom, as Vega-Lite draws them last
+  y_field_seen <- FALSE
+  y_numbers_after <- character(0)
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -5259,10 +5276,14 @@ spec_from_vegalite <- function(
         ) {
           # a number on a discrete axis is a band of its own, not a
           # position among the bands, so it is its text
+          txt <- format(datum, digits = 15)
           if (identical(aes, "x") && x_field_seen) {
             x_number_after <<- TRUE
           }
-          deparse(format(datum, digits = 15))
+          if (identical(aes, "y") && y_field_seen) {
+            y_numbers_after <<- union(y_numbers_after, txt)
+          }
+          deparse(txt)
         } else if (is.logical(datum) && !is.na(datum)) {
           deparse(datum)
         } else if (is.numeric(datum) && is.finite(datum)) {
@@ -5369,6 +5390,7 @@ spec_from_vegalite <- function(
           is.null(def$bin)
       ) {
         discrete_y <<- union(discrete_y, def$field)
+        y_field_seen <<- TRUE
         srt <- def$sort
         # the sort Vega-Lite merges across the layers: none for a null
         # sort or an order with no field, which leave the domain unsorted
@@ -5937,7 +5959,8 @@ spec_from_vegalite <- function(
       independent = identical(vl$resolve$scale$y, "independent"),
       note_dropped = note_dropped,
       sorted = names(sorts),
-      layer_data = layer_data
+      layer_data = layer_data,
+      last = y_numbers_after
     )
     scales <- flipped$scales
     data <- flipped$data
