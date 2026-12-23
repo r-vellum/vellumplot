@@ -67,7 +67,12 @@ two snapshots:
   position, a tick break or a tick label, which follow from the fonts.
   Normal-page cases share `_snaps/layout-matrix.md` on every system
   (except those listed in `lm_per_system`, whose small boxes drop rows the
-  fonts decide).
+  fonts decide). The test "shared cases do not depend on the fonts" draws
+  each shared case again with the default text in a serif and in a
+  monospace family and fails, naming the case, when its structure moves:
+  such a case goes into `lm_per_system`, with its darwin and ci-linux
+  snapshots (the ci-linux one from the CI artifact, or copied from the
+  shared snapshot when CI passed it).
 * Which rows a squeezed page drops depends on text heights, so the cases on
   a mid, short or narrow page keep one structure snapshot per system:
   `_snaps/darwin/` from a local macOS run and `_snaps/ci-linux/` from the
@@ -83,7 +88,8 @@ two snapshots:
 * **Ink**, in `_snaps/darwin/layout-matrix.md`: one md5 of the SVG per case.
   Positions depend on the system fonts, so these hashes are compared only on
   a local macOS run; the test skips on CI and on other systems with a
-  message saying so. A change to a layout constant shows only here and in
+  message saying so. The comment above the ink test names the macOS
+  version, the fonts and the date the darwin snapshots were checked on. A change to a layout constant shows only here and in
   the corpus.
 
 A case whose output is wrong today keeps that output; its snapshot starts with
