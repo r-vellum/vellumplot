@@ -62,7 +62,7 @@
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough height for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, inset title, inset x-axis title, and inset x tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, inset title, inset x-axis title, and inset x tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) taller, or the inset taller, to keep them.
       cell-1-plot
@@ -81,7 +81,6 @@
           cell-1-strip-col-3
           cell-1-strip-row-1
           cell-1-strip-row-2
-          cell-1-axis-title-y
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -101,7 +100,6 @@
       text cell-1-strip-col-3: c
       text cell-1-strip-row-1: north
       text cell-1-strip-row-2: south
-      text cell-1-axis-title-y: y
       text cell-1-panel-area: A
       text cell-1-inset-1-axis-title-y: count
       key cell-1:p1-1:l1 (4)
@@ -651,22 +649,18 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=nested_collect sec=none coord=sf marginal=none inset=none xlab=short page=mid titles=none interact=tooltip anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles.
-      i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-1
           cell-1-axis-x-3
-          cell-1-axis-title-y
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g25, layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41, layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48}
           cell-2-axis-y-1
           cell-2-axis-x-3
-          cell-2-axis-title-y
       comp-1-legend
       cell-3-plot
         cell-3-plot-background
@@ -674,25 +668,19 @@
           cell-3-panel-1-1 {layer-1-sf-g49, layer-1-sf-g50, layer-1-sf-g51, layer-1-sf-g52, layer-1-sf-g53, layer-1-sf-g54, layer-1-sf-g55, layer-1-sf-g56, layer-1-sf-g57, layer-1-sf-g58, layer-1-sf-g59, layer-1-sf-g60, layer-1-sf-g61, layer-1-sf-g62, layer-1-sf-g63, layer-1-sf-g64, layer-1-sf-g65, layer-1-sf-g66, layer-1-sf-g67, layer-1-sf-g68, layer-1-sf-g69, layer-1-sf-g70, layer-1-sf-g71, layer-1-sf-g72}
           cell-3-axis-y-1
           cell-3-axis-x-3
-          cell-3-axis-title-y
       cell-4-plot
         cell-4-plot-background
         cell-4-panel-area
           cell-4-panel-1-1 {layer-1-sf-g73, layer-1-sf-g74, layer-1-sf-g75, layer-1-sf-g76, layer-1-sf-g77, layer-1-sf-g78, layer-1-sf-g79, layer-1-sf-g80, layer-1-sf-g81, layer-1-sf-g82, layer-1-sf-g83, layer-1-sf-g84, layer-1-sf-g85, layer-1-sf-g86, layer-1-sf-g87, layer-1-sf-g88, layer-1-sf-g89, layer-1-sf-g90, layer-1-sf-g91, layer-1-sf-g92, layer-1-sf-g93, layer-1-sf-g94, layer-1-sf-g95, layer-1-sf-g96}
           cell-4-axis-y-1
           cell-4-axis-x-3
-          cell-4-axis-title-y
       comp-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-1-axis-title-y: y
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-2-axis-title-y: y
       text comp-1-legend: grp | a | b | c
       text cell-3-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-3-axis-title-y: y
       text cell-4-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-4-axis-title-y: y
       text comp-2-legend: grp | a | b | c
       key cell-1:p1-1:l1 (24)
       key cell-2:p1-1:l1 (24)
@@ -988,16 +976,12 @@
                 mark-1-panel-1-1 {layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25}
                 mark-1-axis-y-3
                 mark-1-axis-x-3
-                mark-1-axis-title-y
-                mark-1-axis-title-x
           axis-y-1
           axis-x-3
           axis-title-y
           axis-title-x
       pan: panel-1-1, mark-1-panel-1-1
       text mark-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text mark-1-axis-title-y: y
-      text mark-1-axis-title-x: x
       text mark-1-panel-area: A title | A subtitle | A caption
       text axis-title-y: y
       text axis-title-x: x
@@ -1515,7 +1499,7 @@
     Output
       container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell y tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -1523,7 +1507,6 @@
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3}
           cell-1-axis-x-3
-          cell-1-axis-title-x
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -1534,12 +1517,9 @@
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
           cell-2-axis-x-3
-          cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-1-axis-title-x: x
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-2-axis-title-x: x
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
@@ -3254,68 +3234,68 @@
     Code
       cat(paste(lm_ids, hashes), sep = "\n")
     Output
-      case 01 b9d47d72aed0695ba3381cea70ae43a7
-      case 02 521438d3024604455efe938c7f33d554
-      case 03 521203dee6147dbe9d9a335a5c43ed24
-      case 04 b733408f015a4fa762fd18b2514b73bd
-      case 05 c0dfd7e99c2e289257518f2b97bb4906
-      case 06 dea0adb20bb6c79671746909ca97fc64
-      case 07 35afafcc8ed2a9bd4f95b9e3eddfb5a2
-      case 08 2b7e5c60ec807357c08d7ca8dedd8ac0
-      case 09 42df6f0d7376cc7ac92a216c320584d2
-      case 10 7e7ce7d88ea9e2c57b113d5ac60a4797
-      case 11 861a2cccf7a719ab049453641e1c82bc
-      case 12 e7a32a2519868f90edfba58bd7f88f83
-      case 13 4517fb47fc2e372b8971f3544d001800
-      case 14 f9e5d3b9bd94720e2af30154e5ef6c81
+      case 01 d611739dca8a1df6434c1fa9f032ef62
+      case 02 09ecf55a59364fa25d6032fee00e63f9
+      case 03 6fca8655952f70019d8859fe814dd1e8
+      case 04 a02ccd7cdeac9ed3f6968c7a4c7c3ec8
+      case 05 e4b1da546e1bd2ea503969c45ce396ec
+      case 06 2c7d64e868932adb090d8572769527dc
+      case 07 b5a6aa865fd70eda9c4cc558479eb630
+      case 08 1005a98db262f1eb0c999d62b4c94697
+      case 09 9b657b1cfd4e2b341b845bceae74d615
+      case 10 7b9b9ae9d3c2e4dabb8a60dea73f53d1
+      case 11 2ec24c83bd40df5324fe3f0af6ea67ab
+      case 12 90e842f86ac2a5ed563e42d58b0b09d6
+      case 13 820a7e66f5bacdf465a19abbd912e55d
+      case 14 9963543db5f72875bf77c21eec7f5d63
       case 15 7c80c49be06e48611843f9b0df72ad71
-      case 16 487536061af9a2c086da51194cc6f3ea
-      case 17 84c34978d186282e99a890bb84959db6
-      case 18 8d5b00110cbbca7a4104cc0cb662ce49
-      case 19 3771321bc3edf65d018336efdcc5f3e8 e19d4848f0969fce5020188bc1537541
-      case 20 7664dfbf4860eae3af5a658eda3fe586
-      case 21 485c1046b0fe432690e03e00eb03a2bc
-      case 22 0d214ec4fe28d75a862215f1e8d884bd
-      case 23 acf3e7399469fa8289dbaf89c02f775b
-      case 24 58af83847950f69ef594148e6ae0d8dc
-      case 25 f76325588b4cede7c21d734b89ecf866
-      case 26 cc386b681ab2a0f8076efc87be0a89a5
-      case 27 504ce6b037de4658e6b7195822baca8d
-      case 28 8e1b453ef56df2e57507a1100784f07b
-      case 29 12cd20c5fd4923c26a2399ae9d1870c0
-      case 30 7242202b03ad3da7570813c8d2613728
-      case 31 15ebe4556da394b9a808004f5e37bc85
-      case 32 ecb81247614c4f53cc99249d7d50c1f3
-      case 33 dfea3757de8cf929fec5b9b8e77579c6
-      case 34 9155a5992c93d48ab7b647da80e95036
-      case 35 419044c80a75e60aa466ccc54536f810
-      case 36 27a86f1897166385ccea145b47b16308 51938f12aa472dffb3d9ff30aad42815
-      case 37 ba49994c09acd472c2e5370abbf5b352
-      case 38 3fa12436d87dc265ad223fd4ab46f116 3cc719bcb93983450b5b30b7d1fb5305
+      case 16 99ea91d3677ddbaea8820731ebff07df
+      case 17 6de7f9c086776c3343b75a2694ce865a
+      case 18 912a60d60285dacc84b674b2690fe123
+      case 19 ca9b9fb8e5eb1805343cc1e4318c1274 eb30cb99293eede6e4803d13e54c7efc
+      case 20 187cd5b0dd6fe132ac4dff56717b507f
+      case 21 b1d17b74f620dc1dd2e9267c9769c7a2
+      case 22 38ee93a16672343763d0114f5f309fb8
+      case 23 79b01897a0d2613939e5d14b88de5940
+      case 24 c4aa2d0f4925bf80685eed4629389435
+      case 25 94f9836a60eb65fd02d439131c80ca4a
+      case 26 b81b4b00abecee2701c20e51c322e114
+      case 27 a2e6d164037c6121b2457956d5f855d6
+      case 28 292828482f2cc3dbbd733c16e5954d39
+      case 29 74f8b20db95f423e505de17ffd529c80
+      case 30 5d3b6f99559b3834a3385a91bce86dcb
+      case 31 40802084eb4fc66f759915603eedc8ef
+      case 32 d243d7119f7c4b9316eba996718817fa
+      case 33 8195d23668313fbfca18c55a8cbb416d
+      case 34 0f5fc767c7853e9f3422cd16d8e41d2b
+      case 35 ff830d39c7f50c0327ddd38591e18b08
+      case 36 4e862bf45233d4af27ced373bd868c20 8eab5c016298c92cd5e5a7d5bd61cf49
+      case 37 9f7c91bb449849d0e09144194a9f4577
+      case 38 fbc0c52a2a17d5f118bc4a0fb2aca243 0b30d9ba54c3bd85718daa122092e4eb
       case 39 4f54bb25da2d74a04c870e89e902f58c 0e87084c92710c004e94014ebdad5417
       case 40 cce8cf04b7827e09e17c3900d5f3a270
-      case 41 4366c6c9a0d24b16fdebe2e888c8271d
-      case 42 0eed8d6105ab5541f9e470b0084bafd1 3b334f397711bed98b3d21ead9e73642
-      case 43 769652ba17946d8bc3c7759cb271f500
-      case 44 2aeba600a0c41273727c1d1c9839201a
-      case 45 aed66675c38e39167cbe31a148de7e9f
-      case 46 3ec8dacad10c1510b73d8ed5f253120e
-      case 47 1def2c5a964c1608478b311fc9f04778
-      case 48 435dea2974492421ef4f47148462bf62
+      case 41 1ce0de66a7ed776d8b439795fb33a0e9
+      case 42 464ec801ba6390e3c24a0fa55eecd843 12105e5f8fcd69afbbd13095973af479
+      case 43 66b1588d88c9b6adff17d4e659aee990
+      case 44 d0d8e68c666f5f3b2b480c9e61da7eab
+      case 45 5666c1db48523d084a3c1319631a692a
+      case 46 83acb6e7df4052af415b883ef8054ae2
+      case 47 0a0499edebe5e6a894139833d7518216
+      case 48 c06394d27d56c568df212daa92ecf33d
       case 49 28625057ddfd1c8b87d29064ed342450
       case 50 d235b6e4f649f9023d750ca9cc7c33e7
       case 51 3d1e2e499653e5d482f8076371c93c37
-      case 52 9581122bea71e0065b7dcbe8b4ece5a6
-      case 53 ad2353a536d1131fb621361f32d0616e
-      case 54 698c1d18b996b3599af80c47177967c4 21c6b888f75acbe51bf3050f623678a7
-      case 55 d3e1ab3eb4ee21c3d2cd0ba4f8b3ad6f
-      case 56 323b98a527670670d42df3103e61837e 383893151779e9fcf19a52e6c529358b
-      case 57 c357a81c66f1fafa28381dfb966f60e0
-      case 58 fd5cb8e815038e3ed0dcb388e7609a4e
-      case 59 2e42bed44dcafea4cddd7d11709ba7cf
+      case 52 ebd471e66c1eb1bc9a70e0cc4bec94e9
+      case 53 45cc897cf8a943f6e5e320374112b2c9
+      case 54 3ec112ef27c5dfe1100622d2b769f2ec 539cf8f3313a120a48f29c41b87ac8e2
+      case 55 78415e99daa7ef0f37dc0f7ad169b52d
+      case 56 397856adf5e3e4c27655963fca68dc8c 164e751994e50fdb36ff03e4601e8c89
+      case 57 ee19379d37a79d27ef66e55962089b69
+      case 58 05cd5c67bcb11a8be32dc037e64ce67e
+      case 59 40610f89b7f0fcdd59496a0ee6f49c3d
       case 60 7a4c162bf6bfb562267fd4b8dc2928b7
-      case 61 809c4521c7dc9b5c491eb38a1a233750 83d2865f03ca10deeb80d53049a81f5e
-      case 62 1386b2adcbd553c22eaaf1d8b87c39f3 a105481e30c90664c5f32ce24470f170
+      case 61 93e8529bae48764dabb117af07d6b1be 0daa83b585e72732419a0d7d14066e40
+      case 62 e38b7bdae741eeebe17daab4a63c9a23 fca2fb8976f3f2aa83eb0078afc3e366
       case 63 error
       case 64 error
       case 65 error
@@ -3325,35 +3305,35 @@
       case 69 error
       case 70 error
       case 71 error
-      case 72 01a9124d4cfbd41ac904a350b24eeb87
-      case 73 cca7b27c0374649309de4c63863db47e
-      case 74 e718768692d9d2f79d6e03b0539432f1
-      case 75 0c67aa912ee23ee0188e505fa4dada24
-      case 76 664e460616daa306109c4c1671dcadea
-      case 77 494fcdb35e163563ec2c1c1c86f8d03c
-      case 78 904d2e070238d2be1fd4b42a0a0478b9
-      case 79 89f08feee99bf41f7c7e3c71e62d1bd6
-      case 80 5a3cc38d61652ae29cb5614acf6c00ed
-      case 81 6450baec97bb73b648fad1b4b1d6f307
-      case 82 bd5486d56eb359533814099aa3b9cdd6
-      case 83 c36d318450e37ba185ea4b74fc2af5a2
-      case 84 d922f1c4eb234e6c56031a9e31d544de
-      case 85 bb69eb1d9bd015a7833ec1e1ff6086ac
+      case 72 08bb40fee3d419a5f5752ed417b26287
+      case 73 8ff8c8d50a7d2917ea064fa08dac099c
+      case 74 a23e913b12ce15a8b6f8ab52d1c78dd2
+      case 75 8ae6dd3c89bd20368a8dbe65c8e601b5
+      case 76 813f3cfb5d3f1714eb619f9471c80571
+      case 77 053b776f9b5f4f631306bf7ab58dc5a9
+      case 78 c8636710eb388ce548df48ddfaa82623
+      case 79 e0a1c4eb9da378befe15bc1cdab4b64f
+      case 80 220cb045a01227da3ef33af763e137ae
+      case 81 ce67cf13926b8b4599941a59d309280b
+      case 82 ab2be5f82542956e53fd0cd13a7c8ab5
+      case 83 ce5996ba6ddf8e702027d4c1776d68a4
+      case 84 dea20a9639f4c4621e09757764b075dd
+      case 85 029db5915ea0a77012594d7b1b6720f2
       case 86 error
-      case 87 1b889bfc20b04997f186c5eb43fa4db1
-      case 88 d90daf1933065e0e9a9c8db73ccd5c2d 9dde99d12d70d57adee25d0c14e86c0c
-      case 89 8825fa93aa03f4c6be2a0d3f9955dc40
-      case 90 fdf11c719d3fe5c7cf419a90324b6f62
-      case 91 714cb3125dbc9880e3e5778bdaf28b83
-      case 92 391d069f9de87ff46d5349eed8002a0d
-      case 93 edc4dec35059a3c5cc6d2c0aab8b2fde
-      case 94 613382ebc9449a1f41aafa7d242db8f4
-      case 95 6dca5c9ff89a52210581f01fcdb2df08
-      case 96 2dc1ec9f65e61f017fa8e10ea5991bbe
-      case 97 13c785c0d3493e552a691f310e807008
-      case 98 ed8db651adbbf4b2e783fc54b531739a
-      case 99 38c8afd54382ad3e9d9d82cb66c7ee25
-      case 100 208cb8e5ef7d8e303ee942e6bc9ccf2c
-      case 101 b9b45dd5a6d188cd18a91714977bd184
-      case 102 df36eef45578fb34d849f716bd6dec89
+      case 87 440729c861023db1a8b9b91cccfd6fd2
+      case 88 f95974deecbf8ae91c92774448f96433 ae971dbeb66bbb1fa27b7d0eb522cfc6
+      case 89 7cf20e7992ea2255a6f66104e64ee083
+      case 90 83b497f376e2d5fd72196b9bce8d7868
+      case 91 2b1ec6b9f462f6d03ba012db76084625
+      case 92 28bf7feac467e3dc87d38042bcb215bb
+      case 93 6fab4ef01afb0ca83c9fc09545ef5603
+      case 94 3059792a6f8466697e64370fb7bc5844
+      case 95 607bb77045137698f500cdcca53e51bd
+      case 96 53bb4a1ad63410fc06b296645e2d0bc2
+      case 97 5254c170bdf438e9a129ff74d0408798
+      case 98 1f00f60630879efdeee3ea4368cfd98d
+      case 99 cfd16f195402bcc335ca790eabae4c46
+      case 100 52539330b3df68216fdf6c15e44573ea
+      case 101 51a3d75a51abe1291ac66463bb99d69e
+      case 102 c6aa1973def1235c25184646e21f02f8
 
