@@ -1276,10 +1276,11 @@ test_that("a constant on a discrete axis exports as a datum of the scale's type"
     mark_point(x = g, y = a) |>
     mark_text(x = 1, y = a, label = lab)
   vl <- spec_to_vegalite(p)
-  # as text, which Vega-Lite sorts among the levels as vellumplot does
+  # a number is a band position: band 1 is the level "p", as vellumplot
+  # draws it
   expect_identical(
     vl$layer[[2]]$encoding$x,
-    list(datum = "1", type = "nominal")
+    list(datum = "p", type = "nominal")
   )
 })
 

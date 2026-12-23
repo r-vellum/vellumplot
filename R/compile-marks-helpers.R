@@ -702,41 +702,91 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
 }
 
 # For each resolved shape, the SVG path `d` to draw it as a vector icon, or NA
-# for a built-in marker. A `.svg` file is read and its `<path d=...>` attributes
-# concatenated (icon sets ship exactly these paths); any other non-builtin
-# string is taken to be a `d` already. `svg_grob()` (vellum) parses the `d`;
-# vellumplot only does the four lines of xml2 for the file case.
+# for a built-in marker. Any non-builtin string other than a `.svg` file is
+# taken to be a `d` already; see `.shape_svg()` for files.
 .shape_svg_d <- function(shape) {
-  # Resolved once per distinct shape, then mapped back (one per point otherwise).
+  .shape_svg(shape)$d
+}
+
+# For each resolved shape, `d` (as `.shape_svg_d()`) and `viewbox`: a list of
+# the `c(xmin, ymin, width, height)` each icon is sized by in
+# `vellum::svg_grob()`, NULL to size it by its ink. A `.svg` file is parsed
+# once per distinct shape, not once per point: its `<path d=...>` attributes
+# are concatenated (icon sets ship exactly these paths) and its `viewBox` kept,
+# so the icons of one set keep their relative sizes.
+.shape_svg <- function(shape) {
   shape <- as.character(shape)
   u <- unique(shape)
-  d <- vapply(
-    u,
-    function(s) {
-      if (is.na(s) || .shape_parts(s)$marker %in% .BUILTIN_SHAPES) {
-        return(NA_character_)
-      }
-      if (grepl("\\.svg$", s, ignore.case = TRUE) && file.exists(s)) {
-        .need_pkg("xml2", "SVG-file markers (shape = a .svg path)")
-        doc <- xml2::read_xml(s)
-        ds <- xml2::xml_attr(
-          xml2::xml_find_all(doc, ".//*[local-name()='path']"),
-          "d"
-        )
-        ds <- ds[!is.na(ds)]
-        if (!length(ds)) {
-          cli::cli_abort(
-            "SVG file {.file {s}} has no {.field <path d=...>} to draw."
-          )
-        }
-        return(paste(ds, collapse = " "))
-      }
-      s # already a path `d`
-    },
-    character(1),
-    USE.NAMES = FALSE
+  parsed <- lapply(u, function(s) {
+    if (is.na(s) || .shape_parts(s)$marker %in% .BUILTIN_SHAPES) {
+      return(list(d = NA_character_, viewbox = NULL))
+    }
+    if (grepl("\\.svg$", s, ignore.case = TRUE) && file.exists(s)) {
+      return(.read_svg_shape(s))
+    }
+    list(d = s, viewbox = NULL) # already a path `d`
+  })
+  i <- match(shape, u)
+  list(
+    d = vapply(parsed, `[[`, "", "d")[i],
+    viewbox = lapply(parsed, `[[`, "viewbox")[i]
   )
-  d[match(shape, u)]
+}
+
+.read_svg_shape <- function(file) {
+  .need_pkg("xml2", "SVG-file markers (shape = a .svg path)")
+  doc <- xml2::read_xml(file)
+  # local-name() so it matches whether or not the SVG carries a namespace.
+  ds <- xml2::xml_attr(
+    xml2::xml_find_all(doc, ".//*[local-name()='path']"),
+    "d"
+  )
+  ds <- ds[!is.na(ds)]
+  if (!length(ds)) {
+    cli::cli_abort(
+      "SVG file {.file {file}} has no {.field <path d=...>} to draw."
+    )
+  }
+  others <- xml2::xml_find_all(
+    doc,
+    paste0(
+      ".//*[local-name()='circle' or local-name()='rect' or ",
+      "local-name()='ellipse' or local-name()='line' or ",
+      "local-name()='polyline' or local-name()='polygon']"
+    )
+  )
+  if (length(others)) {
+    # The file is read again for every layer and legend key that uses it, so
+    # the warning is given once per file per session.
+    cli::cli_warn(
+      c(
+        "SVG file {.file {file}} draws its {.code <path>} elements only.",
+        i = "Ignored {length(others)} other shape{?s}."
+      ),
+      .frequency = "once",
+      .frequency_id = paste0("vellumplot-svg-shape-", normalizePath(file))
+    )
+  }
+  list(
+    d = paste(ds, collapse = " "),
+    viewbox = .svg_viewbox(xml2::xml_attr(doc, "viewBox"))
+  )
+}
+
+# An SVG `viewBox` attribute as `c(xmin, ymin, width, height)`, or NULL when it
+# is missing, malformed or empty (zero width or height): such an icon is sized
+# by its ink.
+.svg_viewbox <- function(attr) {
+  if (is.na(attr)) {
+    return(NULL)
+  }
+  vb <- suppressWarnings(as.numeric(
+    strsplit(trimws(attr), "[[:space:],]+")[[1L]]
+  ))
+  if (length(vb) != 4L || anyNA(vb) || !(vb[3L] > 0 && vb[4L] > 0)) {
+    return(NULL)
+  }
+  vb
 }
 
 # Resolve a layer's opacity: a mapped alpha channel (via the trained alpha

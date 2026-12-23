@@ -28,12 +28,9 @@ Imports:
     stats,
     utils,
     vellum (>= 0.23.0),
-    viridisLite,
-    xml2
+    viridisLite
 Remotes:
-    r-vellum/vellum,
-    schochastics/edgebundle,
-    schochastics/graphlayouts
+    r-vellum/vellum
 Suggests:
     brand.yml,
     classInt,
@@ -57,7 +54,8 @@ Suggests:
     systemfonts (>= 1.2.0),
     testthat (>= 3.0.0),
     vctrs,
-    withr
+    withr,
+    xml2
 Config/testthat/edition: 3
 Collate:
     'vellumplot-package.R'

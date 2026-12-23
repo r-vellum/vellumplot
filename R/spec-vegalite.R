@@ -3814,6 +3814,33 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         ) {
           const$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
         }
+        # A number on an axis of categories is a band position (1 is the
+        # first level): Vega-Lite would read it as one more category, so a
+        # whole band exports as its level, and a position between bands is
+        # reported.
+        psc <- trained[[pos]]
+        if (
+          pos %in%
+            c("x", "y") &&
+            isTRUE(psc$discrete) &&
+            .is_plain_number(RL$values[[aes]]) &&
+            is.numeric(const$datum)
+        ) {
+          band <- const$datum
+          if (
+            length(band) == 1L &&
+              band == round(band) &&
+              band >= 1 &&
+              band <= length(psc$levels)
+          ) {
+            const$datum <- psc$levels[[band]]
+          } else {
+            .vl_note(
+              notes,
+              paste0("constant ", aes, " between the bands of a discrete axis")
+            )
+          }
+        }
         # vellumplot sorts a number's band on a discrete axis as its text,
         # among the others; Vega-Lite sorts a number apart from text
         if (

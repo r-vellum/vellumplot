@@ -20,7 +20,7 @@ scale_color_hue(
   l = 65,
   h.start = 0,
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -35,7 +35,7 @@ scale_colour_hue(
   l = 65,
   h.start = 0,
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -50,7 +50,7 @@ scale_fill_hue(
   l = 65,
   h.start = 0,
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -62,7 +62,7 @@ scale_color_grey(
   plot,
   start = 0.2,
   end = 0.8,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -74,7 +74,7 @@ scale_colour_grey(
   plot,
   start = 0.2,
   end = 0.8,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -86,7 +86,7 @@ scale_fill_grey(
   plot,
   start = 0.2,
   end = 0.8,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -97,7 +97,7 @@ scale_fill_grey(
 scale_color_ordinal(
   plot,
   option = "viridis",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -108,7 +108,7 @@ scale_color_ordinal(
 scale_colour_ordinal(
   plot,
   option = "viridis",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -119,7 +119,7 @@ scale_colour_ordinal(
 scale_fill_ordinal(
   plot,
   option = "viridis",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -138,7 +138,8 @@ scale_fill_ordinal(
 
 \item{direction}{\code{1} runs clockwise round the wheel, \code{-1} anticlockwise.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{breaks, labels}{The levels the legend shows and their labels (one per
 shown level, a vector named by level, or a function). \code{breaks} may also

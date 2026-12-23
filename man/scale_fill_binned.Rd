@@ -28,7 +28,7 @@ scale_fill_binned(
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
-  name = NULL,
+  name = waiver(),
   show.limits = FALSE
 )
 
@@ -40,7 +40,7 @@ scale_color_binned(
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
-  name = NULL,
+  name = waiver(),
   show.limits = FALSE
 )
 
@@ -48,7 +48,7 @@ scale_color_steps(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -62,7 +62,7 @@ scale_colour_steps(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -76,7 +76,7 @@ scale_fill_steps(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -92,7 +92,7 @@ scale_color_steps2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -106,7 +106,7 @@ scale_color_stepsn(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -121,7 +121,7 @@ scale_color_fermenter(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -135,7 +135,7 @@ scale_color_viridis_b(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -151,7 +151,7 @@ scale_fill_steps2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -165,7 +165,7 @@ scale_fill_stepsn(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -180,7 +180,7 @@ scale_fill_fermenter(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -194,7 +194,7 @@ scale_fill_viridis_b(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -210,7 +210,7 @@ scale_colour_steps2(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -224,7 +224,7 @@ scale_colour_stepsn(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -239,7 +239,7 @@ scale_colour_fermenter(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -253,7 +253,7 @@ scale_colour_viridis_b(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -296,7 +296,8 @@ boundaries; \code{NULL} draws no labels (the keys stay). As in ggplot2,
 keys it: neither the stepped colour bar, \code{\link[=guide_legend]{guide_legend()}} nor
 \code{\link[=guide_bins]{guide_bins()}}. Default \code{"grey80"}.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{show.limits}{Under \code{"extended"}, also label the outer class
 boundaries: the limits, the data range around explicit \code{breaks}, or the
