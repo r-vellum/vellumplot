@@ -171,6 +171,10 @@ for the position axes, pass <code><a href="guide_axis.html">guide_axis()</a></co
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Named by aesthetic, e.g. <code>guides(color = "none", shape = guide_legend(reverse = TRUE))</code>.
+A guide may be named by a string, as in ggplot2: <code>"legend"</code>,
+<code>"colourbar"</code> (<code>"colorbar"</code>), <code>"coloursteps"</code> (<code>"colorsteps"</code>), <code>"bins"</code>,
+<code>"bivariate"</code>, <code>"axis"</code> or <code>"axis_logticks"</code> stands for that
+<code>guide_*()</code> function with its defaults, and <code>"none"</code> for <code>guide_none()</code>.
 <code>x.sec</code> and <code>y.sec</code> take the secondary axes' guides, <code><a href="guide_axis.html">guide_axis()</a></code> or
 <code>"none"</code>, over a <code>sec_axis(guide = )</code>; on a scale with no <code>sec.axis</code> an
 axis guide duplicates the primary axis (continuous, discrete or date),

@@ -90,8 +90,12 @@ guide_colorsteps(
 - ...:
 
   Named by aesthetic, e.g.
-  `guides(color = "none", shape = guide_legend(reverse = TRUE))`.
-  `x.sec` and `y.sec` take the secondary axes' guides,
+  `guides(color = "none", shape = guide_legend(reverse = TRUE))`. A
+  guide may be named by a string, as in ggplot2: `"legend"`,
+  `"colourbar"` (`"colorbar"`), `"coloursteps"` (`"colorsteps"`),
+  `"bins"`, `"bivariate"`, `"axis"` or `"axis_logticks"` stands for that
+  `guide_*()` function with its defaults, and `"none"` for
+  `guide_none()`. `x.sec` and `y.sec` take the secondary axes' guides,
   [`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
   or `"none"`, over a `sec_axis(guide = )`; on a scale with no
   `sec.axis` an axis guide duplicates the primary axis (continuous,

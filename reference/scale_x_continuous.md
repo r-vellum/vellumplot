@@ -193,9 +193,9 @@ scale_y_discrete(
 
   The axis guide:
   [`guide_axis()`](https://r-vellum.github.io/vellumplot/reference/guide_axis.md)
-  to stagger, rotate or thin the labels, `"none"` for no labels or
-  ticks, or `NULL` (default) for the plain axis. Same as `guides(x = )`
-  / `guides(y = )`.
+  to stagger, rotate or thin the labels (or the string `"axis"`),
+  `"none"` for no labels or ticks, or `NULL` (default) for the plain
+  axis. Same as `guides(x = )` / `guides(y = )`.
 
 - ...:
 
