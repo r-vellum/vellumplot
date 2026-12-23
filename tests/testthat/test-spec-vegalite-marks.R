@@ -653,6 +653,34 @@ test_that("a box plot with a fill alone keeps its grey20 outlines in Vega-Lite",
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
 })
 
+test_that("a box plot sets its groups side by side on the offset channel", {
+  d <- data.frame(
+    g = rep(c("a", "b"), each = 6),
+    f = rep(c("u", "v"), 6),
+    v = c(1:6, 3:8)
+  )
+  # vellumplot sets a box plot's groups side by side at any position;
+  # Vega-Lite's boxplot does so on xOffset, as a bar does
+  for (pos in c("identity", "dodge2")) {
+    vl <- spec_to_vegalite(
+      vplot(d) |> mark_boxplot(x = g, y = v, fill = f, position = pos)
+    )
+    expect_identical(vl$encoding$xOffset, list(field = "f", type = "nominal"))
+  }
+  # up a discrete y, its first group lowest
+  vl <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = v, y = g, fill = f))
+  expect_identical(vl$encoding$yOffset$field, "f")
+  expect_true(vl$encoding$yOffset$scale$reverse)
+  # one box per band (filled by the band's own field) is not offset
+  vl <- spec_to_vegalite(vplot(d) |> mark_boxplot(x = g, y = v, fill = g))
+  expect_null(vl$encoding$xOffset)
+  validate <- vegalite_validator()
+  expect_true(validate(spec_to_vegalite(
+    vplot(d) |> mark_boxplot(x = g, y = v, fill = f),
+    json = TRUE
+  )))
+})
+
 test_that("a box plot whose outliers Vega-Lite fills in another colour is reported", {
   d <- data.frame(
     g = rep(c("a", "b"), each = 5),
