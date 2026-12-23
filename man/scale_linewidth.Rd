@@ -10,7 +10,7 @@ scale_linewidth(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   labels = waiver(),
   oob = NULL
 )
@@ -20,7 +20,7 @@ scale_linewidth_continuous(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   labels = waiver(),
   oob = NULL
 )
@@ -36,7 +36,8 @@ default \code{c(0.5, 4)}.}
 \item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
 them, or \code{NULL} for no legend.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{labels}{Legend labels: a vector (one per break) or a labelling
 function of the breaks, such as \code{\link[scales:label_comma]{scales::label_comma()}}; \code{\link[=waiver]{waiver()}} (the

@@ -444,8 +444,7 @@ NULL
 # size, those whose glyphs would overlap a kept neighbour thin by the
 # overlap rule (`.overlap_keep()`); all of them when the size is unknown.
 # As for a y axis (`.axis_keep()`), a label's room is its glyphs' height,
-# not its line box, and labels that only touch (overlapping by less than
-# `.TOUCH_SHARE`) are kept.
+# not its line box, and kept labels' glyphs do not overlap.
 .polar_radius_keep <- function(ctx, rbreaks, labs, el) {
   n <- length(rbreaks)
   half <- ctx$half_mm %||% NA_real_
@@ -461,8 +460,7 @@ NULL
       max(box - em + .GLYPH_EM * em, 0)
     },
     0
-  ) *
-    (1 - .TOUCH_SHARE)
+  )
   ok <- is.finite(rr)
   keep <- rep(FALSE, n)
   keep[ok] <- .overlap_keep(rr[ok] * half, h[ok])
@@ -2426,13 +2424,14 @@ NULL
   col <- .shape_col(sp$style, col)
   size_mm <- size_mm * .shape_size_factor(sp$style, sp$marker)
   shape <- sp$marker
-  d <- .shape_svg_d(shape)
-  if (!is.na(d)) {
+  icon <- .shape_svg(shape)
+  if (!is.na(icon$d)) {
     return(vellum::svg_grob(
-      d,
+      icon$d,
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.5, "npc"),
       size = vellum::vl_unit(2 * size_mm, "mm"),
+      viewbox = icon$viewbox[[1L]],
       gp = vellum::vl_gpar(fill = fill, col = col, alpha = alpha)
     ))
   }

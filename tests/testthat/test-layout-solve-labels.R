@@ -491,12 +491,96 @@ test_that("tick labels that collide thin at every width", {
   ]
   ylab <- ylab[order(ylab$y0), ]
   if (nrow(ylab) > 1L) {
-    # (labels that overlap by less than `.TOUCH_SHARE` of their height only
-    # touch, and are kept)
     n <- nrow(ylab)
-    h <- ylab$y1 - ylab$y0
-    touch <- .TOUCH_SHARE * pmax(h[-1], h[-n])
-    expect_true(all(ylab$y0[-1] >= ylab$y1[-n] - touch - 0.5))
+    expect_true(all(ylab$y0[-1] >= ylab$y1[-n] - 0.5))
+  }
+})
+
+test_that("kept y tick labels of a short facet_grid() do not overlap", {
+  el <- .resolve_theme(.theme_default())[["axis.text.y"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  # from 2.5 in to 2.8 in tall the six labels' line boxes overlap: the
+  # kept ones' glyphs do not
+  for (h in c(2.5, 2.6, 2.7, 2.8)) {
+    p <- vplot(mtcars, width = 3, height = h) |>
+      mark_point(x = wt, y = mpg) |>
+      facet_grid(cyl ~ am)
+    s <- layout_scene(p)
+    tx <- drawn_text(s)
+    pn <- scene_panels(s)
+    p11 <- pn[pn$name == "panel-1-1", ]
+    ylab <- tx[
+      tx$x1 <= p11$px0 + 1 &
+        tx$y0 >= p11$py0 - 6 &
+        tx$y1 <= p11$py1 + 6 &
+        grepl("^[0-9]+$", tx$label),
+    ]
+    expect_gt(nrow(ylab), 1L)
+    ylab <- ylab[order(ylab$y0), ]
+    centre <- px_mm((ylab$y0 + ylab$y1) / 2)
+    glyph <- vapply(
+      ylab$label,
+      function(l) {
+        box <- .tick_label_box(l, el, NA_real_)[["h"]]
+        box - em + .GLYPH_EM * em
+      },
+      0
+    )
+    n <- length(centre)
+    expect_true(all(diff(centre) >= (glyph[-1] + glyph[-n]) / 2 - 1e-6))
+  }
+})
+
+test_that("kept x tick labels of a faceted scatter plot do not overlap", {
+  # (`penguins` ships with R from 4.5.0)
+  skip_if(getRversion() < "4.5.0")
+  pen <- get("penguins", envir = asNamespace("datasets"))
+  pen <- pen[complete.cases(pen), ]
+  p <- vplot(pen, width = 7, height = 4.5) |>
+    mark_point(
+      x = flipper_len,
+      y = body_mass,
+      color = species,
+      size = 1.6
+    ) |>
+    facet_wrap(~island) |>
+    labs(
+      title = "Body mass by island",
+      x = "flipper length (mm)",
+      y = "body mass (g)",
+      color = "species"
+    )
+  s <- layout_scene(p)
+  tx <- drawn_text(s)
+  pn <- scene_panels(s)
+  pn <- pn[startsWith(pn$name, "panel-"), ]
+  expect_identical(nrow(pn), 3L)
+  el <- .resolve_theme(.theme_default())[["axis.text.x"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  for (i in seq_len(nrow(pn))) {
+    xlab <- tx[
+      grepl("^[0-9]{3}$", tx$label) &
+        tx$y0 >= pn$py1[i] - 1 &
+        (tx$x0 + tx$x1) / 2 >= pn$px0[i] &
+        (tx$x0 + tx$x1) / 2 <= pn$px1[i],
+    ]
+    expect_gt(nrow(xlab), 1L)
+    xlab <- xlab[order(xlab$x0), ]
+    # each kept label's measured width, and a word space between neighbours
+    w <- vapply(
+      xlab$label,
+      function(l) {
+        vellum::vl_convert(
+          vellum::grobwidth(.axis_text_grob(l, el, c("centre", "centre"))),
+          "mm"
+        )
+      },
+      0
+    )
+    centre <- px_mm((xlab$x0 + xlab$x1) / 2)
+    n <- length(centre)
+    need <- (w[-1] + w[-n]) / 2 + .TICK_GAP_EM * em
+    expect_true(all(diff(centre) >= need - 1e-6))
   }
 })
 
@@ -561,11 +645,11 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
     r <- tx[tx$label %in% c("10", "15", "20", "25", "30", "35"), ]
     r[order(r$y0), ]
   }
-  # a label's room up the spoke is its glyphs' height, not its line box, less
-  # the share by which neighbours may touch: what `.polar_radius_keep()` uses
+  # a label's room up the spoke is its glyphs' height, not its line box:
+  # what `.polar_radius_keep()` uses
   glyph_mm <- function(label) {
     box <- .tick_label_box(label, el, NA_real_)[["h"]]
-    max(box - em + .GLYPH_EM * em, 0) * (1 - .TOUCH_SHARE)
+    max(box - em + .GLYPH_EM * em, 0)
   }
   # (near the thinning limit the kept labels' line boxes can overlap while
   # their glyphs do not: on macOS fonts, from 1.1 in to 1.5 in)
@@ -583,7 +667,7 @@ test_that("polar radius labels thin on a small panel by their glyph heights", {
   expect_lt(nrow(radius_labels(1.02)), nrow(tx))
   # three labels spaced between their glyph height and their line box height
   # all stay: the glyphs do not overlap, though the line boxes would
-  line_mm <- .tick_label_box("10", el, NA_real_)[["h"]] * (1 - .TOUCH_SHARE)
+  line_mm <- .tick_label_box("10", el, NA_real_)[["h"]]
   step <- (glyph_mm("10") + line_mm) / 2
   ctx <- list(half_mm = 1, r_map = identity)
   labs <- list("10", "20", "30")

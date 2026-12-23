@@ -21,7 +21,7 @@ scale_color_viridis_c(
   option = "viridis",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   oob = NULL
@@ -32,7 +32,7 @@ scale_color_viridis_d(
   option = "viridis",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   drop = TRUE
 )
 
@@ -41,7 +41,7 @@ scale_fill_viridis_c(
   option = "viridis",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   oob = NULL
@@ -52,7 +52,7 @@ scale_fill_viridis_d(
   option = "viridis",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   drop = TRUE
 )
 
@@ -61,7 +61,7 @@ scale_color_brewer(
   palette = "Blues",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   type = "seq",
   direction = 1,
   drop = TRUE
@@ -72,7 +72,7 @@ scale_fill_brewer(
   palette = "Blues",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   type = "seq",
   direction = 1,
   drop = TRUE
@@ -83,7 +83,7 @@ scale_color_distiller(
   palette = "Blues",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   type = "seq",
   direction = -1,
   limits = NULL,
@@ -96,7 +96,7 @@ scale_fill_distiller(
   palette = "Blues",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   type = "seq",
   direction = -1,
   limits = NULL,
@@ -109,7 +109,7 @@ scale_colour_viridis_c(
   option = "viridis",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   oob = NULL
@@ -120,7 +120,7 @@ scale_colour_viridis_d(
   option = "viridis",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   drop = TRUE
 )
 
@@ -129,7 +129,7 @@ scale_colour_brewer(
   palette = "Blues",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   type = "seq",
   direction = 1,
   drop = TRUE
@@ -140,7 +140,7 @@ scale_colour_distiller(
   palette = "Blues",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   type = "seq",
   direction = -1,
   limits = NULL,
