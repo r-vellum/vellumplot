@@ -5128,7 +5128,7 @@ spec_from_vegalite <- function(
         unsorted <- ("sort" %in% names(def) && is.null(srt)) ||
           (is.list(srt) && !is.null(names(srt)) && all(names(srt) == "order"))
         if (!unsorted) {
-          key <- if (is.null(srt)) {
+          key <- if (is.null(srt) || identical(srt, "ascending")) {
             "ascending"
           } else {
             paste(deparse(srt), collapse = "")

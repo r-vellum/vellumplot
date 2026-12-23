@@ -601,7 +601,12 @@ test_that("layers that sort a discrete y differently sort it ascending, reported
     expect_identical(y_levels(vl), c("d", "c", "a")),
     "conflicting sorts of discrete y 'a'"
   )
+  # a sort given as "ascending" is the default, no conflict
+  vl$layer[[1]]$encoding <- c(y(sort = "ascending"), x)
+  vl$layer[[2]]$encoding <- c(y(), x)
+  expect_no_warning(expect_identical(y_levels(vl), c("d", "c", "a")))
   # a null sort leaves the order to the other layer's
+  vl$layer[[1]]$encoding <- c(y(sort = "descending"), x)
   vl$layer[[2]]$encoding <- c(
     list(y = list(field = "a", type = "nominal", sort = NULL)),
     x
