@@ -73,10 +73,10 @@ pj[, c("id", "mark", "n_rows")]
 pe <- provenance_join(p, level = "element")
 head(pe[, c("id", "element", "n_rows", "x", "y")])
 #>                 id element n_rows        x        y
-#> 1 layer-1-point-g1       1      1 201.5600 181.4828
-#> 2 layer-1-point-g1       2      1 227.4424 181.4828
-#> 3 layer-1-point-g1       3      1 171.1102 160.9321
-#> 4 layer-1-point-g1       4      1 261.9522 176.9160
-#> 5 layer-1-point-g1       5      1 284.7896 207.7421
-#> 6 layer-1-point-g1       6      1 286.8196 214.5924
+#> 1 layer-1-point-g1       1      1 196.2421 182.6823
+#> 2 layer-1-point-g1       2      1 223.7227 182.6823
+#> 3 layer-1-point-g1       3      1 163.9121 160.2541
+#> 4 layer-1-point-g1       4      1 260.3634 177.6983
+#> 5 layer-1-point-g1       5      1 284.6110 211.3406
+#> 6 layer-1-point-g1       6      1 286.7663 218.8167
 ```
