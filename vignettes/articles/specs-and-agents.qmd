@@ -180,6 +180,15 @@ values, so Vega-Lite picks its own ticks, and labels them in the viewer's
 zone, which matches vellumplot's labels only when it is the zone of the R
 session that drew the plot.
 
+A discrete field whose values mix JSON numbers and text (`"b"`, `2`, `"a"`,
+`10`) imports as text. When a layer adds a number to its axis as a `datum`,
+the two can order the axis differently. Vega sorts the values together with
+the datum, but it compares a number with a text as neither smaller nor
+larger, so the order it draws (`b, 2, a, 5, 10`) follows the data's row
+order more than any sort. `spec_from_vegalite()` sorts them all as text
+(`10, 2, 5, a, b`). Write such a field as all text or all numbers to get
+the same axis in both.
+
 ## Provenance: tracing a plot back to its data
 
 Every drawn element keeps a stable id tying it to the data rows that produced it.

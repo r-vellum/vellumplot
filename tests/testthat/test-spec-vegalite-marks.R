@@ -120,6 +120,26 @@ test_that("a curved interpolation or points over a line are reported on import",
     ))),
     "interpolate 'basis' and mark property 'line'"
   )
+  # an empty object draws the overlay with its defaults
+  expect_warning(
+    spec_from_vegalite(view(list(
+      type = "area",
+      line = setNames(list(), character())
+    ))),
+    "mark property 'line' \\(drawn over the area\\)"
+  )
+  # as does one the spec's config sets for every line, unless the mark
+  # turns it off
+  cfg <- function(mark) {
+    v <- view(mark)
+    v$config <- list(line = list(point = TRUE))
+    v
+  }
+  expect_warning(
+    spec_from_vegalite(cfg("line")),
+    "mark property 'point' \\(drawn over the line\\)"
+  )
+  expect_no_warning(spec_from_vegalite(cfg(list(type = "line", point = FALSE))))
   # transparent points draw nothing, and a step is a step mark
   expect_no_warning(
     spec_from_vegalite(view(list(type = "line", point = "transparent")))
