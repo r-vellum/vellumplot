@@ -708,3 +708,28 @@ label whole, box then text, so a later label hides the one under it.
 Why: a layer of labels is two grobs, one for the boxes and one for the
 texts, which keeps a large layer fast. Use `repel = TRUE` to keep labels
 apart.
+
+## Drawing
+
+### A plot given a size keeps it when printed
+
+Printing a plot lays it out for the device it is drawn in, like ggplot2:
+in the Plots pane, text wraps, axis labels thin and legends change
+columns for the size of the pane, and resizing the pane lays it out
+again. A `width` or `height` given to
+[`vplot()`](https://r-vellum.github.io/vellumplot/reference/vplot.md)
+(or to a composition) is kept instead: the plot is laid out at that
+size, as
+[`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
+and an HTML knit lay it out, and the device draws that layout at its own
+size. A ggplot has no size of its own, so it always takes the device’s.
+
+Why: a size you set is the size the plot is designed for, and printing
+to a device of that size gives the same layout as saving it. To lay a
+plot out for the pane, leave `width` and `height` at their defaults.
+
+A plot left at its default size knits by its target: an HTML document
+embeds it as an SVG laid out at the plot’s own size (or at a `fig.width`
+/ `fig.height` set on the chunk itself) and scaled to the column, while
+a PDF or Word document draws it on the chunk’s device, laid out at the
+chunk’s `fig.width` and `fig.height`, document defaults included.

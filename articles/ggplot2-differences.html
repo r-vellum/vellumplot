@@ -404,6 +404,13 @@
 </h3>
 <p>Every <code><a href="../reference/mark_text.html">mark_label()</a></code> layer draws all its boxes first, in row order, and then all its texts on top of them, whether its labels share one style or each has its own colour, size or alpha. Where two labels overlap, the later box does not cover the earlier label’s text. ggplot2’s <code>geom_label()</code> draws each label whole, box then text, so a later label hides the one under it.</p>
 <p>Why: a layer of labels is two grobs, one for the boxes and one for the texts, which keeps a large layer fast. Use <code>repel = TRUE</code> to keep labels apart.</p>
+</section></section><section class="level2"><h2 id="drawing">Drawing<a class="anchor" aria-label="anchor" href="#drawing"></a>
+</h2>
+<section class="level3"><h3 id="a-plot-given-a-size-keeps-it-when-printed">A plot given a size keeps it when printed<a class="anchor" aria-label="anchor" href="#a-plot-given-a-size-keeps-it-when-printed"></a>
+</h3>
+<p>Printing a plot lays it out for the device it is drawn in, like ggplot2: in the Plots pane, text wraps, axis labels thin and legends change columns for the size of the pane, and resizing the pane lays it out again. A <code>width</code> or <code>height</code> given to <code><a href="../reference/vplot.html">vplot()</a></code> (or to a composition) is kept instead: the plot is laid out at that size, as <code><a href="../reference/render_plot.html">render_plot()</a></code> and an HTML knit lay it out, and the device draws that layout at its own size. A ggplot has no size of its own, so it always takes the device’s.</p>
+<p>Why: a size you set is the size the plot is designed for, and printing to a device of that size gives the same layout as saving it. To lay a plot out for the pane, leave <code>width</code> and <code>height</code> at their defaults.</p>
+<p>A plot left at its default size knits by its target: an HTML document embeds it as an SVG laid out at the plot’s own size (or at a <code>fig.width</code> / <code>fig.height</code> set on the chunk itself) and scaled to the column, while a PDF or Word document draws it on the chunk’s device, laid out at the chunk’s <code>fig.width</code> and <code>fig.height</code>, document defaults included.</p>
 </section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
