@@ -537,8 +537,9 @@ NULL
 #'   them, `"(1,000, 2,000]"`. [waiver()] (the default) formats the
 #'   boundaries; `NULL` draws no labels (the keys stay). As in ggplot2,
 #'   `show.limits` is ignored, with a warning, when `labels` is a vector.
-#' @param na_value Fill colour for `NA` values (shown as a distinct legend
-#'   swatch). Default `"grey80"`.
+#' @param na_value Fill colour for `NA` values. As in ggplot2, the stepped
+#'   colour bar keys none; a class legend ([guide_legend()]) shows a swatch.
+#'   Default `"grey80"`.
 #' @param name Legend title, or `NULL` to derive from the encoding.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [scale_fill_continuous()]

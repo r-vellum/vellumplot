@@ -292,8 +292,9 @@ them, \code{"(1,000, 2,000]"}. \code{\link[=waiver]{waiver()}} (the default) for
 boundaries; \code{NULL} draws no labels (the keys stay). As in ggplot2,
 \code{show.limits} is ignored, with a warning, when \code{labels} is a vector.}
 
-\item{na_value}{Fill colour for \code{NA} values (shown as a distinct legend
-swatch). Default \code{"grey80"}.}
+\item{na_value}{Fill colour for \code{NA} values. As in ggplot2, the stepped
+colour bar keys none; a class legend (\code{\link[=guide_legend]{guide_legend()}}) shows a swatch.
+Default \code{"grey80"}.}
 
 \item{name}{Legend title, or \code{NULL} to derive from the encoding.}
 
