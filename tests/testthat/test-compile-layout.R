@@ -1440,3 +1440,33 @@ test_that("a plot title with inline math draws the formula once", {
   expect_length(title, 1L)
   expect_identical(lengths(regmatches(title, gregexpr("<path", title))), 7L)
 })
+
+test_that("an aspect-locked panel is sized in its aspect, as it is drawn", {
+  wide <- data.frame(x = c(0, 10), y = c(0, 5))
+  plots <- list(
+    fixed = vplot(wide) |> mark_point(x = x, y = y) |> coord_fixed(),
+    half = vplot(mtcars) |>
+      mark_point(x = wt, y = mpg) |>
+      coord_radial(start = -pi / 2, end = pi / 2),
+    ratio = cars_pts() |> theme(aspect.ratio = 0.5)
+  )
+  for (p in plots) {
+    for (page in list(c(6, 4), c(4, 6))) {
+      p@width <- page[1]
+      p@height <- page[2]
+      pm <- solved_plan(p)$ctx$layout$panel_mm
+      pan <- scene_panel(layout_scene(p), "panel-1-1")
+      expect_equal(
+        unname(pm[c("w", "h")]),
+        px_mm(c(pan$px1 - pan$px0, pan$py1 - pan$py0)),
+        tolerance = 1e-3
+      )
+    }
+  }
+  # coord_fixed() on x 0-10, y 0-5: twice as wide as tall
+  p <- plots$fixed
+  p@width <- 6
+  p@height <- 4
+  pm <- solved_plan(p)$ctx$layout$panel_mm
+  expect_equal(pm[["w"]] / pm[["h"]], 2, tolerance = 1e-6)
+})
