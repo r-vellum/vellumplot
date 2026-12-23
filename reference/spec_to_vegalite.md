@@ -124,6 +124,14 @@ hole in pixels is its share of Vega-Lite's radius, half the shorter side
 of the view (200 pixels square by default); one as wide as the circle is
 reported.
 
+A step
+([`mark_step()`](https://r-vellum.github.io/vellumplot/reference/mark_area.md))
+exports as a line with Vega-Lite's matching step `interpolate`, which
+imports as a step again. Any other interpolation (`"monotone"`,
+`"basis"`, ...) and the points or outline Vega-Lite draws over a line or
+area (`point`, `line`) have no vellumplot equivalent on the layer: the
+import draws the plain line or area and reports them.
+
 A bar, area, tile or pie is filled with its `fill` inside a `color`
 outline, and a `color` alone fills it. With a `fill`, the `fill` exports
 as Vega-Lite's `color`, which fills these marks, and the `color` as its
@@ -152,12 +160,16 @@ and
 [`position_dodge2()`](https://r-vellum.github.io/vellumplot/reference/position.md)
 also offset the groups inside each band on `xOffset` (`yOffset` for
 horizontal bars); Vega-Lite has no offset on a continuous axis, so
-dodged bars there overlap, and a dodge `width` is not exported, both
-reported. Vega-Lite keeps a slot for every group in each band, so where
-a band lacks a group it leaves a gap that vellumplot's dodge fills by
-widening the others. The import reads these back: a bar or area with no
-`stack` is stacked, as Vega-Lite draws it, unless it is an ungrouped
-count.
+dodged bars there overlap, and a dodge `width` other than 0.9 (the band
+Vega-Lite offsets across) is not exported, both reported. Only a
+discrete channel groups the marks, as in ggplot2, and a text mark's
+label never does. Vega-Lite keeps a slot for every group in each band,
+so where a band lacks a group it leaves a gap that vellumplot's dodge
+fills by widening the others. The import reads these back: a bar or area
+with no `stack` is stacked, as Vega-Lite draws it, unless it is an
+ungrouped count. A dodge of any other mark (points, text, error bars) is
+an offset along its discrete position axis in the same way; on import an
+offset on such a mark is a dodge across 0.9 of the band.
 
 A discrete y writes `scale: {reverse: true}` (and so does its
 `yOffset`), as vellumplot, like ggplot2, puts the first level at the
@@ -191,7 +203,8 @@ transform that adds it to the field (`vellumplot_nudge_x`, titled with
 the field's name; a missing value stays missing), which the import reads
 back as the shift, in a faceted plot too. A shift on a discrete,
 temporal or transformed axis, on a bar or area, on a computed position,
-given one per row, or whose copy's name is already a column is reported.
+that differs between rows, or whose copy's name is already a column is
+reported; one given per row but equal on every row is that one shift.
 The text marks' own `nudge_x` and `nudge_y` (in mm) export as the text
 mark's `dx` and `dy` in pixels (96 to the inch, `dy` pointing down),
 which the import reads back as the nudges; a nudge that differs by row

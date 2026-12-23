@@ -184,6 +184,11 @@ as Vega-Lite draws it. A theta that sums a field reads as that field; any
 other aggregate is refused. A hole in pixels is its share of Vega-Lite's
 radius, half the shorter side of the view (200 pixels square by default);
 one as wide as the circle is reported.</p>
+<p>A step (<code><a href="mark_area.html">mark_step()</a></code>) exports as a line with Vega-Lite's matching step
+<code>interpolate</code>, which imports as a step again. Any other interpolation
+(<code>"monotone"</code>, <code>"basis"</code>, ...) and the points or outline Vega-Lite draws
+over a line or area (<code>point</code>, <code>line</code>) have no vellumplot equivalent on the
+layer: the import draws the plain line or area and reports them.</p>
 <p>A bar, area, tile or pie is filled with its <code>fill</code> inside a <code>color</code>
 outline, and a <code>color</code> alone fills it. With a <code>fill</code>, the <code>fill</code> exports
 as Vega-Lite's <code>color</code>, which fills these marks, and the <code>color</code> as its
@@ -206,11 +211,15 @@ overlap; a count, one bar per band, writes none.
 <code><a href="position.html">position_dodge()</a></code> and <code><a href="position.html">position_dodge2()</a></code> also offset the groups inside
 each band on <code>xOffset</code> (<code>yOffset</code> for horizontal bars); Vega-Lite has no
 offset on a continuous axis, so dodged bars there overlap, and a dodge
-<code>width</code> is not exported, both reported. Vega-Lite keeps a slot for every
+<code>width</code> other than 0.9 (the band Vega-Lite offsets across) is not
+exported, both reported. Only a discrete channel groups the marks, as in
+ggplot2, and a text mark's label never does. Vega-Lite keeps a slot for every
 group in each band, so where a band lacks a group it leaves a gap that
 vellumplot's dodge fills by widening the others. The import reads these
 back: a bar or area with no <code>stack</code> is stacked, as Vega-Lite draws it,
-unless it is an ungrouped count.</p>
+unless it is an ungrouped count. A dodge of any other mark (points, text,
+error bars) is an offset along its discrete position axis in the same way;
+on import an offset on such a mark is a dodge across 0.9 of the band.</p>
 <p>A discrete y writes <code>scale: {reverse: true}</code> (and so does its <code>yOffset</code>),
 as vellumplot, like ggplot2, puts the first level at the bottom where
 Vega-Lite puts it at the top. On import, a discrete y with no such
@@ -239,8 +248,9 @@ a <code>calculate</code> transform that adds it to the field (<code>vellumplot_n
 titled with the field's name; a missing value stays missing), which the
 import reads back as the shift, in a faceted plot too. A shift on a
 discrete, temporal or transformed axis, on a bar or area, on a computed
-position, given one per row, or whose copy's name is already a column is
-reported. The text marks' own <code>nudge_x</code> and <code>nudge_y</code> (in mm) export as
+position, that differs between rows, or whose copy's name is already a
+column is reported; one given per row but equal on every row is that one
+shift. The text marks' own <code>nudge_x</code> and <code>nudge_y</code> (in mm) export as
 the text mark's <code>dx</code> and <code>dy</code> in pixels (96 to the inch, <code>dy</code> pointing
 down), which the import reads back as the nudges; a nudge that differs by
 row is reported, as Vega-Lite takes <code>dx</code> and <code>dy</code> only as mark
