@@ -127,6 +127,7 @@ derive <- function() structure(list(), class = "derived")
 .add_scale <- function(plot, scale) {
   # A plotmath name or guide title is typeset, as in `labs()`.
   scale@name <- .math_label(scale@name, "name", call = rlang::caller_env())
+  scale@guide <- .guide_from_string(scale@guide, call = rlang::caller_env())
   scale@guide <- .guide_math_title(scale@guide, call = rlang::caller_env())
   keep <- !vapply(
     plot@scales,
@@ -509,8 +510,8 @@ derive <- function() structure(list(), class = "derived")
 #' @param drop For discrete scales, drop factor levels that do not occur in
 #'   the data (default `TRUE`, as in ggplot2). `limits` overrides it.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
-#'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
-#'   axis. Same as `guides(x = )` / `guides(y = )`.
+#'   labels (or the string `"axis"`), `"none"` for no labels or ticks, or `NULL`
+#'   (default) for the plain axis. Same as `guides(x = )` / `guides(y = )`.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_continuous(limits = c(0, 6))
