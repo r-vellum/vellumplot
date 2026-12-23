@@ -3538,6 +3538,23 @@ spec_to_vegalite <- function(plot, json = FALSE) {
       ch <- L$encoding[[aes]]
       const <- .vl_constant_datum(ch)
       if (!is.null(const)) {
+        # the type of the scale the constant is drawn on (a number on a
+        # discrete axis is a level), and a continuous position's start where
+        # vellumplot's does: not at zero unless the data reaches it
+        pos <- .vl_get(
+          c(xmin = "x", xmax = "x", ymin = "y", ymax = "y"),
+          aes
+        ) %||%
+          aes
+        if (
+          .is_trained_scale(trained[[pos]]) &&
+            !identical(const$type, "temporal")
+        ) {
+          const$type <- .vl_field_type(trained[[pos]], RL$values[[aes]])
+        }
+        if (aes %in% c("x", "y") && .vl_zero_false(trained[[aes]], const)) {
+          const$scale$zero <- FALSE
+        }
         enc[[vlc]] <- if (vlc %in% c("x2", "y2")) {
           const["datum"]
         } else {

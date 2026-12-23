@@ -1110,7 +1110,11 @@ test_that("a datum channel on a mark imports as a constant on its scale", {
   expect_no_error(vellum::as_vellum_scene(p))
   # it exports as the datum it was
   out <- expect_no_warning(spec_to_vegalite(p))
-  expect_identical(out$encoding$y, list(datum = 3, type = "quantitative"))
+  # an axis set only by the datum starts where vellumplot's does, not at 0
+  expect_identical(
+    out$encoding$y,
+    list(datum = 3, type = "quantitative", scale = list(zero = FALSE))
+  )
   # a date is a date on a date scale, text a level on a discrete one
   vl$encoding$y <- list(datum = list(year = 2020, month = 1, date = 5))
   vl$encoding$x <- list(datum = "b")
@@ -1135,6 +1139,15 @@ test_that("a datum channel on a mark imports as a constant on its scale", {
   # a date-time datum is reported
   vl$encoding$y <- list(datum = "2020-01-05T10:00:00")
   expect_warning(spec_from_vegalite(vl), "datum of channel 'y'")
+})
+
+test_that("a constant on a discrete axis exports as a datum of the scale's type", {
+  d <- data.frame(a = 1:2, g = c("p", "q"), lab = c("u", "v"))
+  p <- vplot(d) |>
+    mark_point(x = g, y = a) |>
+    mark_text(x = 1, y = a, label = lab)
+  vl <- spec_to_vegalite(p)
+  expect_identical(vl$layer[[2]]$encoding$x, list(datum = 1, type = "nominal"))
 })
 
 test_that("a datum channel exports to a valid Vega-Lite spec", {
