@@ -198,6 +198,13 @@ column (\code{y = h}) exports as its value. Vega-Lite draws a rule with both an 
 and a y datum as a point, so a rule given both keeps its y and reports
 its x.
 
+On any other mark, a channel that is one constant (\code{y = 3}, \code{x = "b"},
+\code{y = as.Date("2020-01-05")}) exports as its \code{datum}, which Vega-Lite reads
+on the channel's scale, as vellumplot does. A datum imports as that
+constant: a number or text as it is, a date as the \code{as.Date()} call that
+makes it, and a \code{text} datum as a constant label. A date-time datum is
+reported.
+
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
 date-time one, \code{ordinal} for a discrete scale over an ordered factor and
