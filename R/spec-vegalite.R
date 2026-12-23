@@ -2353,12 +2353,24 @@ NULL
   unique(c(walk(enc), walk(facet)))
 }
 
+# `data` with the `fields` a sort made factors of (`sorts`) back as text,
+# for the x order to apply instead.
+.vl_unsorted <- function(data, fields, sorts) {
+  for (f in intersect(intersect(fields, names(sorts)), names(data))) {
+    if (is.factor(data[[f]])) {
+      data[[f]] <- as.character(data[[f]])
+    }
+  }
+  data
+}
+
 # A discrete x Vega-Lite sorts by its values (`x_order`: "ascending", its
 # default, or "descending"): a column whose levels run that way, a null
 # placed as Vega-Lite places it, first in ascending order and last in
 # descending. A column with no missing values sorted ascending is left as it
-# is, as vellumplot sorts it so too. A field another channel reads keeps its
-# order, which the factor would change there too, and is reported.
+# is, as vellumplot sorts it so too. A null comes first on any other channel
+# too, but a descending field another channel reads keeps its order, which
+# the factor would change there too, and is reported.
 .vl_discrete_x_from_vl <- function(data, x_order, used, note_dropped = NULL) {
   for (f in intersect(names(x_order), names(data))) {
     x <- data[[f]]
@@ -2366,7 +2378,7 @@ NULL
     if (is.factor(x) || (!desc && !anyNA(x))) {
       next
     }
-    if (f %in% used) {
+    if (desc && f %in% used) {
       if (!is.null(note_dropped)) {
         note_dropped(paste0(
           "the order of discrete x '",
@@ -3197,13 +3209,16 @@ NULL
 #' levels. On import, a `sort` array orders its field as a factor: the
 #' array's values first, then the field's other values in the order they
 #' first appear in the data, as Vega-Lite draws them; a null `sort`, or a
-#' sort `order` with no `field`, orders it by the data alone. A discrete x
-#' sorted `"descending"` imports with its levels in that order, and a null
-#' on a discrete x sorted by its values is an NA level where Vega-Lite
-#' draws it: first in ascending order (the default), last in descending
-#' order. A field another channel reads too keeps its order there, and a
+#' sort `order` with no `field` on a channel, orders it by the data alone (a
+#' facet sorts its panels ascending all the same). A discrete x sorted
+#' `"descending"` imports with its levels in that order, and a null on a
+#' discrete x sorted by its values is an NA level where Vega-Lite draws it:
+#' first in ascending order (the default), last in descending order. A
+#' descending field another channel reads too keeps its order there, and a
 #' discrete x sorted by another channel or field, which vellumplot cannot
-#' follow, is reported. Colours, constant or in a scale's `range`, export as
+#' follow, is reported. Layers that sort x in different ways are sorted
+#' ascending, as Vega-Lite merges them, and reported; a null `sort` leaves
+#' the order to the other layers'. Colours, constant or in a scale's `range`, export as
 #' hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 #' scale writes its levels as the scale's `domain` with the colours vellumplot
 #' draws them in (its palette, else the default one, where Vega-Lite would
@@ -4494,9 +4509,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # field). A one-value array reads from JSON as a single value: any but a
 # sort order or a sort by a channel (`"-x"`) is that array. A null sort is the data's
 # order, an empty array, as is an order with no field (`{order:
-# "descending"}`). A quantitative or temporal field keeps its continuous
-# scale and gets none.
-.vl_sort_levels <- function(def) {
+# "descending"}`) on a channel. A quantitative or temporal field keeps its
+# continuous scale and gets none.
+.vl_sort_levels <- function(def, unsorted_order = TRUE) {
   srt <- def$sort
   if (
     !is.list(def) ||
@@ -4509,9 +4524,11 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     return(character(0))
   }
   if (is.list(srt) && !is.null(names(srt))) {
-    # an order with no field to sort by leaves the domain unsorted, as
-    # Vega-Lite compiles it: the data's order
-    return(if (all(names(srt) == "order")) character(0))
+    # an order with no field to sort by leaves a channel's domain unsorted,
+    # as Vega-Lite compiles it: the data's order. A facet sorts its panels
+    # ascending all the same (`unsorted_order = FALSE`).
+    unsorted <- unsorted_order && all(names(srt) == "order")
+    return(if (unsorted) character(0))
   }
   if (is.list(srt)) {
     if (
@@ -4755,8 +4772,17 @@ spec_from_vegalite <- function(
   # Fields a channel reads as numbers or dates: a factor would make every
   # channel on them discrete, so a sort array elsewhere leaves them alone.
   continuous <- character(0)
-  add_sort <- function(def) {
-    lv <- .vl_sort_levels(def)
+  add_sort <- function(def, facet = FALSE) {
+    lv <- .vl_sort_levels(def, unsorted_order = !facet)
+    # a null sort (the data's order) gives way to a field's sort array
+    # elsewhere, as Vega-Lite merges an unsorted domain into a sorted one
+    if (
+      !is.null(lv) &&
+        !length(lv) &&
+        length(sorts[[def$field]]$levels)
+    ) {
+      return(invisible())
+    }
     if (!is.null(lv)) {
       sorts[[def$field]] <<- list(
         levels = lv,
@@ -4779,7 +4805,7 @@ spec_from_vegalite <- function(
   if (!is.null(vl$facet) && !is.null(vl$spec)) {
     if (!is.null(vl$facet$field)) {
       facet_ir <- list(type = "wrap", cols = list(facet_col(vl$facet$field)))
-      add_sort(vl$facet)
+      add_sort(vl$facet, facet = TRUE)
       if (!is.null(vl$columns)) {
         facet_ir$ncol <- vl$columns
       }
@@ -4787,11 +4813,11 @@ spec_from_vegalite <- function(
       facet_ir <- list(type = "grid")
       if (!is.null(vl$facet$row)) {
         facet_ir$rows <- list(facet_col(vl$facet$row$field))
-        add_sort(vl$facet$row)
+        add_sort(vl$facet$row, facet = TRUE)
       }
       if (!is.null(vl$facet$column)) {
         facet_ir$cols <- list(facet_col(vl$facet$column$field))
-        add_sort(vl$facet$column)
+        add_sort(vl$facet$column, facet = TRUE)
       }
     }
     view <- vl$spec
@@ -4842,6 +4868,8 @@ spec_from_vegalite <- function(
   # the discrete x fields Vega-Lite sorts by their values, and in which
   # order, for `.vl_discrete_x_from_vl()`
   x_order <- list()
+  # the sorts of the discrete x channels, merged across the layers below
+  x_sorts <- character(0)
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -5108,6 +5136,18 @@ spec_from_vegalite <- function(
           is.character(def$field)
       ) {
         srt <- def$sort
+        # the sort Vega-Lite merges across the layers: none for a null sort
+        # or an order with no field, which leave the domain unsorted
+        unsorted <- ("sort" %in% names(def) && is.null(srt)) ||
+          (is.list(srt) && !is.null(names(srt)) && all(names(srt) == "order"))
+        if (!unsorted) {
+          key <- if (is.null(srt) || identical(srt, "ascending")) {
+            "ascending"
+          } else {
+            paste(deparse(srt), collapse = "")
+          }
+          x_sorts <<- union(x_sorts, key)
+        }
         if (!"sort" %in% names(def) || identical(srt, "ascending")) {
           x_order[[def$field]] <<- "ascending"
         } else if (identical(srt, "descending")) {
@@ -5554,6 +5594,24 @@ spec_from_vegalite <- function(
 
   if (length(x_order)) {
     used_x <- .vl_fields_used(view, vl$facet, channel = "x")
+    # layers that sort x in different ways are sorted ascending, as
+    # Vega-Lite merges their domains (with a warning); beside a sort, a null
+    # sort leaves the order to it
+    x_fields <- names(x_order)
+    if (length(x_sorts) > 1L) {
+      note_dropped(paste0(
+        "the conflicting sorts of discrete x '",
+        paste(x_fields, collapse = "', '"),
+        "' (sorted ascending, as Vega-Lite does)"
+      ))
+      x_order[] <- "ascending"
+      data <- .vl_unsorted(data, x_fields, sorts)
+      layer_data <- lapply(layer_data, .vl_unsorted, x_fields, sorts)
+    } else if (length(x_sorts)) {
+      data_order <- Filter(function(f) !length(sorts[[f]]$levels), x_fields)
+      data <- .vl_unsorted(data, data_order, sorts)
+      layer_data <- lapply(layer_data, .vl_unsorted, data_order, sorts)
+    }
     data <- .vl_discrete_x_from_vl(data, x_order, used_x, note_dropped)
     layer_data <- lapply(layer_data, function(d) {
       if (is.null(d)) d else .vl_discrete_x_from_vl(d, x_order, used_x)

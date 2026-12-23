@@ -201,13 +201,16 @@ as its \code{sort}, and so does a facet field whose panels follow a factor's
 levels. On import, a \code{sort} array orders its field as a factor: the
 array's values first, then the field's other values in the order they
 first appear in the data, as Vega-Lite draws them; a null \code{sort}, or a
-sort \code{order} with no \code{field}, orders it by the data alone. A discrete x
-sorted \code{"descending"} imports with its levels in that order, and a null
-on a discrete x sorted by its values is an NA level where Vega-Lite
-draws it: first in ascending order (the default), last in descending
-order. A field another channel reads too keeps its order there, and a
+sort \code{order} with no \code{field} on a channel, orders it by the data alone (a
+facet sorts its panels ascending all the same). A discrete x sorted
+\code{"descending"} imports with its levels in that order, and a null on a
+discrete x sorted by its values is an NA level where Vega-Lite draws it:
+first in ascending order (the default), last in descending order. A
+descending field another channel reads too keeps its order there, and a
 discrete x sorted by another channel or field, which vellumplot cannot
-follow, is reported. Colours, constant or in a scale's \code{range}, export as
+follow, is reported. Layers that sort x in different ways are sorted
+ascending, as Vega-Lite merges them, and reported; a null \code{sort} leaves
+the order to the other layers'. Colours, constant or in a scale's \code{range}, export as
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 scale writes its levels as the scale's \code{domain} with the colours vellumplot
 draws them in (its palette, else the default one, where Vega-Lite would
