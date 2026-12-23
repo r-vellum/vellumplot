@@ -139,6 +139,25 @@ vplot(d) |>
   coord_cartesian(xlim = c(0.9, 3.1))
 ```
 
+### A number before the categories keeps the axis discrete
+
+A number on an axis that another layer fills with categories is a band
+position, as in ggplot2: `x = 1` sits on the first level and `x = 1.5`
+between the first two. ggplot2 trains its scale from the first layer, so
+when the layer with the number comes first it builds a continuous scale
+and then stops with "Discrete value supplied to a continuous scale".
+vellumplot keeps the axis discrete whichever layer comes first.
+
+Why: the layer order changes the drawing order only, and the plot it
+draws is the one ggplot2 draws with the layers swapped.
+
+```{r}
+d <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
+vplot(d) |>
+  mark_text(x = 1, y = 6, label = "first level") |>
+  mark_bar(x = g, y = n)
+```
+
 ### `scale_x_discrete("Title")` sets the limits, not the title
 
 A position scale's first argument after the plot is `limits` (`style` on

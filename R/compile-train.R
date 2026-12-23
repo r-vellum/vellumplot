@@ -1012,6 +1012,25 @@ NULL
   }
   is_time_type <- !is.null(scalespec) &&
     scalespec@type %in% c("date", "datetime", "time")
+  # Categories pooled with plain numbers (`x = 1` in one layer, a factor in
+  # another): `c()` turns a factor into its codes and a number into a level,
+  # but ggplot2 keeps the discrete scale and reads the numbers as band
+  # positions (1 is the first level). A continuous scale the user asked for
+  # keeps the old reading.
+  if (
+    !is_time_type &&
+      (is.null(scalespec) || !identical(scalespec@type, "continuous")) &&
+      .categories_with_numbers(values)
+  ) {
+    return(.train_position_discrete(
+      aesthetic,
+      values,
+      scalespec,
+      name,
+      lim,
+      include_zero
+    ))
+  }
   if (
     is.numeric(raw) ||
       inherits(raw, c("Date", "POSIXct", "difftime")) ||
@@ -1038,6 +1057,38 @@ NULL
       include_zero
     )
   }
+}
+
+# A plain number on a position axis: numeric, and no factor, date, date-time,
+# time of day or duration.
+.is_plain_number <- function(v) {
+  is.numeric(v) &&
+    !is.factor(v) &&
+    !inherits(v, c("Date", "POSIXt", "difftime", "hms"))
+}
+
+# A vector of missing values only that is not a factor or text
+# (`xintercept = NA`, a layer whose `x` is all NA): it names no category and
+# no position, so it decides nothing about an axis's type.
+.missing_only <- function(v) {
+  length(v) > 0L && !is.factor(v) && !is.character(v) && all(is.na(v))
+}
+
+# Whether a position pool holds categories (a factor, text or logical) beside
+# plain numbers or missing values only, the numbers then being band positions
+# on a discrete axis and the missing values dropped, as ggplot2 keeps the
+# discrete scale for `geom_vline(xintercept = NA)`.
+.categories_with_numbers <- function(values) {
+  vals <- Filter(length, values)
+  missing <- vapply(vals, .missing_only, logical(1))
+  num <- vapply(vals, .is_plain_number, logical(1)) & !missing
+  cat <- vapply(
+    vals,
+    function(v) is.factor(v) || is.character(v) || is.logical(v),
+    logical(1)
+  ) &
+    !missing
+  any(cat) && (any(num) || any(missing)) && all(cat | num | missing)
 }
 
 # Dates or date-times pooled with plain numbers (a numeric `xintercept` on a
@@ -2040,6 +2091,17 @@ NULL
   lim = NULL,
   include_zero = FALSE
 ) {
+  # Plain numbers among categories are band positions, not levels: the scale
+  # maps them as they are, and they widen the axis to reach them (not half a
+  # band past them), as ggplot2's continuous range of a discrete scale does.
+  positions <- NULL
+  if (.categories_with_numbers(values)) {
+    missing <- vapply(values, .missing_only, logical(1))
+    num <- vapply(values, .is_plain_number, logical(1)) & !missing
+    positions <- unlist(lapply(values[num], as.numeric), use.names = FALSE)
+    positions <- positions[is.finite(positions)]
+    values <- values[!num & !missing]
+  }
   user_limits <- !is.null(scalespec) && !is.null(scalespec@domain)
   levs <- if (user_limits) {
     as.character(scalespec@domain)
@@ -2072,6 +2134,9 @@ NULL
   if (include_zero) {
     domain[1] <- 0
   }
+  if (length(positions)) {
+    domain <- range(domain, positions)
+  }
   breaks <- seq_len(k)
   labels <- .discrete_axis_labels(levs, scalespec, aesthetic)
   # scale_*_discrete(breaks =): only these levels get a tick (in level order).
@@ -2094,6 +2159,9 @@ NULL
     aesthetic,
     "discrete",
     map = function(x) {
+      if (!is.null(positions) && .is_plain_number(x)) {
+        return(as.numeric(x))
+      }
       i <- match(as.character(x), levs)
       if (!is.null(na_pos)) {
         i[is.na(x)] <- na_pos
