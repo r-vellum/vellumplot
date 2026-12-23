@@ -50,3 +50,58 @@ test_that("a map draws no axis titles unless labs() names them", {
     c(x = "Longitude", y = "Latitude")
   )
 })
+
+test_that("a scale's name = NULL draws no title, as in ggplot2", {
+  d <- data.frame(g = c("a", "b"), a = 1:2, h = c(0.5, 2))
+  p <- vplot(d) |> mark_point(x = g, y = a, color = h)
+  expect_identical(
+    xy_titles(p |> scale_y_continuous(name = NULL)),
+    c(x = "g", y = "")
+  )
+  expect_identical(
+    xy_titles(p |> scale_x_discrete(name = NULL)),
+    c(x = "", y = "a")
+  )
+  expect_identical(xy_titles(p |> labs(x = NULL)), c(x = "", y = "a"))
+  blank <- p |> scale_color_continuous(name = NULL)
+  expect_identical(vellumplot:::.plot_titles(blank)$title$color, "")
+  # the default still derives the title, and a title given first still
+  # reads as the title
+  expect_identical(
+    xy_titles(p |> scale_y_continuous()),
+    c(x = "g", y = "a")
+  )
+  expect_identical(
+    xy_titles(p |> scale_y_continuous("Weight")),
+    c(x = "g", y = "Weight")
+  )
+  svg <- svg_text(p |> scale_y_continuous(name = NULL))
+  expect_match(svg, 'data-vellum-panel="axis-title-y"></g>', fixed = TRUE)
+  expect_match(svg, ">g</text>")
+})
+
+test_that("a constant position titles its axis by the aesthetic's name", {
+  # ggplot2 4.0.3: geom_text(aes(g, y = 1)) titles y "y"; a layer that maps
+  # y names it, whichever layer comes first
+  d <- data.frame(g = c("a", "b"), a = 1:2)
+  expect_identical(
+    xy_titles(vplot(d) |> mark_text(x = g, y = 1, label = "z")),
+    c(x = "g", y = "y")
+  )
+  expect_identical(
+    xy_titles(
+      vplot(d) |>
+        mark_text(x = g, y = 1, label = "z") |>
+        mark_point(x = g, y = a)
+    ),
+    c(x = "g", y = "a")
+  )
+  expect_identical(
+    xy_titles(vplot(d) |> mark_text(x = 1, y = 2, label = "z")),
+    c(x = "x", y = "y")
+  )
+  # an annotation still titles nothing
+  expect_null(
+    xy_titles(vplot(d) |> annotate("text", x = 1, y = 2, label = "z"))
+  )
+})

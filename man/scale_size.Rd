@@ -16,7 +16,7 @@ scale_size(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -26,7 +26,7 @@ scale_size_area(
   max_size = 6,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   labels = waiver()
 )
 
@@ -35,7 +35,7 @@ scale_size_continuous(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -45,7 +45,7 @@ scale_radius(
   range = c(1, 6),
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -56,7 +56,7 @@ scale_size_binned(
   limits = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   n.breaks = NULL,
   show.limits = FALSE
 )
@@ -66,7 +66,7 @@ scale_size_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -77,7 +77,7 @@ scale_size_discrete(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -88,7 +88,7 @@ scale_size_ordinal(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -106,7 +106,8 @@ default \code{c(1, 6)} (\code{c(2, 6)} for the discrete forms), as in ggplot2.}
 \item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
 them, or \code{NULL} for no legend.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{oob}{What to do with values outside \code{limits}: \code{"censor"} (they get
 no size, so the mark is not drawn and the row is removed with a
