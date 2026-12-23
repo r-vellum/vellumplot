@@ -73,9 +73,19 @@ test_that("repelled labels that stay overlapping warn", {
   )
 })
 
-test_that("fifty crowded state names come clear of each other", {
-  # a crowd the travel budget alone leaves overlapping: the solve reaches
-  # further until the labels clear each other (a few pixels' touch aside)
+test_that("a longer reach is kept only when it clears every label", {
+  real <- vellum::vl_place
+  reaches <- numeric()
+  local_mocked_bindings(
+    vl_place = function(scene, ..., max_shift = 10) {
+      reaches[[length(reaches) + 1L]] <<- max_shift
+      real(scene, ..., max_shift = max_shift)
+    },
+    .package = "vellum"
+  )
+  # fifty state names crowd a 7 x 4.8 in page: no reach within a tenth of
+  # the panel's diagonal clears them, so the first solve stays and the
+  # overlaps are reported
   d <- data.frame(
     state = rownames(USArrests),
     murder = USArrests$Murder,
@@ -85,47 +95,51 @@ test_that("fifty crowded state names come clear of each other", {
     mark_point(x = assault, y = murder, size = 1.8) |>
     mark_text(x = assault, y = murder, label = state, size = 7, repel = TRUE) |>
     xlim(20, 380)
-  sc <- suppressWarnings(vellum::as_vellum_scene(p))
-  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
-  b <- vellum::vl_place(sc, labels = labs)
-  expect_equal(nrow(b), 50L)
-  expect_identical(.repel_overlapping(b, tol = 3), 0L)
+  expect_warning(
+    sc <- vellum::as_vellum_scene(p),
+    "repelled labels still overlap",
+    class = "vellumplot_repel_unresolved"
+  )
+  diag_mm <- .repel_panel_diagonal(sc)
+  expect_identical(reaches[[1]], .REPEL_REACH)
+  # the longer reaches tried stay within a tenth of the panel's diagonal
+  expect_true(all(reaches <= max(15, 0.1 * diag_mm) + 1e-9))
+  expect_gt(length(reaches), 2L)
+  # a plot the first solve clears tries no longer reach
+  reaches <- numeric()
+  vellum::as_vellum_scene(
+    vplot(data.frame(x = 1:3, y = 1:3, l = c("a", "b", "c"))) |>
+      mark_point(x = x, y = y) |>
+      mark_text(x = x, y = y, label = l, repel = TRUE)
+  )
+  expect_true(all(reaches == .REPEL_REACH))
 })
 
-test_that("the overlap warning counts only labels whose boxes still overlap", {
-  d <- cbind(mtcars, car = rownames(mtcars))
-  p <- vplot(d, width = 7, height = 5) |>
-    mark_point(x = wt, y = mpg) |>
-    mark_text(x = wt, y = mpg, label = car, repel = TRUE)
-  msgs <- character()
-  sc <- withCallingHandlers(
-    vellum::as_vellum_scene(p),
-    vellumplot_repel_unresolved = function(w) {
-      msgs[[length(msgs) + 1L]] <<- conditionMessage(w)
-      invokeRestart("muffleWarning")
-    }
+test_that("the overlap warning counts only labels whose boxes overlap", {
+  # a known overlapping pair beside a clear label: two of three
+  b <- data.frame(
+    x0 = c(0, 8, 40),
+    x1 = c(10, 20, 50),
+    y0 = c(0, 2, 0),
+    y1 = c(5, 7, 5)
   )
-  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
-  n <- .repel_overlapping(vellum::vl_place(sc, labels = labs))
-  if (n == 0L) {
-    expect_length(msgs, 0L)
-  } else {
-    expect_length(msgs, 1L)
-    expect_match(msgs, paste0("^", n, " repelled labels? still overlap"))
-    # (the cars crowd the page, but most of them come clear)
-    expect_lt(n, nrow(d) / 2)
-  }
-  # with room, none overlap and nothing is said
+  expect_identical(.repel_overlapping(b), 2L)
+  expect_warning(
+    .repel_warn_overlaps(b),
+    "^2 repelled labels still overlap another label",
+    class = "vellumplot_repel_unresolved"
+  )
+  # boxes that only touch do not count
+  b$x0[2] <- 10
+  expect_identical(.repel_overlapping(b), 0L)
+  expect_no_warning(.repel_warn_overlaps(b))
+  # the mtcars row names on a page with room for them: nothing is said
+  d <- cbind(mtcars, car = rownames(mtcars))
   expect_no_warning(vellum::as_vellum_scene(
     vplot(d, width = 10, height = 7) |>
       mark_point(x = wt, y = mpg) |>
       mark_text(x = wt, y = mpg, label = car, repel = TRUE)
   ))
-  # boxes that only touch do not count
-  b <- data.frame(x0 = c(0, 10), x1 = c(10, 20), y0 = 0, y1 = 5)
-  expect_identical(.repel_overlapping(b), 0L)
-  b$x0[2] <- 8
-  expect_identical(.repel_overlapping(b), 2L)
 })
 
 test_that("repel is deterministic (same spec compiles to the same placement)", {
