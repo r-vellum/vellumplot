@@ -2680,49 +2680,6 @@
       cond: cell-1:pick:color, cell-2:pick:color, cell-3:pick:color, cell-4:pick:color
       lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
 
-# case 60: container=nested facet=none legend=nested_collect sec=none coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-
-    Code
-      cat(lines, sep = "\n")
-    Output
-      container=nested facet=none legend=nested_collect sec=none coord=polar marginal=none inset=none xlab=short page=normal titles=none interact=none anim=none
-      cell-1-plot
-        cell-1-plot-background
-        cell-1-panel-area
-          cell-1-panel-1-1 {layer-1-point-g1}
-      cell-2-plot
-        cell-2-plot-background
-        cell-2-panel-area
-          cell-2-panel-1-1 {layer-1-point-g2}
-      comp-1-legend
-      cell-3-plot
-        cell-3-plot-background
-        cell-3-panel-area
-          cell-3-panel-1-1 {layer-1-point-g3}
-      cell-4-plot
-        cell-4-plot-background
-        cell-4-panel-area
-          cell-4-panel-1-1 {layer-1-point-g4}
-      comp-2-legend
-      text cell-1-panel-1-1: 2 | 3 | 4 | 5 | 15 | 20 | 25 | 30
-      text cell-2-panel-1-1: 100 | 150 | 200 | 250 | 300 | 15.0 | 17.5 | 20.0 | 22.5
-      text comp-1-legend: cyl_f | 4 | 6 | 8
-      text cell-3-panel-1-1: 100 | 200 | 300 | 400 | 3.0 | 3.5 | 4.0 | 4.5
-      text cell-4-panel-1-1: 15.0 | 17.5 | 20.0 | 22.5 | 100 | 150 | 200 | 250 | 300
-      text comp-2-legend: cyl_f | 4 | 6 | 8
-      model cell-1-plot-background (no meta)
-      model cell-1-panel-1-1 (no meta)
-      model cell-2-plot-background (no meta)
-      model cell-2-panel-1-1 (no meta)
-      model comp-1-legend (no meta)
-      model cell-3-plot-background (no meta)
-      model cell-3-panel-1-1 (no meta)
-      model cell-4-plot-background (no meta)
-      model cell-4-panel-1-1 (no meta)
-      model comp-2-legend (no meta)
-      lint scales: cell-1 color(3); cell-2 color(3); cell-3 color(3); cell-4 color(3)
-      lint legends: comp-1-legend(3) comp-2-legend(3)
-
 # case 61: container=single facet=none legend=right sec=none coord=cartesian marginal=none inset=none xlab=long page=short titles=tags interact=none anim=states
 
     Code
@@ -3281,18 +3238,18 @@
       case 02 09ecf55a59364fa25d6032fee00e63f9
       case 03 3aef7352b5ea710e4803d932ef01b708
       case 04 a02ccd7cdeac9ed3f6968c7a4c7c3ec8
-      case 05 195fdee54570af3220b03c4f2bf56fb3
+      case 05 e4b1da546e1bd2ea503969c45ce396ec
       case 06 01bcd2a6250919bcdfb721af11dd8a20
       case 07 66f79ff822ec42c0888d5ad6af91fd86
       case 08 1005a98db262f1eb0c999d62b4c94697
       case 09 9b657b1cfd4e2b341b845bceae74d615
-      case 10 e8014b14f4c18e64f746a767bef8612c
+      case 10 7b9b9ae9d3c2e4dabb8a60dea73f53d1
       case 11 2ec24c83bd40df5324fe3f0af6ea67ab
       case 12 3e571d962ff5fe3496c8c039d4786150
       case 13 41635a4615d2e313504912fc1ac30dbf
-      case 14 e710032574821c6386c40817133c6bf3
+      case 14 9963543db5f72875bf77c21eec7f5d63
       case 15 7c80c49be06e48611843f9b0df72ad71
-      case 16 81fe7054a6c989fff777a26c3fff5a9a
+      case 16 dfefb5fd364f1361abe03575a138f96d
       case 17 6de7f9c086776c3343b75a2694ce865a
       case 18 5c7e39dd56a4920bc1434864e77b4871
       case 19 ca9b9fb8e5eb1805343cc1e4318c1274 eb30cb99293eede6e4803d13e54c7efc
@@ -3302,13 +3259,13 @@
       case 23 bea4f6968b46ec9a25ab22022c4d0e07
       case 24 678a894447606795968c63df8515137f
       case 25 94f9836a60eb65fd02d439131c80ca4a
-      case 26 e2993bcc4733556c8bc9b30e6089bbf9
+      case 26 b81b4b00abecee2701c20e51c322e114
       case 27 a2e6d164037c6121b2457956d5f855d6
       case 28 1e3cb763bccba5172ba935fb358210a0
       case 29 74f8b20db95f423e505de17ffd529c80
       case 30 b232abac4bc52081dc4192eb12d928d8
       case 31 d38f369e89e9626241244406f5d841a1
-      case 32 33512c6e4665d119bc49f49b351dd00b
+      case 32 d243d7119f7c4b9316eba996718817fa
       case 33 8195d23668313fbfca18c55a8cbb416d
       case 34 61350968e859265bae0fbbfc59d8a240
       case 35 ff830d39c7f50c0327ddd38591e18b08
@@ -3319,8 +3276,8 @@
       case 40 cce8cf04b7827e09e17c3900d5f3a270
       case 41 1ce0de66a7ed776d8b439795fb33a0e9
       case 42 464ec801ba6390e3c24a0fa55eecd843 12105e5f8fcd69afbbd13095973af479
-      case 43 966ad02977a696008aa1c95ed4893fef
-      case 44 c63e1cf4ead2f4e5d8f4d6ca6980263b
+      case 43 91a5c2eb759fd34f5e595867581dff40
+      case 44 9120810fda214de0bbfca5dcf4e212b7
       case 45 4614155484a58e78979e6e63be6b5dc5
       case 46 12d1666f7d5c4b15bcce3adb5875300e
       case 47 be5c5c613c104684ab39353cec7bd23c
@@ -3350,7 +3307,7 @@
       case 71 error
       case 72 393f3d68fba4c02ccb54ae2f6c352099
       case 73 8ff8c8d50a7d2917ea064fa08dac099c
-      case 74 868a2812ab405711db27f3e87ab16273
+      case 74 a23e913b12ce15a8b6f8ab52d1c78dd2
       case 75 b15c3f373129862d2286380f70f80b1f
       case 76 3b0140b5b56bcbb0c13a9ab1a077cfa5
       case 77 053b776f9b5f4f631306bf7ab58dc5a9
