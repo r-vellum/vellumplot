@@ -29,6 +29,9 @@ NULL
 #'   (`.lint_cells()`).
 #' * `glyphs`: the node glyphs under repelled node labels, read by
 #'   the repel pass after the compile (`.repel_scene()`).
+#' * `builds`: the plot builds made so far (`.plan_build()`), by scope, so a
+#'   composition cell measured in several passes is built once
+#'   (`.ctx_build()`).
 #' * `overrun`: the rows the draws dropped, collected into one warning
 #'   (`.ctx_overrun()`), or NULL when each plot warns on its own.
 #' * `anim`: the animation context (`.anim_ctx()`), or NULL outside
@@ -68,6 +71,8 @@ NULL
 #'   layers for their sketch seed.
 #' * `mark_plots`: how many plots it has drawn as marks, which numbers their
 #'   scopes (`.emit_grob()`).
+#' * `solves`: the provisional plans solved from its build so far, with the
+#'   terms each was solved on (`.ctx_solve()`).
 #'
 #' **How it is passed.** The compile context is an argument of the
 #' compile-level drawers: `.draw_plot()`, `.plan_plot()`,
@@ -178,11 +183,61 @@ NULL
       text = .ctx_text(memo),
       lint = .ctx_lint(),
       glyphs = new.env(parent = emptyenv()),
+      builds = new.env(parent = emptyenv()),
       overrun = overrun,
       anim = anim
     ),
     class = "vellumplot_compile_ctx"
   )
+}
+
+# The build (`.plan_build()`) of plot `spec` in `scope` for box `page` made
+# earlier in the compile whose build cache is `cache`, or NULL. Builds are
+# filed under the scope's path; one path can hold builds of different plots,
+# or of one plot for different boxes (its date breaks are fitted to the box),
+# told apart by the plot and the box. `identical()` returns at once for the
+# same object, which every pass passes.
+.ctx_build <- function(cache, spec, scope, page) {
+  key <- paste0("/", paste(scope$path, collapse = "/"))
+  for (e in cache[[key]]) {
+    if (
+      identical(e$page, page) &&
+        identical(e$scope, scope) &&
+        identical(e$spec, spec)
+    ) {
+      return(e$build)
+    }
+  }
+  NULL
+}
+
+# File `build`, of plot `spec` in `scope` for box `page`, in build cache
+# `cache`.
+.ctx_set_build <- function(cache, spec, scope, page, build) {
+  key <- paste0("/", paste(scope$path, collapse = "/"))
+  cache[[key]] <- c(
+    cache[[key]],
+    list(list(spec = spec, scope = scope, page = page, build = build))
+  )
+  invisible()
+}
+
+# The provisional plan (`.plan_solve()`) solved on terms `args` from the
+# build whose plot context is `pctx`, or NULL.
+.ctx_solve <- function(pctx, args) {
+  for (e in pctx$solves) {
+    if (identical(e$args, args)) {
+      return(e$plan)
+    }
+  }
+  NULL
+}
+
+# File provisional plan `plan`, solved on terms `args`, in plot context
+# `pctx`.
+.ctx_set_solve <- function(pctx, args, plan) {
+  pctx$solves <- c(pctx$solves, list(list(args = args, plan = plan)))
+  invisible()
 }
 
 .ctx_provenance <- function(element_keys = FALSE) {
@@ -394,6 +449,7 @@ NULL
   )
   e$layer <- .ctx_layer()
   e$mark_plots <- 0L
+  e$solves <- list()
   class(e) <- "vellumplot_plot_ctx"
   e
 }

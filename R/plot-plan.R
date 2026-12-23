@@ -154,6 +154,11 @@ NULL
 # it), so the panels are built once. `page` is the box (inches, w / h) the
 # plot is drawn into when it is not its own page, as far as it is known
 # before the layout: the date-break fit estimates the panel length on it.
+# A composition measures a cell in several passes (its collected legend, its
+# figure bands, the draw); the cell is built once per compile, in the first
+# pass, and the later ones take that build from the compile context
+# (`.ctx_build()`), keyed by the plot, its scope and its box. An animation keyframe
+# (`frozen_scales`) is built afresh.
 .plan_build <- function(
   spec,
   scope = .scope_root(),
@@ -161,6 +166,21 @@ NULL
   frozen_scales = NULL,
   page = NULL
 ) {
+  cache <- if (is.null(frozen_scales)) .ctx_compile(ctx)$builds
+  if (!is.null(cache)) {
+    hit <- .ctx_build(cache, spec, scope, page)
+    if (!is.null(hit)) {
+      return(hit)
+    }
+  }
+  build <- .plan_build_new(spec, scope, ctx, frozen_scales, page)
+  if (!is.null(cache)) {
+    .ctx_set_build(cache, spec, scope, page, build)
+  }
+  build
+}
+
+.plan_build_new <- function(spec, scope, ctx, frozen_scales, page) {
   # Non-column single-value symbols are settings, not mappings.
   spec <- .settle_constants(spec)
   spec0 <- spec # as the user wrote it, for the alt text
@@ -303,7 +323,10 @@ NULL
 # that plan's rows, legends and wrap decisions, dropping nothing more and
 # telling nothing again. `wrap_x = FALSE` keeps the long x labels on one line
 # (the layout solve's first step on a box too short, which a composition
-# asks of a cell's provisional plan, `.comp_indep_drop_bands()`).
+# asks of a cell's provisional plan, `.comp_indep_drop_bands()`). A
+# provisional plan changes nothing in the plot context, so one asked for
+# again on the same terms (a composition asks it once for each figure band
+# it tries to keep) is taken from the plot context (`.ctx_solve()`).
 .plan_solve <- function(
   build,
   page = NULL,
@@ -315,6 +338,44 @@ NULL
   placed = NULL,
   box = NULL,
   wrap_x = TRUE
+) {
+  args <- list(page, collected, insets, solve, margin, box, wrap_x)
+  memo <- isTRUE(provisional) && is.null(placed)
+  if (memo) {
+    hit <- .ctx_solve(build$ctx, args)
+    if (!is.null(hit)) {
+      return(hit)
+    }
+  }
+  plan <- .plan_solve_new(
+    build,
+    page,
+    collected,
+    insets,
+    solve,
+    margin,
+    provisional,
+    placed,
+    box,
+    wrap_x
+  )
+  if (memo) {
+    .ctx_set_solve(build$ctx, args, plan)
+  }
+  plan
+}
+
+.plan_solve_new <- function(
+  build,
+  page,
+  collected,
+  insets,
+  solve,
+  margin,
+  provisional,
+  placed,
+  box,
+  wrap_x
 ) {
   pctx <- build$ctx
   old_ctx <- .ctx_bind(pctx)
