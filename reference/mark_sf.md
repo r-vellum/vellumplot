@@ -58,8 +58,9 @@ mark_sf(
 
 - na_value:
 
-  Fill colour for features whose mapped `fill`/`color` value is `NA`
-  (drawn as a distinct legend swatch). Default `"grey80"`.
+  Fill colour for features whose mapped `fill`/`color` value is `NA`. A
+  discrete or class legend shows it as a swatch; a colour bar, as in
+  ggplot2, keys none. Default `"grey80"`.
 
 - merge:
 

@@ -328,8 +328,10 @@ scale_colour_viridis_b(
 
 - na_value:
 
-  Fill colour for `NA` values (shown as a distinct legend swatch).
-  Default `"grey80"`.
+  Fill colour for `NA` values. As in ggplot2, the stepped colour bar
+  keys none; a class legend
+  ([`guide_legend()`](https://r-vellum.github.io/vellumplot/reference/guides.md))
+  shows a swatch. Default `"grey80"`.
 
 - name:
 
