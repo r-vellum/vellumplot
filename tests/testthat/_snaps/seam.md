@@ -4,14 +4,14 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 69
+      [1] 67
       
       $marks
       $marks$rect
       [1] 2
       
       $marks$segment
-      [1] 32
+      [1] 30
       
       $marks$point
       [1] 35
@@ -41,14 +41,14 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 21
+      [1] 20
       
       $marks
       $marks$rect
       [1] 5
       
       $marks$segment
-      [1] 16
+      [1] 15
       
       
       $panels
@@ -74,14 +74,14 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 67
+      [1] 63
       
       $marks
+      $marks$segment
+      [1] 31
+      
       $marks$rect
       [1] 32
-      
-      $marks$segment
-      [1] 35
       
       
       $panels
@@ -107,7 +107,7 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 42
+      [1] 40
       
       $marks
       $marks$point
@@ -117,7 +117,7 @@
       [1] 5
       
       $marks$segment
-      [1] 34
+      [1] 32
       
       
       $panels
@@ -143,14 +143,14 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 57
+      [1] 56
       
       $marks
       $marks$rect
       [1] 2
       
       $marks$segment
-      [1] 23
+      [1] 22
       
       $marks$point
       [1] 32
@@ -179,7 +179,7 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 123
+      [1] 117
       
       $marks
       $marks$rect
@@ -189,7 +189,7 @@
       [1] 32
       
       $marks$segment
-      [1] 84
+      [1] 78
       
       
       $panels

@@ -2,6 +2,56 @@
 
 # vellumplot (development version)
 
+
+# vellumplot 0.31.0
+
+## Breaking changes
+
+- `guide_legend()` on a binned or continuous colour scale draws one key per break, as in ggplot2 (#738). For one key per class, use `guide_bins()`; drop `guide_legend()` to get the stepped bar or colour bar back.
+
+- Binned scales take one label per break, as in ggplot2, and a labels function gets the breaks (#720). Pass one label per break where you passed one per class.
+
+- An explicit NA factor level, or NA inside discrete `limits`, keeps its place, label and `na.value` colour, as in ggplot2 (#719).
+
+## Features
+
+- `print()` lays a default-size plot out at the size of the device it draws in, and again when RStudio's or Positron's Plots pane is resized, so labels wrap for the new size (#718).
+
+- `spec_to_vegalite()` frames the plot title as `theme(plot.title.position)` aligns it (#735).
+
+## Performance
+
+- A small plot compiles about a third faster than in 0.30.0: the default theme is built once and resolved themes are reused (#726), axes and panel viewports are built without re-checking arguments (#737), and vellum 0.23.0 measures text faster. Compositions build each of their plots once per compile instead of once per layout pass (#725).
+
+## Bug fixes
+
+### Layout and titles
+
+- A long title over a `coord_fixed()` or `coord_polar()` panel wraps inside the page instead of running off it (#736).
+
+- Text fitted to an aspect-locked panel measures the panel in its aspect, not as a square (#729).
+
+- `annotate()` as the first layer no longer titles the axes with its constants (#728).
+
+- Date breaks in a composition cell, inset or table sparkline are fitted to the box the plot is drawn in (#723).
+
+### Guides and alt text
+
+- `guide_colourbar()` and `guide_coloursteps()` draw no NA key, as in ggplot2 (#724).
+
+- `plot_alt()` describes a `mark_dotplot()` drawn with other layers by its bins and stacks when it is the main layer (#721).
+
+### Vega-Lite
+
+- `spec_to_vegalite()` exports a layer's own data as that layer's inline data (#730), and `spec_to_vegalite()` and `spec_from_vegalite()` handle views whose layers have their own data or sorts as Vega-Lite draws them (#734).
+
+- `spec_from_vegalite()` reads a line with a step interpolation as `mark_step()` (#731), reads a datum on any mark's channel as a constant (#732), and orders a discrete axis and its missing values as Vega-Lite sorts them (#733).
+
+## Dependencies
+
+- vellumplot requires vellum 0.23.0 (#739).
+
+
 # vellumplot 0.30.0
 
 This release brings more defaults in line with ggplot2. Plots may look different from 0.29.0: check the breaking changes below. vellumplot now requires vellum 0.22.0 (#717).

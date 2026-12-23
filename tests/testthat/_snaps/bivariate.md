@@ -4,14 +4,14 @@
       scene_digest(p)
     Output
       $n_elements
-      [1] 48
+      [1] 45
       
       $marks
       $marks$rect
       [1] 11
       
       $marks$segment
-      [1] 37
+      [1] 34
       
       
       $panels

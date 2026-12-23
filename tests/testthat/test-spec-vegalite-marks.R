@@ -89,6 +89,46 @@ test_that("a line with a step interpolation imports as a step mark", {
   expect_identical(spec_from_vegalite(vl)@layers[[1]]@mark, "line")
 })
 
+test_that("a curved interpolation or points over a line are reported on import", {
+  view <- function(mark) {
+    list(
+      data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 5))),
+      mark = mark,
+      encoding = list(
+        x = list(field = "a", type = "quantitative"),
+        y = list(field = "b", type = "quantitative")
+      )
+    )
+  }
+  expect_warning(
+    p <- spec_from_vegalite(view(list(
+      type = "line",
+      interpolate = "monotone"
+    ))),
+    "interpolate 'monotone'"
+  )
+  expect_identical(p@layers[[1]]@mark, "line")
+  expect_warning(
+    spec_from_vegalite(view(list(type = "line", point = TRUE))),
+    "mark property 'point' \\(drawn over the line\\)"
+  )
+  expect_warning(
+    spec_from_vegalite(view(list(
+      type = "area",
+      interpolate = "basis",
+      line = TRUE
+    ))),
+    "interpolate 'basis' and mark property 'line'"
+  )
+  # transparent points draw nothing, and a step is a step mark
+  expect_no_warning(
+    spec_from_vegalite(view(list(type = "line", point = "transparent")))
+  )
+  expect_no_warning(
+    spec_from_vegalite(view(list(type = "line", interpolate = "step-after")))
+  )
+})
+
 test_that("a mark exports the colour vellumplot draws it with by default", {
   d <- data.frame(a = c(1, 2, 3), b = c(2, 5, 3), g = c("u", "v", "w"))
   # Vega-Lite draws every mark in its blue (#4c78a8); vellumplot draws
