@@ -9,7 +9,7 @@
 scale_linetype(
   plot,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -22,7 +22,7 @@ scale_linetype_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -31,7 +31,7 @@ scale_linetype_manual(
 scale_linetype_discrete(
   plot,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -52,7 +52,8 @@ default \code{limits}: a level with no line type gets no legend key, as in
 ggplot2. Unnamed values given with explicit \code{breaks} pair with the
 breaks in order.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{breaks, labels, limits}{As for \code{\link[=scale_shape]{scale_shape()}}.}
 

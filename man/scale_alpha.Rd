@@ -13,7 +13,7 @@ scale_alpha(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -23,7 +23,7 @@ scale_alpha_continuous(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL,
   labels = waiver()
 )
@@ -33,7 +33,7 @@ scale_alpha_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -44,7 +44,7 @@ scale_alpha_discrete(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -55,7 +55,7 @@ scale_alpha_ordinal(
   range = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -72,7 +72,8 @@ default \code{c(0.1, 1)}.}
 \item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
 them, or \code{NULL} for no legend.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{oob}{What to do with values outside \code{limits}: \code{"censor"} (their
 alpha is missing, so the mark is drawn opaque, as in ggplot2),

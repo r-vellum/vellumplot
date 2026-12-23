@@ -16,7 +16,7 @@ scale_x_date(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -29,7 +29,7 @@ scale_y_date(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -42,7 +42,7 @@ scale_x_datetime(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -55,7 +55,7 @@ scale_y_datetime(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -68,7 +68,7 @@ scale_x_time(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -81,7 +81,7 @@ scale_y_time(
   date_labels = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL
@@ -117,7 +117,8 @@ be a labelling function of the break dates, such as
 \code{\link[scales:label_date]{scales::label_date()}}; \code{\link[=waiver]{waiver()}} (the default) formats the dates and
 \code{NULL} hides the tick labels.}
 
-\item{name}{Axis title, or \code{NULL} to derive from the encoding. As in
+\item{name}{Axis title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none. As in
 ggplot2, one string or an \code{\link[=expression]{expression()}} given in place of \code{limits} (and
 no \code{name}) is the title: \code{scale_x_date("Day")}.}
 
