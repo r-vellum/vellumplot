@@ -1083,7 +1083,9 @@ NULL
     # justified up or down (`legend.justification`) keeps to the
     # panel rows (and a top marginal), clear of the title bands,
     # when it fits beside them; else (or not known to) it stays centred in
-    # its column.
+    # its column. A composition cell's centred legend moves down or up
+    # (`lay$legend_side_shift`) to stay on the page and clear of the cells
+    # beside it.
     vj <- lay$legend_side_vjust %||% 0.5
     rows <- span
     just <- 0.5
@@ -1104,7 +1106,12 @@ NULL
       orient = "vertical",
       avail_h = lay$legend_side_avail_h[[side]] %||% lay$legend_avail_h,
       name = vp_name(side),
-      just = just
+      just = just,
+      shift_mm = if (isTRUE(all.equal(just, 0.5))) {
+        lay$legend_side_shift[[side]] %||% 0
+      } else {
+        0
+      }
     )
   }
   for (side in c("top", "bottom")) {

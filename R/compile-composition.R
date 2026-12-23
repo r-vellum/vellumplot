@@ -983,6 +983,39 @@ NULL
     }
     out
   }
+  # How far (mm, down) a centred legend beside a cell's panels moves to
+  # stay in the room its column gives it (`.comp_legend_bounds()`): a
+  # legend taller than its panel rows, centred on them, would run past the
+  # page's edge or into the cell beside it. 0 where it fits centred.
+  side_shift <- function(i, lay) {
+    out <- c(left = 0, right = 0)
+    if (is.null(one) || !is.finite(one$mm[["h"]])) {
+      return(out)
+    }
+    hp <- .unit_parts(glo$heights)
+    row_mm <- ifelse(hp$weight > 0, hp$weight * one$mm[["h"]], hp$mm)
+    top_of <- c(0, cumsum(ifelse(is.na(row_mm), 0, row_mm)))
+    span <- lay$legend_span
+    mid <- (top_of[span[1]] + top_of[span[2] + 1L]) / 2
+    bounds <- .comp_legend_bounds(plans, glo, i, top_of, m)
+    m_leg <- .legend_metrics(plans[[i]]$rt)
+    for (sd in names(out)) {
+      g <- lay$legend_groups[[sd]]
+      if (!length(g)) {
+        next
+      }
+      h <- lay$legend_side_avail_h[[sd]] %||% Inf
+      half <- (.legend_tallest_mm(g, m_leg, h) + sum(m_leg$margin[c(1, 3)])) /
+        2
+      # (one taller than its room stays centred: the solve packed or left
+      # it out)
+      if (2 * half <= bounds[2] - bounds[1] + 0.01) {
+        at <- min(max(mid, bounds[1] + half), bounds[2] - half)
+        out[[sd]] <- at - mid
+      }
+    }
+    out
+  }
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
     .ctx_set_panel_mm(pl$ctx, cell_panel_mm(i))
@@ -993,6 +1026,7 @@ NULL
       glo$widths
     )
     placed$legend_side_fit <- side_fit(i, placed)
+    placed$legend_side_shift <- side_shift(i, placed)
     scene <- .draw_planned(scene, pl, placed = placed)
   }
   for (i in seq_along(glo$tags)) {
@@ -1183,6 +1217,37 @@ NULL
   .comp_refresh_tracks(plans)
 }
 
+# Whether a composition cell's plan draws a legend beside its panels.
+.comp_side_legend <- function(pl) {
+  g <- .legend_groups(pl$guides, pl$rt)
+  length(c(g$left, g$right)) > 0L
+}
+
+# The room (mm from the top of the grid `glo`, `c(lo, hi)`) a legend beside
+# cell `i`'s panels has in its column: from the nearest cell above it that
+# draws a side legend too, else the figure's top edge, to the nearest such
+# cell below it, else the bottom edge, the figure margin `m` included.
+# `top_of` is where each grid row starts (mm from the grid's top).
+.comp_legend_bounds <- function(plans, glo, i, top_of, m) {
+  gm <- glo$map[[i]]
+  lo <- -m[1]
+  hi <- top_of[length(top_of)] + m[3]
+  grow <- glo$merged$grow
+  for (j in seq_along(plans)[-i]) {
+    gj <- glo$map[[j]]
+    if (gj$cell$c != gm$cell$c || !.comp_side_legend(plans[[j]])) {
+      next
+    }
+    rj <- range(grow[[gj$cell$r]])
+    if (gj$cell$r < gm$cell$r) {
+      lo <- max(lo, top_of[rj[2] + 1L])
+    } else if (gj$cell$r > gm$cell$r) {
+      hi <- min(hi, top_of[rj[1]])
+    }
+  }
+  c(lo, hi)
+}
+
 # An aligned composition's cells with their axis titles wrapped to their
 # room in the grid `glo`, on a `page` (inches) inside the margin `m` (mm), as
 # a lone plot's titles wrap (`.build_layout()`), in one of three stages
@@ -1232,10 +1297,6 @@ NULL
   col_mm <- ifelse(wp$weight > 0, wp$weight * one[["w"]], wp$mm)
   # (where each row starts, mm from the grid's top)
   top_of <- c(0, cumsum(ifelse(is.na(row_mm), 0, row_mm)))
-  side_legend <- function(pl) {
-    g <- .legend_groups(pl$guides, pl$rt)
-    length(c(g$left, g$right)) > 0L
-  }
   changed <- FALSE
   for (i in seq_along(plans)) {
     pl <- plans[[i]]
@@ -1250,27 +1311,11 @@ NULL
     wraps <- before
     fit <- list()
     leg_drop <- FALSE
-    if (what == "legend" && side_legend(pl) && is.finite(one[["h"]])) {
+    if (what == "legend" && .comp_side_legend(pl) && is.finite(one[["h"]])) {
       groups <- .legend_groups(pl$guides, pl$rt)
       lmet <- .legend_metrics(pl$rt)
-      # the room its legend has: between the cells above and below it in its
-      # column that draw a side legend of their own, else the edges
-      lo <- -m[1]
-      hi <- top_of[length(top_of)] + m[3]
-      grow <- glo$merged$grow
-      for (j in seq_along(plans)[-i]) {
-        gj <- glo$map[[j]]
-        if (gj$cell$c != gm$cell$c || !side_legend(plans[[j]])) {
-          next
-        }
-        rj <- range(grow[[gj$cell$r]])
-        if (gj$cell$r < gm$cell$r) {
-          lo <- max(lo, top_of[rj[2] + 1L])
-        } else if (gj$cell$r > gm$cell$r) {
-          hi <- min(hi, top_of[rj[1]])
-        }
-      }
-      avail <- hi - lo - lmet$margin[1] - lmet$margin[3]
+      bounds <- .comp_legend_bounds(plans, glo, i, top_of, m)
+      avail <- bounds[[2]] - bounds[[1]] - lmet$margin[1] - lmet$margin[3]
       tall <- function(g, h) .legend_tallest_mm(g, lmet, h, fit = is.finite(h))
       sides <- list(groups$left, groups$right)
       over <- vapply(

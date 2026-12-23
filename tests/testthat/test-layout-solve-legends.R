@@ -210,6 +210,29 @@ lf_keys <- function(n, prefix = "level") {
   data.frame(x = seq_len(n), y = seq_len(n), f = factor(lv, levels = lv))
 }
 
+test_that("an aligned cell's legend stays on the page", {
+  a <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = factor(cyl))
+  # a legend taller than its cell's panel rows, centred on them, would run
+  # past the page's top edge: it moves down into the room its column has,
+  # clear of the cell below's legend
+  for (h in c(1.7, 1.9, 2.1)) {
+    s <- layout_scene(vconcat(a, a, width = 4, height = h, guides = "keep"))
+    expect_length(scene_warnings(s), 0L)
+    expect_length(off_page(s, 4, h), 0L)
+    t <- drawn_text(s)
+    x0 <- min(t$x0[t$label == "factor(cyl)"])
+    lab <- t[t$label %in% c("factor(cyl)", "4", "6", "8") & t$x0 >= x0, ]
+    title <- sort(lab$y0[lab$label == "factor(cyl)"])
+    expect_length(title, 2L)
+    expect_true(all(lab$y1[lab$y0 < title[2]] <= title[2] + 0.5))
+  }
+  # one with no room even moved goes with a warning; the other stays on
+  # the page
+  s <- layout_scene(vconcat(a, a, width = 4, height = 0.9, guides = "keep"))
+  expect_match(scene_warnings(s), "cell legends", fixed = TRUE)
+  expect_length(off_page(s, 4, 0.9), 0L)
+})
+
 # --- legends ------------------------------------------------------------------
 
 test_that("one guide taller than its page splits its keys into columns", {
@@ -388,11 +411,12 @@ test_that("stacked aligned cells' legends pack or go rather than overlap", {
   }
   expect_length(off_page(s, 3.72, 1.32), 0L)
   # a legend whose neighbour below draws none may reach past its own cell,
-  # as before
+  # moved down to stay on the page
   b <- vplot(d) |> mark_point(x = x, y = y)
   s <- layout_scene(vconcat(a, b, width = 4, height = 2, guides = "keep"))
   expect_length(scene_warnings(s), 0L)
   expect_identical(sum(grepl("^level", drawn_text(s)$label)), 3L)
+  expect_length(off_page(s, 4, 2), 0L)
   # with the room for it, it stays in one column
   s <- layout_scene(vconcat(a, a, width = 4, height = 5, guides = "keep"))
   expect_length(scene_warnings(s), 0L)
