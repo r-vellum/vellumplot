@@ -2048,7 +2048,10 @@ NULL
   }
   scalespec <- .with_discrete_breaks(scalespec, levs)
   na_pos <- NULL
-  if (!user_limits && anyNA(unlist(values, use.names = FALSE))) {
+  # an explicit NA factor level already places the missing values
+  if (
+    !user_limits && !anyNA(levs) && anyNA(unlist(values, use.names = FALSE))
+  ) {
     levs <- c(levs, "NA")
     na_pos <- length(levs)
   }
@@ -2107,7 +2110,7 @@ NULL
 .discrete_axis_labels <- function(levs, scalespec, aesthetic) {
   ul <- if (!is.null(scalespec)) scalespec@labels else NULL
   if (is.null(ul)) {
-    return(levs)
+    return(.na_level_text(levs))
   }
   if (is.function(ul)) {
     # levels from a numeric column reach the function as numbers, so
@@ -2494,8 +2497,9 @@ NULL
   } else {
     all_levels <- .discrete_scale_levels(scalespec, values)
     scalespec <- .with_discrete_breaks(scalespec, all_levels)
-    cols <- .discrete_colours(pal, all_levels, na_value)
-    names(cols) <- all_levels
+    pal_levels <- .palette_levels(all_levels)
+    cols <- .discrete_colours(pal, pal_levels, na_value)
+    names(cols) <- pal_levels
     map <- function(x) {
       out <- unname(cols[as.character(x)])
       # NA inputs *and* values outside the trained levels (lookup misses) both
@@ -2516,8 +2520,8 @@ NULL
       name = title,
       levels = levels,
       labels = labels,
-      colors = unname(cols[levels]),
-      na = .discrete_na_key(scalespec, values),
+      colors = map(levels),
+      na = .discrete_na_key(scalespec, values, all_levels),
       na_value = na_value,
       key_glyph = key_glyph,
       key_style = key_style,
@@ -3042,7 +3046,8 @@ NULL
       class = "vellumplot_discrete_sized_aes"
     )
   }
-  n <- length(all_levels)
+  pal_levels <- .palette_levels(all_levels)
+  n <- length(pal_levels)
   out <- if (!is.null(pal)) {
     if (is.null(names(pal)) && n > length(pal)) {
       .not_enough_abort(
@@ -3053,13 +3058,13 @@ NULL
         length(pal)
       )
     }
-    as.numeric(.palette_for_levels(pal, all_levels))
+    as.numeric(.palette_for_levels(pal, pal_levels))
   } else if (identical(aes, "size")) {
     sqrt(seq(out_range[1]^2, out_range[2]^2, length.out = n))
   } else {
     seq(out_range[1], out_range[2], length.out = n)
   }
-  names(out) <- all_levels
+  names(out) <- pal_levels
   na_out <- if (!is.null(scalespec)) scalespec@na_value else NULL
   map <- function(x) {
     o <- unname(out[as.character(x)])
@@ -3078,7 +3083,7 @@ NULL
     map = map,
     name = titles$title[[aes]],
     levels = levels,
-    na = .discrete_na_key(scalespec, values),
+    na = .discrete_na_key(scalespec, values, all_levels),
     # the NA key's size or opacity: a size with no `na.value` draws no mark
     # for NA, so its key is empty, as ggplot2's is
     na_key_value = .key_values(map(NA), aes),
@@ -3089,19 +3094,25 @@ NULL
 }
 
 # Does a discrete legend end in an NA key? ggplot2's rule: when the pooled
-# `values` have missing values, unless the scale's explicit `limits` or
-# `breaks` leave NA out (both keep it when they name NA).
-.discrete_na_key <- function(scalespec, values) {
-  if (!anyNA(unlist(values, use.names = FALSE))) {
+# `values` have missing values (an explicit NA factor level among them),
+# unless the scale's explicit `limits` or `breaks` leave NA out (both keep it
+# when they name NA); and when `limits` name NA, whatever the data holds.
+# When NA is one of the scale's `levels` (an explicit NA factor level, or NA
+# inside `limits`), its key sits among the others instead.
+.discrete_na_key <- function(scalespec, values, levels = NULL) {
+  if (anyNA(levels)) {
     return(FALSE)
   }
-  if (is.null(scalespec)) {
-    return(TRUE)
-  }
-  dom <- scalespec@domain
+  dom <- if (!is.null(scalespec)) scalespec@domain
   limits <- if (is.character(dom) || is.factor(dom)) dom
   keeps <- function(x) is.null(x) || anyNA(x)
-  keeps(limits) && keeps(scalespec@breaks)
+  breaks_keep <- is.null(scalespec) || keeps(scalespec@breaks)
+  if (anyNA(limits)) {
+    return(breaks_keep)
+  }
+  vals <- if (is.list(values)) values else list(values)
+  missing <- any(vapply(vals, function(v) anyNA(as.character(v)), NA))
+  missing && keeps(limits) && breaks_keep
 }
 
 # A discrete size or alpha legend's key values for a level with no value (a
@@ -3254,17 +3265,18 @@ NULL
   } else {
     .SHAPE_PALETTE
   }
-  if (is.null(names(pal)) && length(levels) > length(pal)) {
+  pal_levels <- .palette_levels(levels)
+  if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
       "shapes",
       "shape",
       "scale_shape(values=)",
-      length(levels),
+      length(pal_levels),
       length(pal)
     )
   }
-  shapes <- .palette_for_levels(pal, levels)
-  names(shapes) <- levels
+  shapes <- .palette_for_levels(pal, pal_levels)
+  names(shapes) <- pal_levels
   # NA values (and levels outside `limits`) map to `na.value`, NA by default
   # as in ggplot2: such a point is not drawn and its row is reported removed
   # (`.missing_size_rows()`), and the legend's NA key is blank.
@@ -3282,7 +3294,7 @@ NULL
     name = titles$title[["shape"]],
     levels = keys$levels,
     labels = keys$labels,
-    na = .discrete_na_key(scalespec, values),
+    na = .discrete_na_key(scalespec, values, levels),
     na_key_value = na_shape,
     shapes = map(keys$levels)
   )
@@ -3439,17 +3451,18 @@ NULL
   } else {
     .LINETYPE_PALETTE
   }
-  if (is.null(names(pal)) && length(levels) > length(pal)) {
+  pal_levels <- .palette_levels(levels)
+  if (is.null(names(pal)) && length(pal_levels) > length(pal)) {
     .not_enough_abort(
       "line types",
       "linetype",
       "scale_linetype(values=)",
-      length(levels),
+      length(pal_levels),
       length(pal)
     )
   }
-  ltys <- .palette_for_levels(pal, levels)
-  names(ltys) <- levels
+  ltys <- .palette_for_levels(pal, pal_levels)
+  names(ltys) <- pal_levels
   na_lty <- if (!is.null(scalespec)) scalespec@na_value else NULL
   map <- function(x) {
     out <- unname(ltys[as.character(x)])
@@ -3469,7 +3482,7 @@ NULL
     name = titles$title[[aes]],
     levels = keys$levels,
     labels = keys$labels,
-    na = .discrete_na_key(scalespec, values),
+    na = .discrete_na_key(scalespec, values, levels),
     # the NA key's line type: the scale's `na.value`, else none
     na_key_value = map(NA),
     linetypes = map(keys$levels)
