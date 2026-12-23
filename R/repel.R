@@ -209,7 +209,6 @@ NULL
   if (!nrow(sol)) {
     return(scene)
   }
-  .repel_warn_unresolved(sol)
   scene <- .repel_shift(scene, sol)
   # Re-solve the shifted scene: the labels no longer overlap, so this returns
   # each label's box at its *moved* position (the residual dx/dy is ~0). Those
@@ -221,6 +220,7 @@ NULL
     padding = p$padding,
     max_shift = p$max_shift
   )
+  .repel_warn_overlaps(moved)
   # The leaders are drawn after the plot's draw, so they get a plot context
   # of their own with the plot's paint (their grey follows a dark theme's
   # ink).
@@ -230,21 +230,45 @@ NULL
 }
 
 # Labels the solver could not move clear within the travel budget stay
-# where it left them, overlapping a neighbour or a mark: say so, as ggrepel
-# does for the labels it gives up on, rather than overprint in silence.
-.repel_warn_unresolved <- function(sol) {
-  n <- sum(!sol$resolved)
+# where it left them: when their text boxes (`placed`, each label's device
+# box where it is drawn) still overlap another label's, say so, as ggrepel
+# does for the labels it gives up on, rather than overprint in silence. The
+# solver's own `resolved` flag is no count of that: it pads every box and
+# counts any mark it touches.
+.repel_warn_overlaps <- function(placed) {
+  n <- .repel_overlapping(placed)
   if (!n) {
     return(invisible())
   }
   cli::cli_warn(
     c(
-      "{n} repelled label{?s} still overlap{?s/} other labels or marks.",
+      "{n} repelled label{?s} still overlap{?s/} another label.",
       "i" = "Give the plot more room or label fewer points."
     ),
     class = "vellumplot_repel_unresolved"
   )
   invisible()
+}
+
+# How many of the label boxes `b` (device px, `x0`/`y0`/`x1`/`y1`) overlap
+# another one by more than half a pixel each way (boxes that only touch do
+# not count).
+.repel_overlapping <- function(b, tol = 0.5) {
+  n <- nrow(b)
+  if (n < 2L) {
+    return(0L)
+  }
+  hit <- logical(n)
+  for (i in seq_len(n - 1L)) {
+    j <- seq.int(i + 1L, n)
+    o <- pmin(b$x1[i], b$x1[j]) - pmax(b$x0[i], b$x0[j]) > tol &
+      pmin(b$y1[i], b$y1[j]) - pmax(b$y0[i], b$y0[j]) > tol
+    if (any(o)) {
+      hit[i] <- TRUE
+      hit[j[o]] <- TRUE
+    }
+  }
+  sum(hit)
 }
 
 # TRUE when every repel-enabled layer asks to avoid only the other labels (the

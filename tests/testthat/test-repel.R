@@ -73,6 +73,42 @@ test_that("repelled labels that stay overlapping warn", {
   )
 })
 
+test_that("the overlap warning counts only labels whose boxes still overlap", {
+  d <- cbind(mtcars, car = rownames(mtcars))
+  p <- vplot(d, width = 7, height = 5) |>
+    mark_point(x = wt, y = mpg) |>
+    mark_text(x = wt, y = mpg, label = car, repel = TRUE)
+  msgs <- character()
+  sc <- withCallingHandlers(
+    vellum::as_vellum_scene(p),
+    vellumplot_repel_unresolved = function(w) {
+      msgs[[length(msgs) + 1L]] <<- conditionMessage(w)
+      invokeRestart("muffleWarning")
+    }
+  )
+  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
+  n <- .repel_overlapping(vellum::vl_place(sc, labels = labs))
+  if (n == 0L) {
+    expect_length(msgs, 0L)
+  } else {
+    expect_length(msgs, 1L)
+    expect_match(msgs, paste0("^", n, " repelled labels? still overlap"))
+    # (the cars crowd the page, but most of them come clear)
+    expect_lt(n, nrow(d) / 2)
+  }
+  # with room, none overlap and nothing is said
+  expect_no_warning(vellum::as_vellum_scene(
+    vplot(d, width = 10, height = 7) |>
+      mark_point(x = wt, y = mpg) |>
+      mark_text(x = wt, y = mpg, label = car, repel = TRUE)
+  ))
+  # boxes that only touch do not count
+  b <- data.frame(x0 = c(0, 10), x1 = c(10, 20), y0 = 0, y1 = 5)
+  expect_identical(.repel_overlapping(b), 0L)
+  b$x0[2] <- 8
+  expect_identical(.repel_overlapping(b), 2L)
+})
+
 test_that("repel is deterministic (same spec compiles to the same placement)", {
   d <- data.frame(x = rep(1, 5), y = rep(1, 5), lab = letters[1:5])
   sp <- vplot(d) |>
