@@ -252,3 +252,24 @@ test_that("an annotation added before any data layer is still an annotation", {
     fixed = TRUE
   )
 })
+
+test_that("a plot of only annotations draws no axis titles unless labs() names them", {
+  p <- vplot(data.frame()) |> annotate("point", x = 1, y = 2)
+  titles <- vellumplot:::.plot_titles(p)
+  expect_null(titles$title$x)
+  expect_null(titles$title$y)
+  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  expect_no_match(svg, ">[xy]</text>")
+  named <- vellumplot:::.plot_titles(p |> labs(x = "Weight"))
+  expect_identical(named$title$x, "Weight")
+  expect_null(named$title$y)
+})
+
+test_that("an axis that only a constant rule positions has no title", {
+  titles <- vellumplot:::.plot_titles(vplot(mtcars) |> mark_rule(y = 3))
+  expect_null(titles$title$x)
+  expect_null(titles$title$y)
+  rug <- vellumplot:::.plot_titles(vplot(mtcars) |> mark_rug(x = wt))
+  expect_identical(rug$title$x, "wt")
+  expect_null(rug$title$y)
+})

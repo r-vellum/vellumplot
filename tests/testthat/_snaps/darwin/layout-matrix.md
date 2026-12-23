@@ -62,9 +62,9 @@
     Output
       container=single facet=grid legend=bottom sec=y coord=sf marginal=none inset=plot xlab=short page=short titles=tags interact=selection anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell x-axis titles, cell x tick labels (with their ticks), cell legends, cell y tick labels (with their ticks), inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks), cell legends, and cell y tick labels (with their ticks).
       ! The panels still have almost no room.
-      i Make the plot (or its composition cell) taller, or the inset larger, to keep them.
+      i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
@@ -79,12 +79,15 @@
           cell-1-strip-col-3
           cell-1-strip-row-1
           cell-1-strip-row-2
-          cell-1-axis-title-y
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
               cell-1-inset-1-panel-area
                 cell-1-inset-1-panel-1-1 {layer-1-bar-g25}
+                cell-1-inset-1-axis-y-2
+                cell-1-inset-1-axis-x-3
+                cell-1-inset-1-axis-title-y
+                cell-1-inset-1-axis-title-x
       pan: cell-1-panel-1-1, cell-1-panel-1-2, cell-1-panel-1-3, cell-1-panel-2-1, cell-1-panel-2-2, cell-1-panel-2-3, cell-1-inset-1-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
       text cell-1-panel-1-2: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
@@ -97,8 +100,10 @@
       text cell-1-strip-col-3: c
       text cell-1-strip-row-1: north
       text cell-1-strip-row-2: south
-      text cell-1-axis-title-y: y
       text cell-1-panel-area: A
+      text cell-1-inset-1-axis-title-y: count
+      text cell-1-inset-1-axis-title-x: mpg
+      text cell-1-inset-1-panel-area: Inset
       key cell-1:p1-1:l1 (4)
       key cell-1:p1-2:l1 (4)
       key cell-1:p1-3:l1 (4)
@@ -133,6 +138,8 @@
       model cell-1-inset-1-panel-1-1 cell=cell-1:inset-1 cartesian=TRUE
         x: continuous identity aes=x data=[8.72143, 35.5786] grid=TRUE/TRUE
         y: continuous identity aes=y data=[0, 8] grid=TRUE/TRUE
+      model cell-1-inset-1-axis-y-2 (no meta)
+      model cell-1-inset-1-axis-x-3 (no meta)
       meta cell-1:p1-1:l1: legend=4 cond=4 join=4
       meta cell-1:p1-2:l1: legend=4 cond=4 join=4
       meta cell-1:p1-3:l1: legend=4 cond=4 join=4
@@ -531,44 +538,36 @@
       cat(lines, sep = "\n")
     Output
       container=nested facet=none legend=nested_collect sec=none coord=sf marginal=none inset=none xlab=short page=mid titles=none interact=tooltip anim=none
-      warning: Not enough height for the panels: left out the cell x-axis titles and cell x tick labels (with their ticks).
+      warning: Not enough height for the panels: left out the cell x tick labels (with their ticks).
       i Make the plot (or its composition cell) taller to keep them.
       cell-1-plot
         cell-1-plot-background
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24}
           cell-1-axis-y-1
-          cell-1-axis-title-y
       cell-2-plot
         cell-2-plot-background
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g25, layer-1-sf-g26, layer-1-sf-g27, layer-1-sf-g28, layer-1-sf-g29, layer-1-sf-g30, layer-1-sf-g31, layer-1-sf-g32, layer-1-sf-g33, layer-1-sf-g34, layer-1-sf-g35, layer-1-sf-g36, layer-1-sf-g37, layer-1-sf-g38, layer-1-sf-g39, layer-1-sf-g40, layer-1-sf-g41, layer-1-sf-g42, layer-1-sf-g43, layer-1-sf-g44, layer-1-sf-g45, layer-1-sf-g46, layer-1-sf-g47, layer-1-sf-g48}
           cell-2-axis-y-1
-          cell-2-axis-title-y
       comp-1-legend
       cell-3-plot
         cell-3-plot-background
         cell-3-panel-area
           cell-3-panel-1-1 {layer-1-sf-g49, layer-1-sf-g50, layer-1-sf-g51, layer-1-sf-g52, layer-1-sf-g53, layer-1-sf-g54, layer-1-sf-g55, layer-1-sf-g56, layer-1-sf-g57, layer-1-sf-g58, layer-1-sf-g59, layer-1-sf-g60, layer-1-sf-g61, layer-1-sf-g62, layer-1-sf-g63, layer-1-sf-g64, layer-1-sf-g65, layer-1-sf-g66, layer-1-sf-g67, layer-1-sf-g68, layer-1-sf-g69, layer-1-sf-g70, layer-1-sf-g71, layer-1-sf-g72}
           cell-3-axis-y-1
-          cell-3-axis-title-y
       cell-4-plot
         cell-4-plot-background
         cell-4-panel-area
           cell-4-panel-1-1 {layer-1-sf-g73, layer-1-sf-g74, layer-1-sf-g75, layer-1-sf-g76, layer-1-sf-g77, layer-1-sf-g78, layer-1-sf-g79, layer-1-sf-g80, layer-1-sf-g81, layer-1-sf-g82, layer-1-sf-g83, layer-1-sf-g84, layer-1-sf-g85, layer-1-sf-g86, layer-1-sf-g87, layer-1-sf-g88, layer-1-sf-g89, layer-1-sf-g90, layer-1-sf-g91, layer-1-sf-g92, layer-1-sf-g93, layer-1-sf-g94, layer-1-sf-g95, layer-1-sf-g96}
           cell-4-axis-y-1
-          cell-4-axis-title-y
       comp-2-legend
       pan: cell-1-panel-1-1, cell-2-panel-1-1, cell-3-panel-1-1, cell-4-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-1-axis-title-y: y
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-2-axis-title-y: y
       text comp-1-legend: grp | a | b | c
       text cell-3-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-3-axis-title-y: y
       text cell-4-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-4-axis-title-y: y
       text comp-2-legend: grp | a | b | c
       key cell-1:p1-1:l1 (24)
       key cell-2:p1-1:l1 (24)
@@ -841,15 +840,11 @@
                 mark-1-panel-1-1 {layer-1-sf-g2, layer-1-sf-g3, layer-1-sf-g4, layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7, layer-1-sf-g8, layer-1-sf-g9, layer-1-sf-g10, layer-1-sf-g11, layer-1-sf-g12, layer-1-sf-g13, layer-1-sf-g14, layer-1-sf-g15, layer-1-sf-g16, layer-1-sf-g17, layer-1-sf-g18, layer-1-sf-g19, layer-1-sf-g20, layer-1-sf-g21, layer-1-sf-g22, layer-1-sf-g23, layer-1-sf-g24, layer-1-sf-g25}
                 mark-1-axis-y-3
                 mark-1-axis-x-3
-                mark-1-axis-title-y
-                mark-1-axis-title-x
           axis-y-1
           axis-x-3
           axis-title-y
       pan: panel-1-1, mark-1-panel-1-1
       text mark-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text mark-1-axis-title-y: y
-      text mark-1-axis-title-x: x
       text mark-1-panel-area: A title | A subtitle | A caption
       text axis-title-y: y
       key mark-1 (24)
@@ -1343,7 +1338,7 @@
     Output
       container=indep facet=none legend=right sec=y coord=sf marginal=none inset=plot xlab=short page=narrow titles=none interact=none anim=none
       note: secondary axes left out: a map rejects them (VP-259)
-      warning: Not enough room for the panels: left out the cell y-axis titles, cell y tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
+      warning: Not enough room for the panels: left out the cell y tick labels (with their ticks), cell legends, inset title, inset x-axis title, inset x tick labels (with their ticks), inset y-axis title, and inset y tick labels (with their ticks).
       ! The panels still have almost no room.
       i Make the plot (or its composition cell) wider, or the inset larger, to keep them.
       cell-1-plot
@@ -1351,7 +1346,6 @@
         cell-1-panel-area
           cell-1-panel-1-1 {layer-1-sf-g1, layer-1-sf-g2, layer-1-sf-g3}
           cell-1-axis-x-3
-          cell-1-axis-title-x
           cell-1-inset-1
             cell-1-inset-1-plot
               cell-1-inset-1-plot-background
@@ -1362,12 +1356,9 @@
         cell-2-panel-area
           cell-2-panel-1-1 {layer-1-sf-g5, layer-1-sf-g6, layer-1-sf-g7}
           cell-2-axis-x-3
-          cell-2-axis-title-x
       pan: cell-1-panel-1-1, cell-1-inset-1-panel-1-1, cell-2-panel-1-1
       text cell-1-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-1-axis-title-x: x
       text cell-2-panel-1-1: 82°W | 81°W | 80°W | 79°W | 78°W | 77°W | 76°W | 35.8°N | 36°N | 36.2°N | 36.4°N | 36.6°N
-      text cell-2-axis-title-x: x
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
         x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE

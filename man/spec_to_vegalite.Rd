@@ -128,11 +128,15 @@ overlap; a count, one bar per band, writes none.
 \code{position_dodge()} and \code{position_dodge2()} also offset the groups inside
 each band on \code{xOffset} (\code{yOffset} for horizontal bars); Vega-Lite has no
 offset on a continuous axis, so dodged bars there overlap, and a dodge
-\code{width} is not exported, both reported. Vega-Lite keeps a slot for every
+\code{width} other than 0.9 (the band Vega-Lite offsets across) is not
+exported, both reported. Only a discrete channel groups the marks, as in
+ggplot2, and a text mark's label never does. Vega-Lite keeps a slot for every
 group in each band, so where a band lacks a group it leaves a gap that
 vellumplot's dodge fills by widening the others. The import reads these
 back: a bar or area with no \code{stack} is stacked, as Vega-Lite draws it,
-unless it is an ungrouped count.
+unless it is an ungrouped count. A dodge of any other mark (points, text,
+error bars) is an offset along its discrete position axis in the same way;
+on import an offset on such a mark is a dodge across 0.9 of the band.
 
 A discrete y writes \code{scale: {reverse: true}} (and so does its \code{yOffset}),
 as vellumplot, like ggplot2, puts the first level at the bottom where
@@ -213,7 +217,11 @@ On any other mark, a channel that is one constant (\code{y = 3}, \code{x = "b"},
 on the channel's scale, as vellumplot does. A datum imports as that
 constant: a number or text as it is, a date as the \code{as.Date()} call that
 makes it, and a \code{text} datum as a constant label. A date-time datum is
-reported.
+reported. A number on a discrete axis is a band of its own: it exports as
+text, which Vega-Lite sorts among the levels as vellumplot does, and a
+number imported there, which Vega-Lite does not sort among text, adds its
+band after the bands of the layers above it (below them on a discrete y),
+where Vega-Lite places it.
 
 Every field carries its Vega-Lite \code{type}, read from the trained scale:
 \code{quantitative} for a continuous or binned scale, \code{temporal} for a date or
