@@ -108,3 +108,53 @@ test_that("an ordered factor takes the viridis palette by default", {
   sc <- .train_scales(p, .resolve_layers(p))$color
   expect_identical(sc$colors, qual)
 })
+
+test_that("a number among categories is a band position on a discrete axis", {
+  # ggplot2 4.0.3: geom_point(aes(g, a)) + geom_text(aes(x = 1, ...)) keeps
+  # a discrete x labelled a, b, c and draws the text at the first level
+  axis_of <- function(p) build_panels(p)$scales$x
+  point_x <- function(p) {
+    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    round(el$x[el$mark == "point"], 3)
+  }
+  for (g in list(factor(c("a", "b", "c")), c("a", "b", "c"))) {
+    d <- data.frame(g = g, a = 1:3)
+    pt <- function(p) mark_point(p, x = g, y = a)
+    one <- function(p) mark_point(p, x = 1, y = a)
+    # either layer order
+    for (p in list(pt(one(vplot(d))), one(pt(vplot(d))))) {
+      sc <- axis_of(p)
+      expect_true(sc$discrete)
+      expect_identical(sc$levels, c("a", "b", "c"))
+      expect_identical(unlist(sc$labels), c("a", "b", "c"))
+      expect_equal(sc$domain, c(0.5, 3.5))
+      # the constant points share the first level's column
+      x <- point_x(p)
+      expect_length(unique(x), 3)
+      expect_identical(as.vector(table(x)), c(4L, 1L, 1L))
+      vl <- spec_to_vegalite(p)
+      expect_identical(
+        unique(vapply(vl$layer, function(l) l$encoding$x$type, "")),
+        "nominal"
+      )
+    }
+  }
+  d <- data.frame(g = factor(c("a", "b")), a = 1:2)
+  # an intercept between two levels, and a position past the last one that
+  # widens the axis
+  p <- vplot(d) |>
+    mark_point(x = g, y = a) |>
+    mark_rule(xintercept = 1.5) |>
+    mark_text(x = 4, y = 1, label = "z")
+  sc <- axis_of(p)
+  expect_true(sc$discrete)
+  expect_equal(sc$domain, c(0.5, 4.5))
+  expect_equal(sc$map(c(1.5, 4)), c(1.5, 4))
+  expect_equal(sc$map(factor(c("b", "a"))), c(2, 1))
+  # a continuous scale the user asked for keeps the factor's codes
+  pc <- vplot(d) |>
+    mark_point(x = g, y = a) |>
+    mark_text(x = 1, y = a, label = "z") |>
+    scale_x_continuous()
+  expect_false(isTRUE(axis_of(pc)$discrete))
+})

@@ -1012,6 +1012,25 @@ NULL
   }
   is_time_type <- !is.null(scalespec) &&
     scalespec@type %in% c("date", "datetime", "time")
+  # Categories pooled with plain numbers (`x = 1` in one layer, a factor in
+  # another): `c()` turns a factor into its codes and a number into a level,
+  # but ggplot2 keeps the discrete scale and reads the numbers as band
+  # positions (1 is the first level). A continuous scale the user asked for
+  # keeps the old reading.
+  if (
+    !is_time_type &&
+      (is.null(scalespec) || !identical(scalespec@type, "continuous")) &&
+      .categories_with_numbers(values)
+  ) {
+    return(.train_position_discrete(
+      aesthetic,
+      values,
+      scalespec,
+      name,
+      lim,
+      include_zero
+    ))
+  }
   if (
     is.numeric(raw) ||
       inherits(raw, c("Date", "POSIXct", "difftime")) ||
@@ -1038,6 +1057,30 @@ NULL
       include_zero
     )
   }
+}
+
+# A plain number on a position axis: numeric, and no factor, date, date-time,
+# time of day or duration.
+.is_plain_number <- function(v) {
+  is.numeric(v) &&
+    !is.factor(v) &&
+    !inherits(v, c("Date", "POSIXt", "difftime", "hms"))
+}
+
+# Whether a position pool holds categories (a factor, text or logical) as well
+# as plain numbers, the numbers then being band positions on a discrete axis.
+.categories_with_numbers <- function(values) {
+  vals <- Filter(length, values)
+  if (length(vals) < 2L) {
+    return(FALSE)
+  }
+  cat <- vapply(
+    vals,
+    function(v) is.factor(v) || is.character(v) || is.logical(v),
+    logical(1)
+  )
+  num <- vapply(vals, .is_plain_number, logical(1))
+  any(cat) && any(num) && all(cat | num)
 }
 
 # Dates or date-times pooled with plain numbers (a numeric `xintercept` on a
@@ -2040,6 +2083,16 @@ NULL
   lim = NULL,
   include_zero = FALSE
 ) {
+  # Plain numbers among categories are band positions, not levels: they
+  # widen the axis as ggplot2's continuous range of a discrete scale does,
+  # and the scale maps them as they are.
+  positions <- NULL
+  if (.categories_with_numbers(values)) {
+    num <- vapply(values, .is_plain_number, logical(1))
+    positions <- unlist(lapply(values[num], as.numeric), use.names = FALSE)
+    positions <- positions[is.finite(positions)]
+    values <- values[!num]
+  }
   user_limits <- !is.null(scalespec) && !is.null(scalespec@domain)
   levs <- if (user_limits) {
     as.character(scalespec@domain)
@@ -2072,6 +2125,9 @@ NULL
   if (include_zero) {
     domain[1] <- 0
   }
+  if (length(positions)) {
+    domain <- range(domain, min(positions) - 0.5, max(positions) + 0.5)
+  }
   breaks <- seq_len(k)
   labels <- .discrete_axis_labels(levs, scalespec, aesthetic)
   # scale_*_discrete(breaks =): only these levels get a tick (in level order).
@@ -2094,6 +2150,9 @@ NULL
     aesthetic,
     "discrete",
     map = function(x) {
+      if (!is.null(positions) && .is_plain_number(x)) {
+        return(as.numeric(x))
+      }
       i <- match(as.character(x), levs)
       if (!is.null(na_pos)) {
         i[is.na(x)] <- na_pos
