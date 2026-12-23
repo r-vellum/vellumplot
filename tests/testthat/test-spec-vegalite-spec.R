@@ -139,6 +139,66 @@ test_that("a Vega-Lite layer's own inline data imports as the layer's data", {
   )
 })
 
+test_that("a layer's own data exports as that layer's inline data", {
+  enc <- list(
+    x = list(field = "a", type = "quantitative"),
+    y = list(field = "b", type = "quantitative")
+  )
+  vl <- list(
+    data = list(values = list(list(a = 1, b = 2), list(a = 2, b = 4))),
+    layer = list(
+      list(mark = "point", encoding = enc),
+      list(
+        data = list(values = list(list(a = 1.5, b = 3, lab = "hi"))),
+        mark = "text",
+        encoding = c(enc, list(text = list(field = "lab", type = "nominal")))
+      )
+    )
+  )
+  p <- spec_from_vegalite(vl)
+  out <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(out$data, vl$data)
+  expect_null(out$layer[[1]]$data)
+  expect_identical(out$layer[[2]]$data, vl$layer[[2]]$data)
+  back <- expect_no_warning(spec_from_vegalite(out))
+  expect_identical(back@layers[[2]]@data, p@layers[[2]]@data)
+  expect_identical(back@data, p@data)
+  # a single layer with data of its own, beside no plot data, is the view's
+  one <- list(
+    layer = list(c(vl$layer[[2]][c("data", "mark")], list(encoding = enc)))
+  )
+  out <- expect_no_warning(spec_to_vegalite(spec_from_vegalite(one)))
+  expect_identical(out$data, vl$layer[[2]]$data)
+  # data past the inline size limit is named, as the plot's is
+  big <- data.frame(a = 1:3000, b = 1:3000)
+  p <- vplot(data.frame(a = 1, b = 1)) |>
+    mark_point(x = a, y = b) |>
+    mark_line(data = big, x = a, y = b)
+  out <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(out$layer[[2]]$data, list(name = "layer2"))
+})
+
+test_that("a layer's own data exports to a valid Vega-Lite spec", {
+  validate <- vegalite_validator()
+  p <- vplot(data.frame(a = 1:2, b = c(2, 4))) |>
+    mark_point(x = a, y = b) |>
+    mark_text(
+      data = data.frame(a = 1.5, b = 3, lab = "hi"),
+      x = a,
+      y = b,
+      label = lab
+    )
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
+
+test_that("a faceted layer's own data is reported dropped on export", {
+  p <- vplot(data.frame(a = 1:2, b = 1:2, g = c("u", "v"))) |>
+    mark_point(x = a, y = b) |>
+    mark_point(data = data.frame(a = 1, b = 1, g = "u"), x = a, y = b) |>
+    facet_wrap(~g)
+  expect_warning(spec_to_vegalite(p), "layer data \\(in a faceted view\\)")
+})
+
 test_that("spec_to_vegalite can emit JSON", {
   skip_if_not_installed("jsonlite")
   p <- cars_pts()
