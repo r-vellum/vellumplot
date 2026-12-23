@@ -4504,6 +4504,17 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   c("ascending", "descending", ch, paste0("-", ch))
 })
 
+# A facet field's definition, its sort an order with no field taken off:
+# Vega-Lite sorts the panels ascending all the same, where a channel's
+# domain keeps the data's order.
+.vl_facet_sort_from_vl <- function(def) {
+  srt <- if (is.list(def)) def$sort
+  if (is.list(srt) && !is.null(names(srt)) && all(names(srt) == "order")) {
+    def$sort <- NULL
+  }
+  def
+}
+
 # The levels a Vega-Lite field definition's `sort` array names, or NULL for
 # no sort or a sort order (`"ascending"`, a channel, a sort by another
 # field). A one-value array reads from JSON as a single value: any but a
@@ -4511,7 +4522,7 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # order, an empty array, as is an order with no field (`{order:
 # "descending"}`) on a channel. A quantitative or temporal field keeps its
 # continuous scale and gets none.
-.vl_sort_levels <- function(def, unsorted_order = TRUE) {
+.vl_sort_levels <- function(def) {
   srt <- def$sort
   if (
     !is.list(def) ||
@@ -4525,10 +4536,9 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   }
   if (is.list(srt) && !is.null(names(srt))) {
     # an order with no field to sort by leaves a channel's domain unsorted,
-    # as Vega-Lite compiles it: the data's order. A facet sorts its panels
-    # ascending all the same (`unsorted_order = FALSE`).
-    unsorted <- unsorted_order && all(names(srt) == "order")
-    return(if (unsorted) character(0))
+    # as Vega-Lite compiles it: the data's order (a facet's is read by
+    # `.vl_facet_sort_from_vl()` first)
+    return(if (all(names(srt) == "order")) character(0))
   }
   if (is.list(srt)) {
     if (
@@ -4772,8 +4782,8 @@ spec_from_vegalite <- function(
   # Fields a channel reads as numbers or dates: a factor would make every
   # channel on them discrete, so a sort array elsewhere leaves them alone.
   continuous <- character(0)
-  add_sort <- function(def, facet = FALSE) {
-    lv <- .vl_sort_levels(def, unsorted_order = !facet)
+  add_sort <- function(def) {
+    lv <- .vl_sort_levels(def)
     # a null sort (the data's order) gives way to a field's sort array
     # elsewhere, as Vega-Lite merges an unsorted domain into a sorted one
     if (
@@ -4805,7 +4815,7 @@ spec_from_vegalite <- function(
   if (!is.null(vl$facet) && !is.null(vl$spec)) {
     if (!is.null(vl$facet$field)) {
       facet_ir <- list(type = "wrap", cols = list(facet_col(vl$facet$field)))
-      add_sort(vl$facet, facet = TRUE)
+      add_sort(.vl_facet_sort_from_vl(vl$facet))
       if (!is.null(vl$columns)) {
         facet_ir$ncol <- vl$columns
       }
@@ -4813,11 +4823,11 @@ spec_from_vegalite <- function(
       facet_ir <- list(type = "grid")
       if (!is.null(vl$facet$row)) {
         facet_ir$rows <- list(facet_col(vl$facet$row$field))
-        add_sort(vl$facet$row, facet = TRUE)
+        add_sort(.vl_facet_sort_from_vl(vl$facet$row))
       }
       if (!is.null(vl$facet$column)) {
         facet_ir$cols <- list(facet_col(vl$facet$column$field))
-        add_sort(vl$facet$column, facet = TRUE)
+        add_sort(.vl_facet_sort_from_vl(vl$facet$column))
       }
     }
     view <- vl$spec
