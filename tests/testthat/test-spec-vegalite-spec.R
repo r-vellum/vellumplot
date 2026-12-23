@@ -139,6 +139,13 @@ test_that("a Vega-Lite layer's own inline data imports as the layer's data", {
   )
 })
 
+test_that("spec_to_vegalite can emit JSON", {
+  skip_if_not_installed("jsonlite")
+  p <- cars_pts()
+  json <- spec_to_vegalite(p, json = TRUE)
+  expect_match(json, "vega-lite")
+})
+
 test_that("the plot title exports framed as plot.title.position aligns it", {
   d <- data.frame(a = 1:2, b = 1:2)
   p <- vplot(d) |> mark_point(x = a, y = b) |> labs(title = "Hi")
@@ -174,13 +181,6 @@ test_that("a framed title exports to a valid Vega-Lite spec", {
     labs(title = "Hi") |>
     theme(plot.title.position = "plot")
   expect_true(validate(spec_to_vegalite(p, json = TRUE)))
-})
-
-test_that("spec_to_vegalite can emit JSON", {
-  skip_if_not_installed("jsonlite")
-  p <- cars_pts()
-  json <- spec_to_vegalite(p, json = TRUE)
-  expect_match(json, "vega-lite")
 })
 
 test_that("spec_to_vegalite(json = TRUE) writes numbers in full and NA as null", {
