@@ -4875,12 +4875,12 @@ spec_from_vegalite <- function(
   # already or cannot be followed), for `.vl_discrete_y_from_vl()`
   discrete_y <- character(0)
   keep_y <- FALSE
-  # the discrete y fields sorted "descending", whose null Vega-Lite draws at
-  # the bottom
-  descending_y <- character(0)
   # the sorts of the discrete y channels, and whether one reverses its scale
   y_sorts <- character(0)
   reverse_y <- FALSE
+  # the discrete y fields sorted "descending", whose null Vega-Lite draws at
+  # the bottom
+  descending_y <- character(0)
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
