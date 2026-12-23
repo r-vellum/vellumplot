@@ -11,7 +11,7 @@ scale_x_binned(
   n = 10,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   show.limits = FALSE
 )
@@ -22,7 +22,7 @@ scale_y_binned(
   n = 10,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   show.limits = FALSE
 )
@@ -44,7 +44,8 @@ them.}
 \item{labels}{Explicit boundary labels, \code{\link[=waiver]{waiver()}} (the default) to format
 the boundaries, or \code{NULL} for no tick labels (the ticks stay).}
 
-\item{name}{Axis title, or \code{NULL} to derive from the encoding.}
+\item{name}{Axis title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{guide}{The axis guide: \code{\link[=guide_axis]{guide_axis()}} to stagger, rotate or thin the
 labels, \code{"none"} for no labels or ticks, or \code{NULL} (default) for the plain

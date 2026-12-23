@@ -1,13 +1,36 @@
 # Generalized guide list: colour, size, shape.
 
-test_that("minor breaks extrapolate the local gap at each end", {
+test_that("minor breaks step the first gap past each end, as ggplot2", {
+  # scales::regular_minor_breaks(): midpoints, then the first gap past each
+  # outer break, at its midpoint and at its end
   mb <- vellumplot:::.minor_breaks(c(0, 1, 10))
-  # low end uses the first gap (1), high end uses the last gap (9)
-  expect_equal(mb[1], 0 - 1 / 2)
-  expect_equal(mb[length(mb)], 10 + 9 / 2) # not 10 + 1/2
-  expect_equal(mb[2:3], c(0.5, 5.5)) # interior midpoints unchanged
-  # evenly spaced breaks are unaffected (below, midpoint, above)
-  expect_equal(vellumplot:::.minor_breaks(c(2, 4)), c(1, 3, 5))
+  expect_equal(mb, c(-1, -0.5, 0.5, 5.5, 10.5, 11))
+  expect_equal(vellumplot:::.minor_breaks(c(2, 4)), c(0, 1, 3, 5, 6))
+  expect_length(vellumplot:::.minor_breaks(3), 0)
+})
+
+test_that("a sqrt or log axis places its minor breaks as ggplot2", {
+  # ggplot2 4.0.3 (layer minor breaks inside the panel range, majors left
+  # out): on a sqrt axis over 1 to 100, a minor line a full first gap below
+  # the lowest break
+  minor_of <- function(p) {
+    round(
+      vellumplot:::.minor_in_domain(
+        build_panels(p)$scales$y
+      ),
+      4
+    )
+  }
+  d <- data.frame(x = 1:2, y = c(1, 100))
+  expect_equal(
+    minor_of(vplot(d) |> mark_point(x = x, y = y) |> scale_y_sqrt()),
+    c(2.9289, 3.9645, 6.0355, 7.8657, 9.3301)
+  )
+  d <- data.frame(x = 1:2, y = c(10, 35))
+  expect_equal(
+    minor_of(vplot(d) |> mark_point(x = x, y = y) |> scale_y_log10()),
+    c(1.1505, 1.3891)
+  )
 })
 
 test_that("guides are built per mapped channel in colour/size/shape order", {
@@ -1455,4 +1478,61 @@ test_that("an unknown guide string is an error naming the valid ones", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
   expect_error(guides(p, color = "circles"), "names no guide")
   expect_error(guides(p, color = "circles"), "colourbar")
+})
+
+test_that("a guide that cannot draw its aesthetic warns and draws none", {
+  # ggplot2 4.0.3 warns "`guide_legend()` cannot be used for x" and the
+  # like, and replaces the guide with guide_none(): no axis, no legend
+  d <- data.frame(h = c(1, 3), a = 1:2, g = c("u", "v"))
+  p <- vplot(d) |> mark_point(x = h, y = a, color = g)
+  for (guide in list("legend", guide_legend(), "bins")) {
+    expect_warning(
+      q <- p |> guides(x = guide),
+      "cannot be used for x.*no axis"
+    )
+    expect_identical(build_panels(q)$scales$x$axis_guide$kind, "none")
+  }
+  # a legend guide warns when its scale is built, as ggplot2 checks it
+  for (guide in list("axis", guide_axis())) {
+    q <- expect_no_warning(p |> guides(colour = guide))
+    expect_warning(
+      kinds <- guide_kinds(q),
+      "`guide_axis\\(\\)` cannot be used for colour.*no legend"
+    )
+    expect_length(kinds, 0)
+  }
+  ps <- vplot(d) |> mark_point(x = h, y = a, size = h)
+  for (guide in list("colourbar", guide_coloursteps(), guide_bivariate())) {
+    q <- ps |> guides(size = guide)
+    expect_warning(kinds <- guide_kinds(q), "cannot be used for size")
+    expect_length(kinds, 0)
+  }
+  # a guide for an aesthetic the plot does not map stays silent
+  expect_no_warning(guide_kinds(p |> guides(size = "colourbar")))
+  # guides that fit stay silent
+  expect_no_warning(
+    guide_kinds(p |> guides(x = guide_axis(angle = 45), colour = "legend"))
+  )
+  expect_no_warning(guide_kinds(
+    vplot(d) |> mark_point(x = h, y = a, fill = h) |> guides(fill = "colourbar")
+  ))
+})
+
+test_that("a colour bar on a discrete colour scale warns and draws no legend", {
+  # ggplot2 4.0.3 warns "`guide_colourbar()` needs continuous scales." and
+  # draws no legend
+  d <- data.frame(h = c(1, 3), a = 1:2, g = c("u", "v"))
+  p <- vplot(d) |> mark_point(x = h, y = a, color = g)
+  for (guide in list("colourbar", guide_colourbar(), guide_coloursteps())) {
+    q <- p |> guides(colour = guide)
+    expect_warning(
+      kinds <- guide_kinds(q),
+      "needs a continuous .*colour is discrete"
+    )
+    expect_length(kinds, 0)
+  }
+  # a continuous colour takes either without a word
+  pc <- vplot(d) |> mark_point(x = h, y = a, color = h)
+  expect_no_warning(guide_kinds(pc |> guides(colour = "colourbar")))
+  expect_no_warning(guide_kinds(pc |> guides(colour = "coloursteps")))
 })

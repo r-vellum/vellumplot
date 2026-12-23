@@ -1061,7 +1061,9 @@ after_stat <- function(x) x
 #'   (`"circle open"`, `"circle filled"`, ...; see [scale_shape()]), a ggplot2
 #'   shape code (`shape = 1` is an open circle, `21` a circle filled with `fill`
 #'   inside a `color` outline), or an **SVG icon** — a path `d` string or a
-#'   `.svg` file — drawn as a crisp vector marker. Use a literal string (or
+#'   `.svg` file — drawn as a crisp vector marker. A `.svg` file's icon is
+#'   sized by the file's `viewBox`, as [vellum::svg_grob()] sizes it, and
+#'   reading one needs the \pkg{xml2} package. Use a literal string (or
 #'   `!!` a variable holding one) for a constant icon, map `shape` and pass
 #'   icons to [scale_shape()], or map a column of icons with
 #'   [scale_shape_identity()]. A bare variable or column of SVG paths is a

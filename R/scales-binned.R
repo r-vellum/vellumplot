@@ -544,7 +544,8 @@ NULL
 #' @param na_value Fill colour for `NA` values. As in ggplot2, no legend
 #'   keys it: neither the stepped colour bar, [guide_legend()] nor
 #'   [guide_bins()]. Default `"grey80"`.
-#' @param name Legend title, or `NULL` to derive from the encoding.
+#' @param name Legend title. The default, [waiver()], derives it from the
+#'   encoding; `NULL` draws none.
 #' @return The modified [PlotSpec].
 #' @seealso [mark_sf()], [scale_fill_continuous()]
 #' @examples
@@ -567,7 +568,7 @@ scale_fill_binned <- function(
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
-  name = NULL,
+  name = waiver(),
   show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
@@ -597,7 +598,7 @@ scale_color_binned <- function(
   palette = NULL,
   labels = waiver(),
   na_value = "grey80",
-  name = NULL,
+  name = waiver(),
   show.limits = FALSE
 ) {
   if (.ggplot2_asks()) {
@@ -663,7 +664,7 @@ scale_color_steps <- function(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -697,7 +698,7 @@ scale_fill_steps <- function(
   plot,
   low = "#132B43",
   high = "#56B1F7",
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -729,7 +730,7 @@ scale_color_steps2 <- function(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -760,7 +761,7 @@ scale_color_stepsn <- function(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -792,7 +793,7 @@ scale_color_fermenter <- function(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -822,7 +823,7 @@ scale_color_viridis_b <- function(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -854,7 +855,7 @@ scale_fill_steps2 <- function(
   mid = "#FFFFFF",
   high = "#3A3A98",
   midpoint = 0,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -885,7 +886,7 @@ scale_fill_stepsn <- function(
   plot,
   colours,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -917,7 +918,7 @@ scale_fill_fermenter <- function(
   palette = 1,
   type = "seq",
   direction = -1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -947,7 +948,7 @@ scale_fill_viridis_b <- function(
   plot,
   option = "viridis",
   direction = 1,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -1021,7 +1022,7 @@ scale_colour_viridis_b <- scale_color_viridis_b
       n = n.breaks,
       na_value = na.value,
       midpoint = midpoint,
-      name = name,
+      name = .scale_name(name),
       show_limits = show_limits,
       oob = .check_oob(oob, call = call)
     )
@@ -1091,7 +1092,8 @@ scale_colour_viridis_b <- scale_color_viridis_b
 #'   them.
 #' @param labels Explicit boundary labels, [waiver()] (the default) to format
 #'   the boundaries, or `NULL` for no tick labels (the ticks stay).
-#' @param name Axis title, or `NULL` to derive from the encoding.
+#' @param name Axis title. The default, [waiver()], derives it from the
+#'   encoding; `NULL` draws none.
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels, `"none"` for no labels or ticks, or `NULL` (default) for the plain
 #'   axis. Same as `guides(x = )` / `guides(y = )`.
@@ -1113,7 +1115,7 @@ scale_x_binned <- function(
   n = 10,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   show.limits = FALSE
 ) {
@@ -1141,7 +1143,7 @@ scale_y_binned <- function(
   n = 10,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   guide = NULL,
   show.limits = FALSE
 ) {
@@ -1185,7 +1187,7 @@ scale_y_binned <- function(
       labels = .scale_labels_arg(labels),
       style = style,
       n = n,
-      name = name,
+      name = .scale_name(name),
       show_limits = show_limits
     )
   )
@@ -1219,7 +1221,7 @@ scale_y_binned <- function(
       style = style,
       n = n,
       na_value = na_value,
-      name = name,
+      name = .scale_name(name),
       show_limits = show_limits
     )
   )
