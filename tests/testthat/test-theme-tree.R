@@ -638,3 +638,18 @@ test_that("theme() checks plot.title.position and plot.caption.position", {
   bad <- sub('"plot"', '"left"', spec_to_json(q), fixed = TRUE)
   expect_error(spec_from_json(bad), "plot.title.position")
 })
+
+test_that("a theme resolved again comes back the same, and a changed one anew", {
+  resolve_new <- vellumplot:::.resolve_theme_new
+  th <- gray()
+  first <- resolved_theme(th)
+  expect_identical(resolved_theme(th), first)
+  expect_identical(first, resolve_new(th))
+  big <- vellumplot:::.merge_theme(th, list(text = element_text(size = 20)))
+  expect_identical(resolved_theme(big), resolve_new(big))
+  expect_identical(resolved_theme(big)[["axis.title.x"]]@size, 20)
+  # the first theme is still kept, and still right
+  expect_identical(resolved_theme(th), first)
+  # the default theme is built once
+  expect_identical(vellumplot:::.theme_default(), gray())
+})

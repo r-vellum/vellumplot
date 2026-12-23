@@ -2357,7 +2357,8 @@ NULL
   fields,
   used,
   independent,
-  note_dropped
+  note_dropped,
+  sorted = character()
 ) {
   is_y <- vapply(
     scales,
@@ -2385,13 +2386,14 @@ NULL
   if (!any(cols %in% used)) {
     # the fields of one y share its scale, whose order runs over all of them
     levs <- rev(.cat_levels(as.list(data[cols])))
+    # a sorted field's missing values come after its levels, top down, so at
+    # the bottom; an unsorted one's null is on top, as its trailing NA band
+    if (anyNA(unlist(data[intersect(cols, sorted)], use.names = FALSE))) {
+      levs <- c(NA, levs)
+    }
     for (f in cols) {
       x <- data[[f]]
-      data[[f]] <- factor(
-        as.character(x),
-        levels = levs,
-        ordered = is.ordered(x)
-      )
+      data[[f]] <- .level_factor(as.character(x), levs, is.ordered(x))
     }
   } else if (!independent && !anyNA(unlist(data[cols], use.names = FALSE))) {
     scales <- limits(.cat_levels(as.list(data[cols])))
@@ -2403,6 +2405,23 @@ NULL
     ))
   }
   list(scales = scales, data = data)
+}
+
+# A discrete y sorted "descending" runs from the last level at the top down
+# to the first, which is vellumplot's ascending order from the bottom up;
+# Vega-Lite draws a null below them all, so the y `fields` with missing
+# values become factors with an NA level first. A field another channel reads
+# too keeps its missing values on top, as the factor would reorder that
+# channel.
+.vl_descending_null <- function(data, fields, used) {
+  cols <- if (is.data.frame(data)) setdiff(intersect(fields, names(data)), used)
+  for (f in cols) {
+    x <- data[[f]]
+    if (anyNA(x) && !is.factor(x)) {
+      data[[f]] <- .level_factor(as.character(x), c(NA, .cat_levels(x)))
+    }
+  }
+  data
 }
 
 # An imported scale record on a temporal field (`time_field`) whose values
@@ -3074,11 +3093,12 @@ NULL
 #' level at the top, as Vega-Lite does: its `sort` array, the data's order
 #' (a null `sort`) or ascending order (a `"descending"` sort runs the other
 #' way), over the fields of every layer on y together, and each free panel's
-#' own levels. A null category is on top, where Vega-Lite draws it with no
-#' sort; with a sort it can be elsewhere in Vega-Lite (at the bottom with a
-#' `"descending"` one). The y column becomes a factor in
-#' reverse; a scale `domain`, or a field another channel reads too, is
-#' reversed as the y limits instead. A sort by another channel or field is
+#' own levels. A null category is where Vega-Lite draws it: on top with no
+#' sort, among the values a sort array or a null `sort` leaves to the data's
+#' order, and at the bottom with a `"descending"` sort. The y column becomes
+#' a factor in reverse (a null an NA level, unless it is on top); a scale
+#' `domain`, or a field another channel reads too, is reversed as the y
+#' limits instead. A sort by another channel or field is
 #' reported and leaves the order as it is, as does `reverse: true`.
 #'
 #' A position scale's `oob` is not exported: Vega-Lite has no censoring
@@ -4472,11 +4492,13 @@ spec_to_vegalite <- function(plot, json = FALSE) {
 # array's values, then the column's other values in the order they first
 # appear, which is where Vega-Lite draws them (it sorts by the index of a
 # value in the array, all others taking the same index after it, and keeps
-# the data's order among equals); an ordered factor for an ordinal field.
+# the data's order among equals); an ordered factor for an ordinal field. A
+# null is one of those other values, so it is an NA level at its place,
+# unless it comes last, where the factor's missing values draw anyway.
 .vl_apply_sort <- function(x, srt) {
   vals <- as.character(x)
-  rest <- setdiff(unique(vals[!is.na(vals)]), srt$levels)
-  factor(vals, levels = c(srt$levels, rest), ordered = srt$ordered)
+  levs <- .trailing_na_dropped(c(srt$levels, setdiff(unique(vals), srt$levels)))
+  .level_factor(vals, levs, ordered = isTRUE(srt$ordered))
 }
 
 # The values an imported axis (x / y) or legend shows, as the scale's
@@ -4771,6 +4793,9 @@ spec_from_vegalite <- function(
   # already or cannot be followed), for `.vl_discrete_y_from_vl()`
   discrete_y <- character(0)
   keep_y <- FALSE
+  # the discrete y fields sorted "descending", whose null Vega-Lite draws at
+  # the bottom
+  descending_y <- character(0)
   temporal <- character(0)
   # temporal fields some channel reads on a utc scale; the rest are local
   # time (`.vl_local_time()`)
@@ -5018,6 +5043,9 @@ spec_from_vegalite <- function(
           # a descending sort, top down, is vellumplot's ascending order
           # from the bottom up
           keep_y <<- TRUE
+          if (!isTRUE(def$scale$reverse)) {
+            descending_y <<- union(descending_y, def$field)
+          }
         } else if (
           !is.null(srt) &&
             !identical(srt, "ascending") &&
@@ -5471,11 +5499,17 @@ spec_from_vegalite <- function(
       fields = discrete_y,
       used = .vl_fields_used(view, vl$facet),
       independent = identical(vl$resolve$scale$y, "independent"),
-      note_dropped = note_dropped
+      note_dropped = note_dropped,
+      sorted = names(sorts)
     )
     scales <- flipped$scales
     data <- flipped$data
   }
+  data <- .vl_descending_null(
+    data,
+    descending_y,
+    .vl_fields_used(view, vl$facet)
+  )
   scales <- lapply(scales, .vl_date_scale, data = data)
   scales <- lapply(scales, .vl_hms_scale, data = data)
   # a layer with data of its own is built on that data, so its fields are
