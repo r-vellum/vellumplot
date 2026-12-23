@@ -60,6 +60,14 @@ spec_from_vegalite(vl, data = NULL, env = globalenv(), trusted = FALSE)
 
 ## Details
 
+The plot title exports with the frame
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)'s
+`plot.title.position` aligns it with: `"group"`, the data area, for
+`"panel"` and `"bounds"`, the whole view with its axes, for `"plot"`. On
+import a title's `frame` sets `plot.title.position`; a title with none
+takes the frame Vega-Lite gives it (a single or layered view's group, a
+faceted view's bounds).
+
 A time of day (`hms`) exports as a `temporal` field, its clock time on 1
 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
 with the ticks vellumplot draws (as `axis.values`, `date_breaks` too),
@@ -227,6 +235,13 @@ column (`y = h`) exports as its value. Vega-Lite draws a rule with both
 an x and a y datum as a point, so a rule given both keeps its y and
 reports its x.
 
+On any other mark, a channel that is one constant (`y = 3`, `x = "b"`,
+`y = as.Date("2020-01-05")`) exports as its `datum`, which Vega-Lite
+reads on the channel's scale, as vellumplot does. A datum imports as
+that constant: a number or text as it is, a date as the
+[`as.Date()`](https://rdrr.io/r/base/as.Date.html) call that makes it,
+and a `text` datum as a constant label. A date-time datum is reported.
+
 Every field carries its Vega-Lite `type`, read from the trained scale:
 `quantitative` for a continuous or binned scale, `temporal` for a date
 or date-time one, `ordinal` for a discrete scale over an ordered factor
@@ -236,19 +251,28 @@ carries them as its `sort`, and so does a facet field whose panels
 follow a factor's levels. On import, a `sort` array orders its field as
 a factor: the array's values first, then the field's other values in the
 order they first appear in the data, as Vega-Lite draws them; a null
-`sort` orders it by the data alone. Colours, constant or in a scale's
-`range`, export as hex, as Vega reads no R colour names ("grey50"). A
-discrete colour or fill scale writes its levels as the scale's `domain`
-with the colours vellumplot draws them in (its palette, else the default
-one, where Vega-Lite would draw its own) as its `range`; missing values
-are a null level drawn in `na.value`, with an "NA" legend key; on
-import, that null level becomes the scale's `na.value` again. A
-continuous colour or fill draws its missing values in `na.value` too
-(Vega-Lite would leave those rows out), with no legend key, as in
-vellumplot. A continuous colour or fill with no colours of its own
-writes the gradient vellumplot draws as 17 colours in its `range`
-(Vega-Lite would draw its blues), except a diverging one (a `midpoint`).
-A binned colour or fill
+`sort`, or a sort `order` with no `field` on a channel, orders it by the
+data alone (a facet sorts its panels ascending all the same). A discrete
+x sorted `"descending"` imports with its levels in that order, and a
+null on a discrete x sorted by its values is an NA level where Vega-Lite
+draws it: first in ascending order (the default), last in descending
+order. A descending field another channel reads too keeps its order
+there, and a discrete x sorted by another channel or field, which
+vellumplot cannot follow, is reported. Layers that sort x in different
+ways are sorted ascending, as Vega-Lite merges them, and reported; a
+null `sort` leaves the order to the other layers'. Colours, constant or
+in a scale's `range`, export as hex, as Vega reads no R colour names
+("grey50"). A discrete colour or fill scale writes its levels as the
+scale's `domain` with the colours vellumplot draws them in (its palette,
+else the default one, where Vega-Lite would draw its own) as its
+`range`; missing values are a null level drawn in `na.value`, with an
+"NA" legend key; on import, that null level becomes the scale's
+`na.value` again. A continuous colour or fill draws its missing values
+in `na.value` too (Vega-Lite would leave those rows out), with no legend
+key, as in vellumplot. A continuous colour or fill with no colours of
+its own writes the gradient vellumplot draws as 17 colours in its
+`range` (Vega-Lite would draw its blues), except a diverging one (a
+`midpoint`). A binned colour or fill
 ([`scale_color_binned()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md),
 [`scale_color_steps()`](https://r-vellum.github.io/vellumplot/reference/scale_fill_binned.md))
 writes a `threshold` scale: its inner breaks as the `domain` and the

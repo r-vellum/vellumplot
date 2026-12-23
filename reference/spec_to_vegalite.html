@@ -134,7 +134,12 @@ if <code>json = TRUE</code>); <code>spec_from_vegalite()</code> returns a <a hre
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>A time of day (<code>hms</code>) exports as a <code>temporal</code> field, its clock time on
+    <p>The plot title exports with the frame <code><a href="theme_gray.html">theme()</a></code>'s <code>plot.title.position</code>
+aligns it with: <code>"group"</code>, the data area, for <code>"panel"</code> and <code>"bounds"</code>,
+the whole view with its axes, for <code>"plot"</code>. On import a title's <code>frame</code>
+sets <code>plot.title.position</code>; a title with none takes the frame Vega-Lite
+gives it (a single or layered view's group, a faceted view's bounds).</p>
+<p>A time of day (<code>hms</code>) exports as a <code>temporal</code> field, its clock time on
 1 January 1970 UTC on a <code>utc</code> scale labelled <code>%H:%M:%S</code>, an x or y axis
 with the ticks vellumplot draws (as <code>axis.values</code>, <code>date_breaks</code> too),
 and imports as <code>hms</code> on a time scale again. Vega-Lite has no time-of-day
@@ -270,6 +275,12 @@ mapped to a column is reported, and one read from a variable that is no
 column (<code>y = h</code>) exports as its value. Vega-Lite draws a rule with both an x
 and a y datum as a point, so a rule given both keeps its y and reports
 its x.</p>
+<p>On any other mark, a channel that is one constant (<code>y = 3</code>, <code>x = "b"</code>,
+<code>y = as.Date("2020-01-05")</code>) exports as its <code>datum</code>, which Vega-Lite reads
+on the channel's scale, as vellumplot does. A datum imports as that
+constant: a number or text as it is, a date as the <code><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date()</a></code> call that
+makes it, and a <code>text</code> datum as a constant label. A date-time datum is
+reported.</p>
 <p>Every field carries its Vega-Lite <code>type</code>, read from the trained scale:
 <code>quantitative</code> for a continuous or binned scale, <code>temporal</code> for a date or
 date-time one, <code>ordinal</code> for a discrete scale over an ordered factor and
@@ -278,8 +289,17 @@ in another order than Vega-Lite's ascending one (a factor's) carries them
 as its <code>sort</code>, and so does a facet field whose panels follow a factor's
 levels. On import, a <code>sort</code> array orders its field as a factor: the
 array's values first, then the field's other values in the order they
-first appear in the data, as Vega-Lite draws them; a null <code>sort</code> orders
-it by the data alone. Colours, constant or in a scale's <code>range</code>, export as
+first appear in the data, as Vega-Lite draws them; a null <code>sort</code>, or a
+sort <code>order</code> with no <code>field</code> on a channel, orders it by the data alone (a
+facet sorts its panels ascending all the same). A discrete x sorted
+<code>"descending"</code> imports with its levels in that order, and a null on a
+discrete x sorted by its values is an NA level where Vega-Lite draws it:
+first in ascending order (the default), last in descending order. A
+descending field another channel reads too keeps its order there, and a
+discrete x sorted by another channel or field, which vellumplot cannot
+follow, is reported. Layers that sort x in different ways are sorted
+ascending, as Vega-Lite merges them, and reported; a null <code>sort</code> leaves
+the order to the other layers'. Colours, constant or in a scale's <code>range</code>, export as
 hex, as Vega reads no R colour names ("grey50"). A discrete colour or fill
 scale writes its levels as the scale's <code>domain</code> with the colours vellumplot
 draws them in (its palette, else the default one, where Vega-Lite would
