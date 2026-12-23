@@ -1800,6 +1800,39 @@ NULL
 # One IR channel + its matching scale -> a Vega-Lite encoding definition.
 # `values` are the layer's resolved values of the channel and `trained` its
 # trained scale, when known.
+# A channel that is one constant (`y = 3`, `x = "b"`,
+# `y = as.Date("2020-01-05")`) -> Vega-Lite's datum, which its scale reads
+# in the data's units, as vellumplot's does: `list(datum, type)`, else NULL.
+.vl_constant_datum <- function(ch) {
+  if (!is.null(ch$field) || !is.character(ch$expr)) {
+    return(NULL)
+  }
+  e <- tryCatch(str2lang(ch$expr), error = function(e) NULL)
+  if (
+    is.call(e) &&
+      identical(e[[1]], as.name("as.Date")) &&
+      length(e) == 2L &&
+      is.character(e[[2]])
+  ) {
+    d <- tryCatch(as.Date(e[[2]]), error = function(e) NULL)
+    if (length(d) == 1L && !is.na(d)) {
+      return(list(datum = .vl_datetime(d), type = "temporal"))
+    }
+    return(NULL)
+  }
+  if (is.call(e) && identical(e[[1]], as.name("-")) && length(e) == 2L) {
+    e <- if (is.numeric(e[[2]])) -e[[2]]
+  }
+  if (length(e) != 1L || is.na(e)) {
+    return(NULL)
+  }
+  if (is.numeric(e) && is.finite(e)) {
+    list(datum = as.numeric(e), type = "quantitative")
+  } else if (is.character(e) || is.logical(e)) {
+    list(datum = e, type = "nominal")
+  }
+}
+
 .channel_to_vl <- function(
   ch,
   aes,
@@ -3156,6 +3189,13 @@ NULL
 #' and a y datum as a point, so a rule given both keeps its y and reports
 #' its x.
 #'
+#' On any other mark, a channel that is one constant (`y = 3`, `x = "b"`,
+#' `y = as.Date("2020-01-05")`) exports as its `datum`, which Vega-Lite reads
+#' on the channel's scale, as vellumplot does. A datum imports as that
+#' constant: a number or text as it is, a date as the `as.Date()` call that
+#' makes it, and a `text` datum as a constant label. A date-time datum is
+#' reported.
+#'
 #' Every field carries its Vega-Lite `type`, read from the trained scale:
 #' `quantitative` for a continuous or binned scale, `temporal` for a date or
 #' date-time one, `ordinal` for a discrete scale over an ordered factor and
@@ -3496,6 +3536,15 @@ spec_to_vegalite <- function(plot, json = FALSE) {
         next
       }
       ch <- L$encoding[[aes]]
+      const <- .vl_constant_datum(ch)
+      if (!is.null(const)) {
+        enc[[vlc]] <- if (vlc %in% c("x2", "y2")) {
+          const["datum"]
+        } else {
+          title_to(const, aes)
+        }
+        next
+      }
       # a histogram's computed variable other than its count (`after_stat(
       # density)`) has no Vega-Lite aggregate: the layer exports its counts
       if (
@@ -4942,6 +4991,43 @@ spec_from_vegalite <- function(
           params[[aes]] <- icpt
           next
         }
+      }
+      # A datum on any other channel is one constant in the data's units,
+      # which Vega-Lite runs through the channel's scale (a position's
+      # domain takes it in): the constant expression `y = 3` makes in
+      # vellumplot, a date the `as.Date()` call that makes it. Text is a
+      # constant label.
+      if ("datum" %in% names(def)) {
+        datum <- def$datum
+        if (identical(aes, "label")) {
+          params$label <- as.character(unlist(datum))
+          next
+        }
+        # a date or date-time (a DateTime, or text a position reads as
+        # one): a date-time has no constant expression the import allows
+        when <- if (
+          is.list(datum) ||
+            (is.character(datum) && aes %in% c("x", "y", "xmax", "ymax"))
+        ) {
+          .vl_intercept_from_vl(datum)
+        }
+        expr <- if (is.character(when)) {
+          when
+        } else if (!is.null(when) || is.list(datum) || length(datum) != 1L) {
+          NULL
+        } else if (is.character(datum)) {
+          deparse(datum)
+        } else if (is.logical(datum) && !is.na(datum)) {
+          deparse(datum)
+        } else if (is.numeric(datum) && is.finite(datum)) {
+          format(datum, digits = 15)
+        }
+        if (is.null(expr)) {
+          note_dropped(paste0("datum of channel '", vlc, "'"))
+          next
+        }
+        enc[[aes]] <- list(expr = expr)
+        next
       }
       # a null value is a constant NA (`color = NA`), as the export writes it
       if ("value" %in% names(def) && is.null(def$value)) {

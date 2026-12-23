@@ -1093,3 +1093,55 @@ test_that("a dotted discrete field keeps its level order in Vega-Lite", {
   expect_identical(levels(back@data$g.x), c("q", "p"))
   expect_identical(spec_to_vegalite(back), vl)
 })
+
+test_that("a datum channel on a mark imports as a constant on its scale", {
+  vl <- list(
+    data = list(values = list(list(a = 1, lab = "u"), list(a = 2, lab = "v"))),
+    mark = "text",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(datum = 3),
+      text = list(field = "lab", type = "nominal")
+    )
+  )
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(rlang::quo_get_expr(p@layers[[1]]@encoding$y@expr), 3)
+  expect_identical(.resolve_layers(p)[[1]]$values$y, 3)
+  expect_no_error(vellum::as_vellum_scene(p))
+  # it exports as the datum it was
+  out <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(out$encoding$y, list(datum = 3, type = "quantitative"))
+  # a date is a date on a date scale, text a level on a discrete one
+  vl$encoding$y <- list(datum = list(year = 2020, month = 1, date = 5))
+  vl$encoding$x <- list(datum = "b")
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  rl <- .resolve_layers(p)[[1]]
+  expect_s3_class(rl$values$y, "Date")
+  expect_identical(rl$values$x, "b")
+  out <- expect_no_warning(spec_to_vegalite(p))
+  expect_identical(out$encoding$x, list(datum = "b", type = "nominal"))
+  expect_identical(
+    out$encoding$y$datum[c("year", "month", "date")],
+    list(
+      year = 2020L,
+      month = 1L,
+      date = 5L
+    )
+  )
+  # a text datum is the constant label
+  vl$encoding$text <- list(datum = "hi")
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  expect_identical(p@layers[[1]]@params$label, "hi")
+  # a date-time datum is reported
+  vl$encoding$y <- list(datum = "2020-01-05T10:00:00")
+  expect_warning(spec_from_vegalite(vl), "datum of channel 'y'")
+})
+
+test_that("a datum channel exports to a valid Vega-Lite spec", {
+  validate <- vegalite_validator()
+  d <- data.frame(a = 1:2, lab = c("u", "v"))
+  p <- vplot(d) |> mark_text(x = a, y = 3, label = lab)
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+  p <- vplot(d) |> mark_point(x = "b", y = as.Date("2020-01-05"))
+  expect_true(validate(spec_to_vegalite(p, json = TRUE)))
+})
