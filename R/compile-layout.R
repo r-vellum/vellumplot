@@ -129,7 +129,7 @@ NULL
 # below measure through it, so a wide or heavy theme font reserves the room it
 # actually draws at instead of the default family's.
 .el_txt <- function(label, el, rot = 0, features = NULL) {
-  vellum::text_grob(
+  vellum::new_text_grob(
     label,
     rot = rot,
     gp = .el_gpar_text(el, features = features)
@@ -141,21 +141,21 @@ NULL
 # blank (so the track collapses).
 .track_h <- function(el, label, pad_mm, rot = 0) {
   if (.is_blank(el)) {
-    return(vellum::vl_unit(0, "mm"))
+    return(vellum::new_vl_unit(0, "mm"))
   }
   h <- .measure_mm("h", list(label, el, rot), function() {
     vellum::grobheight(.el_txt(label, el, rot))
   })
-  vellum::vl_unit(h + pad_mm, "mm")
+  vellum::new_vl_unit(h + pad_mm, "mm")
 }
 .track_w <- function(el, label, pad_mm, rot = 0) {
   if (.is_blank(el)) {
-    return(vellum::vl_unit(0, "mm"))
+    return(vellum::new_vl_unit(0, "mm"))
   }
   w <- .measure_mm("w", list(label, el, rot), function() {
     vellum::grobwidth(.el_txt(label, el, rot))
   })
-  vellum::vl_unit(w + pad_mm, "mm")
+  vellum::new_vl_unit(w + pad_mm, "mm")
 }
 
 # The mm size of one measured text box, kept in the compile's text-metric
@@ -560,11 +560,11 @@ NULL
   tick_mm = 0
 ) {
   if (.is_blank(el)) {
-    return(vellum::vl_unit(tick_mm, "mm"))
+    return(vellum::new_vl_unit(tick_mm, "mm"))
   }
   # hidden labels (all blank): the ticks only
   if (.all_blank_labels(label)) {
-    return(vellum::vl_unit(pad_mm, "mm"))
+    return(vellum::new_vl_unit(pad_mm, "mm"))
   }
   per_label <- length(wrap_mm) > 1L && length(wrap_mm) == length(label)
   hs <- vapply(
@@ -583,14 +583,14 @@ NULL
     },
     numeric(1)
   )
-  h <- vellum::vl_unit(max(hs), "mm")
+  h <- vellum::new_vl_unit(max(hs), "mm")
   if (n_dodge > 1L) {
-    h <- vellum::vl_unit(
+    h <- vellum::new_vl_unit(
       n_dodge * vellum::vl_convert(h, "mm") + (n_dodge - 1L) * .DODGE_GAP_MM,
       "mm"
     )
   }
-  h + vellum::vl_unit(pad_mm, "mm")
+  h + vellum::new_vl_unit(pad_mm, "mm")
 }
 
 # Width (mm) of the y tick-label gutter: the widest label (rotated as drawn),
@@ -606,10 +606,10 @@ NULL
   tick_mm = 0
 ) {
   if (.is_blank(el)) {
-    return(vellum::vl_unit(tick_mm, "mm"))
+    return(vellum::new_vl_unit(tick_mm, "mm"))
   }
   if (.all_blank_labels(label)) {
-    return(vellum::vl_unit(pad_mm, "mm"))
+    return(vellum::new_vl_unit(pad_mm, "mm"))
   }
   # tabular figures, as `.axis_text_grob()` draws the tick labels
   tnum_w <- function(l) {
@@ -625,7 +625,7 @@ NULL
   if (n_dodge > 1L) {
     w <- n_dodge * w + (n_dodge - 1L) * .DODGE_GAP_MM
   }
-  vellum::vl_unit(w + pad_mm, "mm")
+  vellum::new_vl_unit(w + pad_mm, "mm")
 }
 
 # Gap (mm) between staggered rows / columns of dodged axis labels.
@@ -1431,10 +1431,10 @@ NULL
   if (wrap) {
     name <- .prewrap_label(name, el, wrap_mm, force = rot == 0)
   }
-  vellum::text_grob(
+  vellum::new_text_grob(
     name,
     rot = rot,
-    width = if (wrap) vellum::vl_unit(wrap_mm, "mm") else NULL,
+    width = if (wrap) vellum::new_vl_unit(wrap_mm, "mm") else NULL,
     align = if (wrap) "centre" else "left",
     gp = .el_gpar_text(el)
   )
