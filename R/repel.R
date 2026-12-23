@@ -199,15 +199,33 @@ NULL
   # off its own (or a neighbour's) polyline, whose bounding box spans the whole
   # diagonal. Otherwise keep the default (avoid every mark), as scatter text wants.
   avoid <- if (.repel_avoid_labels_only(spec)) labs else NULL
-  sol <- vellum::vl_place(
-    scene,
-    labels = labs,
-    avoid = avoid,
-    padding = p$padding,
-    max_shift = p$max_shift
-  )
-  if (!nrow(sol)) {
-    return(scene)
+  # Labels travel at most `p$max_shift` mm. When some of them still overlap
+  # another label, the solve runs again with a longer reach and keeps the
+  # one that leaves fewer overlapping: a crowd needs the room, while labels
+  # that come clear stay close to what they label. (Which labels a solve
+  # leaves overlapping hangs on the layout: a slightly larger panel can
+  # leave a different few.)
+  sol <- NULL
+  best <- Inf
+  for (reach in p$max_shift * c(1, 5 / 3, 8 / 3)) {
+    try_sol <- vellum::vl_place(
+      scene,
+      labels = labs,
+      avoid = avoid,
+      padding = p$padding,
+      max_shift = reach
+    )
+    if (!nrow(try_sol)) {
+      return(scene)
+    }
+    n <- .repel_overlapping(.repel_solved_boxes(try_sol, scene@dpi))
+    if (n < best) {
+      sol <- try_sol
+      best <- n
+    }
+    if (!n) {
+      break
+    }
   }
   scene <- .repel_shift(scene, sol)
   # Re-solve the shifted scene: the labels no longer overlap, so this returns
@@ -248,6 +266,20 @@ NULL
     class = "vellumplot_repel_unresolved"
   )
   invisible()
+}
+
+# The device boxes (px) of the labels a solve `sol` (`vellum::vl_place()`)
+# moves, where they land: each box shifted by its solved mm offset (up for
+# a positive `dy`, as device y grows downward).
+.repel_solved_boxes <- function(sol, dpi) {
+  dx <- sol$dx / 25.4 * dpi
+  dy <- -sol$dy / 25.4 * dpi
+  data.frame(
+    x0 = sol$x0 + dx,
+    x1 = sol$x1 + dx,
+    y0 = sol$y0 + dy,
+    y1 = sol$y1 + dy
+  )
 }
 
 # How many of the label boxes `b` (device px, `x0`/`y0`/`x1`/`y1`) overlap

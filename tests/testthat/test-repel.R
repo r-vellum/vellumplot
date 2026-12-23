@@ -73,6 +73,25 @@ test_that("repelled labels that stay overlapping warn", {
   )
 })
 
+test_that("fifty crowded state names come clear of each other", {
+  # a crowd the travel budget alone leaves overlapping: the solve reaches
+  # further until the labels clear each other (a few pixels' touch aside)
+  d <- data.frame(
+    state = rownames(USArrests),
+    murder = USArrests$Murder,
+    assault = USArrests$Assault
+  )
+  p <- vplot(d, width = 7, height = 4.8) |>
+    mark_point(x = assault, y = murder, size = 1.8) |>
+    mark_text(x = assault, y = murder, label = state, size = 7, repel = TRUE) |>
+    xlim(20, 380)
+  sc <- suppressWarnings(vellum::as_vellum_scene(p))
+  labs <- grep("^repel:", vellum::node_names(sc), value = TRUE)
+  b <- vellum::vl_place(sc, labels = labs)
+  expect_equal(nrow(b), 50L)
+  expect_identical(.repel_overlapping(b, tol = 3), 0L)
+})
+
 test_that("the overlap warning counts only labels whose boxes still overlap", {
   d <- cbind(mtcars, car = rownames(mtcars))
   p <- vplot(d, width = 7, height = 5) |>
