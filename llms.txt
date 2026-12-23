@@ -81,15 +81,33 @@ grammar, from one spec, is the unusual part.
 
 ## Installation
 
+[r-universe](https://schochastics.r-universe.dev/vellumplot) builds the
+latest version on GitHub. On Windows and macOS this installs a binary,
+so no Rust toolchain is needed:
+
+``` r
+
+install.packages("vellumplot", repos = c("https://schochastics.r-universe.dev", getOption("repos")))
+```
+
+On Linux the same call builds from source (see below), unless you point
+`repos` at r-universe’s [Ubuntu
+binaries](https://docs.r-universe.dev/install/binaries.html).
+
+This also installs the [vellum](https://github.com/r-vellum/vellum)
+backend.
+
+### Building from source
+
+vellumplot needs vellum, which compiles a Rust crate, so building from
+source needs a Rust toolchain (`cargo`, and `rustc` \>= 1.92); pak pulls
+vellum in automatically:
+
 ``` r
 
 # install.packages("pak")
 pak::pak("r-vellum/vellumplot")
 ```
-
-vellumplot needs the [vellum](https://github.com/r-vellum/vellum)
-backend, which compiles a Rust crate, so you also need a Rust toolchain
-(`cargo`/`rustc`); pak pulls vellum in automatically.
 
 ## Usage
 
