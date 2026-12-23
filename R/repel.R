@@ -151,20 +151,25 @@ NULL
 }
 
 # The tuning for the whole-scene solve. All repel labels are solved together, so
-# a single set applies; take it from the first repel layer.
+# a single set applies; take it from the first repel layer. A label may travel
+# `.REPEL_MAX_SHIFT` mm from its anchor: room for five labels stacked on one
+# point to fan out clear of each other whatever the font's metrics (at 10 mm,
+# wider fonts left two of them overlapping).
 .repel_scene_params <- function(spec) {
   for (L in spec@layers) {
     pr <- L@stat_params$repel
     if (isTRUE(pr$on)) {
       return(list(
         padding = pr$box_padding %||% 1,
-        max_shift = 10,
+        max_shift = .REPEL_MAX_SHIFT,
         min_seg = pr$min_segment_length %||% 2
       ))
     }
   }
-  list(padding = 1, max_shift = 10, min_seg = 2)
+  list(padding = 1, max_shift = .REPEL_MAX_SHIFT, min_seg = 2)
 }
+
+.REPEL_MAX_SHIFT <- 15
 
 # Resolve label repulsion over a fully compiled scene: solve, shift each label
 # (and its background) by the solved mm offset, then draw the leaders. Returns
@@ -204,6 +209,7 @@ NULL
   if (!nrow(sol)) {
     return(scene)
   }
+  .repel_warn_unresolved(sol)
   scene <- .repel_shift(scene, sol)
   # Re-solve the shifted scene: the labels no longer overlap, so this returns
   # each label's box at its *moved* position (the residual dx/dy is ~0). Those
@@ -221,6 +227,24 @@ NULL
   old_ctx <- .ctx_bind(.plot_ctx(ctx, theme = .theme_of(spec)))
   on.exit(.ctx_bind(old_ctx), add = TRUE)
   .repel_leaders(scene, sol, moved, spec@dpi, spec@height, p$min_seg)
+}
+
+# Labels the solver could not move clear within the travel budget stay
+# where it left them, overlapping a neighbour or a mark: say so, as ggrepel
+# does for the labels it gives up on, rather than overprint in silence.
+.repel_warn_unresolved <- function(sol) {
+  n <- sum(!sol$resolved)
+  if (!n) {
+    return(invisible())
+  }
+  cli::cli_warn(
+    c(
+      "{n} repelled label{?s} still overlap{?s/} other labels or marks.",
+      "i" = "Give the plot more room or label fewer points."
+    ),
+    class = "vellumplot_repel_unresolved"
+  )
+  invisible()
 }
 
 # TRUE when every repel-enabled layer asks to avoid only the other labels (the

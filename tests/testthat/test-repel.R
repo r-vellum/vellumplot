@@ -42,15 +42,35 @@ test_that("repel = TRUE records the repel flag; FALSE records none", {
 })
 
 test_that("co-located labels are separated by the solver", {
-  # five labels on the exact same point must not stay stacked
+  # five labels on the exact same point must not stay stacked, at the
+  # default page and in fonts wider or narrower than the default
   d <- data.frame(x = rep(2, 5), y = rep(3, 5), lab = paste0("lab", 1:5))
-  b <- repel_boxes(
-    vplot(d, width = 5.72, height = 3.72) |>
-      mark_point(x = x, y = y) |>
-      mark_text(x = x, y = y, label = lab, repel = TRUE)
+  for (fam in c("sans", "serif", "mono")) {
+    for (size in list(c(6, 4), c(5.72, 3.72))) {
+      expect_no_warning(
+        b <- repel_boxes(
+          vplot(d, width = size[1], height = size[2]) |>
+            mark_point(x = x, y = y) |>
+            mark_text(x = x, y = y, label = lab, repel = TRUE, family = fam)
+        )
+      )
+      expect_equal(nrow(b), 5L)
+      expect_equal(overlapping_pairs(b), 0L)
+    }
+  }
+})
+
+test_that("repelled labels that stay overlapping warn", {
+  # forty labels on one point of a small page cannot all come clear
+  d <- data.frame(x = rep(2, 40), y = rep(3, 40), lab = paste0("lab", 1:40))
+  p <- vplot(d, width = 2, height = 2) |>
+    mark_point(x = x, y = y) |>
+    mark_text(x = x, y = y, label = lab, repel = TRUE)
+  expect_warning(
+    vellum::as_vellum_scene(p),
+    "repelled labels still overlap",
+    class = "vellumplot_repel_unresolved"
   )
-  expect_equal(nrow(b), 5L)
-  expect_equal(overlapping_pairs(b), 0L)
 })
 
 test_that("repel is deterministic (same spec compiles to the same placement)", {
