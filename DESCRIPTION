@@ -31,9 +31,7 @@ Imports:
     viridisLite,
     xml2
 Remotes:
-    r-vellum/vellum,
-    schochastics/edgebundle,
-    schochastics/graphlayouts
+    r-vellum/vellum
 Suggests:
     brand.yml,
     classInt,

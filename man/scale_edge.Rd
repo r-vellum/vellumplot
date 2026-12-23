@@ -13,7 +13,7 @@ scale_edge_color(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   midpoint = NULL
 )
 
@@ -22,7 +22,7 @@ scale_edge_colour(
   palette = NULL,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   midpoint = NULL
 )
 
@@ -31,11 +31,11 @@ scale_edge_alpha(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL
 )
 
-scale_edge_linetype(plot, values = NULL, name = NULL)
+scale_edge_linetype(plot, values = NULL, name = waiver())
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}, normally from \code{\link[=vgraph]{vgraph()}}.}
@@ -43,7 +43,8 @@ scale_edge_linetype(plot, values = NULL, name = NULL)
 \item{palette}{For \code{scale_edge_color()}, a vector of colours or a single
 palette name (as in \code{\link[=scale_color_continuous]{scale_color_continuous()}}); \code{NULL} for a default.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{midpoint}{For \code{scale_edge_color()}, the data value placed at the ramp's
 midpoint (a diverging scale); \code{NULL} for an ordinary ramp.}

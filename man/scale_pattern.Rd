@@ -4,7 +4,7 @@
 \alias{scale_pattern}
 \title{Pattern (texture) scale}
 \usage{
-scale_pattern(plot, values = NULL, name = NULL)
+scale_pattern(plot, values = NULL, name = waiver())
 }
 \arguments{
 \item{plot}{A \link{PlotSpec}.}

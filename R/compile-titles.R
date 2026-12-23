@@ -4,8 +4,9 @@ NULL
 # ---------------------------------------------------------------------------
 # The titles record: every axis / legend title of a plot, resolved once.
 #
-# A title is the user's `scale_*(name = )` if set, else its `labs()` entry, else
-# the mapped expression of the first layer that maps it, else the aesthetic's name.
+# A title is the user's `scale_*(name = )` if set (`NULL` blanks it), else its
+# `labs()` entry, else the mapped expression of the first layer that maps it,
+# else the aesthetic's name.
 # An unmapped `y` on a bar chart reads "count", on a density "density".
 # `.build_panels()` computes the record once and the scale trainers (so the
 # axes and legends), the alt text and the lint summary all read it, so they
@@ -24,16 +25,25 @@ NULL
 
 # The mapped expression of the first layer (in layer order) that maps
 # `channel`, as text; NULL when no layer maps it. A `condition()` with a
-# constant `if_true` maps nothing. An `annotate()` layer maps its own constant
+# constant `if_true` maps nothing; a constant (`y = 1`) maps nothing either,
+# but when no layer maps the channel it titles it by the aesthetic's name. An `annotate()` layer maps its own constant
 # columns, which name no variable, so it never titles an axis or legend, even
 # when it comes first.
 .mapped_title <- function(spec, channel) {
   layers <- Filter(function(L) !isTRUE(L@annotation), spec@layers)
+  constant <- FALSE
   for (layer in layers) {
     ch <- layer@encoding[[channel]]
-    if (!is.null(ch) && !.cond_constant(ch, channel)) {
-      return(.channel_label(ch))
+    if (is.null(ch) || .cond_constant(ch, channel)) {
+      next
     }
+    # A constant (`mark_text(y = 1)`) names no variable: ggplot2 titles its
+    # axis with the aesthetic's name, unless another layer maps one.
+    if (is.atomic(rlang::quo_get_expr(ch@expr))) {
+      constant <- TRUE
+      next
+    }
+    return(.channel_label(ch))
   }
   # A position axis no layer maps directly is titled by its mapped range
   # channel (`xmin`, then `xmax`), as ggplot2 titles a horizontal ribbon or
@@ -53,7 +63,7 @@ NULL
       }
     }
   }
-  NULL
+  if (constant) channel else NULL
 }
 
 # Does a mark_node_pie() layer train the fill scale on its wedge categories

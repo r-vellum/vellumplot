@@ -9,7 +9,7 @@
 scale_shape(
   plot,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -22,7 +22,7 @@ scale_shape_manual(
   values,
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   na.value = NULL,
   drop = TRUE
@@ -31,7 +31,7 @@ scale_shape_manual(
 scale_shape_discrete(
   plot,
   values = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   limits = NULL,
@@ -66,7 +66,8 @@ little smaller than the open and solid ones, and so on. By name, these are
 by name, and the names are the default \code{limits}: a level with no shape
 gets no legend key, as in ggplot2.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{breaks}{The levels the legend shows (and their order), \code{\link[=waiver]{waiver()}}
 (the default) for all of them, or \code{NULL} for no legend.}
