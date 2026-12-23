@@ -3206,11 +3206,6 @@ NULL
   c(w = w, h = h)
 }
 
-# One panel's mm size (w, h) in a laid-out plot drawn on a `page` (inches,
-# w / h): what the panel tracks get once every fixed track and the plot margin
-# are taken, the panel's own share of them, square when aspect-locked. NULL
-# when it cannot be known (no page, or no room left). For emitters that fit
-# text to the panel.
 # The room (mm) inside its track beside the one panel of an aspect-locked
 # layout `lay` on `page` (inches): the panel keeps its shape, so its track
 # is wider (or taller) than it, and the slack sits evenly on either side
@@ -3236,6 +3231,11 @@ NULL
   c(l = slack[["w"]], r = slack[["w"]], b = slack[["h"]], t = slack[["h"]])
 }
 
+# One panel's mm size (w, h) in a laid-out plot drawn on a `page` (inches,
+# w / h): what the panel tracks get once every fixed track and the plot margin
+# are taken, the panel's own share of them, in the locked aspect when there is
+# one. NULL when it cannot be known (no page, or no room left). For emitters
+# that fit text to the panel.
 .lay_panel_mm <- function(lay, page, rt) {
   if (is.null(page) || length(page) != 2L || !all(is.finite(page))) {
     return(NULL)
@@ -3248,10 +3248,10 @@ NULL
     w = max(vapply(wu, .null_weight, numeric(1))),
     h = max(vapply(hu, .null_weight, numeric(1)))
   )
+  # Under `respect` one null unit is the same mm both ways (`.panel_mm()`), so
+  # the panel takes its tracks' weights as its shape: the largest box of the
+  # locked aspect that fits, as the layout engine draws it.
   out <- wt * m
-  if (isTRUE(lay$respect)) {
-    out[] <- min(out)
-  }
   # mm per null unit, so a panel on a lighter track (`facet_grid(space =
   # "free")`) or of a locked aspect finds its own size (`.panel_cell_mm()`)
   attr(out, "per_null") <- m
