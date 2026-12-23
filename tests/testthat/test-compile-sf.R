@@ -461,7 +461,8 @@ test_that("mark_sf_label() labels each feature at an interior point", {
   expect_identical(layer@mark, "sf_label")
   # repel avoids only the other labels, never the (huge-bbox) polygons
   expect_identical(layer@stat_params$repel$avoid, "labels")
-  expect_no_error(plot_svg(p))
+  # (a hundred county names cannot all come clear on the default page)
+  expect_warning(plot_svg(p), class = "vellumplot_repel_unresolved")
 
   # one interior point per feature, each inside its own polygon
   proj <- .project_sf_data(p)
@@ -528,7 +529,7 @@ test_that("mark_sf_label() drops empty-geometry features and errors without a la
   L <- .build_panels(.project_sf_data(p)$spec)$panels[[1]]$resolved[[2]]
   expect_equal(L$n, nrow(nc) - 1L)
   expect_false(any(is.na(L$values$x)))
-  expect_no_error(plot_svg(p))
+  expect_warning(plot_svg(p), class = "vellumplot_repel_unresolved")
   # a clear error when no label is mapped
   expect_error(plot_svg(vplot(nc) |> mark_sf_label()), "needs a .*label")
 })
