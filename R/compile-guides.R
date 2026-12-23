@@ -1615,6 +1615,9 @@ NULL
       if (!is.null(sc$bivariate)) {
         # A bivariate scale draws its 2-D grid and never merges with a partner.
         add("color_bivariate", sc, k)
+      } else if (!is.null(sc$keyed)) {
+        # guide_legend() on a binned or continuous scale: keys at its breaks
+        add("color_discrete", .keyed_as_discrete(sc), k)
       } else if (identical(gk, "binned") && isTRUE(sc$stepped)) {
         add("color_steps", sc, k)
       } else {
@@ -1690,7 +1693,9 @@ NULL
   labels <- .guide_labels(g)
   list(
     name = sc$name,
-    values = sc$levels %||% sc$legend_breaks,
+    # (keys at the breaks of a binned or continuous colour scale,
+    # `.keyed_as_discrete()`, compare by those breaks)
+    values = sc$key_breaks %||% sc$levels %||% sc$legend_breaks,
     labels = labels,
     # legends placed at different positions (`guide_legend(position =)`)
     # stay apart

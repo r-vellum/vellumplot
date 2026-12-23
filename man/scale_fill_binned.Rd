@@ -376,7 +376,8 @@ The legend is a stepped colour bar labelled at the class boundaries
 (\code{\link[=guide_coloursteps]{guide_coloursteps()}}), as in ggplot2, for these scales and the
 ggplot2-named ones (\code{scale_fill_steps()}, \code{scale_fill_fermenter()},
 \code{scale_fill_viridis_b()}, ...). \code{guides(fill = guide_legend())} draws one
-swatch per class instead, labelled with its interval.
+key per break instead, labelled as the break and painted in the colour of
+the class the break closes, with no key for missing values, as in ggplot2.
 }
 \examples{
 vplot(faithful) |>

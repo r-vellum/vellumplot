@@ -1264,7 +1264,7 @@ test_that("a colour and a size legend of one variable merge with their NA key", 
   expect_identical(guides[[1]]$sc$sizes_mm[[3]], 0)
 })
 
-test_that("a colour bar, smooth or stepped, draws no NA key, as ggplot2's", {
+test_that("a colour bar, smooth or stepped, or keys at the breaks draw no NA key, as ggplot2's", {
   df <- data.frame(x = 1:6, y = 1:6, z = c(1, 2, 3, 4, NA, NA))
   labels_of <- function(p) drawn_text(layout_scene(p))$label
   base <- vplot(df) |> mark_point(x = x, y = y, color = z)
@@ -1281,11 +1281,13 @@ test_that("a colour bar, smooth or stepped, draws no NA key, as ggplot2's", {
     train_scales(base)$color$map(NA),
     train_scales(base)$color$na_value
   )
-  # a class legend of the binned scale keeps the NA key
-  expect_true(
+  # nor do guide_legend()'s keys at the breaks of a binned or continuous
+  # scale
+  expect_false(
     "NA" %in%
       labels_of(base |> scale_color_binned() |> guides(color = guide_legend()))
   )
+  expect_false("NA" %in% labels_of(base |> guides(color = guide_legend())))
 })
 
 test_that("no NA key when the aesthetic has no missing values (additive)", {

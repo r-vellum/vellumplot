@@ -9,7 +9,8 @@ NULL
 #' override the title, restyle the keys with `override.aes`), `guide_colourbar()`
 #' to size, tick and style a continuous colour bar, or `guide_coloursteps()` to style
 #' the segmented bar a **binned** colour scale draws by default, as in ggplot2
-#' (`guide_legend()` draws its classes as swatches instead); [guide_bins()]
+#' (`guide_legend()` draws one key per break instead, as it does for a continuous
+#' colour scale); [guide_bins()]
 #' draws any binned scale's keys with the bin boundaries on an axis. Applies to the
 #' non-position legends (`color`/`fill`, `size`, `shape`, `alpha`, `linetype`);
 #' for the position axes, pass [guide_axis()] (or `"none"`) as `x` / `y`.
@@ -662,6 +663,11 @@ guide_axis_logticks <- function(
     if (!is.null(guide$position)) {
       trained <- .scale_set(trained, guide_position = guide$position)
     }
+    # guide_legend() on a binned or continuous colour scale: one key per
+    # break, as ggplot2 draws it (`.keyed_colour_keys()`)
+    if (identical(guide$kind, "legend") && .keys_at_breaks(trained)) {
+      trained <- .keyed_colour_scale(trained, isTRUE(guide$reverse))
+    }
     if (isTRUE(guide$reverse)) {
       trained <- .reverse_guide(trained)
     }
@@ -728,6 +734,104 @@ guide_axis_logticks <- function(
   # `.reverse_guide()`, `.rebreak_bar()` and the bivariate guide edit fields
   # directly; re-check what they leave.
   .validate_trained_scale(trained)
+}
+
+# Does `guide_legend()` key trained scale `tr` at its breaks: a binned or
+# continuous colour or fill scale (not a bivariate one)?
+.keys_at_breaks <- function(tr) {
+  identical(.AES_REGISTRY[[tr$aesthetic]]$guide, "color") &&
+    tr$aesthetic %in% c("color", "fill") &&
+    tr$type %in% c("binned", "continuous") &&
+    is.null(tr$bivariate)
+}
+
+# The keys `guide_legend()` draws for a binned or continuous colour scale
+# `tr`, as ggplot2 4.x draws them: one per break, labelled as the break, in
+# the colour the scale gives the break's value (on a binned scale, the class
+# the break closes), with no key for missing values. A binned scale keys the
+# boundaries its stepped bar labels (`bin_shown`: the inner ones unless
+# `show.limits`). Returns `list(levels, labels, colors, at)` (`at` the
+# breaks keyed), reversed under `reverse`.
+.keyed_colour_keys <- function(tr, reverse = FALSE) {
+  if (identical(tr$type, "binned")) {
+    sl <- .steps_labels(tr, revb = FALSE)
+    at <- as.numeric(tr$breaks)[sl$shown]
+    labs <- sl$labs[sl$shown]
+  } else {
+    at <- tr$legend_breaks
+    labs <- tr$legend_labels
+  }
+  cols <- tr$map(at)
+  keep <- !is.na(at) & !is.na(cols)
+  labs <- if (is.list(labs)) labs[keep] else as.character(labs[keep])
+  # (the levels, which key the marks' series, are the labels' plain text)
+  out <- list(
+    levels = .label_text(labs),
+    labels = labs,
+    colors = unname(cols[keep]),
+    at = at[keep]
+  )
+  if (reverse) lapply(out, rev) else out
+}
+
+# Trained scale `tr` flagged to draw the keys `guide_legend()` draws at its
+# breaks (`keyed`, `.keyed_colour_keys()`). A binned scale's marks then join
+# the key of the break that closes their class (`class_label()`, read by
+# `.legend_membership()`), and none for a class no key stands for (past the
+# last break shown) or a missing value.
+.keyed_colour_scale <- function(tr, reverse = FALSE) {
+  k <- .keyed_colour_keys(tr, reverse)
+  cl <- tr$class_label
+  if (identical(tr$type, "binned") && is.function(cl)) {
+    key_class <- cl(k$at)
+    key_level <- k$levels
+    tr <- .scale_set(
+      tr,
+      class_label = function(x) key_level[match(cl(x), key_class)]
+    )
+  }
+  .scale_set(tr, keyed = k)
+}
+
+# A legend scale `sc` flagged `keyed` (`.keyed_colour_keys()`) as the discrete
+# colour scale its keyed legend draws: one key per entry, no NA key and none
+# of the bar's fields. A local copy for the legend only; the marks keep `sc`.
+.keyed_as_discrete <- function(sc) {
+  k <- sc$keyed
+  drop <- c(
+    "keyed",
+    "breaks",
+    "bin_labels",
+    "bin_shown",
+    "show_limits",
+    "class_label",
+    "range",
+    "pal256",
+    "midpoint",
+    "legend_breaks",
+    "legend_labels",
+    "breaks_asked",
+    "labels_asked",
+    "time_unit",
+    "time_zone",
+    "reverse_bar",
+    "stepped",
+    "bar_width",
+    "bar_height",
+    "bar_ticks",
+    "bar_ticks_colour",
+    "bar_label_pos"
+  )
+  sc[intersect(drop, names(sc))] <- NULL
+  sc$type <- "discrete"
+  sc$levels <- k$levels
+  sc$labels <- k$labels
+  sc$colors <- k$colors
+  # (the breaks the keys stand for, so the legend merges with a size or
+  # alpha legend keyed at the same breaks, as ggplot2's does)
+  sc$key_breaks <- k$at
+  sc$na <- FALSE
+  .validate_trained_scale(sc)
 }
 
 # Which boundaries of a binned scale a stepped bar labels, in the order the

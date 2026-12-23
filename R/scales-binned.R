@@ -505,7 +505,8 @@ NULL
 #' ([guide_coloursteps()]), as in ggplot2, for these scales and the
 #' ggplot2-named ones (`scale_fill_steps()`, `scale_fill_fermenter()`,
 #' `scale_fill_viridis_b()`, ...). `guides(fill = guide_legend())` draws one
-#' swatch per class instead, labelled with its interval.
+#' key per break instead, labelled as the break and painted in the colour of
+#' the class the break closes, with no key for missing values, as in ggplot2.
 #'
 #' @param plot A [PlotSpec].
 #' @param style Classification style: `"extended"` (the default, ggplot2's

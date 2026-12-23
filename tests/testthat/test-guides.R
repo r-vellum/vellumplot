@@ -608,6 +608,46 @@ test_that("guide_coloursteps() renders a binned scale as a segmented bar", {
   expect_identical(guide_colorsteps, guide_coloursteps) # US alias
 })
 
+test_that("guide_legend() keys a binned or continuous colour scale at its breaks, as ggplot2", {
+  d <- transform(mtcars, hp = replace(hp, 1, NA))
+  base <- vplot(d) |> mark_point(x = wt, y = mpg, color = hp)
+  keys <- function(p) {
+    g <- vellumplot:::.legend_guides(train_scales(p))
+    expect_length(g, 1L)
+    expect_identical(g[[1]]$kind, "color_discrete")
+    g[[1]]$sc
+  }
+  map <- function(p, x) train_scales(p)$color$map(x)
+  # ggplot2 4.x (get_guide_data()): keys 100 to 300 in the colour of the
+  # class each break closes, and no NA key
+  binned <- base |> scale_color_binned() |> guides(color = guide_legend())
+  sc <- keys(binned)
+  brk <- seq(100, 300, by = 50)
+  expect_identical(sc$labels, as.character(brk))
+  expect_identical(sc$colors, map(binned, brk))
+  expect_false(sc$na)
+  # a continuous scale: keys at its breaks, not a colour bar
+  cont <- base |> guides(color = guide_legend())
+  sc <- keys(cont)
+  expect_identical(sc$labels, as.character(brk))
+  expect_identical(sc$colors, map(cont, brk))
+  expect_false(sc$na)
+  # reversed, the keys run the other way
+  sc <- keys(base |> guides(color = guide_legend(reverse = TRUE)))
+  expect_identical(sc$labels, as.character(rev(brk)))
+  # beside a size legend keyed at the same breaks, one legend, as in ggplot2
+  both <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg, color = hp, size = hp) |>
+    guides(color = guide_legend())
+  expect_identical(guide_kinds(both), "merged")
+  # drawn: five keys, labelled at the breaks
+  for (p in list(binned, cont)) {
+    labs <- drawn_text(layout_scene(p))$label
+    expect_true(all(as.character(brk) %in% labs))
+    expect_false(any(c("NA", "(100, 150]") %in% labs))
+  }
+})
+
 test_that("guide_coloursteps() round-trips and is graceful off a binned scale", {
   b <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg, color = hp) |>
