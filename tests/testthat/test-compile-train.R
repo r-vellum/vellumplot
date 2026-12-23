@@ -215,6 +215,32 @@ test_that("a wide legend narrows the panel the date labels must fit", {
   )
 })
 
+test_that("date breaks are fitted to the composition cell a plot is drawn in", {
+  d <- data.frame(t = as.Date("2020-01-01") + 0:730, y = sin(0:730 / 20))
+  years <- function(s) {
+    tx <- drawn_text(s)$label
+    sort(unique(tx[grepl("^20[0-9]{2}", tx)]))
+  }
+  alone <- years(layout_scene(
+    vplot(d, width = 2, height = 2) |> mark_line(x = t, y = y)
+  ))
+  expect_identical(alone, c("2020", "2021", "2022"))
+  # each cell of a 6 inch row of three is about 2 inches wide, whatever the
+  # size of the plot it holds
+  p <- vplot(d) |> mark_line(x = t, y = y)
+  expect_identical(
+    years(layout_scene(hconcat(p, p, p, width = 6, height = 2))),
+    alone
+  )
+  # and so in a nested row
+  expect_identical(
+    years(layout_scene(
+      vconcat(hconcat(p, p, p), p |> theme_void(), width = 6, height = 4)
+    )),
+    alone
+  )
+})
+
 test_that("the panel estimate matches the laid-out panel", {
   d <- data.frame(
     d = as.Date("2000-01-01") + 0:99,

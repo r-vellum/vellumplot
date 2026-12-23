@@ -123,10 +123,18 @@ NULL
 # cells' outside legends (`guides`, `.pool_guides()`) as their plans place
 # them (`.build_outside_guides()`, which reads them as the plan on no box
 # places them without laying the cell out twice), and lays each cell out
-# without the ones it gave up.
-.comp_plans <- function(comp, scope = NULL, ctx) {
+# without the ones it gave up. `page` is the box (inches) the composition is
+# drawn into, its own size when NULL; each cell is built for its share of it
+# (`.comp_build_pages()`).
+.comp_plans <- function(comp, scope = NULL, ctx, page = NULL) {
+  pages <- .comp_build_pages(comp, page %||% c(comp@width, comp@height))
   builds <- lapply(seq_along(comp@plots), function(i) {
-    .plan_build(comp@plots[[i]], scope$plots[[i]] %||% .scope_root(), ctx)
+    .plan_build(
+      comp@plots[[i]],
+      scope$plots[[i]] %||% .scope_root(),
+      ctx,
+      page = pages[[i]]
+    )
   })
   collect <- identical(comp@guides, "collect")
   outside <- if (collect) lapply(builds, .build_outside_guides)
@@ -135,6 +143,18 @@ NULL
     .plan_solve(builds[[i]], collected = keys, solve = FALSE)
   })
   list(plans = plans, guides = if (collect) .pool_guides(outside) else list())
+}
+
+# The box (inches) each cell of `comp` is built for when the composition is
+# drawn into `page` (inches): its share of the null tracks once the tag
+# bands are taken (`.comp_cell_boxes()`), before the figure's title bands
+# and collected legend take theirs. The build only estimates its panel
+# length on it (the date-break fit, `.axis_fit_len_mm()`), and it is the
+# same box in every pass that builds the cell. NULL entries when `page` is
+# unknown.
+.comp_build_pages <- function(comp, page) {
+  box_mm <- if (.known_page(page)) page * 25.4
+  .comp_cell_boxes(comp, box_mm, .resolve_theme(.comp_figure_theme(comp)))
 }
 
 # Max of vellum units (`max()` is unreliable on units; pairwise `>` works, even
@@ -776,7 +796,7 @@ NULL
   # (a nested composition whose legend its parent collected keeps the plans
   # made for that, `.comp_collect_up()`, and draws no legend of its own:
   # its cells still leave the collected guides out)
-  cp <- place$plans %||% .comp_plans(comp, scope, ctx)
+  cp <- place$plans %||% .comp_plans(comp, scope, ctx, page = page)
   plans <- cp$plans
   figguides <- if (collect && !isTRUE(place$up)) cp$guides else list()
   # Figure-level chrome (title/subtitle/caption bands, the collected legend, panel
