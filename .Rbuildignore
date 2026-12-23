@@ -13,9 +13,10 @@
 ^docs$
 ^vignettes/articles$
 ^vignettes/\.quarto$
-census2010.parq.zip
-census2010.parq/
-docs/
-.claude
+^census2010\.parq\.zip$
+^census2010\.parq$
+^\.claude$
 ^tools$
 ^CLAUDE\.md$
+^inst/examples/figures$
+^Rplots\.pdf$
