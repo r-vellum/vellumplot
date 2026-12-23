@@ -701,11 +701,11 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   style %in% c("solid", "bare", "small")
 }
 
-# For each resolved shape, the SVG path `d` to draw it as a vector icon, or NA
-# for a built-in marker. A `.svg` file is read and its `<path d=...>` attributes
-# concatenated (icon sets ship exactly these paths); any other non-builtin
-# string is taken to be a `d` already. `svg_grob()` (vellum) parses the `d`;
-# vellumplot only does the four lines of xml2 for the file case.
+# For each resolved shape, what `vellum::svg_grob()` draws it from, or NA for a
+# built-in marker. A `.svg` file is read whole: `svg_grob()` takes the `<svg>`
+# document, draws its `<path>` elements and sizes the icon by the document's
+# viewBox, so the icons of one set keep their relative sizes. Any other
+# non-builtin string is taken to be a path `d` already.
 .shape_svg_d <- function(shape) {
   # Resolved once per distinct shape, then mapped back (one per point otherwise).
   shape <- as.character(shape)
@@ -717,19 +717,17 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
         return(NA_character_)
       }
       if (grepl("\\.svg$", s, ignore.case = TRUE) && file.exists(s)) {
+        # vellum parses the document with xml2, which it only suggests.
         .need_pkg("xml2", "SVG-file markers (shape = a .svg path)")
-        doc <- xml2::read_xml(s)
-        ds <- xml2::xml_attr(
-          xml2::xml_find_all(doc, ".//*[local-name()='path']"),
-          "d"
-        )
-        ds <- ds[!is.na(ds)]
-        if (!length(ds)) {
+        svg <- paste(readLines(s, warn = FALSE), collapse = "\n")
+        if (
+          !grepl("<([[:alnum:]_-]+:)?path[^>]*[[:space:]]d[[:space:]]*=", svg)
+        ) {
           cli::cli_abort(
             "SVG file {.file {s}} has no {.field <path d=...>} to draw."
           )
         }
-        return(paste(ds, collapse = " "))
+        return(svg)
       }
       s # already a path `d`
     },

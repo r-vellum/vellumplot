@@ -953,6 +953,34 @@ test_that("a .svg file shape is read and drawn", {
   expect_gt(n_paths(vplot(d) |> mark_point(x = x, y = y, shape = !!f)), 0L)
 })
 
+test_that("a .svg file shape is sized by the file's viewBox", {
+  skip_if_not_installed("xml2")
+  icon_file <- function(viewbox) {
+    f <- withr::local_tempfile(fileext = ".svg", .local_envir = parent.frame())
+    writeLines(
+      sprintf('<svg viewBox="%s"><path d="%s"/></svg>', viewbox, star),
+      f
+    )
+    f
+  }
+  small <- icon_file("0 0 48 48")
+  full <- icon_file("0 0 24 24")
+  d <- data.frame(x = 1:3, y = 1:3)
+  svg_of <- function(f) {
+    scene_svg_of(vplot(d) |> mark_point(x = x, y = y, shape = !!f))
+  }
+  # The star fills a 24 box; in a 48 box it inks a quarter of the icon's area.
+  expect_false(identical(svg_of(small), svg_of(full)))
+  expect_match(vellumplot:::.shape_svg_d(small), 'viewBox="0 0 48 48"')
+})
+
+test_that("a .svg file shape without path data is an error", {
+  skip_if_not_installed("xml2")
+  f <- withr::local_tempfile(fileext = ".svg")
+  writeLines('<svg viewBox="0 0 24 24"><circle r="4"/></svg>', f)
+  expect_error(vellumplot:::.shape_svg_d(f), "has no")
+})
+
 test_that("built-in shapes are unchanged (no <path> markers, no error)", {
   d <- data.frame(
     x = 1:5,
