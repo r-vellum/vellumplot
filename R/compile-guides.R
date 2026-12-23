@@ -30,10 +30,10 @@ NULL
   }
   k <- length(xs)
   g <- vellum::segments_grob(
-    vellum::vl_unit(xs, "native"),
-    vellum::vl_unit(rep(0, k), "npc"),
-    vellum::vl_unit(xs, "native"),
-    vellum::vl_unit(rep(1, k), "npc"),
+    vellum::new_vl_unit(xs, "native"),
+    vellum::new_vl_unit(rep(0, k), "npc"),
+    vellum::new_vl_unit(xs, "native"),
+    vellum::new_vl_unit(rep(1, k), "npc"),
     sketch = sketch,
     gp = gp
   )
@@ -48,10 +48,10 @@ NULL
   }
   k <- length(ys)
   g <- vellum::segments_grob(
-    vellum::vl_unit(rep(0, k), "npc"),
-    vellum::vl_unit(ys, "native"),
-    vellum::vl_unit(rep(1, k), "npc"),
-    vellum::vl_unit(ys, "native"),
+    vellum::new_vl_unit(rep(0, k), "npc"),
+    vellum::new_vl_unit(ys, "native"),
+    vellum::new_vl_unit(rep(1, k), "npc"),
+    vellum::new_vl_unit(ys, "native"),
     sketch = sketch,
     gp = gp
   )
@@ -197,9 +197,9 @@ NULL
   # the panel-adjacent edge of the gutter (npc), and which way is out
   edge <- if (side %in% c("x.bottom", "y.left")) 1 else 0
   out <- if (edge == 1) -1 else 1
-  at <- vellum::vl_unit(pos, "native")
-  e0 <- vellum::vl_unit(rep(edge, k), "npc")
-  e1 <- e0 + vellum::vl_unit(out * len, "mm")
+  at <- vellum::new_vl_unit(pos, "native")
+  e0 <- vellum::new_vl_unit(rep(edge, k), "npc")
+  e1 <- e0 + vellum::new_vl_unit(out * len, "mm")
   g <- if (startsWith(side, "x")) {
     vellum::segments_grob(
       at,
@@ -937,8 +937,8 @@ NULL
       } else {
         .axis_anchor_mm(geom$ly, off_mm, k * step_mm)
       }
-      x <- if (is_y) off else vellum::vl_unit(sc$breaks[i], "native")
-      y <- if (is_y) vellum::vl_unit(sc$breaks[i], "native") else off
+      x <- if (is_y) off else vellum::new_vl_unit(sc$breaks[i], "native")
+      y <- if (is_y) vellum::new_vl_unit(sc$breaks[i], "native") else off
       scene <- vellum::draw(
         scene,
         .axis_text_grob(
@@ -961,9 +961,9 @@ NULL
 # further out (a staggered row or column, or a rotated label's reach).
 .axis_anchor_mm <- function(a, off_mm, out_mm = 0) {
   if (a > 0.5) {
-    vellum::vl_unit(1, "npc") - vellum::vl_unit(off_mm + out_mm, "mm")
+    vellum::new_vl_unit(1, "npc") - vellum::new_vl_unit(off_mm + out_mm, "mm")
   } else {
-    vellum::vl_unit(off_mm + out_mm, "mm")
+    vellum::new_vl_unit(off_mm + out_mm, "mm")
   }
 }
 
@@ -1000,7 +1000,7 @@ NULL
 # reaches the outermost tick, major or minor, as ggplot2's does: a line that
 # stopped at the end break would leave a minor tick hanging past it.
 .axis_line_seg <- function(seg, sc, cap, is_y, minor = FALSE) {
-  u <- lapply(seg, vellum::vl_unit, units = "npc")
+  u <- lapply(seg, vellum::new_vl_unit, units = "npc")
   b <- sc$breaks[is.finite(sc$breaks)]
   if (minor && length(b)) {
     b <- c(b, .minor_in_domain(sc))
@@ -1016,10 +1016,10 @@ NULL
   lo <- if (rev_dom) max(b) else min(b)
   hi <- if (rev_dom) min(b) else max(b)
   if (cap %in% c("both", "lower")) {
-    u[[lo_i]] <- vellum::vl_unit(lo, "native")
+    u[[lo_i]] <- vellum::new_vl_unit(lo, "native")
   }
   if (cap %in% c("both", "upper")) {
-    u[[hi_i]] <- vellum::vl_unit(hi, "native")
+    u[[hi_i]] <- vellum::new_vl_unit(hi, "native")
   }
   u
 }
@@ -1220,9 +1220,19 @@ NULL
     90
   }
   vp <- if (is_y) {
-    vellum::vl_viewport(row = row, col = col, rowspan = span, name = vp_name)
+    vellum::new_vl_viewport(
+      row = row,
+      col = col,
+      rowspan = span,
+      name = vp_name
+    )
   } else {
-    vellum::vl_viewport(row = row, col = col, colspan = span, name = vp_name)
+    vellum::new_vl_viewport(
+      row = row,
+      col = col,
+      colspan = span,
+      name = vp_name
+    )
   }
   scene <- vellum::push(scene, vp)
   # (`wrap_mm`: a y title wrapped to the panels' height)

@@ -61,8 +61,16 @@ CoordSpec <- S7::new_class(
 # The values of `coord_radial(reverse = )`, as ggplot2 4's.
 .COORD_REVERSE <- c("none", "theta", "r", "thetar")
 
-# The coord for a spec, or the cartesian default.
-.coord_of <- function(spec) spec@coord %||% CoordSpec(kind = "cartesian")
+# The coord for a spec, or the cartesian default. A compile asks for it many
+# times, and building a `CoordSpec` validates every property, so the default
+# is built once per session (an S7 object is a value: no caller can change the
+# shared one).
+.coord_default <- new.env(parent = emptyenv())
+.coord_of <- function(spec) {
+  spec@coord %||%
+    .coord_default$cartesian %||%
+    (.coord_default$cartesian <- CoordSpec(kind = "cartesian"))
+}
 
 # Validate a central-hole radius fraction. Shared by coord_radial() and the
 # vhierarchy() sunburst so they reject the same range identically.

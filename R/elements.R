@@ -102,9 +102,14 @@ element_text <- function(
   if (!is.null(margin)) {
     margin <- rep_len(margin, 4L)
   }
+  call <- environment()
+  .check_el_colour(colour, "colour", call)
+  .check_el_value(size, "size", "fontsize", call)
+  .check_el_value(cex, "cex", "cex", call)
+  .check_el_value(face, "face", "fontface", call)
+  .check_el_value(lineheight, "lineheight", "lineheight", call)
   if (!is.null(weight)) {
     # vellum validates and normalises a weight (a name becomes its number)
-    call <- environment()
     weight <- tryCatch(
       vellum::vl_gpar(fontweight = weight)@fontweight,
       vellum_error_fontweight = function(e) {
@@ -133,6 +138,73 @@ element_text <- function(
   )
 }
 
+# Theme element values are checked when the element is made, against the
+# rules `vellum::vl_gpar()` applies to the graphical parameter each one
+# becomes: the drawers build every theme gpar with `vellum::new_vl_gpar()`,
+# which checks nothing. A value `vl_gpar()` rejects is an error here, in the
+# words of the element's own argument.
+.EL_VALUE_RULE <- c(
+  linewidth = "a non-negative number (0 draws no line), or {.code NA} to inherit",
+  size = "a positive number of points, or a {.fn rel} size",
+  cex = "a non-negative number",
+  lineheight = "a single non-negative finite number",
+  face = paste(
+    "one of {.val plain}, {.val bold}, {.val italic}, {.val bold.italic},",
+    "{.val oblique} or {.val bold.oblique} (or 1 to 4)"
+  )
+)
+
+# `value` of element argument `arg`, checked as `vl_gpar()` checks its
+# `gpar_arg` (NULL inherits and passes).
+.check_el_value <- function(value, arg, gpar_arg, call) {
+  if (is.null(value) || .gpar_accepts(value, gpar_arg)) {
+    return(invisible())
+  }
+  cli::cli_abort(
+    paste0("{.arg ", arg, "} must be ", .EL_VALUE_RULE[[arg]], "."),
+    call = call
+  )
+}
+
+# A colour argument of an element: a colour name, hex string or `NA`, or a
+# vellum gradient or pattern, as `vl_gpar()` takes a `col` or `fill`.
+.check_el_colour <- function(value, arg, call) {
+  if (is.null(value) || .gpar_accepts(value, "col")) {
+    return(invisible())
+  }
+  ok_type <- is.character(value) ||
+    is.numeric(value) ||
+    (is.logical(value) && all(is.na(value)))
+  bad <- if (ok_type && length(value)) {
+    cand <- unique(value[!is.na(value)])
+    cand[!vapply(cand, .gpar_accepts, logical(1), gpar_arg = "col")]
+  }
+  cli::cli_abort(
+    c(
+      "{.arg {arg}} must be a colour (a name, a hex string or {.code NA}), a gradient or a pattern.",
+      x = if (length(bad)) "Not a colour: {.val {bad}}.",
+      x = if (!ok_type) "It is {.obj_type_friendly {value}}.",
+      i = if (ok_type && !length(value)) {
+        "Use {.code NA} for no paint or {.code NULL} to inherit."
+      }
+    ),
+    call = call
+  )
+}
+
+# Whether `vl_gpar()` takes `value` as its `gpar_arg`.
+.gpar_accepts <- function(value, gpar_arg) {
+  args <- list(value)
+  names(args) <- gpar_arg
+  tryCatch(
+    {
+      do.call(vellum::vl_gpar, args)
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+}
+
 #' @rdname element
 #' @export
 element_line <- function(
@@ -143,8 +215,12 @@ element_line <- function(
   lineend = NULL,
   sketch = NULL
 ) {
+  colour <- colour %||% color
+  call <- environment()
+  .check_el_colour(colour, "colour", call)
+  .check_el_value(linewidth, "linewidth", "lwd", call)
   .element_line(
-    colour = colour %||% color,
+    colour = colour,
     linewidth = linewidth,
     linetype = linetype,
     lineend = lineend,
@@ -162,9 +238,14 @@ element_rect <- function(
   linetype = NULL,
   sketch = NULL
 ) {
+  colour <- colour %||% color
+  call <- environment()
+  .check_el_colour(fill, "fill", call)
+  .check_el_colour(colour, "colour", call)
+  .check_el_value(linewidth, "linewidth", "lwd", call)
   .element_rect(
     fill = fill,
-    colour = colour %||% color,
+    colour = colour,
     linewidth = linewidth,
     linetype = linetype,
     sketch = .check_sketch(sketch)
@@ -339,13 +420,15 @@ print.rel <- function(x, ...) {
   merged
 }
 
-# Build a vellum gpar from a resolved element (NULL fields stay NULL = inherit).
+# Build a vellum gpar from a resolved element (NULL fields stay NULL = inherit),
+# without vellum's checks: the element's values were checked when it was made
+# (`.check_el_value()`).
 # `features` opts into OpenType features on the text (e.g. "tnum" for tabular
 # figures on axis labels, so digits keep a constant width and stop jittering
 # between ticks). `cex` is a relative size multiplier vellum applies to
 # `fontsize` -- how a theme cascades a base size (`element_text(cex = 1.2)`).
 .el_gpar_text <- function(el, features = NULL) {
-  vellum::vl_gpar(
+  vellum::new_vl_gpar(
     fontsize = el@size,
     cex = el@cex %||% 1,
     col = el@colour,
@@ -512,7 +595,7 @@ print.rel <- function(x, ...) {
 .TEXT_MEMO_MAX_KEY <- 1000L
 
 .el_gpar_line <- function(el) {
-  vellum::vl_gpar(
+  vellum::new_vl_gpar(
     col = el@colour,
     lwd = el@linewidth,
     lty = el@linetype,
@@ -531,7 +614,7 @@ print.rel <- function(x, ...) {
 }
 
 .el_gpar_rect <- function(el) {
-  vellum::vl_gpar(
+  vellum::new_vl_gpar(
     fill = el@fill,
     col = el@colour,
     lwd = el@linewidth,

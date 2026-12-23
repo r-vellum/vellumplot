@@ -417,3 +417,62 @@ test_that("theme_sketch() keeps an axis-free chart axis-free", {
   expect_true(isb(res(w, "axis.text")))
   expect_false(is.null(w@theme[["sketch"]]))
 })
+
+test_that("element constructors reject values vellum cannot draw", {
+  expect_error(element_line(linewidth = -1), "linewidth", class = "rlang_error")
+  expect_error(element_rect(linewidth = -1), "linewidth")
+  expect_error(element_text(lineheight = -1), "lineheight")
+  expect_error(element_text(size = 0), "size")
+  expect_error(element_text(cex = -1), "cex")
+  expect_error(element_text(face = "heavy"), "face")
+  expect_error(element_line(colour = "not-a-colour"), "not-a-colour")
+  expect_error(element_rect(fill = "not-a-colour"), "fill")
+  expect_error(element_text(color = list("red")), "colour")
+  # the error names the element constructor the value was given to
+  expect_snapshot(element_line(colour = "nope"), error = TRUE)
+  expect_snapshot(element_text(lineheight = -1), error = TRUE)
+})
+
+test_that("element constructors accept every value vellum draws", {
+  expect_no_error(element_line(linewidth = 0, colour = NA))
+  expect_no_error(element_rect(
+    fill = vellum::linear_gradient(c("red", "blue"))
+  ))
+  expect_no_error(element_rect(fill = "#11223344", colour = "transparent"))
+  expect_no_error(element_text(size = rel(0.8), face = 2, lineheight = 0))
+  expect_no_error(element_text(face = "bold.italic", cex = 1.2))
+})
+
+test_that("theme gpars equal the checked vellum gpars", {
+  el_t <- element_text(
+    size = 9,
+    colour = "grey20",
+    face = 2,
+    lineheight = 0.9,
+    weight = "light",
+    family = "serif"
+  )
+  expect_identical(
+    vellumplot:::.el_gpar_text(el_t, features = c(tnum = 1L)),
+    vellum::vl_gpar(
+      fontsize = 9,
+      cex = 1,
+      col = "grey20",
+      fontfamily = "serif",
+      fontface = 2,
+      fontweight = 300L,
+      lineheight = 0.9,
+      features = c(tnum = 1L)
+    )
+  )
+  el_l <- element_line(colour = "red", linewidth = 0.5, linetype = "dashed")
+  expect_identical(
+    vellumplot:::.el_gpar_tick(el_l),
+    vellum::vl_gpar(col = "red", lwd = 0.5, lty = "dashed", lineend = "butt")
+  )
+  el_r <- element_rect(fill = "white", colour = NA, linewidth = 1)
+  expect_identical(
+    vellumplot:::.el_gpar_rect(el_r),
+    vellum::vl_gpar(fill = "white", col = NA, lwd = 1)
+  )
+})
