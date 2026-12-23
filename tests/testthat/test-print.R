@@ -80,12 +80,14 @@ scene_labels <- function(s) {
 test_that("print() lays a plot out again for each size the device takes", {
   r <- print_resized(long_bars(), 6, 4, 3, 3)
   expect_length(r$scenes, 2L)
-  wide <- scene_labels(r$scenes[[1]])
-  narrow <- scene_labels(r$scenes[[2]])
-  expect_true("A rather long category label" %in% wide)
-  # in the narrow pane the category labels wrap instead of overlapping
-  expect_false("A rather long category label" %in% narrow)
-  expect_true(any(grepl("^A rather\n", narrow)))
+  # the category labels' line breaks: in the narrow pane they wrap onto
+  # more lines instead of overlapping (how many depends on the font)
+  breaks <- function(s) {
+    lab <- scene_labels(s)
+    lab <- lab[grepl("^(A rather|Another|Third)", lab)]
+    sum(lengths(regmatches(lab, gregexpr("\n", lab))))
+  }
+  expect_gt(breaks(r$scenes[[2]]), breaks(r$scenes[[1]]))
   expect_equal(
     vapply(
       r$scenes,
