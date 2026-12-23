@@ -165,15 +165,17 @@ bottom where Vega-Lite puts it at the top. On import, a discrete y with
 no such `reverse` (a spec written elsewhere) is reversed, so it draws
 its first level at the top, as Vega-Lite does: its `sort` array, the
 data's order (a null `sort`) or ascending order (a `"descending"` sort
-runs the other way), over the fields of every layer on y together, and
-each free panel's own levels. A null category is where Vega-Lite draws
-it: on top with no sort, among the values a sort array or a null `sort`
-leaves to the data's order, and at the bottom with a `"descending"`
-sort. The y column becomes a factor in reverse (a null an NA level,
-unless it is on top); a scale `domain`, or a field another channel reads
-too, is reversed as the y limits instead. A sort by another channel or
-field is reported and leaves the order as it is, as does
-`reverse: true`.
+runs the other way), over the fields of every layer on y together (their
+own data included), and each free panel's own levels. A null category is
+where Vega-Lite draws it: on top with no sort, among the values a sort
+array or a null `sort` leaves to the data's order, and at the bottom
+with a `"descending"` sort. The y column becomes a factor in reverse (a
+null an NA level, unless it is on top); a scale `domain`, or a field
+another channel reads too, is reversed as the y limits instead. A sort
+by another channel or field is reported and leaves the order as it is,
+as does `reverse: true`. Layers that sort y in different ways are sorted
+ascending, as Vega-Lite merges them, and reported; a null `sort` leaves
+the order to the other layers'.
 
 A position scale's `oob` is not exported: Vega-Lite has no censoring
 scale, so its limits export as the scale's `domain` and the rows outside
@@ -375,17 +377,18 @@ so a date or time axis's `date_minor_breaks` is reported and left out.
 The bridge covers a **documented subset** (see the "Specs, agents, and
 interoperability" article). Anything it cannot map — polar/flipped
 coordinates, layer effects, patterns, statistical marks without a
-Vega-Lite equivalent, a jittered position — is **reported** via a
-warning listing the dropped features, never silently diverged.
+Vega-Lite equivalent, a jittered or sina position — is **reported** via
+a warning listing the dropped features, never silently diverged.
 
 A layer's own data (a layer's `data =`) exports as that layer's `data`:
 its rows inline as `values`, up to the size the plot's data is written
 inline at, else by name (`"layer2"`), as the plot's data is. A faceted
 plot's inner view takes no data of its own, so there it is reported. On
 import, a layer's own inline `data` `values` are its data, as a layer's
-`data =`. A view `transform` the export did not write (a `filter`, a
-`calculate`, ...) is reported and not applied, as is a layer's data
-given by name or URL.
+`data =`, and an empty `values` array is a layer with no rows, which
+draws nothing, as in Vega-Lite. A view `transform` the export did not
+write (a `filter`, a `calculate`, ...) is reported and not applied, as
+is a layer's data given by name or URL.
 
 ## See also
 
