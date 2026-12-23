@@ -114,9 +114,12 @@ mark_bar(
   [`scale_shape()`](https://r-vellum.github.io/vellumplot/reference/scale_shape.md)),
   a ggplot2 shape code (`shape = 1` is an open circle, `21` a circle
   filled with `fill` inside a `color` outline), or an **SVG icon** — a
-  path `d` string or a `.svg` file — drawn as a crisp vector marker. Use
-  a literal string (or `!!` a variable holding one) for a constant icon,
-  map `shape` and pass icons to
+  path `d` string or a `.svg` file — drawn as a crisp vector marker. A
+  `.svg` file's icon is sized by the file's `viewBox`, as
+  [`vellum::svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.html)
+  sizes it, and reading one needs the xml2 package. Use a literal string
+  (or `!!` a variable holding one) for a constant icon, map `shape` and
+  pass icons to
   [`scale_shape()`](https://r-vellum.github.io/vellumplot/reference/scale_shape.md),
   or map a column of icons with
   [`scale_shape_identity()`](https://r-vellum.github.io/vellumplot/reference/scale_color_identity.md).
