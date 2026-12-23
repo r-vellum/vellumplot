@@ -96,7 +96,7 @@ if (
   # grouping), so a large graph still renders fast; sparse stress lays it out.
   # But past a few thousand edges the node-link idiom itself clutters into a
   # hairball -- the honest fixes are backbone layouts, filtering, or edge
-  # datashading, not a prettier force layout (see _docs/DESIGN-igraph.md sec 10).
+  # datashading, not a prettier force layout.
   set.seed(2)
   big <- igraph::sample_pa(2000, m = 2, directed = FALSE)
   xy <- graphlayouts::layout_with_sparse_stress(big, pivots = 100)
