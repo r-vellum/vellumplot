@@ -15,7 +15,7 @@
 \usage{
 scale_colour_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -29,7 +29,7 @@ scale_colour_date(
 
 scale_colour_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -43,7 +43,7 @@ scale_colour_datetime(
 
 scale_color_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -57,7 +57,7 @@ scale_color_date(
 
 scale_color_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -71,7 +71,7 @@ scale_color_datetime(
 
 scale_fill_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -85,7 +85,7 @@ scale_fill_date(
 
 scale_fill_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -99,7 +99,7 @@ scale_fill_datetime(
 
 scale_size_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -111,7 +111,7 @@ scale_size_date(
 
 scale_size_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -123,7 +123,7 @@ scale_size_datetime(
 
 scale_alpha_date(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -135,7 +135,7 @@ scale_alpha_date(
 
 scale_alpha_datetime(
   plot,
-  name = NULL,
+  name = waiver(),
   limits = NULL,
   date_breaks = NULL,
   date_labels = NULL,
@@ -148,7 +148,8 @@ scale_alpha_datetime(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{limits}{A length-2 \code{Date} (for \verb{_date}) or \code{POSIXct} (for
 \verb{_datetime}) vector fixing the mapped range, or \code{NULL} to train from the

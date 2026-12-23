@@ -9,7 +9,7 @@ scale_edge_width(
   range = NULL,
   limits = NULL,
   breaks = waiver(),
-  name = NULL,
+  name = waiver(),
   oob = NULL
 )
 }
@@ -24,7 +24,8 @@ default \code{c(0.3, 3)}.}
 \item{breaks}{Explicit legend breaks, \code{\link[=waiver]{waiver()}} (the default) to compute
 them, or \code{NULL} for no legend.}
 
-\item{name}{Legend title, or \code{NULL} to derive from the encoding.}
+\item{name}{Legend title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none.}
 
 \item{oob}{What to do with values outside \code{limits}: \code{"censor"} (the edge
 gets no width and is not drawn), \code{"squish"} (the width of the nearest

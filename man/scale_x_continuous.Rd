@@ -19,7 +19,7 @@ scale_x_continuous(
   trans = "identity",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
@@ -32,7 +32,7 @@ scale_y_continuous(
   trans = "identity",
   breaks = waiver(),
   labels = waiver(),
-  name = NULL,
+  name = waiver(),
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
@@ -54,7 +54,7 @@ scale_y_reverse(plot, ...)
 scale_x_discrete(
   plot,
   limits = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
@@ -65,7 +65,7 @@ scale_x_discrete(
 scale_y_discrete(
   plot,
   limits = NULL,
-  name = NULL,
+  name = waiver(),
   breaks = waiver(),
   labels = waiver(),
   drop = TRUE,
@@ -113,7 +113,8 @@ log10 axis labels as ggplot2's does, with \code{\link[=format]{format()}}: plain
 they are no wider than scientific notation ("1", "10", "100"), else
 "1e+03", "1e+04".}
 
-\item{name}{Axis title, or \code{NULL} to derive from the encoding. ggplot2
+\item{name}{Axis title. The default, \code{\link[=waiver]{waiver()}}, derives it from the
+encoding; \code{NULL} draws none. ggplot2
 takes the title first, so a continuous scale given one string or an
 \code{\link[=expression]{expression()}} in place of \code{limits} (and no \code{name}) reads it as the
 title: \code{scale_y_continuous("Weight")} works as in ggplot2. A discrete
