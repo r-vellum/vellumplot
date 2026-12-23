@@ -108,6 +108,73 @@ test_that("a logical colour or shape legend labels its keys as R prints them", {
   expect_identical(enc$color$legend$labelExpr, .VL_NA_LABEL)
 })
 
+test_that("a discrete x imports in the order Vega-Lite sorts it", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = "c", b = 1),
+        list(a = "a", b = 2),
+        list(a = "d", b = 3)
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "nominal", sort = "descending"),
+      y = list(field = "b", type = "quantitative")
+    )
+  )
+  x_levels <- function(vl) {
+    p <- spec_from_vegalite(vl)
+    build_panels(p)$scales$x$levels
+  }
+  # (orders read from Vega-Lite 5's compiled scale domains)
+  expect_identical(x_levels(vl), c("d", "c", "a"))
+  # an order with no field is the data's order
+  vl$encoding$x$sort <- list(order = "descending")
+  expect_identical(x_levels(vl), c("c", "a", "d"))
+  # a null comes first in ascending order, the default, and last in
+  # descending order
+  vl$data$values[[2]]$a <- NULL
+  vl$encoding$x$sort <- NULL
+  expect_identical(x_levels(vl), c(NA, "c", "d"))
+  vl$encoding$x$sort <- "descending"
+  expect_identical(x_levels(vl), c("d", "c", NA))
+  # a sort by another field is reported
+  vl$encoding$x$sort <- list(field = "b", order = "descending")
+  expect_warning(spec_from_vegalite(vl), "sort of discrete x 'a'")
+  # a field another channel reads keeps its order, reported
+  vl$encoding$x$sort <- "descending"
+  vl$encoding$color <- list(field = "a", type = "nominal")
+  expect_warning(
+    spec_from_vegalite(vl),
+    "the order of discrete x 'a' \\(its field is on another channel\\)"
+  )
+})
+
+test_that("a discrete y sorted by an order with no field keeps the data's order", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = "c", b = 1),
+        list(a = "a", b = 2),
+        list(a = "d", b = 3)
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      y = list(
+        field = "a",
+        type = "nominal",
+        sort = list(order = "descending")
+      ),
+      x = list(field = "b", type = "quantitative")
+    )
+  )
+  p <- expect_no_warning(spec_from_vegalite(vl))
+  # top down c, a, d as Vega-Lite draws it: bottom up d, a, c
+  expect_identical(build_panels(p)$scales$y$levels, c("d", "a", "c"))
+})
+
 test_that("spec_from_vegalite() reads a sort array back as the level order", {
   vl <- list(
     data = list(
@@ -1092,71 +1159,4 @@ test_that("a dotted discrete field keeps its level order in Vega-Lite", {
   back <- spec_from_vegalite(vl)
   expect_identical(levels(back@data$g.x), c("q", "p"))
   expect_identical(spec_to_vegalite(back), vl)
-})
-
-test_that("a discrete x imports in the order Vega-Lite sorts it", {
-  vl <- list(
-    data = list(
-      values = list(
-        list(a = "c", b = 1),
-        list(a = "a", b = 2),
-        list(a = "d", b = 3)
-      )
-    ),
-    mark = "point",
-    encoding = list(
-      x = list(field = "a", type = "nominal", sort = "descending"),
-      y = list(field = "b", type = "quantitative")
-    )
-  )
-  x_levels <- function(vl) {
-    p <- spec_from_vegalite(vl)
-    build_panels(p)$scales$x$levels
-  }
-  # (orders read from Vega-Lite 5's compiled scale domains)
-  expect_identical(x_levels(vl), c("d", "c", "a"))
-  # an order with no field is the data's order
-  vl$encoding$x$sort <- list(order = "descending")
-  expect_identical(x_levels(vl), c("c", "a", "d"))
-  # a null comes first in ascending order, the default, and last in
-  # descending order
-  vl$data$values[[2]]$a <- NULL
-  vl$encoding$x$sort <- NULL
-  expect_identical(x_levels(vl), c(NA, "c", "d"))
-  vl$encoding$x$sort <- "descending"
-  expect_identical(x_levels(vl), c("d", "c", NA))
-  # a sort by another field is reported
-  vl$encoding$x$sort <- list(field = "b", order = "descending")
-  expect_warning(spec_from_vegalite(vl), "sort of discrete x 'a'")
-  # a field another channel reads keeps its order, reported
-  vl$encoding$x$sort <- "descending"
-  vl$encoding$color <- list(field = "a", type = "nominal")
-  expect_warning(
-    spec_from_vegalite(vl),
-    "the order of discrete x 'a' \\(its field is on another channel\\)"
-  )
-})
-
-test_that("a discrete y sorted by an order with no field keeps the data's order", {
-  vl <- list(
-    data = list(
-      values = list(
-        list(a = "c", b = 1),
-        list(a = "a", b = 2),
-        list(a = "d", b = 3)
-      )
-    ),
-    mark = "point",
-    encoding = list(
-      y = list(
-        field = "a",
-        type = "nominal",
-        sort = list(order = "descending")
-      ),
-      x = list(field = "b", type = "quantitative")
-    )
-  )
-  p <- expect_no_warning(spec_from_vegalite(vl))
-  # top down c, a, d as Vega-Lite draws it: bottom up d, a, c
-  expect_identical(build_panels(p)$scales$y$levels, c("d", "a", "c"))
 })
