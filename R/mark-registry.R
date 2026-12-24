@@ -52,9 +52,10 @@ NULL
   # varies stroke width per element and drops a row whose line width is
   # missing; it reads the `linewidth` scale
   "linewidth_rows",
-  # a mapped `linewidth` trains the `linewidth` scale rather than the edge
-  # width scale
-  "linewidth_scale",
+  # a graph edge: a mapped `linewidth` trains the edge width scale
+  # (`scale_edge_width()`) rather than the `linewidth` one, so a graph can map
+  # edge width and a line's width to different variables in one plot
+  "edge_width",
   # drawn from the edge table: a faceted graph keeps a panel's edges only
   "edge_table",
   # its opacity is the `edge_alpha` channel
@@ -173,7 +174,6 @@ NULL
       na = "gap",
       flags = c(
         "linewidth_rows",
-        "linewidth_scale",
         "stroke_effects",
         "series",
         "trans"
@@ -187,7 +187,6 @@ NULL
       na = "gap",
       flags = c(
         "linewidth_rows",
-        "linewidth_scale",
         "stroke_effects",
         "series",
         "trans"
@@ -219,7 +218,6 @@ NULL
       flags = c(
         "element",
         "linewidth_rows",
-        "linewidth_scale",
         "stroke_effects"
       )
     ),
@@ -229,7 +227,13 @@ NULL
       key_glyph = "line",
       phrase = "network graph",
       graph = "edges",
-      flags = c("edge_table", "edge_alpha", "stroke_effects", "boundary")
+      flags = c(
+        "edge_table",
+        "edge_alpha",
+        "edge_width",
+        "stroke_effects",
+        "boundary"
+      )
     ),
     .mark_entry(
       "nodes",
@@ -243,13 +247,19 @@ NULL
       "edge_bundle",
       emit = .emit_edge_bundle,
       key_glyph = "line",
-      flags = c("edge_table", "edge_alpha", "stroke_effects", "boundary")
+      flags = c(
+        "edge_table",
+        "edge_alpha",
+        "edge_width",
+        "stroke_effects",
+        "boundary"
+      )
     ),
     .mark_entry(
       "flow_map",
       emit = .emit_flow_map,
       graph = "flow",
-      flags = c("edge_table", "stroke_effects", "boundary")
+      flags = c("edge_table", "edge_width", "stroke_effects", "boundary")
     ),
     .mark_entry(
       "node_pie",
@@ -414,7 +424,6 @@ NULL
       flags = c(
         "element",
         "size_drop",
-        "linewidth_scale",
         "widthless",
         "text_effects",
         "trans"
