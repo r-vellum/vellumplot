@@ -897,7 +897,7 @@ test_that("a per-row nudge's hidden column stays out of provenance, summaries an
   expect_error(spec_from_json(bad), "hidden nudge column")
 })
 
-test_that("an aesthetic a mark does not draw is dropped with ggplot2's warning", {
+test_that("an aesthetic a mark does not draw warns and trains no scale", {
   d <- mtcars
   cases <- list(
     linetype = function() {
@@ -919,7 +919,8 @@ test_that("an aesthetic a mark does not draw is dropped with ggplot2's warning",
       paste0("Ignoring unknown aesthetics: ", aes),
       class = "vellumplot_unknown_args"
     )
-    expect_false(aes %in% names(p@layers[[1]]@encoding))
+    # kept in the layer, as ggplot2 keeps it, but trains no scale
+    expect_true(aes %in% names(p@layers[[1]]@encoding))
     expect_null(.build_panels(p)$scales[[aes]])
   }
   # a constant one is an unknown parameter, as in ggplot2
@@ -944,4 +945,13 @@ test_that("the aesthetics a mark draws, ggplot2's and vellumplot's own, are kept
   expect_no_warning(
     vplot(d) |> mark_line(x = wt, y = mpg, linetype = factor(am))
   )
+})
+
+test_that("an aesthetic a mark does not draw still groups its rows, as in ggplot2", {
+  expect_warning(
+    p <- vplot(mtcars) |> mark_line(x = wt, y = mpg, shape = factor(cyl)),
+    "Ignoring unknown aesthetics: shape"
+  )
+  L <- .resolve_layers(p)[[1]]
+  expect_length(unique(.group_key(L)), 3L)
 })

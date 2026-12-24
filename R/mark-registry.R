@@ -32,11 +32,12 @@ NULL
 #   aes           the scaled aesthetics (`.SCALED_AES`) it draws, as its
 #                 ggplot2 geom takes them (with the vellumplot additions it
 #                 documents, such as `pattern` on the filled marks and a lone
-#                 `color` filling a raster); a mark given another drops it
-#                 with ggplot2's "Ignoring unknown aesthetics" warning, so it
-#                 trains no scale or legend. NULL for a mark that takes them
-#                 all (sf, the graph and layout marks, the vellumplot-only
-#                 marks)
+#                 `color` filling a raster); another is warned about with
+#                 ggplot2's "Ignoring unknown aesthetics" and trains no scale
+#                 or legend, though, mapped, it still groups the rows, as in
+#                 ggplot2 (`.drop_undrawn_values()`). NULL for a mark that
+#                 takes them all (sf, the graph and layout marks, the
+#                 vellumplot-only marks)
 #   positions     the position adjustments it supports besides `identity`
 #                 and `nudge`, which every mark takes
 #   na            what it does with a row missing a continuous position:
@@ -751,6 +752,22 @@ NULL
     circlepack = "circle-packing chart",
     "hierarchy chart"
   )
+}
+
+# Resolved layer `L` without the values of the scaled aesthetics its mark
+# does not draw (the mark registry's `aes`), so they train no scale and draw
+# no legend. The layer itself keeps them, for grouping and its rows.
+.drop_undrawn_values <- function(L) {
+  drawn <- .mark_spec(L$mark)$aes
+  if (is.null(drawn)) {
+    return(L)
+  }
+  undrawn <- setdiff(intersect(names(L$values), .SCALED_AES), drawn)
+  if (length(undrawn)) {
+    L$values[undrawn] <- NULL
+    L$types[undrawn] <- NULL
+  }
+  L
 }
 
 # The missing-position policy of `mark` ("remove", "gap" or NULL).

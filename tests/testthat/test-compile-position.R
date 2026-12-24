@@ -431,7 +431,7 @@ test_that("text stacks onto stacked bars, at position_stack(vjust =)", {
   # fill normalises the stack to 1, like the bars
   fl <- vellumplot:::.resolve_layers(
     vplot(summ) |>
-      mark_text(x = cat, y = m, label = m, group = g, position = "fill")
+      mark_text(x = cat, y = m, label = m, fill = g, position = "fill")
   )[[1]]
   expect_equal(fl$values$y, c(1, 5 / 8, 1, 2 / 6))
 })
