@@ -2539,7 +2539,12 @@ NULL
           next
         }
         for (f in fields) {
-          S7::prop(e, f) <- NULL
+          # (only a field that is set: some S7 versions drop the attribute
+          # of a field set to NULL, so the element would no longer compare
+          # identical to one that never set it)
+          if (!is.null(S7::prop(e, f))) {
+            S7::prop(e, f) <- NULL
+          }
         }
         if (all(vapply(S7::props(e), is.null, logical(1)))) {
           args[[nm]] <- NULL
@@ -2560,8 +2565,9 @@ NULL
     }
     ref <- start[[nm]]
     for (f in fields) {
-      S7::prop(e, f) <- if (S7::S7_inherits(ref, .element_text)) {
-        S7::prop(ref, f)
+      v <- if (S7::S7_inherits(ref, .element_text)) S7::prop(ref, f)
+      if (!identical(S7::prop(e, f), v)) {
+        S7::prop(e, f) <- v
       }
     }
     th[[nm]] <- e
