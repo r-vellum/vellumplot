@@ -190,33 +190,6 @@ NULL
   out
 }
 
-# The stats a layer can name: "identity" and those `.apply_stat_xy()`
-# dispatches to. A spec naming another is refused when it is read.
-.STAT_NAMES <- c(
-  "identity",
-  "count",
-  "sum",
-  "signif",
-  "series_label",
-  "outlier",
-  "bin",
-  "bin2d",
-  "density_2d",
-  "hexbin",
-  "density",
-  "aggregate",
-  "summary",
-  "smooth",
-  "quantile",
-  "ecdf",
-  "qq",
-  "qq_line",
-  "dotplot",
-  "ellipse",
-  "hull",
-  "window"
-)
-
 # The stat of `.apply_stat()`, in the layer's own orientation: a horizontal
 # bar's x and y are already swapped, so it reads as a vertical one.
 .apply_stat_xy <- function(L, trans = NULL, warn = TRUE) {
@@ -284,45 +257,23 @@ NULL
     .warn_nonfinite(L, stat, bad)
   }
   outside <- integer(0)
-  sdf <- switch(
-    stat,
-    count = .stat_count(L),
-    sum = .stat_sum(L),
-    signif = .stat_signif(L),
-    series_label = .stat_series_label(L),
-    outlier = .stat_outlier(L),
-    bin = {
-      b <- .stat_bin(L)
-      outside <- attr(b, "outside_breaks") %||% integer(0)
-      if (warn) {
-        .warn_outside_breaks(L, length(outside))
-      }
-      .stat_dropped(
-        b,
-        c(which(!is.finite(as.numeric(L$values$x))), outside)
-      )
-    },
-    bin2d = {
-      b <- .stat_bin2d(L)
-      outside <- attr(b, "outside_breaks") %||% integer(0)
-      b
-    },
-    density_2d = .stat_density_2d(L),
-    hexbin = .stat_hexbin(L),
-    density = .stat_density(L),
-    aggregate = .stat_aggregate(L),
-    summary = .stat_summary(L),
-    smooth = .stat_smooth(L),
-    quantile = .stat_quantile(L),
-    ecdf = .stat_ecdf(L),
-    qq = .stat_qq(L),
-    qq_line = .stat_qq_line(L),
-    dotplot = .stat_dotplot(L),
-    ellipse = .stat_ellipse(L),
-    hull = .stat_hull(L),
-    window = .stat_window(L),
+  # the computing function the stat registry names for the stat
+  spec <- .stat_spec(stat)
+  if (is.null(spec)) {
     cli::cli_abort("Unknown stat {.val {stat}}.")
-  )
+  }
+  sdf <- spec$compute(L)
+  # the binning stats record the rows outside their breaks
+  outside <- attr(sdf, "outside_breaks") %||% outside
+  if (identical(stat, "bin")) {
+    if (warn) {
+      .warn_outside_breaks(L, length(outside))
+    }
+    sdf <- .stat_dropped(
+      sdf,
+      c(which(!is.finite(as.numeric(L$values$x))), outside)
+    )
+  }
   if (identical(stat, "hexbin")) {
     sdf <- .hex_native_centres(sdf, applied)
   }
@@ -621,14 +572,6 @@ NULL
   inverse = function(x) -x
 )
 
-# The stats that lay bins over the trained range of the panel's position
-# scales (`.stat_bin_ranges()`), as ggplot2's `stat_bin()`, `stat_bin_2d()`,
-# `stat_bindot()` and `stat_bin_hex()` do from `scale$dimension()`: a
-# histogram's breaks, a dot plot's default bin width, a hex lattice's cell
-# size (the lattice itself is vellumplot's own). `stat_density()` evaluates
-# its curve over that range too.
-.SCALE_RANGE_STATS <- c("bin", "bin2d", "density", "dotplot", "hexbin")
-
 # Per panel, the trained range of its x and y position scales in the space
 # the stats compute in (`.stat_trans()`), as `list(x =, y =)`, for the bin
 # stats to lay their breaks over. `inputs` holds each panel's layers resolved
@@ -654,7 +597,7 @@ NULL
       marg ||
         any(vapply(
           inp,
-          function(x) x$L$stat %in% .SCALE_RANGE_STATS,
+          function(x) isTRUE(.stat_spec(x$L$stat)$scale_range),
           logical(1)
         ))
     },
@@ -995,46 +938,8 @@ NULL
   sdf
 }
 
-# The continuous inputs each numeric stat reads. These stats compute only from
-# finite values, so a row whose input is infinite (or missing, for marks whose
-# missing rows are not removed up front) is left out of the computation.
-.STAT_FINITE_INPUTS <- list(
-  bin = "x",
-  bin2d = c("x", "y"),
-  hexbin = c("x", "y"),
-  density = "x",
-  density_2d = c("x", "y"),
-  smooth = c("x", "y"),
-  quantile = c("x", "y"),
-  ecdf = "x",
-  qq = "sample",
-  qq_line = "sample",
-  dotplot = "x",
-  ellipse = c("x", "y"),
-  hull = c("x", "y")
-)
-
-# The constructor behind each of those stats, for messages.
-.STAT_FN <- c(
-  bin = "mark_histogram",
-  bin2d = "mark_bin2d",
-  hexbin = "mark_hex",
-  density = "mark_density",
-  density_2d = "mark_contour",
-  smooth = "mark_smooth",
-  quantile = "mark_quantile",
-  ecdf = "mark_ecdf",
-  qq = "mark_qq",
-  qq_line = "mark_qq_line",
-  dotplot = "mark_dotplot",
-  ellipse = "mark_ellipse",
-  hull = "mark_hull",
-  summary = "mark_summary",
-  aggregate = "mark_summary",
-  sum = "mark_count"
-)
-
-# The constructor to name in a stat's message: `.STAT_FN`, except where
+# The constructor to name in a stat's message: the stat registry's `fn`,
+# except where
 # several constructors share a stat: the bin stat draws both histograms and
 # frequency polygons, and the 2-D density stat contours (`mark_contour()`,
 # `mark_contour_filled()`) and `mark_density_2d()` (`_filled()`), which alone
@@ -1055,7 +960,7 @@ NULL
     filled <- identical(mark, "contour_filled") || isTRUE(stat_params$filled)
     return(if (filled) paste0(base, "_filled") else base)
   }
-  .STAT_FN[[stat]]
+  .stat_spec(stat)$fn
 }
 
 # Per row of `L`, does the stat leave it out for a non-finite input (an `Inf`,
@@ -1065,7 +970,7 @@ NULL
 .nonfinite_rows <- function(L, stat) {
   n <- L$n %||% max(0L, lengths(L$values))
   bad <- rep(FALSE, n)
-  chans <- .STAT_FINITE_INPUTS[[stat]]
+  chans <- .stat_spec(stat)$finite
   if (is.null(chans)) {
     return(bad)
   }
@@ -1756,7 +1661,7 @@ NULL
     return(NULL)
   }
   # the constructor to name: a bar counts under the identity stat
-  fn <- if (L$stat %in% names(.STAT_FN)) {
+  fn <- if (!is.null(.stat_spec(L$stat)$fn)) {
     .stat_fn(L, L$stat)
   } else {
     paste0("mark_", L$mark)
@@ -1786,22 +1691,6 @@ NULL
   }
   w
 }
-
-# The stats that weight their rows by a `weight` (`.stat_weights()`), as in
-# ggplot2; `mark_boxplot()` weights its quartiles too.
-.WEIGHTED_STATS <- c(
-  "bin",
-  "count",
-  "density",
-  "bin2d",
-  "hexbin",
-  "smooth",
-  "quantile",
-  "ecdf",
-  "sum",
-  "dotplot",
-  "ellipse"
-)
 
 # One warning for a layer given a `weight` it does not use: ggplot2
 # weights only its counting, density, smoothing, box plot, violin, dot plot,
@@ -1860,8 +1749,7 @@ NULL
   stat <- layer@stat
   counts <- .bar_counts_spec(layer)
   if (
-    stat %in%
-      .WEIGHTED_STATS ||
+    isTRUE(.stat_spec(stat)$weighted) ||
       layer@mark %in% c("boxplot", "violin") ||
       counts
   ) {
@@ -2065,7 +1953,7 @@ NULL
   if (!is.finite(span) || span == 0) {
     span <- 1
   }
-  step <- (sp$step %||% 0.12) * span
+  step <- .stat_param(L, "step") * span
   y0 <- max(y)
   rows <- lapply(seq_along(comparisons), function(i) {
     cc <- as.character(comparisons[[i]])
@@ -2086,7 +1974,7 @@ NULL
       # below the next one, so the y-scale shows the top label too
       ymin = y0 + step * i,
       ymax = y0 + step * (i + 1),
-      .blabel = .signif_label(p, sp$label %||% "p"),
+      .blabel = .signif_label(p, .stat_param(L, "label")),
       stringsAsFactors = FALSE
     )
   })
@@ -2165,8 +2053,8 @@ NULL
   if (!x_disc) {
     x <- as.numeric(x)
   }
-  method <- L$stat_params[["method"]] %||% "iqr"
-  k <- L$stat_params$k %||% 1.5
+  method <- .stat_param(L, "method", "outlier")
+  k <- .stat_param(L, "k", "outlier")
   grp <- .group_key(L, .OUTLIER_GROUP_AES)
   gvec <- if (is.null(grp)) rep_len("", n) else as.character(rep_len(grp, n))
   # On a discrete x each category is its own distribution, as each box of a
@@ -2226,7 +2114,7 @@ NULL
   center <- sp$center
   width <- sp$binwidth
   if (is.null(width)) {
-    bins <- sp$bins %||% 30L
+    bins <- sp$bins %||% .stat_default("bin", "bins")
     if (scales::zero_range(rng)) {
       width <- 0.1
     } else if (bins == 1L) {
@@ -2321,7 +2209,7 @@ NULL
   sp <- L$stat_params
   breaks <- .bin_breaks(x, sp, rng, fn)
   nb <- length(breaks) - 1L
-  idx <- .bin_index(x, breaks, sp$closed %||% "right")
+  idx <- .bin_index(x, breaks, sp$closed %||% .stat_default("bin", "closed"))
   # Rows outside explicit `breaks` fall in no bin: recorded as the
   # result's "outside_breaks" attribute (indices into the layer's rows).
   outside <- which(ok)[is.na(idx)]
@@ -2419,7 +2307,7 @@ NULL
       "{.fn mark_bin2d} needs at least one finite (x, y) pair."
     ))
   }
-  bins <- L$stat_params$bins %||% 30L
+  bins <- .stat_param(L, "bins", "bin2d")
   xb <- .bin2d_breaks(xy$x, bins, rx)
   yb <- .bin2d_breaks(xy$y, bins, ry)
 
@@ -2530,7 +2418,7 @@ NULL
       cli::cli_abort("A 2-D density contour needs at least 3 finite points.")
     }
     sp <- L$stat_params
-    ng <- sp$n %||% 100L
+    ng <- sp$n %||% .stat_default("density_2d", "n")
     # Bandwidths as ggplot2's stat_density_2d(): `h` (default MASS's normal
     # reference `bandwidth.nrd()` per axis, also kde2d's own default) times
     # `adjust`.
@@ -2538,7 +2426,7 @@ NULL
       sp$h %||% c(MASS::bandwidth.nrd(x), MASS::bandwidth.nrd(y)),
       2L
     ) *
-      rep_len(sp$adjust %||% 1, 2L)
+      rep_len(sp$adjust %||% .stat_default("density_2d", "adjust"), 2L)
     if (any(!is.finite(h) | h <= 0)) {
       cli::cli_abort(c(
         "A 2-D density needs a positive bandwidth on both axes.",
@@ -2554,7 +2442,7 @@ NULL
     )
     # kde2d's z is already [x, y] (rows = x) -- exactly what vl_contour() wants.
     z <- switch(
-      sp$contour_var %||% "density",
+      sp$contour_var %||% .stat_default("density_2d", "contour_var"),
       density = kd$z,
       ndensity = kd$z / max(kd$z, na.rm = TRUE),
       count = kd$z * length(x)
@@ -2579,7 +2467,7 @@ NULL
     bw <- sp$binwidth
     seq(floor(rng[1] / bw) * bw, ceiling(rng[2] / bw) * bw, by = bw)
   } else {
-    pretty(rng, n = sp$bins %||% 10L)
+    pretty(rng, n = sp$bins %||% .stat_default("density_2d", "bins"))
   }
   inner <- br[br > rng[1] & br < rng[2]]
   below <- br[br <= rng[1]]
@@ -2998,7 +2886,7 @@ NULL
       "{.fn mark_hex} needs at least one finite (x, y) pair."
     ))
   }
-  bins <- L$stat_params$bins %||% 30L
+  bins <- .stat_param(L, "bins", "hexbin")
   # the lattice spans the panel's scale range, as ggplot2 sizes its
   # cells from `scale$dimension()`
   xr <- .pad_degenerate_range(L$stat_range$x %||% range(xy$x))
@@ -3217,9 +3105,9 @@ NULL
   # a squishing `oob` moves the values onto the scale's limits first, as
   # ggplot2's scale does before the stat
   x <- .stat_range_oob(as.numeric(L$values$x), L$stat_range$x)
-  adjust <- L$stat_params$adjust %||% 1
-  bw <- L$stat_params$bw %||% "nrd0"
-  trim <- isTRUE(L$stat_params$trim)
+  adjust <- .stat_param(L, "adjust", "density")
+  bw <- .stat_param(L, "bw", "density")
+  trim <- isTRUE(.stat_param(L, "trim", "density"))
   layer_rng <- if (length(L$stat_range$x) == 2L) {
     as.numeric(L$stat_range$x)
   } else {
@@ -3357,7 +3245,7 @@ NULL
 .stat_aggregate <- function(L) {
   x <- L$values$x
   y <- as.numeric(L$values$y)
-  fun <- match.fun(L$stat_params[["fun"]] %||% "mean")
+  fun <- match.fun(.stat_param(L, "fun", "aggregate"))
   xlevs <- .cat_levels(x)
   xf <- .level_factor(as.character(x), xlevs)
   grp <- .group_key(L)
@@ -3693,7 +3581,10 @@ NULL
     spec@layers,
     function(l) {
       identical(l@stat, "smooth") &&
-        identical(l@stat_params[["method"]] %||% "auto", "auto")
+        identical(
+          l@stat_params[["method"]] %||% .stat_default("smooth", "method"),
+          "auto"
+        )
     },
     logical(1)
   )
@@ -3852,7 +3743,7 @@ NULL
 # Fit y ~ x (per group) with the requested method and predict on a dense grid,
 # with a confidence ribbon where the method supports one.
 .stat_smooth <- function(L) {
-  method <- L$stat_params[["method"]] %||% "auto"
+  method <- .stat_param(L, "method", "smooth")
   ok_methods <- .SMOOTH_METHODS
   if (!method %in% ok_methods) {
     cli::cli_abort(c(
@@ -3860,15 +3751,15 @@ NULL
       i = "Use one of {.or {.val {ok_methods}}}."
     ))
   }
-  se <- isTRUE(L$stat_params$se %||% TRUE)
+  se <- isTRUE(.stat_param(L, "se", "smooth"))
   # Quantile regression has no symmetric confidence band; never draw a ribbon.
   if (identical(method, "rq")) {
     se <- FALSE
   }
-  level <- L$stat_params$level %||% 0.95
-  span <- L$stat_params$span %||% 0.75
+  level <- .stat_param(L, "level", "smooth")
+  span <- .stat_param(L, "span", "smooth")
   formula <- L$stat_params[["formula"]]
-  method.args <- L$stat_params[["method.args"]] %||% list()
+  method.args <- .stat_param(L, "method.args", "smooth")
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   # A layer built into panels arrives settled over all of them
@@ -3958,7 +3849,7 @@ NULL
 .stat_quantile <- function(L) {
   .need_pkg("quantreg", "{.fn mark_quantile}")
   sp <- L$stat_params
-  qs <- sp$quantiles %||% c(0.25, 0.5, 0.75)
+  qs <- .stat_param(L, "quantiles", "quantile")
   fo <- sp[["formula"]] %||% (y ~ x)
   margs <- sp[["method.args"]] %||% list()
   x <- as.numeric(L$values$x)
@@ -4076,7 +3967,7 @@ NULL
 .stat_qq <- function(L) {
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
-  dist <- match.fun(L$stat_params[["distribution"]] %||% "qnorm")
+  dist <- match.fun(.stat_param(L, "distribution", "qq"))
   .per_group(
     L,
     length(s0),
@@ -4100,7 +3991,7 @@ NULL
 .stat_qq_line <- function(L) {
   s0 <- L$values$sample %||% L$values$y %||% L$values$x
   s0 <- as.numeric(s0)
-  dist <- match.fun(L$stat_params[["distribution"]] %||% "qnorm")
+  dist <- match.fun(.stat_param(L, "distribution", "qq_line"))
   .per_group(
     L,
     length(s0),
@@ -4301,8 +4192,8 @@ NULL
     ))
   }
   k <- as.integer(k)
-  align <- L$stat_params$align %||% "right"
-  partial <- L$stat_params$partial %||% TRUE
+  align <- .stat_param(L, "align", "window")
+  partial <- .stat_param(L, "partial", "window")
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   grp <- .group_key(L)
@@ -4375,15 +4266,15 @@ NULL
 # `group` column so colour/fill flows back through `.merge_stat`.
 .stat_ellipse <- function(L) {
   .need_xy(L, "{.fn mark_ellipse}")
-  type <- L$stat_params$type %||% "t"
+  type <- .stat_param(L, "type", "ellipse")
   if (!type %in% c("t", "norm", "euclid")) {
     cli::cli_abort(c(
       "Unknown ellipse {.arg type} {.val {type}}.",
       i = "Use one of {.or {.val {c('t', 'norm', 'euclid')}}}."
     ))
   }
-  level <- L$stat_params$level %||% 0.95
-  segments <- L$stat_params$segments %||% 51L
+  level <- .stat_param(L, "level", "ellipse")
+  segments <- .stat_param(L, "segments", "ellipse")
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
   w <- .stat_weights(L)
@@ -4428,7 +4319,7 @@ NULL
   .need_xy(L, "{.fn mark_hull}")
   x <- as.numeric(L$values$x)
   y <- as.numeric(L$values$y)
-  expand <- L$stat_params$expand %||% 0
+  expand <- .stat_param(L, "expand", "hull")
   # The margin is measured against the whole layer's extent, so every group's
   # hull grows by the same amount.
   xspan <- diff(.finite_range(x) %||% c(0, 1))

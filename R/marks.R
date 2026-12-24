@@ -718,16 +718,12 @@ after_stat <- function(x) x
   "rows"
 )
 
-# The ggplot2 names of the stat each vellumplot stat (or mark) computes, for
-# code ported from ggplot2 that names it (`mark_hex(stat = "binhex")`).
-.GGPLOT2_STATS <- list(
-  hexbin = c("binhex", "bin_hex"),
-  bin2d = c("bin_2d", "bin2d"),
-  density_2d = c("density2d", "contour", "contour_filled", "density_2d_filled"),
-  dotplot = "bindot",
+# The ggplot2 names of the stat a vellumplot mark computes while it draws,
+# for code ported from ggplot2 that names it (`mark_violin(stat =
+# "ydensity")`); the stats' own ggplot2 names are in the stat registry.
+.GGPLOT2_MARK_STATS <- list(
   violin = "ydensity",
-  boxplot = "boxplot",
-  aggregate = "summary"
+  boxplot = "boxplot"
 )
 
 # The ggplot2 layer arguments that have no vellumplot counterpart.
@@ -738,7 +734,7 @@ after_stat <- function(x) x
 # a mapped one is an unknown aesthetic, a constant an unknown parameter.
 # A ggplot2 `stat` that names what the mark does already is accepted without
 # a word: `"identity"`, the mark's own stat (`stat`, or its ggplot2 name in
-# `.GGPLOT2_STATS`), and `"count"` on a bar given only one position, which it
+# the stat registry's `ggplot2`, or `.GGPLOT2_MARK_STATS`), and `"count"` on a bar given only one position, which it
 # counts.
 .drop_unknown_args <- function(
   split,
@@ -754,8 +750,8 @@ after_stat <- function(x) x
   own <- c(
     "identity",
     stat,
-    .GGPLOT2_STATS[[stat]],
-    .GGPLOT2_STATS[[mark]],
+    .stat_spec(stat)$ggplot2,
+    .GGPLOT2_MARK_STATS[[mark]],
     if (counts) "count"
   )
   given <- split$params$stat

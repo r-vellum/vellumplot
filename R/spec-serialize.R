@@ -548,11 +548,12 @@ NULL
 .layer_from_ir <- function(rec, env, trusted = TRUE, i = 1L) {
   # a stat the compile does not know would fail when the plot is built
   stat <- rec[["stat"]] %||% "identity"
-  if (!(is.character(stat) && length(stat) == 1L && stat %in% .STAT_NAMES)) {
+  stats <- .stat_names()
+  if (!(is.character(stat) && length(stat) == 1L && stat %in% stats)) {
     where <- paste0("layers[[", i, "]]$stat")
     what <- paste0(
       "it must name a stat: ",
-      paste0("\"", .STAT_NAMES, "\"", collapse = ", "),
+      paste0("\"", stats, "\"", collapse = ", "),
       "."
     )
     if (!trusted) {

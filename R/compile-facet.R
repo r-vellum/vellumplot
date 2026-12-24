@@ -581,13 +581,14 @@ NULL
   if (length(out)) out
 }
 
-# Does a layer of `spec` bin over the scale range (`.SCALE_RANGE_STATS`), or
+# Does a layer of `spec` bin over the scale range (its stat's `scale_range`
+# in the stat registry), or
 # its marginal histogram (`.marginal_bins()`)?
 .has_scale_range_stat <- function(spec) {
   .marginal_bins(spec) ||
     any(vapply(
       spec@layers,
-      function(l) l@stat %in% .SCALE_RANGE_STATS,
+      function(l) isTRUE(.stat_spec(l@stat)$scale_range),
       logical(1)
     ))
 }
@@ -1239,11 +1240,11 @@ NULL
 # keyframes and give one per layer instead (`.removed_rows_tally()`).
 # The `mark_*()` constructor a layer came from, for a message: its mark, but
 # "path" for `mark_path()`, an unsorted line, and the
-# constructor of a stat layer (`.STAT_FN`: "histogram" for a bar binned by
+# constructor of a stat layer (the stat registry's `fn`: "histogram" for a bar binned by
 # its stat, not "bar"), as the stat's own warning names it.
 .layer_fn_mark <- function(layer) {
   stat <- layer@stat
-  if (stat %in% names(.STAT_FN)) {
+  if (!is.null(.stat_spec(stat)$fn)) {
     sub("^mark_", "", .stat_constructor(stat, layer@mark, layer@stat_params))
   } else if (identical(layer@mark, "line") && isFALSE(layer@stat_params$sort)) {
     "path"
