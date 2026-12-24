@@ -586,6 +586,196 @@ test_that("kept x tick labels of a faceted scatter plot do not overlap", {
   }
 })
 
+test_that("thinned tick labels keep every k-th break, from the first", {
+  # 21 breaks: the old ends-then-middle rule kept 0 10 25 35 50 ... at
+  # uneven steps
+  b <- seq(0, 100, by = 5)
+  sc <- list(breaks = b, labels = as.character(b), domain = c(0, 100))
+  el <- .resolve_theme(.theme_default())[["axis.text.x"]]
+  for (w in c(20, 30, 40, 55)) {
+    keep <- .axis_keep(sc, el, 0, w, "x", short_mm = w)
+    if (is.null(keep)) {
+      next
+    }
+    k <- which(keep)
+    expect_gt(length(k), 1L)
+    # one step, starting within the first step (the first label, unless
+    # starting later keeps more)
+    expect_length(unique(diff(k)), 1L)
+    expect_lte(k[1], diff(k)[1])
+  }
+  # the most labels wins; a tie goes to the set holding the first label
+  expect_identical(
+    .regular_keep(0:6, c(1.5, 1.5, 1.5, 1.5, 3.5, 1.5, 1.5)),
+    c(TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE)
+  )
+  expect_identical(
+    .regular_keep(c(NA, 1, 2, 3, 4), rep(1.5, 5)),
+    c(FALSE, TRUE, FALSE, TRUE, FALSE)
+  )
+  # drawn: a dense x axis keeps labels at one step
+  d <- data.frame(x = c(0, 100), y = 1:2)
+  p <- vplot(d, width = 2, height = 2) |>
+    mark_point(x = x, y = y) |>
+    scale_x_continuous(breaks = b)
+  tx <- drawn_text(layout_scene(p))
+  kept <- sort(as.numeric(tx$label[tx$label %in% as.character(b)]))
+  kept <- kept[kept %in% b & !kept %in% c(1, 2)]
+  expect_gt(length(kept), 1L)
+  expect_length(unique(diff(kept)), 1L)
+})
+
+test_that("the end tick labels of facet panels side by side keep clear of each other", {
+  # (`penguins` ships with R from 4.5.0)
+  skip_if(getRversion() < "4.5.0")
+  pen <- get("penguins", envir = asNamespace("datasets"))
+  pen <- pen[complete.cases(pen), ]
+  el <- .resolve_theme(.theme_default())[["axis.text.x"]]
+  em <- .el_gpar_text(el)@fontsize * 25.4 / 72
+  for (w in c(4, 5, 6, 7)) {
+    p <- vplot(pen, width = w, height = 4.5) |>
+      mark_point(x = flipper_len, y = body_mass, color = species) |>
+      facet_wrap(~island)
+    s <- layout_scene(p)
+    tx <- drawn_text(s)
+    pn <- scene_panels(s)
+    pn <- pn[startsWith(pn$name, "panel-"), ]
+    pn <- pn[order(pn$px0), ]
+    expect_identical(nrow(pn), 3L)
+    xlab <- tx[grepl("^[0-9]{3}$", tx$label) & tx$y0 >= max(pn$py1) - 1, ]
+    # every panel draws the same labels
+    per <- lapply(seq_len(3), function(i) {
+      mid <- (xlab$x0 + xlab$x1) / 2
+      xlab[mid >= pn$px0[i] & mid <= pn$px1[i], ]
+    })
+    expect_identical(sort(per[[1]]$label), sort(per[[2]]$label))
+    expect_identical(sort(per[[2]]$label), sort(per[[3]]$label))
+    for (i in 1:2) {
+      gap <- px_mm(min(per[[i + 1]]$x0) - max(per[[i]]$x1))
+      expect_gte(gap, .TICK_GAP_EM * em - 0.3)
+    }
+  }
+})
+
+test_that("facet panels with an axis or strip between them keep their end tick labels", {
+  # (`penguins` ships with R from 4.5.0)
+  skip_if(getRversion() < "4.5.0")
+  pen <- get("penguins", envir = asNamespace("datasets"))
+  pen <- pen[complete.cases(pen), ]
+  # a free y scale draws a y axis between the panels, so the last x label
+  # of one panel is far from the first of the next
+  p <- vplot(pen, width = 5, height = 4) |>
+    mark_point(x = flipper_len, y = body_mass) |>
+    facet_wrap(~island, scales = "free_y")
+  plan <- solved_plan(p)
+  labs <- plan$built$scales$x$labels
+  keep <- plan$lay$x_keep %||% rep(TRUE, length(labs))
+  expect_true(keep[labs == "230"])
+  # y labels at the ends of the panels: facet_wrap() rows have a strip (and
+  # with a free x scale an x axis) between them, facet_grid() rows only the
+  # panel spacing
+  rows <- function(f) {
+    q <- vplot(pen, width = 4, height = 5) |>
+      mark_point(x = body_mass, y = flipper_len) |>
+      scale_y_continuous(
+        limits = c(170, 230),
+        breaks = c(170, 200, 230),
+        expand = c(0, 0)
+      ) |>
+      f()
+    suppressWarnings(solved_plan(q))$lay$y_keep %||% rep(TRUE, 3)
+  }
+  expect_true(all(rows(function(q) {
+    facet_wrap(q, ~island, ncol = 1, scales = "free_x")
+  })))
+  expect_true(all(rows(function(q) facet_wrap(q, ~island, ncol = 1))))
+  expect_identical(
+    rows(function(q) facet_grid(q, island ~ .)),
+    c(TRUE, TRUE, FALSE)
+  )
+})
+
+test_that("thinning keeps the largest regular set when labels in it are left out", {
+  # every k-th label, by brute force: each step and start, the most labels,
+  # then a set holding the first label, then the smaller step
+  reference <- function(centre, size) {
+    n <- length(centre)
+    ok <- is.finite(centre)
+    keep <- rep(FALSE, n)
+    if (!any(ok)) {
+      return(keep)
+    }
+    lo <- centre - size / 2
+    hi <- centre + size / 2
+    clear <- function(i) {
+      if (length(i) < 2L) {
+        return(TRUE)
+      }
+      hit <- outer(lo[i], hi[i], "<") & outer(hi[i], lo[i], ">")
+      diag(hit) <- FALSE
+      !any(hit)
+    }
+    first <- which(ok)[1L]
+    best <- integer(0)
+    best_first <- FALSE
+    for (k in seq_len(n)) {
+      for (from in seq_len(k)) {
+        i <- seq(from, n, by = k)
+        i <- i[ok[i]]
+        has_first <- first %in% i
+        better <- length(i) > length(best) ||
+          (length(i) == length(best) && has_first && !best_first)
+        if (better && clear(i)) {
+          best <- i
+          best_first <- has_first
+        }
+      }
+    }
+    keep[best] <- TRUE
+    keep
+  }
+  # labels left out between kept ones put a set's neighbours two or more
+  # steps apart
+  cases <- list(
+    list(
+      c(14.9, NA, 45.1, NA, NA, NA, NA, 87.4, NA),
+      c(5.2, 3.2, 3.4, 25.6, 15.9, 7.4, 51.8, 9.9, 33.4)
+    ),
+    list(
+      c(86.96, 63.57, 57.23, 31.88, NA, 20.39, NA, NA, 8.92, 5.21, NA, 1.81),
+      rep(57.65, 12)
+    )
+  )
+  expect_identical(
+    which(.regular_keep(cases[[1]][[1]], cases[[1]][[2]])),
+    c(1L, 3L, 8L)
+  )
+  expect_identical(
+    which(.regular_keep(cases[[2]][[1]], cases[[2]][[2]])),
+    c(1L, 9L)
+  )
+  withr::local_seed(42)
+  for (r in seq_len(300)) {
+    n <- sample(2:14, 1)
+    centre <- sort(runif(n, 0, 100))
+    if (r %% 2 == 0) {
+      centre <- rev(centre)
+    }
+    centre[runif(n) < 0.3] <- NA
+    size <- runif(n, 1, 40)
+    expect_identical(.regular_keep(centre, size), reference(centre, size))
+  }
+})
+
+test_that("thinning a very dense axis stays fast", {
+  centre <- seq(0, 100, length.out = 500)
+  for (s in c(3.5, 30, 60)) {
+    t <- system.time(keep <- .regular_keep(centre, rep(s, 500)))[["elapsed"]]
+    expect_lt(t, 0.5)
+    expect_length(unique(diff(which(keep))), 1L)
+  }
+})
+
 test_that("a secondary axis whose labels thin away keeps its title", {
   lab <- function(b) paste0("label_without_spaces_", b)
   p <- vplot(mtcars, width = 1.3, height = 3) |>

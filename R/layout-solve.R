@@ -494,7 +494,10 @@ NULL
 # `room` (mm, per axis the low and high side: left / right, bottom / top)
 # towards the edge of the plot (`Inf`: the end-tick spacer holds them) or,
 # in an aligned composition, a neighbouring cell. A shared scale draws one
-# mask in every panel, so it keeps inside the tightest of them. Returns
+# mask in every panel, so it keeps inside the tightest of them, and the last
+# label of one panel keeps clear of the first label of the panel beside it
+# (`.axis_keep(pair = TRUE)`) where only the panel spacing parts them.
+# Returns
 # `x_keep` / `y_keep` (shared scales) or `x_keep_panels` / `y_keep_panels`
 # (free ones, in `built$panels` order), and `x2_keep` / `y2_keep` (or
 # `x2_keep_panels` / `y2_keep_panels` for free ones); NULL
@@ -514,6 +517,14 @@ NULL
   R <- built$fa$R
   C <- built$fa$C
   half <- (rt[["panel.spacing"]] %||% 0) / 2
+  # Panels side by side are only the panel spacing apart when nothing is
+  # drawn between them: a facet_wrap() with a free y scale draws a y axis
+  # beside every panel, and facet_wrap() rows have each panel's strip (and,
+  # with a free x scale, its x axis) between them. There the end labels of
+  # neighbouring panels are not paired.
+  wrap <- identical(built$fa$type, "wrap")
+  pair_x <- C > 1L && !(wrap && isTRUE(built$free_y))
+  pair_y <- R > 1L && !wrap
   # the room of the panel at (`r`, `c`); NA for either: a shared scale's
   side_room <- function(r, c) {
     lo_x <- if (is.na(c)) {
@@ -549,7 +560,7 @@ NULL
       y = pmin(c(lo_y, hi_y), room$y)
     )
   }
-  keep_x <- function(sc, rot, wrap, rm) {
+  keep_x <- function(sc, rot, wrap, rm, pair = FALSE) {
     .axis_keep(
       sc,
       rt[["axis.text.x"]],
@@ -558,10 +569,11 @@ NULL
       "x",
       if (wrap) NA_real_ else short[["w"]],
       rm$x,
-      collide = !wrap && .x_labels_collide(sc, rt, short[["w"]], rot)
+      collide = !wrap && .x_labels_collide(sc, rt, short[["w"]], rot),
+      pair = pair && !wrap
     )
   }
-  keep_y <- function(sc, rot, rm) {
+  keep_y <- function(sc, rot, rm, pair = FALSE) {
     .axis_keep(
       sc,
       rt[["axis.text.y"]],
@@ -569,7 +581,8 @@ NULL
       pmm[["h"]],
       "y",
       short[["h"]],
-      rm$y
+      rm$y,
+      pair = pair
     )
   }
   out <- list()
@@ -581,39 +594,39 @@ NULL
       keep_x(panel_hv(p)$h, xrot, wrapped[["x"]], side_room(p$r, p$c))
     })
   } else {
-    out$x_keep <- keep_x(hv$h, xrot, wrapped[["x"]], shared)
+    out$x_keep <- keep_x(hv$h, xrot, wrapped[["x"]], shared, pair = pair_x)
   }
   if (isTRUE(built$free_y)) {
     out$y_keep_panels <- lapply(built$panels, function(p) {
       keep_y(panel_hv(p)$v, yrot, side_room(p$r, p$c))
     })
   } else {
-    out$y_keep <- keep_y(hv$v, yrot, shared)
+    out$y_keep <- keep_y(hv$v, yrot, shared, pair = pair_y)
   }
   # (a free facet_grid() scale draws a secondary axis per column or row:
   # each panel's mask, as for its primary axis)
   if (!is.null(hv$h$sec)) {
-    keep_x2 <- function(sc, rm) {
-      keep_x(sc, .axis_rot(sc, rt[["axis.text.x"]]), wrapped[["x2"]], rm)
+    keep_x2 <- function(sc, rm, pair = FALSE) {
+      keep_x(sc, .axis_rot(sc, rt[["axis.text.x"]]), wrapped[["x2"]], rm, pair)
     }
     if (isTRUE(built$free_x)) {
       out$x2_keep_panels <- lapply(built$panels, function(p) {
         keep_x2(panel_hv(p)$h$sec, side_room(p$r, p$c))
       })
     } else {
-      out$x2_keep <- keep_x2(hv$h$sec, shared)
+      out$x2_keep <- keep_x2(hv$h$sec, shared, pair = pair_x)
     }
   }
   if (!is.null(hv$v$sec)) {
-    keep_y2 <- function(sc, rm) {
-      keep_y(sc, .axis_rot(sc, rt[["axis.text.y"]]), rm)
+    keep_y2 <- function(sc, rm, pair = FALSE) {
+      keep_y(sc, .axis_rot(sc, rt[["axis.text.y"]]), rm, pair)
     }
     if (isTRUE(built$free_y)) {
       out$y2_keep_panels <- lapply(built$panels, function(p) {
         keep_y2(panel_hv(p)$v$sec, side_room(p$r, p$c))
       })
     } else {
-      out$y2_keep <- keep_y2(hv$v$sec, shared)
+      out$y2_keep <- keep_y2(hv$v$sec, shared, pair = pair_y)
     }
   }
   out
