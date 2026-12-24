@@ -1249,12 +1249,14 @@ NULL
 
 # The constructor a layer's mark and stat point to: the stat's constructor
 # (the stat registry's `fn`: `mark_histogram()` for a bar binned by its stat,
-# not `mark_bar()`), `mark_path()` for an unsorted line, else the mark's own
-# (the mark registry's `constructor`).
+# not `mark_bar()`), `mark_pie()` for a bar marked as a pie, `mark_path()` for
+# an unsorted line, else the mark's own (the mark registry's `constructor`).
 .derived_constructor <- function(layer) {
   stat <- layer@stat
   if (!is.null(.stat_spec(stat)$fn)) {
     .stat_constructor(stat, layer@mark, layer@stat_params)
+  } else if (identical(layer@mark, "bar") && isTRUE(layer@stat_params$pie)) {
+    "mark_pie"
   } else if (identical(layer@mark, "line") && isFALSE(layer@stat_params$sort)) {
     "mark_path"
   } else {
