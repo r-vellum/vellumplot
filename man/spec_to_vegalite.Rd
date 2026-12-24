@@ -53,11 +53,13 @@ On import the \code{config} block sets the theme where it can: the font size
 (in px, read at 96 to the inch as points) and colour of the axis labels
 and titles (\code{axis}, \code{axisX}, \code{axisY}), the legend labels and title
 (\code{legend}) and the plot title and subtitle (\code{title}). The keys it does
-not read are reported in one note.
+not read are reported in one note, less \code{view}, the view defaults Altair
+writes on every spec.
 
 A position scale's \code{limits} given as a function export as the limits it
-gives over the trained range; on a free facet axis, whose limits differ
-by panel, they are reported and left out.
+gives over the trained range (on a discrete scale, the levels it gives,
+in order); on a free facet axis, whose limits differ by panel, they are
+reported and left out.
 
 A time of day (\code{hms}) exports as a \code{temporal} field, its clock time on
 1 January 1970 UTC on a \code{utc} scale labelled \verb{\%H:\%M:\%S}, an x or y axis
@@ -210,11 +212,12 @@ date-time, or a number on a date or date-time axis, as a DateTime), and a
 rule's datum imports as its intercept: a number as it is, a date (a
 DateTime or date text) as the \code{as.Date()} call that makes it, a date-time
 as its seconds since 1970 (date-time text with no zone in local time, as
-Vega-Lite reads it), and text as a rule at that category; any other
-datum is reported. On a discrete axis an intercept is a band position
-(\code{xintercept = 2} is the second level) and exports as its level; one
-between or past the bands is reported, as Vega-Lite draws it in a band of
-its own. A rule at a datum
+Vega-Lite reads it), and text, on an axis another layer reads as
+categories, as a rule at that category; any other datum is reported. On a
+discrete axis an intercept is a band position (\code{xintercept = 2} is the
+second level) and exports as its level; one between or past the bands
+exports too, and is reported as drawn differently, as Vega-Lite draws it
+in a band of its own. A rule at a datum
 takes one empty row of data of its own, so Vega-Lite draws it once rather
 than once per row of the plot's data; a plot of that rule alone still
 writes its data at the top level and the rule as a one-view \code{layer}, so a

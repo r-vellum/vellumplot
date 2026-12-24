@@ -322,7 +322,14 @@ test_that("an intercept on a discrete axis exports at its band and imports back"
     vellumplot:::.build_panels(back)$scales$x$levels,
     c("a", "b", "c")
   )
-  # one between or past the bands is reported
+  # one between or past the bands is exported, and reported as drawn
+  # differently, not dropped
+  w <- tryCatch(
+    spec_to_vegalite(base |> mark_rule(xintercept = 2.5)),
+    warning = conditionMessage
+  )
+  expect_match(w, "Vega-Lite draws 1 exported feature differently")
+  expect_no_match(w, "dropped")
   expect_warning(
     spec_to_vegalite(base |> mark_rule(xintercept = 2.5)),
     "rule 'xintercept' between the bands of a discrete axis \\(Vega-Lite draws it in a band of its own\\)"
@@ -349,4 +356,30 @@ test_that("a constant past the last band of a discrete axis is reported as such"
     vl <- spec_to_vegalite(base |> mark_text(x = 3, y = 2, label = "z"))
   )
   expect_identical(vl$layer[[2]]$encoding$x$datum, "c")
+})
+
+test_that("a rule's text datum is a category only on an axis of categories", {
+  rule <- function(type) {
+    list(
+      data = list(values = list(list(a = "u", b = 2), list(a = "v", b = 3))),
+      layer = list(
+        list(
+          mark = "point",
+          encoding = list(
+            x = list(field = "a", type = type),
+            y = list(field = "b", type = "quantitative")
+          )
+        ),
+        list(mark = "rule", encoding = list(x = list(datum = "v")))
+      )
+    )
+  }
+  expect_no_warning(p <- spec_from_vegalite(rule("nominal")))
+  expect_identical(p@layers[[2]]@params$xintercept, "v")
+  q <- rule("quantitative")
+  q$data$values <- list(list(a = 1, b = 2), list(a = 2, b = 3))
+  expect_warning(
+    spec_from_vegalite(q),
+    "rule x \\(not a number, date or date-time\\)"
+  )
 })

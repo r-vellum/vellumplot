@@ -746,7 +746,9 @@ test_that("the import reads the config's axis, legend and title text into the th
       axisY = list(labelColor = "rgb(0, 128, 0)"),
       legend = list(titleFontSize = 20),
       title = list(fontSize = 24, color = "#f00", anchor = "start"),
-      background = "#eee"
+      background = "#eee",
+      # Altair's view defaults on every spec: not reported
+      view = list(continuousWidth = 300, stroke = NULL)
     )
   )
   expect_warning(

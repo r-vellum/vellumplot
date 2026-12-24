@@ -771,3 +771,10 @@ test_that("limits given as a function export as the limits they give", {
   )
   expect_null(vl$spec$encoding$x$scale$domain)
 })
+
+test_that("a discrete scale's limits function exports the levels it gives", {
+  df <- data.frame(g = factor(c("a", "b", "c")), y = c(3, 5, 2))
+  p <- vplot(df) |> mark_bar(x = g, y = y) |> scale_x_discrete(limits = rev)
+  expect_no_warning(vl <- spec_to_vegalite(p))
+  expect_identical(vl$encoding$x$scale$domain, c("c", "b", "a"))
+})
