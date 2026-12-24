@@ -228,8 +228,9 @@ NULL
       (length(L$after) || length(L$meta$after)) &&
         L$mark %in% c("boxplot", "violin", "ridgeline", "halfeye")
     ) {
+      fn <- .L_constructor(L)
       cli::cli_abort(
-        "{.fn mark_{L$mark}} does not support {.fn after_stat} yet.",
+        "{.fn {fn}} does not support {.fn after_stat} yet.",
         call = NULL
       )
     }
@@ -450,10 +451,7 @@ NULL
   }
   o <- L$stat_params$orientation %||% "x"
   other <- if (identical(o, "y")) "x" else "y"
-  fn <- .stat_constructor(L$stat, L$mark, L$stat_params) %||% "mark_text"
-  if (L$mark %in% c("text", "label")) {
-    fn <- paste0("mark_", L$mark)
-  }
+  fn <- .L_constructor(L)
   cli::cli_abort(
     c(
       "{.code {fn}(orientation = \"{o}\")} needs {.field {o}}, but only {.field {other}} is mapped.",
@@ -1070,7 +1068,7 @@ NULL
     }
   }
   if (length(dropped)) {
-    fn <- paste0("mark_", L$mark)
+    fn <- .L_constructor(L)
     cli::cli_warn(
       c(
         "{.fn {fn}} dropped {.field {dropped}}: {?it varies/they vary} within one shape.",
@@ -1478,7 +1476,7 @@ NULL
     lost <- intersect(c("data_id", .INTERACT_ARGS), lost)
     # with nothing else declared left, the elements get no key at all
     kept <- setdiff(names(spec@layers[[i]]@interactivity), lost)
-    fn <- paste0("mark_", .layer_fn_mark(spec@layers[[i]]))
+    fn <- .layer_constructor(spec@layers[[i]])
     cli::cli_warn(
       c(
         "{.fn {fn}} drops {.arg {lost}} (layer {i}): {cli::qty(length(lost))}{?it varies/they vary} within the rows one element stands for.",
@@ -1660,12 +1658,7 @@ NULL
   if (is.null(w)) {
     return(NULL)
   }
-  # the constructor to name: a bar counts under the identity stat
-  fn <- if (!is.null(.stat_spec(L$stat)$fn)) {
-    .stat_fn(L, L$stat)
-  } else {
-    paste0("mark_", L$mark)
-  }
+  fn <- .L_constructor(L)
   if (!is.numeric(w) && !is.logical(w)) {
     cli::cli_abort(
       "{.fn {fn}}: {.field weight} must be numeric, not {.obj_type_friendly {w}}.",
@@ -1755,11 +1748,7 @@ NULL
   ) {
     return(invisible())
   }
-  fn <- if (stat %in% c("summary", "aggregate")) {
-    "mark_summary"
-  } else {
-    paste0("mark_", .layer_fn_mark(layer))
-  }
+  fn <- .layer_constructor(layer)
   marks <- .MARKS_USING_WEIGHT
   cli::cli_warn(
     c(

@@ -1423,3 +1423,43 @@ test_that("from_spec() with new data warns that per-row nudges are lost", {
   scalar <- vplot(d) |> mark_text(x = a, y = b, label = g, nudge_y = 1)
   expect_no_warning(from_spec(as_spec(scalar), data = d))
 })
+
+test_that("a layer's constructor round-trips, and is written only when implied by neither mark nor stat", {
+  d <- data.frame(n = c(3, 5), part = c("a", "b"))
+  pie <- vplot(d) |> mark_pie(value = n, fill = part)
+  ir <- as_spec(pie)
+  expect_identical(ir$layers[[1]][["function"]], "mark_pie")
+  expect_identical(from_spec(ir, data = d)@layers[[1]]@constructor, "mark_pie")
+  dens <- vplot(mtcars) |> mark_density(x = mpg)
+  ir <- as_spec(dens)
+  expect_null(ir$layers[[1]][["function"]])
+  expect_identical(
+    from_spec(ir, data = mtcars)@layers[[1]]@constructor,
+    "mark_density"
+  )
+})
+
+test_that("a spec without layer constructors derives them from mark and stat", {
+  ir <- as_spec(
+    vplot(mtcars) |> mark_qq(sample = mpg) |> mark_point(x = wt, y = mpg)
+  )
+  ir$layers <- lapply(ir$layers, function(l) {
+    l[["function"]] <- NULL
+    l
+  })
+  p <- from_spec(ir, data = mtcars)
+  expect_identical(
+    vapply(p@layers, function(l) l@constructor, ""),
+    c("mark_qq", "mark_point")
+  )
+})
+
+test_that("a spec naming an unknown layer constructor is refused", {
+  ir <- as_spec(vplot(mtcars) |> mark_point(x = wt, y = mpg))
+  ir$layers[[1]][["function"]] <- "system"
+  expect_error(from_spec(ir, data = mtcars), "function")
+  expect_error(
+    from_spec(ir, data = mtcars, trusted = TRUE),
+    class = "vellumplot_bad_spec"
+  )
+})

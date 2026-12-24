@@ -432,3 +432,20 @@ test_that("chunk labels that are not ids as they stand keep apart in SVG ids", {
   expect_true(all(grepl("^[A-Za-z0-9_-]+$", odd)))
   expect_null(.knit_id_label(NULL))
 })
+
+test_that("summary() names each layer by the function that added it", {
+  out <- cli::cli_fmt(summary(
+    vplot(mtcars) |>
+      mark_density(x = mpg) |>
+      mark_qq(sample = mpg) |>
+      mark_ecdf(x = mpg) |>
+      mark_histogram(x = mpg)
+  ))
+  expect_true(any(grepl("mark_density(x = mpg)", out, fixed = TRUE)))
+  expect_true(any(grepl("mark_qq(sample = mpg)", out, fixed = TRUE)))
+  expect_true(any(grepl("mark_ecdf(x = mpg)", out, fixed = TRUE)))
+  expect_true(any(grepl("mark_histogram(x = mpg)", out, fixed = TRUE)))
+  pie <- vplot(data.frame(n = c(3, 5), part = c("a", "b"))) |>
+    mark_pie(value = n, fill = part)
+  expect_true(any(grepl("mark_pie(", cli::cli_fmt(summary(pie)), fixed = TRUE)))
+})
