@@ -4,14 +4,10 @@
 p1 <- cars_pts()
 p2 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
 
-# The page tree's /Count is the number of pages.
+# The number of page objects in a PDF (`/Type /Page`, not the `/Pages` tree).
 pdf_page_count <- function(bytes) {
-  for (n in 20:1) {
-    if (length(grepRaw(sprintf("/Count %d/", n), bytes, fixed = TRUE))) {
-      return(n)
-    }
-  }
-  NA_integer_
+  text <- rawToChar(bytes[bytes != 0 & bytes < 128])
+  sum(gregexpr("/Type\\s*/Page(?![A-Za-z])", text, perl = TRUE)[[1]] > 0)
 }
 
 # ---- vl_pdf_pages ----------------------------------------------------------
@@ -28,9 +24,15 @@ test_that("a faceted plot splits into one page per facet cell", {
   faceted <- cars_pts() |> facet_wrap(~cyl)
   pages <- vellum::as_vellum_pages(faceted)
   expect_length(pages, 3L) # cyl 4/6/8
-  expect_equal(vapply(pages, function(p) p@labels$title, ""), c("4", "6", "8"))
+  expect_equal(
+    unname(vapply(pages, function(p) p@labels$title, "")),
+    c("4", "6", "8")
+  )
   # data is filtered per page, facet dropped
-  expect_equal(vapply(pages, function(p) nrow(p@data), 0L), c(11L, 7L, 14L))
+  expect_equal(
+    unname(vapply(pages, function(p) nrow(p@data), 0L)),
+    c(11L, 7L, 14L)
+  )
   expect_true(all(vapply(pages, function(p) is.null(p@facet), logical(1))))
   expect_identical(pdf_page_count(vl_pdf_pages(faceted)), 3L)
 })
@@ -81,6 +83,18 @@ test_that("vl_render_all() writes a faceted plot as one file per facet cell", {
   paths <- file.path(d, paste0("cyl", c(4, 6, 8), ".png"))
   vl_render_all(cars_pts() |> facet_wrap(~cyl), paths, workers = 1L)
   expect_true(all(file.exists(paths)))
+})
+
+test_that("facet pages are named after their cells, so a directory takes them", {
+  faceted <- cars_pts() |> facet_wrap(~cyl)
+  expect_named(vellum::as_vellum_pages(faceted), c("4", "6", "8"))
+  d <- withr::local_tempdir()
+  vl_render_all(faceted, d, workers = 1L)
+  expect_true(all(file.exists(file.path(d, c("4.png", "6.png", "8.png")))))
+  odd <- vplot(data.frame(x = 1:2, y = 1:2, g = c("a/b", "c:d"))) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g)
+  expect_named(vellum::as_vellum_pages(odd), c("a_b", "c_d"))
 })
 
 test_that("the document functions are vellum's, under both names", {

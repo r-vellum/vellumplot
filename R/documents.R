@@ -3,27 +3,32 @@ NULL
 
 # vellum's vl_pdf_pages() and vl_render_all() split a single object they are
 # given into pages through as_vellum_pages(). A faceted plot becomes one page
-# per facet cell; any other plot is one page. The pages stay plots, so
-# vl_render_all() compiles each on its worker.
+# per facet cell; any other plot is one page. The pages stay plots, so where
+# vl_render_all() forks its workers each is compiled on its worker. Facet
+# pages are named after their cell's label, so vl_render_all(plot, dir)
+# writes one file per cell; characters a file name cannot hold become "_".
 #' @rawNamespace S3method(vellum::as_vellum_pages, "vellumplot::PlotSpec", .plot_pages)
 .plot_pages <- function(x, ...) {
   if (is.null(x@facet)) {
     return(list(x))
   }
-  .facet_split(x)
+  pages <- .facet_split(x)
+  names(pages) <- gsub('[/\\\\:*?"<>|]', "_", names(pages))
+  pages
 }
 
 # Split a faceted PlotSpec into one plot per facet cell: the facet is removed,
 # the plot data filtered to that cell, and the cell's label used as the title
-# (unless one is already set). Reuses the compiler's own facet-key logic, so wrap
-# and grid facets split the same way. Each page trains its own scales.
+# (unless one is already set). The pages are named after their cells. Reuses
+# the compiler's own facet-key logic, so wrap and grid facets split the same
+# way. Each page trains its own scales.
 .facet_split <- function(spec) {
   facet <- spec@facet
   data <- spec@data
   quos <- c(facet@rows, facet@cols)
   key <- .facet_key(quos, data)
   levs <- levels(key)
-  lapply(levs, function(lev) {
+  pages <- lapply(levs, function(lev) {
     sub <- spec
     sub@data <- data[!is.na(key) & key == lev, , drop = FALSE]
     sub@facet <- NULL
@@ -32,4 +37,5 @@ NULL
     }
     sub
   })
+  stats::setNames(pages, levs)
 }
