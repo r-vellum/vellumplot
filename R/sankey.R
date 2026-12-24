@@ -16,10 +16,6 @@ NULL
 # minimise ribbon crossings, and ribbon slices are ordered by the opposite node's
 # height so ribbons meet each node edge in matching order.
 
-# Layout marks (whole-plot types with a global R-side layout in an axis-free
-# panel): they take no other layers and cannot be faceted (guarded in the seam).
-.LAYOUT_MARKS <- c("sankey", "hierarchy", "chord", "venn")
-
 # Geometry constants (native [0, 1] units).
 .SANKEY_NODE_WIDTH <- 0.04
 .SANKEY_NODE_GAP <- 0.02

@@ -1,18 +1,6 @@
 #' @include classes.R marks.R
 NULL
 
-# Which marks each effect kind can decorate.
-.STROKE_POINT_MARKS <- c(
-  "point",
-  "line",
-  "step",
-  "rule",
-  "segment",
-  "edges",
-  "nodes",
-  "edge_bundle",
-  "flow_map"
-)
 # The marks an effect applies to (used for validation + error messages). Glow /
 # outline / shadow decorate stroked and point marks. Text marks are handled
 # separately in `.check_effects()`: `shadow()` (a blurred offset copy) and
@@ -20,11 +8,8 @@ NULL
 # effect (`vl_viewport(blur=)`); only a *sharp* `outline()` still needs a glyph
 # outline the text primitive cannot stroke.
 .effect_marks <- function() {
-  .STROKE_POINT_MARKS
+  .marks_with("stroke_effects")
 }
-
-# Text marks that `shadow()` / `glow()` can decorate (via real blur).
-.TEXT_EFFECT_MARKS <- c("text", "label", "node_text", "edge_text")
 
 #' Neon glow layer effect
 #'
@@ -293,7 +278,7 @@ echo <- function(
       call = call
     )
   }
-  is_text <- mark %in% .TEXT_EFFECT_MARKS
+  is_text <- .mark_has(mark, "text_effects")
   ok <- .effect_marks() # loop-invariant: the marks any non-text effect applies to
   for (e in effects) {
     if (!S7::S7_inherits(e, Effect)) {

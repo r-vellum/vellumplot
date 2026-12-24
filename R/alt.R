@@ -19,53 +19,11 @@ NULL
 # of its own in a bare plot_alt(spec).
 # ---------------------------------------------------------------------------
 
-# Human-readable chart-type phrase per mark. Unknown marks fall back to
-# "<mark> plot" so a new mark never produces a broken sentence.
-.MARK_PHRASE <- c(
-  point = "scatter plot",
-  jitter = "jittered scatter plot",
-  line = "line chart",
-  step = "step chart",
-  area = "area chart",
-  ribbon = "ribbon chart",
-  dotplot = "dot plot",
-  bar = "bar chart",
-  col = "bar chart",
-  histogram = "histogram",
-  freqpoly = "frequency polygon",
-  boxplot = "box plot",
-  violin = "violin plot",
-  tile = "heatmap",
-  raster = "heatmap",
-  rect = "shaded rectangle",
-  hex = "hex-bin plot",
-  bin2d = "binned heatmap",
-  smooth = "smoothed-trend plot",
-  density = "density plot",
-  contour = "contour plot",
-  rug = "rug plot",
-  rule = "reference-line plot",
-  segment = "segment plot",
-  spoke = "spoke plot",
-  errorbar = "error-bar plot",
-  linerange = "line-range plot",
-  pointrange = "point-range plot",
-  crossbar = "crossbar plot",
-  text = "text-label plot",
-  label = "text-label plot",
-  image = "pictograph",
-  sf = "map",
-  edges = "network graph",
-  nodes = "network graph",
-  node_text = "node labels"
-)
-
+# Human-readable chart-type phrase of a mark: the mark registry's `phrase`.
+# Unknown marks and marks without one fall back to "<mark> plot" so a new mark
+# never produces a broken sentence.
 .mark_phrase <- function(mark) {
-  if (mark %in% names(.MARK_PHRASE)) {
-    .MARK_PHRASE[[mark]]
-  } else {
-    paste0(mark, " plot")
-  }
+  .mark_spec(mark)$phrase %||% paste0(mark, " plot")
 }
 
 # "a", "a and b", "a, b, and c".
@@ -119,8 +77,9 @@ NULL
   }
   # a dot plot (`mark_dotplot()`) draws points, by its own stat
   dots <- vapply(spec@layers, function(L) identical(L@stat, "dotplot"), NA)
-  marks[dots] <- "dotplot"
-  phrases <- unique(vapply(marks, .mark_phrase, character(1)))
+  phrases <- vapply(marks, .mark_phrase, character(1))
+  phrases[dots] <- "dot plot"
+  phrases <- unique(phrases)
   s1 <- if (length(phrases) == 1L) {
     paste0("A ", phrases, ".")
   } else {

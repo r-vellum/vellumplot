@@ -59,6 +59,7 @@ with_nested <- function(inner, code, got = new.env()) {
   orig <- vellumplot:::.emit_point
   busy <- FALSE
   got$scenes <- list()
+  local_fresh_registries()
   local_mocked_bindings(
     .emit_point = function(scene, L, scales) {
       if (!busy) {

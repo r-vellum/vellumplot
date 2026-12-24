@@ -133,7 +133,11 @@ NULL
 # it) and fail obscurely inside the layout instead.
 .check_layout_mark_solo <- function(spec) {
   if (
-    !any(vapply(spec@layers, function(l) l@mark %in% .LAYOUT_MARKS, logical(1)))
+    !any(vapply(
+      spec@layers,
+      function(l) .mark_has(l@mark, "layout"),
+      logical(1)
+    ))
   ) {
     return(invisible())
   }
@@ -186,31 +190,8 @@ NULL
   if (!identical(co@kind, "trans")) {
     return(invisible())
   }
-  ok_marks <- c(
-    "point",
-    "nodes",
-    "line",
-    "smooth",
-    "ribbon",
-    "area",
-    "step",
-    "text",
-    "label",
-    "image",
-    "node_text",
-    "tile",
-    "rect",
-    "polygon",
-    "bar",
-    "violin",
-    "ridgeline",
-    "hex",
-    "sf",
-    "contour",
-    "contour_filled"
-  )
   marks <- unique(vapply(spec@layers, function(L) L@mark, character(1)))
-  bad <- setdiff(marks, ok_marks)
+  bad <- marks[!.mark_has(marks, "trans")]
   if (length(bad)) {
     cli::cli_abort(c(
       "{.fn coord_trans} does not yet support the {.val {bad}} mark{?s}.",
@@ -459,23 +440,6 @@ NULL
 # its own circular gridlines/labels; a coord_trans panel spans the warped domain;
 # the cartesian branch (incl. coord_flip) carries the pan group, clip mask, and
 # scale meta. See `dp` (assembled in `.draw_plot`) for the threaded state.
-# Marks whose geometry legitimately extends past the panel bbox and so must not
-# be clipped: graph decorations (self-loops, node markers) and physically-sized
-# annotations (grob / sparkline insets pinned at a data point near the edge). A
-# plot made *entirely* of these leaves the whole panel unclipped; a mixed plot
-# clips the panel for its ordinary marks and draws only these in an unclipped
-# sibling overlay (see `.dp_draw_panels`).
-.BOUNDARY_MARKS <- c(
-  "edges",
-  "edge_bundle",
-  "flow_map",
-  "edge_text",
-  "nodes",
-  "node_pie",
-  "node_text",
-  "sparkline",
-  "grob"
-)
 
 # The mm size (w, h) of panel `p` of layout `lay`, from `pm`, the plot
 # context's `panel_mm`. A panel on a lighter track than the others
@@ -665,7 +629,7 @@ NULL
     }
     boundary <- vapply(
       p$resolved,
-      function(L) L$mark %in% .BOUNDARY_MARKS,
+      function(L) .mark_has(L$mark, "boundary"),
       logical(1)
     )
     if (this_clip && any(boundary) && !all(boundary)) {

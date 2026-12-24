@@ -217,7 +217,9 @@ spec_fields <- function(data, n_examples = 3L) {
   # Outside a discrete scale's limits: removed before the stat on the marks
   # that draw rows, as the compile does (`.censored_position_rows()`),
   # and kept as a gap by a path (`.discrete_gap_rows()`).
-  if (layer@mark %in% .NA_REMOVE_MARKS || .path_drops_discrete(layer)) {
+  if (
+    identical(.mark_na(layer@mark), "remove") || .path_drops_discrete(layer)
+  ) {
     for (a in axes) {
       if (.has_discrete_limits(a$sc)) {
         for (v in a$vals) {
@@ -327,10 +329,9 @@ spec_fields <- function(data, n_examples = 3L) {
 # mapped colour, or a point with a mapped shape (`.panel_size_drops()`)?
 .can_drop_size <- function(layer) {
   enc <- names(layer@encoding)
-  (layer@mark %in%
-    .SIZE_DROP_MARKS &&
+  (.mark_has(layer@mark, "size_drop") &&
     ("size" %in% enc || anyNA(layer@params$size))) ||
-    (layer@mark %in% .LINEWIDTH_MARKS && "linewidth" %in% enc) ||
+    (.mark_has(layer@mark, "linewidth_rows") && "linewidth" %in% enc) ||
     (layer@mark %in% c("point", "line", "step") && "color" %in% enc) ||
     (identical(layer@mark, "point") &&
       ("shape" %in% enc || .is_na_constant(layer@params$shape)))
@@ -350,8 +351,7 @@ spec_fields <- function(data, n_examples = 3L) {
         c("xintercept", "yintercept") %in%
           c(names(layer@encoding), names(layer@params))
       )) ||
-    (layer@mark %in%
-      c(.ELEMENT_MARKS, "rule") &&
+    ((.mark_has(layer@mark, "element") || identical(layer@mark, "rule")) &&
       any(vapply(
         c("x", "y"),
         function(axis) !is.null(.stat_limits(.scale_for(plot, axis), NULL)),

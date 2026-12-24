@@ -389,27 +389,6 @@ gp_alpha <- function(a) if (is.na(a)) NULL else a
   .pattern_obj(scales, .aes_pattern_key(L, scales, L$n), i)
 }
 
-# The marks whose emitters honour a constant paint (gradient/pattern) `fill`.
-# Every other mark would pass the paint into an undefined per-row fill, so
-# `.emit_layer` rejects it up front. (Inherently multi-category fills -- pie /
-# donut / sunburst / chord -- take textures via the mapped `pattern` aesthetic,
-# not a single constant paint.)
-.PAINT_MARKS <- c(
-  "bar",
-  "area",
-  "ribbon",
-  "rect",
-  "tile",
-  "boxplot",
-  "violin",
-  "ridgeline",
-  "halfeye",
-  "hull",
-  "ellipse",
-  "polygon",
-  "sf"
-)
-
 # Resolve a layer's point size (mm): a mapped size channel (via the trained size
 # scale), a constant size param, or the supplied default.
 .aes_size <- function(L, scales, default) {

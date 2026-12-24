@@ -85,7 +85,7 @@ NULL
       } else if (length(v) == 1L) {
         attr(q, "vp_pre") <- list(value = v)
       } else if (
-        !(layer@mark %in% .REFERENCE_LINE_MARKS && !length(all.vars(e)))
+        !(.mark_has(layer@mark, "reference_line") && !length(all.vars(e)))
       ) {
         assign(label, length(v), envir = bad)
       }
@@ -142,11 +142,6 @@ NULL
   spec@layers <- layers
   spec
 }
-
-# Marks that take a constant vector, one line per value, whatever the data's
-# row count (`mark_rule(yintercept = c(2, 10))`), as ggplot2's `geom_hline()`
-# and `geom_abline()` take one as a parameter.
-.REFERENCE_LINE_MARKS <- c("rule", "abline")
 
 # Abort on the mappings of layer `i` (`bad`: an environment, mapping ->
 # length) whose length is neither 1 nor the layer's row count `n`, with
@@ -234,217 +229,18 @@ NULL
   }
   n <- if (length(values)) max(lengths(values)) else nrow(data)
 
-  # An sf layer draws from its geometry column, not from x/y encodings. Decompose
-  # each feature's geometry into drawing primitives, and synthesise x/y values
-  # from the bounding box so the existing position-training path derives the
-  # panel domain (unioned across layers) from the projected extent. `n` stays the
-  # feature count -- style vectors recycle over features, geometry reads `sf`.
-  sf <- NULL
-  if (identical(layer@mark, "sf")) {
-    if (!.is_sf(data)) {
-      cli::cli_abort("{.fn mark_sf} requires an {.cls sf} data frame.")
-    }
-    sfc <- data[[.sf_geom_col(data)]]
-    sf <- lapply(sfc, .sf_decompose)
-    bb <- .sf_bbox(sf)
-    values$x <- c(bb[1], bb[2])
-    values$y <- c(bb[3], bb[4])
-    types$x <- types$y <- "quantitative"
-    n <- length(sf)
+  # The mark's own resolve step (the mark registry's `resolve`): an sf layer
+  # decomposes its geometry, a layout mark computes its layout, a datashade
+  # layer keeps its full point cloud aside, ... Each may change the values,
+  # types and row count, and add its own resolved fields.
+  r <- list(values = values, types = types, n = n)
+  hook <- .mark_fn(.mark_spec(layer@mark), "resolve")
+  if (!is.null(hook)) {
+    r <- hook(r, layer, data)
   }
-
-  # An sf-label layer draws one text label at each feature's interior point. The
-  # geometry has already been reprojected to the target CRS (`.project_sf_data`),
-  # so the interior points come out in the same projected space as `mark_sf`'s
-  # rings -- position training then unions them into the same panel extent, and
-  # the text emitter maps them through the shared scales. `st_point_on_surface()`
-  # is guaranteed to fall inside each (multi)polygon (unlike a centroid), which is
-  # what a label wants. The `label`/`color`/`size` encodings resolved above.
-  if (identical(layer@mark, "sf_label")) {
-    .need_pkg("sf", "mark_sf_label()")
-    if (!.is_sf(data)) {
-      cli::cli_abort("{.fn mark_sf_label} requires an {.cls sf} data frame.")
-    }
-    geom <- sf::st_geometry(data)
-    # An empty geometry has no interior point (st_point_on_surface -> POINT EMPTY
-    # -> NA coordinates); drop those features so a label is never placed at NA.
-    # Subset the resolved encodings (label/colour/size, length = feature count) to
-    # match, keeping every label aligned with its point.
-    keep <- !sf::st_is_empty(geom)
-    xy <- sf::st_coordinates(suppressWarnings(sf::st_point_on_surface(geom[
-      keep
-    ])))
-    if (!all(keep)) {
-      nf <- length(geom)
-      values <- lapply(values, function(v) {
-        if (length(v) == nf) v[keep] else v
-      })
-    }
-    values$x <- as.numeric(xy[, "X"])
-    values$y <- as.numeric(xy[, "Y"])
-    types$x <- types$y <- "quantitative"
-    n <- sum(keep)
-  }
-
-  # A sankey layer draws a flow diagram, not x/y points: compute the layout from
-  # the `from`/`to`/`value` channels into native [0, 1] coordinates (see
-  # `.sankey_layout`), then synthesise the panel extent so position training gets
-  # a domain (mirrors the sf path). Geometry is read from `sankey` by the emitter.
-  sankey <- NULL
-  if (identical(layer@mark, "sankey")) {
-    if (is.null(values$from) || is.null(values$to) || is.null(values$value)) {
-      cli::cli_abort(
-        "{.fn vsankey} needs {.arg from}, {.arg to}, and {.arg value}."
-      )
-    }
-    sankey <- .sankey_layout(
-      values$from,
-      values$to,
-      values$value,
-      node_width = layer@params$node_width %||% .SANKEY_NODE_WIDTH,
-      node_gap = layer@params$node_gap %||% .SANKEY_NODE_GAP,
-      flow_color = layer@params$flow_color %||% "source"
-    )
-    # Nodes/ribbons live in [0, 1]; when node labels are drawn, widen the x
-    # domain so the outer-column labels (left of the source column, right of the
-    # terminal column) fall inside the panel instead of clipping at its edge.
-    xmargin <- if (isTRUE(layer@params$label)) .SANKEY_LABEL_MARGIN else 0
-    values$x <- c(-xmargin, 1 + xmargin)
-    values$y <- c(0, 1)
-    types$x <- types$y <- "quantitative"
-    n <- nrow(sankey$nodes)
-  }
-
-  # A venn layer draws an abstract set diagram in npc; its geometry is
-  # precomputed on the layer (`params$venn`). Just synthesise the unit [0, 1]
-  # panel extent (drawn square by the fixed coord) so position training has a
-  # domain -- like the other layout marks above.
-  if (identical(layer@mark, "venn")) {
-    values$x <- c(0, 1)
-    values$y <- c(0, 1)
-    types$x <- types$y <- "quantitative"
-    n <- 1L
-  }
-
-  # A waffle layer draws a grid of cells in npc, one row per cell, coloured by the
-  # mapped `fill` (so a discrete legend trains). Synthesise the unit [0, 1] extent
-  # for position training but keep `n` (the cell count) and the per-cell fill.
-  if (identical(layer@mark, "waffle")) {
-    values$x <- c(0, 1)
-    values$y <- c(0, 1)
-    types$x <- types$y <- "quantitative"
-  }
-
-  # A hierarchy layer (sunburst / icicle / treemap / circlepack) draws a
-  # space-filling tree: compute the layout from the `id`/`parent`/`value`
-  # channels (see `.hierarchy_layout`) and synthesise the centred [-1, 1] extent
-  # so the aspect-locked square panel holds it.
-  hierarchy <- NULL
-  hier_fill_mode <- NULL
-  if (identical(layer@mark, "hierarchy")) {
-    if (is.null(values$id) || is.null(values$parent) || is.null(values$value)) {
-      cli::cli_abort(
-        "{.fn vhierarchy} needs {.arg id}, {.arg parent}, and {.arg value}."
-      )
-    }
-    hierarchy <- .hierarchy_layout(
-      values$id,
-      values$parent,
-      values$value,
-      type = layer@params$type %||% "sunburst",
-      inner_radius = layer@params$inner_radius %||% 0,
-      flow = layer@params$flow %||% "down"
-    )
-    # Fill is a normal discrete/continuous scale. Unmapped, colour by the depth-1
-    # branch (a factor whose levels are the branches in input order, so the
-    # default palette matches the historical look) and let the emitter lighten by
-    # depth. Mapped, realign the node column to the layout's (depth-sorted) rows
-    # and train it as given; the emitter uses it verbatim (no depth fade).
-    if (is.null(values$fill)) {
-      values$fill <- factor(
-        hierarchy$branch,
-        levels = attr(hierarchy, "branch_levels")
-      )
-      types$fill <- "nominal"
-      hier_fill_mode <- "branch"
-    } else {
-      values$fill <- values$fill[hierarchy$.node]
-      hier_fill_mode <- "mapped"
-    }
-    values$x <- c(-1, 1)
-    values$y <- c(-1, 1)
-    types$x <- types$y <- "quantitative"
-    n <- nrow(hierarchy)
-  }
-
-  # A chord layer wraps a flow list onto a circle: sectors + ribbons computed
-  # from the `from`/`to`/`value` channels (see `.chord_layout`), drawn in the
-  # aspect-locked square panel. The ring is at native radius 1; widen the extent
-  # so the sector labels (which radiate outward past the ring) fit inside the
-  # panel instead of clipping at its edge.
-  chord <- NULL
-  if (identical(layer@mark, "chord")) {
-    if (is.null(values$from) || is.null(values$to) || is.null(values$value)) {
-      cli::cli_abort(
-        "{.fn vchord} needs {.arg from}, {.arg to}, and {.arg value}."
-      )
-    }
-    chord <- .chord_layout(
-      values$from,
-      values$to,
-      values$value,
-      gap = layer@params$gap %||% 0.02,
-      sort = layer@params$sort %||% "input",
-      link_color = layer@params$link_color %||% "source"
-    )
-    ext <- .chord_extent(
-      chord$sectors$node,
-      isTRUE(layer@params$label %||% TRUE)
-    )
-    chord$ext <- ext
-    values$x <- c(-ext, ext)
-    values$y <- c(-ext, ext)
-    types$x <- types$y <- "quantitative"
-    n <- nrow(chord$sectors)
-  }
-
-  # A datashade layer aggregates its (potentially hundreds of millions of) points
-  # into a raster in one Rust pass. Keep the full coordinate vectors in `ds` for
-  # the emitter, but hand scale training only their 2-value range via `values`:
-  # this way the position trainer never scans -- let alone copies or concatenates
-  # across layers -- the full point cloud (see `.train_position_continuous`).
-  ds <- NULL
-  if (identical(layer@mark, "datashade")) {
-    ds <- list(x = values$x, y = values$y)
-    if (!is.null(values$x)) {
-      values$x <- suppressWarnings(range(as.numeric(values$x), finite = TRUE))
-    }
-    if (!is.null(values$y)) {
-      values$y <- suppressWarnings(range(as.numeric(values$y), finite = TRUE))
-    }
-    # Categorical (count_cat) shading: a mapped colour/fill is the aggregation
-    # category. Keep the full-length vector in `ds$cat` for the emitter, but hand
-    # colour training only its unique levels -- the discrete colour (or fill)
-    # scale (and its legend) trains from the levels, never the full cloud.
-    ch <- if (!is.null(values$color)) "color" else "fill"
-    cat <- values[[ch]]
-    if (!is.null(cat)) {
-      ds$cat <- cat
-      ds$cat_channel <- ch
-      values$color <- NULL
-      values$fill <- NULL
-      values[[ch]] <- unique(cat)
-    }
-  }
-
-  # Pie node glyphs: the wedge categories (the `cols`) train the fill scale, so
-  # the wedge colours get a legend and `scale_fill_*()` recolours them.
-  # Training reads only the levels; the emitter maps the categories itself.
-  if (identical(layer@mark, "node_pie") && is.null(values$fill)) {
-    cats <- as.character(layer@stat_params$categories)
-    values$fill <- factor(cats, levels = cats)
-    types$fill <- "nominal"
-  }
+  values <- r$values
+  types <- r$types
+  n <- r$n
 
   # Graph identity (inert): lets an interactive host relate nodes to edges for
   # neighbour highlighting. Node marks key by vertex `name`; edge marks carry
@@ -471,16 +267,17 @@ NULL
   }
 
   graph_identity <- NULL
-  if (
-    layer@mark %in% c("nodes", "node_text", "node_pie") && !is.null(data$name)
-  ) {
+  graph <- .mark_spec(layer@mark)$graph
+  if (identical(graph, "nodes") && !is.null(data$name)) {
     graph_identity <- list(kind = "nodes", key = as.character(data$name))
-  } else if (layer@mark %in% c("edges", "flow_map") && !is.null(data$from)) {
+  } else if (
+    !is.null(graph) && graph %in% c("edges", "flow") && !is.null(data$from)
+  ) {
     # A flow map's branches key by the edge they carry.
     frm <- as.character(data$from)
     to <- as.character(data$to)
     graph_identity <- list(
-      kind = if (identical(layer@mark, "edges")) "edges" else "flow",
+      kind = graph,
       key = paste(frm, to, seq_along(frm), sep = .EDGE_KEY_SEP),
       source = frm,
       target = to
@@ -496,12 +293,12 @@ NULL
     after = after,
     params = layer@params,
     n = n,
-    sf = sf,
-    sankey = sankey,
-    hierarchy = hierarchy,
-    hier_fill_mode = hier_fill_mode,
-    chord = chord,
-    ds = ds,
+    sf = r$sf,
+    sankey = r$sankey,
+    hierarchy = r$hierarchy,
+    hier_fill_mode = r$hier_fill_mode,
+    chord = r$chord,
+    ds = r$ds,
     graph_identity = graph_identity,
     stat = layer@stat,
     stat_params = layer@stat_params,
@@ -524,6 +321,260 @@ NULL
     # plot-level interaction block; inert on a static render.
     conditions = conditions
   )
+}
+
+# The per-mark resolve steps (the mark registry's `resolve`). Each takes `r`,
+# the layer's resolved `values`, `types` and row count `n`, with the layer and
+# its data, and returns them, changed, with any resolved fields of its own.
+
+# An sf layer draws from its geometry column, not from x/y encodings. Decompose
+# each feature's geometry into drawing primitives, and synthesise x/y values
+# from the bounding box so the existing position-training path derives the
+# panel domain (unioned across layers) from the projected extent. `n` stays the
+# feature count -- style vectors recycle over features, geometry reads `sf`.
+.resolve_sf <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  if (!.is_sf(data)) {
+    cli::cli_abort("{.fn mark_sf} requires an {.cls sf} data frame.")
+  }
+  sfc <- data[[.sf_geom_col(data)]]
+  sf <- lapply(sfc, .sf_decompose)
+  bb <- .sf_bbox(sf)
+  values$x <- c(bb[1], bb[2])
+  values$y <- c(bb[3], bb[4])
+  types$x <- types$y <- "quantitative"
+  n <- length(sf)
+  list(values = values, types = types, n = n, sf = sf)
+}
+
+# An sf-label layer draws one text label at each feature's interior point. The
+# geometry has already been reprojected to the target CRS (`.project_sf_data`),
+# so the interior points come out in the same projected space as `mark_sf`'s
+# rings -- position training then unions them into the same panel extent, and
+# the text emitter maps them through the shared scales. `st_point_on_surface()`
+# is guaranteed to fall inside each (multi)polygon (unlike a centroid), which is
+# what a label wants. The `label`/`color`/`size` encodings resolved above.
+.resolve_sf_label <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  .need_pkg("sf", "mark_sf_label()")
+  if (!.is_sf(data)) {
+    cli::cli_abort("{.fn mark_sf_label} requires an {.cls sf} data frame.")
+  }
+  geom <- sf::st_geometry(data)
+  # An empty geometry has no interior point (st_point_on_surface -> POINT EMPTY
+  # -> NA coordinates); drop those features so a label is never placed at NA.
+  # Subset the resolved encodings (label/colour/size, length = feature count) to
+  # match, keeping every label aligned with its point.
+  keep <- !sf::st_is_empty(geom)
+  xy <- sf::st_coordinates(suppressWarnings(sf::st_point_on_surface(geom[
+    keep
+  ])))
+  if (!all(keep)) {
+    nf <- length(geom)
+    values <- lapply(values, function(v) {
+      if (length(v) == nf) v[keep] else v
+    })
+  }
+  values$x <- as.numeric(xy[, "X"])
+  values$y <- as.numeric(xy[, "Y"])
+  types$x <- types$y <- "quantitative"
+  n <- sum(keep)
+  list(values = values, types = types, n = n)
+}
+
+# A sankey layer draws a flow diagram, not x/y points: compute the layout from
+# the `from`/`to`/`value` channels into native [0, 1] coordinates (see
+# `.sankey_layout`), then synthesise the panel extent so position training gets
+# a domain (mirrors the sf path). Geometry is read from `sankey` by the emitter.
+.resolve_sankey <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  if (is.null(values$from) || is.null(values$to) || is.null(values$value)) {
+    cli::cli_abort(
+      "{.fn vsankey} needs {.arg from}, {.arg to}, and {.arg value}."
+    )
+  }
+  sankey <- .sankey_layout(
+    values$from,
+    values$to,
+    values$value,
+    node_width = layer@params$node_width %||% .SANKEY_NODE_WIDTH,
+    node_gap = layer@params$node_gap %||% .SANKEY_NODE_GAP,
+    flow_color = layer@params$flow_color %||% "source"
+  )
+  # Nodes/ribbons live in [0, 1]; when node labels are drawn, widen the x
+  # domain so the outer-column labels (left of the source column, right of the
+  # terminal column) fall inside the panel instead of clipping at its edge.
+  xmargin <- if (isTRUE(layer@params$label)) .SANKEY_LABEL_MARGIN else 0
+  values$x <- c(-xmargin, 1 + xmargin)
+  values$y <- c(0, 1)
+  types$x <- types$y <- "quantitative"
+  n <- nrow(sankey$nodes)
+  list(values = values, types = types, n = n, sankey = sankey)
+}
+
+# A venn layer draws an abstract set diagram in npc; its geometry is
+# precomputed on the layer (`params$venn`). Just synthesise the unit [0, 1]
+# panel extent (drawn square by the fixed coord) so position training has a
+# domain -- like the other layout marks above.
+.resolve_venn <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  values$x <- c(0, 1)
+  values$y <- c(0, 1)
+  types$x <- types$y <- "quantitative"
+  n <- 1L
+  list(values = values, types = types, n = n)
+}
+
+# A waffle layer draws a grid of cells in npc, one row per cell, coloured by the
+# mapped `fill` (so a discrete legend trains). Synthesise the unit [0, 1] extent
+# for position training but keep `n` (the cell count) and the per-cell fill.
+.resolve_waffle <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  values$x <- c(0, 1)
+  values$y <- c(0, 1)
+  types$x <- types$y <- "quantitative"
+  list(values = values, types = types, n = n)
+}
+
+# A hierarchy layer (sunburst / icicle / treemap / circlepack) draws a
+# space-filling tree: compute the layout from the `id`/`parent`/`value`
+# channels (see `.hierarchy_layout`) and synthesise the centred [-1, 1] extent
+# so the aspect-locked square panel holds it.
+.resolve_hierarchy <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  if (is.null(values$id) || is.null(values$parent) || is.null(values$value)) {
+    cli::cli_abort(
+      "{.fn vhierarchy} needs {.arg id}, {.arg parent}, and {.arg value}."
+    )
+  }
+  hierarchy <- .hierarchy_layout(
+    values$id,
+    values$parent,
+    values$value,
+    type = layer@params$type %||% "sunburst",
+    inner_radius = layer@params$inner_radius %||% 0,
+    flow = layer@params$flow %||% "down"
+  )
+  # Fill is a normal discrete/continuous scale. Unmapped, colour by the depth-1
+  # branch (a factor whose levels are the branches in input order, so the
+  # default palette matches the historical look) and let the emitter lighten by
+  # depth. Mapped, realign the node column to the layout's (depth-sorted) rows
+  # and train it as given; the emitter uses it verbatim (no depth fade).
+  if (is.null(values$fill)) {
+    values$fill <- factor(
+      hierarchy$branch,
+      levels = attr(hierarchy, "branch_levels")
+    )
+    types$fill <- "nominal"
+    hier_fill_mode <- "branch"
+  } else {
+    values$fill <- values$fill[hierarchy$.node]
+    hier_fill_mode <- "mapped"
+  }
+  values$x <- c(-1, 1)
+  values$y <- c(-1, 1)
+  types$x <- types$y <- "quantitative"
+  n <- nrow(hierarchy)
+  list(
+    values = values,
+    types = types,
+    n = n,
+    hierarchy = hierarchy,
+    hier_fill_mode = hier_fill_mode
+  )
+}
+
+# A chord layer wraps a flow list onto a circle: sectors + ribbons computed
+# from the `from`/`to`/`value` channels (see `.chord_layout`), drawn in the
+# aspect-locked square panel. The ring is at native radius 1; widen the extent
+# so the sector labels (which radiate outward past the ring) fit inside the
+# panel instead of clipping at its edge.
+.resolve_chord <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  if (is.null(values$from) || is.null(values$to) || is.null(values$value)) {
+    cli::cli_abort(
+      "{.fn vchord} needs {.arg from}, {.arg to}, and {.arg value}."
+    )
+  }
+  chord <- .chord_layout(
+    values$from,
+    values$to,
+    values$value,
+    gap = layer@params$gap %||% 0.02,
+    sort = layer@params$sort %||% "input",
+    link_color = layer@params$link_color %||% "source"
+  )
+  ext <- .chord_extent(
+    chord$sectors$node,
+    isTRUE(layer@params$label %||% TRUE)
+  )
+  chord$ext <- ext
+  values$x <- c(-ext, ext)
+  values$y <- c(-ext, ext)
+  types$x <- types$y <- "quantitative"
+  n <- nrow(chord$sectors)
+  list(values = values, types = types, n = n, chord = chord)
+}
+
+# A datashade layer aggregates its (potentially hundreds of millions of) points
+# into a raster in one Rust pass. Keep the full coordinate vectors in `ds` for
+# the emitter, but hand scale training only their 2-value range via `values`:
+# this way the position trainer never scans -- let alone copies or concatenates
+# across layers -- the full point cloud (see `.train_position_continuous`).
+.resolve_datashade <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  ds <- list(x = values$x, y = values$y)
+  if (!is.null(values$x)) {
+    values$x <- suppressWarnings(range(as.numeric(values$x), finite = TRUE))
+  }
+  if (!is.null(values$y)) {
+    values$y <- suppressWarnings(range(as.numeric(values$y), finite = TRUE))
+  }
+  # Categorical (count_cat) shading: a mapped colour/fill is the aggregation
+  # category. Keep the full-length vector in `ds$cat` for the emitter, but hand
+  # colour training only its unique levels -- the discrete colour (or fill)
+  # scale (and its legend) trains from the levels, never the full cloud.
+  ch <- if (!is.null(values$color)) "color" else "fill"
+  cat <- values[[ch]]
+  if (!is.null(cat)) {
+    ds$cat <- cat
+    ds$cat_channel <- ch
+    values$color <- NULL
+    values$fill <- NULL
+    values[[ch]] <- unique(cat)
+  }
+  list(values = values, types = types, n = n, ds = ds)
+}
+
+# Pie node glyphs: the wedge categories (the `cols`) train the fill scale, so
+# the wedge colours get a legend and `scale_fill_*()` recolours them.
+# Training reads only the levels; the emitter maps the categories itself.
+.resolve_node_pie <- function(r, layer, data) {
+  values <- r$values
+  types <- r$types
+  n <- r$n
+  if (is.null(values$fill)) {
+    cats <- as.character(layer@stat_params$categories)
+    values$fill <- factor(cats, levels = cats)
+    types$fill <- "nominal"
+  }
+  list(values = values, types = types, n = n)
 }
 
 # Evaluate a layer's interactivity quosures (`tooltip`/`data_id`/`hover_group`)
@@ -660,47 +711,10 @@ NULL
 # Resolve every layer of a spec against its full data.
 .resolve_layers <- function(spec) .resolve_on(spec, spec@data)
 
-# The legend key glyph a mark draws with: a filled point, a short line, or a
-# filled square swatch (the fallback for area/bar/tile/polygon-like marks).
-.MARK_KEY_GLYPH <- c(
-  point = "point",
-  nodes = "point",
-  line = "line",
-  smooth = "line",
-  step = "line",
-  rule = "line",
-  segment = "line",
-  density = "line",
-  linerange = "line",
-  errorbar = "line",
-  edges = "line",
-  edge_bundle = "line",
-  label = "label"
-)
-
-# Filled marks whose `color` strokes the outline rather than filling (ggplot2's
-# boxplot / violin semantics).
-.OUTLINE_MARKS <- c("boxplot", "violin", "ridgeline")
-
-# Filled marks where `fill` fills and a `color` given alongside it outlines,
-# while a lone `color` still fills (`.fill_and_outline()`).
-.FILL_OUTLINE_MARKS <- c(
-  "bar",
-  "tile",
-  "rect",
-  "polygon",
-  "area",
-  "ribbon",
-  "hex",
-  "contour_filled",
-  "crossbar"
-)
-
 # Does layer `L` draw with `.fill_and_outline()` semantics? A dot plot is a
 # point layer whose dots are filled shapes.
 .fills_and_outlines <- function(L) {
-  L$mark %in%
-    .FILL_OUTLINE_MARKS ||
+  .mark_has(L$mark, "fill_outline") ||
     (identical(L$mark, "point") && identical(L$stat, "dotplot"))
 }
 
@@ -737,7 +751,7 @@ NULL
     if (identical(L$mark, "label")) {
       return(list(label = .key_label_style(L, aesthetic)))
     }
-    if (!.fills_and_outlines(L) && !L$mark %in% .OUTLINE_MARKS) {
+    if (!.fills_and_outlines(L) && !.mark_has(L$mark, "outline")) {
       next
     }
     has_fill <- !is.null(L$values$fill)
@@ -889,7 +903,7 @@ NULL
     if (!glyph %in% c("point", "line")) {
       return(NULL)
     }
-    edge <- L$mark %in% .EDGE_ALPHA_MARKS
+    edge <- .mark_has(L$mark, "edge_alpha")
     col <- L$params[[if (edge) "edge_color" else "color"]]
     if (!.is_string(col) || .is_paint(col)) {
       col <- NULL
@@ -926,7 +940,7 @@ NULL
     if (!identical(.key_glyph_for_mark(L$mark), want)) {
       next
     }
-    ch <- if (L$mark %in% .EDGE_ALPHA_MARKS) "edge_alpha" else "alpha"
+    ch <- if (.mark_has(L$mark, "edge_alpha")) "edge_alpha" else "alpha"
     if (!is.null(L$values[[ch]]) || identical(L$mark, "smooth")) {
       return(NULL)
     }
@@ -944,15 +958,15 @@ NULL
   NULL
 }
 
-# Marks whose opacity is the `edge_alpha` channel (`.rename_edge_aes()`).
-.EDGE_ALPHA_MARKS <- c("edges", "edge_bundle")
-
 # `mark_edge_bundle()`'s default opacity: bundled trunks overlap heavily, so a
 # faint stroke lets their density read. Its legend key uses it too.
 .EDGE_BUNDLE_ALPHA <- 0.3
 
+# The legend key glyph a mark draws with (the mark registry's `key_glyph`): a
+# filled point, a short line, a label, or a filled square swatch (the fallback
+# for area/bar/tile/polygon-like marks).
 .key_glyph_for_mark <- function(mark) {
-  if (mark %in% names(.MARK_KEY_GLYPH)) .MARK_KEY_GLYPH[[mark]] else "square"
+  .mark_spec(mark)$key_glyph %||% "square"
 }
 
 # The key glyph for a scale, from the marks of the layers that map `aesthetic`.
@@ -969,10 +983,8 @@ NULL
       # area, ...) whose mapped `color` outlines a fill -- a constant one
       # or a mapped one, which the fill scale keys.
       outlines <- identical(aesthetic, "color") &&
-        (L$mark %in%
-          .OUTLINE_MARKS ||
-          (L$mark %in%
-            .FILL_OUTLINE_MARKS &&
+        (.mark_has(L$mark, "outline") ||
+          (.mark_has(L$mark, "fill_outline") &&
             (!is.null(L$values$fill) || !is.null(.plain_fill_param(L)))))
       if (outlines) {
         glyph <- "outline"

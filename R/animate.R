@@ -1050,26 +1050,12 @@ animate <- function(
   )
 }
 
-# Marks drawn one per series (matched by their group, never by row order).
-.SERIES_MARKS <- c(
-  "line",
-  "path",
-  "area",
-  "ribbon",
-  "step",
-  "polygon",
-  "smooth",
-  "density",
-  "violin",
-  "ridgeline"
-)
-
 # Record, for the row-order hint, how many rows of each identity group
 # layer `pfx` drew in the state being compiled.
 .anim_note_row_order <- function(pfx, L, id) {
   actx <- .ctx_anim()
   st <- actx$state
-  if (is.null(st) || !length(id) || L$mark %in% .SERIES_MARKS) {
+  if (is.null(st) || !length(id) || .mark_has(L$mark, "series")) {
     return(invisible())
   }
   counts <- actx$counts %||% list()
