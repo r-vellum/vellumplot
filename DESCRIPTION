@@ -60,6 +60,7 @@ Config/testthat/edition: 3
 Collate:
     'vellumplot-package.R'
     'classes.R'
+    'mark-registry.R'
     'aes-registry.R'
     'print.R'
     'alt.R'

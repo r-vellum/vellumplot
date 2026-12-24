@@ -1,19 +1,20 @@
 #' @include classes.R
 NULL
 
-# Mark dispatch (.emit_layer), the scene-drawing machinery, per-mark effects,
-# and the top-level compile entry point. The per-mark emitters live in the
-# sibling compile-marks-*.R files.
+# Mark dispatch (.emit_layer, through the mark registry), the scene-drawing
+# machinery, per-mark effects, and the top-level compile entry point. The
+# per-mark emitters live in the sibling compile-marks-*.R files.
 
 .emit_layer <- function(scene, L, scales) {
   # A constant paint `fill` (gradient/pattern) is only honoured by the filled
   # marks; anywhere else it would leak into a per-row `vl_gpar(fill = ...)`
   # undefined, so reject it with a clear message (cf. the polar-bar abort in
   # `.emit_bar`).
-  if (!is.null(.paint_fill(L)) && !L$mark %in% .PAINT_MARKS) {
+  if (!is.null(.paint_fill(L)) && !.mark_has(L$mark, "paint")) {
+    paint <- .marks_with("paint")
     cli::cli_abort(c(
       "A paint {.arg fill} (gradient or pattern) is not supported for the {.val {L$mark}} mark.",
-      i = "It works on the filled marks: {.val {(.PAINT_MARKS)}}."
+      i = "It works on the filled marks: {.val {paint}}."
     ))
   }
   # The generic draw-time position step (dodge / jitter for marks that do not
@@ -21,64 +22,12 @@ NULL
   pos <- .position_native(L, scales)
   L <- pos$L
   scales <- pos$scales
-  switch(
-    L$mark,
-    point = .emit_point(scene, L, scales),
-    sf = .emit_sf(scene, L, scales),
-    scalebar = .emit_scalebar(scene, L, scales),
-    compass = .emit_compass(scene, L, scales),
-    line = .emit_line(scene, L, scales),
-    rule = .emit_rule(scene, L, scales),
-    abline = .emit_abline(scene, L, scales),
-    fun = .emit_function(scene, L, scales),
-    bar = .emit_bar(scene, L, scales),
-    smooth = .emit_smooth(scene, L, scales),
-    area = .emit_area(scene, L, scales),
-    ribbon = .emit_ribbon(scene, L, scales),
-    step = .emit_step(scene, L, scales),
-    text = .emit_text(scene, L, scales),
-    sf_label = .emit_text(scene, L, scales),
-    text_path = .emit_text_path(scene, L, scales),
-    label = .emit_label(scene, L, scales),
-    tile = .emit_tile(scene, L, scales),
-    rect = .emit_rect(scene, L, scales),
-    raster = .emit_raster(scene, L, scales),
-    image = .emit_image(scene, L, scales),
-    boxplot = .emit_boxplot(scene, L, scales),
-    signif = .emit_signif(scene, L, scales),
-    errorbar = .emit_errorbar(scene, L, scales),
-    linerange = .emit_linerange(scene, L, scales),
-    pointrange = .emit_pointrange(scene, L, scales),
-    crossbar = .emit_crossbar(scene, L, scales),
-    segment = .emit_segment(scene, L, scales),
-    edges = .emit_edges(scene, L, scales),
-    edge_bundle = .emit_edge_bundle(scene, L, scales),
-    flow_map = .emit_flow_map(scene, L, scales),
-    nodes = .emit_point(scene, L, scales),
-    node_pie = .emit_node_pie(scene, L, scales),
-    node_text = .emit_text(scene, L, scales),
-    edge_text = .emit_text(scene, L, scales),
-    hex = .emit_hex(scene, L, scales),
-    datashade = .emit_datashade(scene, L, scales),
-    rug = .emit_rug(scene, L, scales),
-    violin = .emit_violin(scene, L, scales),
-    ridgeline = .emit_ridgeline(scene, L, scales),
-    halfeye = .emit_halfeye(scene, L, scales),
-    interval = .emit_interval(scene, L, scales),
-    contour = .emit_contour(scene, L, scales),
-    contour_filled = .emit_contour_filled(scene, L, scales),
-    ellipse = .emit_region(scene, L, scales),
-    hull = .emit_region(scene, L, scales),
-    polygon = .emit_polygon(scene, L, scales),
-    sankey = .emit_sankey(scene, L, scales),
-    venn = .emit_venn(scene, L, scales),
-    waffle = .emit_waffle(scene, L, scales),
-    sparkline = .emit_sparkline(scene, L, scales),
-    grob = .emit_grob(scene, L, scales),
-    hierarchy = .emit_hierarchy(scene, L, scales),
-    chord = .emit_chord(scene, L, scales),
+  # the emitter the mark registry names for the mark
+  spec <- .mark_spec(L$mark)
+  if (is.null(spec)) {
     cli::cli_abort("Unknown mark {.val {L$mark}}.")
-  )
+  }
+  .mark_fn(spec, "emit")(scene, L, scales)
 }
 
 # A rug: short marginal ticks at each datum's x (bottom/top) and/or y (left/
@@ -975,7 +924,7 @@ NULL
   L2 <- .fx_recolour(L2, colour)
   # Widening fattens a stroke/point before the blur; a text glyph cannot be
   # fattened, so a text halo comes from the blur alone.
-  if (widen > 0 && L$mark %in% .STROKE_POINT_MARKS) {
+  if (widen > 0 && .mark_has(L$mark, "stroke_effects")) {
     if (is_point) {
       L2$values$size <- NULL
       L2$params$size <- base + widen

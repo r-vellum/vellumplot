@@ -892,7 +892,7 @@ scale_y_reverse <- function(plot, ...) {
 .censored_position_rows <- function(spec, layer, data) {
   n <- nrow(data)
   out <- rep(FALSE, n)
-  draws_rows <- layer@mark %in% .NA_REMOVE_MARKS
+  draws_rows <- identical(.mark_na(layer@mark), "remove")
   censors <- draws_rows ||
     identical(layer@mark, "raster") ||
     !identical(layer@stat, "identity")
@@ -1017,7 +1017,8 @@ scale_y_reverse <- function(plot, ...) {
 # Is `layer` a path (identity stat) that keeps a row outside a discrete axis's
 # limits as a gap (`.discrete_gap_rows()`)?
 .path_drops_discrete <- function(layer) {
-  identical(layer@stat, "identity") && layer@mark %in% .NA_GAP_MARKS
+  identical(layer@stat, "identity") &&
+    identical(.mark_na(layer@mark), "gap")
 }
 
 # `L` (a resolved layer) with every position of the rows `rows` missing, so a
@@ -1064,7 +1065,7 @@ scale_y_reverse <- function(plot, ...) {
 # Are the numbers on position `axis` drawn as categories? Only under an
 # explicit discrete scale (`scale_x_discrete()`), and only when every layer
 # mapping the axis can draw categories: a mark that draws rows or paths
-# (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`) whose stat does not read the channel
+# (the mark registry's `na` policy) whose stat does not read the channel
 # as numbers. The axis is shared, so one layer that needs numbers (a
 # histogram's or a smooth's `x`, a polygon's vertices) keeps the whole axis
 # continuous, as before.
@@ -1079,7 +1080,7 @@ scale_y_reverse <- function(plot, ...) {
       next
     }
     if (
-      !layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS) ||
+      is.null(.mark_na(layer@mark)) ||
         any(chans %in% .STAT_FINITE_INPUTS[[layer@stat]])
     ) {
       return(FALSE)
@@ -1120,7 +1121,7 @@ scale_y_reverse <- function(plot, ...) {
 # where it falls and the panel clips it; the limits are expanded, so it
 # often still shows, and it does not warn, as in ggplot2's `oob_keep`.
 # Under the identity stat only on the marks that draw rows
-# (`.NA_REMOVE_MARKS`, `.NA_GAP_MARKS`; layout and graph marks compute their
+# (those with an `na` policy in the mark registry; layout and graph marks compute their
 # own positions). A stat layer (a histogram, density or smooth on a log axis)
 # counts its input rows the same way, as `spec_diagnose()` does; the
 # rows its stat leaves out itself (a non-finite value, which it warns about,
@@ -1132,7 +1133,7 @@ scale_y_reverse <- function(plot, ...) {
   if (
     !n ||
       (identical(layer@stat, "identity") &&
-        !layer@mark %in% c(.NA_REMOVE_MARKS, .NA_GAP_MARKS))
+        is.null(.mark_na(layer@mark)))
   ) {
     return(out)
   }

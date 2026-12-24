@@ -5985,7 +5985,7 @@ spec_from_vegalite <- function(
       L$position <- stacking$position
       if (
         identical(L$position, "dodge") &&
-          L$mark %in% .WIDTHLESS_DODGE_MARKS
+          .mark_has(L$mark, "widthless")
       ) {
         L$stat_params$dodge_width <- .DODGE_WIDTH
       }

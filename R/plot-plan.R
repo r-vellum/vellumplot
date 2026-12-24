@@ -220,7 +220,7 @@ NULL
   # has no boundary marks, so this is TRUE.)
   panel_clip <- !all(vapply(
     spec@layers,
-    function(l) l@mark %in% .BOUNDARY_MARKS,
+    function(l) .mark_has(l@mark, "boundary"),
     logical(1)
   ))
   rt <- .resolve_theme(.theme_of(spec))

@@ -309,11 +309,6 @@ NULL
   which(keep)
 }
 
-# Graph marks drawn from the edge table: in a faceted graph each panel keeps
-# only these edges' rows whose two endpoints are both among the panel's nodes.
-# A flow map's per-edge weights follow its kept rows (`.flow_map_weights()`).
-.GRAPH_EDGE_MARKS <- c("edges", "edge_text", "edge_bundle", "flow_map")
-
 # A faceted graph splits its nodes (the plot data) by a vertex attribute, which
 # the edge table lacks, so an edge layer would otherwise draw in full in every
 # panel, with edges whose endpoints are not there. Keep the edges whose two
@@ -327,7 +322,7 @@ NULL
     is.null(spec@facet) ||
       is.null(panel$lvl) ||
       is.null(spec@edge_data) ||
-      !layer@mark %in% .GRAPH_EDGE_MARKS ||
+      !.mark_has(layer@mark, "edge_table") ||
       is.null(nm) ||
       is.null(d$from) ||
       is.null(d$to)
@@ -753,57 +748,25 @@ NULL
   })
 }
 
-# Marks that draw one element per row and simply leave out a row whose
-# position is missing. Their missing rows are removed (with a warning) rather
-# than reaching the emitter at NaN. Paths (line, step, area, ribbon) keep theirs:
-# an interior NA breaks the path into a gap, as in ggplot2, and the rows count
-# as removed (`.NA_GAP_MARKS`).
-# Layout and graph marks compute their own positions.
-.NA_REMOVE_MARKS <- c(
-  "point",
-  "bar",
-  "text",
-  "label",
-  "tile",
-  "rect",
-  "segment",
-  "errorbar",
-  "linerange",
-  "pointrange",
-  "crossbar",
-  "rug",
-  "boxplot",
-  "violin",
-  "ridgeline",
-  "halfeye",
-  "interval",
-  "hex",
-  "smooth"
-)
-
 # Is `v` a continuous position value (numeric, date or date-time)? A discrete
 # one keeps its NA, which the trained scale draws as a trailing "NA" level.
 .is_continuous_position <- function(v) {
   is.numeric(v) || inherits(v, c("Date", "POSIXt"))
 }
 
-# Paths that keep a row missing a continuous position (so they can split into
-# runs there and leave a gap) but don't draw it, so it counts as removed in the
-# "Removed n rows" warning: areas and ribbons, and lines (paths are
-# unsorted lines) and steps, so their warning agrees with `spec_diagnose()`'s
-# report.
-# Only with the identity stat: a stat that reads the row (a density) drops it
-# with its own warning.
-.NA_GAP_MARKS <- c("area", "ribbon", "line", "step")
-
 # Logical per row of `data`: is a continuous position channel (`x`, `y`, `xend`,
 # `ymin`, ...; see `.DIAG_POS_CHANNELS`) of `layer` missing? Only per-row data
 # channels count: a constant, or an `after_stat()` channel, describes no row.
-# Only for the marks in `marks`.
-.missing_position_rows <- function(layer, data, marks = .NA_REMOVE_MARKS) {
+# Only for the marks whose missing-position policy (the mark registry's `na`)
+# is `na`: "remove" for the marks that draw one element per row and leave out
+# a row whose position is missing, with a warning, rather than let it reach
+# the emitter at NaN; "gap" for the paths (line, step, area, ribbon), where an
+# interior NA breaks the path into a gap, as in ggplot2, and the row counts as
+# removed. Layout and graph marks compute their own positions.
+.missing_position_rows <- function(layer, data, na = "remove") {
   n <- nrow(data)
   miss <- rep(FALSE, n)
-  if (!n || !layer@mark %in% marks) {
+  if (!n || !identical(.mark_na(layer@mark), na)) {
     return(miss)
   }
   # A number drawn as a category keeps its NA as an "NA" level.
@@ -827,13 +790,14 @@ NULL
   miss
 }
 
-# The rows a path keeps as a gap: `.missing_position_rows()` for
-# the marks in `.NA_GAP_MARKS` under the identity stat.
+# The rows a path keeps as a gap: `.missing_position_rows()` for the marks
+# whose `na` policy is "gap", under the identity stat only: a stat that reads
+# the row (a density) drops it with its own warning.
 .missing_gap_rows <- function(layer, data) {
   if (!identical(layer@stat, "identity")) {
     return(rep(FALSE, nrow(data)))
   }
-  .missing_position_rows(layer, data, marks = .NA_GAP_MARKS)
+  .missing_position_rows(layer, data, na = "gap")
 }
 
 # A dodged bar layer's rows removed before the stat (`gone`: a missing or
@@ -880,7 +844,7 @@ NULL
 
 # `L` (resolved layer `layer`, before its stat) with each continuous
 # position its scale's `oob` censors (`.position_oob()`) made missing, when
-# the layer is a path under the identity stat (`.NA_GAP_MARKS`): the path
+# the layer is a path under the identity stat (`.path_drops_discrete()`): the path
 # breaks there, as in ggplot2. Only the censored channel goes, so the row
 # still trains the other axis, as ggplot2 trains its scales before it
 # censors.
@@ -908,23 +872,6 @@ NULL
   L
 }
 
-# The marks that draw one element per row of their resolved layer, so that a
-# row whose position is censored after the stat is simply not drawn
-# (`.censored_elements()`).
-.ELEMENT_MARKS <- c(
-  "point",
-  "text",
-  "label",
-  "bar",
-  "tile",
-  "rect",
-  "segment",
-  "errorbar",
-  "linerange",
-  "pointrange",
-  "crossbar"
-)
-
 # Per row of resolved layer `L`, after its stat and position: does a
 # position scale's `oob` (censor by default) put one of its positions outside
 # the limits (`.position_oob()`)? ggplot2 maps the positions again after the
@@ -940,7 +887,7 @@ NULL
 # or not, reaching past a limit of a continuous axis. NULL when none is.
 .censored_elements <- function(spec, L, scales = NULL) {
   n <- L$n
-  if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .ELEMENT_MARKS)) {
+  if (!isTRUE(n > 0L) || !isTRUE(.mark_has(L$mark, "element"))) {
     return(NULL)
   }
   edges <- switch(
@@ -1363,21 +1310,6 @@ NULL
   )
 }
 
-# The marks that draw nothing for a row whose size is missing: the point-like
-# marks, the text marks (a font size), and an sf layer's point features.
-.SIZE_DROP_MARKS <- c(
-  "point",
-  "nodes",
-  "pointrange",
-  "text",
-  "label",
-  "node_text",
-  "edge_text",
-  "sf_label",
-  "text_path",
-  "sf"
-)
-
 # `.missing_size_rows()` and `.missing_linewidth_rows()` for layer `i` of
 # built panel `p`, against the scales the compile maps it with: the panel's
 # own (an independent scale) or the shared one. The one tally of size and
@@ -1448,7 +1380,7 @@ NULL
   none <- list(missing = logical(0), censored = logical(0))
   n <- L$n
   v <- L$values$linewidth
-  if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .LINEWIDTH_MARKS)) {
+  if (!isTRUE(n > 0L) || !isTRUE(.mark_has(L$mark, "linewidth_rows"))) {
     return(none)
   }
   lw <- if (!is.null(sc) && !is.null(v) && length(v) %in% c(1L, n)) {
@@ -1499,7 +1431,7 @@ NULL
 .missing_size_rows <- function(L, sc, csc = NULL, ssc = NULL) {
   none <- list(missing = logical(0), censored = logical(0))
   n <- L$n
-  if (!isTRUE(n > 0L) || !isTRUE(L$mark %in% .SIZE_DROP_MARKS)) {
+  if (!isTRUE(n > 0L) || !isTRUE(.mark_has(L$mark, "size_drop"))) {
     return(none)
   }
   cl <- if (identical(L$mark, "point") && !identical(L$stat, "dotplot")) {

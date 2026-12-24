@@ -1,4 +1,4 @@
-#' @include classes.R
+#' @include classes.R mark-registry.R
 NULL
 
 # ---------------------------------------------------------------------------
@@ -12,8 +12,9 @@ NULL
 #   name        the scale key (`scales[[name]]`, `scale_*()` aesthetic)
 #   aliases     the resolved-data channels that feed the scale (edge width and
 #               line width both read the `linewidth` channel)
-#   marks       for a channel two scales share: the marks whose layers this
-#               scale serves (`include`) or does not (`exclude`); NULL = all
+#   marks       for a channel two scales share: the mark-registry flag of
+#               the marks whose layers this scale serves (`include`) or does
+#               not (`exclude`); NULL = all
 #   title       the channel whose labs() entry / mapped expression supplies the
 #               default title (see .plot_titles())
 #   trainer     the per-aesthetic trainer's name, `fn(spec, resolved, titles = )`;
@@ -59,18 +60,6 @@ NULL
     types = types
   )
 }
-
-# The marks whose emitter varies stroke width *per element*, and so read the
-# `linewidth` scale. Everywhere else a mapped `linewidth` still belongs to the
-# edge-width scale (`mark_edges()` and friends), which is trained separately --
-# the two share the channel name but not the scale, so a graph can map edge
-# width and a line's width to different variables in one plot.
-.LINEWIDTH_MARKS <- c("line", "step", "segment")
-
-# The marks whose mapped `linewidth` trains the line-width scale: the
-# per-element strokes above, and a label's box border, which is drawn but
-# never drops a row for its width.
-.LINEWIDTH_SCALE_MARKS <- c(.LINEWIDTH_MARKS, "label")
 
 # The types a trained scale comes in, by aesthetic family. A keyed aesthetic
 # (shape, linetype, pattern) is always discrete; a sized one is continuous, or
@@ -129,13 +118,15 @@ NULL
   edge_width = .aes_entry(
     "edge_width",
     aliases = "linewidth",
-    marks = list(exclude = .LINEWIDTH_SCALE_MARKS),
+    # every mark but those flagged `linewidth_scale` in the mark registry,
+    # whose mapped `linewidth` trains the line-width scale below
+    marks = list(exclude = "linewidth_scale"),
     trainer = ".train_edge_width",
     guide = "edge_width"
   ),
   linewidth = .aes_entry(
     "linewidth",
-    marks = list(include = .LINEWIDTH_SCALE_MARKS),
+    marks = list(include = "linewidth_scale"),
     trainer = ".train_linewidth",
     guide = "linewidth",
     legend_merge = TRUE
@@ -199,7 +190,11 @@ NULL
   if (is.null(m)) {
     return(TRUE)
   }
-  if (!is.null(m$include)) mark %in% m$include else !mark %in% m$exclude
+  if (!is.null(m$include)) {
+    .mark_has(mark, m$include)
+  } else {
+    !.mark_has(mark, m$exclude)
+  }
 }
 
 # The trained scale key a layer's `channel` routes through (the provenance

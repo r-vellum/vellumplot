@@ -422,7 +422,7 @@ after_stat <- function(x) x
     if (length(v) < 2L) {
       next
     }
-    if (mark %in% .NUDGE_MAP_MARKS) {
+    if (.mark_has(mark, "nudge_map")) {
       cli::cli_abort(
         c(
           "{.code position_nudge({axis} = )} must be one number for {.fn mark_{mark}}.",

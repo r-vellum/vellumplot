@@ -3295,13 +3295,10 @@ NULL
 # Line-width output range (lwd units) a mapped `linewidth` spans.
 .LINEWIDTH_RANGE <- c(0.5, 4)
 
-# `.LINEWIDTH_SCALE_MARKS` (the marks that read the line-width scale rather
-# than the edge-width one) lives with the aesthetic registry,
-# R/aes-registry.R.
-
-# The layers of `resolved` whose mark is (or, with `invert`, is not) in `marks`.
-.layers_with_mark <- function(resolved, marks, invert = FALSE) {
-  hit <- vapply(resolved, function(L) L$mark %in% marks, logical(1))
+# The layers of `resolved` whose mark carries (or, with `invert`, does not
+# carry) mark-registry flag `flag`.
+.layers_with_mark <- function(resolved, flag, invert = FALSE) {
+  hit <- vapply(resolved, function(L) .mark_has(L$mark, flag), logical(1))
   resolved[if (invert) !hit else hit]
 }
 
@@ -3314,7 +3311,7 @@ NULL
 ) {
   .train_continuous_aes(
     spec,
-    .layers_with_mark(resolved, .LINEWIDTH_SCALE_MARKS, invert = TRUE),
+    .layers_with_mark(resolved, "linewidth_scale", invert = TRUE),
     channel = "linewidth",
     aes = "edge_width",
     out_default = .EDGE_WIDTH_RANGE,
@@ -3332,7 +3329,7 @@ NULL
 ) {
   .train_continuous_aes(
     spec,
-    .layers_with_mark(resolved, .LINEWIDTH_SCALE_MARKS),
+    .layers_with_mark(resolved, "linewidth_scale"),
     channel = "linewidth",
     aes = "linewidth",
     out_default = .LINEWIDTH_RANGE,
@@ -3737,76 +3734,102 @@ NULL
 # `.native_values()`), so the trained domain matches what is drawn -- also on a
 # log/sqrt axis.
 .mark_footprint <- function(L, aes, sc) {
+  # the mark registry's `footprint` for the mark
+  fn <- .mark_fn(.mark_spec(L$mark), "footprint")
+  if (is.null(fn)) NULL else fn(L, aes, sc)
+}
+
+# The density support of `vals` per category of `cats`, mapped to native, as
+# the violin, half-eye and ridgeline emitters estimate it.
+.footprint_support <- function(L, sc, vals, cats) {
   adjust <- L$stat_params$adjust %||% 1
-  # the density support of `vals` per category of `cats`, mapped to native
-  support <- function(vals, cats) {
-    nv <- .native_values(sc, vals)
-    bw <- L$stat_params$bw %||% "nrd0"
-    # a ridgeline's ridges share one bandwidth and one range, as
-    # `.emit_ridgeline()` draws them
-    if (identical(L$mark, "ridgeline")) {
-      return(.ridge_range(nv, .ridge_bw(nv, cats, .group_key(L), bw), adjust))
-    }
-    dens <- .density_by_cat(
-      nv,
-      cats,
-      .cat_levels(cats),
-      adjust,
-      .group_key(L),
-      trim = isTRUE(L$stat_params$trim),
-      bw = bw,
-      w = if (identical(L$mark, "violin")) .stat_weights(L)
-    )
-    .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
+  nv <- .native_values(sc, vals)
+  bw <- L$stat_params$bw %||% "nrd0"
+  # a ridgeline's ridges share one bandwidth and one range, as
+  # `.emit_ridgeline()` draws them
+  if (identical(L$mark, "ridgeline")) {
+    return(.ridge_range(nv, .ridge_bw(nv, cats, .group_key(L), bw), adjust))
   }
-  # (a nudge along a discrete axis shifts every category, in bands)
+  dens <- .density_by_cat(
+    nv,
+    cats,
+    .cat_levels(cats),
+    adjust,
+    .group_key(L),
+    trim = isTRUE(L$stat_params$trim),
+    bw = bw,
+    w = if (identical(L$mark, "violin")) .stat_weights(L)
+  )
+  .finite_range(unlist(lapply(dens, function(d) if (!is.null(d)) d$x)))
+}
+
+# The category positions of `cats` on discrete axis `aes`, widened by `lo` and
+# `hi` bands (a nudge along a discrete axis shifts every category, in bands).
+.footprint_cats <- function(L, sc, aes, cats, lo, hi) {
   nud <- L$nudge_native[[aes]] %||% 0
-  # category positions on a discrete axis, widened by `lo`/`hi` bands
-  cats_extent <- function(cats, lo, hi) {
-    pos <- sc$map(.cat_levels(cats)) + nud
-    # every row censored: no category to extend the axis
-    if (!length(pos)) {
-      return(NULL)
-    }
-    band <- sc$band_width %||% .resolution(sc$map(cats))
-    c(min(pos) - lo * band, max(pos) + hi * band)
+  pos <- sc$map(.cat_levels(cats)) + nud
+  # every row censored: no category to extend the axis
+  if (!length(pos)) {
+    return(NULL)
   }
-  if (identical(L$mark, "violin")) {
-    # a violin's value axis is y, or x when it is horizontal
-    ax <- .dist_axes(.dist_orient(L))
-    if (identical(aes, ax[["val"]])) {
-      return(support(L$values[[ax[["val"]]]], L$values[[ax[["cat"]]]]))
-    }
-    cats_extent(
-      L$values[[ax[["cat"]]]],
-      .VIOLIN_HALFWIDTH,
-      .VIOLIN_HALFWIDTH
-    )
-  } else if (identical(L$mark, "halfeye")) {
-    ax <- .dist_axes(.dist_orient(L))
-    if (identical(aes, ax[["val"]])) {
-      return(support(L$values[[ax[["val"]]]], L$values[[ax[["cat"]]]]))
-    }
-    # one-sided slab: extends to the right of (or above) each tick by its width
-    cats_extent(
-      L$values[[ax[["cat"]]]],
-      0,
-      L$stat_params$scale %||% .SLAB_WIDTH
-    )
-  } else if (identical(L$mark, "ridgeline")) {
-    if (identical(aes, "x")) {
-      return(support(L$values$x, L$values$y))
-    }
-    # a ridge rises `height * band` above its category baseline
-    pos <- sc$map(.cat_levels(L$values$y)) + nud
-    if (!length(pos)) {
-      return(NULL)
-    }
-    band <- sc$band_width %||% 1
-    c(min(pos), max(pos) + (L$stat_params$height %||% .RIDGE_HEIGHT) * band)
-  } else {
-    NULL
+  band <- sc$band_width %||% .resolution(sc$map(cats))
+  c(min(pos) - lo * band, max(pos) + hi * band)
+}
+
+.footprint_violin <- function(L, aes, sc) {
+  # a violin's value axis is y, or x when it is horizontal
+  ax <- .dist_axes(.dist_orient(L))
+  if (identical(aes, ax[["val"]])) {
+    return(.footprint_support(
+      L,
+      sc,
+      L$values[[ax[["val"]]]],
+      L$values[[ax[["cat"]]]]
+    ))
   }
+  .footprint_cats(
+    L,
+    sc,
+    aes,
+    L$values[[ax[["cat"]]]],
+    .VIOLIN_HALFWIDTH,
+    .VIOLIN_HALFWIDTH
+  )
+}
+
+.footprint_halfeye <- function(L, aes, sc) {
+  ax <- .dist_axes(.dist_orient(L))
+  if (identical(aes, ax[["val"]])) {
+    return(.footprint_support(
+      L,
+      sc,
+      L$values[[ax[["val"]]]],
+      L$values[[ax[["cat"]]]]
+    ))
+  }
+  # one-sided slab: extends to the right of (or above) each tick by its width
+  .footprint_cats(
+    L,
+    sc,
+    aes,
+    L$values[[ax[["cat"]]]],
+    0,
+    L$stat_params$scale %||% .SLAB_WIDTH
+  )
+}
+
+.footprint_ridgeline <- function(L, aes, sc) {
+  if (identical(aes, "x")) {
+    return(.footprint_support(L, sc, L$values$x, L$values$y))
+  }
+  # a ridge rises `height * band` above its category baseline
+  nud <- L$nudge_native[[aes]] %||% 0
+  pos <- sc$map(.cat_levels(L$values$y)) + nud
+  if (!length(pos)) {
+    return(NULL)
+  }
+  band <- sc$band_width %||% 1
+  c(min(pos), max(pos) + (L$stat_params$height %||% .RIDGE_HEIGHT) * band)
 }
 
 # The range of the finite values of `x`, or NULL when there are none.
@@ -4154,7 +4177,7 @@ NULL
   }
   drawn <- NULL # native extent of every footprint
   for (L in resolved) {
-    if (!L$mark %in% c("violin", "ridgeline", "halfeye")) {
+    if (is.null(.mark_spec(L$mark)$footprint)) {
       next
     }
     ext <- .mark_footprint(L, aes, sc)

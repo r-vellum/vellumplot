@@ -1,9 +1,10 @@
 #' @include classes.R compile-resolve.R
 NULL
 
-# Which position adjustments each mark supports. `identity` and `nudge` work on
-# every mark and are not listed. A mark asked for anything else errors when the
-# layer is built (`.check_position()`), rather than silently drawing unadjusted.
+# Which position adjustments each mark supports: the mark registry's
+# `positions`. `identity` and `nudge` work on every mark and are not listed. A
+# mark asked for anything else errors when the layer is built
+# (`.check_position()`), rather than silently drawing unadjusted.
 #
 # Where each one runs:
 #   * stack / fill -- data space, before training (`.apply_position()`): a
@@ -11,55 +12,14 @@ NULL
 #     inside that span (`position_stack(vjust =)`), so labels sit on the bars
 #     they annotate.
 #   * dodge / dodge2 / jitter -- native space, at draw time. Bars, points
-#     (jitter/jitterdodge/sina) and the distribution marks lay these out
-#     themselves; every other supporting mark goes through the generic
-#     `.position_native()` step, which shifts its x before the emitter runs.
-.POSITION_MARKS <- local({
-  stackable <- c("bar", "area", "point", "text", "label")
-  dodgeable <- c(
-    "bar",
-    "point",
-    "text",
-    "label",
-    "errorbar",
-    "linerange",
-    "pointrange",
-    "crossbar",
-    "boxplot",
-    "violin",
-    "halfeye",
-    "interval"
-  )
-  list(
-    stack = stackable,
-    fill = stackable,
-    dodge = dodgeable,
-    dodge2 = dodgeable,
-    jitter = c("point", "text", "label"),
-    jitterdodge = "point",
-    sina = "point"
-  )
-})
-
-# Marks that lay out a dodge / jitter themselves; the generic native step skips
-# them.
-.NATIVE_POSITION_MARKS <- c(
-  "bar",
-  "point",
-  "boxplot",
-  "violin",
-  "ridgeline",
-  "halfeye",
-  "interval"
-)
+#     (jitter/jitterdodge/sina) and the distribution marks (flagged
+#     `own_position`) lay these out themselves; every other supporting mark
+#     goes through the generic `.position_native()` step, which shifts its x
+#     before the emitter runs.
 
 # The positions `mark` accepts, in a stable order for messages.
 .positions_for <- function(mark) {
-  ok <- names(.POSITION_MARKS)[vapply(
-    .POSITION_MARKS,
-    function(m) mark %in% m,
-    logical(1)
-  )]
+  ok <- intersect(.MARK_POSITIONS, .mark_spec(mark)$positions)
   c("identity", "nudge", ok)
 }
 
@@ -70,7 +30,7 @@ NULL
   if (type %in% ok) {
     return(invisible(type))
   }
-  known <- unique(c(ok, names(.POSITION_MARKS)))
+  known <- unique(c(ok, .MARK_POSITIONS))
   what <- if (is.null(fn)) "The {.val {mark}} mark" else "{.fn {fn}}"
   cli::cli_abort(
     c(
@@ -113,7 +73,7 @@ NULL
   if (
     !L$position %in% c("stack", "fill") ||
       is.null(L$values$y) ||
-      !L$mark %in% .POSITION_MARKS$stack
+      !"stack" %in% .mark_spec(L$mark)$positions
   ) {
     return(L)
   }
@@ -310,17 +270,12 @@ NULL
   if (length(x)) max(tabulate(match(x, unique(x)))) else 0L
 }
 
-# The marks that have no width of their own along the dodge axis: as in
-# ggplot2, a dodge without an explicit `width` has nothing to split, so it
-# warns (`.warn_dodge_width()`) and leaves them where they are.
-.WIDTHLESS_DODGE_MARKS <- c("point", "text", "label", "linerange", "pointrange")
-
 # The span a dodged layer of `mark` dodges across, or NULL when it does not
 # move: the position's `width` when given, else the element's own `width`
 # for a mark that has one (`own`), else nothing for a width-less mark.
 .dodge_span <- function(L, own = NULL) {
   L$stat_params$dodge_width %||%
-    (if (!L$mark %in% .WIDTHLESS_DODGE_MARKS) own)
+    (if (!.mark_has(L$mark, "widthless")) own)
 }
 
 # Warn, when a layer is built, that a dodge of a width-less mark with no
@@ -329,7 +284,7 @@ NULL
 .warn_dodge_width <- function(mark, type, args, call = rlang::caller_env()) {
   if (
     !type %in% c("dodge", "dodge2") ||
-      !mark %in% .WIDTHLESS_DODGE_MARKS ||
+      !.mark_has(mark, "widthless") ||
       !is.null(args$dodge_width)
   ) {
     return(invisible())
@@ -452,7 +407,7 @@ NULL
 .Y_AES <- c("y", "yend", "ymin", "ymax")
 
 # The generic draw-time position step, for every mark that does not lay out its
-# own dodge / jitter (`.NATIVE_POSITION_MARKS`). It maps the layer's x-family
+# own dodge / jitter (flagged `own_position`). It maps the layer's x-family
 # values to native coordinates, shifts them, and hands the emitter an x scale
 # whose `map` is the identity -- so the emitter draws at the shifted positions
 # without knowing a position ran. Under dodge, a mark with a cap / box width
@@ -464,13 +419,13 @@ NULL
   if (.nudges_native(L)) {
     return(.nudge_native(L, scales))
   }
-  if (length(L$nudge_native) && L$n > 0L && L$mark %in% .NUDGE_MAP_MARKS) {
+  if (length(L$nudge_native) && L$n > 0L && .mark_has(L$mark, "nudge_map")) {
     scales <- .nudge_native_map(L, scales)
   }
   type <- L$position %||% "identity"
   if (
     !type %in% c("dodge", "dodge2", "jitter") ||
-      L$mark %in% .NATIVE_POSITION_MARKS ||
+      .mark_has(L$mark, "own_position") ||
       !L$n
   ) {
     return(list(L = L, scales = scales))
@@ -544,14 +499,12 @@ NULL
 .nudges_native <- function(L) {
   length(L$nudge_native) > 0L &&
     L$n > 0L &&
-    !L$mark %in% .NUDGE_NATIVE_SKIP
+    !.mark_has(L$mark, "nudge_map") &&
+    !.mark_has(L$mark, "nudge_geometry")
 }
 
-.NUDGE_NATIVE_SKIP <- c(setdiff(.NATIVE_POSITION_MARKS, "point"), "signif")
-.NUDGE_MAP_MARKS <- setdiff(.NUDGE_NATIVE_SKIP, "bar")
-
 # The scales of a layer that maps its own positions (a box plot, violin,
-# interval, ...; `.NUDGE_NATIVE_SKIP`), nudged along a discrete axis: the
+# interval, ...; flagged `nudge_map`), nudged along a discrete axis: the
 # axis's `map` shifts every level by the nudge (in bands), so the whole mark
 # moves, as ggplot2 shifts its `x`, `xmin` and `xmax`.
 .nudge_native_map <- function(L, scales) {
