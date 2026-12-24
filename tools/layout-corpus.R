@@ -397,13 +397,13 @@ for (name in names(sources)) {
     snap(a)
     invisible(NULL)
   }
-  env$render_all <- function(...) invisible()
+  env$vl_render_all <- function(...) invisible()
   env$anim_frame <- function(filename, animation, ...) {
     snap(animation)
     f <- tempfile(fileext = paste0(".", tools::file_ext(filename)))
     vellumplot::anim_frame(f, animation, ...)
   }
-  env$pdf_pages <- function(...) invisible()
+  env$vl_pdf_pages <- function(...) invisible()
   env$ggsave <- function(...) invisible()
   env$print <- function(x, ...) {
     if (is_vp(x)) {

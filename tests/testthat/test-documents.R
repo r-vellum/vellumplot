@@ -1,61 +1,76 @@
-# Multi-page PDF output (pdf_pages) and parallel batch rendering (render_all).
+# Plots as pages of vellum's multi-page PDF and batch renders, through the
+# as_vellum_pages() method.
 
 p1 <- cars_pts()
 p2 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
 
-# ---- pdf_pages -------------------------------------------------------------
+# The number of page objects in a PDF (`/Type /Page`, not the `/Pages` tree).
+pdf_page_count <- function(bytes) {
+  text <- rawToChar(bytes[bytes != 0 & bytes < 128])
+  sum(gregexpr("/Type\\s*/Page(?![A-Za-z])", text, perl = TRUE)[[1]] > 0)
+}
 
-test_that("pdf_pages() writes a multi-page PDF from a list of plots", {
+# ---- vl_pdf_pages ----------------------------------------------------------
+
+test_that("vl_pdf_pages() writes a multi-page PDF from a list of plots", {
   f <- withr::local_tempfile(fileext = ".pdf")
-  expect_identical(pdf_pages(list(p1, p2), f), f)
+  expect_identical(vl_pdf_pages(list(p1, p2), f), f)
   expect_gt(file.info(f)$size, 0)
   raw <- readBin(f, "raw", 5L)
   expect_identical(rawToChar(raw), "%PDF-") # a real PDF
 })
 
-test_that("pdf_pages() splits a faceted plot into one page per facet cell", {
+test_that("a faceted plot splits into one page per facet cell", {
   faceted <- cars_pts() |> facet_wrap(~cyl)
-  pages <- vellumplot:::.facet_split(faceted)
+  pages <- vellum::as_vellum_pages(faceted)
   expect_length(pages, 3L) # cyl 4/6/8
-  expect_equal(vapply(pages, function(p) p@labels$title, ""), c("4", "6", "8"))
-  # data is filtered per page, facet dropped
-  expect_equal(vapply(pages, function(p) nrow(p@data), 0L), c(11L, 7L, 14L))
-  expect_true(all(vapply(pages, function(p) is.null(p@facet), logical(1))))
-  f <- withr::local_tempfile(fileext = ".pdf")
-  expect_no_error(pdf_pages(faceted, f))
-})
-
-test_that("pdf_pages() rejects a single unfaceted plot and non-plot input", {
-  expect_error(
-    pdf_pages(p1, withr::local_tempfile(fileext = ".pdf")),
-    "render_plot"
+  expect_equal(
+    unname(vapply(pages, function(p) p@labels$title, "")),
+    c("4", "6", "8")
   )
-  expect_error(pdf_pages(list(p1, 42), tempfile()), "must be a plot")
-  expect_error(pdf_pages(list(), tempfile()), "empty")
+  # data is filtered per page, facet dropped
+  expect_equal(
+    unname(vapply(pages, function(p) nrow(p@data), 0L)),
+    c(11L, 7L, 14L)
+  )
+  expect_true(all(vapply(pages, function(p) is.null(p@facet), logical(1))))
+  expect_identical(pdf_page_count(vl_pdf_pages(faceted)), 3L)
 })
 
-# ---- render_all ------------------------------------------------------------
+test_that("an unfaceted plot is one page, and a faceted plot in a list too", {
+  expect_identical(vellum::as_vellum_pages(p1), list(p1))
+  faceted <- cars_pts() |> facet_wrap(~cyl)
+  expect_identical(pdf_page_count(vl_pdf_pages(p1)), 1L)
+  expect_identical(pdf_page_count(vl_pdf_pages(list(faceted, p2))), 2L)
+})
 
-test_that("render_all() writes one file per plot", {
+test_that("plots and vellum scenes share one document", {
+  sc <- vellum::vl_scene(3, 2, dpi = 72)
+  expect_identical(pdf_page_count(vl_pdf_pages(list(p1, sc))), 2L)
+})
+
+# ---- vl_render_all ---------------------------------------------------------
+
+test_that("vl_render_all() writes one file per plot", {
   d <- withr::local_tempdir()
   paths <- c(file.path(d, "a.png"), file.path(d, "b.png"))
-  render_all(list(p1, p2), paths, workers = 1L)
+  vl_render_all(list(p1, p2), paths, workers = 1L)
   expect_true(all(file.exists(paths)))
   expect_true(all(file.info(paths)$size > 0))
 })
 
-test_that("render_all() accepts a named list + a directory shortcut", {
+test_that("vl_render_all() accepts a named list + a directory shortcut", {
   d <- withr::local_tempdir()
-  render_all(list(scatter = p1, hist = p2), d, workers = 1L)
+  vl_render_all(list(scatter = p1, hist = p2), d, workers = 1L)
   expect_true(file.exists(file.path(d, "scatter.png")))
   expect_true(file.exists(file.path(d, "hist.png")))
 })
 
-test_that("render_all() output is byte-identical to render_plot() per plot", {
+test_that("vl_render_all() output is byte-identical to render_plot() per plot", {
   d <- withr::local_tempdir()
   batch <- file.path(d, "batch.png")
   one <- file.path(d, "one.png")
-  render_all(list(p1), batch, workers = 1L)
+  vl_render_all(list(p1), batch, workers = 1L)
   render_plot(p1, one)
   expect_identical(
     readBin(batch, "raw", file.info(batch)$size),
@@ -63,17 +78,30 @@ test_that("render_all() output is byte-identical to render_plot() per plot", {
   )
 })
 
-test_that("render_all() validates its input", {
-  expect_error(render_all(list(1, 2), c("a", "b")), "must be a plot")
-  expect_error(render_all(p1, "a.png"), "must be a list")
+test_that("vl_render_all() writes a faceted plot as one file per facet cell", {
+  d <- withr::local_tempdir()
+  paths <- file.path(d, paste0("cyl", c(4, 6, 8), ".png"))
+  vl_render_all(cars_pts() |> facet_wrap(~cyl), paths, workers = 1L)
+  expect_true(all(file.exists(paths)))
 })
 
-test_that("render_all() words its path errors for plots", {
+test_that("facet pages are named after their cells, so a directory takes them", {
+  faceted <- cars_pts() |> facet_wrap(~cyl)
+  expect_named(vellum::as_vellum_pages(faceted), c("4", "6", "8"))
   d <- withr::local_tempdir()
-  expect_snapshot(error = TRUE, {
-    render_all(list(p1, p2), d, workers = 1L)
-    render_all(list(a = p1, p2), d, workers = 1L)
-    render_all(list(p1, p2), "a.png", workers = 1L)
-  })
-  expect_length(list.files(d), 0L)
+  vl_render_all(faceted, d, workers = 1L)
+  expect_true(all(file.exists(file.path(d, c("4.png", "6.png", "8.png")))))
+  odd <- vplot(data.frame(x = 1:2, y = 1:2, g = c("a/b", "c:d"))) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g)
+  expect_named(vellum::as_vellum_pages(odd), c("a_b", "c_d"))
+})
+
+test_that("the document functions are vellum's, under both names", {
+  for (nm in c("vl_pdf_pages", "vl_render_all", "pdf_pages", "render_all")) {
+    expect_identical(
+      getExportedValue("vellumplot", nm),
+      getExportedValue("vellum", nm)
+    )
+  }
 })

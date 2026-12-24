@@ -5,6 +5,10 @@
 # available with vellumplot alone and makes the two identical. The topics below
 # keep vellumplot's own documentation for them; they carry no \usage because the
 # functions are vellum's (see the linked vellum reference for the signatures).
+#
+# vellum's old, unprefixed names are re-exported alongside the `vl_` ones
+# until vellum removes them, so scripts that attach only vellumplot keep
+# working; vellum's own deprecation message tells their users the new name.
 
 #' Rich-text labels
 #'
@@ -146,4 +150,45 @@ NULL
 #' @name sketch
 #' @importFrom vellum sketch
 #' @export sketch
+NULL
+
+#' Multi-page PDFs and batch rendering
+#'
+#' `vl_pdf_pages()` writes several plots into one PDF, one plot per page: a
+#' report, a slide deck, or one page per facet. `vl_render_all()` renders a
+#' list of plots to separate files across CPU cores: small multiples, a batch
+#' export, one file per group. Both are vellum's, re-exported; they take
+#' plots, compositions and tables as they take vellum scenes, and can be
+#' mixed with them. See [vellum::vl_pdf_pages()] and [vellum::vl_render_all()]
+#' for the arguments.
+#'
+#' Given a single faceted plot instead of a list, each splits it into one page
+#' per facet cell: the facet is dropped, the data filtered to the cell, its
+#' label used as the title unless the plot has one, and each page trains its
+#' own scales. The pages are named after their cells, so
+#' `vl_render_all(faceted, dir)` writes one `<cell>.png` per cell. Inside a
+#' list, a faceted plot stays one page.
+#'
+#' `pdf_pages()` and `render_all()` are vellum's old names for them, deprecated
+#' there.
+#'
+#' @seealso [render_plot()] for a single file.
+#' @examples
+#' p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+#' p2 <- vplot(mtcars) |> mark_histogram(x = mpg, bins = 8)
+#' vl_pdf_pages(list(p1, p2), tempfile(fileext = ".pdf"))
+#'
+#' # one page per facet cell:
+#' faceted <- vplot(mtcars) |> mark_point(x = wt, y = mpg) |> facet_wrap(~cyl)
+#' vl_pdf_pages(faceted, tempfile(fileext = ".pdf"))
+#'
+#' plots <- list(
+#'   wt = vplot(mtcars) |> mark_point(x = wt, y = mpg),
+#'   hp = vplot(mtcars) |> mark_point(x = hp, y = mpg)
+#' )
+#' vl_render_all(plots, tempdir())
+#' @name documents
+#' @aliases vl_pdf_pages vl_render_all pdf_pages render_all
+#' @importFrom vellum vl_pdf_pages vl_render_all pdf_pages render_all
+#' @export vl_pdf_pages vl_render_all pdf_pages render_all
 NULL
