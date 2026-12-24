@@ -207,6 +207,21 @@ Use
 [`facet_grid()`](https://r-vellum.github.io/vellumplot/reference/facet_wrap.md)
 for free scales with a secondary axis.
 
+### `dup_axis()` repeats the primary axis’s breaks
+
+A plain
+[`dup_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md)
+draws the primary axis’s breaks and labels again. ggplot2 computes the
+duplicate’s breaks over its own range, which can differ: on
+[`scale_y_sqrt()`](https://r-vellum.github.io/vellumplot/reference/scale_x_continuous.md)
+over 4 to 9000 the primary axis breaks at 0, 2500, 5000 and 7500 in
+both, and ggplot2’s duplicate leaves out the 0.
+
+Why: a duplicate axis reads as a copy of the primary one.
+
+For other breaks, give `dup_axis(breaks = )` or use
+[`sec_axis()`](https://r-vellum.github.io/vellumplot/reference/sec_axis.md).
+
 ### `guide_axis_logticks()` on a secondary axis ticks the secondary’s values
 
 As a secondary axis’s guide,
