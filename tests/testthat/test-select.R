@@ -500,7 +500,7 @@ test_that("a composition names each cell's panels and tags binds by cell", {
     function(m) isTRUE(m$scales$cartesian),
     logical(1)
   )))
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(cmp))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(cmp))
   expect_match(svg, 'data-vellum-pan="cell-1-panel-1-1"', fixed = TRUE)
   expect_match(svg, 'data-vellum-pan="cell-2-panel-1-1"', fixed = TRUE)
 })
@@ -770,7 +770,7 @@ test_that("inspect_source pairs with the provenance payload a host consumes", {
   pl <- provenance_payload(p, values = im$source$values)
   # every element id the payload exposes is a real scene id
   sc <- vellum::as_vellum_scene(p)
-  ids <- unique(stats::na.omit(vellum::scene_model(sc)$elements$id))
+  ids <- unique(stats::na.omit(vellum::vl_scene_model(sc)$elements$id))
   expect_true(all(vapply(pl$elements, function(e) e$id, character(1)) %in% ids))
 })
 

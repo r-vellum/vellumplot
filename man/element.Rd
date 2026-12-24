@@ -58,7 +58,7 @@ inherits.}
 
 \item{linewidth, linetype, lineend}{Line properties.}
 
-\item{sketch}{For \code{\link[=element_line]{element_line()}} / \code{\link[=element_rect]{element_rect()}}, a \code{\link[=sketch]{sketch()}} spec giving
+\item{sketch}{For \code{\link[=element_line]{element_line()}} / \code{\link[=element_rect]{element_rect()}}, a \code{\link[=vl_sketch]{vl_sketch()}} spec giving
 that theme element (gridlines, axis lines, ticks, panel/strip/legend
 backgrounds) a hand-drawn look, \code{NA} to force it crisp, or \code{NULL} (default)
 to inherit from its parent element / the plot-wide \code{\link[=theme_sketch]{theme_sketch()}} default.

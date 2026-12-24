@@ -40,7 +40,7 @@ slice.}
 
 \item{blend}{Optional blend mode for compositing the layer (see \code{\link[=mark_point]{mark_point()}}).}
 
-\item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving the layer a hand-drawn look, or \code{NULL}
+\item{sketch}{A \code{\link[=vl_sketch]{vl_sketch()}} spec giving the layer a hand-drawn look, or \code{NULL}
 (default) to inherit.}
 
 \item{data}{Optional per-layer data frame.}

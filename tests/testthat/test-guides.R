@@ -351,8 +351,8 @@ test_that("guide_legend(reverse=) flips a continuous colourbar", {
   # and the bar actually renders reversed (previously an invisible no-op)
   base <- vplot(dc) |> mark_point(x = wt, y = mpg, color = hp)
   expect_false(identical(
-    vellum::scene_raster(p),
-    vellum::scene_raster(base)
+    vellum::vl_scene_raster(p),
+    vellum::vl_scene_raster(base)
   ))
 })
 
@@ -814,7 +814,7 @@ pos_layout <- function(p) {
   )
 }
 panel_names <- function(p) {
-  vellum::scene_model(vellum::as_vellum_scene(p))$panels$name
+  vellum::vl_scene_model(vellum::as_vellum_scene(p))$panels$name
 }
 
 test_that("every legend guide constructor takes and checks position", {
@@ -920,7 +920,7 @@ test_that("legend.position = 'none' hides even a positioned guide", {
 })
 
 test_that("a guide at the theme's own position changes nothing", {
-  svg <- function(p) vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- function(p) vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_identical(
     svg(pos_plot |> guides(color = guide_legend(position = "right"))),
     svg(pos_plot)
@@ -983,7 +983,7 @@ test_that("a guide position round-trips through the spec", {
     "bottom"
   )
   norm <- function(s) gsub("vl[0-9]+", "vl", s)
-  svg <- function(p) vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- function(p) vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_identical(norm(svg(p2)), norm(svg(p)))
 })
 
@@ -1013,7 +1013,7 @@ pl_layout <- function(p) {
   )
 }
 pl_panels <- function(p) {
-  vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  vellum::vl_scene_model(vellum::as_vellum_scene(p))$panels
 }
 
 test_that("guide constructors accept position = 'panel'", {
@@ -1170,7 +1170,7 @@ test_that("a panel with no values gets no legend; a column with none no track", 
 
 test_that("legend keys repeat per panel as before", {
   keys <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     k <- el$key[!is.na(el$key)]
     sort(k[grepl("^legend:", k)])
   }
@@ -1201,8 +1201,8 @@ test_that("legend.justification aligns per-panel legends along the panel", {
     c(0.5, 1)
   )
   expect_false(identical(
-    vellum::scene_svg(vellum::as_vellum_scene(p)),
-    vellum::scene_svg(vellum::as_vellum_scene(pl_wrap))
+    vellum::vl_scene_svg(vellum::as_vellum_scene(p)),
+    vellum::vl_scene_svg(vellum::as_vellum_scene(pl_wrap))
   ))
 })
 
@@ -1214,7 +1214,7 @@ test_that("position = 'panel' round-trips through the spec", {
   p2 <- spec_from_json(spec_to_json(p))
   expect_identical(vellumplot:::.scale_for(p2, "size")@guide$position, "panel")
   norm <- function(s) gsub("vl[0-9]+", "vl", s)
-  svg <- function(p) vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- function(p) vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_identical(norm(svg(p2)), norm(svg(p)))
 })
 

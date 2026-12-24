@@ -17,11 +17,11 @@ vctrs_field <- function(x, i) {
 }
 
 # Compile a plot and read its pixels back via vellum's public raster accessor
-# (no temp file). `scene_raster()` returns an integer array [channel, x, y] in
+# (no temp file). `vl_scene_raster()` returns an integer array [channel, x, y] in
 # 0:255 with a top-left origin; reshape to the [y, x, channel] 0..1 layout the
 # probes below expect (row 1 = top, matching a read-back PNG).
 render_px <- function(plot) {
-  arr <- vellum::scene_raster(plot)
+  arr <- vellum::vl_scene_raster(plot)
   aperm(arr, c(3, 2, 1)) / 255
 }
 
@@ -29,12 +29,12 @@ render_px <- function(plot) {
 # snapshots. It captures only facts vellumplot *computes* — element counts per
 # mark type, panel names, and the data-space (not pixel) scale ranges — never
 # pixel geometry, which depends on font metrics and so differs between a
-# macOS-local run and the Linux CI runner. `scene_model()` is deterministic
+# macOS-local run and the Linux CI runner. `vl_scene_model()` is deterministic
 # across compiles, and these facts are independent of the vellum version CI
 # builds from source, so a snapshot generated locally matches on CI. A
 # behaviour-preserving refactor must not change any of them.
 scene_digest <- function(plot) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(plot))
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(plot))
   el <- m$elements
   pan <- m$panels
   marks <- sort(table(el$mark))
@@ -155,7 +155,7 @@ quiet_animate <- function(...) {
 
 # Sorted unique text drawn in a scene's SVG (axis tick labels, titles, ...).
 svg_labels <- function(scene) {
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(scene))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(scene))
   m <- regmatches(svg, gregexpr(">([^<>]+)</text>", svg))[[1L]]
   sort(unique(gsub(">|</text>", "", m)))
 }
@@ -167,13 +167,13 @@ guide_kinds <- function(p) {
 
 # The keyed elements of a plot or composition's scene, legend keys left out.
 keyed_elements <- function(x) {
-  el <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$elements
   el[!is.na(el$key) & !startsWith(el$key, "legend:"), , drop = FALSE]
 }
 
 # A plot's SVG as one string, through plot_svg() or through the vellum scene.
 svg_text <- function(p) paste(plot_svg(p), collapse = "")
-scene_svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+scene_svg_of <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
 
 # A plot's SVG as render_plot() writes it, with the per-render ids made
 # stable so two renders compare equal.

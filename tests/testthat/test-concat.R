@@ -152,7 +152,7 @@ test_that("theme() sets a composition's figure-level theme", {
   expect_false(is.null(themed@theme))
   expect_null(base@theme)
   # and the figure title band actually renders differently
-  raster <- function(x) vellum::scene_raster(as_vellum_scene(x))
+  raster <- function(x) vellum::vl_scene_raster(as_vellum_scene(x))
   expect_false(identical(raster(base), raster(themed)))
 })
 
@@ -186,7 +186,7 @@ test_that("an aligned composition keeps the plot margin around its grid", {
   # column's the right edge: the theme's plot.margin frames the figure as it
   # frames a single plot.
   panels <- function(x) {
-    p <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
+    p <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
     p[grepl("panel-", p$name), , drop = FALSE]
   }
   p1 <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
@@ -205,7 +205,7 @@ test_that("an aligned composition keeps the plot margin around its grid", {
 
 test_that("a panel's meta says which gridlines it draws", {
   grid_meta <- function(x) {
-    m <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
+    m <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
     m$meta[grepl("panel-1-1$", m$name)]
   }
   a <- p_xy(wt, mpg)
@@ -247,7 +247,7 @@ test_that("an aligned composition draws each sub-plot's title, subtitle and capt
     c("Alpha title", "alpha sub", "alpha cap", "Beta title") %in% txt
   ))
   # each title sits above its own panel, left-aligned to its own cell
-  m <- vellum::scene_model(vellum::as_vellum_scene(comp))$panels
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(comp))$panels
   s <- plot_svg(comp)
   title_x <- function(lbl) {
     t <- regmatches(s, regexpr(sprintf("<text[^>]*>%s</text>", lbl), s))
@@ -360,8 +360,8 @@ test_that("a non-aligned composition draws its title, subtitle and caption", {
   expect_lt(max(pan$py1), max(base$py1))
   # no annotation, no change
   expect_identical(
-    vellum::scene_svg(vellum::as_vellum_scene(plain)),
-    vellum::scene_svg(vellum::as_vellum_scene(concat(faceted, p3, ncol = 2)))
+    vellum::vl_scene_svg(vellum::as_vellum_scene(plain)),
+    vellum::vl_scene_svg(vellum::as_vellum_scene(concat(faceted, p3, ncol = 2)))
   )
 })
 
@@ -454,7 +454,7 @@ test_that("the collected legend keys its swatches for interactive cells", {
   b <- vplot(d) |>
     mark_point(x = hp, y = qsec, data_id = id, color = factor(cyl))
   swatches <- function(x) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$elements
     sort(el$key[!is.na(el$key) & startsWith(el$key, "legend:color:")])
   }
   want <- paste0("legend:color:", c(4, 6, 8))
@@ -592,7 +592,7 @@ test_that("the collected legend sits as far from the cells in both layouts", {
   # nearest legend element on `side`. Below, the x axis sits between them,
   # so compare the bottom cell's panel edge (the same plot, on the same page)
   gap <- function(x, side) {
-    s <- vellum::scene_model(vellum::as_vellum_scene(
+    s <- vellum::vl_scene_model(vellum::as_vellum_scene(
       x |> theme(legend.position = side)
     ))
     pn <- s$panels[grepl("panel", s$panels$name), ]
@@ -634,7 +634,7 @@ test_that("two legends of one series share their swatch keys", {
     select_point("s")
   # (the outer composition keeps its guides, so each nested one draws its
   # own collected legend)
-  el <- vellum::scene_model(vellum::as_vellum_scene(
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(
     vconcat(
       hconcat(a, a, guides = "collect"),
       hconcat(a, a, guides = "collect"),
@@ -659,7 +659,7 @@ test_that("a collecting composition takes its nested ones' legends", {
   ps <- vplot(mtcars) |> mark_point(x = wt, y = mpg, shape = factor(gear))
   titles <- function(x) {
     js <- as.character(jsonlite::toJSON(
-      vellum::as_scene_spec(vellum::as_vellum_scene(x)),
+      vellum::vl_as_scene_spec(vellum::as_vellum_scene(x)),
       auto_unbox = TRUE
     ))
     c(
@@ -723,7 +723,7 @@ test_that("a nested single-plot inset gives its legend up", {
   titles <- function(x) {
     js <- as.character(jsonlite::toJSON(
       # (the default inset box is too narrow for its y axis)
-      vellum::as_scene_spec(suppressWarnings(vellum::as_vellum_scene(x))),
+      vellum::vl_as_scene_spec(suppressWarnings(vellum::as_vellum_scene(x))),
       auto_unbox = TRUE
     ))
     c(
@@ -803,13 +803,13 @@ align_guest <- function() {
 # or before it for an inset behind the plot); scoped by cell / inset
 # ("cell-1-inset-1-plot-background")
 inset_box_px <- function(s, behind = FALSE) {
-  m <- vellum::scene_model(s)$elements
+  m <- vellum::vl_scene_model(s)$elements
   r <- m[m$mark == "rect" & grepl("(^|-)plot-background$", m$panel), ]
   r <- r[if (behind) 1L else nrow(r), ]
   c(x0 = r$x0, x1 = r$x1, y0 = r$y0, y1 = r$y1)
 }
 model_box <- function(s, name) {
-  m <- vellum::scene_model(s)$panels
+  m <- vellum::vl_scene_model(s)$panels
   r <- m[m$name == name, ]
   c(x0 = r$px0, x1 = r$px1, y0 = r$py0, y1 = r$py1)
 }
@@ -882,7 +882,7 @@ test_that("align_to = 'panel' spans every panel of a faceted plot", {
   base <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     facet_wrap(~cyl, ncol = 2)
-  m <- vellum::scene_model(vellum::as_vellum_scene(base))$panels
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(base))$panels
   pn <- m[grepl("^panel-", m$name), ]
   s <- vellum::as_vellum_scene(inset(base, align_guest(), 0, 0, 1, 1))
   expect_equal(
@@ -933,17 +933,17 @@ test_that("a composition of several plots places insets in the whole figure", {
   )
 })
 
-# A fixed-aspect plot placed with inset() / vellum::scene_inset() shrinks the
+# A fixed-aspect plot placed with inset() / vellum::vl_scene_inset() shrinks the
 # inset box to the plot's own shape, rather than keeping the full box and
 # framing its letterboxed panel with empty bands.
 
 inset_panel <- function(x) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
   # the inset's panel, named with its scope
   m[m$name == "cell-1-inset-1-panel-1-1", ]
 }
 
-test_that("an aspect-locked plot declares its content box for scene_inset()", {
+test_that("an aspect-locked plot declares its content box for vl_scene_inset()", {
   fixed <- vplot(mtcars) |>
     mark_point(x = wt, y = mpg) |>
     coord_fixed(ratio = 0.2)
@@ -1021,15 +1021,15 @@ test_that("inset() fits a coord_sf() map and passes a shadow on", {
     shadow = vellum::vl_shadow(dx = 2, dy = 2, blur = 4)
   )
   s <- vellum::as_vellum_scene(comp)
-  box <- vellum::why_size(s, "cell-1-inset-1")
+  box <- vellum::vl_why_size(s, "cell-1-inset-1")
   # NC is wide: the box keeps its full width (0.48 * 6 in) and gets shorter
   expect_equal(box$width_mm, 0.48 * 6 * 25.4, tolerance = 0.01)
   expect_lt(box$height_mm, 0.48 * 4 * 25.4 - 5)
-  expect_no_error(vellum::scene_raster(s))
+  expect_no_error(vellum::vl_scene_raster(s))
 })
 
-test_that("vellum::scene_inset() fits a fixed-aspect vellumplot guest", {
-  skip_if_not("fit" %in% names(formals(vellum::scene_inset)))
+test_that("vellum::vl_scene_inset() fits a fixed-aspect vellumplot guest", {
+  skip_if_not("fit" %in% names(formals(vellum::vl_scene_inset)))
   host <- vellum::vl_scene(6, 4)
   guest <- vplot(mtcars, width = 1.72, height = 1.72) |>
     mark_point(x = wt, y = mpg) |>
@@ -1037,7 +1037,7 @@ test_that("vellum::scene_inset() fits a fixed-aspect vellumplot guest", {
   # the 0.02 lock squeezes the guest's panel to a sliver: the solve reads the
   # lock and warns
   expect_warning(
-    s <- vellum::scene_inset(
+    s <- vellum::vl_scene_inset(
       host,
       guest,
       x = 0.5,
@@ -1196,7 +1196,7 @@ test_that("compose_annotation(alt =) sets the composition's alt text", {
   txt <- "Two scatter plots: mpg falls with weight and with power."
   comp <- hconcat(a, b) |> compose_annotation(title = "Fuel", alt = txt)
   expect_identical(plot_alt(comp), txt)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(comp))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(comp))
   expect_match(svg, paste0("<desc[^>]*>", txt, "</desc>"))
   # the title it was given with still draws; a later call keeps the alt text
   expect_identical(comp@labels$title, "Fuel")

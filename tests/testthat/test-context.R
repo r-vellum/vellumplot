@@ -72,7 +72,7 @@ with_nested <- function(inner, code, got = new.env()) {
   code
 }
 
-svg_of <- function(scene) vellum::scene_svg(scene)
+svg_of <- function(scene) vellum::vl_scene_svg(scene)
 
 test_that("no draw state survives a compile, even one that fails", {
   p <- ctx_plot()

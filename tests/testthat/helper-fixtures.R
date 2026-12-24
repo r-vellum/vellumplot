@@ -4,9 +4,9 @@
 # (e.g. `width`, `height`).
 cars_pts <- function(...) vplot(mtcars, ...) |> mark_point(x = wt, y = mpg)
 
-# The scene model of a plot or composition (`...` to vellum::scene_model()).
+# The scene model of a plot or composition (`...` to vellum::vl_scene_model()).
 scene_model_of <- function(x, ...) {
-  vellum::scene_model(vellum::as_vellum_scene(x), ...)
+  vellum::vl_scene_model(vellum::as_vellum_scene(x), ...)
 }
 
 # The data panels of a plot or composition's scene model, one row each.
@@ -21,7 +21,7 @@ panels_of <- function(x) {
 # in px, `x0`, `y0` on the panel edge and `x1`, `y1`, so a tick drawn out of
 # the panel has `y1 > y0` at the bottom and `x1 < x0` at the left).
 panel_ticks <- function(p) {
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   pan <- regmatches(
     svg,
     regexpr('<g data-vellum-pan="panel-1-1">.*?<g data-vellum-id', svg)

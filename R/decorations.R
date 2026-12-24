@@ -258,7 +258,7 @@ mark_compass <- function(
     fcol <- if (i %% 2L == 1L) color else fill
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         xs,
         ys,
         sketch = .sketch_bump(sk, i),
@@ -280,12 +280,12 @@ mark_compass <- function(
   x_dist <- if (a$hdir > 0) xat(1) else xat(0)
   scene <- .draw(
     scene,
-    vellum::text_grob("0", x_zero, ylab, just = lab_just, gp = gp_txt)
+    vellum::vl_text_grob("0", x_zero, ylab, just = lab_just, gp = gp_txt)
   )
   end_lab <- paste0(format(dist, trim = TRUE), " ", unit)
   scene <- .draw(
     scene,
-    vellum::text_grob(end_lab, x_dist, ylab, just = lab_just, gp = gp_txt)
+    vellum::vl_text_grob(end_lab, x_dist, ylab, just = lab_just, gp = gp_txt)
   )
   scene
 }
@@ -317,7 +317,7 @@ mark_compass <- function(
   ry <- -dx * sin(rot) + dy * cos(rot)
   scene <- .draw(
     scene,
-    vellum::polygon_grob(
+    vellum::vl_polygon_grob(
       cx + vellum::vl_unit(rx, "mm"),
       cy + vellum::vl_unit(ry, "mm"),
       sketch = sk,
@@ -328,7 +328,7 @@ mark_compass <- function(
     off <- hh + 2
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         "N",
         cx + vellum::vl_unit(off * sin(rot), "mm"),
         cy + vellum::vl_unit(off * cos(rot), "mm"),
@@ -428,7 +428,7 @@ mark_compass <- function(
   }
   .draw(
     scene,
-    vellum::text_grob(
+    vellum::vl_text_grob(
       txt,
       vellum::vl_unit(xi[j], "native"),
       vellum::vl_unit(yi[j], "native"),
@@ -484,7 +484,7 @@ mark_compass <- function(
       for (b in lon) {
         scene <- .draw(
           scene,
-          vellum::text_grob(
+          vellum::vl_text_grob(
             .fmt_lon(b),
             vellum::vl_unit(b, "native"),
             y_at,
@@ -497,7 +497,7 @@ mark_compass <- function(
       for (b in lat) {
         scene <- .draw(
           scene,
-          vellum::text_grob(
+          vellum::vl_text_grob(
             .fmt_lat(b),
             x_at,
             vellum::vl_unit(b, "native"),
@@ -517,9 +517,9 @@ mark_compass <- function(
   lon_seq <- seq(ll$lon[1], ll$lon[2], length.out = 100)
   for (b in lon) {
     ln <- .grat_project_line(rep(b, 100), lat_seq, crs)
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         vellum::vl_unit(ln$x, "native"),
         vellum::vl_unit(ln$y, "native"),
         sketch = sk,
@@ -532,9 +532,9 @@ mark_compass <- function(
   }
   for (b in lat) {
     ln <- .grat_project_line(lon_seq, rep(b, 100), crs)
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         vellum::vl_unit(ln$x, "native"),
         vellum::vl_unit(ln$y, "native"),
         sketch = sk,

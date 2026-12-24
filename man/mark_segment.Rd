@@ -66,9 +66,9 @@ does.}
 \code{mark_segment()}, and \code{mark_edges()}, when \code{TRUE} and the layer has very many
 rows, automatically render it as a datashaded density raster (see
 \code{\link[=mark_datashade]{mark_datashade()}}) instead of individual vector marks: points bin into a
-density grid (\code{vellum::datashade()}), dense lines/steps rasterise as connected
-polylines (\code{vellum::datashade_lines()}), and segments/edges as independent
-segments (\code{vellum::datashade_segments()}). The datashaded line/segment output
+density grid (\code{vellum::vl_datashade()}), dense lines/steps rasterise as connected
+polylines (\code{vellum::vl_datashade_lines()}), and segments/edges as independent
+segments (\code{vellum::vl_datashade_segments()}). The datashaded line/segment output
 is \code{dynspread}-ed so thin marks stay visible (see the \code{spread} argument of
 \code{\link[=mark_datashade]{mark_datashade()}}). The fallback is skipped under a warped coordinate system
 (\code{coord_polar()} / \code{coord_trans()}), which draws the vector marks instead.}
@@ -82,7 +82,7 @@ layer composites as one isolated group (not per element).}
 time — \code{\link[=glow]{glow()}}, \code{\link[=outline]{outline()}}, and \code{\link[=shadow]{shadow()}}. Available on stroked and point
 marks.}
 
-\item{sketch}{A \code{\link[=sketch]{sketch()}} spec giving this layer a hand-drawn look (wobbly
+\item{sketch}{A \code{\link[=vl_sketch]{vl_sketch()}} spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), \code{NA}/\code{FALSE} to force it crisp (overriding a
 plot-wide \code{\link[=theme_sketch]{theme_sketch()}}), or \code{NULL} (default) to inherit. Geometry marks
 accept it; text, raster, hex and datashade marks do not.}

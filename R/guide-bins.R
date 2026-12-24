@@ -188,7 +188,7 @@ guide_bins <- function(
   geo <- .bins_geom(g, m)
   txt <- .el_gpar_text(rt[["legend.text"]])
   if (geo$th > 0) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         y = vellum::vl_unit(1, "npc") - vellum::vl_unit(geo$th / 2, "mm"),
@@ -196,7 +196,7 @@ guide_bins <- function(
       )
     )
     scene <- .draw_guide_title(scene, g$sc$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   run <- geo$k * geo$pitch
   top <- geo$th + geo$end # mm from the top to the first key's top edge
@@ -205,7 +205,7 @@ guide_bins <- function(
   }
   key_x <- m$pad + geo$key_d / 2
   for (i in seq_len(geo$k)) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         x = vellum::vl_unit(key_x, "mm"),
@@ -215,14 +215,14 @@ guide_bins <- function(
       )
     )
     scene <- .draw_key(scene, g, i, m, rt, geo$labs[i])
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   ax <- m$pad + geo$key_d
   line_gp <- vellum::vl_gpar(col = "grey20", lwd = 0.5)
   if (isTRUE(g$sc$bins_axis)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         vellum::vl_unit(ax, "mm"),
         y_at(0),
         vellum::vl_unit(ax, "mm"),
@@ -233,9 +233,9 @@ guide_bins <- function(
   }
   for (j in geo$shown) {
     if (isTRUE(g$sc$bins_axis)) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           vellum::vl_unit(ax, "mm"),
           y_at(j * geo$pitch),
           vellum::vl_unit(ax + geo$tick, "mm"),
@@ -244,9 +244,9 @@ guide_bins <- function(
         )
       )
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         geo$labs[j + 1L],
         x = vellum::vl_unit(ax + geo$tick + geo$gap, "mm"),
         y = y_at(j * geo$pitch),
@@ -264,7 +264,7 @@ guide_bins <- function(
   geo <- .bins_geom(g, m, horizontal = TRUE)
   txt <- .el_gpar_text(rt[["legend.text"]])
   if (geo$th > 0) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         y = vellum::vl_unit(1, "npc") - vellum::vl_unit(geo$th / 2, "mm"),
@@ -272,14 +272,14 @@ guide_bins <- function(
       )
     )
     scene <- .draw_guide_title(scene, g$sc$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   y_at <- function(d) {
     vellum::vl_unit(1, "npc") - vellum::vl_unit(geo$th + d, "mm")
   }
   x_at <- function(d) vellum::vl_unit(geo$x0 + d, "mm")
   for (i in seq_len(geo$k)) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         x = x_at((i - 0.5) * geo$cell),
@@ -289,13 +289,13 @@ guide_bins <- function(
       )
     )
     scene <- .draw_key(scene, g, i, m, rt, geo$labs[i])
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   line_gp <- vellum::vl_gpar(col = "grey20", lwd = 0.5)
   if (isTRUE(g$sc$bins_axis)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         x_at(0),
         y_at(geo$key_d),
         x_at(geo$k * geo$cell),
@@ -306,9 +306,9 @@ guide_bins <- function(
   }
   for (j in geo$shown) {
     if (isTRUE(g$sc$bins_axis)) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           x_at(j * geo$cell),
           y_at(geo$key_d),
           x_at(j * geo$cell),
@@ -317,9 +317,9 @@ guide_bins <- function(
         )
       )
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         geo$labs[j + 1L],
         x = x_at(j * geo$cell),
         y = y_at(geo$key_d + geo$tick + geo$gap),

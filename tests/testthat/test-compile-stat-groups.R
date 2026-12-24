@@ -85,7 +85,7 @@ test_that("a continuous colour keeps a line connected, coloured per segment", {
   # not one invisible single-point series per quantised colour
   expect_length(lines, 1L)
   expect_length(lines[[1]]$rows, nrow(pressure) - 1L)
-  svg <- vellum::scene_svg(as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(as_vellum_scene(p))
   strokes <- unique(regmatches(svg, gregexpr('stroke="#[0-9A-Fa-f]{6}', svg))[[
     1
   ]])
@@ -115,7 +115,7 @@ test_that("a continuous colour constant within each group draws one path per gro
     lines <- provenance_of(p, if (mk == "step") "step" else "line")
     expect_length(lines, 3L)
     expect_equal(lengths(lapply(lines, `[[`, "rows")), rep(5L, 3))
-    svg <- vellum::scene_svg(as_vellum_scene(p))
+    svg <- vellum::vl_scene_svg(as_vellum_scene(p))
     strokes <- unique(regmatches(
       svg,
       gregexpr('stroke="#[0-9A-Fa-f]{6}', svg)

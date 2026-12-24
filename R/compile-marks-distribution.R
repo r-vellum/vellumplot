@@ -258,7 +258,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, i),
@@ -268,7 +268,7 @@ NULL
     pt <- .xy_units(scales, (x0[i] + x1[i]) / 2, yv[i] + tip * 0.5)
     scene <- .draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         labels[i],
         pt$x,
         pt$y,
@@ -406,7 +406,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         x = r$x,
         y = r$y,
         width = r$width,
@@ -440,7 +440,7 @@ NULL
       )
       scene <- .draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           s$x0,
           s$y0,
           s$x1,
@@ -458,7 +458,7 @@ NULL
       xy <- .dist_xy(scales, orient, rep(xc, length(out)), out)
       scene <- .draw(
         scene,
-        vellum::points_grob(
+        vellum::vl_points_grob(
           xy$x,
           xy$y,
           size = vellum::vl_unit(1.2, "mm"),
@@ -677,7 +677,7 @@ NULL
     xy <- .dist_xy(scales, orient, poly$perp, poly$supp)
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, k),
@@ -780,7 +780,7 @@ NULL
     xy <- .xy_units(scales, poly$supp, poly$perp)
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, k),
@@ -996,7 +996,7 @@ NULL
       xy <- .dist_xy(scales, orient, poly$perp, poly$supp)
       scene <- .draw(
         scene,
-        vellum::polygon_grob(
+        vellum::vl_polygon_grob(
           xy$x,
           xy$y,
           sketch = .sketch_bump(sk, k),
@@ -1020,7 +1020,7 @@ NULL
       ab <- .dist_xy(scales, orient, c(xc, xc), c(lo, hi))
       scene <- .draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           ab$x[1],
           ab$y[1],
           ab$x[2],
@@ -1039,7 +1039,7 @@ NULL
     pt <- .dist_xy(scales, orient, xc, pit$point)
     scene <- .draw(
       scene,
-      vellum::points_grob(
+      vellum::vl_points_grob(
         pt$x,
         pt$y,
         size = vellum::vl_unit(2, "mm"),

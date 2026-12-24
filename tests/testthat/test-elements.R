@@ -65,7 +65,7 @@ test_that("a theme font change between compiles is measured anew", {
       breaks = 2:5,
       labels = c("A long label one", "Another long label", "Third", "End W")
     )
-  svg <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+  svg <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
   a <- svg(p)
   serif <- svg(theme(p, text = element_text(family = "serif", face = "bold")))
   expect_false(identical(a, serif))
@@ -109,7 +109,7 @@ test_that("a font re-registered between compiles is measured anew", {
       labels = c("A long label one", "Another long label", "Third", "End W")
     ) |>
     theme(text = element_text(family = "ProbeFam"))
-  svg <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+  svg <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
   systemfonts::clear_registry()
   systemfonts::register_font("ProbeFam", plain = serif)
   a <- svg(p)
@@ -226,7 +226,7 @@ test_that(".el_sketch handles all element classes (text has no sketch prop)", {
   expect_null(vellumplot:::.el_sketch(element_line(colour = "black")))
   expect_null(vellumplot:::.el_sketch(element_rect(fill = "grey")))
   # a line element carrying a sketch resolves to it, with the seed offset applied
-  ls <- element_line(colour = "black", sketch = sketch(seed = 1))
+  ls <- element_line(colour = "black", sketch = vl_sketch(seed = 1))
   res <- vellumplot:::.el_sketch(ls, offset = 2L)
   expect_true(inherits(res, "vellum_sketch"))
   expect_equal(res$seed, ls@sketch$seed + 2)
@@ -241,13 +241,13 @@ test_that(".merge_element fills NULL child props from the parent", {
   expect_identical(m@family, "serif") # inherited
 })
 
-# Hand-drawn ("sketch") rendering: the sketch() constructor, per-mark / element /
+# Hand-drawn ("sketch") rendering: the vl_sketch() constructor, per-mark / element /
 # plot-wide (theme_sketch) attachment, resolution order, and rendering.
 
 # --- constructor + validation -----------------------------------------------
 
-test_that("sketch() re-exports a vellum_sketch with tunable knobs", {
-  s <- sketch(roughness = 1.4, fill_style = "crosshatch", seed = 7)
+test_that("vl_sketch() re-exports a vellum_sketch with tunable knobs", {
+  s <- vl_sketch(roughness = 1.4, fill_style = "crosshatch", seed = 7)
   expect_s3_class(s, "vellum_sketch")
   expect_identical(s$fill_style, "crosshatch")
   expect_equal(s$roughness, 1.4)
@@ -258,7 +258,7 @@ test_that(".check_sketch normalises NULL / NA / FALSE / object", {
   expect_null(vellumplot:::.check_sketch(NULL))
   expect_true(is.na(vellumplot:::.check_sketch(NA)))
   expect_true(is.na(vellumplot:::.check_sketch(FALSE)))
-  s <- sketch()
+  s <- vl_sketch()
   expect_identical(vellumplot:::.check_sketch(s), s)
   expect_error(vellumplot:::.check_sketch("nope"), "sketch")
   expect_error(vellumplot:::.check_sketch(1), "sketch")
@@ -267,7 +267,7 @@ test_that(".check_sketch normalises NULL / NA / FALSE / object", {
 # --- per-mark attachment -----------------------------------------------------
 
 test_that("sketch = rides a geometry layer", {
-  s <- sketch(roughness = 2)
+  s <- vl_sketch(roughness = 2)
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, sketch = s)
   expect_identical(p@layers[[1]]@sketch, s)
 
@@ -282,13 +282,14 @@ test_that("sketch = rides a geometry layer", {
 
 test_that("sketch on an unsupported mark (via ...) errors", {
   expect_error(
-    vplot(mtcars) |> mark_text(x = wt, y = mpg, label = "a", sketch = sketch()),
+    vplot(mtcars) |>
+      mark_text(x = wt, y = mpg, label = "a", sketch = vl_sketch()),
     "not an aesthetic"
   )
 })
 
 test_that("sketch = rides marks whose emitters honour it", {
-  s <- sketch(roughness = 2)
+  s <- vl_sketch(roughness = 2)
   fait <- faithful
   layers <- list(
     vplot(mtcars) |> mark_ecdf(x = mpg, sketch = s),
@@ -314,7 +315,7 @@ test_that("blend = rides pie / donut", {
 # --- element slot ------------------------------------------------------------
 
 test_that("element_line / element_rect carry a validated sketch slot", {
-  el <- element_line(sketch = sketch(roughness = 0.5))
+  el <- element_line(sketch = vl_sketch(roughness = 0.5))
   expect_s3_class(el@sketch, "vellum_sketch")
   er <- element_rect(sketch = NA)
   expect_true(is.na(er@sketch))
@@ -327,7 +328,7 @@ test_that(".el_sketch resolves an element to a sketch-or-NULL", {
   expect_null(vellumplot:::.el_sketch(element_line(sketch = NA)))
   expect_null(vellumplot:::.el_sketch(element_blank()))
   s <- vellumplot:::.el_sketch(
-    element_line(sketch = sketch(seed = 3)),
+    element_line(sketch = vl_sketch(seed = 3)),
     offset = 5L
   )
   expect_s3_class(s, "vellum_sketch")
@@ -357,7 +358,7 @@ test_that("a sketched plot renders and differs from the crisp one", {
   crisp <- render_px(base)
   drawn <- render_px(
     vplot(mtcars) |>
-      mark_point(x = wt, y = mpg, size = 5, sketch = sketch(roughness = 2))
+      mark_point(x = wt, y = mpg, size = 5, sketch = vl_sketch(roughness = 2))
   )
   expect_identical(dim(crisp), dim(drawn))
   # the wobble redistributes ink, so the frames are not identical
@@ -375,7 +376,7 @@ test_that("sketch = NA renders identically to no sketch (forced crisp)", {
 test_that("sketch output is deterministic given a seed", {
   p <- function() {
     vplot(mtcars) |>
-      mark_point(x = wt, y = mpg, size = 4, sketch = sketch(seed = 11))
+      mark_point(x = wt, y = mpg, size = 4, sketch = vl_sketch(seed = 11))
   }
   expect_equal(render_px(p()), render_px(p()))
 })
@@ -394,7 +395,8 @@ test_that("theme_sketch renders across PNG / SVG / PDF without error", {
 test_that("filled marks accept every fill style", {
   df <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
   for (fs in c("solid", "hachure", "crosshatch", "zigzag", "dots")) {
-    p <- vplot(df) |> mark_bar(x = g, y = n, sketch = sketch(fill_style = fs))
+    p <- vplot(df) |>
+      mark_bar(x = g, y = n, sketch = vl_sketch(fill_style = fs))
     expect_no_error(render_px(p))
   }
 })
@@ -436,7 +438,7 @@ test_that("element constructors reject values vellum cannot draw", {
 test_that("element constructors accept every value vellum draws", {
   expect_no_error(element_line(linewidth = 0, colour = NA))
   expect_no_error(element_rect(
-    fill = vellum::linear_gradient(c("red", "blue"))
+    fill = vellum::vl_linear_gradient(c("red", "blue"))
   ))
   expect_no_error(element_rect(fill = "#11223344", colour = "transparent"))
   expect_no_error(element_text(size = rel(0.8), face = 2, lineheight = 0))

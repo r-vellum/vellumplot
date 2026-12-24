@@ -84,7 +84,7 @@ test_that("axis title and tick-label gutters fit a bold font", {
   # the default font measures exactly as before
   expect_equal(
     mm(vellumplot:::.track_w(plain, lab, 1.4)),
-    mm(vellum::grobwidth(vellumplot:::.txt(lab, 9))) + 1.4
+    mm(vellum::vl_grob_width(vellumplot:::.txt(lab, 9))) + 1.4
   )
 })
 
@@ -153,7 +153,7 @@ test_that("secondary axis gutters measure tick labels as drawn, tnum included", 
   # and the y gutter holds the widest label drawn with tabular figures
   el <- rt[["axis.text.y"]]
   lab <- vellumplot:::.widest(pl$scales$y$labels %||% "1200000", el)
-  drawn <- mm(vellum::grobwidth(
+  drawn <- mm(vellum::vl_grob_width(
     vellumplot:::.axis_text_grob(lab, el, c("left", "centre"))
   ))
   expect_gte(w(lay$y2labels_col), drawn)
@@ -318,7 +318,7 @@ test_that("the y tick gutter fits the widest label", {
   el <- plot_theme(p)[["axis.text.y"]]
   w <- vellumplot:::.el_strwidth(c("1111111", "WWWW"), el)
   skip_if_not(w[2] > w[1], "WWWW is not wider than 1111111 in this font")
-  drawn <- mm(vellum::grobwidth(
+  drawn <- mm(vellum::vl_grob_width(
     vellumplot:::.axis_text_grob("WWWW", el, c("right", "centre"))
   ))
   expect_gte(mm(lay$widths[lay$ylabels_col]), drawn)
@@ -328,12 +328,12 @@ test_that("rich strips pick the tallest label in the strip font", {
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "strip.text"
   ]]
-  tall <- vellum::md("a\n\nb\n\nc")
-  probe <- vellumplot:::.strip_probe(list(vellum::md("**a**"), tall), el)
+  tall <- vellum::vl_md("a\n\nb\n\nc")
+  probe <- vellumplot:::.strip_probe(list(vellum::vl_md("**a**"), tall), el)
   expect_identical(probe, tall)
   # plain labels still probe by line count
   expect_identical(
-    vellumplot:::.strip_probe(list(vellum::md("a"), "x\ny\nz"), el),
+    vellumplot:::.strip_probe(list(vellum::vl_md("a"), "x\ny\nz"), el),
     "Ag\nAg\nAg"
   )
 })
@@ -380,7 +380,7 @@ test_that("a rotated multi-line y label sets the gutter by its line count", {
     theme(axis.text.y = element_text(angle = 90))
   lay <- lay_of(p, guides = TRUE)
   el <- plot_theme(p)[["axis.text.y"]]
-  tall <- mm(vellum::grobwidth(
+  tall <- mm(vellum::vl_grob_width(
     vellumplot:::.el_txt("Alpha\nBeta\nGamma", el, 90)
   ))
   expect_gte(mm(lay$widths[lay$ylabels_col]), tall)
@@ -394,7 +394,7 @@ test_that("dodged multi-line x labels keep their stagger", {
   p <- vplot(d, width = 5, height = 3) |>
     mark_point(x = x, y = y) |>
     scale_x_discrete(guide = guide_axis(n.dodge = 2))
-  ss <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  ss <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   ys <- list()
   walk <- function(n) {
     if (!is.list(n)) {
@@ -413,7 +413,7 @@ test_that("dodged multi-line x labels keep their stagger", {
   el <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())[[
     "axis.text.x"
   ]]
-  h3 <- mm(vellum::grobheight(
+  h3 <- mm(vellum::vl_grob_height(
     vellumplot:::.axis_text_grob("Alpha\nBeta\nGamma", el, c("centre", "top"))
   ))
   lay <- lay_of(p, guides = TRUE)
@@ -465,9 +465,9 @@ test_that("a composition tag no longer overlaps its panel", {
   comp <- hconcat(a, a) |>
     compose_annotation(tag_levels = "A") |>
     theme(plot.tag = element_text(size = 20))
-  sm <- vellum::scene_model(vellum::as_vellum_scene(comp))
+  sm <- vellum::vl_scene_model(vellum::as_vellum_scene(comp))
   pan <- sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
-  plain <- vellum::scene_model(vellum::as_vellum_scene(hconcat(a, a)))$panels
+  plain <- vellum::vl_scene_model(vellum::as_vellum_scene(hconcat(a, a)))$panels
   plain <- plain[grepl("panel-", plain$name), , drop = FALSE]
   # the panels moved down by the tag band
   expect_true(all(pan$py0 > plain$py0 + 5))
@@ -480,16 +480,16 @@ test_that("a non-aligned composition draws its tags too", {
     compose_annotation(tag_levels = "a", tag_suffix = ")")
   expect_false(vellumplot:::.comp_alignable(comp))
   sc <- vellum::as_vellum_scene(comp)
-  svg <- vellum::scene_svg(sc)
+  svg <- vellum::vl_scene_svg(sc)
   # one tag per drawn cell, the spacer skipped
   for (tg in c("a)", "b)", "c)")) {
     expect_match(svg, paste0(">", tg, "<"), fixed = TRUE)
   }
   expect_no_match(svg, ">d)<", fixed = TRUE)
   # each row of cells gets its own band: the panels sit below the tags
-  sm <- vellum::scene_model(sc)
+  sm <- vellum::vl_scene_model(sc)
   pan <- sm$panels[grepl("panel-", sm$panels$name), , drop = FALSE]
-  plain <- vellum::scene_model(vellum::as_vellum_scene(
+  plain <- vellum::vl_scene_model(vellum::as_vellum_scene(
     concat(faceted, bar, plot_spacer(), bar, ncol = 2)
   ))$panels
   plain <- plain[grepl("panel-", plain$name), , drop = FALSE]
@@ -498,7 +498,7 @@ test_that("a non-aligned composition draws its tags too", {
   # a blank tag element takes no band and draws nothing
   blank <- comp |> theme(plot.tag = element_blank())
   expect_no_match(
-    vellum::scene_svg(vellum::as_vellum_scene(blank)),
+    vellum::vl_scene_svg(vellum::as_vellum_scene(blank)),
     ">a)<",
     fixed = TRUE
   )
@@ -522,7 +522,7 @@ edge_plot <- function(margin) {
 test_that("a zero margin gets a spacer for the top and right end labels", {
   lay <- lay_of(edge_plot(0), page = TRUE)
   rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_default())
-  half_h <- mm(vellum::grobheight(
+  half_h <- mm(vellum::vl_grob_height(
     vellumplot:::.axis_text_grob(
       "35",
       rt[["axis.text.y"]],
@@ -530,7 +530,7 @@ test_that("a zero margin gets a spacer for the top and right end labels", {
     )
   )) /
     2
-  half_w <- mm(vellum::grobwidth(
+  half_w <- mm(vellum::vl_grob_width(
     vellumplot:::.axis_text_grob("6", rt[["axis.text.x"]], c("centre", "top"))
   )) /
     2
@@ -730,7 +730,7 @@ test_that("an aligned composition gives edge cells their end-tick room", {
       expand = c(0, 0)
     )
   panels <- function(x) {
-    p <- vellum::scene_model(vellum::as_vellum_scene(x))$panels
+    p <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
     p[grepl("panel-", p$name), , drop = FALSE]
   }
   tight <- hconcat(a, b) |> theme(plot.margin = 0)
@@ -1187,7 +1187,7 @@ test_that("an overlong word in a wrapped tick label is hyphenated", {
   # Labels whose words fit are unchanged; so are NA and rich labels.
   expect_identical(hy("North region sales", 12), "North region sales")
   expect_identical(hy(NA_character_, 3), NA_character_)
-  m <- md("**Supercalifragilistic**")
+  m <- vl_md("**Supercalifragilistic**")
   expect_identical(hy(m, 3), m)
 })
 
@@ -1197,7 +1197,7 @@ test_that("wrapped tick labels with an overlong word no longer overlap", {
     v = 1:6
   )
   p <- vplot(d, width = 4, height = 3) |> mark_bar(x = k, y = v)
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   labs <- character()
   walk <- function(node) {
     if (identical(node$class, "grob_text")) {
@@ -1216,7 +1216,7 @@ test_that("wrapped tick labels with an overlong word no longer overlap", {
   # A label that fits draws as before.
   d2 <- data.frame(k = c("North region sales", "South region", "East"), v = 1:3)
   p2 <- vplot(d2, width = 3, height = 3) |> mark_bar(x = k, y = v)
-  s2 <- vellum::as_scene_spec(vellum::as_vellum_scene(p2))
+  s2 <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p2))
   labs <- character()
   walk(s2$root)
   expect_false(any(grepl("-\n", labs)))
@@ -1247,7 +1247,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title", {
         c("centre", "top"),
         wrap_mm = wrap
       )
-      vellum::vl_convert(vellum::grobheight(g), "mm")
+      vellum::vl_convert(vellum::vl_grob_height(g), "mm")
     }
     tall <- max(mapply(h, k, lay$xwrap_mm))
     one <- max(vapply(k, h, numeric(1)))
@@ -1261,7 +1261,7 @@ test_that("wrapped tick labels hang from the panel, clear of the axis title", {
 
 # Each data panel's mm per data unit along x and y, and its width and height.
 panel_units <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))
   pn <- m$panels[grepl("^panel-", m$panels$name), ]
   data.frame(
     name = pn$name,
@@ -1389,7 +1389,11 @@ test_that("tick labels measured together match each label's drawn grob", {
           function(l) {
             g <- .axis_text_grob(l, el, c("centre", "centre"), rot = rot)
             vellum::vl_convert(
-              if (axis == "x") vellum::grobwidth(g) else vellum::grobheight(g),
+              if (axis == "x") {
+                vellum::vl_grob_width(g)
+              } else {
+                vellum::vl_grob_height(g)
+              },
               "mm"
             )
           },
@@ -1411,17 +1415,17 @@ test_that("tick labels measured together match each label's drawn grob", {
   expect_null(.axis_label_extents(1:3, el, 0, "x"))
 })
 
-test_that("a wrapped md() title keeps a formula with spaces as one run", {
+test_that("a wrapped vl_md() title keeps a formula with spaces as one run", {
   rt <- .resolve_theme(.theme_default())
   el <- rt[["plot.title"]]
-  r <- .prewrap_label(vellum::md("with $\\mu = 0$ and more words"), el, 25)
+  r <- .prewrap_label(vellum::vl_md("with $\\mu = 0$ and more words"), el, 25)
   runs <- attr(r, "runs")
   math <- Filter(function(x) !is.null(x$math), runs)
   expect_length(math, 1L)
   expect_identical(math[[1]]$math, "\\mu = 0")
   expect_identical(math[[1]]$text, "$\\mu = 0$")
   # a formula wider than the line keeps its line rather than breaking
-  r <- .prewrap_label(vellum::md("$a + b + c + d + e + f$"), el, 5)
+  r <- .prewrap_label(vellum::vl_md("$a + b + c + d + e + f$"), el, 5)
   math <- Filter(function(x) !is.null(x$math), attr(r, "runs"))
   expect_length(math, 1L)
 })
@@ -1429,7 +1433,7 @@ test_that("a wrapped md() title keeps a formula with spaces as one run", {
 test_that("a plot title with inline math draws the formula once", {
   p <- vplot(data.frame(x = 1:3, y = 1:3)) |>
     mark_point(x = x, y = y) |>
-    labs(title = md("with $\\mu = 0$"))
+    labs(title = vl_md("with $\\mu = 0$"))
   svg <- plot_svg(p)
   # "with" is four text glyphs; mu, the equals sign and the zero are three math
   # glyphs, all drawn as outlines in the title's group

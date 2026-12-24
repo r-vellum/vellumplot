@@ -3,7 +3,7 @@
 #
 # * Structure: the named-viewport tree with the grob ids each viewport holds,
 #   the pannable panels, the text of every viewport but the tick labels, the
-#   element-key prefixes, the widget's `scene_model()` metadata (panel cells,
+#   element-key prefixes, the widget's `vl_scene_model()` metadata (panel cells,
 #   axis scales, per-prefix meta counts), the lint scales, and any warning or
 #   error. See helper-layout-matrix.R. None of it depends on font metrics.
 #   Which rows an overrun drops does, so the cases on a short, mid or narrow
@@ -707,7 +707,7 @@ lm_render <- function(id, case) {
           scene <- vellum::as_vellum_scene(obj)
           scenes <- list(scene)
           lint <- lm_lint(scene)
-          vellum::scene_svg(scene)
+          vellum::vl_scene_svg(scene)
         }
       },
       error = function(e) structure(conditionMessage(e), class = "lm_error")

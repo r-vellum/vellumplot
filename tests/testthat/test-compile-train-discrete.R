@@ -114,7 +114,7 @@ test_that("a number among categories is a band position on a discrete axis", {
   # a discrete x labelled a, b, c and draws the text at the first level
   axis_of <- function(p) build_panels(p)$scales$x
   point_x <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     round(el$x[el$mark == "point"], 3)
   }
   for (g in list(factor(c("a", "b", "c")), c("a", "b", "c"))) {

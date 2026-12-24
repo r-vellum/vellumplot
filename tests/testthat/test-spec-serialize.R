@@ -524,7 +524,7 @@ test_that("ordered factors and POSIXct time zones survive a round-trip", {
 # The SVG of a plot, with the per-render accessible-description counter ids
 # (`vl<n>-d`) normalised so two renders of the same plot compare equal.
 rt_svg <- function(p) {
-  gsub("vl[0-9]+", "vl", vellum::scene_svg(vellum::as_vellum_scene(p)))
+  gsub("vl[0-9]+", "vl", vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
 }
 
 test_that("a JSON round-trip renders identically across constructors", {
@@ -696,9 +696,9 @@ test_that("rich scale names and guide titles get the rich-label message", {
   bc <- vplot(transform(mtcars, cyl = factor(cyl))) |>
     mark_point(x = wt, y = mpg, color = cyl)
   rich <- "a rich label .* is not serializable; use a plain string"
-  expect_error(spec_to_json(b |> labs(x = tex("\\alpha"))), rich)
+  expect_error(spec_to_json(b |> labs(x = vl_tex("\\alpha"))), rich)
   expect_error(
-    spec_to_json(b |> scale_x_continuous(name = tex("\\alpha"))),
+    spec_to_json(b |> scale_x_continuous(name = vl_tex("\\alpha"))),
     rich
   )
   expect_error(
@@ -712,7 +712,7 @@ test_that("rich scale names and guide titles get the rich-label message", {
     rich
   )
   expect_error(
-    spec_to_json(bc |> guides(colour = guide_legend(title = md("**T**")))),
+    spec_to_json(bc |> guides(colour = guide_legend(title = vl_md("**T**")))),
     rich
   )
   # a plain guide title still serializes
@@ -753,8 +753,8 @@ test_that("a pattern fill serializes as its recipe and renders identically", {
     q <- bars(pats[[nm]])
     q2 <- spec_from_json(spec_to_json(q))
     expect_identical(
-      vellum::scene_svg(as_vellum_scene(q2)),
-      vellum::scene_svg(as_vellum_scene(q)),
+      vellum::vl_scene_svg(as_vellum_scene(q2)),
+      vellum::vl_scene_svg(as_vellum_scene(q)),
       label = nm
     )
     expect_identical(
@@ -773,8 +773,8 @@ test_that("a scale_pattern() of pattern objects round-trips", {
     scale_pattern(values = list(pattern_stripe(), pattern_hatch(angle = 30)))
   p2 <- spec_from_json(spec_to_json(p))
   expect_identical(
-    vellum::scene_svg(as_vellum_scene(p2)),
-    vellum::scene_svg(as_vellum_scene(p))
+    vellum::vl_scene_svg(as_vellum_scene(p2)),
+    vellum::vl_scene_svg(as_vellum_scene(p))
   )
 })
 
@@ -900,7 +900,7 @@ test_that("a partly named palette is written as its named values", {
 })
 
 test_that("a hand-built or edited pattern is still refused, by slot", {
-  raw <- vellum::vl_pattern(list(vellum::rect_grob()), width = 2, height = 2)
+  raw <- vellum::vl_pattern(list(vellum::vl_rect_grob()), width = 2, height = 2)
   expect_error(
     as_spec(vplot(mtcars) |> mark_bar(x = factor(cyl), fill = raw)),
     "params\\$fill",

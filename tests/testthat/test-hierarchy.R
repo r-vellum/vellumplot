@@ -335,7 +335,7 @@ test_that("lighten is validated", {
 
 test_that("lighten and mapped fill change the rendered fills", {
   fills <- function(p) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
     unique(regmatches(svg, gregexpr("#[0-9a-fA-F]{6}", svg))[[1]])
   }
   base <- fills(vhierarchy(hf, id, parent, value, type = "treemap"))

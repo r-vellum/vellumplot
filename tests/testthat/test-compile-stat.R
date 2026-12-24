@@ -491,7 +491,7 @@ test_that("an ungrouped layer with too few points warns and is dropped", {
     mark_point(x = x, y = y) |>
     mark_density(x = x)
   expect_warning(vellum::as_vellum_scene(p), "at least 2")
-  m <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(p)))
+  m <- suppressWarnings(vellum::vl_scene_model(vellum::as_vellum_scene(p)))
   # the point layer still draws
   expect_true("point" %in% m$elements$mark)
   # a smooth through one x value is dropped the same way
@@ -517,7 +517,7 @@ test_that("a plot with no y at all names the missing axis", {
 })
 
 test_that("mark_rug() works on one axis alone", {
-  m <- vellum::scene_model(vellum::as_vellum_scene(
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(
     vplot(mtcars) |> mark_rug(x = mpg)
   ))
   # one tick per row

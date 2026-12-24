@@ -14,7 +14,7 @@ band_rows <- function(p, mark) {
 # The fill elements of the scene: per polygon or path, its number of runs
 # (sub-paths) and its vertex count.
 band_shapes <- function(p) {
-  s <- vellum::as_scene_spec(suppressWarnings(vellum::as_vellum_scene(p)))
+  s <- vellum::vl_as_scene_spec(suppressWarnings(vellum::as_vellum_scene(p)))
   val <- function(x) if (is.list(x) && !is.null(x$v)) x$v else x
   out <- list()
   walk <- function(node) {
@@ -208,7 +208,7 @@ test_that("a ribbon with xmin/xmax and no ymin/ymax is horizontal", {
   h <- vplot(dv) |> mark_ribbon(y = y, xmin = lo, xmax = hi)
   v <- vplot(dv) |> mark_ribbon(x = y, ymin = lo, ymax = hi)
   poly <- function(p) {
-    s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+    s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
     val <- function(x) if (is.list(x) && !is.null(x$v)) x$v else x
     out <- NULL
     walk <- function(node) {
@@ -291,7 +291,7 @@ test_that("mark_path()'s warning names mark_path()", {
 
 compile <- function(p) vellum::as_vellum_scene(p)
 polygons <- function(p) {
-  el <- vellum::scene_model(compile(p))$elements
+  el <- vellum::vl_scene_model(compile(p))$elements
   el[el$mark == "polygon", ]
 }
 
@@ -438,7 +438,7 @@ test_that("a fill varying within a violin or ridge is dropped, as ggplot2 does",
 # The polygons (fills) and lines (outlines) inside the layer groups, with
 # their gpar alpha (NA when unset, i.e. opaque).
 da_parts <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   out <- list(fill = numeric(), line = numeric())
   val <- function(x) if (is.list(x)) x$v else x
   grab <- function(node, inside) {
@@ -994,13 +994,13 @@ test_that("a mapped colour / alpha styles each rule, not just the first", {
   # and the colours drawn are the two the legend shows
   p <- base |> mark_rule(data = r, yintercept = yi, color = g)
   cols <- character()
-  draw <- .draw
+  real_draw <- .draw
   local_mocked_bindings(
     .draw = function(scene, grob, rows = NULL) {
       if (inherits(grob, "vellum::grob_segments")) {
         cols <<- c(cols, grob@ecol %||% grob@gp@col)
       }
-      draw(scene, grob, rows)
+      real_draw(scene, grob, rows)
     },
     .package = "vellumplot"
   )
@@ -1011,14 +1011,14 @@ test_that("a mapped colour / alpha styles each rule, not just the first", {
 
 test_that("a single-colour segment layer keeps its colour in the gpar", {
   d <- data.frame(x = 1:4, y = 1:4, xe = 2:5, ye = 2:5)
-  draw <- .draw
+  real_draw <- .draw
   seen <- list()
   local_mocked_bindings(
     .draw = function(scene, grob, rows = NULL) {
       if (inherits(grob, "vellum::grob_segments")) {
         seen[[length(seen) + 1L]] <<- list(ecol = grob@ecol, col = grob@gp@col)
       }
-      draw(scene, grob, rows)
+      real_draw(scene, grob, rows)
     },
     .package = "vellumplot"
   )
@@ -1040,8 +1040,8 @@ test_that("a single-colour segment layer keeps its colour in the gpar", {
 })
 
 # A mapped `linewidth` on a line / step: one tapered stroke per series, via
-# `lines_grob(lwd_profile = <one width per vertex>)` (#165), falling back to one
-# constant width per segment (`segments_grob(lwd = <vector>)`) where a profile
+# `vl_lines_grob(lwd_profile = <one width per vertex>)` (#165), falling back to one
+# constant width per segment (`vl_segments_grob(lwd = <vector>)`) where a profile
 # can't express the series. On a segment: one width per element.
 
 df <- data.frame(
@@ -1066,11 +1066,11 @@ mark_widths <- function(plot, layer = "layer-1") {
 # (a filled outline in SVG, so it has no `stroke-width` to parse).
 drawn_grobs <- function(plot) {
   got <- list()
-  draw <- .draw
+  real_draw <- .draw
   testthat::local_mocked_bindings(
     .draw = function(scene, grob, rows = NULL) {
       got[[length(got) + 1L]] <<- list(grob = grob, rows = rows)
-      draw(scene, grob, rows)
+      real_draw(scene, grob, rows)
     },
     .package = "vellumplot"
   )
@@ -1146,7 +1146,7 @@ test_that("a mapped linewidth draws one tapered stroke, one width per vertex", {
   expect_length(mark_widths(p), 0L)
 })
 
-test_that("a tapered stroke is one element per series in scene_model()", {
+test_that("a tapered stroke is one element per series in vl_scene_model()", {
   d <- data.frame(
     x = rep(1:5, 2),
     y = c(1:5, 5:1),
@@ -1156,11 +1156,11 @@ test_that("a tapered stroke is one element per series in scene_model()", {
   p <- vplot(d) |>
     mark_line(x = x, y = y, linewidth = w, color = g, data_id = g)
   sc <- vellum::as_vellum_scene(p)
-  el <- vellum::scene_model(sc)$elements
+  el <- vellum::vl_scene_model(sc)$elements
   mine <- el[!is.na(el$key) & el$key %in% c("a", "b"), ]
   expect_identical(sort(mine$key), c("a", "b"))
   expect_true(all(mine$mark == "line"))
-  geo <- vellum::element_geometry(sc)
+  geo <- vellum::vl_element_geometry(sc)
   geo <- geo[!is.na(geo$key) & geo$key %in% c("a", "b"), ]
   # each series is one polyline through its own five vertices
   expect_identical(as.vector(table(geo$key)), c(5L, 5L))
@@ -1504,7 +1504,7 @@ test_that("explicit limits, discrete axes and other marks are unchanged", {
 
 # The drawn bars of panel 1, in scene units, ordered left to right.
 .bar_rects <- function(p) {
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   r <- el[el$mark == "rect" & el$panel == "panel-1-1", ]
   r <- r[-which.max(r$w * r$h), ] # the panel background
   r[order(r$x), ]
@@ -1614,7 +1614,7 @@ test_that("overlapping points of different colours paint in row order", {
   expect_length(pts, 1L)
   expect_equal(pts[[1]]$rows, 1:3)
   # the third row (a) is drawn last, on the second (b), as in ggplot2
-  svg <- vellum::scene_svg(s)
+  svg <- vellum::vl_scene_svg(s)
   layer <- regmatches(
     svg,
     regexpr('data-vellum-id="layer-1-point[^>]*>.*?</g>', svg, perl = TRUE)
@@ -1638,7 +1638,7 @@ test_that("rows of different opacities paint in row order, as in ggplot2", {
     id = c("r1", "r2", "r3")
   )
   painted <- function(p) {
-    el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
     el$key[el$key %in% df$id]
   }
   expect_identical(

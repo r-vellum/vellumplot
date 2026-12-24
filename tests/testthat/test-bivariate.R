@@ -165,7 +165,7 @@ test_that("the bivariate legend measures and draws in every legend position", {
   expect_gt(vellumplot:::.bi_geom(g, m)$width, geo$width)
   for (pos in c("right", "bottom", "top", "left")) {
     q <- p |> theme(legend.position = pos)
-    expect_no_error(vellum::scene_raster(q))
+    expect_no_error(vellum::vl_scene_raster(q))
   }
 })
 
@@ -174,7 +174,7 @@ test_that("legend swatches and sf features are keyed for hover", {
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
   nc <- bi_class(nc, BIR74, SID74)
   p <- vplot(nc) |> mark_sf(fill = bi_class, tooltip = NAME)
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   sw <- el[grepl("^legend:", el$key), ]
   expect_identical(sw$key, paste0("legend:fill:", vellumplot:::.bi_levels(3)))
   expect_identical(sw$meta[[1]]$legend_for, "fill:1-1")

@@ -7,14 +7,14 @@ test_that("as_vellum_scene() returns a vellum scene", {
   expect_true(inherits(sc, "vellum::vellum_scene"))
 })
 
-test_that("render_plot() writes a PNG; render() dispatches through the seam", {
+test_that("render_plot() writes a PNG; vl_render() dispatches through the seam", {
   p <- cars_pts()
   f1 <- local_tempfile(fileext = ".png")
   render_plot(p, f1)
   expect_true(file.exists(f1) && file.info(f1)$size > 0)
 
   f2 <- local_tempfile(fileext = ".png")
-  vellum::render(p, f2)
+  vellum::vl_render(p, f2)
   expect_true(file.exists(f2) && file.info(f2)$size > 0)
 })
 
@@ -67,7 +67,7 @@ test_that("a discrete colour scale maps each level to a distinct colour", {
 
 # The `scales` panel-meta convention: vellumplot attaches a per-axis scale
 # descriptor to each cartesian data panel's viewport `meta`, surfaced by vellum as
-# `scene_model()$panels$meta[[i]]$scales` and read by a host (vellumwidget) to map
+# `vl_scene_model()$panels$meta[[i]]$scales` and read by a host (vellumwidget) to map
 # device pixels back to data values. See `.panel_scales_meta()` / `.axis_scale_desc()`.
 
 # The scales descriptor of the "panel-1-1" data panel, or NULL.
@@ -208,7 +208,7 @@ test_that("a discrete colour scale attaches no colorbar descriptor / filter_valu
 
 test_that("a cartesian data panel is emitted pannable, with gridlines tagged role=grid", {
   df <- data.frame(x = 1:5, y = 1:5)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
     vplot(df) |> mark_point(x = x, y = y)
   ))
   expect_match(svg, 'data-vellum-pan="panel-1-1"', fixed = TRUE) # inner pan group
@@ -218,14 +218,14 @@ test_that("a cartesian data panel is emitted pannable, with gridlines tagged rol
 
 test_that("a polar panel is not pannable (linear pan/zoom wouldn't be axis-aware)", {
   df <- data.frame(g = factor(c("a", "b", "c")), n = c(3, 5, 2))
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
     vplot(df) |> mark_bar(x = g, y = n) |> coord_polar()
   ))
   expect_no_match(svg, 'data-vellum-pan="', fixed = TRUE)
 })
 
 # Layout introspection: structural viewports carry stable names (so vellum's
-# why_size()/render(debug=) work on a compiled plot), and geom layers carry a
+# vl_why_size()/vl_render(debug=) work on a compiled plot), and geom layers carry a
 # per-layer SVG id.
 
 test_that("structural viewports are named and resolvable via why_size", {
@@ -244,7 +244,7 @@ test_that("structural viewports are named and resolvable via why_size", {
     "legend",
     "strip-1-1"
   )) {
-    w <- vellum::why_size(scene, nm)
+    w <- vellum::vl_why_size(scene, nm)
     expect_s3_class(w, "vellum_why_size")
     expect_gt(w$width_mm, 0)
     expect_gt(w$height_mm, 0)
@@ -254,15 +254,15 @@ test_that("structural viewports are named and resolvable via why_size", {
 test_that("facet_grid strips are named by row/col", {
   p <- cars_pts() |> facet_grid(am ~ cyl)
   scene <- vellum::as_vellum_scene(p)
-  expect_gt(vellum::why_size(scene, "strip-col-1")$width_mm, 0)
-  expect_gt(vellum::why_size(scene, "strip-row-1")$height_mm, 0)
+  expect_gt(vellum::vl_why_size(scene, "strip-col-1")$width_mm, 0)
+  expect_gt(vellum::vl_why_size(scene, "strip-row-1")$height_mm, 0)
 })
 
 test_that("free facet_grid scales draw one axis per row and column on the outer edge, as ggplot2", {
   axes <- function(p) {
     grep(
       "^axis-[xy]-",
-      vellum::node_names(vellum::as_vellum_scene(p)),
+      vellum::vl_node_names(vellum::as_vellum_scene(p)),
       value = TRUE
     )
   }
@@ -282,7 +282,7 @@ test_that("free facet_grid scales draw a secondary axis per row and column from 
     facet_grid(rows = vars(vs), cols = vars(am), scales = "free") |>
     scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "dbl")) |>
     scale_x_continuous(sec.axis = dup_axis())
-  nodes <- vellum::node_names(vellum::as_vellum_scene(p))
+  nodes <- vellum::vl_node_names(vellum::as_vellum_scene(p))
   expect_length(grep("^axis-y2-[0-9]+$", nodes), 2L)
   expect_length(grep("^axis-x2-[0-9]+$", nodes), 2L)
   # each row's secondary labels come from that row's scale: the top row
@@ -298,7 +298,7 @@ test_that("free facet_grid scales draw a secondary axis per row and column from 
   q <- cars_pts() |>
     facet_grid(rows = vars(vs), scales = "free_y") |>
     guides(y.sec = guide_axis())
-  expect_no_warning(nodes <- vellum::node_names(vellum::as_vellum_scene(q)))
+  expect_no_warning(nodes <- vellum::vl_node_names(vellum::as_vellum_scene(q)))
   expect_length(grep("^axis-y2-[0-9]+$", nodes), 2L)
 })
 
@@ -313,10 +313,14 @@ test_that("a secondary axis with free facet_wrap scales still aborts", {
   expect_warning(vellum::as_vellum_scene(q), "facet_wrap")
 })
 
-test_that("render(debug = TRUE) draws the layout overlay", {
+test_that("vl_render(debug = TRUE) draws the layout overlay", {
   p <- cars_pts()
   f <- local_tempfile(fileext = ".png")
-  expect_no_error(vellum::render(vellum::as_vellum_scene(p), f, debug = TRUE))
+  expect_no_error(vellum::vl_render(
+    vellum::as_vellum_scene(p),
+    f,
+    debug = TRUE
+  ))
   expect_gt(file.info(f)$size, 0)
 })
 
@@ -337,7 +341,7 @@ test_that("the layer id is stamped without disturbing raster output", {
   expect_renders(p)
 })
 
-# Pixel tests: probe the rendered raster (via vellum::scene_raster()). These
+# Pixel tests: probe the rendered raster (via vellum::vl_scene_raster()). These
 # confirm marks land where the trained scales map them and that colour encodings
 # actually paint.
 
@@ -440,7 +444,7 @@ test_that("facet_wrap over a discrete variable", {
 })
 
 # Cross-layer contract: vellumplot compiles to vellum's scene, and depends on the
-# shape of `scene_model()` and the SVG `data-vellum-id` attribute. These tests
+# shape of `vl_scene_model()` and the SVG `data-vellum-id` attribute. These tests
 # assert that dependency explicitly, so a schema change in vellum (caught by the
 # nightly run against vellum's `main`) fails loudly here rather than as an
 # incidental interactivity-test failure. The contract is specified in vellum's
@@ -448,7 +452,7 @@ test_that("facet_wrap over a discrete variable", {
 
 df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 
-test_that("scene_model() exposes the element columns vellumplot reads", {
+test_that("vl_scene_model() exposes the element columns vellumplot reads", {
   p <- vplot(df) |>
     mark_point(x = wt, y = mpg, tooltip = model, data_id = model)
   m <- scene_model_of(p)
@@ -517,12 +521,12 @@ test_that("provenance id joins to the SVG data-vellum-id (the documented join ke
   ids <- vapply(prov, function(r) r$id, character(1))
 
   # every provenance id surfaces as a data-vellum-id in the SVG ...
-  svg <- vellum::scene_svg(sc)
+  svg <- vellum::vl_scene_svg(sc)
   for (id in ids) {
     expect_match(svg, paste0('data-vellum-id="', id, '"'), fixed = TRUE)
   }
   # ... and as an `id` in the scene_model element table.
-  model_ids <- unique(stats::na.omit(vellum::scene_model(sc)$elements$id))
+  model_ids <- unique(stats::na.omit(vellum::vl_scene_model(sc)$elements$id))
   expect_true(all(ids %in% model_ids))
 })
 
@@ -541,8 +545,8 @@ test_that("a mixed plot clips the panel and overlays only the boundary mark", {
 
   # The boundary annotation gets its own unclipped sibling viewport (so the
   # ordinary points still clip to the panel), which a plain plot never creates.
-  expect_no_error(vellum::why_size(sc_mixed, "panel-1-1-overlay"))
-  expect_error(vellum::why_size(sc_plain, "panel-1-1-overlay"))
+  expect_no_error(vellum::vl_why_size(sc_mixed, "panel-1-1-overlay"))
+  expect_error(vellum::vl_why_size(sc_plain, "panel-1-1-overlay"))
 
   # The plot still renders and both marks are present.
   expect_renders(mixed)
@@ -555,5 +559,5 @@ test_that("a pure graph plot stays fully unclipped (no overlay split, unchanged)
   sc <- vellum::as_vellum_scene(p)
   # All layers are boundary marks, so the panel itself is unclipped and there is
   # no overlay split -- byte-identical to the previous behaviour.
-  expect_error(vellum::why_size(sc, "panel-1-1-overlay"))
+  expect_error(vellum::vl_why_size(sc, "panel-1-1-overlay"))
 })

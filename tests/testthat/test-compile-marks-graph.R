@@ -40,7 +40,7 @@ flow_meta <- function(el, field) {
 }
 
 flow_keyed_elements <- function(p) {
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   el[!is.na(el$key), , drop = FALSE]
 }
 
@@ -152,7 +152,7 @@ test_that("a static flow map stays unkeyed", {
   skip_if_not_installed("edgebundle")
   p <- vgraph(flow_star_graph(), layout = "stress") |>
     mark_flow_map(root = "v1", weight = w)
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   expect_true(all(is.na(el$key)))
 })
 
@@ -246,7 +246,7 @@ edge_caps <- function(p) {
     }
     invisible()
   }
-  walk(vellum::as_scene_spec(as_vellum_scene(p)))
+  walk(vellum::vl_as_scene_spec(as_vellum_scene(p)))
   do.call(cbind, out)
 }
 

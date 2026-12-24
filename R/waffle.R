@@ -135,7 +135,7 @@ vwaffle <- function(
   # one grob, each cell with its own fill
   .draw(
     scene,
-    vellum::rect_grob(
+    vellum::vl_rect_grob(
       x = npc(cx),
       y = npc(cy),
       width = npc(rep(cw * (1 - pad), n)),

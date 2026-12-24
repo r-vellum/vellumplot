@@ -44,7 +44,7 @@ identical(as_spec(spec_from_json(json))$layers, as_spec(p)$layers)
 
 The serializer covers the **encoding-level grammar** exactly. Anything a portable
 document cannot carry — custom transform *functions*, gradient paints,
-hand-drawn `sketch()` geometry, a secondary axis whose transform is an R
+hand-drawn `vl_sketch()` geometry, a secondary axis whose transform is an R
 function rather than a formula, `sf` CRS objects, per-layer data — is
 **refused** with a classed `vellumplot_unserializable` error naming the
 slot, never silently dropped. A pattern fill from `pattern_stripe()` and its

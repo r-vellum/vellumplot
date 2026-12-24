@@ -40,7 +40,7 @@ does not name.}
 }
 \value{
 \code{label_value()} and \code{label_both()} return a list of character
-vectors, \code{label_parsed()} a list of lists of \code{\link[=tex]{tex()}} labels. \code{label_wrap_gen()} and \code{as_labeller()} return a labeller
+vectors, \code{label_parsed()} a list of lists of \code{\link[=vl_tex]{vl_tex()}} labels. \code{label_wrap_gen()} and \code{as_labeller()} return a labeller
 function.
 }
 \description{
@@ -53,7 +53,7 @@ the \code{labeller} argument of \code{\link[=facet_wrap]{facet_wrap()}} or \code
 \item \code{label_both()} shows the variable name and the value (\code{"cyl: 4"}).
 \item \code{label_parsed()} reads each value as R's plotmath notation and typesets
 it as math (\code{"alpha[1]"} shows as a subscripted alpha), as ggplot2's
-\code{label_parsed()} does; see \code{\link[=plotmath]{plotmath()}}. With several facet variables,
+\code{label_parsed()} does; see \code{\link[=vl_plotmath]{vl_plotmath()}}. With several facet variables,
 \code{multi_line = FALSE} joins them as plotmath's \code{list(a, b)}.
 \item \code{label_wrap_gen()} returns a labeller that wraps long values onto several
 lines of at most \code{width} characters.
@@ -73,7 +73,7 @@ The declarative labellers (\code{label_value}, \code{label_both}, \code{label_pa
 A labeller is a function of one argument, \code{labels}: a data frame with one
 character column per facet variable (named after it) and one row per strip.
 It returns a list of character vectors, one per line of the strip (or of
-lists of rich labels, \code{\link[=md]{md()}} or \code{\link[=tex]{tex()}}, as \code{label_parsed()} does). With
+lists of rich labels, \code{\link[=vl_md]{vl_md()}} or \code{\link[=vl_tex]{vl_tex()}}, as \code{label_parsed()} does). With
 several facet variables on one side, \code{multi_line = TRUE} puts each variable
 on its own line of the strip, and \code{multi_line = FALSE} joins them into one
 line, separated by \code{", "}.

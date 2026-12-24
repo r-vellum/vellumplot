@@ -368,7 +368,7 @@ test_that("a faceted graph caps each kept edge at its own endpoints", {
       }
       invisible()
     }
-    walk(vellum::as_scene_spec(as_vellum_scene(p)))
+    walk(vellum::vl_as_scene_spec(as_vellum_scene(p)))
     do.call(cbind, out)
   }
   g <- igraph::make_ring(6)
@@ -396,7 +396,7 @@ faceted_flow_graph <- function() {
 
 # The flow layer's lines_grob count per panel.
 panel_lines <- function(p) {
-  s <- vellum::as_scene_spec(as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- character()
   walk <- function(node, panel) {

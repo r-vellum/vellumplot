@@ -65,7 +65,7 @@ A \code{vellum_pattern} object, usable as a \code{fill} value.
 }
 \description{
 Build a tiling \strong{pattern} to use as a constant \code{fill} value on a filled mark,
-the texture counterpart of \code{\link[=linear_gradient]{linear_gradient()}}. Distinguishing regions by
+the texture counterpart of \code{\link[=vl_linear_gradient]{vl_linear_gradient()}}. Distinguishing regions by
 texture (not only hue) keeps a plot legible in greyscale print and under
 colour-vision deficiency. Each constructor assembles a small tile and returns a
 \code{vellum_pattern} (via \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}}); pass it straight to \code{fill}:
@@ -88,5 +88,5 @@ df <- data.frame(g = c("a", "b", "c"), n = c(3, 5, 2))
 vplot(df) |> mark_bar(x = g, y = n, fill = pattern_crosshatch())
 }
 \seealso{
-\code{\link[=linear_gradient]{linear_gradient()}}, \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}}
+\code{\link[=vl_linear_gradient]{vl_linear_gradient()}}, \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}}
 }

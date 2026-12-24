@@ -85,7 +85,7 @@ grey). Designed perceptual palettes such as the default `Batlow` or any
 `hcl.colors()` name are already uniform and unchanged. To blend in sRGB (or CIE
 Lab) instead, set `options(vellumplot.color.interpolation = "srgb")` (or `"lab"`).
 A gradient *fill* opts in per gradient with
-`linear_gradient(..., interpolation = "oklab")`.
+`vl_linear_gradient(..., interpolation = "oklab")`.
 
 ## Binned colour
 
@@ -551,28 +551,28 @@ scale alone.
 
 ## Rich titles
 
-Any scale `name` (and any `labs()` title) accepts `md()`, a small markdown
+Any scale `name` (and any `labs()` title) accepts `vl_md()`, a small markdown
 subset for bold, italic, superscript, subscript, and coloured spans. Handy for
 units and formulae.
 
 ```{r}
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = hp) |>
-  scale_color_continuous(name = md("Power (hp m^2^)"))
+  scale_color_continuous(name = vl_md("Power (hp m^2^)"))
 ```
 
 ### Math in a plot
 
-For real formulae, `tex()` takes TeX notation and `plotmath()` R's plotmath
-notation (what ggplot2 reads with `parse = TRUE`); `md()` labels take inline
+For real formulae, `vl_tex()` takes TeX notation and `vl_plotmath()` R's plotmath
+notation (what ggplot2 reads with `parse = TRUE`); `vl_md()` labels take inline
 math between `$` signs. vellum typesets the math itself, the same in PNG, SVG,
 PDF and the widget. A math label goes in every title, a discrete legend's
 `labels =` (a list, one label per key), `mark_text()` / `mark_label()`
 (`parse = TRUE` reads a column as plotmath), `annotate()`, and the facet
 strips through `label_parsed`. A plotmath `expression()` given to `labs()`, a
-scale's `name` or a guide's `title` is typeset through `plotmath()` for you.
+scale's `name` or a guide's `title` is typeset through `vl_plotmath()` for you.
 Alt text and the SVG's accessible title and description read a math title as
-plain text (`tex("\\alpha^{2}")` reads "α^2"); tooltips show the TeX source.
+plain text (`vl_tex("\\alpha^{2}")` reads "α^2"); tooltips show the TeX source.
 
 ```{r}
 #| fig.height: 4
@@ -587,11 +587,11 @@ vplot(d) |>
   mark_line(x = x, y = y, color = g) |>
   mark_text(x = x, y = y, label = lab, parse = TRUE, nudge_y = 4) |>
   facet_wrap(~f, labeller = label_parsed) |>
-  scale_color_discrete(labels = list(tex("e^{x}"), tex("2x - 1"))) |>
+  scale_color_discrete(labels = list(vl_tex("e^{x}"), vl_tex("2x - 1"))) |>
   labs(
-    title = md("Growth with rate $\\lambda$ per **step**"),
-    x = tex("t\\ (\\mathrm{s})"),
-    y = plotmath("hat(N)[t]")
+    title = vl_md("Growth with rate $\\lambda$ per **step**"),
+    x = vl_tex("t\\ (\\mathrm{s})"),
+    y = vl_plotmath("hat(N)[t]")
   )
 ```
 

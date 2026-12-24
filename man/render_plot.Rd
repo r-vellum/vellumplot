@@ -13,7 +13,7 @@ render_plot(plot, path, text = "native", dpi = NULL, cvd = "none")
 
 \item{text}{For SVG and PowerPoint output, how text is written: \code{"native"}
 (default) for selectable, editable text, \code{"outline"} for glyph outlines
-(see \code{\link[vellum:render]{vellum::render()}}). Ignored for PNG and PDF.}
+(see \code{\link[vellum:vl_render]{vellum::vl_render()}}). Ignored for PNG and PDF.}
 
 \item{dpi}{Output resolution in dots per inch. \code{NULL} (default) uses the
 plot's authored resolution (set on \code{\link[=vplot]{vplot()}}); a number overrides it for
@@ -35,14 +35,14 @@ written unsimulated, with a warning.}
 \description{
 Compiles a \link{PlotSpec} into a \code{\link[vellum:vl_scene]{vellum::vl_scene()}} and writes it. The output
 format is taken from the file extension (\code{.png}, \code{.svg}, \code{.pdf} or \code{.pptx}).
-\code{\link[vellum:render]{vellum::render()}} also works on a plot directly, dispatching through the
+\code{\link[vellum:vl_render]{vellum::vl_render()}} also works on a plot directly, dispatching through the
 \code{as_vellum_scene()} seam.
 }
 \details{
 A \code{.pptx} path writes a one-slide PowerPoint file of editable shapes at the
 plot's size, with no other package needed. For several
-slides use \code{\link[vellum:pptx_pages]{vellum::pptx_pages()}}, and to place a plot on a slide of an
-officer deck wrap it in \code{\link[vellum:as_dml]{vellum::as_dml()}} for \code{officer::ph_with()}.
+slides use \code{\link[vellum:vl_pptx_pages]{vellum::vl_pptx_pages()}}, and to place a plot on a slide of an
+officer deck wrap it in \code{\link[vellum:vl_as_dml]{vellum::vl_as_dml()}} for \code{officer::ph_with()}.
 }
 \examples{
 p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)

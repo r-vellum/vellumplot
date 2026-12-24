@@ -32,14 +32,14 @@ if their packages are absent.
 | `10-facets.R`             | facet_wrap, facet_grid, free scales, resolve_scale |
 | `11-positions.R`          | jitter, stack, dodge, fill |
 | `12-themes.R`             | built-in themes, legend positions, custom elements |
-| `13-labels-richtext.R`    | labs, tags, captions, `md()` rich text |
+| `13-labels-richtext.R`    | labs, tags, captions, `vl_md()` rich text |
 | `14-annotations.R`        | annotate text / label / point / segment / rect |
 | `15-composition.R`        | concat, wrap_plots, design, spacer, inset, tags, repeat_ |
 | `16-datashade-blend.R`    | datashading millions of points, auto, blend modes |
-| `17-introspection.R`      | layout debug overlay, `why_size()`, per-layer SVG ids |
+| `17-introspection.R`      | layout debug overlay, `vl_why_size()`, per-layer SVG ids |
 | `18-spatial-maps.R`       | sf geometries, choropleths, classed breaks, `coord_sf` projection (needs `sf`) |
 | `19-datashader-census.R`  | datashader's 306M-point US Census map: density + additive per-race shading (needs `arrow`/`dplyr` + a 1.44 GB download) |
 | `20-networks.R`           | igraph node-link diagrams: stress/other layouts, node & edge aesthetics, filtered labels, directed arrows, self-loops, edge-width legend, large-graph batching (needs `igraph`/`graphlayouts`) |
-| `21-cyberpunk-effects.R`  | `theme_cyberpunk()`, `glow()` layer effect on lines/points, `linear_gradient()` fills |
+| `21-cyberpunk-effects.R`  | `theme_cyberpunk()`, `glow()` layer effect on lines/points, `vl_linear_gradient()` fills |
 | `22-layer-effects.R`      | `outline()`, `shadow()`, composing effects |
-| `23-sketch.R`             | hand-drawn `sketch()` marks, fill styles, `theme_sketch()`, per-element / per-layer control, cross-backend |
+| `23-sketch.R`             | hand-drawn `vl_sketch()` marks, fill styles, `theme_sketch()`, per-element / per-layer control, cross-backend |

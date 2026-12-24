@@ -1,7 +1,7 @@
 # The polar wedges a plot draws: one row per sector, its angles (radians)
 # and its inner and outer radii (panel-native), in drawing order.
 polar_sectors <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x) && !is.null(x$v)) x$v else x
   num <- function(x) {
     unlist(val(if (is.list(x) && !is.null(x$value)) x$value else x))

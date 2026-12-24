@@ -302,7 +302,7 @@ test_that("a fixed-aspect inset whose frame overruns its box one way shrinks the
   s <- suppressWarnings(vellum::as_vellum_scene(
     inset(pt, wide, left = .8, bottom = .8, right = .98, top = .98)
   ))
-  m <- vellum::scene_model(s)$panels
+  m <- vellum::vl_scene_model(s)$panels
   bg <- m[m$name == "cell-1-inset-1-plot-background", ]
   panel <- m[m$name == "cell-1-panel-1-1", ]
   # the inset's box is narrower than the 18% of the panel it was given
@@ -518,7 +518,7 @@ test_that("the collected legend wraps into columns when it overruns", {
     width = 5
   )
   s <- suppressMessages(suppressWarnings(vellum::as_vellum_scene(comp)))
-  pan <- vellum::scene_model(s)$panels
+  pan <- vellum::vl_scene_model(s)$panels
   lg <- pan[pan$name == "legend", ]
   # the legend keeps inside its box (it ran off the bottom before)
   expect_lte(lg$y1, lg$py1)
@@ -591,7 +591,7 @@ test_that("an extreme-aspect inset shrinks its box and gives back its empty labe
         inset(pt, q, left = .5, bottom = .5, right = .95, top = .95)
       )
     )
-    m <- vellum::scene_model(s)$panels
+    m <- vellum::vl_scene_model(s)$panels
     panel <- m[m$name == "cell-1-panel-1-1", ]
     bg <- m[m$name == "cell-1-inset-1-plot-background", ]
     list(
@@ -618,7 +618,7 @@ test_that("an extreme-aspect inset shrinks its box and gives back its empty labe
 # rows a too-short plot or composition gives up.
 
 scene_text <- function(p) {
-  x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  x <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   unname(x[grepl("label\\.v[0-9]*$", names(x))])
 }
 
@@ -634,7 +634,7 @@ ticks_wrapped <- function(p) {
     }
     do.call(c, lapply(x, walk))
   }
-  g <- walk(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  g <- walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
   unname(vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA))
 }
@@ -646,7 +646,7 @@ long_bars <- function(width = 4, height = 3) {
 }
 
 panel_heights <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$panels
   m <- m[grepl("panel-", m$name), , drop = FALSE]
   stats::setNames(m$y1 - m$y0, m$name)
 }
@@ -950,7 +950,7 @@ test_that("a sparkline keeps axis styling its user asked for", {
       scene_text(theme_bw(big) |> theme(axis.text.y = element_text()))
   ))
   # without it, the theme's axes stay blank, its grid and background drawn
-  bw <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(theme_bw(big))))
+  bw <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(theme_bw(big))))
   expect_true("grey90" %in% bw) # panel grid
   expect_true("white" %in% bw) # panel background
   expect_false(any(c("2", "4", "6") %in% scene_text(theme_bw(big))))

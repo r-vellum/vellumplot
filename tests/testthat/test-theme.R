@@ -199,13 +199,13 @@ test_that("a bigger legend.key.size widens the reserved legend column", {
 
 # Every fill value in the compiled scene (gpar fills and per-shape fills).
 dd_fills <- function(p) {
-  s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  s <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   tolower(s[grepl("fill(\\.v[0-9]*)?$", names(s)) & !grepl("_t$", names(s))])
 }
 
 # Every stroke value in the compiled scene.
 dd_cols <- function(p) {
-  s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  s <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   tolower(s[grepl("gp\\.col(\\.v)?$", names(s))])
 }
 
@@ -283,7 +283,7 @@ test_that(".contrast_ratio() matches the WCAG formula", {
 # pixels iff blanking it changes the rendered image.
 
 diff_px <- function(p1, p2) {
-  sum(vellum::scene_raster(p1) != vellum::scene_raster(p2))
+  sum(vellum::vl_scene_raster(p1) != vellum::vl_scene_raster(p2))
 }
 
 test_that("axis ticks draw ink (gray has ticks)", {

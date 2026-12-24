@@ -941,7 +941,7 @@ animate <- function(
     )
     for (slot in names(ft$bands)) {
       b <- ft$bands[[slot]]
-      sc <- vellum::draw(
+      sc <- vellum::vl_draw(
         sc,
         .band_text_grob(
           strings[[i]]$bands[[slot]],
@@ -955,9 +955,9 @@ animate <- function(
     recs <- ft$labels[[as.character(strings[[i]]$near)]]
     for (key in names(recs)) {
       r <- recs[[key]]
-      sc <- vellum::draw(
+      sc <- vellum::vl_draw(
         sc,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           strings[[i]]$labels[[key]],
           just = r$just,
           rot = r$rot,
@@ -1940,7 +1940,7 @@ anim_frame <- function(filename, animation, frame = NULL, scale = 1) {
 .anim_element_count <- function(animation) {
   sc <- animation@scenes[[1L]]
   m <- tryCatch(
-    vellum::scene_model(vellum::as_vellum_scene(sc)),
+    vellum::vl_scene_model(vellum::as_vellum_scene(sc)),
     error = function(e) NULL
   )
   if (is.null(m)) 0L else nrow(m$elements)
@@ -2137,7 +2137,7 @@ anim_frame <- function(filename, animation, frame = NULL, scale = 1) {
 # Printing an animation shows the first keyframe as a still preview (in an
 # interactive device) and reports how to write it.
 S7::method(print, vellum_animation) <- function(x, ...) {
-  vellum::display(x@scenes[[1L]])
+  vellum::vl_display(x@scenes[[1L]])
   total <- .anim_total_frames(x)
   cli::cli_inform(
     "A {.cls vellum_animation}: {length(x@scenes)} state{?s}, {total} frame{?s} at {x@fps} fps. Write it with {.fn anim_save}."

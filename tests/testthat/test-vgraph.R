@@ -685,7 +685,7 @@ test_that("independent node/edge colour + edge label + arrow spec render", {
 
 # Per-element meta from the compiled scene, for a given mark kind.
 .graph_elem_meta <- function(p) {
-  sm <- vellum::scene_model(vellum::as_vellum_scene(p))
+  sm <- vellum::vl_scene_model(vellum::as_vellum_scene(p))
   sm$elements
 }
 
@@ -788,7 +788,7 @@ test_that("a two-vertex graph lays out without a recycling warning", {
   expect_no_warning(.graph_layout(d))
   expect_equal(.graph_layout(d), matrix(c(0, 0, 1, 0), 2, 2, byrow = TRUE))
   p <- vgraph(d) |> mark_edges() |> mark_nodes()
-  expect_no_warning(vellum::scene_svg(vellum::as_vellum_scene(p)))
+  expect_no_warning(vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
 })
 
 # --- select_neighbours() preset ----------------------------------------------
@@ -958,7 +958,7 @@ test_that("spiral and steiner flow maps render", {
 
 # The stroke widths / fill count of the flow layer's own path elements.
 .flow_svg <- function(plot) {
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(plot))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(plot))
   parts <- strsplit(svg, "<g data-vellum-", fixed = TRUE)[[1]]
   mine <- parts[startsWith(parts, 'id="layer-1-')]
   list(
@@ -1045,7 +1045,7 @@ test_that("a sketched flow map keeps a plain stroke", {
   # `sketch` and `lwd_profile` cannot be combined upstream -- jittering a
   # ribbon's outline is a wobbly silhouette, not a wobbly pen -- so a sketched
   # flow map falls back to one uniform stroke per branch rather than erroring.
-  p <- .flow_plot(sketch = sketch(seed = 1))
+  p <- .flow_plot(sketch = vl_sketch(seed = 1))
   expect_no_error(vellum::as_vellum_scene(p))
   s <- .flow_svg(p)
   expect_gt(length(s$widths), 0L)
@@ -1082,7 +1082,7 @@ named_pie_ring <- function() {
 test_that("a single-category pie is a disc, without a radial seam", {
   skip_if_not_installed("igraph")
   p <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"))
-  e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  e <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   e <- e[!is.na(e$id) & grepl("node_pie", e$id), ]
   # A, B and D are one category each: discs; C is split: two wedges
   expect_identical(sum(e$mark == "circle"), 3L)
@@ -1090,7 +1090,7 @@ test_that("a single-category pie is a disc, without a radial seam", {
   # a donut's whole ring is outlined along its circles only
   q <- vgraph(named_pie_ring()) |>
     mark_node_pie(cols = c("a", "b"), inner = 0.5)
-  expect_no_error(vellum::scene_raster(vellum::as_vellum_scene(q)))
+  expect_no_error(vellum::vl_scene_raster(vellum::as_vellum_scene(q)))
 })
 
 test_that("pie wedge colours get a legend and follow the fill scale", {
@@ -1098,7 +1098,7 @@ test_that("pie wedge colours get a legend and follow the fill scale", {
   p <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"))
   b <- vellumplot:::.build_panels(p)
   expect_identical(as.character(b$scales$fill$levels), c("a", "b"))
-  expect_true("legend" %in% vellum::node_names(vellum::as_vellum_scene(p)))
+  expect_true("legend" %in% vellum::vl_node_names(vellum::as_vellum_scene(p)))
   # explicit wedge colours are the legend's colours
   pal <- c("#8c2d19", "#5f7f5a")
   q <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"), fill = pal)
@@ -1119,7 +1119,7 @@ test_that("a pie's size can be mapped, with a size legend", {
     scale_size(range = c(2, 6))
   b <- vellumplot:::.build_panels(p)
   expect_false(is.null(b$scales$size))
-  e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  e <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   e <- e[!is.na(e$id) & grepl("node_pie", e$id), ]
   # tot = 1, 3, 4, 4: the smallest node is the smallest glyph
   expect_gt(max(e$w), 2 * min(e$w))
@@ -1153,7 +1153,7 @@ test_that("a single-value R variable as a pie's size is a setting", {
   p <- vgraph(named_pie_ring()) |> mark_node_pie(cols = c("a", "b"), size = big)
   b <- vellumplot:::.build_panels(p)
   expect_null(b$scales$size)
-  e <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  e <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   e <- e[!is.na(e$id) & grepl("node_pie", e$id), ]
   # every glyph has the same size, as with the literal size = 5
   expect_equal(max(e$w), min(e$w), tolerance = 1e-4)
@@ -1351,7 +1351,7 @@ test_that("vdendrogram() labels only leaves, vertical for a top/bottom tree", {
   rotated <- function(p) {
     grepl(
       "rotate(-90",
-      vellum::scene_svg(vellum::as_vellum_scene(p)),
+      vellum::vl_scene_svg(vellum::as_vellum_scene(p)),
       fixed = TRUE
     )
   }
@@ -1365,7 +1365,7 @@ test_that("leaf labels justify away from the tree (not centred on the leaf)", {
   # Labels must clear the edges. A centred anchor would run the text
   # back over the edge; they should be end-/start-anchored so they sit outside.
   anchor <- function(p) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
     t <- regmatches(svg, gregexpr("<text[^>]*>[^<]+</text>", svg))[[
       1
     ]][1]

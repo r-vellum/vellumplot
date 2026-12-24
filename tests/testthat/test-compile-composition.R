@@ -29,7 +29,9 @@ cp_own <- function(plan, id, k = 1L) {
   tk <- plan$tracks
   tk$mm[tk$id == id & tk$k == k]
 }
-cp_panels <- function(x) vellum::scene_model(vellum::as_vellum_scene(x))$panels
+cp_panels <- function(x) {
+  vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
+}
 cp_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
 
 test_that("a merged track is the largest of its cells' (rows and columns)", {
@@ -171,7 +173,7 @@ test_that("aligned and independent cells draw through one drawer", {
 test_that("marginals draw in an aligned cell, its neighbours aligned", {
   m <- cp_plot() |> add_marginal()
   q <- cp_plot("hp", "qsec")
-  svg_of <- function(x) vellum::scene_svg(vellum::as_vellum_scene(x))
+  svg_of <- function(x) vellum::vl_scene_svg(vellum::as_vellum_scene(x))
   comp <- hconcat(m, q)
   expect_true(.comp_alignable(comp))
   # the marginals are drawn into their tracks (they used to vanish)
@@ -281,7 +283,7 @@ test_that("a collected legend comes from the plans the cells draw from", {
   expect_true("legend" %in% pan$name)
   expect_false(any(grepl("^cell-1-legend", pan$name)))
   # a single panel's per-panel legend joins the collected legend too
-  nm <- vellum::node_names(vellum::as_vellum_scene(hconcat(
+  nm <- vellum::vl_node_names(vellum::as_vellum_scene(hconcat(
     cp_plot(color = fcyl) |> guides(color = guide_legend(position = "panel")),
     cp_plot(color = fcyl) |> facet_wrap(~am),
     guides = "collect"
@@ -295,7 +297,7 @@ test_that("an aligned cell draws as a lone plot does (one drawer)", {
   q <- cp_plot("hp", "qsec")
   scene <- function(x) vellum::as_vellum_scene(x)
   panel <- function(x, name) {
-    pan <- vellum::scene_model(scene(x))$panels
+    pan <- vellum::vl_scene_model(scene(x))$panels
     pan[pan$name == name, , drop = FALSE]
   }
   # coord_trans(): the cell's panel is on the transformed scale (main drew
@@ -314,11 +316,11 @@ test_that("an aligned cell draws as a lone plot does (one drawer)", {
   }
   sk <- p |> theme_sketch()
   expect_equal(
-    n_sketch(vellum::get_node(scene(hconcat(sk, q)), "cell-1-panel-1-1")),
-    n_sketch(vellum::get_node(scene(sk), "panel-1-1"))
+    n_sketch(vellum::vl_get_node(scene(hconcat(sk, q)), "cell-1-panel-1-1")),
+    n_sketch(vellum::vl_get_node(scene(sk), "panel-1-1"))
   )
   # set_mask() / clip_to(): the cell's marks are masked as the lone plot's
-  svg <- function(x) vellum::scene_svg(scene(x))
+  svg <- function(x) vellum::vl_scene_svg(scene(x))
   n_mask <- function(x) lengths(regmatches(svg(x), gregexpr("<mask", svg(x))))
   reg <- data.frame(x = c(2, 4, 4, 2), y = c(15, 15, 30, 30))
   for (m in list(p |> set_mask(), p |> clip_to(reg))) {
@@ -351,7 +353,7 @@ test_that("a marginal and a secondary axis on one side do not align", {
     cp_plot("hp", "disp") |> scale_x_continuous(sec.axis = sec_axis(~ . * 2))
   )))
   # drawn in cells of their own (each with its own frame)
-  nm <- vellum::node_names(vellum::as_vellum_scene(hconcat(m, q)))
+  nm <- vellum::vl_node_names(vellum::as_vellum_scene(hconcat(m, q)))
   expect_true(all(c("cell-1-plot", "cell-2-plot") %in% nm))
 })
 
@@ -412,9 +414,11 @@ cb_mt <- transform(mtcars, fcyl = factor(cyl), one = "only")
 cb_plot <- function(x = "wt", y = "mpg", ...) {
   vplot(cb_mt) |> mark_point(x = .data[[x]], y = .data[[y]], ...)
 }
-cb_panels <- function(x) vellum::scene_model(vellum::as_vellum_scene(x))$panels
+cb_panels <- function(x) {
+  vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
+}
 cb_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
-cb_names <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
+cb_names <- function(x) vellum::vl_node_names(vellum::as_vellum_scene(x))
 
 test_that("an inset is laid out on its box", {
   pt <- cb_plot()
@@ -511,7 +515,7 @@ test_that("an aspect-locked inset keeps the rows its box has room for", {
       invokeRestart("muffleWarning")
     }
   )
-  pan <- vellum::scene_model(sc)$panels
+  pan <- vellum::vl_scene_model(sc)$panels
   p1 <- pan[grepl("inset-1-panel-1-1$", pan$name), ]
   side_mm <- min(p1$px1 - p1$px0, p1$py1 - p1$py0) * 25.4 / 96
   if (side_mm < 5) {
@@ -521,7 +525,7 @@ test_that("an aspect-locked inset keeps the rows its box has room for", {
       all = FALSE
     )
   }
-  expect_true(grepl("Wide map", vellum::scene_svg(sc), fixed = TRUE))
+  expect_true(grepl("Wide map", vellum::vl_scene_svg(sc), fixed = TRUE))
 })
 
 test_that("a table's sparklines are planned on their cells", {
@@ -529,11 +533,11 @@ test_that("a table's sparklines are planned on their cells", {
   df$trend <- list(c(1, 3, 2, 5), c(2, 2, 4, 3))
   vt <- vtable(df, spark = list(trend = "line"))
   pages <- list()
-  draw <- .draw_plot
+  real_draw <- .draw_plot
   local_mocked_bindings(
     .draw_plot = function(scene, spec, ..., page = NULL) {
       pages[[length(pages) + 1L]] <<- page
-      draw(scene, spec, ..., page = page)
+      real_draw(scene, spec, ..., page = page)
     }
   )
   vellum::as_vellum_scene(vt)
@@ -751,7 +755,7 @@ test_that("faceted cells align when their panel grids line up", {
 
 cls_mt <- transform(mtcars, fcyl = factor(cyl), fam = factor(am))
 cls_panels <- function(x) {
-  vellum::scene_model(vellum::as_vellum_scene(x))$panels
+  vellum::vl_scene_model(vellum::as_vellum_scene(x))$panels
 }
 cls_row <- function(pan, name) pan[pan$name == name, , drop = FALSE]
 
@@ -985,17 +989,17 @@ test_that("a cell-by-cell layout collects two different legends", {
 # aligned composition gives up with them.
 
 sec_text <- function(p) {
-  x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  x <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   unname(x[grepl("label\\.v[0-9]*$", names(x))])
 }
 
 sec_vp_names <- function(p) {
-  x <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  x <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   unique(unname(x[grepl("vp\\.name\\.v$", names(x))]))
 }
 
 sec_panels <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p))$panels
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$panels
   m <- m[grepl("panel-", m$name), , drop = FALSE]
   # (the panel viewports' own extents)
   m <- m[order(m$name), c("name", "px0", "py0", "px1", "py1")]
@@ -1118,7 +1122,7 @@ test_that("custom secondary breaks and labels keep a column aligned", {
 })
 
 test_that("secondary axes reach the widget under cell-scoped names", {
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(
     hconcat(sec_both(), sec_plain())
   ))
   for (nm in c(
@@ -1191,7 +1195,7 @@ test_that("long secondary x labels wrap in an aligned cell", {
     }
     do.call(c, lapply(x, walk))
   }
-  g <- walk(vellum::as_scene_spec(vellum::as_vellum_scene(comp)))
+  g <- walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(comp)))
   g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
   expect_length(g, 6L)
   expect_true(all(vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)))
@@ -1215,7 +1219,7 @@ sec_wrapped <- function(p) {
     }
     do.call(c, lapply(x, walk))
   }
-  g <- walk(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  g <- walk(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   g <- Filter(function(z) any(grepl("Pneu", unlist(z$label))), g)
   vapply(g, function(z) isTRUE(is.finite(z$width$v)), NA)
 }

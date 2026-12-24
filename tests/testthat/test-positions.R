@@ -58,7 +58,7 @@ test_that("nudge moves points, text and error bars along a discrete axis, as ggp
       tx <- tx[tx$label %in% d$lab, ]
       return(round(fx((tx$x0 + tx$x1) / 2), 3))
     }
-    el <- vellum::scene_model(s)$elements
+    el <- vellum::vl_scene_model(s)$elements
     el <- el[
       el$mark == mark &
         el$panel %in% "panel-1-1" &
@@ -431,8 +431,8 @@ test_that("jitterdodge offsets by group and is reproducible", {
       color = g,
       position = position_jitterdodge(seed = 1)
     )
-  s1 <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
-  s2 <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  s1 <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
+  s2 <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   # same seed -> identical element geometry
   expect_equal(s1$x, s2$x)
 })

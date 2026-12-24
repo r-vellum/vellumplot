@@ -25,7 +25,7 @@ grobs.
 \code{provenance_join()} compiles \code{x} once and returns a tidy table tying each
 drawn primitive to \strong{both} the source data rows that produced it (\code{rows}, a
 list column) \strong{and} its device-pixel geometry (\code{x0}, \code{y0}, \code{x1}, \code{y1}, \code{x},
-\code{y}, \code{w}, \code{h}) from \code{\link[vellum:scene_model]{vellum::scene_model()}}. It is the consumer of the
+\code{y}, \code{w}, \code{h}) from \code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}}. It is the consumer of the
 provenance table that \code{\link[=plot_provenance]{plot_provenance()}} emits — the substrate for
 click-to-source interactivity, auditing "which rows made this element?", and
 linked views.
@@ -37,7 +37,7 @@ every point, and its box bounds them all. With \code{level = "element"} there is
 one row per drawn element (a point, a bar, a label, the one shape of a line),
 with that element's own rows and box. A grob whose elements do not map to
 rows of their own (see \code{\link[=plot_provenance]{plot_provenance()}}) stays one row, with \code{element}
-and \code{key} \code{NA}. An element's key and box come from \code{\link[vellum:scene_model]{vellum::scene_model()}};
+and \code{key} \code{NA}. An element's key and box come from \code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}};
 an unkeyed mark (a label, a line) has its box all the same, and \code{key} \code{NA}.
 }
 \examples{
@@ -50,5 +50,5 @@ pe <- provenance_join(p, level = "element")
 head(pe[, c("id", "element", "n_rows", "x", "y")])
 }
 \seealso{
-\code{\link[=plot_provenance]{plot_provenance()}}, \code{\link[vellum:scene_model]{vellum::scene_model()}}
+\code{\link[=plot_provenance]{plot_provenance()}}, \code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}}
 }

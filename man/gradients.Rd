@@ -2,14 +2,18 @@
 % Please edit documentation in R/reexports.R
 \name{gradients}
 \alias{gradients}
+\alias{vl_linear_gradient}
+\alias{vl_radial_gradient}
 \alias{linear_gradient}
 \alias{radial_gradient}
 \title{Gradient fill paints}
 \description{
-\code{linear_gradient()} and \code{radial_gradient()} are \code{\link[vellum:linear_gradient]{vellum::linear_gradient()}}
-and \code{\link[vellum:radial_gradient]{vellum::radial_gradient()}}, re-exported. A gradient is an unscaled
-\emph{value} for the \code{fill} aesthetic: pass it directly, e.g.
-\code{mark_area(x = t, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00")))},
+\code{vl_linear_gradient()} and \code{vl_radial_gradient()} are
+\code{\link[vellum:vl_linear_gradient]{vellum::vl_linear_gradient()}} and \code{\link[vellum:vl_radial_gradient]{vellum::vl_radial_gradient()}},
+re-exported; \code{linear_gradient()} and \code{radial_gradient()} are vellum's old
+names for them, deprecated there. A gradient is an unscaled \emph{value} for the
+\code{fill} aesthetic: pass it directly, e.g.
+\code{mark_area(x = t, y = y, fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00")))},
 and the filled region (area / ribbon / bar) is painted with the paint as a
 single grob. Use \code{"transparent"} (or an \code{"#RRGGBB00"} colour) as a stop to
 fade out --- the "glow fade under a line" look. A gradient cannot be
@@ -23,13 +27,13 @@ radial gradient takes \code{cx}/\code{cy}/\code{r} plus the optional focal circl
 default, or \code{"oklab"} / \code{"oklch"} to blend the stops perceptually ---
 \code{"oklch"} additionally preserves chroma by rotating hue). Each returns a
 \code{vellum_gradient} object usable as a \code{fill} value. See
-\code{\link[vellum:linear_gradient]{vellum::linear_gradient()}} / \code{\link[vellum:radial_gradient]{vellum::radial_gradient()}} for the full
-reference.
+\code{\link[vellum:vl_linear_gradient]{vellum::vl_linear_gradient()}} / \code{\link[vellum:vl_radial_gradient]{vellum::vl_radial_gradient()}} for the
+full reference.
 }
 \examples{
 df <- data.frame(x = 1:20, y = cumsum(abs(rnorm(20))))
 vplot(df) |>
-  mark_area(x = x, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00"),
+  mark_area(x = x, y = y, fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00"),
     x1 = 0, y1 = 1, x2 = 0, y2 = 0))
 }
 \seealso{

@@ -43,7 +43,7 @@ test_that("a map draws no axis titles unless labs() names them", {
   titles <- vellumplot:::.plot_titles(p)
   expect_null(titles$title$x)
   expect_null(titles$title$y)
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_no_match(svg, ">[xy]</text>")
   expect_identical(
     xy_titles(p |> labs(x = "Longitude", y = "Latitude")),

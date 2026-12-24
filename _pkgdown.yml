@@ -268,8 +268,8 @@ reference:
   - rel
   - labs
   - annotate
-  - md
-  - tex
+  - vl_md
+  - vl_tex
 
 - title: Layer effects
   desc: Glow, shadow, outline, motion trails, hand-drawn sketching, and gradient / pattern fills.
@@ -278,7 +278,7 @@ reference:
   - shadow
   - outline
   - motion
-  - sketch
+  - vl_sketch
   - gradients
   - patterns
   - pattern_hatch

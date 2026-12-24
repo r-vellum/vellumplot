@@ -47,15 +47,15 @@ density shading only; ignored when a \code{color}/\code{fill} aesthetic is mappe
 \item{how}{Density-to-colour mapping (and, categorically, per-cell opacity):
 \code{"eq_hist"} (default), \code{"log"}, \code{"cbrt"}, or \code{"linear"}.}
 
-\item{span, clip}{Optional density-range clamping passed to \code{\link[vellum:datashade]{vellum::datashade()}}:
+\item{span, clip}{Optional density-range clamping passed to \code{\link[vellum:vl_datashade]{vellum::vl_datashade()}}:
 \code{span = c(lo, hi)} absolute limits, or \code{clip = c(0.01, 0.99)} percentiles, so
 a few extreme cells don't flatten the rest. Both default \code{NULL}.}
 
 \item{spread}{Optional post-aggregation spreading to keep sparse output
-visible (passed to \code{\link[vellum:datashade]{vellum::datashade()}}): \code{NULL} (default) none — the raw
+visible (passed to \code{\link[vellum:vl_datashade]{vellum::vl_datashade()}}): \code{NULL} (default) none — the raw
 one-pass aggregation; a positive integer dilates each shaded pixel by that
-radius (\code{\link[vellum:spread]{vellum::spread()}}); \code{"auto"} picks the radius from the image density
-(\code{\link[vellum:dynspread]{vellum::dynspread()}}). Datashaded lines/segments (\code{auto = TRUE} on
+radius (\code{\link[vellum:vl_spread]{vellum::vl_spread()}}); \code{"auto"} picks the radius from the image density
+(\code{\link[vellum:vl_dynspread]{vellum::vl_dynspread()}}). Datashaded lines/segments (\code{auto = TRUE} on
 \code{mark_line()} / \code{mark_segment()} etc.) default to \code{"auto"} since single-pixel
 lines otherwise vanish.}
 
@@ -72,7 +72,7 @@ The modified \link{PlotSpec}.
 \description{
 For data too dense to draw one marker each (overplotted, up to millions of
 points), \code{mark_datashade()} bins the points into a canvas-sized grid in one
-pass and colours each cell by density (via \code{\link[vellum:datashade]{vellum::datashade()}}), drawing a
+pass and colours each cell by density (via \code{\link[vellum:vl_datashade]{vellum::vl_datashade()}}), drawing a
 single raster that fills the panel. Cost is decoupled from point count and
 overplotting.
 }

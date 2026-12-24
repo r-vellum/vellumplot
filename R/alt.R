@@ -284,7 +284,7 @@ NULL
 #'
 #' @param x A [PlotSpec] or a plot composition.
 #' @return A single string.
-#' @seealso [labs()], [vellum::describe()]
+#' @seealso [labs()], [vellum::vl_describe()]
 #' @examples
 #' p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
 #' plot_alt(p)

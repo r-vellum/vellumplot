@@ -52,7 +52,7 @@ NULL
       # Alpha fade along the source->target axis (opaque source, faint target).
       sm <- (rib$sa0[i] + rib$sa1[i]) / 2
       tm <- (rib$ta0[i] + rib$ta1[i]) / 2
-      fill <- vellum::linear_gradient(
+      fill <- vellum::vl_linear_gradient(
         c(
           .chord_rgba(rib$colour[i], 0.75),
           .chord_rgba(rib$colour[i], 0.08)
@@ -70,7 +70,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         xy$x,
         xy$y,
         gp = vellum::vl_gpar(fill = fill, col = NA, alpha = alpha)
@@ -82,7 +82,7 @@ NULL
   n <- nrow(sec)
   scene <- .draw(
     scene,
-    vellum::sector_grob(
+    vellum::vl_sector_grob(
       x = vellum::vl_unit(rep(0, n), "native"),
       y = vellum::vl_unit(rep(0, n), "native"),
       r0 = vellum::vl_unit(rep(r_in, n), "native"),
@@ -107,7 +107,7 @@ NULL
       flip <- deg > 90 || deg <= -90 # left half: label is flipped upright
       scene <- .draw(
         scene,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           sec$node[i],
           vellum::vl_unit(rl * cos(mid[i]), "native"),
           vellum::vl_unit(rl * sin(mid[i]), "native"),
@@ -219,7 +219,7 @@ NULL
       a <- alpha[j]
       scene <- .draw(
         scene,
-        vellum::loop_grob(
+        vellum::vl_loop_grob(
           xy$x,
           xy$y,
           size = vellum::vl_unit(size_mm, "mm"),
@@ -286,7 +286,7 @@ NULL
     offset <- if (!is.null(E$gh)) vellum::vl_unit(E$gh$offset[g], "mm")
     scene <- .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -364,7 +364,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         xy$x,
         xy$y,
         arrow = E$arr,
@@ -419,7 +419,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -520,7 +520,7 @@ NULL
     xy <- .xy_path(scales, b$x[idx], b$y[idx])
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         xy$x,
         xy$y,
         sketch = sk,
@@ -615,7 +615,7 @@ NULL
       xy <- .xy_path(scales, fm$x[idx], fm$y[idx])
       scene <- .draw(
         scene,
-        vellum::lines_grob(
+        vellum::vl_lines_grob(
           xy$x,
           xy$y,
           sketch = sk,
@@ -635,7 +635,7 @@ NULL
     d <- .xy_path_w(scales, fm$x[idx], fm$y[idx], wv)
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         d$x,
         d$y,
         lwd_profile = d$w,
@@ -896,7 +896,7 @@ NULL
       xy <- .xy_units(scales, xn[keep], yn[keep])
       scene <- .draw(
         scene,
-        vellum::sector_grob(
+        vellum::vl_sector_grob(
           x = xy$x,
           y = xy$y,
           r0 = vellum::vl_unit(r0[keep], "mm"),
@@ -947,7 +947,7 @@ NULL
     gp_fill@fill <- fill
     return(.draw(
       scene,
-      vellum::circle_grob(
+      vellum::vl_circle_grob(
         x = xy$x,
         y = xy$y,
         r = vellum::vl_unit(r1, "mm"),
@@ -961,7 +961,7 @@ NULL
   no_line@col <- NA_character_
   scene <- .draw(
     scene,
-    vellum::sector_grob(
+    vellum::vl_sector_grob(
       x = xy$x,
       y = xy$y,
       r0 = vellum::vl_unit(r0, "mm"),
@@ -975,9 +975,9 @@ NULL
   )
   outline <- gp
   outline@fill <- NA_character_
-  vellum::draw(
+  vellum::vl_draw(
     scene,
-    vellum::circle_grob(
+    vellum::vl_circle_grob(
       x = rep(xy$x, 2L),
       y = rep(xy$y, 2L),
       r = vellum::vl_unit(c(r1, r0), "mm"),

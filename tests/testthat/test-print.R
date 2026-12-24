@@ -25,12 +25,12 @@ test_that("adaptive knit_print falls back to the device render otherwise", {
 })
 
 # Print `x` into a `w1` x `h1` inch device, then replay it in a `w2` x `h2`
-# one (a resized Plots pane). Returns what vellum::display() was given and the
+# one (a resized Plots pane). Returns what vellum::vl_display() was given and the
 # scenes its compile callback made.
 print_resized <- function(x, w1, h1, w2, h2) {
   calls <- list()
   scenes <- list()
-  real <- vellum::display
+  real <- vellum::vl_display
   testthat::local_mocked_bindings(
     display = function(scene, ..., compile = NULL) {
       calls[[length(calls) + 1L]] <<- list(
@@ -270,18 +270,18 @@ test_that("summary() names a constant paint by the call that builds it", {
     fixed = TRUE
   )
   expect_match(
-    layer_line(linear_gradient(c("red", "blue"))),
-    "[fill = linear_gradient(c(\"red\", \"blue\"))]",
+    layer_line(vl_linear_gradient(c("red", "blue"))),
+    "[fill = vl_linear_gradient(c(\"red\", \"blue\"))]",
     fixed = TRUE
   )
   expect_match(
-    layer_line(radial_gradient(c("white", "black"))),
-    "[fill = radial_gradient(c(\"white\", \"black\"))]",
+    layer_line(vl_radial_gradient(c("white", "black"))),
+    "[fill = vl_radial_gradient(c(\"white\", \"black\"))]",
     fixed = TRUE
   )
   # a gradient shows every argument that differs from its default
   expect_match(
-    layer_line(linear_gradient(
+    layer_line(vl_linear_gradient(
       c("red", "blue"),
       stops = c(0, 0.3),
       x2 = 0,
@@ -289,19 +289,23 @@ test_that("summary() names a constant paint by the call that builds it", {
       extend = "reflect"
     )),
     paste0(
-      "[fill = linear_gradient(c(\"red\", \"blue\"), stops = c(0, 0.3), ",
+      "[fill = vl_linear_gradient(c(\"red\", \"blue\"), stops = c(0, 0.3), ",
       "x2 = 0, y2 = 1, extend = \"reflect\")]"
     ),
     fixed = TRUE
   )
   expect_match(
-    layer_line(radial_gradient(c("red", "white", "blue"), fx = 0.2, fr = 0.1)),
-    "[fill = radial_gradient(c(\"red\", \"white\", \"blue\"), fx = 0.2, fr = 0.1)]",
+    layer_line(vl_radial_gradient(
+      c("red", "white", "blue"),
+      fx = 0.2,
+      fr = 0.1
+    )),
+    "[fill = vl_radial_gradient(c(\"red\", \"white\", \"blue\"), fx = 0.2, fr = 0.1)]",
     fixed = TRUE
   )
   expect_match(
-    layer_line(radial_gradient(c("red", "blue"), cx = 0.3)),
-    "[fill = radial_gradient(c(\"red\", \"blue\"), cx = 0.3)]",
+    layer_line(vl_radial_gradient(c("red", "blue"), cx = 0.3)),
+    "[fill = vl_radial_gradient(c(\"red\", \"blue\"), cx = 0.3)]",
     fixed = TRUE
   )
   # a hatch or pattern built in vellum has no recipe: its own constructor
@@ -310,7 +314,7 @@ test_that("summary() names a constant paint by the call that builds it", {
     "[fill = vl_hatch(angle = 0)]",
     fixed = TRUE
   )
-  tile <- list(vellum::rect_grob(gp = vellum::vl_gpar(fill = "red")))
+  tile <- list(vellum::vl_rect_grob(gp = vellum::vl_gpar(fill = "red")))
   expect_match(
     layer_line(vellum::vl_pattern(tile, width = 2, height = 2)),
     "[fill = vl_pattern()]",

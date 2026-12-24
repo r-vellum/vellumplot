@@ -1,74 +1,80 @@
 # Functions vellumplot re-exports from vellum unchanged. Thin wrappers
-# (`md <- function(text) vellum::md(text)`) would be distinct objects, so
+# (`vl_md <- function(text) vellum::vl_md(text)`) would be distinct objects, so
 # attaching both packages (as `library(vellumverse)` does) reported
 # each one as a conflict. Re-exporting the vellum object itself keeps the name
 # available with vellumplot alone and makes the two identical. The topics below
 # keep vellumplot's own documentation for them; they carry no \usage because the
 # functions are vellum's (see the linked vellum reference for the signatures).
 #
-# vellum's old, unprefixed names are re-exported alongside the `vl_` ones
-# until vellum removes them, so scripts that attach only vellumplot keep
-# working; vellum's own deprecation message tells their users the new name.
+# vellum's old, unprefixed names (`md`, `tex`, `sketch`, ...) are re-exported
+# alongside the `vl_` ones until vellum removes them, so scripts that attach
+# only vellumplot keep working; vellum's own deprecation message tells their
+# users the new name.
 
 #' Rich-text labels
 #'
-#' `md(text)` builds a rich-text label from a markdown subset: `**bold**`,
+#' `vl_md(text)` builds a rich-text label from a markdown subset: `**bold**`,
 #' `*italic*` / `_italic_`, `^superscript^`, `~subscript~`, a colour span
-#' `[text]{#c00}`, and inline math `$...$` (see [tex()]). It is [vellum::md()],
+#' `[text]{#c00}`, and inline math `$...$` (see [vl_tex()]). It is [vellum::vl_md()],
 #' re-exported. The result can be used
 #' anywhere vellumplot draws a *title*: [labs()] (`title` / `subtitle` /
 #' `caption` / `tag` / `x` / `y` / `color`) and `scale_*(name = )`.
 #' Per-element rich labels go in `mark_text()` as a list, one per row.
 #'
 #' `text` is a length-one markdown string; the result is a `vellum_md_label`
-#' object accepted by [vellum::text_grob()]. See [vellum::md()] for the full
-#' reference.
+#' object accepted by [vellum::vl_text_grob()]. See [vellum::vl_md()] for the
+#' full reference. `md()` is vellum's old name for it, deprecated there.
 #'
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>
-#'   labs(title = md("**Fuel** economy"), y = md("Efficiency (mi gal^-1^)"))
-#' @name md
-#' @importFrom vellum md
-#' @export md
+#'   labs(title = vl_md("**Fuel** economy"), y = vl_md("Efficiency (mi gal^-1^)"))
+#' @name vl_md
+#' @aliases md
+#' @importFrom vellum vl_md md
+#' @export vl_md md
 NULL
 
 #' Math labels
 #'
-#' `tex()` builds a label from TeX math notation and `plotmath()` from R's
-#' plotmath notation (as ggplot2's `parse = TRUE` reads it); `tex()` also
-#' takes plotmath unevaluated, `tex(quote(x[i]^2))`. They are [vellum::tex()]
-#' and [vellum::plotmath()], re-exported. A math label goes wherever an [md()]
+#' `vl_tex()` builds a label from TeX math notation and `vl_plotmath()` from
+#' R's plotmath notation (as ggplot2's `parse = TRUE` reads it); `vl_tex()`
+#' also takes plotmath unevaluated, `vl_tex(quote(x[i]^2))`. They are
+#' [vellum::vl_tex()] and [vellum::vl_plotmath()], re-exported. `tex()` and
+#' `plotmath()` are vellum's old names for them, deprecated there. A math
+#' label goes wherever a [vl_md()]
 #' label does: [labs()] titles, scale names, discrete scale `labels =`
 #' (a list, one label per key), `mark_text()` and `mark_label()` labels (one
 #' label, or a list with one per row; or `parse = TRUE` to parse a column),
-#' facet strips through [label_parsed()], and [annotate()]. [md()] labels can
+#' facet strips through [label_parsed()], and [annotate()]. [vl_md()] labels can
 #' carry inline math between `$` signs. The formula is typeset by vellum, the
 #' same in PNG, SVG and PDF. Alt text ([plot_alt()]) and the SVG's accessible
 #' `<title>`/`<desc>` read a math title as plain text instead (Greek letters
-#' and common symbols as Unicode: `tex("\\alpha^{2}")` reads "α^2"); the
+#' and common symbols as Unicode: `vl_tex("\\alpha^{2}")` reads "α^2"); the
 #' widget's tooltips show its TeX source.
 #'
 #' @examples
 #' vplot(mtcars) |>
 #'   mark_point(x = wt, y = mpg) |>
 #'   labs(
-#'     title = md("Fuel use against weight, $\\hat{y} = \\beta_0 + \\beta_1 x$"),
-#'     x = tex("w\\ (10^3\\,\\mathrm{lb})"),
-#'     y = plotmath("mpg ~ (mi~gal^-1)")
+#'     title = vl_md("Fuel use against weight, $\\hat{y} = \\beta_0 + \\beta_1 x$"),
+#'     x = vl_tex("w\\ (10^3\\,\\mathrm{lb})"),
+#'     y = vl_plotmath("mpg ~ (mi~gal^-1)")
 #'   )
-#' @name tex
-#' @aliases plotmath
-#' @importFrom vellum tex plotmath
-#' @export tex plotmath
+#' @name vl_tex
+#' @aliases vl_plotmath tex plotmath
+#' @importFrom vellum vl_tex vl_plotmath tex plotmath
+#' @export vl_tex vl_plotmath tex plotmath
 NULL
 
 #' Gradient fill paints
 #'
-#' `linear_gradient()` and `radial_gradient()` are [vellum::linear_gradient()]
-#' and [vellum::radial_gradient()], re-exported. A gradient is an unscaled
-#' *value* for the `fill` aesthetic: pass it directly, e.g.
-#' `mark_area(x = t, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00")))`,
+#' `vl_linear_gradient()` and `vl_radial_gradient()` are
+#' [vellum::vl_linear_gradient()] and [vellum::vl_radial_gradient()],
+#' re-exported; `linear_gradient()` and `radial_gradient()` are vellum's old
+#' names for them, deprecated there. A gradient is an unscaled *value* for the
+#' `fill` aesthetic: pass it directly, e.g.
+#' `mark_area(x = t, y = y, fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00")))`,
 #' and the filled region (area / ribbon / bar) is painted with the paint as a
 #' single grob. Use `"transparent"` (or an `"#RRGGBB00"` colour) as a stop to
 #' fade out --- the "glow fade under a line" look. A gradient cannot be
@@ -81,19 +87,20 @@ NULL
 #' default, or `"oklab"` / `"oklch"` to blend the stops perceptually ---
 #' `"oklch"` additionally preserves chroma by rotating hue). Each returns a
 #' `vellum_gradient` object usable as a `fill` value. See
-#' [vellum::linear_gradient()] / [vellum::radial_gradient()] for the full
-#' reference.
+#' [vellum::vl_linear_gradient()] / [vellum::vl_radial_gradient()] for the
+#' full reference.
 #'
 #' @seealso [glow()], [theme_cyberpunk()]
 #' @examples
 #' df <- data.frame(x = 1:20, y = cumsum(abs(rnorm(20))))
 #' vplot(df) |>
-#'   mark_area(x = x, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00"),
+#'   mark_area(x = x, y = y, fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00"),
 #'     x1 = 0, y1 = 1, x2 = 0, y2 = 0))
 #' @name gradients
-#' @aliases linear_gradient radial_gradient
+#' @aliases vl_linear_gradient vl_radial_gradient linear_gradient radial_gradient
+#' @importFrom vellum vl_linear_gradient vl_radial_gradient
 #' @importFrom vellum linear_gradient radial_gradient
-#' @export linear_gradient radial_gradient
+#' @export vl_linear_gradient vl_radial_gradient linear_gradient radial_gradient
 NULL
 
 #' Custom tiling-pattern fill
@@ -105,9 +112,9 @@ NULL
 #' `grob`, the tile `width` / `height` and anchor `x` / `y` in `units`, and
 #' `extend`; see [vellum::vl_pattern()] for the full reference.
 #'
-#' @seealso [pattern_stripe()], [linear_gradient()]
+#' @seealso [pattern_stripe()], [vl_linear_gradient()]
 #' @examples
-#' dots <- vellum::circle_grob(r = 0.25, gp = vellum::vl_gpar(fill = "grey30"))
+#' dots <- vellum::vl_circle_grob(r = 0.25, gp = vellum::vl_gpar(fill = "grey30"))
 #' vl_pattern(dots, width = 0.08, height = 0.08)
 #' @name vl_pattern
 #' @importFrom vellum vl_pattern
@@ -116,14 +123,15 @@ NULL
 
 #' Hand-drawn ("sketch") rendering
 #'
-#' `sketch()` is [vellum::sketch()], re-exported --- the one vocabulary
+#' `vl_sketch()` is [vellum::vl_sketch()], re-exported --- the one vocabulary
 #' vellumplot speaks for the hand-drawn look (wobbly outlines, hachure fills, à
-#' la [Rough.js](https://roughjs.com)). Pass a `sketch()` value to any mark's
+#' la [Rough.js](https://roughjs.com)). `sketch()` is vellum's old name for
+#' it, deprecated there. Pass a `vl_sketch()` value to any mark's
 #' `sketch =` argument, to an [element_line()] / [element_rect()] `sketch =`
 #' slot, or set it plot-wide with [theme_sketch()]:
 #'
 #' ```r
-#' vplot(mpg) |> mark_point(x = displ, y = hwy, sketch = sketch(roughness = 1.2))
+#' vplot(mpg) |> mark_point(x = displ, y = hwy, sketch = vl_sketch(roughness = 1.2))
 #' ```
 #'
 #' Sketch is a geometry property, not a layer [effect][glow]: it perturbs the
@@ -137,7 +145,7 @@ NULL
 #' (or `FALSE`) forces that element crisp, overriding a broader default;
 #' `sketch = NULL` inherits.
 #'
-#' Its arguments are the sketch parameters of [vellum::sketch()] ---
+#' Its arguments are the sketch parameters of [vellum::vl_sketch()] ---
 #' `roughness`, `bowing`, `fill_style`, `fill_weight`, `hachure_angle`,
 #' `hachure_gap`, `curve_tightness`, `disable_multi_stroke`,
 #' `preserve_vertices`, `seed`; see there for defaults. It returns a
@@ -146,10 +154,11 @@ NULL
 #' @seealso [theme_sketch()], [mark_point()], [element_line()]
 #' @examples
 #' vplot(mtcars) |>
-#'   mark_point(x = wt, y = mpg, sketch = sketch(roughness = 1.5, seed = 7))
-#' @name sketch
-#' @importFrom vellum sketch
-#' @export sketch
+#'   mark_point(x = wt, y = mpg, sketch = vl_sketch(roughness = 1.5, seed = 7))
+#' @name vl_sketch
+#' @aliases sketch
+#' @importFrom vellum vl_sketch sketch
+#' @export vl_sketch sketch
 NULL
 
 #' Multi-page PDFs and batch rendering

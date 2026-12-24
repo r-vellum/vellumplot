@@ -18,8 +18,8 @@ theme_sketch(
 \arguments{
 \item{plot}{A \link{PlotSpec}.}
 
-\item{roughness, bowing, fill_style, seed}{Passed to \code{\link[=sketch]{sketch()}} to build the
-plot-wide default (see \code{\link[=sketch]{sketch()}} for the full set of knobs).}
+\item{roughness, bowing, fill_style, seed}{Passed to \code{\link[=vl_sketch]{vl_sketch()}} to build the
+plot-wide default (see \code{\link[=vl_sketch]{vl_sketch()}} for the full set of knobs).}
 
 \item{font}{Font family for all text (text is not sketched; a handwriting font
 such as \code{"Comic Sans MS"} or \code{"Chilanka"} sells the hand-drawn look).
@@ -34,7 +34,7 @@ The modified \link{PlotSpec}.
 }
 \description{
 \code{theme_sketch()} turns a whole plot hand-drawn in one line: it sets a
-plot-wide \code{\link[=sketch]{sketch()}} default that every geometry mark and theme element
+plot-wide \code{\link[=vl_sketch]{vl_sketch()}} default that every geometry mark and theme element
 inherits (wobbly gridlines, axis lines, ticks, and marks), on a warm
 paper-toned background. Text is never sketched — pass a handwriting \code{font} to
 complete the look.
@@ -57,5 +57,5 @@ vplot(df) |>
   theme_sketch(roughness = 1.4, fill_style = "crosshatch", seed = 7)
 }
 \seealso{
-\code{\link[=sketch]{sketch()}}, \code{\link[=theme_gray]{theme_gray()}}, \code{\link[=mark_point]{mark_point()}}
+\code{\link[=vl_sketch]{vl_sketch()}}, \code{\link[=theme_gray]{theme_gray()}}, \code{\link[=mark_point]{mark_point()}}
 }

@@ -60,9 +60,9 @@ package) and a line-width legend is drawn automatically.
 \details{
 On \code{mark_line()} and \code{mark_step()}, a mapped \code{linewidth} draws each series as
 \strong{one continuous stroke whose width tapers smoothly} between the values at
-its vertices (via vellum's \code{lines_grob(lwd_profile = )}). The stroke is built
+its vertices (via vellum's \code{vl_lines_grob(lwd_profile = )}). The stroke is built
 as a filled outline at render time, so it looks the same in PNG, SVG and PDF
-and stays one element per series in \code{\link[vellum:scene_model]{vellum::scene_model()}} and the SVG. A
+and stays one element per series in \code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}} and the SVG. A
 constant \verb{linewidth =} is unaffected and still draws an ordinary stroke.
 
 A tapered stroke has one colour and no dash pattern, so a series falls back to

@@ -869,10 +869,10 @@ NULL
     figguides <- solved$figguides
     m <- solved$m
   }
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         c(
           vellum::vl_unit(m[4], "mm"),
           vellum::vl_unit(1, "null"),
@@ -886,10 +886,12 @@ NULL
       )
     )
   )
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 2, col = 2))
-  scene <- vellum::push(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 2, col = 2))
+  scene <- vellum::vl_push(
     scene,
-    vellum::vl_viewport(layout = vellum::grid_layout(glo$widths, glo$heights))
+    vellum::vl_viewport(
+      layout = vellum::vl_grid_layout(glo$widths, glo$heights)
+    )
   )
   scene <- .draw_figure_bands(scene, comp, glo, rt0)
   if (collect && length(glo$figguides)) {
@@ -1032,7 +1034,7 @@ NULL
   for (i in seq_along(glo$tags)) {
     scene <- .draw_tag_corner(scene, glo$map[[i]], glo$tags[i], rt0)
   }
-  vellum::pop(vellum::pop(vellum::pop(scene)))
+  vellum::vl_pop(vellum::vl_pop(vellum::vl_pop(scene)))
 }
 
 # The end-tick spacer (mm per side, t / r / b / l) an aligned composition
@@ -1357,15 +1359,15 @@ NULL
         !is.na(pl$lay$xtitle_row %||% NA)
     ) {
       xw <- .measure_mm("xtitle-w", list(xname, xel), function() {
-        vellum::grobwidth(.axis_title_grob(xname, xel, 0))
+        vellum::vl_grob_width(.axis_title_grob(xname, xel, 0))
       })
       if (xw > cols_w + 0.01) {
         min_room <- .measure_mm("xtitle-w", list("mmm", xel), function() {
-          vellum::grobwidth(.axis_title_grob("mmm", xel, 0))
+          vellum::vl_grob_width(.axis_title_grob("mmm", xel, 0))
         })
         h <- if (cols_w >= min_room) {
           .measure_mm("xtitle-h", list(xname, xel, cols_w), function() {
-            vellum::grobheight(.axis_title_grob(xname, xel, 0, cols_w))
+            vellum::vl_grob_height(.axis_title_grob(xname, xel, 0, cols_w))
           })
         } else {
           Inf
@@ -1390,18 +1392,18 @@ NULL
         return(NULL)
       }
       len <- .measure_mm("ytitle", list(name, el, NA_real_), function() {
-        vellum::grobheight(.axis_title_grob(name, el, 90, NA_real_))
+        vellum::vl_grob_height(.axis_title_grob(name, el, 90, NA_real_))
       })
       if (len <= room + 0.01 || room <= 0) {
         return(NULL)
       }
       across <- function(w) {
         .measure_mm("ytitle-w", list(name, el, w), function() {
-          vellum::grobwidth(.axis_title_grob(name, el, 90, w))
+          vellum::vl_grob_width(.axis_title_grob(name, el, 90, w))
         })
       }
       wrapped <- .measure_mm("ytitle", list(name, el, room), function() {
-        vellum::grobheight(.axis_title_grob(name, el, 90, room))
+        vellum::vl_grob_height(.axis_title_grob(name, el, 90, room))
       })
       if (
         wrapped > room + 0.01 ||

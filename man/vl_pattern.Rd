@@ -12,9 +12,9 @@ pattern fill from an arbitrary tile grob when the ready-made
 \code{extend}; see \code{\link[vellum:vl_pattern]{vellum::vl_pattern()}} for the full reference.
 }
 \examples{
-dots <- vellum::circle_grob(r = 0.25, gp = vellum::vl_gpar(fill = "grey30"))
+dots <- vellum::vl_circle_grob(r = 0.25, gp = vellum::vl_gpar(fill = "grey30"))
 vl_pattern(dots, width = 0.08, height = 0.08)
 }
 \seealso{
-\code{\link[=pattern_stripe]{pattern_stripe()}}, \code{\link[=linear_gradient]{linear_gradient()}}
+\code{\link[=pattern_stripe]{pattern_stripe()}}, \code{\link[=vl_linear_gradient]{vl_linear_gradient()}}
 }

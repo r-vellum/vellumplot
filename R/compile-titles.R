@@ -14,8 +14,8 @@ NULL
 # ---------------------------------------------------------------------------
 
 # A single non-empty plain string, else NULL. A rich label stands in by its
-# plain text (`.rich_plain()`): an md() label's words without the markup, a
-# tex() label's formula read as Unicode text, not its TeX source.
+# plain text (`.rich_plain()`): an vl_md() label's words without the markup, a
+# vl_tex() label's formula read as Unicode text, not its TeX source.
 .plain_title <- function(x) {
   if (.is_rich(x)) {
     x <- .rich_plain(x)

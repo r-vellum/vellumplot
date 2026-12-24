@@ -272,7 +272,7 @@ NULL
 #' Compiles `x` and returns its *provenance table*: one record per emitted mark
 #' grob, tying each low-level primitive back to the data rows and trained scales
 #' that produced it. Each record's `id` matches the grob's `data-vellum-id` in
-#' the SVG output (and the `id` column of [vellum::scene_model()]), so it is a
+#' the SVG output (and the `id` column of [vellum::vl_scene_model()]), so it is a
 #' stable join key between the rendered scene and the grammar — the substrate for
 #' interactivity, linked views, and accessibility.
 #'
@@ -324,7 +324,7 @@ NULL
 #' @param x A [PlotSpec] or plot composition.
 #' @return A list of provenance records (see Details). Empty for a plot that
 #'   emits no mark grobs.
-#' @seealso [vellum::scene_model()] and the scene-contract vignette in vellum.
+#' @seealso [vellum::vl_scene_model()] and the scene-contract vignette in vellum.
 #' @examples
 #' df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 #' p <- vplot(df) |> mark_point(x = wt, y = mpg, data_id = model)
@@ -356,7 +356,7 @@ plot_provenance <- function(x) {
 #' `provenance_join()` compiles `x` once and returns a tidy table tying each
 #' drawn primitive to **both** the source data rows that produced it (`rows`, a
 #' list column) **and** its device-pixel geometry (`x0`, `y0`, `x1`, `y1`, `x`,
-#' `y`, `w`, `h`) from [vellum::scene_model()]. It is the consumer of the
+#' `y`, `w`, `h`) from [vellum::vl_scene_model()]. It is the consumer of the
 #' provenance table that [plot_provenance()] emits — the substrate for
 #' click-to-source interactivity, auditing "which rows made this element?", and
 #' linked views.
@@ -367,7 +367,7 @@ plot_provenance <- function(x) {
 #' one row per drawn element (a point, a bar, a label, the one shape of a line),
 #' with that element's own rows and box. A grob whose elements do not map to
 #' rows of their own (see [plot_provenance()]) stays one row, with `element`
-#' and `key` `NA`. An element's key and box come from [vellum::scene_model()];
+#' and `key` `NA`. An element's key and box come from [vellum::vl_scene_model()];
 #' an unkeyed mark (a label, a line) has its box all the same, and `key` `NA`.
 #'
 #' @param x A [PlotSpec] or composition.
@@ -380,7 +380,7 @@ plot_provenance <- function(x) {
 #'   element's 1-based position within its grob) and `key` (its SVG
 #'   `data-key`, `NA` for an unkeyed layer). Empty for a plot with no mark
 #'   grobs.
-#' @seealso [plot_provenance()], [vellum::scene_model()]
+#' @seealso [plot_provenance()], [vellum::vl_scene_model()]
 #' @examples
 #' df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, cyl = factor(mtcars$cyl))
 #' p <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
@@ -397,13 +397,13 @@ provenance_join <- function(x, level = c("grob", "element")) {
     return(.empty_provenance_join(by_element))
   }
   # Unkeyed labels and single shapes take stand-in keys in this compile, so
-  # scene_model() lists their elements and boxes as it does any other mark's.
+  # vl_scene_model() lists their elements and boxes as it does any other mark's.
   scene <- .provenance_scene(x)
   prov <- attr(scene, "vellumplot_provenance") %||% list()
   if (!length(prov)) {
     return(.empty_provenance_join(by_element))
   }
-  model <- vellum::scene_model(scene)
+  model <- vellum::vl_scene_model(scene)
   el <- model$elements
   el <- el[!is.na(el$id), , drop = FALSE]
   el$key[startsWith(el$key, .ELEMENT_KEY_STANDIN) %in% TRUE] <- NA_character_
@@ -569,7 +569,7 @@ provenance_join <- function(x, level = c("grob", "element")) {
 #' @return A named list: `version` (the manifest format, `"2"`), `data` (a
 #'   `hash`/`nrow`/`columns` record),
 #'   `spec_hash`, `n_elements`, and `fonts` (the faces the plot resolved to, via
-#'   [vellum::font_pin()], each a `path`/`index`/`glyphs` record). The fonts are
+#'   [vellum::vl_font_pin()], each a `path`/`index`/`glyphs` record). The fonts are
 #'   what lets [plot_verify()] tell a font-stack difference apart from a data
 #'   change — the same pixels are only guaranteed when the same fonts are
 #'   present.
@@ -597,7 +597,7 @@ plot_manifest <- function(x) {
   # from an assumption into something plot_verify() can check.
   fonts <- tryCatch(
     {
-      pin <- vellum::font_pin(vellum::as_vellum_scene(x))
+      pin <- vellum::vl_font_pin(vellum::as_vellum_scene(x))
       f <- pin$fonts
       if (is.null(f) || !nrow(f)) NULL else f
     },

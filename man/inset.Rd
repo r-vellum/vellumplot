@@ -67,7 +67,7 @@ and \verb{<j>} counts the insets scoped to that cell, in the order the
 compositions are entered (in \code{inset(hconcat(inset(a, x), b), y)}, \code{y}
 is \code{inset-1} and \code{x} \code{inset-2}). Its viewport is named by the scope,
 \code{"cell-<n>-inset-<j>"} (\code{"cell-1-inset-1"} for an inset over one plot),
-so it can be found with \code{\link[vellum:node_names]{vellum::node_names()}} and stays unique when
+so it can be found with \code{\link[vellum:vl_node_names]{vellum::vl_node_names()}} and stays unique when
 several cells carry insets.
 
 An interactive inset's mark keys start with its scope,

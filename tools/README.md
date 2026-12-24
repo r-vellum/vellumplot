@@ -60,7 +60,7 @@ two snapshots:
   groups of the SVG, with their nesting) and the grob ids each one holds;
   the pannable panels (`data-vellum-pan`); the text of every viewport but
   the tick labels (titles, tags, legends, strips, axis titles); the prefixes
-  of the element keys; what `vellum::scene_model()` gives the widget (each
+  of the element keys; what `vellum::vl_scene_model()` gives the widget (each
   panel's cell and axis scales: type, transform, aesthetic, levels, data
   range, grid; per key prefix, how many elements carry each meta column;
   the condition tags); the lint scales; and every warning or error. None of it is a pixel

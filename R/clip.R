@@ -15,7 +15,7 @@ NULL
 #' can be clipped to a shape while the axes and other layers stay full-bleed.
 #'
 #' All three attach to the plot and resolve at render into an isolated masked
-#' layer ([vellum::as_mask()]), so the static output is unchanged when none is
+#' layer ([vellum::vl_as_mask()]), so the static output is unchanged when none is
 #' set. Cartesian coordinates only (not polar or a nonlinear `coord_trans()`).
 #'
 #' A smooth *feathered* edge on an arbitrary polygon needs a blur the renderer
@@ -181,7 +181,7 @@ set_mask <- function(
     # Soft vignette: a full-panel rect with a radial white->black luminance ramp.
     # `feather` widens the white core; the ramp reaches ~the panel corners.
     f <- cs@feather
-    grad <- vellum::radial_gradient(
+    grad <- vellum::vl_radial_gradient(
       c("white", "white", "black"),
       stops = c(0, max(0, 1 - f), 1),
       cx = 0.5,
@@ -189,8 +189,8 @@ set_mask <- function(
       r = 0.72,
       units = "npc"
     )
-    g <- vellum::rect_grob(gp = vellum::vl_gpar(fill = grad, col = NA))
-    return(vellum::as_mask(g, type = cs@type))
+    g <- vellum::vl_rect_grob(gp = vellum::vl_gpar(fill = grad, col = NA))
+    return(vellum::vl_as_mask(g, type = cs@type))
   }
   # Hard clip: region rings in native coords, filled opaque white; even-odd so
   # nested rings cut holes. `invert` prepends the panel-domain rectangle as ring 0
@@ -216,12 +216,12 @@ set_mask <- function(
   if (!k) {
     return(NULL)
   }
-  g <- vellum::path_grob(
+  g <- vellum::vl_path_grob(
     x = vellum::vl_unit(unlist(xs, use.names = FALSE), "native"),
     y = vellum::vl_unit(unlist(ys, use.names = FALSE), "native"),
     path_id = unlist(id, use.names = FALSE),
     rule = "evenodd",
     gp = vellum::vl_gpar(fill = "white", col = NA)
   )
-  vellum::as_mask(g, type = "alpha")
+  vellum::vl_as_mask(g, type = "alpha")
 }

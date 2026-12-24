@@ -682,10 +682,10 @@ guide_bivariate <- function(
   mm <- function(v) vellum::vl_unit(v, "mm")
   # Trailing `null` tracks absorb whatever the legend cell has beyond the
   # guide's measured extent, so the guide is pinned to the top-left.
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = .c_units(
           if (geo$show_title) mm(geo$th),
           mm(geo$cell[2]),
@@ -701,23 +701,23 @@ guide_bivariate <- function(
   )
   off <- if (geo$show_title) 1L else 0L
   if (geo$show_title) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(row = 1, col = 1, colspan = 3)
     )
     scene <- .draw_guide_title(scene, sc$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
   # The body block: the whole cell, or turned 45 degrees about the cell's
   # centre for the diamond.
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       width = mm(geo$block_w),
       height = mm(geo$block_h),
       angle = if (geo$rotate) 45 else 0,
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = .c_units(
           mm(geo$body_h),
           mm(geo$xlab_h),
@@ -734,9 +734,9 @@ guide_bivariate <- function(
     )
   )
   scene <- .draw_bi_body(scene, g, geo, m, rt, txt)
-  scene <- vellum::pop(scene) # body block
-  scene <- vellum::pop(scene) # body cell
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene) # body block
+  scene <- vellum::vl_pop(scene) # body cell
+  vellum::vl_pop(scene)
 }
 
 # The body of a bivariate guide, in its 4 x 4 block layout (see `.bi_geom()`):
@@ -746,12 +746,12 @@ guide_bivariate <- function(
   bi <- sc$bivariate
   mm <- function(v) vellum::vl_unit(v, "mm")
   # The swatch grid, bottom-left aligned in the body cell.
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 4))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 4))
   cols <- matrix(sc$colors, nrow = bi$dim)
   interactive <- rt[[".interactive"]]
   for (j in seq_len(bi$dim)) {
     for (i in seq_len(bi$dim)) {
-      sw <- vellum::rect_grob(
+      sw <- vellum::vl_rect_grob(
         x = mm((i - 0.5) * geo$s),
         y = mm((j - 0.5) * geo$s),
         width = mm(geo$s),
@@ -759,7 +759,7 @@ guide_bivariate <- function(
         gp = vellum::vl_gpar(fill = cols[i, j], col = NA)
       )
       idx <- (j - 1L) * bi$dim + i
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
         .tag_legend_swatch(
           sw,
@@ -771,7 +771,7 @@ guide_bivariate <- function(
       )
     }
   }
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   # The class breaks, one at each swatch edge: x under the grid, y beside it.
   lab_el <- rt[["legend.text"]]
   lab_el@size <- geo$lab_fs
@@ -781,11 +781,11 @@ guide_bivariate <- function(
   edges <- (seq_len(bi$dim + 1L) - 1) * geo$s
   first <- c(TRUE, rep(FALSE, bi$dim))
   if (!is.null(geo$ticks$x)) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 2, col = 4))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 2, col = 4))
     for (k in c(TRUE, FALSE)) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           geo$ticks$x[first == k],
           x = mm(edges[first == k]),
           y = vellum::vl_unit(1, "npc"),
@@ -794,14 +794,14 @@ guide_bivariate <- function(
         )
       )
     }
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   if (!is.null(geo$ticks$y)) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 3))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 3))
     for (k in c(TRUE, FALSE)) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           geo$ticks$y[first == k],
           x = mm(geo$ylab_w - geo$lab_gap),
           y = mm(edges[first == k]),
@@ -810,7 +810,7 @@ guide_bivariate <- function(
         )
       )
     }
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   ink <- rt[["legend.text"]]@colour %||% "grey20"
   agp <- vellum::vl_gpar(col = ink, fill = ink, lwd = 0.8)
@@ -819,10 +819,10 @@ guide_bivariate <- function(
   # swatch (beyond the break labels) and run along its left and bottom edges
   # towards "more".
   # y arrow, up the grid's left edge.
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 2))
-  scene <- vellum::draw(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 2))
+  scene <- vellum::vl_draw(
     scene,
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       mm(geo$arrow / 2),
       mm(-geo$xlab_h - geo$arrow / 2),
       mm(geo$arrow / 2),
@@ -831,13 +831,13 @@ guide_bivariate <- function(
       gp = agp
     )
   )
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   # y title, rotated, reading upward from the grid's bottom edge. In the
   # diamond that would read upside down, so it reads downward to the corner.
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
-  scene <- vellum::draw(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
+  scene <- vellum::vl_draw(
     scene,
-    vellum::text_grob(
+    vellum::vl_text_grob(
       bi$ylab,
       x = vellum::vl_unit(0.5, "npc"),
       y = mm(0),
@@ -846,12 +846,12 @@ guide_bivariate <- function(
       gp = txt
     )
   )
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   # x arrow, along the grid's bottom edge.
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 3, col = 4))
-  scene <- vellum::draw(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 3, col = 4))
+  scene <- vellum::vl_draw(
     scene,
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       mm(-geo$ylab_w - geo$arrow / 2),
       mm(geo$arrow / 2),
       mm(geo$side),
@@ -860,12 +860,12 @@ guide_bivariate <- function(
       gp = agp
     )
   )
-  scene <- vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
   # x title, starting at the grid's left edge.
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 4, col = 4))
-  scene <- vellum::draw(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 4, col = 4))
+  scene <- vellum::vl_draw(
     scene,
-    vellum::text_grob(
+    vellum::vl_text_grob(
       bi$xlab,
       x = mm(0),
       y = vellum::vl_unit(0.5, "npc"),
@@ -873,5 +873,5 @@ guide_bivariate <- function(
       gp = txt
     )
   )
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }

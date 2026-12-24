@@ -145,8 +145,8 @@ NULL
   }
 
   # A `shape` that is not a built-in marker is an SVG icon (a `d` path or a
-  # `.svg` file); those points are drawn as crisp vector `svg_grob()`s, the rest
-  # as the usual batched `points_grob()`.
+  # `.svg` file); those points are drawn as crisp vector `vl_svg_grob()`s, the rest
+  # as the usual batched `vl_points_grob()`.
   icons <- .shape_svg(shape)
   dsvg <- icons$d
   # A row whose mapped size is missing (an `NA` under a continuous size scale,
@@ -190,10 +190,10 @@ NULL
       scene <- .draw(scene, part$grob, rows = idx[part$i])
     }
   }
-  # SVG icons: one `svg_grob()` per point. `size` is the icon's longer-side
+  # SVG icons: one `vl_svg_grob()` per point. `size` is the icon's longer-side
   # length in mm; the `size` aesthetic scales it, with a factor so a default-size
   # icon is legible rather than point-sized. Icons are drawn unkeyed: a keyed
-  # multi-sub-path svg path miscounts between `scene_model()`'s grammar walk and
+  # multi-sub-path svg path miscounts between `vl_scene_model()`'s grammar walk and
   # the backend (a vellum-side accounting gap), so per-icon interactivity is not
   # wired yet -- the icons still render on every backend.
   for (i in svg_i) {
@@ -202,7 +202,7 @@ NULL
     icon_mm <- if (is.null(dots)) size[i] * .SVG_MARKER_MM else 2 * size[i]
     scene <- .draw(
       scene,
-      vellum::svg_grob(
+      vellum::vl_svg_grob(
         dsvg[i],
         xy$x,
         xy$y,
@@ -229,7 +229,7 @@ NULL
 # dot sits that many diameters above y = 0 as its place in the stack
 # (`.stackpos`) says. The panel's own size is known once the layout is solved
 # (`scales$panel_mm`), so both come out in millimetres: `r`, the
-# radius `points_grob()` draws, and `off`, the offset along the stacking
+# radius `vl_points_grob()` draws, and `off`, the offset along the stacking
 # axis. ggplot2 sizes the dots from the first bin's width, and so does this.
 .dot_stack <- function(L, scales, n) {
   sc <- scales$x
@@ -320,7 +320,7 @@ NULL
     xy <- .xy_path(scales, xn[o], yn[o])
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
@@ -350,11 +350,11 @@ NULL
 # Draw one polyline whose width varies along it: `w` is the width at each
 # vertex, `rows` the layer rows those vertices came from.
 #
-# The default is ONE `lines_grob(lwd_profile = w)`: a single continuous ribbon
+# The default is ONE `vl_lines_grob(lwd_profile = w)`: a single continuous ribbon
 # per series whose width tapers linearly between vertices (#165). The engine
 # builds the ribbon at render, inside the panel viewport, so the taper tracks the
 # laid-out panel. The gpar's `lwd` is set to 1, so the profile IS the width in
-# lwd units -- the same units `segments_grob(lwd = )` takes.
+# lwd units -- the same units `vl_segments_grob(lwd = )` takes.
 #
 # A profile is one filled outline in one colour with no dash pattern, so the
 # series falls back to the per-segment drawing (`.draw_var_width_segments()`)
@@ -415,7 +415,7 @@ NULL
   gp@lwd <- 1
   .draw(
     scene,
-    vellum::lines_grob(d$x, d$y, lwd_profile = d$w, gp = gp),
+    vellum::vl_lines_grob(d$x, d$y, lwd_profile = d$w, gp = gp),
     # PROVENANCE: one ribbon for the series -- every vertex row it passes through.
     rows = rows
   )
@@ -438,7 +438,7 @@ NULL
 }
 
 # The per-segment fallback for `.draw_var_width_line()`. The gpar's own `lwd` is
-# overridden per element by `segments_grob(lwd = )`, so it only carries the
+# overridden per element by `vl_segments_grob(lwd = )`, so it only carries the
 # colour / alpha / line type the group shares. `cv`, when given, is a continuous
 # colour value at each vertex: each segment then takes the colour of the vertex
 # it starts at, as ggplot2's `geom_path()` does, so a line mapped to a
@@ -475,7 +475,7 @@ NULL
   }
   .draw(
     scene,
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       s$x0,
       s$y0,
       s$x1,
@@ -523,7 +523,7 @@ NULL
     }
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         npc(xn),
         npc(yn),
         gp = vellum::vl_gpar(
@@ -545,7 +545,7 @@ NULL
       pc <- sp$point_color %||% .geom_paint("firebrick", "accent")
       scene <- .draw(
         scene,
-        vellum::points_grob(
+        vellum::vl_points_grob(
           npc(xn[hi]),
           npc(yn[hi]),
           # point_size is a diameter (mm); points_grob wants a radius.
@@ -569,7 +569,7 @@ NULL
     h <- 0.94 * frac
     return(.draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         npc(bx),
         npc(h / 2),
         width = npc(rep(bw, n)),
@@ -589,7 +589,7 @@ NULL
     }
     .draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         npc(bx[sel]),
         npc(yc),
         width = npc(rep(bw, length(sel))),
@@ -635,7 +635,7 @@ NULL
   }
   for (i in seq_len(n)) {
     pos <- .xy_units(scales, xn[i], yn[i])
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         x = pos$x + vellum::vl_unit(hoff, "mm"),
@@ -658,9 +658,9 @@ NULL
         ctx = host
       )
     } else {
-      scene <- vellum::draw(scene, g)
+      scene <- vellum::vl_draw(scene, g)
     }
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   scene
 }
@@ -724,7 +724,7 @@ NULL
     pid <- unlist(lapply(parts, `[[`, "id"), use.names = FALSE)
     scene <- .draw(
       scene,
-      vellum::path_grob(
+      vellum::vl_path_grob(
         px,
         py,
         path_id = pid,
@@ -767,7 +767,7 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),
@@ -806,7 +806,7 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::path_grob(
+      vellum::vl_path_grob(
         xy$x,
         xy$y,
         path_id = ring[idx],
@@ -857,7 +857,7 @@ NULL
     s <- seg(v[idx])
     .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -972,7 +972,7 @@ NULL
       }
       scene <- .draw(
         scene,
-        vellum::lines_grob(
+        vellum::vl_lines_grob(
           xy$x,
           xy$y,
           sketch = .sketch_bump(sk, bump),
@@ -1019,7 +1019,7 @@ NULL
     )
     scene <- .draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s$x0,
         s$y0,
         s$x1,
@@ -1058,7 +1058,7 @@ NULL
   ln <- .xy_path(scales, xg, scales$y$map(yg))
   .draw(
     scene,
-    vellum::lines_grob(
+    vellum::vl_lines_grob(
       ln$x,
       ln$y,
       sketch = sk,
@@ -1190,7 +1190,7 @@ NULL
   col <- rep_len(fo$col, n)
   .draw(
     scene,
-    vellum::sector_grob(
+    vellum::vl_sector_grob(
       x = vellum::vl_unit(rep(0, n), "native"),
       y = vellum::vl_unit(rep(0, n), "native"),
       r0 = vellum::vl_unit(r0, "native"),
@@ -1265,7 +1265,7 @@ NULL
     r <- .rect_units(scales, xc[idx], yc[idx], w[idx], h[idx])
     scene <- .draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         x = r$x,
         y = r$y,
         width = r$width,
@@ -1438,7 +1438,7 @@ NULL
     r <- .rect_units(scales, rc[[1]], rc[[2]], rc[[3]], rc[[4]])
     return(.draw(
       scene,
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         x = r$x,
         y = r$y,
         width = r$width,
@@ -1496,7 +1496,7 @@ NULL
       poly <- .xy_area(scales, xn[o], ymin[o], xn[o], ymax[o])
       scene <- .draw(
         scene,
-        vellum::polygon_grob(
+        vellum::vl_polygon_grob(
           poly$x,
           poly$y,
           sketch = .sketch_bump(sk, gi),
@@ -1515,7 +1515,7 @@ NULL
     ln <- .xy_path(scales, xn[o], yn[o])
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi + 50L),
@@ -1598,7 +1598,7 @@ NULL
       }))
       scene <- .draw(
         scene,
-        vellum::lines_grob(
+        vellum::vl_lines_grob(
           ln$x,
           ln$y,
           sketch = .sketch_bump(sk, gi + 50L),
@@ -1618,9 +1618,14 @@ NULL
       area(xn[o], ya[o], yb[o])
     })
     g <- if (length(runs) == 1L) {
-      vellum::polygon_grob(polys[[1]]$x, polys[[1]]$y, sketch = sketch, gp = gp)
+      vellum::vl_polygon_grob(
+        polys[[1]]$x,
+        polys[[1]]$y,
+        sketch = sketch,
+        gp = gp
+      )
     } else {
-      vellum::path_grob(
+      vellum::vl_path_grob(
         do.call(c, lapply(polys, `[[`, "x")),
         do.call(c, lapply(polys, `[[`, "y")),
         path_id = rep(
@@ -1933,7 +1938,7 @@ NULL
     ln <- .xy_path(scales, ex, ey)
     scene <- .draw(
       scene,
-      vellum::lines_grob(
+      vellum::vl_lines_grob(
         ln$x,
         ln$y,
         sketch = .sketch_bump(sk, gi),
@@ -1990,7 +1995,7 @@ NULL
     xy <- .xy_path(scales, xn[idx], yn[idx])
     scene <- .draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         xy$x,
         xy$y,
         sketch = .sketch_bump(sk, gi),

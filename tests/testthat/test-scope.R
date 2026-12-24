@@ -3,10 +3,10 @@
 # legends are not both named "legend", the inset wrapper is scoped by cell,
 # and a plot drawn as a mark does not repeat its host's names and keys.
 
-scope_names <- function(x) vellum::node_names(vellum::as_vellum_scene(x))
+scope_names <- function(x) vellum::vl_node_names(vellum::as_vellum_scene(x))
 
 scope_keys <- function(x) {
-  e <- vellum::scene_model(vellum::as_vellum_scene(x))$elements
+  e <- vellum::vl_scene_model(vellum::as_vellum_scene(x))$elements
   e$key[!is.na(e$key) & !startsWith(e$key, "legend:")]
 }
 
@@ -211,7 +211,7 @@ test_that("inset panels are named and celled by their scope", {
   x <- hconcat(ins(), ins())
   # (on some fonts the small insets leave out their x title)
   sc <- suppressWarnings(vellum::as_vellum_scene(x))
-  pn <- vellum::scene_model(sc)$panels
+  pn <- vellum::vl_scene_model(sc)$panels
   pn <- pn[grepl("panel-", pn$name), ]
   expect_identical(
     pn$name,
@@ -230,14 +230,14 @@ test_that("inset panels are named and celled by their scope", {
   pr <- attr(sc, "vellumplot_provenance")
   expect_true("cell-2-inset-1-panel-1-1" %in% unlist(lapply(pr, `[[`, "panel")))
   # a faceted inset scopes each of its panels
-  pn <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
+  pn <- suppressWarnings(vellum::vl_scene_model(vellum::as_vellum_scene(
     inset(sp, sp |> facet_wrap(~am))
   )))$panels
   expect_true(all(
     c("cell-1-inset-1-panel-1-1", "cell-1-inset-1-panel-1-2") %in% pn$name
   ))
   # a lone plot's panels are unchanged
-  pn <- vellum::scene_model(vellum::as_vellum_scene(sp))$panels
+  pn <- vellum::vl_scene_model(vellum::as_vellum_scene(sp))$panels
   expect_true("panel-1-1" %in% pn$name)
 })
 
@@ -267,7 +267,7 @@ test_that("an inset's selections and conditions join the model", {
   # the tag both share takes each one's id, in the model and on the marks
   tags <- vapply(im$conditions, `[[`, "", "tag")
   expect_setequal(tags, c("cell-1:ins:color", "cell-2:inset-1:ins:color"))
-  e <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
+  e <- suppressWarnings(vellum::vl_scene_model(vellum::as_vellum_scene(
     x
   )))$elements
   expect_setequal(unique(unlist(lapply(e$meta, `[[`, "cond"))), tags)
@@ -294,7 +294,7 @@ test_that("unit ids follow the compiled key scopes", {
 test_that("strip and axis viewports are scoped by cell and inset", {
   pc <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   pf <- pc |> facet_wrap(~am)
-  nn <- vellum::node_names(vellum::as_vellum_scene(
+  nn <- vellum::vl_node_names(vellum::as_vellum_scene(
     hconcat(inset(pf, pf, left = 0.3, bottom = 0.3), pf, width = 12, height = 8)
   ))
   sa <- grep("strip|axis", nn, value = TRUE)
@@ -314,12 +314,12 @@ test_that("strip and axis viewports are scoped by cell and inset", {
   expect_true(any(startsWith(sa, "cell-2-axis-y-")))
   # the aligned layout scopes its cells' axes too ("axis-y-<row>" was shared
   # by two cells in one row)
-  na <- vellum::node_names(vellum::as_vellum_scene(hconcat(pc, pc)))
+  na <- vellum::vl_node_names(vellum::as_vellum_scene(hconcat(pc, pc)))
   ya <- grep("axis-y-", na, value = TRUE)
   expect_length(ya, 2L)
   expect_true(all(startsWith(ya, c("cell-1-", "cell-2-"))))
   # a lone plot keeps its names
-  nl <- vellum::node_names(vellum::as_vellum_scene(pf))
+  nl <- vellum::vl_node_names(vellum::as_vellum_scene(pf))
   expect_true("strip-1-1" %in% nl)
   expect_true("axis-title-x" %in% nl)
 })
@@ -327,7 +327,7 @@ test_that("strip and axis viewports are scoped by cell and inset", {
 test_that("vtable sparklines are each scoped as a cell", {
   df <- data.frame(name = c("a", "b", "c"))
   df$trend <- list(1:5, c(2, 1, 3), c(5, 4, 4, 2))
-  nn <- vellum::node_names(vellum::as_vellum_scene(
+  nn <- vellum::vl_node_names(vellum::as_vellum_scene(
     vtable(df, spark = list(trend = "line"))
   ))
   expect_false(anyDuplicated(nn) > 0L)
@@ -344,7 +344,7 @@ test_that("vtable sparklines are each scoped as a cell", {
     )) |>
       mark_point(x = i, y = v, data_id = id)
   }
-  el <- suppressWarnings(vellum::scene_model(vellum::as_vellum_scene(
+  el <- suppressWarnings(vellum::vl_scene_model(vellum::as_vellum_scene(
     vtable(df, spark = list(trend = spark))
   )))$elements
   keys <- el$key[!is.na(el$key)]
@@ -352,7 +352,7 @@ test_that("vtable sparklines are each scoped as a cell", {
   expect_true(all(grepl("^cell-[1-3]:", keys)))
   expect_setequal(unique(sub(":.*", "", keys)), paste0("cell-", 1:3))
   # the numbering restarts with every table
-  nn2 <- vellum::node_names(vellum::as_vellum_scene(
+  nn2 <- vellum::vl_node_names(vellum::as_vellum_scene(
     vtable(df, spark = list(trend = "line"))
   ))
   expect_identical(sort(nn2), sort(nn))
@@ -361,7 +361,7 @@ test_that("vtable sparklines are each scoped as a cell", {
 test_that("free facet axes are named by panel track", {
   pw <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
   axes <- function(p) {
-    nn <- vellum::node_names(vellum::as_vellum_scene(p))
+    nn <- vellum::vl_node_names(vellum::as_vellum_scene(p))
     grep("^axis-[xy]-", nn, value = TRUE)
   }
   fy <- axes(pw |> facet_wrap(~carb, ncol = 3, scales = "free_y"))
@@ -379,7 +379,7 @@ test_that("free facet axes are named by panel track", {
   fixed <- axes(pw |> facet_wrap(~carb, ncol = 3))
   expect_true(all(grepl("^axis-[xy]-[0-9]+$", fixed)))
   # scoped in a composition cell like the shared ones
-  nc <- vellum::node_names(vellum::as_vellum_scene(
+  nc <- vellum::vl_node_names(vellum::as_vellum_scene(
     hconcat(pw, pw |> facet_wrap(~am, scales = "free_y"))
   ))
   expect_length(grep("^cell-2-axis-y-[0-9]+-[0-9]+$", nc), 2L)
@@ -389,7 +389,7 @@ test_that("frame and legend viewports are scoped by cell and inset", {
   p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(cyl))
   q <- vplot(mtcars) |> mark_point(x = wt, y = mpg, colour = factor(gear))
   nn <- function(x) {
-    suppressWarnings(vellum::node_names(vellum::as_vellum_scene(x)))
+    suppressWarnings(vellum::vl_node_names(vellum::as_vellum_scene(x)))
   }
   frame <- c("plot", "plot-background", "panel-area")
   # a lone plot keeps its names

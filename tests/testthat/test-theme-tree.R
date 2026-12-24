@@ -56,7 +56,7 @@ test_that("a theme() element under a blank parent is drawn, as in ggplot2", {
   expect_true(vellumplot:::.is_blank(rt[["axis.text.y"]]))
   # and the labels reach the scene
   sc <- vellum::as_vellum_scene(p)
-  expect_true(any(grepl("#ff0000", vellum::scene_svg(sc), fixed = TRUE)))
+  expect_true(any(grepl("#ff0000", vellum::vl_scene_svg(sc), fixed = TRUE)))
 })
 
 test_that("a preset's own children stay blank under a blank parent", {
@@ -204,7 +204,7 @@ test_that("theme_void() has no plot margin, as in ggplot2", {
 # The distinct stroke / fill colours drawn inside the plot's layer groups
 # (`layer-*`), read off the compiled scene's values.
 geom_paints <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   out <- list(col = character(), fill = character())
   grab <- function(node, inside) {
     id <- node$id
@@ -235,7 +235,7 @@ geom_paints <- function(p) {
 
 # Every stroke / fill colour anywhere in the scene (legend keys included).
 scene_paints <- function(p) {
-  s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  s <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   unique(tolower(s[grepl("gp\\.(col|fill)(\\.v)?$", names(s))]))
 }
 
@@ -389,7 +389,7 @@ test_that("unmapped bands and tiles fill with col_mix(ink, paper, 0.2)", {
     )
   }
   ras <- vplot(tile_grid) |> mark_raster(x = x, y = y)
-  ras_vals <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(ras)))
+  ras_vals <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(ras)))
   expect_true("grey20" %in% ras_vals)
   expect_false("grey50" %in% ras_vals)
 })
@@ -425,7 +425,7 @@ test_that("default band and tile fills match ggplot2's layer_data()", {
 # follow the theme's ink / paper / accent; light themes draw them as before.
 
 chrome_paints <- function(p) {
-  s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  s <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
   unique(tolower(s[grepl("gp\\.(col|fill)(\\.v)?$", names(s))]))
 }
 ck_ink <- "#c7d0f0"
@@ -515,7 +515,7 @@ test_that("hierarchy and chord chrome follow the theme", {
   expect_true(ck_paper %in% chrome_paints(theme_cyberpunk(tree)))
   # branch shades fade toward the paper, not white, on a dark theme
   fills <- function(p) {
-    s <- unlist(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+    s <- unlist(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
     tolower(s[grepl("fill(\\.v)?[0-9]*$", names(s))])
   }
   lum <- function(cols) colSums(grDevices::col2rgb(cols))

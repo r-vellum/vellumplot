@@ -59,8 +59,8 @@ test_that("a plot's findings can be drawn back onto it", {
   p <- cars_pts() |> theme(axis.text = element_text(size = 2))
   scene <- vellum::as_vellum_scene(p)
   ov <- vellum::vl_lint_overlay(scene, plot_lint(p))
-  expect_true(any(grepl("^lint_box_", vellum::node_names(ov))))
-  expect_gt(length(vellum::scene_png(ov)), 0L)
+  expect_true(any(grepl("^lint_box_", vellum::vl_node_names(ov))))
+  expect_gt(length(vellum::vl_scene_png(ov)), 0L)
 })
 
 test_that("the grammar rules live in the engine's registry", {
@@ -78,9 +78,9 @@ test_that("the grammar rules live in the engine's registry", {
     "single_level_scale" %in% vellum::vl_lint(vellum::as_vellum_scene(p))$rule
   )
   # And they stay quiet on a scene that did not come from vellumplot.
-  plain <- vellum::draw(
+  plain <- vellum::vl_draw(
     vellum::vl_scene(2, 2, dpi = 96),
-    vellum::rect_grob(width = 0.2, height = 0.2)
+    vellum::vl_rect_grob(width = 0.2, height = 0.2)
   )
   expect_equal(nrow(vellum::vl_lint(plain, rules = "single_level_scale")), 0L)
 })
@@ -94,12 +94,12 @@ test_that("the scales summary on a compiled scene is inert", {
   expect_false(is.null(attr(scene, "vellumplot_lint_scales", exact = TRUE)))
   bare <- scene
   attr(bare, "vellumplot_lint_scales") <- NULL
-  expect_equal(vellum::scene_hash(scene), vellum::scene_hash(bare))
-  expect_identical(vellum::scene_png(scene), vellum::scene_png(bare))
+  expect_equal(vellum::vl_scene_hash(scene), vellum::vl_scene_hash(bare))
+  expect_identical(vellum::vl_scene_png(scene), vellum::vl_scene_png(bare))
   f1 <- withr::local_tempfile(fileext = ".rds")
   f2 <- withr::local_tempfile(fileext = ".rds")
-  vellum::scene_write(scene, f1)
-  vellum::scene_write(bare, f2)
+  vellum::vl_scene_write(scene, f1)
+  vellum::vl_scene_write(bare, f2)
   expect_equal(file.info(f1)$size, file.info(f2)$size)
 })
 

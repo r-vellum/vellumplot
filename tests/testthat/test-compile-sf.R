@@ -188,10 +188,10 @@ test_that("mark_sf() with a constant fill + colour fills and strokes distinctly"
   nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
   # A steelblue fill with a red border must not render like an all-red map (a
   # constant `color` must stroke the border, not paint the fill too).
-  fill_and_border <- vellum::scene_raster(
+  fill_and_border <- vellum::vl_scene_raster(
     vplot(nc) |> mark_sf(fill = "steelblue", color = "red") |> coord_sf()
   )
-  all_red <- vellum::scene_raster(
+  all_red <- vellum::vl_scene_raster(
     vplot(nc) |> mark_sf(fill = "red", color = "red") |> coord_sf()
   )
   expect_false(identical(fill_and_border, all_red))
@@ -252,7 +252,7 @@ test_that(".sf_bbox aborts when no finite coordinates remain", {
 # --- feature batching (non-interactive) vs per-feature (interactive) --------
 
 # All sf grobs a layer emits, as provenance records (one record per emitted
-# grob). `element_table()`/`scene_model()` skip *unkeyed* paths/lines, so
+# grob). `element_table()`/`vl_scene_model()` skip *unkeyed* paths/lines, so
 # non-interactive grob counts must be read from provenance, not the element table.
 sf_records <- function(p) {
   Filter(function(e) e$mark == "sf" && e$kind == "mark", plot_provenance(p))
@@ -289,7 +289,7 @@ test_that("interactive polygons stay one grob per feature (keys preserved)", {
 
   # and one keyed `path` element per feature in the scene model
   sc <- vellum::as_vellum_scene(vplot(nc) |> mark_sf(data_id = CNTY_ID))
-  el <- vellum::scene_model(sc)$elements
+  el <- vellum::vl_scene_model(sc)$elements
   keyed <- el[!is.na(el$key), ]
   expect_equal(nrow(keyed), n)
   expect_true(all(keyed$mark == "path"))
@@ -313,8 +313,8 @@ test_that("batched polygons render identically to per-feature (disjoint)", {
     id = c("a", "b", "c"),
     geometry = sf::st_sfc(sq(0, 0), sq(3, 0), sq(0, 3))
   )
-  batched <- vellum::scene_raster(vplot(d) |> mark_sf(fill = "steelblue"))
-  perfeat <- vellum::scene_raster(
+  batched <- vellum::vl_scene_raster(vplot(d) |> mark_sf(fill = "steelblue"))
+  perfeat <- vellum::vl_scene_raster(
     vplot(d) |> mark_sf(fill = "steelblue", data_id = id)
   )
   expect_identical(batched, perfeat)
@@ -391,7 +391,7 @@ test_that("scale bar labels read 0-to-distance left-to-right in every corner", {
       mark_sf() |>
       coord_sf(crs = 3857) |>
       mark_scalebar(position = pos, unit = "km")
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
     tags <- regmatches(svg, gregexpr("<text[^>]*>[^<]*</text>", svg))[[1]]
     x_of <- function(pat) {
       tag <- grep(pat, tags, value = TRUE)[1]
@@ -599,8 +599,8 @@ test_that("merge is a no-op on a single feature (nothing to union)", {
   d <- two_squares()[1, ]
   # one feature => merge_poly() returns NULL => identical batched emit
   expect_identical(
-    vellum::scene_raster(sfmap(d, TRUE, fill = "grey90")),
-    vellum::scene_raster(sfmap(d, FALSE, fill = "grey90"))
+    vellum::vl_scene_raster(sfmap(d, TRUE, fill = "grey90")),
+    vellum::vl_scene_raster(sfmap(d, FALSE, fill = "grey90"))
   )
 })
 

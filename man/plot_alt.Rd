@@ -32,5 +32,5 @@ plot_alt(p)
 plot_alt(labs(p, alt = "Heavier cars get fewer miles per gallon."))
 }
 \seealso{
-\code{\link[=labs]{labs()}}, \code{\link[vellum:describe]{vellum::describe()}}
+\code{\link[=labs]{labs()}}, \code{\link[vellum:vl_describe]{vellum::vl_describe()}}
 }

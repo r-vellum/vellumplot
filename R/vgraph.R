@@ -15,7 +15,7 @@ NULL
 # them; vgraph() errors clearly if they are absent.
 
 # Perpendicular spacing between parallel/reciprocal edges, as a fraction of the
-# endpoint node radius (mm). Applied device-side via segments_grob(offset=), so it
+# endpoint node radius (mm). Applied device-side via vl_segments_grob(offset=), so it
 # tracks the mm node markers at any figure size.
 .EDGE_OFFSET_MM_FRAC <- 1.1
 
@@ -369,7 +369,7 @@ NULL
 # (rigraph R/plot.R): a self-loop points into the *largest angular gap* between
 # its vertex's non-loop incident edges, so it lands in empty space; several loops
 # on one vertex spread evenly across that gap. `narrow` (1 = wide .. 0.2 = tight)
-# reports how crowded the gap is, for the loop's width (see loop_grob(width=)).
+# reports how crowded the gap is, for the loop's width (see vl_loop_grob(width=)).
 # Returns per-edge vectors (NA angle for non-loops). `ei` is the N x 2 endpoint
 # index matrix; `xy` the layout.
 .loop_geometry <- function(ei, xy) {
@@ -504,8 +504,8 @@ NULL
 
 # Per-vertex node radius (mm) so the edge emitter can cap each edge exactly at its
 # endpoints' node boundaries -- resolution-independently, since vellum resolves
-# the mm caps in device space at render (see `segments_grob(start_cap=/end_cap=)`
-# and `loop_grob()`, added for this). Returns per-edge
+# the mm caps in device space at render (see `vl_segments_grob(start_cap=/end_cap=)`
+# and `vl_loop_grob()`, added for this). Returns per-edge
 # source/target radii (keyed through the edge endpoint indices) plus the per-vertex
 # radii. NULL when the panel has no edge layer or node layer (nothing to cap).
 .graph_caps <- function(resolved, edge_data, node_n, scales) {
@@ -559,7 +559,7 @@ NULL
   r_mm[!is.finite(r_mm)] <- 0
   # Per-edge perpendicular offset (mm): the signed parallel-edge index scaled by
   # the larger endpoint radius, so parallel/reciprocal edges spread across the
-  # node face. Applied device-side by segments_grob(offset=) -> tracks the nodes.
+  # node face. Applied device-side by vl_segments_grob(offset=) -> tracks the nodes.
   # `.offset_s` is in the canonical (low->high vertex) frame, but vellum offsets
   # each edge along *its own* from->to normal, so reversed edges (from > to) need
   # a sign flip -- otherwise a reciprocal a->b / b->a pair lands on the same side.

@@ -17,7 +17,7 @@ gg_removed <- function(g) {
 }
 
 oc_svg <- function(p) {
-  suppressWarnings(vellum::scene_svg(vellum::as_vellum_scene(p)))
+  suppressWarnings(vellum::vl_scene_svg(vellum::as_vellum_scene(p)))
 }
 
 oc_count <- function(svg, pattern) {

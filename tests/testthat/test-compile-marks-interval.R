@@ -5,7 +5,7 @@
 
 # The boxes (centre x, width; native units) of a plot's cross-bars.
 cb_boxes <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node) {
@@ -89,7 +89,7 @@ test_that("dodged cross-bars line up with dodged bars", {
 })
 
 test_that("the middle line is 2.5 times the box outline, as in ggplot2", {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(
     vplot(cb) |> mark_crossbar(x = x, y = y, ymin = lo, ymax = hi)
   ))
   val <- function(x) if (is.list(x)) x$v else x
@@ -114,7 +114,7 @@ test_that("the middle line is 2.5 times the box outline, as in ggplot2", {
 
 # The cap segments (x0, x1, native units) of a plot's error bars.
 eb_caps <- function(p) {
-  s <- vellum::as_scene_spec(vellum::as_vellum_scene(p))
+  s <- vellum::vl_as_scene_spec(vellum::as_vellum_scene(p))
   val <- function(x) if (is.list(x)) x$v else x
   out <- list()
   walk <- function(node) {
@@ -234,7 +234,7 @@ test_that("error bars with xmin/xmax are horizontal (geom_errorbarh)", {
   p <- vplot(est) |> mark_errorbar(y = term, xmin = lo, xmax = hi)
   L <- vellumplot:::.resolve_layers(p)[[1]]
   expect_identical(vellumplot:::.range_orient(L), "y")
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   bars <- el[grepl("errorbar", el$id) & el$mark == "segment", ]
   # 3 horizontal bars + 6 vertical caps
   expect_identical(sum(bars$h < 1e-6 & bars$w > 0), 3L)

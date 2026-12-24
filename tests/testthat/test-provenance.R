@@ -213,7 +213,7 @@ test_that("repel label names stay unique across composition cells", {
   names_of <- function(x) {
     grep(
       "^repel:",
-      vellum::node_names(vellum::as_vellum_scene(x)),
+      vellum::vl_node_names(vellum::as_vellum_scene(x)),
       value = TRUE
     )
   }
@@ -499,11 +499,11 @@ test_that("an unkeyed line has its box, and its static render is unchanged", {
   expect_false(anyNA(pe$x0))
   expect_true(all(is.na(pe$key)))
   # the stand-in keys live only in provenance_join()'s own compile
-  svg <- vellum::scene_svg(vellum::as_vellum_scene(p))
+  svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
   expect_false(grepl("data-key", svg, fixed = TRUE))
   # and as_vellum_scene() takes no argument that would turn them on
   for (x in list(p, hconcat(p, p))) {
-    svg <- vellum::scene_svg(vellum::as_vellum_scene(x, element_keys = TRUE))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(x, element_keys = TRUE))
     expect_false(grepl("data-key", svg, fixed = TRUE))
   }
 })
@@ -593,7 +593,7 @@ test_that("a fitted smooth names its group's rows but stays unkeyed", {
     mark_smooth(x = x, y = y, color = g) |>
     select_point("pick")
   s <- suppressMessages(vellum::as_vellum_scene(p))
-  sm <- vellum::scene_model(s)$elements
+  sm <- vellum::vl_scene_model(s)$elements
   expect_false(any(grepl("smooth", sm$id[!is.na(sm$key)])))
   prov <- Filter(
     function(e) e$mark == "smooth",
@@ -666,7 +666,7 @@ test_that("inspect_source() keys the marks of a plot with nothing else interacti
     NA
   )))
   expect_true(provenance_payload(ps)$elements[[1]]$source_keys)
-  sm <- vellum::scene_model(vellum::as_vellum_scene(ps))$elements
+  sm <- vellum::vl_scene_model(vellum::as_vellum_scene(ps))$elements
   expect_true(all(is.na(sm$key) | !is.na(sm$id)))
 })
 
@@ -682,7 +682,7 @@ test_that("inspect_source() leaves an otherwise interactive plot's keys alone", 
     NA
   )))
   keys <- function(p) {
-    vellum::scene_model(vellum::as_vellum_scene(p))$elements$key
+    vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements$key
   }
   expect_identical(keys(ps), keys(base))
   sel <- vplot(df) |>
@@ -702,7 +702,7 @@ test_that("in a composition only a source-only cell's grobs are flagged", {
     stats::setNames(vapply(prov, function(e) isTRUE(e$source_keys), NA), ids)
   }
   keys <- function(p) {
-    vellum::scene_model(vellum::as_vellum_scene(p))$elements$key
+    vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements$key
   }
   plain_a <- vplot(df) |> mark_point(x = wt, y = mpg, color = cyl)
   for (pair in list(

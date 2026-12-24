@@ -137,8 +137,8 @@ test_that("mark_violin() honours a per-category alpha", {
   flat <- vplot(alpha_df) |>
     mark_violin(x = g, y = v, fill = g, alpha = 0.15)
   expect_false(identical(
-    vellum::scene_raster(mapped),
-    vellum::scene_raster(flat)
+    vellum::vl_scene_raster(mapped),
+    vellum::vl_scene_raster(flat)
   ))
 })
 
@@ -149,8 +149,8 @@ test_that("mark_ridgeline() honours a per-category alpha", {
   flat <- vplot(alpha_df) |>
     mark_ridgeline(x = v, y = g, fill = g, alpha = 0.15)
   expect_false(identical(
-    quiet_ridges(vellum::scene_raster(mapped)),
-    quiet_ridges(vellum::scene_raster(flat))
+    quiet_ridges(vellum::vl_scene_raster(mapped)),
+    quiet_ridges(vellum::vl_scene_raster(flat))
   ))
 })
 
@@ -927,7 +927,7 @@ test_that("the y-axis holds the top bracket's label", {
   expect_gte(b$scales$y$data_range[2], top + step - 1e-9)
   # drawn at 4 x 3 in, the 8 pt label sits inside the panel
   s <- vellum::as_vellum_scene(p, width = 4, height = 3)
-  pn <- vellum::scene_model(s)$panels
+  pn <- vellum::vl_scene_model(s)$panels
   pn <- pn[pn$name == "panel-1-1", ]
   lo <- pn$yscale_lo
   hi <- pn$yscale_hi
@@ -1166,9 +1166,9 @@ test_that("mark_boxplot(varwidth = TRUE) sizes boxes by the square root of n, as
 # outlines in the SVG (the violins are the only paths with many vertices).
 violin_spans <- function(p) {
   sc <- vellum::as_vellum_scene(p)
-  m <- vellum::scene_model(sc)
+  m <- vellum::vl_scene_model(sc)
   pn <- m$panels[m$panels$name == "panel-1-1", ]
-  svg <- vellum::scene_svg(sc)
+  svg <- vellum::vl_scene_svg(sc)
   d <- regmatches(svg, gregexpr("<path d=\"[^\"]+\"", svg))[[1]]
   xs <- lapply(d, function(s) {
     n <- as.numeric(regmatches(s, gregexpr("-?[0-9.]+", s))[[1]])
@@ -1319,13 +1319,13 @@ test_that("mark_dotplot() dots are one bin wide on an aspect-locked panel", {
 test_that("mark_dotplot() stacks SVG icon dots as it stacks circles", {
   d <- data.frame(v = c(1, 1, 1, 2.5))
   got <- list()
-  draw <- .draw
+  real_draw <- .draw
   testthat::local_mocked_bindings(
     .draw = function(scene, grob, rows = NULL) {
       if (S7::S7_inherits(grob, vellum:::grob_path)) {
         got[[length(got) + 1L]] <<- grob
       }
-      draw(scene, grob, rows)
+      real_draw(scene, grob, rows)
     },
     .package = "vellumplot"
   )

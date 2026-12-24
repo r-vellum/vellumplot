@@ -93,7 +93,7 @@ first sub-plot's resolution; overridable at render time via \code{\link[=render_
 \item{plots}{A list of \link{PlotSpec}s / \code{PlotComposition}s (for \code{wrap_plots()}).}
 }
 \value{
-A \code{PlotComposition} (renders via \code{\link[=render_plot]{render_plot()}} / \code{\link[vellum:render]{vellum::render()}}).
+A \code{PlotComposition} (renders via \code{\link[=render_plot]{render_plot()}} / \code{\link[vellum:vl_render]{vellum::vl_render()}}).
 }
 \description{
 Compose several independent plots into one image. \code{hconcat()} lays them in a

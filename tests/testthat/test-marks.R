@@ -2,7 +2,7 @@
 # mark_path(), mark_curve() and mark_spoke().
 
 data_keys <- function(p) {
-  el <- vellum::scene_model(vellum::as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(vellum::as_vellum_scene(p))$elements
   k <- el$key[!is.na(el$key)]
   k[!startsWith(k, "legend:")]
 }
@@ -110,10 +110,12 @@ test_that("mark_polygon() cuts holes with subgroup", {
 })
 
 test_that("ring-grouped paths group their rings by path_id", {
-  # `path_grob(id =)` with one value per point still groups rings, but `id` is
+  # `vl_path_grob(id =)` with one value per point still groups rings, but `id` is
   # now the semantic id; vellumplot must not lean on that fallback.
   local_mocked_bindings(
-    .deprecated_path_id = function(env) stop("path_grob() got rings as `id`"),
+    .deprecated_path_id = function(env) {
+      stop("vl_path_grob() got rings as `id`")
+    },
     .package = "vellum"
   )
   sq <- data.frame(
@@ -274,18 +276,18 @@ cc_scene <- function(p) {
     x[c("keys", "meta")] <- NULL
     lapply(x, strip)
   }
-  strip(vellum::as_scene_spec(vellum::as_vellum_scene(p)))
+  strip(vellum::vl_as_scene_spec(vellum::as_vellum_scene(p)))
 }
 
 cc_point_meta <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p), meta = "columns")
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p), meta = "columns")
   el <- m$elements
   keep <- !is.na(el$key) & el$mark == "point"
   list(cond = el$meta$cond[keep], cond_value = el$meta$cond_value[keep])
 }
 
 has_legend <- function(p) {
-  m <- vellum::scene_model(vellum::as_vellum_scene(p), meta = "columns")
+  m <- vellum::vl_scene_model(vellum::as_vellum_scene(p), meta = "columns")
   any(m$panels$name == "legend")
 }
 
@@ -414,8 +416,8 @@ test_that("a single-value R variable is a setting, not a mapping", {
   # drawn in that colour, as the literal would be
   lit <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = "#aa3311")
   expect_identical(
-    vellum::scene_raster(vellum::as_vellum_scene(p)),
-    vellum::scene_raster(vellum::as_vellum_scene(lit))
+    vellum::vl_scene_raster(vellum::as_vellum_scene(p)),
+    vellum::vl_scene_raster(vellum::as_vellum_scene(lit))
   )
   # numbers too: size / alpha / linewidth
   big <- 3
@@ -505,7 +507,7 @@ test_that("an animation keeps the setting in every frame", {
       transition_states(s, wrap = FALSE, state_length = 0),
     nframes = 5
   ))
-  expect_false("legend" %in% vellum::node_names(a@scenes[[1]]))
+  expect_false("legend" %in% vellum::vl_node_names(a@scenes[[1]]))
   # a mid-transition frame draws its points in the constant colour
   skip_if_not_installed("png")
   dir <- local_tempfile()

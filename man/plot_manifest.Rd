@@ -13,7 +13,7 @@ plot_manifest(x)
 A named list: \code{version} (the manifest format, \code{"2"}), \code{data} (a
 \code{hash}/\code{nrow}/\code{columns} record),
 \code{spec_hash}, \code{n_elements}, and \code{fonts} (the faces the plot resolved to, via
-\code{\link[vellum:font_pin]{vellum::font_pin()}}, each a \code{path}/\code{index}/\code{glyphs} record). The fonts are
+\code{\link[vellum:vl_font_pin]{vellum::vl_font_pin()}}, each a \code{path}/\code{index}/\code{glyphs} record). The fonts are
 what lets \code{\link[=plot_verify]{plot_verify()}} tell a font-stack difference apart from a data
 change — the same pixels are only guaranteed when the same fonts are
 present.

@@ -286,7 +286,7 @@ test_that("mismatched-x date areas keep their date x", {
 
 # Element centres (device x) of one layer's grobs, from the scene model.
 layer_x <- function(p, prefix, mark) {
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id) & startsWith(el$id, prefix) & el$mark == mark, ]
   round(el$x, 3)
 }
@@ -328,7 +328,7 @@ test_that("dodged error bars sit over dodged bars", {
         color = g,
         position = position_dodge(width = 0.9)
       )
-    el <- vellum::scene_model(as_vellum_scene(q))$elements
+    el <- vellum::vl_scene_model(as_vellum_scene(q))$elements
     el <- el[!is.na(el$id) & startsWith(el$id, "layer-2-"), ]
     expect_true(all(round(el$x, 3) %in% bars_x))
   }
@@ -374,7 +374,7 @@ test_that("horizontal range marks dodge along y, their category axis", {
       position = position_dodge(width = 0.9),
       width = 0.3
     )
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id) & startsWith(el$id, "layer-1-errorbar"), ]
   bar <- el[el$h == 0, ]
   cap <- el[el$w == 0, ]
@@ -568,7 +568,7 @@ test_that("box plots use ggplot2 colour semantics: color strokes, fill fills", {
 dodge_geom <- function(p, mark) {
   p <- p |>
     mark_point(x = cyl, y = 0, data = data.frame(cyl = factor(c(4, 6, 8))))
-  el <- vellum::scene_model(as_vellum_scene(p))$elements
+  el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
   el <- el[!is.na(el$id), ]
   ref <- sort(unique(el$x[startsWith(el$id, "layer-2")]))
   s <- ref[2] - ref[1]
@@ -706,7 +706,7 @@ test_that("position_dodge() checks `preserve`", {
 # ggplot2 counts preserve = "single" groups over the whole layer.
 # Native (data-unit) xmin / xmax of a faceted plot's rects, per panel.
 facet_rects <- function(p) {
-  m <- vellum::scene_model(as_vellum_scene(p))
+  m <- vellum::vl_scene_model(as_vellum_scene(p))
   e <- m$elements
   e <- e[!is.na(e$id) & startsWith(e$id, "layer-1") & e$mark == "rect", ]
   do.call(
@@ -764,7 +764,7 @@ test_that("jitterdodge jitters 0.4 * resolution / (groups + 2), not vertically",
     y = round(runif(n) * 10)
   )
   p <- vplot(d) |> mark_point(x = x, y = y, color = g, position = "jitterdodge")
-  m <- vellum::scene_model(as_vellum_scene(p))
+  m <- vellum::vl_scene_model(as_vellum_scene(p))
   e <- m$elements
   e <- e[!is.na(e$id) & startsWith(e$id, "layer-1") & e$mark == "point", ]
   pn <- m$panels[m$panels$name == "panel-1-1", ]
@@ -992,7 +992,7 @@ test_that("a dodge without a width leaves width-less marks put", {
       paste0("position_", pos, "(width = ...)"),
       fixed = TRUE
     )
-    el <- vellum::scene_model(as_vellum_scene(p))$elements
+    el <- vellum::vl_scene_model(as_vellum_scene(p))$elements
     el <- el[!is.na(el$id) & startsWith(el$id, "layer-1"), ]
     # every point of a category on one x
     expect_length(unique(round(el$x, 6)), 3L)
@@ -1061,7 +1061,7 @@ test_that("dodged points and text match ggplot2's layer_data()", {
   m$gear <- factor(m$gear)
   aes <- ggplot2::aes
   pts <- function(p, axis = "x") {
-    mm <- vellum::scene_model(as_vellum_scene(p))
+    mm <- vellum::vl_scene_model(as_vellum_scene(p))
     pn <- mm$panels[mm$panels$name == "panel-1-1", ]
     el <- mm$elements
     el <- el[!is.na(el$id) & startsWith(el$id, "layer-1-"), ]
@@ -1456,8 +1456,8 @@ test_that("position stack tolerates an NA height", {
 # first appears in the SVG.
 d2_group_edges <- function(p) {
   scene <- vellum::as_vellum_scene(p)
-  m <- vellum::scene_model(scene)
-  svg <- vellum::scene_svg(scene)
+  m <- vellum::vl_scene_model(scene)
+  svg <- vellum::vl_scene_svg(scene)
   layer <- regmatches(
     svg,
     regexpr('<g data-vellum-id="layer-1-[^"]*"[^>]*>.*?</g>', svg, perl = TRUE)

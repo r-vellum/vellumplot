@@ -29,7 +29,7 @@ NULL
     return(scene)
   }
   k <- length(xs)
-  g <- vellum::segments_grob(
+  g <- vellum::vl_segments_grob(
     vellum::new_vl_unit(xs, "native"),
     vellum::new_vl_unit(rep(0, k), "npc"),
     vellum::new_vl_unit(xs, "native"),
@@ -38,7 +38,7 @@ NULL
     gp = gp
   )
   g@role <- "grid" # so an interactive host can hide + re-draw gridlines on zoom
-  vellum::draw(scene, g)
+  vellum::vl_draw(scene, g)
 }
 
 # Horizontal gridlines at `ys` (native), spanning the panel width.
@@ -47,7 +47,7 @@ NULL
     return(scene)
   }
   k <- length(ys)
-  g <- vellum::segments_grob(
+  g <- vellum::vl_segments_grob(
     vellum::new_vl_unit(rep(0, k), "npc"),
     vellum::new_vl_unit(ys, "native"),
     vellum::new_vl_unit(rep(1, k), "npc"),
@@ -56,7 +56,7 @@ NULL
     gp = gp
   )
   g@role <- "grid" # so an interactive host can hide + re-draw gridlines on zoom
-  vellum::draw(scene, g)
+  vellum::vl_draw(scene, g)
 }
 
 # Panel background + gridlines, drawn while the scene is positioned inside the
@@ -73,9 +73,9 @@ NULL
   # reader naming it once is negligible next to thousands of gridlines/ticks.
   pb <- rt[["panel.background"]]
   if (!.is_blank(pb)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::rect_grob(gp = .el_gpar_rect(pb), sketch = .el_sketch(pb, 1L))
+      vellum::vl_rect_grob(gp = .el_gpar_rect(pb), sketch = .el_sketch(pb, 1L))
     )
   }
   # Major gridlines and ticks sit at the finite breaks; a non-finite break (e.g. a
@@ -203,7 +203,7 @@ NULL
   e0 <- vellum::new_vl_unit(rep(edge, k), "npc")
   e1 <- e0 + vellum::new_vl_unit(out * len, "mm")
   g <- if (startsWith(side, "x")) {
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       at,
       e0,
       at,
@@ -213,7 +213,7 @@ NULL
       role = "presentation"
     )
   } else {
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       e0,
       at,
       e1,
@@ -223,7 +223,7 @@ NULL
       role = "presentation"
     )
   }
-  vellum::draw(scene, g)
+  vellum::vl_draw(scene, g)
 }
 
 # The minor breaks of scale `sc` inside its domain: where the minor ticks go.
@@ -274,9 +274,9 @@ NULL
       bx <- co$x
       by <- co$y
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::polygon_grob(
+      vellum::vl_polygon_grob(
         vellum::vl_unit(bx, "native"),
         vellum::vl_unit(by, "native"),
         sketch = .el_sketch(pb, 1L),
@@ -297,9 +297,9 @@ NULL
         next
       }
       cp <- .circle_pts(rr, ctx = ctx)
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::lines_grob(
+        vellum::vl_lines_grob(
           vellum::vl_unit(cp$x, "native"),
           vellum::vl_unit(cp$y, "native"),
           sketch = rsk,
@@ -316,9 +316,9 @@ NULL
     ang <- ctx$theta_map(tbreaks)
     # Spokes run from the inner radius to the rim, so a donut's hole is not
     # crossed by lines converging at the centre.
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         vellum::vl_unit(ctx$rmin * cos(ang), "native"),
         vellum::vl_unit(ctx$rmin * sin(ang), "native"),
         vellum::vl_unit(ctx$rmax * cos(ang), "native"),
@@ -338,9 +338,9 @@ NULL
     rl <- ctx$rlab %||% (ctx$rmax + 0.12)
     labs <- ctx$theta_sc$labels
     for (i in seq_along(ang)) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           labs[i],
           x = vellum::vl_unit(rl * cos(ang[i]), "native"),
           y = vellum::vl_unit(rl * sin(ang[i]), "native"),
@@ -366,9 +366,9 @@ NULL
     rr <- vapply(rbreaks, ctx$r_map, 0)
     rr <- rr[is.finite(rr)]
     if (length(rr) && tick_mm != 0) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           vellum::vl_unit(rr * ax$dx, "native"),
           vellum::vl_unit(rr * ax$dy, "native"),
           vellum::vl_unit(rr * ax$dx, "native") +
@@ -399,9 +399,9 @@ NULL
         next
       }
       rr <- ctx$r_map(rbreaks[i])
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::text_grob(
+        vellum::vl_text_grob(
           labs[i],
           x = vellum::vl_unit(rr * ax$dx + off_nat * ax$nx, "native") +
             vellum::vl_unit(off_mm * ax$nx, "mm"),
@@ -678,7 +678,7 @@ NULL
   # Tabular figures on tick labels: digits keep a constant advance width, so a
   # column of numbers does not jitter left/right from tick to tick. Harmless on
   # non-numeric labels (only digit glyphs are affected).
-  vellum::new_text_grob(
+  vellum::new_vl_text_grob(
     label,
     x = x,
     y = y,
@@ -799,7 +799,7 @@ NULL
       name = .scope_name(scope, geom$nm)
     )
   }
-  scene <- vellum::push(scene, vp)
+  scene <- vellum::vl_push(scene, vp)
   if (!.is_blank(aline)) {
     s <- .axis_line_seg(
       geom$seg,
@@ -808,9 +808,9 @@ NULL
       is_y,
       minor = isTRUE(guide$minor.ticks) && !isTRUE(sc$discrete)
     )
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         s[[1]],
         s[[2]],
         s[[3]],
@@ -856,7 +856,11 @@ NULL
         function(l) {
           probe <- .axis_text_grob(l, el, just, rot = rot)
           vellum::vl_convert(
-            if (is_y) vellum::grobwidth(probe) else vellum::grobheight(probe),
+            if (is_y) {
+              vellum::vl_grob_width(probe)
+            } else {
+              vellum::vl_grob_height(probe)
+            },
             "mm"
           )
         },
@@ -939,7 +943,7 @@ NULL
       }
       x <- if (is_y) off else vellum::new_vl_unit(sc$breaks[i], "native")
       y <- if (is_y) vellum::new_vl_unit(sc$breaks[i], "native") else off
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
         .axis_text_grob(
           sc$labels[i],
@@ -953,7 +957,7 @@ NULL
       )
     }
   }
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # The anchor of a tick label `off_mm` from the gutter's panel-adjacent edge
@@ -1102,7 +1106,7 @@ NULL
 ) {
   # Scoped by composition cell and inset like the panels.
   name <- .scope_name(.plot_scope(), name)
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       row = row,
@@ -1114,9 +1118,9 @@ NULL
   )
   sb <- rt[["strip.background"]]
   if (!.is_blank(sb)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::rect_grob(gp = .el_gpar_rect(sb), sketch = .el_sketch(sb, 10L))
+      vellum::vl_rect_grob(gp = .el_gpar_rect(sb), sketch = .el_sketch(sb, 10L))
     )
   }
   st <- rt[["strip.text"]]
@@ -1131,17 +1135,17 @@ NULL
     # overflow.
     clip <- !identical(rt[["strip.clip"]], "off")
     if (clip) {
-      scene <- vellum::push(scene, vellum::vl_viewport(clip = TRUE))
+      scene <- vellum::vl_push(scene, vellum::vl_viewport(clip = TRUE))
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
       .strip_text_grob(label, rot, .el_gpar_text(st), st, wrap_mm)
     )
     if (clip) {
-      scene <- vellum::pop(scene)
+      scene <- vellum::vl_pop(scene)
     }
   }
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # Strip text. A multi-line label (from a labeller) centres each line: lines
@@ -1156,7 +1160,7 @@ NULL
 .strip_text_grob <- function(label, rot, gp, el = NULL, wrap_mm = NA_real_) {
   if (.strip_wraps(label, rot, gp, wrap_mm)) {
     label <- .hyphenate_label(label, el, wrap_mm)
-    return(vellum::text_grob(
+    return(vellum::vl_text_grob(
       label,
       width = vellum::vl_unit(wrap_mm, "mm"),
       align = "centre",
@@ -1164,10 +1168,10 @@ NULL
     ))
   }
   if (.is_rich(label) || !grepl("\n", label, fixed = TRUE)) {
-    return(vellum::text_grob(label, rot = rot, gp = gp))
+    return(vellum::vl_text_grob(label, rot = rot, gp = gp))
   }
-  w <- vellum::grobwidth(vellum::text_grob(label, gp = gp))
-  vellum::text_grob(label, rot = rot, width = w, align = "centre", gp = gp)
+  w <- vellum::vl_grob_width(vellum::vl_text_grob(label, gp = gp))
+  vellum::vl_text_grob(label, rot = rot, width = w, align = "centre", gp = gp)
 }
 
 # Does the strip label wrap to `wrap_mm`: a plain, unrotated label wider than
@@ -1181,7 +1185,7 @@ NULL
     length(label) == 1L &&
     !is.na(label) &&
     vellum::vl_convert(
-      vellum::grobwidth(vellum::text_grob(label, gp = gp)),
+      vellum::vl_grob_width(vellum::vl_text_grob(label, gp = gp)),
       "mm"
     ) >
       wrap_mm
@@ -1235,10 +1239,10 @@ NULL
       name = vp_name
     )
   }
-  scene <- vellum::push(scene, vp)
+  scene <- vellum::vl_push(scene, vp)
   # (`wrap_mm`: a y title wrapped to the panels' height)
-  scene <- vellum::draw(scene, .axis_title_grob(name, el, rot, wrap_mm))
-  vellum::pop(scene)
+  scene <- vellum::vl_draw(scene, .axis_title_grob(name, el, rot, wrap_mm))
+  vellum::vl_pop(scene)
 }
 
 .draw_y_title <- function(
@@ -1432,10 +1436,10 @@ NULL
     # A rotated band turns about its centre, which sits half the rotated
     # width in from the band's edge: rotating about a left / right
     # anchor would swing half the text out of the track that measures it.
-    g <- vellum::text_grob(text, rot = rot, gp = .el_gpar_text(el))
-    half <- vellum::vl_convert(vellum::grobwidth(g), "mm") / 2
+    g <- vellum::vl_text_grob(text, rot = rot, gp = .el_gpar_text(el))
+    half <- vellum::vl_convert(vellum::vl_grob_width(g), "mm") / 2
     off <- switch(a$just, left = half, right = -half, 0)
-    return(vellum::text_grob(
+    return(vellum::vl_text_grob(
       text,
       x = vellum::vl_unit(a$x, "npc") + vellum::vl_unit(off, "mm"),
       just = c("centre", "centre"),
@@ -1448,7 +1452,7 @@ NULL
   if (wrap) {
     text <- .prewrap_label(text, el, band_w)
   }
-  vellum::text_grob(
+  vellum::vl_text_grob(
     text,
     x = vellum::vl_unit(a$x, "npc"),
     just = c(a$just, "centre"),
@@ -1487,15 +1491,15 @@ NULL
       list(el = el, band_w = band_w, default_hjust = default_hjust)
     )
   }
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(row = row, col = col, colspan = ncol)
   )
-  scene <- vellum::draw(
+  scene <- vellum::vl_draw(
     scene,
     .band_text_grob(text, el, band_w, default_hjust, key = key)
   )
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 .draw_title <- function(
@@ -1960,7 +1964,7 @@ NULL
 # (a title line + one row per key, the row pitch driven by the key's drawn
 # size), guides are stacked with a fixed inter-guide gap, and the whole block is
 # centred in the legend track. Everything is placed through nested
-# `grid_layout()` cells so a key and its label land in their own mm-sized boxes
+# `vl_grid_layout()` cells so a key and its label land in their own mm-sized boxes
 # and no npc/mm unit arithmetic (which vellum disallows) is ever needed.
 
 # Millimetre text metrics at a given point size (device-space, resize-stable),
@@ -1969,7 +1973,7 @@ NULL
 # so a wide or heavy theme font reserves the room it draws at.
 .mm_th <- function(fs, el = NULL) .el_strheight("Ag", el, fs)
 .mm_tw <- function(s, fs, el = NULL) {
-  # Rich (md() / tex()) labels, alone or in a list, measure as they draw.
+  # Rich (vl_md() / vl_tex()) labels, alone or in a list, measure as they draw.
   if (.is_rich(s)) {
     return(.el_strwidth(s, el, fs))
   }
@@ -2357,7 +2361,7 @@ NULL
   max(need[is.finite(need) & gap > 0], 0)
 }
 
-# Title width in mm. A rich md() title is measured through vl_strwidth()'s rich
+# Title width in mm. A rich vl_md() title is measured through vl_strwidth()'s rich
 # path (the same run composition the renderer draws), so super/subscripts and
 # bold runs reserve the space they actually occupy — otherwise the legend column
 # is sized as if the title were empty and the drawn title clips.
@@ -2404,8 +2408,8 @@ NULL
   if (i > length(values)) na else values[[i]]
 }
 
-# A legend key glyph for a `shape`: an `svg_grob()` icon when the shape is an
-# SVG (a `d` path or `.svg` file), otherwise the usual `points_grob()` marker.
+# A legend key glyph for a `shape`: an `vl_svg_grob()` icon when the shape is an
+# SVG (a `d` path or `.svg` file), otherwise the usual `vl_points_grob()` marker.
 # `size_mm` is the marker size for the built-in case (the icon uses a slightly
 # larger longer-side so it reads at legend scale). A ggplot2 shape code or an
 # open / bordered shape draws as the plot does: an open one is its
@@ -2426,7 +2430,7 @@ NULL
   shape <- sp$marker
   icon <- .shape_svg(shape)
   if (!is.na(icon$d)) {
-    return(vellum::svg_grob(
+    return(vellum::vl_svg_grob(
       icon$d,
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.5, "npc"),
@@ -2474,7 +2478,7 @@ NULL
   ki$col %||% .geom_paint(ki$default %||% "black")
 }
 
-# A point key's marker, centred in the key cell: one `points_grob()`, or a
+# A point key's marker, centred in the key cell: one `vl_points_grob()`, or a
 # composite marker's grobs as a list (`.marker_grobs()`).
 .key_marker_grob <- function(size_mm, marker, sketch, gp) {
   parts <- .marker_grobs(
@@ -2579,7 +2583,7 @@ NULL
         ov$fill %||% kp$fill %||% NA_character_
       )
     },
-    pattern = vellum::rect_grob(
+    pattern = vellum::vl_rect_grob(
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.5, "npc"),
       width = vellum::vl_unit(0.86, "npc"),
@@ -2591,7 +2595,7 @@ NULL
       )
     ),
     edge_width = ,
-    linewidth = vellum::segments_grob(
+    linewidth = vellum::vl_segments_grob(
       vellum::vl_unit(0.12, "npc"),
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.88, "npc"),
@@ -2603,7 +2607,7 @@ NULL
         alpha = ka
       )
     ),
-    alpha = vellum::points_grob(
+    alpha = vellum::vl_points_grob(
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.5, "npc"),
       size = vellum::vl_unit(
@@ -2621,7 +2625,7 @@ NULL
           .key_at(sc$legend_alphas, i, sc$na_key_value %||% 1)
       )
     ),
-    linetype = vellum::segments_grob(
+    linetype = vellum::vl_segments_grob(
       vellum::vl_unit(0.12, "npc"),
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.88, "npc"),
@@ -2681,7 +2685,7 @@ NULL
     )
   }
   line <- function() {
-    vellum::segments_grob(
+    vellum::vl_segments_grob(
       vellum::vl_unit(0.12, "npc"),
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.88, "npc"),
@@ -2779,7 +2783,7 @@ NULL
         alpha = alpha
       )
     ),
-    line = vellum::segments_grob(
+    line = vellum::vl_segments_grob(
       vellum::vl_unit(0.12, "npc"),
       vellum::vl_unit(0.5, "npc"),
       vellum::vl_unit(0.88, "npc"),
@@ -2803,7 +2807,7 @@ NULL
       ov$alpha %||% ka$alpha
     ),
     if (is.null(ks$col)) {
-      vellum::rect_grob(
+      vellum::vl_rect_grob(
         width = vellum::vl_unit(m$key, "mm"),
         height = vellum::vl_unit(m$key, "mm"),
         sketch = sketch,
@@ -2935,7 +2939,7 @@ NULL
     )
   }
   list(
-    vellum::roundrect_grob(
+    vellum::vl_roundrect_grob(
       width = vellum::vl_unit(b$w, "mm"),
       height = vellum::vl_unit(b$h, "mm"),
       vp = vp,
@@ -2949,7 +2953,7 @@ NULL
         alpha = alpha
       )
     ),
-    vellum::text_grob(
+    vellum::vl_text_grob(
       "a",
       x = vellum::vl_unit(0.5, "npc") -
         vellum::vl_unit(b$text_dy * sin(a), "mm"),
@@ -2981,7 +2985,7 @@ NULL
   col_alpha
 ) {
   rect <- function(gp) {
-    vellum::rect_grob(
+    vellum::vl_rect_grob(
       width = vellum::vl_unit(size, "mm"),
       height = vellum::vl_unit(size, "mm"),
       sketch = sketch,
@@ -3012,9 +3016,9 @@ NULL
   if (.is_blank(el) || is.null(name)) {
     return(scene)
   }
-  vellum::draw(
+  vellum::vl_draw(
     scene,
-    vellum::text_grob(
+    vellum::vl_text_grob(
       name,
       x = vellum::vl_unit(0, "npc"),
       y = vellum::vl_unit(0.4, "npc"),
@@ -3116,7 +3120,7 @@ NULL
     grobs <- list(grobs)
   }
   for (grob in grobs) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
       .tag_legend_swatch(grob, g, i, label, rt[[".interactive"]])
     )
@@ -3164,31 +3168,34 @@ NULL
     if (m$show_title) vellum::vl_unit(th, "mm"),
     vellum::vl_unit(rep(pitch, kg$nr), "mm")
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(heights = heights, widths = widths)
+      layout = vellum::vl_grid_layout(heights = heights, widths = widths)
     )
   )
   off <- if (m$show_title) 1L else 0L
   if (m$show_title) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(row = 1, col = 1, colspan = 3L * kg$nc - 1L)
     )
     scene <- .draw_guide_title(scene, g$sc$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   for (i in seq_len(k)) {
     kr <- off + kg$row[i]
     kc <- 3L * kg$col[i] - 2L
-    scene <- vellum::push(scene, vellum::vl_viewport(row = kr, col = kc))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = kr, col = kc))
     scene <- .draw_key(scene, g, i, m, rt, labs[i])
-    scene <- vellum::pop(scene)
-    scene <- vellum::push(scene, vellum::vl_viewport(row = kr, col = kc + 1L))
-    scene <- vellum::draw(
+    scene <- vellum::vl_pop(scene)
+    scene <- vellum::vl_push(
       scene,
-      vellum::text_grob(
+      vellum::vl_viewport(row = kr, col = kc + 1L)
+    )
+    scene <- vellum::vl_draw(
+      scene,
+      vellum::vl_text_grob(
         labs[i],
         x = vellum::vl_unit(0, "npc"),
         y = vellum::vl_unit(0.5, "npc"),
@@ -3196,14 +3203,14 @@ NULL
         gp = txt
       )
     )
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  vellum::pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # The per-element `meta` for a continuous colorbar's gradient-bar rect: a
 # `colorbar` descriptor a host reads (with the rect's device-px bbox from
-# `scene_model()`) to overlay an interactive value-range filter. `orientation` is
+# `vl_scene_model()`) to overlay an interactive value-range filter. `orientation` is
 # "v"/"h"; `reverse` flags a reversed bar (high value at the low-position end).
 # A diverging scale (scale_*_gradient2()) also reports `midpoint` + `diverging`,
 # so a host can centre a value-range filter (visualMap) on the neutral value.
@@ -3231,10 +3238,10 @@ NULL
     vellum::vl_unit(1, "null"),
     pad
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = heights,
         widths = vellum::vl_unit(1, "null")
       )
@@ -3242,11 +3249,11 @@ NULL
   )
   row_bar <- if (m$show_title) 3L else 2L
   if (m$show_title) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
     scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::push(scene, vellum::vl_viewport(row = row_bar, col = 1))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = row_bar, col = 1))
   # guide_colourbar() tunables: bar thickness, whether/what-colour the break ticks
   # are, and which side the labels sit. `%||% <default>` so a bar with no explicit
   # guide_colourbar() takes the defaults.
@@ -3262,8 +3269,8 @@ NULL
   # and mirroring every value position, keeping each value paired with its label.
   revb <- isTRUE(cl$reverse_bar)
   pal <- if (revb) rev(cl$pal256) else cl$pal256
-  grad <- vellum::linear_gradient(pal, x1 = 0, y1 = 0, x2 = 0, y2 = 1)
-  bar <- vellum::rect_grob(
+  grad <- vellum::vl_linear_gradient(pal, x1 = 0, y1 = 0, x2 = 0, y2 = 1)
+  bar <- vellum::vl_rect_grob(
     x = vellum::vl_unit(x0 + bw / 2, "mm"),
     y = vellum::vl_unit(0.5, "npc"),
     width = vellum::vl_unit(bw, "mm"),
@@ -3275,9 +3282,9 @@ NULL
     )
   )
   # Carry the colorbar descriptor so a host can overlay an interactive value
-  # filter; it surfaces (with the bar's device-px bbox) via scene_model().
+  # filter; it surfaces (with the bar's device-px bbox) via vl_scene_model().
   bar@meta <- .colorbar_meta(cl, revb, "v")
-  scene <- vellum::draw(scene, bar)
+  scene <- vellum::vl_draw(scene, bar)
   for (i in seq_along(cl$legend_breaks)) {
     frac <- scales::rescale(cl$legend_breaks[i], from = cl$range)
     if (revb) {
@@ -3290,9 +3297,9 @@ NULL
       } else {
         c(x0 + bw - .LEGEND_TICK_MM, x0 + bw)
       }
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           vellum::vl_unit(tx[1], "mm"),
           vellum::vl_unit(frac, "npc"),
           vellum::vl_unit(tx[2], "mm"),
@@ -3301,9 +3308,9 @@ NULL
         )
       )
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         cl$legend_labels[i],
         x = vellum::vl_unit(lab_x, "mm"),
         y = vellum::vl_unit(frac, "npc"),
@@ -3312,8 +3319,8 @@ NULL
       )
     )
   }
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # A stepped (segmented) colour bar for a binned scale under guide_coloursteps():
@@ -3334,10 +3341,10 @@ NULL
     vellum::vl_unit(1, "null"),
     pad
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = heights,
         widths = vellum::vl_unit(1, "null")
       )
@@ -3345,11 +3352,11 @@ NULL
   )
   row_bar <- if (m$show_title) 3L else 2L
   if (m$show_title) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
     scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::push(scene, vellum::vl_viewport(row = row_bar, col = 1))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = row_bar, col = 1))
   bw <- cl$bar_width %||% m$bar_w
   ticks_on <- cl$bar_ticks %||% FALSE
   tick_col <- cl$bar_ticks_colour %||% "white"
@@ -3363,10 +3370,10 @@ NULL
   lab_x <- if (left_lab) x0 - m$lab_gap else x0 + bw + m$lab_gap
   lab_just <- c(if (left_lab) "right" else "left", "centre")
   for (i in seq_len(n)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
       .tag_steps_segment(
-        vellum::rect_grob(
+        vellum::vl_rect_grob(
           x = vellum::vl_unit(x0 + bw / 2, "mm"),
           y = vellum::vl_unit((i - 0.5) / n, "npc"),
           width = vellum::vl_unit(bw, "mm"),
@@ -3391,9 +3398,9 @@ NULL
       } else {
         c(x0 + bw - .LEGEND_TICK_MM, x0 + bw)
       }
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           vellum::vl_unit(tx[1], "mm"),
           vellum::vl_unit(frac, "npc"),
           vellum::vl_unit(tx[2], "mm"),
@@ -3405,9 +3412,9 @@ NULL
     if (!sl$shown[j + 1L]) {
       next
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         blabs[[j + 1L]],
         x = vellum::vl_unit(lab_x, "mm"),
         y = vellum::vl_unit(frac, "npc"),
@@ -3416,8 +3423,8 @@ NULL
       )
     )
   }
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # A proportional-symbol ("nested circle") size legend: the size keys drawn as
@@ -3438,10 +3445,10 @@ NULL
     if (m$show_title) vellum::vl_unit(th, "mm"),
     vellum::vl_unit(h, "mm")
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = heights,
         widths = vellum::vl_unit(1, "null")
       )
@@ -3449,17 +3456,17 @@ NULL
   )
   row_bub <- if (m$show_title) 2L else 1L
   if (m$show_title) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
     scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::push(scene, vellum::vl_viewport(row = row_bub, col = 1))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = row_bub, col = 1))
   # Circles bottom-aligned (centre at radius above the baseline), largest first so
   # the smaller outlines stay visible on top.
   for (i in order(sizes, decreasing = TRUE)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::points_grob(
+      vellum::vl_points_grob(
         vellum::vl_unit(xc, "mm"),
         vellum::vl_unit(sizes[i] / h, "npc"),
         size = vellum::vl_unit(sizes[i], "mm"),
@@ -3471,9 +3478,9 @@ NULL
   # A leader from each circle's top edge out to its label.
   for (i in seq_len(n)) {
     top <- 2 * sizes[i] / h
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::segments_grob(
+      vellum::vl_segments_grob(
         vellum::vl_unit(xc, "mm"),
         vellum::vl_unit(top, "npc"),
         vellum::vl_unit(label_x - m$lab_gap / 2, "mm"),
@@ -3481,9 +3488,9 @@ NULL
         gp = vellum::vl_gpar(col = .geom_paint("grey70", "neutral"), lwd = 0.4)
       )
     )
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         labs[i],
         x = vellum::vl_unit(label_x, "mm"),
         y = vellum::vl_unit(top, "npc"),
@@ -3492,8 +3499,8 @@ NULL
       )
     )
   }
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # --- horizontal guide drawers (top/bottom legend) ---------------------------
@@ -3528,10 +3535,10 @@ NULL
     if (m$show_title) vellum::vl_unit(th, "mm"),
     vellum::vl_unit(1, "null")
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = heights,
         widths = vellum::vl_unit(1, "null")
       )
@@ -3539,32 +3546,32 @@ NULL
   )
   key_row <- if (m$show_title) 2L else 1L
   if (m$show_title) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
     scene <- .draw_guide_title(scene, g$sc$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   # keys split into rows (`.legend_fit_h()`): aligned key columns
   kg <- .key_grid(k, g, horizontal = TRUE)
   if (kg$nr > 1L) {
     cellw <- .key_cell_cols(g, m)
   }
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       row = key_row,
       col = 1,
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         widths = vellum::vl_unit(cellw, "mm"),
         heights = vellum::vl_unit(rep(1, kg$nr), "null")
       )
     )
   )
   for (i in seq_len(k)) {
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(row = kg$row[i], col = kg$col[i])
     )
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         x = vellum::vl_unit(key_d / 2, "mm"),
@@ -3572,10 +3579,10 @@ NULL
       )
     )
     scene <- .draw_key(scene, g, i, m, rt, labs[i])
-    scene <- vellum::pop(scene)
-    scene <- vellum::draw(
+    scene <- vellum::vl_pop(scene)
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         labs[i],
         x = vellum::vl_unit(key_d + m$lab_gap, "mm"),
         y = vellum::vl_unit(0.5, "npc"),
@@ -3583,10 +3590,10 @@ NULL
         gp = txt
       )
     )
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 .draw_guide_continuous_h <- function(scene, g, m, rt, txt, th) {
@@ -3604,23 +3611,23 @@ NULL
     vellum::vl_unit(m$text_h + m$lab_gap, "mm")
   )
   widths <- vellum::vl_unit(1, "null")
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(heights = heights, widths = widths)
+      layout = vellum::vl_grid_layout(heights = heights, widths = widths)
     )
   )
   off <- if (m$show_title) 1L else 0L
   if (m$show_title) {
-    scene <- vellum::push(scene, vellum::vl_viewport(row = 1, col = 1))
+    scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 1, col = 1))
     scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
   revb <- isTRUE(cl$reverse_bar)
   pal <- if (revb) rev(cl$pal256) else cl$pal256
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 1))
-  grad <- vellum::linear_gradient(pal, x1 = 0, y1 = 0, x2 = 1, y2 = 0)
-  bar <- vellum::rect_grob(
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 1L, col = 1))
+  grad <- vellum::vl_linear_gradient(pal, x1 = 0, y1 = 0, x2 = 1, y2 = 0)
+  bar <- vellum::vl_rect_grob(
     x = vellum::vl_unit(0.5, "npc"),
     y = vellum::vl_unit(0.5, "npc"),
     width = vellum::vl_unit(1, "npc"),
@@ -3632,7 +3639,7 @@ NULL
     )
   )
   bar@meta <- .colorbar_meta(cl, revb, "h")
-  scene <- vellum::draw(scene, bar)
+  scene <- vellum::vl_draw(scene, bar)
   # Break positions along the bar (0..1), shared by the tick and label loops.
   fracs <- scales::rescale(cl$legend_breaks, from = cl$range)
   if (revb) {
@@ -3642,9 +3649,9 @@ NULL
   for (i in seq_along(cl$legend_breaks)) {
     frac <- fracs[i]
     if (ticks_on) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           vellum::vl_unit(frac, "npc"),
           vellum::vl_unit(0, "npc"),
           vellum::vl_unit(frac, "npc"),
@@ -3654,8 +3661,8 @@ NULL
       )
     }
   }
-  scene <- vellum::pop(scene)
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 1))
+  scene <- vellum::vl_pop(scene)
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 2L, col = 1))
   for (i in seq_along(cl$legend_breaks)) {
     frac <- fracs[i]
     # Justify the end labels inward so they never spill past the bar ends.
@@ -3666,9 +3673,9 @@ NULL
     } else {
       "centre"
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         cl$legend_labels[i],
         x = vellum::vl_unit(frac, "npc"),
         y = vellum::vl_unit(0.5, "npc"),
@@ -3677,8 +3684,8 @@ NULL
       )
     )
   }
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # A horizontal stepped colour bar (guide_coloursteps() under a top/bottom legend):
@@ -3706,10 +3713,10 @@ NULL
     vellum::vl_unit(1, "null"),
     vellum::vl_unit(geo$over_r, "mm")
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         heights = heights,
         widths = widths
       )
@@ -3718,19 +3725,19 @@ NULL
   off <- if (m$show_title) 1L else 0L
   if (m$show_title) {
     # the title spans the whole guide, overhangs included
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(row = 1, col = 1, colspan = 3L)
     )
     scene <- .draw_guide_title(scene, cl$name, rt)
-    scene <- vellum::pop(scene)
+    scene <- vellum::vl_pop(scene)
   }
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 1L, col = 2))
   for (i in seq_len(n)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
       .tag_steps_segment(
-        vellum::rect_grob(
+        vellum::vl_rect_grob(
           x = vellum::vl_unit((i - 0.5) / n, "npc"),
           y = vellum::vl_unit(0.5, "npc"),
           width = vellum::vl_unit(1 / n, "npc"),
@@ -3747,9 +3754,9 @@ NULL
       )
     )
     if (ticks_on && i < n) {
-      scene <- vellum::draw(
+      scene <- vellum::vl_draw(
         scene,
-        vellum::segments_grob(
+        vellum::vl_segments_grob(
           vellum::vl_unit(i / n, "npc"),
           vellum::vl_unit(0, "npc"),
           vellum::vl_unit(i / n, "npc"),
@@ -3759,15 +3766,15 @@ NULL
       )
     }
   }
-  scene <- vellum::pop(scene)
-  scene <- vellum::push(scene, vellum::vl_viewport(row = off + 2L, col = 2))
+  scene <- vellum::vl_pop(scene)
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = off + 2L, col = 2))
   for (j in 0:n) {
     if (!isTRUE(geo$show[j + 1L])) {
       next
     }
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::text_grob(
+      vellum::vl_text_grob(
         blabs[[j + 1L]],
         x = vellum::vl_unit(j / n, "npc"),
         y = vellum::vl_unit(0.5, "npc"),
@@ -3776,8 +3783,8 @@ NULL
       )
     )
   }
-  scene <- vellum::pop(scene)
-  vellum::pop(scene)
+  scene <- vellum::vl_pop(scene)
+  vellum::vl_pop(scene)
 }
 
 # --- legend assembly --------------------------------------------------------
@@ -3799,17 +3806,17 @@ NULL
     vellum::vl_unit(size_mm, "mm"),
     vellum::vl_unit(1 - before, "null")
   )
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       layout = if (axis == "x") {
-        vellum::grid_layout(widths = tracks)
+        vellum::vl_grid_layout(widths = tracks)
       } else {
-        vellum::grid_layout(heights = tracks)
+        vellum::vl_grid_layout(heights = tracks)
       }
     )
   )
-  vellum::push(
+  vellum::vl_push(
     scene,
     vellum::vl_viewport(
       row = if (axis == "x") 1L else 2L,
@@ -3821,7 +3828,7 @@ NULL
   if (isTRUE(all.equal(just, 0.5))) {
     return(scene)
   }
-  vellum::pop(vellum::pop(scene))
+  vellum::vl_pop(vellum::vl_pop(scene))
 }
 # Lay the guides out in the legend cell. A vertical (left/right) legend stacks
 # the guides top-to-bottom in a mm-height block centred in the cell; a horizontal
@@ -3846,7 +3853,7 @@ NULL
   shift_mm = 0,
   scope = .plot_scope()
 ) {
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
       row = cell$row,
@@ -3859,7 +3866,7 @@ NULL
   if (shift_mm != 0) {
     # (the legend moved down by `shift_mm`: its viewport keeps its name, the
     # one the lint and the widget read)
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
         y = vellum::vl_unit(0.5, "npc") - vellum::vl_unit(shift_mm, "mm")
@@ -3868,25 +3875,25 @@ NULL
   }
   lb <- rt[["legend.background"]]
   if (!.is_blank(lb)) {
-    scene <- vellum::draw(
+    scene <- vellum::vl_draw(
       scene,
-      vellum::rect_grob(gp = .el_gpar_rect(lb), sketch = .el_sketch(lb, 11L))
+      vellum::vl_rect_grob(gp = .el_gpar_rect(lb), sketch = .el_sketch(lb, 11L))
     )
   }
   m <- .legend_metrics(rt)
   n <- length(guides)
   if (!n) {
     if (shift_mm != 0) {
-      scene <- vellum::pop(scene)
+      scene <- vellum::vl_pop(scene)
     }
-    return(vellum::pop(scene))
+    return(vellum::vl_pop(scene))
   }
   # Inset the content block by `legend.margin` (t, r, b, l) via a margin grid, so
   # everything below draws inside the middle (2, 2) cell.
-  scene <- vellum::push(
+  scene <- vellum::vl_push(
     scene,
     vellum::vl_viewport(
-      layout = vellum::grid_layout(
+      layout = vellum::vl_grid_layout(
         widths = c(
           vellum::vl_unit(m$margin[4], "mm"),
           vellum::vl_unit(1, "null"),
@@ -3900,34 +3907,34 @@ NULL
       )
     )
   )
-  scene <- vellum::push(scene, vellum::vl_viewport(row = 2, col = 2))
+  scene <- vellum::vl_push(scene, vellum::vl_viewport(row = 2, col = 2))
   if (orient == "horizontal") {
     # one row of guides, left to right in a block justified along the row
     draw_row <- function(scene, gs) {
       ws <- vapply(gs, .guide_width_mm, 0, m = m)
       total <- sum(ws) + (length(gs) - 1) * m$spacing
       scene <- .push_justified(scene, total, just, "x")
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::vl_viewport(
           x = vellum::vl_unit(0.5, "npc"),
           width = vellum::vl_unit(total, "mm"),
           height = vellum::vl_unit(1, "npc"),
-          layout = vellum::grid_layout(
+          layout = vellum::vl_grid_layout(
             widths = .interleave_mm(ws, m$spacing),
             heights = vellum::vl_unit(1, "null")
           )
         )
       )
       for (i in seq_along(gs)) {
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::vl_viewport(row = 1, col = 2L * i - 1L)
         )
         scene <- .draw_guide_h(scene, gs[[i]], m, rt)
-        scene <- vellum::pop(scene)
+        scene <- vellum::vl_pop(scene)
       }
-      scene <- vellum::pop(scene)
+      scene <- vellum::vl_pop(scene)
       .pop_justified(scene, just)
     }
     # Guides that overrun the width the legend has wrap into rows, top to
@@ -3942,24 +3949,24 @@ NULL
         function(idx) max(vapply(guides[idx], .guide_height_h_mm, 0, m = m)),
         0
       )
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::vl_viewport(
-          layout = vellum::grid_layout(
+          layout = vellum::vl_grid_layout(
             widths = vellum::vl_unit(1, "null"),
             heights = .interleave_mm(hs, m$spacing)
           )
         )
       )
       for (r in seq_along(rows)) {
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::vl_viewport(row = 2L * r - 1L, col = 1)
         )
         scene <- draw_row(scene, guides[rows[[r]]])
-        scene <- vellum::pop(scene)
+        scene <- vellum::vl_pop(scene)
       }
-      scene <- vellum::pop(scene)
+      scene <- vellum::vl_pop(scene)
     }
   } else {
     # Pack guides into as many columns as it takes to fit `avail_h` (the figure
@@ -3973,10 +3980,10 @@ NULL
       function(idx) max(vapply(guides[idx], .guide_col_width, 0, m = m)),
       0
     )
-    scene <- vellum::push(
+    scene <- vellum::vl_push(
       scene,
       vellum::vl_viewport(
-        layout = vellum::grid_layout(
+        layout = vellum::vl_grid_layout(
           widths = .interleave_mm(colw, m$spacing),
           heights = vellum::vl_unit(1, "null")
         )
@@ -3986,41 +3993,41 @@ NULL
       idx <- cols[[c]]
       hs <- vapply(guides[idx], .guide_height_mm, 0, m = m)
       total <- sum(hs) + (length(idx) - 1L) * m$spacing
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::vl_viewport(row = 1, col = 2L * c - 1L)
       )
       scene <- .push_justified(scene, total, just, "y")
-      scene <- vellum::push(
+      scene <- vellum::vl_push(
         scene,
         vellum::vl_viewport(
           y = vellum::vl_unit(0.5, "npc"),
           width = vellum::vl_unit(1, "npc"),
           height = vellum::vl_unit(total, "mm"),
-          layout = vellum::grid_layout(
+          layout = vellum::vl_grid_layout(
             heights = .interleave_mm(hs, m$spacing),
             widths = vellum::vl_unit(1, "null")
           )
         )
       )
       for (i in seq_along(idx)) {
-        scene <- vellum::push(
+        scene <- vellum::vl_push(
           scene,
           vellum::vl_viewport(row = 2L * i - 1L, col = 1)
         )
         scene <- .draw_guide_v(scene, guides[[idx[i]]], m, rt)
-        scene <- vellum::pop(scene)
+        scene <- vellum::vl_pop(scene)
       }
-      scene <- vellum::pop(scene) # this column's stack
+      scene <- vellum::vl_pop(scene) # this column's stack
       scene <- .pop_justified(scene, just)
-      scene <- vellum::pop(scene) # this column's cell
+      scene <- vellum::vl_pop(scene) # this column's cell
     }
-    scene <- vellum::pop(scene) # columns grid
+    scene <- vellum::vl_pop(scene) # columns grid
   }
-  scene <- vellum::pop(scene) # content (2, 2) cell
-  scene <- vellum::pop(scene) # margin grid
+  scene <- vellum::vl_pop(scene) # content (2, 2) cell
+  scene <- vellum::vl_pop(scene) # margin grid
   if (shift_mm != 0) {
-    scene <- vellum::pop(scene) # the shifted block
+    scene <- vellum::vl_pop(scene) # the shifted block
   }
-  vellum::pop(scene) # legend cell
+  vellum::vl_pop(scene) # legend cell
 }
