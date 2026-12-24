@@ -370,6 +370,12 @@ NULL
     enc[[nm]] <- .channel_to_ir(L@encoding[[nm]], nm)
   }
   out <- list(mark = L@mark)
+  # the constructor, when the mark and stat do not already point to it, so a
+  # spec written before layers recorded it reads back the same
+  ctor <- .layer_constructor(L)
+  if (!identical(ctor, .derived_constructor(L))) {
+    out[["function"]] <- ctor
+  }
   if (length(enc)) {
     out$encoding <- enc
   }
@@ -548,11 +554,12 @@ NULL
 .layer_from_ir <- function(rec, env, trusted = TRUE, i = 1L) {
   # a stat the compile does not know would fail when the plot is built
   stat <- rec[["stat"]] %||% "identity"
-  if (!(is.character(stat) && length(stat) == 1L && stat %in% .STAT_NAMES)) {
+  stats <- .stat_names()
+  if (!(is.character(stat) && length(stat) == 1L && stat %in% stats)) {
     where <- paste0("layers[[", i, "]]$stat")
     what <- paste0(
       "it must name a stat: ",
-      paste0("\"", .STAT_NAMES, "\"", collapse = ", "),
+      paste0("\"", stats, "\"", collapse = ", "),
       "."
     )
     if (!trusted) {
@@ -573,7 +580,7 @@ NULL
     enc,
     .values_from_ir(rec[["params"]] %||% list(), trusted)
   )
-  LayerSpec(
+  layer <- LayerSpec(
     mark = rec[["mark"]],
     encoding = ri$encoding,
     params = ri$params,
@@ -591,8 +598,36 @@ NULL
       env,
       paste0("layers[[", i, "]]$interactivity"),
       trusted
-    )
+    ),
+    constructor = .constructor_from_ir(rec[["function"]], i, trusted)
   )
+  # a record without one (it was implied, or the spec predates it) takes the
+  # constructor its mark and stat point to
+  if (!nzchar(layer@constructor)) {
+    layer@constructor <- .derived_constructor(layer)
+  }
+  layer
+}
+
+# A layer record's `function` (the layer's constructor; the key is not
+# `constructor`, which every JavaScript object already has): a layer
+# constructor's name (`.layer_constructors()`), or "" when the record has none.
+.constructor_from_ir <- function(ctor, i, trusted = TRUE) {
+  if (is.null(ctor)) {
+    return("")
+  }
+  if (!.is_string(ctor) || !ctor %in% .layer_constructors()) {
+    where <- paste0("layers[[", i, "]]$function")
+    what <- "it must name a vellumplot layer constructor, e.g. \"mark_density\"."
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  ctor
 }
 
 # --- scales -----------------------------------------------------------------
@@ -1704,8 +1739,8 @@ NULL
 #' `element_*()` overrides are dropped with a warning.
 #'
 #' A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
-#' `hover_group =`, `hover_color =`, `selected_color =`) are written when
-#' each is a column (`{"field": "name"}`) or a constant (`{"value":
+#' `hover_group =`, `hover_color =`, `selected_color =`, `href =`) are
+#' written when each is a column (`{"field": "name"}`) or a constant (`{"value":
 #' "text"}`); a tooltip may also be "title: value" lines of columns
 #' (`paste0("Name: ", name, "\n", "Age: ", age)`, the form
 #' [spec_from_vegalite()] gives a Vega-Lite tooltip of several fields),
@@ -2043,6 +2078,17 @@ from_spec <- function(spec, data = NULL, env = globalenv(), trusted = FALSE) {
   })
   if (!is.null(spec[["coord"]])) {
     p@coord <- .coord_from_ir(spec[["coord"]], trusted)
+  }
+  # a pie read without its constructor (a Vega-Lite arc) is a donut when its
+  # polar coordinate has a hole, as `mark_donut()` gives it
+  for (i in seq_along(p@layers)) {
+    if (
+      is.null(layers[[i]][["function"]]) &&
+        identical(p@layers[[i]]@constructor, "mark_pie") &&
+        isTRUE(p@coord@rmin > 0)
+    ) {
+      p@layers[[i]]@constructor <- "mark_donut"
+    }
   }
   if (!is.null(spec[["facet"]])) {
     p@facet <- .facet_from_ir(

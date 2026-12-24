@@ -3792,9 +3792,9 @@ NULL
 # The density support of `vals` per category of `cats`, mapped to native, as
 # the violin, half-eye and ridgeline emitters estimate it.
 .footprint_support <- function(L, sc, vals, cats) {
-  adjust <- L$stat_params$adjust %||% 1
+  adjust <- .density_param(L, "adjust")
   nv <- .native_values(sc, vals)
-  bw <- L$stat_params$bw %||% "nrd0"
+  bw <- .density_param(L, "bw")
   # a ridgeline's ridges share one bandwidth and one range, as
   # `.emit_ridgeline()` draws them
   if (identical(L$mark, "ridgeline")) {
@@ -3806,7 +3806,7 @@ NULL
     .cat_levels(cats),
     adjust,
     .group_key(L),
-    trim = isTRUE(L$stat_params$trim),
+    trim = isTRUE(.density_param(L, "trim")),
     bw = bw,
     w = if (identical(L$mark, "violin")) .stat_weights(L)
   )
