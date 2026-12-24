@@ -73,9 +73,10 @@ connected and changes colour along its length.
 An argument no mark reads (a typo such as \code{colr = cyl}, or a ggplot2
 aesthetic vellumplot does not draw, such as \code{stroke}) is left out with
 ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown parameters"
-warning. The check knows every mark's arguments at once, so a real
-aesthetic on a mark that does not draw it (\code{linetype} on a point) is not
-reported, unlike in ggplot2.
+warning. So is an aesthetic the mark does not draw, as its ggplot2 geom
+does not (\code{linetype} on a point, \code{fill} on text, \code{size} on a tile): it
+trains no scale and draws no legend, but a mapped one still groups the
+rows, as in ggplot2 (\code{mark_line(shape = cyl)} draws one line per \code{cyl}).
 
 \code{mark_rule()} takes \code{yintercept} (horizontal lines) and \code{xintercept}
 (vertical lines), a constant (\code{yintercept = 0}) or a mapped column (one
