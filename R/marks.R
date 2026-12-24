@@ -480,6 +480,41 @@ after_stat <- function(x) x
   list(params = params, data = data, plot = plot)
 }
 
+# The functions that add a layer, which a layer may record as its
+# constructor: every exported `mark_*()`, and the other constructors the mark
+# and stat registries name (`annotate()`, `vwaffle()`, ...).
+.layer_constructors <- function() {
+  exports <- getNamespaceExports("vellumplot")
+  ctors <- c(
+    grep("^mark_", exports, value = TRUE),
+    vapply(.mark_registry(), function(m) m$constructor, character(1)),
+    unlist(lapply(.stat_registry(), function(s) s$fn), use.names = FALSE)
+  )
+  intersect(unique(ctors), exports)
+}
+
+# The nearest layer constructor (`.layer_constructors()`) among the callers of
+# the function calling this one (`.add_layer()`), or NULL when there is none.
+# A frame counts only when its function is that constructor itself, so a user
+# function of the same name, or a constructor passed in under another name
+# inside `vconcat()`, is not taken for it.
+.calling_constructor <- function() {
+  ctors <- .layer_constructors()
+  k <- sys.nframe() - 2L
+  while (k >= 1L) {
+    nm <- tryCatch(rlang::call_name(sys.call(k)), error = function(e) NULL)
+    if (
+      .is_string(nm) &&
+        nm %in% ctors &&
+        identical(sys.function(k), getExportedValue("vellumplot", nm))
+    ) {
+      return(nm)
+    }
+    k <- k - 1L
+  }
+  NULL
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -493,8 +528,14 @@ after_stat <- function(x) x
   effects = list(),
   sketch = NULL,
   data = NULL,
-  z = 0L
+  z = 0L,
+  constructor = NULL
 ) {
+  # the user-facing function adding the layer: the nearest exported function
+  # up the call stack (`mark_pie()` adds its layer through a shared helper);
+  # when there is none (a constructor called anonymously), the layer's mark
+  # and stat point to it below
+  constructor <- constructor %||% .calling_constructor()
   if (!is.null(data) && !is.data.frame(data)) {
     cli::cli_abort(
       "Layer {.arg data} must be a data frame, not {.obj_type_friendly {data}}."
@@ -578,10 +619,7 @@ after_stat <- function(x) x
   .check_position(
     mark,
     pos$type,
-    fn = tryCatch(
-      rlang::call_name(rlang::caller_call()),
-      error = function(e) NULL
-    ),
+    fn = constructor,
     call = rlang::caller_env()
   )
   .warn_dodge_width(mark, pos$type, pos$args, call = rlang::caller_env())
@@ -607,8 +645,12 @@ after_stat <- function(x) x
     sketch = .check_sketch(sketch),
     data = data,
     z = as.integer(z),
-    interactivity = interactivity
+    interactivity = interactivity,
+    constructor = constructor %||% ""
   )
+  if (is.null(constructor)) {
+    layer@constructor <- .derived_constructor(layer)
+  }
   .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
   plot

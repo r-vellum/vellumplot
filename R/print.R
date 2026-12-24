@@ -158,7 +158,12 @@ NULL
     function(nm) paste0(nm, " = ", .format_param(params[[nm]])),
     character(1)
   )
-  out <- paste0("mark_", layer@mark, "(", paste(enc, collapse = ", "), ")")
+  out <- paste0(
+    .layer_constructor(layer),
+    "(",
+    paste(enc, collapse = ", "),
+    ")"
+  )
   if (length(par)) {
     out <- paste0(out, "  [", paste(par, collapse = ", "), "]")
   }

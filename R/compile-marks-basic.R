@@ -1748,11 +1748,7 @@ NULL
       if (!is.null(av) && varies(av, idx)) "alpha"
     )
     if (length(bad)) {
-      fn <- if (identical(L$stat, "density")) {
-        "mark_density"
-      } else {
-        paste0("mark_", L$mark)
-      }
+      fn <- .L_constructor(L)
       shape <- if (identical(L$mark, "ribbon")) "ribbon" else "area"
       cli::cli_abort(
         c(
