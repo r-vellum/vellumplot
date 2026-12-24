@@ -280,6 +280,7 @@ NULL
 .SPEC_RECORD_KEYS <- list(
   layer = c(
     "mark",
+    "function",
     "encoding",
     "params",
     "stat",

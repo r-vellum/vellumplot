@@ -649,7 +649,7 @@ animate <- function(
   .warn_removed_totals(
     list(pool$totals(combine), removed$totals(combine)),
     extra = no_state,
-    marks = vapply(base@layers, .layer_fn_mark, character(1))
+    marks = vapply(base@layers, .layer_constructor, character(1))
   )
   .inform_row_order(
     actx$counts,

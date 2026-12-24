@@ -1133,7 +1133,7 @@ NULL
     n_cens <- length(dr$censored) + dr$loose_censored
     n_nonfinite <- length(dr$nonfinite)
     n_breaks <- length(dr$breaks)
-    mark <- .layer_fn_mark(spec@layers[[i]])
+    mark <- .layer_constructor(spec@layers[[i]])
     .warn_removed_rows(
       n_miss + n_cens + n_nonfinite + n_breaks,
       n_cens,
@@ -1159,7 +1159,7 @@ NULL
     return(invisible())
   }
   cli::cli_warn(
-    "Removed {n} row{?s} containing values outside the scale range after the stat and position adjustment (layer {i}, {.fn mark_{mark}}).",
+    "Removed {n} row{?s} containing values outside the scale range after the stat and position adjustment (layer {i}, {.fn {mark}}).",
     class = c("vellumplot_censored_elements", "vellumplot_missing_rows"),
     n_rows = as.integer(n),
     layer = as.integer(i),
@@ -1238,19 +1238,37 @@ NULL
 # `n_cens` of them censored. The counts ride on the condition (`n_rows`,
 # `n_censored`, `layer`, `mark`) so an animation can collect the warnings of its
 # keyframes and give one per layer instead (`.removed_rows_tally()`).
-# The `mark_*()` constructor a layer came from, for a message: its mark, but
-# "path" for `mark_path()`, an unsorted line, and the
-# constructor of a stat layer (the stat registry's `fn`: "histogram" for a bar binned by
-# its stat, not "bar"), as the stat's own warning names it.
-.layer_fn_mark <- function(layer) {
+# The user-facing function a layer came from, for summaries, messages and alt
+# text: the one it recorded (`LayerSpec@constructor`), else, for a layer read
+# from a spec written before layers recorded it, the best guess from its mark
+# and stat (`.derived_constructor()`).
+.layer_constructor <- function(layer) {
+  ctor <- layer@constructor
+  if (.is_string(ctor) && nzchar(ctor)) ctor else .derived_constructor(layer)
+}
+
+# The constructor a layer's mark and stat point to: the stat's constructor
+# (the stat registry's `fn`: `mark_histogram()` for a bar binned by its stat,
+# not `mark_bar()`), `mark_pie()` for a bar marked as a pie, `mark_path()` for
+# an unsorted line, else the mark's own (the mark registry's `constructor`).
+.derived_constructor <- function(layer) {
   stat <- layer@stat
   if (!is.null(.stat_spec(stat)$fn)) {
-    sub("^mark_", "", .stat_constructor(stat, layer@mark, layer@stat_params))
+    .stat_constructor(stat, layer@mark, layer@stat_params)
+  } else if (identical(layer@mark, "bar") && isTRUE(layer@stat_params$pie)) {
+    "mark_pie"
   } else if (identical(layer@mark, "line") && isFALSE(layer@stat_params$sort)) {
-    "path"
+    "mark_path"
   } else {
-    layer@mark
+    .mark_spec(layer@mark)$constructor %||% paste0("mark_", layer@mark)
   }
+}
+
+# The constructor of resolved layer `L` (it carries its layer's, from
+# `.resolve_layer()`).
+.L_constructor <- function(L) {
+  ctor <- L$constructor
+  if (.is_string(ctor) && nzchar(ctor)) ctor else paste0("mark_", L$mark)
 }
 
 #
@@ -1297,7 +1315,7 @@ NULL
     }
   )
   cli::cli_warn(
-    "Removed {n} row{?s} containing {what} (layer {i}, {.fn mark_{mark}}).",
+    "Removed {n} row{?s} containing {what} (layer {i}, {.fn {mark}}).",
     class = c(
       "vellumplot_missing_rows",
       if (n_nonfinite > 0L) "vellumplot_nonfinite_rows"

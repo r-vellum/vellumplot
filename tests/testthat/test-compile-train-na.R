@@ -472,5 +472,5 @@ test_that("stat warnings name the 2-D density constructors", {
     "mark_density_2d_filled"
   )
   p <- vplot(faithful) |> mark_density_2d(x = eruptions, y = waiting)
-  expect_identical(vellumplot:::.layer_fn_mark(p@layers[[1]]), "density_2d")
+  expect_identical(.layer_constructor(p@layers[[1]]), "mark_density_2d")
 })

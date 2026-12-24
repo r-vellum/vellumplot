@@ -570,7 +570,7 @@ NULL
 # `rows` (the default row refinement), `source` and `kind` ("mark" or
 # "effect"). Element keys and metadata (`.draw()`, `.elem_meta()`):
 # `data_id`, `tooltip`, `hover_group`, `hover_color`, `selected_color`,
-# `legend`, `filter_value`, `conditions`, `edge_source`, `edge_target`,
+# `href`, `legend`, `filter_value`, `conditions`, `edge_source`, `edge_target`,
 # `flow_prefix`, `flow_tooltip`, `interval_values`, `join`. Animation:
 # `anim_series` (a series' key in a keyframe), and `fx_seq` (the effect copy
 # being drawn). The record stays set after the last layer (only `id`
@@ -592,6 +592,7 @@ NULL
   hover_group = NULL,
   hover_color = NULL,
   selected_color = NULL,
+  href = NULL,
   legend = NULL,
   filter_value = NULL,
   conditions = NULL,
@@ -619,6 +620,7 @@ NULL
     hover_group = hover_group,
     hover_color = hover_color,
     selected_color = selected_color,
+    href = href,
     legend = legend,
     filter_value = filter_value,
     conditions = conditions,
