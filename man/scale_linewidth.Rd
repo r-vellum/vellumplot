@@ -74,7 +74,9 @@ path element per segment, worth knowing before combining those with tens of
 thousands of rows. \code{mark_segment()} is already one element per row and takes
 one width per segment.
 
-For edges on a \code{\link[=vgraph]{vgraph()}} plot, use \code{\link[=scale_edge_width]{scale_edge_width()}} instead: an edge's
+A mapped \code{linewidth} on any mark trains this scale, except on the graph edges
+of \code{mark_edges()}, \code{mark_edge_bundle()} and \code{mark_flow_map()}, which train
+\code{\link[=scale_edge_width]{scale_edge_width()}} instead: an edge's
 width is trained and legended independently of the line-width scale. That also
 means \code{guides(linewidth = )} and \code{lims(linewidth = )} address \emph{this} scale;
 use \code{guides(edge_width = )} / \code{lims(edge_width = )} for a graph's edges.

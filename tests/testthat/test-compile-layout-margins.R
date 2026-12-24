@@ -131,3 +131,15 @@ test_that("a margin is millimetres, or a ggplot2 margin() converted from points"
     element_text(margin = grid::unit(1, "npc"))
   })
 })
+
+test_that("strip labels wrap to the panel width less the strip margins", {
+  labs <- "A rather long facet label that has to wrap"
+  rt <- .resolve_theme(.theme_default())
+  expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 30 - 2 * .PAD_MM)
+  rt[["strip.text"]]@margin <- c(1, 5, 1, 4)
+  expect_equal(.strip_wrap_fit(labs, rt, 30, Inf), 21)
+  # and the wrapped strip is as tall as its lines and its top and bottom
+  h1 <- .strip_wrapped_h(labs, rt[["strip.text"]], 21)
+  rt[["strip.text"]]@margin <- c(6, 5, 6, 4)
+  expect_equal(.strip_wrapped_h(labs, rt[["strip.text"]], 21) - h1, 10)
+})

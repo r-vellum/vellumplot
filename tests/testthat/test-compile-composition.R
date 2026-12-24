@@ -1359,3 +1359,38 @@ test_that("cells side by side keep their own strip.placement", {
     expect_false(strip_above(tx, "r", "2000"))
   }
 })
+
+test_that("long facet strip labels wrap in an aligned composition as they do alone", {
+  df <- data.frame(
+    x = 1:6,
+    y = 1:6,
+    g = rep(
+      c(
+        "A rather long facet label one",
+        "Another long facet label two",
+        "Third long facet label here"
+      ),
+      2
+    )
+  )
+  p <- vplot(df, width = 4, height = 3) |>
+    mark_point(x = x, y = y) |>
+    facet_wrap(~g)
+  strips <- function(x) {
+    tx <- drawn_text(vellum::as_vellum_scene(x))
+    tx$label[grepl("facet|label", tx$label)]
+  }
+  alone <- strips(p)
+  expect_length(alone, 3L)
+  expect_true(all(grepl("\n", alone, fixed = TRUE)))
+  comp <- hconcat(p, p)
+  comp@width <- 8
+  comp@height <- 3
+  expect_true(.comp_alignable(comp))
+  cells <- strips(comp)
+  expect_length(cells, 6L)
+  expect_true(all(grepl("\n", cells, fixed = TRUE)))
+  # the labels start inside the figure
+  tx <- drawn_text(vellum::as_vellum_scene(comp))
+  expect_true(all(tx$x0[grepl("facet|label", tx$label)] >= 0))
+})

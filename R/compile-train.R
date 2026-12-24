@@ -3367,7 +3367,7 @@ NULL
 ) {
   .train_continuous_aes(
     spec,
-    .layers_with_mark(resolved, "linewidth_scale", invert = TRUE),
+    .layers_with_mark(resolved, "edge_width"),
     channel = "linewidth",
     aes = "edge_width",
     out_default = .EDGE_WIDTH_RANGE,
@@ -3376,8 +3376,8 @@ NULL
   )
 }
 
-# Train the line-width scale (if a line/step/segment layer maps `linewidth`).
-# Same shape as the edge-width scale, on the marks whose emitter can honour it.
+# Train the line-width scale (if a layer other than a graph edge maps
+# `linewidth`). Same shape as the edge-width scale.
 .train_linewidth <- function(
   spec,
   resolved,
@@ -3385,7 +3385,7 @@ NULL
 ) {
   .train_continuous_aes(
     spec,
-    .layers_with_mark(resolved, "linewidth_scale"),
+    .layers_with_mark(resolved, "edge_width", invert = TRUE),
     channel = "linewidth",
     aes = "linewidth",
     out_default = .LINEWIDTH_RANGE,
