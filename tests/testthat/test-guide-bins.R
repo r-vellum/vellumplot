@@ -115,13 +115,46 @@ test_that("bins legends lay out vertically and horizontally", {
   expect_lt(seg(a), seg(p))
 })
 
-test_that("guide_bins() on a scale that is not binned warns and keeps its legend", {
+test_that("guide_bins() bins a continuous scale at its breaks, as ggplot2", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  mids <- c(76, 125, 175, 225, 275, 317.5)
+  bounds <- c(52, 100, 150, 200, 250, 300, 335)
+  for (aes in c("size", "alpha")) {
+    q <- p |>
+      mark_point(x = wt, y = mpg, !!!rlang::set_names(list(quote(hp)), aes))
+    plain <- vellumplot:::.build_panels(q)$scales[[aes]]
+    q <- do.call(guides, c(list(q), rlang::set_names(list(guide_bins()), aes)))
+    expect_no_warning(sc <- vellumplot:::.build_panels(q)$scales[[aes]])
+    expect_true(sc$bins)
+    expect_equal(sc$bin_breaks, bounds)
+    field <- if (aes == "size") "legend_sizes" else "legend_alphas"
+    expect_equal(sc[[field]], plain$map(mids))
+    # the marks keep their continuous mapping
+    expect_identical(sc$type, "continuous")
+    expect_identical(legend_texts(q), c("100", "150", "200", "250", "300"))
+  }
+  col <- p |>
+    mark_point(x = wt, y = mpg, color = hp) |>
+    guides(color = guide_bins(reverse = TRUE))
+  expect_no_warning(sc <- vellumplot:::.build_panels(col)$scales$color)
+  expect_equal(sc$bin_breaks, rev(bounds))
+  expect_identical(sc$keyed$colors, rev(unname(sc$map(mids))))
+  gl <- vellumplot:::.legend_guides(vellumplot:::.build_panels(col)$scales)
+  expect_identical(gl[[1]]$kind, "color_discrete")
+  expect_true(gl[[1]]$sc$bins)
+  expect_identical(
+    legend_texts(col),
+    c("300", "250", "200", "150", "100")
+  )
+})
+
+test_that("guide_bins() on a discrete scale warns and keeps its legend", {
   p <- vplot(mtcars) |>
-    mark_point(x = wt, y = mpg, size = hp) |>
-    guides(size = guide_bins())
+    mark_point(x = wt, y = mpg, color = factor(cyl)) |>
+    guides(color = guide_bins())
   expect_warning(
-    sc <- vellumplot:::.build_panels(p)$scales$size,
-    "needs a binned scale"
+    sc <- vellumplot:::.build_panels(p)$scales$color,
+    "needs a binned or continuous scale"
   )
   expect_null(sc$bins)
 })

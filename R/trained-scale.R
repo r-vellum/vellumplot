@@ -61,7 +61,7 @@ NULL
 # Flags: `identity` (data values pass through verbatim; TRUE exactly for type
 #   "identity", and implies `no_guide`), and the guide flags `.apply_guide()`
 #   sets on a legend scale -- `no_guide`, `nested` (size only), `stepped`
-#   (binned colour only), `reverse_bar`, `bins` / `bins_limits` / `bins_axis`
+#   (binned or continuous colour only), `reverse_bar`, `bins` / `bins_limits` / `bins_axis`
 #   (guide_bins(), with the boundaries in `bin_breaks`), and `guide_position`
 #   (a guide's `position =`, a single string) -- plus `na`, `breaks_asked`,
 #   `labels_asked`. Every flag is a single TRUE/FALSE. Position scales carry no
@@ -270,8 +270,8 @@ trained_scale <- function(aesthetic, type, map, name = NULL, ...) {
   if (isTRUE(sc$nested) && !identical(sc$aesthetic, "size")) {
     bad("only a size scale can be `nested`")
   }
-  if (isTRUE(sc$stepped) && !identical(sc$type, "binned")) {
-    bad("only a binned scale can be `stepped`")
+  if (isTRUE(sc$stepped) && !sc$type %in% c("binned", "continuous")) {
+    bad("only a binned or continuous scale can be `stepped`")
   }
   if (isTRUE(sc$bins) && length(sc$bin_breaks) < 2L) {
     bad("a `bins` legend needs its `bin_breaks`")
