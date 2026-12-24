@@ -83,9 +83,9 @@ test_that("a longer reach is kept only when it clears every label", {
     },
     .package = "vellum"
   )
-  # fifty state names crowd a 7 x 4.8 in page: no reach within a tenth of
-  # the panel's diagonal clears them, so the first solve stays and the
-  # overlaps are reported
+  # fifty state names in 10 pt crowd a 7 x 4.8 in page: no reach within a
+  # tenth of the panel's diagonal clears them, so the first solve stays and
+  # the overlaps are reported
   d <- data.frame(
     state = rownames(USArrests),
     murder = USArrests$Murder,
@@ -93,7 +93,13 @@ test_that("a longer reach is kept only when it clears every label", {
   )
   p <- vplot(d, width = 7, height = 4.8) |>
     mark_point(x = assault, y = murder, size = 1.8) |>
-    mark_text(x = assault, y = murder, label = state, size = 7, repel = TRUE) |>
+    mark_text(
+      x = assault,
+      y = murder,
+      label = state,
+      size = 10,
+      repel = TRUE
+    ) |>
     xlim(20, 380)
   expect_warning(
     sc <- vellum::as_vellum_scene(p),
