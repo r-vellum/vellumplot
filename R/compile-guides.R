@@ -1469,7 +1469,7 @@ NULL
     x
   }
   # (moved only when a margin moves it, so the grob is otherwise as before)
-  text_grob <- function(...) {
+  band_grob <- function(...) {
     if (dy != 0) {
       vellum::vl_text_grob(
         ...,
@@ -1489,7 +1489,7 @@ NULL
     g <- vellum::vl_text_grob(text, rot = rot, gp = .el_gpar_text(el))
     half <- vellum::vl_convert(vellum::vl_grob_width(g), "mm") / 2
     off <- switch(a$just, left = half, right = -half, 0)
-    return(text_grob(
+    return(band_grob(
       text,
       x = vellum::vl_unit(a$x, "npc") + vellum::vl_unit(off + dx, "mm"),
       just = c("centre", "centre"),
@@ -1502,7 +1502,7 @@ NULL
   if (wrap) {
     text <- .prewrap_label(text, el, band_w)
   }
-  text_grob(
+  band_grob(
     text,
     x = at_x(),
     just = c(a$just, "centre"),
