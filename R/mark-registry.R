@@ -24,8 +24,11 @@ NULL
 #                 `fn(L, aes, sc)` (see `.widen_for_footprints()`)
 #   key_glyph     the legend key it draws with: "point", "line", "label" or
 #                 the "square" swatch
-#   phrase        the chart-type phrase of the alt text, or NULL for
-#                 "<mark> plot"
+#   phrase        the chart-type phrase of the alt text for a layer its own
+#                 constructor added ("scatter plot"), or a function of the
+#                 layer giving it
+#   phrases       the phrases for the other constructors that add the mark,
+#                 by constructor (`mark_histogram = "histogram"`)
 #   positions     the position adjustments it supports besides `identity`
 #                 and `nudge`, which every mark takes
 #   na            what it does with a row missing a continuous position:
@@ -103,6 +106,7 @@ NULL
   footprint = NULL,
   key_glyph = "square",
   phrase = NULL,
+  phrases = character(),
   positions = character(),
   na = NULL,
   graph = NULL,
@@ -117,6 +121,7 @@ NULL
     footprint = footprint,
     key_glyph = key_glyph,
     phrase = phrase,
+    phrases = phrases,
     positions = positions,
     na = na,
     graph = graph,
@@ -163,6 +168,12 @@ NULL
         "widthless",
         "stroke_effects",
         "trans"
+      ),
+      phrases = c(
+        mark_qq = "Q-Q plot",
+        mark_dotplot = "dot plot",
+        mark_count = "count plot",
+        mark_summary = "summary plot"
       )
     ),
     .mark_entry(
@@ -177,6 +188,12 @@ NULL
         "stroke_effects",
         "series",
         "trans"
+      ),
+      phrases = c(
+        mark_freqpoly = "frequency polygon",
+        mark_quantile = "quantile regression plot",
+        mark_qq_line = "Q-Q line",
+        mark_path = "path plot"
       )
     ),
     .mark_entry(
@@ -191,7 +208,8 @@ NULL
         "stroke_effects",
         "series",
         "trans"
-      )
+      ),
+      phrases = c(mark_ecdf = "ECDF plot")
     ),
     .mark_entry(
       "rule",
@@ -200,8 +218,18 @@ NULL
       phrase = "reference-line plot",
       flags = c("reference_line", "stroke_effects")
     ),
-    .mark_entry("abline", emit = .emit_abline, flags = "reference_line"),
-    .mark_entry("fun", constructor = "mark_function", emit = .emit_function),
+    .mark_entry(
+      "abline",
+      emit = .emit_abline,
+      flags = "reference_line",
+      phrase = "reference-line plot"
+    ),
+    .mark_entry(
+      "fun",
+      constructor = "mark_function",
+      emit = .emit_function,
+      phrase = "function plot"
+    ),
     .mark_entry(
       "smooth",
       emit = .emit_smooth,
@@ -221,7 +249,8 @@ NULL
         "linewidth_rows",
         "linewidth_scale",
         "stroke_effects"
-      )
+      ),
+      phrases = c(mark_curve = "curve plot", mark_spoke = "spoke plot")
     ),
     .mark_entry(
       "edges",
@@ -243,20 +272,23 @@ NULL
       "edge_bundle",
       emit = .emit_edge_bundle,
       key_glyph = "line",
-      flags = c("edge_table", "edge_alpha", "stroke_effects", "boundary")
+      flags = c("edge_table", "edge_alpha", "stroke_effects", "boundary"),
+      phrase = "network graph"
     ),
     .mark_entry(
       "flow_map",
       emit = .emit_flow_map,
       graph = "flow",
-      flags = c("edge_table", "stroke_effects", "boundary")
+      flags = c("edge_table", "stroke_effects", "boundary"),
+      phrase = "flow map"
     ),
     .mark_entry(
       "node_pie",
       emit = .emit_node_pie,
       resolve = .resolve_node_pie,
       graph = "nodes",
-      flags = "boundary"
+      flags = "boundary",
+      phrase = "network graph"
     ),
     .mark_entry(
       "node_text",
@@ -268,7 +300,8 @@ NULL
     .mark_entry(
       "edge_text",
       emit = .emit_text,
-      flags = c("size_drop", "edge_table", "text_effects", "boundary")
+      flags = c("size_drop", "edge_table", "text_effects", "boundary"),
+      phrase = "edge labels"
     ),
     .mark_entry(
       "bar",
@@ -283,6 +316,11 @@ NULL
         "nudge_geometry",
         "fill_outline",
         "trans"
+      ),
+      phrases = c(
+        mark_histogram = "histogram",
+        mark_pie = "pie chart",
+        mark_donut = "donut chart"
       )
     ),
     .mark_entry(
@@ -291,7 +329,8 @@ NULL
       phrase = "area chart",
       positions = c("stack", "fill"),
       na = "gap",
-      flags = c("paint", "fill_outline", "series", "trans")
+      flags = c("paint", "fill_outline", "series", "trans"),
+      phrases = c(mark_density = "density plot")
     ),
     .mark_entry(
       "ribbon",
@@ -312,7 +351,8 @@ NULL
       emit = .emit_tile,
       phrase = "heatmap",
       na = "remove",
-      flags = c("paint", "element", "fill_outline", "trans")
+      flags = c("paint", "element", "fill_outline", "trans"),
+      phrases = c(mark_bin2d = "binned heatmap")
     ),
     .mark_entry("raster", emit = .emit_raster, phrase = "heatmap"),
     .mark_entry(
@@ -357,7 +397,8 @@ NULL
         "outline",
         "series",
         "trans"
-      )
+      ),
+      phrase = "ridgeline plot"
     ),
     .mark_entry(
       "halfeye",
@@ -365,21 +406,35 @@ NULL
       footprint = .footprint_halfeye,
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map")
+      flags = c("paint", "own_position", "nudge_map"),
+      phrase = "half-eye plot"
     ),
     .mark_entry(
       "interval",
       emit = .emit_interval,
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("own_position", "nudge_map")
+      flags = c("own_position", "nudge_map"),
+      phrase = "interval plot"
     ),
-    .mark_entry("hull", emit = .emit_region, flags = "paint"),
-    .mark_entry("ellipse", emit = .emit_region, flags = "paint"),
+    .mark_entry(
+      "hull",
+      emit = .emit_region,
+      flags = "paint",
+      phrase = "hull plot",
+      phrases = c(mark_node_hull = "node hull plot")
+    ),
+    .mark_entry(
+      "ellipse",
+      emit = .emit_region,
+      flags = "paint",
+      phrase = "ellipse plot"
+    ),
     .mark_entry(
       "polygon",
       emit = .emit_polygon,
-      flags = c("paint", "fill_outline", "series", "trans")
+      flags = c("paint", "fill_outline", "series", "trans"),
+      phrase = "polygon plot"
     ),
     .mark_entry(
       "sf",
@@ -392,17 +447,22 @@ NULL
       "sf_label",
       emit = .emit_text,
       resolve = .resolve_sf_label,
-      flags = "size_drop"
+      flags = "size_drop",
+      phrase = "map labels"
     ),
-    .mark_entry("scalebar", emit = .emit_scalebar),
-    .mark_entry("compass", emit = .emit_compass),
+    .mark_entry("scalebar", emit = .emit_scalebar, phrase = "scale bar"),
+    .mark_entry("compass", emit = .emit_compass, phrase = "compass"),
     .mark_entry(
       "text",
       emit = .emit_text,
       phrase = "text-label plot",
       positions = .POS_STACK_DODGE_JITTER,
       na = "remove",
-      flags = c("element", "size_drop", "widthless", "text_effects", "trans")
+      flags = c("element", "size_drop", "widthless", "text_effects", "trans"),
+      phrases = c(
+        mark_series_label = "line labels",
+        mark_outlier_label = "outlier labels"
+      )
     ),
     .mark_entry(
       "label",
@@ -420,7 +480,12 @@ NULL
         "trans"
       )
     ),
-    .mark_entry("text_path", emit = .emit_text_path, flags = "size_drop"),
+    .mark_entry(
+      "text_path",
+      emit = .emit_text_path,
+      flags = "size_drop",
+      phrase = "text-path plot"
+    ),
     .mark_entry(
       "errorbar",
       emit = .emit_errorbar,
@@ -445,7 +510,8 @@ NULL
       phrase = "point-range plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("element", "size_drop", "widthless")
+      flags = c("element", "size_drop", "widthless"),
+      phrases = c(mark_summary = "summary plot")
     ),
     .mark_entry(
       "crossbar",
@@ -455,7 +521,12 @@ NULL
       na = "remove",
       flags = c("element", "fill_outline")
     ),
-    .mark_entry("signif", emit = .emit_signif, flags = "nudge_map"),
+    .mark_entry(
+      "signif",
+      emit = .emit_signif,
+      flags = "nudge_map",
+      phrase = "significance brackets"
+    ),
     .mark_entry(
       "hex",
       emit = .emit_hex,
@@ -466,62 +537,73 @@ NULL
     .mark_entry(
       "datashade",
       emit = .emit_datashade,
-      resolve = .resolve_datashade
+      resolve = .resolve_datashade,
+      phrase = "datashaded scatter plot"
     ),
     .mark_entry("rug", emit = .emit_rug, phrase = "rug plot", na = "remove"),
     .mark_entry(
       "contour",
       emit = .emit_contour,
       phrase = "contour plot",
-      flags = "trans"
+      flags = "trans",
+      phrases = c(mark_density_2d = "2-D density contour plot")
     ),
     .mark_entry(
       "contour_filled",
       emit = .emit_contour_filled,
-      flags = c("fill_outline", "trans")
+      flags = c("fill_outline", "trans"),
+      phrase = "filled contour plot",
+      phrases = c(mark_density_2d_filled = "filled 2-D density plot")
     ),
     .mark_entry(
       "sankey",
       emit = .emit_sankey,
       resolve = .resolve_sankey,
-      flags = "layout"
+      flags = "layout",
+      phrase = "Sankey diagram"
     ),
     .mark_entry(
       "venn",
       emit = .emit_venn,
       constructor = "vvenn",
       resolve = .resolve_venn,
-      flags = "layout"
+      flags = "layout",
+      phrase = "Venn diagram"
     ),
     .mark_entry(
       "waffle",
       emit = .emit_waffle,
       constructor = "vwaffle",
-      resolve = .resolve_waffle
+      resolve = .resolve_waffle,
+      phrase = "waffle chart"
     ),
     .mark_entry(
       "sparkline",
       emit = .emit_sparkline,
       constructor = "vsparkline",
-      flags = "boundary"
+      flags = "boundary",
+      phrase = "sparkline"
     ),
     .mark_entry(
       "grob",
       emit = .emit_grob,
       constructor = "annotate",
-      flags = "boundary"
+      flags = "boundary",
+      phrase = "annotation"
     ),
     .mark_entry(
       "hierarchy",
       emit = .emit_hierarchy,
       resolve = .resolve_hierarchy,
-      flags = "layout"
+      flags = "layout",
+      phrase = .hierarchy_phrase
     ),
     .mark_entry(
       "chord",
       emit = .emit_chord,
       resolve = .resolve_chord,
-      flags = "layout"
+      flags = "layout",
+      phrase = "chord diagram"
     )
   )
   stats::setNames(marks, vapply(marks, function(m) m$id, character(1)))
@@ -553,6 +635,34 @@ NULL
 # The mark ids carrying `flag`, in registry order.
 .marks_with <- function(flag) {
   names(Filter(function(e) flag %in% e$flags, .mark_registry()))
+}
+
+# The chart-type phrase of the alt text for `layer`: its constructor's, from
+# the record of its mark, else "<mark> plot" so an unregistered mark never
+# produces a broken sentence.
+.layer_phrase <- function(layer) {
+  spec <- .mark_spec(layer@mark)
+  ph <- spec$phrases[.layer_constructor(layer)]
+  if (length(ph) && !is.na(ph)) {
+    return(unname(ph))
+  }
+  ph <- spec$phrase
+  if (is.function(ph)) {
+    ph <- ph(layer)
+  }
+  ph %||% paste0(layer@mark, " plot")
+}
+
+# A hierarchy's phrase names the layout it draws.
+.hierarchy_phrase <- function(layer) {
+  switch(
+    layer@params$type %||% "sunburst",
+    sunburst = "sunburst chart",
+    icicle = "icicle chart",
+    treemap = "treemap",
+    circlepack = "circle-packing chart",
+    "hierarchy chart"
+  )
 }
 
 # The missing-position policy of `mark` ("remove", "gap" or NULL).
