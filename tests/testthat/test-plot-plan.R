@@ -298,23 +298,15 @@ test_that("drawing a plan measures nothing", {
 })
 
 test_that("a legend's packing sizes its track and is what the plan stores", {
-  long <- vplot(pp_mt, height = 2.5) |>
-    mark_point(
-      x = wt,
-      y = mpg,
-      color = factor(carb),
-      shape = factor(gear),
-      size = hp
-    )
-  plan <- pp_plan(long)
+  two <- vplot(pp_mt) |>
+    mark_point(x = wt, y = mpg, color = factor(carb), shape = factor(gear))
+  plan <- pp_plan(two)
   pack <- plan$lay$legend_packs$right
   expect_s3_class(pack, "vellumplot_legend_pack")
   expect_identical(pack$orient, "vertical")
+  expect_length(pack$guides, 2L)
   # the legend's column is exactly as wide as its packed box
-  expect_equal(
-    pp_track(plan, "legend-right")$mm,
-    pack$width
-  )
+  expect_equal(pp_track(plan, "legend-right")$mm, pack$width)
   expect_equal(
     pack$width,
     vellum::vl_convert(
@@ -326,10 +318,15 @@ test_that("a legend's packing sizes its track and is what the plan stores", {
       "mm"
     )
   )
-  # a tall legend packs into more than one column, each guide in one
-  expect_gt(length(pack$groups), 1L)
-  expect_setequal(unlist(pack$groups), seq_along(pack$guides))
-  expect_length(pack$sizes, length(pack$groups))
+  # on a height that holds the taller guide alone, the two guides pack into
+  # two columns, each guide in one, and the box widens to hold both
+  g <- plan$lay$legend_groups$right
+  tall <- max(pack$stacks)
+  cols <- .legend_pack(g, plan$rt, "vertical", tall + 0.01)
+  expect_length(cols$groups, 2L)
+  expect_setequal(unlist(cols$groups), seq_along(cols$guides))
+  expect_length(cols$sizes, 2L)
+  expect_gt(cols$width, pack$width)
 })
 
 test_that("an aligned cell's plan is the same object, kept in step", {
