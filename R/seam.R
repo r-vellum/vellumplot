@@ -9,7 +9,7 @@ NULL
 # read by a host (vellumwidget) to map device px <-> native <-> data. All values
 # are in data/native space; the host pairs them with the panel's device-px rect
 # (which vellum resolves) to build the affine. The carrier (panel `meta`) is
-# vellum's `vignette("scene-contract")`; the fields below are this package's convention.
+# described in vellum's scene contract article; the fields below are this package's convention.
 #
 # Per-axis fields: `type` ("continuous" | "log10" | "discrete" | "binned" | "date"
 # | "datetime"), `transform` (identity | log10 | sqrt | reverse — how native maps
