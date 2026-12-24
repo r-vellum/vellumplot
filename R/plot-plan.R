@@ -691,8 +691,38 @@ NULL
 # inside legend (`legend_inside_box`) and, for per-panel legends inside their
 # panels, each panel's (`inside_boxes`, in `built$panels` order, NULL for a
 # panel with none). They take no track, so the drawer would otherwise
-# measure them.
+# measure them. And every legend's guides packed into the room the layout
+# gave its box (`.legend_pack()`), which the drawer draws as packed: per
+# side (`legend_packs`; beside the panels on the height it wraps to, above
+# or below them on the width), and per panel (`panel_legends$packs`).
 .plan_legend_boxes <- function(lay, rt) {
+  groups <- lay$legend_groups
+  lay$legend_packs <- list(
+    left = .legend_pack(
+      groups$left,
+      rt,
+      "vertical",
+      lay$legend_side_avail_h[["left"]] %||% lay$legend_avail_h %||% Inf
+    ),
+    right = .legend_pack(
+      groups$right,
+      rt,
+      "vertical",
+      lay$legend_side_avail_h[["right"]] %||% lay$legend_avail_h %||% Inf
+    ),
+    top = .legend_pack(
+      groups$top,
+      rt,
+      "horizontal",
+      lay$legend_row_avail_w %||% Inf
+    ),
+    bottom = .legend_pack(
+      groups$bottom,
+      rt,
+      "horizontal",
+      lay$legend_row_avail_w %||% Inf
+    )
+  )
   inside <- lay$legend_groups$inside
   if (!is.null(lay$legend_inside) && length(inside)) {
     lay$legend_inside_box <- .legend_inside_box(inside, rt)
@@ -701,6 +731,11 @@ NULL
   if (!is.null(pl) && identical(pl$side, "inside")) {
     lay$panel_legends$inside_boxes <- lapply(pl$guides, function(g) {
       if (length(g)) .legend_inside_box(g, rt)
+    })
+  } else if (!is.null(pl)) {
+    orient <- if (pl$side %in% c("top", "bottom")) "horizontal" else "vertical"
+    lay$panel_legends$packs <- lapply(pl$guides, function(g) {
+      if (length(g)) .legend_pack(g, rt, orient)
     })
   }
   lay

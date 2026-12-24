@@ -1347,14 +1347,19 @@ compose_annotation <- function(
   H <- .tracks()
   .tk_add(W, vellum::vl_unit(m[4], "mm"))
   leg_col <- leg_row <- NA_integer_
+  # (the collected legend beside the cells packed once: its column's width
+  # and what the drawer draws, `.legend_pack()`)
+  leg_pack_v <- if (leg_left || leg_right) {
+    .legend_pack(figguides, rt0, "vertical", leg_avail_h)
+  }
   if (leg_left) {
-    leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
+    leg_col <- .tk_add(W, vellum::vl_unit(leg_pack_v$width, "mm"))
     .tk_add(W, gap)
   }
   cells_col <- .tk_add(W, vellum::vl_unit(1, "null"))
   if (leg_right) {
     .tk_add(W, gap)
-    leg_col <- .tk_add(W, .legend_width(figguides, rt0, leg_avail_h))
+    leg_col <- .tk_add(W, vellum::vl_unit(leg_pack_v$width, "mm"))
   }
   .tk_add(W, vellum::vl_unit(m[2], "mm"))
   at <- function(rows) {
@@ -1446,10 +1451,8 @@ compose_annotation <- function(
     scene <- .draw_legends(
       scene,
       list(row = leg_row, col = cells_col),
-      figguides,
+      .legend_pack(figguides, rt0, "horizontal", leg_avail_w),
       rt0,
-      orient = "horizontal",
-      avail_w = leg_avail_w,
       just = .legend_row_just(rt0),
       scope = scope
     )
@@ -1502,10 +1505,8 @@ compose_annotation <- function(
     scene <- .draw_legends(
       scene,
       list(row = cells_row, col = leg_col),
-      figguides,
+      leg_pack_v,
       rt0,
-      orient = "vertical",
-      avail_h = leg_avail_h,
       scope = scope
     )
   }
