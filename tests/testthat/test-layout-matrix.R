@@ -909,7 +909,7 @@ test_that("shared cases do not depend on the fonts", {
 
 # The darwin ink hashes, and the darwin structure snapshots, come from a
 # local run on macOS 27.2.1 (build 26B131), R 4.5.3, systemfonts 1.3.2 and
-# vellum 0.23.0.9001 (commit c0d17018), with the default family ("" and
+# vellum 0.23.0.9001 (commit 7dbf5844), with the default family ("" and
 # "sans") resolving to /System/Library/Fonts/Helvetica.ttc, "serif" to
 # Times.ttc and "mono" to Courier New.ttf (`systemfonts::match_fonts()`),
 # checked on 2026-12-24. Another macOS version or font set can fail them
