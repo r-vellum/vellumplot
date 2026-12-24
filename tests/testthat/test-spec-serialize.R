@@ -1426,10 +1426,20 @@ test_that("from_spec() with new data warns that per-row nudges are lost", {
 
 test_that("a layer's constructor round-trips, and is written only when implied by neither mark nor stat", {
   d <- data.frame(n = c(3, 5), part = c("a", "b"))
-  pie <- vplot(d) |> mark_pie(value = n, fill = part)
-  ir <- as_spec(pie)
-  expect_identical(ir$layers[[1]][["function"]], "mark_pie")
-  expect_identical(from_spec(ir, data = d)@layers[[1]]@constructor, "mark_pie")
+  spiral <- vplot(d) |> mark_spoke(x = n, y = n, angle = 1, radius = 1)
+  ir <- as_spec(spiral)
+  expect_identical(ir$layers[[1]][["function"]], "mark_spoke")
+  expect_identical(
+    from_spec(ir, data = d)@layers[[1]]@constructor,
+    "mark_spoke"
+  )
+  # a pie is implied by its bar's pie marker; a donut also by its hole
+  for (f in c("mark_pie", "mark_donut")) {
+    p <- vplot(d) |> get(f)(value = n, fill = part)
+    ir <- as_spec(p)
+    expect_null(ir$layers[[1]][["function"]])
+    expect_identical(from_spec(ir, data = d)@layers[[1]]@constructor, f)
+  }
   dens <- vplot(mtcars) |> mark_density(x = mpg)
   ir <- as_spec(dens)
   expect_null(ir$layers[[1]][["function"]])
