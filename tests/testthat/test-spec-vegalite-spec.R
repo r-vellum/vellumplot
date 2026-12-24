@@ -726,6 +726,20 @@ test_that("a blank plot title exports no title", {
   expect_identical(spec_to_vegalite(p |> labs(title = "T"))$title$text, "T")
 })
 
+test_that("a missing label exports as a blank one, as vellumplot draws none", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  vl <- expect_no_warning(
+    spec_to_vegalite(p |> labs(title = NA, subtitle = NA, x = NA))
+  )
+  expect_identical(
+    vl,
+    spec_to_vegalite(p |> labs(title = NULL, subtitle = NULL, x = NULL))
+  )
+  expect_false("title" %in% names(vl))
+  expect_true("title" %in% names(vl$encoding$x))
+  expect_null(vl$encoding$x$title)
+})
+
 test_that("the import reads the config's axis, legend and title text into the theme", {
   vl <- list(
     data = list(
