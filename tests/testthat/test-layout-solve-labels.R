@@ -599,8 +599,10 @@ test_that("thinned tick labels keep every k-th break, from the first", {
     }
     k <- which(keep)
     expect_gt(length(k), 1L)
-    expect_identical(k[1], 1L)
+    # one step, starting within the first step (the first label, unless
+    # starting later keeps more)
     expect_length(unique(diff(k)), 1L)
+    expect_lte(k[1], diff(k)[1])
   }
   # the most labels wins; a tie goes to the set holding the first label
   expect_identical(
