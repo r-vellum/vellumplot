@@ -815,16 +815,16 @@
       -- keyframe first
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
-        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
       model axis-y-1 (no meta)
       model axis-x-3 (no meta)
       model legend (no meta)
       -- keyframe last
       model plot-background (no meta)
       model panel-1-1 cartesian=TRUE
-        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
       model axis-y-1 (no meta)
       model axis-x-3 (no meta)
       model legend (no meta)
@@ -906,20 +906,20 @@
       text legend: grp | a | b | c
       model cell-1-plot-background (no meta)
       model cell-1-panel-1-1 cell=cell-1 cartesian=TRUE
-        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
       model cell-1-axis-y-1 (no meta)
       model cell-1-axis-x-3 (no meta)
       model cell-2-plot-background (no meta)
       model cell-2-panel-1-1 cell=cell-2 cartesian=TRUE
-        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
       model cell-2-panel-1-2 cell=cell-2 cartesian=TRUE
-        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
       model cell-2-panel-2-1 cell=cell-2 cartesian=TRUE
-        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/TRUE
-        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/TRUE
+        x: continuous identity aes=x data=[-82.0778, -75.7732] grid=TRUE/FALSE
+        y: continuous identity aes=y data=[35.8155, 36.5896] grid=TRUE/FALSE
       model cell-2-axis-y-2 (no meta)
       model cell-2-axis-y-5 (no meta)
       model cell-2-axis-x-3 (no meta)

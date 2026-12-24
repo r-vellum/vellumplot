@@ -249,14 +249,22 @@ NULL
 
 # The data range a continuous axis computes and keeps its breaks over: its
 # expanded native `domain` mapped back through the inverse of transform `tr`,
-# as ggplot2 does. An end the inverse cannot map back (the padding below zero
-# of a sqrt axis) stays at the matching end of the trained range `rng`, and
-# a transform without an inverse keeps `rng`.
-.break_range <- function(domain, rng, tr) {
+# as ggplot2 does. With `squish`, an end past the transform's own domain is
+# squished onto it first, as ggplot2's scales do, so the padding below zero
+# of a sqrt scale computes its breaks from 0 (ggplot2's coord_trans() does
+# not). An end the inverse still cannot map back stays at the matching end
+# of the trained range `rng`, and a transform without an inverse keeps `rng`.
+.break_range <- function(domain, rng, tr, squish = FALSE) {
   if (!is.function(tr$inverse)) {
     return(rng)
   }
   nd <- sort(range(domain))
+  tdom <- if (squish && length(tr$domain) == 2L) {
+    sort(suppressWarnings(tr$transform(tr$domain)))
+  }
+  if (length(tdom) == 2L && !anyNA(tdom) && tdom[1] < tdom[2]) {
+    nd <- pmin(pmax(nd, tdom[1]), tdom[2])
+  }
   back <- suppressWarnings(tr$inverse(nd))
   there <- suppressWarnings(tr$transform(back))
   ok <- is.finite(back) & abs(there - nd) <= 1e-9 * max(1, diff(nd))
@@ -1695,6 +1703,14 @@ NULL
     dminor <- if (!is.null(scalespec)) scalespec@date_minor_breaks
     if (!is.null(dminor) && !no_data && (is_classed || time_of_day)) {
       minor_breaks <- .time_minor_breaks(dminor, domain, raw, breaks, aesthetic)
+    } else if (!is.null(scalespec) && !is.null(scalespec@minor_breaks)) {
+      minor_breaks <- .user_minor_breaks(
+        scalespec@minor_breaks,
+        brng,
+        breaks,
+        to_data = function(x) .as_like_time(x, raw),
+        to_native = as.numeric
+      )
     }
     # `type` stays "continuous" so downstream (guides/coord) reads it as is; the
     # date/datetime nature is reported separately via `time_unit` (below), which a
@@ -1746,7 +1762,7 @@ NULL
     # the padding beyond the data is drawn too (as on a date axis), unless
     # the axis keeps them to the data at an end (`pad_ends`).
     bdom <- .break_domain(domain, unpadded, pad_ends, degenerate)
-    brng <- .break_range(bdom, rng, tr)
+    brng <- .break_range(bdom, rng, tr, squish = TRUE)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
@@ -1757,6 +1773,15 @@ NULL
     lab <- fb$labels
     breaks <- tr$transform(braw)
     labels <- lab %||% tr$format(braw)
+    if (!is.null(scalespec) && !is.null(scalespec@minor_breaks)) {
+      minor_breaks <- .user_minor_breaks(
+        scalespec@minor_breaks,
+        brng,
+        breaks,
+        to_data = tr$inverse,
+        to_native = function(x) suppressWarnings(tr$transform(as.numeric(x)))
+      )
+    }
     type <- if (!is.null(scalespec) && identical(scalespec@type, "log10")) {
       "log10"
     } else {
@@ -1819,6 +1844,31 @@ NULL
     )
   }
   out
+}
+
+# The minor breaks (native) a scale's `minor_breaks` asks for, as ggplot2
+# computes them: none for FALSE (`minor_breaks = NULL`); for a vector, those
+# values; for a function, what it returns given the axis limits `lims` in
+# data units (padding included), and the breaks too when it takes two
+# arguments. `to_data` maps native values to data, `to_native` back. A minor
+# break outside `lims` or on a break is dropped, as ggplot2's grid drops it.
+.user_minor_breaks <- function(mb, lims, breaks, to_data, to_native) {
+  if (isFALSE(mb)) {
+    return(numeric(0))
+  }
+  if (is.function(mb)) {
+    dl <- to_data(to_native(lims))
+    mb <- if (length(rlang::fn_fmls_names(mb)) == 1L) {
+      mb(dl)
+    } else {
+      mb(dl, to_data(breaks))
+    }
+  }
+  out <- to_native(mb)
+  out <- out[is.finite(out)]
+  nl <- sort(to_native(lims))
+  out <- out[.in_range_tol(out, nl)]
+  unique(out[!out %in% breaks])
 }
 
 # The most breaks a `date_breaks` or `date_minor_breaks` interval gives an
