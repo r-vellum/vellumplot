@@ -48,29 +48,38 @@ test_that("vellumplot's code calls no deprecated vellum alias", {
   # call left in R/ would go unnoticed until vellum removes the alias.
   src <- test_path("..", "..", "R")
   skip_if_not(dir.exists(src), "package sources are not available")
+  exports <- getNamespaceExports("vellum")
   old <- setdiff(
-    getNamespaceExports("vellum"),
+    exports,
     c(
-      grep("^(new_)?vl_", getNamespaceExports("vellum"), value = TRUE),
+      grep("^(new_)?vl_", exports, value = TRUE),
       "as_vellum",
       "as_vellum_pages",
       "as_vellum_scene"
     )
   )
-  pattern <- paste0(
-    "(?<![\\w.$@:'\"`])(",
-    paste(old, collapse = "|"),
-    ")\\(|",
-    "vellum:::?(",
-    paste(old, collapse = "|"),
-    ")\\b"
-  )
   hits <- character()
   for (f in list.files(src, pattern = "[.]R$", full.names = TRUE)) {
-    lines <- readLines(f, warn = FALSE)
-    code <- sub("#.*$", "", lines)
-    bad <- grep(pattern, code, perl = TRUE)
-    hits <- c(hits, sprintf("%s:%d: %s", basename(f), bad, trimws(lines[bad])))
+    # The parser's tokens leave out comments and strings, wherever a `#` is.
+    pd <- utils::getParseData(parse(f, keep.source = TRUE))
+    pd <- pd[pd$terminal, ]
+    pd <- pd[order(pd$line1, pd$col1), ]
+    prev <- c("", pd$token[-nrow(pd)])
+    prev_pkg <- c("", "", pd$text[seq_len(max(nrow(pd) - 2L, 0L))])
+    # a bare call (`draw(...)`), or vellum's alias by its namespace
+    # (`vellum::draw(...)`, `vellum::style` as a value); not `x$draw()` or
+    # another package's function of the same name
+    bare <- pd$token == "SYMBOL_FUNCTION_CALL" &
+      !prev %in% c("'$'", "'@'", "NS_GET", "NS_GET_INT")
+    ns <- pd$token %in%
+      c("SYMBOL_FUNCTION_CALL", "SYMBOL") &
+      prev %in% c("NS_GET", "NS_GET_INT") &
+      prev_pkg == "vellum"
+    bad <- pd$text %in% old & (bare | ns)
+    hits <- c(
+      hits,
+      sprintf("%s:%d: %s", basename(f), pd$line1[bad], pd$text[bad])
+    )
   }
   expect_identical(hits, character())
 })
