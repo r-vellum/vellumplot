@@ -1383,7 +1383,13 @@ NULL
   m <- L$meta
   if (!is.null(m)) {
     lost <- character()
-    fields <- c("tooltip", "hover_group", "hover_color", "selected_color")
+    fields <- c(
+      "tooltip",
+      "hover_group",
+      "hover_color",
+      "selected_color",
+      "href"
+    )
     for (nm in fields) {
       if (!is.null(m[[nm]])) {
         v <- .realign_row_value(m[[nm]], map)

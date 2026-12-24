@@ -416,6 +416,22 @@ test_that("interactivity/animation are refused (not silently dropped) by as_spec
   expect_no_error(from_spec(as_spec(base)))
 })
 
+test_that("a per-row href of a column or a constant round-trips through JSON", {
+  skip_if_not_installed("jsonlite")
+  d <- data.frame(x = 1:2, y = 1:2, u = c("https://a.org", "/b"))
+  for (p in list(
+    vplot(d) |> mark_point(x = x, y = y, href = u),
+    vplot(d) |> mark_point(x = x, y = y, href = "https://c.org")
+  )) {
+    back <- spec_from_json(spec_to_json(p), trusted = FALSE)
+    expect_identical(
+      rlang::quo_get_expr(back@layers[[1]]@interactivity$href),
+      rlang::quo_get_expr(p@layers[[1]]@interactivity$href)
+    )
+    expect_identical(plot_svg(back), plot_svg(p))
+  }
+})
+
 test_that("a per-row tooltip of a column or a constant round-trips through JSON", {
   skip_if_not_installed("jsonlite")
   d <- data.frame(x = 1:3, y = c(2, 5, 3), g = c("a", "b", "c"))

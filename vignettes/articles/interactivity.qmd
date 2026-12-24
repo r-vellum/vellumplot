@@ -265,6 +265,26 @@ swatches with the same
 key, on purpose: a host treats them as one, so hovering or clicking either
 highlights or selects that series in every cell.
 
+### Links: `href =`
+
+`href =` makes a mark a link: a column of URLs, or one URL for every mark. It
+keys the mark like a `tooltip` does, and a host opens the URL when the mark is
+clicked; `vellumwidget` also opens it on Enter while the mark has keyboard
+focus, in a new tab, and accepts `http://`, `https://` and relative URLs only.
+A static render ignores it.
+
+```{r}
+#| label: href
+#| eval: false
+cars <- data.frame(model = rownames(mtcars), wt = mtcars$wt, mpg = mtcars$mpg)
+cars$url <- paste0(
+  "https://en.wikipedia.org/wiki/Special:Search?search=",
+  utils::URLencode(cars$model, reserved = TRUE)
+)
+vplot(cars) |>
+  mark_point(x = wt, y = mpg, tooltip = model, href = url)
+```
+
 ## What a host does with it
 
 `vellumplot` compiles once and carries the interaction declarations plus the
