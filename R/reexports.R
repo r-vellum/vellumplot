@@ -165,7 +165,9 @@ NULL
 #' Given a single faceted plot instead of a list, each splits it into one page
 #' per facet cell: the facet is dropped, the data filtered to the cell, its
 #' label used as the title unless the plot has one, and each page trains its
-#' own scales. Inside a list, a faceted plot stays one page.
+#' own scales. The pages are named after their cells, so
+#' `vl_render_all(faceted, dir)` writes one `<cell>.png` per cell. Inside a
+#' list, a faceted plot stays one page.
 #'
 #' `pdf_pages()` and `render_all()` are vellum's old names for them, deprecated
 #' there.
