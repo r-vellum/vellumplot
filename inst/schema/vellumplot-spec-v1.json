@@ -77,6 +77,10 @@
           "type": "string",
           "description": "The mark type, e.g. point, line, bar, area, tile, smooth, boxplot. Note several constructors share a mark string (bar/histogram/pie -> \"bar\"), disambiguated by stat/stat_params."
         },
+        "function": {
+          "type": "string",
+          "description": "The function that added the layer, e.g. mark_density, mark_qq, mark_pie, annotate. Written only when the mark and stat do not already name it (a binned bar names mark_histogram); optional on read."
+        },
         "encoding": {
           "type": "object",
           "description": "Aesthetic -> channel. Keys: x, y, color, fill, size, shape, alpha, xmin, xmax, ymin, ymax, xend, yend, label, ...",
