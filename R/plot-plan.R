@@ -82,9 +82,17 @@ NULL
 #'   `wrapped` whether it is wrapped now (NA for a title band on a known
 #'   width, which wraps when its text needs it, unrecorded); `thin`: whether
 #'   its tick labels thin when squeezed.
+#' * `overrun`: the direction (`"row"`, `"col"`) the box runs short in
+#'   because what the track holds does not fit even wrapped, NA when it
+#'   fits: a y-axis title too long for the panels' height, an x-axis title
+#'   too long for its room or too tall wrapped, a legend that runs off the
+#'   page even packed, per-panel legends that squeeze the panels. The
+#'   measure records it (`lay$overrun`); the solve gives the track back
+#'   (`.overrun_kinds()`).
 #'
 #' The layout solve (R/layout-solve.R) decides its drops over `id`, `dir`,
-#' `index`, `mm`, `null` and `drop` (`.solve_drops()`); the other columns
+#' `index`, `mm`, `null` and `drop` (`.solve_drops()`), and what goes for
+#' not fitting over `overrun`; the other columns
 #' record what the layout knows of each track's wrapping, thinning and
 #' least size. The drawers read the role indices of `lay`, not `tracks`.
 #'
@@ -463,10 +471,14 @@ NULL
   # Legends beside (or above / below) each facet panel (`position = "panel"`)
   # that would leave the panels too narrow (or too short) on this page are
   # collected into the plot's legend instead, titled "title (panel)".
-  if (isTRUE(lay$panel_legends_squeeze) && provisional) {
+  tk <- .plan_tracks(lay)
+  squeeze <- !all(
+    is.na(tk$overrun[tk$id %in% c("legend-panel-col", "legend-panel-row")])
+  )
+  if (squeeze && provisional) {
     guides <- drop_collected(.facet_legend_guides(built, collect = TRUE))
     lay <- relayout()
-  } else if (isTRUE(lay$panel_legends_squeeze)) {
+  } else if (squeeze) {
     vertical <- lay$panel_legends$side %in% c("top", "bottom")
     cli::cli_inform(c(
       if (vertical) {
@@ -527,54 +539,18 @@ NULL
     jump = function(lay) !is.finite(lay$strip_wrap_mm %||% NA_real_),
     # a legend that runs off the page even wrapped or whose key columns
     # would squeeze the panels goes first
-    first = function(lay) {
-      lo <- lay$legend_overrun
-      out <- c(
-        if (isTRUE(lo[["cols"]])) "legend_cols",
-        if (isTRUE(lo[["rows"]])) "legend_rows"
-      )
-      dirs <- c(legend_cols = "row", legend_rows = "col")[out]
-      if (length(out)) structure(out, dirs = dirs) else character()
-    },
+    first = function(lay) .overrun_kinds(.plan_tracks(lay), legends = TRUE),
+    # tick labels thinned away altogether, and what the measure found
+    # overrunning its room even wrapped (the track model's `overrun`: a
+    # y-axis title too long for the panels' height, an x-axis title too
+    # long for its room or too tall wrapped, a legend that runs off the
+    # page), each in the direction it ran short in
     emptied = function(lay) {
-      e <- .keeps_emptied(lay, .plan_tracks(lay))
-      out <- names(e)[e == "empty"]
-      # a y-axis title too long for the panels' height even wrapped
-      # (`.build_layout()`) goes too, short of height
-      dirs <- character()
-      if (isTRUE(lay$ytitle_overrun)) {
-        out <- c(out, "y_title")
-        dirs[["y_title"]] <- "row"
-      }
-      # an x-axis title too long for its room even wrapped goes, short of
-      # width
-      if (isTRUE(lay$xtitle_overrun)) {
-        out <- c(out, "x_title")
-        dirs[["x_title"]] <- "col"
-      }
-      # and one that wrapped would be taller than the panels, short of
-      # height; judged once a legend beside the panels that goes
-      # has gone, since the panels widen and the title takes fewer lines
-      lo <- lay$legend_overrun
-      if (isTRUE(lay$xtitle_tall) && !isTRUE(lo[["cols"]])) {
-        out <- c(out, "x_title")
-        dirs[["x_title"]] <- "row"
-      }
-      # (and a secondary y title)
-      if (isTRUE(lay$y2title_overrun)) {
-        out <- c(out, "y_sec_title")
-        dirs[["y_sec_title"]] <- "row"
-      }
-      # a legend that runs off the page even wrapped goes too: one
-      # beside the panels short of height, one above or below them of width
-      if (isTRUE(lo[["cols"]])) {
-        out <- c(out, "legend_cols")
-        dirs[["legend_cols"]] <- "row"
-      }
-      if (isTRUE(lo[["rows"]])) {
-        out <- c(out, "legend_rows")
-        dirs[["legend_rows"]] <- "col"
-      }
+      tk <- .plan_tracks(lay)
+      e <- .keeps_emptied(lay, tk)
+      over <- .overrun_kinds(tk)
+      out <- union(names(e)[e == "empty"], over)
+      dirs <- attr(over, "dirs")
       if (length(dirs)) structure(out, dirs = dirs) else out
     }
   )
@@ -710,14 +686,16 @@ NULL
 # its composition changed (a cell giving up a row), laid out again on
 # no box, with its tracks in step; `ytitle_wrap_mm` / `y2title_wrap_mm` wrap
 # its y-axis titles (`.comp_wrap_titles()`) and `xtitle_wrap_mm` its x-axis
-# title (`.comp_wrap_titles()`), and `legend_side_h` packs its legends beside
-# the panels into that height.
+# title (`.comp_wrap_titles()`), `legend_side_h` packs its legends beside
+# the panels into that height and `strip_wrap_mm` wraps its facet strip
+# labels.
 .plan_relayout <- function(
   plan,
   ytitle_wrap_mm = NA_real_,
   y2title_wrap_mm = NA_real_,
   xtitle_wrap_mm = NA_real_,
-  legend_side_h = NA_real_
+  legend_side_h = NA_real_,
+  strip_wrap_mm = NA_real_
 ) {
   plan$lay <- .plan_legend_boxes(
     .build_layout(
@@ -731,7 +709,8 @@ NULL
       ytitle_wrap_mm = ytitle_wrap_mm,
       y2title_wrap_mm = y2title_wrap_mm,
       xtitle_wrap_mm = xtitle_wrap_mm,
-      legend_side_h = legend_side_h
+      legend_side_h = legend_side_h,
+      strip_wrap_mm = strip_wrap_mm
     ),
     plan$rt
   )
@@ -958,6 +937,9 @@ NULL
     if (dir == "row") {
       min_mm[id == "panel-row"] <- .PANEL_MIN_MM
     }
+    over <- lay$overrun %||% character()
+    overrun <- unname(over[id])
+    overrun[is.na(id)] <- NA_character_
     list(
       id = id,
       k = k,
@@ -975,7 +957,8 @@ NULL
       min_mm = min_mm,
       wrap = wrap,
       wrapped = wrapped,
-      thin = id %in% c("axis-x-labels", "axis-y-labels")
+      thin = id %in% c("axis-x-labels", "axis-y-labels"),
+      overrun = overrun
     )
   }
   cols <- one(widths, cid, ck, cdraw, "col")
