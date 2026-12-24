@@ -72,8 +72,8 @@ theme \emph{preset} name and its scalar settings round-trip, but custom
 \verb{element_*()} overrides are dropped with a warning.
 
 A layer's per-row interactive arguments (\verb{tooltip =}, \verb{data_id =},
-\verb{hover_group =}, \verb{hover_color =}, \verb{selected_color =}) are written when
-each is a column (\code{{"field": "name"}}) or a constant (\code{{"value": "text"}}); a tooltip may also be "title: value" lines of columns
+\verb{hover_group =}, \verb{hover_color =}, \verb{selected_color =}, \verb{href =}) are
+written when each is a column (\code{{"field": "name"}}) or a constant (\code{{"value": "text"}}); a tooltip may also be "title: value" lines of columns
 (\code{paste0("Name: ", name, "\\n", "Age: ", age)}, the form
 \code{\link[=spec_from_vegalite]{spec_from_vegalite()}} gives a Vega-Lite tooltip of several fields),
 written as an array of \verb{\{"field", "title"\}}. Any other expression is code
