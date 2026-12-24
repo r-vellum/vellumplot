@@ -118,15 +118,15 @@ NULL
   edge_width = .aes_entry(
     "edge_width",
     aliases = "linewidth",
-    # every mark but those flagged `linewidth_scale` in the mark registry,
-    # whose mapped `linewidth` trains the line-width scale below
-    marks = list(exclude = "linewidth_scale"),
+    # the graph edges (flagged `edge_width` in the mark registry); every
+    # other mark's mapped `linewidth` trains the line-width scale below
+    marks = list(include = "edge_width"),
     trainer = ".train_edge_width",
     guide = "edge_width"
   ),
   linewidth = .aes_entry(
     "linewidth",
-    marks = list(include = "linewidth_scale"),
+    marks = list(exclude = "edge_width"),
     trainer = ".train_linewidth",
     guide = "linewidth",
     legend_merge = TRUE

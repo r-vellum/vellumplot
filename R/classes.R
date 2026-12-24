@@ -132,7 +132,12 @@ LayerSpec <- S7::new_class(
     # TRUE for a layer added by annotate(): it isn't data, so a plot-level
     # selection doesn't give it default keys. An explicit `data_id` or a
     # `condition()` on the annotation still keys it.
-    annotation = S7::new_property(S7::class_logical, default = FALSE)
+    annotation = S7::new_property(S7::class_logical, default = FALSE),
+    # The user-facing function that added the layer (`"mark_density"`,
+    # `"mark_qq"`, `"annotate"`), which summaries, messages and alt text name;
+    # "" when unknown (a layer read from a spec written before it was
+    # recorded), and then derived from the mark and stat (`.layer_constructor()`).
+    constructor = S7::new_property(S7::class_character, default = "")
   )
 )
 

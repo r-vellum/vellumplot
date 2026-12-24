@@ -480,6 +480,21 @@ after_stat <- function(x) x
   list(params = params, data = data, plot = plot)
 }
 
+# The nearest exported vellumplot function among the callers of the
+# function calling this one (`.add_layer()`), or NULL when there is none.
+.calling_constructor <- function() {
+  exports <- getNamespaceExports("vellumplot")
+  k <- sys.nframe() - 2L
+  while (k >= 1L) {
+    nm <- tryCatch(rlang::call_name(sys.call(k)), error = function(e) NULL)
+    if (.is_string(nm) && nm %in% exports) {
+      return(nm)
+    }
+    k <- k - 1L
+  }
+  NULL
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -493,8 +508,15 @@ after_stat <- function(x) x
   effects = list(),
   sketch = NULL,
   data = NULL,
-  z = 0L
+  z = 0L,
+  constructor = NULL
 ) {
+  # the user-facing function adding the layer: the nearest exported function
+  # up the call stack (`mark_pie()` adds its layer through a shared helper)
+  constructor <- constructor %||%
+    .calling_constructor() %||%
+    .mark_spec(mark)$constructor %||%
+    paste0("mark_", mark)
   if (!is.null(data) && !is.data.frame(data)) {
     cli::cli_abort(
       "Layer {.arg data} must be a data frame, not {.obj_type_friendly {data}}."
@@ -578,10 +600,7 @@ after_stat <- function(x) x
   .check_position(
     mark,
     pos$type,
-    fn = tryCatch(
-      rlang::call_name(rlang::caller_call()),
-      error = function(e) NULL
-    ),
+    fn = constructor,
     call = rlang::caller_env()
   )
   .warn_dodge_width(mark, pos$type, pos$args, call = rlang::caller_env())
@@ -607,7 +626,8 @@ after_stat <- function(x) x
     sketch = .check_sketch(sketch),
     data = data,
     z = as.integer(z),
-    interactivity = interactivity
+    interactivity = interactivity,
+    constructor = constructor
   )
   .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
@@ -730,7 +750,9 @@ after_stat <- function(x) x
 .GGPLOT2_ONLY_ARGS <- c("na.rm", "show.legend", "inherit.aes", "key_glyph")
 
 # Warn about, and leave out, the arguments of `...` (`dots`, already in the
-# American spelling) that no mark reads (`.MARK_ARGS`), in ggplot2's wording:
+# American spelling) that no mark reads (`.MARK_ARGS`), or that are scaled
+# aesthetics `mark` does not draw (its `aes` in the mark registry), in
+# ggplot2's wording:
 # a mapped one is an unknown aesthetic, a constant an unknown parameter.
 # A ggplot2 `stat` that names what the mark does already is accepted without
 # a word: `"identity"`, the mark's own stat (`stat`, or its ggplot2 name in
@@ -745,6 +767,12 @@ after_stat <- function(x) x
 ) {
   # `effects` and `sketch` arriving here have errors of their own
   unknown <- setdiff(dots, c(.MARK_ARGS, .INTERACT_ARGS, "effects", "sketch"))
+  # a scaled aesthetic the mark does not draw (`linetype` on a point), which
+  # would train a scale and a legend the plot does not show
+  drawn <- .mark_spec(mark)$aes
+  if (!is.null(drawn)) {
+    unknown <- union(unknown, setdiff(intersect(dots, .SCALED_AES), drawn))
+  }
   enc <- names(split$encoding)
   counts <- identical(mark, "bar") && sum(c("x", "y") %in% enc) == 1L
   own <- c(
@@ -1043,9 +1071,9 @@ after_stat <- function(x) x
 #'   An argument no mark reads (a typo such as `colr = cyl`, or a ggplot2
 #'   aesthetic vellumplot does not draw, such as `stroke`) is left out with
 #'   ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown parameters"
-#'   warning. The check knows every mark's arguments at once, so a real
-#'   aesthetic on a mark that does not draw it (`linetype` on a point) is not
-#'   reported, unlike in ggplot2.
+#'   warning, and so is an aesthetic the mark does not draw, as its ggplot2
+#'   geom does not (`linetype` on a point, `fill` on text, `size` on a tile):
+#'   it trains no scale and draws no legend.
 #'
 #'   `mark_rule()` takes `yintercept` (horizontal lines) and `xintercept`
 #'   (vertical lines), a constant (`yintercept = 0`) or a mapped column (one

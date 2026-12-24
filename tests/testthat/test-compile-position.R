@@ -431,7 +431,7 @@ test_that("text stacks onto stacked bars, at position_stack(vjust =)", {
   # fill normalises the stack to 1, like the bars
   fl <- vellumplot:::.resolve_layers(
     vplot(summ) |>
-      mark_text(x = cat, y = m, label = m, fill = g, position = "fill")
+      mark_text(x = cat, y = m, label = m, group = g, position = "fill")
   )[[1]]
   expect_equal(fl$values$y, c(1, 5 / 8, 1, 2 / 6))
 })
@@ -1235,9 +1235,11 @@ test_that("a stack grouped by pattern runs in legend order, like fill", {
 
 test_that("pattern, linetype and shape group a layer without color or fill", {
   d <- data.frame(x = 1:4, g = c("a", "b", "a", "b"))
-  for (aes in c("pattern", "linetype", "shape")) {
+  # each on a mark that draws it
+  marks <- list(pattern = mark_bar, linetype = mark_line, shape = mark_point)
+  for (aes in names(marks)) {
     L <- .resolve_layers(
-      vplot(d) |> mark_point(x = x, y = x, !!rlang::sym(aes) := g)
+      vplot(d) |> marks[[aes]](x = x, y = x, !!rlang::sym(aes) := g)
     )[[1]]
     expect_identical(as.character(.group_key(L)), d$g)
   }

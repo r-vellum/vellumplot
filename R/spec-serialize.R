@@ -370,6 +370,12 @@ NULL
     enc[[nm]] <- .channel_to_ir(L@encoding[[nm]], nm)
   }
   out <- list(mark = L@mark)
+  # the constructor, when the mark and stat do not already point to it, so a
+  # spec written before layers recorded it reads back the same
+  ctor <- .layer_constructor(L)
+  if (!identical(ctor, .derived_constructor(L))) {
+    out[["function"]] <- ctor
+  }
   if (length(enc)) {
     out$encoding <- enc
   }
@@ -575,7 +581,7 @@ NULL
     enc,
     .values_from_ir(rec[["params"]] %||% list(), trusted)
   )
-  LayerSpec(
+  layer <- LayerSpec(
     mark = rec[["mark"]],
     encoding = ri$encoding,
     params = ri$params,
@@ -593,8 +599,36 @@ NULL
       env,
       paste0("layers[[", i, "]]$interactivity"),
       trusted
-    )
+    ),
+    constructor = .constructor_from_ir(rec[["function"]], i, trusted)
   )
+  # a record without one (it was implied, or the spec predates it) takes the
+  # constructor its mark and stat point to
+  if (!nzchar(layer@constructor)) {
+    layer@constructor <- .derived_constructor(layer)
+  }
+  layer
+}
+
+# A layer record's `function` (the layer's constructor; the key is not
+# `constructor`, which every JavaScript object already has): an exported
+# function's name, or "" when the record has none.
+.constructor_from_ir <- function(ctor, i, trusted = TRUE) {
+  if (is.null(ctor)) {
+    return("")
+  }
+  if (!.is_string(ctor) || !ctor %in% getNamespaceExports("vellumplot")) {
+    where <- paste0("layers[[", i, "]]$function")
+    what <- "it must name an exported vellumplot function, e.g. \"mark_density\"."
+    if (!trusted) {
+      .unsafe_spec(where, what)
+    }
+    cli::cli_abort(
+      c("Cannot read {.field {where}}.", "x" = what),
+      class = "vellumplot_bad_spec"
+    )
+  }
+  ctor
 }
 
 # The checks a layer constructor makes (`.add_layer()`), on layer record `rec`
