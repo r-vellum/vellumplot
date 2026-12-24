@@ -715,3 +715,54 @@ test_that("a layer with no rows of its own imports as an empty layer", {
   expect_no_error(vellum::as_vellum_scene(p))
   expect_identical(spec_to_vegalite(p)$layer[[2]]$data, list(values = list()))
 })
+
+test_that("a blank plot title exports no title", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  for (q in list(p, p |> labs(title = NULL), p |> labs(title = ""))) {
+    vl <- spec_to_vegalite(q)
+    expect_false("title" %in% names(vl))
+    expect_no_match(spec_to_vegalite(q, json = TRUE), '"title"')
+  }
+  expect_identical(spec_to_vegalite(p |> labs(title = "T"))$title$text, "T")
+})
+
+test_that("the import reads the config's axis, legend and title text into the theme", {
+  vl <- list(
+    data = list(
+      values = list(
+        list(a = 1, b = 2, c = "u"),
+        list(a = 2, b = 3, c = "v")
+      )
+    ),
+    mark = "point",
+    encoding = list(
+      x = list(field = "a", type = "quantitative"),
+      y = list(field = "b", type = "quantitative"),
+      color = list(field = "c", type = "nominal")
+    ),
+    title = "Hello",
+    config = list(
+      axis = list(labelFontSize = 16, titleColor = "steelblue", grid = FALSE),
+      axisY = list(labelColor = "rgb(0, 128, 0)"),
+      legend = list(titleFontSize = 20),
+      title = list(fontSize = 24, color = "#f00", anchor = "start"),
+      background = "#eee"
+    )
+  )
+  expect_warning(
+    p <- spec_from_vegalite(vl),
+    "config \\(axis.grid, title.anchor, background\\)"
+  )
+  rt <- vellumplot:::.resolve_theme(vellumplot:::.theme_of(p))
+  # px at 96 to the inch, as points
+  expect_equal(rt[["axis.text.x"]]@size, 12)
+  expect_identical(rt[["axis.title.x"]]@colour, "#4682B4")
+  expect_identical(rt[["axis.text.y"]]@colour, "#008000")
+  expect_equal(rt[["legend.title"]]@size, 15)
+  expect_equal(rt[["plot.title"]]@size, 18)
+  expect_identical(rt[["plot.title"]]@colour, "#FF0000")
+  expect_no_error(vellum::as_vellum_scene(p))
+  # a value it cannot read is reported with the keys it ignores
+  vl$config <- list(axis = list(labelFontSize = "big"))
+  expect_warning(spec_from_vegalite(vl), "config \\(axis.labelFontSize\\)")
+})

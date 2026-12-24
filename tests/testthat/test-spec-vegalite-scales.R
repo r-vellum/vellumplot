@@ -757,3 +757,17 @@ test_that("a point size scale's stops are not taken for a piecewise domain", {
     train_scales(p)$size$map(1:3)
   )
 })
+
+test_that("limits given as a function export as the limits they give", {
+  p <- vplot(mtcars) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_x_continuous(limits = function(r) c(0, r[2] + 1))
+  expect_no_warning(vl <- spec_to_vegalite(p))
+  expect_equal(vl$encoding$x$scale$domain, c(0, max(mtcars$wt) + 1))
+  # limits that differ by panel are reported and left out
+  expect_warning(
+    vl <- spec_to_vegalite(p |> facet_wrap(~cyl, scales = "free_x")),
+    "limits function \\(x, limits differ by panel\\)"
+  )
+  expect_null(vl$spec$encoding$x$scale$domain)
+})

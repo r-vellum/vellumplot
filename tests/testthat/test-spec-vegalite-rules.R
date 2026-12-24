@@ -301,3 +301,52 @@ test_that("temporal axis values that are not dates are reported", {
   )
   expect_warning(spec_from_vegalite(vl), "axis.values of temporal field 'a'")
 })
+
+test_that("an intercept on a discrete axis exports at its band and imports back", {
+  df <- data.frame(g = factor(c("a", "b", "c")), y = c(3, 5, 2))
+  base <- vplot(df) |> mark_bar(x = g, y = y)
+  vl <- spec_to_vegalite(base |> mark_rule(xintercept = 2))
+  expect_identical(vl$layer[[2]]$encoding$x$datum, "b")
+  back <- spec_from_vegalite(vl)
+  expect_identical(back@layers[[2]]@params$xintercept, "b")
+  # several intercepts are rows of their levels
+  vl <- spec_to_vegalite(base |> mark_rule(xintercept = c(1, 3)))
+  rule <- vl$layer[[2]]
+  expect_identical(rule$encoding$x$type, "nominal")
+  expect_identical(
+    vapply(rule$data$values, function(r) r$xintercept, ""),
+    c("a", "c")
+  )
+  back <- spec_from_vegalite(vl)
+  expect_identical(
+    vellumplot:::.build_panels(back)$scales$x$levels,
+    c("a", "b", "c")
+  )
+  # one between or past the bands is reported
+  expect_warning(
+    spec_to_vegalite(base |> mark_rule(xintercept = 2.5)),
+    "rule 'xintercept' between the bands of a discrete axis \\(Vega-Lite draws it in a band of its own\\)"
+  )
+  expect_warning(
+    spec_to_vegalite(base |> mark_rule(xintercept = 5)),
+    "rule 'xintercept' past the last band of a discrete axis"
+  )
+})
+
+test_that("a constant past the last band of a discrete axis is reported as such", {
+  df <- data.frame(g = factor(c("a", "b", "c")), y = c(3, 5, 2))
+  base <- vplot(df) |> mark_bar(x = g, y = y)
+  expect_warning(
+    vl <- spec_to_vegalite(base |> mark_text(x = 5, y = 2, label = "z")),
+    "constant x past the last band of a discrete axis \\(Vega-Lite draws it in a band of its own\\)"
+  )
+  expect_identical(vl$layer[[2]]$encoding$x$datum, "5")
+  expect_warning(
+    spec_to_vegalite(base |> mark_text(x = 0, y = 2, label = "z")),
+    "constant x before the first band"
+  )
+  expect_no_warning(
+    vl <- spec_to_vegalite(base |> mark_text(x = 3, y = 2, label = "z"))
+  )
+  expect_identical(vl$layer[[2]]$encoding$x$datum, "c")
+})
