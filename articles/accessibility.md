@@ -85,6 +85,8 @@ vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = hp) |>
   labs(title = md("Heavier cars use **more** fuel"), color = md("Power (*hp*)")) |>
   plot_alt()
+#> Warning: `md()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_md()` instead.
 #> [1] "A scatter plot. It plots mpg (vertical axis) against wt (horizontal axis), where colour shows Power (hp). Based on 32 observations."
 ```
 
@@ -219,6 +221,8 @@ plot instead of read:
 
 scene <- vellum::as_vellum_scene(p_bad)
 vellum::display(vellum::vl_lint_overlay(scene, plot_lint(p_bad)))
+#> Warning: `display()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_display()` instead.
 ```
 
 ![The plot above with boxes drawn around each linted

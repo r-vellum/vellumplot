@@ -79,7 +79,7 @@ Per-element rich labels go in mark_text() as a list, one per row."><meta propert
     <div class="ref-description section level2">
     <p><code>md(text)</code> builds a rich-text label from a markdown subset: <code>**bold**</code>,
 <code>*italic*</code> / <code>_italic_</code>, <code>^superscript^</code>, <code>~subscript~</code>, a colour span
-<code>[text]{#c00}</code>, and inline math <code>$...$</code> (see <code><a href="tex.html">tex()</a></code>). It is <code><a href="https://r-vellum.github.io/vellum/reference/md.html" class="external-link">vellum::md()</a></code>,
+<code>[text]{#c00}</code>, and inline math <code>$...$</code> (see <code><a href="tex.html">tex()</a></code>). It is <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::md()</a></code>,
 re-exported. The result can be used
 anywhere vellumplot draws a <em>title</em>: <code><a href="labs.html">labs()</a></code> (<code>title</code> / <code>subtitle</code> /
 <code>caption</code> / <code>tag</code> / <code>x</code> / <code>y</code> / <code>color</code>) and <code>scale_*(name = )</code>.
@@ -90,7 +90,7 @@ Per-element rich labels go in <code><a href="mark_text.html">mark_text()</a></co
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p><code>text</code> is a length-one markdown string; the result is a <code>vellum_md_label</code>
-object accepted by <code><a href="https://r-vellum.github.io/vellum/reference/grob.html" class="external-link">vellum::text_grob()</a></code>. See <code><a href="https://r-vellum.github.io/vellum/reference/md.html" class="external-link">vellum::md()</a></code> for the full
+object accepted by <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::text_grob()</a></code>. See <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::md()</a></code> for the full
 reference.</p>
     </div>
 
@@ -99,6 +99,8 @@ reference.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="labs.html">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu">md</span><span class="op">(</span><span class="st">"**Fuel** economy"</span><span class="op">)</span>, y <span class="op">=</span> <span class="fu">md</span><span class="op">(</span><span class="st">"Efficiency (mi gal^-1^)"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>`md()` was deprecated in vellum 0.24.0.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Please use `vl_md()` instead.</span>
 <span class="r-plt img"><img src="md-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>

@@ -32,7 +32,7 @@ grammar, from one spec, is the unusual part.
   publish.
 - A compiled plot is a vellum scene, so every element keeps its data key
   and its resolved device-pixel box
-  ([`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.html)).
+  ([`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)).
   [vellumwidget](https://github.com/r-vellum/vellumwidget)’s
   `as_widget()` reads both for tooltips, brushing, and linked selection.
   Nothing re-draws the plot in the browser and there are no
@@ -433,13 +433,13 @@ render_plot(p, "cars.pptx")
 - Output:
   [`render_plot()`](https://r-vellum.github.io/vellumplot/reference/render_plot.md)
   (PNG/SVG/PDF/PowerPoint),
-  [`pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/pdf_pages.md)
+  [`vl_pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
   (multi-page reports or one page per facet),
-  [`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.html)
+  [`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
   and
-  [`vellum::as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.html)
+  [`vellum::as_dml()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
   for slide decks (with or without officer),
-  [`render_all()`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+  [`vl_render_all()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
   (parallel batch), and
   [`plot_svg()`](https://r-vellum.github.io/vellumplot/reference/plot_svg.md)
   for an inline SVG string (e.g. a sparkline inside a `gt` table).

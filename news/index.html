@@ -170,7 +170,7 @@
 <div class="section level4">
 <h4 id="other-0-30-0">Other<a class="anchor" aria-label="anchor" href="#other-0-30-0"></a></h4>
 <ul><li>
-<code><a href="../reference/render_all.html">render_all()</a></code> words its errors about <code>paths</code> for plots, not scenes (<a href="https://github.com/r-vellum/vellumplot/issues/697" class="external-link">#697</a>).</li>
+<code><a href="../reference/documents.html">render_all()</a></code> words its errors about <code>paths</code> for plots, not scenes (<a href="https://github.com/r-vellum/vellumplot/issues/697" class="external-link">#697</a>).</li>
 </ul></div>
 </div>
 <div class="section level3">
@@ -180,7 +180,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="documentation-0-30-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-30-0"></a></h3>
-<ul><li><p><code><a href="../reference/render_all.html">?render_all</a></code> says that on macOS plots render in turn unless <code>workers</code> is given (<a href="https://github.com/r-vellum/vellumplot/issues/704" class="external-link">#704</a>).</p></li>
+<ul><li><p><code><a href="../reference/documents.html">?render_all</a></code> says that on macOS plots render in turn unless <code>workers</code> is given (<a href="https://github.com/r-vellum/vellumplot/issues/704" class="external-link">#704</a>).</p></li>
 <li><p>The “Differences from ggplot2” article explains that <code><a href="../reference/mark_text.html">mark_text()</a></code> and <code><a href="../reference/mark_text.html">mark_label()</a></code> sizes are in points and default to 8, and that <code><a href="../reference/mark_signif.html">mark_signif()</a></code> shows more digits near a star threshold than ggsignif (<a href="https://github.com/r-vellum/vellumplot/issues/652" class="external-link">#652</a>, <a href="https://github.com/r-vellum/vellumplot/issues/702" class="external-link">#702</a>).</p></li>
 <li><p>The Vega-Lite section of “Specs and agents” explains how date-times in a named time zone export (<a href="https://github.com/r-vellum/vellumplot/issues/657" class="external-link">#657</a>).</p></li>
 </ul></div>
@@ -419,7 +419,7 @@
 <li><p>Composition cells use one key prefix, <code>"cell-&lt;k&gt;"</code>, in every layout, also in the provenance <code>panel</code> column and repel label names; hosts matching <code>subplot-</code> must match <code>cell-</code>.</p></li>
 <li><p><code><a href="../reference/inset.html">inset()</a></code> plots and plots drawn as marks scope their mark keys (<code>"cell-&lt;k&gt;:inset-&lt;j&gt;:"</code>, <code>"mark-&lt;m&gt;:"</code>) and carry the unscoped key as their <code>join</code>.</p></li>
 <li><p>Viewports in compositions are scoped by cell, inset, nested composition or host mark: panels, strips, axes, plot frames, legends, marginals and the inset viewport itself (<code>"cell-2-strip-1-1"</code>, <code>"comp-&lt;n&gt;-legend"</code>). A lone plot keeps the unscoped names, except the inside-legend anchor below.</p></li>
-<li><p>Code that looks up composition or inset viewports (SVG <code>data-vellum-panel</code>, <code>scene_model()</code>’s <code>panels</code>, <code><a href="https://r-vellum.github.io/vellum/reference/why_size.html" class="external-link">vellum::why_size()</a></code>, <code><a href="https://r-vellum.github.io/vellum/reference/node_names.html" class="external-link">vellum::node_names()</a></code>) must use the scoped names: <code>"inset-1"</code> is now <code>"cell-1-inset-1"</code>, its panels <code>"cell-1-inset-1-panel-1-1"</code>.</p></li>
+<li><p>Code that looks up composition or inset viewports (SVG <code>data-vellum-panel</code>, <code>scene_model()</code>’s <code>panels</code>, <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::why_size()</a></code>, <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::node_names()</a></code>) must use the scoped names: <code>"inset-1"</code> is now <code>"cell-1-inset-1"</code>, its panels <code>"cell-1-inset-1-panel-1-1"</code>.</p></li>
 <li><p>The inside-legend anchor viewport is <code>"legend-inside-anchor"</code> in every plot, lone plots included. Update vellumwidget along with these renames, for scoped plot backgrounds and legends.</p></li>
 <li><p>A free facet scale’s axes are named per panel (<code>"axis-y-&lt;row&gt;-&lt;col&gt;"</code>).</p></li>
 <li><p>Each sparkline in a <code><a href="../reference/vtable.html">vtable()</a></code> is drawn as its own cell, with scoped viewport names and mark keys.</p></li>
@@ -647,7 +647,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-22-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-22-0"></a></h3>
-<ul><li><p>A fixed-aspect plot placed with <code><a href="../reference/inset.html">inset()</a></code> or <code><a href="https://r-vellum.github.io/vellum/reference/scene_inset.html" class="external-link">vellum::scene_inset()</a></code> shrinks its box to the plot’s shape instead of letterboxing inside it.</p></li>
+<ul><li><p>A fixed-aspect plot placed with <code><a href="../reference/inset.html">inset()</a></code> or <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_inset()</a></code> shrinks its box to the plot’s shape instead of letterboxing inside it.</p></li>
 <li><p><code>mark_node_text(repel = TRUE)</code> leader lines stop at the rim of the node glyph.</p></li>
 <li><p><code><a href="../reference/mark_graph.html">mark_node_pie()</a></code> draws a single-category node as a whole disc, without a seam.</p></li>
 <li><p><code><a href="../reference/spec_to_vegalite.html">spec_to_vegalite()</a></code> exports <code>zero: false</code> for scales whose data leaves zero out and exports a layer’s <code>tooltip</code>; <code><a href="../reference/spec_to_vegalite.html">spec_from_vegalite()</a></code> imports the <code>tooltip</code> channel.</p></li>
@@ -1054,7 +1054,7 @@
 <h3 id="new-features-0-9-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-9-0"></a></h3>
 <ul><li><p><code>mark_sf(merge = TRUE)</code> dissolves adjacent features that share a fill into one region, removing internal borders; it is ignored on interactive layers.</p></li>
 <li><p><code>axis.text.x</code> and <code>axis.text.y</code> honour <code>angle</code>, and long horizontal discrete tick labels wrap onto several lines instead of colliding.</p></li>
-<li><p><code><a href="../reference/pdf_pages.html">pdf_pages()</a></code> writes several plots, or one plot per facet cell, into one multi-page PDF; <code><a href="../reference/render_all.html">render_all()</a></code> renders a list of plots in parallel.</p></li>
+<li><p><code><a href="../reference/documents.html">pdf_pages()</a></code> writes several plots, or one plot per facet cell, into one multi-page PDF; <code><a href="../reference/documents.html">render_all()</a></code> renders a list of plots in parallel.</p></li>
 <li><p><code><a href="../reference/mark_text.html">mark_text()</a></code> and <code><a href="../reference/mark_text.html">mark_label()</a></code> gain <code>effects =</code> and accept <code><a href="../reference/glow.html">glow()</a></code> and <code><a href="../reference/shadow.html">shadow()</a></code>.</p></li>
 <li><p><code>element_text(cex = )</code> sets a size multiplier that cascades through the theme, and axis tick labels use tabular figures.</p></li>
 <li><p><code><a href="../reference/vvenn.html">vvenn()</a></code> draws 2- or 3-set Venn diagrams whose regions are solid geometry, filled and labelled by their counts.</p></li>

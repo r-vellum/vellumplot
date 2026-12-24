@@ -92,7 +92,7 @@ width tapers smoothly** between the values at its vertices (via vellum's
 `lines_grob(lwd_profile = )`). The stroke is built as a filled outline
 at render time, so it looks the same in PNG, SVG and PDF and stays one
 element per series in
-[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.html)
+[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 and the SVG. A constant `linewidth =` is unaffected and still draws an
 ordinary stroke.
 

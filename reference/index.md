@@ -52,11 +52,12 @@ then render it or write it to a file.
 - [`plot_data_uri()`](https://r-vellum.github.io/vellumplot/reference/plot_data_uri.md)
   : Encode a plot as a data URI
 
-- [`pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/pdf_pages.md)
-  : Write a multi-page PDF
-
-- [`render_all()`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
-  : Render many plots to separate files, in parallel
+- [`documents`](https://r-vellum.github.io/vellumplot/reference/documents.md)
+  [`vl_pdf_pages`](https://r-vellum.github.io/vellumplot/reference/documents.md)
+  [`vl_render_all`](https://r-vellum.github.io/vellumplot/reference/documents.md)
+  [`pdf_pages`](https://r-vellum.github.io/vellumplot/reference/documents.md)
+  [`render_all`](https://r-vellum.github.io/vellumplot/reference/documents.md)
+  : Multi-page PDFs and batch rendering
 
 - [`PlotSpec()`](https://r-vellum.github.io/vellumplot/reference/PlotSpec.md)
   : The plot specification

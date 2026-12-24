@@ -28,7 +28,7 @@ plot_manifest(x)
 A named list: `version` (the manifest format, `"2"`), `data` (a
 `hash`/`nrow`/`columns` record), `spec_hash`, `n_elements`, and `fonts`
 (the faces the plot resolved to, via
-[`vellum::font_pin()`](https://r-vellum.github.io/vellum/reference/font_pin.html),
+[`vellum::font_pin()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
 each a `path`/`index`/`glyphs` record). The fonts are what lets
 [`plot_verify()`](https://r-vellum.github.io/vellumplot/reference/plot_verify.md)
 tell a font-stack difference apart from a data change — the same pixels

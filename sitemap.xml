@@ -44,6 +44,7 @@
 <url><loc>https://r-vellum.github.io/vellumplot/reference/coord_sf.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/coord_trans.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/derive.html</loc></url>
+<url><loc>https://r-vellum.github.io/vellumplot/reference/documents.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/ease_aes.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/element.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/element_geom.html</loc></url>
@@ -99,7 +100,6 @@
 <url><loc>https://r-vellum.github.io/vellumplot/reference/outline.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/pattern_hatch.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/patterns.html</loc></url>
-<url><loc>https://r-vellum.github.io/vellumplot/reference/pdf_pages.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/plot_alt.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/plot_data_uri.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/plot_lint.html</loc></url>
@@ -112,7 +112,6 @@
 <url><loc>https://r-vellum.github.io/vellumplot/reference/provenance_join.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/provenance_payload.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/rel.html</loc></url>
-<url><loc>https://r-vellum.github.io/vellumplot/reference/render_all.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/render_plot.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/repeat_.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/resolve_scale.html</loc></url>

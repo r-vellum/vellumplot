@@ -360,7 +360,7 @@ requires vellum 0.22.0
 
 #### Other
 
-- [`render_all()`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+- [`render_all()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
   words its errors about `paths` for plots, not scenes
   ([\#697](https://github.com/r-vellum/vellumplot/issues/697)).
 
@@ -375,7 +375,7 @@ requires vellum 0.22.0
 
 ### Documentation
 
-- [`?render_all`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+- [`?render_all`](https://r-vellum.github.io/vellumplot/reference/documents.md)
   says that on macOS plots render in turn unless `workers` is given
   ([\#704](https://github.com/r-vellum/vellumplot/issues/704)).
 
@@ -1419,8 +1419,8 @@ reads more of it back:
 
 - Code that looks up composition or inset viewports (SVG
   `data-vellum-panel`, `scene_model()`’s `panels`,
-  [`vellum::why_size()`](https://r-vellum.github.io/vellum/reference/why_size.html),
-  [`vellum::node_names()`](https://r-vellum.github.io/vellum/reference/node_names.html))
+  [`vellum::why_size()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
+  [`vellum::node_names()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html))
   must use the scoped names: `"inset-1"` is now `"cell-1-inset-1"`, its
   panels `"cell-1-inset-1-panel-1-1"`.
 
@@ -2227,7 +2227,7 @@ reads more of it back:
 - A fixed-aspect plot placed with
   [`inset()`](https://r-vellum.github.io/vellumplot/reference/inset.md)
   or
-  [`vellum::scene_inset()`](https://r-vellum.github.io/vellum/reference/scene_inset.html)
+  [`vellum::scene_inset()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
   shrinks its box to the plot’s shape instead of letterboxing inside it.
 
 - `mark_node_text(repel = TRUE)` leader lines stop at the rim of the
@@ -3331,10 +3331,10 @@ reads more of it back:
 - `axis.text.x` and `axis.text.y` honour `angle`, and long horizontal
   discrete tick labels wrap onto several lines instead of colliding.
 
-- [`pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/pdf_pages.md)
+- [`pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
   writes several plots, or one plot per facet cell, into one multi-page
   PDF;
-  [`render_all()`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+  [`render_all()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
   renders a list of plots in parallel.
 
 - [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)

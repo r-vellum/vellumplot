@@ -21,6 +21,8 @@ for the full reference.
 
 ``` r
 dots <- vellum::circle_grob(r = 0.25, gp = vellum::vl_gpar(fill = "grey30"))
+#> Warning: `circle_grob()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_circle_grob()` instead.
 vl_pattern(dots, width = 0.08, height = 0.08)
 #> <vellum_pattern> cell 0.08 x 0.08 "npc", extend = "repeat"
 ```

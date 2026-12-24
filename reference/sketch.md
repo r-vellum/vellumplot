@@ -1,7 +1,7 @@
 # Hand-drawn ("sketch") rendering
 
 `sketch()` is
-[`vellum::sketch()`](https://r-vellum.github.io/vellum/reference/sketch.html),
+[`vellum::sketch()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
 re-exported — the one vocabulary vellumplot speaks for the hand-drawn
 look (wobbly outlines, hachure fills, à la
 [Rough.js](https://roughjs.com)). Pass a `sketch()` value to any mark's
@@ -30,7 +30,7 @@ default. At any level `sketch = NA` (or `FALSE`) forces that element
 crisp, overriding a broader default; `sketch = NULL` inherits.
 
 Its arguments are the sketch parameters of
-[`vellum::sketch()`](https://r-vellum.github.io/vellum/reference/sketch.html)
+[`vellum::sketch()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 — `roughness`, `bowing`, `fill_style`, `fill_weight`, `hachure_angle`,
 `hachure_gap`, `curve_tightness`, `disable_multi_stroke`,
 `preserve_vertices`, `seed`; see there for defaults. It returns a
@@ -47,4 +47,6 @@ Its arguments are the sketch parameters of
 ``` r
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, sketch = sketch(roughness = 1.5, seed = 7))
+#> Warning: `sketch()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_sketch()` instead.
 ```

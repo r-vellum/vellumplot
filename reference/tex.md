@@ -3,9 +3,9 @@
 `tex()` builds a label from TeX math notation and `plotmath()` from R's
 plotmath notation (as ggplot2's `parse = TRUE` reads it); `tex()` also
 takes plotmath unevaluated, `tex(quote(x[i]^2))`. They are
-[`vellum::tex()`](https://r-vellum.github.io/vellum/reference/tex.html)
+[`vellum::tex()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 and
-[`vellum::plotmath()`](https://r-vellum.github.io/vellum/reference/plotmath.html),
+[`vellum::plotmath()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
 re-exported. A math label goes wherever an
 [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) label
 does:
@@ -39,4 +39,8 @@ vplot(mtcars) |>
     x = tex("w\\ (10^3\\,\\mathrm{lb})"),
     y = plotmath("mpg ~ (mi~gal^-1)")
   )
+#> Warning: `tex()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_tex()` instead.
+#> Warning: `plotmath()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_plotmath()` instead.
 ```

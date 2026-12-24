@@ -55,7 +55,7 @@ scale_shape_discrete(
   `"plus"`, `"cross"`, `"triangle_down"`, `"star"`) **or an SVG icon** —
   a path `d` string (what icon sets ship) or a path to a `.svg` file.
   SVG values are drawn as crisp vector markers (via
-  [`vellum::svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.html))
+  [`vellum::svg_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html))
   and the legend shows the icon; the `size` aesthetic scales them.
 
   For `scale_shape_manual()` `values` is required (unnamed values given

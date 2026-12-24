@@ -5,7 +5,7 @@
 `[text]{#c00}`, and inline math `$...$` (see
 [`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md)). It
 is
-[`vellum::md()`](https://r-vellum.github.io/vellum/reference/md.html),
+[`vellum::md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
 re-exported. The result can be used anywhere vellumplot draws a *title*:
 [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)
 (`title` / `subtitle` / `caption` / `tag` / `x` / `y` / `color`) and
@@ -17,9 +17,9 @@ as a list, one per row.
 
 `text` is a length-one markdown string; the result is a
 `vellum_md_label` object accepted by
-[`vellum::text_grob()`](https://r-vellum.github.io/vellum/reference/grob.html).
+[`vellum::text_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html).
 See
-[`vellum::md()`](https://r-vellum.github.io/vellum/reference/md.html)
+[`vellum::md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 for the full reference.
 
 ## Examples
@@ -28,4 +28,6 @@ for the full reference.
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
   labs(title = md("**Fuel** economy"), y = md("Efficiency (mi gal^-1^)"))
+#> Warning: `md()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_md()` instead.
 ```

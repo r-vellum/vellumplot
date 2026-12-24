@@ -4,7 +4,7 @@
 each drawn primitive to **both** the source data rows that produced it
 (`rows`, a list column) **and** its device-pixel geometry (`x0`, `y0`,
 `x1`, `y1`, `x`, `y`, `w`, `h`) from
-[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.html).
+[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html).
 It is the consumer of the provenance table that
 [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md)
 emits — the substrate for click-to-source interactivity, auditing "which
@@ -51,14 +51,14 @@ not map to rows of their own (see
 [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md))
 stays one row, with `element` and `key` `NA`. An element's key and box
 come from
-[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.html);
+[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html);
 an unkeyed mark (a label, a line) has its box all the same, and `key`
 `NA`.
 
 ## See also
 
 [`plot_provenance()`](https://r-vellum.github.io/vellumplot/reference/plot_provenance.md),
-[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/scene_model.html)
+[`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 
 ## Examples
 

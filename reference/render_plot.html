@@ -73,7 +73,7 @@ as_vellum_scene() seam."><meta property="og:image" content="https://r-vellum.git
     <div class="ref-description section level2">
     <p>Compiles a <a href="PlotSpec.html">PlotSpec</a> into a <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene.html" class="external-link">vellum::vl_scene()</a></code> and writes it. The output
 format is taken from the file extension (<code>.png</code>, <code>.svg</code>, <code>.pdf</code> or <code>.pptx</code>).
-<code><a href="https://r-vellum.github.io/vellum/reference/vl_scene.html" class="external-link">vellum::render()</a></code> also works on a plot directly, dispatching through the
+<code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::render()</a></code> also works on a plot directly, dispatching through the
 <code>as_vellum_scene()</code> seam.</p>
     </div>
 
@@ -97,7 +97,7 @@ format is taken from the file extension (<code>.png</code>, <code>.svg</code>, <
 <dt id="arg-text">text<a class="anchor" aria-label="anchor" href="#arg-text"></a></dt>
 <dd><p>For SVG and PowerPoint output, how text is written: <code>"native"</code>
 (default) for selectable, editable text, <code>"outline"</code> for glyph outlines
-(see <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene.html" class="external-link">vellum::render()</a></code>). Ignored for PNG and PDF.</p></dd>
+(see <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::render()</a></code>). Ignored for PNG and PDF.</p></dd>
 
 
 <dt id="arg-dpi">dpi<a class="anchor" aria-label="anchor" href="#arg-dpi"></a></dt>
@@ -126,8 +126,8 @@ written unsimulated, with a warning.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>A <code>.pptx</code> path writes a one-slide PowerPoint file of editable shapes at the
 plot's size, with no other package needed. For several
-slides use <code><a href="https://r-vellum.github.io/vellum/reference/pptx_pages.html" class="external-link">vellum::pptx_pages()</a></code>, and to place a plot on a slide of an
-officer deck wrap it in <code><a href="https://r-vellum.github.io/vellum/reference/as_dml.html" class="external-link">vellum::as_dml()</a></code> for <code>officer::ph_with()</code>.</p>
+slides use <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::pptx_pages()</a></code>, and to place a plot on a slide of an
+officer deck wrap it in <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::as_dml()</a></code> for <code>officer::ph_with()</code>.</p>
     </div>
 
     <div class="section level2">

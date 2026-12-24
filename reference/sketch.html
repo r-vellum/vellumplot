@@ -73,7 +73,7 @@ slot, or set it plot-wide with theme_sketch():"><meta property="og:image" conten
     </div>
 
     <div class="ref-description section level2">
-    <p><code>sketch()</code> is <code><a href="https://r-vellum.github.io/vellum/reference/sketch.html" class="external-link">vellum::sketch()</a></code>, re-exported — the one vocabulary
+    <p><code>sketch()</code> is <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::sketch()</a></code>, re-exported — the one vocabulary
 vellumplot speaks for the hand-drawn look (wobbly outlines, hachure fills, à
 la <a href="https://roughjs.com" class="external-link">Rough.js</a>). Pass a <code>sketch()</code> value to any mark's
 <code>sketch =</code> argument, to an <code><a href="element.html">element_line()</a></code> / <code><a href="element.html">element_rect()</a></code> <code>sketch =</code>
@@ -93,7 +93,7 @@ hand-drawn plot.</p>
 which beats the plot-wide <code><a href="theme_sketch.html">theme_sketch()</a></code> default. At any level <code>sketch = NA</code>
 (or <code>FALSE</code>) forces that element crisp, overriding a broader default;
 <code>sketch = NULL</code> inherits.</p>
-<p>Its arguments are the sketch parameters of <code><a href="https://r-vellum.github.io/vellum/reference/sketch.html" class="external-link">vellum::sketch()</a></code> —
+<p>Its arguments are the sketch parameters of <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::sketch()</a></code> —
 <code>roughness</code>, <code>bowing</code>, <code>fill_style</code>, <code>fill_weight</code>, <code>hachure_angle</code>,
 <code>hachure_gap</code>, <code>curve_tightness</code>, <code>disable_multi_stroke</code>,
 <code>preserve_vertices</code>, <code>seed</code>; see there for defaults. It returns a
@@ -108,6 +108,8 @@ which beats the plot-wide <code><a href="theme_sketch.html">theme_sketch()</a></
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu"><a href="vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span>, sketch <span class="op">=</span> <span class="fu">sketch</span><span class="op">(</span>roughness <span class="op">=</span> <span class="fl">1.5</span>, seed <span class="op">=</span> <span class="fl">7</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>`sketch()` was deprecated in vellum 0.24.0.</span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Please use `vl_sketch()` instead.</span>
 <span class="r-plt img"><img src="sketch-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>

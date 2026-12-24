@@ -1,9 +1,9 @@
 # Gradient fill paints
 
 `linear_gradient()` and `radial_gradient()` are
-[`vellum::linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html)
+[`vellum::linear_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 and
-[`vellum::radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html),
+[`vellum::radial_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
 re-exported. A gradient is an unscaled *value* for the `fill` aesthetic:
 pass it directly, e.g.
 `mark_area(x = t, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00")))`,
@@ -21,9 +21,9 @@ a radial gradient takes `cx`/`cy`/`r` plus the optional focal circle
 default, or `"oklab"` / `"oklch"` to blend the stops perceptually —
 `"oklch"` additionally preserves chroma by rotating hue). Each returns a
 `vellum_gradient` object usable as a `fill` value. See
-[`vellum::linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html)
+[`vellum::linear_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 /
-[`vellum::radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html)
+[`vellum::radial_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 for the full reference.
 
 ## See also
@@ -38,4 +38,6 @@ df <- data.frame(x = 1:20, y = cumsum(abs(rnorm(20))))
 vplot(df) |>
   mark_area(x = x, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00"),
     x1 = 0, y1 = 1, x2 = 0, y2 = 0))
+#> Warning: `linear_gradient()` was deprecated in vellum 0.24.0.
+#> ℹ Please use `vl_linear_gradient()` instead.
 ```

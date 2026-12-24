@@ -80,7 +80,7 @@ linked views."><meta property="og:image" content="https://r-vellum.github.io/vel
     <p><code>provenance_join()</code> compiles <code>x</code> once and returns a tidy table tying each
 drawn primitive to <strong>both</strong> the source data rows that produced it (<code>rows</code>, a
 list column) <strong>and</strong> its device-pixel geometry (<code>x0</code>, <code>y0</code>, <code>x1</code>, <code>y1</code>, <code>x</code>,
-<code>y</code>, <code>w</code>, <code>h</code>) from <code><a href="https://r-vellum.github.io/vellum/reference/scene_model.html" class="external-link">vellum::scene_model()</a></code>. It is the consumer of the
+<code>y</code>, <code>w</code>, <code>h</code>) from <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code>. It is the consumer of the
 provenance table that <code><a href="plot_provenance.html">plot_provenance()</a></code> emits — the substrate for
 click-to-source interactivity, auditing "which rows made this element?", and
 linked views.</p>
@@ -122,12 +122,12 @@ every point, and its box bounds them all. With <code>level = "element"</code> th
 one row per drawn element (a point, a bar, a label, the one shape of a line),
 with that element's own rows and box. A grob whose elements do not map to
 rows of their own (see <code><a href="plot_provenance.html">plot_provenance()</a></code>) stays one row, with <code>element</code>
-and <code>key</code> <code>NA</code>. An element's key and box come from <code><a href="https://r-vellum.github.io/vellum/reference/scene_model.html" class="external-link">vellum::scene_model()</a></code>;
+and <code>key</code> <code>NA</code>. An element's key and box come from <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code>;
 an unkeyed mark (a label, a line) has its box all the same, and <code>key</code> <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot_provenance.html">plot_provenance()</a></code>, <code><a href="https://r-vellum.github.io/vellum/reference/scene_model.html" class="external-link">vellum::scene_model()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="plot_provenance.html">plot_provenance()</a></code>, <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code></p></div>
     </div>
 
     <div class="section level2">

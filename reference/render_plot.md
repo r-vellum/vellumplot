@@ -6,7 +6,7 @@ into a
 [`vellum::vl_scene()`](https://r-vellum.github.io/vellum/reference/vl_scene.html)
 and writes it. The output format is taken from the file extension
 (`.png`, `.svg`, `.pdf` or `.pptx`).
-[`vellum::render()`](https://r-vellum.github.io/vellum/reference/vl_scene.html)
+[`vellum::render()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 also works on a plot directly, dispatching through the
 `as_vellum_scene()` seam.
 
@@ -32,7 +32,7 @@ render_plot(plot, path, text = "native", dpi = NULL, cvd = "none")
   For SVG and PowerPoint output, how text is written: `"native"`
   (default) for selectable, editable text, `"outline"` for glyph
   outlines (see
-  [`vellum::render()`](https://r-vellum.github.io/vellum/reference/vl_scene.html)).
+  [`vellum::render()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)).
   Ignored for PNG and PDF.
 
 - dpi:
@@ -66,9 +66,9 @@ render_plot(plot, path, text = "native", dpi = NULL, cvd = "none")
 
 A `.pptx` path writes a one-slide PowerPoint file of editable shapes at
 the plot's size, with no other package needed. For several slides use
-[`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.html),
+[`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
 and to place a plot on a slide of an officer deck wrap it in
-[`vellum::as_dml()`](https://r-vellum.github.io/vellum/reference/as_dml.html)
+[`vellum::as_dml()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 for `officer::ph_with()`.
 
 ## Examples

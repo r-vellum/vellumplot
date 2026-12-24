@@ -502,7 +502,7 @@ started](https://r-vellum.github.io/vellumplot/articles/vellumplot.md)**).
 writes one figure to one file. Two companions handle *many* figures at
 once.
 
-[`pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/pdf_pages.md)
+[`vl_pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
 writes a list of plots into a single PDF, one plot per page — a report
 or a slide deck. Pages may differ in size (each plot keeps its own
 `width`/`height`), and the per-page accessibility tags (see
@@ -515,11 +515,11 @@ report <- list(
   vplot(mtcars) |> mark_point(x = wt, y = mpg) |> labs(title = "Weight vs mpg"),
   vplot(mtcars) |> mark_histogram(x = mpg, bins = 10) |> labs(title = "mpg")
 )
-pdf_pages(report, "report.pdf")
+vl_pdf_pages(report, "report.pdf")
 ```
 
 Given a single *faceted* plot instead of a list,
-[`pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/pdf_pages.md)
+[`vl_pdf_pages()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
 splits it into one page per facet cell — the paged counterpart of a
 small-multiple grid, where each page trains its own scales and is tagged
 independently:
@@ -529,11 +529,11 @@ independently:
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg) |>
   facet_wrap(~cyl) |>
-  pdf_pages("by-cylinder.pdf")
+  vl_pdf_pages("by-cylinder.pdf")
 ```
 
 For a slide deck you can edit,
-[`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/pptx_pages.html)
+[`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
 takes the same kind of list and writes one PowerPoint slide per plot, as
 editable shapes (see [Saving to
 PowerPoint](https://r-vellum.github.io/vellumplot/articles/vellumplot.html#saving-to-powerpoint)):
@@ -543,7 +543,7 @@ PowerPoint](https://r-vellum.github.io/vellumplot/articles/vellumplot.html#savin
 vellum::pptx_pages(report, "report.pptx")
 ```
 
-[`render_all()`](https://r-vellum.github.io/vellumplot/reference/render_all.md)
+[`vl_render_all()`](https://r-vellum.github.io/vellumplot/reference/documents.md)
 goes the other way: a list of plots to *separate* files, rendered across
 CPU cores. Each plot is one independent job, so the work parallelises
 cleanly (via process forks on Linux; on macOS in turn unless `workers`
@@ -553,7 +553,7 @@ single directory and each plot lands in `<name>.png`:
 
 ``` r
 
-render_all(
+vl_render_all(
   list(
     weight = vplot(mtcars) |> mark_point(x = wt, y = mpg),
     power = vplot(mtcars) |> mark_point(x = hp, y = mpg)

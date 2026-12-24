@@ -222,7 +222,7 @@ mark_node_pie(
 
   For `mark_edges()`, `TRUE` to datashade a large graph's edges as a
   density raster
-  ([`vellum::datashade_segments()`](https://r-vellum.github.io/vellum/reference/datashade_lines.html))
+  ([`vellum::datashade_segments()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html))
   once the edge count exceeds the datashade threshold, instead of
   drawing each edge as a vector segment — the fast, overplotting-honest
   path for hairballs. The device-space refinements of the vector path
