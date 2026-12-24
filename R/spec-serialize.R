@@ -615,6 +615,7 @@ NULL
   "date_breaks",
   "date_labels",
   "date_minor_breaks",
+  "minor_breaks",
   "guide",
   "expand",
   "drop",
@@ -686,7 +687,7 @@ NULL
         .RICH_LABEL_HINT
       } else if (slot == "trans") {
         "use a transform *name* string like \"log10\", not a transform object."
-      } else if (slot == "labels" || slot == "breaks") {
+      } else if (slot %in% c("labels", "breaks", "minor_breaks")) {
         "a labelling/break *function* is not serializable; pass explicit values."
       } else {
         "value is a function or opaque object."
@@ -923,9 +924,9 @@ NULL
 }
 
 # Scale slots that may hold dates, date-times or times of day: the limits and
-# breaks of a date scale (`scale_x_date(limits = <Date>)`,
+# breaks (major or minor) of a date scale (`scale_x_date(limits = <Date>)`,
 # `scale_colour_datetime(breaks = <POSIXct>)`, `scale_x_time(limits = <hms>)`).
-.TIME_SCALE_SLOTS <- c("domain", "breaks")
+.TIME_SCALE_SLOTS <- c("domain", "breaks", "minor_breaks")
 
 # A Date or POSIXct vector -> a record tagged with its class, the values as
 # text, as inline data columns are written (`.data_to_ir()`): a date as

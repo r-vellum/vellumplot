@@ -9,7 +9,7 @@ NULL
 # read by a host (vellumwidget) to map device px <-> native <-> data. All values
 # are in data/native space; the host pairs them with the panel's device-px rect
 # (which vellum resolves) to build the affine. The carrier (panel `meta`) is
-# vellum's `vignette("scene-contract")`; the fields below are this package's convention.
+# described in vellum's scene contract article; the fields below are this package's convention.
 #
 # Per-axis fields: `type` ("continuous" | "log10" | "discrete" | "binned" | "date"
 # | "datetime"), `transform` (identity | log10 | sqrt | reverse — how native maps
@@ -113,6 +113,13 @@ NULL
     meta$cell <- cell
   }
   meta
+}
+
+# Resolved theme `rt` with no minor gridlines along either axis.
+.no_minor_grid <- function(rt) {
+  rt[["panel.grid.minor.x"]] <- element_blank()
+  rt[["panel.grid.minor.y"]] <- element_blank()
+  rt
 }
 
 # --- .draw_plot() compatibility guards --------------------------------------
@@ -616,6 +623,13 @@ NULL
         rt
       )
     } else {
+      # A map draws only the major graticule, as ggplot2's coord_sf() does:
+      # `panel.grid.minor` has no effect there.
+      rt_bg <- if (identical(co@kind, "sf") || .has_sf_layer(spec)) {
+        .no_minor_grid(rt)
+      } else {
+        rt
+      }
       scene <- vellum::vl_push(
         scene,
         vellum::new_vl_viewport(
@@ -628,7 +642,7 @@ NULL
           # coords (NULL when none is set, leaving the common path untouched).
           mask = .clip_mask(spec@clip, hsc$domain, vsc$domain),
           name = vname,
-          meta = .panel_meta(hsc, vsc, .scope_unit(dp$scope), rt),
+          meta = .panel_meta(hsc, vsc, .scope_unit(dp$scope), rt_bg),
           # Clip-stable pan group so a host (vellumwidget) can pan/zoom this panel's
           # marks while its clip + the axes stay fixed (axis-aware zoom). Inert for
           # static rendering. This cartesian branch (incl. coord_flip) is pannable;
@@ -636,7 +650,7 @@ NULL
           pannable = TRUE
         )
       )
-      scene <- .draw_panel_bg(scene, hsc, vsc, rt)
+      scene <- .draw_panel_bg(scene, hsc, vsc, rt_bg)
       if (identical(co@kind, "sf") && !is.null(co@graticule)) {
         scene <- .draw_graticule(
           scene,

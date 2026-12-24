@@ -1329,7 +1329,7 @@ NULL
     length(v)
   }
   check <- function(rec, where) {
-    for (slot in c("breaks", "labels")) {
+    for (slot in c("breaks", "minor_breaks", "labels")) {
       if (count(rec[[slot]]) > .MAX_SCALE_VALUES) {
         .unsafe_spec(
           paste0(where, "$", slot),

@@ -31,9 +31,10 @@ NULL
 #   break); optionally `levels` (discrete only), `sec`, `transform`, `time_unit`,
 #   `unpadded` (continuous only: the domain without the default padding) and
 #   `bare` (continuous only: the domain without any padding, a scale's own
-#   `expand` included) and `minor_breaks` (a date or time axis with
-#   `date_minor_breaks`: the minor gridlines, in native units, and that
-#   interval as `minor_interval`).
+#   `expand` included) and `minor_breaks` (the minor gridlines, in native
+#   units, of a scale with `minor_breaks` -- empty for none -- or of a date
+#   or time axis with `date_minor_breaks`, with that interval as
+#   `minor_interval`).
 #
 # Legend fields, by guide and type (absent on an identity scale, which draws no
 # guide):
