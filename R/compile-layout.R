@@ -3666,12 +3666,16 @@ NULL
   }
   # No two labels at a step k fit when no k breaks apart are as far apart
   # as the smallest label is wide, so the search starts at the first step
-  # where some pair could.
+  # where some pair could. With a label left out between the first and the
+  # last, neighbours in a set can be several steps apart, so the search
+  # then starts at 1.
   c0 <- centre
   c0[!ok] <- NA_real_
   s_min <- min(size[ok])
+  span <- range(which(ok))
+  gaps <- !all(ok[span[1]:span[2]])
   k0 <- 1L
-  while (k0 < n) {
+  while (!gaps && k0 < n) {
     d <- abs(c0[-seq_len(k0)] - c0[seq_len(n - k0)])
     if (any(d >= s_min, na.rm = TRUE)) {
       break
@@ -3689,7 +3693,8 @@ NULL
       break
     }
     for (from in seq_len(min(k, n))) {
-      # (later starts keep no more)
+      # (at most this many labels from here, and fewer from any later
+      # start)
       cand <- (n - from) %/% k + 1L
       if (cand < length(best) || (best_first && cand <= length(best))) {
         break

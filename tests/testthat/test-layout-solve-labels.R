@@ -695,6 +695,78 @@ test_that("facet panels with an axis or strip between them keep their end tick l
   )
 })
 
+test_that("thinning keeps the largest regular set when labels in it are left out", {
+  # every k-th label, by brute force: each step and start, the most labels,
+  # then a set holding the first label, then the smaller step
+  reference <- function(centre, size) {
+    n <- length(centre)
+    ok <- is.finite(centre)
+    keep <- rep(FALSE, n)
+    if (!any(ok)) {
+      return(keep)
+    }
+    lo <- centre - size / 2
+    hi <- centre + size / 2
+    clear <- function(i) {
+      if (length(i) < 2L) {
+        return(TRUE)
+      }
+      hit <- outer(lo[i], hi[i], "<") & outer(hi[i], lo[i], ">")
+      diag(hit) <- FALSE
+      !any(hit)
+    }
+    first <- which(ok)[1L]
+    best <- integer(0)
+    best_first <- FALSE
+    for (k in seq_len(n)) {
+      for (from in seq_len(k)) {
+        i <- seq(from, n, by = k)
+        i <- i[ok[i]]
+        has_first <- first %in% i
+        better <- length(i) > length(best) ||
+          (length(i) == length(best) && has_first && !best_first)
+        if (better && clear(i)) {
+          best <- i
+          best_first <- has_first
+        }
+      }
+    }
+    keep[best] <- TRUE
+    keep
+  }
+  # labels left out between kept ones put a set's neighbours two or more
+  # steps apart
+  cases <- list(
+    list(
+      c(14.9, NA, 45.1, NA, NA, NA, NA, 87.4, NA),
+      c(5.2, 3.2, 3.4, 25.6, 15.9, 7.4, 51.8, 9.9, 33.4)
+    ),
+    list(
+      c(86.96, 63.57, 57.23, 31.88, NA, 20.39, NA, NA, 8.92, 5.21, NA, 1.81),
+      rep(57.65, 12)
+    )
+  )
+  expect_identical(
+    which(.regular_keep(cases[[1]][[1]], cases[[1]][[2]])),
+    c(1L, 3L, 8L)
+  )
+  expect_identical(
+    which(.regular_keep(cases[[2]][[1]], cases[[2]][[2]])),
+    c(1L, 9L)
+  )
+  withr::local_seed(42)
+  for (r in seq_len(300)) {
+    n <- sample(2:14, 1)
+    centre <- sort(runif(n, 0, 100))
+    if (r %% 2 == 0) {
+      centre <- rev(centre)
+    }
+    centre[runif(n) < 0.3] <- NA
+    size <- runif(n, 1, 40)
+    expect_identical(.regular_keep(centre, size), reference(centre, size))
+  }
+})
+
 test_that("thinning a very dense axis stays fast", {
   centre <- seq(0, 100, length.out = 500)
   for (s in c(3.5, 30, 60)) {
