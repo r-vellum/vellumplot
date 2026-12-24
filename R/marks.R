@@ -512,11 +512,10 @@ after_stat <- function(x) x
   constructor = NULL
 ) {
   # the user-facing function adding the layer: the nearest exported function
-  # up the call stack (`mark_pie()` adds its layer through a shared helper)
-  constructor <- constructor %||%
-    .calling_constructor() %||%
-    .mark_spec(mark)$constructor %||%
-    paste0("mark_", mark)
+  # up the call stack (`mark_pie()` adds its layer through a shared helper);
+  # when there is none (a constructor called anonymously), the layer's mark
+  # and stat point to it below
+  constructor <- constructor %||% .calling_constructor()
   if (!is.null(data) && !is.data.frame(data)) {
     cli::cli_abort(
       "Layer {.arg data} must be a data frame, not {.obj_type_friendly {data}}."
@@ -627,8 +626,11 @@ after_stat <- function(x) x
     data = data,
     z = as.integer(z),
     interactivity = interactivity,
-    constructor = constructor
+    constructor = constructor %||% ""
   )
+  if (is.null(constructor)) {
+    layer@constructor <- .derived_constructor(layer)
+  }
   .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
   plot
