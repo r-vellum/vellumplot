@@ -284,3 +284,53 @@ test_that("marks are artifacts: no internal id/repel handle is read aloud", {
   expect_false(any(grepl("repel:", alts, fixed = TRUE)))
   expect_false(any(grepl("repelbg:", alts, fixed = TRUE)))
 })
+
+test_that("plot_alt() names each mark by its constructor, with the right article", {
+  d <- mtcars
+  d$g <- factor(d$cyl)
+  pie <- data.frame(n = c(3, 5), part = c("a", "b"))
+  first <- function(p) sub("\\. .*$", ".", plot_alt(p))
+  cases <- list(
+    "A scatter plot." = vplot(d) |> mark_point(x = wt, y = mpg),
+    "An area chart." = vplot(d) |> mark_area(x = wt, y = mpg),
+    "A density plot." = vplot(d) |> mark_density(x = mpg),
+    "A histogram." = vplot(d) |> mark_histogram(x = mpg),
+    "A frequency polygon." = vplot(d) |> mark_freqpoly(x = mpg),
+    "A pie chart." = vplot(pie) |> mark_pie(value = n, fill = part),
+    "A Q-Q plot." = vplot(d) |> mark_qq(sample = mpg),
+    "An ECDF plot." = vplot(d) |> mark_ecdf(x = mpg),
+    "A dot plot." = vplot(d) |> mark_dotplot(x = mpg),
+    "A half-eye plot." = vplot(d) |> mark_halfeye(x = g, y = mpg),
+    "An interval plot." = vplot(d) |> mark_interval(x = g, y = mpg),
+    "A function plot." = vplot(d) |> mark_function(fun = sin),
+    "A filled 2-D density plot." = vplot(d) |>
+      mark_density_2d_filled(x = wt, y = mpg),
+    "An error-bar plot." = vplot(d) |>
+      mark_errorbar(x = g, ymin = mpg - 1, ymax = mpg + 1),
+    "A waffle chart." = vwaffle(pie, category = part, value = n),
+    "A treemap." = vhierarchy(
+      data.frame(id = c("r", "a", "b"), parent = c(NA, "r", "r"), value = 0:2),
+      id = id,
+      parent = parent,
+      value = value,
+      type = "treemap"
+    )
+  )
+  for (want in names(cases)) {
+    expect_identical(first(cases[[want]]), want)
+  }
+})
+
+test_that("the alt text article follows the sound of the phrase", {
+  expect_identical(.with_article("area chart"), "an area chart")
+  expect_identical(.with_article("ECDF plot"), "an ECDF plot")
+  expect_identical(.with_article("Q-Q plot"), "a Q-Q plot")
+  expect_identical(.with_article("heatmap"), "a heatmap")
+  expect_identical(.with_article("Sankey diagram"), "a Sankey diagram")
+})
+
+test_that("every registered mark has an alt phrase", {
+  for (spec in .mark_registry()) {
+    expect_false(is.null(spec$phrase), label = spec$id)
+  }
+})

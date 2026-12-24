@@ -286,6 +286,7 @@ NULL
 
   list(
     mark = layer@mark,
+    constructor = layer@constructor,
     values = values,
     types = types,
     # channels whose numbers became categories, for the axis labeller

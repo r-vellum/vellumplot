@@ -480,6 +480,21 @@ after_stat <- function(x) x
   list(params = params, data = data, plot = plot)
 }
 
+# The nearest exported vellumplot function among the callers of the
+# function calling this one (`.add_layer()`), or NULL when there is none.
+.calling_constructor <- function() {
+  exports <- getNamespaceExports("vellumplot")
+  k <- sys.nframe() - 2L
+  while (k >= 1L) {
+    nm <- tryCatch(rlang::call_name(sys.call(k)), error = function(e) NULL)
+    if (.is_string(nm) && nm %in% exports) {
+      return(nm)
+    }
+    k <- k - 1L
+  }
+  NULL
+}
+
 .add_layer <- function(
   plot,
   mark,
@@ -493,8 +508,15 @@ after_stat <- function(x) x
   effects = list(),
   sketch = NULL,
   data = NULL,
-  z = 0L
+  z = 0L,
+  constructor = NULL
 ) {
+  # the user-facing function adding the layer: the nearest exported function
+  # up the call stack (`mark_pie()` adds its layer through a shared helper)
+  constructor <- constructor %||%
+    .calling_constructor() %||%
+    .mark_spec(mark)$constructor %||%
+    paste0("mark_", mark)
   if (!is.null(data) && !is.data.frame(data)) {
     cli::cli_abort(
       "Layer {.arg data} must be a data frame, not {.obj_type_friendly {data}}."
@@ -578,10 +600,7 @@ after_stat <- function(x) x
   .check_position(
     mark,
     pos$type,
-    fn = tryCatch(
-      rlang::call_name(rlang::caller_call()),
-      error = function(e) NULL
-    ),
+    fn = constructor,
     call = rlang::caller_env()
   )
   .warn_dodge_width(mark, pos$type, pos$args, call = rlang::caller_env())
@@ -607,7 +626,8 @@ after_stat <- function(x) x
     sketch = .check_sketch(sketch),
     data = data,
     z = as.integer(z),
-    interactivity = interactivity
+    interactivity = interactivity,
+    constructor = constructor
   )
   .warn_unused_weight(layer, length(plot@layers) + 1L)
   plot@layers <- c(plot@layers, list(layer))
