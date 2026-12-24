@@ -145,7 +145,7 @@ vellum cuts clipped geometry in advance and draws the parts it can't express
 [PowerPoint article](https://r-vellum.github.io/vellum/articles/powerpoint.html)
 covers the details.
 
-For many figures at once, `pdf_pages()` and `render_all()` are covered in
+For many figures at once, `vl_pdf_pages()` and `vl_render_all()` are covered in
 [Facets and composition](facets-and-composition.html#multi-page-and-batch-output).
 
 ### Strings and documents

@@ -265,9 +265,9 @@ render_plot(p, "cars.pptx")
   `ease_aes()` (per aesthetic), `animate()` (with facets, pauses and rewind),
   frame variables in titles and `mark_text()` labels, `anim_save()` to GIF /
   APNG / animated SVG, and `anim_frame()` for a still of any frame.
-* Output: `render_plot()` (PNG/SVG/PDF/PowerPoint), `pdf_pages()` (multi-page
+* Output: `render_plot()` (PNG/SVG/PDF/PowerPoint), `vl_pdf_pages()` (multi-page
   reports or one page per facet), `vellum::pptx_pages()` and `vellum::as_dml()`
-  for slide decks (with or without officer), `render_all()` (parallel batch),
+  for slide decks (with or without officer), `vl_render_all()` (parallel batch),
   and `plot_svg()` for an inline SVG string (e.g. a sparkline inside a `gt`
   table).
 * Hand-drawn rendering: `sketch()` gives any geometry mark a wobbly, hachure-

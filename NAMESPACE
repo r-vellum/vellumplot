@@ -2,6 +2,7 @@
 
 S3method(interaction_model,default)
 S3method(print,rel)
+S3method(vellum::as_vellum_pages, "vellumplot::PlotSpec", .plot_pages)
 export(PlotSpec)
 export(add_marginal)
 export(add_selection)
@@ -333,6 +334,8 @@ export(vdendrogram)
 export(vgraph)
 export(vhierarchy)
 export(vl_pattern)
+export(vl_pdf_pages)
+export(vl_render_all)
 export(vplot)
 export(vplot_ask)
 export(vplot_from_spec)
@@ -361,6 +364,7 @@ importFrom(vellum,
   linear_gradient,
   lines_grob,
   md,
+  pdf_pages,
   plotmath,
   points_grob,
   pop,
@@ -368,12 +372,15 @@ importFrom(vellum,
   radial_gradient,
   rect_grob,
   render,
+  render_all,
   segments_grob,
   sketch,
   tex,
   text_grob,
   vl_gpar,
   vl_pattern,
+  vl_pdf_pages,
+  vl_render_all,
   vl_scene,
   vl_unit,
   vl_viewport

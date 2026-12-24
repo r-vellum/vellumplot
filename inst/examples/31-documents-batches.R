@@ -1,4 +1,4 @@
-# Multi-page PDFs and parallel batch export: pdf_pages() and render_all().
+# Multi-page PDFs and parallel batch export: vl_pdf_pages() and vl_render_all().
 
 library(vellumplot)
 outdir <- "figures"
@@ -13,7 +13,7 @@ report <- list(
     mark_boxplot(x = factor(cyl), y = mpg) |>
     labs(title = "mpg by cyl")
 )
-pdf_pages(report, file.path(outdir, "31-report.pdf"))
+vl_pdf_pages(report, file.path(outdir, "31-report.pdf"))
 
 # --- one page per facet cell ------------------------------------------------
 # A single faceted plot split into one page per facet (facet dropped, data
@@ -21,13 +21,13 @@ pdf_pages(report, file.path(outdir, "31-report.pdf"))
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = factor(cyl)) |>
   facet_wrap(~cyl) |>
-  pdf_pages(file.path(outdir, "31-by-facet.pdf"))
+  vl_pdf_pages(file.path(outdir, "31-by-facet.pdf"))
 
 # --- parallel batch export to separate files --------------------------------
-# render_all() renders a list of plots across cores (forked workers on Linux;
+# vl_render_all() renders a list of plots across cores (forked workers on Linux;
 # on macOS in turn unless `workers` is given), byte-identical to rendering
 # them one at a time. A named list + a directory writes <name>.png.
-render_all(
+vl_render_all(
   list(
     weight = vplot(mtcars) |> mark_point(x = wt, y = mpg),
     power = vplot(mtcars) |> mark_point(x = hp, y = mpg),
