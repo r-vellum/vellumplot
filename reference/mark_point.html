@@ -154,9 +154,10 @@ connected and changes colour along its length.
 <p>An argument no mark reads (a typo such as <code>colr = cyl</code>, or a ggplot2
 aesthetic vellumplot does not draw, such as <code>stroke</code>) is left out with
 ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown parameters"
-warning. The check knows every mark's arguments at once, so a real
-aesthetic on a mark that does not draw it (<code>linetype</code> on a point) is not
-reported, unlike in ggplot2.</p>
+warning. So is an aesthetic the mark does not draw, as its ggplot2 geom
+does not (<code>linetype</code> on a point, <code>fill</code> on text, <code>size</code> on a tile): it
+trains no scale and draws no legend, but a mapped one still groups the
+rows, as in ggplot2 (<code>mark_line(shape = cyl)</code> draws one line per <code>cyl</code>).</p>
 <p><code>mark_rule()</code> takes <code>yintercept</code> (horizontal lines) and <code>xintercept</code>
 (vertical lines), a constant (<code>yintercept = 0</code>) or a mapped column (one
 line per row), and draws each across the whole panel. An <code>x</code> or <code>y</code> given

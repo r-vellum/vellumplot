@@ -90,9 +90,11 @@ mark_bar(
   An argument no mark reads (a typo such as `colr = cyl`, or a ggplot2
   aesthetic vellumplot does not draw, such as `stroke`) is left out with
   ggplot2's "Ignoring unknown aesthetics" or "Ignoring unknown
-  parameters" warning. The check knows every mark's arguments at once,
-  so a real aesthetic on a mark that does not draw it (`linetype` on a
-  point) is not reported, unlike in ggplot2.
+  parameters" warning. So is an aesthetic the mark does not draw, as its
+  ggplot2 geom does not (`linetype` on a point, `fill` on text, `size`
+  on a tile): it trains no scale and draws no legend, but a mapped one
+  still groups the rows, as in ggplot2 (`mark_line(shape = cyl)` draws
+  one line per `cyl`).
 
   `mark_rule()` takes `yintercept` (horizontal lines) and `xintercept`
   (vertical lines), a constant (`yintercept = 0`) or a mapped column
