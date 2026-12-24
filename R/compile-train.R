@@ -249,14 +249,22 @@ NULL
 
 # The data range a continuous axis computes and keeps its breaks over: its
 # expanded native `domain` mapped back through the inverse of transform `tr`,
-# as ggplot2 does. An end the inverse cannot map back (the padding below zero
-# of a sqrt axis) stays at the matching end of the trained range `rng`, and
-# a transform without an inverse keeps `rng`.
-.break_range <- function(domain, rng, tr) {
+# as ggplot2 does. With `squish`, an end past the transform's own domain is
+# squished onto it first, as ggplot2's scales do, so the padding below zero
+# of a sqrt scale computes its breaks from 0 (ggplot2's coord_trans() does
+# not). An end the inverse still cannot map back stays at the matching end
+# of the trained range `rng`, and a transform without an inverse keeps `rng`.
+.break_range <- function(domain, rng, tr, squish = FALSE) {
   if (!is.function(tr$inverse)) {
     return(rng)
   }
   nd <- sort(range(domain))
+  tdom <- if (squish && length(tr$domain) == 2L) {
+    sort(suppressWarnings(tr$transform(tr$domain)))
+  }
+  if (length(tdom) == 2L && !anyNA(tdom) && tdom[1] < tdom[2]) {
+    nd <- pmin(pmax(nd, tdom[1]), tdom[2])
+  }
   back <- suppressWarnings(tr$inverse(nd))
   there <- suppressWarnings(tr$transform(back))
   ok <- is.finite(back) & abs(there - nd) <= 1e-9 * max(1, diff(nd))
@@ -1746,7 +1754,7 @@ NULL
     # the padding beyond the data is drawn too (as on a date axis), unless
     # the axis keeps them to the data at an end (`pad_ends`).
     bdom <- .break_domain(domain, unpadded, pad_ends, degenerate)
-    brng <- .break_range(bdom, rng, tr)
+    brng <- .break_range(bdom, rng, tr, squish = TRUE)
     braw <- if (!is.null(user_breaks)) {
       as.numeric(user_breaks)
     } else {
