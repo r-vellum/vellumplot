@@ -66,7 +66,20 @@ The plot title exports with the frame
 `"panel"` and `"bounds"`, the whole view with its axes, for `"plot"`. On
 import a title's `frame` sets `plot.title.position`; a title with none
 takes the frame Vega-Lite gives it (a single or layered view's group, a
-faceted view's bounds).
+faceted view's bounds). A blank title (`labs(title = NULL)` or `""`)
+exports no `title`.
+
+On import the `config` block sets the theme where it can: the font size
+(in px, read at 96 to the inch as points) and colour of the axis labels
+and titles (`axis`, `axisX`, `axisY`), the legend labels and title
+(`legend`) and the plot title and subtitle (`title`). The keys it does
+not read are reported in one note, less `view`, the view defaults Altair
+writes on every spec.
+
+A position scale's `limits` given as a function export as the limits it
+gives over the trained range (on a discrete scale, the levels it gives,
+in order); on a free facet axis, whose limits differ by panel, they are
+reported and left out.
 
 A time of day (`hms`) exports as a `temporal` field, its clock time on 1
 January 1970 UTC on a `utc` scale labelled `%H:%M:%S`, an x or y axis
@@ -237,10 +250,15 @@ axis, as a DateTime), and a rule's datum imports as its intercept: a
 number as it is, a date (a DateTime or date text) as the
 [`as.Date()`](https://rdrr.io/r/base/as.Date.html) call that makes it, a
 date-time as its seconds since 1970 (date-time text with no zone in
-local time, as Vega-Lite reads it); any other datum is reported. A rule
-at a datum takes one empty row of data of its own, so Vega-Lite draws it
-once rather than once per row of the plot's data; a plot of that rule
-alone still writes its data at the top level and the rule as a one-view
+local time, as Vega-Lite reads it), and text, on an axis another layer
+reads as categories, as a rule at that category; any other datum is
+reported. On a discrete axis an intercept is a band position
+(`xintercept = 2` is the second level) and exports as its level; one
+between or past the bands exports too, and is reported as drawn
+differently, as Vega-Lite draws it in a band of its own. A rule at a
+datum takes one empty row of data of its own, so Vega-Lite draws it once
+rather than once per row of the plot's data; a plot of that rule alone
+still writes its data at the top level and the rule as a one-view
 `layer`, so a layer added after import draws the data. Several
 intercepts (`yintercept = c(2, 4)`) export as rows of the layer's own
 data, which import back as the intercepts (reported in a faceted plot,
