@@ -54,6 +54,9 @@ NULL
 #' * `interaction` (`.ctx_interaction()`): whether the plot is interactive,
 #'   the selections its filters name, the brushed channels and each layer's
 #'   condition tags.
+#' * `legend` (`.ctx_legend()`): the plot-wide hand-drawn default its
+#'   legend keys take (`sketch`) and whether its legend swatches are keyed
+#'   for a host (`interactive`).
 #' * `paint` (`.ctx_paint()`): the theme's default mark colours (`geom`),
 #'   the colour the marks are drawn over (`ground`) and its base text font
 #'   (`font`).
@@ -93,7 +96,8 @@ NULL
 #'
 #' The readers of the binding:
 #'
-#' * plot context: `.draw()`, `.elem_meta()`, `.single_shape_row_keys()`,
+#' * plot context: `.draw()`, `.elem_meta()`, `.draw_key()`,
+#'   `.tag_steps_segment()`, the bivariate legend drawer, `.single_shape_row_keys()`,
 #'   `.interval_series_span()`, `.default_keys()`, `.mark_panel_id()`,
 #'   `.compile_marks()`, `.emit_underlay()`, `.emit_copies()`,
 #'   `.emit_soft()`, `.emit_grob()`, `.inherit_sparkline_geom()`,
@@ -433,7 +437,8 @@ NULL
   spec = NULL,
   scope = .scope_root(),
   theme = if (!is.null(spec)) .theme_of(spec),
-  page = NULL
+  page = NULL,
+  legend_interactive = NULL
 ) {
   is_plot <- S7::S7_inherits(spec, PlotSpec)
   if (is_plot && !.known_page(page)) {
@@ -443,6 +448,7 @@ NULL
   e$compile <- .ctx_compile(ctx)
   e$scope <- scope
   e$interaction <- .ctx_interaction(spec, scope)
+  e$legend <- .ctx_legend(spec, legend_interactive)
   e$paint <- .ctx_paint(theme)
   e$layout <- .ctx_layout(
     page = if (is_plot) c(w = page[[1]], h = page[[2]])
@@ -502,6 +508,21 @@ NULL
     filters = if (length(filt_names)) unique(filt_names) else NULL,
     interval_aes = .interval_encodings(spec@selections),
     cond_tags = .condition_tags(spec@layers, .scope_unit(scope), scope$shared)
+  )
+}
+
+# The legend group of `spec`: the plot-wide hand-drawn default
+# (`theme_sketch()`) its legend keys take, so they match a hand-drawn plot
+# (`sketch`, NULL for none), and whether its discrete legend swatches are
+# tagged (a keyed, hoverable element per series) so a host can highlight or
+# select a whole series from the legend (`interactive`, any layer declaring
+# interactivity, `.spec_interactive()`). A composition's figure level, which
+# has no spec, gives `interactive` itself: whether any of its cells is.
+.ctx_legend <- function(spec = NULL, interactive = NULL) {
+  is_plot <- S7::S7_inherits(spec, PlotSpec)
+  list(
+    sketch = if (is_plot) .theme_sketch_default(spec),
+    interactive = interactive %||% (is_plot && .spec_interactive(spec))
   )
 }
 

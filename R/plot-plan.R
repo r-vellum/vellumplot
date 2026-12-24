@@ -237,23 +237,11 @@ NULL
   built$sf_crs <- sfc$sf_crs
 
   .check_marginal_compat(spec, built, co, rt)
-  # Reserved resolved-theme keys: `.sketch` / `.interactive` are injected into the
-  # resolved theme `rt` as a per-plot transport, but they are NOT theme members --
-  # they come from the spec, not from theme(), so they bypass the theme tree
-  # (absent from .DRAWN_LEAVES / .SETTINGS_DEFAULTS). The contract: reserved keys
-  # carry a leading dot and are documented here, so a
-  # drawer reading one is never confused with a real theme leaf. Read by the guide
-  # drawers in compile-guides.R.
-  #
   # Plot-wide hand-drawn default (from theme_sketch()); mark emitters fall back
-  # to it when a layer sets no sketch of its own, and legend keys read it from
-  # `rt` so they match a hand-drawn plot.
+  # to it when a layer sets no sketch of its own. The legend keys read it, and
+  # whether their swatches are keyed, from the plot context's legend group
+  # (`.ctx_legend()`).
   plot_sketch <- .theme_sketch_default(spec)
-  rt[[".sketch"]] <- plot_sketch
-  # Interactivity: when any layer declares it, discrete legend swatches are tagged
-  # (a keyed, hoverable element per series) so a host can highlight/select a whole
-  # series from the legend. Read by the guide drawers (see `.tag_legend_swatch`).
-  rt[[".interactive"]] <- .spec_interactive(spec)
   # coord_flip swaps which trained scale drives the horizontal vs vertical axis.
   flip <- identical(co@kind, "flip")
   polar <- identical(co@kind, "polar")
@@ -415,6 +403,9 @@ NULL
     out$content_fit <- .content_fit(out$lay, rt)
     out$page <- page
     out$dropped <- dropped
+    # (the tracks the solve left out, which the layout measured as absent
+    # and the drawers skip)
+    out$dropped_tracks <- lay$dropped_tracks %||% character()
     out$wrap_x <- wrap_x
     out$solved <- solve
     structure(out, class = "vellumplot_plot_plan")
@@ -452,7 +443,8 @@ NULL
       spec@marginal,
       page_height = page_h,
       page_width = page_w,
-      wrap_x = wrap_x
+      wrap_x = wrap_x,
+      dropped_tracks = placed$dropped_tracks %||% character()
     )
   }
   lay <- relayout()
@@ -496,7 +488,14 @@ NULL
   pm <- rep_len(rt[["plot.margin"]] %||% 0, 4L)
   solved <- .solve_overrun(
     lay,
-    list(spec = spec, built = built, rt = rt, guides = guides, wrap_x = wrap_x),
+    list(
+      spec = spec,
+      built = built,
+      rt = rt,
+      guides = guides,
+      wrap_x = wrap_x,
+      dropped_tracks = character()
+    ),
     layout = function(st) {
       .build_layout(
         st$built,
@@ -508,7 +507,8 @@ NULL
         st$spec@marginal,
         page_height = page_h,
         page_width = page_w,
-        wrap_x = st$wrap_x
+        wrap_x = st$wrap_x,
+        dropped_tracks = st$dropped_tracks
       )
     },
     tracks = .plan_tracks,
@@ -731,7 +731,8 @@ NULL
       ytitle_wrap_mm = ytitle_wrap_mm,
       y2title_wrap_mm = y2title_wrap_mm,
       xtitle_wrap_mm = xtitle_wrap_mm,
-      legend_side_h = legend_side_h
+      legend_side_h = legend_side_h,
+      dropped_tracks = plan$dropped_tracks %||% character()
     ),
     plan$rt
   )

@@ -1061,3 +1061,19 @@ test_that("an aligned cell wraps its y title after its x title", {
     expect_match(scene_warnings(s), "cell y-axis title", fixed = TRUE)
   }
 })
+
+test_that("a left-out axis title is kept in the plan, not written into the theme", {
+  p <- vplot(mtcars, width = 3.72, height = 1.52) |>
+    mark_point(x = wt, y = mpg) |>
+    scale_y_continuous(sec.axis = sec_axis(~ . * 2, name = "SECNAME")) |>
+    labs(y = "Fuel economy in miles per US gallon")
+  plan <- suppressWarnings(solved_plan(p))
+  expect_true("axis-y-title" %in% plan$dropped_tracks)
+  expect_identical(plan$lay$dropped_tracks, plan$dropped_tracks)
+  # the theme keeps the user's element, with no hidden key for the
+  # secondary title, and no state that is not a theme setting
+  expect_false(.is_blank(plan$rt[["axis.title.y"]]))
+  expect_false(any(startsWith(names(plan$rt), ".")))
+  # the left-out title takes no room
+  expect_equal(plan$tracks$mm[plan$tracks$id == "axis-y-title"], 0)
+})

@@ -1225,9 +1225,6 @@ compose_annotation <- function(
   )
   place <- col$place
   figguides <- col$figguides
-  # the collected legend keys its swatches when a collected cell is
-  # interactive, as the cells' own legends did (`.tag_legend_swatch()`)
-  rt0[[".interactive"]] <- col$interactive
   side <- .fig_legend_side(rt0)
   has <- function(x) !is.null(x) && !identical(x, "")
   # Figure bands that leave the cells too little height go, caption first,
@@ -1435,7 +1432,10 @@ compose_annotation <- function(
       comp@theme
     } else {
       .theme_of(first)
-    }
+    },
+    # the collected legend keys its swatches when a collected cell is
+    # interactive, as the cells' own legends did (`.tag_legend_swatch()`)
+    legend_interactive = col$interactive
   )
   old_ctx <- .ctx_bind(fig_ctx)
   on.exit(.ctx_bind(old_ctx), add = TRUE)

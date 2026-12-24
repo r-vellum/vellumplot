@@ -1295,7 +1295,8 @@ NULL
   ytitle_wrap_mm = NA_real_,
   y2title_wrap_mm = NA_real_,
   xtitle_wrap_mm = NA_real_,
-  legend_side_h = NA_real_
+  legend_side_h = NA_real_,
+  dropped_tracks = character()
 ) {
   place <- function(wrap) {
     .build_layout_once(
@@ -1312,7 +1313,8 @@ NULL
       ytitle_wrap_mm = wrap[1],
       y2title_wrap_mm = wrap[2],
       xtitle_wrap_mm = xtitle_wrap_mm,
-      legend_side_h = legend_side_h
+      legend_side_h = legend_side_h,
+      dropped_tracks = dropped_tracks
     )
   }
   # (an aligned composition cell, laid out on no box, is given its wraps,
@@ -1381,7 +1383,10 @@ NULL
   page_height,
   sec = FALSE
 ) {
-  el <- .axis_title_el(rt, "y", sec)
+  el <- rt[["axis.title.y"]]
+  if (!sec && .track_dropped(lay$dropped_tracks, "axis-y-title")) {
+    return(NULL)
+  }
   vsc <- .hv_roles(built$scales$x, built$scales$y, flip)$v
   if (sec) {
     vsc <- vsc$sec
@@ -1451,7 +1456,9 @@ NULL
 # `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
 # to `xtitle_wrap_mm` (NA: as its room on a known width says; an
 # aligned composition cell is given it), and a legend beside the
-# panels packed into `legend_side_h` mm (NA: the page's height).
+# panels packed into `legend_side_h` mm (NA: the page's height). The tracks
+# the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
+# axis titles) take no room.
 .build_layout_once <- function(
   built,
   guides = list(),
@@ -1466,7 +1473,8 @@ NULL
   ytitle_wrap_mm = NA_real_,
   y2title_wrap_mm = NA_real_,
   xtitle_wrap_mm = NA_real_,
-  legend_side_h = NA_real_
+  legend_side_h = NA_real_,
+  dropped_tracks = character()
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
   # instead): the first thing a plot too short for its rows gives up.
@@ -1624,15 +1632,21 @@ NULL
   yrot <- .axis_rot(vsc, rt[["axis.text.y"]])
   xdodge <- .axis_guide_of(hsc)$n.dodge %||% 1L
   ydodge <- .axis_guide_of(vsc)$n.dodge %||% 1L
-  yt <- if (is.finite(ytitle_wrap_mm) && !.is_blank(rt[["axis.title.y"]])) {
+  # (an axis title the layout solve left out measures as absent)
+  yt_el <- if (.track_dropped(dropped_tracks, "axis-y-title")) {
+    element_blank()
+  } else {
+    rt[["axis.title.y"]]
+  }
+  yt <- if (is.finite(ytitle_wrap_mm) && !.is_blank(yt_el)) {
     # (wrapped to the panels' height)
     w <- .measure_mm(
       "w-wrap",
-      list(vsc$name, rt[["axis.title.y"]], ytitle_wrap_mm),
+      list(vsc$name, yt_el, ytitle_wrap_mm),
       function() {
         vellum::vl_grob_width(.axis_title_grob(
           vsc$name,
-          rt[["axis.title.y"]],
+          yt_el,
           90,
           ytitle_wrap_mm
         ))
@@ -1640,7 +1654,7 @@ NULL
     )
     vellum::vl_unit(w + .PAD_MM, "mm")
   } else {
-    .track_w(rt[["axis.title.y"]], vsc$name, .PAD_MM, rot = 90)
+    .track_w(yt_el, vsc$name, .PAD_MM, rot = 90)
   }
   yl <- if (.axis_shows_labels(vsc)) {
     .track_w_axis(
@@ -1654,7 +1668,12 @@ NULL
   } else {
     vellum::vl_unit(0, "mm")
   }
-  xt <- .track_h(rt[["axis.title.x"]], hsc$name, .PAD_MM)
+  xt_el <- if (.track_dropped(dropped_tracks, "axis-x-title")) {
+    element_blank()
+  } else {
+    rt[["axis.title.x"]]
+  }
+  xt <- .track_h(xt_el, hsc$name, .PAD_MM)
   # Secondary axes (opposite edge): a right-column pair for the vertical scale's
   # sec axis, a top-row pair for the horizontal scale's. Only sized when present,
   # so a plot without a secondary axis keeps its original track layout.
@@ -1695,7 +1714,7 @@ NULL
     )
   }
   y2t <- if (has_y_sec) {
-    el2 <- .axis_title_el(rt, "y", TRUE)
+    el2 <- rt[["axis.title.y"]]
     if (is.finite(y2title_wrap_mm) && !.is_blank(el2)) {
       # (wrapped to the panels' height, as the primary is)
       w <- .measure_mm(
@@ -1728,7 +1747,7 @@ NULL
     )
   }
   x2t <- if (has_x_sec) {
-    .track_h(.axis_title_el(rt, "x", TRUE), x_sec$name, .PAD_MM)
+    .track_h(rt[["axis.title.x"]], x_sec$name, .PAD_MM)
   }
   # (a secondary axis whose labels the layout solve gave back keeps its
   # title; its ticks go with the labels, as the primary axes' do)
@@ -2323,7 +2342,6 @@ NULL
   xtitle_wrap_mm <- NA_real_
   xtitle_overrun <- FALSE
   xtitle_h <- NA_real_
-  xt_el <- rt[["axis.title.x"]]
   xt_shown <- !polar &&
     !.is_blank(xt_el) &&
     !is.null(hsc$name) &&
@@ -2742,7 +2760,9 @@ NULL
       isTRUE(xtitle_h > short[["h"]]),
     # the end-tick overhang spacer tracks (mm per side, 0 for none), which
     # the plan's track model names (`.plan_tracks()`)
-    spacer = spacer
+    spacer = spacer,
+    # the tracks the layout solve left out, which the drawers skip
+    dropped_tracks = dropped_tracks
   )
   # a top / left spacer shifts every track index after it
   .shift_tracks(
