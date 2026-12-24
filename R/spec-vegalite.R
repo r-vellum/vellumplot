@@ -3839,6 +3839,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
   # taken off for `as_spec()` and put back on the IR layer as its data
   # record, inline or by name under the plot data's size limit, which the
   # layer writes as its own Vega-Lite data.
+  # A missing label (`labs(title = NA)`) draws none, as a blank one does, and
+  # the spec IR takes only text: it goes as the blank label.
+  if (S7::S7_inherits(plot, PlotSpec)) {
+    na_lab <- vapply(plot@labels, .is_na_label, logical(1))
+    plot@labels[na_lab] <- list("")
+  }
   ir_plot <- plot
   layer_data <- list()
   if (S7::S7_inherits(plot, PlotSpec)) {
@@ -3867,8 +3873,12 @@ spec_to_vegalite <- function(plot, json = FALSE) {
     # Vega-Lite draws no minor gridlines, so a scale's `minor_breaks` is
     # reported and taken off before the spec IR is built, which refuses a
     # function.
+    # (`minor_breaks = NULL`, stored as FALSE, asks for none: nothing lost)
     for (i in seq_along(ir_plot@scales)) {
-      if (!is.null(ir_plot@scales[[i]]@minor_breaks)) {
+      mb <- ir_plot@scales[[i]]@minor_breaks
+      if (isFALSE(mb)) {
+        ir_plot@scales[[i]]@minor_breaks <- NULL
+      } else if (!is.null(mb)) {
         .vl_note(
           notes,
           paste0(
@@ -6645,4 +6655,9 @@ spec_from_vegalite <- function(
     )
   }
   as.call(c(list(as.name("paste0")), parts))
+}
+
+# Is a label missing, a single NA (`labs(title = NA)`)?
+.is_na_label <- function(x) {
+  is.atomic(x) && length(x) == 1L && is.na(x)
 }

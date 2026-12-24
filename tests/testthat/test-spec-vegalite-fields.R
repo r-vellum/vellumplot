@@ -794,6 +794,21 @@ test_that("date_minor_breaks is reported, as Vega-Lite draws no minor gridlines"
   expect_identical(vl, spec_to_vegalite(p))
 })
 
+test_that("minor_breaks is reported, but minor_breaks = NULL is not", {
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg)
+  expect_warning(
+    vl <- spec_to_vegalite(p |> scale_x_continuous(minor_breaks = c(2.5, 3.5))),
+    "minor_breaks (x, no minor gridlines in Vega-Lite)",
+    fixed = TRUE
+  )
+  expect_identical(vl, spec_to_vegalite(p))
+  # Vega-Lite draws no minor gridlines either, so nothing is lost
+  vl <- expect_no_warning(
+    spec_to_vegalite(p |> scale_x_continuous(minor_breaks = NULL))
+  )
+  expect_identical(vl, spec_to_vegalite(p))
+})
+
 test_that("a date axis exports the ticks and the date_labels vellumplot draws", {
   d <- data.frame(day = as.Date("2020-01-01") + 0:40, v = 1:41)
   p <- vplot(d) |>
