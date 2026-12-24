@@ -523,6 +523,13 @@ derive <- function() structure(list(), class = "derived")
 #' @param guide The axis guide: [guide_axis()] to stagger, rotate or thin the
 #'   labels (or the string `"axis"`), `"none"` for no labels or ticks, or `NULL`
 #'   (default) for the plain axis. Same as `guides(x = )` / `guides(y = )`.
+#' @param minor_breaks Where the minor gridlines (and the minor ticks of
+#'   `guide_axis(minor.ticks = TRUE)`) go, as in ggplot2: [waiver()] (the
+#'   default) puts one midway between each pair of breaks, `NULL` draws
+#'   none, a numeric vector places them at those values (data units), and a
+#'   function is given the axis limits (in data units, padding included) and
+#'   returns them; a function of two arguments is also given the breaks. A
+#'   minor break outside the axis or on a break is not drawn.
 #' @return The modified [PlotSpec].
 #' @examples
 #' vplot(mtcars) |> mark_point(x = wt, y = mpg) |> scale_x_continuous(limits = c(0, 6))
@@ -538,7 +545,8 @@ scale_x_continuous <- function(
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
-  guide = NULL
+  guide = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_continuous"))
@@ -553,7 +561,8 @@ scale_x_continuous <- function(
     name,
     expand,
     sec.axis,
-    oob
+    oob,
+    minor_breaks = minor_breaks
   )
   .with_axis_guide(plot, "x", guide)
 }
@@ -570,7 +579,8 @@ scale_y_continuous <- function(
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
-  guide = NULL
+  guide = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_continuous"))
@@ -585,7 +595,8 @@ scale_y_continuous <- function(
     name,
     expand,
     sec.axis,
-    oob
+    oob,
+    minor_breaks = minor_breaks
   )
   .with_axis_guide(plot, "y", guide)
 }
@@ -645,6 +656,7 @@ scale_y_reverse <- function(plot, ...) {
   expand,
   sec.axis,
   oob = NULL,
+  minor_breaks = waiver(),
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
@@ -652,6 +664,7 @@ scale_y_reverse <- function(plot, ...) {
   limits <- moved$limits
   name <- moved$name
   .check_position_limits(limits, call = call)
+  .check_minor_breaks(minor_breaks, call = call)
   .add_scale(
     plot,
     ScaleSpec(
@@ -664,9 +677,34 @@ scale_y_reverse <- function(plot, ...) {
       name = .scale_name(name),
       expand = .check_expand(expand),
       sec_axis = .check_sec_axis(sec.axis),
-      oob = .check_oob(oob)
+      oob = .check_oob(oob),
+      minor_breaks = .scale_breaks_arg(minor_breaks)
     )
   )
+}
+
+# Check a position scale's `minor_breaks`: `waiver()`, NULL, a vector of
+# values or a function, as ggplot2 takes them; a lone NA is refused as
+# ggplot2 refuses it.
+.check_minor_breaks <- function(minor_breaks, call = rlang::caller_env()) {
+  if (identical(minor_breaks, NA)) {
+    cli::cli_abort(
+      "Invalid {.arg minor_breaks}. Use {.code NULL}, not {.code NA}.",
+      call = call
+    )
+  }
+  ok <- .is_waiver(minor_breaks) ||
+    is.null(minor_breaks) ||
+    is.function(minor_breaks) ||
+    is.numeric(minor_breaks) ||
+    inherits(minor_breaks, c("Date", "POSIXct", "difftime"))
+  if (!ok) {
+    cli::cli_abort(
+      "{.arg minor_breaks} must be {.code waiver()}, {.code NULL}, a vector of values or a function, not {.obj_type_friendly {minor_breaks}}.",
+      call = call
+    )
+  }
+  invisible(minor_breaks)
 }
 
 # ggplot2's position scales take the axis title as their first argument, so
@@ -1377,6 +1415,11 @@ scale_y_discrete <- function(
 #' @param sec.axis A secondary axis from [dup_axis()] or [sec_axis()], drawn
 #'   on the opposite edge, or `NULL` for none. `dup_axis()` repeats the
 #'   axis; a `sec_axis()` transform maps the dates to others (`~ . + 365`).
+#' @param minor_breaks The minor breaks, as in ggplot2: [waiver()] (the
+#'   default) leaves them to `date_minor_breaks`, `NULL` draws none, a vector
+#'   of dates or times places them there, and a function is given the axis
+#'   limits (as dates or times, padding included) and returns them.
+#'   `date_minor_breaks` overrides it, as in ggplot2.
 #' @return The modified [PlotSpec].
 #' @examples
 #' df <- data.frame(day = as.Date("2020-01-01") + 0:364, y = cumsum(rnorm(365)))
@@ -1394,7 +1437,8 @@ scale_x_date <- function(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_date"))
@@ -1411,7 +1455,8 @@ scale_x_date <- function(
     name,
     guide,
     date_minor_breaks = date_minor_breaks,
-    sec.axis = sec.axis
+    sec.axis = sec.axis,
+    minor_breaks = minor_breaks
   )
 }
 
@@ -1427,7 +1472,8 @@ scale_y_date <- function(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_date"))
@@ -1444,7 +1490,8 @@ scale_y_date <- function(
     name,
     guide,
     date_minor_breaks = date_minor_breaks,
-    sec.axis = sec.axis
+    sec.axis = sec.axis,
+    minor_breaks = minor_breaks
   )
 }
 
@@ -1460,7 +1507,8 @@ scale_x_datetime <- function(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_datetime"))
@@ -1477,7 +1525,8 @@ scale_x_datetime <- function(
     name,
     guide,
     date_minor_breaks = date_minor_breaks,
-    sec.axis = sec.axis
+    sec.axis = sec.axis,
+    minor_breaks = minor_breaks
   )
 }
 
@@ -1493,7 +1542,8 @@ scale_y_datetime <- function(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_datetime"))
@@ -1510,7 +1560,8 @@ scale_y_datetime <- function(
     name,
     guide,
     date_minor_breaks = date_minor_breaks,
-    sec.axis = sec.axis
+    sec.axis = sec.axis,
+    minor_breaks = minor_breaks
   )
 }
 
@@ -1526,7 +1577,8 @@ scale_x_time <- function(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_x_time"))
@@ -1543,7 +1595,8 @@ scale_x_time <- function(
     name,
     guide,
     date_minor_breaks = date_minor_breaks,
-    sec.axis = sec.axis
+    sec.axis = sec.axis,
+    minor_breaks = minor_breaks
   )
 }
 
@@ -1559,7 +1612,8 @@ scale_y_time <- function(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 ) {
   if (.ggplot2_asks()) {
     return(.ggplot2_own("scale_y_time"))
@@ -1576,7 +1630,8 @@ scale_y_time <- function(
     name,
     guide,
     date_minor_breaks = date_minor_breaks,
-    sec.axis = sec.axis
+    sec.axis = sec.axis,
+    minor_breaks = minor_breaks
   )
 }
 
@@ -1593,6 +1648,7 @@ scale_y_time <- function(
   guide = NULL,
   date_minor_breaks = NULL,
   sec.axis = NULL,
+  minor_breaks = waiver(),
   call = rlang::caller_env()
 ) {
   .check_plot(plot)
@@ -1608,6 +1664,7 @@ scale_y_time <- function(
     type,
     call = call
   )
+  .check_minor_breaks(minor_breaks, call = call)
   plot <- .add_scale(
     plot,
     ScaleSpec(
@@ -1619,6 +1676,7 @@ scale_y_time <- function(
       date_breaks = date_breaks,
       date_labels = date_labels,
       date_minor_breaks = date_minor_breaks,
+      minor_breaks = .scale_breaks_arg(minor_breaks),
       name = .scale_name(name),
       sec_axis = .check_sec_axis(sec.axis)
     )

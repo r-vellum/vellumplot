@@ -1592,6 +1592,29 @@ test_that("numeric axes compute their breaks over the padded range, as ggplot2",
   expect_identical(pol$labels, c("15", "20", "25", "30"))
 })
 
+test_that("a sqrt axis padded below zero computes its breaks from 0, as ggplot2", {
+  # sqrt(4) to sqrt(9000) pads to about -2.6 to 99.5; ggplot2 squishes the
+  # padding below zero onto 0 and breaks 0 to 9900, so 0 is drawn
+  d <- data.frame(x = 1:5, y = c(4, 100, 1000, 5000, 9000))
+  p <- vplot(d) |> mark_point(x = x, y = y)
+  sc <- train_scales(p |> scale_y_sqrt())$y
+  expect_identical(sc$labels, c("0", "2500", "5000", "7500"))
+  expect_equal(sc$breaks, sqrt(c(0, 2500, 5000, 7500)))
+  expect_identical(
+    train_scales(p |> scale_y_continuous(trans = "sqrt"))$y$labels,
+    c("0", "2500", "5000", "7500")
+  )
+  expect_identical(
+    train_scales(
+      p |> scale_y_continuous(trans = scales::transform_sqrt())
+    )$y$labels,
+    c("0", "2500", "5000", "7500")
+  )
+  # coord_trans() keeps such an end on the data, as ggplot2's does
+  ct <- build_panels(p |> coord_trans(y = "sqrt"))$scales$y
+  expect_identical(ct$labels, c("2500", "5000", "7500"))
+})
+
 test_that("an axis computes its breaks over the bare range where a coord drops its padding, as ggplot2", {
   # y runs from 5.3 to 28.3: ggplot2 breaks the bare range in steps of 5,
   # where the padded range (4.15 to 29.45) would step by 10

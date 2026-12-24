@@ -272,8 +272,8 @@ still reach them.
 
 How these flow into the vellum scene (the \code{vl_scene_model()} element table, the
 SVG \code{data-key} / \verb{data-vellum-*} attributes, and the reserved \code{meta} key
-vocabulary) is described in vellum's "The scene contract" vignette
-(\code{vignette("scene-contract", package = "vellum")}).
+vocabulary) is described in vellum's
+\href{https://r-vellum.github.io/vellum/articles/scene-contract.html}{scene contract article}.
 }
 
 \examples{

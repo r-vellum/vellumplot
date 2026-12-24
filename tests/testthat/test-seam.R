@@ -216,6 +216,23 @@ test_that("a cartesian data panel is emitted pannable, with gridlines tagged rol
   expect_match(svg, 'role="grid"', fixed = TRUE) # gridlines taggable/hideable
 })
 
+test_that("a map draws no minor gridlines, as ggplot2's coord_sf()", {
+  skip_if_not_installed("sf")
+  nc <- sf::st_read(system.file("shape/nc.shp", package = "sf"), quiet = TRUE)
+  red <- function(p) {
+    p <- p |> theme(panel.grid.minor = element_line(colour = "#FF0000"))
+    svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(p))
+    grepl("#FF0000", svg, ignore.case = TRUE)
+  }
+  expect_true(red(vplot(mtcars) |> mark_point(x = wt, y = mpg)))
+  expect_false(red(vplot(nc) |> mark_sf()))
+  expect_false(red(vplot(nc) |> mark_sf() |> coord_sf(crs = 3857)))
+  # a host re-ticking the axes keeps them off too
+  grid <- panel_scales(vplot(nc) |> mark_sf())$x$grid
+  expect_false(grid$minor)
+  expect_true(grid$major)
+})
+
 test_that("a polar panel is not pannable (linear pan/zoom wouldn't be axis-aware)", {
   df <- data.frame(g = factor(c("a", "b", "c")), n = c(3, 5, 2))
   svg <- vellum::vl_scene_svg(vellum::as_vellum_scene(

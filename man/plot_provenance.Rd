@@ -72,5 +72,6 @@ prov <- plot_provenance(p)
 prov[[1]]$id
 }
 \seealso{
-\code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}} and the scene-contract vignette in vellum.
+\code{\link[vellum:vl_scene_model]{vellum::vl_scene_model()}} and vellum's
+\href{https://r-vellum.github.io/vellum/articles/scene-contract.html}{scene contract article}.
 }

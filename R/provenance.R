@@ -324,7 +324,8 @@ NULL
 #' @param x A [PlotSpec] or plot composition.
 #' @return A list of provenance records (see Details). Empty for a plot that
 #'   emits no mark grobs.
-#' @seealso [vellum::vl_scene_model()] and the scene-contract vignette in vellum.
+#' @seealso [vellum::vl_scene_model()] and vellum's
+#'   [scene contract article](https://r-vellum.github.io/vellum/articles/scene-contract.html).
 #' @examples
 #' df <- data.frame(wt = mtcars$wt, mpg = mtcars$mpg, model = rownames(mtcars))
 #' p <- vplot(df) |> mark_point(x = wt, y = mpg, data_id = model)

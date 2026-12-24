@@ -203,6 +203,7 @@ ScaleSpec <- S7::new_class(
     date_breaks = S7::new_property(S7::class_any, default = NULL), # date/time: interval string
     date_labels = S7::new_property(S7::class_any, default = NULL), # date/time: format string
     date_minor_breaks = S7::new_property(S7::class_any, default = NULL), # date/time: minor interval string
+    minor_breaks = S7::new_property(S7::class_any, default = NULL), # position: minor breaks (NULL default, FALSE none, values or a function)
     guide = S7::new_property(S7::class_any, default = NULL), # "none"/guide spec (legend control)
     sec_axis = S7::new_property(S7::class_any, default = NULL), # SecAxisSpec | NULL (secondary axis)
     sec_guide = S7::new_property(S7::class_any, default = NULL), # guides(x.sec = ): the secondary axis's guide
@@ -216,6 +217,17 @@ ScaleSpec <- S7::new_class(
   # or by hand) refuses an interval it cannot step by when it is built, not
   # in a base R error at the render.
   validator = function(self) {
+    mb <- self@minor_breaks
+    if (
+      !is.null(mb) &&
+        !isFALSE(mb) &&
+        !is.function(mb) &&
+        !(is.numeric(mb) || inherits(mb, c("Date", "POSIXct", "difftime")))
+    ) {
+      return(
+        "`minor_breaks` must be NULL, waiver(), a vector of values or a function."
+      )
+    }
     if (isTRUE(self@type %in% c("date", "datetime", "time"))) {
       .check_date_interval(
         self@date_breaks,

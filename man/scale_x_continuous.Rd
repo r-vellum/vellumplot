@@ -23,7 +23,8 @@ scale_x_continuous(
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
-  guide = NULL
+  guide = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_continuous(
@@ -36,7 +37,8 @@ scale_y_continuous(
   expand = NULL,
   sec.axis = NULL,
   oob = NULL,
-  guide = NULL
+  guide = NULL,
+  minor_breaks = waiver()
 )
 
 scale_x_log10(plot, ...)
@@ -152,6 +154,14 @@ bounds: \code{x = Inf} sits on the panel edge.}
 \item{guide}{The axis guide: \code{\link[=guide_axis]{guide_axis()}} to stagger, rotate or thin the
 labels (or the string \code{"axis"}), \code{"none"} for no labels or ticks, or \code{NULL}
 (default) for the plain axis. Same as \code{guides(x = )} / \code{guides(y = )}.}
+
+\item{minor_breaks}{Where the minor gridlines (and the minor ticks of
+\code{guide_axis(minor.ticks = TRUE)}) go, as in ggplot2: \code{\link[=waiver]{waiver()}} (the
+default) puts one midway between each pair of breaks, \code{NULL} draws
+none, a numeric vector places them at those values (data units), and a
+function is given the axis limits (in data units, padding included) and
+returns them; a function of two arguments is also given the breaks. A
+minor break outside the axis or on a break is not drawn.}
 
 \item{...}{For the transform shortcuts, further arguments to
 \code{scale_x_continuous()} / \code{scale_y_continuous()} (not \code{trans}).}
