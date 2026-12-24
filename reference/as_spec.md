@@ -70,7 +70,7 @@ document cannot represent (custom transform *functions*, gradient
 paints, a pattern built with
 [`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
 directly, hand-drawn
-[`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+[`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
 geometry, a secondary axis whose transform is an R function, `sf` CRS
 objects, per-layer data) is **refused** with a classed
 `vellumplot_unserializable` error naming the exact slot — it is never

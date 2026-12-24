@@ -75,7 +75,7 @@ mark_step(
 - sketch:
 
   A
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   spec giving this layer a hand-drawn look (wobbly outlines, hachure
   fills), `NA`/`FALSE` to force it crisp (overriding a plot-wide
   [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)),
@@ -111,11 +111,11 @@ mark_step(
   as a datashaded density raster (see
   [`mark_datashade()`](https://r-vellum.github.io/vellumplot/reference/mark_datashade.md))
   instead of individual vector marks: points bin into a density grid
-  ([`vellum::datashade()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)),
+  ([`vellum::vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.html)),
   dense lines/steps rasterise as connected polylines
-  ([`vellum::datashade_lines()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)),
+  ([`vellum::vl_datashade_lines()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html)),
   and segments/edges as independent segments
-  ([`vellum::datashade_segments()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)).
+  ([`vellum::vl_datashade_segments()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html)).
   The datashaded line/segment output is `dynspread`-ed so thin marks
   stay visible (see the `spread` argument of
   [`mark_datashade()`](https://r-vellum.github.io/vellumplot/reference/mark_datashade.md)).

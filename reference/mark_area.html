@@ -17,7 +17,7 @@ staircase line. All connect points in x order."><meta property="og:image" conten
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,7 +139,7 @@ layer composites as one isolated group (not per element).</p></dd>
 
 
 <dt id="arg-sketch">sketch<a class="anchor" aria-label="anchor" href="#arg-sketch"></a></dt>
-<dd><p>A <code><a href="sketch.html">sketch()</a></code> spec giving this layer a hand-drawn look (wobbly
+<dd><p>A <code><a href="vl_sketch.html">vl_sketch()</a></code> spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), <code>NA</code>/<code>FALSE</code> to force it crisp (overriding a
 plot-wide <code><a href="theme_sketch.html">theme_sketch()</a></code>), or <code>NULL</code> (default) to inherit. Geometry marks
 accept it; text, raster, hex and datashade marks do not.</p></dd>
@@ -166,9 +166,9 @@ adjacent <code>x</code> values), as <code>geom_step()</code>.</p></dd>
 <code><a href="mark_segment.html">mark_segment()</a></code>, and <code><a href="mark_graph.html">mark_edges()</a></code>, when <code>TRUE</code> and the layer has very many
 rows, automatically render it as a datashaded density raster (see
 <code><a href="mark_datashade.html">mark_datashade()</a></code>) instead of individual vector marks: points bin into a
-density grid (<code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::datashade()</a></code>), dense lines/steps rasterise as connected
-polylines (<code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::datashade_lines()</a></code>), and segments/edges as independent
-segments (<code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::datashade_segments()</a></code>). The datashaded line/segment output
+density grid (<code><a href="https://r-vellum.github.io/vellum/reference/vl_datashade.html" class="external-link">vellum::vl_datashade()</a></code>), dense lines/steps rasterise as connected
+polylines (<code><a href="https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html" class="external-link">vellum::vl_datashade_lines()</a></code>), and segments/edges as independent
+segments (<code><a href="https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html" class="external-link">vellum::vl_datashade_segments()</a></code>). The datashaded line/segment output
 is <code>dynspread</code>-ed so thin marks stay visible (see the <code>spread</code> argument of
 <code><a href="mark_datashade.html">mark_datashade()</a></code>). The fallback is skipped under a warped coordinate system
 (<code><a href="coord_polar.html">coord_polar()</a></code> / <code><a href="coord_trans.html">coord_trans()</a></code>), which draws the vector marks instead.</p></dd>

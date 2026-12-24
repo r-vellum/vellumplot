@@ -41,7 +41,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -147,15 +147,13 @@
 <span><span class="co">#&gt; [1] "Scatter plot of fuel economy against weight for 32 cars. Fuel economy falls roughly linearly as weight rises, from about 34 mpg at 1.5 tons to about 10 mpg at 5 tons."</span></span></code></pre></div>
 </div>
 <p><code>labs(alt =)</code> always wins over the automatic text. <code><a href="../reference/plot_alt.html">plot_alt()</a></code> returns whichever applies, so you can inspect exactly what assistive technology will receive.</p>
-<p>Rich labels are read as text. An <code><a href="../reference/md.html">md()</a></code> title becomes the accessible name as plain words, without the markup, and an <code><a href="../reference/md.html">md()</a></code> legend title appears the same way in the generated description. A <code><a href="../reference/tex.html">tex()</a></code> or <code><a href="../reference/tex.html">plotmath()</a></code> label contributes its source (<code>\alpha</code>), which a screen reader can spell out. Here the legend title reaches the description as “Power (hp)”:</p>
+<p>Rich labels are read as text. An <code><a href="../reference/vl_md.html">vl_md()</a></code> title becomes the accessible name as plain words, without the markup, and an <code><a href="../reference/vl_md.html">vl_md()</a></code> legend title appears the same way in the generated description. A <code><a href="../reference/vl_tex.html">vl_tex()</a></code> or <code><a href="../reference/vl_tex.html">vl_plotmath()</a></code> label contributes its source (<code>\alpha</code>), which a screen reader can spell out. Here the legend title reaches the description as “Power (hp)”:</p>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/vplot.html">vplot</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span>, color <span class="op">=</span> <span class="va">hp</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/labs.html">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu"><a href="../reference/md.html">md</a></span><span class="op">(</span><span class="st">"Heavier cars use **more** fuel"</span><span class="op">)</span>, color <span class="op">=</span> <span class="fu"><a href="../reference/md.html">md</a></span><span class="op">(</span><span class="st">"Power (*hp*)"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/labs.html">labs</a></span><span class="op">(</span>title <span class="op">=</span> <span class="fu"><a href="../reference/vl_md.html">vl_md</a></span><span class="op">(</span><span class="st">"Heavier cars use **more** fuel"</span><span class="op">)</span>, color <span class="op">=</span> <span class="fu"><a href="../reference/vl_md.html">vl_md</a></span><span class="op">(</span><span class="st">"Power (*hp*)"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/plot_alt.html">plot_alt</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: `md()` was deprecated in vellum 0.24.0.</span></span>
-<span><span class="co">#&gt; ℹ Please use `vl_md()` instead.</span></span>
 <span><span class="co">#&gt; [1] "A scatter plot. It plots mpg (vertical axis) against wt (horizontal axis), where colour shows Power (hp). Based on 32 observations."</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="what-the-accessible-svg-emits">What the accessible SVG emits<a class="anchor" aria-label="anchor" href="#what-the-accessible-svg-emits"></a>
@@ -232,9 +230,7 @@
 <div class="cell">
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">scene</span> <span class="op">&lt;-</span> <span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/as_vellum_scene.html" class="external-link">as_vellum_scene</a></span><span class="op">(</span><span class="va">p_bad</span><span class="op">)</span></span>
-<span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">display</a></span><span class="op">(</span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_lint_overlay.html" class="external-link">vl_lint_overlay</a></span><span class="op">(</span><span class="va">scene</span>, <span class="fu"><a href="../reference/plot_lint.html">plot_lint</a></span><span class="op">(</span><span class="va">p_bad</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning: `display()` was deprecated in vellum 0.24.0.</span></span>
-<span><span class="co">#&gt; ℹ Please use `vl_display()` instead.</span></span></code></pre></div>
+<span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_display.html" class="external-link">vl_display</a></span><span class="op">(</span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_lint_overlay.html" class="external-link">vl_lint_overlay</a></span><span class="op">(</span><span class="va">scene</span>, <span class="fu"><a href="../reference/plot_lint.html">plot_lint</a></span><span class="op">(</span><span class="va">p_bad</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <div class="cell-output-display">
 <div>
 <figure><p><img src="accessibility_files/figure-html/unnamed-chunk-10-1.png" style="width:100.0%" alt="The plot above with boxes drawn around each linted element."></p>

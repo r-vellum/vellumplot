@@ -42,7 +42,7 @@ the chart as a `Figure` whose `Alt` is this text. The plot **title**
 ## See also
 
 [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md),
-[`vellum::describe()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+[`vellum::vl_describe()`](https://r-vellum.github.io/vellum/reference/vl_describe.html)
 
 ## Examples
 

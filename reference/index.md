@@ -449,11 +449,14 @@ Combine plots into a single figure, or repeat one over a variable.
   Set plot titles and axis/legend labels
 - [`annotate()`](https://r-vellum.github.io/vellumplot/reference/annotate.md)
   : Add a one-off annotation
-- [`md`](https://r-vellum.github.io/vellumplot/reference/md.md) :
+- [`vl_md`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+  [`md`](https://r-vellum.github.io/vellumplot/reference/vl_md.md) :
   Rich-text labels
-- [`tex`](https://r-vellum.github.io/vellumplot/reference/tex.md)
-  [`plotmath`](https://r-vellum.github.io/vellumplot/reference/tex.md) :
-  Math labels
+- [`vl_tex`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
+  [`vl_plotmath`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
+  [`tex`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
+  [`plotmath`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
+  : Math labels
 
 ## Layer effects
 
@@ -469,9 +472,12 @@ Glow, shadow, outline, motion trails, hand-drawn sketching, and gradient
 - [`motion()`](https://r-vellum.github.io/vellumplot/reference/motion.md)
   [`echo()`](https://r-vellum.github.io/vellumplot/reference/motion.md)
   : Motion-trail layer effects
-- [`sketch`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+- [`vl_sketch`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
+  [`sketch`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   : Hand-drawn ("sketch") rendering
 - [`gradients`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
+  [`vl_linear_gradient`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
+  [`vl_radial_gradient`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
   [`linear_gradient`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
   [`radial_gradient`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
   : Gradient fill paints

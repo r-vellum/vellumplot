@@ -1,12 +1,13 @@
 # Gradient fill paints
 
-`linear_gradient()` and `radial_gradient()` are
-[`vellum::linear_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+`vl_linear_gradient()` and `vl_radial_gradient()` are
+[`vellum::vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html)
 and
-[`vellum::radial_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html),
-re-exported. A gradient is an unscaled *value* for the `fill` aesthetic:
-pass it directly, e.g.
-`mark_area(x = t, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00")))`,
+[`vellum::vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html),
+re-exported; `linear_gradient()` and `radial_gradient()` are vellum's
+old names for them, deprecated there. A gradient is an unscaled *value*
+for the `fill` aesthetic: pass it directly, e.g.
+`mark_area(x = t, y = y, fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00")))`,
 and the filled region (area / ribbon / bar) is painted with the paint as
 a single grob. Use `"transparent"` (or an `"#RRGGBB00"` colour) as a
 stop to fade out — the "glow fade under a line" look. A gradient cannot
@@ -21,9 +22,9 @@ a radial gradient takes `cx`/`cy`/`r` plus the optional focal circle
 default, or `"oklab"` / `"oklch"` to blend the stops perceptually —
 `"oklch"` additionally preserves chroma by rotating hue). Each returns a
 `vellum_gradient` object usable as a `fill` value. See
-[`vellum::linear_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+[`vellum::vl_linear_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html)
 /
-[`vellum::radial_gradient()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+[`vellum::vl_radial_gradient()`](https://r-vellum.github.io/vellum/reference/gradients.html)
 for the full reference.
 
 ## See also
@@ -36,8 +37,6 @@ for the full reference.
 ``` r
 df <- data.frame(x = 1:20, y = cumsum(abs(rnorm(20))))
 vplot(df) |>
-  mark_area(x = x, y = y, fill = linear_gradient(c("#00e5ff", "#00e5ff00"),
+  mark_area(x = x, y = y, fill = vl_linear_gradient(c("#00e5ff", "#00e5ff00"),
     x1 = 0, y1 = 1, x2 = 0, y2 = 0))
-#> Warning: `linear_gradient()` was deprecated in vellum 0.24.0.
-#> ℹ Please use `vl_linear_gradient()` instead.
 ```

@@ -181,10 +181,11 @@ mark_label(
 
   If `TRUE`, each label is read as R's plotmath notation and typeset as
   math (see
-  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md)),
+  [`vl_plotmath()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)),
   as in ggplot2. A `label` can also be a rich label itself: one
-  [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) or
-  [`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+  [`vl_md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+  or
+  [`vl_tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
   label for every row, or a list with one per row.
 
 - data:
@@ -227,7 +228,7 @@ mark_label(
 - sketch:
 
   A
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   spec giving this layer a hand-drawn look (wobbly outlines, hachure
   fills), `NA`/`FALSE` to force it crisp (overriding a plot-wide
   [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)),
@@ -253,8 +254,8 @@ the border.
 
 The `label` for `mark_text()` may be plain text (embedded newlines `\n`
 wrap onto stacked lines) or rich
-[`vellum::md()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
-labels — map `label = md(<expr>)` for a per-datum styled label
+[`vellum::vl_md()`](https://r-vellum.github.io/vellum/reference/vl_md.html)
+labels — map `label = vl_md(<expr>)` for a per-datum styled label
 (bold/italic/super-/subscript/colour). (Rich labels are not yet
 supported by `mark_label()`'s background box.)
 

@@ -70,12 +70,14 @@ returns whichever applies, so you can inspect exactly what assistive
 technology will receive.
 
 Rich labels are read as text. An
-[`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) title
-becomes the accessible name as plain words, without the markup, and an
-[`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) legend
-title appears the same way in the generated description. A
-[`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md) or
-[`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+[`vl_md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+title becomes the accessible name as plain words, without the markup,
+and an
+[`vl_md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+legend title appears the same way in the generated description. A
+[`vl_tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
+or
+[`vl_plotmath()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
 label contributes its source (`\alpha`), which a screen reader can spell
 out. Here the legend title reaches the description as “Power (hp)”:
 
@@ -83,10 +85,8 @@ out. Here the legend title reaches the description as “Power (hp)”:
 
 vplot(mtcars) |>
   mark_point(x = wt, y = mpg, color = hp) |>
-  labs(title = md("Heavier cars use **more** fuel"), color = md("Power (*hp*)")) |>
+  labs(title = vl_md("Heavier cars use **more** fuel"), color = vl_md("Power (*hp*)")) |>
   plot_alt()
-#> Warning: `md()` was deprecated in vellum 0.24.0.
-#> ℹ Please use `vl_md()` instead.
 #> [1] "A scatter plot. It plots mpg (vertical axis) against wt (horizontal axis), where colour shows Power (hp). Based on 32 observations."
 ```
 
@@ -220,9 +220,7 @@ plot instead of read:
 ``` r
 
 scene <- vellum::as_vellum_scene(p_bad)
-vellum::display(vellum::vl_lint_overlay(scene, plot_lint(p_bad)))
-#> Warning: `display()` was deprecated in vellum 0.24.0.
-#> ℹ Please use `vl_display()` instead.
+vellum::vl_display(vellum::vl_lint_overlay(scene, plot_lint(p_bad)))
 ```
 
 ![The plot above with boxes drawn around each linted

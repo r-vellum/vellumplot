@@ -2,7 +2,7 @@
 
 `theme_sketch()` turns a whole plot hand-drawn in one line: it sets a
 plot-wide
-[`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+[`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
 default that every geometry mark and theme element inherits (wobbly
 gridlines, axis lines, ticks, and marks), on a warm paper-toned
 background. Text is never sketched — pass a handwriting `font` to
@@ -33,9 +33,9 @@ theme_sketch(
 - roughness, bowing, fill_style, seed:
 
   Passed to
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   to build the plot-wide default (see
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   for the full set of knobs).
 
 - font:
@@ -70,7 +70,7 @@ element crisp with `sketch = NA`.
 
 ## See also
 
-[`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md),
+[`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md),
 [`theme_gray()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md),
 [`mark_point()`](https://r-vellum.github.io/vellumplot/reference/mark_point.md)
 

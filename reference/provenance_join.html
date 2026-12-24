@@ -8,13 +8,13 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Spectral-0.5.0/font.css" rel="stylesheet"><link href="../deps/JetBrains_Mono-0.5.0/font.css" rel="stylesheet"><link href="../deps/Spectral_SC-0.5.0/font.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><link href="../extra.css" rel="stylesheet"><meta property="og:title" content="Join a plot's provenance to its rendered geometry — provenance_join"><meta name="description" content="provenance_join() compiles x once and returns a tidy table tying each
 drawn primitive to both the source data rows that produced it (rows, a
 list column) and its device-pixel geometry (x0, y0, x1, y1, x,
-y, w, h) from vellum::scene_model(). It is the consumer of the
+y, w, h) from vellum::vl_scene_model(). It is the consumer of the
 provenance table that plot_provenance() emits — the substrate for
 click-to-source interactivity, auditing &quot;which rows made this element?&quot;, and
 linked views."><meta property="og:description" content="provenance_join() compiles x once and returns a tidy table tying each
 drawn primitive to both the source data rows that produced it (rows, a
 list column) and its device-pixel geometry (x0, y0, x1, y1, x,
-y, w, h) from vellum::scene_model(). It is the consumer of the
+y, w, h) from vellum::vl_scene_model(). It is the consumer of the
 provenance table that plot_provenance() emits — the substrate for
 click-to-source interactivity, auditing &quot;which rows made this element?&quot;, and
 linked views."><meta property="og:image" content="https://r-vellum.github.io/vellumplot/logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@schochastics"><meta name="twitter:site" content="@schochastics"><meta name="theme-color" content="#efe6d2"></head><body>
@@ -25,7 +25,7 @@ linked views."><meta property="og:image" content="https://r-vellum.github.io/vel
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,7 +80,7 @@ linked views."><meta property="og:image" content="https://r-vellum.github.io/vel
     <p><code>provenance_join()</code> compiles <code>x</code> once and returns a tidy table tying each
 drawn primitive to <strong>both</strong> the source data rows that produced it (<code>rows</code>, a
 list column) <strong>and</strong> its device-pixel geometry (<code>x0</code>, <code>y0</code>, <code>x1</code>, <code>y1</code>, <code>x</code>,
-<code>y</code>, <code>w</code>, <code>h</code>) from <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code>. It is the consumer of the
+<code>y</code>, <code>w</code>, <code>h</code>) from <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene_model.html" class="external-link">vellum::vl_scene_model()</a></code>. It is the consumer of the
 provenance table that <code><a href="plot_provenance.html">plot_provenance()</a></code> emits — the substrate for
 click-to-source interactivity, auditing "which rows made this element?", and
 linked views.</p>
@@ -122,12 +122,12 @@ every point, and its box bounds them all. With <code>level = "element"</code> th
 one row per drawn element (a point, a bar, a label, the one shape of a line),
 with that element's own rows and box. A grob whose elements do not map to
 rows of their own (see <code><a href="plot_provenance.html">plot_provenance()</a></code>) stays one row, with <code>element</code>
-and <code>key</code> <code>NA</code>. An element's key and box come from <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code>;
+and <code>key</code> <code>NA</code>. An element's key and box come from <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene_model.html" class="external-link">vellum::vl_scene_model()</a></code>;
 an unkeyed mark (a label, a line) has its box all the same, and <code>key</code> <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="plot_provenance.html">plot_provenance()</a></code>, <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="plot_provenance.html">plot_provenance()</a></code>, <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene_model.html" class="external-link">vellum::vl_scene_model()</a></code></p></div>
     </div>
 
     <div class="section level2">

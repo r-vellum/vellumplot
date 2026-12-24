@@ -15,7 +15,7 @@ the labeller argument of facet_wrap() or facet_grid()."><meta property="og:image
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -121,7 +121,7 @@ does not name.</p></dd>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p><code>label_value()</code> and <code>label_both()</code> return a list of character
-vectors, <code>label_parsed()</code> a list of lists of <code><a href="tex.html">tex()</a></code> labels. <code>label_wrap_gen()</code> and <code>as_labeller()</code> return a labeller
+vectors, <code>label_parsed()</code> a list of lists of <code><a href="vl_tex.html">vl_tex()</a></code> labels. <code>label_wrap_gen()</code> and <code>as_labeller()</code> return a labeller
 function.</p>
     </div>
     <div class="section level2">
@@ -131,7 +131,7 @@ function.</p>
 <li><p><code>label_both()</code> shows the variable name and the value (<code>"cyl: 4"</code>).</p></li>
 <li><p><code>label_parsed()</code> reads each value as R's plotmath notation and typesets
 it as math (<code>"alpha[1]"</code> shows as a subscripted alpha), as ggplot2's
-<code>label_parsed()</code> does; see <code><a href="tex.html">plotmath()</a></code>. With several facet variables,
+<code>label_parsed()</code> does; see <code><a href="vl_tex.html">vl_plotmath()</a></code>. With several facet variables,
 <code>multi_line = FALSE</code> joins them as plotmath's <code>list(a, b)</code>.</p></li>
 <li><p><code>label_wrap_gen()</code> returns a labeller that wraps long values onto several
 lines of at most <code>width</code> characters.</p></li>
@@ -147,7 +147,7 @@ does not name keep the <code>default</code> labeller's text.</p></li>
 <p>A labeller is a function of one argument, <code>labels</code>: a data frame with one
 character column per facet variable (named after it) and one row per strip.
 It returns a list of character vectors, one per line of the strip (or of
-lists of rich labels, <code><a href="md.html">md()</a></code> or <code><a href="tex.html">tex()</a></code>, as <code>label_parsed()</code> does). With
+lists of rich labels, <code><a href="vl_md.html">vl_md()</a></code> or <code><a href="vl_tex.html">vl_tex()</a></code>, as <code>label_parsed()</code> does). With
 several facet variables on one side, <code>multi_line = TRUE</code> puts each variable
 on its own line of the strip, and <code>multi_line = FALSE</code> joins them into one
 line, separated by <code>", "</code>.</p>

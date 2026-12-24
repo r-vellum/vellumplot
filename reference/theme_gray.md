@@ -167,7 +167,7 @@ spirit of [mplcyberpunk](https://github.com/dhaitz/mplcyberpunk). It
 pairs with the
 [`glow()`](https://r-vellum.github.io/vellumplot/reference/glow.md)
 layer effect and
-[`linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
+[`vl_linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
 fills for the full neon look; the palette is only a *default*, so
 `scale_*` overrides still win. Unmapped marks draw in the light
 foreground colour (`element_geom(ink = "#c7d0f0")`), with smooths and

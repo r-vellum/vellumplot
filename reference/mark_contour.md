@@ -103,7 +103,7 @@ mark_contour_filled(
 - sketch:
 
   A
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   spec giving this layer a hand-drawn look (wobbly outlines, hachure
   fills), `NA`/`FALSE` to force it crisp (overriding a plot-wide
   [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)),

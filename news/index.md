@@ -218,7 +218,7 @@ requires vellum 0.22.0
   ([\#682](https://github.com/r-vellum/vellumplot/issues/682),
   [\#664](https://github.com/r-vellum/vellumplot/issues/664)).
 
-- An [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md)
+- An [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
   title, subtitle or caption draws inline math with spaces once, not
   once per word
   ([\#687](https://github.com/r-vellum/vellumplot/issues/687)).
@@ -1350,7 +1350,8 @@ reads more of it back:
   titles wrap to their room; one that does not fit even wrapped is left
   out with the overrun warning.
 
-- A long [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md)
+- A long
+  [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
   title, subtitle or caption wraps by its rich runs, keeping each run’s
   style; CJK text breaks between characters, as does a word longer than
   the line.
@@ -1913,11 +1914,11 @@ reads more of it back:
   [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md).
 
 - The alt text and the SVG’s `<title>`/`<desc>` read
-  [`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md),
-  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+  [`tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md),
+  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
   and inline
-  [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) math
-  as plain text with Unicode symbols instead of TeX source.
+  [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+  math as plain text with Unicode symbols instead of TeX source.
 
 - A plot of reference rules alone, such as `mark_rule(x = col)`, draws
   over an empty cross axis instead of failing with “No layer maps y”.
@@ -2148,11 +2149,12 @@ reads more of it back:
 ### New features
 
 - Math labels work wherever a plot draws text:
-  [`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md) and
-  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+  [`tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
+  and
+  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
   are re-exported from vellum and
-  [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) takes
-  inline math between `$` signs, in
+  [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+  takes inline math between `$` signs, in
   [`labs()`](https://r-vellum.github.io/vellumplot/reference/labs.md)
   titles, discrete legend `labels =` lists,
   [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md),
@@ -2177,9 +2179,9 @@ reads more of it back:
   draw correctly.
 
 - Alt text, accessible names and legend tooltips use a rich label’s text
-  (an [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md)
+  (an [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
   label’s words, a
-  [`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+  [`tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
   label’s source).
 
 ## vellumplot 0.22.1
@@ -2871,9 +2873,9 @@ reads more of it back:
   `"<panel>:<row>"`, so hovering one panel no longer lights up unrelated
   marks in others.
 
-- [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md),
+- [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md),
   [`vl_pattern()`](https://r-vellum.github.io/vellumplot/reference/vl_pattern.md),
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md),
+  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md),
   [`linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
   and
   [`radial_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md)
@@ -3703,7 +3705,8 @@ reads more of it back:
 
 ### Minor improvements and fixes
 
-- Rich [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md)
+- Rich
+  [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
   legend titles are measured, so they no longer clip.
 
 ## vellumplot 0.4.0
@@ -3817,8 +3820,8 @@ reads more of it back:
 
 - [`mark_text()`](https://r-vellum.github.io/vellumplot/reference/mark_text.md)
   draws rich
-  [`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) labels
-  and multi-line labels.
+  [`md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md)
+  labels and multi-line labels.
 
 - [`plot_alt()`](https://r-vellum.github.io/vellumplot/reference/plot_alt.md)
   and `labs(alt = )` give every plot alt text, carried into SVG and
@@ -3941,7 +3944,7 @@ reads more of it back:
   [`outline()`](https://r-vellum.github.io/vellumplot/reference/outline.md),
   [`shadow()`](https://r-vellum.github.io/vellumplot/reference/shadow.md)),
   gradient fills,
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   rendering and `blend =` modes.
 
 - [`hconcat()`](https://r-vellum.github.io/vellumplot/reference/concat.md),

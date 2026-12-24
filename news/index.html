@@ -13,7 +13,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -137,7 +137,7 @@
 <li><p><code><a href="../reference/mark_text.html">mark_text()</a></code> and <code><a href="../reference/mark_text.html">mark_label()</a></code> draw a <code>family</code> or <code>fontface</code> column per label, and leave out a label of size 0 instead of failing (<a href="https://github.com/r-vellum/vellumplot/issues/672" class="external-link">#672</a>, <a href="https://github.com/r-vellum/vellumplot/issues/691" class="external-link">#691</a>).</p></li>
 <li><p><code><a href="../reference/mark_text.html">mark_label()</a></code> draws its text in <code>family</code> and <code>fontface</code> and places the box with <code>hjust</code> and <code>vjust</code>, as <code>geom_label()</code> does (<a href="https://github.com/r-vellum/vellumplot/issues/658" class="external-link">#658</a>).</p></li>
 <li><p><code><a href="../reference/mark_text.html">mark_label()</a></code> legend keys are sized like the label boxes, in the layer’s font, and key a mapped <code>size</code>, <code>linewidth</code> or <code>linetype</code> with boxed letters, as <code>draw_key_label()</code> does (<a href="https://github.com/r-vellum/vellumplot/issues/682" class="external-link">#682</a>, <a href="https://github.com/r-vellum/vellumplot/issues/664" class="external-link">#664</a>).</p></li>
-<li><p>An <code><a href="../reference/md.html">md()</a></code> title, subtitle or caption draws inline math with spaces once, not once per word (<a href="https://github.com/r-vellum/vellumplot/issues/687" class="external-link">#687</a>).</p></li>
+<li><p>An <code><a href="../reference/vl_md.html">md()</a></code> title, subtitle or caption draws inline math with spaces once, not once per word (<a href="https://github.com/r-vellum/vellumplot/issues/687" class="external-link">#687</a>).</p></li>
 <li><p>A plot knitted more than once to an HTML page gets its own SVG title, description and clip ids each time (<a href="https://github.com/r-vellum/vellumplot/issues/703" class="external-link">#703</a>).</p></li>
 </ul></div>
 <div class="section level4">
@@ -403,7 +403,7 @@
 <li><p><code><a href="../reference/position.html">position_nudge()</a></code> shifts a mark’s whole x and y families (<code>xmin</code>, <code>xend</code>, …), as ggplot2 does.</p></li>
 <li><p>Secondary axes draw tick marks, using the axis’s <code>axis.ticks</code> element.</p></li>
 <li><p>Long axis titles, composition titles, subtitles and captions, and cell titles wrap to their room; one that does not fit even wrapped is left out with the overrun warning.</p></li>
-<li><p>A long <code><a href="../reference/md.html">md()</a></code> title, subtitle or caption wraps by its rich runs, keeping each run’s style; CJK text breaks between characters, as does a word longer than the line.</p></li>
+<li><p>A long <code><a href="../reference/vl_md.html">md()</a></code> title, subtitle or caption wraps by its rich runs, keeping each run’s style; CJK text breaks between characters, as does a word longer than the line.</p></li>
 <li><p>A legend with more keys than its page has room for splits into columns (beside the panels) or rows (above or below) and is left out with the overrun warning when it still does not fit, including when its key columns would take more than two thirds of the width.</p></li>
 <li><p>A legend above or below the panels wraps its guides into rows, and one beside them wraps into columns that keep clear of the title bands.</p></li>
 <li><p>Legends that do not fit are left out with the overrun warning in aligned compositions (per cell, and the collected legend in the drop order) and in independent compositions, instead of squeezing the cells.</p></li>
@@ -534,7 +534,7 @@
 <li><p>An axis no layer maps directly is titled by its mapped range (<code>xmin</code>, <code>ymin</code>), as in ggplot2, and an inconsistent ribbon is an error.</p></li>
 <li><p><code><a href="../reference/mark_point.html">mark_line()</a></code>, <code><a href="../reference/mark_polygon.html">mark_path()</a></code> and <code><a href="../reference/mark_area.html">mark_step()</a></code> count a missing value in their “Removed n rows” warning, and a path’s warning names <code><a href="../reference/mark_polygon.html">mark_path()</a></code>.</p></li>
 <li><p>A scale name or guide title given as a plotmath <code><a href="https://rdrr.io/r/base/expression.html" class="external-link">expression()</a></code> or quoted call is typeset as math, as in <code><a href="../reference/labs.html">labs()</a></code>.</p></li>
-<li><p>The alt text and the SVG’s <code>&lt;title&gt;</code>/<code>&lt;desc&gt;</code> read <code><a href="../reference/tex.html">tex()</a></code>, <code><a href="../reference/tex.html">plotmath()</a></code> and inline <code><a href="../reference/md.html">md()</a></code> math as plain text with Unicode symbols instead of TeX source.</p></li>
+<li><p>The alt text and the SVG’s <code>&lt;title&gt;</code>/<code>&lt;desc&gt;</code> read <code><a href="../reference/vl_tex.html">tex()</a></code>, <code><a href="../reference/vl_tex.html">plotmath()</a></code> and inline <code><a href="../reference/vl_md.html">md()</a></code> math as plain text with Unicode symbols instead of TeX source.</p></li>
 <li><p>A plot of reference rules alone, such as <code>mark_rule(x = col)</code>, draws over an empty cross axis instead of failing with “No layer maps y”.</p></li>
 <li><p>A wrapped discrete x tick label hyphenates a word wider than its share of the panel across up to three lines instead of running into its neighbour.</p></li>
 <li><p>An area or ribbon leaves a gap at a missing value, as a line does; in a stack the groups above keep their place, and the rows count once in the “Removed n rows” warning.</p></li>
@@ -617,14 +617,14 @@
 <h2 class="pkg-version" data-toc-text="0.23.0" id="vellumplot-0230">vellumplot 0.23.0<a class="anchor" aria-label="anchor" href="#vellumplot-0230"></a></h2>
 <div class="section level3">
 <h3 id="new-features-0-23-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-23-0"></a></h3>
-<ul><li><p>Math labels work wherever a plot draws text: <code><a href="../reference/tex.html">tex()</a></code> and <code><a href="../reference/tex.html">plotmath()</a></code> are re-exported from vellum and <code><a href="../reference/md.html">md()</a></code> takes inline math between <code>$</code> signs, in <code><a href="../reference/labs.html">labs()</a></code> titles, discrete legend <code>labels =</code> lists, <code><a href="../reference/mark_text.html">mark_text()</a></code>, <code><a href="../reference/mark_text.html">mark_label()</a></code> and <code><a href="../reference/annotate.html">annotate()</a></code>.</p></li>
+<ul><li><p>Math labels work wherever a plot draws text: <code><a href="../reference/vl_tex.html">tex()</a></code> and <code><a href="../reference/vl_tex.html">plotmath()</a></code> are re-exported from vellum and <code><a href="../reference/vl_md.html">md()</a></code> takes inline math between <code>$</code> signs, in <code><a href="../reference/labs.html">labs()</a></code> titles, discrete legend <code>labels =</code> lists, <code><a href="../reference/mark_text.html">mark_text()</a></code>, <code><a href="../reference/mark_text.html">mark_label()</a></code> and <code><a href="../reference/annotate.html">annotate()</a></code>.</p></li>
 <li><p><code><a href="../reference/mark_text.html">mark_text()</a></code> and <code><a href="../reference/mark_text.html">mark_label()</a></code> gain <code>parse = TRUE</code> to read labels as plotmath, as in ggplot2.</p></li>
 <li><p><code><a href="../reference/labellers.html">label_parsed()</a></code> typesets facet strips from plotmath values.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-23-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-23-0"></a></h3>
 <ul><li><p>Rich labels in a discrete legend, a mixed list in <code><a href="../reference/mark_text.html">mark_text()</a></code>, <code>annotate("text", label = md(...))</code> and <code><a href="../reference/mark_text.html">mark_label()</a></code> draw correctly.</p></li>
-<li><p>Alt text, accessible names and legend tooltips use a rich label’s text (an <code><a href="../reference/md.html">md()</a></code> label’s words, a <code><a href="../reference/tex.html">tex()</a></code> label’s source).</p></li>
+<li><p>Alt text, accessible names and legend tooltips use a rich label’s text (an <code><a href="../reference/vl_md.html">md()</a></code> label’s words, a <code><a href="../reference/vl_tex.html">tex()</a></code> label’s source).</p></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -898,7 +898,7 @@
 <li><p>An all-missing aesthetic, or a continuous scale with no data and no limits, draws no legend.</p></li>
 <li><p>A two-vertex graph on the default stress layout no longer warns about data length.</p></li>
 <li><p>Faceted interactive plots without a <code>data_id</code> key elements as <code>"&lt;panel&gt;:&lt;row&gt;"</code>, so hovering one panel no longer lights up unrelated marks in others.</p></li>
-<li><p><code><a href="../reference/md.html">md()</a></code>, <code><a href="../reference/vl_pattern.html">vl_pattern()</a></code>, <code><a href="../reference/sketch.html">sketch()</a></code>, <code><a href="../reference/gradients.html">linear_gradient()</a></code> and <code><a href="../reference/gradients.html">radial_gradient()</a></code> are re-exported from vellum, so attaching both packages reports no conflicts.</p></li>
+<li><p><code><a href="../reference/vl_md.html">md()</a></code>, <code><a href="../reference/vl_pattern.html">vl_pattern()</a></code>, <code><a href="../reference/vl_sketch.html">sketch()</a></code>, <code><a href="../reference/gradients.html">linear_gradient()</a></code> and <code><a href="../reference/gradients.html">radial_gradient()</a></code> are re-exported from vellum, so attaching both packages reports no conflicts.</p></li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1178,7 +1178,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="minor-improvements-and-fixes-0-5-0">Minor improvements and fixes<a class="anchor" aria-label="anchor" href="#minor-improvements-and-fixes-0-5-0"></a></h3>
-<ul><li>Rich <code><a href="../reference/md.html">md()</a></code> legend titles are measured, so they no longer clip.</li>
+<ul><li>Rich <code><a href="../reference/vl_md.html">md()</a></code> legend titles are measured, so they no longer clip.</li>
 </ul></div>
 </div>
     <div class="section level2">
@@ -1220,7 +1220,7 @@
 <h3 id="new-features-0-3-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-3-0"></a></h3>
 <ul><li><p><code><a href="../reference/mark_contour.html">mark_contour()</a></code> and <code><a href="../reference/mark_contour.html">mark_contour_filled()</a></code> draw 2-D density contours or contour a supplied <code>z</code> surface.</p></li>
 <li><p><code><a href="../reference/scale_x_binned.html">scale_x_binned()</a></code> and <code><a href="../reference/scale_x_binned.html">scale_y_binned()</a></code> bin a continuous axis.</p></li>
-<li><p><code><a href="../reference/mark_text.html">mark_text()</a></code> draws rich <code><a href="../reference/md.html">md()</a></code> labels and multi-line labels.</p></li>
+<li><p><code><a href="../reference/mark_text.html">mark_text()</a></code> draws rich <code><a href="../reference/vl_md.html">md()</a></code> labels and multi-line labels.</p></li>
 <li><p><code><a href="../reference/plot_alt.html">plot_alt()</a></code> and <code>labs(alt = )</code> give every plot alt text, carried into SVG and tagged PDF output.</p></li>
 <li><p><code>colour =</code> works as an alias for <code>color</code>, and <code>scale_colour_*()</code> aliases are added.</p></li>
 </ul></div>
@@ -1267,7 +1267,7 @@
 <li><p><code><a href="../reference/mark_datashade.html">mark_datashade()</a></code> and <code>mark_point(auto = TRUE)</code> for large point clouds.</p></li>
 <li><p>Cartesian, flipped, fixed and polar coordinate systems.</p></li>
 <li><p><code><a href="../reference/theme_gray.html">theme_gray()</a></code>, <code><a href="../reference/theme_gray.html">theme_minimal()</a></code>, <code><a href="../reference/theme_gray.html">theme_bw()</a></code>, <code><a href="../reference/theme_gray.html">theme_classic()</a></code>, <code><a href="../reference/theme_gray.html">theme_void()</a></code>, <code><a href="../reference/theme_gray.html">theme_cyberpunk()</a></code>, <code><a href="../reference/theme_sketch.html">theme_sketch()</a></code> and <code><a href="../reference/theme_gray.html">theme()</a></code>.</p></li>
-<li><p>Effects (<code><a href="../reference/glow.html">glow()</a></code>, <code><a href="../reference/outline.html">outline()</a></code>, <code><a href="../reference/shadow.html">shadow()</a></code>), gradient fills, <code><a href="../reference/sketch.html">sketch()</a></code> rendering and <code>blend =</code> modes.</p></li>
+<li><p>Effects (<code><a href="../reference/glow.html">glow()</a></code>, <code><a href="../reference/outline.html">outline()</a></code>, <code><a href="../reference/shadow.html">shadow()</a></code>), gradient fills, <code><a href="../reference/vl_sketch.html">sketch()</a></code> rendering and <code>blend =</code> modes.</p></li>
 <li><p><code><a href="../reference/concat.html">hconcat()</a></code>, <code><a href="../reference/concat.html">vconcat()</a></code>, <code><a href="../reference/concat.html">concat()</a></code>, <code><a href="../reference/concat.html">wrap_plots()</a></code>, <code><a href="../reference/inset.html">inset()</a></code>, <code><a href="../reference/compose_annotation.html">compose_annotation()</a></code> and <code><a href="../reference/repeat_.html">repeat_()</a></code> compose plots.</p></li>
 <li><p><code><a href="../reference/mark_sf.html">mark_sf()</a></code> and <code><a href="../reference/coord_sf.html">coord_sf()</a></code> draw maps; binned colour scales for choropleths.</p></li>
 <li><p><code><a href="../reference/vgraph.html">vgraph()</a></code>, <code><a href="../reference/mark_graph.html">mark_edges()</a></code>, <code><a href="../reference/mark_graph.html">mark_nodes()</a></code>, <code><a href="../reference/mark_graph.html">mark_node_text()</a></code> and <code><a href="../reference/scale_edge_width.html">scale_edge_width()</a></code> draw networks.</p></li>

@@ -116,7 +116,7 @@ mark_bar(
   filled with `fill` inside a `color` outline), or an **SVG icon** — a
   path `d` string or a `.svg` file — drawn as a crisp vector marker. A
   `.svg` file's icon is sized by the file's `viewBox`, as
-  [`vellum::svg_grob()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+  [`vellum::vl_svg_grob()`](https://r-vellum.github.io/vellum/reference/vl_svg_path.html)
   sizes it, and reading one needs the xml2 package. Use a literal string
   (or `!!` a variable holding one) for a constant icon, map `shape` and
   pass icons to
@@ -157,11 +157,11 @@ mark_bar(
   as a datashaded density raster (see
   [`mark_datashade()`](https://r-vellum.github.io/vellumplot/reference/mark_datashade.md))
   instead of individual vector marks: points bin into a density grid
-  ([`vellum::datashade()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)),
+  ([`vellum::vl_datashade()`](https://r-vellum.github.io/vellum/reference/vl_datashade.html)),
   dense lines/steps rasterise as connected polylines
-  ([`vellum::datashade_lines()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)),
+  ([`vellum::vl_datashade_lines()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html)),
   and segments/edges as independent segments
-  ([`vellum::datashade_segments()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)).
+  ([`vellum::vl_datashade_segments()`](https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html)).
   The datashaded line/segment output is `dynspread`-ed so thin marks
   stay visible (see the `spread` argument of
   [`mark_datashade()`](https://r-vellum.github.io/vellumplot/reference/mark_datashade.md)).
@@ -195,7 +195,7 @@ mark_bar(
 - sketch:
 
   A
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   spec giving this layer a hand-drawn look (wobbly outlines, hachure
   fills), `NA`/`FALSE` to force it crisp (overriding a plot-wide
   [`theme_sketch()`](https://r-vellum.github.io/vellumplot/reference/theme_sketch.md)),
@@ -317,12 +317,12 @@ by an interactive host without changing what a static render draws:
 - `data_id` — a per-element **data key** (e.g. `data_id = model`).
   Emitted by the SVG backend as `data-key` on each element and returned
   by
-  [`vellum::scene_model()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html);
+  [`vellum::vl_scene_model()`](https://r-vellum.github.io/vellum/reference/vl_scene_model.html);
   it is the join key a host uses to map a hover/click back to a datum,
   and to link the same datum across views.
 
 - `tooltip` — per-element tooltip text (a column expression or a
-  constant), surfaced in `scene_model()` metadata. On a statistical
+  constant), surfaced in `vl_scene_model()` metadata. On a statistical
   mark, `tooltip = after_stat(count)` (any
   [`after_stat()`](https://r-vellum.github.io/vellumplot/reference/after_stat.md)
   expression, also for the other arguments here) is evaluated against
@@ -358,10 +358,10 @@ one element has no single value for it and is dropped with a warning; a
 `data_id` dropped so leaves the elements a default key, so the values
 that are kept still reach them.
 
-How these flow into the vellum scene (the `scene_model()` element table,
-the SVG `data-key` / `data-vellum-*` attributes, and the reserved `meta`
-key vocabulary) is described in vellum's "The scene contract" vignette
-(`vignette("scene-contract", package = "vellum")`).
+How these flow into the vellum scene (the `vl_scene_model()` element
+table, the SVG `data-key` / `data-vellum-*` attributes, and the reserved
+`meta` key vocabulary) is described in vellum's "The scene contract"
+vignette (`vignette("scene-contract", package = "vellum")`).
 
 ## Examples
 

@@ -72,7 +72,7 @@ element_blank()
 - sketch:
 
   For `element_line()` / `element_rect()`, a
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   spec giving that theme element (gridlines, axis lines, ticks,
   panel/strip/legend backgrounds) a hand-drawn look, `NA` to force it
   crisp, or `NULL` (default) to inherit from its parent element / the

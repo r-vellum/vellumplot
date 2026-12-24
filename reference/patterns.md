@@ -2,7 +2,7 @@
 
 Build a tiling **pattern** to use as a constant `fill` value on a filled
 mark, the texture counterpart of
-[`linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md).
+[`vl_linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md).
 Distinguishing regions by texture (not only hue) keeps a plot legible in
 greyscale print and under colour-vision deficiency. Each constructor
 assembles a small tile and returns a `vellum_pattern` (via
@@ -98,7 +98,7 @@ at extreme magnification it can soften; at ordinary sizes it is crisp.
 
 ## See also
 
-[`linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md),
+[`vl_linear_gradient()`](https://r-vellum.github.io/vellumplot/reference/gradients.md),
 [`vellum::vl_pattern()`](https://r-vellum.github.io/vellum/reference/vl_pattern.html)
 
 ## Examples

@@ -27,7 +27,7 @@ mapped automatically, so bare mark_edges() |&amp;gt; mark_nodes() just works."><
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -285,7 +285,7 @@ arrowhead (igraph's <code>edge.gradient</code>). Ignored with <code>routing = "e
 
 <dt id="arg-auto">auto<a class="anchor" aria-label="anchor" href="#arg-auto"></a></dt>
 <dd><p>For <code>mark_edges()</code>, <code>TRUE</code> to datashade a large graph's edges as a
-density raster (<code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::datashade_segments()</a></code>) once the edge count exceeds
+density raster (<code><a href="https://r-vellum.github.io/vellum/reference/vl_datashade_lines.html" class="external-link">vellum::vl_datashade_segments()</a></code>) once the edge count exceeds
 the datashade threshold, instead of drawing each edge as a vector segment —
 the fast, overplotting-honest path for hairballs. The device-space refinements
 of the vector path (parallel-edge offsets, node-boundary caps, arrowheads,
@@ -303,7 +303,7 @@ teardrop self-loops) do not apply to the rasterised edges.</p></dd>
 
 
 <dt id="arg-sketch">sketch<a class="anchor" aria-label="anchor" href="#arg-sketch"></a></dt>
-<dd><p>A <code><a href="sketch.html">sketch()</a></code> spec giving the layer a hand-drawn look,
+<dd><p>A <code><a href="vl_sketch.html">vl_sketch()</a></code> spec giving the layer a hand-drawn look,
 <code>NA</code>/<code>FALSE</code> to force it crisp, or <code>NULL</code> (default) to inherit.</p></dd>
 
 

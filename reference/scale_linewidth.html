@@ -19,7 +19,7 @@ package) and a line-width legend is drawn automatically."><meta property="og:ima
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -148,9 +148,9 @@ range), or a <code>function(x, range)</code>.</p></dd>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>On <code><a href="mark_point.html">mark_line()</a></code> and <code><a href="mark_area.html">mark_step()</a></code>, a mapped <code>linewidth</code> draws each series as
 <strong>one continuous stroke whose width tapers smoothly</strong> between the values at
-its vertices (via vellum's <code>lines_grob(lwd_profile = )</code>). The stroke is built
+its vertices (via vellum's <code>vl_lines_grob(lwd_profile = )</code>). The stroke is built
 as a filled outline at render time, so it looks the same in PNG, SVG and PDF
-and stays one element per series in <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::scene_model()</a></code> and the SVG. A
+and stays one element per series in <code><a href="https://r-vellum.github.io/vellum/reference/vl_scene_model.html" class="external-link">vellum::vl_scene_model()</a></code> and the SVG. A
 constant <code>linewidth =</code> is unaffected and still draws an ordinary stroke.</p>
 <p>A tapered stroke has one colour and no dash pattern, so a series falls back to
 <strong>one segment per span</strong> – each at the mean of its two endpoint widths, so

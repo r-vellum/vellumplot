@@ -95,7 +95,6 @@
 <url><loc>https://r-vellum.github.io/vellumplot/reference/mark_tile.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/mark_violin.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/mcp_serve.html</loc></url>
-<url><loc>https://r-vellum.github.io/vellumplot/reference/md.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/motion.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/outline.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/pattern_hatch.html</loc></url>
@@ -138,13 +137,11 @@
 <url><loc>https://r-vellum.github.io/vellumplot/reference/select_neighbours.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/select_point.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/shadow.html</loc></url>
-<url><loc>https://r-vellum.github.io/vellumplot/reference/sketch.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/spec_diagnose.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/spec_fields.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/spec_schema.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/spec_to_json.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.html</loc></url>
-<url><loc>https://r-vellum.github.io/vellumplot/reference/tex.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/theme_brand.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/theme_gray.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/theme_sketch.html</loc></url>
@@ -157,7 +154,10 @@
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vellumplot-package.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vgraph.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vhierarchy.html</loc></url>
+<url><loc>https://r-vellum.github.io/vellumplot/reference/vl_md.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vl_pattern.html</loc></url>
+<url><loc>https://r-vellum.github.io/vellumplot/reference/vl_sketch.html</loc></url>
+<url><loc>https://r-vellum.github.io/vellumplot/reference/vl_tex.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vplot.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vplot_ask.html</loc></url>
 <url><loc>https://r-vellum.github.io/vellumplot/reference/vsankey.html</loc></url>

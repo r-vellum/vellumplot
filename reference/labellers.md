@@ -54,7 +54,7 @@ as_labeller(x, default = label_value, multi_line = TRUE)
 
 `label_value()` and `label_both()` return a list of character vectors,
 `label_parsed()` a list of lists of
-[`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md)
+[`vl_tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md)
 labels. `label_wrap_gen()` and `as_labeller()` return a labeller
 function.
 
@@ -67,7 +67,7 @@ function.
 - `label_parsed()` reads each value as R's plotmath notation and
   typesets it as math (`"alpha[1]"` shows as a subscripted alpha), as
   ggplot2's `label_parsed()` does; see
-  [`plotmath()`](https://r-vellum.github.io/vellumplot/reference/tex.md).
+  [`vl_plotmath()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md).
   With several facet variables, `multi_line = FALSE` joins them as
   plotmath's `list(a, b)`.
 
@@ -92,9 +92,9 @@ A labeller is a function of one argument, `labels`: a data frame with
 one character column per facet variable (named after it) and one row per
 strip. It returns a list of character vectors, one per line of the strip
 (or of lists of rich labels,
-[`md()`](https://r-vellum.github.io/vellumplot/reference/md.md) or
-[`tex()`](https://r-vellum.github.io/vellumplot/reference/tex.md), as
-`label_parsed()` does). With several facet variables on one side,
+[`vl_md()`](https://r-vellum.github.io/vellumplot/reference/vl_md.md) or
+[`vl_tex()`](https://r-vellum.github.io/vellumplot/reference/vl_tex.md),
+as `label_parsed()` does). With several facet variables on one side,
 `multi_line = TRUE` puts each variable on its own line of the strip, and
 `multi_line = FALSE` joins them into one line, separated by `", "`.
 

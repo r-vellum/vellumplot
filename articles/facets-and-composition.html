@@ -41,7 +41,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -928,9 +928,9 @@
 <span>  <span class="fu"><a href="../reference/mark_point.html">mark_point</a></span><span class="op">(</span>x <span class="op">=</span> <span class="va">wt</span>, y <span class="op">=</span> <span class="va">mpg</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/facet_wrap.html">facet_wrap</a></span><span class="op">(</span><span class="op">~</span><span class="va">cyl</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/documents.html">vl_pdf_pages</a></span><span class="op">(</span><span class="st">"by-cylinder.pdf"</span><span class="op">)</span></span></code></pre></div>
-<p>For a slide deck you can edit, <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::pptx_pages()</a></code> takes the same kind of list and writes one PowerPoint slide per plot, as editable shapes (see <a href="vellumplot.html#saving-to-powerpoint">Saving to PowerPoint</a>):</p>
+<p>For a slide deck you can edit, <code><a href="https://r-vellum.github.io/vellum/reference/vl_pptx_pages.html" class="external-link">vellum::vl_pptx_pages()</a></code> takes the same kind of list and writes one PowerPoint slide per plot, as editable shapes (see <a href="vellumplot.html#saving-to-powerpoint">Saving to PowerPoint</a>):</p>
 <div class="sourceCode" id="cb27"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">pptx_pages</a></span><span class="op">(</span><span class="va">report</span>, <span class="st">"report.pptx"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">vellum</span><span class="fu">::</span><span class="fu"><a href="https://r-vellum.github.io/vellum/reference/vl_pptx_pages.html" class="external-link">vl_pptx_pages</a></span><span class="op">(</span><span class="va">report</span>, <span class="st">"report.pptx"</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/documents.html">vl_render_all()</a></code> goes the other way: a list of plots to <em>separate</em> files, rendered across CPU cores. Each plot is one independent job, so the work parallelises cleanly (via process forks on Linux; on macOS in turn unless <code>workers</code> is given, and sequentially on Windows) and the output is byte-identical to rendering them one by one. When the list is named, <code>paths</code> may be a single directory and each plot lands in <code>&lt;name&gt;.png</code>:</p>
 <div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/documents.html">vl_render_all</a></span><span class="op">(</span></span>

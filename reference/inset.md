@@ -92,7 +92,7 @@ compositions are entered (in `inset(hconcat(inset(a, x), b), y)`, `y` is
 `inset-1` and `x` `inset-2`). Its viewport is named by the scope,
 `"cell-<n>-inset-<j>"` (`"cell-1-inset-1"` for an inset over one plot),
 so it can be found with
-[`vellum::node_names()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+[`vellum::vl_node_names()`](https://r-vellum.github.io/vellum/reference/vl_node_names.html)
 and stays unique when several cells carry insets.
 
 An interactive inset's mark keys start with its scope,

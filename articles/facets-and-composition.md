@@ -533,14 +533,14 @@ vplot(mtcars) |>
 ```
 
 For a slide deck you can edit,
-[`vellum::pptx_pages()`](https://r-vellum.github.io/vellum/reference/vellum-deprecated.html)
+[`vellum::vl_pptx_pages()`](https://r-vellum.github.io/vellum/reference/vl_pptx_pages.html)
 takes the same kind of list and writes one PowerPoint slide per plot, as
 editable shapes (see [Saving to
 PowerPoint](https://r-vellum.github.io/vellumplot/articles/vellumplot.html#saving-to-powerpoint)):
 
 ``` r
 
-vellum::pptx_pages(report, "report.pptx")
+vellum::vl_pptx_pages(report, "report.pptx")
 ```
 
 [`vl_render_all()`](https://r-vellum.github.io/vellumplot/reference/documents.md)

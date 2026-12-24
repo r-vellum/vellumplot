@@ -65,7 +65,7 @@ mark_donut(
 - sketch:
 
   A
-  [`sketch()`](https://r-vellum.github.io/vellumplot/reference/sketch.md)
+  [`vl_sketch()`](https://r-vellum.github.io/vellumplot/reference/vl_sketch.md)
   spec giving the layer a hand-drawn look, or `NULL` (default) to
   inherit.
 

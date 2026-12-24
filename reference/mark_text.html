@@ -17,7 +17,7 @@ the font size in points; angle (degrees) may be mapped or constant."><meta prope
 
     <a class="navbar-brand me-2" href="../index.html">vellumplot</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.31.0.9001</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -239,8 +239,8 @@ layer composites as one isolated group (not per element).</p></dd>
 
 <dt id="arg-parse">parse<a class="anchor" aria-label="anchor" href="#arg-parse"></a></dt>
 <dd><p>If <code>TRUE</code>, each label is read as R's plotmath notation and
-typeset as math (see <code><a href="tex.html">plotmath()</a></code>), as in ggplot2. A <code>label</code> can also be a
-rich label itself: one <code><a href="md.html">md()</a></code> or <code><a href="tex.html">tex()</a></code> label for every row, or a list
+typeset as math (see <code><a href="vl_tex.html">vl_plotmath()</a></code>), as in ggplot2. A <code>label</code> can also be a
+rich label itself: one <code><a href="vl_md.html">vl_md()</a></code> or <code><a href="vl_tex.html">vl_tex()</a></code> label for every row, or a list
 with one per row.</p></dd>
 
 
@@ -280,7 +280,7 @@ kept around that box when <code>repel</code> moves labels apart, and draws nothi
 
 
 <dt id="arg-sketch">sketch<a class="anchor" aria-label="anchor" href="#arg-sketch"></a></dt>
-<dd><p>A <code><a href="sketch.html">sketch()</a></code> spec giving this layer a hand-drawn look (wobbly
+<dd><p>A <code><a href="vl_sketch.html">vl_sketch()</a></code> spec giving this layer a hand-drawn look (wobbly
 outlines, hachure fills), <code>NA</code>/<code>FALSE</code> to force it crisp (overriding a
 plot-wide <code><a href="theme_sketch.html">theme_sketch()</a></code>), or <code>NULL</code> (default) to inherit. Geometry marks
 accept it; text, raster, hex and datashade marks do not.</p></dd>
@@ -301,7 +301,7 @@ every other vellumplot outline, not ggplot2's millimetres: the default,
 border's <code>linewidth</code> and <code>linetype</code> may be constants or mapped. <code>text_color</code>
 inks the text in its own colour, leaving <code>color</code> to the border.</p>
 <p>The <code>label</code> for <code>mark_text()</code> may be plain text (embedded newlines <code>\n</code> wrap
-onto stacked lines) or rich <code><a href="https://r-vellum.github.io/vellum/reference/vellum-deprecated.html" class="external-link">vellum::md()</a></code> labels — map <code>label = md(&lt;expr&gt;)</code>
+onto stacked lines) or rich <code><a href="https://r-vellum.github.io/vellum/reference/vl_md.html" class="external-link">vellum::vl_md()</a></code> labels — map <code>label = vl_md(&lt;expr&gt;)</code>
 for a per-datum styled label (bold/italic/super-/subscript/colour). (Rich
 labels are not yet supported by <code>mark_label()</code>'s background box.)</p>
 <p>Set <code>repel = TRUE</code> to move overlapping labels apart with a force-directed
