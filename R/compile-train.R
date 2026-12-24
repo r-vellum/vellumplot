@@ -1702,12 +1702,18 @@ NULL
       })
     dminor <- if (!is.null(scalespec)) scalespec@date_minor_breaks
     if (!is.null(dminor) && !no_data && (is_classed || time_of_day)) {
-      minor_breaks <- .time_minor_breaks(dminor, domain, raw, breaks, aesthetic)
+      minor_breaks <- .time_minor_breaks(
+        dminor,
+        domain,
+        raw,
+        .drawn_majors(breaks, scalespec),
+        aesthetic
+      )
     } else if (!is.null(scalespec) && !is.null(scalespec@minor_breaks)) {
       minor_breaks <- .user_minor_breaks(
         scalespec@minor_breaks,
         brng,
-        breaks,
+        .drawn_majors(breaks, scalespec),
         to_data = function(x) .as_like_time(x, raw),
         to_native = as.numeric
       )
@@ -1777,7 +1783,7 @@ NULL
       minor_breaks <- .user_minor_breaks(
         scalespec@minor_breaks,
         brng,
-        breaks,
+        .drawn_majors(breaks, scalespec),
         to_data = tr$inverse,
         to_native = function(x) suppressWarnings(tr$transform(as.numeric(x)))
       )
@@ -1844,6 +1850,15 @@ NULL
     )
   }
   out
+}
+
+# The major breaks an axis draws, which its minor breaks give way to: none
+# when `breaks = NULL` hides them, so a minor break where a default major
+# would sit stays, as ggplot2's grid keeps it.
+.drawn_majors <- function(breaks, scalespec) {
+  hidden <- .breaks_hidden(scalespec) ||
+    isTRUE(attr(scalespec, "vp_breaks_hidden"))
+  if (hidden) numeric(0) else breaks
 }
 
 # The minor breaks (native) a scale's `minor_breaks` asks for, as ggplot2

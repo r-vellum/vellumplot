@@ -105,10 +105,12 @@ derive <- function() structure(list(), class = "derived")
 # `scalespec` with hidden breaks put back to "compute", for the trainers: a
 # scale with hidden breaks still trains its domain and mapping as usual, and
 # only its ticks (`.train_axis()`) or legend (`.train_aes_scale()`) are
-# dropped afterwards.
+# dropped afterwards. It remembers that they are hidden, as its minor breaks
+# then give way to no major break (`.drawn_majors()`).
 .breaks_computed <- function(scalespec) {
   if (.breaks_hidden(scalespec)) {
     scalespec@breaks <- NULL
+    attr(scalespec, "vp_breaks_hidden") <- TRUE
   }
   scalespec
 }
