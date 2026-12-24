@@ -12,10 +12,10 @@ NULL
 
 # The text margins (mm, t / r / b / l) the titles, axis titles and strip
 # text take when their element sets none (`element_text(margin =)`): the
-# room around their text. A margin does not inherit from the parent
-# element, as in ggplot2, whose complete themes set it on each of these
-# elements. A secondary axis title mirrors its axis's (the top x title takes
-# the bottom one's top margin below it).
+# room around their text. Each of these elements takes its own margin, not
+# one set on a parent element, which matches ggplot2's complete themes,
+# where each of them sets its own. A secondary axis title mirrors its
+# axis's (the top x title takes the bottom one's top margin below it).
 .TEXT_MARGINS <- list(
   plot.title = c(1, 0, 1, 0) * .PAD_MM,
   plot.subtitle = c(1, 0, 1, 0) * .PAD_MM / 2,
@@ -1828,10 +1828,12 @@ NULL
     .strip_probe(c(fa$wrap_labels, fa$col_labels), rt[["strip.text"]]),
     .margin_v(rt[["strip.text"]])
   )
+  # (a row strip's text is turned: its width takes the left and right
+  # margins, as in ggplot2)
   row_strip <- .track_h(
     rt[["strip.text"]],
     .strip_probe(fa$row_labels, rt[["strip.text"]]),
-    .margin_v(rt[["strip.text"]])
+    .margin_h(rt[["strip.text"]])
   )
   gap <- vellum::vl_unit(rt[["panel.spacing"]], "mm")
 

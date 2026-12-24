@@ -49,10 +49,13 @@ element_blank()
 numeric vector of millimetres (recycled to length 4: top, right, bottom,
 left), the room around the text of \code{plot.title}, \code{plot.subtitle},
 \code{plot.caption}, \code{plot.tag}, \code{axis.title.x}, \code{axis.title.y} and
-\code{strip.text}. Set it on those elements themselves: as in ggplot2, a
-margin is not inherited from a parent element such as \code{axis.title}. A
-secondary axis title mirrors its axis's margin (the top x title takes
-the bottom one's top margin below it). Unset, each keeps the room
+\code{strip.text}. A \code{\link[ggplot2:margin]{ggplot2::margin()}} (or any absolute grid unit) is
+converted to millimetres, so \code{margin(t = 20)} is 20 pt, about 7.06 mm.
+Set it on those elements themselves: as in ggplot2's complete themes,
+each of them sets its own margin, so one set on a parent element such
+as \code{axis.title} does not reach them. A secondary axis title mirrors its
+axis's margin (vellumplot has no \code{axis.title.x.top}: the top x title
+takes the bottom one's top margin below it). Unset, each keeps the room
 vellumplot has always given it (for example 1.4 mm above and below the
 plot title). Tick labels and legend text do not take a margin.}
 

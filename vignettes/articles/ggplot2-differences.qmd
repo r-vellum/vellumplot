@@ -690,9 +690,14 @@ which keeps a large layer fast. Use `repel = TRUE` to keep labels apart.
 
 `element_text(margin =)` takes a numeric vector of millimetres (top,
 right, bottom, left), not a `margin()` in points. It applies to the plot
-title, subtitle, caption and tag, the axis titles and the facet strip text,
-and, as in ggplot2, only when set on the element itself, not inherited from
-a parent such as `axis.title`. Unset, they keep vellumplot's spacing rather
+title, subtitle, caption and tag, the axis titles and the facet strip text
+(a `ggplot2::margin()` is converted from points), when set on the element
+itself. That matches ggplot2's complete themes, where each of these
+elements sets its own margin, so one set on a parent such as `axis.title`
+does not reach them. vellumplot has no `axis.title.x.top` or
+`axis.title.y.right`: a secondary axis title mirrors its axis's title
+margin, so the top x title takes the bottom one's top margin below it, and
+the right y title the left one's right margin on its left. Unset, they keep vellumplot's spacing rather
 than ggplot2 4.x's: 1.4 mm above and below the title (ggplot2: 5.5 pt, about
 1.9 mm, below it only), 0.7 mm above and below the subtitle, caption and
 tag, 0.7 mm either side of an axis title (ggplot2: 2.75 pt, about 1 mm, on

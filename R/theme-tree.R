@@ -414,9 +414,9 @@ NULL
   for (slot in .DRAWN_LEAVES) {
     out[[slot]] <- .resolve_slot(slot, theme, cache)
   }
-  # A text margin is the element's own, not inherited, as in ggplot2, whose
-  # complete themes set one on each element that takes it; unset, it is
-  # the default room (`.TEXT_MARGINS`).
+  # A text margin is the element's own, not one set on a parent element:
+  # this matches ggplot2's complete themes, where each element that takes a
+  # margin sets its own. Unset, it is the default room (`.TEXT_MARGINS`).
   for (slot in names(.TEXT_MARGINS)) {
     el <- out[[slot]]
     if (!S7::S7_inherits(el, .element_text)) {

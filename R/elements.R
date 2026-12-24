@@ -65,10 +65,13 @@ NULL
 #'   numeric vector of millimetres (recycled to length 4: top, right, bottom,
 #'   left), the room around the text of `plot.title`, `plot.subtitle`,
 #'   `plot.caption`, `plot.tag`, `axis.title.x`, `axis.title.y` and
-#'   `strip.text`. Set it on those elements themselves: as in ggplot2, a
-#'   margin is not inherited from a parent element such as `axis.title`. A
-#'   secondary axis title mirrors its axis's margin (the top x title takes
-#'   the bottom one's top margin below it). Unset, each keeps the room
+#'   `strip.text`. A [ggplot2::margin()] (or any absolute grid unit) is
+#'   converted to millimetres, so `margin(t = 20)` is 20 pt, about 7.06 mm.
+#'   Set it on those elements themselves: as in ggplot2's complete themes,
+#'   each of them sets its own margin, so one set on a parent element such
+#'   as `axis.title` does not reach them. A secondary axis title mirrors its
+#'   axis's margin (vellumplot has no `axis.title.x.top`: the top x title
+#'   takes the bottom one's top margin below it). Unset, each keeps the room
 #'   vellumplot has always given it (for example 1.4 mm above and below the
 #'   plot title). Tick labels and legend text do not take a margin.
 #' @param weight Font weight for text: a number from `100` to `900` in steps
@@ -107,10 +110,8 @@ element_text <- function(
   weight = NULL
 ) {
   colour <- colour %||% color
-  if (!is.null(margin)) {
-    margin <- rep_len(margin, 4L)
-  }
   call <- environment()
+  margin <- .check_text_margin(margin, call)
   .check_el_gpar(
     list(
       colour = colour,
@@ -710,4 +711,62 @@ print.rel <- function(x, ...) {
     s$seed <- s$seed + offset
     s
   }
+}
+
+# An `element_text()` margin as 4 millimetres (t, r, b, l), or NULL: 1, 2
+# (vertical, horizontal) or 4 finite non-negative numbers of millimetres,
+# or an absolute grid unit such as a `ggplot2::margin()` (points by
+# default), converted to millimetres.
+.check_text_margin <- function(margin, call = rlang::caller_env()) {
+  if (is.null(margin)) {
+    return(NULL)
+  }
+  if (inherits(margin, "unit")) {
+    margin <- .unit_to_mm(margin, call)
+  }
+  if (
+    !is.numeric(margin) ||
+      !length(margin) %in% c(1L, 2L, 4L) ||
+      any(!is.finite(margin)) ||
+      any(margin < 0)
+  ) {
+    cli::cli_abort(
+      c(
+        "{.arg margin} must be 1, 2 or 4 non-negative numbers of millimetres (top, right, bottom, left), or a {.fn ggplot2::margin}.",
+        x = if (is.atomic(margin)) {
+          "Got {.val {margin}}."
+        } else {
+          "Got {.obj_type_friendly {margin}}."
+        }
+      ),
+      call = call
+    )
+  }
+  rep_len(as.numeric(margin), 4L)
+}
+
+# The millimetres in a grid unit vector `u` of absolute units (`pt`,
+# `bigpts`, `mm`, `cm`, `inches`, `picas`, ...); relative units (`npc`,
+# `lines`, `char`) have no fixed length and are refused.
+.unit_to_mm <- function(u, call = rlang::caller_env()) {
+  mm_per <- c(
+    points = 25.4 / 72.27,
+    pt = 25.4 / 72.27,
+    bigpts = 25.4 / 72,
+    mm = 1,
+    cm = 10,
+    inches = 25.4,
+    picas = 12 * 25.4 / 72.27,
+    dida = 25.4 / 72.27 * 1238 / 1157,
+    cicero = 12 * 25.4 / 72.27 * 1238 / 1157,
+    scaledpts = 25.4 / 72.27 / 65536
+  )
+  type <- grid::unitType(u)
+  if (!all(type %in% names(mm_per))) {
+    cli::cli_abort(
+      "{.arg margin} must be in absolute units such as {.val pt} or {.val mm}, not {.val {setdiff(type, names(mm_per))}}.",
+      call = call
+    )
+  }
+  as.numeric(u) * unname(mm_per[type])
 }

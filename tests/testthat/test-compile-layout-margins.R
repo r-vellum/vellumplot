@@ -95,3 +95,39 @@ test_that("a secondary axis title mirrors its axis's margins", {
   expect_identical(.margin_shift(el), c(1, 1))
   expect_identical(.el_margin(element_blank()), c(0, 0, 0, 0))
 })
+
+test_that("a row strip's width takes its left and right margins", {
+  p <- vplot(mtcars, width = 5, height = 4) |>
+    mark_point(x = wt, y = mpg) |>
+    facet_grid(rows = vars(cyl))
+  strip_w <- function(p) {
+    tk <- .plan_plot(p, ctx = NULL)$tracks
+    tk$mm[tk$id == "strip-row"][1]
+  }
+  # 20 mm more left and right, none more above and below
+  wide <- p |>
+    theme(strip.text = element_text(margin = c(1.4, 11.4, 1.4, 11.4)))
+  expect_equal(strip_w(wide) - strip_w(p), 20)
+  tall <- p |>
+    theme(strip.text = element_text(margin = c(11.4, 1.4, 11.4, 1.4)))
+  expect_equal(strip_w(tall), strip_w(p))
+})
+
+test_that("a margin is millimetres, or a ggplot2 margin() converted from points", {
+  expect_identical(element_text(margin = 2)@margin, c(2, 2, 2, 2))
+  expect_identical(element_text(margin = c(1, 2))@margin, c(1, 2, 1, 2))
+  pt <- 25.4 / 72.27
+  u <- structure(
+    grid::unit(c(20, 0, 10, 0), "pt"),
+    class = c("margin", class(grid::unit(1, "pt")))
+  )
+  expect_equal(element_text(margin = u)@margin, c(20, 0, 10, 0) * pt)
+  expect_equal(element_text(margin = grid::unit(1, "cm"))@margin, rep(10, 4))
+  expect_snapshot(error = TRUE, {
+    element_text(margin = "a")
+    element_text(margin = -1)
+    element_text(margin = c(1, NA, 1, 1))
+    element_text(margin = 1:3)
+    element_text(margin = grid::unit(1, "npc"))
+  })
+})
