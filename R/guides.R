@@ -984,6 +984,10 @@ guide_axis_logticks <- function(
     "bar_ticks_colour",
     "bar_label_pos"
   )
+  # (a bins legend labels its boundaries with the scale's labels)
+  if (isTRUE(sc$bins)) {
+    drop <- setdiff(drop, "bin_labels")
+  }
   sc[intersect(drop, names(sc))] <- NULL
   sc$type <- "discrete"
   sc$levels <- k$levels
@@ -1021,8 +1025,15 @@ guide_axis_logticks <- function(
   sc$colors <- unname(cb$values)
   sc$breaks <- cb$bounds
   sc$bin_labels <- cb$labels
+  # the outer boundaries under `show.limits` or where they are breaks, and
+  # none whose label is missing
   limits <- isTRUE(sc$show_limits)
-  sc$bin_shown <- c(limits, rep(TRUE, max(n - 2L, 0L)), limits)[seq_len(n)]
+  shown <- c(limits, rep(TRUE, max(n - 2L, 0L)), limits)[seq_len(n)]
+  shown <- shown | cb$is_break
+  if (!is.null(cb$labels)) {
+    shown <- shown & !is.na(cb$labels)
+  }
+  sc$bin_shown <- shown
   .validate_trained_scale(sc)
 }
 

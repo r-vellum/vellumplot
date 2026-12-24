@@ -166,3 +166,102 @@ test_that("guide_bins() survives the spec round trip", {
   expect_identical(gd$kind, "bins")
   expect_true(gd$show.limits)
 })
+
+test_that("a continuous scale's bins carry its labels, limits included, as ggplot2", {
+  skip_if_not_installed("ggplot2")
+  # the labels drawn, as ggplot2's guide data gives them with the outer ones
+  # only where it draws them
+  drawn <- function(p, aes = "color") {
+    sc <- vellumplot:::.build_panels(p)$scales[[aes]]
+    if (isTRUE(sc$stepped)) {
+      sl <- vellumplot:::.steps_labels(vellumplot:::.continuous_as_steps(sc))
+      return(sl$labs[sl$shown])
+    }
+    vellumplot:::.bins_labels(sc)[vellumplot:::.bins_shown(sc) + 1L]
+  }
+  gg <- function(g, aes = "colour") {
+    l <- ggplot2::get_guide_data(g, aes)$.label
+    as.character(l[!is.na(l)])
+  }
+  hp <- function(x) paste0(x, "hp")
+  p <- vplot(mtcars) |> mark_point(x = wt, y = mpg, color = hp)
+  g <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg, colour = hp)) +
+    ggplot2::geom_point()
+  # a labelling function labels the limits too
+  q <- p |>
+    scale_color_continuous(labels = hp) |>
+    guides(color = guide_bins(show.limits = TRUE))
+  expect_identical(
+    drawn(q),
+    gg(
+      g +
+        ggplot2::scale_colour_continuous(labels = hp) +
+        ggplot2::guides(colour = ggplot2::guide_bins(show.limits = TRUE))
+    )
+  )
+  expect_identical(
+    legend_texts(q),
+    c("52hp", "100hp", "150hp", "200hp", "250hp", "300hp", "335hp")
+  )
+  # fixed labels give the limits none
+  expect_identical(
+    drawn(
+      p |>
+        scale_color_continuous(
+          breaks = c(100, 200, 300),
+          labels = c("a", "b", "c")
+        ) |>
+        guides(color = guide_bins(show.limits = TRUE))
+    ),
+    c("a", "b", "c")
+  )
+  # a break on a limit keeps its label without show.limits
+  on <- c(52, 200, 335)
+  gon <- gg(
+    g +
+      ggplot2::scale_colour_continuous(breaks = on) +
+      ggplot2::guides(colour = ggplot2::guide_bins())
+  )
+  expect_identical(
+    drawn(
+      p |> scale_color_continuous(breaks = on) |> guides(color = guide_bins())
+    ),
+    gon
+  )
+  expect_identical(
+    drawn(
+      p |>
+        scale_color_continuous(breaks = on) |>
+        guides(color = guide_coloursteps())
+    ),
+    gon
+  )
+  # a date scale labels its limits as dates
+  d <- data.frame(x = 1:31, day = as.Date("2020-01-01") + 0:30)
+  gd <- ggplot2::ggplot(d, ggplot2::aes(x, x, colour = day, size = day)) +
+    ggplot2::geom_point()
+  want <- gg(
+    gd + ggplot2::guides(colour = ggplot2::guide_bins(show.limits = TRUE))
+  )
+  vd <- vplot(d) |> mark_point(x = x, y = x, color = day)
+  expect_identical(
+    drawn(vd |> guides(color = guide_bins(show.limits = TRUE))),
+    want
+  )
+  expect_identical(
+    drawn(vd |> guides(color = guide_coloursteps(show.limits = TRUE))),
+    want
+  )
+  expect_identical(
+    drawn(
+      vplot(d) |>
+        mark_point(x = x, y = x, size = day) |>
+        guides(size = guide_bins(show.limits = TRUE)),
+      "size"
+    ),
+    gg(
+      gd + ggplot2::guides(size = ggplot2::guide_bins(show.limits = TRUE)),
+      "size"
+    )
+  )
+})

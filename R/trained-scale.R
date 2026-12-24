@@ -49,6 +49,9 @@ NULL
 #   continuous colour         range, pal256, legend_breaks, legend_labels
 #   continuous size / alpha / widths
 #                             range, legend_breaks, legend_labels
+#   A continuous colour, size or alpha scale also has `limit_labels`, its
+#   limits labelled as it labels values (NA for fixed labels), which a bins
+#   legend or stepped bar shows under `show.limits`.
 #   discrete size / alpha     levels, legend_breaks (= levels), legend_labels,
 #                             and `na_key_value`, the NA key's size or opacity
 #   shape / linetype /pattern levels plus shapes / linetypes / patterns; a
