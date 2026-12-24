@@ -32,11 +32,12 @@ NULL
 #   aes           the scaled aesthetics (`.SCALED_AES`) it draws, as its
 #                 ggplot2 geom takes them (with the vellumplot additions it
 #                 documents, such as `pattern` on the filled marks and a lone
-#                 `color` filling a raster); a mark given another drops it
-#                 with ggplot2's "Ignoring unknown aesthetics" warning, so it
-#                 trains no scale or legend. NULL for a mark that takes them
-#                 all (sf, the graph and layout marks, the vellumplot-only
-#                 marks)
+#                 `color` filling a raster); another is warned about with
+#                 ggplot2's "Ignoring unknown aesthetics" and trains no scale
+#                 or legend, though, mapped, it still groups the rows, as in
+#                 ggplot2 (`.drop_undrawn_values()`). NULL for a mark that
+#                 takes them all (sf, the graph and layout marks, the
+#                 vellumplot-only marks)
 #   positions     the position adjustments it supports besides `identity`
 #                 and `nudge`, which every mark takes
 #   na            what it does with a row missing a continuous position:
@@ -104,7 +105,13 @@ NULL
   # drawn one per series (an animation matches it by group, never by row)
   "series",
   # `coord_trans()` warps it
-  "trans"
+  "trans",
+  # computes its summary (quartiles, a density) while it draws, with no stat
+  # output for an `after_stat()` to read
+  "draw_stat",
+  # a density shape per group, one fill and outline each, so a style that
+  # varies within a group is dropped (`.drop_varying_shape_style()`)
+  "density_shape"
 )
 
 .mark_entry <- function(
@@ -420,7 +427,7 @@ NULL
       phrase = "box plot",
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map", "outline"),
+      flags = c("paint", "own_position", "nudge_map", "outline", "draw_stat"),
       aes = c(.FILLED_AES, "shape", "size")
     ),
     .mark_entry(
@@ -436,7 +443,9 @@ NULL
         "nudge_map",
         "outline",
         "series",
-        "trans"
+        "trans",
+        "draw_stat",
+        "density_shape"
       ),
       aes = .FILLED_AES
     ),
@@ -451,7 +460,9 @@ NULL
         "nudge_map",
         "outline",
         "series",
-        "trans"
+        "trans",
+        "draw_stat",
+        "density_shape"
       ),
       phrase = "ridgeline plot"
     ),
@@ -461,7 +472,13 @@ NULL
       footprint = .footprint_halfeye,
       positions = .POS_DODGE,
       na = "remove",
-      flags = c("paint", "own_position", "nudge_map"),
+      flags = c(
+        "paint",
+        "own_position",
+        "nudge_map",
+        "draw_stat",
+        "density_shape"
+      ),
       phrase = "half-eye plot"
     ),
     .mark_entry(
@@ -735,6 +752,22 @@ NULL
     circlepack = "circle-packing chart",
     "hierarchy chart"
   )
+}
+
+# Resolved layer `L` without the values of the scaled aesthetics its mark
+# does not draw (the mark registry's `aes`), so they train no scale and draw
+# no legend. The layer itself keeps them, for grouping and its rows.
+.drop_undrawn_values <- function(L) {
+  drawn <- .mark_spec(L$mark)$aes
+  if (is.null(drawn)) {
+    return(L)
+  }
+  undrawn <- setdiff(intersect(names(L$values), .SCALED_AES), drawn)
+  if (length(undrawn)) {
+    L$values[undrawn] <- NULL
+    L$types[undrawn] <- NULL
+  }
+  L
 }
 
 # The missing-position policy of `mark` ("remove", "gap" or NULL).

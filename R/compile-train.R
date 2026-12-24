@@ -1702,12 +1702,18 @@ NULL
       })
     dminor <- if (!is.null(scalespec)) scalespec@date_minor_breaks
     if (!is.null(dminor) && !no_data && (is_classed || time_of_day)) {
-      minor_breaks <- .time_minor_breaks(dminor, domain, raw, breaks, aesthetic)
+      minor_breaks <- .time_minor_breaks(
+        dminor,
+        domain,
+        raw,
+        .drawn_majors(breaks, scalespec),
+        aesthetic
+      )
     } else if (!is.null(scalespec) && !is.null(scalespec@minor_breaks)) {
       minor_breaks <- .user_minor_breaks(
         scalespec@minor_breaks,
         brng,
-        breaks,
+        .drawn_majors(breaks, scalespec),
         to_data = function(x) .as_like_time(x, raw),
         to_native = as.numeric
       )
@@ -1777,7 +1783,7 @@ NULL
       minor_breaks <- .user_minor_breaks(
         scalespec@minor_breaks,
         brng,
-        breaks,
+        .drawn_majors(breaks, scalespec),
         to_data = tr$inverse,
         to_native = function(x) suppressWarnings(tr$transform(as.numeric(x)))
       )
@@ -1844,6 +1850,15 @@ NULL
     )
   }
   out
+}
+
+# The major breaks an axis draws, which its minor breaks give way to: none
+# when `breaks = NULL` hides them, so a minor break where a default major
+# would sit stays, as ggplot2's grid keeps it.
+.drawn_majors <- function(breaks, scalespec) {
+  hidden <- .breaks_hidden(scalespec) ||
+    isTRUE(attr(scalespec, "vp_breaks_hidden"))
+  if (hidden) numeric(0) else breaks
 }
 
 # The minor breaks (native) a scale's `minor_breaks` asks for, as ggplot2
@@ -2152,7 +2167,15 @@ NULL
     positions <- positions[is.finite(positions)]
     values <- values[!num & !missing]
   }
-  user_limits <- !is.null(scalespec) && !is.null(scalespec@domain)
+  # A function as `limits` (`limits = rev`) takes the trained levels and
+  # returns the ones to show, as in ggplot2: the levels are trained as without
+  # limits (dropping unused ones), then passed through it.
+  limits_fun <- if (!is.null(scalespec) && is.function(scalespec@domain)) {
+    scalespec@domain
+  }
+  user_limits <- !is.null(scalespec) &&
+    !is.null(scalespec@domain) &&
+    is.null(limits_fun)
   levs <- if (user_limits) {
     as.character(scalespec@domain)
   } else {
@@ -2167,6 +2190,16 @@ NULL
       use.names = FALSE
     )))
     levs <- levs[levs %in% seen]
+  }
+  if (!is.null(limits_fun)) {
+    # ggplot2 trains the missing values as a last level, so the function sees
+    # it and places it (`rev` puts the NA band first); the result then acts
+    # as explicit limits.
+    if (!anyNA(levs) && anyNA(unlist(values, use.names = FALSE))) {
+      levs <- c(levs, NA_character_)
+    }
+    levs <- .discrete_limits_from_function(limits_fun, levs, aesthetic)
+    user_limits <- TRUE
   }
   scalespec <- .with_discrete_breaks(scalespec, levs)
   na_pos <- NULL
@@ -2229,6 +2262,23 @@ NULL
     transform = "identity",
     time_unit = NULL
   )
+}
+
+# The levels a discrete scale's `limits` function keeps of the trained levels
+# `levs`: its result as text, or an error naming the scale when it returns
+# something that cannot name levels.
+.discrete_limits_from_function <- function(fun, levs, aesthetic) {
+  out <- fun(levs)
+  if (!is.null(out) && !is.atomic(out)) {
+    cli::cli_abort(
+      c(
+        "The {.arg limits} function of the {aesthetic} scale must return a vector of levels.",
+        i = "It returned {.obj_type_friendly {out}}."
+      ),
+      call = NULL
+    )
+  }
+  unique(as.character(out))
 }
 
 # The tick labels of a discrete axis, one per level: the levels themselves, or
@@ -3992,6 +4042,7 @@ NULL
 # hidden breaks (`breaks = NULL`) trains as usual but draws no legend, as in
 # ggplot2; the marks keep the mapping.
 .train_aes_scale <- function(e, spec, resolved, titles) {
+  resolved <- lapply(resolved, .drop_undrawn_values)
   hidden <- .breaks_hidden(.scale_for(spec, e$name))
   if (hidden) {
     spec@scales <- lapply(spec@scales, .breaks_computed)
@@ -4226,6 +4277,8 @@ NULL
   resolved,
   titles = .plot_titles(spec, resolved)
 ) {
+  # an aesthetic a mark does not draw trains no scale and keys no legend
+  resolved <- lapply(resolved, .drop_undrawn_values)
   zero_base <- c(x = .needs_zero(resolved, "x"), y = .needs_zero(resolved, "y"))
   co <- .coord_of(spec)
   xs <- .axis_pool(resolved, "x", "xintercept")
