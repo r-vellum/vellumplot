@@ -1085,7 +1085,7 @@ scale_y_reverse <- function(plot, ...) {
     }
     if (
       is.null(.mark_na(layer@mark)) ||
-        any(chans %in% .STAT_FINITE_INPUTS[[layer@stat]])
+        any(chans %in% .stat_spec(layer@stat)$finite)
     ) {
       return(FALSE)
     }
