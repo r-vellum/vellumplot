@@ -480,14 +480,34 @@ after_stat <- function(x) x
   list(params = params, data = data, plot = plot)
 }
 
-# The nearest exported vellumplot function among the callers of the
-# function calling this one (`.add_layer()`), or NULL when there is none.
-.calling_constructor <- function() {
+# The functions that add a layer, which a layer may record as its
+# constructor: every exported `mark_*()`, and the other constructors the mark
+# and stat registries name (`annotate()`, `vwaffle()`, ...).
+.layer_constructors <- function() {
   exports <- getNamespaceExports("vellumplot")
+  ctors <- c(
+    grep("^mark_", exports, value = TRUE),
+    vapply(.mark_registry(), function(m) m$constructor, character(1)),
+    unlist(lapply(.stat_registry(), function(s) s$fn), use.names = FALSE)
+  )
+  intersect(unique(ctors), exports)
+}
+
+# The nearest layer constructor (`.layer_constructors()`) among the callers of
+# the function calling this one (`.add_layer()`), or NULL when there is none.
+# A frame counts only when its function is that constructor itself, so a user
+# function of the same name, or a constructor passed in under another name
+# inside `vconcat()`, is not taken for it.
+.calling_constructor <- function() {
+  ctors <- .layer_constructors()
   k <- sys.nframe() - 2L
   while (k >= 1L) {
     nm <- tryCatch(rlang::call_name(sys.call(k)), error = function(e) NULL)
-    if (.is_string(nm) && nm %in% exports) {
+    if (
+      .is_string(nm) &&
+        nm %in% ctors &&
+        identical(sys.function(k), getExportedValue("vellumplot", nm))
+    ) {
       return(nm)
     }
     k <- k - 1L

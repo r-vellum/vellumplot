@@ -105,10 +105,12 @@ derive <- function() structure(list(), class = "derived")
 # `scalespec` with hidden breaks put back to "compute", for the trainers: a
 # scale with hidden breaks still trains its domain and mapping as usual, and
 # only its ticks (`.train_axis()`) or legend (`.train_aes_scale()`) are
-# dropped afterwards.
+# dropped afterwards. It remembers that they are hidden, as its minor breaks
+# then give way to no major break (`.drawn_majors()`).
 .breaks_computed <- function(scalespec) {
   if (.breaks_hidden(scalespec)) {
     scalespec@breaks <- NULL
+    attr(scalespec, "vp_breaks_hidden") <- TRUE
   }
   scalespec
 }
@@ -456,8 +458,10 @@ derive <- function() structure(list(), class = "derived")
 #'   trained range and returns new limits, as in ggplot2;
 #'   for discrete scales a vector of levels, matched as text (sets order / subset;
 #'   rows whose level is not listed are removed with a warning, before the
-#'   other scales are trained; a line or area keeps such a row as a gap). `NULL`
-#'   trains from the data.
+#'   other scales are trained; a line or area keeps such a row as a gap), or a
+#'   function that takes the trained levels and returns those to show, such as
+#'   `rev`, as in ggplot2 (a missing value reaches it as a last `NA` level).
+#'   `NULL` trains from the data.
 #' @param trans Transformation: `"identity"` (default), `"log10"`, `"sqrt"`,
 #'   `"symlog"` (symmetric log --- linear through zero, logarithmic in the tails,
 #'   so signed data and zero/negatives read on one axis), `"reverse"`, any
