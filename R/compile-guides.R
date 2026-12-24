@@ -3031,16 +3031,16 @@ NULL
   )
 }
 
+# Are the legend swatches of the plot being drawn keyed for a host (its
+# plot context's legend group, `.ctx_legend()`)?
+.legend_interactive <- function() isTRUE(.ctx_plot()$legend$interactive)
+
 # Draw a vertical guide into the current viewport (its exact measured mm height).
 # Is `spec` interactive: does any layer declare a `data_id`/`tooltip`/... arg
 # or a `condition()`, or the plot a selection, filter or scale bind (all of
 # which key its marks)? When TRUE, discrete legend swatches are tagged so a
 # host can drive series highlight/select from the legend: a plot with only
 # `select_point()` keys its swatches too, so a legend click acts on it.
-# Are the legend swatches of the plot being drawn keyed for a host (its
-# plot context's legend group, `.ctx_legend()`)?
-.legend_interactive <- function() isTRUE(.ctx_plot()$legend$interactive)
-
 .spec_interactive <- function(spec) {
   length(spec@selections) > 0L ||
     length(spec@filters) > 0L ||

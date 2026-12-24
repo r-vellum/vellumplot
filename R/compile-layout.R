@@ -191,6 +191,49 @@ NULL
 # before long strip labels fall back to one clipped line.
 .STRIP_WRAP_MAX_SHARE <- 0.25
 
+# The tallest of the facet strip labels `labs` (element `el`) wrapped to
+# `wrap_mm`, padding included (mm).
+.strip_wrapped_h <- function(labs, el, wrap_mm) {
+  gp <- .el_gpar_text(el)
+  hs <- vapply(
+    labs,
+    function(l) {
+      .measure_mm("strip-h", list(l, el, wrap_mm), function() {
+        vellum::vl_grob_height(.strip_text_grob(l, 0, gp, el, wrap_mm))
+      })
+    },
+    numeric(1)
+  )
+  max(hs) + 2 * .PAD_MM
+}
+
+# The width the wrap / column strip labels `labs` wrap to (theme `rt`) on
+# panels `per_mm` wide, when each strip row may take `cap_mm` of height: NA
+# (one line) when no label is wider than its strip, the strips do not clip
+# (`strip.clip = "off"` lets a label overflow instead), the panel width is
+# unknown, or the wrapped labels would be taller than the cap (they stay on
+# one line, clipped, rather than squeeze the panels away). The one rule of
+# a lone plot (`.build_layout()`) and of an aligned composition cell
+# (`.comp_wrap_titles()`).
+.strip_wrap_fit <- function(labs, rt, per_mm, cap_mm) {
+  el <- rt[["strip.text"]]
+  if (
+    !length(labs) ||
+      .is_blank(el) ||
+      identical(rt[["strip.clip"]], "off") ||
+      !isTRUE(per_mm > 2 * .PAD_MM)
+  ) {
+    return(NA_real_)
+  }
+  w <- per_mm - 2 * .PAD_MM
+  gp <- .el_gpar_text(el)
+  wraps <- vapply(labs, function(l) .strip_wraps(l, 0, gp, w), logical(1))
+  if (!any(wraps) || isTRUE(.strip_wrapped_h(labs, el, w) > cap_mm)) {
+    return(NA_real_)
+  }
+  w
+}
+
 # The most of the page height a row of wrapped x tick labels may take before
 # the labels fall back to one line (and thin when they collide):
 # taller, wrapping them would squeeze the panels to slivers. Looser
@@ -841,7 +884,9 @@ NULL
 # `.LEGEND_SPLIT_MAX_SHARE` of the width it shares with the panels
 # (`panels_w`, mm, their total width beside it): it goes rather
 # than squeeze them; `rows`: one above or below them wider than `row_w` (mm), a
-# single key being wider. FALSE where the room is unknown.
+# single key being wider. FALSE where the room is unknown. Per side
+# (`left`, `right`, `top`, `bottom`); `cols` is any of the first two, `rows`
+# any of the last two.
 # The most of the width beside the panels a legend wrapped into key columns
 # may take: two thirds, so the panels keep at least half its width.
 .LEGEND_SPLIT_MAX_SHARE <- 2 / 3
@@ -854,8 +899,8 @@ NULL
   panels_w = NA_real_
 ) {
   m <- .legend_metrics(rt)
-  cols <- any(vapply(
-    c("left", "right"),
+  cols <- vapply(
+    c(left = "left", right = "right"),
     function(sd) {
       g <- groups[[sd]]
       h <- side_avail_h[[sd]]
@@ -869,23 +914,78 @@ NULL
         return(FALSE)
       }
       w <- vellum::vl_convert(.legend_width(g, rt, h), "mm")
-      w > vellum::vl_convert(.legend_width(g, rt), "mm") + 0.01 &&
-        w > .LEGEND_SPLIT_MAX_SHARE / (1 - .LEGEND_SPLIT_MAX_SHARE) * panels_w
+      w1 <- vellum::vl_convert(.legend_width(g, rt), "mm")
+      .legend_split_too_wide(w, w1, panels_w + w)
     },
     NA
-  ))
+  )
   avail_w <- row_w - m$margin[2] - m$margin[4]
-  rows <- is.finite(avail_w) &&
-    any(vapply(
-      c("top", "bottom"),
-      function(sd) {
-        g <- .legend_fit_h(groups[[sd]], m, avail_w)
-        length(g) > 0L &&
-          max(vapply(g, .guide_width_mm, 0, m = m)) > avail_w + 0.01
-      },
-      NA
-    ))
-  c(cols = cols, rows = rows)
+  rows <- vapply(
+    c(top = "top", bottom = "bottom"),
+    function(sd) {
+      if (!is.finite(avail_w)) {
+        return(FALSE)
+      }
+      g <- .legend_fit_h(groups[[sd]], m, avail_w)
+      length(g) > 0L &&
+        max(vapply(g, .guide_width_mm, 0, m = m)) > avail_w + 0.01
+    },
+    NA
+  )
+  out <- c(cols, rows)
+  attr(out, "cols") <- any(cols)
+  attr(out, "rows") <- any(rows)
+  out
+}
+
+# Does a legend that packing into key columns widened from `w1` to `wn` mm
+# take more than `.LEGEND_SPLIT_MAX_SHARE` of the width `total_mm` it
+# shares with the panels beside it (the panels and the packed legend)? The
+# one rule of a lone plot (`.legend_overruns()`), an aligned composition
+# cell (`.comp_wrap_titles()`) and an independent composition's collected
+# legend.
+.legend_split_too_wide <- function(wn, w1, total_mm) {
+  isTRUE(wn > w1 + 0.01 && wn > .LEGEND_SPLIT_MAX_SHARE * total_mm + 0.01)
+}
+
+# The overrun record of a layout (`lay$overrun`): a named character vector,
+# track id to the direction the box runs short in, for the legends that
+# overrun (`leg_over`, `.legend_overruns()`), per-panel legends that squeeze
+# the panels (`squeeze`, on side `pside`) and an x-axis title too long for
+# its room even wrapped (`xtitle_overrun`) or too tall wrapped
+# (`xtitle_tall`).
+.layout_overrun <- function(
+  leg_over,
+  squeeze,
+  pside,
+  xtitle_overrun,
+  xtitle_tall
+) {
+  out <- character()
+  if (isTRUE(squeeze)) {
+    if (pside %in% c("top", "bottom")) {
+      out[["legend-panel-row"]] <- "row"
+    } else {
+      out[["legend-panel-col"]] <- "col"
+    }
+  }
+  if (isTRUE(xtitle_overrun)) {
+    out[["axis-x-title"]] <- "col"
+  }
+  if (isTRUE(xtitle_tall) && !isTRUE(attr(leg_over, "cols"))) {
+    out[["axis-x-title"]] <- "row"
+  }
+  for (sd in c("left", "right")) {
+    if (isTRUE(leg_over[[sd]])) {
+      out[[paste0("legend-", sd)]] <- "row"
+    }
+  }
+  for (sd in c("top", "bottom")) {
+    if (isTRUE(leg_over[[sd]])) {
+      out[[paste0("legend-", sd)]] <- "col"
+    }
+  }
+  out
 }
 
 # Available height (mm) for a vertical legend that spans the whole figure height,
@@ -1277,10 +1377,12 @@ NULL
 # again with the title wrapped (`ytitle_wrap_mm`, which the drawer wraps
 # to), and once more when that changed the height. A title still longer
 # (one word longer than the panels), or one that would take more than
-# `.YTITLE_WRAP_MAX_LINES` lines, is flagged `ytitle_overrun`: the layout
-# solve leaves it out and says so (`.plan_solve()`). An aligned composition
-# decides its cells' wraps on its grid (`.comp_wrap_titles()`) and passes
-# them in (`ytitle_wrap_mm`).
+# `.YTITLE_WRAP_MAX_LINES` lines, is recorded as overrunning its room
+# (`lay$overrun`, read into the track model by `.plan_tracks()`): the
+# layout solve leaves it out and says so (`.plan_solve()`). An aligned
+# composition decides its cells' wraps on its grid by the same rule
+# (`.ytitle_verdict()`, `.comp_wrap_titles()`) and passes them in
+# (`ytitle_wrap_mm`).
 .build_layout <- function(
   built,
   guides = list(),
@@ -1296,6 +1398,7 @@ NULL
   y2title_wrap_mm = NA_real_,
   xtitle_wrap_mm = NA_real_,
   legend_side_h = NA_real_,
+  strip_wrap_mm = NA_real_,
   dropped_tracks = character()
 ) {
   place <- function(wrap) {
@@ -1314,6 +1417,7 @@ NULL
       y2title_wrap_mm = wrap[2],
       xtitle_wrap_mm = xtitle_wrap_mm,
       legend_side_h = legend_side_h,
+      strip_wrap_mm = strip_wrap_mm,
       dropped_tracks = dropped_tracks
     )
   }
@@ -1341,11 +1445,11 @@ NULL
       if (is.null(need)) {
         next
       }
-      fits <- need$len <= need$room + 0.01
-      if (fits && need$lines <= .YTITLE_WRAP_MAX_LINES) {
+      verdict <- .ytitle_verdict(need, need$room)
+      if (verdict == "fits") {
         next
       }
-      if (fits || pass == 3L || isTRUE(need$room <= 0)) {
+      if (verdict == "over" || pass == 3L || isTRUE(need$room <= 0)) {
         over[j] <- TRUE
         next
       }
@@ -1357,11 +1461,12 @@ NULL
     }
     lay <- place(wrap)
   }
+  # (too long for the panels' height: short of height)
   if (over[1]) {
-    lay$ytitle_overrun <- TRUE
+    lay$overrun[["axis-y-title"]] <- "row"
   }
   if (over[2]) {
-    lay$y2title_overrun <- TRUE
+    lay$overrun[["axis-y2-title"]] <- "row"
   }
   lay
 }
@@ -1369,8 +1474,86 @@ NULL
 # The most lines a y-axis title wraps onto before it is left out.
 .YTITLE_WRAP_MAX_LINES <- 3L
 
+# How long a y-axis title `name` (element `el`) is along its axis when
+# wrapped to `wrap_mm` (NA: one line): `len` (mm, as drawn) and the lines it
+# takes (the wrapped width over one line's). The one measure of a lone
+# plot's (`.ytitle_need()`) and of an aligned composition cell's title
+# (`.comp_wrap_titles()`).
+.ytitle_extent <- function(name, el, wrap_mm = NA_real_) {
+  len <- .measure_mm("ytitle", list(name, el, wrap_mm), function() {
+    vellum::vl_grob_height(.axis_title_grob(name, el, 90, wrap_mm))
+  })
+  lines <- 1
+  if (is.finite(wrap_mm)) {
+    across <- function(w) {
+      .measure_mm("ytitle-w", list(name, el, w), function() {
+        vellum::vl_grob_width(.axis_title_grob(name, el, 90, w))
+      })
+    }
+    lines <- round(across(wrap_mm) / across(NA_real_))
+  }
+  list(len = len, lines = lines)
+}
+
+# Does a y-axis title of extent `ext` (`.ytitle_extent()`) fit along `room`
+# mm? "fits": within the room on at most `.YTITLE_WRAP_MAX_LINES` lines;
+# "over": within the room but on more lines, which no narrower wrap mends;
+# "wrap": longer than the room, so wrapping to it may fit.
+.ytitle_verdict <- function(ext, room) {
+  fits <- ext$len <= room + 0.01
+  if (fits && ext$lines <= .YTITLE_WRAP_MAX_LINES) {
+    "fits"
+  } else if (fits) {
+    "over"
+  } else {
+    "wrap"
+  }
+}
+
+# The narrowest room an x-axis title wraps to: three characters ("mmm") of
+# its element `el`; in a narrower one it would break into slivers, and the
+# title is left out instead.
+.xtitle_min_room_mm <- function(el) {
+  .measure_mm("xtitle-w", list("mmm", el), function() {
+    vellum::vl_grob_width(.axis_title_grob("mmm", el, 0))
+  })
+}
+
+# How an x-axis title `name` (element `el`) fits a room `room` mm wide:
+# `wrap`, the width it wraps to (NA: it fits on one line, or the room is too
+# narrow to wrap to), `h`, its height wrapped (mm, NA when it does not
+# wrap), and `overrun`, TRUE when it is wider than the room and the room
+# narrower than `.xtitle_min_room_mm()`. The one rule of a lone plot
+# (`.build_layout()`) and of an aligned composition cell
+# (`.comp_wrap_titles()`).
+.xtitle_fit <- function(name, el, room) {
+  out <- list(wrap = NA_real_, h = NA_real_, overrun = FALSE)
+  w <- .measure_mm("xtitle-w", list(name, el), function() {
+    vellum::vl_grob_width(.axis_title_grob(name, el, 0))
+  })
+  if (w <= room + 0.01) {
+    return(out)
+  }
+  if (room < .xtitle_min_room_mm(el)) {
+    out$overrun <- TRUE
+    return(out)
+  }
+  out$wrap <- room
+  out$h <- .xtitle_height(name, el, room)
+  out
+}
+
+# The height (mm) of an x-axis title `name` (element `el`) wrapped to
+# `wrap_mm`.
+.xtitle_height <- function(name, el, wrap_mm) {
+  .measure_mm("xtitle-h", list(name, el, wrap_mm), function() {
+    vellum::vl_grob_height(.axis_title_grob(name, el, 0, wrap_mm))
+  })
+}
+
 # How long the y-axis title of a laid-out plot `lay` is (`len`, mm along the
-# axis, as drawn: wrapped to `lay$ytitle_wrap_mm` when set) and how tall the
+# axis, as drawn: wrapped to `lay$ytitle_wrap_mm` when set; `lines`, the
+# lines it takes, `.ytitle_extent()`) and how tall the
 # panels it spans are (`room`, mm on the page), or NULL when that is not
 # known (no page or no title drawn; polar panels have none).
 .ytitle_need <- function(
@@ -1416,20 +1599,8 @@ NULL
   rows <- lay$panel_row[1]:lay$panel_row[lay$R]
   room <- sum(ifelse(hp$weight[rows] > 0, hp$weight[rows] * one, hp$mm[rows]))
   wrap <- (if (sec) lay$y2title_wrap_mm else lay$ytitle_wrap_mm) %||% NA_real_
-  len <- .measure_mm("ytitle", list(name, el, wrap), function() {
-    vellum::vl_grob_height(.axis_title_grob(name, el, 90, wrap))
-  })
-  # (its lines: the wrapped width over one line's)
-  lines <- 1
-  if (is.finite(wrap)) {
-    across <- function(w) {
-      .measure_mm("ytitle-w", list(name, el, w), function() {
-        vellum::vl_grob_width(.axis_title_grob(name, el, 90, w))
-      })
-    }
-    lines <- round(across(wrap) / across(NA_real_))
-  }
-  list(len = len, room = room, lines = lines)
+  ext <- .ytitle_extent(name, el, wrap)
+  list(len = ext$len, room = room, lines = ext$lines)
 }
 
 # The text grob of an axis title, turned `rot` degrees and, when `wrap_mm`
@@ -1455,8 +1626,10 @@ NULL
 # One placement of `.build_layout()`, with the y-axis titles wrapped to
 # `ytitle_wrap_mm` / `y2title_wrap_mm` (NA: one line) and the x-axis title
 # to `xtitle_wrap_mm` (NA: as its room on a known width says; an
-# aligned composition cell is given it), and a legend beside the
-# panels packed into `legend_side_h` mm (NA: the page's height). The tracks
+# aligned composition cell is given it), a legend beside the
+# panels packed into `legend_side_h` mm (NA: the page's height) and the
+# facet strip labels wrapped to `strip_wrap_mm` (NA: as the panel width on a
+# known page says; an aligned composition cell is given it). The tracks
 # the layout solve left out (`dropped_tracks`, ids of `.plan_tracks()`: the
 # axis titles) take no room.
 .build_layout_once <- function(
@@ -1474,6 +1647,7 @@ NULL
   y2title_wrap_mm = NA_real_,
   xtitle_wrap_mm = NA_real_,
   legend_side_h = NA_real_,
+  strip_wrap_mm = NA_real_,
   dropped_tracks = character()
 ) {
   # `wrap_x = FALSE` keeps long x tick labels on one line (they thin
@@ -1974,45 +2148,14 @@ NULL
   # row per panel row in a wrap facet, one in a grid): taller, and the
   # labels stay on one line, clipped, rather than squeeze the panels away.
   strip_labs <- c(fa$wrap_labels, fa$col_labels)
-  strip_wrap_mm <- NA_real_
+  strip_wrap_in <- strip_wrap_mm
   strip_rows <- if (fa$type == "wrap") R else 1L
   strip_cap_mm <- .STRIP_WRAP_MAX_SHARE * legend_avail_h / strip_rows
-  # The tallest wrapped strip label (mm, padding included) at `wrap_mm`.
   strip_wrapped_h <- function(wrap_mm) {
-    el <- rt[["strip.text"]]
-    gp <- .el_gpar_text(el)
-    hs <- vapply(
-      strip_labs,
-      function(l) {
-        .measure_mm("strip-h", list(l, el, wrap_mm), function() {
-          vellum::vl_grob_height(.strip_text_grob(l, 0, gp, el, wrap_mm))
-        })
-      },
-      numeric(1)
-    )
-    max(hs) + 2 * .PAD_MM
+    .strip_wrapped_h(strip_labs, rt[["strip.text"]], wrap_mm)
   }
   strip_wrap <- function(per_mm) {
-    el <- rt[["strip.text"]]
-    if (
-      !length(strip_labs) ||
-        .is_blank(el) ||
-        identical(rt[["strip.clip"]], "off") ||
-        !isTRUE(per_mm > 2 * .PAD_MM)
-    ) {
-      return(NA_real_)
-    }
-    w <- per_mm - 2 * .PAD_MM
-    gp <- .el_gpar_text(el)
-    wraps <- vapply(
-      strip_labs,
-      function(l) .strip_wraps(l, 0, gp, w),
-      logical(1)
-    )
-    if (!any(wraps) || isTRUE(strip_wrapped_h(w) > strip_cap_mm)) {
-      return(NA_real_)
-    }
-    w
+    .strip_wrap_fit(strip_labs, rt, per_mm, strip_cap_mm)
   }
   # The wrap / column strip track for a wrap width: the single-line track, or
   # the tallest wrapped label if taller.
@@ -2026,10 +2169,15 @@ NULL
     )
   }
   strip1 <- strip
-  strip_wrap_mm <- strip_wrap(per_panel_mm)
+  strip_wrap_mm <- if (is.finite(strip_wrap_in) && length(strip_labs)) {
+    strip_wrap_in
+  } else {
+    strip_wrap(per_panel_mm)
+  }
   strip <- strip_track(strip_wrap_mm)
-  # (refreshed as the spacers narrow the panels, see `refresh_x()`)
-  wrap_strips <- is.finite(strip_wrap_mm)
+  # (refreshed as the spacers narrow the panels, see `refresh_x()`, unless
+  # the width was given)
+  wrap_strips <- is.finite(strip_wrap_mm) && !is.finite(strip_wrap_in)
 
   # Per-panel legends beside the panels that would leave them narrower than
   # `.PANEL_LEGEND_MIN_MM`: the seam collects them instead. Legends
@@ -2332,10 +2480,10 @@ NULL
   # to that room, on as many lines as it takes, breaking a word
   # longer than the room; when those rows leave the panels too short, the
   # drop step leaves the title out, short of height, and so does the solve
-  # when the wrapped title would be taller than a panel row (`xtitle_tall`).
-  # A room narrower than three characters ("mmm"),
-  # where it would break into slivers, flags it `xtitle_overrun`: the solve
-  # leaves it out, short of width (`.plan_solve()`). An aligned composition
+  # when the wrapped title would be taller than a panel row. A room
+  # narrower than three characters (`.xtitle_min_room_mm()`), where it
+  # would break into slivers, records it as overrunning short of width: the
+  # solve leaves it out (`lay$overrun`, `.plan_solve()`). An aligned composition
   # cell, laid out on no box, is given the width to wrap to
   # (`xtitle_wrap_mm`, `.comp_wrap_titles()`).
   xtitle_wrap_in <- xtitle_wrap_mm
@@ -2360,30 +2508,12 @@ NULL
       c(panel_col[1], panel_col[C]) + 1L,
       band_w + pm_x[2] + pm_x[4]
     )
-    xt_w <- .measure_mm("xtitle-w", list(hsc$name, xt_el), function() {
-      vellum::vl_grob_width(.axis_title_grob(hsc$name, xt_el, 0))
-    })
-    if (xt_w > xt_room + 0.01) {
-      min_room <- .measure_mm("xtitle-w", list("mmm", xt_el), function() {
-        vellum::vl_grob_width(.axis_title_grob("mmm", xt_el, 0))
-      })
-      if (xt_room >= min_room) {
-        xtitle_wrap_mm <- xt_room
-      } else {
-        xtitle_overrun <- TRUE
-      }
-    }
+    xt_fit <- .xtitle_fit(hsc$name, xt_el, xt_room)
+    xtitle_wrap_mm <- xt_fit$wrap
+    xtitle_overrun <- xt_fit$overrun
   }
   if (is.finite(xtitle_wrap_mm)) {
-    xtitle_h <- .measure_mm(
-      "xtitle-h",
-      list(hsc$name, xt_el, xtitle_wrap_mm),
-      function() {
-        vellum::vl_grob_height(
-          .axis_title_grob(hsc$name, xt_el, 0, xtitle_wrap_mm)
-        )
-      }
-    )
+    xtitle_h <- .xtitle_height(hsc$name, xt_el, xtitle_wrap_mm)
     xt <- vellum::vl_unit(xtitle_h + .PAD_MM, "mm")
   }
   xtitle_row <- .tk_add(H, xt)
@@ -2634,6 +2764,13 @@ NULL
     )
   }
 
+  leg_over <- .legend_overruns(
+    groups,
+    rt,
+    side_avail_h,
+    leg_row_w,
+    panels_w = if (length(short)) short[["w"]] * C else NA_real_
+  )
   out <- list(
     widths = .tk_units(W),
     heights = .tk_units(H),
@@ -2679,17 +2816,27 @@ NULL
         just = .legend_just(rt[["legend.justification"]]) %||% c(0.5, 0.5)
       )
     },
-    panel_legends_squeeze = panel_legends_squeeze,
-    # a legend that runs off the page even with its guides wrapped and its
-    # keys split into columns or rows: beside the panels (`cols`,
-    # too tall) or above / below them (`rows`, too wide); the layout solve
-    # leaves it out (`.plan_solve()`)
-    legend_overrun = .legend_overruns(
-      groups,
-      rt,
-      side_avail_h,
-      leg_row_w,
-      panels_w = if (length(short)) short[["w"]] * C else NA_real_
+    # What the measure found overrunning its room, by track id: the
+    # direction the box runs short in, which the track model carries
+    # (`.plan_tracks()`, its `overrun` column) and the layout solve reads
+    # (`.plan_solve()`). A legend that runs off the page even with its
+    # guides wrapped and its keys split into columns or rows: beside the
+    # panels (too tall: short of height) or above / below them (too wide);
+    # per-panel legends that would leave the panels narrower (shorter) than
+    # `.PANEL_LEGEND_MIN_MM`, which the plan collects; an x-axis title too
+    # long for its room even wrapped (short of width), or one that wrapped
+    # would be taller than a panel row on this box (a row, not all of them,
+    # so a faceted plot's title does not crowd out its rows either; short of
+    # height, judged once a legend beside the panels that goes has gone,
+    # since the panels widen and the title takes fewer lines).
+    overrun = .layout_overrun(
+      leg_over,
+      panel_legends_squeeze,
+      pside,
+      xtitle_overrun,
+      xtitle_tall = is.finite(xtitle_h) &&
+        length(short) > 0L &&
+        isTRUE(xtitle_h > short[["h"]])
     ),
     legend_avail_h = legend_avail_h,
     # the height a legend beside the panels wraps its guides to, per side
@@ -2747,17 +2894,8 @@ NULL
     ytitle_wrap_mm = ytitle_wrap_mm,
     # the secondary y-axis title's
     y2title_wrap_mm = y2title_wrap_mm,
-    # the x-axis title's wrap width (mm, NA: one line) and whether it is
-    # too long for its room even wrapped
+    # the x-axis title's wrap width (mm, NA: one line)
     xtitle_wrap_mm = xtitle_wrap_mm,
-    xtitle_overrun = xtitle_overrun,
-    # whether the wrapped x-axis title would be taller than a panel row on
-    # this box (a row, not all of them, so a faceted plot's title
-    # does not crowd out its rows either): the solve leaves it out, short
-    # of height
-    xtitle_tall = is.finite(xtitle_h) &&
-      length(short) > 0L &&
-      isTRUE(xtitle_h > short[["h"]]),
     # the end-tick overhang spacer tracks (mm per side, 0 for none), which
     # the plan's track model names (`.plan_tracks()`)
     spacer = spacer,
