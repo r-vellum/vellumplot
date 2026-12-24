@@ -159,8 +159,8 @@ element customisation, which is styling orthogonal to the data spec: the
 theme <em>preset</em> name and its scalar settings round-trip, but custom
 <code>element_*()</code> overrides are dropped with a warning.</p>
 <p>A layer's per-row interactive arguments (<code>tooltip =</code>, <code>data_id =</code>,
-<code>hover_group =</code>, <code>hover_color =</code>, <code>selected_color =</code>) are written when
-each is a column (<code>{"field": "name"}</code>) or a constant (<code>{"value": "text"}</code>); a tooltip may also be "title: value" lines of columns
+<code>hover_group =</code>, <code>hover_color =</code>, <code>selected_color =</code>, <code>href =</code>) are
+written when each is a column (<code>{"field": "name"}</code>) or a constant (<code>{"value": "text"}</code>); a tooltip may also be "title: value" lines of columns
 (<code>paste0("Name: ", name, "\n", "Age: ", age)</code>, the form
 <code><a href="spec_to_vegalite.html">spec_from_vegalite()</a></code> gives a Vega-Lite tooltip of several fields),
 written as an array of <code>{"field", "title"}</code>. Any other expression is code

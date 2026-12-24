@@ -338,6 +338,11 @@ by an interactive host without changing what a static render draws:
   override the widget-wide theme set by
   `vellumwidget::as_widget(hover_color=, selected_color=)`.
 
+- `href` — a per-element link (a column expression or a constant). A JS
+  host such as `vellumwidget` opens it in a new tab when the element is
+  clicked (or Enter is pressed on it); it accepts `http://`, `https://`
+  and relative URLs only and ignores any other scheme.
+
 These are inert for PNG/PDF and for an SVG opened without a JS host: a
 plot with none of them compiles and renders as if they were absent.
 Declaring any of them without `data_id` gives the element a default key,

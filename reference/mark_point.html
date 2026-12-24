@@ -341,6 +341,10 @@ with the same value.</p></li>
 host when the element is hovered / selected (a constant, or mapped from a
 column so different marks highlight differently). They override the widget-wide
 theme set by <code>vellumwidget::as_widget(hover_color=, selected_color=)</code>.</p></li>
+<li><p><code>href</code> — a per-element link (a column expression or a constant). A JS
+host such as <code>vellumwidget</code> opens it in a new tab when the element is
+clicked (or Enter is pressed on it); it accepts <code>http://</code>, <code>https://</code> and
+relative URLs only and ignores any other scheme.</p></li>
 </ul><p>These are inert for PNG/PDF and for an SVG opened without a JS host: a plot
 with none of them compiles and renders as if they were absent. Declaring any
 of them without <code>data_id</code> gives the element a default key, so it is still

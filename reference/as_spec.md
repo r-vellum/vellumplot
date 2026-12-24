@@ -106,8 +106,8 @@ theme *preset* name and its scalar settings round-trip, but custom
 `element_*()` overrides are dropped with a warning.
 
 A layer's per-row interactive arguments (`tooltip =`, `data_id =`,
-`hover_group =`, `hover_color =`, `selected_color =`) are written when
-each is a column (`{"field": "name"}`) or a constant
+`hover_group =`, `hover_color =`, `selected_color =`, `href =`) are
+written when each is a column (`{"field": "name"}`) or a constant
 (`{"value": "text"}`); a tooltip may also be "title: value" lines of
 columns (`paste0("Name: ", name, "\n", "Age: ", age)`, the form
 [`spec_from_vegalite()`](https://r-vellum.github.io/vellumplot/reference/spec_to_vegalite.md)
