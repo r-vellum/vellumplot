@@ -186,8 +186,10 @@ as in ggplot2; <code>...</code> takes the other arguments of <code>scale_x_conti
 trained range and returns new limits, as in ggplot2;
 for discrete scales a vector of levels, matched as text (sets order / subset;
 rows whose level is not listed are removed with a warning, before the
-other scales are trained; a line or area keeps such a row as a gap). <code>NULL</code>
-trains from the data.</p></dd>
+other scales are trained; a line or area keeps such a row as a gap), or a
+function that takes the trained levels and returns those to show, such as
+<code>rev</code>, as in ggplot2 (a missing value reaches it as a last <code>NA</code> level).
+<code>NULL</code> trains from the data.</p></dd>
 
 
 <dt id="arg-trans">trans<a class="anchor" aria-label="anchor" href="#arg-trans"></a></dt>
