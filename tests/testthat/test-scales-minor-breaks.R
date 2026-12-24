@@ -45,6 +45,47 @@ test_that("minor_breaks as values keeps those inside the axis and off the breaks
   expect_equal(minor_of(q, "y"), log10(c(12, 18, 25, 32)))
 })
 
+test_that("with breaks = NULL, minor breaks give way to no major break", {
+  # 2, 3, 4 and 5 are where the default breaks would be; none is drawn, so
+  # every minor break inside the axis stays, as in ggplot2
+  mb <- c(1.25, 2, 2.2, 3, 4.5, 5, 7)
+  p <- pts() |> scale_x_continuous(breaks = NULL, minor_breaks = mb)
+  expect_equal(minor_of(p), c(2, 2.2, 3, 4.5, 5))
+  sc <- vellumplot:::.build_panels(p)$scales$x
+  expect_length(sc$breaks, 0L)
+  # a function with two arguments gets no breaks
+  f2 <- function(lims, breaks) c(2, 3, breaks)
+  expect_equal(
+    minor_of(pts() |> scale_x_continuous(breaks = NULL, minor_breaks = f2)),
+    c(2, 3)
+  )
+  # the minor gridlines are drawn
+  q <- p |>
+    scale_y_continuous(minor_breaks = NULL) |>
+    theme(panel.grid.minor = element_line(colour = "#FF0000"))
+  expect_true(grepl("#FF0000", plot_svg(q), ignore.case = TRUE))
+  # on a date axis too, for minor_breaks and date_minor_breaks
+  d <- data.frame(day = as.Date("2020-01-01") + 0:120, y = 1:121)
+  dp <- vplot(d) |> mark_line(x = day, y = y)
+  first <- as.Date(c("2020-02-01", "2020-03-01"))
+  expect_equal(
+    minor_of(dp |> scale_x_date(breaks = NULL, minor_breaks = first)),
+    as.numeric(first)
+  )
+  monthly <- minor_of(
+    dp |> scale_x_date(breaks = NULL, date_minor_breaks = "1 month")
+  )
+  expect_true(all(as.numeric(first) %in% monthly))
+  if (requireNamespace("ggplot2", quietly = TRUE)) {
+    gp <- ggplot2::ggplot_build(
+      ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) +
+        ggplot2::geom_point() +
+        ggplot2::scale_x_continuous(breaks = NULL, minor_breaks = mb)
+    )$layout$panel_params[[1]]$x
+    expect_equal(minor_of(p), gp$minor_breaks[!is.na(gp$minor_breaks)])
+  }
+})
+
 test_that("minor_breaks as a function is given the limits, and the breaks with two arguments", {
   seen <- NULL
   f <- function(lims) {
