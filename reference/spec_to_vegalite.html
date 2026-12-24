@@ -145,7 +145,11 @@ blank title (<code>labs(title = NULL)</code> or <code>""</code>) exports no <cod
 and titles (<code>axis</code>, <code>axisX</code>, <code>axisY</code>), the legend labels and title
 (<code>legend</code>) and the plot title and subtitle (<code>title</code>). The keys it does
 not read are reported in one note, less <code>view</code>, the view defaults Altair
-writes on every spec.</p>
+writes on every spec. The export writes the same settings back as a
+<code>config</code> block where the theme's differ from the theme a read plot starts
+from (its preset, or the default for <code><a href="theme_gray.html">theme()</a></code> tweaks on an unthemed
+plot): the axis text per axis (<code>axisX</code>, <code>axisY</code>), sizes in px at 96 to the
+inch. Other custom theme elements are reported as dropped.</p>
 <p>A position scale's <code>limits</code> given as a function export as the limits it
 gives over the trained range (on a discrete scale, the levels it gives,
 in order); on a free facet axis, whose limits differ by panel, they are

@@ -74,7 +74,13 @@ On import the `config` block sets the theme where it can: the font size
 and titles (`axis`, `axisX`, `axisY`), the legend labels and title
 (`legend`) and the plot title and subtitle (`title`). The keys it does
 not read are reported in one note, less `view`, the view defaults Altair
-writes on every spec.
+writes on every spec. The export writes the same settings back as a
+`config` block where the theme's differ from the theme a read plot
+starts from (its preset, or the default for
+[`theme()`](https://r-vellum.github.io/vellumplot/reference/theme_gray.md)
+tweaks on an unthemed plot): the axis text per axis (`axisX`, `axisY`),
+sizes in px at 96 to the inch. Other custom theme elements are reported
+as dropped.
 
 A position scale's `limits` given as a function export as the limits it
 gives over the trained range (on a discrete scale, the levels it gives,
