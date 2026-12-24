@@ -19,7 +19,8 @@ scale_x_date(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_date(
@@ -32,7 +33,8 @@ scale_y_date(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_x_datetime(
@@ -45,7 +47,8 @@ scale_x_datetime(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_datetime(
@@ -58,7 +61,8 @@ scale_y_datetime(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_x_time(
@@ -71,7 +75,8 @@ scale_x_time(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 
 scale_y_time(
@@ -84,7 +89,8 @@ scale_y_time(
   name = waiver(),
   guide = NULL,
   date_minor_breaks = NULL,
-  sec.axis = NULL
+  sec.axis = NULL,
+  minor_breaks = waiver()
 )
 }
 \arguments{
@@ -134,6 +140,12 @@ one minor break midway between each pair of breaks.}
 \item{sec.axis}{A secondary axis from \code{\link[=dup_axis]{dup_axis()}} or \code{\link[=sec_axis]{sec_axis()}}, drawn
 on the opposite edge, or \code{NULL} for none. \code{dup_axis()} repeats the
 axis; a \code{sec_axis()} transform maps the dates to others (\code{~ . + 365}).}
+
+\item{minor_breaks}{The minor breaks, as in ggplot2: \code{\link[=waiver]{waiver()}} (the
+default) leaves them to \code{date_minor_breaks}, \code{NULL} draws none, a vector
+of dates or times places them there, and a function is given the axis
+limits (as dates or times, padding included) and returns them.
+\code{date_minor_breaks} overrides it, as in ggplot2.}
 }
 \value{
 The modified \link{PlotSpec}.
