@@ -20,6 +20,52 @@ test_that("scale_y_discrete(limits=) reorders / subsets levels on the y axis", {
   expect_identical(y$map("6"), 3L)
 })
 
+test_that("a function as discrete limits takes the trained levels, as ggplot2", {
+  d <- data.frame(g = factor(c("a", "b", "c"), levels = c("a", "b", "c", "z")))
+  x <- train_scales(
+    vplot(d) |> mark_bar(x = g) |> scale_x_discrete(limits = rev)
+  )$x
+  # the unused level "z" is dropped before the function sees the levels
+  expect_identical(x$labels, c("c", "b", "a"))
+  expect_identical(x$map("c"), 1L)
+  expect_identical(x$map("a"), 3L)
+  y <- train_scales(
+    vplot(d) |>
+      mark_point(x = 1, y = g) |>
+      scale_y_discrete(limits = rev, drop = FALSE)
+  )$y
+  expect_identical(y$labels, c("z", "c", "b", "a"))
+  # ggplot2 trains a missing value as the last level, so `rev` puts its
+  # band first
+  dn <- data.frame(g = c("a", "b", NA), v = 1:3)
+  xn <- train_scales(
+    vplot(dn) |> mark_point(x = g, y = v) |> scale_x_discrete(limits = rev)
+  )$x
+  expect_identical(xn$labels, c("NA", "b", "a"))
+  expect_identical(xn$map(c("a", NA)), c(3L, 1L))
+  # a function that keeps some levels shows only those
+  xs <- train_scales(
+    vplot(dn) |>
+      mark_point(x = g, y = v) |>
+      scale_x_discrete(limits = function(l) l[-1])
+  )$x
+  expect_identical(xs$labels, c("b", "NA"))
+  # the plot draws
+  f <- withr::local_tempfile(fileext = ".svg")
+  expect_no_error(render_plot(
+    vplot(dn) |> mark_point(x = g, y = v) |> scale_x_discrete(limits = rev),
+    f
+  ))
+})
+
+test_that("a discrete limits function must return levels", {
+  d <- data.frame(g = c("a", "b"))
+  p <- vplot(d) |>
+    mark_bar(x = g) |>
+    scale_x_discrete(limits = function(l) list(l))
+  expect_error(train_scales(p), "must return a vector of levels")
+})
+
 test_that("default continuous labels don't group thousands (#27)", {
   # A 4-digit continuous variable (years, IDs) must render as "2010", not the
   # grouped "2 010" scales inserts by default.
